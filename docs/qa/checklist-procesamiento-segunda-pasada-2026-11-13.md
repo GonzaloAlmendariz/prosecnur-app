@@ -25,7 +25,7 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 | C4 | Carga | P8 Revisión y confirmaciones nativas (`window.confirm`) | `features/carga` | Pendiente |
 | C5 | Carga | P10 Formulario y Cierre | `features/carga`, `features/validacion/cierre` | Pendiente |
 | C6 | Carga | C-06 quita un control que hoy funciona | `features/carga` | Bloqueado: decide Gonzalo |
-| V1 | Validación | P1 Hallazgos: pestañas que se pisan a 1024, tabla con una fila a 1366, Motivo fuera de vista | `features/validacion/hallazgos` | En curso |
+| V1 | Validación | P1 Hallazgos: pestañas que se pisan a 1024, tabla con una fila a 1366, Motivo fuera de vista | `features/validacion/hallazgos` | Hecho, falta que Gonzalo lo vea (commit de Hallazgos usable). Pendiente: a 1024x600 en reposo ninguna fila de casos se ve entera (exige recortar la cabecera, decisión de diseño); exención de `NavegadorDeCola` en `sinAcordeones` por revisar |
 | V2 | Validación | P3 paneles del plan: identificación "No está en esta base" con columnas existentes (V-07, diagnóstico primero) | `features/validacion`, `validacion-v2.css` | Diagnosticado: `FichaDelCaso` deja el inventario en [] mientras lee o si falla, y el buscador dice "No está en esta base" sin distinguir; arreglo en `DIAGNOSTICO_C01_V07.md`. Pendiente de writer |
 | V3 | Validación | P6 Reglas | `features/validacion/reglas` | Pendiente |
 | V4 | Validación | P7 Explorar (selects nativos, "63 preguntas") | `features/validacion/tabs/explorar` | Pendiente |
