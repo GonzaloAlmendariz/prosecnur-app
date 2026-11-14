@@ -1,16 +1,28 @@
 // Secciones JSON (C12): elegir qué componentes del plan viajan, cómo se importan y exportar o importar el archivo. La
 // importación se valida primero y se escribe sólo tras confirmar. Mismo cuerpo en el diálogo de Láminas y en el
 // popover del Editor anterior ("Selección avanzada"). El JSON exportado sale en el contenedor de archivo del kit, en
-// forma bloque bajo los botones (ADR 0133, fase 5).
+// forma bloque bajo los botones (ADR 0133, fase 5). Desde G2 de la segunda pasada (2026-11-14) usa el kit: interruptores
+// con su descripción entera (antes se cortaba a dos líneas), el modo en un segmentado y, en el diálogo, las acciones en
+// el pie fijo.
 
 import { useId, useMemo, useRef } from "react";
 import { Download, Upload } from "../../../vendor/lucide-react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { AccionesCompartir } from "./ranuraAcciones";
 import { ConfirmacionCompartir, MotivoNoDisponible } from "./ConfirmacionCompartir";
 import { usePlanStore } from "../store";
-import { GRAFICOS_JSON_SECTIONS, resumenImportacion } from "./seccionesJson";
+import { GRAFICOS_JSON_SECTIONS, resumenImportacion, type ModoImportacionJson } from "./seccionesJson";
 import { textoConfirmarImportacion } from "./textosConfirmacion";
 import type { ControlCompartir } from "./useCompartirPlan";
+import "./compartir.css";
+
+const MODOS: readonly { valor: ModoImportacionJson; etiqueta: string; detalle: string }[] = [
+  { valor: "merge", etiqueta: "Combinar", detalle: "Conserva lo existente y suma lo del archivo." },
+  { valor: "replace", etiqueta: "Reemplazar", detalle: "Sustituye solo los componentes incluidos." },
+];
 
 export function SeccionesJsonContenido({ control }: { control: ControlCompartir }) {
   const { estado, disponibilidad, nSecciones } = control;
@@ -19,6 +31,7 @@ export function SeccionesJsonContenido({ control }: { control: ControlCompartir 
   const motivoExportarId = useId();
   const motivoImportarId = useId();
   const modoId = useId();
+  const componentesId = useId();
   const archivoRef = useRef<HTMLInputElement>(null);
   const pendiente = estado.importacionPendiente;
   const entrega = control.entregas.json;
@@ -32,108 +45,101 @@ export function SeccionesJsonContenido({ control }: { control: ControlCompartir 
     [estiloCliente, pendiente],
   );
 
+  const acciones = (
+    <div className="pulso-f6-compartir-botones">
+      <PulsoButton variant="secondary" onClick={() => void control.exportarJson()}
+        aria-describedby={exportar.habilitado ? undefined : motivoExportarId}
+        disabled={!exportar.habilitado || exportando || nSecciones === 0}>
+        <Download size={14} aria-hidden="true" /> Exportar componentes
+      </PulsoButton>
+      <PulsoButton variant="secondary" onClick={() => archivoRef.current?.click()}
+        aria-describedby={importar.habilitado ? undefined : motivoImportarId}
+        disabled={!importar.habilitado || preparando || estado.ocupado === "importar-json" || nSecciones === 0}
+        aria-busy={preparando || undefined}>
+        <Upload size={14} aria-hidden="true" /> {preparando ? "Leyendo archivo" : "Importar componentes"}
+      </PulsoButton>
+      <input
+        ref={archivoRef}
+        type="file"
+        hidden
+        tabIndex={-1}
+        aria-hidden="true"
+        accept=".json,application/json"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          void control.prepararImportacion(file);
+        }}
+      />
+    </div>
+  );
+  const modoElegido = MODOS.find((m) => m.valor === estado.modo) ?? MODOS[0];
+
   return (
-    <div className="pulso-gv2-share-advanced-panel">
-      <div className="pulso-gv2-share-section-head">
-        <div>
-          <strong>Componentes del plan</strong>
-          <p>Elige qué viaja dentro del archivo editable.</p>
-        </div>
-        <div className="pulso-gv2-share-section-actions">
-          <button type="button" onClick={() => control.elegirTodas(true)}>Todo</button>
-          <button type="button" onClick={() => control.elegirTodas(false)}>Nada</button>
-        </div>
+    <div className="pulso-f6-compartir-secciones">
+      <div className="pulso-f6-compartir-secciones-cabecera">
+        <h3 id={componentesId}>Componentes del plan</h3>
+        <span className="pulso-f6-compartir-botones">
+          <PulsoButton variant="ghost" size="sm" onClick={() => control.elegirTodas(true)} disabled={nSecciones === GRAFICOS_JSON_SECTIONS.length}>Todo</PulsoButton>
+          <PulsoButton variant="ghost" size="sm" onClick={() => control.elegirTodas(false)} disabled={nSecciones === 0}>Nada</PulsoButton>
+        </span>
       </div>
 
-      <div className="pulso-gv2-share-advanced-body">
-        <div className="pulso-gv2-share-section-grid" role="group" aria-label="Componentes incluidos">
-          {GRAFICOS_JSON_SECTIONS.map((section) => (
-            <label
-              key={section.id}
-              title={section.help}
-              className={`pulso-gv2-share-option${estado.secciones[section.id] ? " is-on" : ""}`}
-            >
-              <span className="pulso-gv2-share-option-copy">
-                <strong>{section.label}</strong>
-                <small>{section.help}</small>
-              </span>
-              <span className="pulso-gv2-share-switch" aria-hidden="true">
-                <span />
-              </span>
-              <input
-                type="checkbox"
-                checked={estado.secciones[section.id]}
-                onChange={(e) => control.elegirSeccion(section.id, e.target.checked)}
-                className="pulso-gv2-share-native-input"
-              />
-            </label>
-          ))}
-        </div>
-
-        <div className="pulso-gv2-share-advanced-side">
-          <div className="pulso-gv2-share-modebox" role="radiogroup" aria-labelledby={modoId}>
-            <span id={modoId}>Al importar</span>
-            <label className={`pulso-gv2-share-radio${estado.modo === "merge" ? " is-selected" : ""}`}>
-              <input type="radio" name={modoId} checked={estado.modo === "merge"} onChange={() => control.elegirModo("merge")} />
-              <i aria-hidden="true" />
-              <strong>Combinar</strong>
-              <small>Conserva lo existente y suma lo elegido.</small>
-            </label>
-            <label className={`pulso-gv2-share-radio${estado.modo === "replace" ? " is-selected" : ""}`}>
-              <input type="radio" name={modoId} checked={estado.modo === "replace"} onChange={() => control.elegirModo("replace")} />
-              <i aria-hidden="true" />
-              <strong>Reemplazar</strong>
-              <small>Sustituye solo los componentes incluidos.</small>
-            </label>
-          </div>
-
-          <div className="pulso-gv2-share-advanced-actions">
-            <button type="button" onClick={() => void control.exportarJson()}
-              aria-describedby={exportar.habilitado ? undefined : motivoExportarId}
-              disabled={!exportar.habilitado || exportando || nSecciones === 0}>
-              <Download size={12} aria-hidden="true" /> Exportar componentes
-            </button>
-            <button type="button" onClick={() => archivoRef.current?.click()}
-              aria-describedby={importar.habilitado ? undefined : motivoImportarId}
-              disabled={!importar.habilitado || preparando || estado.ocupado === "importar-json" || nSecciones === 0}>
-              <Upload size={12} aria-hidden="true" /> {preparando ? "Leyendo…" : "Importar componentes"}
-            </button>
-            <input
-              ref={archivoRef}
-              type="file"
-              hidden
-              tabIndex={-1}
-              aria-hidden="true"
-              accept=".json,application/json"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                void control.prepararImportacion(file);
-              }}
+      <div
+        className="pulso-f6-compartir-componentes"
+        role="group"
+        aria-labelledby={componentesId}
+        data-qa-geometry-group="graficos/f6-secciones-json-componentes"
+        data-qa-geometry-contract="equal"
+      >
+        {GRAFICOS_JSON_SECTIONS.map((section) => (
+          <div key={section.id} className="pulso-f6-compartir-componente" data-qa-geometry-member>
+            <PulsoSwitch
+              size="sm"
+              label={section.label}
+              description={section.help}
+              checked={estado.secciones[section.id]}
+              onCheckedChange={(valor) => control.elegirSeccion(section.id, valor)}
             />
           </div>
-
-          {/* Fuera de `.pulso-gv2-share-advanced-actions`, que da forma de botón de la barra a todo `button`. */}
-          {entrega.estado.fase !== "inactiva" && (
-            <ContenedorEntregable estado={entrega.estado} forma="bloque" onCerrar={entrega.cerrar} />
-          )}
-
-          {!exportar.habilitado && <MotivoNoDisponible id={motivoExportarId} motivo={exportar.motivo} />}
-          {!importar.habilitado && <MotivoNoDisponible id={motivoImportarId} motivo={importar.motivo} />}
-
-          {pendiente && importar.habilitado && (
-            <ConfirmacionCompartir
-              texto={textoConfirmarImportacion(pendiente.modo, pendiente.seccionIds.length, pendiente.nombreArchivo, {
-                ausentes: resumen?.ausentes.map((s) => s.label),
-                logosDescartados: resumen?.logosDescartados.map((l) => l.rotulo),
-              })}
-              ocupado={estado.ocupado === "importar-json"}
-              onConfirmar={() => void control.confirmarImportacion()}
-              onCancelar={control.cancelarConfirmacion}
-            />
-          )}
-        </div>
+        ))}
       </div>
+
+      <div className="pulso-f6-compartir-modo">
+        <span id={modoId} className="pulso-f6-compartir-modo-rotulo">Al importar</span>
+        <GlidingRadioGroup
+          value={estado.modo}
+          options={MODOS}
+          getOptionValue={(m) => m.valor}
+          onValueChange={(modo) => control.elegirModo(modo)}
+          className="pulso-f6-compartir-modo-opciones"
+          aria-labelledby={modoId}
+        >
+          {(m) => <span>{m.etiqueta}</span>}
+        </GlidingRadioGroup>
+        <p className="pulso-f6-compartir-modo-detalle">{modoElegido.detalle}</p>
+      </div>
+
+      <AccionesCompartir>{acciones}</AccionesCompartir>
+
+      {entrega.estado.fase !== "inactiva" && (
+        <ContenedorEntregable estado={entrega.estado} forma="bloque" onCerrar={entrega.cerrar} />
+      )}
+
+      {!exportar.habilitado && <MotivoNoDisponible id={motivoExportarId} motivo={exportar.motivo} />}
+      {!importar.habilitado && <MotivoNoDisponible id={motivoImportarId} motivo={importar.motivo} />}
+
+      {pendiente && importar.habilitado && (
+        <ConfirmacionCompartir
+          texto={textoConfirmarImportacion(pendiente.modo, pendiente.seccionIds.length, pendiente.nombreArchivo, {
+            ausentes: resumen?.ausentes.map((s) => s.label),
+            logosDescartados: resumen?.logosDescartados.map((l) => l.rotulo),
+          })}
+          ocupado={estado.ocupado === "importar-json"}
+          onConfirmar={() => void control.confirmarImportacion()}
+          onCancelar={control.cancelarConfirmacion}
+        />
+      )}
     </div>
   );
 }

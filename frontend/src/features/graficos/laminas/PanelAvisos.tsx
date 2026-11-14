@@ -22,6 +22,25 @@ import { laBase } from "../relacionBases";
 import { MOTIVO_COLORES_PENDIENTES } from "../exportarInformeRegla";
 import "./panelAvisos.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { useLaminasUi } from "./laminasStore";
+
+const laminas = (n: number) => `${formatoConteo(n)} ${n === 1 ? "lámina" : "láminas"}`;
+
+/** Base de los avisos al generar cuando no todas las láminas se generaron: "3 de 52 láminas generadas". */
+export function textoCoberturaAvisos(vistas: number, total: number): string {
+  return `${formatoConteo(vistas)} de ${laminas(total)} ${total === 1 ? "generada" : "generadas"}`;
+}
+
+/**
+ * Vacío de "Avisos al generar" con su base: el motor sólo avisa de las láminas que ya generó (al previsualizarlas o al
+ * exportar), así que un cero sobre 3 de 52 no dice nada de las otras 49.
+ */
+export function textoSinAvisosAlGenerar(vistas: number, total: number): string {
+  if (total === 0) return "El informe no tiene láminas.";
+  if (vistas === 0) return "Ninguna lámina generada todavía: los avisos aparecen al previsualizarlas.";
+  if (vistas >= total) return total === 1 ? "Sin avisos en la lámina." : `Sin avisos en las ${laminas(total)}.`;
+  return `Sin avisos en ${textoCoberturaAvisos(vistas, total)}.`;
+}
 
 type Props = {
   panel: ControlPanel;
@@ -76,6 +95,11 @@ export function PanelAvisos({ panel, grupos, estructura, onIr, enfocarAlAbrir = 
   const previos = useAvisosExportacion((st) => st.previos);
   const ultimos = useAvisosExportacion((st) => st.motor);
   const posicionDe = useMemo(() => new Map(estructura.laminas.map((l) => [l.id, l.posicion])), [estructura]);
+  const resumenes = useLaminasUi((s) => s.resumenes);
+  const cobertura = useMemo(
+    () => ({ vistas: estructura.laminas.filter((l) => resumenes[l.id]).length, total: estructura.laminas.length }),
+    [estructura, resumenes],
+  );
   const ir = (slideId: string | undefined) => {
     const p = slideId ? posicionDe.get(slideId) : undefined;
     if (p) onIr(p);
@@ -170,8 +194,10 @@ export function PanelAvisos({ panel, grupos, estructura, onIr, enfocarAlAbrir = 
         </section>
         <ListaPorLamina titulo="Antes de exportar" grupos={agruparPorLamina(previos)} geometria="graficos/f6-avisos-previos" />
         <ListaPorLamina titulo="Última exportación" grupos={agruparPorLamina(ultimos)} geometria="graficos/f6-avisos-ultima" />
-        <section className="pulso-f6-avisos-grupo" aria-label="Avisos del motor">
-          <h3>Avisos del motor <span>{grupos.motor.reduce((t, m) => t + m.avisos.length, 0)}</span></h3>
+        <section className="pulso-f6-avisos-grupo" aria-label="Avisos al generar">
+          <h3>Avisos al generar <span>{grupos.motor.reduce((t, m) => t + m.avisos.length, 0)}</span></h3>
+          {/* G2 de la segunda pasada: el cero cubre sólo las láminas ya generadas; la base se dice siempre. */}
+          {grupos.motor.length > 0 && cobertura.vistas < cobertura.total && <p className="pulso-f6-avisos-base">{textoCoberturaAvisos(cobertura.vistas, cobertura.total)}</p>}
           {grupos.motor.length ? (
             <ul data-qa-geometry-group="graficos/f6-avisos-motor" data-qa-geometry-contract="intrinsic">
               {grupos.motor.flatMap((m) => m.avisos.map((a, k) => (
@@ -184,7 +210,7 @@ export function PanelAvisos({ panel, grupos, estructura, onIr, enfocarAlAbrir = 
               )))}
             </ul>
           ) : (
-            <p>El motor avisa al generar cada lámina; aparecen aquí las de las láminas ya vistas.</p>
+            <p>{textoSinAvisosAlGenerar(cobertura.vistas, cobertura.total)}</p>
           )}
         </section>
       </div>

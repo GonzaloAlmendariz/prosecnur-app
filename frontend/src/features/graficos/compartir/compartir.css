@@ -1,83 +1,18 @@
-/* Diálogos «Plan portátil» y «Secciones JSON» del menú ⋯ de Láminas (decisión 10). El cuerpo reusa las piezas
-   `.pulso-gv2-share-*` del Editor anterior (editor-v2.css, congelado), por eso el portal se monta dentro de
-   `.pulso-graficos-frame`. Aquí sólo vive el marco: cabecera, cuerpo con su propio desplazamiento y pie de estado. */
+/* Diálogos "Plan portátil" y "Exportar o importar secciones" del menú ⋯ de Láminas (decisión 10) y sus cuerpos, que
+   también monta el popover del Editor anterior. Desde G2 de la segunda pasada (2026-11-14) el marco es el Dialog del kit
+   (kit-dialog.css: capa, cabecera, cuerpo con su scroll, pie y movimiento); aquí vive sólo el contenido. */
 
-.pulso-f6-compartir-velo {
-  position: fixed;
-  inset: 0;
-  z-index: var(--pulso-z-modal);
-  background: color-mix(in srgb, var(--pulso-text) 52%, transparent);
+/* Pie: estado a la izquierda (lo pone el kit) y las acciones del cuerpo a la derecha, por la ranura. */
+.pulso-f6-compartir-acciones:empty {
+  display: none;
 }
 
-/* Anclado arriba, no centrado: cuando el cuerpo crece (el contenedor del archivo exportado aparece bajo las
-   acciones) el diálogo se alarga hacia abajo y la cabecera y los botones no se mueven. Centrado, se recentraba y
-   el disparador saltaba 39 px. */
-.pulso-f6-compartir-dialogo {
-  --pulso-f6-compartir-tope: clamp(var(--pulso-space-6), 12vh, 112px);
-  position: fixed;
-  z-index: var(--pulso-z-modal);
-  top: var(--pulso-f6-compartir-tope);
-  left: 50%;
-  transform: translateX(-50%);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(860px, calc(100vw - 32px));
-  max-height: calc(100dvh - var(--pulso-f6-compartir-tope) - var(--pulso-space-6));
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-panel);
-  background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-popover);
-  outline: none;
-}
-
-.pulso-f6-compartir-cabecera {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-  border-bottom: 1px solid var(--pulso-border);
-}
-
-.pulso-f6-compartir-titulos {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.pulso-f6-compartir-titulo {
-  margin: 0;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text);
-}
-
-.pulso-f6-compartir-descripcion {
-  margin: 0;
-  font-size: var(--pulso-type-body-size);
-  color: var(--pulso-text-soft);
-}
-
-.pulso-f6-compartir-cuerpo {
-  min-height: 0;
-  overflow: auto;
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-}
-
-/* La barra «Aplicar» es sticky al pie del cuerpo que desplaza: su ancla sigue al padding del cuerpo. */
-.pulso-f6-compartir-cuerpo .pulso-gv2-share-applybar {
-  bottom: calc(-1 * var(--pulso-space-3));
-}
-
-.pulso-f6-compartir-pie {
-  display: flex;
+.pulso-f6-compartir-botones {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--pulso-space-2);
-  min-height: 36px;
-  padding: var(--pulso-space-2) var(--pulso-space-4);
-  border-top: 1px solid var(--pulso-border);
-  font-size: var(--pulso-type-body-size);
 }
 
 .pulso-f6-compartir-estado,
@@ -95,6 +30,152 @@
 
 .pulso-f6-compartir-error {
   color: var(--pulso-danger-fg);
+}
+
+/* La barra "Aplicar" del plan portátil es sticky al pie del cuerpo que desplaza: su ancla sigue al padding del cuerpo. */
+.pulso-f6-compartir-cuerpo .pulso-gv2-share-applybar {
+  bottom: calc(-1 * var(--pulso-space-4));
+  padding-bottom: var(--pulso-space-1);
+  background: var(--pulso-surface);
+}
+
+/* Plan portátil en el diálogo: el cuerpo es la revisión del paquete importado (o su vacío). */
+.pulso-f6-compartir-plan {
+  display: grid;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-f6-compartir-plan .pulso-gv2-share-inspect-summary {
+  margin-top: 0;
+}
+
+/* Cabecera de la tabla de bases en castellano normal, sin versalitas (la del Editor anterior las forzaba). */
+.pulso-graficos-frame .pulso-f6-compartir-plan .pulso-gv2-share-plan-row.is-head {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Secciones JSON: componentes en interruptores del kit y el modo de importación en un segmentado. */
+.pulso-f6-compartir-secciones {
+  display: grid;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.pulso-f6-compartir-secciones-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-f6-compartir-secciones-cabecera h3,
+.pulso-f6-compartir-modo-rotulo {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Un marco por componente, todos del mismo alto (C2): la fila más alta fija el de todas. */
+.pulso-f6-compartir-componentes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-2);
+}
+
+/* Cada componente es una fila del interruptor sobre un fondo suave, sin caja con borde (la caja con marco es Panel). */
+.pulso-f6-compartir-componente {
+  display: flex;
+  min-width: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-f6-compartir-componente:has(.pulso-switch-field[data-checked="true"]) {
+  background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 55%, var(--pulso-surface));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-compartir-componente {
+    transition: none;
+  }
+}
+
+.pulso-f6-compartir-componente .pulso-switch-field {
+  width: 100%;
+}
+
+.pulso-f6-compartir-modo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+/* Segmentado del kit con la piel de los segmentados de la casa: riel gris y la opción elegida en blanco con el tono del
+   módulo (copiado de Material de campo). Selectores con el marco de Gráficos para ganarle a los botones de editor-v2.css. */
+.pulso-f6-compartir-modo-opciones.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  justify-self: start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--pulso-control-radius) + 2px);
+  background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.pulso-f6-compartir-modo-opciones.pulso-gliding-tab-list > button {
+  min-height: var(--pulso-control-height-sm);
+  padding: 0 var(--pulso-space-3);
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-f6-compartir-modo-opciones.pulso-gliding-tab-list > button:hover:not(:disabled):not([aria-checked="true"]) {
+  color: var(--pulso-text);
+}
+
+.pulso-f6-compartir-modo-opciones.pulso-gliding-tab-list > button[aria-checked="true"] {
+  color: var(--module-accent, var(--pulso-primary));
+  font-weight: var(--pulso-weight-bold);
+}
+
+.pulso-f6-compartir-modo-opciones.pulso-gliding-tab-list > button:focus-visible {
+  outline: 2px solid var(--module-accent-border, var(--pulso-primary-border));
+  outline-offset: 1px;
+}
+
+.pulso-f6-compartir-modo-detalle {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* En el popover del Editor anterior las acciones siguen en el cuerpo, al final. */
+.pulso-f6-compartir-secciones > .pulso-f6-compartir-botones {
+  justify-content: flex-start;
 }
 
 /* Motivo de una acción no disponible (informe compartido): texto visible y enlazado por aria-describedby. */
@@ -152,16 +233,4 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: var(--pulso-space-2);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .pulso-f6-compartir-dialogo {
-    transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
-  }
-
-  @starting-style {
-    .pulso-f6-compartir-dialogo {
-      opacity: 0;
-    }
-  }
 }

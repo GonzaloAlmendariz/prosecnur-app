@@ -47,7 +47,6 @@ import { rotuloDeRanura } from "./laminas/disposicion/modeloDisposicion";
 //     no está en el catálogo (alguien lo borró).
 //   - "paleta-monocromatica": una paleta tiene muchos colores con hue
 //     muy parecido — dificulta distinguir categorías en un apilado.
-//   - "plan-vacio": el plan no tiene slides.
 //   - "titulo-vacio": lámina sin título cuyo gráfico junta varias preguntas.
 //     El PowerPoint la titula con su primera pregunta, que nombra sólo uno
 //     de sus temas (ADR 0064: el mazo de equivalencias la deja vacía para
@@ -73,11 +72,14 @@ import { rotuloDeRanura } from "./laminas/disposicion/modeloDisposicion";
 //     backend (/api/graficos/validar): sale en blanco, o como el mapa de calor por cruce (R11-3).
 //
 // Severidad: "error" bloquea export; "warning" solo avisa.
+//
+// Un informe sin láminas es el estado inicial y no lleva aviso (segunda pasada de Gráficos, G2, 2026-11-14). Hasta
+// entonces emitía un error "plan-vacio" y la barra mostraba "1 aviso" en rojo sobre un informe recién creado. Ahora
+// no hay issue; sólo `canExport` queda en falso, porque no hay nada que exportar.
 
 export type ValidationIssue = {
   severity: "error" | "warning";
   code:
-    | "plan-vacio"
     | "slot-empty"
     | "var-unknown"
     | "var-sin-base"
@@ -153,15 +155,6 @@ export function validarPlan(entrada: EntradaValidarPlan): ValidationSummary {
   const { slides, presets, wPresets, overridesReusables, paletas, iconos, slidesById, graficadoresById, presetsByName, variables, multi, relacionBases, retirados } = entrada;
   const issues: ValidationIssue[] = [];
   const conRetirados = retirados ? { retirados } : null;
-
-  // 1) Plan vacío ---------------------------------------------------------
-  if (slides.length === 0) {
-    issues.push({
-      severity: "error",
-      code: "plan-vacio",
-      message: "El informe no tiene láminas. Agrega al menos una para poder exportar.",
-    });
-  }
 
   // 2) Slots vacíos + variables desconocidas ------------------------------
   // `varNames` es un set de refs canónicas: si hay multi-base, incluye
@@ -428,7 +421,7 @@ export function validarPlan(entrada: EntradaValidarPlan): ValidationSummary {
     issues,
     errors,
     warnings,
-    canExport: errors.length === 0,
+    canExport: errors.length === 0 && slides.length > 0,
   };
 }
 

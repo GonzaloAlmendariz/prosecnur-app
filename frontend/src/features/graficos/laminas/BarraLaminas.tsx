@@ -36,6 +36,7 @@ import { ACCION_RECARGAR_BORRADOR, MENSAJE_CONFLICTO_BORRADOR, recargarBorradorC
 import { agruparAvisos, rotuloLaminasYPartes, totalAvisos } from "./resumenInforme";
 import { useColoresPendientes } from "../estilo/ColoresPendientesAviso";
 import { useDeclaracionAplicada } from "../useDeclaracionAplicada";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
 import "./barraLaminas.css";
@@ -70,11 +71,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
   const compartir = useCompartirPlan(reportScope);
   const vaciar = useVaciarPlan(reportScope);
   const { irA } = useSeccion("procesamiento");
-  const hostRef = useRef<HTMLDivElement>(null);
   const masRef = useRef<HTMLButtonElement>(null);
-  // Los diálogos se montan dentro del marco de Gráficos: su cuerpo reusa los estilos del Editor anterior.
-  const [marco, setMarco] = useState<HTMLElement | null>(null);
-  useEffect(() => { setMarco(hostRef.current?.closest<HTMLElement>(".pulso-graficos-frame") ?? null); }, []);
   // Conflicto de revisión del compartido (A7 H3). El aviso que se anuncia es el toast (`role="alert"`, persistente); la
   // barra lo deja a mano aunque se cierre, sin volver a anunciarlo.
   const enConflicto = useConflictoBorrador((s) => s.conflicto != null);
@@ -92,10 +89,10 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
   const grupos = useMemo(() => agruparAvisos(validator.issues, resumenes, ids, avisosPlan, avisosEquivalencias), [validator.issues, resumenes, ids, avisosPlan, avisosEquivalencias]);
   // Los colores que faltan bloquean «Exportar» (P8): cuentan como un aviso que bloquea, igual que en el panel (U9).
   const sinColor = useColoresPendientes().pendientes.length > 0;
-  const nAvisos = totalAvisos(grupos) + (sinColor ? 1 : 0);
+  const chip = chipAvisos({ nLaminas: slides.length, nAvisos: totalAvisos(grupos) + (sinColor ? 1 : 0), nBloquean: grupos.bloquean.length + (sinColor ? 1 : 0) });
 
   return (
-    <div className="pulso-f6-barra-host" ref={hostRef}>
+    <div className="pulso-f6-barra-host">
     <div className="pulso-f6-barra" role="toolbar" aria-label="Informe">
       <div className="pulso-f6-barra-id">
         <strong className="pulso-f6-barra-titulo" title={titulo}>{titulo}</strong>
@@ -120,7 +117,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
           // H10: «Guardado» aquí y «sin guardar» en el proyecto se leían como contradicción. Esta marca dice si el
           // informe ya llegó al proyecto abierto; si el archivo está guardado lo dice sólo el chip del proyecto.
           <span className="pulso-f6-barra-ancho" title={TITULO_APLICADO}>
-            <SaveStatusIndicator state={!hydrated ? "loading" : dirty ? "dirty" : "saved"} savedLabel="Aplicado" dirtyLabel="Aplicando…" />
+            <SaveStatusIndicator state={!hydrated ? "loading" : dirty ? "dirty" : "saved"} savedLabel="Aplicado" dirtyLabel="Aplicando" />
             <span className="pulso-sr-only">{TITULO_APLICADO}</span>
           </span>
         )}
@@ -137,16 +134,18 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
             <Redo2 aria-hidden="true" />
           </PulsoButton>
         </span>
-        <PulsoButton
-          variant="secondary"
-          className={`pulso-f6-barra-avisos${grupos.bloquean.length || sinColor ? " is-bloquea" : ""}`}
-          aria-expanded={avisosPanel.abierto}
-          onClick={avisosPanel.alternar}
-          title={grupos.bloquean.length || sinColor ? `${grupos.bloquean.length + (sinColor ? 1 : 0)} bloquean la exportación` : "Avisos del informe"}
-        >
-          <AlertTriangle aria-hidden="true" />
-          {nAvisos === 1 ? "1 aviso" : `${nAvisos} avisos`}
-        </PulsoButton>
+        {chip.visible && (
+          <PulsoButton
+            variant="secondary"
+            className={`pulso-f6-barra-avisos is-${chip.tono}`}
+            aria-expanded={avisosPanel.abierto}
+            onClick={avisosPanel.alternar}
+            title={chip.titulo}
+          >
+            {chip.tono !== "quieto" && <AlertTriangle aria-hidden="true" />}
+            {chip.texto}
+          </PulsoButton>
+        )}
         <span className="pulso-f6-barra-cobertura"><PlanCoverageBadge conNombre /></span>
         <SuggestedPlanButton />
         <ExportarInformeMenu {...exportar} canExportFinal={canExport && validator.canExport} />
@@ -167,13 +166,13 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
     {vaciar.pendiente && <ConfirmacionVaciar control={vaciar} retornoRef={masRef} />}
     <span role="status" className="pulso-sr-only">{vaciar.mensaje}</span>
     <DialogoCompartir
-      abierto={planPortatilPanel.abierto}
-      onCerrar={planPortatilPanel.cerrar}
-      panelProps={planPortatilPanel.props}
+      panel={PANEL_PLAN_PORTATIL}
       clave="f6-plan-portatil"
       titulo="Plan portátil"
-      descripcion="Lleva este plan editable a otro proyecto sin mover formulario ni respuestas."
-      contenedor={marco}
+      descripcion="Composición, estilos y ajustes del informe para llevarlos a otro proyecto. El formulario y las respuestas no viajan."
+      icono={<Archive size={18} aria-hidden="true" />}
+      size="lg"
+      alto="contenido"
       retornoRef={masRef}
       mensaje={compartir.estado.mensaje}
       error={compartir.estado.error}
@@ -181,13 +180,13 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
       <PlanPortatilContenido control={compartir} />
     </DialogoCompartir>
     <DialogoCompartir
-      abierto={seccionesJsonPanel.abierto}
-      onCerrar={seccionesJsonPanel.cerrar}
-      panelProps={seccionesJsonPanel.props}
+      panel={PANEL_SECCIONES_JSON}
       clave="f6-secciones-json"
       titulo="Exportar o importar secciones"
       descripcion={`Archivo JSON con las partes del plan que elijas, ${compartir.nSecciones} de ${compartir.totalSecciones} incluidas.`}
-      contenedor={marco}
+      icono={<FileJson size={18} aria-hidden="true" />}
+      size="lg"
+      alto="contenido"
       retornoRef={masRef}
       mensaje={compartir.estado.mensaje}
       error={compartir.estado.error}
@@ -196,6 +195,25 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
     </DialogoCompartir>
     </div>
   );
+}
+
+export type ChipAvisos = {
+  /** Con el informe vacío y nada que avisar no hay chip: un informe sin láminas es el estado inicial, no un aviso. */
+  visible: boolean;
+  texto: string;
+  /** `bloquea` (rojo, algo impide exportar), `avisa` (hay que revisar algo) o `quieto` (sin avisos, sin triángulo). */
+  tono: "bloquea" | "avisa" | "quieto";
+  titulo: string;
+};
+
+/** Qué dice el botón de avisos de la barra (G2 de la segunda pasada: "1 aviso" en rojo sobre un informe vacío). */
+export function chipAvisos({ nLaminas, nAvisos, nBloquean }: { nLaminas: number; nAvisos: number; nBloquean: number }): ChipAvisos {
+  if (nAvisos === 0) return { visible: nLaminas > 0, texto: "Sin avisos", tono: "quieto", titulo: "Avisos del informe" };
+  const texto = nAvisos === 1 ? "1 aviso" : `${formatoConteo(nAvisos)} avisos`;
+  if (nBloquean > 0) {
+    return { visible: true, texto, tono: "bloquea", titulo: nBloquean === 1 ? "1 bloquea la exportación" : `${formatoConteo(nBloquean)} bloquean la exportación` };
+  }
+  return { visible: true, texto, tono: "avisa", titulo: "Avisos del informe" };
 }
 
 type AccionCompartirMenu = ItemCompartirMenu & { abrir: () => void };

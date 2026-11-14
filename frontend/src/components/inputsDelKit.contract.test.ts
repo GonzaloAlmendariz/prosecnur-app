@@ -94,7 +94,6 @@ const SNAPSHOT_CASILLAS: Record<string, number> = {
   "features/dashboard/tabs/ResumenTab/FiltrosMultiRow.tsx": 2,
   "features/graficos/SuggestedPlanButton.tsx": 1,
   "features/graficos/compartir/PlanPortatilContenido.tsx": 1,
-  "features/graficos/compartir/SeccionesJsonContenido.tsx": 1,
   "features/graficos/estilo/DialogoLinea.tsx": 3,
   "features/graficos/laminas/brecha/BrechaEntreGrupos.tsx": 1,
   "features/graficos/laminas/matriz/MatrizCuadrantes.tsx": 1,

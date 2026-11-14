@@ -91,6 +91,11 @@
   color: var(--pulso-danger-fg);
 }
 
+/* "Sin avisos": el mismo botón (abre el panel), sin triángulo y con el texto suave; no compite con Exportar. */
+.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos.is-quieto:not([aria-expanded="true"]) {
+  color: var(--pulso-text-soft);
+}
+
 .pulso-f6-mas {
   position: relative;
 }

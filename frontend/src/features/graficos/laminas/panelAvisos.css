@@ -119,6 +119,12 @@
   color: var(--pulso-text-faint);
 }
 
+/* Base de "Avisos al generar" cuando no todas las láminas se generaron (G2): una línea bajo el título, antes de la lista. */
+.pulso-f6-avisos-grupo p.pulso-f6-avisos-base {
+  margin: calc(-1 * var(--pulso-space-1)) 0 var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+}
+
 /* R5-5: marco ancho. El panel entra en una columna del workbench y la lámina se re-encaja en lo que queda; no se
    superpone. Decisión C1 del acabado (W2-A, 2026-11-08): Estructura, Inspector y Avisos son EXCLUYENTES, un solo
    lateral junto al lienzo (LaminasWorkbench, lateralVisible). Con Avisos abierto las columnas de Estructura e
