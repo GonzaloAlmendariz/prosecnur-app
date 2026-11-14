@@ -41,6 +41,7 @@ import { lineaDeAuditoria, notaDelResultadoAnterior } from "./modeloFranjaDeAudi
 import { NavegadorDeCola } from "./NavegadorDeCola";
 import { useColaPlegable } from "./useColaPlegable";
 import { useAtajosDeHallazgos } from "./useAtajosDeHallazgos";
+import { useTratamientoEnEspera } from "./useTratamientoEnEspera";
 import { ordenDeLaCola, tratamientoDeCifra, vecinoEnLaCola } from "./atajosDeHallazgos";
 import { motivosFrecuentes } from "./motivosFrecuentes";
 import { FAMILIA_SIN_EVALUAR } from "../reglas/lista/modeloCatalogo";
@@ -391,12 +392,17 @@ export function PestanaHallazgosMesa() {
   const anterior = vecinoEnLaCola(orden, elegidoId, -1);
   const siguiente = vecinoEnLaCola(orden, elegidoId, 1);
   const decisionALaVista = !!h.elegido && h.casos.fase === "lista";
+  // Una cifra pulsada mientras se leen los casos espera a la Decisión (H11).
+  const cifraEnEspera = useTratamientoEnEspera(elegidoId, decisionALaVista && !h.guardando && !h.auditando, opciones, elegirOpcion);
   useAtajosDeHallazgos(fase.tipo === "con-hallazgos" && !panelCaso.abierto && !!h.elegido, (atajo) => {
     if (atajo.tipo === "siguiente" && siguiente) elegirHallazgo(siguiente);
     if (atajo.tipo === "anterior" && anterior) elegirHallazgo(anterior);
-    if (atajo.tipo === "tratamiento" && decisionALaVista && !h.guardando && !h.auditando) {
+    if (atajo.tipo !== "tratamiento" || h.guardando || h.auditando) return;
+    if (decisionALaVista) {
       const o = tratamientoDeCifra(opciones, atajo.indice);
       if (o) elegirOpcion(o);
+    } else if (h.casos.fase !== "error") {
+      cifraEnEspera.esperar(atajo.indice);
     }
   });
   const choiceOptions = useMemo(() => buildChoiceOptions(h.drill, h.form.target_variable), [h.drill, h.form.target_variable]);
@@ -415,6 +421,13 @@ export function PestanaHallazgosMesa() {
   });
   const casosDelHallazgo = useMemo(() => tabla.filas.map((f) => f.id).filter((x): x is string => x !== null), [tabla.filas]);
   const pendientes = useMemo(() => new Map(h.elementos.map((e) => [e.id, e.pendiente])), [h.elementos]);
+  // Lo que la tabla ya sabe del caso abierto: el título del panel no espera a leerlo (V-05).
+  const conocido = useMemo(() => {
+    if (!casoAbierto) return null;
+    return tabla.filas.find((f) => f.id === casoAbierto)?.contexto
+      ?? pares.flatMap((p) => p.miembros).find((m) => m.id === casoAbierto)?.contexto
+      ?? null;
+  }, [casoAbierto, pares, tabla.filas]);
 
   // --- Cabecera, avisos y auditoría en curso ------------------------------------
   const sinAuditar = fase.tipo === "sin-auditar";
@@ -667,7 +680,7 @@ export function PestanaHallazgosMesa() {
         {elegido && h.casos.fase === "error" ? (
           <DecisionVacia titulo="Sin casos a la vista" descripcion="Se habilita cuando carguen los casos del hallazgo." />
         ) : elegido && estadoCentro === "cargando" ? (
-          <DecisionEnCarga />
+          <DecisionEnCarga cifraEnEspera={cifraEnEspera.espera?.indice ?? null} />
         ) : elegido ? (
           <Decision
             opciones={opciones}
@@ -706,6 +719,8 @@ export function PestanaHallazgosMesa() {
       <PanelCaso
         abierto={panelCaso.abierto}
         idCaso={casoAbierto}
+        idHallazgo={recordado ?? elegidoId}
+        conocido={conocido}
         casos={casosDelPanel ?? casosDelHallazgo}
         pendientes={pendientes}
         decisiones={data?.decision_draft ?? []}

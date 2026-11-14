@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarEfecto, normalizarSeguimiento } from "../../../api/validacionAuditoria";
 import type { CatalogoCompleto, ReglaDelCatalogo } from "../../../api/validacionCatalogo";
 import type { InstrumentoDrillResult } from "../../../api/validacion";
+import { repartirCifras } from "../../../components/procesamiento/CifrasDePestana";
 import { decision, itemCola, limpieza } from "../caracterizacion/escenarios";
 import {
   antetituloDelCaso,
@@ -172,6 +173,8 @@ describe("la cabecera", () => {
       ["3", "72", "casos con algún hallazgo"],
       ["20", null, "reglas aplicadas"],
     ]);
+    // H9: a 1024 (densidad compacta) "reglas aplicadas" se escondía tras "...".
+    expect(repartirCifras(c.cifras, "compact").recogidas).toEqual([]);
   });
 
   it("sin hallazgos: cero solo con reglas evaluadas; sin reglas evaluadas no hay buena noticia", () => {

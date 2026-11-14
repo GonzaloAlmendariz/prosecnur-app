@@ -312,7 +312,7 @@ export function cabeceraDeHallazgos(opciones: {
   const { data, cifras, elementos, catalogo, auditando } = opciones;
   const fase = faseDeHallazgos(data, cifras);
   const aplicadas = (n: number): CifraDePestana => ({
-    clave: "reglas-aplicadas", valor: formatoConteo(n), rotulo: n === 1 ? "regla aplicada" : "reglas aplicadas", rango: 3,
+    clave: "reglas-aplicadas", valor: formatoConteo(n), rotulo: n === 1 ? "regla aplicada" : "reglas aplicadas", rango: 1,
   });
   if (auditando) {
     const cifrasAuditando: CifraDePestana[] = [];
@@ -370,7 +370,8 @@ export function cabeceraDeHallazgos(opciones: {
               base: formatoConteo(cifras.n_casos_evaluados),
               rotulo: "casos con algún hallazgo",
               titulo: "Casos de la tabla principal con al menos un hallazgo, sobre los casos de la última auditoría.",
-              rango: 2,
+              // Las tres cifras caben a 1024: el menú escondía "reglas aplicadas" tras "..." (H9).
+              rango: 1,
             }]
           : [];
       return {

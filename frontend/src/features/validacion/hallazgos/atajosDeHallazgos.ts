@@ -78,3 +78,25 @@ export function tratamientoDeCifra<T extends { deshabilitada?: string }>(opcione
 export function avanceDeLaCola(elementos: readonly ElementoDeCola[]): { decididos: number; total: number } {
   return { decididos: elementos.filter((e) => !e.pendiente).length, total: elementos.length };
 }
+
+/**
+ * Una cifra pulsada mientras se leen los casos del hallazgo (H11 de la QA de
+ * la segunda pasada): no se pierde en silencio, espera a que la Decisión esté
+ * a la vista y se aplica a ese hallazgo. Cambiar de hallazgo la descarta.
+ */
+export type TratamientoEnEspera = { hallazgo: string; indice: number };
+
+/** El tratamiento que espera, si sigue siendo del hallazgo abierto y existe. */
+export function tratamientoQueEspera<T extends { deshabilitada?: string }>(
+  espera: TratamientoEnEspera | null,
+  hallazgo: string | null,
+  opciones: readonly T[],
+): T | null {
+  if (!espera || !hallazgo || espera.hallazgo !== hallazgo) return null;
+  return tratamientoDeCifra(opciones, espera.indice);
+}
+
+/** La línea de la Decisión mientras la cifra espera. */
+export function lineaDeEspera(indice: number): string {
+  return `Se elegirá el tratamiento ${indice + 1} al cargar los casos.`;
+}

@@ -25,6 +25,7 @@ import { Skeleton } from "../../../components/Skeleton";
 import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { CatalogoCompleto } from "../../../api/validacionCatalogo";
 import { filasDeRevision } from "./modeloHallazgos";
+import { lineaDeEspera } from "./atajosDeHallazgos";
 
 function Filas({ n, alto }: { n: number; alto?: number }) {
   return (
@@ -260,10 +261,12 @@ export function DecisionVacia({ titulo, descripcion, accion }: { titulo: string;
  * ellos (el salto de una sección ofrece otras que el salto de una pregunta), así
  * que no se muestran las de un hallazgo genérico antes de tenerlos.
  */
-export function DecisionEnCarga() {
+/** La Decisión mientras se leen los casos; si se pulsó una cifra, dice qué tratamiento se elegirá (H11). */
+export function DecisionEnCarga({ cifraEnEspera = null }: { cifraEnEspera?: number | null } = {}) {
   return (
     <PanelDeMesa zona="decision" titulo="Decisión" ocupado>
       <CargaDeBloque label="Leyendo los casos del hallazgo" />
+      <p className="pulso-hz-cifra-espera" role="status">{cifraEnEspera !== null ? lineaDeEspera(cifraEnEspera) : null}</p>
       <div className="pulso-hz-esqueleto">
         <Skeleton forma="texto" ancho="40%" />
         <Skeleton forma="fila" alto={36} />

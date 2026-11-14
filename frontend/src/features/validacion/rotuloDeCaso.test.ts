@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { rotuloDeCaso } from "./rotuloDeCaso";
 
 describe("rotuloDeCaso", () => {
-  it("un caso identificado por número de fila se nombra por su fila, con el id interno en el título", () => {
+  it("un caso identificado por número de fila se nombra por su fila, sin el id interno en el título (V-05)", () => {
     expect(rotuloDeCaso("principal::idx::482")).toEqual({
       texto: "Fila 482",
-      titulo: "Fila 482 de los datos, sin contar la cabecera. Identificador interno: principal::idx::482",
+      titulo: "Fila 482 de los datos, sin contar la cabecera.",
     });
+    expect(rotuloDeCaso("principal::idx::482").titulo).not.toContain("::");
     expect(rotuloDeCaso("principal::row::7").texto).toBe("Fila 7");
   });
 

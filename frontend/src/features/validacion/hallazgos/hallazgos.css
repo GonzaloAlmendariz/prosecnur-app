@@ -73,6 +73,20 @@
   padding: var(--pulso-space-4) var(--pulso-space-5);
 }
 
+/* La cifra pulsada mientras se leen los casos (H11): una línea bajo "Leyendo". */
+.pulso-hz-cifra-espera {
+  margin: 0;
+  padding-inline: var(--pulso-space-5);
+  text-align: center;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-hz-cifra-espera:empty {
+  padding: 0;
+}
+
 .pulso-hz-esqueleto--cabecera {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 176px;
@@ -1303,6 +1317,13 @@ button.pulso-hz-sentido:hover {
   display: none;
 }
 
+/* Solo la opción elegida lleva su descripción y su situación; las demás quedan
+   con el título y la descripción en su título emergente (ítem 49 a 1024x600 y
+   H7 a 1366x768: con todas las descripciones se veía un solo tratamiento). */
+.pulso-hz-opcion:not(.is-on) .pulso-hz-opcion-texto small {
+  display: none;
+}
+
 .pulso-hz-opcion {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
@@ -1438,27 +1459,44 @@ button.pulso-hz-sentido:hover {
 }
 
 /* El motivo, en el pie junto a "Guardar" (V-03): una línea que crece con el
-   texto hasta cinco y luego se desplaza dentro del campo. */
+   texto hasta cinco y luego se desplaza dentro del campo. El campo y
+   "Frecuentes" van en una sola fila, con el rótulo para el lector de pantalla,
+   y la causa "Escribe el motivo" también, porque el campo vacío ya se marca:
+   con el rótulo y la causa a la vista el pie medía 225 px y la lista de
+   tratamientos dejaba ver uno solo (H7 de la QA de la segunda pasada). */
 .pulso-hz-motivo-pie {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--pulso-space-3) var(--pulso-space-5) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-4) 0;
   border-top: 1px solid var(--pulso-border);
   background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface));
 }
 
 .pulso-hz-motivo-cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pulso-space-2);
+  display: contents;
 }
 
-.pulso-hz-motivo-cabeza label {
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+.pulso-hz-motivo-cabeza label,
+.pulso-hz-causa[data-motivo] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pulso-hz-motivo-pie > .pulso-hz-motivo {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.pulso-hz-motivo-pie .pulso-hz-frecuentes-boton {
+  grid-row: 1;
+  grid-column: 2;
 }
 
 .pulso-hz-frecuentes-boton {
@@ -1500,6 +1538,15 @@ button.pulso-hz-sentido:hover {
 
 .pulso-hz-motivo-pie[data-falta] .pulso-hz-motivo:not(:focus) {
   border-color: var(--pulso-warn-border);
+}
+
+/* Fuera del flujo desde el primer cuadro. El Popover del kit mide su botón
+   antes de fijar la lista; mientras tanto la lista caía dentro del marco del
+   módulo, la mesa se acortaba, el pie de la Decisión subía 130 px y la lista
+   quedaba colgada sobre los tratamientos, lejos de "Frecuentes" (medido a
+   1366x768). */
+.pulso-popover.pulso-hz-frecuentes {
+  position: fixed;
 }
 
 .pulso-hz-frecuentes-lista {
@@ -1716,34 +1763,48 @@ button.pulso-hz-sentido:hover {
   font-size: var(--pulso-type-caption-size);
 }
 
+/* Los hallazgos del caso, en chips (V-05): cada uno lleva a su pregunta y el
+   elegido queda con el tinte del módulo. El rótulo parte línea, no se corta. */
 .pulso-hz-en-hallazgos {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-4);
 }
 
-.pulso-hz-en-hallazgos li {
-  display: grid;
-  grid-template-columns: 124px minmax(0, 1fr) auto;
+.pulso-hz-chip-clase {
+  display: block;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--pulso-danger-fg);
+}
+
+.pulso-hz-chip-clase[data-clase="revisar"] {
+  background: var(--pulso-warn-accent);
+}
+
+/* La pregunta del hallazgo elegido: un anillo entero sobre el fondo de su
+   clase, y aire al llevarla a la vista. */
+.pulso-hz-respuestas > div[data-actual] {
+  scroll-margin-block: var(--pulso-space-6);
+  box-shadow: inset 0 0 0 2px var(--pulso-danger-border);
+}
+
+.pulso-hz-respuestas > div[data-actual][data-falla="revisar"] {
+  box-shadow: inset 0 0 0 2px var(--pulso-warn-border);
+}
+
+.pulso-hz-caso-titulo-cargando {
+  display: inline-flex;
   align-items: center;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-5);
-  font-size: var(--pulso-type-body-size);
+  block-size: 1.3em;
 }
 
-.pulso-hz-en-hallazgos li + li {
-  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 60%, transparent);
-}
-
-.pulso-hz-en-hallazgos b {
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-hz-en-hallazgos em {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-style: normal;
-  white-space: nowrap;
+.pulso-hz-caso-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
 }
 
 .pulso-hz-respuestas {
@@ -1941,13 +2002,6 @@ button.pulso-hz-sentido:hover {
 
   .pulso-hz-opcion {
     padding-block: 6px;
-  }
-
-  /* Ítem 49: a esta altura la Decisión mostraba una sola opción. Solo la elegida
-     lleva su descripción y su situación; las demás quedan con el título, de modo
-     que el tratamiento, el motivo y el pie caben sin otro scroll. */
-  .pulso-hz-opcion:not(.is-on) .pulso-hz-opcion-texto small {
-    display: none;
   }
 
   .pulso-hz-cabecera {
@@ -2429,44 +2483,8 @@ button.pulso-hz-sentido:hover {
   }
 }
 
-/* Ventana baja: el pie de la Decisión con el motivo cabe sin quitarle el
-   cuerpo entero (1024x600). El motivo y "Frecuentes" van en una línea, con el
-   rótulo para el lector de pantalla; la causa "Escribe el motivo" también,
-   porque el campo vacío ya se marca. */
+/* Ventana baja (1024x600): menos aire en la banda y el filtro. */
 @media (max-height: 680px) {
-  .pulso-hz-motivo-pie {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--pulso-space-2);
-    padding: var(--pulso-space-2) var(--pulso-space-4) 0;
-  }
-
-  .pulso-hz-motivo-cabeza {
-    display: contents;
-  }
-
-  .pulso-hz-motivo-cabeza label,
-  .pulso-hz-causa[data-motivo] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .pulso-hz-motivo {
-    grid-row: 1;
-    grid-column: 1;
-  }
-
-  .pulso-hz-motivo-pie .pulso-hz-frecuentes-boton {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
   .pulso-hz-pie.pulso-pie-efecto {
     padding-block-start: var(--pulso-space-2);
   }
@@ -2499,5 +2517,85 @@ button.pulso-hz-sentido:hover {
 @container mesa-pestana (max-width: 979px) {
   .pulso-hz-navegador {
     display: inline-flex;
+  }
+}
+
+/* ---------- Ventana baja: la tabla de casos a la vista (H8) ----------
+   A 1024x600 la cabecera del hallazgo y la línea de marcas ocupaban 208 de
+   los 290 px del cuerpo y la tabla mostraba una fila en reposo. La frase y la
+   cifra se aprietan (la barra repite la proporción, que va escrita al lado),
+   la causa de las marcas deshabilitadas queda para el lector de pantalla
+   (cada casilla la lleva en su título) y las filas bajan a 38 px. */
+@media (max-height: 680px) {
+  .pulso-hz-cabecera {
+    padding-block: var(--pulso-space-2);
+  }
+
+  .pulso-hz-cabecera .pulso-frase-regla[data-tamano="compacto"] {
+    padding: var(--pulso-space-2) var(--pulso-space-3);
+  }
+
+  .pulso-hz-cabecera .pulso-frase-regla[data-tamano="compacto"] .pulso-frase-regla-frase {
+    margin-block-start: var(--pulso-space-1);
+    line-height: 1.6;
+  }
+
+  .pulso-hz-cabecera-lado {
+    gap: calc(var(--pulso-space-1) / 2);
+  }
+
+  .pulso-hz-cifra.pulso-cifra-hallazgo {
+    row-gap: var(--pulso-space-1);
+  }
+
+  .pulso-hz-cifra .pulso-cifra-hallazgo-cifra {
+    font-size: var(--pulso-type-kpi-size);
+  }
+
+  .pulso-hz-cifra .pulso-cifra-hallazgo-barra {
+    display: none;
+  }
+
+  .pulso-hz-seleccion {
+    min-height: 0;
+    padding-block: var(--pulso-space-1);
+  }
+
+  .pulso-hz-seleccion-causa {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pulso-hz-comunes {
+    padding-block-end: var(--pulso-space-1);
+  }
+
+  .pulso-hz-tabla--casos .pulso-hz-tabla-cabecera {
+    min-height: 28px;
+    padding-block: calc(var(--pulso-space-1) / 2);
+  }
+
+  .pulso-hz-tabla--casos .pulso-hz-tabla-fila:not(.pulso-hz-tabla-cabecera) {
+    min-height: 38px;
+  }
+
+  /* Solo la opción elegida lleva su descripción; su situación queda en el
+     título de la opción (H7): con ella, la elegida medía 120 px. */
+  .pulso-hz-opcion.is-on .pulso-hz-opcion-situacion {
+    display: none;
+  }
+}
+
+/* Con la mesa angosta, la cuenta de casos del título se va: la cifra de la
+   cabecera del hallazgo la dice justo debajo, y el título partía en dos
+   líneas (H9). */
+@container mesa-pestana (max-width: 979px) {
+  .pulso-panel-de-mesa--hallazgo .pulso-panel-de-mesa-conteo {
+    display: none;
   }
 }

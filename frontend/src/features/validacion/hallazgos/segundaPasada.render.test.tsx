@@ -96,6 +96,21 @@ describe("el motivo de la decisión va en el pie, junto a Guardar (V-03)", () =>
   });
 });
 
+describe("los tratamientos a la vista en la Decisión (H7 de la QA)", () => {
+  test("el tratamiento va antes que 'Sobre qué casos'", () => {
+    pintarDecision(emptyEditorForm(), "Escribe el motivo para guardar la decisión.");
+    const titulos = [...host.querySelectorAll(".pulso-hz-decision h5")].map((h) => h.textContent);
+    expect(titulos.slice(0, 2)).toEqual(["Tratamiento", "Sobre qué casos"]);
+  });
+
+  test("una opción no elegida lleva su descripción en el título emergente", () => {
+    pintarDecision({ ...emptyEditorForm(), rationale: "Revisado" }, null);
+    const radios = [...host.querySelectorAll<HTMLButtonElement>(".pulso-hz-opcion")];
+    expect(radios.length).toBeGreaterThan(1);
+    expect(radios[1].title).toContain(opciones[1].detalle);
+  });
+});
+
 function elemento(id: string, pendiente: boolean): ElementoDeCola {
   return {
     id, nombre: id, narrativa: {} as ElementoDeCola["narrativa"], n: 10, unidad: "casos", clase: "inconsistencia",

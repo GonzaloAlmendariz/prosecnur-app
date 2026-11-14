@@ -46,11 +46,12 @@ function escribir(input: HTMLInputElement, texto: string) {
 }
 
 describe("TablaDeCasos", () => {
-  test("un caso sin columna de id se nombra por su fila, con el id interno en el título", () => {
+  test("un caso sin columna de id se nombra por su fila, sin el id interno en el título (V-05)", () => {
     pintar();
     const botones = [...host.querySelectorAll<HTMLButtonElement>(".pulso-hz-casoid")];
     expect(botones.map((b) => b.textContent)).toEqual(["Fila 482", "Fila 17"]);
-    expect(botones[0].title).toContain("Identificador interno: principal::idx::482");
+    expect(botones[0].title).toBe("Ver el caso completo. Fila 482 de los datos, sin contar la cabecera.");
+    expect(botones[0].title).not.toContain("principal::idx");
   });
 
   test("la búsqueda encuentra el caso por su rótulo", () => {

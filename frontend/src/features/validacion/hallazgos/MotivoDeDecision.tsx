@@ -3,7 +3,10 @@
  * de la segunda pasada de Procesamiento). Antes vivía al final del cuerpo,
  * 535 px bajo el borde a 1366x768, mientras el pie pedía escribirlo. Es una
  * línea que crece con el texto; "Frecuentes" abre los motivos ya usados en la
- * base y los habituales del tratamiento (`motivosFrecuentes`).
+ * base y los habituales del tratamiento (`motivosFrecuentes`). Campo y botón
+ * van en una fila, así que la lista abre justo encima del campo, sobre los
+ * tratamientos: con el rótulo encima llegaba a tapar "Decisión" y "Sobre qué
+ * casos" (H10 de la QA de la segunda pasada).
  */
 import { useId, useRef } from "react";
 import { ListPlus } from "../../../vendor/lucide-react";

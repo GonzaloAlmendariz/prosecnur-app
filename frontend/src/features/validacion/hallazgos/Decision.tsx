@@ -1,10 +1,12 @@
 /**
  * La columna "Decisión" de Hallazgos (prototipo `decHall`, `vistas.js:163`):
- * "Sobre qué casos" (segmentado), "Tratamiento" (opciones con su descripción y
- * la marca "Previsto") y el pie con el motivo, el efecto previsto, "Omitir" y
+ * "Tratamiento" (opciones con su descripción y la marca "Previsto"), "Sobre
+ * qué casos" (segmentado) y el pie con el motivo, el efecto previsto, "Omitir" y
  * "Guardar y seguir ⌘ ↵". El motivo va en el pie, junto a "Guardar", porque
  * guardar lo exige (V-03 de la segunda pasada). Cada tratamiento se elige
  * también con su cifra (1 a 9) y los atajos de la mesa están en la cabecera.
+ * El tratamiento va antes que "Sobre qué casos" (H7 de la QA de la segunda
+ * pasada): detrás del alcance, a 1366x768 se veía un solo tratamiento.
  *
  * Lo que el prototipo no dibuja va dentro del mismo contenedor (causa 2):
  * a qué casos llega la decisión (D-F2 y D-F3), el campo de valor de "Corregir"
@@ -210,25 +212,6 @@ export function Decision({
           </div>
         ) : null}
 
-        <section className="pulso-hz-bloque" aria-labelledby="pulso-hz-sobre">
-          <h5 id="pulso-hz-sobre">{alcance.titulo}</h5>
-          <GlidingRadioGroup<(typeof alcanceOpciones)[number], string>
-            className="pulso-regla-segmentado pulso-regla-segmentado--ancho pulso-hz-segmentado"
-            aria-labelledby="pulso-hz-sobre"
-            value={alcance.todosElegido || alcance.bloqueado ? "todos" : "marcados"}
-            options={alcanceOpciones}
-            getOptionValue={(o) => o.valor}
-            onValueChange={(v) => alcance.onCambiar(v === "todos")}
-            getOptionProps={(o, { checked }) => ({
-              className: checked ? "is-on" : undefined,
-              disabled: alcance.bloqueado && o.valor === "marcados",
-            })}
-          >
-            {(o) => o.rotulo}
-          </GlidingRadioGroup>
-          <p className="pulso-hz-alcance">{alcance.linea}</p>
-        </section>
-
         <section className="pulso-hz-bloque" aria-labelledby="pulso-hz-que">
           <h5 id="pulso-hz-que">{tituloOpciones}</h5>
           <GlidingRadioGroup<OpcionDeTratamiento, string>
@@ -245,7 +228,8 @@ export function Decision({
             getOptionProps={(o, { checked, index }) => ({
               className: ["pulso-hz-opcion", checked ? "is-on" : ""].filter(Boolean).join(" "),
               disabled: !!o.deshabilitada,
-              title: o.deshabilitada,
+              // Lo que la opción no dice a la vista (hallazgos.css: solo la elegida lleva su descripción).
+              title: o.deshabilitada ?? ([o.detalle, o.situacion].filter(Boolean).join(" ") || undefined),
               "aria-keyshortcuts": index < 9 ? String(index + 1) : undefined,
             })}
           >
@@ -278,6 +262,25 @@ export function Decision({
           {form.action_type !== "ignore_rule" && form.action_type !== "exclude_cases" && form.action_type !== "nullify_fields" ? (
             <div className="pulso-hz-campos">{renderActionSpecificFields(form, setForm, choiceOptions, numerica)}</div>
           ) : null}
+        </section>
+
+        <section className="pulso-hz-bloque" aria-labelledby="pulso-hz-sobre">
+          <h5 id="pulso-hz-sobre">{alcance.titulo}</h5>
+          <GlidingRadioGroup<(typeof alcanceOpciones)[number], string>
+            className="pulso-regla-segmentado pulso-regla-segmentado--ancho pulso-hz-segmentado"
+            aria-labelledby="pulso-hz-sobre"
+            value={alcance.todosElegido || alcance.bloqueado ? "todos" : "marcados"}
+            options={alcanceOpciones}
+            getOptionValue={(o) => o.valor}
+            onValueChange={(v) => alcance.onCambiar(v === "todos")}
+            getOptionProps={(o, { checked }) => ({
+              className: checked ? "is-on" : undefined,
+              disabled: alcance.bloqueado && o.valor === "marcados",
+            })}
+          >
+            {(o) => o.rotulo}
+          </GlidingRadioGroup>
+          <p className="pulso-hz-alcance">{alcance.linea}</p>
         </section>
 
         {decisiones.length > 1 ? (

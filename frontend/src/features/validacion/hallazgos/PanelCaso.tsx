@@ -9,8 +9,13 @@
  * título y las flechas en la banda bajo la cabecera, porque la cabecera del kit
  * no lleva acciones propias. Por defecto enseña las secciones con preguntas de
  * sus hallazgos; "Ver todas las secciones" enseña las demás.
+ *
+ * V-05 de la segunda pasada: el título no salta al cargar (usa el contexto que
+ * la tabla ya tenía o un esqueleto), el panel lleva a la vista la pregunta del
+ * hallazgo abierto en la mesa y la resalta, y los hallazgos del caso son chips
+ * que llevan a la pregunta de cada uno (`modeloPanelCaso`).
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Table2 } from "../../../vendor/lucide-react";
 import { Sideover } from "../../../components/Sideover";
 import { Panel } from "../../../components/Panel";
@@ -18,10 +23,13 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { ErrorBlock } from "../../../components/States";
 import { causaDelError, identificadorDelError } from "../../../components/errorPresentation";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { ChipSeleccion } from "../../../components/ChipSeleccion";
+import { Skeleton } from "../../../components/Skeleton";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import type { VariableDelCaso } from "../../../api/validacionAuditoria";
+import type { ContextoDeCaso, VariableDelCaso } from "../../../api/validacionAuditoria";
 import type { LimpiezaDecision } from "../types";
-import { antetituloDelCaso, respondidasDeSeccion, rotuloDeClase, seccionesDelHallazgo, tituloDelCaso, valorDeRespuesta } from "./modeloHallazgos";
+import { respondidasDeSeccion, seccionesDelHallazgo, valorDeRespuesta } from "./modeloHallazgos";
+import { ROTULO_DE_ESTADO, cabeceraDelPanelCaso, chipsDelCaso, hallazgoResaltado, preguntaAEnfocar } from "./modeloPanelCaso";
 import { useCaso } from "./useCaso";
 import { CorreccionDeCatalogo } from "./CorreccionDeCatalogo";
 import { correccionesGuardadas } from "./correccionDelCaso";
@@ -35,6 +43,8 @@ function etiquetaDeOrigen(v: VariableDelCaso): string | null {
 export function PanelCaso({
   abierto,
   idCaso,
+  idHallazgo = null,
+  conocido = null,
   casos,
   pendientes,
   decisiones,
@@ -46,6 +56,10 @@ export function PanelCaso({
 }: {
   abierto: boolean;
   idCaso: string | null;
+  /** El hallazgo abierto en la mesa: el panel lleva a la vista su pregunta. */
+  idHallazgo?: string | null;
+  /** Lo que la tabla de casos ya sabe del caso (número de encuesta, quién): el título no espera a la lectura. */
+  conocido?: ContextoDeCaso | null;
   /** Los casos del hallazgo abierto, en su orden: las flechas los recorren. */
   casos: readonly string[];
   /** Si cada regla de la cola está por decidir, por su id. */
@@ -62,6 +76,31 @@ export function PanelCaso({
   const lectura = useCaso(abierto ? idCaso : null, baseNombre);
   const [todas, setTodas] = useState(false);
   const caso = lectura.fase === "lista" ? lectura.caso : null;
+  const cabecera = cabeceraDelPanelCaso(idCaso, caso, conocido);
+  // El hallazgo elegido en los chips vale para el caso en que se eligió.
+  const [elegido, setElegido] = useState<{ caso: string; regla: string } | null>(null);
+  const resaltado = caso ? hallazgoResaltado(caso.hallazgos, idHallazgo, elegido?.caso === caso.id_caso ? elegido.regla : null) : null;
+  const delResaltado = useMemo(
+    () => new Set(caso?.hallazgos.find((h) => h.id_regla === resaltado)?.variables.map((v) => v.variable) ?? []),
+    [caso, resaltado],
+  );
+  const foco = caso ? preguntaAEnfocar(caso, resaltado) : null;
+  const chips = caso ? chipsDelCaso(caso.hallazgos, idCaso, pendientes, decisiones) : [];
+
+  // Lleva a la vista la pregunta del hallazgo resaltado: al leer el caso (sin
+  // animación) y al elegir otro chip (suave, salvo con movimiento reducido).
+  // Releer el mismo caso después de una corrección no mueve la vista.
+  const cuerpo = useRef<HTMLDivElement>(null);
+  const suave = useRef(false);
+  const variableFoco = foco?.variable ?? null;
+  const idLeido = caso?.id_caso ?? null;
+  useEffect(() => {
+    if (!idLeido || !variableFoco) return;
+    const fila = cuerpo.current?.querySelector<HTMLElement>(`[data-variable="${CSS.escape(variableFoco)}"]`);
+    const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    fila?.scrollIntoView?.({ block: "center", behavior: suave.current && !reducido ? "smooth" : "auto" });
+    suave.current = false;
+  }, [idLeido, variableFoco]);
   const i = idCaso ? casos.indexOf(idCaso) : -1;
   const anterior = i > 0 ? casos[i - 1] : null;
   const siguiente = i >= 0 && i < casos.length - 1 ? casos[i + 1] : null;
@@ -93,8 +132,13 @@ export function PanelCaso({
       open={abierto}
       onOpenChange={(a) => { if (!a) onCerrar(); }}
       className="pulso-hz-caso"
-      title={tituloDelCaso(idCaso, caso?.metadatos ?? null)}
-      subtitle={caso ? antetituloDelCaso(caso.metadatos) ?? undefined : undefined}
+      title={cabecera.titulo ?? (
+        <span className="pulso-hz-caso-titulo-cargando">
+          <span className="pulso-sr-only">Leyendo el caso</span>
+          <Skeleton forma="titulo" ancho={132} />
+        </span>
+      )}
+      subtitle={cabecera.subtitulo ?? (cabecera.titulo === null ? <Skeleton forma="texto" ancho={220} /> : undefined)}
       closeLabel="Cerrar el caso"
       stepper={casos.length > 1 && i >= 0 ? (
         <div className="pulso-hz-caso-nav">
@@ -125,8 +169,16 @@ export function PanelCaso({
         </>
       )}
     >
-      <div className="pulso-hz-caso-cuerpo">
-        {lectura.fase === "cargando" ? <CargaDeBloque label="Leyendo el caso" /> : null}
+      <div ref={cuerpo} className="pulso-hz-caso-cuerpo">
+        {lectura.fase === "cargando" ? (
+          <>
+            <CargaDeBloque label="Leyendo el caso" />
+            <div className="pulso-hz-caso-esqueleto" aria-hidden="true">
+              <Skeleton forma="card" alto={92} />
+              <Skeleton forma="card" alto={320} />
+            </div>
+          </>
+        ) : null}
         {lectura.fase === "error" ? (
           <ErrorBlock
             label="No se pudo leer el caso"
@@ -141,21 +193,27 @@ export function PanelCaso({
             {caso.avisos.map((a) => (
               <p key={a.codigo} className="pulso-hz-aviso" data-tono="aviso">{a.texto}</p>
             ))}
-            {caso.hallazgos.length ? (
-              <Panel noPadding className="pulso-hz-caso-caja" title={`Aparece en ${caso.hallazgos.length === 1 ? "1 hallazgo" : `${formatoConteo(caso.hallazgos.length)} hallazgos`}`}>
-                <ul className="pulso-hz-en-hallazgos">
-                  {caso.hallazgos.map((h) => {
-                    const pendiente = pendientes.get(h.id_regla);
-                    const corregido = !!idCaso && correccionesGuardadas(decisiones, h.id_regla, idCaso).length > 0;
-                    return (
-                      <li key={h.id_regla}>
-                        <span className="pulso-rl-clase" data-clase={h.clase === "caso_a_revisar" ? "revisar" : "inconsistencia"}>{rotuloDeClase(h.clase)}</span>
-                        <b>{h.nombre ?? h.id_regla}</b>
-                        <em>{corregido ? "Corregido en este caso" : pendiente === undefined ? "Fuera de la cola" : pendiente ? "Por decidir" : "Decidido"}</em>
-                      </li>
-                    );
-                  })}
-                </ul>
+            {chips.length ? (
+              <Panel noPadding className="pulso-hz-caso-caja" title={`Aparece en ${chips.length === 1 ? "1 hallazgo" : `${formatoConteo(chips.length)} hallazgos`}`}>
+                <div className="pulso-hz-en-hallazgos" role="group" aria-label="Hallazgos del caso">
+                  {chips.map((c) => (
+                    <ChipSeleccion
+                      key={c.id}
+                      className="pulso-hz-chip-hallazgo"
+                      etiqueta={c.nombre}
+                      envuelve
+                      activo={c.id === resaltado}
+                      icono={<i className="pulso-hz-chip-clase" data-clase={c.clase} />}
+                      cifra={ROTULO_DE_ESTADO[c.estado]}
+                      title={`${c.nombre}. Llevar a su pregunta`}
+                      onAlternar={() => {
+                        if (!caso) return;
+                        suave.current = true;
+                        setElegido({ caso: caso.id_caso, regla: c.id });
+                      }}
+                    />
+                  ))}
+                </div>
               </Panel>
             ) : null}
             {idCaso ? caso.hallazgos.filter((h) => h.roles && Object.keys(h.roles).length > 0).map((h) => (
@@ -190,7 +248,9 @@ export function PanelCaso({
                     return (
                       <div
                         key={v.variable}
+                        data-variable={v.variable}
                         data-falla={tono}
+                        data-actual={delResaltado.has(v.variable) ? "" : undefined}
                         data-estado={v.estado ?? undefined}
                       >
                         <dt>
