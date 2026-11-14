@@ -589,3 +589,11 @@
   height: var(--pulso-control-height-sm);
   font-weight: var(--pulso-weight-medium);
 }
+
+/* G4 (hallazgo 17): las secciones de la pestaña Lámina van a la vista (SeccionLaminaPlegable): su título es un h4 sin
+   botón ni chevron, con el alto de la cabecera que tenían para que el ritmo no cambie. */
+.pulso-f6-grupo-titulo-fijo {
+  display: flex;
+  align-items: center;
+  min-height: var(--pulso-control-height-md);
+}

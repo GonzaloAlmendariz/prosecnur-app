@@ -1,22 +1,21 @@
-// H4: una sección de la pestaña «Lámina» del inspector que se pliega, con la misma conducta que las de la tarjeta del
-// gráfico (Plegable): sólo la primera abierta por defecto y la última abierta se recuerda en laminasStore.
+// H4, revisado en G4 (segunda pasada de Procesamiento, hallazgo 17): las secciones de la pestaña "Lámina" del inspector
+// van a la vista, sin plegarse: un título en castellano normal (h4), sin botón ni chevron. Conserva
+// `data-seccion-tarjeta`, a la que salta el índice (IndicePlegables), y el grupo de geometría de su cuerpo. El nombre del
+// componente se mantiene porque lo importan CierreHallazgos y AjustesResumenDiferencias.
 
-import { useCallback, type ReactNode } from "react";
-import { useLaminasUi } from "../laminasStore";
-import { Plegable } from "../tarjetaGrafico/Plegable";
-import { seccionLaminaAbierta, type SeccionLamina } from "./seccionesLamina";
+import { useId, type ReactNode } from "react";
+import type { SeccionLamina } from "./seccionesLamina";
 
 type Props = { seccion: SeccionLamina; titulo: string; children: ReactNode };
 
 export function SeccionLaminaPlegable({ seccion, titulo, children }: Props) {
-  const abierta = useLaminasUi((s) => seccionLaminaAbierta(s.seccionesLamina, seccion));
-  const alternar = useLaminasUi((s) => s.alternarSeccionLamina);
-  const abrir = useLaminasUi((s) => s.abrirSeccionLamina);
-  const onAlternar = useCallback(() => alternar(seccion), [alternar, seccion]);
-  const onAbrir = useCallback(() => abrir(seccion), [abrir, seccion]);
+  const id = useId();
   return (
-    <Plegable clave={seccion} titulo={titulo} abierta={abierta} onAlternar={onAlternar} onAbrir={onAbrir}>
-      {children}
-    </Plegable>
+    <section className="pulso-f6-grupo is-abierta is-fija" data-seccion-tarjeta={seccion} aria-labelledby={`${id}-titulo`}>
+      <h4 className="pulso-f6-grupo-titulo pulso-f6-grupo-titulo-fijo" id={`${id}-titulo`}>{titulo}</h4>
+      <div className="pulso-f6-grupo-cuerpo" data-qa-geometry-group="graficos/f6-grupo-cuerpo" data-qa-geometry-contract="intrinsic">
+        {children}
+      </div>
+    </section>
   );
 }

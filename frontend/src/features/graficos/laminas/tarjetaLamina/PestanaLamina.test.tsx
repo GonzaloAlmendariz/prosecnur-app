@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-// H4 (continuación): la pestaña «Lámina» del inspector se pliega como la del gráfico. En «Hallazgos clave» hay cuatro
-// secciones (Composición, Textos, Hallazgos, Capítulos y hallazgos): índice pegado, sólo la primera abierta y el
-// índice abre y lleva a los capítulos. La maqueta se declara como tal con «Previsualizar» al alcance.
+// H4 (continuación), revisado en G4: la pestaña «Lámina» del inspector con sus secciones a la vista. En «Hallazgos clave»
+// hay cuatro (Composición, Textos, Hallazgos, Capítulos y hallazgos): índice pegado que lleva a los capítulos. La maqueta se declara como tal con «Previsualizar» al alcance.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -79,18 +78,27 @@ function pintar(payload: Record<string, unknown>) {
   ));
 }
 
-const cabeceras = () => [...host.querySelectorAll<HTMLButtonElement>(".pulso-f6-grupo-boton")];
+const titulos = () => [...host.querySelectorAll<HTMLElement>("[data-seccion-tarjeta] > h4.pulso-f6-grupo-titulo")];
 
-describe("pestaña «Lámina» en secciones plegables", () => {
-  test("Hallazgos clave en resumen: cuatro secciones, índice y sólo Composición abierta", () => {
+// G4 (segunda pasada de Procesamiento, hallazgo 17): las secciones de la pestaña "Lámina" van a la vista, con su título
+// en un h4 y sin botón, chevron ni aria-expanded que las pliegue.
+describe("pestaña «Lámina» con sus secciones a la vista", () => {
+  test("Hallazgos clave en resumen: cuatro secciones abiertas, con índice y sin plegado", () => {
     pintar({ modo: "resumen", seleccion: "manual", capitulos: real });
-    expect(cabeceras().map((b) => b.textContent)).toEqual(["Composición", "Textos", "Hallazgos", "Capítulos y hallazgos"]);
-    expect(cabeceras().map((b) => b.getAttribute("aria-expanded"))).toEqual(["true", "false", "false", "false"]);
+    expect(titulos().map((t) => t.textContent)).toEqual(["Composición", "Textos", "Hallazgos", "Capítulos y hallazgos"]);
+    expect(host.querySelector(".pulso-f6-grupo-boton")).toBeNull();
+    expect(host.querySelector(".pulso-f6-grupo-chevron")).toBeNull();
+    for (const clave of ["composicion", "textos"]) {
+      const seccion = host.querySelector<HTMLElement>(`[data-seccion-tarjeta='${clave}']`)!;
+      expect(seccion.querySelector(":scope > h4 button, :scope > h4 svg")).toBeNull();
+      expect(seccion.querySelector(":scope > h4")!.hasAttribute("aria-expanded")).toBe(false);
+      expect(seccion.querySelector(":scope > .pulso-f6-grupo-cuerpo")!.hasAttribute("hidden")).toBe(false);
+      expect(seccion.getAttribute("aria-labelledby")).toBe(seccion.querySelector(":scope > h4")!.id);
+    }
     const indice = host.querySelector("nav[aria-label='Secciones de la lámina']");
     expect([...indice!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Composición", "Textos", "Hallazgos", "Capítulos"]);
-    // Cerrada, la sección sigue montada: el capítulo existe, escondido hasta que se busque o se abra.
     const cuerpo = host.querySelector<HTMLElement>("[data-seccion-tarjeta='capitulos'] > .pulso-f6-grupo-cuerpo")!;
-    expect(cuerpo.getAttribute("hidden")).toBe("until-found");
+    expect(cuerpo.hasAttribute("hidden")).toBe(false);
     expect(cuerpo.querySelector("input[value='Información general']")).not.toBeNull();
   });
 
@@ -104,26 +112,17 @@ describe("pestaña «Lámina» en secciones plegables", () => {
     for (const d of datos) expect(d.closest("[data-qa-geometry-group]")).not.toBeNull();
   });
 
-  test("el índice abre los capítulos y lo recuerda", () => {
+  test("el índice lleva a los capítulos y lo recuerda", () => {
     pintar({ modo: "resumen", seleccion: "manual", capitulos: real });
     const ir = host.querySelector<HTMLButtonElement>("nav [data-ir='capitulos']")!;
     act(() => ir.click());
-    expect(host.querySelector("[data-seccion-tarjeta='capitulos'] .pulso-f6-grupo-boton")!.getAttribute("aria-expanded")).toBe("true");
     expect(useLaminasUi.getState().seccionRecienteLamina).toBe("capitulos");
   });
 
-  test("en modo de cifras no hay capítulos ni índice (tres secciones o más)", () => {
+  test("en modo de cifras no hay capítulos y el índice sigue con tres secciones", () => {
     pintar({ cifras: [{ var: "q1" }] });
-    expect(cabeceras().map((b) => b.textContent)).toEqual(["Composición", "Textos", "Hallazgos"]);
+    expect(titulos().map((t) => t.textContent)).toEqual(["Composición", "Textos", "Hallazgos"]);
     expect(host.querySelector("nav[aria-label='Secciones de la lámina']")).not.toBeNull();
-  });
-
-  test("Textos se abre con su cabecera", () => {
-    pintar({ modo: "resumen", seleccion: "manual", capitulos: real });
-    const textos = cabeceras()[1];
-    act(() => textos.click());
-    expect(textos.getAttribute("aria-expanded")).toBe("true");
-    expect(useLaminasUi.getState().seccionesLamina.textos).toBe(true);
   });
 });
 

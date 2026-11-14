@@ -52,6 +52,9 @@ const ARCHIVOS_MIGRADOS = [
   "features/calcMuestra/universidad/salidas/SalidasEntregablesTab.tsx",
   "features/calcMuestra/universidad/salidas/SalidasResultadosTab.tsx",
   "features/validacion/components/RolesDeclarados.tsx",
+  // G4 (segunda pasada de Procesamiento): selects del inspector de Láminas en PulsoSelect, sin inputs ni casillas crudos.
+  "features/graficos/laminas/DependenciaTresLamina.tsx",
+  "features/graficos/laminas/contenidoEspecial/AjusteRegistro.tsx",
 ] as const;
 
 /** Las primitivas del kit: no son consumidores, no entran al ratchet. */
