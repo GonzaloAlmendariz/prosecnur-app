@@ -14,7 +14,7 @@ import { Alert } from "../../components/Alert";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { FranjaRecorrido } from "../../components/procesamiento/FranjaRecorrido";
 import { PulsoButton } from "../../components/PulsoButton";
-import { ErrorBlock, LoadingBlock } from "../../components/States";
+import { ErrorBlock } from "../../components/States";
 import { useSession } from "../../lib/SessionContext";
 import { Database, RefreshCw, Tags } from "../../vendor/lucide-react";
 import { AdaptarAplicacion } from "./AdaptarAplicacion";
@@ -22,7 +22,8 @@ import { AdaptarOmitidas } from "./AdaptarOmitidas";
 import { DetalleAplicar } from "./aplicar/DetalleAplicar";
 import { ListaAplicar } from "./aplicar/ListaAplicar";
 import { AVISO_BASE_CAMBIO, claveDePregunta, franjaDeAplicar, preguntaElegida, resumenDelPlan } from "./aplicar/modeloAplicar";
-import { PanelAplicar } from "./aplicar/PanelAplicar";
+import { CargaDeAplicar, PanelAplicar } from "./aplicar/PanelAplicar";
+import { MenuDeArchivos } from "./aplicar/ArchivosDeCodificacion";
 import { usePlanAplicar } from "./aplicar/usePlanAplicar";
 import { useAvanceParaAplicar } from "./aplicar/useAvanceParaAplicar";
 import { estadoDeFila, gruposDeAplicar } from "./aplicar/gruposDeAplicar";
@@ -100,6 +101,8 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
       acciones={(
         <>
           {baseActual}
+          {/* Los archivos para entregar no dependen del plan: el menú está desde que se abre la pestaña. */}
+          <MenuDeArchivos base={base} />
           {plan ? (
             <BotonAplicar clave={clave} nPreguntas={nPorAplicar} yaCodificada={Boolean(yaCodificada)} onPulsado={() => setPedidoDeFoco((n) => n + 1)} />
           ) : null}
@@ -130,14 +133,11 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
     );
   }
   if (!plan) {
+    // La silueta de la pantalla con datos (franja y dos paneles): al llegar el plan no hay salto de geometría (C2).
     return (
-      <section className={CLASE_DE_PANTALLA}>
+      <section className={CLASE_DE_PANTALLA} aria-busy="true">
         {cabecera}
-        <div className="pulso-aplicar-mesa">
-          <PanelAplicar variante="preguntas" titulo={TITULO_DE_PREGUNTAS} icono={iconoDePreguntas} soloEstado>
-            <LoadingBlock label="Cargando las preguntas por aplicar" />
-          </PanelAplicar>
-        </div>
+        <CargaDeAplicar tituloDePreguntas={TITULO_DE_PREGUNTAS} iconoDePreguntas={iconoDePreguntas} rotulo="Cargando las preguntas por aplicar" />
       </section>
     );
   }
@@ -203,7 +203,6 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
             clave={clave}
             nPreguntas={nAplicables}
             onBackToCodificar={onBackToCodificar}
-            base={base}
             yaCodificadaEn={yaCodificada ? base : null}
             yaListadas={resumen.fuera.map((p) => p.parent)}
             botonEnCabecera

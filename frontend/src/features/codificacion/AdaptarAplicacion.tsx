@@ -9,7 +9,6 @@ import { efectoDeAplicar } from "./aplicar/modeloAplicar";
 import { AplicarOmitidasAviso, irAlAviso } from "./AplicarOmitidasAviso";
 import { SinRecodificarAviso } from "./SinRecodificarAviso";
 import { AvisoBaseYaCodificada } from "./AvisoBaseYaCodificada";
-import { ArchivosDeCodificacion } from "./aplicar/ArchivosDeCodificacion";
 import { AvisoFuenteAplicar } from "./AvisoFuenteAplicar";
 import {
   type AplicarEntrada,
@@ -41,8 +40,6 @@ type Props = {
   onBackToCodificar: () => void;
   /** Retirado con la pestaña Matrices (ADR 0144); se acepta y no se usa. */
   onBackToMatrices?: () => void;
-  /** La base activa: los archivos para entregar se generan con ella. */
-  base?: string | null;
   /** ADR 0106: la base marcada "ya viene codificada"; no se ofrece aplicar. */
   yaCodificadaEn?: string | null;
   /** Preguntas que el bloque de arriba ya lista con sus acciones: no se repiten. */
@@ -70,7 +67,7 @@ export function pulsarAdaptar(pedirFoco: () => void, adaptar: () => void): void 
   adaptar();
 }
 
-export function AdaptarAplicacion({ clave, nPreguntas, onBackToCodificar, base = null, yaCodificadaEn = null, yaListadas = [], children, botonEnCabecera = false, pedidoExterno = 0 }: Props) {
+export function AdaptarAplicacion({ clave, nPreguntas, onBackToCodificar, yaCodificadaEn = null, yaListadas = [], children, botonEnCabecera = false, pedidoExterno = 0 }: Props) {
   const { refresh } = useSession();
   const entrada = useAplicarAvisosStore(selectAplicarEntrada(clave));
   const cerrarEntrega = useAplicarAvisosStore((s) => s.cerrarEntrega);
@@ -99,7 +96,6 @@ export function AdaptarAplicacion({ clave, nPreguntas, onBackToCodificar, base =
       entrada={entrada}
       nPreguntas={nPreguntas}
       onBackToCodificar={onBackToCodificar}
-      base={base}
       yaCodificadaEn={yaCodificadaEn}
       yaListadas={yaListadas}
       onAdaptar={() => void aplicarCodificacion(clave, apiCodifAplicar)}
@@ -120,7 +116,6 @@ type VistaProps = {
   onBackToCodificar: () => void;
   /** Retirado con la pestaña Matrices (ADR 0144); se acepta y no se usa. */
   onBackToMatrices?: () => void;
-  base?: string | null;
   onAdaptar: () => void;
   /** Cancela el job en curso; sin job, no hay "Cancelar". */
   onCancelar?: () => void;
@@ -138,7 +133,6 @@ export function AdaptarAplicacionVista({
   entrada,
   nPreguntas,
   onBackToCodificar,
-  base = null,
   onAdaptar,
   onCancelar,
   onCerrarEntrega,
@@ -211,8 +205,6 @@ export function AdaptarAplicacionVista({
               todo, que dejaría el módulo peor que ahora. */}
           <SinRecodificarAviso variables={sinRecodificar} />
 
-          {/* ADR 0144: lo que generaba la pestaña Matrices, retirada. */}
-          {base ? <ArchivosDeCodificacion base={base} /> : null}
         </div>
       </div>
 

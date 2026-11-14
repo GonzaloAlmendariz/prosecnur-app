@@ -11,7 +11,7 @@
 // tabla es la dueña del scroll de este panel y su cabecera queda fija; como no
 // tiene controles dentro, recibe el foco para desplazarla con el teclado.
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 // El relleno de las barras usa la secuencia de datos (--pulso-data-seq-*), que vive en tokens-datos.css y no
 // es global: sin este import las barras quedan transparentes.
 import "../../../app/tokens-datos.css";
@@ -41,9 +41,14 @@ export function DetalleAplicar({ id, pregunta, vistaPedida }: {
   const cambio = cambioDeLaBase(pregunta);
   // Códigos o Respuestas (prototipo). Una agrupación de categorías no tiene textos que mostrar.
   const [vista, setVista] = useState<"codigos" | "respuestas">("codigos");
+  // Un pedido de "Ver qué cambia" abre Respuestas y, con sus filas, lleva el foco a la tabla una vez.
+  const [porEnfocar, setPorEnfocar] = useState(false);
   useEffect(() => {
-    if (vistaPedida) setVista("respuestas");
+    if (!vistaPedida) return;
+    setVista("respuestas");
+    setPorEnfocar(true);
   }, [vistaPedida]);
+  const enfocado = useCallback(() => setPorEnfocar(false), []);
   const conRespuestas = pregunta.tipo !== "agrupacion";
   const enRespuestas = conRespuestas && vista === "respuestas";
   return (
@@ -58,7 +63,10 @@ export function DetalleAplicar({ id, pregunta, vistaPedida }: {
           value={vista}
           options={VISTAS_DEL_DETALLE}
           getOptionValue={(o) => o.id}
-          onValueChange={setVista}
+          onValueChange={(v) => {
+            setVista(v);
+            setPorEnfocar(false);
+          }}
           className="pulso-ct-vista"
           aria-label="Vista de la pregunta"
         >
@@ -88,7 +96,7 @@ export function DetalleAplicar({ id, pregunta, vistaPedida }: {
         ) : null}
       </div>
       {enRespuestas ? (
-        <RespuestasDeAplicar parent={pregunta.parent} />
+        <RespuestasDeAplicar parent={pregunta.parent} enfocar={porEnfocar} onEnfocado={enfocado} />
       ) : codigos.length > 0 ? (
         <div
           className="pulso-aplicar-codigos"

@@ -114,14 +114,21 @@ const marcoIgual = () => {
 };
 
 describe("AdaptarPane: cargando el plan", () => {
-  it("muestra el panel con su carga y todavía no se declara lista", async () => {
+  it("muestra la silueta de la pantalla con datos (franja y dos paneles), sin cifras, y todavía no se declara lista", async () => {
     espia.plan.mockImplementation(() => new Promise(() => undefined));
     await montar();
     const seccion = marcoIgual();
     expect(host.querySelector("[data-audit-ready]")).toBeNull();
-    expect(host.querySelector('.pulso-loading-block[role="status"]')?.textContent).toContain("Cargando las preguntas por aplicar");
-    expect(host.querySelector(".pulso-franja-recorrido")).toBeNull();
-    expect(detalle()).toBeNull();
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("Cargando las preguntas por aplicar");
+    // La geometría final (H15): cabecera, franja y la mesa con sus dos paneles, en el mismo orden que con datos.
+    expect(Array.from(seccion.children).map((h) => h.className.split(" ")[0])).toEqual(["pulso-cabecera-pestana", "pulso-franja-recorrido", "pulso-aplicar-mesa"]);
+    expect(host.querySelector(".pulso-aplicar-mesa")?.hasAttribute("data-con-detalle")).toBe(true);
+    expect(panelDePreguntas()).not.toBeNull();
+    expect(detalle()).not.toBeNull();
+    // Ninguna cifra mientras carga: ni en la cabecera ni en la franja.
+    expect(seccion.textContent ?? "").not.toMatch(/\d/);
+    // Una sola señal en movimiento: la silueta. Sin el spinner del bloque de carga.
+    expect(host.querySelector(".pulso-loading-block")).toBeNull();
     expect(aplicar()).toBeNull();
   });
 });

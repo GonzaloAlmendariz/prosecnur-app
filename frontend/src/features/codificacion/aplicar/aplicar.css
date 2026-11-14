@@ -62,6 +62,8 @@
 /* Riel interior de 20 px: título, filas y pie caen sobre la misma línea. */
 .pulso-aplicar-panel > .pulso-panel-header {
   flex: none;
+  /* Una sola línea (H24): ver "Cabecera de los paneles" más abajo. */
+  flex-wrap: nowrap;
   align-items: center;
   margin: 0;
   padding: var(--pulso-space-3) var(--pulso-space-5);
@@ -632,17 +634,213 @@
   display: inline-block;
 }
 
-/* Archivos para entregar (ADR 0144): vienen de la pestaña Matrices, retirada. Sin caja propia. */
-.pulso-aplicar-salidas {
+/* Archivos para entregar (ADR 0144, segunda pasada H24): un menú de la cabecera de la pestaña, como
+   "Más acciones" de Reglas. El contenedor anclado del kit cuelga bajo el botón: el ancla es este span. */
+.pulso-aplicar-archivos {
+  position: relative;
+  display: inline-flex;
+}
+
+.pulso-aplicar-archivos-cab {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-2);
+  border-block-end: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+}
+
+.pulso-aplicar-archivos-titulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.pulso-aplicar-archivos-nota {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-aplicar-archivos-menu {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 260px;
+  padding: var(--pulso-space-1);
+}
+
+.pulso-aplicar-archivos-menu > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  inline-size: 100%;
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-aplicar-archivos-menu > button > svg {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-aplicar-archivos-menu > button > small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-aplicar-archivos-menu > button:hover:not(:disabled),
+.pulso-aplicar-archivos-menu > button:focus-visible {
+  background: var(--pulso-surface-2);
+}
+
+.pulso-aplicar-archivos-menu > button:focus-visible {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: -2px;
+}
+
+.pulso-aplicar-archivos-menu > button:disabled {
+  color: var(--pulso-text-faint);
+  cursor: not-allowed;
+}
+
+/* --- Cabecera de los paneles: una sola línea (H24) -----------------------------
+   El título cede con elipsis (su `title` lo dice entero) y las acciones conservan
+   su ancho. La regla del kit (`.pulso-panel-heading` con base de 320 px y
+   `flex-wrap`) mandaba "Actualizar" y el conmutador a una segunda línea a 1024. */
+.pulso-aplicar-panel > .pulso-panel-header > .pulso-panel-heading {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.pulso-aplicar-panel > .pulso-panel-header .pulso-panel-title {
+  flex-wrap: nowrap;
+}
+
+.pulso-aplicar-panel-titulo {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-aplicar-panel > .pulso-panel-header > .pulso-panel-actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* Las filas de Respuestas con la letra y la línea de las de Códigos: el cuerpo del kit, no el del documento. */
+.pulso-aplicar-respuesta {
+  border-block-start: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.4;
+}
+
+.pulso-aplicar-respuesta:first-child {
+  border-block-start: 0;
+}
+
+.pulso-aplicar-respuesta > [role="cell"] {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+/* --- Carga (H15): la silueta de la franja y de los dos paneles -----------------
+   La franja reusa el marco del kit; aquí solo se acomodan las piezas. */
+.pulso-aplicar-carga-franja {
+  flex: none;
+}
+
+.pulso-aplicar-carga-franja .pulso-franja-grupo {
+  gap: var(--pulso-space-2);
+}
+
+.pulso-aplicar-carga-accion {
+  margin-inline-start: auto;
+}
+
+.pulso-aplicar-carga-cifras {
+  display: flex;
+  gap: var(--pulso-space-5);
+}
+
+.pulso-aplicar-carga-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-aplicar-carga-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pregunta cifras"
+    "campo campo";
+  row-gap: var(--pulso-space-3);
+  column-gap: var(--pulso-space-5);
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+  border-block-start: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+}
+
+.pulso-aplicar-carga-fila:first-child {
+  border-block-start: 0;
+}
+
+.pulso-aplicar-carga-pregunta {
+  grid-area: pregunta;
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-2);
-  padding-block: var(--pulso-space-3);
-  border-top: 1px solid var(--pulso-border);
+  min-inline-size: 0;
 }
 
-.pulso-aplicar-salidas-botones {
+.pulso-aplicar-carga-cifras-fila {
+  grid-area: cifras;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--pulso-space-2);
+}
+
+.pulso-aplicar-carga-campo {
+  grid-area: campo;
+}
+
+.pulso-aplicar-carga-cambio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--pulso-space-6);
+  align-self: stretch;
+}
+
+/* La tabla fantasma ocupa lo que ocupará la de códigos (su mismo tope de alto) y recorta lo que no cabe:
+   es decorativa, no abre un scroll propio. */
+.pulso-aplicar-carga-tabla {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: var(--pulso-space-2);
+  min-block-size: 0;
+  max-block-size: max(var(--pulso-operational-min-panel), 45vh);
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+  overflow: hidden;
+}
+
+.pulso-aplicar-carga-tabla > .pulso-skeleton {
+  flex: none;
+}
+
+@container pulso-aplicar (min-width: 1040px) {
+  .pulso-aplicar-carga-tabla {
+    flex: 1 1 0;
+    max-block-size: none;
+  }
 }
