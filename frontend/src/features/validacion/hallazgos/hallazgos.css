@@ -325,6 +325,8 @@
 }
 
 .pulso-hz-cabecera {
+  /* Contiene el origen solo para lector de pantalla de la ventana baja (X5, H1). */
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 168px;
   align-items: stretch;
@@ -374,8 +376,25 @@
   min-width: 0;
 }
 
-.pulso-hz-cabecera-lado > .pulso-hz-pautas-boton {
+.pulso-hz-cabecera-lado > .pulso-hz-pautas-en-lado {
+  display: inline-flex;
   align-self: flex-start;
+}
+
+/* El botón compacto de las pautas va junto a "Ver la regla" solo con la
+   ventana baja (X5, H1); con ventana alta va el completo bajo la cifra. */
+.pulso-hz-pautas-en-frase {
+  display: none;
+}
+
+.pulso-hz-cabecera .pulso-frase-regla-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-hz-pautas-boton--compacta {
+  padding-inline-start: var(--pulso-space-1);
 }
 
 .pulso-hz-pautas-boton {
@@ -2532,12 +2551,25 @@ button.pulso-hz-sentido:hover {
   }
 
   .pulso-hz-cabecera .pulso-frase-regla[data-tamano="compacto"] {
-    padding: var(--pulso-space-2) var(--pulso-space-3);
+    padding: 6px var(--pulso-space-3);
   }
 
   .pulso-hz-cabecera .pulso-frase-regla[data-tamano="compacto"] .pulso-frase-regla-frase {
     margin-block-start: var(--pulso-space-1);
-    line-height: 1.6;
+    line-height: 1.5;
+  }
+
+  /* X5, H1: el origen ("Restricción del formulario") repite lo que dice el
+     título del hallazgo; con la ventana baja queda para el lector de pantalla
+     y la fila de la clase, "Ver la regla" y las pautas cabe en un renglón. */
+  .pulso-hz-cabecera .pulso-hz-origen {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .pulso-hz-cabecera-lado {
@@ -2554,6 +2586,22 @@ button.pulso-hz-sentido:hover {
 
   .pulso-hz-cifra .pulso-cifra-hallazgo-barra {
     display: none;
+  }
+
+  /* X5, H1: las pautas suben junto a "Ver la regla" y la cifra queda con su
+     base; la cabecera ya no la alarga un renglón más que la frase. */
+  .pulso-hz-pautas-en-frase {
+    display: inline-flex;
+  }
+
+  .pulso-hz-cabecera-lado > .pulso-hz-pautas-en-lado {
+    display: none;
+  }
+
+  /* Sin las pautas, la cifra mide menos que la frase: va centrada con su
+     propio alto y no estirada con hueco dentro (C3). */
+  .pulso-hz-cabecera {
+    align-items: center;
   }
 
   .pulso-hz-seleccion {
@@ -2580,14 +2628,32 @@ button.pulso-hz-sentido:hover {
     padding-block: calc(var(--pulso-space-1) / 2);
   }
 
+  /* 34 px y no 38 (X5, H1): con la frase en dos renglones, la tercera fila
+     quedaba cortada por 8 px. */
   .pulso-hz-tabla--casos .pulso-hz-tabla-fila:not(.pulso-hz-tabla-cabecera) {
-    min-height: 38px;
+    min-height: 34px;
   }
 
-  /* Solo la opción elegida lleva su descripción; su situación queda en el
-     título de la opción (H7): con ella, la elegida medía 120 px. */
+}
+
+/* Solo la opción elegida lleva su descripción; su situación queda en el
+   título de la opción (H7 a 1024x600). Desde X5 (H2) también a 1366x768: con
+   la marca "Previsto" y la situación, la elegida medía 146 px y Decisión
+   mostraba 2 de 5 tratamientos completos. */
+@media (max-height: 820px) {
   .pulso-hz-opcion.is-on .pulso-hz-opcion-situacion {
     display: none;
+  }
+}
+
+/* Con la mesa angosta el título del hallazgo va en un renglón (X5, H1): la
+   frase de la cabecera repite la pregunta y el nombre entero va en su title. */
+@container mesa-pestana (max-width: 979px) {
+  .pulso-hz-titulo {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
   }
 }
 

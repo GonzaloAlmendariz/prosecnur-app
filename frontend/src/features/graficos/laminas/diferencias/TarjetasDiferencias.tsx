@@ -103,7 +103,7 @@ export function TarjetasDiferenciasVista({
       <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
         <span>Una sola regla para láminas, Word y tablas de cruces.</span>
         <PulsoButton variant="link" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={onAbrirRegla}>
-          Regla del estudio…
+          Regla del estudio
         </PulsoButton>
       </div>
     </div>

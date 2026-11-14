@@ -19,7 +19,12 @@ import { FAMILIA_SIN_EVALUAR, hayAuditoria, type GrupoDeFamilias } from "./model
 /** La causa que el motor da a toda regla de una base que no se auditó nunca. */
 export const CAUSA_SIN_AUDITORIA = "sin_auditoria";
 
-export type FiltroDeEstado = "todas" | "sin-evaluar" | "con-casos";
+/**
+ * "por-auditar" (X5, H8): las reglas creadas o cambiadas después de la última
+ * auditoría, las mismas que cuenta el aviso "N reglas nuevas sin auditar". Su
+ * opción solo aparece mientras hay alguna.
+ */
+export type FiltroDeEstado = "todas" | "sin-evaluar" | "con-casos" | "por-auditar";
 
 export type OpcionDeFiltro = { valor: FiltroDeEstado; rotulo: string; n: number };
 
@@ -41,6 +46,7 @@ export function conCasos(regla: ReglaDelCatalogo): boolean {
 function cumple(regla: ReglaDelCatalogo, filtro: FiltroDeEstado): boolean {
   if (filtro === "sin-evaluar") return sinEvaluarDeVerdad(regla);
   if (filtro === "con-casos") return conCasos(regla);
+  if (filtro === "por-auditar") return esperaLaProximaAuditoria(regla);
   return true;
 }
 
@@ -56,18 +62,48 @@ export function filtrarReglas(reglas: readonly ReglaDelCatalogo[], filtro: Filtr
  */
 export function filtroVigente(catalogo: CatalogoCompleto, elegido: FiltroDeEstado | null, familiaPedida: string | null): FiltroDeEstado {
   if (!hayAuditoria(catalogo)) return "todas";
+  // Auditadas las nuevas, el filtro "Por auditar" ya no tiene qué mostrar.
+  if (elegido === "por-auditar" && !catalogo.reglas.some(esperaLaProximaAuditoria)) return "todas";
   if (elegido) return elegido;
   return familiaPedida === FAMILIA_SIN_EVALUAR ? "sin-evaluar" : "todas";
 }
 
-/** Las tres opciones del filtro con su conteo; `null` antes de la primera auditoría. */
+/** El rótulo de cada filtro, el mismo en el segmentado y en el vacío de la lista. */
+export const ROTULO_DE_FILTRO: Readonly<Record<FiltroDeEstado, string>> = {
+  todas: "Todas",
+  "sin-evaluar": "Sin evaluar",
+  "con-casos": "Con casos",
+  "por-auditar": "Por auditar",
+};
+
+/**
+ * Las opciones del filtro con su conteo; `null` antes de la primera auditoría.
+ * "Por auditar" va al final y solo mientras hay reglas que esperan la próxima.
+ */
 export function opcionesDeFiltro(catalogo: CatalogoCompleto): OpcionDeFiltro[] | null {
   if (!hayAuditoria(catalogo)) return null;
+  const porAuditar = catalogo.reglas.filter(esperaLaProximaAuditoria).length;
   return [
-    { valor: "todas", rotulo: "Todas", n: catalogo.reglas.length },
-    { valor: "sin-evaluar", rotulo: "Sin evaluar", n: catalogo.reglas.filter(sinEvaluarDeVerdad).length },
-    { valor: "con-casos", rotulo: "Con casos", n: catalogo.reglas.filter(conCasos).length },
+    { valor: "todas", rotulo: ROTULO_DE_FILTRO.todas, n: catalogo.reglas.length },
+    { valor: "sin-evaluar", rotulo: ROTULO_DE_FILTRO["sin-evaluar"], n: catalogo.reglas.filter(sinEvaluarDeVerdad).length },
+    { valor: "con-casos", rotulo: ROTULO_DE_FILTRO["con-casos"], n: catalogo.reglas.filter(conCasos).length },
+    ...(porAuditar ? [{ valor: "por-auditar" as const, rotulo: ROTULO_DE_FILTRO["por-auditar"], n: porAuditar }] : []),
   ];
+}
+
+/**
+ * El vacío de la lista de una familia (X5, H7): `filtro` si la familia tiene
+ * reglas y el filtro no deja ver ninguna, `vacia` si no tiene reglas, `null`
+ * si hay algo que mostrar.
+ */
+export type VacioDeLaFamilia =
+  | { tipo: "filtro"; ocultas: number; filtro: FiltroDeEstado; rotulo: string }
+  | { tipo: "vacia" };
+
+export function vacioDeLaFamilia(total: number, visibles: number, filtro: FiltroDeEstado): VacioDeLaFamilia | null {
+  if (visibles > 0) return null;
+  if (total > 0 && filtro !== "todas") return { tipo: "filtro", ocultas: total, filtro, rotulo: ROTULO_DE_FILTRO[filtro] };
+  return { tipo: "vacia" };
 }
 
 /**

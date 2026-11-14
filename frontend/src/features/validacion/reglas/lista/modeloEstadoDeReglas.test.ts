@@ -8,7 +8,9 @@ import {
   filtrarReglas,
   filtroVigente,
   opcionesDeFiltro,
+  avisoPorAuditar,
   tituloCorto,
+  vacioDeLaFamilia,
 } from "./modeloEstadoDeReglas";
 
 const pregunta = { pregunta: "edad", etiqueta: "Edad", tipo: "numerica" };
@@ -108,5 +110,41 @@ describe("título corto", () => {
   it("sin la pregunta en la frase, o en una regla propia, el nombre se queda entero", () => {
     expect(tituloCorto({ origen: "formulario", familia: "obligatoria", nombre: `Respuesta obligatoria en "Edad"`, frase: [] })).toBe(`Respuesta obligatoria en "Edad"`);
     expect(tituloCorto({ ...conPregunta, origen: "propia", familia: "rango_num", nombre: "Edad entre 16 y 25" })).toBe("Edad entre 16 y 25");
+  });
+});
+
+// X5, H8: "N reglas nuevas sin auditar" y Ver cuentan lo mismo.
+describe("reglas por auditar", () => {
+  const c = catalogo([
+    regla("vieja", { ultima_auditoria: { n_casos: 2, n_base: 10 } }),
+    regla("calculo", { familia: "salto", estado_evaluacion: "sin_evaluar", causa_codigo: "valor_calculado", causa: "Valor calculado" }),
+    regla("nueva1", { origen: "propia", familia: "rango_num", estado_evaluacion: "sin_evaluar", causa_codigo: "sin_auditar" }),
+    regla("nueva2", { origen: "propia", familia: "rango_num", estado_evaluacion: "sin_evaluar", causa_codigo: "sin_auditar" }),
+  ], "2026-11-10T10:00:00Z");
+
+  it("el aviso y el filtro que abre Ver cuentan las mismas reglas", () => {
+    const aviso = avisoPorAuditar(c);
+    const opcion = opcionesDeFiltro(c)?.find((o) => o.valor === "por-auditar");
+    expect(aviso?.n).toBe(2);
+    expect(opcion).toEqual({ valor: "por-auditar", rotulo: "Por auditar", n: 2 });
+    expect(filtrarReglas(c.reglas, "por-auditar").map((r) => r.id)).toEqual(["nueva1", "nueva2"]);
+    // "Sin evaluar" sigue contando también la que no se evalúa por su causa.
+    expect(filtrarReglas(c.reglas, "sin-evaluar").map((r) => r.id)).toEqual(["calculo", "nueva1", "nueva2"]);
+  });
+
+  it("sin reglas por auditar no se ofrece el filtro y el elegido vuelve a Todas", () => {
+    const auditado = catalogo([regla("vieja", { ultima_auditoria: { n_casos: 2, n_base: 10 } })], "2026-11-10T10:00:00Z");
+    expect(opcionesDeFiltro(auditado)?.map((o) => o.valor)).toEqual(["todas", "sin-evaluar", "con-casos"]);
+    expect(filtroVigente(auditado, "por-auditar", null)).toBe("todas");
+  });
+});
+
+// X5, H7: el vacío de una familia distingue el filtro de la familia vacía.
+describe("vacío de la familia", () => {
+  it("con reglas ocultas por el filtro lo dice; sin reglas, es una familia vacía", () => {
+    expect(vacioDeLaFamilia(1, 0, "sin-evaluar")).toEqual({ tipo: "filtro", ocultas: 1, filtro: "sin-evaluar", rotulo: "Sin evaluar" });
+    expect(vacioDeLaFamilia(0, 0, "sin-evaluar")).toEqual({ tipo: "vacia" });
+    expect(vacioDeLaFamilia(0, 0, "todas")).toEqual({ tipo: "vacia" });
+    expect(vacioDeLaFamilia(3, 2, "con-casos")).toBeNull();
   });
 });

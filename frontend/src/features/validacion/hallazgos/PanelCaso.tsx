@@ -92,6 +92,8 @@ export function PanelCaso({
   // Releer el mismo caso después de una corrección no mueve la vista.
   const cuerpo = useRef<HTMLDivElement>(null);
   const suave = useRef(false);
+  // Cada pulsación de un chip, también la del que ya está activo, vuelve a llevar a su pregunta.
+  const [pulsos, setPulsos] = useState(0);
   const variableFoco = foco?.variable ?? null;
   const idLeido = caso?.id_caso ?? null;
   useEffect(() => {
@@ -100,7 +102,7 @@ export function PanelCaso({
     const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     fila?.scrollIntoView?.({ block: "center", behavior: suave.current && !reducido ? "smooth" : "auto" });
     suave.current = false;
-  }, [idLeido, variableFoco]);
+  }, [idLeido, variableFoco, pulsos]);
   const i = idCaso ? casos.indexOf(idCaso) : -1;
   const anterior = i > 0 ? casos[i - 1] : null;
   const siguiente = i >= 0 && i < casos.length - 1 ? casos[i + 1] : null;
@@ -210,6 +212,7 @@ export function PanelCaso({
                         if (!caso) return;
                         suave.current = true;
                         setElegido({ caso: caso.id_caso, regla: c.id });
+                        setPulsos((n) => n + 1);
                       }}
                     />
                   ))}

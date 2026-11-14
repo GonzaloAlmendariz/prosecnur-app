@@ -236,6 +236,20 @@ describe("franja de las reglas a los hallazgos", () => {
     expect(destinoDeLaFranja(c, { nCasosAuditados: null, cola: null }, () => undefined)).toEqual({ rotulo: "Hallazgos", texto: "al auditar" });
   });
 
+  // X5, H5: con la mesa angosta la franja cabía en dos filas de 128 px.
+  it("compacta, las reglas van en una sola cifra con el total de los tres orígenes", () => {
+    const grupos = gruposDeLaFranja(catalogo(), { nCasosAuditados: 178, cola }, { compacta: true });
+    expect(grupos[0].cifras.map((c) => `${c.cifra} ${c.texto}`)).toEqual(["4 reglas"]);
+    expect(grupos.map((g) => g.id)).toEqual(["reglas", "auditoria", "hallazgos"]);
+  });
+
+  // X5, H6: al terminar la auditoría la cola llega después del catálogo; no se publica un cero sin medir.
+  it("mientras la cola se relee, ni cifras de hallazgos ni Por decidir 0", () => {
+    const datos = { nCasosAuditados: 178, cola: [], leyendoCola: true };
+    expect(gruposDeLaFranja(catalogo(), datos).map((g) => g.id)).toEqual(["reglas"]);
+    expect(destinoDeLaFranja(catalogo(), datos, () => undefined)).toEqual({ rotulo: "Por decidir", texto: "en lectura" });
+  });
+
   it("los avisos de una regla se reúnen por código; los generales van tal cual", () => {
     const c = catalogo({
       avisos: [

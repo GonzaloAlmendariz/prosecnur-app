@@ -23,6 +23,15 @@
   min-height: 0;
 }
 
+/* X5 (H3): el cuerpo de cada contenedor es el bloque que contiene a lo que va
+   en posición absoluta dentro (los textos solo para lector de pantalla, como
+   ", con un aviso"). Sin esto se ubicaban bajo la lista, fuera del marco, y la
+   página medía más que su caja: al guardar una regla el foco la desplazaba y
+   la cabecera de Reglas salía de la vista. */
+.pulso-validacion-pestana-reglas .pulso-panel-de-mesa-cuerpo {
+  position: relative;
+}
+
 /* ---------- Piezas comunes ---------- */
 
 .pulso-rl-punto {
@@ -227,6 +236,17 @@
   min-width: max-content;
   padding-inline: var(--pulso-space-2);
   white-space: nowrap;
+}
+
+/* Con "Por auditar" (X5, H8) son cuatro opciones y en la columna de 264 no
+   caben en una fila: van en dos filas de dos, del mismo ancho. */
+.pulso-rl-segmentado.pulso-regla-segmentado--ancho:has(> button:nth-of-type(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pulso-rl-segmentado.pulso-regla-segmentado--ancho:has(> button:nth-of-type(4)) > button {
+  min-width: 0;
 }
 
 .pulso-rl-familias-accesos {

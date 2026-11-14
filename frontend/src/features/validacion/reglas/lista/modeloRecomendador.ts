@@ -277,3 +277,20 @@ export function datosPersonales(s: SugerenciaParaRevisar, indice: IndiceDePregun
   });
   return { columnas, nota };
 }
+
+// --- Sugerida ya añadida (X5, H9) ----------------------------------------------
+
+/** La identidad de una sugerida: su tipo, sus preguntas y sus parámetros. */
+function claveDeSugerida(s: Pick<ReglaSemilla, "tipo" | "variables" | "params">): string {
+  return JSON.stringify([s.tipo, [...s.variables].sort(), s.params ?? {}]);
+}
+
+/**
+ * Las sugeridas sin la que se acaba de añadir. Se quita al guardar, sin esperar
+ * a que el motor vuelva a leer la lista: mientras tanto no se puede añadir dos
+ * veces.
+ */
+export function sinLaSugeridaAnadida(semillas: readonly ReglaSemilla[], anadida: ReglaSemilla): ReglaSemilla[] {
+  const clave = claveDeSugerida(anadida);
+  return semillas.filter((s) => s !== anadida && claveDeSugerida(s) !== clave);
+}

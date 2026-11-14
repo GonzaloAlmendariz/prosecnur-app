@@ -132,7 +132,7 @@ export function DiferenciasInspectorVista(props: VistaProps) {
       <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
         <span>{regla ? `Regla del informe: ${resumenRegla(regla)}.` : "Una sola regla para láminas, Word y tablas de cruces."}</span>
         <PulsoButton variant="link" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={onAbrirRegla}>
-          Regla del estudio…
+          Regla del estudio
         </PulsoButton>
       </div>
     </div>
@@ -162,7 +162,7 @@ function CuerpoPorEstado({ estado, lamina, regla, errorCarga, etiquetaCruce, onA
             <Skeleton forma="texto" ancho={64} alto={22} />
             <Skeleton forma="texto" ancho={72} alto={22} />
           </div>
-          <p className="pulso-sig-texto">Comparando los grupos{etiquetaCruce ? ` de ${etiquetaCruce}` : ""}…</p>
+          <p className="pulso-sig-texto">Comparando los grupos{etiquetaCruce ? ` de ${etiquetaCruce}` : ""}</p>
         </CajaDiferencias>
       );
     case "error": {

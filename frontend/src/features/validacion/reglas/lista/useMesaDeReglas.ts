@@ -39,6 +39,7 @@ import type {
   ReglaSemilla,
 } from "../../types";
 import { comoCuerpoDelCliente } from "../tiposDelMotor";
+import { sinLaSugeridaAnadida } from "./modeloRecomendador";
 import type { ReglaPropiaAGuardar } from "../tiposDelMotor";
 
 import type { CatalogoCompleto, ReglaDelCatalogo } from "./modeloCatalogo";
@@ -199,14 +200,26 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
     [baseNombre],
   );
 
-  /** Guardar desde el panel de regla: el mismo PUT o POST de antes y, si se pide, la auditoría. */
+  /**
+   * Guardar desde el panel de regla: el mismo PUT o POST de antes y, si se pide,
+   * la auditoría. Creada desde una sugerida, la sugerida deja de ofrecerse en
+   * cuanto se guarda (X5, H9), sin esperar a que se vuelvan a leer.
+   */
   const guardarDesdeElPanel = useCallback(
-    async (cuerpo: ReglaPropiaAGuardar, { auditar: conAuditoria }: { auditar: boolean }) => {
+    async (
+      cuerpo: ReglaPropiaAGuardar,
+      { auditar: conAuditoria, sugerida = null }: { auditar: boolean; sugerida?: ReglaSemilla | null },
+    ) => {
       const payload = comoCuerpoDelCliente(cuerpo);
       setOcupado("Guardando la regla");
       try {
         if (payload.id) await apiV2ReglasCustomUpdate(payload.id, payload, baseNombre);
-        else await apiV2ReglasCustomCreate(payload, baseNombre);
+        else {
+          await apiV2ReglasCustomCreate(payload, baseNombre);
+          if (sugerida) {
+            setComplementos((c) => (c.semillas ? { ...c, semillas: sinLaSugeridaAnadida(c.semillas, sugerida) } : c));
+          }
+        }
         if (conAuditoria) {
           const lanzada = await apiAuditar(baseNombre);
           setTrabajo({ id: lanzada.job_id, origen: "panel" });
@@ -229,7 +242,11 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
       const origen = trabajo.origen;
       setTrabajo(null);
       if (origen === "panel") alTerminarRef.current();
-      else void recargar();
+      else {
+        // La cola de antes no es la de esta auditoría: la franja la da por leer hasta que llegue (X5, H6).
+        setComplementos((c) => ({ ...c, limpieza: undefined }));
+        void recargar();
+      }
       return;
     }
     if (estadoDelTrabajo === "error" || estadoDelTrabajo === "cancelled" || fallaDelTrabajo) {

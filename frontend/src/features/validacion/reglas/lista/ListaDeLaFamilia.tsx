@@ -10,7 +10,7 @@
  *   - "Fuera de la auditoría": las preguntas con su interruptor (D-F7c).
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ListChecks, ListTree, Plus } from "../../../../vendor/lucide-react";
+import { Filter, ListChecks, ListTree, Plus } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -29,6 +29,7 @@ import {
 } from "./modeloCatalogo";
 import { ListaFueraDeAuditoria, type PreguntaExcluible } from "./ListaFueraDeAuditoria";
 import type { IndiceDePreguntas } from "./modeloRecomendador";
+import type { VacioDeLaFamilia } from "./modeloEstadoDeReglas";
 import { SugeridasDeLaBase } from "./SugeridasDeLaBase";
 import { SugerenciasParaRevisar } from "./SugerenciasParaRevisar";
 
@@ -51,6 +52,8 @@ const COLUMNAS_SIN_EVALUAR: readonly PulsoTableColumna<ReglaDelCatalogo>[] = [
 export function ListaDeLaFamilia({
   familia,
   reglas,
+  vacio = null,
+  onQuitarFiltro,
   elegida,
   conAviso,
   ocupada,
@@ -69,6 +72,10 @@ export function ListaDeLaFamilia({
 }: {
   familia: EntradaDeFamilia;
   reglas: readonly ReglaDelCatalogo[];
+  /** Por qué la lista está vacía: la familia no tiene reglas o el filtro no deja ver ninguna (X5, H7). */
+  vacio?: VacioDeLaFamilia | null;
+  /** Vuelve el filtro a "Todas". */
+  onQuitarFiltro?: () => void;
   /** El id de la regla de la ficha (o, fuera de la auditoría, la pregunta). */
   elegida: string | null;
   conAviso: ReadonlySet<string>;
@@ -139,6 +146,18 @@ export function ListaDeLaFamilia({
         seleccionada={elegida}
         onSeleccionar={onElegir}
         altoMaximo={100_000}
+      />
+    );
+  } else if (!reglas.length && vacio?.tipo === "filtro") {
+    cuerpo = (
+      <EstadoVacio
+        icono={<Filter size={20} />}
+        titulo={vacio.ocultas === 1
+          ? `El filtro "${vacio.rotulo}" deja fuera la regla de esta familia`
+          : `El filtro "${vacio.rotulo}" deja fuera las ${formatoConteo(vacio.ocultas)} reglas de esta familia`}
+        accion={onQuitarFiltro ? (
+          <PulsoButton variant="secondary" size="sm" onClick={onQuitarFiltro}>Ver todas</PulsoButton>
+        ) : undefined}
       />
     );
   } else if (!reglas.length) {

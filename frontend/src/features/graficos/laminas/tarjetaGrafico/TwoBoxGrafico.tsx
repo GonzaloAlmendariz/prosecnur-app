@@ -75,7 +75,7 @@ function BarraExtraPorBloque({ slideId, slot, valor, composicion, onAbrirBloques
         {resumen.total === 0 ? "Aún no hay bloques." : `${resumen.conBarra} de ${resumen.total} ${resumen.total === 1 ? "bloque lleva" : "bloques llevan"} barra extra${resumen.propios > 0 ? `; ${resumen.propios} ${resumen.propios === 1 ? "tiene" : "tienen"} la suya propia` : ""}. `}
         {sinCategorias > 0 ? `Falta elegir categorías en ${sinCategorias} ${sinCategorias === 1 ? "bloque" : "bloques"}. ` : ""}
         <PulsoButton variant="link" size="sm" onClick={onAbrirBloques}>
-          <Rows3 size={13} aria-hidden="true" /> Ajustar por bloque…
+          <Rows3 size={13} aria-hidden="true" /> Ajustar por bloque
         </PulsoButton>
       </p>
     </div>

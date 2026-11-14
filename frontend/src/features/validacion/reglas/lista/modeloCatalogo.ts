@@ -298,6 +298,11 @@ export type DatosDeLaFranja = {
   nCasosAuditados: number | null;
   /** La cola de Hallazgos; `null` mientras no se leyó. */
   cola: readonly Pick<LimpiezaQueueItem, "hallazgo_kind" | "pending">[] | null;
+  /**
+   * La cola se está leyendo (después de auditar, X5 H6): lo que haya en `cola`
+   * es de antes y no se muestra.
+   */
+  leyendoCola?: boolean;
 };
 
 function plural(n: number, uno: string, varios: string): string {
@@ -309,15 +314,24 @@ function plural(n: number, uno: string, varios: string): string {
  * la cola (decisión D-F1), no casos: "12 reglas con inconsistencias" son 12
  * reglas de esa clase, y entre todas pueden sumar muchos más casos.
  */
-export function gruposDeLaFranja(catalogo: CatalogoCompleto, datos: DatosDeLaFranja): GrupoDeFranja[] {
+export function gruposDeLaFranja(
+  catalogo: CatalogoCompleto,
+  datos: DatosDeLaFranja,
+  { compacta = false }: { compacta?: boolean } = {},
+): GrupoDeFranja[] {
   const origen = catalogo.por_origen;
-  const reglas: CifraDeFranja[] = [
-    { id: "formulario", cifra: origen.formulario ?? 0, texto: "del formulario" },
-    { id: "operativo", cifra: origen.operativo ?? 0, texto: "del operativo" },
-    { id: "propias", cifra: origen.propia ?? 0, texto: plural(origen.propia ?? 0, "propia", "propias") },
-  ];
+  const total = (origen.formulario ?? 0) + (origen.operativo ?? 0) + (origen.propia ?? 0);
+  // Con la mesa angosta las reglas van en una cifra: el reparto por origen lo
+  // dice la columna Familias, y así la franja cabe en una fila (X5, H5).
+  const reglas: CifraDeFranja[] = compacta
+    ? [{ id: "total", cifra: total, texto: plural(total, "regla", "reglas") }]
+    : [
+        { id: "formulario", cifra: origen.formulario ?? 0, texto: "del formulario" },
+        { id: "operativo", cifra: origen.operativo ?? 0, texto: "del operativo" },
+        { id: "propias", cifra: origen.propia ?? 0, texto: plural(origen.propia ?? 0, "propia", "propias") },
+      ];
   const grupos: GrupoDeFranja[] = [{ id: "reglas", rotulo: "Reglas", cifras: reglas }];
-  if (!hayAuditoria(catalogo) || datos.nCasosAuditados === null) return grupos;
+  if (!hayAuditoria(catalogo) || datos.leyendoCola || datos.nCasosAuditados === null) return grupos;
   const fecha = fechaCortaDeAuditoria(catalogo.auditada_en);
   grupos.push({
     id: "auditoria",
@@ -349,7 +363,9 @@ export function destinoDeLaFranja(
   datos: DatosDeLaFranja,
   irAHallazgos: () => void,
 ): DestinoDeFranja {
-  if (!hayAuditoria(catalogo) || !datos.cola) return { rotulo: "Hallazgos", texto: "al auditar" };
+  if (!hayAuditoria(catalogo)) return { rotulo: "Hallazgos", texto: "al auditar" };
+  if (datos.leyendoCola) return { rotulo: "Por decidir", texto: "en lectura" };
+  if (!datos.cola) return { rotulo: "Hallazgos", texto: "al auditar" };
   return { rotulo: "Por decidir", cifra: datos.cola.filter((i) => i.pending).length, onClick: irAHallazgos };
 }
 

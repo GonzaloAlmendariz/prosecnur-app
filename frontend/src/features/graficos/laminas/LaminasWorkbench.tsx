@@ -33,7 +33,7 @@ import { nombreEnEstructura } from "./tituloQueSale";
 import { useVariables } from "../useVariables";
 import { focoDeId, resolverFocoLamina } from "../focoLamina";
 import { useLaminasUi } from "./laminasStore";
-import { reconciliarSeleccion, vecinaAlEliminar } from "./seleccionLamina";
+import { mandaLaDireccion, reconciliarSeleccion, vecinaAlEliminar } from "./seleccionLamina";
 import { clasesLaminasVacia, esLateral, lateralVisible, resolverLateral, type Lateral } from "./lateralLaminas";
 import { useAnchoCompacto, useSideoverModal } from "./useSideoverModal";
 import { useReencajeLienzo } from "./useReencajeLienzo";
@@ -90,6 +90,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   const navigate = useNavigate();
   const slides = usePlanStore((s) => s.plan.slides);
   const selectedSlideId = usePlanStore((s) => s.selectedSlideId);
+  const planEditado = usePlanStore((s) => s.dirty);
   const select = usePlanStore((s) => s.select);
   const { issues } = usePlanValidator();
   const inspector = usePanelDireccionable(PANEL_INSPECTOR_LAMINA);
@@ -123,11 +124,20 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   // `foco` (URL) contra `selectedSlideId` (plan): ver seleccionLamina.ts. El foco visto la vez anterior dice si lo que
   // cambió fue la URL (manda ella) o el plan (manda la lámina seleccionada y el foco la sigue).
   const focoVisto = useRef<string | null | undefined>(undefined);
+  // Mientras la vista se carga, la dirección gana a la lámina guardada en la config (X5, H12; seleccionLamina.ts).
+  const focoDeEntrada = useRef(direccion.foco);
+  const huboEdicion = useRef(false);
+  if (planEditado) huboEdicion.current = true;
   const reconciliacion = reconciliarSeleccion({
     ids,
     focoId: foco?.id ?? null,
     focoHeredado: foco?.heredado ?? false,
-    focoCambio: focoVisto.current !== direccion.foco,
+    focoCambio: mandaLaDireccion({
+      focoVisto: focoVisto.current,
+      foco: direccion.foco,
+      focoDeEntrada: focoDeEntrada.current,
+      editado: huboEdicion.current,
+    }),
     selectedId: selectedSlideId,
   });
   const posicionSeleccionada = reconciliacion.posicion;

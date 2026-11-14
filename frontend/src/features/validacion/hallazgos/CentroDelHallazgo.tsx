@@ -80,7 +80,8 @@ export function CentroDelHallazgo({
   return (
     <PanelDeMesa
       zona="hallazgo"
-      titulo={titulo}
+      // Un título largo va en un renglón con la mesa angosta y entero en su `title` (X5, H1).
+      titulo={<span className="pulso-hz-titulo" title={titulo}>{titulo}</span>}
       etiquetaCuerpo="Casos del hallazgo"
       conteo={conteo(n, unidad === "respuestas" ? "respuesta" : "caso", unidad)}
       ocupado={ocupado}

@@ -38,6 +38,24 @@ export function reconciliarSeleccion({ ids, focoId, focoHeredado = false, focoCa
   return { posicion: 1, seleccionar: ids[0], escribirFoco: true };
 }
 
+/**
+ * La dirección manda mientras la vista se carga (X5, H12): recargar con otro `foco` abre esa lámina aunque la config
+ * guardada (o una segunda hidratación) traiga otra seleccionada. La carga termina cuando el `foco` cambia o cuando
+ * alguien edita el plan (duplicar, eliminar o mover sí eligen otra lámina).
+ */
+export function mandaLaDireccion({ focoVisto, foco, focoDeEntrada, editado }: {
+  /** El `foco` de la reconciliación anterior; `undefined` antes de la primera con el plan cargado. */
+  focoVisto: string | null | undefined;
+  foco: string | null;
+  /** El `foco` con que se montó la vista. */
+  focoDeEntrada: string | null;
+  /** El plan tiene cambios del usuario desde que se montó. */
+  editado: boolean;
+}): boolean {
+  if (focoVisto !== foco) return true;
+  return !editado && foco !== null && foco === focoDeEntrada;
+}
+
 /** La vecina que queda seleccionada al eliminar: la siguiente, o la anterior si era la última. */
 export function vecinaAlEliminar(ids: readonly string[], id: string): string | null {
   const i = ids.indexOf(id);

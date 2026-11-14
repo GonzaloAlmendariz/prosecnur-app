@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolverFocoLamina } from "../focoLamina";
-import { reconciliarSeleccion, vecinaAlEliminar } from "./seleccionLamina";
+import { mandaLaDireccion, reconciliarSeleccion, vecinaAlEliminar } from "./seleccionLamina";
 
 const ids = ["a", "b", "c", "d"];
 
@@ -65,5 +65,29 @@ describe("vecinaAlEliminar", () => {
     expect(vecinaAlEliminar(ids, "b")).toBe("c");
     expect(vecinaAlEliminar(ids, "d")).toBe("c");
     expect(vecinaAlEliminar(["a"], "a")).toBeNull();
+  });
+});
+
+// X5, H12: recargar /graficos con otro foco reabría la lámina guardada en la config.
+describe("la dirección gana al estado guardado mientras la vista se carga", () => {
+  const ids6 = ["s-22", "s-6"];
+  it("una segunda hidratación con otra lámina guardada no le gana al foco de la URL", () => {
+    // Primera reconciliación: el foco es nuevo y manda.
+    const primera = mandaLaDireccion({ focoVisto: undefined, foco: "s-6", focoDeEntrada: "s-6", editado: false });
+    expect(conFoco("s-6", ids6, primera, "s-22")).toEqual({ posicion: 2, seleccionar: "s-6", escribirFoco: false });
+    // La config se vuelve a hidratar con la 22 seleccionada: la URL sigue mandando.
+    const segunda = mandaLaDireccion({ focoVisto: "s-6", foco: "s-6", focoDeEntrada: "s-6", editado: false });
+    expect(segunda).toBe(true);
+    expect(conFoco("s-6", ids6, segunda, "s-22")).toEqual({ posicion: 2, seleccionar: "s-6", escribirFoco: false });
+  });
+
+  it("después de editar el plan manda la lámina seleccionada (duplicar elige la copia)", () => {
+    const tras = mandaLaDireccion({ focoVisto: "b", foco: "b", focoDeEntrada: "b", editado: true });
+    expect(tras).toBe(false);
+    expect(conFoco("b", ["a", "b", "b2"], tras, "b2")).toEqual({ posicion: 3, seleccionar: null, escribirFoco: true });
+  });
+
+  it("sin foco en la URL manda la lámina guardada", () => {
+    expect(mandaLaDireccion({ focoVisto: null, foco: null, focoDeEntrada: null, editado: false })).toBe(false);
   });
 });

@@ -70,7 +70,7 @@ export default function PestanaReglas() {
     ? propias.find((r) => r.id === panel.foco) ?? null
     : null;
   const guardar: AlGuardarRegla = async (cuerpo, opciones) => {
-    await mesa.guardarDesdeElPanel(cuerpo, opciones);
+    await mesa.guardarDesdeElPanel(cuerpo, { ...opciones, sugerida: sugeridaDelPanel });
     panel.cerrar();
   };
 

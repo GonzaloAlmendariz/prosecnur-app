@@ -74,6 +74,7 @@ import {
   filtrarReglas,
   filtroVigente,
   opcionesDeFiltro,
+  vacioDeLaFamilia,
   type FiltroDeEstado,
 } from "./modeloEstadoDeReglas";
 import { useMesaAngosta } from "./useMesaAngosta";
@@ -133,7 +134,8 @@ export function MesaDeReglas({
     const grupos = familiasConFiltro(columnaDeFamilias(catalogo, excluidas ? excluidas.variables.length : null), catalogo, filtro);
     const abierta = familiaAbierta(catalogo, grupos, familiaPedidaSinEstado(seleccion.familia), seleccion.foco);
     const entrada = entradaDeFamilia(grupos, abierta) ?? grupos[0].entradas[0];
-    const reglas = filtrarReglas(reglasDeLaFamilia(catalogo, abierta), filtro);
+    const deLaFamilia = reglasDeLaFamilia(catalogo, abierta);
+    const reglas = filtrarReglas(deLaFamilia, filtro);
     const preguntas = abierta === FAMILIA_FUERA_DE_AUDITORIA ? preguntasExcluibles(excluidas) : [];
     const pregunta = preguntas.find((p) => p.variable === seleccion.foco) ?? preguntas[0] ?? null;
     const regla = reglaElegida(reglas, seleccion.foco);
@@ -146,6 +148,7 @@ export function MesaDeReglas({
       abierta,
       entrada,
       reglas,
+      vacio: vacioDeLaFamilia(deLaFamilia.length, reglas.length, filtro),
       preguntas,
       pregunta,
       regla,
@@ -242,6 +245,13 @@ export function MesaDeReglas({
   // Reglas guardadas o cambiadas después de la última auditoría: se suman sin
   // auditar y entran todas en la próxima, que se corre una vez (pedido de la segunda pasada).
   const porAuditar = catalogo ? avisoPorAuditar(catalogo) : null;
+  // La cola se relee después de cada auditoría: mientras no llega no hay cifra
+  // de Hallazgos, nunca un cero que no se midió (X5, H6).
+  const datosDeLaFranja = {
+    nCasosAuditados: mesa.nCasosAuditados,
+    cola: complementos.limpieza?.decision_queue ?? null,
+    leyendoCola: complementos.limpieza === undefined,
+  };
   const franja = !catalogo || !vista ? undefined : trabajoEnCurso ? (
     <FranjaDeTrabajo
       titulo={mesa.trabajo ? "Auditando la base" : mesa.ocupado || inst.busy}
@@ -285,14 +295,8 @@ export function MesaDeReglas({
     <FranjaRecorrido
       etiqueta="De las reglas a los hallazgos"
       grupoDeGeometria="validacion/reglas-franja"
-      grupos={gruposDeLaFranja(catalogo, {
-        nCasosAuditados: mesa.nCasosAuditados,
-        cola: complementos.limpieza?.decision_queue ?? null,
-      })}
-      destino={destinoDeLaFranja(catalogo, {
-        nCasosAuditados: mesa.nCasosAuditados,
-        cola: complementos.limpieza?.decision_queue ?? null,
-      }, () => irAPestana("hallazgos"))}
+      grupos={gruposDeLaFranja(catalogo, datosDeLaFranja, { compacta: angosta })}
+      destino={destinoDeLaFranja(catalogo, datosDeLaFranja, () => irAPestana("hallazgos"))}
       avisos={[
         ...(controlesSinAplicar
           ? [{ id: "controles", texto: "Los controles del operativo tienen cambios sin aplicar: no se puede auditar hasta aplicarlos.", tono: "aviso" as const }]
@@ -304,7 +308,7 @@ export function MesaDeReglas({
         <PulsoButton variant="link" size="sm" onClick={operativo.abrir}>Revisar los controles</PulsoButton>
       ) : porAuditar ? (
         <span className="pulso-rl-por-auditar">
-          <PulsoButton variant="link" size="sm" onClick={() => elegirFiltro("sin-evaluar")}>Ver</PulsoButton>
+          <PulsoButton variant="link" size="sm" onClick={() => elegirFiltro("por-auditar")}>Ver</PulsoButton>
           <PulsoButton
             variant="primary"
             size="sm"
@@ -339,7 +343,7 @@ export function MesaDeReglas({
     );
   }
 
-  const { filtro, opciones, grupos, abierta, entrada, reglas, preguntas, pregunta, regla, enfocada, conAviso } = vista;
+  const { filtro, opciones, grupos, abierta, entrada, reglas, vacio, preguntas, pregunta, regla, enfocada, conAviso } = vista;
   const elegirFamilia = (clave: string) => seleccion.elegir({ familia: clave, foco: null });
   const elegir = (id: string) => seleccion.elegir({ familia: abierta, foco: id });
   // Cambiar el filtro: si la familia abierta se queda sin reglas, se abre la primera que tiene.
@@ -406,6 +410,8 @@ export function MesaDeReglas({
         <ListaDeLaFamilia
           familia={entrada}
           reglas={reglas}
+          vacio={vacio}
+          onQuitarFiltro={() => elegirFiltro("todas")}
           elegida={abierta === FAMILIA_FUERA_DE_AUDITORIA ? pregunta?.variable ?? null : reglaDeLaFicha?.id ?? null}
           conAviso={conAviso}
           ocupada={ocupada}

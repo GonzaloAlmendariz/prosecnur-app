@@ -92,4 +92,15 @@ describe("panel del caso", () => {
     expect(actuales).toEqual(["edad"]);
     expect(llevados).toEqual(["supervisor", "edad"]);
   });
+
+  test("pulsar el chip ya activo vuelve a llevar a su pregunta (X5, H11)", async () => {
+    apiCaso.mockResolvedValueOnce(casoDePrueba());
+    await act(async () => pintar(CONTEXTO));
+    const activo = () => document.body.querySelector<HTMLButtonElement>('.pulso-hz-chip-hallazgo button[aria-pressed="true"]');
+    expect(activo()?.textContent).toContain("Supervisor de mesa");
+    await act(async () => activo()?.click());
+    await act(async () => activo()?.click());
+    expect(llevados).toEqual(["supervisor", "supervisor", "supervisor"]);
+    expect(activo()?.textContent).toContain("Supervisor de mesa");
+  });
 });

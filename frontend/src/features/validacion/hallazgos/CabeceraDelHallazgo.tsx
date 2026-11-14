@@ -58,7 +58,13 @@ export function CabeceraDelHallazgo({
                 <span className="pulso-hz-origen">{origen}</span>
               </>
             )}
-            accion={<PulsoButton variant="link" size="sm" onClick={onVerRegla}>Ver la regla</PulsoButton>}
+            accion={(
+              <>
+                <PulsoButton variant="link" size="sm" onClick={onVerRegla}>Ver la regla</PulsoButton>
+                {/* Con la ventana baja las pautas van aquí y no bajo la cifra (X5, H1; hallazgos.css). */}
+                <span className="pulso-hz-pautas-en-frase"><PautasDeRevision pautas={pautas} compacta /></span>
+              </>
+            )}
           >
             {narrativa.frase.length ? <FraseDelHallazgo piezas={narrativa.frase} /> : nombre}
           </FraseRegla>
@@ -83,7 +89,7 @@ export function CabeceraDelHallazgo({
               <span>{n === 1 ? singular : plural}</span>
             </div>
           )}
-          <PautasDeRevision pautas={pautas} />
+          <span className="pulso-hz-pautas-en-lado"><PautasDeRevision pautas={pautas} /></span>
         </div>
       </div>
     </div>

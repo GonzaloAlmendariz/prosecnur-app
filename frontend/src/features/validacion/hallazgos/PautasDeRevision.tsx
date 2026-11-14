@@ -11,7 +11,15 @@ import { ClipboardCheck } from "../../../vendor/lucide-react";
 import { Popover } from "../../../components/Popover";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
-export function PautasDeRevision({ pautas }: { pautas: readonly string[] }) {
+export function PautasDeRevision({ pautas, compacta = false }: {
+  pautas: readonly string[];
+  /**
+   * El botón con el ícono y la cuenta, sin el rótulo a la vista (va para el
+   * lector de pantalla y en el `title`). Es el que va junto a "Ver la regla"
+   * con la ventana baja (X5, H1): bajo la cifra ocupaba un renglón de la tabla.
+   */
+  compacta?: boolean;
+}) {
   const idTitulo = useId();
   if (!pautas.length) return null;
   return (
@@ -21,9 +29,13 @@ export function PautasDeRevision({ pautas }: { pautas: readonly string[] }) {
       ariaLabel="Pautas de revisión"
       className="pulso-hz-pautas-popover"
       trigger={(
-        <button type="button" className="pulso-hz-pautas-boton">
+        <button
+          type="button"
+          className={compacta ? "pulso-hz-pautas-boton pulso-hz-pautas-boton--compacta" : "pulso-hz-pautas-boton"}
+          title={compacta ? "Pautas de revisión" : undefined}
+        >
           <ClipboardCheck size={13} aria-hidden="true" />
-          Pautas de revisión
+          {compacta ? <span className="pulso-sr-only">Pautas de revisión</span> : "Pautas de revisión"}
           <span className="pulso-hz-pautas-n" aria-label={`${formatoConteo(pautas.length)} ${pautas.length === 1 ? "pauta" : "pautas"}`}>
             {formatoConteo(pautas.length)}
           </span>
