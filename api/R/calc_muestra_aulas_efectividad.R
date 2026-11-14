@@ -191,7 +191,12 @@
           v <- suppressWarnings(as.numeric(e[[nm]])[1])
           if (is.finite(v)) v else NULL
         }
-        list(facultad = fac, tau = tv,
+        # La clave con la que el motor empareja la entrada con el marco
+        # (ADR 0146 punto 7). Un sello anterior no la trae: se deriva de la
+        # etiqueta con la misma función.
+        clave <- chr1(e$clave)
+        if (!nzchar(clave)) clave <- .cm_criterios_fac_key(fac)
+        list(facultad = fac, clave = clave, tau = tv,
              k = if (length(kv) == 1L && !is.na(kv)) kv else NA_integer_,
              suficiencia = suf, aplicar = aplicar,
              ic_low = num_opt("ic_low"), ic_high = num_opt("ic_high"))
@@ -256,11 +261,19 @@
       limpio_a <- Filter(Negate(is.null), limpio_a)
       if (length(limpio_a)) tasa_aplicacion <- limpio_a
     }
+    # ADR 0146 punto 6: de dónde salió el sello (`historico_derivado` o
+    # `declarado`) y la firma del histórico que lo produjo. Sin estas dos
+    # líneas el normalizador las perdería y un sello derivado no se podría
+    # rehacer ni distinguir de uno escrito a mano.
     return(list(fuente = "historico", periodo = periodo, tau = NA_real_,
                 tau_base = tau_base, por_facultad = por_facultad,
                 rendimiento_tramos = rendimiento_tramos,
                 rendimiento_fuente = rendimiento_fuente,
-                tasa_aplicacion = tasa_aplicacion))
+                tasa_aplicacion = tasa_aplicacion,
+                origen = chr1(ef$origen), firma = chr1(ef$firma),
+                # "sello_anterior": un sello anterior al ADR 0146 que no
+                # coincide con la referencia vigente y se conserva declarado.
+                declaracion = chr1(ef$declaracion)))
   }
   if (identical(fuente, "tau_global") && is.finite(tau) && tau > 0 && tau <= 1) {
     return(list(fuente = "tau_global", periodo = periodo, tau = tau))
@@ -329,9 +342,13 @@
     tau_base <- suppressWarnings(as.numeric(cal$tau_base))
     if (is.list(pf) && length(pf) && length(tau_base) == 1L &&
         is.finite(tau_base) && tau_base > 0) {
-      fac_col <- toupper(trimws(as.character(aula_frame$faculty %||% rep("", nrow(aula_frame)))))
+      # Por CLAVE y no por etiqueta exacta (ADR 0146 punto 7): con
+      # `toupper(trimws())` una tilde de diferencia entre el sello y el marco
+      # dejaba la facultad en 1 sin aviso.
+      fac_col <- .cm_criterios_fac_key(as.character(aula_frame$faculty %||% rep("", nrow(aula_frame))))
       for (e in pf) {
-        fk <- toupper(trimws(as.character(e$facultad)[1]))
+        fk <- .cm_aulas_scalar(e$clave, "")
+        if (!nzchar(fk)) fk <- .cm_criterios_fac_key(as.character(e$facultad)[1])
         tv <- suppressWarnings(as.numeric(e$tau)[1])
         kv <- suppressWarnings(as.integer(e$k)[1])
         if (nzchar(fk) && is.finite(tv) && tv > 0) {
@@ -386,7 +403,7 @@
     # solo el grano. La sellada puede ser de un marco anterior —lo es en
     # HSVG2026— y mezclarlas haria que esta comparacion midiera dos efectos.
     aula_frame$tasa_facultad <- local({
-      fac <- toupper(trimws(as.character(aula_frame$faculty %||% "")))
+      fac <- .cm_aulas_grupo_facultad(aula_frame$faculty %||% rep("", nrow(aula_frame)))
       inc <- aula_frame$included
       ok <- nzchar(fac) & is.finite(r) & el > 0
       if (!is.null(inc)) ok <- ok & (inc %in% TRUE)
@@ -435,6 +452,16 @@
   aula_frame
 }
 
+# Grupo de facultad de cada fila: la clave de `.cm_criterios_fac_key`, la misma
+# con la que el sello empareja (ADR 0146 punto 7). Si la etiqueta no da clave
+# (solo signos), se agrupa por la etiqueta para no perder la fila.
+.cm_aulas_grupo_facultad <- function(faculty) {
+  etiqueta <- toupper(trimws(as.character(faculty)))
+  etiqueta[is.na(etiqueta)] <- ""
+  clave <- .cm_criterios_fac_key(etiqueta)
+  ifelse(nzchar(clave), clave, etiqueta)
+}
+
 #' La tasa de efectividad de cada FACULTAD, derivada del marco anotado.
 #'
 #' Plan 1b/E3: es el numero que dimensiona (cupos = cuota / (P25 x tasa)) y el
@@ -454,7 +481,9 @@ calc_muestra_aulas_tasas_facultad <- function(aula_frame) {
   f <- suppressWarnings(as.numeric(aula_frame$factor_facultad %||% rep(1, nrow(aula_frame))))
   f[!is.finite(f)] <- 1
   k_fac <- suppressWarnings(as.integer(aula_frame$facultad_k %||% rep(NA_integer_, nrow(aula_frame))))
-  fac <- toupper(trimws(as.character(aula_frame$faculty)))
+  etiqueta <- toupper(trimws(as.character(aula_frame$faculty)))
+  etiqueta[is.na(etiqueta)] <- ""
+  fac <- .cm_aulas_grupo_facultad(aula_frame$faculty)
   ok <- nzchar(fac) & is.finite(r) & el > 0
   # Solo el marco ELEGIBLE dimensiona: si el frame trae la marca `included`,
   # las excluidas por criterios no aportan a la tasa de su facultad.
@@ -498,7 +527,10 @@ calc_muestra_aulas_tasas_facultad <- function(aula_frame) {
     kk <- k_fac[idx]
     kk <- kk[!is.na(kk)]
     salida[[length(salida) + 1L]] <- list(
-      facultad = ff,
+      # La etiqueta publicada sigue siendo la del marco en mayúsculas; el
+      # grupo es la clave, para que dos grafías de la misma facultad no
+      # partan su tasa en dos.
+      facultad = etiqueta[idx][[1]],
       tasa = round(tasa, 4),
       # 6 decimales, no 4: con 4 el producto de los publicados NO reconstruye
       # la tasa publicada (0,6102 contra 0,6103 en el fixture de DERECHO) y la

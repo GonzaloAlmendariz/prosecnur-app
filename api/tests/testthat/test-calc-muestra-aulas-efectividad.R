@@ -102,7 +102,9 @@ test_that("un tau ilegal NO habilita el modo global: cae a embebida declarada", 
                    list(fuente = "historico", periodo = "2025-2", tau = NA_real_,
                         tau_base = NA_real_, por_facultad = NULL,
                         rendimiento_tramos = NULL, rendimiento_fuente = "",
-                        tasa_aplicacion = NULL))
+                        tasa_aplicacion = NULL,
+                        # ADR 0146: origen y firma del sello, vacías sin sello.
+                        origen = "", firma = "", declaracion = ""))
 })
 
 test_that("la proyeccion del workspace NO borra la procedencia (septima lista cerrada)", {
@@ -113,7 +115,9 @@ test_that("la proyeccion del workspace NO borra la procedencia (septima lista ce
                    list(fuente = "historico", periodo = "2025-2", tau = NA_real_,
                         tau_base = NA_real_, por_facultad = NULL,
                         rendimiento_tramos = NULL, rendimiento_fuente = "",
-                        tasa_aplicacion = NULL))
+                        tasa_aplicacion = NULL,
+                        # ADR 0146: origen y firma del sello, vacías sin sello.
+                        origen = "", firma = "", declaracion = ""))
   # Sin declaracion la clave queda NULL (no un default disfrazado).
   expect_null(.cm_normalize_workspace_aulas_config(list())$efectividad)
 })

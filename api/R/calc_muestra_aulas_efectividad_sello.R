@@ -30,7 +30,12 @@
 # para que nadie lo lea como una regresión.
 .cm_sello_k_minimo <- 12L
 
-#' Multiplicador de facultad desde las cadenas del histórico.
+#' Multiplicador de facultad desde las cadenas del histórico (derivación
+#' anterior al ADR 0146, contra la curva embebida).
+#'
+#' Ya no sella: la tasa sale de `calc_muestra_historico_efectividad_por_facultad()`.
+#' Se conserva para reconocer un sello escrito antes del ADR, que no declara su
+#' `origen` (`.cm_historico_clasificar_sello`), y como vara de la migración.
 #'
 #' @param cadenas_filas `referencia_asistencia$cadenas_reemplazo$filas`.
 #' @param k_minimo aulas aplicadas mínimas para publicar (12 por decisión).
@@ -168,55 +173,41 @@ calc_muestra_aulas_sello_tramos <- function(cadenas_filas,
 
 #' Sella la calibración por facultad dentro de la config del marco.
 #'
-#' Aditivo y conservador: si el estudio YA declara `efectividad$por_facultad`
-#' —alguien lo selló a mano o vino en el `.pulso`— no se toca. Una declaración
-#' explícita manda sobre una derivada, que es la regla de la casa en todo el
-#' módulo.
+#' Desde el ADR 0146 la tasa sale de `calc_muestra_historico_efectividad_por_facultad()`
+#' (calc_muestra_historico_estudios.R), la función única que también publica
+#' `GET /state`. Este sellador solo decide qué hacer con lo que ya hay:
+#'
+#' - Un sello `historico_derivado` con la misma firma no se toca; con otra
+#'   firma (cambió la referencia, el modo, la elección, un estudio o la curva)
+#'   se rehace. Antes no se rehacía nunca, y cambiar de estudio no movía la tasa.
+#' - Lo declarado a mano (`origen = "declarado"`, o un sello sin origen que no
+#'   coincide con lo que la referencia produce) no se toca: una declaración
+#'   explícita manda sobre una derivada.
+#' - Una curva por tamaño declarada a mano es la R* contra la que se calcula F.
+#'
+#' El sello guarda la etiqueta de la facultad del MARCO y su clave
+#' (`.cm_criterios_fac_key`); el motor empareja por esa clave.
+#'
+#' `cadenas_reemplazo` puede venir `NA` (un logical): el engine lo comprueba con
+#' `is.list()` antes de encadenar `$filas`, que era el 500 de
+#' `POST /marco/construir` del 2026-09-12.
 #'
 #' @param config config del marco ya normalizada.
-#' @param referencia `s$calc_muestra_referencia_asistencia` de la sesión.
+#' @param referencia `s$calc_muestra_referencia_asistencia`; compatibilidad:
+#'   se lee como una lista de un estudio de referencia.
+#' @param historico `calc_muestra_estudios_anteriores`; manda sobre `referencia`.
+#' @param marco marco vigente, para la etiqueta de cada facultad.
 #' @return la config, con `efectividad` sellada cuando hubo con qué.
 #' @export
-calc_muestra_aulas_sellar_efectividad <- function(config, referencia = NULL) {
+calc_muestra_aulas_sellar_efectividad <- function(config, referencia = NULL,
+                                                  historico = NULL, marco = NULL) {
   if (!is.list(config)) return(config)
-  ya <- config$efectividad
-  if (is.list(ya) && length(ya$por_facultad %||% list())) return(config)
-  # **`$` encadenado sobre algo que puede NO ser una lista.** Cuando la
-  # referencia no trae cadenas de reemplazo, `cadenas_reemplazo` no viene
-  # ausente: viene `NA` —un logical de longitud 1—, y `NA$filas` no devuelve
-  # NULL, LANZA «$ operator is invalid for atomic vectors». `%||%` no lo
-  # atrapa, porque sólo mira el NULL.
-  #
-  # Eso reventaba `POST /api/calc-muestra/marco/construir` con un 500 E_INTERNAL
-  # —no un error accionable, un 500— para cualquier sesión que hubiera cargado
-  # la referencia histórica de asistencia sin cadenas de reemplazo, que es el
-  # caso normal de una base que sólo trae el histórico de asistencia. Fuera de
-  # los dos `tryCatch` del endpoint, así que el mensaje real ni siquiera
-  # llegaba al cliente.
-  cadenas <- referencia[["cadenas_reemplazo"]]
-  filas <- if (is.list(cadenas)) cadenas[["filas"]] else NULL
-  sello <- calc_muestra_aulas_sello_por_facultad(filas)
-  if (!length(sello)) return(config)
-  ef <- if (is.list(ya)) ya else list()
-  ef$fuente <- "historico"
-  ef$periodo <- as.character(referencia$periodo %||% ef$periodo %||% "")
-  # `tau_base = 1` porque lo que se guarda en cada entrada YA es el
-  # multiplicador, no una tasa: el motor calcula `factor = tau / tau_base` y con
-  # base 1 el factor ES el multiplicador. La cabecera de
-  # calc_muestra_aulas_efectividad.R lo contempla explícitamente.
-  ef$tau_base <- 1
-  ef$por_facultad <- unname(lapply(sello, function(e) {
-    list(facultad = e$facultad, tau = e$tau, k = e$k,
-         suficiencia = e$suficiencia, aplicar = TRUE)
-  }))
-  # La curva por tramo, con la misma regla conservadora: una declaración
-  # explícita del estudio manda sobre la derivada.
-  if (!length(ef$rendimiento_tramos %||% list())) {
-    tramos <- calc_muestra_aulas_sello_tramos(filas)
-    if (length(tramos)) ef$rendimiento_tramos <- tramos
+  estado <- if (is.list(historico)) {
+    calc_muestra_historico_normalizar(historico)
+  } else {
+    .cm_historico_desde_referencia(referencia)
   }
-  config$efectividad <- ef
-  config
+  .cm_historico_sellar(config, estado, marco = marco)
 }
 
 #' Baja la tasa de efectividad de cada facultad a su estrato del cálculo.

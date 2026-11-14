@@ -8,8 +8,10 @@
 .sello_esc <- function(estado, efectivas, elegibles) {
   list(estado = estado, efectivas = efectivas, elegibles = elegibles)
 }
-.sello_cadena <- function(facultad, escalones) {
-  list(facultad = facultad, escalones = escalones)
+# `cadena` numerada: desde el ADR 0146 una cadena sin número no aporta aulas al
+# sello (el agregado real siempre la trae; este fixture no la llevaba).
+.sello_cadena <- function(facultad, escalones, cadena = 1L) {
+  list(cadena = cadena, facultad = facultad, escalones = escalones)
 }
 # k aulas idénticas de `elegibles` alumnos que rindieron `efectivas` cada una.
 .sello_facultad <- function(nombre, k, elegibles, efectivas) {
@@ -83,8 +85,10 @@ test_that("una declaracion explicita del estudio manda sobre la derivada", {
   ref <- list(cadenas_reemplazo = list(filas = list(
     .sello_facultad("DERECHO", 12, 30, 30 * esperado_30 * 1.1)
   )))
+  # ADR 0146: lo escrito a mano declara su origen. Un ajuste sin origen que no
+  # coincide con la referencia es un sello anterior y se rehace (ronda 4).
   previa <- list(efectividad = list(
-    fuente = "historico", tau_base = 1,
+    fuente = "historico", tau_base = 1, origen = "declarado",
     por_facultad = list(list(facultad = "DERECHO", tau = 0.5, k = 99L, aplicar = TRUE))
   ))
   cfg <- calc_muestra_aulas_sellar_efectividad(previa, ref)
