@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { defaultComponente } from "../sharedCore";
+import { TIPOS_DE_ESTUDIO } from "../SelectorTipo";
 import { VistaPreviaTipo } from "../VistaPreviaTipo";
 import { cambiarReinicia, loQueSePierde, seccionesDelTipo } from "../modeloVistaPreviaTipo";
 
@@ -18,6 +19,11 @@ describe("vista previa de otro tipo de estudio", () => {
     const aulas = seccionesDelTipo("opinion_universitaria");
     expect(aulas.map((s) => s.label)).toEqual(["Datos", "Marco", "Cálculo", "Selección", "Entrega"]);
     expect(seccionesDelTipo("acreditacion").map((s) => s.label)).toContain("Actores");
+  });
+
+  it("la plantilla del modo acreditacion se llama como el modo (Gonzalo, 2026-11-14)", () => {
+    const tarjeta = TIPOS_DE_ESTUDIO.find((t) => t.id === "acreditacion");
+    expect(tarjeta?.title).toBe("Barridos por grupo");
   });
 
   it("ir a Hojas de ruta no reinicia; los demás tipos sí", () => {
@@ -43,7 +49,7 @@ describe("vista previa de otro tipo de estudio", () => {
   it("mirar no borra: el paso de mirar no tiene botón que borre; el de confirmar dice qué se pierde", () => {
     const props = {
       destino: "acreditacion" as const,
-      destinoTitulo: "Metas por grupo de informantes",
+      destinoTitulo: "Barridos por grupo",
       destinoCopy: "Para procesos que piden un mínimo por grupo.",
       actualTitulo: "Muestra general",
       perdidas: ['La ficha del estudio "Encuesta Puno"'],
@@ -54,7 +60,7 @@ describe("vista previa de otro tipo de estudio", () => {
     expect(mirar).toContain("sigue intacto");
     expect(mirar).toContain("Actores");
     expect(mirar).toContain("Volver a Muestra general");
-    expect(mirar).toContain("Cambiar a Metas por grupo de informantes…");
+    expect(mirar).toContain("Cambiar a Barridos por grupo…");
     expect(mirar).not.toContain("Borrar y empezar");
     expect(mirar).not.toContain("El cambio es definitivo");
 
@@ -62,7 +68,7 @@ describe("vista previa de otro tipo de estudio", () => {
     expect(confirmar).toContain("El cambio es definitivo");
     expect(confirmar).toContain("&quot;Encuesta Puno&quot;");
     expect(confirmar).toContain("No, seguir mirando");
-    expect(confirmar).toContain("Borrar y empezar con Metas por grupo de informantes");
+    expect(confirmar).toContain("Borrar y empezar con Barridos por grupo");
   });
 
   it("territorial navega sin aviso de borrado", () => {

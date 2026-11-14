@@ -76,7 +76,7 @@ const PLANTILLAS: TarjetaTipo[] = [
   },
   {
     id: "acreditacion",
-    title: "Metas por grupo de informantes",
+    title: "Barridos por grupo",
     eyebrow: "Plantilla, cuotas por grupo",
     copy: "Para procesos que piden un mínimo de respuestas por grupo (estudiantes, docentes, egresados, empleadores), programa o canal, como las acreditaciones institucionales.",
     action: "Empezar con esta plantilla",
