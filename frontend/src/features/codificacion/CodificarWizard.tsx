@@ -334,10 +334,11 @@ function CodificadorPane({ p, marco, onAvanceNumerico, onPrev, onNext, prevLabel
       {conAtajos ? <AtajosDeCodificar vista={vista} permiteVarios={arq === "pareja-sm"} /> : null}
     </>
   ) : undefined;
-  const cabeceraDePregunta = (grupos: readonly Grupo[]) => (
+  const cabeceraDePregunta = (grupos: readonly Grupo[], avance?: ReactNode) => (
     <div className="pulso-cc-pregunta-zona">
       <CabeceraDePregunta
         acciones={acciones}
+        avance={avance}
         codigo={p.col_efectiva || p.parent}
         tipoOrigen={tipoDeOrigen(arq)}
         resultante={tipoResultanteActivo(p, arq, grupos)}

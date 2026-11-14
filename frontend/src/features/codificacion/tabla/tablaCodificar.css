@@ -505,6 +505,8 @@
   font-weight: var(--pulso-weight-bold);
   line-height: 1.35;
   overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 6 6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }

@@ -61,7 +61,7 @@ const marco: MarcoDeCodificar = ({ cifras = [], acciones, columnas }) => (
 );
 
 function Mesa() {
-  return <RespuestasCodificador parent="p3" marco={marco} cabeceraDePregunta={() => <header className="prueba-pregunta">p3</header>} />;
+  return <RespuestasCodificador parent="p3" marco={marco} cabeceraDePregunta={(_grupos, avance) => <header className="prueba-pregunta">p3{avance}</header>} />;
 }
 
 const RESPUESTAS = ["menos colas", "mejor trato", "mas sillas", "horario corto"];

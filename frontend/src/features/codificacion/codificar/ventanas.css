@@ -57,24 +57,32 @@
 /* Ventana de 600 de alto (1024x600): la pregunta queda en un renglón y las filas ganan ese alto. El tipo de
    la columna y el que sale siguen en la lista de preguntas y en el título de la pregunta. */
 @media (max-height: 700px) {
-  .pulso-cc-pregunta > .pulso-cc-pregunta-tipo {
+  .pulso-cc-pregunta-pie > .pulso-cc-pregunta-tipo {
     display: none;
   }
 
   .pulso-cc-pregunta-zona {
-    padding-block: calc(var(--pulso-space-1) + 2px) var(--pulso-space-1);
+    padding-block: var(--pulso-space-1);
   }
 
-  .pulso-cc-pregunta-zona:not(:has(+ .pulso-cc-avance)) {
-    padding-bottom: calc(var(--pulso-space-1) + 2px);
+  /* En la tabla, la fila activa lleva el nombre del código y el campo: el nombre baja a dos renglones (entero
+     en su `title`) y la cabecera se ciñe, para que a 600 de alto se lean tres filas. */
+  .pulso-cc-mesa .pulso-ct-c-cod .pulso-ct-nombre {
+    -webkit-line-clamp: 2;
   }
 
-  .pulso-cc-avance {
-    padding-bottom: calc(var(--pulso-space-1) + 2px);
+  .pulso-cc-mesa .pulso-ct-cab-fila {
+    min-height: var(--pulso-control-height-sm);
+  }
+
+  .pulso-cc-mesa .pulso-ct-fila > .pulso-ct-c-resp,
+  .pulso-cc-mesa .pulso-ct-fila > .pulso-ct-c-veces,
+  .pulso-cc-mesa .pulso-ct-fila > .pulso-ct-c-cod {
+    padding-block: 3px;
   }
 
   .pulso-cc-busca {
-    padding-block: var(--pulso-space-1);
+    padding-block: 2px var(--pulso-space-1);
   }
 }
 

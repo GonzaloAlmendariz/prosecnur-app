@@ -19,6 +19,8 @@ export type CabeceraDePreguntaProps = {
   seccion?: string;
   /** Las acciones de la pregunta, antes del paso: cómo se codifica (agrupar categorías) y los atajos. */
   acciones?: ReactNode;
+  /** El avance de la pregunta (barra y cifras): cierra el segundo renglón, junto al tipo. */
+  avance?: ReactNode;
   /** Etiqueta de la pregunta anterior y de la siguiente; vacío si no hay. */
   anterior: string;
   siguiente: string;
@@ -36,7 +38,7 @@ function Pieza({ children }: { children: ReactNode }) {
  * pregunta en una línea (entera en el `title`), sus acciones y el paso a la anterior y a la siguiente;
  * debajo el tipo de la columna, la flecha y el tipo que sale con su razón ("Igual que su pregunta D1").
  */
-export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, seccion, acciones, anterior, siguiente, onAnterior, onSiguiente }: CabeceraDePreguntaProps) {
+export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, seccion, acciones, avance, anterior, siguiente, onAnterior, onSiguiente }: CabeceraDePreguntaProps) {
   const plano = sinEnfasis(etiqueta);
   return (
     <header className="pulso-cc-pregunta">
@@ -67,6 +69,8 @@ export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, s
           <ChevronRight aria-hidden="true" />
         </PulsoButton>
       </span>
+      {/* El segundo renglón: el tipo y, si la mesa lo trae, el avance. Si no caben juntos, el avance baja. */}
+      <div className="pulso-cc-pregunta-pie">
       {/* C1: las piezas de una frase (tipo de la columna, flecha, tipo resultante y su razón), no pares: cada una mide lo suyo. */}
       <span className="pulso-cc-pregunta-tipo" data-qa-geometry-group="codificacion/pregunta-tipos" data-qa-geometry-contract="intrinsic">
         <Pieza><FichaPregunta tipo={tipoOrigen} etiqueta={ROTULO_DE_TIPO[tipoOrigen]} /></Pieza>
@@ -78,6 +82,8 @@ export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, s
         )}
         <span className="pulso-cc-pregunta-leyenda" data-qa-geometry-member="" title={resultante.leyenda}>{resultante.leyenda}</span>
       </span>
+      {avance}
+      </div>
     </header>
   );
 }

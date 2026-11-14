@@ -281,7 +281,8 @@ function FilaDeRango({ grupo, posicion, respuestas, esPrimero, esUltimo, onCambi
         onValueChange={(v) => fijar(reglaVaciaDe(v as TipoDeRango))}
         ariaLabel={`Tipo del ${nombre}`}
       />
-      <span className="pulso-cn-limites">
+      {/* C1: las palabras y los campos de una frase ("De 18 a 24"), cada uno de su ancho. */}
+      <span className="pulso-cn-limites" data-qa-geometry-group="codificacion/numerica-limites" data-qa-geometry-contract="intrinsic">
         {regla.tipo === "between" ? (
           <>
             <span className="pulso-cn-palabra">De</span>

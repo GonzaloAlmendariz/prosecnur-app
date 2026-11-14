@@ -38,7 +38,6 @@ import { FiltroDeRespuestas } from "./codificar/FiltroDeRespuestas";
 import { useFiltroRespuestas } from "./codificar/filtroRespuestasStore";
 import { ListaRespuestas } from "./codificar/ListaRespuestas";
 import { BarraDeSeleccion } from "./codificar/BarraDeSeleccion";
-import { PulsoSelect } from "../../components/PulsoSelect";
 import { Switch } from "../../components/Switch";
 import { avisosDelLote, marcasDelLote, buscarRespuestas, type CifraDeCasos, filasDeRespuestas, filtrarPorCodigo, sumarCasosConTexto, tarjetasDeCodigos } from "./codificar/modeloDeCodificar";
 import { BotonModuloSugerido, propuestasPorConfirmar } from "./codificar/ModuloSugerido";
@@ -90,17 +89,15 @@ type Props = {
   parent: string;
   /** El marco de la pestaña: cabecera con cifras y mesa de tres columnas (`codificar/marcoDeCodificar.ts`). */
   marco: MarcoDeCodificar;
-  /** La pregunta que se codifica, sobre la lista; el tipo que sale depende de los códigos. */
-  cabeceraDePregunta: (grupos: readonly Grupo[]) => ReactNode;
+  /**
+   * La pregunta que se codifica, sobre la lista; el tipo que sale depende de los códigos. Recibe el avance de
+   * la pregunta para ponerlo en su segundo renglón; si devuelve `null` (la ruta vieja), el avance va suelto.
+   */
+  cabeceraDePregunta: (grupos: readonly Grupo[], avance: ReactNode) => ReactNode;
 };
 
 const SIN_RESPUESTAS: never[] = [];
 
-/** El orden de la tabla como menú (prototipo: "Más repetidas primero"). */
-const ORDENES_DE_TABLA = [
-  { value: "frecuencia", label: "Más repetidas primero" },
-  { value: "alfabetico", label: "De la A a la Z" },
-];
 
 export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Props) {
   const [liveMsg, setLiveMsg] = useState("");
@@ -119,8 +116,6 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
   // Tarjetas o tabla, y todas o por codificar: se recuerdan entre preguntas (este componente se vuelve a montar con cada una).
   const vista = useVistaCodificar((s) => s.vista);
   const elegirVista = useVistaCodificar((s) => s.elegirVista);
-  const ordenTabla = useVistaCodificar((s) => s.orden);
-  const elegirOrdenTabla = useVistaCodificar((s) => s.elegirOrden);
   const agruparTabla = useVistaCodificar((s) => s.agrupar);
   const alternarAgrupar = useVistaCodificar((s) => s.alternarAgrupar);
   const filtro = useFiltroRespuestas((s) => s.filtro);
@@ -404,11 +399,12 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
   ];
 
   // En la cabecera de la pestaña, como en el prototipo, solo la vista. El guardado y deshacer son de las
-  // respuestas: van al final de la fila del buscador, junto a lo que cambian.
+  // respuestas: van en la cabecera de su contenedor, junto al filtro, y dejan la barra del buscador libre.
   const acciones = <ConmutadorVista vista={vista} onElegir={elegirVista} />;
   const guardadoYDeshacer = (
     <>
-      <SaveStatusIndicator state={mesa.guardado} variant="badge" />
+      {/* En la cabecera del contenedor el estado va en su ícono; el texto queda en su nombre y su `title`. */}
+      <SaveStatusIndicator state={mesa.guardado} variant="badge" showLabel={false} />
       <PulsoButton
         variant="icon"
         size="sm"
@@ -420,6 +416,14 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
         <Undo2 aria-hidden="true" />
       </PulsoButton>
     </>
+  );
+
+  // El avance de la pregunta: va en el segundo renglón de su cabecera, junto al tipo.
+  const avanceDeLaPregunta = (
+    <div className="pulso-cc-avance">
+      <BarraDeAvance valor={avanceCod.casosConCodigo} total={avanceCod.casos} etiqueta="Respuestas con código" />
+      <CifrasDeCodificar casos={casos} />
+    </div>
   );
 
   const herramientas = (
@@ -461,15 +465,17 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
           zona="respuestas"
           titulo="Respuestas"
           icono={<MessageSquare size={15} />}
-          conteo={filas.length}
-          acciones={<FiltroDeRespuestas filtro={filtro} onElegir={elegirFiltro} />}
+          // Con el filtro "Por codificar" la píldora dice cuántas faltan; con "Todas", cuántas hay.
+          conteo={filtro === "sin-codigo" ? `${formatoConteo(filas.length)} por codificar` : filas.length}
+          acciones={
+            <span className="pulso-cc-respuestas-acciones">
+              {guardadoYDeshacer}
+              <FiltroDeRespuestas filtro={filtro} onElegir={elegirFiltro} />
+            </span>
+          }
         >
           <div className="pulso-codificacion-respuestas pulso-cc-mesa" data-audit-ready="codificacion-codificar" data-vista={vista}>
-            {cabeceraDePregunta(grupos)}
-            <div className="pulso-cc-avance">
-              <BarraDeAvance valor={avanceCod.casosConCodigo} total={avanceCod.casos} etiqueta="Respuestas con código" />
-              <CifrasDeCodificar casos={casos} />
-            </div>
+            {cabeceraDePregunta(grupos, avanceDeLaPregunta) ?? <div className="pulso-cc-avance-suelto">{avanceDeLaPregunta}</div>}
             <div className="pulso-sr-only" aria-live="polite" aria-atomic="true">
               {liveMsg}
             </div>
@@ -510,23 +516,12 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
               ) : null}
               <BuscadorRespuestas valor={query} onCambiar={setQuery} etiqueta={`Buscar respuestas de ${parent}`} placeholder="Buscar en las respuestas" />
               {vista === "tabla" ? (
-                // El orden y "Agrupar parecidas" de la tabla, junto al buscador (prototipo, vista de tabla).
-                <>
-                  <PulsoSelect
-                    size="sm"
-                    className="pulso-cc-orden"
-                    value={ordenTabla}
-                    onValueChange={(v) => elegirOrdenTabla(v === "alfabetico" ? "alfabetico" : "frecuencia")}
-                    options={ORDENES_DE_TABLA}
-                    ariaLabel="Orden de las respuestas"
-                  />
-                  <label className="pulso-cc-agrupar">
-                    <Switch checked={agruparTabla} onToggle={alternarAgrupar} ariaLabel="Agrupar parecidas" />
-                    <span aria-hidden="true">Agrupar parecidas</span>
-                  </label>
-                </>
+                // "Agrupar parecidas" junto al buscador; el orden se elige en la cabecera de la tabla (Respuesta, Veces).
+                <label className="pulso-cc-agrupar">
+                  <Switch checked={agruparTabla} onToggle={alternarAgrupar} ariaLabel="Agrupar parecidas" />
+                  <span aria-hidden="true">Agrupar parecidas</span>
+                </label>
               ) : null}
-              {guardadoYDeshacer}
             </div>
             {vacio ? (
               <SinRespuestas motivo={vacio} onVerTodas={verTodas} />
