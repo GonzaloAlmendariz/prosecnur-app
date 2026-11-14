@@ -81,15 +81,20 @@ analitica_codigos_especiales_efectivos <- function(codes) {
 #'
 #' @param insts,datas listas nombradas por base (instrumento y data de reporte).
 #' @param codigos los códigos a contar.
+#' @param excluidas variables excluidas del análisis: el libro no las escribe.
 #' @return lista nombrada por código de `list(base = list(n_preguntas, n_con_casos))`.
 #' @keywords internal
-analitica_codigos_especiales_uso <- function(insts, datas, codigos) {
+analitica_codigos_especiales_uso <- function(insts, datas, codigos, excluidas = character(0)) {
   out <- stats::setNames(lapply(codigos, function(k) list()), codigos)
   for (b in names(insts)) {
     ord <- (insts[[b]] %||% list())$orders_list %||% list()
     df <- (datas %||% list())[[b]]
     for (k in codigos) {
       vars <- names(ord)[vapply(ord, function(o) k %in% as.character(o$names %||% character(0)), logical(1))]
+      # Solo lo que el libro documenta: una pregunta sin columna en esta base
+      # (vive en una hija repeat) o excluida del análisis no sale en su libro.
+      if (is.data.frame(df)) vars <- vars[vars %in% names(df)]
+      vars <- setdiff(vars, as.character(excluidas %||% character(0)))
       con_casos <- if (is.data.frame(df)) {
         sum(vapply(vars, function(v) v %in% names(df) &&
                      any(trimws(as.character(unclass(df[[v]]))) == k, na.rm = TRUE), logical(1)))
@@ -135,7 +140,8 @@ analitica_codigos_especiales_respuesta <- function(sid) {
   src <- .analitica_fuentes_en_cache(sid)
   if (is.null(src)) return(list(ok = TRUE, codigos = cods, conteo = "sin_preparar"))
   uso <- analitica_codigos_especiales_uso(src$inst_sources, src$data_sources,
-                                          vapply(cods, `[[`, "", "codigo"))
+                                          vapply(cods, `[[`, "", "codigo"),
+                                          excluidas = .as_chr_vec(.analitica_get_config(sid)$variables_excluidas))
   cods <- lapply(cods, function(c) {
     c$por_base <- lapply(names(uso[[c$codigo]]), function(b) c(list(base = b), uso[[c$codigo]][[b]]))
     c

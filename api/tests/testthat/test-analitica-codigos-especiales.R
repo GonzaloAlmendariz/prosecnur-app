@@ -46,6 +46,21 @@ test_that("cuenta por base en cuántas preguntas se ofrece cada código y en cu�
   expect_identical(analitica_codigos_especiales_uso(list(b = inst), list(), "99")[["99"]][["b"]]$n_con_casos, NA_integer_)
 })
 
+test_that("cuenta solo las preguntas que el libro documenta: con columna en la base y no excluidas", {
+  # Revisión metodológica de A2: una pregunta del orders_list sin columna en la
+  # base (vive en una hija repeat) o excluida del análisis no sale en el libro,
+  # así que tampoco cuenta para "se mostrará en N" ni "se omitirá en N".
+  inst <- list(orders_list = list(
+    p1 = list(names = c("1", "99")),
+    p2 = list(names = c("1", "99")),
+    fantasma = list(names = c("1", "99"))))
+  df <- data.frame(p1 = c("1", "99"), p2 = c("1", "1"), stringsAsFactors = FALSE)
+  u <- analitica_codigos_especiales_uso(list(b = inst), list(b = df), "99")
+  expect_identical(u[["99"]][["b"]], list(n_preguntas = 2L, n_con_casos = 1L))
+  u <- analitica_codigos_especiales_uso(list(b = inst), list(b = df), "99", excluidas = "p2")
+  expect_identical(u[["99"]][["b"]], list(n_preguntas = 1L, n_con_casos = 1L))
+})
+
 # A2 (segunda pasada, 2026-11-14): el endpoint contaba `por_base` con
 # `.load_rp_sources()`, que vuelve a normalizar todas las fuentes en cada
 # llamada. El conteo sale ahora de las fuentes que la sesión ya preparó; sin
