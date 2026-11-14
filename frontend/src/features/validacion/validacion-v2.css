@@ -223,389 +223,201 @@
   box-shadow: 0 0 0 3px var(--pulso-primary-focus) !important;
 }
 
-/* ── Constructor de controles operativos ──────────────────────────────── */
+/* ── Controles del operativo (panel lateral `panel=operativo`) ─────────────
+   Dos cajas del kit (`Panel`) sueltas en el cuerpo del panel, con la geometría
+   de las cajas del panel de regla y de "Cómo se identifica un caso". Sin
+   tarjeta contenedora ni plegado (V-08). Los campos quedan a la vista; con la
+   caja apagada toman el estado deshabilitado de cada control del kit. */
 
-.pulso-operational-controls {
-  border: 1px solid var(--pulso-border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--pulso-surface-2) 68%, var(--pulso-surface));
-  overflow: hidden;
+.pulso-operativo {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-module-processing));
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-switch-accent) 18%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
 }
 
-.pulso-operational-controls.is-expanded {
-  border-color: var(--pulso-primary-border);
-  box-shadow: var(--pulso-shadow-soft);
+.pulso-operativo > .pulso-panel {
+  margin: 0;
+  padding: 0;
+  overflow: clip;
 }
 
-.pulso-operational-head,
-.pulso-operational-disclosure {
-  width: 100%;
+.pulso-operativo > .pulso-panel.pulso-operativo-seccion {
+  background: var(--pulso-surface);
 }
 
-.pulso-operational-disclosure {
-  min-height: 62px;
-  display: grid;
-  grid-template-columns: auto minmax(190px, 1fr) auto auto;
+.pulso-operativo > .pulso-panel > .pulso-panel-header {
   align-items: center;
-  gap: 12px;
-  padding: 11px 13px;
-  border: 0;
-  border-radius: 0 !important;
-  background: transparent;
-  color: var(--pulso-text);
-  text-align: left;
-  cursor: pointer;
+  flex-wrap: nowrap;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--pulso-space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
 }
 
-.pulso-operational-disclosure:hover:not(:disabled) {
-  background: var(--pulso-primary-soft);
+.pulso-operativo .pulso-panel-heading { flex: 1 1 auto; }
+.pulso-operativo .pulso-panel-actions { flex: none; }
+
+.pulso-operativo .pulso-panel-title {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
 }
 
-.pulso-operational-icon,
-.pulso-operational-card-icon {
+.pulso-operativo-seccion-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-operativo-seccion-icono {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--pulso-primary-soft);
-  color: var(--pulso-primary);
-}
-
-.pulso-operational-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.pulso-operational-heading strong {
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
-}
-
-.pulso-operational-heading small,
-.pulso-operational-card header small,
-.pulso-operational-field small,
-.pulso-operational-key-list > small {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  line-height: 1.4;
-}
-
-.pulso-operational-chips,
-.pulso-operational-edit-label,
-.pulso-operational-summary {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.pulso-operational-edit-label {
-  justify-content: flex-end;
-  color: var(--pulso-primary);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
-}
-
-.pulso-operational-body {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  padding: 13px;
-  border-top: 1px solid var(--pulso-border);
-  background: var(--pulso-surface);
-}
-
-.pulso-operational-lead,
-.pulso-operational-inline-note,
-.pulso-operational-error {
-  margin: 0;
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.5;
-  color: var(--pulso-text-soft);
-}
-
-.pulso-operational-error,
-.pulso-operational-card-error {
-  color: var(--pulso-danger-fg);
-}
-
-.pulso-operational-card-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: start;
-}
-
-.pulso-operational-upstream-universe {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 10px;
-  border: 1px solid var(--pulso-success-border);
-  border-radius: 9px;
-  background: var(--pulso-success-bg);
-  color: var(--pulso-success-fg);
-  font-size: var(--pulso-type-micro-size);
-  line-height: 1.4;
-}
-
-.pulso-operational-upstream-universe svg {
-  flex: 0 0 auto;
-}
-
-.pulso-operational-card {
-  min-width: 0;
-  border: 1px solid var(--pulso-border);
-  border-radius: 12px;
-  background: var(--pulso-surface-2);
-  overflow: hidden;
-  transition: border-color var(--motion-dur-fast) ease, box-shadow var(--motion-dur-fast) ease;
-}
-
-.pulso-operational-card.is-enabled {
-  border-color: var(--pulso-primary-border);
-  background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-low);
-}
-
-.pulso-operational-card > header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 9px;
-  padding: 11px;
-}
-
-.pulso-operational-card > header > span:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.pulso-operational-card > header strong {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-}
-
-.pulso-operational-card-icon {
+  flex: none;
   width: 26px;
   height: 26px;
   border-radius: 8px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
 }
 
-/* L27 · K1: el encendido de la tarjeta es un PulsoSwitch con el estado al
-   lado («Activo» / «Inactivo») en tono secundario. */
-.pulso-operational-switch {
-  flex: 0 0 auto;
+.pulso-operativo-seccion.is-activa .pulso-operativo-seccion-icono {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
 }
 
-.pulso-operational-switch .pulso-switch-field-label {
-  min-width: 52px;
+.pulso-operativo-seccion-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+}
+
+.pulso-operativo-descripcion,
+.pulso-operativo-nota {
+  margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
 }
 
-.pulso-operational-card-body {
-  border-top: 1px solid var(--pulso-border);
-}
-
-.pulso-operational-card-body[aria-disabled="true"] {
-  opacity: 0.48;
-}
-
-.pulso-operational-card-body fieldset {
+.pulso-operativo-campos {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--pulso-space-3);
   margin: 0;
-  padding: 11px;
+  padding: 0;
   border: 0;
 }
 
-.pulso-operational-field {
+.pulso-operativo-campo {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--pulso-space-1);
 }
 
-.pulso-operational-label {
+.pulso-operativo-rotulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-operativo-rotulo small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-operativo-fechas > .pulso-field {
+  flex: 1 1 10rem;
+}
+
+.pulso-operativo-elegidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-operativo-elegidas code {
   color: var(--pulso-text);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
 }
 
-.pulso-operational-field select,
-.pulso-operational-field input {
-  width: 100%;
-  min-height: 32px;
-  padding: 6px 8px;
-  border: 1px solid var(--pulso-border);
-  border-radius: 8px;
-  background: var(--pulso-surface);
+.pulso-operativo-error {
+  margin: 0;
+  color: var(--pulso-danger-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.45;
+}
+
+.pulso-operativo-universo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-success-fg);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-operativo-universo svg {
+  flex: none;
+}
+
+.pulso-operativo-reglas-lista {
+  display: flex;
+  flex-direction: column;
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+  gap: var(--pulso-space-3);
+}
+
+.pulso-operativo-reglas-lista article + article {
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+}
+
+.pulso-operativo-reglas-lista strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
 }
 
-.pulso-operational-date-grid {
+.pulso-operativo-reglas-lista dl {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.pulso-operational-fixed-policy {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 7px 8px;
-  border-radius: 8px;
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+  margin: var(--pulso-space-2) 0 0;
   font-size: var(--pulso-type-micro-size);
   line-height: 1.45;
 }
 
-.pulso-operational-fixed-policy svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--pulso-success-fg);
-}
-
-.pulso-operational-summary span {
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: var(--pulso-surface-2);
+.pulso-operativo-reglas-lista dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
 }
 
-.pulso-operational-key-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 5px;
-  max-height: 154px;
-  overflow-y: auto;
-  padding-right: 3px;
-}
-
-.pulso-operational-key-list > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 5px;
-  border: 1px solid var(--pulso-primary-border);
-  border-radius: 7px;
-  background: var(--pulso-primary-soft);
-}
-
-.pulso-operational-key-list b {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--pulso-primary);
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.pulso-operational-key-list code {
-  color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.pulso-operational-key-list button {
-  min-width: 28px;
-  min-height: 28px !important;
-  justify-content: center;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border: 0;
-  background: transparent;
-  color: var(--pulso-text-soft);
-  cursor: pointer;
-}
-
-.pulso-operational-card-error {
-  padding: 0 11px 10px;
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-operational-preview {
-  overflow: hidden;
-  border: 1px solid var(--pulso-primary-border);
-  border-radius: 12px;
-  background: var(--pulso-primary-soft);
-}
-
-.pulso-operational-preview > header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 11px;
-  color: var(--pulso-primary);
-  font-size: var(--pulso-type-caption-size);
-}
-
-.pulso-operational-preview > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1px;
-  background: var(--pulso-primary-border);
-  border-top: 1px solid var(--pulso-primary-border);
-}
-
-.pulso-operational-preview article {
-  min-width: 0;
-  padding: 10px;
-  background: var(--pulso-surface);
-}
-
-.pulso-operational-preview article > strong {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-}
-
-.pulso-operational-preview dl {
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
-  gap: 4px 7px;
-  margin: 8px 0 0;
-  font-size: var(--pulso-type-micro-size);
-  line-height: 1.4;
-}
-
-.pulso-operational-preview dt {
-  color: var(--pulso-text-soft);
-  font-weight: var(--pulso-weight-bold);
-}
-
-.pulso-operational-preview dd {
+.pulso-operativo-reglas-lista dd {
   min-width: 0;
   margin: 0;
   color: var(--pulso-text);
 }
 
-@media (max-width: 1100px) {
-  .pulso-operational-card-grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 760px) {
-  .pulso-operational-disclosure { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .pulso-operational-chips { grid-column: 2 / -1; }
-  .pulso-operational-edit-label { grid-column: 3; grid-row: 1; }
-  .pulso-operational-date-grid { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) {
+  .pulso-operativo-seccion-icono,
+  .pulso-rol-bloque-icono {
+    transition: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1637,60 +1449,118 @@
   height: 16px;
 }
 
-/* Roles declarados del estudio ---------------------------------------------
-   Qué es un caso, quién lo recolectó y cuál cuenta. Las verificaciones
-   preguntan por el rol; acá el estudio dice cuál es su columna. */
+/* Roles declarados del estudio (panel "Cómo se identifica un caso") --------
+   Cada rol es una caja del kit (`Panel`) suelta en el cuerpo del panel
+   lateral, con la geometría de las cajas del panel de regla: cabecera de 48 px
+   con borde inferior y el cuerpo debajo. Sin tarjeta que las contenga (V-07). */
 .pulso-roles {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-module-processing));
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-switch-accent) 18%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-roles > .pulso-panel.pulso-rol-bloque {
+  margin: 0;
+  padding: 0;
+  overflow: clip;
   background: var(--pulso-surface);
 }
 
-.pulso-roles-head { display: flex; align-items: flex-start; gap: 8px; color: var(--pulso-text-soft); }
-.pulso-roles-head h3 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
-.pulso-roles-head p { margin: 2px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.45; }
+.pulso-rol-bloque > .pulso-panel-header {
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--pulso-space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+}
 
-.pulso-rol-bloque {
-  border: 1px solid var(--pulso-border);
+.pulso-rol-bloque .pulso-panel-heading { flex: 1 1 auto; }
+.pulso-rol-bloque .pulso-panel-actions { flex: none; }
+
+.pulso-rol-bloque .pulso-panel-title {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.pulso-rol-bloque-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-rol-bloque-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
-  padding: 10px 12px;
   background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
 }
-.pulso-rol-bloque.is-activo {
-  border-color: var(--pulso-success-border);
-  background: var(--pulso-surface);
+
+.pulso-rol-bloque.is-activo .pulso-rol-bloque-icono {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
 }
-.pulso-rol-bloque-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: start;
+
+.pulso-rol-bloque-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
 }
-.pulso-rol-bloque-icono { display: inline-flex; padding-top: 2px; color: var(--pulso-text-soft); }
-.pulso-rol-bloque-copy strong { display: block; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
-.pulso-rol-bloque-copy small {
-  display: block; margin-top: 2px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--pulso-text-soft);
+
+.pulso-rol-bloque-ayuda {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
 }
+
+.pulso-rol-bloque-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-rol-bloque-resumen {
+  min-width: 0;
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-micro-size);
+  overflow-wrap: anywhere;
+}
+
+.pulso-rol-bloque:not(.is-activo) .pulso-rol-bloque-resumen {
+  color: var(--pulso-text-soft);
+}
+
 .pulso-rol-ficha {
   display: grid;
   gap: var(--pulso-space-2);
-  margin-top: var(--pulso-space-3);
 }
 
 .pulso-rol-ficha-fila {
   display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  grid-template-columns: 9rem minmax(0, 1fr) 4.5rem;
   align-items: center;
   gap: var(--pulso-space-2);
 }
 
 .pulso-rol-ficha-rotulo {
-  color: var(--pulso-text-soft);
+  color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-rol-ficha-campo {
@@ -1700,61 +1570,83 @@
   border: 0;
 }
 
-.pulso-rol-bloque-resumen {
-  display: inline-block;
-  margin-top: 5px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: var(--pulso-type-micro-size);
-  background: var(--pulso-surface);
-  border: 1px solid var(--pulso-border);
-  color: var(--pulso-text-soft);
-}
-/* L27 · K1: el toggle del rol es un PulsoSwitch chico; el estado se lee en
-   su etiqueta («Declarado» / «Sin declarar») en tono secundario. */
-.pulso-rol-bloque-toggle .pulso-switch-field-label {
-  font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft);
+.pulso-rol-ficha-error {
+  margin: 0;
+  color: var(--pulso-danger-fg);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
 }
 
 .pulso-rol-sugerencias {
-  margin-top: 10px;
-  border-top: 1px dashed var(--pulso-border);
-  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
 }
+
 .pulso-rol-sugerencias-titulo {
-  margin: 0 0 6px;
-  display: flex; align-items: center; gap: 5px;
-  font-size: var(--pulso-type-micro-size); font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.04em;
+  margin: 0;
   color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
+
 .pulso-rol-sugerencias ul {
-  margin: 0; padding: 0; list-style: none;
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+
 .pulso-rol-sugerencias li {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: var(--pulso-space-3);
   align-items: center;
-  padding: 7px 9px;
-  border-radius: 6px;
-  background: var(--pulso-surface);
-  border: 1px solid var(--pulso-border);
+  padding: var(--pulso-space-2) 0;
 }
-.pulso-rol-sugerencias li.is-aviso {
-  border-color: var(--pulso-warn-border);
-  background: var(--pulso-warn-bg);
+
+.pulso-rol-sugerencias li + li {
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 55%, transparent);
 }
-.pulso-rol-sugerencias code { font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }
+
+.pulso-rol-sugerencias code {
+  color: var(--pulso-text);
+  font-family: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .pulso-rol-sugerencia-aviso {
-  margin-left: 7px; padding: 1px 6px; border-radius: 999px;
-  font-size: var(--pulso-type-micro-size); font-weight: 600;
-  background: var(--pulso-warn-bg); color: var(--pulso-warn-fg);
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
 }
+
+.pulso-rol-sugerencias li.is-aviso .pulso-rol-sugerencia-aviso {
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
 .pulso-rol-sugerencias p {
-  margin: 3px 0 0; font-size: var(--pulso-type-micro-size); line-height: 1.4; color: var(--pulso-text-soft);
+  margin: 3px 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  line-height: 1.4;
+}
+
+@media (max-width: 1100px) {
+  .pulso-rol-ficha-fila { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; }
 }
 
 /* «Qué caso cuenta» a mano (CasoValidoManual). */
@@ -1830,7 +1722,6 @@
 .pulso-cvm-valores small { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); }
 .pulso-cvm-acciones { display: flex; gap: 6px; }
 .pulso-cvm-error { color: var(--pulso-danger-fg); }
-.pulso-cvm-ir { display: inline-block; margin-top: 6px; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-primary); }
 
 /* La base activa del encabezado es un nombre, no un código: va en la letra del sistema
    (theme.css la pintaba en monoespaciada de 10.5 px). Se pisa aquí y no en theme.css, que

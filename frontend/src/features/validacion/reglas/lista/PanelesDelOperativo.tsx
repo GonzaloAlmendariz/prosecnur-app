@@ -6,10 +6,11 @@
  *     hasta que pasen a Carga › Variables (D11).
  *
  * Los dos editan la misma configuración del operativo, que se guarda al
- * reconstruir el plan: lo editado sin aplicar vive en el store por base y
+ * reconstruir el plan ("Aplicar"): lo editado sin aplicar vive en el store por base y
  * bloquea "Auditar" con su causa (revisión de V2, B1). Son los componentes de
  * antes (`InstrumentoOperationalControls`, `RolesDeclarados`), en su panel.
  */
+import { KeyRound, Settings2 } from "../../../../vendor/lucide-react";
 import { Sideover } from "../../../../components/Sideover";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import InstrumentoOperationalControls from "../../components/InstrumentoOperationalControls";
@@ -29,45 +30,46 @@ function PieDelOperativo({ inst, onReleer }: { inst: Instrumento; onReleer: () =
         disabled={bloqueado || !inst.operationalDirty || !inst.operationalValid}
         onClick={onReleer}
       >
-        Aplicar y reconstruir el plan
+        Aplicar
       </PulsoButton>
     </>
   );
 }
 
 export function PanelesDelOperativo({ inst, onReleer }: { inst: Instrumento; onReleer: () => void }) {
-  const { baseNombre, estado, operationalConfig, setOperationalConfig, operationalDirty, busy, jobId } = inst;
+  const { baseNombre, estado, operationalConfig, setOperationalConfig, busy, jobId, error } = inst;
   const bloqueado = !!busy || !!jobId;
+  // Hasta que llega el estado del plan, la configuración es la de por defecto (V-07).
+  const configuracion = estado ? "lista" : error ? "error" : "leyendo";
   return (
     <>
       <Sideover
         panel={PANEL_OPERATIVO_VALIDACION}
         title="Controles del operativo"
-        subtitle="Periodo de campo y respuestas casi iguales"
+        icon={<Settings2 size={16} />}
         closeLabel="Cerrar los controles del operativo"
         footer={<PieDelOperativo inst={inst} onReleer={onReleer} />}
       >
-        <div className="pulso-rl-operativo">
-          <InstrumentoOperationalControls
-            baseNombre={baseNombre}
-            value={operationalConfig}
-            upstreamUniverse={estado?.upstream_universe}
-            dirty={operationalDirty}
-            disabled={bloqueado}
-            onChange={setOperationalConfig}
-            desplegado
-          />
-        </div>
+        <InstrumentoOperationalControls
+          baseNombre={baseNombre}
+          value={operationalConfig}
+          configuracion={configuracion}
+          upstreamUniverse={estado?.upstream_universe}
+          disabled={bloqueado}
+          onChange={setOperationalConfig}
+        />
       </Sideover>
       <Sideover
         panel={PANEL_ROLES_VALIDACION}
         title="Cómo se identifica un caso"
+        icon={<KeyRound size={16} />}
         closeLabel="Cerrar cómo se identifica un caso"
         footer={<PieDelOperativo inst={inst} onReleer={onReleer} />}
       >
         <RolesDeclarados
           baseNombre={baseNombre}
           value={operationalConfig}
+          configuracion={configuracion}
           disabled={bloqueado}
           onChange={setOperationalConfig}
         />

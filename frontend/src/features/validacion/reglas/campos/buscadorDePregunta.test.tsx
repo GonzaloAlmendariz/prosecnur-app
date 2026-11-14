@@ -131,6 +131,20 @@ describe("selector", () => {
     expect(host.textContent).toContain("Ninguna pregunta coincide con \"zzz\"");
   });
 
+  test("V-07: sin la lista leída no afirma que la pregunta falte en la base", () => {
+    act(() => root.render(<CampoPregunta variables={[]} inventario="leyendo" valor="p99" onCambio={vi.fn()} ariaLabel="Pregunta 1" />));
+    expect(disparador().textContent).toContain("p99");
+    expect(disparador().textContent).not.toContain("No está en esta base");
+    act(() => disparador().click());
+    expect(opciones()[0].textContent).not.toContain("No está en esta base");
+    expect(host.textContent).toContain("Leyendo las preguntas de la base");
+    act(() => disparador().click());
+    act(() => root.render(<CampoPregunta variables={[]} inventario="error" valor="p99" onCambio={vi.fn()} ariaLabel="Pregunta 1" />));
+    expect(disparador().textContent).not.toContain("No está en esta base");
+    act(() => disparador().click());
+    expect(host.textContent).toContain("No se pudo leer la lista de preguntas de la base");
+  });
+
   test("ítem 45.3: dos preguntas con el mismo texto, o una sin texto, se distinguen por su código en el disparador", () => {
     const lugar = [
       v("p1_2", "P1. Lugar de nacimiento - Provincia", "texto"),

@@ -127,6 +127,10 @@ describe("el puente y el runner aplican el mismo contrato", () => {
  * archivo aquí exige comprobar que el `false` es una carga, no un vacío.
  */
 const FALSE_TRANSITORIO: Record<string, string> = {
+  "features/validacion/components/RolesDeclarados.tsx":
+    "panel \"Cómo se identifica un caso\": sólo mientras leen las sugerencias de roles y la lista de preguntas de la base (V-07); con la lista o con su error publica validacion-roles",
+  "features/validacion/components/InstrumentoOperationalControls.tsx":
+    "panel \"Controles del operativo\": sólo mientras lee la lista de preguntas de la base; con la lista o con su error publica validacion-operativo",
   "features/graficos/plantillas/PestanaPlantillas.tsx":
     "lectura de GET /api/planner para la plantilla de partida (pestaña Plantillas): con la ficha o su error publica la marca; la estructura del cuestionario carga en su propio CargaDeBloque",
   "features/graficos/estilo/RotulosCortos.tsx":

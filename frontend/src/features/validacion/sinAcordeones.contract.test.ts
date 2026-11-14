@@ -67,7 +67,6 @@ const PEDIDOS: Record<string, number> = {
 
 /** Foto del 11 nov 2026, tras partir Instrumento y Limpieza. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
-  "components/InstrumentoOperationalControls.tsx": 1,
   "tabs/explorar/Cruce.tsx": 1,
 };
 

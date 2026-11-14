@@ -5,7 +5,7 @@
  * en una batería se ve el ítem y, debajo, el enunciado común.
  */
 import type { ExploradorVariable } from "../../types";
-import { BuscadorDePregunta } from "./BuscadorDePregunta";
+import { BuscadorDePregunta, type InventarioDePreguntas } from "./BuscadorDePregunta";
 
 export function CampoPregunta({
   variables,
@@ -14,6 +14,7 @@ export function CampoPregunta({
   ariaLabel,
   placeholder = "Elegir pregunta",
   comparada = false,
+  inventario,
 }: {
   variables: readonly ExploradorVariable[];
   valor: string;
@@ -22,6 +23,8 @@ export function CampoPregunta({
   placeholder?: string;
   /** La otra pregunta de una comparación: se tiñe con el acento. */
   comparada?: boolean;
+  /** Estado de la lista de preguntas; por defecto, leída. */
+  inventario?: InventarioDePreguntas;
 }) {
   return (
     <BuscadorDePregunta
@@ -30,6 +33,7 @@ export function CampoPregunta({
       onCambio={onCambio}
       placeholder={placeholder}
       ariaLabel={ariaLabel}
+      inventario={inventario}
       className={comparada ? "pulso-regla-pregunta pulso-regla-pregunta--comparada" : "pulso-regla-pregunta"}
     />
   );

@@ -23,6 +23,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import { ChevronDown, Search } from "../../../../vendor/lucide-react";
 import type { ExploradorVariable } from "../../types";
 import { filtrarPreguntas, normalizarBusqueda, partesDePreguntas, type PartesDePregunta } from "./modeloPregunta";
+import { Skeleton } from "../../../../components/Skeleton";
 import { tipoDeFicha } from "./tipoDeFicha";
 import "./buscadorDePregunta.css";
 
@@ -36,6 +37,13 @@ const CAMPO = 42;
 
 type Opcion = { variable: ExploradorVariable; partes: PartesDePregunta; fueraDeLaBase: boolean };
 
+/**
+ * El estado de la lista de preguntas que recibe el selector. Solo con la lista
+ * leída se puede afirmar que una pregunta guardada "No está en esta base";
+ * mientras se lee, o si la lectura falló, la lista vacía no prueba nada (V-07).
+ */
+export type InventarioDePreguntas = "leyendo" | "lista" | "error";
+
 export type BuscadorDePreguntaProps = {
   variables: readonly ExploradorVariable[];
   valor: string;
@@ -43,6 +51,8 @@ export type BuscadorDePreguntaProps = {
   ariaLabel: string;
   placeholder?: string;
   className?: string;
+  /** Estado de `variables`; por defecto `"lista"`. */
+  inventario?: InventarioDePreguntas;
 };
 
 export function BuscadorDePregunta({
@@ -52,6 +62,7 @@ export function BuscadorDePregunta({
   ariaLabel,
   placeholder = "Elegir pregunta",
   className,
+  inventario = "lista",
 }: BuscadorDePreguntaProps) {
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState("");
@@ -69,6 +80,7 @@ export function BuscadorDePregunta({
   const partes = useMemo(() => partesDePreguntas(variables), [variables]);
   const elegida = variables.find((v) => v.name === valor);
   const partesElegida = elegida ? partes.get(elegida.name) : undefined;
+  const listaLeida = inventario === "lista";
 
   const opciones = useMemo<Opcion[]>(() => {
     const halladas = filtrarPreguntas(variables, consulta).map((v) => ({
@@ -79,10 +91,12 @@ export function BuscadorDePregunta({
     // Una pregunta guardada que ya no está en la base se sigue viendo: no se pierde al abrir la regla.
     if (valor && !elegida && !consulta.trim()) {
       const fantasma: ExploradorVariable = { name: valor, label: "", tipo: "mixto", n_validos: 0, n_nulos: 0 };
-      return [{ variable: fantasma, partes: { texto: "No está en esta base", enunciado: null }, fueraDeLaBase: true }, ...halladas];
+      // Sin la lista leída no se sabe si está: se muestra solo su código.
+      const texto = listaLeida ? "No está en esta base" : "";
+      return [{ variable: fantasma, partes: { texto, enunciado: null }, fueraDeLaBase: true }, ...halladas];
     }
     return halladas;
-  }, [consulta, elegida, partes, valor, variables]);
+  }, [consulta, elegida, listaLeida, partes, valor, variables]);
 
   const colocar = useCallback(() => {
     const el = raiz.current;
@@ -208,7 +222,8 @@ export function BuscadorDePregunta({
     }
   };
 
-  const textoElegida = partesElegida?.texto || (elegida ? "" : valor ? "No está en esta base" : "");
+  const textoElegida = partesElegida?.texto || (elegida || !listaLeida ? "" : valor ? "No está en esta base" : "");
+  const esperando = inventario === "leyendo" && !!valor && !elegida;
   // Sin texto, o con el mismo texto que otra pregunta, el código es lo único que la distingue: no se esconde
   // aunque el panel sea angosto, y el texto repetido lleva el enunciado de su batería o grupo.
   const repetida = !!textoElegida && textoRepetido(partes, valor, textoElegida);
@@ -227,6 +242,7 @@ export function BuscadorDePregunta({
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-label={ariaLabel}
+        aria-busy={inventario === "leyendo" ? true : undefined}
         title={titulo}
         onClick={() => (abierto ? cerrar(false) : abrir())}
         onKeyDown={alTeclearEnElDisparador}
@@ -236,6 +252,7 @@ export function BuscadorDePregunta({
             <i className="pulso-regla-punto" data-tipo={elegida ? tipoDeFicha(elegida.tipo) : undefined} aria-hidden="true" />
             <code className={codigoALaVista ? "is-a-la-vista" : undefined}>{valor}</code>
             {textoDelDisparador ? <span>{textoDelDisparador}</span> : null}
+            {esperando ? <Skeleton forma="texto" ancho="40%" /> : null}
           </span>
         ) : (
           <span>{placeholder}</span>
@@ -293,9 +310,9 @@ export function BuscadorDePregunta({
                 </span>
               </li>
             ))}
-            {!opciones.length ? (
+            {!opciones.length || (!listaLeida && !consulta.trim()) ? (
               <li className="pulso-regla-buscador-vacio" role="presentation">
-                Ninguna pregunta coincide con "{consulta.trim()}"
+                {textoDelVacio(inventario, consulta)}
               </li>
             ) : null}
           </ul>
@@ -303,6 +320,13 @@ export function BuscadorDePregunta({
       ) : null}
     </div>
   );
+}
+
+/** La línea de la lista sin opciones: no afirma que falte una pregunta si la lista no se leyó. */
+function textoDelVacio(inventario: InventarioDePreguntas, consulta: string): string {
+  if (inventario === "leyendo") return "Leyendo las preguntas de la base";
+  if (inventario === "error") return "No se pudo leer la lista de preguntas de la base";
+  return `Ninguna pregunta coincide con "${consulta.trim()}"`;
 }
 
 /** El orden de las opciones sin consulta, para arrancar el cursor sobre la elegida. */

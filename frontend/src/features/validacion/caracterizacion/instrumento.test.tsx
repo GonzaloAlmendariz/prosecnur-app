@@ -182,7 +182,7 @@ describe("Validación, Reglas del formulario: panel de la regla", () => {
 // y bloquea la auditoría con su causa.
 describe("Validación, controles del operativo sin aplicar entre pestañas", () => {
   escenario("instrumento_controles-sin-aplicar-entre-pestanas", "un control editado en Reglas bloquea la auditoría en Hallazgos y sigue al volver", async () => {
-    const SWITCH = 'button[role="switch"][aria-label="Declarar Identidad del caso"]';
+    const SWITCH = 'button[role="switch"][aria-label="Declarar identidad del caso"]';
     await montar({ ...UNA_BASE, pestana: "reglas", rutas: rutas(true, true, rutasLimpieza(limpieza({ auditoria: true, cola: COLA_TRES_CLASES }))) });
     // Los roles viven en su panel, que se abre desde la familia "Del operativo" (D-F7b).
     await pulsar(".pulso-rl-familias-accesos button", "Cómo se identifica un caso");
@@ -190,7 +190,7 @@ describe("Validación, controles del operativo sin aplicar entre pestañas", () 
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("false");
     await pulsar(SWITCH);
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("true");
-    expect(hay("button", "Aplicar y reconstruir el plan")).toBe(true);
+    expect(hay("button", "Aplicar")).toBe(true);
     await pulsar('button[aria-label="Cerrar cómo se identifica un caso"]');
     // Con cambios sin aplicar, Auditar se bloquea y la franja dice por qué.
     expect((control(".pulso-cabecera-pestana-acciones button", "Auditar") as HTMLButtonElement).disabled).toBe(true);
@@ -205,7 +205,7 @@ describe("Validación, controles del operativo sin aplicar entre pestañas", () 
 
     await pulsar(".pulso-hz-franja-avisos button", "Revisar los controles");
     expect(direccionActual()).toBe("/validacion?pestana=reglas&panel=operativo");
-    expect(hay("button", "Aplicar y reconstruir el plan")).toBe(true);
+    expect(hay("button", "Aplicar")).toBe(true);
     await pulsar('button[aria-label="Cerrar los controles del operativo"]');
     await pulsar(".pulso-rl-familias-accesos button", "Cómo se identifica un caso");
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("true");
@@ -213,7 +213,7 @@ describe("Validación, controles del operativo sin aplicar entre pestañas", () 
   });
 
   escenario("instrumento_controles-sin-aplicar-por-base", "el cambio sin aplicar de una base no aparece en la otra", async () => {
-    const SWITCH = 'button[role="switch"][aria-label="Declarar Identidad del caso"]';
+    const SWITCH = 'button[role="switch"][aria-label="Declarar identidad del caso"]';
     await montar({ ...DOS_BASES, entrada: "/validacion?pestana=reglas&panel=roles", rutas: rutas(true, true) });
     await pulsar(SWITCH);
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("true");
@@ -226,7 +226,7 @@ describe("Validación, controles del operativo sin aplicar entre pestañas", () 
     });
     expect(useValidacionStore.getState().baseNombre).toBe("docentes");
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("false");
-    expect((control("button", "Aplicar y reconstruir el plan") as HTMLButtonElement).disabled).toBe(true);
+    expect((control("button", "Aplicar") as HTMLButtonElement).disabled).toBe(true);
     // Lo editado en la otra base sigue guardado para ella.
     expect(Object.keys(useValidacionStore.getState().controlesSinAplicar)).toEqual(["estudiantes"]);
     fijar("instrumento_controles-sin-aplicar-por-base");
