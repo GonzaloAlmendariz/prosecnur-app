@@ -14,7 +14,7 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 | A3 | Codificación | P3 Codificar: la cabecera ocupa 330 de 500 px y a 1024 no se ve ninguna fila | `features/codificacion/codificar` | Pendiente |
 | A4 | Codificación | P4 Preguntas: inspector y paneles fuera de vista a 1024 | `features/codificacion/preguntas` | Pendiente |
 | A5 | Codificación | P5 Aplicar: sin readiness con numéricas por rangos | `features/codificacion/aplicar` | Pendiente |
-| A6 | Analítica | P6 asistente de Dimensiones sin rehacer (estilos en línea, confeti) | `features/analitica` (Dimensiones) | Pendiente. Diagnosticado el paso 2 "en blanco": es la animación escalonada (40 ms por fila desde opacidad 0, la fila 64 tarda 2.6 s y el movimiento reducido no acorta el retraso); mismo patrón en Step3, Step4 y DiagramaArbol |
+| A6 | Analítica | P6 asistente de Dimensiones sin rehacer (estilos en línea, confeti) | `features/analitica` (Dimensiones) | Hecho, falta que Gonzalo lo vea (47968fd9b). El paso 2 se ve completo en 50 ms (antes 0 % de opacidad hasta 2.6 s); el asistente usa el StageStepper y las cajas del kit, sin confeti. Pendiente: componentes heredados (CombinarVarsPanel, BloqueCard, VariablePill, ListaMappingEditor) con versalitas y "Missing"; "Sugerir bloques" no propone nada con RMS |
 | A7 | Analítica | P7 Tablas de Frecuencias (50 frente a 171, modo Casos) | `features/analitica` (Tablas) | Pendiente |
 | A8 | Analítica | P8 Entrega | `features/analitica/entrega` | Pendiente |
 | A9 | Analítica | P9 Ponderación, Variables y paneles | `features/analitica` | Pendiente |
