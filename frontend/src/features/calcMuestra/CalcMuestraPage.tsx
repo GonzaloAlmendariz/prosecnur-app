@@ -421,17 +421,15 @@ function chromeStatusForDesk({
   resultados,
   calculando,
   reporteEnCurso,
-  busy,
 }: {
   desk: ActiveDesk;
   componentes: number;
   resultados: number;
   calculando: boolean;
   reporteEnCurso: boolean;
-  busy: string | null;
 }): CalcMuestraChromeStatus {
   if (calculando) return { label: "Calculando", detail: "componentes en proceso", tone: "working", icon: Loader2 };
-  if (busy) return { label: busy, detail: "operación activa", tone: "working", icon: Loader2 };
+  // Una operación en curso la muestra JobProgressBanner (con progreso y cancelar); el chip no la repite.
   if (reporteEnCurso) return { label: "Reporte", detail: "generando evidencia", tone: "working", icon: FileText };
   if (desk === "sin_definir") return { label: "Tipo por elegir", detail: "abre el cálculo de muestra", tone: "idle", icon: Database };
   if (desk === "territorial_handoff") return { label: "Deriva a Hojas de Ruta", detail: "este tipo no calcula aquí", tone: "idle", icon: MapPinned };
@@ -2030,7 +2028,6 @@ export default function CalcMuestraPage() {
     resultados,
     calculando,
     reporteEnCurso,
-    busy,
   });
   const universityMotor = usePerfilEfectivo(estudio, aulasState);
   const ChromeStatusIcon = chromeStatus.icon;
