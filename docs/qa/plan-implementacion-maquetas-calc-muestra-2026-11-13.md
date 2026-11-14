@@ -56,7 +56,9 @@ Las etapas 2, 3 y 4 tocan archivos distintos y pueden ir en paralelo, con un má
 ## Decisiones que tiene que tomar Gonzalo antes de empezar
 
 Decididas el 2026-11-13: D1 = el modo se rotula "Barridos por grupo"; D2 = implementar el Histórico con varios
-estudios. D3 sigue abierta.
+estudios. Decididas el 2026-11-14, tras la oleada 0: D4 = la estructura de las diez pestañas de aulas (5.5 a 5.15) va en
+una oleada nueva, después de la oleada 3; D5 = H1 se arregla en la línea A de la oleada 2; D6 = la plantilla "Metas por
+grupo de informantes" del selector de tipo se rotula "Barridos por grupo". D3 sigue abierta.
 
 | Id | Decisión | Opciones | Qué cambia con cada una |
 |---|---|---|---|
@@ -324,7 +326,7 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | 3.3 | Grilla de la banda en 1024 | `general/BandaDisenoGeneral.tsx` | Pendiente |
 | 4.1 | Cabecera de Acreditación con tarjetas | `general/CabeceraAcreditacion.tsx` | Pendiente |
 | 4.2 a 4.4 | Revisión de Marco y Selección contra la maqueta | `general/MarcoAcreditacion.tsx`, `marcoPublico/*`, `SeleccionActores.tsx` | Pendiente |
-| 4.5 | Rótulo del modo: "Barridos por grupo" | `lib/modules.ts`, `general/secciones.ts`, `CalcMuestraPage.tsx` | Cerrado (oleada 1): modo de Cálculo de muestra en `modules.ts`, `MODO_ETIQUETA`, título lateral e indicador "Tipo"; el modo de Monitoreo no cambia. Abierto: "Metas por grupo de informantes" en `SelectorTipo.tsx:79` |
+| 4.5 | Rótulo del modo: "Barridos por grupo" | `lib/modules.ts`, `general/secciones.ts`, `CalcMuestraPage.tsx` | Cerrado (oleada 1): modo de Cálculo de muestra en `modules.ts`, `MODO_ETIQUETA`, título lateral e indicador "Tipo"; el modo de Monitoreo no cambia. La plantilla "Metas por grupo de informantes" de `SelectorTipo.tsx:79` se renombra en la línea B de la oleada 2 (D6) |
 | 5 | Histórico con varios estudios | ADR 0146, `api/R/`, `api/calcMuestra.ts`, `universidad/definicion/` | Pendiente: aprobado (D2, 2026-11-13) |
 | 0 | Matriz de fidelidad visual maqueta frente a app | `docs/qa/fidelidad-maquetas-calc-muestra-2026-11-13.md` | Cerrado (oleada 0): 53 superficies, 11 fieles con diferencias menores, 13 no fieles, 29 sin revisar por falta de datos en los proyectos de prueba; la comparación final es la oleada 4 |
 | 2.6 | Territorial: cabecera de pestaña ("Diseño de rutas, pestaña 1 de 1", chip "Pendiente") | `general/TerritorialHandoff.tsx` | Pendiente (oleada 0) |
@@ -343,9 +345,9 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | 4.11 | Chip "Listo" sobre pestañas vacías en Barridos por grupo (C5) | `general/PestanasMesa.tsx`, `general/modeloPestanas.ts` | Pendiente (oleada 0) |
 | 4.12 | Indicador de pasos de la sección en Barridos por grupo | `general/PestanasMesa.tsx` | Pendiente (oleada 0) |
 | 4.13 | Selector de actor en grilla a todo el ancho | `general/SelectorActor.tsx` | Pendiente (oleada 0) |
-| 5.5 | Indicador de pasos en Datos, Marco y Cálculo de aulas | `universidad/` | Pendiente (oleada 0); alcance por decidir con Gonzalo |
-| 5.6 a 5.15 | Aulas: estructura de Estudio, Fuentes, Consistencia, Variables, Explorador, Criterios del estudiante, Radiografía, Población, Cursos-horario y Cobertura distinta de la maqueta | `universidad/definicion/`, `universidad/marco/` | Pendiente (oleada 0); alcance por decidir con Gonzalo: no estaba en el plan |
-| H1 | La Ficha no lleva a Muestra general ("Telefónico" siempre declara diseño "cliente") ni saca a `acrconta` del diseño "cliente" | `estudio/copiaDelEstudio.ts` (`perfilDeOpcion`) | Pendiente (oleada 0, hallazgo de producto); por decidir con Gonzalo |
+| 5.5 | Indicador de pasos en Datos, Marco y Cálculo de aulas | `universidad/` | Pendiente: aprobado (D4, 2026-11-14), oleada nueva tras la 3 |
+| 5.6 a 5.15 | Aulas: estructura de Estudio, Fuentes, Consistencia, Variables, Explorador, Criterios del estudiante, Radiografía, Población, Cursos-horario y Cobertura distinta de la maqueta | `universidad/definicion/`, `universidad/marco/` | Pendiente: aprobado (D4, 2026-11-14), oleada nueva tras la 3 |
+| H1 | La Ficha no lleva a Muestra general ("Telefónico" siempre declara diseño "cliente") ni saca a `acrconta` del diseño "cliente" | `estudio/copiaDelEstudio.ts` (`perfilDeOpcion`) | En curso: línea A de la oleada 2 (D5, 2026-11-14) |
 | H2 | En Muestra general "Alinear con la ficha" reaparece después de "Reiniciar como" | aterrizaje de `CalcMuestraPage.tsx` | Pendiente (oleada 0); falta reproducirlo |
 | H3 | Proyectos de prueba con datos para las 29 superficies sin revisar (marco y N en `acrconta`, escenario calculado y estratificado en Muestra general, cálculo y selección en `hsvg2026`) | copias en el scratchpad | Pendiente (oleada 0); se preparan antes de la oleada 4 |
 | D3 | Borrar `BandaDisenoAcreditacion.tsx` | `general/` | Bloqueado por D3 |
