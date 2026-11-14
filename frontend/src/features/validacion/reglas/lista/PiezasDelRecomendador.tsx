@@ -17,7 +17,7 @@ export function FraseDelRecomendador({ piezas }: { piezas: readonly PiezaDeFrase
         if (p.tipo === "etiqueta") return <b key={i} className="pulso-rl-rec-etiqueta">{p.texto}</b>;
         if (p.tipo === "valores") {
           return (
-            <span key={i} className="pulso-rl-rec-valores">
+            <span key={i} className="pulso-rl-rec-valores" data-qa-geometry-exento="frase en línea">
               {p.valores.map((v, j) => <span key={j} className="pulso-rl-rec-valor">{v || "(vacío)"}</span>)}
             </span>
           );
@@ -60,7 +60,7 @@ export function TarjetaDelRecomendador({
     <li className="pulso-rl-rec-item" data-qa-geometry-member="">
       <Panel noPadding className="pulso-rl-rec-tarjeta" data-sin-acciones={acciones ? undefined : ""}>
         <div className="pulso-rl-rec-cuerpo">
-          <p className="pulso-rl-rec-titulo">{titulo}</p>
+          <p className="pulso-rl-rec-titulo" data-qa-geometry-exento="frase en línea">{titulo}</p>
           {preguntas?.length ? (
             <div className="pulso-rl-rec-preguntas">
               {preguntas.map((p) => <FichaDelRecomendador key={p.codigo} pregunta={p} />)}

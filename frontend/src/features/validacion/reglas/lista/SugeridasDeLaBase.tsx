@@ -96,7 +96,7 @@ export function SugeridasDeLaBase({
             )}
           >
             {vista.porque.length ? (
-              <p className="pulso-rl-rec-frase"><FraseDelRecomendador piezas={vista.porque} /></p>
+              <p className="pulso-rl-rec-frase" data-qa-geometry-exento="frase en línea"><FraseDelRecomendador piezas={vista.porque} /></p>
             ) : null}
             {vista.paraRevisar ? <p className="pulso-rl-rec-nota pulso-rl-rec-nota--aviso">{vista.paraRevisar}</p> : null}
           </TarjetaDelRecomendador>

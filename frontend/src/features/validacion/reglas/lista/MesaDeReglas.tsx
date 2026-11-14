@@ -8,6 +8,15 @@
  * El enlace viejo al detalle de una regla del formulario
  * (`pestana=instrumento&panel=regla&foco=<id>`) abre aquí su ficha; si el
  * foco es una regla propia, abre su panel, como desde la rebanada V2.
+ *
+ * Segunda pasada (V-09, V-10):
+ *   - Antes de la primera auditoría la franja es un aviso con "Auditar"; después,
+ *     el recorrido de las reglas a los hallazgos.
+ *   - "Sin evaluar" es un filtro de estado (Todas, Sin evaluar, Con casos) en la
+ *     columna Familias, no una familia (`modeloEstadoDeReglas.ts`).
+ *   - Con la mesa angosta (1024 de ventana) quedan dos columnas y la ficha se
+ *     abre en un Sideover al elegir una regla; la lista es el único dueño del
+ *     desplazamiento y la página no se desplaza.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -17,7 +26,7 @@ import { FranjaDeTrabajo } from "../../../../components/procesamiento/FranjaDeTr
 import { FranjaRecorrido } from "../../../../components/procesamiento/FranjaRecorrido";
 import { MesaDePestana } from "../../../../components/procesamiento/MesaDePestana";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { Dialog } from "../../../../components/Dialog";
+import { Alert } from "../../../../components/Alert";
 import { ErrorBlock } from "../../../../components/States";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { useDireccion } from "../../../../lib/navegacion/useDireccion";
@@ -39,6 +48,7 @@ import { preguntasExcluibles } from "./ListaFueraDeAuditoria";
 import { MenuDelPlan } from "./MenuDelPlan";
 import {
   FAMILIA_FUERA_DE_AUDITORIA,
+  FAMILIA_SIN_EVALUAR,
   avisosDeLaFranja,
   avisosDeLaRegla,
   cifrasDeReglas,
@@ -56,6 +66,17 @@ import {
 } from "./modeloCatalogo";
 import { indiceDePreguntas } from "./modeloRecomendador";
 import { copiaParaDuplicar } from "../duplicarRegla";
+import {
+  avisoPorAuditar,
+  cifrasConEstado,
+  familiaPedidaSinEstado,
+  familiasConFiltro,
+  filtrarReglas,
+  filtroVigente,
+  opcionesDeFiltro,
+  type FiltroDeEstado,
+} from "./modeloEstadoDeReglas";
+import { useMesaAngosta } from "./useMesaAngosta";
 import type { MesaDeReglas as Mesa } from "./useMesaDeReglas";
 import type { ReglaSemilla } from "../../types";
 
@@ -85,6 +106,9 @@ export function MesaDeReglas({
   const location = useLocation();
   const navigate = useNavigate();
   const [dialogo, setDialogo] = useState<DialogoAbierto>(null);
+  // El filtro de estado elegido; `null` mientras nadie eligió (rige el de la dirección).
+  const [filtroElegido, setFiltroElegido] = useState<FiltroDeEstado | null>(null);
+  const { marca, angosta } = useMesaAngosta();
   const { lectura, complementos } = mesa;
   const lista = lectura.fase === "lista" ? lectura : null;
   const excluidas = complementos.excluidas ?? null;
@@ -97,18 +121,38 @@ export function MesaDeReglas({
     navigate({ pathname: location.pathname, search: searchConPanelRegla(location.search, focoDelAlias) }, { replace: true });
   }, [focoDelAlias, propias, location.pathname, location.search, navigate]);
 
+  // El enlace guardado con `familia=sin-evaluar` (Explorar, Hallazgos, el panel) elige el filtro.
+  useEffect(() => {
+    if (seleccion.familia === FAMILIA_SIN_EVALUAR) setFiltroElegido("sin-evaluar");
+  }, [seleccion.familia]);
+
   const vista = useMemo(() => {
     if (!lista) return null;
     const { catalogo } = lista;
-    const grupos = columnaDeFamilias(catalogo, excluidas ? excluidas.variables.length : null);
-    const abierta = familiaAbierta(catalogo, grupos, seleccion.familia, seleccion.foco);
+    const filtro = filtroVigente(catalogo, filtroElegido, seleccion.familia);
+    const grupos = familiasConFiltro(columnaDeFamilias(catalogo, excluidas ? excluidas.variables.length : null), catalogo, filtro);
+    const abierta = familiaAbierta(catalogo, grupos, familiaPedidaSinEstado(seleccion.familia), seleccion.foco);
     const entrada = entradaDeFamilia(grupos, abierta) ?? grupos[0].entradas[0];
-    const reglas = reglasDeLaFamilia(catalogo, abierta);
+    const reglas = filtrarReglas(reglasDeLaFamilia(catalogo, abierta), filtro);
     const preguntas = abierta === FAMILIA_FUERA_DE_AUDITORIA ? preguntasExcluibles(excluidas) : [];
     const pregunta = preguntas.find((p) => p.variable === seleccion.foco) ?? preguntas[0] ?? null;
     const regla = reglaElegida(reglas, seleccion.foco);
-    return { grupos, abierta, entrada, reglas, preguntas, pregunta, regla, conAviso: reglasConAviso(catalogo) };
-  }, [lista, excluidas, seleccion.familia, seleccion.foco]);
+    // La regla que nombra la dirección: con la mesa angosta, solo ella abre la ficha.
+    const enfocada = seleccion.foco ? reglas.find((r) => r.id === seleccion.foco || r.id_motor === seleccion.foco) ?? null : null;
+    return {
+      filtro,
+      opciones: opcionesDeFiltro(catalogo),
+      grupos,
+      abierta,
+      entrada,
+      reglas,
+      preguntas,
+      pregunta,
+      regla,
+      enfocada,
+      conAviso: reglasConAviso(catalogo),
+    };
+  }, [lista, excluidas, filtroElegido, seleccion.familia, seleccion.foco]);
 
   const indice = useMemo(() => indiceDePreguntas(complementos.inventario), [complementos.inventario]);
 
@@ -150,7 +194,7 @@ export function MesaDeReglas({
   const cabecera = (
     <CabeceraDeTransicion
       pestana="reglas"
-      cifras={catalogo ? cifrasDeReglas(catalogo) : []}
+      cifras={catalogo ? cifrasConEstado(cifrasDeReglas(catalogo), catalogo) : []}
       pendientes={catalogo ? undefined : cabeceraBase.pendientes}
       acciones={(
         <>
@@ -183,19 +227,60 @@ export function MesaDeReglas({
   );
 
   const error = mesa.error || inst.error;
+  // La marca con que la mesa mide su ancho (`useMesaAngosta`); no ocupa lugar.
+  const marcaDeAncho = <span ref={marca} hidden />;
   const avisos = (
     <>
+      {marcaDeAncho}
       {error ? <ErrorBlock label="No se pudo completar la acción" detail={error} /> : null}
       <ContenedorEntregable estado={inst.entregaPlan.estado} forma="bloque" onCerrar={inst.cerrarPlan} />
     </>
   );
 
   const trabajoEnCurso = mesa.trabajo || mesa.ocupado || inst.busy;
+  const avisosDelMotor = catalogo ? avisosDeLaFranja(catalogo) : [];
+  // Reglas guardadas o cambiadas después de la última auditoría: se suman sin
+  // auditar y entran todas en la próxima, que se corre una vez (pedido de la segunda pasada).
+  const porAuditar = catalogo ? avisoPorAuditar(catalogo) : null;
   const franja = !catalogo || !vista ? undefined : trabajoEnCurso ? (
     <FranjaDeTrabajo
       titulo={mesa.trabajo ? "Auditando la base" : mesa.ocupado || inst.busy}
       onCancelar={mesa.trabajo ? () => void mesa.cancelarAuditoria() : undefined}
     />
+  ) : !hayAuditoria(catalogo) ? (
+    // Antes de la primera auditoría no hay recorrido que mostrar: un aviso con la acción.
+    <div className="pulso-rl-sin-auditoria" role="group" aria-label="Auditoría de la base">
+      <Alert
+        kind={controlesSinAplicar ? "warn" : "info"}
+        acciones={controlesSinAplicar ? (
+          <PulsoButton variant="secondary" size="sm" onClick={operativo.abrir}>Revisar los controles</PulsoButton>
+        ) : (
+          <PulsoButton
+            variant="primary"
+            size="sm"
+            disabled={ocupada || !!causaAuditar}
+            title={causaAuditar}
+            onClick={() => void mesa.auditar("cabecera")}
+          >
+            <Play size={13} aria-hidden="true" />
+            Auditar
+          </PulsoButton>
+        )}
+      >
+        <p className="pulso-rl-sin-auditoria-texto">
+          {controlesSinAplicar
+            ? "Los controles del operativo tienen cambios sin aplicar: no se puede auditar hasta aplicarlos."
+            : sinActivas
+              ? "La base todavía no se auditó y no hay reglas activas que auditar."
+              : "La base todavía no se auditó y las reglas aún no cuentan sus casos."}
+        </p>
+        {avisosDelMotor.length ? (
+          <ul className="pulso-rl-sin-auditoria-avisos" data-qa-geometry-group="validacion/reglas-sin-auditoria-avisos" data-qa-geometry-contract="intrinsic">
+            {avisosDelMotor.map((a) => <li key={a.id}>{a.texto}</li>)}
+          </ul>
+        ) : null}
+      </Alert>
+    </div>
   ) : (
     <FranjaRecorrido
       etiqueta="De las reglas a los hallazgos"
@@ -212,17 +297,32 @@ export function MesaDeReglas({
         ...(controlesSinAplicar
           ? [{ id: "controles", texto: "Los controles del operativo tienen cambios sin aplicar: no se puede auditar hasta aplicarlos.", tono: "aviso" as const }]
           : []),
-        ...avisosDeLaFranja(catalogo),
+        ...(porAuditar ? [{ id: "por-auditar", texto: porAuditar.texto, tono: "aviso" as const }] : []),
+        ...avisosDelMotor,
       ]}
       accionDeAvisos={controlesSinAplicar ? (
         <PulsoButton variant="link" size="sm" onClick={operativo.abrir}>Revisar los controles</PulsoButton>
+      ) : porAuditar ? (
+        <span className="pulso-rl-por-auditar">
+          <PulsoButton variant="link" size="sm" onClick={() => elegirFiltro("sin-evaluar")}>Ver</PulsoButton>
+          <PulsoButton
+            variant="primary"
+            size="sm"
+            disabled={ocupada || !!causaAuditar}
+            title={causaAuditar}
+            onClick={() => void mesa.auditar("cabecera")}
+          >
+            <Play size={13} aria-hidden="true" />
+            Auditar
+          </PulsoButton>
+        </span>
       ) : undefined}
     />
   );
 
   if (lectura.fase === "error") {
     return (
-      <MesaDePestana grupo="validacion/reglas" columnas={3} cabecera={cabecera}>
+      <MesaDePestana grupo="validacion/reglas" columnas={3} cabecera={cabecera} avisos={marcaDeAncho}>
         <div className="pulso-rl-error">
           <ErrorBlock label="No se pudo leer el catálogo de reglas" detail={lectura.mensaje} />
           <PulsoButton variant="secondary" onClick={() => void mesa.recargar()}>Reintentar</PulsoButton>
@@ -233,19 +333,33 @@ export function MesaDeReglas({
 
   if (!lista || !vista || !catalogo) {
     return (
-      <MesaDePestana grupo="validacion/reglas" columnas={3} cabecera={cabecera}>
+      <MesaDePestana grupo="validacion/reglas" columnas={3} cabecera={cabecera} avisos={marcaDeAncho}>
         <EsqueletoDeReglas />
       </MesaDePestana>
     );
   }
 
-  const { grupos, abierta, entrada, reglas, preguntas, pregunta, regla, conAviso } = vista;
+  const { filtro, opciones, grupos, abierta, entrada, reglas, preguntas, pregunta, regla, enfocada, conAviso } = vista;
   const elegirFamilia = (clave: string) => seleccion.elegir({ familia: clave, foco: null });
   const elegir = (id: string) => seleccion.elegir({ familia: abierta, foco: id });
+  // Cambiar el filtro: si la familia abierta se queda sin reglas, se abre la primera que tiene.
+  const elegirFiltro = (siguiente: FiltroDeEstado) => {
+    setFiltroElegido(siguiente);
+    const conFiltro = familiasConFiltro(columnaDeFamilias(catalogo, excluidas ? excluidas.variables.length : null), catalogo, siguiente);
+    const actual = entradaDeFamilia(conFiltro, abierta);
+    const delMotor = catalogo.familias.some((f) => f.familia === abierta);
+    const familia = delMotor && actual?.n === 0
+      ? conFiltro.flatMap((g) => g.entradas).find((e) => e.n > 0 && catalogo.familias.some((f) => f.familia === e.clave))?.clave ?? abierta
+      : abierta;
+    seleccion.elegir({ familia, foco: null });
+  };
 
+  // Con la mesa angosta la ficha va en un Sideover y solo con una regla elegida.
+  const reglaDeLaFicha = angosta ? enfocada : regla;
   let ficha = null;
   if (abierta === FAMILIA_FUERA_DE_AUDITORIA) {
-    ficha = pregunta ? (
+    // Angosta, la lista de preguntas lleva su interruptor: la ficha no se abre.
+    ficha = pregunta && !angosta ? (
       <FichaDePreguntaExcluible
         pregunta={pregunta}
         motivo={excluidas?.motivos?.[pregunta.variable] ?? null}
@@ -253,9 +367,12 @@ export function MesaDeReglas({
         onExcluir={(siguiente) => excluir(pregunta.variable, siguiente)}
       />
     ) : null;
-  } else if (regla) {
+  } else if (reglaDeLaFicha) {
+    const regla = reglaDeLaFicha;
     ficha = (
       <FichaDeRegla
+        forma={angosta ? "sideover" : "columna"}
+        onCerrar={() => seleccion.elegir({ familia: abierta, foco: null })}
         regla={regla}
         pareja={parejaDe(catalogo, regla)}
         avisos={avisosDeLaRegla(catalogo, regla)}
@@ -279,6 +396,9 @@ export function MesaDeReglas({
         <ColumnaDeFamilias
           grupos={grupos}
           abierta={abierta}
+          filtro={filtro}
+          opcionesDeFiltro={opciones}
+          onFiltro={elegirFiltro}
           onElegir={elegirFamilia}
           onControlesDelOperativo={operativo.abrir}
           onRoles={roles.abrir}
@@ -286,7 +406,7 @@ export function MesaDeReglas({
         <ListaDeLaFamilia
           familia={entrada}
           reglas={reglas}
-          elegida={abierta === FAMILIA_FUERA_DE_AUDITORIA ? pregunta?.variable ?? null : regla?.id ?? null}
+          elegida={abierta === FAMILIA_FUERA_DE_AUDITORIA ? pregunta?.variable ?? null : reglaDeLaFicha?.id ?? null}
           conAviso={conAviso}
           ocupada={ocupada}
           semillas={complementos.semillas}
@@ -302,8 +422,9 @@ export function MesaDeReglas({
           leyendoPlan={mesa.leyendoPlan}
           onExcluir={excluir}
         />
-        {ficha ?? <FichaVacia />}
+        {angosta ? null : ficha ?? <FichaVacia />}
       </MesaDePestana>
+      {angosta ? ficha : null}
 
       <DialogoConMotivo
         abierto={dialogo?.tipo === "desactivar"}

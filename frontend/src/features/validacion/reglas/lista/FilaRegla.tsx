@@ -4,6 +4,10 @@
  * fichas en el segundo y, en el tercero, la clase, el tratamiento previsto y
  * los casos de la última auditoría (o por qué no los tiene).
  *
+ * El título es corto ("Obligatoria"): la pregunta va en la ficha de la frase y
+ * no se repite. Antes de la primera auditoría la fila no dice nada de casos: lo
+ * dice una vez el aviso de la franja.
+ *
  * Elegir la fila abre su ficha; el interruptor es un control aparte, fuera del
  * botón de la fila, para que el teclado llegue a los dos.
  */
@@ -12,6 +16,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { FraseDelCatalogo } from "./FraseDelCatalogo";
 import { estadoDeFila, rotuloDeClase, textoDeTratamiento, type ReglaDelCatalogo } from "./modeloCatalogo";
+import { esperaLaPrimeraAuditoria, tituloCorto } from "./modeloEstadoDeReglas";
 
 export function FilaRegla({
   regla,
@@ -32,6 +37,8 @@ export function FilaRegla({
   onDuplicar?: () => void;
 }) {
   const estado = estadoDeFila(regla);
+  const titulo = tituloCorto(regla);
+  const pendiente = regla.activa && esperaLaPrimeraAuditoria(regla);
   const clase = regla.clase === "caso_a_revisar" ? "revisar" : "inconsistencia";
   return (
     <li className="pulso-rl-regla" data-qa-geometry-member="" data-inactiva={regla.activa ? undefined : ""}>
@@ -40,10 +47,11 @@ export function FilaRegla({
         className="pulso-rl-regla-boton"
         data-con-acciones={onDuplicar ? "" : undefined}
         aria-current={elegida ? "true" : undefined}
+        title={titulo !== regla.nombre ? regla.nombre : undefined}
         onClick={onElegir}
       >
         <span className="pulso-rl-regla-nombre">
-          {regla.nombre}
+          {titulo}
           {conAviso ? (
             <>
               <span className="pulso-rl-punto" data-tono="aviso" aria-hidden="true" />
@@ -51,13 +59,15 @@ export function FilaRegla({
             </>
           ) : null}
         </span>
-        <span className="pulso-rl-regla-frase">
+        {/* C1: la frase es un párrafo; sus fichas, valores y textos fluyen en línea y
+            no forman una colección con marco propio. */}
+        <span className="pulso-rl-regla-frase" data-qa-geometry-exento="frase en línea">
           <FraseDelCatalogo piezas={regla.frase} />
         </span>
         <span className="pulso-rl-regla-pie">
           <span className="pulso-rl-clase" data-clase={clase}>{rotuloDeClase(regla.clase)}</span>
           <span className="pulso-rl-regla-tratamiento">{textoDeTratamiento(regla.tratamiento)}</span>
-          <span className="pulso-rl-regla-casos">
+          {pendiente ? null : <span className="pulso-rl-regla-casos">
             {estado.tipo === "casos" ? (
               <>
                 <span><b>{estado.cifra}</b> {estado.unidad}</span>
@@ -72,7 +82,7 @@ export function FilaRegla({
             ) : (
               "Sin auditar"
             )}
-          </span>
+          </span>}
         </span>
       </button>
       {regla.se_puede_desactivar || onDuplicar ? (

@@ -166,8 +166,19 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* El nombre en una línea: las entradas de un grupo miden lo mismo (C2). Uno
+   largo se corta con elipsis y se lee entero en el `title` del botón. */
 .pulso-rl-familia-nombre {
+  display: flex;
+  align-items: center;
   min-width: 0;
+}
+
+.pulso-rl-familia-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pulso-rl-familia-n {
@@ -195,6 +206,27 @@
 .pulso-rl-familia:focus-visible,
 .pulso-rl-regla-boton:focus-visible {
   outline-offset: -2px;
+}
+
+/* El filtro de estado sobre las familias: la forma del filtro de la cola de Hallazgos. */
+.pulso-rl-filtro {
+  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.pulso-rl-segmentado.pulso-regla-segmentado--ancho {
+  display: flex;
+}
+
+.pulso-rl-segmentado.pulso-regla-segmentado--ancho > button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: max-content;
+  padding-inline: var(--pulso-space-2);
+  white-space: nowrap;
 }
 
 .pulso-rl-familias-accesos {
@@ -335,6 +367,32 @@
 
 /* Las sugeridas de la base y las sugerencias para revisar: recomendador.css. */
 
+/* ---------- Antes de la primera auditoría ---------- */
+
+.pulso-rl-sin-auditoria > .pulso-alert {
+  margin: 0;
+}
+
+.pulso-rl-sin-auditoria-texto {
+  margin: 0;
+}
+
+.pulso-rl-sin-auditoria-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  margin: var(--pulso-space-2) 0 0;
+  padding-inline-start: var(--pulso-space-5);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Después de auditar, las reglas que esperan la próxima: "Ver" y "Auditar" juntos. */
+.pulso-rl-por-auditar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
 /* ---------- Ficha ---------- */
 
 /* Con la columna angosta (264 hasta 1400 de ventana) las dos acciones del pie
@@ -373,14 +431,24 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+/* Los dos sentidos miden lo mismo (C2): si uno baja a dos líneas, el otro
+   toma el mismo alto. */
 .pulso-rl-sentidos {
+  display: grid;
+  grid-auto-rows: 1fr;
   gap: var(--pulso-space-2);
+}
+
+.pulso-rl-sentidos > li {
+  display: flex;
+  min-width: 0;
 }
 
 .pulso-rl-sentido {
   display: flex;
+  flex: 1 1 auto;
   justify-content: flex-start;
-  align-items: baseline;
+  align-items: center;
   gap: var(--pulso-space-3);
   width: 100%;
   max-width: none;
@@ -565,6 +633,45 @@ button.pulso-rl-sentido {
 /* Las dos tarjetas (periodo y casi iguales) una debajo de otra: en el ancho del panel no caben juntas. */
 .pulso-rl-operativo .pulso-operational-card-grid {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* La ficha en el Sideover del kit (mesa angosta): el cuerpo del Sideover ya
+   lleva su relleno. */
+.pulso-rl-ficha-sideover .pulso-rl-ficha {
+  padding: 0;
+}
+
+.pulso-rl-ficha-sideover .pulso-dialog__actions {
+  flex-wrap: wrap;
+}
+
+/* ---------- Mesa angosta (hasta 1100 de ventana) ---------- */
+
+/* Dos columnas, Familias y la lista, que llegan al pie de la ventana: la ficha
+   va en un Sideover. La lista es el único dueño del desplazamiento; la
+   pestaña no se desplaza (V-10). Familias se desplaza aparte solo si sus
+   entradas no caben, sin encadenarse con la página. */
+@container mesa-pestana (max-width: 979px) {
+  .pulso-validacion-pestana-reglas .pulso-mesa-pestana-marco {
+    flex: 1 1 auto;
+  }
+
+  .pulso-validacion-pestana-reglas .pulso-mesa-pestana {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .pulso-validacion-pestana-reglas .pulso-mesa-pestana[data-columnas="3"] {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+
+  .pulso-validacion-pestana-reglas .pulso-mesa-pestana > .pulso-panel-de-mesa {
+    max-block-size: none;
+  }
+
+  .pulso-validacion-pestana-reglas .pulso-panel-de-mesa-cuerpo {
+    overscroll-behavior: contain;
+  }
 }
 
 /* ---------- Ventana baja ---------- */

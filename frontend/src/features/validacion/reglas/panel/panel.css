@@ -86,27 +86,8 @@
   overflow: hidden;
 }
 
-/* La frase reserva su alto: elegir una pregunta o activar una opción no empuja
-   los controles de abajo. Larga (dos condiciones con sus fichas): seis líneas;
-   el resto, tres. Una frase que pasa de eso crece, y es la excepción. */
-.pulso-panel-regla-col > .pulso-frase-regla .pulso-frase-regla-frase {
-  min-block-size: calc(var(--pulso-type-title-size) * 1.75 * 3);
-}
-
-.pulso-panel-regla-col > .pulso-panel-regla-frase--larga .pulso-frase-regla-frase {
-  min-block-size: calc(var(--pulso-type-title-size) * 1.75 * 6 + 4px);
-}
-
-/* A todo el ancho (una columna), la misma frase ocupa menos líneas. */
-@container (min-width: 700px) {
-  .pulso-panel-regla-col > .pulso-frase-regla .pulso-frase-regla-frase {
-    min-block-size: calc(var(--pulso-type-title-size) * 1.75 * 2);
-  }
-
-  .pulso-panel-regla-col > .pulso-panel-regla-frase--larga .pulso-frase-regla-frase {
-    min-block-size: calc(var(--pulso-type-title-size) * 1.75 * 4 + 4px);
-  }
-}
+/* La frase mide lo suyo (V-11): reservar seis líneas dejaba unos 250 px casi
+   vacíos sobre las condiciones mientras la regla estaba sin preguntas. */
 
 .pulso-sideover .pulso-dialog__body.pulso-panel-regla-cuerpo {
   gap: var(--pulso-space-5);
@@ -129,6 +110,11 @@
 
 .pulso-panel-regla .pulso-dialog__hint {
   font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-panel-regla-motivo {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-panel-regla .pulso-dialog__actions .pulso-panel-regla-principal {
@@ -169,6 +155,34 @@
    filas (C2): el vacío y el pie van dentro. */
 .pulso-panel-regla .pulso-panel.pulso-regla-casos {
   min-height: 640px;
+}
+
+/* Incompleta: la regla va en una columna y el conteo es una franja bajo las
+   condiciones, de alto propio. */
+.pulso-panel-regla-dos[data-incompleta] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pulso-panel-regla .pulso-panel.pulso-regla-casos--franja {
+  min-height: 0;
+}
+
+.pulso-regla-casos--franja .pulso-regla-casos-cuerpo {
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+}
+
+.pulso-regla-casos-franja-texto {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-regla-casos-franja-texto > svg {
+  flex: none;
+  color: var(--pulso-text-faint);
 }
 
 .pulso-panel-regla-valor-entero {
@@ -742,6 +756,26 @@
   min-width: 0;
 }
 
+/* El buscador de tipos, con la lupa dentro del campo. */
+.pulso-regla-tipos-buscar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 420px;
+}
+
+.pulso-regla-tipos-buscar > svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  color: var(--pulso-text-faint);
+  pointer-events: none;
+}
+
+.pulso-regla-tipos-buscar > .pulso-input {
+  flex: 1 1 auto;
+  padding-inline-start: 32px;
+}
+
 .pulso-regla-tipos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -987,6 +1021,14 @@
   .pulso-regla-tipos,
   .pulso-clasificacion-hallazgo {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Los grupos uno debajo de otro y, en cada uno, los tipos en dos columnas:
+     una sola columna de tarjetas a todo el ancho medía 1,700 px (V-11). */
+  .pulso-regla-teselas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 }
 

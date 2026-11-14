@@ -3,14 +3,19 @@
  * propia en tres columnas, cada uno con su ícono, su nombre y un caso de
  * ejemplo, y debajo las sugeridas al mirar la base.
  *
+ * Arriba, un buscador que filtra los tipos al teclear (`buscarTipos.ts`). Hasta
+ * 1100 de ventana los grupos van uno debajo de otro y cada grupo reparte sus
+ * tipos en dos columnas.
+ *
  * - Los valores extremos ya no se crean: solo aparecen si la regla que se
  *   edita es de ese tipo (D-F11).
  * - "Usar" en una sugerida abre la regla armada con ella.
  */
-import { useId } from "react";
+import { useId, useState } from "react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { PulsoInput } from "../../../../components/PulsoInput";
 import {
   Activity,
   ArrowRight,
@@ -27,6 +32,7 @@ import {
   ListChecks,
   ListOrdered,
   Rows3,
+  Search,
   Sigma,
   Split,
   Type,
@@ -37,6 +43,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import type { ReglaSemilla } from "../../types";
 import { GRUPOS_DE_TIPOS, tiposDelGrupo } from "../tiposDeRegla";
 import type { TipoReglaPropia } from "../tiposDelMotor";
+import { tiposQueCalzan } from "./buscarTipos";
 
 /**
  * El texto de una sugerida viene del motor con comillas angulares y raya; se
@@ -140,11 +147,37 @@ export function QueRevisar({
   onElegir: (tipo: TipoReglaPropia) => void;
   onUsarSemilla: (semilla: ReglaSemilla) => void;
 }) {
+  const [consulta, setConsulta] = useState("");
+  const idTipos = useId();
+  const grupos = GRUPOS_DE_TIPOS.map((grupo) => ({ grupo, tipos: tiposQueCalzan(tiposDelGrupo(grupo.key, tipoDeLaRegla), consulta) }))
+    .filter((g) => g.tipos.length > 0);
   return (
     <div className="pulso-regla-que-revisar">
-      <div className="pulso-regla-tipos" data-qa-geometry-group="validacion/regla-tipos" data-qa-geometry-contract="intrinsic">
-        {GRUPOS_DE_TIPOS.map((grupo) => {
-          const tipos = tiposDelGrupo(grupo.key, tipoDeLaRegla);
+      <span className="pulso-regla-tipos-buscar">
+        <Search size={14} aria-hidden="true" />
+        <PulsoInput
+          type="search"
+          value={consulta}
+          onChange={(e) => setConsulta(e.target.value)}
+          placeholder="Buscar un tipo de regla"
+          aria-label="Buscar un tipo de regla"
+          aria-controls={grupos.length ? idTipos : undefined}
+        />
+      </span>
+      {grupos.length === 0 ? (
+        <EstadoVacio
+          tamano="compacto"
+          icono={<Search size={18} />}
+          titulo={`Ningún tipo de regla coincide con "${consulta.trim()}"`}
+        />
+      ) : (
+      <div
+        id={idTipos}
+        className="pulso-regla-tipos"
+        data-qa-geometry-group="validacion/regla-tipos"
+        data-qa-geometry-contract="intrinsic"
+      >
+        {grupos.map(({ grupo, tipos }) => {
           return (
             <section key={grupo.key} className="pulso-regla-tipos-grupo" aria-label={grupo.rotulo} data-qa-geometry-member="">
               <h4 className="pulso-regla-tipos-titulo">{grupo.rotulo}</h4>
@@ -166,6 +199,7 @@ export function QueRevisar({
           );
         })}
       </div>
+      )}
 
       {semillas ? (
       <Panel

@@ -7,6 +7,16 @@
  *     con el conteo previo del motor; su nombre (editable) va en el pie, junto
  *     a Guardar y a "Guardar como nueva".
  *
+ * Guardar es el botón principal: la regla queda sumada al plan, sin auditar, y
+ * la auditoría se corre una vez al final desde la mesa (pedido de la segunda
+ * pasada). "Guardar y auditar" es un atajo secundario.
+ *
+ * Segunda pasada (V-11): la frase mide lo suyo; mientras la regla está
+ * incompleta "Casos que marca hoy" es una franja bajo las condiciones y no una
+ * columna vacía; Guardar y "Guardar y auditar" quedan deshabilitados con su
+ * motivo en el pie; cerrar tras solo elegir el tipo no pide descartar nada
+ * (`cambiosDelBorrador.ts`).
+ *
  * Reemplaza al asistente de tres pasos de `components/ReglaEditor.tsx`. Lo que
  * guarda lo arma `borradorDeRegla.ts` y es, para las mismas entradas, lo que
  * guardaba el asistente. Quien lo monta decide dónde se abre (la dirección,
@@ -46,12 +56,10 @@ import { ICONO_DE_TIPO, QueRevisar } from "./QueRevisar";
 import { useEscapeDelMenu } from "./escapeDelMenu";
 import { Resultado } from "./Resultado";
 import { useConteoPrevio } from "./useConteoPrevio";
+import { hayCambiosEnElBorrador } from "./cambiosDelBorrador";
 import { useCatalogoDeReglas } from "./useCatalogoDeReglas";
 import { sinEvaluarDelFormulario } from "../../../../api/validacionCatalogo";
 import "./panel.css";
-
-/** Los tipos cuya frase lleva dos preguntas con sus valores: reservan más alto. */
-const FRASES_LARGAS: ReadonlySet<string> = new Set(["condiciones", "coherencia_2v", "comparar_fechas", "combinacion_catalogo"]);
 
 export type AlGuardarRegla = (cuerpo: ReglaPropiaAGuardar, opciones: { auditar: boolean }) => Promise<void>;
 
@@ -186,10 +194,13 @@ function EditorDelPanel({
   const catalogo = useCatalogoDeReglas(abierto && !cargandoPreguntas && nueva && vistaTipo, baseNombre);
   const sinEvaluar = catalogo ? sinEvaluarDelFormulario(catalogo) : null;
 
-  // Cerrar con cambios pide confirmar. Esc con un desplegable abierto cierra solo
-  // el desplegable (`escapeDelMenu.ts`).
-  const [inicioDelBorrador] = useState(() => JSON.stringify(borrador));
-  const conCambios = JSON.stringify(borrador) !== inicioDelBorrador;
+  // Cerrar con cambios pide confirmar; elegir solo el tipo no es un cambio. Esc
+  // con un desplegable abierto cierra solo el desplegable (`escapeDelMenu.ts`).
+  const [inicioDelBorrador] = useState(() => ({ inicial, tipo: tipoElegido, pregunta, semilla }));
+  const conCambios = hayCambiosEnElBorrador(borrador, inicioDelBorrador);
+  // Mientras la regla está incompleta no se guarda: el motivo va en el pie.
+  const motivoIncompleta = vistaTipo || focoInexistente ? "" : validarBorrador(borrador);
+  const incompleta = conteo.fase === "sin-regla" || !!motivoIncompleta;
   const [confirmar, setConfirmar] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   async function eliminar() {
@@ -318,11 +329,25 @@ function EditorDelPanel({
         <span className="pulso-panel-regla-titulo-texto">{nombre}</span>
       </span>
     );
+    const casos = (
+      <CasosQueMarca
+        estado={conteo}
+        onReintentar={reintentar}
+        inconsistencia={borrador.hallazgoKind === "inconsistencia_usuario"}
+        variables={variables}
+        onVerEnExplorar={revisada && onVerEnExplorar ? () => onVerEnExplorar(revisada) : null}
+        forma={incompleta ? "franja" : "columna"}
+      />
+    );
     cuerpo = (
-      <div className="pulso-panel-regla-dos" data-qa-geometry-group="validacion/regla-panel" data-qa-geometry-contract="intrinsic">
+      <div
+        className="pulso-panel-regla-dos"
+        data-incompleta={incompleta ? "" : undefined}
+        data-qa-geometry-group="validacion/regla-panel"
+        data-qa-geometry-contract="intrinsic"
+      >
         <div className="pulso-panel-regla-col" data-qa-geometry-member="">
           <FraseRegla
-            className={FRASES_LARGAS.has(borrador.tipo ?? "") ? "pulso-panel-regla-frase--larga" : undefined}
             tipo={meta?.rotulo ?? ""}
             icono={Icono ? <Icono size={15} /> : undefined}
             accion={
@@ -334,17 +359,15 @@ function EditorDelPanel({
             {piezas ? <FraseDeLaRegla piezas={piezas} variables={variables} /> : <span className="pulso-panel-regla-frase-pendiente">{meta?.descripcion}</span>}
           </FraseRegla>
           <Condiciones borrador={borrador} despachar={despachar} variables={variables} />
+          {/* Incompleta: el conteo es una franja bajo las condiciones, no una columna vacía. */}
+          {incompleta ? casos : null}
           <Resultado borrador={borrador} despachar={despachar} />
         </div>
-        <div className="pulso-panel-regla-col pulso-panel-regla-col--casos" data-qa-geometry-member="">
-          <CasosQueMarca
-            estado={conteo}
-            onReintentar={reintentar}
-            inconsistencia={borrador.hallazgoKind === "inconsistencia_usuario"}
-            variables={variables}
-            onVerEnExplorar={revisada && onVerEnExplorar ? () => onVerEnExplorar(revisada) : null}
-          />
-        </div>
+        {incompleta ? null : (
+          <div className="pulso-panel-regla-col pulso-panel-regla-col--casos" data-qa-geometry-member="">
+            {casos}
+          </div>
+        )}
       </div>
     );
     pie = (
@@ -359,26 +382,42 @@ function EditorDelPanel({
           Cancelar
         </PulsoButton>
         {!nueva ? (
-          <PulsoButton variant="secondary" size="lg" onClick={() => void guardar(false, true)} disabled={envio.guardando}>
+          <PulsoButton
+            variant="secondary"
+            size="lg"
+            onClick={() => void guardar(false, true)}
+            disabled={envio.guardando || !!motivoIncompleta}
+            title={motivoIncompleta || undefined}
+          >
             <Copy size={14} aria-hidden="true" />
             Guardar como nueva
           </PulsoButton>
         ) : null}
-        <PulsoButton
-          variant={sinDatos ? "primary" : "secondary"}
-          size="lg"
-          className={sinDatos ? "pulso-panel-regla-principal" : undefined}
-          onClick={() => void guardar(false)}
-          disabled={envio.guardando}
-        >
-          Guardar
-        </PulsoButton>
+        {/* Guardar es la acción principal: la regla se suma al plan sin auditar y la
+            auditoría se corre una vez, al final, desde la mesa. "Guardar y auditar"
+            queda como atajo secundario. */}
         {sinDatos ? null : (
-          <PulsoButton variant="primary" size="lg" className="pulso-panel-regla-principal" onClick={() => void guardar(true)} disabled={envio.guardando}>
+          <PulsoButton
+            variant="secondary"
+            size="lg"
+            onClick={() => void guardar(true)}
+            disabled={envio.guardando || !!motivoIncompleta}
+            title={motivoIncompleta || undefined}
+          >
             <Play size={14} aria-hidden="true" />
             Guardar y auditar
           </PulsoButton>
         )}
+        <PulsoButton
+          variant="primary"
+          size="lg"
+          className="pulso-panel-regla-principal"
+          onClick={() => void guardar(false)}
+          disabled={envio.guardando || !!motivoIncompleta}
+          title={motivoIncompleta || undefined}
+        >
+          Guardar
+        </PulsoButton>
       </>
     );
   }
@@ -408,6 +447,9 @@ function EditorDelPanel({
     <span className="pulso-panel-regla-error" role="alert">
       {envio.error}
     </span>
+  ) : enElEditor && motivoIncompleta ? (
+    // Guardar está deshabilitado: el pie dice qué falta.
+    <span className="pulso-panel-regla-motivo">{motivoIncompleta}</span>
   ) : enElEditor && sinDatos ? (
     // Sin respuestas no hay auditoría: por eso falta "Guardar y auditar".
     <span>Se audita cuando haya respuestas.</span>

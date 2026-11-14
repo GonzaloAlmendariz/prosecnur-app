@@ -9,6 +9,14 @@
  *   - Una propia se edita en su panel; una del formulario se activa o desactiva aquí.
  *
  * Los avisos del motor sobre la regla van enteros, con su causa.
+ *
+ * Antes de la primera auditoría la ficha no repite que la regla no se auditó:
+ * lo dice una vez el aviso de la franja. El título es el corto de la fila
+ * ("Obligatoria"); la pregunta va en la frase.
+ *
+ * Con la mesa angosta (1024 de ventana) la ficha se abre en el Sideover del
+ * kit al elegir una regla (`forma="sideover"`): la lista sigue siendo el único
+ * dueño del desplazamiento de la página.
  */
 import type { ReactNode } from "react";
 import {
@@ -29,6 +37,7 @@ import { CifraHallazgo } from "../../../../components/procesamiento/CifraHallazg
 import { FraseRegla } from "../../../../components/procesamiento/FraseRegla";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { Sideover } from "../../../../components/Sideover";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { ICONO_DE_TIPO } from "../panel/QueRevisar";
 import { metaDeTipo } from "../tiposDeRegla";
@@ -44,6 +53,7 @@ import {
   type AvisoDelCatalogo,
   type ReglaDelCatalogo,
 } from "./modeloCatalogo";
+import { esperaLaPrimeraAuditoria, tituloCorto } from "./modeloEstadoDeReglas";
 
 const TIPO_DEL_FORMULARIO: Readonly<Record<string, { nombre: string; icono: LucideIcon }>> = {
   obligatoria: { nombre: "Respuesta obligatoria del formulario", icono: Asterisk },
@@ -79,7 +89,18 @@ const SENTIDOS = {
   nodebe: "No le correspondía y tiene respuesta",
 } as const;
 
-function QueMarca({ regla, pareja, onElegir }: { regla: ReglaDelCatalogo; pareja: ReglaDelCatalogo | null; onElegir: (id: string) => void }) {
+function QueMarca({
+  regla,
+  pareja,
+  pendiente,
+  onElegir,
+}: {
+  regla: ReglaDelCatalogo;
+  pareja: ReglaDelCatalogo | null;
+  /** La base no se auditó: sin cifra y sin decirlo en cada sentido. */
+  pendiente: boolean;
+  onElegir: (id: string) => void;
+}) {
   if (!regla.direccion) return null;
   const sentidos: Array<{ direccion: "debe" | "nodebe"; regla: ReglaDelCatalogo | null }> = [
     { direccion: "debe", regla: regla.direccion === "debe" ? regla : pareja },
@@ -97,7 +118,9 @@ function QueMarca({ regla, pareja, onElegir }: { regla: ReglaDelCatalogo; pareja
             <>
               {contada ? <b>{formatoConteo(n)}</b> : null}
               <span>{SENTIDOS[direccion]}</span>
-              {!contada ? <small>{r ? (r.activa ? "Sin auditar" : "Desactivada") : "El formulario no la declara"}</small> : null}
+              {!contada && !(pendiente && r?.activa) ? (
+                <small>{r ? (r.activa ? "Sin auditar" : "Desactivada") : "El formulario no la declara"}</small>
+              ) : null}
             </>
           );
           return (
@@ -171,6 +194,8 @@ export function FichaDeRegla({
   onConfigurar,
   onVerEnHallazgos,
   onIrAFueraDeAuditoria,
+  forma = "columna",
+  onCerrar,
 }: {
   regla: ReglaDelCatalogo;
   pareja: ReglaDelCatalogo | null;
@@ -186,11 +211,17 @@ export function FichaDeRegla({
   onConfigurar: () => void;
   onVerEnHallazgos: () => void;
   onIrAFueraDeAuditoria: (variable: string) => void;
+  /** `columna`: la tercera columna de la mesa; `sideover`: el panel lateral del kit, con la mesa angosta. */
+  forma?: "columna" | "sideover";
+  /** Cierra el Sideover (solo con `forma="sideover"`). */
+  onCerrar?: () => void;
 }) {
   const tipo = tipoDeLaRegla(regla);
+  const titulo = tituloCorto(regla);
+  const pendiente = esperaLaPrimeraAuditoria(regla);
   const Icono = tipo.icono;
   const propia = regla.origen === "propia";
-  const sinEvaluar = regla.estado_evaluacion === "sin_evaluar";
+  const sinEvaluar = regla.estado_evaluacion === "sin_evaluar" && !pendiente;
   const alcance = textoDeAlcance(regla.tratamiento.alcance);
   const base = regla.ultima_auditoria ? textoDeBase(regla.ultima_auditoria) : null;
   // Solo una expresión que la auditoría no lee se rehace como regla propia; una
@@ -235,22 +266,21 @@ export function FichaDeRegla({
     </>
   );
 
-  return (
-    <PanelDeMesa
-      zona="ficha"
-      titulo={regla.nombre}
-      etiquetaCuerpo={`Ficha de ${regla.nombre}`}
-      acciones={regla.origen === "operativo" ? (
-        <PulsoButton variant="secondary" size="sm" onClick={onConfigurar}>Configurar</PulsoButton>
-      ) : undefined}
-      pie={pie}
-    >
-      <div className="pulso-rl-ficha">
+  const configurar = regla.origen === "operativo" ? (
+    <PulsoButton variant="secondary" size={forma === "sideover" ? "lg" : "sm"} onClick={onConfigurar}>Configurar</PulsoButton>
+  ) : undefined;
+
+  const cuerpo = (
+      // C1: las secciones de la ficha son independientes y miden lo suyo.
+      <div className="pulso-rl-ficha" data-qa-geometry-group="validacion/reglas-ficha" data-qa-geometry-contract="intrinsic">
         <FraseRegla tipo={tipo.nombre} icono={<Icono size={14} />} tamano="compacto">
-          <FraseDelCatalogo piezas={regla.frase} />
+          {/* La frase fluye en línea: sus fichas y valores no son una colección con marco (C1). */}
+          <span data-qa-geometry-exento="frase en línea">
+            <FraseDelCatalogo piezas={regla.frase} />
+          </span>
         </FraseRegla>
 
-        <QueMarca regla={regla} pareja={pareja} onElegir={onElegir} />
+        <QueMarca regla={regla} pareja={pareja} pendiente={pendiente} onElegir={onElegir} />
 
         {regla.expresion_formulario ? (
           <Seccion titulo="En el formulario">
@@ -314,7 +344,7 @@ export function FichaDeRegla({
           </Seccion>
         ) : null}
 
-        {regla.activa && !sinEvaluar ? (
+        {regla.activa && !sinEvaluar && !pendiente ? (
           regla.ultima_auditoria ? (
             // En un salto la cifra ya está en "Casos que marca" y la base en los hechos: aquí solo la fecha.
             conSentidos ? <NotaDeAuditoria regla={regla} auditadaEn={auditadaEn} /> : <UltimaAuditoria regla={regla} auditadaEn={auditadaEn} />
@@ -338,6 +368,39 @@ export function FichaDeRegla({
           </Seccion>
         ) : null}
       </div>
+  );
+
+  if (forma === "sideover") {
+    return (
+      <Sideover
+        open
+        onOpenChange={(abierto) => {
+          if (!abierto) onCerrar?.();
+        }}
+        title={titulo}
+        className="pulso-rl-ficha-sideover"
+        closeLabel="Cerrar la ficha de la regla"
+        footer={(
+          <>
+            {configurar}
+            {pie}
+          </>
+        )}
+      >
+        {cuerpo}
+      </Sideover>
+    );
+  }
+
+  return (
+    <PanelDeMesa
+      zona="ficha"
+      titulo={<span title={titulo !== regla.nombre ? regla.nombre : undefined}>{titulo}</span>}
+      etiquetaCuerpo={`Ficha de ${regla.nombre}`}
+      acciones={configurar}
+      pie={pie}
+    >
+      {cuerpo}
     </PanelDeMesa>
   );
 }

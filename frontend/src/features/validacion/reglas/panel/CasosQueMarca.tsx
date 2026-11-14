@@ -11,6 +11,10 @@
  * ilegibles) y la tabla lleva lo leído en cada caso. En una regla de formato,
  * bajo la cifra van las respuestas que pasan y las que no (las más frecuentes,
  * con su motivo) y la tabla lleva la respuesta de cada caso con su motivo.
+ *
+ * Mientras la regla está incompleta va como franja bajo las condiciones
+ * (`forma="franja"`, segunda pasada V-11): una línea con su caja, sin reservar
+ * el alto de la columna para un vacío.
  */
 import { rotuloDeCaso } from "../../rotuloDeCaso";
 import { CifraHallazgo } from "../../../../components/procesamiento/CifraHallazgo";
@@ -345,6 +349,7 @@ export function CasosQueMarca({
   inconsistencia,
   variables,
   onVerEnExplorar,
+  forma = "columna",
 }: {
   estado: EstadoDelConteo;
   onReintentar: () => void;
@@ -353,13 +358,22 @@ export function CasosQueMarca({
   variables: readonly ExploradorVariable[];
   /** La pregunta revisada, en Explorar. `null` si la regla no tiene una. */
   onVerEnExplorar: (() => void) | null;
+  /** `columna`: la columna derecha del editor; `franja`: una caja baja bajo las condiciones, con la regla incompleta. */
+  forma?: "columna" | "franja";
 }) {
   const prueba = estado.fase === "listo" ? estado.prueba : null;
   const sinDatos = conteoSinDatos(estado);
   let cuerpo;
   let pie = null;
 
-  if (estado.fase === "sin-regla") {
+  if (estado.fase === "sin-regla" && forma === "franja") {
+    cuerpo = (
+      <p className="pulso-regla-casos-franja-texto">
+        <Inbox size={16} aria-hidden="true" />
+        <span>Se cuenta cuando la regla esté completa.</span>
+      </p>
+    );
+  } else if (estado.fase === "sin-regla") {
     cuerpo = <EstadoVacio tamano="compacto" icono={<Inbox size={20} />} titulo="Sin conteo todavía" descripcion="Se cuenta cuando la regla esté completa." />;
   } else if (estado.fase === "contando") {
     // La carga de bloque del kit retiene la readiness de la pestaña mientras cuenta
@@ -437,7 +451,7 @@ export function CasosQueMarca({
   return (
     <Panel
       noPadding
-      className="pulso-regla-caja pulso-regla-casos"
+      className={forma === "franja" ? "pulso-regla-caja pulso-regla-casos pulso-regla-casos--franja" : "pulso-regla-caja pulso-regla-casos"}
       data-tono={inconsistencia ? "inconsistencia" : "aviso"}
       aria-label={sinDatos ? "Casos que marca" : "Casos que marca hoy"}
       title={sinDatos ? "Casos que marca" : "Casos que marca hoy"}

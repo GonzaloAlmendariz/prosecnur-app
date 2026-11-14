@@ -276,7 +276,7 @@ function TarjetaDeSugerencia({
       pie={pie}
       acciones={acciones}
     >
-      {vista.frase.length ? <p className="pulso-rl-rec-frase"><FraseDelRecomendador piezas={vista.frase} /></p> : null}
+      {vista.frase.length ? <p className="pulso-rl-rec-frase" data-qa-geometry-exento="frase en línea"><FraseDelRecomendador piezas={vista.frase} /></p> : null}
     </TarjetaDelRecomendador>
   );
 }
@@ -284,7 +284,12 @@ function TarjetaDeSugerencia({
 /** Una fila por columna: el enunciado de la pregunta con su nombre debajo, y la causa. */
 function ListaDePersonales({ columnas }: { columnas: readonly ColumnaPersonal[] }) {
   return (
-    <ul className="pulso-rl-rec-personales" aria-label="Columnas con dato potencialmente personal">
+    <ul
+      className="pulso-rl-rec-personales"
+      aria-label="Columnas con dato potencialmente personal"
+      data-qa-geometry-group="validacion/reglas-rec-personales"
+      data-qa-geometry-contract="intrinsic"
+    >
       {columnas.map((c) => (
         <li key={c.pregunta.codigo} className="pulso-rl-rec-personal">
           <span className="pulso-rl-rec-personal-pregunta">
