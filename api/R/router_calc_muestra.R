@@ -317,6 +317,9 @@
   list(
     estudio = estudio,
     referencia_asistencia = s$calc_muestra_referencia_asistencia %||% NULL,
+    # ADR 0146: la lista de estudios anteriores (resumen, D-5 b) y la tasa por
+    # facultad que publica la función única del engine.
+    historico = calc_muestra_historico_publicar(s),
     # Muestra general (ADR 0090): marcos declarados y resumen de corridas. El
     # listado con π viaja por GET /general/corrida, que no redondea.
     general = calc_muestra_general_resumen(s$calc_muestra_general),
@@ -771,82 +774,40 @@ mount_calc_muestra <- function(pr) {
       } else {
         (s$calc_muestra_estudio %||% list())$workspace %||% list()
       }
-      filtros_corte <- NULL
+      binding <- NULL
       bindings <- workspace_vigente$source_bindings
       if (is.list(bindings)) {
-        for (binding in bindings) {
-          if (is.list(binding) &&
-                identical(calc_str(binding$role, ""), "referencia_asistencia")) {
-            filtros_corte <- binding$filtros_corte
+        for (b in bindings) {
+          if (is.list(b) && identical(calc_str(b$role, ""), "referencia_asistencia")) {
+            binding <- b
             break
           }
         }
       }
-      # ADR 0060 · el diseño lo declara la propia base, en su hoja `diseno`.
-      # Una base histórica describe un estudio entero, no sólo su campo: si el
-      # diseño tiene que llegar por fuera, un estudio sin nadie que lo declare
-      # pierde la vista que explica cómo llegó a su número de aulas.
-      #
-      # Precedencia: lo que manda el cliente gana (está corrigiendo a mano),
-      # después lo que declara la base, y al final lo que quedó en el workspace.
-      diseno_de_la_base <- tryCatch(
-        .cm_diseno_declarado_en_archivo(sid, body),
-        error = function(e) list()
+      filtros_corte <- if (is.list(binding)) binding$filtros_corte else NULL
+      # La lectura del libro la comparte con POST /historico/estudios
+      # (router_calc_muestra_historico.R), incluidos los grupos de tamaño.
+      leido <- .cm_historico_leer_libro(
+        sid, payload = body, estudio_meta = estudio_referencia,
+        workspace = workspace_vigente, filtros_corte = filtros_corte,
+        diseno = body$diseno
       )
-      # Las cuotas por facultad y sexo viven en su propia hoja: son por
-      # facultad, así que no caben en `referencia` (por curso-horario) ni en
-      # `diseno` (cifras únicas del estudio).
-      cuotas_de_la_base <- tryCatch(
-        .cm_hoja_de_archivo(sid, body, hoja = "cuotas"),
-        error = function(e) NULL
-      )
-      diseno_referencia <- body$diseno %||%
-        (if (length(diseno_de_la_base)) diseno_de_la_base else NULL) %||%
-        workspace_vigente$diseno_historico %||%
-        list()
-      # Los tramos de tamaño los declara el estudio en Marco. Si no los usa, el
-      # motor omite esa dimensión en vez de imponer una escala propia.
-      aulas_config <- workspace_vigente$aulas$config %||% list()
-      grupos_tamano <- if (isTRUE(aulas_config$usar_grupos_tamano)) {
-        aulas_config$grupos_tamano
-      } else {
-        NULL
-      }
-
-      referencia <- tryCatch({
-        tabla <- .cm_table_from_payload(sid, body, "referencia_asistencia")
-        calc_muestra_asistencia_referencia(
-          tabla,
-          estudio = estudio_referencia,
-          diseno = diseno_referencia,
-          filtros_corte = filtros_corte,
-          grupos_tamano = grupos_tamano,
-          cuotas = cuotas_de_la_base
-        )
-      }, error = function(e) {
-        if (inherits(e, "api_error")) stop(e)
-        stop_api(
-          400,
-          "E_CALC_MUESTRA_ASISTENCIA_REFERENCE",
-          conditionMessage(e)
-        )
-      })
-
-      # El histórico de CRITERIOS sale de las mismas dos hojas que este endpoint
-      # ya lee —`cuotas` y `diseno`—, no de una entrada nueva.
-      referencia_criterios <- tryCatch(
-        calc_muestra_referencia_criterios_desde_base(
-          cuotas_de_la_base,
-          diseno = diseno_de_la_base,
-          periodo = .cm_aulas_scalar(referencia$estudio$periodo, ""),
-          estudio = .cm_aulas_scalar(referencia$estudio$label, "")
-        ),
-        error = function(e) NULL
+      referencia <- leido$referencia
+      # ADR 0146: esta ruta sigue por compatibilidad y reemplaza al estudio de
+      # referencia de la lista (o lo agrega si no hay ninguno).
+      archivo_id <- calc_str(body$referencia_asistencia_file_id %||% body$referencia_asistenciaFileId, "")
+      archivo_meta <- if (nzchar(archivo_id)) s$files[[archivo_id]] else NULL
+      archivo <- list(
+        file_id = archivo_id,
+        file_name = calc_str((archivo_meta %||% list())$original_name %||% (binding %||% list())$file_name, ""),
+        sheet_name = calc_str(body$referencia_asistencia_sheet %||% body$referencia_asistenciaSheet %||%
+                                (binding %||% list())$sheet_name, "")
       )
 
       .cm_criterios_referencia_guardar(
         sid, s, referencia, has_workspace, estudio_actualizado, reporte_actualizado,
-        referencia_criterios = referencia_criterios
+        referencia_criterios = leido$referencia_criterios,
+        archivo = archivo, filtros_corte = filtros_corte
       )
 
       state <- .cm_state_payload(sid)
@@ -881,8 +842,12 @@ mount_calc_muestra <- function(pr) {
       # pasaba: medido el 2026-08-25, `efectividad` era NULL en los seis
       # `.pulso` del repo y las quince facultades dimensionaban con la misma
       # tasa. Ver calc_muestra_aulas_efectividad_sello.R.
+      # ADR 0146: la tasa sale del histórico con varios estudios y su modo; el
+      # marco vigente aporta la etiqueta de cada facultad.
       config <- calc_muestra_aulas_sellar_efectividad(
-        config, s$calc_muestra_referencia_asistencia %||% NULL
+        config,
+        historico = calc_muestra_historico_estado(s),
+        marco = s$calc_muestra_aulas_frame %||% NULL
       )
       # Y los tramos de rendimiento, DESPUES del multiplicador porque solo
       # actua sobre `fuente == "historico"` y es el sello de arriba quien la

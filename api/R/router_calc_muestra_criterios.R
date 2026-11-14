@@ -21,29 +21,40 @@
 
 .cm_criterios_referencia_guardar <- function(sid, state, referencia,
                                                has_workspace, estudio, reporte,
-                                               referencia_criterios = NULL) {
-  updates <- if (has_workspace) {
-    list(
+                                               referencia_criterios = NULL,
+                                               archivo = list(),
+                                               filtros_corte = NULL) {
+  # ADR 0146 (D-4 a): las claves viejas `calc_muestra_referencia_asistencia` y
+  # `calc_muestra_referencia_criterios` son copia del estudio de referencia y
+  # solo las escribe el engine del histórico, que además actualiza las anclas
+  # del marco. Esta ruta reemplaza al estudio de referencia (o lo agrega).
+  # Como antes, un libro sin hoja `cuotas` no borra la referencia de criterios
+  # que ya estaba: `calc_muestra_historico_reemplazar_referencia` la conserva.
+  meta <- referencia$estudio %||% list()
+  nuevo <- calc_muestra_historico_nuevo_estudio(
+    referencia_asistencia = referencia,
+    nombre = .cm_aulas_scalar(meta$label, "") %||% "",
+    anio = .cm_historico_anio_de_periodo(meta$periodo),
+    archivo = archivo,
+    filtros_corte = filtros_corte,
+    # Sin hoja `cuotas` se conserva la referencia de criterios vigente, también
+    # cuando la sesión la tiene sin un estudio de referencia.
+    referencia_criterios = referencia_criterios %||%
+      (if (is.list(state)) state$calc_muestra_referencia_criterios else NULL),
+    id = meta$id
+  )
+  # El reemplazo se valida (duplicado) ANTES de escribir nada: workspace y
+  # referencia se escriben juntos o no se escriben.
+  estado <- calc_muestra_historico_reemplazar_referencia(
+    calc_muestra_historico_estado(session_get(sid)), nuevo
+  )
+  if (has_workspace) {
+    session_set_many(sid, list(
       calc_muestra_estudio = estudio,
       calc_muestra_reporte = reporte
-    )
-  } else {
-    list()
+    ))
   }
-  if (is.list(state$calc_muestra_aulas_frame)) {
-    updates$calc_muestra_aulas_frame <- .cm_criterios_frame_actualizar_anclas(
-      state$calc_muestra_aulas_frame, referencia
-    )
-  }
-  if (length(updates)) session_set_many(sid, updates)
-  session_set(sid, "calc_muestra_referencia_asistencia", referencia)
-  # La referencia de CRITERIOS viaja por el mismo camino: sale de las hojas
-  # `cuotas` y `diseno` que este endpoint ya lee, no de una entrada nueva. Sólo
-  # se pisa la guardada cuando la nueva trae algo: un libro sin hoja `cuotas` no
-  # debe borrar la comparación que ya estaba.
-  if (!is.null(referencia_criterios)) {
-    session_set(sid, "calc_muestra_referencia_criterios", referencia_criterios)
-  }
+  calc_muestra_historico_aplicar(sid, estado)
 }
 
 .cm_criterios_frame_guardar <- function(sid, frame, referencia = NULL) {
