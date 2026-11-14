@@ -14,7 +14,6 @@ import {
 } from "../../../api/client";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PilaDeMesa } from "../../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -24,8 +23,10 @@ import { type FichaTecnicaConfig, useAnaliticaStore } from "../store";
 import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
 import { useReporteRun } from "../useReporteRun";
 import { SeConstruyeCon } from "../libro/SeConstruyeCon";
+import { Segmentado } from "../ponderacion/Segmentado";
 import { ArchivosDeEntrega } from "./ArchivosDeEntrega";
 import { estadoDeEntregable } from "./modeloDeEntrega";
+import { detalleDeFuente } from "./modeloDeLaFicha";
 import { valorDelCampo, type FichaLayout, type FichaTecnica } from "./useFichaTecnica";
 
 const FORMATOS: readonly { valor: FichaLayout; rotulo: string }[] = [
@@ -84,17 +85,14 @@ export function EntregaDeLaFicha({ lectura }: { lectura: FichaTecnica }) {
         ocupado={leyendo && campos.length > 0}
         acciones={(
           <>
-            <GlidingRadioGroup
-              value={ficha.layout ?? "pulso_oficial"}
-              options={FORMATOS}
-              getOptionValue={(o) => o.valor}
-              onValueChange={(layout) => setFichaTecnica({ layout })}
-              className="analitica-segmented libro-formato"
-              getOptionProps={(_, { checked }) => ({ className: checked ? "is-on" : undefined })}
-              aria-label="Formato de la ficha"
-            >
-              {(o) => <span>{o.rotulo}</span>}
-            </GlidingRadioGroup>
+            <div className="libro-formato">
+              <Segmentado
+                etiqueta="Formato de la ficha"
+                valor={ficha.layout ?? "pulso_oficial"}
+                opciones={FORMATOS}
+                onCambio={(layout) => setFichaTecnica({ layout })}
+              />
+            </div>
             <PulsoButton variant="primary" onClick={() => void generar()} disabled={run.busy || leyendo}>
               <Play size={14} aria-hidden="true" />
               Generar
@@ -151,7 +149,7 @@ export function EntregaDeLaFicha({ lectura }: { lectura: FichaTecnica }) {
       <PilaDeMesa grupo="analitica/entrega-lateral">
         <SeConstruyeCon
           dependencias={[
-            ...fuentes.map((f) => ({ clave: `fuente-${f.key}`, titulo: f.label, detalle: f.available ? f.detail : `Sin dato: ${f.detail}` })),
+            ...fuentes.map((f) => ({ clave: `fuente-${f.key}`, titulo: f.label, detalle: detalleDeFuente(f) })),
             ...indicadores.map((k) => ({ clave: `kpi-${k.source}-${k.label}`, titulo: `${k.label}: ${k.value}`, detalle: k.detail ? `${k.source}, ${k.detail}` : k.source })),
           ]}
         />

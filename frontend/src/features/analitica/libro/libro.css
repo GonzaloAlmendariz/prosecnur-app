@@ -17,6 +17,52 @@
   flex: none;
 }
 
+/* H27: los conmutadores de Entrega con la piel del de Frecuencias (tablas.css): un riel claro
+   y la opción elegida en blanco, no el relleno del módulo. */
+.pulso-analitica-frame .libro-superficie .analitica-segmented,
+.libro-superficie .analitica-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  overflow: visible;
+}
+
+.pulso-analitica-frame .libro-superficie .analitica-segmented button,
+.libro-superficie .analitica-segmented button {
+  min-height: 28px;
+  padding-inline: var(--pulso-space-3);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  box-shadow: none;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.pulso-analitica-frame .libro-superficie .analitica-segmented button:hover:not(:disabled):not(.is-on),
+.pulso-analitica-frame .libro-superficie .analitica-segmented button:focus-visible:not(.is-on) {
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  box-shadow: none;
+}
+
+.pulso-analitica-frame .libro-superficie .analitica-segmented button.is-on,
+.libro-superficie .analitica-segmented button.is-on {
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  box-shadow: var(--pulso-shadow-low), inset 0 0 0 1px var(--pulso-border);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.libro-superficie .analitica-segmented > .pulso-gliding-tab-indicator {
+  display: none;
+}
+
 .libro-hoja {
   display: flex;
   flex-direction: column;
@@ -119,6 +165,16 @@
   color: var(--pulso-text-soft);
 }
 
+/* La pregunta y sus códigos son prosa en castellano: si una palabra larga no cabe
+   ("condición/documentación", "Enfermero(a)/Comadrona"), se parte con guion por sílaba
+   y no a media sílaba. Solo palabras de 10 letras o más: "miembros" baja entera. */
+.libro-fila > .libro-pregunta,
+.libro-fila > .libro-codigos {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+}
+
 .libro-n {
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -195,61 +251,33 @@
   outline: var(--mov-foco, 2px solid var(--pulso-primary));
 }
 
-/* La barra de fuente del módulo y los casos que cuentan, sin su caja. */
+/* Los casos que cuentan llevan su control debajo del título. */
 .libro-deps-control {
   margin-block-start: var(--pulso-space-1);
 }
 
-.libro-deps-control .pulso-analitica-sourcebar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  min-height: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.libro-deps-control .pulso-analitica-sourcebar > * {
-  flex: none;
-  min-width: 0;
-  max-width: none;
-}
-
-.libro-deps-control .pulso-analitica-source-actions {
-  margin: 0;
-}
-
 /* ---------- Códigos especiales ---------- */
 
-/* X3 H5 (QA de la oleada 2): en la columna lateral de Entrega a 1366 la pila repartía el alto según el contenido de
-   cada panel y Códigos especiales quedaba en 110 a 190 px, con el aviso de lectura lenta o el error recortados y
-   "Volver a leer" bajo el pliegue. Con Códigos especiales en la pila: Archivos mide lo suyo, y Se construye con y
-   Códigos especiales se reparten el resto (1 a 1.4), ninguno por debajo de 96 px; cada cuerpo desplaza lo que no cabe.
-   Mientras lee o con el error, Códigos especiales mide su aviso entero (el error va compacto, en
-   CodigosEspeciales.tsx) y los otros dos ceden.
-   Sólo con la mesa en columnas: en una sola columna cada panel ya tiene su alto. */
+/* La columna lateral de Entrega (QA oleada 3, H3 y H4). Antes la pila repartía el alto entre sus
+   paneles y cada uno desplazaba lo suyo: a 1366x768 "Se construye con" quedaba en 96 a 125 px con
+   un renglón cortado, y con el error de Códigos especiales la pila bajaba 9 px bajo sus vecinas.
+   Ahora cada panel mide su contenido entero, el último ocupa lo que sobra, y si no caben todos la
+   columna se desplaza como un solo bloque: un único dueño del scroll, nada cortado, y el error
+   crece lo que necesita sin empujar la pila fuera de la mesa. Solo con la mesa en columnas: en una
+   sola columna cada panel ya tiene su alto y la pestaña se desplaza. */
 @container mesa-pestana (min-width: 980px) {
-  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa {
-    flex: 1 1 0;
-    min-block-size: 96px;
+  .libro-superficie .pulso-mesa-pestana-pila {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa--archivos {
-    flex: 0 1 auto;
-  }
-
-  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa--codigos {
-    flex: 1.4 1 0;
-    min-block-size: 150px;
-  }
-
-  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa--codigos:has(.libro-codigos-cuerpo:not([data-lectura="listo"])) {
+  .libro-superficie .pulso-mesa-pestana-pila > .pulso-panel.pulso-panel-de-mesa {
     flex: 0 0 auto;
+  }
+
+  .libro-superficie .pulso-mesa-pestana-pila > .pulso-panel.pulso-panel-de-mesa:last-child {
+    flex: 1 0 auto;
   }
 }
 

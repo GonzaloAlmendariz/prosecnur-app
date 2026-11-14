@@ -1,408 +1,155 @@
-import { useEffect, useMemo, useState } from "react";
-import { Search, RotateCcw, PencilLine, X } from "lucide-react";
-import { IconAI } from "../../lib/icons";
+// Entrega › Base final › Lectura de cada variable: el tipo de medida con el que
+// SPSS lee cada variable del SAV. Solo la medida (nominal, ordinal o escala) se
+// cambia aquí; el formato lo elige el escritor del SAV según el tipo de la columna
+// y no se toca, porque un formato equivocado invalida el archivo. CSV y Excel no
+// la usan. La lectura llega de Base final (una sola consulta para la nota del SAV
+// y esta tabla); la búsqueda es por nombre, etiqueta o tipo.
+
+import { useMemo, useState } from "react";
+
+import type { BasesMetadataVariable, MeasureSpss } from "../../api/analitica";
+import { CargaDeBloque } from "../../components/CargaDeBloque";
+import { EstadoVacio } from "../../components/EstadoVacio";
+import { FichaPregunta } from "../../components/procesamiento/FichaPregunta";
+import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoInput } from "../../components/PulsoInput";
+import { PulsoSelect } from "../../components/PulsoSelect";
+import { formatoConteo } from "../../lib/formatoNumero";
+import { ClipboardList, RotateCcw, Search } from "../../vendor/lucide-react";
 import {
-  apiAnaliticaBasesMetadata,
-  BasesMetadataVariable,
-  MeasureSpss,
-} from "../../api/client";
-import { LoadingBlock, ErrorBlock } from "../../components/States";
+  MEDIDAS_SPSS,
+  rotuloDeMedida,
+  tipoDeLaVariable,
+  variablesQueCoinciden,
+  type LecturaDeMetadatos,
+} from "./entrega/modeloDeBaseFinal";
+import { CodigoConCortes } from "./datos/CodigoConCortes";
 import { useAnaliticaStore } from "./store";
 
-// Editor visible de la inferencia SPSS. Solo la **medida** (nominal /
-// ordinal / escala) es editable por el analista — el formato SPSS
-// (F8.0, A40, DATE10, …) lo infiere el sistema automáticamente desde
-// el tipo de la columna y no tiene sentido que el usuario lo toque
-// (riesgo alto de invalidar el .sav).
-//
-// Solo afecta al export .sav; CSV y XLSX ignoran measure + format.
+const OPCIONES_DE_MEDIDA = MEDIDAS_SPSS.map((m) => ({ value: m.valor, label: m.rotulo }));
 
-const MEASURE_COPY: Record<MeasureSpss, { label: string; color: string; bg: string; border: string }> = {
-  nominal: { label: "Nominal", color: "var(--tipo-so-fg)",  bg: "var(--tipo-so-bg)",  border: "var(--tipo-so-border)" },
-  ordinal: { label: "Ordinal", color: "var(--tipo-int-fg)", bg: "var(--tipo-int-bg)", border: "var(--tipo-int-border)" },
-  scale:   { label: "Escala",  color: "var(--tipo-sm-fg)",  bg: "var(--tipo-sm-bg)",  border: "var(--tipo-sm-border)" },
-};
+function esMedida(valor: string): valor is MeasureSpss {
+  return MEDIDAS_SPSS.some((m) => m.valor === valor);
+}
 
-export function MetadatosEditor() {
+export function MetadatosEditor({ lectura }: { lectura: LecturaDeMetadatos }) {
   const overrides = useAnaliticaStore((s) => s.config.bases.overrides);
   const setOverride = useAnaliticaStore((s) => s.setBasesOverride);
   const clearOverride = useAnaliticaStore((s) => s.clearBasesOverride);
-  const clearAll = useAnaliticaStore((s) => s.clearAllBasesOverrides);
+  const [consulta, setConsulta] = useState("");
 
-  const [variables, setVariables] = useState<BasesMetadataVariable[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
+  const variables = lectura.estado === "listo" ? lectura.variables : [];
+  const visibles = useMemo(() => variablesQueCoinciden(variables, consulta), [variables, consulta]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const r = await apiAnaliticaBasesMetadata();
-        if (!cancelled) setVariables(r.variables);
-      } catch (e) {
-        if (!cancelled) setError((e as Error).message);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  // Contamos solo overrides de measure — el format ya no es editable
-  // desde UI aunque el backend mantenga el campo para backcompat.
-  const overrideCount = useMemo(
-    () => Object.values(overrides).filter((ov) => ov?.measure !== undefined).length,
-    [overrides],
-  );
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return variables;
-    return variables.filter(
-      (v) =>
-        v.name.toLowerCase().includes(q) ||
-        (v.label ?? "").toLowerCase().includes(q),
-    );
-  }, [variables, query]);
-
-  if (loading) {
-    return <LoadingBlock variant="inline" label="Cargando metadatos" />;
+  if (lectura.estado === "leyendo") return <CargaDeBloque label="Leyendo las variables de la base" />;
+  if (lectura.estado === "error") {
+    return <p className="libro-error entrega-nota" role="alert">No se pudieron leer las variables de la base: {lectura.detalle}</p>;
   }
-
-  if (error) {
-    return <ErrorBlock label="Error cargando metadatos" detail={error} />;
-  }
-
   if (variables.length === 0) {
     return (
-      <div style={{ fontSize: "var(--pulso-type-body-size)", color: "var(--pulso-text-soft)", padding: "12px 0" }}>
-        No hay variables que mostrar. ¿Ya se preparó la data?
-      </div>
+      <EstadoVacio
+        icono={<ClipboardList size={16} />}
+        titulo="La base no trae variables"
+        descripcion="Revisa la base activa en Carga; al volver, la lista se lee de nuevo."
+      />
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {/* Resumen + acciones */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <div style={{ fontSize: "var(--pulso-type-caption-size)", color: "var(--pulso-text-soft)", lineHeight: 1.5, flex: 1, minWidth: 240 }}>
-          {overrideCount === 0 ? (
-            <>
-              Inferencia automática activa sobre <strong>{variables.length} variables</strong>. El formato SPSS se elige por el sistema; solo la medida (nominal/ordinal/escala) es editable.
-            </>
-          ) : (
-            <>
-              <strong>{overrideCount} {overrideCount === 1 ? "medida editada" : "medidas editadas"}</strong>
-              {", "}
-              <span style={{ color: "var(--pulso-text-soft)" }}>
-                el resto usa la inferencia automática.
-              </span>
-            </>
-          )}
-        </div>
-        {overrideCount > 0 && (
-          <button
-            type="button"
-            onClick={clearAll}
-            style={{
-              fontSize: "var(--pulso-type-caption-size)", padding: "4px 10px",
-              display: "inline-flex", alignItems: "center", gap: 4,
-            }}
-          >
-            <RotateCcw size={11} /> Restaurar todas
-          </button>
-        )}
-      </div>
-
-      {/* Search */}
-      <div
-        style={{
-          display: "flex", alignItems: "center", gap: 6,
-          padding: "6px 10px", borderRadius: 6,
-          border: "1px solid var(--pulso-border)",
-          background: "white",
-        }}
-      >
-        <Search size={13} color="var(--pulso-text-soft)" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nombre o etiqueta…"
-          style={{
-            flex: 1, border: "none", outline: "none",
-            fontSize: "var(--pulso-type-body-size)", padding: "2px 0",
-          }}
+    <div className="entrega-medidas">
+      <div className="datos-buscador entrega-medidas-buscador">
+        <Search size={14} aria-hidden="true" />
+        <PulsoInput
+          size="sm"
+          type="search"
+          value={consulta}
+          onChange={(e) => setConsulta(e.target.value)}
+          placeholder="Buscar variable, etiqueta o tipo"
+          aria-label="Buscar variable, etiqueta o tipo"
         />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            className="pulso-icon"
-            aria-label="Limpiar búsqueda"
-            style={{ minWidth: 20, minHeight: 20 }}
-          >
-            <X size={11} />
-          </button>
-        )}
       </div>
-
-      {/* Tabla */}
-      <div
-        style={{
-          maxHeight: 420, overflow: "auto",
-          border: "1px solid var(--pulso-border)",
-          borderRadius: 6,
-          background: "white",
-        }}
-      >
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--pulso-type-caption-size)" }}>
+      <div className="entrega-medidas-marco">
+        <table className="entrega-medidas-tabla" aria-label="Medida de cada variable en SPSS">
+          <colgroup>
+            <col />
+            <col className="entrega-medidas-col-tipo" />
+            <col className="entrega-medidas-col-medida" />
+            <col className="entrega-medidas-col-formato" />
+          </colgroup>
           <thead>
-            <tr
-              style={{
-                position: "sticky", top: 0, zIndex: 1,
-                background: "var(--pulso-surface)",
-                borderBottom: "1px solid var(--pulso-border)",
-              }}
-            >
-              <Th>Variable</Th>
-              <Th style={{ width: 140 }}>Tipo XLSForm</Th>
-              <Th style={{ width: 190 }}>Medida SPSS</Th>
-              <Th style={{ width: 100 }}>Formato</Th>
-              <Th style={{ width: 40 }}></Th>
+            <tr>
+              <th scope="col">Variable</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Medida en SPSS</th>
+              <th scope="col">Formato</th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((v) => {
-              const ov = overrides[v.name] ?? {};
-              const hasMeasureOverride = ov.measure !== undefined;
-              return (
-                <VariableRow
-                  key={v.name}
-                  v={v}
-                  overrideMeasure={ov.measure}
-                  hasOverride={hasMeasureOverride}
-                  onChangeMeasure={(m) => setOverride(v.name, { measure: m })}
-                  onReset={() => clearOverride(v.name)}
-                />
-              );
-            })}
+            {visibles.map((v) => (
+              <FilaDeMedida
+                key={v.name}
+                variable={v}
+                cambiada={overrides[v.name]?.measure}
+                onCambiar={(m) => (m === v.inferred_measure ? clearOverride(v.name) : setOverride(v.name, { measure: m }))}
+                onRestaurar={() => clearOverride(v.name)}
+              />
+            ))}
           </tbody>
         </table>
+        {visibles.length === 0 ? (
+          <p className="entrega-medidas-vacio">Ninguna variable coincide con "{consulta.trim()}".</p>
+        ) : null}
       </div>
-      {filtered.length === 0 && (
-        <div style={{ fontSize: "var(--pulso-type-caption-size)", color: "var(--pulso-text-soft)", textAlign: "center", padding: "8px 0" }}>
-          No hay variables que coincidan con "{query}".
-        </div>
-      )}
+      {consulta.trim() && visibles.length > 0 ? (
+        <p className="entrega-nota">{formatoConteo(visibles.length)} de {formatoConteo(variables.length)} variables</p>
+      ) : null}
     </div>
   );
 }
 
-function Th({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <th
-      style={{
-        textAlign: "left",
-        padding: "8px 10px",
-        fontSize: "var(--pulso-type-micro-size)", fontWeight: 700,
-        textTransform: "uppercase", letterSpacing: 0.3,
-        color: "var(--pulso-text-soft)",
-        ...style,
-      }}
-    >
-      {children}
-    </th>
-  );
-}
-
-function VariableRow({
-  v,
-  overrideMeasure,
-  hasOverride,
-  onChangeMeasure,
-  onReset,
-}: {
-  v: BasesMetadataVariable;
-  overrideMeasure?: MeasureSpss;
-  hasOverride: boolean;
-  onChangeMeasure: (m: MeasureSpss | undefined) => void;
-  onReset: () => void;
+function FilaDeMedida({ variable, cambiada, onCambiar, onRestaurar }: {
+  variable: BasesMetadataVariable;
+  cambiada: MeasureSpss | undefined;
+  onCambiar: (medida: MeasureSpss) => void;
+  onRestaurar: () => void;
 }) {
-  const [hover, setHover] = useState(false);
-  const effectiveMeasure = overrideMeasure ?? v.inferred_measure;
-
-  const rowBg = hasOverride
-    ? "var(--pulso-primary-soft)"
-    : hover
-    ? "var(--pulso-surface)"
-    : "white";
-
+  const tipo = tipoDeLaVariable(variable);
+  const medida = cambiada ?? variable.inferred_measure;
+  const etiqueta = (variable.label ?? "").trim();
   return (
-    <tr
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        borderBottom: "1px solid var(--pulso-border)",
-        background: rowBg,
-        transition: "background 120ms ease",
-      }}
-    >
-      {/* Variable name + label */}
-      <td style={{ padding: "8px 10px", verticalAlign: "top" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <code
-            style={{
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace", fontSize: "var(--pulso-type-caption-size)", fontWeight: 600,
-              color: "var(--pulso-text)",
-            }}
-          >
-            {v.name}
-          </code>
-          {v.label && (
-            <div
-              style={{ fontSize: "var(--pulso-type-micro-size)", color: "var(--pulso-text-soft)", lineHeight: 1.4 }}
-              title={v.label}
+    <tr data-cambiada={cambiada !== undefined ? "" : undefined}>
+      <td>
+        <code className="libro-codigo"><CodigoConCortes nombre={variable.name} /></code>
+        {etiqueta && etiqueta !== variable.name ? <span className="entrega-medidas-etiqueta" title={etiqueta}>{etiqueta}</span> : null}
+      </td>
+      <td>{tipo.tono ? <FichaPregunta tipo={tipo.tono} etiqueta={tipo.nombre} /> : <span className="libro-tipo">{tipo.nombre}</span>}</td>
+      <td>
+        <div className="entrega-medidas-control">
+          <PulsoSelect
+            size="sm"
+            value={medida}
+            options={OPCIONES_DE_MEDIDA}
+            onValueChange={(valor) => { if (esMedida(valor)) onCambiar(valor); }}
+            ariaLabel={`Medida en SPSS de ${variable.name}`}
+          />
+          {cambiada !== undefined ? (
+            <PulsoButton
+              variant="icon"
+              size="sm"
+              onClick={onRestaurar}
+              aria-label={`Volver a la sugerida para ${variable.name} (${rotuloDeMedida(variable.inferred_measure)})`}
+              title={`Sugerida: ${rotuloDeMedida(variable.inferred_measure)}`}
             >
-              {truncate(v.label, 60)}
-            </div>
-          )}
+              <RotateCcw size={14} aria-hidden="true" />
+            </PulsoButton>
+          ) : null}
         </div>
       </td>
-
-      {/* Tipo XLSForm */}
-      <td style={{ padding: "8px 10px", verticalAlign: "top", fontSize: "var(--pulso-type-micro-size)", color: "var(--pulso-text-soft)" }}>
-        {v.tipo_xlsform ? (
-          <code style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" }}>{v.tipo_xlsform}</code>
-        ) : (
-          <span style={{ fontStyle: "italic" }}>—</span>
-        )}
-        {v.has_labels && (
-          <div style={{ fontSize: "var(--pulso-type-micro-size)", color: "var(--pulso-text-soft)", marginTop: 2 }}>
-            con value-labels
-          </div>
-        )}
-      </td>
-
-      {/* Measure (editable) */}
-      <td style={{ padding: "8px 10px", verticalAlign: "top" }}>
-        <MeasureSelector
-          value={effectiveMeasure}
-          inferred={v.inferred_measure}
-          isOverride={hasOverride}
-          onChange={(m) => onChangeMeasure(m === v.inferred_measure ? undefined : m)}
-        />
-      </td>
-
-      {/* Formato (read-only) */}
-      <td style={{ padding: "8px 10px", verticalAlign: "top" }}>
-        <FormatBadge value={v.inferred_format_spss} />
-      </td>
-
-      {/* Reset per-row */}
-      <td style={{ padding: "8px 10px", verticalAlign: "top", textAlign: "center" }}>
-        {hasOverride && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="pulso-icon"
-            aria-label={`Restaurar inferencia de ${v.name}`}
-            title="Restaurar a la inferencia automática"
-            style={{ minWidth: 22, minHeight: 22 }}
-          >
-            <RotateCcw size={12} />
-          </button>
-        )}
+      <td>
+        {variable.inferred_format_spss === "auto"
+          ? <span className="entrega-medidas-formato">Automático</span>
+          : <code className="entrega-medidas-formato">{variable.inferred_format_spss}</code>}
       </td>
     </tr>
   );
-}
-
-function MeasureSelector({
-  value,
-  inferred,
-  isOverride,
-  onChange,
-}: {
-  value: MeasureSpss;
-  inferred: MeasureSpss;
-  isOverride: boolean;
-  onChange: (m: MeasureSpss) => void;
-}) {
-  const info = MEASURE_COPY[value];
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as MeasureSpss)}
-        aria-label="Nivel de medida SPSS"
-        style={{
-          fontSize: "var(--pulso-type-caption-size)", padding: "5px 8px", borderRadius: 4,
-          border: `1px solid ${isOverride ? "var(--pulso-primary)" : info.border}`,
-          background: info.bg,
-          color: info.color,
-          fontWeight: 600,
-          cursor: "pointer",
-          minHeight: 26,
-          transition: "border-color 120ms ease",
-        }}
-      >
-        {(Object.keys(MEASURE_COPY) as MeasureSpss[]).map((m) => (
-          <option key={m} value={m}>{MEASURE_COPY[m].label}</option>
-        ))}
-      </select>
-      <div style={{ fontSize: "var(--pulso-type-micro-size)", color: "var(--pulso-text-soft)", display: "flex", alignItems: "center", gap: 3 }}>
-        {isOverride ? (
-          <>
-            <PencilLine size={9} />
-            <span>editado, auto: {MEASURE_COPY[inferred].label.toLowerCase()}</span>
-          </>
-        ) : (
-          <>
-            <IconAI size={9} />
-            <span>inferido</span>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Formato SPSS mostrado como badge no-interactivo. Un tooltip explica
-// qué significa cada preset para el analista que quiera entender la
-// inferencia. "auto" = dejamos que haven elija el A<w> real (caso texto
-// libre) — esto evita el bug de corrupción con strings > 255 chars.
-function FormatBadge({ value }: { value: string }) {
-  const description =
-    value === "auto"       ? "Ancho auto-detectado por haven al escribir (p. ej. texto libre)."
-    : value.startsWith("F") ? "Numérico SPSS."
-    : value.startsWith("A") ? "String de ancho fijo SPSS."
-    : value === "DATE10"   ? "Fecha (dd/mm/yyyy)."
-    : value === "TIME10"   ? "Hora (hh:mm:ss)."
-    : value === "DATETIME20" ? "Fecha-hora SPSS."
-    : "Formato SPSS inferido.";
-  return (
-    <span
-      title={description}
-      style={{
-        display: "inline-flex", alignItems: "center",
-        padding: "3px 8px", borderRadius: 4,
-        background: "var(--pulso-surface)",
-        border: "1px solid var(--pulso-border)",
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-        fontSize: "var(--pulso-type-micro-size)", fontWeight: 600,
-        color: "var(--pulso-text-soft)",
-        cursor: "help",
-      }}
-    >
-      {value}
-    </span>
-  );
-}
-
-function truncate(s: string, n: number) {
-  return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }

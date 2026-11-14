@@ -7,7 +7,6 @@
 import type { DataReviewVariable } from "../../../api/analitica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -15,6 +14,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { textoPlano } from "../../../lib/textoPlano";
 import { BookOpen, Play } from "../../../vendor/lucide-react";
 import { InterruptorOpcion } from "../InterruptorOpcion";
+import { Segmentado } from "../ponderacion/Segmentado";
 import { CodigoConCortes } from "../datos/CodigoConCortes";
 import { tipoDeVariable } from "../datos/modeloDeVariables";
 import { codigosEnTexto, resumenDelLibro, type SeccionDelLibro } from "./modeloDelLibro";
@@ -50,17 +50,9 @@ export function PanelDelLibro({
       ocupado={cargando && secciones.length > 0}
       acciones={(
         <>
-          <GlidingRadioGroup
-            value={formato}
-            options={FORMATOS}
-            getOptionValue={(o) => o.valor}
-            onValueChange={onFormato}
-            className="analitica-segmented libro-formato"
-            getOptionProps={(_, { checked }) => ({ className: checked ? "is-on" : undefined })}
-            aria-label="Formato del libro"
-          >
-            {(o) => <span>{o.rotulo}</span>}
-          </GlidingRadioGroup>
+          <div className="libro-formato">
+            <Segmentado etiqueta="Formato del libro" valor={formato} opciones={FORMATOS} onCambio={onFormato} />
+          </div>
           <PulsoButton variant="primary" onClick={onGenerar} disabled={generando}>
             <Play size={14} aria-hidden="true" />
             Generar

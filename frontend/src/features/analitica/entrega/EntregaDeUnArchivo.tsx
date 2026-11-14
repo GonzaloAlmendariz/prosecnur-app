@@ -1,7 +1,12 @@
 // Entrega › un entregable de un solo archivo sin ajustes: Script de réplica y
 // Formulario final (ADR 0144; venían de Bases e instrumentos). El prototipo no
 // dibuja su panel: se arma con la forma del libro. Al centro, qué contiene el
-// archivo y "Generar"; a la derecha, de qué se construye y el archivo.
+// archivo y "Generar" y, en el formulario, sus preguntas por tipo; a la derecha,
+// de qué se construye y el archivo.
+//
+// Falta del motor (H19): la vista previa del script (su comentario de cabecera y
+// sus primeras líneas) necesita un endpoint que la devuelva sin generar el
+// archivo; hoy el script solo sale al generarlo, en un ZIP si hay varias bases.
 
 import type { ReactNode } from "react";
 
@@ -14,6 +19,7 @@ import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
 import { useReporteRun } from "../useReporteRun";
 import type { Articulo } from "../../../components/entregables/generacionModelo";
 import { ArchivosDeEntrega } from "./ArchivosDeEntrega";
+import { VistaDelFormularioFinal } from "./XlsformFinal";
 
 export function EntregaDeUnArchivo({ zona, titulo, articulo, formato, nombreDelArchivo, contenido, dependencias, generar }: {
   zona: string;
@@ -39,12 +45,13 @@ export function EntregaDeUnArchivo({ zona, titulo, articulo, formato, nombreDelA
           </PulsoButton>
         )}
       >
-        <div className="entrega-ajustes">
+        <div className="entrega-ajustes" data-qa-geometry-group={`analitica/entrega-${zona}`} data-qa-geometry-contract="intrinsic">
           <SeccionDeAjustes titulo={nombreDelArchivo}>
             <ul className="entrega-contenido">
               {contenido.map((c, i) => <li key={i}>{c}</li>)}
             </ul>
           </SeccionDeAjustes>
+          {zona === "formulario" ? <VistaDelFormularioFinal /> : null}
         </div>
       </PanelDeMesa>
       <PilaDeMesa grupo="analitica/entrega-lateral">

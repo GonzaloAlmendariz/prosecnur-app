@@ -5,33 +5,33 @@
 // variable para SPSS. A la derecha, de qué se construye y los archivos,
 // incluidas las respuestas de la base sin el formato de análisis.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   apiAnaliticaBasesCsv,
   apiAnaliticaBasesData,
-  apiAnaliticaBasesMetadata,
   apiAnaliticaBasesSav,
   apiAnaliticaBasesXlsx,
   apiAnaliticaBasesXlsxUnificada,
-  type BasesSavWriterInfo,
 } from "../../../api/client";
-import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PilaDeMesa } from "../../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { Play } from "../../../vendor/lucide-react";
+import { Play, RotateCcw } from "../../../vendor/lucide-react";
 import { InterruptorOpcion } from "../InterruptorOpcion";
 import { MetadatosEditor } from "../MetadatosEditor";
+import { Segmentado } from "../ponderacion/Segmentado";
 import { useAnaliticaStore } from "../store";
 import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
 import { useReporteRun } from "../useReporteRun";
 import { UniversoAnalisis } from "../UniversoAnalisis";
-import { SeConstruyeCon } from "../libro/SeConstruyeCon";
+import { SeConstruyeCon, dependenciaDeVersion } from "../libro/SeConstruyeCon";
 import { ArchivosDeEntrega } from "./ArchivosDeEntrega";
 import { EleccionDeAjuste } from "./EleccionDeAjuste";
+import { notaDelSav } from "./modeloDeBaseFinal";
+import { useLecturaDeMetadatos } from "./useLecturaDeMetadatos";
 
 type Formato = "sav" | "csv" | "xlsx" | "unidas";
 type MultiSelect = "codigos_crudos" | "etiquetas_unidas" | "dummy_01";
@@ -44,17 +44,18 @@ const VARIAS_OPCIONES = (etiquetasNoAplica?: string) => [
   { valor: "codigos_crudos" as const, rotulo: "Códigos originales" },
 ];
 
-export function EntregaDeBaseFinal({ fuente }: { fuente: ReactNode }) {
+/** `fuente` queda por compatibilidad con la pestaña: la versión se decide en Variables y aquí solo se nombra. */
+export function EntregaDeBaseFinal(_props: { fuente?: ReactNode }) {
   const bases = useAnaliticaStore((s) => s.config.bases);
   const overrides = useAnaliticaStore((s) => Object.keys(s.config.bases.overrides ?? {}).length);
   const setBasesSav = useAnaliticaStore((s) => s.setBasesSav);
   const setBasesCsv = useAnaliticaStore((s) => s.setBasesCsv);
   const setBasesXlsx = useAnaliticaStore((s) => s.setBasesXlsx);
+  const clearAllOverrides = useAnaliticaStore((s) => s.clearAllBasesOverrides);
   const { state } = useSession();
   const nBases = state?.n_bases ?? 0;
   const conUnidas = state?.estudio_processing_mode === "independent_siblings" && nBases > 1;
   const relacional = state?.estudio_processing_mode === "multibase" && nBases > 1;
-  const version = state?.analitica_fuente?.startsWith("adaptados") ? "Codificada" : "Cargada";
 
   const [formato, setFormato] = useState<Formato>("sav");
   const formatos: Formato[] = conUnidas ? ["sav", "csv", "xlsx", "unidas"] : ["sav", "csv", "xlsx"];
@@ -66,15 +67,7 @@ export function EntregaDeBaseFinal({ fuente }: { fuente: ReactNode }) {
   const runTrazable = useReporteRun("Bases unidas con trazabilidad", { articulo: "las", formato: "xlsx", porBase: false });
   const runRespuestas = useReporteRun("Respuestas de la base", { articulo: "las", formato: "xlsx" });
 
-  const [writer, setWriter] = useState<BasesSavWriterInfo | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    apiAnaliticaBasesMetadata()
-      .then((r) => { if (vivo) setWriter(r.sav_writer ?? null); })
-      .catch(() => { if (vivo) setWriter(null); });
-    return () => { vivo = false; };
-  }, []);
-  const embebido = writer?.engine === "pyreadstat" && writer.ok !== false;
+  const metadatos = useLecturaDeMetadatos();
 
   const madreSmAplica = bases.xlsx.multi_select === "dummy_01";
   const incluirMadreSm = madreSmAplica && !!bases.xlsx.incluir_madre_sm;
@@ -108,17 +101,14 @@ export function EntregaDeBaseFinal({ fuente }: { fuente: ReactNode }) {
         titulo="Base final"
         acciones={(
           <>
-            <GlidingRadioGroup
-              value={formato}
-              options={formatos}
-              getOptionValue={(f) => f}
-              onValueChange={setFormato}
-              className="analitica-segmented libro-formato"
-              getOptionProps={(_, { checked }) => ({ className: checked ? "is-on" : undefined })}
-              aria-label="Formato de la base final"
-            >
-              {(f) => <span>{ROTULO[f]}</span>}
-            </GlidingRadioGroup>
+            <div className="libro-formato">
+              <Segmentado
+                etiqueta="Formato de la base final"
+                valor={formato}
+                opciones={formatos.map((f) => ({ valor: f, rotulo: ROTULO[f] }))}
+                onCambio={setFormato}
+              />
+            </div>
             <PulsoButton variant="primary" onClick={generar} disabled={runDelFormato.busy}>
               <Play size={14} aria-hidden="true" />
               Generar
@@ -130,13 +120,7 @@ export function EntregaDeBaseFinal({ fuente }: { fuente: ReactNode }) {
           {formato === "sav" ? (
             <>
               <SeccionDeAjustes titulo="Archivo para SPSS">
-                <p className="entrega-nota">
-                  {embebido
-                    ? "Las etiquetas de variables y respuestas y el tipo de medida van dentro del archivo."
-                    : writer?.message && !/fallback|\.sps/i.test(writer.message)
-                      ? writer.message
-                      : "El motor que guarda la lectura dentro del SAV no está disponible: incluye el respaldo para SPSS."}
-                </p>
+                <p className="entrega-nota" aria-live="polite" data-lectura={metadatos.estado}>{notaDelSav(metadatos)}</p>
                 <InterruptorOpcion
                   variante="linea"
                   checked={bases.sav.incluir_sps}
@@ -145,8 +129,15 @@ export function EntregaDeBaseFinal({ fuente }: { fuente: ReactNode }) {
                   descripcion="Un archivo .sps con las instrucciones de lectura, junto al SAV"
                 />
               </SeccionDeAjustes>
-              <SeccionDeAjustes titulo={overrides === 0 ? "Lectura de cada variable" : `Lectura de cada variable, ${formatoConteo(overrides)} ${overrides === 1 ? "cambiada" : "cambiadas"}`}>
-                <div className="entrega-metadatos"><MetadatosEditor /></div>
+              <SeccionDeAjustes
+                titulo={overrides === 0 ? "Medida de cada variable" : `Medida de cada variable, ${formatoConteo(overrides)} ${overrides === 1 ? "cambiada" : "cambiadas"}`}
+                accion={overrides > 0 ? (
+                  <PulsoButton variant="ghost" size="sm" onClick={clearAllOverrides}>
+                    <RotateCcw size={12} aria-hidden="true" /> Volver a las sugeridas
+                  </PulsoButton>
+                ) : undefined}
+              >
+                <MetadatosEditor lectura={metadatos} />
               </SeccionDeAjustes>
             </>
           ) : null}
@@ -222,7 +213,7 @@ export function EntregaDeBaseFinal({ fuente }: { fuente: ReactNode }) {
       <PilaDeMesa grupo="analitica/entrega-lateral">
         <SeConstruyeCon
           dependencias={[
-            { clave: "base", titulo: "Versión de la base", detalle: fuente ?? version },
+            dependenciaDeVersion(state?.analitica_fuente),
             { clave: "casos", titulo: "Casos que cuentan", detalle: <UniversoAnalisis /> },
             { clave: "etiquetas", titulo: "Etiquetas y secciones", detalle: "Variables", pestana: "datos" },
             { clave: "orden", titulo: "Orden de categorías", detalle: "Categorías", pestana: "orden" },
