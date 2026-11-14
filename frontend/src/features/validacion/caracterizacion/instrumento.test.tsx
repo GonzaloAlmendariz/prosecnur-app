@@ -321,7 +321,9 @@ describe("Validación, Reglas: la mesa del catálogo", () => {
 
   escenario("reglas_sin-evaluar-convierte", "una regla sin evaluar dice por qué y se convierte en regla propia", async () => {
     await montar({ ...UNA_BASE, entrada: "/validacion?pestana=reglas&familia=sin-evaluar&foco=R_ODK_RAW", rutas: rutas(true, true) });
-    expect(hay('.pulso-table [role="row"], .pulso-table tr', "Expresión que no se pudo leer")).toBe(true);
+    // Sin evaluar dejó de ser familia (V3, segunda pasada): es un filtro y la
+    // regla sale en la lista de reglas, no en una tabla de familia.
+    expect(hay(".pulso-rl-reglas", "Expresión que no se pudo leer")).toBe(true);
     expect(hay(".pulso-panel-de-mesa--ficha", "Por qué no se evaluó")).toBe(true);
     await pulsar(".pulso-panel-de-mesa--ficha button", "Convertir en regla propia");
     expect(direccionActual()).toBe("/validacion?pestana=reglas&familia=sin-evaluar&panel=regla&foco=nueva&pregunta=q9");

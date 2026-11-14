@@ -1,6 +1,6 @@
 {
   "instrumento_auditoria-refresca-la-cola": {
-    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
+    "marcado": "817644a66a597ddc15c5e5ddc9906c6bf5c97050a01c03c0268957f3eed91d3d",
     "pedidos": "1279148b2649bcbb6ee0c554bed1d0176b3bac0dcbd3cab34334bcc7a84151b5",
     "guardado": [
       "POST /api/validacion/v2/auditoria [base=default]\n",
@@ -8,39 +8,39 @@
     ]
   },
   "instrumento_con-auditoria": {
-    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
+    "marcado": "817644a66a597ddc15c5e5ddc9906c6bf5c97050a01c03c0268957f3eed91d3d",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_con-auditoria_despliega-sin-casos": {
-    "marcado": "54afc19744a318ce5e0e4f4899f88f3bba198635c0ba1dc4a59504323f14c824",
+    "marcado": "7f06b897ab65f0d30e9c59c9bba7d086a03c058636795ed506ff9c61c1e59389",
     "pedidos": "7ad8a8916142e96ea66add81d7b3fcdaf39a9588c995ac374c374867f21d87c3",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_construir-plan": {
-    "marcado": "399bb680c5653171099a339e93ad517eb16db942099f6ca04bae2cff80edfe69",
+    "marcado": "2605b9264f1f27ab8e5a63f413aa7f662d303eb4548f1750011471fe0697afbe",
     "pedidos": "aaaf12cbfda8952fe08d5b79cea2aa095b51ac48812fff0652665e0c5aa868b7",
     "guardado": [
       "POST /api/validacion/v2/instrumento/plan [base=default]\n{\"operational_config\":{\"version\":2,\"field_period\":{\"enabled\":false,\"variable\":\"\",\"start_date\":\"\",\"end_date\":\"\",\"timezone\":\"America/Lima\"},\"duplicates\":{\"enabled\":false,\"variables\":[],\"matching_method\":\"response_similarity\",\"similarity_threshold\":0.9,\"minimum_coverage\":0.8},\"identity\":{\"enabled\":false,\"variables\":[],\"agent_variable\":\"\",\"survey_number_variable\":\"\",\"typist_variable\":\"\"},\"caso_valido\":{\"enabled\":false,\"condiciones\":[]},\"abiertas\":{\"enabled\":false,\"variables\":[]}}}"
     ]
   },
   "instrumento_controles-sin-aplicar-entre-pestanas": {
-    "marcado": "9120a9c582ce5113590fb6185421c8f52c2dc4adc41744175fd15dc0860b4192",
+    "marcado": "940cd63ea9c226fb9ebd61a863c82fe283e5afc1b6f3d80eb1abc2a79a1d1a31",
     "pedidos": "9dcef6fc83cb7cc3a1c79de9a677f580108af893cffaf4a9d67d1976c14cdcb4",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_controles-sin-aplicar-por-base": {
-    "marcado": "494a5df227d6bc9b7e0b1fdc031c9f669fec764d7b11fe8b0dfa8b34e2bb1f85",
+    "marcado": "ae44e1bd4e67492c95daa694c8f1181226418240afa6a129f78773de43e5bb54",
     "pedidos": "ddbbd87cd6fd28015789e805bae6b20389e4c1a6fbeab2b45695eac18fb8c17b"
   },
   "instrumento_dos-bases": {
-    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
+    "marcado": "817644a66a597ddc15c5e5ddc9906c6bf5c97050a01c03c0268957f3eed91d3d",
     "pedidos": "06b7ac5c990fdee83d55b502afde34fe7c194ff780b4b5455d39eae086d5c981",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=estudiantes]\n{\"id_regla\":\"RC_001\"}"
@@ -54,29 +54,29 @@
     ]
   },
   "instrumento_error-de-estado": {
-    "marcado": "713e8dffd56a0fb7d9d2d27eae1f2c3ec357ba734e4e705d2eaf61a2b75109b2",
+    "marcado": "042cb93dc56a3ddd5989e7eb6e408b508b2e335d0e5e850c7c901b2c54d70932",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_excluir-variable": {
-    "marcado": "ce07a29598bbb6294ff8c4d2b30decb7939143066b7aed5b7d01f1fd8183ab85",
+    "marcado": "9da19a54389e75facd1fa81ca93036f87226a4a8ba36070cf0431bb129bf8437",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
     ]
   },
   "instrumento_madre-e-hija": {
-    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
+    "marcado": "817644a66a597ddc15c5e5ddc9906c6bf5c97050a01c03c0268957f3eed91d3d",
     "pedidos": "ae800af48f641d2d0ba4c4b062b29aaa5062ce47fd2f50c8e123d66d300bb395",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=miembros]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_panel-alias-cierra-en-hallazgos": {
-    "marcado": "9b0c4b7f12d95600ad139e800db4cb40ed0d003f93eafee1a59111e4814d7431",
+    "marcado": "b4d18161948ce69206c0c70b151f25881b63a48cb4985011188cfdbb6a95f5b2",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_panel-por-clic": {
-    "marcado": "4b4dff31d9b8d7816c70815d28832ecb7c952b06edfbcb951492296d49343968",
+    "marcado": "fbd8473888699b3a3330676d4d828ac7876717c1d8e3bc6a0e9493c7a5fb043b",
     "pedidos": "6a674e74f51c81b5b3d8eb45a25e1c529aa630a081a5867072d44d708f5f3d8d",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -85,7 +85,7 @@
     ]
   },
   "instrumento_panel-por-direccion_con-casos": {
-    "marcado": "016a819cf1e913580f91427e85f7d92e03c12b65983382c4d92b4dc7a7c89539",
+    "marcado": "c55f5efe648f0c36ce00abb05df3344bd97c762b8fb11d2d945912eed7d9f3b1",
     "pedidos": "83865b9f2fb5aa1104e0aed43d8d67c253f6a22fb55ac1a459dbd7ab4b8e9b4e",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -93,14 +93,14 @@
     ]
   },
   "instrumento_panel-por-direccion_inexistente": {
-    "marcado": "b62bf8a23c1702cfbd79262d6730ce79d907722512f2f98391b1edc4ff19ff9c",
+    "marcado": "0b2ddb8b7939030926ceabb3fc9032971c60fabd5d6b953bd0b07fd4121f53ad",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_panel-por-direccion_sin-casos": {
-    "marcado": "8c72086ede2c9289ca5cfdceee9ece96e31f5937ed9115192c34e9f303d706d4",
+    "marcado": "5af64cc983046568d45d67f79e40752620fb4fb91e27c5c59ccb2dc37aa3d503",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
@@ -111,7 +111,7 @@
     "pedidos": "1812eea26243b7d621925a1c6d058c74f1a61e301f49761cde6d0e6b5b884912"
   },
   "instrumento_reponer-variable": {
-    "marcado": "ce07a29598bbb6294ff8c4d2b30decb7939143066b7aed5b7d01f1fd8183ab85",
+    "marcado": "9da19a54389e75facd1fa81ca93036f87226a4a8ba36070cf0431bb129bf8437",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[]}"
@@ -122,36 +122,36 @@
     "pedidos": "e94eac00b50f09637c877475483097230c10775f57a8c2115f520092f51a1c19"
   },
   "instrumento_sin-plan": {
-    "marcado": "399bb680c5653171099a339e93ad517eb16db942099f6ca04bae2cff80edfe69",
+    "marcado": "2605b9264f1f27ab8e5a63f413aa7f662d303eb4548f1750011471fe0697afbe",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "reglas_audita": {
-    "marcado": "ff35a585507edcad24ac576d6801c5b75ceb7d94e99d1793d40ca45aa44e98bb",
+    "marcado": "2424c1fde6bae598cac097f2ed0b52752a4504fdea13cf2e1cf732d004c7fe76",
     "pedidos": "3014ac17de0099870bbf0db9f46d1f1b60cabaa89c6ad9829a4369262725c59d",
     "guardado": [
       "POST /api/validacion/v2/auditoria [base=default]\n"
     ]
   },
   "reglas_desactiva-con-motivo": {
-    "marcado": "82b3372ec873fa3dd66e1721c3e7c1b3f652243f0e9582d775902d20cb4f8319",
+    "marcado": "c83dbc52109f7e19b8758d59273decfa5276f146bea50102cde38788c8b006a0",
     "pedidos": "6e4eb328f14877d5c15441f2e659c4ffdbdf1be26f7e042c8b21436fce09ea89",
     "guardado": [
       "PATCH /api/validacion/v2/instrumento/regla/R_REQ_EDAD/activa [base=default]\n{\"activa\":false,\"motivo\":\"Se revisa en el consolidado\"}"
     ]
   },
   "reglas_excluye-pregunta": {
-    "marcado": "ce07a29598bbb6294ff8c4d2b30decb7939143066b7aed5b7d01f1fd8183ab85",
+    "marcado": "9da19a54389e75facd1fa81ca93036f87226a4a8ba36070cf0431bb129bf8437",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
     ]
   },
   "reglas_familia-saltos": {
-    "marcado": "eb8dcda834363805372fe1a8413643458b415e60d035842101aa699a02823750",
+    "marcado": "6750b70a899023ac48aa27e837929c30620211e6b6fec85770247c91f7a785e5",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "reglas_sin-evaluar-convierte": {
-    "marcado": "a4bdd8898dac8ee9a91f3dc0d2f03fd3297db4f0a7cb55b7566d047b66d6669f",
+    "marcado": "93ac8691c7e319950e61d9d48ccb47d05b034612a781ddcd269a8b7ccb991ddd",
     "pedidos": "90e471b0d7cfcb4967b4ceb4233299f7a5b20c6ae2ad2bcc728eb9109f781b5a"
   }
 }
