@@ -17,6 +17,8 @@ export type CabeceraDePreguntaProps = {
   etiqueta: string;
   /** Sección del formulario a la que pertenece. */
   seccion?: string;
+  /** Las acciones de la pregunta, antes del paso: cómo se codifica (agrupar categorías) y los atajos. */
+  acciones?: ReactNode;
   /** Etiqueta de la pregunta anterior y de la siguiente; vacío si no hay. */
   anterior: string;
   siguiente: string;
@@ -30,31 +32,19 @@ function Pieza({ children }: { children: ReactNode }) {
 }
 
 /**
- * La pregunta que se codifica (`pp-preg-cab` del prototipo): su columna, la pregunta y, debajo, el tipo de
- * la columna, la flecha y el tipo que sale con su razón ("Igual que su pregunta D1"). Al final, el paso a
- * la anterior y a la siguiente.
+ * La pregunta que se codifica (`pp-preg-cab` del prototipo), en dos renglones: arriba la columna, la
+ * pregunta en una línea (entera en el `title`), sus acciones y el paso a la anterior y a la siguiente;
+ * debajo el tipo de la columna, la flecha y el tipo que sale con su razón ("Igual que su pregunta D1").
  */
-export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, seccion, anterior, siguiente, onAnterior, onSiguiente }: CabeceraDePreguntaProps) {
+export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, seccion, acciones, anterior, siguiente, onAnterior, onSiguiente }: CabeceraDePreguntaProps) {
   const plano = sinEnfasis(etiqueta);
   return (
     <header className="pulso-cc-pregunta">
       <code className="pulso-cc-pregunta-codigo">{codigo}</code>
-      <div className="pulso-cc-pregunta-texto">
-        <h2 className="pulso-cc-pregunta-titulo" title={seccion ? `${plano} (${seccion})` : plano}>
-          <TextoConEnfasis texto={etiqueta} />
-        </h2>
-        {/* C1: las piezas de una frase (tipo de la columna, flecha, tipo resultante y su razón), no pares: cada una mide lo suyo. */}
-        <span className="pulso-cc-pregunta-tipo" data-qa-geometry-group="codificacion/pregunta-tipos" data-qa-geometry-contract="intrinsic">
-          <Pieza><FichaPregunta tipo={tipoOrigen} etiqueta={ROTULO_DE_TIPO[tipoOrigen]} /></Pieza>
-          <Pieza><ArrowRight size={12} aria-label="sale como" /></Pieza>
-          {resultante.tipo ? (
-            <Pieza><FichaPregunta tipo={resultante.tipo} etiqueta={resultante.rotulo} /></Pieza>
-          ) : (
-            <span className="pulso-cc-por-definir" data-qa-geometry-member="">{resultante.rotulo}</span>
-          )}
-          <span className="pulso-cc-pregunta-leyenda" data-qa-geometry-member="">{resultante.leyenda}</span>
-        </span>
-      </div>
+      <h2 className="pulso-cc-pregunta-titulo" title={seccion ? `${plano} (${seccion})` : plano}>
+        <TextoConEnfasis texto={etiqueta} />
+      </h2>
+      {acciones ? <span className="pulso-cc-pregunta-acciones">{acciones}</span> : null}
       <span className="pulso-cc-pregunta-paso">
         <PulsoButton
           variant="icon"
@@ -76,6 +66,17 @@ export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, s
         >
           <ChevronRight aria-hidden="true" />
         </PulsoButton>
+      </span>
+      {/* C1: las piezas de una frase (tipo de la columna, flecha, tipo resultante y su razón), no pares: cada una mide lo suyo. */}
+      <span className="pulso-cc-pregunta-tipo" data-qa-geometry-group="codificacion/pregunta-tipos" data-qa-geometry-contract="intrinsic">
+        <Pieza><FichaPregunta tipo={tipoOrigen} etiqueta={ROTULO_DE_TIPO[tipoOrigen]} /></Pieza>
+        <Pieza><ArrowRight size={12} aria-label="sale como" /></Pieza>
+        {resultante.tipo ? (
+          <Pieza><FichaPregunta tipo={resultante.tipo} etiqueta={resultante.rotulo} /></Pieza>
+        ) : (
+          <span className="pulso-cc-por-definir" data-qa-geometry-member="">{resultante.rotulo}</span>
+        )}
+        <span className="pulso-cc-pregunta-leyenda" data-qa-geometry-member="" title={resultante.leyenda}>{resultante.leyenda}</span>
       </span>
     </header>
   );

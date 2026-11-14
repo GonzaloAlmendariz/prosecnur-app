@@ -1,0 +1,259 @@
+/* Codificar una pregunta numérica: los rangos en filas, con la gramática de la mesa (filas separadas por una
+ * línea, controles del kit, cifras en la barra). Sin cajas propias: el marco es el panel que la aloja
+ * (`.pulso-cc-ancho`), que es también el dueño del desplazamiento (`.pulso-cc-otra-mesa`). Solo tokens. */
+
+.pulso-cn {
+  container: cifras-numerica / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-cn-carga {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+/* Guardado, cifras y la acción principal en una fila. */
+.pulso-cn-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  min-width: 0;
+}
+
+.pulso-cn-cifras {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  min-width: 0;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-cn-cifras strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-cn-vacio {
+  border: 0;
+  background: transparent;
+}
+
+/* ---------- Rangos ---------- */
+
+.pulso-cn-rangos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pulso-border);
+  list-style: none;
+}
+
+/* Posición, código, etiqueta, tipo, límites, cobertura y acciones en un renglón. */
+.pulso-cn-rango {
+  display: grid;
+  grid-template-columns:
+    var(--pulso-space-6) calc(var(--pulso-space-9) + var(--pulso-space-2)) minmax(8rem, 1fr) 10.5rem
+    auto minmax(6.5rem, auto) auto;
+  grid-template-areas: "orden codigo etiqueta tipo limites cobertura acciones";
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  min-width: 0;
+  padding-block: var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-cn-rango[data-incompleto] {
+  background: color-mix(in srgb, var(--pulso-warn-bg) 55%, transparent);
+}
+
+/* El número de la fila es su precedencia: el valor que cae en dos rangos va al de número menor. */
+.pulso-cn-orden {
+  grid-area: orden;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--pulso-space-6);
+  block-size: var(--pulso-space-6);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-cn-codigo.pulso-input {
+  grid-area: codigo;
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: var(--pulso-weight-bold);
+  text-align: center;
+}
+
+.pulso-cn-etiqueta.pulso-input {
+  grid-area: etiqueta;
+  width: 100%;
+  min-width: 0;
+}
+
+.pulso-cn-tipo {
+  grid-area: tipo;
+  min-width: 0;
+}
+
+.pulso-cn-limites {
+  grid-area: limites;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  white-space: nowrap;
+}
+
+.pulso-cn-palabra {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-cn-numero.pulso-input {
+  inline-size: 4.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pulso-cn-cobertura {
+  grid-area: cobertura;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pulso-space-1);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pulso-cn-cobertura[data-tono="aviso"] {
+  color: var(--pulso-warn-fg);
+}
+
+.pulso-cn-acciones {
+  grid-area: acciones;
+  display: inline-flex;
+  gap: var(--pulso-space-1);
+}
+
+/* Angosta (la mesa a 1024): los controles del rango bajan a un segundo renglón bajo la etiqueta. */
+@container cifras-numerica (max-width: 760px) {
+  .pulso-cn-rango {
+    grid-template-columns: var(--pulso-space-6) calc(var(--pulso-space-9) + var(--pulso-space-2)) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "orden codigo etiqueta acciones"
+      ". tipo tipo tipo"
+      ". limites limites cobertura";
+  }
+
+  .pulso-cn-tipo {
+    justify-self: start;
+    inline-size: 12rem;
+  }
+}
+
+@container cifras-numerica (min-width: 560px) and (max-width: 760px) {
+  .pulso-cn-rango {
+    grid-template-columns:
+      var(--pulso-space-6) calc(var(--pulso-space-9) + var(--pulso-space-2)) 10.5rem auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "orden codigo etiqueta etiqueta etiqueta acciones"
+      ". tipo tipo limites cobertura cobertura";
+  }
+
+  .pulso-cn-tipo {
+    inline-size: auto;
+    justify-self: stretch;
+  }
+}
+
+/* ---------- Valores sin rango ---------- */
+
+.pulso-cn-sin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-2);
+}
+
+.pulso-cn-sin-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-cn-sin-titulo > span {
+  min-inline-size: 22px;
+  padding-inline: var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  text-align: center;
+}
+
+.pulso-cn-valores-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Un valor con sus casos, como chip del kit: contorno por sombra, sin caja propia. */
+.pulso-cn-valor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-1);
+  padding: 1px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-cn-valor-texto {
+  color: var(--pulso-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-cn-valor-casos {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-cn-valor-mas {
+  align-self: center;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-cn-rango {
+    transition: none;
+  }
+}

@@ -127,8 +127,14 @@
   transform: none;
 }
 
+/* El foco es de la fila entera, no del texto ni del contenedor: el anillo rodea la respuesta que recibe las teclas. */
 .pulso-cc-fila-boton:focus-visible {
-  outline-offset: var(--pulso-space-1);
+  outline: none;
+}
+
+.pulso-cc-fila.pulso-cv2-resp-row:has(> .pulso-cc-fila-boton:focus-visible) {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: -2px;
 }
 
 /* Con un solo renglón la casilla ocupa solo el primero: abarcar un segundo que no existe abre una fila vacía
@@ -295,15 +301,6 @@
   flex: 1 1 9rem;
   width: auto;
   min-width: 8rem;
-}
-
-/* ---------- Teclas ---------- */
-
-.pulso-cc-teclas.pulso-ct-teclas {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: var(--pulso-space-2) var(--cc-riel);
-  border-top: 1px solid var(--pulso-border);
 }
 
 /* La tabla, dentro del panel: su marco es el del panel y sus teclas van al pie. */

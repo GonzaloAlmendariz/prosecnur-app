@@ -84,7 +84,7 @@
   }
 }
 
-/* Un renglón: la tesela con el número, el nombre (hasta dos renglones, sin partir palabras) y los casos. */
+/* Un renglón: la tesela con el número, el nombre (hasta tres renglones, entero en el `title`) y los casos. */
 .pulso-cc-codigo-cab {
   display: flex;
   align-items: flex-start;
@@ -174,8 +174,11 @@
   font-weight: var(--pulso-weight-bold);
   line-height: 1.5;
   overflow-wrap: break-word;
+  hyphens: auto;
+  /* Solo se parte con guion una palabra larga ("documentación"), no cualquiera que llegue al borde. */
+  hyphenate-limit-chars: 12 6 6;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .pulso-cc-codigo-numero.pulso-input {

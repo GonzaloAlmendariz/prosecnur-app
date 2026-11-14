@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { sinMarcadores } from "./sugerenciasModulo";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ClipboardList, List } from "../../vendor/lucide-react";
+import { ArrowLeft, ClipboardList, Combine, List, MessageSquare } from "../../vendor/lucide-react";
 import { apiCodifPreguntasAbiertas, arquetipoOf, PreguntaAbierta } from "../../api/client";
-import { LoadingBlock, ErrorBlock } from "../../components/States";
+import { ErrorBlock } from "../../components/States";
 import { RespuestasCodificador } from "./RespuestasCodificador";
 import { IntegerCodificador } from "./IntegerCodificador";
 import { AgruparCategoriasCodificador } from "./AgruparCategoriasCodificador";
@@ -28,7 +28,11 @@ import { CabeceraDeCodificacion } from "./CabeceraDeCodificacion";
 import { CabeceraDePregunta } from "./codificar/CabeceraDePregunta";
 import { ListaDePreguntas } from "./codificar/ListaDePreguntas";
 import type { MarcoDeCodificar, PartesDeMesa } from "./codificar/marcoDeCodificar";
-import { ModoDeLaPregunta, useModoDeLaPregunta } from "./codificar/ModoDeLaPregunta";
+import { useModoDeLaPregunta } from "./codificar/ModoDeLaPregunta";
+import { AtajosDeCodificar } from "./codificar/AyudaDeTeclas";
+import { CargaDeCodificar, CargaDePreguntas } from "./codificar/CargaDeCodificar";
+import { useAvancesNumericos } from "./codificar/useAvancesNumericos";
+import { useVistaCodificar } from "./tabla/vistaCodificarStore";
 import { tipoResultanteActivo } from "./codificar/tipoResultante";
 import { useAvances, useCargarAvances } from "./avanceStore";
 import { estadoDeAvance, porcentajeDeAvance, type AvanceDeCodificacion } from "./avanceDeCodificacion";
@@ -149,7 +153,14 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
 
   // El avance de cada pregunta, el mismo que ven Preguntas y Aplicar (avanceStore.ts).
   useCargarAvances(data);
-  const avances = useAvances((s) => s.porPregunta);
+  const avancesDeTexto = useAvances((s) => s.porPregunta);
+  // Las numéricas se codifican por rangos: su avance sale de ellos, con la misma definición.
+  const numericas = useAvancesNumericos(marcadas);
+  const avances = useMemo(() => {
+    const todos: Record<string, { avance: AvanceDeCodificacion } | undefined> = { ...avancesDeTexto };
+    for (const [parent, avance] of Object.entries(numericas.porPregunta)) todos[parent] = { avance };
+    return todos;
+  }, [avancesDeTexto, numericas.porPregunta]);
   const codificadas = marcadas.filter((p) => {
     const a = avances[p.parent]?.avance;
     return a ? estadoDeAvance(a) === "codificada" : p.status === "completo";
@@ -178,7 +189,14 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
         />
       )}
     >
-      <PanelDeMesa zona="preguntas" titulo="Preguntas" icono={<List size={15} />} conteo={marcadas.length} etiquetaCuerpo="Preguntas para codificar">
+      <PanelDeMesa
+        zona="preguntas"
+        titulo="Preguntas"
+        icono={<List size={15} />}
+        conteo={data ? marcadas.length : undefined}
+        ocupado={!data}
+        etiquetaCuerpo="Preguntas para codificar"
+      >
         {data && marcadas.length === 0 ? (
           <EstadoVacio
             tamano="normal"
@@ -192,7 +210,9 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
             const a = avances[q.parent]?.avance;
             return a && a.casos > 0 ? { porcentaje: porcentajeDeAvance(a), codificadas: a.casosConCodigo, total: a.casos } : null;
           }} posicion={posicionLista} />
-        ) : null}
+        ) : error ? null : (
+          <CargaDePreguntas />
+        )}
       </PanelDeMesa>
       {columnas}
     </MesaDePestana>
@@ -217,7 +237,7 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
     });
   }
   if (!data) {
-    return marco({ columnas: <Panel noPadding className="pulso-cc-ancho"><LoadingBlock label="Cargando las preguntas para codificar" /></Panel> });
+    return marco({ columnas: <CargaDeCodificar rotulo="Cargando las preguntas para codificar" /> });
   }
 
   if (marcadas.length === 0) {
@@ -260,6 +280,7 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
     <CodificadorPane
       p={activePregunta}
       marco={marco}
+      onAvanceNumerico={numericas.poner}
       onPrev={gotoPrev}
       onNext={gotoNext}
       prevLabel={activeIdx > 0 ? sinEnfasis(questionLabel(marcadas[activeIdx - 1])) : ""}
@@ -275,9 +296,10 @@ function tipoDeOrigen(arq: ReturnType<typeof arquetipoOf>): TipoDePregunta {
   return "texto";
 }
 
-function CodificadorPane({ p, marco, onPrev, onNext, prevLabel, nextLabel }: {
+function CodificadorPane({ p, marco, onAvanceNumerico, onPrev, onNext, prevLabel, nextLabel }: {
   p: PreguntaAbierta;
   marco: MarcoDeCodificar;
+  onAvanceNumerico: (parent: string, avance: AvanceDeCodificacion) => void;
   onPrev: () => void;
   onNext: () => void;
   prevLabel: string;
@@ -286,12 +308,36 @@ function CodificadorPane({ p, marco, onPrev, onNext, prevLabel, nextLabel }: {
   const arq = arquetipoOf(p);
   const conModo = arq === "pareja-so" || arq === "config-so";
   const { modo, elegir } = useModoDeLaPregunta();
+  const vista = useVistaCodificar((s) => s.vista);
+  const alAvanzarNumerica = useCallback((avance: AvanceDeCodificacion) => onAvanceNumerico(p.parent, avance), [onAvanceNumerico, p.parent]);
 
-  // La pregunta sobre la lista: su columna, el tipo que sale (de sus códigos) y, en una de opción única,
-  // si se codifican sus respuestas o se agrupan sus categorías.
+  // La pregunta sobre la lista: su columna, el tipo que sale (de sus códigos) y sus acciones. En una de
+  // opción única, agrupar sus categorías es una acción de la pregunta (no un tercer conmutador): el botón
+  // lleva a la otra forma y vuelve. Los atajos solo existen donde hay lista de respuestas.
+  const agrupando = conModo && modo === "agrupar";
+  const conAtajos = arq !== "auto" && !agrupando;
+  const acciones = conModo || conAtajos ? (
+    <>
+      {conModo ? (
+        <PulsoButton
+          variant="secondary"
+          size="sm"
+          className="pulso-cc-pregunta-modo"
+          onClick={() => elegir(agrupando ? "respuestas" : "agrupar")}
+          aria-label={agrupando ? "Codificar respuestas" : "Agrupar categorías"}
+          title={agrupando ? "Volver a codificar las respuestas una por una" : "Juntar las categorías de la pregunta en una variable nueva"}
+        >
+          {agrupando ? <MessageSquare size={14} aria-hidden="true" /> : <Combine size={14} aria-hidden="true" />}
+          <span className="pulso-cc-accion-texto">{agrupando ? "Codificar respuestas" : "Agrupar categorías"}</span>
+        </PulsoButton>
+      ) : null}
+      {conAtajos ? <AtajosDeCodificar vista={vista} permiteVarios={arq === "pareja-sm"} /> : null}
+    </>
+  ) : undefined;
   const cabeceraDePregunta = (grupos: readonly Grupo[]) => (
     <div className="pulso-cc-pregunta-zona">
       <CabeceraDePregunta
+        acciones={acciones}
         codigo={p.col_efectiva || p.parent}
         tipoOrigen={tipoDeOrigen(arq)}
         resultante={tipoResultanteActivo(p, arq, grupos)}
@@ -302,7 +348,6 @@ function CodificadorPane({ p, marco, onPrev, onNext, prevLabel, nextLabel }: {
         onAnterior={onPrev}
         onSiguiente={onNext}
       />
-      {conModo ? <ModoDeLaPregunta modo={modo} onElegir={elegir} /> : null}
     </div>
   );
 
@@ -345,7 +390,7 @@ function CodificadorPane({ p, marco, onPrev, onNext, prevLabel, nextLabel }: {
       true,
     );
   }
-  if (arq === "auto") return ancha(<IntegerCodificador key={p.parent} parent={p.parent} />);
+  if (arq === "auto") return ancha(<IntegerCodificador key={p.parent} parent={p.parent} onAvance={alAvanzarNumerica} />);
   if (conModo && modo === "agrupar") return ancha(<AgruparCategoriasCodificador key={p.parent} parent={p.parent} />);
   return <RespuestasCodificador key={p.parent} parent={p.parent} marco={marco} cabeceraDePregunta={cabeceraDePregunta} />;
 }

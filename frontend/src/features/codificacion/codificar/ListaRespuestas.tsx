@@ -90,6 +90,8 @@ export function ListaRespuestas({
   const ayudaId = `${useId()}-teclas`;
   // Solo una acción del analista lleva el foco y el desplazamiento a la fila del cursor.
   const enfocarPendiente = useRef(false);
+  // Enter sobre una fila sin nada elegido la elige y abre la lista de códigos en cuanto aparece la barra.
+  const abrirTrasElegir = useRef(false);
 
   // Las cifras del número de código que se están escribiendo, y si el código se suma sin soltar la selección.
   const [cifras, setCifras] = useState("");
@@ -205,7 +207,15 @@ export function ListaRespuestas({
 
   function alTeclear(evento: KeyboardEvent<HTMLUListElement>) {
     // Solo desde el botón de una fila: dentro de una insignia o de una propuesta, las teclas son suyas.
-    if (!(evento.target as HTMLElement).closest("[data-fila-respuesta]")) return;
+    const filaConFoco = (evento.target as HTMLElement).closest<HTMLElement>("[data-fila-respuesta]");
+    if (!filaConFoco) return;
+    const clave = filaConFoco.dataset.filaRespuesta;
+    if (evento.key === "Enter" && !cifras && seleccion.claves.length === 0 && clave && !evento.shiftKey && !evento.altKey && !conModificador(evento)) {
+      evento.preventDefault();
+      abrirTrasElegir.current = true;
+      onSeleccion(seleccionar(seleccion, clave, "unica", orden));
+      return;
+    }
     const intencion = intencionDeLista(
       { key: evento.key, code: evento.code, shiftKey: evento.shiftKey, altKey: evento.altKey, modificador: conModificador(evento), repeat: evento.repeat },
       { cifras, seleccionadas: seleccion.claves.length },
@@ -252,6 +262,12 @@ export function ListaRespuestas({
     return filasElegidas[0].codigos.filter((c) => filasElegidas.every((f) => f.codigos.some((x) => x.id === c.id)));
   }, [filasElegidas]);
   const hayBarra = seleccion.claves.length > 0 && levantadas.length === 0;
+
+  useEffect(() => {
+    if (!abrirTrasElegir.current || !hayBarra) return;
+    abrirTrasElegir.current = false;
+    barra.current?.enfocar();
+  });
 
   return (
     <div className="pulso-cc-lista" data-con-barra={hayBarra ? "" : undefined}>

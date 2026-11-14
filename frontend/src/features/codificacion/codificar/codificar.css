@@ -29,6 +29,19 @@
   }
 }
 
+/* En tabla las respuestas llevan tres columnas y el libro de códigos una: la tabla se queda con más ancho. */
+@container mesa-pestana (min-width: 980px) {
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"]:has(.pulso-cc-mesa[data-vista="tabla"]) {
+    grid-template-columns: var(--cc-lado-preguntas, 280px) minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+@container mesa-pestana (min-width: 980px) and (max-width: 1299px) {
+  .pulso-codificacion-frame .pulso-mesa-pestana-marco {
+    --cc-lado-preguntas: 230px;
+  }
+}
+
 /* Lo que ocupa las dos columnas de la derecha: la numérica, agrupar categorías, un error o la carga. */
 .pulso-codificacion-frame .pulso-cc-ancho {
   display: flex;
@@ -68,15 +81,66 @@
   gap: 0;
 }
 
-/* Hasta 1100 de ventana la mesa pasa a dos columnas y la pestaña se desplaza: Respuestas toma un alto que
-   cabe en la ventana, sea cual sea la cantidad de respuestas (C2), y Códigos baja a todo el ancho. */
-@container mesa-pestana (max-width: 979px) {
-  /* Las tres columnas toman el mismo alto, sea cual sea su contenido (C2): Preguntas y Respuestas lado a
-     lado, Códigos debajo; cada una desplaza lo suyo. */
+/* Hasta 1100 de ventana (1024x600) Codificar no apila: las tres columnas siguen lado a lado, más angostas,
+   y la mesa llega al pie de la ventana. Así Códigos queda a la vista junto a las respuestas y no hay una
+   pestaña que se desplaza con listas que se desplazan dentro (C4: un dueño de scroll por lista). */
+@container mesa-pestana (min-width: 720px) and (max-width: 979px) {
+  .pulso-codificacion-frame .pulso-mesa-pestana-marco:has(> .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"]) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] {
+    flex: 1 1 auto;
+    grid-template-columns: 152px minmax(0, 1fr) 216px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* En tabla el libro de códigos es una lista de un renglón por código: cede ancho a la tabla. */
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"]:has(.pulso-cc-mesa[data-vista="tabla"]) {
+    grid-template-columns: 152px minmax(0, 1fr) 196px;
+  }
+
+  .pulso-codificacion-frame .pulso-cc-codigo.pulso-cv2-grupo {
+    padding-inline: var(--pulso-space-3);
+  }
+
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] > :nth-child(3) {
+    grid-column: auto;
+  }
+
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] > .pulso-cc-ancho {
+    grid-column: 2 / -1;
+  }
+
   .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] > .pulso-panel-de-mesa,
   .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] > .pulso-cc-ancho {
-    block-size: max(22rem, min(560px, calc(100dvh - 10rem)));
+    block-size: auto;
     max-block-size: none;
+  }
+
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] .pulso-panel-de-mesa-cuerpo {
+    overscroll-behavior: contain;
+  }
+
+  .pulso-codificacion-frame .pulso-mesa-pestana[data-qa-geometry-group="codificacion/codificar-mesa"] .pulso-panel-de-mesa > .pulso-panel-header {
+    padding-inline: var(--pulso-space-4);
+  }
+
+  .pulso-codificacion-frame .pulso-cc-codigos-cuerpo {
+    padding: var(--pulso-space-2);
+  }
+
+  .pulso-codificacion-frame .pulso-ct-libro {
+    padding: var(--pulso-space-3);
+  }
+
+  .pulso-codificacion-frame .pulso-cc-preguntas-lista {
+    padding: var(--pulso-space-1);
+  }
+
+  .pulso-codificacion-frame .pulso-cc-preguntas-fila {
+    padding: var(--pulso-space-2);
   }
 }
 
@@ -93,19 +157,16 @@
   }
 }
 
+/* Va antes que las reglas de la pregunta y del buscador: el contenedor la sube de especificidad para ganarles. */
 @container mesa-pestana (max-width: 979px) {
-  .pulso-panel-de-mesa--respuestas .pulso-cc-pregunta-zona {
-    gap: var(--pulso-space-2);
-    padding-block: var(--pulso-space-3);
+  .pulso-cc-mesa > .pulso-cc-pregunta-zona,
+  .pulso-cc-mesa > .pulso-cc-avance {
+    padding-inline: var(--pulso-space-4);
   }
 
-  .pulso-panel-de-mesa--respuestas .pulso-cc-pregunta-titulo {
-    -webkit-line-clamp: 1;
-  }
-
-  .pulso-panel-de-mesa--respuestas .pulso-cc-avance,
-  .pulso-panel-de-mesa--respuestas .pulso-cc-busca {
-    padding-block: var(--pulso-space-2);
+  .pulso-cc-mesa > .pulso-cc-busca {
+    gap: calc(var(--pulso-space-1) + 2px);
+    padding-inline: var(--pulso-space-3);
   }
 }
 
@@ -234,21 +295,51 @@
 
 /* ---------- La pregunta que se codifica (`pp-preg-cab`) ---------- */
 
+/* La pregunta y su avance forman un bloque: la línea que los cierra es la del avance (o la de la pregunta
+   cuando la mesa no lleva avance, como la numérica). */
 .pulso-cc-pregunta-zona {
+  container: cc-pregunta / inline-size;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-4) var(--pulso-space-5);
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-2);
+}
+
+.pulso-cc-pregunta-zona:not(:has(+ .pulso-cc-avance)) {
+  padding-bottom: var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* Columna, pregunta, acciones y paso en el primer renglón; el tipo debajo, alineado con la pregunta. */
 .pulso-cc-pregunta {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--pulso-space-3);
+  gap: var(--pulso-space-1) var(--pulso-space-3);
   min-width: 0;
+}
+
+.pulso-cc-pregunta > .pulso-cc-pregunta-tipo {
+  grid-column: 2 / -1;
+}
+
+.pulso-cc-pregunta-acciones {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+/* Con poco ancho los botones de la pregunta quedan en su ícono; el rótulo sigue siendo su nombre. */
+@container cc-pregunta (max-width: 620px) {
+  .pulso-cc-accion-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .pulso-cc-pregunta-codigo {
@@ -262,23 +353,17 @@
   white-space: nowrap;
 }
 
-.pulso-cc-pregunta-texto {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-1);
-  min-width: 0;
-}
-
+/* La pregunta en una línea: entera en el `title` y en la lista de la izquierda. */
 .pulso-cc-pregunta-titulo {
-  display: -webkit-box;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
+  font-size: var(--pulso-type-subtitle-size, var(--pulso-type-title-size));
   font-weight: var(--pulso-weight-bold);
-  line-height: 1.3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pulso-cc-pregunta-tipo {
@@ -292,12 +377,23 @@
 
 .pulso-cc-pieza {
   display: inline-flex;
+  flex: none;
   align-items: center;
 }
 
+/* La razón del tipo cierra el renglón: si no cabe se corta y se lee entera en su `title`. */
+.pulso-cc-pregunta > .pulso-cc-pregunta-tipo {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
 .pulso-cc-pregunta-leyenda {
+  min-width: 0;
+  overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pulso-cc-pregunta-paso {
@@ -306,30 +402,29 @@
   gap: var(--pulso-space-1);
 }
 
-.pulso-cc-modo {
-  align-self: flex-start;
-}
 
 /* ---------- Avance y buscador ---------- */
 
-/* La barra dibuja las respuestas con código; debajo van sus dos cifras, cada una con su base. */
+/* El avance cierra el bloque de la pregunta en una línea: la barra cede ancho a sus dos cifras. */
 .pulso-cc-avance {
   display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--pulso-space-2);
-  padding: var(--pulso-space-3) var(--pulso-space-5);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  padding: 0 var(--pulso-space-5) var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
 }
 
 .pulso-cc-avance > .pulso-barra-avance {
-  flex: 0 0 auto;
+  flex: 1 1 5rem;
+  min-width: 5rem;
 }
 
 .pulso-cc-avance > .pulso-cc-cifras {
   flex: 0 1 auto;
   justify-content: flex-start;
+  font-size: var(--pulso-type-caption-size);
 }
 
 /* Sin divisores: al no caber en un renglón la segunda cifra baja, y un divisor suelto al inicio sería ruido. */
@@ -342,12 +437,14 @@
   border-inline-start: 0;
 }
 
+/* Buscador, orden, "Agrupar parecidas" y guardado en una barra. */
 .pulso-cc-busca {
+  container: cc-busca / inline-size;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-5);
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-2) var(--pulso-space-5);
 }
 
 .pulso-cc-busca > .pulso-cv2-search {
@@ -463,18 +560,28 @@
   min-block-size: 32rem;
 }
 
-/* El orden y "Agrupar parecidas" de la tabla, en la fila del buscador; la fila parte en dos si no cabe. */
+/* El orden y "Agrupar parecidas" de la tabla van en la misma barra; solo si no caben, la barra parte en dos
+   y el buscador conserva el ancho de su texto de ayuda. */
 .pulso-cc-busca {
   flex-wrap: wrap;
 }
 
 .pulso-cc-busca > .pulso-cv2-search {
-  flex-basis: 12rem;
+  flex: 1 1 11rem;
+  min-width: 11rem;
 }
 
 .pulso-cc-orden {
   flex: 0 0 auto;
-  inline-size: 12rem;
+  inline-size: 11rem;
+}
+
+/* Con la barra angosta el orden se elige en la cabecera de la tabla (Respuesta, Veces), que hace lo mismo:
+   el menú cede su sitio para que buscador, "Agrupar parecidas" y guardado quepan en una línea. */
+@container cc-busca (max-width: 620px) {
+  .pulso-cc-orden {
+    display: none;
+  }
 }
 
 .pulso-cc-agrupar {

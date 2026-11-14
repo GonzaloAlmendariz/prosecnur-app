@@ -1,7 +1,46 @@
 /* Codificar, cierre de la cascada: silueta de carga, ventana baja, ventana angosta y movimiento reducido.
  * Va al final porque sus reglas ajustan las de codificar.css, lista.css y codigos.css. */
 
-/* ---------- Carga: la silueta de los dos paneles ---------- */
+/* ---------- Carga: la silueta de la pregunta, el buscador, las filas y las tarjetas ---------- */
+
+.pulso-cc-carga {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pulso-cc-carga-pregunta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--cc-riel);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.pulso-cc-carga-tipo {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-cc-carga-busca {
+  padding: var(--pulso-space-2) var(--cc-riel);
+}
+
+.pulso-cc-carga-pregunta-fila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+}
+
+.pulso-cc-carga-filas > * {
+  flex: none;
+}
 
 .pulso-cc-carga-filas {
   display: flex;
@@ -13,13 +52,33 @@
   overflow: hidden;
 }
 
-/* ---------- Ventana baja (1366x768 y menores): las teclas ceden su línea a las filas ---------- */
+/* ---------- Ventana baja (1366x768 y menores): menos aire para dejar alto a las filas ---------- */
 
-@media (max-height: 820px) {
-  .pulso-cc-teclas.pulso-ct-teclas {
+/* Ventana de 600 de alto (1024x600): la pregunta queda en un renglón y las filas ganan ese alto. El tipo de
+   la columna y el que sale siguen en la lista de preguntas y en el título de la pregunta. */
+@media (max-height: 700px) {
+  .pulso-cc-pregunta > .pulso-cc-pregunta-tipo {
     display: none;
   }
 
+  .pulso-cc-pregunta-zona {
+    padding-block: calc(var(--pulso-space-1) + 2px) var(--pulso-space-1);
+  }
+
+  .pulso-cc-pregunta-zona:not(:has(+ .pulso-cc-avance)) {
+    padding-bottom: calc(var(--pulso-space-1) + 2px);
+  }
+
+  .pulso-cc-avance {
+    padding-bottom: calc(var(--pulso-space-1) + 2px);
+  }
+
+  .pulso-cc-busca {
+    padding-block: var(--pulso-space-1);
+  }
+}
+
+@media (max-height: 820px) {
   .pulso-cc-panel-cab {
     padding-block: var(--pulso-space-1);
   }

@@ -394,7 +394,8 @@ export function TablaCodificar({
       </div>
 
       {pie ? <div className="pulso-ct-pie">{pie}</div> : null}
-      <p id={ayudaId} className="pulso-ct-teclas">
+      {/* Las teclas para el lector de pantalla (`aria-describedby` del campo); a la vista están en "Atajos". */}
+      <p id={ayudaId} className="pulso-ct-teclas pulso-sr-only">
         <span>
           <kbd>
             <ArrowUp size={11} aria-hidden="true" />
