@@ -5,7 +5,7 @@
 // códigos especiales se quedan con el libro: deciden qué códigos salen en él,
 // no el orden de una lista (que es Categorías).
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { apiAnaliticaCodebook, apiAnaliticaConfigPut } from "../../../api/client";
 import { apiAnaliticaCodigosEspeciales, type CodigoEspecialSugerido } from "../../../api/analitica";
@@ -18,7 +18,7 @@ import { useReporteRun } from "../useReporteRun";
 import { buildDataReviewDraft, buildDataReviewSectionGroups, dataReviewEffectiveOptionLabel } from "../datos/borradorDeEtiquetas";
 import { baseComunDeCasos } from "../datos/modeloDeVariables";
 import { useRevisionDeDatos } from "../datos/useRevisionDeDatos";
-import { CodigosEspeciales } from "../libro/CodigosEspeciales";
+import { CodigosEspeciales, PLAZO_LECTURA_LENTA_MS } from "../libro/CodigosEspeciales";
 import { seccionesDelLibro } from "../libro/modeloDelLibro";
 import { PanelDelLibro, type FormatoDelLibro } from "../libro/PanelDelLibro";
 import { SeConstruyeCon } from "../libro/SeConstruyeCon";
@@ -41,14 +41,8 @@ export function EntregaDelLibro({ fuente }: { fuente: ReactNode }) {
 
   // Sugerencias del estudio, no una lista fija: los códigos especiales que traen
   // los instrumentos, con su etiqueta, más los ya marcados.
-  const [sugeridos, setSugeridos] = useState<CodigoEspecialSugerido[] | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    apiAnaliticaCodigosEspeciales()
-      .then((c) => { if (vivo) setSugeridos(c); })
-      .catch(() => { if (vivo) setSugeridos([]); });
-    return () => { vivo = false; };
-  }, []);
+  const lecturaCodigos = useLecturaDeCodigos(revision.cargando);
+  const sugeridos = lecturaCodigos.estado === "listo" ? lecturaCodigos.sugeridos : null;
 
   const codes = config.codebook.codigos_solo_si_presentes;
   const codigos = opcionesCodigosEspeciales(sugeridos ?? [], codes);
@@ -137,8 +131,62 @@ export function EntregaDelLibro({ fuente }: { fuente: ReactNode }) {
             { clave: "pdf", formato: "pdf", nombre: "Libro de códigos en PDF", run: runPdf, estado: estadoLibro },
           ]}
         />
-        <CodigosEspeciales opciones={codigos} leyendo={sugeridos === null} onAlternar={alternarCodigo} />
+        <CodigosEspeciales
+          opciones={codigos}
+          lectura={lecturaCodigos}
+          onReleer={lecturaCodigos.releer}
+          onAlternar={alternarCodigo}
+        />
       </PilaDeMesa>
     </>
   );
+}
+
+export type LecturaDeCodigos =
+  | { estado: "leyendo"; lenta: boolean; releer: () => void }
+  | { estado: "error"; detalle: string; releer: () => void }
+  | { estado: "listo"; sugeridos: CodigoEspecialSugerido[]; sinConteo: boolean; releer: () => void };
+
+// Lectura de los códigos especiales del estudio. Nunca queda en "leyendo" sin salida:
+// pasado el plazo lo dice, si falla guarda la causa, y "releer" la repite. El conteo por
+// pregunta sale de la base que Analítica ya preparó; si llegó sin él porque la base aún se
+// estaba preparando, se relee una vez cuando termina la lectura de las variables.
+export function useLecturaDeCodigos(variablesCargando: boolean): LecturaDeCodigos {
+  const [vuelta, setVuelta] = useState(0);
+  const [estado, setEstado] = useState<
+    | { estado: "leyendo"; lenta: boolean }
+    | { estado: "error"; detalle: string }
+    | { estado: "listo"; sugeridos: CodigoEspecialSugerido[]; sinConteo: boolean }
+  >({ estado: "leyendo", lenta: false });
+  const releidaTrasPreparar = useRef(false);
+
+  useEffect(() => {
+    let vivo = true;
+    setEstado({ estado: "leyendo", lenta: false });
+    const plazo = window.setTimeout(() => {
+      if (vivo) setEstado((e) => (e.estado === "leyendo" ? { estado: "leyendo", lenta: true } : e));
+    }, PLAZO_LECTURA_LENTA_MS);
+    apiAnaliticaCodigosEspeciales()
+      .then((c) => {
+        if (!vivo) return;
+        // El motor manda `por_base` en todos los códigos o en ninguno ("sin_preparar").
+        setEstado({ estado: "listo", sugeridos: c, sinConteo: c.length > 0 && c.every((x) => !x.por_base) });
+      })
+      .catch((e: unknown) => {
+        if (vivo) setEstado({ estado: "error", detalle: e instanceof Error ? e.message : String(e) });
+      })
+      .finally(() => window.clearTimeout(plazo));
+    return () => { vivo = false; window.clearTimeout(plazo); };
+  }, [vuelta]);
+
+  const sinConteo = estado.estado === "listo" && estado.sinConteo;
+  useEffect(() => {
+    if (sinConteo && !variablesCargando && !releidaTrasPreparar.current) {
+      releidaTrasPreparar.current = true;
+      setVuelta((v) => v + 1);
+    }
+  }, [sinConteo, variablesCargando]);
+
+  const releer = () => setVuelta((v) => v + 1);
+  return { ...estado, releer };
 }

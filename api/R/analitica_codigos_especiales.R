@@ -99,3 +99,46 @@ analitica_codigos_especiales_uso <- function(insts, datas, codigos) {
   }
   out
 }
+
+# Fuentes por base que la sesión ya preparó para Analítica
+# (`.analitica_prepare_and_cache`), si corresponden a la fuente vigente; NULL
+# si no hay. No prepara ni normaliza nada: el conteo de códigos especiales no
+# justifica rehacer la lectura de todas las bases en cada llamada (A2, segunda
+# pasada 2026-11-14: `.load_rp_sources` tardaba lo bastante para dejar el panel
+# en "Revisando" detrás de la cola de Plumber).
+#
+# Se aplica el contrato analítico del instrumento (campos excluidos) como en
+# `.load_rp_sources`. No se agrega la caracterización de la madre a las bases
+# hija repeat: cada pregunta se cuenta en la base donde vive.
+.analitica_fuentes_en_cache <- function(sid) {
+  s <- session_get(sid, required = FALSE)
+  if (is.null(s)) return(NULL)
+  fuente <- .analitica_effective_source(s, .analitica_get_config(sid))
+  if (!isTRUE(.analitica_cached_source_matches(s, .analitica_source_cache_key(sid, fuente)))) return(NULL)
+  datas <- s$analitica_rp_data_sources %||% list()
+  insts <- s$analitica_rp_inst_sources %||% list()
+  bases <- intersect(names(datas), names(insts))
+  if (!length(bases)) return(NULL)
+  contratadas <- instrument_analysis_apply_sources(s, datas[bases], insts[bases])
+  list(inst_sources = contratadas$inst_sources, data_sources = contratadas$data_sources)
+}
+
+#' Respuesta de GET /api/analitica/codigos-especiales.
+#'
+#' `conteo` declara de dónde sale el uso por base: `por_base` (de las fuentes
+#' preparadas; cada código trae `por_base`), `sin_preparar` (la sesión aún no
+#' preparó la base de Analítica; los códigos van sin conteo) o `sin_codigos`.
+#' @keywords internal
+analitica_codigos_especiales_respuesta <- function(sid) {
+  cods <- analitica_codigos_especiales(.analitica_insts_del_estudio(sid))
+  if (!length(cods)) return(list(ok = TRUE, codigos = list(), conteo = "sin_codigos"))
+  src <- .analitica_fuentes_en_cache(sid)
+  if (is.null(src)) return(list(ok = TRUE, codigos = cods, conteo = "sin_preparar"))
+  uso <- analitica_codigos_especiales_uso(src$inst_sources, src$data_sources,
+                                          vapply(cods, `[[`, "", "codigo"))
+  cods <- lapply(cods, function(c) {
+    c$por_base <- lapply(names(uso[[c$codigo]]), function(b) c(list(base = b), uso[[c$codigo]][[b]]))
+    c
+  })
+  list(ok = TRUE, codigos = cods, conteo = "por_base")
+}

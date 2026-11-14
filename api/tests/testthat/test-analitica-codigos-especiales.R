@@ -45,3 +45,72 @@ test_that("cuenta por base en cuántas preguntas se ofrece cada código y en cu�
   # Sin data: sin conteo.
   expect_identical(analitica_codigos_especiales_uso(list(b = inst), list(), "99")[["99"]][["b"]]$n_con_casos, NA_integer_)
 })
+
+# A2 (segunda pasada, 2026-11-14): el endpoint contaba `por_base` con
+# `.load_rp_sources()`, que vuelve a normalizar todas las fuentes en cada
+# llamada. El conteo sale ahora de las fuentes que la sesión ya preparó; sin
+# ellas, responde sin conteo y lo declara en `conteo`.
+
+.ce_llamar <- function(sid) {
+  pr <- mount_analitica_codigos_especiales(plumber::pr_set_serializer(plumber::pr(), .api_serializer()))
+  req <- new.env()
+  req$REQUEST_METHOD <- "GET"
+  req$PATH_INFO <- "/api/analitica/codigos-especiales"
+  req$QUERY_STRING <- ""
+  req$HTTP_X_PULSO_SESSION <- sid
+  req$rook.input <- list(read_lines = function() character(0), read = function(...) raw(0),
+                         rewind = function() invisible(NULL))
+  res <- pr$call(req)
+  list(status = res$status, body = jsonlite::fromJSON(res$body, simplifyVector = FALSE))
+}
+
+.ce_sesion <- function(con_cache) {
+  sid <- session_create()
+  inst <- list(
+    choices = data.frame(list_name = c("sn", "sn", "sn"), name = c("1", "2", "99"),
+                         label = c("Sí", "No", "No responde"), stringsAsFactors = FALSE),
+    orders_list = list(p1 = list(names = c("1", "2", "99")), p2 = list(names = c("1", "2", "99"))))
+  df <- data.frame(p1 = c("1", "99"), p2 = c("1", "2"), stringsAsFactors = FALSE)
+  session_set_cache(sid, "analitica_rp_inst", inst)
+  if (con_cache) {
+    session_set_cache(sid, "analitica_rp_inst_sources", list(default = inst))
+    session_set_cache(sid, "analitica_rp_data_sources", list(default = df))
+    s <- session_get(sid)
+    fuente <- .analitica_effective_source(s, .analitica_get_config(sid))
+    session_set_cache(sid, "analitica_fuente", .analitica_source_cache_key(sid, fuente))
+  }
+  sid
+}
+
+test_that("con fuentes preparadas en la sesión cuenta por base sin volver a normalizarlas", {
+  sid <- .ce_sesion(con_cache = TRUE)
+  local_mocked_bindings(.load_rp_sources = function(...) stop("no debe recalcular las fuentes"))
+  r <- .ce_llamar(sid)
+  expect_identical(r$status, 200L)
+  expect_identical(r$body$conteo, "por_base")
+  c99 <- r$body$codigos[[1]]
+  expect_identical(c99$codigo, "99")
+  expect_false(is.null(c99$por_base))
+  expect_identical(c99$por_base[[1]]$base, "default")
+  expect_identical(c99$por_base[[1]]$n_preguntas, 2L)
+  expect_identical(c99$por_base[[1]]$n_con_casos, 1L)
+})
+
+test_that("sin fuentes preparadas responde los códigos sin conteo y lo declara", {
+  sid <- .ce_sesion(con_cache = FALSE)
+  local_mocked_bindings(.load_rp_sources = function(...) stop("no debe recalcular las fuentes"))
+  r <- .ce_llamar(sid)
+  expect_identical(r$status, 200L)
+  expect_identical(r$body$conteo, "sin_preparar")
+  expect_identical(vapply(r$body$codigos, `[[`, "", "codigo"), "99")
+  expect_null(r$body$codigos[[1]]$por_base)
+})
+
+test_that("una caché de otra fuente no se usa para contar", {
+  sid <- .ce_sesion(con_cache = TRUE)
+  session_set_cache(sid, "analitica_fuente", "otra-fuente")
+  local_mocked_bindings(.load_rp_sources = function(...) stop("no debe recalcular las fuentes"))
+  r <- .ce_llamar(sid)
+  expect_identical(r$body$conteo, "sin_preparar")
+  expect_null(r$body$codigos[[1]]$por_base)
+})
