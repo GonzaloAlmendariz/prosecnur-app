@@ -13,6 +13,8 @@ import type {
   FrecuenciasPreviewTabla,
 } from "../../../api/analitica";
 import { formatoConteo, formatoConteoDe, formatoDecimal } from "../../../lib/formatoNumero";
+import { esMetadato } from "../../carga/mapaBasesModel";
+import type { ModoDeCifras } from "./vistaDeTablasStore";
 
 /** Cuántas tablas se piden de entrada y cuántas más cada vez. */
 export const TABLAS_POR_PEDIDO = 50;
@@ -107,16 +109,22 @@ export function textoDeBase(base: FrecuenciasPreviewTabla["base"]): string | und
 }
 
 /**
- * Lo que dice el porcentaje de la tabla, bajo su título: sobre quiénes se
- * calcula (el denominador del servicio) y si va ponderado. La numérica dice
- * que es un resumen y qué va ponderado.
+ * Lo que dicen las cifras de la tabla, bajo su título, según lo que se lee
+ * (el conmutador de cifras): los casos, el porcentaje y sobre quiénes se
+ * calcula (el denominador del servicio), o los dos, y si va ponderado. La
+ * numérica dice que es un resumen y qué va ponderado.
  */
-export function textoDelPorcentaje(tabla: FrecuenciasPreviewTabla, ponderado: boolean): string {
+export function textoDelPorcentaje(tabla: FrecuenciasPreviewTabla, ponderado: boolean, cifras: ModoDeCifras = "porcentaje"): string {
   if (tabla.tipo === "numerica") return ponderado ? "Resumen numérico; los estadísticos van ponderados." : "Resumen numérico.";
-  const sobre = tabla.base.denominador === "marcaron_alguna_opcion"
+  const multiple = tabla.base.denominador === "marcaron_alguna_opcion";
+  const casos = cabeceraDeCasos(ponderado);
+  if (cifras === "casos") return `${casos} por ${multiple ? "opción" : "respuesta"}.`;
+  const sobre = multiple
     ? "sobre quienes marcaron alguna opción; las opciones suman más de 100"
     : "sobre quienes respondieron";
-  return `Porcentaje${ponderado ? " ponderado" : ""} ${sobre}.`;
+  const porcentaje = `porcentaje${ponderado ? " ponderado" : ""} ${sobre}`;
+  if (cifras === "ambos") return `${casos} y ${porcentaje}.`;
+  return `P${porcentaje.slice(1)}.`;
 }
 
 /** El rótulo de la fila de total: en la múltiple dice quiénes forman el 100 %. */
@@ -132,6 +140,50 @@ export function cabeceraDeCasos(ponderado: boolean): string {
 /** El código que se lee junto a la tabla: el de la pregunta, no el de su recodificación. */
 export function codigoDeLaTabla(tabla: FrecuenciasPreviewTabla): string {
   return tabla.variable_origen ?? tabla.variable;
+}
+
+/**
+ * La tabla es de una recodificación: su variable no es la pregunta que
+ * recodifica. Se lee con el código de la pregunta y el distintivo
+ * "recodificada", para no confundirla con la original.
+ */
+export function esRecodificada(tabla: Pick<FrecuenciasPreviewTabla, "variable" | "variable_origen">): boolean {
+  return tabla.variable_origen !== null && tabla.variable_origen !== tabla.variable;
+}
+
+const DICE_RECODIFICADA = /\s*\(recodificad[ao]\)\s*$/i;
+
+/** La pregunta ya termina en "(Recodificada)", como la rotula el motor. */
+export function etiquetaDiceRecodificada(etiqueta: string): boolean {
+  return DICE_RECODIFICADA.test(etiqueta);
+}
+
+/** La pregunta sin el "(Recodificada)" final: en la lista lo dice el distintivo. */
+export function etiquetaSinRecodificada(etiqueta: string): string {
+  const sin = etiqueta.replace(DICE_RECODIFICADA, "");
+  return sin || etiqueta;
+}
+
+/**
+ * Una tabla en la que todos los que respondieron dieron la misma respuesta
+ * (un control del levantamiento: "¿entrevista real o prueba?", "¿dio su
+ * consentimiento?"). No dice nada de la población.
+ */
+function sinVariacion(tabla: FrecuenciasPreviewTabla): boolean {
+  if (tabla.tipo !== "unica") return false;
+  const conCasos = tabla.filas.filter((f) => !f.especial && f.n > 0);
+  return conCasos.length <= 1;
+}
+
+/**
+ * La tabla con que abre Frecuencias sin pregunta en la dirección: la primera
+ * sustantiva. Se saltan los metadatos del levantamiento (la misma marca que
+ * usa Carga, `esMetadato`), las tablas sin datos y las de opción única en las
+ * que todos dieron la misma respuesta. Si ninguna pasa, la primera.
+ */
+export function primeraSustantiva(tablas: readonly FrecuenciasPreviewTabla[]): string | null {
+  const sustantiva = tablas.find((t) => !t.sin_datos && !esMetadato({ name: codigoDeLaTabla(t) }) && !sinVariacion(t));
+  return (sustantiva ?? tablas[0])?.variable ?? null;
 }
 
 /** La tabla corresponde a la variable pedida, por su nombre o por el de la pregunta que recodifica. */
@@ -191,6 +243,17 @@ export function tienePie(preview: FrecuenciasPreview, sinTabla: readonly Frecuen
  */
 export function dicePorBase(preview: FrecuenciasPreview, releyendo: boolean): boolean {
   return !releyendo && preview.base.n_bases > 1;
+}
+
+/**
+ * De qué base es la vista previa, con el nombre que ve el usuario (su alias o
+ * el título de su fuente). Una base sin nombre propio solo tiene el
+ * identificador del motor ("default"): no se muestra, la base es la activa del
+ * selector.
+ */
+export function textoDeLaBase(base: string, etiquetaDeBase: (base: string) => string): string {
+  const nombre = etiquetaDeBase(base).trim();
+  return nombre && nombre !== base ? `Vista previa de la base "${nombre}".` : "Vista previa de la base activa.";
 }
 
 /**

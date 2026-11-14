@@ -269,6 +269,51 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     expect(enLista("q99")?.getAttribute("aria-current")).toBe("true");
   });
 
+  it("recortada: la píldora dice cuántas de las del archivo, cambia al filtrar y al pie de la lista se piden más", async () => {
+    api.preview.mockImplementation(async () => respuestaRecortada(3, 120));
+    await montar();
+    const pildora = () => host.querySelector(".tablas-panel--preguntas .tablas-conteo")?.textContent;
+    // 3 de la hoja y q99 del formulario (hijos no lleva tabla) de las 120 del archivo.
+    expect(pildora()).toBe("4 de 120");
+    expect(boton("Mostrar 50 más")).toBeDefined();
+    const buscador = host.querySelector<HTMLInputElement>('input[type="search"]');
+    if (!buscador) throw new Error("Sin buscador");
+    await act(async () => {
+      const fijar = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      fijar?.call(buscador, "ingresos");
+      buscador.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(pildora()).toBe("1 de 120");
+    // Filtrando, el botón no se ofrece: pediría tablas que el filtro no muestra.
+    expect(boton("Mostrar 50 más")).toBeUndefined();
+    await act(async () => {
+      const fijar = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      fijar?.call(buscador, "");
+      buscador.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await pulsar("Mostrar 50 más");
+    await esperar();
+    expect(api.preview).toHaveBeenLastCalledWith({ limite: 100 });
+  });
+
+  it("sin pregunta en la dirección abre en la primera sustantiva, no en un control del levantamiento", async () => {
+    const r = respuestaReal();
+    // Como test_real del estudio telefónico: todos dieron la misma respuesta.
+    const control = {
+      ...r.tablas[1], variable: "test_real", variable_origen: null, etiqueta: "¿Entrevista real o prueba?",
+      filas: [
+        { codigo: "1", etiqueta: "Entrevista real", n: 413, pct: 1, especial: false },
+        { codigo: "2", etiqueta: "Prueba", n: 0, pct: 0, especial: false },
+      ],
+    };
+    api.preview.mockImplementation(async () => ({ ...r, tablas: [control, ...r.tablas] }));
+    await montar();
+    expect(enLista("test_real")).toBeDefined();
+    expect(grupo("test_real")).toBeNull();
+    expect(grupo("E1_age")).not.toBeNull();
+    expect(enLista("E1_age")?.getAttribute("aria-current")).toBe("true");
+  });
+
   it("la pregunta de la dirección que la hoja no trae se pide aparte y es la que se ve", async () => {
     api.preview.mockImplementation(async (entrada) => (entrada?.variables ? respuestaDeUna("q99", "Ingresos del hogar") : respuestaRecortada(3, 120)));
     await montar("?pestana=frecuencias&foco=q99");

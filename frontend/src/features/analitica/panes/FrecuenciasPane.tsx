@@ -24,7 +24,7 @@ import { useEtiquetaDeBase } from "../tablas/useEtiquetaDeBase";
 import { useLecturaPorBase } from "../tablas/useLecturaPorBase";
 import { useVistaPreviaDeFrecuencias } from "../tablas/useVistaPreviaDeFrecuencias";
 import { VistaPreviaDeFrecuencias } from "../tablas/VistaPreviaDeFrecuencias";
-import { codigoDeLaTabla } from "../tablas/vistaPreviaModelo";
+import { codigoDeLaTabla, primeraSustantiva, rotuloMostrarMas, siguienteLimite } from "../tablas/vistaPreviaModelo";
 import { useReporteRun } from "../useReporteRun";
 
 // FrecuenciasPane: el archivo de frecuencias, en tres columnas como el
@@ -83,7 +83,14 @@ export function FrecuenciasPane({ encabezado = encabezadoDelCatalogo("frecuencia
     () => (preview ? gruposDePreguntas(preview.tablas, codigoDeLaTabla, conTabla, preview.recortado) : []),
     [preview, conTabla],
   );
-  const elegida = preguntaQueSeVe(foco, grupos);
+  // Sin pregunta en la dirección, abre en la primera sustantiva, no en un control del levantamiento.
+  const primera = useMemo(() => (preview ? primeraSustantiva(preview.tablas) : null), [preview]);
+  const elegida = preguntaQueSeVe(foco, grupos, primera);
+  // La lista viene cortada: al final, el botón que pide las siguientes.
+  const siguiente = preview?.recortado ? siguienteLimite(vista.limite, preview.total_variables) : null;
+  const mas = siguiente !== null && vista.mostrarMas && preview
+    ? { rotulo: rotuloMostrarMas(vista.limite, siguiente, preview.total_variables), cargando: vista.hoja.fase === "leyendo", onMostrar: vista.mostrarMas }
+    : undefined;
   const soltarFoco = useCallback(() => elegir(null), [elegir]);
   const bloqueo = motivoSinGenerar(vista.hoja, resumen, vista);
   // Con varias bases, el archivo trae uno por base: cada uno se nombra por la etiqueta de su base.
@@ -116,6 +123,9 @@ export function FrecuenciasPane({ encabezado = encabezadoDelCatalogo("frecuencia
           leyendo={(vista.hoja.fase !== "error" && vista.hoja.datos === null)
             || (Boolean(preview?.recortado) && variables.datos === null && variables.fase !== "error")}
           sinLeer={vista.hoja.fase === "error"}
+          // Con la hoja completa la lista tiene todas; cortada, la píldora dice cuántas de las del archivo.
+          total={preview?.recortado ? preview.total_variables : undefined}
+          mas={mas}
           onElegir={elegir}
           pie={hayPreguntasFuera(resumen, secciones.length, excluidas.length)
             ? <PieDePreguntas resumen={resumen} seccionesDeclaradas={secciones.length} excluidas={excluidas.length} />

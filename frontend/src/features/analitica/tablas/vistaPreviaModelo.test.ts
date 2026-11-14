@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { FrecuenciasPreviewTabla } from "../../../api/analitica";
+
 import { numerica, respuestaReal, respuestaRecortada, respuestaSinPesos, respuestaVacia, tablaReal } from "./ejemploDeVistaPrevia.test-util";
 import { siguienteVersionGuardada } from "./useConfigGuardada";
 import {
   avisosDelMotor, cabeceraDeCasos, causaDelArchivoVacio, causaSinTabla, codigoDeLaTabla, esLaVariable, partesDeBase,
-  esConteoDeCasos, ponderacionSinAplicar, porcentajeDeBase, rotuloDelTotal, rotuloDeFuente, rotuloMostrarMas, seccionesDeLaHoja,
-  siguienteLimite, textoCasos, textoDeBase, textoDelRecorte, textoEstadistico, textoPorcentaje, tienePie,
+  esConteoDeCasos, esRecodificada, etiquetaDiceRecodificada, etiquetaSinRecodificada, ponderacionSinAplicar, porcentajeDeBase, primeraSustantiva, rotuloDelTotal, rotuloDeFuente, rotuloMostrarMas, seccionesDeLaHoja,
+  siguienteLimite, textoCasos, textoDeBase, textoDeLaBase, textoDelRecorte, textoEstadistico, textoPorcentaje, tienePie,
 } from "./vistaPreviaModelo";
 import { DEFAULT_CONFIG } from "../store";
 
@@ -131,6 +133,54 @@ describe("rótulos de lo que el servicio entrega como valor interno", () => {
     expect(esLaVariable(t, "M4_employment")).toBe(true);
     expect(esLaVariable(t, "M4_employment_recod")).toBe(true);
     expect(esLaVariable(t, "E1_age")).toBe(false);
+  });
+});
+
+describe("la pregunta con que abre Frecuencias", () => {
+  const unica = (variable: string, filas: Array<[string, number]>, extra: Partial<FrecuenciasPreviewTabla> = {}): FrecuenciasPreviewTabla => ({
+    ...respuestaReal().tablas[1], variable, variable_origen: null, tipo: "unica", sin_datos: false,
+    filas: filas.map(([etiqueta, n], i) => ({ codigo: String(i + 1), etiqueta, n, pct: null, especial: false })),
+    ...extra,
+  });
+
+  it("salta los controles del levantamiento: una única en la que todos dieron la misma respuesta", () => {
+    // Como test_real del estudio telefónico: "Entrevista real" 413 y "Prueba" 0.
+    const control = unica("test_real", [["Entrevista real", 413], ["Prueba", 0]]);
+    const sustantiva = unica("P1", [["Sí", 200], ["No", 213]]);
+    expect(primeraSustantiva([control, sustantiva])).toBe("P1");
+  });
+
+  it("salta los metadatos con la marca de Carga, y las tablas sin datos", () => {
+    const consentimiento = unica("consentimiento", [["Sí", 300], ["No", 13]]);
+    const vacia = unica("P0", [["Sí", 0]], { sin_datos: true });
+    const sustantiva = unica("P1", [["Sí", 200], ["No", 213]]);
+    expect(primeraSustantiva([consentimiento, vacia, sustantiva])).toBe("P1");
+  });
+
+  it("la numérica y la múltiple cuentan como sustantivas; si ninguna pasa, la primera", () => {
+    expect(primeraSustantiva([unica("test_real", [["Real", 9]]), numerica()])).toBe("E1_age");
+    expect(primeraSustantiva([unica("test_real", [["Real", 9]])])).toBe("test_real");
+    expect(primeraSustantiva([])).toBeNull();
+  });
+});
+
+describe("la recodificada", () => {
+  it("se reconoce por su variable de origen; su pregunta pierde el (Recodificada) final en la lista", () => {
+    expect(esRecodificada({ variable: "HACC02_recod", variable_origen: "HACC02" })).toBe(true);
+    expect(esRecodificada({ variable: "HACC02", variable_origen: null })).toBe(false);
+    expect(esRecodificada({ variable: "HACC02", variable_origen: "HACC02" })).toBe(false);
+    expect(etiquetaDiceRecodificada("¿Motivo? (Recodificada)")).toBe(true);
+    expect(etiquetaSinRecodificada("¿Motivo? (Recodificada)")).toBe("¿Motivo?");
+    expect(etiquetaSinRecodificada("¿Motivo?")).toBe("¿Motivo?");
+    expect(etiquetaSinRecodificada("(Recodificada)")).toBe("(Recodificada)");
+  });
+});
+
+describe("de qué base es la vista previa", () => {
+  it("con nombre propio, el nombre; sin él, nunca el identificador del motor", () => {
+    expect(textoDeLaBase("b2", () => "Seguimiento")).toBe('Vista previa de la base "Seguimiento".');
+    expect(textoDeLaBase("default", (b) => b)).toBe("Vista previa de la base activa.");
+    expect(textoDeLaBase("default", () => "  ")).toBe("Vista previa de la base activa.");
   });
 });
 

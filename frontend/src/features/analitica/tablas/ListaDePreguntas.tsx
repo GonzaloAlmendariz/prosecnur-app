@@ -9,14 +9,21 @@
 
 import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { ListTree, Search } from "../../../vendor/lucide-react";
 import { PanelDeZona } from "./PanelDeZona";
-import { anchoDeCodigos, contarPreguntas, esLaElegida, filtrarPreguntas, hayCodigosLargos, type GrupoDePreguntas } from "./preguntasModelo";
+import { etiquetaSinRecodificada } from "./vistaPreviaModelo";
+import {
+  anchoDeCodigos, conteoDeLaLista, contarPreguntas, esLaElegida, filtrarPreguntas, hayCodigosLargos, nombreDeSeccion, type GrupoDePreguntas,
+} from "./preguntasModelo";
 
-export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = false, vacio = null, onElegir, pie }: {
+/** Pedir más preguntas al servicio cuando la lista viene cortada. */
+export type MasPreguntas = { rotulo: string; cargando: boolean; onMostrar: () => void };
+
+export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = false, vacio = null, total, mas, onElegir, pie }: {
   pestana: "frecuencias" | "cruces";
   grupos: readonly GrupoDePreguntas[];
   /** La pregunta cuya tabla se ve. */
@@ -27,6 +34,10 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
   sinLeer?: boolean;
   /** El vacío propio cuando el archivo no trae preguntas (Cruces sin variables de cruce); sin él, "Sin preguntas en el archivo". */
   vacio?: { titulo: string; descripcion: string } | null;
+  /** Cuántas preguntas tiene el archivo; con la lista cortada o filtrada, la píldora dice "50 de 171". */
+  total?: number;
+  /** La lista viene cortada: el botón que pide las siguientes, al final de la lista. */
+  mas?: MasPreguntas;
   onElegir: (variable: string) => void;
   /** Los enlaces a donde se decide qué entra al archivo. */
   pie?: ReactNode;
@@ -35,7 +46,8 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
   const lista = useRef<HTMLDivElement>(null);
   const idBuscador = useId();
   const visibles = useMemo(() => filtrarPreguntas(grupos, consulta), [grupos, consulta]);
-  const total = contarPreguntas(grupos);
+  const enLista = contarPreguntas(grupos);
+  const delArchivo = Math.max(total ?? enLista, enLista);
   // La columna del código mide lo que el código más largo, con un tope: los códigos quedan alineados.
   const estilo = { "--tablas-codigo-ancho": anchoDeCodigos(grupos) } as CSSProperties;
 
@@ -58,7 +70,7 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
     <PanelDeZona
       zona="preguntas"
       titulo="Preguntas"
-      conteo={leyendo ? undefined : total}
+      conteo={leyendo ? undefined : conteoDeLaLista(contarPreguntas(visibles), delArchivo)}
       icono={<ListTree size={16} aria-hidden="true" />}
       pie={pie}
     >
@@ -80,8 +92,8 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
       {!leyendo && !sinLeer && visibles.length === 0 ? (
         <EstadoVacio
           icono={<Search size={16} />}
-          titulo={total === 0 ? (vacio?.titulo ?? "Sin preguntas en el archivo") : "Ninguna pregunta coincide"}
-          descripcion={total === 0 ? vacio?.descripcion : `Nada con "${consulta.trim()}" en la pregunta ni en el código.`}
+          titulo={enLista === 0 ? (vacio?.titulo ?? "Sin preguntas en el archivo") : "Ninguna pregunta coincide"}
+          descripcion={enLista === 0 ? vacio?.descripcion : `Nada con "${consulta.trim()}" en la pregunta ni en el código.`}
         />
       ) : null}
       {!leyendo && visibles.length > 0 ? (
@@ -97,22 +109,27 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
             data-qa-geometry-contract="intrinsic"
           >
             {visibles.map((g) => (
-              <section key={g.clave} className="tablas-preguntas-grupo" aria-label={g.nombre || "Sin sección"}>
-                {g.nombre ? <h4 className="tablas-preguntas-seccion">{g.nombre}</h4> : null}
+              <section key={g.clave} className="tablas-preguntas-grupo" aria-label={nombreDeSeccion(g.nombre) || "Sin sección"}>
+                {g.nombre ? <h4 className="tablas-preguntas-seccion">{nombreDeSeccion(g.nombre)}</h4> : null}
                 <ul className="tablas-preguntas-lista">
                   {g.preguntas.map((p) => {
-                    const actual = esLaElegida(p, elegida);
+                    const actual = esLaElegida(p, elegida, grupos);
                     return (
                       <li key={p.variable}>
                         <button
                           type="button"
                           className="tablas-pregunta"
                           aria-current={actual ? "true" : undefined}
-                          title={p.codigo === p.etiqueta ? p.etiqueta : `${p.codigo}: ${p.etiqueta}`}
+                          title={p.codigo === p.etiqueta ? p.etiqueta : `${p.codigo}${p.recodificada ? ` recodificada: ${etiquetaSinRecodificada(p.etiqueta)}` : `: ${p.etiqueta}`}`}
                           onClick={() => onElegir(p.variable)}
                         >
-                          {p.codigo !== p.etiqueta ? <code className="tablas-pregunta-codigo">{p.codigo}</code> : null}
-                          <span className="tablas-pregunta-etiqueta">{p.etiqueta}</span>
+                          {p.codigo !== p.etiqueta ? (
+                            <code className="tablas-pregunta-codigo">
+                              {p.codigo}
+                              {p.recodificada ? <span className="tablas-recodificada">recodificada</span> : null}
+                            </code>
+                          ) : null}
+                          <span className="tablas-pregunta-etiqueta">{p.recodificada ? etiquetaSinRecodificada(p.etiqueta) : p.etiqueta}</span>
                         </button>
                       </li>
                     );
@@ -121,6 +138,14 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
               </section>
             ))}
           </div>
+          {/* Solo si la lista está cortada: completada con el formulario, ya tiene todas. */}
+          {mas && enLista < delArchivo && !consulta.trim() ? (
+            <div className="tablas-preguntas-mas">
+              <PulsoButton variant="secondary" size="sm" onClick={mas.onMostrar} disabled={mas.cargando} aria-busy={mas.cargando || undefined}>
+                {mas.rotulo}
+              </PulsoButton>
+            </div>
+          ) : null}
         </nav>
       ) : null}
     </PanelDeZona>

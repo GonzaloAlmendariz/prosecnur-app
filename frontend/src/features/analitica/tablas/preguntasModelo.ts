@@ -8,6 +8,8 @@
 // variables del formulario, sin sección, porque el servicio todavía no dijo en
 // cuál van: se agrupan aparte y su tabla se pide al elegirlas.
 
+import { formatoConteo } from "../../../lib/formatoNumero";
+
 /** Una pregunta de la lista: su nombre en la base, el código que se lee y su pregunta. */
 export type PreguntaDeLaLista = {
   /** La variable que se pide y se escribe en `foco`. */
@@ -15,6 +17,8 @@ export type PreguntaDeLaLista = {
   /** El código que se lee junto a la pregunta: el de la pregunta, no el de su recodificación. */
   codigo: string;
   etiqueta: string;
+  /** La tabla es de una recodificación: se lee con el código de la pregunta y el distintivo "recodificada". */
+  recodificada?: true;
 };
 
 export type GrupoDePreguntas = {
@@ -43,13 +47,16 @@ export function gruposDePreguntas<T extends TablaDeLaHoja>(
   recortada = false,
 ): GrupoDePreguntas[] {
   const grupos: GrupoDePreguntas[] = [];
+  // Las variables con tabla en la hoja, y los códigos que ya se leen (para no repetir una del catálogo).
   const vistas = new Set<string>();
+  const codigos = new Set<string>();
   for (const tabla of tablas) {
     const codigo = codigoDe(tabla);
     if (vistas.has(tabla.variable)) continue;
     vistas.add(tabla.variable);
-    vistas.add(codigo);
-    const pregunta = { variable: tabla.variable, codigo, etiqueta: tabla.etiqueta || codigo };
+    codigos.add(codigo);
+    const pregunta: PreguntaDeLaLista = { variable: tabla.variable, codigo, etiqueta: tabla.etiqueta || codigo };
+    if (codigo !== tabla.variable) pregunta.recodificada = true;
     const ultimo = grupos[grupos.length - 1];
     if (ultimo && ultimo.nombre === tabla.seccion.nombre) {
       ultimo.preguntas.push(pregunta);
@@ -59,7 +66,7 @@ export function gruposDePreguntas<T extends TablaDeLaHoja>(
   }
   if (recortada) {
     const resto = catalogo
-      .filter((v) => !vistas.has(v.name))
+      .filter((v) => !vistas.has(v.name) && !codigos.has(v.name))
       .map((v) => ({ variable: v.name, codigo: v.name, etiqueta: v.label?.trim() || v.name }));
     if (resto.length > 0) grupos.push({ clave: `${grupos.length}/catalogo`, nombre: GRUPO_DEL_FORMULARIO, preguntas: resto });
   }
@@ -101,16 +108,36 @@ export function contarPreguntas(grupos: readonly GrupoDePreguntas[]): number {
   return grupos.reduce((suma, g) => suma + g.preguntas.length, 0);
 }
 
-/** La pregunta corresponde a la elegida, por su nombre o por el código de la pregunta que recodifica. */
-export function esLaElegida(pregunta: PreguntaDeLaLista, elegida: string | null): boolean {
-  return elegida !== null && (pregunta.variable === elegida || pregunta.codigo === elegida);
+/**
+ * La pregunta corresponde a la elegida: por su nombre o, si ninguna de la
+ * lista se llama así, por el código de la pregunta que recodifica (un enlace
+ * a la pregunta cuya tabla es la de su recodificación). Con la original y la
+ * recodificada en la lista, solo se marca la que se eligió.
+ */
+export function esLaElegida(pregunta: PreguntaDeLaLista, elegida: string | null, grupos: readonly GrupoDePreguntas[] = []): boolean {
+  if (elegida === null) return false;
+  if (pregunta.variable === elegida) return true;
+  if (pregunta.codigo !== elegida) return false;
+  return !grupos.some((g) => g.preguntas.some((p) => p.variable === elegida));
+}
+
+/** Los grupos de una sección sin nombre propio llegan del motor en minúscula ("general"): se lee con mayúscula inicial. */
+export function nombreDeSeccion(nombre: string): string {
+  const limpio = nombre.trim();
+  return limpio ? limpio.charAt(0).toLocaleUpperCase("es") + limpio.slice(1) : limpio;
+}
+
+/** "50 de 171" con la lista corta o filtrada; el total solo, si se ven todas. */
+export function conteoDeLaLista(visibles: number, total: number): string {
+  return visibles < total ? `${formatoConteo(visibles)} de ${formatoConteo(total)}` : formatoConteo(total);
 }
 
 /**
- * La pregunta que se ve: la de la dirección (`foco`) o, sin ella, la primera
- * de la hoja. La de la dirección vale aunque la hoja no la traiga: se pide aparte.
+ * La pregunta que se ve: la de la dirección (`foco`) o, sin ella, la
+ * sustantiva con que abre la pestaña (`primera`, si la da) o la primera de la
+ * lista. La de la dirección vale aunque la hoja no la traiga: se pide aparte.
  */
-export function preguntaQueSeVe(foco: string | null, grupos: readonly GrupoDePreguntas[]): string | null {
+export function preguntaQueSeVe(foco: string | null, grupos: readonly GrupoDePreguntas[], primera: string | null = null): string | null {
   if (foco) return foco;
-  return grupos[0]?.preguntas[0]?.variable ?? null;
+  return primera ?? grupos[0]?.preguntas[0]?.variable ?? null;
 }

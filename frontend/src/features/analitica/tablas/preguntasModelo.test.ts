@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { opcionesDeCifras } from "./ConmutadorDeCifras";
 import { respuestaReal, respuestaRecortada } from "./ejemploDeVistaPrevia.test-util";
 import {
-  anchoDeCodigos, contarPreguntas, esLaElegida, filtrarPreguntas, GRUPO_DEL_FORMULARIO, gruposDePreguntas, hayCodigosLargos, preguntaQueSeVe,
+  anchoDeCodigos, conteoDeLaLista, contarPreguntas, esLaElegida, filtrarPreguntas, GRUPO_DEL_FORMULARIO, gruposDePreguntas, hayCodigosLargos,
+  nombreDeSeccion, preguntaQueSeVe,
 } from "./preguntasModelo";
 import { codigoDeLaTabla } from "./vistaPreviaModelo";
 import { CIFRAS_INICIALES, seVenCasos, seVePorcentaje } from "./vistaDeTablasStore";
@@ -31,7 +32,20 @@ describe("la lista de preguntas sale de la hoja del servicio", () => {
     expect(contarPreguntas(grupos)).toBe(real.tablas.length);
     expect(grupos.map((g) => g.nombre)).toEqual([...new Set(real.tablas.map((t) => t.seccion.nombre))]);
     const recod = gruposDePreguntas([{ ...real.tablas[1], variable: "x_recod", variable_origen: "x" }], codigoDeLaTabla);
-    expect(recod[0].preguntas[0]).toMatchObject({ variable: "x_recod", codigo: "x" });
+    expect(recod[0].preguntas[0]).toMatchObject({ variable: "x_recod", codigo: "x", recodificada: true });
+  });
+
+  it("la original y su recodificada se listan las dos, y la recodificada lleva el distintivo", () => {
+    const real = respuestaReal();
+    const original = real.tablas[1];
+    const recodificada = { ...original, variable: `${original.variable}_recod`, variable_origen: original.variable };
+    for (const orden of [[original, recodificada], [recodificada, original]]) {
+      const preguntas = gruposDePreguntas(orden, codigoDeLaTabla).flatMap((g) => g.preguntas);
+      expect(preguntas.map((p) => [p.variable, p.codigo, p.recodificada ?? false]).sort()).toEqual([
+        [original.variable, original.variable, false],
+        [recodificada.variable, original.variable, true],
+      ].sort());
+    }
   });
 
   it("recortada: las del catálogo que la hoja no trae van al final, en su grupo; sin recorte no se agregan", () => {
@@ -66,6 +80,9 @@ describe("buscar y elegir", () => {
 
   it("sin foco se ve la primera pregunta de la hoja; con foco, la del foco aunque la hoja no la traiga", () => {
     expect(preguntaQueSeVe(null, grupos)).toBe("E2_sex");
+    // La sustantiva con que abre la pestaña, si se da, manda sobre la primera de la lista.
+    expect(preguntaQueSeVe(null, grupos, "M5_district")).toBe("M5_district");
+    expect(preguntaQueSeVe("A1_leg", grupos, "M5_district")).toBe("A1_leg");
     expect(preguntaQueSeVe("A1_leg", grupos)).toBe("A1_leg");
     expect(preguntaQueSeVe("q99", grupos)).toBe("q99");
     expect(preguntaQueSeVe(null, [])).toBeNull();
@@ -77,6 +94,24 @@ describe("buscar y elegir", () => {
     expect(esLaElegida(p, "x")).toBe(true);
     expect(esLaElegida(p, "y")).toBe(false);
     expect(esLaElegida(p, null)).toBe(false);
+    // Con la original en la lista, elegirla no marca también la recodificada.
+    const ambas = [{ clave: "a", nombre: "A", preguntas: [{ variable: "x", codigo: "x", etiqueta: "X" }, p] }];
+    expect(esLaElegida(p, "x", ambas)).toBe(false);
+    expect(esLaElegida(ambas[0].preguntas[0], "x", ambas)).toBe(true);
+    expect(esLaElegida(p, "x_recod", ambas)).toBe(true);
+  });
+
+  it("la píldora dice cuántas se ven de cuántas tiene el archivo, y cambia al filtrar", () => {
+    expect(conteoDeLaLista(50, 171)).toBe("50 de 171");
+    expect(conteoDeLaLista(contarPreguntas(filtrarPreguntas(grupos, "sexo")), 171)).toBe("1 de 171");
+    expect(conteoDeLaLista(1283, 1283)).toBe("1,283");
+  });
+
+  it("la sección que el motor nombra en minúscula se lee con mayúscula inicial", () => {
+    expect(nombreDeSeccion("general")).toBe("General");
+    expect(nombreDeSeccion("Datos Generales")).toBe("Datos Generales");
+    expect(nombreDeSeccion("éxito")).toBe("Éxito");
+    expect(nombreDeSeccion("")).toBe("");
   });
 
   it("la columna de códigos mide el código más largo, con tope; los largos van sobre la pregunta a lo angosto", () => {

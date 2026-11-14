@@ -1,11 +1,12 @@
 // Lo que la vista previa de Frecuencias dice bajo la tabla: las preguntas
 // pedidas que no tienen tabla y por qué, la ponderación que no se aplicó, los
-// avisos del motor y, con varias bases, de cuál es la vista previa.
+// avisos del motor y, con varias bases, de cuál es la vista previa (por su
+// nombre, nunca por el identificador del motor).
 
 import type { FrecuenciasPreview } from "../../../api/analitica";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { PieDeLaHoja, type LineaDelPie } from "./PieDeLaHoja";
-import { avisosDelMotor, causaSinTabla, dicePorBase, ponderacionSinAplicar } from "./vistaPreviaModelo";
+import { avisosDelMotor, causaSinTabla, dicePorBase, ponderacionSinAplicar, textoDeLaBase } from "./vistaPreviaModelo";
 
 export function PieDeVistaPrevia({ preview, sinTabla, releyendo = false, etiquetaDeBase = (b) => b }: {
   preview: FrecuenciasPreview;
@@ -27,7 +28,7 @@ export function PieDeVistaPrevia({ preview, sinTabla, releyendo = false, etiquet
       ? [{
         clave: "bases",
         alerta: false,
-        texto: <>Vista previa de la base &quot;{etiquetaDeBase(preview.base.nombre)}&quot;. Al generar sale un archivo por cada una de las {formatoConteo(preview.base.n_bases)} bases.</>,
+        texto: <>{textoDeLaBase(preview.base.nombre, etiquetaDeBase)} Al generar sale un archivo por cada una de las {formatoConteo(preview.base.n_bases)} bases.</>,
       }]
       : []),
   ];

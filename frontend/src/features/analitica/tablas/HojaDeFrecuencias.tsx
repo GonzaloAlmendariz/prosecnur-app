@@ -13,7 +13,7 @@ import { useId } from "react";
 import type { FrecuenciasPreviewTabla } from "../../../api/analitica";
 import { GrupoDeFrecuencia } from "./GrupoDeFrecuencia";
 import { ResumenNumerico } from "./ResumenNumerico";
-import { cabeceraDeCasos, codigoDeLaTabla, textoDeBase, textoDelPorcentaje } from "./vistaPreviaModelo";
+import { cabeceraDeCasos, codigoDeLaTabla, esRecodificada, etiquetaDiceRecodificada, textoDeBase, textoDelPorcentaje } from "./vistaPreviaModelo";
 import { seVenCasos, seVePorcentaje, type ModoDeCifras } from "./vistaDeTablasStore";
 
 export function HojaDeFrecuencias({ tabla, ponderado, cifras = "ambos", releyendo = false }: {
@@ -42,10 +42,18 @@ export function HojaDeFrecuencias({ tabla, ponderado, cifras = "ambos", releyend
     >
       <header className="tablas-grupo-titulo">
         <h3 id={idTitulo}>
-          {codigo !== tabla.etiqueta ? <><code className="tablas-grupo-codigo">{codigo}</code>{" "}</> : null}
+          {codigo !== tabla.etiqueta ? (
+            <>
+              <code className="tablas-grupo-codigo">
+                {codigo}
+                {/* El título es el del archivo: si ya dice "(Recodificada)", no se repite. */}
+                {esRecodificada(tabla) && !etiquetaDiceRecodificada(tabla.etiqueta) ? <span className="tablas-recodificada">recodificada</span> : null}
+              </code>{" "}
+            </>
+          ) : null}
           {tabla.etiqueta}
         </h3>
-        {tabla.sin_datos ? null : <p>{textoDelPorcentaje(tabla, ponderado)}</p>}
+        {tabla.sin_datos ? null : <p>{textoDelPorcentaje(tabla, ponderado, cifras)}</p>}
       </header>
 
       {tabla.sin_datos ? <p className="tablas-grupo-vacio">Sin datos</p> : null}

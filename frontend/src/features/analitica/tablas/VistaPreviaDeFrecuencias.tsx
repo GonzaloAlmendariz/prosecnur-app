@@ -118,7 +118,8 @@ export function VistaPreviaDeFrecuencias({ vista, elegida, etiquetaDe, causaDelV
           />
         ) : null}
         {tabla && preview ? (
-          <HojaDeFrecuencias tabla={tabla} ponderado={preview.ponderado} cifras={cifras} releyendo={vista.releyendo} />
+          // La clave es la pregunta: al cambiarla, la tabla nueva entra con un fundido corto (`tablas.css`).
+          <HojaDeFrecuencias key={tabla.variable} tabla={tabla} ponderado={preview.ponderado} cifras={cifras} releyendo={vista.releyendo} />
         ) : null}
       </div>
     </PanelDeZona>

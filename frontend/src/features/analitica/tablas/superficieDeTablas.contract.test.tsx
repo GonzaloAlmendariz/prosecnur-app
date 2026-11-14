@@ -175,11 +175,25 @@ describe("tabla de frecuencias de la pregunta elegida", () => {
     expect(html).toContain('<div class="tablas-fila" role="row"><span class="tablas-categoria" role="rowheader">No trabaja actualmente, pero está buscando trabajo</span>');
   });
 
-  it("el título lleva el código de la pregunta y su pregunta; debajo, sobre quiénes va el porcentaje", () => {
-    const html = hoja(tablaDe("M4_employment"));
+  it("el título lleva el código de la pregunta y su pregunta; debajo, lo que dicen las cifras que se leen", () => {
+    const html = hoja(tablaDe("M4_employment"), { cifras: "porcentaje" });
     expect(html).toMatch(/<h3 id="[^"]+"><code class="tablas-grupo-codigo">M4_employment<\/code> ¿Cuál describe mejor su situación laboral actual\?<\/h3><p>Porcentaje ponderado sobre quienes respondieron\.<\/p>/);
-    expect(hoja(tablaDe("M4_employment", respuestaSinPesos().tablas), { ponderado: false })).toContain("<p>Porcentaje sobre quienes respondieron.</p>");
-    expect(hoja(tablaDe("D1_information"))).toContain("<p>Porcentaje ponderado sobre quienes marcaron alguna opción; las opciones suman más de 100.</p>");
+    expect(hoja(tablaDe("M4_employment", respuestaSinPesos().tablas), { ponderado: false, cifras: "porcentaje" })).toContain("<p>Porcentaje sobre quienes respondieron.</p>");
+    expect(hoja(tablaDe("D1_information"), { cifras: "porcentaje" })).toContain("<p>Porcentaje ponderado sobre quienes marcaron alguna opción; las opciones suman más de 100.</p>");
+    // El subtítulo sigue al conmutador: con "Casos" no habla del porcentaje.
+    expect(hoja(tablaDe("M4_employment", respuestaSinPesos().tablas), { ponderado: false, cifras: "casos" })).toContain("<p>Casos por respuesta.</p>");
+    expect(hoja(tablaDe("M4_employment"), { cifras: "casos" })).toContain("<p>N ponderado por respuesta.</p>");
+    expect(hoja(tablaDe("M4_employment", respuestaSinPesos().tablas), { ponderado: false, cifras: "ambos" })).toContain("<p>Casos y porcentaje sobre quienes respondieron.</p>");
+  });
+
+  it("la tabla de una recodificación lleva el código de su pregunta con el distintivo recodificada", () => {
+    const recod = { ...tablaDe("M4_employment"), variable: "M4_employment_recod", variable_origen: "M4_employment" };
+    expect(hoja(recod)).toContain('<code class="tablas-grupo-codigo">M4_employment<span class="tablas-recodificada">recodificada</span></code>');
+    expect(hoja(tablaDe("M4_employment"))).not.toContain("tablas-recodificada");
+    // El título es el del archivo: si la pregunta ya dice "(Recodificada)", el distintivo no lo repite.
+    const rotulada = { ...recod, etiqueta: "¿Cuál fue el motivo principal? (Recodificada)" };
+    expect(hoja(rotulada)).not.toContain("tablas-recodificada");
+    expect(hoja(rotulada)).toContain("¿Cuál fue el motivo principal? (Recodificada)");
   });
 
   it("casos enteros y porcentajes con dos decimales, como el archivo, celda por celda", () => {
@@ -321,10 +335,10 @@ describe("tabla de frecuencias de la pregunta elegida", () => {
     expect(html).not.toMatch(/<table[\s>]/);
   });
 
-  it("una recodificación se lee con el código de su pregunta", () => {
+  it("una recodificación se lee con el código de su pregunta y el distintivo", () => {
     const recod = { ...tablaDe("M4_employment"), variable: "M4_employment_recod", variable_origen: "M4_employment" };
     const html = hoja(recod);
-    expect(html).toContain('<code class="tablas-grupo-codigo">M4_employment</code>');
+    expect(html).toContain('<code class="tablas-grupo-codigo">M4_employment<span class="tablas-recodificada">recodificada</span></code>');
     expect(html).toContain('data-variable="M4_employment_recod" data-origen="M4_employment"');
   });
 

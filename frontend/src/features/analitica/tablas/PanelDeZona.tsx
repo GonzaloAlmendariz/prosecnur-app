@@ -11,8 +11,8 @@ export function PanelDeZona({ zona, titulo, icono, conteo, acciones, pie, ocupad
   zona: "preguntas" | "tabla" | "ajustes";
   titulo: string;
   icono: ReactNode;
-  /** Cuántos elementos lista el panel, junto al título. */
-  conteo?: number;
+  /** Cuántos elementos lista el panel, junto al título: un número o un texto ya formateado ("50 de 171"). */
+  conteo?: number | string;
   /** Controles de la cabecera. */
   acciones?: ReactNode;
   /** Línea fija bajo el cuerpo. */
@@ -32,7 +32,7 @@ export function PanelDeZona({ zona, titulo, icono, conteo, acciones, pie, ocupad
         <>
           <span className="tablas-panel-tesela" aria-hidden="true">{icono}</span>
           <span>{titulo}</span>
-          {conteo !== undefined ? <span className="tablas-conteo">{formatoConteo(conteo)}</span> : null}
+          {conteo !== undefined ? <span className="tablas-conteo">{typeof conteo === "number" ? formatoConteo(conteo) : conteo}</span> : null}
         </>
       )}
       actions={acciones}
