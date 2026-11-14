@@ -193,3 +193,44 @@
   .cmmp-rotulos-conteos[data-ejes="2"] { grid-template-columns: minmax(0, 1fr); }
   .cmmp-rotulos-conteos > .cmmp-sec + .cmmp-sec { border-left: 0; border-top: 1px solid var(--pulso-border); }
 }
+
+/* --- Oleada 2, línea B -------------------------------------------------------------------------------------------- */
+
+/* Cabecera del marco (4.6): el público, los cuatro pasos y las acciones en una fila. */
+.cmmp-cabecera { display: grid; grid-template-columns: minmax(150px, auto) minmax(0, 1fr) auto; grid-template-areas: "id pasos acciones"; align-items: center; gap: var(--pulso-space-3) var(--pulso-space-5); padding: 10px var(--pulso-space-4); border-radius: var(--pulso-radius-panel); background: var(--pulso-surface); box-shadow: inset 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low); }
+.cmmp-cabecera:not([data-con-pasos]) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id acciones"; }
+.cmmp-cabecera-id { grid-area: id; display: grid; gap: 2px; min-width: 0; }
+.cmmp-cabecera-seccion { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-bold); letter-spacing: .06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.cmmp-cabecera-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.cmmp-cabecera h2 { margin: 0; font-size: var(--pulso-type-title-size); font-weight: var(--pulso-weight-bold); line-height: 1.2; color: var(--pulso-text); overflow-wrap: anywhere; }
+.cmmp-cabecera-pasos { grid-area: pasos; min-width: 0; }
+.cmmp-cabecera-acciones { grid-area: acciones; display: flex; gap: var(--pulso-space-2); justify-content: flex-end; }
+.cmmp-cabecera .cmmp-pasos { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.cmmp-cabecera .cmmp-pasos ol { display: flex; gap: var(--pulso-space-2); justify-content: center; }
+.cmmp-cabecera .cmmp-pasos li { flex: 0 1 auto; gap: var(--pulso-space-2); }
+.cmmp-cabecera .cmmp-paso-linea { flex: 0 0 28px; }
+.cmmp-cabecera .cmmp-paso-circulo { width: 22px; height: 22px; }
+@media (max-width: 1000px) {
+  .cmmp-cabecera[data-con-pasos] { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id acciones" "pasos pasos"; }
+  .cmmp-cabecera .cmmp-pasos ol { justify-content: flex-start; }
+}
+
+/* Paso 1 (4.7): las dos fuentes son tarjetas pares lado a lado, con la acción a todo el ancho. */
+.cmmp-fuentes-tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pulso-space-3); padding: var(--pulso-space-3) var(--pulso-space-4); border-bottom: 1px solid var(--pulso-border); }
+.cmmp-fuente-tarjeta { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; gap: 8px; min-width: 0; padding: var(--pulso-space-3); border-radius: var(--pulso-radius); box-shadow: inset 0 0 0 1px var(--pulso-border); background: var(--pulso-surface); }
+.cmmp-fuente-tarjeta-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cmmp-fuente-tarjeta-titulo b { font-size: var(--pulso-type-body-size); }
+.cmmp-fuente-tarjeta .cmmp-fuente-icono { width: 26px; height: 26px; flex: none; }
+.cmmp-fuente-formatos { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.cmmp-fuente-tarjeta .cmmp-capac { gap: 6px; align-content: start; }
+.cmmp-fuente-tarjeta .cmmp-capac li { min-height: 22px; padding-inline: 8px; border-radius: 999px; background: var(--pulso-success-bg); color: var(--pulso-success-fg); }
+.cmmp-fuente-tarjeta .cmmp-capac li[data-no="true"] { background: var(--pulso-surface-3); color: var(--pulso-text-soft); text-decoration: line-through; }
+.cmmp-fuente-tarjeta .cmmp-capac li[data-no="true"] svg { color: var(--pulso-text-soft); }
+.cmmp-fuente-tarjeta > .pulso-button { width: 100%; justify-content: center; }
+@media (max-width: 900px) { .cmmp-fuentes-tarjetas { grid-template-columns: minmax(0, 1fr); } }
+
+/* Columnas de la mesa (4.8): cada una mide lo suyo; sin blanco estirado hasta el pie (C2 entre hermanas). El
+   sobrante bajo la columna más corta es del lienzo, y el único dueño de scroll sigue siendo `.cmv2-main`. */
+.cmmp-mesa .pulso-mesa-pestana-superficie,
+.cmmp-mesa .pulso-mesa-pestana-marco { flex: none; }
+.cmmp-mesa .pulso-mesa-pestana { flex: none; grid-template-rows: auto; align-items: start; }

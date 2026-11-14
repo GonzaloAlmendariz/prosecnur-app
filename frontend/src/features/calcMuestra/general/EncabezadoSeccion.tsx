@@ -1,27 +1,21 @@
-import { BarChart3, ClipboardList, Database, Grid3X3, NotepadText, Settings2 } from "lucide-react";
+import { Send } from "lucide-react";
 
+import { Panel } from "../../../components/Panel";
 import type { EstadoMesa } from "./bandaDisenoModelo";
 import { encabezadoDeSeccion, MODO_ETIQUETA, type ModoMesa } from "./secciones";
 import { SiguienteCondicion } from "./SiguienteCondicion";
 import "./mesa.css";
-
-const ICONO: Record<string, typeof Database> = {
-  marco: Database,
-  metodo: Settings2,
-  seleccion: Grid3X3,
-  resultados: BarChart3,
-  actores: ClipboardList,
-  contexto: NotepadText,
-};
+import "./mesaFranja.css";
 
 /**
- * La sección activa se declara a sí misma (C1) en una sola línea: el modo como
- * antetítulo, la sección como H2 y, a la derecha, el estado de la mesa con la
- * siguiente condición. Ya no es una tarjeta que repite lo que dice el rail:
- * lo que agrega es en qué punto está el diseño y qué falta.
+ * Barra "Siguiente" de la mesa, aparte de la banda (3.6, como en la maqueta):
+ * el estado de la mesa y la siguiente condición, con un enlace a la pestaña
+ * donde se resuelve. La sección se nombra con un H2 para lectores de pantalla
+ * (es la región que nombra cada sección); a la vista ya la dicen la barra del
+ * módulo y la cabecera de la pestaña.
  *
- * Sin acción global (E15 · P4, patrones 9–10 de aulas): la cabecera no
- * calcula ni sortea; a lo sumo enlaza con la pestaña donde eso se hace.
+ * Sin acción global (E15 · P4, patrones 9–10 de aulas): la barra no calcula ni
+ * sortea; a lo sumo enlaza con la pestaña donde eso se hace.
  */
 export function EncabezadoSeccion({
   modo,
@@ -36,18 +30,24 @@ export function EncabezadoSeccion({
   estado?: EstadoMesa;
 }) {
   const { titulo, linea } = encabezadoDeSeccion(modo, seccion);
-  const Icono = ICONO[seccion] ?? Database;
-  return (
-    <header className="cmg-encabezado" aria-labelledby="cmg-seccion-titulo" data-status={estado?.clave}>
-      <div className="cmg-encabezado-id">
-        <span className="cmv2-desk-icon cmg-encabezado-icono"><Icono size={16} aria-hidden="true" /></span>
-        <div className="cmg-encabezado-texto">
-          <span className="cmv2-eyebrow">{MODO_ETIQUETA[modo]}</span>
-          <h2 id="cmg-seccion-titulo">{titulo}</h2>
-        </div>
-        <p className="cmg-encabezado-linea" title={linea}>{linea}</p>
-      </div>
-      {estado && <SiguienteCondicion modo={modo} estado={estado} seccion={seccion} pestana={pestana} />}
+  const encabezado = (
+    <header
+      className="cmg-encabezado cmg-barra-siguiente"
+      aria-labelledby="cmg-seccion-titulo"
+      data-status={estado?.clave}
+      data-vacia={estado ? undefined : "true"}
+    >
+      <span className="pulso-sr-only">{MODO_ETIQUETA[modo]}</span>
+      <h2 id="cmg-seccion-titulo" className="pulso-sr-only" title={linea}>{titulo}</h2>
+      {estado && (
+        <>
+          <span className="cmg-barra-icono" aria-hidden="true"><Send size={14} /></span>
+          <SiguienteCondicion modo={modo} estado={estado} seccion={seccion} pestana={pestana} />
+        </>
+      )}
     </header>
   );
+  // Sin estado no hay barra: sólo el H2 que nombra la sección.
+  if (!estado) return encabezado;
+  return <Panel noPadding className="cmg-barra-marco">{encabezado}</Panel>;
 }

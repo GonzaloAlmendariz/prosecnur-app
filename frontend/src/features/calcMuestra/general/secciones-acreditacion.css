@@ -16,3 +16,18 @@
 .cmg-exige[data-excede="true"] .cmg-exige-barra i { background: var(--pulso-danger-fg); }
 .cmg-exige[data-excede="true"] em { color: var(--pulso-danger-fg); }
 @media (prefers-reduced-motion: reduce) { .cmg-actor-estado svg { transition: none; } }
+
+/* Selección (4.13): el selector de actor es una grilla a todo el ancho, como en la maqueta. Las columnas salen del
+   viewport, no de cuántos actores hay (C2): con uno, su tarjeta mide lo mismo y el resto de la fila queda libre. */
+.cmg-acred-seleccion .cmg-actores-lista { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .cmg-acred-seleccion .cmg-actores-lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .cmg-acred-seleccion .cmg-actores-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Meta (4.9): el actor es texto con su punto de color, sin pastilla, como en la maqueta; la fila baja a su contenido. */
+.cmg-meta-acred .cmv2-actor-cell { padding: 0; border: 0; background: none; }
+.cmg-meta-acred .cmv2-actor-cell strong { color: var(--pulso-text); font-weight: var(--pulso-weight-bold); }
+
+/* Contexto (4.10): requisitos del reporte en la tabla del kit (Requisito, Estado), con chips. */
+.cmg-requisitos-tabla { min-width: 0; }
+.cmg-requisitos-tabla .cmg-requisito-etiqueta { font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
+.cmg-requisitos-tabla .cmg-estado-chip { min-height: 22px; padding-block: 1px; font-weight: var(--pulso-weight-semibold); }

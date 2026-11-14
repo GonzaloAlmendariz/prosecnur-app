@@ -4,15 +4,15 @@
  * su marco; a la derecha el del actor en foco (`foco=<id>`).
  */
 import { useState, type ReactNode } from "react";
-import { FileSpreadsheet, FileUp, Layers, Users } from "lucide-react";
+import { FileUp, Layers, Users } from "lucide-react";
 
 import type { CalcMuestraComponente } from "../../../api/calcMuestra";
-import { CabeceraDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import { MesaDePestana } from "../../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { safeNumber, type ComponentePatch } from "../sharedCore";
 import { actorVisual } from "./catalogos";
+import { CabeceraDelMarco } from "./marcoPublico/CabeceraDelMarco";
 import { RecorridoMarco } from "./marcoPublico/RecorridoMarco";
 import { useRecorridoMarcoStore } from "./marcoPublico/store";
 import { useMuestraGeneralStore } from "./store";
@@ -65,7 +65,7 @@ export function MarcoAcreditacion({ componentes, onComponente }: {
       <MesaDePestana
         grupo="calc-muestra/marco-publico"
         columnas={3}
-        cabecera={<CabeceraDePestana seccion="Marco" titulo={actorVisual(activo).label} icono={FileSpreadsheet} estado={{ tono: "neutro", texto: "Leyendo" }} />}
+        cabecera={<CabeceraDelMarco actor={actorVisual(activo).label} estado={{ texto: "Leyendo" }} />}
       >
         {lista}
         <PanelDeMesa zona="marco-leyendo" titulo="Marco guardado" icono={<FileUp size={15} aria-hidden="true" />} ocupado>
@@ -114,11 +114,9 @@ function MarcoDeclarado({ componente, lateral, onCambiar }: { componente: CalcMu
       grupo="calc-muestra/marco-publico"
       columnas={3}
       cabecera={(
-        <CabeceraDePestana
-          seccion="Marco"
-          titulo={v.label}
-          icono={FileSpreadsheet}
-          estado={{ tono: "listo", texto: "Guardado" }}
+        <CabeceraDelMarco
+          actor={v.label}
+          estado={{ tono: "ok", texto: "Guardado" }}
           acciones={(
             <PulsoButton variant="secondary" size="sm" onClick={onCambiar}>
               <FileUp size={14} aria-hidden="true" /> Cambiar la base

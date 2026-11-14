@@ -11,8 +11,11 @@ import {
 } from "../../../lib/navegacion/catalogos/calcMuestra";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConNivel } from "../../../lib/navegacion/useDireccion";
-import type { AccionSiguiente } from "./bandaDisenoModelo";
-import type { ModoMesa } from "./secciones";
+import type { CalcMuestraComponente } from "../../../api/calcMuestra";
+import type { CalcMuestraGeneralCorrida, CalcMuestraGeneralMarco } from "../../../api/calcMuestraGeneral";
+import { nDelMarco, vigenciaSorteo, type AccionSiguiente } from "./bandaDisenoModelo";
+import { modalidadDeTecnica } from "./modelo";
+import { hayResultado, type ModoMesa } from "./secciones";
 
 export type PestanaMesa = PestanaCalcMuestraUniversidad;
 
@@ -107,3 +110,132 @@ function pestanaDestino(modo: ModoMesa, seccion: string): string | null {
   return null;
 }
 
+
+/**
+ * Estado de una pestaña (C5, oleada 2): sale de que la superficie tenga su
+ * contenido, no de que la mesa haya leído. Decía "Listo" en todas, también
+ * sobre "Falta el marco muestral" y "Todavía no hay selección". `null` es una
+ * pestaña sin empezar: no dice estado.
+ */
+export type EstadoPestana = "listo" | "parcial" | "atencion" | null;
+
+export type ContenidoDeLaMesa = {
+  /** Se eligió la forma del marco (Muestra general). */
+  formaElegida: boolean;
+  /** Hay archivo de unidades declarado en el motor. */
+  archivoDeclarado: boolean;
+  /** N del marco (archivo o declarado a mano). */
+  N: number;
+  /** La ficha tiene nombre del estudio. */
+  fichaConTitulo: boolean;
+  /** Hay un n calculado. */
+  calculado: boolean;
+  /** La técnica reparte el n por estratos y hay más de un estrato. */
+  estratifica: boolean;
+  /** La técnica selecciona unidades (da π o un orden de contacto). */
+  sorteable: boolean;
+  /** Vigencia de la última selección. */
+  sorteo: "sin-sorteo" | "vigente" | "desactualizado";
+};
+
+function estadoDeSorteo(c: ContenidoDeLaMesa): EstadoPestana {
+  if (!c.sorteable || c.sorteo === "sin-sorteo") return null;
+  return c.sorteo === "vigente" ? "listo" : "atencion";
+}
+
+export function estadoDePestana(pestana: string, c: ContenidoDeLaMesa): EstadoPestana {
+  switch (pestana) {
+    case "marco-forma":
+      return c.formaElegida ? "listo" : null;
+    case "marco-archivo":
+    case "seleccion-marco":
+      if (c.archivoDeclarado) return "listo";
+      return c.N > 0 ? "parcial" : null;
+    case "marco-ficha":
+      return c.fichaConTitulo ? "listo" : null;
+    case "metodo-tecnica":
+      return c.N > 0 ? "listo" : null;
+    case "metodo-parametros":
+      if (c.calculado) return "listo";
+      return c.N > 0 ? "parcial" : null;
+    case "metodo-memoria":
+      return c.calculado ? "listo" : null;
+    case "metodo-estratos":
+      return c.estratifica && c.calculado ? "listo" : null;
+    case "seleccion-sorteo":
+    case "seleccion-corrida":
+    case "seleccion-unidades":
+      return estadoDeSorteo(c);
+    default:
+      return null;
+  }
+}
+
+/** El estado de cada pestaña de la sección, por id. */
+export function estadosDePestanas(
+  pestanas: readonly Pick<PestanaMesa, "id">[],
+  c: ContenidoDeLaMesa,
+): Record<string, EstadoPestana> {
+  return Object.fromEntries(pestanas.map((p) => [p.id, estadoDePestana(p.id, c)]));
+}
+
+/**
+ * Rótulo de cada pestaña en el indicador de pasos de la sección (3.5, 4.12):
+ * la palabra que la maqueta pone bajo la cabecera, no el título entero.
+ */
+const ROTULO_DE_PASO: Readonly<Record<string, string>> = {
+  "marco-forma": "Forma",
+  "marco-archivo": "Archivo",
+  "marco-ficha": "Ficha",
+  "metodo-tecnica": "Técnica",
+  "metodo-parametros": "Parámetros",
+  "metodo-memoria": "Cálculo del n",
+  "metodo-estratos": "Estratos",
+  "seleccion-marco": "Archivo",
+  "seleccion-sorteo": "Selección aleatoria",
+  "seleccion-corrida": "Resumen",
+  "seleccion-unidades": "Unidades",
+};
+
+export type PasoDeSeccion = { id: string; n: number; rotulo: string; actual: boolean; hecho: boolean };
+
+/** Los pasos de la sección: uno por pestaña, en su orden, con el actual y los hechos. */
+export function pasosDeSeccion(
+  pestanas: readonly Pick<PestanaMesa, "id" | "label">[],
+  activa: string,
+  estados: Readonly<Record<string, EstadoPestana>> = {},
+): PasoDeSeccion[] {
+  return pestanas.map((p, i) => ({
+    id: p.id,
+    n: i + 1,
+    rotulo: ROTULO_DE_PASO[p.id] ?? p.label,
+    actual: p.id === activa,
+    hecho: p.id !== activa && estados[p.id] === "listo",
+  }));
+}
+
+/**
+ * Lo que tiene la mesa de un componente (el único de Muestra general o el
+ * actor en foco de Barridos por grupo), leído con las mismas definiciones que
+ * la banda y la barra "Siguiente": N, cálculo y vigencia de la selección.
+ */
+export function contenidoDeLaMesa(args: {
+  comp: CalcMuestraComponente | null;
+  marco: CalcMuestraGeneralMarco | null;
+  corrida: CalcMuestraGeneralCorrida | null;
+  formaElegida?: boolean;
+  fichaConTitulo?: boolean;
+}): ContenidoDeLaMesa {
+  const { comp, marco, corrida } = args;
+  const vigencia = vigenciaSorteo({ comp, corrida, marco }).estado;
+  return {
+    formaElegida: Boolean(args.formaElegida),
+    archivoDeclarado: Boolean(marco),
+    N: nDelMarco(comp, marco),
+    fichaConTitulo: Boolean(args.fichaConTitulo),
+    calculado: Boolean(comp && hayResultado([comp])),
+    estratifica: Boolean(comp && (comp.tecnica === "prob_estratificado" || (comp.marco?.estratos?.length ?? 0) > 1)),
+    sorteable: Boolean(comp && modalidadDeTecnica(comp.tecnica) !== "sin_sorteo"),
+    sorteo: vigencia,
+  };
+}

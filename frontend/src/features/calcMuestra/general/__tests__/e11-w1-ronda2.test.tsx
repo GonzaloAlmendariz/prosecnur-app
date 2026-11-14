@@ -209,10 +209,12 @@ describe("Ajuste de Resultados en Acreditación", () => {
     expect(html).not.toContain("Cobertura 50.0%");
   });
 
-  it("la cabecera es la de Procesamiento: un solo marco con estado y cifras, sin tarjetas ni fichas por actor (2026-11-12)", () => {
+  it("la cabecera es una franja de tres cifras y la barra Siguiente, sin fichas por actor (oleada 2, 4.1)", () => {
     const largo = calculado("adm", "Personal administrativo y de servicios", 120);
     const resultados = acreditacion("resultados", [largo]);
-    expect(resultados).toContain("pulso-cabecera-pestana");
+    expect(resultados).toContain('data-qa-geometry-group="calc-muestra/acreditacion-cifras"');
+    expect(resultados).toContain('data-cuantas="3"');
+    expect(resultados).toContain("cmg-barra-siguiente");
     expect(resultados).toMatch(/<h2[^>]*>Resultados<\/h2>/);
     expect(resultados).toContain("población");
     expect(resultados).toContain("encuestas");

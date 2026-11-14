@@ -46,13 +46,13 @@ export function SiguienteCondicion({
   return (
     <div className="cmg-siguiente" data-tono={estado.tono}>
       <p className="cmg-siguiente-estado" role="status">
+        <span className="cmg-siguiente-rotulo">Siguiente</span>
         <span className="cmg-estado-chip cmv2-uni-swap" data-tono={estado.tono} data-cambiando={cambiando || undefined}>
           <Icono size={13} aria-hidden="true" />
           {estado.etiqueta}
         </span>
         {estado.siguiente && (
           <span className="cmg-siguiente-texto" title={estado.siguiente}>
-            {estado.tono !== "ok" && <span className="cmg-siguiente-rotulo">Siguiente</span>}
             {/* En compacto se recorta a una línea: el texto entero sigue en el
                 DOM (lo lee el lector de pantalla) y en `title` (C4). */}
             <span className="cmg-siguiente-valor">{estado.siguiente}</span>
@@ -61,7 +61,7 @@ export function SiguienteCondicion({
       </p>
       {enlace && (
         <Link
-          className="cmv2-ghost cmg-siguiente-accion"
+          className="pulso-button pulso-button--secondary pulso-button--sm cmg-siguiente-accion"
           to={`${location.pathname}${searchConSeccionYPestana(location.search, enlace.seccion, enlace.pestana)}`}
         >
           {enlace.etiqueta}

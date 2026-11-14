@@ -10,7 +10,7 @@ import { PulsoTable, type PulsoTableColumna } from "../../../../components/Pulso
 import { NumberCell } from "../../universidad/aulas";
 import { ESTADO_MARCO_INICIAL, type EstadoMarco } from "./modeloMarco";
 import { FuenteConteos } from "./FuenteConteos";
-import { errorLegible, Formatos, Pastilla, cifra } from "./piezas";
+import { errorLegible, Pastilla, cifra } from "./piezas";
 
 const TIPO_HOJA: Record<HojaDelMarco["tipo"], string> = { datos: "Datos", consulta: "Consulta", notas: "Notas", vacia: "Vacía" };
 
@@ -106,37 +106,29 @@ export function PasoArchivo({ estado, onCambio, poblacionManual, conteos }: {
         accept=".xlsx,.xls,.csv,.txt"
         onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (f) void subir(f); }}
       />
-      {/* Las fuentes del marco son filas iguales: qué es, qué admite y su acción a la derecha. */}
+      {/* Las dos fuentes del marco son tarjetas pares lado a lado (4.7, como en la maqueta): qué es, qué formatos
+          admite, qué permite y su acción a todo el ancho. */}
       <div className="cmmp-fuentes" data-qa-geometry-group="calc-muestra/marco-fuentes" data-qa-geometry-contract="intrinsic">
-      <div className="cmmp-fuente">
-        <span className="cmmp-fuente-icono" aria-hidden="true"><Table size={16} /></span>
-        <div className="cmmp-fuente-cuerpo">
-          <b>Base con una fila por persona</b>
-          <span className="cmmp-fuente-detalle">
-            <Formatos formatos={["XLSX", "XLS", "CSV"]} />
-            <ul className="cmmp-capac">
-              <li><Check size={12} aria-hidden="true" />Cuotas por cualquier columna</li>
-              <li><Check size={12} aria-hidden="true" />Listado de envío</li>
-            </ul>
-          </span>
-        </div>
+      <div className="cmmp-fuentes-tarjetas" data-qa-geometry-group="calc-muestra/marco-fuentes-tarjetas" data-qa-geometry-contract="equal" data-qa-geometry-member>
+      <div className="cmmp-fuente-tarjeta" data-qa-geometry-member>
+        <span className="cmmp-fuente-tarjeta-titulo"><span className="cmmp-fuente-icono" aria-hidden="true"><Table size={15} /></span><b>Base con una fila por persona</b></span>
+        <span className="cmmp-fuente-formatos">XLSX, XLS, CSV</span>
+        <ul className="cmmp-capac">
+          <li><Check size={12} aria-hidden="true" />Cuotas por cualquier columna</li>
+          <li><Check size={12} aria-hidden="true" />Listado de envío</li>
+        </ul>
         <PulsoButton variant={lectura ? "secondary" : "primary"} size="sm" onClick={() => input.current?.click()} disabled={leyendo}>
           <FileUp size={14} aria-hidden="true" /> {leyendo ? "Leyendo el archivo" : lectura ? "Cambiar archivo" : "Elegir archivo"}
         </PulsoButton>
       </div>
       {conteos ? (
-        <div className="cmmp-fuente">
-          <span className="cmmp-fuente-icono" aria-hidden="true"><Grid3X3 size={16} /></span>
-          <div className="cmmp-fuente-cuerpo">
-            <b>Tabla de conteos</b>
-            <span className="cmmp-fuente-detalle">
-              <Formatos formatos={["XLSX", "CSV"]} />
-              <ul className="cmmp-capac">
-                <li><Check size={12} aria-hidden="true" />Propuesta y cuotas</li>
-                <li data-no="true"><X size={12} aria-hidden="true" />Listado de envío</li>
-              </ul>
-            </span>
-          </div>
+        <div className="cmmp-fuente-tarjeta" data-qa-geometry-member>
+          <span className="cmmp-fuente-tarjeta-titulo"><span className="cmmp-fuente-icono" aria-hidden="true"><Grid3X3 size={15} /></span><b>Tabla de conteos</b></span>
+          <span className="cmmp-fuente-formatos">XLSX, CSV</span>
+          <ul className="cmmp-capac">
+            <li><Check size={12} aria-hidden="true" />Propuesta y cuotas</li>
+            <li data-no="true"><X size={12} aria-hidden="true" />Listado de envío</li>
+          </ul>
           <PulsoButton variant="secondary" size="sm" onClick={() => inputConteos.current?.click()} disabled={leyendo}>
             <FileUp size={14} aria-hidden="true" /> {tablaConteos ? "Cambiar tabla" : "Elegir tabla"}
           </PulsoButton>
@@ -149,6 +141,7 @@ export function PasoArchivo({ estado, onCambio, poblacionManual, conteos }: {
           />
         </div>
       ) : null}
+      </div>
       {!lectura && poblacionManual ? (
         <div className="cmmp-fuente">
           <span className="cmmp-fuente-icono" aria-hidden="true"><Pencil size={16} /></span>

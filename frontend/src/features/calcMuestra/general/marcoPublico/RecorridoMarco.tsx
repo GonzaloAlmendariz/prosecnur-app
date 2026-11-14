@@ -4,12 +4,11 @@
  * Se abre con `?seccion=actores&panel=marco&foco=<componente_id>` y reemplaza la tabla de actores.
  */
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Check, FileUp, User } from "lucide-react";
+import { ArrowLeft, Check, User } from "lucide-react";
 
 import type { CalcMuestraComponente } from "../../../../api/calcMuestra";
 import { apiMarcoPublicoDeclarar } from "../../../../api/calcMuestraMarcoPublico";
 import { Alert } from "../../../../components/Alert";
-import { CabeceraDePestana } from "../../../../components/procesamiento/CabeceraDePestana";
 import { MesaDePestana } from "../../../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -29,6 +28,7 @@ import {
   type EstadoMarco,
   type PasoMarco,
 } from "./modeloMarco";
+import { CabeceraDelMarco } from "./CabeceraDelMarco";
 import { PasoArchivo } from "./PasoArchivo";
 import { PasosDelMarco } from "./PasosDelMarco";
 import { PasoColumnas } from "./PasoColumnas";
@@ -108,11 +108,17 @@ export function RecorridoMarco({ componente, onCerrar, lateral, onPoblacionManua
       grupo="calc-muestra/marco-publico"
       columnas={conLateral ? 3 : 2}
       cabecera={(
-        <CabeceraDePestana
-          seccion="Marco"
-          titulo={actor}
-          icono={FileUp}
-          estado={{ tono: "parcial", texto: "Sin guardar" }}
+        <CabeceraDelMarco
+          actor={actor}
+          estado={{ tono: "aviso", texto: "Sin guardar" }}
+          pasos={(
+            <PasosDelMarco
+              etiqueta={`Pasos del marco de ${actor}`}
+              actual={paso}
+              disponible={disponible}
+              onIr={(p) => irAPaso(componente.id, p)}
+            />
+          )}
           acciones={(
             <>
               {hayDondeVolver ? (
@@ -130,14 +136,6 @@ export function RecorridoMarco({ componente, onCerrar, lateral, onPoblacionManua
       avisos={error || (motivo && indice > 0) ? (
         <Alert kind={error ? "error" : "warn"}>{error ?? motivo}</Alert>
       ) : undefined}
-      franja={(
-        <PasosDelMarco
-          etiqueta={`Pasos del marco de ${actor}`}
-          actual={paso}
-          disponible={disponible}
-          onIr={(p) => irAPaso(componente.id, p)}
-        />
-      )}
     >
       {conLateral ? lateral : null}
       {paso === "archivo" && (

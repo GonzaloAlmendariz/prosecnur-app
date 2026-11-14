@@ -28,8 +28,8 @@ const SECCIONES: readonly string[] = SECCIONES_ACREDITACION;
 
 /**
  * Acreditación (modo `acreditacion`): Actores, Marco, Meta, Contexto, Selección
- * y Resultados, en el orden del trabajo. Misma cabecera que Muestra general: estado de la mesa con su
- * siguiente condición y la banda «Diseño vigente» con totales y actores.
+ * y Resultados, en el orden del trabajo. Arriba, fuera de la mesa: la franja de tres cifras del estudio y la
+ * barra "Siguiente" (4.1); Marco no las monta.
  */
 export function MesaAcreditacion({
   estudio,
@@ -80,16 +80,14 @@ export function MesaAcreditacion({
   }
   return (
     <div className="cmv2-desk cmg-mesa" data-seccion={selectedSection}>
-      <div className="cmg-cabecera" data-qa-geometry-group="calc-muestra/acreditacion-cabecera" data-qa-geometry-contract="intrinsic">
-        <CabeceraAcreditacion
-          seccion={selectedSection}
-          pestana={pestana || null}
-          estado={estado}
-          componentes={estudio.componentes}
-          corridas={corridas}
-          marcos={marcos}
-        />
-      </div>
+      <CabeceraAcreditacion
+        seccion={selectedSection}
+        pestana={pestana || null}
+        estado={estado}
+        componentes={estudio.componentes}
+        corridas={corridas}
+        marcos={marcos}
+      />
       <div className="cmv2-university-workbench" data-active-section={selectedSection}>
         {selectedSection === "actores" && (
           <section

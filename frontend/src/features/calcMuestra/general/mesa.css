@@ -481,7 +481,8 @@
 
 .cmg-contexto-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  /* 1:1 como la maqueta (4.10): con 2:1 la ficha estiraba sus campos y el reporte quedaba angosto. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--cmv2-space-3);
   align-items: start;
   min-width: 0;

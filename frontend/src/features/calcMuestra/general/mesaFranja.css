@@ -1,0 +1,362 @@
+/* =============================================================================
+   Marco de la mesa de Muestra general y Barridos por grupo (oleada 2, línea B):
+   banda "Diseño vigente" fuera de la mesa como franja unida de tarjetas con
+   ícono, barra "Siguiente" aparte, mesa única con el rail a la izquierda e
+   indicador de pasos de la sección. Geometría copiada de la banda de aulas
+   (motor.css, `.rec-resumen`). Color sólo con --pulso-* y --cmv2-*.
+   ============================================================================= */
+
+/* --- Banda "Diseño vigente" -------------------------------------------------- */
+
+.cmg-franja {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cmg-franja-linea {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.cmg-franja-titulo {
+  margin: 0;
+  color: var(--cmv2-accent-fg);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cmg-franja-cadena {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-width: 0;
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmg-franja-flecha {
+  color: var(--pulso-text-soft);
+}
+
+/* Una franja unida: las celdas comparten borde y fondo y se separan con un
+ * filete. Las columnas salen del rol (cuántas cifras publica la sección) y del
+ * viewport, nunca de cuántas llegan sueltas (C2): sin tarjetas huérfanas. */
+.cmg-franja-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+/* El marco de la franja, de la barra y de los pasos es el `Panel` del kit (P2): aquí sólo se quita su aire. */
+:is(.cmg-franja-marco, .cmg-barra-marco, .cmg-pasos-marco).pulso-panel {
+  margin: 0;
+  overflow: hidden;
+}
+
+.cmg-franja-cifras[data-cuantas="6"] { --cmg-franja-cols: 3; }
+.cmg-franja-cifras[data-cuantas="8"],
+.cmg-franja-cifras[data-cuantas="4"] { --cmg-franja-cols: 4; }
+.cmg-franja-cifras[data-cuantas="3"] { --cmg-franja-cols: 3; }
+
+.cmg-franja-cifras:is([data-cuantas="3"], [data-cuantas="4"], [data-cuantas="6"], [data-cuantas="8"]) {
+  grid-template-columns: repeat(var(--cmg-franja-cols), minmax(0, 1fr));
+}
+
+@media (min-width: 1360px) {
+  .cmg-franja-cifras[data-cuantas="6"] { --cmg-franja-cols: 6; }
+}
+
+/* El filete va arriba y a la izquierda de cada celda y la franja lo recorta
+ * en su borde (`overflow: hidden` + margen negativo): así una fila nueva no
+ * arrastra el filete de una columna que ya no existe. */
+.cmg-franja-cifra {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  margin: -1px 0 0 -1px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--cmv2-border);
+  border-left: 1px solid var(--cmv2-border);
+}
+
+.cmg-franja-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--pulso-accent-amber);
+  background: color-mix(in srgb, var(--pulso-accent-amber) 12%, var(--pulso-surface));
+}
+
+.cmg-franja-copia {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cmg-franja-copia small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.cmg-franja-copia strong {
+  overflow-wrap: anywhere;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmg-franja-copia > span {
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmg-franja-cifra[data-tono="ok"] strong { color: var(--pulso-success-fg); }
+.cmg-franja-cifra[data-tono="alerta"] strong { color: var(--pulso-warn-fg); }
+.cmg-franja-cifra[data-tono="alerta"] .cmg-franja-icono {
+  color: var(--pulso-warn-fg);
+  background: var(--pulso-warn-bg);
+}
+
+/* --- Barra "Siguiente" ------------------------------------------------------- */
+
+.cmg-barra-siguiente {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px 6px 10px;
+}
+
+.cmg-barra-siguiente[data-vacia] {
+  display: contents;
+}
+
+.cmg-barra-icono {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--pulso-surface);
+  background: var(--cmv2-accent);
+}
+
+.cmg-barra-siguiente .cmg-siguiente {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.cmg-barra-siguiente .cmg-siguiente-estado {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.cmg-barra-siguiente .cmg-siguiente-texto {
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--pulso-type-body-size);
+}
+
+/* En compacto se recorta a una línea: el texto entero sigue en el DOM y en
+ * `title` (C4). */
+.cmg-barra-siguiente .cmg-siguiente-valor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmg-barra-siguiente .cmg-siguiente-accion {
+  flex: 0 0 auto;
+}
+
+/* --- Mesa: un solo marco con el rail a la izquierda ------------------------- */
+
+.cmg-mesa .cmg-pestanas {
+  --cmg-rail-col: calc(var(--pulso-rail-compressed-width) + 2px);
+  gap: 0;
+  grid-template-columns: var(--cmg-rail-col) minmax(0, 1fr);
+  overflow: clip;
+  border: 1px solid var(--cmv2-border);
+  border-radius: var(--pulso-radius-card);
+  background:
+    linear-gradient(to right, var(--pulso-surface-2) var(--cmg-rail-col), var(--cmv2-surface-raised) 0);
+  box-shadow: var(--cmv2-shadow-card);
+}
+
+.cmg-mesa .cmg-pestanas > .cmg-pestanas-rail {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cmg-mesa .cmg-pestana-panel {
+  gap: 0;
+  min-height: 100%;
+  border-left: 1px solid var(--cmv2-border);
+}
+
+.cmg-pestana-interior {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmv2-space-3);
+  min-width: 0;
+  padding: var(--cmv2-space-3);
+}
+
+/* --- Indicador de pasos de la sección (3.5, 4.12) --------------------------- */
+
+.cmg-pasos {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+}
+
+.cmg-paso {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.cmg-paso-numero {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 50%;
+  background: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmg-paso-rotulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmg-paso[data-actual] {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.cmg-paso[data-actual] .cmg-paso-numero {
+  border-color: var(--cmv2-accent);
+  color: var(--cmv2-accent-fg);
+  box-shadow: 0 0 0 2px var(--cmv2-accent-soft);
+}
+
+.cmg-paso[data-hecho] .cmg-paso-numero {
+  border-color: var(--pulso-success-fg);
+  color: var(--pulso-surface);
+  background: var(--pulso-success-fg);
+}
+
+/* --- Compacto ----------------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .cmg-franja-cifra {
+    padding: 9px 11px;
+  }
+
+  .cmg-pasos .cmg-paso {
+    font-size: var(--pulso-type-caption-size);
+  }
+}
+
+/* --- Cifras de Barridos por grupo (4.1): valor arriba y rótulo abajo ------- */
+
+.cmg-franja-cifras[data-orden="valor"] .cmg-franja-cifra {
+  align-items: center;
+  padding: 10px 14px;
+}
+
+.cmg-franja-cifras[data-orden="valor"] .cmg-franja-copia {
+  gap: 3px;
+}
+
+.cmg-franja-base {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.cmg-franja-enlace {
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cmg-franja-enlace:hover strong {
+    color: var(--cmv2-accent-fg);
+    text-decoration: underline;
+  }
+}
+
+.cmg-franja-enlace:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--cmv2-accent);
+  outline-offset: 2px;
+}
+
+.cmg-barra-siguiente {
+  flex-wrap: nowrap;
+}

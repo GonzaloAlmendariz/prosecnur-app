@@ -6,9 +6,9 @@ import { estadoMesaGeneral } from "./bandaDisenoModelo";
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
 import { FichaEstudio } from "./FichaEstudio";
 import { MarcoShapeSelector } from "./MarcoShapeSelector";
-import type { MarcoOcasional } from "./marcoOcasional";
+import { marcoOcasionalCoincide, type MarcoOcasional } from "./marcoOcasional";
 import { MetodoGeneral } from "./MetodoGeneral";
-import { pestanaPorDefectoMarco } from "./modeloPestanas";
+import { contenidoDeLaMesa, estadosDePestanas, pestanaPorDefectoMarco } from "./modeloPestanas";
 import { PestanasMesa } from "./PestanasMesa";
 import { PropuestaTraspaso } from "./PropuestaTraspaso";
 import { SalidaReporte, type ReporteEstudio } from "./SalidaReporte";
@@ -23,11 +23,14 @@ import "./escala.css";
 
 const SECCIONES = ["marco", "metodo", "seleccion", "resultados"];
 
+const FORMAS_DE_MARCO: readonly MarcoOcasional[] = ["marco_total", "estratos", "conglomerados", "servicios", "cuotas_controladas", "cobertura"];
+
 /**
  * Muestra general (modo `marco-disponible`): Marco, Método, Selección y
- * Resultados. Arriba, una cabecera única: la sección con el estado de la mesa
- * y su siguiente condición, y la banda «Diseño vigente». Cada sección es una
- * región con nombre (su H2), no un `tabpanel` sin pestaña que lo controle.
+ * Resultados. Arriba y fuera de la mesa, como en la maqueta (3.6): la banda
+ * "Diseño vigente" y la barra "Siguiente"; debajo, la mesa con su rail. Cada
+ * sección es una región con nombre (su H2), no un `tabpanel` sin pestaña que
+ * lo controle.
  */
 export function MesaGeneral({
   estudio,
@@ -80,21 +83,31 @@ export function MesaGeneral({
     selectedSection === "marco" ? pestanaPorDefectoMarco(Boolean(marco)) : null,
   );
   const pestana = pestanaMesa.activa;
+  // El estado de cada pestaña sale de su contenido (C5, 3.7).
+  const estados = estadosDePestanas(
+    pestanaMesa.pestanas,
+    contenidoDeLaMesa({
+      comp: primero,
+      marco,
+      corrida,
+      // El campo guarda el rótulo de la forma; un texto libre de versiones previas no es una forma elegida.
+      formaElegida: FORMAS_DE_MARCO.some((forma) => marcoOcasionalCoincide(workspace.marco_disponible ?? "", forma)),
+      fichaConTitulo: Boolean(estudio.titulo?.trim()),
+    }),
+  );
   // Ningún botón hijo le pasa su evento a `calcular`: la página lo leería
   // como el estudio a calcular y fallaría antes de pedir nada.
   const calcular = () => onCalcular();
 
   return (
     <div className="cmv2-desk cmg-mesa" data-seccion={selectedSection}>
-      <div className="cmg-cabecera" data-qa-geometry-group="calc-muestra/general-cabecera" data-qa-geometry-contract="intrinsic">
-        <EncabezadoSeccion
-          modo="marco_disponible"
-          seccion={selectedSection}
-          pestana={pestana || null}
-          estado={estado}
-        />
-        <BandaDisenoGeneral comp={primero} marco={marco} corrida={corrida} seccion={selectedSection} />
-      </div>
+      <BandaDisenoGeneral comp={primero} marco={marco} corrida={corrida} seccion={selectedSection} />
+      <EncabezadoSeccion
+        modo="marco_disponible"
+        seccion={selectedSection}
+        pestana={pestana || null}
+        estado={estado}
+      />
       <div className="cmv2-university-workbench" data-active-section={selectedSection}>
         {selectedSection !== "resultados" && (
           <PestanasMesa
@@ -105,6 +118,7 @@ export function MesaGeneral({
             activa={pestana}
             onElegir={pestanaMesa.elegir}
             listo={cargado}
+            estados={estados}
           >
             {selectedSection === "marco" && (
               <section id="cmv2-section-general-marco" className="cmv2-tab-panel" aria-labelledby="cmg-seccion-titulo">

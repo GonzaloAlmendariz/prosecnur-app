@@ -9,7 +9,7 @@ import { EmptyState } from "../../../components/States";
 import { ArchivoMarcoGeneral } from "./ArchivoMarcoGeneral";
 import { estadoDelActor, tecnicaDelActor, type TecnicaDelActor } from "./actores";
 import { vigenciaSorteo } from "./bandaDisenoModelo";
-import { pestanaPorDefectoActor } from "./modeloPestanas";
+import { contenidoDeLaMesa, estadosDePestanas, pestanaPorDefectoActor, type EstadoPestana } from "./modeloPestanas";
 import { PestanasMesa } from "./PestanasMesa";
 import { SeleccionGeneral } from "./SeleccionGeneral";
 import { ListadoEnvio } from "./ListadoEnvio";
@@ -66,9 +66,8 @@ export function actoresDelSelector(
  * Selección general tal cual. Un actor cuya técnica no da π lo dice de entrada
  * y no ofrece Sortear.
  *
- * Partida en pestañas como aulas (E15 · P1): el selector de actor queda
- * arriba y debajo, para el actor en foco, Archivo del marco · Sorteo · Corrida
- * · Unidades. Este modo no tiene sección Marco: el archivo de cada actor vive
+ * Partida en pestañas como aulas (E15, P1): para el actor en foco, Archivo
+ * del marco, Selección aleatoria, Resumen y Unidades. Este modo no tiene sección Marco: el archivo de cada actor vive
  * aquí, en su propia pestaña.
  *
  * La técnica de un actor de Acreditación la infiere el motor desde actor,
@@ -89,8 +88,16 @@ export function SeleccionActores({ componentes }: { componentes: readonly CalcMu
     pestanaPorDefectoActor(Boolean(activo && marcos[activo.id])),
   );
 
+  const estados = activo
+    ? estadosDePestanas(
+        pestanas.pestanas,
+        contenidoDeLaMesa({ comp: activo, marco: marcos[activo.id] ?? null, corrida: corridas[activo.id] ?? null }),
+      )
+    : {};
+
   return (
     <SeleccionActoresVista
+      estados={estados}
       actores={actores}
       activo={activo}
       cargado={cargado}
@@ -111,6 +118,7 @@ export function SeleccionActoresVista({
   pestana = "seleccion-sorteo",
   onPestana = () => {},
   antes = null,
+  estados = {},
 }: {
   actores: readonly ActorDelSelector[];
   activo: CalcMuestraComponente | null;
@@ -120,6 +128,8 @@ export function SeleccionActoresVista({
   onPestana?: (id: string) => void;
   /** Lo que va sobre el trabajo por actor: en un barrido, el listado de envío de todos los públicos. */
   antes?: ReactNode;
+  /** Estado de cada pestaña del actor en foco, según su contenido (4.11). */
+  estados?: Readonly<Record<string, EstadoPestana>>;
 }) {
   const irASeccion = useIrASeccionGeneral();
   const actor = activo ? actores.find((a) => a.id === activo.id) ?? null : null;
@@ -135,57 +145,66 @@ export function SeleccionActoresVista({
       data-qa-geometry-group="calc-muestra/acreditacion-seleccion"
       data-qa-geometry-contract="intrinsic"
     >
-      {antes}
       {!activo || !actor ? (
-        <Panel
-          aria-labelledby="cmg-actores-titulo"
-          data-qa-geometry-member
-          eyebrow="Actores"
-          title={<span id="cmg-actores-titulo">Marco y selección por actor</span>}
-        >
-          <EmptyState
-            icon={<Users size={20} aria-hidden="true" />}
-            title="Aún no hay actores"
-            hint="Siguiente: crea en Actores a quiénes vas a encuestar; cada uno se selecciona por separado."
-            cta={(
-              <button type="button" className="cmv2-primary" onClick={() => irASeccion("actores")}>
-                Ir a Actores
-              </button>
-            )}
-          />
-        </Panel>
-      ) : (
         <>
-          <SelectorActor actores={actores} activoId={activo.id} onElegir={onElegir} />
-          <div
-            id={ID_TRABAJO_DEL_ACTOR}
-            className="cmg-actor-trabajo"
-            role="region"
-            aria-label={`Marco y selección de ${actor.nombre}`}
+          {antes}
+          <Panel
+            aria-labelledby="cmg-actores-titulo"
             data-qa-geometry-member
+            eyebrow="Actores"
+            title={<span id="cmg-actores-titulo">Marco y selección por actor</span>}
           >
-            <PestanasMesa
-              grupo="acreditacion"
-              seccion="seleccion"
-              tituloSeccion={`Selección de ${actor.nombre}`}
-              pestanas={CALC_MUESTRA_ACREDITACION_PESTANAS.seleccion}
-              activa={pestana}
-              onElegir={onPestana}
-              listo={cargado}
-            >
-              {pestana === "seleccion-marco" ? (
-                <ArchivoMarcoGeneral key={`marco-${activo.id}`} componente={activo} />
-              ) : actor.tecnica.sorteable ? (
-                <SeleccionGeneral key={`sorteo-${activo.id}`} componente={activo} enActor pestana={pestana} />
-              ) : (
-                // En Acreditación la técnica sale del N del marco: cambiar el
-                // archivo (pestaña Archivo del marco) puede devolver al actor a
-                // una técnica sorteable.
-                <ActorSinSorteo nombre={actor.nombre} tecnica={actor.tecnica} onActores={() => irASeccion("actores")} />
+            <EmptyState
+              icon={<Users size={20} aria-hidden="true" />}
+              title="Aún no hay actores"
+              hint="Siguiente: crea en Actores a quiénes vas a encuestar; cada uno se selecciona por separado."
+              cta={(
+                <button type="button" className="cmv2-primary" onClick={() => irASeccion("actores")}>
+                  Ir a Actores
+                </button>
               )}
-            </PestanasMesa>
-          </div>
+            />
+          </Panel>
         </>
+      ) : (
+        // Como en la maqueta (4.4): la mesa del actor en foco con su rail; dentro, la cabecera de la
+        // pestaña ("Selección de {actor}, pestaña N de 4"), el listado de envío, el selector de actor a
+        // todo el ancho y los pasos de la sección.
+        <div
+          id={ID_TRABAJO_DEL_ACTOR}
+          className="cmg-actor-trabajo"
+          role="region"
+          aria-label={`Marco y selección de ${actor.nombre}`}
+          data-qa-geometry-member
+        >
+          <PestanasMesa
+            grupo="acreditacion"
+            seccion="seleccion"
+            tituloSeccion={`Selección de ${actor.nombre}`}
+            pestanas={CALC_MUESTRA_ACREDITACION_PESTANAS.seleccion}
+            activa={pestana}
+            onElegir={onPestana}
+            listo={cargado}
+            estados={estados}
+            encima={(
+              <>
+                {antes}
+                <SelectorActor actores={actores} activoId={activo.id} onElegir={onElegir} />
+              </>
+            )}
+          >
+            {pestana === "seleccion-marco" ? (
+              <ArchivoMarcoGeneral key={`marco-${activo.id}`} componente={activo} />
+            ) : actor.tecnica.sorteable ? (
+              <SeleccionGeneral key={`sorteo-${activo.id}`} componente={activo} enActor pestana={pestana} />
+            ) : (
+              // En Acreditación la técnica sale del N del marco: cambiar el
+              // archivo (pestaña Archivo del marco) puede devolver al actor a
+              // una técnica sorteable.
+              <ActorSinSorteo nombre={actor.nombre} tecnica={actor.tecnica} onActores={() => irASeccion("actores")} />
+            )}
+          </PestanasMesa>
+        </div>
       )}
     </section>
   );
