@@ -58,7 +58,9 @@ Las etapas 2, 3 y 4 tocan archivos distintos y pueden ir en paralelo, con un má
 Decididas el 2026-11-13: D1 = el modo se rotula "Barridos por grupo"; D2 = implementar el Histórico con varios
 estudios. Decididas el 2026-11-14, tras la oleada 0: D4 = la estructura de las diez pestañas de aulas (5.5 a 5.15) va en
 una oleada nueva, después de la oleada 3; D5 = H1 se arregla en la línea A de la oleada 2; D6 = la plantilla "Metas por
-grupo de informantes" del selector de tipo se rotula "Barridos por grupo". D3 sigue abierta.
+grupo de informantes" del selector de tipo se rotula "Barridos por grupo". Decididas el 2026-11-14, tras la oleada 2: D3 =
+borrar `BandaDisenoAcreditacion.tsx`; D7 = ADR 0146 aceptado con sus seis recomendaciones; D8 = H1 con un interruptor en
+la Ficha; D9 = "Etapa" se descarta fuera de aulas.
 
 | Id | Decisión | Opciones | Qué cambia con cada una |
 |---|---|---|---|
@@ -327,12 +329,12 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | 4.1 | Cabecera de Acreditación con tarjetas | `general/CabeceraAcreditacion.tsx` | Cerrado (7cf58190b); ícono Shuffle en lugar del dado de la maqueta (`Dices` no está en el shim de íconos) |
 | 4.2 a 4.4 | Revisión de Marco y Selección contra la maqueta | `general/MarcoAcreditacion.tsx`, `marcoPublico/*`, `SeleccionActores.tsx` | Cerrado (7cf58190b); Selección sigue el orden de la maqueta (cabecera, Listado de envío y selector dentro de la mesa del actor), no el escrito en 4.4: confirmar con Gonzalo |
 | 4.5 | Rótulo del modo: "Barridos por grupo" | `lib/modules.ts`, `general/secciones.ts`, `CalcMuestraPage.tsx`, `SelectorTipo.tsx` | Cerrado (oleada 1, 0720c0663; plantilla del selector en 5a8aa332c, D6) |
-| 5 | Histórico con varios estudios | ADR 0146, `api/R/`, `api/calcMuestra.ts`, `universidad/definicion/` | Pendiente: aprobado (D2, 2026-11-13) |
+| 5 | Histórico con varios estudios | ADR 0146, `api/R/`, `api/calcMuestra.ts`, `universidad/definicion/` | En curso: ADR 0146 aceptado (2026-11-14) con D-1 (a), D-2 (b), D-3 (a), D-4 (a), D-5 (b) y D-6 (a) |
 | 0 | Matriz de fidelidad visual maqueta frente a app | `docs/qa/fidelidad-maquetas-calc-muestra-2026-11-13.md` | Cerrado (oleada 0): 53 superficies, 11 fieles con diferencias menores, 13 no fieles, 29 sin revisar por falta de datos en los proyectos de prueba; la comparación final es la oleada 4 |
 | 2.6 | Territorial: cabecera de pestaña ("Diseño de rutas, pestaña 1 de 1", chip "Pendiente") | `general/TerritorialHandoff.tsx` | Parcial (40018e3b3): cabecera "Diseño de rutas, pestaña 1 de 1" hecha; falta el chip "Pendiente", que `TabHeading` del kit no admite (pide tocar `components/TabHeading.tsx`) |
 | 2.7 | Territorial: línea "Tipo fijado en la Ficha del estudio: Territorial aleatorio." bajo la banda | `general/TerritorialHandoff.tsx` | Cerrado (40018e3b3); la línea queda dentro del marco `.cmv2-main` de `CalcMuestraPage.tsx`, en la maqueta va fuera |
 | 2.8 | Territorial: ícono "send" y "Hojas de ruta" con minúscula | `general/TerritorialHandoff.tsx` | Cerrado (40018e3b3) |
-| 3.4 | "Etapa" en la banda del módulo en Muestra general, Barridos por grupo y territorial (aulas ya la tiene) | `CalcMuestraPage.tsx` (~487) | Bloqueado (2026-11-14): "Etapa" es `workspace.etapa` ("propuesta" o "campo"), que solo se declara en aulas (Datos › Estudio, `CalcMuestraPage.tsx:2130`); en los otros modos no hay dónde declararla, y mostrar "Propuesta" fija sería un valor sin fuente. Comprobado con grep de `etapa` en `features/estudio`, `api/calcMuestra.ts` y `features/calcMuestra`. Decide Gonzalo |
+| 3.4 | "Etapa" en la banda del módulo en Muestra general, Barridos por grupo y territorial (aulas ya la tiene) | `CalcMuestraPage.tsx` (~487) | Descartado (Gonzalo, 2026-11-14): fuera de aulas la banda no muestra "Etapa", porque ese dato solo se declara en aulas |
 | 3.5 | Indicador de pasos de la sección en Muestra general | `general/MesaGeneral.tsx`, `general/PestanasMesa.tsx` | Cerrado (7cf58190b) |
 | 3.6 | Banda de Muestra general fuera de la mesa: franja unida con ícono y barra "Siguiente" aparte | `general/BandaDisenoGeneral.tsx`, `BandaDiseno.tsx`, `EncabezadoSeccion.tsx` | Cerrado (7cf58190b); falta la procedencia "Marco: archivo, hoja", que el estado no trae |
 | 3.7 | Chip "Listo" sobre pestañas vacías en Muestra general (C5) | `general/PestanasMesa.tsx`, `general/modeloPestanas.ts` | Cerrado (7cf58190b): el estado de la pestaña sale de su contenido |
@@ -347,7 +349,7 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | 4.13 | Selector de actor en grilla a todo el ancho | `general/SelectorActor.tsx` | Cerrado (7cf58190b) |
 | 5.5 | Indicador de pasos en Datos, Marco y Cálculo de aulas | `universidad/` | Pendiente: aprobado (D4, 2026-11-14), oleada nueva tras la 3 |
 | 5.6 a 5.15 | Aulas: estructura de Estudio, Fuentes, Consistencia, Variables, Explorador, Criterios del estudiante, Radiografía, Población, Cursos-horario y Cobertura distinta de la maqueta | `universidad/definicion/`, `universidad/marco/` | Pendiente: aprobado (D4, 2026-11-14), oleada nueva tras la 3 |
-| H1 | La Ficha no lleva a Muestra general ("Telefónico" siempre declara diseño "cliente") ni saca a `acrconta` del diseño "cliente" | `estudio/copiaDelEstudio.ts` (`perfilDeOpcion`) | Bloqueado (2026-11-14): arreglarlo contradice ADR 0124 §3 ("Telefónico: la lista del cliente") y ADR 0143 (la acreditación guardada conserva su diseño); `perfilDeOpcion` en `estudio/copiaDelEstudio.ts` y `.planner_modo_calc` en `api/R/planner_modos.R`. Decide Gonzalo |
+| H1 | La Ficha no lleva a Muestra general ("Telefónico" siempre declara diseño "cliente") ni saca a `acrconta` del diseño "cliente" | `estudio/copiaDelEstudio.ts` (`perfilDeOpcion`) | En curso: Gonzalo eligió (2026-11-14) el interruptor "La muestra se diseña en Cálculo de muestra" bajo Telefónico y Acreditación en la Ficha, con enmienda de ADR 0124 §3 y ADR 0143 |
 | H2 | En Muestra general "Alinear con la ficha" reaparece después de "Reiniciar como" | aterrizaje de `CalcMuestraPage.tsx` | Pendiente (oleada 0); falta reproducirlo |
 | H3 | Proyectos de prueba con datos para las 29 superficies sin revisar (marco y N en `acrconta`, escenario calculado y estratificado en Muestra general, cálculo y selección en `hsvg2026`) | copias en el scratchpad | Parcial: `lineaB_acr_datos.pulso` (marcos de 640 y 2,450 en acrconta) y `lineaB_gen_datos.pulso` (Muestra general con marco de 2,450 y 6 estratos, cálculo y selección) en el scratchpad, con `scripts/appB.mjs`; falta `hsvg2026` con cálculo y selección y un estudio anterior |
-| D3 | Borrar `BandaDisenoAcreditacion.tsx` | `general/` | Bloqueado por D3 |
+| D3 | Borrar `BandaDisenoAcreditacion.tsx` | `general/` | Cerrado (Gonzalo, 2026-11-14): borrado en 90a433b37, sin referencias en frontend/src, api, docs/adrs ni scripts |
