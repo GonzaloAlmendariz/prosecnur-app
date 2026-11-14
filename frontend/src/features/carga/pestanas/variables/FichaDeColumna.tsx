@@ -1,5 +1,6 @@
 import type { ColumnaPropia } from "../../../../api/baseVariables";
 import { PulsoInput } from "../../../../components/PulsoInput";
+import { ValoresDeColumna } from "./ValoresDeColumna";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import {
   ROTULO_TIPO,
@@ -17,10 +18,13 @@ const OPCIONES_VISIBLES = 12;
  * para que "Incorporar las N" use lo editado.
  */
 export function FichaDeColumna({
+  base,
   columna: c,
   borrador,
   despachar,
 }: {
+  /** La base de la columna: de ella se leen sus valores (C-13). */
+  base: string;
   columna: ColumnaPropia;
   borrador: BorradorColumnas;
   despachar: (a: AccionColumnas) => void;
@@ -46,6 +50,7 @@ export function FichaDeColumna({
           ) : c.label}
         </dd>
       </dl>
+      {c.n_validos > 0 ? <ValoresDeColumna base={base} columna={c.name} /> : null}
       {opciones.length > 0 ? (
         <section aria-labelledby={`pulso-variables-opciones-${c.name}`}>
           <h4 id={`pulso-variables-opciones-${c.name}`} className="pulso-variables-h">Opciones</h4>

@@ -50,7 +50,7 @@ const SNAPSHOT: Record<string, number> = {
   "plataforma/importador-plataforma.css": 3,
   "recorridoSerie/RecorridoSerie.css": 3,
   "segmentos/segmentos.css": 3,
-  "variablesBase/variablesBase.css": 7,
+  "variablesBase/variablesBase.css": 6,
 };
 
 describe("cajas propias de Carga (P2)", () => {

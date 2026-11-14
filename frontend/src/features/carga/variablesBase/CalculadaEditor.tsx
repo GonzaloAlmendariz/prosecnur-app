@@ -1,16 +1,22 @@
-// Editor de una variable calculada de la base (ADR 0106, punto 2): nombre,
-// etiqueta y una de dos reglas. La lógica (borrador, validación, cuerpo del
-// POST) vive en `variablesBaseModel`; aquí sólo hay render y eventos.
+// Editor de una variable calculada de la base (ADR 0106, punto 2) en su panel
+// lateral direccionable (`?panel=calculada`, C-02 de la segunda pasada): la
+// regla, las preguntas o la fórmula y el nombre, en ese orden y con sus pasos a
+// la vista. La lógica (borrador, validación, cuerpo del POST) vive en
+// `variablesBaseModel` y `calculadaPasos`; aquí sólo hay render y eventos.
 
-import { useId, useMemo, useReducer, useState } from "react";
+import { useId, useMemo, useReducer } from "react";
 import type { CalculadaADeclarar, ReglaCalculada, VariableCalculada } from "../../../api/baseVariables";
 import type { VariableDeBase } from "../../../api/equivalencias";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { Copy, Plus, Save, Trash2, Inbox } from "../../../vendor/lucide-react";
+import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
+import { PulsoInput } from "../../../components/PulsoInput";
+import { Sideover } from "../../../components/Sideover";
+import { Copy, Plus, Save, Sigma, Trash2, Inbox } from "../../../vendor/lucide-react";
 import { ArmonizacionAsignarEnMasa } from "../ArmonizacionAsignarEnMasa";
 import { DESTINO_SIN_MAPA, textoMarcados } from "../armonizacionMasaModel";
 import { avisoNoListable } from "../codigosObservadosModel";
 import { observadosListos, useCodigosObservados, type LecturaCodigosObservados } from "../useCodigosObservados";
+import { PANEL_CALCULADA } from "../panelesCarga";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import {
   borradorCalculadaDesde,
@@ -18,17 +24,19 @@ import {
   filasRecodificacion,
   opcionesDeOrigen,
   reducirCalculada,
-  validarCalculada,
   type AccionCalculada,
   type BorradorCalculada,
   type OpcionDeOrigen,
 } from "./variablesBaseModel";
+import { PASOS_CALCULADA, revisarCalculada, rotuloDePreguntas } from "./calculadaPasos";
+import { PasosDelPanel } from "./PasosDelPanel";
 import { PreguntaOrigen, PreguntasAlguna } from "./SelectorPreguntas";
 import { FormulaCampo } from "./FormulaCampo";
 import { ayudasDisponibles } from "../segmentos/segmentosModel";
 import { MapaPorRangos } from "../MapaPorRangos";
 import { PlegableValorPorValor } from "../ArmonizacionAyudaMapa";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import "./variablesBase.css";
 
 import { LoadingBlock } from "../../../components/States";
 const REGLAS: { id: ReglaCalculada; rotulo: string; ayuda: string }[] = [
@@ -53,6 +61,11 @@ export type CalculadaEditorProps = {
   onCancelar: () => void;
 };
 
+/**
+ * El panel lateral de una calculada. Se abre por dirección (`?panel=calculada`);
+ * quien lo monta lo remonta en cada apertura para que el borrador empiece de
+ * cero. Cerrar con la X, Escape o "Cancelar" borra el `panel` de la dirección.
+ */
 export function CalculadaEditor({
   base,
   inicial,
@@ -67,7 +80,6 @@ export function CalculadaEditor({
 }: CalculadaEditorProps) {
   const id = useId();
   const [b, despachar] = useReducer(reducirCalculada, inicial, borradorCalculadaDesde);
-  const [intento, setIntento] = useState(false);
   const lista = preguntas ?? [];
   // Sin catálogo no hay de qué calcular: guardar respondería con un error del motor.
   const sinPreguntas = preguntas !== null && (catalogoNoAplica || catalogoError);
@@ -77,20 +89,48 @@ export function CalculadaEditor({
     () => opcionesDeOrigen(lista, b.recodificar.variable, b.recodificar.mapa, observados),
     [lista, b.recodificar.variable, b.recodificar.mapa, observados],
   );
-  const errores = validarCalculada(b, ocupados, origen);
+  const revision = revisarCalculada(b, ocupados, origen);
+  const motivo = sinPreguntas
+    ? "Sin la lista de preguntas de la base no se puede calcular."
+    : preguntas === null ? "Leyendo las preguntas de la base." : revision.motivo;
+  const deshabilitado = guardando || motivo !== null;
 
   const guardar = async () => {
-    setIntento(true);
-    if (errores.length) return;
+    if (deshabilitado) return;
     await onGuardar(calculadaParaGuardar(b));
   };
 
-  return (
-    <div className="pulso-vb-editor" role="group" aria-labelledby={`${id}-titulo`}>
-      <h4 id={`${id}-titulo`} className="pulso-vb-editor-titulo">
-        {inicial ? `Editar "${inicial.nombre}"` : "Nueva variable calculada"}
-      </h4>
+  const pasos = PASOS_CALCULADA.map((p) => (p.id === "preguntas" ? { ...p, rotulo: rotuloDePreguntas(b.regla) } : p));
 
+  return (
+    <Sideover
+      panel={PANEL_CALCULADA}
+      alto="contenido"
+      className="pulso-vb-sideover"
+      bodyClassName="pulso-vb-sideover-cuerpo"
+      title={inicial ? `Editar ${inicial.nombre}` : "Nueva variable calculada"}
+      icon={<Sigma size={16} aria-hidden="true" />}
+      closeLabel="Cerrar el editor de la calculada"
+      dismissible={!guardando}
+      stepper={<PasosDelPanel pasos={pasos} estados={revision.pasos} etiqueta="Pasos de la variable calculada" />}
+      footerStatus={error ? (
+        <span className="pulso-vb-motivo is-error" role="alert">{error}</span>
+      ) : motivo ? (
+        // La causa del botón deshabilitado, a la vista junto a él.
+        <span className="pulso-vb-motivo" data-motivo-guardar="">{motivo}</span>
+      ) : null}
+      footer={(
+        <>
+          <PulsoButton variant="secondary" size="md" disabled={guardando} onClick={onCancelar}>
+            Cancelar
+          </PulsoButton>
+          <PulsoButton variant="primary" size="md" disabled={deshabilitado} onClick={() => void guardar()}>
+            <Save size={14} aria-hidden="true" />
+            {guardando ? "Calculando" : "Guardar y calcular"}
+          </PulsoButton>
+        </>
+      )}
+    >
       {/* Sin catálogo el aviso va arriba, a la vista: es la causa de que no se pueda guardar. */}
       {preguntas !== null && catalogoNoAplica ? (
         // Brecha declarada (C5): sin catálogo de preguntas para esta base.
@@ -100,90 +140,71 @@ export function CalculadaEditor({
         <p className="pulso-armon-aviso" role="alert">No se pudieron leer las preguntas de la base.</p>
       ) : null}
 
-      <div className="pulso-vb-campos">
-        <label className="pulso-compuesto-campo">
-          <span>Etiqueta</span>
-          <input
-            value={b.etiqueta}
-            placeholder="Cómo se lee en tablas y gráficos"
-            onChange={(e) => despachar({ tipo: "etiqueta", valor: e.target.value })}
+      <section className="pulso-vb-paso" aria-labelledby={`${id}-regla`}>
+        <h3 id={`${id}-regla`} className="pulso-vb-paso-titulo">Regla</h3>
+        <div className="pulso-vb-reglas" role="radiogroup" aria-labelledby={`${id}-regla`}>
+          {REGLAS.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              role="radio"
+              aria-checked={b.regla === r.id}
+              className={b.regla === r.id ? "pulso-vb-regla is-activa" : "pulso-vb-regla"}
+              onClick={() => despachar({ tipo: "regla", valor: r.id })}
+            >
+              <strong>{r.rotulo}</strong>
+              <small>{r.ayuda}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="pulso-vb-paso" aria-labelledby={`${id}-preguntas`}>
+        <h3 id={`${id}-preguntas`} className="pulso-vb-paso-titulo">{rotuloDePreguntas(b.regla)}</h3>
+        {preguntas === null ? (
+          <LoadingBlock variant="inline" label="Leyendo las preguntas de la base" />
+        ) : sinPreguntas ? null : b.regla === "formula" ? (
+          <FormulaCampo
+            expresion={b.formula.expresion}
+            opciones={lista}
+            onCambio={(valor) => despachar({ tipo: "expresion", valor })}
           />
-        </label>
-        <label className="pulso-compuesto-campo">
-          <span>Nombre en la base</span>
-          <input
-            className="pulso-vb-mono"
-            value={b.nombre}
-            placeholder="Se propone desde la etiqueta"
-            disabled={b.editando}
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(e) => despachar({ tipo: "nombre", valor: e.target.value })}
+        ) : b.regla === "alguna" ? (
+          <PreguntasAlguna
+            opciones={lista}
+            variables={b.alguna.variables}
+            codigosTexto={b.alguna.codigosTexto}
+            despachar={(accion) => despachar({ tipo: "alguna", accion })}
           />
-        </label>
-      </div>
+        ) : (
+          <Recodificar b={b} preguntas={lista} origen={origen} lectura={lectura} despachar={despachar} />
+        )}
+      </section>
 
-      <div className="pulso-vb-reglas" role="radiogroup" aria-label="Regla">
-        {REGLAS.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            role="radio"
-            aria-checked={b.regla === r.id}
-            className={b.regla === r.id ? "pulso-vb-regla is-activa" : "pulso-vb-regla"}
-            onClick={() => despachar({ tipo: "regla", valor: r.id })}
-          >
-            <strong>{r.rotulo}</strong>
-            <small>{r.ayuda}</small>
-          </button>
-        ))}
-      </div>
-
-      {preguntas === null ? (
-        <LoadingBlock variant="inline" label="Leyendo las preguntas de la base" />
-      ) : sinPreguntas ? null : b.regla === "formula" ? (
-        <FormulaCampo
-          expresion={b.formula.expresion}
-          opciones={lista}
-          onCambio={(valor) => despachar({ tipo: "expresion", valor })}
-        />
-      ) : b.regla === "alguna" ? (
-        <PreguntasAlguna
-          opciones={lista}
-          variables={b.alguna.variables}
-          codigosTexto={b.alguna.codigosTexto}
-          despachar={(accion) => despachar({ tipo: "alguna", accion })}
-        />
-      ) : (
-        <Recodificar b={b} preguntas={lista} origen={origen} lectura={lectura} despachar={despachar} />
-      )}
-
-      <div className="pulso-vb-editor-pie">
-        <span className="pulso-vb-editor-estado" aria-live="polite">
-          {sinPreguntas ? (
-            // La causa del botón deshabilitado, a la vista junto a él.
-            <span className="pulso-armon-error">Sin la lista de preguntas de la base no se puede calcular.</span>
-          ) : error ? (
-            <span className="pulso-armon-error" role="alert">{error}</span>
-          ) : intento && errores.length ? (
-            <span className="pulso-armon-error">{errores[0]}</span>
-          ) : null}
-        </span>
-        <PulsoButton variant="secondary" size="sm" className="pulso-armon-btn" onClick={onCancelar}>
-          Cancelar
-        </PulsoButton>
-        <PulsoButton
-          variant="primary"
-          size="sm"
-          className="pulso-armon-btn"
-          disabled={guardando || sinPreguntas || (intento && errores.length > 0)}
-          onClick={() => void guardar()}
-        >
-          <Save size={14} aria-hidden="true" />
-          {guardando ? "Calculando…" : "Guardar y calcular"}
-        </PulsoButton>
-      </div>
-    </div>
+      <section className="pulso-vb-paso" aria-labelledby={`${id}-nombre`}>
+        <h3 id={`${id}-nombre`} className="pulso-vb-paso-titulo">Nombre</h3>
+        <PulsoFieldRow geometryGroup="carga/variables-calculada-nombre" className="pulso-vb-campos">
+          <PulsoField label="Etiqueta">
+            <PulsoInput
+              value={b.etiqueta}
+              placeholder="Cómo se lee en tablas y gráficos"
+              onChange={(e) => despachar({ tipo: "etiqueta", valor: e.target.value })}
+            />
+          </PulsoField>
+          <PulsoField label="Nombre en la base" hint={b.editando ? "No cambia al editar." : undefined}>
+            <PulsoInput
+              className="pulso-vb-mono"
+              value={b.nombre}
+              placeholder="Se propone desde la etiqueta"
+              disabled={b.editando}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => despachar({ tipo: "nombre", valor: e.target.value })}
+            />
+          </PulsoField>
+        </PulsoFieldRow>
+      </section>
+    </Sideover>
   );
 }
 

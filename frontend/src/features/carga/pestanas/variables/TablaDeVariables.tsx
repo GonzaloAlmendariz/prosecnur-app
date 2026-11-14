@@ -3,6 +3,7 @@ import { FileSpreadsheet, ListPlus, Sigma } from "../../../../vendor/lucide-reac
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { Switch } from "../../../../components/Switch";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { esColumnaVacia, textoTodasVacias } from "./columnasVaciasModel";
 import type { FilaDeVariable, GrupoConFilas } from "./variablesModel";
 
 const ROTULO_ORIGEN: Record<FilaDeVariable["origen"], string> = {
@@ -10,10 +11,20 @@ const ROTULO_ORIGEN: Record<FilaDeVariable["origen"], string> = {
   calculada: "Calculada",
 };
 
+/** Las columnas vacías fuera de la tabla: el interruptor del grupo "Por incorporar". */
+export type FiltroDeVacias = {
+  /** Columnas por incorporar sin ningún dato, se vean o no. */
+  vacias: number;
+  dejarFuera: boolean;
+  onCambiar: (dejarFuera: boolean) => void;
+};
+
 /**
  * Las variables que no vienen del formulario (prototipo "carga-variables",
  * columna izquierda): una rejilla con roles de tabla, agrupada por de dónde
- * sale cada variable, con una cabecera de grupo por bloque. La fila elegida es
+ * sale cada variable, con una cabecera de grupo por bloque. El origen va en
+ * una sola columna (una calculada suma su regla) y una columna sin ningún dato
+ * lleva "Sin datos" en vez de un cero (C-13). La fila elegida es
  * la del inspector; las flechas recorren las filas y la elegida se trae a la
  * vista cuando cambia desde fuera (al guardar una calculada nueva).
  */
@@ -26,6 +37,7 @@ export function TablaDeVariables({
   marcadas,
   onMarcar,
   onIncorporarElegidas,
+  vacias,
 }: {
   grupos: readonly GrupoConFilas[];
   elegida: string | null;
@@ -39,6 +51,7 @@ export function TablaDeVariables({
   onMarcar: (codigo: string, marcada: boolean) => void;
   /** Incorpora juntas las elegidas a mano que se ven. */
   onIncorporarElegidas: () => void;
+  vacias: FiltroDeVacias;
 }) {
   const raiz = useRef<HTMLDivElement>(null);
   const cabecera = useRef<HTMLDivElement>(null);
@@ -88,7 +101,6 @@ export function TablaDeVariables({
           <span role="columnheader">Código</span>
           <span role="columnheader">Etiqueta</span>
           <span role="columnheader">Origen</span>
-          <span role="columnheader">De dónde sale</span>
           <span role="columnheader" data-cifra="">Con dato</span>
         </div>
       </div>
@@ -111,20 +123,43 @@ export function TablaDeVariables({
               const elegidas = g.filas.filter((f) => marcadas.includes(f.codigo)).length;
               return (
                 <span role="cell" className="pulso-variables-grupo-accion">
+                  {vacias.vacias > 0 ? (
+                    // Un <label> alrededor del interruptor: el texto también lo alterna.
+                    <label className="pulso-variables-filtro">
+                      <Switch
+                        checked={vacias.dejarFuera}
+                        disabled={incorporando}
+                        ariaLabel={vacias.vacias === 1 ? "Dejar fuera la vacía" : "Dejar fuera las vacías"}
+                        onToggle={() => vacias.onCambiar(!vacias.dejarFuera)}
+                      />
+                      <span aria-hidden="true">
+                        {vacias.vacias === 1 ? "Dejar fuera la vacía" : "Dejar fuera las vacías"}
+                        <em>{formatoConteo(vacias.vacias)}</em>
+                      </span>
+                    </label>
+                  ) : null}
                   {elegidas > 0 ? (
                     <PulsoButton variant="primary" size="sm" disabled={incorporando} onClick={onIncorporarElegidas}>
                       <ListPlus size={14} aria-hidden="true" />
                       {elegidas === 1 ? "Incorporar la elegida" : `Incorporar las ${formatoConteo(elegidas)} elegidas`}
                     </PulsoButton>
                   ) : null}
-                  <PulsoButton variant="secondary" size="sm" disabled={incorporando} onClick={onIncorporarTodas}>
-                    <ListPlus size={14} aria-hidden="true" />
-                    {g.filas.length === 1 ? "Incorporar la columna" : `Incorporar las ${formatoConteo(g.filas.length)}`}
-                  </PulsoButton>
+                  {g.filas.length > 0 ? (
+                    <PulsoButton variant="secondary" size="sm" disabled={incorporando} onClick={onIncorporarTodas}>
+                      <ListPlus size={14} aria-hidden="true" />
+                      {g.filas.length === 1 ? "Incorporar la columna" : `Incorporar las ${formatoConteo(g.filas.length)}`}
+                    </PulsoButton>
+                  ) : null}
                 </span>
               );
             })() : null}
           </div>
+          {g.grupo === "pendientes" && g.filas.length === 0 ? (
+            // Todas las por incorporar están vacías y el filtro las deja fuera: la fila dice la causa.
+            <div className="pulso-variables-fila pulso-variables-fila-nota" role="row">
+              <span role="cell">{textoTodasVacias(vacias.vacias)}</span>
+            </div>
+          ) : null}
           {g.filas.map((f) => (
             <div
               key={f.clave}
@@ -153,17 +188,20 @@ export function TablaDeVariables({
               </span>
               <span role="cell"><code className="pulso-variables-codigo" title={f.codigo}>{f.codigo}</code></span>
               <span role="cell" className="pulso-variables-etiqueta">{f.etiqueta}</span>
-              <span role="cell">
+              <span role="cell" className="pulso-variables-origen-celda">
                 <span className="pulso-variables-origen">
                   {f.origen === "calculada" ? <Sigma size={12} aria-hidden="true" /> : <FileSpreadsheet size={12} aria-hidden="true" />}
                   {ROTULO_ORIGEN[f.origen]}
                 </span>
+                {/* Una calculada dice su regla; una columna ya dice lo suyo con el rótulo. */}
+                {f.origen === "calculada" ? <span className="pulso-variables-dedonde">{f.deDonde}</span> : null}
               </span>
-              <span role="cell" className="pulso-variables-dedonde">{f.deDonde}</span>
               <span role="cell" data-cifra="">
                 {f.conDato === null
                   ? <span className="pulso-variables-sin-cuenta" title="El motor publica esta cuenta al guardar la variable">Sin cuenta</span>
-                  : formatoConteo(f.conDato)}
+                  : esColumnaVacia(f)
+                    ? <span className="pulso-variables-sin-datos">Sin datos</span>
+                    : formatoConteo(f.conDato)}
               </span>
             </div>
           ))}

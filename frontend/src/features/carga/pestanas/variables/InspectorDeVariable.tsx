@@ -144,7 +144,7 @@ export function InspectorDeVariable({
   return (
     <PanelDeMesa zona="inspector" titulo={tituloDeVariable(fila)} etiquetaCuerpo={`Ficha de ${columna.name}`} pie={pie}>
       {lineaDeAviso}
-      <FichaDeColumna columna={columna} borrador={borrador} despachar={despacharBorrador} />
+      <FichaDeColumna base={datos.base} columna={columna} borrador={borrador} despachar={despacharBorrador} />
     </PanelDeMesa>
   );
 }

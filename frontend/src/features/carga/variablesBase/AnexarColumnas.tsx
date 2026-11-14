@@ -1,134 +1,198 @@
-// Variables de la base › anexar columnas desde otro archivo: variables de
-// cruce u otras que vienen creadas aparte. Se unen por un identificador común
-// y aparecen entre las columnas propias de la base para declararlas.
+// Anexar columnas de otro archivo a la base (variables de cruce u otras que
+// vienen creadas aparte), en su panel lateral direccionable
+// (`?panel=anexar-columnas`, C-02 de la segunda pasada). Tres pasos a la vista:
+// el archivo (se suelta o se elige), el identificador común y las columnas.
+// Las anexadas aparecen entre las columnas propias de la base, por incorporar.
+// El estado vive en `anexarColumnasModel`.
 
-import { useId, useRef, useState } from "react";
+import { useId, useReducer, useRef, useState } from "react";
 import { apiUpload, uploadKindForDataFile } from "../../../api/client";
-import { apiAnexarColumnas, apiAnexarVista, type AnexarVista } from "../../../api/estudio";
+import { apiAnexarColumnas, apiAnexarVista } from "../../../api/estudio";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { Panel } from "../../../components/Panel";
+import { PulsoField } from "../../../components/PulsoField";
+import { PulsoSelect } from "../../../components/PulsoSelect";
+import { Sideover } from "../../../components/Sideover";
+import { LoadingBlock } from "../../../components/States";
+import { formatoConteoDe } from "../../../lib/formatoNumero";
+import { FileSpreadsheet, FileUp, Upload } from "../../../vendor/lucide-react";
+import { PANEL_ANEXAR_COLUMNAS } from "../panelesCarga";
+import {
+  ANEXAR_INICIAL,
+  PASOS_ANEXAR,
+  detalleDeColumna,
+  motivoDeAnexar,
+  pasosDeAnexar,
+  reducirAnexar,
+  rotuloDeAnexar,
+  textoAnexadas,
+  textoDeCoincidencia,
+} from "./anexarColumnasModel";
+import { PasosDelPanel } from "./PasosDelPanel";
+import "./variablesBase.css";
 
-export function AnexarColumnas({ base, onAnexadas, sinMarco = false }: {
+export function AnexarColumnas({ base, onAnexadas, onCerrar }: {
   base: string;
   onAnexadas: () => Promise<void> | void;
-  /** Dentro de un contenedor que ya pone título y marco (el inspector de Variables): solo el contenido. */
-  sinMarco?: boolean;
+  /** Cancelar cierra el panel (borra `panel` de la dirección). */
+  onCerrar: () => void;
 }) {
   const id = useId();
-  const [archivoId, setArchivoId] = useState("");
-  const [vista, setVista] = useState<AnexarVista | null>(null);
-  const [clave, setClave] = useState("");
-  const [elegidas, setElegidas] = useState<string[]>([]);
-  const [ocupado, setOcupado] = useState(false);
-  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [e, despachar] = useReducer(reducirAnexar, ANEXAR_INICIAL);
+  const [encima, setEncima] = useState(false);
+  const entradaArchivo = useRef<HTMLInputElement>(null);
+  const ocupado = e.ocupado !== "";
 
   const leer = async (f: File | null) => {
     if (!f) return;
-    setOcupado(true);
-    setMensaje(null);
+    despachar({ tipo: "leyendo" });
     try {
       const up = await apiUpload(f, uploadKindForDataFile(f));
-      const v = await apiAnexarVista(base, up.file_id);
-      setArchivoId(up.file_id);
-      setVista(v);
-      setClave(v.claves[0]?.clave ?? "");
-      setElegidas(v.columnas.filter((c) => !c.ya_en_la_base && c.n_con_dato > 0).map((c) => c.nombre));
-    } catch (e) {
-      setMensaje({ ok: false, texto: (e as Error).message });
-    } finally {
-      setOcupado(false);
+      const vista = await apiAnexarVista(base, up.file_id);
+      despachar({ tipo: "leido", archivoId: up.file_id, vista });
+    } catch (err) {
+      despachar({ tipo: "fallo", texto: err instanceof Error ? err.message : String(err) });
     }
   };
   const anexar = async () => {
-    setOcupado(true);
-    setMensaje(null);
+    if (motivoDeAnexar(e) || ocupado) return;
+    const n = e.elegidas.length;
+    despachar({ tipo: "anexando" });
     try {
-      const r = await apiAnexarColumnas(base, archivoId, clave, elegidas);
-      setMensaje({ ok: true, texto: `${elegidas.length === 1 ? "Columna anexada" : `${elegidas.length} columnas anexadas`}: ${formatoConteo(r.n_con_dato)} de ${formatoConteoDe(r.n_base, "caso")} tienen dato. Ya aparecen en "Por incorporar".` });
-      setVista(null);
+      const r = await apiAnexarColumnas(base, e.archivoId, e.clave, e.elegidas);
+      despachar({ tipo: "anexadas", texto: textoAnexadas(n, r) });
       await onAnexadas();
-    } catch (e) {
-      setMensaje({ ok: false, texto: (e as Error).message });
-    } finally {
-      setOcupado(false);
+    } catch (err) {
+      despachar({ tipo: "fallo", texto: err instanceof Error ? err.message : String(err) });
     }
   };
-  const k = vista?.claves.find((c) => c.clave === clave);
-  // Un botón del kit abre el selector de archivo; el input queda oculto (antes un `label` con clases de botón, sin su caja).
-  const entradaArchivo = useRef<HTMLInputElement>(null);
 
-  // Sin archivo, elegirlo es la acción de la sección: va en la cabecera, no suelta al pie de una caja vacía.
-  const elegir = !vista ? (
-    <>
-      <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={() => entradaArchivo.current?.click()}>
-        {ocupado ? "Leyendo" : "Elegir archivo"}
-      </PulsoButton>
-      <input ref={entradaArchivo} type="file" accept=".xlsx,.xls,.csv,.sav" hidden tabIndex={-1} aria-hidden="true"
-             onChange={(e) => { void leer(e.target.files?.[0] ?? null); e.target.value = ""; }} />
-    </>
-  ) : null;
-  const contenido = (
-    <>
-      {!vista ? null : !vista.claves.length ? (
-        <p className="pulso-armon-error" role="alert">
-          "{vista.archivo}" no comparte un identificador con la base (_uuid, respondent_id, código PULSO…).
-          <PulsoButton variant="ghost" size="sm" onClick={() => setVista(null)}>Elegir otro</PulsoButton>
-        </p>
-      ) : (
-        <div className="pulso-vb-anexar">
-          <p>
-            Unir por{" "}
-            <select value={clave} aria-label="Identificador común" onChange={(e) => setClave(e.target.value)}>
-              {vista.claves.map((c) => <option key={c.clave} value={c.clave}>{c.clave}</option>)}
-            </select>
-            {k ? `, coinciden ${formatoConteo(k.n_coinciden)} de ${formatoConteoDe(k.n_base, "caso")} de la base` : ""}
-            {k && k.repetidas_en_archivo ? `, ${formatoConteoDe(k.repetidas_en_archivo, "identificador repetido", "identificadores repetidos")} en el archivo (se usa el primero)` : ""}
-          </p>
-          <ul className="pulso-vb-anexar-lista">
-            {vista.columnas.map((c) => (
-              <li key={c.nombre}>
-                <label>
-                  <input type="checkbox" disabled={c.ya_en_la_base} checked={elegidas.includes(c.nombre)}
-                         onChange={() => setElegidas((x) => x.includes(c.nombre) ? x.filter((n) => n !== c.nombre) : [...x, c.nombre])} />
-                  <code>{c.nombre}</code>
-                  <small>{c.ya_en_la_base ? "la base ya la tiene" : `${formatoConteoDe(c.n_valores, "valor", "valores")}, ${formatoConteo(c.n_con_dato)} con dato`}</small>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <span className="pulso-vb-anexar-acciones">
-            <PulsoButton variant="primary" size="sm" disabled={ocupado || !elegidas.length || !clave} onClick={() => void anexar()}>
-              Anexar {elegidas.length ? formatoConteoDe(elegidas.length, "columna") : ""}
-            </PulsoButton>
-            <PulsoButton variant="ghost" size="sm" onClick={() => setVista(null)}>Cancelar</PulsoButton>
-          </span>
-        </div>
-      )}
-      {mensaje ? <p className={mensaje.ok ? "pulso-armon-ayuda" : "pulso-armon-error"} role={mensaje.ok ? "status" : "alert"}>{mensaje.texto}</p> : null}
-    </>
-  );
-
-  if (sinMarco) {
-    return (
-      <div className="pulso-variables-anexar">
-        <p className="pulso-armon-ayuda">Variables que vienen creadas aparte (por ejemplo, de cruce). Se unen por un identificador común.</p>
-        {elegir}
-        {contenido}
-      </div>
-    );
-  }
+  const motivo = motivoDeAnexar(e);
+  const vista = e.vista;
+  const k = vista?.claves.find((c) => c.clave === e.clave);
+  const elegir = () => entradaArchivo.current?.click();
 
   return (
-    <Panel
-      className="pulso-armon-seccion"
-      aria-labelledby={`${id}-t`}
-      data-qa-geometry-member
-      title={<span id={`${id}-t`}>Columnas desde otro archivo</span>}
-      hint="Variables que vienen creadas aparte (por ejemplo, de cruce). Se unen por un identificador común."
-      actions={elegir ?? undefined}
+    <Sideover
+      panel={PANEL_ANEXAR_COLUMNAS}
+      alto="contenido"
+      className="pulso-vb-sideover"
+      bodyClassName="pulso-vb-sideover-cuerpo"
+      title="Anexar columnas"
+      icon={<FileUp size={16} aria-hidden="true" />}
+      closeLabel="Cerrar anexar columnas"
+      dismissible={e.ocupado !== "anexando"}
+      stepper={<PasosDelPanel pasos={PASOS_ANEXAR} estados={pasosDeAnexar(e)} etiqueta="Pasos para anexar columnas" />}
+      footerStatus={motivo && e.ocupado !== "leyendo" ? <span className="pulso-vb-motivo" data-motivo-anexar="">{motivo}</span> : null}
+      footer={(
+        <>
+          <PulsoButton variant="secondary" size="md" disabled={e.ocupado === "anexando"} onClick={onCerrar}>
+            Cancelar
+          </PulsoButton>
+          <PulsoButton variant="primary" size="md" disabled={motivo !== null || ocupado} onClick={() => void anexar()}>
+            <FileUp size={14} aria-hidden="true" />
+            {e.ocupado === "anexando" ? "Anexando" : rotuloDeAnexar(e.elegidas.length)}
+          </PulsoButton>
+        </>
+      )}
     >
-      {contenido}
-    </Panel>
+      {e.mensaje ? (
+        <p className={e.mensaje.ok ? "pulso-vb-resultado" : "pulso-vb-resultado is-error"} role={e.mensaje.ok ? "status" : "alert"}>
+          {e.mensaje.texto}
+        </p>
+      ) : null}
+
+      <section className="pulso-vb-paso" aria-labelledby={`${id}-archivo`}>
+        <h3 id={`${id}-archivo`} className="pulso-vb-paso-titulo">Archivo</h3>
+        <input
+          ref={entradaArchivo}
+          type="file"
+          accept=".xlsx,.xls,.csv,.sav"
+          className="pulso-sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(ev) => { void leer(ev.target.files?.[0] ?? null); ev.target.value = ""; }}
+        />
+        {e.ocupado === "leyendo" ? (
+          <LoadingBlock variant="inline" label="Leyendo el archivo" />
+        ) : vista ? (
+          <div className="pulso-vb-archivo" data-qa-geometry-capacity="owned">
+            <FileSpreadsheet size={18} aria-hidden="true" />
+            <span className="pulso-vb-archivo-nombre" title={vista.archivo}>{vista.archivo}</span>
+            <span className="pulso-vb-archivo-detalle">{formatoConteoDe(vista.columnas.length, "columna", "columnas")}</span>
+            <PulsoButton variant="ghost" size="sm" onClick={() => despachar({ tipo: "otro-archivo" })}>
+              Cambiar archivo
+            </PulsoButton>
+          </div>
+        ) : (
+          <div
+            className="pulso-vb-zona"
+            data-encima={encima ? "" : undefined}
+            data-qa-geometry-capacity="owned"
+            onDragOver={(ev) => { ev.preventDefault(); setEncima(true); }}
+            onDragLeave={() => setEncima(false)}
+            onDrop={(ev) => {
+              ev.preventDefault();
+              setEncima(false);
+              void leer(ev.dataTransfer.files?.[0] ?? null);
+            }}
+          >
+            <Upload size={22} aria-hidden="true" />
+            <strong>Archivo con las columnas</strong>
+            <span>Arrástralo aquí. Excel, CSV o SAV.</span>
+            <PulsoButton variant="secondary" size="sm" onClick={elegir}>
+              Elegir archivo
+            </PulsoButton>
+          </div>
+        )}
+      </section>
+
+      <section className="pulso-vb-paso" aria-labelledby={`${id}-clave`}>
+        <h3 id={`${id}-clave`} className="pulso-vb-paso-titulo">Identificador común</h3>
+        {!vista ? (
+          <p className="pulso-vb-paso-nota">Se elige después de leer el archivo.</p>
+        ) : !vista.claves.length ? (
+          <p className="pulso-vb-resultado is-error" role="alert">
+            {`"${vista.archivo}" no comparte un identificador con la base (_uuid, respondent_id u otro código de caso).`}
+          </p>
+        ) : (
+          <PulsoField label="Unir por" hint={k ? textoDeCoincidencia(k) : undefined}>
+            <PulsoSelect
+              value={e.clave || undefined}
+              onValueChange={(clave) => despachar({ tipo: "clave", clave })}
+              options={vista.claves.map((c) => ({ value: c.clave, label: c.clave }))}
+              placeholder="Elige el identificador"
+            />
+          </PulsoField>
+        )}
+      </section>
+
+      <section className="pulso-vb-paso" aria-labelledby={`${id}-columnas`}>
+        <h3 id={`${id}-columnas`} className="pulso-vb-paso-titulo">Columnas</h3>
+        {!vista || !vista.claves.length ? (
+          <p className="pulso-vb-paso-nota">Se eligen después de leer el archivo.</p>
+        ) : (
+          <ul className="pulso-vb-anexar-lista" aria-label="Columnas del archivo">
+            {vista.columnas.map((c) => {
+              const elegida = e.elegidas.includes(c.nombre);
+              return (
+                <li key={c.nombre} data-ya={c.ya_en_la_base ? "" : undefined}>
+                  {/* Selección de una lista sobre la que se actúa: casilla, no interruptor (ajustesSonInterruptores). */}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={elegida}
+                      disabled={c.ya_en_la_base || ocupado}
+                      onChange={() => despachar({ tipo: "alternar", nombre: c.nombre })}
+                    />
+                    <code title={c.nombre}>{c.nombre}</code>
+                  </label>
+                  <span>{detalleDeColumna(c)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </Sideover>
   );
 }

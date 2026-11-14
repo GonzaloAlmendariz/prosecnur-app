@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
-import { AlertTriangle, ArrowRight, FileUp, Inbox, Plus, Search, X } from "../../../../vendor/lucide-react";
+import { AlertTriangle, ArrowRight, FileUp, Inbox, Plus, Search } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { ErrorBlock, LoadingBlock } from "../../../../components/States";
 import type { CifraDePestana } from "../../../../components/procesamiento/CifrasDePestana";
@@ -9,17 +9,23 @@ import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
+import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
+import { PANEL_ANEXAR_COLUMNAS, PANEL_CALCULADA } from "../../panelesCarga";
 import { AnexarColumnas } from "../../variablesBase/AnexarColumnas";
+import { CalculadaEditor } from "../../variablesBase/CalculadaEditor";
 import type { ControlVariablesBase } from "../../variablesBase/useVariablesBase";
 import {
   BORRADOR_COLUMNAS_VACIO,
   columnasADeclarar,
   hrefDeclararRetiradas,
+  nombresOcupados,
+  preguntasUsables,
   reducirColumnas,
 } from "../../variablesBase/variablesBaseModel";
 import { CabeceraDeMesaDeCarga } from "../revision/CabeceraDeMesaDeCarga";
 import { SelectorDeBaseCarga } from "../SelectorDeBaseCarga";
 import { CodificacionDeLaBase } from "./CodificacionDeLaBase";
+import { gruposSinVacias, porIncorporarConDatos } from "./columnasVaciasModel";
 import { InspectorDeVariable } from "./InspectorDeVariable";
 import { TablaDeVariables } from "./TablaDeVariables";
 import {
@@ -37,6 +43,20 @@ import "../../ArmonizacionFilaEditor.css";
 import "../../variablesBase/variablesBase.css";
 import "../revision/marcoDeMesa.css";
 import "./variables.css";
+
+/**
+ * Cuántas veces se abrió un panel: cambia al abrirse, no al cerrarse. Es estado
+ * derivado de la dirección, actualizado durante el render como pide React.
+ */
+function useAperturas(abierto: boolean): number {
+  const [apertura, setApertura] = useState({ abierto, n: abierto ? 1 : 0 });
+  if (apertura.abierto !== abierto) {
+    const siguiente = { abierto, n: abierto ? apertura.n + 1 : apertura.n };
+    setApertura(siguiente);
+    return siguiente.n;
+  }
+  return apertura.n;
+}
 
 /**
  * Carga › Variables con la forma del prototipo "carga-variables": la cabecera
@@ -63,12 +83,36 @@ export function MesaDeVariables({
 }) {
   const [vista, despacharVistaBase] = useReducer(reducirVista, VISTA_INICIAL);
   const raiz = useRef<HTMLDivElement>(null);
-  // Cada pedido de llevar la columna derecha a la vista (abrir un editor, elegir una fila con el ratón).
+  // Cada pedido de llevar la columna derecha a la vista (elegir una fila con el ratón).
   const [pedidoDeVista, setPedidoDeVista] = useState(0);
+  // C-02: los editores son paneles laterales direccionables (`?panel=calculada`, `?panel=anexar-columnas`).
+  const panelCalculada = usePanelDireccionable(PANEL_CALCULADA);
+  const panelAnexar = usePanelDireccionable(PANEL_ANEXAR_COLUMNAS);
+  const { abrir: abrirCalculada, cerrar: cerrarCalculada } = panelCalculada;
+  const { abrir: abrirAnexar, cerrar: cerrarAnexar } = panelAnexar;
+  // La calculada que se edita; `null` es una nueva. El `foco` de Variables es la base, así que no va en la dirección.
+  const [editando, setEditando] = useState<string | null>(null);
+  // Al cerrarse el panel (X, Escape, Cancelar o la dirección), la próxima apertura sin "Editar" es una nueva.
+  const calculadaAbierta = panelCalculada.abierto;
+  useEffect(() => {
+    if (!calculadaAbierta) setEditando(null);
+  }, [calculadaAbierta]);
+  // Cada apertura monta un borrador nuevo; cerrar no desmonta, para que el foco vuelva al botón que abrió.
+  const aperturaCalculada = useAperturas(panelCalculada.abierto);
+  const aperturaAnexar = useAperturas(panelAnexar.abierto);
+  // Los editores ya no viven en el inspector: abrir uno abre su panel y el inspector sigue en la elegida.
   const despacharVista = useCallback((a: AccionDeVista) => {
+    if (a.tipo === "modo" && (a.modo.tipo === "nueva" || a.modo.tipo === "editar")) {
+      setEditando(a.modo.tipo === "editar" ? a.modo.nombre : null);
+      abrirCalculada();
+      return;
+    }
+    if (a.tipo === "modo" && a.modo.tipo === "anexar") {
+      abrirAnexar();
+      return;
+    }
     despacharVistaBase(a);
-    if (a.tipo === "modo" && a.modo.tipo !== "ver") setPedidoDeVista((n) => n + 1);
-  }, []);
+  }, [abrirCalculada, abrirAnexar]);
 
   // A lo angosto la mesa apila la tabla y la columna derecha: lo que se acaba de abrir queda bajo la
   // tabla, fuera de la vista. Solo entonces se lleva a la vista; lado a lado ya se ve.
@@ -87,10 +131,14 @@ export function MesaDeVariables({
   const carga = estado.carga;
   const datos = base && carga.tipo === "listo" ? carga.datos : null;
   const [busqueda, setBusqueda] = useState("");
+  // C-13: las columnas vacías quedan fuera por defecto; el interruptor del grupo las muestra.
+  const [dejarFueraVacias, setDejarFueraVacias] = useState(true);
   const todos = useMemo(() => (datos ? gruposDeVariables(datos, estado.resumenes) : []), [datos, estado.resumenes]);
-  const grupos = useMemo(() => filtrarGrupos(todos, busqueda), [todos, busqueda]);
+  const sinVacias = useMemo(() => gruposSinVacias(filtrarGrupos(todos, busqueda), dejarFueraVacias), [todos, busqueda, dejarFueraVacias]);
+  const grupos = sinVacias.grupos;
   const fila = filaElegida(grupos, vista.elegida);
   const cifras = datos ? cifrasDeVariables(datos) : null;
+  const conDatosPorIncorporar = datos ? porIncorporarConDatos(datos) : 0;
   const incorporando = estado.ocupado === "declarar";
 
   const cifrasDeCabecera: CifraDePestana[] = cifras
@@ -101,7 +149,8 @@ export function MesaDeVariables({
     <CabeceraDeMesaDeCarga
       pestana="variables"
       titulo="Variables"
-      estado={cifras && cifras.porIncorporar > 0 ? { tono: "parcial", texto: "Columnas por incorporar" } : null}
+      // Una columna sin ningún dato no pide decisión: el estado cuenta solo las que traen datos.
+      estado={conDatosPorIncorporar > 0 ? { tono: "parcial", texto: "Columnas por incorporar" } : null}
       cifras={cifrasDeCabecera}
       pendientes={HUECOS_DEL_MOTOR_VARIABLES}
       acciones={(
@@ -109,11 +158,11 @@ export function MesaDeVariables({
           <SelectorDeBaseCarga bases={bases} etiquetas={etiquetas} elegida={base ?? ""} onCambiar={onCambiarBase} deshabilitado={cambiandoBase} />
           {datos ? (
             <>
-              <PulsoButton variant="primary" size="md" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "nueva" } })}>
+              <PulsoButton variant="primary" size="md" aria-haspopup="dialog" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "nueva" } })}>
                 <Plus size={14} aria-hidden="true" />
                 Nueva variable calculada
               </PulsoButton>
-              <PulsoButton variant="secondary" size="md" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "anexar" } })}>
+              <PulsoButton variant="secondary" size="md" aria-haspopup="dialog" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "anexar" } })}>
                 <FileUp size={14} aria-hidden="true" />
                 Anexar columnas
               </PulsoButton>
@@ -156,7 +205,7 @@ export function MesaDeVariables({
     <ErrorBlock label="No se pudieron leer las variables de la base" detail={carga.mensaje} />
   ) : todos.length > 0 && grupos.length === 0 ? (
     <EstadoVacio tamano="normal" icono={<Search size={18} />} titulo="Ninguna variable coincide con la búsqueda" />
-  ) : grupos.length === 0 ? (
+  ) : todos.length === 0 ? (
     // C5 categoría 1: la base no trae nada fuera del formulario y no tiene calculadas.
     <EstadoVacio
       tamano="normal"
@@ -188,27 +237,12 @@ export function MesaDeVariables({
         void declarar(columnasADeclarar(datos.extras, { ...borrador, marcadas: pendientesVisibles(grupos) }))
           .then((ok) => { if (ok) despacharBorrador({ tipo: "reiniciar" }); });
       }}
+      vacias={{ vacias: sinVacias.vacias, dejarFuera: dejarFueraVacias, onCambiar: setDejarFueraVacias }}
     />
   );
 
-  const derecha = !datos ? (
-    <PanelDeMesa zona="inspector" titulo="Variable">
-      <EstadoVacio tamano="compacto" icono={<Inbox size={15} />} titulo="Sin variable que mostrar" />
-    </PanelDeMesa>
-  ) : vista.modo.tipo === "anexar" ? (
-    <PanelDeMesa
-      zona="inspector"
-      titulo="Columnas desde otro archivo"
-      icono={<FileUp size={16} />}
-      acciones={(
-        <PulsoButton variant="icon" size="sm" aria-label="Cerrar" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "ver" } })}>
-          <X size={15} aria-hidden="true" />
-        </PulsoButton>
-      )}
-    >
-      <AnexarColumnas base={datos.base} onAnexadas={recargar} sinMarco />
-    </PanelDeMesa>
-  ) : (
+  // C-13: sin una variable a la vista no hay ficha que mostrar; el único vacío es el de la tabla.
+  const derecha = !datos || !fila ? null : (
     <InspectorDeVariable
       control={control}
       fila={fila}
@@ -218,6 +252,36 @@ export function MesaDeVariables({
       despacharBorrador={despacharBorrador}
     />
   );
+
+  const { catalogo } = estado;
+  const preguntas = catalogo.tipo === "listo" ? catalogo.variables : catalogo.tipo === "cargando" ? null : [];
+  const calculadaEditada = datos && editando ? datos.calculadas.find((c) => c.nombre === editando) ?? null : null;
+  const avisoCalculadas = estado.mensaje?.seccion === "calculadas" && estado.mensaje.tono === "error" ? estado.mensaje.texto : "";
+  const paneles = datos ? (
+    <>
+      <CalculadaEditor
+        key={`${aperturaCalculada}:${calculadaEditada?.nombre ?? ""}`}
+        base={datos.base}
+        inicial={calculadaEditada}
+        preguntas={preguntas && calculadaEditada ? preguntasUsables(preguntas, datos.calculadas, calculadaEditada.nombre) : preguntas}
+        catalogoError={catalogo.tipo === "error"}
+        catalogoNoAplica={catalogo.tipo === "no-aplica"}
+        ocupados={nombresOcupados(datos, catalogo.tipo === "listo" ? catalogo.variables : [])}
+        guardando={estado.ocupado === "calculada"}
+        error={avisoCalculadas}
+        onGuardar={async (c) => {
+          const ok = await control.guardarCalculada(c);
+          if (ok) {
+            despacharVistaBase({ tipo: "guardada", nombre: c.nombre });
+            cerrarCalculada();
+          }
+          return ok;
+        }}
+        onCancelar={cerrarCalculada}
+      />
+      <AnexarColumnas key={aperturaAnexar} base={datos.base} onAnexadas={recargar} onCerrar={cerrarAnexar} />
+    </>
+  ) : null;
 
   return (
     <div ref={raiz} className="pulso-carga-mesa-kit pulso-variables" data-carga-surface="variables">
@@ -248,6 +312,7 @@ export function MesaDeVariables({
           ) : null}
         </PilaDeMesa>
       </MesaDePestana>
+      {paneles}
     </div>
   );
 }

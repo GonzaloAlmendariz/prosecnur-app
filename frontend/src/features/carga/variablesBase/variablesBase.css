@@ -4,7 +4,7 @@
  *
  * Geometría (Contrato de Superficie):
  * - C1: grupo `carga/variables-base` (intrínseco); miembros: el aviso de
- *   retiradas, las columnas, las calculadas y la marca «ya codificada».
+ *   retiradas, las columnas, las calculadas y la marca "ya codificada".
  * - C2: 0 o 200 columnas no mueven el marco; las listas crecen hacia abajo.
  * - C3: cada sección pinta su vacío dentro de su caja.
  * - C4: un único dueño de scroll, `.pulso-plf-cuerpo`. Ninguna lista tiene
@@ -360,23 +360,6 @@
 
 /* --- Editor de una calculada ----------------------------------------------- */
 
-.pulso-vb-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-  padding: var(--pulso-space-4);
-  border: 1px solid var(--module-accent-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-bg);
-}
-
-.pulso-vb-editor-titulo {
-  margin: 0;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
 .pulso-vb-campos {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -509,7 +492,7 @@
   }
 }
 
-/* Regla «fórmula»: las variables que usa, con su etiqueta. */
+/* Regla "fórmula": las variables que usa, con su etiqueta. */
 .pulso-vb-formula-usadas {
   display: flex;
   flex-direction: column;
@@ -536,10 +519,274 @@
   overflow-wrap: anywhere;
 }
 
-/* Anexar columnas desde otro archivo (AnexarColumnas). */
-.pulso-vb-anexar { display: flex; flex-direction: column; gap: 6px; font-size: var(--pulso-type-body-size); }
-.pulso-vb-anexar p { margin: 0; }
-.pulso-vb-anexar-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow: auto; }
-.pulso-vb-anexar-lista label { display: flex; align-items: baseline; gap: 6px; }
-.pulso-vb-anexar-lista small { color: var(--pulso-text-soft); }
-.pulso-vb-anexar-acciones { display: flex; gap: 6px; }
+/* --- Paneles laterales de Variables (C-02): calculada y anexar columnas ----------
+   El marco es el Sideover del kit, flotante como "Actualizar la fuente", a 720 px
+   (a lo angosto, la ventana menos su margen). El cuerpo del Sideover es el único
+   dueño del scroll; estas reglas ordenan lo de adentro. */
+
+.pulso-sideover.pulso-vb-sideover {
+  top: var(--pulso-space-3);
+  right: var(--pulso-space-3);
+  bottom: var(--pulso-space-3);
+  width: min(720px, calc(100vw - 2 * var(--pulso-space-3)));
+  border-width: 1px;
+  border-radius: var(--pulso-radius-panel);
+  box-shadow: var(--pulso-shadow-high);
+  overflow: clip;
+}
+
+/* Alto por contenido (C3): el panel mide lo que trae, hasta la ventana menos su margen; el pie no hereda un vacío. */
+.pulso-sideover.pulso-vb-sideover.pulso-sideover--contenido {
+  bottom: auto;
+  max-height: calc(100dvh - 2 * var(--pulso-space-3));
+  border-width: 1px;
+  border-radius: var(--pulso-radius-panel);
+}
+
+.pulso-sideover .pulso-dialog__body.pulso-vb-sideover-cuerpo {
+  gap: var(--pulso-space-6);
+}
+
+.pulso-vb-sideover .pulso-dialog__hint {
+  min-width: 0;
+  white-space: normal;
+}
+
+/* Etiqueta y nombre: la etiqueta, que es la que se lee, se lleva el ancho mayor. */
+.pulso-vb-sideover .pulso-vb-campos {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.pulso-vb-motivo {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-vb-motivo.is-error {
+  color: var(--pulso-danger-fg);
+}
+
+/* Los pasos, con la geometría de los de "Actualizar la fuente". */
+.pulso-vb-pasos {
+  display: flex;
+  margin: 0;
+  padding: var(--pulso-space-1) 0;
+  list-style: none;
+}
+
+.pulso-vb-pasos li {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  white-space: nowrap;
+}
+
+.pulso-vb-pasos li:last-child {
+  flex: 0 0 auto;
+}
+
+.pulso-vb-pasos li::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: var(--pulso-space-3);
+  height: 1.5px;
+  margin-inline-end: var(--pulso-space-2);
+  background: var(--pulso-border-strong);
+}
+
+.pulso-vb-pasos li:last-child::after {
+  display: none;
+}
+
+.pulso-vb-pasos i {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--pulso-border-strong);
+  border-radius: 999px;
+  font-size: var(--pulso-type-micro-size);
+  font-style: normal;
+  font-weight: var(--pulso-weight-heavy);
+}
+
+.pulso-vb-pasos li[data-e="actual"] {
+  color: var(--pulso-text);
+}
+
+.pulso-vb-pasos li[data-e="actual"] i {
+  border-color: var(--module-accent);
+  color: var(--module-accent);
+  box-shadow: 0 0 0 3px var(--module-accent-soft);
+}
+
+.pulso-vb-pasos li[data-e="hecho"] i {
+  border-color: var(--module-accent);
+  background: var(--module-accent);
+  color: var(--pulso-surface);
+}
+
+/* Cada paso es una sección con su título; sin caja propia. */
+.pulso-vb-paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-vb-paso-titulo {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-vb-paso-nota {
+  margin: 0;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-vb-resultado {
+  margin: 0;
+  color: var(--pulso-success-fg);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-vb-resultado.is-error {
+  color: var(--pulso-danger-fg);
+}
+
+/* Zona donde se suelta el archivo: la única con borde propio, punteado. */
+.pulso-vb-zona {
+  display: grid;
+  justify-items: center;
+  gap: var(--pulso-space-1);
+  padding: var(--pulso-space-6) var(--pulso-space-4);
+  border: 1.5px dashed var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  text-align: center;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-vb-zona strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-vb-zona > span {
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-vb-zona > button {
+  margin-top: var(--pulso-space-2);
+}
+
+.pulso-vb-zona[data-encima] {
+  border-color: var(--module-accent);
+  background: var(--module-accent-soft);
+  color: var(--module-accent);
+}
+
+/* El archivo leído: nombre, columnas y el cambio, en una franja sin caja propia. */
+.pulso-vb-archivo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-vb-archivo > svg {
+  flex: none;
+  color: var(--module-accent);
+}
+
+.pulso-vb-archivo-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-vb-archivo-detalle {
+  flex: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Las columnas del archivo: interruptor, nombre y lo que traen. El cuerpo del panel desplaza. */
+.pulso-vb-anexar-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-vb-anexar-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) 0;
+  border-bottom: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-vb-anexar-lista li:last-child {
+  border-bottom: 0;
+}
+
+.pulso-vb-anexar-lista label {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pulso-vb-anexar-lista input {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  accent-color: var(--module-accent);
+}
+
+.pulso-vb-anexar-lista code {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--pulso-type-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-vb-anexar-lista li > span {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-align: end;
+}
+
+.pulso-vb-anexar-lista li[data-ya] code {
+  color: var(--pulso-text-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-vb-zona {
+    transition: none;
+  }
+}

@@ -8,7 +8,7 @@
 /* ---------- Rejilla ---------- */
 
 .pulso-variables-tabla {
-  --pulso-variables-columnas: 48px minmax(120px, 1fr) minmax(120px, 1fr) minmax(150px, 0.8fr) minmax(140px, 1.1fr) 84px;
+  --pulso-variables-columnas: 48px minmax(120px, 1fr) minmax(140px, 1.2fr) minmax(170px, 1.2fr) 96px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -162,6 +162,61 @@
 .pulso-variables-dedonde {
   color: var(--pulso-text-soft);
   overflow-wrap: break-word;
+}
+
+/* El origen en una sola columna: el rótulo y, en una calculada, su regla debajo. */
+.pulso-variables-origen-celda {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+}
+
+/* Una columna sin ningún dato: marca neutra en lugar de un cero. */
+.pulso-variables-sin-datos {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--pulso-space-2);
+  border-radius: 6px;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+/* El interruptor "Dejar fuera las vacías" en la cabecera del grupo, con su cuenta. */
+.pulso-variables-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pulso-variables-filtro em {
+  margin-inline-start: var(--pulso-space-1);
+  color: var(--pulso-text-soft);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La fila que ocupa el lugar de las columnas vacías dejadas fuera. */
+.pulso-variables-fila.pulso-variables-fila-nota {
+  color: var(--pulso-text-soft);
+  cursor: default;
+}
+
+.pulso-variables-fila.pulso-variables-fila-nota:hover {
+  background: transparent;
+}
+
+.pulso-variables-fila.pulso-variables-fila-nota > span {
+  grid-column: 1 / -1;
 }
 
 .pulso-variables-sin-cuenta {
@@ -355,32 +410,6 @@
   flex: 1 1 auto;
 }
 
-/* ---------- Editor de una calculada dentro del inspector ---------- */
-
-/* El marco es el del inspector: el editor no repite el suyo. */
-.pulso-variables-editor .pulso-vb-editor {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.pulso-variables-editor .pulso-vb-editor-titulo {
-  display: none;
-}
-
-/* La acción de guardar queda a la vista al pie del cuerpo, aunque el editor sea más alto que el inspector. */
-.pulso-variables-editor .pulso-vb-editor-pie {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding-block: var(--pulso-space-3);
-  background: var(--pulso-surface);
-}
-
-.pulso-variables-editor .pulso-vb-campos {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* ---------- Columna derecha ---------- */
 
 /* El inspector se queda con el alto libre; la marca de codificación mide lo suyo, al pie. */
@@ -388,8 +417,70 @@
   flex: 1 1 auto;
 }
 
-.pulso-variables .pulso-mesa-pestana-pila > .pulso-panel-de-mesa--codificada {
+/* La marca de codificación mide lo suyo, también cuando es el único contenedor de la columna (sin variables). */
+.pulso-variables .pulso-mesa-pestana-pila > .pulso-panel-de-mesa.pulso-panel-de-mesa--codificada {
   flex: none;
+}
+
+/* Los valores más frecuentes de la columna elegida, dentro de su ficha: código, etiqueta y
+   conteo con porcentaje en una línea, la barra debajo. Sin caja propia. */
+.pulso-variables-valores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-variables-valores .pulso-variables-h {
+  margin: 0;
+}
+
+.pulso-variables-valores-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-variables-valores-lista li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--pulso-space-2);
+  row-gap: var(--pulso-space-1);
+}
+
+.pulso-variables-valores-lista code {
+  max-inline-size: 18ch;
+  overflow: hidden;
+  padding: 1px var(--pulso-space-2);
+  border-radius: 6px;
+  background: var(--pulso-surface-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-variables-valores-etiqueta {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.pulso-variables-valores-lista em {
+  color: var(--pulso-text-soft);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pulso-variables-valores-lista .pulso-variables-barra {
+  grid-column: 1 / -1;
+}
+
+/* Un vacío dentro de un contenedor de la mesa no toca sus bordes (C-13). */
+.pulso-variables .pulso-panel-de-mesa-cuerpo > [data-estado-vacio] {
+  margin: var(--pulso-space-5);
 }
 
 .pulso-variables-ajuste {
@@ -418,20 +509,6 @@
 }
 
 .pulso-variables-retiradas {
-  margin: 0;
-}
-
-/* Anexar columnas dentro del inspector: el contenedor pone el título y el marco. */
-.pulso-variables-anexar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-5);
-  font-size: var(--pulso-type-body-size);
-}
-
-.pulso-variables-anexar > p {
   margin: 0;
 }
 
