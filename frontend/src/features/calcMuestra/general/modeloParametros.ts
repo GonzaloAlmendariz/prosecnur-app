@@ -213,3 +213,30 @@ export function leerDecimal(texto: string): number | null {
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 }
+
+export type CurvasDeParametros = {
+  z: number;
+  /** "95 %" si z es uno de los tres niveles; si no, `null` (la campana rotula sólo ±z). */
+  nivel: string | null;
+  p: number;
+};
+
+/**
+ * Lo que dibujan las curvas de Parámetros, o `null` si no aplican: sólo cuando
+ * la técnica consume z y p (lo dice el catálogo del motor) y se estima una
+ * proporción. En censo, cuotas o una media no hay p que pese en el n. Lee el
+ * valor vigente del componente, sin esperar a recalcular.
+ */
+export function curvasDeParametros(
+  catalogo: CalcMuestraCatalogoParametros | null,
+  comp: Pick<CalcMuestraComponente, "tecnica" | "parametros">,
+): CurvasDeParametros | null {
+  const declarados = parametrosDeTecnica(catalogo, comp.tecnica);
+  if (!declarados) return null;
+  const visibles = new Set(parametrosVisibles(declarados, comp.parametros).map((p) => p.clave));
+  if (!visibles.has("z") || !visibles.has("p")) return null;
+  const z = valorNumerico(comp.parametros, "z");
+  const p = valorNumerico(comp.parametros, "p");
+  if (z == null || p == null || !(z > 0) || p < 0 || p > 1) return null;
+  return { z, nivel: nivelDeZ(z)?.etiqueta ?? null, p };
+}

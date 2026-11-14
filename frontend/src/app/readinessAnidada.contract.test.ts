@@ -185,6 +185,8 @@ const FALSE_TRANSITORIO: Record<string, string> = {
   "features/calcMuestra/general/ArchivoMarcoGeneral.tsx":
     "`cargado` del store de Muestra general, que se pone en true también si la lectura falla",
   "features/calcMuestra/general/SeleccionGeneral.tsx": "`cargado` del store (true también en error)",
+  "features/calcMuestra/general/TerritorialHandoff.tsx":
+    "sólo mientras se lee el tipo del estudio (GET /api/planner/modos); con la respuesta publica true o vacio:sin-tipo, y con su error, true",
   "features/calcMuestra/general/SeleccionActores.tsx": "`cargado` del store (true también en error)",
   "features/calcMuestra/general/PestanasMesa.tsx": "`listo={cargado}` del store (true también en error)",
   "features/calcMuestra/general/MetodoGeneral.tsx":

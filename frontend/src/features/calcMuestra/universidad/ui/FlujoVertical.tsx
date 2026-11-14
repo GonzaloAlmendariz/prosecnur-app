@@ -5,6 +5,7 @@
  * Cada etapa puede navegar (onEtapaClick) y declarar su estado.
  */
 import { Fragment, type CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
 import { useValorSwap } from "./useValorSwap";
 import "./ui.css";
 import { fmtInt } from "../../sharedCore";
@@ -39,6 +40,8 @@ export function FlujoVertical({
   ariaLabel,
   geometryGroup,
   geometryContract = "intrinsic",
+  variante = "etapas",
+  destacada,
 }: {
   etapas: FlujoEtapa[];
   orientacion?: "vertical" | "horizontal" | "adaptive";
@@ -48,13 +51,23 @@ export function FlujoVertical({
   geometryGroup?: string;
   /** `equal` cuando las etapas van en columnas parejas y se estiran a la misma altura (6 nov 2026). */
   geometryContract?: "intrinsic" | "equal";
+  /**
+   * `tarjetas`: fila a todo el ancho, etapas del mismo ancho, flecha entre
+   * ellas y sin punto de estado (la cadena del n y la entrega territorial).
+   * Sólo con orientación horizontal.
+   */
+  variante?: "etapas" | "tarjetas";
+  /** La etapa que cierra la cadena y se destaca (borde del módulo). */
+  destacada?: string;
 }) {
+  const tarjetas = variante === "tarjetas";
   const Etapa = onEtapaClick ? "button" : "div";
   return (
     <div
       className="cmv2-uni-flujo"
       data-orientacion={orientacion}
       data-etapas={etapas.length}
+      data-variante={tarjetas ? "tarjetas" : undefined}
       style={{ "--cmv2-flujo-columnas": Math.min(etapas.length, 6) } as CSSProperties}
       role="list"
       aria-label={ariaLabel}
@@ -65,7 +78,9 @@ export function FlujoVertical({
         <Fragment key={etapa.id}>
           {i > 0 && (
             <div className="cmv2-uni-flujo-arista" aria-hidden={etapas[i - 1].merma ? undefined : "true"}>
-              <span className="cmv2-uni-flujo-linea" />
+              {tarjetas
+                ? <ArrowRight className="cmv2-uni-flujo-flecha" size={14} aria-hidden="true" />
+                : <span className="cmv2-uni-flujo-linea" />}
               {etapas[i - 1].merma && (
                 <span className="cmv2-uni-flujo-merma">
                   −{fmtInt(etapas[i - 1].merma!.n)} {etapas[i - 1].merma!.label}
@@ -78,13 +93,14 @@ export function FlujoVertical({
             className="cmv2-uni-flujo-etapa"
             style={{ "--cmv2-flujo-index": i } as CSSProperties}
             data-estado={etapa.estado ?? "pending"}
+            data-destacada={destacada === etapa.id ? "true" : undefined}
             // Con grupo declarado, sólo las etapas se miden: las aristas son
             // conectores decorativos que estiran al alto de la fila.
             data-qa-geometry-member={geometryGroup ? true : undefined}
             role="listitem"
             onClick={onEtapaClick ? () => onEtapaClick(etapa.id) : undefined}
           >
-            <span className="cmv2-uni-flujo-dot" aria-hidden="true" />
+            {!tarjetas && <span className="cmv2-uni-flujo-dot" aria-hidden="true" />}
             <span className="cmv2-uni-flujo-copy">
               <span className="cmv2-uni-flujo-label">{sinCorteEnGuion(etapa.label)}</span>
               {etapa.valor != null && <ValorEtapa valor={etapa.valor} />}

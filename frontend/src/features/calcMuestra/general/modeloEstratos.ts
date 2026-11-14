@@ -15,6 +15,7 @@ import type {
 } from "../../../api/calcMuestra";
 import { estrato as sembrarEstrato } from "../ComponenteTablas";
 import { safeNumber, type ComponentePatch } from "../sharedCore";
+import { filasDesdeResultado, type FilaReparto } from "./repartoEstratos";
 
 type ComponenteEstratos = Pick<CalcMuestraComponente, "id" | "tecnica" | "marco" | "resultado">;
 
@@ -117,4 +118,18 @@ export function reglaEnPalabras(regla: string | undefined, formulaN: string | un
   if (piso) return `Piso de ${piso[1]}`;
   if (regla === "proporcional") return formulaN === "neyman" ? "Neyman" : "Proporcional";
   return regla.replace(/_/g, " ");
+}
+
+/** Técnicas que reparten el n entre estratos con selección aleatoria dentro de cada uno. */
+const TECNICAS_ESTRATIFICADAS: ReadonlySet<string> = new Set(["prob_estratificado", "prob_estratificado_independiente"]);
+
+/**
+ * Las filas del gráfico de reparto bajo la tabla de Estratos: las del cálculo
+ * vigente, sólo con técnica estratificada y más de un estrato. Sin cálculo o
+ * con un solo estrato no hay reparto que dibujar y el panel no se monta.
+ */
+export function filasDelRepartoEnEstratos(comp: Pick<CalcMuestraComponente, "tecnica" | "resultado">): FilaReparto[] {
+  if (!TECNICAS_ESTRATIFICADAS.has(comp.tecnica)) return [];
+  const distribucion = comp.resultado?.distribucion_estratos ?? [];
+  return distribucion.length > 1 ? filasDesdeResultado(distribucion) : [];
 }

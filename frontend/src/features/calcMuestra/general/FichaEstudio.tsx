@@ -37,24 +37,26 @@ export function FichaEstudio({
   const identidad = usePlannerIdentidad();
   return (
     <Panel
-      className="cmv2-basics"
+      className="cmv2-basics cmg-ficha-contexto"
       aria-labelledby="cmg-ficha-estudio-titulo"
       title={<span id="cmg-ficha-estudio-titulo">{acreditacion ? "Proceso de acreditación" : "Contexto y marco"}</span>}
-      actions={onCambiarTipo ? <CambiarTipoEstudio onCambiarTipo={onCambiarTipo} /> : undefined}
     >
-      <div className="cmv2-form-grid">
-        <div className="cmg-ficha-identidad">
-          <span>Título</span>
-          <b>{identidad?.nombre || "sin título"}</b>
+      {/* Nombre y cliente los declara la Ficha del estudio; aquí se leen. */}
+      <dl className="cmg-ficha-identidad-tabla" aria-label="Identidad del estudio">
+        <div>
+          <dt>Título</dt>
+          <dd>{identidad?.nombre || "sin título"}</dd>
         </div>
-        <div className="cmg-ficha-identidad">
-          <span>{acreditacion ? "Institución" : "Cliente"}</span>
-          <b>{identidad?.cliente || "sin declarar"}</b>
+        <div>
+          <dt>{acreditacion ? "Institución" : "Cliente"}</dt>
+          <dd>{identidad?.cliente || "sin declarar"}</dd>
         </div>
-        <p className="cmg-ficha-identidad-nota">
-          Nombre y {acreditacion ? "institución" : "cliente"} se declaran una vez, en la ficha del estudio.{" "}
-          <EnlaceFichaDelEstudio>Editar la ficha</EnlaceFichaDelEstudio>
-        </p>
+      </dl>
+      <div className="cmg-ficha-acciones">
+        <EnlaceFichaDelEstudio className="cmv2-ghost">Editar la ficha</EnlaceFichaDelEstudio>
+        {onCambiarTipo && <CambiarTipoEstudio onCambiarTipo={onCambiarTipo} />}
+      </div>
+      <div className="cmv2-form-grid cmg-ficha-campos">
         <label>
           <span>{acreditacion ? "Fuente de los marcos" : "Fuente del marco"}</span>
           <input

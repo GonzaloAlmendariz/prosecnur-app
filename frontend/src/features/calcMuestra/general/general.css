@@ -1036,3 +1036,278 @@
   align-items: flex-end;
   margin-top: 6px;
 }
+
+/* --- Entrega territorial (modo `territorial-handoff`) -------------------------- */
+/* Línea del tipo bajo la banda, cabecera de la pestaña y la tarjeta que deriva
+ * a Hojas de ruta con el recorrido en cuatro tarjetas (maqueta territorial). */
+.cmg-territorial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmv2-space-3);
+  min-width: 0;
+}
+
+.cmg-territorial-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  min-width: 0;
+  padding-inline: var(--pulso-space-1);
+}
+
+.cmg-territorial-linea p {
+  margin: 0;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.cmg-territorial-linea-rotulo {
+  color: var(--cmv2-accent-fg);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cmg-territorial .cmg-territorial-linea-tipo {
+  color: var(--pulso-text-muted);
+}
+
+.cmg-territorial-mesa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cmg-territorial-cuerpo {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--pulso-space-7) var(--pulso-space-4);
+}
+
+.cmg-territorial .cmv2-handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+  width: 100%;
+  max-width: 820px;
+  margin: 0;
+  padding: var(--pulso-space-7);
+}
+
+/* La tarjeta deriva a otro módulo: el ícono va en el tono cálido de la
+ * maqueta, no en el del módulo. */
+.cmg-territorial .cmv2-handoff-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--pulso-space-2);
+  border-color: var(--pulso-warn-border);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
+.cmg-territorial .cmv2-handoff .cmv2-eyebrow {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-micro-size);
+  letter-spacing: 0.08em;
+}
+
+.cmg-territorial .cmv2-handoff h2 {
+  margin: 0;
+}
+
+.cmg-territorial-recorrido {
+  width: 100%;
+  min-width: 0;
+  margin-block: var(--pulso-space-3);
+}
+
+.cmg-territorial .cmv2-handoff .cmv2-inline-actions {
+  margin-top: 0;
+}
+
+.cmg-territorial .cmg-territorial-causa {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* --- Parámetros: curvas de confianza y proporción ---------------------------- */
+.cmg-curvas-par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-6);
+  min-width: 0;
+}
+
+.cmg-curva {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.cmg-curvas .cmv2-calc-svg {
+  height: clamp(150px, 14vw, 200px);
+}
+
+/* Rótulos dentro del SVG: su tamaño va en unidades del lienzo (atributo
+ * `fontSize` en parametrosVisuales); con el alto acotado queda entre 10 y
+ * 13 px y no crece con el ancho. */
+.cmg-curvas .cmv2-calc-svg-rotulos text {
+  fill: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Tarjetas de elección: forma del marco y técnica --------------------------- */
+/* Compactas, con el ícono en un cuadro a la izquierda (maqueta de Muestra
+ * general). Ganan a la escala de `escala.css` por especificidad: misma grilla,
+ * otra composición interna. */
+.cmg-mesa .cmv2-shape-grid {
+  grid-auto-rows: 1fr;
+}
+
+.cmg-mesa button.cmg-eleccion {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-3);
+  min-height: 0;
+  padding: var(--pulso-space-4);
+}
+
+.cmg-mesa .cmg-eleccion .cmg-eleccion-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--cmv2-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.cmg-mesa .cmg-eleccion.is-active .cmg-eleccion-icono {
+  border-color: var(--cmv2-accent);
+  background: var(--cmv2-accent);
+  color: var(--cmv2-surface);
+}
+
+/* `.cmv2-method span` pinta el antetítulo viejo (versalitas, acento): el texto
+ * nuevo vive en un span y no lo hereda. */
+.cmg-mesa .cmg-eleccion .cmg-eleccion-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cmg-mesa .cmg-eleccion .cmg-eleccion-texto > strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-heavy);
+  line-height: 1.3;
+}
+
+.cmg-mesa .cmg-eleccion .cmg-eleccion-texto > small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.45;
+}
+
+.cmg-mesa .cmg-eleccion .cmg-eleccion-texto > .cmg-eleccion-antetitulo {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --- Marco > Ficha del estudio: dos columnas --------------------------------- */
+/* "Contexto y marco" y "Variables disponibles" lado a lado. Son secciones
+ * independientes: cada una con su alto, sin estirarse a la vecina. */
+.cmg-mesa .cmg-ficha-estudio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--cmv2-space-3);
+}
+
+.cmg-ficha-identidad-tabla {
+  margin: 0;
+  border-top: 1px solid var(--cmv2-border);
+  font-size: var(--pulso-type-body-size);
+}
+
+.cmg-ficha-identidad-tabla > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-bottom: 1px solid var(--cmv2-border);
+}
+
+.cmg-ficha-identidad-tabla dt {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.cmg-ficha-identidad-tabla dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-heavy);
+  overflow-wrap: anywhere;
+}
+
+.cmg-ficha-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin-block: var(--pulso-space-3);
+}
+
+.cmg-ficha-acciones .cmg-cambiar-tipo {
+  margin: 0;
+}
+
+/* Una columna: en media página los campos de dos en dos cortaban su texto. */
+.cmg-mesa .cmv2-form-grid.cmg-ficha-campos {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Variables: tabla del kit con los controles del kit a todo el ancho. */
+.cmg-variables .pulso-table :is(.pulso-input, .pulso-select-trigger) {
+  width: 100%;
+}
+
+
+.cmg-mesa .pulso-panel .cmg-variables-agregar {
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--pulso-space-3);
+}
+
+/* El interruptor en el tono del módulo, no en el azul de la casa. */
+.cmg-switch-modulo {
+  --pulso-switch-w: 34px;
+  --pulso-switch-h: 20px;
+  --pulso-switch-knob-size: 14px;
+  --pulso-switch-accent: var(--cmv2-accent);
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--cmv2-accent) 22%, transparent);
+}

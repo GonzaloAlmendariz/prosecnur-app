@@ -21,7 +21,7 @@ import {
   reglaEnPalabras,
   usaProporcionPorEstrato,
 } from "../modeloEstratos";
-import { TerritorialHandoff } from "../TerritorialHandoff";
+import { EntregaTerritorial } from "../TerritorialHandoff";
 
 function est(id: string, label: string, N: number, extra: Partial<CalcMuestraEstrato> = {}): CalcMuestraEstrato {
   return { id, label, N, N_a: 0, N_b: 0, sub_a_label: "Sub A", sub_b_label: "Sub B", promedio_conglomerado: 25, tau: 0.7, ...extra };
@@ -157,10 +157,13 @@ describe("resultado por estrato", () => {
 });
 
 describe("mesa territorial", () => {
-  it("abre Hojas de Ruta con el ícono de mapa, no el de casa", () => {
-    const html = renderToStaticMarkup(<MemoryRouter><TerritorialHandoff onOpen={noop} /></MemoryRouter>);
-    expect(html).toContain("Abrir Hojas de Ruta");
+  // Oleada 2 (maqueta territorial): "Hojas de ruta" en minúscula y el ícono "send", no el de casa.
+  it("abre Hojas de ruta con el ícono de envío, no el de casa", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter><EntregaTerritorial estado={{ clave: "listo", tipo: "Territorial aleatorio" }} onOpen={noop} onReintentar={noop} /></MemoryRouter>,
+    );
+    expect(html).toContain("Abrir Hojas de ruta");
     expect(html).not.toMatch(/lucide-house|lucide-home/);
-    expect(html).toMatch(/lucide-map-pinned/);
+    expect(html).toMatch(/lucide-send/);
   });
 });

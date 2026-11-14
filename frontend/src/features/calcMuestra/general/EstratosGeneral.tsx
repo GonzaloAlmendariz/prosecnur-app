@@ -7,6 +7,7 @@ import { Panel } from "../../../components/Panel";
 import { NumberCell } from "../universidad/aulas";
 import {
   esProporcionValida,
+  filasDelRepartoEnEstratos,
   filasDeEstratos,
   leerProporcion,
   patchAgregar,
@@ -17,6 +18,7 @@ import {
   reglaEnPalabras,
   usaProporcionPorEstrato,
 } from "./modeloEstratos";
+import { RepartoEstratosGrafico } from "./RepartoEstratosGrafico";
 import { useDesbordaHorizontal } from "./useDesbordaHorizontal";
 import { useMuestraGeneral } from "./useMuestraGeneral";
 import "./general.css";
@@ -56,113 +58,122 @@ export function EstratosGeneralVista({
   const editar = (patch: ComponentePatch | null) => {
     if (patch) onComponente(comp.id, patch);
   };
+  const reparto = filasDelRepartoEnEstratos(comp);
 
   return (
-    <Panel
-      className="cmg-estratos-general"
-      aria-labelledby="cmg-estratos-titulo"
-      eyebrow={marcoDeclarado ? "Del archivo del marco" : "Tabla editable"}
-      title={<span id="cmg-estratos-titulo">Estratos del marco</span>}
-    >
-      {conP && (
-        <p className="cmg-nota" id="cmg-estratos-ayuda">
-          Con la proporción de cada estrato el n se calcula por estrato y Neyman puede repartir mejor.
-        </p>
-      )}
-      <div
-        ref={ref}
-        className="cmv2-table-wrap cmg-tabla-desplazable"
-        data-desborda={desborda ? "true" : "false"}
-        tabIndex={desborda ? 0 : undefined}
-        role={desborda ? "region" : undefined}
-        aria-label={desborda ? "Tabla de estratos, desplazable" : undefined}
-        data-qa-geometry-capacity="owned"
+    <>
+      <Panel
+        className="cmg-estratos-general"
+        aria-labelledby="cmg-estratos-titulo"
+        eyebrow={marcoDeclarado ? "Del archivo del marco" : "Tabla editable"}
+        title={<span id="cmg-estratos-titulo">Estratos del marco</span>}
       >
-        <table className="cmv2-table cmg-tabla-estratos" data-columnas={conP ? "con-p" : "sin-p"} lang="es-PE">
-          <caption className="cmg-sr-only">
-            {marcoDeclarado ? "Estratos del marco declarado y su reparto" : "Estratos editables y su reparto"}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Estrato</th>
-              <th scope="col" className="cmg-num">N<sub>h</sub></th>
-              {conP && <th scope="col" className="cmg-num">p esperada</th>}
-              <th scope="col" className="cmg-num">Casos completos</th>
-              <th scope="col" className="cmg-num">Muestra a contactar</th>
-              <th scope="col">Reparto</th>
-              {!marcoDeclarado && <th scope="col"><span className="cmg-sr-only">Quitar</span></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.length === 0 && (
+        {conP && (
+          <p className="cmg-nota" id="cmg-estratos-ayuda">
+            Con la proporción de cada estrato el n se calcula por estrato y Neyman puede repartir mejor.
+          </p>
+        )}
+        <div
+          ref={ref}
+          className="cmv2-table-wrap cmg-tabla-desplazable"
+          data-desborda={desborda ? "true" : "false"}
+          tabIndex={desborda ? 0 : undefined}
+          role={desborda ? "region" : undefined}
+          aria-label={desborda ? "Tabla de estratos, desplazable" : undefined}
+          data-qa-geometry-capacity="owned"
+        >
+          <table className="cmv2-table cmg-tabla-estratos" data-columnas={conP ? "con-p" : "sin-p"} lang="es-PE">
+            <caption className="cmg-sr-only">
+              {marcoDeclarado ? "Estratos del marco declarado y su reparto" : "Estratos editables y su reparto"}
+            </caption>
+            <thead>
               <tr>
-                <td colSpan={5 + (conP ? 1 : 0) + (marcoDeclarado ? 0 : 1)} className="cmg-estratos-vacio">
-                  {marcoDeclarado
-                    ? "El marco se declaró sin columna de estrato. Elige una en Marco para repartir por estratos."
-                    : "Sin estratos. Declara el marco con su columna de estrato o agrega uno aquí."}
-                </td>
+                <th scope="col">Estrato</th>
+                <th scope="col" className="cmg-num">N<sub>h</sub></th>
+                {conP && <th scope="col" className="cmg-num">p esperada</th>}
+                <th scope="col" className="cmg-num">Casos completos</th>
+                <th scope="col" className="cmg-num">Muestra a contactar</th>
+                <th scope="col">Reparto</th>
+                {!marcoDeclarado && <th scope="col"><span className="cmg-sr-only">Quitar</span></th>}
               </tr>
-            )}
-            {filas.map(({ estrato: e, reparto }, i) => (
-              <tr key={e.id}>
-                <th scope="row">
-                  {marcoDeclarado ? (
-                    <strong>{e.label}</strong>
-                  ) : (
-                    <input
-                      className="cmv2-table-input"
-                      aria-label={`Nombre del estrato ${i + 1}`}
-                      // Un nombre largo se recorta en el input: el título lo da entero (C4).
-                      title={e.label || undefined}
-                      value={e.label}
-                      onChange={(ev) => editar(patchRotulo(comp, i, ev.currentTarget.value))}
-                    />
-                  )}
-                </th>
-                <td className="cmg-num">
-                  {marcoDeclarado ? (
-                    <span title="Sale del archivo del marco">{fmtInt(e.N)}</span>
-                  ) : (
-                    <NumberCell value={e.N} ariaLabel={`N_h de ${e.label || `estrato ${i + 1}`}`} onChange={(v) => editar(patchTamano(comp, i, v))} />
-                  )}
-                </td>
-                {conP && (
+            </thead>
+            <tbody>
+              {filas.length === 0 && (
+                <tr>
+                  <td colSpan={5 + (conP ? 1 : 0) + (marcoDeclarado ? 0 : 1)} className="cmg-estratos-vacio">
+                    {marcoDeclarado
+                      ? "El marco se declaró sin columna de estrato. Elige una en Marco para repartir por estratos."
+                      : "Sin estratos. Declara el marco con su columna de estrato o agrega uno aquí."}
+                  </td>
+                </tr>
+              )}
+              {filas.map(({ estrato: e, reparto }, i) => (
+                <tr key={e.id}>
+                  <th scope="row">
+                    {marcoDeclarado ? (
+                      <strong>{e.label}</strong>
+                    ) : (
+                      <input
+                        className="cmv2-table-input"
+                        aria-label={`Nombre del estrato ${i + 1}`}
+                        // Un nombre largo se recorta en el input: el título lo da entero (C4).
+                        title={e.label || undefined}
+                        value={e.label}
+                        onChange={(ev) => editar(patchRotulo(comp, i, ev.currentTarget.value))}
+                      />
+                    )}
+                  </th>
                   <td className="cmg-num">
-                    <CeldaProporcion
-                      estrato={e}
-                      pGlobal={pGlobal}
-                      onTexto={(texto) => editar(patchProporcion(comp, i, texto))}
-                    />
+                    {marcoDeclarado ? (
+                      <span title="Sale del archivo del marco">{fmtInt(e.N)}</span>
+                    ) : (
+                      <NumberCell value={e.N} ariaLabel={`N_h de ${e.label || `estrato ${i + 1}`}`} onChange={(v) => editar(patchTamano(comp, i, v))} />
+                    )}
                   </td>
-                )}
-                <td className="cmg-num">{reparto ? fmtInt(reparto.n) : "—"}</td>
-                <td className="cmg-num">{reparto?.n_campo != null ? fmtInt(reparto.n_campo) : "—"}</td>
-                <td>{reparto ? reglaEnPalabras(reparto.regla, formulaN) : "—"}</td>
-                {!marcoDeclarado && (
-                  <td>
-                    <button
-                      type="button"
-                      className="cmv2-icon-button"
-                      aria-label={`Quitar ${e.label}`}
-                      onClick={() => editar(patchQuitar(comp, i))}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!marcoDeclarado && (
-        <div className="cmv2-inline-actions">
-          <button type="button" className="cmv2-ghost" onClick={() => editar(patchAgregar(comp))}>
-            <Plus size={14} aria-hidden="true" /> Agregar estrato
-          </button>
+                  {conP && (
+                    <td className="cmg-num">
+                      <CeldaProporcion
+                        estrato={e}
+                        pGlobal={pGlobal}
+                        onTexto={(texto) => editar(patchProporcion(comp, i, texto))}
+                      />
+                    </td>
+                  )}
+                  <td className="cmg-num">{reparto ? fmtInt(reparto.n) : "—"}</td>
+                  <td className="cmg-num">{reparto?.n_campo != null ? fmtInt(reparto.n_campo) : "—"}</td>
+                  <td>{reparto ? reglaEnPalabras(reparto.regla, formulaN) : "—"}</td>
+                  {!marcoDeclarado && (
+                    <td>
+                      <button
+                        type="button"
+                        className="cmv2-icon-button"
+                        aria-label={`Quitar ${e.label}`}
+                        onClick={() => editar(patchQuitar(comp, i))}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+        {!marcoDeclarado && (
+          <div className="cmv2-inline-actions">
+            <button type="button" className="cmv2-ghost" onClick={() => editar(patchAgregar(comp))}>
+              <Plus size={14} aria-hidden="true" /> Agregar estrato
+            </button>
+          </div>
+        )}
+      </Panel>
+      {/* La tabla de arriba ya tiene las cifras exactas: sin "Ver como tabla". */}
+      {reparto.length > 0 && (
+        <Panel className="cmg-reparto-estratos" aria-label="Reparto por estrato">
+          <RepartoEstratosGrafico titulo="Reparto por estrato" filas={reparto} origen="resultado" tablaAlternativa={false} />
+        </Panel>
       )}
-    </Panel>
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Layers3, Settings2 } from "lucide-react";
+import { BarChart3, Flag, Grid3X3, Layers, Layers3, Send, Settings2, Shuffle, Target, Users, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import type { CalcMuestraComponente } from "../../../api/calcMuestra";
@@ -15,12 +15,26 @@ import { METODOS_CLASICOS, productoLabel } from "./catalogos";
 import { EstratosGeneral } from "./EstratosGeneral";
 import { esTecnicaDeElementos } from "./modelo";
 import { usaProporcionPorEstrato } from "./modeloEstratos";
-import { patchDeParametro } from "./modeloParametros";
+import { curvasDeParametros, patchDeParametro } from "./modeloParametros";
+import { CurvasParametros } from "./CurvasParametros";
 import { MemoriaCalculoGeneral } from "./MemoriaCalculoGeneral";
 import { ParametrosTecnicaVista } from "./ParametrosTecnica";
 import { useCatalogoParametros, type EstadoCatalogo } from "./useCatalogoParametros";
 import { useMuestraGeneral } from "./useMuestraGeneral";
 import "./general.css";
+
+/** El ícono de cada técnica en su tarjeta (maqueta de Muestra general). */
+const ICONO_TECNICA: Record<string, LucideIcon> = {
+  prob_aleatorio_simple: Users,
+  prob_estratificado: Layers3,
+  prob_estratificado_independiente: Layers,
+  sistematico: Shuffle,
+  prob_conglomerado_multietapico: Grid3X3,
+  intencion_censal: BarChart3,
+  barrido: Send,
+  no_prob_cuotas: Target,
+  no_prob_conveniencia: Flag,
+};
 
 type PropsMetodo = {
   comp: CalcMuestraComponente;
@@ -78,6 +92,8 @@ export function MetodoGeneralVista({
 }) {
   const matrizMode = (comp.marco.matriz_operativa?.length ?? 0) > 0;
   // El estratificado lleva su tabla aunque aún no tenga estratos: es donde se agregan.
+  // Las curvas sólo con lo que la técnica consume (z y p de una proporción).
+  const curvas = curvasDeParametros(catalogo.fase === "listo" ? catalogo.catalogo : null, comp);
   const estratosMode = !matrizMode && ((comp.marco.estratos?.length ?? 0) > 0 || usaProporcionPorEstrato(comp.tecnica));
   return (
     // El tabpanel es el de `PestanasMesa`, nombrado por su tab; esto es la
@@ -93,19 +109,25 @@ export function MetodoGeneralVista({
       {pestana === "metodo-tecnica" && (
         <Panel aria-labelledby="cmg-tecnica-titulo" title={<span id="cmg-tecnica-titulo">Tipo de cálculo</span>}>
           <div className="cmv2-method-grid" role="group" aria-label="Técnica de muestreo" data-qa-geometry-group="calc-muestra/general-tecnicas" data-qa-geometry-contract="equal">
-            {METODOS_CLASICOS.map((metodo) => (
-              <button
-                key={metodo.id}
-                type="button"
-                className={`cmv2-method ${comp.tecnica === metodo.id ? "is-active" : ""}`}
-                aria-pressed={comp.tecnica === metodo.id}
-                onClick={() => onReplaceComponente(setTecnica(comp, metodo.id))}
-              >
-                <span><Settings2 size={14} aria-hidden="true" /> {productoLabel(metodo.producto)}</span>
-                <strong>{metodo.label}</strong>
-                <small>{metodo.marco}</small>
-              </button>
-            ))}
+            {METODOS_CLASICOS.map((metodo) => {
+              const Icono = ICONO_TECNICA[metodo.id] ?? Settings2;
+              return (
+                <button
+                  key={metodo.id}
+                  type="button"
+                  className={`cmv2-method cmg-eleccion ${comp.tecnica === metodo.id ? "is-active" : ""}`}
+                  aria-pressed={comp.tecnica === metodo.id}
+                  onClick={() => onReplaceComponente(setTecnica(comp, metodo.id))}
+                >
+                  <span className="cmg-eleccion-icono" aria-hidden="true"><Icono size={16} /></span>
+                  <span className="cmg-eleccion-texto">
+                    <small className="cmg-eleccion-antetitulo">{productoLabel(metodo.producto)}</small>
+                    <strong>{metodo.label}</strong>
+                    <small>{metodo.marco}</small>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </Panel>
       )}
@@ -129,6 +151,7 @@ export function MetodoGeneralVista({
           />
         </Panel>
       )}
+      {pestana === "metodo-parametros" && curvas && <CurvasParametros curvas={curvas} />}
       {pestana === "metodo-memoria" && (
         <>
           <Panel
@@ -137,7 +160,15 @@ export function MetodoGeneralVista({
             eyebrow="Cadena"
             title={<span id="cmg-cadena-titulo">Del marco a la muestra a contactar</span>}
           >
-            <FlujoVertical etapas={cadenaDelN(comp, marcoN ?? 0)} orientacion="horizontal" ariaLabel="Del marco a la muestra a contactar" geometryGroup="calc-muestra/general-cadena-del-n" />
+            <FlujoVertical
+              etapas={cadenaDelN(comp, marcoN ?? 0)}
+              orientacion="horizontal"
+              variante="tarjetas"
+              destacada="campo"
+              ariaLabel="Del marco a la muestra a contactar"
+              geometryGroup="calc-muestra/general-cadena-del-n"
+              geometryContract="equal"
+            />
           </Panel>
           {esTecnicaDeElementos(comp.tecnica) ? (
             <MemoriaCalculoGeneral comp={comp} calculando={calculando} onCalcular={onCalcular} />

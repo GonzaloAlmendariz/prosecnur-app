@@ -9,7 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TerritorialHandoff } from "../TerritorialHandoff";
+import { EntregaTerritorial } from "../TerritorialHandoff";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -25,12 +25,12 @@ function Ubicacion() {
   return null;
 }
 
-describe("TerritorialHandoff", () => {
+describe("EntregaTerritorial", () => {
   it("el botón secundario abre la Ficha del estudio", () => {
     const onOpen = vi.fn();
     act(() => root.render(
       <MemoryRouter initialEntries={["/calc-muestra?modo=territorial-handoff"]}>
-        <TerritorialHandoff onOpen={onOpen} />
+        <EntregaTerritorial estado={{ clave: "listo", tipo: "Territorial aleatorio" }} onOpen={onOpen} onReintentar={vi.fn()} />
         <Ubicacion />
       </MemoryRouter>,
     ));

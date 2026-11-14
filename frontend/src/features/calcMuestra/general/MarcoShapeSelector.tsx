@@ -22,7 +22,13 @@ export function MarcoShapeSelector({
   ];
   return (
     <Panel aria-labelledby="cmg-forma-marco-titulo" title={<span id="cmg-forma-marco-titulo">Qué elementos contiene</span>}>
-      <div className="cmv2-shape-grid" role="group" aria-labelledby="cmg-forma-marco-titulo">
+      <div
+        className="cmv2-shape-grid"
+        role="group"
+        aria-labelledby="cmg-forma-marco-titulo"
+        data-qa-geometry-group="calc-muestra/general-formas"
+        data-qa-geometry-contract="equal"
+      >
         {shapes.map((shape) => {
           const Icon = shape.icon;
           const active = marcoOcasionalCoincide(selected, shape.id);
@@ -30,13 +36,15 @@ export function MarcoShapeSelector({
             <button
               key={shape.id}
               type="button"
-              className={`cmv2-shape ${active ? "is-active" : ""}`}
+              className={`cmv2-shape cmg-eleccion ${active ? "is-active" : ""}`}
               aria-pressed={active}
               onClick={() => onSelect(shape.id)}
             >
-              <Icon size={16} aria-hidden="true" />
-              <strong>{shape.label}</strong>
-              <span>{shape.copy}</span>
+              <span className="cmg-eleccion-icono" aria-hidden="true"><Icon size={16} /></span>
+              <span className="cmg-eleccion-texto">
+                <strong>{shape.label}</strong>
+                <small>{shape.copy}</small>
+              </span>
             </button>
           );
         })}
