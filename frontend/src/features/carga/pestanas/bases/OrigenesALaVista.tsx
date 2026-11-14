@@ -6,6 +6,7 @@
 
 import { useId } from "react";
 import { Panel } from "../../../../components/Panel";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { ClipboardCheck, CloudDownload, FileCheck2, FileUp, Layers, Upload, type LucideIcon } from "../../../../vendor/lucide-react";
 import type { OpcionDeOrigen, OrigenDeAlta } from "./agregarBaseModel";
 
@@ -29,7 +30,7 @@ export function OrigenesALaVista({
   /** "Agregar una base desde"; sin título cuando el panel ya lo dice. */
   titulo: string | null;
   opciones: readonly OpcionDeOrigen[];
-  /** Sin bases: teselas grandes en tres columnas. */
+  /** Sin bases: teselas grandes en tres columnas. Con bases: una fila de botones compactos. */
   grandes: boolean;
   onElegir: (origen: OrigenDeAlta) => void;
 }) {
@@ -45,10 +46,31 @@ export function OrigenesALaVista({
       <ul
         className="pulso-bases-origenes-vista"
         data-qa-geometry-group="carga/bases-origenes"
-        data-qa-geometry-contract="equal"
+        // Teselas grandes: pares del mismo marco. Fila compacta: botones de ancho propio.
+        data-qa-geometry-contract={grandes ? "equal" : "intrinsic"}
       >
         {opciones.map((o) => {
           const Icono = ICONO_DE_ALTA[o.id];
+          // C-09: con bases, una fila compacta; la grilla grande es del estado vacío.
+          if (!grandes) {
+            return (
+              <li key={o.id} className="pulso-bases-origen-celda">
+                <PulsoButton
+                  variant="secondary"
+                  size="sm"
+                  className="pulso-bases-origen-chip"
+                  data-origen={o.id}
+                  data-qa-geometry-member=""
+                  aria-haspopup="dialog"
+                  title={o.ayuda}
+                  onClick={() => onElegir(o.id)}
+                >
+                  <Icono size={14} aria-hidden="true" />
+                  <span>{o.rotulo}</span>
+                </PulsoButton>
+              </li>
+            );
+          }
           return (
             <li key={o.id} className="pulso-bases-origen-celda">
               <Panel noPadding className="pulso-bases-origen-tesela" data-qa-geometry-member="">
@@ -59,7 +81,7 @@ export function OrigenesALaVista({
                   aria-haspopup="dialog"
                   onClick={() => onElegir(o.id)}
                 >
-                  <Icono size={grandes ? 20 : 17} aria-hidden="true" />
+                  <Icono size={20} aria-hidden="true" />
                   <strong>{o.rotulo}</strong>
                   <small>{o.ayuda}</small>
                 </button>

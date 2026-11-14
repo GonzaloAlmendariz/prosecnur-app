@@ -6,6 +6,7 @@
 
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { Panel } from "../../../../components/Panel";
+import { Skeleton } from "../../../../components/Skeleton";
 import { formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
 import {
   Activity,
@@ -104,6 +105,18 @@ export function TarjetaDeBase({
               </li>
             ))}
           </ul>
+        ) : base.lectura === "leyendo" ? (
+          // C-01: mientras se lee el registro, la fuente tiene su silueta, no una ausencia.
+          <p className="pulso-bases-fila-fuentes is-leyendo" aria-busy="true">
+            <Skeleton forma="texto" ancho={72} alto={20} className="pulso-skeleton--pastilla" />
+            <Skeleton forma="texto" ancho="55%" />
+            <span className="pulso-sr-only">Leyendo la base</span>
+          </p>
+        ) : base.lectura === "error" ? (
+          <p className="pulso-bases-fila-fuentes is-error">
+            <OrigenEnPastilla origen={base.origen} />
+            <span>No se pudo leer la base</span>
+          </p>
         ) : (
           <p className="pulso-bases-fila-fuentes is-sin-dato">
             <OrigenEnPastilla origen={base.origen} />
@@ -117,8 +130,15 @@ export function TarjetaDeBase({
               <strong>{formatoConteo(base.respuestas)}</strong>
               <small>{rotuloRespuestas(base.respuestas)}</small>
             </>
-          ) : (
-            <small className="is-sin-dato">{base.falta === "respuestas" ? "Sin respuestas" : "Sin conteo"}</small>
+          ) : base.falta === "respuestas" ? (
+            <small className="is-sin-dato">Sin respuestas</small>
+          ) : base.lectura === "leyendo" ? (
+            <>
+              <Skeleton forma="titulo" ancho={64} />
+              <Skeleton forma="texto" ancho={56} alto={9} />
+            </>
+          ) : base.lectura === "error" ? null : (
+            <small className="is-sin-dato">Sin conteo</small>
           )}
         </p>
 

@@ -95,8 +95,17 @@ export type BaseDeLaColeccion = {
   reemplazaArchivos: boolean;
   /** La base existe en el estudio: se puede renombrar, quitar y descargar por nombre. */
   enEstudio: boolean;
+  /**
+   * Si ya se leyó el registro de la base. Con una base, fuente y cifra salen de
+   * una segunda lectura (`GET /api/estudio`): mientras no llega, o si falla,
+   * fuente y cifra vacías no significan que la base no las tenga.
+   */
+  lectura: LecturaDeRegistro;
   base: EstudioBase | null;
 };
+
+/** Estado de la lectura del registro de una base: "lista" con o sin dato. */
+export type LecturaDeRegistro = "lista" | "leyendo" | "error";
 
 export type ColeccionDeBases = {
   bases: BaseDeLaColeccion[];
@@ -104,8 +113,6 @@ export type ColeccionDeBases = {
   nBases: number;
   nGruposRepetidos: number;
 };
-
-export const CAUSA_SIN_OTRA_FUENTE = "Todavía no se pueden unir más fuentes a una base de este origen.";
 
 function texto(valor: unknown): string {
   const limpio = String(valor ?? "").trim();
@@ -299,6 +306,7 @@ function filaDeBase(base: EstudioBase, hijas: HijaDeBase[]): BaseDeLaColeccion {
     recibeNuevaVersion: recibeNuevaVersionDe(base.source_kind) && !base.multi_integrated,
     reemplazaArchivos: reemplazaArchivosDe(base),
     enEstudio: true,
+    lectura: "lista",
     base,
   };
 }
@@ -340,6 +348,8 @@ export type SesionDeUnaBase = {
   /** Lo que dejó la última subida en esta sesión de la página. */
   respuestasSubidas: number | null;
   columnasSubidas: number | null;
+  /** Cómo va la lectura de `registrada`; sin ella se da por terminada. */
+  lectura?: LecturaDeRegistro;
 };
 
 /**
@@ -368,6 +378,7 @@ export function coleccionDeUnaBase(sesion: SesionDeUnaBase): ColeccionDeBases {
         recibeNuevaVersion: false,
         reemplazaArchivos: false,
         enEstudio: false,
+        lectura: sesion.lectura ?? "lista",
         base: null,
       };
   return {
@@ -453,6 +464,21 @@ export function descripcionDeRelacion(relacion: string): string {
   if (relacion === "Una base con varias fuentes") return "Las fuentes se reúnen en una base con un formulario guía común.";
   if (relacion === "Bases independientes") return "Cada encuesta es una base; comparten reglas y sus datos no se mezclan.";
   return "Elige cómo se relacionan antes de agregar bases.";
+}
+
+/**
+ * La línea de la relación con las bases que hay (C-07). Un estudio de bases
+ * separadas o independientes con una sola base es, por ahora, una base: la
+ * línea lo dice así y la estrategia guardada queda en lo que pasa con la
+ * siguiente. Sin bases, la línea dice la relación elegida. Una base con varias
+ * fuentes ya es una base: no cambia.
+ */
+export function lineaDeRelacion(relacion: string, nBases: number | null): { texto: string; descripcion: string } {
+  if (nBases === 1) {
+    if (relacion === "Bases separadas") return { texto: "Una base", descripcion: "Un formulario y sus respuestas. Cada base que agregues se procesa por su cuenta." };
+    if (relacion === "Bases independientes") return { texto: "Una base", descripcion: "Un formulario y sus respuestas. Las bases que agregues comparten reglas y no mezclan sus datos." };
+  }
+  return { texto: relacion, descripcion: descripcionDeRelacion(relacion) };
 }
 
 /** La relación entre las bases en una línea, con el nombre que ve el usuario. */

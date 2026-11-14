@@ -36,7 +36,7 @@ import { ColeccionDeBases } from "./bases/ColeccionDeBases";
 import { InspectorDeBase } from "./bases/InspectorDeBase";
 import { LineaDeRelacion, PanelDeRelacion, type RelacionDeBases } from "./bases/RelacionEntreBases";
 import { SubidaDeUnaBase, type SubidaDeUnaBaseProps } from "./bases/SubidaDeUnaBase";
-import { useBaseUnicaRegistrada } from "./bases/useBaseUnicaRegistrada";
+import type { BaseUnicaRegistrada } from "./bases/useBaseUnicaRegistrada";
 import { PanelMonitoreoCarga, type PanelMonitoreoCargaProps } from "./PanelMonitoreoCarga";
 import { PlatformImportPanel } from "./PanelPlataforma";
 import "./bases/bases.css";
@@ -45,8 +45,11 @@ export type PestanaBasesProps = {
   varias: boolean;
   estudio: EstudioPayload | null;
   estrategia: MultiBaseStrategy;
-  /** La sesión ya registró la base en el estudio (con una base, la `default`). */
-  tieneEstudio: boolean;
+  /**
+   * Con una base: su registro en el estudio (`useBaseUnicaRegistrada`). Lo lee
+   * la página, porque su marca de readiness espera a esa lectura (C-01).
+   */
+  baseUnica: BaseUnicaRegistrada;
   ocupado: boolean;
   /** El error de la última carga, para dibujarlo dentro de "Agregar base" cuando está abierto. */
   errorDeCarga?: string;
@@ -83,7 +86,7 @@ export function PestanaBases({
   varias,
   estudio,
   estrategia,
-  tieneEstudio,
+  baseUnica,
   ocupado,
   errorDeCarga,
   relacion,
@@ -103,10 +106,7 @@ export function PestanaBases({
 
   const madres = estudio ? Object.values(estudio.bases ?? {}).filter((b) => !b.parent_base) : [];
   const periodos = useOrdenDeSerie(madres.map((b) => b.nombre).join("|"), varias && estrategia === "separate");
-  const registrada = useBaseUnicaRegistrada(
-    !varias && tieneEstudio,
-    `${unaBase.tieneFormulario}|${unaBase.tieneRespuestas}|${unaBase.vistaPrevia?.n_filas ?? ""}`,
-  );
+  const registrada = varias ? null : baseUnica.base;
   const coleccion = varias && estudio
     ? coleccionDelEstudio(estudio, periodos)
     : coleccionDeUnaBase({
@@ -115,6 +115,7 @@ export function PestanaBases({
         registrada,
         respuestasSubidas: unaBase.vistaPrevia?.n_filas ?? null,
         columnasSubidas: unaBase.vistaPrevia?.n_columnas ?? null,
+        lectura: baseUnica.lectura === "inactiva" ? "lista" : baseUnica.lectura,
       });
   const foco = focoDelInspector(direccion.panel, direccion.foco, location.state);
   // El inspector está siempre a la vista (prototipo "carga-bases"): la base del `foco` o la primera.
@@ -239,6 +240,8 @@ export function PestanaBases({
               <InstrumentRevisionBindingNotice binding={unaBase.enlaceConRevision} base={registrada ?? undefined} />
             )}
             descargable={varias || (unaBase.tieneRespuestas && !unaBase.mapeoPendiente)}
+            errorDeLectura={varias ? undefined : baseUnica.error}
+            onReintentarLectura={varias ? undefined : baseUnica.reintentar}
           />
         ) : null}
       </div>

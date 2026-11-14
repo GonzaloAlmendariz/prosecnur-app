@@ -16,7 +16,7 @@ import { PANEL_RELACION } from "../../panelesCarga";
 import type { MultiBaseStrategy } from "../../store";
 import { searchConRelacion } from "./agregarBaseModel";
 import { AccionesDelEstudio, type EstudioDeVariasBases } from "./AccionesDelEstudio";
-import { descripcionDeRelacion, textoDeRelacion } from "./basesModel";
+import { lineaDeRelacion, textoDeRelacion } from "./basesModel";
 
 type Decision = ComponentProps<typeof CargaTopologyDecision>;
 
@@ -53,7 +53,9 @@ function IconoDeRelacion({ texto }: { texto: string }) {
 export function LineaDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const texto = textoDeRelacion(relacion.topologia, relacion.intencion);
+  // Con el estudio de varias bases, las bases madre: los grupos repetidos no son bases.
+  const nBases = relacion.estudio ? relacion.estudio.bases.length - relacion.estudio.nGruposRepetidos : null;
+  const { texto, descripcion } = lineaDeRelacion(textoDeRelacion(relacion.topologia, relacion.intencion), nBases);
   return (
     <div
       className="pulso-bases-relacion"
@@ -64,7 +66,7 @@ export function LineaDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
     >
       <span className="pulso-bases-relacion-icono"><IconoDeRelacion texto={texto} /></span>
       <strong className="pulso-bases-relacion-texto">{texto}</strong>
-      <span className="pulso-bases-relacion-descripcion">{descripcionDeRelacion(texto)}</span>
+      <span className="pulso-bases-relacion-descripcion">{descripcion}</span>
       {relacion.porActivar ? (
         <EstadoChip label="Por activar" tone="warn" detail="El estudio todavía no está preparado para varias bases." />
       ) : null}

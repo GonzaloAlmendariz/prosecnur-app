@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { EstudioBase } from "../../../../api/estudio";
 import {
-  CAUSA_SIN_OTRA_FUENTE,
   baseDelInspector,
   baseEnfocada,
   cifrasDeLaColeccion,
   coleccionDeUnaBase,
   coleccionDelEstudio,
   descripcionDeRelacion,
+  lineaDeRelacion,
   esIdentificador,
   estadoDeCarga,
   etiquetaDeBase,
@@ -92,7 +92,6 @@ describe("coleccionDelEstudio", () => {
     expect(por.arch.puedeAgregarFuente).toBe(false);
     expect(por.arch.recibeNuevaVersion).toBe(true);
     expect(por.sm.recibeNuevaVersion).toBe(false);
-    expect(CAUSA_SIN_OTRA_FUENTE).toBe("Todavía no se pueden unir más fuentes a una base de este origen.");
   });
 
   it("lista las fuentes de una base integrada y la columna que las distingue", () => {
@@ -157,6 +156,18 @@ describe("coleccionDeUnaBase", () => {
     expect(leida.bases[0]).toMatchObject({ etiqueta: "Base única", origen: "SurveyMonkey", respuestas: 300, falta: null, puedeAgregarFuente: false });
     const subida = coleccionDeUnaBase({ ...sinNada, tieneFormulario: true, tieneRespuestas: true, registrada, respuestasSubidas: 421 });
     expect(subida.bases[0].respuestas).toBe(421);
+  });
+
+  it("con respuestas y el registro sin leer, la base declara que está leyendo, no que no tiene conteo", () => {
+    const c = coleccionDeUnaBase({ ...sinNada, tieneFormulario: true, tieneRespuestas: true, lectura: "leyendo" });
+    expect(c.bases[0]).toMatchObject({ respuestas: null, fuentes: [], lectura: "leyendo", falta: null });
+    expect(coleccionDeUnaBase({ ...sinNada, tieneFormulario: true, tieneRespuestas: true, lectura: "error" }).bases[0].lectura).toBe("error");
+  });
+
+  it("con el registro leído la lectura está lista aunque se pida otra", () => {
+    const registrada = base("default", { n_filas: 1000 });
+    const c = coleccionDeUnaBase({ ...sinNada, tieneFormulario: true, tieneRespuestas: true, registrada, lectura: "leyendo" });
+    expect(c.bases[0]).toMatchObject({ respuestas: 1000, lectura: "lista" });
   });
 });
 
@@ -347,5 +358,20 @@ describe("cifras de la cabecera y base del inspector (oleada 15-B)", () => {
     expect(baseDelInspector(c, "miembros")).toMatchObject({ base: { nombre: "hogares" }, hija: { nombre: "miembros" } });
     expect(baseDelInspector(c, "surveymonkey")).toMatchObject({ base: { nombre: "hogares" } });
     expect(baseDelInspector({ bases: [], nBases: 0, nGruposRepetidos: 0 }, null)).toBeNull();
+  });
+});
+
+describe("lineaDeRelacion (C-07)", () => {
+  it("con una base, bases separadas o independientes se leen como una base", () => {
+    expect(lineaDeRelacion("Bases separadas", 1).texto).toBe("Una base");
+    expect(lineaDeRelacion("Bases independientes", 1).texto).toBe("Una base");
+    expect(lineaDeRelacion("Bases separadas", 1).descripcion).toContain("se procesa por su cuenta");
+  });
+
+  it("con dos bases o sin estudio de varias bases, la relación guardada", () => {
+    expect(lineaDeRelacion("Bases separadas", 2)).toEqual({ texto: "Bases separadas", descripcion: descripcionDeRelacion("Bases separadas") });
+    expect(lineaDeRelacion("Una base con varias fuentes", 1).texto).toBe("Una base con varias fuentes");
+    expect(lineaDeRelacion("Una base", null).texto).toBe("Una base");
+    expect(lineaDeRelacion("Bases separadas", 0).texto).toBe("Bases separadas");
   });
 });

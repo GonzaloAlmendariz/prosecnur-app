@@ -475,7 +475,9 @@
 }
 
 .pulso-bases-fila-fuentes > li,
-.pulso-bases-fila-fuentes.is-sin-dato {
+.pulso-bases-fila-fuentes.is-sin-dato,
+.pulso-bases-fila-fuentes.is-leyendo,
+.pulso-bases-fila-fuentes.is-error {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
@@ -485,6 +487,12 @@
 
 .pulso-bases-fila-fuentes.is-sin-dato {
   color: var(--pulso-text-faint);
+}
+
+/* C-01: la lectura que falló dice su causa en el color de error; el detalle y
+   "Reintentar" están en el inspector. */
+.pulso-bases-fila-fuentes.is-error {
+  color: var(--pulso-danger-fg);
 }
 
 .pulso-bases-fila-fuente {
@@ -526,6 +534,11 @@
   flex-direction: column;
   margin: 0;
   line-height: 1.1;
+}
+
+/* La silueta de la cifra mientras se lee: número y rótulo separados como el dato real. */
+.pulso-bases-fila-cifra:has(.pulso-skeleton) {
+  gap: var(--pulso-space-1);
 }
 
 .pulso-bases-fila-cifra strong {
@@ -1227,4 +1240,220 @@
    Renombrar, Quitar ni Descargar. Solo cambia su altura, no su material. */
 body:has(.pulso-bases-inspector-pie) .pulso-toaster {
   inset-block-end: calc(var(--pulso-control-height-md) + var(--pulso-space-4) * 2 + var(--pulso-space-9));
+}
+
+/* C-01: la silueta de la fuente mientras se lee el registro de la base única. */
+.pulso-bases-fuente-leyendo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-block: var(--pulso-space-2);
+}
+
+/* C-08: un nombre de archivo en una línea, recortado por el medio (el final con
+   la fecha y la extensión queda entero), con su botón para copiarlo. */
+.pulso-bases-archivo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pulso-bases-archivo-nombre {
+  display: flex;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pulso-bases-archivo-inicio {
+  min-width: min(5ch, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pulso-bases-archivo-final {
+  flex: none;
+}
+
+.pulso-bases .pulso-bases-archivo-copiar {
+  flex: none;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-bases-hechos dd > .pulso-bases-archivo {
+  flex: 1 1 auto;
+}
+
+/* Una fuente o un formulario que es un archivo: el nombre toma el ancho entero
+   del inspector y lo que le cambia los datos baja a su propia fila. */
+.pulso-bases-fuente:has(.pulso-bases-archivo) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pulso-bases-fuente:has(.pulso-bases-archivo) .pulso-bases-fuente-acciones {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.pulso-bases-hechos > div:has(.pulso-bases-archivo) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+/* ---------- C-09: con bases, los orígenes en una fila compacta ---------- */
+
+.pulso-bases-agregar-desde:not([data-grandes]) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.pulso-bases-agregar-desde:not([data-grandes]) .pulso-bases-agregar-desde-titulo {
+  flex: none;
+}
+
+.pulso-bases-agregar-desde:not([data-grandes]) .pulso-bases-origenes-vista {
+  display: flex;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+}
+
+/* El botón secundario del kit con su rótulo entero. */
+.pulso-bases .pulso-bases-origen-chip {
+  max-width: none;
+}
+
+.pulso-bases-origen-chip > svg {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+
+/* ---------- C-05: "Agregar base" desde archivos ---------- */
+
+.pulso-bases-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.pulso-bases-nueva-nombre {
+  max-width: 420px;
+}
+
+/* Las dos zonas son pares (C1 equal): mismo marco con y sin archivo elegido. */
+.pulso-bases-zonas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--pulso-space-3);
+}
+
+.pulso-bases-zona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  min-height: 168px;
+  padding: var(--pulso-space-5) var(--pulso-space-4);
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-bases-zona:hover,
+.pulso-bases-zona[data-encima] {
+  border-color: var(--module-accent-border, var(--pulso-border-strong));
+  background: var(--pulso-surface);
+}
+
+.pulso-bases-zona:focus-within {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: 2px;
+}
+
+.pulso-bases-zona[data-listo] {
+  border-style: solid;
+  border-color: var(--pulso-success-border);
+  background: var(--pulso-success-bg);
+}
+
+.pulso-bases-zona[aria-disabled] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.pulso-bases-zona-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--pulso-space-1);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-bases-zona[data-listo] .pulso-bases-zona-icono {
+  color: var(--pulso-success-fg);
+}
+
+.pulso-bases-zona-rotulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+}
+
+.pulso-bases-zona-archivo {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-bases-zona-ayuda {
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-bases-zona-accion {
+  margin-top: var(--pulso-space-1);
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 700;
+}
+
+/* El pie del diálogo: "Atrás" y, en el hueco, "Crear la base" con su motivo. */
+.pulso-bases-agregar-accion {
+  display: contents;
+}
+
+.pulso-bases-crear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-bases-crear-motivo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-bases-zona {
+    transition: none;
+  }
 }

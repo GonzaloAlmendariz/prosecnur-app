@@ -5,13 +5,21 @@
    ErrorBlock); la única con borde propio es la zona punteada donde se suelta el
    archivo. */
 
+/* C-10: flotante como el prototipo, con margen y radio, no de borde a borde. */
 .pulso-sideover.pulso-actualizar {
-  width: min(620px, 100vw);
+  top: var(--pulso-space-3);
+  right: var(--pulso-space-3);
+  bottom: var(--pulso-space-3);
+  width: min(620px, calc(100vw - 2 * var(--pulso-space-3)));
+  border-width: 1px;
+  border-radius: var(--pulso-radius-panel);
+  box-shadow: var(--pulso-shadow-high);
+  overflow: clip;
 }
 
 @media (max-width: 1400px) {
   .pulso-sideover.pulso-actualizar {
-    width: min(560px, 100vw);
+    width: min(560px, calc(100vw - 2 * var(--pulso-space-3)));
   }
 }
 
@@ -409,4 +417,44 @@
   .pulso-actualizar .pulso-cifras-tarjeta {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* ---------- C-10: versión actual y anterior, bajo la zona ---------- */
+
+.pulso-actualizar-versiones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-actualizar-version-datos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.pulso-actualizar-version-datos > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.6fr) minmax(0, 1.4fr);
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+  padding-block: var(--pulso-space-2);
+}
+
+.pulso-actualizar-version-datos > div + div {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-actualizar-version-datos dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-actualizar-version-datos dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
 }

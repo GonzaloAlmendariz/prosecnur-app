@@ -9,10 +9,10 @@ import { useState, type ReactNode } from "react";
 import type { FormularioPublicado } from "../../../../api/cargaFormularioPublicado";
 import { apiEstudioGet, apiEstudioRemoveBase, apiEstudioRenameBase, apiEstudioReplaceBaseFiles, type EstudioBase, type EstudioPayload } from "../../../../api/estudio";
 import { CabeceraPanel } from "../../../../components/CabeceraPanel";
-import { NombreArchivo } from "../../../../components/entregables/NombreArchivo";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
+import { Skeleton } from "../../../../components/Skeleton";
 import { ErrorBlock } from "../../../../components/States";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { ArrowLeftRight, Columns3, Download, FileUp, GitCompareArrows, ListChecks, Pencil, Plus, RefreshCw, Trash2 } from "../../../../vendor/lucide-react";
@@ -24,8 +24,9 @@ import { rotuloBaseDeclarada, vinculoFormularioDeBase } from "../../fuentes/form
 import { IrAVariablesDeBase } from "../../fuentes/IrAVariablesDeBase";
 import { modoDeLaFila } from "../../actualizar/ActualizarFuente";
 import { importedAtLabel } from "../../surveymonkey/smBasesModel";
-import { CAUSA_SIN_OTRA_FUENTE, etiquetaDeBase, type BaseDeLaColeccion, type FuenteDeBase, type HijaDeBase } from "./basesModel";
+import { etiquetaDeBase, type BaseDeLaColeccion, type FuenteDeBase, type HijaDeBase } from "./basesModel";
 import { resumenDeIntegracion } from "./integracionModel";
+import { ArchivoEnUnaLinea } from "./ArchivoEnUnaLinea";
 import { ResumenDeIntegracionVista } from "./ResumenDeIntegracionVista";
 import { ID_INSPECTOR_DE_BASE } from "./TarjetaDeBase";
 
@@ -49,6 +50,9 @@ export type InspectorDeBaseProps = {
   avisoDelFormulario?: ReactNode;
   /** Con una base y el mapeo de códigos sin confirmar, la base preparada todavía no se descarga. */
   descargable: boolean;
+  /** Con una base: el mensaje del fallo al leer su registro y cómo volver a leerlo. */
+  errorDeLectura?: string;
+  onReintentarLectura?: () => void;
 };
 
 /** C1: cada bloque del inspector es una sección independiente con su alto propio. */
@@ -117,6 +121,8 @@ export function InspectorDeBase({
   onActualizar,
   avisoDelFormulario,
   descargable,
+  errorDeLectura,
+  onReintentarLectura,
 }: InspectorDeBaseProps) {
   const nombre = hija?.nombre ?? base.nombre;
   const etiqueta = hija?.etiqueta ?? base.etiqueta;
@@ -133,7 +139,6 @@ export function InspectorDeBase({
   const comparables = !hija && base.enEstudio ? comparablesCon(base.nombre, basesDelEstudio) : [];
   const otra = comparables[0] ? basesDelEstudio.find((b) => b.nombre === comparables[0]) : undefined;
   const etiquetaDeOtra = otra ? etiquetaDeBase(otra) : comparables[0] ?? "";
-  const idCausa = `${ID_INSPECTOR_DE_BASE}-causa-fuente`;
   const propia = !hija && base.enEstudio;
 
   const correr = async (accion: () => Promise<EstudioPayload>, despues: () => void) => {
@@ -213,7 +218,7 @@ export function InspectorDeBase({
                 {base.fuentes.map((fuente) => (
                   <li key={fuente.clave} className="pulso-bases-fuente">
                     <div className="pulso-bases-fuente-texto">
-                      {fuente.esArchivo ? <NombreArchivo nombre={fuente.titulo} /> : <strong className="pulso-bases-fuente-titulo">{fuente.titulo}</strong>}
+                      {fuente.esArchivo ? <ArchivoEnUnaLinea nombre={fuente.titulo} /> : <strong className="pulso-bases-fuente-titulo">{fuente.titulo}</strong>}
                       <small className="pulso-bases-fuente-detalle">
                         {detalleDeFuente(fuente, unaFuente ? base.columnas : null)}
                         {fuente.llave ? <code>{fuente.llave}</code> : null}
@@ -223,6 +228,25 @@ export function InspectorDeBase({
                   </li>
                 ))}
               </ul>
+            ) : base.lectura === "leyendo" ? (
+              // C-01: la fuente todavía no se leyó; su silueta, no "Sin fuente registrada".
+              <div className="pulso-bases-fuente-leyendo" aria-busy="true">
+                <Skeleton forma="texto" ancho="70%" alto={14} />
+                <Skeleton forma="texto" ancho="45%" alto={10} />
+                <span className="pulso-sr-only">Leyendo la base</span>
+              </div>
+            ) : base.lectura === "error" ? (
+              <>
+                <ErrorBlock label="No se pudo leer la base" detail={errorDeLectura || undefined} />
+                <div className="pulso-bases-acciones">
+                  {onReintentarLectura ? (
+                    <PulsoButton variant="secondary" size="sm" onClick={onReintentarLectura}>
+                      <RefreshCw size={13} aria-hidden="true" />Reintentar
+                    </PulsoButton>
+                  ) : null}
+                  {hayAccionesDeFuente ? accionesDeFuente : null}
+                </div>
+              </>
             ) : (
               <>
                 <p className="pulso-bases-dato is-sin-dato">Sin fuente registrada</p>
@@ -245,20 +269,17 @@ export function InspectorDeBase({
                 )}
               />
             ) : null}
-            {propia ? (
-              <>
-                <PulsoButton
-                  variant="secondary"
-                  size="md"
-                  className="pulso-bases-otra-fuente"
-                  disabled={ocupado || !base.puedeAgregarFuente}
-                  aria-describedby={base.puedeAgregarFuente ? undefined : idCausa}
-                  onClick={onAgregarFuente}
-                >
-                  <Plus size={14} aria-hidden="true" />Agregar otra fuente
-                </PulsoButton>
-                {!base.puedeAgregarFuente ? <p id={idCausa} className="pulso-bases-causa">{CAUSA_SIN_OTRA_FUENTE}</p> : null}
-              </>
+            {/* C-08: solo donde se puede (SurveyMonkey); una acción que no existe para este origen no se dibuja. */}
+            {propia && base.puedeAgregarFuente ? (
+              <PulsoButton
+                variant="secondary"
+                size="md"
+                className="pulso-bases-otra-fuente"
+                disabled={ocupado}
+                onClick={onAgregarFuente}
+              >
+                <Plus size={14} aria-hidden="true" />Agregar otra fuente
+              </PulsoButton>
             ) : null}
           </Bloque>
         )}
@@ -278,7 +299,7 @@ export function InspectorDeBase({
             {base.formulario ? (
               <div>
                 <dt>Archivo</dt>
-                <dd><NombreArchivo nombre={base.formulario} /></dd>
+                <dd><ArchivoEnUnaLinea nombre={base.formulario} /></dd>
               </div>
             ) : null}
             {vinculo ? (

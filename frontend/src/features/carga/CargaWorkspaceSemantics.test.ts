@@ -58,9 +58,10 @@ describe("Carga workspace integration semantics", () => {
     // Revisión además espera la lectura de la base elegida, la marca se escribe
     // "false" (omitirla dejaba que una marca descendiente dijera "true") y no hay
     // marca mientras la página se hidrata (L4).
-    // Variables tampoco se declara lista mientras lee su base (ADR 0142).
+    // Variables tampoco se declara lista mientras lee su base (ADR 0142), ni
+    // Bases con una base mientras lee su registro en el estudio (C-01).
     expect(pageSource).toMatch(
-      /auditReady=\{\s*\(isMultiBase && !estudio\)\s*\|\| \(activeCargaTab === "revision" && !revisionEstado\.completa\)\s*\|\| \(activeCargaTab === "variables" && variablesLeyendo\)\s*\? "false"\s*: marcaReadinessCarga\(hidratacion, activeCargaTab\) \|\| "false"\s*\}/u,
+      /auditReady=\{\s*\(isMultiBase && !estudio\)\s*\|\| \(enBases && baseUnica\.lectura === "leyendo"\)\s*\|\| \(activeCargaTab === "revision" && !revisionEstado\.completa\)\s*\|\| \(activeCargaTab === "variables" && variablesLeyendo\)\s*\? "false"\s*: marcaReadinessCarga\(hidratacion, activeCargaTab\) \|\| "false"\s*\}/u,
     );
     expect(modeloSource).toContain("hayEstadoSesion: state !== null");
     expect(pageSource).toContain('(!isMultiBase && hidratacion.fase === "lista")');

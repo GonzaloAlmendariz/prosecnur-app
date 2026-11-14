@@ -13,7 +13,7 @@
  *
  * Oleada 15-B (fidelidad al prototipo "carga-bases"): las bases van en filas a
  * todo el ancho, los orígenes para agregar otra están a la vista bajo las filas
- * (`button.pulso-bases-origen-vista`) y el inspector está siempre a la vista:
+ * (`.pulso-bases-origenes-vista button`) y el inspector está siempre a la vista:
  * muestra la base del `foco` o, sin foco, la primera.
  */
 import { act } from "react";
@@ -59,7 +59,7 @@ escenariosDeAlias("fuentes", "bases");
 const AGREGAR = 'button[data-plf-abrir="agregar-base"]';
 const origen = (id: string) => `button.pulso-bases-origen[data-origen="${id}"]`;
 /** El origen a la vista bajo las bases (o, sin bases, en la pantalla). */
-const origenALaVista = (id: string) => `button.pulso-bases-origen-vista[data-origen="${id}"]`;
+const origenALaVista = (id: string) => `.pulso-bases-origenes-vista button[data-origen="${id}"]`;
 const agregarEn = (origenId: string) => `/carga?pestana=bases&panel=agregar-base&foco=${origenId}`;
 
 /** La base `default` que deja la carga simple en el estudio. */
@@ -417,12 +417,10 @@ describe("CargaPage › Bases: interacción por dirección", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("¿Cuántas bases organizará el estudio?");
   });
 
-  it("Agregar una fuente queda deshabilitada con su causa fuera de SurveyMonkey, y habilitada en SurveyMonkey", async () => {
+  it("Agregar otra fuente no se dibuja fuera de SurveyMonkey, y en SurveyMonkey está habilitada", async () => {
     await montar({ ...VARIAS_SM, entrada: "/carga?pestana=bases&foco=estudiantes" });
-    const deshabilitada = control("#pulso-bases-inspector button", "Agregar otra fuente") as HTMLButtonElement;
-    expect(deshabilitada.disabled).toBe(true);
-    const causa = document.getElementById(deshabilitada.getAttribute("aria-describedby") ?? "");
-    expect(causa?.textContent).toBe("Todavía no se pueden unir más fuentes a una base de este origen.");
+    const botones = Array.from(document.querySelectorAll("#pulso-bases-inspector button"));
+    expect(botones.some((b) => b.textContent?.includes("Agregar otra fuente"))).toBe(false);
 
     await montar({ ...VARIAS_SM, entrada: "/carga?pestana=bases&foco=docentes" });
     const habilitada = control("#pulso-bases-inspector button", "Agregar otra fuente") as HTMLButtonElement;

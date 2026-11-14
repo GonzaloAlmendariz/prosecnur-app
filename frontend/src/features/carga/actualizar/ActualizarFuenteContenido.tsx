@@ -29,6 +29,8 @@ import { ElegirArchivo } from "./ElegirArchivo";
 import { PasosDeActualizacion, type PasoDeActualizacion } from "./PasosDeActualizacion";
 import { QueCambia } from "./QueCambia";
 import { useRespaldoDe, useRespaldos } from "./respaldoStore";
+import { VersionesDeLaFuente } from "./VersionesDeLaFuente";
+import { datosDeVersionActual, datosDeVersionAnterior } from "./versionesDeLaFuenteModel";
 
 type Estado =
   | { fase: "elegir" }
@@ -143,9 +145,16 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
     cuerpo = (
       <>
         <ElegirArchivo disabled={ocupado} onElegir={(a) => void leer(a)} />
-        {respaldo?.legible ? (
-          <Alert kind="info" acciones={volver}>{lineaDeRespaldo(respaldo)}</Alert>
-        ) : null}
+        {/* C-10: bajo la zona, la versión que tiene la base y la copia a la que se puede volver. */}
+        <VersionesDeLaFuente
+          actual={datosDeVersionActual(fila)}
+          anterior={datosDeVersionAnterior(respaldo)}
+          volver={(
+            <PulsoButton variant="secondary" size="sm" disabled={ocupado || trabajando} onClick={() => void revertir()}>
+              <Undo2 size={13} aria-hidden="true" />{revirtiendo ? "Volviendo" : "Volver a esta"}
+            </PulsoButton>
+          )}
+        />
       </>
     );
     hint = COPIA;

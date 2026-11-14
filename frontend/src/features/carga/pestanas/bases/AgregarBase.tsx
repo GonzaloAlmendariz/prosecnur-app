@@ -4,7 +4,7 @@
 // plataforma, Monitoreo, la base .sav, el formulario publicado y los
 // asistentes de varias fuentes o varias encuestas a la vez, sin rediseñarlos.
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiEstudioGet, type EstudioPayload } from "../../../../api/estudio";
 import { Dialog } from "../../../../components/Dialog";
@@ -12,7 +12,8 @@ import { ErrorBlock } from "../../../../components/States";
 import { mensajeSinCodigo } from "../mensajeSinCodigo";
 import { StageStepper } from "../../../../components/StageStepper";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
-import { Plus } from "../../../../vendor/lucide-react";
+import { ArrowLeft, Plus } from "../../../../vendor/lucide-react";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { BaseSavPanel } from "../../BaseSavPanel";
 import { opcionesCanonicas } from "../../opcionesCanonicas";
 import { CargaManualBaseLanes } from "../../CargaManualBaseLanes";
@@ -62,27 +63,64 @@ export type AgregarBaseProps = {
   errorDeCarga?: string;
 };
 
+/**
+ * C-05: el alto del diálogo cambia con el paso (el origen abraza su lista; los
+ * datos tienen su alto). El cambio se anima 220 ms con salida suave, y sin
+ * movimiento con `prefers-reduced-motion`.
+ */
+function useAltoAnimado(selector: string, clave: string, abierto: boolean) {
+  const previo = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const marco = abierto ? document.querySelector<HTMLElement>(selector) : null;
+    if (!marco) {
+      previo.current = null;
+      return;
+    }
+    const nuevo = marco.getBoundingClientRect().height;
+    const antes = previo.current;
+    previo.current = nuevo;
+    if (antes === null || Math.abs(antes - nuevo) < 2 || typeof marco.animate !== "function") return;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    marco.animate([{ height: `${antes}px` }, { height: `${nuevo}px` }], { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }, [selector, clave, abierto]);
+}
+
 export function AgregarBase(props: AgregarBaseProps) {
   const panel = usePanelDireccionable(PANEL_AGREGAR_BASE);
   const location = useLocation();
   const navigate = useNavigate();
   const cerrar = () => navigate({ pathname: location.pathname, search: searchSinPanelNiFoco(location.search) }, { replace: true });
-  // El paso "Origen" es una lista fija de orígenes: el diálogo abraza su
-  // contenido. El paso "Datos" monta asistentes que cambian de contenido: alto
-  // fijo con el cuerpo dueño del scroll (política de `Dialog`, C2).
-  const enOrigen = origenDeLaDireccion(location.search) === null;
+  const pedido = origenDeLaDireccion(location.search);
+  const enOrigen = pedido === null;
+  // El paso "Origen" es una lista fija: el diálogo abraza su contenido. "Datos"
+  // desde archivos es un formulario fijo (nombre y dos archivos): también. Los
+  // demás orígenes montan asistentes que cambian de contenido: alto fijo con el
+  // cuerpo dueño del scroll (política de `Dialog`, C2).
+  const formularioFijo = enOrigen || (pedido === "archivos" && props.varias);
+  // Donde "Crear la base" se monta en el pie (C-05): el pie es del diálogo.
+  const [destinoAccion, setDestinoAccion] = useState<HTMLElement | null>(null);
+  useAltoAnimado(".pulso-dialog.pulso-bases-agregar", pedido ?? "origen", panel.abierto);
+  const volver = () => navigate({ pathname: location.pathname, search: searchConAgregarBase(location.search, null) }, { replace: true });
   return (
     <Dialog
       open={panel.abierto}
       onOpenChange={(abierto) => { if (!abierto) cerrar(); }}
       size="lg"
-      alto={enOrigen ? "contenido" : "fijo"}
+      alto={formularioFijo ? "contenido" : "fijo"}
       title={props.cambiaFuente ? "Cambiar la fuente" : "Agregar base"}
       icon={<Plus size={16} aria-hidden="true" />}
       closeLabel="Cerrar el recorrido para agregar una base"
       className="pulso-bases-agregar"
+      footer={enOrigen ? undefined : (
+        <>
+          <PulsoButton variant="secondary" size="md" onClick={volver}>
+            <ArrowLeft size={14} aria-hidden="true" />Atrás
+          </PulsoButton>
+          <span ref={setDestinoAccion} className="pulso-bases-agregar-accion" />
+        </>
+      )}
     >
-      {panel.abierto ? <Recorrido {...props} onCerrar={cerrar} /> : null}
+      {panel.abierto ? <Recorrido {...props} onCerrar={cerrar} destinoAccion={destinoAccion} /> : null}
     </Dialog>
   );
 }
@@ -105,7 +143,8 @@ function Recorrido({
   hayFormularioDeSesion,
   errorDeCarga,
   onCerrar,
-}: AgregarBaseProps & { onCerrar: () => void }) {
+  destinoAccion,
+}: AgregarBaseProps & { onCerrar: () => void; destinoAccion: HTMLElement | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   // Con una base el recorrido no ofrece "Formulario publicado": no se pide el catálogo.
@@ -179,7 +218,7 @@ function Recorrido({
             varias && estudio ? (
               <>
                 <AvisoFormularioPublicado cuantos={publicados.formularios.length} onUsar={() => ir("formulario")} />
-                <NuevaBaseArchivos estudio={estudio} onCambio={onEstudioCambiado} />
+                <NuevaBaseArchivos estudio={estudio} onCambio={onEstudioCambiado} destinoAccion={destinoAccion} />
               </>
             ) : (
               subidaDeUnaBase

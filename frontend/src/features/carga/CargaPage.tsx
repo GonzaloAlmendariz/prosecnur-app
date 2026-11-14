@@ -72,6 +72,7 @@ import { revisionConPendientes } from "./pestanas/revision/comprobacionesModel";
 import { useModeloCarga } from "./pestanas/useModeloCarga";
 import { usePlataformaCarga } from "./pestanas/usePlataformaCarga";
 import { PestanaBases } from "./pestanas/PestanaBases";
+import { useBaseUnicaRegistrada } from "./pestanas/bases/useBaseUnicaRegistrada";
 import { PestanaEquivalencias } from "./pestanas/PestanaEquivalencias";
 import { PestanaFormulario } from "./pestanas/PestanaFormulario";
 import { PestanaRespuestas } from "./pestanas/PestanaRespuestas";
@@ -643,12 +644,18 @@ export default function CargaPage() {
     onCambiarBase: elegirBaseDeVariables,
   };
 
-  const pestana = activeCargaTab === "bases" ? (
+  // Con una base, Bases lee el registro de la base en el estudio; la marca de readiness lo espera (C-01).
+  const enBases = activeCargaTab === "bases";
+  const baseUnica = useBaseUnicaRegistrada(
+    enBases && !isMultiBase && Boolean(state?.has_estudio),
+    `${hasXlsform}|${hasData}|${dataPreview?.n_filas ?? ""}`,
+  );
+  const pestana = enBases ? (
     <PestanaBases
       varias={isMultiBase}
       estudio={estudio}
       estrategia={sourceStrategy}
-      tieneEstudio={Boolean(state?.has_estudio)}
+      baseUnica={baseUnica}
       ocupado={!!busy}
       errorDeCarga={error}
       entradasPrevistas={plannedInputCount}
@@ -782,6 +789,7 @@ export default function CargaPage() {
       // página se hidrata tampoco hay marca (L4, `cargaHidratacion.ts`).
       auditReady={
         (isMultiBase && !estudio)
+          || (enBases && baseUnica.lectura === "leyendo")
           || (activeCargaTab === "revision" && !revisionEstado.completa)
           || (activeCargaTab === "variables" && variablesLeyendo)
           ? "false"
