@@ -631,3 +631,22 @@ export function preguntasDeLaHoja(tablas: readonly CrucesPreviewTabla[]): { vari
 export function seccionesDeCruces(tablas: readonly CrucesPreviewTabla[]) {
   return seccionesDeLaHoja(tablas);
 }
+
+export type VacioDePreguntas = { titulo: string; descripcion: string };
+
+/**
+ * El vacío de la lista de preguntas de Cruces cuando no hay tablas porque no se
+ * eligió ninguna variable de cruce (H6, segunda pasada): el archivo sí tiene
+ * preguntas, lo que falta es con qué cruzarlas, y se dice cuántas variables hay
+ * para elegir. Con variables de cruce elegidas, `null`: rige el vacío de la lista.
+ */
+export function vacioDePreguntasDeCruces(variablesACruzar: number, cruzables: number): VacioDePreguntas | null {
+  if (variablesACruzar > 0) return null;
+  if (cruzables === 0) {
+    return { titulo: "Sin variables para cruzar", descripcion: "El formulario no trae preguntas de opción única o múltiple." };
+  }
+  return {
+    titulo: "Aún no hay variables de cruce",
+    descripcion: `${formatoConteoDe(cruzables, "variable disponible", "variables disponibles")} para cruzar.`,
+  };
+}

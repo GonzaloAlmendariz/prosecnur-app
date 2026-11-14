@@ -81,7 +81,26 @@ export type VariableInstrumento = {
    * `config.listas_ordinales`. Ausente = el backend no lo informó (→ false).
    */
   list_ordinal_auto?: boolean;
+  /**
+   * La lista no está en la hoja de opciones del formulario: se arma en campo
+   * (`select_one ${campo}`) o falta en `choices`. Sus categorías son los valores
+   * de la base, sin etiqueta. Ausente = false.
+   */
+  lista_sin_opciones?: boolean;
 };
+
+/** `true` solo si el motor lo dice: un booleano o un vector de largo uno sin desempacar. */
+function esVerdadero(x: unknown): boolean {
+  return (Array.isArray(x) ? x[0] : x) === true;
+}
+
+/** Las variables de `GET /api/analitica/variables`, con `lista_sin_opciones` como booleano. */
+export function normalizarVariablesInstrumento(raw: unknown): VariableInstrumento[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is Record<string, unknown> => !!v && typeof v === "object")
+    .map((v) => ({ ...(v as VariableInstrumento), lista_sin_opciones: esVerdadero(v.lista_sin_opciones) }));
+}
 
 export type AnaliticaVariablesResult = {
   ok: true;
@@ -95,12 +114,12 @@ export type AnaliticaVariablesResult = {
 };
 
 export async function apiAnaliticaVariables(): Promise<AnaliticaVariablesResult> {
-  const raw = await handle<{ ok: true; variables: VariableInstrumento[]; grain?: unknown }>(
+  const raw = await handle<{ ok: true; variables?: unknown; grain?: unknown }>(
     await apiFetch("/api/analitica/variables", { headers: headers() })
   );
   return {
     ok: true,
-    variables: raw.variables ?? [],
+    variables: normalizarVariablesInstrumento(raw.variables),
     grain: normalizeRepeatGrain(raw.grain),
   };
 }
@@ -1727,11 +1746,37 @@ export type CodigoEspecialSugerido = {
   por_base?: UsoCodigoEnBase[];
 };
 
-export async function apiAnaliticaCodigosEspeciales(): Promise<CodigoEspecialSugerido[]> {
-  const raw = await handle<{ ok: true; codigos?: unknown }>(
+/**
+ * De dónde sale el uso por base: `por_base` (de la base que Analítica ya preparó),
+ * `sin_preparar` (la base aún no está lista y los códigos van sin conteo) o
+ * `sin_codigos` (ninguna lista trae códigos de este tipo).
+ */
+export type ConteoDeCodigosEspeciales = "por_base" | "sin_preparar" | "sin_codigos";
+export type CodigosEspecialesLeidos = { codigos: CodigoEspecialSugerido[]; conteo: ConteoDeCodigosEspeciales };
+
+export async function apiAnaliticaCodigosEspeciales(): Promise<CodigosEspecialesLeidos> {
+  const raw = await handle<{ ok: true; codigos?: unknown; conteo?: unknown }>(
     await apiFetch("/api/analitica/codigos-especiales", { headers: headers() })
   );
-  const lista = Array.isArray(raw.codigos) ? raw.codigos : [];
+  return normalizarCodigosEspeciales(raw);
+}
+
+/**
+ * La respuesta de `GET /api/analitica/codigos-especiales`. Sin `conteo` (un motor
+ * anterior) se deduce: sin códigos, `sin_codigos`; con `por_base` en todos,
+ * `por_base`; si no, `sin_preparar`.
+ */
+export function normalizarCodigosEspeciales(raw: { codigos?: unknown; conteo?: unknown }): CodigosEspecialesLeidos {
+  const codigos = normalizarListaDeCodigosEspeciales(raw.codigos);
+  const declarado = String(unoDe(raw.conteo) ?? "");
+  const conteo: ConteoDeCodigosEspeciales = declarado === "por_base" || declarado === "sin_preparar" || declarado === "sin_codigos"
+    ? declarado
+    : codigos.length === 0 ? "sin_codigos" : codigos.every((c) => c.por_base) ? "por_base" : "sin_preparar";
+  return { codigos, conteo };
+}
+
+function normalizarListaDeCodigosEspeciales(crudo: unknown): CodigoEspecialSugerido[] {
+  const lista: unknown[] = Array.isArray(crudo) ? crudo : [];
   return lista
     .map((c) => (c && typeof c === "object" ? (c as Record<string, unknown>) : {}))
     .map((c) => ({

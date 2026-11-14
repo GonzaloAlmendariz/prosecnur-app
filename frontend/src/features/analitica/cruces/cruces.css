@@ -628,3 +628,18 @@
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-regular, 400);
 }
+
+/* ---------- Notas al pie en Ajustes del archivo ---------- */
+
+/* El selector de pregunta de "Añadir base para una pregunta" toma el ancho de la
+   columna: el mínimo de 260 px de la caja de Analítica lo sacaba del panel y
+   recortaba el tipo de cada pregunta (H4, segunda pasada). Los botones bajan
+   a la línea siguiente. */
+.cruces-notas {
+  min-inline-size: 0;
+}
+
+.cruces-notas .analitica-picker-select {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}

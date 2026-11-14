@@ -8,6 +8,8 @@ import {
   especialesDelEstudio,
   especialesEnSuLugar,
   indiceDelSeparador,
+  listaElegida,
+  listaSinOpciones,
   listasQueCasan,
   moverConTeclado,
   opcionesDeLaLista,
@@ -86,5 +88,29 @@ describe("modelo de Orden de categorías", () => {
       [pregunta("p1", "sat"), pregunta("p2", "sexo"), pregunta("edad", "", "Edad", "integer")],
     );
     expect(c).toEqual({ listas: 2, ordinales: 1, especialesEnUso: 1, preguntasConLista: 2, preguntas: 3 });
+  });
+});
+
+describe("lista elegida y listas sin opciones (A11, segunda pasada)", () => {
+  const catalogo = [lista("yesno"), lista("sexo"), lista("${HH01_2_aux}")];
+
+  it("con búsqueda, el detalle nunca muestra una lista que el filtro dejó fuera", () => {
+    const visibles = [lista("${HH01_2_aux}")];
+    expect(listaElegida(catalogo, visibles, "yesno", "respondent")).toBe("${HH01_2_aux}");
+    expect(listaElegida(catalogo, [lista("sexo"), lista("yesno")], "yesno", "s")).toBe("yesno");
+    expect(listaElegida(catalogo, [], "yesno", "zzz")).toBeNull();
+  });
+
+  it("sin búsqueda manda la pedida o la primera del catálogo", () => {
+    expect(listaElegida(catalogo, catalogo, "sexo", "  ")).toBe("sexo");
+    expect(listaElegida(catalogo, catalogo, "otra", "")).toBe("yesno");
+    expect(listaElegida([], [], null, "")).toBeNull();
+  });
+
+  it("dice por qué una lista no trae opciones: armada en campo o ausente del formulario", () => {
+    expect(listaSinOpciones("${HH01_2_aux}", [{ lista_sin_opciones: true }])).toBe("campo");
+    expect(listaSinOpciones("municipios", [{ lista_sin_opciones: false }, { lista_sin_opciones: true }])).toBe("falta");
+    expect(listaSinOpciones("yesno", [{ lista_sin_opciones: false }, {}])).toBeNull();
+    expect(listaSinOpciones(null, [{ lista_sin_opciones: true }])).toBeNull();
   });
 });

@@ -167,10 +167,10 @@ export function useLecturaDeCodigos(variablesCargando: boolean): LecturaDeCodigo
       if (vivo) setEstado((e) => (e.estado === "leyendo" ? { estado: "leyendo", lenta: true } : e));
     }, PLAZO_LECTURA_LENTA_MS);
     apiAnaliticaCodigosEspeciales()
-      .then((c) => {
+      .then(({ codigos, conteo }) => {
         if (!vivo) return;
-        // El motor manda `por_base` en todos los códigos o en ninguno ("sin_preparar").
-        setEstado({ estado: "listo", sugeridos: c, sinConteo: c.length > 0 && c.every((x) => !x.por_base) });
+        // El motor dice de dónde sale el uso por base: sin preparar, los códigos van sin conteo.
+        setEstado({ estado: "listo", sugeridos: codigos, sinConteo: conteo === "sin_preparar" && codigos.length > 0 });
       })
       .catch((e: unknown) => {
         if (vivo) setEstado({ estado: "error", detalle: e instanceof Error ? e.message : String(e) });

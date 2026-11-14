@@ -22,6 +22,8 @@ import {
   especialesDelEstudio,
   especialesEnSuLugar,
   esPreguntaDeOpcion,
+  listaElegida,
+  listaSinOpciones,
   listasQueCasan,
   opcionesDeLaLista,
 } from "../categorias/modeloDeCategorias";
@@ -94,15 +96,17 @@ export function OrdenCategoriasPane() {
   const especiales = useMemo(() => especialesDelEstudio(dataReview ?? []), [dataReview]);
   const visibles = useMemo(() => listasQueCasan(catalogo, deOpcion, consulta), [catalogo, deOpcion, consulta]);
 
-  // La lista elegida va en la dirección; sin una pedida, la primera del catálogo.
+  // La lista elegida va en la dirección; sin una pedida, la primera del catálogo. Con
+  // búsqueda, la primera que casa si la pedida quedó fuera (H3, segunda pasada).
   const pedida = new URLSearchParams(location.search).get("foco");
-  const elegida = catalogo.find((e) => e.listName === pedida)?.listName ?? catalogo[0]?.listName ?? null;
+  const elegida = listaElegida(catalogo, visibles, pedida, consulta);
   function elegir(listName: string) {
     navigate({ pathname: location.pathname, search: conNivel(location.search, "foco", listName) }, { replace: true });
   }
 
   const preguntas = useMemo(() => (elegida ? (variables ?? []).filter((v) => v.list_name === elegida) : []), [variables, elegida]);
   const { opciones, fuente } = useMemo(() => opcionesDeLaLista(preguntas, dataReview ?? []), [preguntas, dataReview]);
+  const sinOpciones = listaSinOpciones(elegida, preguntas);
   const formulario = opciones.map((o) => o.code);
   const guardado = elegida ? ordenes[elegida] : undefined;
   const codes = sembrarOrden(formulario, guardado);
@@ -146,6 +150,8 @@ export function OrdenCategoriasPane() {
           codes={codes}
           opciones={opciones}
           fuente={fuente}
+          sinOpciones={sinOpciones}
+          sinCoincidencias={catalogo.length > 0 && visibles.length === 0}
           hayOrdenPropio={!!guardado && guardado.length > 0}
           onOrden={(siguiente) => elegida && setOrdenCategorias(elegida, siguiente)}
           onInvertir={() => elegida && setOrdenCategorias(elegida, [...codes].reverse())}

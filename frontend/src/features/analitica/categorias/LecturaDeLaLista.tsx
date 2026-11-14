@@ -82,7 +82,7 @@ export function LecturaDeLaLista({
                   data-sin-casos={e.casos > 0 ? undefined : ""}
                 >
                   <small>{e.code}</small>
-                  {e.label || "Sin etiqueta"}
+                  <span>{e.label || "Sin etiqueta"}</span>
                 </li>
               ))}
             </ul>

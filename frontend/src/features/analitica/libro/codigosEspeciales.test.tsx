@@ -10,12 +10,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CodigoEspecialSugerido } from "../../../api/analitica";
+import type { CodigoEspecialSugerido, CodigosEspecialesLeidos } from "../../../api/analitica";
 import { useLecturaDeCodigos } from "../entrega/EntregaDelLibro";
 import { opcionesCodigosEspeciales } from "../panes/codigosEspecialesModel";
 import { CodigosEspeciales, PLAZO_LECTURA_LENTA_MS } from "./CodigosEspeciales";
 
-const leer = vi.fn<() => Promise<CodigoEspecialSugerido[]>>();
+const leer = vi.fn<() => Promise<CodigosEspecialesLeidos>>();
 vi.mock("../../../api/analitica", async (original) => ({
   ...(await original<typeof import("../../../api/analitica")>()),
   apiAnaliticaCodigosEspeciales: () => leer(),
@@ -32,6 +32,8 @@ const conConteo: CodigoEspecialSugerido = {
   por_base: [{ base: "default", n_preguntas: 4, n_con_casos: 2 }],
 };
 const sinConteo: CodigoEspecialSugerido = { codigo: "98", etiqueta: "No sé", etiquetas: ["No sé"], n_listas: 3 };
+const porBase = (c: CodigoEspecialSugerido): CodigosEspecialesLeidos => ({ codigos: [c], conteo: "por_base" });
+const sinPreparar = (c: CodigoEspecialSugerido): CodigosEspecialesLeidos => ({ codigos: [c], conteo: "sin_preparar" });
 
 let host: HTMLDivElement;
 let root: Root;
@@ -65,7 +67,7 @@ describe("Códigos especiales: la lectura nunca queda sin salida", () => {
   });
 
   it("si falla dice la causa y Volver a leer la repite", async () => {
-    leer.mockRejectedValueOnce(new Error("Failed to fetch")).mockResolvedValueOnce([conConteo]);
+    leer.mockRejectedValueOnce(new Error("Failed to fetch")).mockResolvedValueOnce(porBase(conConteo));
     await montar();
     await esperar();
     expect(texto()).toContain("No se pudieron leer los códigos especiales");
@@ -80,7 +82,7 @@ describe("Códigos especiales: la lectura nunca queda sin salida", () => {
   });
 
   it("sin conteo lo dice y relee una vez cuando termina la lectura de las variables", async () => {
-    leer.mockResolvedValueOnce([sinConteo]).mockResolvedValueOnce([conConteo]);
+    leer.mockResolvedValueOnce(sinPreparar(sinConteo)).mockResolvedValueOnce(porBase(conConteo));
     await montar(true);
     await esperar();
     expect(texto()).toContain("Sin conteo por pregunta");
@@ -90,5 +92,15 @@ describe("Códigos especiales: la lectura nunca queda sin salida", () => {
     expect(leer).toHaveBeenCalledTimes(2);
     expect(texto()).not.toContain("Sin conteo por pregunta");
     expect(texto()).toContain("En 4 preguntas, elegido en 2");
+  });
+
+  it("la nota sin conteo la decide el motor, no la falta de uso por base", async () => {
+    // Con conteo por base, un código sin uso en ninguna base no es "sin conteo".
+    leer.mockResolvedValueOnce(porBase(sinConteo));
+    await montar(false);
+    await esperar();
+    expect(texto()).toContain("98 No sé");
+    expect(texto()).not.toContain("Sin conteo por pregunta");
+    expect(leer).toHaveBeenCalledTimes(1);
   });
 });

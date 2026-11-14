@@ -9,23 +9,43 @@ import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type D
 import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 
 import type { DataReviewOption } from "../../../api/analitica";
+import { Alert } from "../../../components/Alert";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 import { textoPlano } from "../../../lib/textoPlano";
-import { ArrowLeftRight, ListOrdered, RotateCcw } from "../../../vendor/lucide-react";
+import { ArrowLeftRight, ListOrdered, RotateCcw, Search } from "../../../vendor/lucide-react";
 import { esValorEspecial } from "../panes/ordenCategoriasModel";
 import { FilaDeCategoria } from "./FilaDeCategoria";
 import { indiceDelSeparador, moverConTeclado } from "./modeloDeCategorias";
 
-export function PanelDeCategorias({ listName, codes, opciones, fuente, hayOrdenPropio, onOrden, onInvertir, onComoElFormulario }: {
+/** Por qué la lista no trae etiquetas, en una línea, sobre sus categorías (H2, segunda pasada). */
+function AvisoSinOpciones({ causa }: { causa: "campo" | "falta" }) {
+  return (
+    <Alert kind="info">
+      {causa === "campo" ? (
+        <><strong>Lista armada en campo.</strong> Sus opciones salen de las respuestas a otra pregunta, así que cada categoría es el valor registrado y no trae etiqueta.</>
+      ) : (
+        <><strong>Lista sin opciones en el formulario.</strong> El formulario no define sus opciones, así que cada categoría es el valor registrado en la base y no trae etiqueta.</>
+      )}
+    </Alert>
+  );
+}
+
+export function PanelDeCategorias({
+  listName, codes, opciones, fuente, sinOpciones = null, sinCoincidencias = false, hayOrdenPropio, onOrden, onInvertir, onComoElFormulario,
+}: {
   listName: string | null;
   /** La secuencia que rige: la guardada o la del formulario con los especiales al final. */
   codes: readonly string[];
   opciones: readonly DataReviewOption[];
   /** La pregunta de la que salen los casos. */
   fuente: string | null;
+  /** La lista no trae opciones en el formulario y por qué: sus categorías son valores sin etiqueta. */
+  sinOpciones?: "campo" | "falta" | null;
+  /** La búsqueda dejó fuera todas las listas. */
+  sinCoincidencias?: boolean;
   hayOrdenPropio: boolean;
   onOrden: (codes: string[]) => void;
   onInvertir: () => void;
@@ -89,16 +109,22 @@ export function PanelDeCategorias({ listName, codes, opciones, fuente, hayOrdenP
       conteo={listName ? formatoConteoDe(codes.length, "categoría", "categorías") : undefined}
       acciones={acciones}
     >
-      {!listName ? (
+      {!listName && sinCoincidencias ? (
+        <EstadoVacio icono={<Search size={16} />} titulo="Ninguna lista coincide con la búsqueda" />
+      ) : !listName ? (
         <EstadoVacio icono={<ListOrdered size={16} />} titulo="Elige una lista" descripcion="Sus categorías se ordenan aquí." />
       ) : codes.length === 0 ? (
-        <EstadoVacio
-          icono={<ListOrdered size={16} />}
-          titulo="Sin categorías en la base"
-          descripcion="Ninguna pregunta de esta lista trae respuestas en la base cargada."
-        />
-      ) : (
         <div className="categorias-cuerpo">
+          {sinOpciones ? <AvisoSinOpciones causa={sinOpciones} /> : null}
+          <EstadoVacio
+            icono={<ListOrdered size={16} />}
+            titulo="Sin categorías en la base"
+            descripcion="Ninguna pregunta de esta lista trae respuestas en la base cargada."
+          />
+        </div>
+      ) : (
+        <div className="categorias-cuerpo" data-sin-opciones={sinOpciones ? "" : undefined}>
+          {sinOpciones ? <AvisoSinOpciones causa={sinOpciones} /> : null}
           <div className="categorias-encabezado" aria-hidden="true">
             <span>Categoría</span>
             <span>{fuente ? `Casos en ${fuente}` : "Casos"}</span>
@@ -124,6 +150,7 @@ export function PanelDeCategorias({ listName, codes, opciones, fuente, hayOrdenP
                       posicion={i + 1}
                       total={codes.length}
                       especial={esValorEspecial(code)}
+                      valorSinEtiqueta={!!sinOpciones}
                       onTeclado={(e) => conTeclado(i, e)}
                     />
                   </Fragment>

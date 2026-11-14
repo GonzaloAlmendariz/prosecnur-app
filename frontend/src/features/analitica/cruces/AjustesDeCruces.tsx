@@ -112,7 +112,10 @@ export function AjustesDeCruces({
 
       {/* Sin plegable: las notas son parte del trabajo y van a la vista. */}
       <SeccionDeAjustes titulo="Notas al pie">
-        <NotasPieEditor variante="cruces" variables={conTabla} crucesVars={cruces.cruces_vars.map((c) => c.name)} abierta />
+        {/* El selector de "Base por pregunta" cabe en el ancho de la columna (H4, segunda pasada). */}
+        <div className="cruces-notas">
+          <NotasPieEditor variante="cruces" variables={conTabla} crucesVars={cruces.cruces_vars.map((c) => c.name)} abierta />
+        </div>
       </SeccionDeAjustes>
 
       {datos ? (

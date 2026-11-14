@@ -148,10 +148,14 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* Rejilla común (H1, segunda pasada): la columna del código mide lo que el código
+   más largo, con tope, y todas las categorías la comparten. Un código que pasa el
+   tope se parte dentro de su columna; nunca se monta sobre la etiqueta. */
 .categorias-orden {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
+  display: grid;
+  grid-template-columns: 28px fit-content(12rem) minmax(0, 1fr) minmax(64px, 96px) minmax(40px, auto);
+  column-gap: var(--pulso-space-3);
+  row-gap: var(--pulso-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -160,9 +164,9 @@
 /* La categoría: asa, código, etiqueta, barra y casos. Sombra interior en vez de borde. */
 .categorias-categoria {
   display: grid;
-  grid-template-columns: 28px 44px minmax(0, 1fr) minmax(64px, 96px) minmax(40px, auto);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--pulso-space-3);
   padding: var(--pulso-space-2) var(--pulso-space-4) var(--pulso-space-2) var(--pulso-space-2);
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
@@ -213,13 +217,19 @@
 
 .categorias-codigo {
   justify-self: start;
+  max-inline-size: 100%;
   padding: 0 6px;
   border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.6;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+/* Lista sin opciones en el formulario: el valor registrado ocupa código y etiqueta. */
+.categorias-valor {
+  grid-column: 2 / 4;
 }
 
 .categorias-etiqueta {
@@ -265,6 +275,7 @@
 }
 
 .categorias-separador {
+  grid-column: 1 / -1;
   padding: var(--pulso-space-3) var(--pulso-space-2) 0;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
@@ -347,10 +358,13 @@
   list-style: none;
 }
 
+/* El código va en su propia columna y no se parte ("96" sobre dos líneas, H5); la
+   etiqueta larga baja de línea a su lado. */
 .categorias-ficha {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-grid;
+  grid-template-columns: max-content minmax(0, auto);
+  align-items: baseline;
+  column-gap: 6px;
   /* El alto lo da el relleno, no un mínimo: un min-height deja interior muerto (C2, capacity-drift). */
   padding: var(--pulso-space-1) var(--pulso-space-2);
   border-radius: var(--pulso-control-radius);
@@ -362,6 +376,8 @@
 }
 
 .categorias-ficha small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);

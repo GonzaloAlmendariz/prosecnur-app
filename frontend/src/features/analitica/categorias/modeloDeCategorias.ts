@@ -140,3 +140,33 @@ export function cifrasDeCategorias(
     preguntas: preguntas.length,
   };
 }
+
+/**
+ * La lista cuyo detalle se ve. Sin búsqueda: la pedida en `?foco=` o la primera
+ * del catálogo. Con búsqueda manda lo visible: la pedida si casa, si no la
+ * primera que casa, y ninguna cuando nada casa. Así el detalle nunca muestra una
+ * lista que el filtro dejó fuera.
+ */
+export function listaElegida(
+  catalogo: readonly ListaCatalogoEntry[],
+  visibles: readonly ListaCatalogoEntry[],
+  pedida: string | null,
+  consulta: string,
+): string | null {
+  const universo = consulta.trim() ? visibles : catalogo;
+  return universo.find((e) => e.listName === pedida)?.listName ?? universo[0]?.listName ?? null;
+}
+
+/**
+ * Por qué una lista no trae opciones en el formulario: `campo` si se arma con
+ * las respuestas de otra pregunta (`select_one ${campo}`), `falta` si el
+ * formulario la nombra pero su hoja de opciones no la trae. `null` si trae
+ * opciones.
+ */
+export function listaSinOpciones(
+  listName: string | null,
+  preguntas: readonly Pick<VariableInstrumento, "lista_sin_opciones">[],
+): "campo" | "falta" | null {
+  if (!listName || !preguntas.some((v) => v.lista_sin_opciones === true)) return null;
+  return /^\$\{.+\}$/.test(listName.trim()) ? "campo" : "falta";
+}

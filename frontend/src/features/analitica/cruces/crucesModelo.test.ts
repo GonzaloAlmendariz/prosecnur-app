@@ -6,6 +6,7 @@ import {
   avisosDeCruces, causaDelVacio, lineasDeLeyenda, rotuloDeN, celdasPorFila, cifraDePesosDeCruces, claseDeLetras, crucesALaVista, cruceVigente, filasDeLaRegla,
   motivoSinGenerarCruces, notaComun, notasDeLaTabla, porcentajeDeCelda, sinTablaDeLaElegida, textoDeBaseDeCruce, TODAS_LAS_VARIABLES,
   variablesDeCruce,
+  vacioDePreguntasDeCruces,
 } from "./crucesModelo";
 import {
   conAviso, respuestaBaseHija, respuestaConPesos, respuestaSinPesos, respuestaSinVariablesDeCruce, tablaDe,
@@ -324,5 +325,17 @@ describe("nombre corto de una variable de cruce", () => {
     // Sin pregunta no inventa: el chip no muestra el nombre de la columna.
     expect(nombreCortoDeVariable(null)).toBeNull();
     expect(nombreCortoDeVariable("  ")).toBeNull();
+  });
+});
+
+describe("vacío de la lista de preguntas de Cruces (H6, segunda pasada)", () => {
+  it("sin variables de cruce no dice que el archivo no tiene preguntas: dice cuántas hay para cruzar", () => {
+    expect(vacioDePreguntasDeCruces(0, 171)).toEqual({ titulo: "Aún no hay variables de cruce", descripcion: "171 variables disponibles para cruzar." });
+    expect(vacioDePreguntasDeCruces(0, 1)?.descripcion).toBe("1 variable disponible para cruzar.");
+    expect(vacioDePreguntasDeCruces(0, 0)?.titulo).toBe("Sin variables para cruzar");
+  });
+
+  it("con variables de cruce rige el vacío de la lista", () => {
+    expect(vacioDePreguntasDeCruces(2, 171)).toBeNull();
   });
 });
