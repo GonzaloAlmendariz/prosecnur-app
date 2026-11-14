@@ -1,0 +1,42 @@
+# Checklist: segunda pasada de Procesamiento (2026-11-13)
+
+Tipo: Checklist QA fechado
+Estado: En curso
+Fecha: 2026-11-13
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
+Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a todo y seguir mejorando todo lo que sea posible con contenedores profesionales y didácticos, animación elegante, desplegables elegantes, features elegantes". Los informes de descubrimiento, con los hallazgos, las capturas y los archivos de cada paquete, están en la carpeta local no versionada `procesamiento-segunda-pasada/` del repo. Sólo Gonzalo da un ítem por terminado.
+
+| # | Sección | Paquete | Dónde vive | Estado |
+|---|---|---|---|---|
+| A1 | Analítica | P1 motor: `GET /api/analitica/variables` da 500 con una lista ausente del diccionario (`router_analitica.R` ~3763), y cae en cadena Categorías, Cruces, Dimensiones y Códigos especiales | `api/R/router_analitica.R` + test | Pendiente, primero en la cola |
+| A2 | Analítica | P2 errores visibles con su causa | `features/analitica` | Pendiente |
+| A3 | Codificación | P3 Codificar: la cabecera ocupa 330 de 500 px y a 1024 no se ve ninguna fila | `features/codificacion/codificar` | Pendiente |
+| A4 | Codificación | P4 Preguntas: inspector y paneles fuera de vista a 1024 | `features/codificacion/preguntas` | Pendiente |
+| A5 | Codificación | P5 Aplicar: sin readiness con numéricas por rangos | `features/codificacion/aplicar` | Pendiente |
+| A6 | Analítica | P6 asistente de Dimensiones sin rehacer (estilos en línea, confeti) | `features/analitica` (Dimensiones) | Pendiente |
+| A7 | Analítica | P7 Tablas de Frecuencias (50 frente a 171, modo Casos) | `features/analitica` (Tablas) | Pendiente |
+| A8 | Analítica | P8 Entrega | `features/analitica/entrega` | Pendiente |
+| A9 | Analítica | P9 Ponderación, Variables y paneles | `features/analitica` | Pendiente |
+| A10 | Kit | P10 transversal (CargaDeBloque, ChromeBaseSelector, PanelDeMesa) | `frontend/src/components` | Pendiente, verificar Carga y Validación |
+| C1 | Carga | P2 Bases: "Sin conteo" con 1,000 casos (C-01, diagnóstico primero) | `features/carga` | Pendiente |
+| C2 | Carga | P4 Variables: editores dentro del inspector de 330 px | `features/carga` | Pendiente |
+| C3 | Carga | P5 Respuestas: fila y media a 1024 | `features/carga`, `ProcessingSheetViewer.tsx` | Pendiente |
+| C4 | Carga | P8 Revisión y confirmaciones nativas (`window.confirm`) | `features/carga` | Pendiente |
+| C5 | Carga | P10 Formulario y Cierre | `features/carga`, `features/validacion/cierre` | Pendiente |
+| C6 | Carga | C-06 quita un control que hoy funciona | `features/carga` | Bloqueado: decide Gonzalo |
+| V1 | Validación | P1 Hallazgos: pestañas que se pisan a 1024, tabla con una fila a 1366, Motivo fuera de vista | `features/validacion/hallazgos` | En curso |
+| V2 | Validación | P3 paneles del plan: identificación "No está en esta base" con columnas existentes (V-07, diagnóstico primero) | `features/validacion`, `validacion-v2.css` | Pendiente |
+| V3 | Validación | P6 Reglas | `features/validacion/reglas` | Pendiente |
+| V4 | Validación | P7 Explorar (selects nativos, "63 preguntas") | `features/validacion/tabs/explorar` | Pendiente |
+| V5 | Validación | P9 Panel del caso | `features/validacion/hallazgos` | Pendiente, después de V1 |
+| G1 | Gráficos | P1 overlays del kit y vista previa del Word | `features/graficos/word`, `ShortcutsModal.tsx` | En curso |
+| G2 | Gráficos | P2 barra del informe, "1 aviso" en un informe vacío | `features/graficos/laminas` | Pendiente |
+| G3 | Gráficos | P3 lienzo abre en la maqueta, Estructura, tira de miniaturas | `features/graficos/laminas` | Pendiente |
+| G4 | Gráficos | P4 inspector (selects nativos, versalitas) | `features/graficos/laminas` | Pendiente |
+| G5 | Gráficos | P5 Plantillas (contenedor, adelantos, Deshacer) | `features/graficos/plantillas` | Pendiente |
+| G6 | Gráficos | P6 Reglas | `features/graficos/estiloInforme` | Pendiente |
+| G7 | Gráficos | P7 Identidad ("·" y comillas angulares de `graficos_metadata.R`) | `features/graficos/estilo`, `api/R/graficos_metadata.R` | Pendiente |
+| G8 | Gráficos | P8 Informe | `features/graficos/vistaGeneral` | Pendiente |
+| G9 | Kit | P9 ListaPartes (franja lateral) y GlidingTabList | `frontend/src/components` | Pendiente, coordinar con el editor de formularios |
+| G10 | Gráficos | P10 retirar o igualar la Biblioteca de modelos | `features/graficos/v2/timeline` | Bloqueado: decide Gonzalo |
