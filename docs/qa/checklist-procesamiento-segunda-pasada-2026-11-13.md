@@ -19,7 +19,7 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 | A8 | Analítica | P8 Entrega | `features/analitica/entrega` | Pendiente |
 | A9 | Analítica | P9 Ponderación, Variables y paneles | `features/analitica` | Pendiente |
 | A10 | Kit | P10 transversal (CargaDeBloque, ChromeBaseSelector, PanelDeMesa) | `frontend/src/components` | Pendiente, verificar Carga y Validación |
-| C1 | Carga | P2 Bases: "Sin conteo" con 1,000 casos (C-01, diagnóstico primero) | `features/carga` | Diagnosticado: el hook de la base única confunde "leyendo", "falló" y "no hay registro" (null) y la marca de lista no espera esa lectura; arreglo y prueba en `DIAGNOSTICO_C01_V07.md`. Pendiente de writer |
+| C1 | Carga | P2 Bases: "Sin conteo" con 1,000 casos (C-01, diagnóstico primero) | `features/carga` | Hecho, falta que Gonzalo lo vea (commit de Bases). C-01 más C-05, C-07, C-08, C-09 y C-10. Pendiente: medida del runner (arranca con launch.R) y ver en pantalla el error de lectura y la versión anterior |
 | C2 | Carga | P4 Variables: editores dentro del inspector de 330 px | `features/carga` | Pendiente |
 | C3 | Carga | P5 Respuestas: fila y media a 1024 | `features/carga`, `ProcessingSheetViewer.tsx` | Pendiente |
 | C4 | Carga | P8 Revisión y confirmaciones nativas (`window.confirm`) | `features/carga` | Pendiente |
