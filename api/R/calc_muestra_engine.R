@@ -407,7 +407,7 @@ calc_muestra_reporte_meta_marcar_stale <- function(meta) {
     role <- calc_str(item$role, "")
     label <- calc_str(item$label, "")
     if (!nzchar(role) && !nzchar(label)) return(NULL)
-    list(
+    binding <- list(
       id = calc_str(item$id, .cm_random_id()),
       role = role,
       label = label,
@@ -426,6 +426,14 @@ calc_muestra_reporte_meta_marcar_stale <- function(meta) {
       columns = calc_int(item$columns, 0L, min = 0L),
       notes = calc_str(item$notes, "")
     )
+    # ADR 0060/0146: el catálogo de filtros de corte describe a ESTA base y
+    # viaja en su binding. Faltaba en esta lista blanca y se perdía cuando el
+    # workspace llegaba normalizado (defecto 3 del ADR 0146). Solo se agrega
+    # cuando viene, para no cambiar la forma de los demás bindings.
+    if (is.list(item$filtros_corte) && length(item$filtros_corte)) {
+      binding$filtros_corte <- item$filtros_corte
+    }
+    binding
   })
   Filter(Negate(is.null), out)
 }

@@ -32,7 +32,11 @@
 #    no conocía el Planner: el Planner lo avisa para que se revise contra los
 #    lugares viejos, en vez de pisar en silencio lo que se editó allá.
 
-PULSO_CAPACIDADES <- c(planner = "planner/v1")
+# ADR 0146: `estudios_anteriores` para que una app que no conoce la lista de
+# estudios anteriores no guarde un proyecto que la trae (desde un estudio) y
+# deje la lista desfasada de la copia en `calc_muestra_referencia_asistencia`.
+PULSO_CAPACIDADES <- c(planner = "planner/v1",
+                       estudios_anteriores = "calc_muestra_estudios_anteriores/v1")
 
 # Lo que ESTA app entiende. Función y no constante a secas para que un test
 # pueda simular una app que no conoce el Planner.
@@ -47,6 +51,10 @@ PULSO_VERSION_PLANNER <- "0.9.7"
 .pulso_requiere_de <- function(s) {
   requiere <- list()
   if (length(.planner_leer(s)$secciones)) requiere$planner <- unname(PULSO_CAPACIDADES[["planner"]])
+  estudios <- (s$calc_muestra_estudios_anteriores %||% list())$estudios
+  if (is.list(estudios) && length(estudios) >= 1L) {
+    requiere$estudios_anteriores <- unname(PULSO_CAPACIDADES[["estudios_anteriores"]])
+  }
   requiere
 }
 

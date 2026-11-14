@@ -440,7 +440,8 @@ session_schema <- function() {
 
     # --- Cálculo de muestra ---
     "calc_muestra_estudio",        "literal", "persistible",    "router_calc_muestra.R", "session_set", "",
-    "calc_muestra_referencia_asistencia", "literal", "persistible", "router_calc_muestra.R", "session_set", "agregados del estudio ANTERIOR: celda/k/tasa/IC, embudos, composicion, cuotas, serie semanal y cadenas de reemplazo (fila por cadena del historico, sin PII). La fuente raw no viaja y su binding queda pendiente, asi que si el agregado no se guarda la lectura se pierde y hay que volver a subir la base",
+    "calc_muestra_referencia_asistencia", "literal", "persistible", "calc_muestra_historico_estudios.R", "session_set", "ADR 0146 (D-4 a): COPIA del agregado del estudio de referencia de calc_muestra_estudios_anteriores (celda/k/tasa/IC, embudos, composicion, cuotas, serie semanal y cadenas de reemplazo, sin PII); solo la escribe el engine del historico. El libro fuente viaja en files/ por .pulso_collect_calc_muestra_fids",
+    "calc_muestra_estudios_anteriores", "literal", "persistible", "calc_muestra_historico_estudios.R", "session_set", "ADR 0146: lista de estudios anteriores (schema calc_muestra_estudios_anteriores/v1) con su agregado, referencia_id, efectividad_modo, eleccion_por_facultad y equivalencias. Cada agregado se sanea al guardar y migra sus tasas imposibles al abrir; el libro de cada estudio entra a files/. Sin clave (.pulso viejo) se arma al abrir desde calc_muestra_referencia_asistencia y no marca dirty",
     "calc_muestra_reporte",        "literal", "persistible",    "router_calc_muestra.R", "session_set", "",
     "calc_muestra_representatividad", "literal", "persistible", "router_calc_muestra_representatividad.R", "session_set", "ADR 0123 Q1: universo y variables de cuota que declara Cálculo (representatividad_v1 sin celdas, con declarado_en). Monitoreo los lee de la foto design_targets al importar, no de aquí. Sin clave (.pulso viejo) no hay declaración y no marca dirty",
     "calc_muestra_aulas_config",   "literal", "persistible",    "router_calc_muestra.R", "session_set", "",
@@ -454,7 +455,7 @@ session_schema <- function() {
     "calc_muestra_aulas_certeza",  "literal", "persistible",    "router_calc_muestra.R", "session_set", "resultado del job de certeza de cobertura; se guarda como sus hermanas de job porque recalcularla exige volver a correrlo. Al reabrir, .cm_aulas_run_vigente la valida contra el frame_hash y la config, y calc_muestra_alumnos_por_ch.R la anula cuando cambia el insumo",
     "calc_muestra_aulas_replacement_simulation", "literal", "persistible", "router_calc_muestra.R", "session_set", "",
     "calc_muestra_aulas_stale_job_result", "literal", "persistible", "router_calc_muestra.R", "session_set", "",
-    "calc_muestra_referencia_criterios", "literal", "persistible", "router_calc_muestra_criterios.R", "session_set", "referencia historica de criterios del estudio anterior, leida del libro",
+    "calc_muestra_referencia_criterios", "literal", "persistible", "calc_muestra_historico_estudios.R", "session_set", "ADR 0146 (D-4 a): COPIA de la referencia de criterios del estudio de referencia de calc_muestra_estudios_anteriores, leida del libro; solo la escribe el engine del historico",
 
     # --- Otros módulos ---
     "plan_trabajo",                "literal", "persistible",    "router_plan_trabajo.R", "session_set", "esquema propio plan_trabajo_v<N>; load_pulso migra por saltos en .bitacora_migrar_estado (ADR 0047)",

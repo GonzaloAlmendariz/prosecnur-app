@@ -286,6 +286,21 @@
   out
 }
 
+# Aplica `fn` al agregado de cada estudio anterior (ADR 0146): el saneo al
+# guardar y la migración de tasas imposibles al abrir son los mismos que los de
+# la referencia, estudio por estudio.
+.pulso_estudios_anteriores_por_agregado <- function(s, fn) {
+  lista <- s$calc_muestra_estudios_anteriores
+  if (!is.list(lista) || !is.list(lista$estudios) || !length(lista$estudios)) return(s)
+  lista$estudios <- lapply(lista$estudios, function(e) {
+    if (!is.list(e)) return(e)
+    e["referencia_asistencia"] <- list(fn(e$referencia_asistencia))
+    e
+  })
+  s$calc_muestra_estudios_anteriores <- lista
+  s
+}
+
 .pulso_sanitize_calc_muestra_asistencia <- function(value) {
   if (!is.list(value)) return(NULL)
   root_fields <- c(
@@ -616,6 +631,9 @@
   }
   s$calc_muestra_referencia_asistencia <-
     .pulso_sanitize_calc_muestra_asistencia(s$calc_muestra_referencia_asistencia)
+  # ADR 0146: cada estudio anterior lleva su agregado completo; se sanea con la
+  # misma lista blanca que la copia de la referencia.
+  s <- .pulso_estudios_anteriores_por_agregado(s, .pulso_sanitize_calc_muestra_asistencia)
   # El binding de `referencia_asistencia` ya NO se degrada a «pendiente»: su
   # archivo viaja en el .pulso (ver `.pulso_collect_calc_muestra_fids`), así
   # que borrar su file_id dejaría la referencia huérfana de su propio archivo.
@@ -1982,6 +2000,12 @@
     invisible(NULL)
   }
 
+  # ADR 0146: el libro de cada estudio anterior viaja con el proyecto, igual
+  # que el de la referencia.
+  for (estudio in (s$calc_muestra_estudios_anteriores %||% list())$estudios %||% list()) {
+    if (is.list(estudio)) add_fid((estudio$archivo %||% list())$file_id)
+  }
+
   # El archivo de marco que Muestra general declara por componente (ADR 0090)
   # es input: sin él no se puede repetir el sorteo.
   for (marco in (s$calc_muestra_general %||% list())$marcos %||% list()) {
@@ -2775,6 +2799,11 @@ load_pulso <- function(src_path) {
   # residual) para que el cliente fail-closed no vacíe el Histórico.
   s_saved$calc_muestra_referencia_asistencia <-
     .pulso_migrate_asistencia_tasas_imposibles(s_saved$calc_muestra_referencia_asistencia)
+  # ADR 0146 punto 8: lo mismo con el agregado de cada estudio anterior, y la
+  # lista de estudios se arma desde la referencia vieja si el .pulso no la trae.
+  # Escribe directo en el estado cargado: no marca project_dirty.
+  s_saved <- .pulso_estudios_anteriores_por_agregado(s_saved, .pulso_migrate_asistencia_tasas_imposibles)
+  s_saved <- calc_muestra_historico_migrar(s_saved)
   s_saved$id  <- new_sid           # preservar sid nuevo
   s_saved$dir <- new_sess$dir      # preservar tempdir nuevo
   s_saved$project_path <- normalizePath(src_path, mustWork = FALSE)
