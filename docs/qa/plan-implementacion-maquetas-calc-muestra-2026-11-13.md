@@ -60,7 +60,11 @@ estudios. Decididas el 2026-11-14, tras la oleada 0: D4 = la estructura de las d
 una oleada nueva, después de la oleada 3; D5 = H1 se arregla en la línea A de la oleada 2; D6 = la plantilla "Metas por
 grupo de informantes" del selector de tipo se rotula "Barridos por grupo". Decididas el 2026-11-14, tras la oleada 2: D3 =
 borrar `BandaDisenoAcreditacion.tsx`; D7 = ADR 0146 aceptado con sus seis recomendaciones; D8 = H1 con un interruptor en
-la Ficha; D9 = "Etapa" se descarta fuera de aulas.
+la Ficha; D9 = "Etapa" se descarta fuera de aulas. Decididas el 2026-11-14, tras la oleada 3: D10 = el Histórico suma la
+columna Meta y las cifras de la lectura del estudio; D11 = Selección de Barridos por grupo queda en el orden de la maqueta;
+D12 = Meta, Contexto y Actores suman la cabecera de sección; D13 = el componente de cabecera suma el estado "Pendiente"
+para territorial; D14 = H4 se arregla en el motor; D15 = la nota fija de 170 titulares del sustento queda quitada;
+D16 = la pantalla de equivalencias se hace en el Histórico.
 
 | Id | Decisión | Opciones | Qué cambia con cada una |
 |---|---|---|---|
