@@ -9,7 +9,7 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 
 | # | Sección | Paquete | Dónde vive | Estado |
 |---|---|---|---|---|
-| A1 | Analítica | P1 motor: `GET /api/analitica/variables` da 500 con una lista ausente del diccionario (`router_analitica.R` ~3763), y cae en cadena Categorías, Cruces, Dimensiones y Códigos especiales | `api/R/router_analitica.R` + test | En curso |
+| A1 | Analítica | P1 motor: `GET /api/analitica/variables` da 500 con una lista ausente del diccionario (`router_analitica.R` ~3763), y cae en cadena Categorías, Cruces, Dimensiones y Códigos especiales | `api/R/router_analitica.R` + test | Hecho, falta que Gonzalo lo vea (commit del catálogo de variables). Con RMS el endpoint responde 200 con 227 variables; respondent sale con `lista_sin_opciones`. Dimensiones paso 2 en blanco y "Revisando" perpetuo de Códigos especiales no dependían de este error: siguen abiertos para A2 y A6 |
 | A2 | Analítica | P2 errores visibles con su causa | `features/analitica` | Pendiente |
 | A3 | Codificación | P3 Codificar: la cabecera ocupa 330 de 500 px y a 1024 no se ve ninguna fila | `features/codificacion/codificar` | Pendiente |
 | A4 | Codificación | P4 Preguntas: inspector y paneles fuera de vista a 1024 | `features/codificacion/preguntas` | Pendiente |
