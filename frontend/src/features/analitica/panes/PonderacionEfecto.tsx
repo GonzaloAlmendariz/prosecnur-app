@@ -3,6 +3,8 @@
 // repite), seguidas del detalle del recorte, los casos imputados y los avisos
 // del motor con su causa, sin volver a escribir esas cifras. Cada estado tiene
 // su bloque: calculando, error con causa, sin nada que aplicar y efecto calculado.
+// Activada sin peso base ni variables de ajuste, el vacío se dice sin esperar al
+// motor (`efectoSinDeclarar`): no hay esqueleto que termine en "sin efecto".
 //
 // El prototipo dibuja además el margen de error al 95 %, sin ponderar y
 // ponderado. El motor no lo publica: queda declarado como hueco en el marcado
@@ -20,16 +22,22 @@ import type { LecturaDelEfecto } from "../ponderacion/calculoDePonderacion";
 import { CIFRAS_DEL_EFECTO, cifrasDelEfecto } from "../ponderacion/cifrasDePonderacion";
 import { CifrasDelEfecto, RejillaDelEfecto } from "../ponderacion/CifrasDelEfecto";
 import { DetalleDelEfecto } from "../ponderacion/DetalleDelEfecto";
+import { efectoSinDeclarar } from "../ponderacion/efectoSinDeclarar";
+import { useAnaliticaStore } from "../store";
 
 /** Lo que el prototipo dibuja en este panel y el motor no publica. */
 export const EFECTO_PENDIENTE =
   "Margen de error al 95 %, sin ponderar y ponderado: el motor no lo publica en la vista previa de la ponderación.";
 
-export function PonderacionEfecto({ lectura, etiquetaDe, onReintentar }: {
+export function PonderacionEfecto({ lectura: lecturaDelMotor, etiquetaDe, onReintentar }: {
   lectura: LecturaDelEfecto;
   etiquetaDe: (variable: string) => string;
   onReintentar?: () => void;
 }) {
+  const sinDeclarar = useAnaliticaStore((s) => efectoSinDeclarar(s.config.ponderacion));
+  // Sin nada declarado la respuesta del motor solo puede ser "sin efecto": se dice ya.
+  // Un error del motor (una base sin casos) sigue a la vista: dice otra causa.
+  const lectura: LecturaDelEfecto = sinDeclarar && lecturaDelMotor.tipo !== "error" ? { tipo: "sin-efecto" } : lecturaDelMotor;
   const avisos = lectura.tipo === "efecto" ? avisosDelEfecto(lectura.preview.warnings) : [];
   return (
     <PanelDeMesa

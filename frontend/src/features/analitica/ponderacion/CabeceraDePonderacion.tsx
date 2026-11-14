@@ -2,14 +2,20 @@
 // Ponderación): antetítulo "Analítica", título, estado, las cifras de lo
 // declarado y, como acción principal, el interruptor que pone los pesos en las
 // tablas. Es la cabecera común del kit; aquí solo se le da su contenido.
+//
+// El interruptor es el único control que activa la ponderación. Su rótulo largo
+// dice dónde se usan los pesos; con la cabecera angosta (1024 de ventana) queda
+// el corto, "Usar pesos", siempre a la vista (H21 de la segunda pasada).
 
 import type { PonderPreview } from "../../../api/analitica";
 import { CabeceraDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import { PROCESAMIENTO_PESTANAS } from "../../../lib/navegacion/catalogos/procesamiento";
-import { InterruptorOpcion } from "../InterruptorOpcion";
+import { Switch } from "../../../components/Switch";
 import type { PonderacionConfig } from "../store";
 import { CIFRAS_PENDIENTES_DE_LA_CABECERA, cifrasDeLaCabecera, estadoDePonderacion } from "./estadoYCifrasDeCabecera";
 import type { LecturaDelEfecto } from "./calculoDePonderacion";
+
+export const ROTULO_USAR_PESOS = "Usar pesos en frecuencias, cruces y dimensiones";
 
 export function CabeceraDePonderacion({ pond, lectura, preview, onAlternar }: {
   pond: PonderacionConfig;
@@ -29,14 +35,16 @@ export function CabeceraDePonderacion({ pond, lectura, preview, onAlternar }: {
       cifrasPendientes={CIFRAS_PENDIENTES_DE_LA_CABECERA}
       className="pond-cabecera"
       acciones={(
-        <InterruptorOpcion
-          variante="linea"
-          className="pond-usar-pesos"
-          checked={pond.enabled}
-          onToggle={onAlternar}
-          titulo="Usar pesos en frecuencias, cruces y dimensiones"
-          title="Queda declarado en la ficha técnica."
-        />
+        <label className="analitica-interruptor-linea pond-usar-pesos" title="Queda declarado en la ficha técnica.">
+          <Switch
+            checked={pond.enabled}
+            onToggle={onAlternar}
+            ariaLabel={ROTULO_USAR_PESOS}
+            className="analitica-interruptor"
+          />
+          <span className="analitica-control-title pond-usar-pesos-largo" aria-hidden="true">{ROTULO_USAR_PESOS}</span>
+          <span className="analitica-control-title pond-usar-pesos-corto" aria-hidden="true">Usar pesos</span>
+        </label>
       )}
     />
   );

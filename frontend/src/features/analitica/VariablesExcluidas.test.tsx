@@ -13,7 +13,7 @@ const VARIABLES = [
 
 
 describe("VariablesExcluidas", () => {
-  it("muestra la excluida ausente de los datos con su motivo declarado y un botón con nombre", () => {
+  it("muestra la excluida ausente de los datos con su motivo declarado y el interruptor de la pestaña Variables", () => {
     const motivos = motivosDesdeOrigen([{
       base: "b",
       estado: "vigente",
@@ -33,8 +33,11 @@ describe("VariablesExcluidas", () => {
     expect(html).toContain("1 incluida");
     expect(html).toContain("Metadato del formulario");
     expect(html).toContain("No está en los datos");
-    expect(html).toContain('aria-label="Volver a incluir inicio"');
-    expect(html).toContain('aria-label="Excluir p1"');
+    // El mismo control que la columna "Entra" de Variables, no un botón por variable (H22).
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"[^>]*aria-label="Incluir inicio en los entregables"/);
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="Incluir p1 en los entregables"/);
+    expect(html).not.toContain(">Excluir<");
+    expect(html).not.toContain("Volver a incluir");
   });
 
   it("sin excluidas contiene su vacío y no inventa motivos", () => {

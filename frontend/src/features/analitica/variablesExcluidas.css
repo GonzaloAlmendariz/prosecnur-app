@@ -1,4 +1,4 @@
-/* Panel «Variables excluidas» de Analítica (U5).
+/* Panel "Variables excluidas" de Analítica (U5).
  *
  * Solo tokens `--pulso-*`. El panel va en portal al `body`, fuera del frame de
  * Procesamiento: el acento del módulo se declara aquí y no se da por heredado.
@@ -267,12 +267,17 @@
   background: var(--pulso-surface);
 }
 
+/* El interruptor "Entra" a la izquierda, como en la pestaña Variables; el
+   texto ocupa el resto. */
 .pulso-excluidas-fila {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.pulso-excluidas-fila > .pulso-switch {
+  flex: none;
 }
 
 .pulso-excluidas-fila + .pulso-excluidas-fila {
@@ -333,19 +338,6 @@
   color: var(--pulso-module-processing);
 }
 
-.pulso-excluidas-accion {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  font-size: var(--pulso-type-body-size);
-  white-space: nowrap;
-}
-
-.pulso-excluidas-accion > span {
-  min-width: max-content;
-}
-
 @keyframes pulso-excluidas-velo {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -378,4 +370,32 @@
 
 .pulso-excluidas-subtitulo .pulso-excluidas-alcance {
   margin: 0;
+}
+
+/* ---------- Universo de análisis: cada base ---------- */
+
+/* El nombre de la base, su procedencia si es un grupo repetido y cuántos
+   cuentan sin condiciones (H22). */
+.pulso-universo-base-cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pulso-universo-base .pulso-universo-base-cabecera h3 {
+  margin: 0;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-universo-base-procedencia {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-universo-base-casos {
+  margin: var(--pulso-space-2) 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
 }

@@ -7,6 +7,8 @@
 // el suyo: se cambia de base con el selector de Analítica.
 
 import type { VariableInstrumento } from "../../../api/client";
+import { PulsoSelect, type PulsoSelectOption } from "../../../components/PulsoSelect";
+import { nombreDeBase, useBasesDelEstudio } from "../basesDelEstudio";
 import { Segmentado } from "../ponderacion/Segmentado";
 import type { LecturaVariables } from "./variablesDeLaBase";
 import "./PesoPorColumna.css";
@@ -30,7 +32,7 @@ export function columnasCandidatasAPeso(variables: readonly VariableInstrumento[
 }
 
 /**
- * Lo que el control dice en lugar del selector. «No tiene columnas numéricas»
+ * Lo que el control dice en lugar del selector. "No tiene columnas numéricas"
  * sólo tras una respuesta real sin candidatas: mientras carga, o si la lectura
  * falló, no se sabe y no se afirma (F7). `null`: se muestra el selector.
  */
@@ -48,6 +50,21 @@ export function avisoColumnasDePeso(
   return null;
 }
 
+/** Las opciones del selector de la columna de peso: la declarada que falta primero, luego las candidatas. */
+export function opcionesDeColumnaDePeso(candidatas: readonly VariableInstrumento[], pesoColumna: string): PulsoSelectOption[] {
+  const faltante = pesoColumna && !candidatas.some((v) => v.name === pesoColumna)
+    ? [{ value: pesoColumna, label: `${pesoColumna} (no está en la base)` }]
+    : [];
+  return [
+    ...faltante,
+    ...candidatas.map((v) => ({
+      value: v.name,
+      label: v.label && v.label !== v.name ? `${v.name}: ${v.label}` : v.name,
+      textValue: v.name,
+    })),
+  ];
+}
+
 export function PesoPorColumna({
   modo,
   pesoColumna,
@@ -60,6 +77,8 @@ export function PesoPorColumna({
   const aviso = avisoColumnasDePeso(lectura, pesoColumna);
   // Sólo con la lista leída se sabe si la columna declarada falta en la base.
   const declarada = lectura.tipo === "lista" && pesoColumna && !candidatas.some((v) => v.name === pesoColumna);
+  // La base por su nombre, no por el identificador ("default"): se lee al cambiar de base.
+  const bases = useBasesDelEstudio(baseActiva ?? "", Boolean(baseActiva));
   return (
     <section
       className="pulso-peso-columna"
@@ -69,7 +88,9 @@ export function PesoPorColumna({
     >
       <div className="pulso-peso-columna-head" data-qa-geometry-member>
         <strong id="pulso-peso-columna-titulo">De dónde sale el peso</strong>
-        {baseActiva && <small>Se guarda para la base {baseActiva}. Cada base declara el suyo.</small>}
+        {baseActiva && bases ? (
+          <small>Se guarda para "{nombreDeBase(bases, baseActiva)}". Cada base declara el suyo.</small>
+        ) : null}
       </div>
       {/* El segmentado del kit: una parada de tabulador y las flechas eligen. */}
       <div className="pulso-peso-columna-origen" data-qa-geometry-member>
@@ -98,18 +119,19 @@ export function PesoPorColumna({
               {pesoColumna && aviso.tipo !== "sin-numericas" ? ` Columna declarada: ${pesoColumna}.` : ""}
             </p>
           ) : (
-            <label className="pulso-peso-columna-campo">
-              <span>Columna de peso</span>
-              <select value={pesoColumna} onChange={(e) => onColumna(e.target.value)}>
-                <option value="">Elige una columna numérica</option>
-                {declarada && <option value={pesoColumna}>{pesoColumna} (no está en la base)</option>}
-                {candidatas.map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.label && v.label !== v.name ? `${v.name}: ${v.label.slice(0, 60)}` : v.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="pulso-peso-columna-campo">
+              <span aria-hidden="true">Columna de peso</span>
+              <PulsoSelect
+                size="sm"
+                className="pulso-peso-columna-selector"
+                ariaLabel="Columna de peso"
+                value={pesoColumna || undefined}
+                onValueChange={onColumna}
+                placeholder="Elige una columna numérica"
+                invalid={Boolean(declarada)}
+                options={opcionesDeColumnaDePeso(candidatas, pesoColumna)}
+              />
+            </div>
           )}
           {declarada && (
             <p className="pulso-peso-columna-aviso">

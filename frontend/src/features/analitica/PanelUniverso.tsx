@@ -1,8 +1,13 @@
-// Analítica › «Qué casos cuentan»: el universo de análisis de cada base. Las
+// Analítica › "Qué casos cuentan": el universo de análisis de cada base. Las
 // tablas, la base, el libro de códigos y los gráficos trabajan sólo con los
 // casos que cumplen estas condiciones; Codificación trabaja con todos, así un
 // cambio de selección no obliga a recodificar. Cada base guarda su criterio al
 // cambiarlo (CasoValidoManual). Direccionable: `?panel=universo`.
+//
+// Cada base se nombra como en Carga ("Base única", el grupo repetido por su
+// grupo), no por su identificador, y dice cuántos cuentan: sin condiciones,
+// todas sus filas (`n_filas` de /api/estudio); con condiciones, el efecto que
+// CasoValidoManual lee del motor. Ninguna cifra se calcula aquí (H22).
 
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -12,6 +17,7 @@ import type { CasoValidoCondicion } from "../../api/validacion";
 import { ErrorBlock, LoadingBlock } from "../../components/States";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { CasoValidoManual } from "../validacion/components/CasoValidoManual";
+import { cuentanTodos, nombreDeBase, procedenciaDeBase, useBasesDelEstudio } from "./basesDelEstudio";
 import { PANEL_UNIVERSO } from "./panelesAnalitica";
 import "./variablesExcluidas.css";
 import "../validacion/validacion-v2.css";
@@ -24,6 +30,7 @@ export function PanelUniverso() {
   const [bases, setBases] = useState<UniversoDeBase[] | null>(null);
   const [error, setError] = useState("");
   const [criterios, setCriterios] = useState<Record<string, Criterio>>({});
+  const fichas = useBasesDelEstudio("universo", panel.abierto);
 
   useEffect(() => {
     if (!panel.abierto) return;
@@ -40,7 +47,6 @@ export function PanelUniverso() {
     return () => { vivo = false; };
   }, [panel.abierto]);
 
-  const varias = (bases?.length ?? 0) > 1;
   return (
     <Dialog.Root open={panel.abierto} onOpenChange={(abierto) => { if (!abierto) panel.cerrar(); }}>
       <Dialog.Portal>
@@ -82,8 +88,16 @@ export function PanelUniverso() {
               bases.map((b) => {
                 const c = criterios[b.base] ?? { enabled: false, condiciones: [] };
                 return (
-                  <section key={b.base} className="pulso-universo-base" aria-label={varias ? `Base ${b.base}` : undefined}>
-                    {varias ? <h3>{b.base}</h3> : null}
+                  <section key={b.base} className="pulso-universo-base" aria-labelledby={`universo-base-${b.base}`}>
+                    <header className="pulso-universo-base-cabecera">
+                      <h3 id={`universo-base-${b.base}`} title={b.base}>{nombreDeBase(fichas, b.base)}</h3>
+                      {procedenciaDeBase(fichas, b.base) ? (
+                        <span className="pulso-universo-base-procedencia">{procedenciaDeBase(fichas, b.base)}</span>
+                      ) : null}
+                    </header>
+                    {c.condiciones.length === 0 && fichas ? (
+                      <p className="pulso-universo-base-casos">{cuentanTodos(fichas, b.base)}</p>
+                    ) : null}
                     <CasoValidoManual
                       baseNombre={b.base}
                       enabled={c.enabled}

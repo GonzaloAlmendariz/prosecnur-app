@@ -475,6 +475,119 @@
   flex: 2 1 0;
 }
 
+/* El título del inspector: la etiqueta en dos líneas como máximo y el código
+   debajo, en la letra de los códigos de la lista (H22). */
+.pulso-panel-de-mesa--inspector .pulso-panel-de-mesa-titulo {
+  display: block;
+  overflow: visible;
+}
+
+.datos-inspector-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.datos-inspector-titulo-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.datos-inspector-titulo > code,
+.datos-lateral-codigo {
+  overflow: hidden;
+  color: var(--pulso-text-faint);
+  font-family: var(--pulso-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Distribución ---------- */
+
+/* Las categorías más frecuentes: etiqueta y cifra en una línea, la barra debajo
+   con el mismo azul de "Con dato". */
+.datos-distribucion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.datos-distribucion-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
+}
+
+.datos-distribucion-etiqueta {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.datos-distribucion-cifra {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.datos-distribucion-barra {
+  grid-column: 1 / -1;
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pulso-surface-3);
+}
+
+.datos-distribucion-barra > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pulso-data-seq-4);
+}
+
+/* ---------- Ventana angosta ---------- */
+
+/* Bajo 1100 px de ventana (`useVentanaAngosta`): la mesa deja solo la lista,
+   que llega al pie y es la única que se desplaza; el detalle va en el lateral
+   del kit. Sin esto la mesa apila el inspector debajo y la pestaña se desplaza
+   con la lista dentro, dos scrolls anidados (H4 de la segunda pasada). */
+.datos-superficie[data-angosta] .pulso-mesa-pestana-marco {
+  flex: 1 1 auto;
+}
+
+.datos-superficie[data-angosta] .pulso-mesa-pestana {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.datos-superficie[data-angosta] .pulso-mesa-pestana > .pulso-panel-de-mesa {
+  max-block-size: none;
+}
+
+/* En el lateral el cuerpo del Sideover ya trae su relleno. */
+.datos-lateral .datos-inspector {
+  padding: 0;
+}
+
+.datos-lateral .pulso-dialog__actions > .datos-confirmar {
+  flex: 2 1 auto;
+}
+
 /* ---------- A lo angosto ---------- */
 
 /* Junto al inspector a 1366 o menos: el tipo y el dato se estrechan. */

@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import type { VariableInstrumento } from "../../../api/client";
-import { PesoPorColumna, avisoColumnasDePeso } from "./PesoPorColumna";
+import { PesoPorColumna, avisoColumnasDePeso, opcionesDeColumnaDePeso } from "./PesoPorColumna";
 import { EVENTO_BASE_ACTIVA, crearLectorDeVariables, type LecturaVariables } from "./variablesDeLaBase";
 
 const v = (name: string, extra: Partial<VariableInstrumento>): VariableInstrumento => ({
@@ -53,10 +53,15 @@ describe("PesoPorColumna en pantalla", () => {
     expect(html).not.toContain("<select");
   });
 
-  test("con la lista, el selector con las candidatas", () => {
+  test("con la lista, el selector del kit con las candidatas", () => {
     const html = render({ tipo: "lista", variables: [v("factor_ponderacion", { numerica: true })] });
-    expect(html).toContain("<select");
-    expect(html).toContain("factor_ponderacion");
+    // PulsoSelect (H21 de la segunda pasada), no un select nativo a la vista.
+    expect(html).toMatch(/role="combobox"[^>]*aria-label="Columna de peso"|aria-label="Columna de peso"[^>]*role="combobox"/);
+    expect(html).toContain("Elige una columna numérica");
+    const opciones = opcionesDeColumnaDePeso([v("factor_ponderacion", { numerica: true, label: "Factor" })], "");
+    expect(opciones.map((o) => [o.value, o.label])).toEqual([["factor_ponderacion", "factor_ponderacion: Factor"]]);
+    // Una columna declarada que falta en la base va primero y lo dice.
+    expect(opcionesDeColumnaDePeso([], "peso_viejo").map((o) => o.label)).toEqual(["peso_viejo (no está en la base)"]);
   });
 
   test("cargando con una columna declarada no la da por ausente", () => {

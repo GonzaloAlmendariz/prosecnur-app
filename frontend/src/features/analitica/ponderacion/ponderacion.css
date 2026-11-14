@@ -50,8 +50,7 @@
   }
 }
 
-/* El interruptor de la cabecera: rótulo de una línea; a lo angosto solo el
-   interruptor, como en el prototipo, y el rótulo queda para el lector de pantalla. */
+/* El interruptor de la cabecera: rótulo de una línea. */
 .pond-cabecera .pond-usar-pesos {
   align-items: center;
   white-space: nowrap;
@@ -62,14 +61,20 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* El rótulo largo cabe en la cabecera ancha; en la angosta (1024 de ventana)
+   queda el corto a la vista, nunca el interruptor solo (H21). El nombre
+   accesible es siempre el largo. */
+.pond-cabecera .pond-usar-pesos-corto {
+  display: none;
+}
+
 @container cabecera-pestana (max-width: 979px) {
-  .pond-cabecera .pond-usar-pesos .analitica-interruptor-texto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .pond-cabecera .pond-usar-pesos-largo {
+    display: none;
+  }
+
+  .pond-cabecera .pond-usar-pesos-corto {
+    display: inline;
   }
 }
 
@@ -691,4 +696,12 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
+}
+
+/* ---------- Origen del peso ---------- */
+
+/* La columna de peso se elige con el selector del kit (H21), no con un select
+   nativo: el ancho de un campo de la mesa y la etiqueta entera en la lista. */
+.pulso-peso-columna-campo .pulso-peso-columna-selector {
+  inline-size: min(420px, 100%);
 }

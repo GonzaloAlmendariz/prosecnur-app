@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import { Eye, EyeOff, Search, SearchX, Undo2 } from "../../vendor/lucide-react";
+import { Eye, EyeOff, Search, SearchX } from "../../vendor/lucide-react";
 import { EstadoVacio } from "../../components/EstadoVacio";
-import { PulsoButton } from "../../components/PulsoButton";
+import { Switch } from "../../components/Switch";
 import { formatoConteo } from "../../lib/formatoNumero";
 import {
   ROTULO_MOTIVO_EXCLUSION,
@@ -16,14 +16,18 @@ import {
 } from "./variablesExcluidasModel";
 import "./variablesExcluidas.css";
 
-// Cuerpo del panel «Variables excluidas» (U5). Lo monta
+// Cuerpo del panel "Variables excluidas" (U5). Lo monta
 // `PanelVariablesExcluidas`, que pone el marco, la dirección y los datos.
 //
-// Antes era una fila de chips y un selector dentro de «Definición global», que
+// Antes era una fila de chips y un selector dentro de "Definición global", que
 // dejó de montarse en 0.2.7 cuando Datos pasó a decidir la inclusión con una
 // casilla por variable. Esa casilla solo existe para las columnas presentes:
 // una variable excluida que no está en los datos —la retira una base preparada
 // fuera (ADR 0100)— quedaba excluida sin ningún lugar donde verla.
+//
+// Cada fila lleva el interruptor "Entra" de la pestaña Variables, no un botón
+// "Excluir" por variable (H22 de la segunda pasada): el mismo control para la
+// misma decisión.
 //
 // Presentacional: recibe la lista y avisa cada cambio. Quien lo monta la lee y
 // la escribe en el store, y el autosave de Analítica la persiste en la config
@@ -104,6 +108,12 @@ export function VariablesExcluidas({
           <ul className="pulso-excluidas-lista" data-qa-geometry-group="analitica/excluidas-lista" data-qa-geometry-contract="intrinsic">
             {filas.map((fila) => (
               <li key={fila.name} className="pulso-excluidas-fila is-excluida">
+                <Switch
+                  checked={false}
+                  ariaLabel={`Incluir ${fila.name} en los entregables`}
+                  className="analitica-interruptor"
+                  onToggle={() => setExcluidas(sinVariable(excluidas, fila.name))}
+                />
                 <div className="pulso-excluidas-fila-texto">
                   <code>{fila.name}</code>
                   {fila.label ? <span className="pulso-excluidas-fila-etiqueta">{fila.label}</span> : null}
@@ -123,16 +133,6 @@ export function VariablesExcluidas({
                     </span>
                   ) : null}
                 </div>
-                <PulsoButton
-                  variant="secondary"
-                  size="sm"
-                  className="pulso-excluidas-accion"
-                  onClick={() => setExcluidas(sinVariable(excluidas, fila.name))}
-                  aria-label={`Volver a incluir ${fila.name}`}
-                >
-                  <Undo2 size={13} aria-hidden="true" />
-                  Incluir
-                </PulsoButton>
               </li>
             ))}
           </ul>
@@ -163,23 +163,18 @@ export function VariablesExcluidas({
           <ul className="pulso-excluidas-lista" data-qa-geometry-group="analitica/incluidas-lista" data-qa-geometry-contract="intrinsic">
             {incluidas.map((variable) => (
               <li key={variable.name} className="pulso-excluidas-fila">
+                <Switch
+                  checked
+                  ariaLabel={`Incluir ${variable.name} en los entregables`}
+                  className="analitica-interruptor"
+                  onToggle={() => setExcluidas(conVariable(excluidas, variable.name))}
+                />
                 <div className="pulso-excluidas-fila-texto">
                   <code>{variable.name}</code>
                   {variable.label ? (
                     <span className="pulso-excluidas-fila-etiqueta">{variable.label}</span>
                   ) : null}
                 </div>
-                <PulsoButton
-                  variant="secondary"
-                  size="sm"
-                  className="pulso-excluidas-accion"
-                  onClick={() => setExcluidas(conVariable(excluidas, variable.name))}
-                  aria-label={`Excluir ${variable.name}`}
-                >
-                  {/* Excluir quita la variable de los entregables: no lleva «+» (P-M3). */}
-                  <EyeOff size={13} aria-hidden="true" />
-                  Excluir
-                </PulsoButton>
               </li>
             ))}
           </ul>

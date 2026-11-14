@@ -22,11 +22,12 @@ import {
   type DataReviewSectionGroup,
 } from "../datos/borradorDeEtiquetas";
 import { CabeceraDeDatos, cifrasDeDatos, estadoDeDatos } from "../datos/CabeceraDeDatos";
-import { InspectorDeVariable } from "../datos/InspectorDeVariable";
+import { DetalleDeVariable } from "../datos/InspectorDeVariable";
 import { baseComunDeCasos, moverVariableDeSeccion, type FiltroDeVariables } from "../datos/modeloDeVariables";
 import { PanelDeVariables } from "../datos/PanelDeVariables";
 import { useBorradorDeEtiquetas } from "../datos/useBorradorDeEtiquetas";
 import { useRevisionDeDatos } from "../datos/useRevisionDeDatos";
+import { useVentanaAngosta } from "../../codificacion/preguntas/useVentanaAngosta";
 import "../variablesExcluidas.css";
 import "../datos/datos.css";
 
@@ -66,6 +67,8 @@ export function DataReviewPane({ fuente }: {
   const [consulta, setConsulta] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
+  // Bajo 1100 px la mesa deja solo la lista y el detalle va en el lateral (H4 de la segunda pasada).
+  const angosta = useVentanaAngosta();
 
   // La variable del inspector vive en la dirección (`?foco=`), no en un
   // useState: un enlace abre la misma variable y "atrás" no la pierde.
@@ -131,7 +134,7 @@ export function DataReviewPane({ fuente }: {
     // La pestaña Datos no tiene readiness propia: la del tabpanel se publica al
     // hidratar la config, antes de que llegue la revisión. Este `false` anidado
     // retiene la vista mientras carga (E15/AD6); el error es terminal y publica `true`.
-    <div className="datos-superficie" data-audit-ready={revision.cargando ? "false" : "true"}>
+    <div className="datos-superficie" data-audit-ready={revision.cargando ? "false" : "true"} data-angosta={angosta ? "" : undefined}>
       <MesaDePestana
         grupo="analitica/datos"
         columnas={2}
@@ -203,7 +206,8 @@ export function DataReviewPane({ fuente }: {
             onRecargar={revision.recargar}
           />
         )}
-        <InspectorDeVariable
+        <DetalleDeVariable
+          angosta={angosta}
           variable={variableEnFoco}
           etiqueta={variableEnFoco ? borrador.etiquetaDe(variableEnFoco) : ""}
           etiquetaDeOpcion={(code) => (variableEnFoco ? borrador.etiquetaDeOpcion(variableEnFoco, code) : "")}
