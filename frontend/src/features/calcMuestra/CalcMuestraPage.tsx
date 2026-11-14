@@ -755,6 +755,9 @@ export default function CalcMuestraPage() {
   const { modos: plannerModos, error: plannerError } = usePlannerModos();
   const [deskOverride, setDeskOverride] = useState<ActiveDesk | null>(null);
   const [pendingDeskReset, setPendingDeskReset] = useState<ActiveDesk | null>(null);
+  // H2: mientras iniciar-estudio no responde, el aterrizaje sigue abierto y no hay un segundo reinicio.
+  const [reiniciando, setReiniciando] = useState(false);
+  const reiniciandoRef = useRef(false);
   const [aulasState, setAulasState] = useState<CalcMuestraAulasState | null>(null);
   const invalidateAulasArtifactsForAlumnosPorCh = useCallback(() => {
     setAulasState((current) => invalidateAlumnosPorChAulasArtifacts(current));
@@ -1024,11 +1027,12 @@ export default function CalcMuestraPage() {
   }
 
   async function iniciar(mode: ActiveDesk) {
+    if (reiniciandoRef.current) return;
     setDeskOverride(null);
-    setChoosingDesk(false);
-    setPendingDeskReset(null);
     setMsg(null);
     if (mode === "territorial_handoff") {
+      setChoosingDesk(false);
+      setPendingDeskReset(null);
       setWorkspace(workspaceFor("territorial_handoff"));
       return;
     }
@@ -1039,6 +1043,8 @@ export default function CalcMuestraPage() {
           ? "encuesta_estudiantes"
           : "estudio_propio";
     setBusy("Preparando el cálculo");
+    reiniciandoRef.current = true;
+    setReiniciando(true);
     try {
       // La UI siempre inicia estudios genéricos vacíos; el preset legacy con
       // estratos pre-poblados quedó solo como fixture de tests del backend.
@@ -1070,9 +1076,14 @@ export default function CalcMuestraPage() {
         componentes,
         workspace: finalWorkspace,
       });
+      // El aterrizaje se cierra con el estudio nuevo ya aplicado; si falla, queda abierto para reintentar.
+      setChoosingDesk(false);
+      setPendingDeskReset(null);
     } catch (e) {
       setMsg({ kind: "error", text: e instanceof Error ? e.message : "No se pudo iniciar el cálculo." });
     } finally {
+      reiniciandoRef.current = false;
+      setReiniciando(false);
       setBusy(null);
     }
   }
@@ -1099,10 +1110,10 @@ export default function CalcMuestraPage() {
   function confirmarCambioEstudio() {
     if (!pendingDeskReset) return;
     const nextMode = pendingDeskReset;
-    setPendingDeskReset(null);
     setDeskOverride(null);
-    setChoosingDesk(false);
     if (nextMode === "territorial_handoff") {
+      setPendingDeskReset(null);
+      setChoosingDesk(false);
       // Alinear con un estudio territorial deja Cálculo en su traspaso a Hojas de ruta: sin esto el
       // escenario viejo seguía guardado y volvía a abrirse en la próxima visita (hallazgo 11).
       replaceEstudio({ ...estudio, macro_familia: "territorial", componentes: [], workspace: EMPTY_WORKSPACE });
@@ -2224,6 +2235,7 @@ export default function CalcMuestraPage() {
               decision={decidirAterrizaje(plannerModos, currentDesk, hasExistingDesk, plannerError)}
               perdidas={loQueSePierde({ titulo: estudio.titulo, componentes: estudio.componentes, tieneEstadoAulas: hasAulasDeskState })}
               confirmando={pendingDeskReset != null}
+              reiniciando={reiniciando}
               onEmpezar={elegirEstudio}
               onPedirCambio={elegirEstudio}
               onCancelar={() => { setPendingDeskReset(null); setChoosingDesk(false); }}
@@ -2231,7 +2243,7 @@ export default function CalcMuestraPage() {
             />
           )}
 
-          {desk !== "sin_definir" && diferencia && (
+          {desk !== "sin_definir" && diferencia && !reiniciando && (
             <AvisoDiferenciaDeTipo diferencia={diferencia} onAlinear={(d) => { setChoosingDesk(true); setPendingDeskReset(d); }} />
           )}
 

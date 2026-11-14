@@ -53,11 +53,13 @@ export function decidirAterrizaje(
   return { tipo: "cambiar", desk, titulo: tituloDe(desk), actual: tituloDe(currentDesk) };
 }
 
-export function AterrizajeDelPlanner({ decision, perdidas, confirmando, onEmpezar, onPedirCambio, onCancelar, onConfirmar }: {
+export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reiniciando = false, onEmpezar, onPedirCambio, onCancelar, onConfirmar }: {
   decision: DecisionDeAterrizaje;
   perdidas: readonly string[];
   /** El cambio ya se pidió y espera confirmación. */
   confirmando: boolean;
+  /** El reinicio ya salió y espera al backend: sin segundo reinicio ni vuelta al escenario viejo. */
+  reiniciando?: boolean;
   onEmpezar: (desk: ActiveDesk) => void;
   onPedirCambio: (desk: ActiveDesk) => void;
   onCancelar: () => void;
@@ -120,7 +122,7 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, onEmpeza
         data-audit-ready="calc-muestra-aterrizaje"
       >
         <div>
-          <button type="button" className="pulso-button is-primary" onClick={() => onEmpezar(decision.desk)}>
+          <button type="button" className="pulso-button is-primary" disabled={reiniciando} onClick={() => onEmpezar(decision.desk)}>
             Empezar el diseño
           </button>
         </div>
@@ -134,6 +136,7 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, onEmpeza
       title={<span id="cmv2-aterrizaje-titulo">El tipo del estudio pide "{decision.titulo}"</span>}
       hint={`Este escenario es "${decision.actual}". Para cambiarlo hay que reiniciar el cálculo.`}
       data-audit-ready="calc-muestra-aterrizaje"
+      aria-busy={reiniciando || undefined}
     >
       {confirmando ? (
         <>
@@ -143,8 +146,8 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, onEmpeza
             </ul>
           ) : null}
           <div className="cmv2-aterrizaje-acciones">
-            <button type="button" className="pulso-button pulso-button--secondary" onClick={onCancelar}>Conservar el escenario</button>
-            <button type="button" className="pulso-button is-primary" onClick={onConfirmar}>Reiniciar como "{decision.titulo}"</button>
+            <button type="button" className="pulso-button pulso-button--secondary" disabled={reiniciando} onClick={onCancelar}>Conservar el escenario</button>
+            <button type="button" className="pulso-button is-primary" disabled={reiniciando} onClick={onConfirmar}>Reiniciar como "{decision.titulo}"</button>
           </div>
         </>
       ) : (
