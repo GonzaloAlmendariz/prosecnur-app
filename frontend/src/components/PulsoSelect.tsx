@@ -107,9 +107,14 @@ export function PulsoSelect({
         ].filter(Boolean).join(" ")}
       >
         {/* El texto elegido se pinta explícito: Radix lo copia del ítem recién
-            montado el menú, y así el primer pintado ya muestra el valor. */}
+            montado el menú, y así el primer pintado ya muestra el valor.
+            H5: los hijos nunca son `undefined`. Radix decide copiar el ItemText
+            según `children !== undefined`; si pasaban de undefined (sin valor)
+            al rótulo (tras elegir), la copia del menú y el texto propio se
+            pisaban y el disparador quedaba en blanco. Sin valor, Radix muestra
+            el placeholder igual. */}
         <Select.Value placeholder={placeholder}>
-          {selected ? selected.label : undefined}
+          {selected ? selected.label : (placeholder ?? "")}
         </Select.Value>
         <Select.Icon className="pulso-select-icon">
           <ChevronDown size={size === "sm" ? 14 : 15} aria-hidden="true" />
