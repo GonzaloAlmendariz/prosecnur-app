@@ -28,6 +28,7 @@ import {
   PANEL_PALETA,
 } from "../../features/home/panelesHome";
 import { PANEL_ESTUDIO } from "../../features/estudio/panelEstudio";
+import { PANEL_AGREGAR_ESTUDIO } from "../../features/calcMuestra/universidad/historico/panelesHistorico";
 import { PANELES_GRAFICOS } from "../../features/graficos/panelesGraficos";
 import { PANELES_CARGA } from "../../features/carga/panelesCarga";
 import { PANELES_VALIDACION } from "../../features/validacion/panelesValidacion";
@@ -248,6 +249,8 @@ export const PANELES_POR_MODULO: Readonly<
   // del tablero, que lo reemplaza en la página.
   dashboard: [...PANELES_DASHBOARD],
   // `?panel=ajustes&foco=<grupo>`: «Ajustes del diseño», los ocho grupos de la configuración (maqueta 2026-11-05).
+  // Aulas › Datos › Histórico (ADR 0146): `?panel=agregar-estudio`, el asistente para sumar un estudio anterior.
+  "calc-muestra": [PANEL_AGREGAR_ESTUDIO],
   "hojas-ruta": [PANEL_SALIDAS_SELECCION, PANEL_AJUSTES_DISENO],
   "material-campo": [
     ...PANELES_CAMPANAS,

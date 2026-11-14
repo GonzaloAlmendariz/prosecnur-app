@@ -106,6 +106,8 @@ export function EstudiosAnterioresPanel({
     },
     { id: "anio", encabezado: "Año", ancho: 60, tipo: "cifra", celda: (e) => e.anio ?? SIN_CIFRA, valor: (e) => e.anio },
     { id: "aulas", encabezado: "Aulas aplicadas", ancho: 104, tipo: "cifra", celda: (e) => fmtInt(e.aulas_aplicadas), valor: (e) => e.aulas_aplicadas },
+    // Columna Meta: oculta hasta que el motor cierre su contrato (ronda 7). El
+    // normalizador ya lee `lectura.meta`; al conectarla, revisar el ancho en 1024.
     {
       id: "efectivas",
       encabezado: "Efectivas de elegibles",

@@ -52,11 +52,14 @@ const COLUMNAS_REQUISITOS: PulsoTableColumna<RequisitoLeido>[] = [
 ];
 
 export function AgregarEstudioAsistente({
+  panelProps,
   onAgregado,
   onCerrar,
   ocupado,
   setOcupado,
 }: {
+  /** `data-pulso-panel` del panel direccionable. */
+  panelProps?: { "data-pulso-panel": string };
   onAgregado: (m: CalcMuestraHistoricoMutacion) => void;
   onCerrar: () => void;
   ocupado: boolean;
@@ -151,6 +154,7 @@ export function AgregarEstudioAsistente({
         </PulsoButton>
       }
       aria-label="Agregar estudio anterior"
+      {...panelProps}
     >
       <StageStepper
         stages={etapas}

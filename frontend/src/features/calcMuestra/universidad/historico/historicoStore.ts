@@ -36,9 +36,6 @@ type HistoricoStore = {
   /** Estudio cuya lectura se muestra (selector "Estudio"); `null` es el de referencia. */
   lecturaId: string | null;
   setLecturaId: (id: string | null) => void;
-  /** Asistente "Agregar estudio anterior" abierto (panel en línea, no superpuesto). */
-  agregarAbierto: boolean;
-  setAgregarAbierto: (abierto: boolean) => void;
   registrarOrigen: (origen: Origen) => void;
   cargar: () => Promise<void>;
   aplicarMutacion: (m: CalcMuestraHistoricoMutacion) => void;
@@ -56,8 +53,6 @@ export const useHistoricoStore = create<HistoricoStore>()((set, get) => ({
   posterior: null,
   lecturaId: null,
   setLecturaId: (id) => set({ lecturaId: id }),
-  agregarAbierto: false,
-  setAgregarAbierto: (abierto) => set({ agregarAbierto: abierto }),
   registrarOrigen: (origen) => {
     const actual = get().origen;
     if (actual && actual.referencia === origen.referencia && actual.aulas === origen.aulas) return;

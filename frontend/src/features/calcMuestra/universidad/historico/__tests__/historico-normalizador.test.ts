@@ -92,3 +92,16 @@ describe("normalizeCalcMuestraHistoricoDetalle", () => {
     expect(normalizeCalcMuestraHistoricoDetalle({ ...estudio })).toBeNull();
   });
 });
+
+describe("campos nuevos del normalizador", () => {
+  it("las equivalencias de un estudio que no existe se descartan", () => {
+    const c = historicoCrudo();
+    c.equivalencias = [
+      { estudio_id: "estudio-a", facultad_origen: "A", facultad_marco: "Derecho" },
+      { estudio_id: "otro", facultad_origen: "B", facultad_marco: "Derecho" },
+    ];
+    expect(normalizeCalcMuestraHistorico(c)!.equivalencias).toEqual([
+      { estudio_id: "estudio-a", facultad_origen: "A", facultad_marco: "Derecho" },
+    ]);
+  });
+});

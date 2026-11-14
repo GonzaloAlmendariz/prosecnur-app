@@ -19,6 +19,7 @@ import type {
 } from "../../../../api/calcMuestra";
 import {
   apiCalcMuestraHistoricoEfectividad,
+  apiCalcMuestraHistoricoEquivalencias,
   apiCalcMuestraHistoricoQuitar,
   apiCalcMuestraHistoricoReferencia,
   CalcMuestraHistoricoError,
@@ -33,14 +34,24 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { HistoricoEstudioPanel } from "./HistoricoEstudioPanel";
 import { RankingDesempenoCard } from "./RankingDesempenoCard";
 import { useHistoricoStore } from "../historico/historicoStore";
+import { PANEL_AGREGAR_ESTUDIO } from "../historico/panelesHistorico";
+import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
+import { useInRouterContext } from "react-router-dom";
 import { EstudiosAnterioresPanel } from "../historico/EstudiosAnterioresPanel";
 import { RendimientoPorFacultadPanel } from "../historico/RendimientoPorFacultadPanel";
 import { AgregarEstudioAsistente } from "../historico/AgregarEstudioAsistente";
 import { LecturaDelEstudio } from "../historico/LecturaDelEstudio";
-import { avisoDelSello, eleccionCon, textoQuitarBloqueado } from "../historico/historicoModel";
+import { avisoDelSello, eleccionCon, equivalenciasCon, textoEquivalenciaBloqueada, textoQuitarBloqueado } from "../historico/historicoModel";
+import { EquivalenciasPanel } from "../historico/EquivalenciasPanel";
 import "../historico/historico.css";
 
-type ControlAgregar = { abierto: boolean; abrir: () => void; cerrar: () => void };
+type ControlAgregar = {
+  abierto: boolean;
+  abrir: () => void;
+  cerrar: () => void;
+  /** `data-pulso-panel` para que el QA identifique el panel abierto. */
+  props?: { "data-pulso-panel": string };
+};
 
 type Props = {
   aulasState: CalcMuestraAulasState | null;
@@ -53,20 +64,19 @@ type Props = {
 };
 
 /**
- * El asistente es un panel EN LÍNEA de la pestaña, no un superpuesto: su
- * apertura es estado UI efímero del store. Hacerlo direccionable
- * (`?panel=agregar-estudio`) pide declararlo en `PANELES_POR_MODULO`
- * (lib/navegacion), fuera del alcance de este cambio.
+ * El asistente "Agregar estudio anterior" es un panel en línea direccionable
+ * (`?panel=agregar-estudio`, declarado en PANELES_POR_MODULO). Sin router
+ * (render aislado de los tests) queda cerrado.
  */
 export function DefHistoricoTab(props: Props) {
-  const abierto = useHistoricoStore((s) => s.agregarAbierto);
-  const setAbierto = useHistoricoStore((s) => s.setAgregarAbierto);
-  return (
-    <Contenido
-      {...props}
-      agregar={{ abierto, abrir: () => setAbierto(true), cerrar: () => setAbierto(false) }}
-    />
-  );
+  return useInRouterContext() ? <ConDireccion {...props} /> : <Contenido {...props} agregar={CERRADO} />;
+}
+
+const CERRADO: ControlAgregar = { abierto: false, abrir: () => undefined, cerrar: () => undefined };
+
+function ConDireccion(props: Props) {
+  const panel = usePanelDireccionable(PANEL_AGREGAR_ESTUDIO);
+  return <Contenido {...props} agregar={panel} />;
 }
 
 function Contenido({
@@ -87,11 +97,32 @@ function Contenido({
   const setLecturaId = useHistoricoStore((s) => s.setLecturaId);
   const [avisoQuitar, setAvisoQuitar] = useState<{ estudioId: string; texto: string } | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [avisoEquivalencia, setAvisoEquivalencia] = useState<string | null>(null);
 
   const marcoConstruido = Boolean(aulasState?.frame);
   const avisoSello = avisoDelSello(historico?.sello);
   const hayEstudios = (historico?.estudios.length ?? 0) > 0;
   const vacio = !hayEstudios && !referencia;
+
+  async function guardarEquivalencia(estudioId: string, origen: string, destino: string | null) {
+    if (!historico) return;
+    setAvisoEquivalencia(null);
+    setOcupado("Guardando la equivalencia");
+    try {
+      aplicarMutacion(await apiCalcMuestraHistoricoEquivalencias(estudioId, equivalenciasCon(historico, estudioId, origen, destino)));
+    } catch (e) {
+      // 409: dejaría sin aulas una facultad elegida; 400: el destino no está en el marco.
+      setAvisoEquivalencia(
+        e instanceof CalcMuestraHistoricoError
+          ? e.code === "E_CALC_MUESTRA_HISTORICO_REFERENCIA_EN_USO"
+            ? textoEquivalenciaBloqueada(e.details, historico)
+            : e.mensajeMotor
+          : e instanceof Error ? e.message : "No se pudo guardar la equivalencia.",
+      );
+    } finally {
+      setOcupado(null);
+    }
+  }
 
   async function mutar(accion: string, fn: () => Promise<CalcMuestraHistoricoMutacion>, estudioId?: string) {
     setErrorAccion(null);
@@ -114,6 +145,7 @@ function Contenido({
 
   const asistente = agregar.abierto ? (
     <AgregarEstudioAsistente
+      panelProps={agregar.props}
       ocupado={Boolean(ocupado)}
       setOcupado={setOcupado}
       onCerrar={agregar.cerrar}
@@ -134,7 +166,7 @@ function Contenido({
       data-qa-geometry-contract="intrinsic"
       aria-label="Estudios anteriores"
     >
-      {avisoSello && hayEstudios ? (
+      {avisoSello && (hayEstudios || historico?.sello?.declaracion === "sin_historico") ? (
         <Alert
           kind={avisoSello.tono}
           acciones={avisoSello.reconstruir && onReconstruir ? (
@@ -211,6 +243,12 @@ function Contenido({
                   apiCalcMuestraHistoricoEfectividad("por_facultad", eleccionCon(historico, clave, estudioId)),
                 )
               }
+            />
+            <EquivalenciasPanel
+              historico={historico}
+              ocupado={Boolean(ocupado)}
+              aviso={avisoEquivalencia}
+              onAsignar={(estudioId, origen, destino) => void guardarEquivalencia(estudioId, origen, destino)}
             />
           </div>
           <LecturaDelEstudio

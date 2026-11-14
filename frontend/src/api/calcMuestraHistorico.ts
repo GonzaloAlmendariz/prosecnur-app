@@ -61,6 +61,26 @@ export type CalcMuestraHistoricoEstudio = {
   aulas_aplicadas: number;
   sin_aulas_utilizables: boolean;
   total_estudio: CalcMuestraHistoricoTotal;
+  /**
+   * Cifras de la lectura del estudio (rondas 5 a 7 del motor). Todas
+   * opcionales: NA, null o ausente es `null`, nunca cero, y no invalidan el
+   * estudio. La pantalla todavía no las usa (el contrato se cierra en la ronda 7).
+   */
+  lectura: CalcMuestraHistoricoLectura;
+};
+
+export type CalcMuestraHistoricoLectura = {
+  meta: number | null;
+  /** "diseno", "cuotas", "cuotas_parcial" o "sin_dato"; otro valor se lee como `null`. */
+  meta_origen: string | null;
+  logrado: number | null;
+  logrado_origen: string | null;
+  /** Logrado menos meta. Reemplaza a `sobremuestra`; se aceptan los dos nombres mientras tanto. */
+  diferencia_meta: number | null;
+  cumplimiento: number | null;
+  aulas_sin_observar: number | null;
+  /** Texto con la base de cada cifra (`lectura_bases`). */
+  bases: Record<string, string> | null;
 };
 
 /** Celda facultad por estudio: rendimiento con su k. */
@@ -73,6 +93,11 @@ export type CalcMuestraHistoricoCelda = {
   /** F de ese estudio solo; `null` si no alcanza k o sale de rango. */
   multiplicador: number | null;
   insuficiente: boolean;
+  /** Meta de la facultad en ese estudio (opcional, ronda 7). */
+  meta: number | null;
+  meta_logradas: number | null;
+  meta_k: number | null;
+  meta_motivo: string | null;
 };
 
 export type CalcMuestraHistoricoUsa = {
@@ -106,6 +131,9 @@ export type CalcMuestraHistoricoFacultad = {
 export type CalcMuestraHistoricoAdvertencia = {
   tipo: string;
   mensaje: string;
+  /** Solo en `equivalencia_sin_destino`. */
+  facultad_origen: string | null;
+  facultad_marco: string | null;
   estudio_id: string | null;
   clave: string | null;
   facultad: string | null;
@@ -134,7 +162,11 @@ export type CalcMuestraHistoricoEfectividad = {
 export const CALC_MUESTRA_HISTORICO_SELLO_ESTADOS = ["sin_marco", "vigente", "desfasado", "declarado"] as const;
 export type CalcMuestraHistoricoSelloEstado = (typeof CALC_MUESTRA_HISTORICO_SELLO_ESTADOS)[number];
 
-export const CALC_MUESTRA_HISTORICO_DECLARACIONES = ["tasa_unica", "por_facultad", "sello_anterior"] as const;
+/**
+ * `sin_historico` (ronda 5): sello anterior al ADR 0146 en un proyecto sin
+ * ningún estudio cargado; al cargar el primero pasa a `sello_anterior`.
+ */
+export const CALC_MUESTRA_HISTORICO_DECLARACIONES = ["tasa_unica", "por_facultad", "sello_anterior", "sin_historico"] as const;
 export type CalcMuestraHistoricoDeclaracion = (typeof CALC_MUESTRA_HISTORICO_DECLARACIONES)[number];
 
 export type CalcMuestraHistoricoSello = {
@@ -155,8 +187,16 @@ export type CalcMuestraHistoricoEleccion = {
   estudio_id: string;
 };
 
+export type CalcMuestraHistoricoEquivalencia = {
+  estudio_id: string;
+  facultad_origen: string;
+  facultad_marco: string;
+};
+
 export type CalcMuestraHistorico = {
   schema: typeof CALC_MUESTRA_HISTORICO_SCHEMA;
+  /** Renombres y fusiones de facultad por estudio (D16). */
+  equivalencias: CalcMuestraHistoricoEquivalencia[];
   referencia_id: string | null;
   efectividad_modo: CalcMuestraHistoricoModo;
   eleccion_por_facultad: CalcMuestraHistoricoEleccion[];
@@ -249,6 +289,32 @@ function leerTotal(raw: unknown): CalcMuestraHistoricoTotal | null {
   return { efectivas, elegibles, tasa: asNumber(r.tasa), k };
 }
 
+const META_ORIGENES = ["diseno", "cuotas", "cuotas_parcial", "sin_dato"];
+
+/** Opcional y tolerante: un campo ausente o ilegible es `null`, no rompe el estudio. */
+function leerLectura(r: Record<string, unknown>): CalcMuestraHistoricoLectura {
+  const basesCrudas = asRecord(r.lectura_bases);
+  let bases: Record<string, string> | null = null;
+  if (basesCrudas) {
+    bases = {};
+    for (const [k, v] of Object.entries(basesCrudas)) {
+      const t = asText(v);
+      if (t) bases[k] = t;
+    }
+  }
+  const metaOrigen = asText(r.meta_origen);
+  return {
+    meta: asNumber(r.meta),
+    meta_origen: metaOrigen && META_ORIGENES.includes(metaOrigen) ? metaOrigen : null,
+    logrado: asNumber(r.logrado),
+    logrado_origen: asText(r.logrado_origen),
+    diferencia_meta: asNumber(r.diferencia_meta) ?? asNumber(r.sobremuestra),
+    cumplimiento: asNumber(r.cumplimiento),
+    aulas_sin_observar: asNumber(r.aulas_sin_observar),
+    bases,
+  };
+}
+
 function leerEstudio(raw: unknown): CalcMuestraHistoricoEstudio | null {
   const r = asRecord(raw);
   if (!r) return null;
@@ -275,6 +341,7 @@ function leerEstudio(raw: unknown): CalcMuestraHistoricoEstudio | null {
     aulas_aplicadas: aulas,
     sin_aulas_utilizables: asBool(r.sin_aulas_utilizables) ?? aulas === 0,
     total_estudio: total,
+    lectura: leerLectura(r),
   };
 }
 
@@ -292,6 +359,10 @@ function leerCelda(raw: unknown): CalcMuestraHistoricoCelda | null {
     elegibles: asNumber(r.elegibles) ?? 0,
     multiplicador: asNumber(r.multiplicador),
     insuficiente: asBool(r.insuficiente) ?? false,
+    meta: asNumber(r.meta),
+    meta_logradas: asNumber(r.meta_logradas),
+    meta_k: asNumber(r.meta_k),
+    meta_motivo: asText(r.meta_motivo),
   };
 }
 
@@ -351,6 +422,8 @@ function leerAdvertencia(raw: unknown): CalcMuestraHistoricoAdvertencia | null {
   return {
     tipo,
     mensaje,
+    facultad_origen: asText(r.facultad_origen),
+    facultad_marco: asText(r.facultad_marco),
     estudio_id: asText(r.estudio_id),
     clave: asText(r.clave),
     facultad: asText(r.facultad),
@@ -399,7 +472,7 @@ function leerSello(raw: unknown): CalcMuestraHistoricoSello | null {
   if (!r) return null;
   const estado = asText(r.estado);
   if (!estado || !(CALC_MUESTRA_HISTORICO_SELLO_ESTADOS as readonly string[]).includes(estado)) return null;
-  // `declaracion` es opcional, pero si llega tiene que ser uno de los tres o
+  // `declaracion` es opcional, pero si llega tiene que ser uno de los conocidos o
   // nulo: un valor desconocido deja el sello ilegible (cierra en falso).
   const declaracionCruda = unwrap(r.declaracion);
   const declaracion = asText(declaracionCruda);
@@ -454,8 +527,18 @@ export function normalizeCalcMuestraHistorico(raw: unknown): CalcMuestraHistoric
     if (!r || !clave || !estudioId) continue;
     eleccion.push({ facultad_clave: clave, facultad: asText(r.facultad) ?? "", estudio_id: estudioId });
   }
+  const equivalencias: CalcMuestraHistoricoEquivalencia[] = [];
+  for (const it of asList(root.equivalencias)) {
+    const r = asRecord(it);
+    const estudio_id = r ? asText(r.estudio_id) : null;
+    const facultad_origen = r ? asText(r.facultad_origen) : null;
+    const facultad_marco = r ? asText(r.facultad_marco) : null;
+    if (!estudio_id || !facultad_origen || !facultad_marco || !ids.includes(estudio_id)) continue;
+    equivalencias.push({ estudio_id, facultad_origen, facultad_marco });
+  }
   return {
     schema: CALC_MUESTRA_HISTORICO_SCHEMA,
+    equivalencias,
     referencia_id: referenciaId,
     efectividad_modo: modo,
     eleccion_por_facultad: eleccion,

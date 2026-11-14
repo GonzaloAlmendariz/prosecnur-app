@@ -293,6 +293,13 @@ export function avisoDelSello(
       reconstruir: true,
     };
   }
+  if (sello.declaracion === "sin_historico") {
+    return {
+      tono: "info",
+      texto: "El marco usa un ajuste por facultad de una versión anterior, sin estudio anterior cargado.",
+      reconstruir: false,
+    };
+  }
   if (sello.declaracion === "tasa_unica") {
     return {
       tono: "info",
@@ -377,4 +384,105 @@ export function rendimientoParaSustento(
 ): Map<string, { tasa: number; k: number }> | null {
   if (!h || h.sello?.estado !== "vigente" || h.sello.declaracion != null) return null;
   return rendimientoVigentePorFacultad(h);
+}
+
+// --- Equivalencias de facultad (D16) ------------------------------------------
+
+/** Una facultad de un estudio y la facultad del marco a la que se asigna (`null` sin asignar). */
+export type FilaEquivalencia = {
+  estudioId: string;
+  estudio: string;
+  origen: string;
+  /** Aulas aplicadas de esa facultad que hoy no entran en ninguna facultad del marco. */
+  sinPareja: number;
+  destino: string | null;
+};
+
+/**
+ * Filas de la tabla de equivalencias: las facultades de cada estudio sin
+ * pareja en el marco (aviso `facultad_no_emparejada`) y las ya asignadas
+ * (`historico.equivalencias`). Una asignada cuyo destino ya no está en el marco
+ * conserva sus aulas sin pareja (aviso `equivalencia_sin_destino`).
+ */
+export function filasEquivalencias(h: CalcMuestraHistorico | null | undefined): FilaEquivalencia[] {
+  if (!h) return [];
+  const avisos = h.efectividad_por_facultad?.advertencias ?? [];
+  const nombre = (id: string) => {
+    const e = h.estudios.find((x) => x.id === id);
+    return e ? etiquetaEstudio(e) : id;
+  };
+  const porClave = new Map<string, FilaEquivalencia>();
+  const llave = (id: string, origen: string) => `${id}::${claveFacultadLibre(origen)}`;
+  for (const eq of h.equivalencias) {
+    const sinDestino = avisos.find(
+      (a) => a.tipo === "equivalencia_sin_destino" && a.estudio_id === eq.estudio_id &&
+        claveFacultadLibre(a.facultad_origen) === claveFacultadLibre(eq.facultad_origen),
+    );
+    porClave.set(llave(eq.estudio_id, eq.facultad_origen), {
+      estudioId: eq.estudio_id,
+      estudio: nombre(eq.estudio_id),
+      origen: eq.facultad_origen,
+      sinPareja: sinDestino?.k ?? 0,
+      destino: eq.facultad_marco,
+    });
+  }
+  for (const a of avisos) {
+    if (a.tipo !== "facultad_no_emparejada" || !a.estudio_id || !a.facultad) continue;
+    const k = llave(a.estudio_id, a.facultad);
+    if (porClave.has(k)) continue;
+    porClave.set(k, { estudioId: a.estudio_id, estudio: nombre(a.estudio_id), origen: a.facultad, sinPareja: a.k ?? 0, destino: null });
+  }
+  const orden = new Map(estudiosPorAnio(h).map((e, i) => [e.id, i]));
+  return [...porClave.values()].sort(
+    (x, y) => (orden.get(x.estudioId) ?? 99) - (orden.get(y.estudioId) ?? 99) || x.origen.localeCompare(y.origen, "es"),
+  );
+}
+
+/** Facultades del marco vigente, a las que se puede asignar una del estudio. */
+export function facultadesDelMarco(h: CalcMuestraHistorico | null | undefined): string[] {
+  return (h?.efectividad_por_facultad?.facultades ?? []).map((f) => f.facultad);
+}
+
+/**
+ * Las equivalencias completas de un estudio tras asignar `origen` a `destino`
+ * (o quitarla con `null`). El motor reemplaza las de ese estudio en bloque.
+ * Varias facultades al mismo destino son una fusión.
+ */
+export function equivalenciasCon(
+  h: CalcMuestraHistorico,
+  estudioId: string,
+  origen: string,
+  destino: string | null,
+): Array<{ facultad_origen: string; facultad_marco: string }> {
+  const clave = claveFacultadLibre(origen);
+  const resto = h.equivalencias
+    .filter((e) => e.estudio_id === estudioId && claveFacultadLibre(e.facultad_origen) !== clave)
+    .map((e) => ({ facultad_origen: e.facultad_origen, facultad_marco: e.facultad_marco }));
+  return destino ? [...resto, { facultad_origen: origen, facultad_marco: destino }] : resto;
+}
+
+/** Equivalencias que apuntan a una facultad que ya no está en el marco, nombrando la equivalencia. */
+export function avisosEquivalencia(h: CalcMuestraHistorico | null | undefined): Array<{ clave: string; texto: string }> {
+  if (!h) return [];
+  return (h.efectividad_por_facultad?.advertencias ?? [])
+    .filter((a) => a.tipo === "equivalencia_sin_destino")
+    .map((a, i) => {
+      const e = h.estudios.find((x) => x.id === a.estudio_id);
+      return { clave: ["sin-destino", a.estudio_id ?? "", i].join("-"), texto: e ? `${etiquetaEstudio(e)}: ${a.mensaje}` : a.mensaje };
+    });
+}
+
+/** Por qué no se pudo guardar una equivalencia (409 con motivo "elegido_por_facultad"). */
+export function textoEquivalenciaBloqueada(
+  details: Record<string, unknown> | null | undefined,
+  h: CalcMuestraHistorico | null | undefined,
+): string {
+  const claves = (Array.isArray(details?.facultades) ? details.facultades : [details?.facultades])
+    .map((c) => (Array.isArray(c) ? c[0] : c))
+    .filter((c): c is string => typeof c === "string" && c.trim() !== "");
+  const todas = [...(h?.efectividad_por_facultad?.facultades ?? []), ...(h?.efectividad_por_facultad?.no_emparejadas ?? [])];
+  const nombres = claves.map((c) => todas.find((f) => f.clave === c)?.facultad ?? c);
+  const donde = nombres.length ? ` en ${enumerar(nombres)}` : " en una facultad";
+  const varias = nombres.length > 1;
+  return `No se guardó: el cálculo usa este estudio${donde} y la equivalencia ${varias ? "las dejaría" : "la dejaría"} sin aulas. Elige otro estudio para ${varias ? "esas facultades" : "esa facultad"} en "Elegir por facultad" y vuelve a intentarlo.`;
 }

@@ -13,7 +13,6 @@ import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { BarChartHorizontal } from "../../../../vendor/lucide-react";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
-import { enumerar } from "../../../../lib/enumerar";
 import { fmtInt } from "../../sharedCore";
 import {
   advertenciasVisibles,
@@ -159,17 +158,7 @@ export function RendimientoPorFacultadPanel({
               vacio="El marco vigente no tiene facultades que emparejar."
             />
           </div>
-          {ef.no_emparejadas.length > 0 ? (
-            <p className="cmv2-histv-nota">
-              Facultades de los estudios sin pareja en el marco vigente:{" "}
-              {enumerar(
-                ef.no_emparejadas.map(
-                  (f) => `${f.facultad} (${formatoConteoDe(f.por_estudio.reduce((s, c) => s + c.k, 0), "aula")})`,
-                ),
-              )}
-              . No entran en el cálculo.
-            </p>
-          ) : null}
+          {/* Las facultades sin pareja en el marco se asignan en "Equivalencias de facultad". */}
           {avisos.length > 0 ? (
             <ul className="cmv2-histv-avisos" aria-label="Avisos del rendimiento por facultad">
               {avisos.map((a) => <li key={a.clave}>{a.texto}</li>)}
