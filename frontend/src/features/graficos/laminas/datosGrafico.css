@@ -146,9 +146,9 @@
   margin-left: auto;
 }
 
+/* G4 (pulido): sin caja propia; el cuerpo usa el ancho del inspector (su padding ya lo separa del borde). */
 .pulso-f6-ranura-cuerpo-datos {
-  padding: 0 var(--pulso-space-3) var(--pulso-space-2);
-  border-top: 1px solid var(--pulso-border);
+  padding: 0;
 }
 
 /* La pregunta elegida se lee entera: el selector de variable deja de recortar su texto dentro de la tarjeta. */
@@ -256,13 +256,13 @@
 .pulso-f6-grupo { display: grid; gap: 0; min-width: 0; border-top: 1px solid var(--pulso-border); }
 .pulso-f6-indice-tarjeta + .pulso-f6-grupo { border-top: 0; }
 .pulso-f6-grupo:not(:has(> .pulso-f6-grupo-cuerpo > *)) { display: none; }
+/* G4 (hallazgo 17): el rótulo de sección en castellano normal, sin versalitas: el tamaño de subtítulo y el color del
+   texto lo separan de los rótulos de fila (mismo tamaño, en text-soft). El acento queda para selección y foco (D1). */
 .pulso-f6-grupo-titulo {
   margin: 0;
-  color: var(--pulso-text-faint); /* W2-B (D1): el antetítulo es neutro; el acento queda para selección y foco. */
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
 }
 .pulso-f6-grupo-boton {
   display: flex;
@@ -537,3 +537,55 @@
    destacadas (el realce es uno solo). Un poco de aire la separa de las respuestas. */
 .pulso-f6-destacar-mayor + .pulso-chip-seleccion { margin-inline-start: var(--pulso-space-1); }
 .pulso-f6-destacar-opcion:active { transform: scale(var(--mov-press)); }
+
+/* G4 (hallazgo 18): los desplegables de la tarjeta son el select del kit. La opción con descripción la lleva debajo de su
+   nombre, dentro del menú (portal); en el disparador sólo se ve el nombre. La descripción parte línea (C4). */
+.pulso-f6-opcion { display: grid; gap: 2px; min-width: 0; padding-block: var(--pulso-space-1); }
+.pulso-f6-opcion-rotulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pulso-f6-opcion-detalle {
+  max-width: 28rem;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pulso-select-item[data-highlighted] .pulso-f6-opcion-detalle { color: inherit; }
+.pulso-select-trigger .pulso-f6-opcion { display: block; padding-block: 0; }
+.pulso-select-trigger .pulso-f6-opcion-detalle { display: none; }
+
+/* G4 (pulido del inspector): Datos / Cálculo / Aspecto son pestañas (tab y tabpanel) sobre el segmentado del kit; una
+   sola a la vista, sin cabecera plegable que repita el nombre. Entra con un fundido corto; sin movimiento si se pide. */
+/* El tema pinta en blanco el texto de la pestaña elegida (pensado para la píldora oscura); sobre el pulgar blanco del
+   segmentado va en el color del texto. */
+.pulso-f6-indice-tarjeta-segmento.pulso-gliding-tab-list { --pulso-gliding-active-color: var(--pulso-text); }
+.pulso-f6-segmento.pulso-gliding-tab-list > button[role="tab"][aria-selected="true"] {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+.pulso-f6-segmento-propios {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: var(--pulso-space-1);
+  border-radius: 999px;
+  background: var(--module-accent);
+}
+.pulso-f6-grupo.is-pestana { border-top: 0; padding-top: var(--pulso-space-1); }
+.pulso-f6-grupo.is-pestana[hidden] { display: none; }
+.pulso-f6-grupo.is-pestana:not([hidden]) { animation: pulso-f6-pestana-entra var(--motion-dur-fast) var(--motion-ease-out); }
+@keyframes pulso-f6-pestana-entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-grupo.is-pestana:not([hidden]) { animation: none; }
+}
+
+/* G4 (pulido): un botón que abre un editor ("Elegir preguntas", "Sin filtro, agregar") ocupa la columna de control como
+   un select del kit: mismo alto y el texto a la izquierda. */
+.pulso-f6-dato > .pulso-f6-dato-accion {
+  justify-content: flex-start;
+  height: var(--pulso-control-height-sm);
+  font-weight: var(--pulso-weight-medium);
+}

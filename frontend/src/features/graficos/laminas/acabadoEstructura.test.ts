@@ -79,13 +79,16 @@ describe("W2-B: cierre y acabado de las tarjetas", () => {
   });
   it("la tarjeta abierta no lleva anillo de 2 px y el antetítulo del grupo no va en el acento", () => {
     const insp = sinComentarios(leer("inspectorLamina.css"));
-    const abierta = insp.slice(insp.indexOf(".pulso-f6-ranura.is-abierta {"), insp.indexOf("}", insp.indexOf(".pulso-f6-ranura.is-abierta {")));
-    expect(abierta).toContain("var(--module-accent-border)");
-    expect(abierta).not.toMatch(/box-shadow/);
+    // G4 (pulido): la ranura ya no es una caja dentro del inspector; ni borde ni anillo propios.
+    const ranura = insp.slice(insp.indexOf(".pulso-f6-ranura {"), insp.indexOf("}", insp.indexOf(".pulso-f6-ranura {")));
+    expect(ranura).not.toMatch(/border:|box-shadow/);
+    expect(insp).not.toContain(".pulso-f6-ranura.is-abierta {");
     const datos = sinComentarios(leer("datosGrafico.css"));
     const titulo = datos.slice(datos.indexOf(".pulso-f6-grupo-titulo {"), datos.indexOf("}", datos.indexOf(".pulso-f6-grupo-titulo {")));
-    expect(titulo).toContain("var(--pulso-text-faint)");
+    // G4 (hallazgo 17): el rótulo de sección va en castellano normal, en el color del texto (neutro, nunca el acento).
+    expect(titulo).toMatch(/color: var\(--pulso-text(-faint|-soft)?\)/);
     expect(titulo).not.toContain("--module-accent");
+    expect(titulo).not.toMatch(/text-transform:\s*uppercase/);
   });
   it("«Usar» de la comparación es secundario", () => {
     const src = sinComentarios(leer("selectores/VistaComparar.tsx"));

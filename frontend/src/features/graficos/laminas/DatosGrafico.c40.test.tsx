@@ -79,22 +79,25 @@ describe("DatosGrafico · C40", () => {
   });
   it("media y rango: el select muestra «Mínimo a máximo» sin guardar y los decimales con su tope del registro", () => {
     const html = pintar("p_media_rango");
-    expect(html).toMatch(/<option value="minmax" selected="">Mínimo a máximo<\/option>/);
+    // G4 (hallazgo 18): el select del kit (combobox de Radix) muestra la elegida en su disparador; nada de <select> nativo.
+    expect(html).toMatch(/role="combobox"[^>]*class="pulso-select-trigger pulso-select-trigger--sm pulso-f6-dato-select"[\s\S]*?<span[^>]*>Mínimo a máximo<\/span>/);
+    // Radix deja un <select> oculto para formularios (aria-hidden); ninguno visible.
+    expect(html).not.toMatch(/<select(?![^>]*aria-hidden="true")/);
     expect(ayudaDe(html, AYUDA_TIPO_RANGO)).toBe(true);
     // Decimales de la media: botones 0, 1 y 2 (tope del registro), con el 1 por defecto marcado (pasada final 2026-10-15).
     const botones = [...html.matchAll(/role="radio"[^>]*aria-checked="(true|false)"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => `${m[2]}:${m[1]}`);
     expect(botones).toEqual(expect.arrayContaining(["0:false", "1:true", "2:false"]));
     expect(botones).not.toContain("3:false");
-    expect(pintar("p_media_rango", { tipo_rango: "iqr" })).toMatch(/<option value="iqr" selected="">/);
+    expect(pintar("p_media_rango", { tipo_rango: "iqr" })).toMatch(/role="combobox"[\s\S]*?50 % central \(P25–P75\)/);
   });
   it("media y rango (6a): «custom» no se ofrece; guardado, se ve como actual con su aviso enlazado al select", () => {
     expect(pintar("p_media_rango")).not.toContain('value="custom"');
     expect(pintar("p_media_rango")).not.toContain(AVISO_RANGO_CUSTOM);
     const html = pintar("p_media_rango", { tipo_rango: "custom" });
-    expect(html).toMatch(/<option value="custom" selected="">Percentiles a medida<\/option>/);
+    expect(html).toMatch(/role="combobox"[\s\S]*?Percentiles a medida/);
     const aviso = html.match(/<span id="([^"]+)" class="pulso-f6-dato-ayuda" role="note">([^<]+)<\/span>/);
     expect(aviso?.[2]).toBe(AVISO_RANGO_CUSTOM);
-    expect(html).toMatch(new RegExp(`<select[^>]*aria-describedby="[^"]*${aviso?.[1] ?? "x"}"`));
+    expect(html).toMatch(new RegExp(`<button[^>]*role="combobox"[^>]*aria-describedby="[^"]*${aviso?.[1] ?? "x"}"`));
   });
   it("histograma: límite superior vacío = «Sin tope», con la guarda del «+»", () => {
     const html = pintar("p_histograma");
@@ -140,14 +143,14 @@ describe("DatosGrafico · C40", () => {
   it("ítem 9: tres opciones cortas van en segmentado y el hint de la elegida va al «?»", () => {
     const html = pintar("p_barras_categoricas", { pista_barras: "nunca" });
     expect(html).toContain(`role="radiogroup"`);
-    // El índice Datos / Cálculo / Aspecto también es un segmentado (W2-B): se cuentan los radios después de su <nav>.
-    const sinIndice = html.slice(html.indexOf("</nav>"));
+    // Datos / Cálculo / Aspecto son pestañas (G4): se cuentan los radios dentro de los paneles.
+    const sinIndice = html.slice(html.indexOf('role="tabpanel"'));
     const radios = [...sinIndice.matchAll(/role="radio"[^>]*aria-checked="(true|false)"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => `${m[2]}:${m[1]}`);
     expect(radios).toEqual(["Automática:false", "Siempre:false", "Nunca:true"]);
-    expect(html).not.toContain("<select");
+    expect(html).not.toContain('role="combobox"');
     expect(html).toContain("Nunca: la barra sola, sin pista.");
-    // Cuatro opciones siguen en desplegable.
-    expect(pintar("p_media_rango")).toContain("<select");
+    // Cuatro opciones siguen en desplegable (el del kit).
+    expect(pintar("p_media_rango")).toContain('role="combobox"');
   });
 
   it("ítem 11: la referencia del panorama (0 a 100, paso 5) es un slider con su valor escrito al lado", () => {
@@ -156,5 +159,16 @@ describe("DatosGrafico · C40", () => {
     expect(html).toMatch(/class="pulso-f6-input pulso-f6-regla-numero" value="60"/);
     expect(html).toContain("pulso-f6-numdesl");
     expect(pintar("p_panorama", { referencia: 75 })).toMatch(/type="range"[^>]*value="75"/);
+  });
+});
+
+describe("DatosGrafico · pestañas de sección (G4, pulido del inspector)", () => {
+  it("Datos, Cálculo y Aspecto son pestañas reales, una a la vista, sin cabecera plegable repetida", () => {
+    const html = pintar("p_media_rango");
+    const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => `${m[2]}:${m[1]}`);
+    expect(tabs).toEqual(["Datos:true", "Cálculo:false", "Aspecto:false"]);
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
+    expect(html.match(/role="tabpanel"[^>]*hidden=""/g)).toHaveLength(2);
+    expect(html).not.toContain("pulso-f6-grupo-boton");
   });
 });

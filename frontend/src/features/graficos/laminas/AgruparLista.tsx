@@ -82,7 +82,7 @@ export function AgruparLista({ id, etiqueta, nota, valor, args, onCambio }: Prop
                   const esFuera = fuera.includes(ref);
                   const titulo = esFuera
                     ? "El mapa ya no lee esta pregunta. Pulsa para quitarla."
-                    : otra ? `Ya suma en “${otra.rotulo.trim() || "otra fila"}”.` : rotuloDe(ref);
+                    : otra ? `Ya suma en "${otra.rotulo.trim() || "otra fila"}".` : rotuloDe(ref);
                   return (
                     // W3: ChipSeleccion del kit; la que ya suma en otra fila queda bloqueada pero enfocable, con el
                     // porqué en el title, y la que el mapa ya no lee va discontinua.

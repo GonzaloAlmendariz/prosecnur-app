@@ -16,6 +16,25 @@
   flex: none;
 }
 
+/* G4 (pulido): el título de la lámina parte en dos renglones antes de cortarse (el completo va en su title); si el estudio
+   lo escribió todo en mayúsculas, va en una tipografía más liviana para que no grite. El capítulo, en tono secundario. */
+.pulso-f6-inspector-cabecera .pulso-cabecera-panel__titulo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pulso-f6-inspector-cabecera[data-titulo-mayusculas] .pulso-cabecera-panel__titulo {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+.pulso-f6-inspector-cabecera .pulso-cabecera-panel__subtitulo {
+  color: var(--pulso-text-faint);
+}
+
 .pulso-f6-inspector-tabs {
   position: relative;
   flex: none;
@@ -261,28 +280,16 @@ textarea.pulso-f6-input {
   list-style: none;
 }
 
+/* G4 (pulido): el gráfico de la ranura es la superficie del inspector misma, sin caja dentro de caja; su cabecera y sus
+   pestañas arrancan en el borde del cuerpo y lo que sobra abajo es fondo del panel, sin un marco que lo encierre. */
 .pulso-f6-ranura {
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
   min-width: 0;
-  /* Abrir la tarjeta es un clic (en ella o en su ranura sobre la lámina): el anillo entra con 120 ms (M8/M17). */
-  transition:
-    border-color var(--motion-dur-press) var(--motion-ease-out),
-    box-shadow var(--motion-dur-press) var(--motion-ease-out);
-}
-
-.pulso-f6-ranura.is-abierta {
-  /* W2-B (contrato D3): la tarjeta abierta se marca con el borde del acento, sin el anillo de 2 px por fuera: dos
-     niveles de marco como mucho. */
-  border-color: var(--module-accent-border);
 }
 
 .pulso-f6-ranura-fila {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
-  padding-right: var(--pulso-space-3);
 }
 
 .pulso-f6-ranura-cabeza {
@@ -293,7 +300,7 @@ textarea.pulso-f6-input {
   gap: var(--pulso-space-2);
   width: 100%;
   min-height: 48px;
-  padding: var(--pulso-space-2) var(--pulso-space-3);
+  padding: 0 0 var(--pulso-space-2);
   border: 0;
   border-radius: var(--pulso-radius-card);
   background: transparent;
@@ -546,12 +553,11 @@ textarea.pulso-f6-input {
   height: 100%;
 }
 
+/* G4 (hallazgo 17): la clase de la tarjeta ("Gráfico", "Lámina") en castellano normal, sin versalitas. */
 .pulso-f6-ranura-clase {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
 }
 
 /* R9-13 (contrato D1-D2): «Lámina de resumen» es un antetítulo y va en text-faint como las demás clases; el acento queda

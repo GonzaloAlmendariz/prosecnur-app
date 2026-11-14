@@ -5,12 +5,14 @@
 // Cálculo y Aspecto, gruposTarjeta.ts) y cada control con su rótulo y un «?» que guarda su descripción; ningún
 // párrafo de ayuda debajo. Lo que sigue visible bajo un control es estado (avisos), no ayuda.
 
-import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
 import type { GraficadorRef } from "../../../api/graficos";
 import { Switch } from "../../../components/Switch";
+import { PulsoSelect } from "../../../components/PulsoSelect";
+import { aValorSelect, deValorSelect, opcionesDelSelect } from "./contenidoEspecial/AjusteRegistro";
 import { usePlanStore } from "../store";
 import { useGraficosRegistry } from "../useGraficosRegistry";
 import VariablePicker from "../VariablePicker";
@@ -56,12 +58,12 @@ import { PaletaDelGrafico } from "./colores/PaletaDelGrafico";
 import { AvisoColorPorOpcion } from "./colores/AvisoColorPorOpcion";
 import { NombresPorBase } from "./datosBase/NombresPorBase";
 import { RedondeoDelGrafico } from "./RedondeoDelGrafico";
-import { grupoDeCampo, seccionAbierta, seccionDeClave, type SeccionTarjeta } from "./gruposTarjeta";
-import { SeccionPlegable } from "./tarjetaGrafico/SeccionPlegable";
+import { grupoDeCampo, SECCIONES_TARJETA, TITULO_GRUPO, type SeccionTarjeta } from "./gruposTarjeta";
+import { GlidingTabList } from "../../../components/GlidingTabList";
+import type { ResumenPlegado } from "./tarjetaGrafico/resumenPlegado";
+import "../subpestanas/radioSegmentado.css";
 import { resumenPlegado } from "./tarjetaGrafico/resumenPlegado";
 import { ARG_CALCULOS_PROPIOS } from "./modeloRedondeoGrafico";
-import { IndiceSecciones } from "./tarjetaGrafico/IndiceSecciones";
-import { irASeccion } from "./tarjetaGrafico/irASeccion";
 import { esPropio, ranurasDelTipo, SIN_ALCANCE, valorDelTipo } from "./modeloAlcance";
 import { SelloAlcance } from "./SelloAlcance";
 import { SelectorCategorias } from "./SelectorCategorias";
@@ -277,6 +279,10 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
   // ADR 0138: el contraste de dos bases, el radar por públicos y el panorama admiten tarjetas entre públicos.
   const conPublicos = admiteEntrePublicos(tipoLamina, valor.graficador, args);
   const abrirSeccion = useLaminasUi((s) => s.abrirSeccionTarjeta);
+  // G4 (pulido del inspector): Datos / Cálculo / Aspecto son pestañas reales, una a la vista; la elegida se recuerda en el
+  // store de la vista (al volver de Identidad o de otra lámina se abre la misma).
+  const seccionActiva = useLaminasUi((s) => s.seccionReciente) ?? "datos";
+  const baseIdSecciones = useId();
   const agregarCruce = () => {
     // H4: «Dividir por» vive en Datos, que puede estar plegada; se abre antes de llevar el foco.
     abrirSeccion("datos");
@@ -297,20 +303,24 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
       if (campo) revelarYEnfocar(campo);
     });
   };
-  // H4: al volver a la tarjeta (de Identidad › Colores, de otra lámina) se vuelve a la sección que se abrió por última vez.
-  useEffect(() => {
-    const { seccionReciente, seccionesTarjeta } = useLaminasUi.getState();
-    const reciente = seccionDeClave(seccionReciente);
-    if (reciente && reciente !== "datos" && seccionAbierta(seccionesTarjeta, reciente)) {
-      irASeccion(tarjetaRef.current, reciente, { enfocar: false, instantaneo: true });
-    }
-  }, [slideId, slot]);
+
+  // G4: si la pestaña recordada no tiene nada para este tipo de gráfico (su pestaña se oculta por CSS), se pasa a la
+  // primera que sí tiene; nunca queda a la vista un panel vacío.
+  useLayoutEffect(() => {
+    const raiz = tarjetaRef.current;
+    if (!raiz) return;
+    const conContenido = (s: SeccionTarjeta) => !!raiz.querySelector(`:scope > [data-seccion-tarjeta="${s}"] > .pulso-f6-grupo-cuerpo > *`);
+    if (conContenido(seccionActiva)) return;
+    const otra = SECCIONES_TARJETA.find(conContenido);
+    if (otra) abrirSeccion(otra);
+  });
 
   // O7b: la tarjeta en grupos; cada uno se oculta si ese tipo no tiene nada en él (`.pulso-f6-grupo:not(:has(...))`).
   return (
     <div className="pulso-f6-datos" ref={tarjetaRef} data-qa-geometry-group="graficos/f6-datos" data-qa-geometry-contract="intrinsic">
-      <IndiceSecciones tarjeta={tarjetaRef} />
-      <SeccionPlegable seccion="datos">
+      <PestanasSecciones baseId={baseIdSecciones} activa={seccionActiva} onElegir={abrirSeccion}
+        resumenes={{ calculo: resumenDe("calculo"), aspecto: resumenDe("aspecto") }} />
+      <PanelSeccion baseId={baseIdSecciones} seccion="datos" activa={seccionActiva}>
         {esMulti && (
           <div className="pulso-f6-dato">
             <span className="pulso-f6-dato-rotulo">Bloques</span>
@@ -351,9 +361,9 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
           </div>
         )}
         <PublicoGrafico slideId={slideId} slot={slot} valor={valor} />
-      </SeccionPlegable>
+      </PanelSeccion>
       {/* Cálculo: qué se cuenta y cómo (indicador, Two Box, redondeo y diferencias entre grupos). */}
-      <SeccionPlegable seccion="calculo" resumen={resumenDe("calculo")}>
+      <PanelSeccion baseId={baseIdSecciones} seccion="calculo" activa={seccionActiva}>
         {delGrupo("calculo")}
         {campos.some(deLados) && <LadosEscala id={`${slideId}-${slot}-lados`} graficador={valor.graficador} scope={scope} args={args} onCambio={set} respaldo={campos.filter(deLados).map(filaDe)} />}
         <TwoBoxGrafico slideId={slideId} slot={slot} valor={valor} onAbrirBloques={() => abrirEditorAmplio({ tipo: "bloques", slideId, slot })} />
@@ -378,9 +388,9 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
             onQuitarCruce={() => set({ [argCruce]: null })}
           />
         )}
-      </SeccionPlegable>
+      </PanelSeccion>
       {/* Aspecto: orden, cifras, colores y el Word. */}
-      <SeccionPlegable seccion="aspecto" resumen={resumenDe("aspecto")}>
+      <PanelSeccion baseId={baseIdSecciones} seccion="aspecto" activa={seccionActiva}>
         {conOrden && variable && !sinBaseCompartido && (
           <OrdenCategoriasGrafico variable={varCalificada(variable, baseActiva, scope)} graficador={valor.graficador} args={args} scope={scope} onCambio={(o) => set({ orden_categorias: o })} />
         )}
@@ -393,7 +403,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
         <ColoresGrafico slideId={slideId} slot={slot} valor={valor} argsDelRegistro={meta?.args ?? []} />
         <PaletaDelGrafico valor={valor} />
         <EnElWord slideId={slideId} slot={slot} valor={valor} argsDelRegistro={meta?.args ?? []} />
-      </SeccionPlegable>
+      </PanelSeccion>
       {propios.length > 0 && (
         <div className="pulso-f6-dato pulso-f6-alcance-pie" data-qa="ajustes-del-tipo">
           <span className="pulso-f6-dato-rotulo">
@@ -405,6 +415,50 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * G4 (pulido del inspector): un solo nivel para Datos / Cálculo / Aspecto. Pestañas reales (tab y tabpanel) con el
+ * segmentado del kit; la que no tiene contenido para este tipo de gráfico se oculta por CSS (datosGrafico.css, data-ir).
+ * Lo propio de este gráfico en Cálculo o Aspecto se cuenta en su pestaña, como antes en la cabecera plegada (ítem 12).
+ */
+function PestanasSecciones({ baseId, activa, onElegir, resumenes }: {
+  baseId: string;
+  activa: SeccionTarjeta;
+  onElegir: (s: SeccionTarjeta) => void;
+  resumenes: Partial<Record<SeccionTarjeta, ResumenPlegado | null>>;
+}) {
+  return (
+    <div className="pulso-f6-indice-tarjeta">
+      <GlidingTabList activeKey={activa} role="tablist" aria-label="Secciones del gráfico"
+        className="pulso-f6-segmento is-ancho pulso-f6-indice-tarjeta-segmento"
+        data-qa-geometry-group="graficos/f6-indice-tarjeta" data-qa-geometry-contract="equal">
+        {SECCIONES_TARJETA.map((s) => {
+          const resumen = resumenes[s];
+          return (
+            <button key={s} type="button" role="tab" id={`${baseId}-tab-${s}`} aria-controls={`${baseId}-panel-${s}`}
+              aria-selected={activa === s} tabIndex={activa === s ? 0 : -1} data-gliding-key={s} data-ir={s} data-qa-geometry-member=""
+              title={resumen?.detalle} onClick={() => onElegir(s)}>
+              <span className="pulso-f6-segmento-rotulo">{TITULO_GRUPO[s]}</span>
+              {resumen && <><span className="pulso-f6-segmento-propios" aria-hidden="true" /><span className="pulso-sr-only">, {resumen.texto}</span></>}
+            </button>
+          );
+        })}
+      </GlidingTabList>
+    </div>
+  );
+}
+
+function PanelSeccion({ baseId, seccion, activa, children }: { baseId: string; seccion: SeccionTarjeta; activa: SeccionTarjeta; children: ReactNode }) {
+  // Montadas aunque no se vean: los mandos conservan su estado y la pestaña sabe si su sección quedó vacía (`:has`).
+  return (
+    <section className="pulso-f6-grupo is-abierta is-pestana" data-seccion-tarjeta={seccion} role="tabpanel"
+      id={`${baseId}-panel-${seccion}`} aria-labelledby={`${baseId}-tab-${seccion}`} hidden={activa !== seccion}>
+      <div className="pulso-f6-grupo-cuerpo" data-qa-geometry-group="graficos/f6-grupo-cuerpo" data-qa-geometry-contract="intrinsic">
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -546,14 +600,15 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     // Un valor guardado con una opción retirada (6a) se ve como actual y lleva su aviso; al cambiarlo ya no vuelve.
     const idAviso = `${id}-aviso`;
     const describeSelect = [describe, campo.aviso ? idAviso : undefined].filter(Boolean).join(" ") || undefined;
+    const elegida = typeof valor === "string" ? valor : String(arg.default ?? "");
+    const actualSelect = campo.opciones.some((o) => o.value === elegida) ? aValorSelect(elegida) : "";
     return (
       <div className="pulso-f6-dato">
         {etiqueta}
-        <select id={id} className="pulso-f6-input pulso-f6-dato-select" aria-describedby={describeSelect}
-          value={typeof valor === "string" ? valor : String(arg.default ?? "")}
-          onChange={(e) => onCambio(e.target.value)}>
-          {campo.opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        {/* G4 (hallazgo 18): el select del kit (portal con el acento del módulo, búsqueda por tecleo); la descripción de cada
+            opción va dentro del menú. */}
+        <PulsoSelect id={id} size="sm" className="pulso-f6-dato-select" describedBy={describeSelect}
+          value={actualSelect} options={opcionesDelSelect(campo.opciones)} onValueChange={(v) => onCambio(deValorSelect(v))} />
         {campo.aviso && <span id={idAviso} className="pulso-f6-dato-ayuda" role="note">{campo.aviso}</span>}
       </div>
     );

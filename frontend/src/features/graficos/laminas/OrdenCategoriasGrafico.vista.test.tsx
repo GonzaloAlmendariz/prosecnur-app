@@ -55,7 +55,7 @@ describe("Orden: vista previa y paso a «A mano»", () => {
     expect(cambios).toEqual([{ modo: "instrumento", lista: [], invertir: false }]);
   });
   it("bajar una fila en Recetario pasa a «A mano» desde el orden visible", () => {
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Bajar “Beta”"]')!.click());
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label=\'Bajar "Beta"\']')!.click());
     expect(cambios).toEqual([{ modo: "personalizado", lista: ["1", "2", "3"], invertir: false }]);
   });
   it("R6-5: con «A mano» invertida la nota sigue montada durante la vista previa (la lista no sube)", () => {

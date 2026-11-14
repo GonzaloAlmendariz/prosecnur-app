@@ -186,7 +186,7 @@ function NotaAviso({ nota, id }: { nota: NotaOrden; id?: string }) {
 
 function EstadoDatos({ estado }: { estado: ReturnType<typeof useCategoriasGrafico> }) {
   if (estado.fase === "cargando") {
-    return <CargaDeBloque label="Leyendo las categorías de la pregunta…" />;
+    return <CargaDeBloque label="Leyendo las categorías de la pregunta" />;
   }
   if (estado.fase === "sin_lista") {
     return <span className="pulso-f6-orden-estado" role="status">Esta pregunta no tiene lista de opciones: no hay categorías que ordenar.</span>;
@@ -229,7 +229,7 @@ function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, 
     if (hasta < 0 || hasta >= lista.length || desde === hasta) return;
     const codigo = lista[desde];
     onLista(mover(lista, desde, hasta));
-    setAnuncio(`“${etiqueta.get(codigo) ?? codigo}” en la posición ${hasta + 1} de ${formatoConteo(lista.length)}.`);
+    setAnuncio(`"${etiqueta.get(codigo) ?? codigo}" en la posición ${hasta + 1} de ${formatoConteo(lista.length)}.`);
     if (!enfocar) return;
     requestAnimationFrame(() => {
       const item = items.current.get(codigo);
@@ -283,10 +283,10 @@ function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, 
               </span>
               {pct && <span className={`pulso-f6-cifra-pct${cifras?.vigente ? "" : " is-anterior"}`} data-qa="cifra-orden">{pct}</span>}
               {!pct && enOtros.has(codigo) && <span className={`pulso-f6-cifra-pct${cifras?.vigente ? "" : " is-anterior"}`} data-qa="orden-en-otros">{EN_OTROS}</span>}
-              <PulsoButton variant="icon" tone="quiet" size="sm" {...{ [ATRIBUTO_ACCION_ORDEN]: "subir" }} aria-label={`Subir “${texto}”`} disabled={i === 0} onClick={() => moverA(i, i - 1, "subir")}>
+              <PulsoButton variant="icon" tone="quiet" size="sm" {...{ [ATRIBUTO_ACCION_ORDEN]: "subir" }} aria-label={`Subir "${texto}"`} disabled={i === 0} onClick={() => moverA(i, i - 1, "subir")}>
                 <ArrowUp aria-hidden="true" />
               </PulsoButton>
-              <PulsoButton variant="icon" tone="quiet" size="sm" {...{ [ATRIBUTO_ACCION_ORDEN]: "bajar" }} aria-label={`Bajar “${texto}”`} disabled={i === lista.length - 1} onClick={() => moverA(i, i + 1, "bajar")}>
+              <PulsoButton variant="icon" tone="quiet" size="sm" {...{ [ATRIBUTO_ACCION_ORDEN]: "bajar" }} aria-label={`Bajar "${texto}"`} disabled={i === lista.length - 1} onClick={() => moverA(i, i + 1, "bajar")}>
                 <ArrowDown aria-hidden="true" />
               </PulsoButton>
             </li>

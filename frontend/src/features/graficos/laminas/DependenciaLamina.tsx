@@ -5,6 +5,7 @@
 
 import { useId } from "react";
 import { Switch } from "../../../components/Switch";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import type { GraficadorRef, Slide } from "../../../api/graficos";
 import { leerSlideMeta } from "../slideMeta";
 import { usePlanStore } from "../store";
@@ -19,6 +20,9 @@ export const LAMINAS_CON_DEPENDENCIA: Readonly<Record<string, readonly [string, 
   p_slide_2_graficos_vertical: ["superior", "inferior"],
 };
 const NOMBRE: Readonly<Record<string, string>> = { izquierda: "de la izquierda", derecha: "de la derecha", superior: "de arriba", inferior: "de abajo" };
+
+/** Valor del select para "sin dependencia" (Radix reserva la cadena vacía). */
+const SIN_DEPENDENCIA = "__no";
 
 export type Dependencia = { de: string; habilita: string[]; frase?: string; rotulo?: string };
 
@@ -36,7 +40,8 @@ export function dependenciaDe(slide: Pick<Slide, "tipo" | "payload">): (Dependen
 
 /** Quiénes forman la base del dependiente si nadie lo escribió, como la lámina (`.lam_filtro_sub_base`): «que respondieron «Sí»». */
 export function quienesPorDefecto(habilita: readonly string[]): string {
-  return `que respondieron ${habilita.map((h) => `“${h}”`).join(habilita.length > 2 ? ", " : " o ") || "…"}`;
+  if (habilita.length === 0) return "que respondieron";
+  return `que respondieron ${habilita.map((h) => `"${h}"`).join(habilita.length > 2 ? ", " : " o ")}`;
 }
 
 export function DependenciaLamina({ slide }: { slide: Slide }) {
@@ -80,20 +85,22 @@ export function DependenciaLamina({ slide }: { slide: Slide }) {
   return (
     <section data-qa="dependencia-lamina" aria-labelledby={id}>
       <h3 className="pulso-f6-subtitulo pulso-f6-inspector-apartado" id={id}>Dependencia</h3>
-      <div className="pulso-f6-dato">
+      {/* G4: apilado, para que la opción elegida ("El gráfico de abajo depende del de arriba") se lea entera. */}
+      <div className="pulso-f6-dato is-apilado">
         <label className="pulso-f6-dato-rotulo" htmlFor={`${id}-sel`}>Un gráfico depende del otro</label>
-        <select id={`${id}-sel`} className="pulso-f6-input pulso-f6-dato-select" value={dep?.de ?? ""}
-          onChange={(e) => guardar(e.target.value ? { de: e.target.value, habilita: [] } : null)}>
-          <option value="">No</option>
-          <option value={a}>El gráfico {NOMBRE[b]} depende del {NOMBRE[a]}</option>
-          <option value={b}>El gráfico {NOMBRE[a]} depende del {NOMBRE[b]}</option>
-        </select>
+        <PulsoSelect id={`${id}-sel`} size="sm" className="pulso-f6-dato-select" value={dep?.de ?? SIN_DEPENDENCIA}
+          onValueChange={(v) => guardar(v === SIN_DEPENDENCIA ? null : { de: v, habilita: [] })}
+          options={[
+            { value: SIN_DEPENDENCIA, label: "No" },
+            { value: a, label: `El gráfico ${NOMBRE[b]} depende del ${NOMBRE[a]}` },
+            { value: b, label: `El gráfico ${NOMBRE[a]} depende del ${NOMBRE[b]}` },
+          ]} />
       </div>
       {propuesta && !mismaPropuesta && (
         <div className="pulso-f6-dato is-apilado" data-qa="dependencia-propuesta">
           <span className="pulso-f6-dato-ayuda" role="note">
             Según el formulario, el gráfico {NOMBRE[ranuras.find((r) => r !== propuesta.de) as string]} sólo lo responden quienes
-            eligieron {propuesta.habilita.map((r) => `“${r}”`).join(", ")} en el {NOMBRE[propuesta.de]}.
+            eligieron {propuesta.habilita.map((r) => `"${r}"`).join(", ")} en el {NOMBRE[propuesta.de]}.
           </span>
           <PulsoButton variant="ghost" size="sm" onClick={() => guardar(propuesta)}>Usar</PulsoButton>
         </div>

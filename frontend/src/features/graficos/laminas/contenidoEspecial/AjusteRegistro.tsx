@@ -4,7 +4,8 @@
 // (ADR 0135 §8), no en un párrafo debajo.
 
 import { useId } from "react";
-import type { ArgMetadata } from "../../../../api/graficos";
+import type { ArgChoice, ArgMetadata } from "../../../../api/graficos";
+import { PulsoSelect, type PulsoSelectOption } from "../../../../components/PulsoSelect";
 import { Switch } from "../../../../components/Switch";
 import { AyudaGlobo } from "../AyudaGlobo";
 import { ListaPreguntas } from "../ListaPreguntas";
@@ -20,6 +21,33 @@ type Props = {
   onCambio: (v: unknown) => void;
 };
 
+/** Valor con el que va al select del kit la opción vacía: Radix reserva la cadena vacía para "sin selección". */
+export const OPCION_VACIA = "__vacio";
+export const aValorSelect = (v: string): string => (v === "" ? OPCION_VACIA : v);
+export const deValorSelect = (v: string): string => (v === OPCION_VACIA ? "" : v);
+
+/**
+ * Las opciones de un arg del registro para el select del kit (G4, hallazgo 18). La descripción de la opción (`hint`) va
+ * debajo de su nombre dentro del menú; en el disparador sólo se ve el nombre (datosGrafico.css, .pulso-f6-opcion).
+ */
+export function opcionesDelSelect(choices: readonly ArgChoice[]): PulsoSelectOption[] {
+  return choices.map((o) => {
+    const detalle = o.hint?.trim();
+    return {
+      value: aValorSelect(o.value),
+      textValue: o.label,
+      label: detalle
+        ? (
+          <span className="pulso-f6-opcion">
+            <span className="pulso-f6-opcion-rotulo">{o.label}</span>
+            <span className="pulso-f6-opcion-detalle">{detalle}</span>
+          </span>
+        )
+        : o.label,
+    };
+  });
+}
+
 /** ¿AjusteRegistro sabe pintar este tipo? */
 export const TIPOS_AJUSTE_REGISTRO: ReadonlySet<string> = new Set(["choice", "number", "bool", "variables_list"]);
 
@@ -34,10 +62,9 @@ export function AjusteRegistro({ arg: a, valor, efectivo, onCambio }: Props) {
       return (
         <div className="pulso-f6-dato is-apilado" data-campo={a.name}>
           <label className="pulso-f6-dato-rotulo" htmlFor={id}>{a.label}{ayuda}</label>
-          <select id={id} className="pulso-f6-input" value={String(efectivo ?? "")} aria-describedby={describe}
-            onChange={(e) => onCambio(e.target.value)}>
-            {opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <PulsoSelect id={id} size="sm" className="pulso-f6-dato-select" describedBy={describe}
+            value={opciones.some((o) => o.value === String(efectivo ?? "")) ? aValorSelect(String(efectivo ?? "")) : ""}
+            options={opcionesDelSelect(opciones)} onValueChange={(v) => onCambio(deValorSelect(v))} />
         </div>
       );
     }

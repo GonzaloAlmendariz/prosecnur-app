@@ -29,7 +29,9 @@ function montar(valor: unknown) {
 }
 const botones = () => [...host.querySelectorAll("button")];
 const ficha = (texto: string, fila = 0) =>
-  [...host.querySelectorAll(".pulso-f6-criterio")][fila].querySelector<HTMLButtonElement>(`button[title="${texto}"], button[title*="${texto}"]`);
+  // Por el atributo leído y no por selector: el title lleva comillas rectas, que el selector de happy-dom no escapa.
+  [...[...host.querySelectorAll(".pulso-f6-criterio")][fila].querySelectorAll<HTMLButtonElement>("button[title]")]
+    .find((b) => (b.getAttribute("title") ?? "").includes(texto)) ?? null;
 const pulsar = (b: Element | null | undefined) => act(() => { (b as HTMLButtonElement).click(); });
 const escribir = (input: HTMLInputElement, texto: string) => act(() => {
   const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
@@ -67,7 +69,7 @@ describe("AgruparLista", () => {
   it("una pregunta que ya suma en otra fila no se puede marcar en la segunda", () => {
     montar({ Callao: ["A6_2"] });
     pulsar(botones().find((b) => b.textContent?.includes("Agregar fila agrupada")));
-    const ocupada = ficha("Ya suma en “Callao”", 1);
+    const ocupada = ficha('Ya suma en "Callao"', 1);
     expect(ocupada?.getAttribute("aria-disabled")).toBe("true");
     pulsar(ocupada);
     expect(escrito).toEqual([]);

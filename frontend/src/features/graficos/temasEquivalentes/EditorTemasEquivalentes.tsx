@@ -8,6 +8,7 @@ import { ordenEfectivo, resumenOrdenSerie } from "../../carga/armonizacionModel"
 import { nombrePublico, type TemaPublicos } from "../multiapiladas/temasPublicos";
 import { TemasPorPublico } from "../multiapiladas/TemasPorPublico";
 import { useVariables } from "../useVariables";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import { AyudaGlobo } from "../laminas/AyudaGlobo";
 import { ExplicaTemas, type TipoTemas } from "./ExplicaTemas";
 import {
@@ -27,7 +28,8 @@ type Props = {
 };
 
 const ORDINAL_PUBLICO: readonly string[] = ["Primero", "Segundo", "Tercero", "Cuarto"];
-const ORDINAL_OPCION: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto"];
+/** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
+const SIN_PUBLICO = "__ninguno";
 
 const nuevoTema = (n: number): TemaPublicos => ({ key: `tema_${n}`, title: "", vars: [] });
 
@@ -106,10 +108,14 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
             {Array.from({ length: casillas }, (_, k) => (
               <label key={k} data-qa-geometry-member>
                 {ORDINAL_PUBLICO[k]}
-                <select className="pulso-f6-input pulso-f6-dato-select" value={basesBrecha[k] ?? ""} onChange={(e) => elegirBase(k, e.target.value)}>
-                  <option value="">{k < 2 ? `${ORDINAL_OPCION[k]} público…` : `${ORDINAL_OPCION[k]} público (opcional)…`}</option>
-                  {basesEstudio.map((b) => <option key={b} value={b}>{nombrePublico(b)}</option>)}
-                </select>
+                {/* G4 (hallazgo 18): el select del kit; la tercera y la cuarta casilla se vacían con "Ninguno". */}
+                <PulsoSelect size="sm" className="pulso-f6-dato-select" value={basesBrecha[k] ?? ""}
+                  placeholder={k < 2 ? "Elige un público" : "Opcional"}
+                  onValueChange={(v) => elegirBase(k, v === SIN_PUBLICO ? "" : v)}
+                  options={[
+                    ...(k >= 2 && basesBrecha[k] ? [{ value: SIN_PUBLICO, label: "Ninguno" }] : []),
+                    ...basesEstudio.map((b) => ({ value: b, label: nombrePublico(b) })),
+                  ]} />
               </label>
             ))}
           </div>

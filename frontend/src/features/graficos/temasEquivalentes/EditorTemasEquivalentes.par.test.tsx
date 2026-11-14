@@ -18,6 +18,20 @@ vi.mock("./useEquivalenciasDeTemas", async () => {
   return { useEquivalenciasDeTemas: () => ({ matriz: SIN_MATRIZ, bases: [], periodos: [] }) };
 });
 
+// G4 (hallazgo 18): las casillas son el select del kit (Radix, que happy-dom no abre). Aquí se sustituye por un <select>
+// nativo con las mismas opciones: lo que se prueba es qué ofrece cada casilla y qué guarda al elegir.
+vi.mock("../../../components/PulsoSelect", () => ({
+  PulsoSelect: ({ value, onValueChange, options, placeholder }: {
+    value: string | undefined; onValueChange: (v: string) => void; placeholder?: string;
+    options: { value: string; label: unknown; textValue?: string }[];
+  }) => (
+    <select data-pulso-select value={value ?? ""} onChange={(e) => onValueChange(e.target.value)}>
+      <option value="" disabled>{placeholder}</option>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.textValue ?? String(o.label)}</option>)}
+    </select>
+  ),
+}));
+
 import { EditorTemasEquivalentes } from "./EditorTemasEquivalentes";
 
 let host: HTMLDivElement;
@@ -42,7 +56,9 @@ afterEach(() => {
   host.remove();
 });
 
-const selects = () => [...host.querySelectorAll<HTMLSelectElement>(".pulso-teq-bases select")];
+const selects = () => [...host.querySelectorAll<HTMLSelectElement>(".pulso-teq-bases select[data-pulso-select]")];
+/** El valor de la opción "Ninguno", que vacía una casilla opcional. */
+const ninguno = (sel: HTMLSelectElement | undefined) => [...(sel?.options ?? [])].find((o) => o.text === "Ninguno")?.value ?? "no-hay-ninguno";
 const elegir = (sel: HTMLSelectElement | undefined, valor: string) => {
   expect(sel).toBeTruthy();
   act(() => {
@@ -76,7 +92,9 @@ describe("Públicos que se comparan", () => {
     act(() => root.render(<Tarjeta inicial={{ estilo: "resumen" }} />));
     expect(selects().map((s) => s.value)).toEqual(["", "", ""]);
     expect(host.textContent).toContain("Elige de dos a cuatro públicos que se comparan.");
-    expect([...selects()[2]!.options].map((o) => o.text)[0]).toBe("Tercer público (opcional)…");
+    expect([...selects()[2]!.options].map((o) => o.text)[0]).toBe("Opcional");
+    // Vacía no ofrece "Ninguno": ya está vacía.
+    expect([...selects()[2]!.options].map((o) => o.text)).not.toContain("Ninguno");
   });
 
   it("el analista puede elegir un par o los tres", () => {
@@ -90,7 +108,9 @@ describe("Públicos que se comparan", () => {
     expect(selects().map((s) => s.value)).toEqual(["docentes", "estudiantes", "administrativos"]);
     expect(host.textContent).not.toContain("Elige de dos a cuatro");
     // Vaciar la tercera vuelve al par.
-    elegir(selects()[2], "");
+    expect([...selects()[0]!.options].map((o) => o.text)).not.toContain("Ninguno");
+    expect(ninguno(selects()[2])).toBe("__ninguno");
+    elegir(selects()[2], ninguno(selects()[2]));
     expect(patches.at(-1)).toEqual({ bases: ["docentes", "estudiantes"] });
   });
 

@@ -32,3 +32,17 @@ describe("DependenciaLamina · rótulo junto a la barra", () => {
     expect(pintar(lamina({ de: "superior", habilita: ["Sí"] }, "p_barras_agrupadas"))).not.toContain("Rótulo junto a la barra");
   });
 });
+
+describe("DependenciaLamina · select del kit (G4, hallazgo 18)", () => {
+  it("el mando es el combobox del kit con la dependencia elegida, sin <select> visible", () => {
+    const html = pintar(lamina({ de: "superior", habilita: ["Sí"] }));
+    expect(html).toMatch(/<button[^>]*role="combobox"[^>]*class="pulso-select-trigger pulso-select-trigger--sm pulso-f6-dato-select"/);
+    expect(html).toContain("El gráfico de abajo depende del de arriba");
+    expect(html).not.toMatch(/<select(?![^>]*aria-hidden="true")/);
+    expect(pintar(lamina({}))).toMatch(/role="combobox"[\s\S]*?<span[^>]*>No<\/span>/);
+  });
+  it("la propuesta del formulario cita las respuestas con comillas rectas", async () => {
+    const { quienesPorDefecto } = await import("./DependenciaLamina");
+    expect(quienesPorDefecto(["Sí", "No"])).toBe('que respondieron "Sí" o "No"');
+  });
+});

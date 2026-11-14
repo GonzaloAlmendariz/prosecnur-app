@@ -5,6 +5,7 @@ import { useId } from "react";
 import { leerModoInforme, leerModoLamina, MODOS_MULTI_INFORME, MODOS_MULTI_LAMINA, rotuloHeredado } from "../../word/modeloMultiWord";
 import type { ArgMetadata, GraficadorRef } from "../../../../api/graficos";
 import { Switch } from "../../../../components/Switch";
+import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { AyudaGlobo } from "../AyudaGlobo";
 import { BarraExtraControl } from "../../BarraExtraControl";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../../store";
@@ -22,6 +23,9 @@ import { leerTablaWord, aplicaTablaWord, NOTA_TABLA_WORD, patchTablaWord, tablaW
 import { leerTwoBox } from "./twoBox";
 import { leerBarraExtraWord, NOTA_WORD_IGUAL, NOTA_WORD_PROPIA, patchBarraExtraWord } from "./twoBoxWord";
 import "./tarjetaGrafico.css";
+
+/** Valor del select para seguir al informe (Radix reserva la cadena vacía). */
+const COMO_EL_INFORME = "__informe";
 
 type Props = { slideId: string; slot: string; valor: GraficadorRef; argsDelRegistro: readonly ArgMetadata[] };
 
@@ -88,11 +92,13 @@ export function EnElWord({ slideId, slot, valor, argsDelRegistro }: Props) {
             <AyudaGlobo id={`${id}-multi-ayuda`} rotulo="Cómo sale en el Word"
               detalle={`${MODOS_MULTI_INFORME.find((m) => m.clave === modoEfectivo)?.detalle ?? ""} Solo cambia el Word; la lámina del PPT no se toca.`.trim()} />
           </label>
-          <select id={`${id}-multi`} className="pulso-f6-input" value={leerModoLamina(args)} aria-describedby={`${id}-multi-ayuda`}
-            onChange={(e) => set({ word_multiapiladas: e.target.value || null })}>
-            <option value="">Como el informe ({rotuloHeredado(leerModoInforme(wPresets as Record<string, Record<string, unknown>>))})</option>
-            {MODOS_MULTI_LAMINA.map((m) => <option key={m.clave} value={m.clave}>{m.rotulo}</option>)}
-          </select>
+          <PulsoSelect id={`${id}-multi`} size="sm" className="pulso-f6-dato-select" describedBy={`${id}-multi-ayuda`}
+            value={leerModoLamina(args) || COMO_EL_INFORME}
+            onValueChange={(v) => set({ word_multiapiladas: v === COMO_EL_INFORME ? null : v })}
+            options={[
+              { value: COMO_EL_INFORME, label: `Como el informe (${rotuloHeredado(leerModoInforme(wPresets as Record<string, Record<string, unknown>>))})` },
+              ...MODOS_MULTI_LAMINA.map((m) => ({ value: m.clave, label: m.rotulo })),
+            ]} />
           {(modoEfectivo === "un_grafico" || modoEfectivo === "mismo_actor_escala" || modoEfectivo === "un_grafico_mismo_publico") && (
             <>
               <label className="pulso-f6-dato-rotulo" htmlFor={`${id}-titfig`}>

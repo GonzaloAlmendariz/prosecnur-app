@@ -6,7 +6,6 @@ import { useId } from "react";
 import { Lock } from "../../../vendor/lucide-react";
 import type { Slide } from "../../../api/graficos";
 import { ComposicionLamina } from "../iconos/ComposicionLamina";
-import { ESTANDAR_LAMINAS } from "../iconos/estandarLaminas.generated";
 import { composicionDe } from "../iconos/composicion";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../store";
 import { useGraficosRegistry } from "../useGraficosRegistry";
@@ -41,7 +40,6 @@ export function SeccionComposicion({ slide, lamina, ranura }: Props) {
   const fueraDeOpciones = variantes !== null && variante !== null && !variantes.opciones.some((o) => o.valor === variante);
   const disposicion = disposicionDe(slide);
   const comp = composicionDe(slide.tipo, slots, disposicion);
-  const uso = comp.base ? ESTANDAR_LAMINAS[comp.base]?.uso : undefined;
 
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-composicion" data-qa-geometry-contract="intrinsic">
@@ -65,7 +63,8 @@ export function SeccionComposicion({ slide, lamina, ranura }: Props) {
             ? `${rotuloRanuras(slide.tipo)}, ${lamina.ranurasLlenas} con contenido`
             : rolSinGraficos(slide.tipo)}
         </span>
-        {uso && <span>{uso}.</span>}
+        {/* G4 (hallazgo 17): sin la frase de uso del estándar ("La lámina estándar: una pregunta, un gráfico."); el tipo y sus
+            ranuras ya lo dicen. */}
         {comp.fuente === "derivada" && <span>Composición antigua: ya no se ofrece al insertar, pero sigue saliendo así.</span>}
       </div>
 

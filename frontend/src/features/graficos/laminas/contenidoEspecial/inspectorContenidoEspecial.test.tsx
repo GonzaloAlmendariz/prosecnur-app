@@ -88,7 +88,8 @@ describe("Inspector › Contenido especial", () => {
     expect(html).toContain("Sin ícono");
     expect(html).toMatch(/aria-label="Diana" checked=""/);
     expect(html).not.toMatch(/aria-label="Casa" checked=""/);
-    expect(html).toContain("Sale “Diana”.");
+    // G4 (hallazgo 23): comillas rectas (en el HTML estático salen escapadas).
+    expect(html).toContain("Sale &quot;Diana&quot;.");
     expect(html).toContain('src="/api/files/f1"');
     expect(html).not.toContain("El actual");
     expect(html).not.toContain("todavía no está en Láminas");

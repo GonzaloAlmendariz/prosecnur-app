@@ -27,10 +27,13 @@ import { AyudaGlobo } from "../AyudaGlobo";
 import { SeparadorEntreFilas } from "./SeparadorEntreFilas";
 import { conSeparador, separadoresDe } from "./separadoresFilas";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { PulsoSelect } from "../../../../components/PulsoSelect";
 
 type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void };
 
 const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto"];
+/** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
+const SIN_GRUPO = "__ninguno";
 
 const esSelectOne = (tipo: string) => /^select_one/.test(tipo) || tipo === "so";
 
@@ -98,7 +101,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           <div className="pulso-f6-dato is-apilado" data-campo="cruce">
             <span className="pulso-f6-dato-rotulo">{resumen ? "Dividir por" : "Grupos de"}</span>
             <div className="pulso-f6-dato-control">
-              <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Elige la pregunta (ej. sexo)…"
+              <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Elige la pregunta (ej. sexo)"
                               onChange={elegirCruce} />
             </div>
           </div>
@@ -111,11 +114,14 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
               </span>
               <div className="pulso-f6-brecha-grupos" data-grupos={casillas.length}>
                 {casillas.map((g, k) => (
-                  <select key={k} className="pulso-f6-dato-select" aria-label={ORDINAL[k] ? `${ORDINAL[k]} grupo` : `Grupo ${k + 1}`}
-                          value={g} onChange={(e) => onCambio(conGrupo(args, k, e.target.value))}>
-                    <option value="">{k < 2 ? `${ORDINAL[k]} grupo…` : `${ORDINAL[k] ?? "Otro"} grupo (opcional)…`}</option>
-                    {opcionesDeGrupo(opcionesCruce, args, k).map((o) => <option key={o.codigo} value={o.codigo}>{o.etiqueta}</option>)}
-                  </select>
+                  // G4 (hallazgo 18): el select del kit. La tercera y la cuarta casilla son opcionales: "Ninguno" las vacía.
+                  <PulsoSelect key={k} size="sm" className="pulso-f6-dato-select" ariaLabel={ORDINAL[k] ? `${ORDINAL[k]} grupo` : `Grupo ${k + 1}`}
+                    value={g} placeholder={k < 2 ? `${ORDINAL[k]} grupo` : `${ORDINAL[k] ?? "Otro"} grupo (opcional)`}
+                    onValueChange={(v) => onCambio(conGrupo(args, k, v === SIN_GRUPO ? "" : v))}
+                    options={[
+                      ...(k >= 2 && g ? [{ value: SIN_GRUPO, label: "Ninguno" }] : []),
+                      ...opcionesDeGrupo(opcionesCruce, args, k).map((o) => ({ value: o.codigo, label: o.etiqueta })),
+                    ]} />
                 ))}
               </div>
             </div>
@@ -155,7 +161,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
                 ))}
               </ul>
               <div className="pulso-f6-dato-control">
-                <VariablePicker value={null} allowEmpty filter={esSelectOne} placeholder="Agregar pregunta…"
+                <VariablePicker value={null} allowEmpty filter={esSelectOne} placeholder="Agregar pregunta"
                                 onChange={(v) => v && onCambio(conPreguntas(variables, [...preguntas, v]))} />
               </div>
               {separadores.size > 0 && preguntas.length > 1 && (

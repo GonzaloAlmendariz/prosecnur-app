@@ -4,6 +4,7 @@
 
 import { useId } from "react";
 import { Switch } from "../../../components/Switch";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import type { GraficadorRef, Slide } from "../../../api/graficos";
 import { leerSlideMeta } from "../slideMeta";
 import { usePlanStore } from "../store";
@@ -15,6 +16,9 @@ import {
 import { proponerDependencia } from "./propuestaDependencia";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ChipSeleccion } from "../../../components/ChipSeleccion";
+
+/** Valor del select para "sin pregunta filtro" (Radix reserva la cadena vacía). */
+const SIN_FILTRO = "__ninguna";
 
 export function DependenciaTresLamina({ slide }: { slide: Slide }) {
   const id = useId();
@@ -48,17 +52,15 @@ export function DependenciaTresLamina({ slide }: { slide: Slide }) {
       <h3 className="pulso-f6-subtitulo pulso-f6-inspector-apartado" id={id}>Dependencia</h3>
       <div className="pulso-f6-dato">
         <label className="pulso-f6-dato-rotulo" htmlFor={`${id}-sel`}>Pregunta filtro</label>
-        <select id={`${id}-sel`} className="pulso-f6-input pulso-f6-dato-select" value={dep?.de ?? ""}
-          onChange={(e) => guardar(e.target.value ? { de: e.target.value, habilita: {} } : null)}>
-          <option value="">Ninguna</option>
-          {ranuras.map((r) => <option key={r} value={r}>El gráfico {NOMBRE_RANURA[r]}</option>)}
-        </select>
+        <PulsoSelect id={`${id}-sel`} size="sm" className="pulso-f6-dato-select" value={dep?.de ?? SIN_FILTRO}
+          onValueChange={(v) => guardar(v === SIN_FILTRO ? null : { de: v, habilita: {} })}
+          options={[{ value: SIN_FILTRO, label: "Ninguna" }, ...ranuras.map((r) => ({ value: r, label: `El gráfico ${NOMBRE_RANURA[r]}` }))]} />
       </div>
       {propuesta && dep && !igual(propuesta, dep) && (
         <div className="pulso-f6-dato is-apilado" data-qa="dependencia-propuesta">
           <span className="pulso-f6-dato-ayuda" role="note">
             {Object.entries(propuesta.habilita).map(([r, h]) =>
-              `El gráfico ${NOMBRE_RANURA[r]} sólo lo responden quienes eligieron ${h.map((x) => `“${x}”`).join(", ")}.`).join(" ")}
+              `El gráfico ${NOMBRE_RANURA[r]} sólo lo responden quienes eligieron ${h.map((x) => `"${x}"`).join(", ")}.`).join(" ")}
           </span>
           <PulsoButton variant="ghost" size="sm" onClick={() => guardar(propuesta)}>Usar</PulsoButton>
         </div>

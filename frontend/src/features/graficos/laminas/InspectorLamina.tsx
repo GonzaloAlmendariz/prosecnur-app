@@ -87,12 +87,15 @@ export function InspectorLamina({
 
   return (
     <aside id="pulso-f6-inspector" className="pulso-f6-inspector" aria-label="Ajustes de la lámina">
-      {/* Acabado W2-A: la cabecera de toda superficie con X es CabeceraPanel. «Cambiar lámina» se distingue del «Cambiar»
+      {/* G4 (hallazgo 17): el título es el de la lámina (o, sin él, el nombre de su tipo), como en la Estructura; el tipo
+          se lee en Composición.
+          Acabado W2-A: la cabecera de toda superficie con X es CabeceraPanel. "Cambiar lámina" se distingue del "Cambiar"
           del gráfico por su rótulo; la X cierra el panel y devuelve el foco a «Ajustes» (useSideoverModal). */}
       <CabeceraPanel
         className="pulso-f6-inspector-cabecera"
         tituloId="pulso-f6-inspector-titulo"
-        titulo={`Lámina ${lamina.posicion}: ${lamina.tipoLabel}`}
+        titulo={`Lámina ${lamina.posicion}: ${lamina.titulo}`}
+        data-titulo-mayusculas={tituloEnMayusculas(lamina.titulo) ? "" : undefined}
         subtitulo={conGraficos ? (lamina.antetituloHeredado ? `Capítulo: ${lamina.antetituloHeredado}` : "Sin capítulo") : rolDeEstructura(slide.tipo)}
         icono={<IconoTipo clase="lamina" tipo={slide.tipo} size={16} />}
         acciones={(
@@ -152,6 +155,14 @@ export function InspectorLamina({
       </div>
     </aside>
   );
+}
+
+/**
+ * G4 (pulido): el título se muestra tal como lo escribió el estudio; si viene todo en mayúsculas, la cabecera lo pinta en
+ * una tipografía más liviana (inspectorLamina.css) para que no grite. No se transforma el texto.
+ */
+export function tituloEnMayusculas(t: string): boolean {
+  return /\p{L}/u.test(t) && t === t.toLocaleUpperCase("es") && t !== t.toLocaleLowerCase("es");
 }
 
 function SeccionGraficos({ slide, slots, ranura, onRanura, onCambiarGrafico }: {
