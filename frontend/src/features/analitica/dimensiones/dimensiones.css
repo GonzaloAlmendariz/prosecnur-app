@@ -389,3 +389,428 @@
 .dimensiones-bloque[data-foco] .dimensiones-fila--bloque {
   background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 80%, var(--pulso-surface));
 }
+
+/* ---------- Asistente de cinco pasos ----------
+   El Panel que lo envuelve (DimensionesPane) cede su marco: el asistente es el
+   stepper del kit, los contenedores de la mesa (PanelDeMesa) de cada paso y un
+   pie con Atrás y Continuar. Cada contenedor es dueño de su scroll; la página no
+   se desplaza. */
+
+.pulso-panel.dimensiones-asistente:has(> .dimensiones-wizard) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dimensiones-wizard {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+  min-height: 0;
+}
+
+.dimensiones-wizard > .pulso-stage-stepper {
+  flex: none;
+  align-self: stretch;
+}
+
+.dimensiones-wizard-paso {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-5);
+  min-width: 0;
+  min-height: 0;
+}
+
+.dimensiones-wizard-paso[data-columnas="2"] {
+  grid-template-columns: var(--dimensiones-lado, 340px) minmax(0, 1fr);
+}
+
+.pulso-panel.dimensiones-asistente-pie {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+}
+
+.dimensiones-asistente-pie-aviso {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.dimensiones-asistente-pie-aviso[data-tono="error"] {
+  color: var(--pulso-danger-fg);
+}
+
+.dimensiones-asistente-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+}
+
+.dimensiones-asistente-nota {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.5;
+}
+
+.dimensiones-asistente-nota b {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Paso 1: dos opciones pares. */
+.dimensiones-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-4);
+  align-content: start;
+  padding: var(--pulso-space-5);
+}
+
+.pulso-panel.dimensiones-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-5);
+}
+
+.dimensiones-opcion-tesela {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  margin-block-end: var(--pulso-space-1);
+  border-radius: 10px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.dimensiones-opcion h3 {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+}
+
+.dimensiones-opcion p {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+}
+
+.dimensiones-opcion .pulso-button {
+  margin-block-start: var(--pulso-space-2);
+}
+
+/* Paso 2: listas de escala y la lista elegida. */
+.dimensiones-listas-buscador {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-block-end: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.dimensiones-listas-buscador .pulso-input {
+  inline-size: 100%;
+}
+
+.dimensiones-listas-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-2) var(--pulso-space-4);
+}
+
+.dimensiones-listas-cuerpo > .dimensiones-asistente-nota {
+  padding-inline: var(--pulso-space-3);
+}
+
+.dimensiones-listas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dimensiones-lista-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  padding-inline-end: var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.dimensiones-lista-fila:hover {
+  background: var(--pulso-surface-2);
+}
+
+.dimensiones-lista-fila[data-elegida] {
+  background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 80%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-primary-border));
+}
+
+.dimensiones-lista-fila > .pulso-switch {
+  flex: none;
+}
+
+.dimensiones-lista-elegir.pulso-button,
+.dimensiones-lista-elegir {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  border-radius: var(--pulso-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dimensiones-lista-elegir:focus-visible {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: -2px;
+}
+
+.dimensiones-lista-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+  min-width: 0;
+}
+
+.dimensiones-lista-nombre b {
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dimensiones-lista-etiqueta {
+  padding: 0 var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.6;
+}
+
+.dimensiones-lista-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.dimensiones-lista-datos code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Paso 3: preguntas sin bloque y bloques. */
+.dimensiones-preguntas-sueltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.dimensiones-bloques {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--pulso-space-3);
+  align-items: start;
+}
+
+/* Paso 4: cada índice con su nombre y los bloques que promedia. */
+.dimensiones-indices-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-panel.dimensiones-indice-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: var(--pulso-space-4);
+}
+
+.dimensiones-indice-editor-cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.dimensiones-indice-editor-cabeza .pulso-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.dimensiones-indice-editor-cabeza > span {
+  flex: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.dimensiones-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Paso 5: el árbol y el detalle de lo que se calcula. */
+.pulso-panel.dimensiones-arbol {
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-5);
+}
+
+.dimensiones-arbol-svg {
+  display: block;
+  max-inline-size: 720px;
+  font-family: inherit;
+}
+
+.dimensiones-revision-seccion {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
+}
+
+.dimensiones-revision-seccion > h3 {
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-5);
+  border-block-end: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.dimensiones-revision-seccion .dimensiones-tabla > .dimensiones-fila:last-child,
+.dimensiones-revision-seccion .dimensiones-tabla > :last-child > .dimensiones-fila:last-child {
+  border-block-end: 0;
+}
+
+.dimensiones-revision-seccion .dimensiones-chips li {
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.dimensiones-reglas--revision {
+  padding: 0 var(--pulso-space-5);
+}
+
+/* Entrada escalonada (entradaEscalonada.ts): solo las primeras filas, desde
+   opacidad 0.5 para que nada quede en blanco mientras espera, hasta 90 ms. */
+@keyframes dimensiones-entra-kf {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+}
+
+.dimensiones-entra[data-orden] {
+  animation: dimensiones-entra-kf var(--motion-dur-fast) var(--motion-ease-out) backwards;
+}
+
+.dimensiones-entra[data-orden="1"] { animation-delay: 30ms; }
+.dimensiones-entra[data-orden="2"] { animation-delay: 60ms; }
+.dimensiones-entra[data-orden="3"] { animation-delay: 90ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dimensiones-entra[data-orden] {
+    animation: none;
+  }
+}
+
+/* Ventana baja (1366x768 y menores): menos aire entre piezas. */
+@media (max-height: 820px) {
+  .dimensiones-wizard,
+  .dimensiones-wizard-paso {
+    gap: var(--pulso-space-3);
+  }
+
+  .pulso-panel.dimensiones-asistente-pie {
+    padding-block: var(--pulso-space-2);
+  }
+}
+
+/* Ventana angosta: la columna de la izquierda se acorta y las opciones del
+   paso 1 siguen pares. */
+@media (max-width: 1100px) {
+  .dimensiones-wizard-paso {
+    --dimensiones-lado: 280px;
+  }
+
+  .dimensiones-opciones,
+  .dimensiones-asistente-cuerpo {
+    padding: var(--pulso-space-4);
+  }
+}
+
+/* Ventana muy baja (1024x600): el aire entre piezas baja al mínimo para dejar
+   más alto a los contenedores. */
+@media (max-height: 680px) {
+  .dimensiones-wizard,
+  .dimensiones-wizard-paso {
+    gap: var(--pulso-space-2);
+  }
+
+  .pulso-panel.dimensiones-asistente-pie {
+    padding-block: var(--pulso-space-1);
+  }
+}

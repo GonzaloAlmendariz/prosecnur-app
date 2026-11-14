@@ -1,286 +1,161 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { IconAI } from "../../../../lib/icons";
 import { useEffect, useRef, useState } from "react";
-import { useDimensionesWizardStore } from "../store";
 
-// Step 4 — Combinar bloques en índices compuestos. Más simple que step 3:
-// cada índice es una card horizontal con un picker de bloques (chips
-// clickeables). El usuario selecciona qué bloques aportan a cada índice.
-// El default sugiere "Índice General" con todos los bloques.
+import { ChipSeleccion } from "../../../../components/ChipSeleccion";
+import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { Panel } from "../../../../components/Panel";
+import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { PulsoInput } from "../../../../components/PulsoInput";
+import { formatoConteo } from "../../../../lib/formatoNumero";
+import { Layers, Plus, Sigma, Trash2 } from "../../../../vendor/lucide-react";
+import { ordenDeEntrada } from "../entradaEscalonada";
+import { useDimensionesWizardStore, type WizardStep } from "../store";
 
-export function Step4_Indices() {
+// Paso 4, índices. Cada índice tiene un nombre y los bloques que promedia, que se
+// marcan con chips. "Índice general" agrega uno con todos los bloques. Sin índices,
+// cada bloque queda como puntaje propio.
+
+export function Step4_Indices({ onIrA }: { onIrA: (paso: WizardStep) => void }) {
   const draft = useDimensionesWizardStore((s) => s.draft);
   const setIndices = useDimensionesWizardStore((s) => s.setIndices);
 
-  const bloquesDisponibles = draft.subindices;
+  const bloques = draft.subindices;
   const [indiceAFocus, setIndiceAFocus] = useState<string | null>(null);
 
   function agregarIndice() {
-    const idx = draft.indices.length + 1;
-    const nombre = `indice_${idx}`;
+    // El nombre interno no puede repetirse aunque se haya borrado uno del medio.
+    const usados = new Set(draft.indices.map((i) => i.nombre));
+    let n = draft.indices.length + 1;
+    while (usados.has(`indice_${n}`)) n += 1;
+    const nombre = `indice_${n}`;
+    setIndices([...draft.indices, { nombre, etiqueta: "", subindices: [] }]);
+    setIndiceAFocus(nombre);
+  }
+
+  function agregarGeneral() {
+    if (draft.indices.some((i) => i.nombre === "indice_general")) return;
     setIndices([
       ...draft.indices,
-      { nombre, etiqueta: "", subindices: [] },
+      { nombre: "indice_general", etiqueta: "Índice general", subindices: bloques.map((b) => b.nombre) },
     ]);
-    setIndiceAFocus(nombre);
-    window.setTimeout(() => setIndiceAFocus(null), 100);
   }
 
-  function sugerirComunes() {
-    // Si no existe "Índice General", lo agregamos con todos los bloques.
-    const yaExisten = new Set(draft.indices.map((i) => i.nombre));
-    const nuevos = [...draft.indices];
-    if (!yaExisten.has("indice_general")) {
-      nuevos.push({
-        nombre: "indice_general",
-        etiqueta: "Índice General",
-        subindices: bloquesDisponibles.map((b) => b.nombre),
-      });
-    }
-    setIndices(nuevos);
-  }
-
-  function actualizarIndice(i: number, patch: Partial<(typeof draft.indices)[number]>) {
+  function actualizar(i: number, patch: Partial<(typeof draft.indices)[number]>) {
     setIndices(draft.indices.map((idx, k) => (k === i ? { ...idx, ...patch } : idx)));
   }
 
-  function eliminarIndice(i: number) {
-    setIndices(draft.indices.filter((_, k) => k !== i));
-  }
-
-  function toggleBloque(i: number, bloqueNombre: string) {
+  function alternarBloque(i: number, bloque: string, incluir: boolean) {
     const idx = draft.indices[i];
-    const yaIncluido = idx.subindices.includes(bloqueNombre);
-    actualizarIndice(i, {
-      subindices: yaIncluido
-        ? idx.subindices.filter((s) => s !== bloqueNombre)
-        : [...idx.subindices, bloqueNombre],
+    actualizar(i, {
+      subindices: incluir ? [...idx.subindices.filter((s) => s !== bloque), bloque] : idx.subindices.filter((s) => s !== bloque),
     });
   }
 
-  if (bloquesDisponibles.length === 0) {
-    return (
-      <div
-        style={{
-          padding: 30,
-          borderRadius: 12,
-          border: "1px dashed var(--pulso-border)",
-          background: "var(--pulso-surface)",
-          textAlign: "center",
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: "var(--pulso-type-kpi-size)", fontWeight: 700 }}>Aún no hay bloques</h2>
-        <p style={{ marginTop: 6, fontSize: "var(--pulso-type-body-size)", color: "var(--pulso-text-soft)" }}>
-          Vuelve al paso anterior para crear al menos un bloque temático antes de
-          definir índices compuestos.
-        </p>
-      </div>
-    );
-  }
+  const hayGeneral = draft.indices.some((i) => i.nombre === "indice_general");
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <header style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 280 }}>
-          <h2 style={{ margin: 0, fontSize: "var(--pulso-type-kpi-size)", fontWeight: 800 }}>
-            Combina bloques en índices compuestos
-          </h2>
-          <p
-            style={{
-              margin: "6px 0 0",
-              fontSize: "var(--pulso-type-body-size)",
-              color: "var(--pulso-text-soft)",
-              lineHeight: 1.5,
-              maxWidth: 720,
-            }}
-          >
-            Cada <strong>índice</strong> es un promedio 0-100 de los bloques que
-            elijas. Típicamente hay un "Índice General" que combina todos, y
-            opcionalmente índices parciales por temática (Pertinencia, Eficiencia, …).
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={sugerirComunes}
-          className="pulso-secondary"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-        >
-          <IconAI size={13} /> Sugerir Índice General
-        </button>
-      </header>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {draft.indices.map((idx, i) => (
-          <div
-            key={i}
-            style={{
-              padding: 14,
-              borderRadius: 12,
-              border: "1px solid var(--pulso-border)",
-              background: "white",
-              display: "flex",
-              flexDirection: "column",
-              gap: 10,
-              animation: `pulso-lens-slide-in-kf var(--anim-dur-med) var(--anim-ease-expressive) both`,
-              animationDelay: `${i * 50}ms`,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <span
-                  style={{
-                    fontSize: "var(--pulso-type-micro-size)",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.4,
-                    color: "var(--pulso-text-soft)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 3,
-                  }}
-                >
-                  <Pencil size={9} /> Nombre del índice
-                </span>
-                <IndiceEtiquetaInput
-                  value={idx.etiqueta}
-                  autoFocus={indiceAFocus === idx.nombre}
-                  onChange={(v) => actualizarIndice(i, { etiqueta: v })}
-                />
-              </div>
-              <span style={{ fontSize: "var(--pulso-type-caption-size)", color: "var(--pulso-text-soft)", marginTop: 22 }}>
-                {idx.subindices.length} de {bloquesDisponibles.length} bloques
-              </span>
-              <button
-                type="button"
-                onClick={() => eliminarIndice(i)}
-                aria-label="Eliminar índice"
-                title="Eliminar índice"
-                style={{
-                  border: "none",
-                  background: "transparent",
-                  cursor: "pointer",
-                  padding: 4,
-                  color: "var(--pulso-text-soft)",
-                  marginTop: 18,
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {bloquesDisponibles.map((b) => {
-                const incluido = idx.subindices.includes(b.nombre);
-                return (
-                  <button
-                    key={b.nombre}
-                    type="button"
-                    onClick={() => toggleBloque(i, b.nombre)}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: 999,
-                      border: `1px solid ${incluido ? "var(--pulso-primary)" : "var(--pulso-border)"}`,
-                      background: incluido ? "var(--pulso-primary-soft)" : "white",
-                      color: incluido ? "var(--pulso-primary)" : "var(--pulso-text)",
-                      fontSize: "var(--pulso-type-body-size)",
-                      fontWeight: incluido ? 700 : 500,
-                      cursor: "pointer",
-                      transition:
-                        "background var(--anim-dur-short), border-color var(--anim-dur-short)",
-                    }}
-                  >
-                    {incluido ? "✓ " : "+ "}
-                    {b.etiqueta}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        onClick={agregarIndice}
-        className="pulso-secondary"
-        style={{
-          alignSelf: "flex-start",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "8px 14px",
-          border: "1px dashed var(--pulso-border)",
-          borderRadius: 10,
-          background: "var(--pulso-surface)",
-          cursor: "pointer",
-          fontSize: "var(--pulso-type-body-size)",
-          color: "var(--pulso-text-soft)",
-        }}
+    <div className="dimensiones-wizard-paso" data-columnas="1">
+      <PanelDeMesa
+        zona="asistente-indices"
+        titulo="Índices"
+        icono={<Sigma size={16} aria-hidden="true" />}
+        conteo={draft.indices.length}
+        acciones={bloques.length > 0 ? (
+          <>
+            <PulsoButton variant="secondary" size="sm" onClick={agregarGeneral} disabled={hayGeneral}>
+              <Sigma size={14} aria-hidden="true" /> Índice general
+            </PulsoButton>
+            <PulsoButton variant="secondary" size="sm" onClick={agregarIndice}>
+              <Plus size={14} aria-hidden="true" /> Agregar índice
+            </PulsoButton>
+          </>
+        ) : undefined}
       >
-        <Plus size={14} /> Agregar índice
-      </button>
+        <div className="dimensiones-asistente-cuerpo">
+          {bloques.length === 0 ? (
+            <EstadoVacio
+              tamano="normal"
+              icono={<Layers size={18} />}
+              titulo="Sin bloques"
+              descripcion="Un índice promedia bloques; arma al menos uno en el paso Bloques."
+              accion={<PulsoButton variant="secondary" onClick={() => onIrA(3)}>Volver a Bloques</PulsoButton>}
+            />
+          ) : draft.indices.length === 0 ? (
+            <EstadoVacio
+              tamano="normal"
+              icono={<Sigma size={18} />}
+              titulo="Sin índices"
+              descripcion="Sin índices, cada bloque queda como puntaje propio."
+            />
+          ) : (
+            <ul
+              className="dimensiones-indices-editor"
+              aria-label="Índices"
+              data-qa-geometry-group="analitica/dimensiones-indices-editor"
+              data-qa-geometry-contract="intrinsic"
+            >
+              {draft.indices.map((idx, i) => (
+                <li key={idx.nombre} className="dimensiones-entra" data-orden={ordenDeEntrada(i)}>
+                  <Panel className="dimensiones-indice-editor">
+                    <div className="dimensiones-indice-editor-cabeza">
+                      <NombreDelIndice
+                        value={idx.etiqueta}
+                        autoFocus={indiceAFocus === idx.nombre}
+                        onChange={(v) => actualizar(i, { etiqueta: v })}
+                      />
+                      <span>{formatoConteo(idx.subindices.length)} de {formatoConteo(bloques.length)} bloques</span>
+                      <PulsoButton
+                        variant="icon"
+                        intent="remove"
+                        aria-label={`Eliminar el índice ${idx.etiqueta || "sin nombre"}`}
+                        onClick={() => setIndices(draft.indices.filter((_, k) => k !== i))}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </PulsoButton>
+                    </div>
+                    <ul className="dimensiones-chips" aria-label="Bloques del índice">
+                      {bloques.map((b) => (
+                        <li key={b.nombre}>
+                          <ChipSeleccion
+                            etiqueta={b.etiqueta || b.nombre}
+                            activo={idx.subindices.includes(b.nombre)}
+                            onAlternar={(v) => alternarBloque(i, b.nombre, v)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </Panel>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </PanelDeMesa>
     </div>
   );
 }
 
-// Input de etiqueta con affordance editable claro: borde sutil que se
-// resalta en hover/focus, placeholder explícito, soporte para auto-focus
-// al montar (cuando el padre acaba de agregar un índice nuevo).
-function IndiceEtiquetaInput({
-  value,
-  autoFocus,
-  onChange,
-}: {
+/** El nombre del índice; uno recién agregado toma el foco para nombrarlo de inmediato. */
+function NombreDelIndice({ value, autoFocus, onChange }: {
   value: string;
-  autoFocus?: boolean;
+  autoFocus: boolean;
   onChange: (v: string) => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
-  const [hover, setHover] = useState(false);
-  const [focus, setFocus] = useState(false);
-  const activo = hover || focus;
-
   useEffect(() => {
-    if (autoFocus && ref.current) {
-      ref.current.focus();
-      ref.current.select();
+    if (autoFocus) {
+      ref.current?.focus();
+      ref.current?.select();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  }, [autoFocus]);
   return (
-    <div
-      style={{
-        marginTop: 2,
-        padding: "4px 8px",
-        borderRadius: 6,
-        border: `1px solid ${focus ? "var(--pulso-primary)" : activo ? "var(--pulso-border)" : "transparent"}`,
-        background: focus ? "var(--pulso-primary-soft)" : activo ? "var(--pulso-surface-2, #f4f5f9)" : "transparent",
-        transition:
-          "background var(--anim-dur-short) var(--anim-ease-smooth), border-color var(--anim-dur-short) var(--anim-ease-smooth)",
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-      <input
-        ref={ref}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocus(true)}
-        onBlur={() => setFocus(false)}
-        placeholder="ej. Índice General, Pertinencia, Eficiencia…"
-        aria-label="Nombre del índice"
-        style={{
-          width: "100%",
-          border: "none",
-          background: "transparent",
-          fontSize: "var(--pulso-type-title-size)",
-          fontWeight: 700,
-          color: "var(--pulso-text)",
-          padding: 0,
-          minWidth: 0,
-          outline: "none",
-        }}
-      />
-    </div>
+    <PulsoInput
+      ref={ref}
+      size="sm"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Nombre del índice"
+      aria-label="Nombre del índice"
+    />
   );
 }

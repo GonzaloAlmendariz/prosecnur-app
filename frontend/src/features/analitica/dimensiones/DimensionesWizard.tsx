@@ -1,5 +1,8 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
+
+import { PulsoButton } from "../../../components/PulsoButton";
+import { ArrowRight } from "../../../vendor/lucide-react";
+import { PieDelAsistente } from "./PieDelAsistente";
 import { ProgressStepper } from "./ProgressStepper";
 import { Step1_Plantilla } from "./steps/Step1_Plantilla";
 import { Step2_ListasEvaluativas } from "./steps/Step2_ListasEvaluativas";
@@ -8,10 +11,10 @@ import { Step4_Indices } from "./steps/Step4_Indices";
 import { Step5_Confirmar } from "./steps/Step5_Confirmar";
 import { useDimensionesWizardStore, WizardStep } from "./store";
 
-// Contenedor del wizard. Mantiene "furthestVisited" para que el stepper
-// permita saltar a pasos previos pero no a futuros sin antes pasar por
-// next(). Inyecta el callback `onSuccess` desde DimensionesPane para que
-// al completar el step 5 cambie a la vista de resumen.
+// El asistente de Dimensiones: el stepper del kit, los contenedores de la mesa de
+// cada paso y el pie con Atrás y Continuar. Guarda hasta qué paso se llegó para
+// que el stepper deje volver atrás sin saltar adelante. El paso 1 elige su camino
+// con sus propios botones y el paso 5 trae su pie con "Calcular los puntajes".
 
 export function DimensionesWizard({ onComplete }: { onComplete: () => void }) {
   const step = useDimensionesWizardStore((s) => s.step);
@@ -25,65 +28,41 @@ export function DimensionesWizard({ onComplete }: { onComplete: () => void }) {
     setFurthestVisited((cur) => (step > cur ? step : cur));
   }, [step]);
 
-  // Validaciones por paso para deshabilitar "Continuar" cuando algo
-  // crítico falta. No bloqueamos retroceso.
-  const puedeAvanzar = (() => {
-    if (step === 2) return draft.listas_objetivo.length > 0;
-    if (step === 3) return draft.subindices.some((b) => b.vars.length > 0);
-    return true;
-  })();
-
-  const hint = (() => {
-    if (step === 2 && !puedeAvanzar) return "Marca al menos una lista evaluativa.";
-    if (step === 3 && !puedeAvanzar) return "Asigna al menos una variable a un bloque.";
-    return "";
-  })();
+  // Sin listas o sin preguntas en un bloque no se sigue; atrás siempre se puede.
+  const puedeAvanzar = step === 2
+    ? draft.listas_objetivo.length > 0
+    : step === 3
+      ? draft.subindices.some((b) => b.vars.length > 0)
+      : true;
+  const aviso = puedeAvanzar ? null : step === 2 ? "Activa al menos una lista." : "Pon al menos una pregunta en un bloque.";
 
   return (
-    <div className="analitica-dimensiones-wizard">
+    <div className="dimensiones-wizard">
       <ProgressStepper current={step} furthestVisited={furthestVisited} onJump={goTo} />
 
-      <div
-        key={step}
-        className="analitica-dimensiones-step-surface"
-      >
-        {step === 1 && (
-          <Step1_Plantilla
-            onAdvance={(toStep) => {
-              setFurthestVisited((cur) => (toStep > cur ? toStep : cur));
-              goTo(toStep);
-            }}
-          />
-        )}
-        {step === 2 && <Step2_ListasEvaluativas />}
-        {step === 3 && <Step3_Bloques />}
-        {step === 4 && <Step4_Indices />}
-        {step === 5 && <Step5_Confirmar onSuccess={onComplete} />}
-      </div>
+      {step === 1 && (
+        <Step1_Plantilla
+          onAdvance={(toStep) => {
+            setFurthestVisited((cur) => (toStep > cur ? toStep : cur));
+            goTo(toStep);
+          }}
+        />
+      )}
+      {step === 2 && <Step2_ListasEvaluativas />}
+      {step === 3 && <Step3_Bloques onIrA={goTo} />}
+      {step === 4 && <Step4_Indices onIrA={goTo} />}
+      {step === 5 && <Step5_Confirmar onSuccess={onComplete} onAtras={back} onIrA={goTo} />}
 
-      {/* Footer con back/next solo en steps 2-4. Step 1 elige por sí mismo
-          via cards; step 5 tiene su propio botón "Generar". */}
       {step >= 2 && step <= 4 && (
-        <footer className="analitica-dimensiones-wizard-footer">
-          <button
-            type="button"
-            onClick={back}
-            disabled={step === 1}
-          >
-            <ArrowLeft size={13} /> Atrás
-          </button>
-          <span className="analitica-dimensiones-wizard-hint">
-            {hint}
-          </span>
-          <button
-            type="button"
-            className="pulso-primary"
-            disabled={!puedeAvanzar}
-            onClick={next}
-          >
-            Continuar <ArrowRight size={13} />
-          </button>
-        </footer>
+        <PieDelAsistente
+          onAtras={back}
+          aviso={aviso}
+          accion={(
+            <PulsoButton variant="primary" disabled={!puedeAvanzar} onClick={next}>
+              Continuar <ArrowRight size={14} aria-hidden="true" />
+            </PulsoButton>
+          )}
+        />
       )}
     </div>
   );

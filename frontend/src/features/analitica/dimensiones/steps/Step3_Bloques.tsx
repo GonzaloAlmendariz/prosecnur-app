@@ -5,32 +5,31 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Plus } from "lucide-react";
-import { IconAI } from "../../../../lib/icons";
 import { useEffect, useMemo, useState } from "react";
-import {
-  apiAnaliticaDimensionesSugerir,
-  apiAnaliticaVariables,
-  VariableInstrumento,
-} from "../../../../api/client";
-import { LoadingBlock } from "../../../../components/States";
+
+import { apiAnaliticaVariables, type VariableInstrumento } from "../../../../api/analitica";
+import { apiAnaliticaDimensionesSugerir } from "../../../../api/dashboard";
+import { Alert } from "../../../../components/Alert";
+import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { ErrorBlock, LoadingBlock } from "../../../../components/States";
+import { IconAI } from "../../../../lib/icons";
+import { Layers, ListChecks, Plus } from "../../../../vendor/lucide-react";
+import { ordenDeEntrada } from "../entradaEscalonada";
 import { BloqueCard } from "../shared/BloqueCard";
 import { CombinarVarsPanel } from "../shared/CombinarVarsPanel";
 import { stripPrefijo, variantesNombre } from "../shared/displayVar";
 import { VariableMeta, VariablePill } from "../shared/VariablePill";
-import { useDimensionesWizardStore } from "../store";
+import { useDimensionesWizardStore, type WizardStep } from "../store";
 
-// Step 3 — Asignar variables a bloques temáticos vía drag-drop.
-//
-// Layout: sidebar izquierdo con todas las variables disponibles (que
-// usan listas evaluativas marcadas en step 2), y centro/derecha con
-// las cards de bloques. Drag de pill → bloque. Cada bloque también
-// puede tener pills internas que se arrastran a otro bloque.
-//
-// Botón "Sugerir desde el instrumento" invoca el backend que detecta
-// begin_group/end_group y propone bloques iniciales.
+// Paso 3, bloques. A la izquierda, las preguntas de las listas activas que aún no
+// están en un bloque (y los indicadores combinados); a la derecha, los bloques. Se
+// arrastra una pregunta a un bloque; cada bloque da un puntaje de 0 a 100 que
+// promedia sus preguntas. "Sugerir bloques" propone bloques desde los grupos del
+// instrumento sin pisar los que ya existen.
 
-export function Step3_Bloques() {
+export function Step3_Bloques({ onIrA }: { onIrA: (paso: WizardStep) => void }) {
   const draft = useDimensionesWizardStore((s) => s.draft);
   const setBloques = useDimensionesWizardStore((s) => s.setBloques);
   const asignarVarABloque = useDimensionesWizardStore((s) => s.asignarVarABloque);
@@ -43,6 +42,8 @@ export function Step3_Bloques() {
   const [variables, setVariables] = useState<VariableInstrumento[] | null>(null);
   const [error, setError] = useState("");
   const [busySugerir, setBusySugerir] = useState(false);
+  // Cuántos bloques nuevos trajo la última sugerencia; con 0 se dice por qué no cambió nada.
+  const [sugeridos, setSugeridos] = useState<number | null>(null);
   // Bloque recién creado al que hay que auto-enfocar el input "etiqueta".
   // Lo limpiamos tras un tick para que no se re-enfoque en re-renders.
   const [bloqueAFocus, setBloqueAFocus] = useState<string | null>(null);
@@ -54,7 +55,7 @@ export function Step3_Bloques() {
         if (!cancelled) setVariables(r.variables);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError((e as Error).message);
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
       });
     return () => {
       cancelled = true;
@@ -181,6 +182,7 @@ export function Step3_Bloques() {
 
   async function sugerirDesdeInstrumento() {
     setBusySugerir(true);
+    setSugeridos(null);
     try {
       const r = await apiAnaliticaDimensionesSugerir();
       // Mergear con bloques actuales: si un bloque sugerido tiene el
@@ -189,8 +191,9 @@ export function Step3_Bloques() {
       const existentes = new Set(draft.subindices.map((b) => b.nombre));
       const nuevos = r.bloques.filter((b) => !existentes.has(b.nombre));
       setBloques([...draft.subindices, ...nuevos]);
+      setSugeridos(nuevos.length);
     } catch (e) {
-      setError((e as Error).message);
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusySugerir(false);
     }
@@ -204,122 +207,47 @@ export function Step3_Bloques() {
     setBloques(draft.subindices.map((b) => (b.nombre === nombre ? { ...b, etiqueta } : b)));
   }
 
-  if (!variables && !error) return <LoadingBlock label="Cargando variables del instrumento" />;
+  const disponibles = candidatasRaw.length + subcriteriosCandidatos.length;
 
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <header style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 280 }}>
-            <h2 style={{ margin: 0, fontSize: "var(--pulso-type-kpi-size)", fontWeight: 800 }}>
-              Agrupa preguntas en bloques temáticos
-            </h2>
-            <p
-              style={{
-                margin: "6px 0 0",
-                fontSize: "var(--pulso-type-body-size)",
-                color: "var(--pulso-text-soft)",
-                lineHeight: 1.5,
-                maxWidth: 720,
-              }}
-            >
-              Arrastra cada variable de la izquierda a un bloque para definir su
-              tema (Trato, Tiempo, Información, …). Cada bloque produce un{" "}
-              <strong>sub-índice 0-100</strong> que es el promedio de sus variables.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={sugerirDesdeInstrumento}
-            disabled={busySugerir}
-            className="pulso-secondary"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <IconAI size={13} />
-            {busySugerir ? "Sugiriendo…" : "Sugerir desde el instrumento"}
-          </button>
-        </header>
-
-        {error && (
-          <div
-            role="alert"
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: "1px solid var(--pulso-danger-border)",
-              background: "var(--pulso-danger-bg)",
-              color: "var(--pulso-danger-fg)",
-              fontSize: "var(--pulso-type-body-size)",
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(220px, 280px) 1fr",
-            gap: 18,
-            alignItems: "start",
-          }}
+      <div className="dimensiones-wizard-paso" data-columnas="2">
+        <PanelDeMesa
+          zona="asistente-preguntas"
+          titulo="Preguntas sin bloque"
+          icono={<ListChecks size={16} aria-hidden="true" />}
+          conteo={variables ? disponibles : undefined}
+          ocupado={!variables && !error}
         >
-          {/* Sidebar de variables disponibles */}
-          <aside
-            aria-label="Variables disponibles"
-            style={{
-              padding: 12,
-              borderRadius: 12,
-              border: "1px solid var(--pulso-border)",
-              background: "var(--pulso-surface)",
-              maxHeight: 560,
-              overflowY: "auto",
-              position: "sticky",
-              top: 90,
-            }}
-          >
-            {/* Panel para gestionar indicadores combinados (subcriterios
-                promediados). Aparece arriba para que sea descubrible al
-                armar desde cero. */}
-            <CombinarVarsPanel
-              variables={variables ?? []}
-              varsAsignablesPool={varsAsignablesPool}
-            />
-
-            <div
-              style={{
-                fontSize: "var(--pulso-type-eyebrow-size)",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: 0.4,
-                color: "var(--pulso-text-soft)",
-                marginBottom: 8,
-              }}
-            >
-              Preguntas disponibles ({candidatasRaw.length + subcriteriosCandidatos.length})
+          {!variables && !error ? <LoadingBlock label="Leyendo las preguntas del instrumento" /> : null}
+          {error && !variables ? (
+            <div className="dimensiones-asistente-cuerpo">
+              <ErrorBlock label="No se pudieron leer las preguntas" detail={error} />
             </div>
-            {candidatasRaw.length === 0 && subcriteriosCandidatos.length === 0 ? (
-              <SidebarEmptyState
-                hayListasActivas={listasActivas.size > 0}
-                hayVarsAsignadas={asignadas.size > 0}
-                hayVariablesEnInstrumento={(variables ?? []).length > 0}
-              />
-            ) : (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {/* Subcriterios combinados primero — son los más complejos
-                    y queremos que el usuario los vea de inmediato. */}
-                {subcriteriosCandidatos.map((sc) => {
-                  const labelHumano =
-                    draft.labels_indicadores[sc.nombre] ??
-                    draft.labels_indicadores[stripPrefijo(sc.nombre, prefijo)] ??
-                    sc.etiqueta ??
-                    stripPrefijo(sc.nombre, prefijo);
-                  return (
+          ) : null}
+          {variables ? (
+            <div className="dimensiones-asistente-cuerpo">
+              <CombinarVarsPanel variables={variables} varsAsignablesPool={varsAsignablesPool} />
+              {disponibles === 0 ? (
+                <SinPreguntas
+                  hayListasActivas={listasActivas.size > 0}
+                  hayVarsAsignadas={asignadas.size > 0}
+                  hayVariablesEnInstrumento={variables.length > 0}
+                  onVolverAListas={() => onIrA(2)}
+                />
+              ) : (
+                <div className="dimensiones-preguntas-sueltas" aria-label="Preguntas sin bloque" role="group">
+                  {/* Los indicadores combinados primero: son los que se arman aquí mismo. */}
+                  {subcriteriosCandidatos.map((sc) => (
                     <VariablePill
                       key={sc.nombre}
                       meta={{
                         name: sc.nombre,
-                        label: labelHumano,
+                        label:
+                          draft.labels_indicadores[sc.nombre] ??
+                          draft.labels_indicadores[stripPrefijo(sc.nombre, prefijo)] ??
+                          sc.etiqueta ??
+                          stripPrefijo(sc.nombre, prefijo),
                         seccion: "indicador combinado",
                       }}
                       esCombinado
@@ -328,20 +256,13 @@ export function Step3_Bloques() {
                       editableLabel
                       onLabelChange={(next) => setLabelIndicador(sc.nombre, next)}
                     />
-                  );
-                })}
-                {/* Preguntas crudas */}
-                {candidatasRaw.map((v) => {
-                  const labelHumano =
-                    draft.labels_indicadores[`${prefijo}${v.name}`] ??
-                    draft.labels_indicadores[v.name] ??
-                    v.label;
-                  return (
+                  ))}
+                  {candidatasRaw.map((v) => (
                     <VariablePill
                       key={v.name}
                       meta={{
                         name: v.name,
-                        label: labelHumano,
+                        label: draft.labels_indicadores[`${prefijo}${v.name}`] ?? draft.labels_indicadores[v.name] ?? v.label,
                         seccion: v.list_name,
                       }}
                       prefijo={prefijo}
@@ -349,157 +270,111 @@ export function Step3_Bloques() {
                       editableLabel
                       onLabelChange={(next) => setLabelIndicador(v.name, next)}
                     />
-                  );
-                })}
-              </div>
-            )}
-          </aside>
-
-          {/* Bloques */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                gap: 12,
-              }}
-            >
-              {draft.subindices.map((b, i) => (
-                <div
-                  key={b.nombre}
-                  style={{
-                    animation: `pulso-lens-slide-in-kf var(--anim-dur-med) var(--anim-ease-expressive) both`,
-                    animationDelay: `${i * 50}ms`,
-                  }}
-                >
-                  <BloqueCard
-                    nombre={b.nombre}
-                    etiqueta={b.etiqueta}
-                    vars={b.vars}
-                    varsMeta={varsMeta}
-                    fresh={!!freshBloques[b.nombre]}
-                    varsFaltantes={faltantesSet}
-                    autoFocusEtiqueta={bloqueAFocus === b.nombre}
-                    prefijo={prefijo}
-                    varsCombinadas={varsCombinadasSet}
-                    onRenameEtiqueta={(nuevo) => renombrarBloque(b.nombre, nuevo)}
-                    onDelete={() => eliminarBloque(b.nombre)}
-                    onRemoveVar={desasignarVar}
-                    onLabelVarChange={setLabelIndicador}
-                  />
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-            <button
-              type="button"
-              onClick={agregarBloque}
-              className="pulso-secondary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                padding: "10px 14px",
-                border: "1px dashed var(--pulso-border)",
-                borderRadius: 10,
-                background: "var(--pulso-surface)",
-                cursor: "pointer",
-                fontSize: "var(--pulso-type-body-size)",
-                color: "var(--pulso-text-soft)",
-              }}
-            >
-              <Plus size={14} /> Agregar bloque
-            </button>
+          ) : null}
+        </PanelDeMesa>
+
+        <PanelDeMesa
+          zona="asistente-bloques"
+          titulo="Bloques"
+          icono={<Layers size={16} aria-hidden="true" />}
+          conteo={draft.subindices.length}
+          acciones={(
+            <>
+              <PulsoButton variant="secondary" size="sm" onClick={() => void sugerirDesdeInstrumento()} disabled={busySugerir}>
+                <IconAI size={14} aria-hidden="true" /> {busySugerir ? "Sugiriendo" : "Sugerir bloques"}
+              </PulsoButton>
+              <PulsoButton variant="secondary" size="sm" onClick={agregarBloque}>
+                <Plus size={14} aria-hidden="true" /> Agregar bloque
+              </PulsoButton>
+            </>
+          )}
+        >
+          <div className="dimensiones-asistente-cuerpo">
+            {error && variables ? <ErrorBlock label="No se pudieron sugerir bloques" detail={error} /> : null}
+            {sugeridos === 0 ? (
+              <Alert kind="info">Los grupos del instrumento no dan bloques nuevos.</Alert>
+            ) : null}
+            {draft.subindices.length === 0 ? (
+              <EstadoVacio
+                tamano="normal"
+                icono={<Layers size={18} />}
+                titulo="Sin bloques"
+                descripcion="Agrega un bloque y arrastra hacia él las preguntas de la izquierda."
+              />
+            ) : (
+              <ul
+                className="dimensiones-bloques"
+                aria-label="Bloques"
+                data-qa-geometry-group="analitica/dimensiones-bloques"
+                data-qa-geometry-contract="intrinsic"
+              >
+                {draft.subindices.map((b, i) => (
+                  <li key={b.nombre} className="dimensiones-entra" data-orden={ordenDeEntrada(i)}>
+                    <BloqueCard
+                      nombre={b.nombre}
+                      etiqueta={b.etiqueta}
+                      vars={b.vars}
+                      varsMeta={varsMeta}
+                      fresh={!!freshBloques[b.nombre]}
+                      varsFaltantes={faltantesSet}
+                      autoFocusEtiqueta={bloqueAFocus === b.nombre}
+                      prefijo={prefijo}
+                      varsCombinadas={varsCombinadasSet}
+                      onRenameEtiqueta={(nuevo) => renombrarBloque(b.nombre, nuevo)}
+                      onDelete={() => eliminarBloque(b.nombre)}
+                      onRemoveVar={desasignarVar}
+                      onLabelVarChange={setLabelIndicador}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </div>
+        </PanelDeMesa>
       </div>
     </DndContext>
   );
 }
 
-// Mensaje contextual para la sidebar cuando no hay variables. Distinguimos
-// los 3 escenarios reales para guiar al usuario hacia el fix correcto.
-function SidebarEmptyState({
-  hayListasActivas,
-  hayVarsAsignadas,
-  hayVariablesEnInstrumento,
-}: {
+/** El vacío de la columna de preguntas, según la causa. */
+function SinPreguntas({ hayListasActivas, hayVarsAsignadas, hayVariablesEnInstrumento, onVolverAListas }: {
   hayListasActivas: boolean;
   hayVarsAsignadas: boolean;
   hayVariablesEnInstrumento: boolean;
+  onVolverAListas: () => void;
 }) {
-  let titulo: string;
-  let detalle: React.ReactNode;
-  let tono: "ok" | "warn" = "warn";
-
   if (hayVarsAsignadas && hayListasActivas) {
-    titulo = "Todo asignado";
-    detalle = (
-      <>
-        Todas las variables ya están en algún bloque. Puedes arrastrarlas entre
-        bloques para reorganizar.
-      </>
-    );
-    tono = "ok";
-  } else if (!hayListasActivas) {
-    titulo = "No hay listas activas";
-    detalle = (
-      <>
-        Vuelve al paso anterior (<strong>Listas</strong>) y activa al menos una
-        lista evaluativa. Sin listas marcadas, no hay preguntas candidatas para
-        agrupar en bloques.
-      </>
-    );
-  } else if (!hayVariablesEnInstrumento) {
-    titulo = "Instrumento vacío";
-    detalle = (
-      <>
-        El proyecto no tiene un XLSForm cargado o la preparación de Analítica
-        falló. Verifica la fase 1 (Carga) y la preparación del módulo.
-      </>
-    );
-  } else {
-    titulo = "Sin variables candidatas";
-    detalle = (
-      <>
-        Las listas activas no tienen preguntas <code>select_one</code>{" "}
-        asociadas. Revisa el paso anterior — quizá las listas que activaste
-        no son evaluativas en este instrumento.
-      </>
+    return <EstadoVacio icono={<ListChecks size={16} />} titulo="Todas las preguntas están en un bloque" />;
+  }
+  if (!hayListasActivas) {
+    return (
+      <EstadoVacio
+        icono={<ListChecks size={16} />}
+        titulo="Sin listas activas"
+        descripcion="Las preguntas salen de las listas activas del paso Listas."
+        accion={<PulsoButton variant="secondary" size="sm" onClick={onVolverAListas}>Volver a Listas</PulsoButton>}
+      />
     );
   }
-
-  const isOk = tono === "ok";
+  if (!hayVariablesEnInstrumento) {
+    return (
+      <EstadoVacio
+        icono={<ListChecks size={16} />}
+        titulo="Sin preguntas en el instrumento"
+        descripcion="El proyecto no tiene un instrumento cargado en Carga."
+      />
+    );
+  }
   return (
-    <div
-      style={{
-        padding: 12,
-        borderRadius: 8,
-        background: isOk
-          ? "var(--pulso-success-bg, #f0fdf4)"
-          : "var(--pulso-warn-bg, #fffbeb)",
-        border: `1px solid ${
-          isOk
-            ? "var(--pulso-success-border, #86efac)"
-            : "var(--pulso-warn-border, #fcd34d)"
-        }`,
-      }}
-    >
-      <div
-        style={{
-          fontSize: "var(--pulso-type-subtitle-size)",
-          fontWeight: 700,
-          marginBottom: 4,
-          color: isOk
-            ? "var(--pulso-success-fg, #15803d)"
-            : "var(--pulso-warn-fg, #b45309)",
-        }}
-      >
-        {titulo}
-      </div>
-      <p style={{ margin: 0, fontSize: "var(--pulso-type-caption-size)", color: "var(--pulso-text-soft)", lineHeight: 1.5 }}>
-        {detalle}
-      </p>
-    </div>
+    <EstadoVacio
+      icono={<ListChecks size={16} />}
+      titulo="Sin preguntas de opción única"
+      descripcion="Las listas activas no tienen preguntas de opción única."
+      accion={<PulsoButton variant="secondary" size="sm" onClick={onVolverAListas}>Volver a Listas</PulsoButton>}
+    />
   );
 }

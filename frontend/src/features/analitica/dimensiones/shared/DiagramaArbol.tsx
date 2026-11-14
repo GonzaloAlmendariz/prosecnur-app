@@ -1,8 +1,9 @@
 import { BloqueConfig, IndiceConfig } from "../../store";
+import { ordenDeEntrada } from "../entradaEscalonada";
 
 // Diagrama SVG compacto: instrumento → listas evaluativas → bloques → índices.
-// Las líneas se "dibujan" con stroke-dasharray animado (clase .pulso-tree-draw).
-// Los nodos son rectángulos con label humano. Es read-only en step 5;
+// Las líneas son fijas; cada columna de nodos entra con el escalonado del asistente
+// (`ordenDeEntrada`: 0, 1 y 2, sin retraso por nodo). Los nodos son rectángulos con label humano. Es read-only en step 5;
 // la edición sigue siendo via wizard navigation.
 
 type Props = {
@@ -20,7 +21,7 @@ const NODE_H = 32;
 const Y_GAP = 12;
 
 export function DiagramaArbol({ listas, bloques, indices }: Props) {
-  const listasArr = listas.length > 0 ? listas.slice(0, 8) : ["—"];
+  const listasArr = listas.length > 0 ? listas.slice(0, 8) : ["Sin listas"];
   const bloquesArr = bloques.length > 0 ? bloques : [];
   const indicesArr = indices.length > 0 ? indices : [];
 
@@ -49,7 +50,7 @@ export function DiagramaArbol({ listas, bloques, indices }: Props) {
       aria-label="Estructura jerárquica de dimensiones"
       width="100%"
       viewBox={`0 0 ${COL_INDICES_X + NODE_W + 16} ${totalH}`}
-      style={{ display: "block", maxWidth: 720 }}
+      className="dimensiones-arbol-svg"
     >
       {/* Líneas listas → bloques (usa orden, no semántica real). Si listas
           es 0, simplemente conecta cada bloque desde col1 a col2. */}
@@ -67,10 +68,6 @@ export function DiagramaArbol({ listas, bloques, indices }: Props) {
             stroke="var(--pulso-border)"
             strokeWidth={1.5}
             fill="none"
-            strokeDasharray="240"
-            strokeDashoffset="240"
-            className="pulso-tree-draw"
-            style={{ animationDelay: `${bi * 60 + 100}ms` }}
           />
         );
       })}
@@ -94,10 +91,6 @@ export function DiagramaArbol({ listas, bloques, indices }: Props) {
               strokeOpacity={0.4}
               strokeWidth={1.5}
               fill="none"
-              strokeDasharray="240"
-              strokeDashoffset="240"
-              className="pulso-tree-draw"
-              style={{ animationDelay: `${ii * 80 + 400}ms` }}
             />
           );
         }),
@@ -111,7 +104,7 @@ export function DiagramaArbol({ listas, bloques, indices }: Props) {
           y={nodeY(listasArr, i)}
           label={l}
           tono="neutral"
-          delay={i * 40}
+          columna={0}
         />
       ))}
 
@@ -122,9 +115,9 @@ export function DiagramaArbol({ listas, bloques, indices }: Props) {
           x={COL_BLOQUES_X}
           y={nodeY(bloquesArr, i)}
           label={b.etiqueta}
-          subtitle={`${b.vars.length} vars`}
+          subtitle={b.vars.length === 1 ? "1 pregunta" : `${b.vars.length} preguntas`}
           tono="primary"
-          delay={i * 50 + 200}
+          columna={1}
         />
       ))}
 
@@ -135,9 +128,9 @@ export function DiagramaArbol({ listas, bloques, indices }: Props) {
           x={COL_INDICES_X}
           y={nodeY(indicesArr, i)}
           label={idx.etiqueta}
-          subtitle={`${idx.subindices.length} bloques`}
+          subtitle={idx.subindices.length === 1 ? "1 bloque" : `${idx.subindices.length} bloques`}
           tono="success"
-          delay={i * 50 + 500}
+          columna={2}
         />
       ))}
     </svg>
@@ -150,35 +143,30 @@ function Nodo({
   label,
   subtitle,
   tono,
-  delay,
+  columna,
 }: {
   x: number;
   y: number;
   label: string;
   subtitle?: string;
   tono: "neutral" | "primary" | "success";
-  delay: number;
+  columna: number;
 }) {
   const fill =
     tono === "primary"
       ? "var(--pulso-primary-soft)"
       : tono === "success"
-        ? "var(--pulso-success-bg, #f0fdf4)"
+        ? "var(--pulso-success-bg)"
         : "var(--pulso-surface)";
   const stroke =
     tono === "primary"
       ? "var(--pulso-primary)"
       : tono === "success"
-        ? "var(--pulso-success-fg, #15803d)"
+        ? "var(--pulso-success-fg)"
         : "var(--pulso-border)";
   const textColor = tono === "primary" ? "var(--pulso-primary)" : "var(--pulso-text)";
   return (
-    <g
-      style={{
-        animation: `pulso-lens-slide-in-kf var(--anim-dur-med) var(--anim-ease-expressive) both`,
-        animationDelay: `${delay}ms`,
-      }}
-    >
+    <g className="dimensiones-entra" data-orden={ordenDeEntrada(columna)}>
       <rect
         x={x}
         y={y}
@@ -195,7 +183,6 @@ function Nodo({
         fontSize={12}
         fontWeight={700}
         fill={textColor}
-        style={{ fontFamily: "system-ui, sans-serif" }}
       >
         {truncate(label, 24)}
       </text>
@@ -205,7 +192,6 @@ function Nodo({
           y={y + 26}
           fontSize={10}
           fill="var(--pulso-text-soft)"
-          style={{ fontFamily: "system-ui, sans-serif" }}
         >
           {subtitle}
         </text>
