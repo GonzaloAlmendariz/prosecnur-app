@@ -45,7 +45,7 @@ function conDescripcion() {
 
 const cerrada = pregunta("p10", "select_one", { parent_label: "Sector de la empresa" });
 const texto = pregunta("p10_otro", "text", { parent_label: "Otro sector, especifique", col_efectiva: "p10_otro" });
-const multiple = pregunta("D1", "select_multiple", { parent_label: "¿Dónde vio los mensajes?", section_label: "Opinión" });
+const multiple = pregunta("D1", "select_multiple", { parent_label: "¿Dónde vio los mensajes?", section: "opinion", section_label: "Opinión" });
 
 describe("selector de la otra pregunta", () => {
   test('se titula "Emparejar pregunta", sin jerga ni puntos suspensivos, y lleva descripción accesible', () => {
@@ -59,9 +59,25 @@ describe("selector de la otra pregunta", () => {
     const onElegir = vi.fn();
     act(() => root.render(<SelectorDePareja origen={texto} candidatas={[cerrada, multiple]} onElegir={onElegir} onCancelar={() => undefined} />));
     const opciones = Array.from(document.body.querySelectorAll<HTMLButtonElement>(".pulso-preg-selector-opcion"));
-    expect(opciones.map((o) => o.textContent)).toEqual(["p10Sector de la empresaÚnicaDatos generales", "D1¿Dónde vio los mensajes?MúltipleOpinión"]);
+    // Sin sugeridas, cada una va bajo el rótulo de su sección y su pie dice solo el tipo.
+    expect(opciones.map((o) => o.textContent)).toEqual(["p10Sector de la empresaÚnica", "D1¿Dónde vio los mensajes?Múltiple"]);
+    const rotulos = Array.from(document.body.querySelectorAll(".pulso-preg-selector-grupo-rotulo")).map((h) => h.textContent);
+    expect(rotulos).toEqual(["Datos generales", "Opinión"]);
     act(() => opciones[1].click());
     expect(onElegir).toHaveBeenCalledWith(multiple);
+  });
+
+  test('las sugeridas van arriba, en su grupo, con su sección en el pie (H10)', () => {
+    const propuesta = pregunta("p10", "select_one", {
+      parent_label: "Sector de la empresa",
+      candidatos_texto: [{ col: "p10_otro", parent_detectado: "p10", confianza: 0.9 }],
+    });
+    act(() => root.render(<SelectorDePareja origen={texto} candidatas={[multiple, propuesta]} onElegir={() => undefined} onCancelar={() => undefined} />));
+    const grupos = Array.from(document.body.querySelectorAll<HTMLElement>(".pulso-preg-selector-grupo"));
+    expect(grupos.map((g) => g.querySelector("h3")?.textContent)).toEqual(["Sugeridas", "Opinión"]);
+    expect(grupos[0].hasAttribute("data-sugeridas")).toBe(true);
+    expect(grupos[0].textContent).toContain("p10Sector de la empresaÚnicaDatos generales");
+    expect(grupos[0].getAttribute("aria-labelledby")).toBe(grupos[0].querySelector("h3")?.id);
   });
 
   test("la búsqueda mira código, etiqueta y sección; sin candidatas lo dice", () => {

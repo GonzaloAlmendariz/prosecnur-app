@@ -4,7 +4,7 @@
 // inspector de la unidad seleccionada. Este archivo solo compone: las piezas, el modelo y la hoja viven
 // en `preguntas/`. Emparejar se hace arrastrando una suelta sobre otra o con "Emparejar con" del inspector.
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   DndContext,
@@ -30,9 +30,9 @@ import { BarraPreguntas } from "./preguntas/BarraPreguntas";
 import { CargaPreguntas } from "./preguntas/CargaPreguntas";
 import { DecisionNoCodificar } from "./preguntas/DecisionNoCodificar";
 import { FantasmaArrastre } from "./preguntas/FantasmaArrastre";
-import { InspectorUnidad } from "./preguntas/InspectorUnidad";
+import { DetalleUnidad } from "./preguntas/DetalleUnidad";
 import { ListaUnidades } from "./preguntas/ListaUnidades";
-import { admiteIncluir, contarFiltros, filtroVigente, seccionesVisibles, selectorDeEmparejar, type Unidad } from "./preguntas/modeloUnidades";
+import { admiteIncluir, contarFiltros, filtroVigente, seccionesVisibles, seleccionInicial, selectorDeEmparejar, type Unidad } from "./preguntas/modeloUnidades";
 import { MesaDePestana } from "../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../components/procesamiento/PanelDeMesa";
 import { List } from "../../vendor/lucide-react";
@@ -41,6 +41,7 @@ import { useCargarAvances } from "./avanceStore";
 import { SelectorDePareja } from "./preguntas/SelectorDePareja";
 import { usePreguntasCodificacion } from "./preguntas/usePreguntasCodificacion";
 import { useVistaPreguntas } from "./preguntas/vistaPreguntasStore";
+import { useVentanaAngosta } from "./preguntas/useVentanaAngosta";
 import "./preguntas/preguntas.css";
 
 export { defaultModoSoForQuickAdopt, modoSoOptionsForDisplay } from "./preguntas/modeloUnidades";
@@ -64,6 +65,16 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
   const secciones = useMemo(() => seccionesVisibles(unidades, filtro, consulta), [unidades, filtro, consulta]);
   const seleccionada = useMemo(() => unidades.find((u) => u.id === seleccion) ?? null, [unidades, seleccion]);
   const levantada = useMemo(() => unidades.find((u) => u.id === levantadaId) ?? null, [unidades, levantadaId]);
+  const angosta = useVentanaAngosta();
+  const [detalleAbierto, setDetalleAbierto] = useState(false);
+
+  // Al entrar, el inspector muestra la primera por decidir en vez de un vacío (H8).
+  const cargadas = mesa.preguntas !== null;
+  useEffect(() => {
+    if (!cargadas) return;
+    const inicial = seleccionInicial(unidades, secciones.flatMap((s) => s.unidades), seleccion);
+    if (inicial !== seleccion) seleccionar(inicial);
+  }, [cargadas, unidades, secciones, seleccion, seleccionar]);
 
   const cabecera = <CabeceraDePreguntas unidades={unidades} cargadas={mesa.preguntas !== null} baseActual={baseActual} />;
 
@@ -98,6 +109,11 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
     if (evento.over) mesa.soltar(String(evento.active.id), String(evento.over.id));
   }
 
+  /** Con ventana angosta, elegir una fila (clic o Intro, no las flechas) abre su detalle en el lateral. */
+  function alElegirFila(evento: MouseEvent<HTMLDivElement>) {
+    if (angosta && (evento.target as HTMLElement).closest("[data-fila-boton]")) setDetalleAbierto(true);
+  }
+
   /** Sin arrastrar: una cerrada elige su columna de texto; cualquier otra, la pregunta con la que va. */
   function emparejar(unidad: Unidad) {
     if (selectorDeEmparejar(unidad) === "columna") mesa.abrirEmparejar(unidad.principal);
@@ -113,7 +129,7 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
       onDragEnd={alSoltar}
       onDragCancel={() => setLevantadaId(null)}
     >
-      <div className="pulso-preg" data-audit-ready="codificacion-organizar">
+      <div className="pulso-preg" data-audit-ready="codificacion-organizar" data-angosta={angosta ? "" : undefined}>
         {mesa.errorDeAccion ? (
           <div role="alert">
             <Alert
@@ -136,24 +152,30 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
             etiquetaCuerpo="Preguntas del formulario"
           >
             <BarraPreguntas filtro={filtro} conteos={conteos} consulta={consulta} onFiltro={elegirFiltro} onBuscar={buscar} />
-            <ListaUnidades
-              secciones={secciones}
-              hayUnidades={unidades.length > 0}
-              buscando={consulta.trim() !== ""}
-              seleccion={seleccion}
-              ocupada={mesa.ocupada}
-              recienUnida={mesa.recienUnida}
-              levantada={levantada}
-              onSeleccionar={seleccionar}
-              onEmparejar={emparejar}
-              onVerTodas={() => {
-                elegirFiltro("todas");
-                buscar("");
-              }}
-            />
+            {/* Al cambiar de filtro la lista entra con un fundido corto (H30). */}
+            <div key={filtro} className="pulso-preg-fundido" onClick={alElegirFila}>
+              <ListaUnidades
+                secciones={secciones}
+                hayUnidades={unidades.length > 0}
+                buscando={consulta.trim() !== ""}
+                seleccion={seleccion}
+                ocupada={mesa.ocupada}
+                recienUnida={mesa.recienUnida}
+                levantada={levantada}
+                onSeleccionar={seleccionar}
+                onEmparejar={emparejar}
+                onVerTodas={() => {
+                  elegirFiltro("todas");
+                  buscar("");
+                }}
+              />
+            </div>
           </PanelDeMesa>
 
-          <InspectorUnidad
+          <DetalleUnidad
+            angosta={angosta}
+            abierto={detalleAbierto}
+            onCerrar={() => setDetalleAbierto(false)}
             unidad={seleccionada}
             ocupada={seleccionada !== null && mesa.ocupada === seleccionada.id}
             incluir={
@@ -171,6 +193,9 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
             onDesemparejar={mesa.desemparejar}
             onElegirModo={mesa.elegirModo}
             onElegirOtros={mesa.elegirOpcionOtros}
+            // Registra la decisión sobre una pregunta que puede no estar incluida (el motor lo admite); se
+            // revierte con "Volver a pendiente" de IncluirEnCodificacion.
+            onNoCodificar={(unidad, motivo) => mesa.noCategorizar(unidad.principal.parent, motivo)}
           />
         </MesaDePestana>
 

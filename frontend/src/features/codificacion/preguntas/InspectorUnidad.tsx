@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { Alert } from "../../../components/Alert";
 import { ConfirmarDesemparejar } from "./ConfirmarDesemparejar";
-import { sinMarcadores } from "../sugerenciasModulo";
 import type { PreguntaAbierta } from "../../../api/codificacion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
@@ -9,11 +9,15 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { textoPlano } from "../../../lib/textoPlano";
 import { tipoEnPalabras } from "../../../components/procesamiento/BloquePregunta";
 import { Check, Link2, Link2Off, MousePointer2 } from "../../../vendor/lucide-react";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import { ModoSoControl } from "./ModoSoControl";
 import {
   admiteCambiarTexto,
   columnaOtros,
   ejemplosDeUnidad,
+  encabezadoDeUnidad,
+  fuenteDeRespuestas,
+  pareceIdentificador,
   faltaModo,
   papelesDePareja,
   selectorDeEmparejar,
@@ -35,7 +39,17 @@ export type InspectorUnidadProps = {
   onDesemparejar: (unidad: Unidad) => void;
   onElegirModo: (padre: PreguntaAbierta, modo: ModoSo) => void;
   onElegirOtros: (padre: PreguntaAbierta, columna: string) => void;
+  /** Registrar en un clic que la unidad no se codifica, con su motivo. */
+  onNoCodificar: (unidad: Unidad, motivo: string) => void;
+  /**
+   * Dentro del lateral (ventana angosta): sin el marco del panel ni su cabecera, que pone el lateral.
+   * El cuerpo sigue siendo el único que se desplaza y el pie queda a la vista.
+   */
+  enLateral?: boolean;
 };
+
+/** El motivo que queda registrado al decidir en un clic que un identificador no se codifica. */
+export const MOTIVO_IDENTIFICADOR = "Identificador: cada respuesta es distinta";
 
 type Identidad = { clave: string; tipo: string; codigo: string; etiqueta: string; notas: string[] };
 
@@ -67,13 +81,14 @@ function identidades(unidad: Unidad): Identidad[] {
  * se desplaza y el pie con las acciones queda siempre a la vista.
  */
 export function InspectorUnidad({
-  unidad, ocupada, incluir, onEmparejar, onCambiar, onDesemparejar, onElegirModo, onElegirOtros,
+  unidad, ocupada, incluir, onEmparejar, onCambiar, onDesemparejar, onElegirModo, onElegirOtros, onNoCodificar, enLateral = false,
 }: InspectorUnidadProps) {
   const [confirmando, setConfirmando] = useState(false);
   if (!unidad) {
+    // Sin filas en la vista no hay qué inspeccionar: el vacío va dentro del panel, sin caja propia.
     return (
       <Panel noPadding className="pulso-preg-inspector" aria-label="Pregunta seleccionada">
-        <div className="pulso-preg-insp-cuerpo">
+        <div className="pulso-preg-insp-cuerpo" data-vacio="">
           <EstadoVacio
             tamano="normal"
             icono={<MousePointer2 size={18} />}
@@ -118,18 +133,56 @@ export function InspectorUnidad({
   );
   const pendiente = faltaModo(unidad) || (conOpciones && otros === "");
   const resultante = resultanteDeUnidad(unidad);
-  // El título dice qué es la unidad; el texto de sus preguntas va debajo, entero y una sola vez.
-  const titulo = esPareja ? "Pregunta emparejada" : unidad.arquetipo === "no-aplica" ? "Pregunta desactivada" : "Pregunta suelta";
+  const encabezado = encabezadoDeUnidad(unidad);
+  const identificador = pareceIdentificador(unidad);
+  const n = fuenteDeRespuestas(unidad)?.n_respuestas ?? 0;
 
-  return (
-    <Panel noPadding className="pulso-preg-inspector" aria-label="Pregunta seleccionada" aria-busy={ocupada || undefined}>
-      <header className="pulso-preg-insp-cab">
-        {/* El título es la pregunta, como en el prototipo; debajo, qué clase de unidad es. */}
-        <h3 className="pulso-preg-insp-titulo">{sinMarcadores(textoPlano((unidad.aporta ?? p).parent_label)) || p.parent}</h3>
-        <span className="pulso-preg-insp-clase">{titulo}</span>
-      </header>
+  const cuerpo = (
+    <>
+      {/* C1: las secciones del inspector son independientes y miden lo suyo. */}
+      <div className="pulso-preg-insp-cuerpo" data-qa-geometry-group="codificacion/preguntas-inspector" data-qa-geometry-contract="intrinsic">
+        {/* Lo primero es la decisión: si parece un identificador, se dice y se cierra en un clic. */}
+        {identificador ? (
+          <Alert
+            kind="info"
+            icon={false}
+            acciones={(
+              <PulsoButton variant="secondary" size="sm" disabled={ocupada} onClick={() => onNoCodificar(unidad, MOTIVO_IDENTIFICADOR)}>
+                No se codifica
+              </PulsoButton>
+            )}
+          >
+            <strong>Parece un identificador</strong>
+            <span className="pulso-preg-insp-aviso-detalle">{formatoConteo(n)} respuestas, todas distintas</span>
+          </Alert>
+        ) : null}
 
-      <div className="pulso-preg-insp-cuerpo">
+        {incluir ? (
+          <section className="pulso-preg-insp-seccion">
+            <h4 className="pulso-preg-insp-rotulo">Se codifica</h4>
+            {incluir}
+          </section>
+        ) : null}
+
+        {/* Lo que falta declarar va antes de los ejemplos: la opción "Otros" de una múltiple o el modo de
+            una única. Ya declarado, baja después de los ejemplos. */}
+        {pendiente ? decision : null}
+
+        {muestras.length > 0 ? (
+          <section className="pulso-preg-insp-seccion">
+            <h4 className="pulso-preg-insp-rotulo">Lo que escribieron</h4>
+            <ul className="pulso-preg-ejemplos">
+              {muestras.map((texto, i) => (
+                <li key={`${i}:${texto}`}>{texto}</li>
+              ))}
+            </ul>
+            {/* Cuántas respuestas y textos distintos hay detrás de los ejemplos (prototipo). */}
+            {cifrasDeUnidad(unidad) ? <p className="pulso-preg-insp-ayuda">{cifrasDeUnidad(unidad)}</p> : null}
+          </section>
+        ) : null}
+
+        {pendiente ? null : decision}
+
         <section className="pulso-preg-insp-seccion" aria-label={esPareja ? "Preguntas de la pareja" : "Pregunta"}>
           <ul className="pulso-preg-identidad">
             {fichas.map((f) => (
@@ -150,25 +203,6 @@ export function InspectorUnidad({
             ))}
           </ul>
         </section>
-
-        {/* Lo que falta decidir va primero, antes de los ejemplos: la opción "Otros" de una múltiple o el
-            modo de una única. Ya decidido, baja después de los ejemplos. */}
-        {pendiente ? decision : null}
-
-        {muestras.length > 0 ? (
-          <section className="pulso-preg-insp-seccion">
-            <h4 className="pulso-preg-insp-rotulo">Lo que escribieron</h4>
-            <ul className="pulso-preg-ejemplos">
-              {muestras.map((texto, i) => (
-                <li key={`${i}:${texto}`}>{texto}</li>
-              ))}
-            </ul>
-            {/* Cuántas respuestas y textos distintos hay detrás de los ejemplos (prototipo). */}
-            {cifrasDeUnidad(unidad) ? <p className="pulso-preg-insp-ayuda">{cifrasDeUnidad(unidad)}</p> : null}
-          </section>
-        ) : null}
-
-        {pendiente ? null : decision}
 
         {/* Sin la lista de opciones no hay selector: se muestra la columna que ya está puesta. */}
         {esPareja && opciones.length === 0 && otros ? (
@@ -195,12 +229,6 @@ export function InspectorUnidad({
           </section>
         ) : null}
 
-        {incluir ? (
-          <section className="pulso-preg-insp-seccion">
-            <h4 className="pulso-preg-insp-rotulo">Se codifica</h4>
-            {incluir}
-          </section>
-        ) : null}
       </div>
 
       {esPareja ? (
@@ -238,6 +266,24 @@ export function InspectorUnidad({
           </PulsoButton>
         </footer>
       ) : null}
+    </>
+  );
+
+  if (enLateral) {
+    return (
+      <div className="pulso-preg-inspector" data-lateral="" aria-busy={ocupada || undefined}>
+        {cuerpo}
+      </div>
+    );
+  }
+  return (
+    <Panel noPadding className="pulso-preg-inspector" aria-label="Pregunta seleccionada" aria-busy={ocupada || undefined}>
+      <header className="pulso-preg-insp-cab">
+        {/* El título es la pregunta, como en el prototipo; debajo, qué clase de unidad es. */}
+        <h3 className="pulso-preg-insp-titulo">{encabezado.titulo}</h3>
+        <span className="pulso-preg-insp-clase">{encabezado.clase}</span>
+      </header>
+      {cuerpo}
     </Panel>
   );
 }

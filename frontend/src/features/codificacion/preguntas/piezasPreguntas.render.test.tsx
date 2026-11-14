@@ -49,6 +49,7 @@ function inspector(unidad: Unidad | null, extra: Partial<InspectorUnidadProps> =
       onDesemparejar={nada}
       onElegirModo={nada}
       onElegirOtros={nada}
+      onNoCodificar={nada}
       {...extra}
     />,
   );
@@ -131,7 +132,7 @@ describe("lista de unidades", () => {
 
   it('a una pareja de opción múltiple sin su opción "Otros" se le avisa bajo el estado', () => {
     const d1 = fila(lista(), "D1");
-    expect(d1).toMatch(/Sin decidir.*Falta la opción &quot;Otros&quot;/s);
+    expect(d1).toMatch(/Por decidir.*Falta la opción &quot;Otros&quot;/s);
   });
 
   it("el estado va en su propia columna en todas las filas, también cuando no hay nada que decir", () => {
@@ -282,15 +283,14 @@ describe("inspector de la unidad", () => {
       expect(html).not.toContain("Sin elegir");
     });
 
-    it("sin elegir es lo que falta decidir: va antes de los ejemplos; ya elegida, después", () => {
+    it("sin elegir es lo que falta decidir: va antes de los ejemplos; ya elegida, después. Se codifica va arriba de todo (H8)", () => {
       const [otros, ejemplos, codificacion] = orden(con(""), "Opción &quot;Otros, especifique&quot;", "Lo que escribieron", ">Se codifica<");
-      expect(otros).toBeGreaterThan(-1);
+      expect(codificacion).toBeGreaterThan(-1);
+      expect(codificacion).toBeLessThan(otros);
       expect(otros).toBeLessThan(ejemplos);
-      expect(ejemplos).toBeLessThan(codificacion);
       const [otros2, ejemplos2, codificacion2] = orden(con("D1/99"), "Opción &quot;Otros, especifique&quot;", "Lo que escribieron", ">Se codifica<");
-      expect(ejemplos2).toBeGreaterThan(-1);
+      expect(codificacion2).toBeLessThan(ejemplos2);
       expect(ejemplos2).toBeLessThan(otros2);
-      expect(otros2).toBeLessThan(codificacion2);
     });
 
     it("los ejemplos son los del texto de la pareja, no los códigos de la cerrada", () => {

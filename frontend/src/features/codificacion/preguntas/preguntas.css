@@ -42,18 +42,40 @@
   min-height: 0;
 }
 
-/* La pista del arrastre, en la cabecera de la pestaña, donde el prototipo la pone. */
-.pulso-preg-pista {
-  max-inline-size: 16rem;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.4;
+/* Al cambiar de filtro la lista entra con un fundido corto (120 ms); solo opacidad, nada se desplaza. */
+.pulso-preg-fundido {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  animation: pulso-preg-funde var(--motion-dur-press) var(--motion-ease-out) both;
 }
 
-@container cabecera-pestana (max-width: 1099px) {
-  .pulso-preg-pista {
-    display: none;
+@keyframes pulso-preg-funde {
+  from {
+    opacity: 0;
   }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Ventana angosta (bajo 1100 px, `useVentanaAngosta`): la mesa deja solo la lista, que llega al pie y es la
+   única que se desplaza; el detalle va en el lateral. Sin esto la mesa del kit apila el inspector debajo y la
+   pestaña se desplaza con la lista dentro, dos scrolls anidados. */
+.pulso-codificacion-frame .pulso-preg[data-angosta] .pulso-mesa-pestana-marco {
+  flex: 1 1 auto;
+}
+
+.pulso-codificacion-frame .pulso-preg[data-angosta] .pulso-mesa-pestana {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.pulso-codificacion-frame .pulso-preg[data-angosta] .pulso-mesa-pestana > .pulso-panel-de-mesa {
+  max-block-size: none;
 }
 
 /* Los dos paneles ocupan el alto de la mesa; lo que se desplaza es su cuerpo. */
@@ -142,7 +164,7 @@
 .pulso-preg-filas {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
   margin: 0;
   padding: 0 var(--pulso-space-2) var(--pulso-space-2);
   list-style: none;
@@ -151,7 +173,8 @@
 /* ---------- Una unidad ---------- */
 
 /* La unidad y su botón comparten rejilla (lado, nodo, lado, estado): así el nodo punteado, que es un
-   botón aparte, cae exactamente en la columna del nodo. */
+   botón aparte, cae exactamente en la columna del nodo. Cada unidad tiene su marco a todo el ancho, como en
+   el prototipo: los dos lados, el tipo que sale, el anillo y el estado van dentro del mismo borde. */
 .pulso-preg-fila {
   position: relative;
   display: grid;
@@ -160,6 +183,10 @@
   align-items: stretch;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  /* El marco es la línea de anillo del kit (la de las pestañas de Carga), no un borde: no ocupa caja y el
+     anillo de la seleccionada se dibuja encima sin mover nada. */
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
   transition:
     background-color var(--motion-dur-fast) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
@@ -168,14 +195,13 @@
 
 @media (hover: hover) {
   .pulso-preg-fila:hover {
-    background: var(--pulso-surface-2);
+    box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
   }
 }
 
-/* La seleccionada lleva el anillo y un fondo suave del módulo; sin franja lateral. */
+/* La seleccionada lleva el anillo del módulo en lugar de su marco; sin franja lateral. */
 .pulso-preg-fila[data-seleccionada] {
-  background: color-mix(in srgb, var(--preg-acento) 6%, var(--pulso-surface));
-  box-shadow: inset 0 0 0 1.5px var(--preg-acento);
+  box-shadow: inset 0 0 0 2px var(--preg-acento);
 }
 
 .pulso-preg-fila[data-ocupada] {
@@ -345,13 +371,16 @@
 
 /* ---------- Estado: su propia columna, la misma en todas las unidades ---------- */
 
+/* Separada del resto por una línea, como en el prototipo: el anillo y el chip leen como una columna. */
 .pulso-preg-fila-estado {
   display: flex;
   grid-column: 5;
   align-items: center;
-  align-self: center;
+  align-self: stretch;
   gap: var(--pulso-space-3);
   min-width: 0;
+  padding-inline-start: var(--pulso-space-3);
+  border-inline-start: 1px solid var(--pulso-border);
 }
 
 /* ---------- El tipo que sale: flecha, tipo y su razón (`pp-u-res`) ---------- */
@@ -474,8 +503,8 @@
 }
 
 .pulso-preg-fila[data-sobre] {
-  background: color-mix(in srgb, var(--preg-acento) 10%, var(--pulso-surface));
-  box-shadow: inset 0 0 0 1.5px var(--preg-acento);
+  background: color-mix(in srgb, var(--preg-acento) 8%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 2px var(--preg-acento);
 }
 
 .pulso-preg-fila[data-sobre] > .pulso-preg-lazo {
@@ -923,6 +952,10 @@
     transition: none;
   }
 
+  .pulso-preg-fundido {
+    animation: none;
+  }
+
   .pulso-preg-lazo[data-reciente] {
     animation: none;
   }
@@ -950,7 +983,104 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-/* Los bloques de la unidad llenan el alto de su fila (C3: el interior sin usar es el mismo en todos). */
+/* Los bloques de la unidad llenan el alto de su fila (C3: el interior sin usar es el mismo en todos). Cuando
+   un lado es más alto (las cifras del texto bajan a otra línea), el código queda arriba y la pregunta abajo
+   en los dos: las etiquetas de la pareja comparten línea y el lado bajo no deja un hueco debajo. */
 .pulso-preg-lados > .pulso-bloque-pregunta {
   align-self: stretch;
+  justify-content: space-between;
+}
+
+/* ---------- Inspector: vacío, identificador y lateral ---------- */
+
+/* Sin filas en la vista: el vacío va centrado en el panel, sin caja punteada propia. */
+.pulso-preg-insp-cuerpo[data-vacio] {
+  justify-content: center;
+}
+
+.pulso-preg-insp-cuerpo[data-vacio] .pulso-estado-vacio {
+  border: 0;
+  background: none;
+}
+
+/* "Parece un identificador": el hecho en negrita y, debajo, su causa. */
+.pulso-preg-insp-cuerpo > .pulso-alert {
+  flex: 0 0 auto;
+}
+
+.pulso-preg-insp-cuerpo > .pulso-alert .pulso-alert-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Sin ícono, la acción se alinea con el texto (el kit la corre lo que mide el ícono). */
+.pulso-preg-insp-cuerpo > .pulso-alert .pulso-alert-acciones {
+  margin-inline-start: 0;
+}
+
+.pulso-preg-insp-aviso-detalle {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* El lateral se porta a `body`: aquí no llegan las variables del marco de la pestaña. */
+.pulso-preg-lateral {
+  --preg-acento: var(--module-accent, var(--pulso-primary));
+  --preg-acento-suave: var(--module-accent-soft, var(--pulso-primary-soft));
+  --preg-riel: var(--pulso-space-5);
+}
+
+/* Dentro del lateral el inspector llena su cuerpo: el suyo se desplaza y el pie queda a la vista. */
+.pulso-preg-inspector[data-lateral] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---------- Selector de pareja: sugeridas arriba, el resto por sección ---------- */
+
+.pulso-preg-selector-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.pulso-preg-selector-grupo + .pulso-preg-selector-grupo {
+  margin-block-start: var(--pulso-space-2);
+}
+
+.pulso-preg-selector-grupo-rotulo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-1);
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.4;
+}
+
+.pulso-preg-selector-grupo[data-sugeridas] .pulso-preg-selector-grupo-rotulo {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+/* Las sugeridas van en un marco suave del módulo, para que se lean como un grupo y no como una sección más. */
+.pulso-preg-selector-grupo[data-sugeridas] > .pulso-preg-selector-opciones {
+  padding: var(--pulso-space-1);
+  border-radius: var(--pulso-radius-card);
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 4%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-primary-border));
+}
+
+.pulso-preg-selector-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

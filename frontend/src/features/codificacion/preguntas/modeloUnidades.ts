@@ -12,7 +12,7 @@ import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 import { textoPlano } from "../../../lib/textoPlano";
 import { decisionDePregunta, presentarDecision, restanteDeDecision } from "../decisionCodificacion";
-import { rotuloSinMarcador } from "../sugerenciasModulo";
+import { rotuloSinMarcador, sinMarcadores } from "../sugerenciasModulo";
 import { estadoDeAvance, type AvanceDeCodificacion } from "../avanceDeCodificacion";
 
 export type FiltroPreguntas = "con-texto" | "por-decidir" | "cerradas-otro" | "todas";
@@ -32,6 +32,11 @@ export type Unidad = {
   aporta: PreguntaAbierta | null;
   /** Columna que aporta las respuestas de la pareja; vacía en una suelta. */
   columnaTexto: string;
+  /**
+   * En una cerrada suelta, el texto de "Otro" que el motor propone por su nombre (`candidatos_texto` desde
+   * `CONFIANZA_SUGERIDA`) y que no es ya de otra pregunta; vacío si no hay ninguno.
+   */
+  textoPropuesto: string;
 };
 
 export type SeccionDeUnidades = { id: string; rotulo: string; unidades: Unidad[] };
@@ -102,15 +107,31 @@ export function armarUnidades(preguntas: readonly PreguntaAbierta[]): Unidad[] {
     if (otra && !aportaDe.has(otra)) absorbidas.add(otra);
   }
   const ordenadas = [...preguntas].sort((a, b) => (a.q_order ?? SIN_ORDEN) - (b.q_order ?? SIN_ORDEN));
+  // Columnas de texto que ya son de alguna pregunta: su `text_col` o la columna de una pareja guardada.
+  const columnaDe = new Map<string, PreguntaAbierta>();
+  for (const p of preguntas) {
+    if (p.text_col) columnaDe.set(p.text_col, p);
+    const emparejada = columnaEmparejada(p);
+    if (emparejada) columnaDe.set(emparejada, p);
+  }
+  const textoPropuesto = (p: PreguntaAbierta): string => {
+    if (!esCerrada(p)) return "";
+    const libres = (p.candidatos_texto ?? []).filter((c) => {
+      const duena = columnaDe.get(c.col);
+      return (c.confianza ?? 0) >= CONFIANZA_SUGERIDA && (!duena || duena === p);
+    });
+    libres.sort((a, b) => (b.confianza ?? 0) - (a.confianza ?? 0));
+    return libres[0]?.col ?? "";
+  };
   const unidades: Unidad[] = [];
   for (const p of ordenadas) {
     if (absorbidas.has(p)) continue;
     // Sin el mapa de adoptadas: quién va dentro de quién lo decide este modelo, por identidad.
     const arquetipo = arquetipoOf(p);
     if (aportaDe.has(p)) {
-      unidades.push({ id: p.parent, clase: "pareja", principal: p, arquetipo, aporta: aportaDe.get(p) ?? null, columnaTexto: columnaEmparejada(p) });
+      unidades.push({ id: p.parent, clase: "pareja", principal: p, arquetipo, aporta: aportaDe.get(p) ?? null, columnaTexto: columnaEmparejada(p), textoPropuesto: "" });
     } else {
-      unidades.push({ id: p.parent, clase: "suelta", principal: p, arquetipo, aporta: null, columnaTexto: "" });
+      unidades.push({ id: p.parent, clase: "suelta", principal: p, arquetipo, aporta: null, columnaTexto: "", textoPropuesto: textoPropuesto(p) });
     }
   }
   return unidades;
@@ -211,17 +232,44 @@ export function estaPorDecidir(u: Unidad): boolean {
   const incluida = preguntas.some((p) => p.marcada || p.marcada_auto);
   if (!incluida) return true;
   const abierta = preguntas.find(sinDecidir);
-  return Boolean(abierta && rotuloDeAbierta(u, abierta) === "Sin decidir");
+  return Boolean(abierta && rotuloDeAbierta(u, abierta) === "Por decidir");
+}
+
+/** Una opción que es solo "Otro" ("Otros", "Otra:", "Other"), sin contenido propio. */
+const ROTULO_SOLO_OTRO = /^(otro|otra|otros|otras|other|others)[\s,.:;()\-]*$/;
+/** Un marcador de que se pide especificar: "especifique", "specify", "detallar", "¿cuál?". */
+const MARCADOR_DE_ESPECIFICAR = /especifi|specify|detall|\bcual\b/;
+
+/**
+ * Si el rótulo de una opción es el de un "Otro": "Otro" a secas o con un marcador de especificar ("Otros
+ * (detallar)", "Otro, especifique"). "Otro pariente" o "Encuestado u otro miembro del hogar" tienen contenido
+ * propio y no cuentan. Es una séptima lectura del mismo rótulo en el código: la canónica debería venir del
+ * motor (un `es_otros_por_rotulo` calculado en `.opciones_sm`, api/R/router_codificacion.R).
+ */
+export function rotuloEsOtro(rotulo: string): boolean {
+  const r = textoPlano(rotulo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return ROTULO_SOLO_OTRO.test(r) || MARCADOR_DE_ESPECIFICAR.test(r);
 }
 
 /**
- * "Cerradas con Otro" (prototipo): una pregunta cerrada que tiene su texto de "Otro", ya emparejado, propuesto
- * por el motor como candidato o marcado como la opción "Otros" de una múltiple.
+ * Si una cerrada tiene una opción "Otro" por su rótulo. Solo se sabe de las múltiples, que traen sus opciones
+ * (`opciones_sm`). El motor también marca como sugeridos los códigos 70, 95, 98 y 99, que en muchos
+ * formularios son "No sabe" o "No responde": aquí cuenta solo el rótulo.
+ */
+export function tieneOpcionOtro(p: PreguntaAbierta): boolean {
+  return (p.opciones_sm ?? []).some((o) => o.es_otros_sugerido && rotuloEsOtro(o.label));
+}
+
+/**
+ * "Cerradas con Otro" (prototipo): una cerrada que ya tiene su texto de "Otro" emparejado, una múltiple con una
+ * opción "Otro" por su rótulo, o una suelta con un texto que el motor le propone por su nombre y que no es de
+ * otra pregunta (`textoPropuesto`). Esto último es lo único que se sabe de una de opción única, que no trae
+ * sus opciones. Un candidato que solo comparte la sección (confianza 0.3) no cuenta.
  */
 export function esCerradaConOtro(u: Unidad): boolean {
   const p = u.principal;
   if (!esCerrada(p)) return false;
-  return u.clase === "pareja" || (p.candidatos_texto?.length ?? 0) > 0 || (p.opciones_sm ?? []).some((o) => o.es_otros_sugerido);
+  return u.clase === "pareja" || tieneOpcionOtro(p) || (u.clase === "suelta" && u.textoPropuesto !== "");
 }
 
 export function contarFiltros(unidades: readonly Unidad[]): ConteosDeFiltro {
@@ -263,7 +311,16 @@ export function seccionesVisibles(unidades: readonly Unidad[], filtro: FiltroPre
 
 // ---------- Estado de la unidad ----------
 
-export type ClaveDeEstado = "sin-decidir" | "en-curso" | "codificada" | "no-se-codifica" | "sin-respuestas" | "emparejada" | "desactivada";
+export type ClaveDeEstado =
+  | "por-decidir"
+  | "sin-decidir"
+  | "en-curso"
+  | "codificada"
+  | "no-se-codifica"
+  | "sin-respuestas"
+  | "emparejada"
+  | "sin-emparejar"
+  | "desactivada";
 
 export type EstadoDeUnidad = {
   clave: ClaveDeEstado;
@@ -283,16 +340,16 @@ export function faltaOpcionOtros(u: Unidad): boolean {
 /**
  * El rótulo de una fila con trabajo abierto. Si lo que falta es una declaración (el modo de una pareja de
  * opción única, la opción "Otros" de una múltiple, o la configuración que pide el motor), todavía no hay
- * nada que codificar y la fila dice "Sin decidir"; si está declarada y le quedan respuestas sin código,
+ * nada que codificar y la fila dice "Por decidir", como el filtro que la cuenta; si está declarada y le quedan respuestas sin código,
  * dice "Por codificar".
  */
-export function rotuloDeAbierta(u: Unidad, abierta: PreguntaAbierta): "Sin decidir" | "Por codificar" {
+export function rotuloDeAbierta(u: Unidad, abierta: PreguntaAbierta): "Por decidir" | "Por codificar" {
   const faltaDeclarar = decisionDePregunta(abierta) === "requiere_config" || faltaModo(u) || faltaOpcionOtros(u);
-  return faltaDeclarar ? "Sin decidir" : "Por codificar";
+  return faltaDeclarar ? "Por decidir" : "Por codificar";
 }
 
 /**
- * El estado que muestra la fila. Usa las mismas reglas que los filtros: una fila con "Sin decidir" o "Por codificar"
+ * El estado que muestra la fila. Usa las mismas reglas que los filtros: una fila con "Por decidir" o "Por codificar"
  * es una de las que cuenta ese filtro ("Pendientes"), y lo mismo con "Codificada" y con la pareja.
  */
 export function estadoDeUnidad(u: Unidad, avance?: AvanceDeCodificacion | null): EstadoDeUnidad | null {
@@ -302,9 +359,9 @@ export function estadoDeUnidad(u: Unidad, avance?: AvanceDeCodificacion | null):
   const preguntas = preguntasDeUnidad(u);
   const abierta = preguntas.find(sinDecidir);
   // Lo que falta declarar (modo, opción "Otros", configuración) va antes que el avance: no hay qué codificar.
-  if (abierta && rotuloDeAbierta(u, abierta) === "Sin decidir") {
+  if (abierta && rotuloDeAbierta(u, abierta) === "Por decidir") {
     const presentacion = presentarDecision(decisionDePregunta(abierta));
-    return { clave: "sin-decidir", rotulo: "Sin decidir", tono: "warn", nota: presentacion?.etiqueta ?? null, detalle: presentacion?.detalle ?? "" };
+    return { clave: "por-decidir", rotulo: "Por decidir", tono: "warn", nota: presentacion?.etiqueta ?? null, detalle: presentacion?.detalle ?? "" };
   }
   const descartada = preguntas.find((p) => decisionDePregunta(p) === "no_categorizar");
   if (descartada) {
@@ -345,6 +402,13 @@ export function estadoDeUnidad(u: Unidad, avance?: AvanceDeCodificacion | null):
   }
   if (u.clase === "pareja") {
     return { clave: "emparejada", rotulo: "Emparejada", tono: "neutral", nota: null, detalle: "Tiene su texto enlazado." };
+  }
+  // Nadie decidió nada sobre una unidad con texto: la fila lo dice con el nombre del filtro que la cuenta.
+  if (estaPorDecidir(u)) {
+    return { clave: "por-decidir", rotulo: "Por decidir", tono: "warn", nota: null, detalle: "Falta decidir si se codifica." };
+  }
+  if (u.clase === "suelta" && esCerradaConOtro(u)) {
+    return { clave: "sin-emparejar", rotulo: "Sin emparejar", tono: "neutral", nota: null, detalle: 'Tiene "Otro" y ningún texto emparejado.' };
   }
   return null;
 }
@@ -484,4 +548,87 @@ export function cifrasDePreguntas(unidades: readonly Unidad[]): { conTexto: numb
   const noSeCodifican = conTexto.filter(descartada).length;
   const seCodifican = conTexto.filter((u) => preguntasDeUnidad(u).some((p) => p.marcada || p.marcada_auto) && !descartada(u)).length;
   return { conTexto: conTexto.length, seCodifican, noSeCodifican, porDecidir: conTexto.filter(estaPorDecidir).length };
+}
+
+// ---------- Segunda pasada: selección al entrar, identificadores y sugeridas ----------
+
+/**
+ * La unidad que va al inspector. Una selección que sigue existiendo se respeta; si no hay ninguna (o ya no
+ * existe), la primera por decidir de las que se ven y, sin ninguna por decidir, la primera que se ve.
+ */
+export function seleccionInicial(todas: readonly Unidad[], visibles: readonly Unidad[], actual: string | null): string | null {
+  if (actual && todas.some((u) => u.id === actual)) return actual;
+  return (visibles.find(estaPorDecidir) ?? visibles[0])?.id ?? null;
+}
+
+/** Con menos respuestas que esto, que todas sean distintas no dice nada. */
+export const MINIMO_PARA_IDENTIFICADOR = 20;
+/** Forma de un identificador: cada ejemplo es corto y de pocas palabras ("CGU-26-6935648", "Ana Pérez"). */
+const LARGO_DE_IDENTIFICADOR = 30;
+const PALABRAS_DE_IDENTIFICADOR = 3;
+
+/**
+ * Una pregunta de texto suelta en la que cada respuesta es distinta y cada una es corta (un código, un
+ * nombre) no se agrupa en categorías. Se señala para decidir que no se codifica. No vale para el texto de un
+ * "Otro" (de una pareja o huérfano): ahí que todas sean distintas es lo normal en opiniones y se codifica.
+ */
+export function pareceIdentificador(u: Unidad): boolean {
+  if (u.clase !== "suelta" || u.arquetipo !== "solitaria") return false;
+  if (preguntasDeUnidad(u).some((p) => decisionDePregunta(p) === "no_categorizar" || p.status === "completo")) return false;
+  const fuente = fuenteDeRespuestas(u);
+  if (!fuente) return false;
+  const n = Math.trunc(fuente.n_respuestas ?? 0);
+  if (n < MINIMO_PARA_IDENTIFICADOR || Math.trunc(fuente.n_unicas ?? 0) !== n) return false;
+  const ejemplos = ejemplosDeUnidad(u);
+  return ejemplos.length > 0 && ejemplos.every((e) => e.trim().length <= LARGO_DE_IDENTIFICADOR && e.trim().split(/\s+/).length <= PALABRAS_DE_IDENTIFICADOR);
+}
+
+export type SeccionDeCandidatas = { id: string; rotulo: string; preguntas: PreguntaAbierta[] };
+
+/**
+ * Desde qué confianza un candidato del motor es una sugerencia (`.candidatos_texto_for`). El motor da 1 al
+ * texto que se llama como la cerrada más uno de los sufijos otro, otros, especifique, detail, desc o
+ * descripcion; 0.6 al que empieza con su nombre (ahí cae `_other`), y 0.3 a cualquier texto de la misma
+ * sección. Ese último no distingue nada (todas las cerradas de la sección lo proponen) y queda fuera.
+ */
+export const CONFIANZA_SUGERIDA = 0.6;
+
+/**
+ * Las preguntas con las que puede ir `origen`, en dos grupos. Arriba, las sugeridas: las cerradas que el
+ * motor propone para ese texto por su nombre (`candidatos_texto` desde `CONFIANZA_SUGERIDA`, de más a menos
+ * confianza) y las cerradas con opción
+ * "Otro" de la misma sección. Debajo, el resto, por sección y en el orden del formulario.
+ */
+export function agruparCandidatas(
+  origen: PreguntaAbierta,
+  candidatas: readonly PreguntaAbierta[],
+): { sugeridas: PreguntaAbierta[]; secciones: SeccionDeCandidatas[] } {
+  const columnas = new Set([origen.parent, origen.col_efectiva, origen.parent_col].filter(Boolean));
+  const confianza = (p: PreguntaAbierta): number =>
+    esCerrada(p) ? Math.max(-1, ...(p.candidatos_texto ?? []).filter((c) => columnas.has(c.col)).map((c) => c.confianza ?? 0)) : -1;
+  const propuestas = candidatas
+    .filter((p) => confianza(p) >= CONFIANZA_SUGERIDA)
+    .sort((a, b) => confianza(b) - confianza(a));
+  const vecinas = candidatas.filter(
+    (p) => !propuestas.includes(p) && esCerrada(p) && tieneOpcionOtro(p) && (p.section || "") === (origen.section || ""),
+  );
+  const sugeridas = [...propuestas, ...vecinas];
+  const secciones = new Map<string, SeccionDeCandidatas>();
+  for (const p of candidatas) {
+    if (sugeridas.includes(p)) continue;
+    const id = p.section || "(sin sección)";
+    const rotulo = rotuloSinMarcador(textoPlano(p.section_label)) || p.section || "Sin sección";
+    const seccion = secciones.get(id) ?? { id, rotulo, preguntas: [] };
+    seccion.preguntas.push(p);
+    secciones.set(id, seccion);
+  }
+  return { sugeridas, secciones: [...secciones.values()] };
+}
+
+/** El título del inspector (la pregunta) y, debajo, qué clase de unidad es. */
+export function encabezadoDeUnidad(u: Unidad): { titulo: string; clase: string } {
+  const p = u.principal;
+  const titulo = sinMarcadores(textoPlano((u.aporta ?? p).parent_label)) || p.parent;
+  const clase = u.clase === "pareja" ? "Pregunta emparejada" : u.arquetipo === "no-aplica" ? "Pregunta desactivada" : "Pregunta suelta";
+  return { titulo, clase };
 }

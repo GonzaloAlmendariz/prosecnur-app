@@ -34,7 +34,7 @@ describe("PreguntasLanding compone la lista de unidades y el inspector", () => {
   const fuente = fs.readFileSync(fileURLToPath(new URL("./PreguntasLanding.tsx", import.meta.url)), "utf8");
 
   test("monta la barra, la lista y el inspector dentro del arrastre", () => {
-    for (const pieza of ["<DndContext", "<BarraPreguntas", "<ListaUnidades", "<InspectorUnidad", "<DragOverlay"]) {
+    for (const pieza of ["<DndContext", "<BarraPreguntas", "<ListaUnidades", "<DetalleUnidad", "<DragOverlay"]) {
       expect(fuente, pieza).toContain(pieza);
     }
   });

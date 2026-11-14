@@ -25,10 +25,11 @@ describe("por decidir y cerradas con Otro", () => {
     expect(cifrasDePreguntas(u)).toMatchObject({ conTexto: 3, seCodifican: 1, noSeCodifican: 1, porDecidir: 1 });
   });
 
-  it('"Cerradas con Otro" cuenta las cerradas que tienen un texto de "Otro" (pareja o candidato)', () => {
+  it('"Cerradas con Otro" no cuenta una cerrada solo porque el motor le proponga un texto (H6)', () => {
     const conteos = contarFiltros(SIN_DECISIONES);
-    expect(conteos["cerradas-otro"]).toBe(1);
-    expect(SIN_DECISIONES.filter((x) => unidadEnFiltro(x, "cerradas-otro")).map((x) => x.id)).toEqual(["c1"]);
+    // c1 contaba por su candidato de texto; sin pareja ni opción "Otro" ya no.
+    expect(conteos["cerradas-otro"]).toBe(0);
+    expect(SIN_DECISIONES.filter((x) => unidadEnFiltro(x, "cerradas-otro")).map((x) => x.id)).toEqual([]);
     expect(conteos["por-decidir"]).toBe(2);
   });
 });

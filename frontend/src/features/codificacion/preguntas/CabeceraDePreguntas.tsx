@@ -7,7 +7,8 @@ import { cifrasDePreguntas, type Unidad } from "./modeloUnidades";
 
 /**
  * La cabecera de Preguntas (prototipo): el estado ("1 por decidir"), las cifras por camino (se codifican y
- * no se codifican, sobre las unidades con texto) y, a la derecha, la pista del arrastre. El tercer camino
+ * no se codifican, sobre las unidades con texto) y, si la hay, la base actual. El arrastre no lleva pista: lo
+ * dicen el asa de cada fila y su nodo punteado. El tercer camino
  * del prototipo, "Ya viene codificada" (D14), no existe todavía en el motor: queda como hueco declarado.
  */
 export function CabeceraDePreguntas({ unidades, cargadas, baseActual }: {
@@ -36,12 +37,7 @@ export function CabeceraDePreguntas({ unidades, cargadas, baseActual }: {
       estado={estado}
       cifras={cifras}
       pendientes='"Ya viene codificada" (D14): el motor todavía no declara ese camino, así que la tercera cifra por camino no existe'
-      acciones={(
-        <>
-          <span className="pulso-preg-pista">Arrastra un texto sobre su pregunta cerrada para unirlos</span>
-          {baseActual}
-        </>
-      )}
+      acciones={baseActual}
     />
   );
 }
