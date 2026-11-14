@@ -90,3 +90,11 @@ nadie los necesita: Monitoreo y Hojas de ruta llevan su propia etapa y ventana.
 
 - Decisiones de Gonzalo del 1/11, en `docs/qa/inventario-planner-2026-11-01.md` y en
   `docs/qa/checklist-planner-retiro-2026-11-01.md`.
+
+## Enmienda (2026-11-14, ADR 0146 y plan de maquetas de Cálculo de muestra, hallazgo H1)
+
+Decisión de Gonzalo: para los tipos "Telefónico" y "Acreditación", quién diseña la muestra deja de salir solo del tipo. La
+Ficha muestra el interruptor "La muestra se diseña en Cálculo de muestra": encendido guarda `diseno = "calc-muestra"` y
+apagado `diseno = "cliente"`. Un telefónico nuevo empieza apagado (la lista del cliente, como decía la tabla de la
+sección Decisión); encendido, Cálculo de muestra abre Muestra general (`marco-disponible`). Los demás tipos siguen sin
+pregunta.

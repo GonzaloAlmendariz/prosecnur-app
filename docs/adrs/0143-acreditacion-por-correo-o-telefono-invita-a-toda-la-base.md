@@ -106,3 +106,10 @@ habilita sólo en los nuevos estudios que marquen acreditación al iniciar el pr
 por canal para los cuatro públicos, meta del usuario, reparto con mínimo que no
 cambia el total, segmentos que no alcanzan su meta, y que `aula_qr` y
 `presencial` siguen en el ADR 0091.
+
+## Enmienda (2026-11-14, hallazgo H1 del plan de maquetas de Cálculo de muestra)
+
+Decisión de Gonzalo: una acreditación ya guardada con `diseno = "cliente"` ya no queda fija. La Ficha muestra bajo el
+tipo "Acreditación" el interruptor "La muestra se diseña en Cálculo de muestra" (ver la enmienda del ADR 0124); al
+encenderlo el estudio pasa a `diseno = "calc-muestra"` y Cálculo de muestra abre Barridos por grupo. Sin tocar el
+interruptor, un estudio guardado conserva su `diseno` y un `.pulso` sin perfiles sigue proyectándose con `"cliente"`.

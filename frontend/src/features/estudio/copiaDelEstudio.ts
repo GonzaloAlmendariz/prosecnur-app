@@ -18,12 +18,13 @@ export const ETIQUETA_PERFIL: Record<PlannerTipoPerfil, string> = {
  */
 export type OpcionTipo = "territorial:ump_aleatoria" | "territorial:conveniencia" | "aulas" | "telefonico" | "acreditacion";
 
-export const OPCIONES_TIPO: readonly { valor: OpcionTipo; rotulo: string; diseno: string }[] = [
+/** `diseno`: la ayuda bajo el tipo. Telefónico y Acreditación no la llevan: lo dice su interruptor. */
+export const OPCIONES_TIPO: readonly { valor: OpcionTipo; rotulo: string; diseno?: string }[] = [
   { valor: "territorial:ump_aleatoria", rotulo: "Territorial aleatorio", diseno: "La muestra se sortea en Hojas de ruta, por manzanas." },
   { valor: "territorial:conveniencia", rotulo: "Territorial por cuotas", diseno: "Sin sorteo: las cuotas se fijan antes del campo." },
   { valor: "aulas", rotulo: "Aulas universitarias", diseno: "La muestra se diseña en Cálculo de muestra." },
-  { valor: "telefonico", rotulo: "Telefónico", diseno: "La lista de contactos la entrega el cliente." },
-  { valor: "acreditacion", rotulo: "Acreditación", diseno: "Las metas por público se diseñan en Cálculo de muestra." },
+  { valor: "telefonico", rotulo: "Telefónico" },
+  { valor: "acreditacion", rotulo: "Acreditación" },
 ];
 
 /**
@@ -36,6 +37,35 @@ export const MARCO_DE_ALUMNOS = {
   sin: "Anónimo. Las fichas QR van a los cursos-horario sorteados.",
 } as const;
 
+/**
+ * Decisión de Gonzalo (2026-11-14, hallazgo H1): en Telefónico y Acreditación quién diseña la muestra se
+ * elige. Encendido guarda `diseno = calc-muestra` (Cálculo abre en Muestra general o en Barridos por grupo);
+ * apagado, `cliente`. Los demás tipos lo fijan por su tipo y no lo muestran.
+ */
+export type OpcionConInterruptor = "telefonico" | "acreditacion";
+
+export const DISENO_EN_CALCULO = {
+  rotulo: "La muestra se diseña en Cálculo de muestra",
+  encendido: {
+    telefonico: "Cálculo de muestra abre en Muestra general.",
+    acreditacion: "Cálculo de muestra abre en Barridos por grupo.",
+  },
+  apagado: {
+    telefonico: "La lista de contactos la entrega el cliente.",
+    acreditacion: "La muestra la entrega el cliente.",
+  },
+} as const satisfies { rotulo: string; encendido: Record<OpcionConInterruptor, string>; apagado: Record<OpcionConInterruptor, string> };
+
+export function tieneInterruptorDiseno(opcion: OpcionTipo | ""): opcion is OpcionConInterruptor {
+  return opcion === "telefonico" || opcion === "acreditacion";
+}
+
+/** El interruptor arranca con el diseño guardado del mismo tipo; sin él, con el de un estudio nuevo de ese tipo. */
+export function disenoEnCalculoInicial(opcion: OpcionTipo | "", previo: PlannerPerfil | undefined): boolean {
+  if (!opcion) return false;
+  return perfilDeOpcion(opcion, false, previo).diseno === "calc-muestra";
+}
+
 export function opcionDelPerfil(perfil: PlannerPerfil | undefined): OpcionTipo | "" {
   if (!perfil) return "";
   if (perfil.tipo === "territorial") return perfil.seleccion === "conveniencia" ? "territorial:conveniencia" : "territorial:ump_aleatoria";
@@ -47,7 +77,13 @@ export function opcionDelPerfil(perfil: PlannerPerfil | undefined): OpcionTipo |
  * que ya estaba, para no perder lo que el backend conserva (quién diseña la
  * muestra, las bases de cada población).
  */
-export function perfilDeOpcion(opcion: OpcionTipo, conMarco: boolean, previo: PlannerPerfil | undefined): PlannerPerfil {
+export function perfilDeOpcion(
+  opcion: OpcionTipo,
+  conMarco: boolean,
+  previo: PlannerPerfil | undefined,
+  /** Sólo Telefónico y Acreditación: el interruptor del diseño. Sin él, se conserva el guardado. */
+  enCalculo?: boolean,
+): PlannerPerfil {
   const [tipo, variante] = opcion.split(":") as [PlannerTipoPerfil, string | undefined];
   const base: PlannerPerfil = previo && previo.tipo === tipo
     ? previo
@@ -58,7 +94,11 @@ export function perfilDeOpcion(opcion: OpcionTipo, conMarco: boolean, previo: Pl
   return {
     ...base,
     seleccion,
-    diseno: tipo === "territorial" ? (variante === "conveniencia" ? "cuotas" : "hojas-ruta") : base.diseno,
+    diseno: tipo === "territorial"
+      ? (variante === "conveniencia" ? "cuotas" : "hojas-ruta")
+      : tieneInterruptorDiseno(opcion) && enCalculo !== undefined
+        ? (enCalculo ? "calc-muestra" : "cliente")
+        : base.diseno,
   };
 }
 

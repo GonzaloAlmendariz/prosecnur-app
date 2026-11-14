@@ -14,11 +14,14 @@ import { PulsoSelect } from "../../components/PulsoSelect";
 import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { FileText } from "../../vendor/lucide-react";
 import {
+  DISENO_EN_CALCULO,
   OPCIONES_TIPO,
   MARCO_DE_ALUMNOS,
+  disenoEnCalculoInicial,
   opcionDelPerfil,
   perfilDeOpcion,
   textoOrigen,
+  tieneInterruptorDiseno,
   type OpcionTipo,
 } from "./copiaDelEstudio";
 import { PANEL_ESTUDIO } from "./panelEstudio";
@@ -36,27 +39,31 @@ export default function FichaDelEstudio() {
   const [opcion, setOpcion] = useState<OpcionTipo | "">("");
   // ADR 0125 §3: el marco de alumnos es un atributo; se guarda en `seleccion`.
   const [conMarco, setConMarco] = useState(false);
+  // Hallazgo H1 (2026-11-14): en Telefónico y Acreditación, si la muestra se diseña en Cálculo de muestra.
+  const [enCalculo, setEnCalculo] = useState(false);
 
   useEffect(() => {
     if (!estado) return;
     setForm(estado.planner.estudio);
     setOpcion(opcionDelPerfil(estado.planner.perfiles[0]));
     setConMarco(estado.planner.perfiles[0]?.seleccion === "marco");
+    setEnCalculo(disenoEnCalculoInicial(opcionDelPerfil(estado.planner.perfiles[0]), estado.planner.perfiles[0]));
   }, [estado]);
 
   const cambioEstudio = form.nombre !== base.nombre || form.codigo !== base.codigo
     || form.cliente !== base.cliente || form.objetivo !== base.objetivo;
   const opcionPrevia = opcionDelPerfil(perfilPrevio);
   const cambioTipo = opcion !== "" && (opcion !== opcionPrevia
-    || (opcion === "aulas" && conMarco !== (perfilPrevio?.seleccion === "marco")));
+    || (opcion === "aulas" && conMarco !== (perfilPrevio?.seleccion === "marco"))
+    || (tieneInterruptorDiseno(opcion) && enCalculo !== disenoEnCalculoInicial(opcion, perfilPrevio)));
   const detalleTipo = OPCIONES_TIPO.find((o) => o.valor === opcion)?.diseno;
 
   const pasos = useMemo(() => {
     const lista: Array<readonly [PlannerSeccion, unknown]> = [];
     if (cambioEstudio) lista.push(["estudio", form]);
-    if (cambioTipo && opcion) lista.push(["perfiles", [perfilDeOpcion(opcion, conMarco, perfilPrevio)]]);
+    if (cambioTipo && opcion) lista.push(["perfiles", [perfilDeOpcion(opcion, conMarco, perfilPrevio, tieneInterruptorDiseno(opcion) ? enCalculo : undefined)]]);
     return lista;
-  }, [cambioEstudio, cambioTipo, form, opcion, conMarco, perfilPrevio]);
+  }, [cambioEstudio, cambioTipo, form, opcion, conMarco, enCalculo, perfilPrevio]);
 
   const nombreFalta = cambioEstudio && !form.nombre.trim();
   const origen = estado
@@ -86,8 +93,8 @@ export default function FichaDelEstudio() {
     >
       <div className="estudio-ficha" data-audit-ready={cargando ? "false" : "ficha-del-estudio"}>
         {error ? <p className="estudio-ficha__error" role="alert">{error}</p> : null}
-        {/* 6 nov 2026 (Gonzalo: «¿y el aviso no puede estar dentro del popup?»): el lunar amarillo del botón
-            «Ficha del estudio» trae aquí, donde se resuelve. Sólo mientras el nombre declarado esté vacío. */}
+        {/* 6 nov 2026 (Gonzalo: "¿y el aviso no puede estar dentro del popup?"): el lunar amarillo del botón
+            "Ficha del estudio" trae aquí, donde se resuelve. Sólo mientras el nombre declarado esté vacío. */}
         {estado && !base.nombre.trim() ? (
           <Alert kind="warn">
             <p className="estudio-ficha__aviso-nombre">
@@ -124,7 +131,10 @@ export default function FichaDelEstudio() {
               <PulsoSelect
                 value={opcion || undefined}
                 placeholder="Sin declarar"
-                onValueChange={(v) => setOpcion(v as OpcionTipo)}
+                onValueChange={(v) => {
+                  setOpcion(v as OpcionTipo);
+                  setEnCalculo(disenoEnCalculoInicial(v as OpcionTipo, perfilPrevio));
+                }}
                 options={OPCIONES_TIPO.map((o) => ({ value: o.valor, label: o.rotulo }))}
               />
             </PulsoField>
@@ -135,6 +145,14 @@ export default function FichaDelEstudio() {
               onCheckedChange={setConMarco}
               label={MARCO_DE_ALUMNOS.rotulo}
               description={conMarco ? MARCO_DE_ALUMNOS.con : MARCO_DE_ALUMNOS.sin}
+            />
+          ) : null}
+          {tieneInterruptorDiseno(opcion) ? (
+            <PulsoSwitch
+              checked={enCalculo}
+              onCheckedChange={setEnCalculo}
+              label={DISENO_EN_CALCULO.rotulo}
+              description={(enCalculo ? DISENO_EN_CALCULO.encendido : DISENO_EN_CALCULO.apagado)[opcion]}
             />
           ) : null}
         </fieldset>
