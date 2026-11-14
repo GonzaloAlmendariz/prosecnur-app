@@ -7,6 +7,7 @@ import { deskDeModo } from "./navegacion";
 import type { ActiveDesk } from "./sharedCore";
 import { TIPOS_DE_ESTUDIO } from "./SelectorTipo";
 import { Panel } from "../../components/Panel";
+import { PulsoButton } from "../../components/PulsoButton";
 
 /**
  * Aterrizaje de Cálculo de muestra según el Planner (ADR 0122, fase P2).
@@ -108,7 +109,7 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reinicia
         title={<span id="cmv2-aterrizaje-titulo">El escenario ya es el que fija el tipo del estudio</span>}
         data-audit-ready="calc-muestra-aterrizaje"
       >
-        <div><button type="button" className="pulso-button pulso-button--secondary" onClick={onCancelar}>Volver al escenario</button></div>
+        <div><PulsoButton variant="secondary" onClick={onCancelar}>Volver al escenario</PulsoButton></div>
       </Panel>
     );
   }
@@ -122,9 +123,9 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reinicia
         data-audit-ready="calc-muestra-aterrizaje"
       >
         <div>
-          <button type="button" className="pulso-button is-primary" disabled={reiniciando} onClick={() => onEmpezar(decision.desk)}>
+          <PulsoButton variant="primary" disabled={reiniciando} onClick={() => onEmpezar(decision.desk)}>
             Empezar el diseño
-          </button>
+          </PulsoButton>
         </div>
       </Panel>
     );
@@ -146,14 +147,14 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reinicia
             </ul>
           ) : null}
           <div className="cmv2-aterrizaje-acciones">
-            <button type="button" className="pulso-button pulso-button--secondary" disabled={reiniciando} onClick={onCancelar}>Conservar el escenario</button>
-            <button type="button" className="pulso-button is-primary" disabled={reiniciando} onClick={onConfirmar}>Reiniciar como "{decision.titulo}"</button>
+            <PulsoButton variant="secondary" disabled={reiniciando} onClick={onCancelar}>Conservar el escenario</PulsoButton>
+            <PulsoButton variant="primary" disabled={reiniciando} onClick={onConfirmar}>Reiniciar como "{decision.titulo}"</PulsoButton>
           </div>
         </>
       ) : (
         <div className="cmv2-aterrizaje-acciones">
-          <button type="button" className="pulso-button pulso-button--secondary" onClick={onCancelar}>Volver al escenario</button>
-          <button type="button" className="pulso-button is-primary" onClick={() => onPedirCambio(decision.desk)}>Cambiar a "{decision.titulo}"</button>
+          <PulsoButton variant="secondary" onClick={onCancelar}>Volver al escenario</PulsoButton>
+          <PulsoButton variant="primary" onClick={() => onPedirCambio(decision.desk)}>Cambiar a "{decision.titulo}"</PulsoButton>
         </div>
       )}
     </Panel>
