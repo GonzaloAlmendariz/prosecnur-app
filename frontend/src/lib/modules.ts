@@ -381,7 +381,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       },
       {
         id: "acreditacion",
-        label: "Acreditación",
+        label: "Barridos por grupo",
         sections: [
           { id: "actores", label: "Actores", icon: Users, to: "/calc-muestra?modo=acreditacion&seccion=actores", layoutPolicy: "viewport" },
           { id: "marco", label: "Marco", icon: FileSpreadsheet, to: "/calc-muestra?modo=acreditacion&seccion=marco", layoutPolicy: "viewport" },

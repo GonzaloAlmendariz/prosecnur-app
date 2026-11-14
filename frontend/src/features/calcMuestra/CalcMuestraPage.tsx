@@ -332,7 +332,7 @@ function defaultRailSectionForDesk(desk: ActiveDesk) {
 function railTitleForDesk(desk: ActiveDesk) {
   if (desk === "opinion_universitaria") return "Conglomerados en aulas";
   if (desk === "marco_disponible") return "Muestra general";
-  if (desk === "acreditacion") return "Metas por grupo";
+  if (desk === "acreditacion") return "Barridos por grupo";
   if (desk === "territorial_handoff") return "Áreas y viviendas";
   if (desk === "legacy") return "Sesión anterior";
   return "Tipo de estudio";
@@ -484,7 +484,7 @@ export function chromeTokensForDesk({
   if (desk === "acreditacion") {
     const withChannel = componentes.filter((comp) => comp.canal_recojo !== "sin_definir").length;
     return [
-      { label: "Tipo", value: "Metas por grupo", tone: "path" },
+      { label: "Tipo", value: "Barridos por grupo", tone: "path" },
       { label: "Actores", value: componentes.length ? `${fmtInt(componentes.length)} componentes` : "sin actores", tone: componentes.length ? "ready" : "working" },
       { label: "Canales", value: `${withChannel}/${componentes.length || 0} definidos`, tone: componentes.length > 0 && withChannel === componentes.length ? "ready" : "working" },
       { label: "Salida", value: hasResult ? "metas listas" : productText, tone: hasResult ? "ready" : "neutral" },

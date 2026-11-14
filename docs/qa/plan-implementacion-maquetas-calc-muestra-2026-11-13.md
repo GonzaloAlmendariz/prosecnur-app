@@ -324,7 +324,7 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | 3.3 | Grilla de la banda en 1024 | `general/BandaDisenoGeneral.tsx` | Pendiente |
 | 4.1 | Cabecera de Acreditación con tarjetas | `general/CabeceraAcreditacion.tsx` | Pendiente |
 | 4.2 a 4.4 | Revisión de Marco y Selección contra la maqueta | `general/MarcoAcreditacion.tsx`, `marcoPublico/*`, `SeleccionActores.tsx` | Pendiente |
-| 4.5 | Rótulo del modo: "Barridos por grupo" | `lib/modules.ts`, `general/secciones.ts`, `CalcMuestraPage.tsx` | Pendiente: aprobado (D1, 2026-11-13) |
+| 4.5 | Rótulo del modo: "Barridos por grupo" | `lib/modules.ts`, `general/secciones.ts`, `CalcMuestraPage.tsx` | Cerrado (oleada 1): modo de Cálculo de muestra en `modules.ts`, `MODO_ETIQUETA`, título lateral e indicador "Tipo"; el modo de Monitoreo no cambia. Abierto: "Metas por grupo de informantes" en `SelectorTipo.tsx:79` |
 | 5 | Histórico con varios estudios | ADR 0146, `api/R/`, `api/calcMuestra.ts`, `universidad/definicion/` | Pendiente: aprobado (D2, 2026-11-13) |
 | 0 | Matriz de fidelidad visual maqueta frente a app | `docs/qa/fidelidad-maquetas-calc-muestra-<fecha>.md` | Pendiente |
 | D3 | Borrar `BandaDisenoAcreditacion.tsx` | `general/` | Bloqueado por D3 |
