@@ -18,9 +18,15 @@
  * título. Marcar una fila es un botón con `aria-pressed`, no una casilla (K1
  * del kit). Una fila sin identificador en la auditoría no se puede marcar ni
  * abrir.
+ *
+ * Las filas van de 50 en 50 (`paginaDeCasos`, V-02 de la segunda pasada) con
+ * un pie que dice qué tramo se ve. El encabezado de la tabla queda pegado
+ * arriba del cuerpo al desplazarse mientras la tabla cabe a lo ancho; si se
+ * desplaza en horizontal, la tabla es dueña de ese eje y el encabezado sigue
+ * con ella.
  */
-import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Search } from "../../../../vendor/lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ChevronLeft, ChevronRight, Search } from "../../../../vendor/lucide-react";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -30,6 +36,7 @@ import {
   compactarTabla,
   disposicionDeTabla,
   esFrase,
+  paginaDeCasos,
   rotuloDeRespuestas,
   tituloDeRespuesta,
   valorCorto,
@@ -75,6 +82,16 @@ export function TablaDeCasos({
         Object.values(f.valores).some((v) => v.toLowerCase().includes(q)),
     );
   }, [busqueda, filas]);
+  const [paginaPedida, setPaginaPedida] = useState(0);
+  // Una búsqueda nueva o otros casos vuelven a la primera página.
+  useEffect(() => setPaginaPedida(0), [busqueda, filas]);
+  const pagina = paginaDeCasos(visibles.length, paginaPedida);
+  const enPagina = visibles.slice(pagina.desde, pagina.hasta);
+  const casosRef = useRef<HTMLDivElement>(null);
+  const irAPagina = (p: number) => {
+    setPaginaPedida(p);
+    window.requestAnimationFrame(() => casosRef.current?.scrollIntoView({ block: "start" }));
+  };
   const marcablesN = filas.filter((f) => f.id !== null).length;
   const nMarcados = filas.filter((f) => f.id !== null && marcados.has(f.id)).length;
   const todos = marcablesN > 0 && nMarcados === marcablesN;
@@ -91,7 +108,7 @@ export function TablaDeCasos({
   } as CSSProperties;
 
   return (
-    <div className="pulso-hz-casos">
+    <div className="pulso-hz-casos" ref={casosRef}>
       <div className="pulso-hz-seleccion">
         <span>
           <b>{formatoConteo(nMarcados)}</b> {nMarcados === 1 ? "marcado" : "marcados"} de {formatoConteo(filas.length)}
@@ -141,7 +158,7 @@ export function TablaDeCasos({
         ref={tablaRef}
         tabIndex={0}
       >
-        <div className="pulso-hz-tabla-fila pulso-hz-tabla-cabecera" role="row">
+        <div className="pulso-hz-tabla-fila pulso-hz-tabla-cabecera" role="row" aria-rowindex={1}>
           <span role="columnheader"><span className="pulso-sr-only">Marca</span></span>
           <span role="columnheader">{tabla.columnaDelCaso?.rotulo ?? "Caso"}</span>
           {disposicion.columnas.map((c) => (
@@ -155,13 +172,13 @@ export function TablaDeCasos({
           <div className="pulso-hz-tabla-fila pulso-hz-tabla-vacia" role="row">
             <span role="cell">Ningún caso coincide con la búsqueda.</span>
           </div>
-        ) : visibles.map((f) => {
+        ) : enPagina.map((f, i) => {
           const marcado = f.id !== null && marcados.has(f.id);
           const celdas = tabla.celdas.get(f.clave) ?? {};
           const numero = tabla.columnaDelCaso ? f.valores[tabla.columnaDelCaso.clave] : undefined;
           const nombre = f.id ? (numero && numero !== "Sin dato" ? numero : rotuloDeCaso(f.id).texto) : null;
           return (
-            <div key={f.clave} className="pulso-hz-tabla-fila" role="row" data-marcada={marcado ? "" : undefined}>
+            <div key={f.clave} className="pulso-hz-tabla-fila" role="row" aria-rowindex={pagina.desde + i + 2} data-marcada={marcado ? "" : undefined}>
               <span role="cell">
                 <button
                   type="button"
@@ -213,6 +230,21 @@ export function TablaDeCasos({
           );
         })}
       </div>
+      {pagina.paginas > 1 ? (
+        <nav className="pulso-hz-paginas" aria-label="Páginas de casos">
+          <span className="pulso-hz-paginas-tramo">
+            Casos <b>{formatoConteo(pagina.desde + 1)}</b> a <b>{formatoConteo(pagina.hasta)}</b> de {formatoConteo(visibles.length)}
+          </span>
+          <PulsoButton variant="secondary" size="sm" disabled={pagina.pagina === 0} onClick={() => irAPagina(pagina.pagina - 1)}>
+            <ChevronLeft size={14} aria-hidden="true" />
+            Anteriores
+          </PulsoButton>
+          <PulsoButton variant="secondary" size="sm" disabled={pagina.pagina >= pagina.paginas - 1} onClick={() => irAPagina(pagina.pagina + 1)}>
+            Siguientes
+            <ChevronRight size={14} aria-hidden="true" />
+          </PulsoButton>
+        </nav>
+      ) : null}
     </div>
   );
 }

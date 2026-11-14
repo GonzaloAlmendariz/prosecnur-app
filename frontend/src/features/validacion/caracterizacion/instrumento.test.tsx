@@ -86,7 +86,9 @@ describe("Validación, Reglas del formulario: estados", () => {
 
   escenario("instrumento_plan-sin-auditoria", "plan construido sin auditoría: Hallazgos ofrece Auditar (rebanada V3)", async () => {
     await montar({ ...UNA_BASE, pestana: "hallazgos", rutas: rutas(true, false, rutasLimpieza(limpieza({ auditoria: false }))) });
-    expect(hay(".pulso-cabecera-pestana-acciones button", "Auditar")).toBe(true);
+    // Segunda pasada (V-06): "Auditar" una sola vez, en la banda de la superficie única, no también en la cabecera.
+    expect(hay(".pulso-hz-banda button", "Auditar")).toBe(true);
+    expect(hay(".pulso-cabecera-pestana-acciones button", "Auditar")).toBe(false);
     fijar("instrumento_plan-sin-auditoria");
   });
 
@@ -251,12 +253,12 @@ describe("Validación, Hallazgos tras ejecutar la auditoría", () => {
       ["GET", "/api/validacion/v2/limpieza", () => limpieza({ auditoria: auditada, cola: auditada ? COLA_TRES_CLASES : [] })],
     ];
     await montar({ ...UNA_BASE, pestana: "hallazgos", rutas: [...conEstado, ...rutas(true, false), ...rutasLimpieza(limpieza({ auditoria: false }))] });
-    expect(hay(".pulso-panel-de-mesa--cola", "La base no se ha auditado")).toBe(true);
-    await pulsar(".pulso-cabecera-pestana-acciones button", "Auditar");
+    expect(hay(".pulso-panel-de-mesa--estado", "La base no se ha auditado")).toBe(true);
+    await pulsar(".pulso-hz-banda button", "Auditar");
     await asentar(20);
     expect(direccionActual()).toBe("/validacion?pestana=hallazgos");
     expect(hay(".pulso-cabecera-pestana-acciones button", "Volver a auditar")).toBe(true);
-    expect(hay(".pulso-panel-de-mesa--cola", "La base no se ha auditado")).toBe(false);
+    expect(hay(".pulso-panel-de-mesa--estado", "La base no se ha auditado")).toBe(false);
     expect(control(".pulso-panel-de-mesa--cola .pulso-panel-de-mesa-conteo").textContent).toBe("3");
     fijar("instrumento_auditoria-refresca-la-cola");
   });
@@ -279,7 +281,7 @@ describe("Validación, Reglas del formulario: lo que se guarda", () => {
         ...rutasLimpieza(limpieza({ auditoria: false })),
       ]),
     });
-    await pulsar(".pulso-cabecera-pestana-acciones button", "Auditar");
+    await pulsar(".pulso-hz-banda button", "Auditar");
     fijar("instrumento_ejecutar-auditoria");
   });
 

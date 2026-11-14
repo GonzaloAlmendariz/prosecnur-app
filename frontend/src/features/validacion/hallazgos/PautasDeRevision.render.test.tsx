@@ -25,12 +25,20 @@ afterEach(() => {
 const pautas = pautasDelHallazgo({ vista: "rango", familia: "rango_num", direccion: null, subtipo: null, tipoRegla: null, semillaOrigen: null });
 
 describe("pautas de revisión del hallazgo (ítem 27)", () => {
-  test("se listan en orden con su título, como sección nombrada", () => {
+  test("van en un botón con su cuenta que abre la lista en orden, como sección nombrada", () => {
     act(() => root.render(<PautasDeRevision pautas={pautas?.revisar ?? []} />));
-    const seccion = host.querySelector("section.pulso-hz-pautas");
-    expect(seccion?.getAttribute("aria-labelledby")).toBe("pulso-hz-pautas-titulo");
-    expect(host.querySelector("h4")?.textContent).toBe("Pautas de revisión");
-    expect([...host.querySelectorAll("li")].map((li) => li.textContent)).toEqual(pautas?.revisar);
+    const boton = host.querySelector<HTMLButtonElement>("button.pulso-hz-pautas-boton");
+    expect(boton?.textContent).toBe(`Pautas de revisión${pautas?.revisar.length}`);
+    expect(boton?.getAttribute("aria-expanded")).toBe("false");
+    // Cerradas no ocupan la cabecera del hallazgo (V-02 de la segunda pasada).
+    expect(document.querySelector("section.pulso-hz-pautas")).toBeNull();
+    act(() => boton?.click());
+    expect(boton?.getAttribute("aria-expanded")).toBe("true");
+    const seccion = document.querySelector("section.pulso-hz-pautas");
+    const titulo = seccion?.querySelector("h4");
+    expect(titulo?.textContent).toBe("Pautas de revisión");
+    expect(seccion?.getAttribute("aria-labelledby")).toBe(titulo?.id);
+    expect([...(seccion?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual(pautas?.revisar);
   });
 
   test("sin pautas no se pinta nada", () => {

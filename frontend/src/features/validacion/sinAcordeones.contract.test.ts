@@ -34,6 +34,8 @@ const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
 const SELECTORES: Record<string, string> = {
   "components/RepeatDimensionBar.tsx": "elige el servicio analizado de una lista",
   "reglas/campos/BuscadorDePregunta.tsx": "elige la pregunta de una regla de una lista con búsqueda (ítem 9)",
+  "hallazgos/NavegadorDeCola.tsx":
+    "con la mesa angosta abre la cola, la lista de la que se elige el hallazgo (V-01 de la segunda pasada de Procesamiento); con la mesa ancha la cola está a la vista y el botón no se dibuja",
 };
 
 /** Acordeones en una línea de código. */

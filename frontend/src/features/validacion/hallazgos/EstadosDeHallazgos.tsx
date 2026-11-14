@@ -4,20 +4,25 @@
  *
  *  - `EsqueletoDeHallazgos`: las tres columnas con su silueta mientras se lee
  *    la cola; la carga de bloque retiene la marca de la pestaña.
- *  - `RevisionPorFamilia`: "Reglas por auditar" (sin auditar: reglas y
- *    activas por familia) o "Reglas auditadas" (sin hallazgos: reglas y casos),
- *    con su total y "Ver las reglas".
+ *  - `EstadoDeLaMesa`: la superficie única sin hallazgo que abrir (sin plan,
+ *    sin auditar, auditando la primera vez, sin reglas evaluadas o sin
+ *    hallazgos): la banda de estado con su acción o el avance, y "Reglas por
+ *    auditar" (reglas y activas por familia) o "Reglas auditadas" (reglas y
+ *    casos), con su total y "Ver las reglas".
+ *  - `AuditoriaEnCurso`: el avance de una auditoría en la cabecera, mientras
+ *    debajo sigue el resultado anterior.
  *  - `DecisionVacia`: la columna "Decisión" sin hallazgo elegido, sin nada que
  *    decidir o sin casos a la vista.
  */
 import type { ReactNode } from "react";
 import { CheckCircle2, Inbox, ListChecks } from "../../../vendor/lucide-react";
+import { BarraDeAvance } from "../../../components/BarraDeAvance";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Skeleton } from "../../../components/Skeleton";
-import { formatoConteo } from "../../../lib/formatoNumero";
+import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { CatalogoCompleto } from "../../../api/validacionCatalogo";
 import { filasDeRevision } from "./modeloHallazgos";
 
@@ -60,47 +65,98 @@ export function EsqueletoDeHallazgos() {
   );
 }
 
-export function RevisionPorFamilia({
-  catalogo,
-  auditada,
-  aplicadas = null,
-  onVerReglas,
-}: {
+/** La auditoría en curso: lo que hace, su avance (o la barra que recorre si no se mide) y "Cancelar". */
+export type AuditoriaEnCursoProps = {
+  /** "Revisando 94 reglas sobre 1,283 casos." (`lineaDeAuditoria`). */
+  linea: string;
+  /** El mensaje del trabajo y el tiempo transcurrido (`franjaDeAuditoria`). */
+  detalle: string | null;
+  porcentaje: number | null;
+  onCancelar: () => void;
+};
+
+function BarraDeLaAuditoria({ porcentaje }: { porcentaje: number | null }) {
+  return porcentaje === null
+    ? <BarraDeAvance indeterminada etiqueta="Avance de la auditoría" />
+    : <BarraDeAvance valor={Math.round(porcentaje)} total={100} etiqueta="Avance de la auditoría" />;
+}
+
+/**
+ * La auditoría en curso en la cabecera de la pestaña, en lugar de "Volver a
+ * auditar", cuando debajo sigue el resultado anterior (V-06): no empuja la
+ * mesa como la franja de trabajo y es la única señal de espera.
+ */
+export function AuditoriaEnCurso({ linea, detalle, porcentaje, onCancelar, nota }: AuditoriaEnCursoProps & { nota: string | null }) {
+  return (
+    <div className="pulso-hz-auditando" role="status" title={[linea, detalle, nota].filter(Boolean).join(" ")}>
+      <span className="pulso-hz-auditando-texto">
+        <b>Auditando la base</b>
+        {porcentaje !== null ? <em>{formatoDecimal(porcentaje, 0)} %</em> : null}
+      </span>
+      <BarraDeLaAuditoria porcentaje={porcentaje} />
+      <PulsoButton variant="secondary" size="sm" onClick={onCancelar}>Cancelar</PulsoButton>
+    </div>
+  );
+}
+
+/** Lo que dice la superficie única cuando no hay un hallazgo que abrir. */
+export type EstadoDeLaMesaProps = {
+  icono: ReactNode;
+  titulo: string;
+  descripcion: string;
+  /** La acción principal ("Auditar", "Ir a Cierre"). */
+  accion?: ReactNode;
+  /** Con una auditoría en curso, la banda muestra su avance en lugar del título. */
+  auditoria?: AuditoriaEnCursoProps | null;
   /** `undefined` mientras llega; `null` si no se pudo leer. */
   catalogo: CatalogoCompleto | null | undefined;
   auditada: boolean;
   /** Reglas que evaluó la última auditoría (`n_reglas_evaluadas`); `null` sin auditoría. */
   aplicadas?: number | null;
   onVerReglas: () => void;
-}) {
-  const titulo = auditada ? "Reglas auditadas" : "Reglas por auditar";
-  const acciones = (
-    <PulsoButton variant="secondary" size="sm" onClick={onVerReglas}>
-      <ListChecks size={14} aria-hidden="true" />
-      Ver las reglas
-    </PulsoButton>
-  );
-  let cuerpo: ReactNode;
+  /** Lleva a Reglas con la familia "Sin evaluar" elegida. */
+  onVerSinEvaluar?: () => void;
+};
+
+/**
+ * La mesa sin hallazgo que abrir (V-06 de la segunda pasada): antes de
+ * auditar, mientras se audita la primera vez, sin plan, sin reglas evaluadas o
+ * sin hallazgos. Una sola superficie a todo el ancho con la banda de estado
+ * (qué pasa, qué sigue y su acción, o el avance de la auditoría en el mismo
+ * sitio) y las reglas por familia debajo. Antes eran tres columnas, dos de
+ * ellas vacías, y "Auditar" figuraba dos veces.
+ */
+export function EstadoDeLaMesa({
+  icono,
+  titulo,
+  descripcion,
+  accion,
+  auditoria = null,
+  catalogo,
+  auditada,
+  aplicadas = null,
+  onVerReglas,
+  onVerSinEvaluar,
+}: EstadoDeLaMesaProps) {
+  const tituloTabla = auditada ? "Reglas auditadas" : "Reglas por auditar";
+  let tabla: ReactNode;
+  let nota: ReactNode = null;
   if (catalogo === undefined) {
-    cuerpo = <CargaDeBloque label="Leyendo el catálogo de reglas" />;
+    tabla = <CargaDeBloque label="Leyendo el catálogo de reglas" />;
   } else if (catalogo === null || catalogo.familias.length === 0) {
-    cuerpo = (
-      <div className="pulso-hz-vacio">
-        <EstadoVacio
-          icono={<ListChecks size={20} />}
-          titulo={catalogo === null ? "No se pudo leer el catálogo de reglas" : "El plan no tiene reglas"}
-          descripcion={catalogo === null ? "Las reglas se ven en Reglas." : undefined}
-        />
-      </div>
+    tabla = (
+      <p className="pulso-hz-nota pulso-hz-nota--tabla">
+        {catalogo === null ? "No se pudo leer el catálogo de reglas; las reglas se ven en Reglas." : "El plan no tiene reglas."}
+      </p>
     );
   } else {
     const { filas, total } = filasDeRevision(catalogo, auditada ? "casos" : "activas");
     const segunda = auditada ? "Casos" : "Activas";
-    cuerpo = (
+    tabla = (
       <div
         className="pulso-hz-tabla pulso-hz-tabla--familias"
         role="table"
-        aria-label={titulo}
+        aria-label={tituloTabla}
         aria-rowcount={filas.length + 2}
         data-qa-geometry-group="validacion/hallazgos-familias"
         data-qa-geometry-contract="intrinsic"
@@ -123,19 +179,62 @@ export function RevisionPorFamilia({
     );
     // Dos conjuntos distintos: las reglas del plan (esta tabla) y las que la auditoría aplicó (la cabecera).
     if (auditada && aplicadas !== null && aplicadas !== total.reglas) {
-      cuerpo = (
-        <>
-          {cuerpo}
-          <p className="pulso-hz-nota pulso-hz-nota--tabla">
-            La última auditoría aplicó {formatoConteo(aplicadas)} de las {formatoConteo(total.reglas)} reglas del plan; en Reglas se ven las que quedaron sin evaluar o desactivadas.
-          </p>
-        </>
+      const sinEvaluar = catalogo.n_sin_evaluar ?? 0;
+      nota = (
+        <p className="pulso-hz-nota pulso-hz-nota--tabla">
+          La última auditoría aplicó {formatoConteo(aplicadas)} de las {formatoConteo(total.reglas)} reglas del plan.
+          {sinEvaluar > 0 && onVerSinEvaluar ? (
+            <>
+              {" "}
+              <PulsoButton variant="link" size="sm" onClick={onVerSinEvaluar}>
+                {sinEvaluar === 1 ? "Ver la regla sin evaluar" : `Ver las ${formatoConteo(sinEvaluar)} reglas sin evaluar`}
+              </PulsoButton>
+            </>
+          ) : " Las demás están desactivadas o quedaron sin evaluar."}
+        </p>
       );
     }
   }
   return (
-    <PanelDeMesa zona="hallazgo" titulo={titulo} acciones={acciones}>
-      {cuerpo}
+    <PanelDeMesa
+      zona="estado"
+      titulo={tituloTabla}
+      icono={<ListChecks size={15} />}
+      acciones={(
+        <PulsoButton variant="secondary" size="sm" onClick={onVerReglas}>
+          <ListChecks size={14} aria-hidden="true" />
+          Ver las reglas
+        </PulsoButton>
+      )}
+    >
+      <section className="pulso-hz-banda" data-auditando={auditoria ? "" : undefined} aria-live="polite">
+        <span className="pulso-hz-banda-tesela" aria-hidden="true">{icono}</span>
+        {auditoria ? (
+          <>
+            <div className="pulso-hz-banda-texto">
+              <h3>Auditando la base</h3>
+              <p>{auditoria.linea}{auditoria.detalle ? ` ${auditoria.detalle}` : ""}</p>
+              <div className="pulso-hz-banda-avance">
+                <BarraDeLaAuditoria porcentaje={auditoria.porcentaje} />
+                {auditoria.porcentaje !== null ? <em>{formatoDecimal(auditoria.porcentaje, 0)} %</em> : null}
+              </div>
+            </div>
+            <div className="pulso-hz-banda-accion">
+              <PulsoButton variant="secondary" size="lg" onClick={auditoria.onCancelar}>Cancelar</PulsoButton>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="pulso-hz-banda-texto">
+              <h3>{titulo}</h3>
+              <p>{descripcion}</p>
+            </div>
+            {accion ? <div className="pulso-hz-banda-accion">{accion}</div> : null}
+          </>
+        )}
+      </section>
+      {tabla}
+      {nota}
     </PanelDeMesa>
   );
 }

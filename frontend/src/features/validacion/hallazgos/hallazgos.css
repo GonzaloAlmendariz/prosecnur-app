@@ -112,7 +112,9 @@
   justify-content: center;
   gap: var(--pulso-space-1);
   height: 30px;
-  min-width: 0;
+  min-width: max-content;
+  padding-inline: var(--pulso-space-2);
+  white-space: nowrap;
 }
 
 .pulso-hz-segmentado small {
@@ -302,9 +304,15 @@
 
 /* ---------- Hallazgo abierto: cabecera ---------- */
 
+/* La cifra va al lado de la frase mientras la cabecera tenga ancho (V-02):
+   el corte va por el ancho del contenedor del hallazgo, no por el de la mesa. */
+.pulso-hz-cabecera-marco {
+  container: hz-cabecera / inline-size;
+}
+
 .pulso-hz-cabecera {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 176px;
+  grid-template-columns: minmax(0, 1fr) 168px;
   align-items: stretch;
   gap: var(--pulso-space-4);
   padding: var(--pulso-space-4) var(--pulso-space-5);
@@ -340,16 +348,68 @@
 
 /* ---------- Hallazgo abierto: pautas de revisión (ítem 27) ---------- */
 
-/* Una franja del cuerpo, como la cabecera: línea fina abajo, sin marco propio.
-   Las pautas van una debajo de otra y numeradas: en dos columnas la tercera
-   quedaba sola y el bloque crecía (medido a 1440: 144 px contra 110). */
+/* Las pautas se abren desde su botón, junto a "Ver la regla" (V-02 de la
+   segunda pasada): abiertas bajo la frase ocupaban unos 90 px y la tabla de
+   casos empezaba en y=640 a 1366x768. Dentro del popover van una debajo de
+   otra y numeradas. */
+.pulso-hz-cabecera-lado {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-hz-cabecera-lado > .pulso-hz-pautas-boton {
+  align-self: flex-start;
+}
+
+.pulso-hz-pautas-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 24px;
+  padding: 0 var(--pulso-space-1) 0 var(--pulso-space-2);
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-border));
+  color: var(--module-accent, var(--pulso-primary));
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pulso-hz-pautas-boton:hover,
+.pulso-hz-pautas-boton[aria-expanded="true"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-hz-pautas-boton:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.pulso-hz-pautas-n {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 4px;
+  box-sizing: border-box;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+}
+
 .pulso-hz-pautas {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-2);
-  padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-4);
-  border-bottom: 1px solid var(--pulso-border);
-  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 3%, var(--pulso-surface));
+  margin: 0;
 }
 
 .pulso-hz-pautas h4 {
@@ -416,6 +476,61 @@
   align-self: center;
 }
 
+/* Al lado de la frase, como el prototipo: la cifra y su porcentaje arriba, la
+   base debajo y la barra al pie. */
+.pulso-hz-cifra.pulso-cifra-hallazgo {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "cifra detalle"
+    "base base"
+    "barra barra";
+  align-items: baseline;
+  row-gap: var(--pulso-space-1);
+}
+
+.pulso-hz-cifra .pulso-cifra-hallazgo-cifra {
+  grid-area: cifra;
+  font-size: var(--pulso-type-kpi-size);
+}
+
+.pulso-hz-cifra .pulso-cifra-hallazgo-detalle {
+  grid-area: detalle;
+  justify-self: end;
+}
+
+.pulso-hz-cifra .pulso-cifra-hallazgo-base {
+  grid-area: base;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-hz-cifra .pulso-cifra-hallazgo-barra {
+  grid-area: barra;
+  margin-block-start: var(--pulso-space-1);
+}
+
+/* Angosta, la cifra baja bajo la frase y vuelve a su fila del kit. */
+@container hz-cabecera (max-width: 519px) {
+  .pulso-hz-cabecera {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pulso-hz-cabecera-lado {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .pulso-hz-cabecera-lado > .pulso-hz-cifra {
+    flex: 1 1 auto;
+  }
+
+  .pulso-hz-cifra.pulso-cifra-hallazgo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "cifra base detalle"
+      "barra barra barra";
+  }
+}
+
 .pulso-hz-cifra--sola {
   display: flex;
   flex-direction: column;
@@ -460,17 +575,22 @@
 }
 
 .pulso-hz-seleccion-hueco {
+  order: 1;
   flex: 1 1 auto;
 }
 
-/* Por qué las marcas están deshabilitadas con "Dejar como está". */
+/* Por qué las marcas están deshabilitadas con "Dejar como está": en su propia
+   línea bajo la cuenta y la búsqueda, que así comparten la primera (V-02). */
 .pulso-hz-seleccion-causa {
-  flex: 1 1 240px;
+  order: 3;
+  flex: 1 1 100%;
   min-width: 0;
   color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
 }
 
 .pulso-hz-busca {
+  order: 2;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1185,7 +1305,7 @@ button.pulso-hz-sentido:hover {
 
 .pulso-hz-opcion {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--pulso-space-3);
   inline-size: 100%;
@@ -1223,6 +1343,28 @@ button.pulso-hz-sentido:hover {
 
 .pulso-hz-opcion.is-on > i {
   box-shadow: inset 0 0 0 5px var(--module-accent, var(--pulso-primary));
+}
+
+/* La cifra que elige la opción desde el teclado (V-04). */
+.pulso-hz-opcion-tecla {
+  align-self: start;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: 1px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-faint);
+  font: inherit;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-hz-opcion.is-on .pulso-hz-opcion-tecla {
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-border));
+  color: var(--module-accent, var(--pulso-primary));
 }
 
 .pulso-hz-opcion:disabled {
@@ -1295,14 +1437,101 @@ button.pulso-hz-sentido:hover {
   margin-block-start: var(--pulso-space-2);
 }
 
+/* El motivo, en el pie junto a "Guardar" (V-03): una línea que crece con el
+   texto hasta cinco y luego se desplaza dentro del campo. */
+.pulso-hz-motivo-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--pulso-space-3) var(--pulso-space-5) 0;
+  border-top: 1px solid var(--pulso-border);
+  background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface));
+}
+
+.pulso-hz-motivo-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-hz-motivo-cabeza label {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-hz-frecuentes-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: none;
+  color: var(--module-accent, var(--pulso-primary));
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+}
+
+.pulso-hz-frecuentes-boton:hover,
+.pulso-hz-frecuentes-boton[aria-expanded="true"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-hz-frecuentes-boton:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
 .pulso-hz-motivo {
   inline-size: 100%;
-  min-block-size: 64px;
+  min-block-size: 36px;
+  max-block-size: calc(5 * 1.45em + 18px);
   box-sizing: border-box;
-  resize: vertical;
+  field-sizing: content;
+  resize: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
   line-height: 1.45;
+}
+
+.pulso-hz-motivo-pie[data-falta] .pulso-hz-motivo:not(:focus) {
+  border-color: var(--pulso-warn-border);
+}
+
+.pulso-hz-frecuentes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-hz-frecuente {
+  display: block;
+  inline-size: 100%;
+  padding: 6px var(--pulso-space-2);
+  border: 0;
+  border-radius: var(--pulso-radius);
+  background: none;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+
+.pulso-hz-frecuente:hover {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-hz-frecuente:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
 }
 
 .pulso-hz-avisos {
@@ -1394,6 +1623,8 @@ button.pulso-hz-sentido:hover {
 }
 
 .pulso-hz-pie.pulso-pie-efecto {
+  padding-block-start: var(--pulso-space-3);
+  border-block-start: 0;
   border-radius: 0;
 }
 
@@ -1586,10 +1817,6 @@ button.pulso-hz-sentido:hover {
 /* ---------- Tamaños ---------- */
 
 @container mesa-pestana (max-width: 1299px) {
-  .pulso-hz-cabecera {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .pulso-hz-par-cabecera,
   .pulso-hz-par-fila {
     grid-template-columns: 20px 84px minmax(0, 1fr) minmax(0, 0.8fr) 96px;
@@ -1606,20 +1833,24 @@ button.pulso-hz-sentido:hover {
 }
 
 @container mesa-pestana (max-width: 979px) {
-  /* Hallazgos no pasa a dos columnas como las demás mesas: con la Decisión
-     abajo, la pestaña se desplazaba y la cola y el hallazgo se desplazaban
+  /* Hallazgos no baja la Decisión bajo las demás columnas como las otras
+     mesas: la pestaña se desplazaba y la cola y el hallazgo se desplazaban
      dentro de ella (C4, medido a 1024x600: la pestaña se desplazaba 861 px y
-     la Decisión quedaba entera bajo el borde). Las tres columnas siguen lado a
-     lado con el alto de la pestaña;
-     cada cuerpo es el único dueño de su scroll y los pies quedan a la vista. */
+     la Decisión quedaba entera bajo el borde). Tampoco aprieta tres columnas:
+     a 200 px las pestañas de la cola se pisaban (V-01 de la segunda pasada).
+     Quedan dos, el hallazgo y la Decisión, lado a lado con el alto de la
+     pestaña; la cola es un cajón sobre el hallazgo que abre "Cola" en su
+     cabecera. Cada cuerpo es el único dueño de su scroll y los pies quedan a
+     la vista. */
   .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana-marco,
   .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana {
     flex: 1 1 auto;
   }
 
   .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] {
+    position: relative;
     grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: 200px minmax(0, 1fr) 248px;
+    grid-template-columns: minmax(0, 1fr) 288px;
   }
 
   .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] > :nth-child(3) {
@@ -1635,12 +1866,47 @@ button.pulso-hz-sentido:hover {
     overscroll-behavior: contain;
   }
 
+  .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] > .pulso-hz-cola-cajon {
+    position: absolute;
+    z-index: 4;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: min(320px, 100%);
+    border-radius: var(--pulso-radius-panel);
+    box-shadow: var(--pulso-shadow-high);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(-12px);
+    pointer-events: none;
+    transition:
+      opacity var(--motion-dur-fast) var(--motion-ease-out),
+      transform var(--motion-dur-base) var(--motion-ease-drawer),
+      visibility 0s linear var(--motion-dur-base);
+  }
+
+  .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] > .pulso-hz-cola-cajon[data-abierta] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition:
+      opacity var(--motion-dur-fast) var(--motion-ease-out),
+      transform var(--motion-dur-base) var(--motion-ease-drawer),
+      visibility 0s;
+  }
+
+  /* El esqueleto de la cola mientras se lee: con la mesa angosta no tiene columna. */
+  .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] > .pulso-panel-de-mesa--cola {
+    display: none;
+  }
+
   .pulso-hz-sentidos {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .pulso-hz-busca {
-    inline-size: 100%;
+    flex: 1 1 180px;
+    inline-size: auto;
   }
 }
 
@@ -1713,8 +1979,9 @@ button.pulso-hz-sentido:hover {
 
 /* Mientras se audita, la mesa es el resultado anterior (`data-anterior` del prototipo
    `validacion-hallazgos-auditando`): se atenúa para que no se lea como el nuevo, pero
-   sigue desplazable para leerlo. Guardar ya queda deshabilitado en Decisión. */
-.pulso-mesa-pestana-marco:has(> .pulso-franja-trabajo) > [data-qa-geometry-group="validacion/hallazgos-mesa"] > * {
+   sigue desplazable para leerlo. Guardar ya queda deshabilitado en Decisión. El avance
+   va en la cabecera (`AuditoriaEnCurso`), sin franja que empuje la mesa (V-06). */
+.pulso-mesa-pestana-marco:has(.pulso-hz-auditando) > [data-qa-geometry-group="validacion/hallazgos-mesa"] > * {
   opacity: 0.55;
   filter: saturate(0.6);
 }
@@ -1857,4 +2124,380 @@ button.pulso-hz-sentido:hover {
   display: flex;
   flex-wrap: wrap;
   gap: var(--pulso-space-2);
+}
+
+/* ---------- Segunda pasada de Procesamiento (V-01 a V-06) ---------- */
+
+/* El contenido del hallazgo abierto y el cuerpo de la Decisión entran de nuevo
+   al cambiar de hallazgo: suben 4 px y aparecen, breve. */
+.pulso-hz-contenido {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pulso-hz-contenido,
+.pulso-hz-decision {
+  animation: pulso-mov-sube-corto var(--motion-dur-fast) var(--motion-ease-out) backwards;
+}
+
+/* La cola: columna con la mesa ancha, cajón con la angosta (bloque de 979). */
+.pulso-hz-cola-cajon {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pulso-hz-cola-cajon > .pulso-panel-de-mesa {
+  flex: 1 1 auto;
+}
+
+/* El paso por la cola en la cabecera del hallazgo: solo con la mesa angosta. */
+.pulso-hz-navegador {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.pulso-hz-navegador-cola {
+  margin-inline-end: var(--pulso-space-1);
+}
+
+.pulso-hz-navegador-n {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 18px;
+  padding-inline: 5px;
+  box-sizing: border-box;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-panel-de-mesa--hallazgo > .pulso-panel-header > .pulso-panel-actions {
+  gap: var(--pulso-space-2);
+}
+
+/* El avance de la revisión, arriba de la cola. */
+.pulso-hz-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pulso-hz-avance-texto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-hz-avance-texto b {
+  color: var(--pulso-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-hz-avance-pct {
+  color: var(--pulso-text-muted);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El encabezado de la tabla de casos queda pegado arriba del cuerpo mientras
+   la tabla cabe a lo ancho. Si se desplaza en horizontal (data-desborde), la
+   tabla es dueña de ese eje y el encabezado se desplaza con ella. */
+.pulso-hz-tabla--casos:not([data-desborde]) {
+  overflow-x: clip;
+}
+
+.pulso-hz-tabla--casos:not([data-desborde]) > .pulso-hz-tabla-cabecera {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  box-shadow: 0 1px 0 var(--pulso-border);
+}
+
+/* El pie de páginas de la tabla de casos. */
+.pulso-hz-paginas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-hz-paginas-tramo {
+  flex: 1 1 auto;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-hz-paginas-tramo b {
+  color: var(--pulso-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Los atajos de la mesa, en un popover desde la cabecera de la Decisión. */
+.pulso-hz-atajos-titulo {
+  margin: 0 0 var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-hz-atajos-lista {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+}
+
+.pulso-hz-atajos-lista > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-hz-atajos-lista dt {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.pulso-hz-atajos-lista dd {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-hz-atajos-lista kbd {
+  display: inline-block;
+  min-inline-size: 14px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  text-align: center;
+}
+
+.pulso-hz-atajos-a {
+  margin-inline: 2px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* La mesa sin hallazgo que abrir: una sola superficie a todo el ancho (V-06). */
+.pulso-validacion-pestana-hallazgos .pulso-mesa-pestana:has(> .pulso-panel-de-mesa--estado) {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pulso-hz-banda {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-5) var(--pulso-space-6);
+  border-bottom: 1px solid var(--pulso-border);
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 4%, var(--pulso-surface));
+}
+
+.pulso-hz-banda-tesela {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-hz-banda-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+.pulso-hz-banda-texto h3 {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.3;
+}
+
+.pulso-hz-banda-texto p {
+  margin: 0;
+  max-inline-size: 72ch;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}
+
+.pulso-hz-banda-avance {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  max-inline-size: 520px;
+  margin-block-start: var(--pulso-space-2);
+}
+
+.pulso-hz-banda-avance > .pulso-barra-avance {
+  flex: 1 1 auto;
+}
+
+.pulso-hz-banda-avance em,
+.pulso-hz-auditando-texto em {
+  color: var(--pulso-text);
+  font-style: normal;
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-hz-banda-accion {
+  display: flex;
+  gap: var(--pulso-space-2);
+}
+
+/* Ni la banda ni la tabla ceden alto: el cuerpo es el único que se desplaza.
+   La tabla, dueña de su eje horizontal, se encogía como hija flexible y se
+   desplazaba por dentro (C4 a 1024x600). */
+.pulso-panel-de-mesa--estado .pulso-panel-de-mesa-cuerpo > * {
+  flex: none;
+}
+
+/* Filas del alto de su texto más su aire: con un alto mínimo cada fila dejaba
+   11.5 px sin usar bajo el texto (capacity-drift del runner, C3). */
+.pulso-panel-de-mesa--estado .pulso-hz-tabla--familias .pulso-hz-tabla-fila {
+  min-height: 0;
+  padding-block: var(--pulso-space-3);
+}
+
+.pulso-panel-de-mesa--estado .pulso-hz-tabla--familias .pulso-hz-tabla-cabecera {
+  padding-block: var(--pulso-space-2);
+}
+
+/* La auditoría en curso en la cabecera, en lugar de "Volver a auditar". */
+.pulso-hz-auditando {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-hz-auditando-texto {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.pulso-hz-auditando > .pulso-barra-avance {
+  inline-size: 120px;
+  flex: none;
+}
+
+@container mesa-pestana (max-width: 979px) {
+  .pulso-hz-banda {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--pulso-space-4) var(--pulso-space-5);
+  }
+
+  .pulso-hz-banda-accion {
+    grid-column: 2;
+  }
+
+  .pulso-hz-auditando > .pulso-barra-avance {
+    inline-size: 72px;
+  }
+}
+
+/* Ventana baja: el pie de la Decisión con el motivo cabe sin quitarle el
+   cuerpo entero (1024x600). El motivo y "Frecuentes" van en una línea, con el
+   rótulo para el lector de pantalla; la causa "Escribe el motivo" también,
+   porque el campo vacío ya se marca. */
+@media (max-height: 680px) {
+  .pulso-hz-motivo-pie {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--pulso-space-2);
+    padding: var(--pulso-space-2) var(--pulso-space-4) 0;
+  }
+
+  .pulso-hz-motivo-cabeza {
+    display: contents;
+  }
+
+  .pulso-hz-motivo-cabeza label,
+  .pulso-hz-causa[data-motivo] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pulso-hz-motivo {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .pulso-hz-motivo-pie .pulso-hz-frecuentes-boton {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .pulso-hz-pie.pulso-pie-efecto {
+    padding-block-start: var(--pulso-space-2);
+  }
+
+  .pulso-hz-banda {
+    padding-block: var(--pulso-space-3);
+  }
+
+  .pulso-hz-filtro {
+    gap: var(--pulso-space-2);
+    padding-block: var(--pulso-space-3) var(--pulso-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-hz-contenido,
+  .pulso-hz-decision {
+    animation-name: pulso-mov-aparece;
+  }
+
+  .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] > .pulso-hz-cola-cajon,
+  .pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"] > .pulso-hz-cola-cajon[data-abierta] {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Con la mesa angosta la cabecera del hallazgo lleva el paso por la cola (va
+   al final para ganarle al `display: none` de la mesa ancha). */
+@container mesa-pestana (max-width: 979px) {
+  .pulso-hz-navegador {
+    display: inline-flex;
+  }
 }

@@ -5,15 +5,21 @@
  * reglas que no encontraron casos con "Ver", que lleva a Reglas.
  *
  * Elegir una fila escribe su foco en la dirección. Las flechas arriba y abajo
- * recorren la lista (lo que antes hacían "Anterior" y "Siguiente").
+ * recorren la lista (lo que antes hacían "Anterior" y "Siguiente"); desde
+ * cualquier punto de la mesa, J y K (`useAtajosDeHallazgos`).
+ *
+ * Arriba va el avance de la revisión: decididos sobre el total, con su barra
+ * (V-04 de la segunda pasada). Con la mesa angosta la cola es un cajón que se
+ * abre desde la cabecera del hallazgo (`NavegadorDeCola`).
  */
 import { useRef, type KeyboardEvent } from "react";
 import { Inbox } from "../../../vendor/lucide-react";
+import { BarraDeAvance } from "../../../components/BarraDeAvance";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { formatoConteo } from "../../../lib/formatoNumero";
+import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { ClaseDeHallazgo } from "../../../api/validacionAuditoria";
 import { conteo, rotuloDeClase, vistaDeCola, type ElementoDeCola, type PestanaDeCola } from "./modeloHallazgos";
 
@@ -120,6 +126,13 @@ export function Cola({
       ) : undefined}
     >
       <div className="pulso-hz-filtro">
+        <div className="pulso-hz-avance">
+          <p className="pulso-hz-avance-texto">
+            <span><b>{formatoConteo(vista.nDecididos)}</b> de {formatoConteo(elementos.length)} {elementos.length === 1 ? "decidido" : "decididos"}</span>
+            <span className="pulso-hz-avance-pct">{formatoDecimal(elementos.length ? (vista.nDecididos / elementos.length) * 100 : 0, 1)} %</span>
+          </p>
+          <BarraDeAvance valor={vista.nDecididos} total={elementos.length} etiqueta="Avance de la revisión" />
+        </div>
         <GlidingRadioGroup<(typeof opciones)[number], PestanaDeCola>
           className="pulso-regla-segmentado pulso-regla-segmentado--ancho pulso-hz-segmentado"
           aria-label="Hallazgos de la cola"

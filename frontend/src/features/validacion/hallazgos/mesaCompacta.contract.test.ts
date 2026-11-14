@@ -9,24 +9,33 @@ import { describe, expect, test } from "vitest";
 // contenedor de hasta 520 px y su propio scroll. En Hallazgos eso dejaba la
 // Decisión entera bajo el borde (la pestaña se desplazaba 861 px a 1024x600) y
 // la cola y el hallazgo se desplazaban dentro de una pestaña que también se
-// desplazaba: scroll dentro de scroll (C4). Hallazgos conserva las tres
-// columnas con el alto de la pestaña y un dueño de scroll por columna.
+// desplazaba: scroll dentro de scroll (C4). Hallazgos conservó tres columnas
+// con el alto de la pestaña, pero a 200 px las pestañas de la cola se pisaban
+// (V-01 de la segunda pasada de Procesamiento). Ahora quedan dos columnas, el
+// hallazgo y la Decisión, con el alto de la pestaña y un dueño de scroll por
+// columna; la cola es un cajón sobre el hallazgo que se abre desde "Cola".
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const hoja = fs.readFileSync(path.join(aqui, "hallazgos.css"), "utf8");
 
+/** Todos los bloques de la mesa angosta de la hoja, uno tras otro. */
 function bloqueCompacto(): string {
-  const inicio = hoja.indexOf("@container mesa-pestana (max-width: 979px)");
-  if (inicio < 0) return "";
-  let profundidad = 0;
-  for (let i = hoja.indexOf("{", inicio); i < hoja.length; i += 1) {
-    if (hoja[i] === "{") profundidad += 1;
-    if (hoja[i] === "}") {
-      profundidad -= 1;
-      if (profundidad === 0) return hoja.slice(inicio, i + 1);
+  const marca = "@container mesa-pestana (max-width: 979px)";
+  const bloques: string[] = [];
+  for (let inicio = hoja.indexOf(marca); inicio >= 0; inicio = hoja.indexOf(marca, inicio + marca.length)) {
+    let profundidad = 0;
+    for (let i = hoja.indexOf("{", inicio); i < hoja.length; i += 1) {
+      if (hoja[i] === "{") profundidad += 1;
+      if (hoja[i] === "}") {
+        profundidad -= 1;
+        if (profundidad === 0) {
+          bloques.push(hoja.slice(inicio, i + 1));
+          break;
+        }
+      }
     }
   }
-  return "";
+  return bloques.join("\n");
 }
 
 function regla(bloque: string, selector: string): string {
@@ -39,12 +48,21 @@ describe("Hallazgos a 1024: la Decisión al lado, sin scroll dentro de scroll", 
   const compacto = bloqueCompacto();
   const mesa = '.pulso-validacion-pestana-hallazgos .pulso-mesa-pestana[data-columnas="3"]';
 
-  test("las tres columnas siguen lado a lado con el alto de la pestaña", () => {
+  test("el hallazgo y la Decisión siguen lado a lado con el alto de la pestaña", () => {
     const columnas = regla(compacto, mesa);
     expect(columnas).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\)/);
     const pistas = /grid-template-columns:\s*([^;]+);/.exec(columnas)?.[1] ?? "";
-    expect(pistas.trim().split(/\s+(?![^(]*\))/)).toHaveLength(3);
+    expect(pistas.trim().split(/\s+(?![^(]*\))/)).toHaveLength(2);
     expect(regla(compacto, `${mesa} > :nth-child(3)`)).toMatch(/grid-column:\s*auto/);
+  });
+
+  test("la cola sale de la rejilla: un cajón sobre el hallazgo, oculto hasta abrirlo", () => {
+    expect(regla(compacto, mesa)).toMatch(/position:\s*relative/);
+    const cajon = regla(compacto, `${mesa} > .pulso-hz-cola-cajon`);
+    expect(cajon).toMatch(/position:\s*absolute/);
+    expect(cajon).toMatch(/visibility:\s*hidden/);
+    expect(regla(compacto, `${mesa} > .pulso-hz-cola-cajon[data-abierta]`)).toMatch(/visibility:\s*visible/);
+    expect(regla(compacto, ".pulso-hz-navegador")).toMatch(/display:\s*inline-flex/);
   });
 
   test("la mesa ocupa el alto de la pestaña y ningún contenedor se corta a 520 px", () => {

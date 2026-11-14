@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import type { InstrumentoDrillResult } from "../../../../api/validacion";
 import { tablaDeCasos, type ColumnaDeCaso, type FilaDeCaso } from "../modeloHallazgos";
 import {
@@ -14,6 +14,7 @@ import {
   rotuloDeRespuestas,
   tituloDeRespuesta,
   valorCorto,
+  paginaDeCasos,
 } from "./modeloTablaDeCasos";
 
 const ctx = (clave: string, rotulo: string): ColumnaDeCaso => ({ clave, rotulo, tipo: "contexto", numerica: false });
@@ -222,5 +223,19 @@ describe("desborde horizontal", () => {
     expect(ladoDelDesborde(0, 630, 724)).toBe("derecha");
     expect(ladoDelDesborde(40, 630, 724)).toBe("ambos");
     expect(ladoDelDesborde(94, 630, 724)).toBe("izquierda");
+  });
+});
+
+describe("páginas de casos", () => {
+  test("de 50 en 50, con la última página corta", () => {
+    expect(paginaDeCasos(411, 0)).toEqual({ pagina: 0, paginas: 9, desde: 0, hasta: 50 });
+    expect(paginaDeCasos(411, 8)).toEqual({ pagina: 8, paginas: 9, desde: 400, hasta: 411 });
+  });
+
+  test("una página fuera de rango se acota y sin filas queda una página vacía", () => {
+    expect(paginaDeCasos(411, 20).pagina).toBe(8);
+    expect(paginaDeCasos(411, -3).pagina).toBe(0);
+    expect(paginaDeCasos(0, 2)).toEqual({ pagina: 0, paginas: 1, desde: 0, hasta: 0 });
+    expect(paginaDeCasos(7, 0)).toEqual({ pagina: 0, paginas: 1, desde: 0, hasta: 7 });
   });
 });

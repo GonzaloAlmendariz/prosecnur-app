@@ -436,3 +436,31 @@ export function ladoDelDesborde(desplazado: number, visible: number, total: numb
   if (izquierda) return "izquierda";
   return "ninguno";
 }
+
+// ---------------------------------------------------------------------------
+// Páginas de casos
+// ---------------------------------------------------------------------------
+
+/**
+ * Casos por página de la tabla (V-02 de la segunda pasada): con 411 casos la
+ * tabla dibujaba todas las filas (20,111 px de alto); se dibujan de 50 en 50.
+ */
+export const CASOS_POR_PAGINA = 50;
+
+export type PaginaDeCasos = {
+  /** La página, desde 0, ya acotada al rango que existe. */
+  pagina: number;
+  paginas: number;
+  /** Primera fila de la página (desde 0) y la que sigue a la última. */
+  desde: number;
+  hasta: number;
+};
+
+/** La página pedida de `total` filas, acotada: nunca antes de la primera ni después de la última. */
+export function paginaDeCasos(total: number, pagina: number, porPagina = CASOS_POR_PAGINA): PaginaDeCasos {
+  const n = Math.max(0, Math.floor(total));
+  const tamano = Math.max(1, Math.floor(porPagina));
+  const paginas = Math.max(1, Math.ceil(n / tamano));
+  const p = Math.min(paginas - 1, Math.max(0, Math.floor(Number.isFinite(pagina) ? pagina : 0)));
+  return { pagina: p, paginas, desde: p * tamano, hasta: Math.min(n, (p + 1) * tamano) };
+}

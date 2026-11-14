@@ -1,6 +1,6 @@
 {
   "instrumento_auditoria-refresca-la-cola": {
-    "marcado": "4cb598f62fe4bba8a0af913284f6086f13b62f19ad01214f85c1197a427c49bb",
+    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
     "pedidos": "1279148b2649bcbb6ee0c554bed1d0176b3bac0dcbd3cab34334bcc7a84151b5",
     "guardado": [
       "POST /api/validacion/v2/auditoria [base=default]\n",
@@ -8,7 +8,7 @@
     ]
   },
   "instrumento_con-auditoria": {
-    "marcado": "4cb598f62fe4bba8a0af913284f6086f13b62f19ad01214f85c1197a427c49bb",
+    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
@@ -40,14 +40,14 @@
     "pedidos": "ddbbd87cd6fd28015789e805bae6b20389e4c1a6fbeab2b45695eac18fb8c17b"
   },
   "instrumento_dos-bases": {
-    "marcado": "4cb598f62fe4bba8a0af913284f6086f13b62f19ad01214f85c1197a427c49bb",
+    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
     "pedidos": "06b7ac5c990fdee83d55b502afde34fe7c194ff780b4b5455d39eae086d5c981",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=estudiantes]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_ejecutar-auditoria": {
-    "marcado": "a5210bdb6ac5b3a2f5d49b4cacb8ffa7e938e967b0625fa90e42fe55aeb7ecb2",
+    "marcado": "846421785f899ce2e7ad3b33c440ab6a044a500f1c47ba974b52b50b140416ed",
     "pedidos": "01ddbd4a750283c7dc1d80a7a614c52799433c2bda6402e56c179f8135051b63",
     "guardado": [
       "POST /api/validacion/v2/auditoria [base=default]\n"
@@ -65,7 +65,7 @@
     ]
   },
   "instrumento_madre-e-hija": {
-    "marcado": "4cb598f62fe4bba8a0af913284f6086f13b62f19ad01214f85c1197a427c49bb",
+    "marcado": "998d780a960fd7726b03d61467f22a7eefd9adb3bec9c3480fe3fb8569210a06",
     "pedidos": "ae800af48f641d2d0ba4c4b062b29aaa5062ce47fd2f50c8e123d66d300bb395",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=miembros]\n{\"id_regla\":\"RC_001\"}"
@@ -76,7 +76,7 @@
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_panel-por-clic": {
-    "marcado": "1db72eed211c26a006e49993e92565fbe44c8345434d390a8e71f136ae4ec724",
+    "marcado": "4b4dff31d9b8d7816c70815d28832ecb7c952b06edfbcb951492296d49343968",
     "pedidos": "6a674e74f51c81b5b3d8eb45a25e1c529aa630a081a5867072d44d708f5f3d8d",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -85,7 +85,7 @@
     ]
   },
   "instrumento_panel-por-direccion_con-casos": {
-    "marcado": "1db72eed211c26a006e49993e92565fbe44c8345434d390a8e71f136ae4ec724",
+    "marcado": "016a819cf1e913580f91427e85f7d92e03c12b65983382c4d92b4dc7a7c89539",
     "pedidos": "83865b9f2fb5aa1104e0aed43d8d67c253f6a22fb55ac1a459dbd7ab4b8e9b4e",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -93,21 +93,21 @@
     ]
   },
   "instrumento_panel-por-direccion_inexistente": {
-    "marcado": "c291f857e87bb9c58adcfdca2bb1d89da4ba5b527483f91e06042128d5eb6d75",
+    "marcado": "b62bf8a23c1702cfbd79262d6730ce79d907722512f2f98391b1edc4ff19ff9c",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_panel-por-direccion_sin-casos": {
-    "marcado": "1b242cd3337ece1ce8ccbe4baf7938484527f38ecdc88ae8e0f1c9efeb69e9aa",
+    "marcado": "8c72086ede2c9289ca5cfdceee9ece96e31f5937ed9115192c34e9f303d706d4",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_plan-sin-auditoria": {
-    "marcado": "d6f0d30b59ddd5a14a6e254efb5726e93c79ed2302eac7b0ba08f74ce46343e8",
+    "marcado": "64fdde3b3790e2728d719596369035b281c8296d994d7806807e6d3caf05086d",
     "pedidos": "1812eea26243b7d621925a1c6d058c74f1a61e301f49761cde6d0e6b5b884912"
   },
   "instrumento_reponer-variable": {

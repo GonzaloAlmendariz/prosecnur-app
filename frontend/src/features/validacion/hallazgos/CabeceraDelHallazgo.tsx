@@ -7,6 +7,11 @@
  * Debajo va el "Detalle" que el equipo escribió en la regla, si lo escribió.
  * La base es la de la última auditoría de la regla ("de 72 que respondieron la
  * pregunta"); si el motor no la publica, la cifra va sola, sin proporción.
+ *
+ * La cifra va al lado de la frase mientras el contenedor tenga ancho (V-02 de
+ * la segunda pasada, como el prototipo); apilada, la cabecera medía casi el
+ * doble y empujaba la tabla de casos. Las pautas de revisión van como botón
+ * bajo la cifra (`PautasDeRevision`).
  */
 import { CifraHallazgo } from "../../../components/procesamiento/CifraHallazgo";
 import { FraseRegla } from "../../../components/procesamiento/FraseRegla";
@@ -14,6 +19,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { NarrativaDeRegla } from "../../../api/validacionAuditoria";
 import { FraseDelHallazgo } from "./FraseDelHallazgo";
+import { PautasDeRevision } from "./PautasDeRevision";
 import { rotuloDeClase, type CifraDelHallazgo } from "./modeloHallazgos";
 
 export function CabeceraDelHallazgo({
@@ -24,6 +30,7 @@ export function CabeceraDelHallazgo({
   unidad,
   cifra,
   onVerRegla,
+  pautas = [],
 }: {
   narrativa: NarrativaDeRegla;
   nombre: string;
@@ -32,46 +39,53 @@ export function CabeceraDelHallazgo({
   unidad: "casos" | "respuestas";
   cifra: CifraDelHallazgo | null;
   onVerRegla: () => void;
+  /** Pautas de revisión del tipo de hallazgo (ítem 27). */
+  pautas?: readonly string[];
 }) {
   const clase = narrativa.clase === "caso_a_revisar" ? "revisar" : "inconsistencia";
   const singular = unidad === "respuestas" ? "respuesta marcada" : "caso marcado";
   const plural = unidad === "respuestas" ? "respuestas marcadas" : "casos marcados";
   return (
-    <div className="pulso-hz-cabecera" data-qa-geometry-group="validacion/hallazgos-cabecera" data-qa-geometry-contract="intrinsic">
-      <div className="pulso-hz-cabecera-texto">
-        <FraseRegla
-          tamano="compacto"
-          className="pulso-hz-frase"
-          tipo={(
-            <>
-              <span className="pulso-rl-clase" data-clase={clase}>{rotuloDeClase(narrativa.clase)}</span>
-              <span className="pulso-hz-origen">{origen}</span>
-            </>
-          )}
-          accion={<PulsoButton variant="link" size="sm" onClick={onVerRegla}>Ver la regla</PulsoButton>}
-        >
-          {narrativa.frase.length ? <FraseDelHallazgo piezas={narrativa.frase} /> : nombre}
-        </FraseRegla>
-        {narrativa.detalle ? (
-          <p className="pulso-hz-detalle">
-            <span className="pulso-hz-detalle-rotulo">Detalle de la regla:</span> {narrativa.detalle}
-          </p>
-        ) : null}
-      </div>
-      {cifra ? (
-        <CifraHallazgo
-          className="pulso-hz-cifra"
-          cifra={cifra.cifra}
-          base={cifra.base}
-          proporcion={cifra.proporcion}
-          tono={narrativa.clase === "caso_a_revisar" ? "aviso" : "inconsistencia"}
-        />
-      ) : (
-        <div className="pulso-hz-cifra pulso-hz-cifra--sola">
-          <strong>{formatoConteo(n)}</strong>
-          <span>{n === 1 ? singular : plural}</span>
+    <div className="pulso-hz-cabecera-marco">
+      <div className="pulso-hz-cabecera" data-qa-geometry-group="validacion/hallazgos-cabecera" data-qa-geometry-contract="intrinsic">
+        <div className="pulso-hz-cabecera-texto">
+          <FraseRegla
+            tamano="compacto"
+            className="pulso-hz-frase"
+            tipo={(
+              <>
+                <span className="pulso-rl-clase" data-clase={clase}>{rotuloDeClase(narrativa.clase)}</span>
+                <span className="pulso-hz-origen">{origen}</span>
+              </>
+            )}
+            accion={<PulsoButton variant="link" size="sm" onClick={onVerRegla}>Ver la regla</PulsoButton>}
+          >
+            {narrativa.frase.length ? <FraseDelHallazgo piezas={narrativa.frase} /> : nombre}
+          </FraseRegla>
+          {narrativa.detalle ? (
+            <p className="pulso-hz-detalle">
+              <span className="pulso-hz-detalle-rotulo">Detalle de la regla:</span> {narrativa.detalle}
+            </p>
+          ) : null}
         </div>
-      )}
+        <div className="pulso-hz-cabecera-lado">
+          {cifra ? (
+            <CifraHallazgo
+              className="pulso-hz-cifra"
+              cifra={cifra.cifra}
+              base={cifra.base}
+              proporcion={cifra.proporcion}
+              tono={narrativa.clase === "caso_a_revisar" ? "aviso" : "inconsistencia"}
+            />
+          ) : (
+            <div className="pulso-hz-cifra pulso-hz-cifra--sola">
+              <strong>{formatoConteo(n)}</strong>
+              <span>{n === 1 ? singular : plural}</span>
+            </div>
+          )}
+          <PautasDeRevision pautas={pautas} />
+        </div>
+      </div>
     </div>
   );
 }

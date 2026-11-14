@@ -39,7 +39,9 @@ export function franjaDeAuditoria(
   ahora: number,
 ): FranjaDeAuditoria {
   const p = progreso ?? {};
-  const mensaje = typeof p.message === "string" ? p.message.trim() : "";
+  const crudo = typeof p.message === "string" ? p.message.trim() : "";
+  // "Trabajando..." es el aviso genérico del trabajo: no dice nada que la barra no diga (V-06).
+  const mensaje = /^trabajando\W*$/i.test(crudo) ? "" : crudo;
   const desde = tiempoDesde(inicioIso, ahora);
   const detalle = [mensaje ? (/[.!?]$/.test(mensaje) ? mensaje : `${mensaje}.`) : "", desde ?? ""].filter(Boolean).join(" ");
   return { detalle: detalle || null, porcentaje: porcentajeDe(p) };
@@ -48,4 +50,16 @@ export function franjaDeAuditoria(
 /** Lo que sigue a la vista mientras se audita: el resultado anterior, con su fecha si se conoce. */
 export function notaDelResultadoAnterior(fecha: string | null | undefined): string {
   return fecha ? `Abajo sigue el resultado del ${fecha}, solo para leer.` : "Abajo sigue el resultado anterior, solo para leer.";
+}
+
+/**
+ * Qué está haciendo la auditoría, en concreto (V-06 de la segunda pasada):
+ * "Revisando 94 reglas sobre 1,283 casos." Los casos solo se dicen si se
+ * conocen (los de la auditoría anterior); antes de la primera el motor no
+ * publica cuántos entran (PENDIENTE_CASOS_POR_AUDITAR).
+ */
+export function lineaDeAuditoria(reglas: number | null, casos: number | null, formato: (n: number) => string): string {
+  const deReglas = reglas !== null && reglas > 0 ? `${formato(reglas)} ${reglas === 1 ? "regla" : "reglas"}` : "las reglas activas";
+  const deCasos = casos !== null && casos > 0 ? `${formato(casos)} ${casos === 1 ? "caso" : "casos"}` : "los casos de la base";
+  return `Revisando ${deReglas} sobre ${deCasos}.`;
 }

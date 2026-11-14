@@ -4,22 +4,25 @@
  * los avisos, y tres columnas, Cola, el hallazgo abierto y la Decisión, más el
  * panel del caso (`panel=caso&foco=<id_caso>`).
  *
+ * Sin hallazgo que abrir (sin plan, sin auditar, sin hallazgos) la mesa es una
+ * sola superficie con la banda de estado y las reglas por familia. Con la mesa
+ * angosta (1024 de ventana) la cola pasa a un cajón que abre la cabecera del
+ * hallazgo, y quedan dos columnas, el hallazgo y la Decisión. J y K recorren
+ * la cola y las cifras eligen el tratamiento (`useAtajosDeHallazgos`).
+ *
  * El hallazgo abierto vive en la dirección (`foco=<id de regla>`). Mientras el
  * caso está abierto el foco es del caso, y la pestaña recuerda el hallazgo
  * para volver a él al cerrarlo. El enlace viejo al detalle de una regla en
  * Hallazgos (`panel=regla&foco=<id>`) abre ese hallazgo, sin panel.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FileCheck2, ListChecks, Play, RefreshCw } from "../../../vendor/lucide-react";
+import { CheckCircle2, FileCheck2, ListChecks, Play, RefreshCw } from "../../../vendor/lucide-react";
 import { Alert } from "../../../components/Alert";
-import { FranjaDeTrabajo } from "../../../components/procesamiento/FranjaDeTrabajo";
 import { MesaDePestana } from "../../../components/procesamiento/MesaDePestana";
-import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ErrorBlock } from "../../../components/States";
 import { causaDelError, identificadorDelError } from "../../../components/errorPresentation";
-import { EstadoVacio } from "../../../components/EstadoVacio";
 import { searchConPanel, usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { normalizarSeguimiento, type ClaseDeHallazgo } from "../../../api/validacionAuditoria";
@@ -31,11 +34,17 @@ import { CabeceraDelHallazgo } from "./CabeceraDelHallazgo";
 import { CentroDelHallazgo, type ModoDelCentro } from "./CentroDelHallazgo";
 import { Cola } from "./Cola";
 import { Decision, type AlcanceDeDecision, type AvisosDeDecision } from "./Decision";
-import { DecisionEnCarga, DecisionVacia, EsqueletoDeHallazgos, RevisionPorFamilia } from "./EstadosDeHallazgos";
+import { AuditoriaEnCurso, DecisionEnCarga, DecisionVacia, EsqueletoDeHallazgos, EstadoDeLaMesa } from "./EstadosDeHallazgos";
 import { totalDeCasos } from "./detalleCompleto";
 import { PanelCaso } from "./PanelCaso";
-import { notaDelResultadoAnterior } from "./modeloFranjaDeAuditoria";
-import { PautasDeRevision } from "./PautasDeRevision";
+import { lineaDeAuditoria, notaDelResultadoAnterior } from "./modeloFranjaDeAuditoria";
+import { NavegadorDeCola } from "./NavegadorDeCola";
+import { useColaPlegable } from "./useColaPlegable";
+import { useAtajosDeHallazgos } from "./useAtajosDeHallazgos";
+import { ordenDeLaCola, tratamientoDeCifra, vecinoEnLaCola } from "./atajosDeHallazgos";
+import { motivosFrecuentes } from "./motivosFrecuentes";
+import { FAMILIA_SIN_EVALUAR } from "../reglas/lista/modeloCatalogo";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import { AvisoFiltroFueraDeLista } from "./AvisoFiltroFueraDeLista";
 import { filtroFueraDeLista } from "./filtroFueraDeLista";
 import { esReglaDeSeccion } from "./seccionDelSalto";
@@ -365,6 +374,31 @@ export function PestanaHallazgosMesa() {
       }
     : null;
   const hayOtro = !!siguientePorDecidir(h.elementos, elegidoId);
+  const frecuentes = useMemo(
+    () => motivosFrecuentes((data?.decision_draft ?? []).map((d) => d.rationale), h.form.action_type),
+    [data?.decision_draft, h.form.action_type],
+  );
+
+  // --- La cola: su cajón con la mesa angosta y los atajos ----------------------
+  const idCola = useId();
+  const cola = useColaPlegable();
+  const cerrarCola = cola.cerrar;
+  const elegirDeLaCola = useCallback((id: string) => {
+    elegirHallazgo(id);
+    cerrarCola(false);
+  }, [cerrarCola, elegirHallazgo]);
+  const orden = useMemo(() => ordenDeLaCola(h.elementos, pestanaCola, clase), [clase, h.elementos, pestanaCola]);
+  const anterior = vecinoEnLaCola(orden, elegidoId, -1);
+  const siguiente = vecinoEnLaCola(orden, elegidoId, 1);
+  const decisionALaVista = !!h.elegido && h.casos.fase === "lista";
+  useAtajosDeHallazgos(fase.tipo === "con-hallazgos" && !panelCaso.abierto && !!h.elegido, (atajo) => {
+    if (atajo.tipo === "siguiente" && siguiente) elegirHallazgo(siguiente);
+    if (atajo.tipo === "anterior" && anterior) elegirHallazgo(anterior);
+    if (atajo.tipo === "tratamiento" && decisionALaVista && !h.guardando && !h.auditando) {
+      const o = tratamientoDeCifra(opciones, atajo.indice);
+      if (o) elegirOpcion(o);
+    }
+  });
   const choiceOptions = useMemo(() => buildChoiceOptions(h.drill, h.form.target_variable), [h.drill, h.form.target_variable]);
 
   // --- Navegación ------------------------------------------------------------
@@ -382,30 +416,53 @@ export function PestanaHallazgosMesa() {
   const casosDelHallazgo = useMemo(() => tabla.filas.map((f) => f.id).filter((x): x is string => x !== null), [tabla.filas]);
   const pendientes = useMemo(() => new Map(h.elementos.map((e) => [e.id, e.pendiente])), [h.elementos]);
 
-  // --- Cabecera, avisos y franja ---------------------------------------------
+  // --- Cabecera, avisos y auditoría en curso ------------------------------------
   const sinAuditar = fase.tipo === "sin-auditar";
   const causaAuditar = h.controlesSinAplicar
     ? "Los controles del operativo tienen cambios sin aplicar."
     : fase.tipo === "sin-plan"
       ? "El plan del formulario todavía no se leyó."
       : undefined;
+  // La mesa sin hallazgo que abrir es una superficie con su propia acción y su avance: la cabecera no los repite.
+  const superficieUnica = fase.tipo === "sin-plan" || fase.tipo === "sin-auditar" || fase.tipo === "sin-hallazgos" || fase.tipo === "sin-reglas-evaluadas";
+  const auditoria = h.auditando ? {
+    linea: lineaDeAuditoria(
+      h.catalogo?.completo.n_activas ?? null,
+      fase.tipo === "sin-auditar" ? null : h.cifras?.n_casos_evaluados ?? null,
+      formatoConteo,
+    ),
+    detalle: avanceDeAuditoria.detalle,
+    porcentaje: avanceDeAuditoria.porcentaje,
+    onCancelar: () => void h.cancelarAuditoria(),
+  } : null;
+  let accionesDeCabecera: ReactNode;
+  if (auditoria && !superficieUnica) {
+    accionesDeCabecera = (
+      <AuditoriaEnCurso
+        {...auditoria}
+        nota={fase.tipo === "con-hallazgos" ? notaDelResultadoAnterior(fechaCorta(h.catalogo?.completo.auditada_en ?? null)) : null}
+      />
+    );
+  } else if (!(superficieUnica && (sinAuditar || fase.tipo === "sin-plan" || h.auditando))) {
+    accionesDeCabecera = (
+      <PulsoButton
+        variant="secondary"
+        disabled={fase.tipo === "cargando" || fase.tipo === "error" || h.auditando || !!causaAuditar}
+        title={causaAuditar}
+        onClick={() => void h.auditar()}
+      >
+        <RefreshCw size={14} aria-hidden="true" />
+        Volver a auditar
+      </PulsoButton>
+    );
+  }
   const cabeceraNodo = (
     <CabeceraDeTransicion
       pestana="hallazgos"
       estado={cabecera.estado}
       cifras={cabecera.cifras}
       pendientes={cabecera.pendientes}
-      acciones={(
-        <PulsoButton
-          variant="secondary"
-          disabled={fase.tipo === "cargando" || fase.tipo === "error" || h.auditando || !!causaAuditar}
-          title={causaAuditar}
-          onClick={() => void h.auditar()}
-        >
-          {sinAuditar ? <Play size={14} aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
-          {sinAuditar ? "Auditar" : "Volver a auditar"}
-        </PulsoButton>
-      )}
+      acciones={accionesDeCabecera}
     />
   );
   const preservadas = describirDecisionesPreservadas(data?.decisiones_preservadas);
@@ -429,16 +486,6 @@ export function PestanaHallazgosMesa() {
       {grupos.map((g) => <Alert key={g} kind="info">{g}.</Alert>)}
     </div>
   ) : undefined;
-  const franja = h.auditando ? (
-    <FranjaDeTrabajo
-      titulo="Auditando la base"
-      detalle={avanceDeAuditoria.detalle}
-      porcentaje={avanceDeAuditoria.porcentaje}
-      nota={fase.tipo === "con-hallazgos" ? notaDelResultadoAnterior(fechaCorta(h.catalogo?.completo.auditada_en ?? null)) : null}
-      onCancelar={() => void h.cancelarAuditoria()}
-    />
-  ) : undefined;
-
   // --- Estados sin hallazgo abierto ------------------------------------------
   if (fase.tipo === "cargando") {
     return (
@@ -467,74 +514,59 @@ export function PestanaHallazgosMesa() {
       </MesaDePestana>
     );
   }
-  if (fase.tipo === "sin-plan") {
-    return (
-      <MesaDePestana grupo="validacion/hallazgos" columnas={3} cabecera={cabeceraNodo} avisos={avisosDeLaMesa}>
-        <PanelDeMesa zona="cola" titulo="Cola" conteo={0}>
-          <div className="pulso-hz-vacio">
-            <EstadoVacio
-              tamano="normal"
-              icono={<ListChecks size={20} />}
-              titulo="Sin plan de reglas"
-              descripcion="La auditoría corre el plan de reglas del formulario, que se lee en Reglas."
-              accion={<PulsoButton variant="primary" size="lg" onClick={() => irAPestana("reglas")}>Ir a Reglas</PulsoButton>}
-            />
-          </div>
-        </PanelDeMesa>
-        <RevisionPorFamilia catalogo={catalogoCompleto} auditada={false} onVerReglas={() => irAPestana("reglas")} />
-        <DecisionVacia titulo="Sin hallazgo elegido" descripcion="Al auditar, elige un hallazgo de la cola para decidir." />
-      </MesaDePestana>
-    );
-  }
-  if (fase.tipo === "sin-auditar" || fase.tipo === "sin-hallazgos" || fase.tipo === "sin-reglas-evaluadas") {
-    const auditada = fase.tipo !== "sin-auditar";
+  if (superficieUnica) {
+    const auditada = fase.tipo === "sin-hallazgos" || fase.tipo === "sin-reglas-evaluadas";
     const nReglas = h.cifras?.n_reglas_evaluadas ?? h.catalogo?.completo.n_activas ?? null;
     const nCasosAuditados = h.cifras?.n_casos_evaluados ?? null;
     const fechaAuditoria = fechaCorta(h.catalogo?.completo.auditada_en ?? null);
     const reglasTexto = nReglas !== null ? conteo(nReglas, "regla", "reglas") : null;
-    const descripcionCola = auditada
-      ? fase.tipo === "sin-reglas-evaluadas"
-        ? "La auditoría no evaluó ninguna regla: revisa en Reglas las que quedaron sin evaluar."
-        : `${nCasosAuditados === 1 ? "Se revisó" : "Se revisaron"} ${nCasosAuditados !== null ? conteo(nCasosAuditados, "caso", "casos") : "los casos"}${reglasTexto ? ` con ${reglasTexto}` : ""}${fechaAuditoria ? ` el ${fechaAuditoria}` : ""}.`
-      : `La cola aparece al auditar${reglasTexto ? `: ${reglasTexto} sobre los casos de la base` : ""}.`;
+    const verSinEvaluar = () => irAPestana("reglas", undefined, { familia: FAMILIA_SIN_EVALUAR });
+    let titulo: string;
+    let descripcion: string;
+    let accion: ReactNode = null;
+    let icono: ReactNode = <ListChecks size={20} />;
+    if (fase.tipo === "sin-plan") {
+      titulo = "Sin plan de reglas";
+      descripcion = "La auditoría corre el plan de reglas del formulario, que se lee en Reglas.";
+      accion = <PulsoButton variant="primary" size="lg" onClick={() => irAPestana("reglas")}>Ir a Reglas</PulsoButton>;
+    } else if (fase.tipo === "sin-auditar") {
+      titulo = "La base no se ha auditado";
+      descripcion = `La cola de hallazgos aparece al auditar${reglasTexto ? `: ${reglasTexto} sobre los casos de la base` : ""}.`;
+      accion = (
+        <PulsoButton variant="primary" size="lg" disabled={h.auditando || !!causaAuditar} title={causaAuditar} onClick={() => void h.auditar()}>
+          <Play size={14} aria-hidden="true" />
+          Auditar
+        </PulsoButton>
+      );
+    } else if (fase.tipo === "sin-reglas-evaluadas") {
+      titulo = "No hay reglas evaluadas";
+      descripcion = "La auditoría no evaluó ninguna regla.";
+      accion = <PulsoButton variant="primary" size="lg" onClick={verSinEvaluar}>Ver las reglas sin evaluar</PulsoButton>;
+    } else {
+      icono = <CheckCircle2 size={20} />;
+      titulo = "Ninguna regla encontró casos";
+      descripcion = `${nCasosAuditados === 1 ? "Se revisó" : "Se revisaron"} ${nCasosAuditados !== null ? conteo(nCasosAuditados, "caso", "casos") : "los casos"}${reglasTexto ? ` con ${reglasTexto}` : ""}${fechaAuditoria ? ` el ${fechaAuditoria}` : ""}. No hay nada que decidir.`;
+      accion = (
+        <PulsoButton variant="primary" size="lg" onClick={() => irAPestana("cierre")}>
+          <FileCheck2 size={14} aria-hidden="true" />
+          Ir a Cierre
+        </PulsoButton>
+      );
+    }
     return (
-      <MesaDePestana grupo="validacion/hallazgos" columnas={3} cabecera={cabeceraNodo} avisos={avisosDeLaMesa} franja={franja}>
-        <PanelDeMesa zona="cola" titulo="Cola" conteo={0}>
-          <div className="pulso-hz-vacio">
-            <EstadoVacio
-              tamano="normal"
-              icono={<ListChecks size={20} />}
-              titulo={auditada ? (fase.tipo === "sin-reglas-evaluadas" ? "No hay reglas evaluadas" : "Ninguna regla encontró casos") : "La base no se ha auditado"}
-              descripcion={descripcionCola}
-              accion={!auditada ? (
-                <PulsoButton variant="primary" size="lg" disabled={h.auditando || !!causaAuditar} title={causaAuditar} onClick={() => void h.auditar()}>
-                  <Play size={14} aria-hidden="true" />
-                  Auditar
-                </PulsoButton>
-              ) : undefined}
-            />
-          </div>
-        </PanelDeMesa>
-        <RevisionPorFamilia
+      <MesaDePestana grupo="validacion/hallazgos" columnas={2} cabecera={cabeceraNodo} avisos={avisosDeLaMesa}>
+        <EstadoDeLaMesa
+          icono={icono}
+          titulo={titulo}
+          descripcion={descripcion}
+          accion={accion}
+          auditoria={auditoria}
           catalogo={catalogoCompleto}
           auditada={auditada}
           aplicadas={auditada ? h.cifras?.n_reglas_evaluadas ?? null : null}
           onVerReglas={() => irAPestana("reglas")}
+          onVerSinEvaluar={verSinEvaluar}
         />
-        {auditada && fase.tipo === "sin-hallazgos" ? (
-          <DecisionVacia
-            titulo="No hay nada que decidir"
-            descripcion="Puedes pasar a cerrar la base."
-            accion={(
-              <PulsoButton variant="primary" size="lg" onClick={() => irAPestana("cierre")}>
-                <FileCheck2 size={14} aria-hidden="true" />
-                Ir a Cierre
-              </PulsoButton>
-            )}
-          />
-        ) : (
-          <DecisionVacia titulo="Sin hallazgo elegido" descripcion="Al auditar, elige un hallazgo de la cola para decidir." />
-        )}
       </MesaDePestana>
     );
   }
@@ -550,19 +582,22 @@ export function PestanaHallazgosMesa() {
 
   return (
     <>
-      <MesaDePestana grupo="validacion/hallazgos" columnas={3} cabecera={cabeceraNodo} avisos={avisosDeLaMesa} franja={franja}>
-        <Cola
-          elementos={h.elementos}
-          elegido={elegidoId}
-          pestana={pestanaCola}
-          onPestana={setPestanaCola}
-          clase={clase}
-          onClase={setClase}
-          onElegir={elegirHallazgo}
-          sinCasos={sinCasos}
-          onVerReglas={() => irAPestana("reglas")}
-          ocupada={h.releyendo || h.auditando}
-        />
+      <MesaDePestana grupo="validacion/hallazgos" columnas={3} cabecera={cabeceraNodo} avisos={avisosDeLaMesa}>
+        {/* Con la mesa ancha, la columna de la cola; con la angosta, su cajón (hallazgos.css). */}
+        <div id={idCola} ref={cola.cajon} className="pulso-hz-cola-cajon" data-abierta={cola.abierta ? "" : undefined}>
+          <Cola
+            elementos={h.elementos}
+            elegido={elegidoId}
+            pestana={pestanaCola}
+            onPestana={setPestanaCola}
+            clase={clase}
+            onClase={setClase}
+            onElegir={elegirDeLaCola}
+            sinCasos={sinCasos}
+            onVerReglas={() => irAPestana("reglas")}
+            ocupada={h.releyendo || h.auditando}
+          />
+        </div>
         {elegido ? (
           <CentroDelHallazgo
             titulo={elegido.nombre}
@@ -577,6 +612,17 @@ export function PestanaHallazgosMesa() {
             mensajeError={h.casos.fase === "error" ? h.casos.mensaje : undefined}
             onReintentar={h.reintentarCasos}
             onSiguiente={hayOtro ? h.omitir : undefined}
+            clave={elegido.id}
+            navegador={(
+              <NavegadorDeCola
+                idCola={idCola}
+                abierta={cola.abierta}
+                onAlternar={cola.alternar}
+                porDecidir={h.elementos.filter((e) => e.pendiente).length}
+                onAnterior={anterior ? () => elegirHallazgo(anterior) : undefined}
+                onSiguiente={siguiente ? () => elegirHallazgo(siguiente) : undefined}
+              />
+            )}
             cabecera={(
               <CabeceraDelHallazgo
                 narrativa={elegido.narrativa}
@@ -586,14 +632,10 @@ export function PestanaHallazgosMesa() {
                 unidad={elegido.unidad}
                 cifra={cifra}
                 onVerRegla={verRegla}
+                pautas={estadoCentro === "lista" ? pautas?.revisar ?? [] : []}
               />
             )}
-            pautas={estadoCentro === "lista" && (filtroFuera.length || pautas) ? (
-              <>
-                <AvisoFiltroFueraDeLista filtros={filtroFuera} />
-                {pautas ? <PautasDeRevision pautas={pautas.revisar} /> : null}
-              </>
-            ) : null}
+            pautas={estadoCentro === "lista" && filtroFuera.length ? <AvisoFiltroFueraDeLista filtros={filtroFuera} /> : null}
           >
             {sentidos ? <SentidosDelSalto sentidos={sentidos} enCola={enCola} onAbrir={elegirHallazgo} /> : null}
             {distribuible && modoEfectivo === "distribucion" ? (
@@ -654,6 +696,8 @@ export function PestanaHallazgosMesa() {
             decisionAbierta={h.decision}
             onAbrirDecision={h.abrirDecision}
             marcaDeFicha={marcaDeFicha}
+            frecuentes={frecuentes}
+            clave={elegido.id}
           />
         ) : (
           <DecisionVacia titulo="Sin hallazgo elegido" descripcion="Elige un hallazgo de la cola para decidir." />

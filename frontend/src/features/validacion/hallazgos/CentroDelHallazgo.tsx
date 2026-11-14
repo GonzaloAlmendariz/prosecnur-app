@@ -5,11 +5,16 @@
  * evidencia según su tipo (con las pautas de revisión antes): la tabla de casos, los dos sentidos de un salto, la
  * distribución con el límite o los pares de respuestas casi iguales.
  *
+ * Con la mesa angosta la cabecera lleva además el paso por la cola
+ * (`navegador`). Al cambiar de hallazgo el contenido entra de nuevo, sube 4 px
+ * y aparece (160 ms; sin desplazamiento con movimiento reducido), y el cuerpo
+ * vuelve arriba.
+ *
  * El segmentado solo aparece si hay una pregunta numérica que dibujar. Si los
  * casos no cargan, el error queda en este contenedor con su causa y lo que no
  * cambió (prototipo `validacion-hallazgos-error`).
  */
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
@@ -36,6 +41,8 @@ export function CentroDelHallazgo({
   onReintentar,
   onSiguiente,
   ocupado,
+  clave,
+  navegador,
   children,
 }: {
   titulo: string;
@@ -56,8 +63,17 @@ export function CentroDelHallazgo({
   /** Pasar al siguiente hallazgo por decidir; sin otro, no se ofrece. */
   onSiguiente?: () => void;
   ocupado: boolean;
+  /** El hallazgo abierto: al cambiar, el contenido entra de nuevo y el cuerpo vuelve arriba. */
+  clave?: string;
+  /** El paso por la cola con la mesa angosta (`NavegadorDeCola`). */
+  navegador?: ReactNode;
   children: ReactNode;
 }) {
+  const contenido = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const cuerpo = contenido.current?.closest(".pulso-panel-de-mesa-cuerpo");
+    if (cuerpo) cuerpo.scrollTop = 0;
+  }, [clave]);
   const opciones = rango
     ? [{ valor: "distribucion" as const, rotulo: "Distribución" }, { valor: "casos" as const, rotulo: "Solo casos" }]
     : [{ valor: "casos" as const, rotulo: "Casos" }, { valor: "distribucion" as const, rotulo: "Distribución" }];
@@ -68,8 +84,13 @@ export function CentroDelHallazgo({
       etiquetaCuerpo="Casos del hallazgo"
       conteo={conteo(n, unidad === "respuestas" ? "respuesta" : "caso", unidad)}
       ocupado={ocupado}
-      acciones={distribuible && estado === "lista" ? (
-        <Segmentado<ModoDelCentro> etiqueta="Vista del hallazgo" valor={modo} opciones={opciones} onCambio={onModo} />
+      acciones={distribuible && estado === "lista" || navegador ? (
+        <>
+          {distribuible && estado === "lista" ? (
+            <Segmentado<ModoDelCentro> etiqueta="Vista del hallazgo" valor={modo} opciones={opciones} onCambio={onModo} />
+          ) : null}
+          {navegador}
+        </>
       ) : undefined}
     >
       {estado === "error" ? (
@@ -93,11 +114,11 @@ export function CentroDelHallazgo({
           />
         </div>
       ) : (
-        <>
+        <div key={clave} ref={contenido} className="pulso-hz-contenido">
           {cabecera}
           {pautas}
           {estado === "cargando" ? <CargaDeBloque label="Leyendo los casos del hallazgo" /> : children}
-        </>
+        </div>
       )}
     </PanelDeMesa>
   );

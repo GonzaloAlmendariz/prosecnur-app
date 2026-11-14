@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { causaDelError, CAUSA_ERROR_INTERNO, CAUSA_SIN_MOTOR, identificadorDelError } from "../../../components/errorPresentation";
-import { franjaDeAuditoria, notaDelResultadoAnterior } from "./modeloFranjaDeAuditoria";
+import { franjaDeAuditoria, lineaDeAuditoria, notaDelResultadoAnterior } from "./modeloFranjaDeAuditoria";
 
 const INICIO = "2026-11-12T10:00:00Z";
 const T = Date.parse(INICIO);
@@ -48,5 +48,26 @@ describe("causa de un error en llano", () => {
   test("los demás mensajes del motor pasan sin el código", () => {
     expect(causaDelError("La base Docentes no existe. · E_BASE_NOT_FOUND")).toBe("La base Docentes no existe.");
     expect(identificadorDelError("La base Docentes no existe.")).toBeUndefined();
+  });
+});
+
+describe("lo que hace la auditoría en curso", () => {
+  const formato = (n: number) => n.toLocaleString("en-US");
+  test("dice reglas y casos cuando se conocen, con su concordancia", () => {
+    expect(lineaDeAuditoria(94, 1283, formato)).toBe("Revisando 94 reglas sobre 1,283 casos.");
+    expect(lineaDeAuditoria(1, 1, formato)).toBe("Revisando 1 regla sobre 1 caso.");
+  });
+
+  test("sin cifras no inventa: nombra el conjunto", () => {
+    expect(lineaDeAuditoria(94, null, formato)).toBe("Revisando 94 reglas sobre los casos de la base.");
+    expect(lineaDeAuditoria(null, 0, formato)).toBe("Revisando las reglas activas sobre los casos de la base.");
+  });
+});
+
+describe("el aviso genérico del trabajo no se repite", () => {
+  test('"Trabajando..." no entra al detalle; el tiempo sí', () => {
+    const T0 = Date.parse("2026-11-12T10:00:00Z");
+    expect(franjaDeAuditoria("2026-11-12T10:00:00Z", { message: "Trabajando..." }, T0 + 3_000).detalle).toBe("Empezó hace 3 s.");
+    expect(franjaDeAuditoria("2026-11-12T10:00:00Z", { message: "Trabajando…" }, T0 + 3_000).detalle).toBe("Empezó hace 3 s.");
   });
 });

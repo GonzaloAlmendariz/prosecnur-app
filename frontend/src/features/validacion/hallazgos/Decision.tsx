@@ -1,8 +1,10 @@
 /**
  * La columna "Decisión" de Hallazgos (prototipo `decHall`, `vistas.js:163`):
  * "Sobre qué casos" (segmentado), "Tratamiento" (opciones con su descripción y
- * la marca "Previsto"), "Motivo" y el pie con el efecto previsto, "Omitir" y
- * "Guardar y seguir ⌘ ↵".
+ * la marca "Previsto") y el pie con el motivo, el efecto previsto, "Omitir" y
+ * "Guardar y seguir ⌘ ↵". El motivo va en el pie, junto a "Guardar", porque
+ * guardar lo exige (V-03 de la segunda pasada). Cada tratamiento se elige
+ * también con su cifra (1 a 9) y los atajos de la mesa están en la cabecera.
  *
  * Lo que el prototipo no dibuja va dentro del mismo contenedor (causa 2):
  * a qué casos llega la decisión (D-F2 y D-F3), el campo de valor de "Corregir"
@@ -10,7 +12,7 @@
  * los casos nuevos con "Incluir casos nuevos", la línea de la decidida con
  * "Eliminar la decisión" y, si la regla tiene más de una, sus decisiones.
  */
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PieConEfecto } from "../../../components/procesamiento/PieConEfecto";
@@ -21,6 +23,8 @@ import { teclaMod } from "../../../lib/teclado";
 import type { LimpiezaDecision } from "../types";
 import { renderActionSpecificFields } from "../limpieza/CamposDeAccion";
 import { actionNeedsVariable, formatDateTime, humanizeAction, type ChoiceOption, type EditorForm } from "../limpieza/modeloLimpieza";
+import { AtajosDeLaMesa } from "./AtajosDeLaMesa";
+import { MotivoDeDecision } from "./MotivoDeDecision";
 import { ROTULO_FICHA_FISICA, esFichaFisica } from "./fichaFisica";
 import type { LineaDeEfecto, OpcionDeTratamiento } from "./modeloHallazgos";
 
@@ -77,6 +81,8 @@ export function Decision({
   decisionAbierta,
   onAbrirDecision,
   marcaDeFicha = null,
+  frecuentes = [],
+  clave,
 }: {
   opciones: readonly OpcionDeTratamiento[];
   elegida: string | null;
@@ -108,8 +114,19 @@ export function Decision({
   onAbrirDecision: (id: string) => void;
   /** La decisión abierta es una marca de "Revisar con la ficha física": su línea y la decisión que se elimina. */
   marcaDeFicha?: { texto: string; decision: LimpiezaDecision } | null;
+  /** Motivos frecuentes para el campo del motivo (`motivosFrecuentes`). */
+  frecuentes?: readonly string[];
+  /** El hallazgo abierto: al cambiar, el cuerpo entra de nuevo (sube 4 px y aparece). */
+  clave?: string;
 }) {
   const [confirmar, setConfirmar] = useState<LimpiezaDecision | null>(null);
+  const idCausa = useId();
+  const cuerpo = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const desplazable = cuerpo.current?.closest(".pulso-panel-de-mesa-cuerpo");
+    if (desplazable) desplazable.scrollTop = 0;
+  }, [clave]);
+  const faltaMotivo = !!causaNoGuardar && !form.rationale.trim();
   const necesitaPregunta = actionNeedsVariable(form.action_type) && variables.length > 1;
   const alcanceOpciones = [
     { valor: "todos", rotulo: alcance.todos },
@@ -121,36 +138,46 @@ export function Decision({
       zona="decision"
       titulo="Decisión"
       etiquetaCuerpo="Decisión del hallazgo"
+      acciones={<AtajosDeLaMesa nTratamientos={opciones.length} />}
       pie={(
-        <PieConEfecto
-          className="pulso-hz-pie"
-          cifra={efecto.cifra}
-          efecto={(
-            <>
-              <span aria-busy={efectoOcupado || undefined} data-midiendo={efectoOcupado ? "" : undefined}>{efecto.texto}</span>
-              {/* Por qué no se puede guardar, a la vista y no solo en el título del botón (si el efecto no lo dice ya). */}
-              {causaNoGuardar && causaNoGuardar !== efecto.texto ? <span className="pulso-hz-causa">{causaNoGuardar}</span> : null}
-            </>
-          )}
-        >
-          <PulsoButton variant="secondary" size="lg" disabled={guardando || !hayOtro} onClick={onOmitir}>
-            Omitir
-          </PulsoButton>
-          <PulsoButton
-            variant="primary"
-            size="lg"
-            className="pulso-hz-guardar"
-            disabled={guardando || !!causaNoGuardar}
-            title={causaNoGuardar ?? undefined}
-            onClick={onGuardar}
+        <>
+          <MotivoDeDecision
+            valor={form.rationale}
+            onCambio={(rationale) => setForm((f) => ({ ...f, rationale }))}
+            frecuentes={frecuentes}
+            falta={faltaMotivo}
+            idCausa={idCausa}
+          />
+          <PieConEfecto
+            className="pulso-hz-pie"
+            cifra={efecto.cifra}
+            efecto={(
+              <>
+                <span id={causaNoGuardar && causaNoGuardar === efecto.texto ? idCausa : undefined} aria-busy={efectoOcupado || undefined} data-midiendo={efectoOcupado ? "" : undefined}>{efecto.texto}</span>
+                {/* Por qué no se puede guardar, a la vista y no solo en el título del botón (si el efecto no lo dice ya). */}
+                {causaNoGuardar && causaNoGuardar !== efecto.texto ? <span id={idCausa} className="pulso-hz-causa" data-motivo={faltaMotivo ? "" : undefined}>{causaNoGuardar}</span> : null}
+              </>
+            )}
           >
-            {hayOtro ? "Guardar y seguir" : "Guardar"}
-            <kbd aria-hidden="true">{teclaDeGuardar()}</kbd>
-          </PulsoButton>
-        </PieConEfecto>
+            <PulsoButton variant="secondary" size="lg" disabled={guardando || !hayOtro} onClick={onOmitir}>
+              Omitir
+            </PulsoButton>
+            <PulsoButton
+              variant="primary"
+              size="lg"
+              className="pulso-hz-guardar"
+              disabled={guardando || !!causaNoGuardar}
+              title={causaNoGuardar ?? undefined}
+              onClick={onGuardar}
+            >
+              {hayOtro ? "Guardar y seguir" : "Guardar"}
+              <kbd aria-hidden="true">{teclaDeGuardar()}</kbd>
+            </PulsoButton>
+          </PieConEfecto>
+        </>
       )}
     >
-      <div className="pulso-hz-decision" data-qa-geometry-group="validacion/hallazgos-decision" data-qa-geometry-contract="intrinsic">
+      <div key={clave} ref={cuerpo} className="pulso-hz-decision" data-qa-geometry-group="validacion/hallazgos-decision" data-qa-geometry-contract="intrinsic">
         {avisos.decidida || avisos.noAplicable || avisos.casosNuevos || avisos.yaNoMarca || marcaDeFicha ? (
           <div className="pulso-hz-avisos">
             {marcaDeFicha ? (
@@ -215,13 +242,14 @@ export function Decision({
               const opcion = opciones.find((o) => o.clave === clave);
               if (opcion && !opcion.deshabilitada) onElegir(opcion);
             }}
-            getOptionProps={(o, { checked }) => ({
+            getOptionProps={(o, { checked, index }) => ({
               className: ["pulso-hz-opcion", checked ? "is-on" : ""].filter(Boolean).join(" "),
               disabled: !!o.deshabilitada,
               title: o.deshabilitada,
+              "aria-keyshortcuts": index < 9 ? String(index + 1) : undefined,
             })}
           >
-            {(o) => (
+            {(o, { index }) => (
               <>
                 <i aria-hidden="true" />
                 <span className="pulso-hz-opcion-texto">
@@ -232,6 +260,7 @@ export function Decision({
                   <small>{o.deshabilitada ?? o.detalle}</small>
                   {o.situacion && !o.deshabilitada ? <small className="pulso-hz-opcion-situacion">{o.situacion}</small> : null}
                 </span>
+                {index < 9 && !o.deshabilitada ? <kbd className="pulso-hz-opcion-tecla" aria-hidden="true">{index + 1}</kbd> : null}
               </>
             )}
           </GlidingRadioGroup>
@@ -249,20 +278,6 @@ export function Decision({
           {form.action_type !== "ignore_rule" && form.action_type !== "exclude_cases" && form.action_type !== "nullify_fields" ? (
             <div className="pulso-hz-campos">{renderActionSpecificFields(form, setForm, choiceOptions, numerica)}</div>
           ) : null}
-        </section>
-
-        <section className="pulso-hz-bloque" aria-labelledby="pulso-hz-motivo">
-          <h5 id="pulso-hz-motivo">Motivo</h5>
-          <textarea
-            className="pulso-input pulso-hz-motivo"
-            aria-labelledby="pulso-hz-motivo"
-            rows={3}
-            value={form.rationale}
-            onChange={(e) => {
-              const rationale = e.target.value;
-              setForm((f) => ({ ...f, rationale }));
-            }}
-          />
         </section>
 
         {decisiones.length > 1 ? (
