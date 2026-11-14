@@ -1,6 +1,7 @@
 import { Table2 } from "../../../vendor/lucide-react";
 import { apiCargaBaseSheet, type EstudioBase } from "../../../api/client";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import { repeatContextFromBase } from "../../../lib/rosterExplorer";
 import { ProcessingSheetViewer } from "../../procesamiento/ProcessingSheetViewer";
 import { cargaBaseLabel, cargaBaseMeta } from "./cargaPaginaModelo";
@@ -66,20 +67,14 @@ export function CargaBaseSheetPane({
             <strong>Base visible</strong>
             <span>{activeBase ? cargaBaseMeta(activeBase) : "Sin bases cargadas"}</span>
           </div>
-          <label>
-            <span className="pulso-sr-only">Seleccionar base de carga</span>
-            <select
-              value={activeBase?.nombre ?? ""}
-              onChange={(event) => onSelectedBaseChange(event.target.value)}
-              disabled={!baseOptions.length || !!busy}
-            >
-              {baseOptions.map((base) => (
-                <option key={base.nombre} value={base.nombre}>
-                  {cargaBaseLabel(base)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <PulsoSelect
+            ariaLabel="Base visible"
+            value={activeBase?.nombre}
+            onValueChange={onSelectedBaseChange}
+            disabled={!baseOptions.length || !!busy}
+            options={baseOptions.map((base) => ({ value: base.nombre, label: cargaBaseLabel(base) }))}
+            className="pulso-carga-base-picker-select"
+          />
         </div>
       )}
       <ProcessingSheetViewer

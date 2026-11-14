@@ -1,11 +1,17 @@
 
 
-.pulso-processing-sheet {
+/* Paleta por tipo de columna: la usan la hoja y la leyenda del popover
+   "Colores", que va en portal fuera de la hoja y no la heredaría. */
+.pulso-processing-sheet,
+.pulso-popover.pulso-sheet-colores-pop {
   --sheet-integer: #7c3aed;
   --sheet-sm: #2f9e44;
   --sheet-so: #1d74d8;
   --sheet-text: #c59a13;
   --sheet-text-sm: #8fa529;
+}
+
+.pulso-processing-sheet {
   --sheet-border: color-mix(in srgb, var(--module-accent-border, var(--pulso-border)) 58%, var(--pulso-border));
   --sheet-soft: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 58%, #fff 42%);
   background:
@@ -30,6 +36,9 @@
   min-height: 180px;
 }
 
+/* Una sola línea (C-03): título y tamaño de la base a la izquierda, controles a
+   la derecha, todos de la familia de 28 px. A 1024x600 la barra mide 44 px y deja
+   el alto a las filas. */
 .pulso-processing-sheet-toolbar {
   align-items: center;
   background:
@@ -38,65 +47,45 @@
   display: flex;
   gap: 12px;
   justify-content: space-between;
-  min-height: 58px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 7px 10px 7px 14px;
 }
 
+/* El título y el tamaño de la base no se recortan (C4: es un dato): cede la
+   búsqueda, que baja hasta 120 px. */
 .pulso-processing-sheet-title {
-  align-items: center;
+  align-items: baseline;
   display: flex;
+  flex: 0 0 auto;
   gap: 10px;
-  min-width: 0;
-}
-
-.pulso-processing-sheet-icon {
-  align-items: center;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-  border: 1px solid var(--module-accent-border, var(--pulso-primary-border));
-  border-radius: 8px;
-  color: var(--module-accent, var(--pulso-primary));
-  display: inline-flex;
-  height: 32px;
-  justify-content: center;
-  width: 32px;
 }
 
 .pulso-processing-sheet-title strong {
   color: var(--pulso-text);
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-bold);
+  gap: 6px;
   line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pulso-processing-sheet-title .pulso-processing-sheet-source {
-  color: var(--pulso-text-soft);
-  display: block;
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pulso-processing-sheet-title .pulso-processing-sheet-meta {
-  align-items: center;
-  color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 74%, var(--pulso-text));
-  display: inline-flex;
+  color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
-  margin-top: 3px;
   white-space: nowrap;
 }
 
 .pulso-processing-sheet-actions {
   align-items: center;
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   gap: 8px;
   justify-content: flex-end;
   min-width: 0;
@@ -106,13 +95,15 @@
   align-items: center;
   background: rgba(255, 255, 255, 0.82);
   border: 1px solid var(--sheet-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
+  box-sizing: border-box;
   display: inline-flex;
+  flex: 0 0 auto;
+  height: var(--pulso-control-height-md);
   padding: 2px;
 }
 
-.pulso-processing-sheet-mode button,
-.pulso-processing-sheet-icon-button {
+.pulso-processing-sheet-mode button {
   appearance: none;
   border: 0;
   cursor: pointer;
@@ -123,9 +114,9 @@
   background: transparent;
   border-radius: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
+  font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-bold);
-  height: 28px;
+  height: 100%;
   padding: 0 10px;
   transition:
     background-color var(--motion-dur-fast) var(--motion-ease-out),
@@ -144,9 +135,12 @@
   border: 1px solid var(--sheet-border);
   border-radius: 8px;
   color: var(--pulso-text-soft);
+  box-sizing: border-box;
   display: inline-flex;
+  flex: 0 1 200px;
   gap: 6px;
-  height: 34px;
+  height: var(--pulso-control-height-md);
+  min-width: 120px;
   padding: 0 9px;
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.03);
   transition:
@@ -165,70 +159,53 @@
   border: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
-  height: 30px;
+  height: 100%;
+  min-width: 0;
   outline: none;
-  width: 190px;
-}
-
-.pulso-processing-sheet-icon-button {
-  align-items: center;
-  background: #fff;
-  border: 1px solid var(--sheet-border);
-  border-radius: 8px;
-  color: var(--pulso-text-soft);
-  display: inline-flex;
-  height: 34px;
-  justify-content: center;
-  transition:
-    background-color var(--motion-dur-fast) var(--motion-ease-out),
-    border-color var(--motion-dur-fast) var(--motion-ease-out),
-    color var(--motion-dur-fast) var(--motion-ease-out),
-    transform var(--motion-dur-press) var(--motion-ease-out);
-  width: 34px;
-}
-
-.pulso-processing-sheet-icon-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+  width: 100%;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pulso-processing-sheet-mode button:hover:not(.is-active),
-  .pulso-processing-sheet-icon-button:hover:not(:disabled) {
+  .pulso-processing-sheet-mode button:hover:not(.is-active) {
     border-color: var(--module-accent-border, var(--pulso-primary-border));
     color: var(--module-accent, var(--pulso-primary));
   }
 }
 
-.pulso-processing-sheet-mode button:active:not(:disabled),
-.pulso-processing-sheet-icon-button:active:not(:disabled) {
+.pulso-processing-sheet-mode button:active:not(:disabled) {
   transform: scale(var(--mov-press, 0.97));
 }
 
+/* Leyenda de colores dentro del popover "Colores" del pie (C-03): fuera de la
+   hoja, no le quita alto a las filas. */
+.pulso-sheet-colores {
+  display: grid;
+  gap: 8px;
+  padding: 2px;
+}
+
+.pulso-sheet-colores p {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
+}
+
 .pulso-processing-sheet-legend {
-  align-items: center;
-  background: #fff;
-  border-bottom: 1px solid var(--sheet-border);
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  min-height: 34px;
-  padding: 6px 12px;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.pulso-processing-sheet-legend > em {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.12px;
-}
-
-.pulso-processing-sheet-legend span {
+.pulso-processing-sheet-legend li {
   align-items: center;
+  background: var(--pulso-surface);
   border: 1px solid color-mix(in srgb, var(--legend-color) 34%, var(--pulso-border));
-  border-radius: 999px;
-  color: color-mix(in srgb, var(--legend-color) 74%, #1f2937);
+  border-radius: var(--pulso-radius-chip);
+  color: color-mix(in srgb, var(--legend-color) 74%, var(--pulso-text));
   display: inline-flex;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
@@ -237,7 +214,7 @@
   padding: 0 8px;
 }
 
-.pulso-processing-sheet-legend span i {
+.pulso-processing-sheet-legend li i {
   background: var(--legend-color);
   border-radius: 999px;
   height: 7px;
@@ -245,9 +222,9 @@
 }
 
 .pulso-processing-sheet-legend .is-original {
-  --legend-color: #94a3b8;
-  color: #475569;
-  background: #f8fafc;
+  --legend-color: var(--pulso-text-faint);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
 }
 .pulso-processing-sheet-legend .is-integer { --legend-color: var(--sheet-integer); }
 .pulso-processing-sheet-legend .is-sm { --legend-color: var(--sheet-sm); }
@@ -255,140 +232,41 @@
 .pulso-processing-sheet-legend .is-text { --legend-color: var(--sheet-text); }
 .pulso-processing-sheet-legend .is-text-sm { --legend-color: var(--sheet-text-sm); }
 
-.pulso-processing-sheet-loading {
-  align-content: center;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.94)),
-    radial-gradient(circle at 50% 26%, color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 58%, transparent), transparent 38%);
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  flex: 1;
-  min-height: 360px;
-  padding: 28px;
-  text-align: center;
-}
-
-.pulso-processing-sheet-loading-card {
-  align-items: center;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid color-mix(in srgb, var(--sheet-border) 82%, #fff 18%);
-  border-radius: 8px;
-  box-shadow:
-    0 14px 34px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  display: inline-flex;
-  gap: 12px;
-  max-width: min(480px, 100%);
-  padding: 12px 14px;
-  text-align: left;
-}
-
-.pulso-processing-sheet-loading-icon {
-  align-items: center;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-  border: 1px solid var(--module-accent-border, var(--pulso-primary-border));
-  border-radius: 8px;
-  color: var(--module-accent, var(--pulso-primary));
-  display: inline-flex;
-  flex: 0 0 auto;
-  height: 34px;
-  justify-content: center;
-  width: 34px;
-}
-
-.pulso-processing-sheet-loading-card strong {
-  color: var(--pulso-text);
-  display: block;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
-  line-height: 1.2;
-}
-
-.pulso-processing-sheet-loading-card span:not(.pulso-processing-sheet-loading-icon) {
-  color: var(--pulso-text-soft);
-  display: block;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  line-height: 1.45;
-  margin-top: 3px;
-}
-
-.pulso-processing-sheet-loading-steps {
-  align-items: center;
+/* Una sola señal de espera (C-04): la silueta de la grilla con las piezas del
+   kit, en el mismo marco que ocupará la tabla. Recorta lo que no cabe: es
+   decorativa y no abre un scroll propio. */
+.pulso-processing-sheet-espera {
+  background: var(--pulso-surface);
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-
-.pulso-processing-sheet-loading-steps span {
-  align-items: center;
-  background: color-mix(in srgb, #fff 82%, var(--sheet-soft) 18%);
-  border: 1px solid color-mix(in srgb, var(--sheet-border) 72%, #fff 28%);
-  border-radius: 999px;
-  color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 62%, var(--pulso-text-soft));
-  display: inline-flex;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
-  gap: 6px;
-  height: 25px;
-  padding: 0 10px;
-}
-
-.pulso-processing-sheet-loading-steps i {
-  background: currentColor;
-  border-radius: 999px;
-  height: 6px;
-  opacity: 0.72;
-  width: 6px;
-}
-
-.pulso-processing-sheet-loading-skeleton {
-  border: 1px solid color-mix(in srgb, var(--sheet-border) 66%, #fff 34%);
-  border-radius: 8px;
-  display: grid;
-  gap: 0;
-  max-width: min(760px, 100%);
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
-  width: 100%;
 }
 
-.pulso-processing-sheet-loading-skeleton div {
-  background: rgba(255, 255, 255, 0.68);
+.pulso-processing-sheet-espera-cabecera,
+.pulso-processing-sheet-espera-fila {
+  align-items: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-border) 72%, transparent);
   display: grid;
-  gap: 1px;
-  grid-template-columns: 0.5fr repeat(5, 1fr);
+  flex: 0 0 auto;
+  gap: 18px;
+  grid-template-columns: 52px repeat(5, minmax(0, 1fr));
+  padding: 0 12px 0 0;
 }
 
-.pulso-processing-sheet-loading-skeleton div + div {
-  border-top: 1px solid color-mix(in srgb, var(--sheet-border) 48%, transparent);
+.pulso-processing-sheet-espera-cabecera {
+  background: var(--pulso-surface-2);
+  height: 38px;
 }
 
-.pulso-processing-sheet-loading-skeleton span {
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.62), color-mix(in srgb, var(--sheet-soft) 64%, #fff 36%), rgba(255, 255, 255, 0.62));
-  background-size: 220% 100%;
-  display: block;
-  height: 28px;
-  min-width: 0;
-  animation: pulso-processing-sheet-shimmer 1.9s ease-in-out infinite;
+.pulso-processing-sheet-espera-fila {
+  height: 33px;
 }
 
-.pulso-processing-sheet-loading-skeleton span.is-short {
-  background:
-    linear-gradient(90deg, #eef2f7, color-mix(in srgb, var(--sheet-soft) 42%, #eef2f7), #eef2f7);
-}
-
-@keyframes pulso-processing-sheet-shimmer {
-  0% { background-position: 180% 0; }
-  100% { background-position: -80% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulso-processing-sheet-loading-skeleton span {
-    animation: none;
-  }
+.pulso-processing-sheet-espera-cabecera > :first-child,
+.pulso-processing-sheet-espera-fila > :first-child {
+  justify-self: center;
 }
 
 .pulso-processing-sheet-scroll {
@@ -440,8 +318,10 @@
   z-index: 3;
 }
 
+/* La cabecera mide lo que dice: una línea si la etiqueta es el código, dos si
+   lleva el código o el tipo debajo (C-03). */
 .pulso-processing-sheet-table thead tr:first-child th {
-  height: 46px;
+  vertical-align: bottom;
 }
 
 .pulso-processing-sheet-table thead tr:first-child th button {
@@ -449,13 +329,19 @@
   background: transparent;
   border: 0;
   color: inherit;
+  column-gap: 6px;
   cursor: pointer;
   display: grid;
-  gap: 2px;
-  min-height: 44px;
-  padding: 7px 9px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+  min-height: 32px;
+  padding: 6px 9px;
   text-align: left;
   width: 100%;
+}
+
+.pulso-processing-sheet-table thead tr:first-child th button > span {
+  grid-column: 1 / -1;
 }
 
 .pulso-processing-sheet-table thead tr:first-child th button span {
@@ -488,7 +374,6 @@
   justify-self: start;
   line-height: 16px;
   padding: 0 6px;
-  text-transform: uppercase;
 }
 
 .pulso-processing-sheet-table thead tr:first-child th[aria-sort="ascending"] button span::after {
@@ -532,31 +417,20 @@
   outline-offset: 2px;
 }
 
+/* Hoja compacta (C-03): una línea por fila. El valor entero está en el
+   `title` de la celda; a 1024x600 caben seis filas o más. */
 .pulso-processing-sheet-table tbody td {
   background: #fff;
   color: var(--pulso-text);
   line-height: 1.35;
   overflow: hidden;
-  padding: 7px 9px;
-  white-space: normal;
+  padding: 6px 9px;
+  white-space: nowrap;
 }
 
 .pulso-processing-sheet-cell-text {
-  display: -webkit-box;
-  max-width: 100%;
-  overflow: hidden;
-  /* El valor se parte por palabras, nunca a mitad de una: una coordenada o una
-     marca de tiempo partida en tres renglones no se lee (pasada de formato). */
-  overflow-wrap: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  word-break: normal;
-}
-
-/* Un valor sin espacios (fecha ISO, código, identificador) va en una línea con
-   elipsis; el valor entero está en el `title` de la celda. */
-.pulso-processing-sheet-cell-text.is-token {
   display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -590,17 +464,20 @@
   z-index: 4 !important;
 }
 
+.pulso-processing-sheet-table th.pulso-processing-sheet-rownum {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  padding: 6px;
+  vertical-align: bottom;
+}
+
 .pulso-processing-sheet-table td.pulso-processing-sheet-rownum {
   font-size: var(--pulso-type-caption-size);
-  padding: 7px 6px;
+  padding: 6px;
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text-faint) !important;
 }
 
-.pulso-processing-sheet.is-wide .pulso-processing-sheet-footer > span {
-  color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 58%, var(--pulso-text-soft));
-  font-weight: var(--pulso-weight-heavy);
-}
 
 .pulso-processing-sheet-table .is-original {
   --sheet-original: #94a3b8;
@@ -661,6 +538,23 @@
   background: color-mix(in srgb, var(--sheet-kind) 15%, #fff 85%);
 }
 
+/* "Ir a columna" (C-04): la columna elegida queda marcada con el acento del
+   módulo, en la cabecera y en todas sus celdas, hasta que se elige otra. */
+.pulso-processing-sheet-table thead tr th.is-resaltada {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 14%, var(--pulso-surface));
+  box-shadow:
+    inset 0 -2px 0 var(--module-accent, var(--pulso-primary)),
+    inset 1px 0 0 var(--module-accent-border, var(--pulso-primary-border)),
+    inset -1px 0 0 var(--module-accent-border, var(--pulso-primary-border));
+}
+
+.pulso-processing-sheet-table tbody tr:nth-child(n) td.is-resaltada {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 7%, var(--pulso-surface));
+  box-shadow:
+    inset 1px 0 0 var(--module-accent-border, var(--pulso-primary-border)),
+    inset -1px 0 0 var(--module-accent-border, var(--pulso-primary-border));
+}
+
 .pulso-processing-sheet-empty-cell {
   color: var(--pulso-text-soft) !important;
   font-weight: var(--pulso-weight-bold);
@@ -693,8 +587,15 @@
   flex-wrap: wrap;
   gap: 10px;
   justify-content: space-between;
-  min-height: 46px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 5px 10px 5px 14px;
+}
+
+.pulso-processing-sheet-footer-lectura {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
 }
 
 .pulso-carga-base-shell {
@@ -727,7 +628,7 @@
   min-width: 0;
 }
 
-.pulso-carga-base-picker strong {
+.pulso-carga-base-picker > div > strong {
   color: var(--pulso-text);
   display: block;
   font-size: var(--pulso-type-subtitle-size);
@@ -735,7 +636,7 @@
   line-height: 1.2;
 }
 
-.pulso-carga-base-picker span:not(.pulso-sr-only) {
+.pulso-carga-base-picker > div > span {
   color: var(--pulso-text-soft);
   display: block;
   font-size: var(--pulso-type-subtitle-size);
@@ -746,21 +647,13 @@
   white-space: nowrap;
 }
 
-.pulso-carga-base-picker select {
-  appearance: none;
-  background: #fff;
-  border: 1px solid var(--sheet-border, var(--pulso-border));
-  border-radius: 8px;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
-  height: 34px;
+.pulso-carga-base-picker-select {
   min-width: 210px;
-  padding: 0 28px 0 10px;
 }
 
-.pulso-processing-sheet-footer > span {
+.pulso-processing-sheet-footer-lectura > span {
   color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
 }
@@ -771,16 +664,20 @@
   gap: 8px;
 }
 
-.pulso-processing-sheet-pager select {
-  appearance: none;
-  background: #fff;
-  border: 1px solid var(--sheet-border);
-  border-radius: 8px;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
-  height: 34px;
-  padding: 0 26px 0 10px;
+.pulso-processing-sheet-pager-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.pulso-processing-sheet-pager .pulso-processing-sheet-page-size {
+  flex: 0 0 auto;
+  width: 72px;
+}
+
+.pulso-processing-sheet-pager-rotulo {
+  flex: 0 0 auto;
 }
 
 .pulso-processing-sheet-pager strong {
@@ -796,21 +693,12 @@
   }
 
   .pulso-processing-sheet-toolbar {
-    align-items: stretch;
-    flex-direction: column;
+    flex-wrap: wrap;
   }
 
   .pulso-processing-sheet-actions {
+    flex-wrap: wrap;
     justify-content: flex-start;
-  }
-
-  .pulso-processing-sheet-search {
-    flex: 1;
-    min-width: 220px;
-  }
-
-  .pulso-processing-sheet-search input {
-    width: 100%;
   }
 
   .pulso-carga-base-picker {
@@ -818,7 +706,7 @@
     flex-direction: column;
   }
 
-  .pulso-carga-base-picker select {
+  .pulso-carga-base-picker-select {
     width: 100%;
   }
 
@@ -1183,4 +1071,112 @@
   text-transform: uppercase;
   letter-spacing: 0.4px;
   color: var(--module-accent, #0f766e);
+}
+
+/* ============================================================
+   Ir a columna (C-04): combobox dentro del popover del kit
+   ============================================================ */
+.pulso-sheet-ir-columna {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.pulso-popover.pulso-sheet-ir-columna-pop {
+  padding: 0;
+  width: 340px;
+}
+
+.pulso-sheet-ir-columna-panel {
+  display: grid;
+}
+
+.pulso-sheet-ir-columna-campo {
+  align-items: center;
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  display: flex;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+}
+
+.pulso-sheet-ir-columna-campo input {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--pulso-text);
+  flex: 1;
+  font-size: var(--pulso-type-body-size);
+  height: 100%;
+  min-width: 0;
+  outline: none;
+}
+
+.pulso-sheet-ir-columna-lista {
+  list-style: none;
+  margin: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.pulso-sheet-ir-columna-lista li {
+  align-items: baseline;
+  border-radius: var(--pulso-control-radius);
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 6px 8px;
+}
+
+.pulso-sheet-ir-columna-lista li span {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-sheet-ir-columna-lista li small {
+  color: var(--pulso-text-soft);
+  flex: 0 0 auto;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-sheet-ir-columna-lista li.is-activa {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-sheet-ir-columna-lista li.is-activa span {
+  color: var(--module-accent, var(--pulso-primary));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-sheet-ir-columna-vacio {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  margin: 0;
+  padding: 12px;
+}
+
+/* El campo es todo el popover: el foco se marca en su filete inferior, no con
+   un anillo que se sale del borde redondeado del panel. */
+.pulso-sheet-ir-columna-campo input:focus,
+.pulso-sheet-ir-columna-campo input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.pulso-sheet-ir-columna-campo:focus-within {
+  border-bottom-color: var(--module-accent, var(--pulso-primary));
+  color: var(--module-accent, var(--pulso-primary));
 }

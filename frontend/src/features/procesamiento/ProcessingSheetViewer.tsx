@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, Database, RefreshCw, RotateCcw, Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Database, Palette, RefreshCw, RotateCcw, Search, X } from "../../vendor/lucide-react";
 import type {
   ProcessingSheetColumn,
   ProcessingSheetColumnFilter,
@@ -8,6 +8,11 @@ import type {
   ProcessingSheetRequest,
 } from "../../api/client";
 import { ErrorBlock } from "../../components/States";
+import { Popover } from "../../components/Popover";
+import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSelect } from "../../components/PulsoSelect";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
+import { Skeleton } from "../../components/Skeleton";
 import { RepeatBadge } from "../../components/RepeatBadge";
 import { RepeatGrainNote } from "../../components/RepeatGrainNote";
 import {
@@ -20,6 +25,8 @@ import {
 } from "../../lib/rosterExplorer";
 import { ColumnFilterControl, columnFilterActive, describeColumnFilter } from "./ColumnFilterControl";
 import { useAltoDeCabecera } from "./useAltoDeCabecera";
+import { IrAColumna } from "./IrAColumna";
+import { codigoBajoEtiqueta, desplazamientoHastaColumna, nombreDeColumna } from "./hojaCompactaModel";
 import "./processingSheetViewer.css";
 
 type Props = {
@@ -49,6 +56,11 @@ type RosterRole = keyof typeof ROSTER_HEAD_LABEL;
 type SortState = { col: string; desc: boolean } | null;
 
 const PAGE_SIZES = [25, 50, 100, 200] as const;
+const PAGE_SIZE_OPTIONS = PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }));
+
+/** Filas del esqueleto de espera: cubren el alto de la grilla en un desktop grande; lo que sobra se recorta. */
+const FILAS_DE_ESPERA = 12;
+const COLUMNAS_DE_ESPERA = 6;
 
 const KIND_LABELS: Record<ProcessingSheetColumn["type_kind"], string> = {
   integer: "Entera",
@@ -78,9 +90,11 @@ export function ProcessingSheetViewer({
   const [pageSize, setPageSize] = useState<(typeof PAGE_SIZES)[number]>(50);
   const [payload, setPayload] = useState<ProcessingSheetPayload | null>(null);
   const [loading, setLoading] = useState(false);
-  const [loadingSlow, setLoadingSlow] = useState(false);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  // La fila de filtros va detrás de un conmutador: a 1024x600 se comía el alto de las filas (C-03).
+  const [filtrosVisibles, setFiltrosVisibles] = useState(false);
+  const [resaltada, setResaltada] = useState<string | null>(null);
   const requestKey = useMemo(() => JSON.stringify(request ?? {}), [request]);
 
   useEffect(() => {
@@ -118,7 +132,7 @@ export function ProcessingSheetViewer({
         if (!cancelled) setPayload(next);
       })
       .catch((e: unknown) => {
-        // Nunca vacío: un error sin texto dejaría la marca en «todavía no» para siempre.
+        // Nunca vacío: un error sin texto dejaría la marca en "todavía no" para siempre.
         if (!cancelled) setError((e as Error)?.message || "No se pudo cargar la base.");
       })
       .finally(() => {
@@ -128,15 +142,6 @@ export function ProcessingSheetViewer({
       cancelled = true;
     };
   }, [columnFilters, enabled, load, mode, page, pageSize, reloadKey, requestKey, search, sort]);
-
-  useEffect(() => {
-    if (!loading) {
-      setLoadingSlow(false);
-      return;
-    }
-    const handle = window.setTimeout(() => setLoadingSlow(true), 2500);
-    return () => window.clearTimeout(handle);
-  }, [loading]);
 
   const rawColumns = payload?.columns ?? [];
   // --- Lectura relacional de una base hija repeat (ADR 0030 Fase 5) ----------
@@ -171,7 +176,10 @@ export function ProcessingSheetViewer({
   const hasCodingLegend = highlightCoding && columns.some((column) => isColumnWithKindColor(column));
   const hasOpenTextMultipleLegend = highlightCoding && columns.some((column) => isOpenTextMultipleRecodColumn(column));
   const isWideSheet = (payload?.n_columns ?? columns.length) > 8;
-  const marcoDeLaGrilla = useAltoDeCabecera<HTMLDivElement>(payload);
+  // La cabecera fija se vuelve a medir con datos nuevos y al mostrar u ocultar los filtros.
+  const claveDeCabecera = useMemo(() => ({ payload, filtrosVisibles }), [payload, filtrosVisibles]);
+  const marcoDeLaGrilla = useAltoDeCabecera<HTMLDivElement>(claveDeCabecera);
+  const resetDisabled = !activeFilters && !sort;
 
   const rosterGrain = useMemo(
     () =>
@@ -226,6 +234,42 @@ export function ProcessingSheetViewer({
     });
   }
 
+  /**
+   * "Ir a columna": desplaza la grilla en horizontal hasta dejar la columna
+   * justo a la derecha del número de fila, la resalta y le pasa el foco a su
+   * cabecera para seguir con el teclado (ordenar, Tab a la siguiente).
+   */
+  const irAColumna = useCallback(
+    (key: string) => {
+      setResaltada(key);
+      const marco = marcoDeLaGrilla.current;
+      if (!marco) return;
+      const cabecera = Array.from(marco.querySelectorAll<HTMLElement>("thead tr:first-child th[data-columna]")).find(
+        (th) => th.dataset.columna === key,
+      );
+      if (!cabecera) return;
+      const fija = marco.querySelector<HTMLElement>("thead th.pulso-processing-sheet-rownum");
+      // Medido con rectángulos y no con offsetLeft: la cabecera es sticky y su
+      // offsetParent no es la grilla, así que offsetLeft no da su lugar en ella.
+      const caja = cabecera.getBoundingClientRect();
+      const destino = desplazamientoHastaColumna({
+        izquierda: caja.left - marco.getBoundingClientRect().left - marco.clientLeft + marco.scrollLeft,
+        ancho: caja.width,
+        anchoVisible: marco.clientWidth,
+        anchoFijo: fija?.getBoundingClientRect().width ?? 0,
+        actual: marco.scrollLeft,
+        maximo: marco.scrollWidth - marco.clientWidth,
+      });
+      if (destino !== marco.scrollLeft) {
+        const quieto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        if (typeof marco.scrollTo === "function") marco.scrollTo({ left: destino, behavior: quieto ? "auto" : "smooth" });
+        else marco.scrollLeft = destino;
+      }
+      cabecera.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    },
+    [marcoDeLaGrilla],
+  );
+
   if (!enabled) {
     return (
       <section className="pulso-processing-sheet is-disabled" aria-label={title}>
@@ -237,45 +281,47 @@ export function ProcessingSheetViewer({
     );
   }
 
+  const conResaltada = (base: string, key: string) => (resaltada === key ? `${base} is-resaltada`.trim() : base);
+  const restablecer = "Restablecer búsqueda, filtros y orden";
+  const releer = "Volver a leer la base";
+
   return (
     <section
       className={`pulso-processing-sheet${isWideSheet ? " is-wide" : ""}${isRoster ? " is-roster" : ""}`}
       aria-label={title}
       data-repeat-roster={isRoster ? "true" : undefined}
-      // Mientras no hay datos ni error, la vista todavía no es la tabla: «todavía
-      // no» (false) bloquea a la marca de la pestaña, que antes se daba por lista
-      // con «Armando vista previa» en pantalla (Analítica › Base final, L29).
+      // Mientras no hay datos ni error, la vista todavía no es la tabla: "todavía
+      // no" (false) bloquea a la marca de la pestaña, que antes se daba por lista
+      // con el esqueleto en pantalla (Analítica › Base final, L29).
       data-audit-ready={isRoster ? "true" : !payload && !error ? "false" : undefined}
     >
+      {/* Una sola línea (C-03): título y tamaño de la base a la izquierda; lectura,
+          búsqueda y filtros a la derecha. El origen de la base lo dice la cabecera
+          de la pestaña; aquí queda para el lector y en la pista del título. */}
       <div className="pulso-processing-sheet-toolbar">
-        <div className="pulso-processing-sheet-title">
-          <span className="pulso-processing-sheet-icon" aria-hidden="true">
-            <Database size={16} />
-          </span>
-          <div>
-            <strong>
-              {title}
-              {isRoster && (
-                <RepeatBadge
-                  repeatGroup={repeat?.repeatGroup}
-                  compact
-                  className="pulso-processing-sheet-roster-badge"
-                  title={
-                    repeat?.parentBase
-                      ? `Respuestas repetidas de "${repeat.parentBase}" (una fila por opción marcada)`
-                      : "Base de respuestas repetidas"
-                  }
-                />
-              )}
-            </strong>
-            <span className="pulso-processing-sheet-source">{sourceLabel}</span>
-            {payload && (
-              <span className="pulso-processing-sheet-meta">
-                {total.toLocaleString("es-PE")} {isRoster ? rosterUnitLabel : "filas"} y{" "}
-                {payload.n_columns.toLocaleString("es-PE")} columnas
-              </span>
+        <div className="pulso-processing-sheet-title" title={sourceLabel}>
+          <strong>
+            {title}
+            {isRoster && (
+              <RepeatBadge
+                repeatGroup={repeat?.repeatGroup}
+                compact
+                className="pulso-processing-sheet-roster-badge"
+                title={
+                  repeat?.parentBase
+                    ? `Respuestas repetidas de "${repeat.parentBase}" (una fila por opción marcada)`
+                    : "Base de respuestas repetidas"
+                }
+              />
             )}
-          </div>
+          </strong>
+          <span className="pulso-sr-only">{sourceLabel}</span>
+          {payload && (
+            <span className="pulso-processing-sheet-meta">
+              {total.toLocaleString("es-PE")} {isRoster ? rosterUnitLabel : total === 1 ? "fila" : "filas"} y{" "}
+              {payload.n_columns.toLocaleString("es-PE")} {payload.n_columns === 1 ? "columna" : "columnas"}
+            </span>
+          )}
         </div>
 
         <div className="pulso-processing-sheet-actions">
@@ -304,9 +350,11 @@ export function ProcessingSheetViewer({
             </button>
           </div>
 
+          <IrAColumna columnas={columns} onElegir={irAColumna} disabled={!payload} />
+
           <label className="pulso-processing-sheet-search">
             <Search size={13} aria-hidden="true" />
-            <span className="pulso-sr-only">Buscar</span>
+            <span className="pulso-sr-only">Buscar en las respuestas</span>
             <input
               type="search"
               value={searchDraft}
@@ -315,26 +363,36 @@ export function ProcessingSheetViewer({
             />
           </label>
 
-          <button
-            type="button"
-            className="pulso-processing-sheet-icon-button"
-            onClick={resetFilters}
-            disabled={!activeFilters && !sort}
-            title="Restablecer"
-            aria-label="Restablecer filtros"
+          <PulsoSwitch
+            variant="chip"
+            label="Filtros"
+            count={activeColumnFilters.length > 0 ? activeColumnFilters.length : undefined}
+            checked={filtrosVisibles}
+            onCheckedChange={setFiltrosVisibles}
+          />
+
+          <PulsoButton
+            variant="icon"
+            size="sm"
+            onClick={() => {
+              if (!resetDisabled) resetFilters();
+            }}
+            aria-disabled={resetDisabled}
+            title={restablecer}
+            aria-label={restablecer}
           >
-            <RotateCcw size={14} />
-          </button>
-          <button
-            type="button"
-            className="pulso-processing-sheet-icon-button"
+            <RotateCcw size={14} aria-hidden="true" />
+          </PulsoButton>
+          <PulsoButton
+            variant="icon"
+            size="sm"
             onClick={() => setReloadKey((value) => value + 1)}
-            disabled={loading}
-            title="Actualizar"
-            aria-label="Actualizar tabla"
+            aria-disabled={loading}
+            title={releer}
+            aria-label={releer}
           >
-            <RefreshCw size={14} className={loading ? "pulso-spin" : ""} />
-          </button>
+            <RefreshCw size={14} aria-hidden="true" className={loading && payload ? "pulso-spin" : undefined} />
+          </PulsoButton>
         </div>
       </div>
 
@@ -379,61 +437,25 @@ export function ProcessingSheetViewer({
         </div>
       )}
 
-      {hasCodingLegend && (
-        <div className="pulso-processing-sheet-legend" aria-label="Lectura de columnas recodificadas">
-          <span className="is-original">
-            <i aria-hidden="true" />
-            Variables originales
-          </span>
-          <em>Recodificadas y dummies múltiples usan color</em>
-          {(["integer", "sm", "so", "text"] as const).map((kind) => (
-            <span key={kind} className={`is-${kind}`}>
-              <i aria-hidden="true" />
-              {KIND_LABELS[kind]}
-            </span>
-          ))}
-          {hasOpenTextMultipleLegend && (
-            <span className="is-text-sm">
-              <i aria-hidden="true" />
-              {TEXT_TO_MULTIPLE_LABEL}
-            </span>
-          )}
-        </div>
-      )}
-
       {error ? (
         <ErrorBlock label="No se pudo cargar la base" detail={error} />
       ) : !payload && loading ? (
-        <div className="pulso-processing-sheet-loading" role="status" aria-live="polite">
-          <div className="pulso-processing-sheet-loading-card">
-            <span className="pulso-processing-sheet-loading-icon" aria-hidden="true">
-              <RefreshCw size={17} className="pulso-spin" />
-            </span>
-            <div>
-              <strong>Armando vista previa</strong>
-              <span>
-                {loadingSlow
-                  ? "El proyecto tiene muchas columnas. Seguimos preparando la tabla sin cambiar la base."
-                  : `Cargando ${title.toLowerCase()} con filtros y nombres de columnas.`}
-              </span>
-            </div>
-          </div>
-
-          <div className="pulso-processing-sheet-loading-steps" aria-hidden="true">
-            <span><i /> Primeras filas</span>
-            <span><i /> Filtros por columna</span>
-            <span><i /> {highlightCoding ? "Recodificadas al lado" : "Columnas listas"}</span>
-          </div>
-
-          <div className="pulso-processing-sheet-loading-skeleton" aria-hidden="true">
-            {Array.from({ length: 5 }, (_, rowIndex) => (
-              <div key={rowIndex}>
-                {Array.from({ length: 6 }, (_, colIndex) => (
-                  <span key={colIndex} className={colIndex === 0 ? "is-short" : ""} />
-                ))}
-              </div>
+        // Una sola señal de espera (C-04): la silueta de la grilla. Sin ícono
+        // girando, sin tarjeta y sin chips; el lector oye "Cargando la base".
+        <div className="pulso-processing-sheet-espera" role="status" aria-busy="true">
+          <span className="pulso-sr-only">Cargando la base</span>
+          <div className="pulso-processing-sheet-espera-cabecera" aria-hidden="true">
+            {Array.from({ length: COLUMNAS_DE_ESPERA }, (_, i) => (
+              <Skeleton key={i} forma="texto" ancho={i === 0 ? "40%" : "62%"} />
             ))}
           </div>
+          {Array.from({ length: FILAS_DE_ESPERA }, (_, fila) => (
+            <div key={fila} className="pulso-processing-sheet-espera-fila" aria-hidden="true">
+              {Array.from({ length: COLUMNAS_DE_ESPERA }, (_, i) => (
+                <Skeleton key={i} forma="texto" ancho={i === 0 ? "40%" : `${48 + ((fila + i) % 4) * 10}%`} />
+              ))}
+            </div>
+          ))}
         </div>
       ) : (
         <>
@@ -441,27 +463,30 @@ export function ProcessingSheetViewer({
             <table className="pulso-processing-sheet-table">
               <thead>
                 <tr>
-                  <th className="pulso-processing-sheet-rownum" aria-label="Fila">
-                    <BookOpen size={13} />
+                  <th className="pulso-processing-sheet-rownum" scope="col">
+                    Fila
                   </th>
                   {columns.map((column) => {
                     const sorted = sort?.col === column.key;
                     const displayKind = columnDisplayKind(column);
                     const role = rosterRole(column.key);
+                    const nombre = nombreDeColumna(column);
+                    const codigo = codigoBajoEtiqueta(column);
                     return (
                       <th
                         key={column.key}
-                        className={rosterHeadClass(columnClass(column, highlightCoding), role)}
+                        className={conResaltada(rosterHeadClass(columnClass(column, highlightCoding), role), column.key)}
                         data-kind={displayKind}
+                        data-columna={column.key}
                         aria-sort={sorted ? sort?.desc ? "descending" : "ascending" : "none"}
-                        title={role ? ROSTER_HEAD_LABEL[role] : column.key}
+                        title={role ? ROSTER_HEAD_LABEL[role] : codigo ? `${nombre} (${codigo})` : nombre}
                       >
                         <button type="button" onClick={() => toggleSort(column)}>
-                          <span>{role ? ROSTER_HEAD_LABEL[role] : column.label || column.key}</span>
+                          <span>{role ? ROSTER_HEAD_LABEL[role] : nombre}</span>
                           {role === "person" ? (
                             <small>quién respondió</small>
-                          ) : role ? null : (
-                            <small>{column.key}</small>
+                          ) : role || !codigo ? null : (
+                            <small>{codigo}</small>
                           )}
                           {role ? (
                             <em className="pulso-processing-sheet-roster-tag">
@@ -475,31 +500,33 @@ export function ProcessingSheetViewer({
                     );
                   })}
                 </tr>
-                <tr className="pulso-processing-sheet-filter-row">
-                  <th className="pulso-processing-sheet-rownum" />
-                  {columns.map((column) => {
-                    const displayKind = columnDisplayKind(column);
-                    return (
-                      <th
-                        key={`filter-${column.key}`}
-                        className={rosterHeadClass(columnClass(column, highlightCoding), rosterRole(column.key))}
-                        data-kind={displayKind}
-                      >
-                        <ColumnFilterControl
-                          column={column}
-                          value={columnFilters[column.key]}
-                          onChange={(next) => setColumnFilterValue(column.key, next)}
-                        />
-                      </th>
-                    );
-                  })}
-                </tr>
+                {filtrosVisibles && (
+                  <tr className="pulso-processing-sheet-filter-row">
+                    <th className="pulso-processing-sheet-rownum" />
+                    {columns.map((column) => {
+                      const displayKind = columnDisplayKind(column);
+                      return (
+                        <th
+                          key={`filter-${column.key}`}
+                          className={conResaltada(rosterHeadClass(columnClass(column, highlightCoding), rosterRole(column.key)), column.key)}
+                          data-kind={displayKind}
+                        >
+                          <ColumnFilterControl
+                            column={column}
+                            value={columnFilters[column.key]}
+                            onChange={(next) => setColumnFilterValue(column.key, next)}
+                          />
+                        </th>
+                      );
+                    })}
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {!payload || payload.rows.length === 0 ? (
                   <tr>
                     <td className="pulso-processing-sheet-empty-cell" colSpan={columns.length + 1}>
-                      {loading ? "Cargando..." : "Sin filas"}
+                      {activeFilters ? "Ninguna fila coincide con la búsqueda o los filtros" : "Sin filas"}
                     </td>
                   </tr>
                 ) : (
@@ -522,11 +549,11 @@ export function ProcessingSheetViewer({
                           return (
                             <td
                               key={column.key}
-                              className={rosterCellClass(columnClass(column, highlightCoding), role)}
+                              className={conResaltada(rosterCellClass(columnClass(column, highlightCoding), role), column.key)}
                               data-kind={displayKind}
                               title={value || undefined}
                             >
-                              <span className={`pulso-processing-sheet-cell-text${/\s/.test(String(display).trim()) ? "" : " is-token"}`}>{display}</span>
+                              <span className="pulso-processing-sheet-cell-text">{display}</span>
                             </td>
                           );
                         })}
@@ -539,47 +566,88 @@ export function ProcessingSheetViewer({
           </div>
 
           <div className="pulso-processing-sheet-footer">
-            <span>
-              {total > 0
-                ? `${visibleStart.toLocaleString("es-PE")}-${visibleEnd.toLocaleString("es-PE")} de ${total.toLocaleString("es-PE")}`
-                : "0 filas"}
-              {payload ? `, ${payload.n_columns.toLocaleString("es-PE")} columnas` : ""}
-              {isWideSheet ? "; desplaza horizontalmente" : ""}
-            </span>
+            <div className="pulso-processing-sheet-footer-lectura">
+              <span>
+                {total > 0
+                  ? `${visibleStart.toLocaleString("es-PE")}-${visibleEnd.toLocaleString("es-PE")} de ${total.toLocaleString("es-PE")}`
+                  : "0 filas"}
+              </span>
+              {hasCodingLegend && (
+                <Popover
+                  side="top"
+                  align="start"
+                  maxWidth={300}
+                  className="pulso-sheet-colores-pop"
+                  ariaLabel="Colores de las columnas"
+                  trigger={
+                    <PulsoButton variant="ghost" size="sm" title="Colores de las columnas">
+                      <Palette size={14} aria-hidden="true" />
+                      <span>Colores</span>
+                    </PulsoButton>
+                  }
+                >
+                  <div className="pulso-sheet-colores">
+                    <ul className="pulso-processing-sheet-legend">
+                      <li className="is-original">
+                        <i aria-hidden="true" />
+                        Variables originales
+                      </li>
+                    </ul>
+                    <p>Recodificadas y columnas de opción múltiple, por tipo</p>
+                    <ul className="pulso-processing-sheet-legend">
+                      {(["integer", "sm", "so", "text"] as const).map((kind) => (
+                        <li key={kind} className={`is-${kind}`}>
+                          <i aria-hidden="true" />
+                          {KIND_LABELS[kind]}
+                        </li>
+                      ))}
+                      {hasOpenTextMultipleLegend && (
+                        <li className="is-text-sm">
+                          <i aria-hidden="true" />
+                          {TEXT_TO_MULTIPLE_LABEL}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                </Popover>
+              )}
+            </div>
             <div className="pulso-processing-sheet-pager">
-              <select
-                value={pageSize}
-                onChange={(event) => {
+              <span className="pulso-processing-sheet-pager-rotulo" aria-hidden="true">Filas por página</span>
+              <PulsoSelect
+                size="sm"
+                ariaLabel="Filas por página"
+                value={String(pageSize)}
+                options={PAGE_SIZE_OPTIONS}
+                onValueChange={(next) => {
+                  const size = PAGE_SIZES.find((candidate) => String(candidate) === next);
+                  if (!size) return;
                   setPage(1);
-                  setPageSize(Number(event.target.value) as (typeof PAGE_SIZES)[number]);
+                  setPageSize(size);
                 }}
-                aria-label="Filas por página"
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="pulso-processing-sheet-icon-button"
+                className="pulso-processing-sheet-page-size"
+              />
+              <PulsoButton
+                variant="icon"
+                size="sm"
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
                 disabled={page <= 1}
                 aria-label="Página anterior"
                 title="Página anterior"
               >
-                <ChevronLeft size={15} />
-              </button>
+                <ChevronLeft size={15} aria-hidden="true" />
+              </PulsoButton>
               <strong>{page} / {totalPages}</strong>
-              <button
-                type="button"
-                className="pulso-processing-sheet-icon-button"
+              <PulsoButton
+                variant="icon"
+                size="sm"
                 onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
                 disabled={page >= totalPages}
                 aria-label="Página siguiente"
                 title="Página siguiente"
               >
-                <ChevronRight size={15} />
-              </button>
+                <ChevronRight size={15} aria-hidden="true" />
+              </PulsoButton>
             </div>
           </div>
         </>
