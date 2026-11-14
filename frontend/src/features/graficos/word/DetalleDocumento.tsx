@@ -1,5 +1,5 @@
 // Word › Documento (W2 del rediseño, 2026-10-15): el encabezado corrido (título corto), la fuente que cierra la base de
-// cada gráfico, los índices y «Cómo leer este informe». Escribe `documento_word` (contrato de
+// cada gráfico, los índices y "Cómo leer este informe". Escribe `documento_word` (contrato de
 // `.graficos_opciones_documento`, api/R/graficos_documento_word.R), que el autosave ya guarda y el job del Word lee.
 // Lo vacío no se guarda: usa el valor del recetario.
 
@@ -37,7 +37,6 @@ export function DetalleDocumento({ tituloInforme, resumen }: { tituloInforme: st
     <>
       <section className="pulso-f6-informe-seccion" aria-label="Encabezado y fuente" data-qa-geometry-member data-seccion="word-documento">
         <h3 className="pulso-f6-w-titulo">Encabezado y fuente</h3>
-        <p className="pulso-f6-informe-ayuda">El encabezado corre arriba de cada página; la fuente cierra la base de cada gráfico.</p>
         <div className="pulso-f6-w-campos">
           <CampoTexto etiqueta="Título corto" valor={dw.titulo_corto ?? ""} placeholder={automatico} max={80}
             ayuda="Vacío, va el título del informe cortado a 60 caracteres." onGuardar={(v) => setDw({ ...dw, titulo_corto: v })} />

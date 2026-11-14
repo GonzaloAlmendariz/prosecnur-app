@@ -1,0 +1,30 @@
+/* Atajos de teclado de Gráficos dentro del Dialog del kit: grupos en dos columnas cuando caben, cada fila con la
+   acción a la izquierda y sus teclas a la derecha. Las teclas son la tecla del kit (`.pulso-dialog__kbd`). */
+.pulso-f6-atajos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--pulso-space-5) var(--pulso-space-6);
+  align-items: start;
+}
+.pulso-f6-atajos-grupo { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-f6-atajos-titulo {
+  margin: 0;
+  padding-bottom: var(--pulso-space-1);
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.pulso-f6-atajos-lista { display: flex; flex-direction: column; gap: var(--pulso-space-1); margin: 0; padding: 0; list-style: none; }
+.pulso-f6-atajos-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-height: var(--pulso-control-height-sm);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+.pulso-f6-atajos-fila > span:first-child { min-width: 0; }
+.pulso-f6-atajos-teclas { display: inline-flex; flex: 0 0 auto; gap: var(--pulso-space-1); }
+.pulso-f6-atajos-teclas .pulso-dialog__kbd { color: var(--pulso-text); font-variant-numeric: tabular-nums; }

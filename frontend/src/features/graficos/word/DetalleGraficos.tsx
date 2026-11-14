@@ -5,6 +5,7 @@
 import { useId } from "react";
 import { resolveWordPresetsDefaults, wordChartPresetsDecisiones } from "../../../api/graficosConfigDefaults";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import { Switch } from "../../../components/Switch";
 import { conOcultarEtiqueta, ocultarEtiquetaSiTitulo, type MapaPresets } from "../estiloInforme/modeloEstiloInforme";
 import { usePlanStore } from "../store";
@@ -33,9 +34,8 @@ function ControlAjuste({ ajuste, valor, opciones, onCambiar }: {
         </span>
       )}
       {ajuste.tipo === "choice" && (
-        <select id={id} className="pulso-f6-input" value={String(valor ?? "")} onChange={(e) => onCambiar(e.target.value)}>
-          {opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <PulsoSelect id={id} size="sm" className="pulso-f6-w-ajuste-select" value={String(valor ?? "") || undefined} onValueChange={onCambiar}
+          options={opciones.filter((o) => o.value !== "").map((o) => ({ value: o.value, label: o.label }))} />
       )}
     </div>
   );
@@ -56,10 +56,11 @@ export function DetalleGraficos() {
   );
   const sobrantes = ajustesSobrantes(decisiones);
   const tipos = tiposDelInforme(slides);
-  // Arriba, sólo los tipos con algo propio en el Word; el resto se nombra en una línea, sin repetir «como en la lámina».
+  // Arriba, sólo los tipos con algo propio en el Word; el resto se nombra en una línea de chips.
   const conAjustes = tipos.filter((t) => (AJUSTES_WORD[t] ?? []).length > 0);
   const iguales = tipos.filter((t) => !(AJUSTES_WORD[t] ?? []).length);
   const ocultar = ocultarEtiquetaSiTitulo(wPresets, referencia);
+  const idMulti = useId();
   const nombreTipo = (t: string) => ROTULOS_TIPO_PROPIOS[t] ?? presetsByName[t]?.titulo_humano ?? t;
   const meta = (t: string, arg: string) => presetsByName[t]?.args.find((a) => a.name === arg);
   const cambiar = (tipo: string, arg: string, v: unknown) =>
@@ -74,19 +75,25 @@ export function DetalleGraficos() {
           <Switch id="f6-w-ocultar-eje" checked={ocultar.activa} onToggle={() => setWPresets(conOcultarEtiqueta(wPresets, referencia, !ocultar.activa))}
             ariaLabel="No repetir el título como etiqueta del eje" />
         </div>
-        <p className="pulso-f6-informe-ayuda">Cada gráfico sale como en su lámina: datos, orden, box y cifras se deciden en su tarjeta, en Reglas y en Identidad.</p>
       </section>
 
       {tipos.includes("multi_apiladas") && (
         <section className="pulso-f6-informe-seccion" aria-label="Multiapiladas en el Word" data-qa-geometry-member data-seccion="word-multi">
-          <h3 className="pulso-f6-w-titulo">Multiapiladas en el Word</h3>
-          <select className="pulso-f6-input" aria-label="Multiapiladas en el Word" value={leerModoInforme(wPresets)}
-            onChange={(e) => { const m = e.target.value; if (esModoInforme(m)) setWPresets(conModoInforme(wPresets, m)); }}>
-            {MODOS_MULTI_INFORME.map((m) => <option key={m.clave} value={m.clave}>{m.rotulo}</option>)}
-          </select>
-          <p className="pulso-f6-informe-ayuda">
-            {MODOS_MULTI_INFORME.find((m) => m.clave === leerModoInforme(wPresets))?.detalle} Cada lámina puede elegir otra forma en su tarjeta.
-          </p>
+          <h3 className="pulso-f6-w-titulo" id={idMulti}>Multiapiladas en el Word</h3>
+          <p className="pulso-f6-informe-ayuda">Cada lámina puede cambiarla en su tarjeta.</p>
+          <div className="pulso-f6-w-opciones" role="radiogroup" aria-labelledby={idMulti}>
+            {MODOS_MULTI_INFORME.map((m) => {
+              const activa = leerModoInforme(wPresets) === m.clave;
+              return (
+                <label key={m.clave} className={`pulso-f6-w-opcion${activa ? " is-activa" : ""}`}>
+                  <input type="radio" className="pulso-sr-only" name={idMulti} value={m.clave} checked={activa}
+                    onChange={() => { if (esModoInforme(m.clave)) setWPresets(conModoInforme(wPresets, m.clave)); }} />
+                  <span className="pulso-f6-w-opcion-punto" aria-hidden="true" />
+                  <span className="pulso-f6-w-opcion-texto"><b>{m.rotulo}</b><small>{m.detalle}</small></span>
+                </label>
+              );
+            })}
+          </div>
         </section>
       )}
 
@@ -129,7 +136,7 @@ export function DetalleGraficos() {
             )}
             {iguales.length > 0 && (
               <div className="pulso-f6-w-iguales">
-                <span>{conAjustes.length ? "Los demás salen como en su lámina" : "Todos salen como en su lámina"}</span>
+                {conAjustes.length > 0 && <span>Sin ajustes propios del Word</span>}
                 <span className="pulso-f6-w-iguales-lista">{iguales.map((t) => <i key={t}>{nombreTipo(t)}</i>)}</span>
               </div>
             )}

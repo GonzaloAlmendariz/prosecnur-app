@@ -54,7 +54,6 @@ const SNAPSHOT_DIALOGOS: Record<string, number> = {
   "features/graficos/MultibaseReportMenu.tsx": 1,
   "features/graficos/PlanCoverageBadge.tsx": 1,
   "features/graficos/PlanHealthBadge.tsx": 1,
-  "features/graficos/ShortcutsModal.tsx": 1,
   "features/graficos/SuggestedPlanButton.tsx": 1,
   "features/graficos/VariablePicker.tsx": 1,
   "features/graficos/VarsListPicker.tsx": 1,

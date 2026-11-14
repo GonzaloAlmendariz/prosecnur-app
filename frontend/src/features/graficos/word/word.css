@@ -1,5 +1,6 @@
-/* Pestaña Word en cinco partes (W1 del rediseño, 2026-10-15): partes · ajustes · página. Bajo 1280 px las partes siguen
-   en su columna (nunca una barra horizontal) y la página baja debajo de ellas; los ajustes ocupan el resto. */
+/* Pestaña Word en cinco partes (W1 del rediseño, 2026-10-15): partes, ajustes y página. Bajo 1280 px las tres columnas
+   se estrechan pero la página sigue a la derecha y a la vista (P1 de la segunda pasada: debajo de las partes caía fuera
+   del alto de 600 y se perdía). Sólo bajo 960 px la página baja debajo de las partes. */
 .pulso-f6-w {
   display: grid;
   grid-template-columns: 236px minmax(0, 1fr) 300px;
@@ -30,6 +31,8 @@
 .pulso-f6-w-pagina { container-type: inline-size; }
 .pulso-f6-w-pagina .pulso-f6-vg-pagina-caja { width: 100%; }
 
+.pulso-f6-w-prev-titulo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+
 .pulso-f6-w-vinculo {
   display: inline-flex;
   padding: 0 var(--pulso-space-2);
@@ -44,8 +47,12 @@
 .pulso-f6-w-vinculo:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 
 @media (max-width: 1280px) {
+  .pulso-f6-w { grid-template-columns: 184px minmax(0, 1fr) 232px; gap: var(--pulso-space-3); }
+}
+
+@media (max-width: 960px) {
   .pulso-f6-w {
-    grid-template-columns: 216px minmax(0, 1fr);
+    grid-template-columns: 184px minmax(0, 1fr);
     grid-template-areas: "partes detalle" "prev detalle";
     grid-template-rows: auto 1fr;
   }
@@ -107,7 +114,7 @@
 .pulso-f6-w-ajuste { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-4); }
 .pulso-f6-w-ajuste label { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: var(--pulso-type-body-size); cursor: pointer; }
 .pulso-f6-w-ajuste small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.pulso-f6-w-ajuste select { max-width: 180px; }
+.pulso-f6-w-ajuste-select { max-width: 180px; }
 .pulso-f6-w-numero { display: inline-flex; align-items: center; gap: var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
 .pulso-f6-w-numero input { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
 .pulso-f6-w-tipos { display: flex; flex-direction: column; }
@@ -130,22 +137,48 @@
 .pulso-f6-w-iguales-lista { display: flex; flex-wrap: wrap; gap: var(--pulso-space-1); }
 .pulso-f6-w-iguales-lista i { font-style: normal; padding: 1px 8px; border-radius: var(--pulso-radius-chip); background: var(--pulso-surface-2); color: var(--pulso-text); }
 
-/* W8: vista previa del Word real en un panel amplio; las páginas en una grilla que se llena sola. */
-.pulso-f6-pw-velo { position: fixed; inset: 0; background: color-mix(in srgb, var(--pulso-text) 32%, transparent); z-index: 80; }
-.pulso-f6-pw {
-  position: fixed; inset: 4vh 4vw; z-index: 81; display: flex; flex-direction: column; gap: var(--pulso-space-2);
-  padding: var(--pulso-space-4) var(--pulso-space-5); border-radius: var(--pulso-radius-panel);
-  background: var(--pulso-surface); box-shadow: var(--pulso-shadow-soft);
+/* Multiapiladas en el Word: las formas a la vista, cada una con su descripción (antes un select nativo con la
+   descripción de la elegida en un párrafo aparte). La elegida se marca con fondo y punto, sin franja lateral. */
+.pulso-f6-w-opciones { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.pulso-f6-w-opcion {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--pulso-space-3); align-items: start;
+  padding: var(--pulso-space-2) var(--pulso-space-3); border-radius: var(--pulso-control-radius);
+  font-size: var(--pulso-type-body-size); cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
-.pulso-f6-pw-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); }
-.pulso-f6-pw-titulo { margin: 0; font-size: var(--pulso-type-title-size); }
-.pulso-f6-pw-acciones { display: inline-flex; align-items: center; gap: var(--pulso-space-2); }
-.pulso-f6-pw-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
-.pulso-f6-pw-cuerpo { flex: 1; min-height: 0; overflow: auto; padding-top: var(--pulso-space-2); }
-.pulso-f6-pw-estado { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
-.pulso-f6-pw-estado.is-error { color: var(--pulso-danger-fg); }
-.pulso-f6-pw-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--pulso-space-4); margin-top: var(--pulso-space-3); }
-.pulso-f6-pw-paginas.is-vieja { opacity: 0.45; }
+.pulso-f6-w-opcion:hover { background: var(--pulso-surface-2); }
+.pulso-f6-w-opcion.is-activa { background: var(--module-accent-soft); }
+.pulso-f6-w-opcion:has(input:focus-visible) { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+.pulso-f6-w-opcion-punto {
+  width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid var(--pulso-border-strong); border-radius: 50%;
+  background: var(--pulso-surface); box-sizing: border-box;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+.pulso-f6-w-opcion.is-activa .pulso-f6-w-opcion-punto { border-color: var(--module-accent); box-shadow: inset 0 0 0 3px var(--pulso-surface), inset 0 0 0 8px var(--module-accent); }
+.pulso-f6-w-opcion-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pulso-f6-w-opcion-texto b { font-weight: var(--pulso-weight-semibold); }
+.pulso-f6-w-opcion.is-activa .pulso-f6-w-opcion-texto b { color: var(--module-accent); }
+.pulso-f6-w-opcion-texto small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-w-opcion, .pulso-f6-w-opcion-punto, .pulso-f6-pw-paginas.is-vieja { transition: none; }
+}
+
+/* W8: vista previa del Word real en el Dialog del kit (capa modal, animación y foco del kit). El marco es más ancho
+   que el `lg` para que las páginas se lean, y alto fijo: el cuerpo del kit es el único dueño del scroll. */
+.pulso-dialog.pulso-f6-pw {
+  --pulso-dialog-tope: 100dvh;
+  width: min(1280px, calc(100vw - var(--pulso-space-7)));
+}
+.pulso-f6-pw-estado { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--pulso-space-3); min-height: 0; }
+/* Espera, progreso, error y vacío van al centro del cuerpo, como un solo lugar que cambia de estado. El vacío conserva
+   su caja intrínseca: no se estira a todo el diálogo. */
+.pulso-f6-pw-estado > .pulso-loading-block { flex: 1 1 auto; }
+.pulso-f6-pw-estado:is([data-estado="sin-previa"], [data-estado="sin-paginas"]) { justify-content: center; align-items: center; }
+.pulso-f6-pw-estado > .pulso-estado-vacio--normal { width: min(560px, 100%); }
+.pulso-f6-pw-progreso.is-solo { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; align-items: center; }
+.pulso-f6-pw-progreso.is-solo > * { width: min(560px, 100%); }
+.pulso-f6-pw-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--pulso-space-4); }
+.pulso-f6-pw-paginas.is-vieja { opacity: 0.45; transition: opacity var(--motion-dur-base) var(--motion-ease-out); }
 .pulso-f6-pw-pagina { display: flex; flex-direction: column; gap: var(--pulso-space-1); margin: 0; align-items: center; }
 .pulso-f6-pw-pagina img { width: 100%; height: auto; aspect-ratio: 210 / 297; object-fit: contain; background: var(--pulso-surface); box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-soft); }
 .pulso-f6-pw-pagina figcaption { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }

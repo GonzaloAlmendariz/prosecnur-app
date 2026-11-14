@@ -1,21 +1,26 @@
 // W8 del rediseño (2026-10-15): Previsualizar el Word real. Genera el documento con el mismo job que Exportar y lo pasa
 // por el visor (`/api/graficos/word/visor`), que devuelve sus páginas como imágenes. Es la última versión generada, no
 // una vista en vivo: tarda lo mismo que exportar. Panel direccionable (`?panel=previa-word`); al abrirse sin páginas,
-// genera. La lógica viene del antiguo `estilo/VistaPreviaWord.tsx`, que sólo mostraba portada y contraportada.
+// genera. P1 de la segunda pasada (2026-11-14): monta el Dialog del kit (capa modal sobre la barra del informe, entrada
+// y salida animadas, foco de vuelta) y el cuerpo sale de `cuerpoPreviaWord`, que no deja ninguna fase en blanco.
 
-import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect } from "react";
 import { apiGraficosWord } from "../../../api/graficos";
 import { apiGraficosWordVisor, normalizarVisorWord } from "../../../api/graficosRecursos";
+import { Dialog } from "../../../components/Dialog";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 import { JobProgress } from "../../../components/JobProgress";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { ErrorBlock, LoadingBlock } from "../../../components/States";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
-import { RotateCcw, X } from "../../../vendor/lucide-react";
+import { FileText, FileWarning, RotateCcw } from "../../../vendor/lucide-react";
 import { buildGraficosConfigFromStore } from "../configSnapshot";
 import { motivoSinVistaPrevia } from "../estilo/disponibilidadEstilo";
 import { useEstiloUi } from "../estilo/estiloUiStore";
 import { PANEL_PREVIA_WORD } from "../panelesGraficos";
 import { usePlanStore } from "../store";
+import { causaSinPrevia, cuerpoPreviaWord, MENSAJE_SIN_PAGINAS } from "./modeloPreviaWord";
 
 type WordExportado = { file_id?: string };
 const mensajeDe = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo generar el Word.");
@@ -28,6 +33,9 @@ export function PreviaWord({ prepOk }: { prepOk: boolean }) {
   const setVista = useEstiloUi((s) => s.setVistaPrevia);
   const ocupado = vista.fase === "exportando" || vista.fase === "convirtiendo";
   const motivo = motivoSinVistaPrevia({ prepOk, laminas, ocupado: false });
+  const cuerpo = cuerpoPreviaWord({
+    fase: vista.fase, jobId: vista.jobId, paginas: vista.paginas.length, mensaje: vista.mensaje, causa: causaSinPrevia(prepOk, laminas),
+  });
 
   const generar = async () => {
     setVista({ fase: "exportando", jobId: null, mensaje: "" });
@@ -51,7 +59,7 @@ export function PreviaWord({ prepOk }: { prepOk: boolean }) {
   const mostrar = (raw: unknown) => {
     const visor = normalizarVisorWord(raw);
     setVista({ fase: "lista", jobId: null, paginas: visor.paginas, exportado: visor.exportado,
-      mensaje: visor.paginas.length ? "" : "El visor no devolvió páginas. Abre el Word exportado para revisarlo." });
+      mensaje: visor.paginas.length ? "" : MENSAJE_SIN_PAGINAS });
   };
   const fallo = (m: string) => setVista({ fase: "error", jobId: null, mensaje: m || "No se pudo generar el Word." });
   const cancelado = () => setVista({ fase: "inactiva", jobId: null });
@@ -62,49 +70,61 @@ export function PreviaWord({ prepOk }: { prepOk: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel.abierto]);
 
+  // Volver a generar: en el pie con las páginas a la vista; en el error, dentro del bloque que dice la causa.
+  const regenerar = !motivo && (vista.fase === "lista" || vista.fase === "error") ? (
+    <PulsoButton variant="secondary" size="sm" onClick={() => void generar()}><RotateCcw size={14} aria-hidden="true" />Volver a generar</PulsoButton>
+  ) : undefined;
+
   return (
     <>
       <PulsoButton variant="secondary" size="sm" onClick={panel.abrir} disabled={!!motivo} title={motivo ?? undefined}>
         Previsualizar
       </PulsoButton>
-      <Dialog.Root open={panel.abierto} onOpenChange={(a) => { if (!a) panel.cerrar(); }}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="pulso-f6-pw-velo" />
-          <Dialog.Content className="pulso-f6-pw" aria-describedby="f6-pw-nota" {...panel.props} data-qa-surface="graficos/f6-previa-word">
-            <header className="pulso-f6-pw-cabeza">
-              <Dialog.Title className="pulso-f6-pw-titulo">Vista previa del Word</Dialog.Title>
-              <span className="pulso-f6-pw-acciones">
-                {(vista.fase === "lista" || vista.fase === "error") && (
-                  <PulsoButton variant="ghost" size="sm" onClick={() => void generar()}><RotateCcw size={14} aria-hidden="true" />Volver a generar</PulsoButton>
-                )}
-                <Dialog.Close asChild><PulsoButton variant="icon" size="sm" aria-label="Cerrar la vista previa"><X size={16} aria-hidden="true" /></PulsoButton></Dialog.Close>
-              </span>
-            </header>
-            <p id="f6-pw-nota" className="pulso-f6-pw-nota">Es la última versión generada, con sus cifras. Tarda lo mismo que exportar.</p>
-            <div className="pulso-f6-pw-cuerpo" data-qa-scroll-owner="previa-word">
-              {vista.jobId && vista.fase === "exportando" && (
-                <JobProgress<WordExportado> label="Generando el Word" jobId={vista.jobId} onDone={(d) => void convertir(d)} onError={fallo} onCancelled={cancelado} />
-              )}
-              {vista.jobId && vista.fase === "convirtiendo" && (
-                <JobProgress<unknown> label="Preparando las páginas" jobId={vista.jobId} onDone={mostrar} onError={fallo} onCancelled={cancelado} />
-              )}
-              {ocupado && !vista.jobId && <p className="pulso-f6-pw-estado" role="status">Preparando el documento</p>}
-              {vista.fase === "error" && <p className="pulso-f6-pw-estado is-error" role="alert">{vista.mensaje}</p>}
-              {vista.fase === "lista" && vista.mensaje && <p className="pulso-f6-pw-estado">{vista.mensaje}</p>}
-              {vista.paginas.length > 0 && (
-                <div className={`pulso-f6-pw-paginas${ocupado ? " is-vieja" : ""}`} data-qa-geometry-group="graficos/f6-pw-paginas" data-qa-geometry-contract="equal">
-                  {vista.paginas.map((src, i) => (
-                    <figure key={i} className="pulso-f6-pw-pagina" data-qa-geometry-member>
-                      <img src={src} alt={`Página ${i + 1} del Word`} loading="lazy" />
-                      <figcaption>{i + 1}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-              )}
+      <Dialog
+        panel={PANEL_PREVIA_WORD}
+        size="lg"
+        alto="fijo"
+        className="pulso-f6-pw"
+        bodyClassName="pulso-f6-pw-cuerpo"
+        icon={<FileText size={18} aria-hidden="true" />}
+        title="Vista previa del Word"
+        subtitle="Última versión generada, con sus cifras. Tarda lo mismo que exportar."
+        closeLabel="Cerrar la vista previa"
+        footer={cuerpo.tipo === "error" ? undefined : regenerar}
+        footerStatus={cuerpo.tipo === "paginas" ? `${formatoConteo(vista.paginas.length)} ${vista.paginas.length === 1 ? "página" : "páginas"}` : undefined}
+      >
+        <div className="pulso-f6-pw-estado" data-qa-surface="graficos/f6-previa-word" data-estado={cuerpo.tipo}>
+          {cuerpo.tipo === "sin-previa" && (
+            <EstadoVacio tamano="normal" icono={<FileWarning size={20} />} titulo={cuerpo.titulo} descripcion={motivo} />
+          )}
+          {cuerpo.tipo === "esperando" && <LoadingBlock label="Preparando el documento" />}
+          {/* Sin páginas anteriores, el progreso va al centro del cuerpo, donde estaba la espera; con ellas, encima. */}
+          {(cuerpo.tipo === "generando" || cuerpo.tipo === "convirtiendo") && (
+            <div className={`pulso-f6-pw-progreso${vista.paginas.length > 0 ? "" : " is-solo"}`}>
+              {cuerpo.tipo === "generando"
+                ? <JobProgress<WordExportado> label="Generando el Word" jobId={cuerpo.jobId} onDone={(d) => void convertir(d)} onError={fallo} onCancelled={cancelado} />
+                : <JobProgress<unknown> label="Preparando las páginas" jobId={cuerpo.jobId} onDone={mostrar} onError={fallo} onCancelled={cancelado} />}
             </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+          )}
+          {cuerpo.tipo === "error" && (
+            <ErrorBlock label="No se pudo generar la vista previa" detail={cuerpo.mensaje} acciones={regenerar} />
+          )}
+          {cuerpo.tipo === "sin-paginas" && (
+            <EstadoVacio tamano="normal" icono={<FileWarning size={20} />} titulo="Documento sin páginas" descripcion={cuerpo.mensaje} />
+          )}
+          {/* Mientras regenera, las páginas anteriores siguen a la vista, atenuadas, debajo del progreso. */}
+          {!motivo && vista.paginas.length > 0 && (cuerpo.tipo === "paginas" || ocupado) && (
+            <div className={`pulso-f6-pw-paginas${ocupado ? " is-vieja" : ""}`} data-qa-geometry-group="graficos/f6-pw-paginas" data-qa-geometry-contract="equal">
+              {vista.paginas.map((src, i) => (
+                <figure key={i} className="pulso-f6-pw-pagina" data-qa-geometry-member>
+                  <img src={src} alt={`Página ${i + 1} del Word`} loading="lazy" />
+                  <figcaption>{i + 1}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </div>
+      </Dialog>
     </>
   );
 }

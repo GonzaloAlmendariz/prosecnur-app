@@ -60,3 +60,26 @@ describe("ShortcutsModal", () => {
     expect(html).not.toContain("Modo Timeline");
   });
 });
+
+// P1 de la segunda pasada: el modal era un div con capa 100 que la barra del informe tapaba. Monta el Dialog del kit
+// (capa modal, animación, Escape y foco de vuelta) y su pie habla en llano.
+describe("ShortcutsModal sobre el Dialog del kit", () => {
+  it("se dibuja con el marco del kit, no con un div propio", () => {
+    const html = pintar("?pestana=laminas");
+    expect(html).toContain("pulso-dialog");
+    expect(html).toContain('aria-label="Cerrar los atajos de teclado"');
+    expect(html).not.toMatch(/z-index:\s*100|rgba\(15, 23, 42/);
+  });
+
+  it("el pie dice cuándo no actúan, sin jerga ni raya", () => {
+    const html = pintar("?pestana=laminas");
+    expect(html).toContain("Mientras escribes en un campo, los atajos no actúan.");
+    expect(html).not.toMatch(/textarea|undo nativo|—/);
+    expect(html).not.toContain("text-transform:uppercase");
+  });
+
+  it("en el Informe la nota del foco va como subtítulo", () => {
+    expect(pintar("?pestana=vista-general")).toContain("En el Informe actúan con el foco en una tarjeta.");
+    expect(pintar("?pestana=laminas")).not.toContain("con el foco en una tarjeta");
+  });
+});

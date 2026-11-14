@@ -16,7 +16,7 @@ vi.mock("zustand", async (importOriginal) => {
 const { usePlanStore } = await import("../store");
 const { DetalleDocumento } = await import("./DetalleDocumento");
 
-const pintar = () => renderToStaticMarkup(createElement(DetalleDocumento, { tituloInforme: "Encuesta de satisfacción estudiantil con los servicios de la universidad 2026", resumen: "Contenido e índice de gráficos · «Cómo leer»" }));
+const pintar = () => renderToStaticMarkup(createElement(DetalleDocumento, { tituloInforme: "Encuesta de satisfacción estudiantil con los servicios de la universidad 2026", resumen: "Contenido e índice de gráficos, Cómo leer" }));
 
 // W2: Word › Documento escribe `documento_word` y la maqueta usa el mismo título corto que el motor.
 describe("Word › Documento", () => {
@@ -46,5 +46,10 @@ describe("Word › Documento", () => {
     expect(html).toContain('value="Fuente: PULSO PUCP 2026."');
     expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Nunca/);
     expect(html).toContain("El documento no lo lleva.");
+  });
+
+  // P1 de la segunda pasada: la frase que repetía lo que muestra la página de al lado ("Así queda") se quitó.
+  it("no explica dónde van el encabezado y la fuente: lo muestra la página", () => {
+    expect(pintar()).not.toContain("El encabezado corre arriba de cada página");
   });
 });

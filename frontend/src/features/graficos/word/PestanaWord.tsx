@@ -81,8 +81,8 @@ export default function PestanaWord() {
               <DetalleParte parte={parte} resumen={partes.find((p) => p.key === parte)?.resumen ?? ""} tituloInforme={tituloInforme}
                 portada={paginas[0]?.clase === "portada" ? { titulo: paginas[0].titulo, sub: paginas[0].sub, fecha: paginas[0].fecha } : { titulo: tituloInforme, sub: "", fecha: "" }} />
             </div>
-            <aside className="pulso-f6-w-prev" aria-label="Así queda">
-              <span className="pulso-f6-lectura-lab">Así queda</span>
+            <aside className="pulso-f6-w-prev" aria-labelledby="f6-w-prev-titulo">
+              <h3 className="pulso-f6-w-prev-titulo" id="f6-w-prev-titulo">Así queda</h3>
               {pagina
                 ? <div className="pulso-f6-w-pagina"><PaginaMaqueta pagina={pagina} tituloCorto={tituloCorto} /></div>
                 : <p className="pulso-f6-informe-ayuda">El informe todavía no tiene esta página.</p>}
