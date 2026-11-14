@@ -326,5 +326,26 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | 4.2 a 4.4 | Revisión de Marco y Selección contra la maqueta | `general/MarcoAcreditacion.tsx`, `marcoPublico/*`, `SeleccionActores.tsx` | Pendiente |
 | 4.5 | Rótulo del modo: "Barridos por grupo" | `lib/modules.ts`, `general/secciones.ts`, `CalcMuestraPage.tsx` | Cerrado (oleada 1): modo de Cálculo de muestra en `modules.ts`, `MODO_ETIQUETA`, título lateral e indicador "Tipo"; el modo de Monitoreo no cambia. Abierto: "Metas por grupo de informantes" en `SelectorTipo.tsx:79` |
 | 5 | Histórico con varios estudios | ADR 0146, `api/R/`, `api/calcMuestra.ts`, `universidad/definicion/` | Pendiente: aprobado (D2, 2026-11-13) |
-| 0 | Matriz de fidelidad visual maqueta frente a app | `docs/qa/fidelidad-maquetas-calc-muestra-<fecha>.md` | Pendiente |
+| 0 | Matriz de fidelidad visual maqueta frente a app | `docs/qa/fidelidad-maquetas-calc-muestra-2026-11-13.md` | Cerrado (oleada 0): 53 superficies, 11 fieles con diferencias menores, 13 no fieles, 29 sin revisar por falta de datos en los proyectos de prueba; la comparación final es la oleada 4 |
+| 2.6 | Territorial: cabecera de pestaña ("Diseño de rutas, pestaña 1 de 1", chip "Pendiente") | `general/TerritorialHandoff.tsx` | Pendiente (oleada 0) |
+| 2.7 | Territorial: línea "Tipo fijado en la Ficha del estudio: Territorial aleatorio." bajo la banda | `general/TerritorialHandoff.tsx` | Pendiente (oleada 0) |
+| 2.8 | Territorial: ícono "send" y "Hojas de ruta" con minúscula | `general/TerritorialHandoff.tsx` | Pendiente (oleada 0) |
+| 3.4 | "Etapa" en la banda del módulo en Muestra general, Barridos por grupo y territorial (aulas ya la tiene) | `CalcMuestraPage.tsx` (~487) | Pendiente (oleada 0); después de cerrar las dos líneas de la oleada 2 |
+| 3.5 | Indicador de pasos de la sección en Muestra general | `general/MesaGeneral.tsx`, `general/PestanasMesa.tsx` | Pendiente (oleada 0) |
+| 3.6 | Banda de Muestra general fuera de la mesa: franja unida con ícono y barra "Siguiente" aparte | `general/BandaDisenoGeneral.tsx`, `BandaDiseno.tsx`, `EncabezadoSeccion.tsx` | Pendiente (oleada 0) |
+| 3.7 | Chip "Listo" sobre pestañas vacías en Muestra general (C5) | `general/PestanasMesa.tsx`, `general/modeloPestanas.ts` | Pendiente (oleada 0) |
+| 3.8 | Tarjetas-botón compactas con ícono a la izquierda (Forma del marco, Técnica) | `general/MarcoShapeSelector.tsx`, `general/MetodoGeneral.tsx` | Pendiente (oleada 0) |
+| 3.9 | Ficha de Muestra general en dos columnas, variables en tabla y Switch con el color del módulo | `general/FichaEstudio.tsx`, `general/VariablesControl.tsx` | Pendiente (oleada 0) |
+| 3.10 | Cadena del n a todo el ancho, con flechas y la última caja destacada | `general/MemoriaCalculoGeneral.tsx`, `general/cadenaDelN.ts` | Pendiente (oleada 0) |
+| 4.6 a 4.8 | Marco de Barridos por grupo: pasos en la fila del actor con "Cancelar" y "Siguiente", fuentes en dos tarjetas, columnas sin blanco estirado hasta el pie (C2) | `general/MarcoAcreditacion.tsx`, `general/marcoPublico/*` | Pendiente (oleada 0) |
+| 4.9 | Meta: nombre del actor como texto con punto, sin pastilla de color | `general/MetaAcreditacion.tsx` | Pendiente (oleada 0) |
+| 4.10 | Contexto: requisitos en tabla con chips, Título e Institución en tabla clave y valor, proporción 1:1; defecto: a 1440 "Fuente de los marcos" corta el texto | `general/ContextoReporte.tsx` | Pendiente (oleada 0) |
+| 4.11 | Chip "Listo" sobre pestañas vacías en Barridos por grupo (C5) | `general/PestanasMesa.tsx`, `general/modeloPestanas.ts` | Pendiente (oleada 0) |
+| 4.12 | Indicador de pasos de la sección en Barridos por grupo | `general/PestanasMesa.tsx` | Pendiente (oleada 0) |
+| 4.13 | Selector de actor en grilla a todo el ancho | `general/SelectorActor.tsx` | Pendiente (oleada 0) |
+| 5.5 | Indicador de pasos en Datos, Marco y Cálculo de aulas | `universidad/` | Pendiente (oleada 0); alcance por decidir con Gonzalo |
+| 5.6 a 5.15 | Aulas: estructura de Estudio, Fuentes, Consistencia, Variables, Explorador, Criterios del estudiante, Radiografía, Población, Cursos-horario y Cobertura distinta de la maqueta | `universidad/definicion/`, `universidad/marco/` | Pendiente (oleada 0); alcance por decidir con Gonzalo: no estaba en el plan |
+| H1 | La Ficha no lleva a Muestra general ("Telefónico" siempre declara diseño "cliente") ni saca a `acrconta` del diseño "cliente" | `estudio/copiaDelEstudio.ts` (`perfilDeOpcion`) | Pendiente (oleada 0, hallazgo de producto); por decidir con Gonzalo |
+| H2 | En Muestra general "Alinear con la ficha" reaparece después de "Reiniciar como" | aterrizaje de `CalcMuestraPage.tsx` | Pendiente (oleada 0); falta reproducirlo |
+| H3 | Proyectos de prueba con datos para las 29 superficies sin revisar (marco y N en `acrconta`, escenario calculado y estratificado en Muestra general, cálculo y selección en `hsvg2026`) | copias en el scratchpad | Pendiente (oleada 0); se preparan antes de la oleada 4 |
 | D3 | Borrar `BandaDisenoAcreditacion.tsx` | `general/` | Bloqueado por D3 |
