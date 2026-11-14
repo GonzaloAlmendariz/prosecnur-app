@@ -114,6 +114,20 @@
   height: 100%;
   object-fit: contain;
   user-select: none;
+  /* Segunda pasada, hallazgo 4: el dibujo entra con un fundido corto sobre la maqueta, sin saltos de caja. */
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+@starting-style {
+  .pulso-f6-hoja img {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-hoja img {
+    transition: none;
+  }
 }
 
 /* Hallazgo 7 (auditoría de Arte): mientras llega la vista previa nueva, la anterior se queda NÍTIDA y un chip dice

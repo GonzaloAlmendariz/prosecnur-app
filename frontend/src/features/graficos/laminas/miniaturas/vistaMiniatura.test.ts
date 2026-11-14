@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EntradaMiniatura } from "./loteMiniaturas";
-import { rotuloEstado, vistaDeMiniatura } from "./vistaMiniatura";
+import { dibujoDeMiniatura, rotuloEstado, vistaDeMiniatura } from "./vistaMiniatura";
 
 const e = (over: Partial<EntradaMiniatura>): EntradaMiniatura => ({ estado: "pendiente", clave: "k", src: null, anterior: null, error: null, ...over });
 
@@ -24,5 +24,29 @@ describe("vistaDeMiniatura", () => {
     expect(rotuloEstado("sin_datos")).toMatch(/sin datos/);
     expect(rotuloEstado("error")).toMatch(/no se pudo/);
     expect(rotuloEstado("imagen")).toBe("");
+  });
+});
+
+describe("dibujoDeMiniatura (hallazgo 6)", () => {
+  it("la lámina real en cuanto el lote la dibujó", () => {
+    expect(dibujoDeMiniatura("imagen", "mini.png", true)).toBe("imagen");
+    expect(dibujoDeMiniatura("actualizando", "previa.png", true)).toBe("imagen_actualizando");
+  });
+
+  it("sin dibujo todavía, la composición de respaldo", () => {
+    expect(dibujoDeMiniatura("esqueleto", null, true)).toBe("composicion");
+    expect(dibujoDeMiniatura("ficha", null, true)).toBe("composicion");
+    expect(dibujoDeMiniatura("composicion", null, true)).toBe("composicion");
+  });
+
+  it("sin la lámina en el plan, esqueleto o ficha", () => {
+    expect(dibujoDeMiniatura("esqueleto", null, false)).toBe("esqueleto");
+    expect(dibujoDeMiniatura("ficha", null, false)).toBe("ficha");
+  });
+
+  it("las marcas no cambian", () => {
+    expect(dibujoDeMiniatura("sin_datos", "x.png", true)).toBe("sin_datos");
+    expect(dibujoDeMiniatura("retirado", null, true)).toBe("retirado");
+    expect(dibujoDeMiniatura("error", null, true)).toBe("error");
   });
 });

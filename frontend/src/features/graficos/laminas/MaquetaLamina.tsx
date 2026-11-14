@@ -118,9 +118,10 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         )}
       </div>
 
-      <span className="pulso-f6-maqueta-composicion" title={lamina.tipoLabel}>
+      {/* Segunda pasada, hallazgo 21: el nombre del tipo ("Tres gráficos: dos apilados + uno alto") no cabe en la esquina
+          y salía cortado; la insignia es el ícono y el nombre va en su title y en su nombre accesible. */}
+      <span className="pulso-f6-maqueta-composicion" role="img" aria-label={`Composición: ${lamina.tipoLabel}`} title={lamina.tipoLabel}>
         <IconoTipo clase="lamina" tipo={slide.tipo} size={16} />
-        <span>{lamina.tipoLabel}</span>
       </span>
 
       {ranuras.map((r, i) => {

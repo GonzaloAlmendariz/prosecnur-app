@@ -26,7 +26,8 @@ export const ESPERA_PRIMER_LOTE_MS = 400;
 export const ESPERA_EDICION_MS = 1500;
 
 const clavesLocales = new WeakMap<Slide, Map<string, string>>();
-function claveLocal(slide: Slide, antetitulo: string | null): string {
+/** Parte de la clave que depende de la lámina (y del antetítulo que hereda). La lee también el visor (imagenCacheada.ts). */
+export function claveLocal(slide: Slide, antetitulo: string | null): string {
   let porAntetitulo = clavesLocales.get(slide);
   if (!porAntetitulo) { porAntetitulo = new Map(); clavesLocales.set(slide, porAntetitulo); }
   const k = antetitulo ?? "\u0000";
@@ -37,6 +38,16 @@ function claveLocal(slide: Slide, antetitulo: string | null): string {
 
 type LaminaPedible = LaminaClave & { slide: Slide };
 
+/** Parte de la clave común a todas las láminas: estilo global y alcance. La misma que usa la vista previa. */
+export function useClaveGlobalMiniaturas(): string {
+  const { search } = useLocation();
+  const scope = useGraficosReportScope(search);
+  const presets = usePlanStore((s) => s.presets);
+  const paletas = usePlanStore((s) => s.paletas);
+  const overrides = usePlanStore((s) => s.overridesReusables);
+  return useMemo(() => clavePreview({ presets, paletas, overrides, scope }), [presets, paletas, overrides, scope]);
+}
+
 /** `visible`: la tira se ve (en el marco compacto se pliega por CSS y no tiene sentido dibujar lo que nadie mira). */
 export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visible: boolean) {
   const { search } = useLocation();
@@ -44,9 +55,6 @@ export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visibl
   const { state } = useSession();
   const habilitada = (!!state?.analitica_prep_ok || scope === "consolidated") && visible;
   const slides = usePlanStore((s) => s.plan.slides);
-  const presets = usePlanStore((s) => s.presets);
-  const paletas = usePlanStore((s) => s.paletas);
-  const overrides = usePlanStore((s) => s.overridesReusables);
   const entradas = useMiniaturasLoteStore((s) => s.entradas);
   const vigente = useMiniaturasLoteStore((s) => s.vigente);
   const lotes = useMiniaturasLoteStore((s) => s.lotes);
@@ -54,7 +62,7 @@ export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visibl
   const enVuelo = useMiniaturasLoteStore((s) => s.enVuelo);
 
   // Misma clave que la vista previa: lámina + antetítulo heredado + estilo global + alcance.
-  const global = useMemo(() => clavePreview({ presets, paletas, overrides, scope }), [presets, paletas, overrides, scope]);
+  const global = useClaveGlobalMiniaturas();
   const pedibles = useMemo<LaminaPedible[]>(() => {
     const porId = new Map(slides.map((s) => [s.id, s]));
     return laminas.flatMap((l) => {

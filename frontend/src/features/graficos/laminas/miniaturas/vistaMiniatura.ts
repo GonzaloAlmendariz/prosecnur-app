@@ -34,3 +34,28 @@ export function rotuloEstado(vista: VistaMiniatura): string {
     default: return "";
   }
 }
+
+export type DibujoMiniatura = "imagen" | "imagen_actualizando" | "composicion" | "esqueleto" | "sin_datos" | "retirado" | "error" | "ficha";
+
+/**
+ * Qué pinta la caja (segunda pasada, hallazgo 6): la lámina real en cuanto el lote la dibujó; mientras no, el dibujo de
+ * su composición (tipo de lámina y glifo de cada gráfico) como respaldo, no 52 cajas iguales. Sin lámina en el plan,
+ * el esqueleto o la ficha de tipo.
+ */
+export function dibujoDeMiniatura(vista: VistaMiniatura, src: string | null, haySlide: boolean): DibujoMiniatura {
+  switch (vista) {
+    case "retirado":
+    case "sin_datos":
+    case "error":
+      return vista;
+    case "imagen":
+      return src ? "imagen" : haySlide ? "composicion" : "ficha";
+    case "actualizando":
+      return src ? "imagen_actualizando" : haySlide ? "composicion" : "esqueleto";
+    case "esqueleto":
+      return haySlide ? "composicion" : "esqueleto";
+    case "composicion":
+    case "ficha":
+      return haySlide ? "composicion" : "ficha";
+  }
+}

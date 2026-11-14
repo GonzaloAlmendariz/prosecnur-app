@@ -8,6 +8,9 @@
 import type { Slide, SlideType } from "../../../api/graficos";
 import { SLIDE_GRAF_SLOTS, SLIDE_LABELS } from "../store";
 import { leerSlideMeta } from "../slideMeta";
+import { parseVarRef, type VarWithSource } from "../useVariables";
+import { ranurasDeMaqueta } from "./modeloMaqueta";
+import { rolDeEstructura } from "./rolEstructura";
 
 export type LaminaEnEstructura = {
   id: string;
@@ -23,7 +26,14 @@ export type LaminaEnEstructura = {
   ranurasLlenas: number;
   /** Antetítulo que hereda del separador vigente (null si no hay o si es el separador). */
   antetituloHeredado: string | null;
+  /** Subtítulo en la Estructura: la primera pregunta de sus gráficos y cuántas más (hallazgo 5); null sin preguntas. */
+  subtitulo?: SubtituloLamina | null;
 };
+
+export type PreguntaDeLamina = { nombre: string; etiqueta: string | null };
+export type SubtituloLamina = { texto: string; mas: number };
+/** Las preguntas de una lámina (las da `preguntasDeLamina` con las variables del estudio). */
+export type PreguntasDe = (slide: Slide) => readonly PreguntaDeLamina[];
 
 export type NodoEstructura =
   | { clase: "bloque"; id: string; titulo: string; laminas: LaminaEnEstructura[] }
@@ -62,7 +72,7 @@ const texto = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 /** El título que va a salir cuando la lámina de gráfico no tiene uno escrito (G15/U13: la tira y el visor decían «Un gráfico»). */
 export type TituloDeLamina = (slide: Slide, tipoLabel: string) => string;
 
-function aLamina(slide: Slide, posicion: number, antetitulo: string | null, tituloDe?: TituloDeLamina): LaminaEnEstructura {
+function aLamina(slide: Slide, posicion: number, antetitulo: string | null, tituloDe?: TituloDeLamina, preguntasDe?: PreguntasDe): LaminaEnEstructura {
   const payload = (slide.payload ?? {}) as Record<string, unknown>;
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
   const llenas = slots.filter((s) => {
@@ -71,16 +81,50 @@ function aLamina(slide: Slide, posicion: number, antetitulo: string | null, titu
       && !!(v as { graficador: string }).graficador;
   }).length;
   const tipoLabel = SLIDE_LABELS[slide.tipo] ?? slide.tipo;
+  const titulo = texto(payload.titulo) || (tituloDe && slots.length > 0 ? tituloDe(slide, tipoLabel) || "Sin título" : tipoLabel);
   return {
     id: slide.id,
     posicion,
     tipo: slide.tipo,
-    titulo: texto(payload.titulo) || (tituloDe && slots.length > 0 ? tituloDe(slide, tipoLabel) || "Sin título" : tipoLabel),
+    titulo,
     tipoLabel,
     ranuras: slots.length,
     ranurasLlenas: llenas,
     antetituloHeredado: slide.tipo === "p_slide_seccion" ? null : antetitulo,
+    subtitulo: preguntasDe && slots.length > 0 ? subtituloDeLamina(preguntasDe(slide), titulo) : null,
   };
+}
+
+/**
+ * Las preguntas que dibujan los gráficos de la lámina, en orden y sin repetir, contadas como las cuenta la maqueta
+ * (`ranurasDeMaqueta`): un tema o un bloque es una pregunta aunque junte variables equivalentes de varias bases.
+ */
+export function preguntasDeLamina(slide: Slide, variables: readonly VarWithSource[]): PreguntaDeLamina[] {
+  const vistas = new Map<string, PreguntaDeLamina>();
+  for (const r of ranurasDeMaqueta(slide, variables)) {
+    if (!r.graficador) continue;
+    r.preguntas.forEach((q, i) => {
+      const etiqueta = q.titulo.trim();
+      if (!etiqueta) return;
+      const clave = comparable(etiqueta);
+      if (vistas.has(clave)) return;
+      // El nombre de la variable sólo se conoce de la primera pregunta del gráfico; las demás se nombran por su rótulo.
+      const nombre = i === 0 && r.variable ? parseVarRef(r.variable).name || etiqueta : etiqueta;
+      vistas.set(clave, { nombre, etiqueta: etiqueta === nombre ? null : etiqueta });
+    });
+  }
+  return [...vistas.values()];
+}
+
+/**
+ * El subtítulo de la fila: la etiqueta de la primera pregunta o, si el título ya la dice (título tomado de la pregunta),
+ * el nombre de la variable; más cuántas preguntas más dibuja la lámina.
+ */
+export function subtituloDeLamina(preguntas: readonly PreguntaDeLamina[], titulo: string): SubtituloLamina | null {
+  const primera = preguntas[0];
+  if (!primera) return null;
+  const etiqueta = primera.etiqueta && comparable(primera.etiqueta) !== comparable(titulo) ? primera.etiqueta : null;
+  return { texto: etiqueta ?? primera.nombre, mas: preguntas.length - 1 };
 }
 
 const esSubcapitulo = (slide: Slide) => leerSlideMeta(slide).nivel === "subcapitulo";
@@ -101,7 +145,7 @@ const TITULO_BLOQUE: Record<ClaseBloque, string> = {
  * bloque «Cómo leer» o el «Cierre», que siguen abiertos hasta el próximo separador. Sólo antes de todo lo demás hay
  * Apertura; una lámina de cierre corta el capítulo vigente.
  */
-export function construirEstructura(slides: readonly Slide[], tituloDe?: TituloDeLamina): EstructuraInforme {
+export function construirEstructura(slides: readonly Slide[], tituloDe?: TituloDeLamina, preguntasDe?: PreguntasDe): EstructuraInforme {
   const nodos: NodoEstructura[] = [];
   const laminas: LaminaEnEstructura[] = [];
   let bloque: { clase: ClaseBloque; nodo: Bloque } | null = null;
@@ -128,7 +172,7 @@ export function construirEstructura(slides: readonly Slide[], tituloDe?: TituloD
     if (slide.tipo === "p_slide_seccion") {
       const t = texto((slide.payload as Record<string, unknown>)?.titulo);
       if (t) antetitulo = t;
-      const lam = aLamina(slide, posicion, antetitulo, tituloDe);
+      const lam = aLamina(slide, posicion, antetitulo, tituloDe, preguntasDe);
       laminas.push(lam);
       if (esSubcapitulo(slide) && capitulo) {
         const cap: Extract<NodoEstructura, { clase: "capitulo" }> = capitulo;
@@ -150,7 +194,7 @@ export function construirEstructura(slides: readonly Slide[], tituloDe?: TituloD
       return;
     }
 
-    const lam = aLamina(slide, posicion, antetitulo, tituloDe);
+    const lam = aLamina(slide, posicion, antetitulo, tituloDe, preguntasDe);
     laminas.push(lam);
     if (slide.tipo === "p_slide_cierre") {
       enBloque("cierre").laminas.push(lam);
@@ -185,6 +229,21 @@ export function construirEstructura(slides: readonly Slide[], tituloDe?: TituloD
   return { nodos, laminas };
 }
 
+/**
+ * La segunda línea de la fila en la Estructura. Con ranuras vacías avisa cuántas tienen gráfico (dice algo que falta);
+ * con preguntas, la primera y cuántas más (hallazgo 5: 41 de 43 filas de Arte decían "Un gráfico" y dos títulos iguales
+ * no se distinguían); sin ellas, el tipo o, si el tipo ya es el título, su papel en el informe. `conTipo`: el texto no
+ * nombra el tipo y el lector de pantalla lo oye aparte.
+ */
+export function detalleDeFila(lamina: LaminaEnEstructura): { texto: string; mas: number; conTipo: boolean } {
+  if (lamina.ranuras > 0 && lamina.ranurasLlenas < lamina.ranuras) {
+    return { texto: `${lamina.tipoLabel}, ${lamina.ranurasLlenas} de ${lamina.ranuras} con gráfico`, mas: 0, conTipo: false };
+  }
+  if (lamina.subtitulo) return { texto: lamina.subtitulo.texto, mas: lamina.subtitulo.mas, conTipo: true };
+  if (lamina.ranuras === 0 && lamina.titulo === lamina.tipoLabel) return { texto: rolDeEstructura(lamina.tipo), mas: 0, conTipo: false };
+  return { texto: lamina.tipoLabel, mas: 0, conTipo: false };
+}
+
 /** Cuántas láminas cuelgan de un nodo, contando el separador del capítulo y de sus subcapítulos. */
 export function contarLaminas(nodo: NodoEstructura): number {
   if (nodo.clase === "bloque") return nodo.laminas.length;
@@ -195,7 +254,7 @@ export function contarLaminas(nodo: NodoEstructura): number {
 export function filtrarEstructura(estructura: EstructuraInforme, consulta: string): NodoEstructura[] {
   const q = normalizar(consulta);
   if (!q) return estructura.nodos;
-  const coincide = (l: LaminaEnEstructura) => normalizar(`${l.titulo} ${l.tipoLabel}`).includes(q);
+  const coincide = (l: LaminaEnEstructura) => normalizar(`${l.titulo} ${l.tipoLabel} ${l.subtitulo?.texto ?? ""}`).includes(q);
   const salida: NodoEstructura[] = [];
   for (const nodo of estructura.nodos) {
     if (nodo.clase === "bloque") {
@@ -215,4 +274,9 @@ export function filtrarEstructura(estructura: EstructuraInforme, consulta: strin
 
 function normalizar(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+/** Para comparar un título con una pregunta: sin tildes, mayúsculas ni signos ("¿Cuál es su sexo?" = "CUAL ES SU SEXO"). */
+function comparable(s: string): string {
+  return normalizar(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }

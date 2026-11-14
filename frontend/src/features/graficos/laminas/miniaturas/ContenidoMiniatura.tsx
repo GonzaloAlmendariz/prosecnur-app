@@ -13,7 +13,7 @@ import { opcionesDeComposicion } from "../opcionesComposicion";
 import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import { varianteDe } from "../selectores/tiposLamina";
 import { disposicionDe } from "../disposicion/modeloDisposicion";
-import type { VistaMiniatura } from "./vistaMiniatura";
+import { dibujoDeMiniatura, type VistaMiniatura } from "./vistaMiniatura";
 
 function Composicion({ slide }: { slide: Slide }) {
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
@@ -24,49 +24,49 @@ function Composicion({ slide }: { slide: Slide }) {
 type Props = { vista: VistaMiniatura; src: string | null; slide: Slide | undefined; lamina: LaminaEnEstructura };
 
 export function ContenidoMiniatura({ vista, src, slide, lamina }: Props) {
-  // La tira muestra el dibujo de la composición (tipo de lámina y glifo de cada gráfico), no la imagen reducida: a ese
-  // tamaño se lee mejor y no depende de que el motor haya dibujado nada. La imagen real vive en el visor.
-  if (vista === "retirado") {
-    return (
-      <>
-        {slide ? <Composicion slide={slide} /> : src ? <img src={src} alt="" draggable={false} className="is-sin-datos" /> : null}
-        <span className="pulso-f6-miniatura-marca" aria-hidden="true">Tipo retirado</span>
-      </>
-    );
+  // Segunda pasada, hallazgo 6: la lámina real en cuanto el lote la dibujó (las 52 cajas eran la misma composición); el
+  // dibujo de la composición queda de respaldo mientras no llega (dibujoDeMiniatura, vistaMiniatura.ts).
+  const dibujo = dibujoDeMiniatura(vista, src, !!slide);
+  switch (dibujo) {
+    case "imagen":
+    case "imagen_actualizando":
+      return <img src={src ?? undefined} alt="" draggable={false} className={dibujo === "imagen_actualizando" ? "is-actualizando" : undefined} />;
+    case "composicion":
+      return slide ? <Composicion slide={slide} /> : null;
+    case "retirado":
+      return (
+        <>
+          {slide ? <Composicion slide={slide} /> : src ? <img src={src} alt="" draggable={false} className="is-sin-datos" /> : null}
+          <span className="pulso-f6-miniatura-marca" aria-hidden="true">Tipo retirado</span>
+        </>
+      );
+    case "sin_datos":
+      return (
+        <>
+          {src ? <img src={src} alt="" draggable={false} className="is-sin-datos" /> : slide ? <Composicion slide={slide} /> : null}
+          <span className="pulso-f6-miniatura-marca" aria-hidden="true">Sin datos</span>
+        </>
+      );
+    case "error":
+      return (
+        <span className="pulso-f6-miniatura-error" aria-hidden="true">
+          <ImageOff size={14} />
+          <span>No se pudo dibujar</span>
+        </span>
+      );
+    case "esqueleto":
+      return (
+        <span className="pulso-f6-miniatura-esqueleto" aria-hidden="true">
+          <span />
+          <span />
+        </span>
+      );
+    case "ficha":
+      return (
+        <span className="pulso-f6-miniatura-ficha" aria-hidden="true">
+          <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} />
+          <span>{lamina.titulo}</span>
+        </span>
+      );
   }
-  if (slide && vista !== "error" && vista !== "sin_datos") return <Composicion slide={slide} />;
-  if (vista === "imagen" || vista === "actualizando") {
-    return <img src={src ?? undefined} alt="" draggable={false} className={vista === "actualizando" ? "is-actualizando" : undefined} />;
-  }
-  if (vista === "esqueleto") {
-    return (
-      <span className="pulso-f6-miniatura-esqueleto" aria-hidden="true">
-        <span />
-        <span />
-      </span>
-    );
-  }
-  if (vista === "composicion" && slide) return <Composicion slide={slide} />;
-  if (vista === "sin_datos") {
-    return (
-      <>
-        {src ? <img src={src} alt="" draggable={false} className="is-sin-datos" /> : slide ? <Composicion slide={slide} /> : null}
-        <span className="pulso-f6-miniatura-marca" aria-hidden="true">Sin datos</span>
-      </>
-    );
-  }
-  if (vista === "error") {
-    return (
-      <span className="pulso-f6-miniatura-error" aria-hidden="true">
-        <ImageOff size={14} />
-        <span>No se pudo dibujar</span>
-      </span>
-    );
-  }
-  return (
-    <span className="pulso-f6-miniatura-ficha" aria-hidden="true">
-      <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} />
-      <span>{lamina.titulo}</span>
-    </span>
-  );
 }

@@ -15,6 +15,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { IconoTipo } from "../iconos/IconoTipo";
 import {
   contarLaminas,
+  detalleDeFila,
   filtrarEstructura,
   type EstructuraInforme as Estructura,
   type LaminaEnEstructura,
@@ -23,7 +24,6 @@ import {
 import { ETIQUETA_ESTADO } from "./estadoLamina";
 import { useLaminasUi, type ResumenLamina } from "./laminasStore";
 import { ID_BUSQUEDA_ESTRUCTURA } from "./useAtajosLaminas";
-import { rolDeEstructura } from "./rolEstructura";
 import { AsaLamina } from "./AsaLamina";
 import { idsVisiblesEstructura } from "./ordenArrastre";
 import { nombreParaMover, useOrdenLaminas } from "./useOrdenLaminas";
@@ -203,12 +203,8 @@ function FilaLamina({ lamina, activa, sangria, resumen, validacion, onSelecciona
   onSeleccionar: (posicion: number) => void;
 }) {
   const punto = puntoDeEstado(resumen, validacion);
-  // El conteo de gráficos sólo aparece cuando dice algo: ranuras vacías.
-  const detalle = lamina.ranuras > 0 && lamina.ranurasLlenas < lamina.ranuras
-    ? `${lamina.tipoLabel}, ${lamina.ranurasLlenas} de ${lamina.ranuras} con gráfico`
-    : lamina.ranuras === 0 && lamina.titulo === lamina.tipoLabel
-      ? rolDeEstructura(lamina.tipo)   // sin título propio, el tipo ya es el título: debajo, su papel en el informe
-      : lamina.tipoLabel;
+  const detalle = detalleDeFila(lamina);
+  const detalleCompleto = `${detalle.texto}${detalle.mas > 0 ? ` y ${formatoConteo(detalle.mas)} más` : ""}`;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, index, activeIndex, overIndex } = useSortable({ id: lamina.id });
   const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
   // R5-7: las vecinas no se corren; la fila de destino marca dónde entra la lámina.
@@ -225,17 +221,22 @@ function FilaLamina({ lamina, activa, sangria, resumen, validacion, onSelecciona
         type="button"
         className={`pulso-f6-lamina is-sangria-${sangria}${activa ? " is-activa" : ""}`}
         aria-current={activa ? "true" : undefined}
-        aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo.replace(/[.\s]+$/, "")}. ${detalle}. ${punto.texto}`}
+        aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo.replace(/[.\s]+$/, "")}. ${detalleCompleto}${detalle.conTipo ? `. ${lamina.tipoLabel}` : ""}. ${punto.texto}`}
+        title={`${lamina.titulo}\n${detalleCompleto}`}
         data-foco-lamina={lamina.posicion}
         onClick={() => onSeleccionar(lamina.posicion)}
       >
         <span className="pulso-f6-lamina-pos" aria-hidden="true">{lamina.posicion}</span>
-        <span className="pulso-f6-lamina-tipo">
+        {/* Hallazgo 5: el tipo de composición va en el ícono (su title); el subtítulo es de la pregunta. */}
+        <span className="pulso-f6-lamina-tipo" title={lamina.tipoLabel}>
           <IconoTipo clase="lamina" tipo={lamina.tipo} size={20} />
         </span>
         <span className="pulso-f6-lamina-texto">
           <span className="pulso-f6-lamina-titulo">{lamina.titulo}</span>
-          <span className="pulso-f6-lamina-detalle">{detalle}</span>
+          <span className="pulso-f6-lamina-detalle">
+            <span className="pulso-f6-lamina-pregunta">{detalle.texto}</span>
+            {detalle.mas > 0 && <span className="pulso-f6-lamina-mas">y {formatoConteo(detalle.mas)} más</span>}
+          </span>
         </span>
         {resumen && resumen.partes > 1 && (
           <span className="pulso-f6-lamina-partes" aria-hidden="true">×{resumen.partes}</span>

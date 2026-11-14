@@ -189,26 +189,19 @@
 /* Cuatro preguntas o más: una línea por pregunta con sus públicos; la escala, una vez. Cabe en la zona de datos sin que la
    ranura recorte arriba y abajo (lámina 10 de Arte, 2026-10-13). */
 
-/* Insignia de la composición: ícono y nombre del tipo de lámina, arriba a la derecha (la cabecera reserva ese 16 %). */
+/* Insignia de la composición: el ícono del tipo de lámina, arriba a la derecha (la cabecera reserva ese 16 %). El nombre
+   va en el title: entero no cabía y salía cortado (segunda pasada, hallazgo 21). */
 .pulso-f6-maqueta-composicion {
   position: absolute;
   top: 2.6%;
   right: 2.6%;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  max-width: 14%;
-  padding: 0.35em 0.8em;
+  display: inline-grid;
+  place-items: center;
+  padding: 0.5em;
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
-  font-size: 1.15em;
-  white-space: nowrap;
-}
-
-.pulso-f6-maqueta-composicion > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  cursor: default;
 }
 
 .pulso-f6-maqueta-cifras {

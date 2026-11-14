@@ -28,7 +28,7 @@ import { useFijarBase } from "../useFijarBase";
 import { EditorAmplio } from "./EditorAmplio";
 import { DiferenciasPaneles } from "./diferencias/DiferenciasPaneles";
 import { agruparAvisos } from "./resumenInforme";
-import { construirEstructura } from "./modeloEstructura";
+import { construirEstructura, preguntasDeLamina } from "./modeloEstructura";
 import { nombreEnEstructura } from "./tituloQueSale";
 import { useVariables } from "../useVariables";
 import { focoDeId, resolverFocoLamina } from "../focoLamina";
@@ -102,7 +102,11 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
 
   const { variables } = useVariables();
   // Un mismo título en la tira, el visor y la Estructura: el que va a salir (G15/U13).
-  const estructura = useMemo(() => construirEstructura(slides, (sl, tipoLabel) => nombreEnEstructura(sl, variables, tipoLabel)), [slides, variables]);
+  // Segunda pasada, hallazgo 5: cada fila lleva de subtítulo la pregunta de sus gráficos, no el nombre de la composición.
+  const estructura = useMemo(
+    () => construirEstructura(slides, (sl, tipoLabel) => nombreEnEstructura(sl, variables, tipoLabel), (sl) => preguntasDeLamina(sl, variables)),
+    [slides, variables],
+  );
   const direccion = useSeccion("procesamiento");
   const foco = useMemo(() => resolverFocoLamina(direccion.foco, slides), [direccion.foco, slides]);
   const total = estructura.laminas.length;

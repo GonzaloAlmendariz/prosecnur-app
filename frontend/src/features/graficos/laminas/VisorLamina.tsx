@@ -41,6 +41,7 @@ import { estadoDeLamina, ETIQUETA_ESTADO, mensajeSinImagen, motivoDeEstado, type
 import type { VistaPreviaLamina } from "./usePreviewLamina";
 import { useLaminasUi, type ZoomVisor } from "./laminasStore";
 import { useMiniaturasLoteStore } from "./miniaturas/miniaturasStore";
+import { srcDelVisor, useImagenCacheada } from "./miniaturas/imagenCacheada";
 import { RanurasSobreLamina } from "./RanurasSobreLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { ATRIBUTO_LIENZO } from "./selectores/focoAlCerrar";
@@ -130,7 +131,10 @@ export function VisorLamina({
   const falta = faltaEnLamina(slide);
   // Hallazgo 7: mientras llega la imagen nueva, la anterior se queda nítida y la barra dice «Actualizando» (presentacionPreview.ts).
   const presentacion = presentacionPreview({ verComoQueda, falta, fase: vista.fase, imagenMotor: real, imagenLote, error: vista.error });
-  const src = presentacion.src;
+  // Segunda pasada, hallazgo 4: sin "Previsualizar", la lámina abre en el dibujo que el lote ya tiene al día; la maqueta
+  // queda de respaldo mientras no lo hay (o tras una edición, hasta que el lote lo rehace).
+  const cacheada = useImagenCacheada(slide, lamina.antetituloHeredado);
+  const src = srcDelVisor({ srcPreview: presentacion.src, verComoQueda, falta, cacheada });
   const { slidesById } = useGraficosRegistry();
   const camposTexto = useMemo(
     () => camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente !== "estructura"),
@@ -260,7 +264,7 @@ export function VisorLamina({
           className="pulso-f6-previsualizar"
           aria-pressed={verComoQueda}
           disabled={!prepOk && !verComoQueda}
-          title={prepOk ? (verComoQueda ? "Volver a la maqueta" : "Ver la lámina como saldrá en el PowerPoint") : "Prepara la base en Analítica para previsualizar"}
+          title={prepOk ? (verComoQueda ? "Dejar de previsualizar" : "Ver la lámina como saldrá en el PowerPoint") : "Prepara la base en Analítica para previsualizar"}
           onClick={onAlternarComoQueda}
         >
           {verComoQueda && cargando ? <Loader2 className="pulso-spin" aria-hidden="true" /> : <Eye aria-hidden="true" />}
@@ -324,7 +328,7 @@ export function VisorLamina({
         {...{ [ATRIBUTO_LIENZO]: lamina.posicion }}
         aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo}. Flechas izquierda y derecha cambian de lámina${nPartes > 1 ? "; arriba y abajo, de parte" : ""}.`}
       >
-        <figure ref={hojaRef} className="pulso-f6-hoja" aria-busy={presentacion.actualizando || undefined}>
+        <figure ref={hojaRef} className="pulso-f6-hoja" aria-busy={presentacion.actualizando || undefined} data-hoja={src ? "imagen" : "maqueta"}>
           {src ? (
             <img
               src={src}
@@ -333,7 +337,9 @@ export function VisorLamina({
             />
           ) : (
             <MaquetaLamina slide={slide} lamina={lamina} ranuraActiva={ranuraActiva} onRanura={onRanura} onCambiar={onCambiarGrafico} onTexto={onTexto}
-              onPrevisualizar={verComoQueda ? undefined : onAlternarComoQueda} prepOk={prepOk} falta={falta} />
+              // Segunda pasada, hallazgo 4: la maqueta ya no repite "Previsualizar" (está en la barra); sólo dice la causa
+              // cuando la base no está preparada.
+              onPrevisualizar={prepOk ? undefined : onAlternarComoQueda} prepOk={prepOk} falta={falta} />
           )}
           {src && (() => {
             const portada = zonasPortada(slide.tipo, varianteDe(slide));

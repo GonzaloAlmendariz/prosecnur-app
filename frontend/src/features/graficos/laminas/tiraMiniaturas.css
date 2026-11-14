@@ -128,6 +128,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Segunda pasada, hallazgo 6: la lámina real reemplaza a la composición con un fundido corto, sin mover la caja. */
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+@starting-style {
+  .pulso-f6-miniatura img {
+    opacity: 0;
+  }
 }
 
 .pulso-f6-miniatura-ficha {
@@ -300,6 +308,10 @@
   .pulso-f6-miniatura-reintentar:active {
     transform: none;
     transition: border-color var(--motion-dur-hover) var(--motion-ease-out);
+  }
+
+  .pulso-f6-miniatura img {
+    transition: none;
   }
 }
 

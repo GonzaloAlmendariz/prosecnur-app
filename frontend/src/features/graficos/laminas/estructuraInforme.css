@@ -276,6 +276,31 @@
   color: var(--pulso-text-faint);
 }
 
+/* Hallazgo 5: la pregunta se corta con elipsis y "y 2 más" queda siempre entero a su derecha. */
+.pulso-f6-lamina-detalle:has(.pulso-f6-lamina-mas) {
+  display: flex;
+  gap: 0.3em;
+  min-width: 0;
+}
+
+.pulso-f6-lamina-pregunta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pulso-f6-lamina-mas {
+  flex: none;
+}
+
+/* En la columna angosta (1024) el conteo dejaba cinco letras de la pregunta: se queda la pregunta y el conteo va en el
+   title y en el nombre accesible de la fila. */
+@container pulso-f6-estructura (max-width: 260px) {
+  .pulso-f6-lamina-mas {
+    display: none;
+  }
+}
+
 .pulso-f6-lamina-partes {
   font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
