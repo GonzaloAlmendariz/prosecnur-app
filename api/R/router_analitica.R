@@ -1865,6 +1865,24 @@
   })
 }
 
+# Marca cada variable de `.variables_desde_instrumento()` con lo que el
+# frontend keya: numérica declarada, si entra al análisis, ordinalidad auto de
+# su lista y si su lista no tiene opciones en el diccionario. Esto último pasa
+# con una lista que se arma en campo (`select_one ${campo_de_un_repeat}`) o que
+# falta en `choices`: la variable se conserva y lo dice `lista_sin_opciones`,
+# en vez de romper el lookup por nombre (H1, checklist 2026-11-13).
+.analitica_variables_marcadas <- function(variables, ordinal_auto, listas_dicc, numericas_decl) {
+  lns_ordinales <- names(ordinal_auto)[!is.na(ordinal_auto) & ordinal_auto]
+  lapply(variables, function(v) {
+    v$declarada_numerica <- isTRUE(v$numerica) && as.character(v$name %||% "") %in% numericas_decl
+    v$analisis <- isTRUE(v$categorica) || isTRUE(v$declarada_numerica)
+    ln <- as.character(v$list_name %||% "")
+    v$list_ordinal_auto <- nzchar(ln) && ln %in% lns_ordinales
+    v$lista_sin_opciones <- isTRUE(v$categorica) && nzchar(ln) && !ln %in% listas_dicc
+    v
+  })
+}
+
 .analitica_catalogo <- function(rp_inst) {
   vars <- .variables_desde_instrumento(rp_inst)
   if (length(vars) == 0L) {
@@ -3755,14 +3773,11 @@ mount_analitica <- function(pr) {
 	      numericas_decl <- .analitica_declared_numericas(cfg, override_frecuencias = FALSE)
 	      # Auto-detección de ordinalidad por list_name (mismo valor para todas
 	      # las variables que comparten lista). El frontend keya `list_ordinal_auto`.
-	      ordinal_auto <- .orden_categorias_ordinal_auto(reviewed$inst)
-      variables <- lapply(variables, function(v) {
-        v$declarada_numerica <- isTRUE(v$numerica) && as.character(v$name %||% "") %in% numericas_decl
-        v$analisis <- isTRUE(v$categorica) || isTRUE(v$declarada_numerica)
-        ln <- as.character(v$list_name %||% "")
-        v$list_ordinal_auto <- isTRUE(nzchar(ln) && !is.null(ordinal_auto[[ln]]) && ordinal_auto[[ln]])
-        v
-	      })
+	      variables <- .analitica_variables_marcadas(
+	        variables, ordinal_auto = .orden_categorias_ordinal_auto(reviewed$inst),
+	        listas_dicc = names(reviewed$inst$dicc_code_to_label %||% list()),
+	        numericas_decl = numericas_decl
+	      )
 	      # ADR 0030 Fase 5: si la base activa es una hija repeat, el grano es la
 	      # instancia (no la persona). El helper GATEA a `source_kind == kobo_repeat`
 	      # (NULL para la madre y cualquier base no-hija) y calcula n_instancias/
