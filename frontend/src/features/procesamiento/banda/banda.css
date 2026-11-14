@@ -58,8 +58,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pulso-banda-estado {
+/* Alto y radio del control de la banda, los mismos del selector de base del otro extremo: el
+ * botón pequeño del kit (28 px, radio 8) se leía como otra pieza al lado de un chip de 32 px en
+ * forma de píldora. Con las dos clases para ganarle a `.pulso-button--sm` sin depender del orden. */
+.pulso-button.pulso-banda-estado {
+  --pulso-button-height: var(--command-bar-control-height);
   flex: 0 0 auto;
+  border-radius: var(--command-bar-control-radius);
 }
 
 .pulso-banda-estado.is-active {

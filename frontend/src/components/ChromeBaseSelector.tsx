@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { BaseSelectorTrigger, BasesInspectorMenu, basesDesdeEstudio } from "./BasesInspectorMenu";
 import { apiEstudioActiveBaseSet, apiEstudioGet, type EstudioPayload } from "../api/client";
+import { etiquetaDeBase } from "../features/carga/pestanas/bases/basesModel";
 import { processingBaseScopePresentation } from "../features/procesamiento/baseScopeModel";
 import { useSession } from "../lib/SessionContext";
 
@@ -63,7 +64,9 @@ export function ChromeBaseSelector() {
   const bases = Object.values(estudio.bases);
   const activa = estudio.active_base ?? bases[0]?.nombre ?? null;
   const base = bases.find((b) => b.nombre === activa) ?? bases[0];
-  const etiquetaDe = (b: (typeof bases)[number]) => b.source_alias || b.source_title || b.nombre;
+  // El mismo nombre que en Carga ("Base única", el título de la encuesta o el identificador
+  // legible); el identificador interno ("default") queda en el desglose y nunca en el chip.
+  const etiquetaDe = (b: (typeof bases)[number]) => etiquetaDeBase(b);
   const etiqueta = base ? etiquetaDe(base) : "Elegir base";
   const destino = cambiandoA ? bases.find((b) => b.nombre === cambiandoA) : undefined;
   const textoCambio = cambiandoA ? `Cambiando a ${destino ? etiquetaDe(destino) : cambiandoA}…` : null;

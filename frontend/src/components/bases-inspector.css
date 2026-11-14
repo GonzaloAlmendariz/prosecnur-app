@@ -178,44 +178,47 @@
 }
 
 /* El disparador en su forma de SELECTOR: rótulo, nombre de la base activa,
- * cuántas hay y el chevron. Ancho acotado a propósito — antes esto era una lista
+ * cuántas hay y el chevron. Ancho acotado a propósito: antes esto era una lista
  * de chips, uno por base, y con dos ya ocupaba ~380px de banda.
  *
- * La estructura de dos líneas es la MISMA de `.pulso-chrome-indicator`: rótulo de
- * 10px en mayúsculas arriba, valor de 13px abajo. Puesto junto a un indicador, un
- * texto plano de 12px se leía como un control traído de otra pantalla. Compartir
- * la escala tipográfica es lo que lo integra en la banda. */
+ * Una sola línea, con el rótulo en castellano normal delante del nombre ("Base
+ * Docentes") y no apilado encima en versalitas. Apilado, el bloque de dos líneas
+ * llenaba los 32 px del chip de borde a borde y su texto quedaba fuera del eje de
+ * las secciones y de "Estado del estudio", que son de una línea.
+ *
+ * Alto y radio son los del control de la banda (`--command-bar-control-height`,
+ * `--command-bar-control-radius`), los mismos de "Estado del estudio". */
 .pulso-bases-inspector-trigger.is-selector {
   max-width: 260px;
+  min-height: var(--command-bar-control-height, var(--pulso-chrome-control-h));
   gap: var(--pulso-space-2);
   padding: 0 10px;
+  border-radius: var(--command-bar-control-radius, var(--pulso-radius-chip));
 }
 
 .pulso-bases-inspector-trigger-copy {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
+  align-items: baseline;
+  gap: var(--pulso-space-1);
   text-align: left;
 }
 
 .pulso-bases-inspector-trigger-copy small {
+  flex: 0 0 auto;
   color: var(--pulso-text-soft);
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
-  line-height: 1.05;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1;
 }
 
 .pulso-bases-inspector-trigger-label {
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text);
-  font-size: 13px;
+  font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-bold);
-  line-height: 1.1;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

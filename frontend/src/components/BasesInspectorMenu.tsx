@@ -22,6 +22,7 @@ import { Check, ChevronDown, Database, FileSpreadsheet, FileText, Loader2 } from
 
 import { Popover } from "./Popover";
 import type { EstudioBase, EstudioPayload } from "../api/estudio";
+import { etiquetaDeBase } from "../features/carga/pestanas/bases/basesModel";
 
 /**
  * Resumen de una base, en la forma mínima que el desglose necesita.
@@ -64,9 +65,9 @@ function formatearFilas(n: number | null | undefined): string {
   return n.toLocaleString("es-PE");
 }
 
-/** Nombre legible de la base: alias del analista, título de la fuente, o su id. */
+/** Nombre legible de la base, el mismo que muestra Carga: nunca el identificador interno. */
 function nombreDeBase(nombre: string, base: EstudioBase): string {
-  return base.source_alias || base.source_title || (nombre === "default" ? "Base única" : nombre);
+  return etiquetaDeBase({ ...base, nombre });
 }
 
 /**
@@ -105,6 +106,9 @@ export const BaseSelectorTrigger = forwardRef<
     cambiando?: string | null;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
 >(function BaseSelectorTrigger({ etiqueta, total, rotulo = "Base", cambiando, ...resto }, ref) {
+  const texto = cambiando ?? etiqueta;
+  // "Base Base única" repite la palabra: si el nombre ya empieza por el rótulo, el rótulo sobra.
+  const conRotulo = Boolean(rotulo) && !texto.toLocaleLowerCase("es").startsWith(rotulo.toLocaleLowerCase("es"));
   return (
     <button
       ref={ref}
@@ -116,8 +120,8 @@ export const BaseSelectorTrigger = forwardRef<
       {...resto}
     >
       <span className="pulso-bases-inspector-trigger-copy">
-        <small>{rotulo}</small>
-        <strong className="pulso-bases-inspector-trigger-label">{cambiando ?? etiqueta}</strong>
+        {conRotulo ? <small>{rotulo}</small> : null}
+        <strong className="pulso-bases-inspector-trigger-label">{texto}</strong>
       </span>
       {cambiando ? (
         <Loader2 size={13} aria-hidden className="pulso-bases-inspector-spin" />
