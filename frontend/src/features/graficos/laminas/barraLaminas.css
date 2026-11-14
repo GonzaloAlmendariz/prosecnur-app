@@ -39,21 +39,75 @@
   color: var(--pulso-text);
 }
 
-.pulso-f6-barra-alcance {
+/* G11: el título llega como lo escribió el estudio. Entero en mayúsculas pesaba el doble que todo lo demás de la barra:
+   va en peso medio y con un respiro de tracking, sin tocar el texto. */
+.pulso-f6-barra-titulo.is-mayusculas {
+  font-weight: var(--pulso-weight-medium);
+  letter-spacing: 0.01em;
+}
+
+/* G11: un solo lenguaje de chip en la barra (alcance, avisos y cobertura), el material del chip de estado del kit
+   (`.pulso-chrome-status-chip`): píldora de 28 px, borde fino, fondo suave y letra de leyenda. El tono sólo cambia
+   cuando dice algo: advertencia en lo que bloquea la exportación; lo demás va neutro y el ícono lleva el matiz.
+   El marco no es propio: el alcance lo toma del chip del kit y los dos botones del suyo; aquí se unifican alto,
+   radio, color y letra. */
+.pulso-f6-barra .pulso-f6-barra-chip,
+.pulso-f6-barra .pulso-button.pulso-f6-barra-chip,
+.pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--pulso-space-1);
-  height: 24px;
-  padding: 0 var(--pulso-space-2);
-  border: 1px solid var(--module-accent-border);
+  height: var(--pulso-control-height-sm);
+  min-height: var(--pulso-control-height-sm);
+  padding: 0 10px;
+  border-color: var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  background: var(--module-accent-soft);
-  color: var(--module-accent);
+  background: var(--pulso-surface-2);
+  box-shadow: none;
+  color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-weight-medium);
+  letter-spacing: 0;
   white-space: nowrap;
+}
+
+.pulso-f6-barra-chip svg,
+.pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-barra-alcance {
   cursor: help;
+}
+
+/* El alcance es la identidad del informe: el ícono en el acento del módulo, el resto neutro. */
+.pulso-f6-barra-alcance svg {
+  color: var(--module-accent);
+}
+
+/* Los chips que abren algo (avisos, cobertura) responden al puntero como el chip-botón del kit. */
+@media (hover: hover) and (pointer: fine) {
+  .pulso-f6-barra .pulso-button.pulso-f6-barra-chip:hover:not(:disabled),
+  .pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger:hover {
+    border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface);
+    color: var(--pulso-text);
+    transition:
+      border-color var(--motion-dur-hover) var(--motion-ease-out),
+      background-color var(--motion-dur-hover) var(--motion-ease-out),
+      color var(--motion-dur-hover) var(--motion-ease-out);
+  }
+}
+
+.pulso-f6-barra .pulso-button.pulso-f6-barra-chip[aria-expanded="true"],
+.pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger[aria-expanded="true"] {
+  border-color: var(--pulso-border-strong);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text);
 }
 
 .pulso-f6-barra-meta {
@@ -82,18 +136,33 @@
   gap: var(--pulso-space-1);
 }
 
-/* «N avisos» con algo que bloquea la exportación: el tono de peligro gana al secundario en reposo y al hover. Abierto
-   (aria-expanded) toma el tinte de pulsado de la superficie, como cualquier disparador abierto. */
-.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos.is-bloquea:not([aria-expanded="true"]),
-.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos.is-bloquea:not([aria-expanded="true"]):hover:not(:disabled) {
-  border-color: var(--pulso-danger-border);
-  background: var(--pulso-danger-bg);
-  color: var(--pulso-danger-fg);
+/* "N avisos" (G11): un aviso no es un error. Lo que bloquea la exportación toma la advertencia del kit, también al hover;
+   los demás avisos van neutros con el triángulo en ámbar; "Sin avisos" queda neutro y sin triángulo. */
+.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos[data-tono="warn"],
+.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos[data-tono="warn"]:hover:not(:disabled) {
+  border-color: var(--pulso-warn-border);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
 }
 
-/* "Sin avisos": el mismo botón (abre el panel), sin triángulo y con el texto suave; no compite con Exportar. */
-.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos.is-quieto:not([aria-expanded="true"]) {
-  color: var(--pulso-text-soft);
+.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos[data-tono="warn"] svg,
+.pulso-f6-barra .pulso-button.pulso-f6-barra-avisos.is-avisa svg {
+  color: var(--pulso-warn-accent);
+}
+
+/* "Aplicado" (H10, G11): una marca quieta junto al conteo, en castellano normal; el ícono y su color son del kit. */
+.pulso-f6-barra-guardado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  white-space: nowrap;
+}
+
+.pulso-f6-barra-guardado[data-estado="dirty"] {
+  color: var(--pulso-warn-fg);
 }
 
 .pulso-f6-mas {
@@ -253,15 +322,25 @@
   display: inline-flex;
 }
 
-/* El Editor anterior reduce el disparador a un icono sin cifra bajo 1040 px de ventana (font-size 0 con !important);
-   en la barra de Láminas la cifra se queda, con el mismo cuerpo que a lo ancho. */
+/* El Editor anterior reduce el disparador a un icono sin cifra bajo 1040 px de ventana (font-size 0 con !important) y
+   le fija su tono informativo con !important; en la barra de Láminas es un chip más (G11), con la cifra a cualquier
+   ancho. El estado de la cobertura lo lleva el ícono. */
 .pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger {
   width: auto !important;
   min-width: 0 !important;
-  padding-inline: 8px !important;
-  gap: 5px !important;
-  font-size: var(--pulso-type-micro-size) !important;
-  white-space: nowrap;
+  padding-inline: 10px !important;
+  gap: var(--pulso-space-1) !important;
+  color: var(--pulso-text-soft) !important;
+  font-size: var(--pulso-type-caption-size) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger.is-success svg {
+  color: var(--pulso-success-fg);
+}
+
+.pulso-graficos-frame .pulso-f6-barra-cobertura .pulso-gv2-coverage-trigger.is-danger svg {
+  color: var(--pulso-warn-accent);
 }
 
 /* El botón Exportar conserva su rótulo en la barra de Láminas a cualquier ancho (la barra presupuesta su espacio). */

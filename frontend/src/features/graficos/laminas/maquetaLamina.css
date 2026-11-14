@@ -59,9 +59,8 @@
   color: var(--pulso-text-muted);
   /* Proporcional a la hoja, como el título, con un piso legible (ver `.pulso-f6-maqueta-titulo`). */
   font-size: min(1.05em, max(1.05cqw, 7px));
-  font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* G11: castellano normal, como lo escribe el analista; sin versalitas. */
+  font-weight: var(--pulso-weight-medium);
 }
 
 .pulso-f6-maqueta-ante .is-vacio {
@@ -111,9 +110,11 @@
   /* La ficha (FichaRanura) dibuja su contenido en SVG; la ranura es el botón: borde, estados y foco. */
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--pulso-border);
+  /* G11: la ranura no es una caja dentro de la lámina (la real no la tiene): sin borde ni fondo en reposo. El borde
+     punteado del acento aparece al pasar el puntero, como en las zonas de texto, y la activa lleva su anillo. */
+  border: 1px dashed transparent;
   border-radius: var(--pulso-radius);
-  background: var(--pulso-surface-2);
+  background: transparent;
   color: var(--pulso-text);
   font: inherit;
   cursor: pointer;
@@ -123,16 +124,20 @@
 @media (hover: hover) and (pointer: fine) {
   button.pulso-f6-maqueta-ranura:hover {
     border-color: var(--module-accent-border);
+    background: color-mix(in srgb, var(--module-accent) 3%, transparent);
   }
 }
 
 .pulso-f6-maqueta-ranura.is-activa {
+  border-style: solid;
   border-color: var(--module-accent);
   box-shadow: 0 0 0 3px var(--module-accent-soft);
 }
 
+/* La ranura vacía sí se marca: es el lugar donde va un gráfico y su acción tiene que verse. */
 .pulso-f6-maqueta-ranura.is-vacia {
   border-style: dashed;
+  border-color: var(--pulso-border-strong);
   background: transparent;
 }
 

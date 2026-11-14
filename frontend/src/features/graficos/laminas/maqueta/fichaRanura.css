@@ -25,13 +25,15 @@
 .pulso-ficha-chip.is-aviso rect { fill: var(--pulso-warn-bg); }
 .pulso-ficha-chip.is-aviso text { fill: var(--pulso-warn-fg); }
 
-.pulso-ficha-leyenda-caja { fill: var(--pulso-surface); stroke: var(--pulso-border); stroke-width: 0.015; }
+/* G11: la leyenda va suelta, como en la lámina real; sin recuadro propio dentro de la ranura. */
+.pulso-ficha-leyenda-caja { fill: none; stroke: none; }
 .pulso-ficha-leyenda-titulo { fill: var(--pulso-text-muted); font-weight: 700; }
 .pulso-ficha-leyenda-texto { fill: var(--pulso-text); }
 
 .pulso-ficha-barra.is-ttb { fill: var(--pulso-success-fg); }
 .pulso-ficha-barra.is-btb { fill: var(--pulso-danger-fg); }
-.pulso-ficha-barra.is-pregunta { fill: var(--pulso-border-strong); }
+/* El renglón que ocupa el texto de cada pregunta: un trazo suave, no una barra gris que compita con los datos (G11). */
+.pulso-ficha-barra.is-pregunta { fill: var(--pulso-border); }
 .pulso-ficha-separador { stroke: var(--pulso-border-strong); stroke-width: 0.015; stroke-dasharray: 0.06 0.05; }
 .pulso-ficha-glifo.is-tenue { opacity: 0.35; }
 .pulso-ficha-vacia { fill: var(--pulso-text-muted); font-weight: 600; }

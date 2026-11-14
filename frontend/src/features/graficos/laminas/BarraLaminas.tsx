@@ -9,7 +9,7 @@ import { teclaMod } from "../../../lib/teclado";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 import { AlertTriangle, Archive, FileJson, Layers3, MoreHorizontal, Palette, Redo2, RotateCcw, Scale, Undo2 } from "../../../vendor/lucide-react";
-import { SaveStatusIndicator } from "../../../components/SaveStatusIndicator";
+import { SaveStatusIndicator, type SaveState } from "../../../components/SaveStatusIndicator";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
@@ -95,9 +95,9 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
     <div className="pulso-f6-barra-host">
     <div className="pulso-f6-barra" role="toolbar" aria-label="Informe">
       <div className="pulso-f6-barra-id">
-        <strong className="pulso-f6-barra-titulo" title={titulo}>{titulo}</strong>
+        <TituloBarra titulo={titulo} />
         {modo.visible && (
-          <span className={`pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
+          <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
             <Layers3 size={13} aria-hidden="true" />
             {modo.etiqueta}
             <span className="pulso-sr-only">: {modo.explicacion}</span>
@@ -117,7 +117,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
           // H10: «Guardado» aquí y «sin guardar» en el proyecto se leían como contradicción. Esta marca dice si el
           // informe ya llegó al proyecto abierto; si el archivo está guardado lo dice sólo el chip del proyecto.
           <span className="pulso-f6-barra-ancho" title={TITULO_APLICADO}>
-            <SaveStatusIndicator state={!hydrated ? "loading" : dirty ? "dirty" : "saved"} savedLabel="Aplicado" dirtyLabel="Aplicando" />
+            <EstadoAplicado estado={!hydrated ? "loading" : dirty ? "dirty" : "saved"} />
             <span className="pulso-sr-only">{TITULO_APLICADO}</span>
           </span>
         )}
@@ -137,7 +137,8 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
         {chip.visible && (
           <PulsoButton
             variant="secondary"
-            className={`pulso-f6-barra-avisos is-${chip.tono}`}
+            className={`pulso-f6-barra-chip pulso-f6-barra-avisos is-${chip.tono}`}
+            data-tono={tonoDelChipAvisos(chip.tono)}
             aria-expanded={avisosPanel.abierto}
             onClick={avisosPanel.alternar}
             title={chip.titulo}
@@ -197,11 +198,44 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
   );
 }
 
+/** Título del informe en la barra (G11): el texto tal como viene; si llega entero en mayúsculas, va más liviano. */
+export function tituloDeBarra(texto: string): { texto: string; enMayusculas: boolean } {
+  const letras = texto.match(/\p{L}/gu) ?? [];
+  const enMayusculas = letras.length >= 6 && !/\p{Ll}/u.test(texto);
+  return { texto, enMayusculas };
+}
+
+export function TituloBarra({ titulo }: { titulo: string }) {
+  const { texto, enMayusculas } = tituloDeBarra(titulo);
+  return <strong className={`pulso-f6-barra-titulo${enMayusculas ? " is-mayusculas" : ""}`} title={texto}>{texto}</strong>;
+}
+
+const ROTULO_APLICADO: Partial<Record<SaveState, string>> = { saved: "Aplicado", dirty: "Aplicando", loading: "Cargando" };
+
+/**
+ * Marca de "Aplicado" (H10) en castellano normal (G11): el indicador del kit pinta su rótulo en versalitas, así que aquí
+ * aporta sólo su ícono, su color y su anuncio (`role="status"` con el rótulo como nombre) y el rótulo visible va aparte.
+ */
+export function EstadoAplicado({ estado }: { estado: SaveState }) {
+  const rotulo = ROTULO_APLICADO[estado] ?? "Aplicado";
+  return (
+    <span className="pulso-f6-barra-guardado" data-estado={estado}>
+      <SaveStatusIndicator state={estado} savedLabel={rotulo} dirtyLabel={rotulo} showLabel={false} />
+      <span aria-hidden="true">{rotulo}</span>
+    </span>
+  );
+}
+
+/** Tono del kit para el chip de avisos (G11): lo que bloquea es advertencia, no error; lo demás, neutro con su triángulo. */
+export function tonoDelChipAvisos(tono: ChipAvisos["tono"]): "warn" | "neutral" {
+  return tono === "bloquea" ? "warn" : "neutral";
+}
+
 export type ChipAvisos = {
   /** Con el informe vacío y nada que avisar no hay chip: un informe sin láminas es el estado inicial, no un aviso. */
   visible: boolean;
   texto: string;
-  /** `bloquea` (rojo, algo impide exportar), `avisa` (hay que revisar algo) o `quieto` (sin avisos, sin triángulo). */
+  /** `bloquea` (algo impide exportar; tono de advertencia, G11), `avisa` (hay que revisar algo) o `quieto` (sin avisos, sin triángulo). */
   tono: "bloquea" | "avisa" | "quieto";
   titulo: string;
 };

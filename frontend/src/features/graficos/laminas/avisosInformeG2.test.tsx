@@ -22,7 +22,7 @@ describe("chip de avisos de la barra", () => {
     });
   });
 
-  it("lo que bloquea va en rojo y lo dice en el título, con concordancia", () => {
+  it("lo que bloquea se marca aparte y lo dice en el título, con concordancia", () => {
     expect(chipAvisos({ nLaminas: 3, nAvisos: 1, nBloquean: 1 })).toMatchObject({ texto: "1 aviso", tono: "bloquea", titulo: "1 bloquea la exportación" });
     expect(chipAvisos({ nLaminas: 3, nAvisos: 4, nBloquean: 2 })).toMatchObject({ texto: "4 avisos", tono: "bloquea", titulo: "2 bloquean la exportación" });
     expect(chipAvisos({ nLaminas: 3, nAvisos: 2, nBloquean: 0 })).toMatchObject({ texto: "2 avisos", tono: "avisa" });

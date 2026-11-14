@@ -1,5 +1,5 @@
 // Contenido de una miniatura de la tira según el estado del lote (contrato §2.4 y §6.3). Toda variante ocupa la MISMA
-// caja 16:9 que fija la tira (C2): el esqueleto de `pendiente`, el PNG de `ok`, la composición SVG de `sin_imagen`, la
+// caja 16:9 que fija la tira (C2): el esqueleto de `pendiente`, el PNG de `ok`, el respaldo con la pregunta mientras no hay imagen (G11), la
 // marca «Sin datos», la de «Tipo retirado» (ADR 0137) y el aviso de `error` no cambian el tamaño de la miniatura ni el de
 // la fila.
 
@@ -21,6 +21,21 @@ function Composicion({ slide }: { slide: Slide }) {
   return <ComposicionLamina tipo={slide.tipo} slots={slots} graficos={graficos} opciones={opcionesDeComposicion(slide)} variante={varianteDe(slide)} disposicion={disposicionDe(slide)} className="pulso-f6-miniatura-composicion" />;
 }
 
+/**
+ * Respaldo mientras no hay imagen real (G11): la pregunta de la lámina y el ícono de su composición. El dibujo de la
+ * composición solo hacía 52 cajas iguales en un informe de un único tipo; la pregunta las distingue y se lee como una
+ * ficha a propósito, no como una imagen repetida.
+ */
+function Respaldo({ lamina }: { lamina: LaminaEnEstructura }) {
+  const texto = lamina.subtitulo?.texto || lamina.titulo;
+  return (
+    <span className="pulso-f6-miniatura-respaldo" aria-hidden="true">
+      <span className="pulso-f6-miniatura-respaldo-texto">{texto}</span>
+      <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} />
+    </span>
+  );
+}
+
 type Props = { vista: VistaMiniatura; src: string | null; slide: Slide | undefined; lamina: LaminaEnEstructura };
 
 export function ContenidoMiniatura({ vista, src, slide, lamina }: Props) {
@@ -32,7 +47,7 @@ export function ContenidoMiniatura({ vista, src, slide, lamina }: Props) {
     case "imagen_actualizando":
       return <img src={src ?? undefined} alt="" draggable={false} className={dibujo === "imagen_actualizando" ? "is-actualizando" : undefined} />;
     case "composicion":
-      return slide ? <Composicion slide={slide} /> : null;
+      return <Respaldo lamina={lamina} />;
     case "retirado":
       return (
         <>

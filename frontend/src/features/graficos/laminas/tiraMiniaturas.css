@@ -74,11 +74,10 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pulso-text-faint);
+  /* G11: el nombre de la sección como se escribió, sin versalitas. */
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
 }
 
 .pulso-f6-tira-fila {
@@ -159,17 +158,62 @@
   color: var(--pulso-text-soft);
 }
 
+/* G11: el numeral es una referencia, no un rótulo: cifra pequeña sobre un velo claro de la propia superficie, que se
+   lee sobre la imagen sin pesar más que ella. La de la lámina activa toma el acento. */
 .pulso-f6-miniatura-num {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
-  padding: 0 var(--pulso-space-1);
+  right: 2px;
+  bottom: 2px;
+  min-width: 14px;
+  padding: 0 3px;
   border-radius: calc(var(--pulso-radius) / 3);
-  background: color-mix(in srgb, var(--pulso-text) 75%, transparent);
-  color: var(--pulso-nav-selected-fg);
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.3;
+  background: color-mix(in srgb, var(--pulso-surface) 86%, transparent);
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.4;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.pulso-f6-miniatura.is-activa .pulso-f6-miniatura-num {
+  color: var(--module-accent);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Respaldo sin imagen (G11): la pregunta en dos renglones arriba y el ícono de la composición abajo, en la misma caja
+   16:9 (C2). Fondo de papel, como la lámina; la imagen real entra encima con su fundido. */
+.pulso-f6-miniatura-respaldo {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: start;
+  height: 100%;
+  padding: 4px 6px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text-faint);
+  text-align: left;
+  white-space: normal;
+}
+
+.pulso-f6-miniatura-respaldo-texto {
+  /* Alto de sus dos renglones: estirada a la fila 1fr, el recorte caía bajo un tercer renglón a medias. */
+  align-self: start;
+  max-height: calc(2 * 1.25em);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  line-height: 1.25;
+  /* Una palabra larga no se parte por dentro ("RECOMENDACI / ONES"): si no cabe, la caja la recorta en su borde. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.pulso-f6-miniatura.is-activa .pulso-f6-miniatura-respaldo-texto {
+  color: var(--pulso-text);
 }
 
 
