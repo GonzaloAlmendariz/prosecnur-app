@@ -4,8 +4,11 @@
 // cierran, `?panel=` lo abre y el foco vuelve al botón ⋯. El portal se monta dentro de `.pulso-graficos-frame`, donde
 // resuelven los estilos del cuerpo compartido con el Editor anterior. El cuerpo es el único dueño del desplazamiento
 // (C4) y las acciones del cuerpo van al pie fijo por la ranura de `ranuraAcciones.tsx`.
+// X2 H1 (QA de la oleada 2): al abrir, el foco entra al primer control del contenido (el cuerpo y, si no tiene, las
+// acciones del pie), no a la X de la cabecera, donde un Enter de más cerraba el diálogo. El kit no expone el foco
+// inicial: Radix enfoca la X y, en el cuadro siguiente, el foco pasa al contenido. Escape lo sigue devolviendo al ⋯.
 
-import { useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Dialog, type DialogAlto, type DialogSize } from "../../../components/Dialog";
 import type { PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { AlertCircle, Check } from "../../../vendor/lucide-react";
@@ -29,6 +32,58 @@ type Props = {
   error: string;
   children: ReactNode;
 };
+
+const CONTROLES = "button, input, select, textarea, a[href], [tabindex]";
+
+function enfocable(el: HTMLElement): boolean {
+  if (el.matches(":disabled") || el.getAttribute("tabindex") === "-1" || el.getAttribute("aria-hidden") === "true") return false;
+  if (el instanceof HTMLInputElement && el.type === "hidden") return false;
+  return !el.closest("[hidden], [inert]");
+}
+
+/** Campos del cuerpo: un switch o una entrada, que no hacen nada en bloque con un Enter. */
+const CAMPOS = "[role='switch'], input, select, textarea";
+
+/**
+ * El primer control del contenido: el primer campo del cuerpo (en Secciones JSON, el switch "Láminas" y no "Nada", que
+ * apagaría los diez componentes con un Enter); si no hay, el primer control del cuerpo; si tampoco, la primera acción
+ * del pie. Null sin ninguno.
+ */
+export function primerControlDelContenido(dialogo: HTMLElement): HTMLElement | null {
+  const pasos: Array<[string, string]> = [
+    [".pulso-dialog__body", CAMPOS],
+    [".pulso-dialog__body", CONTROLES],
+    [".pulso-dialog__actions", CONTROLES],
+  ];
+  for (const [zona, selector] of pasos) {
+    const raiz = dialogo.querySelector<HTMLElement>(zona);
+    const control = raiz ? Array.from(raiz.querySelectorAll<HTMLElement>(selector)).find(enfocable) : undefined;
+    if (control) return control;
+  }
+  return null;
+}
+
+/** El foco sigue en la cabecera (la X que eligió Radix) o fuera del diálogo: todavía no lo movió nadie. */
+export function focoSinElegir(dialogo: HTMLElement, activo: Element | null): boolean {
+  if (!activo || !dialogo.contains(activo)) return true;
+  return activo === dialogo || !!activo.closest(".pulso-dialog__head");
+}
+
+/** Montado dentro del cuerpo: al abrir pasa el foco de la X al primer control del contenido. */
+function FocoInicial() {
+  const ancla = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let marco = requestAnimationFrame(() => {
+      marco = requestAnimationFrame(() => {
+        const dialogo = ancla.current?.closest<HTMLElement>(".pulso-dialog");
+        if (!dialogo || !focoSinElegir(dialogo, document.activeElement)) return;
+        primerControlDelContenido(dialogo)?.focus();
+      });
+    });
+    return () => cancelAnimationFrame(marco);
+  }, []);
+  return <span ref={ancla} hidden />;
+}
 
 export function DialogoCompartir({
   panel, clave, titulo, descripcion, icono, size, alto, retornoRef, mensaje, error, children,
@@ -60,6 +115,7 @@ export function DialogoCompartir({
       footer={<div ref={setRanura} className="pulso-f6-compartir-acciones" />}
     >
       <ProveedorRanuraAcciones value={{ enDialogo: true, nodo: ranura }}>
+        <FocoInicial />
         <div
           data-audit-ready={clave}
           data-qa-surface={`graficos/${clave}`}

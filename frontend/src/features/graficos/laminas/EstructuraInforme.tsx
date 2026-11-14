@@ -165,7 +165,7 @@ function NodoArbol({ nodo, abierto, onAlternar, fila }: {
       </button>
       {abierto && (
         <div id={idHijos} className="pulso-f6-nodo-hijos">
-          {/* Filas de lámina: marco fijo de 44 px (C2), sea cual sea el título. */}
+          {/* Filas de lámina: marco fijo de 52 px (C2), sea cual sea el título. */}
           <ul className="pulso-f6-filas" data-qa-geometry-group="graficos/f6-estructura-filas" data-qa-geometry-contract="equal">
             {nodo.clase === "bloque"
               ? nodo.laminas.map((l) => fila(l, 0))
@@ -233,9 +233,11 @@ function FilaLamina({ lamina, activa, sangria, resumen, validacion, onSelecciona
         </span>
         <span className="pulso-f6-lamina-texto">
           <span className="pulso-f6-lamina-titulo">{lamina.titulo}</span>
+          {/* X2 H3: la pregunta y "y N más" corren en el mismo renglón y bajan a un segundo si no caben; el conteo no
+              reserva ancho fijo. El texto entero queda en el title de la fila. */}
           <span className="pulso-f6-lamina-detalle">
             <span className="pulso-f6-lamina-pregunta">{detalle.texto}</span>
-            {detalle.mas > 0 && <span className="pulso-f6-lamina-mas">y {formatoConteo(detalle.mas)} más</span>}
+            {detalle.mas > 0 && <span className="pulso-f6-lamina-mas">{` y ${formatoConteo(detalle.mas)} más`}</span>}
           </span>
         </span>
         {resumen && resumen.partes > 1 && (

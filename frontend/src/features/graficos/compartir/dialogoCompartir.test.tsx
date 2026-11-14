@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PANEL_PLAN_PORTATIL } from "../panelesGraficos";
-import { DialogoCompartir } from "./DialogoCompartir";
+import { DialogoCompartir, focoSinElegir, primerControlDelContenido } from "./DialogoCompartir";
 import { AccionesCompartir } from "./ranuraAcciones";
 import { textoResumenPaquete } from "./PlanPortatilContenido";
 
@@ -63,6 +63,75 @@ describe("diálogo de compartir", () => {
 
   it("fuera del diálogo las acciones quedan en su lugar", () => {
     expect(renderToStaticMarkup(<Cuerpo />)).toContain("<button type=\"button\">Exportar plan</button>");
+  });
+});
+
+const cuadros = () => new Promise<void>((r) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))); });
+
+function abrir(cuerpo: JSX.Element) {
+  const retorno = createRef<HTMLButtonElement>();
+  root.render(
+    <MemoryRouter initialEntries={["/graficos?pestana=laminas&panel=plan-portatil"]}>
+      <div className="pulso-graficos-frame">
+        <DialogoCompartir panel={PANEL_PLAN_PORTATIL} clave="f6-plan-portatil" titulo="Plan portátil" descripcion="Composición del informe."
+          icono={null} size="lg" alto="contenido" retornoRef={retorno} mensaje="" error="">
+          {cuerpo}
+        </DialogoCompartir>
+      </div>
+    </MemoryRouter>,
+  );
+}
+
+// X2 H1 (QA de la oleada 2): el foco caía en la X y un Enter de más cerraba el diálogo.
+describe("foco inicial del diálogo de compartir", () => {
+  it("con el cuerpo sin controles entra a la primera acción del pie, no a la X", async () => {
+    await act(async () => { abrir(<Cuerpo />); });
+    await act(async () => { await cuadros(); });
+    expect(document.activeElement?.textContent).toBe("Exportar plan");
+    expect(document.activeElement?.closest(".pulso-dialog__head")).toBeNull();
+  });
+
+  it("con un switch en el cuerpo entra al primero, no a la acción en bloque que lo precede", async () => {
+    await act(async () => {
+      abrir(
+        <div>
+          <button type="button" disabled>Todo</button>
+          <button type="button">Nada</button>
+          <input type="file" hidden tabIndex={-1} aria-hidden="true" />
+          <button type="button" role="switch" aria-checked="true">Portada</button>
+          <button type="button" role="switch" aria-checked="true">Colores</button>
+          <AccionesCompartir><button type="button">Exportar componentes</button></AccionesCompartir>
+        </div>,
+      );
+    });
+    await act(async () => { await cuadros(); });
+    expect(document.activeElement?.textContent).toBe("Portada");
+    expect(document.activeElement?.getAttribute("role")).toBe("switch");
+  });
+
+  it("sin campos en el cuerpo entra a su primer botón", async () => {
+    await act(async () => {
+      abrir(
+        <div>
+          <button type="button">Revisar paquete</button>
+          <AccionesCompartir><button type="button">Exportar plan</button></AccionesCompartir>
+        </div>,
+      );
+    });
+    await act(async () => { await cuadros(); });
+    expect(document.activeElement?.textContent).toBe("Revisar paquete");
+  });
+
+  it("no le quita el foco a un control que ya lo tiene", () => {
+    const dialogo = document.createElement("div");
+    dialogo.innerHTML = `<header class="pulso-dialog__head"><button>X</button></header><div class="pulso-dialog__body"><input /></div>`;
+    document.body.appendChild(dialogo);
+    const x = dialogo.querySelector("button");
+    const campo = dialogo.querySelector("input");
+    expect(focoSinElegir(dialogo, x)).toBe(true);
+    expect(focoSinElegir(dialogo, campo)).toBe(false);
+    expect(focoSinElegir(dialogo, document.body)).toBe(true);
+    expect(primerControlDelContenido(dialogo)).toBe(campo);
   });
 });
 

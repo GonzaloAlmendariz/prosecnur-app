@@ -226,11 +226,50 @@
 
 /* ---------- Códigos especiales ---------- */
 
+/* X3 H5 (QA de la oleada 2): en la columna lateral de Entrega a 1366 la pila repartía el alto según el contenido de
+   cada panel y Códigos especiales quedaba en 110 a 190 px, con el aviso de lectura lenta o el error recortados y
+   "Volver a leer" bajo el pliegue. Con Códigos especiales en la pila: Archivos mide lo suyo, y Se construye con y
+   Códigos especiales se reparten el resto (1 a 1.4), ninguno por debajo de 96 px; cada cuerpo desplaza lo que no cabe.
+   Mientras lee o con el error, Códigos especiales mide su aviso entero (el error va compacto, en
+   CodigosEspeciales.tsx) y los otros dos ceden.
+   Sólo con la mesa en columnas: en una sola columna cada panel ya tiene su alto. */
+@container mesa-pestana (min-width: 980px) {
+  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa {
+    flex: 1 1 0;
+    min-block-size: 96px;
+  }
+
+  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa--archivos {
+    flex: 0 1 auto;
+  }
+
+  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa--codigos {
+    flex: 1.4 1 0;
+    min-block-size: 150px;
+  }
+
+  .pulso-mesa-pestana-pila:has(> .pulso-panel-de-mesa--codigos) > .pulso-panel.pulso-panel-de-mesa--codigos:has(.libro-codigos-cuerpo:not([data-lectura="listo"])) {
+    flex: 0 0 auto;
+  }
+}
+
 .libro-codigos-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-4);
+}
+
+.libro-codigos-error .pulso-alert {
+  margin: 0;
+}
+
+.libro-codigos-referencia {
+  display: block;
+  margin-block-start: var(--pulso-space-1);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
 }
 
 .libro-codigos-lista {

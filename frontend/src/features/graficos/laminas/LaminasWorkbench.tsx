@@ -66,6 +66,15 @@ import { PulsoButton } from "../../../components/PulsoButton";
 
 const panelDe = (l: Lateral) => (l === "estructura" ? PANEL_ESTRUCTURA_LAMINAS : PANEL_INSPECTOR_LAMINA);
 
+/**
+ * X2 H8 (QA de la oleada 2): el plan quedó vacío (Vaciar el plan, o eliminar la última lámina) y la dirección todavía
+ * nombra una lámina: ese `foco` ya no existe y se borra. Sólo en la transición de "tenía láminas" a "no tiene": un
+ * enlace con `foco` que llega antes que el plan (0 láminas porque aún no carga) no se toca.
+ */
+export function focoHuerfanoTrasVaciar({ antes, ahora, foco }: { antes: number; ahora: number; foco: string | null | undefined }): boolean {
+  return antes > 0 && ahora === 0 && !!foco;
+}
+
 type Props = {
   /** Sin uso desde el retiro del Editor anterior; se acepta para no romper llamadores. */
   onIrEditorAnterior?: () => void;
@@ -138,6 +147,13 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
     const mostrada = reconciliacion.posicion ? ids[reconciliacion.posicion - 1] : undefined;
     if (reconciliacion.escribirFoco && mostrada) escribirFoco(focoDeId(mostrada, foco?.id === mostrada ? foco.ranura : null));
   });
+
+  const laminasAntes = useRef(ids.length);
+  useEffect(() => {
+    const antes = laminasAntes.current;
+    laminasAntes.current = ids.length;
+    if (focoHuerfanoTrasVaciar({ antes, ahora: ids.length, foco: direccion.foco })) escribirFoco(null);
+  }, [ids.length, direccion.foco, escribirFoco]);
 
   // Los hijos (estructura, tira, visor, avisos, selectores) hablan en posiciones del plan vigente; la URL, en ids. Se
   // traduce al navegar con el plan del store en ese instante (un selector que acaba de insertar ya lo ve).

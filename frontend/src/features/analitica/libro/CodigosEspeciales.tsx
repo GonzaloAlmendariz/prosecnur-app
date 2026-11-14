@@ -13,7 +13,7 @@ import { useState } from "react";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { causaDelError, identificadorDelError } from "../../../components/errorPresentation";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
-import { ErrorBlock } from "../../../components/States";
+import { Alert } from "../../../components/Alert";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { Hash, Plus, RefreshCw } from "../../../vendor/lucide-react";
@@ -63,23 +63,29 @@ export function CodigosEspeciales({ opciones, lectura, onReleer, onAlternar }: {
         </PulsoButton>
       )}
     >
-      <div className="libro-codigos-cuerpo">
+      {/* X3 H5: el estado de la lectura le dice a la pila de Entrega cuánto alto necesita el panel (libro.css). */}
+      <div className="libro-codigos-cuerpo" data-lectura={lectura.estado === "leyendo" && lectura.lenta ? "lenta" : lectura.estado}>
         {lectura.estado === "leyendo" ? (
           <CargaDeBloque
             label={lectura.lenta
-              ? "La lectura de las preguntas sigue en curso: el motor atiende primero las otras lecturas de Analítica"
+              ? "La lectura de las preguntas sigue en curso: Analítica atiende antes sus otras lecturas"
               : "Leyendo las preguntas del estudio"}
           />
         ) : null}
         {lectura.estado === "error" ? (
-          <ErrorBlock
-            variante="enmarcado"
-            label="No se pudieron leer los códigos especiales"
-            causa={causaDelError(lectura.detalle)}
-            identificador={identificadorDelError(lectura.detalle)}
-            queda="Los códigos que ya marcaste se conservan."
-            acciones={<PulsoButton variant="secondary" size="sm" onClick={onReleer}>Volver a leer</PulsoButton>}
-          />
+          // X3 H5: aviso compacto del kit, para que la causa y "Volver a leer" quepan en la columna lateral sin
+          // desplazar (el bloque enmarcado medía 354 px y dejaba el botón bajo el pliegue a 1366).
+          <div role="alert" className="libro-codigos-error">
+            <Alert
+              kind="error"
+              acciones={<PulsoButton variant="secondary" size="sm" onClick={onReleer}>Volver a leer</PulsoButton>}
+            >
+              <strong>No se pudieron leer los códigos especiales.</strong> {causaDelError(lectura.detalle)} Los códigos que ya marcaste se conservan.
+              {identificadorDelError(lectura.detalle) ? (
+                <span className="libro-codigos-referencia">Referencia {identificadorDelError(lectura.detalle)}</span>
+              ) : null}
+            </Alert>
+          </div>
         ) : null}
         {lectura.estado === "listo" && opciones.length === 0 ? <p className="libro-nota">Las preguntas del estudio no usan códigos de este tipo.</p> : null}
         {lectura.estado === "listo" && lectura.sinConteo ? (

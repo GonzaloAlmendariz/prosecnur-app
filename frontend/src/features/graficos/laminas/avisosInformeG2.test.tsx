@@ -30,13 +30,13 @@ describe("chip de avisos de la barra", () => {
 });
 
 describe("avisos al generar con su base", () => {
-  it("el vacío dice cuántas láminas se generaron", () => {
+  it("el vacío dice cuántas láminas se previsualizaron", () => {
     expect(textoSinAvisosAlGenerar(0, 0)).toBe("El informe no tiene láminas.");
-    expect(textoSinAvisosAlGenerar(0, 52)).toBe("Ninguna lámina generada todavía: los avisos aparecen al previsualizarlas.");
-    expect(textoSinAvisosAlGenerar(3, 52)).toBe("Sin avisos en 3 de 52 láminas generadas.");
+    expect(textoSinAvisosAlGenerar(0, 52)).toBe("Ninguna lámina previsualizada todavía: estos avisos llegan con la vista previa de cada lámina.");
+    expect(textoSinAvisosAlGenerar(3, 52)).toBe("Sin avisos en 3 de 52 láminas previsualizadas.");
     expect(textoSinAvisosAlGenerar(52, 52)).toBe("Sin avisos en las 52 láminas.");
     expect(textoSinAvisosAlGenerar(1, 1)).toBe("Sin avisos en la lámina.");
-    expect(textoCoberturaAvisos(1, 1)).toBe("1 de 1 lámina generada");
+    expect(textoCoberturaAvisos(1, 1)).toBe("1 de 1 lámina previsualizada");
   });
 
   it("el panel ya no habla del motor ni promete un cero sobre láminas no vistas", () => {
@@ -50,7 +50,7 @@ describe("avisos al generar con su base", () => {
     );
     expect(html).not.toContain("motor");
     expect(html).toContain("Avisos al generar");
-    expect(html).toContain("Ninguna lámina generada todavía");
+    expect(html).toContain("Ninguna lámina previsualizada todavía");
   });
 });
 

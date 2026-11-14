@@ -32,16 +32,23 @@
 
 /* ---------- Listas ---------- */
 
+/* X3 H7 (QA de la oleada 2): el buscador se desplazaba con la lista y su borde quedaba cortado arriba. Queda fijo en
+   lo alto del cuerpo del panel (el dueño del scroll), sobre la superficie, y las listas pasan por debajo. El relleno
+   reemplaza al margen para que la franja tape lo que pasa detrás y deje sitio al anillo de foco. */
 .categorias-buscador {
-  position: relative;
-  /* Margen corto: a 1024 el campo es de 218 px y el texto de ayuda debe caber entero (C4). */
-  margin: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  flex: none;
+  /* Relleno corto: a 1024 el campo es de 218 px y el texto de ayuda debe caber entero (C4). */
+  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
+  background: var(--pulso-surface);
 }
 
 .categorias-buscador > svg {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 10px;
+  inset-block-start: calc(50% + (var(--pulso-space-3) - var(--pulso-space-2)) / 2);
+  inset-inline-start: calc(var(--pulso-space-3) + 10px);
   color: var(--pulso-text-muted);
   transform: translateY(-50%);
   pointer-events: none;

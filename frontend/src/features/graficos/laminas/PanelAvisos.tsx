@@ -26,18 +26,22 @@ import { useLaminasUi } from "./laminasStore";
 
 const laminas = (n: number) => `${formatoConteo(n)} ${n === 1 ? "lámina" : "láminas"}`;
 
-/** Base de los avisos al generar cuando no todas las láminas se generaron: "3 de 52 láminas generadas". */
+/**
+ * Base de los avisos al generar cuando no todas las láminas se previsualizaron: "3 de 52 láminas previsualizadas".
+ * X2 H2 (QA de la oleada 2): decía "generadas" y la tira y el lienzo ya muestran láminas dibujadas por el lote de
+ * miniaturas, que no trae sus avisos a este panel. La base que se cuenta es la vista previa, y así se nombra.
+ */
 export function textoCoberturaAvisos(vistas: number, total: number): string {
-  return `${formatoConteo(vistas)} de ${laminas(total)} ${total === 1 ? "generada" : "generadas"}`;
+  return `${formatoConteo(vistas)} de ${laminas(total)} ${total === 1 ? "previsualizada" : "previsualizadas"}`;
 }
 
 /**
- * Vacío de "Avisos al generar" con su base: el motor sólo avisa de las láminas que ya generó (al previsualizarlas o al
- * exportar), así que un cero sobre 3 de 52 no dice nada de las otras 49.
+ * Vacío de "Avisos al generar" con su base: estos avisos llegan con la vista previa de cada lámina, así que un cero
+ * sobre 3 de 52 no dice nada de las otras 49.
  */
 export function textoSinAvisosAlGenerar(vistas: number, total: number): string {
   if (total === 0) return "El informe no tiene láminas.";
-  if (vistas === 0) return "Ninguna lámina generada todavía: los avisos aparecen al previsualizarlas.";
+  if (vistas === 0) return "Ninguna lámina previsualizada todavía: estos avisos llegan con la vista previa de cada lámina.";
   if (vistas >= total) return total === 1 ? "Sin avisos en la lámina." : `Sin avisos en las ${laminas(total)}.`;
   return `Sin avisos en ${textoCoberturaAvisos(vistas, total)}.`;
 }
@@ -196,7 +200,7 @@ export function PanelAvisos({ panel, grupos, estructura, onIr, enfocarAlAbrir = 
         <ListaPorLamina titulo="Última exportación" grupos={agruparPorLamina(ultimos)} geometria="graficos/f6-avisos-ultima" />
         <section className="pulso-f6-avisos-grupo" aria-label="Avisos al generar">
           <h3>Avisos al generar <span>{grupos.motor.reduce((t, m) => t + m.avisos.length, 0)}</span></h3>
-          {/* G2 de la segunda pasada: el cero cubre sólo las láminas ya generadas; la base se dice siempre. */}
+          {/* G2 de la segunda pasada: el cero cubre sólo las láminas ya previsualizadas; la base se dice siempre. */}
           {grupos.motor.length > 0 && cobertura.vistas < cobertura.total && <p className="pulso-f6-avisos-base">{textoCoberturaAvisos(cobertura.vistas, cobertura.total)}</p>}
           {grupos.motor.length ? (
             <ul data-qa-geometry-group="graficos/f6-avisos-motor" data-qa-geometry-contract="intrinsic">

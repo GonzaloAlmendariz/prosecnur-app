@@ -1,5 +1,5 @@
 /* Estructura del informe (F6.1). Contrato de armonía F6 §5: columna 280 px (232 compacta), cabecera 40 px,
-   filas de lámina de 44 px con marco fijo, un solo dueño de scroll (el cuerpo del árbol). */
+   filas de lámina de 52 px con marco fijo, un solo dueño de scroll (el cuerpo del árbol). */
 
 .pulso-f6-estructura {
   container-type: inline-size;
@@ -195,14 +195,14 @@
   border-left: 1px solid var(--pulso-border);
 }
 
-/* Fila de lámina: marco fijo de 44 px pase lo que pase con el título (C2). */
+/* Fila de lámina: marco fijo de 52 px pase lo que pase con el título (C2): título en un renglón y pregunta en dos. */
 .pulso-f6-lamina {
   display: grid;
   grid-template-columns: 20px 28px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--pulso-space-2);
   width: 100%;
-  height: 44px;
+  height: 52px;
   margin: 1px 0;
   padding: 0 var(--pulso-space-2) 0 var(--pulso-space-1);
   border: 0;
@@ -259,46 +259,29 @@
   min-width: 0;
 }
 
-.pulso-f6-lamina-titulo,
-.pulso-f6-lamina-detalle {
+.pulso-f6-lamina-titulo {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.pulso-f6-lamina-titulo {
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
+  line-height: 1.25;
 }
 
+/* X2 H3 (QA de la oleada 2): la pregunta usa todo el ancho y baja a un segundo renglón; "y 2 más" sigue al texto en
+   la misma línea en vez de reservar su ancho, y el corte con elipsis cae al final del segundo renglón. */
 .pulso-f6-lamina-detalle {
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint);
-}
-
-/* Hallazgo 5: la pregunta se corta con elipsis y "y 2 más" queda siempre entero a su derecha. */
-.pulso-f6-lamina-detalle:has(.pulso-f6-lamina-mas) {
-  display: flex;
-  gap: 0.3em;
-  min-width: 0;
-}
-
-.pulso-f6-lamina-pregunta {
-  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pulso-f6-lamina-mas {
-  flex: none;
-}
-
-/* En la columna angosta (1024) el conteo dejaba cinco letras de la pregunta: se queda la pregunta y el conteo va en el
-   title y en el nombre accesible de la fila. */
-@container pulso-f6-estructura (max-width: 260px) {
-  .pulso-f6-lamina-mas {
-    display: none;
-  }
+  /* El botón de la fila no parte renglones; la pregunta sí. */
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.2;
+  color: var(--pulso-text-faint);
 }
 
 .pulso-f6-lamina-partes {
