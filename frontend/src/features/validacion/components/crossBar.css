@@ -163,7 +163,7 @@
 }
 
 /* El texto del gráfico va en su propio elemento y se parte en dos líneas si no cabe. La opción
-   hereda `white-space: nowrap`, y por eso «% que marca, por categoría» medía 151 px dentro de 109:
+   hereda `white-space: nowrap`, y por eso "% que marca, por categoría" medía 151 px dentro de 109:
    la opción desbordaba de 17 a 106 px con rótulos largos (medido en vivo con acnur_acg). */
 .crossbar-grafico-texto {
   min-width: 0;
@@ -176,3 +176,130 @@
   color: var(--pulso-text-faint);
 }
 
+
+/* ---------- Filtros (FiltroCascada, V-12) ----------
+   Los filtros activos son chips del kit (ChipConControles) en la misma fila
+   que "Agregar filtro"; el selector abre en el Popover, así que la barra no
+   cambia de alto al elegir. */
+.vx-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.vx-filtro-agregar > svg {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-chip-controles.vx-filtro-chip {
+  max-width: 100%;
+  min-width: 0;
+  border-color: var(--module-accent-border, var(--pulso-primary-border));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.vx-filtro-chip-texto {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  max-width: 280px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  cursor: pointer;
+}
+
+.vx-filtro-chip-texto:focus-visible {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: 2px;
+  border-radius: var(--pulso-radius-chip);
+}
+
+.vx-filtro-chip-variable {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vx-filtro-chip-variable::after {
+  content: ":";
+}
+
+.vx-filtro-chip-valor {
+  flex: none;
+  max-width: 140px;
+  overflow: hidden;
+  color: var(--module-accent, var(--pulso-primary));
+  font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El panel del filtro: cabecera con la variable, cuerpo que se desplaza y pie
+   con la acción, con la geometría del selector de "Cruzar por". */
+.vx-filtro-cab {
+  gap: var(--pulso-space-2);
+}
+
+.vx-filtro-cab > .pulso-button {
+  align-self: flex-start;
+  margin-inline-start: calc(var(--pulso-space-2) * -1);
+}
+
+.vx-filtro-variable {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.vx-filtro-cuerpo {
+  min-height: 120px;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.vx-filtro-cuerpo .pulso-regla-opciones-lista {
+  gap: 2px;
+}
+
+.vx-filtro-pie {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-2);
+}
+
+.vx-filtro-rango {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.vx-filtro-rango > .vx-barra-nota {
+  margin: 0;
+}
+
+.pulso-field-row.vx-filtro-rango-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-3);
+}
+
+.vx-filtro-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}

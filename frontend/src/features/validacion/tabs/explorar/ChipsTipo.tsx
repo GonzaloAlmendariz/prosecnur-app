@@ -10,15 +10,19 @@ export default function ChipsTipo({
   conteo,
   onCambio,
   etiqueta,
+  familias = null,
 }: {
   valor: FamiliaTipo;
   conteo: Readonly<Record<FamiliaTipo, number>>;
   onCambio: (familia: FamiliaTipo) => void;
   etiqueta: string;
+  /** Sólo estas familias (además de "Todas"): el filtro no ofrece abiertas. */
+  familias?: readonly FamiliaTipo[] | null;
 }) {
+  const ofrecidas = familias ? FAMILIAS_TIPO.filter((f) => f.id === "todas" || familias.includes(f.id)) : FAMILIAS_TIPO;
   return (
     <div className="vx-chips" role="group" aria-label={etiqueta}>
-      {FAMILIAS_TIPO.map((f) => (
+      {ofrecidas.map((f) => (
         <button
           key={f.id}
           type="button"

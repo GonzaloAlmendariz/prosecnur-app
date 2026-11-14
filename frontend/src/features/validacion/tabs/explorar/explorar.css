@@ -45,14 +45,34 @@
   --vx-abajo: color-mix(in srgb, var(--pulso-accent-amber) 70%, var(--pulso-text));
 }
 
-/* El tipo va con el sello del editor de formularios (xlsformEditor/kit/Sello). */
+/* El tipo va con el glifo del editor de formularios (xlsformEditor/kit/Sello),
+   pero teñido con el color del tipo de pregunta (`--tipo-*`), el mismo del
+   punto de la lista y de los chips (V-14): relleno suave, borde y glifo del
+   tono. La fecha y el tipo mixto no tienen tono propio: van en gris. */
 .vx-insignia {
+  --vx-tipo-fondo: var(--pulso-surface-3);
+  --vx-tipo-borde: var(--pulso-border-strong);
+  --vx-tipo-tinta: var(--pulso-text-soft);
   display: inline-flex;
   align-items: center;
   flex: none;
   gap: var(--pulso-space-1);
   color: var(--pulso-text-soft);
   white-space: nowrap;
+}
+.vx-insignia[data-tono="so"] { --vx-tipo-fondo: var(--tipo-so-bg); --vx-tipo-borde: var(--tipo-so-border); --vx-tipo-tinta: var(--tipo-so-fg); }
+.vx-insignia[data-tono="sm"] { --vx-tipo-fondo: var(--tipo-sm-bg); --vx-tipo-borde: var(--tipo-sm-border); --vx-tipo-tinta: var(--tipo-sm-fg); }
+.vx-insignia[data-tono="int"] { --vx-tipo-fondo: var(--tipo-int-bg); --vx-tipo-borde: var(--tipo-int-border); --vx-tipo-tinta: var(--tipo-int-fg); }
+.vx-insignia[data-tono="text"] { --vx-tipo-fondo: var(--tipo-text-bg); --vx-tipo-borde: var(--tipo-text-border); --vx-tipo-tinta: var(--tipo-text-fg); }
+/* Selector reforzado: gana a `svg.xfk-sello.xfk-glifo:not(.is-cierre)` sin depender del orden del bundle. */
+.vx-insignia svg.xfk-sello.xfk-glifo.vx-sello-tipo {
+  color: var(--vx-tipo-tinta);
+  --xfk-occ: var(--vx-tipo-fondo);
+}
+.vx-insignia .vx-sello-tipo .xfk-sello__fondo {
+  fill: var(--vx-tipo-fondo);
+  stroke: var(--vx-tipo-borde);
+  stroke-width: 1.2;
 }
 .vx-insignia.is-larga {
   font-size: var(--pulso-type-caption-size);
@@ -191,11 +211,13 @@
 /* ── E3 · Barra de lectura ─────────────────────────────────────────────── */
 /* Como el prototipo: cada grupo con su rótulo encima y, en la línea de abajo,
  * los conmutadores de la distribución. */
+/* Los grupos alineados arriba: con filtros activos el de Filtros crece hacia abajo y "Cruzar por"
+   se queda con su rótulo a la altura del de Filtros. */
 .vx-barra {
   container: vx-barra / inline-size;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--pulso-space-3) var(--pulso-space-5);
   padding: var(--pulso-space-3) var(--pulso-space-4);
 }
@@ -397,12 +419,14 @@
   flex-direction: column;
   gap: 4px;
 }
+/* 36 px por fila con la pista de 22 al medio: el aire va como relleno de la fila, no como alto
+   mínimo con el contenido flotando (C3: 7 px de capacidad sin dueño bajo cada barra). */
 .vx-barra-fila {
   display: grid;
   grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 64px 52px;
   align-items: center;
   gap: 14px;
-  min-height: 36px;
+  padding-block: 7px;
 }
 @container vx-barras (max-width: 560px) {
   .vx-barra-fila {
@@ -1208,7 +1232,7 @@
 }
 .vx-opciones > div {
   display: grid;
-  /* 4.5em: «Código» entra entero; un código más largo se parte. */
+  /* 4.5em: "Código" entra entero; un código más largo se parte. */
   grid-template-columns: 4.5em minmax(0, 1fr) 48px;
   gap: var(--pulso-space-2);
   padding: 6px 10px;
@@ -1434,18 +1458,9 @@
 .vx-chip .vx-tp {
   margin-inline-end: 2px;
 }
-/* En poca altura (1024x600) tres filas de chips dejan la lista sin una pregunta a la vista:
-   los chips van en una fila que se desplaza de lado, con la barra a la vista. */
-@media (max-height: 700px) {
-  .vx-preguntas .vx-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-block-end: var(--pulso-space-1);
-  }
-  .vx-preguntas .vx-chips .vx-chip {
-    flex: none;
-  }
-}
+/* Los chips envuelven también en poca altura (V-13): en una fila que se desplazaba de lado el
+   tercero quedaba partido y sin aviso de que había más. Se desplazan con la lista, que es su
+   único dueño de scroll, así que no le quitan alto a las preguntas al bajar. */
 .vx-preguntas-lista {
   display: flex;
   flex-direction: column;
@@ -1917,4 +1932,50 @@
 .pulso-mesa-pestana-pila > .pulso-panel-de-mesa--lectura-cruce {
   flex: 0 0 auto;
   max-height: 60%;
+}
+
+/* ── Mesa angosta (hasta 1100 de ventana; V-13) ──
+   La mesa del kit baja la tercera columna bajo las otras y desplaza la pestaña: la lista se
+   desplazaba dentro de la página (dos scrolls encadenados, 1,443 px y 7,591 px medidos a
+   1024x600). Aquí la mesa llega al pie de la ventana y la pestaña no se desplaza: la lista es
+   la primera columna con su scroll y la pregunta, con "En el formulario" y "Reglas sobre esta
+   pregunta" debajo, la segunda, con el suyo. Dos scrolls lado a lado, ninguno dentro de otro. */
+.vx-columna-pregunta {
+  display: contents;
+}
+@container mesa-pestana (max-width: 979px) {
+  .pulso-validacion-pestana-explorar .pulso-mesa-pestana-marco,
+  .pulso-validacion-pestana-explorar .pulso-mesa-pestana {
+    flex: 1 1 auto;
+  }
+  .pulso-validacion-pestana-explorar .pulso-mesa-pestana[data-columnas="3"] {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  .pulso-validacion-pestana-explorar .pulso-mesa-pestana > .pulso-panel-de-mesa {
+    max-block-size: none;
+  }
+  .pulso-validacion-pestana-explorar .pulso-mesa-pestana > .pulso-panel-de-mesa > .pulso-panel-de-mesa-cuerpo {
+    overscroll-behavior: contain;
+  }
+  .vx-columna-pregunta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pulso-space-3);
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--pulso-radius-panel);
+  }
+  .vx-columna-pregunta > .pulso-panel-de-mesa,
+  .vx-columna-pregunta > .pulso-mesa-pestana-pila,
+  .vx-columna-pregunta > .pulso-mesa-pestana-pila > .pulso-panel-de-mesa {
+    flex: none;
+    max-block-size: none;
+    max-height: none;
+  }
+  .vx-columna-pregunta .pulso-panel-de-mesa-cuerpo {
+    overflow: visible;
+  }
 }

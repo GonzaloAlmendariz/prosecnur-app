@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, Search } from "../../../../vendor/lucide-react";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -202,6 +202,34 @@ function SeccionDePreguntas({
   );
 }
 
+/**
+ * Tramos de un rótulo partidos después de cada "/" o "_" (V-19):
+ * "padres/cuidadores" da ["padres/", "cuidadores"] y un código sin rótulo como
+ * "duracion_total_start_end" parte en sus guiones bajos. Entre tramos va un
+ * punto de corte (`<wbr>`) para que una línea angosta parta ahí y no dentro
+ * de la palabra.
+ */
+export function tramosConCorte(texto: string): string[] {
+  const tramos = texto.split(/(?<=[/_])(?=\S)/);
+  return tramos.filter((t) => t.length > 0);
+}
+
+/** El rótulo con su punto de corte en cada barra; cada tramo en su elemento. */
+function RotuloConCortes({ texto }: { texto: string }) {
+  const tramos = tramosConCorte(texto);
+  if (tramos.length < 2) return <>{texto}</>;
+  return (
+    <>
+      {tramos.map((t, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          <span>{t}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 function FilaPregunta({
   v,
   elegida,
@@ -220,7 +248,9 @@ function FilaPregunta({
   const tipo = TIPO_ETIQUETA[v.tipo] ?? TIPO_ETIQUETA.mixto;
   return (
     <button type="button" className="vx-pregunta-fila" data-pregunta={v.name} aria-current={elegida ? "true" : undefined} onClick={onClick} title={texto}>
-      <b>{texto}</b>
+      <b>
+        <RotuloConCortes texto={texto} />
+      </b>
       {pct !== null && <em>{pct} %</em>}
       <span className="vx-pregunta-codigo">
         <i className="vx-tp" data-tono={TIPO_TONO[v.tipo]} title={tipo.larga} aria-label={tipo.larga} role="img" />

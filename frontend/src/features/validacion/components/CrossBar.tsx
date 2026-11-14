@@ -1,8 +1,8 @@
 // =============================================================================
-// CrossBar.tsx — «Cruzar por» de la barra de lectura del explorador (E7)
+// CrossBar.tsx — "Cruzar por" de la barra de lectura del explorador (E7)
 // =============================================================================
-// Sin cruce: un chip «Elegir variable» que abre el selector. Con cruce: el
-// chip lleno con la variable cruzada, «Cambiar» y × para quitarlo.
+// Sin cruce: un chip "Elegir variable" que abre el selector. Con cruce: el
+// chip lleno con la variable cruzada, "Cambiar" y × para quitarlo.
 //
 // El selector lista TODAS las variables (el motor elige el gráfico por el
 // par), buscable por texto o código, filtrable por tipo, agrupado por sección
@@ -11,7 +11,7 @@
 // a la vista, atenuadas, y el pie dice la limitación (`LIMITE_ABIERTA`).
 // =============================================================================
 
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ArrowRight, ChevronDown, Info, X as XIcon } from "../../../vendor/lucide-react";
 import { Popover } from "../../../components/Popover";
@@ -24,6 +24,7 @@ import InsigniaTipo from "../tabs/explorar/InsigniaTipo";
 import { abiertaSinCruce, graficoDelPar, LIMITE_ABIERTA } from "../tabs/explorar/graficoDelPar";
 import { coincide, conteoPorFamilia, enFamilia, type FamiliaTipo } from "../tabs/explorar/tiposVariable";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { formatoConteo } from "../../../lib/formatoNumero";
 
 export type CrossBarProps = {
   secciones: ExploradorSeccion[];
@@ -37,8 +38,6 @@ export type CrossBarProps = {
   style?: CSSProperties;
 };
 
-type Candidata = ExploradorVariable & { seccion: string };
-
 export default function CrossBar({
   secciones,
   selfVar,
@@ -47,54 +46,57 @@ export default function CrossBar({
   onChange,
   style,
 }: CrossBarProps) {
-  const [query, setQuery] = useState("");
-  const [familia, setFamilia] = useState<FamiliaTipo>("todas");
-
   const self = useMemo(
     () => secciones.flatMap((s) => s.variables).find((v) => v.name === selfVar) ?? null,
     [secciones, selfVar],
   );
 
-  const candidatas = useMemo<Candidata[]>(
+  const candidatas = useMemo<VariableCandidata[]>(
     () =>
       secciones.flatMap((s) =>
         s.variables.filter((v) => v.name !== selfVar).map((v) => ({ ...v, seccion: s.nombre })),
       ),
     [secciones, selfVar],
   );
-  const conteo = useMemo(() => conteoPorFamilia(candidatas), [candidatas]);
-
-  const grupos = useMemo(() => {
-    const visibles = candidatas.filter((v) => enFamilia(v, familia) && coincide(v, query));
-    const orden = secciones
-      .map((s) => s.nombre)
-      .sort((a, b) => Number(b === selfSeccion) - Number(a === selfSeccion));
-    return orden
-      .map((nombre) => ({ nombre, vars: visibles.filter((v) => v.seccion === nombre) }))
-      .filter((g) => g.vars.length > 0);
-  }, [candidatas, familia, query, secciones, selfSeccion]);
+  const orden = useMemo(
+    () => secciones.map((s) => s.nombre).sort((a, b) => Number(b === selfSeccion) - Number(a === selfSeccion)),
+    [secciones, selfSeccion],
+  );
 
   const crossedVar = cruzar ? candidatas.find((v) => v.name === cruzar) ?? null : null;
 
-  function handlePick(name: string) {
-    onChange(name);
-    setQuery("");
-  }
+  const selfTipo = self?.tipo ?? null;
+  const sinCruce = (v: VariableCandidata) => !!selfTipo && abiertaSinCruce(selfTipo, v.tipo);
+  const hayLimite = candidatas.some(sinCruce);
 
   // Popover del kit (L1): portal, posición, Escape y click fuera los pone él;
-  // se cierra solo al elegir (cerrarAlCambiar={cruzar}).
+  // se cierra solo al elegir (cerrarAlCambiar={cruzar}). El buscador y el
+  // tipo viven en el panel, que se desmonta al cerrar: cada apertura empieza limpia.
   const panel = (
-    <CrossPanel
-      total={candidatas.length}
-      query={query}
-      onQueryChange={setQuery}
-      familia={familia}
-      onFamilia={setFamilia}
-      conteo={conteo}
-      grupos={grupos}
-      selfTipo={self?.tipo ?? null}
-      cruzar={cruzar}
-      onPick={handlePick}
+    <PanelDeVariables
+      candidatas={candidatas}
+      orden={orden}
+      actual={cruzar}
+      onPick={onChange}
+      etiquetaBuscar="Buscar variable para cruzar"
+      bloqueada={(v) => (sinCruce(v) ? LIMITE_ABIERTA : null)}
+      cola={(v) => {
+        const grafico = selfTipo ? graficoDelPar(selfTipo, v.tipo) : null;
+        return grafico ? (
+          <span className="crossbar-grafico">
+            <ArrowRight size={12} aria-hidden />
+            <span className="crossbar-grafico-texto">{grafico}</span>
+          </span>
+        ) : null;
+      }}
+      pie={
+        hayLimite ? (
+          <p className="crossbar-limite">
+            <Info size={14} aria-hidden />
+            <span>{LIMITE_ABIERTA}</span>
+          </p>
+        ) : null
+      }
     />
   );
   const popover = (trigger: ReactElement) => (
@@ -139,35 +141,53 @@ export default function CrossBar({
   );
 }
 
-function CrossPanel({
-  total,
-  query,
-  onQueryChange,
-  familia,
-  onFamilia,
-  conteo,
-  grupos,
-  selfTipo,
-  cruzar,
+/** Una variable del selector, con la sección donde vive. */
+export type VariableCandidata = ExploradorVariable & { seccion: string };
+
+/**
+ * El selector de variables del explorador (buscador, chips de tipo y la lista
+ * agrupada por sección), compartido por "Cruzar por" y por "Filtros". Cada
+ * uso pone lo que va a la derecha de la fila (`cola`), qué filas quedan a la
+ * vista pero sin elegir (`bloqueada`) y la nota del pie.
+ */
+export function PanelDeVariables({
+  candidatas,
+  orden,
+  actual,
   onPick,
+  etiquetaBuscar,
+  familias = null,
+  cola,
+  bloqueada,
+  pie = null,
 }: {
-  total: number;
-  query: string;
-  onQueryChange: (v: string) => void;
-  familia: FamiliaTipo;
-  onFamilia: (f: FamiliaTipo) => void;
-  conteo: Readonly<Record<FamiliaTipo, number>>;
-  grupos: { nombre: string; vars: Candidata[] }[];
-  selfTipo: ExploradorVariable["tipo"] | null;
-  cruzar: string | null;
+  candidatas: readonly VariableCandidata[];
+  /** Nombres de sección en el orden en que se listan. */
+  orden: readonly string[];
+  actual: string | null;
   onPick: (name: string) => void;
+  /** Nombre accesible del buscador. */
+  etiquetaBuscar: string;
+  familias?: readonly FamiliaTipo[] | null;
+  cola?: (v: VariableCandidata) => ReactNode;
+  /** Motivo por el que una fila no se puede elegir, o null. */
+  bloqueada?: (v: VariableCandidata) => string | null;
+  pie?: ReactNode;
 }) {
+  const [query, setQuery] = useState("");
+  const [familia, setFamilia] = useState<FamiliaTipo>("todas");
+  const conteo = useMemo(() => conteoPorFamilia(candidatas), [candidatas]);
+  const grupos = useMemo(() => {
+    const visibles = candidatas.filter((v) => enFamilia(v, familia) && coincide(v, query));
+    return orden
+      .map((nombre) => ({ nombre, vars: visibles.filter((v) => v.seccion === nombre) }))
+      .filter((g) => g.vars.length > 0);
+  }, [candidatas, familia, query, orden]);
   const searchRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     searchRef.current?.focus();
   }, []);
-  const sinCruce = (v: Candidata) => !!selfTipo && abiertaSinCruce(selfTipo, v.tipo);
-  const hayLimite = grupos.some((g) => g.vars.some(sinCruce));
+  const total = candidatas.length;
 
   return (
     <div className="crossbar-panel">
@@ -176,31 +196,31 @@ function CrossPanel({
           ref={searchRef}
           size="sm"
           type="search"
-          aria-label="Buscar variable para cruzar"
-          placeholder={`Buscar entre las ${total} variables`}
+          aria-label={etiquetaBuscar}
+          placeholder={total === 1 ? "Buscar la variable" : `Buscar entre las ${formatoConteo(total)} variables`}
           value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
         />
-        <ChipsTipo valor={familia} conteo={conteo} onCambio={onFamilia} etiqueta="Filtrar por tipo" />
+        <ChipsTipo valor={familia} conteo={conteo} onCambio={setFamilia} etiqueta="Filtrar por tipo" familias={familias} />
       </div>
       <div className="crossbar-panel-lista">
         {grupos.length === 0 ? (
-          <EstadoVacio icono={<Search size={16} />} titulo="Sin variables que coincidan." />
+          <EstadoVacio icono={<Search size={16} />} titulo="Sin variables que coincidan" />
         ) : (
           grupos.map((g) => (
             <div key={g.nombre} className="crossbar-grupo">
               <span className="vx-eyebrow">{g.nombre}</span>
               {g.vars.map((v) => {
-                const grafico = selfTipo ? graficoDelPar(selfTipo, v.tipo) : null;
-                const bloqueada = sinCruce(v);
+                const motivo = bloqueada ? bloqueada(v) : null;
+                const extra = cola ? cola(v) : null;
                 return (
                   <button
                     key={v.name}
                     type="button"
-                    className={`crossbar-opcion${bloqueada ? " is-sin-cruce" : ""}`}
-                    aria-current={v.name === cruzar ? "true" : undefined}
-                    disabled={bloqueada}
-                    title={bloqueada ? LIMITE_ABIERTA : undefined}
+                    className={`crossbar-opcion${motivo ? " is-sin-cruce" : ""}`}
+                    aria-current={v.name === actual ? "true" : undefined}
+                    disabled={!!motivo}
+                    title={motivo ?? undefined}
                     onClick={() => onPick(v.name)}
                   >
                     <InsigniaTipo tipo={v.tipo} />
@@ -208,12 +228,7 @@ function CrossPanel({
                       <span>{v.label || v.name}</span>
                       <span className="vx-mono">{v.name}</span>
                     </span>
-                    {grafico && (
-                      <span className="crossbar-grafico">
-                        <ArrowRight size={12} aria-hidden />
-                        <span className="crossbar-grafico-texto">{grafico}</span>
-                      </span>
-                    )}
+                    {extra}
                   </button>
                 );
               })}
@@ -221,12 +236,7 @@ function CrossPanel({
           ))
         )}
       </div>
-      {hayLimite && (
-        <p className="crossbar-limite">
-          <Info size={14} aria-hidden />
-          <span>{LIMITE_ABIERTA}</span>
-        </p>
-      )}
+      {pie}
     </div>
   );
 }

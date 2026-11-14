@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ExploradorSeccion } from "../../../types";
 import AccionesDeLaLista from "../AccionesDeLaLista";
-import ListaDePreguntas from "../ListaDePreguntas";
+import ListaDePreguntas, { tramosConCorte } from "../ListaDePreguntas";
 import {
   calzaConLaBusqueda,
   conteoDeLasCoincidencias,
@@ -155,5 +155,32 @@ describe("render de la lista", () => {
     expect(encabezados()[2].getAttribute("aria-expanded")).toBe("false");
     montar("p9_miembros");
     expect(encabezados()[2].getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("un rótulo con barras parte después de la barra, no dentro de la palabra (V-19)", () => {
+    act(() =>
+      root.render(
+        <ListaDePreguntas
+          base="b"
+          secciones={[{ nombre: "General", variables: [{ name: "p8_8", label: "P8.8 Mis padres/cuidadores", tipo: "so", n_validos: 1, n_nulos: 0 }] }]}
+          elegida={null}
+          onElegir={vi.fn()}
+        />,
+      ),
+    );
+    const rotulo = host.querySelector(".vx-pregunta-fila > b")!;
+    expect(rotulo.textContent).toBe("P8.8 Mis padres/cuidadores");
+    expect(rotulo.querySelectorAll("wbr")).toHaveLength(1);
+    expect(Array.from(rotulo.querySelectorAll("span")).map((s) => s.textContent)).toEqual(["P8.8 Mis padres/", "cuidadores"]);
+  });
+});
+
+describe("cortes de rótulo", () => {
+  test("parte después de cada barra pegada a la palabra siguiente", () => {
+    expect(tramosConCorte("barrio/vecindario/comunidad?")).toEqual(["barrio/", "vecindario/", "comunidad?"]);
+    expect(tramosConCorte("Sin barras")).toEqual(["Sin barras"]);
+    expect(tramosConCorte("Uno / dos")).toEqual(["Uno / dos"]);
+    expect(tramosConCorte("termina/")).toEqual(["termina/"]);
+    expect(tramosConCorte("duracion_total_start_end")).toEqual(["duracion_", "total_", "start_", "end"]);
   });
 });

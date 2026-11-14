@@ -220,9 +220,9 @@ export default function ExplorarTab({
         if (cancel) return;
         setError((e as Error).message);
         // El CODIGO, no solo el mensaje: hay estados esperados que llegan como
-        // error HTTP —«todavia no hay data»— y merecen otra pantalla que una
+        // error HTTP —"todavia no hay data"— y merecen otra pantalla que una
         // averia. Sin esto, el unico dato disponible era el texto, que ademas
-        // arrastra el codigo pegado («… · E_NO_DATA_INST»).
+        // arrastra el codigo pegado ("… · E_NO_DATA_INST").
         setErrorCode(codigoDeError(e));
       })
       .finally(() => {
@@ -309,9 +309,9 @@ export default function ExplorarTab({
         if (cancel) return;
         setError((e as Error).message);
         // El CODIGO, no solo el mensaje: hay estados esperados que llegan como
-        // error HTTP —«todavia no hay data»— y merecen otra pantalla que una
+        // error HTTP —"todavia no hay data"— y merecen otra pantalla que una
         // averia. Sin esto, el unico dato disponible era el texto, que ademas
-        // arrastra el codigo pegado («… · E_NO_DATA_INST»).
+        // arrastra el codigo pegado ("… · E_NO_DATA_INST").
         setErrorCode(codigoDeError(e));
       })
       .finally(() => {
@@ -412,20 +412,29 @@ export default function ExplorarTab({
       })
     : null;
 
+  const nVariables = inv ? scopedInv?.n_variables ?? inv.n_variables : null;
+  const datosDeCabecera = cabeceraDeExplorar(
+    inv
+      ? {
+          preguntas: nVariables,
+          casos: uniVigente?.n_total ?? null,
+          casosTrasFiltro: uniVigente?.n_tras_filtro ?? null,
+          filtros: uniVigente?.filtros_aplicados ?? 0,
+          cruce: !!cruzar,
+        }
+      : null,
+  );
+  // La cifra cuenta las variables de la base (`n_variables`: también las de
+  // control, como la hora de inicio), no las preguntas del formulario que
+  // cuenta Carga: se rotula "variables", como el selector de cruce (V-15).
+  const cifrasDeCabecera = datosDeCabecera.cifras.map((c) =>
+    c.clave === "preguntas" ? { ...c, rotulo: nVariables === 1 ? "variable" : "variables" } : c,
+  );
   const cabecera = (
     <CabeceraDeTransicion
       pestana="explorar"
-      {...cabeceraDeExplorar(
-        inv
-          ? {
-              preguntas: scopedInv?.n_variables ?? inv.n_variables,
-              casos: uniVigente?.n_total ?? null,
-              casosTrasFiltro: uniVigente?.n_tras_filtro ?? null,
-              filtros: uniVigente?.filtros_aplicados ?? 0,
-              cruce: !!cruzar,
-            }
-          : null,
-      )}
+      {...datosDeCabecera}
+      cifras={cifrasDeCabecera}
       acciones={<FuenteToggle fuente={fuente} onChange={setFuente} finalizedAt={finalizedAt} />}
     />
   );
@@ -437,13 +446,13 @@ export default function ExplorarTab({
   );
 
   if (loading) return conCabecera(<ExplorarLoadingPanel />);
-  // **«Todavia no hay data» no es «no se pudo cargar».**
+  // **"Todavia no hay data" no es "no se pudo cargar".**
   //
   // El backend responde 409 `E_NO_DATA_INST` cuando el proyecto aun no tiene
   // base ni instrumento para esta pestaña, que es el estado NORMAL de un
   // estudio recien abierto. Caia en la rama de averia: visto en pantalla el
-  // 2026-08-23 sobre un proyecto sin cargar, «No se pudo cargar el explorador ·
-  // No hay data o instrumento cargado para esta base. · E_NO_DATA_INST».
+  // 2026-08-23 sobre un proyecto sin cargar, "No se pudo cargar el explorador ·
+  // No hay data o instrumento cargado para esta base. · E_NO_DATA_INST".
   //
   // Tres cosas mal a la vez: el titulo dice que algo fallo, el texto ensena un
   // codigo tecnico, y ninguno dice donde se resuelve. Un vacio esperado que
@@ -488,12 +497,15 @@ export default function ExplorarTab({
   const crossVar = cruzar ? flatVars.find((v) => v.name === cruzar) ?? null : null;
   const sufijoRepeat = selectedRepeatOption ? ` (${selectedRepeatOption.label})` : "";
   const frase = base ? fraseBase(base) : null;
+  // `cifrasClave` pone "responden" y "sin respuesta" en la tira cuando hay distribución y se conoce quién
+  // responde; en una numérica la tira lleva media y mediana en lugar de "sin respuesta", y la frase lo dice.
+  const tiraConRespuestas = !!dist && dist.tipo !== "num" && base?.responden != null;
   const lecturaForm = selected
     ? lecturaDelFormulario(catalogo.estado === "listo" ? catalogo.catalogo : null, selected.name, ficha?.relevant ?? null)
     : null;
   const condicion = lecturaForm?.aparece.tipo === "frase" ? fraseEnTexto(lecturaForm.aparece.piezas) : null;
 
-  // Con una recodificación (E8d), lo que «se aparta del total» es la diagonal: el panel no aporta.
+  // Con una recodificación (E8d), lo que "se aparta del total" es la diagonal: el panel no aporta.
   const esRecodificacion = !!(cruce?.tabla && cruce.tipo_x === "sm" && cruce.tipo_y === "sm" && recodificacion(cruce.tabla));
   const conLecturaDelCruce = !!crossVar && !!modelo && !esRecodificacion;
 
@@ -582,7 +594,7 @@ export default function ExplorarTab({
             ) : null
           }
           filtro={
-            <FiltroCascada secciones={scopedSections} filtros={filtros} onChange={setFiltros} baseNombre={baseNombre} incrustado />
+            <FiltroCascada secciones={scopedSections} filtros={filtros} onChange={setFiltros} baseNombre={baseNombre} fuente={fuente} />
           }
           cruce={
             selected ? (
@@ -613,10 +625,11 @@ export default function ExplorarTab({
         )}
         {!crossVar && <TiraCifras cifras={cifras} />}
         {grafico}
-        {!crossVar && frase && (
+        {!crossVar && frase && base && (
           <p className="vx-nota">
             Sin ponderar. Base: <strong>{frase.destacado}</strong>
-            {frase.resto}
+            {/* Con la tira de cifras a la vista, cuántos responden y cuántos no ya están arriba (V-16). */}
+            {tiraConRespuestas ? `${base.filtrado ? " con el filtro activo" : ""}.` : frase.resto}
           </p>
         )}
         {busy && <LoadingBlock variant="inline" label={busy} />}
@@ -653,8 +666,12 @@ export default function ExplorarTab({
   const mesa = (
     <MesaDePestana grupo="validacion/explorar" columnas={3} cabecera={cabecera}>
       {lista}
-      {centro}
-      {derecha}
+      {/* En la mesa ancha no existe (`display: contents`): el centro y la derecha son columnas. En la angosta
+          es la segunda columna y su único scroll, con la derecha debajo del centro (V-13). */}
+      <div className="vx-columna-pregunta">
+        {centro}
+        {derecha}
+      </div>
     </MesaDePestana>
   );
 
