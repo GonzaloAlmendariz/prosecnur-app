@@ -116,7 +116,7 @@ export const CALC_MUESTRA_UNIVERSIDAD_PESTANAS = {
     // estar en la sección Datos, no Marco». Marco decide qué entra; Datos es
     // donde se mira lo que hay.
     pestana("definicion", "def-explorador", "Explorador", "distribuciones de estudiantes y cursos-horario, variable a variable", Search, { targetId: "cmv2-local-def-explorador" }),
-    pestana("definicion", "def-historico", "Histórico", "base de un estudio anterior como referencia de asistencia", History, { targetId: "cmv2-local-def-historico" }),
+    pestana("definicion", "def-historico", "Histórico", "estudios anteriores como referencia de asistencia", History, { targetId: "cmv2-local-def-historico" }),
   ],
   marco: [
     pestana("marco", "marco-criterios-alumno", "Criterios del estudiante", "quién es elegible: formación, condición, edad, facultades y nivel", GraduationCap, { targetId: "cmv2-local-marco-criterios-alumno" }),

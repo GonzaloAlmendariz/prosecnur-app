@@ -4751,6 +4751,12 @@ export type CalcMuestraState = {
   estudio: CalcMuestraEstudio;
   aulas?: CalcMuestraAulasState;
   referencia_asistencia?: CalcMuestraReferenciaAsistencia | null;
+  /**
+   * ADR 0146: estudios anteriores (resumen) y la tasa por facultad del motor.
+   * Llega crudo: se lee con `normalizeCalcMuestraHistorico`
+   * (`api/calcMuestraHistorico.ts`), que cierra en falso.
+   */
+  historico?: unknown;
   reporte: CalcMuestraReporteMeta;
 };
 

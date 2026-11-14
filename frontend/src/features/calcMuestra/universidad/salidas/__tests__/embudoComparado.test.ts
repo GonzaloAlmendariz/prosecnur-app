@@ -86,7 +86,7 @@ describe("montaje en Coincidencia", () => {
 
   it("Coincidencia muestra el sello en modo lectura (la acción vive en Selección)", () => {
     expect(src).toContain('from "../aulas/CertificacionFacultadCard"');
-    expect(src).toMatch(/<CertificacionFacultadCard certificacion=\{certificacion\} referencia=\{referenciaAsistencia\} \/>/);
+    expect(src).toMatch(/<CertificacionFacultadCard certificacion=\{certificacion\} referencia=\{referenciaAsistencia\} anioReferencia=\{anio\} \/>/);
     // Sin onAgregarAula: el eco no ofrece la acción.
     expect(src).not.toMatch(/CertificacionFacultadCard[^/]*onAgregarAula/);
   });
@@ -94,7 +94,9 @@ describe("montaje en Coincidencia", () => {
   it("Coincidencia monta el embudo comparado con las fichas y el periodo", () => {
     expect(src).toContain('from "./EmbudoComparadoFacultades"');
     expect(src).toMatch(/<EmbudoComparadoFacultades[\s\S]*?fichas=\{fichas\}/);
-    expect(src).toMatch(/<EmbudoComparadoFacultades[\s\S]*?periodo=\{referencia\?\.periodo \?\? ""\}/);
+    // ADR 0146: el periodo es el año del estudio de referencia o, sin año, el que declara su base.
+    expect(src).toMatch(/<EmbudoComparadoFacultades[\s\S]*?periodo=\{periodoRef\}/);
+    expect(src).toMatch(/const periodoRef = anio != null \? String\(anio\) : referencia\?\.periodo \?\? ""/);
   });
 
   it("el montaje no está apagado con un guard constante", () => {

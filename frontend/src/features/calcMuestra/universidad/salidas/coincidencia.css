@@ -50,3 +50,10 @@
 .cmv2-coincidencia-grupo > .cmv2-ficha-card {
   margin-bottom: 0;
 }
+
+/* ADR 0146: qué rendimiento usa el cálculo, bajo el rótulo del resultado. */
+.cmv2-coincidencia-vigente {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}

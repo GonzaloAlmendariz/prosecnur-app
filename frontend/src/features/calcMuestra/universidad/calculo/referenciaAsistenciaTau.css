@@ -126,3 +126,10 @@
     border-left: 0;
   }
 }
+
+.cmv2-ref-tau-head .cmv2-ref-tau-vigente {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}

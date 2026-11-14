@@ -19,6 +19,7 @@ import { EmptyState } from "../../../../components/States";
 import { MargenPorFacultadCard } from "./MargenPorFacultadCard";
 import { EfectividadExplicadaCard } from "./EfectividadExplicadaCard";
 import { SustentoDimensionamientoCard } from "./SustentoDimensionamientoCard";
+import { useHistoricoStore } from "../historico/historicoStore";
 import { SexoPorFacultadCard } from "./SexoPorFacultadCard";
 import { EmbudoComparadoFacultades } from "../salidas/EmbudoComparadoFacultades";
 import type { FichaFacultad } from "../criterios/fichaFacultadModel";
@@ -61,6 +62,8 @@ export function AulasSolidezTab({
   /** Lleva al paso previo cuando la pestaña todavía no tiene datos. */
   onNavigate?: (section: string, tab?: string) => void;
 }) {
+  // ADR 0146: el rendimiento por facultad y el estudio de referencia los publica el motor.
+  const historico = useHistoricoStore((s) => s.historico);
   const {
     selection,
     selectionReady,
@@ -119,7 +122,7 @@ export function AulasSolidezTab({
       <div className="cmv2-solidez-acto" data-acto="2">
         <span className="cmv2-solidez-kicker">Paso 2. Qué se pidió: el margen y el sustento del dimensionamiento</span>
         <MargenPorFacultadCard filas={margenFilas} />
-        <SustentoDimensionamientoCard filas={margenFilas} referencia={referencia ?? null} />
+        <SustentoDimensionamientoCard filas={margenFilas} referencia={referencia ?? null} historico={historico} />
       </div>
 
       <div className="cmv2-solidez-acto" data-acto="3">

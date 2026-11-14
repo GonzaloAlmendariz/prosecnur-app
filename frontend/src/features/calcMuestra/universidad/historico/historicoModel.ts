@@ -1,0 +1,380 @@
+/**
+ * Lectura del histórico con varios estudios (ADR 0146), sin React.
+ *
+ * Todas las tasas por facultad salen del motor
+ * (`calc_muestra_historico_efectividad_por_facultad`): aquí solo se eligen,
+ * se ordenan y se rotulan. Rótulos del ADR 0146 punto 3: "Rendimiento" es
+ * efectivas entre elegibles; "Ajuste por facultad" es F, sin "%"; "Promedio de
+ * los estudios" y "Total del estudio" según el nivel. "Efectividad" no se usa.
+ */
+import type {
+  CalcMuestraHistorico,
+  CalcMuestraHistoricoEstudio,
+  CalcMuestraHistoricoFacultad,
+  CalcMuestraHistoricoModo,
+  CalcMuestraHistoricoUsa,
+} from "../../../../api/calcMuestraHistorico";
+import type { CalcMuestraReferenciaAsistencia } from "../../../../api/calcMuestra";
+import { enumerar } from "../../../../lib/enumerar";
+import { formatoConteoDe, SIN_CIFRA } from "../../../../lib/formatoNumero";
+
+export const ROTULO_MODO: Record<CalcMuestraHistoricoModo, string> = {
+  referencia: "La del estudio de referencia",
+  promedio: "Promedio de los estudios",
+  por_facultad: "Elegir por facultad",
+};
+
+/** Porcentaje con un decimal y espacio: "69.8 %". */
+export function pct(v: number | null | undefined): string {
+  return v == null || !Number.isFinite(v) ? SIN_CIFRA : `${(v * 100).toFixed(1)} %`;
+}
+
+/** F con dos decimales, sin "%": "1.06". */
+export function ajuste(v: number | null | undefined): string {
+  return v == null || !Number.isFinite(v) ? SIN_CIFRA : v.toFixed(2);
+}
+
+export function estudioDeReferencia(h: CalcMuestraHistorico | null | undefined): CalcMuestraHistoricoEstudio | null {
+  if (!h || !h.referencia_id) return null;
+  return h.estudios.find((e) => e.id === h.referencia_id) ?? null;
+}
+
+/** Nombre del estudio con su año entre paréntesis si el nombre no lo trae. */
+export function etiquetaEstudio(e: Pick<CalcMuestraHistoricoEstudio, "nombre" | "anio">): string {
+  if (e.anio == null || e.nombre.includes(String(e.anio))) return e.nombre;
+  return `${e.nombre} (${e.anio})`;
+}
+
+/** Cabecera de la columna de un estudio en el panel por facultad: el año, o el nombre si no lo hay. */
+export function etiquetaColumna(e: Pick<CalcMuestraHistoricoEstudio, "nombre" | "anio">): string {
+  return e.anio != null ? String(e.anio) : e.nombre;
+}
+
+/** Estudios del más reciente al más antiguo; los sin año al final, en su orden de carga. */
+export function estudiosPorAnio(h: CalcMuestraHistorico): CalcMuestraHistoricoEstudio[] {
+  return h.estudios
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => {
+      if (a.e.anio == null && b.e.anio == null) return a.i - b.i;
+      if (a.e.anio == null) return 1;
+      if (b.e.anio == null) return -1;
+      return b.e.anio - a.e.anio || a.i - b.i;
+    })
+    .map(({ e }) => e);
+}
+
+/** "2023 a 2025", "2025" o `null` si ningún estudio declara año. */
+export function rangoAnios(estudios: ReadonlyArray<Pick<CalcMuestraHistoricoEstudio, "anio">>): string | null {
+  const anios = estudios.map((e) => e.anio).filter((a): a is number => a != null);
+  if (!anios.length) return null;
+  const min = Math.min(...anios);
+  const max = Math.max(...anios);
+  return min === max ? String(min) : `${min} a ${max}`;
+}
+
+/**
+ * Rendimiento de los estudios que entran al promedio, al nivel del estudio:
+ * Σ efectivas / Σ elegibles de los "Total del estudio" con el mismo
+ * denominador que la referencia (ADR 0146 punto 7). Es una razón de sumas, no
+ * la media de las tasas. `null` sin estudios o sin elegibles.
+ */
+export function rendimientoDelPromedio(
+  h: CalcMuestraHistorico | null | undefined,
+): { tasa: number; efectivas: number; elegibles: number; estudios: number } | null {
+  const ref = estudioDeReferencia(h);
+  if (!h || !ref) return null;
+  const entran = h.estudios.filter((e) => e.denominador === ref.denominador && e.aulas_aplicadas > 0);
+  const efectivas = entran.reduce((s, e) => s + e.total_estudio.efectivas, 0);
+  const elegibles = entran.reduce((s, e) => s + e.total_estudio.elegibles, 0);
+  if (!(elegibles > 0)) return null;
+  return { tasa: efectivas / elegibles, efectivas, elegibles, estudios: entran.length };
+}
+
+/**
+ * Año del estudio de referencia: el declarado en el histórico o, sin
+ * histórico, el que traiga el periodo de la copia de referencia. Nunca se
+ * inventa: sin año, `null`.
+ */
+export function anioDeReferencia(
+  h: CalcMuestraHistorico | null | undefined,
+  referencia: CalcMuestraReferenciaAsistencia | null | undefined,
+): number | null {
+  const ref = estudioDeReferencia(h);
+  if (ref?.anio != null) return ref.anio;
+  const periodo = referencia?.estudio?.periodo ?? "";
+  const hit = /(?:19|20)\d{2}/.exec(periodo);
+  return hit ? Number(hit[0]) : null;
+}
+
+/** Qué rendimiento usa hoy el cálculo, en una línea. */
+export function textoRendimientoVigente(h: CalcMuestraHistorico | null | undefined): string | null {
+  const ref = estudioDeReferencia(h);
+  if (!h || !ref) return null;
+  switch (h.efectividad_modo) {
+    case "referencia":
+      return `${ROTULO_MODO.referencia}: ${etiquetaEstudio(ref)}`;
+    case "promedio": {
+      const n = h.efectividad_por_facultad?.estudios_en_uso.length ?? h.estudios.length;
+      return `${ROTULO_MODO.promedio} (${formatoConteoDe(n, "estudio")})`;
+    }
+    case "por_facultad":
+      return `Elegido por facultad; las facultades sin elección usan ${etiquetaEstudio(ref)}`;
+  }
+}
+
+/** Por qué no se pudo quitar un estudio (409 E_CALC_MUESTRA_HISTORICO_REFERENCIA_EN_USO). */
+export function textoQuitarBloqueado(
+  details: Record<string, unknown> | null | undefined,
+  h: CalcMuestraHistorico | null | undefined,
+): string {
+  const motivo = typeof details?.motivo === "string" ? details.motivo : Array.isArray(details?.motivo) ? String(details?.motivo[0]) : "";
+  if (motivo === "elegido_por_facultad") {
+    const claves = (Array.isArray(details?.facultades) ? details.facultades : [details?.facultades])
+      .map((c) => (Array.isArray(c) ? c[0] : c))
+      .filter((c): c is string => typeof c === "string" && c.trim() !== "");
+    const todas = [
+      ...(h?.efectividad_por_facultad?.facultades ?? []),
+      ...(h?.efectividad_por_facultad?.no_emparejadas ?? []),
+    ];
+    const nombres = claves.map((c) => todas.find((f) => f.clave === c)?.facultad ?? c);
+    return nombres.length
+      ? `No se puede quitar: el cálculo usa este estudio en ${enumerar(nombres)}. Elige otro estudio para ${nombres.length > 1 ? "esas facultades" : "esa facultad"} y vuelve a intentarlo.`
+      : "No se puede quitar: el cálculo usa este estudio en algunas facultades. Elige otro estudio para ellas y vuelve a intentarlo.";
+  }
+  return "No se puede quitar: es el estudio de referencia. Marca otro estudio como referencia y vuelve a intentarlo.";
+}
+
+const MOTIVO_SIN_AJUSTE: Record<string, (kMin: number, k: number) => string> = {
+  k_insuficiente: (kMin, k) => `1, con ${formatoConteoDe(k, "aula")} de ${kMin}`,
+  fuera_de_rango: () => "1, fuera de rango",
+  sin_aulas: () => "1, sin aulas",
+  sin_estudios: () => "1, sin estudios",
+  denominador_distinto: () => "1, otro denominador",
+};
+
+/** El marco declara la tasa a mano: el motor lo dice con `declarado` o, desde la ronda 4, con `motivo = "declarado"`. */
+function esDeclarado(usa: CalcMuestraHistoricoUsa): boolean {
+  return usa.declarado || usa.motivo === "declarado";
+}
+
+/** Sin un motivo propio del histórico (k insuficiente, fuera de rango…): el F es el que daría. */
+function sinOtroMotivo(usa: CalcMuestraHistoricoUsa): boolean {
+  return !usa.motivo || usa.motivo === "declarado";
+}
+
+/** Texto de la celda "Ajuste por facultad". */
+export function textoAjuste(usa: CalcMuestraHistoricoUsa, kMinimo: number): string {
+  // Con el sello declarado a mano el motor manda `aplicado = FALSE` y
+  // `declarado = TRUE`; sin otro motivo, la cifra es lo que daría el histórico.
+  if (usa.aplicado || (esDeclarado(usa) && sinOtroMotivo(usa))) return ajuste(usa.multiplicador);
+  const f = usa.motivo ? MOTIVO_SIN_AJUSTE[usa.motivo] : undefined;
+  return f ? f(kMinimo, usa.k) : "1";
+}
+
+/** Estudios que tienen aulas aplicadas de esa facultad: los únicos elegibles para ella. */
+export function estudiosConFacultad(f: CalcMuestraHistoricoFacultad): string[] {
+  return f.por_estudio.filter((c) => c.k > 0).map((c) => c.estudio_id);
+}
+
+/** Estudio que usa hoy una facultad en modo "por_facultad" (el elegido o la referencia). */
+export function estudioElegido(h: CalcMuestraHistorico, f: CalcMuestraHistoricoFacultad): string | null {
+  const elegido = h.eleccion_por_facultad.find((e) => e.facultad_clave === f.clave)?.estudio_id;
+  return elegido ?? f.usa.estudios[0] ?? h.referencia_id;
+}
+
+/**
+ * La elección completa que se manda al motor al cambiar una facultad: conserva
+ * las demás y reemplaza (o agrega) la de esa clave.
+ */
+export function eleccionCon(
+  h: CalcMuestraHistorico,
+  clave: string,
+  estudioId: string,
+): Array<{ facultad_clave: string; estudio_id: string }> {
+  const resto = h.eleccion_por_facultad
+    .filter((e) => e.facultad_clave !== clave)
+    .map((e) => ({ facultad_clave: e.facultad_clave, estudio_id: e.estudio_id }));
+  return [...resto, { facultad_clave: clave, estudio_id: estudioId }];
+}
+
+/** Clave de facultad tolerante a tildes y puntuación (la misma del resto de aulas). */
+export function claveFacultadLibre(x: unknown): string {
+  return String(x ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/**
+ * Rendimiento que entra al cálculo por facultad, tal como lo publica el motor
+ * (`usa.tasa` sobre los estudios del modo vigente), solo donde el ajuste se
+ * aplica (k ≥ k mínimo). Indexado por la clave libre de la etiqueta y por la
+ * clave del motor, para cruzar con los estratos.
+ */
+export function rendimientoVigentePorFacultad(
+  h: CalcMuestraHistorico | null | undefined,
+): Map<string, { tasa: number; k: number }> {
+  const out = new Map<string, { tasa: number; k: number }>();
+  for (const f of h?.efectividad_por_facultad?.facultades ?? []) {
+    // Con el sello declarado el motor no lo aplica, pero el rendimiento
+    // observado sigue siendo el mismo dato (k suficiente y sin otro motivo).
+    const usable = f.usa.aplicado || (esDeclarado(f.usa) && sinOtroMotivo(f.usa));
+    if (!usable || f.usa.tasa == null) continue;
+    const v = { tasa: f.usa.tasa, k: f.usa.k };
+    out.set(claveFacultadLibre(f.facultad), v);
+    out.set(claveFacultadLibre(f.clave), v);
+  }
+  return out;
+}
+
+/** Advertencias que el panel lista: las que cambian una cifra o excluyen un estudio. */
+const TIPOS_VISIBLES = new Set([
+  "k_insuficiente",
+  "multiplicador_fuera_de_rango",
+  "denominador_distinto",
+  "estudio_sin_aulas_utilizables",
+  "cadenas_sin_numero",
+  "aulas_sin_facultad",
+  "equivalencia_division",
+]);
+
+export function advertenciasVisibles(h: CalcMuestraHistorico | null | undefined): Array<{ clave: string; texto: string }> {
+  const ef = h?.efectividad_por_facultad;
+  if (!h || !ef) return [];
+  const nombre = (id: string | null) => {
+    const e = id ? h.estudios.find((x) => x.id === id) : null;
+    return e ? etiquetaEstudio(e) : null;
+  };
+  const vistos = new Set<string>();
+  const out: Array<{ clave: string; texto: string }> = [];
+  for (const a of ef.advertencias) {
+    if (!TIPOS_VISIBLES.has(a.tipo)) continue;
+    const estudio = nombre(a.estudio_id);
+    const sujeto = a.facultad && estudio ? `${a.facultad} en ${estudio}` : a.facultad ?? estudio;
+    const texto = sujeto ? `${sujeto}: ${a.mensaje}` : a.mensaje;
+    if (vistos.has(texto)) continue;
+    vistos.add(texto);
+    const orden = out.length;
+    out.push({ clave: [a.tipo, a.estudio_id ?? "", a.clave ?? "", orden].join("-"), texto });
+  }
+  return out;
+}
+
+/**
+ * De dónde sale el rendimiento por facultad que usa el cálculo, para cerrar
+ * una frase ("rindió 52.0 % en 2025"). Con año del estudio de referencia lo
+ * nombra; sin año no inventa uno.
+ */
+export function fuenteDelRendimiento(
+  h: CalcMuestraHistorico | null | undefined,
+  referencia: CalcMuestraReferenciaAsistencia | null | undefined,
+): string {
+  const modo = h?.efectividad_modo ?? "referencia";
+  if (modo === "promedio") return "en el promedio de los estudios anteriores";
+  if (modo === "por_facultad") return "en el estudio elegido para esa facultad";
+  const anio = anioDeReferencia(h, referencia);
+  return anio != null ? `en ${anio}` : "en el estudio de referencia";
+}
+
+/**
+ * Aviso del sello del marco frente al histórico, con su causa. `null` cuando
+ * el marco ya usa el histórico vigente o no hay marco.
+ */
+export function avisoDelSello(
+  sello: CalcMuestraHistorico["sello"] | null | undefined,
+): { tono: "warn" | "info"; texto: string; reconstruir: boolean } | null {
+  if (!sello) return null;
+  if (sello.declaracion === "sello_anterior") {
+    return {
+      tono: "warn",
+      texto: "El marco se construyó con un estudio de referencia anterior; reconstrúyelo para usar el vigente.",
+      reconstruir: true,
+    };
+  }
+  if (sello.declaracion === "tasa_unica") {
+    return {
+      tono: "info",
+      texto: sello.tasa_unica != null
+        ? `El marco usa una sola tasa para todas las facultades (${pct(sello.tasa_unica)}), declarada a mano.`
+        : "El marco usa una sola tasa para todas las facultades, declarada a mano.",
+      reconstruir: false,
+    };
+  }
+  if (sello.declaracion === "por_facultad" || sello.estado === "declarado") {
+    return { tono: "info", texto: "El marco usa un ajuste por facultad declarado a mano.", reconstruir: false };
+  }
+  if (sello.estado === "desfasado") {
+    return {
+      tono: "warn",
+      texto: "El marco se construyó con otro rendimiento histórico. Reconstruye el marco para que rija el de ahora; lo ya seleccionado no cambia, el cambio rige desde la próxima construcción.",
+      reconstruir: true,
+    };
+  }
+  return null;
+}
+
+/**
+ * ¿La columna "Ajuste por facultad" muestra lo que el cálculo aplica o solo lo
+ * que daría el histórico? Con el sello declarado a mano el motor no aplica el
+ * histórico (`usa.aplicado = FALSE` en todas las facultades).
+ */
+export function ajusteSoloReferencial(h: CalcMuestraHistorico | null | undefined): boolean {
+  if (!h) return false;
+  // El motor marca todas las facultades (`declarado = TRUE`, `aplicado = FALSE`)
+  // cuando el sello tiene cualquier declaración, también "sello_anterior".
+  if (h.sello?.declaracion != null || h.sello?.estado === "declarado") return true;
+  const facs = h.efectividad_por_facultad?.facultades ?? [];
+  return facs.length > 0 && facs.every((f) => esDeclarado(f.usa) && !f.usa.aplicado);
+}
+
+/**
+ * Estado de la pestaña Histórico, por su contenido (no por el archivo de
+ * Fuentes): "ready" con al menos un estudio y el marco al día con él;
+ * "working" si no hay estudio cargado (es opcional: no bloquea nada) o si el
+ * marco se construyó con otro rendimiento y falta reconstruirlo.
+ */
+export function estadoPestanaHistorico(
+  h: CalcMuestraHistorico | null | undefined,
+  referenciaEnFuentes: boolean,
+): "ready" | "working" {
+  const hayEstudios = (h?.estudios.length ?? 0) > 0 || referenciaEnFuentes;
+  if (!hayEstudios) return "working";
+  if (h?.sello?.estado === "desfasado" || h?.sello?.declaracion === "sello_anterior") return "working";
+  return "ready";
+}
+
+/**
+ * Encabezados y cifra de "Usa" según el sello del marco. Con una tasa única
+ * declarada, todas las facultades usan esa tasa. Con un ajuste por facultad
+ * declarado o un sello anterior, el histórico no rige: las columnas dicen lo
+ * que daría, no lo que usa el cálculo.
+ */
+export function columnasQueRigen(h: CalcMuestraHistorico | null | undefined): {
+  usa: string;
+  ajuste: string;
+  usaDe: (f: CalcMuestraHistoricoFacultad) => number | null;
+} {
+  const decl = h?.sello?.declaracion ?? null;
+  if (decl === "tasa_unica") {
+    const tasa = h?.sello?.tasa_unica ?? null;
+    return { usa: "Usa", ajuste: "Ajuste que daría el histórico", usaDe: () => tasa };
+  }
+  if (decl === "por_facultad" || decl === "sello_anterior" || ajusteSoloReferencial(h)) {
+    return { usa: "Daría el histórico", ajuste: "Ajuste que daría el histórico", usaDe: (f) => f.usa.tasa };
+  }
+  return { usa: "Usa", ajuste: "Ajuste por facultad", usaDe: (f) => f.usa.tasa };
+}
+
+/**
+ * Rendimiento por facultad para el sustento del dimensionamiento: solo si el
+ * marco usa hoy el histórico (sello vigente, sin nada declarado a mano). Si no,
+ * `null` y la columna referencial no se muestra.
+ */
+export function rendimientoParaSustento(
+  h: CalcMuestraHistorico | null | undefined,
+): Map<string, { tasa: number; k: number }> | null {
+  if (!h || h.sello?.estado !== "vigente" || h.sello.declaracion != null) return null;
+  return rendimientoVigentePorFacultad(h);
+}

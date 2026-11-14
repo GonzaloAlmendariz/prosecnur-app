@@ -24,6 +24,7 @@ import { hasUsefulResult } from "../shared/study";
 import { FormulaLatex } from "../ui";
 import { CampoNumero, SwapValor, ltxInt, ltxNum } from "./calculoUi";
 import { ReferenciaAsistenciaTau } from "./ReferenciaAsistenciaTau";
+import { useHistoricoStore } from "../historico/historicoStore";
 import {
   CampanaZ,
   CurvaP,
@@ -62,6 +63,8 @@ export function CalculoDisenoTab({
   calculando: boolean;
   referenciaAsistencia?: CalcMuestraReferenciaAsistencia | null;
 }) {
+  // ADR 0146: el rendimiento por facultad y el estudio de referencia los publica el motor.
+  const historico = useHistoricoStore((s) => s.historico);
   const [draftTotal, setDraftTotal] = useState<ParamPatch>({});
   const [draftFaculty, setDraftFaculty] = useState<ParamPatch>({});
   // p por facultad: override por id de estrato. Vacío NO es la p global: cae a
@@ -327,7 +330,7 @@ export function CalculoDisenoTab({
                   ≈{fmtInt(Math.ceil(100 / Math.max(tau, 0.01)))} por curso-horario. La sobremuestra
                   (universidad {fmtPct(oversampleT)}) es colchón adicional, no reemplazo.
                 </p>
-                <ReferenciaAsistenciaTau tauActual={tau} referencia={referenciaAsistencia} />
+                <ReferenciaAsistenciaTau tauActual={tau} referencia={referenciaAsistencia} historico={historico} />
               </>
             }
           />

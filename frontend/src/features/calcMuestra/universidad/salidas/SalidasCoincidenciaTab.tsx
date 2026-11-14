@@ -29,6 +29,14 @@ import { FichaPorFacultadCard } from "../criterios/FichaPorFacultadCard";
 import type { FichaFacultad } from "../criterios/fichaFacultadModel";
 import "./coincidencia.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico";
+import { useHistoricoStore } from "../historico/historicoStore";
+import {
+  anioDeReferencia,
+  estudioDeReferencia,
+  etiquetaEstudio,
+  textoRendimientoVigente,
+} from "../historico/historicoModel";
 
 export function SalidasCoincidenciaTab({
   criteriosGenerales,
@@ -38,6 +46,7 @@ export function SalidasCoincidenciaTab({
   certificacion = null,
   referenciaAsistencia = null,
   seleccion = null,
+  historico,
 }: {
   criteriosGenerales: CriterioGeneralFila[];
   criteriosMarco: CriterioGeneralFila[];
@@ -50,7 +59,17 @@ export function SalidasCoincidenciaTab({
   certificacion?: CalcMuestraCertificacionFacultad | null;
   /** La selección vigente: alimenta «la selección nueva contra lo aplicado». */
   seleccion?: CalcMuestraAulasSelection | null;
+  /** ADR 0146: estudio de referencia y modo de la tasa. Sin prop, el del store. */
+  historico?: CalcMuestraHistorico | null;
 }) {
+  const historicoDelStore = useHistoricoStore((s) => s.historico);
+  const h = historico === undefined ? historicoDelStore : historico;
+  const estudioRef = estudioDeReferencia(h);
+  const anio = anioDeReferencia(h, referenciaAsistencia);
+  // La columna del estudio anterior se rotula con el año del estudio de
+  // referencia; sin año, con el periodo que declara su base (nunca uno fijo).
+  const periodoRef = anio != null ? String(anio) : referencia?.periodo ?? "";
+  const vigente = textoRendimientoVigente(h);
   // ¿Las tres tarjetas del grupo del resultado van a devolver null? Se calcula
   // con las MISMAS condiciones con que ellas se rinden —fichas para el embudo,
   // filas para la certificación, selección para el rendimiento comparado— en
@@ -95,7 +114,9 @@ export function SalidasCoincidenciaTab({
           medían como capacidad ociosa el interlineado y el borde de su
           última tarjeta (3.8 y 11 px) y dejaban el gate en rojo. */}
       <div className="cmv2-coincidencia-grupo" aria-label="El método" data-qa-geometry-group="calc-muestra/salidas-coincidencia-metodo" data-qa-geometry-contract="intrinsic">
-        <h3 className="cmv2-coincidencia-rotulo">El método, contra el estudio anterior</h3>
+        <h3 className="cmv2-coincidencia-rotulo">
+          {estudioRef ? `El método, contra ${etiquetaEstudio(estudioRef)}` : "El método, contra el estudio anterior"}
+        </h3>
         <CriteriosGeneralesCard filas={criteriosGenerales} referencia={referencia} />
         {/* Los criterios del MARCO, que son los que deciden qué aulas entran.
             La tarjeta de arriba compara el DISEÑO; esto es el método. */}
@@ -108,6 +129,9 @@ export function SalidasCoincidenciaTab({
       </div>
       <div className="cmv2-coincidencia-grupo" aria-label="El resultado" data-qa-geometry-member>
         <h3 className="cmv2-coincidencia-rotulo">Lo que produce la selección</h3>
+        {vigente && !grupoResultadoVacio ? (
+          <p className="cmv2-coincidencia-vigente">Rendimiento que usa el cálculo: {vigente}</p>
+        ) : null}
         {/* Medido en vivo con un proyecto sin selección: las tres tarjetas de
             abajo devuelven null y el grupo quedaba en 13 px de alto — un
             rótulo que anuncia contenido seguido de nada. Un vacío se declara,
@@ -122,22 +146,22 @@ export function SalidasCoincidenciaTab({
         {/* El gráfico que faltaba: las quince facultades, hoy contra 2025, a la
             misma escala y paso por paso. Va antes de las fichas porque es el
             vistazo; la ficha es el detalle de una facultad. */}
-        <EmbudoComparadoFacultades fichas={fichas} periodo={referencia?.periodo ?? ""} />
+        <EmbudoComparadoFacultades fichas={fichas} periodo={periodoRef} />
         {/* La garantía de la selección vigente cierra el relato: coincide con
             2025 Y cumple sus propias metas. Solo lectura — la acción «+1 aula»
             vive en Selección, donde se decide. */}
-        <CertificacionFacultadCard certificacion={certificacion} referencia={referenciaAsistencia} />
+        <CertificacionFacultadCard certificacion={certificacion} referencia={referenciaAsistencia} anioReferencia={anio} />
         {/* El rendimiento comparado: lo que la selección nueva ESPERA (con las
             tasas del año anterior) contra lo que el año anterior LOGRÓ. */}
         <SeleccionComparadaCard
           seleccion={seleccion}
           referencia={referenciaAsistencia}
-          periodo={referencia?.periodo ?? ""}
+          periodo={periodoRef}
         />
       </div>
       <div className="cmv2-coincidencia-grupo" aria-label="El detalle por facultad" data-qa-geometry-member>
         <h3 className="cmv2-coincidencia-rotulo">El detalle, facultad por facultad</h3>
-        <FichaPorFacultadCard fichas={fichas} periodo={referencia?.periodo ?? ""} />
+        <FichaPorFacultadCard fichas={fichas} periodo={periodoRef} />
       </div>
     </section>
   );

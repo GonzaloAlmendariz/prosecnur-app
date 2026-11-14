@@ -10,6 +10,8 @@
  */
 import { fmtInt } from "../../sharedCore";
 import type { CalcMuestraTauReseteado } from "../../../../api/calcMuestra";
+import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico";
+import { estudioDeReferencia, etiquetaEstudio, textoRendimientoVigente } from "../historico/historicoModel";
 import {
   efectividadDesactualizada,
   fuenteConstruida,
@@ -29,6 +31,7 @@ export function FuenteEfectividadCard({
   onReconstruir,
   manuales = 0,
   reseteados = [],
+  historico = null,
 }: {
   /** `aulas_config.efectividad` del estudio. */
   efectividad: unknown;
@@ -47,7 +50,13 @@ export function FuenteEfectividadCard({
   manuales?: number;
   /** `resultado.tau_reseteados` del componente activo. */
   reseteados?: CalcMuestraTauReseteado[];
+  /** ADR 0146: estudios anteriores y modo de la tasa. */
+  historico?: CalcMuestraHistorico | null;
 }) {
+  const h = historico;
+  const estudioRef = estudioDeReferencia(h);
+  const vigenteHistorico = textoRendimientoVigente(h);
+  const selloDesfasado = h?.sello?.estado === "desfasado";
   const declarada = fuenteDeclarada(efectividad);
   const construida = fuenteConstruida(aulaFrame);
   const pendiente = efectividadDesactualizada(efectividad, aulaFrame);
@@ -67,7 +76,9 @@ export function FuenteEfectividadCard({
           {declarada.tipo === "tau_global"
             ? "tasa única declarada por el estudio"
             : declarada.tipo === "historico"
-              ? `histórico propio del estudio${declarada.periodo ? `, ${declarada.periodo}` : ""}`
+              ? estudioRef
+                ? `estudio de referencia: ${etiquetaEstudio(estudioRef)}`
+                : `histórico propio del estudio${declarada.periodo ? `, ${declarada.periodo}` : ""}`
               : "calibración de un estudio anterior"}
         </span>
       </header>
@@ -91,7 +102,8 @@ export function FuenteEfectividadCard({
         </p>
       ) : declarada.tipo === "historico" ? (
         <p className="cmv2-tasafac-regla">
-          La tasa sale de lo que rindieron las aulas aplicadas en el histórico del estudio.
+          La tasa sale de lo que rindieron las aulas aplicadas en los estudios anteriores.
+          {vigenteHistorico ? <> Rendimiento que usa el cálculo: <b>{vigenteHistorico}</b>.</> : null}
         </p>
       ) : (
         <p className="cmv2-tasafac-regla">
@@ -127,6 +139,13 @@ export function FuenteEfectividadCard({
         </p>
       )}
 
+      {selloDesfasado && !pendiente && declarada.tipo !== "tau_global" && (
+        <p className="cmv2-tasafac-falta" role="status">
+          <b>Pendiente de aplicar.</b> El histórico cambió después de construir el marco; reconstrúyelo
+          para que rija. Lo ya seleccionado no cambia.
+        </p>
+      )}
+
       {difiereDelDiseno && (
         <p className="cmv2-tasafac-falta" role="status">
           {/* Una sola caja: el aviso es flex con separación y cada nodo suelto
@@ -151,7 +170,7 @@ export function FuenteEfectividadCard({
               : `Usar la tasa del Diseño (${pct(tauDiseno)}) para todas`}
           </button>
         )}
-        {pendiente && !difiereDelDiseno && (
+        {(pendiente || (selloDesfasado && declarada.tipo !== "tau_global")) && !difiereDelDiseno && (
           <button
             type="button"
             className="cmv2-tasafac-ir"

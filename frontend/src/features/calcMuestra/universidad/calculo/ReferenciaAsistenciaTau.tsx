@@ -1,5 +1,7 @@
 import { History } from "lucide-react";
 import type { CalcMuestraReferenciaAsistencia } from "../../../../api/calcMuestra";
+import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico";
+import { anioDeReferencia, estudioDeReferencia, textoRendimientoVigente } from "../historico/historicoModel";
 import "./referenciaAsistenciaTau.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 
@@ -21,10 +23,17 @@ function fmtInterval(low: number | null, high: number | null): string {
 export function ReferenciaAsistenciaTau({
   tauActual,
   referencia,
+  historico = null,
 }: {
   tauActual: number;
   referencia: CalcMuestraReferenciaAsistencia | null;
+  /** ADR 0146: qué rendimiento usa el cálculo y cuál es el estudio de referencia. */
+  historico?: CalcMuestraHistorico | null;
 }) {
+  const h = historico;
+  const estudioRef = estudioDeReferencia(h);
+  const anio = anioDeReferencia(h, referencia);
+  const vigente = textoRendimientoVigente(h);
   const hayDegradacion = referencia?.dimensiones.some((dimension) =>
     dimension.filas.some((celda) => celda.fuente_publicada === "global"),
   ) ?? false;
@@ -47,9 +56,10 @@ export function ReferenciaAsistenciaTau({
       ) : (
         <>
           <header className="cmv2-ref-tau-head" data-qa-geometry-member>
-            <span>Estudio histórico externo</span>
-            <strong>{referencia.estudio.label}</strong>
-            <small>{referencia.estudio.periodo}</small>
+            <span>Estudio de referencia</span>
+            <strong>{estudioRef?.nombre ?? referencia.estudio.label}</strong>
+            <small>{anio != null ? String(anio) : referencia.estudio.periodo}</small>
+            {vigente ? <p className="cmv2-ref-tau-vigente">Rendimiento que usa el cálculo: {vigente}</p> : null}
           </header>
 
           <div className="cmv2-ref-tau-comparison" data-qa-geometry-member>
@@ -62,7 +72,7 @@ export function ReferenciaAsistenciaTau({
               <strong>{fmtRate(tauActual)}</strong>
             </div>
             <div>
-              <span>Producto de referencia</span>
+              <span>Rendimiento del estudio de referencia</span>
               <strong>{fmtRate(referencia.cadena.rendimiento.tasa)}</strong>
             </div>
           </div>

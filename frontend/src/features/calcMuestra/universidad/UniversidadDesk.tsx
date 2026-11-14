@@ -48,6 +48,7 @@ import { DefBasesTab, DefConsistenciaTab, DefEstudioTab, DefVariablesTab } from 
 import { AlumnosPorChMarcoTab, CursosHorarioMarcoTab, MarcoAulasTab, MarcoPoblacionTab } from "./marco";
 import { ExploradorBasesTab } from "./definicion/ExploradorBasesTab";
 import { DefHistoricoTab } from "./definicion/DefHistoricoTab";
+import { useHistoricoStore, useHistoricoVigente } from "./historico/historicoStore";
 import { applyAlumnosPorChDecision } from "./marco/alumnosPorChDecisionHandoff";
 import { CriteriosMarcoTab } from "./criterios";
 import { type CriterioGeneralFila } from "./criterios/CriteriosGeneralesCard";
@@ -108,10 +109,10 @@ const ROTULO_SECCION: Record<string, string> = {
 export function UniversidadDesk({
   estudio,
   workspace,
-  aulasState,
+  aulasState: aulasStatePagina,
   aulasStateComprobado = true,
   motorPideRefirmarAlumnosCh = false,
-  referenciaAsistencia,
+  referenciaAsistencia: referenciaPagina,
   motor,
   busy,
   activeSection,
@@ -203,6 +204,10 @@ export function UniversidadDesk({
    *  en la ficha del estudio: aulas no tenía salida a otro tipo. */
   onCambiarTipo?: () => void;
 }) {
+  // ADR 0146: tras cambiar el histórico, la referencia y el estado de aulas
+  // vigentes son los de la respuesta, hasta que la página traiga otros.
+  const { referencia: referenciaAsistencia, aulas: aulasState } = useHistoricoVigente(referenciaPagina, aulasStatePagina);
+  const historicoVigente = useHistoricoStore((s) => s.historico);
   const baseWorkspace = useMemo(
     () => workspace.frame_mode === "opinion_universitaria"
       ? workspace
@@ -339,6 +344,7 @@ export function UniversidadDesk({
     estudio,
     workspace: syncedWorkspace,
     aulasState,
+    historico: historicoVigente,
   }) ?? [];
   const selectedLocalTab = localTabs.some((tab) => tab.id === activeLocalTab)
     ? activeLocalTab
@@ -821,6 +827,8 @@ export function UniversidadDesk({
                 aulasState={aulasState}
                 referencia={referenciaAsistencia}
                 onNavigate={onNavigate}
+                onReconstruir={() => void onSourceBuild(syncedWorkspace)}
+                puedeReconstruir={puedeReconstruirMarco && !busy}
               />
             </div>}
             {showLocalTab("def-variables") && <div id="cmv2-local-def-variables" className="cmv2-definition-stack">
@@ -1058,6 +1066,7 @@ export function UniversidadDesk({
                   onReconstruir={() => void onSourceBuild(syncedWorkspace)}
                   manuales={contarTauManuales(compActivo?.marco?.estratos)}
                   reseteados={tauReseteados(compActivo?.resultado?.tau_reseteados)}
+                  historico={historicoVigente}
                 />
                 <TasaEfectividadFacultadCard
                   tasasRaw={(aulasState?.frame as Record<string, unknown> | undefined)?.tasas_efectividad_facultad}

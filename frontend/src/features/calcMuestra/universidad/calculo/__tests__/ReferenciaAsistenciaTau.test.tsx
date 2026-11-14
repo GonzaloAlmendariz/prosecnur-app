@@ -148,9 +148,9 @@ describe("ReferenciaAsistenciaTau", () => {
     // su nombre.
     expect(html).toContain("Tasa de la facultad, vigente");
     expect(html).toContain("72.0%");
-    expect(html).toContain("Producto de referencia");
+    expect(html).toContain("Rendimiento del estudio de referencia");
     expect(html).toContain("47.0%");
-    expect(html).toContain("Estudio histórico externo");
+    expect(html).toContain("Estudio de referencia");
     for (const label of ["Asistencia", "Apertura", "Efectividad"]) {
       expect(html).toContain(label);
     }

@@ -12,20 +12,33 @@ import type {
   CalcMuestraAulasEstrato,
   CalcMuestraReferenciaAsistencia,
 } from "../../../../api/calcMuestra";
+import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico";
 import { fmtInt } from "../../sharedCore";
 import { construirSustento } from "./sustentoDimensionamientoModel";
+import { fuenteDelRendimiento, rendimientoParaSustento } from "../historico/historicoModel";
 import "../shared/tablas.css";
 import "./sustentoDimensionamiento.css";
 
 export function SustentoDimensionamientoCard({
   filas,
   referencia = null,
+  historico = null,
 }: {
   filas: CalcMuestraAulasEstrato[] | null;
-  /** El estudio anterior, SOLO para la lectura referencial de la tasa propia. */
+  /** La copia del estudio de referencia: solo para nombrar su año. */
   referencia?: CalcMuestraReferenciaAsistencia | null;
+  /** ADR 0146: el rendimiento por facultad lo publica el motor. */
+  historico?: CalcMuestraHistorico | null;
 }) {
-  const sustento = construirSustento(filas, referencia?.cadenas_reemplazo?.filas ?? null);
+  const h = historico;
+  // Solo con el marco usando hoy el histórico (sello vigente, nada declarado a
+  // mano): si no, la columna referencial no se muestra.
+  const rendimientos = rendimientoParaSustento(h);
+  const conHistorico = rendimientos != null;
+  const tasaUnicaDeclarada = h?.sello?.declaracion === "tasa_unica";
+  const sustento = construirSustento(filas, rendimientos);
+  const fuente = fuenteDelRendimiento(h, referencia);
+  const kMinimo = h?.efectividad_por_facultad?.k_minimo ?? 12;
   if (!sustento) return null;
   const { tauGlobal, totales } = sustento;
   const estadisticoNombres = [...new Set(sustento.filas.map((f) => f.estadisticoNombre))];
@@ -46,8 +59,10 @@ export function SustentoDimensionamientoCard({
           {tauGlobal != null ? (
             <>
               ; la tasa de efectividad ({Math.round(tauGlobal * 100)}%) es{" "}
-              <strong>la misma para todas las facultades</strong> porque este
-              estudio no declaró un histórico del que derivar una propia
+              <strong>la misma para todas las facultades</strong>{" "}
+              {tasaUnicaDeclarada
+                ? "porque se declaró a mano una tasa única"
+                : "porque este estudio no declaró un histórico del que derivar una propia"}
             </>
           ) : (
             <>
@@ -99,7 +114,7 @@ export function SustentoDimensionamientoCard({
                 * mayor parte de la brecha es Arte y Diseño (+3), cuyo marco
                 * 2026 tiene aulas más chicas que las que aplicó en 2025.
                 */}
-              <th scope="col" className="cmv2-num cmv2-sustento-ref">su tasa 2025 sin estandarizar</th>
+              {conHistorico ? <th scope="col" className="cmv2-num cmv2-sustento-ref">Rendimiento sin estandarizar</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -119,17 +134,19 @@ export function SustentoDimensionamientoCard({
                 </td>
                 <td className="cmv2-num">{fmtInt(fila.reservas)}</td>
                 <td className="cmv2-num">{fmtInt(fila.aCoordinar)}</td>
+                {conHistorico ? (
                 <td className="cmv2-num cmv2-sustento-ref">
-                  {fila.tauPropio == null ? (
-                    <span title="Esta facultad aplicó menos de 12 aulas en 2025, así que no se le estima un factor propio: sobre tan pocos casos sería ruido. NO se le aplica una tasa global — su tasa sale de su propio mix de tamaños en el marco vigente, con factor de facultad neutro (1).">
-                      sin factor propio (k&lt;12)
-                    </span>
-                  ) : (
-                    <span title={`Esta facultad rindió ${Math.round(fila.tauPropio * 100)}% en 2025 (${fila.kPropio} aulas aplicadas). De ahí sale su factor de facultad, que YA está dentro de la tasa que dimensiona. Usar ese ${Math.round(fila.tauPropio * 100)}% en crudo daría ${fila.aulasConTauPropio} titulares en vez de ${fila.aulasBase}: la diferencia es el cambio de composición del marco entre 2025 y hoy, que la tasa vigente sí corrige.`}>
-                      {Math.round(fila.tauPropio * 100)}% → {fila.aulasConTauPropio == null ? "—" : fmtInt(fila.aulasConTauPropio)}
-                    </span>
-                  )}
-                </td>
+                    {fila.tauPropio == null ? (
+                      <span title={`Esta facultad no llega a ${kMinimo} aulas aplicadas ${fuente}, así que no se le estima un ajuste propio: sobre tan pocos casos sería ruido. No se le aplica una tasa global: su tasa sale de su propia mezcla de tamaños en el marco vigente, con ajuste por facultad neutro (1).`}>
+                        sin ajuste propio (k&lt;{kMinimo})
+                      </span>
+                    ) : (
+                      <span title={`Esta facultad rindió ${Math.round(fila.tauPropio * 100)} % ${fuente} (${fila.kPropio} aulas aplicadas). De ahí sale su ajuste por facultad, que ya está dentro de la tasa que dimensiona. Usar ese ${Math.round(fila.tauPropio * 100)} % en crudo daría ${fila.aulasConTauPropio} titulares en vez de ${fila.aulasBase}: la diferencia es el cambio de composición del marco entre aquel estudio y hoy, que la tasa vigente sí corrige.`}>
+                        {Math.round(fila.tauPropio * 100)}% → {fila.aulasConTauPropio == null ? "—" : fmtInt(fila.aulasConTauPropio)}
+                      </span>
+                    )}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
@@ -142,20 +159,16 @@ export function SustentoDimensionamientoCard({
               <td className="cmv2-num"><strong>{fmtInt(totales.aulasBase)}</strong></td>
               <td className="cmv2-num">{fmtInt(totales.reservas)}</td>
               <td className="cmv2-num">{fmtInt(totales.aCoordinar)}</td>
-              <td className="cmv2-sustento-ref">sin corregir</td>
+              {conHistorico ? <td className="cmv2-sustento-ref">sin corregir</td> : null}
             </tr>
           </tfoot>
         </table>
       </div>
-      <p className="cmv2-sustento-nota">
-        La columna "tasa propia 2025" es <strong>referencial</strong>: muestra qué
-        daría la misma fórmula con la tasa de efectividad que esa facultad
-        realizó el año pasado (solo facultades con 12+ aulas aplicadas), sin
-        cambiar el diseño vigente. El estudio anterior declaró 170 titulares: su fórmula —con la mediana y
-        sin tasa de efectividad explícita— daba alrededor de 133, y las
-        facultades grandes se ajustaron a mano en agenda. Este diseño publica
-        la cuenta entera, con cada factor a la vista y los ajustes marcados.
-      </p>
+      {conHistorico ? <p className="cmv2-sustento-nota">
+        La columna "Rendimiento sin estandarizar" es <strong>referencial</strong>: muestra qué
+        daría la misma fórmula con el rendimiento que esa facultad realizó {fuente} (solo
+        facultades con {kMinimo} o más aulas aplicadas), sin cambiar el diseño vigente.
+      </p> : null}
     </section>
   );
 }

@@ -3,6 +3,10 @@
  * (`.cm_tau_por_facultad`, api/R/calc_muestra_aulas_tau_facultad.R) y en el
  * front (`tauPropioPorFacultad`, sustentoDimensionamientoModel.ts).
  *
+ * ADR 0146 (2026-11-14): el front dejó de calcularlo; lo publica el motor en
+ * `historico.efectividad_por_facultad`. Este contrato ahora vigila que no
+ * vuelva una segunda copia.
+ *
  * Medido el 2026-08-21: hoy NO divergen. Los dos acumulan Σefectivas/Σelegibles
  * sobre los escalones «aplicado», agrupan por la misma clave de facultad y
  * exigen el mismo k. Las claves se compararon sobre los 16 nombres reales del
@@ -22,24 +26,21 @@ import { describe, expect, it } from "vitest";
 const RAIZ = resolve(__dirname, "../../../../../..", "..");
 const leer = (rel: string) => readFileSync(resolve(RAIZ, rel), "utf8");
 
-describe("el umbral del τ propio es el mismo en los dos runtimes", () => {
-  it("R y el front declaran el mismo k mínimo", () => {
-    const motor = leer("api/R/calc_muestra_aulas_tau_facultad.R");
+describe("el rendimiento propio por facultad tiene una sola fuente", () => {
+  it("el front ya no lo recalcula desde las cadenas: lo lee del motor (ADR 0146)", () => {
+    // Hasta el ADR 0146 el front acumulaba Σefectivas/Σelegibles por su cuenta
+    // (`tauPropioPorFacultad`) con un umbral que debía coincidir con el de R.
+    // Con varios estudios la cuenta depende del modo y la hace una sola
+    // función del motor; una segunda copia en el front volvería a divergir.
     const front = leer(
       "frontend/src/features/calcMuestra/universidad/aulas/sustentoDimensionamientoModel.ts",
     );
-    const kMotor = /\.cm_tau_k_minimo\s*<-\s*(\d+)L/.exec(motor)?.[1];
-    const kFront = /K_MINIMO_TAU_PROPIO\s*=\s*(\d+)/.exec(front)?.[1];
-    expect(kMotor, "no se encontró el umbral en el motor").toBeDefined();
-    expect(kFront, "no se encontró el umbral en el front").toBeDefined();
-    expect(
-      kFront,
-      `el umbral divergió: motor k=${kMotor}, front k=${kFront}. Cambiar uno sin el otro ` +
-        "hace que la pantalla muestre una razón propia que el motor no reconoce, o al revés.",
-    ).toBe(kMotor);
+    expect(front).not.toMatch(/tauPropioPorFacultad/);
+    expect(front).not.toMatch(/escalon\.estado/);
+    expect(front).not.toMatch(/K_MINIMO_TAU_PROPIO/);
   });
 
-  it("el umbral que ve la UI del marco es el mismo", () => {
+  it("el umbral que ve la UI del marco es el mismo del motor", () => {
     // `UMBRAL_RESPALDO_FINO` decide si la tarjeta de tasas advierte que una
     // facultad tiene poco respaldo. Su comentario dice ser «el mismo umbral con
     // el que el motor decide si publica el τ propio»: si deja de serlo, la
@@ -51,16 +52,5 @@ describe("el umbral del τ propio es el mismo en los dos runtimes", () => {
     const kMotor = /\.cm_tau_k_minimo\s*<-\s*(\d+)L/.exec(motor)?.[1];
     const kUi = /UMBRAL_RESPALDO_FINO\s*=\s*(\d+)/.exec(tasas)?.[1];
     expect(kUi).toBe(kMotor);
-  });
-
-  it("ninguno de los dos cálculos cuenta escalones que no se aplicaron", () => {
-    // El denominador es la trampa: contar escalones no aplicados metería aulas
-    // que nunca se visitaron y hundiría la razón de esa facultad.
-    const motor = leer("api/R/calc_muestra_aulas_tau_facultad.R");
-    const front = leer(
-      "frontend/src/features/calcMuestra/universidad/aulas/sustentoDimensionamientoModel.ts",
-    );
-    expect(motor).toMatch(/identical\(escalon\$estado,\s*"aplicado"\)/);
-    expect(front).toMatch(/escalon\.estado\s*!==\s*"aplicado"/);
   });
 });

@@ -20,6 +20,7 @@ import type {
 } from "../../../../api/calcMuestra";
 import type { EfectividadCalibradaFacultad } from "./efectividadCalibradaModel";
 import { fmtInt } from "../../sharedCore";
+import { anioDeReferencia } from "../historico/historicoModel";
 import "./certificacionFacultad.css";
 
 /** Clave tolerante para el join con las cuotas 2025. */
@@ -56,6 +57,16 @@ export function cumplimientoSexo2025(
   return out;
 }
 
+/** "el estudio de referencia (2025)" o, sin año, "el estudio de referencia". */
+export function textoEstudioReferencia(anio: number | null): string {
+  return anio != null ? `el estudio de referencia (${anio})` : "el estudio de referencia";
+}
+
+/** Rótulo corto de la cifra del estudio de referencia: su año o, sin año, "Referencia". */
+export function rotuloAnio(anio: number | null): string {
+  return anio != null ? String(anio) : "Referencia";
+}
+
 const ESTADO_LABEL: Record<string, string> = {
   certificada: "Certificada",
   no_cubre: "NO cubre",
@@ -71,16 +82,19 @@ function CeldaSexo({
   fila,
   sexo,
   ref2025 = null,
+  anio,
 }: {
   fila: CalcMuestraCertificacionFacultad["filas"][number];
   sexo: "F" | "M";
-  /** Cumplimiento que 2025 realizó en este sexo (referencial, agregado por
-   *  facultad — el único nivel que la base anterior observa). */
+  /** Cumplimiento que el estudio de referencia realizó en este sexo
+   *  (referencial, agregado por facultad: el único nivel que la base anterior observa). */
   ref2025?: number | null;
+  /** Año del estudio de referencia; sin año, el rótulo no lo inventa. */
+  anio: number | null;
 }) {
   const celda = fila.sexo.find((c) => c.sexo === sexo);
   if (!celda || celda.margen == null) return <td>—</td>;
-  const detalle = `${sexo === "F" ? "Mujeres" : "Hombres"}: cuota ${celda.cuota ?? "—"}, ${celda.elegibles ?? "—"} elegibles, ${celda.esperadas ?? "—"} esperadas${ref2025 != null ? `, 2025 realizó ${ref2025.toFixed(2)}× (referencial, agregado por facultad)` : ""}`;
+  const detalle = `${sexo === "F" ? "Mujeres" : "Hombres"}: cuota ${celda.cuota ?? "—"}, ${celda.elegibles ?? "—"} elegibles, ${celda.esperadas ?? "—"} esperadas${ref2025 != null ? `, ${textoEstudioReferencia(anio)} realizó ${ref2025.toFixed(2)}× (referencial, agregado por facultad)` : ""}`;
   return (
     <td title={detalle}>
       <span className="cmv2-cert-sexo" data-cubre={celda.cubre === true ? "si" : celda.cubre === false ? "no" : "sin_tasa"}>
@@ -88,7 +102,7 @@ function CeldaSexo({
       </span>
       {ref2025 != null ? (
         <small className="cmv2-cert-sexo-ref" data-corto={ref2025 < 1 || undefined}>
-          2025 {ref2025.toFixed(2)}×
+          {rotuloAnio(anio)} {ref2025.toFixed(2)}×
         </small>
       ) : null}
     </td>
@@ -109,6 +123,7 @@ export function CertificacionFacultadCard({
   onAjustarAula,
   referencia = null,
   calibrada = null,
+  anioReferencia,
 }: {
   certificacion: CalcMuestraCertificacionFacultad | null;
   /** Acción REGISTRADA: fija los titulares de la facultad en (actuales + 1)
@@ -126,7 +141,10 @@ export function CertificacionFacultadCard({
    *  (efectividadCalibradaModel). OTRO modelo que las «Esperadas» de la fila
    *  (tau global): se pinta al pie, etiquetado, nunca en su lugar. */
   calibrada?: Map<string, EfectividadCalibradaFacultad> | null;
+  /** Año del estudio de referencia (ADR 0146, defecto 4). Sin prop, el que traiga el periodo de la copia. */
+  anioReferencia?: number | null;
 }) {
+  const anio = anioReferencia !== undefined ? anioReferencia : anioDeReferencia(null, referencia);
   if (!certificacion || !certificacion.filas.length) return null;
   const ref2025 = cumplimientoSexo2025(referencia);
   const { certificadas, evaluables, tasa_esperada, ok } = certificacion;
@@ -216,9 +234,9 @@ export function CertificacionFacultadCard({
                       <small
                         className="cmv2-cert-calibrada"
                         data-corto={f.cuota != null && cal.suma < f.cuota ? "true" : undefined}
-                        title={`Calibración 2025 por curso-horario (elegibles × P(aplicada|docente) × rendimiento(tamaño)); referencial, no redimensiona. ${cal.conDato} de ${cal.total} titulares con dato.`}
+                        title={`Calibración con ${textoEstudioReferencia(anio)} por curso-horario (elegibles × P(aplicada|docente) × rendimiento(tamaño)); referencial, no redimensiona. ${cal.conDato} de ${cal.total} titulares con dato.`}
                       >
-                        2025/CH {fmtInt(Math.round(cal.suma))}
+                        {rotuloAnio(anio)}/CH {fmtInt(Math.round(cal.suma))}
                       </small>
                     );
                   })()}
@@ -243,8 +261,8 @@ export function CertificacionFacultadCard({
                     "—"
                   )}
                 </td>
-                <CeldaSexo fila={f} sexo="F" ref2025={ref2025.get(claveFac(f.facultad))?.F ?? null} />
-                <CeldaSexo fila={f} sexo="M" ref2025={ref2025.get(claveFac(f.facultad))?.M ?? null} />
+                <CeldaSexo fila={f} sexo="F" anio={anio} ref2025={ref2025.get(claveFac(f.facultad))?.F ?? null} />
+                <CeldaSexo fila={f} sexo="M" anio={anio} ref2025={ref2025.get(claveFac(f.facultad))?.M ?? null} />
                 <td>
                   <span className="cmv2-cert-estado" data-estado={f.estado}>
                     {ESTADO_LABEL[f.estado] ?? f.estado}
@@ -285,9 +303,9 @@ export function CertificacionFacultadCard({
       <p className="cmv2-cert-leyenda">
         <b>Margen ×N</b>: por cada alumno de cuota, cuántos esperan rendir sus
         aulas (la suma de sus efectivas esperadas) — bajo <b>1,00×</b> la
-        facultad quedaría corta y se marca. La cifra <i>2025/CH</i> al pie
-        repite la cuenta con lo que cada tipo de aula rindió de verdad en 2025
-        (referencial).
+        facultad quedaría corta y se marca. La cifra <i>{rotuloAnio(anio)}/CH</i> al pie
+        repite la cuenta con lo que cada tipo de aula rindió en{" "}
+        {textoEstudioReferencia(anio)} (referencial).
       </p>
       {/* Contrato cerrado con Monitoreo (2026-08-20): su criterio de aula
           válida lee el esperado que ESTE diseño calculó, no un % fijo. */}

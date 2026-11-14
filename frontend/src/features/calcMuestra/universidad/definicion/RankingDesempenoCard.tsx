@@ -53,8 +53,8 @@ export function RankingDesempenoCard({
           <span className="cmv2-eyebrow">Lo que mejor rindió</span>
           <h4>Qué cursos-horario rindieron mejor</h4>
           <p>
-            La base del estudio anterior no trae el detalle por aula de las
-            cadenas de selección, así que no se puede rankear su desempeño.
+            La base del estudio anterior no trae el detalle por aula, así que
+            no se pueden ordenar sus cursos-horario por asistencia.
           </p>
         </header>
       </section>
@@ -68,24 +68,16 @@ export function RankingDesempenoCard({
         <span className="cmv2-eyebrow">Lo que mejor rindió</span>
         <h4>Qué cursos-horario rindieron mejor</h4>
         <p>
-          Las {fmtInt(topPorFacultad)} mejores aulas aplicadas de cada facultad,
-          por porcentaje de asistencia sobre sus elegibles. Sólo compiten aulas
-          con {fmtInt(minElegibles)}+ elegibles ({fmtInt(cobertura.descartadasPorMinimo)}{" "}
-          quedaron fuera por tamaño: con pocos alumnos el porcentaje salta solo
+          Las {fmtInt(topPorFacultad)} aulas aplicadas con mayor asistencia de cada facultad,
+          entre las que tienen {fmtInt(minElegibles)} o más elegibles. Quedan fuera{" "}
+          {fmtInt(cobertura.descartadasPorMinimo)} {cobertura.descartadasPorMinimo === 1 ? "aula más chica" : "aulas más chicas"}
           {cobertura.desbordadas > 0 ? (
             <>
-              ; {fmtInt(cobertura.desbordadas)} más quedaron fuera por traer más
-              efectivas que elegibles, un desborde de la base que no puede competir
+              {" "}y {fmtInt(cobertura.desbordadas)} con más efectivas que elegibles
             </>
           ) : null}
-          ). De las {fmtInt(cobertura.aplicadas)} aulas aplicadas,{" "}
-          {fmtInt(cobertura.conSemana)} traen semana de campo y{" "}
-          {fmtInt(cobertura.conJoin)} existen en el catálogo vigente — de ahí
-          salen tipo, ciclo y los elegibles por sexo; un guion es un curso que
-          ya no se dicta. <strong>M/H</strong>: quiénes respondieron en el
-          estudio anterior y quiénes son elegibles HOY — la base anterior no
-          trae elegibles por sexo por aula, así que la previsión por sexo que
-          se puede decir con verdad es la del marco vigente.
+          . M/H es mujeres y hombres: las respuestas son del estudio anterior y los
+          elegibles, del marco vigente.
         </p>
       </header>
       <ul className="cmv2-rankdes-grid">

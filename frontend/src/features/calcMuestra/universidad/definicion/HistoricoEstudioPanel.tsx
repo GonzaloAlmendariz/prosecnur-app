@@ -824,8 +824,11 @@ function MatrizCadenas({
 
 export function HistoricoEstudioPanel({
   referencia,
+  rotulo = "Estudio de referencia",
 }: {
   referencia: CalcMuestraReferenciaAsistencia;
+  /** ADR 0146: la lectura puede ser de otro estudio del histórico. */
+  rotulo?: string;
 }) {
   const {
     diseno, encuentros, cadena, cobertura, identidad, estudio,
@@ -962,7 +965,7 @@ export function HistoricoEstudioPanel({
       {/* 1 · ¿Se cumplió? */}
       <div className="cmv2-hist-hero">
         <div className="cmv2-hist-hero-id">
-          <span className="cmv2-eyebrow">Estudio de referencia</span>
+          <span className="cmv2-eyebrow">{rotulo}</span>
           <h4>{estudio.label || "Estudio anterior"}</h4>
           <p>
             {[estudio.periodo, `${fmtInt(cobertura.aplicados)} aulas aplicadas`]

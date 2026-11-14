@@ -1,4 +1,7 @@
 import type { LucideIcon } from "lucide-react";
+import type { CalcMuestraHistorico } from "../../../api/calcMuestraHistorico";
+import { useHistoricoStore } from "./historico/historicoStore";
+import { estadoPestanaHistorico } from "./historico/historicoModel";
 import {
   normalizeCalcMuestraAlumnosPorCh,
   normalizeCalcMuestraAlumnosPorChDecision,
@@ -202,11 +205,14 @@ export function universitySidebarTabs({
   estudio,
   workspace,
   aulasState,
+  historico,
 }: {
   activeSection: string;
   estudio: CalcMuestraEstudio;
   workspace: CalcMuestraWorkspace;
   aulasState: CalcMuestraAulasState | null;
+  /** ADR 0146: estudios anteriores. Sin él se lee la última lectura del store. */
+  historico?: CalcMuestraHistorico | null;
 }): CalcMuestraSidebarTab[] | null {
   const componentes = estudio.componentes;
   const exactTotalComp = componentes.find((comp) => comp.actor_id === UNIVERSITY_TOTAL_COMPONENT_ID);
@@ -280,7 +286,15 @@ export function universitySidebarTabs({
       // publicó filas, sin exigir criterios ni cascada.
       { ...exploradorTab, status: guideStatus(hasDescriptiveFrame, declaredSourcesReady || hasSource) },
       { ...variablesTab, status: guideStatus(baseConfigured, baseReady || hasSource) },
-      { ...historicoTab, status: guideStatus(referenciaLista, true) },
+      // ADR 0146: el estado sale del contenido (estudios cargados y sello al
+      // día), no solo del archivo subido en Fuentes.
+      {
+        ...historicoTab,
+        status: estadoPestanaHistorico(
+          historico === undefined ? useHistoricoStore.getState().historico : historico,
+          referenciaLista,
+        ),
+      },
     ];
   }
   if (activeSection === "marco") {
