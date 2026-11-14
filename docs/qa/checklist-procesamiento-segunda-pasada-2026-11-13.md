@@ -9,7 +9,7 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 
 | # | Sección | Paquete | Dónde vive | Estado |
 |---|---|---|---|---|
-| A1 | Analítica | P1 motor: `GET /api/analitica/variables` da 500 con una lista ausente del diccionario (`router_analitica.R` ~3763), y cae en cadena Categorías, Cruces, Dimensiones y Códigos especiales | `api/R/router_analitica.R` + test | Pendiente, primero en la cola |
+| A1 | Analítica | P1 motor: `GET /api/analitica/variables` da 500 con una lista ausente del diccionario (`router_analitica.R` ~3763), y cae en cadena Categorías, Cruces, Dimensiones y Códigos especiales | `api/R/router_analitica.R` + test | En curso |
 | A2 | Analítica | P2 errores visibles con su causa | `features/analitica` | Pendiente |
 | A3 | Codificación | P3 Codificar: la cabecera ocupa 330 de 500 px y a 1024 no se ve ninguna fila | `features/codificacion/codificar` | Pendiente |
 | A4 | Codificación | P4 Preguntas: inspector y paneles fuera de vista a 1024 | `features/codificacion/preguntas` | Pendiente |
@@ -30,7 +30,7 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 | V3 | Validación | P6 Reglas | `features/validacion/reglas` | Pendiente |
 | V4 | Validación | P7 Explorar (selects nativos, "63 preguntas") | `features/validacion/tabs/explorar` | Pendiente |
 | V5 | Validación | P9 Panel del caso | `features/validacion/hallazgos` | Pendiente, después de V1 |
-| G1 | Gráficos | P1 overlays del kit y vista previa del Word | `features/graficos/word`, `ShortcutsModal.tsx` | En curso |
+| G1 | Gráficos | P1 overlays del kit y vista previa del Word | `features/graficos/word`, `ShortcutsModal.tsx` | Hecho, falta que Gonzalo lo vea (0570f4969). Atajos y vista previa del Word en el Dialog del kit, con estados de espera, error y vacío con motivo; Word a 1024 con la página visible. Pendiente: ver la grilla con un Word real (se probó con páginas sintéticas) y la animación de salida de Atajos (GraficosPage desmonta el modal) |
 | G2 | Gráficos | P2 barra del informe, "1 aviso" en un informe vacío | `features/graficos/laminas` | Pendiente |
 | G3 | Gráficos | P3 lienzo abre en la maqueta, Estructura, tira de miniaturas | `features/graficos/laminas` | Pendiente |
 | G4 | Gráficos | P4 inspector (selects nativos, versalitas) | `features/graficos/laminas` | Pendiente |
