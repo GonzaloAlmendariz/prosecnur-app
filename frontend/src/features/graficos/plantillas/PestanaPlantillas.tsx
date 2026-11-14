@@ -2,31 +2,34 @@
 // 2026-11-11 en tmp/prototipo-plantillas). A la izquierda, el menú de plantillas y las guardadas en el proyecto; a la
 // derecha, el contenido del informe por sección y pregunta, en el orden del cuestionario. Lo que se deja fuera y el
 // gráfico de cada pregunta viven en `scope_rules` (modeloPlantillas.ts) y el plan sugerido los respeta al crear las
-// láminas. Reemplaza al popover "Armar desde" en la base activa.
+// láminas. Reemplaza al popover "Armar desde" en la base activa. Segunda pasada (G5): el menú va en la columna de
+// partes del kit, el adelanto dibuja las láminas con los colores y los logos de la plantilla, las secciones y preguntas
+// se leen al pedirlas (una vez por plantilla) y reemplazar el informe se deshace desde el toast.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, ChevronRight, ListChecks, Loader2, Plus, Trash2 } from "../../../vendor/lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ListChecks, Loader2, Plus } from "../../../vendor/lucide-react";
 import { apiGraficosPlanSugerido, apiGraficosTemplates } from "../../../api/client";
 import { apiPlannerEstado } from "../../../api/planner";
 import { apiGraficosPpt } from "../../../api/graficos";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import type { PlanSugeridoAplicable } from "../armarDesde/aplicarPlanSugerido";
-import { apiGraficosEstructuraInforme, type EstructuraDelInforme, type GraficoPorPregunta, type SeccionDelInforme } from "../../../api/graficosEstructura";
+import { apiGraficosEstructuraInforme, type EstructuraDelInforme, type SeccionDelInforme } from "../../../api/graficosEstructura";
 import { Alert } from "../../../components/Alert";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Panel } from "../../../components/Panel";
 import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
-import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { PulsoSelect } from "../../../components/PulsoSelect";
+import { TabHeading } from "../../../components/TabHeading";
+import { toast } from "../../../components/toasterStore";
+import { PROCESAMIENTO_PESTANAS } from "../../../lib/navegacion/catalogos/procesamiento";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { useOptionalProjectShell } from "../../project/ProjectShell";
 import { usePlanStore } from "../store";
+import { agrupadorDelPlan } from "../historialAgrupado";
 import { buildGraficosConfigFromStore } from "../configSnapshot";
 import { usePptStyleProfiles } from "../usePptStyleProfiles";
 import { useGraficosRegistry } from "../useGraficosRegistry";
@@ -34,21 +37,18 @@ import { useVariables } from "../useVariables";
 import { conBaseFijada } from "../fijarBase";
 import { identidadDelPlan, perfilResuelto } from "../armarDesde/aplicarPlanSugerido";
 import { clonePlanWithFreshIds } from "../armarDesde/clonarPlanSugerido";
-import { PLANTILLAS_INFORME, ROTULO_GRUPO, plantillaInicial, plantillaPorId, type PlantillaInforme } from "./catalogoPlantillas";
+import { plantillaInicial, plantillaPorId, type PlantillaInforme } from "./catalogoPlantillas";
 import { cambiosDeIdentidad, configDePlantilla, nombreDeEstilo, perfilVigente } from "./identidadDePlantilla";
 import {
-  ROTULO_GRAFICO,
   conExclusion,
   conGrafico,
   conPlantillaElegida,
   conPlantillaGuardada,
   conPlantillaReusada,
   conSeleccion,
-  conteo,
   estadoSeccion,
   exclusionesDe,
   graficosDe,
-  laminasDeSeccion,
   plantillasGuardadasDe,
   preguntasVisibles,
   resumenInforme,
@@ -57,6 +57,10 @@ import {
 } from "./modeloPlantillas";
 import { AdelantoPlantilla } from "./AdelantoPlantilla";
 import { avisoDeReemplazo, seleccionSinLeer } from "./modeloAdelanto";
+import { textosDelAdelanto } from "./modeloAdelantoVisual";
+import { avisoDeReemplazoHecho, reemplazoEsElUltimoPaso } from "./deshacerReemplazo";
+import { MenuPlantillas } from "./MenuPlantillas";
+import { SeccionPlantilla } from "./SeccionPlantilla";
 import { pedidoDeInformeAparte } from "./informeAparte";
 import "./plantillas.css";
 
@@ -67,6 +71,8 @@ const FILTROS: Array<{ clave: FiltroPreguntas; rotulo: string }> = [
   { clave: "dentro", rotulo: "En el informe" },
   { clave: "fuera", rotulo: "Fuera" },
 ];
+
+const ICONO_PESTANA = PROCESAMIENTO_PESTANAS.graficos.find((p) => p.key === "plantillas")?.icon ?? ListChecks;
 
 const mensajeDeError = (e: unknown) => {
   const raw = (e as Error)?.message || "";
@@ -92,15 +98,18 @@ export default function PestanaPlantillas() {
   // Sin plantilla elegida, la de partida sale de lo que el estudio dice de sí mismo: nombre y ruta del proyecto, la Ficha
   // del estudio (nombre, código y cliente). Un RMS guardado como "rms.pulso" con cliente
   // ACNUR parte de la plantilla ACNUR. Mientras se lee la ficha no se pide la estructura de una plantilla que puede cambiar.
-  const [ficha, setFicha] = useState<string | null>(null);
+  const [ficha, setFicha] = useState<{ nombre: string; texto: string } | null>(null);
   useEffect(() => {
     let vivo = true;
     apiPlannerEstado()
-      .then((e) => { if (vivo) setFicha([e.planner.estudio.nombre, e.planner.estudio.codigo, e.planner.estudio.cliente].join(" ")); })
-      .catch(() => { if (vivo) setFicha(""); });
+      .then((e) => {
+        const { nombre, codigo, cliente } = e.planner.estudio;
+        if (vivo) setFicha({ nombre: nombre ?? "", texto: [nombre, codigo, cliente].join(" ") });
+      })
+      .catch(() => { if (vivo) setFicha({ nombre: "", texto: "" }); });
     return () => { vivo = false; };
   }, []);
-  const identidadProyecto = [shell?.project.status.name, shell?.project.status.path, ficha].filter(Boolean).join(" ");
+  const identidadProyecto = [shell?.project.status.name, shell?.project.status.path, ficha?.texto].filter(Boolean).join(" ");
   const esperandoFicha = ficha === null && !plantillaPorId(typeof reglas.plantilla_elegida === "string" ? reglas.plantilla_elegida : null);
 
   const territorio = registry?.graficadores.find((g) => g.feature_kind === "territorial_coverage" || g.requisito === "territorial_coverage");
@@ -113,8 +122,8 @@ export default function PestanaPlantillas() {
   const graficos = graficosDe(reglas);
 
   const [carga, setCarga] = useState<Carga>({ fase: "sin-leer" });
-  // Elegir una plantilla sólo muestra su adelanto (Gonzalo, 2026-11-12): el cuestionario se lee cuando el analista pide
-  // elegir secciones y preguntas, y las láminas se crean con el botón de crear. Guarda el id de la plantilla pedida.
+  // Elegir una plantilla sólo muestra su adelanto (Gonzalo, 2026-11-12): el cuestionario se lee cuando el analista lo
+  // pide, porque cada lectura arma el plan completo en el backend. Guarda el id de la plantilla pedida.
   const [lecturaPedida, setLecturaPedida] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
   const [filtro, setFiltro] = useState<FiltroPreguntas>("todas");
@@ -125,17 +134,25 @@ export default function PestanaPlantillas() {
   const [guardando, setGuardando] = useState(false);
   const [nombreNueva, setNombreNueva] = useState("");
   const pedido = useRef(0);
+  // Lo ya leído por plantilla: volver a una plantilla no repite la lectura (cada una arma el plan en el backend).
+  const leidas = useRef(new Map<string, EstructuraDelInforme>());
   const informeAparte = useGeneracion({ titulo: "Informe aparte", modulo: "Procesamiento", articulo: "el", formato: "pptx" });
 
-  // La estructura depende sólo de la plantilla: encender o apagar preguntas no la vuelve a pedir (cada pedido arma el
-  // plan completo en el backend, decenas de segundos en un estudio grande). Cambiar de plantilla vuelve al adelanto.
-  const leer = lecturaPedida === plantilla.id && !plantilla.enBlanco && !esperandoFicha;
+  // Las secciones y preguntas se leen al pedirlas y una sola vez por plantilla: encender o apagar preguntas no las vuelve
+  // a pedir, y volver a una plantilla ya leída muestra lo leído sin pedirlo de nuevo (G5, segunda pasada).
+  const pedida = lecturaPedida === plantilla.id || leidas.current.has(plantilla.id);
+  const leer = pedida && !plantilla.enBlanco && !esperandoFicha;
   useEffect(() => {
-    if (!leer) { ++pedido.current; setCarga((c) => (c.fase === "sin-leer" ? c : { fase: "sin-leer" })); return; }
     const n = ++pedido.current;
+    if (!leer) { setCarga((c) => (c.fase === "sin-leer" ? c : { fase: "sin-leer" })); return; }
+    const previa = leidas.current.get(plantilla.id);
+    if (previa) { setCarga({ fase: "lista", estructura: previa }); return; }
     setCarga({ fase: "cargando" });
     apiGraficosEstructuraInforme(configDePlantilla(buildGraficosConfigFromStore(), plantilla))
-      .then((estructura) => { if (n === pedido.current) setCarga({ fase: "lista", estructura }); })
+      .then((estructura) => {
+        leidas.current.set(plantilla.id, estructura);
+        if (n === pedido.current) setCarga({ fase: "lista", estructura });
+      })
       .catch((e) => { if (n === pedido.current) setCarga({ fase: "error", mensaje: mensajeDeError(e) }); });
   }, [leer, intento, plantilla.id, plantilla.config]);
 
@@ -168,6 +185,11 @@ export default function PestanaPlantillas() {
   function elegirPlantilla(p: PlantillaInforme) {
     if (p.requiereTerritorio && !hayTerritorio) return;
     cambiar((r) => conPlantillaElegida(r, p.id));
+  }
+
+  function volverALeer() {
+    leidas.current.delete(plantilla.id);
+    setIntento((i) => i + 1);
   }
 
   function alternarSeccion(s: SeccionDelInforme) {
@@ -213,13 +235,42 @@ export default function PestanaPlantillas() {
     setCreando(true);
     setErrorCrear("");
     try {
-      aplicarPlanSugerido(await planDePlantilla());
+      const entrada = await planDePlantilla();
+      const planAntes = usePlanStore.getState().plan;
+      const antes = planAntes.slides.length;
+      // El reemplazo es un paso propio del historial: no se junta con la última edición de un control.
+      agrupadorDelPlan.cortar();
+      aplicarPlanSugerido(entrada);
+      if (antes > 0) avisarReemplazo(planAntes, antes, plantilla.nombre);
       irA("pestana", "laminas");
     } catch (e) {
       setErrorCrear(mensajeDeError(e));
     } finally {
       setCreando(false);
     }
+  }
+
+  // Tras reemplazar un informe con láminas, el toast lo deshace con el historial del plan (hallazgo 16). Si después hubo
+  // otra edición, deshacer quitaría esa y no el reemplazo: entonces avisa y deja el historial.
+  function avisarReemplazo(planAntes: unknown, antes: number, nombre: string) {
+    const planAplicado = usePlanStore.getState().plan;
+    const { mensaje, detalle } = avisoDeReemplazoHecho(antes, planAplicado.slides.length, nombre);
+    toast.exito(mensaje, {
+      detalle,
+      duracion: 12000,
+      accion: {
+        label: "Deshacer",
+        onSelect: () => {
+          const estado = usePlanStore.getState();
+          if (reemplazoEsElUltimoPaso(estado, planAntes, planAplicado)) {
+            estado.undo();
+            toast.info("Informe anterior restaurado", { detalle: antes === 1 ? "1 lámina." : `${antes.toLocaleString("en-US")} láminas.` });
+          } else {
+            toast.aviso("No se deshizo el reemplazo", { detalle: "El informe cambió después. Usa Deshacer en Láminas, paso a paso." });
+          }
+        },
+      },
+    });
   }
 
   // El informe aparte: el PowerPoint de la plantilla, con su identidad, generado sobre una copia del estado. Las láminas
@@ -252,7 +303,7 @@ export default function PestanaPlantillas() {
     : "";
   const puedeCrear = !motivoNoCrear;
   const nombreRepetido = guardadas.some((g) => g.nombre.trim().toLowerCase() === nombreNueva.trim().toLowerCase() && !!nombreNueva.trim());
-  const grupos = Array.from(new Set(PLANTILLAS_INFORME.map((p) => p.grupo)));
+  const textos = textosDelAdelanto(ficha?.nombre || shell?.project.status.name || "", secciones);
 
   return (
     <div
@@ -260,57 +311,19 @@ export default function PestanaPlantillas() {
       data-audit-ready={esperandoFicha ? "false" : carga.fase === "error" ? "vacio:error" : "graficos-plantillas"}
       data-qa-surface="graficos/plantillas"
     >
-      <header className="pulso-plantillas-barra">
-        <h2 className="pulso-plantillas-titulo">Plantillas</h2>
-      </header>
+      <TabHeading eyebrow="Gráficos" titulo="Plantillas" icono={ICONO_PESTANA} compacta className="pulso-plantillas-cabecera" />
 
       <div className="pulso-plantillas-cuerpo" data-qa-scroll-owner="plantillas">
         <div className="pulso-plantillas-columnas" data-qa-geometry-group="graficos/plantillas-columnas" data-qa-geometry-contract="intrinsic">
-          <nav className="pulso-plantillas-menu" aria-label="Plantillas de informe" data-qa-geometry-member>
-            {grupos.map((g) => (
-              <section key={g} className="pulso-plantillas-grupo" aria-label={ROTULO_GRUPO[g]}>
-                <h3>{ROTULO_GRUPO[g]}</h3>
-                {PLANTILLAS_INFORME.filter((p) => p.grupo === g).map((p) => {
-                  const deshabilitada = p.requiereTerritorio && !hayTerritorio;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="pulso-plantillas-opcion"
-                      aria-pressed={p.id === plantilla.id}
-                      disabled={deshabilitada}
-                      title={deshabilitada ? motivoSinTerritorio : undefined}
-                      onClick={() => elegirPlantilla(p)}
-                    >
-                      <span className="pulso-plantillas-mini" aria-hidden="true" style={{ "--mini-barras": p.muestra.barras, "--mini-titulo": p.muestra.titulo } as CSSProperties}>
-                        <i /><b /><b /><b />
-                      </span>
-                      <span className="pulso-plantillas-opcion-texto">
-                        <strong>{p.nombre}</strong>
-                        {deshabilitada && <small>{motivoSinTerritorio}</small>}
-                      </span>
-                    </button>
-                  );
-                })}
-              </section>
-            ))}
-            <section className="pulso-plantillas-grupo" aria-label="Guardadas en este proyecto">
-              <h3>Guardadas en este proyecto</h3>
-              {guardadas.length === 0 ? (
-                <p className="pulso-plantillas-sin-guardadas">Ninguna todavía.</p>
-              ) : guardadas.map((g) => (
-                <div key={g.id} className="pulso-plantillas-guardada">
-                  <button type="button" className="pulso-plantillas-guardada-usar" onClick={() => cambiar((r) => conPlantillaReusada(r, g))}>
-                    <strong>{g.nombre}</strong>
-                    <small>{plantillaPorId(g.base)?.nombre ?? "Plantilla"}, {conteo(g.exclusiones.length, "pregunta fuera", "preguntas fuera")}</small>
-                  </button>
-                  <PulsoButton variant="icon" size="sm" aria-label={`Borrar la plantilla ${g.nombre}`} title="Borrar" onClick={() => cambiar((r) => sinPlantillaGuardada(r, g.id))}>
-                    <Trash2 size={14} aria-hidden="true" />
-                  </PulsoButton>
-                </div>
-              ))}
-            </section>
-          </nav>
+          <MenuPlantillas
+            actual={plantilla.id}
+            hayTerritorio={hayTerritorio}
+            motivoSinTerritorio={motivoSinTerritorio}
+            guardadas={guardadas}
+            onElegir={elegirPlantilla}
+            onReusar={(g) => cambiar((r) => conPlantillaReusada(r, g))}
+            onBorrar={(g) => cambiar((r) => sinPlantillaGuardada(r, g.id))}
+          />
 
           <section className="pulso-plantillas-contenido" aria-label="Contenido del informe" data-qa-geometry-member>
             <Panel
@@ -339,7 +352,7 @@ export default function PestanaPlantillas() {
                 </div>
               )}
             >
-              <AdelantoPlantilla plantilla={plantilla} />
+              <AdelantoPlantilla plantilla={plantilla} perfil={perfilNuevo} textos={textos} />
               {cambiosIdentidad.length > 0 && (
                 <div className="pulso-plantillas-identidad" role="note" aria-label="Cambios en la identidad del informe">
                   <Alert kind={pisaIdentidad ? "warn" : "info"}>
@@ -377,45 +390,44 @@ export default function PestanaPlantillas() {
             </Panel>
             {errorCrear && <p className="pulso-plantillas-error" role="alert">{errorCrear}</p>}
 
-            {plantilla.enBlanco || esperandoFicha ? null : carga.fase === "sin-leer" ? (
-              <EstadoVacio
-                tamano="compacto"
-                icono={<ListChecks size={18} aria-hidden="true" />}
-                titulo="Secciones y preguntas"
-                descripcion={seleccionSinLeer(exclusiones.size)}
-                accion={(
-                  <PulsoButton variant="secondary" size="sm" onClick={() => setLecturaPedida(plantilla.id)}>
-                    Elegir secciones y preguntas
-                  </PulsoButton>
+            {plantilla.enBlanco || esperandoFicha ? null : (
+              <Panel title="Secciones y preguntas" className="pulso-plantillas-lectura">
+                {carga.fase === "sin-leer" ? (
+                  <div className="pulso-plantillas-pedir">
+                    <p>{seleccionSinLeer(exclusiones.size)}</p>
+                    <PulsoButton variant="secondary" onClick={() => setLecturaPedida(plantilla.id)}>
+                      <ListChecks size={14} aria-hidden="true" /> Ver secciones y preguntas
+                    </PulsoButton>
+                  </div>
+                ) : carga.fase === "cargando" ? (
+                  <CargaDeBloque label="Leyendo las secciones y preguntas del cuestionario" />
+                ) : carga.fase === "error" ? (
+                  <div className="pulso-plantillas-error-lectura">
+                    <p className="pulso-plantillas-error" role="alert">{carga.mensaje}</p>
+                    <PulsoButton variant="secondary" size="sm" onClick={volverALeer}>Volver a leer</PulsoButton>
+                  </div>
+                ) : secciones.length === 0 ? (
+                  <p className="pulso-plantillas-pedir-texto">La base no tiene preguntas que se puedan graficar.</p>
+                ) : (
+                  <div className="pulso-plantillas-despliega">
+                    <div>
+                      <CifrasEnTarjeta
+                        grupo="graficos/plantillas-cifras"
+                        cifras={[
+                          { id: "laminas", rotulo: "Láminas", valor: formatoConteo(resumen.laminas) },
+                          { id: "secciones", rotulo: "Secciones", valor: formatoConteo(resumen.secciones) },
+                          { id: "preguntas", rotulo: "Preguntas", valor: formatoConteo(resumen.preguntas) },
+                          { id: "fuera", rotulo: "Fuera del informe", valor: formatoConteo(resumen.fuera) },
+                        ]}
+                      />
+                    </div>
+                  </div>
                 )}
-              />
-            ) : carga.fase === "cargando" ? (
-              <CargaDeBloque label="Leyendo las secciones y preguntas del cuestionario" />
-            ) : carga.fase === "error" ? (
-              <div className="pulso-plantillas-error-lectura">
-                <p className="pulso-plantillas-error" role="alert">{carga.mensaje}</p>
-                <PulsoButton variant="secondary" size="sm" onClick={() => setIntento((i) => i + 1)}>Volver a leer</PulsoButton>
-              </div>
-            ) : secciones.length === 0 ? (
-              <EstadoVacio
-                tamano="compacto"
-                icono={<ListChecks size={18} aria-hidden="true" />}
-                titulo="Secciones y preguntas"
-                descripcion="La base no tiene preguntas que se puedan graficar."
-              />
-            ) : (
-              <>
-                <Panel title="Contenido del informe">
-                  <CifrasEnTarjeta
-                    grupo="graficos/plantillas-cifras"
-                    cifras={[
-                      { id: "laminas", rotulo: "Láminas", valor: formatoConteo(resumen.laminas) },
-                      { id: "secciones", rotulo: "Secciones", valor: formatoConteo(resumen.secciones) },
-                      { id: "preguntas", rotulo: "Preguntas", valor: formatoConteo(resumen.preguntas) },
-                      { id: "fuera", rotulo: "Fuera del informe", valor: formatoConteo(resumen.fuera) },
-                    ]}
-                  />
-                </Panel>
+              </Panel>
+            )}
+            {carga.fase === "lista" && secciones.length > 0 && !plantilla.enBlanco && !esperandoFicha ? (
+              <div className="pulso-plantillas-despliega">
+                <div className="pulso-plantillas-lista">
                 <div className="pulso-plantillas-herramientas">
                   <PulsoInput
                     className="pulso-plantillas-buscar"
@@ -436,68 +448,23 @@ export default function PestanaPlantillas() {
                   {secciones.map((s) => {
                     const visibles = preguntasVisibles(s, filtro, busqueda);
                     if ((filtro !== "todas" || busqueda.trim()) && visibles.length === 0) return null;
-                    const estado = estadoSeccion(s);
-                    const dentro = s.preguntas.filter((q) => q.dentro).length;
-                    const abierta = abiertas.has(s.titulo) || busqueda.trim().length > 0;
-                    const laminas = laminasDeSeccion(s);
                     return (
-                      <li key={s.titulo} className="pulso-plantillas-seccion" data-estado={estado}>
-                        <Panel noPadding variant={estado === "ninguna" ? "subtle" : "content"} aria-label={s.titulo}>
-                        <div className="pulso-plantillas-seccion-cabeza">
-                          <PulsoSwitch
-                            size="sm"
-                            ariaLabel={`Incluir la sección ${s.titulo}`}
-                            checked={estado !== "ninguna"}
-                            onCheckedChange={() => alternarSeccion(s)}
-                          />
-                          <button type="button" className="pulso-plantillas-seccion-abrir" aria-expanded={abierta} onClick={() => alternarAbierta(s.titulo)}>
-                            <span className="pulso-plantillas-seccion-texto">
-                              <strong>{s.titulo}</strong>
-                              <small>{formatoConteo(dentro)} de {conteo(s.preguntas.length, "pregunta", "preguntas")}</small>
-                            </span>
-                            <span className="pulso-plantillas-seccion-laminas">{laminas > 0 ? conteo(laminas, "lámina", "láminas") : "Fuera del informe"}</span>
-                            {abierta ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-                          </button>
-                        </div>
-                        {abierta && (
-                          <ul className="pulso-plantillas-preguntas">
-                            {visibles.map((q) => (
-                              <li key={q.ref} className="pulso-plantillas-pregunta" data-dentro={q.dentro ? "si" : "no"}>
-                                <PulsoSwitch
-                                  size="sm"
-                                  ariaLabel={`Incluir ${q.etiqueta}`}
-                                  checked={q.dentro}
-                                  onCheckedChange={(v) => cambiar((r) => conExclusion(r, [q.ref], !v))}
-                                />
-                                <span className="pulso-plantillas-pregunta-texto">
-                                  {q.etiqueta}
-                                  {q.porRegistro && <small>Por miembro o registro</small>}
-                                </span>
-                                <span className="pulso-plantillas-tipo">{q.tipo}</span>
-                                {q.graficosPosibles.length < 2 ? (
-                                  <span className="pulso-plantillas-grafico-unico">{ROTULO_GRAFICO[q.grafico]}</span>
-                                ) : (
-                                  <PulsoSelect
-                                    size="sm"
-                                    ariaLabel={`Gráfico de ${q.etiqueta}`}
-                                    value={q.grafico}
-                                    disabled={!q.dentro}
-                                    onValueChange={(v) => cambiar((r) => conGrafico(r, q.ref, v as GraficoPorPregunta, q.graficosPosibles[0]))}
-                                    options={q.graficosPosibles.map((g) => ({ value: g, label: ROTULO_GRAFICO[g] }))}
-                                  />
-                                )}
-                                <span className="pulso-plantillas-pregunta-laminas">{q.dentro ? conteo(q.laminas, "lámina", "láminas") : "Fuera"}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        </Panel>
-                      </li>
+                      <SeccionPlantilla
+                        key={s.titulo}
+                        seccion={s}
+                        visibles={visibles}
+                        abierta={abiertas.has(s.titulo) || busqueda.trim().length > 0}
+                        onAbrir={() => alternarAbierta(s.titulo)}
+                        onIncluirSeccion={() => alternarSeccion(s)}
+                        onIncluirPregunta={(q, v) => cambiar((r) => conExclusion(r, [q.ref], !v))}
+                        onGrafico={(q, g) => cambiar((r) => conGrafico(r, q.ref, g, q.graficosPosibles[0]))}
+                      />
                     );
                   })}
                 </ol>
-              </>
-            )}
+                </div>
+              </div>
+            ) : null}
           </section>
         </div>
       </div>

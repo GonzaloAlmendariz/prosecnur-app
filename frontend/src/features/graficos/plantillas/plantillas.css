@@ -1,6 +1,6 @@
-/* Pestaña Plantillas de Gráficos. Mismo marco que Reglas (estiloInforme.css): barra de título a la altura del rail y un
-   solo dueño de scroll, el cuerpo. Las dos columnas son secciones independientes (contrato intrinsic): el menú queda
-   fijo arriba mientras el contenido se recorre. */
+/* Pestaña Plantillas de Gráficos. Cabecera del kit (TabHeading compacta, como Carga y Analítica) y un solo dueño de
+   scroll, el cuerpo. Las dos columnas son secciones independientes (contrato intrinsic): el menú queda fijo arriba
+   mientras el contenido se recorre. */
 
 .pulso-graficos-pestana > .pulso-plantillas {
   flex: 1;
@@ -8,8 +8,13 @@
 }
 
 .pulso-plantillas {
-  /* Colores de marca de las plantillas de cliente, sólo para sus miniaturas. */
+  /* Colores de marca de las plantillas, sólo para sus miniaturas mientras no llega el perfil de estilo: los mismos del
+     motor (graficos_metadata.R, .ACNUR_PPT_COLORS, y el coral de la plantilla Pulso). */
   --plantilla-marca-acnur: #0072bc;
+  --plantilla-marca-acnur-marino: #18375f;
+  --plantilla-marca-acnur-verde: #00b398;
+  --plantilla-marca-acnur-amarillo: #faeb00;
+  --plantilla-marca-acnur-texto: #1a1a1a;
   --plantilla-marca-coral: #ca5651;
   display: flex;
   flex-direction: column;
@@ -19,24 +24,8 @@
   overflow: hidden;
 }
 
-.pulso-plantillas-barra {
+.pulso-plantillas-cabecera {
   flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  align-content: center;
-  gap: var(--pulso-space-1) var(--pulso-space-4);
-  min-height: calc(var(--pulso-control-height-md) + 2 * var(--pulso-rail-bubble-offset));
-  padding: var(--pulso-rail-bubble-offset) var(--pulso-space-4);
-  border-bottom: 1px solid var(--pulso-border);
-}
-
-.pulso-plantillas-titulo {
-  margin: 0;
-  line-height: var(--pulso-control-height-md);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text);
 }
 
 .pulso-plantillas-cuerpo {
@@ -53,7 +42,7 @@
   align-items: start;
 }
 
-/* ---- Menú de plantillas ---- */
+/* ---- Menú de plantillas: la columna de partes del kit y, debajo, las guardadas con la misma receta de contenedor ---- */
 
 .pulso-plantillas-menu {
   position: sticky;
@@ -64,106 +53,42 @@
   min-width: 0;
 }
 
-.pulso-plantillas-grupo {
+.pulso-plantillas-guardadas {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.pulso-plantillas-grupo > h3 {
-  margin: 0 var(--pulso-space-2) var(--pulso-space-1);
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-type-eyebrow-weight);
-  color: var(--pulso-text-faint);
-}
-
-.pulso-plantillas-opcion {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: var(--pulso-space-3);
-  align-items: center;
-  width: 100%;
-  padding: 6px var(--pulso-space-2);
-  text-align: left;
-  font: inherit;
-  color: var(--pulso-text);
-  background: none;
-  border: 0;
-  border-radius: var(--pulso-radius);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.pulso-plantillas-opcion:hover:not(:disabled) {
-  background: var(--pulso-surface-3);
-}
-
-.pulso-plantillas-opcion[aria-pressed="true"] {
-  background: var(--pulso-primary-soft);
-}
-
-.pulso-plantillas-opcion:disabled {
-  cursor: not-allowed;
-  color: var(--pulso-text-faint);
-}
-
-.pulso-plantillas-opcion-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
-  /* Los botones heredan nowrap del kit: la descripción se parte dentro de su columna. */
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.pulso-plantillas-opcion-texto strong {
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
-}
-
-.pulso-plantillas-opcion[aria-pressed="true"] .pulso-plantillas-opcion-texto strong {
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-plantillas-opcion-texto small,
-.pulso-plantillas-guardada small {
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint);
-}
-
-/* Miniatura: título y tres barras con los colores de la plantilla. */
-.pulso-plantillas-mini {
-  position: relative;
-  display: block;
-  width: 34px;
-  height: 24px;
-  overflow: hidden;
-  background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface);
+  overflow: hidden;
 }
 
-.pulso-plantillas-mini > i,
-.pulso-plantillas-mini > b {
-  position: absolute;
-  left: 4px;
-  height: 3px;
-  border-radius: 1.5px;
+/* Mismo encabezado que los grupos de ListaPartes, para que las dos cajas se lean como una columna. */
+.pulso-plantillas-guardadas > h3 {
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-1);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
 }
 
-.pulso-plantillas-mini > i { top: 4px; width: 15px; background: var(--mini-titulo); }
-.pulso-plantillas-mini > b { background: var(--mini-barras); }
-.pulso-plantillas-mini > b:nth-of-type(1) { top: 10px; width: 24px; }
-.pulso-plantillas-mini > b:nth-of-type(2) { top: 14px; width: 16px; }
-.pulso-plantillas-mini > b:nth-of-type(3) { top: 18px; width: 10px; }
+.pulso-plantillas-guardadas > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 .pulso-plantillas-guardada {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-1);
-  padding-left: var(--pulso-space-2);
-  border-radius: var(--pulso-radius);
+  padding: 0 var(--pulso-space-2) 0 calc(var(--pulso-space-3) + 3px);
+}
+
+.pulso-plantillas-guardada + .pulso-plantillas-guardada {
+  border-top: 1px solid var(--pulso-border);
 }
 
 .pulso-plantillas-guardada-usar {
@@ -171,9 +96,9 @@
   white-space: normal;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
-  padding: var(--pulso-space-1) 0;
+  padding: var(--pulso-space-2) 0;
   text-align: left;
   font: inherit;
   color: var(--pulso-text);
@@ -183,15 +108,26 @@
 }
 
 .pulso-plantillas-guardada-usar strong {
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-plantillas-guardada-usar small {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.pulso-plantillas-guardada-usar:focus-visible {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: 2px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-plantillas-sin-guardadas {
   margin: 0;
-  padding: 0 var(--pulso-space-2);
+  padding: 0 var(--pulso-space-3) var(--pulso-space-3) calc(var(--pulso-space-3) + 3px);
   font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint);
+  color: var(--pulso-text-soft);
 }
 
 /* ---- Identidad que cambia al crear las láminas (checklist-plantillas-validez, ítem 4) ---- */
@@ -232,70 +168,276 @@
 
 .pulso-plantillas-laminas {
   display: grid;
-  /* Cinco columnas fijas (la plantilla con más láminas tipo): el marco no cambia de una plantilla a otra (C2). */
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Una columna por lámina tipo, a todo el ancho: con cuatro no queda una quinta vacía a la derecha (hallazgo 15). Las
+     miniaturas de una misma plantilla miden lo mismo (C2); el alto cambia con la plantilla, no con los datos. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--pulso-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* La lámina es el contenedor de sus medidas: el dibujo y sus textos se miden en cqi contra el ancho de la columna. */
 .pulso-plantillas-lamina {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-1);
   min-width: 0;
 }
 
-/* Lámina 16:9 en miniatura: título y barras en los colores de la plantilla. */
+/* Lámina 16:9 en miniatura, como sale en el PowerPoint: los textos se miden con el ancho de la miniatura (cqi), así la
+   portada y la pregunta guardan su proporción en 1710 y en 1024. Colores en --adl-* (AdelantoPlantilla.tsx). */
 .pulso-plantillas-lamina-dibujo {
   position: relative;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 5px;
+  justify-content: flex-start;
+  gap: 4cqi;
   aspect-ratio: 16 / 9;
-  padding: 10% 9%;
+  padding: 7cqi 8cqi;
   overflow: hidden;
   background: var(--pulso-surface);
   /* Sin borde propio: es el dibujo de una lámina, no un bloque con marco (P2, cajasPropias). La sombra la separa del panel. */
   border-radius: var(--pulso-radius);
-  box-shadow: var(--pulso-shadow-low);
+  box-shadow: var(--pulso-shadow-low), 0 0 0 1px var(--pulso-border);
+  font-family: Arial, var(--pulso-font-sans, sans-serif);
+  line-height: 1.2;
 }
 
-.pulso-plantillas-lamina-dibujo > i,
-.pulso-plantillas-lamina-dibujo > b {
+.pulso-plantillas-lamina-dibujo i,
+.pulso-plantillas-lamina-dibujo b {
   display: block;
-  height: 5px;
-  border-radius: 2.5px;
 }
 
-.pulso-plantillas-lamina-dibujo > i.is-titulo { width: 52%; height: 6px; background: var(--lamina-titulo); }
-.pulso-plantillas-lamina-dibujo > i.is-titulo-grande { width: 68%; height: 9px; background: var(--lamina-titulo); }
-.pulso-plantillas-lamina-dibujo > i.is-subtitulo { width: 40%; background: var(--pulso-border-strong); }
-.pulso-plantillas-lamina-dibujo > i.is-linea { width: 60%; height: 3px; background: var(--pulso-border-strong); }
-.pulso-plantillas-lamina-dibujo > i.is-banda { width: 18%; height: 4px; background: var(--lamina-barras); }
-.pulso-plantillas-lamina-dibujo > b { background: var(--lamina-barras); }
-.pulso-plantillas-lamina-dibujo > b:nth-of-type(1) { width: 82%; }
-.pulso-plantillas-lamina-dibujo > b:nth-of-type(2) { width: 58%; }
-.pulso-plantillas-lamina-dibujo > b:nth-of-type(3) { width: 40%; }
-.pulso-plantillas-lamina-dibujo > b:nth-of-type(4) { width: 22%; }
+/* Portada Pulso: fondo gris claro, logos arriba, antetítulo coral, título marino y una regla coral. */
+[data-portada="pulso"] .pulso-plantillas-lamina-dibujo[data-tipo="portada"],
+[data-portada="blanco"] .pulso-plantillas-lamina-dibujo[data-tipo="portada"] {
+  background: var(--pulso-surface-3);
+}
 
-.pulso-plantillas-lamina-dibujo > .is-mapa {
+/* Portada ACNUR: azul institucional, título en mayúsculas, subtítulo amarillo y el logo en blanco al pie. */
+[data-portada="acnur"] .pulso-plantillas-lamina-dibujo[data-tipo="portada"] {
+  justify-content: center;
+  background: var(--plantilla-marca-acnur);
+}
+
+.adl-logos {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.adl-logo {
+  display: block;
+  height: 9cqi;
+  width: auto;
+  max-width: 34cqi;
+  object-fit: contain;
+}
+
+.adl-logo.is-pie {
+  position: absolute;
+  left: 6cqi;
+  bottom: 5cqi;
+  height: 6cqi;
+}
+
+.adl-logo.is-blanco {
+  filter: brightness(0) invert(1);
+}
+
+.adl-portada-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3cqi;
+  min-width: 0;
+}
+
+.adl-portada-texto.is-centrada {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.adl-antetitulo {
+  width: 30cqi;
+  height: 2.2cqi;
+  border-radius: 1cqi;
+  background: var(--adl-acento-portada);
+}
+
+.adl-titulo-portada {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--adl-titulo-portada);
+  font-size: 7.5cqi;
+  font-weight: 700;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.adl-titulo-portada.is-mayusculas {
+  text-transform: uppercase;
+  font-size: 7cqi;
+}
+
+.adl-subtitulo-portada {
+  width: 42cqi;
+  height: 2.6cqi;
+  border-radius: 1.3cqi;
+  background: var(--adl-acento-portada);
+}
+
+.adl-regla {
+  width: 84cqi;
+  height: 0.6cqi;
+  min-height: 1px;
+  background: var(--adl-acento-portada);
+}
+
+.adl-titulo-lamina {
+  display: -webkit-box;
+  overflow: hidden;
+  flex: none;
+  color: var(--adl-titulo-lamina);
+  font-size: 6cqi;
+  font-weight: 700;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+[data-portada="acnur"] .adl-titulo-lamina {
+  font-weight: 400;
+}
+
+.adl-titulo-lamina.is-pregunta {
+  font-size: 5cqi;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.adl-titulo-vacio {
+  width: 62cqi;
+  height: 4cqi;
+  border-radius: 2cqi;
+  background: var(--adl-titulo-lamina);
+}
+
+.adl-lineas {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqi;
+  min-width: 0;
+}
+
+.adl-linea-texto {
+  overflow: hidden;
+  color: var(--pulso-text-muted);
+  font-size: 4.4cqi;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.adl-linea {
+  width: 64cqi;
+  height: 2.2cqi;
+  border-radius: 1.1cqi;
+  background: var(--pulso-border-strong);
+}
+
+.adl-linea:nth-child(even) {
+  width: 48cqi;
+}
+
+.adl-seccion {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2cqi;
+  min-width: 0;
+}
+
+.adl-seccion-numero {
+  color: var(--adl-titulo-seccion);
+  font-size: 13cqi;
+  font-weight: 300;
+  line-height: 1;
+  opacity: 0.55;
+}
+
+.adl-titulo-seccion {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--adl-titulo-seccion);
+  font-size: 7.5cqi;
+  font-weight: 700;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.adl-titulo-seccion-vacio {
+  width: 58cqi;
+  height: 5cqi;
+  border-radius: 2.5cqi;
+  background: var(--adl-titulo-seccion);
+}
+
+/* Pregunta: barras horizontales en el color del estilo, con el rótulo de cada categoría a la izquierda. */
+.adl-grafico {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.6cqi;
+  padding-bottom: 6cqi;
+}
+
+.adl-barra-fila {
   display: grid;
+  grid-template-columns: 22cqi minmax(0, 1fr);
+  align-items: center;
+  gap: 2cqi;
+}
+
+.adl-barra-rotulo {
+  justify-self: end;
+  width: 16cqi;
+  height: 2cqi;
+  border-radius: 1cqi;
+  background: var(--pulso-border-strong);
+}
+
+.adl-barra {
+  height: 5cqi;
+  border-radius: 0.6cqi;
+  background: var(--adl-barras);
+}
+
+.adl-mapa {
+  display: grid;
+  flex: 1;
   grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-  height: 42%;
+  gap: 1.6cqi;
+  padding-bottom: 2cqi;
 }
 
-.pulso-plantillas-lamina-dibujo > .is-mapa > b {
-  border-radius: 2px;
-  background: var(--lamina-barras);
+.adl-mapa > b {
+  border-radius: 1cqi;
+  background: var(--adl-barras);
 }
 
-.pulso-plantillas-lamina-dibujo > .is-mapa > b:nth-child(2) { opacity: 0.35; }
-.pulso-plantillas-lamina-dibujo > .is-mapa > b:nth-child(3) { opacity: 0.65; }
-.pulso-plantillas-lamina-dibujo > .is-mapa > b:nth-child(4) { opacity: 0.2; }
+.adl-mapa > b:nth-child(3n + 2) { opacity: 0.35; }
+.adl-mapa > b:nth-child(3n) { opacity: 0.65; }
+.adl-mapa > b:nth-child(5) { opacity: 0.2; }
 
 .pulso-plantillas-lamina-rotulo {
   font-size: var(--pulso-type-caption-size);
@@ -321,6 +463,19 @@
 .pulso-plantillas-rasgos dd {
   margin: 0;
   color: var(--pulso-text);
+}
+
+.pulso-plantillas-paleta {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+.pulso-plantillas-paleta > i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 10%, transparent);
 }
 
 /* Confirmación: la pregunta, el aviso de reemplazo y los botones en una fila al pie del adelanto. */
@@ -412,6 +567,53 @@
   margin: 0;
 }
 
+/* Secciones y preguntas antes de leerlas: lo que se sabe de la selección y el botón que las lee, dentro del panel. */
+.pulso-plantillas-pedir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-plantillas-pedir > p,
+.pulso-plantillas-pedir-texto {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text-muted);
+}
+
+/* Al leerlas, las cifras y la lista se despliegan: la fila del grid pasa de 0fr a 1fr con los tokens de movimiento. */
+.pulso-plantillas-despliega {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: pulso-plantillas-despliega var(--motion-dur-panel) var(--motion-ease-out);
+}
+
+/* clip con margen: recorta durante el despliegue sin comerse la sombra ni el foco de los paneles de adentro. */
+.pulso-plantillas-despliega > * {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.pulso-plantillas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+@keyframes pulso-plantillas-despliega {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
 .pulso-plantillas-herramientas {
   display: flex;
   flex-wrap: wrap;
@@ -482,6 +684,39 @@
   white-space: nowrap;
 }
 
+.pulso-plantillas-seccion-chevron {
+  flex: none;
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-plantillas-seccion[data-abierta="si"] .pulso-plantillas-seccion-chevron {
+  transform: rotate(90deg);
+}
+
+/* Apertura de la sección: la fila del grid pasa de 0fr a 1fr. Cerrada, la lista se oculta al terminar de plegarse
+   (visibility con retardo): sale del orden de foco y del lector de pantalla, y no cuenta como contenido recortado. */
+.pulso-plantillas-seccion-cuerpo {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--motion-dur-base) var(--motion-ease-out),
+    visibility 0s linear var(--motion-dur-base);
+}
+
+.pulso-plantillas-seccion[data-abierta="si"] .pulso-plantillas-seccion-cuerpo {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--motion-dur-base) var(--motion-ease-out),
+    visibility 0s linear 0s;
+}
+
+.pulso-plantillas-seccion-interior {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .pulso-plantillas-preguntas {
   margin: 0;
   padding: 0;
@@ -537,6 +772,17 @@
   padding: 0 var(--pulso-space-2);
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-plantillas-despliega {
+    animation: none;
+  }
+  .pulso-plantillas-seccion-chevron,
+  .pulso-plantillas-seccion-cuerpo,
+  .pulso-plantillas-seccion[data-abierta="si"] .pulso-plantillas-seccion-cuerpo {
+    transition: none;
+  }
 }
 
 @media (max-width: 1280px) {

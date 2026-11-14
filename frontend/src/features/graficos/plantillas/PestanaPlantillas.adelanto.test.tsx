@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Elegir una plantilla muestra su adelanto y no lee el cuestionario (Gonzalo, 2026-11-12): la lectura pesada
-// (POST /api/graficos/plan/estructura) sólo ocurre al pedir las secciones y preguntas, y el plan sugerido sólo al crear.
-// Sin leer, no hay cifras en 0: el bloque dice qué se sabe y cómo se elige.
+// (POST /api/graficos/plan/estructura) sólo ocurre al pulsar "Ver secciones y preguntas", una sola vez por plantilla, y
+// el plan sugerido sólo al crear. Reemplazar un informe armado se deshace desde el toast (G5, hallazgo 16).
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -41,6 +41,8 @@ vi.mock("../../../lib/navegacion/useDireccion", () => ({ useSeccion: () => ({ ir
 vi.mock("../../project/ProjectShell", () => ({ useOptionalProjectShell: () => null }));
 
 const { usePlanStore } = await import("../store");
+const { useToasterStore } = await import("../../../components/toasterStore");
+const aplicarReal = usePlanStore.getState().aplicarPlanSugerido;
 const { default: PestanaPlantillas } = await import("./PestanaPlantillas");
 
 let host: HTMLDivElement;
@@ -52,7 +54,10 @@ beforeEach(() => {
   api.planSugerido.mockReset().mockResolvedValue({ plan: { slides: [{ id: "n1", tipo: "p_slide_portada", payload: { titulo: "Nuevo" } }] } });
   api.ppt.mockReset().mockResolvedValue({ job_id: "j1" });
   api.ejecutar.mockReset().mockImplementation(async (fn: () => Promise<unknown>) => ({ ok: true, datos: await fn() }));
+  useToasterStore.getState().limpiar();
   usePlanStore.setState({
+    past: [],
+    future: [],
     scopeRules: { plantilla_elegida: "pulso" },
     plan: { ...usePlanStore.getState().plan, slides: [] },
     aplicarPlanSugerido: vi.fn(),
@@ -72,12 +77,13 @@ async function montar() {
   await act(async () => { await Promise.resolve(); });
 }
 
+const filaDelMenu = (id: string) => host.querySelector<HTMLButtonElement>(`[data-parte="${id}"]`);
 const boton = (texto: string) => Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.trim() === texto);
 
 describe("pestaña Plantillas: adelanto antes de generar", () => {
   it("elegir una plantilla muestra su adelanto sin leer el cuestionario ni crear láminas", async () => {
     await montar();
-    await act(async () => { boton("ACNUR general")?.click(); });
+    await act(async () => { filaDelMenu("acnur")?.click(); });
     await act(async () => { await Promise.resolve(); });
     expect(usePlanStore.getState().scopeRules.plantilla_elegida).toBe("acnur");
     expect(api.estructura).not.toHaveBeenCalled();
@@ -86,20 +92,55 @@ describe("pestaña Plantillas: adelanto antes de generar", () => {
     expect(host.textContent).toContain("¿Crear el informe con esta plantilla?");
   });
 
-  it("sin leer no hay cifras en 0: el bloque dice qué se sabe de la selección", async () => {
+  it("al entrar no lee: el panel dice qué se sabe de la selección y ofrece el botón, sin cifras en 0", async () => {
     await montar();
-    expect(host.querySelector('[data-qa-geometry-group="graficos/plantillas-cifras"]')).toBeNull();
+    expect(api.estructura).not.toHaveBeenCalled();
+    expect(host.querySelector(".pulso-plantillas-lectura")?.textContent).toContain("Secciones y preguntas");
     expect(host.textContent).toContain("Entran todas las preguntas del cuestionario.");
-    expect(host.textContent).not.toContain("Fuera del informe");
+    expect(boton("Ver secciones y preguntas")).toBeDefined();
+    expect(host.querySelector('[data-qa-geometry-group="graficos/plantillas-cifras"]')).toBeNull();
   });
 
-  it("pedir las secciones y preguntas lee el cuestionario y entonces muestra las cifras", async () => {
+  it("pulsar Ver secciones y preguntas lee el cuestionario y las despliega con sus cifras", async () => {
     await montar();
-    await act(async () => { boton("Elegir secciones y preguntas")?.click(); });
+    await act(async () => { boton("Ver secciones y preguntas")?.click(); });
     await act(async () => { await Promise.resolve(); });
     expect(api.estructura).toHaveBeenCalledTimes(1);
+    expect(boton("Ver secciones y preguntas")).toBeUndefined();
     expect(host.querySelector('[data-qa-geometry-group="graficos/plantillas-cifras"]')).not.toBeNull();
     expect(host.textContent).toContain("Hogar1 de 1 pregunta");
+  });
+
+  it("mientras lee no hay cifras en 0: dice que está leyendo", async () => {
+    api.estructura.mockReset().mockReturnValue(new Promise(() => {}));
+    await montar();
+    await act(async () => { boton("Ver secciones y preguntas")?.click(); });
+    expect(host.querySelector('[data-qa-geometry-group="graficos/plantillas-cifras"]')).toBeNull();
+    expect(host.textContent).toContain("Leyendo las secciones y preguntas del cuestionario");
+  });
+
+  it("volver a una plantilla ya leída la muestra sin releer; otra sin leer pide el botón", async () => {
+    await montar();
+    await act(async () => { boton("Ver secciones y preguntas")?.click(); });
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { filaDelMenu("acnur")?.click(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(api.estructura).toHaveBeenCalledTimes(1);
+    expect(boton("Ver secciones y preguntas")).toBeDefined();
+    await act(async () => { filaDelMenu("pulso")?.click(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(api.estructura).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain("Hogar1 de 1 pregunta");
+  });
+
+  it("la portada del adelanto lleva el nombre del estudio y la pregunta, la primera que entra", async () => {
+    await montar();
+    await act(async () => { boton("Ver secciones y preguntas")?.click(); });
+    await act(async () => { await Promise.resolve(); });
+    const adelanto = host.querySelector('[aria-label="Láminas de ejemplo de Informe Pulso"]');
+    expect(adelanto?.textContent).toContain("Estudio");
+    expect(adelanto?.textContent).toContain("Tamaño del hogar");
+    expect(adelanto?.querySelectorAll("img").length).toBeGreaterThan(0);
   });
 
   it("confirmar con el botón primario crea las láminas con el plan sugerido", async () => {
@@ -136,6 +177,33 @@ describe("pestaña Plantillas: un informe armado no se reemplaza en silencio", (
     expect(plan.slides[0].payload.titulo).toBe("Nuevo");
     expect(usePlanStore.getState().aplicarPlanSugerido).not.toHaveBeenCalled();
     expect(usePlanStore.getState().plan.slides).toHaveLength(52);
+  });
+
+  it("tras reemplazar, el toast deshace con el historial del plan y vuelven las 52 láminas", async () => {
+    usePlanStore.setState({ aplicarPlanSugerido: aplicarReal });
+    await montar();
+    await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(usePlanStore.getState().plan.slides).toHaveLength(1);
+    const [aviso] = useToasterStore.getState().toasts;
+    expect(aviso?.mensaje).toBe("Informe reemplazado");
+    expect(aviso?.detalle).toBe("52 láminas antes, 1 lámina con Informe Pulso.");
+    expect(aviso?.accion?.label).toBe("Deshacer");
+    act(() => aviso?.accion?.onSelect());
+    expect(usePlanStore.getState().plan.slides).toHaveLength(52);
+    expect(usePlanStore.getState().plan.slides[0]).toMatchObject({ id: "a0" });
+  });
+
+  it("si el informe cambió después del reemplazo, Deshacer no quita esa edición: avisa", async () => {
+    usePlanStore.setState({ aplicarPlanSugerido: aplicarReal });
+    await montar();
+    await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
+    await act(async () => { await Promise.resolve(); });
+    const [aviso] = useToasterStore.getState().toasts;
+    act(() => usePlanStore.getState().removeSlide(usePlanStore.getState().plan.slides[0].id));
+    act(() => aviso?.accion?.onSelect());
+    expect(usePlanStore.getState().plan.slides).toHaveLength(0);
+    expect(useToasterStore.getState().toasts[0]?.mensaje).toBe("No se deshizo el reemplazo");
   });
 
   it("reemplazar sigue disponible y aplica el plan de la plantilla", async () => {
