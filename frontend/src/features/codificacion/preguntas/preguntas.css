@@ -799,14 +799,53 @@
   background: color-mix(in srgb, var(--pulso-text) 42%, transparent);
 }
 
+/* El selector de pareja es el Dialog del kit, de alto fijo y sin relleno: arriba la pregunta de origen y el
+   buscador, quietos; debajo la lista, que es la única que se desplaza. */
+.pulso-preg-selector-marco {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pulso-preg-selector-cabeza {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
 .pulso-preg-selector-origen {
   margin: 0;
-  padding: var(--pulso-space-3) var(--pulso-space-4) 0;
+}
+
+.pulso-preg-selector-buscador.pulso-cv2-search {
+  margin: 0;
+}
+
+/* Un solo anillo de foco, el de la caja del buscador, como en la barra de la lista. */
+.pulso-preg-selector-buscador.pulso-cv2-search:focus-within {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.pulso-preg-selector-buscador .pulso-cv2-search-input:focus,
+.pulso-preg-selector-buscador .pulso-cv2-search-input:focus-visible {
+  outline: none;
 }
 
 .pulso-preg-selector-lista {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-height: 0;
   margin: 0;
-  list-style: none;
+  padding: 0 var(--pulso-space-4) var(--pulso-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .pulso-preg-selector-opcion {

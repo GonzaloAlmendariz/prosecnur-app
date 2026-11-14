@@ -553,11 +553,20 @@ export function cifrasDePreguntas(unidades: readonly Unidad[]): { conTexto: numb
 // ---------- Segunda pasada: selección al entrar, identificadores y sugeridas ----------
 
 /**
- * La unidad que va al inspector. Una selección que sigue existiendo se respeta; si no hay ninguna (o ya no
- * existe), la primera por decidir de las que se ven y, sin ninguna por decidir, la primera que se ve.
+ * La unidad que va al inspector. Sin selección, o si la elegida ya no existe, la primera por decidir de las
+ * que se ven y, sin ninguna por decidir, la primera que se ve; sin filas, ninguna (el inspector muestra su
+ * vacío). Si la elegida existe pero no se ve, se reemplaza solo cuando cambió la vista (filtro o búsqueda):
+ * así una selección recién hecha (la pareja que se acaba de unir) no se pierde mientras la lista se relee.
  */
-export function seleccionInicial(todas: readonly Unidad[], visibles: readonly Unidad[], actual: string | null): string | null {
-  if (actual && todas.some((u) => u.id === actual)) return actual;
+export function seleccionInicial(
+  todas: readonly Unidad[],
+  visibles: readonly Unidad[],
+  actual: string | null,
+  cambioLaVista = false,
+): string | null {
+  const seVe = actual !== null && visibles.some((u) => u.id === actual);
+  const existe = actual !== null && todas.some((u) => u.id === actual);
+  if (seVe || (existe && !cambioLaVista)) return actual;
   return (visibles.find(estaPorDecidir) ?? visibles[0])?.id ?? null;
 }
 

@@ -53,21 +53,34 @@ describe('fila "Por decidir" (H7)', () => {
   });
 });
 
-describe("selección al entrar (H8)", () => {
+describe("selección al entrar (H8) y al cambiar de filtro (H7 del QA)", () => {
   const us = armarUnidades(FORMULARIO);
   it("sin selección elige la primera por decidir en el orden de la lista", () => {
     expect(seleccionInicial(us, us, null)).toBe("D1");
   });
 
-  it("respeta una selección que sigue existiendo y reemplaza una que ya no está", () => {
+  it("respeta una selección que se ve y reemplaza una que ya no existe", () => {
     expect(seleccionInicial(us, us, "p9")).toBe("p9");
     expect(seleccionInicial(us, us, "borrada")).toBe("D1");
+  });
+
+  it("si un cambio de filtro deja fuera la elegida, pasa a una que se ve", () => {
+    // p10_otro es por decidir y abierta: "Cerradas con Otro" no la muestra.
+    const cerradasConOtro = us.filter((u) => unidadEnFiltro(u, "cerradas-otro"));
+    expect(cerradasConOtro.map((u) => u.id)).not.toContain("p10_otro");
+    expect(seleccionInicial(us, cerradasConOtro, "p10_otro", true)).toBe("D1");
+  });
+
+  it("sin cambio de vista, una elegida que existe se conserva aunque la lista todavía no la muestre", () => {
+    // La pareja recién unida: se elige antes de que la lista termine de releerse.
+    const conTexto = us.filter((u) => unidadEnFiltro(u, "con-texto"));
+    expect(seleccionInicial(us, conTexto, "p10", false)).toBe("p10");
   });
 
   it("sin nada por decidir elige la primera visible; sin filas, nada", () => {
     const decididas = us.filter((u) => u.id === "p3" || u.id === "p9");
     expect(seleccionInicial(us, decididas, null)).toBe("p3");
-    expect(seleccionInicial(us, [], null)).toBeNull();
+    expect(seleccionInicial(us, [], "p9", true)).toBeNull();
   });
 });
 

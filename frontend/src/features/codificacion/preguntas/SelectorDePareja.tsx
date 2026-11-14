@@ -4,14 +4,14 @@
 // por sección del formulario.
 
 import { rotuloSinMarcador, sinMarcadores } from "../sugerenciasModulo";
-import { useId, useMemo, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Dialog } from "../../../components/Dialog";
 import type { PreguntaAbierta } from "../../../api/codificacion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { tipoEnPalabras } from "../../../components/procesamiento/BloquePregunta";
 import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { textoPlano } from "../../../lib/textoPlano";
-import { Link2, Search, X } from "../../../vendor/lucide-react";
+import { Link2, Search } from "../../../vendor/lucide-react";
 import { agruparCandidatas, tipoDeFicha } from "./modeloUnidades";
 
 export function candidatasQueCoinciden(candidatas: readonly PreguntaAbierta[], consulta: string): PreguntaAbierta[] {
@@ -45,31 +45,46 @@ export function SelectorDePareja({ origen, candidatas, onElegir, onCancelar }: {
     return sugeridas.length > 0 ? [{ id: "sugeridas", rotulo: "Sugeridas", preguntas: sugeridas, sugeridas: true }, ...todos] : todos;
   }, [origen, visibles]);
 
+  // El foco vuelve a quien abrió el selector ("Emparejar con" o el nodo punteado de la fila). Se toma al montar,
+  // por si al cerrar el diálogo no recuerda quién lo tenía.
+  const [retorno] = useState(() => ({
+    current: typeof document !== "undefined" && document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null,
+  }));
+
+  // Al abrir, el foco va al buscador, no a la X: es el primer control con el que se elige. Se pide en el cuadro
+  // siguiente, cuando el diálogo ya tomó el foco: abierto desde el lateral (ventana angosta), un foco pedido
+  // antes lo devuelve el lateral, que todavía lo retiene, y el diálogo terminaba en la X.
+  const buscador = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const cuadro = requestAnimationFrame(() => buscador.current?.focus());
+    return () => cancelAnimationFrame(cuadro);
+  }, []);
+
+  // El Dialog del kit: se apila sobre el lateral (ventana angosta) y lleva su cabecera, Escape y foco de vuelta.
   return (
-    <Dialog.Root open onOpenChange={(abierto) => { if (!abierto) onCancelar(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="pulso-cv2-overlay pulso-preg-velo" />
-        <Dialog.Content className="pulso-cv2-dialog pulso-codificacion-relation-target-dialog">
-          <header className="pulso-codificacion-relation-target-head">
-            <span className="pulso-codificacion-import-icon" aria-hidden="true"><Link2 size={18} /></span>
-            <div>
-              <Dialog.Title asChild>
-                <h2>Emparejar pregunta</h2>
-              </Dialog.Title>
-              <Dialog.Description>Elige la pregunta con la que se empareja.</Dialog.Description>
-            </div>
-            <Dialog.Close asChild>
-              <button type="button" className="pulso-icon" aria-label="Cerrar">
-                <X size={14} aria-hidden="true" />
-              </button>
-            </Dialog.Close>
-          </header>
-
+    <Dialog
+      open
+      onOpenChange={(abierto) => {
+        if (!abierto) onCancelar();
+      }}
+      title="Emparejar pregunta"
+      subtitle="Elige la pregunta con la que se empareja."
+      icon={<Link2 size={18} />}
+      size="md"
+      alto="fijo"
+      flush
+      returnFocusTo={retorno}
+      className="pulso-preg-selector"
+    >
+      <div className="pulso-preg-selector-marco">
+        <div className="pulso-preg-selector-cabeza">
           <p className="pulso-preg-selector-origen">{ficha(origen)}</p>
-
-          <div className="pulso-cv2-search pulso-codificacion-relation-search">
+          <div className="pulso-cv2-search pulso-preg-selector-buscador">
             <Search size={14} className="pulso-cv2-search-icon" aria-hidden="true" />
             <input
+              ref={buscador}
               type="search"
               value={consulta}
               onChange={(evento) => setConsulta(evento.target.value)}
@@ -78,36 +93,44 @@ export function SelectorDePareja({ origen, candidatas, onElegir, onCancelar }: {
               aria-label="Buscar entre las preguntas para emparejar"
             />
           </div>
+        </div>
 
-          <div className="pulso-codificacion-relation-target-list pulso-preg-selector-lista" role="group" aria-label="Preguntas para emparejar">
-            {visibles.length === 0 ? (
-              <EstadoVacio
-                icono={<Search size={16} />}
-                titulo={candidatas.length === 0 ? "Sin preguntas sueltas para emparejar" : "Ninguna pregunta coincide con la búsqueda"}
-              />
-            ) : (
-              grupos.map((grupo, i) => (
-                <section key={grupo.id} className="pulso-preg-selector-grupo" data-sugeridas={grupo.sugeridas ? "" : undefined} aria-labelledby={`${idBase}-${i}`}>
-                  <h3 id={`${idBase}-${i}`} className="pulso-preg-selector-grupo-rotulo">{grupo.rotulo}</h3>
-                  <ul className="pulso-preg-selector-opciones">
-                    {grupo.preguntas.map((candidata) => (
-                      <li key={candidata.parent}>
-                        <button type="button" className="pulso-preg-selector-opcion" onClick={() => onElegir(candidata)}>
-                          {ficha(candidata)}
-                          <span className="pulso-preg-lado-pie">
-                            <span>{tipoEnPalabras(tipoDeFicha(candidata.tipo))}</span>
-                            {grupo.sugeridas ? <span>{rotuloSinMarcador(textoPlano(candidata.section_label)) || "Sin sección"}</span> : null}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
-            )}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        {/* C1/C4: la lista es la única que se desplaza dentro del diálogo y posee su vacío. */}
+        <div
+          className="pulso-preg-selector-lista"
+          role="group"
+          aria-label="Preguntas para emparejar"
+          data-qa-geometry-group="codificacion/preguntas-selector"
+          data-qa-geometry-contract="intrinsic"
+          data-qa-geometry-capacity="owned"
+        >
+          {visibles.length === 0 ? (
+            <EstadoVacio
+              icono={<Search size={16} />}
+              titulo={candidatas.length === 0 ? "Sin preguntas sueltas para emparejar" : "Ninguna pregunta coincide con la búsqueda"}
+            />
+          ) : (
+            grupos.map((grupo, i) => (
+              <section key={grupo.id} className="pulso-preg-selector-grupo" data-sugeridas={grupo.sugeridas ? "" : undefined} aria-labelledby={`${idBase}-${i}`}>
+                <h3 id={`${idBase}-${i}`} className="pulso-preg-selector-grupo-rotulo">{grupo.rotulo}</h3>
+                <ul className="pulso-preg-selector-opciones">
+                  {grupo.preguntas.map((candidata) => (
+                    <li key={candidata.parent}>
+                      <button type="button" className="pulso-preg-selector-opcion" onClick={() => onElegir(candidata)}>
+                        {ficha(candidata)}
+                        <span className="pulso-preg-lado-pie">
+                          <span>{tipoEnPalabras(tipoDeFicha(candidata.tipo))}</span>
+                          {grupo.sugeridas ? <span>{rotuloSinMarcador(textoPlano(candidata.section_label)) || "Sin sección"}</span> : null}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+        </div>
+      </div>
+    </Dialog>
   );
 }

@@ -89,6 +89,27 @@ describe("selector de la otra pregunta", () => {
   });
 });
 
+describe("foco del selector (H2 del QA de la oleada 3)", () => {
+  test("al abrir va al buscador, no a la X; al cerrar con Escape vuelve a quien lo abrió", async () => {
+    const abridor = document.createElement("button");
+    abridor.textContent = "Emparejar con";
+    document.body.appendChild(abridor);
+    abridor.focus();
+    const Contenedor = ({ abierto }: { abierto: boolean }) =>
+      abierto ? <SelectorDePareja origen={texto} candidatas={[cerrada, multiple]} onElegir={() => undefined} onCancelar={() => undefined} /> : null;
+    act(() => root.render(<Contenedor abierto />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    const buscador = document.body.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(document.activeElement).toBe(buscador);
+    // Escape cierra (onCancelar) y el dueño desmonta el selector, como hace la página.
+    act(() => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    act(() => root.render(<Contenedor abierto={false} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(abridor);
+    abridor.remove();
+  });
+});
+
 describe("diálogo de cuál recibe los códigos", () => {
   test('habla con las palabras de la pantalla: "Emparejar", quién recibe los códigos y quién aporta, sin jerga ni pasos', () => {
     act(() => root.render(<RelationDialog source={cerrada} target={texto} onConfirm={() => undefined} onCancel={() => undefined} />));

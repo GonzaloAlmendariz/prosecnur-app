@@ -32,7 +32,7 @@ import { DecisionNoCodificar } from "./preguntas/DecisionNoCodificar";
 import { FantasmaArrastre } from "./preguntas/FantasmaArrastre";
 import { DetalleUnidad } from "./preguntas/DetalleUnidad";
 import { ListaUnidades } from "./preguntas/ListaUnidades";
-import { admiteIncluir, contarFiltros, filtroVigente, seccionesVisibles, seleccionInicial, selectorDeEmparejar, type Unidad } from "./preguntas/modeloUnidades";
+import { admiteIncluir, contarFiltros, filtroVigente, seccionesVisibles, selectorDeEmparejar, type Unidad } from "./preguntas/modeloUnidades";
 import { MesaDePestana } from "../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../components/procesamiento/PanelDeMesa";
 import { List } from "../../vendor/lucide-react";
@@ -42,6 +42,7 @@ import { SelectorDePareja } from "./preguntas/SelectorDePareja";
 import { usePreguntasCodificacion } from "./preguntas/usePreguntasCodificacion";
 import { useVistaPreguntas } from "./preguntas/vistaPreguntasStore";
 import { useVentanaAngosta } from "./preguntas/useVentanaAngosta";
+import { useSeleccionVisible } from "./preguntas/useSeleccionVisible";
 import "./preguntas/preguntas.css";
 
 export { defaultModoSoForQuickAdopt, modoSoOptionsForDisplay } from "./preguntas/modeloUnidades";
@@ -68,13 +69,15 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
   const angosta = useVentanaAngosta();
   const [detalleAbierto, setDetalleAbierto] = useState(false);
 
-  // Al entrar, el inspector muestra la primera por decidir en vez de un vacío (H8).
   const cargadas = mesa.preguntas !== null;
+  useSeleccionVisible({ cargadas, filtro, consulta, unidades, secciones, seleccion, seleccionar });
+
+  // Elegir columna de texto y decidir cuál recibe los códigos usan diálogos propios que no se apilan sobre el
+  // lateral: al abrirlos, el lateral se cierra para que queden al frente y se puedan usar.
+  const dialogoPropio = Boolean(mesa.emparejando || mesa.relacion);
   useEffect(() => {
-    if (!cargadas) return;
-    const inicial = seleccionInicial(unidades, secciones.flatMap((s) => s.unidades), seleccion);
-    if (inicial !== seleccion) seleccionar(inicial);
-  }, [cargadas, unidades, secciones, seleccion, seleccionar]);
+    if (dialogoPropio) setDetalleAbierto(false);
+  }, [dialogoPropio]);
 
   const cabecera = <CabeceraDePreguntas unidades={unidades} cargadas={mesa.preguntas !== null} baseActual={baseActual} />;
 
