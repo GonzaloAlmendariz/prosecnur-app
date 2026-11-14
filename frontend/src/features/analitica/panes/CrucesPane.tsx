@@ -7,7 +7,7 @@ import {
 import { useFoco } from "../../../lib/navegacion/useFoco";
 import { useSession } from "../../../lib/SessionContext";
 import { AjustesDeCruces } from "../cruces/AjustesDeCruces";
-import { cifrasDeCabeceraDeCruces, columnasPorVariable, etiquetasDeCategorias, motivoSinGenerarCruces, variablesDeCruce } from "../cruces/crucesModelo";
+import { cifrasDeCabeceraDeCruces, columnasPorVariable, etiquetasDeCategorias, motivoSinGenerarCruces, vacioDePreguntasDeCruces, variablesDeCruce } from "../cruces/crucesModelo";
 import { useVistaPreviaDeCruces } from "../cruces/useVistaPreviaDeCruces";
 import { VistaPreviaDeCruces } from "../cruces/VistaPreviaDeCruces";
 import { resumenSecciones } from "../estructuraDeSecciones";
@@ -130,6 +130,8 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
           leyendo={(vista.hoja.fase !== "error" && vista.hoja.datos === null)
             || (Boolean(preview?.recortado) && variables.datos === null && variables.fase !== "error")}
           sinLeer={vista.hoja.fase === "error"}
+          // Sin variables de cruce no hay tablas: el vacío dice eso y cuántas hay para elegir (H6).
+          vacio={vacioDePreguntasDeCruces(cruces.cruces_vars.length, cruzables.length)}
           onElegir={elegir}
           pie={hayPreguntasFuera(resumen, secciones.length, excluidas.length)
             ? <PieDePreguntas resumen={resumen} seccionesDeclaradas={secciones.length} excluidas={excluidas.length} />

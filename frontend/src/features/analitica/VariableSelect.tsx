@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { VariableInstrumento } from "../../api/client";
+import { tipoDeVariable } from "./cruces/crucesModelo";
 
 // Dropdown interactivo para seleccionar UNA variable del instrumento.
 // No es un input de texto con datalist: es un botón que abre un panel
@@ -191,8 +192,9 @@ export function VariableSelect({
                         {v.label || <em>(sin etiqueta)</em>}
                       </span>
                     </div>
-                    <span style={{ fontSize: "var(--pulso-type-micro-size)", color: "var(--pulso-text-soft)", textTransform: "uppercase", letterSpacing: 0.3, whiteSpace: "nowrap" }}>
-                      {v.tipo}
+                    {/* El tipo en castellano, sin versalitas (H4, segunda pasada); otro tipo va con su identificador. */}
+                    <span style={{ fontSize: "var(--pulso-type-micro-size)", color: "var(--pulso-text-soft)", whiteSpace: "nowrap" }}>
+                      {tipoDeVariable(v.tipo) ?? v.tipo}
                     </span>
                   </button>
                 );

@@ -16,7 +16,7 @@ import { ListTree, Search } from "../../../vendor/lucide-react";
 import { PanelDeZona } from "./PanelDeZona";
 import { anchoDeCodigos, contarPreguntas, esLaElegida, filtrarPreguntas, hayCodigosLargos, type GrupoDePreguntas } from "./preguntasModelo";
 
-export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = false, onElegir, pie }: {
+export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = false, vacio = null, onElegir, pie }: {
   pestana: "frecuencias" | "cruces";
   grupos: readonly GrupoDePreguntas[];
   /** La pregunta cuya tabla se ve. */
@@ -25,6 +25,8 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
   leyendo: boolean;
   /** La hoja no se pudo leer: no hay lista, y no es que el archivo no tenga preguntas. */
   sinLeer?: boolean;
+  /** El vacío propio cuando el archivo no trae preguntas (Cruces sin variables de cruce); sin él, "Sin preguntas en el archivo". */
+  vacio?: { titulo: string; descripcion: string } | null;
   onElegir: (variable: string) => void;
   /** Los enlaces a donde se decide qué entra al archivo. */
   pie?: ReactNode;
@@ -78,8 +80,8 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
       {!leyendo && !sinLeer && visibles.length === 0 ? (
         <EstadoVacio
           icono={<Search size={16} />}
-          titulo={total === 0 ? "Sin preguntas en el archivo" : "Ninguna pregunta coincide"}
-          descripcion={total === 0 ? undefined : `Nada con "${consulta.trim()}" en la pregunta ni en el código.`}
+          titulo={total === 0 ? (vacio?.titulo ?? "Sin preguntas en el archivo") : "Ninguna pregunta coincide"}
+          descripcion={total === 0 ? vacio?.descripcion : `Nada con "${consulta.trim()}" en la pregunta ni en el código.`}
         />
       ) : null}
       {!leyendo && visibles.length > 0 ? (

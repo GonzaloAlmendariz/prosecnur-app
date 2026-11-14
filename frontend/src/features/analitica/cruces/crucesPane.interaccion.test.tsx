@@ -288,6 +288,23 @@ describe("Cruces: estados de la vista previa", () => {
     expect(boton("Generar Excel")?.disabled).toBe(true);
   });
 
+  it("sin variables de cruce, la lista de preguntas dice cuántas hay para cruzar y no que el archivo no tiene preguntas (H6)", async () => {
+    // 171 variables elegibles, como RMS, y ninguna configurada.
+    const elegibles: VariableInstrumento[] = Array.from({ length: 171 }, (_, i) => ({
+      name: `p${i + 1}`, label: `Pregunta ${i + 1}`, tipo: "select_one", list_name: "si_no", categorica: true, numerica: false,
+    }));
+    api.variables.mockResolvedValue({ ok: true, variables: elegibles, grain: null });
+    const s = await store();
+    s.setState((e) => ({ config: { ...e.config, cruces: { ...e.config.cruces, cruces_vars: [] } } }));
+    api.preview.mockImplementation(async () => respuestaSinVariablesDeCruce());
+    await montar();
+    await esperar();
+    const vacio = host.querySelector(".tablas-panel--preguntas .pulso-estado-vacio");
+    expect(vacio?.textContent).toContain("Aún no hay variables de cruce");
+    expect(vacio?.textContent).toContain("171 variables disponibles para cruzar.");
+    expect(texto()).not.toContain("Sin preguntas en el archivo");
+  });
+
   it("la vista previa falla: la regla que se ve es la declarada del estudio, rotulada como declarada", async () => {
     api.preview.mockImplementation(() => Promise.reject(new ApiError("E_INTERNAL", "Caído.")));
     await montar();
