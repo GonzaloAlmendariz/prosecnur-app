@@ -2242,7 +2242,7 @@ export default function CalcMuestraPage() {
             />
           )}
 
-          {desk === "territorial_handoff" && <TerritorialHandoff onOpen={() => navigate("/hojas-ruta")} onBack={() => setWorkspace(EMPTY_WORKSPACE)} />}
+          {desk === "territorial_handoff" && <TerritorialHandoff onOpen={() => navigate("/hojas-ruta")} />}
 
           {desk === "acreditacion" && (
             <MesaAcreditacion

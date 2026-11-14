@@ -315,9 +315,9 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 
 | # | Ítem | Dónde vive | Estado |
 |---|---|---|---|
-| 1.1 | "Volver a marcos" en territorial | `CalcMuestraPage.tsx:2245`, `TerritorialHandoff.tsx` | Pendiente |
-| 1.2 | Código interno en el motivo de cuotas | `general/modelo.ts:78-83` | Pendiente |
-| 1.3 | Vacío de Propuestas manda a Actores | `general/PropuestaEscenarios.tsx:60` | Pendiente |
+| 1.1 | "Volver a marcos" en territorial | `CalcMuestraPage.tsx:2245`, `TerritorialHandoff.tsx` | Cerrado (oleada 1): el botón dice "Cambiar el tipo en la Ficha del estudio" y abre la Ficha con `?panel=estudio` sobre la vista actual; prueba `oleada1-territorial-handoff.test.tsx` vista en rojo |
+| 1.2 | Código interno en el motivo de cuotas | `general/modelo.ts:78-83` | Cerrado (oleada 1): `tecnicaLabel` en las dos ramas; prueba `oleada1-motivo-sin-sorteo.test.ts` vista en rojo |
+| 1.3 | Vacío de Propuestas manda a Actores | `general/PropuestaEscenarios.tsx:60` | Cerrado (oleada 1): "…en Marco…" y botón "Ir a Marco"; prueba `oleada1-propuesta-vacia.test.tsx` vista en rojo |
 | 2 | Entrega territorial con flujo y estados | `general/TerritorialHandoff.tsx` | Pendiente |
 | 3.1 | Curvas en Parámetros | `general/MetodoGeneral.tsx`, `universidad/calculo/parametrosVisuales.tsx` | Pendiente |
 | 3.2 | Gráfico de reparto en Estratos | `general/EstratosGeneral.tsx` | Pendiente |

@@ -5,6 +5,7 @@
  * sólo en el estratificado.
  */
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import type { CalcMuestraComponente, CalcMuestraEstrato } from "../../../../api/calcMuestra";
@@ -157,7 +158,7 @@ describe("resultado por estrato", () => {
 
 describe("mesa territorial", () => {
   it("abre Hojas de Ruta con el ícono de mapa, no el de casa", () => {
-    const html = renderToStaticMarkup(<TerritorialHandoff onOpen={noop} onBack={noop} />);
+    const html = renderToStaticMarkup(<MemoryRouter><TerritorialHandoff onOpen={noop} /></MemoryRouter>);
     expect(html).toContain("Abrir Hojas de Ruta");
     expect(html).not.toMatch(/lucide-house|lucide-home/);
     expect(html).toMatch(/lucide-map-pinned/);

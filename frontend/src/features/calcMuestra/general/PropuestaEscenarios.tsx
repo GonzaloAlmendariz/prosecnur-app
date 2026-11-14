@@ -15,6 +15,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { CampoMargen, CampoMeta } from "./CampoMeta";
 import { InspectorPropuesta } from "./InspectorPropuesta";
+import { useIrASeccionGeneral } from "./useMuestraGeneral";
 import {
   actoresDePropuesta,
   agregarPropuesta,
@@ -49,6 +50,7 @@ export function PropuestaEscenarios({
   const filas = useMemo(() => actoresDePropuesta(componentes), [componentes]);
   const estado = useMemo(() => propuestaVigente(workspace.propuesta, componentes), [workspace.propuesta, componentes]);
   const [activa, setActiva] = useState(0);
+  const irASeccion = useIrASeccionGeneral();
   const guardar = (siguiente: EstadoPropuesta) => onWorkspace({ ...workspace, propuesta: siguiente });
   const poblacionTotal = filas.reduce((x, f) => x + f.poblacion, 0);
   const ultima = estado.escenarios[estado.escenarios.length - 1];
@@ -57,7 +59,12 @@ export function PropuestaEscenarios({
   if (filas.length === 0) {
     return (
       <PanelDeMesa zona="propuesta-metas" titulo="Propuestas de muestra" icono={<Table2 size={16} />}>
-        <EstadoVacio icono={<Table2 size={16} />} titulo="Sin actores con población" descripcion="Declara el N de al menos un actor en Actores para armar las propuestas." />
+        <EstadoVacio
+          icono={<Table2 size={16} />}
+          titulo="Sin actores con población"
+          descripcion="Declara el N de al menos un actor en Marco para armar las propuestas."
+          accion={<PulsoButton variant="secondary" size="sm" nav onClick={() => irASeccion("marco")}>Ir a Marco</PulsoButton>}
+        />
       </PanelDeMesa>
     );
   }

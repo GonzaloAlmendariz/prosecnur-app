@@ -21,6 +21,7 @@ import {
   type CalcMuestraGeneralUnidad,
 } from "../../../api/calcMuestraGeneral";
 import { fmtDec, fmtInt, fmtPct } from "../sharedCore";
+import { tecnicaLabel } from "./catalogos";
 import { proponerColumnas } from "./propuestaColumnas";
 
 // ---------------------------------------------------------------------------
@@ -76,10 +77,13 @@ const PROBABILISTICAS_FUERA_DEL_SORTEO: ReadonlySet<string> = new Set([
 ]);
 
 export function motivoSinSorteo(tecnica: string): string {
+  // La técnica se nombra por su rótulo, nunca por el código del motor. Un código
+  // sin rótulo sale tal cual: `tecnicaLabel` devuelve lo que recibe.
+  const nombre = tecnicaLabel(tecnica as CalcMuestraTecnica);
   if (PROBABILISTICAS_FUERA_DEL_SORTEO.has(tecnica)) {
-    return `La técnica "${tecnica}" no selecciona elementos de un marco único: esta selección no la cubre.`;
+    return `La técnica "${nombre}" no selecciona elementos de un marco único: esta selección no la cubre.`;
   }
-  return `La técnica "${tecnica}" no selecciona unidades con probabilidad conocida: no hay selección ni probabilidad de selección (π) que publicar.`;
+  return `La técnica "${nombre}" no selecciona unidades con probabilidad conocida: no hay selección ni probabilidad de selección (π) que publicar.`;
 }
 
 export const TEXTO_COBERTURA_CENSAL = "Cobertura censal: el marco entero en orden aleatorio de contacto (π = 1).";
