@@ -6,13 +6,36 @@
 
 .pulso-banda-casos {
   display: inline-flex;
+  /* Cifra y frase comparten línea base. */
   align-items: baseline;
   flex: 0 0 auto;
-  gap: 6px;
   align-self: center;
+  line-height: 1;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   white-space: nowrap;
+}
+
+/* Cada pieza se recorta a la altura de mayúsculas y a la línea base: la caja del grupo va de lo
+ * alto de los dígitos a su base, y al centrarla los dígitos quedan en el eje de las secciones y
+ * del botón. Sin el recorte la caja sumaba el descendente y la coma, y la cifra caía bajo el eje. */
+.pulso-banda-casos > * {
+  text-box: trim-both cap alphabetic;
+}
+
+/* Ritmo del kit: 8 px entre la cifra y su frase; 4 px, el de una palabra, dentro de la frase. */
+.pulso-banda-casos-de {
+  margin-left: var(--pulso-space-2);
+}
+
+.pulso-banda-casos-resto {
+  margin-left: var(--pulso-space-1);
+}
+
+/* La ranura vacía no ocupa lugar: si fuera un hueco de ancho cero, el gap de la zona (6 px, o
+ * 4 px en la banda apretada) se sumaba antes de la cifra y su margen cambiaba con el ancho. */
+.pulso-processing-phase-row .pulso-chrome-slot:empty {
+  display: none;
 }
 
 /* La línea separa la cifra del selector solo cuando hay selector delante. */
@@ -22,8 +45,10 @@
   border-left: 1px solid var(--pulso-border);
 }
 
+/* Sin selector, la cifra arranca a la misma distancia del borde que el texto de "Estado del
+ * estudio" en el otro extremo: el borde (1 px) más el relleno (9 px) de `.pulso-button--sm`. */
 .pulso-chrome-slot:empty + .pulso-banda-casos {
-  padding-left: var(--pulso-space-2);
+  padding-left: calc(1px + 9px);
 }
 
 .pulso-banda-casos b {

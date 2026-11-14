@@ -66,6 +66,30 @@ describe("banda de Procesamiento", () => {
     expect(compacta).not.toMatch(/\.pulso-banda-casos-de\b/);
   });
 
+  test("la cifra va en el eje de la banda y a la misma distancia del borde que Estado del estudio", () => {
+    const css = readFileSync(resolve(__dirname, "banda.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const regla = (selector: string) => {
+      const i = css.indexOf(`${selector} {`);
+      expect(i, selector).toBeGreaterThanOrEqual(0);
+      return css.slice(i, css.indexOf("}", i));
+    };
+    const casos = regla(".pulso-banda-casos");
+    // La caja del grupo va de lo alto de los dígitos a su línea base y se centra en la banda;
+    // sin el recorte el descendente y la coma bajaban los dígitos del eje de las secciones.
+    expect(casos).toMatch(/align-self:\s*center;/);
+    expect(casos).toMatch(/align-items:\s*baseline;/);
+    expect(regla(".pulso-banda-casos > *")).toMatch(/text-box:\s*trim-both cap alphabetic;/);
+    expect(casos).not.toMatch(/\bgap:/);
+    expect(regla(".pulso-banda-casos-de")).toMatch(/margin-left:\s*var\(--pulso-space-2\);/);
+    expect(regla(".pulso-banda-casos-resto")).toMatch(/margin-left:\s*var\(--pulso-space-1\);/);
+    // La ranura vacía no suma el gap de la zona antes de la cifra.
+    expect(regla(".pulso-processing-phase-row .pulso-chrome-slot:empty")).toMatch(/display:\s*none;/);
+    // Borde (1 px) más relleno (9 px) de `.pulso-button--sm`, el botón del otro extremo.
+    expect(regla(".pulso-chrome-slot:empty + .pulso-banda-casos")).toMatch(/padding-left:\s*calc\(1px \+ 9px\);/);
+    const tema = readFileSync(resolve(__dirname, "../../../app/theme.css"), "utf8");
+    expect(tema).toMatch(/\.pulso-button--sm \{[^}]*padding-inline: 9px;/);
+  });
+
   test("sin cadena no dibuja nada, y con el informe consolidado ni siquiera la pide", async () => {
     api.apiV2Limpieza.mockResolvedValue({ cierre: { estado: "abierta", cadena_casos: null } });
     await pintar(<CasosQueCuentanEnBanda visible />);
