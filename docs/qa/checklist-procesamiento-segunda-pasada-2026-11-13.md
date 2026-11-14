@@ -10,11 +10,11 @@ Pedido de Gonzalo: "darle una segunda pasada a todo procesamiento, esta vez a to
 | # | Sección | Paquete | Dónde vive | Estado |
 |---|---|---|---|---|
 | A1 | Analítica | P1 motor: `GET /api/analitica/variables` da 500 con una lista ausente del diccionario (`router_analitica.R` ~3763), y cae en cadena Categorías, Cruces, Dimensiones y Códigos especiales | `api/R/router_analitica.R` + test | Hecho, falta que Gonzalo lo vea (commit del catálogo de variables). Con RMS el endpoint responde 200 con 227 variables; respondent sale con `lista_sin_opciones`. Dimensiones paso 2 en blanco y "Revisando" perpetuo de Códigos especiales no dependían de este error: siguen abiertos para A2 y A6 |
-| A2 | Analítica | P2 errores visibles con su causa | `features/analitica` | Pendiente |
+| A2 | Analítica | P2 errores visibles con su causa | `features/analitica` | Diagnosticado (`DIAGNOSTICO_A2_DIMENSIONES_CODIGOS.md`): "Revisando" de Códigos especiales dura 18 a 28 s por la cola de Plumber y porque `codigos-especiales` vuelve a normalizar todas las fuentes en cada llamada (19a624da7); arreglo: usar las fuentes en caché de la sesión. Pendiente de writer |
 | A3 | Codificación | P3 Codificar: la cabecera ocupa 330 de 500 px y a 1024 no se ve ninguna fila | `features/codificacion/codificar` | Pendiente |
 | A4 | Codificación | P4 Preguntas: inspector y paneles fuera de vista a 1024 | `features/codificacion/preguntas` | Pendiente |
 | A5 | Codificación | P5 Aplicar: sin readiness con numéricas por rangos | `features/codificacion/aplicar` | Pendiente |
-| A6 | Analítica | P6 asistente de Dimensiones sin rehacer (estilos en línea, confeti) | `features/analitica` (Dimensiones) | Pendiente |
+| A6 | Analítica | P6 asistente de Dimensiones sin rehacer (estilos en línea, confeti) | `features/analitica` (Dimensiones) | Pendiente. Diagnosticado el paso 2 "en blanco": es la animación escalonada (40 ms por fila desde opacidad 0, la fila 64 tarda 2.6 s y el movimiento reducido no acorta el retraso); mismo patrón en Step3, Step4 y DiagramaArbol |
 | A7 | Analítica | P7 Tablas de Frecuencias (50 frente a 171, modo Casos) | `features/analitica` (Tablas) | Pendiente |
 | A8 | Analítica | P8 Entrega | `features/analitica/entrega` | Pendiente |
 | A9 | Analítica | P9 Ponderación, Variables y paneles | `features/analitica` | Pendiente |
