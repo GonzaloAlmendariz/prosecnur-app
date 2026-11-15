@@ -44,10 +44,11 @@ test_that("el Excel tiene una fila por zona con su cuota, y se lee de vuelta por
   t <- openxlsx::read.xlsx(path, sheet = "Asignación", startRow = 4, check.names = FALSE, sep.names = " ")
   t <- t[!is.na(t[["Código de zona"]]), , drop = FALSE]
   expect_identical(as.character(t[["Código de zona"]]), c("150103", "150132"))
-  # Las celdas van entre Entrevistas y Encuestador, rotuladas «Sexo · rango».
+  # Las celdas van entre Entrevistas y Encuestador, rotuladas "Sexo, rango" (ADR 0147: sin punto medio).
   celdas <- names(t)[seq(match("Entrevistas", names(t)) + 1L, match("Encuestador", names(t)) - 1L)]
   expect_gt(length(celdas), 0L)
-  expect_true(all(grepl("^(Hombre|Mujer) · ", celdas)))
+  expect_true(all(grepl("^(Hombre|Mujer), ", celdas)))
+  expect_false(any(grepl("·", celdas, fixed = TRUE)))
   # Cada fila cuadra: la suma de sus cuotas es su N.
   expect_equal(unname(rowSums(t[celdas], na.rm = TRUE)), t$Entrevistas)
   expect_identical(t$Encuestador[[2]], "P930 · Encuestadora Ejemplo Dos")
@@ -67,10 +68,13 @@ test_that("el Excel tiene una fila por zona con su cuota, y se lee de vuelta por
 
 test_that("la hoja de conteo sale una por zona y sólo en cuotas", {
   sid <- .mtxc_sesion(); on.exit(session_delete(sid), add = TRUE)
-  m <- .mtp_conteo_matriz(list(list(sexo = "Mujer", rango_id = "r1", rango_edad = "18-29", n = 3L),
-                               list(sexo = "Hombre", rango_id = "r1", rango_edad = "18-29", n = 2L),
-                               list(sexo = "Mujer", rango_id = "r2", rango_edad = "30-44", n = 4L)))
-  expect_identical(dimnames(m), list(c("18-29", "30-44"), c("Mujer", "Hombre")))
+  # ADR 0147: la matriz sale de las celdas canónicas y el catálogo (columnas en el orden de sus niveles).
+  dims <- list(list(clave = "sexo", etiqueta = "Sexo", niveles = list(list(codigo = "hombre", etiqueta = "Hombre"), list(codigo = "mujer", etiqueta = "Mujer"))),
+               list(clave = "edad", etiqueta = "Edad", niveles = list(list(codigo = "r1", etiqueta = "18-29"), list(codigo = "r2", etiqueta = "30-44"))))
+  m <- .mtp_conteo_matriz(list(list(celda = list(sexo = "mujer", edad = "r1"), n = 3L),
+                               list(celda = list(sexo = "hombre", edad = "r1"), n = 2L),
+                               list(celda = list(sexo = "mujer", edad = "r2"), n = 4L)), dims)
+  expect_identical(dimnames(m), list(c("18-29", "30-44"), c("Hombre", "Mujer")))
   expect_true(is.na(m["30-44", "Hombre"]))
   r <- collection_territorial_papel(sid, pieza = "conteo")
   expect_identical(r$umps, 2L)

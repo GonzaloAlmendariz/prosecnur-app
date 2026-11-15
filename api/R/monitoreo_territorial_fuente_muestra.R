@@ -41,8 +41,9 @@
   # 0125 A1). `envio$sample` casaba por prefijo `sample_fingerprint` y el `$`
   # siguiente reventaba (D14): lecturas con `[[`.
   if (identical(.monitoreo_scalar(envio[["kind"]], ""), "cuotas")) {
+    # ADR 0147: la foto completa viaja para el lector canónico (dimensiones, sedes y fichas).
     return(list(
-      source = "envio", kind = "cuotas", sample = list(), zonas = envio[["zonas"]] %||% list(),
+      source = "envio", kind = "cuotas", sample = list(), zonas = envio[["zonas"]] %||% list(), envio = envio,
       config = envio[["config"]] %||% list(), quota = NULL,
       sample_fingerprint = .monitoreo_scalar(envio[["sample_fingerprint"]], ""),
       enviado_at = .monitoreo_scalar(envio[["enviado_at"]], "")
@@ -77,4 +78,21 @@
   if (is.null(envio)) return("")
   paste("envio", phase, .monitoreo_scalar(envio$sample_fingerprint, ""),
         .monitoreo_cache_digest(envio$config %||% list()), sep = ":")
+}
+
+#' Contexto canónico de un territorial por cuotas para el tablero (ADR 0147 §7-8): la foto enviada, su lectura
+#' con `hojas_ruta_cuotas_canonicas()` y el mapeo de dimensiones de la fase (monitoreo_territorial_dimensiones.R).
+#' NULL si la fuente no es un envío por cuotas. Lo arma el contexto territorial del router en una línea.
+#' @param s la sesión.
+#' @param fase "pilot" o "field".
+#' @param fuente el resultado de `.monitoreo_territorial_fuente_muestra()`.
+#' @keywords internal
+.monitoreo_territorial_contexto_canonico <- function(s, fase, fuente) {
+  if (!is.list(fuente) || !identical(fuente$kind, "cuotas") || !is.list(fuente$envio)) return(NULL)
+  list(
+    fase = fase,
+    envio = fuente$envio,
+    canonico = hojas_ruta_cuotas_canonicas(fuente$envio),
+    mapeo = monitoreo_territorial_dimensiones_fase(s, fase)
+  )
 }

@@ -27,10 +27,14 @@
   snapshot <- s$monitoreo_snapshot %||% NULL
   data <- if (!is.null(snapshot) && is.data.frame(snapshot$data)) snapshot$data else data.frame()
   cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), data)
+  fase <- .monitoreo_scalar(cfg$territorial$active_route_phase, "")
   monitoreo_territorial_mapeo_payload(
     config = cfg,
     data = data,
-    fase = .monitoreo_scalar(cfg$territorial$active_route_phase, "")
+    fase = fase,
+    # M15 y ADR 0147 §8: la pregunta del instrumento y las columnas atadas a dimensiones de cuota.
+    instrumento = .monitoreo_kobo_schema_for_phase(sid, cfg, phase = fase),
+    dimensiones = monitoreo_territorial_dimensiones_fase(s, fase)
   )
 }
 

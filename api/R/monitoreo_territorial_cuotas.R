@@ -22,13 +22,28 @@
   ifelse(lab == "Hombre", "hombre", ifelse(lab == "Mujer", "mujer", ""))
 }
 
-#' Límites de un rango de edad escrito como «18 a 29», «18-29» o «60 o más».
+#' Límites de un rango de edad escrito como "18 a 29", "18-29" o "60 o más". Sólo es el respaldo de un
+#' envío que no trae la edad mínima y máxima del rango (ADR 0147 §9: se cruza por `min`/`max`).
 #' @keywords internal
 .mtcu_rango <- function(rango) {
   nums <- suppressWarnings(as.numeric(regmatches(rango, gregexpr("[0-9]+", rango))[[1]]))
   if (!length(nums)) return(c(NA_real_, NA_real_))
   if (length(nums) == 1L) return(c(nums[[1]], Inf))
   c(nums[[1]], nums[[2]])
+}
+
+#' Límites de cada rango por su código, desde el catálogo del lector canónico (ADR 0147 §9). Un rango que el
+#' catálogo no trae con edad mínima se lee del rótulo, como antes.
+#' @keywords internal
+.mtcu_limites <- function(envio) {
+  canon <- hojas_ruta_cuotas_canonicas(envio)
+  edad <- Filter(function(d) identical(d$tipo, "rango_edad"), canon$dimensiones %||% list())
+  lim <- list()
+  for (nv in if (length(edad)) edad[[1]]$niveles else list()) {
+    mn <- suppressWarnings(as.numeric(nv$min)); mx <- suppressWarnings(as.numeric(nv$max))
+    if (is.finite(mn)) lim[[as.character(nv$codigo)]] <- c(mn, if (is.finite(mx)) mx else Inf)
+  }
+  function(rango_id, rotulo) lim[[as.character(rango_id %||% "")]] %||% .mtcu_rango(rotulo)
 }
 
 #' Quién levantó la zona: efectivas, días con campo y en observación por código,
@@ -102,6 +117,7 @@ monitoreo_territorial_avance_cuotas <- function(envio, audit, asignacion = list(
   filas_asig <- Filter(function(a) is.list(a) && nzchar(.monitoreo_scalar(a$id_zona %||% a$id_manzana, "")),
                        asignacion %||% list())
 
+  limites <- .mtcu_limites(envio)
   en_alguna_celda <- rep(FALSE, n)
   ubigeos <- character(0)
   salida <- lapply(zonas, function(z) {
@@ -109,9 +125,11 @@ monitoreo_territorial_avance_cuotas <- function(envio, audit, asignacion = list(
     ubigeos <<- c(ubigeos, u)
     de_la_zona <- ubigeo == u
     celdas <- lapply(Filter(is.list, z$cuotas %||% list()), function(cu) {
-      lim <- .mtcu_rango(.monitoreo_scalar(cu$rango_edad %||% cu$rango_id, ""))
+      lim <- limites(.monitoreo_scalar(cu$rango_id, ""), .monitoreo_scalar(cu$rango_edad %||% cu$rango_id, ""))
+      # Sin división por sexo la celda es "Total": cualquier sexo cae en ella.
+      total_sexo <- identical(tolower(.monitoreo_scalar(cu$sexo, "")), "total")
       s <- .mtcu_sexo(.monitoreo_scalar(cu$sexo, ""))
-      cae <- de_la_zona & m$efectiva & sexo == s & is.finite(edad) & edad >= lim[[1]] & edad <= lim[[2]]
+      cae <- de_la_zona & m$efectiva & (total_sexo | sexo == s) & is.finite(edad) & edad >= lim[[1]] & edad <= lim[[2]]
       en_alguna_celda <<- en_alguna_celda | cae
       meta <- suppressWarnings(as.integer(.monitoreo_scalar(cu$n, 0L)))
       if (is.na(meta)) meta <- 0L
@@ -153,10 +171,13 @@ monitoreo_territorial_avance_cuotas <- function(envio, audit, asignacion = list(
   salida <- Map(function(zs, z) {
     u <- trimws(.monitoreo_scalar(z$ubigeo %||% z$id_zona, ""))
     ef <- ubigeo == u & m$efectiva
+    # El rótulo de la marginal es el del rango; sus límites salen de su código.
+    id_de <- list()
+    for (cu in Filter(is.list, z$cuotas %||% list())) id_de[[.monitoreo_scalar(cu$rango_edad %||% cu$rango_id, "")]] <- .monitoreo_scalar(cu$rango_id, "")
     contar <- function(dim, cat) {
       if (dim == "zona") return(sum(ef))
       if (dim == "sexo") return(sum(ef & sexo == .mtcu_sexo(cat)))
-      lim <- .mtcu_rango(cat)
+      lim <- limites(id_de[[cat]] %||% "", cat)
       sum(ef & is.finite(edad) & edad >= lim[[1]] & edad <= lim[[2]])
     }
     .monitoreo_cuotas_marcar_zona(zs, z$caracter %||% list(), contar)

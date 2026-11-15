@@ -20,7 +20,8 @@
     for (a in suyas) {
       parte <- .mtaz_parte(a$parte)
       if (is.na(parte) && length(suyas) == 1L) parte <- u$n %||% NA_integer_
-      out[[length(out) + 1L]] <- list(id_zona = u$unit_id, id_manzana = u$unit_id, label = u$label, role = "zona",
+      # Una ficha (ADR 0147 §6) se asigna igual que una zona; conserva su rol.
+      out[[length(out) + 1L]] <- list(id_zona = u$unit_id, id_manzana = u$unit_id, label = u$label, role = u$role %||% "zona",
                                       codigo = a$codigo, origen = "explicita", parte = parte)
     }
   }

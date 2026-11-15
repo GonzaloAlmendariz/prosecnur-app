@@ -2,38 +2,128 @@
 # (ADR 0125 §2; contrato contratos-material-por-tipo-2026-11-02.md §1: «la ficha de seguimiento es una hoja
 # de conteo por zona, celdas de cuota para marcar»).
 #
-# Una hoja por zona: filas por rango de edad y, por cada sexo, la cuota impresa, un espacio para marcar una
-# raya por entrevista y la casilla de logradas. Es papel en blanco: el avance real lo mide Monitoreo con lo
+# Una hoja por unidad (zona, sede o ficha): columnas por los niveles de la primera dimensión declarada y filas
+# por las combinaciones de las demás (en un estudio sexo × edad, filas por rango de edad y una columna por
+# sexo), con la cuota impresa, un espacio para marcar una raya por entrevista y la casilla de logradas. Es papel en blanco: el avance real lo mide Monitoreo con lo
 # validado de Kobo, y la app no guarda lo que se marca aquí.
 
-# Rangos y sexos en el orden en que llegan las cuotas (el de la matriz de Población).
-.mtp_conteo_matriz <- function(cuotas) {
-  rango_de <- function(c) if (nzchar(c$rango_edad %||% "")) c$rango_edad else c$rango_id
-  rangos <- unique(vapply(cuotas, rango_de, ""))
-  sexos <- unique(vapply(cuotas, function(c) c$sexo, ""))
-  m <- matrix(NA_integer_, nrow = length(rangos), ncol = length(sexos), dimnames = list(rangos, sexos))
-  for (c in cuotas) m[rango_de(c), c$sexo] <- c$n
+# Las dimensiones de la hoja: la primera va en columnas y las demás en filas (ADR 0147). Sin catálogo (una
+# unidad armada a mano), las claves de la primera celda.
+.mtp_conteo_dims <- function(cuotas, dimensiones = list()) {
+  dims <- Filter(is.list, dimensiones %||% list())
+  if (!length(dims)) {
+    claves <- names((cuotas[[1]] %||% list())$celda %||% list())
+    dims <- lapply(claves, function(k) list(clave = k, etiqueta = k, niveles = list()))
+  }
+  dims
+}
+
+# Rótulo de una combinación de niveles (las filas), con el mismo formato que la celda.
+.mtp_conteo_rotulo <- function(celda, dims) collection_territorial_cuotas_rotulo(celda, dims)
+
+#' Matriz de la hoja de conteo desde las celdas canónicas: columnas por los niveles de la primera dimensión y
+#' filas por las combinaciones de las demás, en el orden en que llegan. Con una sola dimensión, sus niveles van
+#' en filas y una sola columna "Total". Una celda que no está en el envío queda NA.
+#' @keywords internal
+.mtp_conteo_matriz <- function(cuotas, dimensiones = list()) {
+  dims <- .mtp_conteo_dims(cuotas, dimensiones)
+  claves <- vapply(dims, function(d) d$clave, "")
+  una <- length(claves) <= 1L
+  col_clave <- if (una) NULL else claves[[1]]
+  fila_claves <- if (una) claves else claves[-1]
+  col_de <- function(q) if (una) "Total" else .mtp_conteo_rotulo(q$celda[col_clave], dims)
+  fila_de <- function(q) .mtp_conteo_rotulo(q$celda[intersect(fila_claves, names(q$celda))], dims)
+  cols <- unique(vapply(cuotas, col_de, ""))
+  if (!una) {
+    # Las columnas en el orden de los niveles del catálogo, si lo hay.
+    orden <- vapply(dims[[1]]$niveles %||% list(), function(n) .mtp_conteo_rotulo(stats::setNames(list(n$codigo), col_clave), dims), "")
+    cols <- c(intersect(orden, cols), setdiff(cols, orden))
+  }
+  filas <- unique(vapply(cuotas, fila_de, ""))
+  filas[!nzchar(filas)] <- "Total"
+  m <- matrix(NA_integer_, nrow = length(filas), ncol = length(cols), dimnames = list(filas, cols))
+  for (q in cuotas) {
+    f <- fila_de(q); if (!nzchar(f)) f <- "Total"
+    m[f, col_de(q)] <- as.integer(q$n)
+  }
+  attr(m, "columna") <- if (una) "" else dims[[1]]$etiqueta
+  attr(m, "filas") <- vapply(dims[match(fila_claves, claves)], function(d) d$etiqueta, "")
   m
 }
 
-# ADR 0126: qué dimensión es referencia en la zona (Hojas de ruta la declara y viaja en el envío).
-.mtp_conteo_referenciales <- function(caracter) {
+# ADR 0126 y 0147: qué dimensiones son referencia en la unidad.
+.mtp_conteo_referenciales <- function(caracter, claves = c("sexo", "edad")) {
   ref <- names(Filter(function(v) identical(as.character(v)[1], "referencial"), caracter %||% list()))
-  intersect(ref, c("sexo", "edad"))
+  intersect(ref, claves)
 }
 
-#' El subtítulo de la hoja: qué se exige en la zona.
+# ¿La unidad es la de siempre (sexo × edad)? Entonces conserva sus textos.
+.mtp_conteo_es_heredada <- function(dimensiones) {
+  if (!length(dimensiones)) return(TRUE)
+  identical(vapply(dimensiones, function(d) d$clave, ""), c("sexo", "edad"))
+}
+
+.mtp_conteo_nombres <- function(dims) {
+  et <- tolower(vapply(dims, function(d) as.character(d$etiqueta %||% d$clave), ""))
+  if (length(et) <= 1L) return(et)
+  paste(paste(et[-length(et)], collapse = ", "), "y", et[[length(et)]])
+}
+
+#' El subtítulo de la hoja: qué se exige en la unidad.
 #' @keywords internal
-.mtp_conteo_subtitulo <- function(n, caracter = list()) {
+.mtp_conteo_subtitulo <- function(n, caracter = list(), dimensiones = list(), estrato = "") {
+  extra <- if (nzchar(estrato %||% "")) sprintf(" (%s)", estrato) else ""
+  if (!.mtp_conteo_es_heredada(dimensiones)) {
+    claves <- vapply(dimensiones, function(d) d$clave, "")
+    ref <- .mtp_conteo_referenciales(caracter, claves)
+    meta <- Filter(function(d) !d$clave %in% ref, dimensiones)
+    if (!length(ref)) return(sprintf("%d entrevistas por cuota de %s%s", n, .mtp_conteo_nombres(dimensiones), extra))
+    if (!length(meta)) return(sprintf("%d entrevistas en la unidad; %s son referencia%s", n, .mtp_conteo_nombres(dimensiones), extra))
+    return(sprintf("%d entrevistas con meta por %s; %s es referencia%s", n, .mtp_conteo_nombres(meta),
+                   .mtp_conteo_nombres(Filter(function(d) d$clave %in% ref, dimensiones)), extra))
+  }
   ref <- .mtp_conteo_referenciales(caracter)
-  if (!length(ref)) return(sprintf("%d entrevistas por cuota de sexo y edad", n))
-  if (setequal(ref, c("sexo", "edad"))) return(sprintf("%d entrevistas en la zona; sexo y edad son referencia", n))
-  if (identical(ref, "sexo")) return(sprintf("%d entrevistas con meta por edad; el sexo es referencia", n))
-  sprintf("%d entrevistas con meta por sexo; la edad es referencia", n)
+  if (!length(ref)) return(sprintf("%d entrevistas por cuota de sexo y edad%s", n, extra))
+  if (setequal(ref, c("sexo", "edad"))) return(sprintf("%d entrevistas en la zona; sexo y edad son referencia%s", n, extra))
+  if (identical(ref, "sexo")) return(sprintf("%d entrevistas con meta por edad; el sexo es referencia%s", n, extra))
+  sprintf("%d entrevistas con meta por sexo; la edad es referencia%s", n, extra)
+}
+
+.mtp_mayuscula_inicial <- function(x) if (nzchar(x)) paste0(toupper(substr(x, 1L, 1L)), substr(x, 2L, nchar(x))) else x
+
+# Textos de una unidad con dimensiones declaradas: la primera dimensión va en columnas y las demás en filas.
+.mtp_conteo_textos_declarados <- function(caracter, dimensiones) {
+  claves <- vapply(dimensiones, function(d) d$clave, "")
+  ref <- .mtp_conteo_referenciales(caracter, claves)
+  base <- list(celda = "cuota", ultima = "Cuota de la fila", total = "Total",
+               corte = "Cuando una celda llega a su cuota, deje de entrevistar a personas de ese perfil.",
+               fila_meta = FALSE, total_meta = FALSE)
+  if (!length(ref)) return(base)
+  base$celda <- "referencia"
+  col <- dimensiones[[1]]
+  filas <- dimensiones[-1]
+  if (setequal(ref, claves)) {
+    base$ultima <- "Referencia de la fila"; base$total <- "Total de la unidad (meta)"; base$total_meta <- TRUE
+    base$corte <- sprintf("Sólo se exige el total de la unidad. %s son referencia: procure acercarse a lo impreso, sin dejar de entrevistar.",
+                          .mtp_mayuscula_inicial(.mtp_conteo_nombres(dimensiones)))
+  } else if (identical(ref, col$clave)) {
+    base$ultima <- "Meta de la fila"; base$fila_meta <- TRUE
+    base$corte <- sprintf("Cuando una fila llega a su meta, deje de entrevistar a ese perfil. %s es referencia: procure acercarse a lo impreso.",
+                          .mtp_mayuscula_inicial(.mtp_conteo_nombres(list(col))))
+  } else if (setequal(ref, vapply(filas, function(d) d$clave, ""))) {
+    base$ultima <- "Referencia de la fila"; base$total <- sprintf("Meta por %s", tolower(col$etiqueta)); base$total_meta <- TRUE
+    base$corte <- sprintf("Cuando una columna llega a su meta (última fila), deje de entrevistar a ese perfil. %s es referencia: procure acercarse a lo impreso.",
+                          .mtp_mayuscula_inicial(.mtp_conteo_nombres(filas)))
+  } else {
+    base$corte <- sprintf("%s es referencia: lo impreso orienta y la meta la lleva Monitoreo.",
+                          .mtp_mayuscula_inicial(.mtp_conteo_nombres(Filter(function(d) d$clave %in% ref, dimensiones))))
+  }
+  base
 }
 
 # Los textos de la hoja según lo que se exige. Sin referencia, los de siempre.
-.mtp_conteo_textos <- function(caracter = list()) {
+.mtp_conteo_textos <- function(caracter = list(), dimensiones = list()) {
+  if (!.mtp_conteo_es_heredada(dimensiones)) return(.mtp_conteo_textos_declarados(caracter, dimensiones))
   ref <- .mtp_conteo_referenciales(caracter)
   base <- list(celda = "cuota", ultima = "Cuota de la fila", total = "Total",
                corte = "Cuando una celda llega a su cuota, deje de entrevistar a personas de ese sexo y edad en la zona.",
@@ -61,14 +151,16 @@
   paginas <- 0L
   for (cab in ctx$cabeceras) {
     grid::grid.newpage(); paginas <- paginas + 1L
-    pulso_pdf_header(sprintf("Hoja de conteo · %s", .hojas_ruta_title_case(cab$label)), cab$subtitulo,
+    pulso_pdf_header(sprintf("Hoja de conteo de %s", .hojas_ruta_title_case(cab$label)), cab$subtitulo,
                      tokens = tk, ty = ty, geo = geo, y_subtitulo = 0.944, y_regla = 0.922)
     .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.876, ancho, tk, ty)
 
-    m <- .mtp_conteo_matriz(cab$cuotas)
+    m <- .mtp_conteo_matriz(cab$cuotas, cab$dimensiones)
     sexos <- colnames(m)
-    tx <- .mtp_conteo_textos(cab$caracter)
-    cols <- c("Rango de edad", unlist(lapply(sexos, function(s) c(paste(s, "·", tx$celda), paste(s, "· conteo (una raya por entrevista)"), paste(s, "· logradas")))),
+    tx <- .mtp_conteo_textos(cab$caracter, cab$dimensiones)
+    cabeza_filas <- paste(attr(m, "filas"), collapse = " y ")
+    if (!nzchar(cabeza_filas)) cabeza_filas <- "Perfil"
+    cols <- c(cabeza_filas, unlist(lapply(sexos, function(s) c(sprintf("%s: %s", s, tx$celda), sprintf("%s: conteo (una raya por entrevista)", s), sprintf("%s: logradas", s)))),
               tx$ultima)
     fijo <- c(0.110, rep(c(0.065, NA, 0.070), length(sexos)), 0.080)
     fijo[is.na(fijo)] <- (ancho - sum(fijo, na.rm = TRUE)) / length(sexos)
@@ -99,7 +191,8 @@
     }
     grid::grid.lines(x = c(margen, margen + ancho), y = rep(y - cab_h - (length(filas) - 1) * fila_h, 2),
                      gp = grid::gpar(col = tk$navy, lwd = pulso_pdf_pesos()$columna))
-    .hojas_ruta_hd_txt_at("Marque una raya por entrevista efectiva en la celda de su sexo y edad; al cerrar la jornada, anote las logradas en la casilla sombreada.",
+    .hojas_ruta_hd_txt_at(if (.mtp_conteo_es_heredada(cab$dimensiones)) "Marque una raya por entrevista efectiva en la celda de su sexo y edad; al cerrar la jornada, anote las logradas en la casilla sombreada."
+                          else "Marque una raya por entrevista efectiva en la celda de su perfil; al cerrar la jornada, anote las logradas en la casilla sombreada.",
                           margen, yb - 0.014, 7, tk$soft)
     .hojas_ruta_hd_txt_at(tx$corte, margen, yb - 0.028, 7, tk$soft)
 

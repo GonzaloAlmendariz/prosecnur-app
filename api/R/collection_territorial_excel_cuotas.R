@@ -1,8 +1,8 @@
 # collection_territorial_excel_cuotas.R — el Excel de asignación de un territorial por cuotas
 # (ADR 0125 §2; contrato contratos-material-por-tipo-2026-11-02.md §1).
 #
-# En cuotas no hay manzanas sorteadas: Hojas de ruta envía ZONAS con su N y su cuota por
-# celda (sexo × rango de edad). El Excel es encuestador ↔ zona: una fila por zona, con su
+# En cuotas no hay manzanas sorteadas: Hojas de ruta envía ZONAS (o sedes, o fichas; ADR 0147) con su N y su cuota por
+# celda, leídas con el lector canónico. El Excel es encuestador ↔ zona (o ficha): una fila por unidad, con su
 # cuota a la vista y el mismo desplegable de la lista de Monitoreo que el de UMP. Se lee de
 # vuelta con `collection_territorial_asignacion_importar()` (columna «Código de zona») y lo
 # guarda el PUT de collection_territorial_asignacion.R, como en UMP.
@@ -10,14 +10,26 @@
 .MTX_CUOTAS_COLUMNAS_FIJAS_INICIO <- c("Zona", "Código de zona", "Entrevistas")
 .MTX_CUOTAS_COLUMNAS_FIJAS_FIN <- c("Encuestador", "Parte de la cuota", "Fecha de salida", "Fecha de retorno", "Estado", "Observaciones")
 
-# Las celdas de cuota en el orden en que llegan (sexo y rango, como la matriz de Población).
+# Las celdas de cuota en el orden en que llegan, por su rótulo canónico ("Mujer, cursa"; ADR 0147): las
+# unidades vienen del lector canónico (collection_territorial_cuotas.R).
 .mtx_cuotas_celdas <- function(zonas) {
   celdas <- character(0)
   for (z in zonas) for (c in z$cuotas %||% list()) {
-    rotulo <- trimws(paste(c$sexo, if (nzchar(c$rango_edad %||% "")) c$rango_edad else c$rango_id, sep = " · "))
-    if (!rotulo %in% celdas) celdas <- c(celdas, rotulo)
+    if (!c$rotulo %in% celdas) celdas <- c(celdas, c$rotulo)
   }
   celdas
+}
+
+# Columnas que describen la unidad: la zona (o la sede) o, con fichas, la ficha con su destino y su estrato.
+.mtx_cuotas_descripcion <- function(z, primera) {
+  if (identical(z$role, "ficha")) {
+    rango <- if (!is.na(z$rango_inicio) && !is.na(z$rango_fin)) sprintf("%d a %d", z$rango_inicio, z$rango_fin) else ""
+    return(data.frame(Ficha = z$label, `Código de ficha` = z$unit_id, Sede = if (is.na(z$sede)) "" else z$sede,
+                      `Zona o área` = z$zona_o_area_nombre %||% "", Estrato = z$estrato_rotulo %||% "", Cuestionarios = rango,
+                      Entrevistas = if (primera) z$n else NA_integer_, check.names = FALSE, stringsAsFactors = FALSE))
+  }
+  data.frame(Zona = z$label, `Código de zona` = z$unit_id, Entrevistas = if (primera) z$n else NA_integer_,
+             check.names = FALSE, stringsAsFactors = FALSE)
 }
 
 .mtx_asignacion_excel_cuotas <- function(sid, ctx) {
@@ -34,18 +46,14 @@
     suyas <- Filter(function(a) identical(a$id_zona, z$unit_id), actual$asignacion)
     if (!length(suyas)) suyas <- list(list(codigo = NA_character_, parte = NA_integer_))
     cuota <- stats::setNames(rep(NA_integer_, length(celdas)), celdas)
-    for (c in z$cuotas) {
-      k <- trimws(paste(c$sexo, if (nzchar(c$rango_edad %||% "")) c$rango_edad else c$rango_id, sep = " · "))
-      cuota[[k]] <- c$n
-    }
+    for (c in z$cuotas) cuota[[c$rotulo]] <- c$n
     lapply(seq_along(suyas), function(i) {
       cod <- suyas[[i]]$codigo
       enc <- if (is.na(cod)) "" else unname(etiqueta_de[cod])
       if (!is.na(cod) && is.na(enc)) enc <- cod  # código que ya no está en la lista: se escribe tal cual
       primera <- i == 1L
       cbind(
-        data.frame(Zona = z$label, `Código de zona` = z$unit_id, Entrevistas = if (primera) z$n else NA_integer_,
-                   check.names = FALSE, stringsAsFactors = FALSE),
+        .mtx_cuotas_descripcion(z, primera),
         as.data.frame(as.list(if (primera) cuota else cuota * NA_integer_), check.names = FALSE),
         data.frame(Encuestador = if (is.na(enc)) "" else enc,
                    `Parte de la cuota` = if (length(suyas) > 1L) suyas[[i]]$parte %||% NA_integer_ else if (primera) z$n else NA_integer_,
@@ -64,12 +72,18 @@
 
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, .MTX_HOJA, gridLines = FALSE)
-  openxlsx::writeData(wb, .MTX_HOJA, sprintf("Asignación de zonas a encuestadores · %s", ctx$hit$entry$name), startRow = 1)
-  openxlsx::writeData(wb, .MTX_HOJA, paste(
-    "Elige en «Encuestador» quién trabaja cada zona; las columnas de sexo y edad son la cuota que hay que cubrir en ella.",
-    "Si una zona la trabajan dos personas, copia su fila debajo, elige al segundo encuestador y reparte la cuota en «Parte de la cuota»: las partes deben sumar las entrevistas de la zona.",
+  por_fichas <- all(vapply(zonas, function(z) identical(z$role, "ficha"), TRUE))
+  col_codigo <- if (por_fichas) "Código de ficha" else "Código de zona"
+  openxlsx::writeData(wb, .MTX_HOJA, sprintf("Asignación de %s a encuestadores: %s", if (por_fichas) "fichas" else "zonas", ctx$hit$entry$name), startRow = 1)
+  openxlsx::writeData(wb, .MTX_HOJA, if (por_fichas) paste(
+    "Elige en \"Encuestador\" quién lleva cada ficha; las columnas de cuota son las metas de la ficha.",
     "Para reasignar, cambia el encuestador y vuelve a subir el archivo en Material de campo.",
-    "No cambies «Código de zona»: con ella la app lee este archivo."
+    "No cambies \"Código de ficha\": con él la app lee este archivo."
+  ) else paste(
+    "Elige en \"Encuestador\" quién trabaja cada zona; las columnas de cuota son lo que hay que cubrir en ella.",
+    "Si una zona la trabajan dos personas, copia su fila debajo, elige al segundo encuestador y reparte la cuota en \"Parte de la cuota\": las partes deben sumar las entrevistas de la zona.",
+    "Para reasignar, cambia el encuestador y vuelve a subir el archivo en Material de campo.",
+    "No cambies \"Código de zona\": con él la app lee este archivo."
   ), startRow = 2)
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fontSize = 14, textDecoration = "bold"), rows = 1, cols = 1)
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fontSize = 10, fontColour = "#5B6573", wrapText = TRUE), rows = 2, cols = 1)
@@ -90,11 +104,12 @@
   }
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(textDecoration = "bold", border = "Top"),
                      rows = ultima + 1L, cols = seq_along(columnas), stack = TRUE)
-  openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(numFmt = "@"), rows = primera:ultima, cols = match("Código de zona", columnas), stack = TRUE)
+  openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(numFmt = "@"), rows = primera:ultima, cols = match(col_codigo, columnas), stack = TRUE)
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(numFmt = "dd/mm/yyyy"), rows = primera:ultima,
                      cols = match(c("Fecha de salida", "Fecha de retorno"), columnas), gridExpand = TRUE, stack = TRUE)
+  anchos_inicio <- if (por_fichas) c(12, 14, 14, 22, 20, 14, 12) else c(24, 14, 12)
   openxlsx::setColWidths(wb, .MTX_HOJA, cols = seq_along(columnas),
-                         widths = c(24, 14, 12, rep(11, length(celdas)), 34, 12, 13, 13, 12, 36))
+                         widths = c(anchos_inicio, rep(11, length(celdas)), 34, 12, 13, 13, 12, 36))
   openxlsx::freezePane(wb, .MTX_HOJA, firstActiveRow = primera, firstActiveCol = 3L)
   openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_along(columnas))
   openxlsx::pageSetup(wb, .MTX_HOJA, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE,

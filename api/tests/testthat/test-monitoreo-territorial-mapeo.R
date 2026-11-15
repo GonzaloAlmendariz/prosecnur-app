@@ -159,3 +159,35 @@ test_that("sin base ninguna variable se declara resuelta", {
   expect_equal(distrito$apunta_a, "Core/M5_district")
   expect_false(distrito$resuelta)
 })
+
+# M15 y ADR 0147 §8: la pantalla muestra la pregunta del instrumento, no el nombre de columna.
+.mtm_instrumento <- function() list(all_fields = list(
+  list(name = "E2_sex", xpath = "Core/E2_sex", type = "select_one sexo", label = "¿Cuál es su sexo?"),
+  list(name = "E1_age", xpath = "Core/E1_age", type = "integer", label = "E1_age"),     # sin etiqueta: el lector pone el nombre
+  list(name = "p_cond", xpath = "Modulo/p_cond", type = "select_one cond", label = "¿Cursa estudios superiores?")
+))
+
+test_that("el código del aplicador se rotula así, no con el nombre de la organización", {
+  v <- Filter(function(x) identical(x$campo, "pulso_code_var"), .MONITOREO_TERRITORIAL_VARS_DE_INTERES)[[1]]
+  expect_identical(v$etiqueta, "Código del aplicador")
+})
+
+test_that("la etiqueta de la pregunta sale del instrumento por nombre de variable; si no la trae, NA y no el nombre", {
+  inst <- .mtm_instrumento()
+  expect_identical(monitoreo_territorial_etiqueta_pregunta(inst, "Core/E2_sex"), "¿Cuál es su sexo?")
+  expect_identical(monitoreo_territorial_etiqueta_pregunta(inst, "E2_sex"), "¿Cuál es su sexo?")
+  expect_true(is.na(monitoreo_territorial_etiqueta_pregunta(inst, "Core/E1_age")))
+  expect_true(is.na(monitoreo_territorial_etiqueta_pregunta(inst, "no_existe")))
+  expect_true(is.na(monitoreo_territorial_etiqueta_pregunta(NULL, "Core/E2_sex")))
+  data <- data.frame(`Core/E2_sex` = "1", `Core/E1_age` = 20, p_cond = "cursa", check.names = FALSE)
+  cfg <- monitoreo_territorial_default_config(data)
+  out <- monitoreo_territorial_mapeo_payload(cfg, data, "field", instrumento = inst, dimensiones = list(condicion = "p_cond"))
+  vars <- stats::setNames(out$variables, vapply(out$variables, function(v) v$campo, ""))
+  expect_identical(vars$sex_var$etiqueta_pregunta, "¿Cuál es su sexo?")
+  expect_true(is.na(vars$age_var$etiqueta_pregunta))
+  expect_identical(out$dimensiones[[1]]$clave, "condicion")
+  expect_identical(out$dimensiones[[1]]$etiqueta_pregunta, "¿Cursa estudios superiores?")
+  # Sin instrumento, la etiqueta queda NA en todas.
+  sin <- monitoreo_territorial_mapeo_payload(cfg, data, "field")
+  expect_true(all(vapply(sin$variables, function(v) is.na(v$etiqueta_pregunta), TRUE)))
+})

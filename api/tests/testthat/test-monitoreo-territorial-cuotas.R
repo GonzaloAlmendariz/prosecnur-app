@@ -225,3 +225,255 @@ test_that("la marginal exigida se cuenta sobre los casos: un sexo ilegible sí s
   z2 <- monitoreo_territorial_avance_cuotas(envio, audit)$zonas[[1]]
   expect_identical(as.integer(z2$marginales[[1]]$efectivas), z2$efectivas)
 })
+
+# ---- ADR 0147: dimensiones declaradas por estudio (datos sintéticos) --------------------------------------
+
+# Lima (Rímac) con sexo × condición y la sede Cusco con sexo × condición × lugar de nacimiento, en el mismo envío.
+# Fichas de 2 por celda; en Cusco, dos fichas urbanas y una periurbana sobre dos centros poblados con tope de 5.
+.mtd_catalogo <- function(rango_edad = NULL) {
+  dims <- list(
+    list(clave = "sexo", etiqueta = "Sexo", tipo = "sexo", reparto = "igual"),
+    list(clave = "condicion", etiqueta = "Condición de estudio", tipo = "categorica", reparto = "igual",
+         niveles = list(list(codigo = "cursa", etiqueta = "Cursa estudios superiores"),
+                        list(codigo = "no_cursa", etiqueta = "No cursa estudios superiores"))),
+    list(clave = "lugar", etiqueta = "Lugar de nacimiento", tipo = "categorica", reparto = "igual",
+         niveles = list(list(codigo = "urbano", etiqueta = "Urbano"), list(codigo = "periurbano", etiqueta = "Periurbano")),
+         aplica_en = list(ciudades = list("0801")))
+  )
+  if (!is.null(rango_edad)) dims <- c(dims, list(rango_edad))
+  list(schema = "cuotas_dimensiones_v1", dimensiones = dims, filtro_edad = list(min = 18L, max = 25L))
+}
+
+.mtd_celdas <- function(claves, niveles, n) {
+  out <- list(list())
+  for (k in claves) out <- unlist(lapply(out, function(c) lapply(niveles[[k]], function(v) { c[[k]] <- v; c })), recursive = FALSE)
+  lapply(out, function(c) list(celda = c, n = n))
+}
+
+.mtd_envio <- function() {
+  niv <- list(sexo = c("hombre", "mujer"), condicion = c("cursa", "no_cursa"), lugar = c("urbano", "periurbano"))
+  sede_cuotas <- c(lapply(.mtd_celdas(c("sexo", "condicion"), niv, 4L), function(q) { q$celda$lugar <- "urbano"; q }),
+                   lapply(.mtd_celdas(c("sexo", "condicion"), niv, 2L), function(q) { q$celda$lugar <- "periurbano"; q }))
+  metas <- function() lapply(.mtd_celdas(c("sexo", "condicion"), niv, 2L), function(q) list(celda = q$celda, n = 2L))
+  ficha <- function(ump, sede, dst, estrato, area = list(), tope = NULL) {
+    list(ump = ump, sede = sede, zona_o_area = dst, rango_encuestas = list(desde = (ump - 1L) * 8L + 1L, hasta = ump * 8L),
+         metas = metas(), estrato = estrato, area_asignada = area, tope_por_punto = tope)
+  }
+  list(
+    kind = "cuotas", sample_fingerprint = "sha256:x", n_zonas = 3L, n_entrevistas = 32L,
+    dimensiones = .mtd_catalogo(),
+    zonas = list(
+      list(id_zona = "150128", ubigeo = "150128", nombre = "RIMAC", n = 8L, cuotas = .mtd_celdas(c("sexo", "condicion"), niv, 2L),
+           dimensiones = list("sexo", "condicion")),
+      list(id_zona = "080101", ubigeo = "080101", nombre = "CUSCO", n = 12L, cuotas = list(), dimensiones = list(), sede = "cusco"),
+      list(id_zona = "080104", ubigeo = "080104", nombre = "SANTIAGO", n = 12L, cuotas = list(), dimensiones = list(), sede = "cusco")
+    ),
+    sedes = list(list(id = "cusco", nombre = "Cusco", cuota_en = "sede", zonas = list("080101", "080104"), n = 24L,
+                      dimensiones = list("sexo", "condicion", "lugar"), cuotas = sede_cuotas,
+                      ambitos = list(
+                        list(id = "urbano", nombre = "Ciudad", tipo = "zonas", estrato = list(lugar = "urbano"), zonas = list("080101", "080104")),
+                        list(id = "periurbano", nombre = "Centros poblados", tipo = "area", estrato = list(lugar = "periurbano"),
+                             centros_poblados = list(list(codigo = "cp01", nombre = "Centro uno"), list(codigo = "cp02", nombre = "Centro dos")),
+                             tope_por_punto = 5L)))),
+    fichas = list(
+      ficha(1L, NULL, "150128", stats::setNames(list(), character(0))),
+      ficha(2L, "cusco", "080101", list(lugar = "urbano")),
+      ficha(3L, "cusco", "080104", list(lugar = "urbano")),
+      ficha(4L, "cusco", "periurbano", list(lugar = "periurbano"), area = list("cp01", "cp02"), tope = 5L)
+    )
+  )
+}
+
+# Casos: (ubigeo, sexo, edad, condición, lugar, ficha, centro poblado).
+.mtd_casos <- function(...) {
+  filas <- list(...)
+  col <- function(i) vapply(filas, function(f) as.character(f[[i]]), "")
+  data <- data.frame(sexo = col(2), edad = col(3), p_cond = col(4), p_lugar = col(5), n_ficha = col(6), cp = col(7),
+                     stringsAsFactors = FALSE)
+  audit <- data.frame(row_index = seq_along(filas), ubigeo = col(1), sex = col(2), age = suppressWarnings(as.numeric(col(3))),
+                      advance_valid = TRUE, observation_status = "sin_observacion", stringsAsFactors = FALSE)
+  list(audit = audit, data = data)
+}
+
+.mtd_mapeo <- function(...) utils::modifyList(list(condicion = "p_cond", lugar = "p_lugar", `_ficha` = "n_ficha", `_centro_poblado` = "cp"), list(...))
+.mtd_tcfg <- function() list(sex_var = "sexo", age_var = "edad")
+.mtd_correr <- function(casos, mapeo = .mtd_mapeo(), envio = .mtd_envio()) {
+  ctx <- list(envio = envio, canonico = hojas_ruta_cuotas_canonicas(envio), mapeo = mapeo, fase = "field")
+  monitoreo_territorial_cuotas_tablero(ctx, casos$audit, casos$data, .mtd_tcfg())
+}
+.mtd_celda <- function(u, ...) {
+  q <- list(...)
+  Filter(function(c) identical(c$celda[names(q)], q) && length(c$celda) == length(q), u$celdas)[[1]]
+}
+
+test_that("ADR 0147: una zona de Lima con 2 dimensiones y una sede con 3 en el mismo envío, cruzadas por código", {
+  casos <- .mtd_casos(
+    c("150128", "Hombre", 20, "cursa", "", "1", ""), c("150128", "hombre", 22, "CURSA", "", "1", ""),
+    c("150128", "mujer", 19, "no cursa", "", "1", ""),
+    c("080104", "mujer", 21, "cursa", "Urbano", "3", ""), c("080101", "hombre", 24, "no_cursa", "periurbano", "4", "cp01"))
+  out <- .mtd_correr(casos)
+  expect_identical(out$schema, "monitoreo_territorial_cuotas_v2")
+  expect_identical(vapply(out$unidades, function(u) u$tipo, ""), c("zona", "sede"))
+  lima <- out$unidades[[1]]
+  expect_length(lima$celdas, 4L)
+  hc <- .mtd_celda(lima, sexo = "hombre", condicion = "cursa")
+  expect_identical(hc$rotulo, "Hombre, cursa estudios superiores")
+  expect_identical(hc$efectivas, 2L)              # "CURSA" casa con el código sin mayúsculas
+  expect_identical(hc$estado_cuota, "cumple")
+  expect_identical(.mtd_celda(lima, sexo = "mujer", condicion = "no_cursa")$efectivas, 1L)  # "no cursa" sin espacios
+  cusco <- out$unidades[[2]]
+  expect_length(cusco$celdas, 8L)
+  expect_identical(cusco$efectivas, 2L)          # las dos zonas de la sede cuentan en la sede
+  expect_identical(.mtd_celda(cusco, sexo = "mujer", condicion = "cursa", lugar = "urbano")$efectivas, 1L)
+  expect_identical(out$total$meta, 32L)
+  expect_identical(out$sin_celda, 0L)
+  # Faltan por perfil y el perfil más atrasado por sede y ámbito.
+  expect_identical(cusco$perfil_mas_atrasado$falta, 4L)
+  urbano <- Filter(function(a) identical(a$id, "urbano"), cusco$ambitos)[[1]]
+  expect_identical(urbano$meta, 16L)
+  expect_identical(urbano$falta, 15L)
+})
+
+test_that("ADR 0147 §10: una persona de 30 en un estudio de 18 a 25 no cuenta en ninguna celda ni en la zona", {
+  casos <- .mtd_casos(c("150128", "hombre", 20, "cursa", "", "1", ""), c("150128", "hombre", 30, "cursa", "", "1", ""))
+  out <- .mtd_correr(casos)
+  lima <- out$unidades[[1]]
+  expect_identical(lima$efectivas, 1L)
+  expect_identical(.mtd_celda(lima, sexo = "hombre", condicion = "cursa")$efectivas, 1L)
+  expect_identical(out$fuera_del_filtro$n, 1L)
+  expect_match(out$fuera_del_filtro$message, "fuera del filtro de edad")
+  expect_identical(out$sin_celda, 0L)
+  expect_identical(out$fichas$items[[1]]$efectivas, 1L)
+})
+
+test_that("ADR 0147 §9: un valor no declarado va a sin_celda con su cuenta y su valor en el aviso", {
+  casos <- .mtd_casos(c("150128", "hombre", 20, "a veces", "", "1", ""), c("150128", "mujer", 20, "cursa", "", "1", ""))
+  out <- .mtd_correr(casos)
+  expect_identical(out$sin_celda, 1L)
+  expect_identical(out$sin_celda_por_dimension$condicion, 1L)
+  d <- out$unidades[[1]]$sin_celda_por_dimension$condicion
+  expect_identical(d$valores[[1]], list(valor = "a veces", n = 1L))
+  aviso <- Filter(function(a) identical(a$code, "W_MONITOREO_CUOTA_VALOR_NO_DECLARADO"), out$avisos)
+  expect_length(aviso, 1L)
+  expect_match(aviso[[1]]$message, "\"a veces\": 1")
+  expect_identical(aviso[[1]]$n, 1L)
+  # El caso sigue en las efectivas de su zona: sólo le falta la celda.
+  expect_identical(out$unidades[[1]]$efectivas, 2L)
+})
+
+test_that("ADR 0147 §9: una base con etiquetas en lugar de códigos avisa que se exporte con los valores", {
+  casos <- .mtd_casos(c("150128", "hombre", 20, "Cursa estudios superiores", "", "1", ""))
+  out <- .mtd_correr(casos)
+  aviso <- Filter(function(a) identical(a$code, "W_MONITOREO_CUOTA_BASE_CON_ETIQUETAS"), out$avisos)
+  expect_length(aviso, 1L)
+  expect_match(aviso[[1]]$message, "exporta la base con los valores")
+  # No adivina: el caso queda sin celda y no se repite como valor no declarado.
+  expect_identical(.mtd_celda(out$unidades[[1]], sexo = "hombre", condicion = "cursa")$efectivas, 0L)
+  expect_identical(out$sin_celda, 1L)
+  expect_length(Filter(function(a) identical(a$code, "W_MONITOREO_CUOTA_VALOR_NO_DECLARADO"), out$avisos), 0L)
+})
+
+test_that("ADR 0147 §9: una dimensión sin columna da NA y sin_variable, no 0 con falta; las demás marginales se cuentan", {
+  casos <- .mtd_casos(c("080101", "mujer", 20, "cursa", "urbano", "2", ""), c("080101", "hombre", 22, "cursa", "urbano", "2", ""))
+  out <- .mtd_correr(casos, mapeo = .mtd_mapeo(lugar = NULL))
+  cusco <- out$unidades[[2]]
+  expect_true(all(vapply(cusco$celdas, function(c) is.na(c$efectivas) && identical(c$estado_cuota, "sin_variable") && is.na(c$falta), TRUE)))
+  m <- Filter(function(x) identical(x$dimension, "condicion") && identical(x$codigo, "cursa"), cusco$marginales)[[1]]
+  expect_identical(m$efectivas, 2L)
+  l <- Filter(function(x) identical(x$dimension, "lugar"), cusco$marginales)
+  expect_true(all(vapply(l, function(x) is.na(x$efectivas) && identical(x$estado_cuota, "sin_variable"), TRUE)))
+  expect_length(Filter(function(a) identical(a$code, "W_MONITOREO_CUOTA_DIMENSION_SIN_VARIABLE"), out$avisos), 1L)
+  # Lima no tiene esa dimensión: sigue con cifras.
+  expect_false(anyNA(vapply(out$unidades[[1]]$celdas, function(c) c$efectivas, 0L)))
+  # Una columna atada que la base no trae, igual.
+  ausente <- .mtd_correr(casos, mapeo = .mtd_mapeo(lugar = "no_existe"))
+  expect_true(is.na(ausente$unidades[[2]]$celdas[[1]]$efectivas))
+})
+
+test_that("ADR 0147 §9: un rango sin dígitos en el rótulo se cuenta por su edad mínima y máxima", {
+  # Envío heredado: el rótulo "Jóvenes" no tiene números; la config del envío trae min y max.
+  heredado <- list(kind = "cuotas", sample_fingerprint = "sha256:x",
+                   config = list(age_ranges = list(list(id = "jov", label = "Jóvenes", min = 18L, max = 29L),
+                                                   list(id = "adu", label = "Adultos", min = 30L, max = NA_integer_))),
+                   zonas = list(list(id_zona = "150101", ubigeo = "150101", nombre = "Lima", n = 4L, cuotas = list(
+                     list(sexo = "Hombre", rango_id = "jov", rango_edad = "Jóvenes", n = 2L),
+                     list(sexo = "Hombre", rango_id = "adu", rango_edad = "Adultos", n = 2L)))))
+  audit <- data.frame(ubigeo = "150101", sex = "hombre", age = c(20, 45), advance_valid = TRUE,
+                      observation_status = "sin_observacion", stringsAsFactors = FALSE)
+  ctx <- list(envio = heredado, canonico = hojas_ruta_cuotas_canonicas(heredado), mapeo = list())
+  out <- monitoreo_territorial_cuotas_tablero(ctx, audit, data.frame(), list())
+  expect_identical(vapply(out$zonas[[1]]$celdas, function(c) c$efectivas, 0L), c(1L, 1L))
+  expect_identical(out$sin_celda, 0L)
+  # Declarado: la dimensión de edad con niveles sin dígitos.
+  envio <- .mtd_envio()
+  envio$dimensiones <- .mtd_catalogo(list(clave = "edad", etiqueta = "Edad", tipo = "rango_edad", reparto = "igual",
+                                          niveles = list(list(codigo = "jov", etiqueta = "Jóvenes", min = 18L, max = 21L),
+                                                         list(codigo = "may", etiqueta = "Mayores", min = 22L, max = 25L))))
+  envio$zonas[[1]]$dimensiones <- list("sexo", "edad")
+  envio$zonas[[1]]$cuotas <- .mtd_celdas(c("sexo", "edad"), list(sexo = c("hombre", "mujer"), edad = c("jov", "may")), 2L)
+  out2 <- .mtd_correr(.mtd_casos(c("150128", "hombre", 20, "", "", "1", ""), c("150128", "hombre", 24, "", "", "1", "")), envio = envio)
+  lima <- out2$unidades[[1]]
+  expect_identical(.mtd_celda(lima, sexo = "hombre", edad = "jov")$efectivas, 1L)
+  expect_identical(.mtd_celda(lima, sexo = "hombre", edad = "may")$efectivas, 1L)
+})
+
+test_that("ADR 0147 §6: la ficha con excedente no lo suma y no cierra hasta completar sus 4 celdas", {
+  base <- list(c("150128", "hombre", 20, "cursa", "", "1", ""), c("150128", "hombre", 20, "cursa", "", "1", ""),
+               c("150128", "hombre", 20, "cursa", "", "1", ""),                          # tercera: excedente
+               c("150128", "mujer", 20, "cursa", "", "1", ""), c("150128", "mujer", 21, "cursa", "", "1", ""),
+               c("150128", "hombre", 22, "no_cursa", "", "1", ""), c("150128", "hombre", 23, "no_cursa", "", "1", ""),
+               c("150128", "mujer", 24, "no_cursa", "", "1", ""))
+  out <- .mtd_correr(do.call(.mtd_casos, base))
+  f <- out$fichas$items[[1]]
+  expect_identical(f$id, "F001")
+  expect_identical(f$efectivas, 8L)
+  expect_identical(f$avance, 7L)                 # 2 + 2 + 2 + 1: el excedente no suma
+  expect_identical(f$excedente, 1L)
+  expect_identical(f$falta, 1L)
+  expect_false(f$completa)
+  expect_identical(f$estado, "en_curso")
+  cerrada <- .mtd_correr(do.call(.mtd_casos, c(base, list(c("150128", "mujer", 25, "no_cursa", "", "1", "")))))
+  expect_true(cerrada$fichas$items[[1]]$completa)
+  expect_identical(cerrada$fichas$completas, 1L)
+  # Sin la columna de la ficha, el avance por ficha no es 0: es NA y se avisa.
+  sin <- .mtd_correr(do.call(.mtd_casos, base), mapeo = .mtd_mapeo(`_ficha` = NULL))
+  expect_false(sin$fichas$disponible)
+  expect_true(is.na(sin$fichas$items[[1]]$metas[[1]]$efectivas))
+  expect_length(Filter(function(a) identical(a$code, "W_MONITOREO_CUOTA_FICHA_SIN_VARIABLE"), sin$avisos), 1L)
+})
+
+test_that("ADR 0147 §11: el tope por centro poblado se consume por encuesta y un centro faltante avisa, no cuenta 0", {
+  filas <- c(rep(list(c("080101", "hombre", 20, "cursa", "periurbano", "4", "cp01")), 6L),
+             list(c("080101", "mujer", 20, "cursa", "periurbano", "4", "")))
+  out <- .mtd_correr(do.call(.mtd_casos, filas))
+  area <- out$topes[[1]]
+  expect_identical(area$ambito, "periurbano")
+  cp01 <- Filter(function(c) identical(c$codigo, "cp01"), area$centros)[[1]]
+  expect_identical(cp01$efectivas, 6L)
+  expect_identical(cp01$exceso, 1L)
+  expect_identical(cp01$estado, "excede")
+  expect_identical(area$sin_centro, 1L)
+  aviso <- Filter(function(a) identical(a$code, "W_MONITOREO_CUOTA_TOPE_SIN_CENTRO"), out$avisos)
+  expect_length(aviso, 1L)
+  expect_match(aviso[[1]]$message, "1 encuesta de Centros poblados sin centro poblado")
+  # Sin la columna del centro, el consumo no es 0.
+  sin <- .mtd_correr(do.call(.mtd_casos, filas), mapeo = .mtd_mapeo(`_centro_poblado` = NULL))
+  expect_true(is.na(sin$topes[[1]]$centros[[1]]$efectivas))
+})
+
+test_that("ADR 0147: con dos dimensiones el tablero declarado coincide con el heredado sexo × edad", {
+  # Carácter generalizado: la unidad de meta es la celda colapsada sobre las referenciales; con 2 dimensiones
+  # y el sexo referencial, se exige la marginal de la otra, como en el ADR 0126.
+  envio <- .mtd_envio()
+  envio$zonas[[1]]$caracter <- list(sexo = "referencial")
+  casos <- .mtd_casos(c("150128", "hombre", 20, "cursa", "", "1", ""), c("150128", "mujer", 20, "cursa", "", "1", ""),
+                      c("150128", "", 20, "no_cursa", "", "1", ""))
+  lima <- .mtd_correr(casos, envio = envio)$unidades[[1]]
+  expect_true(all(vapply(lima$celdas, function(c) identical(c$caracter, "referencial"), TRUE)))
+  ex <- stats::setNames(lima$exigidas, vapply(lima$exigidas, function(e) e$celda$condicion, ""))
+  expect_identical(ex$cursa$meta, 4L)
+  expect_identical(ex$cursa$efectivas, 2L)
+  expect_identical(ex$no_cursa$efectivas, 1L)       # el sexo ilegible sí suma a la marginal exigida
+  expect_identical(lima$unidades, 2L)
+  expect_identical(vapply(lima$composicion, function(c) c$dimension, ""), c("sexo", "sexo"))
+})

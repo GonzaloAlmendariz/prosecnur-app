@@ -27,7 +27,7 @@
 .MONITOREO_TERRITORIAL_VARS_DE_INTERES <- list(
   list(campo = "district_var",      etiqueta = "Distrito"),
   list(campo = "ump_var",           etiqueta = "UMP / manzana"),
-  list(campo = "pulso_code_var",    etiqueta = "Código Pulso"),
+  list(campo = "pulso_code_var",    etiqueta = "Código del aplicador"),
   list(campo = "gps_var",           etiqueta = "Georreferencia"),
   list(campo = "consent_var",       etiqueta = "Consentimiento"),
   list(campo = "age_var",           etiqueta = "Edad"),
@@ -38,6 +38,40 @@
   list(campo = "submission_time_var", etiqueta = "Fecha de envío"),
   list(campo = "duration_var",      etiqueta = "Duración")
 )
+
+# Campos de un esquema de formulario (`.monitoreo_kobo_schema_from_asset`): todos, o los de la encuesta.
+.monitoreo_territorial_campos_instrumento <- function(instrumento) {
+  if (!is.list(instrumento)) return(list())
+  Filter(is.list, instrumento$all_fields %||% instrumento$survey_fields %||% list())
+}
+
+#' Etiqueta de la pregunta de una variable, desde el instrumento y por nombre de variable (ADR 0147, M15).
+#'
+#' Casa el nombre exacto, la ruta (`$xpath`) o el último tramo de la ruta, en ese orden. Si el instrumento no
+#' trae la pregunta, o la trae sin etiqueta (el lector del formulario rellena la etiqueta con el nombre),
+#' devuelve NA: la pantalla no debe mostrar el nombre de columna como si fuera la pregunta.
+#' @param instrumento esquema del formulario de la fase (o NULL).
+#' @param variable nombre de la columna mapeada.
+#' @keywords internal
+monitoreo_territorial_etiqueta_pregunta <- function(instrumento, variable) {
+  variable <- trimws(as.character(variable %||% "")[1])
+  if (is.na(variable) || !nzchar(variable)) return(NA_character_)
+  campos <- .monitoreo_territorial_campos_instrumento(instrumento)
+  if (!length(campos)) return(NA_character_)
+  nombres <- vapply(campos, function(f) as.character(f$name %||% ""), "")
+  rutas <- vapply(campos, function(f) as.character(f$xpath %||% ""), "")
+  ultimo <- function(x) sub("^.*/", "", x)
+  i <- match(variable, nombres)
+  if (is.na(i)) i <- match(variable, rutas)
+  if (is.na(i)) {
+    hit <- which(ultimo(rutas) == ultimo(variable) | nombres == ultimo(variable))
+    if (length(hit) == 1L) i <- hit
+  }
+  if (is.na(i)) return(NA_character_)
+  etiqueta <- trimws(as.character(campos[[i]]$label %||% ""))
+  if (!nzchar(etiqueta) || etiqueta %in% c(nombres[[i]], rutas[[i]])) return(NA_character_)
+  etiqueta
+}
 
 #' Variables de interés que no apuntan a una columna real de la base.
 #'
@@ -144,7 +178,8 @@ monitoreo_territorial_columnas <- function(data = NULL) {
 #' Sin base cargada `resuelta` es FALSE en todas: la config trae nombres, pero
 #' no hay contra qué comprobarlos. Decir TRUE ahí sería afirmar algo que nadie
 #' verificó, que es exactamente el silencio que esta pestaña vino a romper.
-monitoreo_territorial_mapeo_payload <- function(config = NULL, data = NULL, fase = "") {
+monitoreo_territorial_mapeo_payload <- function(config = NULL, data = NULL, fase = "", instrumento = NULL,
+                                                dimensiones = list()) {
   tcfg <- if (is.list(config) && is.list(config$territorial)) config$territorial else config
   columnas <- monitoreo_territorial_columnas(data)
   hay_base <- length(columnas) > 0L
@@ -160,7 +195,9 @@ monitoreo_territorial_mapeo_payload <- function(config = NULL, data = NULL, fase
       etiqueta = v$etiqueta,
       apunta_a = apunta_a,
       resuelta = hay_base && !nzchar(motivo) && nzchar(apunta_a),
-      motivo = motivo
+      motivo = motivo,
+      # M15: la pregunta del instrumento, para mostrarla en lugar del nombre de columna (NA si no la trae).
+      etiqueta_pregunta = monitoreo_territorial_etiqueta_pregunta(instrumento, apunta_a)
     )
   })
   list(
@@ -168,6 +205,11 @@ monitoreo_territorial_mapeo_payload <- function(config = NULL, data = NULL, fase
     fase = .monitoreo_scalar(fase, ""),
     columnas = columnas,
     variables = variables,
+    # ADR 0147 §8: las columnas atadas a una dimensión de cuota, con la pregunta del instrumento.
+    dimensiones = lapply(names(dimensiones %||% list()), function(k) {
+      list(clave = k, apunta_a = as.character(dimensiones[[k]]),
+           etiqueta_pregunta = monitoreo_territorial_etiqueta_pregunta(instrumento, dimensiones[[k]]))
+    }),
     aviso = monitoreo_territorial_mapeo_aviso(config, data)
   )
 }

@@ -157,6 +157,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_acreditacion_pool(pr)   # personas asignables bajo demanda (Por resolver)
     pr <- mount_monitoreo_publicar_ensayo(pr)
     pr <- mount_monitoreo_territorial_mapeo(pr)
+    pr <- mount_monitoreo_territorial_dimensiones(pr)  # ADR 0147 §8: dimensión de cuota -> columna
     pr <- mount_monitoreo_territorial_casos_ump(pr)
     pr <- mount_monitoreo_territorial_asignacion_planificada(pr)
     pr <- mount_monitoreo_territorial_muestra_enviada(pr)

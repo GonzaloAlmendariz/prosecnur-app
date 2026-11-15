@@ -841,6 +841,8 @@ errores_registrados <- function() {
     "E_MONITOREO_PUBLIC_PROFILE",                            "router_monitoreo.R",                "409",
     "E_MONITOREO_RESPONSE_ID",                               "router_monitoreo.R",                "400",
     "E_MONITOREO_ROUTE_PHASE",                               "router_monitoreo.R",                "400",
+    # ADR 0147 §8: mapeo de una dimensión de cuota que no está en el envío.
+    "E_MONITOREO_TERRITORIAL_DIMENSION_DESCONOCIDA",         "monitoreo_territorial_dimensiones.R", "422",
     # Control › Subsanaciones: rechazo auditado del paquete sugerido (§3.11).
     "E_MONITOREO_TERRITORIAL_RECHAZO_INVALIDO",              "monitoreo_territorial_rechazos.R",  "400",
     "E_MONITOREO_TERRITORIAL_REQUIRED",                      "router_monitoreo.R",                "409",

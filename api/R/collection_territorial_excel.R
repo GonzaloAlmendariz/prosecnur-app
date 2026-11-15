@@ -206,7 +206,7 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
     if (!is.data.frame(crudo) || !nrow(crudo)) next
     for (r in seq_len(min(15L, nrow(crudo)))) {
       cab <- vapply(crudo[r, ], function(x) as.character(x %||% ""), "")
-      ci <- .mtx_columna(cab, c("Código de manzana", "Codigo manzana", "id_manzana", "Código de zona", "id_zona"))
+      ci <- .mtx_columna(cab, c("Código de manzana", "Codigo manzana", "id_manzana", "Código de zona", "id_zona", "Código de ficha"))
       ce <- .mtx_columna(cab, c("Encuestador"))
       if (!is.na(ci) && !is.na(ce)) {
         cuerpo <- if (r < nrow(crudo)) crudo[(r + 1L):nrow(crudo), , drop = FALSE] else crudo[0, , drop = FALSE]
@@ -290,7 +290,7 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
       next
     }
     # En cuotas una zona puede repetirse, una fila por persona (collection_territorial_asignacion_zonas.R).
-    es_zona <- identical(unidades[[id]]$role, "zona")
+    es_zona <- unidades[[id]]$role %in% c("zona", "ficha")  # una ficha se asigna como una zona (ADR 0147 §6)
     if (id %in% vistos && !es_zona) {
       problemas[[length(problemas) + 1L]] <- list(fila = fila, id_manzana = id, valor = encs[[i]], motivo = "La UMP aparece dos veces; vale la primera")
       next
@@ -358,7 +358,7 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
       propuesta[[id]] <- NULL
     }
   }
-  titulares <- Filter(function(u) u$role %in% c("titular", "zona"), ctx$unidades)  # en cuotas cuentan las zonas
+  titulares <- Filter(function(u) u$role %in% c("titular", "zona", "ficha"), ctx$unidades)  # en cuotas cuentan las zonas o las fichas
   ids_con <- vapply(propuesta, `[[`, "", "id_manzana")
   con <- vapply(titulares, function(u) u$unit_id %in% ids_con, TRUE)
   conteo <- table(factor(vapply(propuesta, `[[`, "", "codigo"), levels = codigos))

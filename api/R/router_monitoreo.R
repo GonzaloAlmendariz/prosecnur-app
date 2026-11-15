@@ -652,7 +652,7 @@
     n_blocks = as.integer(nrow(blocks)),
     n_replacement_blocks = as.integer(nrow(replacements)),
     # ADR 0125 A1: por cuotas, zonas y su asignación por persona (Material) en vez de UMP.
-    envio_kind = fuente$kind %||% "ump", zonas = fuente$zonas %||% list(),
+    envio_kind = fuente$kind %||% "ump", zonas = fuente$zonas %||% list(), cuotas_canonicas = .monitoreo_territorial_contexto_canonico(s, requested_phase, fuente),
     asignacion_zonas = if (identical(fuente$kind, "cuotas")) tryCatch(.mta_guardada(s)$asignacion, error = function(e) list()) else list()
   )
 }

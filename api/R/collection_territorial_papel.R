@@ -41,7 +41,7 @@
       stop_api(404, "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD", "Esa UMP no está en la muestra enviada.", details = list(unidad = id))
     }
   } else if (!identical(alcance, "todas")) {
-    unidades <- Filter(function(u) u$role %in% c("titular", "zona"), unidades)  # en cuotas, todas las zonas
+    unidades <- Filter(function(u) u$role %in% c("titular", "zona", "ficha"), unidades)  # en cuotas, todas las zonas o fichas
   }
   asig <- collection_territorial_asignacion_get(sid, hit$entry$id)
   nombre_de <- stats::setNames(vapply(asig$equipo, `[[`, "", "nombre"), vapply(asig$equipo, `[[`, "", "codigo"))
@@ -54,10 +54,11 @@
       nm <- unname(nombre_de[cod]); if (nzchar(nm)) paste0(cod, " · ", nm) else cod
     } else ""
     rango <- if (!is.na(u$rango_inicio) && !is.na(u$rango_fin)) c(u$rango_inicio, u$rango_fin) else integer(0)
-    if (identical(u$role, "zona")) {
-      return(list(unit_id = u$unit_id, label = u$label, encuestador = enc, rango = rango, n = u$n, cuotas = u$cuotas,
-                  caracter = u$caracter %||% list(),
-                  subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list())))
+    if (u$role %in% c("zona", "ficha")) {
+      # ADR 0147: la hoja de conteo se dibuja desde el catálogo de la unidad (collection_territorial_papel_conteo.R).
+      return(list(unit_id = u$unit_id, role = u$role, label = u$label, encuestador = enc, rango = rango, n = u$n, cuotas = u$cuotas,
+                  dimensiones = u$dimensiones, caracter = u$caracter %||% list(),
+                  subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list(), u$dimensiones, u$estrato_rotulo %||% "")))
     }
     partes <- c(.hojas_ruta_title_case(.mtp_txt(u$distrito)),
                 if (nzchar(.mtp_txt(u$zona))) paste("Zona", u$zona),
@@ -308,7 +309,8 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
   # ADR 0133 §3: el rótulo sale del catálogo y el detalle dice qué unidad o cuántas trae.
   detalle <- if (length(ctx$cabeceras) == 1L) {
     ctx$cabeceras[[1]]$label
-  } else sprintf("%d %s", length(ctx$cabeceras), if (identical(pieza, "conteo")) "zonas" else "UMP")
+  } else sprintf("%d %s", length(ctx$cabeceras), if (!identical(pieza, "conteo")) "UMP"
+                 else if (all(vapply(ctx$cabeceras, function(c) identical(c$role, "ficha"), TRUE))) "fichas" else "zonas")
   meta <- .register_output_file(sid, paste0("material_", pieza), path, detalle = detalle)
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size, pieza = pieza,
                             umps = length(ctx$cabeceras), paginas = attr(out, "paginas") %||% NA_integer_), meta)

@@ -154,36 +154,6 @@
   )
 }
 
-# Una zona del envío por cuotas como unidad: la cuota por celda viaja con ella (la ficha de conteo la pinta).
-.mcamp_territorial_unidad_zona <- function(zona) {
-  chr <- function(x) { v <- .hojas_ruta_envio_chr(x); if (nzchar(v)) v else NA_character_ }
-  u <- list(
-    unit_id = .hojas_ruta_envio_chr(zona[["id_zona"]]),
-    unit_type = .MCAMP_TERRITORIAL_UNIT_TYPE_ZONA,
-    label = chr(zona[["nombre"]]) %||% .hojas_ruta_envio_chr(zona[["id_zona"]]),
-    role = "zona",
-    titular_id = NA_character_,
-    distrito = chr(zona[["nombre"]]),
-    ubigeo = chr(zona[["ubigeo"]]),
-    zona = chr(zona[["id_zona"]]),
-    manzana = NA_character_,
-    rango_inicio = NA_integer_,
-    rango_fin = NA_integer_,
-    viviendas = NA_integer_,
-    n = .hojas_ruta_envio_int(zona[["n"]]),
-    cuotas = lapply(zona[["cuotas"]] %||% list(), function(c) list(
-      sexo = .hojas_ruta_envio_chr(c[["sexo"]]),
-      rango_id = .hojas_ruta_envio_chr(c[["rango_id"]]),
-      rango_edad = .hojas_ruta_envio_chr(c[["rango_edad"]]),
-      n = .hojas_ruta_envio_int(c[["n"]])
-    ))
-  )
-  # ADR 0126: qué dimensión es referencia (`list(sexo = "referencial")`). Sólo
-  # si Hojas de ruta la declaró; si no, la unidad es la de siempre.
-  if (length(zona[["caracter"]])) u$caracter <- as.list(zona[["caracter"]])
-  u
-}
-
 #' Unidades de la campaña territorial (`ump_territorial_v1`, ADR 0118 §3).
 #'
 #' Proyección pura de la foto enviada en la fase de la campaña: no escribe ni
@@ -208,9 +178,15 @@ collection_territorial_unidades <- function(sid, campaign_id) {
   }
   stale <- .mcamp_territorial_stale(s, fase, envio)
   if (identical(envio$kind, "cuotas")) {
+    # ADR 0147 §7: sólo con el lector canónico (collection_territorial_cuotas.R).
+    lectura <- collection_territorial_cuotas_lectura(envio)
+    canon <- lectura$canon
     return(list(ok = TRUE, campaign_id = id, fase = fase, kind = "cuotas", source = .MCAMP_TERRITORIAL_SOURCE,
-                unit_type = .MCAMP_TERRITORIAL_UNIT_TYPE_ZONA,
-                units = lapply(envio$zonas %||% list(), .mcamp_territorial_unidad_zona),
+                unit_type = if (length(lectura$fichas)) .MCAMP_TERRITORIAL_UNIT_TYPE_FICHA else .MCAMP_TERRITORIAL_UNIT_TYPE_ZONA,
+                units = lectura$asignables,
+                unidades_cuota = lectura$unidades_cuota,
+                declarado = isTRUE(canon$declarado), dimensiones = canon$dimensiones, filtro_edad = canon$filtro_edad,
+                sedes = canon$sedes, n_fichas = length(lectura$fichas), avisos = canon$avisos,
                 n_titulares = 0L, n_reemplazos = 0L,
                 n_zonas = as.integer(envio$n_zonas), n_entrevistas = as.integer(envio$n_entrevistas),
                 enviado_at = envio$enviado_at, sample_fingerprint = envio$sample_fingerprint, stale = stale))

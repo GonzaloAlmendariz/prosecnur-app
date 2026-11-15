@@ -88,10 +88,11 @@ MATERIAL_TERRITORIAL_ASIGNACION_SCHEMA <- "material_territorial_asignacion/v1"
 }
 
 # UMP de la foto: titulares y reemplazos con su titular.
-# En cuotas (ADR 0125 §2) las unidades son las zonas: se asignan igual, por su `id_zona`.
+# En cuotas (ADR 0125 §2) las unidades son las zonas (o la sede, si lleva la cuota) y, si el envío trae
+# fichas, las fichas (ADR 0147 §6): se asignan igual, por su `id_zona` (collection_territorial_cuotas.R).
 .mta_unidades <- function(envio) {
   if (is.null(envio)) return(list())
-  if (identical(envio$kind, "cuotas")) return(lapply(envio$zonas %||% list(), .mcamp_territorial_unidad_zona))
+  if (identical(envio$kind, "cuotas")) return(collection_territorial_cuotas_unidades(envio))
   c(lapply(.hojas_ruta_envio_rows(envio[["sample"]]$blocks), .mcamp_territorial_unidad, role = "titular"),
     lapply(.hojas_ruta_envio_rows(envio[["sample"]]$replacement_blocks), .mcamp_territorial_unidad, role = "reemplazo"))
 }
