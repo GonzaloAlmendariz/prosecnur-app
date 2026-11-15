@@ -361,3 +361,7 @@ Gates: `make gate-area AREA=calc-muestra GATE_ARGS='--patron "asistencia|referen
 | H5 | En una Ficha sin tipo declarado, tras elegir un tipo el disparador del Select queda en blanco aunque el tipo se guarda | `components/PulsoSelect.tsx` | Cerrado (4d7cb5232): el disparador muestra el rótulo al elegir; prueba de interacción en rojo contra HEAD |
 | D12 | Cabecera de sección en Actores, Meta y Contexto de Barridos por grupo | `general/MesaAcreditacion.tsx`, `general/EncabezadoSeccion.tsx` | Cerrado (commit de cabeceras): chip desde el contenido y un solo encabezado; falta verlo en pantalla. El chip "Listo" queda neutro como en el resto de la app (diferencia decidida con la maqueta) |
 | D3 | Borrar `BandaDisenoAcreditacion.tsx` | `general/` | Cerrado (Gonzalo, 2026-11-14): borrado en 90a433b37, sin referencias en frontend/src, api, docs/adrs ni scripts |
+
+## Cierre (2026-11-15)
+
+Cerrado por decisión de Gonzalo ("Cerramos con eso, no armamos nada más"). Oleadas 0 a 4 hechas y commiteadas; la matriz final está en `docs/qa/fidelidad-maquetas-calc-muestra-final-2026-11-15.md` (29 coinciden, 10 con diferencia declarada, 12 abiertas, 7 no observadas). Las 12 diferencias abiertas quedan como pendientes de una próxima tanda; las de mayor severidad son el scroll propio de Reemplazos, la bitácora de Solidez y el alto de Criterios del curso-horario a 1024. Checklists cerrados: `checklist-qa-aulas-o3b-2026-11-15.md`, `checklist-qa-aulas-final-2026-11-15.md` y `checklist-datos-aulas-2026-11-15.md`.
