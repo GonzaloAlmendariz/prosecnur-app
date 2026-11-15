@@ -1334,3 +1334,47 @@ test_that("R8-4: la misma facultad escrita con eñe, tilde o espacios distintos 
   celda <- .hx_celda(pub, .cm_criterios_fac_key("ARTE Y DISEÑO"), "A")
   expect_equal(celda$meta, 80)
 })
+
+# --- Ronda 9 -------------------------------------------------------------------
+
+test_that("R9: la meta del estudio cuadra con la meta por facultad mas las cuotas sin pareja en el marco", {
+  e <- .hx_con_lectura(.hx_estudio("A", c(.hx_aulas("DERECHO", 14L, 30, 0.6, 1L),
+                                          .hx_aulas("CIENCIAS CONTABLES", 14L, 30, 0.5, 100L))),
+                       cuotas = list(.hx_cuota("DERECHO", 100, 90, 14L),
+                                     .hx_cuota("CIENCIAS CONTABLES", 50, 40, 14L)))
+  marco <- .hx_frame(list(), c("Derecho", "Gestion"))
+  suma_facultades <- function(pub) {
+    sum(vapply(pub$efectividad_por_facultad$facultades, function(f) {
+      m <- Filter(function(c) identical(c$estudio_id, "A"), f$por_estudio)[[1]]$meta
+      if (is.finite(m)) m else 0
+    }, 0))
+  }
+  # Renombrada sin equivalencia: la cuota vieja queda sin pareja.
+  estado <- .hx_estado(list(e))
+  pub <- calc_muestra_historico_publicar(list(calc_muestra_estudios_anteriores = estado,
+                                              calc_muestra_aulas_frame = marco))
+  a <- pub$estudios[[1]]
+  expect_equal(a$meta, 150)
+  expect_length(a$metas_sin_pareja, 1L)
+  expect_identical(a$metas_sin_pareja[[1]]$facultad_origen, "CIENCIAS CONTABLES")
+  expect_equal(a$metas_sin_pareja[[1]]$meta, 50)
+  expect_equal(a$metas_sin_pareja[[1]]$logradas, 40)
+  sin_pareja <- sum(vapply(a$metas_sin_pareja, `[[`, 0, "meta"))
+  expect_equal(suma_facultades(pub) + sin_pareja, a$meta)
+  expect_identical(.hx_celda(pub, "gestion", "A")$meta_motivo, "sin_cuota_emparejada")
+  # Con la equivalencia, todo cuadra y no queda nada sin pareja.
+  con_eq <- calc_muestra_historico_fijar_equivalencias(estado, list(
+    list(estudio_id = "A", facultad_origen = "Ciencias Contables", facultad_marco = "Gestion")))
+  pub2 <- calc_muestra_historico_publicar(list(calc_muestra_estudios_anteriores = con_eq,
+                                               calc_muestra_aulas_frame = marco))
+  expect_length(pub2$estudios[[1]]$metas_sin_pareja, 0L)
+  expect_equal(suma_facultades(pub2), pub2$estudios[[1]]$meta)
+  expect_equal(.hx_celda(pub2, "gestion", "A")$meta, 50)
+  # Sin cuotas sin pareja, la facultad sin cuota sigue siendo "sin_cuota".
+  solo <- .hx_con_lectura(.hx_estudio("B", .hx_aulas("DERECHO", 14L, 30, 0.6, 500L)),
+                          cuotas = list(.hx_cuota("DERECHO", 100, 90, 14L)))
+  pub3 <- calc_muestra_historico_publicar(list(calc_muestra_estudios_anteriores = .hx_estado(list(solo)),
+                                               calc_muestra_aulas_frame = marco))
+  expect_identical(.hx_celda(pub3, "gestion", "B")$meta_motivo, "sin_cuota")
+  expect_length(pub3$estudios[[1]]$metas_sin_pareja, 0L)
+})

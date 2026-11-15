@@ -656,9 +656,13 @@ calc_muestra_historico_fijar_equivalencias_estudio <- function(estado, estudio_i
   sort(unique(triples))
 }
 
-.cm_historico_motivo_meta <- function(m) {
-  if (is.null(m)) return("sin_cuota")
-  if (is.na(m$motivo %||% NA_character_)) NULL else m$motivo
+# Por qué falta la meta de una facultad. "sin_cuota_emparejada": el estudio sí
+# trae cuotas que no emparejan con el marco (un nombre viejo sin equivalencia,
+# por ejemplo); "sin_cuota": no hay ninguna que pudiera ser la suya.
+.cm_historico_motivo_meta <- function(m, hay_sin_pareja = FALSE) {
+  motivo <- if (is.null(m)) "sin_cuota" else m$motivo %||% NA_character_
+  if (is.na(motivo)) return(NULL)
+  if (identical(motivo, "sin_cuota") && isTRUE(hay_sin_pareja)) "sin_cuota_emparejada" else motivo
 }
 
 .cm_historico_num <- function(x) {
@@ -936,6 +940,29 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
   }
   claves_hist <- names(etiquetas_hist)
   claves_marco <- if (is.null(marco_fac)) claves_hist else names(marco_fac)
+  # Cuotas de cada estudio que no emparejan con ninguna facultad del conjunto
+  # publicado (después de equivalencias), o que vienen de un origen dividido.
+  # Con ellas, la meta por facultad más estas cuotas suma la meta del estudio.
+  sin_pareja <- stats::setNames(lapply(estudios, function(e) {
+    eq <- .cm_historico_mapa_equivalencias(estado$equivalencias, e$id)
+    cuotas <- .cm_historico_cuotas_por_clave(e$referencia_asistencia)
+    filas_cuotas <- .cm_historico_filas_cuotas(e$referencia_asistencia)
+    etiquetas <- stats::setNames(
+      vapply(filas_cuotas, function(f) .cm_aulas_scalar(f$facultad, ""), ""),
+      .cm_criterios_fac_key(vapply(filas_cuotas, function(f) .cm_aulas_scalar(f$facultad, ""), "")))
+    out <- list()
+    for (o in names(cuotas)) {
+      c1 <- cuotas[[o]]
+      if (!is.finite(c1$meta)) next
+      dividida <- o %in% eq$divisiones
+      destino <- if (o %in% names(eq$mapa)) eq$mapa[[o]] else o
+      if (!dividida && destino %in% claves_marco) next
+      out[[length(out) + 1L]] <- list(
+        facultad_origen = unname(etiquetas[[o]]), meta = c1$meta, logradas = c1$logradas,
+        motivo = if (dividida) "dividida" else "sin_pareja")
+    }
+    out
+  }), ids)
   etiqueta_de <- function(cl) {
     if (!is.null(marco_fac) && cl %in% names(marco_fac)) marco_fac[[cl]] else etiquetas_hist[[cl]] %||% cl
   }
@@ -959,7 +986,9 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
         meta_logradas = (metas[[id]][[cl]] %||% list(logradas = NA_real_))$logradas,
         meta_k = (metas[[id]][[cl]] %||% list(k = NA_integer_))$k,
         # NULL cuando la meta está; si no, por qué falta.
-        meta_motivo = .cm_historico_motivo_meta(metas[[id]][[cl]])
+        meta_motivo = .cm_historico_motivo_meta(
+          metas[[id]][[cl]],
+          hay_sin_pareja = any(vapply(sin_pareja[[id]], function(x) identical(x$motivo, "sin_pareja"), logical(1))))
       )
     })
     # Solo estudios con el denominador de la referencia: comparar F medidos
@@ -1127,6 +1156,7 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
     facultades = facultades,
     no_emparejadas = no_emparejadas,
     totales_por_estudio = totales,
+    metas_sin_pareja = sin_pareja,
     advertencias = avisos
   )
 }
@@ -1563,7 +1593,7 @@ calc_muestra_historico_aplicar <- function(sid, estado) {
   invisible(estado)
 }
 
-.cm_historico_resumen_estudio <- function(e, estado, totales) {
+.cm_historico_resumen_estudio <- function(e, estado, totales, sin_pareja = list()) {
   t <- totales[[e$id]] %||% list()
   k <- as.integer(t$k %||% 0L)
   c(list(
@@ -1580,7 +1610,10 @@ calc_muestra_historico_aplicar <- function(sid, estado) {
     sin_aulas_utilizables = k == 0L,
     total_estudio = list(efectivas = t$efectivas %||% 0, elegibles = t$elegibles %||% 0,
                          tasa = t$tasa %||% NA_real_, k = k)
-  ), .cm_historico_lectura_estudio(e$referencia_asistencia))
+  ), .cm_historico_lectura_estudio(e$referencia_asistencia),
+  # Cuotas sin facultad del marco: con ellas la meta por facultad cuadra con la
+  # meta del estudio cuando esta sale de las cuotas.
+  list(metas_sin_pareja = unname(sin_pareja[[e$id]] %||% list())))
 }
 
 #' Lo que se sirve del histórico (D-5 b): resumen de cada estudio, sin sus
@@ -1603,7 +1636,7 @@ calc_muestra_historico_publicar <- function(s) {
     eleccion_por_facultad = estado$eleccion_por_facultad,
     equivalencias = estado$equivalencias,
     estudios = lapply(estado$estudios, .cm_historico_resumen_estudio,
-                      estado = estado, totales = totales),
+                      estado = estado, totales = totales, sin_pareja = res$metas_sin_pareja),
     efectividad_por_facultad = .cm_historico_marcar_declarado(res, sello),
     sello = sello
   )
@@ -1633,7 +1666,7 @@ calc_muestra_historico_detalle <- function(s, estudio_id) {
   res <- calc_muestra_historico_efectividad_por_facultad(estado)
   totales <- stats::setNames(res$totales_por_estudio,
                              vapply(res$totales_por_estudio, `[[`, "", "estudio_id"))
-  c(.cm_historico_resumen_estudio(e, estado, totales),
+  c(.cm_historico_resumen_estudio(e, estado, totales, res$metas_sin_pareja),
     list(referencia_asistencia = e$referencia_asistencia,
          referencia_criterios = e$referencia_criterios))
 }
