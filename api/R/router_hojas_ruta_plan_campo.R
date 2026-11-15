@@ -11,7 +11,7 @@ mount_hojas_ruta_plan_campo <- function(pr) {
       outputs <- .hojas_ruta_workspace_outputs_normalize(active$run$workspace_outputs %||% list())
       muestra <- parsed$sample %||% outputs$sample %||% NULL
       if (is.null(muestra) || !length(muestra$blocks %||% list())) {
-        stop_api(409, "E_NO_SAMPLE", "Primero sortea las manzanas: el plan de campo se arma sobre las rutas.")
+        stop_api(409, "E_NO_SAMPLE", "Primero selecciona las manzanas: el plan de campo se arma sobre las rutas.")
       }
       plan <- hojas_ruta_plan_campo(muestra$blocks, parsed$supuestos %||% list())
       su <- plan$supuestos

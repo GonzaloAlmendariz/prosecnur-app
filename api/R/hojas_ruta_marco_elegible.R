@@ -526,7 +526,7 @@ hojas_ruta_marco_elegible_de_la_muestra <- function(config, sample) {
   if (!identical(.hojas_ruta_me_hash(guardado[claves]), .hojas_ruta_me_hash(actual[claves]))) {
     alertas[[1]] <- .hojas_ruta_me_alerta(
       "W_ELIGIBILITY_DIFFERS_FROM_SAMPLE",
-      "El marco elegible cambió después del sorteo: los reemplazos salen del marco con el que se sorteó la muestra."
+      "El marco elegible cambió después de la selección: los reemplazos salen del marco con el que se seleccionó la muestra."
     )
   }
   config$marco_elegible <- guardado
@@ -636,7 +636,7 @@ hojas_ruta_marco_elegible_para_campo <- function(marco_piloto = NULL) {
     marco = nuevo,
     alertas = list(.hojas_ruta_me_alerta(
       "W_FRAME_DIFFERS_PILOT_FIELD",
-      "La piloto se sorteó sobre todas las manzanas y Campo real usa el marco elegible (mínimo 1 vivienda): sus probabilidades no son comparables y las dos bases no se juntan sin declararlo."
+      "La piloto se seleccionó sobre todas las manzanas y Campo real usa el marco elegible (mínimo 1 vivienda): sus probabilidades no son comparables y las dos bases no se juntan sin declararlo."
     ))
   )
 }
@@ -650,6 +650,6 @@ hojas_ruta_marco_elegible_aviso_adopcion <- function(marco_anterior = NULL, marc
   if (isTRUE(antes$declarado) || !isTRUE(ahora$declarado)) return(list())
   list(.hojas_ruta_me_alerta(
     "W_FRAME_CHANGED_BY_ELIGIBILITY",
-    sprintf("Este sorteo adopta el marco elegible (mínimo %d vivienda(s), %d área(s) excluida(s)): con la misma semilla ya no se repite la muestra anterior.", ahora$minimo_viviendas, length(ahora$areas_excluidas))
+    sprintf("Esta selección adopta el marco elegible (mínimo %d vivienda(s), %d área(s) excluida(s)): con la misma semilla ya no se repite la muestra anterior.", ahora$minimo_viviendas, length(ahora$areas_excluidas))
   ))
 }

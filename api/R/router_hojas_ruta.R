@@ -708,7 +708,7 @@ mount_hojas_ruta <- function(pr) {
       reemplazable <- .hojas_ruta_campo_reemplazable(runs$field)
       if (!reemplazable$ok && !isTRUE(as.logical(unlist(parsed$reemplazar %||% FALSE))[1])) {
         stop_api(409, "E_HOJAS_RUTA_CAMPO_CON_MUESTRA",
-                 "Campo real ya tiene una muestra sorteada o enviada a Material: crearlo desde el piloto la reemplazaría.",
+                 "Campo real ya tiene una muestra seleccionada o enviada a Material: crearlo desde el piloto la reemplazaría.",
                  details = list(tiene_muestra = reemplazable$tiene_muestra, tiene_envio = reemplazable$tiene_envio))
       }
       mode <- .hojas_ruta_pilot_exclusion_mode_normalize(

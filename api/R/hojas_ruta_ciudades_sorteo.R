@@ -100,7 +100,7 @@ hojas_ruta_ciudades_seleccion <- function(ciudad, pob, mos, route_total, cfg) {
     for (g in unique(grupo[!forzosa])) {
       ix <- which(!forzosa & grupo == g)
       if (sum(M[ix]) <= 0) {
-        stop_api(422, "E_HOJAS_RUTA_CIUDAD_SIN_MEDIDA", sprintf("Ninguna ciudad sorteable de la macrorregión %s tiene manzanas con medida.", g))
+        stop_api(422, "E_HOJAS_RUTA_CIUDAD_SIN_MEDIDA", sprintf("Ninguna ciudad candidata a la selección en la macrorregión %s tiene manzanas con medida.", g))
       }
       h[[g]] <- max(1L, as.integer(floor(sum(R[ix]) / m + 1e-9)))
       pi_c[ix] <- h[[g]] * M[ix] / sum(M[ix])

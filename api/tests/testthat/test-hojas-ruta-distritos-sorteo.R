@@ -217,7 +217,7 @@ test_that("la memoria de cálculo declara el mínimo por distrito, los distritos
   frase <- .reporte_mt_frase_estrato(pre("cpv2025_adultos_urbanos")$estrato_muestral)
   expect_match(frase, "todo distrito visitado recibe al menos 3 rutas")
   expect_match(frase, "Lima Norte, \\d+ con certeza")
-  expect_match(frase, "\\d+ sorteados entre \\d+")
+  expect_match(frase, "\\d+ seleccionados entre \\d+")
   expect_match(frase, "por la de su distrito dentro de la ciudad")
   expect_false(grepl("redondeo sistemático aleatorio", frase))
   expect_false(grepl("·", frase, fixed = TRUE))

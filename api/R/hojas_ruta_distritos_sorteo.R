@@ -209,8 +209,8 @@ hojas_ruta_distritos_declaracion <- function(a) {
     rutas_minimas_distrito = a$rutas_minimas_distrito,
     regla_distritos = paste(
       "ADR 0131 §1c: dentro de cada ciudad o área de Lima entra con certeza todo distrito cuyo reparto proporcional",
-      "(n_h * MOS_d / MOS_h, marco elegible) alcanza el mínimo; los demás se sortean por PPS sistemático, con",
-      "h_g = max(1, floor(R_g / mínimo)) distritos, pi_d = h_g * MOS_d / MOS_g, y R_g / h_g rutas por distrito sorteado.",
+      "(n_h * MOS_d / MOS_h, marco elegible) alcanza el mínimo; los demás se seleccionan por PPS sistemático, con",
+      "h_g = max(1, floor(R_g / mínimo)) distritos, pi_d = h_g * MOS_d / MOS_g, y R_g / h_g rutas por distrito seleccionado.",
       "Un grupo con menos rutas que el mínimo recibe el mínimo descontado de los forzosos de la misma ciudad.",
       "La pi de la manzana es pi_c * pi_d * pi_manzana|distrito. La ruta, sus aledañas y su reemplazo quedan en el distrito."
     ),
@@ -229,7 +229,7 @@ hojas_ruta_distritos_declaracion <- function(a) {
   grupos <- grupos[order(-vapply(grupos, function(g) ent(g, "rutas"), integer(1)))]
   por_area <- vapply(grupos, function(g) {
     base <- sprintf("%s, %d con certeza", campo(g, "etiqueta"), ent(g, "n_forzosos"))
-    if (ent(g, "n_candidatos") > 0L) base <- sprintf("%s y %d sorteados entre %d", base, ent(g, "h"), ent(g, "n_candidatos"))
+    if (ent(g, "n_candidatos") > 0L) base <- sprintf("%s y %d seleccionados entre %d", base, ent(g, "h"), ent(g, "n_candidatos"))
     base
   }, character(1))
   descontados <- vapply(Filter(function(g) campo(g, "regla") %in% c("minimo_descontado_de_forzosos", "forzoso_al_grupo"), grupos),
@@ -237,11 +237,11 @@ hojas_ruta_distritos_declaracion <- function(a) {
   paste(c(
     sprintf(paste(
       "Dentro de cada ciudad o área, todo distrito visitado recibe al menos %d rutas. Entra con certeza el distrito cuyo reparto proporcional",
-      "a la medida de tamaño de sus manzanas del marco elegible alcanza ese mínimo; los demás se agrupan y se sortean, con probabilidad",
-      "proporcional a su tamaño, tantos distritos como veces cabe el mínimo en las rutas del grupo, y cada distrito sorteado recibe la parte",
+      "a la medida de tamaño de sus manzanas del marco elegible alcanza ese mínimo; los demás se agrupan y se seleccionan al azar, con probabilidad",
+      "proporcional a su tamaño, tantos distritos como veces cabe el mínimo en las rutas del grupo, y cada distrito seleccionado recibe la parte",
       "que le toca de esas rutas: %s."), m, paste(por_area, collapse = "; ")),
     if (length(descontados)) sprintf(
-      "En %s las rutas del grupo no alcanzaban el mínimo: el distrito sorteado recibe el mínimo y la diferencia se descuenta de los distritos con certeza de la misma ciudad.",
+      "En %s las rutas del grupo no alcanzaban el mínimo: el distrito seleccionado recibe el mínimo y la diferencia se descuenta de los distritos con certeza de la misma ciudad.",
       paste(descontados, collapse = ", ")) else NULL,
     paste(
       "Dentro del distrito la zona actúa como estrato implícito, y cada ruta, sus manzanas aledañas y su reemplazo quedan en el distrito de la titular.",

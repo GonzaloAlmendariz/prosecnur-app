@@ -210,7 +210,7 @@ test_that("una muestra sin firma es v1 y avisa por distrito cuánto quedó sin p
   a <- Filter(function(x) identical(x$code, "W_SAMPLE_DRAWN_WITH_V1"), avisada$alerts)
   expect_length(a, 1)
   expect_true(a[[1]]$viviendas_sin_probabilidad_pct > 0)
-  expect_match(a[[1]]$message, "vuelve a sortear antes de salir a campo")
+  expect_match(a[[1]]$message, "selecciona de nuevo antes de salir a campo")
   expect_match(a[[1]]$message, "marco elegible del distrito")
   # Va al frente (el panel corta a los primeros avisos) y no trae campos que nadie lee.
   expect_identical(avisada$alerts[[1]]$code, "W_SAMPLE_DRAWN_WITH_V1")

@@ -242,10 +242,10 @@ hojas_ruta_estrato_declaracion <- function(ubigeos, cfg, n_used) {
     rutas_minimas_ciudad = a$rutas_minimas_ciudad,
     regla = paste(
       "ADR 0131 §1b: entra con certeza toda ciudad cuyo reparto proporcional alcanza el mínimo de rutas (y siempre Lima",
-      "Metropolitana y Callao); las demás se agrupan por macrorregión y se sortean por PPS, con h_g = max(1, floor(R_g / mínimo))",
-      "ciudades por grupo, pi_c = h_g * MOS_c / MOS_g, y R_g / h_g rutas por ciudad sorteada. Dentro de la ciudad, cada distrito",
+      "Metropolitana y Callao); las demás se agrupan por macrorregión y se seleccionan por PPS, con h_g = max(1, floor(R_g / mínimo))",
+      "ciudades por grupo, pi_c = h_g * MOS_c / MOS_g, y R_g / h_g rutas por ciudad seleccionada. Dentro de la ciudad, cada distrito",
       "recibe floor o ceil de n_c * MOS_d / MOS_c (marco elegible) y la pi de la manzana es pi_c por la mezcla exacta de las",
-      "ramas; sin certezas, en un grupo sorteado se reduce a n_g * MOS_i / MOS_g."
+      "ramas; sin certezas, en un grupo seleccionado se reduce a n_g * MOS_i / MOS_g."
     ),
     estratos = .hojas_ruta_df_rows(a$estratos),
     ciudades = .hojas_ruta_df_rows(a$ciudades),

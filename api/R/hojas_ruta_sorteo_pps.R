@@ -119,7 +119,7 @@ HOJAS_RUTA_ALGORITMO_SORTEO_V1 <- "zona_mayor_resto_v1"
   if (pct <= 0) return(NULL)
   .hojas_ruta_sorteo_alerta(
     "warn", "W_ZONE_QUOTA_EXCLUDES_ZONES",
-    sprintf("%s: la cuota por zona no asignó rutas a %d zona(s), con el %s %% de las viviendas del marco elegible del distrito; esas manzanas no pueden salir en ningún sorteo. La causa es el reparto de la cuota por zona.", distrito, as.integer(sum(rutas <= 0L)), format(round(pct, 1), nsmall = 1)),
+    sprintf("%s: la cuota por zona no asignó rutas a %d zona(s), con el %s %% de las viviendas del marco elegible del distrito; esas manzanas no pueden salir seleccionadas. La causa es el reparto de la cuota por zona.", distrito, as.integer(sum(rutas <= 0L)), format(round(pct, 1), nsmall = 1)),
     ubigeo = ubigeo, viviendas_sin_probabilidad_pct = round(pct, 1)
   )
 }
@@ -140,7 +140,7 @@ HOJAS_RUTA_ALGORITMO_SORTEO_V1 <- "zona_mayor_resto_v1"
     if (isTRUE(s$sin_medida)) {
       alertas[[length(alertas) + 1L]] <<- .hojas_ruta_sorteo_alerta(
         "error", "E_FRAME_WITHOUT_MEASURE",
-        sprintf("%s: ninguna manzana del marco tiene %s mayor que 0; sus %d ruta(s) no se pueden sortear.", donde, medida, as.integer(n)),
+        sprintf("%s: ninguna manzana del marco tiene %s mayor que 0; sus %d ruta(s) no se pueden seleccionar.", donde, medida, as.integer(n)),
         ubigeo = ubigeo
       )
     } else if (s$faltan > 0L) {
@@ -263,7 +263,7 @@ hojas_ruta_sorteo_aviso_v1 <- function(sample) {
       if (pct <= 0) next
       nuevas[[length(nuevas) + 1L]] <- .hojas_ruta_sorteo_alerta(
         "warn", "W_SAMPLE_DRAWN_WITH_V1",
-        sprintf("%s: esta muestra se sorteó con un reparto por zonas que dejó sin probabilidad de salir al %s %% de las viviendas del marco elegible del distrito; vuelve a sortear antes de salir a campo.", nombre, format(round(pct, 1), nsmall = 1)),
+        sprintf("%s: esta muestra se seleccionó con un reparto por zonas que dejó sin probabilidad de salir al %s %% de las viviendas del marco elegible del distrito; selecciona de nuevo antes de salir a campo.", nombre, format(round(pct, 1), nsmall = 1)),
         ubigeo = u, viviendas_sin_probabilidad_pct = round(pct, 1)
       )
     }

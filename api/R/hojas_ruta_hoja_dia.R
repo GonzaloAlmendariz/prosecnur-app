@@ -339,7 +339,7 @@ hojas_ruta_hoja_dia_pdf <- function(m, out_pdf, fecha = Sys.Date()) {
   } else if (isTRUE(m$visitas_declaradas)) {
     "Salto sobre visitas: cada ruta toca las viviendas esperadas para lograr sus completas (ADR 0116)."
   } else {
-    "Esta muestra se sorteó sin visitas esperadas: el salto supone respuesta total. Vuelva a sortear para calcularlo sobre visitas."
+    "Esta muestra se seleccionó sin visitas esperadas: el salto supone respuesta total. Para calcularlo sobre visitas, hay que seleccionar de nuevo."
   }
   .hojas_ruta_hd_txt_at(nota, margen, y - 0.011, 6.6, if (omitidas > 0L) tk$danger else tk$soft)
   # Una ruta más larga que la jornada sigue al día siguiente con la misma persona.

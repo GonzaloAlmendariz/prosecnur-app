@@ -85,7 +85,7 @@ hojas_ruta_bitacora_resumen_sorteo <- function(resultado, config) {
   cfg <- hojas_ruta_integrada_normalize_config(config)
   me <- cfg$marco_elegible %||% list()
   sprintf(
-    "Sorteo %s con semilla %d: %d titulares y %d reemplazos (%s).",
+    "Selección %s con semilla %d: %d titulares y %d reemplazos (%s).",
     as.character(resultado$method %||% cfg$sampling_method),
     as.integer(resultado$seed %||% cfg$seed),
     as.integer(resultado$n_blocks %||% 0L),

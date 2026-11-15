@@ -5,7 +5,7 @@
 .hojas_ruta_vp_requiere_muestra <- function(sid) {
   guardada <- .hojas_ruta_vp_muestra_guardada(sid)
   if (is.null(guardada)) {
-    stop_api(409, "E_NO_SAMPLE", "Primero sortea las manzanas: la hoja de ruta se arma sobre la muestra guardada.")
+    stop_api(409, "E_NO_SAMPLE", "Primero selecciona las manzanas: la hoja de ruta se arma sobre la muestra guardada.")
   }
   guardada
 }

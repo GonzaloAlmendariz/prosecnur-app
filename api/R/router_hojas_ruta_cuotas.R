@@ -32,7 +32,7 @@ mount_hojas_ruta_cuotas <- function(pr) {
       active <- .hojas_ruta_active_run(sid)
       outputs <- .hojas_ruta_workspace_outputs_normalize(active$run$workspace_outputs %||% list())
       if (is.null(outputs$sample) || !length(outputs$sample$blocks %||% list())) {
-        stop_api(409, "E_NO_SAMPLE", "Primero sortea las manzanas: las cuotas se reparten entre sus hojas.")
+        stop_api(409, "E_NO_SAMPLE", "Primero selecciona las manzanas: las cuotas se reparten entre sus hojas.")
       }
       if (is.null(outputs$quota) || !length(outputs$quota$cells %||% list())) {
         stop_api(409, "E_NO_SAMPLE", "Falta la cuota por sexo y edad del estudio: calcula las cuotas en Manzanas.")

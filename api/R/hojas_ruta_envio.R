@@ -180,7 +180,7 @@ hojas_ruta_enviar <- function(sid, fase = NULL) {
   sample <- if (is.list(run)) .hojas_ruta_list_get(run$workspace_outputs, "sample") else NULL
   if (!.hojas_ruta_envio_tiene_bloques(sample)) {
     stop_api(409, "E_HOJAS_RUTA_ENVIO_SIN_MUESTRA",
-             "Todavía no hay una muestra sorteada en esta fase para enviar a Material de campo.",
+             "Todavía no hay una muestra seleccionada en esta fase para enviar a Material de campo.",
              details = list(fase = fase))
   }
   # Checklist F13: una muestra sorteada con el reparto por zonas v1 (ADR 0117) deja manzanas sin
@@ -189,7 +189,7 @@ hojas_ruta_enviar <- function(sid, fase = NULL) {
                       tryCatch(hojas_ruta_sorteo_aviso_v1(sample)$alerts, error = function(e) list()) %||% list())
   if (length(avisos_v1)) {
     stop_api(409, "E_HOJAS_RUTA_ENVIO_SORTEO_V1",
-             "Esta muestra se sorteó con el reparto por zonas anterior, que dejó viviendas sin probabilidad de salir: vuelve a sortear en Manzanas antes de enviarla a Material de campo.",
+             "Esta muestra se seleccionó con el reparto por zonas anterior, que dejó viviendas sin probabilidad de salir: selecciona de nuevo en Manzanas antes de enviarla a Material de campo.",
              details = list(fase = fase, distritos = length(avisos_v1)))
   }
   envio <- list(

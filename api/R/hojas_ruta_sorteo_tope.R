@@ -73,6 +73,6 @@ HOJAS_RUTA_SORTEO_TOPE_PERCENTIL <- 0.95
   if (!.hojas_ruta_sorteo_es_tope(cfg)) return(NULL)
   list(
     level = "warn", code = "W_DESIGN_NOT_SELF_WEIGHTING",
-    message = "El sorteo con tope limita el peso de cada manzana al percentil 95 de viviendas de su distrito: la muestra no es autoponderada y se analiza con los pesos 1/π publicados."
+    message = "La selección con tope limita el peso de cada manzana al percentil 95 de viviendas de su distrito: la muestra no es autoponderada y se analiza con los pesos 1/π publicados."
   )
 }
