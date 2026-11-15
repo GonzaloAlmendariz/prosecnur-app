@@ -48,7 +48,7 @@ export function SufijosPorBase({
   onCambiar: (base: string, palabra: string) => void;
 }) {
   return (
-    <div className="pulso-f6-informe-campo" data-qa-geometry-member>
+    <div className="pulso-f6-informe-campo pulso-f6-sufijos-campo" data-qa-geometry-member>
       <div className="pulso-f6-informe-campo-cabecera">
         <span className="pulso-f6-informe-campo-etiqueta">Después del número</span>
       </div>

@@ -13,7 +13,7 @@ import { graficadorAvailabilityLabel } from "./GraficadorPicker";
 import { compatibleGraficadorRef } from "./GraficosLibrariesHost";
 import {
   PANEL_BIBLIOTECA_GRAFICADORES,
-  PANEL_BIBLIOTECA_SLIDES,
+  PANEL_ESTRUCTURA_LAMINAS,
   PANELES_GRAFICOS,
 } from "./panelesGraficos";
 import { resolveLibraryReturnFocus } from "./useLibraryDialogA11y";
@@ -46,10 +46,8 @@ function hasCssDeclaration(body: string, property: string, value: string): boole
 
 describe("bibliotecas de Gráficos como paneles direccionables", () => {
   it("declara ids estables y los registra en Procesamiento", () => {
-    expect(PANEL_BIBLIOTECA_SLIDES).toMatchObject({
-      id: "biblioteca-slides",
-      clase: "dialogo",
-    });
+    // G10 (2026-11-14): la Biblioteca de modelos se retiró; su id no se declara (ver panelRetiradoBiblioteca.test.tsx).
+    expect(PANELES_GRAFICOS.map((p) => p.id)).not.toContain("biblioteca-slides");
     expect(PANEL_BIBLIOTECA_GRAFICADORES).toMatchObject({
       id: "biblioteca-graficadores",
       clase: "dialogo",
@@ -60,12 +58,12 @@ describe("bibliotecas de Gráficos como paneles direccionables", () => {
 
   it("abre uno solo y preserva todos los otros params al abrir o cerrar", () => {
     const initial = "?modo=edicion&seccion=graficos&pestana=contenido&foco=slide-7&origen=qa";
-    const withSlides = searchConPanel(initial, PANEL_BIBLIOTECA_SLIDES);
+    const withSlides = searchConPanel(initial, PANEL_ESTRUCTURA_LAMINAS);
 
     expect(withSlides).toBe(
-      `${initial}&panel=${PANEL_BIBLIOTECA_SLIDES.id}`,
+      `${initial}&panel=${PANEL_ESTRUCTURA_LAMINAS.id}`,
     );
-    expect(panelAbiertoEn(withSlides, PANEL_BIBLIOTECA_SLIDES)).toBe(true);
+    expect(panelAbiertoEn(withSlides, PANEL_ESTRUCTURA_LAMINAS)).toBe(true);
     expect(panelAbiertoEn(withSlides, PANEL_BIBLIOTECA_GRAFICADORES)).toBe(false);
 
     const withGraficadores = searchConPanel(
@@ -80,21 +78,19 @@ describe("bibliotecas de Gráficos como paneles direccionables", () => {
     );
   });
 
-  it("mantiene un solo host y las bibliotecas se abren por su panel", () => {
+  it("mantiene un solo host y la biblioteca de graficadores se abre por su panel", () => {
     const host = read("GraficosLibrariesHost.tsx");
     const page = read("GraficosPage.tsx");
-    const slidePicker = read("v2/timeline/SlidePicker.tsx");
     const graficadorPicker = read("GraficadorPicker.tsx");
 
-    expect(host.match(/usePanelDireccionable\(/g)).toHaveLength(2);
-    expect(host.match(/usePanelDireccionable\(PANEL_BIBLIOTECA_SLIDES\)/g)).toHaveLength(1);
+    expect(host.match(/usePanelDireccionable\(/g)).toHaveLength(1);
+    expect(host).not.toMatch(/PANEL_BIBLIOTECA_SLIDES|<SlidePicker\b/);
     expect(host.match(/usePanelDireccionable\(PANEL_BIBLIOTECA_GRAFICADORES\)/g)).toHaveLength(1);
     // Un solo host envuelve las pestañas del editor (el Editor anterior se retiró: sólo Láminas).
     expect(page.match(/<GraficosLibrariesHost>/g)).toHaveLength(1);
     const hostBody = page.slice(page.indexOf("<GraficosLibrariesHost>"), page.indexOf("</GraficosLibrariesHost>"));
     expect(hostBody).not.toMatch(/<EditorShell\b/);
     expect(hostBody).toMatch(/<LaminasWorkbench\b/);
-    expect(slidePicker).toContain("{...panel.props}");
     expect(graficadorPicker).toContain("{...panel.props}");
   });
 

@@ -29,7 +29,8 @@ export function LecturaRedondeo({ ejemplo, decimales }: { ejemplo: EjemploRedond
             <span className={`pulso-f6-lectura-suma${f.cierra ? "" : " is-mal"}`}>{cifra(f.suma, decimales)} %</span>
           </div>
         ))}
-        <p className="pulso-f6-lectura-pie">Base: 52 docentes, 172 estudiantes y 178 egresados.{ejemplo.lleva ? ` ${ejemplo.nota}` : ""}</p>
+        {/* G6: el ejemplo no inventa bases; el pie sólo lleva la nota del redondeo cuando la regla la pide. */}
+        {ejemplo.lleva ? <p className="pulso-f6-lectura-pie">{ejemplo.nota}</p> : null}
       </figure>
       <small>{ejemplo.motivo}</small>
     </aside>

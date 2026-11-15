@@ -99,7 +99,7 @@ function TablaCalculos({ filas, acciones, titulo }: { filas: readonly FilaCalcul
                       />
                     </>
                   ) : (
-                    <span className="pulso-f6-informe-fijo">—</span>
+                    <span className="pulso-f6-informe-fijo">No aplica</span>
                   )}
                 </td>
                 <td>
@@ -166,7 +166,7 @@ function NotaAlPie({ nota, metodo, decimales, acciones }: { nota: { modo: ModoNo
               <small>{formatoConteo(borrador.length)}/300. Si la lámina ya trae una nota, esta va después.</small>
             </label>
           ) : (
-            <p className="pulso-f6-nota-auto"><b>Va a decir:</b> “{automatico}” <span>Cambia sola con el método y los decimales.</span></p>
+            <p className="pulso-f6-nota-auto"><b>Va a decir:</b> "{automatico}" <span>Cambia sola con el método y los decimales.</span></p>
           )}
         </div>
       </>)}
@@ -204,14 +204,13 @@ export function SeccionCalculos({
         etiquetaVolver="Volver a los cálculos por defecto"
         onVolver={acciones.onVolverTodo}
       />
-      <p className="pulso-f6-informe-ayuda">Decide las cifras de todo el informe, en el PPT y en el Word.</p>
-
-
       {estado ? (
         <p className="pulso-f6-informe-estado" role="status">{estado}</p>
       ) : (
         <>
           {/* R2 (2026-10-15): la regla del informe es la que comparte la mayoría de los tipos; elegirla la escribe en todos. */}
+          {/* G6: método, decimales y nota al pie comparten un solo ritmo vertical (antes un hueco extra entre Decimales y Nota). */}
+          <div className="pulso-f6-redondeo-filas">
           <div className="pulso-f6-regla-general" role="group" aria-label="Regla para todo el informe" data-qa-geometry-group="graficos/f6-regla-general" data-qa-geometry-contract="intrinsic">
             <span className="pulso-f6-regla-lab">Método</span>
             <div>
@@ -232,6 +231,7 @@ export function SeccionCalculos({
             </div>
           </div>
           <NotaAlPie nota={nota} metodo={general.metodo} decimales={general.decimales} acciones={acciones} />
+          </div>
           <details className="pulso-f6-regla-tipos" open={nPropias > 0 || undefined}>
             <summary>
               Por tipo de gráfico

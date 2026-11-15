@@ -9,7 +9,7 @@
 // Un solo dueño de desplazamiento (C4, No Scroll Jail): el cuerpo.
 
 import { useOptionalSession } from "../../../lib/SessionContext";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useGraficosReportScope } from "../reportScope";
 import { usePlanStore } from "../store";
@@ -56,6 +56,8 @@ import { ARG_NOTA_MODO, ARG_NOTA_TEXTO, conModoNota, conTextoNota, leerNota } fr
 import { conCasosJunto, leerCasosJunto } from "./casosJunto";
 import { ARG_SUFIJO_POR_BASE, conSufijoDeBase, leerSufijosPorBase } from "./sufijoPorBase";
 import { useVariables } from "../useVariables";
+import { TabHeading } from "../../../components/TabHeading";
+import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 // Los sellos «Del recetario»/«Propio» y «Modificado» son los de «Estilo del cliente»: se reusa su hoja, no se copian.
 import "../estilo/estilo.css";
 import "./estiloInforme.css";
@@ -63,6 +65,10 @@ import "./estiloInforme.css";
 // R1 del rediseño (2026-10-15): una sola página con las reglas apiladas (antes subpestañas Base y notas · Cálculos ·
 // Casos). El `foco` de un enlace viejo (`calculos`, `casos`, `base`) lleva a su regla. La línea visual vive en Identidad (D3).
 const REGLA_DE_FOCO: Readonly<Record<string, string>> = { calculos: "redondeo", redondeo: "redondeo", casos: "casos", base: "base", otros: "otros" };
+
+// G6 (2026-11-14): la cabecera es la del kit (TabHeading compacta, como Carga y Analítica) con el nombre y el ícono de
+// la pestaña en el rail; el ámbito es la única línea que dice a qué salidas aplican las reglas.
+const PESTANA_REGLAS = PESTANAS_GRAFICOS.find((p) => p.key === "reglas") ?? PESTANAS_GRAFICOS[0];
 
 export default function PestanaEstiloInforme() {
   const { foco } = useSeccion("procesamiento");
@@ -130,14 +136,18 @@ export default function PestanaEstiloInforme() {
   const ejemplo = ejemploRedondeo(regla.metodo, regla.decimales, notaLeida.modo, notaLeida.texto);
   const casos = leerCasosJunto(presets);
   const cargando = cargandoCatalogo || cargandoDefaults;
-  // Un enlace con `foco` lleva a su regla una vez montada (sin robar el foco del teclado).
+  // Un enlace con `foco` lleva a su regla una vez montada (sin robar el foco del teclado). Desplaza sólo el cuerpo, que
+  // es el dueño del scroll: `scrollIntoView` movía también el marco de la página y escondía la barra del informe (G6).
+  const cuerpoRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const id = foco ? REGLA_DE_FOCO[foco] : undefined;
-    if (!id || cargando) return;
-    document.getElementById(`regla-${id}`)?.scrollIntoView({ block: "start" });
+    const cuerpo = cuerpoRef.current;
+    const regla = id ? document.getElementById(`regla-${id}`) : null;
+    if (!cuerpo || !regla || cargando) return;
+    cuerpo.scrollTop += regla.getBoundingClientRect().top - cuerpo.getBoundingClientRect().top - parseFloat(getComputedStyle(regla).scrollMarginTop || "0");
   }, [foco, cargando]);
   const estadoCatalogo = cargandoCatalogo
-    ? "Cargando…"
+    ? "Cargando el estilo por defecto"
     : errorCatalogo
       ? `No se pudo leer el estilo por defecto: ${errorCatalogo}`
       : undefined;
@@ -150,13 +160,18 @@ export default function PestanaEstiloInforme() {
       data-qa-surface="graficos/f6-estilo-informe"
       data-scope={scope}
     >
-      <header className="pulso-f6-informe-barra">
-        <h2 className="pulso-f6-informe-titulo">Reglas del informe</h2>
-        <p className="pulso-f6-informe-ayuda" role="note">{disponibilidad.ambito}</p>
-      </header>
-      <div className="pulso-f6-informe-cuerpo" data-qa-scroll-owner="estilo-informe">
+      <div className="pulso-f6-reglas-cabecera">
+        <TabHeading
+          variante="compacta"
+          eyebrow="Gráficos"
+          titulo={PESTANA_REGLAS.label}
+          icono={PESTANA_REGLAS.icon}
+          control={<p className="pulso-f6-reglas-ambito" role="note">{disponibilidad.ambito}</p>}
+        />
+      </div>
+      <div ref={cuerpoRef} className="pulso-f6-informe-cuerpo" data-qa-scroll-owner="estilo-informe">
         <div
-          className="pulso-f6-informe-secciones"
+          className="pulso-f6-informe-secciones pulso-f6-reglas-secciones"
           data-qa-geometry-group="graficos/f6-estilo-informe-secciones"
           data-qa-geometry-contract="intrinsic"
         >

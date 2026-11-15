@@ -1,14 +1,28 @@
-import type { PanelDeclarado } from "../../lib/navegacion/paneles";
+import { conNivel } from "../../lib/navegacion/direccion";
+import { panelAbiertoEn, searchConPanel, type PanelDeclarado } from "../../lib/navegacion/paneles";
 import { PANEL_EMPAREJADO } from "./laminas/emparejado/panelEmparejado";
 import { PANEL_GUIAS_LAMINA } from "./laminas/guias/panelGuias";
 import { PANEL_RESUMEN_EJECUTIVO } from "./laminas/mazoResumen/panelResumen";
 import { PANEL_TIPO_GRAFICO, PANEL_TIPO_LAMINA } from "./laminas/selectores/panelesSelectores";
 
-export const PANEL_BIBLIOTECA_SLIDES: PanelDeclarado = {
-  id: "biblioteca-slides",
-  label: "Biblioteca de slides",
-  clase: "dialogo",
+/**
+ * Paneles retirados (G10, decisión de Gonzalo del 2026-11-14): la Biblioteca de modelos (`panel=biblioteca-slides`) se
+ * retiró y se inserta con el selector de Tipo de lámina. Un enlace guardado con el id viejo abre el selector en Láminas;
+ * el id viejo se lee y nunca se escribe.
+ */
+export const PANELES_RETIRADOS_GRAFICOS: Readonly<Record<string, PanelDeclarado>> = {
+  "biblioteca-slides": PANEL_TIPO_LAMINA,
 };
+
+/** El `search` que reemplaza a un panel retirado, o `null` si la dirección no pide ninguno. */
+export function searchDePanelRetirado(search: string): string | null {
+  const retirado = Object.entries(PANELES_RETIRADOS_GRAFICOS)
+    .find(([id, panel]) => panelAbiertoEn(search, { ...panel, id, alias: undefined }));
+  if (!retirado) return null;
+  const reemplazo = retirado[1];
+  // El selector de Tipo de lámina vive en la pestaña Láminas: el enlace viejo podía venir de cualquier pestaña.
+  return searchConPanel(conNivel(search, "pestana", "laminas"), reemplazo);
+}
 
 export const PANEL_BIBLIOTECA_GRAFICADORES: PanelDeclarado = {
   id: "biblioteca-graficadores",
@@ -114,7 +128,6 @@ export const PANEL_DIFERENCIAS_INFORME: PanelDeclarado = {
 };
 
 export const PANELES_GRAFICOS = [
-  PANEL_BIBLIOTECA_SLIDES,
   PANEL_BIBLIOTECA_GRAFICADORES,
   PANEL_ESTRUCTURA_LAMINAS,
   PANEL_INSPECTOR_LAMINA,

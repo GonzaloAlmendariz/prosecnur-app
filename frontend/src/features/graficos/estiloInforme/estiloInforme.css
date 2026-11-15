@@ -336,16 +336,19 @@
 }
 .pulso-f6-sufijo-base {
   display: grid;
-  grid-template-columns: minmax(96px, 140px) minmax(150px, 1fr);
+  /* G6: el mismo ancho de nombre en todas las filas, para que los campos se alineen; con la fila entera de la sección
+     ("pulso-f6-sufijos-campo") cabe "administrativos" sin partirse a 1024. */
+  grid-template-columns: minmax(96px, 10rem) minmax(150px, 1fr);
   align-items: center;
   gap: 2px 12px;
 }
 /* QA de la fase: el campo medía 52 px a 1024 y cortaba «estudiantes 2018»; el ejemplo va debajo del campo. */
 .pulso-f6-sufijo-base-ejemplo { grid-column: 2; }
 .pulso-f6-sufijo-base-nombre {
+  font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .pulso-f6-sufijo-base-ejemplo {
   color: var(--pulso-text-soft);
@@ -616,11 +619,10 @@
 }
 
 .pulso-f6-lectura-lab {
-  font-size: var(--pulso-type-micro-size);
+  /* G6: rótulo en castellano normal, sin versalitas. */
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--pulso-text-muted);
+  color: var(--pulso-text-soft);
 }
 
 .pulso-f6-lectura-grande {
@@ -685,4 +687,57 @@
   margin: 2px 0 0;
   font-size: var(--pulso-type-micro-size);
   line-height: 1.4;
+}
+
+/* G6 (2026-11-14): cabecera del kit (TabHeading compacta) con el ámbito al lado del nombre, como Carga; el nombre no cede
+   ancho y el ámbito envuelve antes de cortarse. */
+.pulso-f6-reglas-cabecera {
+  flex: none;
+}
+
+.pulso-f6-reglas-cabecera .pulso-tab-heading-copy {
+  flex: 0 0 auto;
+}
+
+.pulso-f6-reglas-cabecera .pulso-tab-heading-control {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.pulso-f6-reglas-ambito {
+  margin: 0;
+  padding-inline-start: var(--pulso-space-3);
+  border-inline-start: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.35;
+}
+
+/* Las reglas usan todo el ancho de la pestaña (antes terminaban en 1120 px). La de Word conserva su tope. */
+.pulso-f6-informe-secciones.pulso-f6-reglas-secciones {
+  max-width: none;
+}
+
+/* Método, decimales y nota al pie: un solo ritmo vertical entre filas. */
+.pulso-f6-redondeo-filas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: var(--pulso-space-2) 0;
+}
+
+.pulso-f6-redondeo-filas > .pulso-f6-regla-general {
+  margin: 0;
+}
+
+/* "Manda la más específica" rotula la franja de niveles; sin párrafo aparte. */
+.pulso-f6-niveles-lab {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* G6: una fila por base necesita el ancho de la sección; en media columna el nombre de la base se partía a 1024. */
+.pulso-f6-informe-campos > .pulso-f6-sufijos-campo {
+  grid-column: 1 / -1;
 }

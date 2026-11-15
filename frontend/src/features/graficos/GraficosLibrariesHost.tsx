@@ -14,15 +14,16 @@ import type {
   GraficadorRef,
   SlideMetadata,
 } from "../../api/client";
+import { useLocation, useNavigate } from "react-router-dom";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import GraficadorPicker from "./GraficadorPicker";
 import {
   PANEL_BIBLIOTECA_GRAFICADORES,
-  PANEL_BIBLIOTECA_SLIDES,
+  searchDePanelRetirado,
 } from "./panelesGraficos";
 import { usePlanStore } from "./store";
 import { useGraficosRegistry } from "./useGraficosRegistry";
-import { SlidePicker } from "./v2/timeline/SlidePicker";
+import { MODO_LAMINA_POR_DEFECTO, useSelectoresUi } from "./laminas/selectores/selectoresStore";
 // Destino de los avisos del plan al abrirlo (migración de la población antigua) y su toast mientras Gráficos está abierto.
 import { useAnuncioAvisosPlan } from "./avisosPlan";
 
@@ -34,8 +35,6 @@ export type GraficadorLibraryTarget = {
 };
 
 type GraficosLibrariesContextValue = {
-  openSlidesLibrary: () => void;
-  slidesReturnFocusRef: RefObject<HTMLButtonElement>;
   openGraficadoresLibrary: (target: GraficadorLibraryTarget) => void;
 };
 
@@ -78,11 +77,19 @@ export function slideAcceptsGraphSlot(
 
 export function GraficosLibrariesHost({ children }: { children: ReactNode }) {
   useAnuncioAvisosPlan();
-  const slidesPanel = usePanelDireccionable(PANEL_BIBLIOTECA_SLIDES);
+  // G10 (2026-11-14): la Biblioteca de modelos se retiró. Su enlace viejo abre el selector de Tipo de lámina para
+  // insertar; mientras se reescribe la dirección no se montan las pestañas, que leerían el panel viejo.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const searchReemplazo = searchDePanelRetirado(location.search);
+  useEffect(() => {
+    if (searchReemplazo === null) return;
+    useSelectoresUi.getState().prepararLamina(MODO_LAMINA_POR_DEFECTO);
+    navigate({ pathname: location.pathname, search: searchReemplazo, hash: location.hash }, { replace: true });
+  }, [searchReemplazo, location.pathname, location.hash, navigate]);
   const graficadoresPanel = usePanelDireccionable(PANEL_BIBLIOTECA_GRAFICADORES);
   const [graficadorTarget, setGraficadorTarget] = useState<GraficadorLibraryTarget | null>(null);
   const { slidesById } = useGraficosRegistry();
-  const slidesReturnFocusRef = useRef<HTMLButtonElement>(null);
   const hostFocusAnchorRef = useRef<HTMLSpanElement>(null);
 
   const openGraficadoresLibrary = useCallback((target: GraficadorLibraryTarget) => {
@@ -124,14 +131,12 @@ export function GraficosLibrariesHost({ children }: { children: ReactNode }) {
   }, [closeGraficadoresLibrary, graficadorTarget, slidesById]);
 
   const context = useMemo<GraficosLibrariesContextValue>(() => ({
-    openSlidesLibrary: slidesPanel.abrir,
-    slidesReturnFocusRef,
     openGraficadoresLibrary,
-  }), [openGraficadoresLibrary, slidesPanel.abrir]);
+  }), [openGraficadoresLibrary]);
 
   return (
     <GraficosLibrariesContext.Provider value={context}>
-      {children}
+      {searchReemplazo === null ? children : null}
       <span
         ref={hostFocusAnchorRef}
         className="pulso-sr-only"
@@ -139,13 +144,6 @@ export function GraficosLibrariesHost({ children }: { children: ReactNode }) {
       >
         Editor de gráficos
       </span>
-      <SlidePicker
-        open={slidesPanel.abierto}
-        onClose={slidesPanel.cerrar}
-        panel={slidesPanel}
-        returnFocusRef={slidesReturnFocusRef}
-        fallbackFocusRef={hostFocusAnchorRef}
-      />
       <GraficadorPicker
         open={graficadoresPanel.abierto}
         onPick={graficadorTarget ? commitGraficador : undefined}

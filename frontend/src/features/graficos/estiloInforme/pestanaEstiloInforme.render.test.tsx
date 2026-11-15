@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StateCreator } from "zustand";
 import type { PresetMetadata } from "../../../api/graficos";
 import { usePlanStore, type GraficosConfig } from "../store";
-import { MOTIVO_WORD_EN_COMPARTIDO } from "./disponibilidadInforme";
+import { AMBITO_INFORME, MOTIVO_WORD_EN_COMPARTIDO } from "./disponibilidadInforme";
 
 // Pestaña «Estilo del informe»: lo que el markup promete (C1, un solo dueño de desplazamiento, readiness, sellos,
 // candado del Word y disponibilidad en el compartido) sin levantar la pila. Los catálogos se fijan con mocks.
@@ -63,6 +63,8 @@ vi.mock("../usePptStyleProfiles", () => ({
 }));
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
 const { default: PestanaEstiloInforme } = await import("./PestanaEstiloInforme");
+const { LecturaRedondeo } = await import("./LecturaRegla");
+const { ejemploRedondeo } = await import("./modeloLecturaRegla");
 
 // Las secciones viven en subpestañas (I9): el markup de la pestaña es el de sus cuatro subpestañas juntas.
 // R1 (2026-10-15): Reglas es una sola página; ya no se pinta una vez por subpestaña.
@@ -90,7 +92,7 @@ describe("PestanaEstiloInforme · markup", () => {
     expect(html).toContain('data-audit-ready="graficos-estilo-informe"');
     expect(html).toContain('data-qa-surface="graficos/f6-estilo-informe"');
     expect(html.match(/data-qa-scroll-owner=/g)).toHaveLength(1);   // una sola página, un solo dueño
-    expect(html).toContain('aria-label="Quién manda en las reglas"');
+    expect(html).toContain('aria-label="Manda la más específica"');
     for (const regla of ["redondeo", "casos", "base", "otros"]) expect(html).toContain(`id="regla-${regla}"`);
     for (const grupo of ["f6-estilo-informe-secciones", "f6-estilo-informe-texto-base"]) {
       expect(html).toContain(`data-qa-geometry-group="graficos/${grupo}"`);
@@ -107,7 +109,7 @@ describe("PestanaEstiloInforme · markup", () => {
     const html = pintar();
     expect(html).toContain('data-audit-ready="false"');
     // El vacío vive en su sección (C3): la tabla de cálculos cede su lugar a un estado.
-    expect(html).toContain("Cargando…");
+    expect(html).toContain("Cargando el estilo por defecto");
   });
 
   it("sellos «Propio» donde hay decisión y «Del recetario» en lo demás", () => {
@@ -122,6 +124,38 @@ describe("PestanaEstiloInforme · markup", () => {
     expect(html).toContain('aria-label="Volver al valor por defecto en Barras apiladas"');
   });
 
+
+  it("G6: cabecera del kit con una sola línea de ámbito", () => {
+    const html = pintar();
+    // TabHeading compacta, con el nombre de la pestaña del rail; sin la barra propia de antes.
+    expect(html).toMatch(/class="pulso-tab-heading"[^>]*data-variante="compacta"/);
+    expect(html).toContain("<h2>Reglas</h2>");
+    expect(html).not.toContain("pulso-f6-informe-barra");
+    // El ámbito sale una vez; las frases que lo repetían no salen.
+    expect(html.split(AMBITO_INFORME)).toHaveLength(2);
+    expect(html).not.toContain("Decide las cifras de todo el informe");
+    expect(html).not.toContain("Cada regla muestra debajo");
+    expect(html).not.toContain("…");
+    expect(html).not.toMatch(/[“”«»]/);
+  });
+
+  it("G6: el ejemplo del redondeo no inventa bases", () => {
+    const html = pintar();
+    expect(html).not.toContain("52 docentes, 172 estudiantes y 178 egresados");
+    expect(html).not.toContain("pulso-f6-lectura-pie");   // sin nota (regla «Nunca»), sin pie
+    const conNota = renderToStaticMarkup(createElement(LecturaRedondeo, { ejemplo: ejemploRedondeo("estandar", 0, "siempre", ""), decimales: 0 }));
+    expect(conNota).toContain("pulso-f6-lectura-pie");
+    expect(conNota).not.toContain("Base:");
+  });
+
+  it("G6: método, decimales y nota al pie comparten un solo bloque de filas", () => {
+    const html = pintar();
+    const filas = html.indexOf('class="pulso-f6-redondeo-filas"');
+    expect(filas).toBeGreaterThan(-1);
+    expect(html.indexOf('aria-label="Regla para todo el informe"')).toBeGreaterThan(filas);
+    expect(html.indexOf('aria-label="Nota al pie del redondeo"')).toBeGreaterThan(filas);
+    expect(html).toContain("pulso-f6-reglas-secciones");
+  });
 
   it("en el informe compartido sigue habilitada", () => {
     const html = pintar("?pestana=estilo-informe&scope=consolidado");

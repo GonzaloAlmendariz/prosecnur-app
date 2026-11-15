@@ -4,13 +4,14 @@
 
 const NIVELES = [
   { titulo: "Informe", texto: "La regla general, para todo el informe" },
-  { titulo: "Tipo de gráfico", texto: "Las multiapiladas, las tortas…" },
+  { titulo: "Tipo de gráfico", texto: "Una para cada tipo, como las tortas" },
   { titulo: "Un gráfico", texto: "Desde su tarjeta en Láminas" },
 ] as const;
 
 export function NivelesReglas() {
   return (
-    <div className="pulso-f6-niveles" role="note" aria-label="Quién manda en las reglas" data-qa-geometry-member>
+    <div className="pulso-f6-niveles" role="note" aria-label="Manda la más específica" data-qa-geometry-member>
+      <span className="pulso-f6-niveles-lab" aria-hidden="true">Manda la más específica</span>
       <ol className="pulso-f6-niveles-lista" data-qa-geometry-group="graficos/f6-niveles" data-qa-geometry-contract="intrinsic">
         {NIVELES.map((n, i) => (
           <li key={n.titulo} className="pulso-f6-nivel">
@@ -19,7 +20,6 @@ export function NivelesReglas() {
           </li>
         ))}
       </ol>
-      <p className="pulso-f6-niveles-nota">Manda la más específica. Cada regla muestra debajo qué tipos y qué gráficos tienen la suya.</p>
     </div>
   );
 }
