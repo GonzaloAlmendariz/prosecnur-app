@@ -164,6 +164,14 @@
   color: var(--pulso-danger-fg);
 }
 
+/* Pendiente no es un aviso: sin tono, con borde discontinuo para no leerse como Listo. */
+.pulso-tab-heading-estado[data-estado="pendiente"] {
+  border-style: dashed;
+  border-color: var(--pulso-border-strong);
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+}
+
 .pulso-tab-heading-detalle {
   margin: 0;
   overflow: hidden;

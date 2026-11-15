@@ -39,6 +39,7 @@ describe("TabHeading — render", () => {
     ["parcial", "Parcial"],
     ["atencion", "Requiere atención"],
     ["bloqueado", "Bloqueado"],
+    ["pendiente", "Pendiente"],
   ] as const)("estado %s se dice «%s»", (estado, palabra) => {
     const html = renderToStaticMarkup(
       <TabHeading eyebrow="Carga" titulo="Fuentes" icono={PlugZap} estado={estado} />,

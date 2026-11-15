@@ -63,6 +63,9 @@ export function EntregaTerritorial({
           pestanaDe={1}
           titulo="Diseño de rutas"
           icono={Send}
+          // El diseño se hace en Hojas de ruta: con el tipo leído, aquí queda
+          // pendiente. Mientras se lee o si falla, la cabecera no afirma estado.
+          estado={estado.clave === "listo" || estado.clave === "sin-tipo" ? "pendiente" : undefined}
           detalle="zonas, manzanas y viviendas"
         />
         <div className="cmg-territorial-cuerpo">

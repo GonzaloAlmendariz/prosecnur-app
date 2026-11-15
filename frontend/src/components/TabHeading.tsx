@@ -41,14 +41,18 @@ import { PulsoButton } from "./PulsoButton";
 import { MoreHorizontal, type LucideIcon } from "../vendor/lucide-react";
 import "./kit-tab-heading.css";
 
-/** `atencion`: hay algo que pide una decisión (no es «a medias» ni «no se puede seguir»). */
-export type TabHeadingEstado = "listo" | "parcial" | "atencion" | "bloqueado";
+/**
+ * `atencion`: hay algo que pide una decisión (no es "a medias" ni "no se puede seguir").
+ * `pendiente`: el trabajo de la pestaña todavía no empieza o se hace en otro módulo; no es un aviso.
+ */
+export type TabHeadingEstado = "listo" | "parcial" | "atencion" | "bloqueado" | "pendiente";
 
 export const ETIQUETA_ESTADO_TAB: Readonly<Record<TabHeadingEstado, string>> = {
   listo: "Listo",
   parcial: "Parcial",
   atencion: "Requiere atención",
   bloqueado: "Bloqueado",
+  pendiente: "Pendiente",
 };
 
 /**
@@ -84,6 +88,8 @@ export type TabHeadingProps = {
   eyebrow: string;
   /** Nombre de la pestaña activa. Se pinta como `h2`. */
   titulo: string;
+  /** `id` del `h2`, para que la región que encabeza se nombre con él (`aria-labelledby`). */
+  tituloId?: string;
   /** El mismo ícono que la pestaña activa del rail: cierra el vínculo rail → cabecera. */
   icono: LucideIcon;
   estado?: TabHeadingEstado;
@@ -246,6 +252,7 @@ function TabHeadingChipsMenu({ chips }: { chips: readonly TabHeadingChip[] }) {
 export function TabHeading({
   eyebrow,
   titulo,
+  tituloId,
   icono: Icono,
   estado,
   detalle,
@@ -292,7 +299,7 @@ export function TabHeading({
           </span>
         ) : null}
         <div className="pulso-tab-heading-title">
-          <h2>{titulo}</h2>
+          <h2 id={tituloId}>{titulo}</h2>
           {estado ? (
             <span className="pulso-tab-heading-estado" data-estado={estado}>
               {ETIQUETA_ESTADO_TAB[estado]}
