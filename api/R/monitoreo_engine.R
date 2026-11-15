@@ -14410,7 +14410,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     issues = issues_text,
     stringsAsFactors = FALSE
   )
-  audit_all <- audit
+  audit_all <- monitoreo_territorial_filtro_edad_aplicar(audit, context) # ADR 0147 §10, monitoreo_territorial_filtro_edad.R
   annulment_phase <- .monitoreo_scalar(context$phase, tcfg$active_route_phase)
   annulled_mask <- .monitoreo_territorial_production_annulment_mask(audit_all, tcfg, annulment_phase)
   audit_all$production_annulled <- annulled_mask
@@ -14757,7 +14757,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     phase_source_status = .monitoreo_scalar(phase_status$phase_source_status, "missing_source"),
     phase_source_message = .monitoreo_scalar(phase_status$message, ""),
     kpis = kpis,
-    advance = advance,
+    advance = monitoreo_territorial_filtro_edad_publicar(advance, audit, context), # fuera_del_filtro (ADR 0147 §10)
     # Por cuotas el avance es por zona y celda, no por UMP (monitoreo_territorial_cuotas.R).
     cuotas = if (identical(context$envio_kind %||% "", "cuotas")) monitoreo_territorial_cuotas_tablero(context, audit, data, tcfg) else NULL,
     source_coherence = list(
@@ -14791,7 +14791,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     operational_adjustments = operational_adjustments_payload,
     production_annulments = production_annulments_payload,
     spatial_reconciliation = spatial_reconciliation_payload,
-    district_progress = district_progress,
+    district_progress = monitoreo_territorial_filtro_edad_publicar(district_progress, audit, context),
     block_progress = block_progress,
     operational_preview = if (include_full_payload) .monitoreo_territorial_df_rows(utils::head(audit, 5L)) else list(),
     response_audit = response_audit_payload,

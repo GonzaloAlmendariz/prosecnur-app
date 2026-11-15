@@ -302,22 +302,16 @@ monitoreo_territorial_cuotas_tablero <- function(context, audit, data = data.fra
 # Vectores por caso que comparten todas las piezas.
 .mtcd_casos <- function(audit, canon) {
   n <- if (is.data.frame(audit)) nrow(audit) else 0L
-  m <- .monitoreo_territorial_mascaras_efectivas(audit)
+  # La máscara del filtro de edad es la del avance general (monitoreo_territorial_filtro_edad.R): mismo número.
+  m <- monitoreo_territorial_filtro_edad_casos(audit, canon$filtro_edad)
   col <- function(x, def = "") { v <- if (n) as.character(x %||% rep(def, n)) else character(0); v[is.na(v)] <- def; v }
   ubigeo <- trimws(col(audit$ubigeo))
-  edad <- if (n) suppressWarnings(as.numeric(audit$age %||% rep(NA, n))) else numeric(0)
-  fe <- canon$filtro_edad
-  fuera <- rep(FALSE, n)
-  if (!is.null(fe)) {
-    mn <- suppressWarnings(as.numeric(fe$min)); mx <- suppressWarnings(as.numeric(fe$max))
-    fuera <- is.finite(edad) & ((is.finite(mn) & edad < mn) | (is.finite(mx) & edad > mx))
-  }
   # Zona -> índice de la unidad que lleva su cuota (la zona o su sede).
   unidad_de <- integer(0)
   for (i in seq_along(canon$unidades)) for (z in unlist(canon$unidades[[i]]$zonas)) unidad_de[[as.character(z)]] <- i
   list(
-    n = n, efectiva = m$efectiva, obs = m$observacion, fuera = m$efectiva & fuera,
-    en_filtro = m$efectiva & !fuera,
+    n = n, efectiva = m$efectiva, obs = m$observacion, fuera = m$fuera, sin_edad = m$sin_edad,
+    en_filtro = m$cuenta,
     unidad = if (n) unname(unidad_de[ubigeo]) else integer(0),
     ubigeo = ubigeo,
     codigo = toupper(trimws(col(audit$pulso_code_normalized %||% audit$pulso_code))),
@@ -419,11 +413,14 @@ monitoreo_territorial_avance_cuotas_declaradas <- function(canon, audit, data = 
     avisos[[length(avisos) + 1L]] <- .mtcd_aviso("W_MONITOREO_CUOTA_FILTRO_SIN_EDAD",
       "El estudio filtra por edad y la base no trae la edad: ninguna encuesta se puede descartar por estar fuera del filtro.")
   }
+  fuera_del_filtro <- monitoreo_territorial_filtro_edad_resumen(cs, fe)
+  if (!is.null(fe) && fuera_del_filtro$sin_edad > 0L && .mtcd_edad_disponible(audit, data, tcfg)) {
+    avisos[[length(avisos) + 1L]] <- .mtcd_aviso("W_MONITOREO_CUOTA_FILTRO_EDAD_SIN_DATO", fuera_del_filtro$aviso_sin_edad, n = fuera_del_filtro$sin_edad)
+  }
   sin_celda_dim <- list()
   for (u in unidades) for (k in names(u$sin_celda_por_dimension)) {
     sin_celda_dim[[k]] <- (sin_celda_dim[[k]] %||% 0L) + u$sin_celda_por_dimension[[k]]$n
   }
-  n_fuera <- as.integer(sum(cs$fuera))
   list(
     kind = "cuotas",
     schema = MONITOREO_TERRITORIAL_CUOTAS_DECLARADAS_SCHEMA,
@@ -451,10 +448,7 @@ monitoreo_territorial_avance_cuotas_declaradas <- function(canon, audit, data = 
     sin_zona = as.integer(sum(cs$en_filtro & is.na(cs$unidad))),
     sin_celda = as.integer(sum(vapply(unidades, function(u) u$sin_celda, 0L))),
     sin_celda_por_dimension = sin_celda_dim,
-    fuera_del_filtro = list(n = n_fuera, min = fe$min %||% NA_integer_, max = fe$max %||% NA_integer_,
-                            message = if (n_fuera > 0L) sprintf("%d %s fuera del filtro de edad: no %s en ninguna celda ni en su zona.",
-                                                                n_fuera, if (n_fuera == 1L) "encuesta queda" else "encuestas quedan",
-                                                                if (n_fuera == 1L) "cuenta" else "cuentan") else ""),
+    fuera_del_filtro = fuera_del_filtro,
     avisos = avisos
   )
 }
