@@ -28,12 +28,14 @@ export const CLAVE_MOTIVO_DE_FORMATO = "formato:motivo";
 export const CLAVE_NUMERO_DE_ENCUESTA = "ctx:numero_encuesta";
 
 const ANCHO_MARCA = 44;
-const ANCHO_MINIMO_CASO = 80;
+// "N.º de encuesta" entero en su encabezado (QA 5, H1: a 1024 partía en dos renglones).
+const ANCHO_MINIMO_CASO = 104;
 
 /** Ancho mínimo (px) y peso del sobrante de una columna, según su papel. */
 function pistaDe(c: ColumnaDeCaso): { minimo: number; peso: number } {
   if (c.tipo === "contexto") {
-    if (c.clave === "ctx:recopilador") return { minimo: 96, peso: 1 };
+    // Un nombre completo es lo más largo del contexto: con el peso de las demás partía la fila (QA 5, H1).
+    if (c.clave === "ctx:recopilador") return { minimo: 120, peso: 1.8 };
     if (c.clave === "ctx:fecha_respuesta") return { minimo: 88, peso: 0.8 };
     // N.º de encuesta y digitador: un código corto.
     return { minimo: 64, peso: 0.6 };

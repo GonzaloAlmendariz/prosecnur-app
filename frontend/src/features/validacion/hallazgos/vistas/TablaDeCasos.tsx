@@ -160,7 +160,9 @@ export function TablaDeCasos({
       >
         <div className="pulso-hz-tabla-fila pulso-hz-tabla-cabecera" role="row" aria-rowindex={1}>
           <span role="columnheader"><span className="pulso-sr-only">Marca</span></span>
-          <span role="columnheader">{tabla.columnaDelCaso?.rotulo ?? "Caso"}</span>
+          <span role="columnheader" title={tabla.columnaDelCaso?.rotulo ?? "Caso"}>
+            <span className="pulso-hz-cabecera-rotulo">{tabla.columnaDelCaso?.rotulo ?? "Caso"}</span>
+          </span>
           {disposicion.columnas.map((c) => (
             <Encabezado key={c.clave} columna={c} detalle={detalleDe(c)} tono={tono} />
           ))}
@@ -207,7 +209,7 @@ export function TablaDeCasos({
               </span>
               {disposicion.columnas.map((c) => (
                 <span key={c.clave} role="cell" data-tipo={c.tipo} data-frase={esFrase(c) ? "" : undefined}>
-                  <Celda celda={celdas[c.clave]} falla={c.tipo === "falla" && !c.neutra} />
+                  <Celda celda={celdas[c.clave]} falla={c.tipo === "falla" && !c.neutra} conTitulo={c.tipo === "contexto"} />
                 </span>
               ))}
               {conFila ? (
@@ -264,11 +266,16 @@ function Encabezado({ columna, detalle, tono }: { columna: ColumnaDeTabla | Colu
   );
 }
 
-/** Una celda: el valor y, en gris en la misma línea, el original registrado y lo que cambia por fila. */
-function Celda({ celda, falla = false }: { celda: CeldaDeCaso | undefined; falla?: boolean }) {
+/**
+ * Una celda: el valor y, en gris en la misma línea, el original registrado y lo que cambia por fila.
+ * Una celda de contexto lleva su valor en el title: con la ventana baja un nombre largo cede con
+ * elipsis en vez de partir la fila (QA 5, H1).
+ */
+function Celda({ celda, falla = false, conTitulo = false }: { celda: CeldaDeCaso | undefined; falla?: boolean; conTitulo?: boolean }) {
   if (!celda) return null;
+  const titulo = celda.titulo ?? (celda.fueraDeLista ? `${celda.valor}: no está entre las opciones de la pregunta` : conTitulo ? celda.valor : undefined);
   return (
-    <span className="pulso-hz-celda" title={celda.titulo ?? (celda.fueraDeLista ? `${celda.valor}: no está entre las opciones de la pregunta` : undefined)}>
+    <span className="pulso-hz-celda" title={titulo}>
       <span className="pulso-hz-celda-valor" data-falla={falla ? "" : undefined}>{celda.valor}</span>
       {celda.fueraDeLista ? <span className="pulso-hz-fuera-de-lista">Fuera de la lista</span> : null}
       {celda.original ? <span className="pulso-hz-celda-gris">{celda.original}</span> : null}

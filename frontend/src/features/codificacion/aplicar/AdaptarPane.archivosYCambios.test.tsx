@@ -101,6 +101,33 @@ describe("Aplicar: archivos para entregar", () => {
     expect(items.every((b) => !b.disabled)).toBe(true);
   });
 
+  it("se usa con teclado: el foco entra al primer ítem, las flechas, Inicio y Fin recorren y Esc vuelve al disparador (QA 5, H2)", async () => {
+    espia.plan.mockResolvedValue(PLAN);
+    await montar();
+    const disparador = host.querySelector<HTMLButtonElement>('[data-testid="codificacion-aplicar-archivos-menu"] button');
+    disparador?.focus();
+    await act(async () => { disparador?.click(); });
+    const items = () => Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]'));
+    const tecla = async (key: string) => {
+      await act(async () => {
+        (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      });
+    };
+    expect(document.activeElement).toBe(items()[0]);
+    await tecla("ArrowDown");
+    expect(document.activeElement).toBe(items()[1]);
+    await tecla("End");
+    expect(document.activeElement).toBe(items()[2]);
+    await tecla("ArrowDown");
+    expect(document.activeElement).toBe(items()[0]);
+    await tecla("ArrowUp");
+    expect(document.activeElement).toBe(items()[2]);
+    await tecla("Home");
+    expect(document.activeElement).toBe(items()[0]);
+    await tecla("Escape");
+    expect(document.activeElement).toBe(disparador);
+  });
+
   it("también está mientras se lee el plan: no depende de él", async () => {
     espia.plan.mockImplementation(() => new Promise(() => undefined));
     await montar();
@@ -149,5 +176,17 @@ describe("Aplicar: cabecera de los paneles", () => {
     expect(regla(".pulso-aplicar-panel > .pulso-panel-header")).toMatch(/flex-wrap:\s*nowrap/);
     expect(regla(".pulso-aplicar-panel > .pulso-panel-header > .pulso-panel-actions")).toMatch(/flex:\s*none/);
     expect(regla(".pulso-aplicar-panel-titulo")).toMatch(/text-overflow:\s*ellipsis/);
+  });
+});
+
+describe("Aplicar con la ventana baja: un solo dueño de scroll (QA 5, H4)", () => {
+  it("la pantalla desplaza, los paneles toman su alto natural y la cabecera con Aplicar queda pegada arriba", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "aplicar.css"), "utf8");
+    const inicio = hoja.indexOf("@media (max-height: 680px)");
+    expect(inicio).toBeGreaterThan(-1);
+    const bloque = hoja.slice(inicio, hoja.indexOf("\n}\n", inicio));
+    expect(bloque).toMatch(/\.pulso-aplicar > \.pulso-cabecera-pestana\s*\{[^}]*position:\s*sticky/);
+    expect(bloque).toMatch(/\.pulso-aplicar \.pulso-aplicar-cuerpo,[^{]*\{[^}]*max-block-size:\s*none;[^}]*overflow:\s*visible/);
+    expect(bloque).toMatch(/scroll-margin-block-start/);
   });
 });

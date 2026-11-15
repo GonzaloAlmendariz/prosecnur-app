@@ -2,7 +2,10 @@
 // V-12: los filtros de Explorar se eligen en el Popover del kit (sin <select>
 // nativo ni bloque que empuje la barra), las opciones con interruptores y cada
 // filtro activo es un chip del kit que se quita con su X.
-import { act } from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ExplorarFiltros } from "../../../api/validacion";
@@ -15,6 +18,7 @@ vi.mock("../../../api/validacion", async (original) => ({
 }));
 
 import FiltroCascada, { candidatasDeFiltro, resumenDeFiltro } from "./FiltroCascada";
+import { buscadorDeFiltro, focoTrasQuitar } from "./focoDeFiltros";
 
 const SECCIONES: ExploradorSeccion[] = [
   {
@@ -142,4 +146,102 @@ describe("FiltroCascada en el Popover del kit", () => {
     // Al reabrir un filtro, la opción que ya tenía viene marcada.
     expect(panel!.querySelector("[role='switch']")?.getAttribute("aria-checked")).toBe("true");
   });
+});
+
+describe("el foco en los filtros (QA 5, H3) y el buscador que dice qué cuenta (H8)", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  const OPCIONES = {
+    ok: true,
+    var: "sexo",
+    tipo: "so",
+    opciones: [
+      { code: "1", label: "Hombre", n: 6 },
+      { code: "2", label: "Mujer", n: 4 },
+    ],
+    rango: null,
+  };
+
+  function ConEstado({ inicial }: { inicial: ExplorarFiltros }) {
+    const [filtros, setFiltros] = useState<ExplorarFiltros>(inicial);
+    return <FiltroCascada secciones={SECCIONES} filtros={filtros} onChange={setFiltros} baseNombre="b1" />;
+  }
+  const boton = (dentro: ParentNode, texto: string) =>
+    Array.from(dentro.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes(texto)) ?? null;
+  const panel = () => document.querySelector<HTMLElement>(".pulso-popover.vx-filtro-popover");
+  const espera = () => act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    valores.mockReset();
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    document.body.innerHTML = "";
+  });
+
+  test("tras quitar un filtro el foco va al chip siguiente, si no al anterior, y sin chips a Agregar filtro", () => {
+    expect(focoTrasQuitar(["a", "b", "c"], "a")).toBe("b");
+    expect(focoTrasQuitar(["a", "b", "c"], "b")).toBe("c");
+    expect(focoTrasQuitar(["a", "b", "c"], "c")).toBe("b");
+    expect(focoTrasQuitar(["a"], "a")).toBeNull();
+  });
+
+  test("el buscador nombra lo que cuenta: no son todas las variables de la base", () => {
+    expect(buscadorDeFiltro(188)).toBe("Buscar entre las 188 variables que se pueden filtrar");
+    expect(buscadorDeFiltro(1)).toBe("Buscar la variable que se puede filtrar");
+    act(() => root.render(<ConEstado inicial={{}} />));
+    act(() => boton(host, "Agregar filtro")!.click());
+    expect(panel()?.querySelector("input")?.getAttribute("placeholder")).toBe("Buscar entre las 2 variables que se pueden filtrar");
+  });
+
+  test("al elegir la variable el foco entra a sus opciones y al aplicar va al chip nuevo", async () => {
+    valores.mockResolvedValue(OPCIONES);
+    act(() => root.render(<ConEstado inicial={{}} />));
+    act(() => boton(host, "Agregar filtro")!.click());
+    await act(async () => { boton(panel()!, "sexo")!.click(); });
+    expect(document.activeElement?.getAttribute("role")).toBe("switch");
+    expect(panel()!.contains(document.activeElement)).toBe(true);
+    act(() => (panel()!.querySelectorAll<HTMLElement>("[role='switch']")[1]).click());
+    act(() => boton(panel()!, "Aplicar filtro")!.click());
+    // Mientras el Popover se cierra no vuelve a la lista: su buscador le quitaba el foco al chip nuevo.
+    expect(panel()?.querySelector("input[type='search']") ?? null).toBeNull();
+    await espera();
+    const chip = host.querySelector('[data-filtro="sexo"] .vx-filtro-chip-texto');
+    expect(chip).not.toBeNull();
+    expect(document.activeElement).toBe(chip);
+  });
+
+  test("Esc en el panel de un chip devuelve el foco al chip", async () => {
+    valores.mockResolvedValue(OPCIONES);
+    act(() => root.render(<ConEstado inicial={{ sexo: ["1"] }} />));
+    const chip = host.querySelector<HTMLButtonElement>(".vx-filtro-chip-texto")!;
+    await act(async () => { chip.click(); });
+    expect(panel()!.contains(document.activeElement)).toBe(true);
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await espera();
+    expect(document.activeElement).toBe(host.querySelector(".vx-filtro-chip-texto"));
+  });
+
+  test("al quitar un chip el foco va al siguiente y, sin chips, a Agregar filtro", async () => {
+    act(() => root.render(<ConEstado inicial={{ sexo: ["1"], edad: { min: 18 } }} />));
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-label='Quitar el filtro de Sexo']")!.click());
+    expect(document.activeElement).toBe(host.querySelector('[data-filtro="edad"] .vx-filtro-chip-texto'));
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-label='Quitar el filtro de Edad']")!.click());
+    expect(document.activeElement).toBe(host.querySelector(".vx-filtro-agregar"));
+  });
+});
+
+test("el texto del chip va centrado en su alto, a la altura de la X (QA 5, H9)", () => {
+  const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "crossBar.css"), "utf8");
+  const regla = /\.vx-filtro-chip-texto\s*\{([^}]*)\}/.exec(hoja)?.[1] ?? "";
+  expect(regla).toMatch(/align-items:\s*center/);
+  expect(regla).toMatch(/min-height:\s*0/);
 });

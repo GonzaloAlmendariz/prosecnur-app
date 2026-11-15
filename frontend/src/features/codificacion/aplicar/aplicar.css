@@ -307,17 +307,16 @@
   padding: var(--pulso-space-2) var(--pulso-space-5);
 }
 
+/* Encabezados en castellano normal, como los de la tabla de casos de Hallazgos (QA 5, H16). */
 .pulso-aplicar-codigos-cab {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
   border-block-end: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -618,6 +617,71 @@
   .pulso-aplicar-mesa[data-con-detalle] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     align-items: stretch;
+  }
+
+  /* QA 5, H4: con las dos columnas, la mesa ocupa el alto libre como con más
+     ancho y cada panel desplaza lo suyo. La pantalla ya no se desplaza: a
+     1024x600 había dos dueños encadenados (la pantalla y la lista) y "Ver qué
+     cambia" sacaba de la vista la cabecera con "Aplicar". El mínimo es menor
+     que el operativo para que la mesa quepa en 600 px sin volver a desplazar
+     la pantalla. */
+  .pulso-aplicar-mesa {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 180px;
+  }
+
+  .pulso-aplicar-cuerpo,
+  .pulso-aplicar-codigos,
+  .pulso-aplicar-carga-tabla {
+    flex: 1 1 0;
+    max-block-size: none;
+  }
+}
+
+/* Ventana baja (QA 5, H4). Con 600 px de alto los paneles con scroll propio
+   dejaban ver una pregunta (o ninguna) y, si la pantalla también se desplazaba,
+   había dos dueños encadenados. Aquí la pantalla es el único dueño: los paneles
+   toman su alto natural, la cabecera con "Aplicar" queda pegada arriba y "Ver
+   qué cambia" lleva el detalle bajo ella sin sacarla de la vista. */
+@media (max-height: 680px) {
+  .pulso-aplicar > .pulso-cabecera-pestana {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .pulso-aplicar .pulso-aplicar-mesa,
+  .pulso-aplicar .pulso-aplicar-mesa[data-con-detalle] {
+    flex: none;
+    grid-template-rows: auto;
+    align-items: start;
+    min-block-size: 0;
+  }
+
+  .pulso-aplicar .pulso-aplicar-cuerpo,
+  .pulso-aplicar .pulso-aplicar-codigos,
+  .pulso-aplicar .pulso-aplicar-carga-tabla {
+    flex: none;
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  .pulso-aplicar .pulso-aplicar-panel--detalle {
+    scroll-margin-block-start: calc(var(--pulso-space-9) + var(--pulso-space-5) + var(--pulso-space-2));
+  }
+
+  .pulso-aplicar .pulso-franja-fila {
+    min-block-size: 0;
+    padding-block: var(--pulso-space-2);
+  }
+
+  .pulso-aplicar .pulso-franja-pie {
+    padding-block: var(--pulso-space-1);
+  }
+
+  .pulso-aplicar-panel > .pulso-panel-header {
+    padding-block: var(--pulso-space-2);
   }
 }
 

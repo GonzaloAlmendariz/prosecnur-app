@@ -4,7 +4,8 @@
  * la cifra con su base y su proporción.
  *
  * La frase es la única narrativa de la regla (catálogo M3, la misma de Reglas).
- * Debajo va el "Detalle" que el equipo escribió en la regla, si lo escribió.
+ * Debajo, a todo el ancho, va el "Detalle" que el equipo escribió en la regla,
+ * si lo escribió; con la ventana baja queda en el title de la frase.
  * La base es la de la última auditoría de la regla ("de 72 que respondieron la
  * pregunta"); si el motor no la publica, la cifra va sola, sin proporción.
  *
@@ -48,7 +49,8 @@ export function CabeceraDelHallazgo({
   return (
     <div className="pulso-hz-cabecera-marco">
       <div className="pulso-hz-cabecera" data-qa-geometry-group="validacion/hallazgos-cabecera" data-qa-geometry-contract="intrinsic">
-        <div className="pulso-hz-cabecera-texto">
+        {/* Con la ventana baja el detalle sale de la vista: queda en este title (QA 5, H1). */}
+        <div className="pulso-hz-cabecera-texto" title={narrativa.detalle ? `Detalle de la regla: ${narrativa.detalle}` : undefined}>
           <FraseRegla
             tamano="compacto"
             className="pulso-hz-frase"
@@ -68,11 +70,6 @@ export function CabeceraDelHallazgo({
           >
             {narrativa.frase.length ? <FraseDelHallazgo piezas={narrativa.frase} /> : nombre}
           </FraseRegla>
-          {narrativa.detalle ? (
-            <p className="pulso-hz-detalle">
-              <span className="pulso-hz-detalle-rotulo">Detalle de la regla:</span> {narrativa.detalle}
-            </p>
-          ) : null}
         </div>
         <div className="pulso-hz-cabecera-lado">
           {cifra ? (
@@ -91,6 +88,13 @@ export function CabeceraDelHallazgo({
           )}
           <span className="pulso-hz-pautas-en-lado"><PautasDeRevision pautas={pautas} /></span>
         </div>
+        {/* A todo el ancho bajo la frase y la cifra (QA 5, H1): dentro de la columna de la frase
+            partía en dos renglones y estiraba la cifra con hueco debajo (C3). */}
+        {narrativa.detalle ? (
+          <p className="pulso-hz-detalle">
+            <span className="pulso-hz-detalle-rotulo">Detalle de la regla:</span> {narrativa.detalle}
+          </p>
+        ) : null}
       </div>
     </div>
   );

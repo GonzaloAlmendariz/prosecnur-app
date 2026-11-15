@@ -156,6 +156,7 @@ export function PanelDeVariables({
   actual,
   onPick,
   etiquetaBuscar,
+  textoBuscar,
   familias = null,
   cola,
   bloqueada,
@@ -168,6 +169,8 @@ export function PanelDeVariables({
   onPick: (name: string) => void;
   /** Nombre accesible del buscador. */
   etiquetaBuscar: string;
+  /** El texto de ayuda del buscador, si el conteo no son todas las variables (QA 5, H8). */
+  textoBuscar?: string;
   familias?: readonly FamiliaTipo[] | null;
   cola?: (v: VariableCandidata) => ReactNode;
   /** Motivo por el que una fila no se puede elegir, o null. */
@@ -197,7 +200,7 @@ export function PanelDeVariables({
           size="sm"
           type="search"
           aria-label={etiquetaBuscar}
-          placeholder={total === 1 ? "Buscar la variable" : `Buscar entre las ${formatoConteo(total)} variables`}
+          placeholder={textoBuscar ?? (total === 1 ? "Buscar la variable" : `Buscar entre las ${formatoConteo(total)} variables`)}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

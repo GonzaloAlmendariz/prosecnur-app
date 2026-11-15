@@ -76,3 +76,46 @@ describe("Hallazgos a 1024: la Decisión al lado, sin scroll dentro de scroll", 
     expect(compacto).not.toMatch(/pulso-panel-de-mesa--decision > \.pulso-panel-de-mesa-cuerpo\s*\{\s*overflow:\s*visible/);
   });
 });
+
+/** Los bloques `@media (max-height: 680px)` de la hoja, uno tras otro. */
+function bloqueVentanaBaja(): string {
+  const marca = "@media (max-height: 680px)";
+  const bloques: string[] = [];
+  for (let inicio = hoja.indexOf(marca); inicio >= 0; inicio = hoja.indexOf(marca, inicio + marca.length)) {
+    let profundidad = 0;
+    for (let i = hoja.indexOf("{", inicio); i < hoja.length; i += 1) {
+      if (hoja[i] === "{") profundidad += 1;
+      if (hoja[i] === "}") {
+        profundidad -= 1;
+        if (profundidad === 0) {
+          bloques.push(hoja.slice(inicio, i + 1));
+          break;
+        }
+      }
+    }
+  }
+  return bloques.join("\n");
+}
+
+describe("Hallazgos a 1024x600: tres filas de casos también con el hallazgo de un rango de fechas (QA 5, H1 y H15)", () => {
+  const baja = bloqueVentanaBaja();
+
+  test("el encabezado de la tabla es de un renglón: lo común de la columna queda en su title", () => {
+    expect(regla(hoja, ".pulso-hz-cabecera-detalle")).toBeTruthy();
+    expect(regla(baja, ".pulso-hz-tabla--casos .pulso-hz-cabecera-detalle")).toMatch(/display:\s*none/);
+    expect(hoja).toMatch(/\.pulso-hz-cabecera-rotulo,\s*\.pulso-hz-cabecera-detalle\s*\{[^}]*white-space:\s*nowrap/);
+  });
+
+  test("el detalle de la regla sale de la vista (queda en el title de la frase) y un nombre de contexto largo no parte la fila", () => {
+    expect(regla(baja, ".pulso-hz-detalle")).toMatch(/clip-path:\s*inset\(50%\)/);
+    expect(regla(baja, '.pulso-hz-tabla--casos .pulso-hz-tabla-fila > [data-tipo="contexto"] .pulso-hz-celda-valor')).toMatch(
+      /text-overflow:\s*ellipsis/,
+    );
+  });
+
+  test("con la mesa angosta el título cede el comienzo y la cola con cifras no se recorta", () => {
+    const compacto = bloqueCompacto();
+    expect(regla(compacto, ".pulso-hz-titulo-cabeza")).toMatch(/text-overflow:\s*ellipsis/);
+    expect(regla(compacto, ".pulso-hz-titulo-cola")).toMatch(/flex:\s*none/);
+  });
+});

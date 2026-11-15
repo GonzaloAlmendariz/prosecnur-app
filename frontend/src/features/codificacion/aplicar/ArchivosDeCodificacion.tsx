@@ -9,36 +9,66 @@
 // (ADR 0133, forma anclada, como "Exportar" de Material de campo): una generación
 // a la vez y el disparador solo se deshabilita mientras dura.
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { Popover } from "../../../components/Popover";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ChevronDown, Download, FileJson, FileSpreadsheet } from "../../../vendor/lucide-react";
 import { useEntregasMatrices } from "../entregas/useEntregasMatrices";
+import { movimientoDelMenu } from "./tecladoDelMenu";
 
 export const TITULO_DE_ARCHIVOS = "Archivos para entregar";
 
-/** Flechas arriba y abajo recorren el menú, como "Más acciones" de Reglas. */
-function navegar(e: KeyboardEvent<HTMLDivElement>) {
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
-  if (!items.length) return;
-  const actual = items.indexOf(document.activeElement as HTMLButtonElement);
-  const siguiente = e.key === "ArrowDown" ? (actual + 1) % items.length : (actual - 1 + items.length) % items.length;
-  e.preventDefault();
-  items[siguiente]?.focus();
+const ITEM_HABILITADO = '[role="menuitem"]:not(:disabled)';
+
+/**
+ * La lista del menú. Se monta al abrir el Popover y en ese momento lleva el
+ * foco al primer ítem (QA 5, H2): con el foco en el disparador, las flechas no
+ * entraban y Tab saltaba fuera del menú.
+ */
+function ListaDelMenu({ onCerrar, children }: { onCerrar: () => void; children: ReactNode }) {
+  const lista = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    lista.current?.querySelector<HTMLButtonElement>(ITEM_HABILITADO)?.focus({ preventScroll: true });
+  }, []);
+  const navegar = (e: KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(ITEM_HABILITADO));
+    const movimiento = movimientoDelMenu(e.key, items.indexOf(document.activeElement as HTMLButtonElement), items.length);
+    if (movimiento.tipo === "nada") return;
+    if (movimiento.tipo === "cerrar") {
+      // Esc lo cierra el Popover; Tab no debe sacar el foco a lo que sigue al portal.
+      if (e.key === "Tab") e.preventDefault();
+      onCerrar();
+      return;
+    }
+    e.preventDefault();
+    items[movimiento.indice]?.focus();
+  };
+  return (
+    <div ref={lista} className="pulso-aplicar-archivos-menu" role="menu" aria-label={TITULO_DE_ARCHIVOS} onKeyDown={navegar}>
+      {children}
+    </div>
+  );
 }
 
 export function MenuDeArchivos({ base }: { base: string | null }) {
   const entregas = useEntregasMatrices();
   const [cierres, setCierres] = useState(0);
-  const pedir = (accion: () => Promise<unknown>) => () => {
+  const contenedor = useRef<HTMLSpanElement>(null);
+  // El foco vuelve al disparador al cerrar con teclado o al elegir: el ítem se
+  // desmonta con el panel y el foco caía a body.
+  const volverAlDisparador = () => contenedor.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+  const cerrar = () => {
     setCierres((n) => n + 1);
+    volverAlDisparador();
+  };
+  const pedir = (accion: () => Promise<unknown>) => () => {
+    cerrar();
     void accion();
   };
   return (
-    <span className="pulso-aplicar-archivos" data-testid="codificacion-aplicar-archivos-menu">
+    <span ref={contenedor} className="pulso-aplicar-archivos" data-testid="codificacion-aplicar-archivos-menu">
       <Popover
         side="bottom"
         align="end"
@@ -56,7 +86,7 @@ export function MenuDeArchivos({ base }: { base: string | null }) {
           <span className="pulso-aplicar-archivos-titulo">{TITULO_DE_ARCHIVOS}</span>
           <span className="pulso-aplicar-archivos-nota">Con todas las preguntas codificadas de esta base</span>
         </div>
-        <div className="pulso-aplicar-archivos-menu" role="menu" aria-label={TITULO_DE_ARCHIVOS} onKeyDown={navegar}>
+        <ListaDelMenu onCerrar={cerrar}>
           <button type="button" role="menuitem" disabled={!base} onClick={pedir(() => entregas.matriz("client", [], base ?? ""))}>
             <FileSpreadsheet size={15} aria-hidden="true" />
             <span>Matriz de codificación</span>
@@ -72,7 +102,7 @@ export function MenuDeArchivos({ base }: { base: string | null }) {
             <span>Respaldo</span>
             <small>JSON</small>
           </button>
-        </div>
+        </ListaDelMenu>
       </Popover>
       <ContenedorEntregable estado={entregas.estado} forma="anclada" onCerrar={entregas.cerrar} />
     </span>

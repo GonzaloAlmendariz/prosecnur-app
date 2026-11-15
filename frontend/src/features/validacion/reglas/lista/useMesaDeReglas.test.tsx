@@ -29,11 +29,12 @@ vi.mock("../../../../api/client", () => ({
   apiV2ReglasCustomSemillas: registrar("semillas", { semillas: [] }),
   apiV2ReglasCustomUpdate: vi.fn(),
 }));
+const auditoria = vi.hoisted(() => ({ apiAuditar: vi.fn(), snapshot: null as { status: string } | null }));
 vi.mock("../../../../api/validacionAuditoria", () => ({
-  apiAuditar: vi.fn(),
+  apiAuditar: auditoria.apiAuditar,
   normalizarCifrasHallazgos: () => null,
 }));
-vi.mock("../../../../hooks/useJob", () => ({ useJob: () => ({ snapshot: null, error: null, cancel: vi.fn() }) }));
+vi.mock("../../../../hooks/useJob", () => ({ useJob: () => ({ snapshot: auditoria.snapshot, error: null, cancel: vi.fn() }) }));
 vi.mock("../../inventarioDeBase", () => ({ pedirInventario: registrar("inventario", null) }));
 
 const pedirCatalogo = vi.fn<(base?: string | null) => Promise<LecturaDelCatalogo>>();
@@ -45,7 +46,7 @@ vi.mock("../../../../api/validacionCatalogo", async (original) => ({
   },
 }));
 
-const { useMesaDeReglas, LEYENDO_EL_PLAN } = await import("./useMesaDeReglas");
+const { useMesaDeReglas, LEYENDO_EL_PLAN, LEYENDO_LA_AUDITORIA } = await import("./useMesaDeReglas");
 type Mesa = ReturnType<typeof useMesaDeReglas>;
 
 function catalogo(planConstruido: boolean): LecturaDelCatalogo {
@@ -69,6 +70,8 @@ beforeEach(() => {
   root = createRoot(host);
   orden.length = 0;
   pedirCatalogo.mockReset();
+  auditoria.apiAuditar.mockReset();
+  auditoria.snapshot = null;
 });
 
 afterEach(() => {
@@ -110,4 +113,22 @@ test("tras leer el formulario la mesa sigue leyendo hasta tener el catálogo nue
   expect(planDe(mesa)).toBe(true);
   expect(mesa.ocupado).toBe("");
   expect(mesa.leyendoPlan).toBe(false);
+});
+
+test("al terminar la auditoría la mesa sigue leyendo hasta tener el catálogo nuevo: la franja no vuelve a 'no se auditó' (QA 5, H13)", async () => {
+  pedirCatalogo.mockResolvedValue(catalogo(true));
+  await act(async () => root.render(<Sonda />));
+  auditoria.apiAuditar.mockResolvedValue({ job_id: "j1" });
+  await act(async () => { await mesa.auditar("cabecera"); });
+  expect(mesa.trabajo?.id).toBe("j1");
+
+  let entregar: (l: LecturaDelCatalogo) => void = () => undefined;
+  pedirCatalogo.mockImplementation(() => new Promise((r) => { entregar = r; }));
+  auditoria.snapshot = { status: "done" };
+  await act(async () => root.render(<Sonda />));
+  expect(mesa.trabajo).toBeNull();
+  expect(mesa.ocupado).toBe(LEYENDO_LA_AUDITORIA);
+
+  await act(async () => { entregar(catalogo(true)); });
+  expect(mesa.ocupado).toBe("");
 });

@@ -46,6 +46,12 @@ import type { CatalogoCompleto, ReglaDelCatalogo } from "./modeloCatalogo";
 
 /** El rótulo de espera mientras se lee el plan del formulario y su catálogo. */
 export const LEYENDO_EL_PLAN = "Leyendo el plan del formulario";
+/**
+ * El rótulo de espera entre el fin de la auditoría y el catálogo nuevo (QA 5,
+ * H13): sin él la franja volvía un momento a "La base todavía no se auditó",
+ * que es lo que decía el catálogo de antes.
+ */
+export const LEYENDO_LA_AUDITORIA = "Leyendo los resultados de la auditoría";
 
 export type LecturaDeReglas =
   | { fase: "cargando" }
@@ -245,7 +251,8 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
       else {
         // La cola de antes no es la de esta auditoría: la franja la da por leer hasta que llegue (X5, H6).
         setComplementos((c) => ({ ...c, limpieza: undefined }));
-        void recargar();
+        setOcupado(LEYENDO_LA_AUDITORIA);
+        void recargar().finally(() => setOcupado((o) => (o === LEYENDO_LA_AUDITORIA ? "" : o)));
       }
       return;
     }

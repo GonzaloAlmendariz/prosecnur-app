@@ -23,6 +23,7 @@ import { causaDelError, identificadorDelError } from "../../../components/errorP
 import { RefreshCw } from "../../../vendor/lucide-react";
 import { Segmentado } from "../reglas/panel/Segmentado";
 import { conteo } from "./modeloHallazgos";
+import { partirTitulo } from "./tituloDelHallazgo";
 
 export type ModoDelCentro = "casos" | "distribucion";
 
@@ -74,14 +75,21 @@ export function CentroDelHallazgo({
     const cuerpo = contenido.current?.closest(".pulso-panel-de-mesa-cuerpo");
     if (cuerpo) cuerpo.scrollTop = 0;
   }, [clave]);
+  const partes = partirTitulo(titulo);
   const opciones = rango
     ? [{ valor: "distribucion" as const, rotulo: "Distribución" }, { valor: "casos" as const, rotulo: "Solo casos" }]
     : [{ valor: "casos" as const, rotulo: "Casos" }, { valor: "distribucion" as const, rotulo: "Distribución" }];
   return (
     <PanelDeMesa
       zona="hallazgo"
-      // Un título largo va en un renglón con la mesa angosta y entero en su `title` (X5, H1).
-      titulo={<span className="pulso-hz-titulo" title={titulo}>{titulo}</span>}
+      // Un título largo va en un renglón con la mesa angosta y entero en su `title` (X5, H1);
+      // cede el comienzo y no la cola con cifras, que es lo que lo distingue (QA 5, H15).
+      titulo={(
+        <span className="pulso-hz-titulo" title={titulo} data-con-cola={partes.cola ? "" : undefined}>
+          <span className="pulso-hz-titulo-cabeza">{partes.cabeza}</span>
+          {partes.cola ? <span className="pulso-hz-titulo-cola">{` ${partes.cola}`}</span> : null}
+        </span>
+      )}
       etiquetaCuerpo="Casos del hallazgo"
       conteo={conteo(n, unidad === "respuestas" ? "respuesta" : "caso", unidad)}
       ocupado={ocupado}

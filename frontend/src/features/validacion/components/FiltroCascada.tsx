@@ -10,9 +10,13 @@
 // mismo selector de variables que "Cruzar por" (`PanelDeVariables`) y, al
 // elegir una, sus opciones con interruptores (`ListaDeOpciones`) o el rango
 // mínimo y máximo de una numérica o una fecha. Las abiertas no se filtran.
+//
+// El foco nunca cae a body (QA 5, H3): al elegir la variable va a sus opciones
+// o a su rango, al aplicar va al chip del filtro, con Esc vuelve al disparador
+// y al quitar un chip va al siguiente o a "Agregar filtro" (`focoDeFiltros`).
 // =============================================================================
 
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { AlertTriangle, ChevronLeft, Plus, X as XIcon } from "../../../vendor/lucide-react";
 import {
   apiV2ExplorarValores,
@@ -36,6 +40,7 @@ import InsigniaTipo from "../tabs/explorar/InsigniaTipo";
 import type { FamiliaTipo } from "../tabs/explorar/tiposVariable";
 import type { ExploradorSeccion, ExploradorVariable } from "../types";
 import { PanelDeVariables, type VariableCandidata } from "./CrossBar";
+import { buscadorDeFiltro, focoTrasQuitar } from "./focoDeFiltros";
 
 /** Tipos que se pueden filtrar: opciones por valor, numéricas y fechas por rango. */
 export const FAMILIAS_FILTRABLES: readonly FamiliaTipo[] = ["so", "sm", "num", "fecha"];
@@ -95,18 +100,54 @@ export default function FiltroCascada({ secciones, filtros, onChange, baseNombre
   const orden = useMemo(() => secciones.map((s) => s.nombre), [secciones]);
   const nuevas = useMemo(() => candidatasDeFiltro(secciones, filtros), [secciones, filtros]);
 
+  const raiz = useRef<HTMLDivElement>(null);
+  // El destino del foco cuando lleguen los filtros nuevos: el chip de una
+  // variable, `null` para "Agregar filtro" y `undefined` si no hay nada pendiente.
+  const focoPendiente = useRef<string | null | undefined>(undefined);
+
+  /** Lleva el foco al chip de `destino` (o a "Agregar filtro"); si ya no existe, al primer control del grupo. */
+  const enfocar = useCallback((destino: string | null) => {
+    const grupo = raiz.current;
+    if (!grupo) return;
+    const chip = destino === null
+      ? null
+      : Array.from(grupo.querySelectorAll<HTMLElement>("[data-filtro]")).find((e) => e.dataset.filtro === destino);
+    const elegido =
+      chip?.querySelector<HTMLElement>(".vx-filtro-chip-texto") ??
+      grupo.querySelector<HTMLElement>(".vx-filtro-agregar") ??
+      grupo.querySelector<HTMLElement>(".vx-filtro-chip-texto");
+    elegido?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (focoPendiente.current === undefined) return;
+    const destino = focoPendiente.current;
+    focoPendiente.current = undefined;
+    enfocar(destino);
+  }, [firma, enfocar]);
+
+  const cambiar = (siguientes: ExplorarFiltros, destino: string | null) => {
+    focoPendiente.current = destino;
+    onChange(siguientes);
+  };
+
   const aplicar: Aplicar = (variable, filtro, rotulos) => {
     setEtiquetas((e) => ({ ...e, [variable]: rotulos }));
-    onChange({ ...filtros, [variable]: filtro });
+    cambiar({ ...filtros, [variable]: filtro }, variable);
   };
 
   function quitar(variable: string) {
     const copia = { ...filtros };
     delete copia[variable];
-    onChange(copia);
+    cambiar(copia, focoTrasQuitar(activos, variable));
   }
 
-  const popover = (trigger: ReactElement, ariaLabel: string, panel: ReactElement) => (
+  // Esc lo atiende el Popover, que cierra y desmonta el panel con el foco dentro.
+  const alEscapar = (destino: string | null) => (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") enfocar(destino);
+  };
+
+  const popover = (trigger: ReactElement, ariaLabel: string, panel: ReactElement, destino: string | null) => (
     <Popover
       trigger={trigger}
       side="bottom"
@@ -116,18 +157,20 @@ export default function FiltroCascada({ secciones, filtros, onChange, baseNombre
       ariaLabel={ariaLabel}
       cerrarAlCambiar={firma}
     >
-      {panel}
+      <div className="vx-filtro-popover-marco" onKeyDown={alEscapar(destino)}>
+        {panel}
+      </div>
     </Popover>
   );
 
   return (
-    <div className="vx-filtros" role="group" aria-label="Filtros de la pregunta">
+    <div ref={raiz} className="vx-filtros" role="group" aria-label="Filtros de la pregunta">
       {activos.map((nombre) => {
         const v = variables.get(nombre);
         const rotulo = v?.label || nombre;
         const resumen = resumenDeFiltro(filtros[nombre], etiquetas[nombre]);
         return (
-          <span key={nombre} className={`${CLASE_CHIP_CON_CONTROLES} vx-filtro-chip`}>
+          <span key={nombre} className={`${CLASE_CHIP_CON_CONTROLES} vx-filtro-chip`} data-filtro={nombre}>
             {popover(
               <button type="button" className="vx-filtro-chip-texto" title={`${rotulo}: ${resumen}. Cambiar el filtro`}>
                 <span className="vx-filtro-chip-variable">{rotulo}</span>
@@ -146,9 +189,10 @@ export default function FiltroCascada({ secciones, filtros, onChange, baseNombre
                   const resto = { ...filtros };
                   if (variable !== nombre) delete resto[nombre];
                   setEtiquetas((e) => ({ ...e, [variable]: rotulos }));
-                  onChange({ ...resto, [variable]: filtro });
+                  cambiar({ ...resto, [variable]: filtro }, variable);
                 }}
               />,
+              nombre,
             )}
             <ChipControl aria-label={`Quitar el filtro de ${rotulo}`} title="Quitar el filtro" onClick={() => quitar(nombre)}>
               <XIcon size={12} aria-hidden />
@@ -164,12 +208,13 @@ export default function FiltroCascada({ secciones, filtros, onChange, baseNombre
           </button>,
           "Agregar un filtro",
           <PanelDeFiltro candidatas={nuevas} orden={orden} baseNombre={baseNombre} fuente={fuente} onAplicar={aplicar} />,
+          null,
         )
       ) : activos.length === 0 ? (
         <span className="vx-barra-nota">Sin variables de opciones, numéricas ni fechas para filtrar</span>
       ) : null}
       {activos.length > 1 && (
-        <PulsoButton variant="link" size="sm" onClick={() => onChange({})}>
+        <PulsoButton variant="link" size="sm" onClick={() => cambiar({}, null)}>
           Quitar los filtros
         </PulsoButton>
       )}
@@ -204,8 +249,12 @@ function PanelDeFiltro({
   fuente: ExplorarFuente;
   onAplicar: Aplicar;
 }) {
-  const [elegida, setElegida] = useState<string | null>(inicial);
-  const variable = elegida ? candidatas.find((v) => v.name === elegida) ?? null : null;
+  // La variable elegida se guarda entera: al aplicar sale de las candidatas (ya tiene filtro) y, si
+  // se buscara por nombre, el panel volvía a la lista y su buscador le quitaba el foco al chip nuevo
+  // mientras el Popover se cerraba (QA 5, H3).
+  const [variable, setVariable] = useState<VariableCandidata | null>(() =>
+    inicial ? candidatas.find((v) => v.name === inicial) ?? null : null,
+  );
 
   if (!variable) {
     return (
@@ -213,8 +262,9 @@ function PanelDeFiltro({
         candidatas={candidatas}
         orden={orden}
         actual={null}
-        onPick={setElegida}
+        onPick={(nombre) => setVariable(candidatas.find((v) => v.name === nombre) ?? null)}
         etiquetaBuscar="Buscar variable para filtrar"
+        textoBuscar={buscadorDeFiltro(candidatas.length)}
         familias={FAMILIAS_FILTRABLES}
       />
     );
@@ -226,7 +276,7 @@ function PanelDeFiltro({
       actual={variable.name === inicial ? actual : null}
       baseNombre={baseNombre}
       fuente={fuente}
-      onVolver={() => setElegida(null)}
+      onVolver={() => setVariable(null)}
       onAplicar={onAplicar}
     />
   );
@@ -253,6 +303,23 @@ function DetalleDeFiltro({
   const rangoActual = actual && !Array.isArray(actual) ? actual : null;
   const [min, setMin] = useState<string>(rangoActual?.min != null ? String(rangoActual.min) : "");
   const [max, setMax] = useState<string>(rangoActual?.max != null ? String(rangoActual.max) : "");
+  const marco = useRef<HTMLDivElement>(null);
+  const volver = useRef<HTMLButtonElement>(null);
+
+  // La fila de la variable elegida se desmonta con la lista: el foco pasa a
+  // "Variables" mientras se leen los valores y después al primer control de las
+  // opciones o del rango, salvo que quien usa el panel ya lo haya movido.
+  useEffect(() => {
+    volver.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (lectura.estado !== "listo") return;
+    const activo = document.activeElement;
+    if (activo && activo !== document.body && activo !== volver.current) return;
+    marco.current
+      ?.querySelector<HTMLElement>(".vx-filtro-cuerpo :is(input, button, [role='switch']):not(:disabled)")
+      ?.focus({ preventScroll: true });
+  }, [lectura.estado]);
 
   useEffect(() => {
     let cancel = false;
@@ -298,9 +365,9 @@ function DetalleDeFiltro({
   }
 
   return (
-    <div className="crossbar-panel vx-filtro-panel">
+    <div ref={marco} className="crossbar-panel vx-filtro-panel">
       <div className="crossbar-panel-cab vx-filtro-cab">
-        <PulsoButton variant="ghost" size="sm" onClick={onVolver}>
+        <PulsoButton ref={volver} variant="ghost" size="sm" onClick={onVolver}>
           <ChevronLeft size={14} aria-hidden />
           Variables
         </PulsoButton>
