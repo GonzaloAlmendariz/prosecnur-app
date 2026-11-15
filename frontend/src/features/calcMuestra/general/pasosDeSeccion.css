@@ -1,0 +1,82 @@
+/* =============================================================================
+   Indicador de pasos de la sección (3.5, 4.12, 5.5). Sale de mesaFranja.css
+   para que lo compartan la mesa de Muestra general y Barridos por grupo y la
+   cabecera de pestaña de aulas. Color sólo con --pulso-* y --cmv2-*.
+   ============================================================================= */
+
+/* El marco es el `Panel` del kit (P2): aquí sólo se quita su aire. No se
+ * encoge: en aulas cuelga de una columna flex de alto fijo cuyo único dueño de
+ * scroll es el panel de la pestaña (C4). */
+.cmg-pasos-marco.pulso-panel {
+  flex: 0 0 auto;
+  margin: 0;
+  overflow: hidden;
+}
+
+.cmg-pasos {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+}
+
+.cmg-paso {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.cmg-paso-numero {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 50%;
+  background: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmg-paso-rotulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmg-paso[data-actual] {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.cmg-paso[data-actual] .cmg-paso-numero {
+  border-color: var(--cmv2-accent);
+  color: var(--cmv2-accent-fg);
+  box-shadow: 0 0 0 2px var(--cmv2-accent-soft);
+}
+
+.cmg-paso[data-hecho] .cmg-paso-numero {
+  border-color: var(--pulso-success-fg);
+  color: var(--pulso-surface);
+  background: var(--pulso-success-fg);
+}
+
+@media (max-width: 1100px) {
+  .cmg-pasos .cmg-paso {
+    font-size: var(--pulso-type-caption-size);
+  }
+}

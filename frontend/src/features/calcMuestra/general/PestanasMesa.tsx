@@ -1,8 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Check } from "lucide-react";
 
 import { ContextTabRail, type ContextTabRailEstado } from "../../../components/ContextTabRail";
-import { Panel } from "../../../components/Panel";
 import { TabHeading, type TabHeadingEstado } from "../../../components/TabHeading";
 import {
   idPanelMesa,
@@ -11,6 +9,7 @@ import {
   type EstadoPestana,
   type PestanaMesa,
 } from "./modeloPestanas";
+import { PasosDeSeccion } from "./PasosDeSeccion";
 import { useEntradaPorCambio } from "./useEntradaPorCambio";
 import "./mesa.css";
 import "./movimiento.css";
@@ -130,40 +129,5 @@ export function PestanasMesa({
         </div>
       </div>
     </div>
-  );
-}
-
-/**
- * Indicador de pasos de la sección (3.5, 4.12): dónde está la pestaña dentro
- * de su sección y cuáles ya tienen su contenido. No navega: elegir pestaña es
- * del rail, y una segunda navegación de la misma dimensión la duplicaría.
- */
-function PasosDeSeccion({ titulo, pasos }: { titulo: string; pasos: ReturnType<typeof pasosDeSeccion> }) {
-  return (
-    <Panel noPadding className="cmg-pasos-marco">
-    <ol
-      className="cmg-pasos"
-      aria-label={`Pasos de ${titulo}`}
-      data-qa-geometry-group="calc-muestra/pasos-de-seccion"
-      data-qa-geometry-contract="equal"
-    >
-      {pasos.map((p) => (
-        <li
-          key={p.id}
-          className="cmg-paso"
-          data-actual={p.actual || undefined}
-          data-hecho={p.hecho || undefined}
-          aria-current={p.actual ? "step" : undefined}
-          data-qa-geometry-member
-        >
-          <span className="cmg-paso-numero" aria-hidden="true">
-            {p.hecho ? <Check size={12} strokeWidth={3} /> : p.n}
-          </span>
-          <span className="cmg-paso-rotulo">{p.rotulo}</span>
-          {p.hecho && <span className="pulso-sr-only">, hecho</span>}
-        </li>
-      ))}
-    </ol>
-    </Panel>
   );
 }
