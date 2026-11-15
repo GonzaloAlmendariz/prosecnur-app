@@ -89,12 +89,7 @@ function renderSummary() {
 }
 
 function metric(html: string, label: string): string {
-  // L18: los indicadores sin cifra se juntan en la línea «Sin cifra todavía».
-  const vacios = html.indexOf('<div class="rec-resumen-item rec-resumen-vacios"');
-  if (vacios >= 0) {
-    const bloque = html.slice(vacios, html.indexOf("</div>", vacios) + "</div>".length);
-    if (bloque.includes(label)) return bloque;
-  }
+  // Cada indicador, con cifra o sin ella, es una celda de la rejilla.
   const labelIndex = html.indexOf(`<small>${label}</small>`);
   const start = html.lastIndexOf('<div class="rec-resumen-item"', labelIndex);
   const end = html.indexOf("</div>", labelIndex);
@@ -140,9 +135,9 @@ describe("ResumenDiseno bajo contrato I19", () => {
 
     const html = renderSummary();
 
-    // Sin cifra: «—» en su casilla o nombrado en la línea «Sin cifra todavía» (L18).
-    expect(metric(html, "Muestra objetivo")).toMatch(/—|Sin cifra todavía/);
-    expect(metric(html, "Sobremuestra operativa")).toMatch(/—|Sin cifra todavía/);
+    // Sin cifra: la celda se queda y dice que hay que recalcular (2026-11-14).
+    expect(metric(html, "Muestra objetivo")).toContain(">Por recalcular<");
+    expect(metric(html, "Sobremuestra operativa")).toContain(">Por recalcular<");
     expect(metric(html, "Muestra objetivo")).not.toContain("37");
     expect(metric(html, "Sobremuestra operativa")).not.toContain("44");
     expect(html).toContain(`data-result-state="${kind}"`);

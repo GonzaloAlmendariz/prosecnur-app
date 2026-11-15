@@ -22,155 +22,127 @@
   margin: 0;
 }
 
-.rec-cabecera-perfil {
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
-  color: var(--pulso-text-soft);
-  white-space: nowrap;
-}
-
-.rec-cabecera-perfil[data-fuente="proyecto"] {
-  color: var(--pulso-success-fg);
-}
-
-.rec-badge-ejemplo {
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.08em;
-  color: var(--pulso-accent-amber);
-  border: 1px solid color-mix(in srgb, var(--pulso-accent-amber) 45%, transparent);
-  background: color-mix(in srgb, var(--pulso-accent-amber) 9%, transparent);
-  border-radius: 6px;
-  padding: 3px 7px;
-}
-
-/* ---------- Franja de resultados (reactiva, persistente) ---------- */
+/* ---------- Cabecera "Diseño vigente" ----------------------------------------
+   Un solo Panel del kit (2026-11-14): cabecera con título, recorrido y
+   procedencia del marco; debajo, una rejilla de celdas pares separadas por
+   filetes. Eran cuatro piezas con marco, radio y margen propios. Un solo tono
+   de ícono, el del módulo; la cifra en tinta neutra. El color queda para la
+   nota que pide una acción. */
 
 .rec-resumen-shell {
-  display: grid;
-  gap: 4px;
   width: 100%;
   min-width: 0;
-  padding: 0 6px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
-.rec-resumen-context {
+/* El marco es el del Panel; aquí solo se quita su margen inferior y se deja
+ * entre la barra de comandos y el panel el mismo aire que hay entre el panel y
+ * la mesa. */
+.rec-resumen-shell.pulso-panel {
+  margin: var(--cmv2-space-2) 0 0;
+  overflow: hidden;
+}
+
+.rec-resumen-cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--cmv2-space-1) var(--cmv2-space-4);
   min-width: 0;
-  min-height: 16px;
-  padding: 0 2px;
+  padding: var(--cmv2-space-2) var(--cmv2-space-3);
+  border-bottom: 1px solid var(--cmv2-border);
 }
 
-.rec-resumen-context-title {
-  display: inline-flex;
+.rec-resumen-titulo {
+  display: flex;
   align-items: baseline;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px var(--cmv2-space-3);
   min-width: 0;
 }
 
-.rec-resumen-context-title small {
-  color: var(--cmv2-accent-fg);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.rec-resumen-context-title strong {
+.rec-resumen-titulo h2 {
+  margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.3;
 }
 
-.rec-resumen-meta {
+.rec-resumen-recorrido {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 9px;
-  min-width: 0;
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.rec-resumen {
-  display: grid;
-  /* Ocho KPIs en dos filas de cuatro (Gonzalo, 2026-08-21: «quizás agregamos
-     otro indicador para que sean 4 arriba y 4 abajo»). Estaba fijo en seis y
-     al sumar «Aulas titulares» el séptimo caía solo a una segunda fila. Con el
-     par completo —titulares y a coordinar— la franja cierra simétrica: dos de
-     universo y dos de elegibles arriba, dos de muestra y dos de aulas abajo. */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  /* Las dos filas miden lo mismo. El contrato de geometría del grupo es
-     `equal` y al pasar a 4×2 las filas quedaron con alturas distintas —56 px
-     contra 70 en 1440, 35 contra 52 en 1280— porque los nombres largos
-     envuelven en más líneas. Lo detectó `ui-quick-check` (equal-frame-drift),
-     no la vista: dos filas desiguales no saltan a la vista y el contrato
-     existe justamente para eso. */
-  grid-auto-rows: 1fr;
-  gap: 0;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--cmv2-border) 88%, transparent);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-material-bg-strong, var(--pulso-surface));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pulso-surface) 82%, transparent);
-}
-
-.rec-resumen-item {
-  position: relative;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 50px;
-  padding: 6px 9px;
-  border-left: 1px solid var(--cmv2-border);
-}
-
-.rec-resumen-item:first-child {
-  border-left: none;
-}
-
-/* L18: los indicadores sin cifra no ocupan una casilla cada uno; se nombran
-   juntos en una línea bajo la franja, a lo ancho. Va FUERA de la rejilla (D3):
-   así no cambia de geometría cuando la franja corta pasa a una sola fila. */
-.rec-resumen-item.rec-resumen-vacios {
-  border: 1px solid color-mix(in srgb, var(--cmv2-border) 88%, transparent);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-material-bg-strong, var(--pulso-surface));
-}
-
-/* La procedencia del marco, una sola vez (D3). */
-.rec-resumen-procedencia {
-  color: var(--pulso-warn-fg);
+  flex-wrap: wrap;
+  gap: 2px var(--cmv2-space-1);
+  margin: 0;
+  color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
 }
 
-/* Los nombres no son cifras: van al tamaño del rótulo con método, en el tono del
-   texto y sin el acento del grupo, para que la línea no grite más que los
-   indicadores que sí tienen valor. */
-.rec-resumen-item.rec-resumen-vacios strong {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  line-height: 1.35;
-  white-space: normal;
+.rec-resumen-recorrido svg {
+  flex: none;
+  color: var(--pulso-text-faint);
 }
 
-/* Una sola línea: «Sin cifra todavía» y los nombres en la misma fila, como
-   rótulo y valor. Eran dos renglones y la franja crecía 16 px en cada vista. */
-.rec-resumen-item.rec-resumen-vacios .rec-resumen-item-copy {
+.rec-resumen-meta {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--pulso-space-2);
+  gap: var(--cmv2-space-1) var(--cmv2-space-3);
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* La procedencia del marco: el aviso con su causa y su acción. */
+.rec-resumen-procedencia {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-width: 0;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.rec-resumen-procedencia > svg {
+  flex: none;
+}
+
+.rec-cabecera-perfil {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  white-space: nowrap;
+}
+
+/* Ocho celdas, siempre: las que tienen cifra y las que dicen "Por calcular".
+ * Las columnas salen del rol y del viewport, nunca de cuántas tienen cifra
+ * (C2). Las filas miden lo mismo (`equal`): un nombre que envuelve hace crecer
+ * la fila entera, no su celda. */
+.rec-resumen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  min-width: 0;
+  /* Recorta el filete de la primera fila y de la primera columna. */
+  overflow: hidden;
+}
+
+/* El filete va arriba y a la izquierda de cada celda y la rejilla lo recorta
+ * en su borde (margen negativo): una fila nueva no arrastra el filete de una
+ * columna que ya no existe. Misma geometría que la franja de Muestra general. */
+.rec-resumen-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  margin: -1px 0 0 -1px;
+  padding: var(--cmv2-space-2) var(--cmv2-space-3);
+  border-top: 1px solid var(--cmv2-border);
+  border-left: 1px solid var(--cmv2-border);
 }
 
 .rec-resumen-item-icon {
@@ -180,50 +152,31 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  color: var(--pulso-text-muted);
-  background: var(--pulso-surface-2);
+  color: var(--cmv2-accent-fg);
+  background: var(--pulso-module-sample-soft);
 }
 
-.rec-resumen-item[data-tone="estimated"] .rec-resumen-item-icon {
-  color: var(--pulso-warn-fg);
-  background: var(--pulso-warn-bg);
-}
-
-.rec-resumen-item[data-tone="confirmed"] .rec-resumen-item-icon {
-  color: var(--pulso-success-fg);
-  background: var(--pulso-success-bg);
-}
-
-.rec-resumen-item[data-tone="operation"] {
-  background: color-mix(in srgb, var(--cmv2-accent-soft) 28%, transparent);
-}
-
-.rec-resumen-item[data-tone="operation"] .rec-resumen-item-icon {
-  color: #fff;
-  background: var(--cmv2-accent);
-}
-
+/* El rótulo arriba y la cifra con su nota abajo: si un rótulo envuelve en dos
+ * líneas, las cifras de la fila siguen a la misma altura. */
 .rec-resumen-item-copy {
-  display: grid;
-  gap: 1px;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 2px;
   min-width: 0;
 }
 
-/* El nombre del KPI envuelve en vez de recortarse. «UNIVERSO DE CURSOS-HORARIO»
- * no entra en una sexta parte del ancho a 10px con versalita, y con `nowrap`
- * quedaba «UNIVERSO DE CURSOS-HORAR…»: un indicador cuyo nombre no se puede
- * leer. Envolver es seguro porque la franja reparte sus columnas con `1fr`
- * —el ancho lo decide el reparto, no el contenido—, así que todas las celdas
- * siguen midiendo lo mismo y solo crece el alto de la fila, para todas a la
- * vez. */
+.rec-resumen-item-copy > small {
+  margin-bottom: auto;
+}
+
+/* El nombre envuelve en vez de recortarse: el ancho lo reparte `1fr`, así que
+ * todas las celdas siguen midiendo lo mismo y solo crece el alto de la fila. */
 .rec-resumen-item small {
-  overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.035em;
-  line-height: 1.2;
-  text-transform: uppercase;
+  line-height: 1.25;
   white-space: normal;
 }
 
@@ -231,29 +184,41 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
   font-weight: var(--pulso-weight-bold);
-  line-height: 1.08;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-.rec-resumen-item[data-tone="estimated"] strong {
-  color: var(--pulso-warn-fg);
+/* "Por calcular": tinta tenue y la misma caja de línea que una cifra, para que
+ * la nota quede a la misma altura en toda la fila. */
+.rec-resumen-item[data-estado="vacio"] strong {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: calc(var(--pulso-type-title-size) * 1.15);
 }
 
-.rec-resumen-item[data-tone="confirmed"] strong {
-  color: var(--pulso-success-fg);
+/* El KPI que declara el método muestra texto, no una cifra: a 16px en negrita
+   "P25 × tasa histórica" rompería la línea de la celda. */
+.rec-resumen-item strong[data-texto] {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: calc(var(--pulso-type-title-size) * 1.15);
+  letter-spacing: -0.005em;
 }
 
-.rec-resumen-item[data-tone="operation"] strong {
-  color: var(--cmv2-accent-fg);
-}
-
+/* La nota de la celda: hasta dos líneas; el texto entero va en el `title` de la celda. */
 .rec-resumen-item-copy > span {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.rec-resumen-item[data-alerta] .rec-resumen-item-copy > span {
+  color: var(--pulso-warn-fg);
 }
 
 /* ---------- Estructura ---------- */
@@ -262,23 +227,6 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.rec-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: none;
-  background: none;
-  padding: 0;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
-  color: var(--pulso-module-sample);
-  cursor: pointer;
-}
-
-.rec-link:hover {
-  text-decoration: underline;
 }
 
 .rec-chip-ilustrativo {
@@ -315,70 +263,24 @@
 
 }
 
-/* Las dos filas de cuatro necesitan su propio corte de bordes: sin esto la
-   quinta celda arrastra el borde izquierdo de una columna que ya no existe en
-   su fila, y la segunda fila queda sin separación de la primera. */
-.rec-resumen-item:nth-child(4n + 1) {
-  border-left: none;
-}
-
-.rec-resumen-item:nth-child(n + 5) {
-  border-top: 1px solid var(--cmv2-border);
-}
-
-@media (min-width: 901px) and (max-width: 1080px) {
-  .rec-resumen {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .rec-resumen-item:nth-child(3n + 1) {
-    border-left: none;
-  }
-
-  .rec-resumen-item:nth-child(n + 4) {
-    border-top: 1px solid var(--cmv2-border);
-  }
-}
-
 @media (max-width: 900px) {
-
-  .rec-resumen-context {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .rec-resumen-meta {
-    justify-content: flex-start;
-  }
-
   .rec-resumen {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .rec-resumen-item:nth-child(odd) {
-    border-left: none;
-  }
-
-  .rec-resumen-item:nth-child(n + 3) {
-    border-top: 1px solid var(--cmv2-border);
-  }
-
 }
 
-/* ---------- Alturas chicas: banda KPI slim (QA 1024x600) --------------------
-   El chrome del desk (mesa + pills + guardado + contexto + banda) consumía
-   ~62% de 600px. En viewports bajos la banda colapsa a UNA fila de 6 celdas
-   compactas: sin ícono, sin nota inferior, cifra 13px. Este bloque va al final
-   del archivo para ganar a las reglas de ancho de arriba en el cascade. */
+/* Alturas chicas (1024x600, 1280x720): una sola fila con las ocho celdas, sin
+   ícono ni nota; el desglose de aulas se queda. Va después de la regla de
+   ancho para ganarle. */
 @media (max-height: 720px) {
-  .rec-resumen-shell {
-    gap: 2px;
+  .rec-resumen-shell.pulso-panel {
+    margin-top: var(--cmv2-space-1);
   }
 
-  /* Una fila con TODAS las cifras, sean cuantas sean: con `repeat(6, …)` y
-   * ocho cifras la banda se partía en 6 + 2 con celdas huérfanas (QA de
-   * aulas, 2026-09-24). */
+  .rec-resumen-cabecera {
+    padding-block: var(--cmv2-space-1);
+  }
+
   .rec-resumen,
   .rec-resumen[class] {
     grid-template-columns: none;
@@ -386,62 +288,38 @@
     grid-auto-flow: column;
   }
 
-  .rec-resumen .rec-resumen-item {
+  .rec-resumen-item {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 30px;
-    padding: 4px 9px;
-    border-top: none;
-    border-left: 1px solid var(--cmv2-border);
-  }
-
-  .rec-resumen .rec-resumen-item:first-child {
-    border-left: none;
+    padding: var(--cmv2-space-1) 10px;
   }
 
   .rec-resumen-item-icon {
     display: none;
   }
 
-  /* Fuera de la rejilla, la línea «Sin cifra todavía» no hereda la regla de
-     arriba: sin ícono, su texto caía en la columna de 28 px (D3). */
-  .rec-resumen-item.rec-resumen-vacios {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    padding: 4px 9px;
-  }
-
   .rec-resumen-item-copy > span {
     display: none;
   }
 
-  /* El desglose sobrevive a la franja corta, aunque las notas no.
-   *
-   * La regla de arriba deja caer la nota de procedencia para ganar alto, y el
-   * desglose es hermano suyo en el marcado, así que se iba con ella. Pero no es
-   * una nota: es de qué está hecho el número de arriba. Ocultarlo devuelve
-   * exactamente el problema que vino a resolver —«174» a secas, con tres
-   * decisiones indistinguibles— y lo devuelve en 1280x720 y 1024x600, dos de
-   * los cinco viewports de la matriz de QA. Cuesta una línea de 10px. */
   .rec-resumen-item-copy > .rec-resumen-desglose {
     display: flex;
-    font-size: var(--pulso-type-micro-size);
   }
 
-  .rec-resumen-item strong {
+  .rec-resumen-item strong,
+  .rec-resumen-item[data-estado="vacio"] strong,
+  .rec-resumen-item strong[data-texto] {
     font-size: var(--pulso-type-body-size);
+    line-height: 1.25;
+  }
+
+  /* Sin nota a la vista, la cifra que pide una acción lleva el color del aviso
+   * para no perder la señal; la nota sigue en el `title` de la celda. */
+  .rec-resumen-item[data-alerta] strong {
+    color: var(--pulso-warn-fg);
   }
 }
 
-/* El KPI que declara el método muestra texto, no una cifra: a 17px en negrita
-   «P25 × tasa histórica» rompería la línea de la franja. */
-.rec-resumen-item strong[data-texto] {
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  line-height: 1.25;
-  letter-spacing: -0.005em;
-}
-
-/* De qué está hecha la cifra de aulas: «165 fórmula + 8 certeza + 1 operativa».
+/* De qué está hecha la cifra de aulas: "165 fórmula + 8 certeza + 1 operativa".
  *
  * Va entre el número y la nota de procedencia, y no la reemplaza: la nota dice
  * de qué componente sale la cifra, y esto dice de qué decisiones está hecha.

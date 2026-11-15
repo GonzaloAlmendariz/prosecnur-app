@@ -1,21 +1,12 @@
-// Franja de indicadores del diseño: los vacíos se juntan en una línea (L18).
+// Cifras de la cabecera "Diseño vigente": cuándo un indicador no tiene cifra.
 //
-// Con el diseño a medio hacer, la franja fijaba ocho casillas y cuatro decían «—»: medio panel de chrome que no
-// informa nada. Desde dos vacíos, salen de la rejilla y se nombran juntos en una sola línea; con uno solo, su
-// casilla se queda (colapsar un único «—» no ahorra nada y mueve la rejilla).
+// Un indicador vacío ocupa su celda en la misma rejilla que los demás y dice
+// "Por calcular". Antes salía a una banda a lo ancho bajo la rejilla (L18) y la
+// cabecera cambiaba de geometría según cuántos tuvieran cifra (2026-11-14).
 
 export type IndicadorConValor = { label: string; value: number | null; texto?: string };
 
 export function esIndicadorVacio(indicador: IndicadorConValor): boolean {
-  const texto = indicador.texto?.trim();
-  if (texto && texto !== "—") return false;
+  if (indicador.texto?.trim()) return false;
   return indicador.value == null;
-}
-
-export function separarIndicadoresVacios<T extends IndicadorConValor>(
-  indicadores: readonly T[],
-): { conValor: T[]; vacios: T[] } {
-  const vacios = indicadores.filter(esIndicadorVacio);
-  if (vacios.length < 2) return { conValor: [...indicadores], vacios: [] };
-  return { conValor: indicadores.filter((indicador) => !esIndicadorVacio(indicador)), vacios };
 }

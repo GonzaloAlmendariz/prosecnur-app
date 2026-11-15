@@ -37,7 +37,7 @@ const SNAPSHOT: Record<string, number> = {
   "didactica/didacticaSalidas.css": 1,
   "general/general.css": 9,
   "general/mesa.css": 5,
-  "motor/motor.css": 3,
+  "motor/motor.css": 1,
   "motor/pestanas/cobertura.css": 1,
   "universidad/aulas/aporteTitulares.css": 1,
   "universidad/aulas/aulas.css": 18,
