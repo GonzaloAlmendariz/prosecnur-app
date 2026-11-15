@@ -216,3 +216,46 @@ export function buildClassroomSelectionMap(
     maxDepth,
   };
 }
+
+export type FilasVisiblesDelMapa = {
+  filas: SelectionMapVirtualRow[];
+  /** Hay cadenas fuera de la ventana. */
+  recortado: boolean;
+  cadenasVisibles: number;
+  cadenasTotal: number;
+};
+
+/**
+ * Las primeras `tope` cadenas del mapa, con la cabecera de facultad de cada
+ * una. `null` devuelve todo. El mapa se pinta en el flujo de la página (sin
+ * scroll propio), así que la ventana corta es lo que se ve al llegar y "Ver
+ * todos" la abre entera. Los reemplazos sin titular de una facultad acompañan a
+ * esa facultad solo cuando la lista no está recortada.
+ */
+export function filasVisiblesDelMapa(
+  rows: readonly SelectionMapVirtualRow[],
+  tope: number | null,
+): FilasVisiblesDelMapa {
+  const cadenasTotal = rows.filter((row) => row.kind === "chain").length;
+  if (tope == null || cadenasTotal <= tope) {
+    return { filas: [...rows], recortado: false, cadenasVisibles: cadenasTotal, cadenasTotal };
+  }
+  const filas: SelectionMapVirtualRow[] = [];
+  let cabecera: SelectionMapVirtualRow | null = null;
+  let cadenas = 0;
+  for (const row of rows) {
+    if (row.kind === "group") {
+      cabecera = row;
+      continue;
+    }
+    if (row.kind !== "chain") continue;
+    if (cadenas >= tope) break;
+    if (cabecera) {
+      filas.push(cabecera);
+      cabecera = null;
+    }
+    filas.push(row);
+    cadenas += 1;
+  }
+  return { filas, recortado: true, cadenasVisibles: cadenas, cadenasTotal };
+}

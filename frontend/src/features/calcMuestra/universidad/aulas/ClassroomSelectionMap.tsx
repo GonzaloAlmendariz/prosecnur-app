@@ -1,11 +1,11 @@
-import { useMemo, useRef } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useMemo, useState } from "react";
 import type { CalcMuestraAulasReplacementSimulation } from "../../../../api/client";
 import { Map, MousePointer2 } from "../../../../vendor/lucide-react";
 import { fmtInt } from "../../sharedCore";
 import { AulaInspectorPanel } from "./AulaInspectorPanel";
 import {
   buildClassroomSelectionMap,
+  filasVisiblesDelMapa,
   selectionMapInspectionTarget,
   type SelectionMapChain,
   type SelectionMapNode,
@@ -101,21 +101,20 @@ export function ClassroomSelectionMapWorkspace({
   onInspectById: (classroomId: string) => void;
   onCloseInspector: () => void;
 }) {
-  const parentRef = useRef<HTMLDivElement>(null);
   const model = useMemo(
     () => buildClassroomSelectionMap(selectionRows, simulation),
     [selectionRows, simulation],
   );
-  const virtualizer = useVirtualizer({
-    count: model.virtualRows.length,
-    getScrollElement: () => parentRef.current,
-    // 118 y no 104: el nodo pasó a dos líneas de nombre para que el curso se
-    // lea (classroomSelectionMap.css). Si la estimación se queda corta, el
-    // virtualizador encima las filas.
-    estimateSize: (index) => model.virtualRows[index]?.kind === "group" ? 42 : 118,
-    getItemKey: (index) => model.virtualRows[index]?.key ?? index,
-    overscan: 6,
-  });
+  // QA final, ítem 7: el visor virtualizado tenía scroll propio en 2D dentro
+  // del scroll de la pestaña (a 1024x600, 286 px de visor en 304 de panel). Se
+  // pinta en el flujo de la página: una ventana corta al llegar y "Ver todos"
+  // para abrir las cadenas enteras; un solo dueño de scroll (C4).
+  const TOPE = 6;
+  const [verTodos, setVerTodos] = useState(false);
+  const visibles = useMemo(
+    () => filasVisiblesDelMapa(model.virtualRows, verTodos ? null : TOPE),
+    [model.virtualRows, verTodos],
+  );
 
   return (
     <div
@@ -127,7 +126,7 @@ export function ClassroomSelectionMapWorkspace({
         className="cmv2-aulas-panel cmv2-selection-map-panel"
         aria-labelledby="cmv2-selection-map-titulo"
         title={<span id="cmv2-selection-map-titulo">Mapa completo de la muestra</span>}
-        hint="Cada CH conserva toda su ruta R n.1 → R n.2 → …; selecciona cualquier nodo para inspeccionarlo."
+        hint="Cada titular con sus reemplazos en orden; selecciona un curso-horario para inspeccionarlo."
         actions={<Map size={18} aria-hidden="true" />}
         data-qa-geometry-member
       >
@@ -155,50 +154,47 @@ export function ClassroomSelectionMapWorkspace({
           </p>
         )}
         <div
-          ref={parentRef}
           className="cmv2-selection-map-viewport"
           role="region"
-          tabIndex={0}
-          aria-label={`Mapa virtualizado con ${fmtInt(model.titularCount)} titulares y ${fmtInt(model.reserveCount)} reemplazos`}
-          data-qa-geometry-capacity="owned"
+          aria-label={`Mapa con ${fmtInt(model.titularCount)} titulares y ${fmtInt(model.reserveCount)} reemplazos`}
         >
           <div
             className="cmv2-selection-map-virtual"
-            style={{ height: virtualizer.getTotalSize() }}
             data-qa-geometry-group="aulas-mapa-filas"
             data-qa-geometry-contract="intrinsic"
           >
-            {virtualizer.getVirtualItems().map((virtualRow) => {
-              const item = model.virtualRows[virtualRow.index];
-              if (!item) return null;
-              return (
-                <div
-                  key={item.key}
-                  ref={virtualizer.measureElement}
-                  data-index={virtualRow.index}
-                  className="cmv2-selection-map-virtual-row"
-                  style={{ transform: `translateY(${virtualRow.start}px)` }}
-                  data-qa-geometry-member
-                >
-                  {item.kind === "group" ? (
-                    <div className="cmv2-selection-map-faculty">
-                      <strong>{item.group.faculty}</strong>
-                      <span>{fmtInt(item.group.chains.length)} CH, {fmtInt(item.group.chains.reduce((total, chain) => total + chain.reserves.length, 0) + item.group.unlinkedReserves.length)} reemplazos</span>
-                    </div>
-                  ) : item.kind === "chain" ? (
-                    <MapChainRow chain={item.chain} selectedRow={selectedRow} onInspect={onInspect} />
-                  ) : (
-                    <div className="cmv2-selection-map-unlinked" data-qa-geometry-member>
-                      <MousePointer2 size={14} aria-hidden="true" />
-                      <span>Sin titular enlazada</span>
-                      <MapNodeButton node={item.node} selected={selectedRow === item.node.row} onInspect={onInspect} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {visibles.filas.map((item) => (
+              <div key={item.key} className="cmv2-selection-map-virtual-row" data-qa-geometry-member>
+                {item.kind === "group" ? (
+                  <div className="cmv2-selection-map-faculty">
+                    <strong>{item.group.faculty}</strong>
+                    <span>{fmtInt(item.group.chains.length)} CH, {fmtInt(item.group.chains.reduce((total, chain) => total + chain.reserves.length, 0) + item.group.unlinkedReserves.length)} reemplazos</span>
+                  </div>
+                ) : item.kind === "chain" ? (
+                  <MapChainRow chain={item.chain} selectedRow={selectedRow} onInspect={onInspect} />
+                ) : (
+                  <div className="cmv2-selection-map-unlinked" data-qa-geometry-member>
+                    <MousePointer2 size={14} aria-hidden="true" />
+                    <span>Sin titular enlazada</span>
+                    <MapNodeButton node={item.node} selected={selectedRow === item.node.row} onInspect={onInspect} />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
+        {visibles.cadenasTotal > TOPE && (
+          <p className="cmv2-selection-map-depth">
+            <span>
+              {visibles.recortado
+                ? `${fmtInt(visibles.cadenasVisibles)} de ${fmtInt(visibles.cadenasTotal)} titulares con su cadena`
+                : `${fmtInt(visibles.cadenasTotal)} titulares con su cadena`}
+            </span>
+            <button type="button" onClick={() => setVerTodos((v) => !v)} aria-expanded={!visibles.recortado}>
+              {visibles.recortado ? "Ver todos" : `Ver solo ${TOPE}`}
+            </button>
+          </p>
+        )}
       </Panel>
       {selectedRow && (
         <div className="cmv2-selection-map-inspector" data-qa-geometry-member>

@@ -51,7 +51,7 @@ export function ClassroomLabCommandBar({
           // convertían una decisión rápida en una espera larga.
           onClick={() => void onCompare(config, CM_CORRIDAS_COMPARACION)}
           disabled={Boolean(busy) || !model.frameReady || !model.hasCalculatedQuota}
-          title="Corre una vez cada uno de los cuatro métodos y compara representatividad, balance, repetidos y cobertura, para decidir con cuál sortear."
+          title="Corre una vez cada uno de los cuatro métodos y compara representatividad, balance, repetidos y cobertura, para decidir con cuál hacer la selección aleatoria."
         >
           {busy === "Comparando métodos" ? <Loader2 size={14} className="pulso-spin" /> : <BarChart3 size={14} />}
           Comparar los cuatro métodos
@@ -63,7 +63,7 @@ export function ClassroomLabCommandBar({
           className="cmv2-ghost"
           onClick={() => void onCompare(config, corridasEstabilidad)}
           disabled={Boolean(busy) || !model.frameReady || !model.hasCalculatedQuota}
-          title="Repite el sorteo muchas veces sobre el mismo marco para medir cuánto cambia el resultado de una corrida a otra. Responde si la muestra es estable, no cuál método usar."
+          title="Repite la selección aleatoria muchas veces sobre el mismo marco para medir cuánto cambia el resultado de una corrida a otra. Responde si la muestra es estable, no cuál método usar."
         >
           {busy === "Comparando métodos" ? <Loader2 size={14} className="pulso-spin" /> : <Sigma size={14} />}
           Medir estabilidad ({corridasEstabilidad} corridas{estabilidad.delEstudio ? "" : " por defecto"})
@@ -81,7 +81,7 @@ export function ClassroomLabCommandBar({
           disabled={Boolean(busy)}
         >
           {busy === "Seleccionando cursos-horario" ? <Loader2 size={14} className="pulso-spin" /> : <Table2 size={14} />}
-          Sortear con {classroomMethodLabel(model.metodoParaSortear)}
+          Generar la selección con {classroomMethodLabel(model.metodoParaSortear)}
         </button>
       )}
       {acciones.includes("reemplazos") && onSimulateReplacements && (

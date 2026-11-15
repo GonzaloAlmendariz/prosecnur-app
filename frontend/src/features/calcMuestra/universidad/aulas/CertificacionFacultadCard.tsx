@@ -236,7 +236,7 @@ export function CertificacionFacultadCard({
                         data-corto={f.cuota != null && cal.suma < f.cuota ? "true" : undefined}
                         title={`Calibración con ${textoEstudioReferencia(anio)} por curso-horario (elegibles × P(aplicada|docente) × rendimiento(tamaño)); referencial, no redimensiona. ${cal.conDato} de ${cal.total} titulares con dato.`}
                       >
-                        {rotuloAnio(anio)}/CH {fmtInt(Math.round(cal.suma))}
+                        {rotuloAnio(anio)}: {fmtInt(Math.round(cal.suma))}
                       </small>
                     );
                   })()}
@@ -303,7 +303,7 @@ export function CertificacionFacultadCard({
       <p className="cmv2-cert-leyenda">
         <b>Margen ×N</b>: por cada alumno de cuota, cuántos esperan rendir sus
         aulas (la suma de sus efectivas esperadas) — bajo <b>1,00×</b> la
-        facultad quedaría corta y se marca. La cifra <i>{rotuloAnio(anio)}/CH</i> al pie
+        facultad quedaría corta y se marca. La cifra <i>{rotuloAnio(anio)}: N</i> al pie
         repite la cuenta con lo que cada tipo de aula rindió en{" "}
         {textoEstudioReferencia(anio)} (referencial).
       </p>

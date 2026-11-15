@@ -199,7 +199,7 @@ export function AulasSeleccionTab({
                 <CifraMotor
                   label="Calidad representativa"
                   value={classroomScore(selection?.representativity_score)}
-                  detalle="score del objetivo"
+                  detalle="puntaje de balance frente al objetivo"
                   origen="motor"
                 />
                 <CifraMotor
@@ -219,11 +219,11 @@ export function AulasSeleccionTab({
               del job. Sin condicionar a que no haya selección: re-sortear con
               este método cuesta exactamente lo mismo. */}
           {avisoSorteo.avisar && (
-            <AvisoModulo tone="info" title="Este método sortea muchas veces" compact>
+            <AvisoModulo tone="info" title="Este método repite la selección aleatoria muchas veces" compact>
               <p>
-                <b>{classroomMethodLabel(model.metodoParaSortear)}</b> no hace un sorteo: hace{" "}
-                <b>{fmtInt(avisoSorteo.sorteos)}</b> y se queda con el que mejor puntúa. Los otros
-                tres hacen uno. Sobre un marco de este tamaño la diferencia se mide en minutos, no
+                <b>{classroomMethodLabel(model.metodoParaSortear)}</b> no hace una selección aleatoria: hace{" "}
+                <b>{fmtInt(avisoSorteo.sorteos)}</b> y se queda con la que mejor puntúa. Los otros
+                tres hacen una. Sobre un marco de este tamaño la diferencia se mide en minutos, no
                 en segundos, así que cuenta con ese tiempo antes de lanzarlo.
               </p>
             </AvisoModulo>
@@ -248,7 +248,6 @@ export function AulasSeleccionTab({
             */}
           <PanelAvanzado
             titulo="Semilla e historial de corridas"
-            descripcion="Con qué se sortea y qué se sorteó antes"
             // Abierto a propósito. El contrato de `cssHuerfano` prohíbe plegar
             // en esta área, y nació justamente de que un PanelAvanzado cerrado
             // escondía la semilla aquí mismo. Agrupar sí, ocultar no.
@@ -258,7 +257,7 @@ export function AulasSeleccionTab({
               <CifraMotor
                 label="Semilla vigente"
                 value={String(safeNumber(model.selection?.seed, model.config.semilla))}
-                detalle={model.selection ? "la que produjo la selección actual" : "la que usará el próximo sorteo"}
+                detalle={model.selection ? "la que produjo la selección actual" : "la que usará la próxima selección"}
                 origen={model.selection ? "motor" : "preview"}
                 monospace
               />
@@ -271,7 +270,7 @@ export function AulasSeleccionTab({
               />
             </CifraFila>
             <p className="cmv2-aulas-nota-semilla">
-              La semilla y la firma del marco determinan el sorteo por completo: con las
+              La semilla y la firma del marco determinan la selección aleatoria por completo: con las
               mismas dos, el resultado es idéntico. Si una corrida no reproduce a otra, la
               diferencia está en el marco y no en el azar.
             </p>

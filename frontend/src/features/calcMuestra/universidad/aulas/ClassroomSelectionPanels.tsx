@@ -44,7 +44,7 @@ function classroomSelectionReason(row: Record<string, unknown>) {
   if (eligible > 0) partes.push(`aporta ${fmtInt(eligible)} elegibles`);
   let texto = partes.join(" y ");
   if (pi > 0) {
-    texto += `${texto ? "; " : ""}el sorteo le asignó una probabilidad final de ${fmtPct(pi)}`;
+    texto += `${texto ? "; " : ""}la selección aleatoria le asignó una probabilidad final de ${fmtPct(pi)}`;
   }
   if (!texto) return "Incluido por el método de selección vigente.";
   return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}.`;

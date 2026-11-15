@@ -10,10 +10,10 @@ import { fmtInt } from "../../sharedCore";
 import type { CoberturaObjetivo } from "./coberturaObjetivoModel";
 import "./coberturaObjetivo.css";
 
-const PCT = new Intl.NumberFormat("es-PE", {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
+/** "147 %": la regla de la casa separa la cifra del signo. */
+function pctConEspacio(v: number): string {
+  return `${Math.round(v * 100)} %`;
+}
 
 const TITULO: Record<CoberturaObjetivo["estado"], string> = {
   sin_datos: "Cobertura sin medir",
@@ -69,8 +69,8 @@ export function CoberturaObjetivoStrip({ cobertura }: { cobertura: CoberturaObje
 
       {(ratioEsperadas ?? ratio) != null && (
         <div className="cmv2-cobertura-objetivo-cifra" data-qa-geometry-member>
-          <strong>{PCT.format((ratioEsperadas ?? ratio) as number)}</strong>
-          <small>{ratioEsperadas != null ? "en efectivas esperadas" : "en elegibles (bruto)"}</small>
+          <strong>{pctConEspacio((ratioEsperadas ?? ratio) as number)}</strong>
+          <small>{ratioEsperadas != null ? "de la muestra objetivo, en efectivas esperadas" : "de la muestra objetivo, en elegibles (bruto)"}</small>
         </div>
       )}
 

@@ -90,14 +90,10 @@
   font-size: 0.75rem;
 }
 
+/* QA final, ítem 7: sin alto fijo ni scroll propio. El mapa crece en el flujo
+   de la pestaña, que es el único dueño de scroll; la ventana corta y "Ver
+   todos" están en ClassroomSelectionMap.tsx. */
 .cmv2-selection-map-viewport {
-  height: min(54vh, 560px);
-  min-height: 320px;
-  overflow: auto;
-  /* contain SE QUEDA: viewport de mapa con pan 2D propio; que la rueda se
-     escape a la página en pleno paneo rompería la interacción (barrido No
-     Scroll Jail). */
-  overscroll-behavior: contain;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
@@ -109,14 +105,43 @@
 }
 
 .cmv2-selection-map-virtual {
-  position: relative;
-  min-width: 780px;
+  min-width: 0;
 }
 
 .cmv2-selection-map-virtual-row {
-  position: absolute;
-  inset: 0 0 auto;
   padding: 4px 8px;
+}
+
+.cmv2-selection-map-depth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mismo control que "Ver todos" de Sexo por curso-horario (marco.css). */
+.cmv2-selection-map-depth button {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: transparent;
+  color: var(--cmv2-accent-fg, var(--cmv2-accent));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+}
+
+.cmv2-selection-map-depth button:hover {
+  background: var(--cmv2-accent-soft);
+}
+
+.cmv2-selection-map-depth button:focus-visible {
+  outline: 2px solid var(--cmv2-accent);
+  outline-offset: 2px;
 }
 
 .cmv2-selection-map-faculty {
@@ -147,8 +172,9 @@
 
 .cmv2-selection-map-reserves {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  min-width: max-content;
+  min-width: 0;
 }
 
 /* P1 · el nombre del curso tiene que leerse.
@@ -176,6 +202,8 @@
 }
 
 .cmv2-selection-map-chain > .cmv2-selection-map-node {
+  /* Con los reemplazos en dos filas, el titular conserva el alto de un nodo. */
+  align-self: start;
   background: var(--pulso-surface-muted);
 }
 
@@ -247,10 +275,6 @@
     grid-template-columns: 1fr;
   }
 
-  .cmv2-selection-map-viewport {
-    height: min(48vh, 460px);
-    min-height: 280px;
-  }
 }
 
 @media (max-width: 720px) {
