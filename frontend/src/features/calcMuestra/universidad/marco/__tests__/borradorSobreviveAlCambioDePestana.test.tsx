@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CalcMuestraAulasState, CalcMuestraWorkspace } from "../../../../../api/client";
 import { useBorradorMarcoStore } from "../borradorMarcoStore";
@@ -15,19 +15,20 @@ import { CursosHorarioMarcoTab } from "../CursosHorarioMarcoTab";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const workspace = { version: 2, frame_mode: "opinion_universitaria", aulas_config: {} } as unknown as CalcMuestraWorkspace;
-const aulasState = {
+const estadoDeMarco = (frameHash: string) => ({
   frame: {
     schema: "calc_muestra_aulas_frame_v1",
-    frame_hash: "borrador-test",
+    frame_hash: frameHash,
     aula_frame: [{ classroom_id: "CH-1", faculty: "PSICOLOGÍA", eligible_n: 30, included: true }],
     audit: [{ metric: "classroom_included_n", value: 1 }],
     warnings: [],
   },
-} as unknown as CalcMuestraAulasState;
+}) as unknown as CalcMuestraAulasState;
+const aulasState = estadoDeMarco("borrador-test");
 
 let root: Root | null = null;
 let host: HTMLDivElement | null = null;
-function montar() {
+function montar(estado: CalcMuestraAulasState = aulasState, onWorkspace: (w: CalcMuestraWorkspace) => void = () => {}) {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -35,9 +36,9 @@ function montar() {
     root!.render(
       <CursosHorarioMarcoTab
         workspace={workspace}
-        aulasState={aulasState}
+        aulasState={estado}
         facultades={["PSICOLOGÍA", "DERECHO"]}
-        onWorkspace={() => {}}
+        onWorkspace={onWorkspace}
         onReconstruir={() => {}}
         puedeReconstruir
       />,
@@ -93,5 +94,45 @@ describe("borrador de Cursos-horario fuera de la pestaña", () => {
     const descartar = [...host!.querySelectorAll("button")].find((b) => b.textContent === "Descartar cambios");
     act(() => descartar!.click());
     expect(salir()).toBe(false);
+  });
+
+  it("confirmar desarma el aviso y lleva el cambio al workspace", () => {
+    const onWorkspace = vi.fn();
+    montar(aulasState, onWorkspace);
+    act(() => host!.querySelector<HTMLButtonElement>('button[aria-label="PSICOLOGÍA participa del estudio"]')!.click());
+    expect(salir()).toBe(true);
+    const confirmar = [...host!.querySelectorAll("button")].find((b) => b.textContent === "Confirmar cambios");
+    expect(confirmar).toBeDefined();
+    act(() => confirmar!.click());
+    expect(onWorkspace).toHaveBeenCalled();
+    expect(hayPendientes()).toBe(false);
+    expect(salir()).toBe(false);
+  });
+
+  it("otro marco no hereda el borrador", () => {
+    montar();
+    act(() => host!.querySelector<HTMLButtonElement>('button[aria-label="PSICOLOGÍA participa del estudio"]')!.click());
+    expect(hayPendientes()).toBe(true);
+    desmontar();
+    montar(estadoDeMarco("otro-marco"));
+    expect(hayPendientes()).toBe(false);
+    const sw = host!.querySelector('button[aria-label="PSICOLOGÍA participa del estudio"]');
+    expect(sw?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("montar y desmontar sin pendientes no deja listener de salida", () => {
+    const alta = vi.spyOn(window, "addEventListener");
+    const baja = vi.spyOn(window, "removeEventListener");
+    try {
+      montar();
+      desmontar();
+      const armados = alta.mock.calls.filter(([tipo]) => tipo === "beforeunload").length;
+      const desarmados = baja.mock.calls.filter(([tipo]) => tipo === "beforeunload").length;
+      expect(armados - desarmados).toBe(0);
+      expect(salir()).toBe(false);
+    } finally {
+      alta.mockRestore();
+      baja.mockRestore();
+    }
   });
 });
