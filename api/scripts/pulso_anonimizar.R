@@ -15,6 +15,11 @@
 #
 # Con --verificar solo corre el detector sobre un .pulso ya escrito.
 #
+# Si la traducción de decisiones deja valores originales en el estado, el script
+# dice en qué ramas (sin los valores), borra el destino y sale con 1. Con
+# --aceptar-originales los acepta y sigue: es para ramas que no se traducen a
+# propósito, como el instrumento, y sólo después de revisarlas.
+#
 # Con --solo-encuestadores el origen es un fixture YA anonimizado y sólo se trata
 # el equipo de campo (lista de Monitoreo, asignación territorial, equipo del
 # Planner y sus copias derivadas); el resto queda intacto. Es la vía para sanear
@@ -43,7 +48,7 @@ arg_valor <- function(nombre, default = NULL) {
 tiene_flag <- function(nombre) paste0("--", nombre) %in% args
 
 if (tiene_flag("help") || !length(args)) {
-  cat("uso: pulso_anonimizar.R --origen <in.pulso> --destino <out.pulso> [--slug <slug>]\n")
+  cat("uso: pulso_anonimizar.R --origen <in.pulso> --destino <out.pulso> [--slug <slug>] [--aceptar-originales]\n")
   cat("     pulso_anonimizar.R --verificar <fixture.pulso>\n")
   cat("     pulso_anonimizar.R --solo-encuestadores --origen <fixture.pulso> --destino <out.pulso>\n")
   quit(status = 0)
@@ -58,7 +63,8 @@ if (!is.null(verificar)) {
     quit(status = 0)
   }
   cat(sprintf("[anonimizar] FALLA: %d hallazgos en %s\n", nrow(hallazgos), basename(verificar)))
-  print(hallazgos)
+  # Sólo tipo, ubicación y conteo: el valor hallado no sale a la consola.
+  print(.pulso_pii_hallazgos_para_consola(hallazgos))
   quit(status = 1)
 }
 
@@ -69,6 +75,9 @@ if (is.null(origen) || is.null(destino)) {
   stop("Faltan --origen y/o --destino.", call. = FALSE)
 }
 slug <- arg_valor("slug", tools::file_path_sans_ext(basename(destino)))
+# Antes de cualquier otra cosa: con el destino igual al origen, un fallo más
+# abajo borraría el .pulso original.
+.pulso_anon_exigir_destino_distinto(origen, destino)
 
 sal <- Sys.getenv("PROSECNUR_ANON_SALT", "")
 if (!nzchar(sal)) {
@@ -78,8 +87,9 @@ if (!nzchar(sal)) {
   cat("[anonimizar] Para regenerarlo identico, exporta una sal estable y guardala fuera del repo.\n")
 }
 
-cat(sprintf("[anonimizar] origen : %s\n", origen))
-cat(sprintf("[anonimizar] destino: %s\n", destino))
+# Sólo el nombre del archivo: la ruta completa puede identificar al cliente.
+cat(sprintf("[anonimizar] origen : %s\n", basename(origen)))
+cat(sprintf("[anonimizar] destino: %s\n", basename(destino)))
 
 if (tiene_flag("solo-encuestadores")) {
   r <- pulso_anonimizar_encuestadores_archivo(origen, destino, sal = sal)
@@ -88,11 +98,11 @@ if (tiene_flag("solo-encuestadores")) {
   hallazgos <- pulso_detectar_pii(destino)
   if (nrow(hallazgos)) {
     cat(sprintf("\n[anonimizar] FALLA: quedaron %d hallazgos de PII.\n", nrow(hallazgos)))
-    print(hallazgos)
+    print(.pulso_pii_hallazgos_para_consola(hallazgos))
     unlink(destino, force = TRUE)
     quit(status = 1)
   }
-  cat(sprintf("[anonimizar] OK: %s, sin PII detectable.\n", destino))
+  cat(sprintf("[anonimizar] OK: %s, sin PII detectable.\n", basename(destino)))
   quit(status = 0)
 }
 
@@ -116,15 +126,25 @@ for (t in reporte$tablas) {
   }
 }
 
+# Originales que la traducción de decisiones dejó en el estado: conteo y ramas,
+# nunca los valores. Fuera de lo aceptado explícitamente, el fixture no sale.
+originales <- .pulso_anon_resumen_originales(reporte, aceptar = tiene_flag("aceptar-originales"))
+cat(paste0(originales$lineas, "\n"), sep = "")
+if (originales$estado != 0L) {
+  unlink(destino, force = TRUE)
+  cat("[anonimizar] El destino fue borrado para que no se publique por accidente.\n")
+  quit(status = 1)
+}
+
 # El gate corre siempre: un fixture no se da por bueno sin verificarlo.
 hallazgos <- pulso_detectar_pii(destino)
 if (nrow(hallazgos)) {
   cat(sprintf("\n[anonimizar] FALLA: quedaron %d hallazgos de PII.\n", nrow(hallazgos)))
-  print(hallazgos)
+  print(.pulso_pii_hallazgos_para_consola(hallazgos))
   unlink(destino, force = TRUE)
   cat("[anonimizar] El destino fue borrado para que no se publique por accidente.\n")
   quit(status = 1)
 }
 
 tam <- file.info(destino)$size
-cat(sprintf("\n[anonimizar] OK: %s (%.1f MB), sin PII detectable.\n", destino, tam / 1024^2))
+cat(sprintf("\n[anonimizar] OK: %s (%.1f MB), sin PII detectable.\n", basename(destino), tam / 1024^2))

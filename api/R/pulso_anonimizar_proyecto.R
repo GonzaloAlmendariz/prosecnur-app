@@ -100,6 +100,44 @@
 }
 
 # -----------------------------------------------------------------------------
+# Guarda: el destino nunca es el origen
+# -----------------------------------------------------------------------------
+
+# Ruta canónica de un archivo, exista o no. `normalizePath` sólo resuelve
+# enlaces simbólicos de lo que existe: para un destino nuevo se resuelve su
+# carpeta y se le pega el nombre. En macOS y Windows el sistema de archivos no
+# distingue mayúsculas, así que la comparación tampoco.
+.pulso_anon_ruta_canonica <- function(path) {
+  path <- path.expand(as.character(path))
+  canon <- if (file.exists(path)) {
+    normalizePath(path, mustWork = FALSE)
+  } else {
+    file.path(normalizePath(dirname(path), mustWork = FALSE), basename(path))
+  }
+  if (.Platform$OS.type == "windows" || identical(Sys.info()[["sysname"]], "Darwin")) {
+    canon <- tolower(canon)
+  }
+  canon
+}
+
+#' Detiene la anonimización si el destino es el mismo archivo que el origen.
+#'
+#' Anonimizar escribe el destino borrando antes lo que haya, y el script borra
+#' el destino cuando el fixture no pasa sus controles. Con `--destino` igual a
+#' `--origen` (o la misma ruta escrita relativa, o por un enlace) eso borraba el
+#' `.pulso` del cliente. Se comprueba antes de tocar ningún archivo, en las
+#' funciones y no sólo en el script, porque las dos se pueden llamar sueltas.
+#' @keywords internal
+.pulso_anon_exigir_destino_distinto <- function(origen, destino) {
+  if (is.null(origen) || is.null(destino)) return(invisible(TRUE))
+  if (identical(.pulso_anon_ruta_canonica(origen), .pulso_anon_ruta_canonica(destino))) {
+    stop("El destino es el mismo archivo que el origen; elige otro destino para no sobrescribir el .pulso original.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+# -----------------------------------------------------------------------------
 # API principal
 # -----------------------------------------------------------------------------
 
@@ -112,6 +150,7 @@
 #' @param slug identificador del proyecto, usado en el reporte.
 #' @return lista con el reporte de lo que se tocó.
 pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
+  .pulso_anon_exigir_destino_distinto(origen, destino)
   if (!file.exists(origen)) {
     stop(sprintf("No encuentro el .pulso de origen: %s", origen), call. = FALSE)
   }
@@ -174,6 +213,9 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
 
   # --- Pasada 2: aplicar ------------------------------------------------------
   reporte_tablas <- list()
+  # Lo que cada tabla cambió (original -> anonimizado), para traducir después
+  # las decisiones guardadas que nombran esos valores (pulso_anonimizar_criterios.R).
+  pares_cambiados <- character()
   aplicar <- function(df, ruta) {
     res <- pulso_anonimizar_data(df, sal = sal, offset_gps = offset)
     marcado <- .pulso_anon_roster_marcar(res$data, roster)
@@ -188,7 +230,11 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
         reemplazos_encuestadores = marcado$reemplazos
       )
     }
-    .pulso_anon_roster_restaurar(abiertas$data, roster)
+    final <- .pulso_anon_roster_restaurar(abiertas$data, roster)
+    nuevos <- .pulso_anon_pares_cambiados(df, final)
+    nuevos <- nuevos[!(names(nuevos) %in% names(pares_cambiados))]
+    pares_cambiados <<- c(pares_cambiados, nuevos)
+    final
   }
   roster_aplicado <- .pulso_anon_roster_aplicar(estado, roster)
   estado <- roster_aplicado$estado
@@ -217,8 +263,12 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
   # Las decisiones guardadas nombran los valores que acaban de cambiar. Sin este
   # paso el fixture queda inconsistente consigo mismo y no puede reproducir su
   # propio marco; la lógica vive en pulso_anonimizar_criterios.R.
-  criterios <- .pulso_anon_traducir_criterios(estado, diccionario)
+  criterios <- .pulso_anon_traducir_criterios(estado, diccionario, pares = pares_cambiados)
   estado <- criterios$estado
+  # Control de la traducción: textos del estado que siguen siendo un original.
+  # Fuera de Cálculo de muestra se esperan en el instrumento, que no se traduce
+  # a propósito; el reporte dice en qué ramas, sin copiar los valores.
+  sin_traducir <- .pulso_anon_valores_sin_traducir(estado, diccionario, pares = pares_cambiados)
 
   # **El padrón de aulas se purga aquí, no se anonimiza.** Seudonimizar sus
   # códigos no serviría de nada: su única función es traducir un código REAL que
@@ -273,6 +323,12 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
     # anonimizada—, pero es lo primero que hay que mirar cuando un fixture
     # anonimizado no reproduce su propio marco.
     n_criterios_traducidos = criterios$traducidas,
+    # Textos de las demás listas de Cálculo de muestra (catálogo de criterios,
+    # particularidades, perfil, estratos) que pasaron al vocabulario nuevo.
+    n_valores_traducidos_estado = criterios$valores_estado,
+    n_claves_ambiguas = criterios$ambiguas,
+    n_valores_originales_en_estado = nrow(sin_traducir),
+    ramas_con_valores_originales = sort(unique(sin_traducir$rama)),
     n_encuestadores_seudonimizados = roster_aplicado$encuestadores,
     n_asignaciones_territoriales_recodificadas = roster_aplicado$asignaciones_recodificadas,
     n_fuentes_encuestadores_reescritas = roster_fuentes,
