@@ -335,3 +335,11 @@ Va como detalle plegable o secundario (pero visible al abrir, ADR 0057 patrón 5
 1. **Lugar de Alumnos por CH.** Hoy va antes de los criterios de curso-horario (`CAT:121-128`, `docs/qa/goal-loop-calc-muestra-v2-2026-08-01.md:247`), pero se calcula sobre el marco que esos criterios dejan. Opción A: dejarla donde está (se mira la distribución antes de recortar). Opción B: moverla después; el recorrido queda en el orden en que se calcula.
 2. **Facultad de agrupación en la pestaña.** La matriz usa la facultad del curso y Alumnos por CH la de los alumnos; en el universo difieren (164 frente a 2 cursos-horario en una facultad de qa_final). Opción A: la pestaña declara cuál usa cada bloque. Opción B: todo el embudo se presenta por facultad del curso y la de los alumnos solo en Alumnos por CH.
 3. **Persistencia.** Facultades que participan, jerarquía y particularidades se guardan al instante; el resto pide confirmar. Opción A: igualar todo a confirmar. Opción B: mantenerlo y rotularlo.
+
+## Decisiones de Gonzalo (2026-11-15)
+
+| Decisión | Elegido |
+|---|---|
+| Dónde va Alumnos por CH | Después de los criterios de curso-horario: el recorrido queda en el orden en que se calcula |
+| Qué facultad usa cada bloque | La del curso en todo el embudo; la de los alumnos solo en Alumnos por CH |
+| Persistencia de las decisiones del marco | Todo pide confirmar: facultades que participan, jerarquía docente y particularidades quedan en borrador hasta confirmar, como los criterios |
