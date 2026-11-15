@@ -1,14 +1,17 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
 import { diaYMes, nombreDeDistrito, numeroDeUmp, pctEntero, rotuloDeAplicador } from "../rotulos";
+import { casosUnicos, motivoDe, ROTULO_DE_MOTIVO } from "./bandejaModel";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador.
  * Estado, recibidas, cuentan, UMP y distritos salen de
  * `production_annulments$responsibles`; las señales (GPS observado, menos de 5
- * min, cuentan por día) de `response_audit` por `pulso_code`, y lo que está en
- * bandeja de `internal_queries$review_cases`. Cada fuente puede faltar según
- * el corte: lo que falta queda `null`, no cero.
+ * min, cuentan por día) de `response_audit` por `pulso_code`, y los casos en
+ * observación de `internal_queries$review_cases` con la regla de la bandeja
+ * (`casosUnicos`: cada respuesta una vez, por su motivo principal, sin las UMP
+ * iniciadas incompletas). Cada fuente puede faltar según el corte: lo que
+ * falta queda `null`, no cero.
  */
 
 export type SenalDeCodigo = { tipo: string; rotulo: string; casos: number };
@@ -28,7 +31,9 @@ export type FilaDeEquipo = {
   /** Cuentan por día, sobre el eje común `dias`. */
   porDia: number[] | null;
   ultimo: string;
-  enBandeja: number | null;
+  /** Casos en observación del código, con la regla de la bandeja. */
+  enObservacion: number | null;
+  /** Sus casos por motivo principal. */
   senales: SenalDeCodigo[];
   umpsConSenal: Array<{ ump: string; casos: number }>;
 };
@@ -38,13 +43,6 @@ export type ModeloEquipo = {
   dias: string[];
   conAuditoria: boolean;
   conBandeja: boolean;
-};
-
-const ROTULO_DE_SENAL: Record<string, string> = {
-  gps: "GPS fuera de su manzana",
-  duration: "Duración corta",
-  ump: "UMP sin cruce",
-  record: "Registro por revisar",
 };
 
 function n(valor: unknown): number {
@@ -62,7 +60,7 @@ export function construirEquipo(
 ): ModeloEquipo {
   const responsables = consultas?.production_annulments?.responsibles ?? validacion?.production_annulments?.responsibles ?? [];
   const auditoria = Array.isArray(validacion?.response_audit) ? validacion.response_audit : [];
-  const casos = consultas?.internal_queries?.review_cases ?? [];
+  const casos = casosUnicos(consultas?.internal_queries?.review_cases ?? []);
   const conAuditoria = auditoria.length > 0;
   const conBandeja = Array.isArray(consultas?.internal_queries?.review_cases);
   const dias = [...new Set(auditoria.map((fila) => String(fila.submission_date_iso ?? "")).filter(Boolean))].sort();
@@ -81,11 +79,12 @@ export function construirEquipo(
       }) !== "normal";
     }).length;
     const porDia = dias.map((dia) => propias.filter((fila) => fila.submission_date_iso === dia && fila.advance_valid !== false).length);
-    const enBandeja = casos.filter((caso) => codigoDe(caso.pulso_code) === codigo);
-    const porTipo = new Map<string, number>();
+    const enObservacion = casos.filter((caso) => codigoDe(caso.pulso_code) === codigo);
+    const porMotivo = new Map<string, number>();
     const porUmp = new Map<string, number>();
-    for (const caso of enBandeja) {
-      porTipo.set(caso.type, (porTipo.get(caso.type) ?? 0) + 1);
+    for (const caso of enObservacion) {
+      const motivo = motivoDe(caso) ?? "registro";
+      porMotivo.set(motivo, (porMotivo.get(motivo) ?? 0) + 1);
       const ump = numeroDeUmp(caso.ump);
       if (ump) porUmp.set(ump, (porUmp.get(ump) ?? 0) + 1);
     }
@@ -105,15 +104,15 @@ export function construirEquipo(
       cortas: conAuditoria ? cortas : null,
       porDia: conAuditoria ? porDia : null,
       ultimo: diaYMes(responsable.latest_activity),
-      enBandeja: conBandeja ? enBandeja.length : null,
-      senales: [...porTipo.entries()]
-        .map(([tipo, cantidad]) => ({ tipo, rotulo: ROTULO_DE_SENAL[tipo] ?? "Otra señal", casos: cantidad }))
+      enObservacion: conBandeja ? enObservacion.length : null,
+      senales: [...porMotivo.entries()]
+        .map(([tipo, cantidad]) => ({ tipo, rotulo: ROTULO_DE_MOTIVO[tipo as keyof typeof ROTULO_DE_MOTIVO] ?? ROTULO_DE_MOTIVO.registro, casos: cantidad }))
         .sort((a, b) => b.casos - a.casos),
       umpsConSenal: [...porUmp.entries()]
         .map(([ump, cantidad]) => ({ ump, casos: cantidad }))
         .sort((a, b) => b.casos - a.casos || Number(a.ump) - Number(b.ump)),
     };
   });
-  filas.sort((a, b) => Number(a.anulado) - Number(b.anulado) || (b.enBandeja ?? 0) - (a.enBandeja ?? 0) || (b.cuentan ?? 0) - (a.cuentan ?? 0));
+  filas.sort((a, b) => Number(a.anulado) - Number(b.anulado) || (b.enObservacion ?? 0) - (a.enObservacion ?? 0) || (b.cuentan ?? 0) - (a.cuentan ?? 0));
   return { filas, dias, conAuditoria, conBandeja };
 }

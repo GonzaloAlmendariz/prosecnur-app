@@ -16,7 +16,7 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador con
- * lo que recibió y lo que cuenta, sus señales y lo que tiene en bandeja. Al
+ * lo que recibió y lo que cuenta, sus señales y sus casos en observación. Al
  * elegir un código (`panel=codigo&foco=<código>`) se abre su inspector al
  * costado, con «Anular producción» al pie (`panel=anular`, mismo `foco`).
  */
@@ -91,7 +91,7 @@ function EquipoTabImpl({
                 <th scope="col">GPS observado</th>
                 <th scope="col" className="is-num">Menos de 5 min</th>
                 <th scope="col">Cuentan por día</th>
-                <th scope="col" className="is-num">En bandeja</th>
+                <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
                 {coordinacion ? (
                   <>
                     <th scope="col" className="is-num" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
@@ -125,7 +125,7 @@ function EquipoTabImpl({
                   <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td>
                   <td className="is-num">{fila.cortas == null ? "—" : fmt(fila.cortas)}</td>
                   <td>{fila.porDia ? <Sparkline valores={fila.porDia} codigo={fila.codigo} /> : "—"}</td>
-                  <td className="is-num">{fila.enBandeja == null ? "—" : fmt(fila.enBandeja)}</td>
+                  <td className="is-num">{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</td>
                   {coordinacion ? <CeldasDeCoordinacion control={coordinacion.porCodigo.get(fila.codigo.toUpperCase()) ?? null} /> : null}
                   <td>{fila.ultimo || "—"}</td>
                 </tr>
@@ -209,21 +209,21 @@ function InspectorDeCodigo({
       <dl className="mon-eq-cifras">
         <div><dt>Cuentan</dt><dd>{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</dd></div>
         <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>
-        <div><dt>En bandeja</dt><dd>{fila.enBandeja == null ? "—" : fmt(fila.enBandeja)}</dd></div>
+        <div><dt>Casos en observación</dt><dd>{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</dd></div>
       </dl>
       <section aria-labelledby="mon-eq-senales">
-        <h4 id="mon-eq-senales" className="mon-eq-subtitulo">Señales en bandeja</h4>
+        <h4 id="mon-eq-senales" className="mon-eq-subtitulo">Motivo principal</h4>
         {fila.senales.length ? (
           <ul className="mon-eq-lista">
             {fila.senales.map((senal) => <li key={senal.tipo}><span>{senal.rotulo}</span><b>{fmt(senal.casos)}</b></li>)}
           </ul>
         ) : (
-          <p className="mon-eq-base">Sin casos en bandeja.</p>
+          <p className="mon-eq-base">Sin casos en observación.</p>
         )}
       </section>
       {fila.umpsConSenal.length ? (
         <section aria-labelledby="mon-eq-umps">
-          <h4 id="mon-eq-umps" className="mon-eq-subtitulo">UMP con señales</h4>
+          <h4 id="mon-eq-umps" className="mon-eq-subtitulo">UMP con casos en observación</h4>
           <ul className="mon-eq-umps">
             {fila.umpsConSenal.map((item) => (
               <li key={item.ump}>

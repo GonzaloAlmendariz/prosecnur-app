@@ -519,7 +519,7 @@ function TerritorialExecutiveDistrictBoard({
           const key = districtKey(row);
           const selected = selectedDistrict !== "todos" && key === selectedDistrict;
           return (
-            <button
+            <button data-estilo-propio
               key={key || row.distrito}
               type="button"
               className={`mon-territorial-exec-district-card is-${districtTone(row)}${selected ? " is-selected" : ""}`}
@@ -1279,7 +1279,7 @@ function TerritorialUmpGpsResponses({
           const responseId = stringOrEmpty(point.response_id) || `gps-${index + 1}`;
           const selected = responseId === selectedResponseId;
           return (
-            <button
+            <button data-estilo-propio
               key={responseId}
               type="button"
               className={`mon-territorial-ump-response${selected ? " is-selected" : ""}`}
@@ -1984,7 +1984,7 @@ function TerritorialUmpMapNavigator({
           const status = blockStatus(block);
           const pct = clamp(progressPctForBlock(block), 0, 100);
           return (
-            <button
+            <button data-estilo-propio
               key={key}
               type="button"
               className={`mon-territorial-ump-map-nav-row is-${status}${selected ? " is-selected" : ""}`}

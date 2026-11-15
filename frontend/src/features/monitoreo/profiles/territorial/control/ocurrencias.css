@@ -237,12 +237,22 @@
   height: 100%;
 }
 
+/* M7: la fecha va en dos líneas (día y, cuando cambia, mes) para caber en una
+ * columna angosta sin recortarse a "13/0". El alto es fijo para que todas las
+ * columnas arranquen a la misma altura y el eje cuadre con su `padding-bottom`. */
 .mon-ocu-dias small {
-  overflow: hidden;
+  display: grid;
+  height: var(--mon-ocu-fecha-alto, 28px);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
+  line-height: 1.15;
   text-align: center;
   white-space: nowrap;
+}
+
+.mon-ocu-dias small b {
+  font-weight: var(--pulso-weight-regular);
+  font-variant-numeric: tabular-nums;
 }
 
 .mon-ocu-columna {
@@ -530,6 +540,7 @@
 }
 
 .mon-ocu-grafico {
+  --mon-ocu-fecha-alto: 28px;
   display: grid;
   grid-template-columns: 14px auto minmax(0, 1fr);
   gap: var(--pulso-space-2);
@@ -556,7 +567,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding-bottom: 16px;
+  padding-bottom: var(--mon-ocu-fecha-alto, 28px);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-variant-numeric: tabular-nums;

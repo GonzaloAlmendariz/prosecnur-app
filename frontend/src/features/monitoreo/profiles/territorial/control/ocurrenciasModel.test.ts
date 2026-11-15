@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { motivosDeLaBarra, construirOcurrencias, rotuloCortoDeMotivo } from "./ocurrenciasModel";
+import { motivosDeLaBarra, construirOcurrencias, rotuloCortoDeMotivo, rotulosDelEje } from "./ocurrenciasModel";
 
 const CORTE = {
   field_occurrences: {
@@ -74,5 +74,19 @@ describe("Control › Ocurrencias", () => {
     for (const corto of ["Fuera de cuota (sexo, edad)", "Vivienda abandonada/sin vivencia/inaccesible"].map((r) => rotuloCortoDeMotivo(r))) {
       expect(corto.length).toBeLessThanOrEqual(22);
     }
+  });
+
+  // M7 (checklist de zonas, 2026-11-15): "13/07" se recortaba a "13/0" bajo una columna angosta.
+  it("el eje rotula el día y el mes solo cuando cambia; con muchos días, uno de cada paso", () => {
+    expect(rotulosDelEje(["30/06", "01/07", "02/07"])).toEqual([
+      { dia: "30", mes: "jun", conRotulo: true },
+      { dia: "01", mes: "jul", conRotulo: true },
+      { dia: "02", mes: "", conRotulo: true },
+    ]);
+    const treinta = Array.from({ length: 30 }, (_, i) => `${String((i % 28) + 1).padStart(2, "0")}/${i < 28 ? "07" : "08"}`);
+    const eje = rotulosDelEje(treinta);
+    expect(eje.filter((d) => d.conRotulo)).toHaveLength(15);
+    expect(eje[1]).toEqual({ dia: "02", mes: "", conRotulo: false });
+    expect(eje.filter((d) => d.mes).map((d) => d.mes)).toEqual(["jul", "ago"]);
   });
 });

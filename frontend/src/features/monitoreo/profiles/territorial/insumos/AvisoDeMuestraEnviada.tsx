@@ -45,7 +45,7 @@ export function AvisoDeMuestraEnviada({ muestra, onAbrirHojas }: { muestra: Mues
     <div className="mon-ins-aviso-muestra" role="status">
       <strong><TriangleAlert size={14} aria-hidden="true" />{aviso.titulo}</strong>
       <p>{aviso.texto}</p>
-      <button type="button" className="mon-ins-boton is-primario" onClick={onAbrirHojas}>{aviso.accion}</button>
+      <button data-estilo-propio type="button" className="mon-ins-boton is-primario" onClick={onAbrirHojas}>{aviso.accion}</button>
     </div>
   );
 }

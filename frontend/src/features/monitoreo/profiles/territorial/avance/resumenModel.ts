@@ -74,7 +74,7 @@ const MOTIVOS: Record<string, string> = {
   gps_revision: "GPS entre 150 y 300 m",
   gps_sin_gps: "Sin GPS",
   gps_sin_cruce: "GPS sin cruce con la ruta",
-  duracion_corta: "Duración menor a 5 min",
+  duracion_corta: "Duración de 2 a 5 min",
   duracion_muy_corta: "Duración menor a 2 min",
 };
 
@@ -123,9 +123,10 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
     const conteo = new Map<string, number>();
     for (const fila of filasDeAuditoria) {
       if (fila.observation_status !== "en_observacion") continue;
-      for (const clave of String(fila.observation_reasons ?? "").split(";").map((item) => item.trim()).filter(Boolean)) {
-        conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
-      }
+      // Motivo principal, como la bandeja: el primero que publica el motor
+      // (GPS antes que duración). Así cada caso cuenta una vez.
+      const principal = String(fila.observation_reasons ?? "").split(";").map((item) => item.trim()).find(Boolean);
+      if (principal) conteo.set(principal, (conteo.get(principal) ?? 0) + 1);
     }
     motivos = [...conteo.entries()]
       .map(([clave, casos]) => ({ clave, rotulo: rotuloDeMotivo(clave), casos }))

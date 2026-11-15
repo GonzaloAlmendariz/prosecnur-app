@@ -71,7 +71,7 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
             titulo="Sin cuota territorial configurada"
             descripcion="La cuota por UMP se declara en Modelo › Cuotas desde la muestra de Hojas de ruta."
             accion={
-              <button type="button" className="mon-falt-boton" onClick={() => escribirFoco(null, { seccion: "modelo", pestana: "cuotas", panel: null })}>
+              <button data-estilo-propio type="button" className="mon-falt-boton" onClick={() => escribirFoco(null, { seccion: "modelo", pestana: "cuotas", panel: null })}>
                 Abrir Modelo › Cuotas
               </button>
             }
@@ -204,12 +204,12 @@ function PanelDePendientes({
             <div className="mon-falt-tarjeta-accion">
               {fila.ultimoCaso ? <small>Último caso el {fila.ultimoCaso}</small> : null}
               {fila.cubre?.tipo === "sugerencia" ? (
-                <button type="button" className="mon-falt-boton is-primario" onClick={() => onSugerencia(fila.ump)}>
+                <button data-estilo-propio type="button" className="mon-falt-boton is-primario" onClick={() => onSugerencia(fila.ump)}>
                   <ArrowRightLeft size={14} aria-hidden="true" />
                   Revisar sugerencia
                 </button>
               ) : (
-                <button type="button" className="mon-falt-boton" onClick={() => onMapa(fila.ump)}>
+                <button data-estilo-propio type="button" className="mon-falt-boton" onClick={() => onMapa(fila.ump)}>
                   <MapIcon size={14} aria-hidden="true" />
                   Ver en el mapa
                 </button>

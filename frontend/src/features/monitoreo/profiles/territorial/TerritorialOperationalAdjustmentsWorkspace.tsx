@@ -388,7 +388,7 @@ export function TerritorialOperationalAdjustmentsWorkspace({
                   const responseCount = territorialOperationalAdjustmentResponseCount(territorialOperationalAdjustmentMovements(item));
                   const cellLabel = territorialOperationalAdjustmentCellLabel(item);
                   return (
-                    <button
+                    <button data-estilo-propio
                       key={itemSelectionId}
                       type="button"
                       className={`mon-operational-suggestion${isSelected ? " is-selected" : ""}${isBatchSelected ? " is-batch-selected" : ""}`}

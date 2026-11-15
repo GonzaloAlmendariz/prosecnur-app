@@ -916,7 +916,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
                       const selected = asset.uid === config?.asset_uid;
                       const choosing = pendingAssetUid === asset.uid || (localBusy === "config" && selected);
                       return (
-                        <button
+                        <button data-estilo-propio
                           key={asset.uid}
                           type="button"
                           className={`mon-field-occurrences-asset ${selected ? "is-selected" : ""}`}
@@ -1791,7 +1791,7 @@ function OccurrenceUmpListRow({
       : "Pendiente de sincronizacion";
   const resultColor = row.dominant_outcome ? occurrenceOutcomeColor(row.dominant_outcome.key) : "var(--occurrence-status-color)";
   return (
-    <button type="button" className={`mon-field-occurrences-ump-row is-${row.status} ${missingWithAdvance ? "is-advance-missing" : ""} ${hasReplacementFamily ? "is-replacement-family" : ""} ${selected ? "is-selected" : ""}`} onClick={onSelect} role="option" aria-selected={selected}>
+    <button data-estilo-propio type="button" className={`mon-field-occurrences-ump-row is-${row.status} ${missingWithAdvance ? "is-advance-missing" : ""} ${hasReplacementFamily ? "is-replacement-family" : ""} ${selected ? "is-selected" : ""}`} onClick={onSelect} role="option" aria-selected={selected}>
       <div className="mon-field-occurrences-ump-row-main">
         <div className="mon-field-occurrences-ump-identity">
           <span>{title}</span>

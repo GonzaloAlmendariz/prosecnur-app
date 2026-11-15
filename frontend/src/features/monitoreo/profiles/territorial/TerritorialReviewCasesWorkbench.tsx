@@ -304,7 +304,7 @@ function TerritorialReviewCasesWorkbenchImpl({
                               </td>
                               <td>
                                 <div className="mon-territorial-review-actions">
-                                  <button
+                                  <button data-estilo-propio
                                     type="button"
                                     className="mon-territorial-review-action is-duration"
                                     disabled={!row.responseId}
@@ -313,7 +313,7 @@ function TerritorialReviewCasesWorkbenchImpl({
                                     <Clock size={13} />
                                     <span>Tiempo</span>
                                   </button>
-                                  <button
+                                  <button data-estilo-propio
                                     type="button"
                                     className="mon-territorial-review-action is-gps"
                                     disabled={!row.responseId}

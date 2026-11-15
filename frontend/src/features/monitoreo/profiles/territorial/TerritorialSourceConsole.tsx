@@ -1565,7 +1565,7 @@ function TerritorialSourceConsoleImpl({
                       );
                     }
                     return (
-                    <button
+                    <button data-estilo-propio
                       key={rowKey}
                       type="button"
                       className={`mon-territorial-reconciliation-row mon-territorial-reconciliation-code-row is-${tone}${recommendationId ? " is-recommended" : ""}${isSelected ? " is-selected" : ""}`}
@@ -1658,7 +1658,7 @@ function TerritorialSourceConsoleImpl({
                       );
                     }
                     return (
-                    <button
+                    <button data-estilo-propio
                       key={rowKey}
                       type="button"
                       className={`mon-territorial-reconciliation-row mon-territorial-reconciliation-ump-row is-${tone}${recommendationId ? " is-recommended" : ""}${isSelected ? " is-selected" : ""}`}

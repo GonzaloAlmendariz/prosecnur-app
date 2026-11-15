@@ -120,7 +120,7 @@ function CuotasTabImpl({
         titulo="Cuota por distrito"
         tituloId="mon-mod-distrito"
       >
-        <div className="mon-mod-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Cuota por distrito, con desplazamiento">
+        <div className="mon-mod-tabla-marco" data-qa-geometry-capacity="owned">
           <table className="mon-mod-tabla">
             <thead>
               <tr>
@@ -147,6 +147,11 @@ function CuotasTabImpl({
             </tfoot>
           </table>
         </div>
+        {modelo.metaDelEstudio != null && modelo.metaDelEstudio !== modelo.total.total ? (
+          <p className="mon-mod-aviso" role="status">
+            La suma de los distritos ({fmt(modelo.total.total)}) no cuadra con la meta del estudio ({fmt(modelo.metaDelEstudio)}).
+          </p>
+        ) : null}
         <p className="mon-mod-base" title="Cada uno suma la meta del distrito por separado">Sexo y edad, marginales</p>
       </BloqueDeMonitoreo>
     </section>

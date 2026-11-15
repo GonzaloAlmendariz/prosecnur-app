@@ -438,51 +438,73 @@
 
 /* Modelo › Cuotas: arriba la definición y las reglas lado a lado; abajo la
  * cuota por distrito a todo el ancho, con sus filas repartiendo el alto
- * (§2a, 1: sin hueco al pie de ninguna columna). */
-@media (min-width: 1181px) {
-  .mon-mod.mon-mod-cuotas {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .mon-mod-cuotas > .mon-mod-izquierda {
-    display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: stretch;
-    overflow: visible;
-  }
-
-  .mon-mod-cuotas .mon-mod-tabla {
-    height: 100%;
-  }
+ * (§2a, 1: sin hueco al pie de ninguna columna).
+ * M8 (checklist de zonas, 2026-11-15): a 1366 la tabla desplazaba por dentro
+ * y enseñaba 4 de 6 distritos sin su Total; a 1024 la columna izquierda y la
+ * tabla desplazaban cada una y la tabla escondía columnas. Ahora, en todos los
+ * anchos, la tabla mide al menos su contenido (todas las filas y el Total) y
+ * el único dueño del desplazamiento es la pestaña. */
+.mon-mod.mon-mod-cuotas {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: max-content minmax(max-content, 1fr);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pulso-border-strong) transparent;
 }
 
-/* Reglas en Cuotas (ronda 2): a 1440 comparten fila con las variables y
- * dejaban 145 px vacíos al pie. Cada regla es su tarjeta y las dos se reparten
- * el alto, con la pregunta arriba y el valor debajo. */
-@media (min-width: 1181px) {
-  .mon-mod-cuotas .mon-mod-reglas {
-    flex: 1 1 auto;
-    grid-auto-rows: minmax(0, 1fr);
-    gap: var(--pulso-space-3);
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-  }
+.mon-mod-cuotas > .mon-mod-izquierda {
+  min-height: max-content;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: stretch;
+  overflow: visible;
+}
 
-  .mon-mod-cuotas .mon-mod-reglas div {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: var(--pulso-space-2);
-    padding: var(--pulso-space-3) var(--pulso-space-4);
-    border: 1px solid var(--pulso-border);
-    border-radius: 10px;
-  }
+.mon-mod-cuotas .mon-mod-tabla-marco {
+  max-height: none;
+  overflow: visible;
+}
 
-  .mon-mod-cuotas .mon-mod-reglas div:first-child {
-    border-top: 1px solid var(--pulso-border);
-  }
+.mon-mod-cuotas .mon-mod-tabla {
+  height: 100%;
+}
+
+.mon-mod-aviso {
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-warn-border);
+  border-radius: 10px;
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reglas en Cuotas (ronda 2): comparten fila con las variables y dejaban
+ * 145 px vacíos al pie. Cada regla es su tarjeta y las dos se reparten el
+ * alto, con la pregunta arriba y el valor debajo; desde M8, en todos los anchos. */
+.mon-mod-cuotas .mon-mod-reglas {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+.mon-mod-cuotas .mon-mod-reglas div {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+}
+
+.mon-mod-cuotas .mon-mod-reglas div:first-child {
+  border-top: 1px solid var(--pulso-border);
 }
 
 /* Metas (ronda 2): «Cómo se arma la muestra» mide lo que trae; el alto que

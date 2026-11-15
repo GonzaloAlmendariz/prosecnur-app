@@ -66,7 +66,7 @@ export function SelectorDeFase({
         <span className="mon-ter-fase-lista" role="menu" id={listaId} aria-label="Fase del modo">
           <span className="mon-ter-fase-titulo" aria-hidden="true">Fase del modo</span>
           {opciones.map((item) => (
-            <button
+            <button data-estilo-propio
               key={item.fase}
               type="button"
               role="menuitemradio"

@@ -24,6 +24,8 @@ export type ModeloCuotas = {
   conOtra: number;
   distritos: FilaDeCuota[];
   total: FilaDeCuota;
+  /** Meta del estudio (`advance$meta`), para comprobar que el Total cuadra; `null` si el corte no la trae. */
+  metaDelEstudio: number | null;
   reglas: { sexoFlexible: boolean | null; edadFlexible: boolean | null };
 };
 
@@ -79,6 +81,8 @@ export function construirCuotas(
   }).sort((a, b) => a.distrito.localeCompare(b.distrito, "es"));
 
   const deficits = ((avance ?? reports)?.operational_adjustments?.deficits ?? []) as unknown as Array<Record<string, unknown>>;
+  const metaCruda = (avance ?? reports)?.advance?.meta;
+  const metaDelEstudio = metaCruda == null || !Number.isFinite(Number(metaCruda)) ? null : Math.round(Number(metaCruda));
 
   return {
     disponible: Boolean(cuota?.configured) && plantilla.length > 0,
@@ -93,6 +97,7 @@ export function construirCuotas(
       metas: plantilla.map((_, indice) => distritos.reduce((suma, fila) => suma + (fila.metas[indice] ?? 0), 0)),
       total: distritos.reduce((suma, fila) => suma + fila.total, 0),
     },
+    metaDelEstudio,
     reglas: { sexoFlexible: bandera(deficits, "sex_flexible"), edadFlexible: bandera(deficits, "age_flexible") },
   };
 }

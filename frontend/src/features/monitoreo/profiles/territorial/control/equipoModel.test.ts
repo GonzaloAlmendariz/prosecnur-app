@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { construirEquipo } from "./equipoModel";
+import { casosEnObservacion } from "./bandejaModel";
 
 const CONSULTAS = {
   production_annulments: {
@@ -11,9 +12,12 @@ const CONSULTAS = {
   },
   internal_queries: {
     review_cases: [
-      { id: "1", type: "gps", pulso_code: "P198", ump: "UMP 145" },
-      { id: "2", type: "gps", pulso_code: "p198", ump: "145" },
-      { id: "3", type: "duration", pulso_code: "P198", ump: "UMP 12" },
+      { id: "1", type: "gps", response_id: "r1", motivo: "gps_lejos", pulso_code: "P198", ump: "UMP 145" },
+      { id: "2", type: "gps", response_id: "r2", motivo: "gps_sin_gps", pulso_code: "p198", ump: "145" },
+      { id: "3", type: "duration", response_id: "r3", motivo: "duracion_corta", pulso_code: "P198", ump: "UMP 12" },
+      // La misma respuesta con otra señal (motor anterior) y una UMP iniciada incompleta: ninguna es un caso más.
+      { id: "4", type: "duration", response_id: "r1", motivo: "duracion_corta", pulso_code: "P198", ump: "UMP 145" },
+      { id: "5", type: "ump", response_id: "", pulso_code: "P198", ump: "UMP 20" },
     ],
   },
 } as unknown as MonitoreoTerritorialDashboard;
@@ -56,14 +60,26 @@ describe("Control › Equipo", () => {
     expect(p198.porDia).toEqual([2, 0, 0]);
   });
 
-  it("lo que está en bandeja, por señal y por UMP", () => {
-    expect(p198.enBandeja).toBe(3);
-    expect(p198.senales).toEqual([{ tipo: "gps", rotulo: "GPS fuera de su manzana", casos: 2 }, { tipo: "duration", rotulo: "Duración corta", casos: 1 }]);
+  // M14 del checklist de zonas (2026-11-15): Equipo decía "En bandeja" contando filas de la bandeja (una respuesta
+  // con dos señales valía dos y las UMP iniciadas incompletas entraban). Ahora cuenta los casos en observación con
+  // la regla de la bandeja: cada respuesta una vez, por su motivo principal, sin las UMP.
+  it("los casos en observación del código con la regla de la bandeja, por motivo principal y por UMP", () => {
+    expect(p198.enObservacion).toBe(3);
+    expect(p198.senales).toEqual([
+      { tipo: "gps-lejos", rotulo: "GPS a más de 300 m", casos: 1 },
+      { tipo: "sin-gps", rotulo: "Sin GPS", casos: 1 },
+      { tipo: "corta", rotulo: "Duración de 2 a 5 min", casos: 1 },
+    ]);
     expect(p198.umpsConSenal).toEqual([{ ump: "145", casos: 2 }, { ump: "12", casos: 1 }]);
+  });
+
+  it("la suma por código es la cifra de la bandeja cuando todos los casos tienen código", () => {
+    const total = modelo.filas.reduce((suma, fila) => suma + (fila.enObservacion ?? 0), 0);
+    expect(total).toBe(casosEnObservacion(CONSULTAS));
   });
 
   it("sin auditoría ni bandeja, las señales quedan sin dato y no en cero", () => {
     const sin = construirEquipo({ production_annulments: CONSULTAS.production_annulments } as MonitoreoTerritorialDashboard, null);
-    expect(sin.filas[0]).toMatchObject({ gpsObservado: null, cortas: null, porDia: null, enBandeja: null });
+    expect(sin.filas[0]).toMatchObject({ gpsObservado: null, cortas: null, porDia: null, enObservacion: null });
   });
 });

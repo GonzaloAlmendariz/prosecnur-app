@@ -37,7 +37,7 @@ export function JornadaDeFormularios({
           const rotulo = `Caso ${marca.caso.orden}, ${hora(marca.inicio)}${marca.ancho != null ? `, ${fmt(Math.round(marca.ancho / 60))} min` : ""}: ${ROTULO_DE_ESTADO_DE_CASO[marca.caso.estado]}`;
           return (
             <li key={marca.caso.id}>
-              <button
+              <button data-estilo-propio
                 type="button"
                 className={`mon-ump-marca is-${marca.caso.estado}${marca.ancho == null ? " sin-duracion" : ""}`}
                 style={{ marginLeft: posicion(marca.inicio), width: ancho }}

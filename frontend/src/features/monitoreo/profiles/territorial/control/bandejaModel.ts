@@ -120,8 +120,11 @@ export function casosEnObservacion(consultas: MonitoreoTerritorialDashboard | nu
   return casosUnicos(crudos).length;
 }
 
-/** Una fila por respuesta, la de motivo más grave; sin las UMP enteras. */
-function casosUnicos(crudos: readonly TerritorialInternalReviewCase[]): TerritorialInternalReviewCase[] {
+/**
+ * Una fila por respuesta, la de motivo más grave; sin las UMP enteras. Es la
+ * regla de "Casos en observación": la usan la bandeja, la insignia y Equipo.
+ */
+export function casosUnicos(crudos: readonly TerritorialInternalReviewCase[]): TerritorialInternalReviewCase[] {
   const conMotivo = crudos
     .map((caso) => ({ caso, motivo: motivoDe(caso) }))
     .filter((item): item is { caso: TerritorialInternalReviewCase; motivo: MotivoDeBandeja } => item.motivo != null && item.motivo !== "ump");

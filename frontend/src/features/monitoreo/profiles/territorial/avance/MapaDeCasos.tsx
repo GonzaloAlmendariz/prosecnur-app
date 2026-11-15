@@ -135,7 +135,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
         <footer className="mon-mapa-pie">
           <span className="mon-mc-capas" role="group" aria-label="Mostrar u ocultar casos por estado">
             {(["cuenta", "observacion", "no-cuenta"] as const).map((estado) => (
-              <button key={estado} type="button" aria-pressed={!ocultos.has(estado)} className={`mon-mc-capa is-${estado}`} onClick={() => alternar(estado)}>
+              <button data-estilo-propio key={estado} type="button" aria-pressed={!ocultos.has(estado)} className={`mon-mc-capa is-${estado}`} onClick={() => alternar(estado)}>
                 <i aria-hidden="true" />{ROTULO[estado]}<b>{fmt(datos.conGps[estado])}</b>
               </button>
             ))}

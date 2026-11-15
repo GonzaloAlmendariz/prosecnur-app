@@ -146,7 +146,7 @@ function PorDia({ modelo }: { modelo: ModeloOcurrencias }) {
       tituloId="mon-ocu-dias"
     >
       <div className="mon-ocu-grafico">
-      <span className="mon-ocu-eje-titulo" aria-hidden="true">Partes por día</span>
+      <span className="mon-ocu-eje-titulo" aria-hidden="true">Intentos por día</span>
       <span className="mon-ocu-eje" aria-hidden="true">
         <b>{fmt(maximo)}</b>
         <b>{fmt(Math.round(maximo / 2))}</b>
@@ -159,7 +159,7 @@ function PorDia({ modelo }: { modelo: ModeloOcurrencias }) {
               <i className="is-intentos" style={{ height: `${(dia.intentos / maximo) * 100}%` }} />
               <i className="is-efectivas" style={{ height: `${(dia.efectivas / maximo) * 100}%` }} />
             </span>
-            <small>{dia.rotulo}</small>
+            <small>{dia.conRotulo ? <><b>{dia.dia}</b><span>{dia.mes}</span></> : null}</small>
           </li>
         ))}
       </ol>

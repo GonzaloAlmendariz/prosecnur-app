@@ -119,14 +119,14 @@ function AnulacionesTabImpl({
               {porRevertir === tarjeta.id ? (
                 <span className="mon-anu-confirmar">
                   <span className="mon-anu-base">Los casos vuelven a contar.</span>
-                  <button type="button" className="mon-anu-boton is-primario" disabled={enCurso != null} onClick={() => { void revertir(tarjeta.id); }}>
+                  <button data-estilo-propio type="button" className="mon-anu-boton is-primario" disabled={enCurso != null} onClick={() => { void revertir(tarjeta.id); }}>
                     {enCurso === tarjeta.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : null}
                     Confirmar reversión
                   </button>
-                  <button type="button" className="mon-anu-boton" onClick={() => setPorRevertir(null)}>Cancelar</button>
+                  <button data-estilo-propio type="button" className="mon-anu-boton" onClick={() => setPorRevertir(null)}>Cancelar</button>
                 </span>
               ) : (
-                <button type="button" className="mon-anu-boton" disabled={enCurso != null} onClick={() => setPorRevertir(tarjeta.id)}>Revertir</button>
+                <button data-estilo-propio type="button" className="mon-anu-boton" disabled={enCurso != null} onClick={() => setPorRevertir(tarjeta.id)}>Revertir</button>
               )}
             </li>
           ))}

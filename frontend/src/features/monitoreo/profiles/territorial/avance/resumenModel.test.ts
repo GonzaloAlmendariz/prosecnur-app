@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { construirResumen } from "./resumenModel";
+import { construirResumen, rotuloDeMotivo } from "./resumenModel";
 import { CORTE_DE_RESUMEN as CORTE } from "./fixtures/corteDeResumen";
 
 describe("Avance › Resumen", () => {
@@ -22,12 +22,15 @@ describe("Avance › Resumen", () => {
     expect([modelo.primerRegistro, modelo.ultimoRegistro, modelo.diasConCampo]).toEqual(["13/06", "16/06", 3]);
   });
 
-  it("cuenta los motivos de observación caso por caso, con rótulo", () => {
+  // M14 del checklist de zonas (2026-11-15): cada caso contaba en todos sus motivos y el título decía "(N casos)"
+  // sin decirlo. Ahora cuenta como la bandeja: una vez, por su motivo principal (el primero que publica el motor), y
+  // la lista suma los casos con motivo.
+  it("cuenta cada caso una vez, por su motivo principal, como la bandeja", () => {
     expect(modelo.motivos).toEqual([
       { clave: "gps_lejos", rotulo: "GPS a más de 300 m", casos: 2 },
-      { clave: "duracion_corta", rotulo: "Duración menor a 5 min", casos: 1 },
       { clave: "gps_sin_gps", rotulo: "Sin GPS", casos: 1 },
     ]);
+    expect(rotuloDeMotivo("duracion_corta")).toBe("Duración de 2 a 5 min");
   });
 
   it("sin las respuestas una a una no inventa el desglose", () => {

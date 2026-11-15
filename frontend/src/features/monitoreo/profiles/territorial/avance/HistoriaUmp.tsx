@@ -67,7 +67,7 @@ export function HistoriaUmp({
         <h4 id="mon-ump-historia-titulo" className="mon-ump-subtitulo">Historia de la UMP</h4>
         <span className="mon-ump-base">Meta de {fmt(meta)}</span>
         {jornada ? (
-          <button type="button" className="mon-ump-alternar" aria-pressed={cadaFormulario} onClick={() => setCadaFormulario((valor) => !valor)}>
+          <button data-estilo-propio type="button" className="mon-ump-alternar" aria-pressed={cadaFormulario} onClick={() => setCadaFormulario((valor) => !valor)}>
             Ver cada formulario
           </button>
         ) : null}
@@ -106,7 +106,7 @@ export function HistoriaUmp({
       <ol className="mon-ump-capitulos" data-qa-geometry-group="territorial-ump-capitulos" data-qa-geometry-contract="equal">
         {capitulos.map((capitulo) => (
           <li key={capitulo.numero}>
-            <button
+            <button data-estilo-propio
               type="button"
               className={`mon-ump-capitulo is-${capitulo.tipo}`}
               aria-pressed={elegido === capitulo.numero}

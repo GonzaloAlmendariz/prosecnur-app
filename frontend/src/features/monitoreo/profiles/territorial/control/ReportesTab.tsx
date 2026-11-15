@@ -75,7 +75,7 @@ function ReportesTabImpl({
               <ul className="mon-rep-baldosas">
                 {bloque.baldosas.map((baldosa) => (
                   <li key={baldosa.ump}>
-                    <button
+                    <button data-estilo-propio
                       type="button"
                       className={claseDeBaldosa(baldosa, elegida?.ump === baldosa.ump)}
                       aria-pressed={elegida?.ump === baldosa.ump}

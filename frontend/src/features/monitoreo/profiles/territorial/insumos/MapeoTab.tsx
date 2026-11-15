@@ -64,7 +64,7 @@ function MapeoTabImpl({
         titulo="Roles del formulario"
         tituloId="mon-ins-roles"
         bajada={modelo.roles ? (modelo.pendientes ? `${fmt(modelo.pendientes)} sin columna en la base` : "Todos con su columna") : undefined}
-        acciones={<button type="button" className="mon-ins-boton" onClick={onEditarMapeo}>Editar el mapeo</button>}
+        acciones={<button data-estilo-propio type="button" className="mon-ins-boton" onClick={onEditarMapeo}>Editar el mapeo</button>}
       >
         {lectura.tipo === "error" ? (
           <p className="mon-ins-base">No se pudo leer el mapeo: {lectura.mensaje}</p>
@@ -99,7 +99,7 @@ function MapeoTabImpl({
           data-qa-geometry-contract="intrinsic"
           titulo="Filtro de efectivas"
           tituloId="mon-ins-filtro"
-          acciones={<button type="button" className="mon-ins-boton" onClick={onEditarFiltro}>Editar filtro y distritos</button>}
+          acciones={<button data-estilo-propio type="button" className="mon-ins-boton" onClick={onEditarFiltro}>Editar filtro y distritos</button>}
         >
           {modelo.filtro ? (
             <>

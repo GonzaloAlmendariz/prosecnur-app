@@ -188,11 +188,11 @@ function SubsanacionesTabImpl({
                   />
                 </label>
                 <span className="mon-sub-acciones">
-                  <button type="button" className="mon-sub-boton" disabled={enCurso != null} onClick={() => { void rechazarPaquete(paquete); }}>
+                  <button data-estilo-propio type="button" className="mon-sub-boton" disabled={enCurso != null} onClick={() => { void rechazarPaquete(paquete); }}>
                     {enCurso === `rechazo:${paquete.id}` ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : null}
                     Rechazar
                   </button>
-                  <button type="button" className="mon-sub-boton is-primario" disabled={!onApply || enCurso != null} onClick={() => { void aplicar(paquete); }}>
+                  <button data-estilo-propio type="button" className="mon-sub-boton is-primario" disabled={!onApply || enCurso != null} onClick={() => { void aplicar(paquete); }}>
                     {enCurso === paquete.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : null}
                     Aplicar paquete
                   </button>
@@ -244,10 +244,10 @@ function SubsanacionesTabImpl({
                         {enCurso === entrada.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Undo2 size={14} aria-hidden="true" />}
                         Confirmar reversión
                       </PulsoButton>
-                      <button type="button" className="mon-sub-boton" onClick={() => setPorRevertir(null)}>Cancelar</button>
+                      <button data-estilo-propio type="button" className="mon-sub-boton" onClick={() => setPorRevertir(null)}>Cancelar</button>
                     </span>
                   ) : (
-                    <button type="button" className="mon-sub-boton" disabled={enCurso != null} onClick={() => setPorRevertir(entrada.id)}>Revertir</button>
+                    <button data-estilo-propio type="button" className="mon-sub-boton" disabled={enCurso != null} onClick={() => setPorRevertir(entrada.id)}>Revertir</button>
                   )
                 ) : null}
               </li>

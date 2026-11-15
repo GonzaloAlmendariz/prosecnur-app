@@ -597,7 +597,7 @@ function RouteBlockTable({
               </button>
               {expanded ? (
                 <div className="mon-territorial-route-accordion-body">
-                  <button type="button" className={`mon-territorial-route-primary-block${inspected ? " is-inspected" : ""}`} onClick={() => selectTitularBlock(key)}>
+                  <button data-estilo-propio type="button" className={`mon-territorial-route-primary-block${inspected ? " is-inspected" : ""}`} onClick={() => selectTitularBlock(key)}>
                     <span className="mon-territorial-route-badge is-titular">Titular</span>
                     <strong>{routeOperationalLabel(block)}</strong>
                     <em>{physicalBlockLabel(block)}, zona {block.zona || "S/D"}</em>
@@ -607,7 +607,7 @@ function RouteBlockTable({
                     {replacements.map((replacement) => {
                       const replacementKey = routeBlockStableKey(replacement);
                       return (
-                        <button key={replacementKey} type="button" className={`mon-territorial-route-replacement-row${replacementKey === inspectedBlockKey ? " is-inspected" : ""}`} onClick={() => inspectReplacementBlock(key, replacementKey)}>
+                        <button data-estilo-propio key={replacementKey} type="button" className={`mon-territorial-route-replacement-row${replacementKey === inspectedBlockKey ? " is-inspected" : ""}`} onClick={() => inspectReplacementBlock(key, replacementKey)}>
                           <span className="mon-territorial-route-badge is-replacement">{routeReplacementLabel(replacement)}</span>
                           <strong>{routeOperationalLabel(replacement)}</strong>
                           <em>{physicalBlockLabel(replacement)}, zona {replacement.zona || "S/D"}</em>
@@ -688,7 +688,7 @@ function RouteBlockContext({
                   const key = routeBlockStableKey(item);
                   const replacement = item.tipo_manzana === "reemplazo";
                   return (
-                    <button
+                    <button data-estilo-propio
                       key={key}
                       type="button"
                       className={`mon-territorial-route-context-family-row${key === inspectedKey ? " is-active" : ""}${replacement ? " is-replacement" : " is-titular"}`}

@@ -9,7 +9,31 @@ import { diaYMes, nombreDeDistrito, pctEntero } from "../rotulos";
 
 export type Motivo = { clave: string; rotulo: string; total: number; proporcion: number };
 export type FilaDeDistritoOcurrencias = { distrito: string; intentos: number; partes: number; efectivas: number; porCien: number[] };
-export type DiaDeOcurrencias = { rotulo: string; intentos: number; efectivas: number };
+/**
+ * Un día del gráfico. `rotulo` ("13/07") va en el tooltip; bajo la barra se
+ * escribe el día en una línea y el mes en la siguiente, solo cuando cambia, para
+ * que la fecha quepa en una columna angosta. Con muchos días se rotula uno de
+ * cada `paso` (`conRotulo`).
+ */
+export type DiaDeOcurrencias = { rotulo: string; dia: string; mes: string; conRotulo: boolean; intentos: number; efectivas: number };
+
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
+/** Días que caben rotulados uno por uno; desde ahí se rotula uno de cada `paso`. */
+const DIAS_ROTULADOS = 18;
+
+/** Día y mes del eje desde "13/07"; el mes solo en el primer día rotulado de cada mes. */
+export function rotulosDelEje(rotulos: readonly string[]): Array<{ dia: string; mes: string; conRotulo: boolean }> {
+  const paso = Math.max(1, Math.ceil(rotulos.length / DIAS_ROTULADOS));
+  let mesAnterior = "";
+  return rotulos.map((rotulo, indice) => {
+    const [dia = rotulo, mesNumero = ""] = rotulo.split("/");
+    const conRotulo = indice % paso === 0;
+    const mes = MESES_CORTOS[Number(mesNumero) - 1] ?? "";
+    const nuevoMes = conRotulo && mes !== mesAnterior;
+    if (nuevoMes) mesAnterior = mes;
+    return { dia, mes: nuevoMes ? mes : "", conRotulo };
+  });
+}
 export type TramoDeTasa = { rotulo: string; umps: number };
 
 export type ModeloOcurrencias = {
@@ -72,9 +96,11 @@ export function construirOcurrencias(reports: MonitoreoTerritorialDashboard | nu
     };
   }).sort((a, b) => a.distrito.localeCompare(b.distrito, "es"));
 
-  const dias: DiaDeOcurrencias[] = [...(tablero?.by_day ?? [])]
+  const diasCrudos = [...(tablero?.by_day ?? [])]
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .map((dia) => ({ rotulo: diaYMes(dia.date) || String(dia.date_label ?? dia.date), intentos: Math.round(n(dia.intentos)), efectivas: Math.round(n(dia.efectivas)) }));
+  const eje = rotulosDelEje(diasCrudos.map((dia) => dia.rotulo));
+  const dias: DiaDeOcurrencias[] = diasCrudos.map((dia, indice) => ({ ...dia, ...eje[indice] }));
 
   const conParte = (tablero?.by_ump ?? []).filter((item) => (item.has_report ?? n(item.reportes) > 0) && n(item.intentos) > 0);
   const tasasPorUmp = conParte.map((item) => (n(item.efectivas) / n(item.intentos)) * 100);

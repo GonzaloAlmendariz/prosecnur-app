@@ -161,7 +161,7 @@ function Motivos({ modelo, onSenales }: { modelo: ModeloResumen; onSenales: () =
       marco="kit"
       className="mon-res-panel"
       aria-labelledby="mon-res-motivos-titulo"
-      titulo={<>Motivos de observación ({fmt(enObservacion)} {enObservacion === 1 ? "caso" : "casos"})</>}
+      titulo={<>Motivo principal de observación ({fmt(enObservacion)} {enObservacion === 1 ? "caso" : "casos"})</>}
       tituloId="mon-res-motivos-titulo"
     >
       {modelo.motivos === null ? (

@@ -59,7 +59,7 @@ function ConexionesTabImpl({
             titulo="Sin formulario de Kobo para la fase Campo"
             descripcion="Conecta el formulario de Kobo de la fase para leer sus respuestas."
             accion={
-              <button type="button" className="mon-ins-boton is-primario" onClick={onAdministrar}>Conectar Kobo</button>
+              <button data-estilo-propio type="button" className="mon-ins-boton is-primario" onClick={onAdministrar}>Conectar Kobo</button>
             }
           />
         </div>

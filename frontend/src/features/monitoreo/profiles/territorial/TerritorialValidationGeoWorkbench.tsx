@@ -1659,7 +1659,7 @@ function TerritorialGeoCaseList({
                             gpsTrace,
                           ].filter(Boolean).join(", ");
                           return (
-                            <button
+                            <button data-estilo-propio
                               type="button"
                               key={`${group.key}-${row.response_id || row.row_index || index}`}
                               ref={focused ? focusedCaseRef : undefined}
