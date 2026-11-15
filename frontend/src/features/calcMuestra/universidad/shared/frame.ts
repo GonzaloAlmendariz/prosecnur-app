@@ -240,7 +240,7 @@ export function decidirConsistenciaMarco(
   const pending: MarcoConsistenciaDecision = {
     status: "pending",
     title: "Construye el marco para validar la consistencia.",
-    hint: "Completa Datos → Fuentes y Datos → Variables, construye el marco y vuelve aquí antes de continuar a Diseño.",
+    hint: "Completa Datos → Fuentes y Datos → Variables, construye el marco y vuelve aquí antes de pasar a la sección Marco.",
     evidence: {},
     showRelationEvidence: false,
   };
@@ -275,48 +275,48 @@ export function decidirConsistenciaMarco(
       return result(
         "working",
         "La conciliación no está acreditada.",
-        "El marco vigente no trae la auditoría de relación entre las dos fuentes. Reconstrúyelo antes de continuar a Diseño.",
+        "El marco vigente no trae la auditoría de relación entre las dos fuentes. Reconstrúyelo antes de pasar a la sección Marco.",
       );
     }
     if (!relation) {
       return result(
         "working",
         "La conciliación no está acreditada.",
-        "El motor no devolvió un estado reconocido para la relación entre fuentes. Reconstruye el marco antes de continuar a Diseño.",
+        "El motor no devolvió un estado reconocido para la relación entre fuentes. Reconstruye el marco antes de pasar a la sección Marco.",
       );
     }
     if (used === false) {
       return result(
         "working",
         "El catálogo no entró en la conciliación.",
-        "Datos declara dos fuentes, pero el motor no usó un catálogo de cursos-horario. Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+        "Datos declara dos fuentes, pero el motor no usó un catálogo de cursos-horario. Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
       );
     }
     if (used === true && status === "ok" && issueCount === 0) {
       return result(
         "ready",
         "Relación acreditada.",
-        "El motor validó la relación entre la base principal y el catálogo. Puedes continuar a Diseño.",
+        "El motor validó la relación entre la base principal y el catálogo. Puedes pasar a la sección Marco.",
       );
     }
     if (used === true && (status === "revisar" || (status === "ok" && issueCount > 0))) {
       return result(
         "working",
         "La relación requiere revisión.",
-        "Resuelve los hallazgos y reconstruye el marco antes de continuar a Diseño.",
+        "Resuelve los hallazgos y reconstruye el marco antes de pasar a la sección Marco.",
       );
     }
     if (used === true && status === "critico") {
       return result(
         "working",
         "La relación tiene problemas críticos.",
-        "Corrige Datos → Fuentes o Datos → Variables y reconstruye el marco antes de continuar a Diseño.",
+        "Corrige Datos → Fuentes o Datos → Variables y reconstruye el marco antes de pasar a la sección Marco.",
       );
     }
     return result(
       "working",
       "La conciliación no está acreditada.",
-      "El motor no devolvió un estado reconocido para la relación entre fuentes. Reconstruye el marco antes de continuar a Diseño.",
+      "El motor no devolvió un estado reconocido para la relación entre fuentes. Reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
 
@@ -325,7 +325,7 @@ export function decidirConsistenciaMarco(
     return result(
       "working",
       "La auditoría del marco no es reconocible.",
-      "Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+      "Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
 
@@ -333,35 +333,35 @@ export function decidirConsistenciaMarco(
     return result(
       "ready",
       "Fuente única: la conciliación entre bases no aplica.",
-      "El estudio usa una sola fuente; no hay una segunda base que conciliar. Puedes continuar a Diseño.",
+      "El estudio usa una sola fuente; no hay una segunda base que conciliar. Puedes pasar a la sección Marco.",
     );
   }
   if (!relationPresent && legacyCatalogUsed) {
     return result(
       "working",
       "El marco vigente no coincide con la configuración de fuentes.",
-      "El marco usó un catálogo separado, pero Datos declara una fuente única. Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+      "El marco usó un catálogo separado, pero Datos declara una fuente única. Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   if (!relation) {
     return result(
       "working",
       "La auditoría del marco no es reconocible.",
-      "Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+      "Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   if (used === false && issueCount > 0) {
     return result(
       "working",
       "La fuente única requiere revisión.",
-      "El motor reportó problemas en la llave de curso-horario. Revisa Datos → Variables y reconstruye el marco antes de continuar a Diseño.",
+      "El motor reportó problemas en la llave de curso-horario. Revisa Datos → Variables y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   if (legacyCatalogUsed && used !== true) {
     return result(
       "working",
       "El marco vigente no coincide con la configuración de fuentes.",
-      "El marco usó un catálogo separado, pero Datos declara una fuente única. Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+      "El marco usó un catálogo separado, pero Datos declara una fuente única. Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   if (
@@ -373,34 +373,34 @@ export function decidirConsistenciaMarco(
     return result(
       "ready",
       "Fuente única: la conciliación entre bases no aplica.",
-      "El estudio usa una sola fuente; no hay una segunda base que conciliar. Puedes continuar a Diseño.",
+      "El estudio usa una sola fuente; no hay una segunda base que conciliar. Puedes pasar a la sección Marco.",
     );
   }
   if (used === true && status === "ok") {
     return result(
       "working",
       "El marco vigente no coincide con la configuración de fuentes.",
-      "El marco usó un catálogo separado, pero Datos declara una fuente única. Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+      "El marco usó un catálogo separado, pero Datos declara una fuente única. Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   if (used === true && status === "revisar") {
     return result(
       "working",
       "El marco vigente usó un catálogo separado y requiere revisión.",
-      "Alinea Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+      "Alinea Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   if (used === true && status === "critico") {
     return result(
       "working",
       "La relación usada por el marco tiene problemas críticos.",
-      "Corrige Datos → Fuentes o Datos → Variables y reconstruye el marco antes de continuar a Diseño.",
+      "Corrige Datos → Fuentes o Datos → Variables y reconstruye el marco antes de pasar a la sección Marco.",
     );
   }
   return result(
     "working",
     "La auditoría del marco no es reconocible.",
-    "Revisa Datos → Fuentes y reconstruye el marco antes de continuar a Diseño.",
+    "Revisa Datos → Fuentes y reconstruye el marco antes de pasar a la sección Marco.",
   );
 }
 

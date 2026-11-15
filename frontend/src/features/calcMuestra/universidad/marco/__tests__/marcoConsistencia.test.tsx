@@ -104,10 +104,11 @@ describe("MarcoConsistenciaTab", () => {
     expect(html).toContain("Solo 62.0 % de los cursos-horario de la base principal empatan con el catálogo.");
     expect(html).toContain("mayúsculas, tildes o códigos");
     expect(html).toContain("La relación requiere revisión.");
-    expect(html).toContain("antes de continuar a Diseño");
+    expect(html).toContain("antes de pasar a la sección Marco");
     expect(html).not.toContain("cmv2-marco-venn");
     expect(html).not.toContain("no hay catálogo que validar");
     expect(html).not.toContain("antes del sorteo");
+    expect(html).not.toContain("Diseño");
     expect(html).not.toContain("aceptable");
   });
 
@@ -127,7 +128,7 @@ describe("MarcoConsistenciaTab", () => {
   it("con dos bases y audit ausente no finge fuente única", () => {
     const html = renderConsistencia("dos_bases", aulasStateConAudit());
     expect(html).toContain("La conciliación no está acreditada.");
-    expect(html).toContain("antes de continuar a Diseño");
+    expect(html).toContain("antes de pasar a la sección Marco");
     expect(html).not.toContain("Una sola base");
     expect(html).not.toContain("Fuente única");
     expect(html).not.toContain("Relación acreditada.");
@@ -140,13 +141,13 @@ describe("MarcoConsistenciaTab", () => {
       issues: [],
     }));
     expect(html).toContain("El catálogo no entró en la conciliación.");
-    expect(html).toContain("antes de continuar a Diseño");
+    expect(html).toContain("antes de pasar a la sección Marco");
     expect(html).not.toContain("Una sola base");
     expect(html).not.toContain("Fuente única");
     expect(html).not.toContain("Relación acreditada.");
   });
 
-  it("con dos bases y status ok acredita la relación para Diseño", () => {
+  it("con dos bases y status ok acredita la relación para Marco", () => {
     const html = renderConsistencia("dos_bases", aulasStateConAudit({
       used: true,
       status: "ok",
@@ -158,7 +159,7 @@ describe("MarcoConsistenciaTab", () => {
       issues: [],
     }));
     expect(html).toContain("Relación acreditada.");
-    expect(html).toContain("El motor validó la relación entre la base principal y el catálogo. Puedes continuar a Diseño.");
+    expect(html).toContain("El motor validó la relación entre la base principal y el catálogo. Puedes pasar a la sección Marco.");
     expect(html).not.toContain("aceptable");
   });
 
@@ -175,7 +176,7 @@ describe("MarcoConsistenciaTab", () => {
     expect(html).toContain("cmv2-medidor");
     expect(html).toContain("cmv2-medidor-valor");
     expect(html).toContain("La relación requiere revisión.");
-    expect(html).toContain("antes de continuar a Diseño");
+    expect(html).toContain("antes de pasar a la sección Marco");
     expect(html).not.toContain("Relación acreditada.");
     expect(html).not.toContain("70%");
     expect(html).not.toContain("90%");
@@ -230,6 +231,7 @@ describe("MarcoConsistenciaTab", () => {
     expect(html).not.toContain("Definición →");
     expect(html).not.toContain("No bloquea");
     expect(html).not.toContain("antes del sorteo");
+    expect(html).not.toContain("Diseño");
     expect(html).not.toContain("aceptable");
   });
 
