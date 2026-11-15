@@ -53,12 +53,12 @@ test_that("sin marco declarado: se dice que se sorteó sobre todo el marco 2017"
   m <- reporte_mt_marco_modelo(list(marco = NULL), territorios = list(list(ubigeo = "150101", distrito = "Lima")))
   expect_false(m$declarado)
   expect_match(m$frase_general, "todo el marco de manzanas del Censo 2017")
-  expect_identical(m$estado$`Decisión de cobertura`, "Sorteado sobre todo el marco 2017")
+  expect_identical(m$estado$`Decisión de cobertura`, "Seleccionada sobre todo el marco 2017")
   expect_null(m$areas)
   # Una muestra con el objeto pero legacy (`declarado = FALSE`) también.
   legacy <- reporte_mt_marco_modelo(list(marco = list(criterios = list(declarado = FALSE), por_distrito = .u16_filas())))
   expect_false(legacy$declarado)
-  expect_true(all(legacy$estado$`Decisión de cobertura` == "Sorteado sobre todo el marco 2017"))
+  expect_true(all(legacy$estado$`Decisión de cobertura` == "Seleccionada sobre todo el marco 2017"))
 })
 
 test_that("con marco declarado y sin decisión: % por área y por mínimo sobre la población del distrito; frase del ADR 0115 §4", {
@@ -327,7 +327,7 @@ test_that("config modificada después del sorteo: el informe describe la muestra
   expect_true(ins$config_cambio)
   expect_identical(ins$decision_cobertura$vigente, 4L)
   m <- reporte_mt_marco_modelo(ins)
-  expect_identical(m$aviso_config, "La configuración del marco elegible cambió después del sorteo; este informe describe la muestra sorteada.")
+  expect_identical(m$aviso_config, "La configuración del marco elegible cambió después de la selección aleatoria; este informe describe la muestra seleccionada.")
   expect_match(m$frases_distrito[1], "al menos 3 viviendas")
   expect_match(m$estado$`Decisión de cobertura`[1], "^Decisión registrada")
 })
@@ -350,13 +350,13 @@ test_that("tres estados sin marco: sin sorteo, sorteo previo al marco elegible y
   sin <- .u16_sesion(cr, list())
   expect_identical(sin$estado_muestra, "sin_sorteo")
   m <- reporte_mt_marco_modelo(sin, terr)
-  expect_match(m$frase_general, "Todavía no hay una muestra sorteada")
+  expect_match(m$frase_general, "Todavía no hay una muestra seleccionada")
   expect_null(m$estado)
   previo <- .u16_sesion(cr, list(blocks = list(list(id_manzana = "M1", ubigeo = "150101", entrevistas = 5))))
   expect_identical(previo$estado_muestra, "previo_al_marco")
   mp <- reporte_mt_marco_modelo(previo, terr)
   expect_match(mp$frase_general, "antes de que se declarara el marco elegible")
-  expect_identical(mp$estado$`Decisión de cobertura`, "Sorteado sobre todo el marco 2017")
+  expect_identical(mp$estado$`Decisión de cobertura`, "Seleccionada sobre todo el marco 2017")
   legacy <- .u16_sesion(list(declarado = FALSE), list(blocks = list(list(id_manzana = "M1", ubigeo = "150101", entrevistas = 5))))
   expect_identical(legacy$estado_muestra, "sin_criterios")
   expect_match(reporte_mt_marco_modelo(legacy, terr)$frase_general, "sin criterios de elegibilidad declarados")
@@ -421,7 +421,7 @@ test_that("NSE: se publica si el marco recalculado reproduce la muestra; si camb
   hash <- .u16_sesion_nse(filas, hash_marco = "hash-del-sorteo")
   expect_true(hash$nse_marco_cambio)
   expect_null(hash$nse_por_distrito)
-  expect_match(reporte_mt_marco_modelo(hash)$nota_nse, "cambiaron después del sorteo")
+  expect_match(reporte_mt_marco_modelo(hash)$nota_nse, "cambiaron después de la selección aleatoria")
   # Candado: mismo archivo, pero los conteos no se reproducen (p. ej. cambió la cartografía).
   otra <- filas; otra[[1]]$excluida_minimo$poblacion <- 39
   cand <- .u16_sesion_nse(otra)
@@ -483,11 +483,11 @@ test_that("A2: un plan sobre rutas sorteadas con otros supuestos muestra los de 
   plan <- hojas_ruta_plan_campo(bloques, list(), puntos = data.frame(id_manzana = "M1", lon = -77, lat = -12))
   q <- reporte_mt_plan_modelo(cfg, NULL, plan, muestra = list(rutas = 1, entrevistas = 5, k = 5, visitas = c(7, 7), respuesta = 0.9, ocupacion = 0.8))
   expect_match(q$plan$aviso_supuestos, "supuestos distintos")
-  expect_identical(q$plan$supuestos_plan$`Rutas sorteadas`, c("90 %", "80 %", "5", "7"))
+  expect_identical(q$plan$supuestos_plan$`Rutas seleccionadas`, c("90 %", "80 %", "5", "7"))
   expect_identical(q$plan$supuestos_plan$`Configuración actual`, c("50 %", "80 %", "5", "13"))
   igual <- reporte_mt_plan_modelo(cfg, NULL, plan, muestra = list(k = 5, visitas = c(13, 13), respuesta = 0.5, ocupacion = 0.8))
   expect_null(igual$plan$supuestos_plan)
-  expect_match(q$plan$resumen$Concepto[3], "Visitas esperadas de las rutas sorteadas")
+  expect_match(q$plan$resumen$Concepto[3], "Visitas esperadas de las rutas seleccionadas")
 })
 
 test_that("supuestos del margen: nominal por cuotas y, con ICC, el traslado declarado", {
@@ -525,7 +525,7 @@ test_that("F33: el informe no contradice al estudio (v1, N por distrito, sin sal
   expect_false(any(grepl("se integra en la fórmula", d$nota_tecnica)))
   # (c) sin salto: ni salto ni «todas las viviendas».
   expect_match(d$decisiones$Valor[5], "^Sin salto: se visitan las viviendas una tras otra")
-  expect_false(grepl("sorteada|todas las viviendas", d$decisiones$Valor[5]))
+  expect_false(grepl("seleccionada|todas las viviendas", d$decisiones$Valor[5]))
   # Salto manual de 1 también es sin salto.
   cfg$route_jump_mode <- "manual"; cfg$route_jump_manual <- 1L
   expect_match(reporte_mt_diseno_modelo(cfg, ssp)$decisiones$Valor[5], "^Sin salto")
@@ -536,7 +536,7 @@ test_that("F33: sin v1, N calculado y salto 3 queda como antes; total fijado con
   cfg$sample_size_mode <- "calculator"; cfg$route_jump_mode <- "manual"; cfg$route_jump_manual <- 3L
   d <- reporte_mt_diseno_modelo(cfg, list(n_used = 400), muestra = list(rutas = 50, entrevistas = 400))
   expect_null(d$aviso_sorteo_v1)
-  expect_match(d$decisiones$`Justificación`[1], "^Las manzanas se sortean con probabilidad conocida")
+  expect_match(d$decisiones$`Justificación`[1], "^Las manzanas se seleccionan con probabilidad conocida")
   expect_identical(d$parametros$Valor[d$parametros$`Parámetro` == "Reparto entre distritos"], "Proporcional a la población")
   expect_match(d$decisiones$Valor[5], "fijo de 3 viviendas")
   expect_match(d$tamano, "redondeado hacia arriba")
@@ -558,7 +558,7 @@ test_that("F33: los avisos v1 se leen de la muestra, y si no se pueden calcular 
   expect_true(av2$fallo)
   d <- reporte_mt_diseno_modelo(.u16_config("legado", 1), NULL, muestra = list(rutas = 1, entrevistas = 8, avisos_v1 = av2$avisos, avisos_v1_fallo = av2$fallo))
   expect_match(d$aviso_sorteo_v1, "No se pudo comprobar")
-  expect_false(grepl("^Las manzanas se sortean con probabilidad conocida;", d$decisiones$`Justificación`[1]))
+  expect_false(grepl("^Las manzanas se seleccionan con probabilidad conocida;", d$decisiones$`Justificación`[1]))
 })
 
 test_that("F34: la estratificación y la selección dicen cómo se sorteó la muestra, no la config vigente", {
@@ -583,7 +583,7 @@ test_that("F34: la estratificación y la selección dicen cómo se sorteó la mu
   # v2 con cuotas por zona (de la muestra).
   vz <- modelo(m(HOJAS_RUTA_ALGORITMO_SORTEO, row_var = "zona"))
   expect_match(fila(vz, "Estratificación")$Valor, "cuotas por zona")
-  expect_match(fila(vz, "Estratificación")$`Justificación`, "se resuelven por sorteo")
+  expect_match(fila(vz, "Estratificación")$`Justificación`, "se resuelven por selección aleatoria")
   # La muestra manda sobre la config vigente.
   c_tope <- cfg; c_tope$sampling_method <- "pps_tope"
   t1 <- modelo(m(HOJAS_RUTA_ALGORITMO_SORTEO_TOPE, metodo = "pps_tope"), cfg)  # sorteada con tope, config pasada a pps

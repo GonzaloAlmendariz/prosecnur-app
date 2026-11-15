@@ -2,7 +2,8 @@
 # `stop_api`, resúmenes y frases de la memoria de cálculo) dicen "selección
 # aleatoria" o "seleccionar", nunca "sorteo" ni "sortear" (CLAUDE.md, Redacción).
 #
-# Se recorre el AST de cada `hojas_ruta_*.R` y `router_hojas_ruta*.R` y se miran
+# Se recorre el AST de cada `hojas_ruta_*.R`, `router_hojas_ruta*.R` y
+# `reporte_muestra_territorial*.R` (la memoria de cálculo territorial) y se miran
 # solo las constantes de texto: los comentarios y el roxygen no son tokens
 # STR_CONST, y los nombres de función o de archivo son SYMBOL. Un identificador
 # guardado como texto (`"sorteo"`, `"no_sorteada"`, `"algoritmo_sorteo"`) no
@@ -25,7 +26,8 @@
   dir_r <- testthat::test_path("..", "..", "R")
   sort(c(
     list.files(dir_r, pattern = "^hojas_ruta_.*\\.R$", full.names = TRUE),
-    list.files(dir_r, pattern = "^router_hojas_ruta.*\\.R$", full.names = TRUE)
+    list.files(dir_r, pattern = "^router_hojas_ruta.*\\.R$", full.names = TRUE),
+    list.files(dir_r, pattern = "^reporte_muestra_territorial.*\\.R$", full.names = TRUE)
   ))
 }
 
@@ -34,6 +36,12 @@ test_that("ningún texto visible de Hojas de ruta dice sorteo ni sortear (Z19)",
   expect_gt(length(archivos), 20L)
   hallazgos <- .hr_textos_con_sorteo(archivos)
   expect_identical(hallazgos, character(0), info = paste(hallazgos, collapse = "\n"))
+})
+
+test_that("el centinela recorre también la memoria de cálculo territorial (Z19)", {
+  nombres <- basename(.hr_archivos_hojas_ruta())
+  expect_true(all(c("reporte_muestra_territorial.R", "reporte_muestra_territorial_marco.R",
+                    "reporte_muestra_territorial_estrato.R") %in% nombres))
 })
 
 test_that("el centinela detecta una frase con sorteo y deja pasar identificadores y comentarios", {

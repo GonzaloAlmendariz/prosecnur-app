@@ -31,8 +31,8 @@
       "Toda ciudad visitada recibe al menos %d rutas. Entra con certeza la ciudad cuyo reparto proporcional a su población alcanza ese mínimo,",
       "y siempre Lima Metropolitana y Callao, con su reparto proporcional: %s."), minimo, lista_forzosas),
     if (length(texto_grupos)) paste0(
-      "Las demás ciudades se agrupan por macrorregión y en cada grupo se sortean, con probabilidad proporcional a su tamaño, tantas ciudades como veces cabe el mínimo en las rutas del grupo; ",
-      "cada ciudad sorteada recibe la parte que le toca de las rutas del grupo y representa a las no sorteadas: ",
+      "Las demás ciudades se agrupan por macrorregión y en cada grupo se seleccionan, con probabilidad proporcional a su tamaño, tantas ciudades como veces cabe el mínimo en las rutas del grupo; ",
+      "cada ciudad seleccionada recibe la parte que le toca de las rutas del grupo y representa a las no seleccionadas: ",
       paste(texto_grupos, collapse = "; "), ".") else NULL,
     .reporte_mt_frase_distritos(em) %||% paste(
       "Dentro de cada ciudad, las rutas se reparten entre distritos en proporción a la medida de tamaño de sus manzanas del marco elegible,",

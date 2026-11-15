@@ -28,7 +28,7 @@
 .REPORTE_MT_MESES <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
                        "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 
-.REPORTE_MT_SORTEADO_TODO <- "Sorteado sobre todo el marco 2017"
+.REPORTE_MT_SORTEADO_TODO <- "Seleccionada sobre todo el marco 2017"
 
 .reporte_mt_num <- function(x, defecto = 0) {
   v <- suppressWarnings(as.numeric(if (is.null(x) || !length(x)) NA else x[[1]]))
@@ -246,7 +246,7 @@
 .HOJAS_RUTA_CODIGOS_SIN_PROBABILIDAD <- c("W_SAMPLE_DRAWN_WITH_V1", "W_ZONE_QUOTA_EXCLUDES_ZONES")
 .reporte_mt_avisos_v1 <- function(sample) {
   con_aviso <- tryCatch(hojas_ruta_sorteo_aviso_v1(sample), error = function(e) {
-    message("[reporte-decisional] no se pudo comprobar el reparto del sorteo: ", conditionMessage(e))
+    message("[reporte-decisional] no se pudo comprobar el reparto de la selección aleatoria: ", conditionMessage(e))
     NULL
   })
   if (is.null(con_aviso)) return(list(avisos = list(), fallo = TRUE))
@@ -359,16 +359,16 @@ reporte_mt_marco_modelo <- function(insumos = list(), territorios = list()) {
 
   if (identical(estado_muestra, "sin_sorteo")) {
     return(.reporte_mt_marco_vacio(estado_muestra,
-      "Todavía no hay una muestra sorteada. La cobertura del marco elegible se informa cuando se sortean las manzanas."))
+      "Todavía no hay una muestra seleccionada. La cobertura del marco elegible se informa cuando se seleccionan las manzanas."))
   }
   if (identical(estado_muestra, "previo_al_marco")) {
     return(.reporte_mt_marco_vacio(estado_muestra,
-      "La muestra se sorteó antes de que se declarara el marco elegible: se sorteó sobre todo el marco de manzanas del Censo 2017 de los distritos del estudio. Los criterios de elegibilidad que la configuración declara hoy no se aplicaron a esta muestra; para aplicarlos hay que volver a sortear.",
+      "La muestra se seleccionó antes de que se declarara el marco elegible: se seleccionó sobre todo el marco de manzanas del Censo 2017 de los distritos del estudio. Los criterios de elegibilidad que la configuración declara hoy no se aplicaron a esta muestra; para aplicarlos hay que volver a seleccionar la muestra.",
       tabla_todo()))
   }
   if (!identical(estado_muestra, "declarado")) {
     return(.reporte_mt_marco_vacio("sin_criterios",
-      "La muestra se sorteó sobre todo el marco de manzanas del Censo 2017 de los distritos del estudio, sin criterios de elegibilidad declarados: no se excluyeron manzanas por número de viviendas ni por área.",
+      "La muestra se seleccionó sobre todo el marco de manzanas del Censo 2017 de los distritos del estudio, sin criterios de elegibilidad declarados: no se excluyeron manzanas por número de viviendas ni por área.",
       tabla_todo()))
   }
 
@@ -416,7 +416,7 @@ reporte_mt_marco_modelo <- function(insumos = list(), territorios = list()) {
 
   frases <- vapply(ubigeos, function(u) {
     f <- fila_de(u)
-    if (is.null(f)) return(sprintf("%s: sorteado sobre todo el marco 2017.", nombre(u)))
+    if (is.null(f)) return(sprintf("%s: seleccionada sobre todo el marco 2017.", nombre(u)))
     areas_u <- if (is.null(areas_de)) NULL else (areas_de[[u]] %||% character(0))
     sprintf("%s. %s", nombre(u), .reporte_mt_frase_marco(criterios, f, n_areas, areas_u, varios))
   }, character(1), USE.NAMES = FALSE)
@@ -488,7 +488,7 @@ reporte_mt_marco_modelo <- function(insumos = list(), territorios = list()) {
   nota_nse <- if (!hay_exclusion) {
     "El marco elegible no excluyó población por área ni por mínimo de viviendas; no hay perfil de lo excluido que comparar."
   } else if (is.null(nse) && isTRUE(insumos$nse_marco_cambio)) {
-    "El perfil socioeconómico de lo excluido no se publica: el marco de manzanas INEI o su cartografía cambiaron después del sorteo y ya no reproducen los conteos de esta muestra."
+    "El perfil socioeconómico de lo excluido no se publica: el marco de manzanas INEI o su cartografía cambiaron después de la selección aleatoria y ya no reproducen los conteos de esta muestra."
   } else if (is.null(nse) && isTRUE(insumos$nse_fallo)) {
     "El perfil socioeconómico de lo excluido no pudo calcularse al generar este informe."
   } else if (is.null(nse)) {
@@ -513,11 +513,11 @@ reporte_mt_marco_modelo <- function(insumos = list(), territorios = list()) {
     estado_muestra = "declarado",
     declarado = TRUE,
     frase_general = sprintf(
-      "El sorteo se hizo sobre el marco elegible: las manzanas del Censo 2017 de los distritos del estudio %s%s. La cobertura se mide en población 2017 del distrito: los porcentajes de exclusión por área y por mínimo de viviendas comparten ese denominador. Un distrito cuya población excluida en total (por área más por mínimo) llega al 10 %% exige una decisión registrada antes de emitir las hojas de campo: redefinir la población objetivo o aceptar la pérdida con justificación.",
+      "La selección aleatoria se hizo sobre el marco elegible: las manzanas del Censo 2017 de los distritos del estudio %s%s. La cobertura se mide en población 2017 del distrito: los porcentajes de exclusión por área y por mínimo de viviendas comparten ese denominador. Un distrito cuya población excluida en total (por área más por mínimo) llega al 10 %% exige una decisión registrada antes de emitir las hojas de campo: redefinir la población objetivo o aceptar la pérdida con justificación.",
       if (m > 0L) sprintf("con al menos %d %s", m, if (m == 1L) "vivienda registrada" else "viviendas registradas") else "sin mínimo de viviendas",
       if (n_areas) sprintf(", fuera de %d %s", n_areas, if (n_areas == 1L) "área excluida" else "áreas excluidas") else ""
     ),
-    aviso_config = if (isTRUE(insumos$config_cambio)) "La configuración del marco elegible cambió después del sorteo; este informe describe la muestra sorteada." else NULL,
+    aviso_config = if (isTRUE(insumos$config_cambio)) "La configuración del marco elegible cambió después de la selección aleatoria; este informe describe la muestra seleccionada." else NULL,
     frases_distrito = frases,
     cobertura = cobertura,
     estado = estado,
@@ -584,18 +584,18 @@ reporte_mt_marco_modelo <- function(insumos = list(), territorios = list()) {
     else "Las manzanas con más viviendas tienen mayor probabilidad de selección, lo que compensa el número fijo de entrevistas por ruta."
   if (v1) {
     return(list(
-      estrato = "Distrito y zona", estrato_j = "Las rutas de cada distrito se repartieron entre sus zonas y se sortearon dentro de cada zona.",
+      estrato = "Distrito y zona", estrato_j = "Las rutas de cada distrito se repartieron entre sus zonas y se seleccionaron dentro de cada zona.",
       seleccion = paste(sel, "dentro de cada zona"), seleccion_j = sel_j))
   }
   if (por_zona) {
     return(list(
       estrato = "Distrito y zona (cuotas por zona)",
-      estrato_j = "Las rutas de cada distrito se reparten entre sus zonas en proporción a la población de cada zona; las fracciones de ruta se resuelven por sorteo, de modo que toda zona con población tiene posibilidad de recibir ruta. El sorteo de manzanas se hace dentro de cada zona.",
+      estrato_j = "Las rutas de cada distrito se reparten entre sus zonas en proporción a la población de cada zona; las fracciones de ruta se resuelven por selección aleatoria, de modo que toda zona con población tiene posibilidad de recibir ruta. La selección aleatoria de manzanas se hace dentro de cada zona.",
       seleccion = paste(sel, "dentro de cada zona"), seleccion_j = sel_j))
   }
   list(
     estrato = "Distrito (lista ordenada por zona)",
-    estrato_j = sprintf("Un solo sorteo sistemático por distrito, sobre la lista de manzanas ordenada por zona: en promedio, las rutas se distribuyen entre las zonas en proporción a su tamaño, y %s tiene posibilidad de selección.",
+    estrato_j = sprintf("Una sola selección sistemática por distrito, sobre la lista de manzanas ordenada por zona: en promedio, las rutas se distribuyen entre las zonas en proporción a su tamaño, y %s tiene posibilidad de selección.",
                         if (igual) "toda manzana elegible" else "toda manzana con viviendas"),
     seleccion = paste(sel, "dentro del distrito"), seleccion_j = sel_j)
 }
@@ -648,15 +648,15 @@ reporte_mt_diseno_modelo <- function(config, sample_size_preview = NULL, decisio
       est$estrato,
       est$seleccion,
       if (sin_salto) "Sin salto: se visitan las viviendas una tras otra, desde la esquina de inicio y en el sentido de la ficha, hasta completar la ruta"
-      else if (salto_auto) "Salto sistemático sobre las visitas esperadas, desde una vivienda de inicio sorteada"
-      else sprintf("Salto sistemático fijo de %d viviendas, desde una vivienda de inicio sorteada", salto_manual),
+      else if (salto_auto) "Salto sistemático sobre las visitas esperadas, desde una vivienda de inicio seleccionada al azar"
+      else sprintf("Salto sistemático fijo de %d viviendas, desde una vivienda de inicio seleccionada al azar", salto_manual),
       "Cuotas de totales por sexo y por edad, sin cruces",
       if (reemplazos > 0L) sprintf("%d %s de reemplazo por titular", reemplazos, if (reemplazos == 1L) "manzana" else "manzanas") else "Sin manzanas de reemplazo"
     ),
     `Justificación` = c(
-      if (length(v1)) "El diseño sortea las manzanas con probabilidad conocida, pero en esta muestra una parte de las viviendas del marco elegible quedó sin posibilidad de selección (ver la limitación de cobertura de esta sección); la selección de personas por cuotas no tiene probabilidad conocida, por lo que el margen de error es nominal."
-      else if (v1_fallo) "El diseño sortea las manzanas con probabilidad conocida; no se pudo comprobar si el sorteo de esta muestra dejó viviendas sin posibilidad de selección. La selección de personas por cuotas no tiene probabilidad conocida, por lo que el margen de error es nominal."
-      else "Las manzanas se sortean con probabilidad conocida; la selección de personas por cuotas no tiene probabilidad conocida, por lo que el margen de error es nominal.",
+      if (length(v1)) "El diseño selecciona las manzanas con probabilidad conocida, pero en esta muestra una parte de las viviendas del marco elegible quedó sin posibilidad de selección (ver la limitación de cobertura de esta sección); la selección de personas por cuotas no tiene probabilidad conocida, por lo que el margen de error es nominal."
+      else if (v1_fallo) "El diseño selecciona las manzanas con probabilidad conocida; no se pudo comprobar si la selección aleatoria de esta muestra dejó viviendas sin posibilidad de selección. La selección de personas por cuotas no tiene probabilidad conocida, por lo que el margen de error es nominal."
+      else "Las manzanas se seleccionan con probabilidad conocida; la selección de personas por cuotas no tiene probabilidad conocida, por lo que el margen de error es nominal.",
       "El marco INEI provee la ubicación y el conteo de viviendas de cada manzana.",
       est$estrato_j,
       est$seleccion_j,
@@ -665,7 +665,7 @@ reporte_mt_diseno_modelo <- function(config, sample_size_preview = NULL, decisio
       if (!is.null(muestra) && identical(muestra$cuotas_repartidas, FALSE))
         "En esta muestra las hojas piden la misma cuota en todas las rutas (la mitad de hombres y de mujeres y la misma distribución de edad), de modo que la suma de las rutas no reproduce la cuota de cada distrito; las cuotas deben repartirse por distrito antes de imprimir las hojas."
       else "Cada ruta completa sus totales por sexo y por edad según la cuota de su distrito.",
-      "Si una ruta no puede trabajarse, se reemplaza por otra manzana sorteada del mismo distrito."
+      "Si una ruta no puede trabajarse, se reemplaza por otra manzana seleccionada del mismo distrito."
     ),
     check.names = FALSE, stringsAsFactors = FALSE
   )
@@ -719,7 +719,7 @@ reporte_mt_diseno_modelo <- function(config, sample_size_preview = NULL, decisio
   # A1: la muestra sorteada debe sumar el n del cálculo.
   aviso_tamano <- if (!is.null(n_total) && !is.null(muestra$entrevistas) &&
                       abs(.reporte_mt_num(muestra$entrevistas) - .reporte_mt_num(n_total)) > 0.5) {
-    sprintf("La muestra sorteada no coincide con este tamaño: tiene %s rutas titulares que suman %s entrevistas, frente a las %s del cálculo. El tamaño o la muestra deben actualizarse antes de ir a campo.",
+    sprintf("La muestra seleccionada no coincide con este tamaño: tiene %s rutas titulares que suman %s entrevistas, frente a las %s del cálculo. El tamaño o la muestra deben actualizarse antes de ir a campo.",
             .reporte_mt_int(muestra$rutas), .reporte_mt_int(muestra$entrevistas), .reporte_mt_int(n_total))
   } else NULL
   filas <- Filter(is.list, sp$district_rows %||% list())
@@ -759,7 +759,7 @@ reporte_mt_diseno_modelo <- function(config, sample_size_preview = NULL, decisio
     if (n_externo) sprintf("El tamaño se fijó de antemano; el efecto de diseño%s intervienen sólo en el margen nominal.", if (fpc) " y la corrección por población finita" else "")
     else sprintf("El efecto de diseño se integra en la fórmula del tamaño%s.", if (fpc) ", junto con la corrección por población finita" else "; no se aplica corrección por población finita"),
     rp[["frase"]],
-    if (!is.null(base25)) sprintf("La población con que se calcula el tamaño y se reparten las entrevistas entre distritos son los adultos urbanos estimados para 2025, según %s: población censada 2025 × u17 × a17, donde u17 es la fracción del distrito que en 2017 se encontraba en manzanas del marco y a17 la proporción de personas de 18 años a más en 2017. Ambas fracciones son supuestos. Las manzanas se sortean sobre el marco 2017.", as.character(base25$fuente %||% "CPV 2025")[1]) else NULL,
+    if (!is.null(base25)) sprintf("La población con que se calcula el tamaño y se reparten las entrevistas entre distritos son los adultos urbanos estimados para 2025, según %s: población censada 2025 × u17 × a17, donde u17 es la fracción del distrito que en 2017 se encontraba en manzanas del marco y a17 la proporción de personas de 18 años a más en 2017. Ambas fracciones son supuestos. Las manzanas se seleccionan sobre el marco 2017.", as.character(base25$fuente %||% "CPV 2025")[1]) else NULL,
     .reporte_mt_frase_estrato(sp$estrato_muestral),
     if (desproporcion) "Las entrevistas no se reparten entre distritos en proporción a su población: para estimar el total, los resultados deben ponderarse por el peso de cada distrito en la población. El margen nominal del total no incluye el efecto de esa ponderación." else NULL,
     sprintf("Las cuotas por sexo y por edad de cada distrito salen de %s y se aplican en campo como totales, sin cruces entre sexo y edad.",
@@ -768,9 +768,9 @@ reporte_mt_diseno_modelo <- function(config, sample_size_preview = NULL, decisio
   )
   aviso_sorteo_v1 <- if (length(v1)) {
     detalle <- paste(vapply(v1, function(a) sprintf("%s, %s %%", a$distrito, format(round(a$pct, 1), nsmall = 1)), character(1)), collapse = "; ")
-    sprintf("**Limitación de cobertura.** Al repartir las rutas de cada distrito entre sus zonas, el sorteo de esta muestra dejó zonas sin ninguna ruta, cuyas viviendas no tenían posibilidad de ser seleccionadas. Porcentaje de las viviendas del marco elegible de cada distrito en esa situación: %s. Los resultados no pueden generalizarse a esas viviendas y, si difieren de las incluidas, las estimaciones del distrito y del total pueden estar sesgadas.", detalle)
+    sprintf("**Limitación de cobertura.** Al repartir las rutas de cada distrito entre sus zonas, la selección aleatoria de esta muestra dejó zonas sin ninguna ruta, cuyas viviendas no tenían posibilidad de ser seleccionadas. Porcentaje de las viviendas del marco elegible de cada distrito en esa situación: %s. Los resultados no pueden generalizarse a esas viviendas y, si difieren de las incluidas, las estimaciones del distrito y del total pueden estar sesgadas.", detalle)
   } else if (v1_fallo) {
-    "No se pudo comprobar si el sorteo de esta muestra dejó viviendas del marco elegible sin posibilidad de selección."
+    "No se pudo comprobar si la selección aleatoria de esta muestra dejó viviendas del marco elegible sin posibilidad de selección."
   } else NULL
   list(decisiones = decisiones, aviso_sorteo_v1 = aviso_sorteo_v1, parametros = parametros, formula_intro = formula_intro, formula = formula,
        tamano = tamano, aviso_tamano = aviso_tamano, por_distrito = por_distrito,
@@ -890,7 +890,7 @@ reporte_mt_plan_modelo <- function(config, sample_size_preview = NULL, plan_camp
     su <- hojas_ruta_plan_campo_supuestos(plan_campo$supuestos %||% list())
     costo_declarado <- (su$costo_por_entrevista + su$costo_por_jornada + su$costo_por_km) > 0
     resumen <- data.frame(
-      Concepto = c("Rutas", "Entrevistas", "Visitas esperadas de las rutas sorteadas", "Encuestadores", "Visitas por jornada",
+      Concepto = c("Rutas", "Entrevistas", "Visitas esperadas de las rutas seleccionadas", "Encuestadores", "Visitas por jornada",
                    "Jornadas-encuestador equivalentes", "Días de campo", "Recorrido estimado entre rutas",
                    if (costo_declarado) "Costo estimado"),
       Valor = c(.reporte_mt_int(res$rutas), .reporte_mt_int(res$entrevistas), .reporte_mt_int(res$visitas),
@@ -923,11 +923,11 @@ reporte_mt_plan_modelo <- function(config, sample_size_preview = NULL, plan_camp
       if (difiere) {
         supuestos_plan <- data.frame(
           Supuesto = c("Tasa de respuesta (r)", "Ocupación y elegibilidad (e)", "Entrevistas por ruta (k)", "Visitas esperadas por ruta"),
-          `Rutas sorteadas` = c(if (is.null(r_m)) "No registrada" else .reporte_mt_pct(r_m, 0L), if (is.null(e_m)) "No registrada" else .reporte_mt_pct(e_m, 0L), txt_k, txt_v),
+          `Rutas seleccionadas` = c(if (is.null(r_m)) "No registrada" else .reporte_mt_pct(r_m, 0L), if (is.null(e_m)) "No registrada" else .reporte_mt_pct(e_m, 0L), txt_k, txt_v),
           `Configuración actual` = c(.reporte_mt_pct(r, 0L), .reporte_mt_pct(e, 0L), as.character(k), as.character(v)),
           check.names = FALSE, stringsAsFactors = FALSE
         )
-        aviso_supuestos <- "Las rutas sorteadas se dimensionaron con supuestos distintos de los de la configuración actual. El plan de campo usa las visitas esperadas de las rutas sorteadas:"
+        aviso_supuestos <- "Las rutas seleccionadas se dimensionaron con supuestos distintos de los de la configuración actual. El plan de campo usa las visitas esperadas de las rutas seleccionadas:"
       }
     }
     plan <- list(
