@@ -12,7 +12,7 @@ import { envioVigente } from "./envioVigente";
 import { HREF_CAMPANA_TERRITORIAL } from "./SalidasPanel";
 
 /**
- * «Entrega» de un estudio por cuotas (ADR 0125 §2). No hay sorteo de manzanas: lo que Hojas deja definido son
+ * "Entrega" de un estudio por cuotas (ADR 0125 §2). No hay sorteo de manzanas: lo que Hojas deja definido son
  * las zonas (hoy los distritos) con su N y su cuota por sexo y edad, y eso es lo que se envía. Material arma con
  * ello la hoja de conteo por zona y el Excel encuestador ↔ zona; Monitoreo lee las metas por celda.
  */

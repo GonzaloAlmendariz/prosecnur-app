@@ -10,9 +10,9 @@ import { useAbrirAjustes } from "../useAjustesDiseno";
 type Props = { config: HojasRutaIntegratedConfig; listoParaSortear: boolean; deshabilitado: boolean; onIrASortear: () => void };
 
 /**
- * Grupo 6 de «Ajustes del diseño», Sorteo de manzanas (M5): método, medida de tamaño y semilla, mudados del
+ * Grupo 6 de "Ajustes del diseño", Sorteo de manzanas (M5): método, medida de tamaño y semilla, mudados del
  * inspector de Manzanas. Escriben el borrador del sorteo (`sorteoBorrador`), que se aplica AL SORTEAR: el
- * sorteo es una decisión y sigue siendo el botón de Manzanas, no el «Aplicar» de esta ventana.
+ * sorteo es una decisión y sigue siendo el botón de Manzanas, no el "Aplicar" de esta ventana.
  */
 export function GrupoSorteo({ config, listoParaSortear, deshabilitado: ed, onIrASortear }: Props) {
   const { sorteoBorrador, setSorteoBorrador } = useLienzoHojasRuta();

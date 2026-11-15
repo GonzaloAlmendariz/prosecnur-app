@@ -1,6 +1,6 @@
 /**
  * Borrador de distritos de Territorio (ADR 0114 §2). El borrador es lo que el
- * usuario va eligiendo; «Confirmar selección» lo vuelve `integrated_config.territorios`
+ * usuario va eligiendo; "Confirmar selección" lo vuelve `integrated_config.territorios`
  * y el backend invalida población, tamaño, cuotas y muestra. Funciones puras.
  */
 

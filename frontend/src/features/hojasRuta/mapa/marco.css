@@ -41,7 +41,7 @@
   }
 }
 
-/* «Enviar / Reenviar a Material» con un verde fino del módulo de Material de
+/* "Enviar / Reenviar a Material" con un verde fino del módulo de Material de
  * campo (Gonzalo, 3/11): la acción lleva la muestra a ese módulo y se nombra
  * con su color y su mochila. Es la única acción de la barra. */
 .hojas-ruta-commandbar > .pulso-command-bar-zone[data-zone="acciones"] > .pulso-button--secondary:not(.hr-avisos-boton) {

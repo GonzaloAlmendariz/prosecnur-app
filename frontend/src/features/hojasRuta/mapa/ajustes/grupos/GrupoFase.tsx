@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Grupo 8 de «Ajustes del diseño», Fase y piloto (M6): la regla del piloto para el campo real (la arma la
+ * Grupo 8 de "Ajustes del diseño", Fase y piloto (M6): la regla del piloto para el campo real (la arma la
  * página con ReglaPiloto, que guarda por su cuenta). La fase misma se mira y se crea desde la barra.
  */
 export function GrupoFase({ fase, reglaPiloto }: { fase: string; reglaPiloto: ReactNode }) {

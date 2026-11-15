@@ -8,9 +8,9 @@ import { useLienzoHojasRuta } from "../../store";
 type Props = { config: HojasRutaIntegratedConfig; viviendas: number; manzanas: number; deshabilitado: boolean; onIrASortear: () => void };
 
 /**
- * Grupo 7 de «Ajustes del diseño», Recorrido y reemplazos (M6): esquina inicial, salto entre viviendas y
+ * Grupo 7 de "Ajustes del diseño", Recorrido y reemplazos (M6): esquina inicial, salto entre viviendas y
  * reemplazos por titular, mudados del inspector de Manzanas. Escriben el borrador del sorteo y se aplican al
- * sortear. El salto automático se muestra en contenedor formal, no como texto con «=».
+ * sortear. El salto automático se muestra en contenedor formal, no como texto con "=".
  */
 export function GrupoRecorrido({ config, viviendas, manzanas, deshabilitado: ed, onIrASortear }: Props) {
   const { sorteoBorrador, setSorteoBorrador } = useLienzoHojasRuta();

@@ -1,6 +1,6 @@
 import { formatoConteo } from "../../../../lib/formatoNumero";
 
-/** El alcance del estudio para la barra: dos ciudades con coma (una ya lleva «y»: «Lima y Callao, Arequipa»); más, la primera y cuántas siguen. */
+/** El alcance del estudio para la barra: dos ciudades con coma (una ya lleva "y": "Lima y Callao, Arequipa"); más, la primera y cuántas siguen. */
 export function alcanceEstudio(ciudades: readonly string[], distritos: number): string {
   if (!ciudades.length) return distritos ? `${formatoConteo(distritos)} distritos` : "Por elegir";
   if (ciudades.length > 2) return `${ciudades[0]} y ${ciudades.length - 1} ciudades más`;

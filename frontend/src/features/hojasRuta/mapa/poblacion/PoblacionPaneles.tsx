@@ -149,7 +149,7 @@ export function PoblacionEstructura({ rangosConfig, config, matriz, bloqueado }:
           <p key={p.texto} className="hr-mapa-aviso">{p.texto}</p>
         ))}
         {/* Cada rango: su tono, su edad y lo que pesa en la población objetivo,
-            escrito y dibujado (Gonzalo, 3/11: «a esta columna le falta formato»). */}
+            escrito y dibujado (Gonzalo, 3/11: "a esta columna le falta formato"). */}
         <div className="hr-rangos" role="table" aria-label="Rangos de edad y su población objetivo">
           <div className="hr-rangos-cabeza" role="row">
             <span role="columnheader">Edad</span>
@@ -251,7 +251,7 @@ export function PoblacionInspector({ config, rangosConfig, matriz, poblacionDist
         </div>
         <p className="hr-mapa-fuente">
           <Info size={14} aria-hidden />
-          <span>Edad simple oficial INEI 2017 (C5P41 × sexo) por distrito.</span>
+          <span>Población por edad simple y sexo de cada distrito, Censo INEI 2017.</span>
         </p>
         {matriz.vigente ? <AvisosDelMotor avisos={avisos} /> : null}
         <h3 className="hr-mapa-subtitulo">Matriz</h3>
@@ -261,7 +261,7 @@ export function PoblacionInspector({ config, rangosConfig, matriz, poblacionDist
           </PulsoButton>
         ) : null}
         {matriz.vigente && sexo && !cambiaron ? <PiramidePoblacion filas={matriz.filas} rangos={rangosConfig} /> : null}
-        {/* Sexo, qué se exige y los rangos se editan en «Ajustes del diseño» (M4). El acceso va al pie del panel, como
+        {/* Sexo, qué se exige y los rangos se editan en "Ajustes del diseño" (M4). El acceso va al pie del panel, como
             en Muestra y Manzanas: estaba en la columna izquierda y era la única sección que lo ponía ahí (H29). */}
         <AccesoAjustes grupo="cuotas" titulo="Cuotas y edades" valor={resumenGrupo("cuotas", config)} />
         {cambiaron || !matriz.vigente ? (

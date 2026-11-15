@@ -39,7 +39,7 @@ export function accionDeObservacion(tipo: TipoObservacion, minimoMarco: number |
 
 /**
  * Las acciones de varios grupos, sin repetir el mismo consejo: el segundo grupo con el mismo arreglo
- * conserva sólo el enlace (las tarjetas de «no alcanzan» repetían dos veces el mismo párrafo).
+ * conserva sólo el enlace (las tarjetas de "no alcanzan" repetían dos veces el mismo párrafo).
  */
 export function accionesSinRepetir(tipos: readonly TipoObservacion[], minimoMarco: number | null, metodo?: SamplingMethod): Array<AccionObservacion | null> {
   const dichas = new Set<string>();

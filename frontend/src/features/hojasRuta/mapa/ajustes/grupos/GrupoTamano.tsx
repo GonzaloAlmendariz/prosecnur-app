@@ -26,7 +26,7 @@ type Props = {
 };
 
 /**
- * Grupo 1 de «Ajustes del diseño», Tamaño y precisión (M2a): los controles que vivían en el inspector de
+ * Grupo 1 de "Ajustes del diseño", Tamaño y precisión (M2a): los controles que vivían en el inspector de
  * Muestra, mudados tal cual. Escriben el MISMO borrador (`muestraBorrador`) que se aplica con el mismo
  * guardar de la página: ningún control cambia de semántica (C5).
  */
@@ -64,7 +64,7 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
         )}
 
         <SelectorK n={config.sample_size_mode === "external_total" ? config.n_objetivo : r.nUsado} k={ruta} deshabilitado={ed} onCambio={(entrevistas_por_manzana) => cambiar({ entrevistas_por_manzana })} />
-        {/* Fórmulas y derivados en contenedor formal, no como texto con «=» (maqueta aprobada). */}
+        {/* Fórmulas y derivados en contenedor formal, no como texto con "=" (maqueta aprobada). */}
         <dl className="hr-ajustes-formula" aria-label="Encuestas, rutas y precisión">
           <div><dt>Encuestas</dt><dd>{fmt(r.nUsado)}</dd></div>
           <div><dt>Rutas de {ruta}</dt><dd>{r.multiploDeRuta ? fmt(r.nUsado / ruta) : <small>N no múltiplo de {ruta}</small>}</dd></div>

@@ -17,7 +17,7 @@ import { muestraV1 } from "../manzanas/sorteoV1";
 import { useProjectModules } from "../../../project/ProjectModulesContext";
 
 /**
- * «Entrega» de Selección (ADR 0118 §2, F3), en el sideover direccionable `?panel=salidas`
+ * "Entrega" de Selección (ADR 0118 §2, F3), en el sideover direccionable `?panel=salidas`
  * (conserva su id: está declarado y lo recorre el QA). Hojas de ruta diseña y Material de
  * campo produce: aquí sólo se envía la muestra (una foto con huella), se ve si quedó
  * desactualizada, se enlaza la campaña territorial y viven lo que es del diseño —el
@@ -118,7 +118,7 @@ export function SalidasPanel({ salidas, envio: envioDelEstado, onCambio, fase = 
           <h3>Envío a Material de campo</h3>
           {estado === "nunca" ? (
             <p className="hr-mapa-nota">
-              La muestra todavía no se envió. Al enviarla, Material de campo recibe una foto de las {muestra ? fmt(muestra.blocks.length) : "—"} titulares y sus reemplazos, y desde ahí se generan las fichas, las hojas de zona, el paquete y el plan por encuestador.
+              La muestra todavía no se envió. Al enviarla, Material de campo recibe una foto de las {muestra ? `${fmt(muestra.blocks.length)} ` : ""}titulares y sus reemplazos, y desde ahí se generan las fichas, las hojas de zona, el paquete y el plan por encuestador.
             </p>
           ) : (
             <div className="hr-entrega-estado">

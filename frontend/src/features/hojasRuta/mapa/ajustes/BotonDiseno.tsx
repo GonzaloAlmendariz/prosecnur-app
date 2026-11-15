@@ -13,9 +13,9 @@ export function cambiosSinAplicar(b: { rangos: unknown; cortes: unknown; muestra
 }
 
 /**
- * El resumen del botón: «1,200, 8 por ruta, por provincia» (sin punto medio: contrato de Hojas de ruta). Sin
+ * El resumen del botón: "1,200, 8 por ruta, por provincia" (sin punto medio: contrato de Hojas de ruta). Sin
  * distritos elegidos no hay diseño que resumir: la configuración trae valores por defecto y la n sale de un
- * cálculo sin territorio («6, 6 por ruta» en un estudio recién abierto, revisión del 7 nov 2026).
+ * cálculo sin territorio ("6, 6 por ruta" en un estudio recién abierto, revisión del 7 nov 2026).
  */
 export function resumenDiseno(config: HojasRutaIntegratedConfig, n: number | null, distritos: number): string {
   if (!distritos) return "Por definir";
@@ -24,8 +24,8 @@ export function resumenDiseno(config: HojasRutaIntegratedConfig, n: number | nul
 }
 
 /**
- * Botón «Diseño» de la barra (maqueta aprobada, lámina 0): resume el diseño vigente, avisa los cambios sin
- * aplicar y abre «Ajustes del diseño» (también con el atajo Mod + coma). En barra angosta se compacta a ícono, N y punto.
+ * Botón "Diseño" de la barra (maqueta aprobada, lámina 0): resume el diseño vigente, avisa los cambios sin
+ * aplicar y abre "Ajustes del diseño" (también con el atajo Mod + coma). En barra angosta se compacta a ícono, N y punto.
  */
 export function BotonDiseno({ config, n, distritos, compacto }: { config: HojasRutaIntegratedConfig | null; n: number | null; distritos: number; compacto: boolean }) {
   const { abrir, abierto } = useAbrirAjustes();

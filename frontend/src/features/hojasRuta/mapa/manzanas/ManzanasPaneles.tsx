@@ -96,11 +96,11 @@ type InspectorProps = {
   listoParaSortear: boolean;
   /** El bloque del marco elegible (ADR 0115): tercer paso, después de Método y Carga, como numera el artefacto aprobado (B56). */
   marcoElegible?: ReactNode;
-  /** «¿Se parece al marco?» (B38): NSE del marco frente al de la muestra. */
+  /** "¿Se parece al marco?" (B38): NSE del marco frente al de la muestra. */
   parecido?: ReactNode;
   /** P2: en Campo real con piloto, si el sorteo evita sus titulares. Último paso, tras Reemplazos. */
   reglaPiloto?: ReactNode;
-  /** Campo real con corrida piloto: la regla del piloto se edita en «Ajustes del diseño», grupo Fase y piloto. */
+  /** Campo real con corrida piloto: la regla del piloto se edita en "Ajustes del diseño", grupo Fase y piloto. */
   conPiloto?: boolean;
   bloqueado: boolean;
   guardando: boolean;
@@ -166,7 +166,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
         {muestra ? parecido : null}
         {!listoParaSortear ? <p className="hr-mapa-aviso">Primero calcula el tamaño en Muestra: el sorteo reparte ese N en rutas de {ruta} entrevistas.</p> : null}
 
-        {/* Método, medida, semilla y marco elegible se editan en «Ajustes del diseño» (M5); el sorteo, que es la
+        {/* Método, medida, semilla y marco elegible se editan en "Ajustes del diseño" (M5); el sorteo, que es la
             decisión, sigue aquí abajo. */}
         <AccesoAjustes grupo="sorteo" titulo="Sorteo de manzanas" valor={resumenGrupo("sorteo", config)} />
         <AccesoAjustes grupo="marco" titulo="Marco elegible" valor={resumenGrupo("marco", config)} />
@@ -194,7 +194,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
           Deshacer
         </PulsoButton>
         <PulsoButton variant="primary" disabled={ed || !listoParaSortear || (vigente && !v1) || confirmando} onClick={pedirSorteo}>
-          {/* Deshabilitado sin decir por qué parecía roto: con el sorteo vigente y sin cambios lo dice (como «Matriz al día»). */}
+          {/* Deshabilitado sin decir por qué parecía roto: con el sorteo vigente y sin cambios lo dice (como "Matriz al día"). */}
           {guardando ? "Sorteando…" : vigente && !v1 ? "Sorteo al día" : muestra ? "Sortear de nuevo" : "Sortear manzanas"}
         </PulsoButton>
       </footer>
@@ -252,7 +252,7 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
   const masUmp = Math.max(1, ...filas.map(([, f]) => f.titulares));
   // La leyenda declara sólo los niveles que aparecen en alguna barra.
   const nivelesVistos = ORDEN_NSE.filter((k) => filas.some(([u]) => (nsePorDistrito?.get(u)?.[k] ?? 0) > 0));
-  // Con huella en los dos lados, «en uso» es la misma muestra; si no, la misma semilla, método y tamaño.
+  // Con huella en los dos lados, "en uso" es la misma muestra; si no, la misma semilla, método y tamaño.
   const vigente = (h: HojasRutaRouteSnapshot) => Boolean(muestra) && (h.sample_fingerprint && muestra?.sample_fingerprint ? h.sample_fingerprint === muestra.sample_fingerprint : h.seed === muestra?.seed && h.method === muestra?.method && h.n_blocks === muestra?.n_blocks);
 
   return (

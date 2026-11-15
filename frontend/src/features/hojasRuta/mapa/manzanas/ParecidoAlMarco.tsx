@@ -1,7 +1,7 @@
 import { NSE, pct } from "../territorio/TerritorioGraficos";
 
 /**
- * «¿Se parece al marco?» (brecha B38): el reparto por NSE de las viviendas del marco
+ * "¿Se parece al marco?" (brecha B38): el reparto por NSE de las viviendas del marco
  * frente al de las UMP titulares sorteadas. Con un sorteo proporcional a las
  * viviendas, las dos barras deberían parecerse; una brecha grande en un nivel se
  * marca para revisar la semilla o el marco.

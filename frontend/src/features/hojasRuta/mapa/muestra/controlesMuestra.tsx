@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { formatoMargen } from "./formatoMargen";
 
-/** Controles del panel de muestra, compartidos por el inspector de Muestra y «Ajustes del diseño». */
+/** Controles del panel de muestra, compartidos por el inspector de Muestra y "Ajustes del diseño". */
 export const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(n));
 /** El margen logrado, en puntos porcentuales (Z11): la misma función que el pie de Ajustes. */
 export const pct = (m: number | null, d = 1) => formatoMargen(m, d);

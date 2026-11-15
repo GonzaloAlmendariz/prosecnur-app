@@ -9,5 +9,5 @@ export function nsePorDistrito(manzanas: readonly { ubigeo: string; nse: number 
   return out;
 }
 
-/** El orden de los tramos de la barra: de Alto a Bajo y el «sin dato» al final. */
+/** El orden de los tramos de la barra: de Alto a Bajo y el "sin dato" al final. */
 export const ORDEN_NSE = [1, 2, 3, 4, 5, 0] as const;

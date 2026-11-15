@@ -13,3 +13,14 @@ export function bordeLibreAbajo(alto: number, topesDeControles: readonly (number
   if (!topes.length) return porDefecto;
   return Math.min(porDefecto, Math.min(...topes) - AIRE_SOBRE_CONTROLES);
 }
+
+/**
+ * Z9: hasta dónde se ve el mapa, aunque haya controles encima. Con el cajón abierto, el pie (escala y zoom) queda
+ * justo sobre él: lo que está más abajo lo tapa el cajón. Un distrito cuyo punto cae entre el borde libre y este
+ * borde sigue a la vista, así que conserva su ficha corrida hacia arriba con su guía; antes desaparecía (Ate a 1024).
+ */
+export function bordeVistoAbajo(alto: number, basesDeControles: readonly (number | null | undefined)[]): number {
+  const bases = basesDeControles.filter((b): b is number => typeof b === "number" && Number.isFinite(b) && b > 0);
+  if (!bases.length) return alto;
+  return Math.min(alto, Math.max(...bases));
+}

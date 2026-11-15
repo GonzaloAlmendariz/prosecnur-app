@@ -8,7 +8,7 @@ import { KX, KY, ORIGEN_LONLAT } from "../lienzo/camara";
  * distrito a propósito: pintar manzanas exige leer las de cada distrito (unos 15 s la primera vez; Lima tiene 50).
  *
  * Como lo hacen ONS, el Banco Mundial o ColorBrewer: un mapa coropleta pinta tasas, nunca totales (un distrito
- * grande y poco poblado se veía «fuerte» sólo por su tamaño), en cinco clases, con la leyenda dando el rango de
+ * grande y poco poblado se veía "fuerte" sólo por su tamaño), en cinco clases, con la leyenda dando el rango de
  * cada una; el NSE, que tiene orden y un centro, en divergente.
  */
 export type CapaDistritos = "distritos" | "poblacion" | "viviendas" | "nse";
@@ -21,8 +21,8 @@ export const CAPAS_DISTRITOS: readonly [CapaDistritos, string][] = [
 ];
 
 /**
- * Las capas dentro de un distrito, al ver sus manzanas: por manzana no hay población, así que «Población» no se ofrece
- * (antes seguía marcada y el mapa pintaba viviendas sin decirlo). «Distritos» pasa a llamarse «Manzanas»: el mismo
+ * Las capas dentro de un distrito, al ver sus manzanas: por manzana no hay población, así que "Población" no se ofrece
+ * (antes seguía marcada y el mapa pintaba viviendas sin decirlo). "Distritos" pasa a llamarse "Manzanas": el mismo
  * valor del almacén, para que al volver a la ciudad la capa elegida siga ahí.
  */
 export const CAPAS_MANZANAS_DISTRITO: readonly [CapaDistritos, string][] = [
@@ -31,7 +31,7 @@ export const CAPAS_MANZANAS_DISTRITO: readonly [CapaDistritos, string][] = [
   ["nse", "NSE"],
 ];
 
-/** La opción marcada en el selector: dentro de un distrito, «Población» se lee como «Viviendas». */
+/** La opción marcada en el selector: dentro de un distrito, "Población" se lee como "Viviendas". */
 export function capaMarcada(capa: CapaDistritos, adentro: boolean): CapaDistritos {
   return adentro && capa === "poblacion" ? "viviendas" : capa;
 }

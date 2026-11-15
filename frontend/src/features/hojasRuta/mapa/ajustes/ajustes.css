@@ -1,4 +1,4 @@
-/* «Ajustes del diseño» (AjustesDiseno.tsx), maqueta aprobada lámina 6. Densidad pedida: tarjetas con
+/* "Ajustes del diseño" (AjustesDiseno.tsx), maqueta aprobada lámina 6. Densidad pedida: tarjetas con
    11–12 px de padding y gaps de 10 px. Velo con desenfoque, ventana que sube y contenido escalonado. */
 
 /* El marco, el velo, la cabecera y el pie los pone components/Dialog (kit): aquí sólo el interior. */
@@ -8,7 +8,7 @@
 
 /* El cuerpo del diálogo es este grid: una sola fila al alto del cuerpo, y scrollean la navegación y el
    contenido por separado (sin la fila `auto`, la fila crecía con el contenido y los últimos 44 px quedaban
-   fuera de alcance: «scroll-unreachable» del QA). */
+   fuera de alcance: "scroll-unreachable" del QA). */
 .hr-ajustes-medio { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .hr-ajustes-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-right: 1px solid var(--pulso-border); overflow: auto; }
 .hr-ajustes-nav-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; font: inherit; text-align: left; cursor: pointer; transition: background 0.18s ease; }
@@ -28,7 +28,7 @@
 .hr-ajustes-grupo-cab h3 { margin: 0; font-size: var(--pulso-type-title-size); font-weight: 700; color: var(--pulso-text); }
 .hr-ajustes-grupo-cab p { margin: 2px 0 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .hr-ajustes-vigente { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 11px 12px; border-radius: 10px; background: var(--pulso-surface-2); }
-.hr-ajustes-vigente dt { font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.hr-ajustes-vigente dt { font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .hr-ajustes-vigente dd { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
 .hr-ajustes-pendiente { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border: 1px dashed var(--pulso-border); border-radius: 10px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
 
@@ -52,7 +52,7 @@
   .hr-ajustes-cuerpo > * { animation: none; }
 }
 
-/* Botón «Diseño» de la barra (BotonDiseno.tsx, maqueta lámina 0). */
+/* Botón "Diseño" de la barra (BotonDiseno.tsx, maqueta lámina 0). */
 .hr-boton-diseno { display: inline-flex; align-items: center; gap: 10px; height: var(--pulso-chrome-control-h, 38px); padding: 0 6px 0 12px; border: 1px solid color-mix(in srgb, var(--pulso-module-routes) 35%, transparent); border-radius: 10px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font: inherit; cursor: pointer; transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease; }
 .hr-boton-diseno:hover { background: var(--pulso-surface); color: var(--pulso-module-routes); box-shadow: 0 2px 10px color-mix(in srgb, var(--pulso-module-routes) 18%, transparent); }
 .hr-boton-diseno:active { transform: scale(var(--mov-press, 0.97)); }
@@ -67,7 +67,7 @@
 /* Acceso contextual (AccesoAjustes.tsx): lo que queda en la sección cuando su configuración se muda. */
 .hr-acceso-ajustes { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 10px; background: var(--pulso-surface-2); }
 .hr-acceso-ajustes-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.hr-acceso-ajustes-texto small { font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.hr-acceso-ajustes-texto small { font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .hr-acceso-ajustes-texto b { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
 .hr-acceso-ajustes-boton { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border: 0; border-radius: 7px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font: inherit; font-size: var(--pulso-type-caption-size); font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; }
 .hr-acceso-ajustes-boton:hover { background: color-mix(in srgb, var(--pulso-module-routes) 16%, var(--pulso-surface)); color: var(--pulso-module-routes); }
@@ -76,7 +76,7 @@
 /* Bloques del interior de un grupo (GrupoTamano y los que siguen): abiertos, densos, con su título. */
 .hr-ajustes-grupo-cuerpo { display: flex; flex-direction: column; gap: 10px; }
 .hr-ajustes-bloque { display: flex; flex-direction: column; gap: 10px; padding: 11px 12px; border: 1px solid var(--pulso-border); border-radius: 10px; }
-.hr-ajustes-bloque > h4 { margin: 0; font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.hr-ajustes-bloque > h4 { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .hr-ajustes-bloque .hr-muestra-grupo { border-top: 0; padding-top: 0; }
 /* La curva del margen se dibuja a 640 de ancho en la ventana (`ancho` de MargenCurva): llena la tarjeta y
    sus rótulos quedan del tamaño del texto, sin el tope de 360 px que la dejaba en media tarjeta. */
@@ -128,5 +128,5 @@
 /* Interruptores con el tono del módulo, no el navy del kit: en la ventana conviven con segmentados y
    botones del acento y el navy se leía como de otro módulo. */
 .hr-ajustes .pulso-switch { --pulso-switch-accent: var(--pulso-module-routes); --pulso-switch-accent-ring: var(--pulso-module-routes-soft); }
-/* «Rangos de edad» viene del inspector de Población con su h2; en la ventana se titula como los demás bloques. */
-.hr-ajustes-rangos .hr-mapa-cab-titulo h2 { margin: 0; font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+/* "Rangos de edad" viene del inspector de Población con su h2; en la ventana se titula como los demás bloques. */
+.hr-ajustes-rangos .hr-mapa-cab-titulo h2 { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }

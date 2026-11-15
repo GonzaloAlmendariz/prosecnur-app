@@ -2,7 +2,7 @@ import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { formatoMargen } from "./formatoMargen";
 /**
  * P7 de la paridad con la página clásica: la recomendación de DEFF según la concentración por manzana
- * («Lectura de Prosecnur») y la guía rápida de decisión (semáforos por supuesto). Los umbrales y los
+ * ("Lectura de Prosecnur") y la guía rápida de decisión (semáforos por supuesto). Los umbrales y los
  * textos son los de la clásica (HojasRutaPage.tsx en 2c641554b^), sin cambios de criterio.
  */
 

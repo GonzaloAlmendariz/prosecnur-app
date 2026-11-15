@@ -6,7 +6,7 @@ import { formatoDecimal } from "../../../../lib/formatoNumero";
 /**
  * Comparar semillas (U13): sorteos en seco con otras semillas, sin guardar nada.
  * Todas son sorteos válidos del mismo marco; elegir una no cambia el diseño, sólo
- * evita una muestra con problemas operativos visibles. «Usar» pone la semilla en el
+ * evita una muestra con problemas operativos visibles. "Usar" pone la semilla en el
  * borrador del sorteo: sortear sigue siendo un paso explícito.
  */
 
@@ -29,7 +29,7 @@ export function CompararSemillas({ config, deshabilitado, onUsar }: { config: Ho
     <div className="hr-semillas">
       {filas ? (
         <>
-          {/* Lista y no tabla: en el ancho del inspector una tabla escondía «Usar» tras un desplazamiento lateral. */}
+          {/* Lista y no tabla: en el ancho del inspector una tabla escondía "Usar" tras un desplazamiento lateral. */}
           <ul className="hr-semillas-lista" aria-label="Comparación de semillas">
             {filas.map((f) => (
               <li key={f.semilla} data-actual={f.actual || undefined}>
@@ -39,7 +39,7 @@ export function CompararSemillas({ config, deshabilitado, onUsar }: { config: Ho
                     {f.actual ? <em>, la actual</em> : null}
                   </strong>
                   <small>
-                    <b>{f.por_revisar}</b> por revisar, NSE {pct(f.nse_distancia)} del esperado, mediana {fmt(f.mediana_viviendas)} viv., vecina a {fmt(f.cercania_km, 2)} km
+                    <b>{f.por_revisar}</b> por revisar, NSE {pct(f.nse_distancia)} del esperado, mediana de {fmt(f.mediana_viviendas)} viviendas, vecina a {fmt(f.cercania_km, 2)} km
                   </small>
                 </span>
                 {f.actual ? null : (

@@ -11,7 +11,7 @@ type Props = {
 
 /**
  * P7: la lectura de los supuestos que tenía la clásica. La recomendación de DEFF según la carga por
- * manzana (con «Usar»), los semáforos de cada supuesto y el resumen de criterios. Todo plegado: es
+ * manzana (con "Usar"), los semáforos de cada supuesto y el resumen de criterios. Todo plegado: es
  * apoyo para decidir, no un paso más.
  */
 export function GuiaDeMuestra({ entrevistasPorManzana, supuestos, deshabilitado, onUsarDeff }: Props) {

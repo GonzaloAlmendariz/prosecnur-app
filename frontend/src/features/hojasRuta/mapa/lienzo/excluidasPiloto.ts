@@ -2,7 +2,7 @@ import type { UtilLienzo } from "./LienzoMapa";
 import type { PiezaManzana } from "./piezas";
 
 /**
- * P2 de la paridad con la página clásica: en Campo real con la regla «evita las del piloto», las
+ * P2 de la paridad con la página clásica: en Campo real con la regla "evita las del piloto", las
  * titulares que el piloto ya usó y el sorteo deja fuera. En gris y con trazo cortado, por debajo de
  * las titulares de campo, para que se vea dónde no puede caer el sorteo.
  */

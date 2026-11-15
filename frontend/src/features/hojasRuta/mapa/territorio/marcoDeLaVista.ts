@@ -10,7 +10,7 @@ import type { HojasRutaTerritory, TerritorialFrameMeta } from "../../../../api/h
 export type CiudadEnVista = { nombre: string; ubigeos: readonly string[] } | null;
 
 export type FilasDelMarco = {
-  /** «Cobertura» con ciudad; «Catálogo» sin ella. */
+  /** "Cobertura" con ciudad; "Catálogo" sin ella. */
   rotuloCobertura: string;
   cobertura: string;
   /** Los ubigeos (uno por provincia) cuya cartografía se pide; vacío = la del paquete de Lima y Callao. */

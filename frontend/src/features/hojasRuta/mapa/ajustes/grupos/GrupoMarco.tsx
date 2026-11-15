@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Grupo 5 de «Ajustes del diseño», Marco elegible (M5): el panel que estaba en el inspector de Manzanas
+ * Grupo 5 de "Ajustes del diseño", Marco elegible (M5): el panel que estaba en el inspector de Manzanas
  * (mínimo de viviendas, áreas excluidas), montado tal cual por la página. Se aplica al sortear.
  */
 export function GrupoMarco({ panel }: { panel: ReactNode }) {

@@ -125,7 +125,7 @@ export function dibujarNombresDepartamento(ctx: CanvasRenderingContext2D, u: Uti
 
 /**
  * Fuentes del mapa abajo a la derecha. Encima del grupo de zoom y la escala (≈ 48 px desde el borde con su
- * sombra): a 54 px el texto quedaba bajo el borde de los controles y se leía «IGN vía OCHA» tapado. Con halo del
+ * sombra): a 54 px el texto quedaba bajo el borde de los controles y se leía "IGN vía OCHA" tapado. Con halo del
  * fondo, como los rótulos: a 1024 cae sobre marcas de ciudad y nombres de departamento.
  */
 export function dibujarAtribucion(ctx: CanvasRenderingContext2D, u: UtilLienzo, texto: string) {

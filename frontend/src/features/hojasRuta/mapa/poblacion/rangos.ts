@@ -5,7 +5,7 @@ import type { HojasRutaAgeRange, HojasRutaAgeRangeMode } from "../../../../api/h
  * que termina antes de empezar (`.hojas_ruta_normalize_age_ranges`), así que
  * el editor avisa antes: huecos, solapes, rangos al revés y edades que quedan
  * fuera. El id sigue la misma regla que R (`hojas_ruta_sanitize_filename` del
- * rótulo): «18-29» → «18_29», «60+» → «60».
+ * rótulo): "18-29" → "18_29", "60+" → "60".
  */
 
 export const etiquetaRango = (min: number, max: number | null) => (max == null ? `${min}+` : `${min}-${max}`);

@@ -10,7 +10,7 @@ import { formatoDecimal } from "../../../../lib/formatoNumero";
 /**
  * Plan de campo y costo (U14) dentro de las salidas de Selección: jornadas por
  * cercanía con capacidad en visitas (ADR 0116), días según encuestadores y costo.
- * Calcular no guarda nada; «Guardar supuestos» los deja en el proyecto.
+ * Calcular no guarda nada; "Guardar supuestos" los deja en el proyecto.
  */
 
 const fmt = (n: number, d = 0) => formatoDecimal(n, d);
@@ -26,7 +26,7 @@ export function porDia(jornadas: readonly HojasRutaJornada[]): [number, HojasRut
  * `conCostos = false` (Material de campo): sin costos ni precios, que los lleva otra persona (Gonzalo,
  * 2026-10-30). Los supuestos de costo guardados no se tocan: se conservan al guardar los demás.
  *
- * `cabezaEncuestador` (Material, decisión I3): reemplaza el rótulo «Encuestador k» de la columna, con las
+ * `cabezaEncuestador` (Material, decisión I3): reemplaza el rótulo "Encuestador k" de la columna, con las
  * UMP (`id_manzana`) de todas sus jornadas, para asignarle una persona de la lista de Monitoreo.
  */
 /**

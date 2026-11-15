@@ -18,7 +18,7 @@ import {
   type Camara,
   type Tamano,
 } from "./camara";
-import { bordeLibreAbajo } from "./zonaLibre";
+import { bordeLibreAbajo, bordeVistoAbajo } from "./zonaLibre";
 import { nivelDensidad, visibles, type Pieza, type PiezaManzana, type PiezasDistrito } from "./piezas";
 import { dibujarViasCalles, rellenoManzanaCalles } from "./trazoCalles";
 
@@ -75,6 +75,8 @@ export type UtilLienzo = {
   trazo: (pieza: Pieza) => Path2D;
   /** Hasta qué y (px) se ve el mapa sin controles flotantes encima: con el cajón abierto suben con él (Z9). */
   libreAbajo?: number;
+  /** Hasta qué y (px) se ve el mapa aunque haya controles encima; más abajo lo tapa el cajón (Z9). */
+  vistoAbajo?: number;
 };
 
 /** `tapadoAbajo`: fracción del alto que tapa algo superpuesto (el cajón de Selección). */
@@ -107,11 +109,11 @@ type Props = {
   /** Controles arriba a la derecha (selector de capas, brecha B7). */
   controles?: ReactNode;
   /**
-   * Lo que se muestra junto al cursor (el distrito bajo el mouse). Va sobre el mapa y no en el
+   * Rótulo junto al cursor (el distrito bajo el mouse). Va sobre el mapa y no en el
    * inspector, que saltaba con cada distrito al pasar el mouse (revisión de UI, 2 nov 2026).
    */
   rotuloCursor?: ReactNode;
-  /** Punto del mundo al que se acercan «+» y «−» (la UMP enfocada); sin él, el centro. */
+  /** Punto del mundo al que se acercan "+" y "−" (la UMP enfocada); sin él, el centro. */
   anclaZoom?: readonly [number, number] | null;
   /** Ficha flotante bajo la miga (la del distrito en la vista nacional). */
   ficha?: ReactNode;
@@ -145,7 +147,7 @@ function leerColores(): ColoresLienzo {
     acento: v("--pulso-module-routes"),
     aviso: v("--pulso-warn-accent"),
     error: v("--pulso-danger-fg"),
-    // la densidad arranca en blanco para «sin viviendas» y sigue la intensidad de un tono; el NSE es divergente
+    // la densidad arranca en blanco para "sin viviendas" y sigue la intensidad de un tono; el NSE es divergente
     densidad: ["--pulso-surface", "--pulso-mapa-viv-1", "--pulso-mapa-viv-2", "--pulso-mapa-viv-3", "--pulso-mapa-viv-4", "--pulso-mapa-viv-5", "--pulso-mapa-viv-6"].map(v),
     nse: ["--pulso-nse-0", "--pulso-nse-1", "--pulso-nse-2", "--pulso-nse-3", "--pulso-nse-4", "--pulso-nse-5"].map(v),
     tonos: ["--pulso-mapa-tono-0", "--pulso-mapa-tono-1", "--pulso-mapa-tono-2", "--pulso-mapa-tono-3", "--pulso-mapa-tono-4", "--pulso-mapa-tono-5", "--pulso-mapa-tono-6", "--pulso-mapa-tono-7"].map(v),
@@ -167,7 +169,7 @@ function trazoDe(pieza: Pieza, cerrar = true): Path2D {
   return pieza.trazo;
 }
 
-/** La marca de QA del vuelo: «false» mientras la cámara vuela, «lienzo» cuando se detiene o la corta el usuario. */
+/** La marca de QA del vuelo: "false" mientras la cámara vuela, "lienzo" cuando se detiene o la corta el usuario. */
 const marcarVuelo = (nodo: HTMLSpanElement | null, volando: boolean) => nodo?.setAttribute("data-audit-ready", volando ? "false" : "lienzo");
 
 export function LienzoMapa({
@@ -220,7 +222,7 @@ export function LienzoMapa({
   // Lo que cambia con cada render se lee por referencia desde el bucle de dibujo.
   // El rótulo del cursor se mueve por ref: re-renderizar en cada pointermove sería pagar React por píxel.
   const rotuloRef = useRef<HTMLDivElement | null>(null);
-  // Marca de QA: en «false» mientras la cámara vuela, para que ninguna captura salga a medio camino.
+  // Marca de QA: en "false" mientras la cámara vuela, para que ninguna captura salga a medio camino.
   const vueloRef = useRef<HTMLSpanElement | null>(null);
   const cursorRef = useRef<[number, number] | null>(null);
   const moverRotulo = useCallback((x: number | null, y: number | null) => {
@@ -260,6 +262,7 @@ export function LienzoMapa({
       aPantalla: (x, y) => aPantalla(e.camara, e.tamano, x, y),
       trazo: (pieza) => trazoDe(pieza),
       libreAbajo: bordeLibreAbajo(e.tamano.h, [pieRef.current, leyendaRef.current].map((el) => (el && el.offsetParent ? el.offsetTop : null))),
+      vistoAbajo: bordeVistoAbajo(e.tamano.h, [pieRef.current, leyendaRef.current].map((el) => (el && el.offsetParent ? el.offsetTop + el.offsetHeight : null))),
     };
   }, []);
 
@@ -312,7 +315,7 @@ export function LienzoMapa({
       for (const m of manzanasVisibles) ctx.stroke(trazoDe(m));
     } else if (k === "manzanas" && manzanasVisibles.length <= 20000) {
       // La manzana es blanca sobre fondo blanco: sin borde, un distrito entero (Lima Cercado, 1,901 manzanas) se veía
-      // vacío al abrir «Ver sus manzanas». De lejos va un borde fino y tenue, que se aclara cuanto más lejos.
+      // vacío al abrir "Ver sus manzanas". De lejos va un borde fino y tenue, que se aclara cuanto más lejos.
       ctx.strokeStyle = col.manzanaBorde;
       ctx.globalAlpha = Math.max(0.18, Math.min(0.45, c.s / 0.25 * 0.45));
       ctx.lineWidth = 0.6 * px;
@@ -551,7 +554,7 @@ export function LienzoMapa({
   const zoomBoton = (factor: number) => {
     const e = estado.current;
     e.manual = true;
-    // Con una UMP enfocada, «+» acerca a ella y no al centro del lienzo (B12).
+    // Con una UMP enfocada, "+" acerca a ella y no al centro del lienzo (B12).
     volar(acotarACaja({ ...e.camara, ...(anclaZoom ? { x: anclaZoom[0], y: anclaZoom[1] } : {}), s: e.camara.s * factor }, e.tamano, limiteRef.current), true);
   };
 
@@ -574,7 +577,7 @@ export function LienzoMapa({
               type="button"
               aria-label="Encuadrar"
               onClick={() => volar(encuadre(encuadreObjetivo.caja, estado.current.tamano, encuadreObjetivo.pad ?? 0.1, encuadreObjetivo.tapadoAbajo, encuadreObjetivo.franjas), true)}
-              title="Encuadrar lo que importa en esta sección"
+              title="Encuadrar la sección"
             >
               <Maximize2 size={13} aria-hidden />
             </button>

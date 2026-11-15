@@ -26,7 +26,7 @@ type Props = {
   cargando: boolean;
   deshabilitado: boolean;
   onCambiar: (me: HojasRutaMarcoElegible) => void;
-  /** Entrevistas por ruta: el atajo «una ruta completa» usa este mínimo (B38). */
+  /** Entrevistas por ruta: el atajo "una ruta completa" usa este mínimo (B38). */
   ruta?: number;
   /** Método de sorteo vigente: con PPS una manzana sin viviendas no sale; con el sistemático, sí (ADR 0117). */
   metodo?: SamplingMethod;
@@ -52,7 +52,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
     setDecidido("");
     apiHojasRutaDecisionCobertura()
       .then((d) => {
-        if (vivo && d.vigente != null && d.exigida.length) setDecidido(`decisión vigente para este marco (entrada ${d.vigente} de la bitácora).`);
+        if (vivo && d.vigente != null && d.exigida.length) setDecidido(`decisión vigente para este marco (entrada ${d.vigente} del registro de decisiones).`);
       })
       .catch(() => undefined);
     return () => {
@@ -65,7 +65,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
   const excluidasMinimo = sumar("manzanas", "excluida_minimo");
   const sinConteo = (vista?.por_distrito ?? []).reduce((a, d) => a + d.excluida_minimo_sin_conteo, 0);
   const cubierta = totalPob ? sumar("poblacion", "elegible") / totalPob : null;
-  // «Fuera» = total − elegibles; se desglosa para que cuadre con «Salen N» (sólo el mínimo) y con el piloto.
+  // "Fuera" = total − elegibles; se desglosa para que cuadre con "Salen N" (sólo el mínimo) y con el piloto.
   const piloto = (vista?.por_distrito ?? []).reduce((a, d) => a + (d.excluida_piloto?.manzanas ?? 0), 0);
   const motivosFuera = [
     excluidasMinimo ? `${fmt(excluidasMinimo)} por el mínimo` : "",
@@ -82,13 +82,13 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
     return (
       <section id={ANCLA_MARCO} className="hr-muestra-grupo" aria-label="Marco elegible">
         <h3>Marco elegible</h3>
-        {/* Con PPS una manzana sin viviendas tiene π = 0 (ADR 0117): «sortea sobre todas» hacía creer que podían salir. */}
+        {/* Con PPS una manzana sin viviendas tiene π = 0 (ADR 0117): "sortea sobre todas" hacía creer que podían salir. */}
         <p className="hr-mapa-nota">El marco de este estudio incluye todas las manzanas 2017, también las que no tienen viviendas registradas{metodo === "sistematico" ? " y que el sistemático puede sortear" : "; con PPS no salen sorteadas"}.</p>
         {vista ? (
           <p className="hr-mapa-nota">
-            Adoptarlo saca <b>{fmt(excluidasMinimo)}</b> manzanas sin viviendas registradas{sinConteo ? ` (${fmt(sinConteo)} por falta de conteo en el censo)` : ""} y cubre el {cubierta == null ? "—" : pct(cubierta)} de la población.
+            Adoptarlo saca <b>{fmt(excluidasMinimo)}</b> manzanas sin viviendas registradas{sinConteo ? ` (${fmt(sinConteo)} por falta de conteo en el censo)` : ""}{cubierta == null ? "" : ` y cubre el ${pct(cubierta)} de la población`}.
           </p>
-        ) : cargando ? <LoadingBlock variant="inline" label="Calculando lo que cambiaría…" /> : null}
+        ) : cargando ? <LoadingBlock variant="inline" label="Calculando el efecto" /> : null}
         <div className="hr-mapa-acciones">
           {/* Adoptar es la acción del bloque; dibujar un área, la alternativa: no pesan igual. */}
           <PulsoButton variant="primary" size="sm" disabled={deshabilitado} onClick={() => onCambiar(MARCO_NUEVO)}>
@@ -122,7 +122,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
         <div><small>Fuera</small><strong>{vista ? fmt(sumar("manzanas", "total") - sumar("manzanas", "elegible")) : "—"}</strong><span>{vista ? motivosFuera : "manzanas"}</span></div>
         <div><small>Viviendas</small><strong>{vista && sumar("viviendas", "total") ? pct(sumar("viviendas", "elegible") / sumar("viviendas", "total")) : "—"}</strong><span>en manzanas elegibles</span></div>
       </div>
-      {vista ? <p className="hr-mapa-nota">Cubre el {cubierta == null ? "—" : pct(cubierta)} de la población de los distritos del estudio.</p> : null}
+      {vista && cubierta != null ? <p className="hr-mapa-nota">Cubre el {pct(cubierta)} de la población de los distritos del estudio.</p> : null}
       <div className="hr-muestra-campo">
         <small>Mínimo de viviendas por manzana</small>
         <span className="hr-muestra-pasos">
@@ -211,7 +211,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
             {decisiones.map((d) => nombreDistrito(d.distrito)).join(", ")} {decisiones.length === 1 ? "pierde" : "pierden"} el 10 % o más de su población. Sortear sigue libre, pero antes de generar las hojas de campo el equipo decide si redefine la población objetivo o lo acepta con justificación.
           </p>
           {decidido ? (
-            <p className="hr-mapa-nota">Registrado en la bitácora: {decidido}</p>
+            <p className="hr-mapa-nota">Anotado en el registro de decisiones: {decidido}</p>
           ) : (
             <>
               <div className="hr-mapa-acciones">

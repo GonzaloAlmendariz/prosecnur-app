@@ -38,9 +38,9 @@ function BarraPorEdad({ valores, etiqueta }: { valores: readonly number[]; etiqu
 
 /**
  * La columna de Población (revisión del 10 nov 2026: cuatro barras finas y el resto vacío). Sigue la gramática de
- * Muestra («Reparto por distrito») y Manzanas («Rutas por distrito»): arriba los rangos de edad en una barra apilada,
+ * Muestra ("Reparto por distrito") y Manzanas ("Rutas por distrito"): arriba los rangos de edad en una barra apilada,
  * con sus personas y su peso; debajo cada distrito, con su color del mapa, su población objetivo y su reparto por edad.
- * La edición de los rangos vive en «Ajustes del diseño»; el acceso va al pie del panel derecho (H29).
+ * La edición de los rangos vive en "Ajustes del diseño"; el acceso va al pie del panel derecho (H29).
  */
 export function PoblacionLectura({ rangos, matriz, orden }: { rangos: readonly HojasRutaAgeRange[]; matriz: ResumenMatriz; orden: readonly string[] }) {
   const filas = matriz.vigente ? filasEnOrden(matriz.filas, orden) : [];

@@ -104,7 +104,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
               {cajonMuestra ? "Ocultar cuotas" : "Ver cuotas"}
             </PulsoButton>
             {/* Sin tamaño calculado (calcular la matriz de Población lo descarta) el pie se quedaba con dos botones
-                apagados y Manzanas pedía «Primero calcula el tamaño en Muestra»: el siguiente paso es calcularlo
+                apagados y Manzanas pedía "Primero calcula el tamaño en Muestra": el siguiente paso es calcularlo
                 (revisión del 10 nov 2026, diseño nacional TCD). */}
             {!hayTamano && !hayMuestra ? (
               <PulsoButton variant="primary" disabled={bloqueado || guardando || !r.multiploDeRuta || !r.filas.length || !(ruta > 0)} onClick={onGuardar}>
@@ -210,7 +210,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado }: Estructur
               <s style={{ left: `${(f.nMinimo / tope) * 100}%` }} />
             </div>
             <small>
-              {/* Sin N el distrito lo dice: «0 rutas, mín. 96, —» se leía como un resultado. */}
+              {/* Sin N el distrito lo dice: "0 rutas, mín. 96, —" se leía como un resultado. */}
               {f.nUsado === 0 ? <span data-aviso>Sin N asignado</span> : <>{f.nUsado % ruta ? `${fmt(f.nUsado)} entr.` : `${fmt(f.nUsado / ruta)} rutas`}, <span data-aviso={(f.margen ?? 0) > f.margenObjetivo + 1e-9 || undefined}>{pct(f.margen)}</span></>}, mín. {fmt(f.nMinimo)}
               {porDistrito && f.nUsado % ruta ? <span data-error>, no es múltiplo de {ruta}</span> : null}
             </small>

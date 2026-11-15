@@ -13,8 +13,8 @@ export function tonoDeLosAvisos(chips: readonly ChromeStatusChip[]): ChromeStatu
 
 /**
  * Los avisos de la barra de Hojas de ruta en un solo botón (Gonzalo, 3/11:
- * «estos tres deben estar en un solo botón como avisos para ocupar menos
- * espacio»). El botón lleva cuántos son y el tono del más fuerte; el panel,
+ * "estos tres deben estar en un solo botón como avisos para ocupar menos
+ * espacio"). El botón lleva cuántos son y el tono del más fuerte; el panel,
  * cada aviso con lo que explica y su enlace. Ninguno se pierde: sólo se
  * recogen.
  */

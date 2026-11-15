@@ -27,7 +27,7 @@ import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../components/EstadoChip";
 /**
  * Selección en la página del lienzo (U9). La estructura son las rutas por
- * distrito con «por revisar»; el inspector es la ficha de la UMP enfocada con
+ * distrito con "por revisar"; el inspector es la ficha de la UMP enfocada con
  * sus reemplazos en orden o, sin foco, la revisión contra el marco; las tablas
  * completas viven en un cajón bajo el mapa.
  */
@@ -64,7 +64,7 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
           <small>{visibles === total ? `${fmt(total)} titulares` : `${fmt(visibles)} de ${fmt(total)}`}</small>
         </div>
         <input className="hr-mapa-buscar" type="search" aria-label="Buscar ruta" placeholder="UMP, zona o manzana" value={busquedaUmp} onChange={(e) => setBusquedaUmp(e.target.value)} />
-        <GlidingRadioGroup value={soloPorRevisar ? "revisar" : "todas"} options={FILTRO_RUTAS} getOptionValue={(o) => o[0]} onValueChange={(v) => setSoloPorRevisar(v === "revisar")} className="hr-muestra-opciones" aria-label="Qué rutas ver">
+        <GlidingRadioGroup value={soloPorRevisar ? "revisar" : "todas"} options={FILTRO_RUTAS} getOptionValue={(o) => o[0]} onValueChange={(v) => setSoloPorRevisar(v === "revisar")} className="hr-muestra-opciones" aria-label="Filtro de rutas">
           {(o) => <span>{o[0] === "revisar" ? `${o[1]}, ${fmt(observadas)}` : `${o[1]}, ${fmt(total)}`}</span>}
         </GlidingRadioGroup>
       </div>
@@ -98,10 +98,10 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
                       <strong><span className="hr-sel-rotulo">Zona </span>{f.zona}, Mz {f.id.slice(-4)}</strong>
                       <small>
                         <span className="hr-sel-pips" aria-hidden="true">{Array.from({ length: Math.min(f.reemplazos, 6) }, (_, i) => <i key={i} />)}</span>
-                        {f.reemplazos === 1 ? "1 reempl." : `${f.reemplazos} reempl.`}
+                        {f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}
                       </small>
                     </span>
-                    <span className="hr-sel-cifra">{fmt(f.viviendas)} viv.</span>
+                    <span className="hr-sel-cifra"><b>{fmt(f.viviendas)}</b><small>viviendas</small></span>
                   </button>
                 </li>
               ))}
@@ -170,7 +170,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
           <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-ruta" data-qa-geometry-contract="equal">
             <div><small>Viviendas</small><strong data-tono={titular.viviendas === 0 ? "error" : titular.viviendas <= titular.entrevistas ? "aviso" : undefined}>{fmt(titular.viviendas)}</strong></div>
             <div><small>Entrevistas</small><strong>{fmt(titular.entrevistas)}</strong></div>
-            {/* F30: con salto 1 la ficha impresa dice «deshabilitada» (se visita cada vivienda); el inspector habla igual. */}
+            {/* F30: con salto 1 la ficha impresa dice "deshabilitada" (se visita cada vivienda); el inspector habla igual. */}
             <div><small>Salto</small><strong>{Number(titular.salto_operativo ?? titular.constante_salto ?? 0) > 1 ? `1 de ${titular.salto_operativo ?? titular.constante_salto}` : "Sin salto"}</strong></div>
           </div>
           <OcupacionRuta viviendas={titular.viviendas} visitas={titular.visitas_esperadas ?? titular.entrevistas} />
@@ -214,7 +214,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
                   {suyos.map((r) => (
                     <li key={r.id_manzana}>
                       <strong>{codigoDeUmp(r)}, Mz {String(r.id_manzana).slice(-4)}</strong>
-                      <span>Zona {r.zona}, {fmt(r.viviendas)} viv., NSE {nseDe(r).texto}</span>
+                      <span>Zona {r.zona}, {fmt(r.viviendas)} viviendas, NSE {nseDe(r).texto}</span>
                     </li>
                   ))}
                 </ol>
@@ -261,7 +261,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
         {/* P5: los avisos de las cuotas y las que no cuadran con el N (eran chips de la clásica). */}
         <AvisosDelMotor avisos={cuotas?.alerts} extra={[cuotasDescuadradas(cuotas)].filter((t): t is string => Boolean(t))} />
         {rutasPorRevisar !== undefined && revision.porRevisar !== rutasPorRevisar ? (
-          <p className="hr-mapa-nota">{fmt(rutasPorRevisar)} rutas con su titular o algún reemplazo observado: {fmt(revision.porRevisar)} UMP en total.</p>
+          <p className="hr-mapa-nota">{rutasPorRevisar === 1 ? "1 ruta por revisar" : `${fmt(rutasPorRevisar)} rutas por revisar`}: {revision.porRevisar === 1 ? "1 UMP observada" : `${fmt(revision.porRevisar)} UMP observadas`} entre titulares y reemplazos.</p>
         ) : null}
         {revision.grupos.length ? (
           <div className="hr-sel-grupos" data-qa-geometry-group="hojas-ruta/revision-avisos" data-qa-geometry-contract="intrinsic">
@@ -273,7 +273,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
               <div className="hr-mapa-chips">
                 {g.umps.slice(0, 12).map((u) => (
                   <button key={u.idManzana} type="button" className="hr-mapa-zona" onClick={() => setUmpEnfocada(reemplazos.find((r) => r.id_manzana === u.idManzana)?.titular_id_manzana ?? u.idManzana)} title={u.titular ? `Abre la ficha de ${u.titular}` : undefined}>
-                    {/* «R 13» ya dice de qué UMP es: «R 13 de UMP 13» repetía el número en cada chip. */}
+                    {/* "R 13" ya dice de qué UMP es: "R 13 de UMP 13" repetía el número en cada chip. */}
                     <span>{u.codigo}</span>
                   </button>
                 ))}
@@ -318,9 +318,9 @@ type Celda = Record<string, string | number | null>;
 const COL_DISTRITO: PulsoTableColumna<SelectedBlock> = { id: "distrito", encabezado: "Distrito", ancho: 116, celda: (b) => nombreDistrito(b.distrito), valor: (b) => b.distrito };
 const COLUMNAS_BLOQUE = (reemplazos: boolean, nseDe: LectorNse): PulsoTableColumna<SelectedBlock>[] => [
   COL_DISTRITO,
-  // «R 125» cabe en 64; la pestaña de reemplazos suma una columna y a 1440 se desplazaba 88 px.
+  // "R 125" cabe en 64; la pestaña de reemplazos suma una columna y a 1440 se desplazaba 88 px.
   { id: "codigo", encabezado: reemplazos ? "R" : "UMP", ancho: reemplazos ? 64 : 76, celda: (b) => codigoDeUmp(b), valor: (b) => Number(reemplazos ? b.titular_hoja_num ?? 0 : b.hoja_num ?? b.orden_seleccion ?? 0) },
-  // «Reemplaza a» junto al código: es la relación que la pestaña existe para mostrar, y a 1024 quedaba cortada a la derecha.
+  // "Reemplaza a" junto al código: es la relación que la pestaña existe para mostrar, y a 1024 quedaba cortada a la derecha.
   ...(reemplazos ? [{ id: "titular", encabezado: "Reemplaza a", ancho: 100, celda: (b: SelectedBlock) => (b.titular_hoja_num ? `UMP ${b.titular_hoja_num}` : "—"), valor: (b: SelectedBlock) => Number(b.titular_hoja_num ?? 0) }] : []),
   // El identificador va entero (15 dígitos: distrito, zona y manzana); con 132 px se cortaba con elipsis. La zona ya va
   // dentro del identificador y en la lista de rutas, por eso no lleva columna propia.
@@ -328,7 +328,7 @@ const COLUMNAS_BLOQUE = (reemplazos: boolean, nseDe: LectorNse): PulsoTableColum
   // 104 px: "Medio bajo" y "Medio alto" se leían "Medio" con 80. El nivel sale del marco, cruzado por id_manzana (Z8).
   { id: "nse", encabezado: "NSE", ancho: 104, celda: (b) => nseDe(b).texto, valor: (b) => ordenNse(nseDe(b)) },
   { id: "viviendas", encabezado: "Viviendas", ancho: 84, tipo: "cifra", celda: (b) => fmt(b.viviendas), valor: (b) => Number(b.viviendas || 0) },
-  // Un reemplazo hace las encuestas de su titular: el rango ya lo dice «Reemplaza a», y repetirlo empujaba la tabla fuera del cajón.
+  // Un reemplazo hace las encuestas de su titular: el rango ya lo dice "Reemplaza a", y repetirlo empujaba la tabla fuera del cajón.
   ...(reemplazos ? [] : [{ id: "encuestas", encabezado: "Encuestas", ancho: 96, tipo: "cifra" as const, celda: (b: SelectedBlock) => rango(b), valor: (b: SelectedBlock) => Number(b.rango_inicio ?? 0) }]),
 ];
 const COLUMNAS_CUOTA: PulsoTableColumna<Celda & { _i: number }>[] = [

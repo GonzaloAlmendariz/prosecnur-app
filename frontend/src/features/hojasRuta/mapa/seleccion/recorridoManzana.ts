@@ -4,8 +4,8 @@ import { mezclar } from "../lienzo/capas";
 /**
  * El recorrido sobre la manzana enfocada, con la misma convención que la ficha PDF
  * (`api/R/hojas_ruta_ficha_pdf.R`): esquinas numeradas en sentido horario desde el noreste (1 noreste,
- * 2 sureste, 3 suroeste, 4 noroeste) y recorrido «1» horario, «2» antihorario. La ficha decía «Esquina
- * inicial 1» y el mapa no mostraba cuál es ni hacia dónde se camina.
+ * 2 sureste, 3 suroeste, 4 noroeste) y recorrido "1" horario, "2" antihorario. La ficha decía "Esquina
+ * inicial 1" y el mapa no mostraba cuál es ni hacia dónde se camina.
  *
  * Coordenadas del mundo: x crece al este e y al SUR (la latitud va negada en `proyectarLonLat`).
  */
@@ -20,7 +20,7 @@ export function verticesDe(anillo: readonly number[]): Punto[] {
   return v;
 }
 
-// Dirección hacia la que «empuja» cada esquina: este = +x, norte = −y.
+// Dirección hacia la que "empuja" cada esquina: este = +x, norte = −y.
 const HACIA: Record<string, Punto> = { "1": [1, -1], "2": [1, 1], "3": [-1, 1], "4": [-1, -1] };
 
 /** El índice del vértice que mejor representa la esquina `k` (1–4) de la manzana, o −1. */
@@ -51,8 +51,8 @@ export function vaHorario(vertices: readonly Punto[]): boolean {
 }
 
 /**
- * Los vértices en el orden en que se camina: desde la esquina de inicio y en el sentido pedido («1»
- * horario, «2» antihorario; otro valor, horario). Vacío si no hay esquina.
+ * Los vértices en el orden en que se camina: desde la esquina de inicio y en el sentido pedido ("1"
+ * horario, "2" antihorario; otro valor, horario). Vacío si no hay esquina.
  */
 export function ordenDelRecorrido(vertices: readonly Punto[], esquina: string | number | undefined, sentido: string | number | undefined): Punto[] {
   const i0 = indiceEsquina(vertices, esquina);

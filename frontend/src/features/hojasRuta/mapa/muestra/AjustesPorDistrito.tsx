@@ -11,7 +11,7 @@ type Fila = { ubigeo: string; distrito: string };
 
 /**
  * P3: margen y DEFF ajustados por distrito, para un distrito que necesita menos margen o tiene otro
- * diseño de campo. Van al mismo borrador del inspector de Muestra y se guardan con «Guardar».
+ * diseño de campo. Van al mismo borrador del inspector de Muestra y se guardan con "Guardar".
  * Vacío = el valor general. Sólo en el modo calculado: con N por distrito no hay margen que imponer.
  */
 export function AjustesPorDistrito({ config, filas, bloqueado }: { config: HojasRutaIntegratedConfig; filas: readonly Fila[]; bloqueado: boolean }) {

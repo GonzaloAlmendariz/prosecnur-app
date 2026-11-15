@@ -35,7 +35,7 @@ export function pivotarCuotas(cuotas: QuotaPlan | null): { rangos: string[]; sex
   return { rangos, sexos, filas: [...porDistrito.values()] };
 }
 
-/** P4: el botón «Calcular cuotas» sale sólo sin cuotas y con quien las calcule. */
+/** P4: el botón "Calcular cuotas" sale sólo sin cuotas y con quien las calcule. */
 export const ofreceCalcularCuotas = (cuotas: QuotaPlan | null, onCalcular?: () => void) => !cuotas && Boolean(onCalcular);
 
 /**

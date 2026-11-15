@@ -45,7 +45,7 @@ export function TerritorioEstructura({ territorios, confirmados, zonas, bloquead
   const borrador = b ?? [...confirmados];
   const q = normalizar(busquedaDistrito.trim());
   // Las zonas FILTRAN la lista; elegir es sólo con los interruptores (pedido de Gonzalo:
-  // los atajos que seleccionaban en bloque eran «demasiado inclusivos o destructivos»).
+  // los atajos que seleccionaban en bloque eran "demasiado inclusivos o destructivos").
   const zona = zonas.find((z) => z.id === zonaFiltro) ?? null;
   const visibles = useMemo(
     () => territorios.filter((t) => (!q || normalizar(t.distrito).includes(q) || t.ubigeo.includes(q)) && (!soloElegidos || borrador.includes(t.ubigeo)) && (!zona || zona.ubigeos.includes(t.ubigeo))),
@@ -68,7 +68,7 @@ export function TerritorioEstructura({ territorios, confirmados, zonas, bloquead
           </small>
         </div>
         <input className="hr-mapa-buscar" type="search" aria-label="Buscar distrito" placeholder="Buscar distrito o ubigeo" value={busquedaDistrito} onChange={(e) => setBusquedaDistrito(e.target.value)} />
-        <GlidingRadioGroup value={soloElegidos ? "elegidos" : "todos"} options={FILTRO} getOptionValue={(o) => o[0]} onValueChange={(v) => setSoloElegidos(v === "elegidos")} className="hr-muestra-opciones" aria-label="Qué distritos ver">
+        <GlidingRadioGroup value={soloElegidos ? "elegidos" : "todos"} options={FILTRO} getOptionValue={(o) => o[0]} onValueChange={(v) => setSoloElegidos(v === "elegidos")} className="hr-muestra-opciones" aria-label="Filtro de distritos">
           {(o) => <span>{o[0] === "elegidos" ? `${o[1]} (${enLista})` : `${o[1]} (${territorios.length})`}</span>}
         </GlidingRadioGroup>
         {zonas.length ? (
@@ -310,7 +310,7 @@ function MarcoTerritorial({ meta, territorios, ciudad = null }: { meta: Territor
       <h3>Marco territorial</h3>
       <dl className="hr-mapa-filas">
         <div><dt>{filas.rotuloCobertura}</dt><dd>{filas.cobertura}</dd></div>
-        <div><dt>Manzanas</dt><dd>INEI {meta.year || "—"}</dd></div>
+        <div><dt>Manzanas</dt><dd>{meta.year ? `INEI ${meta.year}` : "—"}</dd></div>
         <div><dt>Cartografía</dt><dd>{(clave ? deLaVista : delPaquete ? `Lima y Callao: ${delPaquete}; las demás ciudades, INEI ${meta.year || 2017}` : "") || "—"}</dd></div>
         <div><dt>{filas.rotuloCifras}</dt><dd>{miles(filas.manzanas)} manzanas, {miles(filas.viviendas)} viviendas, {miles(filas.poblacion)} hab.</dd></div>
         {/* P6: la comparación con la cartografía oficial INEI es del paquete de Lima y Callao; la nota completa va en el title. */}

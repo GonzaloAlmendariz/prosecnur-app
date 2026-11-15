@@ -131,7 +131,7 @@ export default function HojasRutaMapaPage() {
   const enEntregaCuotas = nav.seccion === "seleccion" && enCuotas;
   const { modos: modosDelEstudio } = usePlannerModos();
   const modoDelEstudio = modosDelEstudio?.hojasRuta.modo ?? null;
-  // Territorio: atlas de ciudades o una ciudad abierta, según el `foco` («lima» o provincia).
+  // Territorio: atlas de ciudades o una ciudad abierta, según el `foco` ("lima" o provincia).
   const [foco, setFoco] = useFoco();
   const ciudadAbierta = enTerritorio ? ciudadAbiertaDeFoco(foco) : null;
   const enAtlas = enTerritorio && !ciudadAbierta;
@@ -155,7 +155,7 @@ export default function HojasRutaMapaPage() {
   // Sólo se piden las regiones de las ciudades en juego: las del estudio, la abierta y las del borrador.
   // La ciudad enfocada en el atlas también carga sus distritos: el zoom los muestra.
   const regiones = useMemo(() => regionesDe([...enEstudio, ...(ciudadAbierta ? [ciudadAbierta] : []), ...(enTerritorio && ciudadEnfocada ? [ciudadEnfocada] : []), ...borrador.map((u) => ciudadDeUbigeo(u) ?? "")]), [enEstudio, ciudadAbierta, enTerritorio, ciudadEnfocada, borrador]);
-  // F5: con una sola ciudad en el estudio y sin `foco`, Territorio abre esa ciudad (el atlas, a un clic).
+  // F5: con una sola ciudad en el estudio y sin `foco`, Territorio abre esa ciudad (el atlas sigue en la miga).
   const entrada = enTerritorio && estado ? ciudadDeEntrada(foco, enEstudio) : null;
   useEffect(() => {
     if (entrada) setFoco(entrada);
@@ -280,7 +280,7 @@ export default function HojasRutaMapaPage() {
 
   const distritos = useMemo(() => confirmados.map((u) => geometrias[u]).filter((d): d is PiezasDistrito => Boolean(d)), [confirmados, geometrias]);
   const territorios = useMemo(() => (estado?.territories ?? []).filter((t) => confirmados.includes(t.ubigeo)), [estado, confirmados]);
-  // Una muestra vaciada llega como `{}`: salidasSanas la lee como «no hay» (visto en vivo, se caía la página).
+  // Una muestra vaciada llega como `{}`: salidasSanas la lee como "no hay" (visto en vivo, se caía la página).
   const salidas = useMemo(() => salidasSanas(estado?.workspace_outputs), [estado]);
   // Las cuotas que el sorteo usó viajan en sample.quota: respaldo para corridas sorteadas sin outputs.quota.
   const cuotas = salidas?.quota ?? salidas?.sample?.quota ?? null;
@@ -329,7 +329,7 @@ export default function HojasRutaMapaPage() {
   // pedirla en cada tecla. Una corrida legacy ve lo que cambiaría al adoptarlo.
   const [vistaMarco, setVistaMarco] = useState<HojasRutaMarcoElegiblePreview | null>(null);
   const [cargandoMarco, setCargandoMarco] = useState(false);
-  // El grupo «Marco elegible» de Ajustes del diseño también necesita la vista previa, abierto desde cualquier sección.
+  // El grupo "Marco elegible" de Ajustes del diseño también necesita la vista previa, abierto desde cualquier sección.
   const marcoEnAjustes = /(?:^|[?&])panel=ajustes(?:&|$)/.test(location.search) && /(?:^|[?&])foco=marco(?:&|$)/.test(location.search);
   const firmaMarco = configSorteo && (enManzanas || marcoEnAjustes) && configSorteo.territorios.length ? JSON.stringify([configSorteo.territorios, configSorteo.marco_elegible ?? null, configSorteo.replacements_per_titular, configSorteo.entrevistas_por_manzana]) : "";
   useEffect(() => {
@@ -431,7 +431,7 @@ export default function HojasRutaMapaPage() {
   // Volver a un ruteo: sólo sus parámetros de sorteo sobre la configuración
   // vigente (N, rangos y territorio siguen siendo los de hoy). Con el mismo
   // territorio y el mismo N, R repite el sorteo; si cambiaron, la estructura
-  // no ofrece «Usar» (sortearía otra cosa).
+  // no ofrece "Usar" (sortearía otra cosa).
   const usarRuteo = useCallback((h: HojasRutaRouteSnapshot) => {
     if (!estado) return;
     void sortear(aplicarSorteo(estado.integrated_config, parametrosDeSorteo(h.config))).then((m) => m && setRuteoUsado({ id: h.id, causa: causaDeRuteo(h, m) }));
@@ -488,7 +488,7 @@ export default function HojasRutaMapaPage() {
   }, [bloquesTitulares, manzanaPorId, entrevistasPorRuta, estados, enSeleccion]);
   // UMP titulares por NSE y distrito, para la columna de Manzanas (nsePorDistrito.ts).
   const nseTitulares = useMemo(() => nsePorDistrito(titulares.map((t) => t.manzana)), [titulares]);
-  // El mapa dice lo mismo que la lista: con «Por revisar» o una búsqueda, sólo esas rutas (y la enfocada); antes la lista
+  // El mapa dice lo mismo que la lista: con "Por revisar" o una búsqueda, sólo esas rutas (y la enfocada); antes la lista
   // mostraba 12 de 150 y el mapa seguía pintando las 150 con el mismo peso.
   const titularesVisibles = useMemo(() => {
     if (!enSeleccion || (!soloPorRevisar && !busquedaUmp.trim())) return titulares;
@@ -507,7 +507,7 @@ export default function HojasRutaMapaPage() {
   // la vista no está lista (el QA capturaba Lima entera creyendo ver la manzana).
   // Tampoco está lista mientras llegan los contornos de sus distritos (`cargando` se vacía también si fallan):
   // el QA capturaba la silueta provisional de la ciudad como si fuera el mapa. Ni mientras calcula la vista
-  // previa del marco elegible («Calculando lo que cambiaría…»; `cargandoMarco` se apaga en su finally).
+  // previa del marco elegible ("Calculando lo que cambiaría…"; `cargandoMarco` se apaga en su finally).
   // Con sorteo, Manzanas y Selección dibujan sus UMP sobre la geometría de cada distrito, que llega de a uno: el QA
   // capturaba el mapa sin un solo punto. Un distrito cuya geometría falló no se espera.
   const esperaGeometrias = Boolean((enManzanas || enSeleccion) && salidas?.sample && confirmados.some((u) => !geometrias[u] && !sinGeometria.has(u)));
@@ -605,11 +605,11 @@ export default function HojasRutaMapaPage() {
         // En el atlas las ciudades van en pantalla como círculos; la enfocada muestra sus distritos.
         // Con el mismo trato que la ciudad abierta (F4): tinte del acento y borde a medio tono. Con relleno de
         // fondo y borde de 0.9, sobre el fondo blanco los distritos se leían como trazos sueltos (revisión de
-        // UI, 2 nov 2026: «todas las ciudades deben verse así de bien», como Lima).
+        // UI, 2 nov 2026: "todas las ciudades deben verse así de bien", como Lima).
         if (ciudadEnfocada) dibujarContornos(ctx, u, contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada), (c) => {
           // El distrito por dentro queda neutro: el color lo llevan sus manzanas.
-          // Sin capa de color, los distritos del estudio se distinguen: la leyenda decía «En el estudio» y la tarjeta
-          // «6 de 50 distritos en el estudio», pero los 50 iban con el mismo tinte.
+          // Sin capa de color, los distritos del estudio se distinguen: la leyenda decía "En el estudio" y la tarjeta
+          // "6 de 50 distritos en el estudio", pero los 50 iban con el mismo tinte.
           if (!escalaCiudad) return confirmados.includes(c.ubigeo)
             ? { relleno: mezclar(u.colores.fondo, u.colores.acento, 0.34), borde: mezclar(u.colores.distritoBorde, u.colores.acento, 0.8), grosor: 1.3 }
             : { relleno: mezclar(u.colores.fondo, u.colores.acento, 0.07), borde: mezclar(u.colores.distritoBorde, u.colores.acento, 0.45), grosor: 1 };
@@ -734,7 +734,7 @@ export default function HojasRutaMapaPage() {
   );
   // Perfil NSE de lo elegido para la gráfica del inspector de Territorio: viviendas
   // por nivel de las manzanas ya cargadas en el lienzo. null mientras no hay geometría.
-  // Con una ciudad abierta, sólo los suyos: el resto de «Lo elegido» ya habla de esa ciudad, y el perfil sumaba
+  // Con una ciudad abierta, sólo los suyos: el resto de "Lo elegido" ya habla de esa ciudad, y el perfil sumaba
   // el estudio entero (visto en vivo: Arequipa y Trujillo daban el mismo perfil, el de Lima).
   const viviendasPorNse = useMemo(() => {
     const elegidos = new Set(borrador);
@@ -846,7 +846,7 @@ export default function HojasRutaMapaPage() {
           visibles.map((c) => {
             const enB = borrador.includes(c.ubigeo), conf = confirmados.includes(c.ubigeo);
             const fila = enMuestra ? tamano?.filas.find((f) => f.ubigeo === c.ubigeo) : undefined;
-            const detalle = fila ? `${fmt(fila.nUsado)} entr., ${formatoMargen(fila.margen)}` : enTerritorio && enB !== conf ? (enB ? "Se agrega al confirmar" : "Se quita al confirmar") : enPoblacion && matriz.vigente && matriz.porUbigeo[c.ubigeo] ? `${fmt(matriz.porUbigeo[c.ubigeo])} en la población objetivo`
+            const detalle = fila ? `${fmt(fila.nUsado)} entrevistas, ${formatoMargen(fila.margen)}` : enTerritorio && enB !== conf ? (enB ? "Se agrega al confirmar" : "Se quita al confirmar") : enPoblacion && matriz.vigente && matriz.porUbigeo[c.ubigeo] ? `${fmt(matriz.porUbigeo[c.ubigeo])} en la población objetivo`
               : enTerritorio && habitantes.get(c.ubigeo) ? `${fmt(habitantes.get(c.ubigeo) ?? 0)} hab.` : undefined;
             return { ubigeo: c.ubigeo, nombre: nombreDistrito(c.nombre), detalle, x: c.rotulo[0], y: c.rotulo[1], tono: conf ? tonoDistrito(u, confirmados.indexOf(c.ubigeo)) : u.colores.acento };
           }),
@@ -891,7 +891,7 @@ export default function HojasRutaMapaPage() {
     })),
     // F11: la muestra del reparto v1 se ve desde cualquier sección, no sólo al fondo de Manzanas.
     ...(muestraV1(salidas?.sample?.alerts)
-      // D10 (checklist visual 2/11): los chips dicen estados; la acción («vuelve a sortear») va en su detalle.
+      // D10 (checklist visual 2/11): los chips dicen estados; la acción ("vuelve a sortear") va en su detalle.
       ? [{ id: "sorteo-v1", label: "Sorteo con reparto anterior", tone: "warn" as const, detail: "Se sorteó con el reparto por zonas anterior y deja manzanas sin probabilidad de salir: vuelve a sortear en Manzanas.", onSelect: () => navegar(`${location.pathname}?seccion=manzanas`) }]
       : []),
     ...(porRevisarTotal
@@ -906,12 +906,12 @@ export default function HojasRutaMapaPage() {
       label: envio ? (envio.desactualizado ? "Reenviar a Material" : "En Material") : "Enviar a Material",
       // La mochila es el ícono de Material de campo; el verde del botón lo da marco.css.
       icon: Backpack,
-      // Maqueta aprobada (lámina 0): «Enviar a Material» es la acción principal de la barra.
+      // Maqueta aprobada (lámina 0): "Enviar a Material" es la acción principal de la barra.
       kind: "primary" as const,
       rank: 2 as const,
       disabled: enCuotas ? !confirmados.length : !salidas?.sample,
       title: envio ? (envio.desactualizado ? "La muestra cambió desde el envío: reenvíala" : "La muestra está enviada a Material de campo") : "Envía la muestra a Material de campo, que produce las fichas y el paquete",
-      // ADR 0118 F3: abre «Entrega», donde se envía y se enlaza la campaña territorial (en cuotas, la sección misma).
+      // ADR 0118 F3: abre "Entrega", donde se envía y se enlaza la campaña territorial (en cuotas, la sección misma).
       onSelect: () => (enCuotas ? nav.irA("seccion", "seleccion") : navegar(`${location.pathname}?seccion=seleccion&panel=salidas`)),
     },
   ];
@@ -925,7 +925,7 @@ export default function HojasRutaMapaPage() {
       densidad={barraAngosta ? "compact" : "normal"}
       contexto={
         // Maqueta aprobada (lámina 0): a la izquierda el estudio y su alcance; lo decidido (N, k, estrato) lo resume
-        // el botón «Diseño» y el detalle completo sigue en el `title` del grupo.
+        // el botón "Diseño" y el detalle completo sigue en el `title` del grupo.
         <ChromeIndicatorGroup ariaLabel="Estudio" resumen={decidido.map((i) => i.detalle).join(", ")}>
           <ChromeIndicator label="Alcance" value={alcanceEstudio(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre), confirmados.length)} prioridad="alta" onClick={() => nav.irA("seccion", "territorio")} />
         </ChromeIndicatorGroup>
@@ -985,7 +985,7 @@ export default function HojasRutaMapaPage() {
               <li>
                 {error ? <ErrorBlock label="No se pudo leer el estudio" detail={error} />
                   : estado ? <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay distritos" descripcion="Confírmalos en Territorio." />
-                  : <LoadingBlock variant="inline" label="Leyendo el estudio…" />}
+                  : <LoadingBlock variant="inline" label="Leyendo el estudio" />}
               </li>
             ) : null}
           </ul>
@@ -1045,7 +1045,7 @@ export default function HojasRutaMapaPage() {
                     return;
                   }
                   // Fuera de sus distritos (el mar, el vacío) la ciudad sigue abierta: de ella se sale con la miga o
-                  // «Todo el Perú», no con un clic suelto (revisión del 7 nov 2026). Sólo se cierra la ficha.
+                  // "Todo el Perú", no con un clic suelto (revisión del 7 nov 2026). Sólo se cierra la ficha.
                   if (ciudadEnfocada) {
                     setDistritoEnfocado(null);
                     return;

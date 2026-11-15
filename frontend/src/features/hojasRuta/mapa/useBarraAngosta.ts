@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /**
  * B4: bajo 1280 px de ventana la barra del lienzo no cabe con secciones, chips y
- * acciones a la vez; el ModuleCommandBar se pide en densidad «compact» (rótulos cortos).
+ * acciones a la vez; el ModuleCommandBar se pide en densidad "compact" (rótulos cortos).
  */
 const CONSULTA = "(max-width: 1279px)";
 

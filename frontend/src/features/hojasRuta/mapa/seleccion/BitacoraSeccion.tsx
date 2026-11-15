@@ -28,11 +28,11 @@ const ACCION: Record<string, string> = {
   nota: "Nota",
 };
 
-/** Vacía no siempre significa «sin decisiones»: un proyecto con muestra es anterior a la bitácora (U17). */
+/** Vacía no siempre significa "sin decisiones": un proyecto con muestra es anterior al registro de decisiones (U17). */
 export const mensajeBitacoraVacia = (conDecisionesPrevias: boolean) =>
   conDecisionesPrevias
-    ? "Este proyecto se diseñó antes de que existiera la bitácora: sus decisiones previas no quedaron registradas. Desde ahora, cada sorteo, cambio de tamaño o de marco elegible deja aquí su rastro."
-    : "Todavía no hay decisiones registradas. Cada sorteo, cambio de tamaño o de marco elegible deja aquí su rastro.";
+    ? "Este proyecto es anterior al registro de decisiones: sus decisiones previas no quedaron anotadas. Desde ahora se anota aquí cada sorteo y cada cambio de tamaño o de marco elegible."
+    : "Todavía no hay decisiones registradas. Aquí se anota cada sorteo y cada cambio de tamaño o de marco elegible.";
 
 const cuando = (iso: string) => {
   const d = new Date(iso.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
@@ -51,15 +51,15 @@ export function BitacoraSeccion({ conDecisionesPrevias = false }: { conDecisione
         setEntradas(e);
         setError("");
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "No se pudo leer la bitácora"));
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "No se pudo leer el registro de decisiones"));
   useEffect(() => {
     void leer();
   }, []);
   return (
-    <section className="hr-muestra-grupo hr-bitacora-seccion" aria-label="Bitácora de decisiones">
-      <h3>Bitácora de decisiones</h3>
+    <section className="hr-muestra-grupo hr-bitacora-seccion" aria-label="Registro de decisiones">
+      <h3>Registro de decisiones</h3>
       {error ? <p className="hr-bitacora-aviso">{error}</p> : null}
-      {entradas === null && !error ? <LoadingBlock variant="inline" label="Leyendo la bitácora…" /> : null}
+      {entradas === null && !error ? <LoadingBlock variant="inline" label="Leyendo el registro de decisiones" /> : null}
       {entradas && !entradas.length ? (
         <EstadoVacio icono={<Inbox size={16} />} titulo={mensajeBitacoraVacia(conDecisionesPrevias)} />
       ) : null}
@@ -76,7 +76,7 @@ export function BitacoraSeccion({ conDecisionesPrevias = false }: { conDecisione
           ))}
         </ol>
       ) : null}
-      <textarea className="hr-bitacora-nota" aria-label="Nota para la bitácora" placeholder="Anota una decisión o un acuerdo con el equipo" value={nota} onChange={(ev) => setNota(ev.target.value)} rows={2} />
+      <textarea className="hr-bitacora-nota" aria-label="Nota para el registro de decisiones" placeholder="Anota una decisión o un acuerdo con el equipo" value={nota} onChange={(ev) => setNota(ev.target.value)} rows={2} />
       <PulsoButton
         variant="secondary"
         size="sm"

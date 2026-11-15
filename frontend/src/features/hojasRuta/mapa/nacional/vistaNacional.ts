@@ -7,8 +7,8 @@ import { claveNombre, departamentosDeCiudad } from "../territorio/atlasFoco";
 import { ciudadDeUbigeo, type CiudadAtlas } from "../territorio/ciudades";
 
 /**
- * Vista nacional del mapa de Hojas de ruta (pedido de Gonzalo, 2026-11-04: «el mapa debe tener vistas
- * nacionales porque ya estamos integrando estudios representativos a nivel nacional»). Territorio ya
+ * Vista nacional del mapa de Hojas de ruta (pedido de Gonzalo, 2026-11-04: "el mapa debe tener vistas
+ * nacionales porque ya estamos integrando estudios representativos a nivel nacional"). Territorio ya
  * tiene su atlas; esto es para las secciones que trabajan lo ya elegido. Con distritos en dos o más
  * ciudades, el mapa abre en el Perú (los departamentos del estudio, una marca por ciudad con la cifra de
  * la sección), baja a una ciudad por el param `ciudad` y a un distrito por su ficha.

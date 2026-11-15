@@ -121,7 +121,7 @@ function componer(r: Relieve, fondo: string, mar: string, sombra: string): NonNu
 }
 
 /**
- * Dibuja los relieves en coordenadas de mundo: «base» debajo de todo (tierra sombreada y mar), «velo» encima
+ * Dibuja los relieves en coordenadas de mundo: "base" debajo de todo (tierra sombreada y mar), "velo" encima
  * de los rellenos de distrito, para que el relieve también se lea dentro de ellos.
  */
 export function dibujarRelieves(ctx: CanvasRenderingContext2D, u: UtilLienzo, relieves: readonly Relieve[], capa: "base" | "velo") {

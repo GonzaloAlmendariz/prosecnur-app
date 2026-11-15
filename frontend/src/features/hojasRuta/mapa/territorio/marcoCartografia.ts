@@ -11,7 +11,7 @@ import type { TerritorialFrameMeta } from "../../../../api/hojasRuta";
 //     acnur_acg contiene la comparación del marco activo contra la
 //     cartografía oficial INEI 2017: 117 352 manzanas en ambas, 1 056 sólo en
 //     la oficial y 2 sólo en la activa. El propio motor lo resume como
-//     «diferencias registradas sin bloquear el motor», y registradas se
+//     "diferencias registradas sin bloquear el motor", y registradas se
 //     quedaban.
 //
 // Es material de defensa del marco: quien tenga que sustentar la muestra

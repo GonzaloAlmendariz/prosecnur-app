@@ -1,5 +1,5 @@
-// «Hoja del día» de una jornada del plan de campo, en su celda (ADR 0133, fase 5;
-// forma «fila» del censo de descargas, MC-29). El disparador queda donde estaba y
+// "Hoja del día" de una jornada del plan de campo, en su celda (ADR 0133, fase 5;
+// forma "fila" del censo de descargas, MC-29). El disparador queda donde estaba y
 // sólo se deshabilita mientras se genera; debajo, en la misma celda, el contenedor
 // del kit con su línea, el archivo y Abrir / Mostrar en la carpeta, o la causa del
 // fallo con Reintentar.

@@ -4,7 +4,7 @@ import { divisoresEntre } from "./tamanoN";
 
 /**
  * Encuestas por ruta (k) entre los divisores de N de 4 a 12 (maqueta aprobada): cada botón deja rutas
- * completas. «Otro» abre un campo para cualquier k; si el k vigente no es divisor, aparece igual marcado.
+ * completas. "Otro" abre un campo para cualquier k; si el k vigente no es divisor, aparece igual marcado.
  */
 export function SelectorK({ n, k, deshabilitado, onCambio }: { n: number; k: number; deshabilitado?: boolean; onCambio: (k: number) => void }) {
   const divisores = divisoresEntre(n);

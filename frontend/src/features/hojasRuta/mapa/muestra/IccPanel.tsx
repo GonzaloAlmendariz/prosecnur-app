@@ -5,7 +5,7 @@ import { apiHojasRutaIcc, apiHojasRutaIccAplicar, type HojasRutaIccAplicable, ty
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { LoadingBlock } from "../../../../components/States";
 /**
- * «Desde un estudio previo» (U12d, ADR 0116 §2): la biblioteca local de ICC. Solo se
+ * "Desde un estudio previo" (U12d, ADR 0116 §2): la biblioteca local de ICC. Solo se
  * aplica un ICC medido con la ruta como conglomerado y sobre una proporción; el DEFF
  * se recalcula con el k de este estudio. Aplicar cambia el borrador, no guarda.
  * Está a la vista desde que se entra a Muestra (brecha B34).
@@ -37,7 +37,7 @@ export function IccPanel({ config, deshabilitado, onAplicar }: { config: HojasRu
         <small>ICC medidos en estudios anteriores</small>
       </div>
       {error ? <p className="hr-mapa-aviso">{error}</p> : null}
-      {entradas == null && !error ? <LoadingBlock variant="inline" label="Leyendo la biblioteca…" /> : null}
+      {entradas == null && !error ? <LoadingBlock variant="inline" label="Leyendo la biblioteca" /> : null}
       {entradas && !entradas.length ? <p className="hr-mapa-nota">La biblioteca está vacía. Cuando un estudio cierre su campo, su ICC por ruta se puede guardar aquí.</p> : null}
       <ul className="hr-icc-lista">
         {(entradas ?? []).map((e) => (

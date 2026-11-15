@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * Grupo 4 de «Ajustes del diseño», Cuotas y edades (M4): la edición de los rangos (manual o por cortes, con
+ * Grupo 4 de "Ajustes del diseño", Cuotas y edades (M4): la edición de los rangos (manual o por cortes, con
  * sus presets), dividir por sexo y qué se exige en campo, mudados de Población. Los rangos van al borrador
  * (`rangosBorrador`/`cortesBorrador`) y se aplican con el pie; sexo y carácter se guardan al tocarlos, como
  * antes de la mudanza.
@@ -33,9 +33,9 @@ export function GrupoCuotas({ config, rangosConfig, matriz, bloqueado, guardando
         <h4>Sexo</h4>
         <PulsoSwitch label="Dividir por sexo" size="sm" checked={sexo} disabled={ed} onCheckedChange={(v) => onGuardarYCalcular({ subquota_var: v ? "sexo" : "ninguna" })} />
       </section>
-      <section className="hr-ajustes-bloque" aria-label="Qué se exige en campo">
+      <section className="hr-ajustes-bloque" aria-label="Exigencia en campo">
         {/* ADR 0126: qué de la cuota se exige y qué sólo se describe. El total de cada zona siempre se exige. */}
-        <h4>Qué se exige en campo</h4>
+        <h4>Exigencia en campo</h4>
         {sexo ? <PulsoSwitch label="Sexo como referencia, sin exigirlo" size="sm" checked={caracter.sexo === "referencial"} disabled={ed} onCheckedChange={(v) => declarar("sexo", v)} /> : null}
         <PulsoSwitch label="Edad como referencia, sin exigirla" size="sm" checked={caracter.edad === "referencial"} disabled={ed} onCheckedChange={(v) => declarar("edad", v)} />
         <p className="hr-mapa-nota">El total de cada zona siempre se exige.</p>

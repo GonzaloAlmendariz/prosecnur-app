@@ -1,7 +1,7 @@
 import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
 import { formatoMargen } from "./formatoMargen";
 /**
- * P7 de la paridad con la página clásica: «¿De dónde sale este N?» paso a paso, con los supuestos
+ * P7 de la paridad con la página clásica: "¿De dónde sale este N?" paso a paso, con los supuestos
  * del estudio. Usa las mismas fórmulas que `motorTamano.ts` (espejo del engine de R) para el N total;
  * el último paso, la garantía por distrito, toma la suma de mínimos que ya calculó el motor.
  */

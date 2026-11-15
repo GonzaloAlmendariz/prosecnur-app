@@ -9,7 +9,7 @@ import { formatoMargen } from "./formatoMargen";
 /**
  * Escenarios de tamaño (brecha B32): se guarda lo que hoy se ve —N, margen,
  * peor distrito, contactos— para compararlo con otros antes de decidir.
- * Aplicar uno lo deja como borrador; se confirma con «Guardar y calcular».
+ * Aplicar uno lo deja como borrador; se confirma con "Guardar y calcular".
  */
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(n));

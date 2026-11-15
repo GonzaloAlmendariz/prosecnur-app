@@ -12,7 +12,7 @@ import { MapPinned } from "../../../../vendor/lucide-react";
 
 export type SeccionLienzo = "territorio" | "poblacion" | "muestra" | "manzanas" | "seleccion";
 
-/** Cómo se nombra el territorio del estudio en la miga (checklist F6): las ciudades, no un «Lima» fijo. */
+/** Cómo se nombra el territorio del estudio en la miga (checklist F6): las ciudades, no un "Lima" fijo. */
 export function nombreDelTerritorio(ciudades: readonly string[]): string {
   if (!ciudades.length) return "Sin ciudades";
   if (ciudades.length <= 2) return ciudades.join(", ");
@@ -22,7 +22,7 @@ export function nombreDelTerritorio(ciudades: readonly string[]): string {
 export function migaLienzo(seccion: SeccionLienzo, distritos: number, foco: { distrito: string; ump: string } | null, ciudades: readonly string[] = []): ReactNode {
   const icono = <MapPinned size={14} aria-hidden="true" />;
   const donde = nombreDelTerritorio(ciudades);
-  // Distrito y UMP en un solo nodo: sueltos, el `gap` de la miga ponía un espacio antes de la coma («Ate , UMP 3»).
+  // Distrito y UMP en un solo nodo: sueltos, el `gap` de la miga ponía un espacio antes de la coma ("Ate , UMP 3").
   if (seccion === "seleccion" && foco) return <>{icono} <span><b>{foco.distrito}</b>, {foco.ump}</span></>;
   if (seccion === "territorio") return <>{icono} <b>{donde}</b><span className="hr-lienzo-miga-ayuda">(clic en un distrito para ver su ficha)</span></>;
   return <>{icono} <b>{donde}</b><span className="hr-lienzo-miga-ayuda">({distritos ? `${distritos} distrito${distritos === 1 ? "" : "s"}` : "sin distritos confirmados"})</span></>;

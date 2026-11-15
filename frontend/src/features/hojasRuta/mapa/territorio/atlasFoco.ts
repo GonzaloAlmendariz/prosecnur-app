@@ -6,8 +6,8 @@ import { puntoEnAnillo } from "./puntoEnDistrito";
 
 /**
  * Niveles del atlas de Territorio (pedido de Gonzalo, 2026-10-30): el Perú, un departamento (zoom a sus
- * ciudades) y una ciudad (zoom a sus distritos). El índice nombra el departamento con tilde («San Martín»)
- * y los límites igual o sin ella («Ancash»): se comparan sin tildes ni mayúsculas.
+ * ciudades) y una ciudad (zoom a sus distritos). El índice nombra el departamento con tilde ("San Martín")
+ * y los límites igual o sin ella ("Ancash"): se comparan sin tildes ni mayúsculas.
  */
 
 export const claveNombre = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();

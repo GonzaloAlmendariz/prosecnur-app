@@ -71,7 +71,7 @@ export function encuadre(caja: Caja, t: Tamano, pad = 0.1, tapadoAbajo = 0, fran
 
 /**
  * La cámara dentro de un límite (la ciudad abierta). Con una ciudad en foco, alejarse hasta ver otra cargaba
- * sus mapas sin que nadie los pidiera (revisión del 7 nov 2026); al Perú se vuelve con la miga o «Todo el Perú».
+ * sus mapas sin que nadie los pidiera (revisión del 7 nov 2026); al Perú se vuelve con la miga o "Todo el Perú".
  * - Alejarse se detiene apenas pasado el encuadre de la ciudad (`pad`, 10 % por lado).
  * - Desplazarse no la saca de la pantalla: si la ciudad es más grande que lo visible, la vista no pasa de sus
  *   bordes más ese margen; si es más chica, la ciudad entera queda dentro de la vista. Con sólo acotar el
@@ -142,6 +142,6 @@ export const ORIGEN_LONLAT = { lon: -76.99, lat: -12.03 } as const;
 export const KX = 111320 * Math.cos((ORIGEN_LONLAT.lat * Math.PI) / 180);
 export const KY = 110540;
 export function proyectarLonLat(lon: number, lat: number): [number, number] {
-  // «+ 0» convierte el −0 del origen en 0
+  // "+ 0" convierte el −0 del origen en 0
   return [Math.round((lon - ORIGEN_LONLAT.lon) * KX) + 0, Math.round(-(lat - ORIGEN_LONLAT.lat) * KY) + 0];
 }

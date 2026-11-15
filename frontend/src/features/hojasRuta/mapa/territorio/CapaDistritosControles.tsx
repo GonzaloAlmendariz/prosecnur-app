@@ -5,7 +5,7 @@ import { leyendaLienzo } from "../lienzo/flotantes";
 import "./capaDistritos.css";
 import { CAPAS_DISTRITOS, CAPAS_MANZANAS_DISTRITO, capaMarcada, NOMBRE_NSE, type CapaDistritos, type EscalaDistritos } from "./capaDistritos";
 
-/** El valor de un distrito en la capa que se ve, para el rótulo del cursor: «13,995 habitantes por km²», «NSE predominante: medio». */
+/** El valor de un distrito en la capa que se ve, para el rótulo del cursor: "13,995 habitantes por km²", "NSE predominante: medio". */
 export function valorDeCapa(capa: CapaDistritos, t: HojasRutaTerritory, areaKm2: number | null): string {
   const por = (n: number, que: string) => (areaKm2 && areaKm2 > 0 ? `${formatoConteo(Math.round(n / areaKm2))} ${que} por km²` : "sin área");
   if (capa === "poblacion") return por(t.poblacion, "habitantes");
@@ -34,7 +34,7 @@ export function SelectorCapaDistritos({ capa, onCapa, adentro = false }: { capa:
 
 /**
  * Leyenda de las manzanas de un distrito sin capa de color: la manzana y el límite del distrito. Antes quedaba la del
- * atlas («Con cartografía», «En el estudio»), que habla de ciudades.
+ * atlas ("Con cartografía", "En el estudio"), que habla de ciudades.
  */
 export function leyendaManzanasDistrito(): ReactNode {
   return (
@@ -51,13 +51,13 @@ export const RAMPA_DENSIDAD = ["--pulso-mapa-viv-2", "--pulso-mapa-viv-3", "--pu
 
 const cifra = (v: number) => formatoConteo(Math.round(v));
 
-/** Rango de cada clase de densidad, como en las leyendas de la ONS: «menos de 4,120», «4,120 a 9,800», «22,000 o más». */
+/** Rango de cada clase de densidad, como en las leyendas de la ONS: "menos de 4,120", "4,120 a 9,800", "22,000 o más". */
 export function rangosDensidad(cortes: readonly number[]): string[] {
   if (!cortes.length) return [];
   return [`menos de ${cifra(cortes[0])}`, ...cortes.slice(1).map((c, i) => `${cifra(cortes[i])} a ${cifra(c)}`), `${cifra(cortes[cortes.length - 1])} o más`];
 }
 
-/** Un corte de la leyenda en corto: «950», «8.2 mil», «18 mil» (es-PE usa punto decimal). */
+/** Un corte de la leyenda en corto: "950", "8.2 mil", "18 mil" (es-PE usa punto decimal). */
 export function corteCorto(v: number): string {
   if (v < 1000) return formatoConteo(Math.round(v / 10) * 10);
   const miles = v / 1000;

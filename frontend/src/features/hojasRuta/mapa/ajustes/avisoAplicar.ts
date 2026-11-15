@@ -1,5 +1,5 @@
 /**
- * Lo que Aplicar descarta, dicho en el pie de «Ajustes del diseño» (antes lo decían los inspectores de Muestra
+ * Lo que Aplicar descarta, dicho en el pie de "Ajustes del diseño" (antes lo decían los inspectores de Muestra
  * y Población, junto a su botón; al mudar los grupos el aviso tiene que viajar con el botón que lo produce).
  */
 export function avisoAlAplicar(e: { muestra: boolean; rangos: boolean; hayTamano: boolean; hayCuotasOSorteo: boolean }): string | null {

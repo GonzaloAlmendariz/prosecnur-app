@@ -7,7 +7,7 @@ import { MODULO_HOJAS_RUTA } from "../entregas/modeloEntrega";
 import "../entregas/entregas.css";
 
 /**
- * «Descargar el informe» (brecha B22): el informe de diseño muestral (U16) que arma el
+ * "Descargar el informe" (brecha B22): el informe de diseño muestral (U16) que arma el
  * motor en un job. La espera, el archivo y el fallo van en el contenedor del kit
  * (ADR 0133, forma bloque); el botón sólo se deshabilita mientras se genera.
  */

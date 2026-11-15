@@ -5,7 +5,7 @@ import { formatoDecimal } from "../../../../lib/formatoNumero";
 /**
  * Provincias del registro de territorios (ADR 0119). Lima y Callao van primero, como siempre;
  * las ciudades siguen por nombre. El marco contra el que se lee un porcentaje es el de las
- * provincias tocadas, nunca la suma del país: con ciudades, «% del marco» contra el total
+ * provincias tocadas, nunca la suma del país: con ciudades, "% del marco" contra el total
  * dejaba a Lima con una cifra menor que la real.
  */
 
@@ -32,7 +32,7 @@ export function claveProvincia(t: Pick<HojasRutaTerritory, "provincia" | "provin
 export function etiquetaProvincia(t: Pick<HojasRutaTerritory, "provincia" | "departamento"> & { ubigeo?: string }): string {
   if (t.provincia === "LIMA" && t.departamento === "LIMA") return "Lima Metropolitana";
   if (t.provincia === "CALLAO") return "Callao";
-  // La provincia de una ciudad del atlas se nombra como la ciudad: Tarapoto, no «San Martín» (Gonzalo, 2026-10-30).
+  // La provincia de una ciudad del atlas se nombra como la ciudad: Tarapoto, no "San Martín" (Gonzalo, 2026-10-30).
   const codigoCiudad = t.ubigeo ? ciudadDeUbigeo(t.ubigeo) : null;
   const ciudad = codigoCiudad && codigoCiudad !== LIMA ? CIUDADES.find((c) => c.codigo === codigoCiudad)?.nombre : undefined;
   const prov = ciudad ?? titulo(t.provincia);
@@ -59,7 +59,7 @@ export function marcoDeProvincias(territorios: readonly HojasRutaTerritory[], di
   return territorios.filter((t) => provincias.has(claveProvincia(t))).reduce((a, t) => a + t.poblacion, 0);
 }
 
-/** Cómo se nombra el marco de esas provincias: «de Arequipa», «de Lima Metropolitana y Callao», «de 3 provincias». */
+/** Cómo se nombra el marco de esas provincias: "de Arequipa", "de Lima Metropolitana y Callao", "de 3 provincias". */
 export function nombreDelMarco(distritos: readonly HojasRutaTerritory[]): string {
   const etiquetas = [...new Set(distritos.map(etiquetaProvincia))];
   if (!etiquetas.length) return "";

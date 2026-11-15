@@ -85,7 +85,7 @@ export const ESCALA_PUNTOS = 0.22;
 /**
  * Color de la titular. Sobre las capas Viviendas y NSE (`contraste`) el tono del módulo se
  * pierde entre los rellenos naranjas; la titular sin observación pasa a tinta oscura
- * (pedido de Gonzalo: «no se distinguen las manzanas seleccionadas»).
+ * (pedido de Gonzalo: "no se distinguen las manzanas seleccionadas").
  */
 export const colorTitular = (u: UtilLienzo, estado: EstadoTitular, contraste = false) =>
   estado === "error" ? u.colores.error : estado === "aviso" ? u.colores.aviso : contraste ? u.colores.texto : u.colores.acento;
@@ -197,7 +197,7 @@ export function dibujarTitularesPantalla(
 // ---------- Identidad por distrito (B9) ----------
 
 /** Mezcla dos colores hex (`t` = peso de `b`). Un color que no es hex devuelve `a`. */
-/** Si un color «#rrggbb» es oscuro (luminancia relativa bajo 0,36): sobre él el texto va en blanco. */
+/** Si un color "#rrggbb" es oscuro (luminancia relativa bajo 0,36): sobre él el texto va en blanco. */
 export function esOscuro(c: string): boolean {
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
   if (!m) return false;
@@ -364,7 +364,7 @@ export function dibujarNombresFuera(ctx: CanvasRenderingContext2D, u: UtilLienzo
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   // Con halo del fondo, como los demás rótulos: sin él, los bordes de distrito y las líneas guía de las
-  // fichas cruzaban el nombre («Callao», «Comas») y a 1024 se leía como trazos sueltos.
+  // fichas cruzaban el nombre ("Callao", "Comas") y a 1024 se leía como trazos sueltos.
   ctx.lineJoin = "round";
   for (const m of medidos) {
     if (!libres.has(m.clave)) continue;
@@ -384,29 +384,42 @@ export function dibujarNombresFuera(ctx: CanvasRenderingContext2D, u: UtilLienzo
 
 export function dibujarRotulosDistrito(ctx: CanvasRenderingContext2D, u: UtilLienzo, rotulos: readonly RotuloDistrito[]): CajaOcupada[] {
   const pintadas: CajaOcupada[] = [];
-  const compactos = rotulos.length > 8;
-  const medidos = rotulos.map((r) => {
-    ctx.font = "800 12px -apple-system, system-ui, sans-serif";
-    const w1 = ctx.measureText(r.nombre).width;
-    ctx.font = "600 11px -apple-system, system-ui, sans-serif";
-    const w2 = !compactos && r.detalle ? ctx.measureText(r.detalle).width : 0;
-    const [x, y] = u.aPantalla(r.x, r.y);
-    return { r, x, y, w: Math.max(w1, w2) + 24, h: compactos || !r.detalle ? 22 : 38 };
-  });
-  // Z9: abajo manda el borde libre (la escala, el zoom y la leyenda, que suben con el cajón abierto). Un distrito con su
-  // punto bajo esos controles no lleva ficha: quedaría encima de ellos.
+  const muchos = rotulos.length > 8;
+  // Z9: hasta dónde llega la franja libre (la escala, el zoom y la leyenda, que suben con el cajón abierto). Un
+  // distrito con su punto a la altura de esos controles, pero todavía a la vista, conserva su ficha: sube a la zona
+  // libre con su guía (elegirRotulos con el borde estricto). Sólo pierde la ficha el que el cajón tapa.
   const abajo = u.libreAbajo ?? u.tamano.h - 52;
-  const dentro = medidos.filter((m) => m.x > 20 && m.y > 16 && m.x < u.tamano.w - 20 && m.y < Math.min(u.tamano.h - 16, abajo));
+  const visto = Math.max(abajo, u.vistoAbajo ?? abajo);
   const limites = { arriba: 52, abajo };
-  const candidatos = dentro.map((m) => ({ clave: m.r.ubigeo, x: m.x, y: m.y, w: m.w, h: m.h }));
-  // Con pocas fichas apiñadas, van a los costados con su guía (rotulosAlCostado); si no, como siempre.
-  const alCostado = compactos ? null : rotulosAlCostado(candidatos, u.tamano.w, limites);
-  const puestos = new Map<string, { x: number; y: number; guia: [number, number] | null }>();
-  if (alCostado) {
-    for (const f of alCostado) puestos.set(f.clave, { x: f.cx, y: f.cy, guia: [f.lado === "izq" ? f.cx + f.w / 2 : f.cx - f.w / 2, f.cy] });
-  } else {
-    for (const c of elegirRotulos(candidatos, 4, !compactos, limites, true)) puestos.set(c.clave, { x: c.x, y: c.y + c.dy, guia: c.dy ? [c.x, c.dy > 0 ? c.y + c.dy - c.h / 2 : c.y + c.dy + c.h / 2] : null });
+  const colocar = (sinDetalle: boolean) => {
+    const medidos = rotulos.map((r) => {
+      ctx.font = "800 12px -apple-system, system-ui, sans-serif";
+      const w1 = ctx.measureText(r.nombre).width;
+      ctx.font = "600 11px -apple-system, system-ui, sans-serif";
+      const w2 = !sinDetalle && r.detalle ? ctx.measureText(r.detalle).width : 0;
+      const [x, y] = u.aPantalla(r.x, r.y);
+      return { r, x, y, w: Math.max(w1, w2) + 24, h: sinDetalle || !r.detalle ? 22 : 38 };
+    });
+    const dentro = medidos.filter((m) => m.x > 20 && m.y > 16 && m.x < u.tamano.w - 20 && m.y < Math.min(u.tamano.h - 16, visto));
+    const candidatos = dentro.map((m) => ({ clave: m.r.ubigeo, x: m.x, y: m.y, w: m.w, h: m.h }));
+    // Con pocas fichas apiñadas, van a los costados con su guía (rotulosAlCostado); si no, como siempre.
+    const alCostado = muchos ? null : rotulosAlCostado(candidatos, u.tamano.w, limites);
+    const puestos = new Map<string, { x: number; y: number; guia: [number, number] | null }>();
+    if (alCostado) {
+      for (const f of alCostado) puestos.set(f.clave, { x: f.cx, y: f.cy, guia: [f.lado === "izq" ? f.cx + f.w / 2 : f.cx - f.w / 2, f.cy] });
+    } else {
+      for (const c of elegirRotulos(candidatos, 4, !muchos, limites, true)) puestos.set(c.clave, { x: c.x, y: c.y + c.dy, guia: c.dy ? [c.x, c.dy > 0 ? c.y + c.dy - c.h / 2 : c.y + c.dy + c.h / 2] : null });
+    }
+    return { dentro, puestos, compactos: sinDetalle };
+  };
+  // Z9: con la franja libre corta (1024 con el cajón abierto caben tres fichas con detalle), si alguna se queda fuera
+  // se prueban todas sin el detalle, que miden 22 px y no 38: mejor el nombre de cada distrito que el detalle de unos.
+  let colocacion = colocar(muchos);
+  if (!muchos && colocacion.puestos.size < colocacion.dentro.length) {
+    const sinDetalle = colocar(true);
+    if (sinDetalle.puestos.size > colocacion.puestos.size) colocacion = sinDetalle;
   }
+  const { dentro, puestos, compactos } = colocacion;
   for (const m of dentro) {
     const puesto = puestos.get(m.r.ubigeo);
     if (!puesto) continue;

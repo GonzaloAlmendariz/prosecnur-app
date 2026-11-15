@@ -2,7 +2,7 @@
 .hr-piramide-cab { display: flex; justify-content: space-between; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-piramide-cab span { display: inline-flex; align-items: center; gap: 5px; }
 .hr-piramide-cab i { width: 9px; height: 9px; border-radius: 2px; }
-/* Revisión del 10 nov 2026 («poca definición»): filas de 24 px, cifras a tamaño de leyenda y tintas más firmes. */
+/* Revisión del 10 nov 2026 ("poca definición"): filas de 24 px, cifras a tamaño de leyenda y tintas más firmes. */
 .hr-piramide ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .hr-piramide li { display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); align-items: center; gap: 6px; }
 .hr-piramide li b { font-size: var(--pulso-type-body-size); font-weight: 700; text-align: center; color: var(--pulso-text); white-space: nowrap; }

@@ -1,6 +1,6 @@
 /**
- * Cálculos de presentación del grupo «Tamaño y precisión» (maqueta aprobada). No deciden el N: el motor
- * (muestra/motorTamano.ts) sigue siendo la fuente; esto sólo valida lo escrito y deriva lo que se muestra.
+ * Cálculos de presentación del grupo "Tamaño y precisión" (maqueta aprobada). No deciden el N: el motor
+ * (muestra/motorTamano.ts) sigue siendo la fuente; esto sólo valida lo escrito y deriva las cifras visibles.
  */
 
 /** El N escrito, sin separadores de miles ni espacios; `null` si no es un entero positivo. */

@@ -64,7 +64,7 @@ const vistaDe = (config: HojasRutaIntegratedConfig, tamano: ResultadoTamano | nu
 };
 
 /**
- * Monta «Ajustes del diseño» sobre el lienzo con lo que la página ya tiene. Vive en su archivo para no hacer
+ * Monta "Ajustes del diseño" sobre el lienzo con lo que la página ya tiene. Vive en su archivo para no hacer
  * crecer `HojasRutaMapaPage.tsx`. Recalcular fija la vista previa con el borrador vigente sin guardar; si el
  * borrador cambia después, la vista previa queda atenuada hasta volver a recalcular. Aplicar guarda.
  */

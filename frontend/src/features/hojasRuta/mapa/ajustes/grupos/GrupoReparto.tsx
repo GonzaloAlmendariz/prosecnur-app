@@ -8,7 +8,7 @@ import { useCambiarMuestra } from "./useCambiarMuestra";
 type Props = { config: HojasRutaIntegratedConfig; territorios: readonly HojasRutaTerritory[]; estratoServidor: HojasRutaEstratoMuestral | null; deshabilitado: boolean };
 
 /**
- * Grupo 2 de «Ajustes del diseño», Reparto y estrato (M3): asignación entre distritos, población del reparto
+ * Grupo 2 de "Ajustes del diseño", Reparto y estrato (M3): asignación entre distritos, población del reparto
  * (CPV 2025 o 2017) y estrato del sorteo, mudados del inspector de Muestra. Mismo borrador, misma semántica.
  */
 export function GrupoReparto({ config, territorios, estratoServidor, deshabilitado: ed }: Props) {

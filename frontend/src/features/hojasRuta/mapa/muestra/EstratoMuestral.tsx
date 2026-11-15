@@ -78,8 +78,8 @@ export function EstratoMuestral({ sampleSize, rowVar, nPorDistrito, servidor, de
 
   return (
     <section className="hr-muestra-grupo" aria-label={parte === "visitas" ? "Visitas mínimas" : "Estrato del sorteo"} data-estrato={modo}>
-      {/* En «Ajustes del diseño» el estrato va en «Reparto y estrato» y el mínimo con sus ciudades en «Visitas
-          mínimas» (maqueta aprobada): `parte` elige qué mitad se dibuja; la semántica no cambia. */}
+      {/* En "Ajustes del diseño" el estrato va en "Reparto y estrato" y el mínimo con sus ciudades en "Visitas
+          mínimas" (maqueta aprobada): `parte` elige qué mitad se dibuja; la semántica no cambia. */}
       {parte !== "visitas" ? <h3>Estrato del sorteo</h3> : null}
       {parte !== "visitas" ? <PulsoSelect
         size="sm"

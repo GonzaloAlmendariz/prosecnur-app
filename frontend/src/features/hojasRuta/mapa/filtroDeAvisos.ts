@@ -3,7 +3,7 @@ import type { HojasRutaAlert, QuotaPlan } from "../../../api/hojasRuta";
 import { formatoConteo } from "../../../lib/formatoNumero";
 /**
  * P5 de la paridad con la página clásica: los avisos que el motor de R ya calcula (`population.alerts`,
- * `quota.alerts`) y que el lienzo no mostraba. Los de nivel «info» no se pintan; un aviso repetido
+ * `quota.alerts`) y que el lienzo no mostraba. Los de nivel "info" no se pintan; un aviso repetido
  * (mismo código y texto) sale una vez.
  */
 export function avisosVisibles(avisos: readonly HojasRutaAlert[] | null | undefined): HojasRutaAlert[] {
@@ -20,9 +20,9 @@ export function avisosVisibles(avisos: readonly HojasRutaAlert[] | null | undefi
 }
 
 /**
- * El texto de un aviso del motor, en buen castellano. El motor (congelado) escribe «2 distrito(s) no tienen
- * N externo»: los avisos conocidos se reescriben con su número y la concordancia del verbo; en los demás,
- * el «(s)» se resuelve por el número que lo precede.
+ * El texto de un aviso del motor, en buen castellano. El motor (congelado) escribe "2 distrito(s) no tienen
+ * N externo": los avisos conocidos se reescriben con su número y la concordancia del verbo; en los demás,
+ * el "(s)" se resuelve por el número que lo precede.
  */
 const POR_CODIGO: Record<string, (n: number) => string> = {
   W_EXTERNAL_DISTRICT_MISSING: (n) => (n === 1 ? "1 distrito no tiene N externo." : `${formatoConteo(n)} distritos no tienen N externo.`),

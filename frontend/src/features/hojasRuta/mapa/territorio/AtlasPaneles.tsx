@@ -182,7 +182,7 @@ function AtlasInspectorCiudad({ ciudad, enEstudio, elegidos, totalCiudades, bloq
               </PulsoButton>
               {confirmando ? (
                 // Quitar una ciudad con distritos elegidos rehace el estudio: se dice qué se pierde antes de hacerlo
-                // («Quitar con sus 6 distritos» lo hacía de un clic y no se entendía; revisión del 7 nov 2026).
+                // ("Quitar con sus 6 distritos" lo hacía de un clic y no se entendía; revisión del 7 nov 2026).
                 <div className="hr-mapa-aviso hr-atlas-quitar" role="alert">
                   <p>
                     {ciudad.nombre} sale del estudio con {elegidos === 1 ? "su distrito elegido" : `sus ${elegidos} distritos elegidos`}. Se
@@ -233,13 +233,13 @@ export function CiudadCabecera({ ciudad, onVolver }: { ciudad: CiudadAtlas; onVo
 /** Miga del atlas por niveles: Perú › departamento › ciudad, con cada nivel clicable para subir. */
 export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fallo = false, onReintentar, distrito = null, adentro = false, cargandoManzanas = false, onCiudad, enEstudio = false, onPeru, onDepartamento }: {
   total: number;
-  /** Si la ciudad ya está en el estudio: sólo entonces existe «Elegir distritos». */
+  /** Si la ciudad ya está en el estudio: sólo entonces existe "Elegir distritos". */
   enEstudio?: boolean;
   departamento: string | null;
   ciudad: CiudadAtlas | null;
   distritos: number;
   cargando: boolean;
-  /** Si el pedido de sus distritos falló: «0 distritos» se leía como una ciudad sin distritos (revisión del 7 nov 2026). */
+  /** Si el pedido de sus distritos falló: "0 distritos" se leía como una ciudad sin distritos (revisión del 7 nov 2026). */
   fallo?: boolean;
   onReintentar?: () => void;
   /** El distrito elegido (H21): la miga baja un nivel y la ciudad pasa a ser un enlace de vuelta. */
@@ -267,9 +267,9 @@ export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fa
       ) : null}
       {ciudad && !distrito ? <> › <b>{ciudad.nombre}</b></> : null}
       {ciudad && distrito ? null : <span className="hr-lienzo-miga-ayuda">
-        {/* Nombra el botón que de verdad está en la ficha: fuera del estudio es «Agregar al estudio». */}
-        {/* Entre paréntesis: con el hueco del contenedor flex, una coma inicial quedaba suelta («Perú , 26…»). */}
-        {/* Sólo el dato: la acción («Elegir distritos» / «Agregar al estudio») ya está en la ficha y la frase truncaba la píldora. */}
+        {/* Nombra el botón que de verdad está en la ficha: fuera del estudio es "Agregar al estudio". */}
+        {/* Entre paréntesis: con el hueco del contenedor flex, una coma inicial quedaba suelta ("Perú , 26…"). */}
+        {/* Sólo el dato: la acción ("Elegir distritos" / "Agregar al estudio") ya está en la ficha y la frase truncaba la píldora. */}
         {ciudad ? (cargando ? "(cargando sus distritos…)" : fallo && !distritos ? "(no se pudieron cargar sus distritos)" : `(${distritos} distrito${distritos === 1 ? "" : "s"}${enEstudio ? ", en el estudio" : ""})`) : "(clic en una ciudad para ver su ficha)"}
       </span>}
       {ciudad && fallo && !distritos && onReintentar ? <button type="button" className="hr-miga-nivel" onClick={onReintentar}>Reintentar</button> : null}

@@ -15,10 +15,8 @@
 }
 
 .hr-revision-tira figcaption {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 
@@ -99,5 +97,5 @@
 
 
 .hr-revision-evidencia-plegable { display: flex; flex-direction: column; gap: 8px; }
-.hr-revision-evidencia-plegable > summary { cursor: pointer; font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--pulso-text-soft); padding: 4px 0; }
+.hr-revision-evidencia-plegable > summary { cursor: pointer; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); padding: 4px 0; }
 .hr-revision-evidencia-plegable[open] > summary { margin-bottom: 4px; }

@@ -8,7 +8,7 @@ import type { HojasRutaPhase } from "../../../api/hojasRuta";
  *     envío en campo no se ofrece: el backend lo rechaza (E_HOJAS_RUTA_CAMPO_CON_MUESTRA) porque
  *     reemplazaría la corrida entera.
  * Una sola fase en juego: la que se ve es la que usan los cálculos y el envío (hojas_ruta_etapa.R).
- * Hasta el ADR 0124 el Planner proponía una etapa y aquí se ofrecía «Alinear»; el Planner salió.
+ * Hasta el ADR 0124 el Planner proponía una etapa y aquí se ofrecía "Alinear"; el Planner salió.
  */
 
 export type ChipDeFase = {

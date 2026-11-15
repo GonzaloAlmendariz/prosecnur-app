@@ -108,7 +108,7 @@ function titularDe(block: SelectedBlock, titulares: Map<string, SelectedBlock>):
 }
 
 /**
- * Con `supuestos` (respuesta y ocupación, ADR 0116) una manzana «corta» es la que no alcanza para las
+ * Con `supuestos` (respuesta y ocupación, ADR 0116) una manzana "corta" es la que no alcanza para las
  * visitas del 90 % de las rutas; sin ellos se compara con las entrevistas, como antes.
  */
 export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos: readonly SelectedBlock[], supuestos?: SupuestosVisitas): RevisionMarco {

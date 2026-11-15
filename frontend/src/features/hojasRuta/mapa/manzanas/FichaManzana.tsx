@@ -15,7 +15,7 @@ type Props = {
   manzana: PiezaManzana;
   /** Nombre del distrito tal como lo da el marco (la pieza sólo trae el ubigeo). */
   distrito: string;
-  /** «titular» o «reemplazo» con su UMP, o null si no salió en la muestra. */
+  /** "titular" o "reemplazo" con su UMP, o null si no salió en la muestra. */
   enMuestra: { rol: "titular" | "reemplazo"; ump: string } | null;
   /** Mínimo de viviendas del marco elegible declarado; null si no hay. */
   minimo: number | null;

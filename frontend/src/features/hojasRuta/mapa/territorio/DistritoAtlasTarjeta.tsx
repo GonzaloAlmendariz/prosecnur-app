@@ -19,7 +19,7 @@ export function repartoNse(t: HojasRutaTerritory): number[] | null {
   return r.every((v) => v !== null) && (r as number[]).reduce((a, v) => a + v, 0) > 0 ? (r as number[]) : null;
 }
 
-// Un nivel con hogares pero bajo el medio punto se rotula «menos de 1 %»: «0 %» contradecía la astilla de la barra.
+// Un nivel con hogares pero bajo el medio punto se rotula "menos de 1 %": "0 %" contradecía la astilla de la barra.
 export const pct = (v: number) => (v > 0 && v < 0.005 ? "menos de 1 %" : `${Math.round(v * 100)} %`);
 
 /**

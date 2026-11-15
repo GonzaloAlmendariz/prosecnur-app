@@ -1,4 +1,4 @@
-/** «1 nov 2026, 10:00» en hora local; null sin fecha o con una que no se lee. */
+/** "1 nov 2026, 10:00" en hora local; null sin fecha o con una que no se lee. */
 export function fechaDelSorteo(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const d = new Date(iso);

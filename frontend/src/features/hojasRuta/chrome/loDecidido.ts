@@ -3,7 +3,7 @@ import type { HojasRutaStage } from "../store";
 import { formatoMargen } from "../mapa/muestra/formatoMargen";
 
 // La zona de contexto de la command bar dice lo DECIDIDO, no el estado del
-// marco: «Base: Cargada» era siempre igual y no ayudaba a nadie. Cada
+// marco: "Base: Cargada" era siempre igual y no ayudaba a nadie. Cada
 // indicador nombra una decisión del recorrido y abre la sección donde se toma.
 
 export type IndicadorDecidido = {

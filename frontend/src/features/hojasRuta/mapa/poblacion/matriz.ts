@@ -6,7 +6,7 @@ import { firmaRangos } from "./rangos";
  * Lectura de la matriz poblacional que devuelve `POST /population-preview`
  * (celdas distrito × rango × sexo). Si los rangos de la matriz no son los que
  * se están viendo (el usuario los cambió y no recalculó), la matriz no sirve:
- * se dice «sin calcular» en vez de mostrar pesos que ya no corresponden.
+ * se dice "sin calcular" en vez de mostrar pesos que ya no corresponden.
  */
 
 export type FilaMatriz = { ubigeo: string; territorio: string; porRango: { H: number; M: number }[]; total: number };
@@ -52,8 +52,8 @@ export type GrupoDeZona = { etiqueta: string; ubigeos: readonly string[] };
  * Agrupa las filas de la matriz (brecha B29) sumando sus celdas. La población
  * INEI viene por distrito: provincia sale de los cuatro primeros dígitos del ubigeo
  * (Lima, Callao o el nombre de la ciudad principal; antes todo lo que no era 07 caía
- * en «Lima», también Arequipa: checklist del flujo del analista) y zona de las zonas
- * usuales de Lima; un distrito que no cae en ninguna va a «Otros».
+ * en "Lima", también Arequipa: checklist del flujo del analista) y zona de las zonas
+ * usuales de Lima; un distrito que no cae en ninguna va a "Otros".
  */
 export function agruparFilas(filas: readonly FilaMatriz[], por: AgruparFilas, zonas: readonly GrupoDeZona[] = []): FilaMatriz[] {
   if (por === "distrito") return [...filas];

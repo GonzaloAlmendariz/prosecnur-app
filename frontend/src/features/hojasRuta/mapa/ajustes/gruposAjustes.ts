@@ -4,7 +4,7 @@ import { usaBase2025 } from "../muestra/desdeConfig";
 import { METODOS } from "../manzanas/ManzanasPaneles";
 import { ESTRATOS, estratoDe, RUTAS_MINIMAS_CIUDAD } from "../muestra/EstratoMuestral";
 
-/** Los ocho grupos de «Ajustes del diseño», en el orden de la maqueta aprobada. El id es la dirección (`foco`). */
+/** Los ocho grupos de "Ajustes del diseño", en el orden de la maqueta aprobada. El id es la dirección (`foco`). */
 export type GrupoAjustesId = "tamano" | "reparto" | "visitas" | "cuotas" | "marco" | "sorteo" | "recorrido" | "fase";
 
 export type GrupoAjustes = { id: GrupoAjustesId; nombre: string; descripcion: string; claves: readonly string[] };
@@ -32,13 +32,13 @@ export function filtrarGrupos(busqueda: string, grupos: readonly GrupoAjustes[] 
 }
 
 
-/** El valor vigente de cada grupo en una línea, para la navegación lateral y el botón «Diseño». */
+/** El valor vigente de cada grupo en una línea, para la navegación lateral y el botón "Diseño". */
 export function resumenGrupo(id: GrupoAjustesId, c: HojasRutaIntegratedConfig, extra: { n?: number | null; fase?: string } = {}): string {
   const s = c.sample_size;
   switch (id) {
     case "tamano": {
       const n = extra.n ?? c.n_objetivo;
-      // Sin el margen objetivo: junto al margen logrado del pie, «±5 %» y «±2.8 pp» se leían como contradicción.
+      // Sin el margen objetivo: junto al margen logrado del pie, "±5 %" y "±2.8 pp" se leían como contradicción.
       return `${formatoConteo(n)} encuestas, ${c.entrevistas_por_manzana} por ruta`;
     }
     case "reparto":

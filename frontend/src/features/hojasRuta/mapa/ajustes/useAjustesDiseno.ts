@@ -12,11 +12,11 @@ const leer = () => { try { return sessionStorage.getItem(CLAVE_FOCO_PREVIO); } c
 const guardar = (v: string | null) => { try { if (v) sessionStorage.setItem(CLAVE_FOCO_PREVIO, v); else sessionStorage.removeItem(CLAVE_FOCO_PREVIO); } catch { /* sin almacenamiento: al cerrar se pierde el foco previo */ } };
 
 /**
- * Apertura de «Ajustes del diseño» por dirección: `?panel=ajustes&foco=<grupo>`. En Hojas de ruta `foco` ya
+ * Apertura de "Ajustes del diseño" por dirección: `?panel=ajustes&foco=<grupo>`. En Hojas de ruta `foco` ya
  * es la ciudad abierta (Territorio) o la UMP (Selección): al abrir se guarda el previo y al cerrar se
  * restaura, para que la ventana no cierre la ciudad que estaba abierta debajo. Mod + coma la abre (lib/teclado).
  */
-/** Abrir la ventana desde cualquier control (el botón «Diseño», los accesos de cada sección), sin registrar
+/** Abrir la ventana desde cualquier control (el botón "Diseño", los accesos de cada sección), sin registrar
  * el panel ni el atajo: eso lo hace una sola vez `useAjustesDiseno`, en el host. */
 export function useAbrirAjustes() {
   const location = useLocation();

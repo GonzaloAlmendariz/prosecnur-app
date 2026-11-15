@@ -23,7 +23,7 @@
   align-items: center;
 }
 
-/* Forma fila: en la celda de una jornada, bajo «Hoja del día», al ancho de la celda. */
+/* Forma fila: en la celda de una jornada, bajo "Hoja del día", al ancho de la celda. */
 .hr-entrega-celda {
   display: grid;
   justify-items: start;

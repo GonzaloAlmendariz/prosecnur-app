@@ -28,19 +28,26 @@
   right: 12px;
   bottom: 12px;
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  align-items: stretch;
+  gap: 8px;
 }
 
+/* Z9: la escala va en su propia cápsula, del mismo material que el zoom y separada de él. Suelta sobre el mapa,
+   "10 km" quedaba pegado al botón "+" a 1024 y se mezclaba con las rutas de Selección. */
 .hr-lienzo-escala {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 3px;
+  padding: 4px 10px 6px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--pulso-text) 8%, transparent);
   font-size: var(--pulso-type-micro-size);
   font-weight: 700;
+  line-height: 1.1;
   color: var(--pulso-text-soft);
-  /* Z9: halo del fondo del mapa, como los nombres del lienzo; sobre las rutas de Selección "10 km" se leía "0 km". */
-  text-shadow: 0 0 2px var(--pulso-mapa-fondo), 0 0 4px var(--pulso-mapa-fondo);
 }
 
 .hr-lienzo-escala::before {

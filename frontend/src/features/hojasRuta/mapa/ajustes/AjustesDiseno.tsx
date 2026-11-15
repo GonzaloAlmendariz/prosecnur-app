@@ -29,7 +29,7 @@ type Props = {
   /** La vista previa no refleja los últimos cambios: se atenúa hasta Recalcular. */
   desfasada?: boolean;
   onRecalcular?: () => void;
-  /** Lo que Aplicar descartaría (cuotas, sorteo…); ocupa la pista del pie en vez de «Esc cierra». */
+  /** Lo que Aplicar descartaría (cuotas, sorteo…); ocupa la pista del pie en vez de "Esc cierra". */
   aviso?: string | null;
   /** Cancelar descarta lo editado en la ventana y cierra; la ✕ y Esc cierran sin descartar. */
   onCancelar?: () => void;
@@ -38,7 +38,7 @@ type Props = {
 };
 
 /**
- * «Ajustes del diseño» (maqueta aprobada, lámina 6): la ventana que reúne la configuración del diseño
+ * "Ajustes del diseño" (maqueta aprobada, lámina 6): la ventana que reúne la configuración del diseño
  * muestral en ocho grupos, con buscador, navegación lateral y un pie con la vista previa. Etapa M0: el
  * los ocho grupos con su contenido (M2–M6); si el contenido aún no llegó, el grupo dice su valor vigente.
  * Recalcular y Aplicar son dos botones distintos; sin cambios pendientes los dos esperan.
