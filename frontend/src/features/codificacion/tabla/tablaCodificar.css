@@ -453,6 +453,19 @@
 
 /* ---------- Libro de códigos (prototipo, vista de tabla) ---------- */
 
+/* H6 (X4): en una columna angosta (1024 px) la tesela, el conteo y el padding dejaban unos 108 px al título y
+ * "Libro de códigos" se partía en dos renglones. La tesela es adorno: en la columna angosta se retira, la cabecera
+ * baja su aire a los lados y el título queda en un renglón. Se mide la columna, no la ventana. */
+@container pulso-cc-codigos (max-width: 18rem) {
+  .pulso-panel-de-mesa--codigos:has(.pulso-ct-libro) > .pulso-panel-header {
+    padding-inline: var(--pulso-space-4);
+  }
+
+  .pulso-panel-de-mesa--codigos:has(.pulso-ct-libro) .pulso-panel-de-mesa-tesela {
+    display: none;
+  }
+}
+
 .pulso-ct-libro {
   display: flex;
   flex-direction: column;
