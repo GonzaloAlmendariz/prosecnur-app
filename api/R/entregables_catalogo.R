@@ -32,7 +32,7 @@
   # Cálculo de muestra
   "calc_muestra_general_sorteo|Sorteo de muestra|cm|0|1",
   "calc_muestra_aulas_seleccion|Selección de aulas|cm|0|1",
-  "calc_muestra_solicitud_dti|Solicitud DTI|cm|0|1",
+  "calc_muestra_solicitud_dti|Solicitud de la base|cm|0|1",
   "calc_muestra_propuesta_pptx|Propuesta de diseño muestral|cm|0|1",
   "calc_muestra_listado_envio|Listado de envío|cm|0|1",
   "calc_muestra_propuesta_xlsx|Escenarios de muestra|cm|0|1",

@@ -4,7 +4,7 @@
  * sola forma, el bloque (tarjetas, cabecera de panel y paquete), y esta prueba
  * la recorre sobre componentes reales:
  *
- * - la solicitud para DTI: el motor responde JSON con `export.file_id` (antes
+ * - la solicitud de la base: el motor responde JSON con `export.file_id` (antes
  *   el front lo leía como blob y bajaba ese JSON con extensión .xlsx);
  * - el listado de la selección vigente, en bloque bajo la cabecera del panel;
  * - la tarjeta del reporte: sin «Ver reporte» ni URL de descarga, el contenedor
@@ -43,7 +43,7 @@ const { ReporteMetodologicoCard } = await import("../didactica/ReporteMetodologi
 const { SalidasEntregablesTab } = await import("../universidad/salidas/SalidasEntregablesTab");
 const { memoriaDefensaComoArchivo } = await import("./memoriaDefensa");
 
-const GUARDADO = "C:\\Users\\ana\\Estudios\\HSVG2026\\Entregables\\Cálculo de muestra\\HSVG2026_Solicitud_DTI_10_11_26.xlsx";
+const GUARDADO = "C:\\Users\\ana\\Estudios\\HSVG2026\\Entregables\\Cálculo de muestra\\HSVG2026_Solicitud_de_la_base_10_11_26.xlsx";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -75,13 +75,13 @@ function boton(texto: string): HTMLButtonElement {
 }
 
 describe("normalizadores: el archivo y su meta", () => {
-  it("la solicitud DTI lee export.file_id y conserva el meta del entregable con escalares de R", async () => {
+  it("la solicitud de la base lee export.file_id y conserva el meta del entregable con escalares de R", async () => {
     espia.red.cuerpo = {
       ok: true,
-      export: { ok: true, file_id: ["dti1"], filename: ["HSVG2026_Solicitud_DTI_10_11_26.xlsx"], size: [4096], guardado_en: [GUARDADO], modulo: "Cálculo de muestra" },
+      export: { ok: true, file_id: ["dti1"], filename: ["HSVG2026_Solicitud_de_la_base_10_11_26.xlsx"], size: [4096], guardado_en: [GUARDADO], modulo: "Cálculo de muestra" },
     };
     const r = await apiCalcMuestraSolicitudDtiExportar({ variables: [] });
-    expect(r).toMatchObject({ file_id: "dti1", filename: "HSVG2026_Solicitud_DTI_10_11_26.xlsx", size: 4096, guardado_en: GUARDADO });
+    expect(r).toMatchObject({ file_id: "dti1", filename: "HSVG2026_Solicitud_de_la_base_10_11_26.xlsx", size: 4096, guardado_en: GUARDADO });
     expect(archivoDesdeRespuesta(r)[0]).toMatchObject({ fileId: "dti1", guardadoEn: GUARDADO, tamano: 4096, formato: "xlsx" });
   });
 
@@ -93,22 +93,22 @@ describe("normalizadores: el archivo y su meta", () => {
   });
 
   it("sin file_id no hay archivo: lo dice en vez de entregar un vacío", () => {
-    expect(() => normalizeCalcMuestraArchivoExportado({ ok: true, export: {} }, "la solicitud para DTI")).toThrow(/no devolvió el archivo de la solicitud para DTI/);
+    expect(() => normalizeCalcMuestraArchivoExportado({ ok: true, export: {} }, "la solicitud de la base")).toThrow(/no devolvió el archivo de la solicitud de la base/);
   });
 });
 
-describe("bloque: la solicitud para DTI", () => {
+describe("bloque: la solicitud de la base", () => {
   it("el botón sólo se deshabilita, el contenedor queda en su propio renglón y descarga con el nombre del motor", async () => {
     let resolver: (v: unknown) => void = () => undefined;
     const pendiente = new Promise<unknown>((res) => { resolver = res; });
     espia.red.espera = pendiente;
-    espia.red.cuerpo = { ok: true, export: { file_id: "dti2", filename: "HSVG2026_Solicitud_DTI_10_11_26.xlsx", size: 2048 } };
+    espia.red.cuerpo = { ok: true, export: { file_id: "dti2", filename: "HSVG2026_Solicitud_de_la_base_10_11_26.xlsx", size: 2048 } };
     await act(async () => { root.render(<SolicitudDtiButton />); });
-    await act(async () => { boton("Exportar solicitud para DTI (XLSX)").click(); });
+    await act(async () => { boton("Exportar la solicitud de la base (Excel)").click(); });
 
-    const disparador = boton("Exportar solicitud para DTI (XLSX)");
+    const disparador = boton("Exportar la solicitud de la base (Excel)");
     expect(disparador.disabled).toBe(true);
-    expect(disparador.textContent?.trim()).toBe("Exportar solicitud para DTI (XLSX)");
+    expect(disparador.textContent?.trim()).toBe("Exportar la solicitud de la base (Excel)");
     expect(host.querySelector("[data-entregable-forma='bloque']")?.getAttribute("data-entregable-fase")).toBe("en_curso");
     expect(host.querySelectorAll(".pulso-spin, [class*='spin']")).toHaveLength(0);
 
@@ -117,17 +117,17 @@ describe("bloque: la solicitud para DTI", () => {
     expect(lista?.dataset.entregableFase).toBe("lista");
     expect(lista?.parentElement?.classList.contains("cmv2-defi-dti")).toBe(true);
     expect(lista?.querySelectorAll("a")).toHaveLength(0);
-    expect(espia.descargar).toHaveBeenCalledWith("/api/files/dti2/download", "HSVG2026_Solicitud_DTI_10_11_26.xlsx");
+    expect(espia.descargar).toHaveBeenCalledWith("/api/files/dti2/download", "HSVG2026_Solicitud_de_la_base_10_11_26.xlsx");
   });
 
   it("fallo: la causa con su código en el contenedor, sin otra alerta suelta", async () => {
     espia.red.estado = 400;
     espia.red.cuerpo = { error: { code: "E_CALC_MUESTRA_DTI_INPUT", message: "La solicitud no trae variables." } };
     await act(async () => { root.render(<SolicitudDtiButton />); });
-    await act(async () => { boton("Exportar solicitud para DTI (XLSX)").click(); await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => { boton("Exportar la solicitud de la base (Excel)").click(); await new Promise((r) => setTimeout(r, 0)); });
     const fallo = host.querySelector<HTMLElement>("[data-entregable-forma='bloque']");
     expect(fallo?.dataset.entregableFase).toBe("fallo");
-    expect(fallo?.textContent).toContain("No se pudo generar la solicitud de base para DTI");
+    expect(fallo?.textContent).toContain("No se pudo generar la solicitud de la base");
     expect(fallo?.textContent).toContain("E_CALC_MUESTRA_DTI_INPUT");
     expect(host.querySelectorAll("[role='alert']")).toHaveLength(1);
   });

@@ -394,7 +394,7 @@ test_that("las tres exportaciones de Cálculo de muestra traen el registro dentr
 
   fx2 <- .f5b_guardada()
   dti <- .bv_call(mount_calc_muestra, "POST", "/api/calc-muestra/solicitud-dti", fx2$sid, list(variables = list()))
-  .f5b_contrato(dti$export, fx2, "Cálculo de muestra", "Solicitud DTI", .f5_patron("HSVG2026_Solicitud_DTI", "xlsx"))
+  .f5b_contrato(dti$export, fx2, "Cálculo de muestra", "Solicitud de la base", .f5_patron("HSVG2026_Solicitud_de_la_base", "xlsx"))
 
   fx3 <- .f5b_guardada()
   s3 <- session_get(fx3$sid); s3$calc_muestra_estudio <- s$calc_muestra_estudio; .session_env[[fx3$sid]] <- s3

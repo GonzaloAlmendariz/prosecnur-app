@@ -5158,7 +5158,7 @@ export async function apiCalcMuestraAulasExportar(): Promise<{ ok: true; export:
   return { ...raw, export: normalizeCalcMuestraArchivoExportado(raw, "la selección de cursos-horario") };
 }
 
-/** Una variable de la solicitud de base a DTI (claves congeladas del contrato). */
+/** Una variable de la solicitud de la base (claves congeladas del contrato). */
 export type CalcMuestraSolicitudDtiVariable = {
   rol: string;
   label: string;
@@ -5169,7 +5169,7 @@ export type CalcMuestraSolicitudDtiVariable = {
 };
 
 /**
- * Exporta el XLSX de solicitud de base para DTI: estructura de variables
+ * Exporta el XLSX de la solicitud de la base: estructura de variables
  * esperadas + criterios de la reunión del diseño muestral en bullets, listo
  * para adjuntar al correo. El motor registra el archivo (mismo patrón que
  * /aulas/exportar: `export.file_id`) y la entrega va por el kit de entregables.
@@ -5185,7 +5185,7 @@ export async function apiCalcMuestraSolicitudDtiExportar(payload: {
       body: JSON.stringify(payload),
     }),
   );
-  return normalizeCalcMuestraArchivoExportado(raw, "la solicitud para DTI");
+  return normalizeCalcMuestraArchivoExportado(raw, "la solicitud de la base");
 }
 
 /** Un escenario de la propuesta: su nombre y la meta de cada actor (por id de componente). */
