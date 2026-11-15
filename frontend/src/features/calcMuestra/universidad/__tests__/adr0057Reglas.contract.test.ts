@@ -115,7 +115,13 @@ describe("ADR 0057 · regla 1 — no hay sección de criterios transversales", (
   it("no monta tarjetas de criterio común dentro del bloque de facultad", () => {
     const tab = leer("marco/CursosHorarioMarcoTab.tsx");
     expect(tab).not.toContain("slotApertura=");
-    expect(tab).toContain("slotCierre=");
+    // 2026-11-15 · Tampoco la composición: es una regla común y se monta en
+    // "Reglas comunes a todas las facultades", después del recorrido por
+    // facultad (estudio del embudo, sección 7, paso 5).
+    expect(tab).not.toContain("slotCierre=");
+    const reglas = tab.indexOf("<ReglasComunesCH");
+    expect(reglas).toBeGreaterThan(tab.indexOf("<FacultadDecisionBloque"));
+    expect(tab.indexOf("<CursosHorarioBaseGlobal")).toBeGreaterThan(reglas);
     const base = leer("marco/CursosHorarioBaseGlobal.tsx");
     expect(base).not.toContain("GlobalCriterioCard");
     expect(base).not.toContain("GlobalMinCard");
@@ -246,7 +252,6 @@ describe("ADR 0057 · lenguaje y transparencia", () => {
     ];
     const vistas = [
       "marco/CriteriosEmbudoVivo.tsx",
-      "marco/MatrizEmbudoCriterios.tsx",
       "marco/CriterioFacultadRadiografia.tsx",
       "marco/AlumnosPorChMarcoTab.tsx",
       "definicion/ReferenciaAsistenciaCard.tsx",

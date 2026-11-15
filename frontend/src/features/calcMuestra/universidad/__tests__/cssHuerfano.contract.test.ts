@@ -60,7 +60,7 @@ const BASELINE: Record<string, number> = {
   calculo: 29,
   criterios: 5,
   definicion: 23,
-  marco: 11,
+  marco: 8,
   salidas: 1,
   "universidad-base.css": 9,
 };

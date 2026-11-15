@@ -63,7 +63,6 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/calcMuestra/universidad/marco/CriteriosEmbudoVivo.tsx": 1,
   "features/calcMuestra/universidad/marco/FacultadRadiografiaCard.tsx": 1,
   "features/calcMuestra/universidad/marco/MatrizCascadaCriterios.tsx": 1,
-  "features/calcMuestra/universidad/marco/MatrizEmbudoCriterios.tsx": 1,
   "features/calcMuestra/universidad/marco/PanoramaCursosHorario.tsx": 1,
   "features/calcMuestra/universidad/marco/TipoSesionRadiografia.tsx": 1,
   "features/calcMuestra/universidad/salidas/HistorialCorridas.tsx": 1,

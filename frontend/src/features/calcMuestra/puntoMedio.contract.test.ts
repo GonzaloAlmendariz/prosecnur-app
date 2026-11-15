@@ -44,7 +44,6 @@ const SNAPSHOT: Record<string, number> = {
   "universidad/calculo/CadenaAfijacion.tsx": 2,
   "universidad/calculo/CalculoDisenoTab.tsx": 2,
   "universidad/marco/MatrizCascadaCriterios.tsx": 1,
-  "universidad/marco/MatrizEmbudoCriterios.tsx": 1,
   "universidad/marco/PanoramaCursosHorario.tsx": 4,
 };
 
