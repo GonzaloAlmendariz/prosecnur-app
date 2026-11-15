@@ -3,7 +3,7 @@
  * muestra de campo al costado. La vista mide lo que trae: desplaza con el
  * área de trabajo (No Scroll Jail) y no estira tarjetas hasta el pie. */
 
-.mon-con {
+.mon-cnx {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
   gap: var(--pulso-space-3);
@@ -12,7 +12,7 @@
   min-width: 0;
 }
 
-.mon-con .pulso-panel {
+.mon-cnx .pulso-panel {
   margin: 0;
 }
 
@@ -21,6 +21,13 @@
   flex-direction: column;
   gap: var(--pulso-space-3);
   min-width: 0;
+}
+
+/* Las cifras del kit llevan el rótulo en versalitas; en Monitoreo territorial
+ * los rótulos van en castellano normal (M12). */
+.mon-cnx .pulso-cifra-tarjeta dt {
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* —— Cabecera de la fuente —— */
@@ -118,8 +125,6 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Cada lectura es una barra de 10 px como máximo: la tira mide lo que trae y
@@ -161,7 +166,7 @@
 }
 
 @media (max-width: 1100px) {
-  .mon-con {
+  .mon-cnx {
     grid-template-columns: minmax(0, 1fr);
   }
 }

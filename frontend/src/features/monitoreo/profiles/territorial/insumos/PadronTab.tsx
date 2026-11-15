@@ -50,7 +50,7 @@ function PadronTabImpl({
             modelo.archivo.formato ? `códigos ${modelo.archivo.formato}` : "",
             modelo.archivo.subido ? `subido el ${modelo.archivo.subido}` : "",
           ].filter(Boolean).join(", ")}
-          acciones={<button data-estilo-propio type="button" className="mon-ins-boton" onClick={onReemplazar}>Reemplazar padrón…</button>}
+          acciones={<button data-estilo-propio type="button" className="mon-ins-boton" onClick={onReemplazar}>Reemplazar padrón</button>}
         >
           <div className="mon-ins-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Padrón, con desplazamiento">
             <table className="mon-ins-tabla">

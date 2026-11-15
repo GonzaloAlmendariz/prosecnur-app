@@ -119,8 +119,15 @@ describe("dirección pública del modo territorial", () => {
     for (const pestana of ["conexiones", "mapeo", "padron", "historial"]) {
       expect(esPestanaPropia({ seccion: "insumos", pestana, panel: null })).toBe(true);
     }
-    expect(subvistasDePestana("insumos", "conexiones").map((item) => item.panel)).toEqual([null, "consola"]);
-    expect(subvistasDePestana("insumos", "mapeo").map((item) => item.panel)).toEqual([null, "editar", "filtro"]);
+    // Las acciones (releer la ficha, editar el mapeo, reemplazar el padrón) ya
+    // tienen su botón en la vista: no se repiten como sub-vista (M10). Sólo
+    // aparecen en el selector cuando están abiertas, para poder volver.
+    expect(subvistasDePestana("insumos", "conexiones")).toEqual([]);
+    expect(subvistasDePestana("insumos", "conexiones", "consola").map((item) => item.panel)).toEqual([null, "consola"]);
+    expect(subvistasDePestana("insumos", "mapeo").map((item) => item.panel)).toEqual([null, "filtro"]);
+    expect(subvistasDePestana("insumos", "mapeo", "editar").map((item) => item.panel)).toEqual([null, "editar", "filtro"]);
+    expect(subvistasDePestana("insumos", "padron")).toEqual([]);
+    expect(subvistasDePestana("insumos", "padron", "archivo").map((item) => item.panel)).toEqual([null, "archivo"]);
     expect(esPestanaPropia({ seccion: "insumos", pestana: "padron", panel: "archivo" })).toBe(false);
     // Los enlaces viejos vuelven a la vista principal, no a la sub-vista heredada.
     expect(direccionDeVista({ seccion: "fuentes", pestana: "form" })).toEqual({ seccion: "insumos", pestana: "conexiones", panel: null });

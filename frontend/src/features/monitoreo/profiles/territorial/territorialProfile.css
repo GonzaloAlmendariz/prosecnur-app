@@ -41,10 +41,8 @@
 
 .ter-stat span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .ter-stat strong {
@@ -115,10 +113,8 @@
 
 .ter-dl dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .ter-dl dd {
@@ -384,10 +380,8 @@
   z-index: 1;
   background: var(--pulso-header-row);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .ter-table td {
@@ -644,10 +638,8 @@
 
 .mon-territorial-demographic-summary dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-demographic-summary dd {
@@ -872,11 +864,9 @@
   gap: 5px;
   border-right: 1px solid color-mix(in srgb, var(--pulso-border) 80%, transparent);
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.04em;
   padding-right: 8px;
-  text-transform: uppercase;
 }
 
 .mon-territorial-advance-map-focus-strip strong {
@@ -1106,8 +1096,7 @@
 .mon-territorial-geo-child-context strong {
   flex: 0 0 auto;
   color: #334155;
-  font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
 }
 
 .mon-territorial-geo-case-fit {
@@ -1118,13 +1107,12 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, currentColor 20%, var(--pulso-border));
   border-radius: 999px;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0;
   line-height: 1;
   padding: 3px 6px;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1307,9 +1295,7 @@
   font-size: 0.57rem;
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-operational-applied-audit span.is-active {
@@ -1493,8 +1479,6 @@
   color: var(--pulso-text-muted);
   font-size: 0.66rem;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-operational-package-ledger header strong {
@@ -1567,10 +1551,8 @@
   color: var(--pulso-success-fg);
   font-size: 0.64rem;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   line-height: 1;
   padding: 4px 8px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1602,9 +1584,7 @@
   color: var(--pulso-text-faint);
   font-size: 0.55rem;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-operational-applied__cell strong {
@@ -1673,10 +1653,8 @@
   align-items: center;
   gap: 5px;
   color: color-mix(in srgb, var(--pulso-module-monitoring) 70%, var(--pulso-text-soft));
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-context-family header strong {
@@ -1861,12 +1839,10 @@
   border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-success-fg);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.04em;
   line-height: 1;
   padding: 4px 8px;
-  text-transform: uppercase;
 }
 
 .mon-territorial-filter-config-state.is-warning span {
@@ -1978,10 +1954,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-panel > header strong {
@@ -2067,12 +2041,11 @@
   color: var(--pulso-text-muted);
   cursor: pointer;
   font: inherit;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0.015em;
   line-height: 1;
   padding: 3px 5px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2131,12 +2104,10 @@
 
 .mon-territorial-reconciliation-metrics em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.03em;
   line-height: 1.15;
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-review-lens {
@@ -2243,12 +2214,10 @@
 .mon-territorial-reconciliation-list-head span {
   min-width: 0;
   overflow: hidden;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
   line-height: 1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2306,10 +2275,8 @@
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-success-fg);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-list article.is-warning > span,
@@ -2416,12 +2383,10 @@
 
 .mon-territorial-reconciliation-queue-ready em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.035em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-queue-lenses button {
@@ -2439,12 +2404,11 @@
   color: var(--pulso-text-muted);
   cursor: pointer;
   font: inherit;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0.015em;
   line-height: 1;
   padding: 3px 5px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2485,12 +2449,10 @@
 .mon-territorial-reconciliation-queue-list-head span {
   min-width: 0;
   overflow: hidden;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.055em;
   line-height: 1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2618,11 +2580,9 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-source-field select {
@@ -2722,11 +2682,9 @@
 .mon-field-occurrences-setup > header span,
 .mon-field-occurrences-setup > header em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.065em;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-setup > header strong {
@@ -2800,12 +2758,10 @@
 
 .mon-field-occurrences-rhythm-kpis em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
   line-height: 1.08;
-  text-transform: uppercase;
   white-space: normal;
 }
 
@@ -2844,13 +2800,11 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   line-height: 1.1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -3015,11 +2969,9 @@
 
 .mon-field-occurrences-alert-row > div > span {
   color: color-mix(in srgb, var(--occurrence-alert-color) 70%, var(--pulso-text-soft));
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   line-height: 1.1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -3124,10 +3076,8 @@
 
 .mon-field-occurrences-history-list span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -3156,11 +3106,9 @@
   align-items: center;
   gap: 5px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   line-height: 1.12;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-register-head strong,
@@ -3213,12 +3161,10 @@
 
 .mon-field-occurrences-register-kpis em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
   line-height: 1.05;
-  text-transform: uppercase;
   white-space: normal;
 }
 
@@ -3565,10 +3511,8 @@
   align-items: center;
   gap: 6px;
   color: var(--exec-land);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-commandbar > div:first-child > strong {
@@ -3623,10 +3567,8 @@
 
 .mon-territorial-exec-progress-main > div > span {
   color: var(--exec-land);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-progress-main > div > strong {
@@ -3702,9 +3644,8 @@
   align-self: end;
   margin-bottom: 25px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-progress-track {
@@ -3753,9 +3694,8 @@
 
 .mon-territorial-exec-progress-facts dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-progress-facts dd {
@@ -3805,11 +3745,9 @@
   align-items: center;
   gap: 6px;
   color: var(--exec-land);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-ump > header strong,
@@ -3876,10 +3814,9 @@
 }
 
 .mon-territorial-exec-ump-stack span em {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-ump-stack span.is-compact em {
@@ -4021,10 +3958,8 @@
 
 .mon-territorial-exec-ump-state-list header span {
   color: var(--exec-state-color);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-ump-state-list header strong {
@@ -4107,11 +4042,9 @@
 .mon-territorial-exec-district-pct::after {
   content: "avance";
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.08em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-district-metrics {
@@ -4418,10 +4351,9 @@
 
 .mon-territorial-exec-priority b small {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-exec-priority > i {
@@ -4467,10 +4399,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-advance-map-head strong {
@@ -4587,10 +4517,9 @@
 
 .mon-territorial-advance-map-footer em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-advance-map-footer .is-ready strong {
@@ -4609,10 +4538,8 @@
 
 .mon-territorial-ump-select span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-ump-select select {
@@ -4660,9 +4587,8 @@
   z-index: 2;
   background: color-mix(in srgb, var(--pulso-surface-2) 92%, #fff);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-ump-table tbody tr {
@@ -4868,10 +4794,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-ump-map-nav > header strong {
@@ -5140,10 +5064,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-ump-map-head strong,
@@ -5223,10 +5145,9 @@
 .mon-territorial-ump-detail-grid dt,
 .mon-territorial-ump-gps-strip em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-ump-detail-grid dd,
@@ -5418,10 +5339,9 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 .mon-territorial-validation-geo-reconciliation-entry strong {
@@ -5546,12 +5466,11 @@
   min-width: 0;
   overflow: visible;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.15;
   text-overflow: clip;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -5617,9 +5536,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-geo-case-list > header p {
@@ -5681,11 +5599,10 @@
 .mon-territorial-spatial-route span,
 .mon-territorial-spatial-impact em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 .mon-territorial-spatial-reconciliation-panel > header span {
@@ -5729,11 +5646,10 @@
 .mon-territorial-spatial-reconciliation-metrics em {
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -6034,9 +5950,8 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-geo-district-section.is-outside_frame .mon-territorial-geo-district-heading strong {
@@ -6159,12 +6074,11 @@
 
 .mon-territorial-geo-district-risk em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0;
   line-height: 1.1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -6474,10 +6388,9 @@
   justify-content: center;
   border-top: 1px dashed color-mix(in srgb, var(--pulso-border) 84%, #fff);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 @media (max-width: 1320px) and (min-width: 1121px) {
@@ -6518,11 +6431,9 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-source-title strong,
@@ -6557,11 +6468,10 @@
 
 .mon-territorial-source-top-metrics em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .mon-territorial-source-status {
@@ -6651,9 +6561,8 @@
 .mon-territorial-source-card dt,
 .mon-territorial-source-stats em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-source-card dd,
@@ -6870,17 +6779,14 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1;
   padding: 4px 9px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .mon-territorial-form-detail-main > span:first-letter {
-  text-transform: uppercase;
 }
 
 .mon-territorial-form-detail-main > span.is-warning,
@@ -6921,12 +6827,10 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
   line-height: 1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7067,11 +6971,9 @@
   border-radius: var(--pulso-radius-chip);
   background: rgba(255, 255, 255, 0.72);
   color: currentColor;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.035em;
   padding: 4px 8px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7143,12 +7045,10 @@
   border-radius: var(--pulso-radius-chip);
   background: #fff;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.035em;
   padding: 3px 7px;
-  text-transform: uppercase;
 }
 
 .mon-territorial-source-checklist > span.is-ready i {
@@ -7205,13 +7105,11 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
   line-height: 1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7299,10 +7197,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-title strong {
@@ -7344,10 +7240,9 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7424,12 +7319,10 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7543,7 +7436,6 @@
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-black);
   line-height: 1.16;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7684,13 +7576,12 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
   line-height: 1;
   margin-top: 4px;
   padding: 3px 6px;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7855,10 +7746,9 @@
 
 .mon-territorial-route-context-metrics em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-context-metrics strong {
@@ -7919,11 +7809,10 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -8541,9 +8430,8 @@
   background: transparent;
   padding-inline: 2px;
   color: color-mix(in srgb, var(--pulso-text-soft) 82%, #475467);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-map-legend span.is-map-legend-section::before {
@@ -8607,12 +8495,11 @@
   gap: 6px;
   overflow: hidden;
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0;
   line-height: 1.1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -8744,9 +8631,8 @@
 
 .mon-territorial-quota-block-meta strong {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-quota-block-meta em {
@@ -8910,9 +8796,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-quota-observed > header strong {
@@ -8982,9 +8867,8 @@
 .mon-territorial-quota-observed thead th {
   background: color-mix(in srgb, var(--pulso-surface-2) 74%, #fff);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -9082,9 +8966,8 @@
   align-items: center;
   gap: 5px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-duration-overview strong,
@@ -9140,9 +9023,8 @@
 
 .mon-duration-overview dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-duration-overview dd {
@@ -9274,9 +9156,8 @@
 
 .mon-duration-rule-row strong {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-duration-rule-row b {
@@ -9607,9 +9488,8 @@
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--pulso-surface-2) 92%, #fff), #fff);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-duration-review-table th:nth-child(1) { width: 12%; }
@@ -9786,11 +9666,10 @@
 .mon-territorial-review-table-shell > header span,
 .mon-territorial-review-select span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0;
   line-height: 1.15;
-  text-transform: uppercase;
 }
 
 .mon-territorial-review-hero strong {
@@ -9953,11 +9832,10 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-sheet-strip header strong {
@@ -10532,9 +10410,7 @@
   color: var(--pulso-text-muted);
   font-size: 0.64rem;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.08em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-operational-node.is-surplus small,
@@ -10635,8 +10511,6 @@
   color: currentColor;
   font-size: 0.54rem;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -10719,8 +10593,6 @@
   color: var(--pulso-text-muted);
   font-size: 0.72rem;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .mon-operational-adjustments__note textarea {
@@ -10929,9 +10801,8 @@
   z-index: 2;
   background: color-mix(in srgb, var(--pulso-surface-2) 82%, #fff);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-advance-daily-table thead th:first-child,
@@ -11201,10 +11072,9 @@
 
 .mon-territorial-enumerator-fieldchips em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-enumerator-mode {
@@ -11215,10 +11085,8 @@
 
 .mon-territorial-enumerator-mode > span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-enumerator-mode > div {
@@ -11377,10 +11245,8 @@
   z-index: 1;
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-enumerator-table th:first-child,
@@ -11566,12 +11432,10 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -11654,10 +11518,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-atlas-map-panel > header strong,
@@ -12170,10 +12032,8 @@
 
 .mon-territorial-route-context-details summary span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-context-details summary strong {
@@ -12435,11 +12295,9 @@
 
 .mon-territorial-phase-source-strip em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .mon-territorial-phase-source-strip i {
@@ -12588,10 +12446,8 @@
 
 .mon-territorial-route-sheet-source-form label span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-sheet-source-form input {
@@ -12694,13 +12550,11 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1.1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -12729,11 +12583,9 @@
 
 .mon-field-occurrences-connect-controls label > span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-connect-search svg {
@@ -12802,12 +12654,11 @@
   gap: 5px;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -12943,13 +12794,11 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1.15;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -12994,12 +12843,10 @@
 
 .mon-field-occurrences-command-metrics em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   line-height: 1.08;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-state-meter {
@@ -13319,11 +13166,9 @@
   align-items: center;
   gap: 5px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   line-height: 1.12;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-workspace-title strong,
@@ -13403,13 +13248,11 @@
 .mon-field-occurrences-workspace-stats em {
   overflow: visible;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.035em;
   line-height: 1.05;
   text-overflow: clip;
-  text-transform: uppercase;
   white-space: normal;
 }
 
@@ -13477,11 +13320,9 @@
 .mon-field-occurrences-ump-index > header span,
 .mon-field-occurrences-ump-index > header em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-ump-index > header strong {
@@ -13935,11 +13776,9 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -14085,10 +13924,9 @@
 
 .mon-field-occurrences-district-counts em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-district-outcomes span {
@@ -14235,11 +14073,9 @@
 
 .mon-field-occurrences-intents-card span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.045em;
   line-height: 1.05;
-  text-transform: uppercase;
 }
 
 .mon-field-occurrences-intents-card strong {
@@ -14358,10 +14194,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-batchbar > div:first-child > strong {
@@ -14404,10 +14238,9 @@
 
 .mon-territorial-reconciliation-batchcounts em {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-batchactions button.is-primary {
@@ -14530,9 +14363,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-confirm-list strong {
@@ -14550,9 +14382,8 @@
 
 .mon-territorial-reconciliation-confirm-list small {
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
 }
 
 .mon-territorial-enumerator-roster {
@@ -14667,10 +14498,8 @@
   align-items: center;
   gap: 6px;
   color: var(--pulso-primary);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .mon-territorial-reconciliation-batchcopy > strong {
@@ -15354,11 +15183,10 @@
 .mon-flow-overview-head span {
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -15481,8 +15309,6 @@
   color: var(--pulso-danger, #be123c);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .mon-production-annulments__hero strong,
@@ -15532,12 +15358,10 @@
 .mon-production-annulments__metrics em {
   overflow: hidden;
   color: var(--pulso-muted, #657186);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -15685,10 +15509,8 @@
 .mon-production-annulments__tablewrap th {
   background: #fff7f9;
   color: var(--pulso-muted, #657186);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-production-annulments__tablewrap td strong,
@@ -15735,10 +15557,8 @@
 
 .mon-production-annulments__history-list article > div:first-child span {
   color: var(--pulso-danger, #be123c);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .mon-production-annulments__history-list article > div:first-child strong {
@@ -15770,10 +15590,8 @@
 
 .mon-production-annulments__history-list article > div:nth-child(2) span {
   color: var(--pulso-muted, #657186);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-page .mon-territorial-route-workbench .mon-territorial-route-command {
@@ -16114,10 +15932,8 @@
 }
 
 .mon-occurrences-sourcepanel__head span {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 
@@ -16259,10 +16075,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 

@@ -84,14 +84,14 @@ export function FuenteDeConexion({
           ) : null}
           {onAdministrar ? (
             <PulsoButton variant={fuente.discreta ? "ghost" : "secondary"} size="sm" onClick={onAdministrar}>
-              <Settings2 size={14} aria-hidden="true" />Releer ficha o cambiar formulario…
+              <Settings2 size={14} aria-hidden="true" />Releer ficha o cambiar formulario
             </PulsoButton>
           ) : null}
         </>
       }
     >
       <div className="mon-con-cuerpo">
-        <CifrasEnTarjeta cifras={fuente.cifras} />
+        <CifrasEnTarjeta cifras={fuente.cifras} grupo={`territorial-conexiones-cifras-${fuente.clave}`} />
         {fuente.tira ? <Tira tira={fuente.tira} /> : null}
       </div>
     </Panel>
@@ -117,7 +117,7 @@ export function MuestraDeCampo({
       title={<><MapPinned size={16} aria-hidden="true" />Muestra de campo</>}
       hint={origenDeLaMuestra(muestraEnviada)}
     >
-      <CifrasEnTarjeta cifras={cifras} />
+      <CifrasEnTarjeta cifras={cifras} grupo="territorial-conexiones-cifras-muestra" />
       <AvisoDeMuestraEnviada muestra={muestraEnviada} onAbrirHojas={onReenviar} />
       <PulsoButton variant="secondary" size="sm" nav className="mon-con-abrir" onClick={onAbrirHojas}>Abrir Hojas de ruta</PulsoButton>
     </Panel>

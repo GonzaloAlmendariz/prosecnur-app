@@ -85,10 +85,8 @@
 
 .mon-anu-subtitulo {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-anu-barras {
@@ -158,10 +156,8 @@
 
 .mon-anu-alcance {
   color: var(--pulso-danger-fg);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-anu-tarjeta header small {
@@ -301,11 +297,9 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

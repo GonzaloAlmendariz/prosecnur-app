@@ -122,9 +122,7 @@
 }
 
 .mapeo-var__field-label {
-  font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-faint);
 }
 

@@ -69,7 +69,7 @@ export function CabeceraTerritorial({
 }) {
   const definicion = definicionDe(direccion.seccion);
   const actual = pestanas.find((item) => item.key === direccion.pestana);
-  const subvistas = subvistasDePestana(direccion.seccion, direccion.pestana);
+  const subvistas = subvistasDePestana(direccion.seccion, direccion.pestana, direccion.panel);
   return (
     <TabHeading
       variante="seccion"

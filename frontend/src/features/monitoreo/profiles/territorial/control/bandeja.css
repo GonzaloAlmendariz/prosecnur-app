@@ -49,10 +49,8 @@
 .mon-ban-subtitulo {
   margin: 0;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Las filas reparten el alto del riel hasta 56 px cada una (el contrato de
@@ -215,11 +213,9 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

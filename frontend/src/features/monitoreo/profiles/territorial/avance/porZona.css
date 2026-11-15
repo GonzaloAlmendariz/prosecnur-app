@@ -34,10 +34,8 @@
 
 .mon-pz-tile small {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-pz-tile strong {
@@ -191,10 +189,8 @@
 .mon-pz-tabla th.mon-pz-grupo {
   padding-bottom: 3px;
   color: var(--pulso-brand-navy);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   border-bottom: 2px solid var(--pulso-brand-navy);
 }
 
@@ -451,10 +447,8 @@
 .mon-pz-zcard-sub {
   margin: var(--pulso-space-1) 0 0;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-pz-metas {

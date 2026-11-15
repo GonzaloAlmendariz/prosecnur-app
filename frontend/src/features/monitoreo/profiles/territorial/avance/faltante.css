@@ -434,11 +434,9 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -574,10 +572,8 @@
 .mon-falt-encuestadores h5 {
   margin: 0;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-falt-detalle-meta dd {
@@ -756,9 +752,11 @@
   }
 }
 
-/* Viewport bajo (1024 × 600): la cuota de cada UMP conserva un alto útil y
- * la pestaña entera desplaza; un solo dueño de desplazamiento. */
-@media (max-height: 760px) {
+/* Viewport bajo (1024 × 600, 1366 × 768): la cuota de cada UMP conserva un
+ * alto útil y la pestaña entera desplaza. A 1366 × 768 la fila de arriba
+ * (380 px como mínimo) dejaba la tabla en su cabecera, sin ninguna fila a la
+ * vista (M11). */
+@media (max-height: 800px) {
   .mon-falt {
     grid-template-rows: auto minmax(300px, 1fr);
     overflow: auto;
@@ -845,6 +843,13 @@
   }
 
   .mon-falt-tabla tbody td.is-manzana {
+    white-space: normal;
+  }
+
+  /* A 1024 "Cubre" quedaba 86 px fuera del marco: el aplicador también parte
+   * en dos líneas (código arriba, nombre abajo) y la tabla cabe entera (M9). */
+  .mon-falt-tabla tbody td.is-aplicador {
+    min-width: 64px;
     white-space: normal;
   }
 

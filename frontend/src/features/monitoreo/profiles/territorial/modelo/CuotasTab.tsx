@@ -79,7 +79,9 @@ function CuotasTabImpl({
           <dl className="mon-mod-variables">
             {modelo.variables.map((variable) => (
               <div key={variable.rotulo}>
-                <dt>{variable.rotulo} <span className="mon-mod-columna">{variable.columna || "sin columna"}</span></dt>
+                {/* La columna de la base (p. ej. "Core/E2_sex") es un nombre del motor:
+                    no se muestra; sólo se avisa cuando falta (M12). */}
+                <dt>{variable.rotulo}{variable.columna ? null : <> <span className="mon-mod-columna">sin columna</span></>}</dt>
                 <dd>{variable.categorias.map((categoria) => <span key={categoria} className="mon-ter-chip">{categoria}</span>)}</dd>
               </div>
             ))}

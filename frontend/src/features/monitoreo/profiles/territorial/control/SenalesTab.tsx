@@ -27,7 +27,7 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
             tamano="normal"
             icono={<Activity size={18} />}
             titulo="Sin respuestas en el corte"
-            descripcion="Las señales de GPS y duración aparecen cuando la fuente de Kobo trae respuestas de la fase activa."
+            descripcion="Las señales de GPS y duración aparecen cuando el formulario de la fase activa trae respuestas."
           />
         </div>
       </section>

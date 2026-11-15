@@ -1598,7 +1598,7 @@ export default function TerritorialMonitoreoPage() {
   const rotulo = useMemo(() => ({
     antetitulo: antetituloDePestana(direccion.seccion, direccion.pestana),
     titulo: pestanasRail.find((tab) => tab.key === direccion.pestana)?.label ?? direccion.pestana,
-    subvistas: subvistasDePestana(direccion.seccion, direccion.pestana),
+    subvistas: subvistasDePestana(direccion.seccion, direccion.pestana, direccion.panel),
     panel: direccion.panel,
     onSubvista: (panel: string | null) => irA({ ...direccion, panel }),
   }), [direccion, irA, pestanasRail]);

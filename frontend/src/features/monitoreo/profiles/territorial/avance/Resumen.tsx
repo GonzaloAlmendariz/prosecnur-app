@@ -34,7 +34,7 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
             tamano="normal"
             icono={<Target size={18} />}
             titulo="Todavía no hay avance que resumir"
-            descripcion="El avance se calcula cuando la fuente de Kobo tiene respuestas de la fase activa."
+            descripcion="El avance se calcula cuando el formulario de la fase activa tiene respuestas."
             accion={
               <button type="button" className="mon-res-boton" onClick={() => escribirFoco(null, { seccion: "insumos", pestana: "conexiones", panel: null })}>
                 Abrir Insumos › Conexiones
@@ -130,7 +130,7 @@ function Embudo({ modelo }: { modelo: ModeloResumen }) {
       marco="kit"
       className="mon-res-panel"
       aria-labelledby="mon-res-embudo-titulo"
-      titulo="Del Kobo a la meta"
+      titulo="Embudo del avance"
       tituloId="mon-res-embudo-titulo"
     >
       <ol className="mon-res-embudo" data-qa-geometry-group="territorial-resumen-embudo" data-qa-geometry-contract="equal">

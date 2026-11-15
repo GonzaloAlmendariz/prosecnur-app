@@ -16,11 +16,12 @@
 .mon-modo-stat small {
   display: block;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
+  letter-spacing: normal;
   line-height: 1.2;
-  text-transform: uppercase;
+  /* `.mon-command-token small` (monitoreoShell.css) lo pasa a mayúsculas: aquí no. */
+  text-transform: none;
 }
 
 .mon-commandbar.is-barra-comun .mon-path-context strong,
@@ -233,10 +234,8 @@
 .mon-modo-actualizar-rotulo {
   padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-1);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .mon-modo-actualizar-separador {

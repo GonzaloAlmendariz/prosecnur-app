@@ -121,7 +121,7 @@ function MapeoTabImpl({
             {modelo.umbrales.map((umbral) => <div key={umbral.rotulo} title={umbral.ayuda}><dt>{umbral.rotulo}</dt><dd>{umbral.valor}</dd></div>)}
           </dl>
         </BloqueDeMonitoreo>
-        <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-distritos" titulo="Distritos de Kobo y su ubigeo" tituloId="mon-ins-distritos">
+        <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-distritos" titulo="Distritos de la base y su ubigeo" tituloId="mon-ins-distritos">
           {modelo.distritos.length ? (
             <ul className="mon-ins-lista" data-qa-geometry-group="territorial-insumos-mapeo-distritos" data-qa-geometry-contract="equal">
               {modelo.distritos.map((fila) => (

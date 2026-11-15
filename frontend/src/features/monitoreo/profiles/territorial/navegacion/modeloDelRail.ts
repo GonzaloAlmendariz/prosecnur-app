@@ -72,8 +72,8 @@ function estadoDeAvance(
 
 /**
  * Grupos de Control (§1): Calidad, Ocurrencias y Correcciones. La sobrelínea
- * de la cabecera dice «Control · Calidad» y el rail pone un divisor antes del
- * primero de cada grupo.
+ * de la cabecera dice "Control, calidad" (M12: sin "›" ni punto medio en
+ * rótulos) y el rail pone un divisor antes del primero de cada grupo.
  */
 const GRUPOS_DE_CONTROL: Record<string, string> = {
   bandeja: "Calidad",
@@ -96,5 +96,5 @@ const NOMBRE_DE_SECCION: Record<SeccionTerritorial, string> = {
 
 export function antetituloDePestana(seccion: SeccionTerritorial, pestana: string): string {
   const grupo = seccion === "control" ? GRUPOS_DE_CONTROL[pestana] : undefined;
-  return grupo ? `${NOMBRE_DE_SECCION[seccion]} › ${grupo}` : NOMBRE_DE_SECCION[seccion];
+  return grupo ? `${NOMBRE_DE_SECCION[seccion]}, ${grupo.toLowerCase()}` : NOMBRE_DE_SECCION[seccion];
 }

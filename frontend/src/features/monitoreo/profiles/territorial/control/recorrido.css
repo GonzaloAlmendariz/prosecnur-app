@@ -40,16 +40,21 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* El aplicador se lee entero (M9): el selector mide su opción más larga y,
+ * si no cabe junto al rótulo de la pestaña, baja a su propia línea. */
 .mon-rec-campo {
   display: inline-flex;
   align-items: center;
   gap: var(--pulso-space-2);
+  max-width: 100%;
+  min-width: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
 }
 
 .mon-rec-campo select {
-  max-width: 340px;
+  min-width: 0;
+  max-width: 100%;
   height: 30px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
@@ -308,10 +313,8 @@
 .mon-rec-subtitulo {
   margin: 0;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-rec-lista {
@@ -366,10 +369,12 @@
   color: var(--pulso-text-soft);
 }
 
+/* "UMP 73, manzana titular 0150" es dato operativo: parte en dos líneas antes
+ * que recortarse (M9). */
 .mon-rec-manzana {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .mon-rec-distancia {
@@ -403,10 +408,6 @@
 
   .mon-rec-campo > span {
     font-size: 0;
-  }
-
-  .mon-rec-campo select {
-    max-width: 220px;
   }
 }
 

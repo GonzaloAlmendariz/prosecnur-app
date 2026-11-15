@@ -53,7 +53,7 @@ function EquipoTabImpl({
             tamano="normal"
             icono={<Users size={18} />}
             titulo="Sin códigos de aplicador en el corte"
-            descripcion="Los códigos salen del padrón de Insumos y de las respuestas de Kobo."
+            descripcion="Los códigos salen del padrón de Insumos y de las respuestas recibidas."
           />
         </div>
       </section>

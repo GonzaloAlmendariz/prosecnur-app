@@ -58,7 +58,7 @@ function SubsanacionesTabImpl({
           <EstadoVacio
             tamano="normal"
             icono={<Scale size={18} />}
-            titulo="Este corte no trae las subsanaciones del motor"
+            titulo="Este corte no trae las subsanaciones"
             descripcion={<span title="El corte de Consultas es el que calcula las subsanaciones">"Actualizar" pide el corte de Consultas</span>}
           />
         </div>
@@ -152,9 +152,9 @@ function SubsanacionesTabImpl({
         className="mon-sub-panel"
         aria-labelledby="mon-sub-paquetes"
         data-qa-geometry-member="paquetes"
-        titulo="Paquete sugerido"
+        titulo="Paquetes sugeridos"
         tituloId="mon-sub-paquetes"
-        bajada={<>{fmt(sugerencias.length)} del motor</>}
+        bajada={`${fmt(sugerencias.length)} ${sugerencias.length === 1 ? "paquete" : "paquetes"}`}
       >
         {aviso ? <p className={`mon-sub-aviso is-${aviso.tono}`} role={aviso.tono === "error" ? "alert" : "status"}>{aviso.texto}</p> : null}
         {sugerencias.length ? (

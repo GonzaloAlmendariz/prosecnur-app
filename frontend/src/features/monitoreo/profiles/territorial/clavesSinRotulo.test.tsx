@@ -46,6 +46,9 @@ const CLAVES = [
 ];
 
 const FORMA_DE_CLAVE = /^[a-z0-9]+([_-][a-z0-9]+)+$/;
+// Nombre de columna de la base con su grupo del formulario ("Core/E2_sex"):
+// se muestra la variable, no la columna (M12).
+const FORMA_DE_COLUMNA = /^[A-Za-z][A-Za-z0-9_]*\/[A-Za-z][A-Za-z0-9_]*$/;
 
 function textosVisibles(html: string): string[] {
   return html
@@ -58,7 +61,7 @@ function textosVisibles(html: string): string[] {
 }
 
 function clavesCrudas(html: string): string[] {
-  return textosVisibles(html).filter((texto) => CLAVES.includes(texto) || FORMA_DE_CLAVE.test(texto));
+  return textosVisibles(html).filter((texto) => CLAVES.includes(texto) || FORMA_DE_CLAVE.test(texto) || FORMA_DE_COLUMNA.test(texto));
 }
 
 function pintar(nodo: ReactNode, ruta: string) {
@@ -262,5 +265,9 @@ describe("Territorial: ninguna clave llega a la pantalla sin rótulo", () => {
 
   it("el detector reconoce una clave cruda y un distrito sin rótulo", () => {
     expect(clavesCrudas("<td>18-29</td><td>SAN MARTIN DE PORRES</td><td>San Martín de Porres</td>")).toEqual(["18-29", "SAN MARTIN DE PORRES"]);
+  });
+
+  it("el detector reconoce un nombre de columna y deja pasar fechas y fracciones", () => {
+    expect(clavesCrudas("<span>Core/E2_sex</span><td>24/25</td><td>09/07</td><td>Sexo</td>")).toEqual(["Core/E2_sex"]);
   });
 });

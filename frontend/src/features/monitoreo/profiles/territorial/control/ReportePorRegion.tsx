@@ -16,7 +16,7 @@ export function ReportePorRegion({ filas }: { filas: FilaDeRegion[] }) {
             <tr>
               <th scope="col">Región</th>
               <th scope="col" className="is-num">UMP</th>
-              <th scope="col" className="is-num">Kobo</th>
+              <th scope="col" className="is-num">Plataforma</th>
               <th scope="col" className="is-num">Coordinación</th>
               <th scope="col" className="is-num">No cuadran</th>
               <th scope="col" className="is-num">Rendimiento</th>

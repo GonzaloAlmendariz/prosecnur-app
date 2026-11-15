@@ -69,7 +69,7 @@ function ConexionesTabImpl({
 
   return (
     <section
-      className="mon-con"
+      className="mon-cnx"
       aria-label="Conexiones"
       data-audit-ready="monitoreo-territorial-insumos-conexiones"
       data-qa-geometry-group="territorial-insumos-conexiones"

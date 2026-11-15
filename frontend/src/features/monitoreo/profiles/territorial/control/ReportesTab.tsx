@@ -105,7 +105,7 @@ function ReportesTabImpl({
             <dl className="mon-rep-cifras">
               <div><dt>Partes</dt><dd>{fmt(elegida.partes)}</dd></div>
               <div><dt>Efectivas en partes</dt><dd>{fmt(elegida.efectivasDeclaradas)}</dd></div>
-              <div><dt>Recibidas en Kobo</dt><dd>{elegida.recibidas == null ? "—" : fmt(elegida.recibidas)}</dd></div>
+              <div><dt>Recibidas en la plataforma</dt><dd>{elegida.recibidas == null ? "—" : fmt(elegida.recibidas)}</dd></div>
               <div><dt>Intentos</dt><dd>{fmt(elegida.intentos)}</dd></div>
             </dl>
             {elegida.partes ? <p className={`mon-rep-cuadre${elegida.diferencia ? " is-no-cuadra" : ""}`}>{textoDeDiferencia(elegida.diferencia)}</p> : null}

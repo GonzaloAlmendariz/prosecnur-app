@@ -61,6 +61,12 @@ type Entrada = {
    * enlace interno la pide por su clave vieja. `false` la saca de ese regreso.
    */
   regreso?: false;
+  /**
+   * La sub-vista es una acción que ya tiene su botón en la vista principal
+   * (releer la ficha, editar el mapeo, reemplazar el padrón). No se repite como
+   * pestaña del selector; sólo aparece en él mientras está abierta, para volver.
+   */
+  accion?: true;
 };
 
 function entrada(
@@ -84,12 +90,12 @@ const TABLA: readonly Entrada[] = [
   // (releer ficha, cambiar formulario, editar el mapeo, reemplazar el padrón)
   // siguen en la vista heredada, como sub-vista.
   entrada("insumos", "conexiones", null, v("fuentes", "form"), { vista: "Fuentes", propia: true }),
-  entrada("insumos", "conexiones", "consola", v("fuentes", "form"), { vista: "Administrar fuentes" }),
+  entrada("insumos", "conexiones", "consola", v("fuentes", "form"), { vista: "Administrar fuentes", accion: true }),
   entrada("insumos", "mapeo", null, v("modelo", "variables"), { vista: "Resumen", propia: true }),
-  entrada("insumos", "mapeo", "editar", v("modelo", "variables"), { vista: "Editar el mapeo" }),
+  entrada("insumos", "mapeo", "editar", v("modelo", "variables"), { vista: "Editar el mapeo", accion: true }),
   entrada("insumos", "mapeo", "filtro", v("fuentes", "filter"), { vista: "Filtro y distritos" }),
   entrada("insumos", "padron", null, v("fuentes", "roster"), { vista: "Padrón", propia: true }),
-  entrada("insumos", "padron", "archivo", v("fuentes", "roster"), { vista: "Reemplazar padrón" }),
+  entrada("insumos", "padron", "archivo", v("fuentes", "roster"), { vista: "Reemplazar padrón", accion: true }),
   entrada("insumos", "historial", null, v("fuentes", "history"), { propia: true }),
   entrada("modelo", "metas", null, v("modelo", "resumen"), { vista: "Cobertura", propia: true }),
   entrada("modelo", "metas", "manzanas", v("modelo", "tabla"), { vista: "Manzanas" }),
@@ -282,11 +288,13 @@ export function direccionDeVista(vista: VistaInternaTerritorial): DireccionTerri
 }
 
 /** Sub-vistas de una pestaña pública con su rótulo. Vacío si tiene una sola. */
-export function subvistasDePestana(seccion: SeccionTerritorial, pestana: string): Array<{
+export function subvistasDePestana(seccion: SeccionTerritorial, pestana: string, panelActivo: string | null = null): Array<{
   panel: string | null;
   etiqueta: string;
 }> {
-  const propias = TABLA.filter((item) => item.publica.seccion === seccion && item.publica.pestana === pestana);
+  const propias = TABLA.filter((item) => item.publica.seccion === seccion
+    && item.publica.pestana === pestana
+    && (!item.accion || item.publica.panel === panelActivo));
   if (propias.length < 2) return [];
   return propias.map((item) => ({ panel: item.publica.panel, etiqueta: item.vista ?? item.publica.pestana }));
 }

@@ -347,16 +347,21 @@
   padding: var(--pulso-space-4);
 }
 
+/* Una fila por estado (M9): en tres columnas "Subsanadas" no cabía en su
+ * tarjeta con el lateral de 290 a 340 px y se salía 7 px. En fila, el rótulo
+ * con su punto a la izquierda y la cifra a la derecha, del mismo alto. */
 .mon-mapa-conteos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pulso-space-2);
   margin: 0;
 }
 
 .mon-mapa-conteos > div {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
   border-radius: 10px;
@@ -420,11 +425,12 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* El nombre del distrito se lee entero: parte en dos líneas antes que
+ * recortarse en el lateral angosto (M9). */
 .mon-mapa-distrito-nombre {
-  overflow: hidden;
+  min-width: 0;
   color: var(--pulso-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .mon-mapa-distrito-barra {
@@ -462,10 +468,8 @@
 .mon-mapa-subtitulo {
   margin: 0 0 var(--pulso-space-2);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-mapa-base {
@@ -508,12 +512,12 @@
   color: var(--pulso-text-soft);
 }
 
-/* En el lateral angosto el distrito se recorta antes que pisar «Falta 1». */
+/* En el lateral angosto el distrito parte en dos líneas dentro de su columna:
+ * no pisa "Falta 1" ni se recorta (M9). */
 .mon-mapa-lista span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
 }
 
 .mon-mapa-lista small {
