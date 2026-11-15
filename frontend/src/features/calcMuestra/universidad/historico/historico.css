@@ -386,8 +386,34 @@ p.cmv2-histv-aviso {
   color: var(--pulso-warn-fg);
 }
 
+/* En "Meta por facultad" el motivo va una sola vez y envuelve: no se trunca. */
+.cmv2-histv-meta-facultad .cmv2-histv-estudio > .cmv2-histv-nota-fila {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.cmv2-histv-total {
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
 /* Ancla para llevar el asistente a la vista al abrirlo; deja aire arriba. */
 .cmv2-histv-ancla {
   display: block;
   scroll-margin-top: var(--cmv2-space-3);
+}
+
+/* C2 de las cifras del histórico: a 1024 las cuatro tarjetas van en dos filas
+   y la que trae nota medía 91 px contra 74 de su vecina de la otra fila. Todas
+   las filas miden lo mismo; el vacío queda dentro de cada tarjeta. */
+[data-qa-geometry-group="calc-muestra/historico-cifras"],
+[data-qa-geometry-group="calc-muestra/historico-meta"] {
+  grid-auto-rows: 1fr;
+}
+
+/* El rótulo "Estudio" del selector de la lectura no cede ancho al control: el
+   flex lo comprimía a 36 px y se recortaba (42 px de texto). */
+.cmv2-histv-lectura .pulso-panel-actions .pulso-field.is-inline .pulso-field-label {
+  flex: 0 0 auto;
 }

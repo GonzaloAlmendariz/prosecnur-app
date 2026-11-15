@@ -8,23 +8,28 @@
 import type { CalcMuestraHistorico, CalcMuestraHistoricoEstudio } from "../../../../api/calcMuestraHistorico";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
-import { avisoAulasSinObservar, cifrasDeLectura, metaPorFacultad, type FilaMetaFacultad } from "./historicoModel";
+import { avisoAulasSinObservar, cifrasDeLectura, filaTotalMeta, metaPorFacultad, type FilaMetaFacultad } from "./historicoModel";
+
+/** Sin tope de alto: la tabla crece con sus filas y el scroll es de la pestaña (C4). */
+const SIN_TOPE_DE_ALTO = 1_000_000;
 
 const COLUMNAS_META: PulsoTableColumna<FilaMetaFacultad>[] = [
   {
     id: "facultad",
     encabezado: "Facultad",
     ancho: 320,
-    celda: (f) => (
+    celda: (f) => (f.esTotal ? (
+      <strong className="cmv2-histv-total">{f.facultad}</strong>
+    ) : (
       <span className="cmv2-histv-estudio">
         <span className="cmv2-histv-nombre">{f.facultad}</span>
         {f.nota ? <small className="cmv2-histv-nota-fila">{f.nota}</small> : null}
       </span>
-    ),
-    valor: (f) => (f.nota ? `${f.facultad}: ${f.nota}` : f.facultad),
+    )),
+    // Sin orden por columna: la fila de total cierra la tabla y no se mueve.
   },
-  { id: "meta", encabezado: "Meta de la facultad", ancho: 160, tipo: "cifra", celda: (f) => f.meta },
-  { id: "logradas", encabezado: "Logradas en la facultad (según su cuota)", ancho: 300, tipo: "cifra", celda: (f) => f.logradas },
+  { id: "meta", encabezado: "Meta de la facultad", ancho: 160, tipo: "cifra", celda: (f) => (f.esTotal ? <strong>{f.meta}</strong> : f.meta) },
+  { id: "logradas", encabezado: "Logradas en la facultad (según su cuota)", ancho: 300, tipo: "cifra", celda: (f) => (f.esTotal ? <strong>{f.logradas}</strong> : f.logradas) },
 ];
 
 export function CifrasDeLaLectura({
@@ -42,7 +47,9 @@ export function CifrasDeLaLectura({
     tono: c.id === "cumplimiento" && !c.sinDato && (estudio.lectura.cumplimiento ?? 0) < 1 ? "aviso" : undefined,
   }));
   const aviso = avisoAulasSinObservar(estudio);
-  const porFacultad = metaPorFacultad(historico, estudio.id);
+  const filasFacultad = metaPorFacultad(historico, estudio.id);
+  const total = filaTotalMeta(filasFacultad, estudio.lectura.meta);
+  const porFacultad = total ? [...filasFacultad, total] : filasFacultad;
 
   return (
     <div className="cmv2-histv-meta" data-qa-geometry-member>
@@ -55,9 +62,10 @@ export function CifrasDeLaLectura({
             <PulsoTable<FilaMetaFacultad>
               columnas={COLUMNAS_META}
               filas={porFacultad}
-              idDeFila={(f) => `${f.facultad}::${f.nota ?? ""}`}
+              idDeFila={(f) => (f.esTotal ? "__total" : `${f.facultad}::${f.nota ?? ""}`)}
               ariaLabel="Meta por facultad"
               densidad="compacta"
+              altoMaximo={SIN_TOPE_DE_ALTO}
             />
           </div>
         </section>

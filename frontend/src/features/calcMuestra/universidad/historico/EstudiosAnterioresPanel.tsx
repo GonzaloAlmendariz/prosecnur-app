@@ -125,7 +125,9 @@ export function EstudiosAnterioresPanel({
     {
       id: "uso",
       encabezado: "Uso",
-      ancho: 116,
+      // 124: el chip "Comparación" con su punto salía 4 px de la celda de 116
+      // (y la tabla entera cabe en 840 px, el ancho útil a 1024).
+      ancho: 124,
       celda: (e) =>
         e.es_referencia ? (
           <EstadoChip label="Referencia" tone="info" detail="Su rendimiento es la base del cálculo" />

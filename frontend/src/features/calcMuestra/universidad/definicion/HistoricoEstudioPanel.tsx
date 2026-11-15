@@ -1174,10 +1174,14 @@ export function HistoricoEstudioPanel({
       ) : (
         <p className="cmv2-hist-nota" role="status">
           <Info size={14} aria-hidden="true" />
-          Esta base no trae las columnas del encuentro (elegibles, ya medidos, no elegibles), así
-          que el embudo se lee sobre matrícula y registros:{" "}
-          <strong>{pct(cadena.asistencia.tasa)}</strong> de asistencia y{" "}
-          <strong>{pct(cadena.rendimiento.tasa)}</strong> de rendimiento.
+          {/* Un solo bloque de texto junto al icono: suelto en el flex, cada
+              cifra era un ítem propio y "75.7%" se partía en dos líneas. */}
+          <span>
+            Esta base no trae las columnas del encuentro (elegibles, ya medidos, no elegibles), así
+            que el embudo se lee sobre matrícula y registros:{" "}
+            <strong>{pct(cadena.asistencia.tasa)}</strong> de asistencia y{" "}
+            <strong>{pct(cadena.rendimiento.tasa)}</strong> de rendimiento.
+          </span>
         </p>
       )}
 

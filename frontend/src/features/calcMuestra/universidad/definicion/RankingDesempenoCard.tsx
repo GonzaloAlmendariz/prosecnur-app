@@ -22,16 +22,27 @@ import { baseSinSexo, textoQuedanFuera } from "./rankingSexo";
 import "../shared/tablas.css";
 import "./rankingDesempeno.css";
 
+/** Texto corto del módulo para un dato que falta con causa ("Resp. M/H" sin sexo). */
+const SIN_DATO = "sin dato";
+
 function pctTxt(v: number | null): string {
-  return v == null ? "—" : `${Math.round(v * 100)}%`;
+  return v == null ? "" : `${Math.round(v * 100)} %`;
 }
 
-/** «9 · 7» (mujeres · hombres); un lado sin dato va como guion, nunca como 0. */
+/** "9, 7" (mujeres, hombres); un lado sin dato lo dice, nunca va como 0; sin los dos, la celda queda vacía. */
 function parSexo(mujeres: number | null, hombres: number | null): string {
-  if (mujeres == null && hombres == null) return "—";
-  const m = mujeres == null ? "—" : fmtInt(mujeres);
-  const h = hombres == null ? "—" : fmtInt(hombres);
+  if (mujeres == null && hombres == null) return "";
+  const m = mujeres == null ? SIN_DATO : fmtInt(mujeres);
+  const h = hombres == null ? SIN_DATO : fmtInt(hombres);
   return `${m}, ${h}`;
+}
+
+/** Bajo el nombre: el código (si hubo nombre) y el rol si no es titular. */
+function detalleCurso(fila: { nombreCurso: string; cursoHorario: string; rol: string }): string {
+  const partes: string[] = [];
+  if (fila.nombreCurso) partes.push(fila.cursoHorario);
+  if (fila.rol.toLowerCase() !== "titular") partes.push(fila.rol.toLowerCase());
+  return partes.join(", ");
 }
 
 export function RankingDesempenoCard({
@@ -78,9 +89,14 @@ export function RankingDesempenoCard({
             : " M/H es mujeres y hombres: las respuestas son del estudio anterior y los elegibles, del marco vigente."}
         </p>
       </header>
-      <ul className="cmv2-rankdes-grid">
+      {/* C1: una tarjeta por facultad, pares del mismo rol (contrato equal). */}
+      <ul
+        className="cmv2-rankdes-grid"
+        data-qa-geometry-group="calc-muestra/historico-ranking"
+        data-qa-geometry-contract="equal"
+      >
         {ranking.grupos.map((grupo) => (
-          <li key={grupo.facultad} className="cmv2-rankdes-fac">
+          <li key={grupo.facultad} className="cmv2-rankdes-fac" data-qa-geometry-member>
             <header>
               <strong>{grupo.facultad}</strong>
               <span>{fmtInt(grupo.consideradas)} aulas compiten</span>
@@ -103,20 +119,21 @@ export function RankingDesempenoCard({
                   <tr key={`${fila.cursoHorario}-${fila.rol}`}>
                     <th scope="row">
                       <span className="cmv2-rankdes-curso">{fila.nombreCurso || fila.cursoHorario}</span>
-                      <small>
-                        {fila.cursoHorario}
-                        {fila.rol.toLowerCase() === "titular" ? "" : `, ${fila.rol.toLowerCase()}`}
-                      </small>
+                      {detalleCurso(fila) ? <small>{detalleCurso(fila)}</small> : null}
                     </th>
-                    <td>{fila.tipo ? fila.tipo.toLowerCase() : "—"}</td>
-                    <td className="cmv2-num">{fila.ciclo == null ? "—" : fmtInt(fila.ciclo)}</td>
+                    {/* Celda sin dato: vacía. Con "—" o "sin dato" en cada fila, las
+                        columnas de tipo y ciclo se partían en dos líneas y
+                        empujaban "Semana" fuera de la tarjeta; la cobertura
+                        ya la declara el encabezado. */}
+                    <td>{fila.tipo ? fila.tipo.toLowerCase() : ""}</td>
+                    <td className="cmv2-num">{fila.ciclo == null ? "" : fmtInt(fila.ciclo)}</td>
                     <td className="cmv2-num">{fmtInt(fila.elegibles)}</td>
                     <td className="cmv2-num">
                       <strong>{pctTxt(fila.rendimiento)}</strong>
                     </td>
-                    <td className="cmv2-num">{sinSexo ? <span title="La base no trae el sexo de quienes respondieron">sin dato</span> : parSexo(fila.efectivasMujeres, fila.efectivasHombres)}</td>
+                    <td className="cmv2-num">{sinSexo ? <span className="cmv2-rankdes-sin-dato" title="La base no trae el sexo de quienes respondieron">{SIN_DATO}</span> : parSexo(fila.efectivasMujeres, fila.efectivasHombres)}</td>
                     <td className="cmv2-num">{parSexo(fila.elegiblesHoyMujeres, fila.elegiblesHoyHombres)}</td>
-                    <td className="cmv2-num">{fila.semana == null ? "—" : fmtInt(fila.semana)}</td>
+                    <td className="cmv2-num">{fila.semana == null ? "" : fmtInt(fila.semana)}</td>
                   </tr>
                 ))}
               </tbody>

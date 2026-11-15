@@ -577,8 +577,11 @@ export type FilaMetaFacultad = {
   logradas: string;
   /** La cifra para sumar; `null` si falta. */
   metaNumero: number | null;
-  /** Solo en las filas de cuotas sin pareja en el marco. */
+  logradasNumero: number | null;
+  /** Por qué la facultad no tiene meta, o la condición de una cuota sin pareja. Va una vez, bajo el nombre. */
   nota?: string;
+  /** La fila de cierre que suma la tabla. */
+  esTotal?: boolean;
 };
 
 /**
@@ -597,22 +600,61 @@ export function metaPorFacultad(h: CalcMuestraHistorico | null | undefined, estu
   const sinPareja = estudio?.metas_sin_pareja ?? [];
   if (!filas.some((f) => f.celda?.meta != null) && !sinPareja.length) return [];
   const emparejadas = filas.map(({ facultad, celda }): FilaMetaFacultad => {
+    // Sin meta, el motivo va una sola vez como nota de la facultad: repetido en
+    // las dos columnas de cifras se truncaba y se leía dos veces.
+    const conMeta = celda?.meta != null;
     const motivo = celda?.meta_motivo ? MOTIVO_SIN_META[celda.meta_motivo] ?? celda.meta_motivo : "Sin cuota en el libro";
     return {
       facultad,
-      meta: celda?.meta != null ? formatoConteo(celda.meta) : motivo,
-      logradas: celda?.meta_logradas != null ? formatoConteo(celda.meta_logradas) : motivo,
+      meta: conMeta ? formatoConteo(celda.meta) : "",
+      logradas: celda?.meta_logradas != null ? formatoConteo(celda.meta_logradas) : "",
       metaNumero: celda?.meta ?? null,
+      logradasNumero: celda?.meta_logradas ?? null,
+      ...(conMeta ? {} : { nota: motivo }),
     };
   });
   const extra = sinPareja.map((m): FilaMetaFacultad => ({
     facultad: m.facultad_origen,
-    meta: m.meta != null ? formatoConteo(m.meta) : SIN_CIFRA,
-    logradas: m.logradas != null ? formatoConteo(m.logradas) : SIN_CIFRA,
+    meta: m.meta != null ? formatoConteo(m.meta) : "",
+    logradas: m.logradas != null ? formatoConteo(m.logradas) : "",
     metaNumero: m.meta,
+    logradasNumero: m.logradas,
     nota: NOTA_SIN_PAREJA[m.motivo],
   }));
   return [...emparejadas, ...extra];
+}
+
+/**
+ * Fila de cierre de "Meta por facultad". Se rotula "Total" solo cuando la suma
+ * cuadra con la meta del estudio, o cuando no hay meta del estudio con que
+ * compararla y ninguna facultad quedó sin meta. Con facultades sin meta y una
+ * suma que no cuadra, dice que es parcial; sin faltantes y sin cuadrar, no se
+ * muestra (una fila "Total" que no es el total sería peor que ninguna). `null`
+ * también si ninguna fila trae meta.
+ */
+export function filaTotalMeta(
+  filas: ReadonlyArray<FilaMetaFacultad>,
+  metaDelEstudio: number | null | undefined,
+): FilaMetaFacultad | null {
+  const metas = filas.map((f) => f.metaNumero).filter((n): n is number => n != null);
+  if (!metas.length) return null;
+  const logradas = filas.map((f) => f.logradasNumero).filter((n): n is number => n != null);
+  const meta = metas.reduce((s, n) => s + n, 0);
+  const logradasTotal = logradas.length ? logradas.reduce((s, n) => s + n, 0) : null;
+  const hayFaltantes = metas.length < filas.length;
+  const cuadra = metaDelEstudio != null && Math.round(meta) === Math.round(metaDelEstudio);
+  let facultad: string;
+  if (cuadra || (metaDelEstudio == null && !hayFaltantes)) facultad = "Total";
+  else if (hayFaltantes) facultad = "Total de las facultades con meta";
+  else return null;
+  return {
+    facultad,
+    meta: formatoConteo(meta),
+    logradas: logradasTotal != null ? formatoConteo(logradasTotal) : "",
+    metaNumero: meta,
+    logradasNumero: logradasTotal,
+    esTotal: true,
+  };
 }
 
 const CAUSA_NO_ELEGIBLE = "sin cursos-horario elegibles en el marco";

@@ -498,6 +498,10 @@
   color: var(--pulso-warn-fg);
 }
 
+.cmv2-hist-nota strong {
+  white-space: nowrap;
+}
+
 .cmv2-hist-nota {
   display: flex;
   align-items: flex-start;

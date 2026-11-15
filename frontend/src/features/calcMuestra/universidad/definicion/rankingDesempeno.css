@@ -26,6 +26,9 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* C2: las tarjetas de facultad comparten marco; una facultad con menos
+     cursos-horario deja su vacío dentro del borde, no un hueco suelto. */
+  grid-auto-rows: 1fr;
   gap: 10px;
 }
 @media (max-width: 1279px) {
@@ -57,7 +60,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Base en shared/tablas.css; aquí solo lo propio de la tarjeta. */
+/* Base en shared/tablas.css; aquí solo lo propio de la tarjeta. Ocho
+   columnas en media tarjeta a 1440: con 10 px por lado "Semana" quedaba 5 px
+   fuera de la vista; con 8 cabe entera. */
+.cmv2-rankdes-fac .cmv2-tabla th,
+.cmv2-rankdes-fac .cmv2-tabla td {
+  padding-inline: 8px;
+}
 .cmv2-rankdes-fac tbody th[scope="row"] { min-width: 0; }
 .cmv2-rankdes-curso {
   display: block;
@@ -73,3 +82,9 @@
   font-weight: var(--pulso-weight-regular);
 }
 .cmv2-rankdes-fac .cmv2-num strong { color: var(--cmv2-accent-fg); }
+
+/* Celda sin dato: texto corto en el tono de lo secundario. */
+.cmv2-rankdes-sin-dato {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}

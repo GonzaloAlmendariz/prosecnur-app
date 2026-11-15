@@ -92,9 +92,10 @@ describe("cifras de la lectura", () => {
 
 describe("meta por facultad", () => {
   it("de la lectura del estudio elegido, con el motivo cuando falta", () => {
-    expect(metaPorFacultad(h(), "estudio-a").map(({ facultad, meta, logradas }) => ({ facultad, meta, logradas }))).toEqual([
-      { facultad: "Ciencias e Ingeniería", meta: "400", logradas: "372" },
-      { facultad: "Derecho", meta: "Sin cuota en el libro", logradas: "Sin cuota en el libro" },
+    // o3b, 11: el motivo va una sola vez, como nota de la facultad.
+    expect(metaPorFacultad(h(), "estudio-a").map(({ facultad, meta, logradas, nota }) => ({ facultad, meta, logradas, nota }))).toEqual([
+      { facultad: "Ciencias e Ingeniería", meta: "400", logradas: "372", nota: undefined },
+      { facultad: "Derecho", meta: "", logradas: "", nota: "Sin cuota en el libro" },
     ]);
     expect(metaPorFacultad(h(), "estudio-b")).toEqual([]);
   });

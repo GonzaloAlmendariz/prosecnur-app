@@ -70,7 +70,8 @@ describe("meta por facultad con facultades sin pareja", () => {
     const facs = (c.efectividad_por_facultad as Record<string, unknown>).facultades as Array<Record<string, unknown>>;
     Object.assign((facs[1]!.por_estudio as Array<Record<string, unknown>>)[0]!, { meta: null, meta_logradas: null, meta_motivo: "sin_cuota_emparejada" });
     const derecho = metaPorFacultad(normalizeCalcMuestraHistorico(c), "estudio-a").find((f) => f.facultad === "Derecho")!;
-    expect(derecho.meta).toBe("Su cuota está bajo otro nombre sin emparejar");
+    expect(derecho.nota).toBe("Su cuota está bajo otro nombre sin emparejar");
+    expect(derecho.meta).toBe("");
   });
 });
 
@@ -78,7 +79,12 @@ describe("lectura con título y notas cortas", () => {
   it("la tabla de meta lleva título y la suma cuadra en pantalla", () => {
     const el = pintar(<CifrasDeLaLectura estudio={h().estudios[0]!} historico={h()} />);
     expect(el.textContent).toContain("Meta por facultad");
-    const metas = [...el.querySelectorAll("tbody tr")].map((tr) => Number((tr.querySelectorAll("td")[1]?.textContent ?? "").replace(/,/g, "")));
+    // o3b, 11: la última fila es el total; las de facultad suman lo mismo.
+    const filas = [...el.querySelectorAll("tbody tr")];
+    const total = filas.pop()!;
+    expect(total.textContent).toContain("Total");
+    expect(Number((total.querySelectorAll("td")[1]?.textContent ?? "").replace(/,/g, ""))).toBe(1000);
+    const metas = filas.map((tr) => Number((tr.querySelectorAll("td")[1]?.textContent ?? "").replace(/,/g, "")));
     expect(metas.reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0)).toBe(1000);
   });
 

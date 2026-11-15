@@ -2,12 +2,12 @@
  * Ranking de desempeño de los cursos-horario APLICADOS del estudio anterior,
  * por facultad.
  *
- * Gonzalo (2026-08-18, textual): «quizás podríamos tener la relación de cuáles
+ * Gonzalo (2026-08-18, textual): "quizás podríamos tener la relación de cuáles
  * fueron los cursos-horario que tuvieron mejor desempeño el año pasado por
  * facultad (…) lógicamente fueron los obligatorios, pero ¿de qué ciclo?,
  * ¿cuántos alumnos tenían?, ¿cuánto fue su porcentaje de asistencia? (…) pero
  * también importante si fueron en la primera semana, en la segunda semana, en
- * la tercera semana».
+ * la tercera semana".
  *
  * Este módulo sólo PROYECTA cifras que el motor ya publicó: el rendimiento por
  * escalón aplicado viaja en las cadenas de la referencia (`rendimiento` =
@@ -43,7 +43,7 @@ export type FilaRankingDesempeno = {
   efectivasHombres: number | null;
   /** Elegibles por sexo del marco VIGENTE (los sex_top de la certificación).
    *  La base 2025 NO trae el denominador por sexo por aula —el propio lector
-   *  del libro lo documenta: «nadie observa» ese denominador—, así que la
+   *  del libro lo documenta: "nadie observa" ese denominador—, así que la
    *  previsión por sexo que se puede decir con verdad es la de HOY, y se
    *  etiqueta como tal. null si el curso no existe hoy o no declara el sexo. */
   elegiblesHoyMujeres: number | null;
@@ -84,8 +84,18 @@ function texto(v: unknown): string {
   return typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
 }
 
-/** Clave canónica del código de CH: la base 2025 escribe «DER268-0901» con
- *  guion y el catálogo vigente «der268_0901» con guion bajo. Medido: con la
+/** Nombre del curso de una fila del ranking: solo el del titular de su
+ *  cadena, y nunca uno que sea el propio código. */
+function nombreDelCurso(cadena: { titular?: unknown; nombre_curso?: unknown }, codigo: string): string {
+  const nombre = texto(cadena.nombre_curso);
+  if (!nombre) return "";
+  if (claveCursoHorario(codigo) !== claveCursoHorario(cadena.titular)) return "";
+  if (claveCursoHorario(nombre) === claveCursoHorario(codigo)) return "";
+  return nombre;
+}
+
+/** Clave canónica del código de CH: la base 2025 escribe "DER268-0901" con
+ *  guion y el catálogo vigente "der268_0901" con guion bajo. Medido: con la
  *  clave cruda el join daba 0 de 194. */
 export function claveCursoHorario(codigo: unknown): string {
   return texto(codigo)
@@ -110,7 +120,7 @@ export function indiceMarcoVigente(
   for (const row of aulaFrame ?? []) {
     const id = claveCursoHorario(row.classroom_id);
     if (!id) continue;
-    // El sexo viaja como top-2 categorías («F»/«M» + su n). Sólo se lee lo
+    // El sexo viaja como top-2 categorías ("F"/"M" + su n). Sólo se lee lo
     // observado: si una celda no aparece queda null, nunca se deriva por resta
     // (eligible_n puede incluir sexo sin declarar).
     let mujeres: number | null = null;
@@ -136,7 +146,7 @@ export function indiceMarcoVigente(
 /**
  * Las mejores aulas aplicadas de cada facultad, por rendimiento.
  *
- * `minElegibles` existe para que un aula de 5 alumnos no «gane» por ruido: con
+ * `minElegibles` existe para que un aula de 5 alumnos no "gane" por ruido: con
  * denominadores chicos el rendimiento salta a 1.0 sin decir nada. El descarte
  * se CUENTA y se publica en la cobertura, nunca se esconde.
  */
@@ -181,7 +191,9 @@ export function construirRankingDesempeno(
       grupo.filas.push({
         facultad,
         cursoHorario: codigo,
-        nombreCurso: texto(cadena.nombre_curso),
+        // El nombre del curso es del TITULAR de la cadena: un reemplazo no lo
+        // hereda. Y un "nombre" que es el propio código no es nombre.
+        nombreCurso: nombreDelCurso(cadena, codigo),
         rol: texto(escalon.rol) || "Titular",
         semana: escalon.semana,
         efectivas: num(escalon.efectivas),
