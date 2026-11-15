@@ -810,3 +810,9 @@ button.cmv2-uni-flujo-etapa:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
 }
+
+/* La cabecera de pestaña vive dentro del panel activo (dueño del scroll) y se
+   desplaza con el contenido; en la columna flex del panel no se encoge. */
+.cmv2-university-workbench .cmv2-tab-panel > .pulso-tab-heading {
+  flex: 0 0 auto;
+}

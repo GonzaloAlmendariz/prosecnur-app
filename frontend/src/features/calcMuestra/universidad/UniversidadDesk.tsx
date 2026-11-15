@@ -749,6 +749,20 @@ export function UniversidadDesk({
     universityFrameSourceBindings(syncedWorkspace.source_bindings)
       .some((binding) => binding.file_id);
 
+  // Ítem 9 de la oleada 3b (C4): la cabecera de pestaña y el indicador de
+  // pasos van DENTRO del panel activo, que es el único dueño del scroll, y se
+  // desplazan con el contenido como en la maqueta. Fijos encima del panel le
+  // dejaban 174 px útiles a 1024x600.
+  const cabeceraPestana = activeTabMeta ? (
+    <UniversityTabHeader
+      tab={activeTabMeta}
+      seccion={ROTULO_SECCION[selectedSection]}
+      pestanaN={localTabs.indexOf(activeTabMeta) + 1}
+      pestanaDe={localTabs.length}
+      pasos={pasosDeAulas(selectedSection, activeTabMeta.id, localTabs)}
+    />
+  ) : null;
+
   return (
     <div className="cmv2-desk cmv2-university-desk">
       {marcoDesincronizado && (
@@ -772,18 +786,10 @@ export function UniversidadDesk({
           </button>
         </div>
       )}
-      {activeTabMeta ? (
-        <UniversityTabHeader
-          tab={activeTabMeta}
-          seccion={ROTULO_SECCION[selectedSection]}
-          pestanaN={localTabs.indexOf(activeTabMeta) + 1}
-          pestanaDe={localTabs.length}
-          pasos={pasosDeAulas(selectedSection, activeTabMeta.id, localTabs)}
-        />
-      ) : null}
       <div className="cmv2-university-workbench" data-active-section={selectedSection}>
         {selectedSection === "definicion" && (
           <div ref={activePanelRef} id="cmv2-section-university-setup" className="cmv2-tab-panel" role="tabpanel" aria-labelledby={activeContextTabId}>
+            {cabeceraPestana}
             {showLocalTab("def-estudio") && <div id="cmv2-local-def-estudio">
               {onCambiarTipo && <CambiarTipoEstudio onCambiarTipo={onCambiarTipo} />}
               <DefEstudioTab
@@ -845,6 +851,7 @@ export function UniversidadDesk({
 
         {selectedSection === "marco" && (
           <div ref={activePanelRef} id="cmv2-section-university-marco" className="cmv2-tab-panel" role="tabpanel" aria-labelledby={activeContextTabId}>
+            {cabeceraPestana}
             {showLocalTab("marco-criterios-alumno") && <div id="cmv2-local-marco-criterios-alumno">
               {/* Las tarjetas comparativas VIVEN EN ENTREGA, no acá: en Marco
                   todavía no hay estratos resueltos y salían vacías. Ver
@@ -923,6 +930,7 @@ export function UniversidadDesk({
 
         {selectedSection === "aulas" && (
           <div ref={activePanelRef} id="cmv2-section-university-aulas" className="cmv2-tab-panel" role="tabpanel" aria-labelledby={activeContextTabId}>
+            {cabeceraPestana}
             {activeLabTab === "objetivo" && (
               <AulasObjetivoTab workspace={syncedWorkspace} model={labModel} onWorkspace={onWorkspace} onNavigate={onNavigate} />
             )}
@@ -1006,6 +1014,7 @@ export function UniversidadDesk({
 
         {selectedSection === "calculo" && (
           <div ref={activePanelRef} id="cmv2-section-university-calculo" className="cmv2-tab-panel" role="tabpanel" aria-labelledby={activeContextTabId}>
+            {cabeceraPestana}
             {showLocalTab("calculo-diseno") && <div id="cmv2-local-calculo-diseno">
               <CalculoDisenoTab
                 totalComp={totalComp}
@@ -1120,6 +1129,7 @@ export function UniversidadDesk({
 
         {selectedSection === "salidas" && (
           <div ref={activePanelRef} id="cmv2-section-university-salidas" className="cmv2-tab-panel" role="tabpanel" aria-labelledby={activeContextTabId}>
+            {cabeceraPestana}
             {showLocalTab("salidas-coincidencia") && <div id="cmv2-local-salidas-coincidencia">
               <SalidasCoincidenciaTab
                 criteriosGenerales={criteriosGenerales}
