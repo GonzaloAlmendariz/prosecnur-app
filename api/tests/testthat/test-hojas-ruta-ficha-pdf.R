@@ -87,10 +87,15 @@ test_that("la ficha no dibuja «Reemplazo N» alrededor de la manzana ni usa el 
     txt <- paste(pdftools::pdf_text(pdf), collapse = "\n")
     expect_false(grepl("Manzana\\s+inicial", txt, ignore.case = TRUE), info = tipo)
     expect_match(txt, "Cuota de esta hoja: total por sexo y por edad", fixed = TRUE)
-    expect_match(txt, "ESQUINA DE INICIO", fixed = TRUE)
+    expect_match(txt, "Esquina de inicio", fixed = TRUE)
     expect_match(txt, "Recorrido (horario|antihorario)")
     expect_false(grepl("Recorrido\\s+[12]\\b", txt), info = tipo)
-    expect_match(txt, "CONSTANTE DE SALTO", fixed = TRUE)
+    expect_match(txt, "Constante de salto", fixed = TRUE)
+    # Z22: rótulos en castellano normal, sin mayúsculas forzadas ni punto medio entre datos.
+    for (v in c("ESQUINA DE INICIO", "CONSTANTE DE SALTO", "ESQUEMA DEL RECORRIDO", "HOGAR DE INICIO", "SEXO / EDAD", "SENTIDO", "MANZANA", "REEMPLAZO")) {
+      expect_false(grepl(v, txt, fixed = TRUE), info = paste(tipo, v))
+    }
+    expect_false(grepl("\u00b7", txt), info = tipo)
     expect_match(txt, "Hombres", fixed = TRUE)
     expect_match(txt, "Mujeres", fixed = TRUE)
     if (identical(tipo, "reemplazo")) expect_match(txt, "Reemplaza a la UMP 1", fixed = TRUE)

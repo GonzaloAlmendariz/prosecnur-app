@@ -80,9 +80,9 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   salto_label <- if (sin_salto) {
     "Deshabilitada"
   } else if (barrido) {
-    "1 · barrido completo"
+    "1, barrido completo"
   } else {
-    sprintf("%d · uno de cada %d hogares", salto, salto)
+    sprintf("%d, uno de cada %d hogares", salto, salto)
   }
 
   m <- .hojas_ruta_reference_quota_marginals(block, config)
@@ -107,7 +107,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
       territorio = paste(
         .hojas_ruta_ficha_nombre(block$departamento %||% ""),
         .hojas_ruta_ficha_nombre(block$provincia %||% ""),
-        sep = " · "
+        sep = ", "
       ),
       rango = c(start, end)
     ),
@@ -159,10 +159,10 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   manzana <- .hojas_ruta_short_block_label(.hojas_ruta_ficha_txt(block$titular_id_manzana))
   if (!is.na(ump)) {
     partes <- c(sprintf("Reemplaza a la UMP %d", ump),
-                if (nzchar(zona)) sprintf("Zona %s", zona),
-                if (nzchar(manzana)) sprintf("Manzana %s", manzana),
-                sprintf("Encuestas %d a %d", start, end))
-    return(paste(partes, collapse = "  ·  "))
+                if (nzchar(zona)) sprintf("zona %s", zona),
+                if (nzchar(manzana)) sprintf("manzana %s", manzana),
+                sprintf("encuestas %d a %d", start, end))
+    return(paste(partes, collapse = ", "))
   }
   etiqueta <- .hojas_ruta_ficha_txt(block$replacement_label)
   if (!nzchar(etiqueta) || grepl("^Reemplazo( [0-9]+ de [0-9]+)?( de [0-9]+ a [0-9]+)?$", etiqueta)) {
@@ -219,9 +219,9 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   if (nzchar(nota)) .hfp_text(nota, x + w, y, 7.6, tk$soft, just = c("right", "center"))
 }
 
-# Celda de formulario: rótulo en versalitas arriba, valor o renglón para llenar.
+# Celda de formulario: rótulo en castellano normal arriba (Z22), valor o renglón para llenar.
 .hfp_campo <- function(x, y, w, h, rotulo, valor = "", tk, llenar = FALSE, valor_size = 10.5) {
-  .hfp_text(toupper(rotulo), x + 0.012, y - 0.011, 6.4, tk$soft, "bold", spacing = 0.6)
+  .hfp_text(rotulo, x + 0.012, y - 0.011, 6.4, tk$soft, "bold")
   if (nzchar(valor)) {
     .hfp_text(valor, x + 0.012, y - h + 0.014, valor_size, tk$ink, "bold")
   } else if (llenar) {
@@ -311,8 +311,8 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
 
   # Manzana sorteada.
   .hfp_rect(x0, y0, sx, sy, fill = "#ffffff", col = tk$navy, lwd = 1.3)
-  .hfp_text("MANZANA", x0 + sx / 2, y0 - sy / 2, 6.6, tk$soft, "bold",
-            just = c("center", "center"), spacing = 0.8)
+  .hfp_text("Manzana", x0 + sx / 2, y0 - sy / 2, 6.6, tk$soft, "bold",
+            just = c("center", "center"))
 
   # Casas: puntos sobre el perímetro (por dentro), desde la esquina de inicio.
   n <- 20L
@@ -399,11 +399,11 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   W <- R - L
 
   # --- Cabecera: antetítulo, título y la ficha de la ruta a la derecha -------
-  .hfp_text(toupper(enc$territorio), L, 0.958, 7.4, tk$soft, "bold", spacing = 1.2)
+  .hfp_text(enc$territorio, L, 0.958, 7.4, tk$soft, "bold")
   .hfp_text(enc$titulo, L, 0.934, 19, tk$navy, "bold")
-  .hfp_text(sprintf("%s  ·  Zona %s  ·  Manzana %s", enc$distrito, enc$zona, enc$manzana),
+  .hfp_text(sprintf("%s, zona %s, manzana %s", enc$distrito, enc$zona, enc$manzana),
             L, 0.910, 10.5, tk$ink)
-  .hfp_text(sprintf("UBIGEO %s", enc$ubigeo), L, 0.893, 8, tk$soft, spacing = 0.6)
+  .hfp_text(sprintf("Ubigeo %s", enc$ubigeo), L, 0.893, 8, tk$soft)
 
   chip_w <- 0.205
   chip_h <- 0.07
@@ -411,8 +411,8 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   # Se imprime en blanco y negro: la ficha de la ruta va en contorno sobre
   # blanco, no en un bloque navy que en B/N es una mancha de tóner.
   .hfp_rect(chip_x, 0.968, chip_w, chip_h, fill = "#ffffff", col = tk$navy, lwd = 1.6, r = 0.08)
-  .hfp_text(if (enc$es_reemplazo) "REEMPLAZO" else "RUTA", chip_x + chip_w / 2, 0.953, 6.6,
-            tk$soft, "bold", just = c("center", "center"), spacing = 1.2)
+  .hfp_text(if (enc$es_reemplazo) "Reemplazo" else "Ruta", chip_x + chip_w / 2, 0.953, 6.6,
+            tk$soft, "bold", just = c("center", "center"))
   .hfp_text(enc$codigo, chip_x + chip_w / 2, 0.932, 17, tk$navy, "bold",
             just = c("center", "center"))
   .hfp_text(enc$encuestas, chip_x + chip_w / 2, 0.910, 8, tk$ink,
@@ -495,7 +495,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   bloque_h <- if (isTRUE(enc$es_reemplazo)) 0.262 else 0.295  # el aviso del reemplazo ocupa arriba
   esq_w <- 0.47 * W
   .hfp_rect(L, y, esq_w, bloque_h, fill = NA, col = tk$tbl_frame, lwd = pesos$fila)
-  .hfp_text("ESQUEMA DEL RECORRIDO", L + 0.014, y - 0.014, 6.4, tk$soft, "bold", spacing = 0.8)
+  .hfp_text("Esquema del recorrido", L + 0.014, y - 0.014, 6.4, tk$soft, "bold")
   .hojas_ruta_ficha_esquema_recorrido(sel, L, y - 0.026, esq_w, bloque_h - 0.056, tk, aspecto)
   ley_y <- y - bloque_h + 0.016
   # Leyenda centrada bajo el esquema; en barrido no hay casas que se salten.
@@ -523,7 +523,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
     # Por lo que es, no por el código que sortea el motor («1»/«2»).
     c("Sentido", if (nzchar(sel$sentido_nombre)) sprintf("Recorrido %s", sel$sentido_nombre) else sel$sentido, ""),
     c("Hogar de inicio", as.character(sel$inicio), ""),
-    c("Constante de salto", if (sel$sin_salto) "–" else as.character(sel$salto),
+    c("Constante de salto", if (sel$sin_salto) "-" else as.character(sel$salto),
       if (sel$sin_salto) "deshabilitada" else if (sel$barrido) "barrido completo" else
         sprintf("uno de cada %d hogares", sel$salto))
   )
@@ -531,7 +531,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
     yy <- y - (i - 1) * param_h
     p <- params[[i]]
     if (i %% 2 == 1) .hfp_rect(px, yy, pw, param_h, fill = tk$tbl_zebra, col = NA)
-    .hfp_text(toupper(p[[1]]), px + 0.012, yy - 0.014, 6.4, tk$soft, "bold", spacing = 0.6)
+    .hfp_text(p[[1]], px + 0.012, yy - 0.014, 6.4, tk$soft, "bold")
     tam <- if (nchar(p[[2]]) > 4) 14 else 16
     .hfp_text(p[[2]], px + 0.012, yy - param_h * 0.58, tam, tk$navy, "bold")
     if (nzchar(p[[3]])) {
@@ -549,7 +549,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   y <- y - 0.016
   .hfp_procedimiento(modelo$procedimiento, L, y, W, tk, pesos)
 
-  # --- Pie Pulso: logo · ruta · fecha --------------------------------------
+  # --- Pie Pulso: logo, ruta y fecha --------------------------------------
   .hfp_line(L, R, 0.058, col = tk$line, lwd = 0.7)
   logo <- .hojas_ruta_ficha_png(.pulso_pdf_logo_path())
   if (!is.null(logo)) {
@@ -560,7 +560,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   } else {
     .hfp_text("PULSO PUCP", L, 0.036, 8.5, tk$navy, "bold")
   }
-  .hfp_text(sprintf("%s  ·  %s", enc$codigo, enc$encuestas), 0.5, 0.036, 8, tk$soft,
+  .hfp_text(sprintf("%s, %s", enc$codigo, tolower(enc$encuestas)), 0.5, 0.036, 8, tk$soft,
             just = c("center", "center"))
   .hfp_text(format(Sys.Date(), "%d/%m/%Y"), R, 0.036, 8, tk$soft, just = c("right", "center"))
   invisible(out_pdf)
@@ -596,7 +596,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   for (j in which(as.integer(cu$edad) == 0L)) {
     .hfp_rect(col_x(j), y - head_h, cw, alto - head_h, fill = "#d4d4d4", col = NA)
   }
-  .hfp_text("SEXO / EDAD", x + 0.01, y - head_h / 2, 6.4, tk$navy, "bold", spacing = 0.6)
+  .hfp_text("Sexo y edad", x + 0.01, y - head_h / 2, 6.4, tk$navy, "bold")
   for (j in seq_len(n_ed)) {
     .hfp_text(edades[[j]], col_x(j) + cw / 2, y - head_h / 2, if (nchar(edades[[j]]) > 8) 7.6 else 8.2,
               tk$navy, "bold", just = c("center", "center"))
