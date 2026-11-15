@@ -3558,6 +3558,22 @@ export type TerritorialDistrictProgress = {
   no_defendibles: number;
   avance_pct: number | null;
   brecha: number | null;
+  /** Encuestas del distrito que quedan fuera del filtro de edad del envío (ADR 0147 §10); solo con filtro declarado. */
+  fuera_del_filtro?: number;
+};
+
+/**
+ * El filtro de edad del envío aplicado al avance general (ADR 0147 §10, Z21): cuántas encuestas quedan fuera del
+ * rango (no cuentan para la meta) y cuántas efectivas no traen edad (cuentan, con aviso). Solo viene con filtro
+ * declarado; `min` o `max` pueden faltar cuando el rango es abierto.
+ */
+export type TerritorialFueraDelFiltroDeEdad = {
+  n: number;
+  sin_edad: number;
+  min: number | null;
+  max: number | null;
+  message: string;
+  aviso_sin_edad: string;
 };
 
 export type TerritorialBlockProgress = {
@@ -4401,6 +4417,7 @@ export type MonitoreoTerritorialDashboard = {
     brecha: number | null;
     district_progress: TerritorialDistrictProgress[];
     block_progress: TerritorialBlockProgress[];
+    fuera_del_filtro?: TerritorialFueraDelFiltroDeEdad;
     daily: Array<{ date: string; date_label?: string; total: number; validas: number; revision: number }>;
   };
   source_coherence: {

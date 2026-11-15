@@ -2,6 +2,7 @@ import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import type { EstadoDelModo } from "../../../shell/BarraDelModo";
 import type { MetricaDeSeccion } from "../../../shell/metricaDeSeccion";
 import { casosEnObservacion } from "../control/bandejaModel";
+import { fueraDelFiltroDeEdad } from "../avance/fueraDelFiltroDeEdad";
 import { fmt, pctEntero } from "../rotulos";
 
 /**
@@ -37,14 +38,16 @@ export function estadoDelModo({
   return { clave: "al-dia" };
 }
 
-export type LecturaDelAvance = { cuentan: number; meta: number } | null;
+/** `fueraDelFiltro`: la frase de las encuestas que el filtro de edad del envío deja fuera (Z21), si hay. */
+export type LecturaDelAvance = { cuentan: number; meta: number; fueraDelFiltro?: string } | null;
 
 /** La única lectura de avance del modo, del corte de avance del motor. */
 export function lecturaDelAvance(reports: MonitoreoTerritorialDashboard | null | undefined): LecturaDelAvance {
   const cuentan = Number(reports?.advance?.validas);
   const meta = Number(reports?.advance?.meta);
   if (!Number.isFinite(cuentan) || !Number.isFinite(meta) || meta <= 0) return null;
-  return { cuentan, meta };
+  const filtro = fueraDelFiltroDeEdad(reports)?.frase;
+  return filtro ? { cuentan, meta, fueraDelFiltro: filtro } : { cuentan, meta };
 }
 
 /**
@@ -73,7 +76,7 @@ export function insigniasDelModo(
     insignias.avance = {
       valor: pctEntero(avance.cuentan, avance.meta),
       base: `${fmt(avance.cuentan)}/${fmt(avance.meta)}`,
-      lectura: `${fmt(avance.cuentan)} casos que cuentan de una meta de ${fmt(avance.meta)}`,
+      lectura: `${fmt(avance.cuentan)} casos que cuentan de una meta de ${fmt(avance.meta)}${avance.fueraDelFiltro ? `; ${avance.fueraDelFiltro}` : ""}`,
     };
   }
   return insignias;

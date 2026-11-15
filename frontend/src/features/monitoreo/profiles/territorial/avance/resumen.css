@@ -79,6 +79,20 @@
   margin-top: 1px;
 }
 
+/* Z21: las encuestas fuera del filtro de edad y las efectivas sin edad, bajo la cifra a la que restan. */
+.mon-res-filtro-edad {
+  display: grid;
+  gap: var(--pulso-space-1);
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-res-filtro-edad b {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .mon-res-enlace {
   padding: 0;
   border: 0;

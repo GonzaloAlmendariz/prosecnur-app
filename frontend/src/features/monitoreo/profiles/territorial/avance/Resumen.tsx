@@ -8,6 +8,7 @@ import { useAnchoMedido } from "../../../core/useAnchoMedido";
 import { fmt, fmtConSigno } from "../rotulos";
 import { construirResumen, type DiaDelRitmo, type ModeloResumen, type TirasDeUmp } from "./resumenModel";
 import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo";
+import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import "./resumen.css";
@@ -23,6 +24,8 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
   const modelo = useMemo(() => construirResumen(reports), [reports]);
   // ADR 0125 A1: con envío por cuotas, el total puede pasar la meta sin cerrar las celdas.
   const cuotas = useMemo(() => avancePorZona(reports?.cuotas), [reports]);
+  // Z21: el filtro de edad del envío deja encuestas fuera del avance; se dice cuántas y por qué.
+  const filtroDeEdad = useMemo(() => fueraDelFiltroDeEdad(reports), [reports]);
   const [, escribirFoco] = useFocoMonitoreo();
 
   if (!modelo.configurado) {
@@ -55,13 +58,13 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
       data-qa-geometry-contract="intrinsic"
     >
       <div className="mon-res-izquierda" data-qa-geometry-member="izquierda" data-qa-geometry-group="territorial-resumen-izquierda" data-qa-geometry-contract="intrinsic">
-        <CifraConBase modelo={modelo} cuotas={cuotas} onFaltante={() => escribirFoco(null, { seccion: "avance", pestana: "faltante", panel: null })} />
+        <CifraConBase modelo={modelo} cuotas={cuotas} filtroDeEdad={filtroDeEdad} onFaltante={() => escribirFoco(null, { seccion: "avance", pestana: "faltante", panel: null })} />
         <Embudo modelo={modelo} />
         <Motivos modelo={modelo} onSenales={() => escribirFoco(null, { seccion: "control", pestana: "senales", panel: null })} />
       </div>
       <div className="mon-res-derecha" data-qa-geometry-member="derecha">
         <Ritmo modelo={modelo} />
-        <Distritos modelo={modelo} cuotas={cuotas} />
+        <Distritos modelo={modelo} cuotas={cuotas} filtroDeEdad={filtroDeEdad} />
       </div>
     </section>
   );
@@ -87,7 +90,26 @@ function AvisoDeCuotas({ cuotas, superaLaMeta, onFaltante }: { cuotas: AvancePor
   );
 }
 
-function CifraConBase({ modelo, cuotas, onFaltante }: { modelo: ModeloResumen; cuotas: AvancePorZona | null; onFaltante: () => void }) {
+function FiltroDeEdad({ filtro }: { filtro: FueraDelFiltroDeEdad }) {
+  return (
+    <div className="mon-res-filtro-edad" role="note">
+      {filtro.frase ? (
+        <p className="mon-res-nota">
+          <Info size={14} aria-hidden="true" />
+          <span><b>{filtro.frase}</b>: no cuentan para la meta ni en su distrito.</span>
+        </p>
+      ) : null}
+      {filtro.avisoSinEdad ? (
+        <p className="mon-res-nota">
+          <Info size={14} aria-hidden="true" />
+          <span>{filtro.avisoSinEdad}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: ModeloResumen; cuotas: AvancePorZona | null; filtroDeEdad: FueraDelFiltroDeEdad | null; onFaltante: () => void }) {
   const radio = 34;
   const circunferencia = 2 * Math.PI * radio;
   return (
@@ -121,6 +143,7 @@ function CifraConBase({ modelo, cuotas, onFaltante }: { modelo: ModeloResumen; c
         )}
       </div>
       </div>
+      {filtroDeEdad ? <FiltroDeEdad filtro={filtroDeEdad} /> : null}
       {cuotas ? <AvisoDeCuotas cuotas={cuotas} superaLaMeta={modelo.cuentan >= modelo.meta} onFaltante={onFaltante} /> : null}
     </section>
   );
@@ -302,7 +325,13 @@ function CalorDiario({ dias, porFecha, max }: { dias: readonly DiaDelRitmo[]; po
   );
 }
 
-function Distritos({ modelo, cuotas }: { modelo: ModeloResumen; cuotas: AvancePorZona | null }) {
+/** Las que quedan fuera del filtro de edad dentro de "No cuentan", con la frase entera en el `title`. */
+function PorEdad({ n, rango }: { n: number; rango: string }) {
+  if (!n) return null;
+  return <small title={`${fmt(n)} fuera del filtro de edad${rango ? ` (${rango})` : ""}`}> ({fmt(n)} por edad)</small>;
+}
+
+function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cuotas: AvancePorZona | null; filtroDeEdad: FueraDelFiltroDeEdad | null }) {
   const zonas = new Map((cuotas?.zonas ?? []).map((z) => [z.idZona, z]));
   const diarios = new Map([...zonas].map(([u, z]) => [u, new Map(z.diario.map((d) => [d.fecha, d.efectivas]))]));
   const maxDia = Math.max(1, ...[...diarios.values()].flatMap((m) => [...m.values()]));
@@ -346,7 +375,7 @@ function Distritos({ modelo, cuotas }: { modelo: ModeloResumen; cuotas: AvancePo
                 </td>
                 <td className="is-num">{fila.avance}</td>
                 <td className="is-num">{fmt(fila.observacion)}</td>
-                <td className="is-num">{fmt(fila.noCuentan)}</td>
+                <td className="is-num">{fmt(fila.noCuentan)}<PorEdad n={filtroDeEdad?.porDistrito.get(fila.ubigeo) ?? 0} rango={filtroDeEdad?.rango ?? ""} /></td>
                 {cuotas ? (
                   <>
                     <td className={`is-num${(zonas.get(fila.ubigeo)?.unidadesCompletas ?? 0) < (zonas.get(fila.ubigeo)?.unidades ?? 0) ? " is-falta" : ""}`}>
@@ -366,6 +395,7 @@ function Distritos({ modelo, cuotas }: { modelo: ModeloResumen; cuotas: AvancePo
               <td className="is-num">{fmt(modelo.total.observacion)}</td>
               <td className="is-num">
                 {fmt(modelo.total.noCuentan)}
+                <PorEdad n={filtroDeEdad?.n ?? 0} rango={filtroDeEdad?.rango ?? ""} />
                 {modelo.total.sinDistrito ? <small> ({fmt(modelo.total.sinDistrito)} sin distrito)</small> : null}
               </td>
               {cuotas ? (
