@@ -133,8 +133,8 @@ describe("motion del marco", () => {
         } as unknown as CalcMuestraAulasState}
       />,
     );
-    expect(dosBases).toContain("cmv2-frame-issue-list cmv2-uni-stagger");
-    expect(dosBases).toContain("cmv2-marco-reconciliation");
+    expect(dosBases).toContain("cmv2-consist-hallazgos cmv2-uni-stagger");
+    expect(dosBases).toContain("cmv2-consist-embudo");
 
     const unaBase = renderToStaticMarkup(
       <MarcoConsistenciaTab

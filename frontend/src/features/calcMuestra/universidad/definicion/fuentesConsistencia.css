@@ -14,10 +14,205 @@
   display: grid;
   gap: var(--pulso-space-4);
   min-width: 0;
-  padding-top: var(--pulso-space-5);
-  border-top: 1px solid var(--pulso-border);
 }
 
 .cmv2-fuentes-consistencia-block .cmv2-marco-stack {
   min-width: 0;
+}
+
+/* --- Consistencia (oleada 3b, 5.8) -----------------------------------------
+   Tres paneles: coincidencia por curso y horario (medidor y embudo), llaves
+   estudiante y curso-horario (cifras y hallazgos) e inventario por columna. */
+
+.cmv2-consist {
+  display: grid;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.cmv2-consist-panel {
+  display: grid;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.cmv2-consist-coincidencia {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-4);
+}
+
+@media (max-width: 760px) {
+  .cmv2-consist-coincidencia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cmv2-medidor {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+.cmv2-medidor svg {
+  width: 160px;
+  height: auto;
+  display: block;
+}
+
+.cmv2-medidor-pista,
+.cmv2-medidor-valor {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.cmv2-medidor-pista {
+  stroke: var(--pulso-surface-3);
+}
+
+.cmv2-medidor-valor {
+  stroke: var(--cmv2-accent);
+}
+
+.cmv2-medidor text {
+  font-variant-numeric: tabular-nums;
+  fill: var(--pulso-text);
+}
+
+.cmv2-medidor figcaption {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+  text-align: center;
+}
+
+.cmv2-consist-embudo {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmv2-consist-embudo li {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 80px;
+  align-items: center;
+  gap: 10px;
+}
+
+.cmv2-consist-embudo small {
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+}
+
+.cmv2-consist-embudo strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.cmv2-consist-barra {
+  display: block;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--pulso-surface-2);
+  overflow: hidden;
+}
+
+.cmv2-consist-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--cmv2-accent);
+}
+
+.cmv2-consist-embudo li:not([data-id="emparejados"]) .cmv2-consist-barra i {
+  background: color-mix(in srgb, var(--cmv2-accent) 45%, var(--pulso-surface-3));
+}
+
+.cmv2-consist-hallazgos {
+  display: grid;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  overflow: hidden;
+}
+
+.cmv2-consist-hallazgo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--pulso-space-3);
+  align-items: start;
+  padding: 10px var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-consist-hallazgo.is-cabecera {
+  border-top: 0;
+  background: var(--pulso-surface-2);
+  font-weight: var(--pulso-weight-semibold);
+  padding-block: 6px;
+}
+
+.cmv2-consist-hallazgo-texto {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.cmv2-consist-hallazgo-texto strong {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.cmv2-consist-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cmv2-consist-ejemplos > span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text);
+}
+
+.cmv2-consist-ejemplos em {
+  font-style: normal;
+}
+
+.cmv2-consist-accion {
+  color: var(--pulso-text);
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .cmv2-consist-hallazgo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cmv2-consist-hallazgo.is-cabecera {
+    display: none;
+  }
+}
+
+.cmv2-invv-columna {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cmv2-invv-columna small,
+.cmv2-invv-nota {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
 }

@@ -1,33 +1,33 @@
 /**
- * Bloque "Consistencia entre fuentes" integrado en Datos > Fuentes. Las
- * direcciones históricas def-consistencia/marco-validacion aterrizan aquí.
- * Reconstruye el antiguo UniversityFrameValidationPanel:
- * gauge descriptivo del match base-catálogo, reconciliación cuantitativa (emparejados / solo base /
- * solo catálogo), hallazgos con severidad y acción sugerida, y ejemplos para
- * revisar. Con una sola base se auto-simplifica: no hay catálogo que validar.
+ * Pestaña Datos > Consistencia (oleada 3b, 5.8). Las direcciones históricas
+ * def-consistencia/marco-validacion aterrizan aquí. Tres paneles:
+ *  - "Coincidencia por curso y horario": medidor semicircular y embudo de tres
+ *    filas (emparejados, solo en la base, solo en el catálogo), todo de
+ *    `frame.relation_audit`;
+ *  - "Llaves estudiante y curso-horario": filas leídas, estudiantes únicos y
+ *    cursos-horario únicos, y los hallazgos del motor con sus ejemplos. Las
+ *    filas con llave repetida no se muestran (D21): el motor no las publica;
+ *  - "Inventario de valores únicos", por columna mapeada.
+ * Con una sola base se auto-simplifica: no hay catálogo que validar.
  */
 import { CheckCircle2, Database, Link2 } from "lucide-react";
+import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
+import { EstadoChip } from "../../../../components/EstadoChip";
+import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
 import { EmptyState } from "../../../../components/States";
 import type {
   CalcMuestraAulasState,
   CalcMuestraWorkspace,
 } from "../../../../api/client";
-import { fmtInt, fmtPct, rowsFrom } from "../../sharedCore";
-import { classroomRowText } from "../shared/format";
-import {
-  ensureUniversitySourceBindings,
-  sourceBindingCompatibleForBuild,
-  sourceBindingSelectedDiagnostic,
-  sourceBindingSelectedSheet,
-  sourceRoleLabel,
-  universityFrameSourceBindings,
-} from "../shared/categorias";
+import { fmtInt } from "../../sharedCore";
 import { decidirConsistenciaMarco, frameAuditNumber } from "../shared/frame";
-import { CifraMotor } from "../ui";
-import { InventarioUnicosPanel } from "./InventarioUnicosPanel";
-import { recordNumber, recordStringList } from "./marcoCharts";
+import { InventarioValoresPanel } from "../definicion/InventarioValoresPanel";
+import { MedidorCoincidencia } from "../definicion/MedidorCoincidencia";
+import { computeInventarioUnicos, embudoCoincidencia, hallazgosDeRelacion } from "./inventarioUnicosModel";
+import { recordNumber } from "./marcoCharts";
 import "../../didactica/didactica.css";
 import "./marco.css";
+import "../definicion/fuentesConsistencia.css";
 import { Panel } from "../../../../components/Panel";
 
 /** Acción sugerida por código de hallazgo del motor R. */
@@ -58,65 +58,18 @@ function courseScheduleText(value: string) {
     .replace(/\baula\b/gi, "curso-horario");
 }
 
-/** Barra descriptiva sin umbrales; su tono viene del veredicto del motor. */
-function MatchGauge({ rate, tone }: { rate: number; tone: "pending" | "ok" | "warn" | "danger" }) {
-  const pct = Number.isFinite(rate) ? Math.max(0, Math.min(1, rate)) * 100 : 0;
-  return (
-    <div className="cmv2-marco-gauge" data-tone={tone} role="img" aria-label={`Coincidencia base-catálogo: ${Number.isFinite(rate) ? fmtPct(rate) : "pendiente"}`}>
-      <div className="cmv2-marco-gauge-track">
-        <i className="cmv2-marco-gauge-fill" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
+const TONO_RELACION: Record<"pending" | "ok" | "warn" | "danger", { tone: ChromeStatusTone; label: string }> = {
+  ok: { tone: "success", label: "Las bases están relacionadas" },
+  warn: { tone: "warn", label: "Relación por revisar" },
+  danger: { tone: "danger", label: "Relación por revisar" },
+  pending: { tone: "neutral", label: "Sin conciliar" },
+};
 
-/** Reconciliación legible de las tres salidas de la unión curso + horario. */
-function RelationSummary({
-  matched,
-  baseOnly,
-  catalogOnly,
-  matchRate,
-}: {
-  matched: number;
-  baseOnly: number;
-  catalogOnly: number;
-  matchRate: number;
-}) {
-  return (
-    <div
-      className="cmv2-marco-reconciliation"
-      role="group"
-      aria-label={`Cursos-horario emparejados: ${fmtInt(matched)}; solo en la base: ${fmtInt(baseOnly)}; solo en el catálogo: ${fmtInt(catalogOnly)}`}
-    >
-      <article data-kind="base">
-        <small>Solo base principal</small>
-        <strong>{fmtInt(baseOnly)}</strong>
-        <span>sin ficha equivalente en el catálogo</span>
-      </article>
-      <article data-kind="matched">
-        <small>Emparejados</small>
-        <strong>{fmtInt(matched)}</strong>
-        <span>{Number.isFinite(matchRate) ? `${fmtPct(matchRate)} de la base principal` : "unidos por curso + horario"}</span>
-      </article>
-      <article data-kind="catalog">
-        <small>Solo catálogo</small>
-        <strong>{fmtInt(catalogOnly)}</strong>
-        <span>sin matrícula equivalente en la base</span>
-      </article>
-    </div>
-  );
-}
-
-function FramePreviewChips({ label, values }: { label: string; values: string[] }) {
-  return (
-    <div>
-      <small>{label}</small>
-      <p>
-        {values.length ? values.map((value) => <span key={value}>{value}</span>) : <em>Sin casos en la muestra de revisión</em>}
-      </p>
-    </div>
-  );
-}
+const SEVERIDAD: Record<string, { tone: ChromeStatusTone; label: string }> = {
+  alta: { tone: "danger", label: "Alta" },
+  media: { tone: "warn", label: "Media" },
+  baja: { tone: "info", label: "Baja" },
+};
 
 export function MarcoConsistenciaTab({
   workspace,
@@ -128,7 +81,7 @@ export function MarcoConsistenciaTab({
   const frame = aulasState?.frame ?? null;
   const decision = decidirConsistenciaMarco(workspace.source_mode, frame);
   const relation = decision.evidence;
-  const issues = rowsFrom<Record<string, unknown>>(relation.issues);
+  const hallazgos = hallazgosDeRelacion(relation);
   const relationRate = recordNumber(relation, "match_rate_classrooms", Number.NaN);
   const auditRate = frameAuditNumber(frame, "catalog_match_rate_classrooms");
   const matchRate = Number.isFinite(relationRate) ? relationRate : auditRate > 0 ? auditRate : Number.NaN;
@@ -139,52 +92,52 @@ export function MarcoConsistenciaTab({
   const relationStatus = typeof relation.status === "string" ? relation.status : "";
   const relationTone = decision.status === "ready"
     ? "ok"
-    : relationStatus === "critico" || issues.some((issue) => classroomRowText(issue, ["severity"]) === "alta")
+    : relationStatus === "critico" || hallazgos.some((h) => h.severidad === "alta")
       ? "danger"
       : Number.isFinite(matchRate)
         ? "warn"
         : "pending";
-  const sourceMode = workspace.source_mode ?? "base_madre";
-  const sourceBindings = universityFrameSourceBindings(
-    ensureUniversitySourceBindings(sourceMode, workspace.source_bindings),
-  );
-  const sourceCards = sourceBindings.map((binding) => {
-    const compatible = sourceBindingCompatibleForBuild(binding);
-    const diagnostic = sourceBindingSelectedDiagnostic(binding);
-    return {
-      label: sourceRoleLabel(binding.role),
-      value: binding.file_name ? sourceBindingSelectedSheet(binding) || "hoja sin elegir" : "archivo pendiente",
-      detail: binding.file_name || diagnostic?.role_label || binding.notes || "Declara archivo y pestaña.",
-      ready: Boolean(binding.file_id && compatible),
-      review: Boolean(binding.file_id && !compatible),
-    };
-  });
+  const embudo = embudoCoincidencia({ matched, baseOnly, catalogOnly });
+  const inventario = computeInventarioUnicos(frame);
+  const chip = TONO_RELACION[relationTone];
 
   return (
-    <div className="cmv2-marco-stack">
-      <InventarioUnicosPanel aulasState={aulasState} />
-      <Panel className="cmv2-marco-consistencia">
-        <div className="cmv2-frame-source-relation">
-          {sourceCards.map((card, index) => (
-            <div className="cmv2-frame-source-node" key={card.label}>
-              <article className={card.ready ? "is-ready" : card.review ? "is-review" : "is-pending"}>
-                <span>{card.ready ? <CheckCircle2 size={14} /> : <Database size={14} />}</span>
-                <div>
-                  <small>{card.label}</small>
-                  <strong>{card.value}</strong>
-                  <em>{card.detail}</em>
-                </div>
-              </article>
-              {index === 0 && sourceCards.length > 1 && (
-                <div className="cmv2-frame-join-key" aria-label="Llave de unión: curso más horario">
-                  <Link2 size={15} aria-hidden="true" />
-                  <span>Llave de unión</span>
-                  <strong>Curso + horario</strong>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+    <div className="cmv2-marco-stack cmv2-consist">
+      <Panel
+        className="cmv2-consist-panel"
+        aria-labelledby="cmv2-consist-coincidencia-titulo"
+        title={<span id="cmv2-consist-coincidencia-titulo">Coincidencia por curso y horario</span>}
+        actions={decision.showRelationEvidence ? <EstadoChip tone={chip.tone} label={chip.label} /> : undefined}
+        data-surface-group="calc-muestra-datos"
+        data-surface-contract="coincidencia-curso-horario"
+        data-audit-ready="true"
+      >
+        {decision.showRelationEvidence ? (
+          <div className="cmv2-consist-coincidencia" data-tone={relationTone}>
+            <MedidorCoincidencia
+              tasa={matchRate}
+              detalle={baseClassrooms > 0
+                ? `${fmtInt(matched)} de ${fmtInt(baseClassrooms)} cursos-horario emparejados`
+                : "cursos-horario de la base encontrados en el catálogo"}
+            />
+            <ol
+              className="cmv2-consist-embudo"
+              aria-label={`Cursos-horario emparejados: ${fmtInt(matched)}; solo en la base: ${fmtInt(baseOnly)}; solo en el catálogo: ${fmtInt(catalogOnly)}`}
+              data-qa-geometry-group="calc-muestra/consistencia-embudo"
+              data-qa-geometry-contract="equal"
+            >
+              {embudo.map((fila) => (
+                <li key={fila.id} data-id={fila.id} data-qa-geometry-member>
+                  <small>{fila.rotulo}</small>
+                  <span className="cmv2-consist-barra" aria-hidden="true">
+                    <i style={{ width: `${fila.n > 0 ? Math.max(1.5, fila.fraccion * 100) : 0}%` }} />
+                  </span>
+                  <strong>{fmtInt(fila.n)}</strong>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
 
         <div className="cmv2-marco-vacio">
           <EmptyState
@@ -194,56 +147,66 @@ export function MarcoConsistenciaTab({
             hint={decision.hint}
           />
         </div>
+      </Panel>
 
-        {decision.showRelationEvidence && (
-          <>
-            <div className="cmv2-marco-match-layout">
-              <div className="cmv2-marco-match-gauge">
-                <CifraMotor
-                  label="Coincidencia por curso + horario"
-                  value={Number.isFinite(matchRate) ? fmtPct(matchRate) : "sin llave"}
-                  detalle={baseClassrooms > 0 ? `${fmtInt(matched)} de ${fmtInt(baseClassrooms)} cursos-horario de la base emparejados` : "cursos-horario de la base encontrados en el catálogo"}
-                  origen={Number.isFinite(matchRate) ? "motor" : undefined}
-                  hero
-                  tono={decision.status === "ready" ? "ok" : decision.status === "working" ? "alerta" : undefined}
-                />
-                <MatchGauge rate={matchRate} tone={relationTone} />
+      {inventario.hasData ? (
+        <Panel
+          className="cmv2-consist-panel"
+          aria-labelledby="cmv2-consist-llaves-titulo"
+          title={<span id="cmv2-consist-llaves-titulo">Llaves estudiante y curso-horario</span>}
+          data-surface-group="calc-muestra-datos"
+          data-surface-contract="llaves-estudiante-curso-horario"
+          data-audit-ready="true"
+        >
+          <CifrasEnTarjeta
+            grupo="calc-muestra/consistencia-llaves"
+            cifras={[
+              { id: "filas", rotulo: "Filas leídas", valor: fmtInt(inventario.filasLeidas) },
+              { id: "estudiantes", rotulo: "Estudiantes únicos", valor: fmtInt(inventario.alumnos.unicos) },
+              { id: "ch", rotulo: "Cursos-horario únicos", valor: fmtInt(inventario.cursosHorario.unicos) },
+            ]}
+          />
+
+          {decision.showRelationEvidence ? (
+            <div className="cmv2-consist-hallazgos cmv2-uni-stagger" role="table" aria-label="Hallazgos de relación">
+              <div className="cmv2-consist-hallazgo is-cabecera" role="row">
+                <span role="columnheader">Hallazgo</span>
+                <span role="columnheader">Ejemplo</span>
+                <span role="columnheader">Acción sugerida</span>
               </div>
-              <RelationSummary matched={matched} baseOnly={baseOnly} catalogOnly={catalogOnly} matchRate={matchRate} />
-            </div>
-
-            <div className="cmv2-frame-issue-layout">
-              <div className="cmv2-frame-issue-list cmv2-uni-stagger">
-                <h4>Hallazgos de relación</h4>
-                {issues.length ? issues.map((issue) => {
-                  const code = classroomRowText(issue, ["code"]);
-                  return (
-                    <article key={`${code}-${classroomRowText(issue, ["title"])}`} className={`is-${classroomRowText(issue, ["severity"]) || "media"}`}>
-                      <small>{classroomRowText(issue, ["severity"]) || "revisar"}</small>
-                      <strong>{courseScheduleText(classroomRowText(issue, ["title"]))}</strong>
-                      <span>{courseScheduleText(classroomRowText(issue, ["detail"]))}</span>
-                      <em className="cmv2-marco-issue-accion">{issueAction(code)}</em>
-                    </article>
-                  );
-                }) : (
-                  <article className={decision.status === "ready" ? "is-ok" : "is-media"}>
-                    <small>{decision.status === "ready" ? "ok" : "revisar"}</small>
+              {hallazgos.length ? hallazgos.map((h) => {
+                const severidad = SEVERIDAD[h.severidad] ?? SEVERIDAD.media!;
+                return (
+                  <div key={`${h.codigo}-${h.titulo}`} className="cmv2-consist-hallazgo" role="row" data-severidad={h.severidad}>
+                    <span role="cell" className="cmv2-consist-hallazgo-texto">
+                      <EstadoChip tone={severidad.tone} label={severidad.label} />
+                      <strong>{courseScheduleText(h.titulo)}</strong>
+                      {h.detalle ? <span>{courseScheduleText(h.detalle)}</span> : null}
+                    </span>
+                    <span role="cell" className="cmv2-consist-ejemplos">
+                      {h.ejemplos.length
+                        ? h.ejemplos.map((ejemplo) => <span key={ejemplo}>{ejemplo}</span>)
+                        : <em>Sin ejemplos en la muestra de revisión</em>}
+                    </span>
+                    <span role="cell" className="cmv2-consist-accion">{issueAction(h.codigo)}</span>
+                  </div>
+                );
+              }) : (
+                <div className="cmv2-consist-hallazgo" role="row" data-severidad="ok">
+                  <span role="cell" className="cmv2-consist-hallazgo-texto">
                     <strong>{decision.status === "ready" ? "Las bases están relacionadas" : "La auditoría requiere atención"}</strong>
                     <span>{decision.status === "ready" ? "No se detectaron problemas de relación en la auditoría del motor." : "El motor no entregó hallazgos detallados para este estado."}</span>
-                  </article>
-                )}
-              </div>
-              <div className="cmv2-frame-preview-list">
-                <h4>Ejemplos para revisar</h4>
-                <FramePreviewChips label="Base sin catálogo" values={recordStringList(relation, "unmatched_base_preview")} />
-                <FramePreviewChips label="Solo en catálogo" values={recordStringList(relation, "catalog_only_preview")} />
-                <FramePreviewChips label="Códigos duplicados" values={recordStringList(relation, "duplicate_catalog_preview")} />
-              </div>
+                  </span>
+                  <span role="cell" />
+                  <span role="cell" />
+                </div>
+              )}
             </div>
-          </>
-        )}
+          ) : null}
+        </Panel>
+      ) : null}
 
-      </Panel>
+      <InventarioValoresPanel workspace={workspace} />
     </div>
   );
 }

@@ -94,13 +94,12 @@ function consistenciaSidebarStatus(
 describe("MarcoConsistenciaTab", () => {
   it("con catálogo muestra llave compuesta, reconciliación y acción sugerida", () => {
     const html = renderConsistencia("dos_bases", aulasStateWithRelation());
-    expect(html).toContain("cmv2-marco-gauge");
+    expect(html).toContain("cmv2-medidor");
+    expect(html).toContain("cmv2-medidor-valor");
     expect(html).toContain('data-tone="danger"');
-    expect(html).toContain("Llave de unión");
-    expect(html).toContain("Curso + horario");
-    expect(html).toContain("cmv2-marco-reconciliation");
-    expect(html).toContain("Emparejados</small><strong>62");
-    expect(html).toContain("Solo base principal</small><strong>38");
+    expect(html).toContain("cmv2-consist-embudo");
+    expect(html).toMatch(/Emparejados<\/small>.*?<strong>62<\/strong>/);
+    expect(html).toMatch(/Solo en la base principal<\/small>.*?<strong>38<\/strong>/);
     expect(html).toContain("Solo 62% de los cursos-horario empatan");
     expect(html).toContain("mayúsculas, tildes o códigos");
     expect(html).toContain("La relación requiere revisión.");
@@ -114,8 +113,8 @@ describe("MarcoConsistenciaTab", () => {
   it("con fuente única explica que la conciliación entre bases no aplica", () => {
     const html = renderConsistencia("base_madre", aulasStateConAudit());
     expect(html).toContain("Fuente única: la conciliación entre bases no aplica.");
-    expect(html).not.toContain("cmv2-marco-gauge");
-    expect(html).not.toContain("cmv2-marco-reconciliation");
+    expect(html).not.toContain("cmv2-medidor");
+    expect(html).not.toContain("cmv2-consist-embudo");
   });
 
   it("sin frame pide construirlo antes de validar la consistencia", () => {
@@ -172,13 +171,11 @@ describe("MarcoConsistenciaTab", () => {
     };
     state.frame!.warnings = ["La validacion entre base principal y catalogo curso-horario requiere revision."];
     const html = renderConsistencia("dos_bases", state);
-    expect(html).toContain("cmv2-marco-gauge");
-    expect(html).toContain("cmv2-marco-gauge-fill");
+    expect(html).toContain("cmv2-medidor");
+    expect(html).toContain("cmv2-medidor-valor");
     expect(html).toContain("La relación requiere revisión.");
     expect(html).toContain("antes de continuar a Diseño");
     expect(html).not.toContain("Relación acreditada.");
-    expect(html).not.toContain("cmv2-marco-gauge-tick");
-    expect(html).not.toContain("cmv2-marco-gauge-scale");
     expect(html).not.toContain("70%");
     expect(html).not.toContain("90%");
     expect(html).not.toContain("sólido");
