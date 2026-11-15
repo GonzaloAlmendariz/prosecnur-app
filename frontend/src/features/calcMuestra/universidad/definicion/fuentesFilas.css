@@ -97,6 +97,10 @@
   border: 0;
   background: none;
   font: inherit;
+  /* El botón base centra su contenido (justify-content: center) y en un grid
+     de pista automática eso movía título y chips al centro de la fila. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: start;
   text-align: left;
   white-space: normal;
   cursor: pointer;

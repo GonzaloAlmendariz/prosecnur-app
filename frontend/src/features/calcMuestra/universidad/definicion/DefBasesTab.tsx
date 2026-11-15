@@ -45,6 +45,7 @@ import { TerminoChip } from "../ui";
 import { useValorSwap } from "../ui/useValorSwap";
 import { SolicitudDtiButton } from "./SolicitudDtiButton";
 import { ReferenciaAsistenciaCard } from "./ReferenciaAsistenciaCard";
+import { useHistoricoStore } from "../historico/historicoStore";
 import "./definicion.css";
 import "./fuentesFilas.css";
 import { Panel } from "../../../../components/Panel";
@@ -208,7 +209,12 @@ export function BaseUploadCard({
   onUpload,
   onSheet,
   variante = "tarjeta",
+  estudiosEnHistorico = 0,
 }: {
+  /** Estudios anteriores que ya lee la pestaña Histórico (misma fuente que
+   *  ella). Con alguno, la fila de la referencia no queda "pendiente" aunque
+   *  su archivo no se haya subido desde aquí. */
+  estudiosEnHistorico?: number;
   /** `fila` (oleada 3b, 5.7): una línea con chips y la acción a la derecha, para
    *  "Bases declaradas". Comparte estado, subida y hoja con la tarjeta. */
   variante?: "tarjeta" | "fila";
@@ -235,13 +241,16 @@ export function BaseUploadCard({
   // toda la lectura del Excel nuevo —mientras la zona de arrastre, en la misma
   // tarjeta, decía «Subiendo…»—. Dos superficies de la misma tarjeta no pueden
   // declarar estados distintos del mismo archivo.
+  const leidoEnHistorico = binding.role === "referencia_asistencia" && !done && estudiosEnHistorico > 0;
   const status = gated
     ? "en espera"
     : isUploading
       ? "subiendo"
       : done
         ? isCompatible ? "listo" : "revisar hoja"
-        : binding.file_name ? "declarada" : "pendiente";
+        : leidoEnHistorico
+          ? "listo"
+          : binding.file_name ? "declarada" : "pendiente";
   const statusTone = status === "listo" ? "ok" : status === "revisar hoja" ? "warn" : status === "declarada" || status === "en espera" || status === "subiendo" ? "info" : undefined;
   // Filas: primero la cifra real (declarada en el binding o auditada por el
   // motor al construir); si solo existe la vista previa de la inspección, se
@@ -301,10 +310,13 @@ export function BaseUploadCard({
             {done && columnas.length > 0 ? (
               <span>{fmtInt(columnas.length)} {columnas.length === 1 ? "columna detectada" : "columnas detectadas"}</span>
             ) : null}
+            {leidoEnHistorico ? (
+              <span>{fmtInt(estudiosEnHistorico)} {estudiosEnHistorico === 1 ? "estudio en Histórico" : "estudios en Histórico"}</span>
+            ) : null}
           </span>
-          {!done ? <p className="cmv2-fuente-fila-nota">{whatIsForRole(binding.role)}</p> : null}
+          {!done && !leidoEnHistorico ? <p className="cmv2-fuente-fila-nota">{whatIsForRole(binding.role)}</p> : null}
           {gated ? <p className="cmv2-fuente-fila-nota">Disponible después de cargar la base principal.</p> : null}
-          {binding.role === "referencia_asistencia" && !binding.file_id ? <RequisitosReferencia /> : null}
+          {binding.role === "referencia_asistencia" && !binding.file_id && !leidoEnHistorico ? <RequisitosReferencia /> : null}
           {done && !isCompatible ? <p className="cmv2-source-warning">{sourceBindingBuildMessage(binding)}</p> : null}
         </div>
         <input
@@ -489,6 +501,8 @@ export function DefBasesTab({
   uploadingSourceId: string | null;
 }) {
   const [construyendo, setConstruyendo] = useState(false);
+  // Misma fuente que la pestaña Histórico: los estudios que ella lista.
+  const estudiosEnHistorico = useHistoricoStore((s) => s.historico?.estudios.length ?? 0);
   const frame = aulasState?.frame ?? null;
   const inputRows = frameAuditNumber(frame, "input_rows");
   const populationN = frameAuditNumber(frame, "population_n");
@@ -660,9 +674,8 @@ export function DefBasesTab({
 
       {sourceMode === "dos_bases" && (
         <AvisoModulo tone="info" icon={Database}>
-          Con el archivo 2025 basta usar <strong>MATRICULADO</strong> como base principal y{" "}
-          <strong>CURSO Y HORARIO</strong> como catálogo. La hoja de inscripciones solo es necesaria si la
-          base principal no trae curso y horario por estudiante.
+          Basta con la hoja de matrícula como base principal y la de cursos-horario como catálogo. La
+          hoja de inscripciones solo hace falta si la base principal no trae curso y horario por estudiante.
         </AvisoModulo>
       )}
 
@@ -729,6 +742,7 @@ export function DefBasesTab({
               isUploading={uploadingSourceId === referenceBinding.id}
               gated={false}
               filasMotor={0}
+              estudiosEnHistorico={estudiosEnHistorico}
               onUpload={(next, file) => void onSourceUpload(next, file)}
               onSheet={updateSheet}
             />
