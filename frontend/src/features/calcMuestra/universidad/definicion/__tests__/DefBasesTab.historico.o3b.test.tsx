@@ -62,15 +62,15 @@ describe("Fuentes, estudio anterior y aviso de dos bases (o3b, 7)", () => {
   it("con dos estudios en Histórico la fila no está pendiente y dice cuántos hay", () => {
     useHistoricoStore.setState({ historico: normalizeCalcMuestraHistorico(historicoCrudo()), consultado: true });
     const fila = filaReferencia(render(base));
-    expect(fila).not.toContain(">pendiente<");
-    expect(fila).toContain(">listo<");
+    expect(fila).not.toContain(">Pendiente<");
+    expect(fila).toContain(">Listo<");
     expect(fila).toContain("2 estudios en Histórico");
   });
 
   it("sin estudios en Histórico sigue pendiente", () => {
     useHistoricoStore.setState({ historico: null, consultado: true });
     const fila = filaReferencia(render(base));
-    expect(fila).toContain(">pendiente<");
+    expect(fila).toContain(">Pendiente<");
   });
 
   it("el aviso del modo con dos bases no nombra un año, un archivo ni una hoja", () => {

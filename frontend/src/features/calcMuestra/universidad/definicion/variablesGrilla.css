@@ -91,6 +91,29 @@
   margin: 0;
 }
 
+/* QA final, 2: qué cuentan las cifras de la tarjeta, sobre los chips. */
+.cmv2-defi-var-base {
+  display: grid;
+  gap: 1px;
+  margin: 0 0 6px;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.45;
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-defi-var-base > span {
+  font-weight: var(--pulso-weight-regular);
+}
+
+/* Aviso de la propia tarjeta: columna de un identificador, valores imposibles. */
+.cmv2-defi-var-aviso {
+  margin: 6px 0 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  color: var(--pulso-warn-fg);
+}
+
 /* Filtros de corte: dos tarjetas por fila desde 900 px, como el mapeo. */
 .cmv2-defi-variables > .cmv2-defi-filtros .cmv2-defi-filtros-list {
   display: grid;

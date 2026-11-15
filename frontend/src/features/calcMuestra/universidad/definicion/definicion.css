@@ -102,10 +102,8 @@
   border: 1px solid var(--cmv2-border);
   background: var(--cmv2-surface);
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 

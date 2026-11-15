@@ -22,6 +22,7 @@
 import type {
   CalcMuestraReferenciaAsistenciaCadenaSeleccion,
 } from "../../../../api/calcMuestra";
+import { fmtInt } from "../../sharedCore";
 
 export type AulaFrameRowLike = Record<string, string | number | boolean | null>;
 
@@ -233,4 +234,50 @@ export function construirRankingDesempeno(
     minElegibles,
     topPorFacultad,
   };
+}
+
+/* ---------------------------------------------------------------------------
+ * QA final de aulas (2026-11-15), ítem 11: TIPO, CICLO y "ELEG. HOY M/H"
+ * salían vacías en todas las filas. Medido en los dos proyectos del QA: los
+ * 238 códigos de las cadenas son anonimizados ("A2025-00-000") y ninguno
+ * existe en el `aula_frame` vigente, así que el cruce por código (correcto,
+ * por identificador) no encuentra nada. Es un vacío del fixture, pero una
+ * columna entera vacía no se muestra sin causa: se oculta y el encabezado lo
+ * dice. Con cruce parcial, la cobertura se declara.
+ * ------------------------------------------------------------------------- */
+
+export type ColumnasDelRanking = {
+  tipo: boolean;
+  ciclo: boolean;
+  elegiblesHoy: boolean;
+  /** Por qué faltan columnas o cuánto cubre el cruce; null si cubre todo. */
+  nota: string | null;
+};
+
+function aulas(n: number): string {
+  return n === 1 ? "1 aula aplicada" : `${fmtInt(n)} aulas aplicadas`;
+}
+
+export function columnasDelRanking(ranking: RankingDesempeno, hayMarco: boolean): ColumnasDelRanking {
+  const filas = ranking.grupos.flatMap((g) => g.filas);
+  const tipo = filas.some((f) => Boolean(f.tipo));
+  const ciclo = filas.some((f) => f.ciclo != null);
+  const elegiblesHoy = filas.some((f) => f.elegiblesHoyMujeres != null || f.elegiblesHoyHombres != null);
+  const { aplicadas, conJoin } = ranking.cobertura;
+  if (!hayMarco) {
+    return { tipo, ciclo, elegiblesHoy, nota: "Tipo, ciclo y elegibles de hoy salen del marco vigente, que todavía no está construido." };
+  }
+  if (conJoin === 0) {
+    const nota = aplicadas === 1
+      ? "El aula aplicada no está en el marco vigente, así que no hay tipo, ciclo ni elegibles de hoy."
+      : `Ninguna de las ${aulas(aplicadas)} está en el marco vigente, así que no hay tipo, ciclo ni elegibles de hoy.`;
+    return { tipo, ciclo, elegiblesHoy, nota };
+  }
+  const partes: string[] = [];
+  if (conJoin < aplicadas) {
+    partes.push(`${fmtInt(conJoin)} de las ${aulas(aplicadas)} ${conJoin === 1 ? "está" : "están"} en el marco vigente; tipo, ciclo y elegibles de hoy salen de ahí.`);
+  }
+  const faltan = [tipo ? "" : "tipo de curso", ciclo ? "" : "ciclo", elegiblesHoy ? "" : "elegibles por sexo"].filter(Boolean);
+  if (faltan.length) partes.push(`El marco vigente no trae ${faltan.join(" ni ")} de estas aulas.`);
+  return { tipo, ciclo, elegiblesHoy, nota: partes.length ? partes.join(" ") : null };
 }

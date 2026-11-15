@@ -40,7 +40,13 @@ import { AvisoModulo } from "../shared/AvisoModulo";
 import { planInventarioValores } from "../marco/inventarioUnicosModel";
 import { VariableMapCard } from "./VariableMapCard";
 import { usePerfilesDeBases } from "./usePerfilesDeBases";
-import { ROLES_DE_DOS_HOJAS, resumenesDesdePerfiles, variablesHuerfanas } from "./variablesPerfil";
+import {
+  ROLES_DE_DOS_HOJAS,
+  columnaDeIdentificador,
+  resumenesDesdePerfiles,
+  unidadesDelMarco,
+  variablesHuerfanas,
+} from "./variablesPerfil";
 import "./definicion.css";
 import "./variablesGrilla.css";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -178,6 +184,7 @@ export function DefVariablesTab({
   const planPerfil = useMemo(() => planInventarioValores(workspace), [workspace]);
   const { perfiles, cargando: leyendoPerfil, error: errorPerfil } = usePerfilesDeBases(planPerfil, { top: 8, unidad: "estudiantes" });
   const resumenes = resumenesDesdePerfiles(planPerfil, perfiles);
+  const unidadMarcoPorRol = unidadesDelMarco(aulasState);
 
   function suggestionFor(role: string) {
     const baseVar = BASE_BY_ROLE.get(role);
@@ -336,6 +343,8 @@ export function DefVariablesTab({
                       errorLectura={selectValue && selectValue === confirmada ? errorPerfil : null}
                       huerfana={rolesHuerfanos.has(base.role)}
                       motorResuelto={motorResuelto.get(base.role) ?? ""}
+                      unidadMarco={unidadMarcoPorRol.get(base.role) ?? null}
+                      columnaDeIdentificador={columnaDeIdentificador(workspace.variable_mappings, base.role)}
                       selectValue={selectValue}
                       motivoExtra={MOTIVO_MOTOR[base.role]}
                       categories={observedByRole.get(base.role) ?? []}

@@ -191,7 +191,7 @@ describe("certificación por facultad: año del estudio de referencia (defecto 4
       <CertificacionFacultadCard certificacion={certificacion} referencia={referencia} anioReferencia={2023} />,
     );
     expect(html).toContain("2023 0.92×");
-    expect(html).toContain("2023/CH");
+    expect(html).toContain("2023: ");
     expect(html).not.toContain("2025");
   });
 

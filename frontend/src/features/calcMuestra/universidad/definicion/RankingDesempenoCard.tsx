@@ -15,6 +15,7 @@
 import type { CalcMuestraReferenciaAsistencia } from "../../../../api/calcMuestra";
 import { fmtInt } from "../../sharedCore";
 import {
+  columnasDelRanking,
   construirRankingDesempeno,
   type AulaFrameRowLike,
 } from "./rankingDesempenoModel";
@@ -74,6 +75,14 @@ export function RankingDesempenoCard({
   }
   const { cobertura, minElegibles, topPorFacultad } = ranking;
   const sinSexo = baseSinSexo(ranking.grupos.flatMap((g) => g.filas));
+  // QA final, 11: una columna sin dato en ninguna fila no se muestra, y el
+  // encabezado dice por qué.
+  const columnas = columnasDelRanking(ranking, Boolean(aulaFrame?.length));
+  const textoSexo = sinSexo
+    ? ` La base no trae el sexo de quienes respondieron. M/H es mujeres y hombres${columnas.elegiblesHoy ? "; los elegibles por sexo son del marco vigente" : ""}.`
+    : columnas.elegiblesHoy
+      ? " M/H es mujeres y hombres: las respuestas son del estudio anterior y los elegibles, del marco vigente."
+      : " M/H es mujeres y hombres.";
 
   return (
     <section className="cmv2-rankdes" aria-label="Desempeño por curso-horario del estudio anterior">
@@ -84,10 +93,9 @@ export function RankingDesempenoCard({
           Las {fmtInt(topPorFacultad)} aulas aplicadas con mayor asistencia de cada facultad,
           entre las que tienen {fmtInt(minElegibles)} o más elegibles.
           {textoQuedanFuera(cobertura.descartadasPorMinimo, cobertura.desbordadas)}
-          {sinSexo
-            ? " La base no trae el sexo de quienes respondieron. M/H es mujeres y hombres; los elegibles por sexo son del marco vigente."
-            : " M/H es mujeres y hombres: las respuestas son del estudio anterior y los elegibles, del marco vigente."}
+          {textoSexo}
         </p>
+        {columnas.nota ? <p className="cmv2-rankdes-nota">{columnas.nota}</p> : null}
       </header>
       {/* C1: una tarjeta por facultad, pares del mismo rol (contrato equal). */}
       <ul
@@ -105,12 +113,12 @@ export function RankingDesempenoCard({
               <thead>
                 <tr>
                   <th scope="col">Curso-horario</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col" className="cmv2-num">Ciclo</th>
+                  {columnas.tipo ? <th scope="col">Tipo</th> : null}
+                  {columnas.ciclo ? <th scope="col" className="cmv2-num">Ciclo</th> : null}
                   <th scope="col" className="cmv2-num">Alumnos</th>
                   <th scope="col" className="cmv2-num">Asistencia</th>
                   <th scope="col" className="cmv2-num">Resp. M/H</th>
-                  <th scope="col" className="cmv2-num">Eleg. hoy M/H</th>
+                  {columnas.elegiblesHoy ? <th scope="col" className="cmv2-num">Eleg. hoy M/H</th> : null}
                   <th scope="col" className="cmv2-num">Semana</th>
                 </tr>
               </thead>
@@ -125,14 +133,14 @@ export function RankingDesempenoCard({
                         columnas de tipo y ciclo se partían en dos líneas y
                         empujaban "Semana" fuera de la tarjeta; la cobertura
                         ya la declara el encabezado. */}
-                    <td>{fila.tipo ? fila.tipo.toLowerCase() : ""}</td>
-                    <td className="cmv2-num">{fila.ciclo == null ? "" : fmtInt(fila.ciclo)}</td>
+                    {columnas.tipo ? <td>{fila.tipo ? fila.tipo.toLowerCase() : ""}</td> : null}
+                    {columnas.ciclo ? <td className="cmv2-num">{fila.ciclo == null ? "" : fmtInt(fila.ciclo)}</td> : null}
                     <td className="cmv2-num">{fmtInt(fila.elegibles)}</td>
                     <td className="cmv2-num">
                       <strong>{pctTxt(fila.rendimiento)}</strong>
                     </td>
                     <td className="cmv2-num">{sinSexo ? <span className="cmv2-rankdes-sin-dato" title="La base no trae el sexo de quienes respondieron">{SIN_DATO}</span> : parSexo(fila.efectivasMujeres, fila.efectivasHombres)}</td>
-                    <td className="cmv2-num">{parSexo(fila.elegiblesHoyMujeres, fila.elegiblesHoyHombres)}</td>
+                    {columnas.elegiblesHoy ? <td className="cmv2-num">{parSexo(fila.elegiblesHoyMujeres, fila.elegiblesHoyHombres)}</td> : null}
                     <td className="cmv2-num">{fila.semana == null ? "" : fmtInt(fila.semana)}</td>
                   </tr>
                 ))}

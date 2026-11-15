@@ -8,7 +8,8 @@
  * con el botón que construye el marco.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Database, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { ArrowRight, Database, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { conMayusculaInicial } from "../../../../components/EstadoChip";
 import { Popover } from "../../../../components/Popover";
 import { EmptyState } from "../../../../components/States";
 import type {
@@ -87,7 +88,7 @@ function EstadoBaseChip({ estado, tone }: { estado: string; tone?: "ok" | "warn"
   const cambiando = useValorSwap(estado);
   return (
     <strong className="cmv2-defi-status cmv2-uni-swap" data-tone={tone} data-cambiando={cambiando || undefined}>
-      {estado}
+      {conMayusculaInicial(estado)}
     </strong>
   );
 }
@@ -781,8 +782,16 @@ export function DefBasesTab({
             data-qa-geometry-group="calc-muestra/fuentes-pasos"
             data-qa-geometry-contract="equal"
           >
-            {pasosMarco.map((paso) => (
-              <li key={paso.id} data-listo={paso.listo || undefined}>{paso.texto}</li>
+            {pasosMarco.map((paso, index) => (
+              <li key={paso.id} data-listo={paso.listo || undefined} data-qa-geometry-member>
+                {/* QA final, 9: el mismo recorrido con flechas del Mapa de Estudio. */}
+                {index > 0 ? (
+                  <span className="cmv2-fuentes-flecha" aria-hidden="true">
+                    <ArrowRight size={14} />
+                  </span>
+                ) : null}
+                {paso.texto}
+              </li>
             ))}
           </ol>
           <div className="cmv2-fuentes-construir">

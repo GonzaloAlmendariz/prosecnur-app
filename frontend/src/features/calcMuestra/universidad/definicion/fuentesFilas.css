@@ -189,16 +189,29 @@
   align-items: start;
 }
 
+/* Tres pasos con una flecha en el canal, como el Mapa del recorrido de Estudio. */
 .cmv2-fuentes-pasos {
+  --cmv2-fuentes-canal: 28px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--cmv2-space-2);
+  gap: var(--cmv2-space-2) var(--cmv2-fuentes-canal);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.cmv2-fuentes-flecha {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--cmv2-fuentes-canal) / -2);
+  display: inline-flex;
+  transform: translate(-50%, -50%);
+  color: var(--pulso-text-soft);
+  pointer-events: none;
+}
+
 .cmv2-fuentes-pasos li {
+  position: relative;
   padding: 8px var(--cmv2-space-3);
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
@@ -216,6 +229,11 @@
 @media (max-width: 760px) {
   .cmv2-fuentes-pasos {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* En columna la flecha no tiene canal a la izquierda. */
+  .cmv2-fuentes-flecha {
+    display: none;
   }
 }
 

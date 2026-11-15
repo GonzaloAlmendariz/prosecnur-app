@@ -58,7 +58,9 @@ describe("ranking del Histórico (o3b, 11)", () => {
     const html = renderToStaticMarkup(<RankingDesempenoCard referencia={referencia([cadena({})])} aulaFrame={[]} />);
     const cuerpo = html.slice(html.indexOf("<tbody>"));
     expect(cuerpo).not.toContain("—");
-    // Tipo y ciclo sin dato en el marco vigente: celdas vacías.
-    expect(cuerpo).toMatch(/<\/th><td><\/td><td class="cmv2-num"><\/td>/);
+    // QA final, 11: tipo y ciclo sin dato en ninguna fila ya no se muestran
+    // como columnas vacías; el encabezado dice la causa.
+    expect(html).not.toContain(">Tipo<");
+    expect(html).toContain("que todavía no está construido.");
   });
 });

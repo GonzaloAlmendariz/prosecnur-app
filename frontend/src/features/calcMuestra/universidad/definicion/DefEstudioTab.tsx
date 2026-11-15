@@ -171,10 +171,18 @@ export function DefEstudioTab({
       data-qa-geometry-contract="intrinsic"
       data-audit-ready="true"
     >
-      <div className="cmv2-estudio-fila">
-        <InsumoInicialPanel workspace={workspace} hayArchivo={hayArchivo} onWorkspace={onWorkspace} />
-        <Panel aria-labelledby="cmv2-defi-identidad-titulo" title={<span id="cmv2-defi-identidad-titulo">Identidad del estudio</span>}>
-          <div className="cmv2-estudio-identidad">
+      {/* QA final, 10: insumo e identidad apilados a ancho completo. En una
+          fila de dos tercios y un tercio la identidad medía el doble que el
+          insumo y dejaba unos 200 px sin dueño bajo él (C2/C3). */}
+      <InsumoInicialPanel workspace={workspace} hayArchivo={hayArchivo} onWorkspace={onWorkspace} />
+      <Panel aria-labelledby="cmv2-defi-identidad-titulo" title={<span id="cmv2-defi-identidad-titulo">Identidad del estudio</span>}>
+        {/* C1: ficha y alcance son dos bloques independientes (contrato intrinsic). */}
+        <div
+          className="cmv2-estudio-identidad"
+          data-qa-geometry-group="calc-muestra/estudio-identidad"
+          data-qa-geometry-contract="intrinsic"
+        >
+          <div className="cmv2-estudio-identidad-col">
             {/* Nombre y cliente los declara la Ficha del estudio (ADR 0124); aquí se leen, y
                 Cálculo adopta su copia de ahí (usePlannerIdentidad). */}
             <dl className="cmv2-estudio-ficha">
@@ -204,6 +212,8 @@ export function DefEstudioTab({
                 {(etapa) => etapa.label}
               </GlidingRadioGroup>
             </div>
+          </div>
+          <div className="cmv2-estudio-identidad-col">
             <label className="cmv2-compact-field">
               <span>Alcance</span>
               <textarea
@@ -229,8 +239,8 @@ export function DefEstudioTab({
               />
             </label>
           </div>
-        </Panel>
-      </div>
+        </div>
+      </Panel>
       <MapaDelRecorrido cajas={cajas} conCifras={conCifras} />
       <RecorridoEstudioPanel estados={estadosRecorrido} onNavigate={onNavigate} />
       <EjemploTrabajado />

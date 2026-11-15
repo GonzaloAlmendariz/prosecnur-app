@@ -11,7 +11,7 @@ import { Popover } from "../../../../components/Popover";
 import type { CalcMuestraWorkspaceVariableMapping } from "../../../../api/client";
 import { fmtInt } from "../../sharedCore";
 import type { UniversityObservedCategory } from "../shared/categorias";
-import type { ResumenDeVariable } from "./variablesPerfil";
+import { cifrasDeTarjeta, type ResumenDeVariable } from "./variablesPerfil";
 import {
   UNIVERSITY_VALUE_TYPE_LABEL,
   type UniversityNumericSummary,
@@ -26,13 +26,13 @@ const TYPE_ICON: Record<UniversityVariableValueType, typeof Tags> = {
   identificador: KeyRound,
 };
 
-const MAX_CATEGORY_CHIPS = 8;
-
 function fmtMean(value: number) {
   return Number.isInteger(value) ? fmtInt(value) : value.toFixed(1);
 }
 
 export function VariableMapCard({
+  unidadMarco = null,
+  columnaDeIdentificador = null,
   motorResuelto = "",
   perfil = null,
   leyendo = false,
@@ -59,6 +59,10 @@ export function VariableMapCard({
    *  (frame.mapeo_resuelto). Información, no asignación (§3.3.1): se muestra
    *  solo cuando el usuario no confirmó, con confirmación a un click. */
   motorResuelto?: string;
+  /** `unit_label` con que el marco publica las categorías del rol. */
+  unidadMarco?: string | null;
+  /** Rótulo del identificador que usa la misma columna confirmada. */
+  columnaDeIdentificador?: string | null;
   /** Resumen de la columna leído del archivo (el mismo perfil del Explorador);
    *  cubre los roles cuyas categorías o rango el marco no publica. */
   perfil?: ResumenDeVariable | null;
@@ -98,13 +102,14 @@ export function VariableMapCard({
     : persistedConfirmed && !dirty
       ? "confirmada"
       : "por-confirmar";
-  const chips = categories.length > 0
-    ? categories.slice(0, MAX_CATEGORY_CHIPS).map((item) => ({ clave: `${item.role}-${item.raw}`, titulo: item.raw, rotulo: item.label, n: item.count }))
-    : (perfil?.categorias ?? []).slice(0, MAX_CATEGORY_CHIPS).map((item) => ({ clave: item.clave, titulo: item.clave, rotulo: item.clave, n: item.n }));
-  const masChips = categories.length > 0
-    ? Math.max(0, categories.length - MAX_CATEGORY_CHIPS)
-    : Math.max(0, (perfil?.categorias.length ?? 0) - MAX_CATEGORY_CHIPS) + (perfil?.restantes ?? 0);
-  const resumenNumerico = numeric ?? perfil?.numerica ?? null;
+  // QA final, 2: una sola función decide de dónde salen las cifras y qué
+  // cuentan; la tarjeta solo las pinta con su base.
+  const cifras = cifrasDeTarjeta({ role: base.role, valueType, categories, unidadMarco, perfil, numeric });
+  const { chips, mas: masChips } = cifras;
+  const resumenNumerico = cifras.numerica;
+  const avisoIdentificador = columnaDeIdentificador && confirmedColumn && !dirty
+    ? `Es la misma columna que ${columnaDeIdentificador}${suggested && suggested !== confirmedColumn ? `; la sugerida es ${suggested}` : ""}.`
+    : null;
   // Lo que no llegó de la lectura del archivo se dice con su causa; nunca cae
   // en "sin categorías" o "sin valores", que afirmarían algo de la columna.
   const notaDeLectura = errorLectura
@@ -192,6 +197,7 @@ export function VariableMapCard({
             )}
       </select>
       {sheetNote && <p className="cmv2-defi-var-sheet-note">{sheetNote}</p>}
+      {avisoIdentificador && <p className="cmv2-defi-var-aviso" role="note">{avisoIdentificador}</p>}
 
       <div className="cmv2-defi-var-confirm" data-state={state}>
         {ausente ? (
@@ -261,6 +267,12 @@ export function VariableMapCard({
         * atributo gobierna las dos cosas y aquí empeoraba la medición.
         */}
       <div className="cmv2-defi-var-detail" data-type={valueType}>
+        {cifras.base && !ausente && (chips.length > 0 || resumenNumerico) ? (
+          <p className="cmv2-defi-var-base">
+            {cifras.base}
+            {cifras.multivalor ? <span>Un estudiante puede tener más de un valor.</span> : null}
+          </p>
+        ) : null}
         {valueType === "categorica" && (
           chips.length > 0 && !ausente ? (
             <div className="cmv2-defi-var-cats" aria-label={`Categorías observadas de ${base.label}`}>
@@ -293,12 +305,15 @@ export function VariableMapCard({
 
         {valueType === "numerica" && (
           resumenNumerico && !ausente ? (
-            <div className="cmv2-defi-var-numeric" aria-label={`Resumen numérico de ${base.label}`}>
-              <span><small>valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
-              <span><small>mín</small><b>{fmtInt(resumenNumerico.min)}</b></span>
-              <span><small>máx</small><b>{fmtInt(resumenNumerico.max)}</b></span>
-              <span><small>media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
-            </div>
+            <>
+              <div className="cmv2-defi-var-numeric" aria-label={`Resumen numérico de ${base.label}`}>
+                <span><small>valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
+                <span><small>mín</small><b>{fmtInt(resumenNumerico.min)}</b></span>
+                <span><small>máx</small><b>{fmtInt(resumenNumerico.max)}</b></span>
+                <span><small>media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
+              </div>
+              {cifras.fueraDeRango ? <p className="cmv2-defi-var-aviso" role="note">{cifras.fueraDeRango}</p> : null}
+            </>
           ) : (
             <p className="cmv2-defi-var-detail-note">
               {ausente
