@@ -1,14 +1,13 @@
 /**
- * Pestaña "Bases" de Definición: aquí se explica el marco muestral (única vez),
- * se elige el modo de fuente (cada modo con su popover "¿cuándo usarlo?") y
- * cada base se declara como tarjeta de carga numerada: qué ES el archivo, qué
- * pasa si falta, dropzone real (arrastrar o clic) y resumen inmediato tras
- * cargar (hoja, filas y columnas detectadas). Bajo las tarjetas, la franja de
- * compatibilidad adelanta cuántas variables requeridas ya se detectan — el
- * puente hacia la pestaña Variables. El mini flujo archivo → lectura → marco
- * enseña las cifras reales del motor tras construir.
+ * Pestaña "Fuentes" de Datos (oleada 3b, 5.7). En filas con chips y la acción a
+ * la derecha: el escenario de datos (base principal o base y catálogo, con la
+ * lectura de una selección trabajada al pie) y las bases declaradas, con la
+ * variante `fila` de BaseUploadCard. Debajo, la compatibilidad con las
+ * variables requeridas y las columnas detectadas; la fuente opcional y la
+ * solicitud de la base en una fila de dos paneles; y "Del archivo al marco"
+ * con el botón que construye el marco.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Database, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Popover } from "../../../../components/Popover";
 import { EmptyState } from "../../../../components/States";
@@ -42,18 +41,14 @@ import {
   universityInspectedColumnOptions,
 } from "../shared/categorias";
 import { frameAuditNumber } from "../shared/frame";
-import { FlujoVertical, TerminoChip, type FlujoEtapa } from "../ui";
+import { TerminoChip } from "../ui";
 import { useValorSwap } from "../ui/useValorSwap";
 import { SolicitudDtiButton } from "./SolicitudDtiButton";
 import { ReferenciaAsistenciaCard } from "./ReferenciaAsistenciaCard";
 import "./definicion.css";
+import "./fuentesFilas.css";
 import { Panel } from "../../../../components/Panel";
-
-const MODE_BADGES: Record<CalcMuestraWorkspaceSourceMode, string> = {
-  base_madre: "Recomendado",
-  dos_bases: "Equivalente",
-  seleccion_existente: "Lectura histórica",
-};
+import { PulsoButton } from "../../../../components/PulsoButton";
 
 const UPLOAD_ACCEPT = [
   ".xlsx",
@@ -66,6 +61,15 @@ const UPLOAD_ACCEPT = [
 ].join(",");
 
 const UPLOAD_ACCEPT_LABEL = ".xlsx, .xls, .csv";
+
+/** Cuántas columnas detectadas se nombran en "Bases declaradas" antes de "y N más". */
+const COLUMNAS_A_LA_VISTA = 12;
+
+/** Rótulo y chips de cada escenario en "Escenario de datos" (oleada 3b, 5.7). */
+const ESCENARIO: Partial<Record<CalcMuestraWorkspaceSourceMode, { titulo: string; chips: string[] }>> = {
+  base_madre: { titulo: "Una base principal", chips: ["Matrícula con curso y horario en cada fila"] },
+  dos_bases: { titulo: "Base y catálogo", chips: ["Matrícula más catálogo de cursos-horario", "Se unen por curso y horario"] },
+};
 
 /** Nombre corto de cada variable requerida para la franja de compatibilidad. */
 const REQUIRED_SHORT_LABEL: Record<string, string> = {
@@ -141,7 +145,7 @@ function whatIsForRole(role: string): ReactNode {
           Es el Excel institucional de matrícula: una fila por estudiante en cada curso y
           horario. Sin él no existe el{" "}
           <TerminoChip termino="marco muestral">marco muestral</TerminoChip> y ningún paso
-          posterior — marco, cálculo, cursos-horario — puede construirse.
+          posterior (marco, cálculo, cursos-horario) puede construirse.
         </>
       );
     case "estudiantes":
@@ -203,7 +207,11 @@ export function BaseUploadCard({
   filasMotor,
   onUpload,
   onSheet,
+  variante = "tarjeta",
 }: {
+  /** `fila` (oleada 3b, 5.7): una línea con chips y la acción a la derecha, para
+   *  "Bases declaradas". Comparte estado, subida y hoja con la tarjeta. */
+  variante?: "tarjeta" | "fila";
   binding: CalcMuestraWorkspaceSourceBinding;
   index: number;
   isUploading: boolean;
@@ -215,6 +223,7 @@ export function BaseUploadCard({
   onSheet: (id: string, sheetName: string) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = `cmv2-source-file-${binding.id}`;
   const sheetName = binding.sheet_name?.trim() || "";
   const availableSheets = binding.available_sheets ?? [];
@@ -245,6 +254,84 @@ export function BaseUploadCard({
   function pick(file?: File | null) {
     if (!file || disabled) return;
     onUpload({ ...binding, sheet_name: sheetName || binding.sheet_name }, file);
+  }
+
+  if (variante === "fila") {
+    return (
+      <article
+        className="cmv2-fuente-fila"
+        data-sel={done || undefined}
+        data-espera={gated || undefined}
+        data-drag={dragOver || undefined}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!disabled) setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          pick(e.dataTransfer.files?.[0]);
+        }}
+      >
+        <span className="cmv2-fuente-fila-num" aria-hidden="true">{index + 1}</span>
+        <div className="cmv2-fuente-fila-texto">
+          <strong>{binding.label}</strong>
+          <span className="cmv2-fuente-chips">
+            <EstadoBaseChip estado={status} tone={statusTone} />
+            {done && binding.file_name ? <span title={binding.file_name}>{binding.file_name}</span> : null}
+            {done && availableSheets.length > 1 ? (
+              <label className="cmv2-fuente-hoja">
+                <span>Hoja leída:</span>
+                <select
+                  value={sourceBindingSelectedSheet(binding)}
+                  aria-label={`Hoja leída de ${binding.label}`}
+                  onChange={(e) => onSheet(binding.id, e.currentTarget.value)}
+                >
+                  {availableSheets.map((sheet) => (
+                    <option key={sheet} value={sheet}>{sheet}</option>
+                  ))}
+                </select>
+              </label>
+            ) : done && sourceBindingSelectedSheet(binding) ? (
+              <span>Hoja leída: {sourceBindingSelectedSheet(binding)}</span>
+            ) : null}
+            {done && filasReales > 0 ? <span>{fmtInt(filasReales)} filas leídas</span> : null}
+            {done && filasReales <= 0 && filasPreview > 0 ? <span>Filas de vista previa: {fmtInt(filasPreview)}</span> : null}
+            {done && columnas.length > 0 ? (
+              <span>{fmtInt(columnas.length)} {columnas.length === 1 ? "columna detectada" : "columnas detectadas"}</span>
+            ) : null}
+          </span>
+          {!done ? <p className="cmv2-fuente-fila-nota">{whatIsForRole(binding.role)}</p> : null}
+          {gated ? <p className="cmv2-fuente-fila-nota">Disponible después de cargar la base principal.</p> : null}
+          {binding.role === "referencia_asistencia" && !binding.file_id ? <RequisitosReferencia /> : null}
+          {done && !isCompatible ? <p className="cmv2-source-warning">{sourceBindingBuildMessage(binding)}</p> : null}
+        </div>
+        <input
+          ref={inputRef}
+          id={inputId}
+          className="cmv2-source-file-input"
+          type="file"
+          accept={UPLOAD_ACCEPT}
+          disabled={disabled}
+          aria-label={`Archivo de ${binding.label}`}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            pick(file);
+          }}
+        />
+        <PulsoButton
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          title={UPLOAD_ACCEPT_LABEL}
+          onClick={() => inputRef.current?.click()}
+        >
+          {isUploading ? "Subiendo" : done ? "Reemplazar archivo" : "Subir archivo"}
+        </PulsoButton>
+      </article>
+    );
   }
 
   return (
@@ -332,7 +419,7 @@ export function BaseUploadCard({
             </label>
             <div className="cmv2-defi-upload-stat">
               <span>{filasReales > 0 ? "Filas leídas" : "Filas (vista previa)"}</span>
-              <strong>{filasReales > 0 ? fmtInt(filasReales) : filasPreview > 0 ? fmtInt(filasPreview) : "—"}</strong>
+              <strong>{filasReales > 0 ? fmtInt(filasReales) : filasPreview > 0 ? fmtInt(filasPreview) : "Sin leer"}</strong>
               {/* Quien sube por primera vez una matrícula de seis cifras lee «80»
                   y no tiene cómo saber si su archivo entró completo: la
                   inspección lee a propósito solo las primeras filas para
@@ -476,92 +563,101 @@ export function DefBasesTab({
     updateBinding(id, patch);
   }
 
-  const etapasMini: FlujoEtapa[] = [
+  const pasosMarco: Array<{ id: string; texto: string; listo: boolean }> = [
     {
       id: "archivo",
-      label: "Archivo",
-      valor: `${loadedCount}/${fmtInt(frameBindings.length)}`,
-      detalle: loadedCount ? "Excel cargados" : "sube el Excel institucional",
-      estado: loadedCount === frameBindings.length && loadedCount > 0 ? "ready" : loadedCount > 0 ? "working" : "pending",
+      texto: loadedCount === 1 ? "1 Excel cargado" : loadedCount > 0 ? `${fmtInt(loadedCount)} Excel cargados` : "Ningún Excel cargado",
+      listo: loadedCount > 0,
     },
     {
       id: "lectura",
-      label: "Lectura",
-      valor: inputRows > 0 ? fmtInt(inputRows) : undefined,
-      detalle: inputRows > 0 ? "filas leídas" : "tras construir el marco",
-      estado: inputRows > 0 ? "ready" : "pending",
+      texto: inputRows > 0 ? `${fmtInt(inputRows)} filas leídas` : "Filas por leer",
+      listo: inputRows > 0,
     },
     {
       id: "marco",
-      label: "Marco (N)",
-      valor: populationN > 0 ? fmtInt(populationN) : undefined,
-      detalle: populationN > 0 ? "estudiantes únicos" : "población por validar",
-      estado: populationN > 0 ? "ready" : "pending",
+      texto: populationN > 0 ? `Marco de ${fmtInt(populationN)}` : "Marco por construir",
+      listo: populationN > 0,
     },
   ];
+  const historica = UNIVERSITY_SOURCE_MODE_OPTIONS.find((option) => option.id === "seleccion_existente");
+  const leyendoSeleccion = sourceMode === "seleccion_existente";
+  const columnasVisibles = inspectedColumns.slice(0, COLUMNAS_A_LA_VISTA);
+  const columnasRestantes = Math.max(0, inspectedColumns.length - columnasVisibles.length);
 
   return (
-    <Panel
-      className="cmv2-university-sources"
-      // Marcaba `member` sin que ningún grupo lo contuviera: un miembro
-      // huérfano no lo audita nadie. Ahora la sección declara su grupo y sus
-      // bloques internos son los miembros.
+    <div
+      className="cmv2-fuentes"
       data-qa-geometry-group="calc-muestra/def-bases"
       data-qa-geometry-contract="intrinsic"
+      data-audit-ready="true"
     >
-      {/* Dos escenarios reales de datos (§3.1.3): base única o dos bases. La
-          lectura de una selección ya trabajada no es un tipo de base para armar
-          el marco, sino un camino aparte: vive como opción secundaria abajo. */}
-      <div className="cmv2-source-mode-grid cmv2-uni-stagger" role="radiogroup" aria-label="Escenario de datos institucional" data-qa-geometry-member>
-        {UNIVERSITY_SOURCE_MODE_OPTIONS.filter((option) => option.id !== "seleccion_existente").map((option) => (
-          <div key={option.id} className="cmv2-defi-mode">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={option.id === sourceMode}
-              className={`cmv2-source-mode-card ${option.id === sourceMode ? "is-active" : ""}`}
-              onClick={() => setSourceMode(option.id)}
-            >
-              <span className="cmv2-defi-mode-radio" aria-hidden="true" />
-              <small>{MODE_BADGES[option.id]}</small>
-              <strong>{option.label}</strong>
-              <span>{option.detail}</span>
-            </button>
-            <Popover
-              openOn="hover"
-              ariaLabel={`Cuándo usar ${option.label}`}
-              trigger={<button type="button" className="cmv2-defi-when">¿Cuándo usar este modo?</button>}
-            >
-              <div className="cmv2-defi-when-pop">
-                <strong>{option.label}</strong>
-                <p>{option.detail}</p>
-                <ul>
-                  {option.cards.map((card) => (
-                    <li key={card}>{card}</li>
-                  ))}
-                </ul>
+      <Panel
+        className="cmv2-fuentes-panel"
+        aria-labelledby="cmv2-fuentes-escenario-titulo"
+        title={<span id="cmv2-fuentes-escenario-titulo">Escenario de datos</span>}
+      >
+        {/* Dos escenarios reales de datos (§3.1.3): base única o dos bases. La
+            lectura de una selección ya trabajada es un camino aparte, al pie. */}
+        <div
+          className="cmv2-fuentes-filas"
+          role="radiogroup"
+          aria-labelledby="cmv2-fuentes-escenario-titulo"
+          data-qa-geometry-group="calc-muestra/fuentes-escenario"
+          data-qa-geometry-contract="equal"
+        >
+          {UNIVERSITY_SOURCE_MODE_OPTIONS.filter((option) => option.id !== "seleccion_existente").map((option, index) => {
+            const activo = option.id === sourceMode;
+            return (
+              <div key={option.id} className="cmv2-fuente-fila" data-sel={activo || undefined}>
+                <span className="cmv2-fuente-fila-num" aria-hidden="true">{index + 1}</span>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={activo}
+                  className="cmv2-fuente-fila-texto cmv2-fuente-fila-elegir"
+                  onClick={() => setSourceMode(option.id)}
+                >
+                  <strong>{ESCENARIO[option.id]?.titulo ?? option.label}</strong>
+                  <span className="cmv2-fuente-chips">
+                    {(ESCENARIO[option.id]?.chips ?? []).map((chip) => <span key={chip}>{chip}</span>)}
+                  </span>
+                </button>
+                <Popover
+                  openOn="hover"
+                  ariaLabel={`Cuándo usar ${option.label}`}
+                  trigger={<button type="button" className="cmv2-defi-when">¿Cuándo usar este modo?</button>}
+                >
+                  <div className="cmv2-defi-when-pop">
+                    <strong>{option.label}</strong>
+                    <p>{option.detail}</p>
+                    <ul>
+                      {option.cards.map((card) => (
+                        <li key={card}>{card}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </Popover>
               </div>
-            </Popover>
-          </div>
-        ))}
-      </div>
-      {(() => {
-        const historica = UNIVERSITY_SOURCE_MODE_OPTIONS.find((option) => option.id === "seleccion_existente");
-        if (!historica) return null;
-        const activa = sourceMode === "seleccion_existente";
-        return (
-          <div className="cmv2-source-historica">
-            <button
-              type="button"
-              className={`cmv2-source-historica-toggle ${activa ? "is-active" : ""}`}
-              aria-pressed={activa}
-              onClick={() => setSourceMode(activa ? "base_madre" : "seleccion_existente")}
+            );
+          })}
+        </div>
+        {historica ? (
+          <div className="cmv2-fuentes-pie">
+            <PulsoButton
+              variant="ghost"
+              size="sm"
+              aria-pressed={leyendoSeleccion}
+              onClick={() => setSourceMode(leyendoSeleccion ? "base_madre" : "seleccion_existente")}
             >
-              <span>{activa ? "◂ Volver a construir el marco desde la base" : "¿Ya tienes una selección trabajada? Léela sin reconstruir el marco"}</span>
-            </button>
+              {leyendoSeleccion
+                ? "Volver a construir el marco desde la base"
+                : "¿Ya tienes una selección trabajada? Léela sin reconstruir el marco"}
+            </PulsoButton>
           </div>
-        );
-      })()}
+        ) : null}
+      </Panel>
+
       {sourceMode === "dos_bases" && (
         <AvisoModulo tone="info" icon={Database}>
           Con el archivo 2025 basta usar <strong>MATRICULADO</strong> como base principal y{" "}
@@ -569,68 +665,118 @@ export function DefBasesTab({
           base principal no trae curso y horario por estudiante.
         </AvisoModulo>
       )}
-      <div className="cmv2-source-binding-list cmv2-defi-upload-list cmv2-uni-stagger" aria-label="Bases declaradas">
-        {frameBindings.map((binding, index) => (
-          <BaseUploadCard
-            key={binding.id}
-            binding={binding}
-            index={index}
-            isUploading={uploadingSourceId === binding.id}
-            gated={sourceMode === "dos_bases" && binding.role === "catalogo_curso_horario" && !primaryLoaded}
-            filasMotor={binding.role === "base_madre" || binding.role === "estudiantes" ? inputRows : 0}
-            onUpload={(next, file) => void onSourceUpload(next, file)}
-            onSheet={updateSheet}
-          />
-        ))}
-      </div>
-      {/* G42 · La base de un estudio anterior salió de aquí a su propia pestaña
-          (Datos › Histórico) porque vivía al final de esta lista, entre las
-          fuentes que SÍ construyen el marco, y ahí se leía como una más.
-          G44 · Gonzalo: «cuando nosotros agregamos la base, debe estar en
-          bases». Vuelve a Fuentes —aquí se sube todo— pero en su propio grupo,
-          separada de las que construyen el marco: sigue sin entrar al marco
-          vigente ni cambiar el tamaño de muestra. Su LECTURA es lo que vive en
-          Histórico. */}
-      {referenceBinding ? (
-        <div className="cmv2-source-optional" aria-label="Fuente opcional">
-          <div className="cmv2-source-optional-head">
-            <span className="cmv2-eyebrow">Fuente opcional</span>
-            <p>
-              Un estudio ya aplicado, para heredar sus tasas de campo. No entra al marco ni
-              cambia cuántos cursos-horario se seleccionan. Su lectura está en Histórico.
-            </p>
-          </div>
-          <BaseUploadCard
-            binding={referenceBinding}
-            index={frameBindings.length}
-            isUploading={uploadingSourceId === referenceBinding.id}
-            gated={false}
-            filasMotor={0}
-            onUpload={(next, file) => void onSourceUpload(next, file)}
-            onSheet={updateSheet}
-          />
+
+      <Panel
+        className="cmv2-fuentes-panel"
+        aria-labelledby="cmv2-fuentes-bases-titulo"
+        title={<span id="cmv2-fuentes-bases-titulo">Bases declaradas</span>}
+      >
+        <div
+          className="cmv2-fuentes-filas"
+          aria-labelledby="cmv2-fuentes-bases-titulo"
+          data-qa-geometry-group="calc-muestra/fuentes-bases"
+          data-qa-geometry-contract="intrinsic"
+        >
+          {frameBindings.map((binding, index) => (
+            <BaseUploadCard
+              key={binding.id}
+              variante="fila"
+              binding={binding}
+              index={index}
+              isUploading={uploadingSourceId === binding.id}
+              gated={sourceMode === "dos_bases" && binding.role === "catalogo_curso_horario" && !primaryLoaded}
+              filasMotor={binding.role === "base_madre" || binding.role === "estudiantes" ? inputRows : 0}
+              onUpload={(next, file) => void onSourceUpload(next, file)}
+              onSheet={updateSheet}
+            />
+          ))}
         </div>
-      ) : null}
-      {sourceMode !== "seleccion_existente" && <SolicitudDtiButton />}
-      {showCompat && (
-        <AvisoModulo tone={compatOk ? "success" : "warn"} role="status" compact>
-          {compatOk
-            ? `Compatible, ${fmtInt(detectedRequired.length)}/${fmtInt(requiredVariables.length)} variables requeridas detectadas, confírmalas en la pestaña Variables`
-            : `Por revisar, ${fmtInt(detectedRequired.length)}/${fmtInt(requiredVariables.length)} variables requeridas detectadas, faltan: ${missingRequired
-                .map((row) => REQUIRED_SHORT_LABEL[row.role] ?? row.label.toLowerCase())
-                .join(", ")} — mapéalas en la pestaña Variables`}
-        </AvisoModulo>
-      )}
-      {sourceMode === "seleccion_existente" ? (
-        <EmptyState
-          variant="inline"
-          icon={<FileSpreadsheet size={18} />}
-          title="Este modo lee una selección ya trabajada"
-          hint="Sube la muestra y la agenda operativa: el marco no se reconstruye aquí; la lectura conserva la selección tal como fue diseñada."
-        />
+        {showCompat && (
+          <AvisoModulo tone={compatOk ? "info" : "warn"} role="status" compact>
+            {compatOk
+              ? `Compatible: ${fmtInt(detectedRequired.length)} de ${fmtInt(requiredVariables.length)} variables requeridas detectadas. Confírmalas en Variables.`
+              : `Por revisar: ${fmtInt(detectedRequired.length)} de ${fmtInt(requiredVariables.length)} variables requeridas detectadas. Faltan ${missingRequired
+                  .map((row) => REQUIRED_SHORT_LABEL[row.role] ?? row.label.toLowerCase())
+                  .join(", ")}; asígnalas en Variables.`}
+          </AvisoModulo>
+        )}
+        {inspectedColumns.length > 0 ? (
+          <div className="cmv2-fuentes-columnas">
+            <span>Columnas detectadas</span>
+            <span className="cmv2-fuente-chips">
+              {columnasVisibles.map((columna) => <span key={columna}>{columna}</span>)}
+              {columnasRestantes > 0 ? <span className="is-mas">y {fmtInt(columnasRestantes)} más</span> : null}
+            </span>
+          </div>
+        ) : null}
+      </Panel>
+
+      <div className="cmv2-fuentes-par" data-qa-geometry-group="calc-muestra/fuentes-opcional-solicitud" data-qa-geometry-contract="intrinsic">
+        {referenceBinding ? (
+          <Panel
+            className="cmv2-fuentes-panel"
+            aria-labelledby="cmv2-fuentes-opcional-titulo"
+            title={<span id="cmv2-fuentes-opcional-titulo">Fuente opcional: estudio anterior</span>}
+          >
+            {/* G44 · La base de un estudio ya aplicado se sube aquí, en su propio
+                grupo: no entra al marco ni cambia cuántos cursos-horario se
+                seleccionan. Su lectura vive en Histórico. */}
+            <p className="cmv2-fuente-fila-nota">Su lectura está en Histórico.</p>
+            <BaseUploadCard
+              variante="fila"
+              binding={referenceBinding}
+              index={0}
+              isUploading={uploadingSourceId === referenceBinding.id}
+              gated={false}
+              filasMotor={0}
+              onUpload={(next, file) => void onSourceUpload(next, file)}
+              onSheet={updateSheet}
+            />
+          </Panel>
+        ) : null}
+        {!leyendoSeleccion ? (
+          <Panel
+            className="cmv2-fuentes-panel"
+            aria-labelledby="cmv2-fuentes-solicitud-titulo"
+            title={<span id="cmv2-fuentes-solicitud-titulo">Solicitud de la base</span>}
+          >
+            <SolicitudDtiButton />
+          </Panel>
+        ) : null}
+      </div>
+
+      {leyendoSeleccion ? (
+        <Panel className="cmv2-fuentes-panel">
+          <EmptyState
+            variant="inline"
+            icon={<FileSpreadsheet size={18} />}
+            title="Este modo lee una selección ya trabajada"
+            hint="Sube la muestra y la agenda operativa: el marco no se reconstruye aquí; la lectura conserva la selección tal como fue diseñada."
+          />
+        </Panel>
       ) : (
-        <>
-          <div className="cmv2-defi-build">
+        <Panel
+          className="cmv2-fuentes-panel"
+          aria-labelledby="cmv2-fuentes-marco-titulo"
+          title={<span id="cmv2-fuentes-marco-titulo">Del archivo al marco</span>}
+          actions={populationN > 0 ? <BadgeMotor estado="validado" /> : undefined}
+        >
+          <ol
+            className="cmv2-fuentes-pasos"
+            aria-label="Del archivo al marco"
+            data-qa-geometry-group="calc-muestra/fuentes-pasos"
+            data-qa-geometry-contract="equal"
+          >
+            {pasosMarco.map((paso) => (
+              <li key={paso.id} data-listo={paso.listo || undefined}>{paso.texto}</li>
+            ))}
+          </ol>
+          <div className="cmv2-fuentes-construir">
+            <p className="cmv2-defi-build-hint">
+              {readyToBuild
+                ? "La lectura deduplica estudiantes, aplica los criterios de inclusión y deja cada exclusión auditada."
+                : "Sube el archivo y elige una hoja compatible para habilitar la construcción."}
+            </p>
             <button
               type="button"
               className="cmv2-primary"
@@ -643,23 +789,11 @@ export function DefBasesTab({
               disabled={!readyToBuild || construyendo || Boolean(uploadingSourceId)}
             >
               {construyendo && <Loader2 size={14} className="pulso-spin" />}
-              {construyendo ? "Construyendo…" : "Construir marco"}
+              {construyendo ? "Construyendo" : "Construir marco"}
             </button>
-            <p className="cmv2-defi-build-hint">
-              {readyToBuild
-                ? "La lectura deduplica estudiantes, aplica los criterios de inclusión y deja cada exclusión auditada."
-                : "Sube el archivo y elige una hoja compatible para habilitar la construcción."}
-            </p>
           </div>
-          <div className="cmv2-defi-miniflujo cmv2-defi-stagger" aria-label="Del archivo al marco">
-            <span className="cmv2-defi-miniflujo-caption">
-              Del archivo al marco
-              {populationN > 0 && <BadgeMotor estado="validado" />}
-            </span>
-            <FlujoVertical etapas={etapasMini} orientacion="horizontal" />
-          </div>
-        </>
+        </Panel>
       )}
-    </Panel>
+    </div>
   );
 }

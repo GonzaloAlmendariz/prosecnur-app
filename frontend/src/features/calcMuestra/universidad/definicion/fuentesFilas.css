@@ -1,0 +1,229 @@
+/* =============================================================================
+   Fuentes (oleada 3b, 5.7): escenario de datos y bases declaradas en filas con
+   chips y la acción a la derecha; fuente opcional y solicitud de la base en una
+   fila de dos paneles; "Del archivo al marco" al pie.
+   Solo tokens --cmv2-* y --pulso-*.
+   ============================================================================= */
+
+.cmv2-fuentes {
+  display: grid;
+  gap: var(--cmv2-space-4);
+  min-width: 0;
+}
+
+.cmv2-fuentes-panel {
+  display: grid;
+  gap: var(--cmv2-space-3);
+  min-width: 0;
+}
+
+/* Lista dividida: el contenedor lleva el borde y cada fila, su separador. */
+.cmv2-fuentes-filas {
+  display: grid;
+  border: 1px solid var(--cmv2-border);
+  border-radius: var(--pulso-radius-card);
+  overflow: hidden;
+}
+
+/* C2: los dos escenarios son pares y comparten alto aunque uno lleve más chips. */
+.cmv2-fuentes-filas[role="radiogroup"] {
+  grid-auto-rows: 1fr;
+}
+
+.cmv2-fuente-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cmv2-space-3);
+  padding: var(--cmv2-space-3);
+  background: var(--cmv2-surface);
+  transition: background-color 150ms ease;
+}
+
+.cmv2-fuente-fila + .cmv2-fuente-fila {
+  border-top: 1px solid var(--cmv2-border);
+}
+
+.cmv2-fuente-fila[data-sel] {
+  background: var(--cmv2-accent-soft);
+}
+
+.cmv2-fuente-fila[data-espera] {
+  opacity: 0.72;
+}
+
+.cmv2-fuente-fila[data-drag] {
+  outline: 2px dashed var(--cmv2-accent);
+  outline-offset: -4px;
+}
+
+.cmv2-fuente-fila-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--cmv2-control-bg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-fuente-fila[data-sel] .cmv2-fuente-fila-num {
+  background: var(--cmv2-accent);
+  color: var(--pulso-surface);
+}
+
+.cmv2-fuente-fila-texto {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cmv2-fuente-fila-texto > strong {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+/* El escenario se elige con la fila entera: un botón sin piel de botón. */
+.cmv2-fuente-fila-elegir {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.cmv2-fuente-fila-elegir:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.cmv2-fuente-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cmv2-fuente-chips > span,
+.cmv2-fuente-hoja {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.cmv2-fuente-chips > .is-mas {
+  background: none;
+}
+
+.cmv2-fuente-hoja select {
+  max-width: 220px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--pulso-text);
+}
+
+.cmv2-fuente-fila-nota {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-fuentes-pie {
+  display: flex;
+  padding-top: var(--cmv2-space-2);
+  border-top: 1px solid var(--cmv2-border);
+}
+
+.cmv2-fuentes-columnas {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--cmv2-space-3);
+  align-items: start;
+  padding-top: var(--cmv2-space-2);
+  border-top: 1px solid var(--cmv2-border);
+}
+
+.cmv2-fuentes-columnas > span:first-child {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+@media (max-width: 760px) {
+  .cmv2-fuentes-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Fuente opcional y solicitud de la base, una fila de dos paneles. */
+.cmv2-fuentes-par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--cmv2-space-4);
+  align-items: start;
+}
+
+.cmv2-fuentes-pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cmv2-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmv2-fuentes-pasos li {
+  padding: 8px var(--cmv2-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-fuentes-pasos li[data-listo] {
+  background: var(--cmv2-accent-soft);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+@media (max-width: 760px) {
+  .cmv2-fuentes-pasos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cmv2-fuentes-construir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cmv2-space-3);
+}
+
+.cmv2-fuentes-construir .cmv2-defi-build-hint {
+  flex: 1 1 280px;
+  margin: 0;
+}

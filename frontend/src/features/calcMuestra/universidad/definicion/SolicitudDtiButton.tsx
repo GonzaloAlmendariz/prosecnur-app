@@ -27,10 +27,7 @@ export function SolicitudDtiButton() {
         <FileSpreadsheet size={14} aria-hidden="true" />
         Exportar solicitud para DTI (XLSX)
       </button>
-      <span className="cmv2-defi-dti-hint">
-        ¿Aún no tienes la base? Este Excel lista las columnas esperadas por hoja y los criterios
-        acordados, para pedirla con el formato correcto.
-      </span>
+      <span className="cmv2-defi-dti-hint">Lista de columnas y cortes que la base tiene que traer.</span>
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
     </div>
   );
