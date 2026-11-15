@@ -1,8 +1,9 @@
 import { History } from "lucide-react";
 import type { CalcMuestraReferenciaAsistencia } from "../../../../api/calcMuestra";
 import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico";
-import { anioDeReferencia, estudioDeReferencia, textoRendimientoVigente } from "../historico/historicoModel";
+import { anioDeReferencia, estudioDeReferencia } from "../historico/historicoModel";
 import "./referenciaAsistenciaTau.css";
+import { fraseTasaVigente } from "./fraseTasaVigente";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 
 const PERCENT = new Intl.NumberFormat("en-US", {
@@ -33,7 +34,7 @@ export function ReferenciaAsistenciaTau({
   const h = historico;
   const estudioRef = estudioDeReferencia(h);
   const anio = anioDeReferencia(h, referencia);
-  const vigente = textoRendimientoVigente(h);
+  const vigente = fraseTasaVigente(h);
   const hayDegradacion = referencia?.dimensiones.some((dimension) =>
     dimension.filas.some((celda) => celda.fuente_publicada === "global"),
   ) ?? false;
@@ -59,7 +60,7 @@ export function ReferenciaAsistenciaTau({
             <span>Estudio de referencia</span>
             <strong>{estudioRef?.nombre ?? referencia.estudio.label}</strong>
             <small>{anio != null ? String(anio) : referencia.estudio.periodo}</small>
-            {vigente ? <p className="cmv2-ref-tau-vigente">Rendimiento que usa el cálculo: {vigente}</p> : null}
+            {vigente ? <p className="cmv2-ref-tau-vigente">El cálculo usa {vigente}.</p> : null}
           </header>
 
           <div className="cmv2-ref-tau-comparison" data-qa-geometry-member>

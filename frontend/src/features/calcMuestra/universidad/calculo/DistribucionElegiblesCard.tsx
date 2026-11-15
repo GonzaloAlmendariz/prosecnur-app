@@ -110,7 +110,7 @@ export function DistribucionElegiblesCard({
           return (
           <li key={f.clave} className="cmv2-distelig-fila">
             <span className="cmv2-distelig-nombre">
-              {f.facultad}
+              <span className="cmv2-distelig-nombre-texto" title={f.facultad}>{f.facultad}</span>
               <small>{fmtInt(f.nAulas)} {f.nAulas === 1 ? "aula" : "aulas"}</small>
             </span>
             <span className="cmv2-distelig-carril" role="img" {...tip(datosTip)}

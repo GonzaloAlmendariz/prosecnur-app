@@ -77,7 +77,9 @@ export function TasaEfectividadFacultadCard({
           Todas las facultades usan el estudio anterior
           {conRazonPropia === 0
             ? "; ninguna tiene razón propia."
-            : `; ${fmtInt(conRazonPropia)} ${conRazonPropia === 1 ? "lo usa" : "lo usan"} dos veces.`}
+            : conRazonPropia === 1
+              ? "; en 1, además, su propio rendimiento ajusta la tasa."
+              : `; en ${fmtInt(conRazonPropia)}, además, su propio rendimiento ajusta la tasa.`}
         </b>{" "}
         La <b>función de efectividad según tamaño</b> (cuánto rinde un aula de 12, de 30 o
         de 50 alumnos) se estima sobre el histórico completo, con las aulas de todas las
@@ -197,7 +199,7 @@ export function TasaEfectividadFacultadCard({
                     <span className="cmv2-tasafac-factor">
                       <b>{decimalFijo(f.residual, 2)}</b>
                       <small>
-                        {f.residual > 1 ? "rindió más que su tamaño" : "rindió menos que su tamaño"} en {f.k != null ? `${fmtInt(f.k)} aulas de` : ""} el histórico
+                        {f.residual > 1 ? "rindió más que su tamaño" : "rindió menos que su tamaño"} en {f.k != null ? `${fmtInt(f.k)} ${f.k === 1 ? "aula" : "aulas"} del histórico` : "el histórico"}
                       </small>
                     </span>
                   </>

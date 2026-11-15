@@ -25,23 +25,33 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
   white-space: nowrap;
+}
+
+/* El nombre de la facultad puede elidirse (está entero en su title); el conteo
+ * de aulas es dato y no se recorta: "148 aulas" salía como "148 aula". */
+.cmv2-distelig-nombre-texto {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .cmv2-distelig-nombre small {
+  flex: none;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
   font-variant-numeric: tabular-nums;
 }
 
+/* La etiqueta del divisor va en su propia franja, encima de las marcas: antes
+ * se montaba sobre la marca del P25 y la cruzaba. */
 .cmv2-distelig-carril {
   position: relative;
   display: block;
-  height: 22px;
+  height: 31px;
 }
 
 .cmv2-distelig-carril > i {
@@ -51,7 +61,7 @@
 
 /* El rango completo: una línea fina, casi aire. */
 .cmv2-distelig-rango {
-  top: 10px;
+  top: 20px;
   height: 2px;
   border-radius: 1px;
   background: color-mix(in srgb, var(--pulso-text-muted) 22%, transparent);
@@ -59,14 +69,14 @@
 
 /* La caja P25–P75: donde vive la mitad central de las aulas. */
 .cmv2-distelig-caja {
-  top: 6px;
+  top: 16px;
   height: 10px;
   border-radius: 3px;
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 16%, transparent);
 }
 
 .cmv2-distelig-mediana {
-  top: 5px;
+  top: 15px;
   width: 2px;
   height: 12px;
   border-radius: 1px;
@@ -75,7 +85,7 @@
 
 /* El P25: la marca fuerte — es el divisor que dimensiona. */
 .cmv2-distelig-p25 {
-  top: 3px;
+  top: 13px;
   width: 3px;
   height: 16px;
   border-radius: 1.5px;
@@ -84,7 +94,8 @@
 
 .cmv2-distelig-valor {
   position: absolute;
-  top: -6px;
+  top: 0px;
+  line-height: 12px;
   transform: translateX(-50%);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);

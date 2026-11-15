@@ -411,15 +411,21 @@ export function CalculoPropuestasTab({
       {cuotasRows.length > 0 && (
         <Panel className="cmv2-calc-cuotas-panel" title="Cuotas por facultad, P2" hint={`Propuesta 2, ${fmtInt(totalCuotas)} entrevistas asignadas`}>
           {cuotasComp && <CadenaAfijacion comp={cuotasComp} rows={cuotasRows} />}
-          <FormulaLatex
-            expression={String.raw`n_h = n \cdot \tfrac{N_h}{N}`}
-            badge="validado"
-            caption="Afijación proporcional: cada facultad aporta según su peso en el marco"
-            terms={[
-              { symbol: "n_h", termino: "cuota" },
-              { symbol: "N_h", termino: "estrato" },
-            ]}
-          />
+          {/* La fórmula proporcional solo describe la P2 cuando la P2 reparte
+              un n común. Con margen propio por facultad, cada cuota sale de
+              su propia fórmula y esta no se cumple (en hsvg2026, la facultad
+              de 4,512 recibía 512 y la de 128 recibía 105). */}
+          {cuotasComp?.tecnica !== "prob_estratificado_independiente" && (
+            <FormulaLatex
+              expression={String.raw`n_h = n \cdot \tfrac{N_h}{N}`}
+              badge="validado"
+              caption="Afijación proporcional: cada facultad aporta según su peso en el marco"
+              terms={[
+                { symbol: "n_h", termino: "cuota" },
+                { symbol: "N_h", termino: "estrato" },
+              ]}
+            />
+          )}
           <div className="cmv2-table-wrap cmv2-calc-cuotas-tabla">
             <table className="cmv2-table cmv2-table--university">
               <thead>

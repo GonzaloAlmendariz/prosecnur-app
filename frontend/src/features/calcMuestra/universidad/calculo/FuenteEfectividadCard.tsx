@@ -11,7 +11,8 @@
 import { fmtInt } from "../../sharedCore";
 import type { CalcMuestraTauReseteado } from "../../../../api/calcMuestra";
 import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico";
-import { estudioDeReferencia, etiquetaEstudio, textoRendimientoVigente } from "../historico/historicoModel";
+import { estudioDeReferencia, etiquetaEstudio } from "../historico/historicoModel";
+import { fraseTasaVigente } from "./fraseTasaVigente";
 import {
   efectividadDesactualizada,
   fuenteConstruida,
@@ -56,7 +57,7 @@ export function FuenteEfectividadCard({
 }) {
   const h = historico;
   const estudioRef = estudioDeReferencia(h);
-  const vigenteHistorico = textoRendimientoVigente(h);
+  const vigenteHistorico = fraseTasaVigente(h);
   const selloDesfasado = h?.sello?.estado === "desfasado";
   const declarada = fuenteDeclarada(efectividad);
   // Cabecera y regla: sin declaración, nombran la fuente que usó el marco,
@@ -71,6 +72,12 @@ export function FuenteEfectividadCard({
     declarada.tipo === "tau_global" && tauValido && declarada.tau != null &&
     Math.round(declarada.tau * 1000) !== Math.round(tauDiseno * 1000);
   const filasMarco = Array.isArray(aulaFrame) ? aulaFrame.length : 0;
+  // La tasa dimensiona los cursos-horario que entran al marco; las filas
+  // leídas incluyen los que los criterios dejan fuera (5,263 frente a 2,561
+  // en hsvg2026).
+  const elegiblesMarco = Array.isArray(aulaFrame)
+    ? aulaFrame.filter((fila) => (fila as { included?: unknown } | null)?.included === true).length
+    : 0;
 
   return (
     <section className="cmv2-generales-card cmv2-fuenteef" aria-label="De dónde sale la tasa">
@@ -107,7 +114,7 @@ export function FuenteEfectividadCard({
       ) : vigente.tipo === "historico" ? (
         <p className="cmv2-tasafac-regla">
           La tasa sale de lo que rindieron las aulas aplicadas en los estudios anteriores.
-          {vigenteHistorico ? <> Rendimiento que usa el cálculo: <b>{vigenteHistorico}</b>.</> : null}
+          {vigenteHistorico ? <> El cálculo usa <b>{vigenteHistorico}</b>.</> : null}
         </p>
       ) : (
         <p className="cmv2-tasafac-regla">
@@ -203,8 +210,10 @@ export function FuenteEfectividadCard({
           </small>
         )}
       </div>
-      {filasMarco > 0 && (
-        <p className="cmv2-fuenteef-nota">Se aplica a los {fmtInt(filasMarco)} cursos-horario del marco.</p>
+      {elegiblesMarco > 0 && (
+        <p className="cmv2-fuenteef-nota">
+          Se aplica {elegiblesMarco === 1 ? "al curso-horario elegible" : `a los ${fmtInt(elegiblesMarco)} cursos-horario elegibles`} del marco.
+        </p>
       )}
     </section>
   );
