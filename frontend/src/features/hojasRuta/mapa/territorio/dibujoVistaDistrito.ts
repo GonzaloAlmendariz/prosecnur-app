@@ -33,15 +33,18 @@ export function atribucionCalles(fuente: string | null): string {
   return "";
 }
 
-// La miga y los controles ocupan la franja de arriba; la leyenda, la escala y el zoom, la de abajo.
+// La miga y los controles ocupan la franja de arriba; la leyenda, la escala y el zoom, la de abajo. En ventanas de hasta
+// 1100 px los controles bajan a una segunda fila (vistaDistrito.css) y la franja de arriba crece con ellos.
 const RESERVA = { arriba: 52, abajo: 78 };
+const RESERVA_ESTRECHA = { arriba: 96, abajo: 78 };
+const ventanaEstrecha = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1100px)").matches;
 
 export function dibujarPantallaDistrito(
   ctx: CanvasRenderingContext2D,
   u: UtilLienzo,
   o: { capa: CapaLienzo; vias: readonly PiezaVia[]; longitudPorClave: ReadonlyMap<string, number>; vecinos: readonly ContornoDistrito[]; fuenteCalles: string | null },
 ) {
-  const ocupadas = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, RESERVA) : [];
+  const ocupadas = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA) : [];
   dibujarNombresFuera(ctx, u, o.vecinos.map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), ocupadas);
   dibujarAtribucion(ctx, u, [o.capa === "calles" && o.vias.length ? atribucionCalles(o.fuenteCalles) : "", "Límites: IGN vía OCHA, CC BY 3.0 IGO"].filter(Boolean).join(". "));
 }

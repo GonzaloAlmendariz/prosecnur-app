@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useDistrito } from "../../../../lib/navegacion/useDistrito";
-import { agruparVias, claveDeVia, recortarAlDistrito, type GrupoVias } from "../lienzo/calles";
+import { agruparVias, cajaDentroDelDistrito, claveDeVia, recortarAlDistrito, type GrupoVias } from "../lienzo/calles";
 import { distritoEnPunto } from "./puntoEnDistrito";
 import type { ContornoDistrito } from "../lienzo/capas";
 import type { Caja } from "../lienzo/camara";
@@ -54,7 +54,7 @@ export type VistaDistrito = {
   grupos: GrupoVias[] | null;
   longitudPorClave: ReadonlyMap<string, number>;
   sinCalles: SinCalles | null;
-  /** La caja de la vía encuadrada desde la lista, si hay una. */
+  /** La caja de la vía encuadrada desde la lista, si hay una: sólo lo que recorre dentro del distrito. */
   cajaVia: Caja | null;
   /** La vista pedida por URL todavía no está lista (el QA no captura a medio camino). */
   esperando: boolean;
@@ -99,10 +99,13 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
   // La lista es del distrito: la geometría trae también ejes de los vecinos (su caja ampliada), que sólo se dibujan.
   const grupos = useMemo(() => (vias && contorno ? agruparVias(recortarAlDistrito(vias, (x, y) => distritoEnPunto([contorno], x, y) !== null)) : null), [vias, contorno]);
   const longitudPorClave = useMemo(() => new Map((grupos ?? []).flatMap((g) => g.vias.map((v) => [v.clave, v.longitudM] as const))), [grupos]);
+  // El encuadre de una vía de la lista abarca lo que recorre dentro del distrito (lo mismo que mide la lista), no los
+  // tramos de los vecinos que la geometría también trae.
   const cajaVia = useMemo(() => {
     if (!viaEncuadrada || !vias) return null;
-    return unirCajas(vias.filter((v) => claveDeVia(v.nombre) === viaEncuadrada).map((v) => v.caja));
-  }, [viaEncuadrada, vias]);
+    const adentro = contorno ? cajaDentroDelDistrito(vias, viaEncuadrada, (x, y) => distritoEnPunto([contorno], x, y) !== null) : null;
+    return adentro ?? unirCajas(vias.filter((v) => claveDeVia(v.nombre) === viaEncuadrada).map((v) => v.caja));
+  }, [viaEncuadrada, vias, contorno]);
 
   // Escape sube un nivel: del distrito a su ciudad. No sale de la ciudad: eso se pide con la miga.
   useEffect(() => {

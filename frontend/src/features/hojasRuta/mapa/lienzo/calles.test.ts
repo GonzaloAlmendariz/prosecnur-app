@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparVias, recortarAlDistrito, anchoVia, derecho, ESCALA_JIRONES, longitudLegible, nombreVia, rangoVisible, sePisan, tramosRectos, ubicarRotulosCalles, type CandidatoCalle } from "./calles";
+import { agruparVias, cajaDentroDelDistrito, CUERPO_MINIMO, encadenarLineas, recortarAlDistrito, anchoVia, derecho, ESCALA_JIRONES, longitudLegible, nombreVia, rangoVisible, sePisan, tramosRectos, ubicarRotulosCalles, type CandidatoCalle, type Punto } from "./calles";
 
 const via = (nombre: string, rango: 1 | 2 | 3, longitudM: number, caja: [number, number, number, number] = [0, 0, 1, 1]) => ({ nombre, rango, longitudM, caja });
 
@@ -32,6 +32,18 @@ describe("lista de vías principales (Z4)", () => {
       { nombre: "AV. QUE ENTRA", anillos: [[50, 0, 100, 0, 200, 0]], longitudM: 150 },
     ];
     expect(recortarAlDistrito(vias, dentro).map((v) => [v.nombre, v.longitudM])).toEqual([["AV. INTERIOR", 80], ["AV. QUE ENTRA", 50]]);
+  });
+
+  it("el encuadre de una vía sólo abarca sus tramos dentro del distrito, los mismos que cuenta la lista (Z7 b)", () => {
+    const dentro = (x: number) => x >= 0 && x <= 100;
+    const vias = [
+      { nombre: "AV. QUE ENTRA", anillos: [[-400, 50, -10, 40]] },
+      { nombre: "AV.  QUE ENTRA", anillos: [[-10, 40, 30, 20, 90, 10, 300, -80]] },
+      { nombre: "AV. OTRA", anillos: [[0, 500, 100, 600]] },
+    ];
+    expect(cajaDentroDelDistrito(vias, "AV. QUE ENTRA", dentro)).toEqual([-10, 10, 90, 40]);
+    // Sin ningún tramo dentro (una vía sólo del vecino) no hay encuadre del distrito que ofrecer.
+    expect(cajaDentroDelDistrito(vias, "AV. DEL VECINO", dentro)).toBeNull();
   });
 
   it("los tramos sin nombre no entran a la lista", () => {
@@ -111,6 +123,77 @@ describe("rótulos de calles a lo largo de la vía, sin choques (Z3)", () => {
     const r = ubicarRotulosCalles(tramos, medir, opciones);
     expect(r).toHaveLength(2);
     expect(Math.abs(r[0].x - r[1].x)).toBeGreaterThanOrEqual(220);
+  });
+
+  // Una avenida del INEI llega partida en tramos de cuadra (Av. Túpac Amaru en San Juan de Lurigancho: 63 tramos de
+  // unos 300 m). Con el distrito encuadrado entero cada tramo mide 9 px en pantalla y ninguno lleva el nombre solo.
+  const partida = (clave: string, rango: 2 | 3, longitudM: number, desde: Punto, paso: number, n: number, giro = 0, hueco = 0.6): CandidatoCalle[] => {
+    const out: CandidatoCalle[] = [];
+    let [x, y] = desde;
+    let ang = 0;
+    for (let i = 0; i < n; i++) {
+      const nx = x + Math.cos(ang) * paso, ny = y + Math.sin(ang) * paso;
+      out.push({ clave, texto: clave, rango, longitudM, lineas: [[[x, y], [nx, ny]]] });
+      x = nx + Math.cos(ang) * hueco;
+      y = ny + Math.sin(ang) * hueco;
+      ang += giro;
+    }
+    return out;
+  };
+
+  it("una avenida partida en tramos cortos se encadena y lleva su nombre (Z7 a)", () => {
+    const r = ubicarRotulosCalles(partida("AV. TUPAC AMARU", 2, 19000, [100, 300], 9, 30), medir, opciones);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ clave: "AV. TUPAC AMARU", cuerpo: 1 });
+    expect(r[0].angulo).toBeCloseTo(0, 1);
+  });
+
+  it("una avenida que curva despacio se rotula en su tramo casi recto, con el ángulo de su cuerda", () => {
+    const r = ubicarRotulosCalles(partida("AV. CANTO GRANDE", 2, 10000, [80, 200], 9, 40, 0.015), medir, opciones);
+    expect(r).toHaveLength(1);
+    expect(Math.abs(r[0].angulo)).toBeLessThan(1.2);
+  });
+
+  it("una avenida que serpentea, sin ningún tramo recto del largo de su nombre, lo lleva siguiendo su curva", () => {
+    const r = ubicarRotulosCalles(partida("AV. CANTO GRANDE", 2, 10000, [80, 380], 9, 40, -0.035), medir, opciones);
+    expect(r).toHaveLength(1);
+    expect(r[0].curva).toBeDefined();
+    const trazo = r[0].curva!.trazo;
+    // Se lee de izquierda a derecha y las cajas de sus letras no salen de la línea de la vía.
+    expect(trazo[trazo.length - 1][0]).toBeGreaterThan(trazo[0][0]);
+    expect(r[0].curva!.piezas.length).toBeGreaterThan(5);
+  });
+
+  it("si el nombre no cabe con su cuerpo, se achica hasta el mínimo legible y no más", () => {
+    // 15 letras: 90 px con el cuerpo entero, que con aire piden 104; el tramo mide 97.
+    const justa = ubicarRotulosCalles([recta("AV. HUAROCHIRI", 2, 7000, [100, 300], [197, 300], "AV. HUAROCHIRI.")], medir, opciones);
+    expect(justa).toHaveLength(1);
+    expect(justa[0].cuerpo).toBeLessThan(1);
+    expect(justa[0].cuerpo).toBeGreaterThanOrEqual(CUERPO_MINIMO);
+    // Los jirones no se achican: sólo las avenidas y vías expresas, que son las que orientan.
+    expect(ubicarRotulosCalles([recta("JR. HUAROCHIRI", 1, 7000, [100, 300], [197, 300], "JR. HUAROCHIRI.")], medir, opciones)).toEqual([]);
+  });
+
+  it("un distrito encuadrado entero, con sus avenidas partidas en cuadras, rotula al menos seis sin choques", () => {
+    const vias: CandidatoCalle[] = [
+      ...partida("AV. TUPAC AMARU", 2, 19000, [60, 520], 9, 60, -0.012),
+      ...partida("AV. FERROCARRIL", 2, 13000, [120, 80], 8, 70, 0.01),
+      ...partida("AV. CANTO GRANDE", 2, 10600, [300, 560], 10, 45, -0.03),
+      ...partida("AV. EL SOL", 2, 8100, [80, 420], 9, 50, 0.006),
+      ...partida("AV. FERNANDO WIESSE", 2, 7600, [420, 120], 9, 40, 0.04),
+      ...partida("AV. SANTA ROSA", 2, 7500, [60, 250], 9, 55, -0.004),
+      ...partida("AV. VIA DE EVITAMIENTO", 3, 7300, [40, 590], 12, 50, -0.02),
+    ];
+    const r = ubicarRotulosCalles(vias, medir, { ancho: 700, alto: 620 });
+    expect(new Set(r.map((x) => x.clave)).size).toBeGreaterThanOrEqual(6);
+    for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) expect(sePisan(r[i], r[j])).toBe(false);
+  });
+
+  it("encadena tramos de la misma vía por sus extremos, aunque vengan al revés, y no salta un hueco grande", () => {
+    const cadenas = encadenarLineas([[[20, 0], [10, 0]], [[0, 0], [9.5, 0]], [[20.5, 0], [30, 0]], [[80, 0], [90, 0]]], 3);
+    expect(cadenas.map((c) => c.length).sort()).toEqual([2, 4]);
+    const larga = cadenas.find((c) => c.length === 4)!;
+    expect([larga[0][0], larga[larga.length - 1][0]].sort((a, b) => a - b)).toEqual([0, 30]);
   });
 
   it("respeta las franjas reservadas de arriba y abajo y las cajas ya ocupadas", () => {

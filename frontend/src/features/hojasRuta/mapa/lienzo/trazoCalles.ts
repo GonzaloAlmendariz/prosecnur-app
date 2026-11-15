@@ -5,8 +5,8 @@
 
 import type { RangoVia } from "../../../../api/hojasRuta";
 import { mezclar } from "./capas";
-import { anchoVia, BORDE_VIA_PX, claveDeVia, ESCALA_ROTULO_JIRONES, nombreVia, rangoVisible, ubicarRotulosCalles, type CandidatoCalle, type Punto, type RotuloCalle } from "./calles";
-import { seTocan, type PiezaVia } from "./piezas";
+import { anchoVia, BORDE_VIA_PX, candidatosCalles, claveDeVia, rangoVisible, ubicarRotulosCalles, type Punto, type RotuloCalle } from "./calles";
+import type { PiezaVia } from "./piezas";
 import type { Caja } from "./camara";
 import type { ColoresLienzo, UtilLienzo } from "./LienzoMapa";
 
@@ -64,11 +64,9 @@ export function dibujarViaResaltada(ctx: CanvasRenderingContext2D, u: UtilLienzo
   ctx.restore();
 }
 
-const FUENTE: Record<RangoVia, string> = {
-  3: "650 11.5px -apple-system, system-ui, sans-serif",
-  2: "600 11px -apple-system, system-ui, sans-serif",
-  1: "500 10px -apple-system, system-ui, sans-serif",
-};
+/** Peso y cuerpo de letra por rango; `cuerpo` < 1 achica el nombre que no cabe entero (sólo avenidas y vías expresas). */
+const LETRA: Record<RangoVia, { peso: number; px: number }> = { 3: { peso: 650, px: 11.5 }, 2: { peso: 600, px: 11 }, 1: { peso: 500, px: 10 } };
+const fuente = (rango: RangoVia, cuerpo = 1) => `${LETRA[rango].peso} ${Math.round(LETRA[rango].px * cuerpo * 10) / 10}px -apple-system, system-ui, sans-serif`;
 
 /**
  * Nombres de las vías a lo largo de su trazo, sin choques (en coordenadas de pantalla). Devuelve las cajas que ocupan
@@ -84,30 +82,13 @@ export function dibujarRotulosCalles(
   const escala = u.camara.s;
   const [x0, y0] = [u.camara.x - u.tamano.w / 2 / escala, u.camara.y - u.tamano.h / 2 / escala];
   const vista: Caja = [x0, y0, x0 + u.tamano.w / escala, y0 + u.tamano.h / escala];
-  const candidatos: CandidatoCalle[] = [];
-  for (const v of vias) {
-    if (!v.nombre || (v.rango === 1 && escala < ESCALA_ROTULO_JIRONES) || !rangoVisible(v.rango, escala) || !seTocan(v.caja, vista)) continue;
-    // Un tramo que en pantalla no llega a 40 px no tiene dónde llevar un nombre.
-    if (Math.max(v.caja[2] - v.caja[0], v.caja[3] - v.caja[1]) * escala < 40) continue;
-    const clave = claveDeVia(v.nombre);
-    candidatos.push({
-      clave,
-      texto: nombreVia(v.nombre),
-      rango: v.rango,
-      longitudM: longitudPorClave.get(clave) ?? v.longitudM,
-      lineas: v.anillos.map((l) => {
-        const pts: Punto[] = [];
-        for (let i = 0; i < l.length - 1; i += 2) pts.push(u.aPantalla(l[i], l[i + 1]));
-        return pts;
-      }),
-    });
-  }
+  const candidatos = candidatosCalles(vias, escala, vista, (x, y) => u.aPantalla(x, y), longitudPorClave);
   const anchos = new Map<string, number>();
   const medir = (texto: string, rango: RangoVia) => {
     const k = `${rango}|${texto}`;
     let w = anchos.get(k);
     if (w === undefined) {
-      ctx.font = FUENTE[rango];
+      ctx.font = fuente(rango);
       w = ctx.measureText(texto).width;
       anchos.set(k, w);
     }
@@ -120,24 +101,61 @@ export function dibujarRotulosCalles(
   ctx.lineJoin = "round";
   for (const r of rotulos) pintarRotulo(ctx, u, r);
   ctx.restore();
-  return rotulos.map((r) => {
-    const w = Math.abs(Math.cos(r.angulo)) * r.w + Math.abs(Math.sin(r.angulo)) * r.h;
-    const h = Math.abs(Math.sin(r.angulo)) * r.w + Math.abs(Math.cos(r.angulo)) * r.h;
-    return { x: r.x - w / 2, y: r.y - h / 2, w, h };
-  });
+  // Un nombre curvo ocupa la caja de cada tramo de letras, no la de su cuerda.
+  return rotulos.flatMap((r) =>
+    (r.curva?.piezas ?? [r]).map((p) => {
+      const w = Math.abs(Math.cos(p.angulo)) * p.w + Math.abs(Math.sin(p.angulo)) * p.h;
+      const h = Math.abs(Math.sin(p.angulo)) * p.w + Math.abs(Math.cos(p.angulo)) * p.h;
+      return { x: p.x - w / 2, y: p.y - h / 2, w, h };
+    }),
+  );
 }
 
 function pintarRotulo(ctx: CanvasRenderingContext2D, u: UtilLienzo, r: RotuloCalle) {
   ctx.save();
-  ctx.translate(r.x, r.y);
-  ctx.rotate(r.angulo);
-  ctx.font = FUENTE[r.rango];
+  ctx.font = fuente(r.rango, r.cuerpo);
   // Halo del fondo: el nombre se lee sobre la vía, las manzanas y los cruces.
   ctx.strokeStyle = u.colores.fondo;
-  ctx.lineWidth = 3.2;
-  ctx.strokeText(r.texto, 0, 0.5);
+  ctx.lineWidth = 3.2 * r.cuerpo;
   ctx.fillStyle = r.rango === 1 ? u.colores.suave : u.colores.texto;
-  ctx.fillText(r.texto, 0, 0.5);
+  if (r.curva) {
+    const letras = letrasEnTrazo(ctx, r.texto, r.curva.trazo);
+    // Primero todos los halos y después las letras: el halo de una letra no tapa a la anterior.
+    for (const pasada of ["halo", "letra"] as const) {
+      for (const l of letras) {
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.rotate(l.angulo);
+        if (pasada === "halo") ctx.strokeText(l.c, 0, 0.5);
+        else ctx.fillText(l.c, 0, 0.5);
+        ctx.restore();
+      }
+    }
+  } else {
+    ctx.translate(r.x, r.y);
+    ctx.rotate(r.angulo);
+    ctx.strokeText(r.texto, 0, 0.5);
+    ctx.fillText(r.texto, 0, 0.5);
+  }
   ctx.restore();
 }
 
+/** Cada letra del nombre sobre el trazo, centrada en su avance y girada con la tangente local; el nombre va al centro. */
+function letrasEnTrazo(ctx: CanvasRenderingContext2D, texto: string, trazo: readonly Punto[]): { c: string; x: number; y: number; angulo: number }[] {
+  const s: number[] = [0];
+  for (let i = 1; i < trazo.length; i++) s.push(s[i - 1] + Math.hypot(trazo[i][0] - trazo[i - 1][0], trazo[i][1] - trazo[i - 1][1]));
+  const letras = [...texto];
+  // El avance de cada letra con su vecina (respeta el interletrado de la fuente sin medir pares a mano).
+  const avances = letras.map((_, i) => ctx.measureText(letras.slice(0, i + 1).join("")).width - ctx.measureText(letras.slice(0, i).join("")).width);
+  const total = avances.reduce((a, b) => a + b, 0);
+  let pos = (s[s.length - 1] - total) / 2;
+  let k = 1;
+  return letras.map((c, i) => {
+    const medio = pos + avances[i] / 2;
+    pos += avances[i];
+    while (k < trazo.length - 1 && s[k] < medio) k++;
+    const [ax, ay] = trazo[k - 1], [bx, by] = trazo[k];
+    const f = s[k] > s[k - 1] ? Math.min(1, Math.max(0, (medio - s[k - 1]) / (s[k] - s[k - 1]))) : 0;
+    return { c, x: ax + (bx - ax) * f, y: ay + (by - ay) * f, angulo: Math.atan2(by - ay, bx - ax) };
+  });
+}

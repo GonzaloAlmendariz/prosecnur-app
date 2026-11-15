@@ -11,7 +11,7 @@
 
 import type { RangoVia } from "../../../../api/hojasRuta";
 import { nombreDistrito } from "../nombres";
-import { unirCajas, type PiezaVia } from "./piezas";
+import { seTocan, unirCajas, type PiezaVia } from "./piezas";
 import type { Caja } from "./camara";
 
 // ---------- Escala y grosor ----------
@@ -126,6 +126,28 @@ export function recortarAlDistrito<T extends Pick<PiezaVia, "anillos" | "longitu
   return out;
 }
 
+/**
+ * La caja de lo que una vía recorre dentro del distrito, con el mismo criterio de `recortarAlDistrito` (cada segmento
+ * cuyo punto medio cae dentro): encuadrar una vía de la lista no debe abrir la parte que recorre por los vecinos.
+ * null si ningún segmento cae dentro.
+ */
+export function cajaDentroDelDistrito(vias: readonly Pick<PiezaVia, "nombre" | "anillos">[], clave: string, dentro: (x: number, y: number) => boolean): Caja | null {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const v of vias) {
+    if (claveDeVia(v.nombre) !== clave) continue;
+    for (const l of v.anillos) {
+      for (let i = 2; i < l.length - 1; i += 2) {
+        if (!dentro((l[i] + l[i - 2]) / 2, (l[i + 1] + l[i - 1]) / 2)) continue;
+        x0 = Math.min(x0, l[i - 2], l[i]);
+        x1 = Math.max(x1, l[i - 2], l[i]);
+        y0 = Math.min(y0, l[i - 1], l[i + 1]);
+        y1 = Math.max(y1, l[i - 1], l[i + 1]);
+      }
+    }
+  }
+  return Number.isFinite(x0) ? [x0, y0, x1, y1] : null;
+}
+
 /** "850 m", "1.2 km", "12 km" (es-PE usa punto decimal). */
 export function longitudLegible(metros: number): string {
   if (metros < 1000) return `${Math.max(10, Math.round(metros / 10) * 10)} m`;
@@ -147,6 +169,52 @@ export type CandidatoCalle = {
   lineas: readonly (readonly Punto[])[];
 };
 
+
+/**
+ * Los candidatos a rótulo de la vista: las vías con nombre que se dibujan a esta escala y tocan la pantalla, con sus
+ * líneas ya en píxeles. Una vía cuyo conjunto de tramos no llega a 40 px en pantalla no tiene dónde llevar su nombre;
+ * se mide la vía entera, no cada tramo, porque de lejos cada cuadra mide unos pocos píxeles.
+ */
+export function candidatosCalles(
+  vias: readonly Pick<PiezaVia, "nombre" | "rango" | "longitudM" | "anillos" | "caja">[],
+  escala: number,
+  vista: Caja,
+  aPantalla: (x: number, y: number) => Punto,
+  longitudPorClave: ReadonlyMap<string, number>,
+): CandidatoCalle[] {
+  const porClave = new Map<string, { cajas: Caja[]; candidatos: CandidatoCalle[] }>();
+  for (const v of vias) {
+    if (!v.nombre || (v.rango === 1 && escala < ESCALA_ROTULO_JIRONES) || !rangoVisible(v.rango, escala) || !seTocan(v.caja, vista)) continue;
+    const clave = claveDeVia(v.nombre);
+    if (!clave) continue;
+    const c: CandidatoCalle = {
+      clave,
+      texto: nombreVia(v.nombre),
+      rango: v.rango,
+      longitudM: longitudPorClave.get(clave) ?? v.longitudM,
+      lineas: v.anillos.map((l) => {
+        const pts: Punto[] = [];
+        for (let i = 0; i < l.length - 1; i += 2) pts.push(aPantalla(l[i], l[i + 1]));
+        return pts;
+      }),
+    };
+    const previa = porClave.get(clave);
+    if (previa) {
+      previa.cajas.push(v.caja);
+      previa.candidatos.push(c);
+    } else porClave.set(clave, { cajas: [v.caja], candidatos: [c] });
+  }
+  const out: CandidatoCalle[] = [];
+  for (const { cajas, candidatos } of porClave.values()) {
+    const caja = unirCajas(cajas);
+    if (caja && Math.max(caja[2] - caja[0], caja[3] - caja[1]) * escala >= 40) out.push(...candidatos);
+  }
+  return out;
+}
+
+/** Rectángulo girado alrededor de su centro (x, y). */
+export type Rect = { x: number; y: number; w: number; h: number; angulo: number };
+
 export type RotuloCalle = {
   clave: string;
   texto: string;
@@ -157,10 +225,27 @@ export type RotuloCalle = {
   angulo: number;
   w: number;
   h: number;
+  /** Fracción del cuerpo de letra de su rango: 1, o menos cuando el nombre sólo cabe achicado. */
+  cuerpo: number;
+  /**
+   * Sólo en un nombre que sigue la curva de la vía: el trazo suavizado donde va, en el sentido de lectura, y las cajas
+   * que ocupan sus letras (una por tramo del alto del rótulo), que son las que cuentan para los choques.
+   */
+  curva?: { trazo: Punto[]; piezas: Rect[] };
 };
 
 /** Alto del rótulo por rango, en píxeles. */
 export const ALTO_ROTULO: Record<RangoVia, number> = { 3: 13, 2: 12, 1: 11 };
+
+/**
+ * Cuerpos que se prueban, del entero al mínimo, cuando el nombre no cabe: sólo en avenidas y vías expresas, que son las
+ * que orientan al abrir un distrito grande. El mínimo deja la letra de una avenida en unos 9 px, que todavía se lee.
+ */
+const CUERPOS: readonly number[] = [1, 0.9, 0.82];
+export const CUERPO_MINIMO = CUERPOS[CUERPOS.length - 1];
+
+/** Aire a cada lado del nombre dentro del tramo, en píxeles. */
+const AIRE_PX = 7;
 
 type Tramo = { x: number; y: number; angulo: number; largo: number };
 
@@ -198,7 +283,100 @@ export function derecho(angulo: number): number {
   return a;
 }
 
-type Rect = { x: number; y: number; w: number; h: number; angulo: number };
+/**
+ * Une en polilíneas los tramos de una misma vía que se tocan por sus extremos (a menos de `tol` píxeles), en cualquier
+ * sentido. El INEI entrega cada avenida partida por cuadras y con pequeños huecos en los cruces; vista de lejos, cada
+ * tramo mide pocos píxeles y sólo la avenida encadenada tiene largo para su nombre. En una bifurcación sigue el tramo
+ * que mejor continúa la dirección.
+ */
+export function encadenarLineas(lineas: readonly (readonly Punto[])[], tol = 3): Punto[][] {
+  const vivas = lineas.filter((l) => l.length >= 2);
+  const usada = new Array<boolean>(vivas.length).fill(false);
+  const celda = (x: number, y: number) => `${Math.floor(x / tol)}|${Math.floor(y / tol)}`;
+  const indice = new Map<string, number[]>();
+  vivas.forEach((l, i) => {
+    for (const p of [l[0], l[l.length - 1]]) {
+      const k = celda(p[0], p[1]);
+      const lista = indice.get(k);
+      if (lista) lista.push(i);
+      else indice.set(k, [i]);
+    }
+  });
+  // El tramo libre que sigue a `cola` viniendo desde `previo`, ya orientado para empalmar.
+  const siguiente = (previo: Punto, cola: Punto): Punto[] | null => {
+    const cx = Math.floor(cola[0] / tol), cy = Math.floor(cola[1] / tol);
+    const dir = Math.atan2(cola[1] - previo[1], cola[0] - previo[0]);
+    let mejor: { i: number; pts: Punto[]; giro: number } | null = null;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const i of indice.get(`${cx + dx}|${cy + dy}`) ?? []) {
+          if (usada[i]) continue;
+          const l = vivas[i];
+          const a = l[0], b = l[l.length - 1];
+          const pts = Math.hypot(a[0] - cola[0], a[1] - cola[1]) <= tol ? [...l] : Math.hypot(b[0] - cola[0], b[1] - cola[1]) <= tol ? [...l].reverse() : null;
+          if (!pts) continue;
+          let giro = Math.abs(Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) - dir);
+          if (giro > Math.PI) giro = 2 * Math.PI - giro;
+          if (!mejor || giro < mejor.giro) mejor = { i, pts, giro };
+        }
+      }
+    }
+    if (!mejor) return null;
+    usada[mejor.i] = true;
+    return mejor.pts;
+  };
+  const cadenas: Punto[][] = [];
+  for (let i = 0; i < vivas.length; i++) {
+    if (usada[i]) continue;
+    usada[i] = true;
+    let cadena: Punto[] = [...vivas[i]];
+    for (let lado = 0; lado < 2; lado++) {
+      for (;;) {
+        const mas = siguiente(cadena[cadena.length - 2], cadena[cadena.length - 1]);
+        if (!mas) break;
+        cadena = cadena.concat(mas.slice(1));
+      }
+      cadena.reverse();
+    }
+    cadenas.push(cadena);
+  }
+  return cadenas;
+}
+
+/**
+ * Los tramos casi rectos de una polilínea, del más largo al más corto: cada uno se extiende mientras el trazo no se
+ * aparte de su cuerda más de `tolerancia` píxeles. Una avenida que curva despacio sigue siendo un tramo; el nombre va
+ * sobre la cuerda, en su punto medio y con su ángulo, igual que en un tramo recto.
+ */
+export function tramosCasiRectos(linea: readonly Punto[], tolerancia: number): Tramo[] {
+  const out: Tramo[] = [];
+  const desvio = (i: number, j: number) => {
+    const [x0, y0] = linea[i], [x1, y1] = linea[j];
+    const cuerda = Math.hypot(x1 - x0, y1 - y0);
+    if (cuerda === 0) return Infinity;
+    const ux = (x1 - x0) / cuerda, uy = (y1 - y0) / cuerda;
+    let max = 0;
+    for (let k = i + 1; k < j; k++) {
+      const [px, py] = linea[k];
+      // Un punto que vuelve atrás (la vía da la vuelta) tampoco es tramo recto, aunque quede cerca de la cuerda.
+      const t = (px - x0) * ux + (py - y0) * uy;
+      if (t < -tolerancia || t > cuerda + tolerancia) return Infinity;
+      max = Math.max(max, Math.abs((px - x0) * uy - (py - y0) * ux));
+      if (max > tolerancia) return max;
+    }
+    return max;
+  };
+  let i = 0;
+  while (i < linea.length - 1) {
+    let j = i + 1;
+    while (j < linea.length - 1 && desvio(i, j + 1) <= tolerancia) j++;
+    const [x0, y0] = linea[i], [x1, y1] = linea[j];
+    const largo = Math.hypot(x1 - x0, y1 - y0);
+    if (largo > 0) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, angulo: derecho(Math.atan2(y1 - y0, x1 - x0)), largo });
+    i = j;
+  }
+  return out.sort((a, b) => b.largo - a.largo);
+}
 
 /** Si dos rectángulos girados se pisan (ejes separadores), con un margen alrededor de cada uno. */
 export function sePisan(a: Rect, b: Rect, margen = 0): boolean {
@@ -212,6 +390,112 @@ export function sePisan(a: Rect, b: Rect, margen = 0): boolean {
   return true;
 }
 
+// ---------- Nombres que siguen la curva (Z7) ----------
+
+/** Paso del remuestreo de una vía para seguirla con el nombre, en píxeles. */
+const PASO_CURVA = 3;
+/** Cuánto puede girar la vía a lo largo del nombre entero (radianes, unos 50°) y en el alto de una letra (unos 20°). */
+const GIRO_TOTAL_MAX = 0.9;
+const GIRO_LOCAL_MAX = 0.35;
+
+/**
+ * La polilínea cada `paso` píxeles y promediada con sus vecinos (unos 18 px a cada lado, dos pasadas): sin el serrucho
+ * de las cuadras ni los quiebres de los cruces, las letras no saltan. El nombre se aparta del eje unos pocos píxeles.
+ */
+export function suavizar(linea: readonly Punto[], paso = PASO_CURVA, radio = 6, pasadas = 2): Punto[] {
+  if (linea.length < 2) return [...linea];
+  let pts: Punto[] = [linea[0]];
+  for (let i = 1; i < linea.length; i++) {
+    const [ax, ay] = linea[i - 1], [bx, by] = linea[i];
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) / paso);
+    for (let k = 1; k <= n; k++) pts.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+  }
+  for (let q = 0; q < pasadas; q++) {
+    const previo = pts;
+    pts = previo.map((p, i) => {
+      const r = Math.min(radio, i, previo.length - 1 - i);
+      if (r === 0) return p;
+      let x = 0, y = 0;
+      for (let k = i - r; k <= i + r; k++) {
+        x += previo[k][0];
+        y += previo[k][1];
+      }
+      return [x / (2 * r + 1), y / (2 * r + 1)] as Punto;
+    });
+  }
+  return pts;
+}
+
+export type VentanaCurva = { x: number; y: number; trazo: Punto[]; giro: number };
+
+/**
+ * Dónde puede ir un nombre de `largo` píxeles siguiendo la curva de una vía ya suavizada: ventanas donde la dirección
+ * de la vía no se aparta de la de su cuerda más de `GIRO_TOTAL_MAX / 2` ni cambia más de `GIRO_LOCAL_MAX` en el alto de
+ * una letra. La dirección se mide en un tramo del alto del rótulo, no punto a punto, para que el ruido no cuente como
+ * giro. El trazo sale orientado para leerse de izquierda a derecha. Primero las que menos giran y, entre ellas, las
+ * más cercanas a la mitad de la vía.
+ */
+export function ventanasCurvas(linea: readonly Punto[], largo: number, alto: number): VentanaCurva[] {
+  const n = linea.length;
+  if (n < 3) return [];
+  const s: number[] = [0];
+  for (let i = 1; i < n; i++) s.push(s[i - 1] + Math.hypot(linea[i][0] - linea[i - 1][0], linea[i][1] - linea[i - 1][1]));
+  const total = s[n - 1];
+  if (total < largo) return [];
+  const giroEntre = (a: number, b: number) => {
+    let d = b - a;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return Math.abs(d);
+  };
+  const m = Math.max(1, Math.round(alto / 2 / PASO_CURVA));
+  const tangente = linea.map((_, k) => {
+    const a = linea[Math.max(0, k - m)], b = linea[Math.min(n - 1, k + m)];
+    return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  });
+  const out: (VentanaCurva & { centro: number })[] = [];
+  let j = 0;
+  for (let i = 0; i < n - 1; i += 2) {
+    if (j < i) j = i;
+    while (j < n - 1 && s[j] - s[i] < largo) j++;
+    if (s[j] - s[i] < largo) break;
+    const [x0, y0] = linea[i], [x1, y1] = linea[j];
+    // Un nombre que sigue la vía no puede volver sobre sí mismo: la cuerda mide casi lo mismo que el trazo.
+    if (Math.hypot(x1 - x0, y1 - y0) < largo * 0.8) continue;
+    const cuerda = Math.atan2(y1 - y0, x1 - x0);
+    let giro = 0, local = 0;
+    for (let k = i; k <= j && giro <= GIRO_TOTAL_MAX / 2 && local <= GIRO_LOCAL_MAX; k++) {
+      giro = Math.max(giro, giroEntre(cuerda, tangente[k]));
+      if (k + 2 * m <= j) local = Math.max(local, giroEntre(tangente[k], tangente[k + 2 * m]));
+    }
+    if (giro > GIRO_TOTAL_MAX / 2 || local > GIRO_LOCAL_MAX) continue;
+    const trazo = linea.slice(i, j + 1);
+    if (Math.abs(derecho(cuerda) - cuerda) > 1e-9) trazo.reverse();
+    const medio = trazo[Math.floor(trazo.length / 2)];
+    out.push({ x: medio[0], y: medio[1], trazo, giro, centro: Math.abs((s[i] + s[j]) / 2 - total / 2) });
+  }
+  return out.sort((a, b) => Math.round(a.giro * 10) - Math.round(b.giro * 10) || a.centro - b.centro);
+}
+
+/** Las cajas que ocupa un nombre de ancho `w` centrado sobre un trazo: una cada `h` píxeles, giradas con la vía. */
+export function piezasDeTrazo(trazo: readonly Punto[], w: number, h: number): Rect[] {
+  const s: number[] = [0];
+  for (let i = 1; i < trazo.length; i++) s.push(s[i - 1] + Math.hypot(trazo[i][0] - trazo[i - 1][0], trazo[i][1] - trazo[i - 1][1]));
+  const inicio = (s[s.length - 1] - w) / 2;
+  const out: Rect[] = [];
+  const n = Math.max(1, Math.ceil(w / h));
+  const paso = w / n;
+  let k = 1;
+  for (let q = 0; q < n; q++) {
+    const objetivo = inicio + paso * (q + 0.5);
+    while (k < trazo.length - 1 && s[k] < objetivo) k++;
+    const [ax, ay] = trazo[k - 1], [bx, by] = trazo[k];
+    const f = s[k] > s[k - 1] ? (objetivo - s[k - 1]) / (s[k] - s[k - 1]) : 0;
+    out.push({ x: ax + (bx - ax) * f, y: ay + (by - ay) * f, w: paso, h, angulo: Math.atan2(by - ay, bx - ax) });
+  }
+  return out;
+}
+
 export type OpcionesRotulos = {
   ancho: number;
   alto: number;
@@ -221,38 +505,83 @@ export type OpcionesRotulos = {
   /** Cajas ya ocupadas en pantalla (otros rótulos del mapa). */
   ocupadas?: readonly { x: number; y: number; w: number; h: number }[];
   maximo?: number;
+  /** Distancia (px) a la que dos extremos de la misma vía se consideran unidos. */
+  tolEmpalme?: number;
 };
 
 /**
- * Elige dónde va el nombre de cada vía: en el tramo recto más largo donde quepa entero, por orden de rango y longitud,
- * a lo sumo dos veces por vía (la segunda, lejos de la primera) y sin pisar otro nombre ni salir del recuadro.
+ * Elige dónde va el nombre de cada vía: los tramos con el mismo nombre se encadenan y el nombre va en el tramo casi
+ * recto más largo donde quepa entero, por orden de rango y longitud, a lo sumo dos veces por vía (la segunda, lejos de la
+ * primera) y sin pisar otro nombre ni salir del recuadro. Si una avenida o vía expresa no cabe con su cuerpo, se prueba
+ * achicada hasta `CUERPO_MINIMO`.
  */
 export function ubicarRotulosCalles(candidatos: readonly CandidatoCalle[], medir: (texto: string, rango: RangoVia) => number, o: OpcionesRotulos): RotuloCalle[] {
   const arriba = o.reservaArriba ?? 0, abajo = o.alto - (o.reservaAbajo ?? 0);
-  const ordenados = [...candidatos].sort((a, b) => b.rango - a.rango || b.longitudM - a.longitudM);
+  // Una vía, un candidato: sus tramos sueltos se juntan antes de buscar dónde cabe el nombre.
+  const porVia = new Map<string, { clave: string; texto: string; rango: RangoVia; longitudM: number; lineas: (readonly Punto[])[] }>();
+  for (const c of candidatos) {
+    const previa = porVia.get(c.clave);
+    if (previa) {
+      previa.rango = Math.max(previa.rango, c.rango) as RangoVia;
+      previa.longitudM = Math.max(previa.longitudM, c.longitudM);
+      previa.lineas.push(...c.lineas);
+    } else {
+      porVia.set(c.clave, { clave: c.clave, texto: c.texto, rango: c.rango, longitudM: c.longitudM, lineas: [...c.lineas] });
+    }
+  }
+  const ordenados = [...porVia.values()].sort((a, b) => b.rango - a.rango || b.longitudM - a.longitudM);
   const puestos: RotuloCalle[] = [];
-  const porClave = new Map<string, RotuloCalle[]>();
   const ocupadas: Rect[] = (o.ocupadas ?? []).map((c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, h: c.h, angulo: 0 }));
   const maximo = o.maximo ?? 140;
+  const dentro = (r: Rect, margen: number) => {
+    const medioX = (Math.abs(Math.cos(r.angulo)) * r.w + Math.abs(Math.sin(r.angulo)) * r.h) / 2 + margen;
+    const medioY = (Math.abs(Math.sin(r.angulo)) * r.w + Math.abs(Math.cos(r.angulo)) * r.h) / 2;
+    return r.x - medioX >= 4 && r.x + medioX <= o.ancho - 4 && r.y - medioY >= arriba && r.y + medioY <= abajo;
+  };
+  const piezas = (r: RotuloCalle): readonly Rect[] => r.curva?.piezas ?? [r];
+  const cabe = (r: RotuloCalle, previos: readonly RotuloCalle[]) => {
+    const propias = piezas(r);
+    if (!propias.every((x) => dentro(x, 0))) return false;
+    // La segunda vez, lejos de la primera: si no, se lee como dos calles.
+    if (previos.some((p) => Math.hypot(p.x - r.x, p.y - r.y) < Math.max(220, r.w * 3))) return false;
+    return !propias.some((a) => ocupadas.some((x) => sePisan(x, a, 3)) || puestos.some((p) => piezas(p).some((b) => sePisan(b, a, p.clave === r.clave ? 2 : 5))));
+  };
   for (const c of ordenados) {
     if (puestos.length >= maximo) break;
-    const previos = porClave.get(c.clave) ?? [];
-    if (previos.length >= 2) continue;
-    const w = medir(c.texto, c.rango), h = ALTO_ROTULO[c.rango];
-    const tramos = c.lineas.flatMap(tramosRectos).sort((a, b) => b.largo - a.largo);
-    for (const t of tramos) {
-      // El nombre entero cabe en el tramo, con aire a los lados; si no, ninguno más corto sirve.
-      if (t.largo < w + 14) break;
-      const r: RotuloCalle = { clave: c.clave, texto: c.texto, rango: c.rango, x: t.x, y: t.y, angulo: t.angulo, w, h };
-      const medioX = (Math.abs(Math.cos(r.angulo)) * w + Math.abs(Math.sin(r.angulo)) * h) / 2;
-      const medioY = (Math.abs(Math.sin(r.angulo)) * w + Math.abs(Math.cos(r.angulo)) * h) / 2;
-      if (r.x - medioX < 4 || r.x + medioX > o.ancho - 4 || r.y - medioY < arriba || r.y + medioY > abajo) continue;
-      // La segunda vez, lejos de la primera: si no, se lee como dos calles.
-      if (previos.some((p) => Math.hypot(p.x - r.x, p.y - r.y) < Math.max(220, w * 3))) continue;
-      if (ocupadas.some((x) => sePisan(x, r, 3)) || puestos.some((p) => sePisan(p, r, p.clave === r.clave ? 2 : 5))) continue;
+    const cadenas = encadenarLineas(c.lineas, o.tolEmpalme ?? 3);
+    let suaves: Punto[][] | null = null;
+    const base = medir(c.texto, c.rango);
+    const previos: RotuloCalle[] = [];
+    const poner = (r: RotuloCalle) => {
+      if (previos.length >= 2 || puestos.length >= maximo || !cabe(r, previos)) return;
       puestos.push(r);
-      porClave.set(c.clave, [...previos, r]);
-      break;
+      previos.push(r);
+    };
+    for (const cuerpo of c.rango >= 2 ? CUERPOS : CUERPOS.slice(0, 1)) {
+      const w = base * cuerpo, h = ALTO_ROTULO[c.rango] * cuerpo;
+      const largo = w + 2 * AIRE_PX;
+      // Recto si se puede: el trazo no se aparta de la línea del nombre más de poco más de un cuarto de su alto.
+      const tramos = cadenas.flatMap((l) => tramosCasiRectos(l, Math.max(2, h * 0.3))).sort((a, b) => b.largo - a.largo);
+      let hayRecto = false;
+      for (const t of tramos) {
+        // El nombre entero cabe en el tramo, con aire a los lados; si no, ninguno más corto sirve.
+        if (t.largo < largo) break;
+        hayRecto = true;
+        poner({ clave: c.clave, texto: c.texto, rango: c.rango, x: t.x, y: t.y, angulo: t.angulo, w, h, cuerpo });
+      }
+      // Si ningún tramo recto tiene el largo del nombre, siguiendo la curva: así se nombra una avenida larga que
+      // serpentea. Un tramo recto que existe pero choca no pasa el nombre a la curva vecina (se correría de lugar).
+      if (!hayRecto && c.rango >= 2) {
+        suaves ??= cadenas.map((l) => suavizar(l));
+        const ventanas = suaves.flatMap((l) => ventanasCurvas(l, largo, h)).sort((a, b) => Math.round(a.giro * 10) - Math.round(b.giro * 10));
+        for (const v of ventanas) {
+          if (previos.length >= 2 || puestos.length >= maximo) break;
+          const [x0, y0] = v.trazo[0], [x1, y1] = v.trazo[v.trazo.length - 1];
+          poner({ clave: c.clave, texto: c.texto, rango: c.rango, x: v.x, y: v.y, angulo: derecho(Math.atan2(y1 - y0, x1 - x0)), w, h, cuerpo, curva: { trazo: v.trazo, piezas: piezasDeTrazo(v.trazo, w, h) } });
+        }
+      }
+      // Con el nombre puesto a un cuerpo, no se busca otro más chico.
+      if (previos.length) break;
     }
   }
   return puestos;
