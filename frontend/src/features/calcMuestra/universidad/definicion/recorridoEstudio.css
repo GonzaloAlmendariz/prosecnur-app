@@ -1,0 +1,252 @@
+/* =============================================================================
+   Estudio (oleada 3b, 5.6): insumo inicial e identidad en una fila de dos
+   tercios y un tercio; debajo, el mapa del recorrido en cinco cajas y la tabla
+   "Recorrido del estudio". Solo tokens --cmv2-* y --pulso-*.
+   ============================================================================= */
+
+.cmv2-estudio-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: var(--cmv2-space-4);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .cmv2-estudio-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Con qué insumo empiezas ------------------------------------------------ */
+/* Lista dividida dentro del panel: el panel es la caja; cada opción, una fila. */
+.cmv2-insumo-opciones {
+  display: grid;
+  grid-auto-rows: 1fr;
+  border: 1px solid var(--cmv2-border);
+  border-radius: var(--pulso-radius-card);
+  overflow: hidden;
+}
+
+.cmv2-insumo-opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cmv2-space-3);
+  padding: var(--cmv2-space-3);
+  background: var(--cmv2-surface);
+}
+
+.cmv2-insumo-opcion + .cmv2-insumo-opcion {
+  border-top: 1px solid var(--cmv2-border);
+}
+
+.cmv2-insumo-opcion[data-sel] {
+  background: var(--cmv2-accent-soft);
+}
+
+.cmv2-insumo-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--cmv2-control-bg);
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-insumo-opcion[data-sel] .cmv2-insumo-ic {
+  background: var(--cmv2-accent);
+  color: var(--pulso-surface);
+}
+
+.cmv2-insumo-texto {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cmv2-insumo-texto strong {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.cmv2-insumo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cmv2-insumo-tags > span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+/* --- Identidad del estudio ------------------------------------------------- */
+.cmv2-estudio-identidad {
+  display: grid;
+  gap: var(--cmv2-space-3);
+}
+
+.cmv2-estudio-ficha {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--cmv2-border);
+  border-radius: var(--pulso-radius);
+  overflow: hidden;
+}
+
+.cmv2-estudio-ficha > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--cmv2-space-3);
+  padding: 8px var(--cmv2-space-3);
+}
+
+.cmv2-estudio-ficha > div + div {
+  border-top: 1px solid var(--cmv2-border);
+}
+
+.cmv2-estudio-ficha dt {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-estudio-ficha dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
+.cmv2-estudio-campo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Mismo rótulo que los campos compactos del módulo (.cmv2-compact-field). */
+.cmv2-estudio-campo > span {
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-heavy);
+  text-transform: uppercase;
+  color: var(--pulso-text-soft);
+}
+
+
+/* --- Mapa del recorrido: cinco cajas, la de Entrega destacada --------------- */
+.cmv2-recorrido-flujo {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--cmv2-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 900px) {
+  .cmv2-recorrido-flujo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Cajas como teselas con relleno, sin borde propio: el panel es el marco. */
+.cmv2-recorrido-caja {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: var(--cmv2-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+.cmv2-recorrido-caja small {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-recorrido-caja strong {
+  font-size: var(--pulso-type-kpi-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text);
+}
+
+.cmv2-recorrido-caja[data-pendiente] strong {
+  color: var(--pulso-text-muted);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.cmv2-recorrido-caja em {
+  font-style: normal;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-recorrido-caja[data-fin] {
+  background: var(--cmv2-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--cmv2-accent-border);
+}
+
+.cmv2-recorrido-caja[data-fin] small {
+  color: var(--cmv2-accent-fg);
+}
+
+/* --- Recorrido del estudio: Sección, Qué se decide, Estado ------------------ */
+.cmv2-recorrido-tabla {
+  display: grid;
+  border: 1px solid var(--cmv2-border);
+  border-radius: var(--pulso-radius);
+  overflow: hidden;
+}
+
+.cmv2-recorrido-fila {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.6fr) minmax(0, 2fr) minmax(110px, 0.6fr);
+  align-items: center;
+  gap: var(--cmv2-space-3);
+  padding: 8px var(--cmv2-space-3);
+  border-top: 1px solid var(--cmv2-border);
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+}
+
+.cmv2-recorrido-fila.is-cabecera {
+  border-top: 0;
+  padding-block: 6px;
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-muted);
+}
+
+.cmv2-recorrido-ir {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmv2-recorrido-ir:hover {
+  color: var(--cmv2-accent-fg);
+  text-decoration: underline;
+}
+
+.cmv2-recorrido-ir:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

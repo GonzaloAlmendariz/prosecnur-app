@@ -1,38 +1,42 @@
 /**
- * Pestaña "Estudio" de Definición: a la izquierda la identidad del estudio
- * (título, cliente, alcance, fuente y base esperada) y a la derecha el mapa
- * del recorrido muestral — universo → elegibles → población (N) → muestra (n)
- * → aulas M1 — con cifras vivas del motor cuando existen. La primera vez
- * (sin bases ni marco) abre con un hero que responde "¿con qué insumo
- * empiezas?" y el recorrido completo ilustrado; con avance, el recorrido se
- * compacta arriba del mapa con el pin "Lo siguiente" según lo que ya esté listo.
- * La capa didáctica (contexto llano, ejemplo trabajado y respaldo citable)
- * vive en esta misma pestaña, dentro de UniversidadDesk.
+ * Pestaña "Estudio" de Datos (oleada 3b, 5.6). Arriba, en dos tercios y un
+ * tercio, el insumo con que empieza el estudio (panel permanente) y su
+ * identidad: título y cliente leídos de la Ficha del estudio (ADR 0124), etapa
+ * Propuesta o Campo, alcance, fuente y base esperadas. Debajo, el mapa del
+ * recorrido en cinco cajas con cifras del motor y la tabla "Recorrido del
+ * estudio" con el estado de cada sección. Sin MuestraFlowDiagram ni embudo de
+ * barras (D18). Al pie, el ejemplo trabajado y el respaldo metodológico (D22).
  */
-import { useState } from "react";
-import { ArrowLeft, BookOpenText, ChevronDown, ClipboardList, Database, FileSpreadsheet } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { BookOpenText, ChevronDown } from "lucide-react";
 import type {
   CalcMuestraAulasState,
   CalcMuestraComponente,
   CalcMuestraEstudio,
   CalcMuestraWorkspace,
-  CalcMuestraWorkspaceSourceMode,
 } from "../../../../api/client";
-import { BadgeMotor, RespaldoMetodologico } from "../../didactica/PasoDidactico";
+import { RespaldoMetodologico } from "../../didactica/PasoDidactico";
 import { EJEMPLO_TRABAJADO } from "../../didactica/referencia/corpus";
 import { fmtInt, safeNumber } from "../../sharedCore";
-import {
-  ensureUniversitySourceBindings,
-  universityFrameSourceBindings,
-} from "../shared/categorias";
-import { UNIVERSITY_REQUIRED_VARIABLES, UNIVERSITY_SOURCE_MODE_OPTIONS } from "../shared/constants";
+import { universityFrameSourceBindings } from "../shared/categorias";
 import { classroomM1RowsForState, frameAuditNumber } from "../shared/frame";
-import { FlujoVertical, MuestraFlowDiagram, type FlujoEtapa, type MuestraFlowNodeKey } from "../ui";
+import type { MuestraFlowNodeKey } from "../ui";
+import { universitySectionStates } from "../universidadTabs";
 import "../../didactica/didactica.css";
 import "./definicion.css";
+import "./recorridoEstudio.css";
+import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { Panel } from "../../../../components/Panel";
-import { EnlaceFichaDelEstudio } from "../../../estudio/EnlaceFichaDelEstudio";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { useRutaFichaDelEstudio } from "../../../estudio/useRutaFichaDelEstudio";
 import { usePlannerIdentidad } from "../../usePlannerIdentidad";
+import { InsumoInicialPanel } from "./InsumoInicialPanel";
+import { MapaDelRecorrido, RecorridoEstudioPanel, type CajaRecorrido } from "./RecorridoEstudioPanel";
+
+const ETAPAS = [
+  { id: "propuesta" as const, label: "Propuesta" },
+  { id: "campo" as const, label: "Campo" },
+];
 
 export type MuestraRecorridoInputs = {
   tituloDefinido: boolean;
@@ -126,120 +130,82 @@ export function DefEstudioTab({
   onNavigate?: (section: string, tab?: string) => void;
 }) {
   const identidad = usePlannerIdentidad();
+  const navigate = useNavigate();
+  const rutaFicha = useRutaFichaDelEstudio();
   const frame = aulasState?.frame ?? null;
-  const universo = frameAuditNumber(frame, "input_rows");
-  const elegibles = frameAuditNumber(frame, "eligible_student_rows");
+  const filasLeidas = frameAuditNumber(frame, "input_rows");
   const poblacion = frameAuditNumber(frame, "population_n") || safeNumber(totalComp.marco.marco_validado, 0);
   const muestra = safeNumber(totalComp.resultado?.n_objetivo, 0);
-  const aulasM1 = classroomM1RowsForState(aulasState).length;
-  const filasExcluidas = universo > 0 && elegibles > 0 ? Math.max(0, universo - elegibles) : 0;
-  const hayCifrasMotor = universo > 0 || poblacion > 0 || muestra > 0 || aulasM1 > 0;
-
-  // Recorrido completo: qué pasos ya rindieron resultado. Con nada cargado
-  // (ni base ni marco) el tab abre con el hero de primera vez; con avance, el
-  // recorrido se compacta y el pin apunta al primer paso pendiente.
-  const hasFileBinding = universityFrameSourceBindings(workspace.source_bindings)
+  const titulares = classroomM1RowsForState(aulasState).length;
+  const estadosSeccion = universitySectionStates({ estudio, workspace, aulasState });
+  const hayArchivo = universityFrameSourceBindings(workspace.source_bindings)
     .some((binding) => Boolean(binding.file_id));
-  const variablesListas = UNIVERSITY_REQUIRED_VARIABLES
-    .filter((row) => row.required)
-    .every((row) => (workspace.variable_mappings ?? []).some((m) => m.role === row.role && m.column));
-  const { hayBases, estados: estadosRecorrido, highlight: highlightRecorrido } = deriveMuestraRecorrido({
-    tituloDefinido: Boolean(estudio.titulo.trim()),
-    hasFileBinding,
-    inputRows: universo,
-    variablesListas,
-    poblacion,
-    muestra,
-    aulasM1,
-  });
-  const primeraVez = !hayBases && !hayCifrasMotor;
+  const conCifras = filasLeidas > 0 || poblacion > 0 || muestra > 0 || titulares > 0;
 
-  const etapas: FlujoEtapa[] = [
+  const cajas: CajaRecorrido[] = [
+    { id: "base", rotulo: "Base", valor: filasLeidas > 0 ? fmtInt(filasLeidas) : null, detalle: "filas leídas" },
+    { id: "marco", rotulo: "Marco", valor: poblacion > 0 ? fmtInt(poblacion) : null, detalle: "estudiantes en la población" },
+    { id: "calculo", rotulo: "Cálculo", valor: muestra > 0 ? fmtInt(muestra) : null, detalle: "encuestas objetivo" },
+    { id: "seleccion", rotulo: "Selección", valor: titulares > 0 ? fmtInt(titulares) : null, detalle: "cursos-horario titulares" },
     {
-      id: "universo",
-      // Es un conteo de FILAS, no el universo de estudiantes de la franja (D4):
-      // con «Universo» había dos universos a la vista con cifras distintas.
-      label: "Filas leídas",
-      valor: universo > 0 ? fmtInt(universo) : undefined,
-      detalle: universo > 0 ? "del archivo, antes de depurar" : "se conoce al leer la base",
-      estado: universo > 0 ? "ready" : "pending",
-      merma: filasExcluidas > 0 ? { n: filasExcluidas, label: "filas excluidas" } : undefined,
-    },
-    {
-      id: "elegibles",
-      label: "Elegibles",
-      valor: elegibles > 0 ? fmtInt(elegibles) : undefined,
-      detalle: elegibles > 0 ? "filas que cumplen los criterios" : "según criterios de inclusión",
-      estado: elegibles > 0 ? "ready" : "pending",
-    },
-    {
-      id: "poblacion",
-      label: "Población",
-      valor: poblacion > 0 ? fmtInt(poblacion) : undefined,
-      detalle: poblacion > 0 ? "N, estudiantes únicos" : "N, estudiantes únicos por representar",
-      estado: poblacion > 0 ? "ready" : "pending",
-    },
-    {
-      id: "muestra",
-      label: "Muestra",
-      valor: muestra > 0 ? fmtInt(muestra) : undefined,
-      detalle: muestra > 0 ? "n, objetivo calculado" : "n, se calcula en Cálculo",
-      estado: muestra > 0 ? "ready" : "pending",
-    },
-    {
-      id: "aulas",
-      label: "Cursos-horario M1",
-      valor: aulasM1 > 0 ? fmtInt(aulasM1) : undefined,
-      detalle: aulasM1 > 0 ? "cursos-horario titulares sorteados" : "se sortean en Selección",
-      estado: aulasM1 > 0 ? "ready" : "pending",
+      id: "entrega",
+      rotulo: "Entrega",
+      valor: estadosSeccion.salidas === "ready" ? "Lista" : null,
+      detalle: "reporte y pase a Monitoreo",
+      fin: true,
     },
   ];
 
   return (
     <div
-      className="cmv2-did-stack"
-      // La raíz es COMÚN a las dos ramas de `primeraVez`, así que declararla
-      // acá cubre el hero de estreno y la vista con estudio ya definido.
+      className="cmv2-did-stack cmv2-estudio"
       data-qa-geometry-group="calc-muestra/def-estudio"
       data-qa-geometry-contract="intrinsic"
+      data-audit-ready="true"
     >
-      {primeraVez ? (
-        <HeroPrimeraVez workspace={workspace} onWorkspace={onWorkspace} onNavigate={onNavigate} />
-      ) : (
-        <div className="cmv2-defi-flow-compact" aria-label="Avance del recorrido de la muestra">
-          <MuestraFlowDiagram compacto highlight={highlightRecorrido} estados={estadosRecorrido} />
-        </div>
-      )}
-      <div className="cmv2-defi-estudio-layout">
+      <div className="cmv2-estudio-fila">
+        <InsumoInicialPanel workspace={workspace} hayArchivo={hayArchivo} onWorkspace={onWorkspace} />
         <Panel aria-labelledby="cmv2-defi-identidad-titulo" title={<span id="cmv2-defi-identidad-titulo">Identidad del estudio</span>}>
-          <div className="cmv2-defi-form">
+          <div className="cmv2-estudio-identidad">
             {/* Nombre y cliente los declara la Ficha del estudio (ADR 0124); aquí se leen, y
-                Cálculo adopta su copia de ahí (usePlannerIdentidad). Antes eran dos campos propios
-                y la misma entidad tenía dos lecturas. */}
-            <div className="cmv2-compact-field cmv2-defi-identidad-leida">
-              <span>Título</span>
-              <b>{identidad?.nombre.trim() || estudio.titulo || "sin título"}</b>
+                Cálculo adopta su copia de ahí (usePlannerIdentidad). */}
+            <dl className="cmv2-estudio-ficha">
+              <div>
+                <dt>Título</dt>
+                <dd><strong>{identidad?.nombre.trim() || estudio.titulo || "Sin título"}</strong></dd>
+              </div>
+              <div>
+                <dt>Cliente</dt>
+                <dd>{identidad?.cliente.trim() || estudio.contexto.cliente || "Sin declarar"}</dd>
+              </div>
+            </dl>
+            <div>
+              <PulsoButton variant="secondary" size="sm" nav onClick={() => navigate(rutaFicha)}>
+                Editar en la Ficha del estudio
+              </PulsoButton>
             </div>
-            <div className="cmv2-compact-field cmv2-defi-identidad-leida">
-              <span>Cliente</span>
-              <b>{identidad?.cliente.trim() || estudio.contexto.cliente || "sin declarar"}</b>
+            <div className="cmv2-estudio-campo">
+              <span id="cmv2-estudio-etapa">Etapa</span>
+              <GlidingRadioGroup
+                value={workspace.etapa ?? "propuesta"}
+                options={ETAPAS}
+                getOptionValue={(etapa) => etapa.id}
+                onValueChange={(etapa) => onWorkspace({ ...workspace, etapa })}
+                aria-labelledby="cmv2-estudio-etapa"
+              >
+                {(etapa) => etapa.label}
+              </GlidingRadioGroup>
             </div>
-            <p className="cmv2-defi-identidad-nota">
-              {identidad && !identidad.nombre.trim()
-                ? "El estudio todavía no declara su nombre en la ficha del estudio. "
-                : "Nombre y cliente se declaran una vez, en la ficha del estudio. "}
-              <EnlaceFichaDelEstudio>Editar la ficha</EnlaceFichaDelEstudio>
-            </p>
-            <label className="cmv2-compact-field cmv2-compact-field--wide">
-              <span>Alcance o nota del estudio</span>
+            <label className="cmv2-compact-field">
+              <span>Alcance</span>
               <textarea
                 value={estudio.contexto.descripcion_libre}
-                placeholder="Qué población se busca representar, periodo académico, exclusiones acordadas o condiciones de campo."
+                placeholder="Población que se busca representar, periodo académico y exclusiones acordadas"
                 onChange={(e) => onContexto("descripcion_libre", e.currentTarget.value)}
               />
             </label>
             <label className="cmv2-compact-field">
-              <span>Fuente institucional esperada</span>
+              <span>Fuente esperada</span>
               <input
                 value={workspace.fuente_marco}
                 placeholder="Registro académico, matrícula o sistema equivalente"
@@ -254,156 +220,14 @@ export function DefEstudioTab({
                 onChange={(e) => onWorkspace({ ...workspace, marco_disponible: e.currentTarget.value })}
               />
             </label>
-            <label className="cmv2-compact-field cmv2-compact-field--wide">
-              <span>Etapa del estudio</span>
-              <select
-                value={workspace.etapa ?? "propuesta"}
-                onChange={(e) => onWorkspace({ ...workspace, etapa: e.currentTarget.value as "propuesta" | "campo" })}
-              >
-                <option value="propuesta">Propuesta — data del semestre anterior (diseñar y presupuestar)</option>
-                <option value="campo">Campo — base de DTI del semestre de aplicación</option>
-              </select>
-              <em>
-                Distinción canónica del método: la Propuesta se calcula con la data disponible; el Campo se
-                recalcula cuando llega la base oficial de DTI.
-              </em>
-            </label>
           </div>
         </Panel>
-        <Panel
-          className="cmv2-defi-mapa cmv2-defi-stagger"
-          aria-labelledby="cmv2-defi-mapa-titulo"
-          title={<span id="cmv2-defi-mapa-titulo">Mapa del recorrido</span>}
-          actions={hayCifrasMotor ? <BadgeMotor estado="validado" /> : undefined}
-        >
-          <FlujoVertical etapas={etapas} ariaLabel="Del universo a los cursos-horario titulares" />
-        </Panel>
       </div>
+      <MapaDelRecorrido cajas={cajas} conCifras={conCifras} />
+      <RecorridoEstudioPanel estados={estadosSeccion} onNavigate={onNavigate} />
       <EjemploTrabajado />
       <RespaldoMetodologico paso="definicion" />
     </div>
-  );
-}
-
-// -----------------------------------------------------------------------------
-// HeroPrimeraVez — punto de entrada cuando no hay bases ni marco
-// -----------------------------------------------------------------------------
-
-const HERO_BADGES: Record<CalcMuestraWorkspaceSourceMode, string> = {
-  base_madre: "Recomendado",
-  dos_bases: "Equivalente",
-  seleccion_existente: "Lectura histórica",
-};
-
-const HERO_ICONS: Record<CalcMuestraWorkspaceSourceMode, typeof FileSpreadsheet> = {
-  base_madre: FileSpreadsheet,
-  dos_bases: Database,
-  seleccion_existente: ClipboardList,
-};
-
-/**
- * Hero compacto estilo EmptyHome: pregunta directa + una tarjeta por insumo
- * posible. Elegir una tarjeta declara el modo de fuente (onWorkspace); el
- * archivo se sube en la pestaña «Fuentes» del sidebar (su id interno sigue
- * siendo `def-bases`, de cuando se llamaba así).
- *
- * La confirmación LLEVA hasta ahí en vez de apuntar con una flecha: el panel
- * izquierdo son iconos sin rótulo, así que a quien entra por primera vez
- * «ve la pestaña Bases» no le sirve —no existe ese nombre en pantalla— y
- * «ve la pestaña Fuentes» tampoco del todo, porque tiene que descubrir cuál
- * de los seis iconos lo es. Debajo, el recorrido completo con el pin "Lo siguiente"
- * en Definir.
- */
-function HeroPrimeraVez({
-  workspace,
-  onWorkspace,
-  onNavigate,
-}: {
-  workspace: CalcMuestraWorkspace;
-  onWorkspace: (workspace: CalcMuestraWorkspace) => void;
-  /** Contrato de navegación del desk: (seccion, pestana). */
-  onNavigate?: (section: string, tab?: string) => void;
-}) {
-  const [modoElegido, setModoElegido] = useState<CalcMuestraWorkspaceSourceMode | null>(null);
-  const sourceMode = workspace.source_mode ?? "base_madre";
-
-  function elegirModo(next: CalcMuestraWorkspaceSourceMode) {
-    onWorkspace({
-      ...workspace,
-      source_mode: next,
-      source_bindings: ensureUniversitySourceBindings(next, workspace.source_bindings),
-    });
-    setModoElegido(next);
-  }
-
-  const etiquetaElegida = modoElegido
-    ? UNIVERSITY_SOURCE_MODE_OPTIONS.find((option) => option.id === modoElegido)?.label
-    : null;
-
-  return (
-    <Panel
-      className="cmv2-defi-hero"
-      aria-labelledby="cmv2-defi-hero-titulo"
-      eyebrow="Primer paso"
-      title={<span id="cmv2-defi-hero-titulo">¿Con qué insumo empiezas?</span>}
-      hint="Todo el recorrido nace de un Excel institucional. Elige el que tienes a la mano; el resto — marco, cálculo y cursos-horario — se construye aquí."
-    >
-      <div className="cmv2-defi-hero-cards cmv2-uni-stagger">
-        {UNIVERSITY_SOURCE_MODE_OPTIONS.map((option) => {
-          const Icon = HERO_ICONS[option.id];
-          return (
-            <button
-              key={option.id}
-              type="button"
-              className="cmv2-defi-hero-card"
-              aria-pressed={option.id === sourceMode}
-              onClick={() => elegirModo(option.id)}
-            >
-              <span className="cmv2-defi-hero-card-top">
-                <span className="cmv2-defi-hero-card-icon" aria-hidden="true">
-                  <Icon size={17} />
-                </span>
-                <small className="cmv2-defi-chip" data-tone={option.id === "base_madre" ? "req" : undefined}>
-                  {HERO_BADGES[option.id]}
-                </small>
-              </span>
-              <strong>{option.label}</strong>
-              <span>{option.detail}</span>
-            </button>
-          );
-        })}
-      </div>
-      {etiquetaElegida ? (
-        <p className="cmv2-defi-hero-nota" data-tone="ok" role="status">
-          <ArrowLeft size={13} aria-hidden="true" />
-          <span>
-            Listo: quedó declarado <strong>{etiquetaElegida}</strong>. Sube tu Excel en la
-            pestaña <strong>Fuentes</strong> del panel izquierdo.
-          </span>
-          {onNavigate ? (
-            <button type="button" className="cmv2-defi-hero-ir" onClick={() => onNavigate("definicion", "def-bases")}>
-              Ir a Fuentes
-            </button>
-          ) : null}
-        </p>
-      ) : (
-        <p className="cmv2-defi-hero-nota">
-          <ArrowLeft size={13} aria-hidden="true" />
-          <span>
-            Al elegir, el modo queda declarado y el archivo se sube en la pestaña{" "}
-            <strong>Fuentes</strong> del panel izquierdo.
-          </span>
-        </p>
-      )}
-      <div className="cmv2-defi-hero-guide">
-        <span className="cmv2-eyebrow">El recorrido completo</span>
-        <p>
-          Seis pasos encadenados, del estudio a los cursos-horario que se visitan. Cada pestaña del
-          panel izquierdo cubre un tramo; la calculadora valida cada resultado antes de avanzar.
-        </p>
-        <MuestraFlowDiagram highlight="definir" />
-      </div>
-    </Panel>
   );
 }
 
