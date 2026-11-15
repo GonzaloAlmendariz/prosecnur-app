@@ -6,6 +6,3 @@
   .hr-lienzo:has([data-capa-dentro]) .hr-lienzo-ficha { top: 92px; }
 }
 
-/* Aviso sobre el mapa cuando el distrito no tiene calles (AvisoSinCalles). */
-.hr-sin-calles { margin: 0; max-width: 300px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--pulso-border); background: color-mix(in srgb, var(--pulso-surface) 94%, transparent); box-shadow: 0 6px 20px color-mix(in srgb, var(--pulso-text) 8%, transparent); font-size: var(--pulso-type-body-size); line-height: 1.45; color: var(--pulso-text-soft); }
-.hr-sin-calles b { color: var(--pulso-text); font-weight: 650; }

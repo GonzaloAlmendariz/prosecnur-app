@@ -18,6 +18,7 @@ import {
   type Camara,
   type Tamano,
 } from "./camara";
+import { bordeLibreAbajo } from "./zonaLibre";
 import { nivelDensidad, visibles, type Pieza, type PiezaManzana, type PiezasDistrito } from "./piezas";
 import { dibujarViasCalles, rellenoManzanaCalles } from "./trazoCalles";
 
@@ -72,10 +73,13 @@ export type UtilLienzo = {
   px: number;
   aPantalla: (x: number, y: number) => [number, number];
   trazo: (pieza: Pieza) => Path2D;
+  /** Hasta qué y (px) se ve el mapa sin controles flotantes encima: con el cajón abierto suben con él (Z9). */
+  libreAbajo?: number;
 };
 
 /** `tapadoAbajo`: fracción del alto que tapa algo superpuesto (el cajón de Selección). */
-export type EncuadreLienzo = { caja: Caja; pad?: number; clave: string; animar?: boolean; tapadoAbajo?: number };
+/** `franjas`: píxeles de arriba y abajo que tapan los controles flotantes; la caja se encuadra entre ellos. */
+export type EncuadreLienzo = { caja: Caja; pad?: number; clave: string; animar?: boolean; tapadoAbajo?: number; franjas?: { arriba: number; abajo: number } };
 
 type Props = {
   distritos: readonly PiezasDistrito[];
@@ -191,6 +195,8 @@ export function LienzoMapa({
   const limiteRef = useRef(limiteCamara);
   limiteRef.current = limiteCamara;
   const escalaRef = useRef<HTMLDivElement | null>(null);
+  const pieRef = useRef<HTMLDivElement | null>(null);
+  const leyendaRef = useRef<HTMLDivElement | null>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
   const estado = useRef({
     camara: { x: 0, y: 0, s: 0.02 } as Camara,
@@ -253,6 +259,7 @@ export function LienzoMapa({
       px: 1 / e.camara.s,
       aPantalla: (x, y) => aPantalla(e.camara, e.tamano, x, y),
       trazo: (pieza) => trazoDe(pieza),
+      libreAbajo: bordeLibreAbajo(e.tamano.h, [pieRef.current, leyendaRef.current].map((el) => (el && el.offsetParent ? el.offsetTop : null))),
     };
   }, []);
 
@@ -439,7 +446,7 @@ export function LienzoMapa({
       lienzo.width = Math.max(1, Math.round(r.width * e.dpr));
       lienzo.height = Math.max(1, Math.round(r.height * e.dpr));
       e.baseSucia = true;
-      if (e.objetivo && !e.manual) e.camara = encuadre(e.objetivo.caja, e.tamano, e.objetivo.pad ?? 0.1, e.objetivo.tapadoAbajo);
+      if (e.objetivo && !e.manual) e.camara = encuadre(e.objetivo.caja, e.tamano, e.objetivo.pad ?? 0.1, e.objetivo.tapadoAbajo, e.objetivo.franjas);
       pintar();
     };
     medir();
@@ -465,7 +472,7 @@ export function LienzoMapa({
     const e = estado.current;
     e.objetivo = encuadreObjetivo;
     e.manual = false;
-    const hacer = () => volar(encuadre(encuadreObjetivo.caja, e.tamano, encuadreObjetivo.pad ?? 0.1, encuadreObjetivo.tapadoAbajo), encuadreObjetivo.animar !== false);
+    const hacer = () => volar(encuadre(encuadreObjetivo.caja, e.tamano, encuadreObjetivo.pad ?? 0.1, encuadreObjetivo.tapadoAbajo, encuadreObjetivo.franjas), encuadreObjetivo.animar !== false);
     if (e.tamano.w) hacer();
     else requestAnimationFrame(hacer);
     // la caja viaja con la clave: re-encuadrar por cada render la haría saltar
@@ -555,9 +562,9 @@ export function LienzoMapa({
       {miga ? <div className="hr-lienzo-capsula hr-lienzo-miga">{miga}</div> : null}
       {ficha ? <div className="hr-lienzo-ficha">{ficha}</div> : null}
       {rotuloCursor ? <div ref={rotuloRef} className="hr-lienzo-cursor" role="status" aria-live="polite">{rotuloCursor}</div> : null}
-      {leyenda ? <div className="hr-lienzo-capsula hr-lienzo-leyenda">{leyenda}</div> : null}
+      {leyenda ? <div ref={leyendaRef} className="hr-lienzo-capsula hr-lienzo-leyenda">{leyenda}</div> : null}
       {controles ? <div className="hr-lienzo-capsula hr-lienzo-controles">{controles}</div> : null}
-      <div className="hr-lienzo-pie">
+      <div ref={pieRef} className="hr-lienzo-pie">
         <div ref={escalaRef} className="hr-lienzo-escala" aria-hidden="true" />
         <div className="hr-lienzo-zoom" role="group" aria-label="Zoom del mapa">
           <button type="button" onClick={() => zoomBoton(1.8)} aria-label="Acercar">+</button>
@@ -566,7 +573,7 @@ export function LienzoMapa({
             <button
               type="button"
               aria-label="Encuadrar"
-              onClick={() => volar(encuadre(encuadreObjetivo.caja, estado.current.tamano, encuadreObjetivo.pad ?? 0.1, encuadreObjetivo.tapadoAbajo), true)}
+              onClick={() => volar(encuadre(encuadreObjetivo.caja, estado.current.tamano, encuadreObjetivo.pad ?? 0.1, encuadreObjetivo.tapadoAbajo, encuadreObjetivo.franjas), true)}
               title="Encuadrar lo que importa en esta sección"
             >
               <Maximize2 size={13} aria-hidden />

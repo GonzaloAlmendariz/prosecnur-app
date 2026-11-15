@@ -38,13 +38,15 @@ export function atribucionCalles(fuente: string | null): string {
 const RESERVA = { arriba: 52, abajo: 78 };
 const RESERVA_ESTRECHA = { arriba: 96, abajo: 78 };
 const ventanaEstrecha = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1100px)").matches;
+/** Las mismas franjas, para que el encuadre del distrito deje su contorno entero entre los controles (Z15 c). */
+export const franjasDistrito = () => (ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA);
 
 export function dibujarPantallaDistrito(
   ctx: CanvasRenderingContext2D,
   u: UtilLienzo,
-  o: { capa: CapaLienzo; vias: readonly PiezaVia[]; longitudPorClave: ReadonlyMap<string, number>; vecinos: readonly ContornoDistrito[]; fuenteCalles: string | null },
+  o: { capa: CapaLienzo; vias: readonly PiezaVia[]; longitudPorClave: ReadonlyMap<string, number>; vecinos: readonly ContornoDistrito[]; fuenteCalles: string | null; fracciones?: ReadonlyMap<PiezaVia, number> },
 ) {
-  const ocupadas = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA) : [];
+  const ocupadas = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA, o.fracciones) : [];
   dibujarNombresFuera(ctx, u, o.vecinos.map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), ocupadas);
   dibujarAtribucion(ctx, u, [o.capa === "calles" && o.vias.length ? atribucionCalles(o.fuenteCalles) : "", "Límites: IGN vía OCHA, CC BY 3.0 IGO"].filter(Boolean).join(". "));
 }

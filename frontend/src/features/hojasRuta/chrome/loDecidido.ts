@@ -1,5 +1,6 @@
 import type { ChromeIndicatorPrioridad } from "../../../components/ChromeIndicator";
 import type { HojasRutaStage } from "../store";
+import { formatoMargen } from "../mapa/muestra/formatoMargen";
 
 // La zona de contexto de la command bar dice lo DECIDIDO, no el estado del
 // marco: «Base: Cargada» era siempre igual y no ayudaba a nadie. Cada
@@ -21,7 +22,7 @@ export type EntradaLoDecidido = {
   poblacionObjetivo?: number | null;
   /** N asignado por las cuotas; null mientras no hay cuotas. */
   n: number | null;
-  /** Margen total estimado como fracción (0,028 = ±2,8 %); null si no se conoce. */
+  /** Margen total estimado como fracción (0.028 = ±2.8 pp); null si no se conoce. */
   margen: number | null;
   /** Titulares y reemplazos sorteados; null mientras no hay sorteo. */
   titulares: number | null;
@@ -32,7 +33,7 @@ const entero = (n: number) => new Intl.NumberFormat("es-PE").format(n);
 // 2.39 M · 839 mil · 950: el indicador es un vistazo, no una tabla.
 const compacto = (n: number) =>
   n >= 1e6 ? `${new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 }).format(n / 1e6)} M` : n >= 1e4 ? `${new Intl.NumberFormat("es-PE", { maximumFractionDigits: 0 }).format(n / 1e3)} mil` : entero(n);
-const margen = (m: number) => `±${new Intl.NumberFormat("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(m * 100)} %`;
+const margen = (m: number) => formatoMargen(m);
 
 export function indicadoresDecididos(e: EntradaLoDecidido): IndicadorDecidido[] {
   const distritos = e.distritos === 1 ? "1 distrito" : `${entero(e.distritos)} distritos`;

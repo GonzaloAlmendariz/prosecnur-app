@@ -167,7 +167,29 @@ export type CandidatoCalle = {
   longitudM: number;
   /** Las líneas del tramo, ya en píxeles de pantalla. */
   lineas: readonly (readonly Punto[])[];
+  /** Fracción del tramo que cae dentro del distrito abierto (Z15 b); sin dato cuenta como propio. */
+  dentro?: number;
 };
+
+/**
+ * Qué fracción de cada tramo cae dentro del distrito, con el criterio de `recortarAlDistrito` (el punto medio de cada
+ * segmento). Se calcula una vez por distrito: los rótulos de las vías propias van antes que los de los vecinos.
+ */
+export function fraccionesDentro<T extends Pick<PiezaVia, "anillos">>(vias: readonly T[], dentro: (x: number, y: number) => boolean): Map<T, number> {
+  const out = new Map<T, number>();
+  for (const v of vias) {
+    let total = 0, adentro = 0;
+    for (const l of v.anillos) {
+      for (let i = 2; i < l.length - 1; i += 2) {
+        const largo = Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
+        total += largo;
+        if (dentro((l[i] + l[i - 2]) / 2, (l[i + 1] + l[i - 1]) / 2)) adentro += largo;
+      }
+    }
+    out.set(v, total > 0 ? adentro / total : 0);
+  }
+  return out;
+}
 
 
 /**
@@ -181,6 +203,7 @@ export function candidatosCalles(
   vista: Caja,
   aPantalla: (x: number, y: number) => Punto,
   longitudPorClave: ReadonlyMap<string, number>,
+  fracciones?: ReadonlyMap<unknown, number>,
 ): CandidatoCalle[] {
   const porClave = new Map<string, { cajas: Caja[]; candidatos: CandidatoCalle[] }>();
   for (const v of vias) {
@@ -197,6 +220,7 @@ export function candidatosCalles(
         for (let i = 0; i < l.length - 1; i += 2) pts.push(aPantalla(l[i], l[i + 1]));
         return pts;
       }),
+      dentro: fracciones?.get(v),
     };
     const previa = porClave.get(clave);
     if (previa) {
@@ -210,6 +234,13 @@ export function candidatosCalles(
     if (caja && Math.max(caja[2] - caja[0], caja[3] - caja[1]) * escala >= 40) out.push(...candidatos);
   }
   return out;
+}
+
+/** Largo de una polilínea en píxeles de pantalla. */
+function largoEnPantalla(l: readonly Punto[]): number {
+  let t = 0;
+  for (let i = 1; i < l.length; i++) t += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]);
+  return t;
 }
 
 /** Rectángulo girado alrededor de su centro (x, y). */
@@ -227,6 +258,8 @@ export type RotuloCalle = {
   h: number;
   /** Fracción del cuerpo de letra de su rango: 1, o menos cuando el nombre sólo cabe achicado. */
   cuerpo: number;
+  /** Vía de un distrito vecino (Z15 b): va después de las propias y se pinta atenuada. */
+  ajena?: true;
   /**
    * Sólo en un nombre que sigue la curva de la vía: el trazo suavizado donde va, en el sentido de lectura, y las cajas
    * que ocupan sus letras (una por tramo del alto del rótulo), que son las que cuentan para los choques.
@@ -518,18 +551,25 @@ export type OpcionesRotulos = {
 export function ubicarRotulosCalles(candidatos: readonly CandidatoCalle[], medir: (texto: string, rango: RangoVia) => number, o: OpcionesRotulos): RotuloCalle[] {
   const arriba = o.reservaArriba ?? 0, abajo = o.alto - (o.reservaAbajo ?? 0);
   // Una vía, un candidato: sus tramos sueltos se juntan antes de buscar dónde cabe el nombre.
-  const porVia = new Map<string, { clave: string; texto: string; rango: RangoVia; longitudM: number; lineas: (readonly Punto[])[] }>();
+  const porVia = new Map<string, { clave: string; texto: string; rango: RangoVia; longitudM: number; lineas: (readonly Punto[])[]; peso: number; adentro: number }>();
   for (const c of candidatos) {
     const previa = porVia.get(c.clave);
+    const peso = c.lineas.reduce((a, l) => a + largoEnPantalla(l), 0);
+    const dentro = c.dentro ?? 1;
     if (previa) {
       previa.rango = Math.max(previa.rango, c.rango) as RangoVia;
       previa.longitudM = Math.max(previa.longitudM, c.longitudM);
       previa.lineas.push(...c.lineas);
+      previa.peso += peso;
+      previa.adentro += peso * dentro;
     } else {
-      porVia.set(c.clave, { clave: c.clave, texto: c.texto, rango: c.rango, longitudM: c.longitudM, lineas: [...c.lineas] });
+      porVia.set(c.clave, { clave: c.clave, texto: c.texto, rango: c.rango, longitudM: c.longitudM, lineas: [...c.lineas], peso, adentro: peso * dentro });
     }
   }
-  const ordenados = [...porVia.values()].sort((a, b) => b.rango - a.rango || b.longitudM - a.longitudM);
+  // Z15 b: las vías del distrito abierto se rotulan antes que las de los vecinos (en Comas, Túpac Amaru y Revolución
+  // ocupaban el lugar de las propias); dentro de cada grupo, por rango y longitud.
+  const esPropia = (v: { peso: number; adentro: number }) => (v.peso > 0 ? v.adentro / v.peso >= 0.5 : true);
+  const ordenados = [...porVia.values()].sort((a, b) => Number(esPropia(b)) - Number(esPropia(a)) || b.rango - a.rango || b.longitudM - a.longitudM);
   const puestos: RotuloCalle[] = [];
   const ocupadas: Rect[] = (o.ocupadas ?? []).map((c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, h: c.h, angulo: 0 }));
   const maximo = o.maximo ?? 140;
@@ -552,10 +592,12 @@ export function ubicarRotulosCalles(candidatos: readonly CandidatoCalle[], medir
     let suaves: Punto[][] | null = null;
     const base = medir(c.texto, c.rango);
     const previos: RotuloCalle[] = [];
+    const ajena = !esPropia(c);
     const poner = (r: RotuloCalle) => {
       if (previos.length >= 2 || puestos.length >= maximo || !cabe(r, previos)) return;
-      puestos.push(r);
-      previos.push(r);
+      const puesto: RotuloCalle = ajena ? { ...r, ajena: true } : r;
+      puestos.push(puesto);
+      previos.push(puesto);
     };
     for (const cuerpo of c.rango >= 2 ? CUERPOS : CUERPOS.slice(0, 1)) {
       const w = base * cuerpo, h = ALTO_ROTULO[c.rango] * cuerpo;

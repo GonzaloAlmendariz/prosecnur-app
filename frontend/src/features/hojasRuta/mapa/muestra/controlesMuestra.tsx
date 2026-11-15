@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
+import { formatoMargen } from "./formatoMargen";
 
 /** Controles del panel de muestra, compartidos por el inspector de Muestra y «Ajustes del diseño». */
 export const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(n));
-export const pct = (m: number | null, d = 1) => (m == null ? "—" : `±${(m * 100).toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d })} %`);
+/** El margen logrado, en puntos porcentuales (Z11): la misma función que el pie de Ajustes. */
+export const pct = (m: number | null, d = 1) => formatoMargen(m, d);
 
 export function Opciones<V extends string | number>({ etiqueta, valor, opciones, onCambio, deshabilitado }: { etiqueta: string; valor: V; opciones: ReadonlyArray<readonly [V, string]>; onCambio: (v: V) => void; deshabilitado?: boolean }) {
   return (
@@ -26,7 +28,7 @@ export function Atajos({ valores, actual, etiqueta, onElegir, deshabilitado }: {
         const activo = Math.abs(actual * 100 - v) < 1e-6;
         return (
           <button key={v} type="button" className="hr-mapa-zona" aria-pressed={activo} data-estado={activo ? "todo" : undefined} disabled={deshabilitado} onClick={() => onElegir(v / 100)}>
-            <span>±{v} %</span>
+            <span>{formatoMargen(v / 100, 0)}</span>
           </button>
         );
       })}

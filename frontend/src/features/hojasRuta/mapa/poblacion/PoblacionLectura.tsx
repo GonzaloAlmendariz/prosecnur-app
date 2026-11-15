@@ -77,14 +77,14 @@ export function PoblacionLectura({ rangos, matriz, orden }: { rangos: readonly H
 
         <h3 className="hr-mapa-subtitulo">Por distrito</h3>
         {matriz.vigente ? (
-          <ul className="hr-pob-distritos">
+          <ul className="hr-pob-distritos" data-qa-geometry-group="hojas-ruta/poblacion-distritos" data-qa-geometry-contract="intrinsic">
             {gruposPorCiudad(filas, (f) => f.ubigeo, orden).flatMap((g, _, todos) => [
               todos.length > 1 ? <CabeceraCiudad key={`ciudad-${g.codigo}`} nombre={g.nombre} resumen={`${fmt(g.items.reduce((a, f) => a + f.total, 0))} personas, ${pct(g.items.reduce((a, f) => a + f.total, 0), matriz.total)}`} /> : null,
               ...g.items.map((f) => {
               const nombre = nombreDistrito(f.territorio);
               const porEdad = f.porRango.map((c) => c.H + c.M);
               return (
-                <li key={f.ubigeo}>
+                <li key={f.ubigeo} data-qa-geometry-member="">
                   <div className="hr-pob-distrito-cab">
                     <strong>
                       <i style={{ background: tonoCss(orden.indexOf(f.ubigeo)) }} aria-hidden="true" />

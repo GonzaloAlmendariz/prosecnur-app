@@ -39,6 +39,8 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: 700;
   color: var(--pulso-text-soft);
+  /* Z9: halo del fondo del mapa, como los nombres del lienzo; sobre las rutas de Selección "10 km" se leía "0 km". */
+  text-shadow: 0 0 2px var(--pulso-mapa-fondo), 0 0 4px var(--pulso-mapa-fondo);
 }
 
 .hr-lienzo-escala::before {

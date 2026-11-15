@@ -77,6 +77,15 @@ describe("identidad por distrito y rótulos sin pérdidas (B9, B10)", () => {
     const arriba = elegirRotulos([{ clave: "a", x: 0, y: 60, w: 100, h: 38 }, { clave: "b", x: 0, y: 62, w: 100, h: 38 }], 4, true, { arriba: 52, abajo: 400 });
     expect(arriba.find((p) => p.clave === "b")!.dy).toBeGreaterThan(0);
   });
+
+  test("con el borde de abajo estricto, la ficha que pisaría la escala y el zoom sube con su guía (Z9)", () => {
+    const ate = { clave: "ate", x: 700, y: 400, w: 60, h: 22 };
+    // Sin estricto queda en su sitio, encima de los controles que empiezan en 405.
+    expect(elegirRotulos([ate], 4, true, { arriba: 52, abajo: 405 })[0].dy).toBe(0);
+    const [puesto] = elegirRotulos([ate], 4, true, { arriba: 52, abajo: 405 }, true);
+    expect(puesto.dy).toBeLessThan(0);
+    expect(puesto.y + puesto.dy + puesto.h / 2).toBeLessThanOrEqual(405);
+  });
 });
 
 import { tonoCss, tonoGenerado } from "./tonos";

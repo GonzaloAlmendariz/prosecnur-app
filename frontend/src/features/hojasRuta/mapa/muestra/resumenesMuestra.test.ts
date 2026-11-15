@@ -6,7 +6,7 @@ const s = { confidence_level: 0.95, margin_total: 0.03, margin_district: 0.1, ex
 
 describe("resúmenes de los grupos plegables de Muestra", () => {
   it("dicen el valor vigente en una línea", () => {
-    expect(resumenMargen(s)).toBe("95 %, ±3 % total, ±10 % por distrito");
+    expect(resumenMargen(s)).toBe("95 %, ±3 pp total, ±10 pp por distrito");
     expect(resumenSupuestos(s)).toBe("p 50 %, respuesta 90 %, DEFF 1.5");
     expect(resumenReparto(s, false)).toBe("Asignación por tamaño, por provincia, CPV 2017");
   });

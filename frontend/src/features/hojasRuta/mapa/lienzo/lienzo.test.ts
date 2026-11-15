@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { normalizarGeometriaHojasRuta } from "../../../../api/hojasRuta";
-import { aMundo, aPantalla, cajaVisible, debeVolar, encuadre, ESCALA_ENCUADRE_MAX, ESCALA_MAX, escalaGrafica, interpolar, zoomRueda, arrastre } from "./camara";
+import { aMundo, aPantalla, cajaVisible, debeVolar, encuadre, ESCALA_ENCUADRE_MAX, ESCALA_MAX, escalaGrafica, interpolar, zoomRueda, arrastre, type Caja } from "./camara";
 import { cajaDe, centroDe, nivelDensidad, piezasDeGeometria, unirCajas, visibles } from "./piezas";
 
 const T = { w: 800, h: 600 };
@@ -44,6 +44,19 @@ describe("cámara del lienzo", () => {
     const [, yAbajo] = aPantalla(c, T, 0, 500);
     expect(yAbajo).toBeLessThanOrEqual(T.h * 0.5 + 1e-6);
     expect((yArriba + yAbajo) / 2).toBeCloseTo(T.h * 0.25, 6);
+  });
+
+  test("un distrito alto queda entero entre la franja de los controles de arriba y la de abajo (Z15 c)", () => {
+    const t = { w: 900, h: 600 };
+    const alto: Caja = [0, 0, 300, 1000];
+    const c = encuadre(alto, t, 0.06, 0, { arriba: 52, abajo: 78 });
+    const [, yArriba] = aPantalla(c, t, 0, 0);
+    const [, yAbajo] = aPantalla(c, t, 0, 1000);
+    expect(yArriba).toBeGreaterThanOrEqual(52);
+    expect(yAbajo).toBeLessThanOrEqual(600 - 78);
+    // Sin franjas, el mismo contorno toca los controles.
+    const sin = encuadre(alto, t, 0.06);
+    expect(aPantalla(sin, t, 0, 0)[1]).toBeLessThan(52);
   });
 
   test("la rueda deja fijo el punto bajo el cursor y respeta los límites", () => {

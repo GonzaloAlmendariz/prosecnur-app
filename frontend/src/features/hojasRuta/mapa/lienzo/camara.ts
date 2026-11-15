@@ -49,15 +49,24 @@ export function cajaVisible(c: Camara, t: Tamano): Caja {
  * Cámara que encuadra una caja con un margen relativo `pad` por lado.
  * `tapadoAbajo` (0–0,9) es la fracción del alto que cubre algo encima del
  * lienzo (el cajón de tablas): la caja se encuadra en lo que queda visible.
+ * `franjas` son los píxeles que ocupan arriba y abajo los controles flotantes (la miga, la leyenda, la escala y el
+ * zoom): un distrito alto no queda cortado bajo ellos (Z15 c, Cayma a 1366).
  */
-export function encuadre(caja: Caja, t: Tamano, pad = 0.1, tapadoAbajo = 0): Camara {
+export function encuadre(caja: Caja, t: Tamano, pad = 0.1, tapadoAbajo = 0, franjas?: { arriba: number; abajo: number }): Camara {
   const f = Math.max(0, Math.min(0.9, tapadoAbajo));
-  const visible = t.h * (1 - f);
+  const arriba = Math.max(0, franjas?.arriba ?? 0);
+  const abajo = Math.max(0, franjas?.abajo ?? 0);
+  // Las franjas nunca se comen más de la mitad del alto que queda.
+  const libre = t.h * (1 - f);
+  const reservado = Math.min(arriba + abajo, libre / 2);
+  const k = arriba + abajo > 0 ? reservado / (arriba + abajo) : 0;
+  const visible = libre - reservado;
   const w = Math.max(1, caja[2] - caja[0]);
   const h = Math.max(1, caja[3] - caja[1]);
   const s = acotarEscala(Math.min(t.w / (w * (1 + pad * 2)), visible / (h * (1 + pad * 2)), ESCALA_ENCUADRE_MAX));
   // El centro de la caja va al centro de la franja visible, no al del lienzo.
-  return { x: (caja[0] + caja[2]) / 2, y: (caja[1] + caja[3]) / 2 + (t.h - visible) / 2 / s, s };
+  const centroVisible = arriba * k + visible / 2;
+  return { x: (caja[0] + caja[2]) / 2, y: (caja[1] + caja[3]) / 2 - (centroVisible - t.h / 2) / s, s };
 }
 
 /**

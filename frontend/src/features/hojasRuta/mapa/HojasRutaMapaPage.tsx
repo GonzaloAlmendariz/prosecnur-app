@@ -81,16 +81,16 @@ import { BotonDiseno } from "./ajustes/BotonDiseno";
 import { NOMBRE_NSE, areaKm2, escalaDistritos, rellenoDistrito } from "./territorio/capaDistritos";
 import { leyendaCapaDistritos, leyendaManzanasDistrito, SelectorCapaDistritos, valorDeCapa } from "./territorio/CapaDistritosControles";
 import { useVistaDistrito } from "./territorio/useVistaDistrito";
-import { AvisoSinCalles, leyendaCalles, SelectorCapaDentro } from "./territorio/SelectorCapaDentro";
+import { leyendaCalles, SelectorCapaDentro } from "./territorio/SelectorCapaDentro";
 import { ViasPrincipales } from "./territorio/ViasPrincipales";
-import { dibujarFondoDistrito, dibujarMundoDistrito, dibujarPantallaDistrito } from "./territorio/dibujoVistaDistrito";
+import { dibujarFondoDistrito, dibujarMundoDistrito, dibujarPantallaDistrito, franjasDistrito } from "./territorio/dibujoVistaDistrito";
 import { alcanceEstudio, seccionLista } from "./ajustes/barraDiseno";
 import { useSeleccionDireccion } from "./seleccion/useSeleccionDireccion";
 import "./marco.css";
 import "./mapaPage.css";
 import "./angosto.css";
 
-import { formatoDecimal } from "../../../lib/formatoNumero";
+import { formatoMargen } from "./muestra/formatoMargen";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { LoadingBlock, ErrorBlock } from "../../../components/States";
 /**
@@ -810,7 +810,7 @@ export default function HojasRutaMapaPage() {
       const sinDistritos = (codigo: string | null) => Boolean(codigo) && !contornos.some((c) => ciudadDeUbigeo(c.ubigeo) === codigo);
       if (enTerritorio && adentro) {
         const vecinos = contornos.filter((c) => c.ubigeo !== adentro && ciudadDeUbigeo(c.ubigeo) === ciudadDeUbigeo(adentro));
-        return dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null });
+        return dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null, fracciones: vista.fracciones });
       }
       if (enAtlas) {
         // Las licencias de los límites (CC BY 3.0 IGO) y del relieve piden citar la fuente donde se ven.
@@ -846,7 +846,7 @@ export default function HojasRutaMapaPage() {
           visibles.map((c) => {
             const enB = borrador.includes(c.ubigeo), conf = confirmados.includes(c.ubigeo);
             const fila = enMuestra ? tamano?.filas.find((f) => f.ubigeo === c.ubigeo) : undefined;
-            const detalle = fila ? `${fmt(fila.nUsado)} entr., ±${formatoDecimal((fila.margen ?? 0) * 100, 1)} %` : enTerritorio && enB !== conf ? (enB ? "Se agrega al confirmar" : "Se quita al confirmar") : enPoblacion && matriz.vigente && matriz.porUbigeo[c.ubigeo] ? `${fmt(matriz.porUbigeo[c.ubigeo])} en la población objetivo`
+            const detalle = fila ? `${fmt(fila.nUsado)} entr., ${formatoMargen(fila.margen)}` : enTerritorio && enB !== conf ? (enB ? "Se agrega al confirmar" : "Se quita al confirmar") : enPoblacion && matriz.vigente && matriz.porUbigeo[c.ubigeo] ? `${fmt(matriz.porUbigeo[c.ubigeo])} en la población objetivo`
               : enTerritorio && habitantes.get(c.ubigeo) ? `${fmt(habitantes.get(c.ubigeo) ?? 0)} hab.` : undefined;
             return { ubigeo: c.ubigeo, nombre: nombreDistrito(c.nombre), detalle, x: c.rotulo[0], y: c.rotulo[1], tono: conf ? tonoDistrito(u, confirmados.indexOf(c.ubigeo)) : u.colores.acento };
           }),
@@ -854,7 +854,7 @@ export default function HojasRutaMapaPage() {
       }
       if (enTerritorio) dibujarNombresFuera(ctx, u, contornosAbiertos.filter((c) => !visibles.includes(c)).map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), fichas);
     },
-    [capaAdentro, geoAdentro.piezas, vista.longitudPorClave, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
+    [capaAdentro, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
   );
 
   // B1: la zona de acciones del documento (fase, avisos por revisar, bitácora, Material).
@@ -947,7 +947,7 @@ export default function HojasRutaMapaPage() {
   return (
     <PageFrame className="hojas-ruta-frame hr-mapa-frame" bodyMode="fill" scrollOwner="panels" layout="canvas" density="compact" headerMode="sr-only" title="Hojas de ruta" chrome={chrome}>
       <span hidden data-audit-ready={error || (estado && !esperaFoco && !esperaGeometrias && !regionesCargando.length && !cargandoMarco && !vista.esperando) ? "hojas-ruta" : "false"} data-audit-stage={nav.seccion ?? ""} data-audit-navigation="lienzo-v1" />
-      <div className="hr-mapa">
+      <div className="hr-mapa" data-qa-geometry-group="hojas-ruta/banco" data-qa-geometry-contract="intrinsic">
         {/* key por sección: cada una empieza arriba; el scroll de otra no se hereda (B25). */}
         <section key={nav.seccion ?? "territorio"} className="hr-mapa-estructura" aria-label="Distritos del estudio">
           {enAtlas && estado ? (
@@ -1004,8 +1004,8 @@ export default function HojasRutaMapaPage() {
           // Con una ciudad abierta, la ciudad; si no, el Perú: alejarse se detiene apenas pasado su encuadre (H4, H13).
           limiteCamara={enTerritorio && cajaTerritorio && (ciudadAbierta || ciudadEnfocada) ? { caja: cajaTerritorio } : limites.pais[0] ? { caja: limites.pais[0].caja } : null}
           controles={adentro ? <SelectorCapaDentro capa={vista.capa} onCapa={setCapaDentro} /> : enAtlas && ciudadEnfocada ? <SelectorCapaDistritos capa={capaDistritos} onCapa={setCapaDistritos} /> : !enAtlas && nacional.nivel?.nivel !== "nacional" && conSelectorDeCapa(nav.seccion as SeccionLienzo) ? <SelectorCapa capa={capaMapa} onCapa={setCapaMapa} /> : undefined}
-          encuadreObjetivo={!estado ? null : enTerritorio && vista.contorno ? (vista.cajaVia ? { caja: vista.cajaVia, pad: 0.18, clave: `territorio:via:${viaEncuadrada}`, animar: true } : { caja: vista.contorno.caja, pad: 0.06, clave: `territorio:distrito:${vista.contorno.ubigeo}`, animar: true }) : enTerritorio && cajaTerritorio ? { caja: cajaTerritorio, pad: enAtlas ? 0.04 : 0.08, tapadoAbajo: enAtlas ? 0.07 : 0, clave: `territorio:${ciudadAbierta ?? `pe:${departamentoEnfocado ?? ""}:${ciudadEnfocada ?? ""}`}:${(ciudadAbierta || ciudadEnfocada) && regionesCargando.length ? "silueta" : "distritos"}`, animar: true } : cajaEnfocada ? { caja: cajaEnfocada, pad: 2.2, clave: `ump:${umpEnfocada}:${cajon ? "cajon" : "libre"}`, animar: true, tapadoAbajo: cajon ? 0.5 : 0 } : nacional.encuadre ? (cajon && nav.seccion === "seleccion" ? { ...nacional.encuadre, clave: `${nacional.encuadre.clave}:cajon`, tapadoAbajo: 0.5 } : nacional.encuadre) : (caja ? { caja, pad: 0.08, clave: `${nav.seccion}:${confirmados.join(",") || "lima"}:${contornosConfirmados}`, animar: false } : null)}
-          ficha={adentro && capaAdentro === "calles" && vista.sinCalles ? <AvisoSinCalles causa={vista.sinCalles} /> : nacional.ficha}
+          encuadreObjetivo={!estado ? null : enTerritorio && vista.contorno ? (vista.cajaVia ? { caja: vista.cajaVia, pad: 0.18, franjas: franjasDistrito(), clave: `territorio:via:${viaEncuadrada}`, animar: true } : { caja: vista.contorno.caja, pad: 0.06, franjas: franjasDistrito(), clave: `territorio:distrito:${vista.contorno.ubigeo}`, animar: true }) : enTerritorio && cajaTerritorio ? { caja: cajaTerritorio, pad: enAtlas ? 0.04 : 0.08, tapadoAbajo: enAtlas ? 0.07 : 0, clave: `territorio:${ciudadAbierta ?? `pe:${departamentoEnfocado ?? ""}:${ciudadEnfocada ?? ""}`}:${(ciudadAbierta || ciudadEnfocada) && regionesCargando.length ? "silueta" : "distritos"}`, animar: true } : cajaEnfocada ? { caja: cajaEnfocada, pad: 2.2, clave: `ump:${umpEnfocada}:${cajon ? "cajon" : "libre"}`, animar: true, tapadoAbajo: cajon ? 0.5 : 0 } : nacional.encuadre ? (cajon && nav.seccion === "seleccion" ? { ...nacional.encuadre, clave: `${nacional.encuadre.clave}:cajon`, tapadoAbajo: 0.5 } : nacional.encuadre) : (caja ? { caja, pad: 0.08, clave: `${nav.seccion}:${confirmados.join(",") || "lima"}:${contornosConfirmados}`, animar: false } : null)}
+          ficha={adentro && capaAdentro === "calles" && vista.sinCalles ? null : nacional.ficha}
           dibujarFondo={dibujarFondo}
           dibujarMundo={dibujarMundo}
           dibujarPantalla={dibujarPantalla}

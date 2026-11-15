@@ -10,6 +10,7 @@ import { IccPanel } from "../../muestra/IccPanel";
 import { MargenCurva } from "../../muestra/MargenCurva";
 import type { ResultadoTamano } from "../../muestra/motorTamano";
 import { pasosDelN } from "../../muestra/pasosDelN";
+import { frasesDeff, origenDelDeff } from "../../muestra/formatoMargen";
 import { CampoN } from "./CampoN";
 import { SelectorK } from "./SelectorK";
 import { intervaloP50, nEfectivo } from "./tamanoN";
@@ -43,6 +44,7 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
   ].filter(([, n], i, a) => Number(n) > 0 && a.findIndex((x) => x[1] === n) === i) as Array<[string, number]>;
   const ed = bloqueado || guardando;
   const intervalo = intervaloP50(r.margenTotal);
+  const deff = origenDelDeff(s, ruta);
 
   return (
     <div className="hr-ajustes-grupo-cuerpo">
@@ -67,15 +69,15 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
           <div><dt>Encuestas</dt><dd>{fmt(r.nUsado)}</dd></div>
           <div><dt>Rutas de {ruta}</dt><dd>{r.multiploDeRuta ? fmt(r.nUsado / ruta) : <small>N no múltiplo de {ruta}</small>}</dd></div>
           <div><dt>Intervalo, p 50 %</dt><dd>{intervalo ? `${formatoDecimal(intervalo[0], 1)} a ${formatoDecimal(intervalo[1], 1)} %` : "—"}</dd></div>
-          <div><dt>Tamaño efectivo</dt><dd>{fmt(nEfectivo(r.nUsado, s.design_effect))} <small>DEFF {formatoDecimal(s.design_effect, 2)}</small></dd></div>
+          <div><dt>Tamaño efectivo</dt><dd>{fmt(nEfectivo(r.nUsado, s.design_effect))} <small data-supuesto={deff.supuesto || undefined}>{frasesDeff(deff, ruta)}</small></dd></div>
         </dl>
 
         <section className="hr-ajustes-bloque" aria-label="Margen de error">
           <h4>Margen de error</h4>
           <Opciones etiqueta="Confianza" valor={s.confidence_level} deshabilitado={ed} opciones={[[0.9, "90 %"], [0.95, "95 %"], [0.99, "99 %"]] as const} onCambio={(v) => cambiarS({ confidence_level: v })} />
           <div className="hr-muestra-dos">
-            <Numero etiqueta="Margen total" sufijo="%" valor={Math.round(s.margin_total * 1000) / 10} min={0.1} max={50} paso={0.5} deshabilitado={ed} onCambio={(v) => cambiarS({ margin_total: Math.min(0.5, Math.max(0.001, v / 100)) })} />
-            <Numero etiqueta="Margen por distrito" sufijo="%" valor={Math.round(s.margin_district * 1000) / 10} min={0.1} max={80} paso={0.5} deshabilitado={ed} onCambio={(v) => cambiarS({ margin_district: Math.min(0.8, Math.max(0.001, v / 100)) })} />
+            <Numero etiqueta="Margen total" sufijo="pp" valor={Math.round(s.margin_total * 1000) / 10} min={0.1} max={50} paso={0.5} deshabilitado={ed} onCambio={(v) => cambiarS({ margin_total: Math.min(0.5, Math.max(0.001, v / 100)) })} />
+            <Numero etiqueta="Margen por distrito" sufijo="pp" valor={Math.round(s.margin_district * 1000) / 10} min={0.1} max={80} paso={0.5} deshabilitado={ed} onCambio={(v) => cambiarS({ margin_district: Math.min(0.8, Math.max(0.001, v / 100)) })} />
           </div>
           <div className="hr-muestra-dos">
             <Atajos valores={[3, 4, 5]} actual={s.margin_total} deshabilitado={ed} etiqueta="Margen total" onElegir={(v) => cambiarS({ margin_total: v })} />

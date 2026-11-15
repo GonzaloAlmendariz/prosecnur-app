@@ -3,6 +3,7 @@ import { PulsoTable, type PulsoTableColumna } from "../../../../components/Pulso
 import { nombreDistrito } from "../nombres";
 import { useLienzoHojasRuta } from "../store";
 import { conAjuste, deffAcotado, margenDesdePct, normalizarAjustes } from "./mapaDeAjustes";
+import { formatoMargen } from "./formatoMargen";
 import "./ajustesPorDistrito.css";
 
 import { formatoDecimal } from "../../../../lib/formatoNumero";
@@ -25,7 +26,7 @@ export function AjustesPorDistrito({ config, filas, bloqueado }: { config: Hojas
     { id: "distrito", encabezado: "Distrito", ancho: 150, celda: (f) => nombreDistrito(f.distrito) },
     {
       id: "margen",
-      encabezado: "Margen (±%)",
+      encabezado: "Margen (pp)",
       ancho: 96,
       tipo: "cifra",
       celda: (f) => (
@@ -72,8 +73,8 @@ export function AjustesPorDistrito({ config, filas, bloqueado }: { config: Hojas
         Ajustes por distrito{ajustados ? ` (${ajustados})` : ""} <small>(opcional)</small>
       </summary>
       <p className="hr-mapa-nota">
-        Si un distrito necesita menor margen o tiene otro diseño de campo, ajústalo aquí. En blanco vale el general: ±
-        {formatoDecimal(s.margin_district * 100, 1)} % y DEFF {formatoDecimal(s.design_effect, 2)}.
+        Si un distrito necesita menor margen o tiene otro diseño de campo, ajústalo aquí. En blanco vale el general:{" "}
+        {formatoMargen(s.margin_district)} y DEFF {formatoDecimal(s.design_effect, 2)}.
       </p>
       <PulsoTable
         columnas={columnas}

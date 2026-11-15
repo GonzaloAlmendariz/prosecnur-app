@@ -117,7 +117,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
     <section id={ANCLA_MARCO} className="hr-muestra-grupo" aria-label="Marco elegible">
       <h3>Marco elegible</h3>
       {/* B38: cada cifra dice sobre qué base se cuenta; todas salen de la vista previa del motor (por distrito). */}
-      <div className="hr-mapa-cifras hr-me-cifras">
+      <div className="hr-mapa-cifras hr-me-cifras" data-qa-geometry-group="hojas-ruta/cifras-marco" data-qa-geometry-contract="equal">
         <div><small>Elegibles</small><strong>{vista ? fmt(sumar("manzanas", "elegible")) : "—"}</strong><span>{vista ? `de ${fmt(sumar("manzanas", "total"))} manzanas` : ""}</span></div>
         <div><small>Fuera</small><strong>{vista ? fmt(sumar("manzanas", "total") - sumar("manzanas", "elegible")) : "—"}</strong><span>{vista ? motivosFuera : "manzanas"}</span></div>
         <div><small>Viviendas</small><strong>{vista && sumar("viviendas", "total") ? pct(sumar("viviendas", "elegible") / sumar("viviendas", "total")) : "—"}</strong><span>en manzanas elegibles</span></div>

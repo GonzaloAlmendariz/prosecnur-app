@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparVias, cajaDentroDelDistrito, CUERPO_MINIMO, encadenarLineas, recortarAlDistrito, anchoVia, derecho, ESCALA_JIRONES, longitudLegible, nombreVia, rangoVisible, sePisan, tramosRectos, ubicarRotulosCalles, type CandidatoCalle, type Punto } from "./calles";
+import { agruparVias, cajaDentroDelDistrito, CUERPO_MINIMO, encadenarLineas, fraccionesDentro, recortarAlDistrito, anchoVia, derecho, ESCALA_JIRONES, longitudLegible, nombreVia, rangoVisible, sePisan, tramosRectos, ubicarRotulosCalles, type CandidatoCalle, type Punto } from "./calles";
 
 const via = (nombre: string, rango: 1 | 2 | 3, longitudM: number, caja: [number, number, number, number] = [0, 0, 1, 1]) => ({ nombre, rango, longitudM, caja });
 
@@ -194,6 +194,25 @@ describe("rótulos de calles a lo largo de la vía, sin choques (Z3)", () => {
     expect(cadenas.map((c) => c.length).sort()).toEqual([2, 4]);
     const larga = cadenas.find((c) => c.length === 4)!;
     expect([larga[0][0], larga[larga.length - 1][0]].sort((a, b) => a - b)).toEqual([0, 30]);
+  });
+
+  it("las vías del distrito abierto se rotulan antes que las de los vecinos, aunque la vecina tenga más rango (Z15 b)", () => {
+    const vecina = { ...recta("AV. TUPAC AMARU", 3, 19000, [400, 60], [400, 540]), dentro: 0 };
+    const propia = { ...recta("AV. UNIVERSITARIA", 2, 5000, [100, 300], [700, 300]), dentro: 1 };
+    expect(ubicarRotulosCalles([vecina, propia], medir, opciones).map((x) => x.clave)).toEqual(["AV. UNIVERSITARIA"]);
+    // Si la vecina cabe en otro lugar, se rotula marcada como ajena (se pinta atenuada).
+    const lejos = { ...recta("AV. REVOLUCION", 2, 9000, [100, 100], [700, 100]), dentro: 0 };
+    const r = ubicarRotulosCalles([lejos, propia], medir, opciones);
+    expect(r.map((x) => [x.clave, x.ajena ?? false])).toEqual([["AV. UNIVERSITARIA", false], ["AV. REVOLUCION", true]]);
+    // Una vía de borde, con la mitad de su trazo en pantalla dentro, cuenta como propia.
+    const borde = [{ ...recta("AV. BORDE", 3, 9000, [400, 60], [400, 300]), dentro: 1 }, { ...recta("AV. BORDE", 3, 9000, [400, 300], [400, 540]), dentro: 0 }];
+    expect(ubicarRotulosCalles([...borde, propia], medir, opciones)[0].clave).toBe("AV. BORDE");
+  });
+
+  it("la fracción de cada tramo dentro del distrito sale del punto medio de sus segmentos", () => {
+    const tramo = { anillos: [[0, 0, 10, 0, 30, 0]] };
+    const f = fraccionesDentro([tramo], (x) => x < 10);
+    expect(f.get(tramo)).toBeCloseTo(1 / 3);
   });
 
   it("respeta las franjas reservadas de arriba y abajo y las cajas ya ocupadas", () => {

@@ -1,4 +1,5 @@
 import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
+import { formatoMargen } from "./formatoMargen";
 /**
  * P7 de la paridad con la página clásica: «¿De dónde sale este N?» paso a paso, con los supuestos
  * del estudio. Usa las mismas fórmulas que `motorTamano.ts` (espejo del engine de R) para el N total;
@@ -59,7 +60,7 @@ export function pasosDelN(s: SupuestosN): { pasos: Paso[]; n: number } {
     pasos.push({
       titulo: "Garantía por distrito",
       formula: "máx(N total, Σ mínimos por distrito)",
-      cuenta: `para ±${num(s.margenDistrito * 100)} % en cada distrito hacen falta ${ent(s.sumaMinimos)}: manda la garantía`,
+      cuenta: `para ${formatoMargen(s.margenDistrito, Math.abs(s.margenDistrito * 100 - Math.round(s.margenDistrito * 100)) < 1e-9 ? 0 : 1)} en cada distrito hacen falta ${ent(s.sumaMinimos)}: manda la garantía`,
       manda: true,
     });
   }

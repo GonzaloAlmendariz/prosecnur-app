@@ -36,7 +36,7 @@ export function FichaManzana({ manzana, distrito, enMuestra, minimo, onCerrar }:
         derecha={<PulsoButton variant="icon" size="sm" aria-label="Cerrar la ficha" onClick={onCerrar}><X size={14} /></PulsoButton>}
       />
       <div className="hr-mapa-ins-cuerpo">
-        <div className="hr-mapa-cifras">
+        <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-manzana" data-qa-geometry-contract="equal">
           <div><small>Viviendas</small><strong data-tono={manzana.viviendas === 0 ? "error" : undefined}>{fmt(manzana.viviendas)}</strong></div>
           <div><small>NSE</small><strong>{nse}</strong></div>
         </div>

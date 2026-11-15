@@ -244,7 +244,7 @@ export function PoblacionInspector({ config, rangosConfig, matriz, poblacionDist
       <InspectorCabecera icono={Users} sobre="Población" titulo="Población objetivo" />
       <div className="hr-mapa-ins-cuerpo">
         <h3 className="hr-mapa-subtitulo">Resultado</h3>
-        <div className="hr-mapa-cifras">
+        <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-poblacion" data-qa-geometry-contract="equal">
           <div><small>Objetivo</small><strong>{matriz.vigente ? `${formatoDecimal(matriz.total / 1e6, 2)} M` : "—"}</strong></div>
           <div title="Parte de la población de los distritos elegidos que entra en los rangos de edad"><small>Del total</small><strong>{matriz.vigente ? pct(matriz.total, poblacionDistritos) : "—"}</strong></div>
           <div><small>Celdas</small><strong>{config.territorios.length * rangos.length * (sexo ? 2 : 1)}</strong></div>

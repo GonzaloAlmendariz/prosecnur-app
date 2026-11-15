@@ -68,12 +68,12 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
           {(o) => <span>{o[0] === "revisar" ? `${o[1]}, ${fmt(observadas)}` : `${o[1]}, ${fmt(total)}`}</span>}
         </GlidingRadioGroup>
       </div>
-      <div className="hr-mapa-catalogo" ref={catalogo}>
+      <div className="hr-mapa-catalogo" ref={catalogo} data-qa-geometry-group="hojas-ruta/rutas-por-distrito" data-qa-geometry-contract="intrinsic">
         {/* Con varias ciudades, sus distritos van bajo la cabecera de la ciudad (diseño nacional, 10 nov 2026). */}
         {gruposPorCiudad(grupos, (g) => g.ubigeo, confirmados).flatMap((c, _, todas) => [
           todas.length > 1 ? <CabeceraCiudad key={`ciudad-${c.codigo}`} como="div" nombre={c.nombre} resumen={`${fmt(c.items.reduce((a, g) => a + g.filas.length, 0))} rutas`} /> : null,
           ...c.items.map((g) => (
-          <section key={g.ubigeo} aria-label={nombreDistrito(g.distrito)}>
+          <section key={g.ubigeo} aria-label={nombreDistrito(g.distrito)} data-qa-geometry-member="">
             <h3>
               <span className="hr-sel-grupo-nombre">
                 <i style={{ background: tonoCss(confirmados.indexOf(g.ubigeo)) }} aria-hidden="true" />
@@ -81,7 +81,7 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
               </span>
               <span>{fmt(g.filas.length)}</span>
             </h3>
-            <ul className="hr-sel-rutas">
+            <ul className="hr-sel-rutas" data-qa-geometry-group={`hojas-ruta/rutas-${g.ubigeo}`} data-qa-geometry-contract="equal">
               {g.filas.map((f) => (
                 <li key={f.id}>
                   <button
@@ -167,7 +167,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
         />
         <div className="hr-mapa-ins-cuerpo">
           <EstadoChip label={ETIQUETA[estado]} tone={estado === "error" ? "danger" : estado === "aviso" ? "warn" : estado === "info" ? "info" : "success"} />
-          <div className="hr-mapa-cifras">
+          <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-ruta" data-qa-geometry-contract="equal">
             <div><small>Viviendas</small><strong data-tono={titular.viviendas === 0 ? "error" : titular.viviendas <= titular.entrevistas ? "aviso" : undefined}>{fmt(titular.viviendas)}</strong></div>
             <div><small>Entrevistas</small><strong>{fmt(titular.entrevistas)}</strong></div>
             {/* F30: con salto 1 la ficha impresa dice «deshabilitada» (se visita cada vivienda); el inspector habla igual. */}
@@ -252,7 +252,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
     <>
       <InspectorCabecera icono={ListChecks} sobre="Selección" titulo="Revisión contra el marco" />
       <div className="hr-mapa-ins-cuerpo">
-        <div className="hr-mapa-cifras">
+        <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-revision" data-qa-geometry-contract="equal">
           <div><small>Titulares</small><strong>{fmt(totales.titulares)}</strong></div>
           <div><small>Reemplazos</small><strong>{fmt(totales.reemplazos)}</strong></div>
           {/* F14/F15: un solo número, el mismo de la barra y la lista (rutas); el de UMP va como desglose. */}
@@ -264,7 +264,8 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
           <p className="hr-mapa-nota">{fmt(rutasPorRevisar)} rutas con su titular o algún reemplazo observado: {fmt(revision.porRevisar)} UMP en total.</p>
         ) : null}
         {revision.grupos.length ? (
-          revision.grupos.map((g, i) => (
+          <div className="hr-sel-grupos" data-qa-geometry-group="hojas-ruta/revision-avisos" data-qa-geometry-contract="intrinsic">
+          {revision.grupos.map((g, i) => (
             <article key={g.tipo} className="hr-sel-grupo" data-estado={g.tono}>
               <strong>{g.titulo}</strong>
               <small>{g.detalle}</small>
@@ -279,7 +280,8 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
                 {g.umps.length > 12 ? <span className="hr-mapa-nota">y {g.umps.length - 12} más</span> : null}
               </div>
             </article>
-          ))
+          ))}
+          </div>
         ) : totales.titulares ? (
           <p className="hr-mapa-nota">Ninguna observación: cada ruta tiene viviendas suficientes en el marco.</p>
         ) : null}

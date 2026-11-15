@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { agruparVias } from "../lienzo/calles";
 import { capaDentroVigente, causaSinCalles, TEXTO_SIN_CALLES } from "./capaDentro";
 import { decidirAlcance } from "./useVistaDistrito";
+import { leyendaCalles } from "./SelectorCapaDentro";
 import { VIAS_A_LA_VISTA, ViasPrincipales } from "./ViasPrincipales";
 
 // Miraflores (Lima) y Cayma (Arequipa): ubigeos reales del registro de ciudades.
@@ -46,6 +47,13 @@ describe("capa y vacío de la vista de distrito (Z3, Z5)", () => {
     expect(causaSinCalles(MIRAFLORES, 0)).toBe("sin-vias");
     expect(causaSinCalles(MIRAFLORES, 12)).toBeNull();
     expect(causaSinCalles(MIRAFLORES, null)).toBeNull();
+  });
+
+  it("sin calles, la causa se dice una sola vez, en el vacío de Vías principales y no en la leyenda (Z15 c)", () => {
+    expect(leyendaCalles("fuera-de-cobertura")).toBeNull();
+    expect(renderToStaticMarkup(<>{leyendaCalles(null)}</>)).toContain("Avenida");
+    const html = renderToStaticMarkup(<ViasPrincipales grupos={[]} sinCalles="fuera-de-cobertura" resaltada={null} encuadrada={null} onResaltar={() => {}} onEncuadrar={() => {}} />);
+    expect(html.split(TEXTO_SIN_CALLES["fuera-de-cobertura"]).length - 1).toBe(1);
   });
 });
 

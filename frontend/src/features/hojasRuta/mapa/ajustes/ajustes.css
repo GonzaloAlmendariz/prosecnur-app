@@ -37,6 +37,9 @@
 .hr-ajustes-vista div { display: flex; flex-direction: column; }
 .hr-ajustes-vista dt { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); }
 .hr-ajustes-vista dd { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 700; color: var(--pulso-text); font-variant-numeric: tabular-nums; }
+.hr-ajustes-vista dd small { font-weight: 500; color: var(--pulso-text-soft); }
+/* Z11: un DEFF supuesto (sin declarar) se lee en el tono de aviso, en el pie y junto al tamaño efectivo. */
+.hr-ajustes-vista [data-supuesto] dd small, .hr-ajustes-formula dd small[data-supuesto] { color: var(--pulso-warn-fg); }
 
 @media (max-width: 1100px) {
   .hr-ajustes-medio { grid-template-columns: 210px minmax(0, 1fr); }
@@ -91,7 +94,7 @@
 .hr-selector-k-otro { width: 64px; height: 30px; padding: 0 8px; border: 1px solid var(--pulso-module-routes); border-radius: 8px; font: inherit; font-variant-numeric: tabular-nums; }
 .hr-ajustes-formula { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; padding: 11px 12px; border-radius: 10px; background: var(--pulso-surface-2); }
 .hr-ajustes-formula div { display: flex; flex-direction: column; gap: 1px; }
-.hr-ajustes-formula dt { font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.hr-ajustes-formula dt { font-size: var(--pulso-type-caption-size); font-weight: 500; color: var(--pulso-text-soft); }
 .hr-ajustes-formula dd { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 700; color: var(--pulso-text); font-variant-numeric: tabular-nums; }
 .hr-ajustes-formula dd small { font-weight: 500; color: var(--pulso-text-soft); }
 .hr-margen-curva-caja { display: flex; flex-direction: column; gap: 4px; max-width: 360px; }

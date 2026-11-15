@@ -201,7 +201,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
         ) : (
           <>
             <h3 className="hr-mapa-subtitulo">Lo elegido</h3>
-            <div className="hr-mapa-cifras">
+            <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-territorio" data-qa-geometry-contract="equal">
               <div><small>Población</small><strong>{enMiles(suma("poblacion"))}</strong></div>
               <div><small>Viviendas</small><strong>{enMiles(suma("viviendas"))}</strong></div>
               <div><small>Manzanas</small><strong>{fmt(suma("manzanas"))}</strong></div>

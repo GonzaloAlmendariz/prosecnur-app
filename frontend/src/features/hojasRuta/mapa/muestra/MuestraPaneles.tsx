@@ -66,7 +66,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
           <span>
             {fmt(Math.floor(r.nUsado / ruta))} rutas de {ruta}, {razon}
           </span>
-          <div className="hr-mapa-cifras">
+          <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-muestra" data-qa-geometry-contract="equal">
             <div><small>Margen total</small><strong data-aviso={r.margenTotal != null && r.margenTotal > s.margin_total + 1e-9 || undefined}>{pct(r.margenTotal)}</strong></div>
             <div><small>Peor distrito</small><strong data-aviso={excedidos > 0 || undefined}>{pct(peor)}</strong></div>
             <div><small>Contactos</small><strong>{fmt(r.contactos)}</strong></div>
@@ -155,7 +155,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado }: Estructur
           <h2>Reparto por distrito</h2>
           <small>{fmt(r.filas.length)} distrito{r.filas.length === 1 ? "" : "s"}</small>
         </div>
-        <div className="hr-mapa-cifras">
+        <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-reparto" data-qa-geometry-contract="equal">
           <div><small>Entrevistas</small><strong>{fmt(r.nUsado)}</strong></div>
           <div><small>Rutas</small><strong>{ruta > 0 ? fmt(Math.floor(r.nUsado / ruta)) : "—"}</strong></div>
           <div><small>Peor margen</small><strong>{pct(peor)}</strong></div>
@@ -178,12 +178,12 @@ export function MuestraEstructura({ config, resultado: r, bloqueado }: Estructur
         ) : null}
       </div>
       {!r.filas.length ? <EstadoVacio icono={<Inbox size={16} />} titulo="Sin distritos confirmados" descripcion="Elígelos en Territorio y calcula la población para repartir la muestra." /> : null}
-      <ul className="hr-muestra-reparto">
+      <ul className="hr-muestra-reparto" data-qa-geometry-group="hojas-ruta/reparto-distritos" data-qa-geometry-contract="intrinsic">
         {/* Con varias ciudades, cada una con su cabecera y su subtotal (diseño nacional, 10 nov 2026). */}
         {gruposPorCiudad(r.filas, (f) => f.ubigeo, config.territorios).flatMap((g, _, todos) => [
           todos.length > 1 ? <CabeceraCiudad key={`ciudad-${g.codigo}`} nombre={g.nombre} resumen={`${g.items.length} distrito${g.items.length === 1 ? "" : "s"}, ${fmt(g.items.reduce((a, f) => a + f.nUsado, 0))} entrevistas`} /> : null,
           ...g.items.map((f) => (
-          <li key={f.ubigeo}>
+          <li key={f.ubigeo} data-qa-geometry-member="">
             <div className="hr-muestra-rep-cab">
               <strong className="hr-muestra-rep-nombre">
                 <i style={{ background: tonoCss(config.territorios.indexOf(f.ubigeo)) }} aria-hidden="true" />

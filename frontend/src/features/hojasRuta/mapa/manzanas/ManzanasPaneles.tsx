@@ -149,7 +149,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
         ) : null}
         {muestra ? (
           <section className="hr-muestra-resultado" aria-label="Sorteo vigente">
-            <div className="hr-mapa-cifras">
+            <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-sorteo" data-qa-geometry-contract="equal">
               <div><small>Titulares</small><strong>{fmt(muestra.n_blocks)}</strong></div>
               <div><small>Reemplazos</small><strong>{fmt(muestra.n_replacement_blocks ?? 0)}</strong></div>
               <div><small>Entrevistas</small><strong>{fmt(muestra.total_entrevistas)}</strong></div>
@@ -267,11 +267,11 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
       </div>
       <div className="hr-mapa-ins-cuerpo">
         {filas.length ? (
-          <ul className="hr-sorteo-distritos">
+          <ul className="hr-sorteo-distritos" data-qa-geometry-group="hojas-ruta/sorteo-distritos" data-qa-geometry-contract="intrinsic">
             {gruposPorCiudad(filas, ([u]) => u, territorios).flatMap((g, _, todos) => [
               todos.length > 1 ? <CabeceraCiudad key={`ciudad-${g.codigo}`} nombre={g.nombre} resumen={`${g.items.length} distrito${g.items.length === 1 ? "" : "s"}, ${fmt(g.items.reduce((a, [, f]) => a + f.titulares, 0))} UMP`} /> : null,
               ...g.items.map(([u, f]) => (
-              <li key={u}>
+              <li key={u} data-qa-geometry-member="">
                 {/* B40: el punto lleva el tono del distrito en el mapa (orden de confirmación, como en B9). */}
                 <i style={{ background: tonoCss(territorios.indexOf(u)) }} aria-hidden="true" />
                 <span className="hr-sorteo-dist-copia">

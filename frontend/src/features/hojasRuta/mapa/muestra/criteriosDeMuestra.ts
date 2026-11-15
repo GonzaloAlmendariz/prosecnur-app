@@ -1,4 +1,5 @@
 import { formatoDecimal } from "../../../../lib/formatoNumero";
+import { formatoMargen } from "./formatoMargen";
 /**
  * P7 de la paridad con la página clásica: la recomendación de DEFF según la concentración por manzana
  * («Lectura de Prosecnur») y la guía rápida de decisión (semáforos por supuesto). Los umbrales y los
@@ -24,7 +25,7 @@ export function consejosDeMuestra(s: { margenTotal: number; p: number; deff: num
     {
       id: "margen",
       etiqueta: "Margen total",
-      valor: `± ${pct(s.margenTotal)}`,
+      valor: formatoMargen(s.margenTotal),
       tono: s.margenTotal <= 0.05 ? "ok" : s.margenTotal <= 0.08 ? "aviso" : "error",
       texto: s.margenTotal <= 0.05 ? "Buen estándar para reportar el estudio completo." : s.margenTotal <= 0.08 ? "Útil para lectura exploratoria; evita conclusiones muy finas." : "Estudio total amplio. Sube el N si necesitas comparar diferencias pequeñas.",
     },

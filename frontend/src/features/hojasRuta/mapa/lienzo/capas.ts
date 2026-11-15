@@ -237,6 +237,8 @@ export function elegirRotulos(
   desplazar = false,
   /** Franja vertical donde un rótulo corrido puede quedar (fuera de la miga y del pie). */
   limites: { arriba: number; abajo: number } = { arriba: -Infinity, abajo: Infinity },
+  /** Z9: también el rótulo en su sitio respeta el borde de abajo (los controles flotantes); si no cabe, se corre. */
+  estrictoAbajo = false,
 ): (CandidatoRotulo & { dy: number })[] {
   const puestos: (CandidatoRotulo & { dy: number })[] = [];
   const choca = (c: CandidatoRotulo, dy: number) =>
@@ -245,7 +247,7 @@ export function elegirRotulos(
     // Con pocos rótulos (cada uno es un distrito del estudio) ninguno se pierde: se
     // corre arriba o abajo y el dibujo lo une a su punto con una guía (B10).
     const pasos = desplazar ? [0, 1, -1, 2, -2, 3, -3, 4, -4] : [0];
-    const cabe = (d: number) => d === 0 || (c.y + d - c.h / 2 >= limites.arriba && c.y + d + c.h / 2 <= limites.abajo);
+    const cabe = (d: number) => (d === 0 && (!estrictoAbajo || c.y + c.h / 2 <= limites.abajo)) || (c.y + d - c.h / 2 >= limites.arriba && c.y + d + c.h / 2 <= limites.abajo);
     const dy = pasos.map((k) => k * (c.h + margen * 2)).find((d) => cabe(d) && !choca(c, d));
     if (dy !== undefined) puestos.push({ ...c, dy });
   }
@@ -357,7 +359,7 @@ export function dibujarNombresFuera(ctx: CanvasRenderingContext2D, u: UtilLienzo
       const [x, y] = u.aPantalla(n.x, n.y);
       return { clave: n.clave, nombre: n.nombre, x, y, w: ctx.measureText(n.nombre).width + 6, h: 14 };
     })
-    .filter((m) => m.x > 30 && m.y > 60 && m.x < u.tamano.w - 30 && m.y < u.tamano.h - 50);
+    .filter((m) => m.x > 30 && m.y > 60 && m.x < u.tamano.w - 30 && m.y + m.h / 2 < Math.min(u.tamano.h - 50, u.libreAbajo ?? Infinity));
   const libres = new Set(elegirRotulos(sinPisarFichas(medidos, ocupadas), 6, false).map((c) => c.clave));
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -391,8 +393,11 @@ export function dibujarRotulosDistrito(ctx: CanvasRenderingContext2D, u: UtilLie
     const [x, y] = u.aPantalla(r.x, r.y);
     return { r, x, y, w: Math.max(w1, w2) + 24, h: compactos || !r.detalle ? 22 : 38 };
   });
-  const dentro = medidos.filter((m) => m.x > 20 && m.y > 16 && m.x < u.tamano.w - 20 && m.y < u.tamano.h - 16);
-  const limites = { arriba: 52, abajo: u.tamano.h - 52 };
+  // Z9: abajo manda el borde libre (la escala, el zoom y la leyenda, que suben con el cajón abierto). Un distrito con su
+  // punto bajo esos controles no lleva ficha: quedaría encima de ellos.
+  const abajo = u.libreAbajo ?? u.tamano.h - 52;
+  const dentro = medidos.filter((m) => m.x > 20 && m.y > 16 && m.x < u.tamano.w - 20 && m.y < Math.min(u.tamano.h - 16, abajo));
+  const limites = { arriba: 52, abajo };
   const candidatos = dentro.map((m) => ({ clave: m.r.ubigeo, x: m.x, y: m.y, w: m.w, h: m.h }));
   // Con pocas fichas apiñadas, van a los costados con su guía (rotulosAlCostado); si no, como siempre.
   const alCostado = compactos ? null : rotulosAlCostado(candidatos, u.tamano.w, limites);
@@ -400,7 +405,7 @@ export function dibujarRotulosDistrito(ctx: CanvasRenderingContext2D, u: UtilLie
   if (alCostado) {
     for (const f of alCostado) puestos.set(f.clave, { x: f.cx, y: f.cy, guia: [f.lado === "izq" ? f.cx + f.w / 2 : f.cx - f.w / 2, f.cy] });
   } else {
-    for (const c of elegirRotulos(candidatos, 4, !compactos, limites)) puestos.set(c.clave, { x: c.x, y: c.y + c.dy, guia: c.dy ? [c.x, c.dy > 0 ? c.y + c.dy - c.h / 2 : c.y + c.dy + c.h / 2] : null });
+    for (const c of elegirRotulos(candidatos, 4, !compactos, limites, true)) puestos.set(c.clave, { x: c.x, y: c.y + c.dy, guia: c.dy ? [c.x, c.dy > 0 ? c.y + c.dy - c.h / 2 : c.y + c.dy + c.h / 2] : null });
   }
   for (const m of dentro) {
     const puesto = puestos.get(m.r.ubigeo);

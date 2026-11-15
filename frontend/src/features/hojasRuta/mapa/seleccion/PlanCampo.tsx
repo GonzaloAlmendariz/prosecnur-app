@@ -85,7 +85,7 @@ export function PlanCampo({ guardados, deshabilitado, onGuardar, conCostos = tru
       {error ? <p className="hr-mapa-aviso">{error}</p> : null}
       {plan ? (
         <>
-          <div className="hr-mapa-cifras">
+          <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-plan" data-qa-geometry-contract="equal">
             <div><small>Jornadas</small><strong>{fmt(plan.resumen.jornadas)}</strong></div>
             <div><small>Días</small><strong>{fmt(plan.resumen.dias)}</strong></div>
             {conCostos ? <div><small>Costo</small><strong>{plan.supuestos.moneda} {fmt(plan.resumen.costo)}</strong></div> : <div><small>Encuestadores</small><strong>{fmt(plan.supuestos.encuestadores)}</strong></div>}

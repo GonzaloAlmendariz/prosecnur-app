@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useDistrito } from "../../../../lib/navegacion/useDistrito";
-import { agruparVias, cajaDentroDelDistrito, claveDeVia, recortarAlDistrito, type GrupoVias } from "../lienzo/calles";
+import { agruparVias, cajaDentroDelDistrito, claveDeVia, fraccionesDentro, recortarAlDistrito, type GrupoVias } from "../lienzo/calles";
+import type { PiezaVia } from "../lienzo/piezas";
 import { distritoEnPunto } from "./puntoEnDistrito";
 import type { ContornoDistrito } from "../lienzo/capas";
 import type { Caja } from "../lienzo/camara";
@@ -53,6 +54,8 @@ export type VistaDistrito = {
   capa: CapaDentro;
   grupos: GrupoVias[] | null;
   longitudPorClave: ReadonlyMap<string, number>;
+  /** Qué fracción de cada tramo cae dentro del distrito: los rótulos de sus vías van antes que los de los vecinos. */
+  fracciones: ReadonlyMap<PiezaVia, number> | undefined;
   sinCalles: SinCalles | null;
   /** La caja de la vía encuadrada desde la lista, si hay una: sólo lo que recorre dentro del distrito. */
   cajaVia: Caja | null;
@@ -98,6 +101,7 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
   const vias = geo.piezas?.vias ?? null;
   // La lista es del distrito: la geometría trae también ejes de los vecinos (su caja ampliada), que sólo se dibujan.
   const grupos = useMemo(() => (vias && contorno ? agruparVias(recortarAlDistrito(vias, (x, y) => distritoEnPunto([contorno], x, y) !== null)) : null), [vias, contorno]);
+  const fracciones = useMemo(() => (vias && contorno ? fraccionesDentro(vias, (x, y) => distritoEnPunto([contorno], x, y) !== null) : undefined), [vias, contorno]);
   const longitudPorClave = useMemo(() => new Map((grupos ?? []).flatMap((g) => g.vias.map((v) => [v.clave, v.longitudM] as const))), [grupos]);
   // El encuadre de una vía de la lista abarca lo que recorre dentro del distrito (lo mismo que mide la lista), no los
   // tramos de los vecinos que la geometría también trae.
@@ -129,6 +133,7 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
     capa: capaDentroVigente(capaDentro),
     grupos: contorno ? grupos : null,
     longitudPorClave,
+    fracciones,
     sinCalles: contorno && !geo.cargando ? causaSinCalles(contorno.ubigeo, geo.piezas ? geo.piezas.vias.length : null) : null,
     cajaVia,
     esperando: Boolean(distrito && (pendienteCiudad || (contorno ? geo.cargando : e.regionesCargando))),

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import type { HojasRutaTerritory, SelectedBlock } from "../../../../api/hojasRuta";
-import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
+import { formatoConteo } from "../../../../lib/formatoNumero";
+import { formatoMargen } from "../muestra/formatoMargen";
 import { useCiudad } from "../../../../lib/navegacion/useCiudad";
 import type { ContornoDistrito } from "../lienzo/capas";
 import type { EncuadreLienzo, UtilLienzo } from "../lienzo/LienzoMapa";
@@ -112,7 +113,7 @@ export function useVistaNacional(e: Entrada): VistaNacional {
     if (seccion === "poblacion" && objetivoPorUbigeo?.[t.ubigeo] !== undefined) linea = `${formatoConteo(objetivoPorUbigeo[t.ubigeo])} en la población objetivo`;
     if (seccion === "muestra") {
       const f = tamanoFilas?.find((x) => x.ubigeo === t.ubigeo);
-      if (f) linea = `${formatoConteo(f.nUsado)} entrevistas, ±${formatoDecimal((f.margen ?? 0) * 100, 1)} % de margen`;
+      if (f) linea = `${formatoConteo(f.nUsado)} entrevistas, ${formatoMargen(f.margen)} de margen`;
     }
     if ((seccion === "manzanas" || seccion === "seleccion") && titulares.length) {
       const n = titulares.filter((b) => b.ubigeo === t.ubigeo).length;

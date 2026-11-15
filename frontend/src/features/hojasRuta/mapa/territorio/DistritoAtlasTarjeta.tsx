@@ -43,7 +43,7 @@ export function DistritoAtlasTarjeta({ ciudad, distrito, cargandoManzanas, error
       <InspectorCabecera icono={MapPinned} sobre={ciudad} titulo={nombreDistrito(t.distrito)} />
       <div className="hr-mapa-ins-cuerpo">
         <div className="hr-atlas-tarjeta">
-          <dl className="hr-atlas-cifras">
+          <dl className="hr-atlas-cifras" data-qa-geometry-group="hojas-ruta/cifras-atlas" data-qa-geometry-contract="equal">
             <div><dt>Habitantes</dt><dd>{formatoConteo(t.poblacion)}</dd></div>
             <div><dt>Viviendas</dt><dd>{formatoConteo(t.viviendas)}</dd></div>
             <div><dt>Manzanas</dt><dd>{formatoConteo(t.manzanas)}</dd></div>

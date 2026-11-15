@@ -3,13 +3,15 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { HojasRutaIntegratedConfig } from "../../../../api/hojasRuta";
 import { Dialog } from "../../../../components/Dialog";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
+import { formatoConteo } from "../../../../lib/formatoNumero";
+import { formatoMargen, type OrigenDeff } from "../muestra/formatoMargen";
 import { Search, SlidersHorizontal } from "../../../../vendor/lucide-react";
 import { filtrarGrupos, GRUPOS_AJUSTES, resumenGrupo, type GrupoAjustesId } from "./gruposAjustes";
 import "./ajustes.css";
 
 /** La vista previa del pie: lo que el diseño vigente produce. */
-export type VistaPreviaDiseno = { n: number | null; rutas: number | null; distritos: number; margen: number | null };
+/** `deff`: el efecto de diseño con el que se calcula el margen y de dónde sale (Z11). */
+export type VistaPreviaDiseno = { n: number | null; rutas: number | null; distritos: number; margen: number | null; deff?: (OrigenDeff & { frase: string }) | null };
 
 
 type Props = {
@@ -65,7 +67,8 @@ export function AjustesDiseno({ abierto, grupo, config, fase, vista, onGrupo, on
           <div><dt>Encuestas</dt><dd>{n == null ? "—" : formatoConteo(n)}</dd></div>
           <div><dt>Rutas</dt><dd>{vista.rutas == null ? "—" : formatoConteo(vista.rutas)}</dd></div>
           <div><dt>Distritos</dt><dd>{formatoConteo(vista.distritos)}</dd></div>
-          <div><dt>Margen</dt><dd>{vista.margen == null ? "—" : `±${formatoDecimal(vista.margen * 100, 1)} pp`}</dd></div>
+          <div><dt>Margen</dt><dd>{formatoMargen(vista.margen)}</dd></div>
+          {vista.deff ? <div data-supuesto={vista.deff.supuesto || undefined} title={vista.deff.frase}><dt>DEFF</dt><dd>{vista.deff.valor} <small>{vista.deff.supuesto ? "supuesto" : vista.deff.origen}</small></dd></div> : null}
         </dl>
       }
       footer={

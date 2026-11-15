@@ -5,9 +5,11 @@
  * curva o el deslizador de abajo proponen el N de ese punto, redondeado a rutas completas; sin él sólo dibuja.
  */
 import type { MouseEvent } from "react";
+import { formatoMargen } from "./formatoMargen";
 
 const H = 128;
-const IZQ = 36;
+// 46: el eje dice "±12 pp" (Z11, antes "±12%") y con 36 se cortaba el signo.
+const IZQ = 46;
 const ABAJO = 18;
 const TOPE = 0.12;
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(n));
@@ -42,11 +44,11 @@ export function MargenCurva({ margenPara, nUsado, objetivo, porRuta, onElegirN, 
     onElegirN(alMultiplo(Math.min(x1, Math.max(x0, n)), porRuta));
   };
   const curva = (
-    <svg className="hr-margen-curva" data-interactiva={onElegirN ? "" : undefined} onClick={onElegirN ? alClic : undefined} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Margen total según N: con ${fmt(nUsado)} entrevistas, ±${((actual ?? 0) * 100).toFixed(1)} %`}>
+    <svg className="hr-margen-curva" data-interactiva={onElegirN ? "" : undefined} onClick={onElegirN ? alClic : undefined} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Margen total según N: con ${fmt(nUsado)} entrevistas, ${formatoMargen(actual)}`}>
       {[0.03, 0.06, 0.09, 0.12].map((m) => (
         <g key={m}>
           <line x1={IZQ} x2={W - 6} y1={my(m)} y2={my(m)} className="hr-margen-curva-guia" />
-          <text x={IZQ - 6} y={my(m) + 3} textAnchor="end">±{Math.round(m * 100)}%</text>
+          <text x={IZQ - 6} y={my(m) + 3} textAnchor="end">{formatoMargen(m, 0)}</text>
         </g>
       ))}
       <line x1={IZQ} x2={W - 6} y1={my(objetivo)} y2={my(objetivo)} className="hr-margen-curva-objetivo" />

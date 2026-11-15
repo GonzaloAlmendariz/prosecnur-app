@@ -1,13 +1,16 @@
 import type { HojasRutaSampleSizeConfig } from "../../../../api/hojasRuta";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { usaBase2025 } from "./desdeConfig";
+import { formatoMargen } from "./formatoMargen";
 import { ESTRATOS, estratoDe } from "./EstratoMuestral";
 
 /** Las líneas de resumen de los grupos plegables del inspector de Muestra: el valor vigente, sin prosa. */
+/** Un objetivo redondo (3 %) sin decimal; uno fraccionario (2.5 %) con el suyo. */
+const decimalesDe = (v: number) => (Math.abs(v * 100 - Math.round(v * 100)) < 1e-9 ? 0 : 1);
 const pctCorto = (v: number) => `${formatoDecimal(v * 100, 1).replace(/[.,]0$/, "")} %`;
 
 export const resumenMargen = (s: Pick<HojasRutaSampleSizeConfig, "confidence_level" | "margin_total" | "margin_district">) =>
-  `${Math.round(s.confidence_level * 100)} %, ±${pctCorto(s.margin_total)} total, ±${pctCorto(s.margin_district)} por distrito`;
+  `${Math.round(s.confidence_level * 100)} %, ${formatoMargen(s.margin_total, decimalesDe(s.margin_total))} total, ${formatoMargen(s.margin_district, decimalesDe(s.margin_district))} por distrito`;
 
 export const resumenSupuestos = (s: Pick<HojasRutaSampleSizeConfig, "expected_proportion" | "response_rate" | "design_effect">) =>
   `p ${pctCorto(s.expected_proportion)}, respuesta ${pctCorto(s.response_rate)}, DEFF ${formatoDecimal(s.design_effect, 1)}`;

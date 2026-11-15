@@ -78,11 +78,12 @@ export function dibujarRotulosCalles(
   vias: readonly PiezaVia[],
   longitudPorClave: ReadonlyMap<string, number>,
   reserva: { arriba: number; abajo: number },
+  fracciones?: ReadonlyMap<PiezaVia, number>,
 ): { x: number; y: number; w: number; h: number }[] {
   const escala = u.camara.s;
   const [x0, y0] = [u.camara.x - u.tamano.w / 2 / escala, u.camara.y - u.tamano.h / 2 / escala];
   const vista: Caja = [x0, y0, x0 + u.tamano.w / escala, y0 + u.tamano.h / escala];
-  const candidatos = candidatosCalles(vias, escala, vista, (x, y) => u.aPantalla(x, y), longitudPorClave);
+  const candidatos = candidatosCalles(vias, escala, vista, (x, y) => u.aPantalla(x, y), longitudPorClave, fracciones);
   const anchos = new Map<string, number>();
   const medir = (texto: string, rango: RangoVia) => {
     const k = `${rango}|${texto}`;
@@ -117,7 +118,8 @@ function pintarRotulo(ctx: CanvasRenderingContext2D, u: UtilLienzo, r: RotuloCal
   // Halo del fondo: el nombre se lee sobre la vía, las manzanas y los cruces.
   ctx.strokeStyle = u.colores.fondo;
   ctx.lineWidth = 3.2 * r.cuerpo;
-  ctx.fillStyle = r.rango === 1 ? u.colores.suave : u.colores.texto;
+  // Los jirones y las vías de los vecinos (Z15 b), en el tono suave: mandan los nombres del distrito abierto.
+  ctx.fillStyle = r.rango === 1 || r.ajena ? u.colores.suave : u.colores.texto;
   if (r.curva) {
     const letras = letrasEnTrazo(ctx, r.texto, r.curva.trazo);
     // Primero todos los halos y después las letras: el halo de una letra no tapa a la anterior.

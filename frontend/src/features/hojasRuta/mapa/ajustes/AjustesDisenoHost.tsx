@@ -18,8 +18,12 @@ import { cambiosSinAplicar } from "./BotonDiseno";
 import type { GrupoAjustesId } from "./gruposAjustes";
 import { GrupoReparto } from "./grupos/GrupoReparto";
 import { GrupoTamano } from "./grupos/GrupoTamano";
+import { frasesDeff, origenDelDeff, type OrigenDeff } from "../muestra/formatoMargen";
 import { GrupoVisitas } from "./grupos/GrupoVisitas";
 import { useAjustesDiseno } from "./useAjustesDiseno";
+
+/** El DEFF del pie con su frase completa (Z11), para el título. */
+const conFrase = (o: OrigenDeff, k: number) => ({ ...o, frase: frasesDeff(o, k) });
 
 type Props = {
   config: HojasRutaIntegratedConfig | null;
@@ -56,7 +60,7 @@ type Props = {
 const vistaDe = (config: HojasRutaIntegratedConfig, tamano: ResultadoTamano | null): VistaPreviaDiseno => {
   const k = config.entrevistas_por_manzana;
   const n = tamano?.nUsado ?? null;
-  return { n, rutas: n != null && k > 0 ? Math.floor(n / k) : null, distritos: config.territorios.length, margen: tamano?.margenTotal ?? null };
+  return { n, rutas: n != null && k > 0 ? Math.floor(n / k) : null, distritos: config.territorios.length, margen: tamano?.margenTotal ?? null, deff: conFrase(origenDelDeff(config.sample_size, k), k) };
 };
 
 /**
