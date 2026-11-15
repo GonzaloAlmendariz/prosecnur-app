@@ -24,7 +24,6 @@ export function migaLienzo(seccion: SeccionLienzo, distritos: number, foco: { di
   const donde = nombreDelTerritorio(ciudades);
   // Distrito y UMP en un solo nodo: sueltos, el `gap` de la miga ponía un espacio antes de la coma ("Ate , UMP 3").
   if (seccion === "seleccion" && foco) return <>{icono} <span><b>{foco.distrito}</b>, {foco.ump}</span></>;
-  if (seccion === "territorio") return <>{icono} <b>{donde}</b><span className="hr-lienzo-miga-ayuda">(clic en un distrito para ver su ficha)</span></>;
   return <>{icono} <b>{donde}</b><span className="hr-lienzo-miga-ayuda">({distritos ? `${distritos} distrito${distritos === 1 ? "" : "s"}` : "sin distritos confirmados"})</span></>;
 }
 

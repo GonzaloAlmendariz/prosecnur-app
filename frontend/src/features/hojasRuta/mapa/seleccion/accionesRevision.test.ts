@@ -6,7 +6,7 @@ describe("accionDeObservacion", () => {
     for (const metodo of ["pps", "pps_tope", "conglomerado_fijo"] as const) {
       const a = accionDeObservacion("titular-sin-viviendas", null, metodo);
       expect(a?.destino).toBe("manzanas");
-      expect(a?.texto).toMatch(/Sortea de nuevo/);
+      expect(a?.texto).toMatch(/Selecciona de nuevo/);
       expect(a?.texto).not.toMatch(/marco elegible/);
       // Con o sin marco declarado: el marco no es lo que la deja fuera en PPS.
       expect(accionDeObservacion("reemplazo-sin-viviendas", 1, metodo)?.destino).toBe("manzanas");

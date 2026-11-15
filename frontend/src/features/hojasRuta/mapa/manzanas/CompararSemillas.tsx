@@ -50,12 +50,12 @@ export function CompararSemillas({ config, deshabilitado, onUsar }: { config: Ho
               </li>
             ))}
           </ul>
-          <p className="hr-mapa-nota">Todas son sorteos válidos del mismo marco: elegir una no cambia el diseño, sólo evita una muestra con problemas operativos visibles. El NSE dice cuánto se aparta el de las titulares del esperado en el marco (0 % = igual).</p>
+          <p className="hr-mapa-nota">Todas son selecciones válidas del mismo marco: elegir una no cambia el diseño, sólo evita una muestra con problemas operativos visibles. El NSE dice cuánto se aparta el de las titulares del esperado en el marco (0 % = igual).</p>
         </>
       ) : null}
       {error ? <p className="hr-mapa-aviso">{error}</p> : null}
       <PulsoButton variant="secondary" size="sm" disabled={deshabilitado || cargando} onClick={comparar}>
-        {cargando ? "Sorteando en seco…" : filas ? "Probar otras semillas" : "Comparar con otras semillas"}
+        {cargando ? "Probando semillas…" : filas ? "Probar otras semillas" : "Comparar con otras semillas"}
       </PulsoButton>
     </div>
   );

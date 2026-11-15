@@ -18,10 +18,10 @@ type Props = {
 export function ConfirmarResorteo({ enviadoEl, guardando, onConfirmar, onCancelar }: Props) {
   const cuando = fechaDelSorteo(enviadoEl);
   return (
-    <section className="hr-sorteo-v1" role="alert" aria-label="Volver a sortear una muestra enviada">
+    <section className="hr-sorteo-v1" role="alert" aria-label="Seleccionar de nuevo una muestra enviada">
       <strong>Esta muestra ya está en Material de campo{cuando ? ` (enviada el ${cuando})` : ""}</strong>
       <p>
-        Si sorteas de nuevo, Material de campo y Monitoreo siguen trabajando con la muestra enviada: quedan desfasados
+        Si seleccionas de nuevo, Material de campo y Monitoreo siguen trabajando con la muestra enviada: quedan desfasados
         hasta que la vuelvas a enviar. Las fichas, los paquetes y el avance que ya salieron no cambian solos.
       </p>
       <span className="hr-sorteo-confirmar">
@@ -29,7 +29,7 @@ export function ConfirmarResorteo({ enviadoEl, guardando, onConfirmar, onCancela
           Cancelar
         </PulsoButton>
         <PulsoButton variant="primary" size="sm" disabled={guardando} onClick={onConfirmar}>
-          {guardando ? "Sorteando…" : "Sortear igual"}
+          {guardando ? "Seleccionando…" : "Seleccionar igual"}
         </PulsoButton>
       </span>
     </section>

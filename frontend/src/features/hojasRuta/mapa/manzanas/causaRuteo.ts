@@ -30,7 +30,7 @@ export function causaDeRuteo(h: HojasRutaRouteSnapshot, nueva: HojasRutaSamplePr
 export const TEXTO_CAUSA: Record<CausaRuteo, string> = {
   coincide: "Es la misma muestra de entonces.",
   sin_huella: "Este ruteo se guardó sin huella: no se puede comprobar que sea la misma muestra.",
-  parametros: "Se sorteó con otros parámetros: la muestra que sale no es la de entonces.",
+  parametros: "Se seleccionó con otros parámetros: la muestra que sale no es la de entonces.",
   motor: "El reparto cambió de versión desde este ruteo: la muestra que sale ya no es la de entonces.",
   marco: "El marco cambió desde este ruteo: la muestra que sale ya no es la de entonces.",
   piloto: "La piloto cambió desde este ruteo y excluye otras manzanas: la muestra que sale ya no es la de entonces.",

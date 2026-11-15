@@ -113,7 +113,7 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
           total ? (
             <EstadoVacio icono={<Search size={16} />} titulo={soloPorRevisar ? "Ninguna ruta por revisar" : `Ninguna ruta coincide con "${busquedaUmp}"`} />
           ) : (
-            <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay sorteo" descripcion="Sortea las manzanas en la sección Manzanas." />
+            <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay selección" descripcion="Selecciona las manzanas en la sección Manzanas." />
           )
         ) : null}
       </div>
@@ -220,14 +220,14 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
                 </ol>
               </>
             ) : (
-              <p className="hr-mapa-nota">Esta ruta no tiene reemplazos sorteados.</p>
+              <p className="hr-mapa-nota">Esta ruta no tiene reemplazos seleccionados.</p>
             )}
           </section>
           {/* B45 + ADR 0118 F3: el reemplazo puntual se genera en Material › Paquetes, con esta titular marcada. */}
-          {!enviada && estado !== "ok" ? <p className="hr-mapa-nota">Para pedirle reemplazos nuevos sin tocar el sorteo, envía la muestra: el reemplazo puntual se genera en Material de campo.</p> : null}
+          {!enviada && estado !== "ok" ? <p className="hr-mapa-nota">Para pedirle reemplazos nuevos sin tocar la selección, envía la muestra: el reemplazo puntual se genera en Material de campo.</p> : null}
           <div className="hr-mapa-acciones">
             {enviada ? (
-              <Link className="hr-entrega-enlace" title="Pedir reemplazos nuevos para esta titular sin tocar el sorteo" to={`${HREF_CAMPANA_TERRITORIAL.replace("seccion=unidades&pestana=lista", "seccion=paquetes&pestana=armado")}&foco=${encodeURIComponent(titular.id_manzana)}`}>
+              <Link className="hr-entrega-enlace" title="Pedir reemplazos nuevos para esta titular sin tocar la selección" to={`${HREF_CAMPANA_TERRITORIAL.replace("seccion=unidades&pestana=lista", "seccion=paquetes&pestana=armado")}&foco=${encodeURIComponent(titular.id_manzana)}`}>
                 Reemplazo puntual
               </Link>
             ) : null}
@@ -285,7 +285,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
         ) : totales.titulares ? (
           <p className="hr-mapa-nota">Ninguna observación: cada ruta tiene viviendas suficientes en el marco.</p>
         ) : null}
-        {totales.titulares ? <p className="hr-mapa-nota">Toca una ruta en el mapa o en la lista para ver su ficha.</p> : <p className="hr-mapa-aviso">Sin sorteo: sortea las manzanas en la sección Manzanas para revisar las rutas.</p>}
+        {totales.titulares ? <p className="hr-mapa-nota">Toca una ruta en el mapa o en la lista para ver su ficha.</p> : <p className="hr-mapa-aviso">Sin selección: selecciona las manzanas en la sección Manzanas para revisar las rutas.</p>}
         {/* P8: la tira de viviendas y la tabla por distrito, la evidencia de la lista de arriba. */}
         <EvidenciaRevision revision={revision} />
       </div>
@@ -373,7 +373,7 @@ export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECT
           idDeFila={(b) => b.id_manzana}
           seleccionada={cajon === "titulares" ? umpEnfocada : null}
           onSeleccionar={(id) => setUmpEnfocada(cajon === "titulares" ? id : titularDe.get(id) ?? null)}
-          vacio={cajon === "reemplazos" && titulares.length ? "Este sorteo no tiene reemplazos: se sorteó con 0 por titular." : "Todavía no hay sorteo."}
+          vacio={cajon === "reemplazos" && titulares.length ? "Esta selección no tiene reemplazos: se hizo con 0 por titular." : "Todavía no hay selección."}
         />
       )}
     </Panel>

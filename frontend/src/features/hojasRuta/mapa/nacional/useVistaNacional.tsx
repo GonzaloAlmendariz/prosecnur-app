@@ -117,7 +117,7 @@ export function useVistaNacional(e: Entrada): VistaNacional {
     }
     if ((seccion === "manzanas" || seccion === "seleccion") && titulares.length) {
       const n = titulares.filter((b) => b.ubigeo === t.ubigeo).length;
-      linea = `${formatoConteo(n)} UMP titular${n === 1 ? "" : "es"} sorteada${n === 1 ? "" : "s"}`;
+      linea = `${formatoConteo(n)} UMP titular${n === 1 ? "" : "es"} seleccionada${n === 1 ? "" : "s"}`;
     }
     const nombreCiudad = atlas.find((c) => c.codigo === ciudadVista)?.nombre ?? ciudadVista;
     return <FichaDistritoNacional territorio={t} ciudad={nombreCiudad} linea={linea} onCerrar={() => setDistritoEnfocado(null)} />;

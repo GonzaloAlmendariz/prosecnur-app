@@ -89,12 +89,44 @@ describe("rótulos de calles a lo largo de la vía, sin choques (Z3)", () => {
     expect(tramos[0]).toMatchObject({ x: 150, y: 0, largo: 300 });
   });
 
-  it("de dos vías que se cruzan en el mismo punto sólo se rotula la de mayor rango", () => {
+  it("de dos vías que se cruzan en el mismo punto, ahí se rotula la de mayor rango y la otra se corre a un punto libre de su tramo (Z15 a)", () => {
     const r = ubicarRotulosCalles(
       [recta("AVENIDA", 2, 5000, [100, 300], [700, 300]), recta("EXPRESA", 3, 1000, [400, 60], [400, 540])],
       medir,
       opciones,
     );
+    expect(r.map((x) => x.clave)).toEqual(["EXPRESA", "AVENIDA"]);
+    const [expresa, avenida] = r;
+    // En el cruce (400, 300) va la de mayor rango; la avenida queda sobre su propia línea, fuera del cruce y sin pisarla.
+    expect([expresa.x, expresa.y]).toEqual([400, 300]);
+    expect(avenida.y).toBeCloseTo(300);
+    expect(avenida.x).not.toBe(400);
+    expect(avenida.x - avenida.w / 2).toBeGreaterThanOrEqual(100);
+    expect(avenida.x + avenida.w / 2).toBeLessThanOrEqual(700);
+    expect(sePisan(expresa, avenida)).toBe(false);
+  });
+
+  it("ante el cruce con una avenida del mismo rango también se corre (28 de Julio y José Larco en Miraflores)", () => {
+    const r = ubicarRotulosCalles([recta("AV. LARCO", 2, 4000, [400, 60], [400, 540]), recta("AV. 28 DE JULIO", 2, 1700, [250, 300], [550, 300])], medir, opciones);
+    expect(r.map((x) => x.clave)).toEqual(["AV. LARCO", "AV. 28 DE JULIO"]);
+    expect(sePisan(r[0], r[1])).toBe(false);
+  });
+
+  it("si su tramo corto sólo cabe en el cruce, la del mismo rango que estorba se corre por el suyo (28 de Julio en Miraflores)", () => {
+    // "AV. 28 DE JULIO" mide 90 px y su tramo 110: sólo cabe centrado en el cruce, donde ya está "AV. LARCO".
+    const r = ubicarRotulosCalles([recta("AV. LARCO", 2, 4000, [400, 60], [400, 540]), recta("AV. 28 DE JULIO", 2, 1700, [345, 300], [455, 300])], medir, opciones);
+    expect(r.map((x) => x.clave).sort()).toEqual(["AV. 28 DE JULIO", "AV. LARCO"]);
+    const larco = r.find((x) => x.clave === "AV. LARCO")!;
+    const julio = r.find((x) => x.clave === "AV. 28 DE JULIO")!;
+    expect([julio.x, julio.y]).toEqual([400, 300]);
+    expect(larco.x).toBeCloseTo(400);
+    expect(larco.y).not.toBe(300);
+    expect(sePisan(larco, julio)).toBe(false);
+  });
+
+  it("si su tramo no deja otro punto libre, la de menor rango sigue sin rótulo", () => {
+    // Tramo de 80 px: el nombre (42 px más aire) sólo cabe en el centro, que es el cruce.
+    const r = ubicarRotulosCalles([recta("AVENIDA", 2, 5000, [360, 300], [440, 300]), recta("EXPRESA", 3, 1000, [400, 60], [400, 540])], medir, opciones);
     expect(r.map((x) => x.clave)).toEqual(["EXPRESA"]);
   });
 

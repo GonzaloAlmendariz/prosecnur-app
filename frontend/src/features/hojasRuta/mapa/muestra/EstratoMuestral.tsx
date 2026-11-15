@@ -77,13 +77,13 @@ export function EstratoMuestral({ sampleSize, rowVar, nPorDistrito, servidor, de
   const totalRutas = vigente ? vigente.ciudades.reduce((a, c) => a + c.rutas, 0) : 0;
 
   return (
-    <section className="hr-muestra-grupo" aria-label={parte === "visitas" ? "Visitas mínimas" : "Estrato del sorteo"} data-estrato={modo}>
+    <section className="hr-muestra-grupo" aria-label={parte === "visitas" ? "Visitas mínimas" : "Estrato de la selección"} data-estrato={modo}>
       {/* En "Ajustes del diseño" el estrato va en "Reparto y estrato" y el mínimo con sus ciudades en "Visitas
           mínimas" (maqueta aprobada): `parte` elige qué mitad se dibuja; la semántica no cambia. */}
-      {parte !== "visitas" ? <h3>Estrato del sorteo</h3> : null}
+      {parte !== "visitas" ? <h3>Estrato de la selección</h3> : null}
       {parte !== "visitas" ? <PulsoSelect
         size="sm"
-        ariaLabel="Estrato del sorteo"
+        ariaLabel="Estrato de la selección"
         value={modo}
         disabled={deshabilitado || nPorDistrito}
         options={ESTRATOS.map(([v, l]) => ({ value: v, label: l, disabled: v !== "distrito" && porZona }))}

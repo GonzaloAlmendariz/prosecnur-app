@@ -94,7 +94,7 @@ export function AtlasEstructura({ ciudades, enEstudio, confirmados, enfocada, de
                 <Silueta ciudad={c} tam={28} enEstudio={false} />
                 <span>
                   <strong>{c.nombre}</strong>
-                  <small>{c.departamento}, {enMiles(c.poblacion)} hab.</small>
+                  <small>{c.departamento}, {enMiles(c.poblacion)} habitantes</small>
                 </span>
               </button>
             </li>
@@ -186,7 +186,7 @@ function AtlasInspectorCiudad({ ciudad, enEstudio, elegidos, totalCiudades, bloq
                 <div className="hr-mapa-aviso hr-atlas-quitar" role="alert">
                   <p>
                     {ciudad.nombre} sale del estudio con {elegidos === 1 ? "su distrito elegido" : `sus ${elegidos} distritos elegidos`}. Se
-                    recalculan la población, la muestra y las cuotas, y se descarta el sorteo actual.
+                    recalculan la población, la muestra y las cuotas, y se descarta la selección actual.
                   </p>
                   <div className="hr-atlas-quitar-acciones">
                     <PulsoButton variant="danger" confirm disabled={bloqueado || guardando} onClick={() => onQuitar(ciudad.codigo)}>

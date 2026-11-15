@@ -63,7 +63,7 @@ export function MuestraCajon({ cuotas, onCalcular, calculando = false }: { cuota
           <PulsoButton variant="primary" size="sm" disabled={calculando} onClick={onCalcular}>
             {calculando ? "Calculando…" : "Calcular cuotas"}
           </PulsoButton>
-          <span className="hr-mapa-nota">Con el tamaño guardado, antes de sortear.</span>
+          <span className="hr-mapa-nota">Con el tamaño guardado, antes de seleccionar las manzanas.</span>
         </div>
       ) : null}
       <PulsoTable

@@ -54,7 +54,7 @@ export function BaseReparto2025({ sampleSize, territorios, deshabilitado, onCamb
       {activa ? (
         <>
           <p className="hr-mapa-nota">
-            Adultos urbanos 2025 = población 2025 × u17 × a17. u17 es la parte del distrito que en 2017 caía en manzanas del marco; a17, la proporción de 18 a más en 2017. Las manzanas se siguen sorteando sobre el marco 2017.
+            Adultos urbanos 2025 = población 2025 × u17 × a17. u17 es la parte del distrito que en 2017 caía en manzanas del marco; a17, la proporción de 18 a más en 2017. Las manzanas se siguen seleccionando sobre el marco 2017.
           </p>
           {faltan.length ? <p className="hr-mapa-aviso">Falta la población 2025 de {faltan.map((t) => nombreDistrito(t.distrito)).join(", ")}: el cálculo no se podrá guardar.</p> : null}
           {/* Lista y no tabla: el inspector mide ~310 px y cinco columnas recortaban u17 y a17 (C4). */}

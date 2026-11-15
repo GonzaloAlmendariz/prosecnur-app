@@ -14,7 +14,7 @@ type Props = {
 };
 
 const OPCIONES: { id: HojasRutaPilotExclusionMode; titulo: string; cuerpo: string }[] = [
-  { id: "exclude_titulars", titulo: "Evita las del piloto", cuerpo: "Campo real no vuelve a sortear las manzanas titulares del piloto." },
+  { id: "exclude_titulars", titulo: "Evita las del piloto", cuerpo: "Campo real no vuelve a seleccionar las manzanas titulares del piloto." },
   { id: "ignore", titulo: "No las evita", cuerpo: "Las titulares del piloto pueden volver a salir en campo." },
 ];
 
@@ -45,12 +45,12 @@ export function ReglaPiloto({ modo, titularesPiloto, excluidasEnLaMuestra, desha
         )}
       </GlidingRadioGroup>
       <p className="hr-mapa-nota">
-        El piloto sorteó {formatoConteo(titularesPiloto)} {titularesPiloto === 1 ? "titular" : "titulares"}.
+        El piloto seleccionó {formatoConteo(titularesPiloto)} {titularesPiloto === 1 ? "titular" : "titulares"}.
         {modo === "exclude_titulars" ? " En el mapa se ven en gris, con trazo cortado." : ""}
       </p>
       {desfasada ? (
         <p className="hr-mapa-aviso" role="status">
-          La muestra vigente se sorteó con la otra regla: sortea de nuevo para aplicar esta.
+          La muestra vigente se seleccionó con la otra regla: selecciona de nuevo para aplicar esta.
         </p>
       ) : null}
     </section>

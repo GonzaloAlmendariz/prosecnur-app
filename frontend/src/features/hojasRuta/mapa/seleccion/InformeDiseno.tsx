@@ -17,7 +17,7 @@ export function InformeDiseno({ deshabilitado }: { deshabilitado: boolean }) {
   return (
     <section className="hr-muestra-grupo" aria-label="Informe de diseño muestral">
       <h3>Informe de diseño muestral</h3>
-      <p className="hr-mapa-nota">Territorio, población, tamaño, marco elegible y sorteo, con sus supuestos, para compartir con el cliente.</p>
+      <p className="hr-mapa-nota">Territorio, población, tamaño, marco elegible y selección aleatoria, con sus supuestos, para compartir con el cliente.</p>
       <div className="hr-entrega-bloque">
         <PulsoButton
           variant="secondary"

@@ -16,7 +16,7 @@ describe("indicadoresDecididos", () => {
 
   test("lo que todavía no se decidió se dice con palabras, no con ceros", () => {
     const ind = indicadoresDecididos({ distritos: 0, poblacion: 0, n: null, margen: null, titulares: null, reemplazos: null });
-    expect(ind.map((i) => i.value)).toEqual(["Por elegir", "Por calcular", "Por definir", "Por sortear"]);
+    expect(ind.map((i) => i.value)).toEqual(["Por elegir", "Por calcular", "Por definir", "Por seleccionar"]);
   });
 
   test("sin margen conocido muestra solo el N", () => {

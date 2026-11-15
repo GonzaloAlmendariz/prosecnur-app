@@ -34,8 +34,8 @@ export function DistritosSorteados({ sampleSize, aplica, servidor, deshabilitado
   const descontados = grupos.filter((g) => g.regla === "minimo_descontado_de_forzosos" || g.regla === "forzoso_al_grupo");
 
   return (
-    <section className="hr-muestra-grupo" aria-label="Distritos del sorteo" data-distritos-sorteo>
-      <h3>Distritos del sorteo</h3>
+    <section className="hr-muestra-grupo" aria-label="Selección de distritos" data-distritos-sorteo>
+      <h3>Selección de distritos</h3>
       <label className="hr-muestra-campo">
         <small>Rutas mínimas por distrito visitado</small>
         <span className="hr-muestra-pasos">
@@ -45,7 +45,7 @@ export function DistritosSorteados({ sampleSize, aplica, servidor, deshabilitado
         </span>
       </label>
       <p className="hr-mapa-nota">
-        Entra con certeza todo distrito cuyo reparto llega a {minimo} rutas; los demás se sortean según su tamaño y cada distrito sorteado recibe al menos {minimo}. Cada ruta queda entera en su distrito.
+        Entra con certeza todo distrito cuyo reparto llega a {minimo} rutas; los demás se seleccionan al azar según su tamaño y cada distrito seleccionado recibe al menos {minimo}. Cada ruta queda entera en su distrito.
       </p>
       {vigente ? (
         <>
@@ -55,14 +55,14 @@ export function DistritosSorteados({ sampleSize, aplica, servidor, deshabilitado
                 <dt>{g.etiqueta}</dt>
                 <dd>
                   {formatoConteo(g.n_forzosos)} con certeza
-                  {g.n_candidatos > 0 ? `, ${formatoConteo(g.h)} de ${formatoConteo(g.n_candidatos)} sorteados` : ""}
+                  {g.n_candidatos > 0 ? `, ${formatoConteo(g.h)} de ${formatoConteo(g.n_candidatos)} seleccionados` : ""}
                 </dd>
               </div>
             ))}
           </dl>
           {descontados.length ? (
             <p className="hr-mapa-nota">
-              En {descontados.map((g) => g.etiqueta).join(", ")} el distrito sorteado recibe el mínimo descontado de los que entran con certeza.
+              En {descontados.map((g) => g.etiqueta).join(", ")} el distrito seleccionado recibe el mínimo descontado de los que entran con certeza.
             </p>
           ) : null}
         </>

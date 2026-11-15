@@ -83,7 +83,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
       <section id={ANCLA_MARCO} className="hr-muestra-grupo" aria-label="Marco elegible">
         <h3>Marco elegible</h3>
         {/* Con PPS una manzana sin viviendas tiene π = 0 (ADR 0117): "sortea sobre todas" hacía creer que podían salir. */}
-        <p className="hr-mapa-nota">El marco de este estudio incluye todas las manzanas 2017, también las que no tienen viviendas registradas{metodo === "sistematico" ? " y que el sistemático puede sortear" : "; con PPS no salen sorteadas"}.</p>
+        <p className="hr-mapa-nota">El marco de este estudio incluye todas las manzanas 2017, también las que no tienen viviendas registradas{metodo === "sistematico" ? " y que el sistemático puede seleccionar" : "; con PPS no salen seleccionadas"}.</p>
         {vista ? (
           <p className="hr-mapa-nota">
             Adoptarlo saca <b>{fmt(excluidasMinimo)}</b> manzanas sin viviendas registradas{sinConteo ? ` (${fmt(sinConteo)} por falta de conteo en el censo)` : ""}{cubierta == null ? "" : ` y cubre el ${pct(cubierta)} de la población`}.
@@ -208,7 +208,7 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
       {decisiones.length ? (
         <div className="hr-me-decision">
           <p className="hr-mapa-aviso">
-            {decisiones.map((d) => nombreDistrito(d.distrito)).join(", ")} {decisiones.length === 1 ? "pierde" : "pierden"} el 10 % o más de su población. Sortear sigue libre, pero antes de generar las hojas de campo el equipo decide si redefine la población objetivo o lo acepta con justificación.
+            {decisiones.map((d) => nombreDistrito(d.distrito)).join(", ")} {decisiones.length === 1 ? "pierde" : "pierden"} el 10 % o más de su población. Se puede seleccionar igual, pero antes de generar las hojas de campo el equipo decide si redefine la población objetivo o lo acepta con justificación.
           </p>
           {decidido ? (
             <p className="hr-mapa-nota">Anotado en el registro de decisiones: {decidido}</p>

@@ -85,7 +85,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
         <AccesoAjustes grupo="reparto" titulo="Reparto y estrato" valor={resumenGrupo("reparto", config)} />
         <AccesoAjustes grupo="visitas" titulo="Visitas mínimas" valor={resumenGrupo("visitas", config)} />
 
-        {muestraBorrador && hayMuestra ? <p className="hr-mapa-aviso">Guardar recalcula el tamaño y descarta las cuotas y el sorteo actual.</p> : null}
+        {muestraBorrador && hayMuestra ? <p className="hr-mapa-aviso">Guardar recalcula el tamaño y descarta las cuotas y la selección actual.</p> : null}
       </div>
       <footer className="hr-mapa-pie">
         {muestraBorrador ? (
@@ -114,7 +114,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
               // Por cuotas no hay sorteo de manzanas: lo que sigue es enviar las zonas (ADR 0125 §2).
               // Con el tamaño basta: Manzanas sortea con él (`listoParaSortear`), no necesita cuotas previas.
               <PulsoButton variant="primary" disabled={!hayMuestra && !hayTamano} onClick={() => nav.irA("seccion", nav.modo === "cuotas" ? "seleccion" : "manzanas")}>
-                {nav.modo === "cuotas" ? "Ir a la entrega" : "Ir al sorteo"}
+                {nav.modo === "cuotas" ? "Ir a la entrega" : "Ir a Manzanas"}
               </PulsoButton>
             )}
           </>

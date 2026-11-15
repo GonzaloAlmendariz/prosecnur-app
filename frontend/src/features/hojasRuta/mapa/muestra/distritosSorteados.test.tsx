@@ -36,8 +36,8 @@ describe("DistritosSorteados (ADR 0131 §1c)", () => {
     const html = renderToStaticMarkup(<DistritosSorteados sampleSize={ss} aplica servidor={normalizeHojasRutaEstratoMuestral(crudo)} deshabilitado={false} onCambioMinimo={() => undefined} />);
     expect(html).toContain("Rutas mínimas por distrito visitado");
     expect(html).toContain('value="3"');
-    expect(html).toContain("15 con certeza, 13 de 28 sorteados");
-    expect(html).toContain("En Tacna el distrito sorteado recibe el mínimo");
+    expect(html).toContain("15 con certeza, 13 de 28 seleccionados");
+    expect(html).toContain("En Tacna el distrito seleccionado recibe el mínimo");
     const otro = renderToStaticMarkup(<DistritosSorteados sampleSize={{ ...ss, rutas_minimas_distrito: 4 }} aplica servidor={normalizeHojasRutaEstratoMuestral(crudo)} deshabilitado={false} onCambioMinimo={() => undefined} />);
     expect(otro).toContain("Los distritos se calculan al guardar.");
     expect(renderToStaticMarkup(<DistritosSorteados sampleSize={{ ...ss, rutas_minimas_distrito: 0 }} aplica servidor={null} deshabilitado={false} onCambioMinimo={() => undefined} />)).toBe("");

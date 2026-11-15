@@ -15,7 +15,8 @@
 .hr-atlas-ciudad:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
 .hr-atlas-ciudad > span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .hr-atlas-ciudad strong { font-size: var(--pulso-type-subtitle-size); font-weight: 650; }
-.hr-atlas-ciudad small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Z16: "habitantes" sin abreviar; si no cabe en una línea, pasa a la segunda en lugar de cortarse. */
+.hr-atlas-ciudad small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-atlas-ciudad em { font-style: normal; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-module-routes); }
 .hr-atlas-ciudad > svg:last-child { color: var(--pulso-text-soft); }
 .hr-atlas-ciudad--otra { grid-template-columns: auto minmax(0, 1fr); padding: 6px 8px; }

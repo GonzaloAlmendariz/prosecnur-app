@@ -32,5 +32,5 @@ export function muestraV1(alerts: readonly HojasRutaAlert[] | undefined | null):
 export function resumenV1(v1: MuestraV1): string {
   const n = v1.distritos.length;
   const peor = v1.peor && v1.peor.pct !== null ? ` En ${v1.peor.distrito}, el ${formatoDecimal(v1.peor.pct, 1)} % de las viviendas del marco no tenía cómo salir.` : "";
-  return `Se sorteó con el reparto por zonas anterior, que dejó manzanas sin probabilidad de salir en ${n} distrito${n === 1 ? "" : "s"}.${peor}`;
+  return `Se seleccionó con el reparto por zonas anterior, que dejó manzanas sin probabilidad de salir en ${n} distrito${n === 1 ? "" : "s"}.${peor}`;
 }

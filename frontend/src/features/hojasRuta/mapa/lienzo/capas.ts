@@ -12,6 +12,7 @@
  */
 
 import { proyectarLonLat, type Caja } from "./camara";
+import { rescatarFichas } from "./rotulosRescate";
 import { tonoGenerado } from "./tonos";
 import { cajaDe, type Pieza, type PiezaManzana } from "./piezas";
 import type { UtilLienzo } from "./LienzoMapa";
@@ -420,6 +421,13 @@ export function dibujarRotulosDistrito(ctx: CanvasRenderingContext2D, u: UtilLie
     if (sinDetalle.puestos.size > colocacion.puestos.size) colocacion = sinDetalle;
   }
   const { dentro, puestos, compactos } = colocacion;
+  // Z16 (b): la que sigue sin sitio arriba ni abajo de su punto lo busca a los costados, dentro de la franja libre.
+  if (!muchos && puestos.size < dentro.length) {
+    const tam = new Map(dentro.map((m) => [m.r.ubigeo, m]));
+    const ocupadas = [...puestos].map(([clave, p]) => ({ x: p.x, y: p.y, w: tam.get(clave)?.w ?? 0, h: tam.get(clave)?.h ?? 0 }));
+    const faltan = dentro.filter((m) => !puestos.has(m.r.ubigeo)).map((m) => ({ clave: m.r.ubigeo, x: m.x, y: m.y, w: m.w, h: m.h }));
+    for (const f of rescatarFichas(faltan, ocupadas, dentro, u.tamano.w, limites)) puestos.set(f.clave, { x: f.x, y: f.y, guia: f.guia });
+  }
   for (const m of dentro) {
     const puesto = puestos.get(m.r.ubigeo);
     if (!puesto) continue;

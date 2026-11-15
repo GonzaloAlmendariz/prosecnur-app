@@ -19,7 +19,7 @@ const ACCION: Record<string, string> = {
   poblacion_calculada: "Población",
   tamano_calculado: "Tamaño",
   marco_elegible_adoptado: "Marco elegible adoptado",
-  sorteo: "Sorteo",
+  sorteo: "Selección aleatoria",
   decision_cobertura: "Decisión de cobertura",
   plan_supuestos: "Plan de campo",
   reemplazos_puntuales: "Reemplazos puntuales",
@@ -31,8 +31,8 @@ const ACCION: Record<string, string> = {
 /** Vacía no siempre significa "sin decisiones": un proyecto con muestra es anterior al registro de decisiones (U17). */
 export const mensajeBitacoraVacia = (conDecisionesPrevias: boolean) =>
   conDecisionesPrevias
-    ? "Este proyecto es anterior al registro de decisiones: sus decisiones previas no quedaron anotadas. Desde ahora se anota aquí cada sorteo y cada cambio de tamaño o de marco elegible."
-    : "Todavía no hay decisiones registradas. Aquí se anota cada sorteo y cada cambio de tamaño o de marco elegible.";
+    ? "Este proyecto es anterior al registro de decisiones: sus decisiones previas no quedaron anotadas. Desde ahora se anota aquí cada selección aleatoria y cada cambio de tamaño o de marco elegible."
+    : "Todavía no hay decisiones registradas. Aquí se anota cada selección aleatoria y cada cambio de tamaño o de marco elegible.";
 
 const cuando = (iso: string) => {
   const d = new Date(iso.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));

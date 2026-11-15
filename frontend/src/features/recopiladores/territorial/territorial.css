@@ -438,7 +438,7 @@
    así el orden del bundle no decide) con el tono del módulo. */
 
 .rec-terr-plan .hr-muestra-grupo { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
-.rec-terr-plan .hr-muestra-grupo h3 { margin: 0; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); letter-spacing: 0.06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.rec-terr-plan .hr-muestra-grupo h3 { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .rec-terr-plan .hr-muestra-dos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--pulso-space-3); }
 .rec-terr-plan .hr-muestra-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); }
 .rec-terr-plan .hr-muestra-campo > small { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
@@ -458,7 +458,7 @@
 .rec-terr-plan .hr-mapa-filas dt { color: var(--pulso-text-soft); }
 .rec-terr-plan .hr-mapa-filas dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rec-terr-plan .hr-plan-dia { display: flex; flex-direction: column; gap: var(--pulso-space-1); }
-.rec-terr-plan .hr-plan-dia h4 { margin: var(--pulso-space-1) 0 0; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); letter-spacing: 0.06em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.rec-terr-plan .hr-plan-dia h4 { margin: var(--pulso-space-1) 0 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .rec-terr-plan .hr-plan-jornadas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .rec-terr-plan .hr-plan-jornadas li { display: grid; grid-template-columns: 10px 52px minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-2); padding: var(--pulso-space-1) var(--pulso-space-2); border-radius: var(--pulso-radius-chip); background: var(--pulso-surface-2); font-size: var(--pulso-type-caption-size); }
 .rec-terr-plan .hr-plan-jornadas strong { font-variant-numeric: tabular-nums; }

@@ -55,7 +55,7 @@ export function ParecidoAlMarco({ marco, muestra, causaV1 = false }: Props) {
       </ul>
       <p className="hr-graf-nota">
         {lejos.length && causaV1
-          ? `${lejos.map((f) => f.l).join(", ")} ${lejos.length === 1 ? "se aleja" : "se alejan"} 5 puntos o más del marco por el reparto anterior del sorteo, no por la semilla: sortea de nuevo.`
+          ? `${lejos.map((f) => f.l).join(", ")} ${lejos.length === 1 ? "se aleja" : "se alejan"} 5 puntos o más del marco por el reparto anterior de la selección, no por la semilla: selecciona de nuevo.`
           : lejos.length
           ? `${lejos.map((f) => f.l).join(", ")} ${lejos.length === 1 ? "se aleja" : "se alejan"} 5 puntos o más del marco: revisa la semilla o compara con otra.`
           : "Ningún nivel se aleja 5 puntos o más del marco."}

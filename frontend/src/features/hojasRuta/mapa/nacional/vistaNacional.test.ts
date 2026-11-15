@@ -42,8 +42,8 @@ describe("vista nacional del mapa", () => {
     const ciudades = atlas.filter((c) => ["lima", otra.codigo].includes(c.codigo));
     const datos = { confirmados: [uLima, uOtra], territorios: [{ ubigeo: uLima, poblacion: 2_500_000 }, { ubigeo: uOtra, poblacion: 80_000 }] };
     const pob = cifrasPorCiudad("poblacion", ciudades, datos);
-    expect(pob.find((c) => c.codigo === "lima")?.cifra).toBe("2.5 M hab.");
-    expect(pob.find((c) => c.codigo === otra.codigo)?.cifra).toBe("80 mil hab.");
+    expect(pob.find((c) => c.codigo === "lima")?.cifra).toBe("2.5 M habitantes");
+    expect(pob.find((c) => c.codigo === otra.codigo)?.cifra).toBe("80 mil habitantes");
     // Con la matriz: la cifra corta (la marca larga chocaba con la vecina a 1024).
     const conMatriz = cifrasPorCiudad("poblacion", ciudades, { ...datos, objetivoPorUbigeo: { [uLima]: 2_400_000 } });
     expect(conMatriz.find((c) => c.codigo === "lima")?.cifra).toBe("2.4 M objetivo");
@@ -58,6 +58,6 @@ describe("vista nacional del mapa", () => {
     expect(sel.find((c) => c.codigo === otra.codigo)?.vacia).toBe(true);
     expect(sel.find((c) => c.codigo === "lima")?.vacia).toBe(false);
     expect(sinTamano[0].vacia).toBe(true);
-    expect(cifrasPorCiudad("manzanas", ciudades, datos)[0].detalle).toBe("sin sorteo");
+    expect(cifrasPorCiudad("manzanas", ciudades, datos)[0].detalle).toBe("sin selección");
   });
 });

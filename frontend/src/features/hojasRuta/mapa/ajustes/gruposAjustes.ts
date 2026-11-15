@@ -11,11 +11,11 @@ export type GrupoAjustes = { id: GrupoAjustesId; nombre: string; descripcion: st
 
 export const GRUPOS_AJUSTES: readonly GrupoAjustes[] = [
   { id: "tamano", nombre: "Tamaño y precisión", descripcion: "Encuestas, margen y supuestos.", claves: ["n", "margen", "confianza", "deff", "efecto de diseño", "icc", "encuestas por ruta", "respuesta"] },
-  { id: "reparto", nombre: "Reparto y estrato", descripcion: "Población del reparto y estrato del sorteo.", claves: ["censo", "2025", "2017", "provincia", "distrito", "asignación"] },
+  { id: "reparto", nombre: "Reparto y estrato", descripcion: "Población del reparto y estrato de la selección.", claves: ["censo", "2025", "2017", "provincia", "distrito", "asignación"] },
   { id: "visitas", nombre: "Visitas mínimas", descripcion: "Rutas mínimas por ciudad visitada.", claves: ["mínimo", "fija", "aleatoria", "ciudad"] },
   { id: "cuotas", nombre: "Cuotas y edades", descripcion: "Rangos de edad, sexo y qué se exige en campo.", claves: ["edad", "rango", "sexo", "meta", "referencia"] },
-  { id: "marco", nombre: "Marco elegible", descripcion: "Qué manzanas pueden salir sorteadas.", claves: ["viviendas", "mínimo", "áreas excluidas", "marco"] },
-  { id: "sorteo", nombre: "Sorteo de manzanas", descripcion: "Método, medida y semilla.", claves: ["pps", "sistemático", "conglomerado", "semilla", "viviendas", "población"] },
+  { id: "marco", nombre: "Marco elegible", descripcion: "Manzanas que pueden salir seleccionadas.", claves: ["viviendas", "mínimo", "áreas excluidas", "marco"] },
+  { id: "sorteo", nombre: "Selección aleatoria de manzanas", descripcion: "Método, medida y semilla.", claves: ["pps", "sistemático", "conglomerado", "semilla", "viviendas", "población"] },
   { id: "recorrido", nombre: "Recorrido y reemplazos", descripcion: "Esquina, salto y reemplazos por titular.", claves: ["esquina", "salto", "reemplazo", "zona"] },
   { id: "fase", nombre: "Fase y piloto", descripcion: "Piloto y campo real.", claves: ["piloto", "campo", "fase", "bloqueado"] },
 ];

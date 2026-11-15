@@ -419,7 +419,7 @@ export default function HojasRutaMapaPage() {
         setRuteoUsado(null);
         return muestra;
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "No se pudo sortear las manzanas");
+        setError(e instanceof Error ? e.message : "No se pudo seleccionar las manzanas");
         return null;
       } finally {
         setGuardando(false);
@@ -797,7 +797,7 @@ export default function HojasRutaMapaPage() {
     return (
       <>
         <b>{nombreDistrito(t.distrito)}</b>
-        <span>{enAtlas ? valorDeCapa(capaDistritos, t, areasCiudad.get(t.ubigeo) ?? null) : `${fmt(t.poblacion)} hab., ${fmt(t.viviendas)} viviendas, ${fmt(t.manzanas)} manzanas`}</span>
+        <span>{enAtlas ? valorDeCapa(capaDistritos, t, areasCiudad.get(t.ubigeo) ?? null) : `${fmt(t.poblacion)} habitantes, ${fmt(t.viviendas)} viviendas, ${fmt(t.manzanas)} manzanas`}</span>
         <span>Clic para abrir el distrito</span>
       </>
     );
@@ -847,7 +847,7 @@ export default function HojasRutaMapaPage() {
             const enB = borrador.includes(c.ubigeo), conf = confirmados.includes(c.ubigeo);
             const fila = enMuestra ? tamano?.filas.find((f) => f.ubigeo === c.ubigeo) : undefined;
             const detalle = fila ? `${fmt(fila.nUsado)} entrevistas, ${formatoMargen(fila.margen)}` : enTerritorio && enB !== conf ? (enB ? "Se agrega al confirmar" : "Se quita al confirmar") : enPoblacion && matriz.vigente && matriz.porUbigeo[c.ubigeo] ? `${fmt(matriz.porUbigeo[c.ubigeo])} en la población objetivo`
-              : enTerritorio && habitantes.get(c.ubigeo) ? `${fmt(habitantes.get(c.ubigeo) ?? 0)} hab.` : undefined;
+              : enTerritorio && habitantes.get(c.ubigeo) ? `${fmt(habitantes.get(c.ubigeo) ?? 0)} habitantes` : undefined;
             return { ubigeo: c.ubigeo, nombre: nombreDistrito(c.nombre), detalle, x: c.rotulo[0], y: c.rotulo[1], tono: conf ? tonoDistrito(u, confirmados.indexOf(c.ubigeo)) : u.colores.acento };
           }),
         );
@@ -892,7 +892,7 @@ export default function HojasRutaMapaPage() {
     // F11: la muestra del reparto v1 se ve desde cualquier sección, no sólo al fondo de Manzanas.
     ...(muestraV1(salidas?.sample?.alerts)
       // D10 (checklist visual 2/11): los chips dicen estados; la acción ("vuelve a sortear") va en su detalle.
-      ? [{ id: "sorteo-v1", label: "Sorteo con reparto anterior", tone: "warn" as const, detail: "Se sorteó con el reparto por zonas anterior y deja manzanas sin probabilidad de salir: vuelve a sortear en Manzanas.", onSelect: () => navegar(`${location.pathname}?seccion=manzanas`) }]
+      ? [{ id: "sorteo-v1", label: "Selección con el reparto anterior", tone: "warn" as const, detail: "Se seleccionó con el reparto por zonas anterior y deja manzanas sin probabilidad de salir: selecciona de nuevo en Manzanas.", onSelect: () => navegar(`${location.pathname}?seccion=manzanas`) }]
       : []),
     ...(porRevisarTotal
       ? [{ id: "revisar", label: `${porRevisarTotal} por revisar`, tone: "warn" as const, detail: "UMP con observaciones contra el marco: ábrelas en Selección.", onSelect: () => navegar(`${location.pathname}?seccion=seleccion`) }]
@@ -976,7 +976,7 @@ export default function HojasRutaMapaPage() {
               <li key={t.ubigeo}>
                 <strong>{nombreDistrito(t.distrito)}</strong>
                 <small>
-                  {fmt(t.poblacion)} hab., {fmt(t.manzanas)} manzanas
+                  {fmt(t.poblacion)} habitantes, {fmt(t.manzanas)} manzanas
                   {geometrias[t.ubigeo] ? "" : ", cargando el mapa…"}
                 </small>
               </li>

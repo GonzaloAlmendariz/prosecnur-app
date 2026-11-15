@@ -132,7 +132,7 @@ export function SalidasPanel({ salidas, envio: envioDelEstado, onCambio, fase = 
           )}
           {v1 ? (
             <div className="hr-mapa-aviso" role="alert">
-              <p className="hr-salidas-error">Esta muestra se sorteó con el reparto por zonas anterior y deja manzanas sin probabilidad de salir: vuelve a sortear en Manzanas antes de enviarla.</p>
+              <p className="hr-salidas-error">Esta muestra se seleccionó con el reparto por zonas anterior y deja manzanas sin probabilidad de salir: selecciona de nuevo en Manzanas antes de enviarla.</p>
               <PulsoButton variant="secondary" size="sm" onClick={() => nav.irA("seccion", "manzanas")}>Ir a Manzanas</PulsoButton>
             </div>
           ) : null}

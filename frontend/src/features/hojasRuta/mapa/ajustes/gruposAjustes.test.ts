@@ -10,7 +10,7 @@ const config = {
 
 describe("grupos de Ajustes del diseño", () => {
   it("son los ocho de la maqueta, en su orden", () => {
-    expect(GRUPOS_AJUSTES.map((g) => g.nombre)).toEqual(["Tamaño y precisión", "Reparto y estrato", "Visitas mínimas", "Cuotas y edades", "Marco elegible", "Sorteo de manzanas", "Recorrido y reemplazos", "Fase y piloto"]);
+    expect(GRUPOS_AJUSTES.map((g) => g.nombre)).toEqual(["Tamaño y precisión", "Reparto y estrato", "Visitas mínimas", "Cuotas y edades", "Marco elegible", "Selección aleatoria de manzanas", "Recorrido y reemplazos", "Fase y piloto"]);
     expect(esGrupoAjustes("sorteo")).toBe(true);
     expect(esGrupoAjustes("lima")).toBe(false);
   });

@@ -127,7 +127,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
 
   return (
     <>
-      <InspectorCabecera icono={Shuffle} sobre="Manzanas" titulo={muestra ? `${muestra.blocks.length} UMP sorteadas` : "Sorteo de manzanas"} />
+      <InspectorCabecera icono={Shuffle} sobre="Manzanas" titulo={muestra ? `${muestra.blocks.length} UMP seleccionadas` : "Selección aleatoria de manzanas"} />
       {/* B56: los bloques del sorteo van numerados en el orden del trabajo (CSS counter). */}
       <div className="hr-mapa-ins-cuerpo hr-manz-pasos">
         {sorteando ? <SorteoEnCurso desde={sorteando.desde} distritos={sorteando.distritos} /> : null}
@@ -138,37 +138,37 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
             {/* F24: sortear de nuevo no saca las manzanas sin viviendas si el estudio no declaró el marco elegible. */}
             {!config.marco_elegible?.declarado ? (
               <p>
-                Antes, revisa el marco elegible: hoy se sortea también sobre manzanas sin viviendas registradas.{" "}
+                Antes, revisa el marco elegible: hoy la selección incluye también manzanas sin viviendas registradas.{" "}
                 <button type="button" className="hr-sorteo-v1-ir" onClick={() => abrirAjustes("marco")}>Ver el marco elegible</button>
               </p>
             ) : null}
             <PulsoButton variant="primary" size="sm" disabled={ed || !listoParaSortear || confirmando} onClick={pedirSorteo}>
-              {guardando ? "Sorteando…" : "Sortear con el método vigente"}
+              {guardando ? "Seleccionando…" : "Seleccionar con el método vigente"}
             </PulsoButton>
           </section>
         ) : null}
         {muestra ? (
-          <section className="hr-muestra-resultado" aria-label="Sorteo vigente">
+          <section className="hr-muestra-resultado" aria-label="Selección vigente">
             <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-sorteo" data-qa-geometry-contract="equal">
               <div><small>Titulares</small><strong>{fmt(muestra.n_blocks)}</strong></div>
               <div><small>Reemplazos</small><strong>{fmt(muestra.n_replacement_blocks ?? 0)}</strong></div>
               <div><small>Entrevistas</small><strong>{fmt(muestra.total_entrevistas)}</strong></div>
             </div>
-            <p className="hr-mapa-nota">{metodoDe(muestra.method)}, semilla {muestra.seed}{sorteadaEl ? `, sorteada el ${sorteadaEl}` : ""}{vigente ? "" : ", cambiaste parámetros: sortea de nuevo para verlos"}</p>
+            <p className="hr-mapa-nota">{metodoDe(muestra.method)}, semilla {muestra.seed}{sorteadaEl ? `, seleccionada el ${sorteadaEl}` : ""}{vigente ? "" : ", cambiaste parámetros: selecciona de nuevo para verlos"}</p>
           </section>
         ) : (
           <ol className="hr-mapa-pasos">
             <li>Elige el método y revisa el recorrido</li>
-            <li>Sortea las manzanas</li>
+            <li>Selecciona las manzanas</li>
             <li>Revísalas en Selección</li>
           </ol>
         )}
         {muestra ? parecido : null}
-        {!listoParaSortear ? <p className="hr-mapa-aviso">Primero calcula el tamaño en Muestra: el sorteo reparte ese N en rutas de {ruta} entrevistas.</p> : null}
+        {!listoParaSortear ? <p className="hr-mapa-aviso">Primero calcula el tamaño en Muestra: la selección reparte ese N en rutas de {ruta} entrevistas.</p> : null}
 
         {/* Método, medida, semilla y marco elegible se editan en "Ajustes del diseño" (M5); el sorteo, que es la
             decisión, sigue aquí abajo. */}
-        <AccesoAjustes grupo="sorteo" titulo="Sorteo de manzanas" valor={resumenGrupo("sorteo", config)} />
+        <AccesoAjustes grupo="sorteo" titulo="Selección aleatoria de manzanas" valor={resumenGrupo("sorteo", config)} />
         <AccesoAjustes grupo="marco" titulo="Marco elegible" valor={resumenGrupo("marco", config)} />
 
         <AccesoAjustes grupo="recorrido" titulo="Recorrido y reemplazos" valor={resumenGrupo("recorrido", config)} />
@@ -176,7 +176,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
         {avisosDelSorteo(muestra).map((a) => (
           <p key={a.code + a.message} className="hr-mapa-aviso" data-codigo={a.code}>{a.message}</p>
         ))}
-        {muestra && cambios.length ? <p className="hr-mapa-aviso">Sortear de nuevo reemplaza las titulares y reemplazos actuales. El sorteo anterior queda en el historial.</p> : null}
+        {muestra && cambios.length ? <p className="hr-mapa-aviso">Seleccionar de nuevo reemplaza las titulares y reemplazos actuales. La selección anterior queda en el historial.</p> : null}
         {confirmando && enviada ? (
           <ConfirmarResorteo
             enviadoEl={enviada.enviadoEl}
@@ -195,7 +195,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
         </PulsoButton>
         <PulsoButton variant="primary" disabled={ed || !listoParaSortear || (vigente && !v1) || confirmando} onClick={pedirSorteo}>
           {/* Deshabilitado sin decir por qué parecía roto: con el sorteo vigente y sin cambios lo dice (como "Matriz al día"). */}
-          {guardando ? "Sorteando…" : vigente && !v1 ? "Sorteo al día" : muestra ? "Sortear de nuevo" : "Sortear manzanas"}
+          {guardando ? "Seleccionando…" : vigente && !v1 ? "Selección al día" : muestra ? "Seleccionar de nuevo" : "Seleccionar manzanas"}
         </PulsoButton>
       </footer>
     </>
@@ -262,7 +262,7 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
       <div className="hr-mapa-cab hr-mapa-cab--pila">
         <div className="hr-mapa-cab-titulo">
           <h2>Rutas por distrito</h2>
-          <small>{muestra ? `${fmt(muestra.n_blocks)} UMP titulares` : "Sin sorteo"}</small>
+          <small>{muestra ? `${fmt(muestra.n_blocks)} UMP titulares` : "Sin selección"}</small>
         </div>
       </div>
       <div className="hr-mapa-ins-cuerpo">
@@ -298,7 +298,7 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
           </p>
         ) : null}
         {filas.length ? null : (
-          <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay manzanas sorteadas" descripcion="Sortea desde el panel de la derecha." />
+          <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay manzanas seleccionadas" descripcion="Selecciónalas desde el panel de la derecha." />
         )}
         <GrupoMuestra titulo="Historial de ruteos" resumen={resumenHistorial(historial.length, historial.some(vigente))} abierto={!muestra}>
         <section className="hr-muestra-grupo" aria-label="Historial de ruteos">
@@ -313,7 +313,7 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
                   {vigente(h) ? (
                     <em>En uso</em>
                   ) : !mismoTerritorio(h.territories, territorios) ? (
-                    <em data-otro title="Se sorteó con otros distritos: repetirlo hoy daría otra muestra">Otro territorio</em>
+                    <em data-otro title="Se seleccionó con otros distritos: repetirla hoy daría otra muestra">Otro territorio</em>
                   ) : (
                     <PulsoButton variant="secondary" size="sm" disabled={bloqueado || guardando} onClick={() => onUsar(h)}>
                       Usar
@@ -333,7 +333,7 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
               ))}
             </ul>
           ) : (
-            <p className="hr-mapa-nota">Cada sorteo queda aquí para volver a él con la misma semilla.</p>
+            <p className="hr-mapa-nota">Cada selección queda aquí para volver a ella con la misma semilla.</p>
           )}
         </section>
         </GrupoMuestra>

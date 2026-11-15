@@ -22,8 +22,8 @@ export function GrupoSorteo({ config, listoParaSortear, deshabilitado: ed, onIrA
     <div className="hr-ajustes-grupo-cuerpo">
       {sorteoBorrador ? (
         <div className="hr-ajustes-pendiente">
-          <span>Estos cambios se aplican al sortear.</span>
-          <PulsoButton variant="secondary" size="sm" onClick={onIrASortear}>Ir a sortear</PulsoButton>
+          <span>Estos cambios se aplican al seleccionar las manzanas.</span>
+          <PulsoButton variant="secondary" size="sm" onClick={onIrASortear}>Ir a Manzanas</PulsoButton>
         </div>
       ) : null}
       <section className="hr-ajustes-bloque" aria-label="Método">
@@ -54,7 +54,7 @@ export function GrupoSorteo({ config, listoParaSortear, deshabilitado: ed, onIrA
             <input type="number" min={0} step={1} aria-label="Semilla" value={config.seed} disabled={ed} onChange={(e) => e.target.value !== "" && Number.isFinite(Number(e.target.value)) && cambiar({ seed: Math.max(0, Math.round(Number(e.target.value))) })} />
             <PulsoButton variant="secondary" size="sm" disabled={ed} onClick={() => cambiar({ seed: otraSemilla(config.seed) })}>Otra</PulsoButton>
           </span>
-          <span className="hr-mapa-nota">La misma semilla con los mismos parámetros repite el sorteo.</span>
+          <span className="hr-mapa-nota">La misma semilla con los mismos parámetros repite la selección.</span>
         </div>
         {listoParaSortear ? <CompararSemillas config={config} deshabilitado={ed} onUsar={(seed) => cambiar({ seed })} /> : null}
       </section>

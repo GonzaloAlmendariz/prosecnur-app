@@ -21,7 +21,7 @@ describe("volver a sortear una muestra enviada (1 nov 2026)", () => {
     expect(html).toContain("desfasados");
     expect(html).toContain("enviada el");
     expect(html).toContain("Cancelar");
-    expect(html).toContain("Sortear igual");
+    expect(html).toContain("Seleccionar igual");
     // Sin fecha de envío no inventa una.
     expect(renderToStaticMarkup(<ConfirmarResorteo enviadoEl={null} guardando={false} onConfirmar={nada} onCancelar={nada} />)).not.toContain("enviada el");
   });

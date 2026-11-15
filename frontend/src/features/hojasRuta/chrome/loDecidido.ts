@@ -38,7 +38,7 @@ const margen = (m: number) => formatoMargen(m);
 export function indicadoresDecididos(e: EntradaLoDecidido): IndicadorDecidido[] {
   const distritos = e.distritos === 1 ? "1 distrito" : `${entero(e.distritos)} distritos`;
   const muestra = e.n == null ? "Por definir" : e.margen == null ? `N ${entero(e.n)}` : `N ${entero(e.n)}, ${margen(e.margen)}`;
-  const ump = e.titulares == null ? "Por sortear" : `${entero(e.titulares)} + ${entero(e.reemplazos ?? 0)} R`;
+  const ump = e.titulares == null ? "Por seleccionar" : `${entero(e.titulares)} + ${entero(e.reemplazos ?? 0)} R`;
   const objetivo = e.poblacionObjetivo != null && e.poblacionObjetivo > 0;
   const poblacion = objetivo ? (e.poblacionObjetivo as number) : e.poblacion;
   // Mismo orden que el recorrido: Territorio → Población → Muestra → UMP (brecha B2).
@@ -46,6 +46,6 @@ export function indicadoresDecididos(e: EntradaLoDecidido): IndicadorDecidido[] 
     { id: "territorio", label: "Territorio", value: e.distritos ? distritos : "Por elegir", detalle: `Territorio: ${e.distritos ? distritos : "sin distritos confirmados"}`, prioridad: "alta", seccion: "territorio" },
     { id: "poblacion", label: "Población", value: poblacion ? compacto(poblacion) : "Por calcular", detalle: objetivo ? `Población objetivo: ${entero(poblacion)} personas` : `Población total de los distritos elegidos: ${entero(e.poblacion)} (la objetivo aparece al calcular la matriz)`, prioridad: "baja", seccion: "poblacion" },
     { id: "muestra", label: "Muestra", value: muestra, detalle: e.n == null ? "Muestra: el N aún no está definido" : `Muestra: ${muestra.replace("N ", "N = ")}`, prioridad: "alta", seccion: "muestra" },
-    { id: "ump", label: "UMP", value: ump, detalle: e.titulares == null ? "UMP: aún no se sortean las manzanas" : `UMP: ${entero(e.titulares)} titulares y ${entero(e.reemplazos ?? 0)} reemplazos`, prioridad: "media", seccion: "manzanas" },
+    { id: "ump", label: "UMP", value: ump, detalle: e.titulares == null ? "UMP: aún no se seleccionan las manzanas" : `UMP: ${entero(e.titulares)} titulares y ${entero(e.reemplazos ?? 0)} reemplazos`, prioridad: "media", seccion: "manzanas" },
   ];
 }

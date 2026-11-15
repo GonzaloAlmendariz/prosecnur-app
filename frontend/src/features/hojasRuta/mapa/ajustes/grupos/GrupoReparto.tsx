@@ -26,12 +26,12 @@ export function GrupoReparto({ config, territorios, estratoServidor, deshabilita
       <section className="hr-ajustes-bloque" aria-label="Población del reparto">
         <BaseReparto2025 sampleSize={s} territorios={territorios} deshabilitado={ed} onCambio={(base_reparto) => cambiarS({ base_reparto })} />
       </section>
-      <section className="hr-ajustes-bloque" aria-label="Estrato del sorteo">
+      <section className="hr-ajustes-bloque" aria-label="Estrato de la selección">
         <EstratoMuestral parte="estrato" sampleSize={s} rowVar={config.row_var} nPorDistrito={nPorDistrito} servidor={estratoServidor} deshabilitado={ed} onCambio={(estrato) => cambiar({ sample_size: { estrato }, ...politicaAlCambiar(estrato) })} onCambioMinimo={(rutas_minimas_ciudad) => cambiarS({ rutas_minimas_ciudad })} />
       </section>
       {/* ADR 0131 §1c (llegó a main mientras el inspector de Muestra se mudaba aquí): mínimo por distrito y distritos con certeza o sorteados. */}
       {distritosAplica(s, nPorDistrito) && s.rutas_minimas_distrito !== 0 ? (
-        <section className="hr-ajustes-bloque" aria-label="Distritos sorteados">
+        <section className="hr-ajustes-bloque" aria-label="Distritos seleccionados">
           <DistritosSorteados sampleSize={s} aplica servidor={estratoServidor} deshabilitado={ed} onCambioMinimo={(rutas_minimas_distrito) => cambiarS({ rutas_minimas_distrito })} />
         </section>
       ) : null}

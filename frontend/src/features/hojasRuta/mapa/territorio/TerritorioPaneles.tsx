@@ -130,7 +130,7 @@ export function TerritorioEstructura({ territorios, confirmados, zonas, bloquead
                         <strong>{nombreDistrito(t.distrito)}</strong>
                         <small>
                           {cambio ? <em>{cambio}, </em> : null}
-                          {enMiles(t.poblacion)} hab., {fmt(t.manzanas)} <span className="hr-largo">manzanas</span><span className="hr-corto" aria-hidden="true">mz</span>
+                          {enMiles(t.poblacion)} habitantes, {fmt(t.manzanas)} <span className="hr-largo">manzanas</span><span className="hr-corto" aria-hidden="true">mz</span>
                           {capta ? <span title="Población 2017 en manzanas del marco frente a la censada en 2025" data-baja={capta.baja || undefined} style={{ whiteSpace: "nowrap" }}>, {capta.texto}</span> : null}
                         </small>
                       </span>
@@ -237,7 +237,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
             {captacionDe(enfocado) ? (
               <p className="hr-ter-ficha-nota">
                 {`El marco 2017 ${captacionDe(enfocado)?.texto} de la población censada en 2025`}
-                {captacionDe(enfocado)?.baja ? ": la ciudad creció fuera de la cartografía y parte de su población no se puede sortear." : "."}
+                {captacionDe(enfocado)?.baja ? ": la ciudad creció fuera de la cartografía y parte de su población no se puede seleccionar." : "."}
               </p>
             ) : null}
             <PulsoButton variant="secondary" size="sm" disabled={bloqueado} onClick={() => setBorrador(alternar(borrador, enfocado.ubigeo))}>
@@ -255,7 +255,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
               {agrega.map((u) => <span key={u} className="hr-mapa-chip" data-tipo="agrega">+ {nombre(u)}</span>)}
               {quita.map((u) => <span key={u} className="hr-mapa-chip" data-tipo="quita">− {nombre(u)}</span>)}
             </div>
-            {confirmados.length ? <p className="hr-mapa-aviso">Al confirmar se recalculan la población, la muestra y las cuotas, y se descarta el sorteo actual.</p> : null}
+            {confirmados.length ? <p className="hr-mapa-aviso">Al confirmar se recalculan la población, la muestra y las cuotas, y se descarta la selección actual.</p> : null}
           </section>
         ) : null}
         <TerritorioGraficos elegidos={elegidos} confirmados={confirmados} viviendasPorNse={viviendasPorNse} />
@@ -312,7 +312,7 @@ function MarcoTerritorial({ meta, territorios, ciudad = null }: { meta: Territor
         <div><dt>{filas.rotuloCobertura}</dt><dd>{filas.cobertura}</dd></div>
         <div><dt>Manzanas</dt><dd>{meta.year ? `INEI ${meta.year}` : "—"}</dd></div>
         <div><dt>Cartografía</dt><dd>{(clave ? deLaVista : delPaquete ? `Lima y Callao: ${delPaquete}; las demás ciudades, INEI ${meta.year || 2017}` : "") || "—"}</dd></div>
-        <div><dt>{filas.rotuloCifras}</dt><dd>{miles(filas.manzanas)} manzanas, {miles(filas.viviendas)} viviendas, {miles(filas.poblacion)} hab.</dd></div>
+        <div><dt>{filas.rotuloCifras}</dt><dd>{miles(filas.manzanas)} manzanas, {miles(filas.viviendas)} viviendas, {miles(filas.poblacion)} habitantes</dd></div>
         {/* P6: la comparación con la cartografía oficial INEI es del paquete de Lima y Callao; la nota completa va en el title. */}
         {cartografiaMarco && !cartografiaMarco.piloto ? (
           <div title={cartografiaMarco.detalle} data-audit-marco-cartografia><dt>Frente a la oficial</dt><dd>{cartografiaMarco.resumen}</dd></div>

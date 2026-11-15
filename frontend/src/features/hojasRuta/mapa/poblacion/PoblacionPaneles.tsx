@@ -265,7 +265,7 @@ export function PoblacionInspector({ config, rangosConfig, matriz, poblacionDist
             en Muestra y Manzanas: estaba en la columna izquierda y era la única sección que lo ponía ahí (H29). */}
         <AccesoAjustes grupo="cuotas" titulo="Cuotas y edades" valor={resumenGrupo("cuotas", config)} />
         {cambiaron || !matriz.vigente ? (
-          hayMuestra ? <p className="hr-mapa-aviso">Calcular con estos rangos recalcula la población y descarta el tamaño, las cuotas y el sorteo actual.</p> : null
+          hayMuestra ? <p className="hr-mapa-aviso">Calcular con estos rangos recalcula la población y descarta el tamaño, las cuotas y la selección actual.</p> : null
         ) : null}
       </div>
       {/* Aplicar rangos nuevos es del pie de la ventana; aquí sólo queda calcular la matriz si nunca se calculó. */}

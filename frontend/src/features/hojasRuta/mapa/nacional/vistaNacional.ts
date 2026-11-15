@@ -107,7 +107,7 @@ export function cifrasPorCiudad(
         detalle = distritos;
       } else {
         const hab = datos.territorios.filter((t) => set.has(t.ubigeo)).reduce((a, t) => a + t.poblacion, 0);
-        cifra = `${enMiles(hab)} hab.`;
+        cifra = `${enMiles(hab)} habitantes`;
         detalle = distritos;
       }
     } else if (seccion === "muestra") {
@@ -129,7 +129,7 @@ export function cifrasPorCiudad(
         detalle = distritos;
         vacia = n === 0;
       } else {
-        detalle = "sin sorteo";
+        detalle = "sin selección";
         vacia = true;
       }
     }

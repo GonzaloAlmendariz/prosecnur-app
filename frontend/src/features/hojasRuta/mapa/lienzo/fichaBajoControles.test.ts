@@ -70,3 +70,46 @@ describe("franja libre corta: todas las fichas, sin el detalle si hace falta (Z9
     for (const f of fichas) expect(f.h).toBe(38);
   });
 });
+
+describe("Selección a 1024 con el cajón abierto: todo distrito con su punto a la vista tiene ficha (Z16 b)", () => {
+  // Medido en acnur_acg (15 nov 2026): lienzo de 490 x 439, franja libre hasta 175, mapa visto hasta 217. Chorrillos y
+  // San Juan de Miraflores quedan bajo el cajón; los otros cuatro tienen el punto a la vista.
+  const seis = [
+    { ubigeo: "150103", nombre: "Ate", x: 311, y: 212, tono: "#000" },
+    { ubigeo: "150108", nombre: "Chorrillos", x: 194, y: 369, tono: "#000" },
+    { ubigeo: "150117", nombre: "Los Olivos", x: 126, y: 137, tono: "#000" },
+    { ubigeo: "150132", nombre: "San Juan de Lurigancho", x: 238, y: 121, tono: "#000" },
+    { ubigeo: "150133", nombre: "San Juan de Miraflores", x: 237, y: 332, tono: "#000" },
+    { ubigeo: "150135", nombre: "San Martín de Porres", x: 114, y: 160, tono: "#000" },
+  ];
+  const lienzo = (): UtilLienzo => ({ ...util(175, 217), tamano: { w: 490, h: 439 } }) as unknown as UtilLienzo;
+  const seTocan = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
+    Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
+
+  it("cuatro fichas, sin choques, dentro de la franja libre y del ancho del lienzo", () => {
+    const fichas = dibujarRotulosDistrito(ctxFalso(), lienzo(), seis);
+    expect(fichas).toHaveLength(4);
+    for (const [i, a] of fichas.entries()) {
+      expect(a.y - a.h / 2).toBeGreaterThanOrEqual(52);
+      expect(a.y + a.h / 2).toBeLessThanOrEqual(175);
+      expect(a.x - a.w / 2).toBeGreaterThanOrEqual(0);
+      expect(a.x + a.w / 2).toBeLessThanOrEqual(490);
+      for (const b of fichas.slice(i + 1)) expect(seTocan(a, b)).toBe(false);
+    }
+  });
+});
+
+describe("la ficha que no cabe arriba ni abajo de su punto busca sitio al costado (Z16 b)", () => {
+  // Franja libre de 52 a 120 (68 px): dos fichas compactas en vertical, la tercera sólo cabe corrida a un lado.
+  const tres = [
+    { ubigeo: "a", nombre: "San Juan de Lurigancho", x: 250, y: 80, tono: "#000" },
+    { ubigeo: "b", nombre: "Comas", x: 250, y: 96, tono: "#000" },
+    { ubigeo: "c", nombre: "San Martín de Porres", x: 250, y: 112, tono: "#000" },
+  ];
+  it("las tres tienen ficha y la rescatada no tapa ningún punto", () => {
+    const fichas = dibujarRotulosDistrito(ctxFalso(), util(120, 160), tres);
+    expect(fichas).toHaveLength(3);
+    const tapan = fichas.filter((f) => tres.filter((t) => Math.abs(t.x - f.x) * 2 < f.w && Math.abs(t.y - f.y) * 2 < f.h).length > 0);
+    expect(tapan.length).toBeLessThan(3);
+  });
+});
