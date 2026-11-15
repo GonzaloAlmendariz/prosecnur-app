@@ -8,6 +8,7 @@ import { fmtInt, rowsFrom, safeNumber, type GuideStatus } from "../../sharedCore
 import { classroomRowNumber, classroomRowText } from "./format";
 import { filtrosLegacyPayload, normalizeTeacherTypeOrden } from "./study";
 import { efectividadDesactualizada } from "./efectividadFuente";
+import { claveFacultad } from "../criterios/claveFacultad";
 
 /** Un valor "vacío/ausente" a efectos de comparar selecciones. La selección que
  *  el frame ECHA desde el backend viene verbosa (`fromValue: "NA"`, `layer: null`,
@@ -169,6 +170,47 @@ function filtrosEchoDesactualizado(
   return false;
 }
 
+function registro(valor: unknown): Record<string, unknown> | null {
+  return valor != null && typeof valor === "object" && !Array.isArray(valor)
+    ? valor as Record<string, unknown>
+    : null;
+}
+
+/**
+ * Facultades que participan y particularidades "excluir" cambian el marco, y
+ * desde 2026-11-15 se confirman como los criterios. El marco guarda la config
+ * con la que se construyó (`frame.config`); si un marco viejo no la trae, no se
+ * compara (mismo guard que el eco de filtros). "incluir" y "revisado" solo
+ * documentan y no cuentan.
+ */
+function decisionesDelMarcoDesactualizadas(
+  frame: CalcMuestraAulasState["frame"] | null | undefined,
+  vigente: MarcoConfigVigente,
+): boolean {
+  const construida = registro((frame as Record<string, unknown> | null | undefined)?.config);
+  if (!construida) return false;
+  const filtros = registro(construida.filters);
+  if (filtros && Array.isArray(filtros.excluded_faculties)) {
+    const claves = (lista: unknown[]) =>
+      [...new Set(lista.map((x) => claveFacultad(String(x ?? ""))).filter(Boolean))].sort().join("|");
+    if (claves(filtros.excluded_faculties) !== claves(vigente.config.excluded_faculties ?? [])) return true;
+  }
+  if ("particularidades_decisiones" in construida) {
+    const excluidas = (decisiones: unknown) => {
+      const r = registro(decisiones) ?? {};
+      return Object.keys(r)
+        // Igual que el motor: `tolower` de la decisión.
+        .filter((id) => String(registro(r[id])?.decision ?? "").trim().toLowerCase() === "excluir")
+        .sort()
+        .join("|");
+    };
+    if (excluidas(construida.particularidades_decisiones) !== excluidas(vigente.config.particularidades_decisiones)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function marcoCriteriosDesactualizado(
   frame: CalcMuestraAulasState["frame"] | null | undefined,
   configSeleccion: CriteriosSeleccionMarco | null | undefined,
@@ -180,6 +222,7 @@ export function marcoCriteriosDesactualizado(
   if (criteriosSeleccionDesactualizada(construido, configSeleccion)) return true;
   if (teacherTypeOrdenDesactualizado(frame, configTeacherTypeOrden)) return true;
   if (configVigente && filtrosEchoDesactualizado(frame, configVigente)) return true;
+  if (configVigente && decisionesDelMarcoDesactualizadas(frame, configVigente)) return true;
   // La fuente de la tasa también vive en el marco: cada fila anota con cuál se
   // construyó, y declarar otra no cambia nada hasta reconstruirlo.
   if (configVigente && efectividadDesactualizada(configVigente.config.efectividad, frame.aula_frame)) return true;
