@@ -91,6 +91,19 @@ export function efectividadDesactualizada(efectividadConfig: unknown, aulaFrame:
   return false;
 }
 
+/**
+ * La fuente que rige hoy, para decirla en pantalla. Con declaración, la
+ * declarada; sin ella, la que el motor eligió al construir el marco (Histórico
+ * o calibración embebida), salvo una tasa única que ya se retiró: esa no rige.
+ */
+export function fuenteVigente(efectividadConfig: unknown, aulaFrame: unknown): FuenteEfectividadLeida {
+  const declarada = fuenteDeclarada(efectividadConfig);
+  if (hayDeclaracion(efectividadConfig)) return declarada;
+  const construida = fuenteConstruida(aulaFrame);
+  if (construida && construida.tipo !== "tau_global") return construida;
+  return declarada;
+}
+
 /** La declaración que escribe la tarjeta: una sola tasa para todas las facultades. */
 export function declararTauGlobal(tau: number, periodo: string): CalcMuestraEfectividadConfig {
   return { fuente: "tau_global", tau, periodo };

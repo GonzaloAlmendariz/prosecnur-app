@@ -1,11 +1,11 @@
 /**
- * «De dónde sale la tasa»: declara la fuente de la tasa de efectividad del
+ * "De dónde sale la tasa": declara la fuente de la tasa de efectividad del
  * estudio, encima de la tarjeta de tasas por facultad.
  *
  * Sin declaración el motor usa la calibración embebida, medida en otro
  * estudio. Para un estudio sin histórico propio (UNSA 2026, 2026-10-14) eso
- * dimensionaba con las tasas de otra universidad y no había cómo decir «usa
- * la tasa del Diseño para todas» sin escribir la config por la API. Aquí se
+ * dimensionaba con las tasas de otra universidad y no había cómo decir "usa
+ * la tasa del Diseño para todas" sin escribir la config por la API. Aquí se
  * declara, y como la tasa vive anotada en el marco, declarar reconstruye.
  */
 import { fmtInt } from "../../sharedCore";
@@ -16,6 +16,7 @@ import {
   efectividadDesactualizada,
   fuenteConstruida,
   fuenteDeclarada,
+  fuenteVigente,
 } from "../shared/efectividadFuente";
 import "./fuenteEfectividad.css";
 
@@ -58,6 +59,9 @@ export function FuenteEfectividadCard({
   const vigenteHistorico = textoRendimientoVigente(h);
   const selloDesfasado = h?.sello?.estado === "desfasado";
   const declarada = fuenteDeclarada(efectividad);
+  // Cabecera y regla: sin declaración, nombran la fuente que usó el marco,
+  // no la calibración embebida por omisión.
+  const vigente = fuenteVigente(efectividad, aulaFrame);
   const construida = fuenteConstruida(aulaFrame);
   const pendiente = efectividadDesactualizada(efectividad, aulaFrame);
   const tauValido = tauDiseno != null && tauDiseno > 0 && tauDiseno <= 1;
@@ -72,13 +76,13 @@ export function FuenteEfectividadCard({
     <section className="cmv2-generales-card cmv2-fuenteef" aria-label="De dónde sale la tasa">
       <header>
         <strong>De dónde sale la tasa</strong>
-        <span data-tipo={declarada.tipo}>
+        <span data-tipo={vigente.tipo}>
           {declarada.tipo === "tau_global"
             ? "tasa única declarada por el estudio"
-            : declarada.tipo === "historico"
+            : vigente.tipo === "historico"
               ? estudioRef
                 ? `estudio de referencia: ${etiquetaEstudio(estudioRef)}`
-                : `histórico propio del estudio${declarada.periodo ? `, ${declarada.periodo}` : ""}`
+                : `histórico propio del estudio${vigente.periodo ? `, ${vigente.periodo}` : ""}`
               : "calibración de un estudio anterior"}
         </span>
       </header>
@@ -100,7 +104,7 @@ export function FuenteEfectividadCard({
           )}
           {declarada.periodo && <> {declarada.periodo}.</>}
         </p>
-      ) : declarada.tipo === "historico" ? (
+      ) : vigente.tipo === "historico" ? (
         <p className="cmv2-tasafac-regla">
           La tasa sale de lo que rindieron las aulas aplicadas en los estudios anteriores.
           {vigenteHistorico ? <> Rendimiento que usa el cálculo: <b>{vigenteHistorico}</b>.</> : null}
@@ -149,7 +153,7 @@ export function FuenteEfectividadCard({
       {difiereDelDiseno && (
         <p className="cmv2-tasafac-falta" role="status">
           {/* Una sola caja: el aviso es flex con separación y cada nodo suelto
-              se aparta del anterior («50,0 % .»). */}
+              se aparta del anterior ("50,0 % ."). */}
           <span>
             El Diseño usa <b>{pct(tauDiseno)}</b> y la tasa declarada es{" "}
             <b>{pct(declarada.tau as number)}</b>.

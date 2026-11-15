@@ -107,6 +107,17 @@ describe("la fuente declarada y la construida", () => {
 });
 
 describe("FuenteEfectividadCard", () => {
+  it("sin declaración y con el marco hecho con el Histórico, dice el Histórico y no la calibración de otro estudio", () => {
+    const marcoHistorico = [{ efectividad_fuente: "historico", efectividad_periodo: "2025" }];
+    const html = renderToStaticMarkup(
+      <FuenteEfectividadCard {...props({ efectividad: null as unknown as Props["efectividad"], aulaFrame: marcoHistorico })} />,
+    );
+    expect(html).toContain('data-tipo="historico"');
+    expect(html).toContain("estudios anteriores");
+    expect(html).not.toContain("calibración de un estudio anterior");
+    expect(html).not.toContain("Pendiente de aplicar");
+  });
+
   it("con la calibración embebida dice que es de otro estudio y ofrece la tasa del Diseño", () => {
     const html = renderToStaticMarkup(<FuenteEfectividadCard {...props()} />);
     expect(html).toContain("calibración de un estudio anterior");
