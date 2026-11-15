@@ -15,7 +15,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { LogicCanvas } from "../../../xlsformEditor/canvas-graph/LogicCanvas";
 import { buildReadOnlyLogicInputs } from "../../PreguntasPanel";
 import { CabeceraDeMesaDeCarga } from "../revision/CabeceraDeMesaDeCarga";
-import { etiquetaDeBase } from "../bases/basesModel";
+import { etiquetasDeLasBases } from "../bases/basesModel";
 import { SelectorDeBaseCarga } from "../SelectorDeBaseCarga";
 import {
   SIN_SECCION,
@@ -58,6 +58,7 @@ export function MesaDeFormulario({
   leyendo = false,
   varias,
   bases,
+  grupos,
   baseDelEsquema,
   onCambiarBaseDelEsquema,
 }: {
@@ -66,6 +67,8 @@ export function MesaDeFormulario({
   leyendo?: boolean;
   varias: boolean;
   bases: Record<string, EstudioBase> | null;
+  /** Etiquetas de los grupos repetidos (`useEtiquetasDeGrupos`), para nombrar cada base como Bases. */
+  grupos?: Readonly<Record<string, string>>;
   baseDelEsquema: string;
   onCambiarBaseDelEsquema: (nombre: string) => void;
 }) {
@@ -112,7 +115,7 @@ export function MesaDeFormulario({
       ]
     : [];
   const nombresDeBases = bases ? Object.keys(bases) : [];
-  const etiquetas = bases ? Object.fromEntries(Object.values(bases).map((b) => [b.nombre, etiquetaDeBase(b)])) : {};
+  const etiquetas = etiquetasDeLasBases(bases, grupos);
   const cabecera = (
     <CabeceraDeMesaDeCarga
       pestana="formulario"

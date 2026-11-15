@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useVariablesBase } from "../variablesBase/useVariablesBase";
-import { etiquetaDeBase } from "./bases/basesModel";
+import { etiquetasDeLasBases } from "./bases/basesModel";
 import type { ContextoDeCarga } from "./contextoDeCarga";
 import { MesaDeVariables } from "./variables/MesaDeVariables";
 
@@ -30,11 +30,8 @@ export function PestanaVariables({ contexto, bases, conCatalogo, onLeyendo }: Pe
   }, [leyendo, onLeyendo]);
   useEffect(() => () => onLeyendo(false), [onLeyendo]);
 
-  const porNombre = new Map(contexto.basesTodas.map((b) => [b.nombre, b]));
-  const etiquetas = Object.fromEntries(bases.map((nombre) => {
-    const b = porNombre.get(nombre);
-    return [nombre, b ? etiquetaDeBase(b) : nombre];
-  }));
+  const delEstudio = etiquetasDeLasBases(contexto.basesTodas);
+  const etiquetas = Object.fromEntries(bases.map((nombre) => [nombre, delEstudio[nombre] ?? nombre]));
 
   return (
     <MesaDeVariables

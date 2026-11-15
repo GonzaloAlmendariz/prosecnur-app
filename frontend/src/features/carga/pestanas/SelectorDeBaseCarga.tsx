@@ -18,8 +18,10 @@ export type SelectorDeBaseCargaProps = {
  */
 export function SelectorDeBaseCarga({ bases, elegida, onCambiar, deshabilitado = false, etiquetas }: SelectorDeBaseCargaProps) {
   if (bases.length < 2) return null;
+  // El disparador corta un nombre largo; el title lo deja leer entero (X12).
+  const nombreElegido = etiquetas?.[elegida] ?? elegida;
   return (
-    <div className="pulso-carga-selector-base">
+    <div className="pulso-carga-selector-base" title={nombreElegido || undefined}>
       <PulsoField label="Base" inline>
         <PulsoSelect
           size="sm"

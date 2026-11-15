@@ -6383,11 +6383,10 @@
 }
 
 .pulso-platform-field span {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   line-height: 1;
-  text-transform: uppercase;
   letter-spacing: 0;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
 }
 

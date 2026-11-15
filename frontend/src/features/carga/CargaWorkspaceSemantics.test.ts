@@ -60,10 +60,10 @@ describe("Carga workspace integration semantics", () => {
     // marca mientras la página se hidrata (L4).
     // Variables tampoco se declara lista mientras lee su base (ADR 0142), ni
     // Bases con una base mientras lee su registro en el estudio (C-01). Con
-    // varias bases, Bases espera las etiquetas de los grupos repetidos y
-    // Formulario la estructura de la base elegida (X11, 1).
+    // varias bases, Bases y Formulario esperan las etiquetas de los grupos
+    // repetidos (X11, 1; X12) y Formulario la estructura de la base elegida.
     expect(pageSource).toMatch(
-      /auditReady=\{\s*\(isMultiBase && !estudio\)\s*\|\| \(enBases && \(baseUnica\.lectura === "leyendo" \|\| etiquetasDeGrupos\.leyendo\)\)\s*\|\| \(activeCargaTab === "formulario" && estructuraLeyendo\)\s*\|\| \(activeCargaTab === "revision" && !revisionEstado\.completa\)\s*\|\| \(activeCargaTab === "variables" && variablesLeyendo\)\s*\? "false"\s*: marcaReadinessCarga\(hidratacion, activeCargaTab\) \|\| "false"\s*\}/u,
+      /auditReady=\{\s*\(isMultiBase && !estudio\)\s*\|\| \(enBases && baseUnica\.lectura === "leyendo"\)\s*\|\| \(conGrupos && etiquetasDeGrupos\.leyendo\)\s*\|\| \(activeCargaTab === "formulario" && estructuraLeyendo\)\s*\|\| \(activeCargaTab === "revision" && !revisionEstado\.completa\)\s*\|\| \(activeCargaTab === "variables" && variablesLeyendo\)\s*\? "false"\s*: marcaReadinessCarga\(hidratacion, activeCargaTab\) \|\| "false"\s*\}/u,
     );
     expect(modeloSource).toContain("hayEstadoSesion: state !== null");
     expect(pageSource).toContain('(!isMultiBase && hidratacion.fase === "lista")');

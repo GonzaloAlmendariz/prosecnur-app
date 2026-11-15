@@ -78,7 +78,7 @@ import { PestanaFormulario } from "./pestanas/PestanaFormulario";
 import { PestanaRespuestas } from "./pestanas/PestanaRespuestas";
 import { PestanaRevision } from "./pestanas/PestanaRevision";
 import { PestanaVariables } from "./pestanas/PestanaVariables";
-import { etiquetaDeBase } from "./pestanas/bases/basesModel";
+import { etiquetasDeLasBases } from "./pestanas/bases/basesModel";
 import { BASE_UNICA, baseDeVariables, type ContextoDeCarga } from "./pestanas/contextoDeCarga";
 import { useEstructuraDeBase, useLecturaDeEstructura } from "./pestanas/useEstructuraDeBase";
 import { useEtiquetasDeGrupos } from "./pestanas/bases/useEtiquetasDeGrupos";
@@ -651,8 +651,10 @@ export default function CargaPage() {
     enBases && !isMultiBase && Boolean(state?.has_estudio),
     `${hasXlsform}|${hasData}|${dataPreview?.n_filas ?? ""}`,
   );
-  // Con varias bases, las etiquetas de los grupos repetidos: la marca de readiness las espera (X11, 1).
-  const etiquetasDeGrupos = useEtiquetasDeGrupos(enBases && isMultiBase ? estudio : null);
+  // Con varias bases, las etiquetas de los grupos repetidos para Bases y el selector de
+  // Formulario: la marca de readiness las espera (X11, 1; X12).
+  const conGrupos = enBases || activeCargaTab === "formulario";
+  const etiquetasDeGrupos = useEtiquetasDeGrupos(conGrupos && isMultiBase ? estudio : null);
   const pestana = enBases ? (
     <PestanaBases
       grupos={etiquetasDeGrupos.grupos}
@@ -746,7 +748,7 @@ export default function CargaPage() {
       onUniversoAplicado={alAplicarUniverso}
       onGuardarColumnas={onSaveReconciliacion}
       basesPrimarias={topologyBases.map((base) => base.nombre)}
-      etiquetasDeBases={Object.fromEntries(topologyBases.map((base) => [base.nombre, etiquetaDeBase(base)]))}
+      etiquetasDeBases={etiquetasDeLasBases(cargaBaseOptions)}
       baseElegida={selectedCargaBase}
       onCambiarBase={setSelectedCargaBase}
       resumenDeBases={cargaReviewSummary}
@@ -770,6 +772,7 @@ export default function CargaPage() {
       hayEstructura={showInspection}
       estructura={estructura}
       leyendo={estructuraLeyendo}
+      grupos={etiquetasDeGrupos.grupos}
       baseDelEsquema={esquemaBase}
       onCambiarBaseDelEsquema={setEsquemaBase}
     />
@@ -794,7 +797,8 @@ export default function CargaPage() {
       // página se hidrata tampoco hay marca (L4, `cargaHidratacion.ts`).
       auditReady={
         (isMultiBase && !estudio)
-          || (enBases && (baseUnica.lectura === "leyendo" || etiquetasDeGrupos.leyendo))
+          || (enBases && baseUnica.lectura === "leyendo")
+          || (conGrupos && etiquetasDeGrupos.leyendo)
           || (activeCargaTab === "formulario" && estructuraLeyendo)
           || (activeCargaTab === "revision" && !revisionEstado.completa)
           || (activeCargaTab === "variables" && variablesLeyendo)

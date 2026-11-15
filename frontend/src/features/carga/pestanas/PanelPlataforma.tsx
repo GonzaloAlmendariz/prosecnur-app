@@ -12,6 +12,7 @@ import { Switch } from "../../../components/Switch";
 import { DetectedKoboSourceCallout } from "./AvisoKoboDetectado";
 import { formatoConteoDe, numeroFinito } from "../../../lib/formatoNumero";
 import { providerLabel, type DetectedKoboSource } from "./cargaPaginaModelo";
+import { rotulosDeConexiones } from "../plataforma/modeloPlataforma";
 
 export function PlatformImportPanel({
   provider,
@@ -82,6 +83,8 @@ export function PlatformImportPanel({
   const profiles = isSurveyMonkey ? smProfiles : koboProfiles;
   const selectedProfileId = isSurveyMonkey ? selectedSmProfileId : selectedKoboProfileId;
   const selectedProfile = profiles.find((profile) => profile.id === selectedProfileId) ?? profiles[0] ?? null;
+  const rotulos = rotulosDeConexiones(profiles);
+  const tituloElegido = selectedProfile ? rotulos[profiles.indexOf(selectedProfile)]?.titulo : undefined;
   const hasConnection = connection?.has_token === true;
   const selectedSurvey = smSurveys.find((survey) => survey.id === selectedSurveyId) ?? null;
   const selectedAsset = koboAssets.find((asset) => asset.uid === selectedAssetUid) ?? null;
@@ -159,10 +162,11 @@ export function PlatformImportPanel({
               else onKoboProfileChange(event.target.value);
             }}
             disabled={busy || catalogLoading || profiles.length <= 1}
+            title={tituloElegido}
           >
-            {profiles.length > 0 ? profiles.map((profile) => (
-              <option key={profile.id || profile.alias} value={profile.id}>
-                {profile.alias}{profile.base_url ? ` (${profile.base_url.replace(/^https?:\/\//, "")})` : ""}
+            {profiles.length > 0 ? profiles.map((profile, i) => (
+              <option key={profile.id || profile.alias} value={profile.id} title={rotulos[i]?.titulo}>
+                {rotulos[i]?.rotulo ?? profile.alias}
               </option>
             )) : (
               <option value="">Sin perfil conectado</option>

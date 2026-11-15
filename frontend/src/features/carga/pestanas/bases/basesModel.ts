@@ -344,17 +344,42 @@ function filaDeBase(base: EstudioBase, hijas: HijaDeBase[], contexto: ContextoDe
  * repetido se nombra por la etiqueta de su `begin_repeat` (`grupos`, por el
  * nombre del grupo) cuando el formulario la trae.
  */
+/**
+ * El contexto del nombre de cada base, sacado del estudio entero: con más de
+ * una base (grupos repetidos incluidos) la principal no es "Base única", y un
+ * grupo repetido se nombra por la etiqueta de su `begin_repeat` si se conoce.
+ * Es el que usan Bases y los selectores de base de las pestañas de Carga.
+ */
+export function contextosDelNombre(
+  todas: readonly Pick<EstudioBase, "repeat_group">[],
+  grupos: Readonly<Record<string, string>> = {},
+): (b: Pick<EstudioBase, "repeat_group">) => ContextoDelNombre {
+  const variasBases = todas.length > 1;
+  return (b) => {
+    const grupo = texto(b.repeat_group);
+    return { variasBases, etiquetaDeGrupo: grupo ? grupos[grupo] ?? null : null };
+  };
+}
+
+/** Nombre visible de cada base del estudio, por su identificador (X12). */
+export function etiquetasDeLasBases(
+  bases: Readonly<Record<string, EstudioBase>> | readonly EstudioBase[] | null | undefined,
+  grupos: Readonly<Record<string, string>> = {},
+): Record<string, string> {
+  const lista = Array.isArray(bases)
+    ? (bases as readonly EstudioBase[])
+    : Object.entries((bases ?? {}) as Readonly<Record<string, EstudioBase>>).map(([clave, b]) => ({ ...b, nombre: b.nombre || clave }));
+  const contextoDe = contextosDelNombre(lista, grupos);
+  return Object.fromEntries(lista.map((b) => [b.nombre, etiquetaDeBase(b, contextoDe(b))]));
+}
+
 export function coleccionDelEstudio(
   estudio: Pick<EstudioPayload, "bases">,
   orden: readonly string[] = [],
   grupos: Readonly<Record<string, string>> = {},
 ): ColeccionDeBases {
   const todas = Object.entries(estudio.bases ?? {}).map(([clave, base]) => ({ ...base, nombre: base.nombre || clave }));
-  const variasBases = todas.length > 1;
-  const contextoDe = (b: EstudioBase): ContextoDelNombre => {
-    const grupo = texto(b.repeat_group);
-    return { variasBases, etiquetaDeGrupo: grupo ? grupos[grupo] ?? null : null };
-  };
+  const contextoDe = contextosDelNombre(todas, grupos);
   const nombreDe = (b: EstudioBase) => etiquetaDeBase(b, contextoDe(b));
   const madres = todas.filter((b) => !esGrupoRepetido(b));
   const hijas = todas.filter((b) => esGrupoRepetido(b));

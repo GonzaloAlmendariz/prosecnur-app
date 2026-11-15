@@ -230,6 +230,25 @@ export function filtrarCatalogo(items: readonly ItemCatalogo[], consulta: string
 // Conexión y perfil
 // ---------------------------------------------------------------------------
 
+/**
+ * Lo que se lee de una conexión en el select de Carga (X12 a): su nombre
+ * entero, que es lo que la distingue. El servidor se añade solo cuando otra
+ * conexión del mismo proveedor se llama igual. `titulo` lleva siempre el
+ * nombre con su servidor, para el title.
+ */
+export function rotulosDeConexiones(
+  perfiles: readonly { alias: string; base_url?: string }[],
+): { rotulo: string; titulo: string }[] {
+  const servidor = (url: string | undefined) => sinBarraFinal(texto(url)).replace(/^https?:\/\//, "");
+  const veces = new Map<string, number>();
+  for (const p of perfiles) veces.set(p.alias, (veces.get(p.alias) ?? 0) + 1);
+  return perfiles.map((p) => {
+    const host = servidor(p.base_url);
+    const completo = host ? `${p.alias} (${host})` : p.alias;
+    return { rotulo: (veces.get(p.alias) ?? 0) > 1 ? completo : p.alias, titulo: completo };
+  });
+}
+
 export type PerfilConexion = {
   id: string;
   alias: string;
