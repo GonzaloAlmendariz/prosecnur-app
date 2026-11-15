@@ -125,3 +125,83 @@ test_that("la lectura UMP declara su kind", {
   expect_identical(u$kind, "ump")
   expect_identical(u$unit_type, "territorial_ump")
 })
+
+test_that("golden ADR 0147 §7: la huella de un envío sexo × edad sin dimensiones declaradas no cambia ni un byte", {
+  # Fijado ANTES de implementar las dimensiones declaradas (2026-11-15). No se edita: si este test se pone rojo,
+  # un estudio vigente vería su envío desactualizado sin haber cambiado nada.
+  sid <- .hre_session(field = NULL)
+  on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$hojas_ruta_runs$field$config <- hojas_ruta_integrada_normalize_config(list(
+    territorios = list("150103", "150132"), sample_size_mode = "external_district",
+    n_por_distrito = list(`150103` = 100L, `150132` = 120L)
+  ))
+  .session_env[[sid]] <- s
+  hojas_ruta_enviar_cuotas(sid)
+  envio <- session_get(sid)$hojas_ruta_runs$field[["envio"]]
+  expect_identical(envio$sample_fingerprint, "sha256:b46b9debf0a9de04287fe6b190376adac867e0385ed73117b4d45d1ebbf42fd6")
+  expect_identical(collection_fingerprint(envio$config), "sha256:75c1f9a67491c5ea8215a76244774122a6c0b0c6d1ac237c46fd4d29338b5573")
+  expect_identical(collection_fingerprint(hojas_ruta_integrada_normalize_config(list())),
+                   "sha256:d8efd2ff24f5842af166d0f7994c7f9c8ff9f8f1e1b80bf5382ebbc43b3fec38")
+  expect_identical(names(envio$zonas[[1]]$cuotas[[1]]), c("sexo", "rango_id", "rango_edad", "n"))
+  expect_null(envio$dimensiones)
+  expect_null(envio$zonas[[1]]$dimensiones)
+  expect_false(hojas_ruta_envio_meta(session_get(sid)$hojas_ruta_runs$field)$desactualizado)
+})
+
+# ADR 0147 §7: con dimensiones declaradas el envío suma catálogo, sedes y fichas, y la huella los incluye.
+.hrc_declarado <- function(urbano = 0.76) list(
+  territorios = list("080101", "080104"), sample_size_mode = "external_district",
+  n_por_distrito = list(`080101` = 100L, `080104` = 100L),
+  dimensiones_cuota = list(
+    dimensiones = list(
+      list(clave = "sexo", tipo = "sexo", reparto = "igual"),
+      list(clave = "lugar_nacimiento", etiqueta = "Lugar de nacimiento", tipo = "categorica", reparto = "proporciones",
+           niveles = list(list(codigo = "urbano", etiqueta = "Urbano"), list(codigo = "periurbano", etiqueta = "Periurbano")),
+           proporciones_por = list(`0801` = list(urbano = urbano, periurbano = 1 - urbano)))),
+    sedes = list(list(id = "cusco", nombre = "Cusco", cuota_en = "sede", zonas = list("080101", "080104"))),
+    fichas = list(meta_por_celda = 2L, dimensiones = list("sexo"))
+  )
+)
+
+test_that("el envío declarado lleva dimensiones, sedes y fichas; la normalización de la corrida no las pierde", {
+  sid <- .hre_session(field = NULL)
+  on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$hojas_ruta_runs$field$config <- hojas_ruta_integrada_normalize_config(.hrc_declarado())
+  .session_env[[sid]] <- s
+  r <- hojas_ruta_enviar_cuotas(sid)
+  expect_false(r$envio_meta$desactualizado)
+  crudo <- session_get(sid)$hojas_ruta_runs$field[["envio"]]
+  expect_identical(sort(names(crudo)), sort(c(.HOJAS_RUTA_ENVIO_CUOTAS_KEYS, .HOJAS_RUTA_ENVIO_CUOTAS_DECLARADAS_KEYS)))
+  expect_identical(crudo$sedes[[1]]$n, 200L)
+  expect_identical(vapply(crudo$sedes[[1]]$cuotas, function(q) q$n, 0L), c(76L, 24L, 76L, 24L))
+  expect_null(crudo$dimensiones$sedes)
+  expect_length(crudo$fichas, 50L)
+  run <- .hojas_ruta_run_normalize(session_get(sid)$hojas_ruta_runs$field, "field")
+  for (k in .HOJAS_RUTA_ENVIO_CUOTAS_DECLARADAS_KEYS) expect_identical(run[["envio"]][[k]], crudo[[k]])
+  # Ida y vuelta por JSON (como llega del .pulso o del cliente) y normalización: la misma huella y el mismo envío.
+  json <- jsonlite::fromJSON(jsonlite::toJSON(crudo, auto_unbox = TRUE, null = "null", na = "null", digits = NA), simplifyVector = FALSE)
+  json$sample_fingerprint <- NULL # sin huella guardada se recalcula con la misma función
+  expect_identical(.hojas_ruta_envio_normalize(json)$sample_fingerprint, crudo$sample_fingerprint)
+  # Material compara con la misma función (las zonas vigentes llevan el resto de la huella como atributo).
+  expect_identical(.hojas_ruta_cuotas_fingerprint(.hojas_ruta_zonas_vigentes(run$config)), crudo$sample_fingerprint)
+})
+
+test_that("cambiar una proporción deja el envío declarado desactualizado, aunque los enteros no cambien", {
+  sid <- .hre_session(field = NULL)
+  on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$hojas_ruta_runs$field$config <- hojas_ruta_integrada_normalize_config(.hrc_declarado())
+  .session_env[[sid]] <- s
+  hojas_ruta_enviar_cuotas(sid)
+  s <- session_get(sid)
+  s$hojas_ruta_runs$field$config <- hojas_ruta_integrada_normalize_config(.hrc_declarado(urbano = 0.761))
+  .session_env[[sid]] <- s
+  expect_true(hojas_ruta_envio_meta(session_get(sid)$hojas_ruta_runs$field)$desactualizado)
+  # Una declaración inválida no tiene zonas vigentes: desactualizado, y enviar dice la causa.
+  s$hojas_ruta_runs$field$config$dimensiones_cuota$dimensiones[[2]]$proporciones_por$`0801`$urbano <- 0.5
+  .session_env[[sid]] <- s
+  expect_true(hojas_ruta_envio_meta(session_get(sid)$hojas_ruta_runs$field)$desactualizado)
+  expect_identical(.hre_code(hojas_ruta_enviar_cuotas(sid)), "E_HOJAS_RUTA_DIMENSION_PROPORCIONES")
+})

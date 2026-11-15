@@ -3577,7 +3577,7 @@ hojas_ruta_integrada_normalize_config <- function(config = list()) {
   } else {
     .hojas_ruta_age_ranges_from_population(territorios, age_range_mode, age_range_scope)
   }
-  list(
+  .hojas_ruta_cuotas_config_integrar(config, list( # ADR 0147: dimensiones_cuota (hojas_ruta_dimensiones_cuota.R)
     frame_source = frame_source,
     n_objetivo = n_objetivo,
     n_mode = n_mode,
@@ -3611,7 +3611,7 @@ hojas_ruta_integrada_normalize_config <- function(config = list()) {
         config$manzanas_excluidas_piloto %||%
         list()
     )))
-  )
+  ))
 }
 
 .hojas_ruta_filter_frame <- function(config) {

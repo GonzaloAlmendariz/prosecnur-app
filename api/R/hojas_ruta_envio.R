@@ -15,6 +15,7 @@
 .HOJAS_RUTA_ENVIO_KEYS <- c("kind", "sample", "config", "sample_fingerprint", "enviado_at", "n_titulares", "n_reemplazos")
 # El envío por cuotas (hojas_ruta_envio_cuotas.R) lleva zonas en lugar de la muestra.
 .HOJAS_RUTA_ENVIO_CUOTAS_KEYS <- c("kind", "zonas", "config", "sample_fingerprint", "enviado_at", "n_zonas", "n_entrevistas")
+# Con dimensiones declaradas (ADR 0147) suma `.HOJAS_RUTA_ENVIO_CUOTAS_DECLARADAS_KEYS` (dimensiones, sedes, fichas).
 
 # Filas de un bloque de la muestra como lista de listas (llega como data.frame
 # desde el motor o como lista de filas desde el cliente / el .pulso).
@@ -80,8 +81,9 @@
     zonas <- Filter(is.list, x$zonas %||% list())
     if (!length(zonas)) return(NULL)
     fp <- .hojas_ruta_envio_chr(x$sample_fingerprint)
-    if (!grepl("^sha256:[0-9a-f]{64}$", fp)) fp <- .hojas_ruta_cuotas_fingerprint(zonas)
-    return(list(
+    extra <- .hojas_ruta_cuotas_extra(x) # ADR 0147: catálogo, sedes y fichas, sólo si se declararon
+    if (!grepl("^sha256:[0-9a-f]{64}$", fp)) fp <- .hojas_ruta_cuotas_fingerprint(zonas, extra)
+    return(c(list(
       kind = "cuotas",
       zonas = zonas,
       config = hojas_ruta_integrada_normalize_config(if (is.list(x$config)) x$config else list()),
@@ -89,7 +91,7 @@
       enviado_at = .hojas_ruta_envio_chr(x$enviado_at),
       n_zonas = length(zonas),
       n_entrevistas = as.integer(sum(vapply(zonas, function(z) .hojas_ruta_envio_int(z$n) %||% 0L, 0L), na.rm = TRUE))
-    ))
+    ), extra))
   }
   if (is.null(x) || !is.list(x) || !.hojas_ruta_envio_tiene_bloques(x$sample)) return(NULL)
   fp <- .hojas_ruta_envio_chr(x$sample_fingerprint)

@@ -11,6 +11,8 @@
 #                     caracter = list(sexo, edad)  # sólo si se declaró (ADR 0126)
 #   ))
 # La huella es de las zonas: si cambia una cuota, Material ve el envío desactualizado.
+# Con dimensiones declaradas (ADR 0147) la forma la arma hojas_ruta_cuotas_canonicas.R, y se lee sólo con
+# `hojas_ruta_cuotas_canonicas(envio)`.
 #
 # No pasa por `hojas_ruta_quota_preview_integrado()`: esa vista previa exige que el N sea múltiplo de las
 # encuestas por ruta, y en cuotas no hay rutas.
@@ -49,9 +51,16 @@ HOJAS_RUTA_ENVIO_KINDS <- c("ump", "cuotas")
 }
 
 #' Huella de un envío por cuotas: de sus zonas y cuotas, no de cuándo se envió.
+#' Con dimensiones declaradas (ADR 0147) entran también el catálogo, las sedes y las fichas (`extra`, que
+#' `.hojas_ruta_zonas_vigentes` adjunta como atributo para que Material compare con la misma función). Sin
+#' declaración, `extra` es NULL y la huella es la de siempre.
 #' @keywords internal
-.hojas_ruta_cuotas_fingerprint <- function(zonas) {
+.hojas_ruta_cuotas_fingerprint <- function(zonas, extra = attr(zonas, "hojas_ruta_cuotas_extra", exact = TRUE)) {
   if (!length(zonas)) return(NA_character_)
+  if (length(extra)) {
+    attr(zonas, "hojas_ruta_cuotas_extra") <- NULL
+    return(collection_fingerprint(c(list(kind = "cuotas", zonas = zonas), extra)))
+  }
   collection_fingerprint(list(kind = "cuotas", zonas = zonas))
 }
 
@@ -60,6 +69,15 @@ HOJAS_RUTA_ENVIO_KINDS <- c("ump", "cuotas")
 .hojas_ruta_zonas_vigentes <- function(config) {
   # Material recibe el mismo reparto que Selección > Cuotas: con «Calculado», el del cálculo con sus mínimos.
   cfg <- hojas_ruta_config_para_reparto(config)
+  if (hojas_ruta_dimensiones_declaradas(cfg)) {
+    # ADR 0147: una declaración que no valida no tiene zonas vigentes, así que el envío sale desactualizado;
+    # enviar y la vista previa dicen la causa (422).
+    v <- tryCatch(hojas_ruta_cuotas_envio_declarado(cfg), api_error = function(e) NULL)
+    if (is.null(v)) return(list())
+    zonas <- v$zonas
+    attr(zonas, "hojas_ruta_cuotas_extra") <- .hojas_ruta_cuotas_extra(v)
+    return(zonas)
+  }
   ubigeos <- unlist(cfg$territorios, use.names = FALSE)
   if (!length(ubigeos)) return(list())
   frame <- hojas_ruta_inei_frame(cfg$frame_source)
@@ -76,7 +94,9 @@ hojas_ruta_enviar_cuotas <- function(sid, fase = NULL) {
   runs <- s$hojas_ruta_runs
   run <- runs[[fase]]
   config <- hojas_ruta_integrada_normalize_config(if (is.list(run)) run$config %||% list() else list())
-  zonas <- .hojas_ruta_zonas_vigentes(config)
+  declarado <- if (hojas_ruta_dimensiones_declaradas(config)) hojas_ruta_cuotas_envio_declarado(hojas_ruta_config_para_reparto(config)) # ADR 0147: 422 con su causa
+  zonas <- if (is.null(declarado)) .hojas_ruta_zonas_vigentes(config) else declarado$zonas
+  extra <- .hojas_ruta_cuotas_extra(declarado)
   if (!length(zonas) || sum(vapply(zonas, function(z) z$n, 0L)) <= 0L) {
     stop_api(409, "E_HOJAS_RUTA_ENVIO_SIN_CUOTAS",
              "Todavía no hay zonas con cuota para enviar a Material de campo: elige los distritos y fija el N en Muestra.",
@@ -86,13 +106,16 @@ hojas_ruta_enviar_cuotas <- function(sid, fase = NULL) {
     kind = "cuotas",
     zonas = zonas,
     config = config,
-    sample_fingerprint = .hojas_ruta_cuotas_fingerprint(zonas),
+    sample_fingerprint = .hojas_ruta_cuotas_fingerprint(zonas, extra),
     enviado_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
     n_zonas = length(zonas),
     n_entrevistas = as.integer(sum(vapply(zonas, function(z) z$n, 0L)))
   )
+  if (length(extra)) envio <- c(envio, extra) # catálogo, sedes y fichas sólo con declaración
   runs[[fase]]$envio <- envio
   activa <- .hojas_ruta_phase_normalize(s$hojas_ruta_active_phase %||% "field", default = "field")
   .hojas_ruta_store_runs(sid, runs, activa)
-  list(ok = TRUE, fase = fase, envio_meta = hojas_ruta_envio_meta(runs[[fase]]))
+  out <- list(ok = TRUE, fase = fase, envio_meta = hojas_ruta_envio_meta(runs[[fase]]))
+  if (!is.null(declarado)) out$avisos <- declarado$avisos
+  out
 }

@@ -175,3 +175,37 @@ test_that("project_status avisa del candado antes de que guardar responda 409", 
   err <- tryCatch(build_pulso(sid, ruta, project_name = "proyecto"), error = identity)
   expect_identical(st$guardado_bloqueado_motivo, conditionMessage(err))
 })
+
+test_that("ADR 0147 §12: el .pulso pide hojas_ruta_cuotas_dimensiones/v1 sólo si una corrida declara dimensiones", {
+  dims <- list(dimensiones = list(
+    list(clave = "sexo", tipo = "sexo", reparto = "igual"),
+    list(clave = "condicion", etiqueta = "Condición de estudio", tipo = "categorica",
+         niveles = list(list(codigo = "cursa", etiqueta = "Cursa"), list(codigo = "no_cursa", etiqueta = "No cursa")))))
+  guardar <- function(con_dimensiones, dir) {
+    sid <- session_create()
+    withr::defer(session_delete(sid), envir = parent.frame(2))
+    s <- session_get(sid)
+    s["calc_muestra_estudio"] <- list(list(macro_familia = "encuesta_estudiantes"))
+    cfg <- list(territorios = list("150128"))
+    if (con_dimensiones) cfg$dimensiones_cuota <- dims
+    s$hojas_ruta_runs <- list(field = list(config = hojas_ruta_integrada_normalize_config(cfg)))
+    .session_env[[sid]] <- s
+    ruta <- file.path(dir, if (con_dimensiones) "con.pulso" else "sin.pulso")
+    build_pulso(sid, ruta, project_name = "p")
+    ruta
+  }
+  dir <- withr::local_tempdir()
+  sin <- .pv_manifest(guardar(FALSE, dir))
+  expect_null(sin$requiere$hojas_ruta_cuotas_dimensiones)
+  con_ruta <- guardar(TRUE, dir)
+  con <- .pv_manifest(con_ruta)
+  expect_equal(con$requiere$hojas_ruta_cuotas_dimensiones, "hojas_ruta_cuotas_dimensiones/v1")
+  # La declaración vuelve entera al abrir (state.rds).
+  sid <- .pv_abrir(con_ruta)
+  cfg <- session_get(sid)$hojas_ruta_runs$field$config
+  expect_identical(cfg$dimensiones_cuota, hojas_ruta_dimensiones_cuota_normalizar(dims))
+  # Una app que no conoce la capacidad lo abre con candado.
+  local_mocked_bindings(.pulso_capacidades_conocidas = function() PULSO_CAPACIDADES[c("planner", "estudios_anteriores")])
+  sid2 <- .pv_abrir(con_ruta)
+  expect_true(isTRUE(.pulso_version_de_sesion(sid2)$bloqueado))
+})

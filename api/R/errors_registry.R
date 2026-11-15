@@ -240,6 +240,12 @@ errores_registrados <- function() {
     # Envío por cuotas (ADR 0125 §2).
     "E_HOJAS_RUTA_ENVIO_SIN_CUOTAS",                         "hojas_ruta_envio_cuotas.R",         "409",
     "E_HOJAS_RUTA_ENVIO_KIND",                               "router_hojas_ruta_envio.R",         "422",
+    # Dimensiones de cuota declaradas por estudio (ADR 0147).
+    "E_HOJAS_RUTA_DIMENSION_INVALIDA",                       "hojas_ruta_dimensiones_cuota.R",    "422",
+    "E_HOJAS_RUTA_DIMENSION_PROPORCIONES",                   "hojas_ruta_dimensiones_cuota.R",    "422",
+    "E_HOJAS_RUTA_DIMENSION_CENSO",                          "hojas_ruta_dimensiones_cuota.R",    "422",
+    "E_HOJAS_RUTA_DIMENSION_AMBITO",                         "hojas_ruta_dimensiones_cuota.R",    "422",
+    "E_HOJAS_RUTA_DIMENSION_FASE",                           "hojas_ruta_dimensiones_cuota.R",    "409",
     # Contornos por región del lienzo (paquete por regiones, R2).
     "E_HOJAS_RUTA_REGION",                                   "router_hojas_ruta_contornos.R",     "400",
     "E_HOJAS_RUTA_REGION_SIN_CONTORNOS",                     "router_hojas_ruta_contornos.R",     "404",

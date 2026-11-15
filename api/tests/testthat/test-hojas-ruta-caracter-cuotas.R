@@ -53,3 +53,17 @@ test_that("la marca sobrevive la ida y vuelta por JSON del cliente y por state.r
   saveRDS(cfg, f)
   expect_identical(hojas_ruta_integrada_normalize_config(readRDS(f))$caracter_cuotas, list(sexo = "referencial"))
 })
+
+test_that("ADR 0147: con dimensiones declaradas el carácter se lee por cada clave declarada", {
+  dims <- list(dimensiones = list(
+    list(clave = "sexo", tipo = "sexo", reparto = "igual"),
+    list(clave = "condicion", etiqueta = "Condición de estudio", tipo = "categorica",
+         niveles = list(list(codigo = "cursa", etiqueta = "Cursa"), list(codigo = "no_cursa", etiqueta = "No cursa")))))
+  cfg <- hojas_ruta_integrada_normalize_config(list(dimensiones_cuota = dims,
+                                                    caracter_cuotas = list(condicion = "referencial", edad = "referencial")))
+  # "edad" no es una dimensión declarada: no se guarda; "condicion" sí (rojo si se lee con sexo × edad).
+  expect_identical(cfg$caracter_cuotas, list(condicion = "referencial"))
+  # Sin declaración, la lectura de siempre.
+  expect_identical(hojas_ruta_integrada_normalize_config(list(caracter_cuotas = list(condicion = "referencial", edad = "referencial")))$caracter_cuotas,
+                   list(edad = "referencial"))
+})
