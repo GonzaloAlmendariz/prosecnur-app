@@ -18,8 +18,10 @@
 .MTR_PREFIJO <- "Registro"
 .MTR_FILA_CABECERA <- 4L
 .MTR_SEXOS <- c("Hombre", "Mujer")
-.MTR_EFECTIVAS <- "Efectivas · "
-.MTR_META <- "Meta · "
+# Z22: "Efectivas: Hombre" y "Meta: Hombre", sin punto medio; el lector acepta también la forma anterior.
+.MTR_EFECTIVAS <- "Efectivas: "
+.MTR_META <- "Meta: "
+.MTR_EFECTIVAS_ANTES <- "Efectivas \u00b7 "
 .MTR_SI_NO <- c("Sí", "No")
 .MTR_CAMPO <- c("Fecha de visita", "¿Se reemplaza?", "Supervisión: aprobadas", "Supervisión: no aprobadas", "Observaciones")
 .MTR_REPORTADO <- "Total reportado por coordinación"
@@ -125,10 +127,10 @@
     }))
 
     openxlsx::addWorksheet(wb, hoja, gridLines = FALSE)
-    openxlsx::writeData(wb, hoja, sprintf("%s · %s%s", if (conveniencia) "Seguimiento de campo" else "Registro del coordinador",
-                                          ctx$hit$entry$name, if (nzchar(reg)) paste0(" · ", reg) else ""), startRow = 1)
+    openxlsx::writeData(wb, hoja, sprintf("%s: %s%s", if (conveniencia) "Seguimiento de campo" else "Registro del coordinador",
+                                          ctx$hit$entry$name, if (nzchar(reg)) sprintf(" (%s)", reg) else ""), startRow = 1)
     openxlsx::writeData(wb, hoja, if (conveniencia) paste(
-      "Anota por UMP las encuestas logradas en cada celda de cuota y el total que reporta coordinación. El «Estado (declarado)» sale solo de lo que anotas;",
+      "Anota por UMP las encuestas logradas en cada celda de cuota y el total que reporta coordinación. El \"Estado (declarado)\" sale solo de lo que anotas;",
       "el avance oficial no es este: lo calcula Monitoreo con lo que llega a Kobo validado.",
       "Llena sólo las columnas en ámbar. Es lo declarado por coordinación: Monitoreo lo compara con lo que llega a Kobo, que es el avance oficial."
     ) else paste(
@@ -155,7 +157,12 @@
     }
     openxlsx::addStyle(wb, hoja, openxlsx::createStyle(textDecoration = "bold", fontColour = "#5B6573", halign = "center"),
                        rows = 3, cols = seq_along(columnas))
-    if (!length(cel)) openxlsx::addStyle(wb, hoja, openxlsx::createStyle(fontSize = 10, fontColour = "#8A5A00"), rows = 3, cols = 1)
+    if (!length(cel)) {
+      # El aviso ocupa las columnas de identidad y parte en líneas: de corrido lo cortaba el grupo "Efectivas" (Z22).
+      openxlsx::mergeCells(wb, hoja, cols = seq_len(idx(efectivas[[1]]) - 1L), rows = 3)
+      openxlsx::addStyle(wb, hoja, openxlsx::createStyle(fontSize = 10, fontColour = "#8A5A00", wrapText = TRUE, valign = "top"), rows = 3, cols = 1)
+      openxlsx::setRowHeights(wb, hoja, rows = 3, heights = 30)
+    }
     openxlsx::writeData(wb, hoja, tabla, startRow = .MTR_FILA_CABECERA,
                         headerStyle = openxlsx::createStyle(textDecoration = "bold", fgFill = "#1F3A5F", fontColour = "#FFFFFF",
                                                             border = "Bottom", wrapText = TRUE, valign = "center", locked = TRUE))
@@ -259,8 +266,9 @@
     cuerpo <- crudo[(r0 + 1L):nrow(crudo), , drop = FALSE]
     ci <- .mtx_columna(cab, "Código de manzana")
     col <- function(nombre) { k <- match(nombre, cab); if (is.na(k)) NULL else cuerpo[[k]] }
-    ef_cols <- which(startsWith(cab, .MTR_EFECTIVAS) | cab == "Efectivas")
-    cod_cols <- which(grepl("^\\s*[0-9]+\\s*·", cab))
+    ef_cols <- which(startsWith(cab, .MTR_EFECTIVAS) | startsWith(cab, .MTR_EFECTIVAS_ANTES) | cab == "Efectivas")
+    cod_de <- .mtx_codigo_de_conteo(cab)
+    cod_cols <- which(!is.na(cod_de))
     ids <- .mtx_texto_id(cuerpo[[ci]])
     for (i in seq_along(ids)) {
       id <- ids[[i]]
@@ -270,15 +278,15 @@
       sexo <- list(); edad <- list(); conteos <- list()
       for (k in ef_cols) {
         v <- .mtr_entero(cuerpo[[k]][i])
-        if (identical(v, FALSE)) { malo(cuerpo[[k]][[i]], sprintf("«%s» no es un entero desde cero", cab[[k]])); next }
+        if (identical(v, FALSE)) { malo(cuerpo[[k]][[i]], sprintf("\"%s\" no es un entero desde cero", cab[[k]])); next }
         if (is.na(v)) next
-        celda <- sub(.MTR_EFECTIVAS, "", cab[[k]], fixed = TRUE)
+        celda <- sub(.MTR_EFECTIVAS_ANTES, "", sub(.MTR_EFECTIVAS, "", cab[[k]], fixed = TRUE), fixed = TRUE)
         if (celda %in% .MTR_SEXOS) sexo[[celda]] <- v else edad[[celda]] <- v
       }
       for (k in cod_cols) {
         v <- .mtr_entero(cuerpo[[k]][i])
-        if (identical(v, FALSE)) { malo(cuerpo[[k]][[i]], sprintf("El conteo del código %s no es un entero desde cero", trimws(sub("·.*$", "", cab[[k]])))); next }
-        if (!is.na(v)) conteos[[trimws(sub("·.*$", "", cab[[k]]))]] <- v
+        if (identical(v, FALSE)) { malo(cuerpo[[k]][[i]], sprintf("El conteo del código %s no es un entero desde cero", cod_de[[k]])); next }
+        if (!is.na(v)) conteos[[cod_de[[k]]]] <- v
       }
       total <- if (length(sexo)) sum(unlist(sexo)) else if (length(edad)) sum(unlist(edad)) else NA
       if (!is.na(total) && !is.na(cod_efectivo)) conteos[[cod_efectivo]] <- as.integer(total)
@@ -290,13 +298,13 @@
       if (is.na(fv) && !is.null(fv_crudo) && !is.na(fv_crudo) && nzchar(trimws(as.character(fv_crudo)))) malo(fv_crudo, "La fecha de visita no se reconoce")
       sr <- trimws(as.character(col("¿Se reemplaza?")[[i]] %||% ""))
       sr <- if (is.na(sr) || !nzchar(sr)) "" else .MTR_SI_NO[match(.mtx_normalizar_nombre(sr), .mtx_normalizar_nombre(.MTR_SI_NO))]
-      if (is.na(sr)) { malo(col("¿Se reemplaza?")[[i]], "«¿Se reemplaza?» no es Sí ni No"); sr <- "" }
+      if (is.na(sr)) { malo(col("¿Se reemplaza?")[[i]], "\"¿Se reemplaza?\" no es Sí ni No"); sr <- "" }
       reportado <- .mtr_entero(col(.MTR_REPORTADO)[i])
-      if (identical(reportado, FALSE)) { malo(col(.MTR_REPORTADO)[[i]], sprintf("«%s» no es un entero desde cero", .MTR_REPORTADO)); reportado <- NA }
+      if (identical(reportado, FALSE)) { malo(col(.MTR_REPORTADO)[[i]], sprintf("\"%s\" no es un entero desde cero", .MTR_REPORTADO)); reportado <- NA }
       sup <- list()
       for (par in list(c("aprobadas", "Supervisión: aprobadas"), c("no_aprobadas", "Supervisión: no aprobadas"))) {
         v <- .mtr_entero(col(par[[2]])[i])
-        if (identical(v, FALSE)) malo(col(par[[2]])[[i]], sprintf("«%s» no es un entero desde cero", par[[2]]))
+        if (identical(v, FALSE)) malo(col(par[[2]])[[i]], sprintf("\"%s\" no es un entero desde cero", par[[2]]))
         else if (!is.na(v)) sup[[par[[1]]]] <- v
       }
       if (!length(sexo) && !length(edad) && !length(conteos) && is.na(fv) && !nzchar(sr) && !length(sup) && is.na(reportado)) next

@@ -111,8 +111,8 @@ test_that("P2: el Registro trae una columna por código no efectivo, se leen los
   collection_territorial_formatos_put(sid, rotulos = list(`5` = "No hay persona de 18 a 25 años"))
   # Sin cuotas en la muestra de prueba, las efectivas van en una sola columna y son el código 8.
   raw <- .mte_llenar(sid, list(
-    `150101001001` = list(Efectivas = 6, `4 · Nadie en casa` = 3, `1 · No quiso participar` = "dos"),
-    `150101001002` = list(`5 · No hay persona de 18 a 25 años` = 2)
+    `150101001001` = list(Efectivas = 6, `Nadie en casa (4)` = 3, `No quiso participar (1)` = "dos"),
+    `150101001002` = list(`No hay persona de 18 a 25 años (5)` = 2)
   ), hoja = "Registro")
   r <- collection_territorial_asignacion_importar(sid, file_raw = raw)
   e1 <- Filter(function(e) identical(e$id_manzana, T1), r$estados)[[1]]

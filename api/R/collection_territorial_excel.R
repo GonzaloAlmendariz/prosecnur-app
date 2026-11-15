@@ -197,8 +197,23 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
 }
 
 # Columna por su rótulo, con los nombres del Excel operativo viejo como alias.
-# P2: «1 · No quiso participar»: el código va delante y es lo que se lee de vuelta.
-.mtx_columnas_conteo <- function(codigos) vapply(codigos, function(k) sprintf("%s · %s", k$codigo, k$rotulo), "")
+# P2: "No quiso participar (1)", como en la hoja de consolidados; el código es lo que se lee de vuelta (Z22, sin
+# punto medio). Los archivos ya repartidos dicen "1 · No quiso participar" y se siguen leyendo.
+.mtx_columnas_conteo <- function(codigos) vapply(codigos, function(k) sprintf("%s (%s)", k$rotulo, k$codigo), "")
+
+#' Código de resultado de una columna de conteo, o NA si la columna no es de conteo. Acepta la forma vigente
+#' "No quiso participar (1)" y la anterior "1 · No quiso participar".
+#' @keywords internal
+.mtx_codigo_de_conteo <- function(cabecera) {
+  cab <- as.character(cabecera)
+  cab[is.na(cab)] <- ""
+  out <- rep(NA_character_, length(cab))
+  vieja <- grepl("^\\s*[0-9]+\\s*\u00b7", cab)
+  out[vieja] <- trimws(sub("\u00b7.*$", "", cab[vieja]))
+  nueva <- !vieja & grepl("\\(\\s*[0-9]+\\s*\\)\\s*$", cab)
+  out[nueva] <- sub("^.*\\(\\s*([0-9]+)\\s*\\)\\s*$", "\\1", cab[nueva])
+  out
+}
 
 .mtx_columna <- function(cabecera, opciones) {
   norm <- .mtx_normalizar_nombre(cabecera)
@@ -226,9 +241,10 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
         # vuelta se rotula «Fecha de retorno», como el seguimiento real (brechas A7); los archivos ya
         # repartidos dicen «Fecha de entrega» y se siguen leyendo.
         opcional <- function(nombres) { k <- .mtx_columna(cab, nombres); if (is.na(k)) rep(NA, nrow(cuerpo)) else cuerpo[[k]] }
-        # P2: columnas de conteo por su código delante («8 · Encuesta efectiva»).
-        de_conteo <- which(grepl("^\\s*[0-9]+\\s*·", cab))
-        conteos <- stats::setNames(lapply(de_conteo, function(k) cuerpo[[k]]), trimws(sub("·.*$", "", cab[de_conteo])))
+        # P2: columnas de conteo por su código ("Encuesta efectiva (8)" o la forma anterior).
+        cod <- .mtx_codigo_de_conteo(cab)
+        de_conteo <- which(!is.na(cod))
+        conteos <- stats::setNames(lapply(de_conteo, function(k) cuerpo[[k]]), cod[de_conteo])
         return(list(hoja = h, fila0 = r, id = cuerpo[[ci]], encuestador = cuerpo[[ce]], estado = opcional("Estado"),
                     fecha_salida = opcional("Fecha de salida"), fecha_entrega = opcional(c("Fecha de retorno", "Fecha de entrega")), conteos = conteos,
                     parte = opcional("Parte de la cuota")))
