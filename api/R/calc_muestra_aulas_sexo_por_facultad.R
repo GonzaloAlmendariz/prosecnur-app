@@ -106,8 +106,8 @@ NULL
   n <- suppressWarnings(as.integer(aulas))
   una <- identical(n, 1L)
   sprintf(
-    paste("%s: %s %s ofrece%s %s%% de mujeres y la cuota de esta facultad",
-          "pide %s%% — %s %s por %s."),
+    paste("%s: %s %s ofrece%s %s %% de mujeres y la cuota de esta facultad",
+          "pide %s %% (%s %s por %s)."),
     facultad,
     if (una) "su única" else paste("sus", format(n)),
     if (una) "aula titular" else "aulas titulares",

@@ -130,12 +130,12 @@ test_that("las aulas EXCLUIDAS no entran en la cuota de referencia", {
 test_that("el aviso lleva las dos cifras y la brecha, y concuerda en numero", {
   a <- .cm_aulas_aviso_sexo_facultad("ARTE Y DISEÑO", 0.76, 0.62, 2)
   expect_true(grepl("sus 2 aulas titulares ofrecen", a, fixed = TRUE))
-  expect_true(grepl("62%", a, fixed = TRUE))
-  expect_true(grepl("76%", a, fixed = TRUE))
+  expect_true(grepl("62 %", a, fixed = TRUE))
+  expect_true(grepl("76 %", a, fixed = TRUE))
   expect_true(grepl("14 puntos por debajo", a, fixed = TRUE))
   # Una sola aula no dice «sus 1 aula titular ofrecen».
   uno <- .cm_aulas_aviso_sexo_facultad("PSICOLOGÍA", 0.60, 0.80, 1)
-  expect_true(grepl("su única aula titular ofrece 80%", uno, fixed = TRUE))
+  expect_true(grepl("su única aula titular ofrece 80 %", uno, fixed = TRUE))
   expect_false(grepl("ofrecen", uno, fixed = TRUE))
   # Un punto no se pluraliza. Con la tolerancia por defecto —2,5 puntos— este
   # aviso nunca sale, asi que se prueba con la de un estudio mas exigente.

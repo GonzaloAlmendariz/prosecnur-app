@@ -172,12 +172,12 @@ test_that("el aviso de repetidos trae la perdida y la tolerancia, en porcentaje"
   av <- .avc_que_diga(.avc_avisos_umbral(), "perdida por estudiantes repetidos")
   expect_false(is.na(av))
   # 4 personas en 8 matriculas: la mitad se pierde.
-  expect_true(grepl("50.0%", av, fixed = TRUE))
-  expect_true(grepl("15.0%", av, fixed = TRUE))
+  expect_true(grepl("50.0 %", av, fixed = TRUE))
+  expect_true(grepl("15.0 %", av, fixed = TRUE))
   # En PORCENTAJE, no en proporcion: `0.5` escrito como "0.5%" diria lo contrario
   # de lo que pasa. Es el mutante que sobrevivio a la primera version.
-  expect_false(grepl("0.5%", av, fixed = TRUE))
-  expect_false(grepl("0.1%", av, fixed = TRUE))
+  expect_false(grepl("0.5 %", av, fixed = TRUE))
+  expect_false(grepl("0.1 %", av, fixed = TRUE))
 })
 
 test_that("el aviso de CV trae el valor medido y el critico", {

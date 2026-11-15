@@ -203,7 +203,7 @@ test_that("embudo: pasos nuevos en orden, monotónicos y calzando con marco_aula
   expect_identical(perfil$marco_aulas, 1L)
   expect_identical(embudo$label[embudo$id == "sede"], "Solo sedes del operativo")
   expect_identical(embudo$label[embudo$id == "docente"], "Con docente estable")
-  expect_identical(embudo$label[embudo$id == "c7"], "Prevalencia ≥ 80%")
+  expect_identical(embudo$label[embudo$id == "c7"], "Prevalencia ≥ 80 %")
   # Razones acumulables por criterio (una por aula en este fixture).
   af <- frame$aula_frame
   expect_identical(af$exclude_reason, c("", "campus", "teacher_type", "c7_prevalencia"))

@@ -402,20 +402,20 @@ calc_muestra_aulas_perfil <- function(ctx) {
     }
     if (crit$aplica$c7) {
       agregar_adicional(
-        "c7", sprintf("Prevalencia ≥ %d%%", as.integer(round(pct7 * 100))), crit$c7_ok
+        "c7", sprintf("Prevalencia ≥ %d %%", as.integer(round(pct7 * 100))), crit$c7_ok
       )
     }
     # Criterio 8 (acuerdo 2026-07-15): facultad SIEMPRE antes que nivel.
     if (crit$aplica$c8_facultad) {
       agregar_adicional(
         "c8_facultad",
-        sprintf("Misma facultad del curso ≥ %d%%", as.integer(round(pct8fac * 100))),
+        sprintf("Misma facultad del curso ≥ %d %%", as.integer(round(pct8fac * 100))),
         crit$c8_facultad_ok
       )
     }
     if (crit$aplica$c8) {
       agregar_adicional(
-        "c8", sprintf("Mismo nivel del curso ≥ %d%%", as.integer(round(pct8 * 100))), crit$c8_ok
+        "c8", sprintf("Mismo nivel del curso ≥ %d %%", as.integer(round(pct8 * 100))), crit$c8_ok
       )
     }
   } else {
@@ -465,7 +465,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
     en_paso <- en_paso & crit$c7_ok
     pasos_aula <- c(pasos_aula, list(list(
       id = "c7",
-      label = sprintf("Prevalencia ≥ %d%%", as.integer(round(pct7 * 100))),
+      label = sprintf("Prevalencia ≥ %d %%", as.integer(round(pct7 * 100))),
       conteo = sum(en_paso)
     )))
   }
@@ -474,7 +474,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
     en_paso <- en_paso & crit$c8_facultad_ok
     pasos_aula <- c(pasos_aula, list(list(
       id = "c8_facultad",
-      label = sprintf("Misma facultad del curso ≥ %d%%", as.integer(round(pct8fac * 100))),
+      label = sprintf("Misma facultad del curso ≥ %d %%", as.integer(round(pct8fac * 100))),
       conteo = sum(en_paso)
     )))
   }
@@ -482,7 +482,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
     en_paso <- en_paso & crit$c8_ok
     pasos_aula <- c(pasos_aula, list(list(
       id = "c8",
-      label = sprintf("Mismo nivel del curso ≥ %d%%", as.integer(round(pct8 * 100))),
+      label = sprintf("Mismo nivel del curso ≥ %d %%", as.integer(round(pct8 * 100))),
       conteo = sum(en_paso)
     )))
   }

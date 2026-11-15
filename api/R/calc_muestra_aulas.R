@@ -963,7 +963,7 @@ calc_muestra_aulas_inspect_workbook <- function(path, max_rows = 80L) {
       code = "empate_bajo_catalogo",
       severity = "alta",
       title = "La coincidencia entre bases es baja",
-      detail = sprintf("Solo %.1f%% de los cursos-horario de la base principal empatan con el catálogo.", 100 * audit$match_rate_classrooms)
+      detail = sprintf("Solo %.1f %% de los cursos-horario de la base principal empatan con el catálogo.", 100 * audit$match_rate_classrooms)
     )
   } else if (length(unmatched_base)) {
     issues[[length(issues) + 1L]] <- list(
@@ -3253,7 +3253,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   component_weights <- objective$component_weights
   component_metrics <- rbind(
     .cm_aulas_metric_row("unique_coverage", "coverage", "Cobertura unica", component_weights$unique_coverage, is.finite(cov_score), cov_score, detail = "Estudiantes unicos cubiertos frente a exposicion alumno-curso seleccionada."),
-    .cm_aulas_metric_row("duplicate_loss", "overlap", "Perdida por repetidos", component_weights$duplicate_loss, is.finite(dup_score), dup_score, detail = sprintf("Perdida por duplicacion %.1f%%.", 100 * dup_loss)),
+    .cm_aulas_metric_row("duplicate_loss", "overlap", "Perdida por repetidos", component_weights$duplicate_loss, is.finite(dup_score), dup_score, detail = sprintf("Perdida por duplicacion %.1f %%.", 100 * dup_loss)),
     .cm_aulas_metric_row("dispersion", "dispersion", "Evitar concentracion", component_weights$dispersion, is.finite(dispersion$score), dispersion$score, detail = dispersion$detail),
     .cm_aulas_metric_row("weight_stability", "weights", "Estabilidad de pesos", component_weights$weight_stability, isTRUE(weight_stability$active), weight_stability$score, detail = weight_stability$detail),
     .cm_aulas_metric_row("reserve_depth", "reserves", "Profundidad de reservas", component_weights$reserve_depth, has_reserve, reserve_score, detail = if (has_reserve) sprintf("Reservas/titulares promedio %.2f.", reserve_ratio) else "Sin reservas configuradas o generadas.")
@@ -3288,7 +3288,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   # este mismo bloque ya nombraban cifra y dimension.
   if (is.finite(dup_loss) && dup_loss > objective$duplicate_loss_tolerance) {
     warnings <- c(warnings, sprintf(
-      "La perdida por estudiantes repetidos es %.1f%% y supera la tolerancia de %.1f%%.",
+      "La perdida por estudiantes repetidos es %.1f %% y supera la tolerancia de %.1f %%.",
       100 * dup_loss, 100 * objective$duplicate_loss_tolerance
     ))
   }
@@ -3624,7 +3624,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
     }
   }
   if (is.finite(concentration$delta) && concentration$delta > 0.15) {
-    add("high_schedule_concentration", "media", "Alta concentración horaria", sprintf("La categoría %s queda en %.1f%% de M1 frente a %.1f%% del marco.", concentration$category, 100 * concentration$selected_share, 100 * concentration$frame_share))
+    add("high_schedule_concentration", "media", "Alta concentración horaria", sprintf("La categoría %s queda en %.1f %% de M1 frente a %.1f %% del marco.", concentration$category, 100 * concentration$selected_share, 100 * concentration$frame_share))
   }
   depth <- .cm_aulas_reserve_depth(selection_df)
   low <- depth[depth$reservas < pmax(1, depth$titulares), , drop = FALSE]
