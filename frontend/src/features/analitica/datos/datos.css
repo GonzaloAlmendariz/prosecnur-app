@@ -88,6 +88,11 @@
   inset-block-start: 0;
 }
 
+/* La fila que se lleva a la vista no queda bajo la cabecera pegajosa (X10). */
+.pulso-panel-de-mesa--variables .pulso-panel-de-mesa-cuerpo {
+  scroll-padding-block-start: 40px;
+}
+
 .datos-secciones {
   display: flex;
   flex-direction: column;

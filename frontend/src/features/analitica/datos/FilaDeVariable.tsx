@@ -60,6 +60,7 @@ export function FilaDeVariable(props: FilaDeVariableProps) {
       role="row"
       className="datos-fila"
       data-elegida={elegida ? "" : undefined}
+      aria-current={elegida ? "true" : undefined}
       data-fuera={incluida ? undefined : ""}
       onClick={() => props.onElegir(variable.name)}
     >

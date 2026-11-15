@@ -64,9 +64,11 @@ export function ChromeBaseSelector() {
   const bases = Object.values(estudio.bases);
   const activa = estudio.active_base ?? bases[0]?.nombre ?? null;
   const base = bases.find((b) => b.nombre === activa) ?? bases[0];
-  // El mismo nombre que en Carga ("Base única", el título de la encuesta o el identificador
+  // El mismo nombre que en Carga (el título de la encuesta, el archivo o el identificador
   // legible); el identificador interno ("default") queda en el desglose y nunca en el chip.
-  const etiquetaDe = (b: (typeof bases)[number]) => etiquetaDeBase(b);
+  // Con varias bases la principal no puede llamarse "Base única".
+  const variasBases = bases.length > 1;
+  const etiquetaDe = (b: (typeof bases)[number]) => etiquetaDeBase(b, { variasBases });
   const etiqueta = base ? etiquetaDe(base) : "Elegir base";
   const destino = cambiandoA ? bases.find((b) => b.nombre === cambiandoA) : undefined;
   const textoCambio = cambiandoA ? `Cambiando a ${destino ? etiquetaDe(destino) : cambiandoA}…` : null;

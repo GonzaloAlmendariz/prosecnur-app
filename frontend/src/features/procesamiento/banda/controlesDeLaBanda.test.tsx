@@ -46,7 +46,8 @@ async function pintarSelector() {
 }
 
 describe("controles de la banda de Procesamiento", () => {
-  test("el selector nombra la base como Carga: \"Base única\" y no \"default\"", async () => {
+  // X10: con varias bases la principal no se llama "Base única"; sin título ni archivo es "Base principal".
+  test("el selector nombra la base como Carga: \"Base principal\" y no \"default\" ni \"Base única\"", async () => {
     api.apiEstudioGet.mockResolvedValue({
       n_bases: 3,
       active_base: "default",
@@ -55,9 +56,9 @@ describe("controles de la banda de Procesamiento", () => {
     });
     await pintarSelector();
     const disparador = host.querySelector(".pulso-bases-inspector-trigger");
-    expect(disparador?.querySelector(".pulso-bases-inspector-trigger-label")?.textContent).toBe("Base única");
-    expect(disparador?.textContent).not.toMatch(/default/);
-    // "Base Base única" repetiría la palabra: con ese nombre el rótulo no va.
+    expect(disparador?.querySelector(".pulso-bases-inspector-trigger-label")?.textContent).toBe("Base principal");
+    expect(disparador?.textContent).not.toMatch(/default|Base única/);
+    // "Base Base principal" repetiría la palabra: con ese nombre el rótulo no va.
     expect(disparador?.querySelector("small")).toBeNull();
   });
 

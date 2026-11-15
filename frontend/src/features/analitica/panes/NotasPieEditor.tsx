@@ -156,7 +156,7 @@ function NotasDelReporte({ variante, variables, crucesVars = [], defaultOpen = f
             type="text"
             data-campo="fuente"
             value={notas.fuente}
-            placeholder="Nombre de la institución y año del estudio"
+            placeholder="Institución y año del estudio"
             onChange={(e) => setNotas({ fuente: e.target.value })}
           />
           <small>Se imprime con "Fuente:" delante.</small>
@@ -213,7 +213,7 @@ function NotasDelReporte({ variante, variables, crucesVars = [], defaultOpen = f
 // lleva al campo donde se declara.
 function AvisoSinFuente({ onIr }: { onIr: () => void }) {
   return (
-    <div data-qa-geometry-member="true">
+    <div className="analitica-notas-pie-aviso" data-qa-geometry-member="true">
       <Alert
         kind="warn"
         acciones={<PulsoButton variant="link" size="sm" onClick={onIr}>Escribir la fuente</PulsoButton>}

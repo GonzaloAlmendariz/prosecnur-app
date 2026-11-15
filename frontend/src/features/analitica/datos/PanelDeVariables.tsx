@@ -7,7 +7,7 @@
 // con el buscador, suben a la cabecera del panel: la fila de los chips se
 // llevaba el alto de tres variables y a 1024x600 la lista dejaba ver dos.
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import type { DataReviewVariable } from "../../../api/analitica";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -22,6 +22,7 @@ import { ClipboardList, Eye, EyeOff, LayoutGrid, PencilLine, RefreshCw, Search }
 import type { DataReviewSectionGroup } from "./borradorDeEtiquetas";
 import { FilaDeSeccion } from "./FilaDeSeccion";
 import { FilaDeVariable } from "./FilaDeVariable";
+import { useFocoALaVista } from "./useFocoALaVista";
 import { coincideBusqueda, conteosDeFiltro, enFiltro, type EstadoDeFila, type FiltroDeVariables } from "./modeloDeVariables";
 
 export type PanelDeVariablesProps = {
@@ -68,6 +69,10 @@ export function PanelDeVariables(props: PanelDeVariablesProps) {
       variables: g.variables.filter((v) => enFiltro(estadoDe(v, g), filtro) && coincideBusqueda(v.name, etiquetaDe(v), consulta)),
     }))
     .filter((g) => g.variables.length > 0);
+
+  // La variable de `?foco=` a la vista (X10); ver useFocoALaVista.
+  const tabla = useRef<HTMLDivElement>(null);
+  useFocoALaVista(tabla, props.elegida, visibles.length > 0);
 
   const buscador = (
     <div className="datos-buscador">
@@ -158,7 +163,7 @@ export function PanelDeVariables(props: PanelDeVariablesProps) {
         />
       ) : null}
       {visibles.length > 0 ? (
-        <div className="datos-tabla" role="table" aria-label="Variables de la base">
+        <div ref={tabla} className="datos-tabla" role="table" aria-label="Variables de la base">
           <div role="rowgroup" className="datos-tabla-cabecera">
             <div role="row" className="datos-fila datos-fila--cabecera">
               <span role="columnheader">Entra</span>

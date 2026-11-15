@@ -306,10 +306,22 @@
 
 /* ---------- Preguntas ---------- */
 
+/* El buscador se queda arriba del cuerpo mientras la lista corre debajo (X10):
+   al llevar a la vista la pregunta elegida, el cuerpo bajaba y lo dejaba fuera.
+   Lleva el fondo del panel para que las filas no se vean a través, y el cuerpo
+   reserva su alto como margen de desplazamiento para que la fila elegida no
+   quede debajo de él. */
 .tablas-buscador {
-  position: relative;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
   flex: none;
   padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-1);
+  background: var(--pulso-surface);
+}
+
+.tablas-panel--preguntas .tablas-panel-cuerpo {
+  scroll-padding-block-start: calc(var(--pulso-space-3) + var(--pulso-control-height-sm) + var(--pulso-space-1));
 }
 
 .tablas-buscador > svg {

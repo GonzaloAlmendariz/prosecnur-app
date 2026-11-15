@@ -46,9 +46,11 @@ export type BaseResumen = {
 
 /** Construye los resúmenes desde el payload del estudio, cuando se tiene. */
 export function basesDesdeEstudio(estudio: EstudioPayload): BaseResumen[] {
-  return Object.entries(estudio.bases ?? {}).map(([nombre, base]) => ({
+  const entradas = Object.entries(estudio.bases ?? {});
+  const variasBases = entradas.length > 1;
+  return entradas.map(([nombre, base]) => ({
     nombre,
-    etiqueta: nombreDeBase(nombre, base),
+    etiqueta: nombreDeBase(nombre, base, variasBases),
     instrumento: base.xlsform_file_name ?? null,
     datos: base.data_file_name ?? null,
     filas: base.n_filas,
@@ -65,9 +67,12 @@ function formatearFilas(n: number | null | undefined): string {
   return n.toLocaleString("es-PE");
 }
 
-/** Nombre legible de la base, el mismo que muestra Carga: nunca el identificador interno. */
-function nombreDeBase(nombre: string, base: EstudioBase): string {
-  return etiquetaDeBase({ ...base, nombre });
+/**
+ * Nombre legible de la base, el mismo que muestra Carga: nunca el identificador interno.
+ * Con varias bases, la principal no se llama "Base única".
+ */
+function nombreDeBase(nombre: string, base: EstudioBase, variasBases: boolean): string {
+  return etiquetaDeBase({ ...base, nombre }, { variasBases });
 }
 
 /**
