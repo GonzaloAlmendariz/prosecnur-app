@@ -1,0 +1,26 @@
+# Correcciones del QA visual de aulas (oleada 3b)
+
+Versión 2026-11-15. Sale del QA visual de las diez pestañas de aulas a 1440x1000 y 1024x600, con el proyecto
+hsvg2026 calculado (marco construido, alumnos por CH confirmados, cálculo de 2,500 encuestas y 197 titulares).
+Parte del plan `docs/qa/plan-implementacion-maquetas-calc-muestra-2026-11-13.md`, ítems 5.5 a 5.15.
+
+| # | Hallazgo | Severidad | Dónde vive | Línea | Estado |
+|---|---|---|---|---|---|
+| 1 | Criterios del estudiante y Salud de los criterios muestran `teacher_type` y `session_type`, comillas angulares, "NINGUNA", cifras sin separador, "1 categorías" y raya en avisos | Alta | `universidad/criterios/**`, salud de criterios; parte del texto sale del motor (`api/R/calc_muestra_*`) | B | Pendiente |
+| 2 | Población: los filtros no restan (todo 29,083), falta la caja de la población objetivo (D19 declara 5), "Cuotas sexo" dice "M", faltan cifras de hombres en tres facultades, eje de ciclo con decimales | Alta (C5) | `universidad/marco/` (Población) | B | Pendiente |
+| 3 | Cobertura, "Alumnos por facultad": 100 % en todas (elegibles contra elegibles), leyenda "No elegibles" sin datos | Media-alta (C5) | `motor/pestanas/TabCobertura.tsx` | B | Pendiente |
+| 4 | Cursos-horario: punto medio como separador, código interno C8, "SÓLO 16 FACULTAD(ES)" con 15 en el estudio, denominador 4,343 contra 5,263 | Media (C5) | `universidad/marco/` (Cursos-horario) | B | Pendiente |
+| 5 | Variables: tarjetas estiradas con bandas vacías, Edad, Matriculados y Formación "sin valores" mientras Explorador los ve, aviso de columna ausente junto a tarjeta Confirmada, 5 columnas en vez de 4, Filtros de corte sin panel | Media (C2, C5) | `universidad/definicion/` (Variables) | A | Pendiente |
+| 6 | Scroll atrapado: inventario de Consistencia, tres scrolls anidados en Explorador a 1024 que cortan "Distintos", rótulos recortados sin puntos suspensivos | Media (C4) | `universidad/definicion/` y `marco/MarcoConsistenciaTab.tsx` | A | Pendiente |
+| 7 | Fuentes: "Referencia histórica de asistencia: PENDIENTE" con dos estudios cargados, opciones del escenario centradas, aviso "modo dos bases" que nombra "el archivo 2025", MATRICULADO y CURSO Y HORARIO | Media (C5) | `universidad/definicion/` (Fuentes) | A | Pendiente |
+| 8 | Estudio: "Recorrido del estudio" marca Marco "Listo" mientras Selección pide reconstruir; mapa sin flechas entre cajas | Media (C5) | `universidad/definicion/` (Estudio) | A | Pendiente |
+| 9 | Altura útil a 1024x600: el indicador de pasos y la cabecera de pestaña quedan fijos y el scroll queda en 174 px; en la maqueta el indicador se desplaza con el contenido. La cabecera de pestaña va en versalitas ("Marco, pestaña 1 de 6") | Media (C4) | `universidad/UniversidadDesk.tsx`, `general/PasosDeSeccion.tsx`, `universidad/ui/UniversityTabHeader.tsx` | B | Pendiente |
+| 10 | Consistencia: texto del motor sin separador de miles, "1 cursos-horario … no tienen", "99.9%" frente a "52.0 %" | Baja | `marco/MarcoConsistenciaTab.tsx`, textos del motor | A | Pendiente |
+| 11 | Histórico: el motivo largo se trunca en la columna Meta y se repite, la tabla no tiene fila de total, el código del curso-horario aparece dos veces en el ranking, "—" como celda sin dato en el ranking | Baja | `universidad/historico/`, `definicion/RankingDesempenoCard.tsx` | A | Pendiente |
+| 12 | Explorador: puntos suspensivos en controles ("Filtrar por…", "Elegir columna…") | Baja | `universidad/definicion/` (Explorador) | A | Pendiente |
+| 13 | Selección no ofrece "Seleccionar titulares": dice que los criterios cambiaron después de construir el marco y tres reconstrucciones no lo levantan | Alta (bloquea el flujo) | Por diagnosticar (comparación de firma de criterios en el marco) | Diagnóstico | Pendiente |
+| 14 | Comparar métodos muestra "Equilibrar el sorteo por faculty / sex_top_1 / size_group" (fuera del alcance de 3b) | Media | Selección | Después | Pendiente |
+
+Conforme en el mismo QA: indicador de pasos (reparto y presencia), y en el Histórico la meta por facultad que suma la
+meta del estudio (3,522 = 2,858 + 664), la lectura en su panel, Equivalencias con las no elegibles desactivadas, "sin
+dato" en Resp. M/H y el asistente que se desplaza a la vista.
