@@ -4,7 +4,7 @@
 // genera. P1 de la segunda pasada (2026-11-14): monta el Dialog del kit (capa modal sobre la barra del informe, entrada
 // y salida animadas, foco de vuelta) y el cuerpo sale de `cuerpoPreviaWord`, que no deja ninguna fase en blanco.
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { apiGraficosWord } from "../../../api/graficos";
 import type { JobProgress as ProgresoDeJob } from "../../../api/jobs";
 import { apiGraficosWordVisor, normalizarVisorWord } from "../../../api/graficosRecursos";
@@ -29,6 +29,7 @@ const mensajeDe = (e: unknown) => (e instanceof Error && e.message ? e.message :
 /** Botón de la cabecera y el panel. `prepOk`: la analítica está lista (sin ella no hay Word que generar). */
 export function PreviaWord({ prepOk }: { prepOk: boolean }) {
   const panel = usePanelDireccionable(PANEL_PREVIA_WORD);
+  const idMotivo = useId();
   const laminas = usePlanStore((s) => s.plan.slides.length);
   const vista = useEstiloUi((s) => s.vistaPrevia);
   const setVista = useEstiloUi((s) => s.setVistaPrevia);
@@ -82,9 +83,19 @@ export function PreviaWord({ prepOk }: { prepOk: boolean }) {
 
   return (
     <>
-      <PulsoButton variant="secondary" size="sm" onClick={panel.abrir} disabled={!!motivo} title={motivo ?? undefined}>
+      {/* X11 (b1): aria-disabled y no disabled, para que el botón siga enfocable y su causa se lea al pasar el puntero
+          (title) y con lector de pantalla (aria-describedby). */}
+      <PulsoButton
+        variant="secondary"
+        size="sm"
+        onClick={() => { if (!motivo) panel.abrir(); }}
+        aria-disabled={motivo ? true : undefined}
+        aria-describedby={motivo ? idMotivo : undefined}
+        title={motivo ?? undefined}
+      >
         Previsualizar
       </PulsoButton>
+      {motivo ? <span id={idMotivo} className="pulso-sr-only">{motivo}</span> : null}
       <Dialog
         panel={PANEL_PREVIA_WORD}
         size="lg"

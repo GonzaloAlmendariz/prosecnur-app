@@ -57,14 +57,18 @@
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
-.pulso-formulario-seccion-texto span {
+.pulso-formulario-seccion-texto > span:not(.pulso-formulario-seccion-repite) {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+.pulso-formulario-seccion-texto > .pulso-formulario-seccion-repite {
+  align-self: flex-start;
 }
 
 .pulso-formulario-seccion-n {
@@ -386,4 +390,12 @@
 
 .pulso-formulario-vista .pulso-canvas-choice-code {
   flex: none;
+}
+
+/* X11 (1): la silueta mientras se lee la estructura de la base elegida. */
+.pulso-formulario-silueta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-4) var(--pulso-space-5);
 }

@@ -12,11 +12,18 @@ import { etiquetasDeGrupos, madresDeGrupos, type EtiquetasDeGrupos } from "../..
 
 const SIN_GRUPOS: EtiquetasDeGrupos = {};
 
-export function useEtiquetasDeGrupos(estudio: Pick<EstudioPayload, "bases"> | null): EtiquetasDeGrupos {
+/**
+ * Las etiquetas y si todavía se leen (X11, 1): mientras la estructura de una
+ * madre está en vuelo, el grupo se nombra con el identificador, así que la
+ * readiness de Bases espera a `leyendo === false`. Una lectura que falla
+ * también termina (el grupo queda con el nombre de Carga).
+ */
+export function useEtiquetasDeGrupos(estudio: Pick<EstudioPayload, "bases"> | null): { grupos: EtiquetasDeGrupos; leyendo: boolean } {
   const bases = estudio?.bases ?? null;
   const madres = bases ? madresDeGrupos(bases) : [];
   const clave = madres.join("|");
   const [grupos, setGrupos] = useState<EtiquetasDeGrupos>(SIN_GRUPOS);
+  const [leidaPara, setLeidaPara] = useState<string | null>(null);
   useEffect(() => {
     if (!clave) {
       setGrupos(SIN_GRUPOS);
@@ -26,9 +33,12 @@ export function useEtiquetasDeGrupos(estudio: Pick<EstudioPayload, "bases"> | nu
     Promise.all(clave.split("|").map((m) => apiInstrumentoEstructura(m).catch(() => null)))
       .then((estructuras) => {
         const leidas = Object.assign({}, ...estructuras.map((e) => etiquetasDeGrupos(e?.secciones ?? []))) as EtiquetasDeGrupos;
-        if (vigente) setGrupos(leidas);
+        if (vigente) {
+          setGrupos(leidas);
+          setLeidaPara(clave);
+        }
       });
     return () => { vigente = false; };
   }, [clave]);
-  return grupos;
+  return { grupos, leyendo: clave !== "" && leidaPara !== clave };
 }

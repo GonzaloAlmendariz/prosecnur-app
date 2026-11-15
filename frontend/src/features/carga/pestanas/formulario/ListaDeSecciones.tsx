@@ -61,10 +61,11 @@ export function ListaDeSecciones({
             >
               <span className="pulso-formulario-seccion-texto">
                 <b>{s.label}</b>
+                {/* X11: la marca de grupo repetido va bajo el título, que conserva el ancho a 1024 (sin cortes dentro de palabra). */}
+                {s.repite ? <RepeatBadge compact className="pulso-formulario-seccion-repite" /> : null}
                 {s.aparece ? <span>{s.aparece}</span> : null}
               </span>
               <span className="pulso-formulario-seccion-n">
-                {s.repite ? <RepeatBadge compact /> : null}
                 <em>{formatoConteo(s.n)}</em>
               </span>
             </button>

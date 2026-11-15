@@ -908,3 +908,13 @@
     max-block-size: none;
   }
 }
+
+/* X11 (b3): los rótulos de la franja ("Se agrega a la base", "No entran todavía") en castellano normal, sin
+   mayúsculas forzadas. El kit de la franja todavía los pone en mayúsculas para las otras vistas. */
+.pulso-aplicar-franja .pulso-franja-rotulo {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pulso-text-soft);
+}

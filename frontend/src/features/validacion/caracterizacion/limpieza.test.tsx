@@ -40,9 +40,12 @@ import {
   MADRE_E_HIJA,
   SIN_INSUMOS,
   UNA_BASE,
+  catalogoDeReglas,
   decision,
   limpieza,
+  rutaCatalogo,
   rutasHallazgos,
+  rutasLimpieza,
 } from "./escenarios";
 
 prepararGrupo("limpieza");
@@ -74,6 +77,23 @@ describe("Validación, Cierre de base: estados", () => {
     expect(hay(".pulso-hz-banda button", "Ir a Cierre")).toBe(true);
     fijar("limpieza_cola-vacia");
   });
+
+  it("sin plan de reglas: el vacío lo dice una vez, con su causa y la acción", async () => {
+    const base = limpieza({ auditoria: false });
+    const sinPlan = { ...base, progreso: { ...base.progreso, plan_construido: false } };
+    await montar({
+      ...UNA_BASE,
+      pestana: "hallazgos",
+      rutas: [...rutasLimpieza(sinPlan), rutaCatalogo(catalogoDeReglas({ plan: false, auditoria: false }))],
+    });
+    // X11 (b2): la cabecera, la banda y la nota de la tabla decían "Sin plan de reglas" tres veces.
+    const texto = document.body.textContent ?? "";
+    expect(texto.split("Sin plan de reglas").length - 1).toBe(1);
+    expect(hay(".pulso-panel-de-mesa--estado .pulso-hz-banda", "todavía no se leyó en Reglas")).toBe(true);
+    expect(hay(".pulso-hz-banda button", "Ir a Reglas")).toBe(true);
+    expect(texto).not.toContain("El plan no tiene reglas");
+    expect(hay(".pulso-panel-de-mesa--estado button", "Ver las reglas")).toBe(false);
+  }, 30_000);
 
   escenario("limpieza_tres-clases", "hallazgos de las tres clases: la primera pendiente queda abierta con sus casos", async () => {
     await montar({ ...UNA_BASE, pestana: "hallazgos", rutas: rutasHallazgos(CON_HALLAZGOS) });

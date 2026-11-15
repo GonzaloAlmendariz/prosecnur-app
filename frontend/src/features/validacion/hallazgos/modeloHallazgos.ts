@@ -329,7 +329,8 @@ export function cabeceraDeHallazgos(opciones: {
     case "error":
       return { estado: null, cifras: [] };
     case "sin-plan":
-      return { estado: { tono: "neutro", texto: "Sin plan de reglas" }, cifras: [] };
+      // X11 (b2): lo dice la banda de la mesa, con su causa y "Ir a Reglas"; la cabecera no lo repite.
+      return { estado: null, cifras: [] };
     case "sin-auditar": {
       const listas: CifraDePestana[] = catalogo?.n_activas !== null && catalogo?.n_activas !== undefined
         ? [{ clave: "reglas-listas", valor: formatoConteo(catalogo.n_activas), rotulo: catalogo.n_activas === 1 ? "regla lista" : "reglas listas", rango: 1 }]

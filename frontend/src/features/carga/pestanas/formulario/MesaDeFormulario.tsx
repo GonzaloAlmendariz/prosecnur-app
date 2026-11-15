@@ -2,7 +2,9 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FileSpreadsheet, LayoutList, Network } from "../../../../vendor/lucide-react";
 import type { EstudioBase, Pregunta, Seccion } from "../../../../api/client";
+import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { Skeleton } from "../../../../components/Skeleton";
 import type { CifraDePestana } from "../../../../components/procesamiento/CifrasDePestana";
 import { MesaDePestana } from "../../../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
@@ -34,6 +36,14 @@ import { TablaDePreguntas } from "./TablaDePreguntas";
 import "../revision/marcoDeMesa.css";
 import "./formulario.css";
 
+function SiluetaDeFilas({ n }: { n: number }) {
+  return (
+    <div className="pulso-formulario-silueta" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => <Skeleton key={i} forma="fila" />)}
+    </div>
+  );
+}
+
 type Vista = { seccion: string | null; filtro: FiltroDePreguntas; busqueda: string };
 
 /**
@@ -45,12 +55,15 @@ type Vista = { seccion: string | null; filtro: FiltroDePreguntas; busqueda: stri
  */
 export function MesaDeFormulario({
   estructura,
+  leyendo = false,
   varias,
   bases,
   baseDelEsquema,
   onCambiarBaseDelEsquema,
 }: {
   estructura: { secciones: Seccion[]; preguntas: Pregunta[] } | null;
+  /** Sin estructura todavía porque el pedido sigue en vuelo: la silueta en lugar del vacío (X11, 1). */
+  leyendo?: boolean;
   varias: boolean;
   bases: Record<string, EstudioBase> | null;
   baseDelEsquema: string;
@@ -132,6 +145,8 @@ export function MesaDeFormulario({
               onElegir={(s) => setVista({ ...vista, seccion: s })}
               idTabla={idTabla}
             />
+          ) : leyendo ? (
+            <SiluetaDeFilas n={6} />
           ) : (
             <EstadoVacio tamano="compacto" icono={<LayoutList size={15} />} titulo="Sin secciones" />
           )}
@@ -154,6 +169,11 @@ export function MesaDeFormulario({
               elegida={elegida?.name ?? null}
               onElegir={elegirPregunta}
             />
+          ) : leyendo ? (
+            <>
+              <CargaDeBloque label="Leyendo el formulario" />
+              <SiluetaDeFilas n={8} />
+            </>
           ) : (
             <EstadoVacio
               tamano="normal"

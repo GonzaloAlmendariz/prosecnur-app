@@ -934,8 +934,18 @@
   opacity: 0.68;
 }
 
-.pulso-platform-provider-tabs.pulso-compact-tabs .pulso-compact-tab:is(:hover, :focus-visible, .is-active) .pulso-platform-provider-label {
-  max-width: 112px;
+/* Dos proveedores: los dos nombres a la vista. Comprimido, el que no estaba
+   elegido quedaba en un icono y su nombre se recortaba (C4). */
+.pulso-platform-provider-tabs.pulso-compact-tabs .pulso-compact-tab {
+  flex-basis: auto;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.pulso-platform-provider-tabs.pulso-compact-tabs .pulso-compact-tab .pulso-platform-provider-label {
+  max-width: none;
+  opacity: 1;
+  transform: none;
 }
 
 .pulso-platform-load,

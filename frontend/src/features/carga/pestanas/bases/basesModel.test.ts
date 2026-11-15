@@ -405,16 +405,26 @@ describe("cifras de la cabecera y base del inspector (oleada 15-B)", () => {
 });
 
 describe("lineaDeRelacion (C-07)", () => {
-  it("con una base, bases separadas o independientes se leen como una base", () => {
-    expect(lineaDeRelacion("Bases separadas", 1).texto).toBe("Una base");
-    expect(lineaDeRelacion("Bases independientes", 1).texto).toBe("Una base");
-    expect(lineaDeRelacion("Bases separadas", 1).descripcion).toContain("se procesa por su cuenta");
+  it("bases separadas o independientes nombran la opción elegida y cuentan las bases que hay", () => {
+    expect(lineaDeRelacion("Bases separadas", 1)).toEqual({
+      texto: "Bases separadas",
+      detalle: "por ahora una base",
+      descripcion: descripcionDeRelacion("Bases separadas"),
+    });
+    expect(lineaDeRelacion("Bases independientes", 1).texto).toBe("Bases independientes");
+    expect(lineaDeRelacion("Bases independientes", 1).detalle).toBe("por ahora una base");
+    expect(lineaDeRelacion("Bases separadas", 2).detalle).toBe("por ahora 2 bases");
+    expect(lineaDeRelacion("Bases separadas", 1).texto).not.toBe("Una base");
   });
 
-  it("con dos bases o sin estudio de varias bases, la relación guardada", () => {
-    expect(lineaDeRelacion("Bases separadas", 2)).toEqual({ texto: "Bases separadas", descripcion: descripcionDeRelacion("Bases separadas") });
-    expect(lineaDeRelacion("Una base con varias fuentes", 1).texto).toBe("Una base con varias fuentes");
-    expect(lineaDeRelacion("Una base", null).texto).toBe("Una base");
-    expect(lineaDeRelacion("Bases separadas", 0).texto).toBe("Bases separadas");
+  it("sin bases o sin estudio de varias bases, la relación guardada sin detalle", () => {
+    expect(lineaDeRelacion("Una base con varias fuentes", 1)).toEqual({
+      texto: "Una base con varias fuentes",
+      detalle: null,
+      descripcion: descripcionDeRelacion("Una base con varias fuentes"),
+    });
+    expect(lineaDeRelacion("Una base", null).detalle).toBeNull();
+    expect(lineaDeRelacion("Bases separadas", 0)).toMatchObject({ texto: "Bases separadas", detalle: null });
+    expect(lineaDeRelacion("Bases separadas", null).detalle).toBeNull();
   });
 });

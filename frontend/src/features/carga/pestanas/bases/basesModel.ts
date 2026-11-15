@@ -506,18 +506,20 @@ export function descripcionDeRelacion(relacion: string): string {
 }
 
 /**
- * La línea de la relación con las bases que hay (C-07). Un estudio de bases
- * separadas o independientes con una sola base es, por ahora, una base: la
- * línea lo dice así y la estrategia guardada queda en lo que pasa con la
- * siguiente. Sin bases, la línea dice la relación elegida. Una base con varias
- * fuentes ya es una base: no cambia.
+ * La línea de la relación con las bases que hay (C-07). Nombra la relación
+ * elegida, y en bases separadas o independientes cuenta las bases madre que
+ * ya hay ("por ahora una base"), para que la franja no contradiga la opción
+ * marcada en el panel. Sin bases o sin estudio de varias bases, sin detalle.
  */
-export function lineaDeRelacion(relacion: string, nBases: number | null): { texto: string; descripcion: string } {
-  if (nBases === 1) {
-    if (relacion === "Bases separadas") return { texto: "Una base", descripcion: "Un formulario y sus respuestas. Cada base que agregues se procesa por su cuenta." };
-    if (relacion === "Bases independientes") return { texto: "Una base", descripcion: "Un formulario y sus respuestas. Las bases que agregues comparten reglas y no mezclan sus datos." };
-  }
-  return { texto: relacion, descripcion: descripcionDeRelacion(relacion) };
+export function lineaDeRelacion(
+  relacion: string,
+  nBases: number | null,
+): { texto: string; detalle: string | null; descripcion: string } {
+  const cuenta = relacion === "Bases separadas" || relacion === "Bases independientes";
+  const detalle = cuenta && nBases !== null && nBases > 0
+    ? `por ahora ${nBases === 1 ? "una base" : `${nBases} bases`}`
+    : null;
+  return { texto: relacion, detalle, descripcion: descripcionDeRelacion(relacion) };
 }
 
 /** La relación entre las bases en una línea, con el nombre que ve el usuario. */

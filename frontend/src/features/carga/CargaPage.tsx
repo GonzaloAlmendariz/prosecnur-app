@@ -81,6 +81,7 @@ import { PestanaVariables } from "./pestanas/PestanaVariables";
 import { etiquetaDeBase } from "./pestanas/bases/basesModel";
 import { BASE_UNICA, baseDeVariables, type ContextoDeCarga } from "./pestanas/contextoDeCarga";
 import { useEstructuraDeBase, useLecturaDeEstructura } from "./pestanas/useEstructuraDeBase";
+import { useEtiquetasDeGrupos } from "./pestanas/bases/useEtiquetasDeGrupos";
 import { useElegirBaseDeVariables } from "./pestanas/useElegirBaseDeVariables";
 
 // Fase 1 — Carga de insumos.
@@ -474,8 +475,8 @@ export default function CargaPage() {
     feedbackRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [error]);
 
-  // La estructura del formulario de la base elegida (pestaña Formulario).
-  useLecturaDeEstructura(estadoEstructura, {
+  // La estructura del formulario de la base elegida (pestaña Formulario); `leyendo` hace esperar a su readiness.
+  const { leyendo: estructuraLeyendo } = useLecturaDeEstructura(estadoEstructura, {
     esVarias: isMultiBase,
     instrumentoParseado: Boolean(state?.instrumento_parsed),
     estudio,
@@ -650,8 +651,11 @@ export default function CargaPage() {
     enBases && !isMultiBase && Boolean(state?.has_estudio),
     `${hasXlsform}|${hasData}|${dataPreview?.n_filas ?? ""}`,
   );
+  // Con varias bases, las etiquetas de los grupos repetidos: la marca de readiness las espera (X11, 1).
+  const etiquetasDeGrupos = useEtiquetasDeGrupos(enBases && isMultiBase ? estudio : null);
   const pestana = enBases ? (
     <PestanaBases
+      grupos={etiquetasDeGrupos.grupos}
       varias={isMultiBase}
       estudio={estudio}
       estrategia={sourceStrategy}
@@ -765,6 +769,7 @@ export default function CargaPage() {
       contexto={contextoDeCarga}
       hayEstructura={showInspection}
       estructura={estructura}
+      leyendo={estructuraLeyendo}
       baseDelEsquema={esquemaBase}
       onCambiarBaseDelEsquema={setEsquemaBase}
     />
@@ -789,7 +794,8 @@ export default function CargaPage() {
       // página se hidrata tampoco hay marca (L4, `cargaHidratacion.ts`).
       auditReady={
         (isMultiBase && !estudio)
-          || (enBases && baseUnica.lectura === "leyendo")
+          || (enBases && (baseUnica.lectura === "leyendo" || etiquetasDeGrupos.leyendo))
+          || (activeCargaTab === "formulario" && estructuraLeyendo)
           || (activeCargaTab === "revision" && !revisionEstado.completa)
           || (activeCargaTab === "variables" && variablesLeyendo)
           ? "false"

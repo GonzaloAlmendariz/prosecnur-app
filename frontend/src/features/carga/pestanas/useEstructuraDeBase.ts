@@ -23,6 +23,11 @@ export type EstadoEstructuraDeBase = ReturnType<typeof useEstructuraDeBase>;
  * Lee la estructura: con una base, la del formulario único en cuanto se
  * parsea; con varias, la de la base elegida, que por omisión es la que mejor
  * muestra el grupo repetido (la madre de una base hija).
+ *
+ * Devuelve `leyendo` (X11, 1): mientras el pedido de la base elegida no
+ * terminó, la estructura nula es una lectura pendiente y no una base sin
+ * formulario. La readiness de Formulario espera y la mesa pinta su silueta.
+ * Un pedido que falla también termina la lectura, para no dejarla colgada.
  */
 export function useLecturaDeEstructura(
   { estructura, setEstructura, esquemaBase, setEsquemaBase }: EstadoEstructuraDeBase,
@@ -39,11 +44,19 @@ export function useLecturaDeEstructura(
     firmaDeBases: string;
     onError: (mensaje: string) => void;
   },
-) {
+): { leyendo: boolean } {
+  // Con una base: si la lectura del formulario único falló. Con varias: la base cuya lectura terminó.
+  const [falloUnica, setFalloUnica] = useState(false);
+  const [leidaPara, setLeidaPara] = useState<string | null>(null);
+
   useEffect(() => {
     if (esVarias) return;
     if (instrumentoParseado && !estructura) {
-      apiInstrumentoEstructura().then(setEstructura).catch((e) => onError((e as Error).message));
+      setFalloUnica(false);
+      apiInstrumentoEstructura().then(setEstructura).catch((e) => {
+        setFalloUnica(true);
+        onError((e as Error).message);
+      });
     }
   }, [esVarias, instrumentoParseado, estructura]);
 
@@ -58,8 +71,34 @@ export function useLecturaDeEstructura(
     if (!esVarias || !esquemaBase) return;
     let cancelada = false;
     apiInstrumentoEstructura(esquemaBase)
-      .then((r) => { if (!cancelada) setEstructura(r); })
-      .catch((e) => { if (!cancelada) onError((e as Error).message); });
+      .then((r) => { if (!cancelada) { setEstructura(r); setLeidaPara(esquemaBase); } })
+      .catch((e) => { if (!cancelada) { setLeidaPara(esquemaBase); onError((e as Error).message); } });
     return () => { cancelada = true; };
   }, [esVarias, esquemaBase]);
+
+  return { leyendo: lecturaPendiente({ esVarias, instrumentoParseado, hayEstructura: !!estructura, falloUnica, estudio, esquemaBase, leidaPara }) };
+}
+
+/** Si la estructura de la base elegida todavía se está leyendo (puro, para la readiness y la silueta). */
+export function lecturaPendiente({
+  esVarias,
+  instrumentoParseado,
+  hayEstructura,
+  falloUnica,
+  estudio,
+  esquemaBase,
+  leidaPara,
+}: {
+  esVarias: boolean;
+  instrumentoParseado: boolean;
+  hayEstructura: boolean;
+  falloUnica: boolean;
+  estudio: Pick<EstudioPayload, "bases"> | null;
+  esquemaBase: string;
+  leidaPara: string | null;
+}): boolean {
+  if (!esVarias) return instrumentoParseado && !hayEstructura && !falloUnica;
+  if (!estudio || Object.keys(estudio.bases).length === 0) return false;
+  // Sin base elegida todavía, el efecto que la elige corre en este mismo ciclo.
+  return !esquemaBase || leidaPara !== esquemaBase;
 }

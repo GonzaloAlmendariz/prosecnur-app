@@ -175,6 +175,7 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
         <FranjaRecorrido
           {...franjaDeAplicar(resumen, { baseCambio, sinCodigo: sinCodigoPropio })}
           grupoDeGeometria="codificacion/aplicar-franja"
+          className="pulso-aplicar-franja"
           accionDeAvisos={elegida ? (
             <PulsoButton variant="link" size="sm" onClick={() => setVerQueCambia((n) => n + 1)}>Ver qué cambia</PulsoButton>
           ) : undefined}

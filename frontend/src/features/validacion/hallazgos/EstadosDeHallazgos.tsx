@@ -117,6 +117,8 @@ export type EstadoDeLaMesaProps = {
   onVerReglas: () => void;
   /** Lleva a Reglas con la familia "Sin evaluar" elegida. */
   onVerSinEvaluar?: () => void;
+  /** Sin plan de reglas no hay tabla que mostrar: la banda dice la causa y lleva a Reglas (X11, b2). */
+  sinPlan?: boolean;
 };
 
 /**
@@ -138,11 +140,14 @@ export function EstadoDeLaMesa({
   aplicadas = null,
   onVerReglas,
   onVerSinEvaluar,
+  sinPlan = false,
 }: EstadoDeLaMesaProps) {
   const tituloTabla = auditada ? "Reglas auditadas" : "Reglas por auditar";
   let tabla: ReactNode;
   let nota: ReactNode = null;
-  if (catalogo === undefined) {
+  if (sinPlan) {
+    tabla = null;
+  } else if (catalogo === undefined) {
     tabla = <CargaDeBloque label="Leyendo el catálogo de reglas" />;
   } else if (catalogo === null || catalogo.familias.length === 0) {
     tabla = (
@@ -201,7 +206,7 @@ export function EstadoDeLaMesa({
       zona="estado"
       titulo={tituloTabla}
       icono={<ListChecks size={15} />}
-      acciones={(
+      acciones={sinPlan ? undefined : (
         <PulsoButton variant="secondary" size="sm" onClick={onVerReglas}>
           <ListChecks size={14} aria-hidden="true" />
           Ver las reglas

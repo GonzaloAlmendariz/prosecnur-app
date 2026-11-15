@@ -23,8 +23,19 @@ export function partirNombreDeArchivo(nombre: string, minimoFinal = 10): { inici
   return { inicio: limpio.slice(0, corte), final: limpio.slice(corte) };
 }
 
-export function ArchivoEnUnaLinea({ nombre }: { nombre: string }) {
+/**
+ * Los tramos como se pintan: cada uno es un hijo de un flex, donde un espacio
+ * en el borde se colapsa ("para procesamiento" se leía "paraprocesamiento").
+ * El espacio del borde pasa a espacio duro, que se pinta siempre.
+ */
+export function tramosVisibles(nombre: string): { inicio: string; final: string } {
   const { inicio, final } = partirNombreDeArchivo(nombre);
+  const duro = (tramo: string) => tramo.replace(/^ +| +$/g, (espacios) => "\u00A0".repeat(espacios.length));
+  return { inicio: duro(inicio), final: duro(final) };
+}
+
+export function ArchivoEnUnaLinea({ nombre }: { nombre: string }) {
+  const { inicio, final } = tramosVisibles(nombre);
   const [copia, setCopia] = useState<"lograda" | "fallida" | null>(null);
   useEffect(() => {
     if (!copia) return undefined;

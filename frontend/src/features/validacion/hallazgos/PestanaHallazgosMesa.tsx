@@ -540,7 +540,7 @@ export function PestanaHallazgosMesa() {
     let icono: ReactNode = <ListChecks size={20} />;
     if (fase.tipo === "sin-plan") {
       titulo = "Sin plan de reglas";
-      descripcion = "La auditoría corre el plan de reglas del formulario, que se lee en Reglas.";
+      descripcion = "La auditoría necesita el plan de reglas, y el formulario todavía no se leyó en Reglas.";
       accion = <PulsoButton variant="primary" size="lg" onClick={() => irAPestana("reglas")}>Ir a Reglas</PulsoButton>;
     } else if (fase.tipo === "sin-auditar") {
       titulo = "La base no se ha auditado";
@@ -576,6 +576,7 @@ export function PestanaHallazgosMesa() {
           auditoria={auditoria}
           catalogo={catalogoCompleto}
           auditada={auditada}
+          sinPlan={fase.tipo === "sin-plan"}
           aplicadas={auditada ? h.cifras?.n_reglas_evaluadas ?? null : null}
           onVerReglas={() => irAPestana("reglas")}
           onVerSinEvaluar={verSinEvaluar}

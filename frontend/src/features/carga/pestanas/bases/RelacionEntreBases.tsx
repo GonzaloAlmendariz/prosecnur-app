@@ -58,7 +58,7 @@ export function LineaDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
   const navigate = useNavigate();
   // Con el estudio de varias bases, las bases madre: los grupos repetidos no son bases.
   const nBases = relacion.estudio ? relacion.estudio.bases.length - relacion.estudio.nGruposRepetidos : null;
-  const { texto, descripcion } = lineaDeRelacion(textoDeRelacion(relacion.topologia, relacion.intencion), nBases);
+  const { texto, detalle, descripcion } = lineaDeRelacion(textoDeRelacion(relacion.topologia, relacion.intencion), nBases);
   return (
     <div
       className="pulso-bases-relacion"
@@ -69,6 +69,7 @@ export function LineaDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
     >
       <span className="pulso-bases-relacion-icono"><IconoDeRelacion texto={texto} /></span>
       <strong className="pulso-bases-relacion-texto">{texto}</strong>
+      {detalle ? <span className="pulso-bases-relacion-detalle">{detalle}</span> : null}
       <span className="pulso-bases-relacion-descripcion">{descripcion}</span>
       {relacion.porActivar ? (
         <EstadoChip label="Por activar" tone="warn" detail="El estudio todavía no está preparado para varias bases." />
