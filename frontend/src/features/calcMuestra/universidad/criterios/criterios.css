@@ -1996,77 +1996,8 @@
   color: var(--pulso-text-muted);
 }
 
-/* Facultades excluidas por diseño. La lista es densa a propósito: son 15-17
-   nombres y el analista los revisa de un vistazo, no de uno en uno. */
-/* Columnas de 300px, no de 240: con 240 la mitad de los nombres envolvía en dos
-   líneas y la lista quedaba dentada. Medido sobre las 15 facultades de la PUCP,
-   el más largo —«GASTRONOMÍA, HOTELERÍA Y TURISMO»— pide 298px de texto, así
-   que ése es el ancho que hace que la rejilla se lea como una columna y no como
-   un bloque irregular. Debajo de ~950px caben dos columnas y el que sobra
-   envuelve, que es lo correcto: antes se recortaba. */
-.cmv2-facultades-excluidas-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 2px 14px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
-}
-
-.cmv2-facultades-excluidas-lista > li {
-  display: flex;
-  /* `start`, no `baseline`: con el nombre envolviendo en dos líneas, alinear por
-     la primera línea de texto dejaba la casilla flotando a media fila. */
-  align-items: start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  min-width: 0;
-  transition: background var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.cmv2-facultades-excluidas-lista > li:hover {
-  background: color-mix(in srgb, var(--pulso-surface-2) 55%, transparent);
-}
-
-.cmv2-facultades-excluidas-lista > li[data-excluida] {
-  background: var(--pulso-bg);
-}
-
-/* Cada facultad es un PulsoSwitch chico (L27): encendido = participa. */
-.cmv2-facultades-excluidas-lista .pulso-switch-field {
-  flex: 1 1 auto;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.cmv2-facultades-excluidas-lista .pulso-switch {
-  margin-top: 1px;
-}
-
-/* El nombre de la facultad NO se recorta: es el dato con el que se decide, no
-   una etiqueta larga. Llevaba `text-overflow: ellipsis` y, medido el
-   2026-08-25 sobre las 15 facultades de HSVG26DEF a 1024 px, dos quedaban
-   cortadas —«GASTRONOMÍA, HOTELERÍA Y TURISMO» pedía 298 px y tenía 254—, así
-   que la facultad se marcaba sin poder leer cuál era. C4 del Contrato de
-   Superficie. Envuelve en dos líneas y la fila crece con ella. */
-.cmv2-facultades-excluidas-lista .pulso-switch-field-label {
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.35;
-  font-weight: var(--pulso-weight-medium);
-}
-
-/* La facultad excluida se tacha: el estado se lee sin buscar el switch. */
-.cmv2-facultades-excluidas-lista > li[data-excluida] .pulso-switch-field-label {
-  text-decoration: line-through;
-  color: var(--pulso-text-muted);
-}
-
-.cmv2-facultades-excluidas-lista > li > small,
+/* Facultades excluidas por diseño (5.12: la tabla vive en
+   marco/criteriosChFilaPaneles.css). */
 .cmv2-facultades-excluidas-pie {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-body-size);

@@ -1,39 +1,12 @@
-/* Apagar una lista pegada. Discreta sobre el selector de facultad: es una
- * puerta de excepción —traer una decisión tomada fuera—, no el camino normal,
+/* Apagar una lista pegada (5.12): tercer panel de la fila de la radiografía.
+ * El marco lo pone el Panel del kit; aquí solo el ritmo interior. Es una
+ * puerta de excepción, traer una decisión tomada fuera, no el camino normal,
  * que sigue siendo apagar un curso-horario mirándolo en su tarjeta. */
-.cmv2-exbloque {
+.cmv2-exbloque.pulso-panel {
   display: grid;
+  align-content: start;
   gap: 8px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--pulso-border-soft, var(--pulso-border));
-  border-radius: 8px;
-  background: var(--pulso-surface-2, var(--pulso-surface));
-}
-
-.cmv2-exbloque-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--pulso-text-muted);
-}
-
-.cmv2-exbloque-head span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.cmv2-exbloque-head strong {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: 700;
-}
-
-.cmv2-exbloque-head small {
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.5;
-  color: var(--pulso-text-muted);
+  margin: 0;
 }
 
 .cmv2-exbloque-area {

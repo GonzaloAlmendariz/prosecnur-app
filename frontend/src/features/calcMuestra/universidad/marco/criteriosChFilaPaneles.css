@@ -1,0 +1,110 @@
+/* =============================================================================
+   Marco, Cursos-horario: criterios y radiografía (5.12). "Aplicar los
+   criterios" como Panel (sigue sticky, F106), la fila de tres paneles
+   (Facultades que participan, Salud de los criterios y Apagar una lista) y la
+   sección por facultad como Panel. Sin las dos columnas Información y Decisión
+   (D20). Solo tokens --pulso-* y --cmv2-*.
+   ============================================================================= */
+
+/* --- Aplicar los criterios ---------------------------------------------------- */
+
+.cmv2-chfp-aplicar.pulso-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.cmv2-chfp-aplicar > .pulso-panel-header {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.cmv2-chfp-aplicar > .cmv2-crit-draft-summary {
+  flex: 1 1 280px;
+}
+
+.cmv2-chfp-aplicar > .cmv2-crit-apply-actions {
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* F106: a 1024 la barra sigue anclada; se paga con densidad, no soltándola. */
+@media (max-width: 1024px) {
+  .cmv2-chfp-aplicar.pulso-panel {
+    padding: 6px 10px;
+    gap: 6px 8px;
+  }
+}
+
+/* --- Fila de tres paneles ----------------------------------------------------- */
+
+.cmv2-chfp-fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cmv2-space-3);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.cmv2-chfp-fila > .pulso-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.cmv2-chfp-fila > .pulso-panel > :is(.pulso-panel-header, .pulso-panel-hint) {
+  margin: 0;
+}
+
+/* Salud: el aviso conserva su tono, sin el margen que lo separaba de la tarjeta siguiente. */
+.cmv2-chfp-fila .cmv2-salud-card {
+  margin: 0;
+}
+
+/* Facultades que participan: el pie con "Ninguna" y "Todas" va arriba de la tabla. */
+.cmv2-facexc .cmv2-facultades-excluidas-pie {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+/* Tabla del kit (PulsoTable) sin scroll propio. El nombre de la facultad es el
+ * dato con el que se decide: envuelve, nunca se recorta (C4). */
+.cmv2-facexc-tabla .pulso-table td[data-tipo="texto"]:first-child {
+  height: auto;
+  padding-block: 6px;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.cmv2-facexc-tabla .pulso-table td:last-child,
+.cmv2-facexc-tabla .pulso-table th:last-child {
+  text-align: right;
+}
+
+/* La facultad excluida se tacha: el estado se lee sin buscar el switch. */
+.cmv2-facexc-nombre[data-excluida] {
+  color: var(--pulso-text-muted);
+  text-decoration: line-through;
+}
+
+/* --- Por facultad, información y decisión ------------------------------------ */
+
+.cmv2-chfp-por-facultad.pulso-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+}
+
+.cmv2-chfp-por-facultad > .pulso-panel-header {
+  margin: 0;
+}

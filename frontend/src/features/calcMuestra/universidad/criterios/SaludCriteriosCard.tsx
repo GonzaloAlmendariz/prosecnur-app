@@ -15,12 +15,20 @@
  *
  * El desglose por facultad no es decorativo: una columna con señal global puede
  * venir vacía en una facultad concreta, y ahí el criterio tampoco filtra.
+ *
+ * 5.12 (`enFila`): en la radiografía es uno de los tres paneles de la fila, con
+ * el mismo contenido (sin las tres cifras de la maqueta, D21b: el motor publica
+ * estados, no esas cuentas). En la fila el panel está siempre, también sin
+ * datos, para que la fila conserve su marco (C2).
  */
 import { useState } from "react";
 import type {
   CalcMuestraSaludCriterioFila,
   CalcMuestraSaludCriterios,
 } from "../../../../api/calcMuestra";
+import { ShieldCheck } from "lucide-react";
+import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { Panel } from "../../../../components/Panel";
 import { fmtInt } from "../../sharedCore";
 
 /** Sólo estos estados piden acción; el resto se resume sin ocupar sitio. */
@@ -86,7 +94,36 @@ function FilaCriterio({ fila }: { fila: CalcMuestraSaludCriterioFila }) {
   );
 }
 
-export function SaludCriteriosCard({ salud }: { salud: CalcMuestraSaludCriterios | null }) {
+export function SaludCriteriosCard({
+  salud,
+  enFila = false,
+}: {
+  salud: CalcMuestraSaludCriterios | null;
+  /** Panel de la fila de la radiografía: se pinta siempre, con su vacío dentro. */
+  enFila?: boolean;
+}) {
+  if (!enFila) return <SaludCriteriosContenido salud={salud} />;
+  return (
+    <Panel
+      className="cmv2-salud-panel"
+      aria-labelledby="cmv2-salud-panel-titulo"
+      title={<span id="cmv2-salud-panel-titulo">Salud de los criterios</span>}
+      data-qa-geometry-member
+    >
+      {salud && salud.filas.length ? (
+        <SaludCriteriosContenido salud={salud} />
+      ) : (
+        <EstadoVacio
+          icono={<ShieldCheck size={16} aria-hidden="true" />}
+          titulo="Sin criterios de curso-horario evaluados"
+          descripcion="La revisión aparece al construir el marco con criterios declarados."
+        />
+      )}
+    </Panel>
+  );
+}
+
+function SaludCriteriosContenido({ salud }: { salud: CalcMuestraSaludCriterios | null }) {
   if (!salud || !salud.filas.length) return null;
   const conProblema = salud.filas.filter((f) => PROBLEMA.has(f.estado));
   const sanos = salud.filas.length - conProblema.length;

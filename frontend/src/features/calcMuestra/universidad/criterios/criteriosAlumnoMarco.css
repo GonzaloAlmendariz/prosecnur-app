@@ -1,0 +1,46 @@
+/* =============================================================================
+   Marco, Criterios del estudiante (5.11): la sección es un Panel con las
+   acciones en su cabecera; la grilla de criterios pasa a dos columnas en
+   escritorio ancho sin plegar nada (ADR 0057). Las listas largas siguen
+   ocupando la fila entera (criterios.css). Solo tokens.
+   ============================================================================= */
+
+.cmv2-crit-panel.pulso-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+}
+
+.cmv2-crit-panel > .pulso-panel-header {
+  margin: 0;
+}
+
+.cmv2-crit-panel .cmv2-crit-apply-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cmv2-crit-panel .cmv2-crit-draft-summary {
+  justify-self: start;
+}
+
+.cmv2-crit-section[data-scope="alumno"] > .cmv2-crit-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Media tarjeta: las categorías de una lista corta se reparten por ancho real
+ * y no por los tiers de viewport, pensados para una tarjeta de fila entera. */
+.cmv2-crit-section[data-scope="alumno"] .cmv2-crit-card:not([data-long="true"]) .cmv2-crit-cats > .cmv2-crit-list {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.cmv2-mordidas.pulso-panel {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .cmv2-crit-section[data-scope="alumno"] > .cmv2-crit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

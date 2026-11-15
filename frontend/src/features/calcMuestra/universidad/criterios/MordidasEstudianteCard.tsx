@@ -1,10 +1,11 @@
 /**
- * «Cuánto recorta cada criterio» — el vistazo que faltaba arriba de las
- * tarjetas de criterios de estudiante: una barra por criterio, medida SOLO
- * (las mordidas no se suman), con su capa declarada — marco recorta el marco;
- * instrumento actúa al encuestar. El acumulado real lo dice el pie con el
- * dato del motor, nunca sumando barras.
+ * "Cuánto recorta cada criterio": una barra por criterio de estudiante, medida
+ * SOLO (las mordidas no se suman), con su capa declarada: marco recorta el
+ * marco; instrumento actúa al encuestar. El acumulado real lo dice el pie con
+ * el dato del motor, nunca sumando barras. Desde 5.11 es un Panel propio
+ * debajo de la grilla de criterios, como la maqueta.
  */
+import { Panel } from "../../../../components/Panel";
 import { fmtInt } from "../../sharedCore";
 import { mordidasEstudiante } from "./mordidasEstudianteModel";
 import "./mordidasEstudiante.css";
@@ -22,14 +23,12 @@ export function MordidasEstudianteCard({
   const maxFuera = Math.max(1, ...datos.mordidas.map((m) => m.fuera));
 
   return (
-    <section className="cmv2-generales-card cmv2-mordidas" aria-label="Cuánto recorta cada criterio de estudiante">
-      <header>
-        <strong>Cuánto recorta cada criterio</strong>
-        <span>
-          cada barra mide su criterio por separado sobre las {fmtInt(datos.filasTotal)} filas de
-          matrícula — las mordidas se superponen, no se suman
-        </span>
-      </header>
+    <Panel
+      className="cmv2-mordidas"
+      aria-labelledby="cmv2-mordidas-titulo"
+      title={<span id="cmv2-mordidas-titulo">Cuánto recorta cada criterio</span>}
+      hint={`Cada barra mide su criterio por separado sobre las ${fmtInt(datos.filasTotal)} filas de matrícula; las mordidas se superponen, no se suman.`}
+    >
       <ul className="cmv2-mordidas-lista">
         {datos.mordidas.map((m) => (
           <li key={m.clave} className="cmv2-mordidas-fila">
@@ -58,6 +57,6 @@ export function MordidasEstudianteCard({
           encuestar" actúan dentro del aula, no reducen el marco.
         </p>
       )}
-    </section>
+    </Panel>
   );
 }

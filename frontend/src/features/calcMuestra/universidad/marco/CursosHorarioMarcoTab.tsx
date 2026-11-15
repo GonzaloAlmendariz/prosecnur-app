@@ -23,7 +23,7 @@
  * `minEligible.byFaculty[facKey]` (por facultad). El motor R no cambia.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Building2, Compass, Loader2, RefreshCw, School } from "lucide-react";
+import { Building2, Compass, Loader2, RefreshCw } from "lucide-react";
 import {
   normalizeCalcMuestraAulasCriteriosRadiografia,
   normalizeCalcMuestraAulasExploracion,
@@ -90,7 +90,9 @@ import { MatrizCascadaCriterios } from "./MatrizCascadaCriterios";
 import { MatrizEmbudoCriterios } from "./MatrizEmbudoCriterios";
 import "../criterios/criterios.css";
 import "./marco.css";
+import "./criteriosChFilaPaneles.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { Panel } from "../../../../components/Panel";
 /** G41 · Id del criterio de composición en el ciclo de confirmación. */
 const COMPOSICION_ID = "composicion";
 
@@ -960,11 +962,14 @@ export function CursosHorarioMarcoTab({
   return (
     <div className="cmv2-chfp" data-audit-ready={marcaDeCriterios(ready, integridadFrame.status)}>
       {avisaPrecedencia ? <AvisoPrecedenciaSuite /> : null}
+      {/* 5.12: "Aplicar los criterios" es un Panel; sigue siendo la barra
+          sticky del estado del marco (F106) porque el Panel lleva su clase. */}
       {onReconstruir && (
-        <div
-          className="cmv2-crit-apply cmv2-chfp-apply"
+        <Panel
+          className="cmv2-crit-apply cmv2-chfp-apply cmv2-chfp-aplicar"
+          title={<span id="cmv2-chfp-aplicar-titulo">Aplicar los criterios</span>}
           role="group"
-          aria-label="Calcular población y cursos-horario elegibles"
+          aria-labelledby="cmv2-chfp-aplicar-titulo"
           data-attention={necesitaRecalculo ? "true" : "false"}
         >
           <AvisoModulo
@@ -1053,7 +1058,7 @@ export function CursosHorarioMarcoTab({
               </span>
             </button>
           </div>
-        </div>
+        </Panel>
       )}
 
       {/* Las exclusiones gobiernan qué facultades aparecen en los bloques de
@@ -1067,17 +1072,25 @@ export function CursosHorarioMarcoTab({
           acción, y cualquier click sobre una casilla disparaba el recálculo del
           marco en vez de excluir la facultad. La tarjeta que debía ir primero era
           la menos alcanzable de la pantalla. */}
-      <FacultadesExcluidasCard
-        config={config}
-        facultades={facRefs}
-        onPatch={patchAulasConfig}
-      />
-
-      {/* Va ANTES del estado vacío a propósito: cuando el catálogo no está, el
-          aviso de que un criterio no puede filtrar es justo lo que explica por
-          qué. Un criterio sin señal deja pasar a todos y eso NO es lo mismo que
-          uno que se midió y no recortó. */}
-      <SaludCriteriosCard salud={saludCriterios} />
+      {/* 5.12: fila de tres paneles de un mismo rol (exclusiones,
+          salud y apagar una lista), mismo marco (C2). */}
+      <div
+        className="cmv2-chfp-fila"
+        data-qa-geometry-group="calc-muestra/radiografia-fila"
+        data-qa-geometry-contract="equal"
+      >
+        <FacultadesExcluidasCard
+          config={config}
+          facultades={facRefs}
+          onPatch={patchAulasConfig}
+        />
+        <SaludCriteriosCard salud={saludCriterios} enFila />
+        <ExcluirEnBloqueCard
+          seleccion={borrador}
+          clavesDelMarco={clavesDelMarco}
+          onExcluir={excluirAulasEnBloque}
+        />
+      </div>
 
       {!ready ? (
         <EstadoVacio
@@ -1109,19 +1122,11 @@ export function CursosHorarioMarcoTab({
           ) : null}
 
           {marcoPublicable ? (
-            <section className="cmv2-chfp-facultades" aria-label="Decisión por facultad con su radiografía">
-              <header className="cmv2-chfp-section-head">
-                <span className="cmv2-chfp-section-icon" aria-hidden="true">
-                  <School size={18} />
-                </span>
-                <div className="cmv2-chfp-section-copy">
-                  <h3>Por facultad, información y decisión</h3>
-                  <p>
-                    Ordenadas por matrículas elegibles. Abre una facultad para ver su radiografía y decidir sus
-                    criterios de curso-horario en la misma superficie, luego pasa a la siguiente.
-                  </p>
-                </div>
-              </header>
+            <Panel
+              className="cmv2-chfp-por-facultad"
+              aria-label="Decisión por facultad con su radiografía"
+              title="Por facultad, información y decisión"
+            >
               {/* G39 · Una condición, un mensaje.
                   Aquí vivía un segundo aviso —«cambiaste criterios: las aulas
                   candidatas y las distribuciones de abajo son del último marco
@@ -1153,11 +1158,6 @@ export function CursosHorarioMarcoTab({
                       comparar y escondían la decisión detrás de un click. Con el
                       selector, la facultad elegida se muestra entera: hay alto
                       de sobra para el mayor detalle y no queda nada plegado. */}
-                  <ExcluirEnBloqueCard
-                    seleccion={borrador}
-                    clavesDelMarco={clavesDelMarco}
-                    onExcluir={excluirAulasEnBloque}
-                  />
                   <label className="cmv2-chfp-selector">
                     <span>Facultad</span>
                     {/* F109 · El `<label>` que lo envuelve ya lo nombra, pero
@@ -1177,7 +1177,7 @@ export function CursosHorarioMarcoTab({
                         </option>
                       ))}
                     </select>
-                    <small>{fmtInt(bloques.length)} facultades, se muestra una a la vez con todo su detalle</small>
+                    <small>{fmtInt(bloques.length)} {bloques.length === 1 ? "facultad" : "facultades"}, ordenadas por matrículas elegibles</small>
                   </label>
                   {(bloqueFoco ? [bloqueFoco] : []).map((bloque) => (
                     <FacultadDecisionBloque
@@ -1302,7 +1302,7 @@ export function CursosHorarioMarcoTab({
                 </section>
                 </>
               )}
-            </section>
+            </Panel>
           ) : (
             <AvisoModulo tone="warn" role="status">
               {marcoIncoherente

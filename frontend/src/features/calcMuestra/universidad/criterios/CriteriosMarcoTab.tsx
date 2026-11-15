@@ -15,7 +15,7 @@
  * (con resumen previo) y respeta el flujo confirmar-por-variable.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GraduationCap, Loader2, RefreshCw, School, SlidersHorizontal } from "lucide-react";
+import { Loader2, RefreshCw, School, SlidersHorizontal } from "lucide-react";
 import {
   normalizeCalcMuestraAulasCriteriosRadiografia,
   normalizeCalcMuestraAulasExploracion,
@@ -67,7 +67,10 @@ import {
 } from "../marco/CriteriosRadiografiaConsola";
 import { avisoEvidenciaCriterios } from "./evidenciaCriteriosTexto";
 import "./criterios.css";
+import "./criteriosAlumnoMarco.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { EstadoChip } from "../../../../components/EstadoChip";
+import { Panel } from "../../../../components/Panel";
 
 /** Slug estable para claves de facultad (sin tildes, minúsculas, guiones). */
 function slugFacultad(nombre: string): string {
@@ -407,56 +410,61 @@ export function CriteriosMarcoTab({
                   ? "El marco guardado aún no incluye la radiografía por facultad. Actualízalo para publicar el detalle analítico."
                   : "La radiografía por facultad no cumple el contrato vigente. Reconstruye el marco para recuperarla."
             : marcoDesactualizado
-              ? "Los criterios cambiaron — el marco vigente ya no los refleja. Recalcula para actualizarlo."
+              ? "Los criterios cambiaron y el marco vigente ya no los refleja. Recalcula para actualizarlo."
               : "El marco está al día con los criterios confirmados.";
+
+  // 5.11: el aviso de pendientes lo dice el chip de la cabecera; el aviso de
+  // estado queda para lo que el chip no cuenta (marco ausente, desactualizado,
+  // incoherente o al día).
+  const avisoSoloPendientes = totalPendientes > 0 && !marcoIncoherente && !marcoNoVerificable;
+  const mordidasReporte = (aulasState?.frame as { criterios_alumno_report?: unknown } | null | undefined)
+    ?.criterios_alumno_report as Parameters<typeof MordidasEstudianteCard>[0]["reporte"];
+  const elegiblesFinal = (() => {
+    const audit = (aulasState?.frame as { audit?: Array<{ metric?: unknown; value?: unknown }> } | null | undefined)?.audit;
+    const fila = audit?.find((a) => a.metric === "eligible_student_rows");
+    const v = Number(fila?.value);
+    return Number.isFinite(v) ? v : null;
+  })();
+  const acciones = onReconstruir ? (
+    <div className="cmv2-crit-apply-actions" role="group" aria-label="Calcular población y cursos-horario elegibles">
+      {totalPendientes > 0 ? (
+        <EstadoChip
+          tone="warn"
+          label={`${totalPendientes} ${totalPendientes === 1 ? "cambio sin confirmar" : "cambios sin confirmar"}`}
+          detail="Confirma o descarta cada variable antes de recalcular el marco"
+        />
+      ) : null}
+      {ready ? (
+        <PresetCanonicoButton
+          catalogo={catalogo}
+          seleccion={seleccion}
+          borradoresSinConfirmar={totalPendientes}
+          onPrecargar={precargarPreset}
+        />
+      ) : null}
+      <button
+        type="button"
+        className="cmv2-crit-apply-btn"
+        data-beam={beam ? "true" : "false"}
+        disabled={!listoParaRecalcular}
+        onClick={onReconstruir}
+        title={totalPendientes > 0 ? "Confirma o descarta cada variable antes de recalcular el marco" : undefined}
+      >
+        <span className="cmv2-crit-apply-btn-inner">
+          {reconstruyendo ? (
+            <Loader2 size={15} className="pulso-spin" aria-hidden="true" />
+          ) : (
+            <RefreshCw size={15} aria-hidden="true" />
+          )}
+          Calcular población y cursos-horario elegibles
+        </span>
+      </button>
+    </div>
+  ) : undefined;
 
   return (
     <div className="cmv2-crit" data-audit-ready={marcaDeCriterios(ready, integridadFrame.status)}>
       {avisaPrecedencia ? <AvisoPrecedenciaSuite /> : null}
-      {onReconstruir && (
-        <div
-          className="cmv2-crit-apply"
-          role="group"
-          aria-label="Calcular población y cursos-horario elegibles"
-          data-attention={necesitaRecalculo ? "true" : "false"}
-        >
-          <AvisoModulo
-            tone={totalPendientes > 0 || marcoDesactualizado || marcoIncoherente || marcoNoVerificable || criteriosRadiografiaF1Pendiente ? "warn" : !marcoConstruido ? "info" : "success"}
-            role="status"
-            compact
-            className="cmv2-crit-draft-summary"
-          >
-            {estadoResumen}
-          </AvisoModulo>
-          <div className="cmv2-crit-apply-actions">
-            {ready ? (
-              <PresetCanonicoButton
-                catalogo={catalogo}
-                seleccion={seleccion}
-                borradoresSinConfirmar={totalPendientes}
-                onPrecargar={precargarPreset}
-              />
-            ) : null}
-            <button
-              type="button"
-              className="cmv2-crit-apply-btn"
-              data-beam={beam ? "true" : "false"}
-              disabled={!listoParaRecalcular}
-              onClick={onReconstruir}
-              title={totalPendientes > 0 ? "Confirma o descarta cada variable antes de recalcular el marco" : undefined}
-            >
-              <span className="cmv2-crit-apply-btn-inner">
-                {reconstruyendo ? (
-                  <Loader2 size={15} className="pulso-spin" aria-hidden="true" />
-                ) : (
-                  <RefreshCw size={15} aria-hidden="true" />
-                )}
-                Calcular población y cursos-horario elegibles
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {showAlumno && elegiblesTotal != null && (
         <div className="cmv2-crit-elegibles" data-audit-ready="true">
@@ -464,7 +472,7 @@ export function CriteriosMarcoTab({
             <CifraMotor
               label="Suma de matrículas elegibles"
               value={fmtInt(elegiblesTotal)}
-              detalle="en cursos-horario incluidos del último marco — una persona puede contar varias veces si está matriculada en más de uno"
+              detalle="en cursos-horario incluidos del último marco; una persona puede contar varias veces si está matriculada en más de uno"
               origen="motor"
               hero
             />
@@ -472,22 +480,41 @@ export function CriteriosMarcoTab({
         </div>
       )}
 
-      {/* Qué criterios de aula NO pueden evaluarse sobre el marco vigente.
-          Va ANTES del estado vacío a propósito: cuando el catálogo no está, el
-          aviso de que un criterio no puede filtrar es justo lo que explica por
-          qué. Un criterio sin señal deja pasar a todos y eso NO es lo mismo que
-          uno que se midió y no recortó. */}
-      <SaludCriteriosCard salud={saludCriterios} />
+      {/* 5.11: la sección es un Panel con las acciones en su cabecera y los
+          avisos de estado, compactos, dentro. */}
+      <Panel
+        className="cmv2-crit-panel"
+        aria-labelledby="cmv2-crit-panel-titulo"
+        title={<span id="cmv2-crit-panel-titulo">{showAlumno ? "Criterios de estudiante" : "Criterios de curso-horario"}</span>}
+        actions={acciones}
+      >
+        {onReconstruir && !avisoSoloPendientes ? (
+          <AvisoModulo
+            tone={marcoDesactualizado || marcoIncoherente || marcoNoVerificable || criteriosRadiografiaF1Pendiente ? "warn" : !marcoConstruido ? "info" : "success"}
+            role="status"
+            compact
+            className="cmv2-crit-draft-summary"
+          >
+            {estadoResumen}
+          </AvisoModulo>
+        ) : null}
 
-      {!ready ? (
-        <EstadoVacio
-          tamano="normal"
-          icono={<SlidersHorizontal size={16} aria-hidden="true" />}
-          titulo="Aún no hay catálogo de categorías"
-          descripcion="Construye el marco desde tus fuentes: aquí aparecerán las categorías reales de tu base, con su conteo por curso-horario, para marcar cuáles entran."
-        />
-      ) : (
-        <>
+        {/* Qué criterios de aula NO pueden evaluarse sobre el marco vigente.
+            Va ANTES del estado vacío a propósito: cuando el catálogo no está, el
+            aviso de que un criterio no puede filtrar es justo lo que explica por
+            qué. Un criterio sin señal deja pasar a todos y eso NO es lo mismo que
+            uno que se midió y no recortó. */}
+        <SaludCriteriosCard salud={saludCriterios} />
+
+        {!ready ? (
+          <EstadoVacio
+            tamano="normal"
+            icono={<SlidersHorizontal size={16} aria-hidden="true" />}
+            titulo="Aún no hay catálogo de categorías"
+            descripcion="Construye el marco desde tus fuentes: aquí aparecerán las categorías reales de tu base, con su conteo por curso-horario, para marcar cuáles entran."
+          />
+        ) : (
+          <>
           {/* S1: cuando el frame no publica radiografía, la recuperación sigue
               siendo un bloque propio; con radiografía viva, el detalle de cada
               criterio baja a su tarjeta y aquí no queda consola separada. */}
@@ -509,31 +536,11 @@ export function CriteriosMarcoTab({
             </div>
           ) : null}
           {showAlumno && alumno.length > 0 && (
-            <section className="cmv2-crit-section" data-scope="alumno">
-              <header className="cmv2-crit-scope-head" data-scope="alumno">
-                <span className="cmv2-crit-scope-bar" aria-hidden="true" />
-                <span className="cmv2-crit-scope-icon" aria-hidden="true">
-                  <GraduationCap size={18} />
-                </span>
-                <div className="cmv2-crit-scope-copy">
-                  <h3>Criterios de estudiante</h3>
-                  <p className="cmv2-crit-scope-hint">de la hoja de matrícula (una fila por estudiante)</p>
-                </div>
-              </header>
-              {/* El vistazo antes del detalle (M8): cuanto muerde cada
-                  criterio por separado, con su capa declarada. */}
-              <MordidasEstudianteCard
-                reporte={(aulasState?.frame as { criterios_alumno_report?: unknown } | null | undefined)?.criterios_alumno_report as Parameters<typeof MordidasEstudianteCard>[0]["reporte"]}
-                elegiblesFinal={(() => {
-                  const audit = (aulasState?.frame as { audit?: Array<{ metric?: unknown; value?: unknown }> } | null | undefined)?.audit;
-                  const fila = audit?.find((a) => a.metric === "eligible_student_rows");
-                  const v = Number(fila?.value);
-                  return Number.isFinite(v) ? v : null;
-                })()}
-              />
+            <section className="cmv2-crit-section" data-scope="alumno" aria-label="Criterios de estudiante">
               {/* `intrinsic`: cada tarjeta de criterio mide lo que piden sus
                   categorías —Facultad lista decenas y Sexo dos—, así que su
-                  alto es función de los datos de esa variable. */}
+                  alto es función de los datos de esa variable. Dos columnas
+                  en escritorio ancho; las listas largas ocupan la fila. */}
               <div
                 className="cmv2-crit-grid"
                 data-qa-geometry-group="calc-muestra/criterios"
@@ -559,7 +566,6 @@ export function CriteriosMarcoTab({
               </div>
             </section>
           )}
-
 
           {showAula && aula.length > 0 && (
             <section className="cmv2-crit-section" data-scope="aula">
@@ -617,8 +623,15 @@ export function CriteriosMarcoTab({
               </div>
             </section>
           )}
-        </>
-      )}
+          </>
+        )}
+      </Panel>
+
+      {/* El vistazo de cuánto recorta cada criterio va debajo de la grilla
+          (5.11): primero se decide, después se lee el efecto. */}
+      {showAlumno && ready && alumno.length > 0 ? (
+        <MordidasEstudianteCard reporte={mordidasReporte} elegiblesFinal={elegiblesFinal} />
+      ) : null}
     </div>
   );
 }

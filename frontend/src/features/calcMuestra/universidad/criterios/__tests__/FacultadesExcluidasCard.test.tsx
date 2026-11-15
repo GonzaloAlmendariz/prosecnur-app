@@ -98,7 +98,7 @@ describe("tarjeta de facultades excluidas", () => {
     expect(html).not.toContain("<strong>Facultades excluidas</strong>");
   });
 
-  it('el pie ofrece "Ninguna | Todas" como botones de texto fuera de la prosa (K3)', () => {
+  it('el pie ofrece "Ninguna" y "Todas" como botones de texto fuera de la prosa (K3)', () => {
     const html = pintar(["ESCUELA DE POSGRADO"]);
     expect(html).toContain("pulso-button--link");
     expect(html).toMatch(/>Ninguna<\/button>/);
@@ -128,7 +128,9 @@ describe("tarjeta de facultades excluidas", () => {
     // era CONSORCIO DE UNIVERSIDADES, alumnos de otras casas que llevan cursos
     // aquí. Las filas salen del perfil del marco, así que son las que hay.
     const html = pintar([]);
-    expect((html.match(/<li/g) ?? []).length).toBe(FACULTADES.length);
+    // 5.12: una fila de tabla por facultad del marco, sin la de cabecera.
+    const cuerpo = html.match(/<tbody>[\s\S]*<\/tbody>/)?.[0] ?? "";
+    expect((cuerpo.match(/<tr/g) ?? []).length).toBe(FACULTADES.length);
   });
 
   it("sin marco construido invita a construirlo, no miente con una lista vacía", () => {
@@ -189,5 +191,18 @@ describe("la lista llega hasta el motor", () => {
     expect(cfg.excluded_faculties).toEqual([]);
     expect(filtrosLegacyPayload(cfg, false, OPC).excluded_faculties).toEqual([]);
     expect(filtrosLegacyPayload(cfg, true, OPC).excluded_faculties).toEqual([]);
+  });
+});
+
+describe("Facultades que participan como Panel con tabla (5.12)", () => {
+  it("es un Panel con la tabla Facultad, Participa y el switch en su celda", () => {
+    const html = pintar(["ESCUELA DE POSGRADO"]);
+    expect(html).toContain("pulso-panel");
+    expect(html).toContain("pulso-table");
+    expect(html).toContain(">Facultad<");
+    expect(html).toContain(">Participa<");
+    expect(html).toMatch(/data-excluida="true">ESCUELA DE POSGRADO<\/span><\/td><td[^>]*><button[^>]*role="switch"/);
+    expect(html).not.toContain("<ul");
+    expect(html).toContain("sus cursos-horario salen del marco");
   });
 });

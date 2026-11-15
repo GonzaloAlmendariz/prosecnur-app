@@ -11,9 +11,14 @@
  * lista sacada de un Excel trae encabezados, filas en blanco y códigos de otro
  * semestre, y creer que se excluyeron 120 habiendo excluido 96 es justo el
  * defecto que esta pantalla existe para evitar.
+ *
+ * 5.12: es el tercer panel de la fila de la radiografía, junto a Facultades
+ * que participan y Salud de los criterios. Sin marco, contiene su vacío.
  */
 import { useState } from "react";
 import { ClipboardList } from "../../../../vendor/lucide-react";
+import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { Panel } from "../../../../components/Panel";
 import type { CriteriosSeleccionMarco } from "../../../../api/client";
 import { excluirEnBloque, type ExclusionEnBloque } from "../criterios/aulasFinalesModel";
 import "./excluirEnBloque.css";
@@ -42,56 +47,65 @@ export function ExcluirEnBloqueCard({
   }
 
   return (
-    <section className="cmv2-exbloque" aria-label="Apagar una lista de cursos-horario">
-      <header className="cmv2-exbloque-head">
-        <ClipboardList size={14} aria-hidden="true" />
-        <span>
-          <strong>Apagar una lista</strong>
-          <small>pega los códigos de curso-horario que no entran al marco</small>
-        </span>
-      </header>
-      <textarea
-        className="cmv2-exbloque-area"
-        value={texto}
-        onChange={(e) => setTexto(e.currentTarget.value)}
-        rows={3}
-        spellCheck={false}
-        aria-label="Códigos de curso-horario a apagar"
-        placeholder={"1inf46_1081\n1inf26_0881\n…"}
-      />
-      <div className="cmv2-exbloque-pie">
-        <button type="button" className="cmv2-btn" onClick={aplicar} disabled={!texto.trim()}>
-          Apagar los pegados
-        </button>
-        <small>
-          Uno por línea, o separados por coma, tabulador o punto y coma. Sólo
-          apaga: los que ya estaban encendidos y no aparezcan aquí siguen igual.
-        </small>
-      </div>
-      {resultado && (
-        <p className="cmv2-exbloque-saldo" role="status">
-          {resultado.excluidas.length > 0 && (
-            <span data-parte="ok">
-              <b>{fmtInt(resultado.excluidas.length)}</b> apagados
-            </span>
+    <Panel
+      className="cmv2-exbloque"
+      aria-labelledby="cmv2-exbloque-titulo"
+      title={<span id="cmv2-exbloque-titulo">Apagar una lista</span>}
+      hint="Pega los códigos de curso-horario que no entran al marco."
+      data-qa-geometry-member
+    >
+      {clavesDelMarco.length === 0 ? (
+        <EstadoVacio
+          icono={<ClipboardList size={16} aria-hidden="true" />}
+          titulo="El marco todavía no tiene cursos-horario"
+          descripcion="Construye el marco para apagar una lista pegada."
+        />
+      ) : (
+        <>
+          <textarea
+            className="cmv2-exbloque-area"
+            value={texto}
+            onChange={(e) => setTexto(e.currentTarget.value)}
+            rows={3}
+            spellCheck={false}
+            aria-label="Códigos de curso-horario a apagar"
+            placeholder={"1inf46_1081\n1inf26_0881\n…"}
+          />
+          <div className="cmv2-exbloque-pie">
+            <button type="button" className="cmv2-btn" onClick={aplicar} disabled={!texto.trim()}>
+              Apagar los pegados
+            </button>
+            <small>
+              Uno por línea, o separados por coma, tabulador o punto y coma. Sólo
+              apaga: los que ya estaban encendidos y no aparezcan aquí siguen igual.
+            </small>
+          </div>
+          {resultado && (
+            <p className="cmv2-exbloque-saldo" role="status">
+              {resultado.excluidas.length > 0 && (
+                <span data-parte="ok">
+                  <b>{fmtInt(resultado.excluidas.length)}</b> apagados
+                </span>
+              )}
+              {resultado.yaEstaban.length > 0 && (
+                <span data-parte="repe">
+                  <b>{fmtInt(resultado.yaEstaban.length)}</b> ya lo estaban
+                </span>
+              )}
+              {resultado.desconocidas.length > 0 && (
+                <span data-parte="ojo">
+                  <b>{fmtInt(resultado.desconocidas.length)}</b> sin correspondencia en el marco:{" "}
+                  {resultado.desconocidas.slice(0, 4).join(", ")}
+                  {resultado.desconocidas.length > 4 && ` y ${resultado.desconocidas.length - 4} más`}
+                </span>
+              )}
+              {resultado.excluidas.length === 0
+                && resultado.yaEstaban.length === 0
+                && resultado.desconocidas.length === 0 && <span>No había nada que apagar.</span>}
+            </p>
           )}
-          {resultado.yaEstaban.length > 0 && (
-            <span data-parte="repe">
-              <b>{fmtInt(resultado.yaEstaban.length)}</b> ya lo estaban
-            </span>
-          )}
-          {resultado.desconocidas.length > 0 && (
-            <span data-parte="ojo">
-              <b>{fmtInt(resultado.desconocidas.length)}</b> sin correspondencia en el marco:{" "}
-              {resultado.desconocidas.slice(0, 4).join(", ")}
-              {resultado.desconocidas.length > 4 && ` y ${resultado.desconocidas.length - 4} más`}
-            </span>
-          )}
-          {resultado.excluidas.length === 0
-            && resultado.yaEstaban.length === 0
-            && resultado.desconocidas.length === 0 && <span>No había nada que apagar.</span>}
-        </p>
+        </>
       )}
-    </section>
+    </Panel>
   );
 }
