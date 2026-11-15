@@ -18,11 +18,27 @@
 
 /* --- barra de contexto ---------------------------------------------------- */
 
+/* Datos aulas 2026-11-15, ítem 1: una sola barra. La base a la izquierda,
+   "qué se cuenta" y el filtro agrupados tras una línea fina, y el resumen de la
+   lectura al final como texto secundario. Antes eran tres renglones sueltos
+   (conmutadores, resumen y filtro) que se desordenaban según el ancho. */
 .cmv2-expb-barra {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px 16px;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cmv2-expb-acotar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--cmv2-border);
+  position: relative;
 }
 
 .cmv2-expb-conmutador {
@@ -94,11 +110,11 @@
    acotando, y un desplegable para añadir otra columna. Va sobre el cuerpo y no
    dentro del índice porque acota AMBOS carriles, no la variable en foco.
 
-   G52 · Es la ancla del popover de valores, así que posee posición propia. El
-   alto mínimo la reserva aunque no haya ningún filtro: sin él, poner el primero
-   empujaba el índice y la lectura una fila entera hacia abajo. */
+   El alto mínimo la reserva aunque no haya ningún filtro: sin él, poner el
+   primero empujaba el índice y la lectura una fila entera hacia abajo. El
+   popover de valores se ancla al grupo (.cmv2-expb-acotar), que es más ancho
+   que la píldora de "Filtrar por". */
 .cmv2-expb-filtros {
-  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -262,7 +278,7 @@
   top: calc(100% + 6px);
   left: 0;
   z-index: 1400;
-  width: min(560px, 100%);
+  width: min(560px, calc(100vw - 48px));
   display: flex;
   flex-direction: column;
   border: 1px solid var(--cmv2-border);
@@ -270,6 +286,11 @@
   background: var(--pulso-surface);
   box-shadow: 0 12px 32px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 8%);
   overflow: hidden;
+}
+/* En anchos compactos el grupo empieza a media pantalla: el popover se abre
+   hacia la izquierda desde su borde derecho para no salirse de la ventana. */
+@media (max-width: 1200px) {
+  .cmv2-expb-valores { left: auto; right: 0; }
 }
 .cmv2-expb-valores header {
   display: flex;
@@ -352,15 +373,14 @@
 }
 .cmv2-expb-nube button[data-activo] em { color: rgb(255 255 255 / 78%); }
 
-/* G46 · La nota baja a su propia línea.
-   Con dos controles arriba (base y facultad) competía por el ancho y acababa
-   pisando la barra en 1440. Es contexto, no control: no tiene por qué disputar
-   la primera línea. */
+/* El resumen cierra la barra: es contexto, no control. Ocupa el ancho que
+   sobra y se alinea a la derecha; si no cabe, baja entero al renglón siguiente
+   sin recortarse (es un dato de la lectura, C4). */
 .cmv2-expb-nota {
-  margin: 0;
-  flex: 1 0 100%;
-  max-width: 92ch;
-  text-align: left;
+  margin: 0 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
   font-size: var(--pulso-type-caption-size);
   line-height: 1.5;
   color: var(--pulso-text-muted);
@@ -391,11 +411,89 @@
   .cmv2-expb-nota { text-align: left; }
 }
 
+/* Datos aulas 2026-11-15, ítem 1: con alto suficiente, la lectura y "Columnas
+ * de la base" ocupan el alto útil de la pestaña y cada una es dueña de su
+ * scroll: el patrón workbench de docs/ui-layout-grammar.md. La pestaña no
+ * desborda, así que no hay dos superficies anidadas que agotar.
+ *
+ * 821 px y no los 721 de la gramática: a 1366x768 la pestaña deja unos 360 px
+ * bajo la cabecera del diseño y dos paneles con scroll propio quedaban de
+ * 250 px. Por debajo rige lo de siempre: los paneles crecen con su contenido y
+ * el único dueño del desplazamiento es la pestaña (.cmv2-tab-panel, QA aulas
+ * o3b, ítem 6). */
+@media (min-height: 821px) {
+  .cmv2-definition-stack:has(> .cmv2-expb) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .cmv2-expb-cuerpo {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  /* El marco de la lectura pasa de la tarjeta al carril que se desplaza: con
+     el borde en la tarjeta, al desplazarse su pie quedaba cortado sin borde.
+     La cabecera de la variable (nombre y conteos) se queda arriba. */
+  .cmv2-expb-lectura {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--cmv2-border);
+    border-radius: var(--pulso-radius);
+    background: var(--pulso-surface);
+  }
+  .cmv2-expb-lectura > .cmv2-expb-card {
+    border: 0;
+    border-radius: 0;
+  }
+  .cmv2-expb-lectura .cmv2-expb-card-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: -16px -18px 0;
+    padding: 16px 18px 12px;
+    background: var(--pulso-surface);
+  }
+  .pulso-panel.cmv2-expb-indice {
+    overflow: hidden;
+  }
+  /* Al soltar el scroll, la fila que asoma queda entera bajo la cabecera
+     pegajosa de la tabla, no cortada por ella: el encaje de las tablas de
+     Monitoreo y Material de campo, con la cabecera a alto fijo. */
+  .pulso-panel.cmv2-expb-indice .cmv2-expb-scroll {
+    --cmv2-expb-cabecera: 32px;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: var(--cmv2-expb-cabecera);
+    scroll-snap-type: y proximity;
+  }
+  .pulso-panel.cmv2-expb-indice .cmv2-expb-scroll thead th {
+    height: var(--cmv2-expb-cabecera);
+    padding-block: 0;
+    vertical-align: middle;
+  }
+  .pulso-panel.cmv2-expb-indice .cmv2-expb-scroll tbody > tr {
+    scroll-snap-align: start;
+  }
+}
+
 .pulso-panel.cmv2-expb-indice {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+}
+/* El conteo acompaña al título también en anchos compactos, donde el kit
+   manda las acciones del panel a un renglón propio. */
+.pulso-panel.cmv2-expb-indice .pulso-panel-header {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.pulso-panel.cmv2-expb-indice .pulso-panel-actions {
+  flex: none;
 }
 .cmv2-expb-indice-cnt {
   font-size: var(--pulso-type-caption-size);

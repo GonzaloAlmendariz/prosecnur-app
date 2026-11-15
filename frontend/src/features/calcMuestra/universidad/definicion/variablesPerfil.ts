@@ -136,7 +136,13 @@ export function variablesHuerfanas(
  * pasa el total (Formación: 29,086 sobre 29,083).
  * ------------------------------------------------------------------------- */
 
-const MAX_CHIPS = 8;
+/**
+ * Filas de categorías que muestra una tarjeta de Variables; el resto va en
+ * "+N" (datos aulas 2026-11-15, ítem 2). Con ocho píldoras que envolvían, una
+ * columna de veinte facultades estiraba su fila de la grilla y dejaba huecos en
+ * las tarjetas vecinas; con un número fijo de filas todas miden lo mismo.
+ */
+export const FILAS_DE_CATEGORIAS = 4;
 
 export type ChipDeCategoria = { clave: string; titulo: string; rotulo: string; n: number };
 
@@ -213,8 +219,8 @@ export function cifrasDeTarjeta({
         && perfil.suma != null && perfil.total != null && perfil.suma > perfil.total;
       return {
         ...vacio,
-        chips: perfil.categorias.slice(0, MAX_CHIPS).map((c) => ({ clave: c.clave, titulo: c.clave, rotulo: c.clave, n: c.n })),
-        mas: Math.max(0, perfil.categorias.length - MAX_CHIPS) + perfil.restantes,
+        chips: perfil.categorias.slice(0, FILAS_DE_CATEGORIAS).map((c) => ({ clave: c.clave, titulo: c.clave, rotulo: c.clave, n: c.n })),
+        mas: Math.max(0, perfil.categorias.length - FILAS_DE_CATEGORIAS) + perfil.restantes,
         base: baseDelPerfil(perfil),
         multivalor,
       };
@@ -222,8 +228,8 @@ export function cifrasDeTarjeta({
     if (categories.length > 0) {
       return {
         ...vacio,
-        chips: categories.slice(0, MAX_CHIPS).map((c) => ({ clave: `${c.role}-${c.raw}`, titulo: c.raw, rotulo: c.label, n: c.count })),
-        mas: Math.max(0, categories.length - MAX_CHIPS),
+        chips: categories.slice(0, FILAS_DE_CATEGORIAS).map((c) => ({ clave: `${c.role}-${c.raw}`, titulo: c.raw, rotulo: c.label, n: c.count })),
+        mas: Math.max(0, categories.length - FILAS_DE_CATEGORIAS),
         base: baseDelMarco(unidadMarco),
       };
     }

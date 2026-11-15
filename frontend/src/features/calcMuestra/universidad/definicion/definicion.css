@@ -771,49 +771,79 @@
   font-style: italic;
 }
 
+/* Categorías observadas (datos aulas 2026-11-15, ítem 2): filas de alto fijo,
+   hasta FILAS_DE_CATEGORIAS, y el resto en "+N más". Con píldoras que
+   envolvían, la tarjeta medía lo que su columna tuviera de categorías y la
+   grilla quedaba con huecos. */
 .cmv2-defi-var-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .cmv2-defi-var-cat {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 4px;
-  max-width: 100%;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--cmv2-accent-border) 55%, var(--cmv2-border));
-  background: color-mix(in srgb, var(--cmv2-accent-soft) 60%, var(--cmv2-control-bg));
+  gap: 8px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pulso-surface) 70%, transparent);
   font-size: var(--pulso-type-micro-size);
+  line-height: 22px;
   color: var(--pulso-text);
 }
 
 .cmv2-defi-var-cat b {
-  font-weight: var(--pulso-weight-semibold);
   min-width: 0;
-  flex: 0 1 auto;
+  font-weight: var(--pulso-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* La cifra nunca se parte ("3,355" se leía "3,35 / 5"): el label es el único
+/* La cifra nunca se parte ("3,355" se leía "3,35 / 5"): el rótulo es el único
    que cede espacio (ellipsis); el conteo queda entero y tabular. */
 .cmv2-defi-var-cat em {
-  flex: none;
   font-style: normal;
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text-muted);
   white-space: nowrap;
 }
 
-.cmv2-defi-var-cat.is-more {
-  border-style: dashed;
-  background: none;
+.cmv2-defi-var-mas {
+  margin: 3px 0 0;
+  padding: 0 8px;
+  font-size: var(--pulso-type-micro-size);
+  line-height: 18px;
   color: var(--pulso-text-muted);
 }
+
+/* Esqueleto de la lectura: las mismas filas y cifras, vacías. */
+.cmv2-defi-var-cat-hueco,
+.cmv2-defi-var-num-hueco {
+  display: block;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cmv2-border) 55%, transparent);
+}
+
+.cmv2-defi-var-cat-hueco {
+  height: 22px;
+}
+
+.cmv2-defi-var-numeric .cmv2-defi-var-num-hueco {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cmv2-border) 55%, transparent);
+}
+
+/* Sin animación: el contrato de movimiento (L37) no admite pulsos infinitos y
+   el texto "Leyendo la columna." ya dice el estado. */
 
 .cmv2-defi-var-numeric {
   display: grid;

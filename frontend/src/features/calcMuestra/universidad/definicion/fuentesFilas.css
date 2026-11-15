@@ -249,3 +249,39 @@
   flex: 1 1 280px;
   margin: 0;
 }
+
+/* Datos aulas 2026-11-15, ítem 3: qué habilita el estudio anterior. Dos filas
+   término y efecto, con la misma rejilla de "Columnas detectadas": el término a
+   la izquierda en tinta y el efecto en texto secundario. */
+.cmv2-fuentes-habilita {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.cmv2-fuentes-habilita > div {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: var(--cmv2-space-3);
+  align-items: baseline;
+}
+
+.cmv2-fuentes-habilita dt {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.cmv2-fuentes-habilita dd {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  color: var(--pulso-text-muted);
+}
+
+@media (max-width: 760px) {
+  .cmv2-fuentes-habilita > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

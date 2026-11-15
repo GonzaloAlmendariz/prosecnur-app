@@ -66,7 +66,7 @@ const SNAPSHOT: Record<string, number> = {
   "universidad/criterios/controlUmbral.css": 2,
   "universidad/criterios/criterios.css": 35,
   "universidad/criterios/mordidasEstudiante.css": 1,
-  "universidad/definicion/definicion.css": 20,
+  "universidad/definicion/definicion.css": 19,
   "universidad/definicion/exploradorBases.css": 10,
   "universidad/definicion/historicoEstudio.css": 9,
   "universidad/definicion/rankingDesempeno.css": 1,

@@ -7,7 +7,7 @@
  * categóricas (categorías reales del marco) de numéricas (rango) — §3.3.2.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Database, ListChecks } from "lucide-react";
+import { Database, ListChecks } from "../../../../vendor/lucide-react";
 import { EmptyState } from "../../../../components/States";
 import type {
   CalcMuestraAulasState,
@@ -297,7 +297,7 @@ export function DefVariablesTab({
               <div
                 className="cmv2-defi-var-grid cmv2-uni-stagger"
                 data-qa-geometry-group={`calc-variable-${seccion.id}`}
-                data-qa-geometry-contract="intrinsic"
+                data-qa-geometry-contract="equal"
               >
                 {bases.map((base) => {
                   const valueType = universityRoleValueType(base.role);

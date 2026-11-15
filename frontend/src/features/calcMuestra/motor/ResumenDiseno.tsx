@@ -5,7 +5,7 @@
  */
 import { esIndicadorVacio } from "./indicadoresVacios";
 import { Fragment, useMemo, type ReactNode } from "react";
-import { BookOpenCheck, ChevronRight, ClipboardCheck, RotateCcw, School, ShieldCheck, Sigma, Target, Users } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, ChevronRight, ClipboardCheck, RotateCcw, School, ShieldCheck, Sigma, Target, Users } from "lucide-react";
 import {
   type CalcMuestraAulasState,
   type CalcMuestraEstudio,
@@ -63,6 +63,48 @@ export function primeraRazonInvalida(
     if (limpio) return limpio.length > limite ? `${limpio.slice(0, limite - 1)}…` : limpio;
   }
   return null;
+}
+
+/**
+ * Razones del motor que la cabecera dice con su nombre del oficio. El mensaje
+ * de R está escrito para quien lee el código ("deben derivarse de cuota,
+ * divisor y tau acreditados") y llegaba tal cual a la cabecera, repetido en las
+ * cuatro celdas del cálculo (datos aulas 2026-11-15, ítem 2b).
+ */
+const CAUSA_POR_CODIGO: Record<string, string> = {
+  design_divisor_ch_required_mismatch:
+    "Las aulas por facultad no coinciden con la cuota, los alumnos por curso-horario y la tasa de efectividad vigentes; recalcula en Cálculo.",
+};
+
+/** El mensaje del motor sin su jerga: tau es la tasa de efectividad. */
+function enLlano(texto: string): string {
+  const limpio = texto
+    .replace(/\bdel tau\b/gi, "de la tasa de efectividad")
+    .replace(/\bel tau\b/gi, "la tasa de efectividad")
+    .replace(/\btau\b/gi, "tasa de efectividad")
+    .replace(/[\s.;]+$/, "");
+  return limpio.endsWith("…") ? limpio : `${limpio}.`;
+}
+
+/**
+ * Por qué el resultado está por recalcular, en una frase para decirla una sola
+ * vez en la cabecera. Busca primero el código de la razón (en
+ * `backend_reasons`, o en la razón misma cuando llega como objeto) y, si no lo
+ * conoce, devuelve el mensaje sin jerga.
+ */
+export function causaDelResultado(
+  state: { kind: string; reasons?: unknown; backend_reasons?: unknown },
+): string | null {
+  if (state.kind !== "invalid") return null;
+  for (const lista of [state.backend_reasons, state.reasons]) {
+    if (!Array.isArray(lista)) continue;
+    for (const razon of lista) {
+      const codigo = (razon as { code?: unknown } | null)?.code;
+      if (typeof codigo === "string" && CAUSA_POR_CODIGO[codigo]) return CAUSA_POR_CODIGO[codigo];
+    }
+  }
+  const texto = primeraRazonInvalida(state);
+  return texto ? enLlano(texto) : null;
 }
 
 type SummaryMetric = {
@@ -337,20 +379,27 @@ export function ResumenDiseno({
     || resultModel.state.kind === "legacy"
     || resultModel.state.kind === "invalid"
   );
+  // Por qué hay que recalcular, dicho UNA vez en la cabecera (datos aulas
+  // 2026-11-15, ítem 2b). Antes iba en la nota de cada una de las cuatro celdas
+  // del cálculo, con la razón cruda de R y la procedencia del escenario pegada
+  // detrás: "…divisor y tau acreditados.; propuesta tomada de la selección
+  // ejecutada", cuatro veces. Con la razón que R publicó, no sólo "inválido":
+  // el motor explica por qué y esa explicación se muestra, traducida.
+  const causaRecalculo = !resultadoPorRehacer
+    ? null
+    : resultModel.state.kind === "stale"
+      ? "Calculada con un marco anterior; recalcula en Cálculo."
+      : resultModel.state.kind === "invalid"
+        ? causaDelResultado(resultModel.state) ?? "El cálculo no es válido; revísalo en Cálculo."
+        : "Calculada con una versión anterior; recalcula en Cálculo.";
   const resultNote = resultReady
     ? `${propuesta(resultModel.selection.scenario)} con el marco vigente`
-    : resultModel.state.kind === "stale"
-      ? "Calculada con un marco anterior; recalcula en Cálculo"
-      : resultModel.state.kind === "invalid" && !sinCalcular
-        // Con la razón que R publicó, no sólo "inválido". El motor explica por
-        // qué —"La suma de facultades no coincide con el marco validado del
-        // diseño", con los dos números— y esa explicación llegaba al front y
-        // se quedaba sin mostrar.
-        ? primeraRazonInvalida(resultModel.state) ?? "El cálculo no es válido; revísalo en Cálculo"
-        : resultModel.state.kind === "legacy"
-          ? "Calculada con una versión anterior; recalcula en Cálculo"
-          : "Se calcula en Cálculo";
-  const notaResultado = notaEscenario ? `${resultNote}; ${notaEscenario}` : resultNote;
+    : "Se calcula en Cálculo";
+  // Con la causa en la cabecera, las celdas por recalcular no repiten nada: la
+  // cifra ya dice "Por recalcular".
+  const notaResultado = causaRecalculo
+    ? ""
+    : notaEscenario ? `${resultNote}; ${notaEscenario}` : resultNote;
   const alertaResultado = resultadoPorRehacer || Boolean(vigor.discrepa && vigor.delSorteo);
   const vacioResultado = resultadoPorRehacer ? "Por recalcular" : "Por calcular";
   const vacioMarco = marcoPorRehacer ? "Por recalcular" : "Por calcular";
@@ -484,6 +533,12 @@ export function ResumenDiseno({
         <div className="rec-resumen-meta">
           {/* La procedencia del marco, una sola vez y con su acción (D3). */}
           {notaDeFuentes ? <AvisoProcedenciaMarco texto={notaDeFuentes} /> : null}
+          {causaRecalculo ? (
+            <span className="rec-resumen-procedencia" role="status">
+              <AlertTriangle size={14} aria-hidden="true" />
+              <span>{causaRecalculo}</span>
+            </span>
+          ) : null}
           {perfil.esEjemplo && <EstadoChip label="Ejemplo" tone="warn" detail="Cifras de ejemplo, no del proyecto" />}
           {/* De dónde salen las cifras, en una frase llana (Gonzalo, 2026-10-02).
               El ejemplo ya lo dice su sello. */}
@@ -518,7 +573,7 @@ export function ResumenDiseno({
               data-estado={vacio ? "vacio" : undefined}
               data-alerta={metric.alerta ? "true" : undefined}
               // La nota entera, también donde la franja corta la oculta.
-              title={metric.note}
+              title={metric.note || undefined}
               key={metric.label}
               data-qa-geometry-member
             >
@@ -529,7 +584,7 @@ export function ResumenDiseno({
                   {vacio ? metric.vacio ?? "Por calcular" : metric.texto ?? fmtInt(metric.value ?? 0)}
                 </strong>
                 {metric.desglose}
-                <span>{metric.note}</span>
+                {metric.note ? <span>{metric.note}</span> : null}
               </span>
             </div>
           );

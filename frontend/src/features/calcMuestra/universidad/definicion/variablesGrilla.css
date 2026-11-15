@@ -44,14 +44,17 @@
   color: var(--pulso-text-muted);
 }
 
-/* Cada tarjeta mide su contenido (contrato intrinsic): con `grid-auto-rows:
-   1fr` todas las filas medían lo que la más alta (la de ocho categorías) y las
-   tarjetas cortas quedaban con bandas vacías de unos 200 px. Columnas de al
-   menos 290 px: cuatro a 1440 (grilla de 1,278 px) y dos a 1024 (874 px). */
+/* Datos aulas 2026-11-15, ítem 2: las tarjetas de una sección comparten alto
+   (contrato equal). Antes medían su contenido y la grilla quedaba con huecos:
+   una tarjeta "Leyendo la columna." de 150 px junto a una de ocho categorías de
+   330. Ahora el contenido variable está acotado (FILAS_DE_CATEGORIAS filas y
+   "+N más"), así que `1fr` iguala sin bandas, y el sobrante queda dentro de la
+   tarjeta, en su detalle. Columnas de al menos 290 px: cuatro a 1440 (grilla de
+   1,278 px) y dos a 1024 (874 px). */
 .cmv2-defi-var-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  align-items: start;
+  grid-auto-rows: 1fr;
   gap: 10px;
 }
 
@@ -80,8 +83,13 @@
   align-self: flex-start;
 }
 
-/* El detalle (categorías o rango) cierra la tarjeta, pegado a lo anterior. */
+/* El detalle (categorías o rango) cierra la tarjeta y absorbe el alto que
+   sobra cuando la fila la iguala con una vecina más alta (C3, el vacío es de
+   la tarjeta). */
 .cmv2-defi-var-detail {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding-top: var(--cmv2-space-2);
   border-top: 1px solid color-mix(in srgb, var(--cmv2-border) 80%, transparent);

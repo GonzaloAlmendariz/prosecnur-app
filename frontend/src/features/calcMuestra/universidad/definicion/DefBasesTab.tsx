@@ -182,11 +182,13 @@ function whatIsForRole(role: string): ReactNode {
         </>
       );
     case "referencia_asistencia":
+      // No dice que "no modifica el número de cursos-horario": la tasa que sale
+      // de este estudio entra en aulas = cuota / (alumnos por CH × tasa)
+      // (calc_muestra_distribucion.R), así que sí lo cambia al construir.
       return (
         <>
-          Es la base de control de un estudio ya aplicado. Solo transfiere tasas
-          agregadas por celda; no entra al marco vigente ni modifica el número de
-          cursos-horario a seleccionar.
+          Es la base de control de un estudio ya aplicado. No entra al marco vigente: de ella
+          salen tasas agregadas por facultad y tamaño de aula.
         </>
       );
     default:
@@ -733,9 +735,29 @@ export function DefBasesTab({
             title={<span id="cmv2-fuentes-opcional-titulo">Fuente opcional: estudio anterior</span>}
           >
             {/* G44 · La base de un estudio ya aplicado se sube aquí, en su propio
-                grupo: no entra al marco ni cambia cuántos cursos-horario se
-                seleccionan. Su lectura vive en Histórico. */}
-            <p className="cmv2-fuente-fila-nota">Su lectura está en Histórico.</p>
+                grupo, y no entra al marco.
+                Datos aulas 2026-11-15, ítem 3: la tarjeta dice qué habilita,
+                verificado en el código. Subirla agrega o reemplaza el estudio de
+                referencia de Histórico (router_calc_muestra.R); al construir el
+                marco la tasa de efectividad se sella desde Histórico
+                (calc_muestra_aulas_sellar_efectividad) y sin estudios rige la
+                calibración medida en otro estudio (.cm_efectividad_calibracion).
+                El consecuente no se ve en esta pestaña, por eso se escribe. */}
+            <dl className="cmv2-fuentes-habilita">
+              <div>
+                <dt>Tasa de efectividad</dt>
+                <dd>Al construir el marco, el cálculo la toma de lo que rindieron las aulas de este estudio.</dd>
+              </div>
+              <div>
+                <dt>Histórico</dt>
+                <dd>Meta y cumplimiento del estudio, y el ranking de los cursos-horario que mejor rindieron.</dd>
+              </div>
+            </dl>
+            {!referenceBinding.file_id && estudiosEnHistorico === 0 ? (
+              <p className="cmv2-fuente-fila-nota">
+                Sin este archivo, el cálculo usa una tasa medida en otro estudio y Histórico queda vacío.
+              </p>
+            ) : null}
             <BaseUploadCard
               variante="fila"
               binding={referenceBinding}

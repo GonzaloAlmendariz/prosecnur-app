@@ -27,16 +27,18 @@ describe("CalcMuestra workbench geometry", () => {
 
   // QA aulas o3b, ítem 5: cada tarjeta mide su contenido (sin filas de 1fr que
   // dejaban bandas vacías) y la grilla va en cuatro columnas a 1440.
-  it("declares Variables as an intrinsic card grid for geometry QA (oleada 3b, 5.9)", () => {
+  // Datos aulas 2026-11-15, ítem 2: pasó de intrinsic a equal. Con las
+  // categorías acotadas a un número fijo de filas, `1fr` iguala las tarjetas
+  // sin las bandas de 200 px que motivaron el intrinsic de la oleada 3b.
+  it("declares Variables as an equal card grid for geometry QA (datos aulas, 2)", () => {
     const tab = read("universidad/definicion/DefVariablesTab.tsx");
     const card = read("universidad/definicion/VariableMapCard.tsx");
     const css = read("universidad/definicion/variablesGrilla.css");
 
     expect(tab).toContain("data-qa-geometry-group={`calc-variable-${seccion.id}`}");
-    expect(tab).toContain('data-qa-geometry-contract="intrinsic"');
+    expect(tab).toMatch(/data-qa-geometry-group=\{`calc-variable-\$\{seccion\.id\}`\}\s*data-qa-geometry-contract="equal"/);
     expect(card).toContain("data-qa-geometry-member");
     expect(css).toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill, minmax\(min\(100%, 290px\), 1fr\)\)/s);
-    expect(css).toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*align-items:\s*start/s);
-    expect(css).not.toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*grid-auto-rows:\s*1fr/s);
+    expect(css).toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*grid-auto-rows:\s*1fr/s);
   });
 });

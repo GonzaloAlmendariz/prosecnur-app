@@ -6,12 +6,12 @@
  * confirmación (§3.3.1) es explícito: una sugerencia queda "por confirmar" hasta
  * que el usuario la confirma; recién ahí cuenta como lista.
  */
-import { CheckCircle2, CircleHelp, Hash, KeyRound, Sparkles, Tags, X } from "lucide-react";
+import { CheckCircle2, CircleHelp, Hash, KeyRound, Sparkles, Tags, X } from "../../../../vendor/lucide-react";
 import { Popover } from "../../../../components/Popover";
 import type { CalcMuestraWorkspaceVariableMapping } from "../../../../api/client";
 import { fmtInt } from "../../sharedCore";
 import type { UniversityObservedCategory } from "../shared/categorias";
-import { cifrasDeTarjeta, type ResumenDeVariable } from "./variablesPerfil";
+import { FILAS_DE_CATEGORIAS, cifrasDeTarjeta, type ResumenDeVariable } from "./variablesPerfil";
 import {
   UNIVERSITY_VALUE_TYPE_LABEL,
   type UniversityNumericSummary,
@@ -275,26 +275,49 @@ export function VariableMapCard({
         ) : null}
         {valueType === "categorica" && (
           chips.length > 0 && !ausente ? (
-            <div className="cmv2-defi-var-cats" aria-label={`Categorías observadas de ${base.label}`}>
-              {chips.map((item) => (
-                <span key={item.clave} className="cmv2-defi-var-cat" title={item.titulo}>
-                  <b>{item.rotulo}</b>
-                  {item.n > 0 && <em>{fmtInt(item.n)}</em>}
-                </span>
-              ))}
-              {masChips > 0 && (
-                <span className="cmv2-defi-var-cat is-more">+{fmtInt(masChips)}</span>
-              )}
-            </div>
+            <>
+              {/* Datos aulas 2026-11-15, ítem 2: filas de alto fijo, hasta
+                  FILAS_DE_CATEGORIAS, y el resto en "+N". Las píldoras que
+                  envolvían estiraban la fila entera de la grilla. */}
+              <ul
+                className="cmv2-defi-var-cats"
+                aria-label={`Categorías observadas de ${base.label}`}
+                data-qa-geometry-group={`calc-variable-categorias-${base.role}`}
+                data-qa-geometry-contract="equal"
+              >
+                {chips.map((item) => (
+                  <li key={item.clave} className="cmv2-defi-var-cat" title={item.titulo} data-qa-geometry-member>
+                    <b>{item.rotulo}</b>
+                    {item.n > 0 && <em>{fmtInt(item.n)}</em>}
+                  </li>
+                ))}
+              </ul>
+              {masChips > 0 && <p className="cmv2-defi-var-mas">+{fmtInt(masChips)} más</p>}
+            </>
+          ) : leyendo && selectValue && !ausente ? (
+            <>
+              {/* Mientras se lee, el esqueleto de la tarjeta llena: la tarjeta
+                  no colapsa a una línea y no salta cuando llegan las cifras. */}
+              <p className="cmv2-defi-var-detail-note" role="status">Leyendo la columna.</p>
+              <div
+                className="cmv2-defi-var-cats"
+                data-esqueleto="true"
+                aria-hidden="true"
+                data-qa-geometry-group={`calc-variable-categorias-${base.role}`}
+                data-qa-geometry-contract="equal"
+              >
+                {Array.from({ length: FILAS_DE_CATEGORIAS }, (_, i) => (
+                  <span key={i} className="cmv2-defi-var-cat-hueco" data-qa-geometry-member />
+                ))}
+              </div>
+            </>
           ) : (
             <p className="cmv2-defi-var-detail-note">
               {ausente
                 ? "Elige la columna que corresponde."
                 : !selectValue
                   ? "Asigna una columna para leer sus categorías."
-                  : leyendo
-                    ? "Leyendo la columna."
-                    : notaDeLectura
+                  : notaDeLectura
                       ? notaDeLectura
                       : !hasFrame
                       ? "Construye el marco para ver las categorías de esta columna."
@@ -306,13 +329,33 @@ export function VariableMapCard({
         {valueType === "numerica" && (
           resumenNumerico && !ausente ? (
             <>
-              <div className="cmv2-defi-var-numeric" aria-label={`Resumen numérico de ${base.label}`}>
-                <span><small>valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
-                <span><small>mín</small><b>{fmtInt(resumenNumerico.min)}</b></span>
-                <span><small>máx</small><b>{fmtInt(resumenNumerico.max)}</b></span>
-                <span><small>media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
+              <div
+                className="cmv2-defi-var-numeric"
+                aria-label={`Resumen numérico de ${base.label}`}
+                data-qa-geometry-group={`calc-variable-rango-${base.role}`}
+                data-qa-geometry-contract="equal"
+              >
+                <span data-qa-geometry-member><small>valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
+                <span data-qa-geometry-member><small>mín</small><b>{fmtInt(resumenNumerico.min)}</b></span>
+                <span data-qa-geometry-member><small>máx</small><b>{fmtInt(resumenNumerico.max)}</b></span>
+                <span data-qa-geometry-member><small>media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
               </div>
               {cifras.fueraDeRango ? <p className="cmv2-defi-var-aviso" role="note">{cifras.fueraDeRango}</p> : null}
+            </>
+          ) : leyendo && selectValue && !ausente ? (
+            <>
+              <p className="cmv2-defi-var-detail-note" role="status">Leyendo la columna.</p>
+              <div
+                className="cmv2-defi-var-numeric"
+                data-esqueleto="true"
+                aria-hidden="true"
+                data-qa-geometry-group={`calc-variable-rango-${base.role}`}
+                data-qa-geometry-contract="equal"
+              >
+                {Array.from({ length: 4 }, (_, i) => (
+                  <span key={i} className="cmv2-defi-var-num-hueco" data-qa-geometry-member />
+                ))}
+              </div>
             </>
           ) : (
             <p className="cmv2-defi-var-detail-note">
@@ -320,9 +363,7 @@ export function VariableMapCard({
                 ? "Elige la columna que corresponde."
                 : !selectValue
                   ? "Asigna una columna para ver su rango."
-                  : leyendo
-                    ? "Leyendo la columna."
-                    : notaDeLectura
+                  : notaDeLectura
                       ? notaDeLectura
                       : !hasFrame
                       ? "Construye el marco para ver el rango de esta variable numérica."

@@ -51,9 +51,9 @@ describe("Fuentes (5.7)", () => {
     expect(html).toContain("Disponible después de cargar la base principal.");
     expect(html).toContain(">Subir archivo<");
     expect(html).toContain("Fuente opcional: estudio anterior");
-    expect(html).toContain("Su lectura está en Histórico.");
+    expect(html).toContain("Tasa de efectividad");
     expect(html).toContain("Solicitud de la base");
-    expect(html).toContain("Lista de columnas y cortes que la base tiene que traer.");
+    expect(html).toContain("Excel con los criterios de entrega y las columnas que la base debe traer en cada hoja");
     expect(html).toContain("Del archivo al marco");
     expect(html).toContain("Ningún Excel cargado");
     expect(html).toContain("Construir marco");

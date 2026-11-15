@@ -385,24 +385,135 @@ export function ExploradorBasesTab({
           ))}
         </div>
 
-        {unidadDisponible ? (
-          <div className="cmv2-expb-unidad" role="group" aria-label="Unidad de conteo">
-            {([
-              { id: "filas" as const, label: "Filas" },
-              { id: "estudiantes" as const, label: "Estudiantes" },
-            ]).map((opcion) => (
+        {/* Datos aulas 2026-11-15, ítem 1: una sola barra. La base a la
+            izquierda; qué se cuenta y por qué se filtra, juntos, porque los dos
+            acotan la misma lectura; el resumen cierra la barra como texto
+            secundario. */}
+        <div className="cmv2-expb-acotar">
+          {unidadDisponible ? (
+            <div className="cmv2-expb-unidad" role="group" aria-label="Unidad de conteo">
+              {([
+                { id: "filas" as const, label: "Filas" },
+                { id: "estudiantes" as const, label: "Estudiantes" },
+              ]).map((opcion) => (
+                <button
+                  key={opcion.id}
+                  type="button"
+                  aria-pressed={unidad === opcion.id}
+                  data-activo={unidad === opcion.id || undefined}
+                  onClick={() => setUnidad(opcion.id)}
+                >
+                  {opcion.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {/* G50/G52 · Los filtros, como el autofiltro de una hoja: una sola barra
+              con los chips activos y un desplegable para añadir otra columna. La
+              lista de valores cuelga de la barra como popover y no empuja el cuerpo:
+              abrir un filtro no tiene por qué mover de sitio lo que se está
+              leyendo. */}
+          <div className="cmv2-expb-filtros" ref={barraFiltrosRef}>
+            {filtros.map((filtro) => {
+              const abierto = editandoFiltro === filtro.columna;
+              return (
+                <span key={filtro.columna} className="cmv2-expb-chip" data-abierto={abierto || undefined}>
+                  {/* El chip también abre su lista: para corregir un filtro se va a
+                      él, no al desplegable de añadir. */}
+                  <button
+                    type="button"
+                    className="cmv2-expb-chip-abrir"
+                    aria-expanded={abierto}
+                    onClick={() => setEditandoFiltro(abierto ? null : filtro.columna)}
+                  >
+                    <strong>{rotuloColumna(filtro.columna)}</strong>
+                    <span>
+                      {filtro.valores.length === 1
+                        ? rotuloValor(filtro.columna, filtro.valores[0]!)
+                        : `${fmtInt(filtro.valores.length)} valores`}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cmv2-expb-chip-quitar"
+                    aria-label={`Quitar el filtro de ${rotuloColumna(filtro.columna)}`}
+                    onClick={() => {
+                      setFiltros((prev) => prev.filter((f) => f.columna !== filtro.columna));
+                      if (abierto) setEditandoFiltro(null);
+                    }}
+                  >
+                    <X size={11} aria-hidden="true" />
+                  </button>
+                </span>
+              );
+            })}
+
+            {filtrables.length ? (
+              <label className="cmv2-expb-anadir">
+                <Filter size={12} aria-hidden="true" />
+                <span>{filtros.length ? "Añadir filtro" : "Filtrar por"}</span>
+                <ChevronDown size={13} aria-hidden="true" />
+                <select
+                  aria-label="Añadir un filtro por columna"
+                  value=""
+                  onChange={(event) => setEditandoFiltro(event.target.value || null)}
+                >
+                  <option value="">Elegir columna</option>
+                  {filtrables.map((col) => (
+                    <option key={col.columna} value={col.columna}>
+                      {col.titulo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+
+            {filtros.length > 1 ? (
               <button
-                key={opcion.id}
                 type="button"
-                aria-pressed={unidad === opcion.id}
-                data-activo={unidad === opcion.id || undefined}
-                onClick={() => setUnidad(opcion.id)}
+                className="cmv2-expb-limpiar"
+                onClick={() => { setFiltros([]); setEditandoFiltro(null); }}
               >
-                {opcion.label}
+                Quitar todos
               </button>
-            ))}
+            ) : null}
+
+            {editandoFiltro ? (
+              <div className="cmv2-expb-valores" role="group" aria-label={`Valores de ${rotuloColumna(editandoFiltro)}`}>
+                <header>
+                  <h4>{rotuloColumna(editandoFiltro)}</h4>
+                  <p>
+                    {seleccionadosEnEdicion
+                      ? `${fmtInt(seleccionadosEnEdicion)} de ${fmtInt(valoresEnEdicion.length)} elegidos`
+                      : `${fmtInt(valoresEnEdicion.length)} valores, elige los que quieras ver`}
+                  </p>
+                  <button type="button" onClick={() => setEditandoFiltro(null)}>
+                    Listo
+                  </button>
+                </header>
+                <div className="cmv2-expb-nube">
+                  {valoresEnEdicion.map((cat) => {
+                    const activo = filtroDe(editandoFiltro)?.valores.includes(cat.clave) ?? false;
+                    return (
+                      <button
+                        key={cat.clave}
+                        type="button"
+                        data-activo={activo || undefined}
+                        aria-pressed={activo}
+                        onClick={() => alternarValor(editandoFiltro, cat.clave)}
+                      >
+                        {activo ? <Check size={11} aria-hidden="true" /> : null}
+                        {rotuloValor(editandoFiltro, cat.clave)}
+                        <em>{fmtInt(cat.n)}</em>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </div>
 
         <p className="cmv2-expb-nota" role="note">
           {/* Mientras se relee con un filtro nuevo se conserva el perfil
@@ -425,111 +536,6 @@ export function ExploradorBasesTab({
           ) : null}
         </p>
       </header>
-
-      {/* G50/G52 · Los filtros, como el autofiltro de una hoja: una sola barra
-          con los chips activos y un desplegable para añadir otra columna. La
-          lista de valores cuelga de la barra como popover y no empuja el cuerpo:
-          abrir un filtro no tiene por qué mover de sitio lo que se está
-          leyendo. */}
-      <div className="cmv2-expb-filtros" ref={barraFiltrosRef}>
-        {filtros.map((filtro) => {
-          const abierto = editandoFiltro === filtro.columna;
-          return (
-            <span key={filtro.columna} className="cmv2-expb-chip" data-abierto={abierto || undefined}>
-              {/* El chip también abre su lista: para corregir un filtro se va a
-                  él, no al desplegable de añadir. */}
-              <button
-                type="button"
-                className="cmv2-expb-chip-abrir"
-                aria-expanded={abierto}
-                onClick={() => setEditandoFiltro(abierto ? null : filtro.columna)}
-              >
-                <strong>{rotuloColumna(filtro.columna)}</strong>
-                <span>
-                  {filtro.valores.length === 1
-                    ? rotuloValor(filtro.columna, filtro.valores[0]!)
-                    : `${fmtInt(filtro.valores.length)} valores`}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="cmv2-expb-chip-quitar"
-                aria-label={`Quitar el filtro de ${rotuloColumna(filtro.columna)}`}
-                onClick={() => {
-                  setFiltros((prev) => prev.filter((f) => f.columna !== filtro.columna));
-                  if (abierto) setEditandoFiltro(null);
-                }}
-              >
-                <X size={11} aria-hidden="true" />
-              </button>
-            </span>
-          );
-        })}
-
-        {filtrables.length ? (
-          <label className="cmv2-expb-anadir">
-            <Filter size={12} aria-hidden="true" />
-            <span>{filtros.length ? "Añadir filtro" : "Filtrar por"}</span>
-            <ChevronDown size={13} aria-hidden="true" />
-            <select
-              aria-label="Añadir un filtro por columna"
-              value=""
-              onChange={(event) => setEditandoFiltro(event.target.value || null)}
-            >
-              <option value="">Elegir columna</option>
-              {filtrables.map((col) => (
-                <option key={col.columna} value={col.columna}>
-                  {col.titulo}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        {filtros.length > 1 ? (
-          <button
-            type="button"
-            className="cmv2-expb-limpiar"
-            onClick={() => { setFiltros([]); setEditandoFiltro(null); }}
-          >
-            Quitar todos
-          </button>
-        ) : null}
-
-        {editandoFiltro ? (
-          <div className="cmv2-expb-valores" role="group" aria-label={`Valores de ${rotuloColumna(editandoFiltro)}`}>
-            <header>
-              <h4>{rotuloColumna(editandoFiltro)}</h4>
-              <p>
-                {seleccionadosEnEdicion
-                  ? `${fmtInt(seleccionadosEnEdicion)} de ${fmtInt(valoresEnEdicion.length)} elegidos`
-                  : `${fmtInt(valoresEnEdicion.length)} valores, elige los que quieras ver`}
-              </p>
-              <button type="button" onClick={() => setEditandoFiltro(null)}>
-                Listo
-              </button>
-            </header>
-            <div className="cmv2-expb-nube">
-              {valoresEnEdicion.map((cat) => {
-                const activo = filtroDe(editandoFiltro)?.valores.includes(cat.clave) ?? false;
-                return (
-                  <button
-                    key={cat.clave}
-                    type="button"
-                    data-activo={activo || undefined}
-                    aria-pressed={activo}
-                    onClick={() => alternarValor(editandoFiltro, cat.clave)}
-                  >
-                    {activo ? <Check size={11} aria-hidden="true" /> : null}
-                    {rotuloValor(editandoFiltro, cat.clave)}
-                    <em>{fmtInt(cat.n)}</em>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-      </div>
 
       {error ? (
         <div className="cmv2-expb-vacio-marco">
