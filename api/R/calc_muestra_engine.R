@@ -2625,6 +2625,20 @@ calc_muestra_recomendar <- function(diagnostico) {
 # Iniciar estudio según tipo (macro_familia)
 # ---------------------------------------------------------------------------
 
+# Workspace con el que arranca un estudio recién iniciado: el modo de marco de su
+# familia y nada heredado del modo anterior (ni bindings ni criterios de aulas).
+# El frontend lo completa con los textos por defecto de la mesa al aterrizar.
+.cm_workspace_para_familia <- function(macro_familia) {
+  modo <- switch(.cm_aulas_scalar(macro_familia, ""),
+    acreditacion = "acreditacion",
+    encuesta_estudiantes = ,
+    hsvg_universitario = "opinion_universitaria",
+    territorial = "territorial_handoff",
+    "marco_disponible"
+  )
+  .cm_normalize_workspace(list(frame_mode = modo))
+}
+
 #' Inicia un estudio nuevo generando la estructura inicial según el tipo.
 #'
 #' Cada tipo de estudio tiene un patrón canónico de componentes. La estructura

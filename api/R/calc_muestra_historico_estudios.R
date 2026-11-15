@@ -656,6 +656,152 @@ calc_muestra_historico_fijar_equivalencias_estudio <- function(estado, estudio_i
   sort(unique(triples))
 }
 
+.cm_historico_motivo_meta <- function(m) {
+  if (is.null(m)) return("sin_cuota")
+  if (is.na(m$motivo %||% NA_character_)) NULL else m$motivo
+}
+
+.cm_historico_num <- function(x) {
+  v <- suppressWarnings(as.numeric(x %||% NA_real_)[1])
+  if (length(v) == 1L && is.finite(v)) v else NA_real_
+}
+
+.cm_historico_filas_cuotas <- function(ref) {
+  cuotas <- if (is.list(ref)) ref[["cuotas"]] else NULL
+  filas <- if (is.list(cuotas)) cuotas[["filas"]] else NULL
+  if (is.list(filas)) Filter(is.list, filas) else list()
+}
+
+# Una cifra de meta vale si es finita y positiva: 0 o negativa es sin dato.
+.cm_historico_meta_valida <- function(x) {
+  v <- .cm_historico_num(x)
+  if (is.finite(v) && v > 0) v else NA_real_
+}
+
+# Filas de la hoja `cuotas` del estudio, una por facultad (por la misma clave
+# que sus aulas, `.cm_criterios_fac_key`). Una facultad repetida cuenta una vez.
+.cm_historico_cuotas_por_clave <- function(ref) {
+  out <- list()
+  for (f in .cm_historico_filas_cuotas(ref)) {
+    cl <- .cm_criterios_fac_key(.cm_aulas_scalar(f$facultad, ""))
+    if (!nzchar(cl) || !is.null(out[[cl]])) next
+    k <- suppressWarnings(as.integer(f$aulas %||% NA_integer_)[1])
+    out[[cl]] <- list(meta = .cm_historico_meta_valida(f$cuota_total),
+                      logradas = .cm_historico_num(f$logradas),
+                      k = if (length(k) == 1L) k else NA_integer_)
+  }
+  out
+}
+
+# Meta de cada facultad de un estudio, por la clave del marco (equivalencias
+# incluidas), con su motivo cuando falta:
+# - "sin_cuota": ningún origen de la facultad trae cuota (o es 0).
+# - "dividida": el origen se divide entre dos facultades y no se atribuye.
+# - "parcial": varios orígenes se juntan y alguno no trae cuota; la meta es la
+#   de los que sí.
+.cm_historico_metas_facultad <- function(estudio, equivalencias = list(), aulas = NULL) {
+  eq <- .cm_historico_mapa_equivalencias(equivalencias, estudio$id)
+  cuotas <- .cm_historico_cuotas_por_clave(estudio$referencia_asistencia)
+  destinos_division <- unique(.cm_criterios_fac_key(vapply(
+    Filter(function(it) identical(it$estudio_id, estudio$id) &&
+             .cm_criterios_fac_key(it$facultad_origen) %in% eq$divisiones, equivalencias %||% list()),
+    function(it) it$facultad_marco, "")))
+  destino_de <- function(origen) if (origen %in% names(eq$mapa)) eq$mapa[[origen]] else origen
+  origenes <- unique(c(names(cuotas), if (is.list(aulas)) aulas$origen_clave else character(0)))
+  origenes <- origenes[nzchar(origenes) & !origenes %in% eq$divisiones]
+  out <- list()
+  for (cl in unique(vapply(origenes, destino_de, ""))) {
+    mios <- origenes[vapply(origenes, destino_de, "") == cl]
+    con <- Filter(function(o) is.list(cuotas[[o]]) && is.finite(cuotas[[o]]$meta), mios)
+    if (!length(con)) {
+      out[[cl]] <- list(meta = NA_real_, logradas = NA_real_, k = NA_integer_, motivo = "sin_cuota")
+      next
+    }
+    filas <- lapply(con, function(o) cuotas[[o]])
+    ks <- vapply(filas, function(f) f$k, 0L)
+    out[[cl]] <- list(
+      meta = sum(vapply(filas, `[[`, 0, "meta")),
+      logradas = sum(vapply(filas, `[[`, 0, "logradas")),
+      k = if (anyNA(ks)) NA_integer_ else as.integer(sum(ks)),
+      motivo = if (length(con) < length(mios)) "parcial" else NA_character_
+    )
+  }
+  for (cl in unique(c(eq$divisiones, destinos_division))) {
+    out[[cl]] <- list(meta = NA_real_, logradas = NA_real_, k = NA_integer_, motivo = "dividida")
+  }
+  out
+}
+
+# Cifras de la lectura de un estudio (nivel estudio, D10). Ninguna se inventa:
+# sin dato queda NA y su origen "sin_dato".
+# - meta: `diseno$muestra`; si falta, la suma de `cuota_total` de la hoja
+#   cuotas ("cuotas", o "cuotas_parcial" si alguna facultad no trae cuota). Una
+#   meta 0 o negativa es sin dato.
+# - logrado: con la meta del diseño, las encuestas efectivas del estudio
+#   (`cadena$efectividad$numerador`, Σ válidas de las aulas aplicadas, ADR
+#   0060; si falta, `encuentros$efectivas`). Con la meta de las cuotas, la suma
+#   de `logradas` de esas mismas filas, para que meta y logrado tengan la misma
+#   base.
+# - diferencia_meta: logrado menos meta (negativa = déficit). No es la
+#   sobremuestra planificada del diseño, que se publica aparte.
+.cm_historico_lectura_estudio <- function(ref) {
+  dis <- if (is.list(ref) && is.list(ref$diseno)) ref$diseno else list()
+  meta <- .cm_historico_meta_valida(dis$muestra)
+  meta_origen <- if (is.finite(meta)) "diseno" else "sin_dato"
+  logrado <- NA_real_
+  logrado_origen <- "sin_dato"
+  if (!is.finite(meta)) {
+    cuotas <- .cm_historico_cuotas_por_clave(ref)
+    con <- Filter(function(f) is.finite(f$meta), cuotas)
+    if (length(con)) {
+      meta <- sum(vapply(con, `[[`, 0, "meta"))
+      meta_origen <- if (length(con) < length(cuotas)) "cuotas_parcial" else "cuotas"
+      logradas <- vapply(con, `[[`, 0, "logradas")
+      if (all(is.finite(logradas))) {
+        logrado <- sum(logradas)
+        logrado_origen <- "cuotas"
+      }
+    }
+  }
+  if (identical(meta_origen, "diseno") || identical(meta_origen, "sin_dato")) {
+    cad <- if (is.list(ref) && is.list(ref$cadena)) ref$cadena else list()
+    efe <- if (is.list(cad$efectividad)) cad$efectividad else list()
+    logrado <- .cm_historico_num(efe$numerador)
+    logrado_origen <- if (is.finite(logrado)) "cadena_efectividad" else "sin_dato"
+    if (!is.finite(logrado)) {
+      enc <- if (is.list(ref) && is.list(ref$encuentros)) ref$encuentros else list()
+      logrado <- .cm_historico_num(enc$efectivas)
+      if (is.finite(logrado)) logrado_origen <- "encuentros"
+    }
+  }
+  cob <- if (is.list(ref) && is.list(ref$cobertura)) ref$cobertura else list()
+  aplicados <- .cm_historico_num(cob$aplicados)
+  observados <- .cm_historico_num(cob$observados)
+  sin_observar <- if (is.finite(aplicados) && is.finite(observados)) as.integer(aplicados - observados) else NA_integer_
+  list(
+    meta = meta,
+    meta_origen = meta_origen,
+    logrado = logrado,
+    logrado_origen = logrado_origen,
+    diferencia_meta = if (is.finite(meta) && is.finite(logrado)) logrado - meta else NA_real_,
+    cumplimiento = if (is.finite(meta) && is.finite(logrado)) logrado / meta else NA_real_,
+    sobremuestra_planificada = .cm_historico_num(dis$sobremuestra),
+    # Aulas aplicadas sin conteo de asistentes: no entran en el logrado de la
+    # cadena, así que la lectura queda incompleta.
+    aulas_sin_observar = sin_observar,
+    lectura_incompleta = isTRUE(sin_observar > 0L),
+    lectura_bases = list(
+      nivel = "estudio",
+      meta = "Muestra que el estudio declara en su diseño; sin ella, la suma de sus cuotas por facultad",
+      logrado = "Encuestas efectivas del estudio: suma de válidas en sus aulas aplicadas; con la meta de las cuotas, las logradas de esas mismas facultades",
+      diferencia_meta = "Logrado menos meta; negativa es déficit",
+      cumplimiento = "Logrado entre meta",
+      sobremuestra_planificada = "Sobremuestra que el estudio planificó en su diseño",
+      aulas_sin_observar = "Aulas aplicadas sin conteo de asistentes, que no entran en el logrado"
+    )
+  )
+}
+
 # --- La función única ---------------------------------------------------------
 
 #' Tasa por facultad del histórico según el modo elegido (ADR 0146 punto 3).
@@ -763,6 +909,8 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
 
   # 2. Sumas por estudio y facultad contra esa curva.
   acc <- lapply(aulas, .cm_historico_acumular, tramos = curva$tramos)
+  metas <- stats::setNames(lapply(seq_along(estudios), function(i) .cm_historico_metas_facultad(
+    estudios[[i]], equivalencias = estado$equivalencias, aulas = aulas[[i]])), ids)
 
   # 3. Conjunto de facultades: el del marco; sin marco, la unión del histórico
   # (primero las del estudio de referencia, con su etiqueta).
@@ -794,7 +942,14 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
         elegibles = d$elegibles,
         multiplicador = if (is.na(mf$motivo)) mf$valor else NA_real_,
         insuficiente = d$k < k_minimo,
-        denominador = denominador[[id]]
+        denominador = denominador[[id]],
+        # Meta de la facultad en ese estudio (hoja `cuotas`, `cuota_total`) y
+        # cuántas aulas la declaran ahí. NA si el estudio no la trae.
+        meta = (metas[[id]][[cl]] %||% list(meta = NA_real_))$meta,
+        meta_logradas = (metas[[id]][[cl]] %||% list(logradas = NA_real_))$logradas,
+        meta_k = (metas[[id]][[cl]] %||% list(k = NA_integer_))$k,
+        # NULL cuando la meta está; si no, por qué falta.
+        meta_motivo = .cm_historico_motivo_meta(metas[[id]][[cl]])
       )
     })
     # Solo estudios con el denominador de la referencia: comparar F medidos
@@ -807,12 +962,16 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
     mf <- .cm_historico_multiplicador(d, k_minimo)
     motivo <- if (is.null(ref_id)) "sin_estudios" else if (d$k == 0L) "sin_aulas" else mf$motivo
     if (identical(modo, "por_facultad") && length(s) && !s[[1]] %in% mismos) {
-      motivo <- "denominador_distinto"
-      avisar(tipo = "denominador_distinto", estudio_id = s[[1]], clave = cl,
-             facultad = etiqueta_de(cl), denominador = denominador[[s[[1]]]],
+      den_elegido <- denominador[[s[[1]]]]
+      desconocido <- identical(den_ref, "desconocido") || identical(den_elegido, "desconocido")
+      motivo <- if (desconocido) "denominador_desconocido" else "denominador_distinto"
+      avisar(tipo = motivo, estudio_id = s[[1]], clave = cl,
+             facultad = etiqueta_de(cl), denominador = den_elegido,
              denominador_referencia = den_ref,
              mensaje = if (identical(den_ref, "desconocido")) {
                "El estudio de referencia no declara su denominador: la facultad queda con ajuste 1."
+             } else if (identical(den_elegido, "desconocido")) {
+               "El estudio elegido no declara su denominador: la facultad queda con ajuste 1."
              } else {
                "El estudio elegido usa otro denominador que el de referencia: la facultad queda con ajuste 1."
              })
@@ -1000,7 +1159,9 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
 #' - `historico_derivado` / `declarado`: lo dice su `origen`.
 #' - Sin `origen` (sello anterior al ADR 0146) y con `por_facultad`: derivado si
 #'   coincide con lo que la referencia vigente produce (con el sello anterior o
-#'   con el nuevo); si no, declarado.
+#'   con el nuevo); si no, `declarado`. Esa clase no lo vuelve intocable:
+#'   `.cm_historico_tipo_declaracion` lo nombra `sello_anterior` (se rehace al
+#'   reconstruir) o, sin ningún estudio cargado, `sin_historico` (se conserva).
 #' - `tramos_declarados`: solo una curva por tamaño escrita a mano.
 #' - `sin_sello`: nada que proteger.
 #' @keywords internal
@@ -1127,7 +1288,7 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
   if (identical(clase, "declarado")) {
     # Un sello anterior al ADR que no coincide con la referencia vigente no es
     # una declaración: se rehace como cualquier sello derivado.
-    if (!identical(.cm_historico_tipo_declaracion(ya, clase), "sello_anterior")) return(config)
+    if (!identical(.cm_historico_tipo_declaracion(ya, clase, estado), "sello_anterior")) return(config)
     clase <- "historico_derivado"
     ya$firma <- ""
   }
@@ -1179,7 +1340,7 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
   firma_marco <- .cm_aulas_scalar((ef %||% list())$firma, "")
   sellaria <- length(.cm_historico_sello_entradas(res)) > 0L ||
     identical(res$curva$origen, "historico")
-  decl <- .cm_historico_tipo_declaracion(ef, clase)
+  decl <- .cm_historico_tipo_declaracion(ef, clase, estado)
   estado_sello <- switch(clase,
     declarado = if (identical(decl, "sello_anterior")) "desfasado" else "declarado",
     historico_derivado = if (identical(firma_marco, res$firma) ||
@@ -1200,12 +1361,19 @@ calc_muestra_historico_efectividad_por_facultad <- function(estado, marco = NULL
 # Qué está declarado, para que la pantalla lo nombre bien: la tasa única del
 # estudio, un ajuste por facultad escrito a mano o un sello anterior al ADR
 # 0146 que no coincide con la referencia vigente. NULL si nada está declarado.
-.cm_historico_tipo_declaracion <- function(ef, clase) {
+.cm_historico_tipo_declaracion <- function(ef, clase, estado = NULL) {
   if (!identical(clase, "declarado") || !is.list(ef)) return(NULL)
   if (identical(.cm_aulas_scalar(ef$fuente, ""), "tau_global")) return("tasa_unica")
-  if (identical(.cm_aulas_scalar(ef$declaracion, ""), "sello_anterior") ||
-      !nzchar(.cm_aulas_scalar(ef$origen, ""))) {
-    return("sello_anterior")
+  marca <- .cm_aulas_scalar(ef$declaracion, "")
+  sin_ref <- is.null(.cm_historico_estudio_ref(calc_muestra_historico_normalizar(estado)))
+  # `sin_historico` vale mientras no hay estudios: con el primero que se carga
+  # pasa a `sello_anterior` (desfasado, se rehace al reconstruir).
+  if (identical(marca, "sin_historico")) return(if (sin_ref) "sin_historico" else "sello_anterior")
+  if (identical(marca, "sello_anterior")) return(marca)
+  if (!nzchar(.cm_aulas_scalar(ef$origen, ""))) {
+    # Sin ningún estudio cargado no hay contra qué comparar ni con qué
+    # rehacerlo: se conserva declarado en vez de perder su F al reconstruir.
+    return(if (sin_ref) "sin_historico" else "sello_anterior")
   }
   # Solo el ajuste por facultad escrito a mano; sin entradas no hay qué nombrar.
   if (length(ef$por_facultad %||% list())) "por_facultad" else NULL
@@ -1305,10 +1473,12 @@ calc_muestra_historico_migrar <- function(s) {
 .cm_historico_fechar_sello_viejo <- function(ef, estado) {
   ef <- .cm_historico_marcar_curva_vieja(ef, estado)
   clase <- .cm_historico_clasificar_sello(ef, estado)
-  # Un sello anterior que no coincide con la referencia vigente se conserva como
-  # declarado, y se recuerda de dónde viene para nombrarlo bien en pantalla.
+  # Uno que no coincide con la referencia vigente queda `sello_anterior`: la
+  # pantalla lo informa desfasado y se rehace al reconstruir el marco. Sin
+  # ningún estudio cargado queda `sin_historico`: se conserva declarado, porque
+  # no hay con qué rehacerlo y reconstruir perdería su F.
   if (identical(clase, "declarado") && !identical(.cm_aulas_scalar(ef$fuente, ""), "tau_global")) {
-    ef$declaracion <- "sello_anterior"
+    ef$declaracion <- .cm_historico_tipo_declaracion(ef, clase, estado)
   }
   ef$origen <- clase
   if (identical(ef$origen, "historico_derivado")) {
@@ -1386,7 +1556,7 @@ calc_muestra_historico_aplicar <- function(sid, estado) {
 .cm_historico_resumen_estudio <- function(e, estado, totales) {
   t <- totales[[e$id]] %||% list()
   k <- as.integer(t$k %||% 0L)
-  list(
+  c(list(
     id = e$id,
     nombre = e$nombre,
     anio = e$anio,
@@ -1400,7 +1570,7 @@ calc_muestra_historico_aplicar <- function(sid, estado) {
     sin_aulas_utilizables = k == 0L,
     total_estudio = list(efectivas = t$efectivas %||% 0, elegibles = t$elegibles %||% 0,
                          tasa = t$tasa %||% NA_real_, k = k)
-  )
+  ), .cm_historico_lectura_estudio(e$referencia_asistencia))
 }
 
 #' Lo que se sirve del histórico (D-5 b): resumen de cada estudio, sin sus

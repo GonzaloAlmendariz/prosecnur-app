@@ -180,9 +180,12 @@ calc_muestra_aulas_sello_tramos <- function(cadenas_filas,
 #' - Un sello `historico_derivado` con la misma firma no se toca; con otra
 #'   firma (cambió la referencia, el modo, la elección, un estudio o la curva)
 #'   se rehace. Antes no se rehacía nunca, y cambiar de estudio no movía la tasa.
-#' - Lo declarado a mano (`origen = "declarado"`, o un sello sin origen que no
-#'   coincide con lo que la referencia produce) no se toca: una declaración
-#'   explícita manda sobre una derivada.
+#' - Lo declarado a mano (`origen = "declarado"`) y la tasa única del estudio
+#'   no se tocan: una declaración explícita manda sobre una derivada. Tampoco un
+#'   sello anterior al ADR cuando no hay ningún estudio cargado
+#'   (`sin_historico`): no hay con qué rehacerlo.
+#' - Un sello anterior al ADR sin origen que no coincide con la referencia
+#'   vigente (`sello_anterior`) se rehace, como uno derivado.
 #' - Una curva por tamaño declarada a mano es la R* contra la que se calcula F.
 #'
 #' El sello guarda la etiqueta de la facultad del MARCO y su clave

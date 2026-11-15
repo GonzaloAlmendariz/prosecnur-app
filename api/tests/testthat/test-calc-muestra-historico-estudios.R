@@ -1057,3 +1057,220 @@ test_that("R4-9: por_facultad es solo el ajuste por facultad escrito a mano", {
   ef_pf <- c(ef_sin_pf, list(por_facultad = list(list(facultad = "DERECHO", tau = 0.5, k = 99L))))
   expect_identical(.cm_historico_tipo_declaracion(ef_pf, "declarado"), "por_facultad")
 })
+
+# --- Ronda 5 -------------------------------------------------------------------
+
+test_that("R5-1: un sello anterior sin ningun estudio cargado se conserva declarado (sin_historico)", {
+  ef <- list(fuente = "historico", tau_base = 1,
+             por_facultad = list(list(facultad = "DERECHO", tau = 0.7, k = 20L, aplicar = TRUE)))
+  cfg <- calc_muestra_aulas_normalize_config(list(efectividad = ef))
+  vacio <- calc_muestra_historico_estado_vacio()
+  res <- calc_muestra_historico_efectividad_por_facultad(vacio, marco = c("DERECHO"))
+  sello <- .cm_historico_estado_sello(.hx_frame(list(efectividad = ef)), vacio, res)
+  expect_identical(sello$estado, "declarado")
+  expect_identical(sello$declaracion, "sin_historico")
+  expect_false(sello$reconstruir_marco)
+  expect_identical(calc_muestra_aulas_sellar_efectividad(cfg, historico = vacio), cfg)
+  expect_identical(.cm_historico_fechar_sello_viejo(cfg$efectividad, vacio)$declaracion, "sin_historico")
+  # La migración lo fecha así y la pantalla lo publica como declarado.
+  s <- calc_muestra_historico_migrar(list(calc_muestra_aulas_config = cfg, calc_muestra_aulas_frame = .hx_frame(cfg),
+                                          project_dirty = FALSE))
+  expect_identical(s$calc_muestra_aulas_frame$config$efectividad$declaracion, "sin_historico")
+  pub <- calc_muestra_historico_publicar(s)
+  expect_identical(pub$sello$estado, "declarado")
+  expect_identical(pub$sello$declaracion, "sin_historico")
+  d <- .hx_fac(pub$efectividad_por_facultad, "derecho")
+  expect_true(isTRUE(d$usa$declarado))
+  expect_identical(d$usa$motivo, "declarado")
+})
+
+test_that("R5-3: en por_facultad, un estudio elegido que no declara su denominador lo dice", {
+  estado <- .hx_estado(list(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                            .hx_estudio("B", .hx_aulas("DERECHO", 14L, 30, 0.3, 100L), denominador = "desconocido")))
+  # Estado al que no se llega por fijar_efectividad (lo rechaza con 400), pero sí
+  # si la referencia cambia después de elegir.
+  estado$efectividad_modo <- "por_facultad"
+  estado$eleccion_por_facultad <- list(list(facultad_clave = "derecho", facultad = "", estudio_id = "B"))
+  res <- calc_muestra_historico_efectividad_por_facultad(estado)
+  d <- .hx_fac(res, "derecho")
+  expect_identical(d$usa$motivo, "denominador_desconocido")
+  aviso <- Filter(function(a) identical(a$clave, "derecho") && identical(a$estudio_id, "B"), res$advertencias)[[1]]
+  expect_identical(aviso$tipo, "denominador_desconocido")
+  expect_match(aviso$mensaje, "no declara su denominador", fixed = TRUE)
+})
+
+# --- Ronda 6 -------------------------------------------------------------------
+
+test_that("R6-10: el resumen de cada estudio publica meta, logrado, sobremuestra y cumplimiento con su base", {
+  con <- .hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L))
+  con$referencia_asistencia$diseno <- list(muestra = 200)
+  con$referencia_asistencia$cadena <- list(efectividad = list(numerador = 252, denominador = 300))
+  con$referencia_asistencia$cuotas <- list(filas = list(
+    list(facultad = "Derecho", aulas = 14L, cuota_total = 180),
+    list(facultad = "Medicina", aulas = 3L, cuota_total = 20)))
+  sin <- .hx_estudio("B", .hx_aulas("DERECHO", 14L, 30, 0.4, 100L))
+  estado <- .hx_estado(list(con, sin))
+  pub <- calc_muestra_historico_publicar(list(calc_muestra_estudios_anteriores = estado))
+  a <- pub$estudios[[1]]
+  expect_equal(a$meta, 200)
+  expect_identical(a$meta_origen, "diseno")
+  expect_equal(a$logrado, 252)
+  expect_identical(a$logrado_origen, "cadena_efectividad")
+  expect_equal(a$diferencia_meta, 52)
+  expect_equal(a$cumplimiento, 252 / 200)
+  expect_identical(a$lectura_bases$nivel, "estudio")
+  expect_true(all(c("meta", "logrado", "diferencia_meta", "cumplimiento") %in% names(a$lectura_bases)))
+  b <- pub$estudios[[2]]
+  expect_true(is.na(b$meta))
+  expect_identical(b$meta_origen, "sin_dato")
+  expect_true(is.na(b$diferencia_meta))
+  expect_true(is.na(b$cumplimiento))
+  d <- .hx_fac(pub$efectividad_por_facultad, "derecho")
+  celda_a <- Filter(function(c) identical(c$estudio_id, "A"), d$por_estudio)[[1]]
+  celda_b <- Filter(function(c) identical(c$estudio_id, "B"), d$por_estudio)[[1]]
+  expect_equal(celda_a$meta, 180)
+  expect_identical(celda_a$meta_k, 14L)
+  expect_true(is.na(celda_b$meta))
+})
+
+test_that("R6-12: un sello sin_historico pasa a sello_anterior al cargar el primer estudio", {
+  ef <- list(fuente = "historico", tau_base = 1, origen = "declarado", declaracion = "sin_historico",
+             por_facultad = list(list(facultad = "DERECHO", tau = 0.7, k = 20L, aplicar = TRUE)))
+  cfg <- calc_muestra_aulas_normalize_config(list(efectividad = ef))
+  estado <- .hx_estado(list(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L))))
+  res <- calc_muestra_historico_efectividad_por_facultad(estado)
+  sello <- .cm_historico_estado_sello(.hx_frame(list(efectividad = ef)), estado, res)
+  expect_identical(sello$estado, "desfasado")
+  expect_identical(sello$declaracion, "sello_anterior")
+  expect_true(sello$reconstruir_marco)
+  out <- calc_muestra_aulas_sellar_efectividad(cfg, historico = estado)
+  expect_identical(out$efectividad$origen, "historico_derivado")
+  expect_equal(out$efectividad$por_facultad[[1]]$tau, 0.6 / .hx_r(30), tolerance = 1e-12)
+})
+
+# --- Ronda 7 -------------------------------------------------------------------
+
+.hx_con_lectura <- function(e, diseno = NULL, numerador = NULL, cuotas = NULL, cobertura = NULL) {
+  ra <- e$referencia_asistencia
+  if (!is.null(diseno)) ra$diseno <- diseno
+  if (!is.null(numerador)) ra$cadena <- list(efectividad = list(numerador = numerador))
+  if (!is.null(cuotas)) ra$cuotas <- list(filas = cuotas)
+  if (!is.null(cobertura)) ra$cobertura <- c(ra$cobertura, cobertura)
+  e$referencia_asistencia <- ra
+  e
+}
+.hx_cuota <- function(fac, total, logradas, aulas = 7L) {
+  list(facultad = fac, aulas = aulas, cuota_total = total, logradas = logradas)
+}
+.hx_resumen <- function(estudios, ...) {
+  calc_muestra_historico_publicar(list(calc_muestra_estudios_anteriores = .hx_estado(estudios, ...)))
+}
+.hx_celda <- function(pub, clave, id) {
+  Filter(function(c) identical(c$estudio_id, id), .hx_fac(pub$efectividad_por_facultad, clave)$por_estudio)[[1]]
+}
+
+test_that("R7-1: diferencia_meta (logrado menos meta) no se llama como la sobremuestra planificada del diseño", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                       diseno = list(muestra = 200, sobremuestra = 220), numerador = 180)
+  a <- .hx_resumen(list(e))$estudios[[1]]
+  expect_equal(a$diferencia_meta, -20)
+  expect_equal(a$sobremuestra_planificada, 220)
+  expect_null(a[["sobremuestra"]])
+  expect_true("diferencia_meta" %in% names(a$lectura_bases))
+  expect_false("sobremuestra" %in% names(a$lectura_bases))
+})
+
+test_that("R7-2: una meta 0 es sin dato, tambien por facultad", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                       diseno = list(muestra = 0), numerador = 180,
+                       cuotas = list(.hx_cuota("DERECHO", 0, 180)))
+  pub <- .hx_resumen(list(e))
+  expect_true(is.na(pub$estudios[[1]]$meta))
+  expect_identical(pub$estudios[[1]]$meta_origen, "sin_dato")
+  celda <- .hx_celda(pub, "derecho", "A")
+  expect_true(is.na(celda$meta))
+  expect_identical(celda$meta_motivo, "sin_cuota")
+})
+
+test_that("R7-3: con la meta de las cuotas, el logrado sale de las mismas filas", {
+  completa <- .hx_con_lectura(.hx_estudio("A", c(.hx_aulas("DERECHO", 14L, 30, 0.6, 1L),
+                                                 .hx_aulas("MEDICINA", 14L, 30, 0.5, 100L))),
+                              numerador = 999,
+                              cuotas = list(.hx_cuota("DERECHO", 100, 90), .hx_cuota("MEDICINA", 50, 30)))
+  a <- .hx_resumen(list(completa))$estudios[[1]]
+  expect_identical(a$meta_origen, "cuotas")
+  expect_equal(a$meta, 150)
+  expect_equal(a$logrado, 120)
+  expect_identical(a$logrado_origen, "cuotas")
+  parcial <- .hx_con_lectura(.hx_estudio("B", c(.hx_aulas("DERECHO", 14L, 30, 0.6, 200L),
+                                                .hx_aulas("MEDICINA", 14L, 30, 0.5, 300L))),
+                             numerador = 999,
+                             cuotas = list(.hx_cuota("DERECHO", 100, 90), .hx_cuota("MEDICINA", NA_real_, 30)))
+  b <- .hx_resumen(list(parcial))$estudios[[1]]
+  expect_identical(b$meta_origen, "cuotas_parcial")
+  expect_equal(b$meta, 100)
+  expect_equal(b$logrado, 90)
+})
+
+test_that("R7-4: por facultad se publican meta, meta_logradas, meta_k y el motivo cuando falta", {
+  e <- .hx_con_lectura(.hx_estudio("A", c(.hx_aulas("ARTE Y DISEÑO", 14L, 30, 0.6, 1L),
+                                          .hx_aulas("MEDICINA", 14L, 30, 0.5, 100L))),
+                       cuotas = list(.hx_cuota("Arte y Diseño", 80, 75, 14L),
+                                     .hx_cuota("Arte y Diseño", 80, 75, 14L)))
+  pub <- .hx_resumen(list(e))
+  arte <- .hx_celda(pub, .cm_criterios_fac_key("ARTE Y DISEÑO"), "A")
+  # Cuota duplicada para la misma facultad: no se cuenta dos veces.
+  expect_equal(arte$meta, 80)
+  expect_equal(arte$meta_logradas, 75)
+  expect_identical(arte$meta_k, 14L)
+  expect_null(arte$meta_motivo)
+  med <- .hx_celda(pub, "medicina", "A")
+  expect_true(is.na(med$meta))
+  expect_identical(med$meta_motivo, "sin_cuota")
+})
+
+test_that("R7-4: la clave de cuotas y la del histórico son la misma (eñe y tildes)", {
+  x <- c("Arte y Diseño", "ARTE Y DISEÑO", "Psicología", "AÑO")
+  expect_identical(.cm_criterios_fac_key(x), .cm_criterios_fac_key(.cm_aulas_text_key(x)))
+})
+
+test_that("R7-4: dividida y muchos-a-uno parcial se declaran en meta_motivo", {
+  e <- .hx_con_lectura(.hx_estudio("A", c(.hx_aulas("LETRAS", 14L, 30, 0.6, 1L),
+                                          .hx_aulas("CONTABILIDAD", 7L, 30, 0.6, 100L),
+                                          .hx_aulas("ADMINISTRACION", 7L, 30, 0.6, 200L))),
+                       cuotas = list(.hx_cuota("LETRAS", 50, 40), .hx_cuota("CONTABILIDAD", 30, 25)))
+  estado <- calc_muestra_historico_fijar_equivalencias(.hx_estado(list(e)), list(
+    list(estudio_id = "A", facultad_origen = "Letras", facultad_marco = "Letras"),
+    list(estudio_id = "A", facultad_origen = "Letras", facultad_marco = "Humanidades"),
+    list(estudio_id = "A", facultad_origen = "Contabilidad", facultad_marco = "Gestion"),
+    list(estudio_id = "A", facultad_origen = "Administracion", facultad_marco = "Gestion")))
+  # Con marco: una facultad dividida no tiene aulas y solo aparece como facultad del marco.
+  pub <- calc_muestra_historico_publicar(list(
+    calc_muestra_estudios_anteriores = estado,
+    calc_muestra_aulas_frame = .hx_frame(list(), c("Letras", "Humanidades", "Gestion"))))
+  for (cl in c("letras", "humanidades")) {
+    celda <- .hx_celda(pub, cl, "A")
+    expect_true(is.na(celda$meta), info = cl)
+    expect_identical(celda$meta_motivo, "dividida", info = cl)
+  }
+  gestion <- .hx_celda(pub, "gestion", "A")
+  expect_equal(gestion$meta, 30)
+  expect_identical(gestion$meta_motivo, "parcial")
+})
+
+test_that("R7-5/6: aulas aplicadas sin asistentes se publican y marcan la lectura; logrado ausente es sin dato", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                       diseno = list(muestra = 200), numerador = 180,
+                       cobertura = list(aplicados = 14L, observados = 12L))
+  a <- .hx_resumen(list(e))$estudios[[1]]
+  expect_identical(a$aulas_sin_observar, 2L)
+  expect_true(a$lectura_incompleta)
+  sin_logrado <- .hx_con_lectura(.hx_estudio("B", .hx_aulas("DERECHO", 14L, 30, 0.6, 100L)),
+                                 diseno = list(muestra = 200))
+  b <- .hx_resumen(list(sin_logrado))$estudios[[1]]
+  expect_true(is.na(b$logrado))
+  expect_identical(b$logrado_origen, "sin_dato")
+  expect_true(is.na(b$diferencia_meta))
+  expect_true(is.na(b$aulas_sin_observar))
+  expect_false(b$lectura_incompleta)
+})

@@ -505,3 +505,48 @@ test_that("R4-7: abrir un .pulso con tasas imposibles no convierte un sello deri
   expect_identical(ef$origen, "historico_derivado")
   expect_false(identical(ef$declaracion, "sello_anterior"))
 })
+
+test_that("R6-11: iniciar-estudio deja el workspace del modo nuevo, sin heredar el de aulas", {
+  skip_if_not_installed("plumber")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "calc_muestra_estudio", calc_muestra_normalize_estudio(list(
+    macro_familia = "encuesta_estudiantes",
+    workspace = list(frame_mode = "opinion_universitaria",
+                     aulas_config = list(n_aulas = 47L),
+                     source_bindings = list(list(role = "base_madre", label = "Base", file_id = "f-viejo")))
+  )))
+  testthat::local_mocked_bindings(.cm_familia_del_planner = function(s) "estudio_propio")
+  r <- .cmail_fx_call(.hp_router(), sid, "POST", "/api/calc-muestra/iniciar-estudio", .cmail_fx_json(list(variante = "vacio")))
+  expect_identical(r$status, 200L, info = substr(r$raw, 1, 300))
+  ws <- session_get(sid)$calc_muestra_estudio$workspace
+  expect_identical(ws$frame_mode, "marco_disponible")
+  expect_length(ws$source_bindings, 0L)
+  expect_false(identical(ws$aulas_config$n_aulas, 47L))
+})
+
+test_that("R7-7: iniciar-estudio con una referencia sin migrar conserva el libro y el nombre del estudio", {
+  skip_if_not_installed("plumber")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  f <- save_upload(sid, "data", "historico_2025.xlsx", as.raw(c(0x50, 0x4B, 0x03, 0x04, 9)))
+  ref <- .hp_estudio("E25", 0.6, f$file_id)$referencia_asistencia
+  ref$rows <- NULL
+  ref$estudio$label <- "HSVG 2025"
+  session_set(sid, "calc_muestra_referencia_asistencia", ref)
+  session_set(sid, "calc_muestra_estudio", calc_muestra_normalize_estudio(list(
+    macro_familia = "encuesta_estudiantes",
+    workspace = list(frame_mode = "opinion_universitaria", source_bindings = list(list(
+      role = "referencia_asistencia", label = "Histórico", file_id = f$file_id,
+      file_name = "historico_2025.xlsx", sheet_name = "Base")))
+  )))
+  expect_null(session_get(sid)$calc_muestra_estudios_anteriores)
+  testthat::local_mocked_bindings(.cm_familia_del_planner = function(s) "estudio_propio")
+  r <- .cmail_fx_call(.hp_router(), sid, "POST", "/api/calc-muestra/iniciar-estudio", .cmail_fx_json(list(variante = "vacio")))
+  expect_identical(r$status, 200L, info = substr(r$raw, 1, 300))
+  s <- session_get(sid)
+  expect_true(f$file_id %in% .pulso_collect_calc_muestra_fids(s))
+  lista <- calc_muestra_historico_estado(s)
+  expect_identical(lista$estudios[[1]]$nombre, "HSVG 2025")
+  expect_identical(lista$estudios[[1]]$archivo$file_id, f$file_id)
+})

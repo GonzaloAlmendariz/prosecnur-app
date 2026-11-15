@@ -556,9 +556,22 @@ mount_calc_muestra <- function(pr) {
       variante <- calc_str(body$variante, "vacio")
       iniciado <- calc_muestra_iniciar_estudio(tipo, variante)
       s <- session_get(sid)
+      # El workspace se reemplaza abajo y con él el binding del libro histórico.
+      # Si la lista de estudios anteriores todavía no está escrita (proyecto
+      # anterior al ADR 0146 sin migrar), se escribe ahora, mientras el binding
+      # aún dice qué archivo es: si no, el libro dejaría de viajar en el .pulso.
+      if (!is.list(s$calc_muestra_estudios_anteriores) &&
+          is.list(s$calc_muestra_referencia_asistencia)) {
+        calc_muestra_historico_aplicar(sid, calc_muestra_historico_estado(s))
+        s <- session_get(sid)
+      }
       estudio <- s$calc_muestra_estudio %||% calc_muestra_normalize_estudio(list())
       estudio$macro_familia <- iniciado$macro_familia
       estudio$componentes <- iniciado$componentes
+      # El workspace del modo nuevo, no el del anterior: hasta el autoguardado
+      # del frontend el estado decía, por ejemplo, frame_mode de aulas en un
+      # estudio de marco disponible (H4).
+      estudio$workspace <- .cm_workspace_para_familia(iniciado$macro_familia)
       session_set(sid, "calc_muestra_estudio", estudio)
       # F5: cambia contenido del reporte -> stale, preservando job_id/path.
       session_set(sid, "calc_muestra_reporte",
