@@ -10,7 +10,7 @@
   "sintetico": true,
   "generador": "api/scripts/reference_project_territorial_cuotas.R",
   "semilla": 20261115,
-  "project_sha256": "843abda9874f17c8105f11ca17b27b05c88fd61931a0201740135329bdd41095",
+  "project_sha256": "7fe4a8779998efebcfead311d082ac5e4837058bc1c893976efdbdae790f6bb0",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": false,
@@ -33,7 +33,7 @@
     "monitoreo"
   ],
   "oraculo": {
-    "grano": "encuesta efectiva dentro del filtro de edad, por unidad de cuota (zona en Lima, sede en Cusco), celda y ficha",
+    "grano": "encuesta efectiva con edad legible y dentro del filtro de edad, por unidad de cuota (zona en Lima, sede en Cusco), celda y ficha",
     "filas": 733,
     "por_motivo": {
       "excedente_ficha": 2,
@@ -46,21 +46,24 @@
     },
     "total": {
       "meta": 800,
-      "efectivas": 720
+      "efectivas": 716,
+      "falta": 90
     },
     "unidades": [
       {
         "id": "150110",
         "tipo": "zona",
         "meta": 200,
-        "efectivas": 184,
+        "efectivas": 183,
+        "falta": 19,
+        "sin_edad": 1,
         "sin_celda": 2,
         "celdas": [
           {
             "celda": "sexo=hombre,condicion=cursa",
             "meta": 50,
-            "efectivas": 46,
-            "falta": 4,
+            "efectivas": 45,
+            "falta": 5,
             "excedente": 0
           },
           {
@@ -92,7 +95,9 @@
         "id": "cusco",
         "tipo": "sede",
         "meta": 200,
-        "efectivas": 167,
+        "efectivas": 165,
+        "falta": 37,
+        "sin_edad": 2,
         "sin_celda": 2,
         "celdas": [
           {
@@ -126,8 +131,8 @@
           {
             "celda": "sexo=mujer,condicion=cursa,lugar_nacimiento=urbano",
             "meta": 38,
-            "efectivas": 31,
-            "falta": 7,
+            "efectivas": 30,
+            "falta": 8,
             "excedente": 0
           },
           {
@@ -140,8 +145,8 @@
           {
             "celda": "sexo=mujer,condicion=no_cursa,lugar_nacimiento=urbano",
             "meta": 38,
-            "efectivas": 33,
-            "falta": 5,
+            "efectivas": 32,
+            "falta": 6,
             "excedente": 0
           },
           {
@@ -159,7 +164,9 @@
         "id": "150128",
         "tipo": "zona",
         "meta": 200,
-        "efectivas": 198,
+        "efectivas": 197,
+        "falta": 4,
+        "sin_edad": 1,
         "sin_celda": 0,
         "celdas": [
           {
@@ -179,8 +186,8 @@
           {
             "celda": "sexo=mujer,condicion=cursa",
             "meta": 50,
-            "efectivas": 49,
-            "falta": 1,
+            "efectivas": 48,
+            "falta": 2,
             "excedente": 0
           },
           {
@@ -199,6 +206,8 @@
         "tipo": "zona",
         "meta": 200,
         "efectivas": 171,
+        "falta": 30,
+        "sin_edad": 0,
         "sin_celda": 1,
         "celdas": [
           {
@@ -244,14 +253,39 @@
       "n": 10,
       "sin_edad": 4
     },
+    "sin_edad": {
+      "n": 4,
+      "por_unidad": [
+        {
+          "id": "150110",
+          "n": 1
+        },
+        {
+          "id": "cusco",
+          "n": 2
+        },
+        {
+          "id": "150128",
+          "n": 1
+        },
+        {
+          "id": "150133",
+          "n": 0
+        }
+      ]
+    },
     "avance_general": {
-      "validas": 723,
-      "no_validas": 10
+      "validas": 719,
+      "no_validas": 14,
+      "report_scope": [
+        "advance_summary",
+        "route_summary"
+      ]
     },
     "fichas": {
       "total": 100,
-      "completas": 85,
-      "en_curso": 8,
+      "completas": 81,
+      "en_curso": 12,
       "sin_iniciar": 7,
       "con_excedente": [
         {
@@ -273,10 +307,10 @@
           "id": "F002",
           "ump": 2,
           "zona_o_area": "150110",
-          "estado": "completa",
-          "efectivas": 9,
+          "estado": "en_curso",
+          "efectivas": 8,
           "excedente": 0,
-          "avance": 8
+          "avance": 7
         },
         {
           "id": "F003",
@@ -489,10 +523,10 @@
           "id": "F026",
           "ump": 26,
           "zona_o_area": "080101",
-          "estado": "completa",
-          "efectivas": 9,
+          "estado": "en_curso",
+          "efectivas": 8,
           "excedente": 0,
-          "avance": 8
+          "avance": 7
         },
         {
           "id": "F027",
@@ -552,10 +586,10 @@
           "id": "F033",
           "ump": 33,
           "zona_o_area": "080104",
-          "estado": "completa",
-          "efectivas": 8,
+          "estado": "en_curso",
+          "efectivas": 7,
           "excedente": 0,
-          "avance": 8
+          "avance": 7
         },
         {
           "id": "F034",
@@ -840,10 +874,10 @@
           "id": "F065",
           "ump": 65,
           "zona_o_area": "150128",
-          "estado": "completa",
-          "efectivas": 8,
+          "estado": "en_curso",
+          "efectivas": 7,
           "excedente": 0,
-          "avance": 8
+          "avance": 7
         },
         {
           "id": "F066",

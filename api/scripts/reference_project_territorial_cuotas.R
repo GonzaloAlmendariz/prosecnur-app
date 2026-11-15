@@ -182,12 +182,13 @@ tc_casos <- function(fichas) {
   f <- ump_de("150110", 2L); agregar("150110", "2", "estudia", "", f, "", enc_de(f), 19L, 5L, "valor_no_declarado")
   f <- ump_de("080101", 1L); agregar("080101", "1", "cursa", "rural", f, "", enc_de(f), 21L, 6L, "valor_no_declarado")
   f <- ump_de("080104", 1L); agregar("080104", "2", "no_cursa", "rural", f, "", enc_de(f), 23L, 6L, "valor_no_declarado")
-  # Fuera del filtro de edad (26 a 33 años): 7 en Lima y 3 en Cusco. No cuentan en ninguna celda ni zona.
+  # Fuera del filtro de edad (uno de 17 años y nueve de 26 a 33): 7 en Lima y 3 en Cusco. No cuentan en ninguna celda
+  # ni zona. El de 17 prueba que con filtro declarado manda el filtro: es "fuera del filtro", no "menor de edad".
   fuera <- list(c("150128", 2L, "1", "cursa"), c("150128", 3L, "2", "no_cursa"), c("150133", 2L, "1", "no_cursa"),
                 c("150133", 3L, "2", "cursa"), c("150133", 4L, "1", "cursa"), c("150110", 3L, "2", "cursa"),
                 c("150110", 4L, "1", "no_cursa"), c("080101", 2L, "2", "cursa"), c("080105", 1L, "1", "no_cursa"),
                 c("periurbano", 1L, "2", "cursa"))
-  edades_fuera <- c(26L, 27L, 28L, 29L, 30L, 31L, 33L, 26L, 28L, 32L)
+  edades_fuera <- c(17L, 27L, 28L, 29L, 30L, 31L, 33L, 26L, 28L, 32L)
   for (i in seq_along(fuera)) {
     x <- fuera[[i]]
     f <- ump_de(x[[1]], as.integer(x[[2]]))
@@ -200,7 +201,8 @@ tc_casos <- function(fichas) {
   # Fuera de toda zona: Lima Cercado (150101) no está en el envío.
   for (k in 1:3) agregar("150101", c("1", "2", "2")[k], c("cursa", "no_cursa", "cursa")[k], "", "", "", "P103", 20L + k, 8L, "sin_zona")
   casos <- do.call(rbind, lapply(filas, as.data.frame, stringsAsFactors = FALSE))
-  # Sin edad: 2 encuestas regulares de Lima y 2 de Cusco (cuentan en su zona y se avisan).
+  # Sin edad: 2 encuestas regulares de Lima y 2 de Cusco. No cuentan en su zona hasta que se corrija la edad y se
+  # avisan con su conteo por unidad (precisión de Gonzalo al ADR 0147, 2026-11-15).
   regulares <- which(casos$motivo == "regular")
   lima <- regulares[casos$distrito[regulares] %in% names(TC_LIMA)]
   cusco <- regulares[casos$distrito[regulares] %in% names(TC_CUSCO) & casos$lugar_nac[regulares] == "urbano"]
@@ -257,7 +259,7 @@ tc_oraculo <- function(casos, canon) {
   edad <- suppressWarnings(as.numeric(casos$edad))
   fuera <- is.finite(edad) & (edad < 18 | edad > 25)
   sin_edad <- !is.finite(edad)
-  cuenta <- !fuera
+  cuenta <- !fuera & !sin_edad
   unidad_de <- c(stats::setNames(names(TC_LIMA), names(TC_LIMA)), stats::setNames(rep("cusco", 4), names(TC_CUSCO)))
   unidad <- unname(unidad_de[casos$distrito])
   cod <- list(sexo = sexo, condicion = norm(casos$condicion), lugar_nacimiento = norm(casos$lugar_nac))
@@ -280,6 +282,8 @@ tc_oraculo <- function(casos, canon) {
       is.na(cod[[k]]) | !cod[[k]] %in% niveles
     }))
     list(id = u$id, tipo = u$tipo, meta = as.integer(u$n), efectivas = as.integer(sum(en_u)),
+         falta = as.integer(sum(vapply(celdas, function(c) c$falta, 0L))),
+         sin_edad = as.integer(sum(sin_edad & !is.na(unidad) & unidad == u$id)),
          sin_celda = as.integer(sum(sin_celda)), celdas = celdas,
          celdas_sobre_meta = as.integer(sum(vapply(celdas, function(c) c$efectivas > c$meta, TRUE))),
          celdas_bajo_meta = as.integer(sum(vapply(celdas, function(c) c$efectivas < c$meta, TRUE))))
@@ -317,17 +321,23 @@ tc_oraculo <- function(casos, canon) {
     list(codigo = cp, efectivas = as.integer(ef), estado = if (ef > 10) "excede" else if (ef == 10) "en_tope" else "disponible")
   })
   list(
-    grano = "encuesta efectiva dentro del filtro de edad, por unidad de cuota (zona en Lima, sede en Cusco), celda y ficha",
+    grano = "encuesta efectiva con edad legible y dentro del filtro de edad, por unidad de cuota (zona en Lima, sede en Cusco), celda y ficha",
     filas = nrow(casos),
     por_motivo = as.list(table(casos$.motivo_simulado)),
     total = list(meta = as.integer(sum(vapply(unidades, function(u) u$meta, 0L))),
-                 efectivas = as.integer(sum(vapply(unidades, function(u) u$efectivas, 0L)))),
+                 efectivas = as.integer(sum(vapply(unidades, function(u) u$efectivas, 0L))),
+                 falta = as.integer(sum(vapply(unidades, function(u) u$falta, 0L)))),
     unidades = unname(unidades),
     sin_zona = as.integer(sum(cuenta & is.na(unidad))),
     sin_celda = as.integer(sum(vapply(unidades, function(u) u$sin_celda, 0L))),
     sin_celda_por_dimension = sin_celda_dim,
     fuera_del_filtro = list(n = as.integer(sum(fuera)), sin_edad = as.integer(sum(sin_edad))),
-    avance_general = list(validas = as.integer(sum(cuenta)), no_validas = as.integer(sum(fuera))),
+    # Clave hermana: las sin edad no cuentan y se avisan por unidad.
+    sin_edad = list(n = as.integer(sum(sin_edad)),
+                    por_unidad = lapply(names(unidades), function(id) list(id = id, n = unidades[[id]]$sin_edad))),
+    # El mismo número en el avance y en el resumen de ruta (Modelo): una sola máscara de válidas.
+    avance_general = list(validas = as.integer(sum(cuenta)), no_validas = as.integer(sum(fuera | sin_edad)),
+                          report_scope = list("advance_summary", "route_summary")),
     fichas = list(total = length(fichas), completas = as.integer(sum(estados == "completa")),
                   en_curso = as.integer(sum(estados == "en_curso")), sin_iniciar = as.integer(sum(estados == "sin_iniciar")),
                   con_excedente = lapply(Filter(function(f) f$excedente > 0, fichas), function(f) list(id = f$id, excedente = f$excedente)),

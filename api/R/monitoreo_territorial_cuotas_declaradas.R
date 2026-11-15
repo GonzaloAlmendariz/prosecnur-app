@@ -13,7 +13,8 @@
 #     zona o la sede que lleva la cuota) y por celda (combinación de niveles de las dimensiones que la rigen);
 #   - `meta` de una celda: su cuota del envío; `efectivas`: encuestas de la unidad cuya combinación de códigos es
 #     la de la celda; `falta = max(0, meta - efectivas)`, sin compensar entre celdas (ADR 0079);
-#   - el caso fuera del filtro de edad no cuenta en ninguna celda ni en las efectivas de la unidad (§10);
+#   - el caso fuera del filtro de edad no cuenta en ninguna celda ni en las efectivas de la unidad (§10), y el caso sin
+#     edad legible tampoco mientras no se corrija (precisión de Gonzalo); `sin_edad` lo cuenta por unidad;
 #   - una dimensión sin columna da `efectivas = NA` y `estado_cuota = "sin_variable"` (§9), nunca 0.
 # Cruce por código, nunca por rótulo (§9): la edad contra `min`/`max` del nivel; una categórica comparando el
 # valor (sin espacios ni mayúsculas) con el `codigo`. Una base con etiquetas en lugar de códigos se avisa.
@@ -285,6 +286,7 @@ monitoreo_territorial_cuotas_tablero <- function(context, audit, data = data.fra
     ambitos = if (length(sede)) .mtcd_ambitos(sede[[1]]$ambitos, exigidas) else list(),
     sin_celda = as.integer(sum(sc$mascara)),
     sin_celda_por_dimension = sc$por_dimension,
+    sin_edad = as.integer(sum(cs$sin_edad & cs$unidad %in% i)),
     personas = lapply(suyas, function(a) {
       cod <- toupper(trimws(.monitoreo_scalar(a$codigo, "")))
       parte <- suppressWarnings(as.integer(.monitoreo_scalar(a$parte, NA)))
@@ -387,7 +389,7 @@ monitoreo_territorial_cuotas_tablero <- function(context, audit, data = data.fra
 #' @param canon `hojas_ruta_cuotas_canonicas(envio)` con `declarado = TRUE`.
 #' @param mapeo el mapeo de la fase (`monitoreo_territorial_dimensiones`): `{<clave>: <columna>, _ficha, _centro_poblado}`.
 #' @return list(kind, schema, declarado, dimensiones, mapeo, filtro_edad, unidades, zonas, fichas, topes, total,
-#'   sin_zona, sin_celda, sin_celda_por_dimension, fuera_del_filtro, avisos).
+#'   sin_zona, sin_celda, sin_celda_por_dimension, fuera_del_filtro, sin_edad, avisos).
 #' @keywords internal
 monitoreo_territorial_avance_cuotas_declaradas <- function(canon, audit, data = data.frame(), tcfg = list(), mapeo = list(),
                                                           asignacion = list(), sin_nombres = FALSE) {
@@ -414,8 +416,14 @@ monitoreo_territorial_avance_cuotas_declaradas <- function(canon, audit, data = 
       "El estudio filtra por edad y la base no trae la edad: ninguna encuesta se puede descartar por estar fuera del filtro.")
   }
   fuera_del_filtro <- monitoreo_territorial_filtro_edad_resumen(cs, fe)
+  ids_u <- vapply(canon$unidades, function(u) as.character(u$id), "")
+  sin_edad <- monitoreo_territorial_sin_edad_resumen(
+    cs, fe, if (cs$n) ids_u[cs$unidad] else character(0),
+    nombres = stats::setNames(vapply(canon$unidades, function(u) as.character(u$nombre %||% u$id), ""), ids_u),
+    tipo = stats::setNames(vapply(canon$unidades, function(u) as.character(u$tipo %||% "zona"), ""), ids_u))
   if (!is.null(fe) && fuera_del_filtro$sin_edad > 0L && .mtcd_edad_disponible(audit, data, tcfg)) {
-    avisos[[length(avisos) + 1L]] <- .mtcd_aviso("W_MONITOREO_CUOTA_FILTRO_EDAD_SIN_DATO", fuera_del_filtro$aviso_sin_edad, n = fuera_del_filtro$sin_edad)
+    avisos[[length(avisos) + 1L]] <- .mtcd_aviso("W_MONITOREO_CUOTA_FILTRO_EDAD_SIN_DATO", fuera_del_filtro$aviso_sin_edad,
+                                                 n = fuera_del_filtro$sin_edad, por_unidad = sin_edad$por_unidad)
   }
   sin_celda_dim <- list()
   for (u in unidades) for (k in names(u$sin_celda_por_dimension)) {
@@ -449,6 +457,7 @@ monitoreo_territorial_avance_cuotas_declaradas <- function(canon, audit, data = 
     sin_celda = as.integer(sum(vapply(unidades, function(u) u$sin_celda, 0L))),
     sin_celda_por_dimension = sin_celda_dim,
     fuera_del_filtro = fuera_del_filtro,
+    sin_edad = sin_edad,
     avisos = avisos
   )
 }

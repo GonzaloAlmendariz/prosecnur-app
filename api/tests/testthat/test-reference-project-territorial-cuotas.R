@@ -26,13 +26,13 @@
 }
 
 # El reporte territorial del avance tal como lo arma el router (`.monitoreo_territorial_context` + motor).
-.tcr_reporte <- function(sid) {
+.tcr_reporte <- function(sid, report_scope = "advance_summary") {
   s <- session_get(sid)
   data <- s$monitoreo_snapshot$data
   cfg <- monitoreo_normalize_config(s$monitoreo_config, data)
   data <- .monitoreo_territorial_filter_data_for_phase(data, cfg, phase = "field")
   context <- .monitoreo_territorial_context(sid, cfg, phase = "field")
-  monitoreo_territorial_reportes(data, cfg, context, report_scope = "advance_summary")
+  monitoreo_territorial_reportes(data, cfg, context, report_scope = report_scope)
 }
 
 .tcr_celda <- function(celda) paste(sprintf("%s=%s", names(celda), unlist(celda)), collapse = ",")
@@ -117,6 +117,9 @@ test_that("tablero de cuotas declaradas: efectivas por unidad y celda, fichas, t
     expect_identical(u$meta, esperada$meta, info = esperada$id)
     expect_identical(u$efectivas, esperada$efectivas, info = esperada$id)
     expect_identical(u$sin_celda, esperada$sin_celda, info = esperada$id)
+    # Z23 f: lo que falta por unidad (celdas sin compensar) y las sin edad de la unidad.
+    expect_identical(u$falta, esperada$falta, info = esperada$id)
+    expect_identical(u$sin_edad, esperada$sin_edad, info = esperada$id)
     celdas <- stats::setNames(u$celdas, vapply(u$celdas, function(c) .tcr_celda(c$celda), ""))
     for (ce in esperada$celdas) {
       expect_identical(celdas[[ce$celda]]$efectivas, ce$efectivas, info = paste(esperada$id, ce$celda))
@@ -130,6 +133,12 @@ test_that("tablero de cuotas declaradas: efectivas por unidad y celda, fichas, t
   expect_identical(lapply(cu$sin_celda_por_dimension, as.integer), o$sin_celda_por_dimension)
   expect_identical(cu$fuera_del_filtro$n, o$fuera_del_filtro$n)
   expect_identical(cu$fuera_del_filtro$sin_edad, o$fuera_del_filtro$sin_edad)
+  # Z23 f: `sin_edad` es clave hermana de `fuera_del_filtro`, con su conteo por unidad (sólo las que tienen).
+  expect_identical(cu$sin_edad$n, o$sin_edad$n)
+  esperado <- Filter(function(x) x$n > 0L, o$sin_edad$por_unidad)
+  por_id <- function(xs) { v <- stats::setNames(vapply(xs, function(x) x$n, 0L), vapply(xs, function(x) x$id, "")); v[order(names(v))] }
+  expect_identical(por_id(cu$sin_edad$por_unidad), por_id(esperado))
+  expect_identical(cu$total$falta, o$total$falta)
   # Fichas: completas, en curso, sin iniciar y la del excedente.
   expect_identical(c(cu$fichas$total, cu$fichas$completas, cu$fichas$en_curso, cu$fichas$sin_iniciar),
                    c(o$fichas$total, o$fichas$completas, o$fichas$en_curso, o$fichas$sin_iniciar))
@@ -158,10 +167,79 @@ test_that("avance general con el filtro de edad del envío: mismas efectivas y m
   r <- .tcr_reporte(sid)
   expect_identical(r$advance$fuera_del_filtro$n, o$fuera_del_filtro$n)
   expect_identical(r$advance$fuera_del_filtro$sin_edad, o$fuera_del_filtro$sin_edad)
+  expect_identical(r$advance$sin_edad$n, o$sin_edad$n)
   expect_identical(as.integer(r$advance$validas), o$avance_general$validas)
+  expect_identical(as.integer(r$advance$no_validas), o$avance_general$no_validas)
   for (u in o$unidades[vapply(o$unidades, function(u) identical(u$tipo, "zona"), TRUE)]) {
     d <- Filter(function(x) identical(as.character(x$ubigeo), u$id), r$advance$district_progress)
     expect_length(d, 1L)
     expect_identical(as.integer(d[[1]]$validas), u$efectivas, info = u$id)
   }
+})
+
+test_that("Z23 a y f: el resumen de ruta (Modelo) y el avance publican las mismas válidas, con el mismo oráculo", {
+  m <- .tcr_manifest()
+  o <- m$oraculo
+  expect_true(all(c("advance_summary", "route_summary") %in% unlist(o$avance_general$report_scope)))
+  sid <- .tcr_abrir()
+  for (scope in unlist(o$avance_general$report_scope)) {
+    r <- .tcr_reporte(sid, scope)
+    expect_identical(as.integer(r$kpis$validas), o$avance_general$validas, info = scope)
+    expect_identical(as.integer(r$advance$validas), o$avance_general$validas, info = scope)
+  }
+})
+
+test_that("Z23 b: con envío por cuotas la cabecera cuenta la suma de las unidades y un solo Faltan, el de las celdas", {
+  m <- .tcr_manifest()
+  o <- m$oraculo
+  sid <- .tcr_abrir()
+  r <- .tcr_reporte(sid)
+  cab <- r$advance$cuotas_cabecera
+  expect_identical(cab$meta, o$total$meta)
+  expect_identical(cab$cuentan_para_la_meta, o$total$efectivas)
+  expect_identical(cab$sin_cuota, o$sin_zona)
+  expect_identical(cab$faltan, o$total$falta)
+  expect_identical(cab$faltan, sum(vapply(o$unidades, function(u) u$falta, 0L)))
+  # Un solo "Faltan": la brecha del avance es la de las celdas, no meta menos válidas.
+  expect_identical(as.integer(r$advance$brecha), o$total$falta)
+  expect_false(identical(as.integer(r$advance$brecha), as.integer(cab$meta - r$advance$validas)))
+  expect_identical(cab$cuentan_para_la_meta + cab$sin_cuota, as.integer(r$advance$validas))
+})
+
+test_that("Z23 c y d: el caso de 17 años con filtro 18 a 25 es fuera del filtro (manda el filtro), con estado propio", {
+  m <- .tcr_manifest()
+  sid <- .tcr_abrir()
+  data <- session_get(sid)$monitoreo_snapshot$data
+  expect_true(17 %in% suppressWarnings(as.numeric(data$edad)))
+  r <- .tcr_reporte(sid, "validation_summary")
+  audit <- do.call(rbind, lapply(r$response_audit, function(x) data.frame(
+    edad = suppressWarnings(as.numeric(x$age)), estado = x$validation_status, avance = x$advance_status,
+    issues = x$issues %||% "", stringsAsFactors = FALSE)))
+  menor <- audit[audit$edad %in% 17, , drop = FALSE]
+  expect_identical(nrow(menor), 1L)
+  expect_identical(menor$estado, "no_elegible")
+  expect_identical(menor$avance, "no_elegible")
+  expect_match(menor$issues, "fuera_filtro_edad")
+  expect_false(grepl("menor_edad", menor$issues))
+  expect_identical(monitoreo_territorial_validas_rotulo("no_elegible"), "Fuera del filtro de edad (no elegible)")
+  # Ningún caso fuera del filtro queda como rechazo ni como "no defendible".
+  fuera <- is.finite(audit$edad) & (audit$edad < 18 | audit$edad > 25)
+  expect_identical(sum(fuera), m$oraculo$fuera_del_filtro$n)
+  expect_true(all(audit$estado[fuera] == "no_elegible"))
+  # Las sin edad: estado propio, no cuentan.
+  sin <- audit[is.na(audit$edad), , drop = FALSE]
+  expect_identical(nrow(sin), m$oraculo$sin_edad$n)
+  expect_true(all(sin$estado == "sin_edad"))
+  expect_match(r$advance$fuera_del_filtro$message %||% "", "ni en su zona")
+})
+
+test_that("Z23 a: los puntos GPS en caché marcan como válidos los mismos casos que el avance", {
+  m <- .tcr_manifest()
+  sid <- .tcr_abrir()
+  s <- session_get(sid)
+  cfg <- monitoreo_normalize_config(s$monitoreo_config, s$monitoreo_snapshot$data)
+  data <- .monitoreo_territorial_filter_data_for_phase(s$monitoreo_snapshot$data, cfg, phase = "field")
+  context <- .monitoreo_territorial_context(sid, cfg, phase = "field")
+  gps <- .monitoreo_territorial_gps_entry(data, cfg, context, "ruta", "gps", phase = "field")
+  expect_identical(as.integer(sum(gps$geo_results$advance_valid)), m$oraculo$avance_general$validas)
 })

@@ -6,20 +6,20 @@
 # el tablero de cuotas (Faltante) y el avance general no: Resumen decía "225 / 200" y Faltante "35 de 200" para
 # la misma zona (checklist de zonas, Z21).
 #
-# Dónde se aplica: el motor (`monitoreo_territorial_reportes`, monitoreo_engine.R) llama una vez a
-# `monitoreo_territorial_filtro_edad_aplicar()` sobre el audit recién armado. Igual que el menor de edad, el caso
-# fuera del filtro deja de ser efectiva para el avance (`advance_valid = FALSE`, incidencia `fuera_filtro_edad`)
-# y queda marcado en la columna `fuera_filtro_edad`; así lo leen igual la cabecera, los distritos, el ritmo
-# diario, el equipo, la hoja del cliente, el PDF y el tablero de cuotas, que lee la marca con
-# `monitoreo_territorial_filtro_edad_casos()`.
+# Dónde se aplica: la máscara única de válidas (monitoreo_territorial_mascara_validas.R) marca cada caso en las tres
+# rutas (avance, resumen de ruta y puntos GPS). El caso fuera del filtro queda con estado propio `no_elegible`
+# ("Fuera del filtro de edad (no elegible)"), no como rechazo ni como "no defendible"; la columna `fuera_filtro_edad`
+# lo marca. El caso sin edad legible queda con estado `sin_edad` y la columna `sin_edad_filtro`.
 #
 # Base, grano y denominador:
 #   - grano: la encuesta del audit territorial (antes de quitar las anuladas; el conteo publicado es sin anuladas);
-#   - `fuera_del_filtro$n`: encuestas que pasaban el criterio de efectiva y cuya edad queda fuera del rango; es
-#     un subconjunto de `no_validas`, como el menor de edad;
-#   - `fuera_del_filtro$sin_edad`: efectivas sin edad legible. Cuentan en su zona (sin edad no se puede decir que
-#     estén fuera) y se avisan con su conteo, nunca se descartan en silencio.
-# Envío heredado o sin `filtro_edad`: nada cambia (la función devuelve el audit intacto).
+#   - `fuera_del_filtro$n`: encuestas que pasaban el criterio de efectiva y cuya edad queda fuera del rango;
+#   - `sin_edad$n` (clave hermana de `fuera_del_filtro`): efectivas sin edad legible. Precisión de Gonzalo
+#     (2026-11-15): no cuentan en su zona mientras no tengan edad y se avisan con su conteo por unidad (zona o sede);
+#     entran cuando se corrige la edad. Si la base no trae ninguna columna de edad, el filtro no se aplica y cuentan
+#     (el tablero lo avisa con W_MONITOREO_CUOTA_FILTRO_SIN_EDAD).
+#   - `fuera_del_filtro$sin_edad` se conserva con el mismo número que `sin_edad$n` para el lector anterior.
+# Envío heredado o sin `filtro_edad`: nada cambia.
 
 #' El filtro de edad del envío del contexto territorial, o NULL.
 #' @param context el contexto del router (`cuotas_canonicas`) o el contexto canónico (`canonico`).
@@ -54,8 +54,9 @@ monitoreo_territorial_filtro_edad_mascara <- function(edad, filtro_edad) {
 
 #' Por caso: efectiva antes del filtro, fuera del filtro, sin edad y si cuenta en su zona.
 #'
-#' Lee el audit tal como llegue: si el motor ya aplicó el filtro (columna `fuera_filtro_edad`), la marca manda y la
-#' efectiva antes del filtro se reconstruye; si no (fixtures, cortes anteriores), se calcula con la edad.
+#' Lee el audit tal como llegue: si la máscara única ya lo marcó (columnas `fuera_filtro_edad` y `sin_edad_filtro`),
+#' las marcas mandan y la efectiva antes del filtro se reconstruye; si no (fixtures, cortes anteriores), se calcula
+#' con la edad.
 #' @param audit el audit territorial.
 #' @param filtro_edad list(min, max) o NULL.
 #' @return list(efectiva, fuera, sin_edad, cuenta, observacion).
@@ -64,34 +65,19 @@ monitoreo_territorial_filtro_edad_casos <- function(audit, filtro_edad) {
   n <- if (is.data.frame(audit)) nrow(audit) else 0L
   m <- .monitoreo_territorial_mascaras_efectivas(audit)
   if (!n) return(list(efectiva = logical(0), fuera = logical(0), sin_edad = logical(0), cuenta = logical(0), observacion = logical(0)))
-  marcada <- if ("fuera_filtro_edad" %in% names(audit)) audit$fuera_filtro_edad %in% TRUE else rep(FALSE, n)
-  efectiva <- m$efectiva | marcada
-  f <- monitoreo_territorial_filtro_edad_mascara(audit$age %||% rep(NA_real_, n), filtro_edad)
-  fuera <- efectiva & (marcada | f$fuera)
-  list(efectiva = efectiva, fuera = fuera, sin_edad = efectiva & !fuera & f$sin_edad,
-       cuenta = efectiva & !fuera, observacion = m$observacion & !fuera)
-}
-
-#' Aplica el filtro de edad del envío al audit territorial (lo llama el motor en una línea).
-#' @param audit el audit recién armado (`advance_valid`, `age`, estados e `issues`).
-#' @param context el contexto territorial.
-#' @return el audit; con filtro, la columna `fuera_filtro_edad` y los casos fuera del filtro sin contar.
-#' @keywords internal
-monitoreo_territorial_filtro_edad_aplicar <- function(audit, context) {
-  fe <- monitoreo_territorial_filtro_edad_de(context)
-  if (is.null(fe) || !is.data.frame(audit) || !nrow(audit) || !"advance_valid" %in% names(audit)) return(audit)
-  fuera <- (audit$advance_valid %in% TRUE) & monitoreo_territorial_filtro_edad_mascara(audit$age, fe)$fuera
-  audit$fuera_filtro_edad <- fuera
-  if (!any(fuera)) return(audit)
-  audit$advance_valid[fuera] <- FALSE
-  if ("advance_status" %in% names(audit)) audit$advance_status[fuera] <- "no_defendible"
-  if ("validation_status" %in% names(audit)) audit$validation_status[fuera] <- "no_defendible"
-  if ("observation_status" %in% names(audit)) audit$observation_status[fuera] <- "no_valida"
-  if ("issues" %in% names(audit)) {
-    previas <- as.character(audit$issues[fuera]); previas[is.na(previas)] <- ""
-    audit$issues[fuera] <- ifelse(nzchar(previas), paste(previas, "fuera_filtro_edad", sep = ";"), "fuera_filtro_edad")
+  fe <- .mtfe_normalizar(filtro_edad)
+  marcada_fuera <- if ("fuera_filtro_edad" %in% names(audit)) audit$fuera_filtro_edad %in% TRUE else rep(FALSE, n)
+  marcada_sin <- if ("sin_edad_filtro" %in% names(audit)) audit$sin_edad_filtro %in% TRUE else rep(FALSE, n)
+  efectiva <- m$efectiva | marcada_fuera | marcada_sin
+  if (is.null(fe)) {
+    return(list(efectiva = efectiva, fuera = rep(FALSE, n), sin_edad = rep(FALSE, n), cuenta = efectiva, observacion = m$observacion))
   }
-  audit
+  f <- monitoreo_territorial_filtro_edad_mascara(audit$age %||% rep(NA_real_, n), fe)
+  marcado <- "fuera_filtro_edad" %in% names(audit)
+  fuera <- efectiva & (marcada_fuera | (!marcado & f$fuera))
+  sin_edad <- efectiva & !fuera & (marcada_sin | (!marcado & f$sin_edad))
+  list(efectiva = efectiva, fuera = fuera, sin_edad = sin_edad,
+       cuenta = efectiva & !fuera & !sin_edad, observacion = m$observacion & !fuera & !sin_edad)
 }
 
 .mtfe_rango <- function(fe) {
@@ -103,7 +89,7 @@ monitoreo_territorial_filtro_edad_aplicar <- function(audit, context) {
 #' Conteo publicado del filtro de edad (el mismo para el avance general y el tablero de cuotas).
 #' @param casos `monitoreo_territorial_filtro_edad_casos()`.
 #' @param filtro_edad list(min, max) o NULL.
-#' @return list(n, sin_edad, min, max, message, aviso_sin_edad).
+#' @return list(n, sin_edad, min, max, rotulo, message, aviso_sin_edad).
 #' @keywords internal
 monitoreo_territorial_filtro_edad_resumen <- function(casos, filtro_edad) {
   fe <- .mtfe_normalizar(filtro_edad)
@@ -111,15 +97,47 @@ monitoreo_territorial_filtro_edad_resumen <- function(casos, filtro_edad) {
   sin_edad <- if (is.null(fe)) 0L else as.integer(sum(casos$sin_edad))
   list(
     n = n, sin_edad = sin_edad, min = fe$min %||% NA_integer_, max = fe$max %||% NA_integer_,
-    message = if (n > 0L) sprintf("%d %s fuera del filtro de edad: no %s en ninguna celda ni en su zona.",
-                                  n, if (n == 1L) "encuesta queda" else "encuestas quedan", if (n == 1L) "cuenta" else "cuentan") else "",
-    aviso_sin_edad = if (sin_edad > 0L) sprintf("%d %s sin edad: %s en su zona porque sin la edad no se puede aplicar el filtro %s.",
-                                                sin_edad, if (sin_edad == 1L) "encuesta efectiva" else "encuestas efectivas",
-                                                if (sin_edad == 1L) "cuenta" else "cuentan", .mtfe_rango(fe)) else ""
+    rotulo = MONITOREO_TERRITORIAL_ROTULO_NO_ELEGIBLE,
+    message = if (n > 0L) sprintf("%d %s fuera del filtro de edad (no %s): no %s en ninguna celda ni en su zona.",
+                                  n, if (n == 1L) "encuesta queda" else "encuestas quedan", if (n == 1L) "elegible" else "elegibles",
+                                  if (n == 1L) "cuenta" else "cuentan") else "",
+    aviso_sin_edad = .mtfe_aviso_sin_edad(sin_edad, fe)
   )
 }
 
-#' Publica `fuera_del_filtro` en el avance general y, por distrito, su conteo (lo llama el motor en una línea).
+.mtfe_aviso_sin_edad <- function(sin_edad, fe) {
+  if (is.null(fe) || sin_edad <= 0L) return("")
+  sprintf("%d %s sin edad: no %s en su zona hasta que se corrija la edad, porque sin ella no se puede aplicar el filtro %s.",
+          sin_edad, if (sin_edad == 1L) "encuesta efectiva" else "encuestas efectivas",
+          if (sin_edad == 1L) "cuenta" else "cuentan", .mtfe_rango(fe))
+}
+
+#' La clave hermana `sin_edad`: conteo total y por unidad (zona o sede), para que el equipo corrija la edad.
+#' @param casos `monitoreo_territorial_filtro_edad_casos()`.
+#' @param filtro_edad list(min, max) o NULL.
+#' @param unidad id de la unidad de cada caso (NA o "" = sin unidad).
+#' @param nombres nombre de cada unidad, nombrado por id.
+#' @param tipo "zona" o "sede" por id (opcional).
+#' @return list(n, rotulo, message, por_unidad = [{id, nombre, tipo, n}]) o NULL sin filtro.
+#' @keywords internal
+monitoreo_territorial_sin_edad_resumen <- function(casos, filtro_edad, unidad, nombres = character(0), tipo = character(0)) {
+  fe <- .mtfe_normalizar(filtro_edad)
+  if (is.null(fe)) return(NULL)
+  unidad <- as.character(unidad); unidad[is.na(unidad)] <- ""
+  sin <- casos$sin_edad %in% TRUE
+  ids <- sort(unique(unidad[sin]))
+  por_unidad <- lapply(ids, function(id) {
+    nombre <- if (nzchar(id) && id %in% names(nombres) && nzchar(nombres[[id]])) unname(nombres[[id]]) else if (nzchar(id)) id else "Sin zona"
+    list(id = if (nzchar(id)) id else NA_character_, nombre = nombre,
+         tipo = if (nzchar(id) && id %in% names(tipo)) unname(tipo[[id]]) else if (nzchar(id)) "zona" else "sin_zona",
+         n = as.integer(sum(sin & unidad == id)))
+  })
+  n <- as.integer(sum(sin))
+  list(n = n, rotulo = MONITOREO_TERRITORIAL_ROTULO_SIN_EDAD, message = .mtfe_aviso_sin_edad(n, fe), por_unidad = por_unidad)
+}
+
+#' Publica `fuera_del_filtro` y `sin_edad` en el avance general y, por distrito, sus conteos (lo llama el motor en
+#' una línea).
 #' @param advance el avance (`advance` o la lista `district_progress`).
 #' @param audit el audit sin anuladas.
 #' @param context el contexto territorial.
@@ -135,10 +153,16 @@ monitoreo_territorial_filtro_edad_publicar <- function(advance, audit, context) 
     if (!is.list(d)) return(d)
     u <- trimws(as.character(d$ubigeo %||% ""))
     d$fuera_del_filtro <- as.integer(sum(casos$fuera & ubigeo == u))
+    d$sin_edad <- as.integer(sum(casos$sin_edad & ubigeo == u))
     d
   }
   if (is.null(names(advance))) return(lapply(advance, por_distrito))
   advance$fuera_del_filtro <- monitoreo_territorial_filtro_edad_resumen(casos, fe)
+  nombres <- if (is.list(advance$district_progress)) {
+    stats::setNames(vapply(advance$district_progress, function(d) .monitoreo_scalar(d$distrito, ""), ""),
+                    vapply(advance$district_progress, function(d) .monitoreo_scalar(d$ubigeo, ""), ""))
+  } else character(0)
+  advance$sin_edad <- monitoreo_territorial_sin_edad_resumen(casos, fe, ubigeo, nombres)
   if (is.list(advance$district_progress)) advance$district_progress <- lapply(advance$district_progress, por_distrito)
   advance
 }

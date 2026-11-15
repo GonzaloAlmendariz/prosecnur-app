@@ -38,7 +38,7 @@
 # es alfabética y estas definiciones quedan disponibles igual que antes.
 
 .monitoreo_territorial_map_cache_schema <- "monitoreo_territorial_map_cache_v1"
-.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v6_effective_gps_cross_status"
+.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v7_mascara_validas_ump_reportada"
 .monitoreo_territorial_map_cache_layers <- c("route_geometry", "gps_points")
 
 .monitoreo_territorial_map_cache_empty <- function() {
@@ -258,9 +258,6 @@
   geo$age <- suppressWarnings(as.numeric(.monitoreo_territorial_source_value(data, tcfg$age_var)))
   geo$sex <- .monitoreo_territorial_source_value(data, tcfg$sex_var)
   effective_mask <- .monitoreo_territorial_effective_mask(data, tcfg, consent_yes)
-  geo$advance_valid <- effective_mask %in% TRUE
-  geo$validation_status <- ifelse(geo$advance_valid, "validada", "no_defendible")
-  geo$observation_status <- ifelse(geo$advance_valid & geo$geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps"), "en_observacion", ifelse(geo$advance_valid, "sin_observacion", "no_valida"))
   submission_time_pick <- .monitoreo_territorial_submission_time_values(data, tcfg)
   submission_time <- submission_time_pick$values
   date_values <- .monitoreo_parse_time_vec(submission_time)
@@ -270,9 +267,10 @@
   geo$submission_hour <- .monitoreo_format_time_label_vec(date_values, submission_time)
   geo$submission_datetime <- .monitoreo_format_datetime_label_vec(date_values, submission_time)
   ump_raw <- .monitoreo_territorial_source_value(data, tcfg$ump_var, "", ref = tcfg$variable_refs$ump %||% NULL)
+  operational_blocks <- .monitoreo_territorial_block_goal_df(context, include_replacements = TRUE)
   declared_ump_match <- .monitoreo_territorial_declared_ump_matches(
     ump_raw,
-    .monitoreo_territorial_block_goal_df(context, include_replacements = TRUE),
+    operational_blocks,
     ubigeo = geo$ubigeo,
     distrito = geo$distrito,
     reconciliations = tcfg$ump_reconciliation %||% list(),
@@ -283,6 +281,20 @@
   for (col in names(declared_ump_match)) {
     if (length(declared_ump_match[[col]]) == n) geo[[col]] <- declared_ump_match[[col]]
   }
+  # Z23 a: los puntos cuentan como válidos con la misma regla que el avance (efectiva, cruce con la ruta y la
+  # máscara única de válidas), no sólo con la efectiva de la plataforma.
+  route_required <- .monitoreo_territorial_advance_requires_ump(data, tcfg, ump_raw, operational_blocks)
+  route_ok <- if (isTRUE(route_required)) {
+    declared_ump_match$advance_block_match %in% TRUE & nzchar(trimws(as.character(declared_ump_match$advance_block_id %||% "")))
+  } else {
+    rep(TRUE, n)
+  }
+  geo$advance_valid <- (effective_mask %in% TRUE) & route_ok
+  geo$validation_status <- ifelse(geo$advance_valid, "validada", "no_defendible")
+  geo$observation_status <- ifelse(geo$advance_valid & geo$geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps"), "en_observacion", ifelse(geo$advance_valid, "sin_observacion", "no_valida"))
+  geo <- monitoreo_territorial_validas_aplicar(geo, data, tcfg, context)
+  # ADR 0149 §8: el GPS de la jornada se agrupa por la UMP reportada y señala la que no calza.
+  geo <- monitoreo_territorial_gps_jornada_marcar(geo, operational_blocks)
   point_cols <- intersect(c(
     "response_id", "submitted_by", "submission_time_source", "submission_date_iso",
     "submission_date", "submission_hour", "submission_datetime", "ubigeo", "distrito",
@@ -301,6 +313,7 @@
     "advance_block_ump", "advance_block_ubigeo", "advance_block_distrito",
     "advance_block_zona", "advance_block_manzana", "advance_block_type",
     "advance_block_match", "advance_block_match_status", "advance_block_match_source", "advance_block_reconciliation_scope", "advance_valid",
+    "fuera_filtro_edad", "sin_edad_filtro", "ump_reportada", "ump_reportada_titular", "recorrido_grupo", "ump_no_calza", "ump_no_calza_motivo",
     "observation_status", "validation_status"
   ), names(geo))
   list(

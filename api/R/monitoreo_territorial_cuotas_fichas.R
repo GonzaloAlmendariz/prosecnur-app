@@ -46,6 +46,14 @@
        mascara = casa)
 }
 
+# Quién llegó a una ficha: código y encuestas que cuentan, de más a menos (sin código, "").
+.mtcf_personas <- function(cs, en_f) {
+  if (!any(en_f)) return(list())
+  t <- sort(table(cs$codigo[en_f]), decreasing = TRUE)
+  # Por posición: un código vacío ("") no se puede pedir por nombre.
+  lapply(seq_along(t), function(i) list(codigo = names(t)[[i]], encuestas = as.integer(t[[i]])))
+}
+
 #' Avance por ficha (ADR 0147 §6). Puro.
 #' @return list(resumen = NULL si el envío no trae fichas, o `{disponible, columna, items, total, completas,
 #'   en_curso, sin_iniciar, sin_ficha}`; avisos; ficha_de = número de ficha por caso o NULL).
@@ -70,11 +78,15 @@ monitoreo_territorial_cuotas_fichas <- function(canon, lect, cs, audit, data, ma
     avance <- .mtcd_suma(metas, "cuenta")
     completa <- if (!disponible || anyNA(vapply(metas, function(m) m$completa, NA))) NA else length(metas) > 0L && all(vapply(metas, function(m) m$completa, TRUE))
     id <- collection_territorial_ficha_id(ump)
+    personas <- if (disponible) .mtcf_personas(cs, en_f) else list()
     list(
       id = id, ump = ump, sede = f$sede %||% NA_character_, zona_o_area = as.character(f$zona_o_area %||% ""),
       estrato = f$estrato %||% list(), estrato_rotulo = collection_territorial_cuotas_rotulo(f$estrato %||% list(), canon$dimensiones),
       rango_encuestas = f$rango_encuestas, area_asignada = f$area_asignada %||% list(), tope_por_punto = f$tope_por_punto,
       encuestador = codigo_de[[id]] %||% "",
+      # ADR 0149 §6: una ficha es de un solo encuestador; quienes llegaron se publican y la segunda persona se avisa.
+      llegaron = personas,
+      varias_personas = length(personas) > 1L,
       metas = metas, meta = meta, avance = avance,
       excedente = .mtcd_suma(metas, "excedente"), falta = .mtcd_suma(metas, "falta"),
       efectivas = if (disponible) as.integer(sum(en_f)) else NA_integer_,
@@ -101,6 +113,14 @@ monitoreo_territorial_cuotas_fichas <- function(canon, lect, cs, audit, data, ma
                 paste(sprintf("\"%s\": %d", names(vals), as.integer(vals)), collapse = ", ")),
         n = sin_ficha)
     }
+  }
+  varias <- Filter(function(x) isTRUE(x$varias_personas), items)
+  if (length(varias)) {
+    avisos[[length(avisos) + 1L]] <- .mtcd_aviso("W_MONITOREO_CUOTA_FICHA_VARIAS_PERSONAS",
+      sprintf("%d %s de más de un encuestador (%s): una ficha es el recorrido de una sola persona.",
+              length(varias), if (length(varias) == 1L) "ficha trae encuestas" else "fichas traen encuestas",
+              paste(vapply(utils::head(varias, 5L), function(x) sprintf("%s: %s", x$id, paste(vapply(x$llegaron, function(p) p$codigo, ""), collapse = ", ")), ""), collapse = "; ")),
+      n = length(varias), fichas = lapply(varias, function(x) x$id))
   }
   estados <- vapply(items, function(x) x$estado, "")
   list(
