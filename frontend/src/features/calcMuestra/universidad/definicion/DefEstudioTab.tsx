@@ -22,6 +22,8 @@ import { universityFrameSourceBindings } from "../shared/categorias";
 import { classroomM1RowsForState, frameAuditNumber } from "../shared/frame";
 import type { MuestraFlowNodeKey } from "../ui";
 import { universitySectionStates } from "../universidadTabs";
+import { useMotorStore } from "../../store";
+import { estadosDelRecorrido, marcoDesactualizadoDelWorkspace } from "./recorridoEstado";
 import "../../didactica/didactica.css";
 import "./definicion.css";
 import "./recorridoEstudio.css";
@@ -138,6 +140,12 @@ export function DefEstudioTab({
   const muestra = safeNumber(totalComp.resultado?.n_objetivo, 0);
   const titulares = classroomM1RowsForState(aulasState).length;
   const estadosSeccion = universitySectionStates({ estudio, workspace, aulasState });
+  // Marco se gradúa con la misma señal con que Selección pide reconstruirlo.
+  const opcionalesActivos = useMotorStore((s) => s.decisiones.opcionalesActivos);
+  const estadosRecorrido = estadosDelRecorrido(
+    estadosSeccion,
+    marcoDesactualizadoDelWorkspace(frame, workspace, opcionalesActivos),
+  );
   const hayArchivo = universityFrameSourceBindings(workspace.source_bindings)
     .some((binding) => Boolean(binding.file_id));
   const conCifras = filasLeidas > 0 || poblacion > 0 || muestra > 0 || titulares > 0;
@@ -224,7 +232,7 @@ export function DefEstudioTab({
         </Panel>
       </div>
       <MapaDelRecorrido cajas={cajas} conCifras={conCifras} />
-      <RecorridoEstudioPanel estados={estadosSeccion} onNavigate={onNavigate} />
+      <RecorridoEstudioPanel estados={estadosRecorrido} onNavigate={onNavigate} />
       <EjemploTrabajado />
       <RespaldoMetodologico paso="definicion" />
     </div>

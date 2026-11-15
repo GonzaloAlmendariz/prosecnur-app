@@ -140,11 +140,14 @@
 
 
 /* --- Mapa del recorrido: cinco cajas, la de Entrega destacada --------------- */
+/* Entre cajas, una flecha en el canal: el canal es más ancho que el gap de
+   filas para que la flecha respire sin tocar los bordes. */
 .cmv2-recorrido-flujo {
+  --cmv2-recorrido-canal: 28px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: var(--cmv2-space-2);
+  gap: var(--cmv2-space-2) var(--cmv2-recorrido-canal);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -154,10 +157,26 @@
   .cmv2-recorrido-flujo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* La caja que abre una fila no lleva flecha a su izquierda. */
+  .cmv2-recorrido-caja:nth-child(odd) > .cmv2-recorrido-flecha {
+    display: none;
+  }
+}
+
+.cmv2-recorrido-flecha {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--cmv2-recorrido-canal) / -2);
+  display: inline-flex;
+  transform: translate(-50%, -50%);
+  color: var(--pulso-text-soft);
+  pointer-events: none;
 }
 
 /* Cajas como teselas con relleno, sin borde propio: el panel es el marco. */
 .cmv2-recorrido-caja {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 3px;

@@ -1,14 +1,14 @@
 /**
  * Estudio (oleada 3b, 5.6): "Mapa del recorrido" en cinco cajas horizontales
- * (Base, Marco, Cálculo, Selección, Entrega) y "Recorrido del estudio" con el
- * estado de cada sección tal como lo calcula `universitySectionStates`. Sin
+ * (Base, Marco, Cálculo, Selección, Entrega) con una flecha entre cajas, y
+ * "Recorrido del estudio" con el estado de cada sección de `estadosDelRecorrido`. Sin
  * embudo de barras (D18): sus etapas cuentan filas, estudiantes, encuestas y
  * cursos-horario, y en una sola escala se leerían como una misma unidad.
  */
-import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
+import { ArrowRight } from "../../../../vendor/lucide-react";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { Panel } from "../../../../components/Panel";
-import type { GuideStatus } from "../../sharedCore";
+import type { EstadoRecorrido, SeccionRecorrido } from "./recorridoEstado";
 
 export type CajaRecorrido = {
   id: string;
@@ -34,7 +34,7 @@ export function MapaDelRecorrido({ cajas, conCifras }: { cajas: CajaRecorrido[];
         data-qa-geometry-group="calc-muestra/estudio-mapa"
         data-qa-geometry-contract="equal"
       >
-        {cajas.map((caja) => (
+        {cajas.map((caja, index) => (
           <li
             key={caja.id}
             className="cmv2-recorrido-caja"
@@ -42,6 +42,11 @@ export function MapaDelRecorrido({ cajas, conCifras }: { cajas: CajaRecorrido[];
             data-pendiente={caja.valor == null || undefined}
             data-qa-geometry-member
           >
+            {index > 0 ? (
+              <span className="cmv2-recorrido-flecha" aria-hidden="true">
+                <ArrowRight size={14} />
+              </span>
+            ) : null}
             <small>{caja.rotulo}</small>
             <strong>{caja.valor ?? "Pendiente"}</strong>
             <em>{caja.detalle}</em>
@@ -52,7 +57,7 @@ export function MapaDelRecorrido({ cajas, conCifras }: { cajas: CajaRecorrido[];
   );
 }
 
-const SECCIONES: Array<{ id: string; rotulo: string; decide: string }> = [
+const SECCIONES: Array<{ id: SeccionRecorrido; rotulo: string; decide: string }> = [
   { id: "definicion", rotulo: "Datos", decide: "Base, llaves y columnas" },
   { id: "marco", rotulo: "Marco", decide: "Quién es elegible y qué cursos-horario entran" },
   { id: "calculo", rotulo: "Cálculo", decide: "Meta, cuotas por facultad y cursos-horario requeridos" },
@@ -60,17 +65,12 @@ const SECCIONES: Array<{ id: string; rotulo: string; decide: string }> = [
   { id: "salidas", rotulo: "Entrega", decide: "Cierre, entregables y pase a Monitoreo" },
 ];
 
-const ESTADO: Record<GuideStatus, { tone: ChromeStatusTone; label: string }> = {
-  ready: { tone: "success", label: "Listo" },
-  working: { tone: "warn", label: "En curso" },
-  pending: { tone: "neutral", label: "Pendiente" },
-};
-
 export function RecorridoEstudioPanel({
   estados,
   onNavigate,
 }: {
-  estados: Record<string, GuideStatus>;
+  /** Chip de cada sección, de `estadosDelRecorrido`. */
+  estados: Record<SeccionRecorrido, EstadoRecorrido>;
   onNavigate?: (section: string, tab?: string) => void;
 }) {
   return (
@@ -79,14 +79,20 @@ export function RecorridoEstudioPanel({
       aria-labelledby="cmv2-recorrido-tabla-titulo"
       title={<span id="cmv2-recorrido-tabla-titulo">Recorrido del estudio</span>}
     >
-      <div className="cmv2-recorrido-tabla" role="table" aria-labelledby="cmv2-recorrido-tabla-titulo">
+      <div
+        className="cmv2-recorrido-tabla"
+        role="table"
+        aria-labelledby="cmv2-recorrido-tabla-titulo"
+        data-qa-geometry-group="calc-muestra/estudio-recorrido"
+        data-qa-geometry-contract="intrinsic"
+      >
         <div className="cmv2-recorrido-fila is-cabecera" role="row">
           <span role="columnheader">Sección</span>
           <span role="columnheader">Decisiones</span>
           <span role="columnheader">Estado</span>
         </div>
         {SECCIONES.map((seccion) => {
-          const estado = ESTADO[estados[seccion.id] ?? "pending"];
+          const estado = estados[seccion.id];
           return (
             <div key={seccion.id} className="cmv2-recorrido-fila" role="row">
               <span role="rowheader">
