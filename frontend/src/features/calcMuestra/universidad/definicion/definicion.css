@@ -938,14 +938,12 @@
    Reusa la tarjeta de emparejamiento de variables (.cmv2-defi-var-*): sólo
    añade lo propio del filtro —cabecera, orden, rejilla de campos y significado
    de la clase— para no duplicar el lenguaje visual de la pestaña. */
+/* Panel del kit (.pulso-panel) que pone borde, fondo y padding; aquí solo
+   el ritmo interno. */
 .cmv2-defi-filtros {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
-  padding: var(--pulso-space-4);
-  border: 1px solid var(--pulso-border-soft);
-  border-radius: var(--pulso-radius-lg);
-  background: var(--pulso-surface-2);
 }
 
 .cmv2-defi-filtros-head {

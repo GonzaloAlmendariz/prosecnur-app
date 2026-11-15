@@ -6,7 +6,7 @@
  * columna, quitar = borrar la entrada). Las tarjetas diferencian variables
  * categóricas (categorías reales del marco) de numéricas (rango) — §3.3.2.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Database, ListChecks } from "lucide-react";
 import { EmptyState } from "../../../../components/States";
 import type {
@@ -37,8 +37,10 @@ import {
 } from "./variableRoles";
 import { FiltrosCorteCard } from "./FiltrosCorteCard";
 import { AvisoModulo } from "../shared/AvisoModulo";
-import { universityOrphanMappings } from "../shared/mapeoEfectivo";
+import { planInventarioValores } from "../marco/inventarioUnicosModel";
 import { VariableMapCard } from "./VariableMapCard";
+import { usePerfilesDeBases } from "./usePerfilesDeBases";
+import { ROLES_DE_DOS_HOJAS, resumenesDesdePerfiles, variablesHuerfanas } from "./variablesPerfil";
 import "./definicion.css";
 import "./variablesGrilla.css";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -165,7 +167,17 @@ export function DefVariablesTab({
   // Columnas declaradas que el archivo actual ya no tiene: pasa al reemplazar
   // la base por una versión con otros encabezados, y hasta ahora no se decía
   // —la cuenta de confirmadas seguía en verde y el motor moría al construir—.
-  const huerfanas = universityOrphanMappings(workspace, aulasState);
+  // Un rol que puede vivir en las dos hojas (código único de curso-horario,
+  // condición del curso) solo se acusa si no está en ninguna.
+  const huerfanas = variablesHuerfanas(workspace, aulasState);
+  const rolesHuerfanos = new Set(huerfanas.map((h) => h.role));
+
+  // El mismo perfil del archivo que leen el Explorador y el Inventario: cubre
+  // las variables cuyas categorías o rango el marco no publica (Edad,
+  // Formación, Matriculados). Por estudiante cuando la hoja trae su código.
+  const planPerfil = useMemo(() => planInventarioValores(workspace), [workspace]);
+  const { perfiles, cargando: leyendoPerfil, error: errorPerfil } = usePerfilesDeBases(planPerfil, { top: 8, unidad: "estudiantes" });
+  const resumenes = resumenesDesdePerfiles(planPerfil, perfiles);
 
   function suggestionFor(role: string) {
     const baseVar = BASE_BY_ROLE.get(role);
@@ -258,6 +270,12 @@ export function DefVariablesTab({
         )}
 
 
+        {/* C1: las dos hojas son secciones independientes (contrato intrinsic). */}
+        <div
+          className="cmv2-defi-var-hojas"
+          data-qa-geometry-group="calc-muestra/variables-hojas"
+          data-qa-geometry-contract="intrinsic"
+        >
         {SECCIONES.map((seccion) => {
           const bases = UNIVERSITY_REQUIRED_VARIABLES.filter(
             (base) => universitySourceGroupForRole(base.source_role) === seccion.group,
@@ -272,21 +290,25 @@ export function DefVariablesTab({
               <div
                 className="cmv2-defi-var-grid cmv2-uni-stagger"
                 data-qa-geometry-group={`calc-variable-${seccion.id}`}
-                data-qa-geometry-contract="equal"
+                data-qa-geometry-contract="intrinsic"
               >
                 {bases.map((base) => {
                   const valueType = universityRoleValueType(base.role);
                   const selectValue = selectValueFor(base.role);
                   const numericRows = base.role === "enrolled_total" ? classroomRows : populationRows;
                   const numeric = valueType === "numerica"
-                    ? universityNumericColumnSummary(numericRows, selectValue)
+                    ? universityNumericColumnSummary(numericRows, selectValue, base.role)
                     : null;
+                  const confirmada = universityConfirmedColumn(workspace.variable_mappings, base.role);
+                  // El perfil es de la columna CONFIRMADA: con otra elegida en el
+                  // selector todavía no se ha leído.
+                  const perfil = selectValue && selectValue === confirmada ? resumenes.get(base.role) ?? null : null;
                   // §ADR 0035: la condición del curso es la única variable que puede
                   // vivir en cualquiera de las dos hojas (la misma noción está en la
                   // de matrícula y en la de curso-horario, con nombres distintos y
                   // grados de llenado distintos). Le ofrecemos AMBAS hojas, agrupadas
                   // y etiquetadas, para que el usuario elija manualmente la poblada.
-                  const esDualHoja = base.role === "condicion_curso";
+                  const esDualHoja = ROLES_DE_DOS_HOJAS.has(base.role);
                   const columnGroups = esDualHoja
                     ? [
                         { label: "Hoja de matrícula", columns: studentColumns },
@@ -308,7 +330,11 @@ export function DefVariablesTab({
                       columnGroups={columnGroups}
                       sheetNote={sheetNote}
                       suggested={suggestionFor(base.role)}
-                      confirmedColumn={universityConfirmedColumn(workspace.variable_mappings, base.role)}
+                      confirmedColumn={confirmada}
+                      perfil={perfil}
+                      leyendo={leyendoPerfil && Boolean(selectValue) && selectValue === confirmada}
+                      errorLectura={selectValue && selectValue === confirmada ? errorPerfil : null}
+                      huerfana={rolesHuerfanos.has(base.role)}
                       motorResuelto={motorResuelto.get(base.role) ?? ""}
                       selectValue={selectValue}
                       motivoExtra={MOTIVO_MOTOR[base.role]}
@@ -326,6 +352,7 @@ export function DefVariablesTab({
             </div>
           );
         })}
+        </div>
 
         {!hasAnyColumns && (
           <EmptyState

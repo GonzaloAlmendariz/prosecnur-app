@@ -98,8 +98,11 @@ export type UniversityNumericSummary = {
 export function universityNumericColumnSummary(
   rows: Array<Record<string, unknown>>,
   column: string,
+  /** Nombre con que el marco publica el rol (`enrolled_total`): el marco
+   *  renombra la columna del archivo y la búsqueda por su nombre no la halla. */
+  columnaDelMotor?: string,
 ): UniversityNumericSummary {
-  const key = findColumnKey(rows, column);
+  const key = findColumnKey(rows, column) || (column && columnaDelMotor ? findColumnKey(rows, columnaDelMotor) : "");
   if (!key) return null;
   const values: number[] = [];
   for (const row of rows) {

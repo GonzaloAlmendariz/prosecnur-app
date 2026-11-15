@@ -47,7 +47,8 @@ describe("Variables (5.9)", () => {
     const html = render(vacio);
     expect(html).toContain('class="cmv2-defi-variables"');
     expect(html).toContain("Sin columnas detectadas todavía");
-    expect(html).toContain('data-qa-geometry-contract="equal"');
+    // o3b, 5: cada tarjeta mide su contenido.
+    expect(html).toContain('data-qa-geometry-contract="intrinsic"');
     const mapeo = html.indexOf("Mapeo manual de columnas");
     const filtros = html.indexOf("Filtros de corte");
     expect(mapeo).toBeGreaterThan(-1);

@@ -11,6 +11,7 @@ import { Popover } from "../../../../components/Popover";
 import type { CalcMuestraWorkspaceVariableMapping } from "../../../../api/client";
 import { fmtInt } from "../../sharedCore";
 import type { UniversityObservedCategory } from "../shared/categorias";
+import type { ResumenDeVariable } from "./variablesPerfil";
 import {
   UNIVERSITY_VALUE_TYPE_LABEL,
   type UniversityNumericSummary,
@@ -33,6 +34,10 @@ function fmtMean(value: number) {
 
 export function VariableMapCard({
   motorResuelto = "",
+  perfil = null,
+  leyendo = false,
+  errorLectura = null,
+  huerfana = false,
   base,
   valueType,
   columns,
@@ -54,6 +59,15 @@ export function VariableMapCard({
    *  (frame.mapeo_resuelto). Información, no asignación (§3.3.1): se muestra
    *  solo cuando el usuario no confirmó, con confirmación a un click. */
   motorResuelto?: string;
+  /** Resumen de la columna leído del archivo (el mismo perfil del Explorador);
+   *  cubre los roles cuyas categorías o rango el marco no publica. */
+  perfil?: ResumenDeVariable | null;
+  /** El perfil del archivo todavía se está leyendo. */
+  leyendo?: boolean;
+  /** Causa por la que no se pudo leer el perfil del archivo. */
+  errorLectura?: string | null;
+  /** La columna confirmada no está en ninguna hoja donde vive el rol. */
+  huerfana?: boolean;
   base: CalcMuestraWorkspaceVariableMapping;
   valueType: UniversityVariableValueType;
   columns: string[];
@@ -76,11 +90,30 @@ export function VariableMapCard({
   const required = Boolean(base.required);
   const persistedConfirmed = confirmedColumn !== "";
   const dirty = selectValue !== confirmedColumn;
-  const state: VariableMapCardState = selectValue === ""
-    ? (required ? "falta" : "opcional")
+  // Una confirmada cuya columna ya no está en el archivo no se pinta como
+  // Confirmada: es el aviso de arriba dicho en la propia tarjeta.
+  const ausente = huerfana && persistedConfirmed && !dirty;
+  const state: VariableMapCardState = selectValue === "" || ausente
+    ? (required || ausente ? "falta" : "opcional")
     : persistedConfirmed && !dirty
       ? "confirmada"
       : "por-confirmar";
+  const chips = categories.length > 0
+    ? categories.slice(0, MAX_CATEGORY_CHIPS).map((item) => ({ clave: `${item.role}-${item.raw}`, titulo: item.raw, rotulo: item.label, n: item.count }))
+    : (perfil?.categorias ?? []).slice(0, MAX_CATEGORY_CHIPS).map((item) => ({ clave: item.clave, titulo: item.clave, rotulo: item.clave, n: item.n }));
+  const masChips = categories.length > 0
+    ? Math.max(0, categories.length - MAX_CATEGORY_CHIPS)
+    : Math.max(0, (perfil?.categorias.length ?? 0) - MAX_CATEGORY_CHIPS) + (perfil?.restantes ?? 0);
+  const resumenNumerico = numeric ?? perfil?.numerica ?? null;
+  // Lo que no llegó de la lectura del archivo se dice con su causa; nunca cae
+  // en "sin categorías" o "sin valores", que afirmarían algo de la columna.
+  const notaDeLectura = errorLectura
+    ? `No se pudo leer la columna: ${errorLectura}`
+    : perfil?.estado === "sin-columna" || perfil?.estado === "sin-hoja"
+      ? "La columna no vino en la lectura de la base."
+      : perfil?.estado === "sin-archivo"
+        ? "Ninguna hoja declarada trae esta columna."
+        : null;
   const suggestionPending = state === "por-confirmar" && !persistedConfirmed && selectValue === suggested && Boolean(suggested);
   const TypeIcon = TYPE_ICON[valueType];
   const otherColumns = columns.filter((column) => column !== suggested);
@@ -98,8 +131,8 @@ export function VariableMapCard({
           <span className="cmv2-defi-var-type-ic" aria-hidden="true">
             <TypeIcon size={13} />
           </span>
-          {/* «curso-horario» no se parte en el guion: a 13 px la tarjeta dejaba
-              «Matriculados del curso-» en una línea y «horario» en otra. */}
+          {/* "curso-horario" no se parte en el guion: a 13 px la tarjeta dejaba
+              "Matriculados del curso-" en una línea y "horario" en otra. */}
           <strong>{base.label.replace(/-/g, "\u2011")}</strong>
         </span>
         <span className="cmv2-defi-var-card-meta">
@@ -161,7 +194,15 @@ export function VariableMapCard({
       {sheetNote && <p className="cmv2-defi-var-sheet-note">{sheetNote}</p>}
 
       <div className="cmv2-defi-var-confirm" data-state={state}>
-        {state === "confirmada" ? (
+        {ausente ? (
+          <>
+            <span className="cmv2-defi-var-pending is-required">No está en el archivo</span>
+            <button type="button" className="cmv2-defi-var-clear" onClick={onClear}>
+              <X size={12} />
+              Quitar
+            </button>
+          </>
+        ) : state === "confirmada" ? (
           <>
             <span className="cmv2-defi-var-confirmed">
               <CheckCircle2 size={14} />
@@ -211,8 +252,8 @@ export function VariableMapCard({
       </div>
 
       {/*
-        * Sin `data-qa-geometry-content`. El atributo declara «esto es el
-        * contenido del miembro» y el gate visual mide contra ÉL: marcado sólo
+        * Sin `data-qa-geometry-content`. El atributo declara "esto es el
+        * contenido del miembro" y el gate visual mide contra ÉL: marcado sólo
         * aquí, los otros cuatro hijos de la tarjeta —cabecera, tipo, selector y
         * confirmación— pasaban a contar como espacio vacío. Medido: el gate
         * reportaba 21,14 px muertos por tarjeta en las 21 de la pestaña; el
@@ -221,44 +262,56 @@ export function VariableMapCard({
         */}
       <div className="cmv2-defi-var-detail" data-type={valueType}>
         {valueType === "categorica" && (
-          categories.length > 0 ? (
+          chips.length > 0 && !ausente ? (
             <div className="cmv2-defi-var-cats" aria-label={`Categorías observadas de ${base.label}`}>
-              {categories.slice(0, MAX_CATEGORY_CHIPS).map((item) => (
-                <span key={`${item.role}-${item.raw}`} className="cmv2-defi-var-cat" title={item.raw}>
-                  <b>{item.label}</b>
-                  {item.count > 0 && <em>{fmtInt(item.count)}</em>}
+              {chips.map((item) => (
+                <span key={item.clave} className="cmv2-defi-var-cat" title={item.titulo}>
+                  <b>{item.rotulo}</b>
+                  {item.n > 0 && <em>{fmtInt(item.n)}</em>}
                 </span>
               ))}
-              {categories.length > MAX_CATEGORY_CHIPS && (
-                <span className="cmv2-defi-var-cat is-more">+{fmtInt(categories.length - MAX_CATEGORY_CHIPS)}</span>
+              {masChips > 0 && (
+                <span className="cmv2-defi-var-cat is-more">+{fmtInt(masChips)}</span>
               )}
             </div>
           ) : (
             <p className="cmv2-defi-var-detail-note">
-              {!hasFrame
-                ? "Construye el marco para ver las categorías de esta columna."
-                : selectValue
-                  ? "Sin categorías detectadas en esta columna."
-                  : "Asigna una columna para leer sus categorías."}
+              {ausente
+                ? "Elige la columna que corresponde."
+                : !selectValue
+                  ? "Asigna una columna para leer sus categorías."
+                  : leyendo
+                    ? "Leyendo la columna."
+                    : notaDeLectura
+                      ? notaDeLectura
+                      : !hasFrame
+                      ? "Construye el marco para ver las categorías de esta columna."
+                      : "Sin categorías detectadas en esta columna."}
             </p>
           )
         )}
 
         {valueType === "numerica" && (
-          numeric ? (
+          resumenNumerico && !ausente ? (
             <div className="cmv2-defi-var-numeric" aria-label={`Resumen numérico de ${base.label}`}>
-              <span><small>valores</small><b>{fmtInt(numeric.count)}</b></span>
-              <span><small>mín</small><b>{fmtInt(numeric.min)}</b></span>
-              <span><small>máx</small><b>{fmtInt(numeric.max)}</b></span>
-              <span><small>media</small><b>{fmtMean(numeric.mean)}</b></span>
+              <span><small>valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
+              <span><small>mín</small><b>{fmtInt(resumenNumerico.min)}</b></span>
+              <span><small>máx</small><b>{fmtInt(resumenNumerico.max)}</b></span>
+              <span><small>media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
             </div>
           ) : (
             <p className="cmv2-defi-var-detail-note">
-              {!hasFrame
-                ? "Construye el marco para ver el rango de esta variable numérica."
-                : selectValue
-                  ? "Sin valores numéricos legibles en esta columna."
-                  : "Asigna una columna para ver su rango."}
+              {ausente
+                ? "Elige la columna que corresponde."
+                : !selectValue
+                  ? "Asigna una columna para ver su rango."
+                  : leyendo
+                    ? "Leyendo la columna."
+                    : notaDeLectura
+                      ? notaDeLectura
+                      : !hasFrame
+                      ? "Construye el marco para ver el rango de esta variable numérica."
+                      : "Sin valores numéricos legibles en esta columna."}
             </p>
           )
         )}
