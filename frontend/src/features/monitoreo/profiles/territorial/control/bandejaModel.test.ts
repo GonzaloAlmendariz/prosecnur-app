@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { construirBandeja, escalaDelEsquema, filtrarBandeja, minutosYSegundos } from "./bandejaModel";
+import { casosEnBandeja } from "../navegacion/barraTerritorial";
+import { casosEnObservacion, construirBandeja, escalaDelEsquema, filtrarBandeja, minutosYSegundos } from "./bandejaModel";
 
 const caso = (extra: Record<string, unknown>) => ({
   id: "c", type: "gps", reason: "", district: "SAN MARTIN DE PORRES", ump: "UMP 145", manzana: "0200",
@@ -14,9 +15,9 @@ const CONSULTAS = {
     review_cases: [
       caso({ id: "d1", type: "duration", geo_estado: "geo_ok", distance_m: 20, duration_seconds: 100, response_id: "r1" }),
       caso({ id: "g1" }),
-      caso({ id: "g2", geo_estado: "geo_revision", distance_m: 220, district: "ATE", submission_date_iso: "2026-06-15" }),
-      caso({ id: "s1", geo_estado: "geo_sin_gps", distance_m: null }),
-      caso({ id: "d2", type: "duration", duration_seconds: 250 }),
+      caso({ id: "g2", geo_estado: "geo_revision", distance_m: 220, district: "ATE", submission_date_iso: "2026-06-15", response_id: "r2" }),
+      caso({ id: "s1", geo_estado: "geo_sin_gps", distance_m: null, response_id: "r3" }),
+      caso({ id: "d2", type: "duration", duration_seconds: 250, response_id: "r4" }),
     ],
   },
   production_annulments: {
@@ -39,11 +40,13 @@ describe("Control › Bandeja", () => {
     expect(modelo.casos[2]).toMatchObject({ distancia: "Sin GPS", distanciaM: null });
   });
 
-  it("un caso de UMP entera se rotula con su UMP, nunca con la clave del motor", () => {
+  it("una UMP entera de un motor anterior va al grupo de UMP, con su UMP y nunca con la clave del motor", () => {
     const conUmp = construirBandeja({
-      internal_queries: { review_cases: [caso({ id: "ump:ump_iniciada_incompleta:150108016000580", type: "ump", response_id: "", ump: "UMP 38" })] },
+      internal_queries: { review_cases: [caso({ id: "ump:ump_iniciada_incompleta:150108016000580", type: "ump", response_id: "", ump: "UMP 38", validas: 3, meta: 8 })] },
     } as unknown as MonitoreoTerritorialDashboard);
-    expect(conUmp?.casos.map((item) => item.etiqueta)).toEqual(["UMP 38"]);
+    expect(conUmp.casos).toEqual([]);
+    expect(conUmp.casosEnObservacion).toBe(0);
+    expect(conUmp.umpsIncompletas.map((item) => [item.ump, item.validas, item.meta])).toEqual([["38", 3, 8]]);
     expect(modelo?.casos.find((item) => item.id === "g1")?.etiqueta).toBe("dcb2051a");
   });
 
@@ -82,5 +85,89 @@ describe("Control › Bandeja", () => {
     expect(minutosYSegundos(3600)).toBe("1:00\u00a0h");
     expect(escalaDelEsquema(628)).toEqual({ radioMaximo: 800, anillos: [150, 300] });
     expect(escalaDelEsquema(null).radioMaximo).toBe(400);
+  });
+});
+
+// D5 del checklist de zonas (2026-11-15): la bandeja decía "En bandeja 265"
+// sumando 255 casos y 10 UMP, y Avance decía "En observación 255".
+describe("Control › Bandeja: una cifra, una base", () => {
+  const corteNuevo = {
+    report_scope: "queries_summary",
+    advance: { observacion: 3 },
+    internal_queries: {
+      review_cases: [
+        caso({ id: "gps:r1:1", response_id: "r1", motivo: "gps_lejos", motivos: ["gps_lejos", "duracion_corta"] }),
+        caso({ id: "duration:r2:2", type: "duration", response_id: "r2", motivo: "duracion_muy_corta", motivos: "duracion_muy_corta", duration_seconds: 80 }),
+        caso({ id: "gps:r3:3", response_id: "r3", motivo: "gps_sin_cruce", motivos: ["gps_sin_cruce"], geo_estado: "geo_sin_cruce" }),
+      ],
+      review_cases_total: 3,
+      incomplete_blocks: [
+        { id: "ump:ump_iniciada_incompleta:1501", type: "ump", id_manzana: "1501", ump: "UMP 12", distrito: "ATE", responsable: "P101 · Aplicadora", validas: 4, meta: 8 },
+      ],
+    },
+  } as unknown as MonitoreoTerritorialDashboard;
+
+  it("3 casos en observación y 1 UMP iniciada incompleta aparte", () => {
+    const modelo = construirBandeja(corteNuevo);
+    expect(modelo.casosEnObservacion).toBe(3);
+    expect(modelo.casos).toHaveLength(3);
+    expect(modelo.umpsIncompletas).toEqual([{ id: "ump:ump_iniciada_incompleta:1501", ump: "12", distrito: "Ate", aplicador: expect.any(String), validas: 4, meta: 8 }]);
+  });
+
+  it("la insignia de Control cuenta lo mismo que la bandeja, sin las UMP", () => {
+    expect(casosEnBandeja(corteNuevo)).toBe(3);
+    expect(casosEnObservacion(corteNuevo)).toBe(3);
+  });
+
+  it("cada caso entra una vez, por su motivo principal, incluido el GPS sin cruce", () => {
+    const modelo = construirBandeja(corteNuevo);
+    expect(modelo.casos.map((item) => [item.responseId, item.motivo])).toEqual([["r1", "gps-lejos"], ["r3", "gps-sin-cruce"], ["r2", "muy-corta"]]);
+    expect(modelo.filtros.reduce((suma, filtro) => suma + filtro.casos, 0)).toBe(3);
+    // El inspector enseña todos los motivos del caso, el principal primero.
+    expect(modelo.casos[0].senales).toEqual(["GPS a más de 300 m", "Duración de 2 a 5 min"]);
+    expect(modelo.casos[2].senales).toEqual(["Duración menor a 2 min"]);
+  });
+
+  it("con un motor anterior, una respuesta con dos señales cuenta una vez y la UMP no cuenta", () => {
+    const antiguo = {
+      report_scope: "full",
+      internal_queries: {
+        review_cases: [
+          caso({ id: "g1", response_id: "r1" }),
+          caso({ id: "d1", type: "duration", response_id: "r1", duration_seconds: 90 }),
+          caso({ id: "g2", response_id: "r2", geo_estado: "geo_revision" }),
+          caso({ id: "ump:1", type: "ump", response_id: "", ump: "UMP 4" }),
+        ],
+      },
+    } as unknown as MonitoreoTerritorialDashboard;
+    expect(casosEnBandeja(antiguo)).toBe(2);
+    const modelo = construirBandeja(antiguo);
+    expect(modelo.casos.map((item) => item.id)).toEqual(["g1", "g2"]);
+    expect(modelo.umpsIncompletas).toHaveLength(1);
+  });
+});
+
+// "Anulados 0" con 342 respuestas anuladas: solo contaba las anuladas una a una.
+describe("Control › Bandeja: anulados por alcance", () => {
+  it("una anulación de la producción entera con 5 respuestas dice Anulados 5", () => {
+    const modelo = construirBandeja({
+      internal_queries: { review_cases: [] },
+      production_annulments: {
+        summary: { annulled_responses: 5, annulled_by_scope: { response: 0, all_production: 5 } },
+        responsibles: [{ key: "p702", label: "P702 · Aplicador", responses: 5, status: "anulado" }],
+        entries: [{ id: "a3", status: "active", scope: "all_production", responsible_key: "p702", responsible_label: "P702 · Aplicador", reason: "Producción no defendible", created_at: "2026-06-20" }],
+      },
+    } as unknown as MonitoreoTerritorialDashboard);
+    expect(modelo.anulaciones).toMatchObject({ respuestas: 5, casosPorProduccion: 5, casosUnoAUno: 0 });
+    expect(modelo.anulaciones.produccion).toEqual([{ id: "a3", aplicador: expect.any(String), casos: 5, motivo: "Producción no defendible", dia: "20/06" }]);
+    expect(modelo.anulaciones.casos).toEqual([]);
+  });
+
+  it("sin el desglose del motor, el total manda y lo que no es uno a uno va a la producción", () => {
+    const modelo = construirBandeja({
+      ...CONSULTAS,
+      production_annulments: { ...CONSULTAS.production_annulments, summary: { annulled_responses: 9 } },
+    } as unknown as MonitoreoTerritorialDashboard);
+    expect(modelo.anulaciones).toMatchObject({ respuestas: 9, casosUnoAUno: 1, casosPorProduccion: 8 });
   });
 });

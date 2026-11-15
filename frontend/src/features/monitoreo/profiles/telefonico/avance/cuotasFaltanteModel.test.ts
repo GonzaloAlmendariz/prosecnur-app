@@ -175,8 +175,8 @@ describe("Avance › Cuotas: metas y referenciales separadas (ADR 0126)", () => 
   });
 });
 
-describe("Avance › Cuotas: el total no compensa entre celdas (ADR 0079 y 0126)", () => {
-  it("el exceso de una cuota no cubre el faltante de otra", () => {
+describe("Avance › Cuotas: el faltante del total no compensa entre celdas (ADR 0079 y 0126)", () => {
+  it("el exceso de una cuota no cubre el faltante de otra; el avance es la misma fórmula que cada fila (D4)", () => {
     const modelo = construirCuotasFaltante({
       cuotas: [cuota("A", 5, 10, []), cuota("B", 5, 0, []), cuota("C", 0, 3, [])],
       segmento: "Sede",
@@ -184,7 +184,8 @@ describe("Avance › Cuotas: el total no compensa entre celdas (ADR 0079 y 0126)
     });
     expect(modelo.total.meta).toBe(10);
     expect(modelo.total.faltan).toBe(5);
-    expect(modelo.total.pct).toBeCloseTo(50, 5);
+    // 10 efectivas de las metas sobre 10 de meta: 100 %, aunque B siga en 0; eso lo dice "Faltan".
+    expect(modelo.total.pct).toBeCloseTo(100, 5);
     // La meta 0 sin declarar sigue siendo meta, pero no entra a la suma con número.
     expect(modelo.filas.map((fila) => fila.clave)).toEqual(["A", "B", "C"]);
     expect(modelo.total.efectivasDeMetas).toBe(10);

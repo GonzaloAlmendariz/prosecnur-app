@@ -10,14 +10,16 @@ import {
   escalaDelEsquema,
   esMotivoDeBandeja,
   filtrarBandeja,
+  type AnulacionesDeBandeja,
   type CasoDeBandeja,
+  type UmpIncompleta,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./bandeja.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 
-type Vista = "bandeja" | "anulados";
+type Vista = "bandeja" | "umps" | "anulados";
 
 /** Cada lista del riel crece en proporción a sus filas, «Todos» incluido. */
 function filasDeLaLista(filas: number): CSSProperties {
@@ -81,7 +83,7 @@ function BandejaTabImpl({
       data-qa-geometry-contract="intrinsic"
     >
       <aside className="mon-ban-panel mon-ban-filtros" aria-label="Filtros de la bandeja" data-qa-geometry-member="filtros" data-qa-geometry-group="territorial-bandeja-filtros" data-qa-geometry-contract="intrinsic">
-        <h3 className="mon-ban-subtitulo">Motivo</h3>
+        <h3 className="mon-ban-subtitulo">Motivo principal</h3>
         <ul className="mon-ban-lista-filtros" style={filasDeLaLista(modelo.filtros.length)}>
           <li>
             <button type="button" aria-pressed={!motivo} onClick={() => escribirFoco(null)}>
@@ -119,19 +121,26 @@ function BandejaTabImpl({
           <h3 id="mon-ban-titulo" className="pulso-sr-only">Casos de la bandeja</h3>
           <span className="mon-ban-segmentado" role="group" aria-label="Qué casos ver">
             <button type="button" aria-pressed={vista === "bandeja"} className={vista === "bandeja" ? "is-active" : ""} onClick={() => setVista("bandeja")}>
-              En bandeja <b>{fmt(modelo.casos.length)}</b>
+              Casos en observación <b>{fmt(modelo.casosEnObservacion)}</b>
+            </button>
+            <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
+              UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
             </button>
             <button type="button" aria-pressed={vista === "anulados"} className={vista === "anulados" ? "is-active" : ""} onClick={() => setVista("anulados")}>
-              Anulados <b>{fmt(modelo.anulados.length)}</b>
+              Anulados <b>{fmt(modelo.anulaciones.respuestas)}</b>
             </button>
           </span>
           {vista === "bandeja" && (motivo || distrito) ? (
             <span className="mon-ban-base">{fmt(filas.length)} de {fmt(modelo.casos.length)} con el filtro</span>
+          ) : vista === "bandeja" && modelo.casos.length < modelo.casosEnObservacion ? (
+            <span className="mon-ban-base">Se listan {fmt(modelo.casos.length)} de {fmt(modelo.casosEnObservacion)}</span>
           ) : null}
         </header>
         <div className="mon-ban-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Casos, con desplazamiento">
           {vista === "anulados" ? (
-            <TablaDeAnulados anulados={modelo.anulados} />
+            <TablaDeAnulados anulaciones={modelo.anulaciones} />
+          ) : vista === "umps" ? (
+            <TablaDeUmps umps={modelo.umpsIncompletas} />
           ) : filas.length ? (
             <table className="mon-ban-tabla is-casos">
               <colgroup>
@@ -192,23 +201,93 @@ function BandejaTabImpl({
   );
 }
 
-function TablaDeAnulados({ anulados }: { anulados: ReturnType<typeof construirBandeja>["anulados"] }) {
-  if (!anulados.length) return <p className="mon-ban-sin-casos">Ningún caso anulado uno a uno.</p>;
+function casos(n: number): string {
+  return `${fmt(n)} ${n === 1 ? "caso" : "casos"}`;
+}
+
+/** Las respuestas anuladas por alcance: la producción entera de un aplicador y los casos uno a uno. */
+function TablaDeAnulados({ anulaciones }: { anulaciones: AnulacionesDeBandeja }) {
+  const aplicadores = anulaciones.produccion.length;
+  return (
+    <div data-qa-geometry-group="territorial-bandeja-anulados" data-qa-geometry-contract="intrinsic">
+      {aplicadores || anulaciones.casosPorProduccion ? (
+        <section aria-labelledby="mon-ban-anulados-produccion" data-qa-geometry-member="produccion">
+          <p className="mon-ban-sin-casos" id="mon-ban-anulados-produccion">
+            {fmt(aplicadores)} {aplicadores === 1 ? "aplicador con la producción anulada" : "aplicadores con la producción anulada"} ({casos(anulaciones.casosPorProduccion)})
+          </p>
+          {aplicadores ? (
+            <table className="mon-ban-tabla" aria-labelledby="mon-ban-anulados-produccion">
+              <thead>
+                <tr>
+                  <th scope="col">Aplicador</th>
+                  <th scope="col">Anulado el</th>
+                  <th scope="col">Motivo</th>
+                  <th scope="col" className="is-num">Casos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {anulaciones.produccion.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row">{item.aplicador || "Sin aplicador"}</th>
+                    <td>{item.dia || "—"}</td>
+                    <td>{item.motivo || "—"}</td>
+                    <td className="is-num">{item.casos == null ? "—" : fmt(item.casos)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        </section>
+      ) : null}
+      <section aria-labelledby="mon-ban-anulados-casos" data-qa-geometry-member="uno-a-uno">
+      <p className="mon-ban-sin-casos" id="mon-ban-anulados-casos">{casos(anulaciones.casosUnoAUno)} {anulaciones.casosUnoAUno === 1 ? "anulado uno a uno" : "anulados uno a uno"}</p>
+      {anulaciones.casos.length ? (
+        <table className="mon-ban-tabla" aria-labelledby="mon-ban-anulados-casos">
+          <thead>
+            <tr>
+              <th scope="col">Caso</th>
+              <th scope="col">Anulado el</th>
+              <th scope="col">Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {anulaciones.casos.map((item) => (
+              <tr key={item.id}>
+                <th scope="row">{item.rotulo}</th>
+                <td>{item.dia || "—"}</td>
+                <td>{item.motivo || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      </section>
+    </div>
+  );
+}
+
+/** Las UMP que empezaron y siguen bajo su meta: no son casos, van aparte. */
+function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
+  if (!umps.length) return <p className="mon-ban-sin-casos">Ninguna UMP iniciada quedó incompleta.</p>;
   return (
     <table className="mon-ban-tabla">
       <thead>
         <tr>
-          <th scope="col">Caso</th>
-          <th scope="col">Anulado el</th>
-          <th scope="col">Motivo</th>
+          <th scope="col">UMP</th>
+          <th scope="col">Distrito</th>
+          <th scope="col">Aplicador</th>
+          <th scope="col" className="is-num">Cuentan</th>
+          <th scope="col" className="is-num">Meta</th>
         </tr>
       </thead>
       <tbody>
-        {anulados.map((item) => (
+        {umps.map((item) => (
           <tr key={item.id}>
-            <th scope="row">{item.rotulo}</th>
-            <td>{item.dia || "—"}</td>
-            <td>{item.motivo || "—"}</td>
+            <th scope="row">{item.ump || "—"}</th>
+            <td>{item.distrito}</td>
+            <td>{item.aplicador || "—"}</td>
+            <td className="is-num">{fmt(item.validas)}</td>
+            <td className="is-num">{item.meta == null ? "—" : fmt(item.meta)}</td>
           </tr>
         ))}
       </tbody>
@@ -256,8 +335,8 @@ function InspectorDeCaso({ caso, onCerrar, onAnular }: { caso: CasoDeBandeja; on
         <p className="mon-ban-base">{caso.distancia === "Sin GPS" ? "El caso no trae GPS." : `A ${caso.distancia} de su manzana.`}</p>
       </section>
       <section aria-label="Señales del caso">
-        <h4 className="mon-ban-subtitulo">Señal</h4>
-        <p className="mon-ban-senal">{caso.rotuloDeMotivo}</p>
+        <h4 className="mon-ban-subtitulo">{caso.senales.length > 1 ? "Señales" : "Señal"}</h4>
+        {caso.senales.map((senal) => <p key={senal} className="mon-ban-senal">{senal}</p>)}
         {caso.duracion !== "—" ? <p className="mon-ban-base">Duración {caso.duracion}</p> : null}
       </section>
       <footer className="mon-ban-pie">

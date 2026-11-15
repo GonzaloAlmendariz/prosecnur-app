@@ -50,6 +50,29 @@ test_that("sin envío o sin muestra viva no hay comparación", {
   expect_identical(monitoreo_territorial_muestra_enviada_desde(.tme_enviar(.tme_muestra(1L, "M1")), NULL)$estado, "sin_muestra")
 })
 
+test_that("sin envío, el aviso dice que Monitoreo mide contra la muestra viva y cuántas UMP tiene (Z14)", {
+  # acnur_acg: proyecto anterior al envío, `envio` NULL, 150 titulares y 150 reemplazos vivos. El aviso
+  # callaba (`texto` vacío, `ump_vivas` 0) mientras Monitoreo medía contra ellas.
+  r <- monitoreo_territorial_muestra_enviada_desde(NULL, .tme_muestra(7L, c("M1", "M2", "M3"), "R1"))
+  expect_identical(r$estado, "sin_envio")
+  expect_identical(r$fuente, "viva")
+  expect_identical(r$ump_vivas, 4L)
+  expect_identical(r$ump_enviadas, 0L)
+  expect_identical(r$semilla_viva, 7L)
+  expect_true(nzchar(r$texto))
+  expect_match(r$texto, "muestra de Hojas de ruta tal como está ahora (3 UMP titulares y 1 de reemplazo), porque todavía no se envió", fixed = TRUE)
+  sin_reemplazos <- monitoreo_territorial_muestra_enviada_desde(NULL, .tme_muestra(7L, c("M1", "M2")))
+  expect_match(sin_reemplazos$texto, "(2 UMP titulares)", fixed = TRUE)
+  # Sin muestra viva tampoco calla.
+  vacia <- monitoreo_territorial_muestra_enviada_desde(NULL, NULL)
+  expect_identical(vacia$estado, "sin_envio")
+  expect_identical(vacia$ump_vivas, 0L)
+  expect_match(vacia$texto, "no hay UMP contra las que medir", fixed = TRUE)
+  # Con envío, la fuente es el envío.
+  m <- .tme_muestra(11L, c("M1", "M2"))
+  expect_identical(monitoreo_territorial_muestra_enviada_desde(.tme_enviar(m), m)$fuente, "envio")
+})
+
 test_that("una manzana que pasa de titular a reemplazo cuenta como cambio y se nombra", {
   enviada <- .tme_muestra(11L, c("M1", "M2"), "R1")
   viva <- .tme_muestra(11L, c("M1", "R1"), "M2")

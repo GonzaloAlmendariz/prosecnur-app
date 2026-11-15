@@ -3150,31 +3150,8 @@ monitoreo_territorial_enumerator_codes_workbook <- function(path, roster = list(
 }
 
 .monitoreo_territorial_production_annulment_mask <- function(audit, tcfg, phase = "field") {
-  n <- if (is.data.frame(audit)) nrow(audit) else 0L
-  if (!n) return(rep(FALSE, n))
-  entries <- .monitoreo_territorial_active_production_annulments(tcfg, phase)
-  if (!length(entries)) return(rep(FALSE, n))
-  mask <- rep(FALSE, n)
-  scopes <- vapply(entries, function(entry) .monitoreo_territorial_production_annulment_scope(entry$scope), character(1))
-  responsible_entries <- entries[scopes != "response"]
-  keys <- unique(vapply(responsible_entries, function(entry) .monitoreo_scalar(entry$responsible_key, ""), character(1)))
-  keys <- keys[nzchar(keys)]
-  if (length(keys)) {
-    candidates <- .monitoreo_territorial_responsible_candidate_keys(audit)
-    if (length(candidates)) {
-      mask <- mask | apply(candidates, 1, function(row) any(row %in% keys))
-    }
-  }
-  response_entries <- entries[scopes == "response"]
-  response_keys <- unique(vapply(response_entries, function(entry) .monitoreo_scalar(entry$response_id, ""), character(1)))
-  response_keys <- response_keys[nzchar(response_keys)]
-  if (length(response_keys)) {
-    response_candidates <- .monitoreo_territorial_response_candidate_keys(audit)
-    if (length(response_candidates)) {
-      mask <- mask | apply(response_candidates, 1, function(row) any(row %in% response_keys))
-    }
-  }
-  mask
+  m <- .monitoreo_territorial_production_annulment_scope_masks(audit, tcfg, phase) # monitoreo_territorial_cifras.R
+  m$all_production | m$response
 }
 
 .monitoreo_territorial_annulment_chr <- function(df, aliases, default = "") {
@@ -3347,6 +3324,7 @@ monitoreo_territorial_enumerator_codes_workbook <- function(path, roster = list(
       active = as.integer(active_count),
       reverted = as.integer(reverted_count),
       annulled_responses = as.integer(nrow(rows)),
+      annulled_by_scope = .monitoreo_territorial_annulled_by_scope(audit_all, tcfg, phase, annulled_mask),
       affected_umps = as.integer(length(affected_umps)),
       affected_blocks = as.integer(length(affected_blocks))
     ),
@@ -7385,52 +7363,10 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
     active_phase = phase
   )
   reconciliation_entries <- reconciliations[[phase]] %||% list()
-  reconciliation_by_response <- list()
-  reconciliation_by_code <- list()
-  for (entry in reconciliation_entries) {
-    if (!is.list(entry)) next
-    assigned_code <- .monitoreo_territorial_clean_code(entry$assigned_code, roster_format)
-    if (!nzchar(assigned_code) || !assigned_code %in% names(roster_code_map)) next
-    response_id <- trimws(.monitoreo_scalar(entry$response_id, ""))
-    normalized_code <- .monitoreo_territorial_clean_code(entry$normalized_code %||% entry$raw_code, roster_format)
-    raw_code <- .monitoreo_territorial_raw_code(entry$raw_code)
-    normalized_key <- normalized_code
-    base_entry <- list(
-      response_id = response_id,
-      response_id_field = .monitoreo_scalar(entry$response_id_field, ""),
-      raw_code = raw_code,
-      normalized_code = normalized_code,
-      assigned_code = assigned_code,
-      assigned_name = .monitoreo_scalar(entry$assigned_name, roster_code_map[[assigned_code]] %||% ""),
-      ump = .monitoreo_scalar(entry$ump, ""),
-      district = .monitoreo_scalar(entry$district, ""),
-      note = .monitoreo_scalar(entry$note, ""),
-      created_at = .monitoreo_scalar(entry$created_at, ""),
-      scope = "response"
-    )
-    if (nzchar(response_id)) {
-      reconciliation_by_response[[response_id]] <- base_entry
-    } else if (nzchar(normalized_key)) {
-      base_entry$scope <- "code_legacy"
-      reconciliation_by_code[[normalized_key]] <- base_entry
-    }
-  }
-
   pulso_code_auto_recognized <- nzchar(pulso_code) & pulso_code %in% names(roster_code_map)
-  reconciled_assigned_code <- rep("", n)
-  if (n > 0L && length(reconciliation_entries)) {
-    for (i in seq_len(n)) {
-      if (!nzchar(pulso_code[[i]]) || pulso_code_auto_recognized[[i]]) next
-      response_id <- response_identity$id[[i]] %||% ""
-      entry <- reconciliation_by_response[[response_id]]
-      if (!is.list(entry)) entry <- reconciliation_by_code[[pulso_code[[i]] %||% ""]]
-      if (!is.list(entry)) next
-      assigned_code <- .monitoreo_territorial_clean_code(entry$assigned_code, roster_format)
-      if (nzchar(assigned_code) && assigned_code %in% names(roster_code_map)) {
-        reconciled_assigned_code[[i]] <- assigned_code
-      }
-    }
-  }
+  conciliacion <- .monitoreo_territorial_conciliar_codigos(reconciliation_entries, roster_code_map, roster_format, pulso_code, response_identity$id, pulso_code_auto_recognized) # monitoreo_territorial_cifras.R
+  reconciliation_entries <- conciliacion$entries
+  reconciled_assigned_code <- conciliacion$assigned_code
   pulso_code_reconciled <- !pulso_code_auto_recognized & nzchar(reconciled_assigned_code)
   pulso_code_recognized <- pulso_code_auto_recognized | pulso_code_reconciled
   assigned_code <- ifelse(pulso_code_auto_recognized, pulso_code, reconciled_assigned_code)
@@ -13525,208 +13461,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   "duracion_por_revisar"
 }
 
-.monitoreo_territorial_internal_review_cases <- function(audit,
-                                                          block_progress = list(),
-                                                          phase = "") {
-  if (is.null(audit) || !is.data.frame(audit)) audit <- data.frame()
-  n <- nrow(audit)
-  value <- function(i, col, default = "") {
-    if (!col %in% names(audit) || i < 1L || i > n) return(default)
-    x <- audit[[col]][[i]]
-    if (is.null(x) || length(x) == 0L || (length(x) == 1L && is.na(x))) return(default)
-    x
-  }
-  chr <- function(i, col, default = "") trimws(as.character(value(i, col, default)))
-  num <- function(i, col) {
-    x <- suppressWarnings(as.numeric(value(i, col, NA_real_)))
-    if (length(x) == 0L || is.na(x)) NA_real_ else x
-  }
-  response_case <- function(i, kind, reason, action, status_override = NULL) {
-    response_id <- chr(i, "response_id", paste0("row-", i))
-    inferred_status <- .monitoreo_territorial_review_case_status(
-      chr(i, "observation_status", ""),
-      chr(i, "validation_status", ""),
-      chr(i, "validation_decision", "")
-    )
-    if (!is.null(status_override)) {
-      override <- .monitoreo_scalar(status_override, "")
-      if (nzchar(override)) inferred_status <- override
-    }
-    issues_value <- chr(i, "issues", "")
-    if (!nzchar(issues_value) && identical(kind, "record") && !identical(reason, "sin_observacion")) {
-      issues_value <- reason
-    }
-    list(
-      id = paste(kind, response_id, i, sep = ":"),
-      type = kind,
-      reason = reason,
-      action = action,
-      phase = .monitoreo_scalar(phase, ""),
-      response_id = response_id,
-      row_index = .monitoreo_int(value(i, "row_index", i), i),
-      district = chr(i, "distrito", chr(i, "district_code", "Sin distrito")),
-      ubigeo = chr(i, "ubigeo", chr(i, "district_code", "")),
-      ump = chr(i, "declared_ump_raw", chr(i, "nearest_block_id", "")),
-      block_id = chr(i, "advance_block_id", chr(i, "nearest_block_id", "")),
-      block_type = chr(i, "advance_block_type", chr(i, "nearest_block_type", "")),
-      responsible = .monitoreo_territorial_review_case_responsible(
-        chr(i, "responsible_display", chr(i, "enumerator_assigned", chr(i, "submitted_by", "")))
-      ),
-      submitted_by = chr(i, "submitted_by", ""),
-      # Sexo y edad viajan con el caso: la tabla de Consultas los muestra en
-      # columna propia y hasta ahora los pintaba "S/D" en todas las filas.
-      # El audit los trae resueltos —1.441 de 1.732 en acnur_acg— y esta
-      # función exportaba treinta campos suyos sin incluirlos.
-      sex = chr(i, "sex", ""),
-      age = num(i, "age"),
-      pulso_code = chr(i, "pulso_code_normalized", chr(i, "pulso_code", "")),
-      pulso_code_raw = chr(i, "pulso_code_raw", ""),
-      pulso_code_recognized = isTRUE(value(i, "pulso_code_recognized", FALSE)),
-      pulso_code_reconciled = isTRUE(value(i, "pulso_code_reconciled", FALSE)),
-      advance_valid = isTRUE(value(i, "advance_valid", TRUE)),
-      source_effective = isTRUE(value(i, "source_effective", TRUE)),
-      submission_date_iso = chr(i, "submission_date_iso", ""),
-      submission_date = chr(i, "submission_date", ""),
-      submission_hour = chr(i, "submission_hour", ""),
-      submission_datetime = chr(i, "submission_datetime", ""),
-      duration_seconds = num(i, "duration_seconds"),
-      duration_status = chr(i, "duration_status", ""),
-      duration_operational_status = chr(i, "duration_operational_status", .monitoreo_territorial_duration_operational_status(chr(i, "duration_status", ""))[[1]]),
-      duration_operational_label = chr(i, "duration_operational_label", .monitoreo_territorial_duration_operational_label(chr(i, "duration_status", ""))[[1]]),
-      distance_m = num(i, "distance_m"),
-      geo_estado = chr(i, "geo_estado", ""),
-      observation_status = chr(i, "observation_status", ""),
-      validation_status = chr(i, "validation_status", ""),
-      validation_decision = chr(i, "validation_decision", ""),
-      status = inferred_status,
-      issues = issues_value
-    )
-  }
-  block_case <- function(block, reason, action) {
-    target <- .monitoreo_territorial_block_review_target(block)
-    validas <- max(0L, .monitoreo_int(block$validas, 0L))
-    block_id <- .monitoreo_scalar(block$id_manzana, "")
-    block_key <- block_id
-    if (!nzchar(block_key)) {
-      block_key <- paste(
-        .monitoreo_scalar(block$ubigeo, "sin_ubigeo"),
-        .monitoreo_scalar(block$zona, "sin_zona"),
-        .monitoreo_scalar(block$manzana, "sin_manzana"),
-        length(cases) + 1L,
-        sep = "-"
-      )
-    }
-    list(
-      id = paste("ump", reason, block_key, sep = ":"),
-      type = "ump",
-      reason = reason,
-      action = action,
-      phase = .monitoreo_scalar(phase, ""),
-      response_id = "",
-      row_index = NA_integer_,
-      district = .monitoreo_scalar(block$distrito, "Sin distrito"),
-      ubigeo = .monitoreo_scalar(block$ubigeo, ""),
-      ump = .monitoreo_scalar(block$ump %||% block$hoja_num %||% block$orden_seleccion %||% block_id, ""),
-      block_id = block_id,
-      block_type = .monitoreo_scalar(block$tipo_manzana, "titular"),
-      zona = .monitoreo_scalar(block$zona, ""),
-      manzana = .monitoreo_scalar(block$manzana, ""),
-      responsible = .monitoreo_territorial_review_case_responsible(block$responsable %||% ""),
-      submitted_by = "",
-      pulso_code = "",
-      pulso_code_raw = "",
-      pulso_code_recognized = FALSE,
-      pulso_code_reconciled = FALSE,
-      submission_date_iso = "",
-      submission_date = "",
-      submission_hour = "",
-      submission_datetime = "",
-      duration_seconds = NA_real_,
-      duration_status = "",
-      duration_operational_status = "normal",
-      duration_operational_label = "Normal",
-      distance_m = NA_real_,
-      geo_estado = "",
-      validas = validas,
-      meta = target,
-      observation_status = "en_observacion",
-      validation_status = "revision",
-      validation_decision = "",
-      status = "pendiente",
-      issues = reason
-    )
-  }
-
-  cases <- list()
-  if (n > 0L) {
-    bool_col <- function(col, default = TRUE) {
-      if (!col %in% names(audit)) return(rep(default, n))
-      x <- audit[[col]] %in% TRUE
-      if (length(x) < n) x <- rep_len(x, n)
-      x[is.na(x)] <- default
-      x
-    }
-    chr_col <- function(col, default = "") {
-      if (!col %in% names(audit)) return(rep(default, n))
-      x <- as.character(audit[[col]])
-      if (length(x) < n) x <- rep_len(x, n)
-      x[is.na(x)] <- default
-      x
-    }
-    num_col <- function(col, default = NA_real_) {
-      if (!col %in% names(audit)) return(rep(default, n))
-      x <- suppressWarnings(as.numeric(audit[[col]]))
-      if (length(x) < n) x <- rep_len(x, n)
-      x
-    }
-    advance_valid <- bool_col("advance_valid", TRUE)
-    source_effective <- bool_col("source_effective", TRUE)
-    geo_estado <- chr_col("geo_estado", "")
-    duration_status <- chr_col("duration_status", "")
-    duration_seconds <- num_col("duration_seconds")
-    duration_operational_status <- chr_col("duration_operational_status", "")
-    missing_duration_operational <- !nzchar(duration_operational_status)
-    if (any(missing_duration_operational)) {
-      duration_operational_status[missing_duration_operational] <- .monitoreo_territorial_duration_operational_status(
-        duration_status[missing_duration_operational],
-        duration_seconds[missing_duration_operational]
-      )
-    }
-    operational_response <- advance_valid & source_effective
-    operational_response[is.na(operational_response)] <- FALSE
-    gps_review <- operational_response & geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_gps")
-    duration_review <- operational_response & duration_operational_status %in% c("muy_corto", "corto")
-    for (i in seq_len(n)) {
-      if (!isTRUE(operational_response[[i]])) {
-        next
-      } else if (gps_review[[i]]) {
-        cases[[length(cases) + 1L]] <- response_case(
-          i,
-          "gps",
-          .monitoreo_territorial_gps_review_reason(geo_estado[[i]]),
-          "map"
-        )
-      } else if (duration_review[[i]]) {
-        cases[[length(cases) + 1L]] <- response_case(
-          i,
-          "duration",
-          .monitoreo_territorial_duration_review_reason(duration_status[[i]], duration_operational_status[[i]]),
-          "duration"
-        )
-      }
-    }
-  }
-
-  for (block in block_progress %||% list()) {
-    target <- .monitoreo_territorial_block_review_target(block)
-    validas <- max(0L, .monitoreo_int(block$validas, 0L))
-    if (validas > 0L && validas < target) {
-      cases[[length(cases) + 1L]] <- block_case(block, "ump_iniciada_incompleta", "ump")
-    }
-  }
-
-  cases
-}
+# `.monitoreo_territorial_internal_review_cases` vive en monitoreo_territorial_cifras.R (M4).
 
 .monitoreo_territorial_route_sheet_split_data <- function(data) {
   if (is.null(data) || !is.data.frame(data)) data <- data.frame()
@@ -14983,46 +14718,29 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   }
   internal_queries_payload <- empty_internal_queries
   if (include_queries_payload) {
-    block_review_target <- function(x) .monitoreo_territorial_block_review_target(x)
-    incomplete_blocks <- Filter(function(x) {
-      validas <- max(0L, .monitoreo_int(x$validas, 0L))
-      target <- block_review_target(x)
-      validas > 0L && validas < target
-    }, advance$block_progress %||% list())
+    cortar <- identical(report_scope, "queries_summary")
+    bandeja <- .monitoreo_territorial_bandeja_consultas(audit, advance$block_progress %||% list(), route_sheet_payload$review_cases %||% list(), phase = .monitoreo_scalar(context$phase, tcfg$active_route_phase), cortar = cortar) # monitoreo_territorial_cifras.R
     operational_response <- .monitoreo_territorial_operational_response_mask(audit)
     far_gps <- .monitoreo_territorial_df_rows(audit[operational_response & audit$geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_gps"), intersect(point_cols, names(audit)), drop = FALSE])
     duration_review <- .monitoreo_territorial_df_rows(audit[operational_response & audit$duration_operational_status %in% c("muy_corto", "corto"), intersect(c(point_cols, "duration_source", "validation_decision"), names(audit)), drop = FALSE])
     lagging_districts <- Filter(function(x) isTRUE((x$brecha %||% 0L) > 0L), advance$district_progress %||% list())
-    review_cases <- .monitoreo_territorial_internal_review_cases(
-      audit,
-      advance$block_progress %||% list(),
-      phase = .monitoreo_scalar(context$phase, tcfg$active_route_phase)
-    )
     route_sheet_diagnostics <- route_sheet_payload$diagnostics %||% list()
-    route_sheet_review_cases <- route_sheet_payload$review_cases %||% list()
-    if (length(route_sheet_review_cases)) {
-      review_cases <- c(review_cases, route_sheet_review_cases)
-    }
-    if (identical(report_scope, "queries_summary")) {
-      incomplete_blocks <- utils::head(incomplete_blocks, 300L)
+    if (cortar) {
       far_gps <- utils::head(far_gps, 120L)
       duration_review <- utils::head(duration_review, 160L)
       lagging_districts <- utils::head(lagging_districts, 80L)
-      review_cases <- utils::head(review_cases, 5000L)
     }
-    internal_queries_payload <- list(
-      incomplete_blocks = incomplete_blocks,
+    internal_queries_payload <- c(bandeja, list(
       exceeded_blocks = list(),
       far_gps = far_gps,
       duration_review = duration_review,
       lagging_districts = lagging_districts,
-      review_cases = review_cases,
       route_sheet_assigned_no_response = route_sheet_diagnostics$sheet_assigned_no_response %||% list(),
       route_sheet_wrong_ump_candidates = route_sheet_diagnostics$wrong_ump_candidates %||% list(),
       route_sheet_wrong_code_candidates = route_sheet_diagnostics$wrong_code_candidates %||% list(),
       route_sheet_unmatched_rows = route_sheet_diagnostics$unmatched_sheet_rows %||% list(),
       route_sheet_orphan_responses = route_sheet_diagnostics$orphan_responses %||% list()
-    )
+    ))
   }
 
   phase_status <- monitoreo_territorial_phase_source_status(
@@ -20533,7 +20251,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
   # Por distrito y sin compensar: lo que sobra en uno no cubre lo que falta en otro (monitoreo_avance_sin_compensar.R).
   sin_comp <- .monitoreo_territorial_avance_sin_compensar(client_district_rows, district_observed_surveys, district_target_surveys, cell_value, validas, meta_encuestas)
   if (one_num(validas) > 0 || sin_comp$minimo > 0) brecha_encuestas <- sin_comp$faltan
-  if (one_num(validas) > 0 || sin_comp$minimo > 0) avance_pct <- sin_comp$pct
+  if (one_num(validas) > 0 || sin_comp$minimo > 0) avance_pct <- sin_comp$avance_pct # D4: sin techo
   draw_client_district_progress <- function(df, x, y, w, h, title = "Avance por distrito") {
     rr(x, y, w, h, fill = "#ffffff", col = border, lwd = 1.05, r = 0.016)
     txt(title, x + 0.020, y + h - 0.030, size = 10.5, col = ink, face = "bold", just = c("left", "top"))
@@ -20625,7 +20343,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
       caption_size = 4.9,
       stroke = 8.2
     )
-    main_metric <- if (sin_comp$minimo > 0) paste0(fmt(sin_comp$cubierto), " / ", fmt(sin_comp$minimo)) else fmt(validas)
+    main_metric <- if (sin_comp$minimo > 0) paste0(fmt(sin_comp$logrado), " / ", fmt(sin_comp$minimo)) else fmt(validas)
     # Escala el tamaño al ancho para no chocar con el anillo (p. ej. "1,283 / 1,200").
     main_nchar <- nchar(main_metric, type = "width")
     main_size <- if (main_nchar > 11L) 13.5 else if (main_nchar > 8L) 18.0 else 24.0

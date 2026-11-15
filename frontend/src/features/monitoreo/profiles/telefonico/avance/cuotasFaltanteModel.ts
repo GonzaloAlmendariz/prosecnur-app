@@ -14,6 +14,7 @@
  * parciales, sin llamar) sobre el listado completo de cada categoría.
  */
 
+import { avanceContraMetas } from "../../../core/avanceContraMetas";
 import { caracterEfectivo, estadoDeCuota, type CaracterDeCuota, type EstadoDeCuota } from "../../../core/caracterDeCuota";
 import { buildTelefonicoCumplimiento } from "../telefonicoGoalModel";
 import { parseAcreditacionDailyDate } from "./ritmoDiario";
@@ -223,10 +224,12 @@ export function construirCuotasFaltante({
   // cuenta las efectivas de las metas, no las de una categoría que no se exige.
   const filas = todas.filter((fila) => fila.caracter === "meta");
   const conMeta = filas.filter((fila) => fila.meta != null);
-  const metaTotal = conMeta.length ? conMeta.reduce((suma, fila) => suma + (fila.meta ?? 0), 0) : null;
+  // Una sola fórmula en filas y total (D4 del checklist de zonas, 2026-11-15).
+  const avance = avanceContraMetas(filas.map((fila) => ({ efectivas: fila.efectivas, meta: fila.meta })));
+  const metaTotal = avance.meta;
   const efectivasTotal = todas.reduce((suma, fila) => suma + fila.efectivas, 0);
-  const efectivasDeMetas = conMeta.reduce((suma, fila) => suma + fila.efectivas, 0);
-  const faltanTotal = conMeta.length ? conMeta.reduce((suma, fila) => suma + (fila.faltan ?? 0), 0) : null;
+  const efectivasDeMetas = avance.efectivas;
+  const faltanTotal = avance.faltan;
   const universoTotal = todas.reduce((suma, fila) => suma + fila.universo, 0);
   const parte = (valor: number, total: number) => (total > 0 ? (valor / total) * 100 : null);
   const referenciales: FilaReferencial[] = todas.filter((fila) => fila.caracter === "referencial").map((fila) => {
@@ -255,9 +258,9 @@ export function construirCuotasFaltante({
       efectivas: efectivasTotal,
       efectivasDeMetas,
       faltan: faltanTotal,
-      // Sin compensar entre celdas (ADR 0079): el exceso de una no cubre el
-      // faltante de otra, así que el % es lo cubierto de la meta, no Σ efectivas.
-      pct: metaTotal ? ((metaTotal - (faltanTotal ?? 0)) / metaTotal) * 100 : null,
+      // Efectivas de las metas sobre la meta, sin techo (ADR 0079 §6): la misma
+      // fórmula que cada fila. Lo que no compensa entre celdas es "Faltan".
+      pct: avance.avancePct,
       desde: fechaCorta(fechas[0] ?? null),
       hasta: fechaCorta(fechas.at(-1) ?? null),
       // Con cuotas, el total se cumple cuando se cumple la última de ellas:

@@ -1,12 +1,20 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import type { MonitoreoTerritorialDashboard, TerritorialInternalReviewCase } from "../../../../../api/client";
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
+import { rotuloDeMotivo as rotuloDeMotivoDeObservacion } from "../avance/resumenModel";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
 
 /**
- * Control › Bandeja (territorial.md §3.6): los casos por revisar
+ * Control › Bandeja (territorial.md §3.6): los casos en observación
  * (`internal_queries$review_cases`, corte de Consultas) con filtros por motivo
- * y por distrito, y los casos ya anulados uno a uno.
+ * principal y por distrito, las UMP iniciadas incompletas aparte
+ * (`internal_queries$incomplete_blocks`) y las respuestas anuladas por alcance.
+ *
+ * Una cifra, una base (D5 del checklist de zonas, 2026-11-15): "Casos en
+ * observación" es la misma máscara que `advance$observacion` y la misma cifra
+ * que la insignia de Control (`casosEnObservacion`). La bandeja cuenta cada
+ * caso una vez, por su motivo principal; Avance › Resumen cuenta por motivo y
+ * un caso entra en todos los suyos.
  *
  * Regla de Gonzalo para el control de tiempo: se revisan las encuestas CORTAS
  * (menos de 5 min, y las de menos de 2 aparte). Una larga no es un problema:
@@ -14,19 +22,30 @@ import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "
  * sus conteos.
  */
 
-export type MotivoDeBandeja = "gps-lejos" | "gps-revision" | "sin-gps" | "muy-corta" | "corta" | "ump" | "registro";
+export type MotivoDeBandeja = "gps-lejos" | "gps-revision" | "sin-gps" | "gps-sin-cruce" | "muy-corta" | "corta" | "ump" | "registro";
 
 export const ROTULO_DE_MOTIVO: Record<MotivoDeBandeja, string> = {
   "gps-lejos": "GPS a más de 300 m",
   "gps-revision": "GPS entre 150 y 300 m",
   "sin-gps": "Sin GPS",
+  "gps-sin-cruce": "GPS sin cruce con la ruta",
   "muy-corta": "Duración menor a 2 min",
   corta: "Duración de 2 a 5 min",
   ump: "UMP iniciada incompleta",
   registro: "Registro por revisar",
 };
 
-const ORDEN: MotivoDeBandeja[] = ["gps-lejos", "gps-revision", "sin-gps", "muy-corta", "corta", "ump", "registro"];
+const ORDEN: MotivoDeBandeja[] = ["gps-lejos", "gps-revision", "sin-gps", "gps-sin-cruce", "muy-corta", "corta", "ump", "registro"];
+
+/** El motivo principal que publica el motor (`.monitoreo_territorial_observation_reasons`). */
+const MOTIVO_DEL_MOTOR: Record<string, MotivoDeBandeja> = {
+  gps_lejos: "gps-lejos",
+  gps_revision: "gps-revision",
+  gps_sin_gps: "sin-gps",
+  gps_sin_cruce: "gps-sin-cruce",
+  duracion_muy_corta: "muy-corta",
+  duracion_corta: "corta",
+};
 
 export type CasoDeBandeja = {
   id: string;
@@ -35,6 +54,8 @@ export type CasoDeBandeja = {
   etiqueta: string;
   motivo: MotivoDeBandeja;
   rotuloDeMotivo: string;
+  /** Todos los motivos de observación del caso, el principal primero. */
+  senales: string[];
   detalle: string;
   dia: string;
   fechaIso: string;
@@ -50,15 +71,82 @@ export type CasoDeBandeja = {
 
 export type AnuladoDeBandeja = { id: string; responseId: string; rotulo: string; motivo: string; dia: string };
 
+/** Una anulación de la producción entera de un aplicador. */
+export type ProduccionAnulada = { id: string; aplicador: string; casos: number | null; motivo: string; dia: string };
+
+export type UmpIncompleta = { id: string; ump: string; distrito: string; aplicador: string; validas: number; meta: number | null };
+
+export type AnulacionesDeBandeja = {
+  /** Respuestas anuladas, de todos los alcances (`summary$annulled_responses`). */
+  respuestas: number;
+  /** Respuestas anuladas por anular la producción entera de un aplicador. */
+  casosPorProduccion: number;
+  /** Respuestas anuladas una a una. */
+  casosUnoAUno: number;
+  produccion: ProduccionAnulada[];
+  casos: AnuladoDeBandeja[];
+};
+
 export type ModeloBandeja = {
   disponible: boolean;
+  /** Casos en observación del corte: la cifra de Avance y de la insignia de Control. */
+  casosEnObservacion: number;
   casos: CasoDeBandeja[];
   filtros: Array<{ clave: MotivoDeBandeja; rotulo: string; casos: number }>;
   distritos: Array<{ distrito: string; casos: number }>;
+  umpsIncompletas: UmpIncompleta[];
+  anulaciones: AnulacionesDeBandeja;
+  /** Los anulados uno a uno (compatibilidad con la lectura anterior). */
   anulados: AnuladoDeBandeja[];
 };
 
+function entero(valor: unknown): number | null {
+  const numero = Number(valor);
+  return valor != null && valor !== "" && Number.isFinite(numero) ? Math.max(0, Math.round(numero)) : null;
+}
+
+/**
+ * Casos en observación del corte, con una sola regla para la bandeja y la
+ * insignia de Control: `review_cases_total` del motor (sin el corte a 5000).
+ * Si el motor todavía no lo publica, las respuestas distintas de la bandeja
+ * sin las UMP iniciadas incompletas, que no son casos.
+ */
+export function casosEnObservacion(consultas: MonitoreoTerritorialDashboard | null | undefined): number | null {
+  const internas = consultas?.internal_queries;
+  const crudos = internas?.review_cases;
+  if (!Array.isArray(crudos)) return null;
+  const total = entero(internas?.review_cases_total);
+  if (total != null) return total;
+  return casosUnicos(crudos).length;
+}
+
+/** Una fila por respuesta, la de motivo más grave; sin las UMP enteras. */
+function casosUnicos(crudos: readonly TerritorialInternalReviewCase[]): TerritorialInternalReviewCase[] {
+  const conMotivo = crudos
+    .map((caso) => ({ caso, motivo: motivoDe(caso) }))
+    .filter((item): item is { caso: TerritorialInternalReviewCase; motivo: MotivoDeBandeja } => item.motivo != null && item.motivo !== "ump");
+  conMotivo.sort((a, b) => ORDEN.indexOf(a.motivo) - ORDEN.indexOf(b.motivo));
+  const vistos = new Set<string>();
+  const unicos: TerritorialInternalReviewCase[] = [];
+  for (const { caso } of conMotivo) {
+    const clave = String(caso.response_id ?? "").trim() || String(caso.id);
+    if (vistos.has(clave)) continue;
+    vistos.add(clave);
+    unicos.push(caso);
+  }
+  return unicos;
+}
+
+/** Los motivos del caso (`motivos` del motor; con auto_unbox uno llega como texto), sin repetir. */
+function senalesDe(caso: TerritorialInternalReviewCase, principal: string): string[] {
+  const crudos = Array.isArray(caso.motivos) ? caso.motivos : caso.motivos ? [caso.motivos] : [];
+  const rotulos = crudos.map((clave) => String(clave).trim()).filter(Boolean).map((clave) => MOTIVO_DEL_MOTOR[clave] ? ROTULO_DE_MOTIVO[MOTIVO_DEL_MOTOR[clave]] : rotuloDeMotivoDeObservacion(clave));
+  return [...new Set([principal, ...rotulos])];
+}
+
 export function motivoDe(caso: TerritorialInternalReviewCase): MotivoDeBandeja | null {
+  const delMotor = String(caso.motivo ?? "").trim();
+  if (delMotor) return MOTIVO_DEL_MOTOR[delMotor] ?? "registro";
   if (caso.type === "gps") {
     if (caso.geo_estado === "geo_no_defendible") return "gps-lejos";
     if (caso.geo_estado === "geo_revision") return "gps-revision";
@@ -103,7 +191,7 @@ export function textoDeMetros(metros: number | null): string {
 
 export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null | undefined): ModeloBandeja {
   const crudos = consultas?.internal_queries?.review_cases;
-  const casos: CasoDeBandeja[] = (crudos ?? []).flatMap((caso) => {
+  const casos: CasoDeBandeja[] = casosUnicos(crudos ?? []).flatMap((caso) => {
     const motivo = motivoDe(caso);
     if (!motivo) return [];
     const distancia = caso.distance_m != null && Number.isFinite(Number(caso.distance_m)) ? Number(caso.distance_m) : null;
@@ -117,6 +205,7 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       etiqueta: responseId ? responseId.slice(0, 8) : ump ? `UMP ${ump}` : "Sin formulario",
       motivo,
       rotuloDeMotivo: ROTULO_DE_MOTIVO[motivo],
+      senales: senalesDe(caso, ROTULO_DE_MOTIVO[motivo]),
       detalle: String(caso.reason ?? ""),
       dia: diaYMes(caso.submission_date_iso || caso.submission_date),
       fechaIso: String(caso.submission_date_iso ?? ""),
@@ -135,8 +224,54 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
   const porDistrito = new Map<string, number>();
   for (const caso of casos) porDistrito.set(caso.distrito, (porDistrito.get(caso.distrito) ?? 0) + 1);
 
-  const anulados = (consultas?.production_annulments?.entries ?? [])
-    .filter((entrada) => entrada.status === "active" && entrada.scope === "response")
+  const anulaciones = construirAnulaciones(consultas);
+
+  return {
+    disponible: Array.isArray(crudos),
+    casosEnObservacion: casosEnObservacion(consultas) ?? casos.length,
+    casos,
+    filtros: ORDEN.map((clave) => ({ clave, rotulo: ROTULO_DE_MOTIVO[clave], casos: casos.filter((caso) => caso.motivo === clave).length }))
+      .filter((filtro) => filtro.casos > 0),
+    distritos: [...porDistrito.entries()].map(([distrito, cantidad]) => ({ distrito, casos: cantidad }))
+      .sort((a, b) => a.distrito.localeCompare(b.distrito, "es")),
+    umpsIncompletas: construirUmpsIncompletas(consultas),
+    anulaciones,
+    anulados: anulaciones.casos,
+  };
+}
+
+/**
+ * Las UMP iniciadas incompletas: `incomplete_blocks` del motor. Un motor
+ * anterior las mezclaba con los casos (`type = "ump"` en `review_cases`).
+ */
+function construirUmpsIncompletas(consultas: MonitoreoTerritorialDashboard | null | undefined): UmpIncompleta[] {
+  const internas = consultas?.internal_queries;
+  const bloques = (internas?.incomplete_blocks ?? []) as Array<Partial<TerritorialInternalReviewCase> & Record<string, unknown>>;
+  const deBloques = bloques.filter((bloque) => bloque.type === "ump");
+  const antiguos = (internas?.review_cases ?? []).filter((caso) => caso.type === "ump") as Array<Partial<TerritorialInternalReviewCase> & Record<string, unknown>>;
+  return [...deBloques, ...antiguos].map((bloque, indice) => ({
+    id: String(bloque.id ?? bloque.id_manzana ?? `ump-${indice}`),
+    ump: numeroDeUmp(bloque.ump),
+    distrito: nombreDeDistrito(bloque.distrito ?? bloque.district),
+    aplicador: rotuloDeAplicador(String(bloque.responsable ?? bloque.responsible ?? "")),
+    validas: entero(bloque.validas) ?? 0,
+    meta: entero(bloque.meta),
+  })).sort((a, b) => a.distrito.localeCompare(b.distrito, "es") || a.ump.localeCompare(b.ump, "es", { numeric: true }));
+}
+
+/**
+ * Las respuestas anuladas por alcance. "Anulados" es el total de respuestas
+ * anuladas (`summary$annulled_responses`), no solo las anuladas una a una: la
+ * anulación de la producción entera de un aplicador anula todas sus
+ * respuestas. El desglose viene de `summary$annulled_by_scope`; sin él, las
+ * anuladas una a una son las entradas activas de alcance "response" y el resto
+ * va a la producción entera.
+ */
+function construirAnulaciones(consultas: MonitoreoTerritorialDashboard | null | undefined): AnulacionesDeBandeja {
+  const pago = consultas?.production_annulments;
+  const activas = (pago?.entries ?? []).filter((entrada) => entrada.status === "active");
+  const casos = activas
+    .filter((entrada) => entrada.scope === "response")
     .map((entrada) => ({
       id: entrada.id,
       responseId: String(entrada.response_id ?? ""),
@@ -144,15 +279,31 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       motivo: String(entrada.reason ?? ""),
       dia: diaYMes(entrada.created_at),
     }));
-
+  const porAplicador = new Map((pago?.responsibles ?? []).map((item) => [item.key, item]));
+  const produccion = activas
+    .filter((entrada) => entrada.scope !== "response")
+    .map((entrada) => {
+      const clave = String(entrada.responsible_key ?? "");
+      return {
+        id: entrada.id,
+        aplicador: rotuloDeAplicador(String(entrada.responsible_label || porAplicador.get(clave)?.label || clave)),
+        casos: entero(porAplicador.get(clave)?.responses ?? entrada.impact?.responses_excluded),
+        motivo: String(entrada.reason ?? ""),
+        dia: diaYMes(entrada.created_at),
+      };
+    });
+  const alcance = pago?.summary?.annulled_by_scope;
+  const unoAUno = entero(alcance?.response);
+  const total = entero(pago?.summary?.annulled_responses);
+  const porProduccion = entero(alcance?.all_production);
+  const casosUnoAUno = unoAUno ?? casos.length;
+  const respuestas = total ?? (porProduccion ?? 0) + casosUnoAUno;
   return {
-    disponible: Array.isArray(crudos),
+    respuestas,
+    casosPorProduccion: porProduccion ?? Math.max(0, respuestas - casosUnoAUno),
+    casosUnoAUno,
+    produccion,
     casos,
-    filtros: ORDEN.map((clave) => ({ clave, rotulo: ROTULO_DE_MOTIVO[clave], casos: casos.filter((caso) => caso.motivo === clave).length }))
-      .filter((filtro) => filtro.casos > 0),
-    distritos: [...porDistrito.entries()].map(([distrito, cantidad]) => ({ distrito, casos: cantidad }))
-      .sort((a, b) => a.distrito.localeCompare(b.distrito, "es")),
-    anulados,
   };
 }
 

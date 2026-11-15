@@ -17,6 +17,18 @@ import { nombreDeDistrito, numeroDeUmp } from "../rotulos";
 export type CodigoSinReconocer = { codigo: string; normalizado: string; casos: number; responseIds: Array<{ id: string; campo: string }> };
 export type OpcionDelPadron = { codigo: string; nombre: string };
 export type Conciliacion = { escrito: string; asignado: string };
+/**
+ * Las conciliaciones de un código escrito: un código puede tener varias
+ * entradas (una por respuesta, o una antigua por código), y cada una dice a qué
+ * código del padrón lo asigna, cuántas respuestas del corte concilia y si toca
+ * alguna. `casos` suma las de todas sus entradas.
+ */
+export type AsignacionDeCodigo = { asignado: string; casos: number | null; enCorte: boolean };
+export type ConciliacionDeCodigo = {
+  escrito: string;
+  asignaciones: AsignacionDeCodigo[];
+  casos: number | null;
+};
 export type UmpSinCruce = {
   valor: string;
   normalizado: string;
@@ -31,9 +43,15 @@ export type ModeloConciliacion = {
     disponible: boolean;
     enBase: number;
     reconocidos: number;
+    /** Códigos distintos conciliados (`reconciled_code_count`). */
     conciliados: number;
+    /** Respuestas conciliadas (`reconciled_response_count`). */
+    casosConciliados: number;
+    /** Códigos sin reconocer, sin el corte de la lista (`unrecognized_code_count`). */
+    sinReconocerTotal: number;
+    /** Los más frecuentes, hasta los que trae el corte. */
     sinReconocer: CodigoSinReconocer[];
-    conciliaciones: Conciliacion[];
+    conciliaciones: ConciliacionDeCodigo[];
   };
   padron: OpcionDelPadron[];
   umps: {
@@ -70,6 +88,13 @@ export function construirConciliacion(
     };
   });
   const reconciliados = Math.round(n(codigos?.reconciled_code_count));
+  const conciliaciones = agruparConciliaciones(codigos?.reconciliation_entries ?? []);
+  const casosDeEntradas = conciliaciones.every((grupo) => grupo.casos != null)
+    ? conciliaciones.reduce((suma, grupo) => suma + (grupo.casos ?? 0), 0)
+    : null;
+  const sinReconocerTotal = codigos?.unrecognized_code_count != null && Number.isFinite(Number(codigos.unrecognized_code_count))
+    ? Math.round(n(codigos.unrecognized_code_count))
+    : sinReconocer.length;
 
   const declaradas = reports?.ump_declared_summary;
   const filas = declaradas?.rows ?? [];
@@ -94,11 +119,12 @@ export function construirConciliacion(
       enBase: Math.round(n(codigos?.response_code_count)),
       reconocidos: Math.max(0, Math.round(n(codigos?.recognized_code_count)) - reconciliados),
       conciliados: reconciliados,
+      casosConciliados: codigos?.reconciled_response_count != null
+        ? Math.round(n(codigos.reconciled_response_count))
+        : casosDeEntradas ?? 0,
+      sinReconocerTotal: Math.max(sinReconocerTotal, sinReconocer.length),
       sinReconocer,
-      conciliaciones: (codigos?.reconciliation_entries ?? []).map((entrada) => ({
-        escrito: String(entrada.raw_code || entrada.normalized_code || ""),
-        asignado: [entrada.assigned_code, entrada.assigned_name].filter(Boolean).join(", "),
-      })),
+      conciliaciones,
     },
     padron,
     umps: {
@@ -119,6 +145,32 @@ export function construirConciliacion(
       rotulo: `UMP ${numeroDeUmp(opcion.route_ump)}, ${nombreDeDistrito(opcion.distrito)}${opcion.manzana ? `, manzana ${opcion.manzana}` : ""}`,
     })).filter((opcion) => opcion.idManzana),
   };
+}
+
+type EntradaDeCodigo = NonNullable<NonNullable<MonitoreoTerritorialDashboard["enumerator_code_summary"]>["reconciliation_entries"]>[number];
+
+/** Las entradas de conciliación agrupadas por código escrito (normalizado). */
+export function agruparConciliaciones(entradas: readonly EntradaDeCodigo[]): ConciliacionDeCodigo[] {
+  const grupos = new Map<string, ConciliacionDeCodigo>();
+  for (const entrada of entradas) {
+    const escrito = String(entrada.raw_code || entrada.normalized_code || "").trim();
+    const clave = String(entrada.normalized_code || entrada.raw_code || "").trim().toUpperCase();
+    const asignado = [entrada.assigned_code, entrada.assigned_name].filter(Boolean).join(", ");
+    const casos = entrada.casos != null && Number.isFinite(Number(entrada.casos)) ? Math.max(0, Math.round(Number(entrada.casos))) : null;
+    const enCorte = typeof entrada.en_corte === "boolean" ? entrada.en_corte : casos != null ? casos > 0 : true;
+    const grupo = grupos.get(clave) ?? { escrito, asignaciones: [], casos: 0 };
+    // Varias entradas por respuesta al mismo código del padrón son una sola asignación.
+    const previa = grupo.asignaciones.find((item) => item.asignado === asignado);
+    if (previa) {
+      previa.casos = previa.casos == null || casos == null ? null : previa.casos + casos;
+      previa.enCorte = previa.enCorte || enCorte;
+    } else {
+      grupo.asignaciones.push({ asignado, casos, enCorte });
+    }
+    grupo.casos = grupo.casos == null || casos == null ? null : grupo.casos + casos;
+    grupos.set(clave, grupo);
+  }
+  return [...grupos.values()];
 }
 
 /** Un cambio por respuesta: el código escrito pasa al del padrón. */

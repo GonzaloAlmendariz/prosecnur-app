@@ -13,7 +13,10 @@
 import { apiFetch, handle, headers } from "./core";
 import { enteroONulo, registro, texto } from "./normalizarR";
 
-export type EstadoDeMuestraEnviada = "igual" | "distinta" | "sin_envio" | "sin_muestra";
+export type EstadoDeMuestraEnviada = "igual" | "distinta" | "sin_envio" | "sin_muestra" | "cuotas";
+
+/** Contra qué mide Monitoreo: la muestra enviada o, sin envío, la muestra viva de Hojas de ruta (ADR 0118). */
+export type FuenteDeMuestraEnviada = "envio" | "viva";
 
 export type MuestraEnviada = {
   estado: EstadoDeMuestraEnviada;
@@ -30,9 +33,10 @@ export type MuestraEnviada = {
   /** UMP afectadas: las que entran, las que salen y las que cambian de papel. */
   cambian: number;
   texto: string;
+  fuente: FuenteDeMuestraEnviada;
 };
 
-const ESTADOS: readonly EstadoDeMuestraEnviada[] = ["igual", "distinta", "sin_envio", "sin_muestra"];
+const ESTADOS: readonly EstadoDeMuestraEnviada[] = ["igual", "distinta", "sin_envio", "sin_muestra", "cuotas"];
 
 function ids(value: unknown): string[] {
   const valores = Array.isArray(value) ? value : value == null || typeof value === "object" ? [] : [value];
@@ -41,9 +45,11 @@ function ids(value: unknown): string[] {
 
 export function normalizeMuestraEnviada(raw: unknown): MuestraEnviada {
   const r = registro(raw);
-  const estado = texto(r.estado) as EstadoDeMuestraEnviada;
+  const crudo = texto(r.estado) as EstadoDeMuestraEnviada;
+  const estado = ESTADOS.includes(crudo) ? crudo : "sin_envio";
+  const fuente = texto(r.fuente);
   return {
-    estado: ESTADOS.includes(estado) ? estado : "sin_envio",
+    estado,
     phase: texto(r.phase),
     enviadoAt: texto(r.enviado_at),
     semillaEnviada: enteroONulo(r.semilla_enviada),
@@ -55,6 +61,8 @@ export function normalizeMuestraEnviada(raw: unknown): MuestraEnviada {
     cambianRol: ids(r.cambian_rol),
     cambian: enteroONulo(r.cambian) ?? 0,
     texto: texto(r.texto),
+    // Un backend anterior no publica `fuente`: sin envío, la fuente es la muestra viva.
+    fuente: fuente === "viva" || fuente === "envio" ? fuente : estado === "sin_envio" ? "viva" : "envio",
   };
 }
 

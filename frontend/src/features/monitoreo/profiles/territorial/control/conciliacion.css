@@ -98,6 +98,21 @@
   margin: var(--pulso-space-1) 0 0;
 }
 
+/* Códigos lleva cinco cifras: los códigos conciliados y los casos que
+ * concilian van por separado, cada uno con su unidad (D5). Cinco en una fila
+ * recortaban los rótulos; van en dos filas, los conciliados juntos abajo. */
+.mon-con-cifras.is-cinco {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.mon-con-cifras.is-cinco > div {
+  grid-column: span 2;
+}
+
+.mon-con-cifras.is-cinco > div:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
 .mon-con-cifras > div {
   display: grid;
   gap: 2px;
@@ -283,6 +298,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+
   .mon-con-pendientes li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -291,4 +307,14 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
+}
+
+/* Un código escrito con más de un código asignado: uno por línea. */
+.mon-con-asignado {
+  display: block;
+}
+
+/* Conciliación guardada que no toca ninguna respuesta del corte. */
+.mon-con-asignado.is-fuera-del-corte {
+  color: var(--pulso-text-soft);
 }

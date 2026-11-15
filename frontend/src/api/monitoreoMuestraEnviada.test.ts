@@ -39,4 +39,16 @@ describe("normalizeMuestraEnviada (I4)", () => {
     expect(normalizeMuestraEnviada({ estado: "rara" }).estado).toBe("sin_envio");
     expect(normalizeMuestraEnviada(null).estado).toBe("sin_envio");
   });
+
+  it("sin envío lee la fuente viva y las UMP vivas (Z14)", () => {
+    const m = normalizeMuestraEnviada({ estado: ["sin_envio"], fuente: ["viva"], ump_vivas: [150], texto: ["Monitoreo mide contra la muestra de Hojas de ruta tal como está ahora (150 UMP), porque todavía no se envió."] });
+    expect(m).toMatchObject({ estado: "sin_envio", fuente: "viva", umpVivas: 150 });
+    expect(m.texto).toMatch(/150 UMP/);
+  });
+
+  it("un backend sin `fuente` mide contra la viva solo cuando no hay envío", () => {
+    expect(normalizeMuestraEnviada({ estado: "sin_envio" }).fuente).toBe("viva");
+    expect(normalizeMuestraEnviada({ estado: "igual" }).fuente).toBe("envio");
+    expect(normalizeMuestraEnviada({ estado: "cuotas" }).estado).toBe("cuotas");
+  });
 });

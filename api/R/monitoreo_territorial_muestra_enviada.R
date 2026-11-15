@@ -18,8 +18,10 @@
 #   GET /api/monitoreo/territorial/muestra-enviada
 #     { ok, estado, phase, enviado_at, semilla_enviada, semilla_viva,
 #       ump_enviadas, ump_vivas, entran: [id], salen: [id], cambian_rol: [id],
-#       cambian, texto }   (`cambian` = UMP afectadas: entran ∪ salen ∪ cambian_rol)
-#   `estado` ∈ igual · distinta · sin_envio · sin_muestra.
+#       cambian, texto, fuente }   (`cambian` = UMP afectadas: entran ∪ salen ∪ cambian_rol)
+#   `estado` ∈ igual · distinta · sin_envio · sin_muestra · cuotas.
+#   `fuente` ∈ envio · viva: contra qué mide Monitoreo. Sin envío mide contra la
+#   muestra viva de Hojas de ruta (ADR 0118), y el aviso lo dice (Z14).
 # =============================================================================
 
 # El papel de cada manzana de una muestra: nombres = id_manzana, valor =
@@ -45,6 +47,34 @@
   sprintf("%d de %s", as.integer(format(d, "%d")), meses[as.integer(format(d, "%m"))])
 }
 
+# Sin envío, Monitoreo mide contra la muestra viva de Hojas de ruta (ADR 0118):
+# el aviso dice contra qué mide y por qué. Si tampoco hay muestra viva, lo dice
+# también: no hay UMP contra las que medir. El estado sigue siendo `sin_envio`.
+.mtme_sin_envio <- function(base, viva) {
+  roles <- .mtme_roles(viva)
+  vivas <- length(roles)
+  texto <- if (vivas) {
+    titulares <- sum(roles == "titular")
+    reemplazos <- vivas - titulares
+    detalle <- if (reemplazos) {
+      sprintf("%d UMP titulares y %d de reemplazo", titulares, reemplazos)
+    } else {
+      sprintf("%d UMP titulares", titulares)
+    }
+    sprintf(paste(
+      "Monitoreo mide contra la muestra de Hojas de ruta tal como está ahora (%s), porque todavía no se envió.",
+      "Si Hojas vuelve a hacer la selección aleatoria, el avance pasa a medirse contra la nueva; envíala desde Hojas de ruta para fijarla."
+    ), detalle)
+  } else {
+    "Hojas de ruta no tiene muestra en esta fase y todavía no se envió ninguna: no hay UMP contra las que medir el avance."
+  }
+  utils::modifyList(base, list(
+    estado = "sin_envio", fuente = "viva", ump_vivas = as.integer(vivas),
+    semilla_viva = if (is.list(viva)) .hojas_ruta_envio_int(viva$seed %||% viva$config$seed) else NA_integer_,
+    texto = texto
+  ))
+}
+
 #' La muestra viva contra la foto enviada a Material (núcleo puro).
 #'
 #' @param envio la foto normalizada (`.hojas_ruta_envio_normalize`) o `NULL`.
@@ -55,8 +85,8 @@
 monitoreo_territorial_muestra_enviada_desde <- function(envio, viva, phase = "field") {
   base <- list(ok = TRUE, phase = phase, enviado_at = "", semilla_enviada = NA_integer_, semilla_viva = NA_integer_,
                ump_enviadas = 0L, ump_vivas = 0L, entran = list(), salen = list(), cambian_rol = list(),
-               cambian = 0L, texto = "")
-  if (is.null(envio)) return(utils::modifyList(base, list(estado = "sin_envio")))
+               cambian = 0L, texto = "", fuente = "envio")
+  if (is.null(envio)) return(.mtme_sin_envio(base, viva))
   # Un envío por cuotas (ADR 0125 A1) no trae muestra de UMP: trae zonas. No hay
   # UMP que comparar, y `envio$sample` casaba por prefijo `sample_fingerprint`
   # (texto) y reventaba con 500 (D14). Lecturas con `[[`.

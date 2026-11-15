@@ -4,7 +4,7 @@
 #
 # Regla de la casa: lo que sobra en un grupo no cubre lo que falta en otro. Si
 # Profesores lleva 150 de un mínimo de 100 y Estudiantes 50 de 100, el total NO
-# es «200 de 200, faltan 0»: faltan 50, y el cumplimiento es 150 de 200 (100
+# es "200 de 200, faltan 0": faltan 50, y el cumplimiento es 150 de 200 (100
 # cubiertos en Profesores + 50 en Estudiantes). Antes los dos PDF restaban los
 # totales (`max(0, Σmínimo − Σlogrado)`) y podían declarar el campo cerrado con
 # públicos o distritos todavía bajo su mínimo (docs/qa/formato-monitoreo-2026-11-02.md,
@@ -22,6 +22,10 @@
 #   - `faltan`: Σ max(0, mínimo − logrado) = `minimo − cubierto`.
 #   - `pct`: 100 · cubierto / minimo (NA sin mínimo). Llega a 100 sólo si
 #     `faltan` es 0.
+#   - `avance_pct`: 100 · logrado / minimo, sin techo (NA sin mínimo). Es el
+#     avance que se publica (ADR 0079 §6 y D4 del checklist de zonas de
+#     2026-11-15): 1283 de 1200 es 106.9 %, aunque un distrito siga debajo;
+#     eso lo dice `faltan`. `pct` es la cobertura de la meta y no pasa de 100.
 #   - `grupos_bajo_minimo`: cuántos grupos con mínimo siguen debajo.
 .monitoreo_avance_sin_compensar <- function(logrado, minimo) {
   logrado <- suppressWarnings(as.numeric(logrado))
@@ -47,6 +51,7 @@
     cubierto = total_cubierto,
     faltan = sum(faltan_g[con_minimo]),
     pct = if (total_minimo > 0) 100 * total_cubierto / total_minimo else NA_real_,
+    avance_pct = if (total_minimo > 0) 100 * sum(logrado[con_minimo]) / total_minimo else NA_real_,
     grupos_bajo_minimo = sum(faltan_g[con_minimo] > 0)
   )
 }

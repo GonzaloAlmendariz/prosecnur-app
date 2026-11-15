@@ -13,6 +13,7 @@ import {
   cambiosDeCodigo,
   construirConciliacion,
   type Conciliacion,
+  type ConciliacionDeCodigo,
 } from "./conciliacionModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./conciliacion.css";
@@ -86,8 +87,9 @@ function ConciliacionTabImpl({
             items={[
               ["En la base", modelo.codigos.enBase],
               ["Reconocidos", modelo.codigos.reconocidos],
-              ["Conciliados", modelo.codigos.conciliados],
-              ["Sin reconocer", modelo.codigos.sinReconocer.length],
+              ["Sin reconocer", modelo.codigos.sinReconocerTotal],
+              ["Códigos conciliados", modelo.codigos.conciliados],
+              ["Casos conciliados", modelo.codigos.casosConciliados],
             ]}
           />
         ) : null}
@@ -96,7 +98,12 @@ function ConciliacionTabImpl({
           <p className="mon-con-base">El corte no trae el cruce de códigos con el padrón.</p>
         ) : (
           <>
-            <h4 className="mon-con-subtitulo">Sin reconocer</h4>
+            <h4 className="mon-con-subtitulo">
+              Sin reconocer
+              {modelo.codigos.sinReconocerTotal > modelo.codigos.sinReconocer.length ? (
+                <span className="mon-ter-cuenta">los {fmt(modelo.codigos.sinReconocer.length)} más frecuentes de {fmt(modelo.codigos.sinReconocerTotal)}</span>
+              ) : null}
+            </h4>
             {modelo.codigos.sinReconocer.length ? (
               <ul className="mon-con-pendientes">
                 {modelo.codigos.sinReconocer.map((codigo) => {
@@ -131,7 +138,7 @@ function ConciliacionTabImpl({
             ) : (
               <p className="mon-con-base">Todos los códigos de la base están en el padrón.</p>
             )}
-            <ListaDeConciliaciones titulo="Conciliados" conciliaciones={modelo.codigos.conciliaciones} />
+            <ListaDeCodigosConciliados conciliaciones={modelo.codigos.conciliaciones} />
           </>
         )}
       </BloqueDeMonitoreo>
@@ -214,10 +221,10 @@ function ConciliacionTabImpl({
   );
 }
 
-/** Las cuatro cifras del panel, cada una con su rótulo, en vez de una cadena con «·». */
+/** Las cifras del panel, cada una con su rótulo, en vez de una cadena con "·". */
 function Cifras({ items }: { items: ReadonlyArray<readonly [string, number]> }) {
   return (
-    <dl className="mon-con-cifras">
+    <dl className={`mon-con-cifras${items.length === 5 ? " is-cinco" : ""}`}>
       {items.map(([rotulo, valor]) => (
         <div key={rotulo}>
           <dt>{rotulo}</dt>
@@ -228,17 +235,56 @@ function Cifras({ items }: { items: ReadonlyArray<readonly [string, number]> }) 
   );
 }
 
+/** El título de una lista con su conteo al lado. */
+function TituloDeLista({ titulo, items }: { titulo: string; items: readonly unknown[] }) {
+  return <h4 className="mon-con-subtitulo">{titulo} <span className="mon-ter-cuenta">{fmt(items.length)}</span></h4>;
+}
+
 function ListaDeConciliaciones({ titulo, conciliaciones }: { titulo: string; conciliaciones: readonly Conciliacion[] }) {
   if (!conciliaciones.length) return null;
   return (
     <>
-      <h4 className="mon-con-subtitulo">{titulo} <span className="mon-ter-cuenta">{fmt(conciliaciones.length)}</span></h4>
+      <TituloDeLista titulo={titulo} items={conciliaciones} />
       <ul className="mon-con-hechas" data-qa-geometry-capacity="owned">
         {conciliaciones.map((item, indice) => (
           <li key={`${item.escrito}-${indice}`}>
             <span>"{item.escrito}"</span>
             <ArrowRight size={13} aria-label="asignado a" />
             <span>{item.asignado}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function textoDeCasos(casos: number): string {
+  return `${fmt(casos)} ${casos === 1 ? "caso" : "casos"}`;
+}
+
+/**
+ * Una fila por código escrito, aunque tenga varias entradas, con los casos que
+ * concilia en el corte. Una asignación guardada que no toca ninguna respuesta
+ * del corte lo dice al lado.
+ */
+function ListaDeCodigosConciliados({ conciliaciones }: { conciliaciones: readonly ConciliacionDeCodigo[] }) {
+  if (!conciliaciones.length) return null;
+  return (
+    <>
+      <TituloDeLista titulo="Códigos conciliados" items={conciliaciones} />
+      <ul className="mon-con-hechas" data-qa-geometry-capacity="owned">
+        {conciliaciones.map((item, indice) => (
+          <li key={`${item.escrito}-${indice}`}>
+            <span className="mon-con-escrito">"{item.escrito}" {item.casos != null ? <small>{textoDeCasos(item.casos)}</small> : null}</span>
+            <ArrowRight size={13} aria-label="asignado a" />
+            <span>
+              {item.asignaciones.map((asignacion) => (
+                <span key={asignacion.asignado} className={`mon-con-asignado${asignacion.enCorte ? "" : " is-fuera-del-corte"}`}>
+                  {asignacion.asignado}
+                  {asignacion.enCorte ? null : <small> sin casos en el corte</small>}
+                </span>
+              ))}
+            </span>
           </li>
         ))}
       </ul>

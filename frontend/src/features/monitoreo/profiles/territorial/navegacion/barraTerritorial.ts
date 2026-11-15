@@ -1,6 +1,7 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import type { EstadoDelModo } from "../../../shell/BarraDelModo";
 import type { MetricaDeSeccion } from "../../../shell/metricaDeSeccion";
+import { casosEnObservacion } from "../control/bandejaModel";
 import { fmt, pctEntero } from "../rotulos";
 
 /**
@@ -46,11 +47,14 @@ export function lecturaDelAvance(reports: MonitoreoTerritorialDashboard | null |
   return { cuentan, meta };
 }
 
-/** Casos en la bandeja de revisión (insignia de Control), del corte de consultas. */
+/**
+ * Casos en observación (insignia de Control), del corte de consultas. Es la
+ * misma función que "Casos en observación" de Control › Bandeja y la misma
+ * máscara que `advance$observacion`: las UMP iniciadas incompletas no cuentan.
+ */
 export function casosEnBandeja(reports: MonitoreoTerritorialDashboard | null | undefined): number | null {
-  const casos = reports?.internal_queries?.review_cases;
   if (!reports || reports.report_scope !== "queries_summary" && reports.report_scope !== "full") return null;
-  return Array.isArray(casos) ? casos.length : null;
+  return casosEnObservacion(reports);
 }
 
 /**

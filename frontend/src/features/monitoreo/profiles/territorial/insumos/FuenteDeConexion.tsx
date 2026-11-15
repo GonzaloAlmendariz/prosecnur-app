@@ -12,7 +12,7 @@ import { Panel } from "../../../../../components/Panel";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import type { MuestraEnviada } from "../../../../../api/monitoreoMuestraEnviada";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { AvisoDeMuestraEnviada } from "./AvisoDeMuestraEnviada";
+import { AvisoDeMuestraEnviada, origenDeLaMuestra } from "./AvisoDeMuestraEnviada";
 import type { CifraDeFuente } from "./conexionesModel";
 import type { FuenteDelTablero, IconoDeFuente, TiraDeLecturas } from "./conexionesTablero";
 
@@ -115,7 +115,7 @@ export function MuestraDeCampo({
       aria-label="Muestra de campo"
       data-qa-geometry-member="muestra"
       title={<><MapPinned size={16} aria-hidden="true" />Muestra de campo</>}
-      hint="Viene de Hojas de ruta."
+      hint={origenDeLaMuestra(muestraEnviada)}
     >
       <CifrasEnTarjeta cifras={cifras} />
       <AvisoDeMuestraEnviada muestra={muestraEnviada} onAbrirHojas={onReenviar} />

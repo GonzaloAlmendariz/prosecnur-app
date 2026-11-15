@@ -4,6 +4,7 @@ import type { MonitoreoAcreditacion, MonitoreoLastSheetsPublication } from "../.
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { PulsoButton } from "../../../../../components/PulsoButton";
+import { avanceContraMetas } from "../../../core/avanceContraMetas";
 import { corteCorto } from "../../../core/barraComun";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { HojaDelCliente, type TablaDelCliente } from "../../../salidas/estandar/HojaDelCliente";
@@ -37,16 +38,17 @@ export function filaDelCierre(cierre: EstadoDelCierre) {
 /**
  * La tabla de la hoja del cliente, con el vocabulario y las columnas del PDF de acreditación
  * (`monitoreo_acreditacion_avance_pdf.R`): el avance manda sobre el UNIVERSO de cada público, y el mínimo esperado
- * va al lado, como referencia, sólo si algún público lo declara. «Faltan para el mínimo» del total suma lo que
- * falta en cada público (lo que sobra en uno no cubre lo que falta en otro) y el cumplimiento total cuenta sólo
- * los públicos con mínimo (revisión metodológica del 4 nov 2026).
+ * va al lado, como referencia, sólo si algún público lo declara. "Cumplimiento del mínimo" lleva la misma fórmula
+ * en filas y total (`avanceContraMetas`, D4 del checklist de zonas de 2026-11-15): completas sobre el mínimo, sin
+ * techo, contando sólo los públicos con mínimo. "Faltan para el mínimo" del total suma lo que falta en cada público:
+ * lo que sobra en uno no cubre lo que falta en otro.
  */
 export function tablaDeAcreditacionDelCliente(tarjetas: readonly AcreditacionAdvanceCard[]): TablaDelCliente | null {
   if (!tarjetas.length) return null;
   const n = (v: number | null | undefined) => (v == null ? "—" : formatoConteo(v));
   const pct = (parte: number, total: number) => (total > 0 ? pctConEspacio((parte / total) * 100) : "—");
   const conMinimo = tarjetas.filter((c) => c.meta != null && c.meta > 0);
-  const faltan = (c: AcreditacionAdvanceCard) => (c.meta == null || c.meta <= 0 ? null : Math.max(0, c.meta - c.effective));
+  const avance = avanceContraMetas(tarjetas.map((c) => ({ efectivas: c.effective, meta: c.meta })));
   const universo = tarjetas.reduce((t, c) => t + c.universe, 0);
   const completas = tarjetas.reduce((t, c) => t + c.effective, 0);
   const base = {
@@ -60,23 +62,20 @@ export function tablaDeAcreditacionDelCliente(tarjetas: readonly AcreditacionAdv
       total: ["Total", n(universo), n(completas), pct(completas, universo)],
     };
   }
-  const minimos = conMinimo.reduce((t, c) => t + (c.meta ?? 0), 0);
-  // Lo cubierto no compensa entre públicos: cada uno aporta a lo sumo su mínimo,
-  // igual que el total del PDF (monitoreo_avance_sin_compensar.R).
-  const completasConMinimo = conMinimo.reduce((t, c) => t + Math.min(c.effective, c.meta ?? 0), 0);
+  const cumplimiento = (avancePct: number | null) => (avancePct == null ? "—" : pctConEspacio(avancePct));
   return {
     cabecera: [...base.cabecera, "Mínimo esperado", "Cumplimiento del mínimo", "Faltan para el mínimo"],
     numericas: [...base.numericas, true, true, true],
-    filas: tarjetas.map((c) => ({
+    filas: tarjetas.map((c, indice) => ({
       clave: c.id,
       celdas: [
         c.actor, n(c.universe), <b key="c">{n(c.effective)}</b>, pct(c.effective, c.universe),
-        c.meta && c.meta > 0 ? n(c.meta) : "—", c.meta && c.meta > 0 ? pct(c.effective, c.meta) : "—", n(faltan(c)),
+        n(avance.filas[indice].meta), cumplimiento(avance.filas[indice].avancePct), n(avance.filas[indice].faltan),
       ],
     })),
     total: [
       "Total", n(universo), n(completas), pct(completas, universo),
-      n(minimos), pct(completasConMinimo, minimos), n(conMinimo.reduce((t, c) => t + (faltan(c) ?? 0), 0)),
+      n(avance.meta), cumplimiento(avance.avancePct), n(avance.faltan),
     ],
   };
 }

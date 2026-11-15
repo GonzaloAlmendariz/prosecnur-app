@@ -2454,6 +2454,10 @@ export type MonitoreoTerritorialCodeReconciliation = {
   note?: string;
   created_at?: string;
   scope?: "response" | "code_legacy" | string;
+  /** Respuestas del corte que concilia esta entrada. */
+  casos?: number;
+  /** Si concilia alguna respuesta del corte (`casos > 0`). */
+  en_corte?: boolean;
 };
 
 export type MonitoreoTerritorialUmpReconciliation = {
@@ -2908,6 +2912,8 @@ export type MonitoreoTerritorialProductionAnnulmentsPayload = {
     active?: number;
     reverted?: number;
     annulled_responses?: number;
+    /** Respuestas anuladas por alcance de la anulación; la suma es `annulled_responses`. */
+    annulled_by_scope?: { response?: number; all_production?: number; sin_alcance?: number } & Record<string, number | undefined>;
     affected_umps?: number;
     affected_blocks?: number;
   };
@@ -3701,6 +3707,10 @@ export type TerritorialInternalReviewCase = {
   id: string;
   type: "record" | "gps" | "duration" | "ump" | string;
   reason: string;
+  /** Motivo principal de observación (`.monitoreo_territorial_observation_reasons`). */
+  motivo?: string;
+  /** Todos los motivos de observación del caso; con auto_unbox, uno solo llega como texto. */
+  motivos?: string[] | string;
   action: "record" | "map" | "duration" | "ump" | string;
   phase?: MonitoreoTerritorialPhase | string;
   response_id?: string;
@@ -4528,12 +4538,17 @@ export type MonitoreoTerritorialDashboard = {
   map_cache?: MonitoreoTerritorialMapPhaseCacheMeta | MonitoreoTerritorialMapCacheMeta | null;
   map: TerritorialMapPayload;
   internal_queries: {
-    incomplete_blocks: TerritorialBlockProgress[];
+    /** UMP iniciadas incompletas; el motor actual les agrega los campos de caso (`type = "ump"`). */
+    incomplete_blocks: Array<TerritorialBlockProgress & Partial<Pick<TerritorialInternalReviewCase, "id" | "type" | "reason" | "district" | "responsible" | "status">>>;
     exceeded_blocks?: TerritorialBlockProgress[];
     far_gps: TerritorialMapPayload["points"];
     duration_review?: TerritorialMapPayload["points"];
     lagging_districts: TerritorialDistrictProgress[];
     review_cases?: TerritorialInternalReviewCase[];
+    /** Casos en observación antes del corte a 5000: la cifra de `advance$observacion`. */
+    review_cases_total?: number;
+    /** Casos de la hoja de ruta (asignación sin respuesta, UMP o código equivocado): no son respuestas en observación. */
+    route_sheet_review_cases?: TerritorialInternalReviewCase[];
     route_sheet_assigned_no_response?: MonitoreoTerritorialRouteSheetAssignment[];
     route_sheet_wrong_ump_candidates?: MonitoreoRow[];
     route_sheet_wrong_code_candidates?: MonitoreoRow[];
