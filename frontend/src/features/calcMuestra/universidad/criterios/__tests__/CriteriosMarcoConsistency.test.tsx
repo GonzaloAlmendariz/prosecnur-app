@@ -519,7 +519,9 @@ describe("la tarjeta de facultades excluidas, montada en la pestaña", () => {
       path.resolve(__dirname, "../../marco/CursosHorarioMarcoTab.tsx"),
       "utf8",
     );
-    expect(chTab).toMatch(/<FacultadesExcluidasCard[\s\S]*?facultades=\{facRefs\}/);
+    // Ronda 3 del embudo: la lista son las facultades declaradas del criterio
+    // Facultad del estudiante (facultadesParticipantesModel), no las del marco.
+    expect(chTab).toMatch(/<FacultadesExcluidasCard[\s\S]*?facultades=\{facultadesQueParticipan\}/);
     const critTab = fs.readFileSync(path.resolve(__dirname, "../CriteriosMarcoTab.tsx"), "utf8");
     expect(critTab).not.toContain("<FacultadesExcluidasCard");
     // Y la pestaña de criterios de estudiante ya NO la pinta.

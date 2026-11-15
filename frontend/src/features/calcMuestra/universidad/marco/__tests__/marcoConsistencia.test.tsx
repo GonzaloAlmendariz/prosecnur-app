@@ -300,8 +300,9 @@ describe("MarcoConsistenciaTab", () => {
     ]);
     expect(marco.map((tab) => tab.id)).toEqual([
       "marco-criterios-alumno",
-      "marco-alumnos-ch",
+      // 2026-11-15: Alumnos por CH después de los criterios de curso-horario.
       "marco-ch-radiografia",
+      "marco-alumnos-ch",
       "marco-poblacion",
       "marco-aulas",
       "marco-cobertura",

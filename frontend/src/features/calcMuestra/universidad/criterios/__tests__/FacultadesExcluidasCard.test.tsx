@@ -94,7 +94,7 @@ describe("tarjeta de facultades excluidas", () => {
   it("el título nombra lo que dice el switch encendido: las que participan", () => {
     const html = pintar([]);
     expect(html).toContain("Facultades que participan");
-    expect(html).toContain("Apaga una facultad para excluirla");
+    expect(html).toContain("Apagar una facultad saca a sus estudiantes de la población");
     expect(html).not.toContain("<strong>Facultades excluidas</strong>");
   });
 
@@ -128,9 +128,8 @@ describe("tarjeta de facultades excluidas", () => {
     // era CONSORCIO DE UNIVERSIDADES, alumnos de otras casas que llevan cursos
     // aquí. Las filas salen del perfil del marco, así que son las que hay.
     const html = pintar([]);
-    // 5.12: una fila de tabla por facultad del marco, sin la de cabecera.
-    const cuerpo = html.match(/<tbody>[\s\S]*<\/tbody>/)?.[0] ?? "";
-    expect((cuerpo.match(/<tr/g) ?? []).length).toBe(FACULTADES.length);
+    // Una fila nombre y switch por facultad del marco, ni una más.
+    expect((html.match(/class="cmv2-facexc-fila"/g) ?? []).length).toBe(FACULTADES.length);
   });
 
   it("sin marco construido invita a construirlo, no miente con una lista vacía", () => {
@@ -194,15 +193,22 @@ describe("la lista llega hasta el motor", () => {
   });
 });
 
-describe("Facultades que participan como Panel con tabla (5.12)", () => {
-  it("es un Panel con la tabla Facultad, Participa y el switch en su celda", () => {
+describe("Facultades que participan como Panel con rejilla de switches (2026-11-15)", () => {
+  /*
+   * 5.12 la dibujaba como tabla Facultad, Participa en un tercio de fila. En el
+   * Punto de partida ocupa todo el ancho y una tabla de una columna dejaba media
+   * pantalla en blanco junto a 17 filas: cada facultad es ahora una fila nombre
+   * y switch en una rejilla de columnas que miden lo mismo (C1, contrato equal).
+   */
+  it("es un Panel con una fila nombre y switch por facultad, declarada como grupo igual", () => {
     const html = pintar(["ESCUELA DE POSGRADO"]);
     expect(html).toContain("pulso-panel");
-    expect(html).toContain("pulso-table");
-    expect(html).toContain(">Facultad<");
-    expect(html).toContain(">Participa<");
-    expect(html).toMatch(/data-excluida="true">ESCUELA DE POSGRADO<\/span><\/td><td[^>]*><button[^>]*role="switch"/);
-    expect(html).not.toContain("<ul");
-    expect(html).toContain("sus cursos-horario salen del marco");
+    expect(html).toContain('data-qa-geometry-group="calc-muestra/facultades-participan"');
+    expect(html).toContain('data-qa-geometry-contract="equal"');
+    expect(html).toMatch(/data-excluida="true">ESCUELA DE POSGRADO<\/span><button[^>]*role="switch"[^>]*aria-checked="false"/);
+    expect(html).not.toContain('type="checkbox"');
+    // Filtra por la facultad del estudiante: sus cursos-horario salen solo si
+    // se quedan sin elegibles (estudio del embudo, 2.1; ADR 0081, cláusula 4).
+    expect(html).toContain("Sus cursos-horario salen solo si se quedan sin alumnos elegibles");
   });
 });

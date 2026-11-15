@@ -1,5 +1,6 @@
 /**
- * Panel de particularidades del marco (pestaña Cursos-horario de Marco).
+ * Panel de particularidades del marco (Cursos-horario: criterios + radiografía,
+ * sección Ajuste fino; antes en la pestaña Cursos-horario).
  * Muestra las señales DETECTADAS por el motor (contrato congelado
  * calc_muestra_aulas_particularidades_v1) en tres secciones abiertas y deja
  * la decisión al usuario: incluir / excluir / revisado + nota opcional, todo
@@ -39,7 +40,13 @@ function ListaPlegable({ filas, etiqueta }: { filas: ReactNode[]; etiqueta: stri
   const ocultas = filas.length - FILAS_VISTAZO;
   return (
     <>
-      <ul className="cmv2-partic-list">{visibles}</ul>
+      <ul
+        className="cmv2-partic-list"
+        data-qa-geometry-group="calc-muestra/particularidades"
+        data-qa-geometry-contract="intrinsic"
+      >
+        {visibles}
+      </ul>
       {ocultas > 0 && (
         <button
           type="button"
@@ -168,9 +175,9 @@ export function ParticularidadesPanel({
             explicación ocupaba el hueco sin nada que explicar. */}
         {haySenales ? (
           <p className="cmv2-partic-lead">
-            La app solo detecta y muestra estas señales (reunión del diseño muestral): la decisión es
-            tuya y queda documentada. <strong>Las exclusiones se aplican al reconstruir el marco</strong>;
-            incluir o marcar como revisado solo documenta.
+            La app solo detecta estas señales: la decisión es tuya y queda documentada.{" "}
+            <strong>Excluir cambia el marco: se confirma y se aplica al reconstruirlo</strong>; incluir o
+            marcar como revisado solo documenta.
           </p>
         ) : null}
 
@@ -198,11 +205,11 @@ export function ParticularidadesPanel({
                 </span>
               </header>
               <p className="cmv2-partic-note">
-                El {Math.round(dominante.share * 100)}% de los cursos-horario cae en una sola categoría
-                {" "}<strong>“{dominante.categoria}”</strong>
-                {dominante.total_categorias > 0 ? ` (de ${fmtInt(dominante.total_categorias)} observadas)` : ""} —
-                señal de que DTI entregó el tipo de curso agrupado. Pide el dato desagregado (teórico,
-                laboratorio, taller, seminario…) antes de usar este criterio como corte.
+                El {Math.round(dominante.share * 100)}% de los cursos-horario cae en una sola categoría,
+                {" "}<strong>"{dominante.categoria}"</strong>
+                {dominante.total_categorias > 0 ? ` (de ${fmtInt(dominante.total_categorias)} observadas)` : ""}:
+                el tipo de curso llegó agrupado. Pide el dato desagregado (teórico, laboratorio, taller o
+                seminario) antes de usar este criterio como corte.
               </p>
             </section>
           ) : null}

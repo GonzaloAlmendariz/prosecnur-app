@@ -1,5 +1,6 @@
 /**
- * Apagar una lista entera de cursos-horario pegándola.
+ * Excluir una lista de cursos-horario pegando sus códigos (antes "Apagar una
+ * lista": el rótulo no decía qué hacía con los códigos que no existen).
  *
  * Vive AQUÍ, sobre el selector de facultad, y no dentro de `AulasFinalesCard`,
  * porque una lista real cruza facultades: en el segundo sorteo de HSVG 2026 la
@@ -50,15 +51,15 @@ export function ExcluirEnBloqueCard({
     <Panel
       className="cmv2-exbloque"
       aria-labelledby="cmv2-exbloque-titulo"
-      title={<span id="cmv2-exbloque-titulo">Apagar una lista</span>}
-      hint="Pega los códigos de curso-horario que no entran al marco."
+      title={<span id="cmv2-exbloque-titulo">Excluir por código</span>}
+      hint="Pega una lista de códigos de curso-horario. Los que existen en el marco quedan excluidos al confirmar; los que no existen se nombran aparte."
       data-qa-geometry-member
     >
       {clavesDelMarco.length === 0 ? (
         <EstadoVacio
           icono={<ClipboardList size={16} aria-hidden="true" />}
           titulo="El marco todavía no tiene cursos-horario"
-          descripcion="Construye el marco para apagar una lista pegada."
+          descripcion="Construye el marco para excluir cursos-horario por código."
         />
       ) : (
         <>
@@ -68,40 +69,40 @@ export function ExcluirEnBloqueCard({
             onChange={(e) => setTexto(e.currentTarget.value)}
             rows={3}
             spellCheck={false}
-            aria-label="Códigos de curso-horario a apagar"
+            aria-label="Códigos de curso-horario a excluir"
             placeholder={"1inf46_1081\n1inf26_0881\n…"}
           />
           <div className="cmv2-exbloque-pie">
             <button type="button" className="cmv2-btn" onClick={aplicar} disabled={!texto.trim()}>
-              Apagar los pegados
+              Excluir los códigos pegados
             </button>
             <small>
-              Uno por línea, o separados por coma, tabulador o punto y coma. Sólo
-              apaga: los que ya estaban encendidos y no aparezcan aquí siguen igual.
+              Uno por línea, o separados por coma, tabulador o punto y coma. Los cursos-horario
+              que no estén en la lista siguen como estaban.
             </small>
           </div>
           {resultado && (
             <p className="cmv2-exbloque-saldo" role="status">
               {resultado.excluidas.length > 0 && (
                 <span data-parte="ok">
-                  <b>{fmtInt(resultado.excluidas.length)}</b> apagados
+                  <b>{fmtInt(resultado.excluidas.length)}</b> {resultado.excluidas.length === 1 ? "excluido" : "excluidos"}
                 </span>
               )}
               {resultado.yaEstaban.length > 0 && (
                 <span data-parte="repe">
-                  <b>{fmtInt(resultado.yaEstaban.length)}</b> ya lo estaban
+                  <b>{fmtInt(resultado.yaEstaban.length)}</b> ya {resultado.yaEstaban.length === 1 ? "estaba excluido" : "estaban excluidos"}
                 </span>
               )}
               {resultado.desconocidas.length > 0 && (
                 <span data-parte="ojo">
-                  <b>{fmtInt(resultado.desconocidas.length)}</b> sin correspondencia en el marco:{" "}
+                  <b>{fmtInt(resultado.desconocidas.length)}</b> sin correspondencia en el marco, no se excluyen:{" "}
                   {resultado.desconocidas.slice(0, 4).join(", ")}
                   {resultado.desconocidas.length > 4 && ` y ${resultado.desconocidas.length - 4} más`}
                 </span>
               )}
               {resultado.excluidas.length === 0
                 && resultado.yaEstaban.length === 0
-                && resultado.desconocidas.length === 0 && <span>No había nada que apagar.</span>}
+                && resultado.desconocidas.length === 0 && <span>La lista no trae códigos.</span>}
             </p>
           )}
         </>

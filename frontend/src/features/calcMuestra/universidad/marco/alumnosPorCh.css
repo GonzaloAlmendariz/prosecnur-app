@@ -18,13 +18,16 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: var(--pulso-space-3);
+  /* El anillo de la opción activa (2 px) necesita aire propio: sin este
+     margen se pegaba al borde del panel en la primera opción (P25). */
+  padding: 3px;
 }
 
 .cmv2-alumnos-ch-method button {
   display: grid;
   gap: var(--pulso-space-2);
   min-width: 0;
-  padding: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   color: var(--pulso-text);

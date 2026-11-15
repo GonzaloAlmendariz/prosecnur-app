@@ -77,7 +77,7 @@ const SNAPSHOT: Record<string, number> = {
   "universidad/marco/criteriosRadiografia.css": 8,
   "universidad/marco/criteriosRadiografiaRecovery.css": 2,
   "universidad/marco/excluirEnBloque.css": 1,
-  "universidad/marco/marco.css": 17,
+  "universidad/marco/marco.css": 16,
   "universidad/marco/matrizCascadaCriterios.css": 1,
   "universidad/marco/panoramaCursosHorario.css": 1,
   "universidad/marco/tipoSesionRadiografia.css": 4,

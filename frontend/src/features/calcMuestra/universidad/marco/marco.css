@@ -1470,21 +1470,6 @@
   background: var(--cmv2-accent-soft);
   color: var(--cmv2-accent-fg);
 }
-.cmv2-chfp-bloque-hero {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  color: var(--pulso-text);
-}
-.cmv2-chfp-bloque-hero em {
-  font-size: var(--pulso-type-micro-size);
-  font-style: normal;
-  font-weight: var(--pulso-weight-medium);
-  color: var(--pulso-text-muted);
-}
 /* Embudo VERTICAL (reunión §4): la radiografía da el contexto de la facultad
    arriba y la decisión fluye debajo, en UNA columna. Elimina el descuadre de
    las dos columnas —la info quedaba flotando (sticky) cuando la decisión crecía
@@ -1496,11 +1481,6 @@
   padding: 12px 16px 18px;
   border-top: 1px solid var(--cmv2-border);
 }
-.cmv2-chfp-info {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--cmv2-border);
-}
-.cmv2-chfp-info,
 .cmv2-chfp-decision {
   display: grid;
   gap: 10px;
@@ -1517,11 +1497,6 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--cmv2-accent-fg);
-}
-.cmv2-chfp-info-scroll {
-  max-height: min(60vh, 640px);
-  overflow-y: auto;
-  padding-right: 2px;
 }
 .cmv2-chfp-decision-hint {
   margin: 0;
@@ -1839,49 +1814,6 @@
   line-height: 1.4;
   color: var(--pulso-text);
 }
-/* Radiografía de elegibles por aula bajo el mínimo (§8.3): escala + aviso. */
-.cmv2-chfp-min-radiografia {
-  display: grid;
-  gap: 7px;
-  margin-top: 2px;
-  padding: 9px 11px;
-  border: 1px solid var(--cmv2-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-surface);
-}
-.cmv2-chfp-min-radiografia[data-alerta] {
-  border-color: var(--cmv2-accent-border);
-  background: var(--cmv2-accent-soft);
-}
-.cmv2-chfp-min-escala {
-  position: relative;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--cmv2-border);
-}
-.cmv2-chfp-min-escala i {
-  position: absolute;
-  top: -2px;
-  width: 2px;
-  height: 10px;
-  border-radius: 1px;
-  transform: translateX(-1px);
-}
-.cmv2-chfp-min-escala-mediana { background: var(--cmv2-accent-fg); }
-.cmv2-chfp-min-escala-corte {
-  width: 3px;
-  height: 12px;
-  top: -3px;
-  background: var(--pulso-text);
-}
-.cmv2-chfp-min-dist {
-  margin: 0;
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.45;
-  color: var(--pulso-text-muted);
-}
-.cmv2-chfp-min-dist strong { color: var(--pulso-text); }
-.cmv2-chfp-min-alerta { color: var(--cmv2-accent-fg); font-weight: var(--pulso-weight-medium); }
 /* Sub-cifra en la tabla por tipo (media junto a mediana, CH elegibles). */
 .cmv2-dist-sub { font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-regular); color: var(--pulso-text-muted); }
 .cmv2-dist-rango {
@@ -1932,7 +1864,6 @@
   }
   .cmv2-chfp-bloque-chevron { grid-area: chevron; }
   .cmv2-chfp-bloque-title { grid-area: title; }
-  .cmv2-chfp-bloque-hero { grid-area: hero; }
   .cmv2-chfp-bloque-estado { grid-area: estado; justify-self: start; }
 }
 

@@ -39,8 +39,11 @@ describe("catálogos canónicos de pestañas", () => {
     ]);
     expect(firma(CALC_MUESTRA_UNIVERSIDAD_PESTANAS.marco)).toEqual([
       "marco-criterios-alumno:Criterios del estudiante",
-      "marco-alumnos-ch:Alumnos por CH",
+      // Decisión de Gonzalo (2026-11-15): Alumnos por CH va después de los
+      // criterios de curso-horario, porque su estadístico se calcula sobre el
+      // marco que esos criterios dejan.
       "marco-ch-radiografia:Cursos-horario: criterios + radiografía",
+      "marco-alumnos-ch:Alumnos por CH",
       "marco-poblacion:Población",
       "marco-aulas:Cursos-horario",
       "marco-cobertura:Cobertura",

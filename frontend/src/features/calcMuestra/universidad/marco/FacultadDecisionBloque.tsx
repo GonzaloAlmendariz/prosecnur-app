@@ -12,8 +12,9 @@
  * "replace") y `minEligible.byFaculty[minKey]`; nada cambia el marco hasta
  * recalcular (la barra global de la pestaña).
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Lightbulb } from "lucide-react";
+import type { CalcMuestraCriteriosCascada } from "../../../../api/calcMuestraCriteriosI18b";
 import type {
   CalcMuestraAulasCriteriosRadiografia,
   CalcMuestraAulasExploracion,
@@ -25,7 +26,7 @@ import type {
 } from "../../../../api/client";
 import { rangosFacultad, seleccionVariable } from "../../dominio";
 import { aulasSupervivientesFacultad } from "../../dominio/criteriosImpacto";
-import { fmtDec, fmtInt } from "../../sharedCore";
+import { fmtInt } from "../../sharedCore";
 import { ELEGIBLES_POR_AULA_ID } from "../../dominio";
 import { ControlRango } from "../criterios/ControlRango";
 import { ControlUmbral } from "../criterios/ControlUmbral";
@@ -50,7 +51,9 @@ import {
 } from "./CriterioFacultadRadiografia";
 import type { CriterioRadiografiaCard } from "./criteriosRadiografiaModel";
 import { resumenDecisionFacultad, type FacultadBloque } from "./facultadDecisionModel";
-import { contarExcluidas } from "../criterios/aulasFinalesModel";
+import { ordenarPorEmbudo } from "./ordenEmbudo";
+import type { PasoFacultad } from "./embudoCursosHorarioModel";
+import { CierreDelRecorrido, LleganAlCriterio, PasoSinTarjeta } from "./RecorridoFacultad";
 
 /**
  * G41 · Lo que el motor sabe del criterio que se está decidiendo: cuántos
@@ -73,23 +76,6 @@ function parseEntero(raw: string): number | null {
   if (!raw.trim()) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? Math.max(1, Math.round(n)) : null;
-}
-
-/**
- * Orden del EMBUDO por facultad (reunión §4): del filtro más GENERAL al más
- * PARTICULAR. El tipo de curso (session_type) es la decisión final —se decide
- * viendo su radiografía— así que va al fondo; la modalidad y la condición del
- * curso, que recortan grueso, van primero.
- */
-const ORDEN_EMBUDO_CRITERIO: Record<string, number> = {
-  modality: 0,
-  condicion_curso: 1,
-  course_level: 2,
-  teacher_type: 3,
-  session_type: 9,
-};
-function ordenEmbudo(id: string): number {
-  return ORDEN_EMBUDO_CRITERIO[id] ?? 5;
 }
 
 /** Control por-facultad de UN criterio de set (session/condition/teacher). */
@@ -231,67 +217,6 @@ function CriterioFacultadCard({
       ) : null}
       {confirmador}
     </section>
-  );
-}
-
-/**
- * G39 · Cuántos cursos-horario llegan a este criterio.
- *
- * Gonzalo: «la barra "639 de 849 cursos-horario candidatos con estos criterios"
- * debería estar en todos los criterios antes de introducir uno, para poder
- * seguir el embudo en cascada (ese nombre es solo interno)».
- *
- * Había **una sola** barra, entre los criterios generales y el tipo de curso, y
- * decía el estado final del embudo en mitad del recorrido. Puesta antes de cada
- * criterio, la secuencia se lee como lo que es: cuántos candidatos hay cuando
- * te toca decidir, y cuántos había al empezar.
- *
- * El vocabulario interno se queda dentro: aquí no aparecen «embudo», «cascada»
- * ni «bisagra». Lo que el usuario lee es cuántos cursos-horario tiene delante.
- */
-function LleganAlCriterio({ llegan, universo }: { llegan: number | null; universo: number | null }) {
-  if (llegan == null || universo == null || universo <= 0) return null;
-  const pct = Math.round((llegan / universo) * 100);
-  return (
-    <p className="cmv2-chfp-llegan" role="note">
-      <span className="cmv2-chfp-llegan-texto">
-        <strong>{fmtInt(llegan)}</strong> de {fmtInt(universo)} cursos-horario llegan a este criterio
-        <span className="cmv2-chfp-llegan-pct">{pct}%</span>
-      </span>
-      {/* I8 · Gonzalo: «que el embudo de criterios se vea mejor». El texto solo
-          no deja VER el embudo angostarse: la pista proporcional sí, y hace
-          comparables los saltos entre criterios de un vistazo. */}
-      <span className="cmv2-chfp-llegan-track" aria-hidden="true">
-        <span style={{ width: `${Math.max(0, Math.min(100, (llegan / universo) * 100))}%` }} />
-      </span>
-    </p>
-  );
-}
-
-/**
- * G39 · El cierre del recorrido, después del último criterio.
- *
- * Gonzalo: «"646 de 849 cursos-horario llegan a este criterio" también debería
- * estar al final del último criterio, centrado, como un resumen de con cuántas
- * CH nos quedamos al final».
- *
- * Las barras de arriba dicen qué **llega** a cada decisión; ésta dice qué
- * **queda** cuando ya no hay más. Es la misma cifra que la superficie promete en
- * su KPI, aquí al final del camino que la produjo — que es donde se puede
- * comprobar.
- *
- * Centrada y sin filete lateral a propósito: las barras marcan el margen del
- * recorrido, y ésta lo cierra. Repetir su forma la haría parecer un séptimo
- * criterio sin tarjeta.
- */
-function CierreDelRecorrido({ quedan, universo }: { quedan: number | null; universo: number | null }) {
-  if (quedan == null || universo == null || universo <= 0) return null;
-  const pct = Math.round((quedan / universo) * 100);
-  return (
-    <p className="cmv2-chfp-cierre" role="note">
-      Con todos los criterios quedan <strong>{fmtInt(quedan)}</strong> de {fmtInt(universo)} cursos-horario
-      <span className="cmv2-chfp-cierre-pct">{pct}%</span>
-    </p>
   );
 }
 
@@ -464,20 +389,6 @@ function MinFacultadCard({
   );
   const sugerido = minimoSugerido(base, tasa);
   const presentes = presentesEsperados(base, tasa);
-  // Radiografía de elegibles por aula de la facultad (§8.3: el mínimo DEBE
-  // variar por facultad; 15 en Arte/Gastronomía deja demasiadas aulas fuera).
-  const mediana = fac.est_aula_mediana;
-  const media = fac.est_aula_media;
-  const tipos = fac.por_tipo_sesion ?? [];
-  const mins = tipos.map((t) => t.elegibles_min).filter((n): n is number => n != null);
-  const maxs = tipos.map((t) => t.elegibles_max).filter((n): n is number => n != null);
-  const distMin = mins.length ? Math.min(...mins) : null;
-  const distMax = maxs.length ? Math.max(...maxs) : null;
-  const hayDist = mediana != null && distMin != null && distMax != null && distMax > distMin;
-  // «Alto» = el mínimo supera la mediana: dejaría fuera a más de la mitad de
-  // las aulas típicas de la facultad (señal de que conviene bajarlo).
-  const minimoAlto = mediana != null && base > mediana;
-  const pos = (v: number) => (hayDist ? Math.min(100, Math.max(0, ((v - distMin!) / (distMax! - distMin!)) * 100)) : 0);
   return (
     <section
       className="cmv2-chfp-crit"
@@ -553,24 +464,10 @@ function MinFacultadCard({
               </button>
             ) : null}
           </div>
-          {hayDist && !criterioEvidence ? (
-            <div className="cmv2-chfp-min-radiografia" role="note" data-alerta={minimoAlto || undefined}>
-              <div className="cmv2-chfp-min-escala" aria-hidden="true">
-                <i className="cmv2-chfp-min-escala-mediana" style={{ left: `${pos(mediana!)}%` }} />
-                <i className="cmv2-chfp-min-escala-corte" style={{ left: `${pos(base)}%` }} />
-              </div>
-              <p className="cmv2-chfp-min-dist">
-                Elegibles por curso-horario aquí: mediana <strong>{fmtDec(mediana!, 0)}</strong>
-                {media != null ? `, media ${fmtDec(media, 0)}` : ""}, rango {fmtInt(distMin!)}–{fmtInt(distMax!)}.
-                {minimoAlto ? (
-                  <span className="cmv2-chfp-min-alerta">
-                    {" "}El mínimo {fmtInt(base)} supera la mediana: dejaría fuera a más de la mitad de las aulas de
-                    esta facultad. En facultades chicas (arte, gastronomía) conviene bajarlo (§8.3).
-                  </span>
-                ) : null}
-              </p>
-            </div>
-          ) : null}
+          {/* Ronda 3 · Aquí iba "Elegibles por curso-horario aquí: mediana X"
+              cuando faltaba la radiografía. Esa mediana es de la exploración,
+              que agrupa por la facultad del aula, y el embudo va por la del
+              curso: se lee en Alumnos por CH. */}
           {tasa != null && sugerido != null ? (
             <p className="cmv2-chfp-min-sug" role="note">
               <Lightbulb size={13} aria-hidden="true" />
@@ -680,12 +577,12 @@ export function FacultadDecisionBloque({
   marcoDesactualizado,
   descartadasSet,
   sinPlegado,
-  slotApertura,
-  slotCierre,
   confirmadorDe,
   lleganDe,
   repartoDe,
   cierreDelRecorrido,
+  pasos = [],
+  cascada = null,
 }: {
   bloque: FacultadBloque;
   /** Criterios de set decidibles por facultad (session/condition/teacher). */
@@ -729,9 +626,14 @@ export function FacultadDecisionBloque({
   repartoDe?: (criterioId: string) => RepartoCriterio | null;
   /** G39 · Con cuántos se termina, tras el último criterio. */
   cierreDelRecorrido?: { quedan: number; universo: number } | null;
-  slotApertura?: ReactNode;
-  /** ADR 0057 · Criterios 7 y 8, penúltimos antes del mayor detalle. */
-  slotCierre?: ReactNode;
+  /**
+   * Los pasos de la cascada en esta facultad, desde el primer criterio de
+   * curso-horario (embudoCursosHorarioModel.pasosDeFacultad). Fijan el orden
+   * de las tarjetas y nombran en su turno los pasos que no tienen tarjeta.
+   */
+  pasos?: PasoFacultad[];
+  /** La cascada viva, para ordenar sin pasos publicados de esta facultad. */
+  cascada?: CalcMuestraCriteriosCascada | null;
 }) {
   // F41 · Sin plegado, la facultad mostrada se ve entera. El acordeón sólo
   // sobrevive para usos que aún listan varias facultades a la vez.
@@ -746,15 +648,9 @@ export function FacultadDecisionBloque({
    */
   const [ordenPlegado, setOrdenPlegado] = useState<OrdenPlegado>(ORDEN_PLEGADO_INICIAL);
   const { fac, facLabel, excKey, minKey } = bloque;
-  // El tipo de curso es la decisión MÁS PARTICULAR del embudo: se separa del
-  // resto para renderizarse al final, tras la barra del recorrido.
-  const sessionVar = variablesToggle.find((v) => v.id === SESSION_TYPE_VARIABLE_ID);
   // Lista final de cursos-horario supervivientes de la facultad (el criterio más
   // granular): sale del aula_frame del build, ya filtrado por facultad.
   const aulasFinales = useMemo(() => aulasSupervivientesFacultad(aulaFrame, facLabel), [aulaFrame, facLabel]);
-  const generales = [...variablesToggle]
-    .filter((v) => v.id !== SESSION_TYPE_VARIABLE_ID)
-    .sort((a, b) => ordenEmbudo(a.id) - ordenEmbudo(b.id));
   const resumen = resumenDecisionFacultad(seleccion, variablesToggle, excKey, minKey);
   const estadoTexto =
     resumen.propias === 0
@@ -774,9 +670,90 @@ export function FacultadDecisionBloque({
    * paso a paso. Sin cascada —un `.pulso` viejo, un marco a medio construir— se
    * cae a la exploración, que es lo que había.
    */
+  /*
+   * Las tarjetas de esta facultad, por id del criterio. Se montan en el orden
+   * del motor: el de los pasos publicados si los hay, si no el de ordenEmbudo.
+   * Antes este archivo tenía su propio orden (docente antes que sesión, el tipo
+   * de sesión al fondo), distinto del motor y del respaldo de ordenEmbudo.
+   */
+  const tarjetas = new Map<string, ReactNode>();
+  tarjetas.set(ELEGIBLES_POR_AULA_ID, (
+    <MinFacultadCard
+      confirmador={confirmadorDe?.(ELEGIBLES_POR_AULA_ID)}
+      seleccion={seleccion}
+      minKey={minKey}
+      fac={fac}
+      umbralGeneral={umbralGeneral}
+      tasa={tasa}
+      radiografiaCard={criterioCards.get("minEligible") ?? null}
+      criterioEvidence={criterioEvidence}
+      onMinimoFacultad={onMinimoFacultad}
+    />
+  ));
+  for (const variable of variablesToggle) {
+    tarjetas.set(variable.id, (
+      <CriterioFacultadCard
+        confirmador={confirmadorDe?.(variable.id)}
+        variable={variable}
+        seleccion={seleccion}
+        excKey={excKey}
+        facLabel={facLabel}
+        fac={fac}
+        exploracion={exploracion}
+        criteriosRadiografia={criteriosRadiografia}
+        radiografiaCard={criterioCards.get(variable.id) ?? null}
+        criterioEvidence={criterioEvidence}
+        reparto={repartoDe?.(variable.id) ?? null}
+        onSel={(next) => onToggleVariable(variable.id, next)}
+      />
+    ));
+  }
+  if (rangeVariable) {
+    tarjetas.set(rangeVariable.id, (
+      <NivelFacultadCard
+        confirmadorDe={confirmadorDe}
+        variable={rangeVariable}
+        seleccion={seleccion}
+        facKey={excKey}
+        facLabel={facLabel}
+        fac={fac}
+        radiografiaCard={criterioCards.get(rangeVariable.id) ?? null}
+        criterioEvidence={criterioEvidence}
+        onRango={onRango}
+      />
+    ));
+  }
+  type ItemRecorrido =
+    | { tipo: "tarjeta"; id: string; nodo: ReactNode }
+    | { tipo: "paso"; id: string; paso: PasoFacultad };
+  const recorrido: ItemRecorrido[] = [];
+  const montadas = new Set<string>();
+  for (const paso of pasos) {
+    const nodo = tarjetas.get(paso.id);
+    if (nodo) {
+      recorrido.push({ tipo: "tarjeta", id: paso.id, nodo });
+      montadas.add(paso.id);
+    } else if (paso.quita > 0 || (paso.aplicado && !paso.operativo)) {
+      // Un paso apagado y sin tarjeta no cambia nada en esta facultad, y un paso
+      // operativo (facultad del curso, exclusiones manuales) solo se nombra si
+      // aquí quita algo: repetir lo normal enterraría lo que sí recorta (ADR
+      // 0057, patrón 10).
+      recorrido.push({ tipo: "paso", id: paso.id, paso });
+    }
+  }
+  // Las tarjetas que la cascada no publica para esta facultad van al final del
+  // tramo de tarjetas, en el orden del motor, y siguen siendo decidibles.
+  const sinPaso = ordenarPorEmbudo([...tarjetas.keys()].filter((id) => !montadas.has(id)), cascada);
+  const ultimaTarjeta = recorrido.reduce((acc, item, i) => (item.tipo === "tarjeta" ? i : acc), -1);
+  recorrido.splice(
+    ultimaTarjeta + 1,
+    0,
+    ...sinPaso.map((id): ItemRecorrido => ({ tipo: "tarjeta", id, nodo: tarjetas.get(id) })),
+  );
+
   const chFacultad = cierreDelRecorrido
     ? { elegibles: cierreDelRecorrido.quedan, total: cierreDelRecorrido.universo }
-    : { elegibles: fac.ch_elegibles, total: fac.ch_total };
+    : null;
 
   return (
     <article className="cmv2-chfp-bloque" data-open={abierto} data-decidido={resumen.propias > 0 || undefined}>
@@ -786,17 +763,14 @@ export function FacultadDecisionBloque({
       <div className="cmv2-chfp-bloque-head" data-fijo="true">
         <span className="cmv2-chfp-bloque-title">
           <span className="cmv2-chfp-bloque-nombre">{facLabel}</span>
-          <span className="cmv2-chfp-bloque-meta">
-            {fmtInt(chFacultad.elegibles)} de {fmtInt(chFacultad.total)} CH elegibles
-            {fac.est_aula_mediana != null ? `, mediana ${fmtDec(fac.est_aula_mediana, 0)} por aula` : ""}
-          </span>
+          {chFacultad ? (
+            <span className="cmv2-chfp-bloque-meta">
+              {fmtInt(chFacultad.elegibles)} de {fmtInt(chFacultad.total)} CH elegibles
+            </span>
+          ) : null}
         </span>
         <span className="cmv2-chfp-bloque-estado" data-decidido={resumen.propias > 0 || undefined}>
           {estadoTexto}
-        </span>
-        <span className="cmv2-chfp-bloque-hero">
-          {fmtInt(fac.elegibles_total)}
-          <em>matrículas elegibles</em>
         </span>
       </div>
       ) : (
@@ -810,37 +784,27 @@ export function FacultadDecisionBloque({
           {abierto ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </span>        <span className="cmv2-chfp-bloque-title">
           <span className="cmv2-chfp-bloque-nombre">{facLabel}</span>
-          <span className="cmv2-chfp-bloque-meta">
-            {fmtInt(chFacultad.elegibles)} de {fmtInt(chFacultad.total)} CH elegibles
-            {fac.est_aula_mediana != null ? `, mediana ${fmtDec(fac.est_aula_mediana, 0)} por aula` : ""}
-          </span>
+          {chFacultad ? (
+            <span className="cmv2-chfp-bloque-meta">
+              {fmtInt(chFacultad.elegibles)} de {fmtInt(chFacultad.total)} CH elegibles
+            </span>
+          ) : null}
         </span>
         <span className="cmv2-chfp-bloque-estado" data-decidido={resumen.propias > 0 || undefined}>
           {estadoTexto}
-        </span>
-        <span className="cmv2-chfp-bloque-hero">
-          {fmtInt(fac.elegibles_total)}
-          <em>matrículas elegibles</em>
         </span>
       </button>
       )}
 
       {abierto ? (
         <div className="cmv2-chfp-bloque-body">
-          <div className="cmv2-chfp-info" aria-label={`Radiografía de ${facLabel}`}>
-            <span className="cmv2-chfp-section-eyebrow">Información de la facultad</span>
-            <div className="cmv2-chfp-info-scroll">
-              <FacultadRadiografiaCard
-                fac={fac}
-                modo="resumen"
-                recorte={
-                  cierreDelRecorrido
-                    ? { llegan: cierreDelRecorrido.universo, quedan: cierreDelRecorrido.quedan }
-                    : null
-                }
-              />
-            </div>
-          </div>
+          {/* 2026-11-15 · Sale "Información de la facultad": sus cifras
+              (matrículas elegibles, mediana por aula, condición, multi-facultad)
+              venían de la exploración, que agrupa por la facultad del aula, y
+              el embudo va por la del curso (decisión de Gonzalo). La condición
+              se lee en su tarjeta, por facultad del curso; la mediana y las
+              matrículas, en Alumnos por CH; los cursos multi-facultad, en
+              Particularidades. */}
           <PlegadoContexto.Provider value={ordenPlegado}>
           <div
             className="cmv2-chfp-decision"
@@ -851,8 +815,8 @@ export function FacultadDecisionBloque({
             <span className="cmv2-chfp-section-eyebrow">Decisión para esta facultad</span>
             <div className="cmv2-chfp-decision-barra">
               <p className="cmv2-chfp-decision-hint">
-                Del filtro más general al más particular: cada criterio admite todo hasta que lo restrinjas aquí para
-                esta facultad. Nada cambia el marco hasta recalcular.
+                Los criterios van en el orden en que se aplican. Cada uno admite todo hasta que lo restrinjas para
+                esta facultad; nada cambia el marco hasta recalcular.
               </p>
               {/* G39 · Plegar o desplegar todos. Gonzalo: «arriba debe haber un
                   botón para comprimir todos o descomprimir todos de forma
@@ -875,121 +839,26 @@ export function FacultadDecisionBloque({
                 también falta su barra de cuántos CH nos quedan y el porcentaje».
                 Se toma el primer paso que cada bloque cubre en el orden del
                 embudo — `enrolled_total` abre, `c7` abre la composición. */}
-            <LleganAlCriterio {...(lleganDe?.("enrolled_total") ?? { llegan: null, universo: null })} />
-            {slotApertura}
-            {/* G29 · El mínimo de alumnos elegibles ABRE la lista.
-                Estaba en séptimo lugar, después de modalidad, condición, nivel
-                y tipo de sesión. Es el criterio que más recorta —en Gastronomía
-                se lleva 36 de 45 cursos-horario— y llegaba cuando ya se habían
-                tomado cuatro decisiones sobre un marco que él iba a cambiar. */}
-            <LleganAlCriterio {...(lleganDe?.("minEligible") ?? { llegan: null, universo: null })} />
-            <MinFacultadCard
-              confirmador={confirmadorDe?.(ELEGIBLES_POR_AULA_ID)}
-              seleccion={seleccion}
-              minKey={minKey}
-              fac={fac}
-              umbralGeneral={umbralGeneral}
-              tasa={tasa}
-              radiografiaCard={criterioCards.get("minEligible") ?? null}
-              criterioEvidence={criterioEvidence}
-              onMinimoFacultad={onMinimoFacultad}
+            {/* Un solo orden, el del motor (ordenEmbudo.ts): cada criterio con
+                tarjeta en su turno, precedido por lo que le llega; los pasos que
+                corren aquí y se deciden en otra sección (composición,
+                matriculados, exclusiones manuales) se nombran en su sitio para
+                que el recorrido de la facultad cuadre de arriba abajo. */}
+            {recorrido.map((item) =>
+              item.tipo === "tarjeta" ? (
+                <Fragment key={item.id}>
+                  <LleganAlCriterio {...(lleganDe?.(item.id) ?? { llegan: null, universo: null })} />
+                  {item.nodo}
+                </Fragment>
+              ) : (
+                <PasoSinTarjeta key={item.id} paso={item.paso} />
+              ),
+            )}
+            {/* G39 · El cierre del recorrido y, después, la lista de la
+                facultad: lo que queda y, uno por uno, qué es. */}
+            <CierreDelRecorrido
+              {...(cierreDelRecorrido ?? { quedan: null, universo: null })}
             />
-            {/* F41 · Orden pedido por Gonzalo: el mínimo de matriculados abre la
-                lista —es el primer criterio del embudo por facultad—, y
-                Elegibles por CH y Composición bajan a penúltimos, justo antes
-                del mayor detalle. Antes, matriculados quedaba enterrado en
-                medio y el detalle uno-por-uno competía con criterios que
-                todavía no se habían aplicado. */}
-            {/* G29 · Aquí vivía una segunda tarjeta «Matriculados / población»,
-                con el mismo título que el control de arriba. Gonzalo: «¿estas
-                dos no deberías [ser] sólo una?». El control ya nombra el
-                criterio; repetirlo como sección de evidencia lo contaba dos
-                veces en el embudo.
-
-                Además ese criterio llega **sin columna mapeada** en este
-                proyecto: un criterio que no puede actuar no merece un turno en
-                la lista. El mínimo que sí decide es el de alumnos elegibles, y
-                va primero. */}
-            {/* Criterios generales (del más amplio al más fino) + el mínimo,
-                que también recorta grueso: van antes de la bisagra. El nivel
-                del curso (rango) se intercala tras la condición del curso. */}
-            {generales.flatMap((variable) => {
-              const barra = (
-                <LleganAlCriterio
-                  key={`llegan-${variable.id}`}
-                  {...(lleganDe?.(variable.id) ?? { llegan: null, universo: null })}
-                />
-              );
-              const card = (
-                <CriterioFacultadCard
-                  key={variable.id}
-                  confirmador={confirmadorDe?.(variable.id)}
-                  variable={variable}
-                  seleccion={seleccion}
-                  excKey={excKey}
-                  facLabel={facLabel}
-                  fac={fac}
-                  exploracion={exploracion}
-                  criteriosRadiografia={criteriosRadiografia}
-                  radiografiaCard={criterioCards.get(variable.id) ?? null}
-                  criterioEvidence={criterioEvidence}
-                  reparto={repartoDe?.(variable.id) ?? null}
-                  onSel={(next) => onToggleVariable(variable.id, next)}
-                />
-              );
-              if (variable.id === "condicion_curso" && rangeVariable) {
-                return [
-                  barra,
-                  card,
-                  <LleganAlCriterio
-                    key={`llegan-${rangeVariable.id}`}
-                    {...(lleganDe?.(rangeVariable.id) ?? { llegan: null, universo: null })}
-                  />,
-                  <NivelFacultadCard
-                    confirmadorDe={confirmadorDe}
-                    key={rangeVariable.id}
-                    variable={rangeVariable}
-                    seleccion={seleccion}
-                    facKey={excKey}
-                    facLabel={facLabel}
-                    fac={fac}
-                    radiografiaCard={criterioCards.get(rangeVariable.id) ?? null}
-                    criterioEvidence={criterioEvidence}
-                    onRango={onRango}
-                  />,
-                ];
-              }
-              return [barra, card];
-            })}
-            {sessionVar ? (
-              <>
-              <LleganAlCriterio {...(lleganDe?.(sessionVar.id) ?? { llegan: null, universo: null })} />
-              <CriterioFacultadCard
-                confirmador={confirmadorDe?.(sessionVar.id)}
-                variable={sessionVar}
-                seleccion={seleccion}
-                excKey={excKey}
-                facLabel={facLabel}
-                fac={fac}
-                exploracion={exploracion}
-                criteriosRadiografia={criteriosRadiografia}
-                radiografiaCard={criterioCards.get(sessionVar.id) ?? null}
-                criterioEvidence={criterioEvidence}
-                reparto={repartoDe?.(sessionVar.id) ?? null}
-                onSel={(next) => onToggleVariable(sessionVar.id, next)}
-              />
-              </>
-            ) : null}
-            {/* Criterio final y más granular: la lista de cursos-horario que
-                sobreviven en esta facultad, todos activos por defecto. */}
-            {/* G29 · Igual que arriba: «Composición del curso-horario» salía dos
-                veces, una como control y otra como evidencia con el mismo
-                rótulo. La evidencia vive dentro de su control. */}
-            <LleganAlCriterio
-              {...(lleganDe?.("c7") ?? lleganDe?.("c8_facultad") ?? { llegan: null, universo: null })}
-            />
-            {slotCierre}
-            <LleganAlCriterio {...(lleganDe?.("manual_excluded") ?? { llegan: null, universo: null })} />
             <AulasFinalesCard
               tasaAsistencia={tasaAsistencia(seleccion)}
               aulas={aulasFinales}
@@ -1002,9 +871,6 @@ export function FacultadDecisionBloque({
                  compara contra las ACTIVAS: las que el analista apagó a mano ya
                  están descontadas en las dos cifras. */
               descartadas={descartadasSet}
-            />
-            <CierreDelRecorrido
-              {...(cierreDelRecorrido ?? { quedan: null, universo: null })}
             />
           </div>
           </PlegadoContexto.Provider>

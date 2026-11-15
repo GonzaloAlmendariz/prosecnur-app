@@ -39,33 +39,6 @@
   }
 }
 
-/* --- Fila de tres paneles ----------------------------------------------------- */
-
-.cmv2-chfp-fila {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--cmv2-space-3);
-  align-items: stretch;
-  min-width: 0;
-}
-
-.cmv2-chfp-fila > .pulso-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-}
-
-.cmv2-chfp-fila > .pulso-panel > :is(.pulso-panel-header, .pulso-panel-hint) {
-  margin: 0;
-}
-
-/* Salud: el aviso conserva su tono, sin el margen que lo separaba de la tarjeta siguiente. */
-.cmv2-chfp-fila .cmv2-salud-card {
-  margin: 0;
-}
-
 /* Facultades que participan: el pie con "Ninguna" y "Todas" va arriba de la tabla. */
 .cmv2-facexc .cmv2-facultades-excluidas-pie {
   margin: 0;
@@ -73,21 +46,34 @@
   border-top: 0;
 }
 
-/* Tabla del kit (PulsoTable) sin scroll propio. El nombre de la facultad es el
- * dato con el que se decide: envuelve, nunca se recorta (C4). */
-.cmv2-facexc-tabla .pulso-table td[data-tipo="texto"]:first-child {
-  height: auto;
-  padding-block: 6px;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* Rejilla de facultades: fila nombre y switch, las columnas que quepan. Todas
+ * las filas miden lo que la más alta (C2): un nombre largo envuelve y no
+ * descuadra a sus vecinas. Sin scroll propio: el dueño es la pestaña (C4). */
+.cmv2-facexc-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0 var(--cmv2-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmv2-facexc-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cmv2-space-2);
+  min-height: 36px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--cmv2-border);
+  font-size: var(--pulso-type-body-size);
   line-height: 1.35;
 }
 
-.cmv2-facexc-tabla .pulso-table td:last-child,
-.cmv2-facexc-tabla .pulso-table th:last-child {
-  text-align: right;
+.cmv2-facexc-fila .cmv2-facexc-nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* La facultad excluida se tacha: el estado se lee sin buscar el switch. */

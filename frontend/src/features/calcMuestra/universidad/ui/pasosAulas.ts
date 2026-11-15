@@ -20,8 +20,8 @@ export const PASOS_AULAS: Readonly<Record<"definicion" | "marco", readonly PasoA
   ],
   marco: [
     { id: "estudiantes", rotulo: "Estudiantes", pestanas: ["marco-criterios-alumno"] },
-    { id: "alumnos-ch", rotulo: "Alumnos por CH", pestanas: ["marco-alumnos-ch"] },
     { id: "cursos-horario", rotulo: "Cursos-horario", pestanas: ["marco-ch-radiografia"] },
+    { id: "alumnos-ch", rotulo: "Alumnos por CH", pestanas: ["marco-alumnos-ch"] },
     { id: "lecturas", rotulo: "Lecturas", pestanas: ["marco-poblacion", "marco-aulas", "marco-cobertura"] },
   ],
 };

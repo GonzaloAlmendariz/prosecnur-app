@@ -33,7 +33,9 @@ import { fmtInt } from "../../sharedCore";
 import { avisoSalud, categoriaLegible, cifraSalud, rotuloCriterio } from "./saludCriteriosTexto";
 
 /** Sólo estos estados piden acción; el resto se resume sin ocupar sitio. */
-const PROBLEMA = new Set(["sin_senal", "sin_coincidencia", "sin_categorias", "parcial"]);
+/** Estados que dicen que un criterio no se puede evaluar. Única fuente: la
+ *  pestaña de curso-horario la usa para decidir si Salud ocupa un panel. */
+export const PROBLEMA = new Set(["sin_senal", "sin_coincidencia", "sin_categorias", "parcial"]);
 
 const ETIQUETA: Record<string, string> = {
   sin_senal: "Sin señal",

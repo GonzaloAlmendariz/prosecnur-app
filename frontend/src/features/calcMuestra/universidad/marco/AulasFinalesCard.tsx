@@ -213,7 +213,11 @@ export function AulasFinalesCard({
           <p className="cmv2-aulas-finales-unidad">
             Cifra por fila: <strong>estudiantes únicos elegibles</strong> en ese curso-horario.
           </p>
-          <ul className="cmv2-aulas-finales-list">
+          <ul
+            className="cmv2-aulas-finales-list"
+            data-qa-geometry-group="calc-muestra/cursos-horario-de-la-facultad"
+            data-qa-geometry-contract="intrinsic"
+          >
             {visibles.map((a) => {
               const off = aulaExcluida(seleccion, a.classroomId);
               return (

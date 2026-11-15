@@ -1,0 +1,245 @@
+/* ============================================================================
+   Embudo de cursos-horario en su orden (2026-11-15): estado del marco, punto
+   de partida, pasos sin tarjeta dentro de la facultad, reglas comunes, ajuste
+   fino y siguiente decisión. Prefijo cmv2-chfp-*. Solo tokens --pulso-* y
+   --cmv2-*.
+   ============================================================================ */
+
+/* --- 1 · Estado del marco: la cifra del último marco junto al título ------- */
+/* Título y cifra apilados: la barra fija no gana una fila de alto. */
+.cmv2-chfp-estado-titulo {
+  display: inline-grid;
+  gap: 1px;
+  line-height: 1.2;
+}
+.cmv2-chfp-estado-cifra {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular, 400);
+  color: var(--pulso-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cmv2-chfp-estado-cifra strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Cabecera de la facultad abierta (sin plegado): nombre y cifra a la
+   izquierda, el estado de la decisión a la derecha. Sin el titular de
+   matrículas (era de la facultad del aula) la rejilla de cuatro columnas
+   estiraba el estado a todo el ancho. */
+.cmv2-chfp-bloque-head[data-fijo="true"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title estado";
+}
+.cmv2-chfp-bloque-head[data-fijo="true"] .cmv2-chfp-bloque-title { grid-area: title; }
+.cmv2-chfp-bloque-head[data-fijo="true"] .cmv2-chfp-bloque-estado { grid-area: estado; justify-self: end; }
+
+/* --- 2 · Punto de partida --------------------------------------------------- */
+.cmv2-chfp-partida.pulso-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+}
+.cmv2-chfp-partida > .pulso-panel-header { margin: 0; }
+.cmv2-chfp-partida-cuerpo {
+  display: grid;
+  gap: var(--cmv2-space-4);
+  min-width: 0;
+}
+.cmv2-chfp-partida-recorrido {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+/* Las tres cifras del punto de partida son pares (C2): misma fila y mismo
+   alto en todo el rango de la matriz; el kit las partía en 2 + 1 bajo 1100 px
+   y la tercera quedaba sola y más baja. */
+.cmv2-chfp-partida .pulso-cifras-tarjeta {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+@media (max-width: 760px) {
+  .cmv2-chfp-partida .pulso-cifras-tarjeta { grid-template-columns: minmax(0, 1fr); }
+}
+/* Pasos previos: filas separadas por una línea, sin caja propia. */
+.cmv2-chfp-partida-pasos {
+  display: grid;
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+.cmv2-chfp-partida-pasos > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--cmv2-space-3);
+  padding-block: 9px;
+  border-bottom: 1px solid var(--cmv2-border);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.4;
+  color: var(--pulso-text);
+}
+.cmv2-chfp-partida-paso { min-width: 0; overflow-wrap: anywhere; }
+.cmv2-chfp-partida-quita,
+.cmv2-chfp-partida-quedan {
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-muted);
+  white-space: nowrap;
+  text-align: right;
+}
+.cmv2-chfp-partida-pasos > li[data-quita] .cmv2-chfp-partida-quita {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+.cmv2-chfp-partida-nota,
+.cmv2-chfp-partida-vacio {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.5;
+  color: var(--pulso-text-muted);
+}
+.cmv2-chfp-partida-facultades {
+  display: grid;
+  gap: var(--cmv2-space-2);
+  min-width: 0;
+}
+.cmv2-chfp-partida-facultades > .pulso-panel {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  box-shadow: none;
+}
+.cmv2-chfp-partida-facultades > .pulso-panel > :is(.pulso-panel-header, .pulso-panel-hint) { margin: 0; }
+
+/* --- 4 · Un paso que corre en la facultad y se decide en otra sección ------ */
+.cmv2-chfp-paso-sin-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--cmv2-space-3);
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--cmv2-border-strong);
+  border-radius: var(--pulso-radius);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+  color: var(--pulso-text-muted);
+}
+.cmv2-chfp-paso-sin-tarjeta-rotulo {
+  flex: 1 1 18rem;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+.cmv2-chfp-paso-sin-tarjeta-efecto {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cmv2-chfp-paso-sin-tarjeta-efecto[data-quita] {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+.cmv2-chfp-paso-sin-tarjeta-ir {
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--cmv2-accent-fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cmv2-chfp-paso-sin-tarjeta-ir:focus-visible {
+  outline: 2px solid var(--cmv2-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* --- 5 · Reglas comunes ---------------------------------------------------- */
+.cmv2-chfp-reglas.pulso-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+  scroll-margin-top: 96px;
+}
+.cmv2-chfp-reglas > .pulso-panel-header { margin: 0; }
+.cmv2-chfp-reglas-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cmv2-space-4);
+  align-items: start;
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .cmv2-chfp-reglas-cuerpo {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  }
+}
+.cmv2-chfp-reglas-item {
+  display: grid;
+  gap: var(--cmv2-space-2);
+  align-content: start;
+  min-width: 0;
+}
+.cmv2-chfp-reglas-item > .cmv2-chfp-global-grid { margin: 0; }
+
+/* --- 6 · Ajuste fino: apilado, cada parte a todo el ancho ----------------- */
+.cmv2-chfp-ajuste.pulso-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+  scroll-margin-top: 96px;
+}
+.cmv2-chfp-ajuste > .pulso-panel-header { margin: 0; }
+.cmv2-chfp-ajuste-cifra {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+.cmv2-chfp-ajuste-cuerpo {
+  display: grid;
+  gap: var(--cmv2-space-3);
+  min-width: 0;
+}
+.cmv2-chfp-ajuste-item {
+  display: grid;
+  gap: var(--cmv2-space-2);
+  align-content: start;
+  min-width: 0;
+}
+.cmv2-chfp-ajuste-item > .pulso-panel { margin: 0; box-shadow: none; }
+
+/* --- 7 · Aviso de la matriz ------------------------------------------------- */
+.cmv2-chfp-matriz-aviso { margin: 0 0 8px; }
+
+/* --- 8 · Siguiente decisión ------------------------------------------------- */
+.cmv2-chfp-siguiente.pulso-panel { margin: 0; }
+.cmv2-chfp-siguiente-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cmv2-space-2) var(--cmv2-space-4);
+}
+.cmv2-chfp-siguiente-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cmv2-chfp-siguiente-texto strong { color: var(--pulso-text); }
+.cmv2-chfp-siguiente-texto span {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+.cmv2-chfp-siguiente .cmv2-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+

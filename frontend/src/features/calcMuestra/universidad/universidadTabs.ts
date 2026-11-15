@@ -313,15 +313,17 @@ export function universitySidebarTabs({
       : null;
     const alumnosDecision = normalizeCalcMuestraAlumnosPorChDecision(workspace.aulas_config?.alumnos_por_ch_decision);
     const alumnosDecisionReady = alumnosPorChDecisionIsCurrent(alumnosPorCh, alumnosDecision);
-    const [criteriosTab, alumnosTab, radiografiaTab, poblacionTab, aulasTab, coberturaTab] =
+    // 2026-11-15: Alumnos por CH va después de los criterios de curso-horario
+    // (su estadístico se calcula sobre el marco que esos criterios dejan).
+    const [criteriosTab, radiografiaTab, alumnosTab, poblacionTab, aulasTab, coberturaTab] =
       CALC_MUESTRA_UNIVERSIDAD_PESTANAS.marco;
     return [
       { ...criteriosTab, status: guideStatus(criteriosCatalogoReady && criteriosRadiografiaReady, hasDescriptiveFrame) },
-      { ...alumnosTab, status: guideStatus(alumnosDecisionReady, Boolean(alumnosPorCh || alumnosPorChRaw)) },
       // La radiografía es el contenido dominante de esta pestaña integrada, así
       // que solo queda lista cuando el contrato F1 v2 corresponde al frame. Un
       // frame descriptivo legacy habilita su recuperación, pero no la acredita.
       { ...radiografiaTab, status: guideStatus(criteriosRadiografiaReady, hasDescriptiveFrame || declaredSourcesReady || hasSource) },
+      { ...alumnosTab, status: guideStatus(alumnosDecisionReady, Boolean(alumnosPorCh || alumnosPorChRaw)) },
       { ...poblacionTab, status: guideStatus(hasDescriptiveFrame, declaredSourcesReady || hasSource) },
       { ...aulasTab, status: guideStatus(hasDescriptiveFrame, declaredSourcesReady || hasSource) },
       { ...coberturaTab, status: guideStatus(effectiveMarcoReady) },

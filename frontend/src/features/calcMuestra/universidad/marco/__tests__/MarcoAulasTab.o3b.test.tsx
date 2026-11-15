@@ -50,7 +50,7 @@ describe("Marco, Cursos-horario (5.14)", () => {
     expect(conteo).toEqual({ porGrupo: { G1: 2, G2: 1, G3: 2 }, total: 6, fuera: 1 });
   });
 
-  it("ordena cabecera, fila de tres paneles, sexo y particularidades al final", () => {
+  it("ordena cabecera, fila de tres paneles y sexo; las particularidades ya no viven aquí", () => {
     const html = renderToStaticMarkup(<MarcoAulasTab workspace={workspace(true)} aulasState={estado} onWorkspace={() => {}} />);
     const cabecera = html.indexOf("De la matrícula elegible a las unidades que se pueden seleccionar");
     const fila = html.indexOf('data-qa-geometry-group="calc-muestra/marco-aulas-fila"');
@@ -58,13 +58,14 @@ describe("Marco, Cursos-horario (5.14)", () => {
     const capacidad = html.indexOf("Capacidad del marco");
     const grupos = html.indexOf("Grupos de tamaño</h3>");
     const sexo = html.indexOf("Sexo por curso-horario");
-    const particularidades = html.indexOf("Particularidades del marco");
     expect(cabecera).toBeGreaterThan(-1);
-    expect([cabecera, fila, tamano, capacidad, grupos, sexo, particularidades]).toEqual(
-      [cabecera, fila, tamano, capacidad, grupos, sexo, particularidades].slice().sort((a, b) => a - b),
+    expect([cabecera, fila, tamano, capacidad, grupos, sexo]).toEqual(
+      [cabecera, fila, tamano, capacidad, grupos, sexo].slice().sort((a, b) => a - b),
     );
     expect(sexo).toBeGreaterThan(grupos);
-    expect(particularidades).toBeGreaterThan(sexo);
+    // 2026-11-15: se mudaron a Cursos-horario: criterios + radiografía (Ajuste
+    // fino), donde excluir una queda en borrador hasta confirmar.
+    expect(html).not.toContain("Particularidades del marco");
     const tramoFila = html.slice(fila, sexo);
     expect(tramoFila).toContain('data-qa-geometry-contract="equal"');
     expect(tramoFila.match(/data-qa-geometry-member/g)?.length).toBeGreaterThanOrEqual(3);

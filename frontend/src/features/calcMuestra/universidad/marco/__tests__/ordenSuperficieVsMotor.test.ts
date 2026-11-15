@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ordenEmbudoDelMotor } from "../ordenEmbudo";
+import { ORDEN_EMBUDO_MOTOR, ordenEmbudoDelMotor, ordenarPorEmbudo } from "../ordenEmbudo";
 import type { CalcMuestraCriteriosCascada } from "../../../../../api/calcMuestraCriteriosI18b";
 
 /**
@@ -44,29 +44,17 @@ describe("orden de la superficie frente al del motor (G30)", () => {
     expect(ordenEmbudoDelMotor(cascada, [])).toEqual(["modality", "minEligible"]);
   });
 
-  it("DIVERGENCIA CONOCIDA · el mínimo se presenta primero y se aplica después", () => {
-    // Este caso no comprueba una reparación: **documenta una discrepancia
-    // abierta** para que no se olvide ni se resuelva sin decidirlo.
-    //
-    // Presentación (decisión de Gonzalo): el mínimo abre la lista, porque es el
-    // criterio que más recorta —en Gastronomía se lleva 36 de 45 cursos-horario—
-    // y llegaba cuando ya se habían tomado cuatro decisiones.
-    //
-    // Aplicación (motor R): el mínimo es el undécimo paso del embudo.
-    //
-    // Mientras las dos no coincidan, la cifra «quitarla deja fuera N» de cada
-    // tarjeta corresponde al orden del motor, no al que se lee.
-    const ordenMotor = [
-      "modality", "session_type", "course_level", "condicion_curso",
-      "enrolled_total", "minEligible", "composition",
-    ];
-    const ordenSuperficie = [
-      "minEligible", "modality", "condicion_curso", "course_level", "session_type",
-    ];
-    expect(ordenMotor.indexOf("minEligible")).toBeGreaterThan(0);
-    expect(ordenSuperficie.indexOf("minEligible")).toBe(0);
-    // Si algún día coinciden, este caso falla y hay que retirarlo: una
-    // discrepancia documentada que ya no existe es ruido.
-    expect(ordenMotor[0]).not.toBe(ordenSuperficie[0]);
+  it("la superficie monta los criterios en el orden del motor (divergencia cerrada el 2026-11-15)", () => {
+    // Aquí vivía «DIVERGENCIA CONOCIDA»: el mínimo se presentaba primero y el
+    // motor lo aplicaba undécimo. El motor pasó a abrir con el mínimo y la
+    // tarjeta de facultad ordena con `ordenarPorEmbudo`; el caso pedía
+    // retirarse cuando coincidieran. Lo que queda es la igualdad.
+    const superficie = ordenarPorEmbudo(
+      ["session_type", "teacher_type", "course_level", "minEligible", "modality", "condicion_curso"],
+      null,
+    );
+    const motor = ORDEN_EMBUDO_MOTOR.filter((id) => superficie.includes(id));
+    expect(superficie).toEqual(motor);
+    expect(superficie[0]).toBe("minEligible");
   });
 });

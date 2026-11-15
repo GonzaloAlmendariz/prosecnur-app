@@ -179,7 +179,7 @@ export function AlumnosPorChMarcoTab({
           {stale
             ? "La decisión guardada firma otro marco. Revísala y confirma de nuevo para recalcular los resultados que dependen de ella."
             : current
-              ? `Decisión confirmada para el marco ${snapshot.frame_hash.slice(0, 10)}.`
+              ? "Decisión confirmada para el marco vigente."
               : "La propuesta aún no está confirmada. P25 es la recomendación provisional por su lectura conservadora."}
         </AvisoModulo>
 

@@ -1,4 +1,5 @@
-import { fmtDec, fmtInt } from "../../sharedCore";
+import { fmtInt } from "../../sharedCore";
+import type { CifrasFacultad } from "./embudoCursosHorarioModel";
 import type { FacultadBloque, ResumenDecisionFacultad } from "./facultadDecisionModel";
 import "../shared/tablas.css";
 import "./panoramaCursosHorario.css";
@@ -16,17 +17,25 @@ import "./panoramaCursosHorario.css";
  * solo lo que el marco ya publicó por facultad (CH elegibles, CH totales,
  * mediana de elegibles por aula) y lo que la selección ya declara (qué criterios
  * decide propio cada facultad). No calcula ni agrega nada.
+ *
+ * 2026-11-15 · Las cifras son las de la cascada, por facultad del curso, las
+ * mismas de la cabecera de cada facultad (`cifrasPorFacultad`). Antes salían de
+ * la exploración, que agrupa por la facultad del aula: Karina E Karina decía
+ * 577 de 798 en su bloque y 577 de 907 aquí. La mediana por aula solo existe
+ * por facultad del aula y se lee en Alumnos por CH.
  */
 export type PanoramaFila = {
   bloque: FacultadBloque;
   resumen: ResumenDecisionFacultad;
+  /** Universo y cursos-horario que quedan en la cascada; null sin cascada. */
+  cifras: CifrasFacultad | null;
 };
 
 /** Escala común de CH totales: sin ella las barras no se pueden comparar. */
 export function panoramaEscala(filas: ReadonlyArray<PanoramaFila>): number {
   let max = 0;
   for (const fila of filas) {
-    const total = fila.bloque.fac.ch_total ?? 0;
+    const total = fila.cifras?.universo ?? 0;
     if (Number.isFinite(total) && total > max) max = total;
   }
   return max;
@@ -72,7 +81,6 @@ export function PanoramaCursosHorario({
             <tr>
               <th scope="col">Facultad</th>
               <th scope="col">CH elegibles del total</th>
-              <th scope="col" className="cmv2-num">Mediana</th>
               {/* Sin `title`: repetía exactamente el texto visible y la cabecera
                   no trunca, así que el tooltip no aportaba nada. Un `title`
                   redundante es ruido que además compite con los que sí explican
@@ -89,7 +97,7 @@ export function PanoramaCursosHorario({
             </tr>
           </thead>
           <tbody>
-            {filas.map(({ bloque, resumen }) => {
+            {filas.map(({ bloque, resumen, cifras }) => {
               const fac = bloque.fac;
               const abierta = facultadAbierta === bloque.excKey;
               return (
@@ -110,23 +118,24 @@ export function PanoramaCursosHorario({
                   </th>
                   <td className="cmv2-panorama-barra-celda">
                     <span className="cmv2-panorama-barra" aria-hidden="true">
-                      <i style={{ width: `${pct(fac.ch_total)}%` }} data-capa="total" />
-                      <i style={{ width: `${pct(fac.ch_elegibles)}%` }} data-capa="elegibles" />
+                      <i style={{ width: `${pct(cifras?.universo)}%` }} data-capa="total" />
+                      <i style={{ width: `${pct(cifras?.quedan)}%` }} data-capa="elegibles" />
                     </span>
                     <span className="cmv2-panorama-cifra">
-                      <strong>{fmtInt(fac.ch_elegibles)}</strong> de {fmtInt(fac.ch_total)}
+                      {cifras ? (
+                        <>
+                          <strong>{fmtInt(cifras.quedan)}</strong> de {fmtInt(cifras.universo)}
+                        </>
+                      ) : "Sin dato"}
                     </span>
-                  </td>
-                  <td className="cmv2-num cmv2-panorama-num">
-                    {fac.est_aula_mediana == null ? "—" : fmtDec(fac.est_aula_mediana, 0)}
                   </td>
                   {criterios.map((criterio) => {
                     const detalle = resumen.detalles.find((d) => d.variableId === criterio.id);
                     const propia = Boolean(detalle?.propia);
                     /* ADR 0057 evolucionado · Lo informativo es quién se APARTA
-                       y QUÉ decide. «propio» a secas tampoco informaba —Gonzalo:
-                       «¿cómo que "propio"?»— así que la celda dice la regla en
-                       corto («además TALLER», «sólo TEORICO +2»). Heredar sigue
+                       y QUÉ decide. "propio" a secas tampoco informaba (Gonzalo:
+                       "¿cómo que propio?"), así que la celda dice la regla en
+                       corto ("además TALLER", "sólo TEORICO +2"). Heredar sigue
                        siendo un punto: es el caso normal y no compite. */
                     const regla = detalle?.regla ?? "propio";
                     return (

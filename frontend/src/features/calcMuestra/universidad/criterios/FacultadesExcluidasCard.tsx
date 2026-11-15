@@ -4,7 +4,7 @@
  * Antes esta exclusión no existía como criterio: posgrado y las escuelas de
  * estudios especiales quedaban fuera de rebote, porque sus aulas son pequeñas y
  * caían por el mínimo de elegibles. El filtro que decía excluirlas buscaba las
- * palabras «posgrado» o «maestría» dentro de la columna de nivel, que en las
+ * palabras "posgrado" o "maestría" dentro de la columna de nivel, que en las
  * bases reales es un número de ciclo: no coincidía nunca. Bastaba bajar el
  * mínimo para que volvieran a entrar y pudieran salir sorteadas.
  *
@@ -19,17 +19,20 @@
  * switch encendido) y el pie ofrece "Ninguna" y "Todas" como acciones de texto
  * fuera de la prosa, con su altura de control (≥24 px).
  *
- * 5.12: es un Panel de la fila de tres de la radiografía y las facultades van
- * en una tabla Facultad, Participa, con el switch en su celda. El nombre nunca
- * se recorta (C4): envuelve y la fila crece.
+ * 5.12 la puso en un tercio de fila, como tabla Facultad, Participa. Desde
+ * 2026-11-15 vive a todo el ancho del Punto de partida y las facultades van
+ * en una rejilla de filas nombre y switch que reparte las columnas según el
+ * ancho: una tabla de una columna dejaba media pantalla en blanco al lado de
+ * 17 filas. El nombre nunca se recorta (C4): envuelve y la fila crece. Los
+ * cambios quedan en borrador hasta confirmar (decisión de Gonzalo).
  */
 import { Building2 } from "lucide-react";
 import { useMemo } from "react";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
-import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import type { CalcMuestraWorkspaceAulasConfig } from "../../../../api/calcMuestra";
 import type { FacultadRef } from "./facultades";
+import { claveFacultad } from "./claveFacultad";
 import { fmtInt } from "../../sharedCore";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { Panel } from "../../../../components/Panel";
@@ -42,55 +45,9 @@ export type FacultadesExcluidasCardProps = {
   onPatch: (patch: Partial<CalcMuestraWorkspaceAulasConfig>) => void;
 };
 
-/** Misma normalización que el motor: sin acentos, sin mayúsculas, sin espacios de más. */
-export function claveFacultad(valor: string): string {
-  return valor
-    .toUpperCase()
-    .replace(/[ÁÀÂÄ]/g, "A")
-    .replace(/[ÉÈÊË]/g, "E")
-    .replace(/[ÍÌÎÏ]/g, "I")
-    .replace(/[ÓÒÔÖ]/g, "O")
-    .replace(/[ÚÙÛÜ]/g, "U")
-    .replace(/Ñ/g, "N")
-    .replace(/[^A-Z0-9]+/g, " ")
-    .trim();
-}
+export { claveFacultad } from "./claveFacultad";
 
 type FilaFacultad = { key: string; label: string; excluida: boolean };
-
-/**
- * La tabla no tiene scroll propio: el dueño del scroll es la pestaña (C4, No
- * Scroll Jail). Las 15 a 20 facultades de un marco real caben en este alto.
- */
-const ALTO_SIN_SCROLL_PROPIO = 4000;
-
-/** Anchos mínimos que caben en un tercio de fila a 1024; la tabla se estira al panel. */
-function columnasFacultades(alternar: (label: string, excluir: boolean) => void): PulsoTableColumna<FilaFacultad>[] {
-  return [
-    {
-      id: "facultad",
-      encabezado: "Facultad",
-      ancho: 170,
-      celda: (f) => (
-        <span className="cmv2-facexc-nombre" data-excluida={f.excluida || undefined}>{f.label}</span>
-      ),
-      valor: (f) => f.label,
-    },
-    {
-      id: "participa",
-      encabezado: "Participa",
-      ancho: 76,
-      celda: (f) => (
-        <PulsoSwitch
-          size="sm"
-          ariaLabel={`${f.label} participa del estudio`}
-          checked={!f.excluida}
-          onCheckedChange={(participa) => alternar(f.label, !participa)}
-        />
-      ),
-    },
-  ];
-}
 
 export function estaExcluida(nombre: string, excluidas: string[]): boolean {
   const clave = claveFacultad(nombre);
@@ -127,8 +84,7 @@ export function FacultadesExcluidasCard({
       data-criterio="facultades-excluidas"
       aria-labelledby="cmv2-facexc-titulo"
       title={<span id="cmv2-facexc-titulo">Facultades que participan</span>}
-      hint="Apaga una facultad para excluirla: sus cursos-horario salen del marco por decisión, no por quedarse cortos de alumnos."
-      data-qa-geometry-member
+      hint="Apagar una facultad saca a sus estudiantes de la población. Sus cursos-horario salen solo si se quedan sin alumnos elegibles."
     >
       {filas.length === 0 ? (
         <EstadoVacio
@@ -173,16 +129,24 @@ export function FacultadesExcluidasCard({
               </PulsoButton>
             </span>
           </div>
-          <div className="cmv2-facexc-tabla">
-            <PulsoTable
-              columnas={columnasFacultades(alternar)}
-              filas={filas}
-              idDeFila={(f) => f.key}
-              ariaLabel="Facultades que participan del estudio"
-              densidad="compacta"
-              altoMaximo={ALTO_SIN_SCROLL_PROPIO}
-            />
-          </div>
+          <ul
+            className="cmv2-facexc-lista"
+            aria-label="Facultades que participan del estudio"
+            data-qa-geometry-group="calc-muestra/facultades-participan"
+            data-qa-geometry-contract="equal"
+          >
+            {filas.map((f) => (
+              <li key={f.key} className="cmv2-facexc-fila" data-qa-geometry-member>
+                <span className="cmv2-facexc-nombre" data-excluida={f.excluida || undefined}>{f.label}</span>
+                <PulsoSwitch
+                  size="sm"
+                  ariaLabel={`${f.label} participa del estudio`}
+                  checked={!f.excluida}
+                  onCheckedChange={(participa) => alternar(f.label, !participa)}
+                />
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </Panel>

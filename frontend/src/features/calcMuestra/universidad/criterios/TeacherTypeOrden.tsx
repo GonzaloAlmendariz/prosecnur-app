@@ -44,8 +44,9 @@ export function TeacherTypeOrden({
         <strong>Orden de jerarquía</strong>
       </header>
       <p className="cmv2-crit-ttorden-hint">
-        El curso-horario se cataloga con su docente de mayor jerarquía; ordena los tipos de mayor a menor. Para incluir el
-        curso-horario basta con que UN docente sea de un tipo aceptado (no se descarta por tener jefes de práctica).
+        Ordena los tipos de mayor a menor. Cada curso-horario se rotula con su docente de mayor jerarquía; este
+        orden no incluye ni excluye cursos-horario. Para incluir uno basta con que uno de sus docentes sea de un
+        tipo aceptado.
       </p>
       <ol
         className="cmv2-crit-ttorden-list"

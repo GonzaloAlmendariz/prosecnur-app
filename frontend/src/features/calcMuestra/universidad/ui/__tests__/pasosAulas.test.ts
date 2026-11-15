@@ -18,7 +18,7 @@ describe("pasosDeAulas", () => {
       .toEqual(["Estudio", "Fuentes", "Consistencia", "Variables"]);
     for (const activa of ["marco-poblacion", "marco-aulas", "marco-cobertura"]) {
       const pasos = pasosDeAulas("marco", activa, tabs("marco"));
-      expect(pasos.map((p) => p.rotulo)).toEqual(["Estudiantes", "Alumnos por CH", "Cursos-horario", "Lecturas"]);
+      expect(pasos.map((p) => p.rotulo)).toEqual(["Estudiantes", "Cursos-horario", "Alumnos por CH", "Lecturas"]);
       expect(pasos.find((p) => p.actual)?.rotulo).toBe("Lecturas");
     }
     expect(PASOS_AULAS.marco.find((p) => p.id === "lecturas")?.pestanas).toEqual(["marco-poblacion", "marco-aulas", "marco-cobertura"]);

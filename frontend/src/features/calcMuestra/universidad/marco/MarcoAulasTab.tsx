@@ -3,14 +3,18 @@
  * lectura: KPIs con procedencia del motor + embudo medido del proyecto. Debajo,
  * en el orden de la maqueta (5.14): una fila de tres paneles (el histograma de
  * tamaños dibujado SOBRE los grupos que el usuario define, la capacidad del
- * marco y los grupos de tamaño con su editor y su barra por grupo), la
- * composición por sexo por curso-horario y, al final, las particularidades.
+ * marco y los grupos de tamaño con su editor y su barra por grupo) y la
+ * composición por sexo por curso-horario.
+ *
+ * Las particularidades se mudaron a "Cursos-horario: criterios + radiografía",
+ * sección Ajuste fino (2026-11-15): excluir una cambia el marco y, por decisión
+ * de Gonzalo, todo lo que cambia el marco pide confirmar junto con los
+ * criterios.
  */
 import { useMemo } from "react";
 import { Grid3X3 } from "lucide-react";
 import { EmptyState } from "../../../../components/States";
 import {
-  normalizeCalcMuestraAulasParticularidades,
   type CalcMuestraAulasState,
   type CalcMuestraWorkspace,
   type CalcMuestraWorkspaceAulasConfig,
@@ -35,8 +39,6 @@ import {
 } from "./marcoCards";
 import { CursosHorarioSexo } from "./CursosHorarioSexo";
 import { GruposTamanoEditor } from "./GruposTamanoEditor";
-import { ParticularidadesPanel } from "./ParticularidadesPanel";
-import { normalizeParticularidadesDecisiones } from "./particularidadesModel";
 import "../../didactica/didactica.css";
 import "./marco.css";
 import "./marcoAulasFila.css";
@@ -65,20 +67,9 @@ export function MarcoAulasTab({
   // Los rótulos van guardados dentro del marco; `rotuloPasoAula` lleva los de
   // un marco viejo ("Modalidad · Todas", "c8 · …") a la redacción vigente.
   const embudoAula = embudoAulaDesdeFrame(frame)?.map((paso) => ({ ...paso, label: rotuloPasoAula(paso.label) })) ?? null;
-  // Particularidades detectadas (contrato calc_muestra_aulas_particularidades_v1):
-  // tolerante a ausencia — marcos viejos sin el campo se comportan como hoy y el
-  // panel muestra su estado vacío honesto.
-  const particularidades = useMemo(
-    () => normalizeCalcMuestraAulasParticularidades(frame?.particularidades ?? null),
-    [frame?.particularidades],
-  );
   const conteoGrupos = useMemo(
     () => marcoConteoGruposTamano(frame, workspace, config.grupos_tamano ?? []),
     [frame, workspace, config.grupos_tamano],
-  );
-  const particularidadesDecisiones = useMemo(
-    () => normalizeParticularidadesDecisiones(config.particularidades_decisiones),
-    [config.particularidades_decisiones],
   );
 
   function updateConfig(patch: Partial<CalcMuestraWorkspaceAulasConfig>) {
@@ -224,12 +215,6 @@ export function MarcoAulasTab({
       </div>
 
       <CursosHorarioSexo frame={frame} workspace={workspace} />
-
-      <ParticularidadesPanel
-        particularidades={particularidades}
-        decisiones={particularidadesDecisiones}
-        onDecisiones={(next) => updateConfig({ particularidades_decisiones: next })}
-      />
     </div>
   );
 }

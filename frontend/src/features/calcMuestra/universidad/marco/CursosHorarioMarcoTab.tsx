@@ -1,30 +1,36 @@
 /**
- * Pestaña integrada «Cursos-horario: criterios + radiografía» (sección Marco),
- * en layout FACULTAD-PRIMARIO e INTERLEAVED (información → decisión). El tipo de
- * curso relevante CAMBIA por facultad (reunión con el asesor muestral §4), así
- * que la decisión de los criterios de curso-horario se toma viendo la
- * radiografía de ESA facultad al lado, y luego se pasa a la siguiente — no
- * "todos los criterios y después toda la radiografía".
+ * Pestaña integrada "Cursos-horario: criterios + radiografía" (sección Marco).
  *
- * Estructura:
- *   1. Barra global: estado del recálculo + preset HST + único botón que
- *      reconstruye el marco («Calcular población y cursos-horario elegibles»).
- *      Confirmar/descartar global sigue existiendo —con ocho criterios abiertos,
- *      confirmarlos uno a uno es peor— pero G10 lo acompaña con confirmacion
- *      POR CRITERIO, dentro de la tarjeta que se edita: los criterios se aplican
- *      en cascada y confirmar el que tocas es lo que desbloquea a los
- *      siguientes. Nada cambia el marco hasta recalcular.
- *   2. Base global · todas las facultades: el set por defecto de los criterios
- *      (lo que cada facultad hereda si no decide propio).
- *   3. Un bloque por facultad (elegibles desc): radiografía + decisión propia.
+ * El orden sigue el razonamiento del embudo (docs/qa/logica-embudo-cursos-horario-2026-11-15.md,
+ * sección 7): primero de qué universo se parte, luego cada recorte en el orden
+ * en que corre el motor, al final el resultado y la decisión que sigue.
+ *
+ *   1. Estado del marco (barra fija): cifra del último marco, estado del
+ *      borrador, confirmar o descartar todo, preset y recálculo.
+ *   2. Punto de partida: universo, población, pasos previos al primer criterio
+ *      de curso-horario (facultad del curso entre las declaradas) y facultades
+ *      que participan.
+ *   3. Salud de los criterios, solo si hay algo que decir.
+ *   4. Por facultad: cada criterio en el orden del motor, con lo que le llega,
+ *      su control, su evidencia y lo que quita; el cierre y la lista.
+ *   5. Reglas comunes: composición y jerarquía docente.
+ *   6. Ajuste fino: códigos pegados y particularidades.
+ *   7. Resultado en todas las facultades: panorama y matriz.
+ *   8. Siguiente decisión: Alumnos por CH.
+ *
+ * Todo lo que cambia el marco pide confirmar (decisión de Gonzalo,
+ * 2026-11-15): los criterios en `borrador`, y las decisiones que viven en la
+ * configuración de aulas en `borradorConfig` (borradorConfigMarco.ts).
  *
  * Contrato de criterios intacto: toda edición sigue viviendo en
  * `criterios_seleccion.byVariable[role]` (global) y `exceptions[facKey]` /
  * `minEligible.byFaculty[facKey]` (por facultad). El motor R no cambia.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Building2, Compass, Loader2, RefreshCw } from "lucide-react";
+import { Compass, Loader2, RefreshCw } from "lucide-react";
 import {
+  normalizeCalcMuestraAlumnosPorCh,
+  normalizeCalcMuestraAlumnosPorChDecision,
   normalizeCalcMuestraAulasCriteriosRadiografia,
   normalizeCalcMuestraAulasExploracion,
   normalizeCalcMuestraAulasParticularidades,
@@ -42,7 +48,6 @@ import { AvisoPrecedenciaSuite, debeAvisarPrecedenciaSuite } from "../criterios/
 import {
   ELEGIBLES_POR_AULA_ID,
   minEligibleThreshold,
-  setMinEligible,
   setRangosFacultad,
   setSeleccionVariable,
 } from "../../dominio";
@@ -60,17 +65,18 @@ import type { FacultadRef } from "../criterios/facultades";
 import { FacultadesExcluidasCard } from "../criterios/FacultadesExcluidasCard";
 import { PresetCanonicoButton } from "../criterios/PresetCanonicoButton";
 import type { PresetCanonicoPlan } from "../criterios/presetCanonicoModel";
-import { SaludCriteriosCard } from "../criterios/SaludCriteriosCard";
+import { PROBLEMA as PROBLEMA_SALUD, SaludCriteriosCard } from "../criterios/SaludCriteriosCard";
 import { TeacherTypeOrden } from "../criterios/TeacherTypeOrden";
 import type { FacultadMinRef } from "../criterios/MinElegiblesCard";
-import { setMinimoFacultad, setTasaAsistencia, tasaAsistencia } from "../criterios/minElegiblesModel";
+import { setMinimoFacultad, tasaAsistencia } from "../criterios/minElegiblesModel";
 import { senalAgrupamientoDti } from "../criterios/tipoSesionModel";
 import { MANUAL_EXCLUDED_ID, reactivarTodas, setAulaExcluida } from "../criterios/aulasFinalesModel";
 import { ExcluirEnBloqueCard } from "./ExcluirEnBloqueCard";
 import { fmtInt, rowsFrom } from "../../sharedCore";
 import { CursosHorarioBaseGlobal } from "./CursosHorarioBaseGlobal";
 import { FacultadDecisionBloque, type RepartoCriterio } from "./FacultadDecisionBloque";
-import { facultadesBloque, resumenDecisionFacultad, slugFacultad } from "./facultadDecisionModel";
+import { resumenDecisionFacultad, slugFacultad } from "./facultadDecisionModel";
+import { facultadesParticipantes } from "../criterios/facultadesParticipantesModel";
 import { PanoramaCursosHorario } from "./PanoramaCursosHorario";
 import { CriteriosRadiografiaConsola } from "./CriteriosRadiografiaConsola";
 import {
@@ -78,7 +84,7 @@ import {
   criterioCardsForScope,
 } from "./criteriosRadiografiaModel";
 import { ConfirmadorCriterio } from "../criterios/ConfirmadorCriterio";
-import { ordenEmbudoDelMotor } from "./ordenEmbudo";
+import { ordenEmbudoDelMotor, posicionEnEmbudo } from "./ordenEmbudo";
 import { useCriteriosI18bSurface } from "./useCriteriosI18bSurface";
 import { aporteGlobalDeCard } from "./CriterioFacultadRadiografia";
 import type { CriterioFacultadEvidence } from "./CriterioFacultadRadiografia";
@@ -87,10 +93,34 @@ import { apiCalcMuestraCriteriosRehidratar } from "../../../../api/calcMuestraCr
 import { apiJobStatus } from "../../../../api/jobs";
 import { construirMatrizCascada } from "./matrizCascadaModel";
 import { MatrizCascadaCriterios } from "./MatrizCascadaCriterios";
-import { MatrizEmbudoCriterios } from "./MatrizEmbudoCriterios";
+import {
+  confirmarDecisionConfig,
+  decisionesPendientesDe,
+  descartarDecisionConfig,
+  esDecisionConfig,
+  type BorradorConfig,
+} from "./borradorConfigMarco";
+import {
+  bloquesDelEmbudo,
+  cifrasDeFacultad,
+  cifrasPorFacultad,
+  esLaFacultad,
+  pasosDeFacultad,
+  puntoDePartida,
+} from "./embudoCursosHorarioModel";
+import { PuntoDePartidaCH } from "./PuntoDePartidaCH";
+import { AvisoMatrizAtrasada } from "./AvisoMatrizAtrasada";
+import { borradorParaMarco, useBorradorMarcoStore } from "./borradorMarcoStore";
+import { ReglasComunesCH } from "./ReglasComunesCH";
+import { AjusteFinoCH } from "./AjusteFinoCH";
+import { SiguienteDecisionCH } from "./SiguienteDecisionCH";
+import { ParticularidadesPanel } from "./ParticularidadesPanel";
+import { normalizeParticularidadesDecisiones, resumenDecisiones } from "./particularidadesModel";
+import { alumnosPorChDecisionIsCurrent } from "./alumnosPorChDecisionModel";
 import "../criterios/criterios.css";
 import "./marco.css";
 import "./criteriosChFilaPaneles.css";
+import "./embudoCursosHorario.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { Panel } from "../../../../components/Panel";
 /** G41 · Id del criterio de composición en el ciclo de confirmación. */
@@ -104,6 +134,7 @@ export function CursosHorarioMarcoTab({
   onReconstruir,
   puedeReconstruir,
   reconstruyendo,
+  onNavigate,
 }: {
   workspace: CalcMuestraWorkspace;
   aulasState: CalcMuestraAulasState | null;
@@ -148,8 +179,6 @@ export function CursosHorarioMarcoTab({
     marcoPublicable && criteriosRadiografiaNormalizada?.frame_hash === aulasState?.frame?.frame_hash
       ? criteriosRadiografiaNormalizada
       : null;
-  const matrizEmbudo = criteriosRadiografia?.schema === "calc_muestra_aulas_criterios_radiografia_v2" ? criteriosRadiografia.matriz_embudo ?? null : null;
-  const matrizRawPresent = Boolean((aulasState?.frame?.criterios_radiografia as { matriz_embudo?: unknown } | null | undefined)?.matriz_embudo);
   const legacyCardIds = useMemo(() => {
     const ids = new Set<string>();
     for (const facultad of exploracion?.por_facultad ?? []) {
@@ -189,8 +218,12 @@ export function CursosHorarioMarcoTab({
     () => config.criterios_seleccion ?? { byVariable: {} },
     [config.criterios_seleccion],
   );
-  const [borrador, setBorrador] = useState<CriteriosSeleccionMarco>(() => seleccion);
-  const [pendientes, setPendientes] = useState<Set<string>>(() => new Set());
+  /* El borrador sobrevive al cambio de pestaña en el store del feature,
+     ligado al marco en que se hizo (borradorMarcoStore). */
+  const claveBorrador = aulasState?.frame?.frame_hash ?? "sin-marco";
+  const [guardadoInicial] = useState(() => borradorParaMarco(claveBorrador));
+  const [borrador, setBorrador] = useState<CriteriosSeleccionMarco>(() => guardadoInicial?.borrador ?? seleccion);
+  const [pendientes, setPendientes] = useState<Set<string>>(() => new Set(guardadoInicial?.pendientes ?? []));
   const pendientesRef = useRef(pendientes);
 
   const aula = useMemo(() => catalogo.variables.filter((v) => v.scope === "aula"), [catalogo.variables]);
@@ -251,34 +284,6 @@ export function CursosHorarioMarcoTab({
     return facRefs.map((f) => ({ key: f.key, label: f.label, aulas: null }));
   }, [catalogo.variables, facRefs]);
 
-  const bloques = useMemo(
-    () => facultadesBloque(exploracion, facRefs, facultadesMin),
-    [exploracion, facRefs, facultadesMin],
-  );
-
-  // Panorama: las decisiones de CH de TODAS las facultades en una vista. El
-  // acordeón solo deja ver una a la vez (≈1.960 px cada una); con 17 facultades
-  // la información completa de los criterios nunca se veía junta.
-  const panoramaFilas = useMemo(
-    () => bloques.map((bloque) => ({
-      bloque,
-      resumen: resumenDecisionFacultad(
-        borrador, aulaToggle, bloque.excKey, bloque.minKey, bloque.facLabel,
-      ),
-    })),
-    [bloques, borrador, aulaToggle],
-  );
-
-  const [facultadFoco, setFacultadFoco] = useState<string | null>(null);
-  // F41 · La facultad mostrada: la elegida, o la primera del panorama. Nunca
-  // «ninguna», porque una superficie que exige un click para mostrar su
-  // contenido esconde ese contenido.
-  const bloqueFoco = useMemo(
-    () =>
-      bloques.find((b) => (b.excKey || b.facLabel) === facultadFoco) ?? bloques[0] ?? null,
-    [bloques, facultadFoco],
-  );
-
   const ready = catalogo.variables.length > 0;
   const umbralGeneral = minEligibleThreshold(borrador, config.min_elegibles_aula);
   const tasa = tasaAsistencia(borrador);
@@ -335,18 +340,10 @@ export function CursosHorarioMarcoTab({
     setBorrador((prev) => setRangosFacultad(prev, facultad, rangos));
     marcarPendiente(variableId);
   }
-  function editarUmbral(value: number) {
-    setBorrador((prev) => setMinEligible(prev, value));
-    marcarPendiente(ELEGIBLES_POR_AULA_ID);
-  }
   function editarMinimoFacultad(facultadKey: string, valor: number | null) {
     setBorrador((prev) =>
       setMinimoFacultad(prev, facultadKey, valor, minEligibleThreshold(prev, config.min_elegibles_aula)),
     );
-    marcarPendiente(ELEGIBLES_POR_AULA_ID);
-  }
-  function editarTasa(t: number | null) {
-    setBorrador((prev) => setTasaAsistencia(prev, t, minEligibleThreshold(prev, config.min_elegibles_aula)));
     marcarPendiente(ELEGIBLES_POR_AULA_ID);
   }
   function editarExclusionAula(classroomId: string, excluida: boolean) {
@@ -374,13 +371,13 @@ export function CursosHorarioMarcoTab({
   // siguientes. Sin eso, el embudo vivo no puede existir.
   function confirmarTodo() {
     patchSeleccion(reconciliarBorradorCriterios(seleccion, borrador, pendientes, tiposBorrador));
-    if (Object.keys(borradorComposicion).length) patchAulasConfig(borradorComposicion);
-    setBorradorComposicion({});
+    if (Object.keys(borradorConfig).length) patchAulasConfig(borradorConfig);
+    setBorradorConfig({});
     setPendientes(new Set());
   }
   function descartarTodo() {
     setBorrador(seleccion);
-    setBorradorComposicion({});
+    setBorradorConfig({});
     setPendientes(new Set());
   }
 
@@ -399,49 +396,53 @@ export function CursosHorarioMarcoTab({
   }
 
   /*
-   * G41 · La composición también se confirma.
+   * G41 · La composición también se confirma, y desde 2026-11-15 también las
+   * facultades que participan, la jerarquía docente y las particularidades.
    *
-   * Gonzalo: «este no tiene botón de confirmar cuando todos los demás criterios
-   * lo tienen». No lo tenía porque era el único que escribía directo al
-   * workspace —«se guarda al instante»—, así que nunca llegaba a estar
-   * pendiente de nada. Eso lo dejaba fuera del ciclo que gobierna a los demás:
-   * ajustar, ver el efecto, confirmar.
+   * Gonzalo: "este no tiene botón de confirmar cuando todos los demás criterios
+   * lo tienen". La composición escribía directo al workspace; las otras tres
+   * también, y quedaban fuera del ciclo que gobierna a los demás: ajustar, ver
+   * el efecto, confirmar. Decisión de Gonzalo (2026-11-15): todo lo que cambia
+   * el marco pide confirmar.
    *
-   * Ahora sus tres pasos escriben en un borrador propio que alimenta la
-   * superficie y el recorrido vivo, y confirmar es lo que los lleva al
-   * workspace. Descartar devuelve lo confirmado, igual que en el resto.
+   * Las cuatro escriben en un borrador de configuración que alimenta la
+   * superficie y el recorrido vivo; confirmar una lleva solo sus claves al
+   * workspace (borradorConfigMarco.ts). Descartar devuelve lo confirmado.
    */
-  const [borradorComposicion, setBorradorComposicion] =
-    useState<Partial<CalcMuestraWorkspaceAulasConfig>>({});
-  const configComposicion = useMemo(
-    () => ({ ...config, ...borradorComposicion }),
-    [config, borradorComposicion],
+  const [borradorConfig, setBorradorConfig] = useState<BorradorConfig>(() => guardadoInicial?.borradorConfig ?? {});
+  const guardarBorrador = useBorradorMarcoStore((s) => s.guardar);
+  useEffect(() => {
+    guardarBorrador(
+      pendientes.size
+        ? { clave: claveBorrador, borrador, pendientes: [...pendientes], borradorConfig }
+        : null,
+    );
+  }, [guardarBorrador, claveBorrador, borrador, pendientes, borradorConfig]);
+  const configBorrador = useMemo(
+    () => ({ ...config, ...borradorConfig }),
+    [config, borradorConfig],
   );
-  function editarComposicion(patch: Partial<CalcMuestraWorkspaceAulasConfig>) {
-    setBorradorComposicion((prev) => ({ ...prev, ...patch }));
-    marcarPendiente(COMPOSICION_ID);
+  function editarConfig(patch: BorradorConfig) {
+    setBorradorConfig((prev) => ({ ...prev, ...patch }));
+    for (const id of decisionesPendientesDe(patch)) marcarPendiente(id);
   }
-  function confirmarComposicion() {
-    if (Object.keys(borradorComposicion).length) patchAulasConfig(borradorComposicion);
-    setBorradorComposicion({});
+  function quitarPendiente(id: string) {
     setPendientes((prev) => {
       const next = new Set(prev);
-      next.delete(COMPOSICION_ID);
-      return next;
-    });
-  }
-  function descartarComposicion() {
-    setBorradorComposicion({});
-    setPendientes((prev) => {
-      const next = new Set(prev);
-      next.delete(COMPOSICION_ID);
+      next.delete(id);
       return next;
     });
   }
 
   /** Confirma un solo criterio y deja los demás pendientes tal como estaban. */
   function confirmarCriterio(id: string) {
-    if (id === COMPOSICION_ID) return confirmarComposicion();
+    if (esDecisionConfig(id)) {
+      const { patch, resto } = confirmarDecisionConfig(borradorConfig, id);
+      if (Object.keys(patch).length) patchAulasConfig(patch);
+      setBorradorConfig(resto);
+      quitarPendiente(id);
+      return;
+    }
     if (!pendientes.has(id)) return;
     patchSeleccion(reconciliarBorradorCriterios(seleccion, borrador, new Set([id]), tiposBorrador));
     setPendientes((prev) => {
@@ -472,7 +473,11 @@ export function CursosHorarioMarcoTab({
    * borrador a lo confirmado, descartar copia de lo confirmado al borrador.
    */
   function descartarCriterio(id: string) {
-    if (id === COMPOSICION_ID) return descartarComposicion();
+    if (esDecisionConfig(id)) {
+      setBorradorConfig((prev) => descartarDecisionConfig(prev, id));
+      quitarPendiente(id);
+      return;
+    }
     if (!pendientes.has(id)) return;
     setBorrador((prev) =>
       copiarVariableCriterio(prev, seleccion, id, tiposBorrador.get(id) ?? "flat"),
@@ -519,11 +524,11 @@ export function CursosHorarioMarcoTab({
    * traducción el preview evaluaba la composición como apagada.
    */
   const filtersPayload = useMemo(
-    () => filtrosLegacyPayload(configComposicion, seleccionActiva(borrador), {
+    () => filtrosLegacyPayload(configBorrador, seleccionActiva(borrador), {
       c7: opcionalesActivosMotor.includes("c7"),
       c8: opcionalesActivosMotor.includes("c8"),
     }),
-    [configComposicion, borrador, opcionalesActivosMotor],
+    [configBorrador, borrador, opcionalesActivosMotor],
   );
   const i18b = useCriteriosI18bSurface(
     {
@@ -566,6 +571,28 @@ export function CursosHorarioMarcoTab({
    */
   const previewCascada = useCascadePreview(i18b.previewRequest);
   const cascadaViva = previewCascada?.status === "ready" ? previewCascada.data : i18b.cascade;
+  /*
+   * Las facultades del embudo salen de la cascada, una por facultad del curso,
+   * en el orden de sus cursos-horario en la base (embudoCursosHorarioModel).
+   * Antes salían de la exploración, que agrupa por la facultad del aula: el
+   * Panorama tenía 17 filas contra 18 de la matriz y no sumaba lo mismo. Se toma
+   * la cascada ejecutada y no la viva: la lista no salta mientras se edita.
+   */
+  const embudoFacultades = useMemo(
+    () => bloquesDelEmbudo(i18b.cascade, exploracion, facRefs, facultadesMin),
+    [i18b.cascade, exploracion, facRefs, facultadesMin],
+  );
+  const bloques = embudoFacultades.bloques;
+
+  const [facultadFoco, setFacultadFoco] = useState<string | null>(null);
+  // F41 · La facultad mostrada: la elegida, o la primera del panorama. Nunca
+  // "ninguna", porque una superficie que exige un click para mostrar su
+  // contenido esconde ese contenido.
+  const bloqueFoco = useMemo(
+    () =>
+      bloques.find((b) => (b.excKey || b.facLabel) === facultadFoco) ?? bloques[0] ?? null,
+    [bloques, facultadFoco],
+  );
   /** El recorrido está vivo: lo que se ve ya incluye los criterios confirmados. */
   const previewVivo = previewCascada?.status === "ready";
   /**
@@ -687,7 +714,10 @@ export function CursosHorarioMarcoTab({
     const orden = ordenEmbudoDelMotor(cascadaViva, catalogo.variables);
     return (criterioId: string) => {
       if (!pendientes.has(criterioId)) return null;
-      const i = orden.indexOf(criterioId);
+      /* Las facultades que participan cambian la población: todo el embudo
+         espera detrás de ellas. La jerarquía y las particularidades no ocupan
+         un paso y no dejan a nadie en espera. */
+      const i = criterioId === "facultades_participan" ? 0 : posicionEnEmbudo(orden, criterioId);
       const enEspera = i >= 0 ? orden.length - 1 - i : 0;
       return (
         <ConfirmadorCriterio
@@ -701,7 +731,7 @@ export function CursosHorarioMarcoTab({
     };
     // `confirmarCriterio` y `descartarCriterio` leen del render actual; se
     // recalcula con el borrador para no confirmar una versión vieja.
-  }, [pendientes, catalogo.variables, cascadaViva, borrador, seleccion, tiposBorrador]);
+  }, [pendientes, catalogo.variables, cascadaViva, borrador, borradorConfig, seleccion, tiposBorrador]);
   /*
    * G38 · La evidencia de los pasos de composición.
    *
@@ -726,8 +756,9 @@ export function CursosHorarioMarcoTab({
    */
   const lleganDe = useMemo(() => {
     const matriz = construirMatrizCascada(cascadaViva);
-    const clave = bloqueFoco?.excKey || bloqueFoco?.facLabel || "";
-    const fila = matriz?.filas.find((f) => f.facultadKey === clave) ?? null;
+    const fila = bloqueFoco
+      ? matriz?.filas.find((f) => esLaFacultad({ clave: f.facultadKey, rotulo: f.label }, bloqueFoco)) ?? null
+      : null;
     if (!fila) return () => null;
     const porCriterio = new Map(fila.celdas.map((c) => [c.criterioId, c.llegan]));
     /*
@@ -771,12 +802,11 @@ export function CursosHorarioMarcoTab({
    * auditar contra el marco.
    */
   const repartoDe = useMemo(() => {
-    const clave = bloqueFoco?.excKey || bloqueFoco?.facLabel || "";
     const porCriterio = new Map<string, RepartoCriterio>();
     for (const paso of cascadaViva?.steps ?? []) {
-      const facultad = paso.faculties.find(
-        (f) => f.faculty_key === clave || f.label === clave,
-      );
+      const facultad = bloqueFoco
+        ? paso.faculties.find((f) => esLaFacultad({ clave: f.faculty_key, rotulo: f.label }, bloqueFoco))
+        : undefined;
       if (!facultad?.segments?.length) continue;
       porCriterio.set(paso.criterion_id, {
         llegan: new Map(facultad.segments.map((s) => [s.segment_key, s.before_ch])),
@@ -815,7 +845,7 @@ export function CursosHorarioMarcoTab({
     const eco = aulasState?.frame?.filters_echo as Record<string, unknown> | null | undefined;
     // Los umbrales viven en la raíz del config de aulas (es lo que edita la
     // tarjeta), y el eco del frame los guarda con las mismas claves.
-    const vigentes = configComposicion as unknown as Record<string, unknown>;
+    const vigentes = configBorrador as unknown as Record<string, unknown>;
     const pares: Array<[string, string, string]> = [
       ["c7", "require_min_prevalence", "min_prevalence_pct"],
       ["c8_facultad", "require_faculty_prevalence", "min_faculty_prevalence_pct"],
@@ -835,7 +865,7 @@ export function CursosHorarioMarcoTab({
       if (Math.abs(ecoPct - pctVigente) > 1e-9) pendientes.add(criterioId);
     }
     return pendientes;
-  }, [aulasState?.frame?.filters_echo, configComposicion]);
+  }, [aulasState?.frame?.filters_echo, configBorrador]);
 
   /*
    * D6 · Cuántas aulas pasaron cada gate de composición SIN señal medible.
@@ -857,8 +887,13 @@ export function CursosHorarioMarcoTab({
     };
   }, [aulasState?.frame?.perfil?.opcionales]);
 
+  /*
+   * La composición es una regla común y se decide fuera del bloque de la
+   * facultad (Reglas comunes), así que su recorte es el de todas las
+   * facultades: el `total` del paso. Lo que quita en la facultad abierta se ve
+   * en su turno dentro del recorrido de esa facultad.
+   */
   const recorteDe = useMemo(() => {
-    const clave = bloqueFoco?.excKey || bloqueFoco?.facLabel || "";
     const porCriterio = new Map<
       string,
       {
@@ -867,13 +902,9 @@ export function CursosHorarioMarcoTab({
       }
     >();
     for (const paso of cascadaViva?.steps ?? []) {
-      const facultad = paso.faculties.find(
-        (f) => f.faculty_key === clave || f.label === clave,
-      );
-      if (!facultad) continue;
       porCriterio.set(paso.criterion_id, {
-        llegan: facultad.before_ch,
-        quedan: facultad.after_ch,
+        llegan: paso.total.before_ch,
+        quedan: paso.total.after_ch,
         // El motor ya distingue el paso que corrió del que no; sin este dato la
         // superficie leía «no dejó fuera a nadie» de un paso apagado.
         // Con el recorrido vivo la cascada YA se recalculó con el umbral que se
@@ -897,7 +928,7 @@ export function CursosHorarioMarcoTab({
       });
     }
     return (criterioId: string) => porCriterio.get(criterioId) ?? null;
-  }, [cascadaViva, bloqueFoco, composicionPendiente, previewVivo, previewRecalculando]);
+  }, [cascadaViva, composicionPendiente, previewVivo, previewRecalculando]);
 
   /**
    * G39 · Con cuántos cursos-horario se termina.
@@ -906,12 +937,25 @@ export function CursosHorarioMarcoTab({
    * publicara su facultad, la resta mentiría y el `after` no. La misma razón por
    * la que el modelo de la matriz ya lo toma de ahí.
    */
-  const cierreDelRecorrido = useMemo(() => {
-    const matriz = construirMatrizCascada(cascadaViva);
-    const clave = bloqueFoco?.excKey || bloqueFoco?.facLabel || "";
-    const fila = matriz?.filas.find((f) => f.facultadKey === clave) ?? null;
-    return fila ? { quedan: fila.quedan, universo: fila.universo } : null;
-  }, [cascadaViva, bloqueFoco]);
+  const cifrasViva = useMemo(() => cifrasPorFacultad(cascadaViva), [cascadaViva]);
+  const cierreDelRecorrido = useMemo(
+    () => (bloqueFoco ? cifrasDeFacultad(cifrasViva, bloqueFoco) : null),
+    [cifrasViva, bloqueFoco],
+  );
+
+  // Panorama: las decisiones de CH de TODAS las facultades en una vista, con
+  // las cifras de la cascada por facultad del curso, las mismas de la cabecera
+  // de cada facultad (decisión de Gonzalo, 2026-11-15).
+  const panoramaFilas = useMemo(
+    () => bloques.map((bloque) => ({
+      bloque,
+      resumen: resumenDecisionFacultad(
+        borrador, aulaToggle, bloque.excKey, bloque.minKey, bloque.facLabel,
+      ),
+      cifras: cifrasDeFacultad(cifrasViva, bloque),
+    })),
+    [bloques, borrador, aulaToggle, cifrasViva],
+  );
 
   const necesitaRecalculo = !marcoConstruido || marcoDesactualizado || !marcoPublicable || criteriosRadiografiaF1Pendiente;
   const listoParaRecalcular = Boolean(puedeReconstruir) && !reconstruyendo && totalPendientes === 0;
@@ -922,7 +966,7 @@ export function CursosHorarioMarcoTab({
       : marcoNoVerificable
         ? "El marco ejecutado no es verificable contra su radiografía. Reconstruye el marco para recuperar cifras acreditables."
         : totalPendientes > 0
-          ? `${totalPendientes} ${totalPendientes === 1 ? "variable pendiente de confirmar" : "variables pendientes de confirmar"}`
+          ? `${totalPendientes} ${totalPendientes === 1 ? "cambio pendiente de confirmar" : "cambios pendientes de confirmar"}`
           : !marcoConstruido
             ? "Aún no has construido el marco: calcula la población y los cursos-horario elegibles."
             : criteriosRadiografiaF1Pendiente
@@ -959,15 +1003,81 @@ export function CursosHorarioMarcoTab({
                 : "Los criterios cambiaron y el marco vigente ya no los refleja. Recalcula para actualizarlo."
               : "El marco está al día con los criterios confirmados.";
 
+  /* Facultades que participan: las categorías declaradas del criterio Facultad
+     del estudiante, más las ya excluidas para poder volver a encenderlas
+     (facultadesParticipantesModel). Las del marco construido (15 en qa_r3)
+     dejaban fuera una declarada y perdían la que se excluía al reconstruir. */
+  const facultadesQueParticipan = useMemo(() => {
+    const variable = catalogo.variables.find((v) => v.id === "faculty");
+    const declaradas = seleccion.byVariable?.faculty?.categories;
+    return facultadesParticipantes({
+      catalogo: (variable?.categories ?? []).map((c) => ({ key: c.key, label: c.label })),
+      declaradas: Array.isArray(declaradas) ? declaradas.map(String) : [],
+      excluidas: configBorrador.excluded_faculties ?? [],
+      respaldo: facRefs,
+    });
+  }, [catalogo.variables, seleccion, configBorrador.excluded_faculties, facRefs]);
+
+  /* Cifras del embudo: el punto de partida lee el recorrido vivo, como las
+     barras de cada facultad; la cifra del estado lee el último marco
+     construido, que es lo que dice su rótulo. */
+  const puntoVivo = useMemo(() => puntoDePartida(cascadaViva), [cascadaViva]);
+  const puntoMarco = useMemo(() => puntoDePartida(i18b.cascade), [i18b.cascade]);
+  const poblacionObjetivo = aulasState?.frame?.perfil?.poblacion_n ?? null;
+  const claveFoco = bloqueFoco?.excKey || bloqueFoco?.facLabel || "";
+  const pasosFoco = useMemo(
+    () => (bloqueFoco ? pasosDeFacultad(cascadaViva, bloqueFoco) : []),
+    [cascadaViva, bloqueFoco],
+  );
+  const hayBorrador = totalPendientes > 0 || marcoDesactualizado;
+
+  const particularidades = useMemo(
+    () => normalizeCalcMuestraAulasParticularidades(aulasState?.frame?.particularidades ?? null),
+    [aulasState?.frame?.particularidades],
+  );
+  const decisionesParticularidades = useMemo(
+    () => normalizeParticularidadesDecisiones(configBorrador.particularidades_decisiones),
+    [configBorrador.particularidades_decisiones],
+  );
+  const excluidasPorParticularidad = useMemo(
+    () => resumenDecisiones(Object.keys(decisionesParticularidades), decisionesParticularidades).excluir,
+    [decisionesParticularidades],
+  );
+  const excluidasAMano = (borrador.manualExcludedClassrooms ?? []).length;
+
+  /* La decisión que sigue: el estadístico de Alumnos por CH, firmado con el
+     marco. Mismo criterio que el estado de su pestaña (universidadTabs). */
+  const alumnosPorChNormalizado = useMemo(
+    () => normalizeCalcMuestraAlumnosPorCh(aulasState?.frame?.alumnos_por_ch ?? null),
+    [aulasState?.frame?.alumnos_por_ch],
+  );
+  const alumnosPorCh = alumnosPorChNormalizado?.frame_hash === aulasState?.frame?.frame_hash
+    ? alumnosPorChNormalizado
+    : null;
+  const alumnosDecisionFirmada = alumnosPorChDecisionIsCurrent(
+    alumnosPorCh,
+    normalizeCalcMuestraAlumnosPorChDecision(config.alumnos_por_ch_decision),
+  );
+
   return (
     <div className="cmv2-chfp" data-audit-ready={marcaDeCriterios(ready, integridadFrame.status)}>
       {avisaPrecedencia ? <AvisoPrecedenciaSuite /> : null}
-      {/* 5.12: "Aplicar los criterios" es un Panel; sigue siendo la barra
-          sticky del estado del marco (F106) porque el Panel lleva su clase. */}
+      {/* 1 · Estado del marco. Sigue siendo la barra fija (F106): el estado y
+          el botón que reconstruye quedan a la vista mientras se recorre el
+          embudo. La cifra es la del último marco construido. */}
       {onReconstruir && (
         <Panel
           className="cmv2-crit-apply cmv2-chfp-apply cmv2-chfp-aplicar"
-          title={<span id="cmv2-chfp-aplicar-titulo">Aplicar los criterios</span>}
+          title={
+            <span id="cmv2-chfp-aplicar-titulo" className="cmv2-chfp-estado-titulo">
+              Estado del marco
+              {puntoMarco && marcoConstruido ? (
+                <span className="cmv2-chfp-estado-cifra">
+                  <strong>{fmtInt(puntoMarco.elegibles)}</strong> de {fmtInt(puntoMarco.universo)} cursos-horario elegibles
+                </span>
+              ) : null}
+            </span>
+          }
           role="group"
           aria-labelledby="cmv2-chfp-aplicar-titulo"
           data-attention={necesitaRecalculo ? "true" : "false"}
@@ -991,17 +1101,9 @@ export function CursosHorarioMarcoTab({
                 </button>
               </div>
             ) : null}
-            {/* El preset vive aquí desde que esta pestaña dejó de tener encima un
-                bloque de criterios «generales» (ver `UniversidadDesk`). Tiene que
-                estar en ESTE componente y no en otro: `precargarPreset` escribe
-                sobre el borrador local, y el único botón que puede confirmarlo
-                después es el `Confirmar cambios` de arriba, que lee ese mismo
-                borrador. Separarlos es lo que dejaba variables precargadas sin
-                forma de salir del borrador. */}
             {/* El recuento de estudiantes se recupera releyendo la base. No se
                 hace solo: es ~1 min de CPU y sólo hace falta cuando se está
-                decidiendo un criterio de alumno, así que se ofrece y se explica
-                en vez de gastarlo por si acaso. */}
+                decidiendo un criterio de alumno. */}
             {ready && !alumnosVivos && marcoConstruido ? (
               <button
                 type="button"
@@ -1023,6 +1125,9 @@ export function CursosHorarioMarcoTab({
                   : "Recuperar el recuento de estudiantes (~1 min)"}
               </button>
             ) : null}
+            {/* El preset vive en este componente porque `precargarPreset`
+                escribe sobre el borrador local, y el único botón que puede
+                confirmarlo después es el `Confirmar cambios` de arriba. */}
             {ready ? (
               <PresetCanonicoButton
                 catalogo={catalogo}
@@ -1037,9 +1142,6 @@ export function CursosHorarioMarcoTab({
               data-beam={beam ? "true" : "false"}
               disabled={!listoParaRecalcular}
               onClick={onReconstruir}
-              /* G40 · Al absorber la tarjeta de recuperación, este botón hereda
-                 lo único que ella decía y aquí faltaba: por qué está apagado
-                 cuando no hay nada pendiente. */
               title={
                 totalPendientes > 0
                   ? "Confirma o descarta los cambios antes de recalcular el marco"
@@ -1061,36 +1163,34 @@ export function CursosHorarioMarcoTab({
         </Panel>
       )}
 
-      {/* Las exclusiones gobiernan qué facultades aparecen en los bloques de
-          abajo: van PRIMERO (pedido textual de Gonzalo, 2026-08-20; antes
-          vivía en criterios de estudiante, donde no pertenecía).
-          Estaba escrita DENTRO del `<span>` del botón de recalcular, es decir
-          dentro del propio `<button>`. Medido el 2026-08-25 sobre HSVG26DEF: la
-          tarjeta entera —15 controles interactivos— quedaba encerrada en una caja
-          de 772×36 px con `overflow:hidden`, el nombre accesible del botón pasaba
-          a ser «Facultades excluidas No participan del estudio…» en vez de la
-          acción, y cualquier click sobre una casilla disparaba el recálculo del
-          marco en vez de excluir la facultad. La tarjeta que debía ir primero era
-          la menos alcanzable de la pantalla. */}
-      {/* 5.12: fila de tres paneles de un mismo rol (exclusiones,
-          salud y apagar una lista), mismo marco (C2). */}
-      <div
-        className="cmv2-chfp-fila"
-        data-qa-geometry-group="calc-muestra/radiografia-fila"
-        data-qa-geometry-contract="equal"
-      >
-        <FacultadesExcluidasCard
-          config={config}
-          facultades={facRefs}
-          onPatch={patchAulasConfig}
-        />
-        <SaludCriteriosCard salud={saludCriterios} enFila />
-        <ExcluirEnBloqueCard
-          seleccion={borrador}
-          clavesDelMarco={clavesDelMarco}
-          onExcluir={excluirAulasEnBloque}
-        />
-      </div>
+      {/* 2 · Punto de partida. Facultades que participan va aquí porque es una
+          decisión sobre el universo: saca a sus estudiantes de la población.
+          (Antes vivía dentro del `<button>` de recalcular, medido el
+          2026-08-25: un click en un switch reconstruía el marco.) */}
+      <PuntoDePartidaCH
+        punto={puntoVivo}
+        poblacion={poblacionObjetivo}
+        facultades={
+          <>
+            <FacultadesExcluidasCard
+              config={configBorrador}
+              facultades={facultadesQueParticipan}
+              onPatch={editarConfig}
+            />
+            {confirmadorDe("facultades_participan")}
+          </>
+        }
+      />
+
+      {/* 3 · Salud de los criterios: el panel solo cuando un criterio no se
+          puede evaluar; si todos se pueden, una línea; sin revisión, nada. */}
+      {saludCriterios && saludCriterios.filas.length ? (
+        saludCriterios.filas.some((f) => PROBLEMA_SALUD.has(f.estado)) ? (
+          <SaludCriteriosCard salud={saludCriterios} enFila />
+        ) : (
+          <SaludCriteriosCard salud={saludCriterios} />
+        )
+      ) : null}
 
       {!ready ? (
         <EstadoVacio
@@ -1113,62 +1213,36 @@ export function CursosHorarioMarcoTab({
               reconstruyendo={reconstruyendo}
               sinCriteriosDeclarados={sinCriteriosDeclarados}
               /* G40 · La barra de arriba ya dice que falta la radiografía y ya
-                 ofrece el único botón que la repone —es literalmente el mismo
-                 `onReconstruir`—. La tarjeta de recuperación repetía el aviso
-                 en párrafo y ocupaba media pantalla antes de la primera
-                 decisión. */
+                 ofrece el único botón que la repone. */
               recuperacionPropia={false}
             />
           ) : null}
 
           {marcoPublicable ? (
+            /* 4 · Por facultad, en el orden del motor. */
             <Panel
               className="cmv2-chfp-por-facultad"
-              aria-label="Decisión por facultad con su radiografía"
-              title="Por facultad, información y decisión"
+              aria-labelledby="cmv2-chfp-por-facultad-titulo"
+              title={<span id="cmv2-chfp-por-facultad-titulo">Por facultad</span>}
             >
-              {/* G39 · Una condición, un mensaje.
-                  Aquí vivía un segundo aviso —«cambiaste criterios: las aulas
-                  candidatas y las distribuciones de abajo son del último marco
-                  construido»— que disparaba con `totalPendientes > 0 ||
-                  necesitaRecalculo`, exactamente el mismo estado que el aviso de
-                  la barra de acción de arriba. Medido en pantalla: los dos
-                  visibles a la vez, diciendo lo mismo con otras palabras, y el
-                  lector obligado a decidir si eran el mismo problema.
-                  Peor aún desde que el recorrido es vivo: con el preview
-                  disponible este texto era falso —las distribuciones de
-                  cursos-horario SÍ reflejan el criterio— y seguía apareciendo.
-                  El aviso de arriba distingue los cuatro casos (pendientes,
-                  preview bloqueado, población atrasada, al día), vive junto al
-                  botón que resuelve, y basta. */}
               {bloques.length === 0 ? (
                 <AvisoModulo tone="info" role="status">
                   La radiografía por facultad se calcula junto con el marco. Ejecuta "Calcular población y
                   cursos-horario elegibles" con tu base cargada para ver cada facultad y decidir sus criterios propios.
                 </AvisoModulo>
               ) : (
-                <>
                 <div
                   className="cmv2-chfp-bloques"
                   data-qa-geometry-group="calc-muestra/facultades-ch"
                   data-qa-geometry-contract="intrinsic"
                 >
-                  {/* F41 · Una facultad a la vez, sin acordeón.
-                      Quince bloques plegados obligaban a abrir y cerrar para
-                      comparar y escondían la decisión detrás de un click. Con el
-                      selector, la facultad elegida se muestra entera: hay alto
-                      de sobra para el mayor detalle y no queda nada plegado. */}
+                  {/* F41 · Una facultad a la vez, sin acordeón: la elegida se
+                      muestra entera. */}
                   <label className="cmv2-chfp-selector">
                     <span>Facultad</span>
-                    {/* F109 · El `<label>` que lo envuelve ya lo nombra, pero
-                        arrastra consigo el `<small>` de ayuda: quien navega con
-                        lector oye «Facultad … 17 facultades · se muestra una a
-                        la vez con todo su detalle» en cada foco. El nombre
-                        explícito lo deja en una palabra; la ayuda sigue leyéndose
-                        al recorrer el grupo. */}
                     <select
                       aria-label="Facultad"
-                      value={bloqueFoco?.excKey || bloqueFoco?.facLabel || ""}
+                      value={claveFoco}
                       onChange={(e) => setFacultadFoco(e.currentTarget.value)}
                     >
                       {bloques.map((b) => (
@@ -1177,7 +1251,12 @@ export function CursosHorarioMarcoTab({
                         </option>
                       ))}
                     </select>
-                    <small>{fmtInt(bloques.length)} {bloques.length === 1 ? "facultad" : "facultades"}, ordenadas por matrículas elegibles</small>
+                    <small>
+                      {fmtInt(bloques.length)} {bloques.length === 1 ? "facultad" : "facultades"}
+                      {embudoFacultades.orden === "cascada"
+                        ? ", ordenadas por cursos-horario en la base"
+                        : ", ordenadas por matrículas elegibles"}
+                    </small>
                   </label>
                   {(bloqueFoco ? [bloqueFoco] : []).map((bloque) => (
                     <FacultadDecisionBloque
@@ -1185,6 +1264,8 @@ export function CursosHorarioMarcoTab({
                       lleganDe={lleganDe}
                       repartoDe={repartoDe}
                       cierreDelRecorrido={cierreDelRecorrido}
+                      pasos={pasosFoco}
+                      cascada={cascadaViva}
                       key={bloque.excKey || bloque.facLabel}
                       sinPlegado
                       bloque={bloque}
@@ -1208,101 +1289,12 @@ export function CursosHorarioMarcoTab({
                          criterios cambiaron, lo que enseña es anterior a ellos. */
                       marcoDesactualizado={necesitaRecalculo}
                       descartadasSet={descartadasSet}
-
-                      /* G40 · La apertura ya no monta criterios comunes.
-                          ADR 0057 los había traído aquí desde la sección
-                          «transversales» para meterlos en el embudo, pero
-                          seguían siendo lo que la regla 1 niega: un criterio que
-                          se decide una vez para las 17 facultades. Gonzalo, dos
-                          veces: «todos los criterios son por facultad, ninguno
-                          es general».
-
-                          Lo que se retira en pantalla es «Matriculados /
-                          población»: su decisión la toma «Mínimo de alumnos
-                          elegibles», que sí tiene valor propio por facultad y
-                          enseña la distribución sobre la que se decide. El
-                          motor conserva el umbral guardado y su fila en la
-                          cascada. */
-                      slotCierre={
-                        /* Mínimo de elegibles y composición: criterios 7 y 8,
-                           penúltimos, justo antes del mayor detalle. */
-                        <CursosHorarioBaseGlobal
-                          config={configComposicion}
-                          onPatchConfig={editarComposicion}
-                          confirmador={confirmadorDe(COMPOSICION_ID)}
-                          evidenciaComposicion={evidenciaComposicion}
-                          recorteComposicion={recorteDe}
-                          sinSenalComposicion={sinSenalDe}
-                          ordenJerarquia={
-                            teacherVariable ? (
-                              <TeacherTypeOrden
-                                variable={teacherVariable}
-                                orden={config.teacher_type_orden}
-                                onOrden={patchTeacherTypeOrden}
-                              />
-                            ) : null
-                          }
-                        />
-                      }
                     />
                   ))}
                 </div>
-                {/* ADR 0058 · La matriz de cascada va DESPUÉS de los criterios.
-                    Gonzalo: «criterios por facultad es lo primero, yo escojo la
-                    facultad, ajusto mis criterios, y abajo es como la matriz de
-                    todo lo que se va haciendo y se va confirmando».
-
-                    G20 · Es la única matriz que queda. La marginal —qué
-                    recuperaría si quito una regla— se retiró: dos tablas antes
-                    de la primera decisión abrían la pestaña con comparaciones
-                    en vez de con lo que se decide. */}
-                {/* G20 · Panorama BAJA y los criterios suben, y la matriz
-                    marginal se retira: sólo sobrevive la de cascada.
-
-                    Gonzalo: «Panorama se va abajo para que criterios vaya
-                    arriba, y sólo una matriz sobrevive, la de abajo».
-
-                    Lo que se decide es el criterio de una facultad; el
-                    panorama comparativo y la procedencia son lectura de
-                    cierre, no de apertura. Con las dos tablas arriba, la
-                    pestaña abría con comparaciones antes de la primera
-                    decisión — y la regla 2 del ADR 0057, que ponía la matriz
-                    en el Panorama, queda superada por el ADR 0058: la matriz
-                    que sobrevive cuenta la procedencia, y eso va al final. */}
-                {/* G39 · El corte entre las dos mitades de la pestaña.
-                    Gonzalo: «a partir de Panorama por facultad debe tener una
-                    división diferente que corte bien esas dos partes de las
-                    pestañas, porque ahora puede confundirse con un criterio
-                    más».
-
-                    Arriba se DECIDE, criterio a criterio, en UNA facultad.
-                    Abajo se MIRA el resultado en TODAS. Con la misma
-                    separación entre bloques, Panorama entraba como si fuera el
-                    criterio siguiente, y su tabla —que compara facultades— se
-                    leía como una decisión más de la facultad abierta.
-
-                    Un borde no bastaba: la superficie ya está llena de bordes.
-                    El corte dice en voz alta qué empieza, que es lo que lo
-                    hace legible como cambio de sección y no como separador. */}
-                <div className="cmv2-chfp-corte" role="separator" aria-label="Resultado en todas las facultades">
-                  <span>Resultado en todas las facultades</span>
-                </div>
-                <PanoramaCursosHorario
-                  filas={panoramaFilas}
-                  criterios={aulaToggle.map((v) => ({ id: v.id, label: v.label }))}
-                  facultadAbierta={facultadFoco}
-                  onAbrirFacultad={setFacultadFoco}
-                />
-                <section className="cmv2-chfp-transversal" aria-labelledby="cmv2-chfp-cascada-title">
-                  <header>
-                    <strong id="cmv2-chfp-cascada-title">De dónde salen los cursos-horario elegibles</strong>
-                    <span>cada criterio, lo que quita en cada facultad</span>
-                  </header>
-                  <MatrizCascadaCriterios cascada={i18b.cascade} edicion={celdaEnEdicion} />
-                </section>
-                </>
               )}
             </Panel>
+
           ) : (
             <AvisoModulo tone="warn" role="status">
               {marcoIncoherente
@@ -1310,9 +1302,99 @@ export function CursosHorarioMarcoTab({
                 : "La radiografía por facultad no es verificable con el marco ejecutado. Reconstruye el marco para continuar."}
             </AvisoModulo>
           )}
-
         </>
       )}
+
+      {/* Reglas comunes y ajuste fino se alcanzan siempre (C4): con un marco
+          inconsistente o no verificable sigue habiendo decisiones que tomar
+          antes de reconstruir; el aviso de arriba dice por qué falta la
+          radiografía. */}
+      {/* 5 · Reglas comunes a todas las facultades. G40: no se montan
+          dentro del bloque de la facultad, porque cambian a todas. */}
+      <ReglasComunesCH
+        composicion={
+          <CursosHorarioBaseGlobal
+            config={configBorrador}
+            onPatchConfig={editarConfig}
+            confirmador={confirmadorDe(COMPOSICION_ID)}
+            evidenciaComposicion={evidenciaComposicion}
+            recorteComposicion={recorteDe}
+            sinSenalComposicion={sinSenalDe}
+          />
+        }
+        jerarquia={
+          teacherVariable ? (
+            <>
+              <TeacherTypeOrden
+                variable={teacherVariable}
+                orden={configBorrador.teacher_type_orden}
+                onOrden={(keys) => editarConfig({ teacher_type_orden: keys })}
+              />
+              {confirmadorDe("jerarquia_docente")}
+            </>
+          ) : null
+        }
+      />
+
+      {/* 6 · Ajuste fino por curso-horario. */}
+      <AjusteFinoCH
+        excluidasAMano={excluidasAMano}
+        excluidasPorParticularidad={excluidasPorParticularidad}
+        lista={
+          <>
+            <ExcluirEnBloqueCard
+              seleccion={borrador}
+              clavesDelMarco={clavesDelMarco}
+              onExcluir={excluirAulasEnBloque}
+            />
+            {confirmadorDe(MANUAL_EXCLUDED_ID)}
+          </>
+        }
+        particularidades={
+          <>
+            <ParticularidadesPanel
+              particularidades={particularidades}
+              decisiones={decisionesParticularidades}
+              onDecisiones={(next) => editarConfig({ particularidades_decisiones: next })}
+            />
+            {confirmadorDe("particularidades")}
+          </>
+        }
+      />
+
+      {/* 7 · Resultado en todas las facultades (ADR 0058: la matriz va
+          después de los criterios). G39: el corte dice en voz alta que
+          aquí se deja de decidir y se mira el resultado. */}
+      {ready && marcoPublicable && bloques.length > 0 ? (
+        <>
+          <div className="cmv2-chfp-corte" role="separator" aria-label="Resultado en todas las facultades">
+            <span>Resultado en todas las facultades</span>
+          </div>
+          <PanoramaCursosHorario
+            filas={panoramaFilas}
+            criterios={aulaToggle.map((v) => ({ id: v.id, label: v.label }))}
+            facultadAbierta={facultadFoco}
+            onAbrirFacultad={setFacultadFoco}
+          />
+          <section className="cmv2-chfp-transversal" aria-labelledby="cmv2-chfp-cascada-title">
+            <header>
+              <strong id="cmv2-chfp-cascada-title">De dónde salen los cursos-horario elegibles</strong>
+              <span>cada criterio, lo que quita en cada facultad</span>
+            </header>
+            {/* La matriz lee el último marco construido; las barras de
+                cada facultad, el recorrido vivo. Si difieren, se dice. */}
+            <AvisoMatrizAtrasada previewVivo={previewVivo} hayBorrador={hayBorrador} />
+            <MatrizCascadaCriterios cascada={i18b.cascade} edicion={celdaEnEdicion} />
+          </section>
+        </>
+      ) : null}
+
+      {/* 8 · Siguiente decisión. */}
+      <SiguienteDecisionCH
+        firmada={alumnosDecisionFirmada}
+        hayDistribucion={Boolean(alumnosPorCh)}
+        onIr={onNavigate ? () => onNavigate("marco", "marco-alumnos-ch") : undefined}
+      />
     </div>
   );
 }
