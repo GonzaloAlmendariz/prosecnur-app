@@ -1,0 +1,16 @@
+/* =============================================================================
+   Marco, Población (5.13): el flujo ocupa todo el ancho del panel y las
+   lecturas rápidas van debajo, dentro del mismo panel, como la maqueta. Sin
+   cifra hero aparte: la última caja del flujo es la población objetivo.
+   ============================================================================= */
+
+.cmv2-marco-poblacion-head .cmv2-marco-flujo-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.cmv2-marco-poblacion-head .cmv2-marco-flujo-cifras {
+  display: block;
+  padding-top: 12px;
+  border-top: 1px solid var(--cmv2-border);
+}

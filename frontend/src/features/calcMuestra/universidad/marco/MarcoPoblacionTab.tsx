@@ -1,10 +1,11 @@
 /**
- * Pestaña "Población" de Marco. El flujo universo → elegibles → población con
- * cifras vivas del motor encabeza la lectura; debajo, las lecturas rápidas y
- * los gráficos de estructura (facultades, carreras, sexo) del antiguo
- * dashboard, y al cierre el bloque "Estructura por controles" que absorbe los
- * cruces (sexo por facultad + facultad por ciclo). Los criterios de
- * elegibilidad NO se re-explican aquí: se decidieron en Definición → Categorías.
+ * Pestaña "Población" de Marco, en el orden de la maqueta (5.13). Un panel
+ * "Del universo a la población objetivo" con el flujo de cinco cajas del motor
+ * (D19: la maqueta dibuja tres) y, debajo del flujo, las lecturas rápidas; la
+ * última caja ya es la población objetivo, así que no se repite como cifra
+ * aparte. Después, elegibles por facultad (con carreras y sexo, que la app
+ * conserva) y facultad por ciclo. Los criterios de elegibilidad NO se
+ * re-explican aquí: se decidieron en Criterios del estudiante.
  */
 import { BarChart3 } from "lucide-react";
 import { EmptyState } from "../../../../components/States";
@@ -16,7 +17,7 @@ import type {
 import { embudoAlumnoDesdeFrame } from "../../dominio";
 import { RespaldoMetodologico } from "../../didactica/PasoDidactico";
 import { fmtInt } from "../../sharedCore";
-import { CifraMotor, FlujoVertical, type FlujoEtapa } from "../ui";
+import { FlujoVertical, type FlujoEtapa } from "../ui";
 import { embudoEtapas } from "./embudoEtapas";
 import {
   MarcoEstructuraControles,
@@ -27,6 +28,7 @@ import {
 } from "./marcoCards";
 import "../../didactica/didactica.css";
 import "./marco.css";
+import "./poblacionLayout.css";
 import { Panel } from "../../../../components/Panel";
 
 export function MarcoPoblacionTab({
@@ -110,7 +112,12 @@ export function MarcoPoblacionTab({
       // haber terminado. Una vista con fetch propio tendría que condicionarlo.
       data-audit-ready="true"
     >
-      <Panel className="cmv2-marco-poblacion-head" data-qa-geometry-member>
+      <Panel
+        className="cmv2-marco-poblacion-head"
+        aria-labelledby="cmv2-marco-poblacion-titulo"
+        title={<span id="cmv2-marco-poblacion-titulo">Del universo a la población objetivo</span>}
+        data-qa-geometry-member
+      >
         <div className="cmv2-marco-flujo-layout">
           <div className="cmv2-marco-flujo-main cmv2-marco-flujo-stagger">
             <FlujoVertical
@@ -121,32 +128,21 @@ export function MarcoPoblacionTab({
               ariaLabel="Del universo a la población objetivo"
             />
           </div>
-          <span className="cmv2-marco-flujo-result-connector" aria-hidden="true" />
-          <div className="cmv2-marco-flujo-cifras">
-            <CifraMotor
-              label="Población objetivo"
-              value={populationN > 0 ? fmtInt(populationN) : "pendiente"}
-              detalle="estudiantes únicos elegibles"
-              origen={populationN > 0 ? "motor" : undefined}
-              hero
-            />
-          </div>
+          {hasMarco && (
+            <div className="cmv2-marco-flujo-cifras">
+              <MarcoPoblacionInsights frame={frame} totalComp={totalComp} workspace={workspace} />
+            </div>
+          )}
         </div>
       </Panel>
 
       {hasMarco ? (
         <>
-          <MarcoPoblacionInsights frame={frame} totalComp={totalComp} workspace={workspace} />
           <div className="cmv2-dashboard-chart-grid" data-qa-geometry-group="calc-muestra/marco-poblacion-graficos" data-qa-geometry-contract="intrinsic">
             <MarcoPoblacionFacultades frame={frame} totalComp={totalComp} workspace={workspace} />
             <MarcoPoblacionSexo frame={frame} totalComp={totalComp} workspace={workspace} />
           </div>
-          <section className="cmv2-marco-controles">
-            <div className="cmv2-marco-subhead">
-              <strong>Estructura por controles</strong>
-            </div>
-            <MarcoEstructuraControles frame={frame} totalComp={totalComp} workspace={workspace} />
-          </section>
+          <MarcoEstructuraControles frame={frame} totalComp={totalComp} workspace={workspace} />
         </>
       ) : (
         <EmptyState
