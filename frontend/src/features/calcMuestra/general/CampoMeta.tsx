@@ -1,33 +1,47 @@
 /**
- * Campo de una meta en la tabla de propuestas: se lee como cifra de la tabla (con separador de miles, sin borde) y
- * se edita al enfocarlo. `type="number"` no admite separador, por eso es texto con teclado numérico.
+ * Campo de una meta (propuestas y tabla de Meta): se lee como cifra con separador de miles y se edita al enfocarlo.
+ * `type="number"` no admite separador, por eso es texto con teclado numérico. El valor que sale sigue siendo un
+ * número; vacío sale 0 y el campo dice "Sin meta" o, si el motor propone una, la muestra como sugerencia.
  */
 import { useState } from "react";
 
-const cifra = new Intl.NumberFormat("en-US");
+import { formatoConteo } from "../../../lib/formatoNumero";
 
-export function CampoMeta({ valor, etiqueta, excede, titulo, onChange, onFocus }: {
-  valor: number;
+export const SIN_META = "Sin meta";
+
+/** La cifra en reposo: con separador de miles, o vacía si no hay meta. */
+export function cifraDeMeta(valor: number | null | undefined): string {
+  return typeof valor === "number" && Number.isFinite(valor) && valor > 0 ? formatoConteo(Math.round(valor)) : "";
+}
+
+export function CampoMeta({ valor, etiqueta, excede, titulo, sugerido, className = "cmg-campo-meta", onChange, onFocus }: {
+  valor: number | null | undefined;
   etiqueta: string;
   /** La meta exige más respuesta que la esperada del actor. */
   excede: boolean;
   titulo?: string;
+  /** Meta que aplicará el motor si el campo queda vacío: se muestra como sugerencia, no como valor. */
+  sugerido?: number | null;
+  className?: string;
   onChange: (valor: number) => void;
   onFocus?: () => void;
 }) {
   const [borrador, setBorrador] = useState<string | null>(null);
+  const reposo = cifraDeMeta(valor);
+  const sugerencia = cifraDeMeta(sugerido);
   return (
     <input
-      className="cmg-campo-meta"
+      className={className}
       type="text"
       inputMode="numeric"
       aria-label={etiqueta}
       aria-invalid={excede || undefined}
       title={titulo}
+      placeholder={sugerencia || SIN_META}
       data-excede={excede ? "true" : undefined}
-      value={borrador ?? cifra.format(valor)}
+      value={borrador ?? reposo}
       onFocus={(e) => {
-        setBorrador(String(valor));
+        setBorrador(reposo.replace(/[^\d]/g, ""));
         onFocus?.();
         // Se selecciona después de que el campo muestre la cifra sin separador.
         const campo = e.currentTarget;

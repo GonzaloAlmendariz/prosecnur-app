@@ -723,11 +723,6 @@
   white-space: nowrap;
 }
 
-/* «Grupo presencial / QR» entero: el canal es dato operativo, no se recorta. */
-.cmg-tabla-desplazable select.cmv2-channel-select {
-  min-width: 156px;
-}
-
 .cmg-ir-seleccion {
   display: inline-flex;
   align-items: center;
@@ -1003,7 +998,7 @@
     min-width: 148px;
   }
 
-  /* El canal conserva sus 156 px («Grupo presencial / QR» entero): cede el N. */
+  /* En compacto la meta cede ancho a la técnica. */
   .cmg-tabla-actores .cmv2-number-cell {
     max-width: 96px;
   }
@@ -1048,33 +1043,12 @@
 }
 
 .cmg-territorial-linea {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--pulso-space-1) var(--pulso-space-4);
   min-width: 0;
-  padding-inline: var(--pulso-space-1);
-}
-
-.cmg-territorial-linea p {
   margin: 0;
-  min-width: 0;
-  color: var(--pulso-text);
+  padding-inline: var(--pulso-space-1);
+  color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-}
-
-.cmg-territorial-linea-rotulo {
-  color: var(--cmv2-accent-fg);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.cmg-territorial .cmg-territorial-linea-tipo {
-  color: var(--pulso-text-muted);
 }
 
 .cmg-territorial-mesa {
@@ -1112,14 +1086,14 @@
   color: var(--pulso-warn-fg);
 }
 
-.cmg-territorial .cmv2-handoff .cmv2-eyebrow {
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.08em;
-}
-
-.cmg-territorial .cmv2-handoff h2 {
+/* El título de la tarjeta es un párrafo: el único h2 de la vista es el de la cabecera de la sección. */
+.cmg-territorial .cmv2-handoff .cmg-territorial-titulo {
+  max-width: none;
   margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-kpi-size);
+  font-weight: var(--pulso-weight-heavy);
+  line-height: 1.15;
 }
 
 .cmg-territorial-recorrido {

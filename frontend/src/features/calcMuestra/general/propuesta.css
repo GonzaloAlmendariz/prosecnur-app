@@ -5,8 +5,8 @@
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  /* La tabla y el inspector comparten alto: el espacio libre queda dentro del panel de la tabla, con su pie abajo. */
-  align-items: stretch;
+  /* Cada panel mide su contenido: estirar la tabla al alto del inspector dejaba un vacío sin dueño bajo sus filas. */
+  align-items: start;
   gap: var(--pulso-space-4);
 }
 @container (max-width: 1340px) {
@@ -94,6 +94,11 @@
   color: var(--pulso-text);
 }
 /* La columna de la propuesta que se ve en el inspector: su cifra en el tono del módulo. */
+/* Sin meta: el campo vacío lo dice en gris, sin el peso de una cifra. */
+.cmg-campo-meta::placeholder {
+  color: var(--pulso-text-faint);
+  font-weight: var(--pulso-weight-regular);
+}
 .cmg-propuesta-celda[data-activa="true"] .cmg-campo-meta:not(:focus) {
   color: var(--module-accent, var(--pulso-primary));
 }

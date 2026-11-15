@@ -63,10 +63,10 @@ describe("EntregaTerritorial", () => {
   it("con el tipo fijado: línea, cabecera de pestaña, cuatro tarjetas y Hojas de ruta en minúscula", () => {
     const { onOpen } = montar({ clave: "listo", tipo: "Territorial aleatorio" });
     const texto = host.textContent ?? "";
-    expect(texto).toContain("Tipo fijado en la Ficha del estudio: Territorial aleatorio.");
-    expect(texto).toContain("Zonas, rutas y viviendas se resuelven en Hojas de ruta");
-    expect(texto).toContain("Diseño de rutas, pestaña 1 de 1");
-    expect(texto).toContain("El territorial aleatorio se diseña en Hojas de ruta");
+    expect(texto).toContain("Tipo fijado en la Ficha del estudio: Territorial aleatorio");
+    expect(texto).toContain("Diseño de rutas");
+    expect(texto).not.toContain("pestaña 1 de 1");
+    expect(texto).toContain("La muestra se diseña en Hojas de ruta");
     expect(texto).not.toMatch(/Hojas de Ruta/);
     expect(texto).not.toContain("—");
     // El párrafo largo se reemplazó por el recorrido.

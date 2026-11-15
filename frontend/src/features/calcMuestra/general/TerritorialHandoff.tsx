@@ -49,18 +49,14 @@ export function EntregaTerritorial({
       // respuesta o su error publica "true" o "vacio:sin-tipo".
       data-audit-ready={estado.clave === "leyendo" ? "false" : estado.clave === "sin-tipo" ? "vacio:sin-tipo" : "true"}
     >
-      <div className="cmg-territorial-linea">
-        <p>
-          <span className="cmg-territorial-linea-rotulo">Áreas y viviendas</span>{" "}
-          Zonas, rutas y viviendas se resuelven en Hojas de ruta
-        </p>
-        {estado.clave === "listo" && <p className="cmg-territorial-linea-tipo">Tipo fijado en la Ficha del estudio: {estado.tipo}.</p>}
-      </div>
+      {/* El tipo se nombra una sola vez y con el rótulo de la Ficha (Territorial aleatorio o por cuotas). */}
+      {estado.clave === "listo" && (
+        <p className="cmg-territorial-linea">Tipo fijado en la Ficha del estudio: {estado.tipo}</p>
+      )}
       <div className="cmg-territorial-mesa">
+        {/* Única sección del modo: sin contador de pestañas y sin antetítulo que repita el título. */}
         <TabHeading
-          eyebrow="Diseño de rutas"
-          pestanaN={1}
-          pestanaDe={1}
+          eyebrow=""
           titulo="Diseño de rutas"
           icono={Send}
           // El diseño se hace en Hojas de ruta: con el tipo leído, aquí queda
@@ -77,7 +73,6 @@ export function EntregaTerritorial({
             data-qa-geometry-contract="intrinsic"
           >
             <div className="cmv2-handoff-icon" aria-hidden="true"><Send size={20} /></div>
-            <span className="cmv2-eyebrow">Territorial / hogares</span>
             <CuerpoEntrega estado={estado} onOpen={onOpen} onReintentar={onReintentar} onFicha={irALaFicha} />
           </section>
         </div>
@@ -98,12 +93,12 @@ function CuerpoEntrega({
   onFicha: () => void;
 }) {
   if (estado.clave === "leyendo") {
-    return <h2 id="cmv2-handoff-titulo" data-qa-geometry-member>Leyendo el tipo del estudio</h2>;
+    return <p id="cmv2-handoff-titulo" className="cmg-territorial-titulo" data-qa-geometry-member>Leyendo el tipo del estudio</p>;
   }
   if (estado.clave === "error") {
     return (
       <>
-        <h2 id="cmv2-handoff-titulo" data-qa-geometry-member>No se pudo leer el tipo del estudio</h2>
+        <p id="cmv2-handoff-titulo" className="cmg-territorial-titulo" data-qa-geometry-member>No se pudo leer el tipo del estudio</p>
         <p className="cmg-territorial-causa" role="alert" data-qa-geometry-member>{estado.mensaje}</p>
         <div className="cmv2-inline-actions" data-qa-geometry-member>
           <button type="button" className="cmv2-primary" onClick={onReintentar}>Reintentar</button>
@@ -114,7 +109,7 @@ function CuerpoEntrega({
   if (estado.clave === "sin-tipo") {
     return (
       <>
-        <h2 id="cmv2-handoff-titulo" data-qa-geometry-member>El tipo del estudio no está declarado</h2>
+        <p id="cmv2-handoff-titulo" className="cmg-territorial-titulo" data-qa-geometry-member>El tipo del estudio no está declarado</p>
         <div className="cmv2-inline-actions" data-qa-geometry-member>
           <button type="button" className="cmv2-primary" onClick={onFicha}>Ir a la Ficha</button>
         </div>
@@ -123,14 +118,14 @@ function CuerpoEntrega({
   }
   return (
     <>
-      <h2 id="cmv2-handoff-titulo" data-qa-geometry-member>El territorial aleatorio se diseña en Hojas de ruta</h2>
+      <p id="cmv2-handoff-titulo" className="cmg-territorial-titulo" data-qa-geometry-member>La muestra se diseña en Hojas de ruta</p>
       <div className="cmg-territorial-recorrido" data-qa-geometry-member>
         <FlujoVertical
           etapas={[...RECORRIDO_TERRITORIAL]}
           orientacion="horizontal"
           variante="tarjetas"
           destacada="campo"
-          ariaLabel="Recorrido del territorial aleatorio"
+          ariaLabel="Recorrido de la muestra"
           geometryGroup="calc-muestra/territorial-recorrido"
           geometryContract="equal"
         />

@@ -1,10 +1,9 @@
 import type { CalcMuestraComponente } from "../../../api/calcMuestra";
 import { metaCuotaFijada, sugerenciaCuota } from "../criterioSalida";
 import { safeNumber, type ComponentePatch } from "../sharedCore";
-import { NumberCell } from "../universidad/aulas";
 import { tecnicaDelActor } from "./actores";
 import { actorVisual } from "./catalogos";
-import { CampoMargen } from "./CampoMeta";
+import { CampoMargen, CampoMeta } from "./CampoMeta";
 import { margenReferencia, metaPorMargen } from "./modeloPropuesta";
 import { campoMetaDelActor, pieDeCuota } from "./modelo";
 import { origenDeTecnica } from "./secciones";
@@ -152,12 +151,16 @@ function MetaDelActor({
     const sugerido = sugerenciaCuota(comp);
     return (
       <div className="cmv2-target-stack">
-        <NumberCell
-          value={metaCuotaFijada(comp)}
-          placeholder={sugerido == null ? undefined : String(sugerido)}
-          ariaLabel={`${campo.rotulo} de ${actor}`}
-          onChange={(v) => onComponente(comp.id, { meta: { valor: Math.round(v), tipo: "cuota", origen: "usuario" } })}
-        />
+        <span className="cmv2-number-cell">
+          <CampoMeta
+            className="cmg-meta-cifra"
+            valor={metaCuotaFijada(comp)}
+            sugerido={sugerido}
+            etiqueta={`${campo.rotulo} de ${actor}`}
+            excede={false}
+            onChange={(v) => onComponente(comp.id, { meta: { valor: v, tipo: "cuota", origen: "usuario" } })}
+          />
+        </span>
         {campo.rotulo !== "Encuestas" ? <PieDeMeta {...pieDeCuota(sugerido, campo.rotulo)} /> : null}
       </div>
     );

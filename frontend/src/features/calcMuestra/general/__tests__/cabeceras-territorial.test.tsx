@@ -1,6 +1,7 @@
 /**
- * D13 del plan de maquetas: la cabecera "Diseño de rutas, pestaña 1 de 1" de la
- * entrega territorial lleva el chip "Pendiente", como en la maqueta. El diseño
+ * D13 del plan de maquetas: la cabecera "Diseño de rutas" de la entrega
+ * territorial lleva el chip "Pendiente", como en la maqueta. Es la única sección
+ * del modo: sin contador de pestañas (hallazgos a 1024, 2026-11-14). El diseño
  * se hace en Hojas de ruta; mientras se lee el tipo o si la lectura falla, la
  * cabecera no afirma ningún estado.
  */
@@ -28,7 +29,7 @@ describe("cabecera de la entrega territorial", () => {
     [{ clave: "sin-tipo" }],
   ] as const)("con el tipo leído (%o) dice Pendiente fuera del h2", (estado) => {
     const html = cabecera(estado);
-    expect(html).toContain("Diseño de rutas, pestaña 1 de 1");
+    expect(html).not.toContain("pestaña 1 de 1");
     expect(html).toContain('<h2>Diseño de rutas</h2>');
     expect(html).toContain('class="pulso-tab-heading-estado" data-estado="pendiente">Pendiente</span>');
   });
