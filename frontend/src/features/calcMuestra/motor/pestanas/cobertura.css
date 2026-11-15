@@ -1,6 +1,6 @@
 /* =============================================================================
-   Cobertura (sección Marco): dos gráficos apilados por facultad — alumnos y
-   cursos-horario, incluidos vs. excluidos. Prefijo cmv2-cob-*. Solo tokens.
+   Cobertura (sección Marco): dos gráficos apilados por facultad, alumnos y
+   cursos-horario, incluidos frente a excluidos. Prefijo cmv2-cob-*. Solo tokens.
    ============================================================================= */
 
 .cmv2-cob {
@@ -119,6 +119,16 @@
 .cmv2-cob-seg[data-kind="out"] {
   background: color-mix(in srgb, var(--pulso-border) 62%, var(--pulso-surface));
 }
+/* Tono por tarjeta (5.15): lo que queda fuera se pinta con aviso en alumnos y
+ * con el borde fuerte en cursos-horario. Las cifras van a la derecha de la
+ * barra, nunca dentro. */
+.cmv2-cob-card[data-variante="alumnos"] :is(.cmv2-cob-seg[data-kind="out"], .cmv2-cob-legend-item[data-kind="out"] i) {
+  background: var(--pulso-warn-fg);
+}
+.cmv2-cob-card[data-variante="cursos"] :is(.cmv2-cob-seg[data-kind="out"], .cmv2-cob-legend-item[data-kind="out"] i) {
+  background: var(--pulso-border-strong);
+}
+
 .cmv2-cob-row-val {
   display: inline-flex;
   align-items: baseline;

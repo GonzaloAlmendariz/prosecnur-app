@@ -68,7 +68,12 @@ function filasCobertura(
   return out.sort((a, b) => b.total - a.total);
 }
 
+/** El tono de lo que queda fuera: en alumnos es aviso (son personas que el
+ *  marco pierde); en cursos-horario, el borde fuerte (unidades descartadas). */
+type VarianteCobertura = "alumnos" | "cursos";
+
 function GraficoCobertura({
+  variante,
   titulo,
   descripcion,
   icon,
@@ -76,6 +81,7 @@ function GraficoCobertura({
   etiquetaIncluidos,
   etiquetaExcluidos,
 }: {
+  variante: VarianteCobertura;
   titulo: string;
   descripcion: string;
   icon: React.ReactNode;
@@ -88,7 +94,7 @@ function GraficoCobertura({
   const totAll = filas.reduce((s, f) => s + f.total, 0);
   const pct = totAll > 0 ? totIncl / totAll : null;
   return (
-    <section className="cmv2-cob-card">
+    <section className="cmv2-cob-card" data-variante={variante} data-qa-geometry-member>
       <header className="cmv2-cob-card-head">
         <span className="cmv2-cob-card-icon" aria-hidden="true">{icon}</span>
         <div className="cmv2-cob-card-title">
@@ -198,7 +204,11 @@ export function TabCobertura({
   }
 
   return (
-    <div className="rec-cap cmv2-cob">
+    <div
+      className="rec-cap cmv2-cob"
+      data-qa-geometry-group="calc-muestra/marco-cobertura"
+      data-qa-geometry-contract="intrinsic"
+    >
       {alumnosSinDetalle ? (
         <AvisoModulo tone="info" title={`Reconstruye el marco para ver la cobertura de alumnos por ${perfil.etiquetaUnidad}.`}>
           Este proyecto guardado no conserva el detalle de elegibles por estudiante ni el perfil agregado
@@ -206,6 +216,7 @@ export function TabCobertura({
         </AvisoModulo>
       ) : alumnos.length > 0 && (
         <GraficoCobertura
+          variante="alumnos"
           titulo={`Alumnos por ${perfil.etiquetaUnidad}`}
           descripcion="Elegibles que entran al marco frente a los que quedan fuera por los criterios de inclusión."
           icon={<GraduationCap size={18} />}
@@ -215,6 +226,7 @@ export function TabCobertura({
         />
       )}
       <GraficoCobertura
+        variante="cursos"
         titulo={`Cursos-horario por ${perfil.etiquetaUnidad}`}
         descripcion="Cursos-horario incluidos en el marco frente a los excluidos por los criterios."
         icon={<LayoutGrid size={18} />}
