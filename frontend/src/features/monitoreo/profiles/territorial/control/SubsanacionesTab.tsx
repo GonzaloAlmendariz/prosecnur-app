@@ -1,11 +1,11 @@
 import { memo, useMemo, useState } from "react";
-import { ArrowRight, Loader2, Scale, Undo2 } from "lucide-react";
+import { ArrowRight, Loader2, MapPin, Scale, Undo2 } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import type { MonitoreoTerritorialDashboard, MonitoreoTerritorialOperationalAdjustment, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { diaYMes, fmt } from "../rotulos";
-import { MapaDeMovimientos } from "./MapaDeMovimientos";
+import { MapaDeMovimientos, type MovimientoEnfocado } from "./MapaDeMovimientos";
 import { ajusteParaAplicar, construirSubsanaciones, lugarDelPaquete, type PaqueteSugerido } from "./subsanacionesModel";
 import { useRechazos } from "./useRechazos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -45,10 +45,24 @@ function SubsanacionesTabImpl({
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
   const [porRevertir, setPorRevertir] = useState<string | null>(null);
+  // El paquete que encuadra el mapa (M6): el elegido en la lista o, si no hay, el primero.
+  const [elegido, setElegido] = useState<string | null>(null);
   const sugerencias = useMemo(() => {
     const ump = String(foco ?? "").replace(/^UMP\s*/i, "");
     return [...modelo.sugerencias].sort((a, b) => Number(b.destino.ump === ump) - Number(a.destino.ump === ump));
   }, [foco, modelo.sugerencias]);
+
+  const paqueteEnMapa = sugerencias.find((paquete) => paquete.id === elegido) ?? sugerencias[0] ?? null;
+  const enfocado: MovimientoEnfocado | null = paqueteEnMapa
+    ? {
+      origen: String(paqueteEnMapa.ajuste.source_block_id),
+      destino: String(paqueteEnMapa.ajuste.target_block_id),
+      umpOrigen: paqueteEnMapa.origen.ump,
+      umpDestino: paqueteEnMapa.destino.ump,
+      casos: paqueteEnMapa.casos,
+      distancia: paqueteEnMapa.distancia,
+    }
+    : null;
 
   if (!modelo.disponible) {
     return (
@@ -161,11 +175,20 @@ function SubsanacionesTabImpl({
           <ul className="mon-sub-paquetes" data-qa-geometry-capacity="owned">
             {sugerencias.map((paquete) => (
               <li key={paquete.id} className={String(foco ?? "").replace(/^UMP\s*/i, "") === paquete.destino.ump ? "is-enfocado" : ""}>
-                <div className="mon-sub-ruta">
+                <button
+                  data-estilo-propio
+                  type="button"
+                  className="mon-sub-ruta"
+                  aria-pressed={paqueteEnMapa?.id === paquete.id}
+                  aria-controls="mon-sub-mapa"
+                  title="Ver en el mapa"
+                  onClick={() => setElegido(paquete.id)}
+                >
                   <span><b>UMP {paquete.origen.ump}</b> {lugarDelPaquete(paquete.origen)}</span>
                   <ArrowRight size={14} aria-label="cede a" />
                   <span><b>UMP {paquete.destino.ump}</b> {lugarDelPaquete(paquete.destino)}</span>
-                </div>
+                  <MapPin size={14} className="mon-sub-ruta-mapa" aria-hidden="true" />
+                </button>
                 <p className="mon-sub-base">
                   {fmt(paquete.casos)} {paquete.casos === 1 ? "caso" : "casos"}: {paquete.movimientos.map((m) => m.celda).join(", ")}, a {paquete.distancia}
                 </p>
@@ -206,15 +229,18 @@ function SubsanacionesTabImpl({
       </BloqueDeMonitoreo>
 
       <div className="mon-sub-derecha" data-qa-geometry-member="derecha">
-      <BloqueDeMonitoreo
-        marco="kit"
-        className="mon-sub-panel mon-sub-movimientos"
-        aria-labelledby="mon-sub-movimientos"
-        titulo="Movimientos en el territorio"
-        tituloId="mon-sub-movimientos"
-      >
-        <MapaDeMovimientos activos={modelo.ajustesActivos} sugeridos={sugerencias.map((paquete) => paquete.ajuste)} />
-      </BloqueDeMonitoreo>
+      {/* M6: el mapa muestra solo el paquete elegido en la lista; sin paquete sugerido no hay nada que mostrar. */}
+      {enfocado ? (
+        <BloqueDeMonitoreo
+          marco="kit"
+          className="mon-sub-panel mon-sub-movimientos"
+          aria-labelledby="mon-sub-movimientos"
+          titulo="Mapa del paquete"
+          tituloId="mon-sub-movimientos"
+        >
+          <MapaDeMovimientos movimiento={enfocado} />
+        </BloqueDeMonitoreo>
+      ) : null}
 
       <BloqueDeMonitoreo
         marco="kit"
