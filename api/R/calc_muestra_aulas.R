@@ -1644,7 +1644,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     population = population,
     aula_frame = aula_frame,
     cfg = cfg,
-    criterios = criterios
+    criterios = criterios, alumno_sel = alumno_sel
   ))
   # Enumeración de la suite de criterios por categoría (ambos scopes): la
   # lógica vive en calc_muestra_aulas_criterios.R; aquí solo se adjunta.

@@ -116,7 +116,7 @@ export const UNIVERSITY_STUDENT_ROW_KEYS = [
 
 export function fmtStackPct(value: number | null | undefined) {
   if (value == null || Number.isNaN(value)) return "—";
-  return `${Math.round(value * 100)}%`;
+  return `${Math.round(value * 100)} %`;
 }
 
 function fmtComparisonPct(value: number) {
@@ -938,7 +938,7 @@ export function ClassroomBarPlot({
       {shareComparison && (
         <div className="cmv2-share-reference-key" aria-hidden="true">
           <i />
-          <span>Referencia 50%</span>
+          <span>Referencia 50 %</span>
         </div>
       )}
       {visible.map((row, index) => {
@@ -1096,7 +1096,7 @@ export function ClassroomStackedCrossPlot({
         {shareComparison && (
           <span className="cmv2-share-reference-key" aria-hidden="true">
             <i />
-            Referencia 50%
+            Referencia 50 %
           </span>
         )}
       </div>
@@ -1110,12 +1110,17 @@ export function ClassroomStackedCrossPlot({
                 const denominator = Math.max(row.total, displayTable.columns.reduce((sum, key) => sum + (row.values[key] ?? 0), 0), 1);
                 const pct = value / denominator;
                 const widthPct = Math.max(2, pct * 100);
-                const segmentLabel = `${fmtInt(value)} (${fmtStackPct(pct)})`;
+                // En la barra va solo el porcentaje (regla de la casa); el
+                // conteo vive en el total de la fila y en el título. Con el
+                // conteo dentro, el rótulo se escondía bajo el 30 % y tres
+                // facultades quedaban sin la cifra de hombres.
+                const segmentLabel = fmtStackPct(pct);
+                const columnLabel = sortByMaleSurplus ? sexSeriesLabel(column) : column;
                 return value > 0 ? (
                   <i
                     key={`${row.label}-${column}`}
-                    className={showSegmentLabels && widthPct >= 30 ? "" : "is-label-hidden"}
-                    title={`${column}: ${segmentLabel}`}
+                    className={showSegmentLabels && widthPct >= 8 ? "" : "is-label-hidden"}
+                    title={`${columnLabel}: ${fmtInt(value)} (${segmentLabel})`}
                     style={{
                       width: `${widthPct}%`,
                       background: columnColor(column, index),

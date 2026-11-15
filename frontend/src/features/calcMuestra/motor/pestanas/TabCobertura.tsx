@@ -102,7 +102,7 @@ function GraficoCobertura({
           <p>{descripcion}</p>
         </div>
         <div className="cmv2-cob-card-kpi">
-          <strong>{fmtPct(pct)}</strong>
+          <strong>{fmtPct(pct).replace(/%$/, " %")}</strong>
           <span>{fmtInt(totIncl)} / {fmtInt(totAll)}</span>
         </div>
       </header>
@@ -142,8 +142,21 @@ export function TabCobertura({
 }) {
   const frame = aulasState?.frame ?? null;
 
-  const { alumnos, cursos, alumnosSinDetalle } = useMemo(() => {
+  const { alumnos, cursos, alumnosSinDetalle, alumnosSinUniverso } = useMemo(() => {
     const pool = rowsFrom<Record<string, unknown>>(frame?.population_pool);
+    // Fuente primaria de alumnos: el perfil publica el universo y los
+    // elegibles de cada facultad (`cobertura_facultades`), así que la barra
+    // compara elegibles contra el universo también en un .pulso guardado, que
+    // no conserva `population` ni `population_pool`.
+    const coberturaPerfil = rowsFrom<Record<string, unknown>>(
+      (frame?.perfil as { cobertura_facultades?: unknown } | null | undefined)?.cobertura_facultades,
+    )
+      .map((fila) => ({
+        nombre: leerTexto(fila, ["nombre", ...FACULTY_KEYS]),
+        universo: safeNumber(fila.universo_n, Number.NaN),
+        elegibles: safeNumber(fila.elegibles_n, Number.NaN),
+      }))
+      .filter((f) => f.nombre && Number.isFinite(f.universo) && Number.isFinite(f.elegibles) && f.universo >= 0);
     const elegibles = rowsFrom<Record<string, unknown>>(frame?.population);
     const aulas = rowsFrom<Record<string, unknown>>(frame?.aula_frame);
     const clave = (nombre: string) => nombre.trim().toLocaleUpperCase("es");
@@ -168,11 +181,18 @@ export function TabCobertura({
     }
     // Sin population NI perfil utilizable: no hay dato de elegibles — jamás
     // pintar ceros como si fueran dato (estado honesto en el render).
-    const sinDetalle = pool.length > 0 && elegiblesPorFac.size === 0;
+    const sinDetalle = !coberturaPerfil.length && pool.length > 0 && elegiblesPorFac.size === 0;
+    // Sin universo por facultad (ni del perfil ni del pool) la barra solo
+    // podía comparar elegibles contra elegibles: 100 % en todas. No se pinta.
+    const sinUniverso = !coberturaPerfil.length && pool.length === 0;
 
     const poolPorFac = agrupaPorFacultad(pool, () => true);
     const alumnosMap = new Map<string, { incluidos: number; total: number }>();
-    if (!sinDetalle) {
+    if (coberturaPerfil.length) {
+      for (const f of coberturaPerfil) {
+        alumnosMap.set(f.nombre, { incluidos: Math.min(f.elegibles, f.universo), total: f.universo });
+      }
+    } else if (!sinDetalle && !sinUniverso) {
       for (const [fac, { total }] of poolPorFac) {
         alumnosMap.set(fac, { incluidos: elegiblesPorFac.get(clave(fac))?.n ?? 0, total });
       }
@@ -188,6 +208,7 @@ export function TabCobertura({
       alumnos: filasCobertura(alumnosMap),
       cursos: filasCobertura(cursosMap),
       alumnosSinDetalle: sinDetalle,
+      alumnosSinUniverso: sinUniverso,
     };
   }, [frame?.population, frame?.population_pool, frame?.aula_frame, frame?.perfil]);
 
@@ -209,7 +230,12 @@ export function TabCobertura({
       data-qa-geometry-group="calc-muestra/marco-cobertura"
       data-qa-geometry-contract="intrinsic"
     >
-      {alumnosSinDetalle ? (
+      {alumnosSinUniverso ? (
+        <AvisoModulo tone="info" title={`Universo de alumnos por ${perfil.etiquetaUnidad} pendiente`}>
+          El marco guardado no trae cuántos alumnos tiene cada {perfil.etiquetaUnidad} antes de los criterios, así
+          que los elegibles no tienen con qué compararse. Reconstruye el marco desde tus fuentes para calcularlo.
+        </AvisoModulo>
+      ) : alumnosSinDetalle ? (
         <AvisoModulo tone="info" title={`Reconstruye el marco para ver la cobertura de alumnos por ${perfil.etiquetaUnidad}.`}>
           Este proyecto guardado no conserva el detalle de elegibles por estudiante ni el perfil agregado
           del marco; al reconstruirlo desde tus fuentes, la cobertura vuelve a calcularse con datos reales.
@@ -218,11 +244,11 @@ export function TabCobertura({
         <GraficoCobertura
           variante="alumnos"
           titulo={`Alumnos por ${perfil.etiquetaUnidad}`}
-          descripcion="Elegibles que entran al marco frente a los que quedan fuera por los criterios de inclusión."
+          descripcion="Población objetivo de cada facultad frente a los estudiantes que los criterios dejan fuera."
           icon={<GraduationCap size={18} />}
           filas={alumnos}
-          etiquetaIncluidos="Elegibles"
-          etiquetaExcluidos="No elegibles"
+          etiquetaIncluidos="Población objetivo"
+          etiquetaExcluidos="Fuera de la población objetivo"
         />
       )}
       <GraficoCobertura

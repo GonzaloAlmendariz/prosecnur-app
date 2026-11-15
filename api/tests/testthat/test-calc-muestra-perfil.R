@@ -59,9 +59,16 @@ test_that("perfil: totales, embudos y cobertura con todos los filtros activos", 
   # Embudo de alumnos: universo 7 -> pregrado 6 (cae s5) -> regular 5 (cae s4)
   # -> mayor-edad 4 (cae s3). s2 se queda gracias a r2 aunque r9 no tiene edad
   # (semántica "alguna fila elegible").
-  expect_identical(perfil$embudo_alumno$id, c("universo", "pregrado", "regular", "mayor-edad"))
-  expect_identical(perfil$embudo_alumno$conteo, c(7L, 6L, 5L, 4L))
-  expect_identical(perfil$embudo_alumno$excluidos, c(0L, 1L, 1L, 1L))
+  # La quinta caja es la población objetivo (D19), con su propia cifra.
+  expect_identical(perfil$embudo_alumno$id, c("universo", "pregrado", "regular", "mayor-edad", "poblacion"))
+  expect_identical(perfil$embudo_alumno$conteo, c(7L, 6L, 5L, 4L, 4L))
+  expect_identical(perfil$embudo_alumno$excluidos, c(0L, 1L, 1L, 1L, 0L))
+  expect_identical(
+    perfil$embudo_alumno$label,
+    # Rótulos de la rama heredada: salen de la config, no de un texto fijo. Sin
+    # columna de formación el pregrado se decide por el nivel.
+    c("Universo", "Sin posgrado (según el nivel)", "Condición: Regular", "Edad ≥ 18 años", "Población objetivo")
+  )
   expect_true(is.integer(perfil$embudo_alumno$conteo))
   expect_true(is.integer(perfil$embudo_alumno$excluidos))
   # El último paso del embudo calza con la población elegible.
@@ -158,9 +165,10 @@ test_that("perfil: pasos del embudo se omiten cuando su filtro no aplicó", {
   ))
   perfil <- calc_muestra_aulas_construir(base_madre = base, config = cfg)$perfil
 
-  expect_identical(perfil$embudo_alumno$id, c("universo", "pregrado"))
-  expect_identical(perfil$embudo_alumno$conteo, c(3L, 2L))
-  expect_identical(perfil$embudo_alumno$excluidos, c(0L, 1L))
+  # La población objetivo cierra siempre el embudo (D19).
+  expect_identical(perfil$embudo_alumno$id, c("universo", "pregrado", "poblacion"))
+  expect_identical(perfil$embudo_alumno$conteo, c(3L, 2L, 2L))
+  expect_identical(perfil$embudo_alumno$excluidos, c(0L, 1L, 0L))
   # A2 solo tenía a s3 (posgrado): se queda sin elegibles y cae del marco.
   expect_identical(perfil$embudo_aula$id, c("total", "elegibles"))
   expect_identical(perfil$embudo_aula$conteo, c(2L, 1L))
@@ -219,8 +227,9 @@ test_that("perfil: ante insumos vacíos degrada a ceros sin error", {
   expect_identical(perfil$aulas_totales, 0L)
   expect_identical(perfil$marco_aulas, 0L)
   expect_identical(perfil$sexo_labels, character(0))
-  expect_identical(perfil$embudo_alumno$id, "universo")
-  expect_identical(perfil$embudo_alumno$conteo, 0L)
+  expect_identical(perfil$embudo_alumno$id, c("universo", "poblacion"))
+  expect_identical(perfil$embudo_alumno$conteo, c(0L, 0L))
+  expect_identical(nrow(perfil$cobertura_facultades), 0L)
   expect_identical(perfil$embudo_aula$id, c("total", "elegibles"))
   expect_identical(perfil$embudo_aula$conteo, c(0L, 0L))
   expect_identical(nrow(perfil$facultades), 0L)
@@ -362,4 +371,157 @@ test_that("bootstrap: helper directo respeta borde exacto n_min = 15", {
   expect_true(b15$lo95 <= b15$hi95)
   # Vector vacío -> NA (mismo patrón que mediana/media en marco vacío).
   expect_true(is.na(.cm_perfil_bootstrap_media(numeric(0))$lo95))
+})
+
+# Oleada 3b, ítem 2. Con criterios de alumno declarados el motor apaga los
+# filtros heredados (`level_ok`, `condition_ok`, `age_ok` en TRUE) y recorta con
+# la suite. El embudo seguía contando con los flags apagados: en HSVG2026
+# publicaba Universo, Solo pregrado, Condición regular y Edad en 29.083 y
+# ninguna caja llegaba a la población objetivo de 21.362.
+test_that("perfil: con criterios de alumno el embudo cuenta con la suite y termina en la población", {
+  cfg <- .perfil_cfg_completa()
+  cfg$criterios_seleccion <- list(byVariable = list(
+    condition = list(scope = "alumno", kind = "flat", categories = list("regular"), layer = "marco"),
+    age = list(scope = "alumno", kind = "numeric", threshold = list(op = ">=", min = 18), layer = "marco"),
+    faculty = list(scope = "alumno", kind = "flat", categories = list("FAC1"), layer = "marco")
+  ))
+  frame <- calc_muestra_aulas_construir(base_madre = .perfil_base_completa(), config = cfg)
+  ea <- frame$perfil$embudo_alumno
+
+  # universo 7 -> condición 6 (cae s4) -> edad 5 (cae s3) -> facultad 2 (caen
+  # s5, s6 y s7 de FAC2) -> población 2. Una caja por criterio, en el orden de
+  # la suite. Sin criterio de formación no hay caja de pregrado, y el nivel
+  # posgrado de s5 no recorta con la suite activa.
+  expect_identical(ea$id, c("universo", "condition", "age", "faculty", "poblacion"))
+  expect_identical(ea$conteo, c(7L, 6L, 5L, 2L, 2L))
+  expect_identical(ea$excluidos, c(0L, 1L, 1L, 3L, 0L))
+  expect_identical(ea$label[ea$id == "age"], "Edad ≥ 18 años")
+  expect_identical(ea$label[ea$id == "condition"], "Condición de matrícula: Regular")
+  # Invariante: con todos los criterios en caja, la arista final vale 0.
+  expect_identical(utils::tail(ea$excluidos, 1L), 0L)
+  expect_identical(utils::tail(ea$conteo, 1L), frame$perfil$poblacion_n)
+})
+
+# Oleada 3b, ítem 3. Cobertura comparaba elegibles contra elegibles (100 % en
+# todas las facultades) porque el perfil no publicaba el universo por facultad.
+test_that("perfil: cobertura por facultad compara elegibles contra el universo", {
+  frame <- calc_muestra_aulas_construir(base_madre = .perfil_base_completa(), config = .perfil_cfg_completa())
+  cob <- frame$perfil$cobertura_facultades
+
+  expect_identical(names(cob), c("nombre", "universo_n", "elegibles_n", "no_elegibles_n"))
+  # Universo s1..s7: FAC1 = s1, s2, s3, s4; FAC2 = s5, s6, s7.
+  expect_identical(cob$nombre, c("FAC1", "FAC2"))
+  expect_identical(cob$universo_n, c(4L, 3L))
+  # Elegibles: FAC1 = s1, s2; FAC2 = s6, s7 (s5 posgrado).
+  expect_identical(cob$elegibles_n, c(2L, 2L))
+  expect_identical(cob$no_elegibles_n, c(2L, 1L))
+  expect_identical(sum(cob$universo_n), frame$perfil$universo)
+  expect_identical(sum(cob$elegibles_n), frame$perfil$poblacion_n)
+})
+
+test_that("perfil: una facultad sin elegibles aparece en la cobertura con todos fuera", {
+  cfg <- .perfil_cfg_completa()
+  cfg$criterios_seleccion <- list(byVariable = list(
+    faculty = list(scope = "alumno", kind = "flat", categories = list("FAC1"), layer = "marco")
+  ))
+  frame <- calc_muestra_aulas_construir(base_madre = .perfil_base_completa(), config = cfg)
+  cob <- frame$perfil$cobertura_facultades
+  fac2 <- cob[cob$nombre == "FAC2", , drop = FALSE]
+  expect_identical(fac2$elegibles_n, 0L)
+  expect_identical(fac2$no_elegibles_n, 3L)
+})
+
+# Ronda 2 del revisor metodológico (oleada 3b). Invariante del embudo en todos
+# los casos: el último paso es poblacion_n y ningún paso supera al anterior.
+.perfil_invariante_embudo <- function(perfil) {
+  ea <- perfil$embudo_alumno
+  expect_identical(utils::tail(ea$id, 1L), "poblacion")
+  expect_identical(utils::tail(ea$conteo, 1L), perfil$poblacion_n)
+  expect_true(all(diff(ea$conteo) <= 0L))
+}
+
+# B1, caso A. La suite activa SOLO con un criterio de aula (minEligible) también
+# apaga los filtros heredados; el embudo entraba por la rama heredada y
+# publicaba 7, 7, 7, 7, 7 con estudiantes de 17 años, egresados y de posgrado
+# dentro. Una caja aparece solo si su filtro se aplicó.
+test_that("perfil: con la suite activa solo por criterios de aula no hay cajas heredadas", {
+  cfg <- .perfil_cfg_completa()
+  cfg$criterios_seleccion <- list(minEligible = list(threshold = 1))
+  perfil <- calc_muestra_aulas_construir(base_madre = .perfil_base_completa(), config = cfg)$perfil
+  expect_identical(perfil$embudo_alumno$id, c("universo", "poblacion"))
+  expect_identical(perfil$embudo_alumno$conteo, c(7L, 7L))
+  .perfil_invariante_embudo(perfil)
+})
+
+# I1, casos B y C. El rótulo sale del criterio declarado, no de un texto fijo.
+test_that("perfil: el rótulo de cada caja corresponde a su criterio", {
+  base <- .perfil_base_completa()
+  base$formacion <- base$nivel
+  cfg <- .perfil_cfg_completa()
+  cfg$mapping$formation <- "formacion"
+  cfg$criterios_seleccion <- list(byVariable = list(
+    formation = list(scope = "alumno", kind = "flat", categories = list("pregrado", "posgrado"), layer = "marco")
+  ))
+  perfil <- calc_muestra_aulas_construir(base_madre = base, config = cfg)$perfil
+  et <- perfil$embudo_alumno$label[perfil$embudo_alumno$id == "formation"]
+  expect_identical(et, "Formación: Pregrado y Posgrado")
+  expect_false(any(perfil$embudo_alumno$label == "Solo pregrado"))
+  .perfil_invariante_embudo(perfil)
+
+  cfg <- .perfil_cfg_completa()
+  cfg$criterios_seleccion <- list(byVariable = list(
+    condition = list(scope = "alumno", kind = "flat", mode = "exclude", categories = list("egresado"), layer = "marco")
+  ))
+  perfil <- calc_muestra_aulas_construir(base_madre = .perfil_base_completa(), config = cfg)$perfil
+  ea <- perfil$embudo_alumno
+  expect_identical(ea$label[ea$id == "condition"], "Condición de matrícula: excluye Egresado")
+  expect_identical(ea$excluidos[ea$id == "condition"], 1L)
+  expect_false(any(ea$label == "Matrícula regular"))
+  .perfil_invariante_embudo(perfil)
+})
+
+# M1, caso E. En la suite un estudiante sin edad pasa el criterio numérico; el
+# rótulo lo dice para que no se lea como "todos tienen 18 o más".
+test_that("perfil: el paso de edad dice cuántos pasan sin edad", {
+  base <- .perfil_base_completa()
+  base$edad[base$student_id == "s6"] <- NA
+  cfg <- .perfil_cfg_completa()
+  cfg$criterios_seleccion <- list(byVariable = list(
+    age = list(scope = "alumno", kind = "numeric", threshold = list(op = ">=", min = 18), layer = "marco")
+  ))
+  perfil <- calc_muestra_aulas_construir(base_madre = base, config = cfg)$perfil
+  ea <- perfil$embudo_alumno
+  expect_identical(ea$label[ea$id == "age"], "Edad ≥ 18 años (incluye 1 sin edad)")
+  .perfil_invariante_embudo(perfil)
+})
+
+# I2. Las facultades excluidas por diseño tienen su caja y la arista final
+# hacia la población objetivo queda en 0.
+test_that("perfil: las facultades excluidas por diseño tienen su caja", {
+  cfg <- .perfil_cfg_completa()
+  cfg$filters$excluded_faculties <- list("FAC2")
+  perfil <- calc_muestra_aulas_construir(base_madre = .perfil_base_completa(), config = cfg)$perfil
+  ea <- perfil$embudo_alumno
+  expect_true("facultades-excluidas" %in% ea$id)
+  expect_identical(ea$label[ea$id == "facultades-excluidas"], "Facultades excluidas por diseño")
+  expect_identical(utils::tail(ea$excluidos, 1L), 0L)
+  .perfil_invariante_embudo(perfil)
+})
+
+# M2, caso D. Un estudiante con filas en dos facultades cuenta una sola vez, en
+# la facultad de su fila elegible.
+test_that("perfil: un estudiante con dos facultades cuenta una vez, en la de su fila elegible", {
+  base <- .perfil_base_completa()
+  base$facultad[base$student_id == "s2" & base$aula_id == "A4"] <- "FAC3"
+  base$edad[base$student_id == "s2" & base$aula_id == "A1"] <- 16
+  base$edad[base$student_id == "s2" & base$aula_id == "A4"] <- 25
+  frame <- calc_muestra_aulas_construir(base_madre = base, config = .perfil_cfg_completa())
+  cob <- frame$perfil$cobertura_facultades
+  expect_identical(sum(cob$universo_n), frame$perfil$universo)
+  expect_identical(sum(cob$elegibles_n), frame$perfil$poblacion_n)
+  expect_true(all(cob$universo_n == cob$elegibles_n + cob$no_elegibles_n))
+  # s2 es elegible solo por su fila de FAC3 y cuenta ahí, no en FAC1.
+  expect_identical(cob$universo_n[cob$nombre == "FAC3"], 1L)
+  expect_identical(cob$elegibles_n[cob$nombre == "FAC3"], 1L)
+  expect_identical(cob$universo_n[cob$nombre == "FAC1"], 3L)
 })

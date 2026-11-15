@@ -41,7 +41,7 @@ describe("motion del marco", () => {
       />,
     );
     expect(barras).toContain("is-share-comparison");
-    expect(barras).toContain("Referencia 50%");
+    expect(barras).toContain("Referencia 50 %");
     expect(barras).toContain("width:55%");
     expect(barras).toContain("width:45%");
     expect(barras.match(/cmv2-share-reference-line/g)).toHaveLength(2);
@@ -58,7 +58,7 @@ describe("motion del marco", () => {
       />,
     );
     expect(apiladas).toContain("is-share-comparison");
-    expect(apiladas).toContain("Referencia 50%");
+    expect(apiladas).toContain("Referencia 50 %");
     expect(apiladas.match(/cmv2-share-reference-line/g)).toHaveLength(1);
   });
 

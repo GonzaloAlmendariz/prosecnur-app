@@ -349,29 +349,24 @@ calc_muestra_aulas_perfil <- function(ctx) {
 
   # Embudo de estudiantes únicos: cada paso acumula el flag de su filtro y
   # cuenta estudiantes con >= 1 fila que pasa todo lo acumulado.
-  acumulado <- nzchar(student_id)
-  pasos_alumno <- list(list(id = "universo", label = "Todos los registros de estudiante", conteo = universo))
-  if (aplica_pregrado) {
-    acumulado <- acumulado & level_ok
-    pasos_alumno <- c(pasos_alumno, list(list(
-      id = "pregrado", label = "Solo pregrado",
-      conteo = .cm_perfil_n_unicos(student_id, acumulado)
-    )))
-  }
-  if (aplica_regular) {
-    acumulado <- acumulado & condition_ok
-    pasos_alumno <- c(pasos_alumno, list(list(
-      id = "regular", label = "Condición regular",
-      conteo = .cm_perfil_n_unicos(student_id, acumulado)
-    )))
-  }
-  if (aplica_mayor_edad) {
-    acumulado <- acumulado & age_ok
-    pasos_alumno <- c(pasos_alumno, list(list(
-      id = "mayor-edad", label = sprintf("Con %s años o más", min_age),
-      conteo = .cm_perfil_n_unicos(student_id, acumulado)
-    )))
-  }
+  #
+  # Con la suite activa (criterios de alumno O solo de aula) el motor apaga los
+  # filtros heredados: `level_ok`, `condition_ok` y `age_ok` llegan en TRUE y
+  # quien recorta es `alumno_sel$marco_ok`. El embudo seguía contando con esos
+  # flags apagados y publicaba Universo, Solo pregrado, Condición regular y
+  # Edad con la misma cifra (29.083 en HSVG2026) mientras la población objetivo
+  # era 21.362. Ahora cada paso cuenta con el flag que de verdad decide, con la
+  # misma condición de suite activa que usa construir().
+  seleccion <- (ctx$cfg %||% list())$criterios_seleccion
+  pasos_alumno <- .cm_perfil_pasos_alumno(list(
+    student_id = student_id, universo = universo, poblacion_n = poblacion_n,
+    level_ok = level_ok, condition_ok = condition_ok, age_ok = age_ok,
+    aplica_pregrado = aplica_pregrado, aplica_regular = aplica_regular,
+    aplica_mayor_edad = aplica_mayor_edad, min_age = min_age,
+    age = age, formation = formation, faculty = .cm_perfil_chr(ctx$faculty, n), filters = filters,
+    suite_activa = .cm_criterios_seleccion_activa(seleccion),
+    alumno_sel = ctx$alumno_sel, seleccion = seleccion
+  ))
 
   # Embudo de aulas: un aula pasa un paso si conserva >= 1 fila de estudiante
   # elegible que además pasa los filtros de aula acumulados. Los pasos a
@@ -407,20 +402,20 @@ calc_muestra_aulas_perfil <- function(ctx) {
     }
     if (crit$aplica$c7) {
       agregar_adicional(
-        "c7", sprintf("c7 · Prevalencia ≥ %d%%", as.integer(round(pct7 * 100))), crit$c7_ok
+        "c7", sprintf("Prevalencia ≥ %d%%", as.integer(round(pct7 * 100))), crit$c7_ok
       )
     }
     # Criterio 8 (acuerdo 2026-07-15): facultad SIEMPRE antes que nivel.
     if (crit$aplica$c8_facultad) {
       agregar_adicional(
         "c8_facultad",
-        sprintf("c8 · Misma facultad del curso ≥ %d%%", as.integer(round(pct8fac * 100))),
+        sprintf("Misma facultad del curso ≥ %d%%", as.integer(round(pct8fac * 100))),
         crit$c8_facultad_ok
       )
     }
     if (crit$aplica$c8) {
       agregar_adicional(
-        "c8", sprintf("c8 · Mismo nivel del curso ≥ %d%%", as.integer(round(pct8 * 100))), crit$c8_ok
+        "c8", sprintf("Mismo nivel del curso ≥ %d%%", as.integer(round(pct8 * 100))), crit$c8_ok
       )
     }
   } else {
@@ -470,7 +465,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
     en_paso <- en_paso & crit$c7_ok
     pasos_aula <- c(pasos_aula, list(list(
       id = "c7",
-      label = sprintf("c7 · Prevalencia ≥ %d%%", as.integer(round(pct7 * 100))),
+      label = sprintf("Prevalencia ≥ %d%%", as.integer(round(pct7 * 100))),
       conteo = sum(en_paso)
     )))
   }
@@ -479,7 +474,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
     en_paso <- en_paso & crit$c8_facultad_ok
     pasos_aula <- c(pasos_aula, list(list(
       id = "c8_facultad",
-      label = sprintf("c8 · Misma facultad del curso ≥ %d%%", as.integer(round(pct8fac * 100))),
+      label = sprintf("Misma facultad del curso ≥ %d%%", as.integer(round(pct8fac * 100))),
       conteo = sum(en_paso)
     )))
   }
@@ -487,7 +482,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
     en_paso <- en_paso & crit$c8_ok
     pasos_aula <- c(pasos_aula, list(list(
       id = "c8",
-      label = sprintf("c8 · Mismo nivel del curso ≥ %d%%", as.integer(round(pct8 * 100))),
+      label = sprintf("Mismo nivel del curso ≥ %d%%", as.integer(round(pct8 * 100))),
       conteo = sum(en_paso)
     )))
   }
@@ -519,6 +514,11 @@ calc_muestra_aulas_perfil <- function(ctx) {
     embudo_alumno = .cm_perfil_embudo_df(pasos_alumno),
     embudo_aula = .cm_perfil_embudo_df(pasos_aula),
     facultades = .cm_perfil_facultades_df(population, marco, sexo_labels, alcanzables_ids),
+    # Universo y elegibles por facultad, para que Cobertura compare elegibles
+    # contra el universo y no contra sí mismos (calc_muestra_perfil_alumno.R).
+    cobertura_facultades = .cm_perfil_cobertura_facultades(
+      student_id, .cm_perfil_chr(ctx$faculty, n), population
+    ),
     cobertura = list(
       elegibles = as.integer(poblacion_n),
       alcanzables = as.integer(alcanzables_total),

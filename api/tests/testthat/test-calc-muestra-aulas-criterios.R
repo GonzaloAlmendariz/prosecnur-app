@@ -203,7 +203,7 @@ test_that("embudo: pasos nuevos en orden, monotónicos y calzando con marco_aula
   expect_identical(perfil$marco_aulas, 1L)
   expect_identical(embudo$label[embudo$id == "sede"], "Solo sedes del operativo")
   expect_identical(embudo$label[embudo$id == "docente"], "Con docente estable")
-  expect_identical(embudo$label[embudo$id == "c7"], "c7 · Prevalencia ≥ 80%")
+  expect_identical(embudo$label[embudo$id == "c7"], "Prevalencia ≥ 80%")
   # Razones acumulables por criterio (una por aula en este fixture).
   af <- frame$aula_frame
   expect_identical(af$exclude_reason, c("", "campus", "teacher_type", "c7_prevalencia"))
@@ -347,4 +347,32 @@ test_that("whitelist: los criterios nuevos sobreviven el round-trip del workspac
   expect_identical(vacia_hist$exclude_session_patterns, list())
   expect_identical(vacia_hist$exclude_modality_patterns, list())
   expect_identical(vacia_hist$exclude_level_patterns, list())
+})
+
+# Oleada 3b, ítem 4. El embudo de Cursos-horario mostraba "Modalidad · Todas",
+# "c8 · Misma facultad del curso ≥ 70%" y "Facultad del curso: sólo 16
+# facultad(es) del estudio" con 15 facultades en la población. El número es el
+# de facultades declaradas en el criterio y el rótulo lo dice.
+test_that("rótulos de pasos de aula sin punto medio, sin código interno y con su base", {
+  reg <- prosecnurapp:::.cm_criterios_var_registry()
+  expect_identical(
+    prosecnurapp:::.cm_criterios_label_set(reg$modality, list(mode = "include", categories = character(0))),
+    "Modalidad: todas"
+  )
+  expect_identical(
+    prosecnurapp:::.cm_criterios_label_numeric(reg$enrolled_total, NULL),
+    "Matriculados / población: sin filtro"
+  )
+  expect_identical(
+    prosecnurapp:::.cm_criterios_facultad_curso_label(list(mode = "include", categories = paste0("f", 1:16))),
+    "Facultad del curso entre las 16 facultades declaradas"
+  )
+  expect_identical(
+    prosecnurapp:::.cm_criterios_facultad_curso_label(list(mode = "include", categories = "f1")),
+    "Facultad del curso en la facultad declarada"
+  )
+  min_elig <- list(threshold = 15, byFaculty = list(a = 10, b = 12, c = 20))
+  et <- prosecnurapp:::.cm_criterios_label_min_eligible(min_elig)
+  expect_identical(et, "Elegibles: general ≥ 15; 3 excepciones por facultad, de 10 a 20")
+  expect_false(grepl("·", et, fixed = TRUE))
 })

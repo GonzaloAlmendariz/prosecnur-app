@@ -2,7 +2,7 @@
  * Pestaña "Población" de Marco, en el orden de la maqueta (5.13). Un panel
  * "Del universo a la población objetivo" con el flujo de cinco cajas del motor
  * (D19: la maqueta dibuja tres) y, debajo del flujo, las lecturas rápidas; la
- * última caja ya es la población objetivo, así que no se repite como cifra
+ * última caja es la población objetivo, así que no se repite como cifra
  * aparte. Después, elegibles por facultad (con carreras y sexo, que la app
  * conserva) y facultad por ciclo. Los criterios de elegibilidad NO se
  * re-explican aquí: se decidieron en Criterios del estudiante.
@@ -19,6 +19,8 @@ import { RespaldoMetodologico } from "../../didactica/PasoDidactico";
 import { fmtInt } from "../../sharedCore";
 import { FlujoVertical, type FlujoEtapa } from "../ui";
 import { embudoEtapas } from "./embudoEtapas";
+import { pasosFlujoPoblacion, seleccionActiva } from "./flujoPoblacion";
+import { AvisoModulo } from "../shared/AvisoModulo";
 import {
   MarcoEstructuraControles,
   MarcoPoblacionFacultades,
@@ -50,9 +52,16 @@ export function MarcoPoblacionTab({
   const filasExcluidas = inputRows > 0 && eligibleRows > 0 ? Math.max(0, inputRows - eligibleRows) : 0;
 
   // Preferimos el embudo detallado del backend (universo → pregrado → regular →
-  // ≥18 → población) cuando el frame lo trae; si no, el flujo agregado de tres
+  // edad → población objetivo) cuando el frame lo trae; `pasosFlujoPoblacion`
+  // completa la población objetivo y descarta los pasos de un marco guardado
+  // que se contaron con filtros apagados. Sin embudo, el flujo agregado de tres
   // pasos con la aritmética visible (universo − elegibles − repetidas).
-  const embudoDetallado = embudoAlumnoDesdeFrame(frame);
+  // Suite activa con la misma regla que el motor: también la activan solo
+  // criterios de aula (mínimo de elegibles, rangos de nivel).
+  const frameExtra = frame as { criterios_alumno_report?: { activa?: unknown }; criterios_seleccion?: unknown } | null;
+  const suiteActiva = frameExtra?.criterios_alumno_report?.activa === true || seleccionActiva(frameExtra?.criterios_seleccion);
+  const flujo = pasosFlujoPoblacion(embudoAlumnoDesdeFrame(frame), { suiteActiva, poblacionN: populationN });
+  const embudoDetallado = flujo?.pasos ?? null;
   const etapasFallback: FlujoEtapa[] = [
     {
       id: "universo",
@@ -64,7 +73,7 @@ export function MarcoPoblacionTab({
     },
     {
       id: "elegibles",
-      label: "Elegibles",
+      label: "Filas elegibles",
       valor: eligibleRows > 0 ? fmtInt(eligibleRows) : undefined,
       detalle: "filas que cumplen los criterios",
       estado: eligibleRows > 0 ? "ready" : "pending",
@@ -74,29 +83,16 @@ export function MarcoPoblacionTab({
     },
     {
       id: "poblacion",
-      label: "Población",
+      label: "Población objetivo",
       valor: populationN > 0 ? fmtInt(populationN) : undefined,
       detalle: "estudiantes únicos",
       estado: populationN > 0 ? "ready" : "pending",
     },
   ];
-  const etapasBase: FlujoEtapa[] =
-    embudoDetallado && embudoDetallado.length >= 3
+  const etapas: FlujoEtapa[] =
+    embudoDetallado && embudoDetallado.length >= 2
       ? embudoEtapas(embudoDetallado, "estudiantes")
       : etapasFallback;
-  // El backend conserva la etiqueta auditiva completa. En la banda visual la
-  // presentamos con el mismo significado y una longitud que no se desarma en
-  // ventanas compactas.
-  const etiquetaVisual: Record<string, string> = {
-    universo: "Universo",
-    pregrado: "Solo pregrado",
-    regular: "Matrícula regular",
-    "mayor-edad": "Edad ≥ 18 años",
-  };
-  const etapas: FlujoEtapa[] = etapasBase.map((etapa) => ({
-    ...etapa,
-    label: etiquetaVisual[etapa.id] ?? etapa.label,
-  }));
 
   return (
     <div
@@ -118,6 +114,11 @@ export function MarcoPoblacionTab({
         title={<span id="cmv2-marco-poblacion-titulo">Del universo a la población objetivo</span>}
         data-qa-geometry-member
       >
+        {flujo?.marcoViejo ? (
+          <AvisoModulo tone="info" title="Reconstruye el marco para ver cuánto recorta cada criterio" compact>
+            <p>El marco guardado no trae cuántos estudiantes deja fuera cada criterio.</p>
+          </AvisoModulo>
+        ) : null}
         <div className="cmv2-marco-flujo-layout">
           <div className="cmv2-marco-flujo-main cmv2-marco-flujo-stagger">
             <FlujoVertical

@@ -60,6 +60,7 @@ import {
   type DescriptiveEmptyState,
 } from "./marcoCharts";
 import "./marco.css";
+import { etiquetaSexoVisible, fmtPctEspacio, tablaConCiclosEnteros } from "./etiquetasPoblacion";
 
 type MarcoFrame = CalcMuestraAulasState["frame"] | null;
 
@@ -86,7 +87,12 @@ export function marcoPopulationFigures(frame: MarcoFrame, totalComp: CalcMuestra
   const marcoN = Math.max(safeNumber(totalComp.marco.marco_validado, 0), safeNumber(totalComp.marco.universo_bruto, 0));
   const inputRows = Math.max(frameAuditNumber(frame, "input_rows"), populationRows.length, marcoN);
   const eligibleRows = Math.max(frameAuditNumber(frame, "eligible_student_rows"), frameAuditNumber(frame, "population_n"), populationRows.length, marcoN);
-  const populationN = Math.max(populationRows.length, frameAuditNumber(frame, "population_n"), safeNumber((frame as Record<string, unknown> | null)?.population_n, 0), marcoN);
+  // La población objetivo sale de una sola fuente: el perfil del motor o, si no
+  // lo trae, el audit. Tomar el máximo con el marco validado del cálculo
+  // mezclaba dos cifras distintas bajo el mismo nombre.
+  const perfilN = safeNumber(((frame as Record<string, unknown> | null)?.perfil as Record<string, unknown> | undefined)?.poblacion_n, 0);
+  const auditN = frameAuditNumber(frame, "population_n");
+  const populationN = perfilN > 0 ? perfilN : auditN > 0 ? auditN : populationRows.length;
   const excludedN = Math.max(exclusionRows.length, frameAuditNumber(frame, "excluded_rows"));
   const eligibilityRate = safeShare(eligibleRows, inputRows);
   const dedupeLoad = eligibleRows > 0 && populationN > 0 ? 1 - safeShare(populationN, eligibleRows) : Number.NaN;
@@ -125,19 +131,20 @@ export function MarcoPoblacionInsights({
   workspace: CalcMuestraWorkspace;
 }) {
   const { populationRows, classroomRows } = marcoFrameRows(frame, workspace);
-  const labelFor = labelerFor(workspace);
   const { eligibilityRate, dedupeLoad, populationN } = marcoPopulationFigures(frame, totalComp, workspace);
   const facultyPopulation = populationFacultyRows(frame, totalComp, workspace);
   const facultyPopulationTotal = facultyPopulation.reduce((sum, row) => sum + row.value, 0) || populationN;
   const largestFaculty = facultyPopulation.slice().sort((a, b) => b.value - a.value)[0];
   const largestFacultyShare = largestFaculty ? safeShare(largestFaculty.value, facultyPopulationTotal) : Number.NaN;
-  const profileSexRows = frameCategoryProfileRows(frame, "sex", labelFor("sex"), 4, "total");
+  // El sexo se nombra con su etiqueta ("Hombres"), nunca con el código ("M").
+  const labelSexo = (raw: string, key?: string) => etiquetaSexoVisible(workspace, raw, key);
+  const profileSexRows = frameCategoryProfileRows(frame, "sex", labelSexo, 4, "total");
   const sexRows = populationRows.length
-    ? universityCategoryProfileRows(populationRows, ["sex", "sexo", "genero"], totalComp.marco.estratos ?? [], labelFor("sex"))
+    ? universityCategoryProfileRows(populationRows, ["sex", "sexo", "genero"], totalComp.marco.estratos ?? [], labelSexo)
     : profileSexRows.length
       ? profileSexRows
       : classroomRows.length
-        ? classroomSexRowsFromAulas(classroomRows, 4, labelFor("sex"))
+        ? classroomSexRowsFromAulas(classroomRows, 4, labelSexo)
         : universityCategoryProfileRows([], ["sex", "sexo", "genero"], totalComp.marco.estratos ?? []);
   const sexTotal = sexRows.reduce((sum, row) => sum + row.value, 0);
   const dominantSex = sexRows.slice().sort((a, b) => b.value - a.value)[0];
@@ -145,14 +152,14 @@ export function MarcoPoblacionInsights({
   const items: ClassroomInsight[] = [
     {
       label: "Elegibilidad",
-      value: Number.isFinite(eligibilityRate) ? fmtPct(eligibilityRate) : "pendiente",
+      value: Number.isFinite(eligibilityRate) ? fmtPctEspacio(eligibilityRate) : "pendiente",
       detail: "filas que superan filtros de población",
       tone: Number.isFinite(eligibilityRate) && eligibilityRate >= 0.75 ? "good" : "warn",
       icon: CheckCircle2,
     },
     {
       label: "Repetición",
-      value: Number.isFinite(dedupeLoad) ? fmtPct(dedupeLoad) : "pendiente",
+      value: Number.isFinite(dedupeLoad) ? fmtPctEspacio(dedupeLoad) : "pendiente",
       detail: "filas repetidas que se consolidan en estudiantes únicos",
       tone: "info",
       icon: Layers3,
@@ -160,14 +167,14 @@ export function MarcoPoblacionInsights({
     {
       label: "Dominio mayor",
       value: largestFaculty?.label ?? "pendiente",
-      detail: Number.isFinite(largestFacultyShare) ? `${fmtPct(largestFacultyShare)} de la población` : "requiere facultad",
+      detail: Number.isFinite(largestFacultyShare) ? `${fmtPctEspacio(largestFacultyShare)} de la población objetivo` : "requiere facultad",
       tone: Number.isFinite(largestFacultyShare) && largestFacultyShare > 0.25 ? "warn" : "neutral",
       icon: Target,
     },
     {
-      label: "Cuotas sexo",
+      label: "Sexo predominante",
       value: dominantSex?.label ?? "pendiente",
-      detail: Number.isFinite(dominantSexShare) ? `${fmtPct(dominantSexShare)} categoría dominante` : "requiere variable",
+      detail: Number.isFinite(dominantSexShare) ? `${fmtPctEspacio(dominantSexShare)} de la población objetivo` : "requiere variable",
       tone: "neutral",
       icon: Users,
     },
@@ -208,7 +215,13 @@ export function MarcoPoblacionFacultades({
     ? populationSexTable
     : classroomFacultySexCross(totalComp, [], classroomRows, workspace);
   const facultySexTableHasData = facultySexTable.rows.length > 0 && facultySexTable.columns.length > 0;
-  const populationGraphUsesClassrooms = !populationRows.length && classroomRows.length > 0;
+  // El rótulo nombra la base que se dibuja: el apilado sale de cursos-horario
+  // solo cuando la población (filas o perfil del marco) no trae el cruce. Antes
+  // bastaba no tener filas de población en memoria —un .pulso guardado— para
+  // rotular "en cursos-horario" una barra hecha con estudiantes únicos.
+  const populationGraphUsesClassrooms = facultySexTableHasData
+    ? !(populationSexTableTotal > 0)
+    : !populationRows.length && classroomRows.length > 0;
   const populationPlotUnit = populationGraphUsesClassrooms ? "elegibles" : "personas";
   const defaultProgramFaculty = facultyPopulation[0]?.label ?? "";
   const programFocusAvailable = facultyPopulation.some((row) => row.label === programFocusFaculty);
@@ -413,11 +426,12 @@ export function MarcoEstructuraControles({
   const labelFor = labelerFor(workspace);
   const classroomLevelTable = buildWeightedCrossTable(classroomRows, ["faculty", "facultad", "unidad_academica", "stratum"], ["level", "nivel", "nivel_del_curso", "ciclo"], ["eligible_n"], 99, 99, { primary: labelFor("faculty"), secondary: labelFor("level"), rowSort: "faculty", columnSort: "ordinal" });
   const populationLevelProfileTable = frameCrossProfileTable(frame, "faculty", "level", workspace, 99, 99, "faculty", "ordinal");
-  const levelTable = populationRows.length
+  const levelTableCruda = populationRows.length
     ? buildCrossTable(populationRows, ["faculty", "facultad", "unidad_academica"], ["level", "nivel", "ciclo", "anio"], 99, 99, { primary: labelFor("faculty"), secondary: labelFor("level"), rowSort: "faculty", columnSort: "ordinal" })
     : populationLevelProfileTable.rows.length
       ? populationLevelProfileTable
       : classroomLevelTable;
+  const levelTable = tablaConCiclosEnteros(levelTableCruda);
   const hasSource = populationRows.length > 0 || classroomRows.length > 0 || Boolean(totalComp.marco.estratos?.length);
   const levelEmptyState = descriptiveMissingState(workspace, {
     role: "level",

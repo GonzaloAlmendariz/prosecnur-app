@@ -1283,26 +1283,26 @@ calc_muestra_aulas_aplicar_criterios <- function(aula_frame, filas, population, 
   valores <- vapply(cats, .cm_criterios_label_value, character(1))
   valores <- valores[nzchar(valores)]
   resumen <- if (!length(valores)) {
-    if (identical(crit$mode, "exclude")) "Sin exclusiones" else "Todas"
+    if (identical(crit$mode, "exclude")) "sin exclusiones" else "todas"
   } else if (length(valores) <= 2L) {
     paste(valores, collapse = " y ")
   } else {
     sprintf("%s categorías", length(valores))
   }
-  if (identical(crit$mode, "exclude") && length(valores)) resumen <- paste("Excluye", resumen)
-  sprintf("%s · %s", meta$label, resumen)
+  if (identical(crit$mode, "exclude") && length(valores)) resumen <- paste("excluye", resumen)
+  sprintf("%s: %s", meta$label, resumen)
 }
 
 .cm_criterios_label_numeric <- function(meta, threshold) {
-  if (is.null(threshold)) return(sprintf("%s · Sin filtro", meta$label))
+  if (is.null(threshold)) return(sprintf("%s: sin filtro", meta$label))
   fmt <- function(x) format(.cm_aulas_num(x, 0), trim = TRUE, scientific = FALSE)
   detalle <- switch(threshold$op,
     ">=" = paste0("≥ ", fmt(threshold$min)),
     "<=" = paste0("≤ ", fmt(threshold$max)),
     "between" = paste0(fmt(threshold$min), "–", fmt(threshold$max)),
-    "Sin filtro"
+    "sin filtro"
   )
-  sprintf("%s · %s", meta$label, detalle)
+  sprintf("%s: %s", meta$label, detalle)
 }
 
 .cm_criterios_label_course_level <- function(ranges, meta) {
@@ -1313,9 +1313,9 @@ calc_muestra_aulas_aplicar_criterios <- function(aula_frame, filas, population, 
     if (.cm_criterios_es_rango_exento(rr)) return(sprintf("%s: exenta", fac))
     vapply(rr, function(r) sprintf("%s: %s–%s", fac, r$min, r$max), character(1))
   }), use.names = FALSE)
-  if (!length(piezas)) return(sprintf("%s · Sin rango", meta$label))
+  if (!length(piezas)) return(sprintf("%s: sin rango", meta$label))
   detalle <- if (length(piezas) <= 2L) paste(piezas, collapse = "; ") else sprintf("%s unidades con rango", length(ranges))
-  sprintf("%s · %s", meta$label, detalle)
+  sprintf("%s: %s", meta$label, detalle)
 }
 
 .cm_criterios_label_min_eligible <- function(min_elig) {
@@ -1336,9 +1336,9 @@ calc_muestra_aulas_aplicar_criterios <- function(aula_frame, filas, population, 
     umbrales <- vapply(valores, fmt, character(1))
     paste(sprintf("%s ≥ %s", etiquetas, umbrales), collapse = "; ")
   } else {
-    sprintf("%s excepciones por facultad · %s–%s", length(valores), fmt(min(valores)), fmt(max(valores)))
+    sprintf("%s excepciones por facultad, de %s a %s", length(valores), fmt(min(valores)), fmt(max(valores)))
   }
-  sprintf("Elegibles · general ≥ %s; %s", general, detalle)
+  sprintf("Elegibles: general ≥ %s; %s", general, detalle)
 }
 
 # Una entrada serializada no siempre representa un filtro. Los numéricos sin
@@ -1750,12 +1750,16 @@ calc_muestra_aulas_criterios_alumno <- function(criterios_seleccion, filas) {
   # puede explicar qué se llevó las filas. Nombra el criterio, no un genérico:
   # "formation" es accionable, "criterio_alumno" obliga a adivinar cuál de ellos.
   if (!n || !.cm_criterios_seleccion_activa(seleccion)) {
-    return(list(marco_ok = marco_ok, marco_razon = rep("", n), report = report))
+    return(list(marco_ok = marco_ok, marco_razon = rep("", n), report = report, flags = list()))
   }
   fac_keys <- .cm_criterios_fac_key(filas$faculty %||% rep("", n))
   by <- seleccion$byVariable %||% list()
   algun_alumno <- FALSE
   razon_cols <- list()
+  # `flags` guarda, por criterio de la capa "marco", qué filas pasan: el embudo
+  # de alumnos del perfil (calc_muestra_perfil.R) los acumula para contar cuánto
+  # recorta cada uno, en vez de enseñar los filtros heredados que la suite apaga.
+  flags <- list()
   for (id in names(by)) {
     crit <- by[[id]]
     if (!identical(crit$scope, "alumno")) next
@@ -1789,6 +1793,7 @@ calc_muestra_aulas_criterios_alumno <- function(criterios_seleccion, filas) {
     if (identical(layer, "marco")) {
       marco_ok <- marco_ok & flag
       razon_cols[[id]] <- ifelse(flag, "", id)
+      if (isTRUE(evaluable)) flags[[id]] <- flag
     }
   }
   report$activa <- algun_alumno
@@ -1797,7 +1802,7 @@ calc_muestra_aulas_criterios_alumno <- function(criterios_seleccion, filas) {
   } else {
     rep("", n)
   }
-  list(marco_ok = marco_ok, marco_razon = marco_razon, report = report)
+  list(marco_ok = marco_ok, marco_razon = marco_razon, report = report, flags = flags)
 }
 
 # =============================================================================
