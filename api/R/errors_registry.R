@@ -843,6 +843,12 @@ errores_registrados <- function() {
     "E_MONITOREO_ROUTE_PHASE",                               "router_monitoreo.R",                "400",
     # ADR 0147 §8: mapeo de una dimensión de cuota que no está en el envío.
     "E_MONITOREO_TERRITORIAL_DIMENSION_DESCONOCIDA",         "monitoreo_territorial_dimensiones.R", "422",
+    # ADR 0149: declaración de la manzana en uso y decisión de la consulta de casos en ambas manzanas.
+    "E_MONITOREO_TERRITORIAL_MANZANA_ACCION_INVALIDA",       "monitoreo_territorial_manzana_en_uso.R", "400",
+    "E_MONITOREO_TERRITORIAL_MANZANA_MOTIVO_REQUERIDO",      "monitoreo_territorial_manzana_en_uso.R", "400",
+    "E_MONITOREO_TERRITORIAL_MANZANA_UMP_DESCONOCIDA",       "monitoreo_territorial_manzana_en_uso.R", "404",
+    # Z23 a: la máscara única de válidas exige la base y el registro de casos alineados por fila.
+    "E_MONITOREO_TERRITORIAL_MASCARA_DESALINEADA",           "monitoreo_territorial_mascara_validas.R", "500",
     # Control › Subsanaciones: rechazo auditado del paquete sugerido (§3.11).
     "E_MONITOREO_TERRITORIAL_RECHAZO_INVALIDO",              "monitoreo_territorial_rechazos.R",  "400",
     "E_MONITOREO_TERRITORIAL_REQUIRED",                      "router_monitoreo.R",                "409",

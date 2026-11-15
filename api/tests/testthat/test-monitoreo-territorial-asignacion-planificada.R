@@ -162,3 +162,25 @@ test_that("2h: el Reporte por región agrupa las UMP con las cifras del control"
   r2 <- monitoreo_territorial_asignacion_planificada_desde(audit, .tap_asig(), estados = estados)
   expect_identical(vapply(r2$por_region, `[[`, "", "region"), "Sin región")
 })
+
+test_that("Z24 (ADR 0149 §5): las UMP por encuestador son rutas asignadas; el reemplazo no suma otra ruta", {
+  r <- monitoreo_territorial_asignacion_planificada_desde(.tap_audit, .tap_asig())
+  luis <- Filter(function(e) identical(e$codigo, "P101"), r$por_encuestador)[[1]]
+  # Luis tiene M4 (titular) y M3 (reemplazo heredado): una ruta, no dos.
+  expect_identical(luis$ump, 1L)
+  expect_identical(luis$reemplazos_asignados, 1L)
+  expect_identical(r$resumen$rutas_asignadas, 3L)
+  expect_identical(sum(vapply(r$por_encuestador, function(e) e$ump, 0L)), r$resumen$rutas_asignadas)
+})
+
+test_that("Z24 (ADR 0149 §5): un reemplazo asignado a otra persona que su titular se avisa, cruzando por titular_id_manzana", {
+  asig <- .tap_asig()
+  asig$asignacion[[3]]$origen <- "explicita"   # M3 (reemplazo de M1) asignado a P101; M1 es de P844
+  r <- monitoreo_territorial_asignacion_planificada_desde(.tap_audit, asig, titular_de = c(M3 = "M1"))
+  expect_length(r$avisos, 1L)
+  expect_identical(r$avisos[[1]]$code, "W_MONITOREO_REEMPLAZO_OTRO_ENCUESTADOR")
+  expect_identical(r$avisos[[1]]$titular_id_manzana, "M1")
+  expect_identical(r$resumen$reemplazo_otro_encuestador, 1L)
+  # Heredado del titular: no hay aviso.
+  expect_length(monitoreo_territorial_asignacion_planificada_desde(.tap_audit, .tap_asig(), titular_de = c(M3 = "M1"))$avisos, 0L)
+})

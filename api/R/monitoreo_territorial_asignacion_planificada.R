@@ -82,8 +82,12 @@
 .mtap_agregar <- function(suyas) {
   kobo <- as.integer(sum(vapply(suyas, `[[`, 0L, "efectivas_kobo")))
   intentos <- .mtap_suma(suyas, "intentos_declarados")
+  # ADR 0149 §5: las UMP de un encuestador son sus rutas asignadas (titulares). Un reemplazo asignado no es otra
+  # ruta: sustituye a su titular. Se cuenta aparte para no inflar la carga.
+  es_rem <- vapply(suyas, function(u) identical(u$role, "reemplazo"), logical(1))
   list(
-    ump = length(suyas),
+    ump = as.integer(sum(!es_rem)),
+    reemplazos_asignados = as.integer(sum(es_rem)),
     con_respuestas = as.integer(sum(vapply(suyas, function(u) u$respuestas > 0L, logical(1)))),
     efectivas_kobo = kobo,
     efectivas_coordinacion = .mtap_suma(suyas, "efectivas_coordinacion"),
@@ -129,7 +133,7 @@
 #' @return lista del contrato `asignacion-planificada`.
 #' @keywords internal
 monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, anulado = NULL, phase = "field",
-                                                             estados = NULL, regiones = NULL) {
+                                                             estados = NULL, regiones = NULL, titular_de = NULL) {
   est <- .mtap_estado(asig)
   code_format <- .monitoreo_scalar((asig %||% list())$code_format, "PXXX")
   base <- list(ok = TRUE, estado = est$estado, motivo = est$motivo, phase = phase, code_format = code_format)
@@ -247,12 +251,16 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
     )
   })
 
+  avisos <- .mtap_avisos_reemplazo(por_ump, asig$asignacion, titular_de)
   lecturas <- vapply(por_ump, `[[`, "", "lectura")
   por_encuestador <- .mtap_por_encuestador(por_ump)
   asignadas_ids <- vapply(asig$asignacion, function(a) .monitoreo_scalar(a$id_manzana, ""), "")
   c(base, list(
     resumen = list(
       asignadas = length(por_ump),
+      # ADR 0149 §5: rutas asignadas (titulares); la suma de `ump` por encuestador da este número.
+      rutas_asignadas = as.integer(sum(vapply(por_ump, function(u) !identical(u$role, "reemplazo"), logical(1)))),
+      reemplazo_otro_encuestador = length(avisos),
       con_respuestas = as.integer(sum(lecturas != "sin_respuestas")),
       coinciden = as.integer(sum(lecturas == "coincide")),
       coinciden_con_otros = as.integer(sum(lecturas == "coincide_con_otros")),
@@ -275,6 +283,7 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
       supervision_no_aprobadas = .mtap_suma(por_ump, "supervision_no_aprobadas")
     ),
     por_ump = por_ump,
+    avisos = avisos,
     por_encuestador = por_encuestador,
     por_region = .mtap_por_region(por_ump)
   ))
@@ -321,7 +330,41 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
   # C7: el Estado declarado por campo, también de Material y de solo lectura.
   estados <- tryCatch(collection_territorial_estado_get(sid), error = function(e) NULL)
   monitoreo_territorial_asignacion_planificada_desde(auditoria, asig, anulado = anulado, phase = phase, estados = estados,
-                                                     regiones = .mtap_regiones(s, asig$fase))
+                                                     regiones = .mtap_regiones(s, asig$fase), titular_de = .mtap_titular_de(s, asig$fase))
+}
+
+# ADR 0149 §5: un reemplazo con un encuestador asignado distinto al de su titular se avisa (la manzana es la ficha
+# de un solo encuestador). Se cruza por `titular_id_manzana` de la foto, nunca por posición. Un reemplazo cuya
+# titular no está en la asignación no se compara y tampoco se calla: queda en `sin_titular_asignada`.
+.mtap_avisos_reemplazo <- function(por_ump, asignacion, titular_de) {
+  if (!length(titular_de)) return(list())
+  plan_de <- stats::setNames(vapply(asignacion, function(a) .monitoreo_scalar(a$codigo, ""), ""),
+                             vapply(asignacion, function(a) .monitoreo_scalar(a$id_manzana, ""), ""))
+  origen_de <- stats::setNames(vapply(asignacion, function(a) .monitoreo_scalar(a$origen, "explicita"), ""), names(plan_de))
+  out <- list()
+  for (u in por_ump) {
+    if (!identical(u$role, "reemplazo") || !identical(unname(origen_de[u$id_manzana]), "explicita")) next
+    tit <- unname(titular_de[u$id_manzana]) %||% NA_character_
+    if (is.na(tit) || !nzchar(tit)) next
+    plan_t <- unname(plan_de[tit])
+    if (length(plan_t) != 1L || is.na(plan_t) || !nzchar(plan_t) || identical(toupper(plan_t), toupper(u$codigo_planificado))) next
+    out[[length(out) + 1L]] <- list(
+      level = "warn", code = "W_MONITOREO_REEMPLAZO_OTRO_ENCUESTADOR",
+      message = sprintf("El reemplazo %s está asignado a %s y su titular %s a %s: la manzana es la ficha de un solo encuestador.",
+                        u$id_manzana, u$codigo_planificado, tit, plan_t),
+      id_manzana = u$id_manzana, titular_id_manzana = tit, codigo_reemplazo = u$codigo_planificado, codigo_titular = plan_t)
+  }
+  out
+}
+
+# Titular de cada reemplazo de la foto enviada (id_manzana del reemplazo -> titular_id_manzana).
+.mtap_titular_de <- function(s, fase) {
+  envio <- tryCatch(.mcamp_territorial_envio(s, fase), error = function(e) NULL)
+  if (is.null(envio)) return(character(0))
+  filas <- .hojas_ruta_envio_rows((envio[["sample"]] %||% list())[["replacement_blocks"]])
+  if (!length(filas)) return(character(0))
+  stats::setNames(vapply(filas, function(b) .hojas_ruta_envio_chr(b[["titular_id_manzana"]]), ""),
+                  vapply(filas, function(b) .hojas_ruta_envio_chr(b[["id_manzana"]]), ""))
 }
 
 # La región de cada UMP de la muestra enviada, leída de la foto de Material.

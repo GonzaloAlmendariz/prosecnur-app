@@ -213,8 +213,32 @@
     incomplete_blocks = incomplete_blocks,
     review_cases = review_cases,
     review_cases_total = as.integer(total),
-    route_sheet_review_cases = route_sheet_review_cases %||% list()
+    route_sheet_review_cases = route_sheet_review_cases %||% list(),
+    # ADR 0149 §4: UMP con casos en la titular y en su reemplazo que esperan la decisión de coordinación.
+    ump_consultas_manzana = .monitoreo_territorial_consultas_manzana(block_progress, phase = phase)
   )
+}
+
+#' Las consultas pendientes de casos en ambas manzanas, una por UMP, desde las filas por UMP en uso. Pura.
+#' @keywords internal
+.monitoreo_territorial_consultas_manzana <- function(block_progress = list(), phase = "") {
+  out <- list()
+  for (row in block_progress %||% list()) {
+    q <- row$consulta_manzanas
+    if (!is.list(q) || !identical(.monitoreo_scalar(q$estado, ""), "pendiente")) next
+    out[[length(out) + 1L]] <- list(
+      id = paste("ump", "casos_en_ambas_manzanas", .monitoreo_scalar(row$ump_id, ""), sep = ":"),
+      type = "ump", reason = "casos_en_ambas_manzanas", action = "decidir_manzana",
+      phase = .monitoreo_scalar(phase, ""),
+      ump_id = .monitoreo_scalar(row$ump_id, ""), ump = .monitoreo_scalar(row$ump, ""),
+      district = .monitoreo_scalar(row$distrito, ""), ubigeo = .monitoreo_scalar(row$ubigeo, ""),
+      manzana_en_uso = .monitoreo_scalar(row$manzana_en_uso, ""), en_uso_tipo = .monitoreo_scalar(row$en_uso_tipo, ""),
+      manzana_fuera_de_uso = .monitoreo_scalar(q$manzana_fuera_de_uso, ""),
+      casos_en_uso = .monitoreo_int(row$validas_en_uso, 0L), casos_fuera_de_uso = .monitoreo_int(q$casos_fuera_de_uso, 0L),
+      opciones = q$opciones %||% list()
+    )
+  }
+  out
 }
 
 # -----------------------------------------------------------------------------

@@ -10821,7 +10821,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
     as.integer(sum(vapply(items, function(item) .monitoreo_int(item[[field]], 0L), integer(1)), na.rm = TRUE))
   }
   group_key_for_block <- function(item) {
-    key <- trimws(.monitoreo_scalar(item$ump %||% item$titular_hoja_num, ""))
+    key <- monitoreo_territorial_ump_clave(item) # ADR 0149 §1: el reemplazo va con su titular por titular_id_manzana
     if (!nzchar(key)) key <- trimws(.monitoreo_scalar(item$titular_id_manzana %||% item$id_manzana, ""))
     if (!nzchar(key)) key <- "sin_ump"
     key
@@ -10846,10 +10846,10 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
     items <- grouped_blocks[[key]]
     ranks <- vapply(items, function(item) status_rank(item$status), integer(1))
     validas_values <- vapply(items, function(item) .monitoreo_int(item$validas, 0L), integer(1))
-    selected_idx <- order(ranks, validas_values, decreasing = TRUE)[[1]]
+    selected_idx <- monitoreo_territorial_ump_en_uso_indice(items, key, context) # ADR 0149 §2: lo declarado manda, si no la regla explícita
     selected <- items[[selected_idx]]
     list(
-      ump = key,
+      ump = monitoreo_territorial_ump_rotulo(items, key), ump_id = key,
       status = .monitoreo_scalar(selected$status, "not_configured"),
       selected_id_manzana = .monitoreo_scalar(selected$id_manzana, ""),
       selected_tipo_manzana = .monitoreo_scalar(selected$tipo_manzana, "titular"),
@@ -10857,7 +10857,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       block_count = as.integer(length(items)),
       replacement_count = as.integer(sum(vapply(items, function(item) identical(.monitoreo_scalar(item$tipo_manzana, ""), "reemplazo"), logical(1)), na.rm = TRUE)),
       target = as.integer(max(vapply(items, function(item) .monitoreo_int(item$target, 0L), integer(1)), na.rm = TRUE)),
-      validas = as.integer(max(vapply(items, function(item) .monitoreo_int(item$validas, 0L), integer(1)), na.rm = TRUE)),
+      validas = monitoreo_territorial_ump_en_uso_validas(items, selected_idx, key, context),
       missing_total = .monitoreo_int(selected$missing_total, 0L),
       sex_missing_total = .monitoreo_int(selected$sex_missing_total, 0L),
       age_missing_total = .monitoreo_int(selected$age_missing_total, 0L),
@@ -10866,11 +10866,11 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   }))
   group_status_by_key <- stats::setNames(
     vapply(ump_groups, function(item) .monitoreo_scalar(item$status, "not_configured"), character(1)),
-    vapply(ump_groups, function(item) .monitoreo_scalar(item$ump, ""), character(1))
+    vapply(ump_groups, function(item) .monitoreo_scalar(item$ump_id, ""), character(1))
   )
   group_selected_by_key <- stats::setNames(
     vapply(ump_groups, function(item) .monitoreo_scalar(item$selected_id_manzana, ""), character(1)),
-    vapply(ump_groups, function(item) .monitoreo_scalar(item$ump, ""), character(1))
+    vapply(ump_groups, function(item) .monitoreo_scalar(item$ump_id, ""), character(1))
   )
   if (length(blocks_out)) {
     blocks_out <- lapply(blocks_out, function(item) {
@@ -10878,7 +10878,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       group_status <- if (key %in% names(group_status_by_key)) unname(group_status_by_key[[key]]) else .monitoreo_scalar(item$status, "not_configured")
       selected_id <- if (key %in% names(group_selected_by_key)) unname(group_selected_by_key[[key]]) else ""
       item$operational_group_status <- group_status
-      item$operational_group_selected <- identical(.monitoreo_scalar(item$id_manzana, ""), selected_id)
+      item <- monitoreo_territorial_ump_marcar_bloque(item, selected_id, context) # manzana en uso y reservada (ADR 0149)
       item
     })
   }
@@ -11372,7 +11372,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   deficit_cells <- list()
   for (block in blocks) {
     id <- block_id(block)
-    if (!nzchar(id)) next
+    if (!nzchar(id) || !monitoreo_territorial_manzana_mide_deficit(block)) next # ADR 0149 §7: déficit sólo en la manzana en uso
     status <- .monitoreo_safe_name(block_scalar(block, "status"))
     missing_total <- block_int(block, "missing_total", 0L)
     if (!nzchar(block_own_latest_activity(block))) next
@@ -11478,7 +11478,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   surplus_rows <- list()
   for (block in blocks) {
     id <- block_id(block)
-    if (!nzchar(id)) next
+    if (!nzchar(id) || !monitoreo_territorial_manzana_origen_subsanacion(block)) next # ADR 0149 §7: origen en uso o reservado
     variants <- block_variants(id)
     idx <- which(valid_block_id %in% variants)
     if (!length(idx)) next
@@ -11495,7 +11495,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
         age_group = valid_age[[j]],
         source_block_id = id,
         source_ump = block_unit_label(block),
-        source_manzana = block_scalar(block, "manzana"),
+        source_manzana = block_scalar(block, "manzana"), source_reservada = isTRUE(block$manzana_reservada),
         source_responsible = valid_responsible[[j]] %||% block_responsible(block),
         source_lat = block_coords(block)[["lat"]] %||% NA_real_,
         source_lon = block_coords(block)[["lon"]] %||% NA_real_,
@@ -13208,7 +13208,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   age <- .monitoreo_territorial_parse_age_values(age_raw)
   audit_summary <- data.frame(
     response_id = response_identity$id,
-    nearest_block_id = trimws(as.character(ump_raw)),
+    nearest_block_id = ifelse(is.na(ump_raw), "", trimws(as.character(ump_raw))),
     distrito = response_distrito,
     ubigeo = response_ubigeo,
     submitted_by = submitted_by,
@@ -13238,7 +13238,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
     sex = sex,
     stringsAsFactors = FALSE
   )
-  audit_summary$nearest_block_id[is.na(audit_summary$nearest_block_id)] <- ""
+  audit_summary <- monitoreo_territorial_validas_aplicar(audit_summary, data, tcfg, context) # la misma máscara que el avance (Z23 a)
   annulment_phase <- .monitoreo_scalar(context$phase, tcfg$active_route_phase)
   annulled_mask <- .monitoreo_territorial_production_annulment_mask(audit_summary, tcfg, annulment_phase)
   audit_summary$production_annulled <- annulled_mask
@@ -13265,7 +13265,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       brecha = if (is.finite(meta)) as.integer(max(0, meta - valids)) else NA_integer_
     )
   })
-  block_progress <- .monitoreo_territorial_block_progress(blocks, audit_summary, block_key_col = "advance_block_id")
+  block_progress <- monitoreo_territorial_ump_en_uso_filas(.monitoreo_territorial_block_progress(blocks, audit_summary, block_key_col = "advance_block_id"), operational_blocks, audit_summary, context) # ADR 0149: una fila por UMP en uso
   map_block_progress <- .monitoreo_territorial_block_progress(operational_blocks, audit_summary, block_key_col = "advance_block_id")
   responsible_summary <- .monitoreo_territorial_responsible_summary(data, tcfg, kobo_schema, audit = NULL)
   ump_declared_summary <- .monitoreo_territorial_declared_ump_summary(
@@ -14254,7 +14254,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   district_ok <- nzchar(ubigeo)
   duration_review <- duration_status %in% c("muy_corta", "corta")
   age_review <- is.finite(age) & age > tcfg$high_age_review
-  underage <- is.finite(age) & age < 18
+  underage <- monitoreo_territorial_validas_menor(age, context) # con filtro de edad declarado manda el filtro (ADR 0147, precisiones)
   source_validity <- .monitoreo_territorial_source_validity(data, tcfg, kobo_schema)
   effective_mask <- .monitoreo_territorial_effective_mask(data, tcfg, consent_yes)
   response_id <- response_identity$id
@@ -14410,7 +14410,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     issues = issues_text,
     stringsAsFactors = FALSE
   )
-  audit_all <- monitoreo_territorial_filtro_edad_aplicar(audit, context) # ADR 0147 §10, monitoreo_territorial_filtro_edad.R
+  audit_all <- monitoreo_territorial_validas_aplicar(audit, data, tcfg, context) # máscara única de válidas (monitoreo_territorial_mascara_validas.R, Z23)
   annulment_phase <- .monitoreo_scalar(context$phase, tcfg$active_route_phase)
   annulled_mask <- .monitoreo_territorial_production_annulment_mask(audit_all, tcfg, annulment_phase)
   audit_all$production_annulled <- annulled_mask
@@ -14526,7 +14526,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     )
   })
 
-  block_progress <- advance$block_progress %||% .monitoreo_territorial_block_progress(blocks, audit, status_col = "advance_status", block_key_col = "advance_block_id")
+  block_progress <- (advance <- monitoreo_territorial_ump_en_uso_avance(advance, blocks, operational_blocks, audit, context))$block_progress # ADR 0149: una fila por UMP en uso
   map_block_progress <- if (report_scope %in% c("full", "validation_summary", "prewarm_base")) {
     .monitoreo_territorial_block_progress(operational_blocks, audit, status_col = "advance_status", block_key_col = "advance_block_id")
   } else {
@@ -14861,7 +14861,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     out$internal_queries$lagging_districts <- utils::head(out$internal_queries$lagging_districts %||% list(), 80L)
     out$internal_queries$review_cases <- utils::head(out$internal_queries$review_cases %||% list(), 5000L)
   }
-  out
+  monitoreo_territorial_cabecera_cuotas_publicar(out) # cabecera con envío por cuotas (monitoreo_territorial_cabecera_cuotas.R, Z23 b)
 }
 
 monitoreo_territorial_scope_report <- function(report, report_scope = "full") {
