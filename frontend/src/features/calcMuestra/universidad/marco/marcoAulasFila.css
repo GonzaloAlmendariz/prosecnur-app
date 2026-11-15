@@ -1,0 +1,113 @@
+/* =============================================================================
+   Marco, Cursos-horario (5.14): fila de tres paneles (tamaño, capacidad y
+   grupos de tamaño), como la maqueta. Tres columnas iguales en toda la matriz
+   de escritorio; el marco de los tres sale de la fila y no de su contenido
+   (C2). Solo tokens --pulso-* y --cmv2-*.
+   ============================================================================= */
+
+.cmv2-marco-aulas-fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cmv2-space-3);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.cmv2-marco-aulas-fila > .cmv2-marco-aulas-fila-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  container-type: inline-size;
+}
+
+.cmv2-marco-aulas-fila-panel > .pulso-panel-header,
+.cmv2-marco-aulas-fila-panel > .pulso-panel-hint {
+  margin: 0;
+}
+
+/* Histograma en un tercio de fila: un rótulo cada dos columnas, como el eje de
+ * la maqueta. El rango completo de cada columna sigue en su `title`. */
+.cmv2-marco-aulas-fila .cmv2-marco-histo-bin:nth-child(even) > span {
+  visibility: hidden;
+}
+
+/* Capacidad: las cuatro lecturas en dos columnas, sin una huérfana. */
+.cmv2-marco-aulas-fila .cmv2-dashboard-insights {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (max-width: 300px) {
+  .cmv2-marco-aulas-fila .cmv2-dashboard-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Grupos de tamaño: el editor ya vive dentro de un panel, sin caja propia. */
+.cmv2-marco-aulas-fila .cmv2-ch-grupos {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Cada grupo en dos líneas: rótulo, barra, cifra y quitar arriba; el rango
+ * debajo. La cifra va a la derecha de la barra, nunca dentro. */
+.cmv2-ch-grupos[data-conteo] .cmv2-ch-grupos-row {
+  display: grid;
+  grid-template-columns: minmax(42px, auto) minmax(0, 1fr) minmax(3ch, auto) auto;
+  grid-template-areas:
+    "tag barra n quitar"
+    ". rango rango rango";
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* Con el switch apagado no hay rango ni quitar: una sola línea. */
+.cmv2-ch-grupos[data-conteo]:not([data-editable]) .cmv2-ch-grupos-row {
+  grid-template-areas: "tag barra n quitar";
+}
+
+.cmv2-ch-grupos[data-conteo] .cmv2-ch-grupos-tag { grid-area: tag; }
+.cmv2-ch-grupos[data-conteo] .cmv2-ch-grupos-barra { grid-area: barra; }
+.cmv2-ch-grupos[data-conteo] .cmv2-ch-grupos-n { grid-area: n; }
+.cmv2-ch-grupos[data-conteo] .cmv2-ch-grupos-quitar { grid-area: quitar; margin-left: 0; }
+
+.cmv2-ch-grupos[data-conteo] .pulso-field-row.cmv2-ch-grupos-rango {
+  grid-area: rango;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.cmv2-ch-grupos-barra {
+  display: block;
+  height: 14px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--cmv2-surface-tint);
+}
+
+.cmv2-ch-grupos-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cmv2-accent);
+}
+
+.cmv2-ch-grupos-n {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cmv2-ch-grupos-base {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}

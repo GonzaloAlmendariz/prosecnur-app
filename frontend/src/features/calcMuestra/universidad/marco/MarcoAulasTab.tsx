@@ -1,9 +1,10 @@
 /**
  * Pestaña "Cursos-horario" de Marco. Un solo bloque narrativo encabeza la
  * lectura: KPIs con procedencia del motor + embudo medido del proyecto. Debajo,
- * el histograma de tamaños se dibuja SOBRE los grupos que el usuario define
- * (grupos_tamano, persistidos en workspace.aulas_config), y la composición por
- * sexo por curso-horario con selector de facultad, orden y scroll.
+ * en el orden de la maqueta (5.14): una fila de tres paneles (el histograma de
+ * tamaños dibujado SOBRE los grupos que el usuario define, la capacidad del
+ * marco y los grupos de tamaño con su editor y su barra por grupo), la
+ * composición por sexo por curso-horario y, al final, las particularidades.
  */
 import { useMemo } from "react";
 import { Grid3X3 } from "lucide-react";
@@ -22,13 +23,13 @@ import { normalizeUniversityAulasConfig } from "../shared/study";
 import { CifraFila, CifraMotor, FlujoVertical } from "../ui";
 import { embudoEtapas } from "./embudoEtapas";
 import {
-  ClassroomPlotCard,
   countDistinctByKeys,
   sumRowsByKeys,
 } from "./marcoCharts";
 import {
   MarcoAulasCapacidad,
   MarcoAulasHistograma,
+  marcoConteoGruposTamano,
   marcoFrameRows,
 } from "./marcoCards";
 import { CursosHorarioSexo } from "./CursosHorarioSexo";
@@ -37,6 +38,7 @@ import { ParticularidadesPanel } from "./ParticularidadesPanel";
 import { normalizeParticularidadesDecisiones } from "./particularidadesModel";
 import "../../didactica/didactica.css";
 import "./marco.css";
+import "./marcoAulasFila.css";
 import { Panel } from "../../../../components/Panel";
 
 const WEIGHTED_KEYS = ["eligible_n", "elegibles", "n_elegibles", "students_n", "matriculados", "total"];
@@ -66,6 +68,10 @@ export function MarcoAulasTab({
   const particularidades = useMemo(
     () => normalizeCalcMuestraAulasParticularidades(frame?.particularidades ?? null),
     [frame?.particularidades],
+  );
+  const conteoGrupos = useMemo(
+    () => marcoConteoGruposTamano(frame, workspace, config.grupos_tamano ?? []),
+    [frame, workspace, config.grupos_tamano],
   );
   const particularidadesDecisiones = useMemo(
     () => normalizeParticularidadesDecisiones(config.particularidades_decisiones),
@@ -178,31 +184,44 @@ export function MarcoAulasTab({
         )}
       </Panel>
 
-      <MarcoAulasCapacidad frame={frame} workspace={workspace} />
+      {/* Tres paneles de un mismo rol en una fila: mismo marco (C2), y el
+          vacío de los más cortos es capacidad interior de su panel (C3). */}
+      <div
+        className="cmv2-marco-aulas-fila"
+        data-qa-geometry-group="calc-muestra/marco-aulas-fila"
+        data-qa-geometry-contract="equal"
+      >
+        <Panel
+          className="cmv2-marco-aulas-fila-panel"
+          title="Tamaño de los cursos-horario"
+          hint={conteoGrupos.total > 0
+            ? `Elegibles por curso-horario, sobre ${fmtInt(conteoGrupos.total)} ${conteoGrupos.total === 1 ? "curso-horario detectado" : "cursos-horario detectados"}`
+            : undefined}
+          data-qa-geometry-member
+        >
+          <MarcoAulasHistograma frame={frame} workspace={workspace} minElegibles={minElegibles} />
+        </Panel>
+        <Panel className="cmv2-marco-aulas-fila-panel" title="Capacidad del marco" data-qa-geometry-member>
+          <MarcoAulasCapacidad frame={frame} workspace={workspace} />
+        </Panel>
+        <Panel className="cmv2-marco-aulas-fila-panel" title="Grupos de tamaño" data-qa-geometry-member>
+          <GruposTamanoEditor
+            groups={config.grupos_tamano ?? []}
+            enabled={config.usar_grupos_tamano}
+            onGroupsChange={setSizeGroups}
+            onEnabledChange={setUseSizeGroups}
+            conteo={conteoGrupos.total > 0 ? conteoGrupos : undefined}
+          />
+        </Panel>
+      </div>
+
+      <CursosHorarioSexo frame={frame} workspace={workspace} />
 
       <ParticularidadesPanel
         particularidades={particularidades}
         decisiones={particularidadesDecisiones}
         onDecisiones={(next) => updateConfig({ particularidades_decisiones: next })}
       />
-
-      <div className="cmv2-dashboard-chart-grid" data-qa-geometry-group="calc-muestra/marco-aulas-graficos" data-qa-geometry-contract="intrinsic">
-        <ClassroomPlotCard
-          title="Tamaño de los cursos-horario"
-          subtitle={`elegibles por curso-horario, con bandas ${(config.grupos_tamano ?? []).map((g) => g.id).join("-") || "G1-G4"} y mínimo operativo`}
-          wide
-        >
-          <GruposTamanoEditor
-            groups={config.grupos_tamano ?? []}
-            enabled={config.usar_grupos_tamano}
-            onGroupsChange={setSizeGroups}
-            onEnabledChange={setUseSizeGroups}
-          />
-          <MarcoAulasHistograma frame={frame} workspace={workspace} minElegibles={minElegibles} />
-        </ClassroomPlotCard>
-      </div>
-
-      <CursosHorarioSexo frame={frame} workspace={workspace} />
     </div>
   );
 }

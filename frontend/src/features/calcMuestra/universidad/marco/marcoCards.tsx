@@ -512,11 +512,46 @@ function marcoSizeGroupMax(raw: unknown) {
   return Number.isFinite(max) && max > 0 ? max : Number.POSITIVE_INFINITY;
 }
 
-function marcoSizeGroupForValue(value: number, groups: CalcMuestraWorkspaceAulasConfig["grupos_tamano"]) {
+export function marcoSizeGroupForValue(value: number, groups: CalcMuestraWorkspaceAulasConfig["grupos_tamano"]) {
   const group = (groups ?? []).find((item) =>
     value >= safeNumber(item.min, 0) && value <= marcoSizeGroupMax(item.max),
   );
   return group?.id ?? "";
+}
+
+export type ConteoGruposTamano = {
+  /** Cursos-horario por id de grupo; un grupo sin casos vale 0. */
+  porGrupo: Record<string, number>;
+  /** Cursos-horario con tamaño leído (elegibles > 0). Es la base del conteo. */
+  total: number;
+  /** Los que no caen en ningún grupo (por ejemplo, bajo el primer rango). */
+  fuera: number;
+};
+
+/**
+ * Cursos-horario de `aula_frame` por grupo de tamaño, con la misma base que el
+ * histograma (todas las filas detectadas con elegibles > 0) y la misma regla de
+ * pertenencia (`marcoSizeGroupForValue`): la barra de un grupo suma los bins de
+ * su banda.
+ */
+export function marcoConteoGruposTamano(
+  frame: MarcoFrame,
+  workspace: CalcMuestraWorkspace,
+  groups: CalcMuestraWorkspaceAulasConfig["grupos_tamano"],
+): ConteoGruposTamano {
+  const { classroomRowsRaw } = marcoFrameRows(frame, workspace);
+  const porGrupo: Record<string, number> = Object.fromEntries((groups ?? []).map((group) => [group.id, 0]));
+  let total = 0;
+  let fuera = 0;
+  for (const row of classroomRowsRaw) {
+    const size = classroomRowNumber(row, WEIGHTED_KEYS);
+    if (!Number.isFinite(size) || size <= 0) continue;
+    total += 1;
+    const id = marcoSizeGroupForValue(size, groups);
+    if (id) porGrupo[id] = (porGrupo[id] ?? 0) + 1;
+    else fuera += 1;
+  }
+  return { porGrupo, total, fuera };
 }
 
 /** Proyectos antiguos pueden conservar descripciones con “aula(s)”. La capa
