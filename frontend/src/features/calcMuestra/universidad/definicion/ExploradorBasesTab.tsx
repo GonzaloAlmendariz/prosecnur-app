@@ -39,6 +39,8 @@ import {
   type ExploradorBaseResumen,
 } from "../../../../api/calcMuestraExploradorBase";
 import { EmptyState, LoadingBlock } from "../../../../components/States";
+import { Panel } from "../../../../components/Panel";
+import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { fmtDec, fmtInt, fmtPct, rowsFrom } from "../../sharedCore";
 import { distribucionDe, inventarioVariables } from "./exploradorBasesModel";
 import { nombreDeColumna } from "./exploradorBasesNombres";
@@ -62,6 +64,34 @@ type ColumnaVista = {
   /** Traduce los valores; sólo las derivadas del marco lo necesitan. */
   traduceValores: boolean;
 };
+
+/* "Columnas de la base" (5.10): la cobertura se mide contra el total de la
+   propia columna, no contra las filas. Contando personas, `conDato` habla de
+   estudiantes, y dividir entre matrículas daba 20 % a columnas completas. */
+const coberturaDe = (col: ColumnaVista) => col.conDato / Math.max(1, col.conDato + col.sinDato);
+
+const columnasIndice: readonly PulsoTableColumna<ColumnaVista>[] = [
+  { id: "columna", encabezado: "Columna", ancho: 150, celda: (col) => col.titulo, valor: (col) => col.titulo },
+  {
+    id: "con-dato",
+    encabezado: "Con dato",
+    ancho: 76,
+    tipo: "cifra",
+    celda: (col) => {
+      const share = coberturaDe(col);
+      return <span className={share < 0.995 ? "cmv2-expb-parcial" : undefined}>{fmtPct(share)}</span>;
+    },
+    valor: (col) => coberturaDe(col),
+  },
+  {
+    id: "distintos",
+    encabezado: "Distintos",
+    ancho: 72,
+    tipo: "cifra",
+    celda: (col) => (col.tipo === "numerica" ? "núm." : fmtInt(col.distintos)),
+    valor: (col) => (col.tipo === "numerica" ? -1 : col.distintos),
+  },
+];
 
 function Histograma({ resumen }: { resumen: ExploradorBaseResumen }) {
   const alto = Math.max(...resumen.bins.map((bin) => bin.n), 1);
@@ -306,6 +336,7 @@ export function ExploradorBasesTab({
   const acotada = filtros.length > 0 && filas !== filasBase;
   const unidadDisponible = fuente?.tipo === "archivo" && (perfil?.unidadDisponible ?? false);
   const marcoConstruido = Boolean(aulasState?.frame);
+  const rotuloReconstruir = reconstruyendo ? "Calculando" : "Calcular población y cursos-horario elegibles";
 
   if (!fuentes.length) {
     return (
@@ -355,7 +386,7 @@ export function ExploradorBasesTab({
         </div>
 
         {unidadDisponible ? (
-          <div className="cmv2-expb-unidad" role="group" aria-label="Qué se cuenta">
+          <div className="cmv2-expb-unidad" role="group" aria-label="Unidad de conteo">
             {([
               { id: "filas" as const, label: "Filas" },
               { id: "estudiantes" as const, label: "Estudiantes" },
@@ -509,7 +540,7 @@ export function ExploradorBasesTab({
           />
         </div>
       ) : cargando && !columnas.length ? (
-        <LoadingBlock label="Leyendo la base… La primera lectura de una base grande tarda unos segundos." />
+        <LoadingBlock label="Leyendo la base. La primera lectura de una base grande tarda unos segundos." />
       ) : !columnas.length ? (
         <div className="cmv2-expb-vacio-marco">
           {/* Un cruce puede quedarse sin filas, y decir «esta base no trae
@@ -533,62 +564,18 @@ export function ExploradorBasesTab({
                 disabled={!puedeReconstruir || reconstruyendo}
                 onClick={onReconstruir}
               >
-                {reconstruyendo ? "Calculando…" : "Calcular población y cursos-horario elegibles"}
+                {rotuloReconstruir}
               </button>
             ) : undefined}
           />
         </div>
       ) : (
         <div className="cmv2-expb-cuerpo">
-          <aside className="cmv2-expb-indice" aria-label="Columnas de la base">
-            <label className="cmv2-expb-buscador">
-              <Search size={14} aria-hidden="true" />
-              <input
-                type="search"
-                value={busqueda}
-                placeholder={`Buscar entre ${fmtInt(columnas.length)} columnas`}
-                onChange={(event) => setBusqueda(event.target.value)}
-              />
-            </label>
-            <div className="cmv2-expb-scroll">
-              <ul className="cmv2-expb-plana">
-                {visibles.map((col) => {
-                  // La cobertura se mide contra el total de la propia columna,
-                  // no contra las filas: contando personas, `conDato` habla de
-                  // estudiantes y dividir entre matrículas daba 20% a columnas
-                  // que están completas.
-                  const share = col.conDato / Math.max(1, col.conDato + col.sinDato);
-                  return (
-                    <li key={col.columna}>
-                      <button
-                        type="button"
-                        data-activa={activa?.columna === col.columna || undefined}
-                        onClick={() => { setVariable(col.columna); setColaAbierta(false); }}
-                        title={`${col.titulo}, ${fmtPct(share)} con dato`}
-                      >
-                        <span className="cmv2-expb-var">{col.titulo}</span>
-                        {share < 0.995 ? (
-                          <span className="cmv2-expb-parcial" title="Filas con dato">{fmtPct(share)}</span>
-                        ) : null}
-                        <span className="cmv2-expb-meta">
-                          {col.tipo === "numerica" ? "núm." : fmtInt(col.distintos)}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-                {!visibles.length ? (
-                  <li className="cmv2-expb-sin-match">Ninguna columna coincide con "{busqueda}".</li>
-                ) : null}
-              </ul>
-            </div>
-          </aside>
-
           <div className="cmv2-expb-lectura">
             {!activa ? (
               <EmptyState
                 icon={<Search size={20} aria-hidden="true" />}
-                title="Elige una columna en el índice"
+                title="Elige una columna de la tabla"
                 hint="Cada una se describe con su distribución."
               />
             ) : (
@@ -726,8 +713,50 @@ export function ExploradorBasesTab({
               </article>
             )}
           </div>
+          <Panel
+            className="cmv2-expb-indice"
+            aria-labelledby="cmv2-expb-indice-titulo"
+            title={<span id="cmv2-expb-indice-titulo">Columnas de la base</span>}
+            actions={<span className="cmv2-expb-indice-cnt">{fmtInt(columnas.length)}</span>}
+          >
+            <label className="cmv2-expb-buscador">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                value={busqueda}
+                aria-label={`Buscar entre ${fmtInt(columnas.length)} columnas`}
+                placeholder={`Buscar entre ${fmtInt(columnas.length)} columnas`}
+                onChange={(event) => setBusqueda(event.target.value)}
+              />
+            </label>
+            <div className="cmv2-expb-scroll">
+              <PulsoTable
+                columnas={columnasIndice}
+                filas={visibles}
+                idDeFila={(col) => col.columna}
+                ariaLabel="Columnas de la base"
+                densidad="compacta"
+                seleccionada={activa?.columna ?? null}
+                onSeleccionar={(id) => { setVariable(id); setColaAbierta(false); }}
+                vacio={<span className="cmv2-expb-sin-match">Ninguna columna coincide con "{busqueda}".</span>}
+              />
+            </div>
+          </Panel>
         </div>
       )}
+
+      {columnas.length && onReconstruir ? (
+        <footer className="cmv2-expb-pie">
+          <button
+            type="button"
+            className="cmv2-expb-reconstruir"
+            disabled={!puedeReconstruir || reconstruyendo}
+            onClick={onReconstruir}
+          >
+            {rotuloReconstruir}
+          </button>
+        </footer>
+      ) : null}
     </section>
   );
 }

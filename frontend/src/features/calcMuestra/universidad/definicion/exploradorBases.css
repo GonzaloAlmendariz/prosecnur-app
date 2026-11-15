@@ -366,28 +366,35 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
-/* --- cuerpo: índice + lectura --------------------------------------------- */
+/* --- cuerpo: lectura + columnas de la base (oleada 3b, 5.10) --------------
+   La tarjeta de la variable ocupa dos tercios a la izquierda; "Columnas de la
+   base" es una tabla a la derecha, con su buscador. */
 
 .cmv2-expb-cuerpo {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(310px, 1fr);
   gap: 16px;
   min-height: 0;
   flex: 1;
 }
 @media (max-width: 1000px) {
-  .cmv2-expb-cuerpo { grid-template-columns: 216px minmax(0, 1fr); gap: 12px; }
+  .cmv2-expb-cuerpo { grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr); gap: 12px; }
 }
 @media (max-width: 820px) {
   .cmv2-expb-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .cmv2-expb-nota { text-align: left; }
 }
 
-.cmv2-expb-indice {
+.pulso-panel.cmv2-expb-indice {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+}
+.cmv2-expb-indice-cnt {
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-muted);
 }
 
 .cmv2-expb-buscador {
@@ -429,73 +436,13 @@
   padding-right: 4px;
 }
 
-/* G49 · El índice volvió a ser una lista plana.
- *
- * Estaba partido en «tu base» y «derivadas del marco» porque describía
- * `aula_frame`, donde conviven las columnas del Excel con las que el motor
- * calcula. Ahora la fuente es el archivo: todas las columnas son del usuario y
- * un encabezado de grupo separaría lo que nadie pidió separar. */
-.cmv2-expb-plana {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+/* La tabla del kit vive dentro del carril con scroll: el carril es el único
+   dueño del desplazamiento y la cabecera de la tabla se pega a él. */
+.cmv2-expb-scroll .pulso-table-scroll {
+  overflow: visible;
+  border: 0;
 }
 
-/* Una línea por variable: con dos, la mitad del inventario quedaba fuera del
-   viewport y había que buscar con scroll lo que el índice debe dar de un
-   vistazo. */
-.cmv2-expb-plana li button {
-  position: relative;
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px 7px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--motion-dur-fast) var(--motion-ease-out);
-}
-.cmv2-expb-plana li button:hover { background: var(--pulso-surface-2); }
-.cmv2-expb-plana li button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--cmv2-accent) 60%, transparent);
-  outline-offset: -2px;
-}
-.cmv2-expb-plana li button[data-activa] {
-  background: color-mix(in srgb, var(--cmv2-accent) 10%, transparent);
-}
-.cmv2-expb-plana li button[data-activa]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 999px;
-  background: var(--cmv2-accent);
-}
-.cmv2-expb-var {
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.35;
-  color: var(--pulso-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cmv2-expb-plana li button[data-activa] .cmv2-expb-var {
-  font-weight: var(--pulso-weight-semibold);
-}
-.cmv2-expb-meta {
-  font-size: var(--pulso-type-micro-size);
-  color: var(--pulso-text-muted);
-  font-variant-numeric: tabular-nums;
-}
 /*
  * G43 · La cobertura sólo se nombra cuando falta dato.
  *
@@ -858,6 +805,14 @@
 .cmv2-expb-categorias li[data-resto] .cmv2-expb-cat-bar i {
   background: var(--pulso-text-muted);
   opacity: .45;
+}
+
+/* Pie con la acción que sigue a explorar: reconstruye el marco. */
+.cmv2-expb-pie {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--cmv2-border);
 }
 
 /* G48 · El botón de la salida: mismo peso que una acción primaria del módulo,
