@@ -561,7 +561,8 @@ mount_calc_muestra <- function(pr) {
       # anterior al ADR 0146 sin migrar), se escribe ahora, mientras el binding
       # aún dice qué archivo es: si no, el libro dejaría de viajar en el .pulso.
       if (!is.list(s$calc_muestra_estudios_anteriores) &&
-          is.list(s$calc_muestra_referencia_asistencia)) {
+          is.list(s$calc_muestra_referencia_asistencia) &&
+          length(s$calc_muestra_referencia_asistencia) > 0L) {
         calc_muestra_historico_aplicar(sid, calc_muestra_historico_estado(s))
         s <- session_get(sid)
       }

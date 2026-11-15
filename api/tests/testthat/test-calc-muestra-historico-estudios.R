@@ -1272,5 +1272,65 @@ test_that("R7-5/6: aulas aplicadas sin asistentes se publican y marcan la lectur
   expect_identical(b$logrado_origen, "sin_dato")
   expect_true(is.na(b$diferencia_meta))
   expect_true(is.na(b$aulas_sin_observar))
+  # Sin cobertura no se sabe si la lectura está completa (ronda 8).
+  expect_true(is.na(b$lectura_incompleta))
+})
+
+# --- Ronda 8 -------------------------------------------------------------------
+
+test_that("R8-1: sin cobertura, lectura_incompleta es NA y no FALSE", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                       diseno = list(muestra = 200), numerador = 180)
+  e$referencia_asistencia$cobertura <- NULL
+  a <- .hx_resumen(list(e))$estudios[[1]]
+  expect_true(is.na(a$aulas_sin_observar))
+  expect_true(is.na(a$lectura_incompleta))
+  completa <- .hx_con_lectura(.hx_estudio("B", .hx_aulas("DERECHO", 14L, 30, 0.6, 100L)),
+                              diseno = list(muestra = 200), numerador = 180,
+                              cobertura = list(aplicados = 14L, observados = 14L))
+  b <- .hx_resumen(list(completa))$estudios[[1]]
+  expect_identical(b$aulas_sin_observar, 0L)
   expect_false(b$lectura_incompleta)
+})
+
+test_that("R8-2: con el logrado de las cuotas, aulas_sin_observar no aplica", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                       cuotas = list(.hx_cuota("DERECHO", 100, 90)),
+                       cobertura = list(aplicados = 14L, observados = 12L))
+  a <- .hx_resumen(list(e))$estudios[[1]]
+  expect_identical(a$logrado_origen, "cuotas")
+  expect_true(is.na(a$aulas_sin_observar))
+  expect_true(is.na(a$lectura_incompleta))
+  expect_match(a$lectura_bases$aulas_sin_observar, "No aplica", fixed = TRUE)
+})
+
+test_that("R8-4: meta 0 en el diseño con una cuota válida da cuotas_parcial", {
+  e <- .hx_con_lectura(.hx_estudio("A", c(.hx_aulas("DERECHO", 14L, 30, 0.6, 1L),
+                                          .hx_aulas("MEDICINA", 14L, 30, 0.5, 100L))),
+                       diseno = list(muestra = 0), numerador = 999,
+                       cuotas = list(.hx_cuota("DERECHO", 100, 90), .hx_cuota("MEDICINA", 0, 30)))
+  a <- .hx_resumen(list(e))$estudios[[1]]
+  expect_identical(a$meta_origen, "cuotas_parcial")
+  expect_equal(a$meta, 100)
+  expect_equal(a$logrado, 90)
+})
+
+test_that("R8-4: cuotas con logradas NA dejan logrado y cumplimiento en NA sin mezclar con la cadena", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("DERECHO", 14L, 30, 0.6, 1L)),
+                       numerador = 999, cuotas = list(.hx_cuota("DERECHO", 100, NA_real_)))
+  a <- .hx_resumen(list(e))$estudios[[1]]
+  expect_identical(a$meta_origen, "cuotas")
+  expect_true(is.na(a$logrado))
+  expect_identical(a$logrado_origen, "sin_dato")
+  expect_true(is.na(a$cumplimiento))
+})
+
+test_that("R8-4: la misma facultad escrita con eñe, tilde o espacios distintos cuenta una vez", {
+  e <- .hx_con_lectura(.hx_estudio("A", .hx_aulas("ARTE Y DISEÑO", 14L, 30, 0.6, 1L)),
+                       cuotas = list(.hx_cuota("Arte y Diseño", 80, 75, 14L),
+                                     .hx_cuota("  ARTE Y DISENO ", 80, 75, 14L)))
+  pub <- .hx_resumen(list(e))
+  expect_equal(pub$estudios[[1]]$meta, 80)
+  celda <- .hx_celda(pub, .cm_criterios_fac_key("ARTE Y DISEÑO"), "A")
+  expect_equal(celda$meta, 80)
 })

@@ -778,6 +778,16 @@ calc_muestra_historico_fijar_equivalencias_estudio <- function(estado, estudio_i
   aplicados <- .cm_historico_num(cob$aplicados)
   observados <- .cm_historico_num(cob$observados)
   sin_observar <- if (is.finite(aplicados) && is.finite(observados)) as.integer(aplicados - observados) else NA_integer_
+  base_sin_observar <- "Aulas aplicadas sin conteo de asistentes, que no entran en el logrado"
+  # Tres estados: TRUE (faltan aulas), FALSE (están todas) y NA (sin cobertura
+  # no se sabe). Con el logrado de las cuotas no aplica: no sale de las aulas.
+  if (identical(logrado_origen, "cuotas")) {
+    sin_observar <- NA_integer_
+    incompleta <- NA
+    base_sin_observar <- "No aplica: el logrado sale de las cuotas por facultad, no de las aulas aplicadas"
+  } else {
+    incompleta <- if (is.na(sin_observar)) NA else sin_observar > 0L
+  }
   list(
     meta = meta,
     meta_origen = meta_origen,
@@ -789,7 +799,7 @@ calc_muestra_historico_fijar_equivalencias_estudio <- function(estado, estudio_i
     # Aulas aplicadas sin conteo de asistentes: no entran en el logrado de la
     # cadena, así que la lectura queda incompleta.
     aulas_sin_observar = sin_observar,
-    lectura_incompleta = isTRUE(sin_observar > 0L),
+    lectura_incompleta = incompleta,
     lectura_bases = list(
       nivel = "estudio",
       meta = "Muestra que el estudio declara en su diseño; sin ella, la suma de sus cuotas por facultad",
@@ -797,7 +807,7 @@ calc_muestra_historico_fijar_equivalencias_estudio <- function(estado, estudio_i
       diferencia_meta = "Logrado menos meta; negativa es déficit",
       cumplimiento = "Logrado entre meta",
       sobremuestra_planificada = "Sobremuestra que el estudio planificó en su diseño",
-      aulas_sin_observar = "Aulas aplicadas sin conteo de asistentes, que no entran en el logrado"
+      aulas_sin_observar = base_sin_observar
     )
   )
 }

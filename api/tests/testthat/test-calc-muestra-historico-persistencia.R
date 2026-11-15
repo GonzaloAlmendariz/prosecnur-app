@@ -550,3 +550,14 @@ test_that("R7-7: iniciar-estudio con una referencia sin migrar conserva el libro
   expect_identical(lista$estudios[[1]]$nombre, "HSVG 2025")
   expect_identical(lista$estudios[[1]]$archivo$file_id, f$file_id)
 })
+
+test_that("R8-3: iniciar-estudio con una referencia vacia no escribe una lista vacia", {
+  skip_if_not_installed("plumber")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "calc_muestra_referencia_asistencia", list())
+  testthat::local_mocked_bindings(.cm_familia_del_planner = function(s) "estudio_propio")
+  r <- .cmail_fx_call(.hp_router(), sid, "POST", "/api/calc-muestra/iniciar-estudio", .cmail_fx_json(list(variante = "vacio")))
+  expect_identical(r$status, 200L, info = substr(r$raw, 1, 300))
+  expect_null(session_get(sid)$calc_muestra_estudios_anteriores)
+})
