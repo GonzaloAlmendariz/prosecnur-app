@@ -6,6 +6,7 @@ import type {
 } from "../../../../../api/client";
 import { MarcoAulasTab } from "../MarcoAulasTab";
 import { sinCorteEnGuion } from "../../ui/sinCorteEnGuion";
+import { rotuloPasoAula } from "../rotuloPasoAula";
 
 const workspace = {
   version: 2,
@@ -109,6 +110,7 @@ describe("MarcoAulasTab — embudo variable por proyecto", () => {
 
     expect(html).toContain('data-orientacion="adaptive"');
     expect(html).toContain('data-etapas="6"');
-    for (const label of labels) expect(html).toContain(sinCorteEnGuion(label));
+    // Los rótulos guardados se leen con la redacción vigente (sin punto medio).
+    for (const label of labels) expect(html).toContain(sinCorteEnGuion(rotuloPasoAula(label)));
   });
 });

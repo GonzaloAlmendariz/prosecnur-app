@@ -75,10 +75,10 @@ describe("Marco, Cursos-horario (5.14)", () => {
     const editor = html.slice(html.indexOf('class="cmv2-ch-grupos"'));
     expect(editor.match(/class="cmv2-ch-grupos-barra"/g)).toHaveLength(3);
     expect(editor).toMatch(/cmv2-ch-grupos-barra"[^]*?<\/span><span class="cmv2-ch-grupos-n">2/);
-    expect(editor).toContain("6 cursos-horario detectados, 1 fuera de los grupos");
+    expect(editor).toContain("6 cursos-horario con alumnos elegibles, 1 fuera de los grupos");
     expect(editor).toContain("Usar grupos de tamaño");
     expect(editor).toContain("Desde");
-    expect(html).toContain("Elegibles por curso-horario, sobre 6 cursos-horario detectados");
+    expect(html).toContain("Elegibles por curso-horario, sobre 6 cursos-horario con alumnos elegibles");
   });
 
   it("con el switch apagado las barras siguen y el rango no se edita", () => {

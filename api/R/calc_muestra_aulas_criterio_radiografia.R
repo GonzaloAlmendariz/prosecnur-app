@@ -129,17 +129,17 @@
       status = .cm_aulas_scalar(status_by_id$minEligible, "invalido")
     ),
     .cm_criterio_radiografia_gate_entry(
-      "c7", "Composición · prevalencia elegible", "proportion_gate",
+      "c7", "Composición: prevalencia elegible", "proportion_gate",
       rows = rows_by_id$c7 %||% list(),
       status = .cm_aulas_scalar(status_by_id$c7, "sin_senal")
     ),
     .cm_criterio_radiografia_gate_entry(
-      "c8_facultad", "Composición · facultad del curso", "proportion_gate",
+      "c8_facultad", "Composición: facultad del curso", "proportion_gate",
       rows = rows_by_id$c8_facultad %||% list(),
       status = .cm_aulas_scalar(status_by_id$c8_facultad, "sin_senal")
     ),
     .cm_criterio_radiografia_gate_entry(
-      "c8", "Composición · nivel del curso", "proportion_gate",
+      "c8", "Composición: nivel del curso", "proportion_gate",
       rows = rows_by_id$c8 %||% list(),
       status = .cm_aulas_scalar(status_by_id$c8, "sin_senal")
     )

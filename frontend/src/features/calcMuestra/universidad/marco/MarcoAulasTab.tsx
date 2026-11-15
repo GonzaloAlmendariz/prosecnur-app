@@ -22,6 +22,7 @@ import { frameAuditNumber } from "../shared/frame";
 import { normalizeUniversityAulasConfig } from "../shared/study";
 import { CifraFila, CifraMotor, FlujoVertical } from "../ui";
 import { embudoEtapas } from "./embudoEtapas";
+import { rotuloPasoAula } from "./rotuloPasoAula";
 import {
   countDistinctByKeys,
   sumRowsByKeys,
@@ -61,7 +62,9 @@ export function MarcoAulasTab({
   const averageEligible = classroomRows.length ? eligibleTotal / classroomRows.length : Number.NaN;
   const teacherCount = countDistinctByKeys(classroomRows, ["teacher", "docente", "profesor", "contacto"]);
   // Embudo medido del proyecto, con los pasos y el orden que entrega el backend.
-  const embudoAula = embudoAulaDesdeFrame(frame);
+  // Los rótulos van guardados dentro del marco; `rotuloPasoAula` lleva los de
+  // un marco viejo ("Modalidad · Todas", "c8 · …") a la redacción vigente.
+  const embudoAula = embudoAulaDesdeFrame(frame)?.map((paso) => ({ ...paso, label: rotuloPasoAula(paso.label) })) ?? null;
   // Particularidades detectadas (contrato calc_muestra_aulas_particularidades_v1):
   // tolerante a ausencia — marcos viejos sin el campo se comportan como hoy y el
   // panel muestra su estado vacío honesto.
@@ -195,7 +198,9 @@ export function MarcoAulasTab({
           className="cmv2-marco-aulas-fila-panel"
           title="Tamaño de los cursos-horario"
           hint={conteoGrupos.total > 0
-            ? `Elegibles por curso-horario, sobre ${fmtInt(conteoGrupos.total)} ${conteoGrupos.total === 1 ? "curso-horario detectado" : "cursos-horario detectados"}`
+            // La base del histograma son los cursos-horario con al menos un
+            // elegible, no los detectados (5,263 en HSVG2026 frente a 4,343).
+            ? `Elegibles por curso-horario, sobre ${fmtInt(conteoGrupos.total)} ${conteoGrupos.total === 1 ? "curso-horario con alumnos elegibles" : "cursos-horario con alumnos elegibles"}`
             : undefined}
           data-qa-geometry-member
         >

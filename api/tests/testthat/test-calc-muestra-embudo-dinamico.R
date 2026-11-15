@@ -239,6 +239,6 @@ test_that("reglas no accionables no crean pasos que aparentan filtros", {
   )
 
   expect_identical(as.character(frame$perfil$embudo_aula$id), c("total", "minEligible"))
-  expect_false(any(grepl("Sin filtro|Modalidad", frame$perfil$embudo_aula$label)))
+  expect_false(any(grepl("sin filtro|modalidad", frame$perfil$embudo_aula$label, ignore.case = TRUE)))
   expect_identical(utils::tail(frame$perfil$embudo_aula$conteo, 1L), frame$perfil$marco_aulas)
 })

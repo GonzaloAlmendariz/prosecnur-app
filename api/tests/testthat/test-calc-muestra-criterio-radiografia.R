@@ -1126,6 +1126,10 @@ test_that("índice alumno×CH se construye una vez por radiografía", {
   # siete campos del payload reaparece exactamente el hash previo a F111
   # (fb817066ce0c805ff6f8196a7342bd7c8361af1812a3b555a66105b47b4304f4), así que
   # nada más se movió.
+  #   3. Oleada 3b, ítem 4: los rótulos «Composición · …» pasan a «Composición:
+  #      …» (sin punto medio). Confinado igual: cambiando de vuelta ese
+  #      separador en el JSON reaparece el hash anterior
+  #      (c8a12bcae2da12c19c9a0c3ed3c446b379dfaed470de98ecde611035b14f608c).
   expect_identical(
     digest::digest(payload_json, algo = "sha256", serialize = FALSE),
     #   3. F114 anadio `n_atipicos_inf` y `n_atipicos_sup`. **Ese commit dejo
@@ -1171,7 +1175,7 @@ test_that("índice alumno×CH se construye una vez por radiografía", {
     #      **cambian exactamente 2 rutas de todas — los dos ecos de
     #      `frame_hash` — y cero filas o campos de datos**; del culpable a HEAD
     #      el payload es identico byte a byte.
-    "c8a12bcae2da12c19c9a0c3ed3c446b379dfaed470de98ecde611035b14f608c"
+    "26543dfb06926c618786f248c919b3a91223769e98ef2d4fe1c3a6fa6218800e"
     #   7. `8c4f96c1` anadio el bloque `recorte_por_facultad` («cuanto recorta
     #      cada criterio, facultad por facultad») y el contrato del config
     #      volvio a mover el `frame_hash` que la radiografia ECOA.

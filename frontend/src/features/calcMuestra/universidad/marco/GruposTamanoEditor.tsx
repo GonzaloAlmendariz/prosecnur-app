@@ -140,7 +140,7 @@ export function GruposTamanoEditor({
       )}
       {conteo && (
         <p className="cmv2-ch-grupos-base">
-          {fmtInt(conteo.total)} {conteo.total === 1 ? "curso-horario detectado" : "cursos-horario detectados"}
+          {fmtInt(conteo.total)} {conteo.total === 1 ? "curso-horario con alumnos elegibles" : "cursos-horario con alumnos elegibles"}
           {conteo.fuera > 0 ? `, ${fmtInt(conteo.fuera)} fuera de los grupos` : ""}
         </p>
       )}

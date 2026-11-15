@@ -956,7 +956,7 @@ export function CursosHorarioMarcoTab({
                      marco construido. Decirlo es lo que impide que la pantalla
                      tenga dos relojes y sólo uno a la vista. */
                   : "El recorrido de cursos-horario ya refleja tus criterios. Los criterios de estudiante son los del último marco construido."
-                : "Los criterios cambiaron — el marco vigente ya no los refleja. Recalcula para actualizarlo."
+                : "Los criterios cambiaron y el marco vigente ya no los refleja. Recalcula para actualizarlo."
               : "El marco está al día con los criterios confirmados.";
 
   return (

@@ -64,6 +64,13 @@
 .cm_criterios_facultad_curso_label <- function(crit) {
   cats <- as.character(unlist(crit$categories, use.names = FALSE))
   cats <- cats[!is.na(cats) & nzchar(cats)]
-  verbo <- if (identical(crit$mode, "exclude")) "Facultad del curso: excluye" else "Facultad del curso: sólo"
-  paste0(verbo, " ", length(cats), " facultad(es) del estudio")
+  # El número es el de facultades DECLARADAS en el criterio, que puede no ser el
+  # de la población: en HSVG2026 hay 16 declaradas y 15 con elegibles (una tiene
+  # 2 cursos-horario y ningún estudiante elegible). Por eso se nombra su base.
+  n <- length(cats)
+  excluye <- identical(crit$mode, "exclude")
+  if (n == 1L) {
+    return(if (excluye) "Facultad del curso fuera de la facultad declarada" else "Facultad del curso en la facultad declarada")
+  }
+  sprintf("Facultad del curso %s las %d facultades declaradas", if (excluye) "fuera de" else "entre", n)
 }
