@@ -2,6 +2,10 @@
 // conteo, el buscador y la lista agrupada por sección. Una sola rejilla con
 // roles de tabla: las filas de sección cruzan todas las columnas y la cabecera
 // queda pegada arriba mientras la lista se desplaza dentro del panel.
+//
+// Bajo 1100 px de ventana (H5 de la oleada 5) los filtros pasan a un selector y,
+// con el buscador, suben a la cabecera del panel: la fila de los chips se
+// llevaba el alto de tres variables y a 1024x600 la lista dejaba ver dos.
 
 import type { ReactNode } from "react";
 
@@ -11,6 +15,7 @@ import { FilterChip } from "../../../components/FilterChip";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { textoPlano } from "../../../lib/textoPlano";
 import { ClipboardList, Eye, EyeOff, LayoutGrid, PencilLine, RefreshCw, Search } from "../../../vendor/lucide-react";
@@ -32,6 +37,8 @@ export type PanelDeVariablesProps = {
   baseComun: number | null;
   elegida: string | null;
   cargando: boolean;
+  /** Ventana bajo 1100 px: filtros en un selector y, con el buscador, en la cabecera del panel. */
+  angosta?: boolean;
   /** Los casos que cuentan y la versión de la base; ver la nota del pie. */
   pie: ReactNode;
   onFiltro: (filtro: FiltroDeVariables) => void;
@@ -62,52 +69,79 @@ export function PanelDeVariables(props: PanelDeVariablesProps) {
     }))
     .filter((g) => g.variables.length > 0);
 
+  const buscador = (
+    <div className="datos-buscador">
+      <Search size={14} aria-hidden="true" />
+      <PulsoInput
+        size="sm"
+        type="search"
+        value={consulta}
+        onChange={(e) => props.onBuscar(e.target.value)}
+        placeholder="Buscar variable o etiqueta"
+        aria-label="Buscar variable o etiqueta"
+      />
+    </div>
+  );
+  const recargar = (
+    <PulsoButton
+      variant="icon"
+      size="sm"
+      onClick={props.onRecargar}
+      disabled={props.cargando}
+      aria-label="Volver a leer las variables de la base"
+      title="Volver a leer las variables de la base"
+    >
+      <RefreshCw size={14} className={props.cargando ? "pulso-spin" : undefined} aria-hidden="true" />
+    </PulsoButton>
+  );
+
   return (
     <PanelDeMesa
       zona="variables"
       titulo="Variables de la base"
       conteo={props.cargando ? undefined : props.total}
       ocupado={props.cargando && props.total > 0}
-      acciones={(
-        <PulsoButton
-          variant="icon"
-          size="sm"
-          onClick={props.onRecargar}
-          disabled={props.cargando}
-          aria-label="Volver a leer las variables de la base"
-          title="Volver a leer las variables de la base"
-        >
-          <RefreshCw size={14} className={props.cargando ? "pulso-spin" : undefined} aria-hidden="true" />
-        </PulsoButton>
-      )}
+      acciones={props.angosta ? (
+        <div className="datos-cabecera-controles">
+          <PulsoSelect
+            size="sm"
+            className="datos-filtro-selector"
+            value={filtro}
+            options={FILTROS.map((f) => ({
+              value: f.id,
+              label: <span className="datos-filtro-opcion">{f.rotulo}<span className="datos-filtro-n">{formatoConteo(conteos[f.id])}</span></span>,
+              textValue: `${f.rotulo} ${formatoConteo(conteos[f.id])}`,
+            }))}
+            onValueChange={(valor) => {
+              const elegido = FILTROS.find((f) => f.id === valor);
+              if (elegido) props.onFiltro(elegido.id);
+            }}
+            ariaLabel="Filtrar variables"
+          />
+          {buscador}
+          {recargar}
+        </div>
+      ) : recargar}
       pie={props.pie}
     >
-      <div className="datos-barra-lista">
-        <div role="group" aria-label="Filtrar variables" className="datos-filtros">
-          {FILTROS.map((f) => (
-            <FilterChip
-              key={f.id}
-              label={f.rotulo}
-              count={conteos[f.id]}
-              icon={f.icono}
-              tone={f.tono}
-              active={filtro === f.id}
-              onClick={() => props.onFiltro(f.id)}
-            />
-          ))}
+      {props.angosta ? null : (
+        <div className="datos-barra-lista">
+          <div role="group" aria-label="Filtrar variables" className="datos-filtros">
+            {FILTROS.map((f) => (
+              <FilterChip
+                key={f.id}
+                label={f.rotulo}
+                count={conteos[f.id]}
+                icon={f.icono}
+                tone={f.tono}
+                active={filtro === f.id}
+                onClick={() => props.onFiltro(f.id)}
+              />
+            ))}
+          </div>
+          {buscador}
         </div>
-        <div className="datos-buscador">
-          <Search size={14} aria-hidden="true" />
-          <PulsoInput
-            size="sm"
-            type="search"
-            value={consulta}
-            onChange={(e) => props.onBuscar(e.target.value)}
-            placeholder="Buscar variable o etiqueta"
-            aria-label="Buscar variable o etiqueta"
-          />
-        </div>
-      </div>
+      )}
 
       {props.total === 0 && !props.cargando ? (
         <EstadoVacio

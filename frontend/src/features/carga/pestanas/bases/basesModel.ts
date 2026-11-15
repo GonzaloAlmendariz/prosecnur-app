@@ -143,18 +143,41 @@ export function esIdentificador(nombre: string): boolean {
  * entonces se lee el título de su encuesta, como lo hacen el selector de bases
  * y Estado del estudio (`source_alias` y luego `source_title`). Un título que es
  * un nombre de archivo no sirve de nombre. El identificador queda en el `title`.
+ *
+ * `contexto` es opcional y solo lo da quien conoce el estudio entero (H11 de la
+ * oleada 5): con `variasBases`, la base principal deja de llamarse "Base única"
+ * y se nombra por su encuesta, por su archivo de respuestas o "Base principal";
+ * con `etiquetaDeGrupo` (la etiqueta del `begin_repeat` en el formulario), la
+ * hija de un grupo repetido se nombra por ella y no por el identificador.
  */
-export function etiquetaDeBase(base: Pick<EstudioBase, "nombre" | "source_alias" | "source_title" | "repeat_group">): string {
+export type ContextoDelNombre = {
+  variasBases?: boolean;
+  etiquetaDeGrupo?: string | null;
+};
+
+export function etiquetaDeBase(
+  base: Pick<EstudioBase, "nombre" | "source_alias" | "source_title" | "repeat_group"> & Partial<Pick<EstudioBase, "data_file_name">>,
+  contexto: ContextoDelNombre = {},
+): string {
   const propio = [texto(base.source_alias), texto(base.source_title)]
     .find((t) => t && t !== base.nombre && !esNombreDeArchivo(t)) ?? "";
-  if (base.nombre === NOMBRE_BASE_UNICA) return propio || "Base única";
+  if (base.nombre === NOMBRE_BASE_UNICA) {
+    if (propio) return propio;
+    if (!contexto.variasBases) return "Base única";
+    const archivo = texto(base.data_file_name).replace(/\.[a-z0-9]+$/i, "").trim();
+    return archivo && !esIdentificador(archivo) ? archivo : "Base principal";
+  }
+  const grupo = texto(base.repeat_group);
+  const etiquetaDelGrupo = texto(contexto.etiquetaDeGrupo);
+  // La hija que todavía lleva el nombre del grupo (lo puso el motor) se nombra por
+  // la etiqueta del formulario; una que el usuario renombró conserva su nombre.
+  if (grupo && base.nombre === grupo && etiquetaDelGrupo && etiquetaDelGrupo !== grupo) return etiquetaDelGrupo;
   if (!esIdentificador(base.nombre)) return base.nombre;
   if (propio) return propio;
-  // Sin título: el identificador con formato mínimo, partido en palabras y no a
-  // media palabra. Una hija de grupo repetido se nombra por su grupo. No se
-  // inventa un nombre: la etiqueta del grupo en el formulario no llega en
-  // `/api/estudio` (pedido al motor).
-  const grupo = texto(base.repeat_group);
+  if (etiquetaDelGrupo && etiquetaDelGrupo !== grupo && etiquetaDelGrupo !== base.nombre) return etiquetaDelGrupo;
+  // Sin título ni etiqueta del grupo: el identificador con formato mínimo,
+  // partido en palabras y no a media palabra. Una hija de grupo repetido se
+  // nombra por su grupo. No se inventa un nombre.
   return identificadorLegible(grupo || base.nombre);
 }
 

@@ -6,8 +6,11 @@
 //
 // Al pie, lo que decide qué preguntas entran al archivo y se cambia en otro
 // lugar: las secciones visibles (en Datos) y las variables excluidas (su panel).
+//
+// La elegida queda a la vista: al abrir en la primera pregunta sustantiva su
+// fila puede estar fuera de lo que la lista muestra (H6 de la oleada 5).
 
-import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -16,6 +19,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { ListTree, Search } from "../../../vendor/lucide-react";
 import { PanelDeZona } from "./PanelDeZona";
 import { etiquetaSinRecodificada } from "./vistaPreviaModelo";
+import { llevarLaElegidaALaVista } from "./llevarALaVista";
 import {
   anchoDeCodigos, conteoDeLaLista, contarPreguntas, esLaElegida, filtrarPreguntas, hayCodigosLargos, nombreDeSeccion, type GrupoDePreguntas,
 } from "./preguntasModelo";
@@ -50,6 +54,15 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
   const delArchivo = Math.max(total ?? enLista, enLista);
   // La columna del código mide lo que el código más largo, con un tope: los códigos quedan alineados.
   const estilo = { "--tablas-codigo-ancho": anchoDeCodigos(grupos) } as CSSProperties;
+
+  // La elegida a la vista cuando cambia o cuando la lista llega; la primera vez, sin animar.
+  const yaLlevada = useRef(false);
+  const hayLista = !leyendo && !sinLeer && visibles.length > 0;
+  useEffect(() => {
+    if (!hayLista || !elegida) return;
+    if (llevarLaElegidaALaVista(lista.current, !yaLlevada.current)) yaLlevada.current = true;
+    // Solo la elegida y la llegada de la lista: filtrar con el buscador no mueve la lista.
+  }, [elegida, hayLista]);
 
   // Arriba y abajo recorren las preguntas; Inicio y Fin van a los extremos.
   const recorrer = (e: KeyboardEvent<HTMLDivElement>) => {

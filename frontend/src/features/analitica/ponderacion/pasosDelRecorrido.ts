@@ -56,12 +56,16 @@ export function pasosDePonderacion(pond: PonderacionConfig, lectura: LecturaDelE
 
   // Un peso base declarado ya basta para calibrar: las metas son entonces opcionales.
   const conPesoBase = origenPesoBase(pond) !== "ninguno" && pesoBaseDeclarado(pond);
+  const conMetas = variablesQueAjustan(pond) > 0;
+  // Solo cuenta como hecho lo que tiene algo configurado (H12 de la oleada 5): recién activada,
+  // "sin peso base" y los ajustes por defecto no son decisiones. Sin peso base, las metas lo dejan
+  // decidido; los ajustes por defecto valen cuando ya hay algo que ajustar.
+  const algoQueCalcular = conPesoBase || conMetas;
   const hechos: Record<ClaveDePaso, boolean> = {
-    "peso-base": pesoBaseDeclarado(pond),
-    metas: variablesQueAjustan(pond) > 0 || conPesoBase,
-    // Los ajustes tienen valores por defecto; un cálculo detenido (imputación sobre su tope,
-    // expansión sin total) se corrige en ellos.
-    ajustes: lectura.tipo !== "error",
+    "peso-base": origenPesoBase(pond) === "ninguno" ? conMetas : pesoBaseDeclarado(pond),
+    metas: conMetas || conPesoBase,
+    // Un cálculo detenido (imputación sobre su tope, expansión sin total) se corrige en ellos.
+    ajustes: algoQueCalcular && lectura.tipo !== "error",
     efecto: lectura.tipo === "efecto",
   };
   const actual = claves.find((clave) => !hechos[clave]);

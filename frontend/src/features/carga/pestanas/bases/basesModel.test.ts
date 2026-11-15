@@ -288,6 +288,27 @@ describe("nombre de la base (oleada 15-B)", () => {
     expect(etiquetaDeBase({ nombre: "default", source_title: "default" })).toBe("Base única");
     expect(etiquetaDeBase({ nombre: "default", source_title: "Encuesta a hogares" })).toBe("Encuesta a hogares");
   });
+
+  it("con varias bases la principal no se llama \"Base única\": su encuesta, su archivo o \"Base principal\" (H11 de la oleada 5)", () => {
+    const varias = { variasBases: true };
+    expect(etiquetaDeBase({ nombre: "default", data_file_name: "Base RMS 2026 para procesamiento.xlsx" }, varias)).toBe("Base RMS 2026 para procesamiento");
+    expect(etiquetaDeBase({ nombre: "default", source_title: "Encuesta a hogares", data_file_name: "datos.xlsx" }, varias)).toBe("Encuesta a hogares");
+    // Un archivo con nombre de motor no sirve de nombre.
+    expect(etiquetaDeBase({ nombre: "default", data_file_name: "export_2026_10_03.xlsx" }, varias)).toBe("Base principal");
+    expect(etiquetaDeBase({ nombre: "default" }, varias)).toBe("Base principal");
+    // Sola sigue siendo la base única.
+    expect(etiquetaDeBase({ nombre: "default", data_file_name: "Base RMS 2026.xlsx" })).toBe("Base única");
+  });
+
+  it("un grupo repetido se nombra por su etiqueta del formulario, nunca por el identificador (H11 de la oleada 5)", () => {
+    const hija = { nombre: "rpt_hhmnames", repeat_group: "rpt_hhmnames" };
+    expect(etiquetaDeBase(hija, { etiquetaDeGrupo: "Lista de los miembros del hogar" })).toBe("Lista de los miembros del hogar");
+    expect(etiquetaDeBase({ nombre: "S1", repeat_group: "S1" }, { etiquetaDeGrupo: "Household roster" })).toBe("Household roster");
+    // Una etiqueta que repite el identificador no es etiqueta.
+    expect(etiquetaDeBase(hija, { etiquetaDeGrupo: "rpt_hhmnames" })).toBe("Rpt hhmnames");
+    // El nombre que eligió el usuario manda sobre la etiqueta del grupo.
+    expect(etiquetaDeBase({ nombre: "Miembros", repeat_group: "rpt_hhmnames" }, { etiquetaDeGrupo: "Lista de los miembros del hogar" })).toBe("Miembros");
+  });
 });
 
 describe("fila de la base (oleada 15-B)", () => {

@@ -156,11 +156,6 @@
   line-height: 1.6;
 }
 
-.libro-tipo {
-  color: var(--pulso-text-soft);
-  font-weight: var(--pulso-weight-semibold);
-}
-
 .libro-codigos {
   color: var(--pulso-text-soft);
 }
@@ -281,6 +276,29 @@
   }
 }
 
+/* Con la mesa angosta (1024 de ventana, H4 de la oleada 5) la pestaña ya se desplaza, y los
+   contenedores conservaban su propio scroll dentro de ella: dos dueños encadenados (la lista y la
+   tabla de 318 variables dentro del contenido que también se movía). Aquí cada contenedor mide su
+   contenido entero y el contenido de Analítica es el único dueño, como pide la gramática para
+   ventanas bajas. `overflow: clip` mantiene las esquinas sin crear otro contenedor de scroll, así
+   que la cabecera pegajosa de las tablas sigue al desplazar la pestaña. La lista de entregables
+   mide lo suyo y no se estira a lo largo de la tabla vecina. */
+@container mesa-pestana (max-width: 979px) {
+  .libro-superficie .pulso-mesa-pestana > .pulso-panel.pulso-panel-de-mesa,
+  .libro-superficie .pulso-mesa-pestana-pila > .pulso-panel.pulso-panel-de-mesa {
+    max-block-size: none;
+    overflow: clip;
+  }
+
+  .libro-superficie .pulso-panel-de-mesa-cuerpo {
+    overflow: visible;
+  }
+
+  .libro-superficie .pulso-mesa-pestana > .pulso-panel-de-mesa:first-child {
+    align-self: start;
+  }
+}
+
 .libro-codigos-cuerpo {
   display: flex;
   flex-direction: column;
@@ -363,4 +381,12 @@
 .libro-archivo > div > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+}
+
+/* La ficha neutra de los tipos sin color propio (Calculada, Fecha, Confirmación):
+   la misma anatomía que la ficha del kit, con el borde y el texto de la tabla. */
+.pulso-ficha-pregunta.libro-ficha-neutra {
+  --pulso-ficha-fondo: var(--pulso-surface-3);
+  --pulso-ficha-borde: var(--pulso-border-strong);
+  --pulso-ficha-texto: var(--pulso-text-soft);
 }

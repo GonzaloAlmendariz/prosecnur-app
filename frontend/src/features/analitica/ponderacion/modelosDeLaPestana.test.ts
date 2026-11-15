@@ -23,9 +23,15 @@ describe("recorrido de Ponderación", () => {
     expect(estados({ enabled: false, rake: { margins: [] } }, { tipo: "inactivo" })).toEqual(["pendiente", "pendiente", "pendiente", "pendiente"]);
   });
 
-  it("sin variables con metas, el actual es Metas; con metas y efecto calculado, todos hechos", () => {
+  it("activada y sin nada configurado, ningún paso queda hecho (H12 de la oleada 5)", () => {
+    expect(estados({ enabled: true, rake: { margins: [] } }, { tipo: "sin-efecto" }))
+      .toEqual(["actual", "pendiente", "pendiente", "pendiente"]);
+    // Una variable elegida sin ninguna meta tampoco configura nada.
     expect(estados({ enabled: true, rake: { margins: [{ var: "sexo", targets: {} }] } }, { tipo: "sin-efecto" }))
-      .toEqual(["hecho", "actual", "hecho", "pendiente"]);
+      .toEqual(["actual", "pendiente", "pendiente", "pendiente"]);
+  });
+
+  it("con metas y efecto calculado, todos hechos; sin peso base, las metas lo dejan decidido", () => {
     expect(estados(conMetas(), efecto())).toEqual(["hecho", "hecho", "hecho", "hecho"]);
     // Mientras se calcula por primera vez, el efecto todavía no está hecho.
     expect(estados(conMetas(), { tipo: "calculando" })).toEqual(["hecho", "hecho", "hecho", "actual"]);
@@ -60,6 +66,12 @@ describe("cabecera de Ponderación", () => {
     expect(estadoDePonderacion(conMetas(), efecto()).texto).toBe("Activa");
     expect(estadoDePonderacion(conMetas(), { tipo: "sin-efecto" }).texto).toBe("Incompleta");
     expect(estadoDePonderacion(conMetas(), { tipo: "error", causa: "x", reintentable: true }).texto).toBe("Sin calcular");
+  });
+
+  it("activada sin nada configurado no se dice Activa (H12 de la oleada 5)", () => {
+    expect(estadoDePonderacion({ enabled: true, rake: { margins: [] } }, { tipo: "inactivo" })).toEqual({ tono: "parcial", texto: "Incompleta" });
+    // Con el peso de una columna no hay nada más que configurar.
+    expect(estadoDePonderacion({ enabled: true, modo: "columna", peso_columna: "w", rake: { margins: [] } }, { tipo: "inactivo" }).texto).toBe("Activa");
   });
 
   it("las cifras son lo declarado, en minúscula bajo el número, y nunca las del efecto", () => {

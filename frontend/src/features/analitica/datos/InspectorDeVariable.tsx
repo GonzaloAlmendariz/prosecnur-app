@@ -277,8 +277,9 @@ export function DetalleDeVariable({ angosta, ...inspector }: InspectorDeVariable
       subtitle={codigo ? <code className="datos-lateral-codigo">{codigo}</code> : undefined}
       closeLabel="Cerrar el detalle de la variable"
       className="datos-lateral"
-      // C3: el cuerpo mide lo que trae la variable (una de texto es corta); el pie va justo debajo.
-      alto="contenido"
+      // C2: el alto de la ventana, no el de la variable (H7 de la oleada 5): el contenido cambia con
+      // cada fila elegida y el marco no salta; el cuerpo desplaza lo que no cabe y el pie queda abajo.
+      alto="ventana"
       footer={<Pie {...inspector} />}
       footerHint={null}
     >

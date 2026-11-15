@@ -207,12 +207,6 @@
   color: var(--pulso-warn-fg);
 }
 
-.datos-tipo-neutro {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
 .datos-celda-tipo .pulso-ficha-pregunta {
   font-size: var(--pulso-type-caption-size);
 }
@@ -599,5 +593,66 @@
   .datos-fila {
     column-gap: var(--pulso-space-3);
     padding-inline: var(--pulso-space-4);
+  }
+}
+
+/* Bajo 1100 px (H5 de la oleada 5): filtro y buscador en la cabecera del panel, a la
+   altura de sus controles; la lista se queda con el alto de la fila de chips. */
+.datos-cabecera-controles {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.datos-cabecera-controles .datos-filtro-selector {
+  flex: none;
+  inline-size: 176px;
+}
+
+/* El buscador cabe con su indicación entera ("Buscar variable o etiqueta"). */
+.datos-cabecera-controles .datos-buscador {
+  flex: 0 1 264px;
+  min-width: 228px;
+}
+
+.datos-filtro-opcion {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+}
+
+.datos-filtro-n {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Angosta y baja (1024x600): la lista es lo que se mira, así que la cabecera de la
+   pestaña, la del panel, el pie y las filas bajan al alto de sus controles. Con eso
+   la lista deja ver cinco variables bajo su cabecera y la primera sección. */
+@media (max-height: 700px) {
+  .datos-superficie[data-angosta] .pulso-cabecera-pestana .pulso-tab-heading {
+    min-block-size: 52px;
+    padding-block: var(--pulso-space-1);
+  }
+
+  .datos-superficie[data-angosta] .pulso-panel-de-mesa > .pulso-panel-header {
+    min-height: 40px;
+  }
+
+  .datos-superficie[data-angosta] .pulso-panel-de-mesa-pie {
+    padding-block: var(--pulso-space-1);
+  }
+
+  .datos-superficie[data-angosta] .datos-fila {
+    padding-block: var(--pulso-space-1);
+  }
+
+  .datos-superficie[data-angosta] .datos-fila--cabecera {
+    min-height: 32px;
+  }
+
+  .datos-superficie[data-angosta] .datos-seccion-celda {
+    min-height: 34px;
   }
 }

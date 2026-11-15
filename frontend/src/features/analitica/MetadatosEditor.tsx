@@ -10,7 +10,6 @@ import { useMemo, useState } from "react";
 import type { BasesMetadataVariable, MeasureSpss } from "../../api/analitica";
 import { CargaDeBloque } from "../../components/CargaDeBloque";
 import { EstadoVacio } from "../../components/EstadoVacio";
-import { FichaPregunta } from "../../components/procesamiento/FichaPregunta";
 import { PulsoButton } from "../../components/PulsoButton";
 import { PulsoInput } from "../../components/PulsoInput";
 import { PulsoSelect } from "../../components/PulsoSelect";
@@ -25,6 +24,7 @@ import {
 } from "./entrega/modeloDeBaseFinal";
 import { CodigoConCortes } from "./datos/CodigoConCortes";
 import { useAnaliticaStore } from "./store";
+import { FichaDeTipo } from "./libro/FichaDeTipo";
 
 const OPCIONES_DE_MEDIDA = MEDIDAS_SPSS.map((m) => ({ value: m.valor, label: m.rotulo }));
 
@@ -122,7 +122,7 @@ function FilaDeMedida({ variable, cambiada, onCambiar, onRestaurar }: {
         <code className="libro-codigo"><CodigoConCortes nombre={variable.name} /></code>
         {etiqueta && etiqueta !== variable.name ? <span className="entrega-medidas-etiqueta" title={etiqueta}>{etiqueta}</span> : null}
       </td>
-      <td>{tipo.tono ? <FichaPregunta tipo={tipo.tono} etiqueta={tipo.nombre} /> : <span className="libro-tipo">{tipo.nombre}</span>}</td>
+      <td><FichaDeTipo tono={tipo.tono} nombre={tipo.nombre} /></td>
       <td>
         <div className="entrega-medidas-control">
           <PulsoSelect

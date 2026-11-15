@@ -9,12 +9,12 @@ import { apiAnaliticaDataReview, type DataReviewVariable, type MultiBaseResult }
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { descargarDelServidor } from "../../../components/entregables/entregaArchivo";
-import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ClipboardList, Download } from "../../../vendor/lucide-react";
 import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
 import { resumenDelFormulario } from "./modeloDelFormulario";
+import { FichaDeTipo } from "../libro/FichaDeTipo";
 
 export function XlsformFinal({ result }: { result?: MultiBaseResult }) {
   const fileId = result?.zip?.file_id ?? result?.file_id;
@@ -71,7 +71,7 @@ export function VistaDelFormularioFinal() {
       <ul className="entrega-tipos" aria-label="Preguntas por tipo">
         {resumen.porTipo.map((t) => (
           <li key={t.nombre}>
-            {t.tono ? <FichaPregunta tipo={t.tono} etiqueta={t.nombre} /> : <span className="libro-tipo">{t.nombre}</span>}
+            <FichaDeTipo tono={t.tono} nombre={t.nombre} />
             <span className="entrega-tipos-n">{formatoConteo(t.preguntas)}</span>
           </li>
         ))}

@@ -180,6 +180,7 @@ export function DataReviewPane({ fuente }: {
             baseComun={baseComun}
             elegida={foco}
             cargando={revision.cargando}
+            angosta={angosta}
             pie={(
               // Los casos que cuentan, la versión de la base y la plantilla van
               // en la banda del módulo según el plan 5.4; mientras la banda no

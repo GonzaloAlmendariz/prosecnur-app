@@ -4,11 +4,11 @@
 // etiquetas se editan en el inspector; la fila dice si alguna falta confirmar.
 
 import type { DataReviewVariable } from "../../../api/analitica";
-import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { Switch } from "../../../components/Switch";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { describirCobertura } from "../coberturaVariable";
 import { CodigoConCortes } from "./CodigoConCortes";
+import { FichaDeTipo } from "../libro/FichaDeTipo";
 import { casosDeLaVariable, proporcionConDato, tipoDeVariable } from "./modeloDeVariables";
 
 export type FilaDeVariableProps = {
@@ -95,9 +95,7 @@ export function FilaDeVariable(props: FilaDeVariableProps) {
         ) : null}
       </span>
       <span role="cell" className="datos-celda-tipo">
-        {tipo.tono
-          ? <FichaPregunta tipo={tipo.tono} etiqueta={tipo.nombre} />
-          : <span className="datos-tipo-neutro">{tipo.nombre}</span>}
+        <FichaDeTipo tono={tipo.tono} nombre={tipo.nombre} />
       </span>
       <span role="cell" className="datos-celda-dato">
         <ConDato variable={variable} repartida={props.repartida} baseComun={props.baseComun} />

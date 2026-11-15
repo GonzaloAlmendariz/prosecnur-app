@@ -55,7 +55,8 @@ export function PanelUniverso() {
           ref={contenido}
           className="pulso-excluidas"
           {...panel.props}
-          data-audit-ready={bases || error ? "true" : "false"}
+          // Lista cuando llegan las bases y sus nombres: antes de las fichas la base principal se leería "Base única".
+          data-audit-ready={error || (bases && fichas) ? "true" : "false"}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             contenido.current?.querySelector<HTMLElement>("[data-universo-titulo]")?.focus();
@@ -79,7 +80,8 @@ export function PanelUniverso() {
               </p>
             </Dialog.Description>
           </header>
-          <div className="pulso-excluidas-cuerpo">
+          {/* C1: cada base es una sección independiente, con el alto de sus condiciones. */}
+          <div className="pulso-excluidas-cuerpo" data-qa-geometry-group="analitica/universo-bases" data-qa-geometry-contract="intrinsic">
             {error ? (
               <ErrorBlock label="No se pudo leer el universo de análisis" detail={error} />
             ) : !bases ? (

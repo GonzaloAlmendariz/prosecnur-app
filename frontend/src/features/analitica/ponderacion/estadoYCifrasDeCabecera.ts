@@ -12,6 +12,7 @@ import type { CifraDePestana } from "../../../components/procesamiento/CifrasDeP
 import type { PonderacionConfig } from "../store";
 import type { LecturaDelEfecto } from "./calculoDePonderacion";
 import { cifrasDeLaBanda } from "./cifrasDePonderacion";
+import { efectoSinDeclarar } from "./efectoSinDeclarar";
 
 const ROTULOS: Record<string, { rotulo: string; titulo?: string }> = {
   "variables-de-ajuste": { rotulo: "variables de ajuste", titulo: "Variables con al menos una meta: una variable sin metas no cambia ningún peso." },
@@ -40,6 +41,7 @@ export const CIFRAS_PENDIENTES_DE_LA_CABECERA =
 export function estadoDePonderacion(pond: PonderacionConfig, lectura: LecturaDelEfecto): EstadoDePestana {
   if (!pond.enabled) return { tono: "neutro", texto: "Apagada" };
   if (lectura.tipo === "error") return { tono: "atencion", texto: "Sin calcular" };
-  if (lectura.tipo === "sin-efecto") return { tono: "parcial", texto: "Incompleta" };
+  // Activada sin peso base ni metas no pesa nada todavía: no es "Activa" (H12 de la oleada 5).
+  if (lectura.tipo === "sin-efecto" || efectoSinDeclarar(pond)) return { tono: "parcial", texto: "Incompleta" };
   return { tono: "listo", texto: "Activa" };
 }

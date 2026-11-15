@@ -7,7 +7,6 @@
 import type { DataReviewVariable } from "../../../api/analitica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
@@ -18,6 +17,7 @@ import { Segmentado } from "../ponderacion/Segmentado";
 import { CodigoConCortes } from "../datos/CodigoConCortes";
 import { tipoDeVariable } from "../datos/modeloDeVariables";
 import { codigosEnTexto, resumenDelLibro, type SeccionDelLibro } from "./modeloDelLibro";
+import { FichaDeTipo } from "./FichaDeTipo";
 
 export type FormatoDelLibro = "xlsx" | "pdf";
 
@@ -112,7 +112,7 @@ export function PanelDelLibro({
                       <div key={v.name} role="row" className="libro-fila">
                         <span role="cell"><code className="libro-codigo"><CodigoConCortes nombre={v.name} /></code></span>
                         <span role="cell" className="libro-pregunta">{etiquetaDe(v)}</span>
-                        <span role="cell">{tipo.tono ? <FichaPregunta tipo={tipo.tono} etiqueta={tipo.nombre} /> : <span className="libro-tipo">{tipo.nombre}</span>}</span>
+                        <span role="cell"><FichaDeTipo tono={tipo.tono} nombre={tipo.nombre} /></span>
                         <span role="cell" className="libro-codigos">{codigosEnTexto(v.opciones, (code) => etiquetaDeOpcion(v, code))}</span>
                         <span role="cell" className="libro-n">
                           {casos === 0 ? "" : formatoConteo(v.n_non_missing)}
