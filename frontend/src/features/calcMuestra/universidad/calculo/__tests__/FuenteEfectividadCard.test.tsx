@@ -1,5 +1,5 @@
 /**
- * «De dónde sale la tasa». UNSA 2026 (2026-10-14) dimensionaba con la
+ * "De dónde sale la tasa". UNSA 2026 (2026-10-14) dimensionaba con la
  * calibración embebida de otro estudio y no había forma de declarar desde la
  * pantalla una tasa única: hubo que escribir la config por la API.
  */
@@ -82,6 +82,20 @@ describe("la fuente declarada y la construida", () => {
 
   it("cambiar la tasa declarada también lo deja desactualizado", () => {
     expect(efectividadDesactualizada(declararTauGlobal(0.55, ""), marcoTau50)).toBe(true);
+  });
+
+  it("sin declaración, el sello que el motor derivó del Histórico no deja el marco desactualizado", () => {
+    const marcoHistorico = [{ efectividad_fuente: "historico", efectividad_periodo: "2025" }];
+    expect(efectividadDesactualizada(null, marcoHistorico)).toBe(false);
+    expect(efectividadDesactualizada({}, marcoHistorico)).toBe(false);
+    expect(efectividadDesactualizada(null, marcoEmbebido)).toBe(false);
+    const frame = { aula_frame: marcoHistorico } as unknown as CalcMuestraAulasState["frame"];
+    const config = { efectividad: null } as unknown as CalcMuestraWorkspaceAulasConfig;
+    expect(marcoCriteriosDesactualizado(frame, null, null, { config })).toBe(false);
+  });
+
+  it("sin declaración, un marco hecho con una tasa única que se retiró sí pide reconstruir", () => {
+    expect(efectividadDesactualizada(null, marcoTau50)).toBe(true);
   });
 
   it("el aviso de marco desactualizado lo recoge", () => {

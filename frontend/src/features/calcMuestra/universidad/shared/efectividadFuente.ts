@@ -7,7 +7,7 @@
  * Existe porque un estudio sin histórico propio (UNSA 2026) dimensionaba en
  * silencio con la calibración embebida, medida en otro estudio, y no había
  * forma de declarar desde la pantalla una tasa única. Las dos lecturas viven
- * juntas para que la tarjeta que declara y el aviso de «marco desactualizado»
+ * juntas para que la tarjeta que declara y el aviso de "marco desactualizado"
  * no puedan discrepar sobre qué cuenta como cambio.
  */
 import type { CalcMuestraEfectividadConfig, CalcMuestraTauReseteado } from "../../../../api/calcMuestra";
@@ -62,10 +62,26 @@ export function fuenteConstruida(aulaFrame: unknown): FuenteEfectividadLeida | n
   };
 }
 
-/** ¿El marco se construyó con otra fuente que la declarada? R anota la tasa con 3 decimales. */
+/** ¿El estudio dejó escrita una fuente? Sin ella decide el motor al construir. */
+function hayDeclaracion(efectividad: unknown): boolean {
+  if (!efectividad || typeof efectividad !== "object") return false;
+  return String((efectividad as Record<string, unknown>).fuente ?? "").trim() !== "";
+}
+
+/**
+ * ¿El marco se construyó con otra fuente que la declarada? R anota la tasa con 3 decimales.
+ *
+ * Sin declaración, el motor elige al construir: sella "historico" si hay
+ * estudios anteriores con qué derivar la tasa y la calibración embebida si no
+ * (`.cm_historico_sellar`). Ese sello no vuelve al workspace, así que leer la
+ * ausencia como "embebida" dejaba el marco desactualizado para siempre: cada
+ * reconstrucción volvía a sellar "historico". Sin declaración sólo cuenta como
+ * cambio un marco hecho con una tasa única, que el estudio ya retiró.
+ */
 export function efectividadDesactualizada(efectividadConfig: unknown, aulaFrame: unknown): boolean {
   const construida = fuenteConstruida(aulaFrame);
   if (!construida) return false;
+  if (!hayDeclaracion(efectividadConfig)) return construida.tipo === "tau_global";
   const declarada = fuenteDeclarada(efectividadConfig);
   if (declarada.tipo !== construida.tipo) return true;
   if (declarada.tipo === "tau_global") {
