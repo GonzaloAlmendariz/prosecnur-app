@@ -146,8 +146,13 @@
 #' sólo trae los códigos que cambian (formato DNI). `sustituciones` junta los
 #' nombres con sus claves normalizadas («fulano_de_tal») y es lo que se barre en
 #' tablas y textos; `dnis` son los documentos que se borran donde aparezcan.
+#'
+#' `nombres_extra` son personas del equipo que no están en ninguna lista pero
+#' sí en columnas de rol de la base (entrevistador, supervisor, digitador;
+#' pulso_anonimizar_domicilio.R). Entran a la misma derivación para que una
+#' persona tenga un solo seudónimo esté donde esté.
 #' @keywords internal
-.pulso_anon_roster_mapa <- function(estado, sal) {
+.pulso_anon_roster_mapa <- function(estado, sal, nombres_extra = character()) {
   reales <- character()
   codigos <- character()
   claves_por_nombre <- character()
@@ -180,6 +185,15 @@
       pares[[codigo]] <- nombre
     }
     codigos <- c(codigos, codigo)
+  }
+  for (nombre in trimws(as.character(nombres_extra))) {
+    if (is.na(nombre) || !nzchar(nombre) || nombre %in% names(claves_por_nombre)) next
+    # La misma persona escrita con otra caja ya tiene su lugar: la columna de
+    # rol la encuentra por clave (`.pulso_pii_fake_roles`).
+    clave <- .monitoreo_territorial_enumerator_key(nombre)
+    if (!nzchar(clave) || clave %in% claves_por_nombre) next
+    reales <- c(reales, nombre)
+    claves_por_nombre[[nombre]] <- clave
   }
   reales <- sort(unique(reales[nzchar(reales)]))
   claves_reales <- vapply(reales, .monitoreo_territorial_enumerator_key, character(1), USE.NAMES = FALSE)

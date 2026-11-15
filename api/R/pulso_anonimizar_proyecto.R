@@ -148,8 +148,11 @@
 #' @param sal cadena secreta que ancla los seudónimos. Misma sal -> mismo
 #'   resultado; sales distintas producen fixtures no correlacionables entre sí.
 #' @param slug identificador del proyecto, usado en el reporte.
+#' @param agrupar_menores_de los valores de variables geográficas de texto
+#'   libre con menos casos que este número pasan a "Otro"; 0 (por defecto) no
+#'   agrupa y sólo avisa (pulso_anonimizar_celdas.R).
 #' @return lista con el reporte de lo que se tocó.
-pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
+pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL, agrupar_menores_de = 0L) {
   .pulso_anon_exigir_destino_distinto(origen, destino)
   if (!file.exists(origen)) {
     stop(sprintf("No encuentro el .pulso de origen: %s", origen), call. = FALSE)
@@ -183,17 +186,14 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
   dedup <- .pulso_anon_deduplicar_files(estado, file.path(stage, "files"))
   estado <- dedup$estado
 
-  # La lista de encuestadores de Monitoreo es una lista de registros, no un
-  # data.frame: el recorrido genérico no la ve. Su mapa se toma del estado
-  # original, antes de que ninguna pasada lo toque (pulso_anonimizar_roster.R).
-  roster <- .pulso_anon_roster_mapa(estado, sal)
-
   archivos <- list.files(file.path(stage, "files"), full.names = TRUE, recursive = TRUE)
   archivos_xlsx <- archivos[.pulso_anon_es_xlsx(archivos)]
 
   # --- Pasada 1: diccionario global de nombres -------------------------------
   diccionario <- character()
+  nombres_rol <- character()
   acumular <- function(df, ruta) {
+    nombres_rol <<- c(nombres_rol, .pulso_pii_roles_nombres(df))
     res <- pulso_anonimizar_data(df, sal = sal, offset_gps = offset)
     nuevos <- res$diccionario[!(names(res$diccionario) %in% names(diccionario))]
     diccionario <<- c(diccionario, nuevos)
@@ -207,6 +207,12 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
     hojas_por_archivo[[p]] <- hojas
     for (h in names(hojas)) acumular(hojas[[h]], paste0(basename(p), "!", h))
   }
+  # La lista de encuestadores de Monitoreo es una lista de registros, no un
+  # data.frame: el recorrido genérico no la ve. Su mapa se toma del estado
+  # original, que la pasada 1 no modifica (pulso_anonimizar_roster.R), y suma a
+  # las personas de las columnas de rol (entrevistador, supervisor, digitador)
+  # para que todas salgan de la misma derivación.
+  roster <- .pulso_anon_roster_mapa(estado, sal, nombres_extra = unique(nombres_rol))
   # Los nombres de la lista entran al diccionario con SU seudónimo, para que una
   # abierta que nombre al encuestador diga lo mismo que la lista.
   diccionario <- c(roster$nombres, diccionario[!(names(diccionario) %in% names(roster$nombres))])
@@ -216,8 +222,13 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
   # Lo que cada tabla cambió (original -> anonimizado), para traducir después
   # las decisiones guardadas que nombran esos valores (pulso_anonimizar_criterios.R).
   pares_cambiados <- character()
+  # Celdas pequeñas e instituciones (pulso_anonimizar_celdas.R).
+  diseno <- .pulso_anon_variables_diseno(estado)
+  celdas_agrupadas <- list()
+  celdas_pequenas <- list()
+  instituciones <- list()
   aplicar <- function(df, ruta) {
-    res <- pulso_anonimizar_data(df, sal = sal, offset_gps = offset)
+    res <- pulso_anonimizar_data(df, sal = sal, offset_gps = offset, roster = roster)
     marcado <- .pulso_anon_roster_marcar(res$data, roster)
     abiertas <- pulso_anonimizar_abiertas(marcado$data, diccionario, sal = sal)
     if (length(res$columnas) || abiertas$reemplazos > 0 || marcado$reemplazos > 0) {
@@ -234,6 +245,14 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
     nuevos <- .pulso_anon_pares_cambiados(df, final)
     nuevos <- nuevos[!(names(nuevos) %in% names(pares_cambiados))]
     pares_cambiados <<- c(pares_cambiados, nuevos)
+    # Después de los pares: "Otro" no es un seudónimo y no se traduce.
+    if (!.pulso_anon_ruta_es_diseno(ruta, diseno)) {
+      celdas <- .pulso_anon_agrupar_celdas(final, agrupar_menores_de, diseno$variables)
+      final <- celdas$data
+      celdas_agrupadas <<- c(celdas_agrupadas, .pulso_anon_filas_reporte(celdas$agrupadas, ruta))
+      celdas_pequenas <<- c(celdas_pequenas, .pulso_anon_filas_reporte(celdas$candidatas, ruta))
+    }
+    instituciones <<- c(instituciones, .pulso_anon_filas_reporte(.pulso_anon_columnas_institucion(final), ruta))
     final
   }
   roster_aplicado <- .pulso_anon_roster_aplicar(estado, roster)
@@ -336,6 +355,11 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL) {
     files_deduplicados = dedup$eliminados,
     contactos_retirados = contactos_retirados,
     n_logos_neutralizados = logos$neutralizados,
+    # Sin valores: columna, cuántos valores distintos y cuántos casos.
+    agrupar_menores_de = as.integer(agrupar_menores_de %||% 0L),
+    celdas_agrupadas = celdas_agrupadas,
+    columnas_celdas_pequenas = celdas_pequenas,
+    columnas_institucion = instituciones,
     logos_retirados = logos$retirados,
     gps_offset = offset
   )

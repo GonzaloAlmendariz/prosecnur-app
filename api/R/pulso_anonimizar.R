@@ -39,6 +39,16 @@ PULSO_ANONIMIZACION_SCHEMA <- "prosecnur.pulso_anonimizacion.v1"
   correo    = "correo|email|e[-_. ]?mail",
   telefono  = "celular|tel[eé]fono|m[oó]vil|movil|whatsapp|^tlf|^cel$",
   documento = "^dni$|dni|documento|c[oó]digo[_ ]?pucp|carn[eé]|pasaporte|^codigo$|^c[oó]digo$",
+  # Personas del equipo de campo. Antes que `nombre`, para que "nombre del
+  # supervisor" tome el seudónimo de la lista de encuestadores. Las columnas de
+  # observación, fecha o código del rol no entran (`.pulso_pii_tipo_aplica`).
+  rol_campo = "(^|[_ .])(entrevistador|encuestador|supervisor|digitador|enumerador)(a|es|as|ora|oras)?([_ .]|$)",
+  # Domicilio por nombre inequívoco. "direccion", "referencia" o "manzana" a
+  # secas se deciden por contenido (pulso_anonimizar_domicilio.R).
+  domicilio = paste0("domicilio|urbanizaci[oó]n|^urb$|punto_?(de_)?referencia|",
+                     "^direcci[oó]n_(domicilio|vivienda|hogar|casa)$|",
+                     "^referencia_(domicilio|vivienda|direcci[oó]n|casa|hogar)$|",
+                     "(^|_)(nro_)?mz_?(y_)?(lt|lote)($|_)|manzana_?(y_)?lote"),
   nombre    = "nombre|apellido|^entrevistado$|^encuestado$|^docente$|^responsable$"
 )
 
@@ -88,13 +98,15 @@ PULSO_ANONIMIZACION_SCHEMA <- "prosecnur.pulso_anonimizacion.v1"
   # columna trae además correo o teléfono en su rótulo, sigue siendo PII.
   if (grepl(.PULSO_PII_NOMBRE_NO_PERSONA, nm, perl = TRUE)) {
     for (tipo in setdiff(names(.PULSO_PII_PATRONES), "nombre")) {
-      if (grepl(.PULSO_PII_PATRONES[[tipo]], nm)) return(tipo)
+      if (grepl(.PULSO_PII_PATRONES[[tipo]], nm) && .pulso_pii_tipo_aplica(tipo, nm)) return(tipo)
     }
     return(NA_character_)
   }
   for (tipo in names(.PULSO_PII_PATRONES)) {
-    if (grepl(.PULSO_PII_PATRONES[[tipo]], nm)) return(tipo)
+    if (grepl(.PULSO_PII_PATRONES[[tipo]], nm) && .pulso_pii_tipo_aplica(tipo, nm)) return(tipo)
   }
+  # Domicilio de nombre ambiguo: sólo con los valores a la vista.
+  if (.pulso_pii_domicilio_por_contenido(nm, valores)) return("domicilio")
   NA_character_
 }
 
@@ -286,12 +298,20 @@ pulso_pii_inventario <- function(df) {
 # Devuelve el data.frame anonimizado y el diccionario original -> seudónimo de
 # las columnas de nombre. Ese diccionario NO se persiste: se usa en memoria para
 # barrer los mismos nombres dentro de las preguntas abiertas.
-pulso_anonimizar_data <- function(df, sal, offset_gps = NULL) {
+#
+# `roster` es el mapa de la lista de encuestadores (`.pulso_anon_roster_mapa`);
+# las columnas de rol de campo toman de ahí su seudónimo.
+pulso_anonimizar_data <- function(df, sal, offset_gps = NULL, roster = NULL) {
   if (!is.data.frame(df) || !ncol(df) || !nrow(df)) {
     return(list(data = df, diccionario = character(), columnas = character()))
   }
   offset_gps <- offset_gps %||% .pulso_pii_gps_offset(sal)
   inventario <- pulso_pii_inventario(df)
+  # Sin lista de encuestadores, un mapa con las personas de todas las columnas
+  # de rol de la tabla: quien es entrevistador y supervisor queda con uno solo.
+  if (is.null(roster) && any(inventario$tipo == "rol_campo")) {
+    roster <- .pulso_anon_roster_mapa(list(), sal, nombres_extra = .pulso_pii_roles_nombres(df))
+  }
   diccionario <- character()
   tocadas <- character()
 
@@ -317,6 +337,23 @@ pulso_anonimizar_data <- function(df, sal, offset_gps = NULL) {
         df[[idx]] <- .pulso_pii_shift_geopoint(col, offset_gps)
       }
       tocadas <- c(tocadas, nm)
+      next
+    }
+
+    if (tipo %in% c("domicilio", "rol_campo")) {
+      # Códigos y celdas vacías se conservan (pulso_anonimizar_domicilio.R).
+      if (tipo == "domicilio") {
+        cambia <- .pulso_pii_domicilio_reemplazable(original)
+        nuevo[cambia] <- .pulso_pii_fake_domicilio(hash[cambia])
+      } else {
+        roles <- .pulso_pii_fake_roles(original, sal, roster)
+        nuevo <- roles$valores
+        diccionario <- c(diccionario, roles$diccionario)
+      }
+      if (!identical(nuevo, original)) {
+        df[[idx]] <- nuevo
+        tocadas <- c(tocadas, nm)
+      }
       next
     }
 

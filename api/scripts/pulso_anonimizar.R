@@ -20,6 +20,16 @@
 # --aceptar-originales los acepta y sigue: es para ramas que no se traducen a
 # propósito, como el instrumento, y sólo después de revisarlas.
 #
+# Con --agrupar-menores-de N, los valores de variables geográficas de texto
+# libre (distrito, provincia, lugar de nacimiento) con menos de N casos en su
+# tabla pasan a "Otro". Apagado por defecto: agrupar cambia lo que el fixture
+# reproduce, así que se decide viendo el aviso de columnas con celdas pequeñas
+# que el script imprime siempre. Nunca toca las variables que citan Cálculo de
+# muestra, Hojas de ruta o las cuotas (pulso_anonimizar_celdas.R).
+#
+# Las columnas cuyo contenido nombra instituciones (colegio, universidad,
+# municipalidad, consorcio) se listan para revisarlas a mano; no se traducen.
+#
 # Con --solo-encuestadores el origen es un fixture YA anonimizado y sólo se trata
 # el equipo de campo (lista de Monitoreo, asignación territorial, equipo del
 # Planner y sus copias derivadas); el resto queda intacto. Es la vía para sanear
@@ -48,7 +58,7 @@ arg_valor <- function(nombre, default = NULL) {
 tiene_flag <- function(nombre) paste0("--", nombre) %in% args
 
 if (tiene_flag("help") || !length(args)) {
-  cat("uso: pulso_anonimizar.R --origen <in.pulso> --destino <out.pulso> [--slug <slug>] [--aceptar-originales]\n")
+  cat("uso: pulso_anonimizar.R --origen <in.pulso> --destino <out.pulso> [--slug <slug>] [--aceptar-originales] [--agrupar-menores-de <N>]\n")
   cat("     pulso_anonimizar.R --verificar <fixture.pulso>\n")
   cat("     pulso_anonimizar.R --solo-encuestadores --origen <fixture.pulso> --destino <out.pulso>\n")
   quit(status = 0)
@@ -106,7 +116,13 @@ if (tiene_flag("solo-encuestadores")) {
   quit(status = 0)
 }
 
-reporte <- pulso_anonimizar_archivo(origen, destino, sal = sal, slug = slug)
+agrupar_txt <- arg_valor("agrupar-menores-de", "0")
+agrupar <- suppressWarnings(as.integer(agrupar_txt))
+if (is.na(agrupar) || agrupar < 0L || !grepl("^[0-9]+$", agrupar_txt)) {
+  stop("--agrupar-menores-de espera un entero mayor o igual que 0.", call. = FALSE)
+}
+
+reporte <- pulso_anonimizar_archivo(origen, destino, sal = sal, slug = slug, agrupar_menores_de = agrupar)
 
 cat(sprintf("[anonimizar] tablas tocadas       : %d\n", reporte$n_tablas_tocadas))
 cat(sprintf("[anonimizar] nombres seudonimizados: %d\n", reporte$n_nombres_seudonimizados))
@@ -124,6 +140,26 @@ for (t in reporte$tablas) {
     cat(sprintf("      abiertas     : %d reemplazos en %s\n",
                 t$reemplazos_abiertas, paste(t$columnas_abiertas, collapse = ", ")))
   }
+}
+
+# Celdas pequeñas e instituciones: ruta, columna y conteos, nunca los valores.
+linea_celdas <- function(x) sprintf("  - %s: %s (%d valor%s, %d caso%s)", x$ruta, x$columna,
+                                    x$n_valores, if (x$n_valores == 1L) "" else "es",
+                                    x$n_casos, if (x$n_casos == 1L) "" else "s")
+if (length(reporte$celdas_agrupadas)) {
+  cat(sprintf("[anonimizar] celdas agrupadas en \"Otro\" (menos de %d casos):\n", agrupar))
+  cat(paste0(vapply(reporte$celdas_agrupadas, linea_celdas, ""), "\n"), sep = "")
+}
+if (length(reporte$columnas_celdas_pequenas)) {
+  cat(sprintf("[anonimizar] AVISO: columnas geográficas con valores de menos de %d casos (sin agrupar; usa --agrupar-menores-de):\n",
+              .PULSO_ANON_UMBRAL_AVISO))
+  cat(paste0(vapply(reporte$columnas_celdas_pequenas, linea_celdas, ""), "\n"), sep = "")
+}
+if (length(reporte$columnas_institucion)) {
+  cat("[anonimizar] AVISO: columnas con nombres de institución, para revisar a mano (no se traducen):\n")
+  cat(paste0(vapply(reporte$columnas_institucion, function(x) {
+    sprintf("  - %s: %s (%d valor%s)", x$ruta, x$columna, x$n_valores, if (x$n_valores == 1L) "" else "es")
+  }, ""), "\n"), sep = "")
 }
 
 # Originales que la traducción de decisiones dejó en el estado: conteo y ramas,
