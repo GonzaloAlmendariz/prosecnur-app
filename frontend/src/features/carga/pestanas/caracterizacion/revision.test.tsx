@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /** Caracterización de Carga: grupo "revision". Ver arnes.tsx. */
-import { describe, expect, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   UNA_BASE_COMPLETA,
   VARIAS_SEPARADAS,
@@ -70,5 +70,28 @@ describe("CargaPage, varias bases: Revisión leída", () => {
   escenario("varias_separadas_revision_con-pendientes", "con mapeo y variables extra pendientes en la base revisada", async () => {
     await montar({ ...VARIAS_SEPARADAS, pestana: "revision", rutas: rutasDeRevision(true) });
     fijar("varias_separadas_revision_con-pendientes");
+  });
+});
+
+// C-12 (segunda pasada): con todo conforme hay un solo estado al centro, con lo comprobado y sus cifras, y sin
+// columna Decisión; con algo por decidir la mesa conserva sus tres columnas.
+describe("CargaPage, una base: Revisión conforme", () => {
+  // La ficha con filas (el estudio las publica) se prueba en revision/MesaDeRevision.conforme.test.tsx: este
+  // arnés no carga el estudio en Revisión, así que aquí la base llega sin conteo de filas.
+  it("sin el conteo de filas: estado conforme con las preguntas contadas, sin inventar filas ni columna Decisión", async () => {
+    await montar({ estado: UNA_BASE_COMPLETA, pestana: "revision", rutas: rutasDeRevision(false) });
+    expect(document.querySelectorAll("[data-revision-conforme]")).toHaveLength(1);
+    const ficha = Array.from(document.querySelectorAll(".pulso-revision-conforme-fila")).map((f) => f.textContent);
+    expect(ficha).toContain("RespuestasCargadas");
+    expect(ficha).toContain("Preguntas con su columna34 de 34");
+    expect(document.body.textContent).not.toContain("Nada por decidir en esta base");
+    expect(document.querySelector(".pulso-panel-de-mesa--decision")).toBeNull();
+  });
+
+  it("con algo por decidir no hay estado conforme y la columna Decisión sigue", async () => {
+    await montar({ estado: UNA_BASE_COMPLETA, pestana: "revision", rutas: rutasDeRevision(true) });
+    expect(document.querySelector("[data-revision-conforme]")).toBeNull();
+    expect(document.querySelector('.pulso-mesa-pestana[data-columnas="3"]')).not.toBeNull();
+    expect(document.querySelector(".pulso-panel-de-mesa--decision")).not.toBeNull();
   });
 });

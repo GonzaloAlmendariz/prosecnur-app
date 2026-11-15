@@ -14,6 +14,7 @@ import { apiCargaInstrumentoDelEditor } from "../../../api/xlsformEditor";
 import { useEmparejamientoTexto } from "./bases/useEmparejamientoTexto";
 import type { DataPreview } from "../RespuestasResumen";
 import { choiceMappingReviewFromPreview, type InstrumentoResumen } from "./cargaPaginaModelo";
+import { pedirConfirmacionDeCarga, type ConfirmacionDeCarga } from "./ConfirmarAccionDeCarga";
 
 /** Lo que subir o quitar un insumo deja en la página. */
 export type EfectosDeInsumos = {
@@ -29,21 +30,30 @@ export type EfectosDeInsumos = {
   leerRevision: (abrirSiHayExtra: boolean) => Promise<void>;
 };
 
+/** Lo que dice la confirmación de quitar el formulario o las respuestas. */
+export function confirmacionDeQuitar(kind: "xlsform" | "data"): ConfirmacionDeCarga {
+  return kind === "xlsform"
+    ? {
+        titulo: "Quitar el formulario",
+        causa: "Se vacían el formulario, su lectura, las respuestas y el estudio. Después puedes cargar otro formulario.",
+        accion: "Quitar el formulario",
+        icono: "quitar",
+      }
+    : {
+        titulo: "Quitar las respuestas",
+        causa: "Se vacían las respuestas y el estudio. El formulario sigue cargado y puedes subir otra base de respuestas.",
+        accion: "Quitar las respuestas",
+        icono: "quitar",
+      };
+}
+
 export async function quitarInsumo(kind: "xlsform" | "data", efectos: EfectosDeInsumos) {
   const { setError, setBusy, setInstrumento, setEstructura, setDataPreview, setChoiceMappingReview, refresh } = efectos;
   const label = kind === "xlsform" ? "el formulario" : "las respuestas";
   // Borrar el instrumento vuelve inválidos a la data + estudio; borrar
-  // la data también invalida el estudio multi-base. Confirmamos para
+  // la data también invalida el estudio multi-base. Se confirma para
   // evitar pérdidas accidentales cuando el usuario ya avanzó.
-  if (!window.confirm(
-    `¿Quitar ${label}?\n\nSe vaciará lo que depende de esto:\n` +
-    (kind === "xlsform"
-      ? "el formulario, su lectura, las respuestas y el estudio.\n\n" +
-        "Podrás volver a cargar otro formulario después."
-      : "las respuestas y el estudio. El formulario se queda cargado.\n\n" +
-        "Podrás subir otra base de respuestas después."
-    )
-  )) return;
+  if (!(await pedirConfirmacionDeCarga(confirmacionDeQuitar(kind)))) return;
 
   setError("");
   setBusy(`Quitando ${label}`);

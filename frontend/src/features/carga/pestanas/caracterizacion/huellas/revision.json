@@ -1,10 +1,10 @@
 {
   "una-base_con-insumos_revision": {
-    "marcado": "0d71e7e8e400f16100c2cc43add962418d636d7fb7d582283a76f1efc51f1fd8",
+    "marcado": "8f4b2c93450d03bd725c4842e1717544d913937cebf791f2053bf8b111e1f6a7",
     "pedidos": "dcfff690f09f91dffe5bedf03c93e611c3b798e113158cf5de308c45663e0b41"
   },
   "una-base_revision_columnas-guardar": {
-    "marcado": "6c2a7b6ccbb2e141a6e3c11d869631027a79347143ab47d3bc499411c235cdf8",
+    "marcado": "9a500f0c86c554b4acfa01bf92ad10fa97b8046c69574dce85819a63d28b1dd3",
     "pedidos": "505d8e108f65fc8a68d1b9620278a7ec2e3c965f250dde85d40c6207e219739d"
   },
   "una-base_revision_con-pendientes": {
@@ -16,7 +16,7 @@
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_lista": {
-    "marcado": "6c2a7b6ccbb2e141a6e3c11d869631027a79347143ab47d3bc499411c235cdf8",
+    "marcado": "9a500f0c86c554b4acfa01bf92ad10fa97b8046c69574dce85819a63d28b1dd3",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_sin-archivos_revision": {
@@ -24,11 +24,11 @@
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "varias_integradas_revision": {
-    "marcado": "e51e32de6dfabdc5b1cb55eed0f4738445d4cc61399ec79b16127dbc9d8636df",
+    "marcado": "bfbe4d8bad8a979ae47a1083d0ed3a9bac16ec77c6e63b7742c5f0d206473b6b",
     "pedidos": "7d5ff1f31a097521bafe4b7b7dfa39547784f10a47a43005a03b88faa790c508"
   },
   "varias_separadas_revision": {
-    "marcado": "929b6e4083e44ac511cd1d8ef582510b345b42c75b539f52e6beafb42ced220f",
+    "marcado": "04fd4ca6906e3fbfa4a8b18627f25ad0fd997ebe5f87199777235a83d17879df",
     "pedidos": "67350f9f68c9932bd9c60583b3e0c5a085e224e92a71573c2d343ff16040f1c6"
   },
   "varias_separadas_revision_con-pendientes": {
@@ -36,7 +36,7 @@
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_separadas_revision_lista": {
-    "marcado": "338014501948dcf87e5a3f1a94672dc1006c8c4cfbe5300466739d2622f7c2aa",
+    "marcado": "6c79cac9c39b30bb64d1d631ef6743f2f2bd4e24bc6daa999b4817d87069edcc",
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_sin-bases_revision": {

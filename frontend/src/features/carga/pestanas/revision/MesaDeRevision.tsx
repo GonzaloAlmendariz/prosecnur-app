@@ -24,11 +24,14 @@ import {
   estadoDeRevision,
   filtroInicial,
   marcadasIniciales,
+  pideDecision,
   type ClaveDeComprobacion,
   type FiltroDeColumnas,
 } from "./comprobacionesModel";
 import { DecisionDeColumnas } from "./DecisionDeColumnas";
 import { ListaDeComprobaciones } from "./ListaDeComprobaciones";
+import { RevisionConforme } from "./RevisionConforme";
+import { centroConforme, resumenConforme } from "./revisionConformeModel";
 import "./marcoDeMesa.css";
 import "./revision.css";
 
@@ -63,8 +66,10 @@ type EstadoDeColumnas = { firma: string; marcadas: string[]; filtro: FiltroDeCol
  * Carga › Revisión con la forma del prototipo "carga-revision": la cabecera
  * con el estado y las comprobaciones conformes; a la izquierda las
  * comprobaciones de la base, en el centro el detalle de la elegida y a la
- * derecha la decisión que pide. Una sola composición para una y varias bases:
- * con varias, el selector de base va en la cabecera.
+ * derecha la decisión que pide, solo si pide una. Sin nada por decidir, el
+ * centro es un solo estado conforme con lo comprobado (`RevisionConforme`).
+ * Una sola composición para una y varias bases: con varias, el selector de
+ * base va en la cabecera.
  */
 export function MesaDeRevision(props: MesaDeRevisionProps) {
   const {
@@ -117,6 +122,11 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
 
   const resumen = varias ? resumenDeBases : null;
   const { conformes, total } = cifrasDeRevision(comprobaciones);
+  // Base sin nada por decidir: un solo estado conforme al centro y sin columna Decisión.
+  const conforme = resumenConforme({ lista: comprobaciones, revision, leyendo, conInsumos, filas });
+  const centroEsConforme = conforme !== null && centroConforme(elegida, revision);
+  // El paso siguiente va en el estado conforme cuando se ve; si no, en la cabecera.
+  const irEnLaCabecera = puedeContinuar && !(centroEsConforme && conforme?.tipo === "conforme");
   const cifras: CifraDePestana[] = [];
   if (conInsumos && !leyendo && revision) {
     cifras.push({
@@ -149,12 +159,12 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
       estado={estadoDeRevision({ lista: comprobaciones, leyendo, conInsumos, resumen })}
       cifras={cifras}
       pendientes='"Filas leídas" y "columnas": las filas van en la comprobación Respuestas; las columnas no, porque el estudio publica las del archivo recibido y la hoja las procesadas. "Filas repetidas": el motor no la publica'
-      acciones={(varias && basesPrimarias.length > 1) || puedeContinuar ? (
+      acciones={(varias && basesPrimarias.length > 1) || irEnLaCabecera ? (
         <>
           {varias ? (
             <SelectorDeBaseCarga bases={basesPrimarias} etiquetas={etiquetasDeBases} elegida={baseElegida} onCambiar={onCambiarBase} deshabilitado={ocupado} />
           ) : null}
-          {puedeContinuar ? (
+          {irEnLaCabecera ? (
             <PulsoButtonEnlace variant="primary" size="md" nav href="/validacion">Ir a Validación</PulsoButtonEnlace>
           ) : null}
         </>
@@ -163,11 +173,16 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
   );
 
   const mapeoRevisable = Boolean(revision?.choice_mapping.pending && revision.choice_mapping.maps.length > 0);
+  // La columna Decisión existe solo si hay algo que decidir: las columnas fuera del formulario o los códigos.
+  const decideColumnas = elegida === "extra" && (revision?.reconciliation.n_extra ?? 0) > 0 && conInsumos && !leyendo;
+  const decideCodigos = elegida === "codigos" && revision !== null && codigosPendientes({ revision, mapeoPendiente });
+  // El marco no cambia al elegir otra comprobación: mientras la base tenga algo por decidir, la columna sigue.
+  const conDecision = decideColumnas || decideCodigos || comprobaciones.some(pideDecision);
   const tituloCentro = comprobacion?.titulo ?? "Revisión de la base";
 
   return (
     <div className="pulso-carga-mesa-kit pulso-revision" data-carga-surface="review">
-      <MesaDePestana grupo="carga/revision" columnas={3} cabecera={cabecera}>
+      <MesaDePestana grupo="carga/revision" columnas={conDecision ? 3 : 2} cabecera={cabecera}>
         <PanelDeMesa zona="cola" titulo="Comprobaciones" conteo={comprobaciones.filter((c) => c.grupo === "comprobacion").length}>
           <ListaDeComprobaciones comprobaciones={comprobaciones} elegida={elegida} onElegir={setElegida} idDetalle={idDetalle} />
         </PanelDeMesa>
@@ -194,6 +209,17 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
                 label="No se pudo leer la revisión de esta base"
                 causa="El servidor no devolvió la revisión."
                 queda="La base y las decisiones guardadas no cambiaron."
+              /></div>
+            ) : centroEsConforme && conforme?.tipo === "conforme" ? (
+              <div className="pulso-revision-pleno pulso-revision-pleno--conforme">
+                <RevisionConforme filas={conforme.filas} puedeContinuar={puedeContinuar} />
+              </div>
+            ) : centroEsConforme && conforme?.tipo === "sin-filas" ? (
+              <div className="pulso-revision-pleno"><EstadoVacio
+                tamano="normal"
+                icono={<Inbox size={18} />}
+                titulo="Respuestas sin filas"
+                descripcion="La base de respuestas cargada no trae filas. Se reemplaza en Bases."
               /></div>
             ) : elegida === null ? (
               <div className="pulso-revision-pleno"><EstadoVacio tamano="normal" icono={<ListChecks size={18} />} titulo="Nada por decidir en esta base" /></div>
@@ -233,7 +259,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
           </div>
         </PanelDeMesa>
 
-        {elegida === "extra" && revision && conInsumos && !leyendo ? (
+        {decideColumnas ? (
           <DecisionDeColumnas
             extras={extras}
             marcadas={vigente.marcadas}
@@ -242,7 +268,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
             ocupado={ocupado}
             onGuardar={(incluidas) => void guardar(incluidas)}
           />
-        ) : elegida === "codigos" && revision && codigosPendientes({ revision, mapeoPendiente }) ? (
+        ) : decideCodigos && revision ? (
           <PanelDeMesa
             zona="decision"
             titulo="Decisión"
@@ -268,11 +294,11 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
               Al confirmar, las respuestas de estas preguntas se leen con los códigos de su lista en el formulario.
             </p>
           </PanelDeMesa>
-        ) : (
+        ) : conDecision ? (
           <PanelDeMesa zona="decision" titulo="Decisión">
             <div className="pulso-revision-relleno"><EstadoVacio tamano="compacto" icono={<ListChecks size={15} />} titulo="Nada que decidir aquí" /></div>
           </PanelDeMesa>
-        )}
+        ) : null}
       </MesaDePestana>
       {/* "Ver preguntas" de cada fuente; también lo abre un enlace guardado. */}
       <FuentesEmparejamientoPanel baseNombre={revision && !leyendo ? revision.base_nombre : undefined} />

@@ -1,6 +1,41 @@
 import { apiCargaMonitoreoHandoffPromote, type CargaMonitoreoHandoffStatus } from "../../../api/client";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { ProcessingSourcesProfile } from "../CargaSourcesModel";
+import { pedirConfirmacionDeCarga, type ConfirmacionDeCarga } from "./ConfirmarAccionDeCarga";
+
+const plural = (n: number, uno: string, varios: string) => `${formatoConteo(n)} ${n === 1 ? uno : varios}`;
+
+/**
+ * Lo que dice la confirmación de traer el trabajo de campo. Si ya hay base, la
+ * reemplaza: la acción va en rojo y dice cuántas filas se pierden.
+ */
+export function confirmacionDeTraer({
+  fuente,
+  procesables,
+  filasDeLaBaseActual,
+}: {
+  /** Nombre de la fuente; vacío si Monitoreo no lo publica. */
+  fuente: string;
+  procesables: number;
+  /** `null` si todavía no hay base de procesamiento. */
+  filasDeLaBaseActual: number | null;
+}): ConfirmacionDeCarga {
+  const trae = `${fuente ? `"${fuente}"` : "El trabajo de campo"} trae ${plural(procesables, "respuesta procesable", "respuestas procesables")}.`;
+  if (filasDeLaBaseActual === null) {
+    return {
+      titulo: "Traer el trabajo de campo",
+      causa: `${trae} Se crea la base de procesamiento con esta fuente.`,
+      accion: "Traer las respuestas",
+      tono: "modulo",
+    };
+  }
+  return {
+    titulo: "Reemplazar la base con el trabajo de campo",
+    causa: `${trae} Reemplazan la base actual de ${plural(filasDeLaBaseActual, "fila", "filas")}.`,
+    accion: "Reemplazar la base",
+    icono: "reemplazar",
+  };
+}
 
 /**
  * Trae a Procesamiento el trabajo de campo ya validado de Monitoreo: confirma,
@@ -37,15 +72,14 @@ export async function traerTrabajoDeCampo({
     setError("Selecciona una fuente de Monitoreo antes de traerla a Procesamiento.");
     return;
   }
-  const sourceLabel = selectedSource?.label || handoffStatus.source.label || "trabajo de campo";
+  const sourceLabel = selectedSource?.label || handoffStatus.source.label || "";
   const processable = selectedSource?.counts.processable ?? handoffStatus.counts.processable;
-  const replacement = handoffStatus.existing_base.present
-    ? ` Reemplazará la base actual de ${formatoConteo(handoffStatus.existing_base.n_filas)} filas.`
-    : " Creará la base de procesamiento con esta fuente.";
-  if (!window.confirm(
-    `¿Traer "${sourceLabel}" a Procesamiento?\n\n` +
-    `${formatoConteo(processable)} respuestas procesables.${replacement}`,
-  )) return;
+  const confirmada = await pedirConfirmacionDeCarga(confirmacionDeTraer({
+    fuente: sourceLabel,
+    procesables: processable,
+    filasDeLaBaseActual: handoffStatus.existing_base.present ? handoffStatus.existing_base.n_filas : null,
+  }));
+  if (!confirmada) return;
   setError("");
   setHandoffMessage("");
   setBusy("Trayendo tu trabajo de campo al procesamiento");

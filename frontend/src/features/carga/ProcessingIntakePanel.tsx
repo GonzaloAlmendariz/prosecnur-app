@@ -38,7 +38,19 @@ import {
 } from "./processingIntakeModel";
 
 import { EstadoVacio } from "../../components/EstadoVacio";
+import { pedirConfirmacionDeCarga, type ConfirmacionDeCarga } from "./pestanas/ConfirmarAccionDeCarga";
 import { LoadingBlock } from "../../components/States";
+
+/** Recargar con cambios sin guardar: el modelo de "Descartar los cambios de la regla" de Validación. */
+const CONFIRMAR_RECARGA: ConfirmacionDeCarga = {
+  titulo: "Descartar los cambios de las asignaciones",
+  causa: "Al recargar vuelve el plan guardado y se pierde lo que cambiaste desde entonces.",
+  accion: "Descartar los cambios",
+  volver: "Seguir editando",
+  tono: "aviso",
+  icono: "descartar",
+};
+
 type Props = {
   sessionId: string | null;
   suggestions?: EstudioProcessingSuggestionGroup[];
@@ -558,9 +570,10 @@ export function ProcessingIntakePanel({ sessionId, suggestions = [], onPlanSaved
           type="button"
           onClick={() => {
             if (busy) return;
-            if (!dirty || window.confirm("¿Descartar los cambios locales y volver a cargar el plan guardado?")) {
+            void (async () => {
+              if (dirty && !(await pedirConfirmacionDeCarga(CONFIRMAR_RECARGA))) return;
               void load(true);
-            }
+            })();
           }}
           aria-disabled={Boolean(busy)}
           aria-describedby="processing-intake-action-guidance"

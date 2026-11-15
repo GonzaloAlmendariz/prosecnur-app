@@ -146,6 +146,41 @@
   background: var(--pulso-danger-fg);
 }
 
+/* ---------- Mesa ---------- */
+
+/* Sin nada por decidir no hay columna Decisión: la mesa de dos columnas lleva
+   las comprobaciones a la izquierda (el lateral de la de tres) y el centro libre. */
+.pulso-revision .pulso-mesa-pestana[data-columnas="2"] {
+  grid-template-columns: var(--pulso-mesa-lado) minmax(0, 1fr);
+}
+
+/* Hasta 1100 de ventana la pestaña entera se desplaza (marcoDeMesa.css): la
+   lista de comprobaciones mide lo suyo, sin tope ni scroll propio, para que
+   un solo scroll, el de la pestaña, llegue a "Base preparada fuera". */
+@container mesa-pestana (max-width: 979px) {
+  .pulso-revision .pulso-mesa-pestana[data-columnas="2"] {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .pulso-revision .pulso-mesa-pestana > .pulso-panel-de-mesa--cola {
+    max-block-size: none;
+  }
+
+  .pulso-revision .pulso-panel-de-mesa--cola > .pulso-panel-de-mesa-cuerpo {
+    overflow: visible;
+  }
+
+  /* Sin columna Decisión el detalle acompaña a la lista hasta abajo: sin tope
+     no queda un hueco sin marco bajo él (C3) ni un segundo scroll (C4). */
+  .pulso-revision .pulso-mesa-pestana[data-columnas="2"] > .pulso-panel-de-mesa--detalle {
+    max-block-size: none;
+  }
+
+  .pulso-revision .pulso-mesa-pestana[data-columnas="2"] > .pulso-panel-de-mesa--detalle > .pulso-panel-de-mesa-cuerpo {
+    overflow: visible;
+  }
+}
+
 /* ---------- Detalle ---------- */
 
 .pulso-revision-detalle {
@@ -161,6 +196,78 @@
   flex: 1 1 auto;
   flex-direction: column;
   padding: var(--pulso-space-5);
+}
+
+/* Todo conforme: el estado ocupa el cuerpo y se lee desde arriba. */
+.pulso-revision-pleno--conforme {
+  align-items: center;
+  padding-block: var(--pulso-space-6);
+}
+
+.pulso-revision-conforme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  inline-size: 100%;
+  max-inline-size: 30rem;
+}
+
+.pulso-revision-conforme-tesela {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--pulso-success-border);
+  border-radius: 12px;
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
+}
+
+.pulso-revision-conforme-titulo {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.25;
+}
+
+/* La ficha no es otra caja dentro del contenedor (un bloque con marco es el
+   Panel del kit): filas con filete, entre dos filetes. */
+.pulso-revision-conforme-ficha {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  margin: var(--pulso-space-2) 0;
+  border-block: 1px solid var(--pulso-border);
+}
+
+.pulso-revision-conforme-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--pulso-space-4);
+  padding-block: var(--pulso-space-3);
+}
+
+.pulso-revision-conforme-fila + .pulso-revision-conforme-fila {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-revision-conforme-fila dt {
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  overflow-wrap: anywhere;
+}
+
+.pulso-revision-conforme-fila dd {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .pulso-revision-declaracion {
