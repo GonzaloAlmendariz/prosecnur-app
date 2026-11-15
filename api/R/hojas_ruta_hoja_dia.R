@@ -148,6 +148,9 @@ hojas_ruta_hoja_dia_modelo <- function(sample, jornada_id, supuestos = list(), p
 .hojas_ruta_hd_meses <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
                           "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 
+# Rótulo de un dato o de un campo para escribir en la hoja del día.
+.HR_HD_ROTULO_PT <- 6.8
+
 .hojas_ruta_hd_txt_at <- function(label, x, y, size, col, face = "plain", just = c("left", "center")) {
   grid::grid.text(label, x = grid::unit(x, "npc"), y = grid::unit(y, "npc"), just = just,
                   gp = grid::gpar(fontsize = size, fontface = face, col = col))
@@ -161,7 +164,7 @@ hojas_ruta_hoja_dia_modelo <- function(sample, jornada_id, supuestos = list(), p
   ok <- is.finite(lat) & is.finite(lon)
   grid::grid.rect(x = x0, y = y0, width = w, height = h, just = c("left", "bottom"),
                   gp = grid::gpar(col = tk$tbl_frame, fill = tk$canvas, lwd = 0.6))
-  .hojas_ruta_hd_txt_at("RECORRIDO DE LA JORNADA", x0 + 0.010, y0 + h - 0.012, 5.8, tk$soft, "bold")
+  .hojas_ruta_hd_txt_at(.hojas_ruta_hd_textos(m)$rotulo_mapa, x0 + 0.010, y0 + h - 0.012, .HR_HD_ROTULO_PT, tk$soft, "bold")
   if (!any(ok)) {
     .hojas_ruta_hd_txt_at("Sin coordenadas para dibujar el recorrido.", x0 + w / 2, y0 + h / 2, 7, tk$faint,
                           just = c("center", "center"))
@@ -245,6 +248,10 @@ hojas_ruta_hoja_dia_modelo <- function(sample, jornada_id, supuestos = list(), p
                         .hojas_ruta_title_case(m$distrito), m$ubigeo, n_rutas, if (n_rutas == 1L) "ruta" else "rutas",
                         as.integer(m$entrevistas), visitas, formatC(m$km, format = "f", digits = 1)),
     leyenda_mapa = "Número: orden de visita; círculo: otra titular",
+    # Rótulos de dato, de campo y del mapa en castellano normal, sin mayúsculas forzadas (Z20).
+    rotulos_dato = c("Rutas", "Entrevistas", "Visitas esperadas", "Jornada"),
+    rotulos_campo = list(c("Encuestador", "Fecha"), c("Supervisor", "Hora de inicio y de fin")),
+    rotulo_mapa = "Recorrido de la jornada",
     columnas = c("#", "UMP", "Zona y manzana", "Viv.", "Entrev.", "Visitas esp.", "Salto", "Inicio", "Encuestas", "Reemplazo"),
     zona_mz = function(r) sprintf("Z %s Mz %s", r$zona, r$manzana),
     inicio = function(r) sprintf("Esq. %s, casa %s", r$esquina, r$casa_inicio),
@@ -280,25 +287,26 @@ hojas_ruta_hoja_dia_pdf <- function(m, out_pdf, fecha = Sys.Date()) {
   .hojas_ruta_hd_mapa(m, map_x, band_top - band_h, map_w, band_h, tk, geo)
   izq_w <- map_x - margen - 0.025
   kpis <- list(
-    list("RUTAS", as.character(n_rutas)),
-    list("ENTREVISTAS", as.character(m$entrevistas)),
-    list("VISITAS ESPERADAS", if (is.na(m$visitas)) "-" else as.character(m$visitas)),
-    list("JORNADA", sprintf("%s de %d", sub("^J0*", "", m$jornada), m$total_jornadas))
+    list(tx$rotulos_dato[[1]], as.character(n_rutas)),
+    list(tx$rotulos_dato[[2]], as.character(m$entrevistas)),
+    list(tx$rotulos_dato[[3]], if (is.na(m$visitas)) "-" else as.character(m$visitas)),
+    list(tx$rotulos_dato[[4]], sprintf("%s de %d", sub("^J0*", "", m$jornada), m$total_jornadas))
   )
   kw <- izq_w / length(kpis)
   for (i in seq_along(kpis)) {
     xk <- margen + (i - 1) * kw
-    .hojas_ruta_hd_txt_at(kpis[[i]][[1]], xk, band_top - 0.010, ty$eyebrow, tk$soft, "bold")
+    # Rótulos en castellano normal (Z20): el tamaño del antetítulo del tema era para versalitas.
+    .hojas_ruta_hd_txt_at(kpis[[i]][[1]], xk, band_top - 0.010, .HR_HD_ROTULO_PT, tk$soft, "bold")
     .hojas_ruta_hd_txt_at(kpis[[i]][[2]], xk, band_top - 0.034, 17, tk$navy, "bold")
   }
   pulso_pdf_hairline(margen, margen + izq_w, band_top - 0.054, tk)
-  campos <- list(c("Encuestador", "Fecha"), c("Supervisor", "Hora de inicio / fin"))
+  campos <- tx$rotulos_campo
   for (f in seq_along(campos)) {
     yf <- band_top - 0.054 - f * 0.040
     for (c2 in 1:2) {
       xf <- margen + (c2 - 1) * (izq_w / 2 + 0.01)
       wf <- izq_w / 2 - 0.01
-      .hojas_ruta_hd_txt_at(toupper(campos[[f]][[c2]]), xf, yf + 0.016, ty$eyebrow, tk$soft, "bold")
+      .hojas_ruta_hd_txt_at(campos[[f]][[c2]], xf, yf + 0.016, .HR_HD_ROTULO_PT, tk$soft, "bold")
       grid::grid.lines(x = c(xf, xf + wf), y = rep(yf, 2), gp = grid::gpar(col = tk$tbl_frame, lwd = 0.6))
     }
   }

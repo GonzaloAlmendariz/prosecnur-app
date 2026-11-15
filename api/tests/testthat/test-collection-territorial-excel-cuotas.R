@@ -51,12 +51,12 @@ test_that("el Excel tiene una fila por zona con su cuota, y se lee de vuelta por
   expect_false(any(grepl("·", celdas, fixed = TRUE)))
   # Cada fila cuadra: la suma de sus cuotas es su N.
   expect_equal(unname(rowSums(t[celdas], na.rm = TRUE)), t$Entrevistas)
-  expect_identical(t$Encuestador[[2]], "P930 · Encuestadora Ejemplo Dos")
+  expect_identical(t$Encuestador[[2]], "Encuestadora Ejemplo Dos (P930)")  # Z20: sin punto medio
   expect_identical(t$Encuestador[[1]], "")
 
   # Campo llena la otra zona y la app lo lee como propuesta por zona.
   wb <- openxlsx::loadWorkbook(path)
-  openxlsx::writeData(wb, "Asignación", "P844 · Encuestador Ejemplo Uno", startCol = match("Encuestador", names(t)), startRow = 5)
+  openxlsx::writeData(wb, "Asignación", "P844 · Encuestador Ejemplo Uno", startCol = match("Encuestador", names(t)), startRow = 5)  # forma anterior: se sigue leyendo
   out <- tempfile(fileext = ".xlsx"); openxlsx::saveWorkbook(wb, out)
   imp <- collection_territorial_asignacion_importar(sid, file_raw = readBin(out, "raw", file.info(out)$size))
   expect_length(imp$problemas, 0L)

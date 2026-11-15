@@ -4,7 +4,7 @@
 # En cuotas no hay manzanas sorteadas: Hojas de ruta envía ZONAS (o sedes, o fichas; ADR 0147) con su N y su cuota por
 # celda, leídas con el lector canónico. El Excel es encuestador ↔ zona (o ficha): una fila por unidad, con su
 # cuota a la vista y el mismo desplegable de la lista de Monitoreo que el de UMP. Se lee de
-# vuelta con `collection_territorial_asignacion_importar()` (columna «Código de zona») y lo
+# vuelta con `collection_territorial_asignacion_importar()` (columna "Código de zona") y lo
 # guarda el PUT de collection_territorial_asignacion.R, como en UMP.
 
 .MTX_CUOTAS_COLUMNAS_FIJAS_INICIO <- c("Zona", "Código de zona", "Entrevistas")
@@ -21,12 +21,22 @@
 }
 
 # Columnas que describen la unidad: la zona (o la sede) o, con fichas, la ficha con su destino y su estrato.
-.mtx_cuotas_descripcion <- function(z, primera, nombre_sede = character(0)) {
+# Si alguna ficha tiene área asignada, van también sus centros poblados y el tope por centro (ADR 0147 §6).
+.mtx_cuotas_descripcion <- function(z, primera, nombre_sede = character(0), con_area = FALSE) {
   if (identical(z$role, "ficha")) {
     rango <- if (!is.na(z$rango_inicio) && !is.na(z$rango_fin)) sprintf("%d a %d", z$rango_inicio, z$rango_fin) else ""
-    return(data.frame(Ficha = z$label, `Código de ficha` = z$unit_id, Sede = .mtx_cuotas_sede(z$sede, nombre_sede),
-                      `Zona o área` = z$zona_o_area_nombre %||% "", Estrato = z$estrato_rotulo %||% "", Cuestionarios = rango,
-                      Entrevistas = if (primera) z$n else NA_integer_, check.names = FALSE, stringsAsFactors = FALSE))
+    out <- data.frame(Ficha = z$label, `Código de ficha` = z$unit_id, Sede = .mtx_cuotas_sede(z$sede, nombre_sede),
+                      `Zona o área` = z$zona_o_area_nombre %||% "", Estrato = z$estrato_rotulo %||% "",
+                      check.names = FALSE, stringsAsFactors = FALSE)
+    if (con_area) {
+      cps <- z$area_asignada %||% list()
+      tope <- suppressWarnings(as.integer(z$tope_por_punto %||% NA)[1])
+      out[["Centros poblados asignados"]] <- paste(vapply(cps, function(c) as.character(c$nombre %||% c$codigo), ""), collapse = ", ")
+      out[["Tope por centro poblado"]] <- if (length(cps)) tope else NA_integer_
+    }
+    out$Cuestionarios <- rango
+    out$Entrevistas <- if (primera) z$n else NA_integer_
+    return(out)
   }
   data.frame(Zona = z$label, `Código de zona` = z$unit_id, Entrevistas = if (primera) z$n else NA_integer_,
              check.names = FALSE, stringsAsFactors = FALSE)
@@ -37,6 +47,22 @@
   if (is.null(id) || is.na(id) || !nzchar(id)) return("")
   nm <- unname(nombre_sede[id])
   if (length(nm) && !is.na(nm) && nzchar(nm)) nm else id
+}
+
+# Ancho de una cabecera de cuota medido con la fuente (Z20): "Hombre, 18-24" no debe partirse en "18-" y "24".
+# El libro usa Calibri 11; si no está instalada se mide con Arial, que es más ancha y deja holgura. La unidad
+# de ancho de Excel es el dígito de Calibri 11 (7 px a 96 ppp) más 5 px de margen de celda.
+.mtx_ancho_cabecera <- function(rotulos, minimo = 11, maximo = 18) {
+  fam <- tryCatch(if ("Calibri" %in% systemfonts::system_fonts()$family) "Calibri" else "Arial", error = function(e) "Arial")
+  medir <- function(x) tryCatch(systemfonts::string_width(x, family = fam, size = 11, res = 96, bold = TRUE),
+                                error = function(e) nchar(x) * 8)
+  vapply(rotulos, function(r) {
+    px <- medir(r)
+    if ((px + 5) / 7 <= maximo) return(max(minimo, ceiling((px + 5) / 7 + 1)))
+    # Más largo que el tope: dos líneas sin partir una palabra.
+    palabras <- strsplit(r, " ", fixed = TRUE)[[1]]
+    max(minimo, min(maximo, ceiling((max(medir(palabras), px / 2) + 5) / 7 + 1)))
+  }, numeric(1), USE.NAMES = FALSE)
 }
 
 .mtx_asignacion_excel_cuotas <- function(sid, ctx) {
@@ -52,6 +78,7 @@
 
   # Una fila por zona; si dos o más personas la trabajan (la excepción), una fila más por cada una, con
   # su parte. La cuota de la zona va sólo en la primera fila, así el total no la cuenta dos veces.
+  con_area <- any(vapply(zonas, function(z) length(z$area_asignada %||% list()) > 0L, TRUE))
   filas <- unlist(lapply(zonas, function(z) {
     suyas <- Filter(function(a) identical(a$id_zona, z$unit_id), actual$asignacion)
     if (!length(suyas)) suyas <- list(list(codigo = NA_character_, parte = NA_integer_))
@@ -63,7 +90,7 @@
       if (!is.na(cod) && is.na(enc)) enc <- cod  # código que ya no está en la lista: se escribe tal cual
       primera <- i == 1L
       cbind(
-        .mtx_cuotas_descripcion(z, primera, nombre_sede),
+        .mtx_cuotas_descripcion(z, primera, nombre_sede, con_area),
         as.data.frame(as.list(if (primera) cuota else cuota * NA_integer_), check.names = FALSE),
         data.frame(Encuestador = if (is.na(enc)) "" else enc,
                    `Parte de la cuota` = if (length(suyas) > 1L) suyas[[i]]$parte %||% NA_integer_ else if (primera) z$n else NA_integer_,
@@ -117,22 +144,30 @@
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(numFmt = "@"), rows = primera:ultima, cols = match(col_codigo, columnas), stack = TRUE)
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(numFmt = "dd/mm/yyyy"), rows = primera:ultima,
                      cols = match(c("Fecha de salida", "Fecha de retorno"), columnas), gridExpand = TRUE, stack = TRUE)
-  anchos_inicio <- if (por_fichas) c(12, 14, 14, 22, 20, 14, 12) else c(24, 14, 12)
+  anchos_inicio <- if (!por_fichas) c(24, 14, 12) else if (con_area) c(12, 14, 14, 22, 20, 40, 14, 14, 12) else c(12, 14, 14, 22, 20, 14, 12)
   openxlsx::setColWidths(wb, .MTX_HOJA, cols = seq_along(columnas),
-                         widths = c(anchos_inicio, rep(11, length(celdas)), 34, 12, 13, 13, 12, 36))
+                         widths = c(anchos_inicio, .mtx_ancho_cabecera(celdas), 34, 12, 13, 13, 12, 36))
+  if (con_area) {
+    openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(wrapText = TRUE), rows = primera:ultima,
+                       cols = match("Centros poblados asignados", columnas), stack = TRUE)
+    # El tope centrado: a la derecha se leía pegado al rango de cuestionarios ("10 153 a 160").
+    openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(halign = "center"), rows = primera:ultima,
+                       cols = match(c("Tope por centro poblado", "Cuestionarios"), columnas), gridExpand = TRUE, stack = TRUE)
+  }
   openxlsx::freezePane(wb, .MTX_HOJA, firstActiveRow = primera, firstActiveCol = 3L)
   openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_along(columnas))
   openxlsx::pageSetup(wb, .MTX_HOJA, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE,
                       printTitleRows = .MTX_FILA_CABECERA)
 
-  # La lista de Monitoreo: el desplegable, cuántas zonas y cuántas entrevistas lleva cada uno.
+  # La lista de Monitoreo: el desplegable, cuántas zonas (o fichas) y cuántas entrevistas lleva cada uno.
   openxlsx::addWorksheet(wb, .MTX_HOJA_EQUIPO, gridLines = FALSE)
   openxlsx::writeData(wb, .MTX_HOJA_EQUIPO, data.frame(Código = names(etiqueta_de), Nombre = vapply(equipo, `[[`, "", "nombre"),
                                                        `Como aparece en la lista` = unname(etiquetas), check.names = FALSE),
                       headerStyle = openxlsx::createStyle(textDecoration = "bold", border = "Bottom"))
   enc_l <- openxlsx::int2col(col_enc)
   ent_l <- openxlsx::int2col(match("Parte de la cuota", columnas))  # lo que le toca a cada uno, no la zona entera
-  openxlsx::writeData(wb, .MTX_HOJA_EQUIPO, data.frame(a = "Zonas asignadas", b = "Entrevistas"), startCol = 4, startRow = 1, colNames = FALSE)
+  openxlsx::writeData(wb, .MTX_HOJA_EQUIPO, data.frame(a = if (por_fichas) "Fichas asignadas" else "Zonas asignadas", b = "Entrevistas"),
+                      startCol = 4, startRow = 1, colNames = FALSE)
   openxlsx::addStyle(wb, .MTX_HOJA_EQUIPO, openxlsx::createStyle(textDecoration = "bold", border = "Bottom"), rows = 1, cols = 4:5, gridExpand = TRUE)
   for (i in seq_along(etiquetas)) {
     rango_enc <- sprintf("'%s'!$%s$%d:$%s$%d", .MTX_HOJA, enc_l, primera, enc_l, ultima)

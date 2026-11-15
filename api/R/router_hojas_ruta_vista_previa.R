@@ -18,7 +18,7 @@ mount_hojas_ruta_vista_previa <- function(pr) {
       id <- trimws(as.character(parsed$id_manzana %||% "")[1])
       if (is.na(id) || !nzchar(id)) stop_api(400, "E_BAD_REQUEST", "Falta el id_manzana de la UMP.")
       formato <- tolower(trimws(as.character(parsed$formato %||% "png")[1]))
-      if (!formato %in% c("png", "pdf")) stop_api(400, "E_BAD_REQUEST", "El formato debe ser «png» o «pdf».")
+      if (!formato %in% c("png", "pdf")) stop_api(400, "E_BAD_REQUEST", "El formato debe ser \"png\" o \"pdf\".")
       guardada <- .hojas_ruta_vp_requiere_muestra(sid)
       found <- hojas_ruta_vp_buscar_bloque(guardada$sample, id)
       if (is.null(found)) {
@@ -40,7 +40,7 @@ mount_hojas_ruta_vista_previa <- function(pr) {
       sid <- session_header(req)
       parsed <- .hojas_ruta_parse_body(req)
       jornada <- toupper(trimws(as.character(parsed$jornada %||% "")[1]))
-      if (is.na(jornada) || !nzchar(jornada)) stop_api(400, "E_BAD_REQUEST", "Falta la jornada (p. ej. «J03»).")
+      if (is.na(jornada) || !nzchar(jornada)) stop_api(400, "E_BAD_REQUEST", "Falta la jornada (p. ej. \"J03\").")
       guardada <- .hojas_ruta_vp_requiere_muestra(sid)
       # Los supuestos del cuerpo mandan; si no vienen, los guardados del plan (U14).
       supuestos <- parsed$supuestos %||% guardada$run$ui_state$plan_campo %||% list()

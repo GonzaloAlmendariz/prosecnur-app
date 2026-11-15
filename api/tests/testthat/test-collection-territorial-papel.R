@@ -76,7 +76,7 @@ test_that("ruteo a una cara y consolidados con el rango de cuestionarios ya nume
   txt2 <- .mtp_texto(sid, r2$file_id)
   expect_match(txt2, "NSE", fixed = TRUE)
   expect_match(txt2, "Hora final", fixed = TRUE)
-  expect_match(txt2, "TOTAL DE MANZANAS RECORRIDAS", fixed = TRUE)  # los rótulos de campo van en mayúsculas
+  expect_match(txt2, "Total de manzanas recorridas", fixed = TRUE)  # Z20: rótulos de campo en castellano normal
   expect_match(txt, as.character(u$rango_inicio), fixed = TRUE)
   expect_match(txt, as.character(u$rango_fin), fixed = TRUE)
 })

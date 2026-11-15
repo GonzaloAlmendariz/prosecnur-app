@@ -51,7 +51,7 @@ test_that("generar: una fila por UMP de la foto, la lista sin DNI y lo ya asigna
   expect_identical(as.character(t[["Código.de.manzana"]]), c(T1, R1, T2))
   expect_identical(t$Tipo, c("Titular", "Reemplazo", "Titular"))
   expect_identical(t$Reemplaza.a[[2]], "UMP 1")
-  expect_identical(t$Encuestador[[1]], "P844 · Encuestador Ejemplo Uno")
+  expect_identical(t$Encuestador[[1]], "Encuestador Ejemplo Uno (P844)")  # Z20: sin punto medio
   expect_true(t$Encuestador[[2]] %in% c(NA, ""))  # el reemplazo hereda: no se escribe
   eq <- openxlsx::read.xlsx(g$path, sheet = "Encuestadores")
   expect_false(any(grepl("40000001", unlist(eq))))

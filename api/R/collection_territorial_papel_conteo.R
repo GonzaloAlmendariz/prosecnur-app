@@ -143,6 +143,49 @@
   base
 }
 
+# Ficha con área asignada (ADR 0147 §6): los centros poblados del área, cada uno con una casilla por encuesta
+# hasta el tope, como la cara 2 de la ficha periurbana en papel (una X por encuesta hecha en ese centro).
+# Sin tope, una línea para anotar. Devuelve la y inferior; lo que no cabe se dice, no se calla.
+.mtp_conteo_centros <- function(cab, x0, y, w, tk, geo, piso = 0.27) {
+  cps <- cab$area_asignada %||% list()
+  if (!length(cps)) return(y)
+  tope <- suppressWarnings(as.integer(cab$tope_por_punto %||% NA)[1])
+  .hojas_ruta_hd_txt_at(if (!is.na(tope)) sprintf("Centros poblados asignados: hasta %d encuestas en cada uno", tope) else "Centros poblados asignados",
+                        x0, y, 10.5, tk$navy, "bold")
+  .hojas_ruta_hd_txt_at(if (!is.na(tope)) "Marque una X por encuesta efectiva en el centro poblado donde se hizo." else "Anote cuántas encuestas efectivas hizo en cada centro poblado.",
+                        x0, y - 0.016, 7, tk$soft)
+  y <- y - 0.028
+  fila_h <- 0.026
+  n_cabe <- max(1L, floor((y - piso) / fila_h))
+  muestra <- utils::head(cps, n_cabe)
+  nombre_w <- 0.32
+  lado <- 0.020
+  alto <- min(fila_h * 0.7, lado * geo$page_w / geo$page_h)
+  cajas <- if (!is.na(tope) && tope > 0L) min(tope, floor((w - nombre_w) / (lado + 0.008))) else 0L
+  grid::grid.lines(x = c(x0, x0 + w), y = rep(y, 2), gp = grid::gpar(col = tk$navy, lwd = pulso_pdf_pesos()$bloque))
+  for (i in seq_along(muestra)) {
+    yi <- y - (i - 1) * fila_h - fila_h / 2
+    .hojas_ruta_hd_txt_at(as.character(muestra[[i]]$nombre %||% muestra[[i]]$codigo), x0 + 0.005, yi, 9, tk$ink)
+    if (cajas > 0L) {
+      for (b in seq_len(cajas)) {
+        grid::grid.rect(x = grid::unit(x0 + nombre_w + (b - 1) * (lado + 0.008), "npc"), y = grid::unit(yi, "npc"),
+                        width = grid::unit(lado, "npc"), height = grid::unit(alto, "npc"), just = c("left", "center"),
+                        gp = grid::gpar(col = tk$ink, fill = "white", lwd = 0.6))
+      }
+    } else {
+      grid::grid.lines(x = c(x0 + nombre_w, x0 + nombre_w + 0.20), y = rep(yi - fila_h * 0.3, 2), gp = grid::gpar(col = tk$tbl_frame, lwd = 0.6))
+    }
+    grid::grid.lines(x = c(x0, x0 + w), y = rep(y - i * fila_h, 2), gp = grid::gpar(col = tk$rule, lwd = pulso_pdf_pesos()$fila))
+  }
+  yb <- y - length(muestra) * fila_h
+  if (length(cps) > n_cabe) {
+    .hojas_ruta_hd_txt_at(sprintf("Faltan %d centros poblados en esta hoja: están en el Excel de asignación.", length(cps) - n_cabe),
+                          x0, yb - 0.012, 7, tk$danger)
+    yb <- yb - 0.012
+  }
+  yb
+}
+
 .mtp_conteo_pdf <- function(ctx, out_pdf) {
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   margen <- geo$margin; ancho <- 1 - 2 * margen
@@ -182,7 +225,7 @@
       celda_exigida <- identical(tx$celda, "cuota") || (es_total && tx$total_meta)
       for (j in seq_along(sexos)) {
         v <- totales[i, j]
-        .hojas_ruta_hd_txt_at(if (is.na(v)) "—" else format(v), xs[[3L * j - 1L]] + 0.010, yi, 10,
+        .hojas_ruta_hd_txt_at(if (is.na(v)) "-" else format(v), xs[[3L * j - 1L]] + 0.010, yi, 10,
                               if (celda_exigida) tk$navy else tk$soft, if (celda_exigida) "bold" else "plain")
       }
       fila_exigida <- tx$fila_meta && !es_total
@@ -197,6 +240,7 @@
     .hojas_ruta_hd_txt_at(tx$corte, margen, yb - 0.028, 7, tk$soft)
 
     yo <- yb - 0.070
+    if (length(cab$area_asignada %||% list())) yo <- .mtp_conteo_centros(cab, margen, yo, ancho, tk, geo) - 0.050
     .hojas_ruta_hd_txt_at("Observaciones", margen, yo, 10.5, tk$navy, "bold")
     for (yl in utils::head(seq(yo - 0.030, 0.100, by = -0.030), 5L)) {
       grid::grid.lines(x = c(margen, margen + ancho), y = rep(yl, 2), gp = grid::gpar(col = tk$tbl_frame, lwd = 0.6))

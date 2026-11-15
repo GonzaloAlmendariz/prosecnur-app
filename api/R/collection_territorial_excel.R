@@ -28,8 +28,20 @@
                    "Estado", "Observaciones")
 .MTX_ESTADOS <- c("Pendiente", "En campo", "Finalizada", "Reemplazada", "Anulada")
 
-# «P844 · Encuestador Ejemplo Uno»: lo que muestra el desplegable y lo que se lee de vuelta.
-.mtx_etiqueta <- function(e) if (nzchar(e$nombre)) paste0(e$codigo, " · ", e$nombre) else e$codigo
+# "Encuestador Ejemplo Uno (P844)": lo que muestra el desplegable y lo que se lee de vuelta (Z20: sin punto
+# medio). El lector acepta también "P844, Nombre" y la forma anterior "P844 · Nombre" de los archivos repartidos.
+.mtx_etiqueta <- function(e) if (nzchar(e$nombre)) sprintf("%s (%s)", e$nombre, e$codigo) else e$codigo
+
+# Las dos mitades de una etiqueta del desplegable: el código y el nombre, en cualquiera de las tres formas.
+.mtx_partes_etiqueta <- function(v) {
+  v <- trimws(v)
+  if (grepl("\\(([^()]+)\\)\\s*$", v)) {
+    return(list(codigo = trimws(sub("^.*\\(([^()]+)\\)\\s*$", "\\1", v)), nombre = trimws(sub("\\s*\\([^()]+\\)\\s*$", "", v))))
+  }
+  if (grepl("·", v, fixed = TRUE)) return(list(codigo = trimws(sub("·.*$", "", v)), nombre = trimws(sub("^[^·]*·", "", v))))
+  if (grepl(",", v, fixed = TRUE)) return(list(codigo = trimws(sub(",.*$", "", v)), nombre = trimws(sub("^[^,]*,", "", v))))
+  list(codigo = v, nombre = v)
+}
 
 .mtx_normalizar_nombre <- function(x) {
   x <- iconv(as.character(x %||% ""), from = "UTF-8", to = "ASCII//TRANSLIT", sub = "")
@@ -112,11 +124,11 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
 
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, .MTX_HOJA, gridLines = FALSE)
-  openxlsx::writeData(wb, .MTX_HOJA, sprintf("Asignación de UMP a encuestadores · %s", ctx$hit$entry$name), startRow = 1)
+  openxlsx::writeData(wb, .MTX_HOJA, sprintf("Asignación de UMP a encuestadores: %s", ctx$hit$entry$name), startRow = 1)
   openxlsx::writeData(wb, .MTX_HOJA, paste(
-    "Elige en «Encuestador» quién hace cada UMP; un reemplazo va con su titular salvo que elijas a otra persona.",
+    "Elige en \"Encuestador\" quién hace cada UMP; un reemplazo va con su titular salvo que elijas a otra persona.",
     "Para reasignar, cambia el encuestador y vuelve a subir el archivo en Material de campo.",
-    "No cambies «Código de manzana»: con ella la app lee este archivo."
+    "No cambies \"Código de manzana\": con ella la app lee este archivo."
   ), startRow = 2)
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fontSize = 14, textDecoration = "bold"), rows = 1, cols = 1)
   openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fontSize = 10, fontColour = "#5B6573", wrapText = TRUE), rows = 2, cols = 1)
@@ -224,7 +236,7 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
     }
   }
   stop_api(422, "E_COLLECTION_TERRITORIAL_EXCEL_ILEGIBLE",
-           "No se encontró una hoja con las columnas «Código de manzana» y «Encuestador».")
+           "No se encontró una hoja con las columnas \"Código de manzana\" y \"Encuestador\".")
 }
 
 .mtx_texto_id <- function(x) {
@@ -264,13 +276,14 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
   unidades <- stats::setNames(ctx$unidades, vapply(ctx$unidades, `[[`, "", "unit_id"))
   resolver <- function(valor) {
     v <- trimws(valor)
-    izquierda <- trimws(sub("·.*$", "", v))
-    for (cand in unique(c(izquierda, v))) {
+    partes <- .mtx_partes_etiqueta(v)
+    for (cand in unique(c(partes$codigo, v))) {
       cod <- .monitoreo_territorial_clean_code(cand, ctx$eq$code_format)
       if (nzchar(cod) && cod %in% codigos) return(cod)
     }
-    derecha <- .mtx_normalizar_nombre(if (grepl("·", v)) sub("^[^·]*·", "", v) else v)
+    derecha <- .mtx_normalizar_nombre(partes$nombre)
     hit <- which(nombres == derecha & nzchar(derecha))
+    if (!length(hit)) { entero <- .mtx_normalizar_nombre(v); hit <- which(nombres == entero & nzchar(entero)) }
     if (length(hit) == 1L) return(codigos[[hit]])
     NA_character_
   }

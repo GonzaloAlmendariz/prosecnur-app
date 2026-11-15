@@ -16,10 +16,11 @@
 
 MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 
+.MTF_ROTULO_6_FABRICA <- "Fuera de cuota (sexo o edad)"
 .MTF_NUCLEO <- list(
   list(codigo = "1", rotulo = "No quiso participar", grupo = "no_aplicada"),
   list(codigo = "4", rotulo = "Nadie en casa", grupo = "no_aplicada"),
-  list(codigo = "6", rotulo = "Fuera de cuota (sexo o edad)", grupo = "no_aplicada"),
+  list(codigo = "6", rotulo = .MTF_ROTULO_6_FABRICA, grupo = "no_aplicada"),
   list(codigo = "7", rotulo = "Encuesta inconclusa", grupo = "no_aplicada"),
   list(codigo = "8", rotulo = "Encuesta efectiva", grupo = "efectiva")
 )
@@ -109,6 +110,29 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
   g
 }
 
+# El 6 de fábrica nombra sexo y edad, las cuotas de siempre. Con dimensiones declaradas (ADR 0147) nombra
+# las que se exigen al entrevistado: las de las celdas de las unidades que se asignan, en el orden del
+# catálogo ("Fuera de cuota (sexo o condición de estudio)"). Un rótulo que el estudio editó no se toca.
+.mtf_rotulo_fuera_de_cuota <- function(envio) {
+  lectura <- tryCatch(collection_territorial_cuotas_lectura(envio), error = function(e) NULL)
+  if (is.null(lectura) || !isTRUE(lectura$canon$declarado)) return(NULL)
+  usadas <- unique(unlist(lapply(lectura$asignables, function(u) vapply(u$dimensiones %||% list(), function(d) as.character(d$clave), ""))))
+  dims <- Filter(function(d) as.character(d$clave) %in% usadas, lectura$canon$dimensiones %||% list())
+  if (!length(dims)) return(NULL)
+  et <- tolower(vapply(dims, function(d) as.character(d$etiqueta %||% d$clave), ""))
+  lista <- if (length(et) == 1L) et else paste(paste(et[-length(et)], collapse = ", "), "o", et[[length(et)]])
+  rot <- sprintf("Fuera de cuota (%s)", lista)
+  if (nchar(rot) > .MTF_ROTULO_MAX) "Fuera de cuota" else rot
+}
+
+.mtf_con_rotulo_declarado <- function(g, s, entry) {
+  if (!identical(g$rotulos[["6"]], .MTF_ROTULO_6_FABRICA)) return(g)
+  envio <- tryCatch(.mcamp_territorial_envio(s, .mcamp_territorial_fase_of(entry)), error = function(e) NULL)
+  rot <- .mtf_rotulo_fuera_de_cuota(envio)
+  if (!is.null(rot)) g$rotulos[["6"]] <- rot
+  g
+}
+
 #' Códigos de resultado y formato de las hojas de la campaña territorial (lectura pura).
 #' @keywords internal
 collection_territorial_formatos_get <- function(sid, campaign_id = NULL) {
@@ -117,6 +141,8 @@ collection_territorial_formatos_get <- function(sid, campaign_id = NULL) {
   g <- .mtf_guardado(s, hit$entry$id)
   respaldo <- if (.mtf_tiene_guardado(s, hit$entry$id)) NULL else .mtf_catalogo_planner(s)
   if (!is.null(respaldo)) g <- .mtf_sembrar_de_planner(g, respaldo)
+  g <- .mtf_con_rotulo_declarado(g, s, hit$entry)
+  if (!is.null(respaldo)) respaldo <- lapply(respaldo, function(k) if (identical(k$codigo, "6")) utils::modifyList(k, list(rotulo = g$rotulos[["6"]])) else k)
   list(ok = TRUE, campaign_id = hit$entry$id, schema = MATERIAL_TERRITORIAL_FORMATOS_SCHEMA,
        codigos = respaldo %||% .mtf_catalogo(g),
        # «planner»: Material todavía no guardó su catálogo y muestra el que el `.pulso` tenía
@@ -184,14 +210,14 @@ collection_territorial_formatos_put <- function(sid, campaign_id = NULL, rotulos
     pedidos <- as.character(unlist(extras_consolidado))
     raros <- setdiff(pedidos, names(.MTF_EXTRAS_CONSOLIDADO))
     if (length(raros)) {
-      problemas[[length(problemas) + 1L]] <- list(campo = "extras_consolidado", motivo = sprintf("«%s» no es una columna opcional del consolidado", raros[[1]]))
+      problemas[[length(problemas) + 1L]] <- list(campo = "extras_consolidado", motivo = sprintf("\"%s\" no es una columna opcional del consolidado", raros[[1]]))
     } else g$extras_consolidado <- as.list(intersect(names(.MTF_EXTRAS_CONSOLIDADO), pedidos))
   }
   if (!is.null(extras_ruteo)) {
     pedidos <- as.character(unlist(extras_ruteo))
     raros <- setdiff(pedidos, names(.MTF_EXTRAS_RUTEO))
     if (length(raros)) {
-      problemas[[length(problemas) + 1L]] <- list(campo = "extras_ruteo", motivo = sprintf("«%s» no es una columna opcional de la hoja de ruteo", raros[[1]]))
+      problemas[[length(problemas) + 1L]] <- list(campo = "extras_ruteo", motivo = sprintf("\"%s\" no es una columna opcional de la hoja de ruteo", raros[[1]]))
     } else g$extras_ruteo <- as.list(intersect(names(.MTF_EXTRAS_RUTEO), pedidos))
   }
   if (length(problemas)) {

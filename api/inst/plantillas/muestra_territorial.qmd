@@ -13,6 +13,19 @@ format:
     embed-resources: true
     fig-cap-location: bottom
     tbl-cap-location: top
+  pdf:
+    # Un título no queda solo al pie de una página (Z20): si queda menos de un quinto de página, pasa a
+    # la siguiente con su tabla. Sin paquetes (needspace no viene en una instalación mínima de TeX).
+    include-in-header:
+      text: |
+        \makeatletter
+        \newcommand{\pulsoEspacio}[1]{\par\begingroup\dimen@=#1\relax\dimen@ii=\pagegoal\advance\dimen@ii-\pagetotal
+          \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+        \let\pulsoSeccion\section
+        \renewcommand{\section}{\pulsoEspacio{0.2\textheight}\pulsoSeccion}
+        \let\pulsoSubseccion\subsection
+        \renewcommand{\subsection}{\pulsoEspacio{0.15\textheight}\pulsoSubseccion}
+        \makeatother
 execute:
   echo: false
   warning: false
@@ -50,6 +63,23 @@ sec_cuotas    <- secciones$cuotas %||% list()
 
 pulsoazul    <- "#1F3864"
 
+# Columnas de texto largo, que van con ancho fijo (6.5 cm si es una; con dos, 6 y 4 cm; con más, 4 cm).
+tabla_pulso_largas <- function(df) {
+  unname(which(vapply(df, function(x) max(c(0, nchar(as.character(x))), na.rm = TRUE), numeric(1)) > 35))
+}
+
+# Alto estimado de la tabla en líneas de texto: cada fila ocupa lo que su celda más larga, a unos 24
+# caracteres por línea en 4 cm y 40 en 6.5 cm.
+tabla_pulso_lineas <- function(df) {
+  largos <- tabla_pulso_largas(df)
+  if (!length(largos) || !nrow(df)) return(nrow(df))
+  por_linea <- if (length(largos) > 1L) 24 else 40
+  lineas <- vapply(seq_len(nrow(df)), function(i) {
+    max(1, ceiling(vapply(largos, function(j) nchar(as.character(df[[j]][[i]]) %||% ""), numeric(1)) / por_linea), na.rm = TRUE)
+  }, numeric(1))
+  as.integer(sum(lineas))
+}
+
 tabla_pulso <- function(df, caption = NULL, col.names = NULL, col_align = NULL) {
   if (is.null(col.names)) col.names <- names(df)
   # Columnas de cifras a la derecha; texto a la izquierda.
@@ -62,16 +92,21 @@ tabla_pulso <- function(df, caption = NULL, col.names = NULL, col_align = NULL) 
   if (knitr::is_latex_output()) {
     # En PDF la tabla no sale del margen: LaTeX directo (no longtable de pandoc),
     # columnas de texto largo con ancho fijo y escala al ancho de la página.
-    # Una tabla larga (anexo completo) cruza páginas con su encabezado repetido.
-    larga <- nrow(df) > 35L
+    # Una tabla larga cruza páginas con su encabezado repetido. Larga es la que tiene muchas filas o la de
+    # pocas filas con texto largo: un flotante más alto que la página deja la anterior en blanco y se corta al
+    # pie (Z20, tabla 3 de 7 filas). El alto se estima en líneas con el ancho de las columnas de texto.
+    larga <- nrow(df) > 35L || tabla_pulso_lineas(df) > 32L
     k <- kable(df, format = "latex", booktabs = TRUE, caption = caption,
                col.names = col.names, align = col_align, linesep = "", longtable = larga,
                format.args = list(big.mark = ",")) |>
       kable_styling(latex_options = if (larga) c("repeat_header") else c("HOLD_position", "scale_down"),
                     repeat_header_text = "(continúa)", position = "left") |>
       row_spec(0, bold = TRUE, color = "white", background = pulsoazul)
-    largos <- which(vapply(df, function(x) max(c(0, nchar(as.character(x))), na.rm = TRUE), numeric(1)) > 35)
-    for (j in largos) k <- column_spec(k, j, width = if (length(largos) > 1L) "4cm" else "6.5cm")
+    largos <- tabla_pulso_largas(df)
+    # Con dos columnas de texto largo, la más cargada se lleva 6 cm: así una fila de justificación no
+    # ocupa media página y la tabla empieza junto a su título.
+    mas_larga <- if (length(largos) == 2L) largos[[which.max(vapply(largos, function(j) sum(nchar(as.character(df[[j]])), na.rm = TRUE), numeric(1)))]] else NA
+    for (j in largos) k <- column_spec(k, j, width = if (length(largos) == 1L) "6.5cm" else if (identical(j, mas_larga)) "6cm" else "4cm")
     return(k)
   }
   kable(df, caption = caption, col.names = col.names,
