@@ -78,6 +78,11 @@ version_de <- function(path) {
 
 construir_uno <- function(slug, origen = NULL, regrabado = TRUE) {
   cat(sprintf("\n=== %s ===\n", slug))
+  meta <- .reference_project_meta(slug)
+  if (isTRUE(meta$sintetico)) {
+    cat(sprintf("[referencia] SALTADO: es sintético, se genera con Rscript %s\n", meta$generador))
+    return(NULL)
+  }
   origen <- origen %||% reference_project_source_path(slug)
   if (!file.exists(origen)) {
     cat(sprintf("[referencia] SALTADO: no encuentro el origen %s\n", origen))

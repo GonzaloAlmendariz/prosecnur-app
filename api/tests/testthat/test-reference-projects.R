@@ -2,10 +2,11 @@ test_that("el catalogo de proyectos de referencia cubre las cuatro familias", {
   catalog <- reference_project_catalog()
   # `acrconta_mazo` es el segundo de la familia acreditacion y no la duplica:
   # aquel cubre monitoreo multiactor con Sheets, este el plan de mazo aprobado.
+  # `territorial_cuotas` es el único sintético: no deriva de un estudio real (checklist de zonas, Z13).
   expect_equal(catalog$slug,
-               c("acnur_pdm", "acnur_acg", "hsvg2026", "acrconta", "acrconta_mazo"))
+               c("acnur_pdm", "acnur_acg", "hsvg2026", "acrconta", "acrconta_mazo", "territorial_cuotas"))
   expect_equal(catalog$family,
-               c("telefonico", "territorial", "muestral", "acreditacion", "acreditacion"))
+               c("telefonico", "territorial", "muestral", "acreditacion", "acreditacion", "territorial"))
   expect_true(all(catalog$canonical_order == seq_len(nrow(catalog))))
   # Cada fixture debe justificar su existencia: si no aporta algo que otro no
   # cubra, no vale el peso que ocupa en el repo.
@@ -16,6 +17,12 @@ test_that("el catalogo de proyectos de referencia cubre las cuatro familias", {
 test_that("cada proyecto de referencia declara un origen resoluble", {
   for (slug in reference_project_catalog()$slug) {
     meta <- .reference_project_meta(slug)
+    if (isTRUE(meta$sintetico)) {
+      # Un sintético no tiene origen: declara el script que lo genera, que tiene que existir.
+      expect_null(meta$origen, info = slug)
+      expect_true(file.exists(testthat::test_path("..", "..", "..", meta$generador)), info = slug)
+      next
+    }
     expect_true(nzchar(meta$origen), info = slug)
     # La ruta se resuelve contra el root configurable, nunca absoluta en código.
     expect_false(startsWith(meta$origen, "/"), info = slug)

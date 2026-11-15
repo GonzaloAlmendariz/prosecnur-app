@@ -1,0 +1,1225 @@
+{
+  "schema": "prosecnur.reference_project_manifest.v1",
+  "reference_project_schema": "prosecnur.reference_project.v1",
+  "slug": "territorial_cuotas",
+  "title": "Territorial por cuotas, Lima y sede Cusco (sintético)",
+  "family": "territorial",
+  "aporta": "modo cuotas de punta a punta: sedes, fichas, tope por centro poblado y filtro de edad con oráculo de cifras",
+  "description": "Territorial por cuotas con dimensiones declaradas (ADR 0147): tres distritos de Lima con sexo por condición de estudio y la sede Cusco con lugar de nacimiento, fichas de 8, centros poblados con tope, envío vigente, asignación por ficha y una fuente de Monitoreo simulada con anomalías a propósito.",
+  "anonimizado": false,
+  "sintetico": true,
+  "generador": "api/scripts/reference_project_territorial_cuotas.R",
+  "semilla": 20261115,
+  "project_sha256": "843abda9874f17c8105f11ca17b27b05c88fd61931a0201740135329bdd41095",
+  "cobertura": {
+    "diseno_estudio": false,
+    "calc_muestra": false,
+    "editor_xlsform": false,
+    "hojas_ruta": true,
+    "monitoreo": true,
+    "carga": false,
+    "validacion": false,
+    "codificacion": false,
+    "analitica": false,
+    "graficos": false,
+    "dashboard": false
+  },
+  "modulos_cubiertos": ["hojas_ruta", "monitoreo"],
+  "canonical_flow": [
+    "ficha_del_estudio",
+    "hojas_ruta_cuotas",
+    "envio",
+    "material_campo",
+    "monitoreo"
+  ],
+  "oraculo": {
+    "grano": "encuesta efectiva dentro del filtro de edad, por unidad de cuota (zona en Lima, sede en Cusco), celda y ficha",
+    "filas": 733,
+    "por_motivo": {
+      "excedente_ficha": 2,
+      "fuera_del_filtro": 10,
+      "periurbano_sin_centro": 1,
+      "regular": 708,
+      "sin_edad": 4,
+      "sin_zona": 3,
+      "valor_no_declarado": 5
+    },
+    "total": {
+      "meta": 800,
+      "efectivas": 720
+    },
+    "unidades": [
+      {
+        "id": "150110",
+        "tipo": "zona",
+        "meta": 200,
+        "efectivas": 184,
+        "sin_celda": 2,
+        "celdas": [
+          {
+            "celda": "sexo=hombre,condicion=cursa",
+            "meta": 50,
+            "efectivas": 46,
+            "falta": 4,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=hombre,condicion=no_cursa",
+            "meta": 50,
+            "efectivas": 46,
+            "falta": 4,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=cursa",
+            "meta": 50,
+            "efectivas": 46,
+            "falta": 4,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=no_cursa",
+            "meta": 50,
+            "efectivas": 44,
+            "falta": 6,
+            "excedente": 0
+          }
+        ],
+        "celdas_sobre_meta": 0,
+        "celdas_bajo_meta": 4
+      },
+      {
+        "id": "cusco",
+        "tipo": "sede",
+        "meta": 200,
+        "efectivas": 167,
+        "sin_celda": 2,
+        "celdas": [
+          {
+            "celda": "sexo=hombre,condicion=cursa,lugar_nacimiento=urbano",
+            "meta": 38,
+            "efectivas": 33,
+            "falta": 5,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=hombre,condicion=cursa,lugar_nacimiento=periurbano",
+            "meta": 12,
+            "efectivas": 9,
+            "falta": 3,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=hombre,condicion=no_cursa,lugar_nacimiento=urbano",
+            "meta": 38,
+            "efectivas": 33,
+            "falta": 5,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=hombre,condicion=no_cursa,lugar_nacimiento=periurbano",
+            "meta": 12,
+            "efectivas": 9,
+            "falta": 3,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=cursa,lugar_nacimiento=urbano",
+            "meta": 38,
+            "efectivas": 31,
+            "falta": 7,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=cursa,lugar_nacimiento=periurbano",
+            "meta": 12,
+            "efectivas": 9,
+            "falta": 3,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=no_cursa,lugar_nacimiento=urbano",
+            "meta": 38,
+            "efectivas": 33,
+            "falta": 5,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=no_cursa,lugar_nacimiento=periurbano",
+            "meta": 12,
+            "efectivas": 8,
+            "falta": 4,
+            "excedente": 0
+          }
+        ],
+        "celdas_sobre_meta": 0,
+        "celdas_bajo_meta": 8
+      },
+      {
+        "id": "150128",
+        "tipo": "zona",
+        "meta": 200,
+        "efectivas": 198,
+        "sin_celda": 0,
+        "celdas": [
+          {
+            "celda": "sexo=hombre,condicion=cursa",
+            "meta": 50,
+            "efectivas": 51,
+            "falta": 0,
+            "excedente": 1
+          },
+          {
+            "celda": "sexo=hombre,condicion=no_cursa",
+            "meta": 50,
+            "efectivas": 49,
+            "falta": 1,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=cursa",
+            "meta": 50,
+            "efectivas": 49,
+            "falta": 1,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=no_cursa",
+            "meta": 50,
+            "efectivas": 49,
+            "falta": 1,
+            "excedente": 0
+          }
+        ],
+        "celdas_sobre_meta": 1,
+        "celdas_bajo_meta": 3
+      },
+      {
+        "id": "150133",
+        "tipo": "zona",
+        "meta": 200,
+        "efectivas": 171,
+        "sin_celda": 1,
+        "celdas": [
+          {
+            "celda": "sexo=hombre,condicion=cursa",
+            "meta": 50,
+            "efectivas": 45,
+            "falta": 5,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=hombre,condicion=no_cursa",
+            "meta": 50,
+            "efectivas": 43,
+            "falta": 7,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=cursa",
+            "meta": 50,
+            "efectivas": 42,
+            "falta": 8,
+            "excedente": 0
+          },
+          {
+            "celda": "sexo=mujer,condicion=no_cursa",
+            "meta": 50,
+            "efectivas": 40,
+            "falta": 10,
+            "excedente": 0
+          }
+        ],
+        "celdas_sobre_meta": 0,
+        "celdas_bajo_meta": 4
+      }
+    ],
+    "sin_zona": 3,
+    "sin_celda": 5,
+    "sin_celda_por_dimension": {
+      "condicion": 3,
+      "lugar_nacimiento": 2
+    },
+    "fuera_del_filtro": {
+      "n": 10,
+      "sin_edad": 4
+    },
+    "avance_general": {
+      "validas": 723,
+      "no_validas": 10
+    },
+    "fichas": {
+      "total": 100,
+      "completas": 85,
+      "en_curso": 8,
+      "sin_iniciar": 7,
+      "con_excedente": [
+        {
+          "id": "F051",
+          "excedente": 2
+        }
+      ],
+      "items": [
+        {
+          "id": "F001",
+          "ump": 1,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 9,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F002",
+          "ump": 2,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 9,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F003",
+          "ump": 3,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F004",
+          "ump": 4,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F005",
+          "ump": 5,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F006",
+          "ump": 6,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F007",
+          "ump": 7,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F008",
+          "ump": 8,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F009",
+          "ump": 9,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F010",
+          "ump": 10,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F011",
+          "ump": 11,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F012",
+          "ump": 12,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F013",
+          "ump": 13,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F014",
+          "ump": 14,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F015",
+          "ump": 15,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F016",
+          "ump": 16,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F017",
+          "ump": 17,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F018",
+          "ump": 18,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F019",
+          "ump": 19,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F020",
+          "ump": 20,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F021",
+          "ump": 21,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F022",
+          "ump": 22,
+          "zona_o_area": "150110",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F023",
+          "ump": 23,
+          "zona_o_area": "150110",
+          "estado": "en_curso",
+          "efectivas": 6,
+          "excedente": 0,
+          "avance": 6
+        },
+        {
+          "id": "F024",
+          "ump": 24,
+          "zona_o_area": "150110",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        },
+        {
+          "id": "F025",
+          "ump": 25,
+          "zona_o_area": "150110",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        },
+        {
+          "id": "F026",
+          "ump": 26,
+          "zona_o_area": "080101",
+          "estado": "completa",
+          "efectivas": 9,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F027",
+          "ump": 27,
+          "zona_o_area": "080101",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F028",
+          "ump": 28,
+          "zona_o_area": "080101",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F029",
+          "ump": 29,
+          "zona_o_area": "080101",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F030",
+          "ump": 30,
+          "zona_o_area": "080101",
+          "estado": "en_curso",
+          "efectivas": 4,
+          "excedente": 0,
+          "avance": 4
+        },
+        {
+          "id": "F031",
+          "ump": 31,
+          "zona_o_area": "080104",
+          "estado": "completa",
+          "efectivas": 9,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F032",
+          "ump": 32,
+          "zona_o_area": "080104",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F033",
+          "ump": 33,
+          "zona_o_area": "080104",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F034",
+          "ump": 34,
+          "zona_o_area": "080104",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F035",
+          "ump": 35,
+          "zona_o_area": "080104",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F036",
+          "ump": 36,
+          "zona_o_area": "080105",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F037",
+          "ump": 37,
+          "zona_o_area": "080105",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F038",
+          "ump": 38,
+          "zona_o_area": "080105",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F039",
+          "ump": 39,
+          "zona_o_area": "080105",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F040",
+          "ump": 40,
+          "zona_o_area": "080105",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        },
+        {
+          "id": "F041",
+          "ump": 41,
+          "zona_o_area": "080108",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F042",
+          "ump": 42,
+          "zona_o_area": "080108",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F043",
+          "ump": 43,
+          "zona_o_area": "080108",
+          "estado": "en_curso",
+          "efectivas": 6,
+          "excedente": 0,
+          "avance": 6
+        },
+        {
+          "id": "F044",
+          "ump": 44,
+          "zona_o_area": "080108",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        },
+        {
+          "id": "F045",
+          "ump": 45,
+          "zona_o_area": "periurbano",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F046",
+          "ump": 46,
+          "zona_o_area": "periurbano",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F047",
+          "ump": 47,
+          "zona_o_area": "periurbano",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F048",
+          "ump": 48,
+          "zona_o_area": "periurbano",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F049",
+          "ump": 49,
+          "zona_o_area": "periurbano",
+          "estado": "en_curso",
+          "efectivas": 3,
+          "excedente": 0,
+          "avance": 3
+        },
+        {
+          "id": "F050",
+          "ump": 50,
+          "zona_o_area": "periurbano",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        },
+        {
+          "id": "F051",
+          "ump": 51,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 10,
+          "excedente": 2,
+          "avance": 8
+        },
+        {
+          "id": "F052",
+          "ump": 52,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F053",
+          "ump": 53,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F054",
+          "ump": 54,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F055",
+          "ump": 55,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F056",
+          "ump": 56,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F057",
+          "ump": 57,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F058",
+          "ump": 58,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F059",
+          "ump": 59,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F060",
+          "ump": 60,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F061",
+          "ump": 61,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F062",
+          "ump": 62,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F063",
+          "ump": 63,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F064",
+          "ump": 64,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F065",
+          "ump": 65,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F066",
+          "ump": 66,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F067",
+          "ump": 67,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F068",
+          "ump": 68,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F069",
+          "ump": 69,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F070",
+          "ump": 70,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F071",
+          "ump": 71,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F072",
+          "ump": 72,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F073",
+          "ump": 73,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F074",
+          "ump": 74,
+          "zona_o_area": "150128",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F075",
+          "ump": 75,
+          "zona_o_area": "150128",
+          "estado": "en_curso",
+          "efectivas": 4,
+          "excedente": 0,
+          "avance": 4
+        },
+        {
+          "id": "F076",
+          "ump": 76,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 9,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F077",
+          "ump": 77,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F078",
+          "ump": 78,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F079",
+          "ump": 79,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F080",
+          "ump": 80,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F081",
+          "ump": 81,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F082",
+          "ump": 82,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F083",
+          "ump": 83,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F084",
+          "ump": 84,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F085",
+          "ump": 85,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F086",
+          "ump": 86,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F087",
+          "ump": 87,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F088",
+          "ump": 88,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F089",
+          "ump": 89,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F090",
+          "ump": 90,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F091",
+          "ump": 91,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F092",
+          "ump": 92,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F093",
+          "ump": 93,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F094",
+          "ump": 94,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F095",
+          "ump": 95,
+          "zona_o_area": "150133",
+          "estado": "completa",
+          "efectivas": 8,
+          "excedente": 0,
+          "avance": 8
+        },
+        {
+          "id": "F096",
+          "ump": 96,
+          "zona_o_area": "150133",
+          "estado": "en_curso",
+          "efectivas": 3,
+          "excedente": 0,
+          "avance": 3
+        },
+        {
+          "id": "F097",
+          "ump": 97,
+          "zona_o_area": "150133",
+          "estado": "en_curso",
+          "efectivas": 5,
+          "excedente": 0,
+          "avance": 5
+        },
+        {
+          "id": "F098",
+          "ump": 98,
+          "zona_o_area": "150133",
+          "estado": "en_curso",
+          "efectivas": 2,
+          "excedente": 0,
+          "avance": 2
+        },
+        {
+          "id": "F099",
+          "ump": 99,
+          "zona_o_area": "150133",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        },
+        {
+          "id": "F100",
+          "ump": 100,
+          "zona_o_area": "150133",
+          "estado": "sin_iniciar",
+          "efectivas": 0,
+          "excedente": 0,
+          "avance": 0
+        }
+      ]
+    },
+    "topes": [
+      {
+        "sede": "cusco",
+        "ambito": "periurbano",
+        "tope_por_punto": 10,
+        "centros": [
+          {
+            "codigo": "cp01",
+            "efectivas": 12,
+            "estado": "excede"
+          },
+          {
+            "codigo": "cp02",
+            "efectivas": 5,
+            "estado": "disponible"
+          },
+          {
+            "codigo": "cp03",
+            "efectivas": 5,
+            "estado": "disponible"
+          },
+          {
+            "codigo": "cp04",
+            "efectivas": 4,
+            "estado": "disponible"
+          },
+          {
+            "codigo": "cp05",
+            "efectivas": 4,
+            "estado": "disponible"
+          },
+          {
+            "codigo": "cp06",
+            "efectivas": 4,
+            "estado": "disponible"
+          }
+        ],
+        "excedidos": 1,
+        "sin_centro": 1
+      }
+    ],
+    "avisos": [
+      "W_MONITOREO_CUOTA_VALOR_NO_DECLARADO",
+      "W_MONITOREO_CUOTA_FILTRO_EDAD_SIN_DATO",
+      "W_MONITOREO_CUOTA_TOPE_SIN_CENTRO"
+    ],
+    "material": {
+      "campana": "Campo Lima y Cusco",
+      "fichas": 100,
+      "asignadas": 96,
+      "sin_encuestador": 4
+    },
+    "envio": {
+      "n_zonas": 7,
+      "n_entrevistas": 800,
+      "desactualizado": false,
+      "sedes": 1,
+      "fichas": 100
+    }
+  }
+}

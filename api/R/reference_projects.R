@@ -119,6 +119,23 @@ REFERENCE_PROJECT_MODULOS <- c(
       ),
       aporta = "plan de mazo completo y aprobado, 11 presets por tipo y cuatro bases codificadas",
       canonical_order = 5L
+    ),
+    # El único SINTÉTICO del catálogo (checklist de zonas, Z13): ningún .pulso de cliente trae un territorial por
+    # cuotas con Ficha, Hojas de ruta, envío, Material y Monitoreo a la vez. No tiene `origen`: se genera con su
+    # script, con semilla fija, y su manifiesto trae el oráculo de cifras esperadas.
+    territorial_cuotas = list(
+      slug = "territorial_cuotas",
+      title = "Territorial por cuotas, Lima y sede Cusco (sintético)",
+      family = "territorial",
+      sintetico = TRUE,
+      generador = "api/scripts/reference_project_territorial_cuotas.R",
+      description = paste(
+        "Territorial por cuotas con dimensiones declaradas (ADR 0147): tres distritos de Lima con sexo por",
+        "condición de estudio y la sede Cusco con lugar de nacimiento, fichas de 8, centros poblados con tope,",
+        "envío vigente, asignación por ficha y una fuente de Monitoreo simulada con anomalías a propósito."
+      ),
+      aporta = "modo cuotas de punta a punta: sedes, fichas, tope por centro poblado y filtro de edad con oráculo de cifras",
+      canonical_order = 6L
     )
   )
 }
