@@ -100,7 +100,7 @@ describe("piezas del lienzo", () => {
     expect(g.manzanas.map((m) => m.id)).toEqual(["150103001000010", "150103001000020"]);
     expect(g.manzanas[1].nse).toBe(0);
     expect(g.vias).toHaveLength(1);
-    expect(g.vias[0]).toMatchObject({ rango: 2, nombre: "AV. NICOLAS AYLLON" });
+    expect(g.vias[0]).toMatchObject({ rango: 3, nombre: "AV. NICOLAS AYLLON", longitudM: 300 });
     expect(g.zonas[0].codigo).toBe("00100");
     expect(normalizarGeometriaHojasRuta(null)).toMatchObject({ ok: false, manzanas: [], bbox: [0, 0, 0, 0] });
   });

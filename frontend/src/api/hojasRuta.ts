@@ -1326,8 +1326,14 @@ export type HojasRutaGeometriaManzana = {
   anillos: number[][];
 };
 
-/** Vía mayor: rango 2 troncal o primaria, 1 secundaria; nombre vacío si no tiene. */
-export type HojasRutaGeometriaVia = { rango: 1 | 2; nombre: string; lineas: number[][] };
+/**
+ * Jerarquía de una vía en la geometría v2: 3 troncal o vía expresa, 2 avenida o carretera, 1 jirón o vía colectora.
+ * La v1 traía sólo dos (2 troncal, 1 avenida) y el normalizador la sube a 3 y 2.
+ */
+export type RangoVia = 1 | 2 | 3;
+
+/** Vía con nombre visible (vacío si no tiene), id estable del tramo y longitud en metros. */
+export type HojasRutaGeometriaVia = { rango: RangoVia; nombre: string; lineas: number[][]; id: string; longitudM: number };
 
 export type HojasRutaGeometriaZona = { codigo: string; anillos: number[][] };
 
@@ -1341,6 +1347,10 @@ export type HojasRutaGeometria = {
   manzanas: HojasRutaGeometriaManzana[];
   vias: HojasRutaGeometriaVia[];
   zonas: HojasRutaGeometriaZona[];
+  /** Versión del contrato de calles: 1 (dos rangos, sin id ni longitud) o 2. */
+  versionCalles: 1 | 2;
+  /** De dónde salieron las calles ("inei_2017", "osm" u otra); null si el backend no lo dice. */
+  fuenteCalles: string | null;
 };
 
 const esArreglo = Array.isArray;
@@ -1366,17 +1376,51 @@ export function normalizarGeometriaHojasRuta(raw: unknown): HojasRutaGeometria {
     if (!anillos.length) return [];
     return [{ id: comoTexto(m[0]), viviendas: Math.max(0, comoNumero(m[1])), zona: comoTexto(m[2]), nse: (nse >= 0 && nse <= 5 ? Math.round(nse) : 0) as HojasRutaGeometriaManzana["nse"], anillos }];
   });
-  const vias = (esArreglo(o.calles) ? o.calles : []).flatMap((c): HojasRutaGeometriaVia[] => {
+  const v2 = versionDeCalles(o.version) >= 2;
+  const ubigeo = comoTexto(o.ubigeo);
+  const vias = (esArreglo(o.calles) ? o.calles : []).flatMap((c, i): HojasRutaGeometriaVia[] => {
     if (!esArreglo(c)) return [];
     const lineas = anillosValidos(c[2], 4);
-    return lineas.length ? [{ rango: comoNumero(c[0]) >= 2 ? 2 : 1, nombre: comoTexto(c[1]), lineas }] : [];
+    if (!lineas.length) return [];
+    const crudo = comoNumero(c[0]);
+    // v1: 2 troncal, 1 avenida. v2: 3, 2 y 1. Lo que no se reconoce cae al rango menor, no se descarta.
+    const rango: RangoVia = v2 ? (crudo === 3 ? 3 : crudo === 2 ? 2 : 1) : crudo >= 2 ? 3 : 2;
+    const id = typeof c[3] === "string" && c[3] ? c[3] : typeof c[3] === "number" ? String(c[3]) : `${ubigeo}-${i}`;
+    const longitud = comoNumero(c[4], -1);
+    return [{ rango, nombre: comoTexto(c[1]).trim(), lineas, id, longitudM: longitud >= 0 ? Math.round(longitud) : longitudDeLineas(lineas) }];
   });
   const zonas = (esArreglo(o.zonas) ? o.zonas : []).flatMap((z): HojasRutaGeometriaZona[] => {
     if (!esArreglo(z)) return [];
     const anillos = anillosValidos(z[1], 6);
     return anillos.length ? [{ codigo: comoTexto(z[0]), anillos }] : [];
   });
-  return { ok: o.ok === true && manzanas.length > 0, version: comoTexto(o.version), ubigeo: comoTexto(o.ubigeo), nombre: comoTexto(o.nombre), bbox, manzanas, vias, zonas };
+  const fuente = o.fuente && typeof o.fuente === "object" ? (o.fuente as Record<string, unknown>).calles : null;
+  return {
+    ok: o.ok === true && manzanas.length > 0,
+    version: comoTexto(o.version),
+    ubigeo,
+    nombre: comoTexto(o.nombre),
+    bbox,
+    manzanas,
+    vias,
+    zonas,
+    versionCalles: v2 ? 2 : 1,
+    fuenteCalles: typeof fuente === "string" && fuente ? fuente : null,
+  };
+}
+
+/** La versión del contrato: `2` (número) o el texto heredado `hojas_ruta_geometria/v1`. */
+function versionDeCalles(v: unknown): number {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  const m = typeof v === "string" ? /v?(\d+)\s*$/.exec(v) : null;
+  return m ? Number(m[1]) : 1;
+}
+
+/** Longitud de las líneas en metros (la geometría compacta ya viene proyectada en metros). */
+function longitudDeLineas(lineas: readonly number[][]): number {
+  let total = 0;
+  for (const l of lineas) for (let i = 2; i < l.length - 1; i += 2) total += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
+  return Math.round(total);
 }
 
 export async function apiHojasRutaGeometria(ubigeo: string): Promise<HojasRutaGeometria> {

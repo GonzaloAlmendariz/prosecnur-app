@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, MapPinned, Plus, Inbox, Trash2 } from "../../../../vendor/lucide-react";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { InspectorCabecera } from "../InspectorCabecera";
@@ -119,23 +119,20 @@ type InspectorProps = {
   onQuitar: (codigo: string) => void;
 };
 
-/** El distrito elegido en la ciudad abierta: su tarjeta reemplaza a la de la ciudad (H21). */
+/** El distrito abierto (`distrito=`): su tarjeta reemplaza a la de la ciudad (H21). */
 type DistritoProps = {
   distrito: DistritoAtlas | null;
-  adentro: boolean;
   cargandoManzanas: boolean;
   errorManzanas: string | null;
-  manzanas: number | null;
-  /** Con qué se pintan sus manzanas («viviendas», «NSE»); null si van sin color. */
-  pintadasPor?: string | null;
-  onVerManzanas: () => void;
+  /** Sus vías principales (Z4). */
+  vias?: ReactNode;
   onVolverCiudad: () => void;
 };
 
 export function AtlasInspector(props: InspectorProps & DistritoProps) {
-  const { distrito, adentro, cargandoManzanas, errorManzanas, manzanas, pintadasPor = null, onVerManzanas, onVolverCiudad, ...ciudad } = props;
+  const { distrito, cargandoManzanas, errorManzanas, vias = null, onVolverCiudad, ...ciudad } = props;
   if (distrito && ciudad.ciudad) {
-    return <DistritoAtlasTarjeta ciudad={ciudad.ciudad.nombre} distrito={distrito} adentro={adentro} cargandoManzanas={cargandoManzanas} errorManzanas={errorManzanas} manzanas={manzanas} pintadasPor={pintadasPor} onVerManzanas={onVerManzanas} onVolver={onVolverCiudad} />;
+    return <DistritoAtlasTarjeta ciudad={ciudad.ciudad.nombre} distrito={distrito} cargandoManzanas={cargandoManzanas} errorManzanas={errorManzanas} vias={vias} onVolver={onVolverCiudad} />;
   }
   // La confirmación de quitar es de UNA ciudad: al abrir otra, vuelve a pedirse.
   return <AtlasInspectorCiudad key={ciudad.ciudad?.codigo ?? ""} {...ciudad} />;
@@ -247,7 +244,7 @@ export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fa
   onReintentar?: () => void;
   /** El distrito elegido (H21): la miga baja un nivel y la ciudad pasa a ser un enlace de vuelta. */
   distrito?: string | null;
-  /** Si se ven sus manzanas. */
+  /** Si está abierta la vista del distrito (sus manzanas y calles). */
   adentro?: boolean;
   /** Mientras llegan sus manzanas (la primera lectura de un distrito tarda): el mapa se ve vacío y la miga dice por qué. */
   cargandoManzanas?: boolean;
@@ -265,7 +262,7 @@ export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fa
         <>
           {" › "}
           <button type="button" className="hr-miga-nivel" onClick={onCiudad}>{ciudad.nombre}</button> › <b>{distrito}</b>
-          {adentro ? <span className="hr-lienzo-miga-ayuda">{cargandoManzanas ? "(cargando manzanas…)" : "(sus manzanas)"}</span> : null}
+          {adentro && cargandoManzanas ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}
         </>
       ) : null}
       {ciudad && !distrito ? <> › <b>{ciudad.nombre}</b></> : null}

@@ -72,6 +72,15 @@ export const PARAM_CAMPANA = "campana";
  */
 export const PARAM_CIUDAD = "ciudad";
 
+/**
+ * Param de ALCANCE de Territorio en Hojas de ruta, como `ciudad`: no es una
+ * sexta dimensión ni usa `foco` (en Selección `foco` es la UMP, ADR 0114). Su
+ * valor es el ubigeo del distrito cuya vista de calles está abierta; viaja tal
+ * cual porque es identidad de una entidad. Recargar o compartir el enlace
+ * vuelve al mismo distrito.
+ */
+export const PARAM_DISTRITO = "distrito";
+
 const PARAMS_CANONICOS: readonly string[] = [
   ...Object.values(PARAMS_DIRECCION),
 ];
@@ -87,6 +96,8 @@ export type DireccionProsecnur = {
   campana?: string;
   /** Ciudad a la que se bajó en el mapa nacional de Hojas de ruta (alcance). */
   ciudad?: string;
+  /** Distrito abierto en Territorio de Hojas de ruta (alcance): su ubigeo. */
+  distrito?: string;
   /** Ruta absoluta al `.pulso`. Solo se honra en build de dev. */
   proyecto?: string;
   /** Params ajenos a la gramática que la dirección no debe perder. */
@@ -126,6 +137,7 @@ const PARAMS_RESERVADOS = new Set<string>([
   PARAM_PROYECTO,
   PARAM_CAMPANA,
   PARAM_CIUDAD,
+  PARAM_DISTRITO,
   "devPulso",
   "devProject",
   ...Object.values(ALIAS_LEGACY).flatMap((porNivel) =>
@@ -259,6 +271,7 @@ export function parsearDireccion(
   const foco = leerParam(params, PARAMS_DIRECCION.foco);
   const campana = leerParam(params, PARAM_CAMPANA);
   const ciudad = leerParam(params, PARAM_CIUDAD);
+  const distrito = leerParam(params, PARAM_DISTRITO);
   const proyecto = leerParam(params, PARAM_PROYECTO, [
     "devPulso",
     "devProject",
@@ -269,6 +282,7 @@ export function parsearDireccion(
     PARAM_PROYECTO,
     PARAM_CAMPANA,
     PARAM_CIUDAD,
+    PARAM_DISTRITO,
     "devPulso",
     "devProject",
     ...(alias.modo ?? []),
@@ -291,6 +305,7 @@ export function parsearDireccion(
     ...(foco ? { foco } : {}),
     ...(campana ? { campana } : {}),
     ...(ciudad ? { ciudad } : {}),
+    ...(distrito ? { distrito } : {}),
     ...(proyecto ? { proyecto } : {}),
     ...(Object.keys(extra).length > 0 ? { extra } : {}),
   };
@@ -359,6 +374,7 @@ export function serializarDireccion(direccion: DireccionProsecnur): string {
   if (direccion.panel) params.set(PARAMS_DIRECCION.panel, direccion.panel);
   if (direccion.foco) params.set(PARAMS_DIRECCION.foco, direccion.foco);
   if (direccion.ciudad) params.set(PARAM_CIUDAD, direccion.ciudad);
+  if (direccion.distrito) params.set(PARAM_DISTRITO, direccion.distrito);
   if (direccion.proyecto) params.set(PARAM_PROYECTO, direccion.proyecto);
 
   const query = params.toString();
@@ -417,6 +433,22 @@ export function conCiudad(search: string, valor: string | null): string {
   return query ? `?${query}` : "";
 }
 
+/**
+ * Devuelve el `search` con el distrito abierto en Territorio reescrito (o
+ * quitado con `null`), preservando todo lo demás. Es el único escritor de ese
+ * param.
+ */
+export function conDistrito(search: string, valor: string | null): string {
+  const params = new URLSearchParams(
+    search.startsWith("?") ? search.slice(1) : search,
+  );
+  const limpio = valor?.trim() ?? "";
+  if (limpio) params.set(PARAM_DISTRITO, limpio);
+  else params.delete(PARAM_DISTRITO);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
 /** El param de proyecto y sus alias históricos. */
 export const PARAMS_PROYECTO = [
   PARAM_PROYECTO,
@@ -442,8 +474,9 @@ export function hrefSinParamDeProyecto(href: string): string {
 
 /**
  * Compara dos direcciones por sus cinco niveles y su alcance (ignora `foco`,
- * `ciudad` y `extra`). La misma sección de dos campañas distintas no es la
- * misma vista; la misma sección mirada desde otra ciudad sí (es encuadre).
+ * `ciudad`, `distrito` y `extra`). La misma sección de dos campañas distintas
+ * no es la misma vista; la misma sección mirada desde otra ciudad o distrito sí
+ * (es encuadre).
  */
 export function mismaDireccion(
   a: DireccionProsecnur | null,

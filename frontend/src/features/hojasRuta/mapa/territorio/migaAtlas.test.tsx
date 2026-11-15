@@ -26,10 +26,10 @@ describe("la ayuda de la miga del atlas", () => {
     ]);
   });
 
-  it("dentro de un distrito dice si sus manzanas aún cargan", () => {
+  it("dentro de un distrito dice si sus calles aún cargan, y nada más cuando ya llegaron", () => {
     const miga = (cargandoManzanas: boolean) =>
       ayuda(renderToStaticMarkup(<MigaAtlas total={26} departamento={null} ciudad={arequipa} distritos={12} cargando={false} distrito="Cayma" adentro cargandoManzanas={cargandoManzanas} onPeru={nada} onDepartamento={nada} />));
-    expect(miga(true)).toBe("(cargando manzanas…)");
-    expect(miga(false)).toBe("(sus manzanas)");
+    expect(miga(true)).toBe("(cargando sus calles)");
+    expect(miga(false)).toBe("");
   });
 });

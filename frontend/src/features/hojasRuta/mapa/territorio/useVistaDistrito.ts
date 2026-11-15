@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useRef } from "react";
+import { useDistrito } from "../../../../lib/navegacion/useDistrito";
+import { agruparVias, claveDeVia, recortarAlDistrito, type GrupoVias } from "../lienzo/calles";
+import { distritoEnPunto } from "./puntoEnDistrito";
+import type { ContornoDistrito } from "../lienzo/capas";
+import type { Caja } from "../lienzo/camara";
+import { unirCajas } from "../lienzo/piezas";
+import { useLienzoHojasRuta } from "../store";
+import { capaDentroVigente, causaSinCalles, type CapaDentro, type SinCalles } from "./capaDentro";
+import { ciudadDeUbigeo } from "./ciudades";
+import { useGeometriaDistrito } from "./useGeometriaDistrito";
+
+type Entrada = {
+  enTerritorio: boolean;
+  enAtlas: boolean;
+  /** La ciudad abierta por `foco` ("lima" o provincia); null en el atlas. */
+  ciudadAbierta: string | null;
+  /** La ciudad enfocada en el atlas (store). */
+  ciudadEnfocada: string | null;
+  setCiudadEnfocada: (codigo: string | null) => void;
+  contornos: readonly ContornoDistrito[];
+  /** Si todavía llegan contornos de alguna región. */
+  regionesCargando: boolean;
+};
+
+/** En qué punto está la lectura de `distrito=` en el atlas: recién llegado, esperando que su ciudad se enfoque, o ya visto con ella. */
+export type LecturaDistrito = "nuevo" | "esperando" | "confirmado";
+
+/**
+ * Regla de alcance del distrito en la URL, pura para poder probarla: qué hacer con `distrito=` según dónde se mira.
+ * - En la ciudad abierta, un distrito de otra ciudad sobra y se quita.
+ * - En el atlas, al leerlo por primera vez (recarga o enlace) enfoca su ciudad y espera a verla enfocada; recién
+ *   después, si la ciudad enfocada cambia a otra (o a ninguna, "Todo el Perú"), el distrito se quita. La espera
+ *   importa: el efecto puede correr dos veces antes de que la ciudad llegue al store (StrictMode lo hace siempre).
+ */
+export function decidirAlcance(e: { distrito: string; ciudadAbierta: string | null; ciudadEnfocada: string | null; lectura: LecturaDistrito }): { accion: "quitar" | "enfocar-ciudad" | "nada"; lectura: LecturaDistrito } {
+  const suya = ciudadDeUbigeo(e.distrito);
+  if (!suya) return { accion: "quitar", lectura: "nuevo" };
+  if (e.ciudadAbierta) return { accion: suya === e.ciudadAbierta ? "nada" : "quitar", lectura: "confirmado" };
+  if (e.ciudadEnfocada === suya) return { accion: "nada", lectura: "confirmado" };
+  if (e.lectura === "nuevo") return { accion: "enfocar-ciudad", lectura: "esperando" };
+  if (e.lectura === "esperando") return { accion: "nada", lectura: "esperando" };
+  return { accion: "quitar", lectura: "nuevo" };
+}
+
+export type VistaDistrito = {
+  /** El ubigeo de `distrito=` mientras se mira Territorio; null fuera. */
+  distrito: string | null;
+  setDistrito: (ubigeo: string | null) => void;
+  /** Su contorno, cuando ya llegó y pertenece a la ciudad que se mira. */
+  contorno: ContornoDistrito | null;
+  geo: ReturnType<typeof useGeometriaDistrito>;
+  capa: CapaDentro;
+  grupos: GrupoVias[] | null;
+  longitudPorClave: ReadonlyMap<string, number>;
+  sinCalles: SinCalles | null;
+  /** La caja de la vía encuadrada desde la lista, si hay una. */
+  cajaVia: Caja | null;
+  /** La vista pedida por URL todavía no está lista (el QA no captura a medio camino). */
+  esperando: boolean;
+};
+
+/**
+ * Vista de distrito de Territorio (Z1): la verdad es `distrito=` en la URL, sobrevive a la recarga y vale tanto en el
+ * atlas como en la ciudad abierta (`foco=lima`). Escape la cierra y vuelve a la ciudad.
+ */
+export function useVistaDistrito(e: Entrada): VistaDistrito {
+  const [crudo, setDistrito] = useDistrito();
+  const distrito = e.enTerritorio ? crudo : null;
+  const { capaDentro, setViaResaltada, viaEncuadrada, setViaEncuadrada } = useLienzoHojasRuta();
+  const leido = useRef<{ distrito: string; lectura: LecturaDistrito } | null>(null);
+  const { enAtlas, ciudadAbierta, ciudadEnfocada, setCiudadEnfocada } = e;
+
+  useEffect(() => {
+    if (!distrito || (!enAtlas && !ciudadAbierta)) {
+      leido.current = null;
+      return;
+    }
+    const previa = leido.current?.distrito === distrito ? leido.current.lectura : "nuevo";
+    const { accion, lectura } = decidirAlcance({ distrito, ciudadAbierta, ciudadEnfocada, lectura: previa });
+    leido.current = { distrito, lectura };
+    if (accion === "quitar") setDistrito(null);
+    else if (accion === "enfocar-ciudad") setCiudadEnfocada(ciudadDeUbigeo(distrito));
+  }, [distrito, enAtlas, ciudadAbierta, ciudadEnfocada, setCiudadEnfocada, setDistrito]);
+
+  // Otro distrito (o ninguno): la vía señalada en la lista del anterior se suelta.
+  useEffect(() => {
+    setViaResaltada(null);
+    setViaEncuadrada(null);
+  }, [distrito, setViaResaltada, setViaEncuadrada]);
+
+  const ciudadVista = ciudadAbierta ?? ciudadEnfocada;
+  const contorno = useMemo(
+    () => (distrito && ciudadVista ? e.contornos.find((c) => c.ubigeo === distrito && ciudadDeUbigeo(c.ubigeo) === ciudadVista) ?? null : null),
+    [distrito, ciudadVista, e.contornos],
+  );
+  const geo = useGeometriaDistrito(contorno ? contorno.ubigeo : null);
+  const vias = geo.piezas?.vias ?? null;
+  // La lista es del distrito: la geometría trae también ejes de los vecinos (su caja ampliada), que sólo se dibujan.
+  const grupos = useMemo(() => (vias && contorno ? agruparVias(recortarAlDistrito(vias, (x, y) => distritoEnPunto([contorno], x, y) !== null)) : null), [vias, contorno]);
+  const longitudPorClave = useMemo(() => new Map((grupos ?? []).flatMap((g) => g.vias.map((v) => [v.clave, v.longitudM] as const))), [grupos]);
+  const cajaVia = useMemo(() => {
+    if (!viaEncuadrada || !vias) return null;
+    return unirCajas(vias.filter((v) => claveDeVia(v.nombre) === viaEncuadrada).map((v) => v.caja));
+  }, [viaEncuadrada, vias]);
+
+  // Escape sube un nivel: del distrito a su ciudad. No sale de la ciudad: eso se pide con la miga.
+  useEffect(() => {
+    if (!distrito) return;
+    const alTeclear = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      const foco = ev.target instanceof HTMLElement ? ev.target : null;
+      if (foco && (foco.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName) || foco.closest("[role=dialog]"))) return;
+      setDistrito(null);
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [distrito, setDistrito]);
+
+  const pendienteCiudad = Boolean(distrito && enAtlas && ciudadEnfocada !== ciudadDeUbigeo(distrito));
+  return {
+    distrito,
+    setDistrito,
+    contorno,
+    geo,
+    capa: capaDentroVigente(capaDentro),
+    grupos: contorno ? grupos : null,
+    longitudPorClave,
+    sinCalles: contorno && !geo.cargando ? causaSinCalles(contorno.ubigeo, geo.piezas ? geo.piezas.vias.length : null) : null,
+    cajaVia,
+    esperando: Boolean(distrito && (pendienteCiudad || (contorno ? geo.cargando : e.regionesCargando))),
+  };
+}

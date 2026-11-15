@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, MapPinned } from "../../../../vendor/lucide-react";
+import type { ReactNode } from "react";
+import { ChevronLeft, MapPinned } from "../../../../vendor/lucide-react";
 import type { HojasRutaTerritory } from "../../../../api/hojasRuta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -22,21 +23,16 @@ export function repartoNse(t: HojasRutaTerritory): number[] | null {
 export const pct = (v: number) => (v > 0 && v < 0.005 ? "menos de 1 %" : `${Math.round(v * 100)} %`);
 
 /**
- * Tarjeta del distrito elegido en el atlas, en el panel lateral (revisión del 7 nov 2026, H21: la ficha flotaba
- * sobre el mapa y lo tapaba). Dice sus cifras, su densidad y el reparto de sus hogares por NSE —el predominante solo
- * escondía la mezcla— y marca la vista siguiente: sus manzanas.
+ * Tarjeta del distrito abierto en Territorio, en el panel lateral (revisión del 7 nov 2026, H21: la ficha flotaba
+ * sobre el mapa y lo tapaba). Dice sus cifras, su densidad y el reparto de sus hogares por NSE (el predominante solo
+ * escondía la mezcla) y, debajo, sus vías principales (Z4).
  */
-export function DistritoAtlasTarjeta({ ciudad, distrito, adentro, cargandoManzanas, errorManzanas, manzanas, pintadasPor = null, onVerManzanas, onVolver }: {
+export function DistritoAtlasTarjeta({ ciudad, distrito, cargandoManzanas, errorManzanas, vias = null, onVolver }: {
   ciudad: string;
   distrito: DistritoAtlas;
-  /** Si ya se ven sus manzanas (la vista más profunda). */
-  adentro: boolean;
   cargandoManzanas: boolean;
   errorManzanas: string | null;
-  manzanas: number | null;
-  /** Con qué se pintan sus manzanas («viviendas», «NSE»); null si van sin color. */
-  pintadasPor?: string | null;
-  onVerManzanas: () => void;
+  vias?: ReactNode;
   onVolver: () => void;
 }) {
   const t = distrito.territorio;
@@ -74,19 +70,14 @@ export function DistritoAtlasTarjeta({ ciudad, distrito, adentro, cargandoManzan
           ) : null}
         </div>
         <div className="hr-atlas-acciones">
-          {adentro ? (
-            <p className="hr-atlas-nota" role="status">
-              {cargandoManzanas ? "Cargando sus manzanas…" : errorManzanas ? errorManzanas : `Ves sus ${formatoConteo(manzanas ?? 0)} manzanas${pintadasPor ? `, pintadas por ${pintadasPor}` : ""}.`}
-            </p>
-          ) : (
-            <PulsoButton variant="primary" onClick={onVerManzanas}>
-              Ver sus manzanas <ChevronRight size={14} aria-hidden="true" />
-            </PulsoButton>
-          )}
+          {cargandoManzanas || errorManzanas ? (
+            <p className="hr-atlas-nota" role="status">{cargandoManzanas ? "Cargando sus manzanas y calles" : errorManzanas}</p>
+          ) : null}
           <PulsoButton variant="secondary" onClick={onVolver}>
             <ChevronLeft size={14} aria-hidden="true" /> Volver a {ciudad}
           </PulsoButton>
         </div>
+        {vias}
       </div>
     </>
   );

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useDistrito } from "../../../../lib/navegacion/useDistrito";
 import { describirMarcoCartografia } from "./marcoCartografia";
 import { marcoDeLaVista, type CiudadEnVista } from "./marcoDeLaVista";
 import { TerritorioGraficos } from "./TerritorioGraficos";
@@ -38,7 +39,9 @@ type EstructuraProps = {
 };
 
 export function TerritorioEstructura({ territorios, confirmados, zonas, bloqueado }: EstructuraProps) {
-  const { borrador: b, busquedaDistrito, soloElegidos, setBorrador, setBusquedaDistrito, setSoloElegidos, zonaFiltro, setZonaFiltro, distritoEnfocado, setDistritoEnfocado } = useLienzoHojasRuta();
+  const { borrador: b, busquedaDistrito, soloElegidos, setBorrador, setBusquedaDistrito, setSoloElegidos, zonaFiltro, setZonaFiltro } = useLienzoHojasRuta();
+  // El distrito abierto vive en la URL (`distrito=`, Z1): el clic en la lista abre su vista de calles.
+  const [distritoEnfocado, setDistritoEnfocado] = useDistrito();
   const borrador = b ?? [...confirmados];
   const q = normalizar(busquedaDistrito.trim());
   // Las zonas FILTRAN la lista; elegir es sólo con los interruptores (pedido de Gonzalo:
@@ -123,7 +126,7 @@ export function TerritorioEstructura({ territorios, confirmados, zonas, bloquead
                     <li key={t.ubigeo} data-elegido={enBorrador} data-enfocado={distritoEnfocado === t.ubigeo || undefined}>
                       {/* El punto lleva el color del distrito en el mapa; uno por agregar va en contorno. */}
                       <i className="hr-mapa-catalogo-tono" aria-hidden="true" data-estado={confirmados.includes(t.ubigeo) ? (enBorrador ? "dentro" : "sale") : enBorrador ? "entra" : undefined} style={confirmados.includes(t.ubigeo) ? { background: tonoCss(confirmados.indexOf(t.ubigeo)) } : undefined} />
-                      <span className="hr-mapa-catalogo-copia" role="button" tabIndex={0} title="Ver su ficha" onClick={() => setDistritoEnfocado(distritoEnfocado === t.ubigeo ? null : t.ubigeo)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setDistritoEnfocado(distritoEnfocado === t.ubigeo ? null : t.ubigeo))}>
+                      <span className="hr-mapa-catalogo-copia" role="button" tabIndex={0} title="Abrir el distrito" onClick={() => setDistritoEnfocado(distritoEnfocado === t.ubigeo ? null : t.ubigeo)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setDistritoEnfocado(distritoEnfocado === t.ubigeo ? null : t.ubigeo))}>
                         <strong>{nombreDistrito(t.distrito)}</strong>
                         <small>
                           {cambio ? <em>{cambio}, </em> : null}
@@ -162,9 +165,11 @@ type InspectorProps = {
   marcoMeta?: TerritorialFrameMeta | null;
   /** Checklist F2: con una ciudad abierta, el inspector habla de ella (el estudio entero va aparte). */
   ciudad?: { nombre: string; ubigeos: readonly string[] } | null;
+  /** Las vías principales del distrito abierto (Z4), dentro de su ficha. */
+  vias?: ReactNode;
 };
 
-export function TerritorioInspector({ territorios, confirmados, bloqueado, guardando, onConfirmar, viviendasPorNse = null, marcoMeta = null, ciudad = null }: InspectorProps) {
+export function TerritorioInspector({ territorios, confirmados, bloqueado, guardando, onConfirmar, viviendasPorNse = null, marcoMeta = null, ciudad = null, vias = null }: InspectorProps) {
   const { borrador: b, setBorrador } = useLienzoHojasRuta();
   const borrador = b ?? [...confirmados];
   const { agrega, quita, pendiente } = cambios(confirmados, borrador);
@@ -175,7 +180,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
   const fuera = delEstudio.length - elegidos.length;
   const suma = (k: "poblacion" | "viviendas" | "manzanas") => elegidos.reduce((a, t) => a + t[k], 0);
   const marco = marcoDeProvincias(territorios, elegidos);
-  const { distritoEnfocado, setDistritoEnfocado } = useLienzoHojasRuta();
+  const [distritoEnfocado, setDistritoEnfocado] = useDistrito();
   const enfocado = distritoEnfocado ? porUbigeo.get(distritoEnfocado) : undefined;
   const nombre = (u: string) => nombreDistrito(porUbigeo.get(u)?.distrito ?? u);
 
@@ -215,7 +220,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
                 <strong>{nombreDistrito(enfocado.distrito)}</strong>
                 <small>{etiquetaProvincia(enfocado)}, {enfocado.ubigeo}, {borrador.includes(enfocado.ubigeo) ? "en el estudio" : "fuera del estudio"}</small>
               </div>
-              <button type="button" className="hr-ter-cerrar" aria-label="Cerrar la ficha" onClick={() => setDistritoEnfocado(null)}><X size={14} /></button>
+              <button type="button" className="hr-ter-cerrar" aria-label="Cerrar el distrito" onClick={() => setDistritoEnfocado(null)}><X size={14} /></button>
             </header>
             <dl className="hr-ter-ficha-cifras">
               <div><dt>Población</dt><dd>{enMiles(enfocado.poblacion)}</dd></div>
@@ -238,6 +243,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
             <PulsoButton variant="secondary" size="sm" disabled={bloqueado} onClick={() => setBorrador(alternar(borrador, enfocado.ubigeo))}>
               {borrador.includes(enfocado.ubigeo) ? "Quitar del estudio" : "Agregar al estudio"}
             </PulsoButton>
+            {vias}
           </section>
         ) : null}
         {/* El distrito bajo el cursor ya no entra aquí: va junto al cursor, sobre el mapa (rotuloCursor). */}

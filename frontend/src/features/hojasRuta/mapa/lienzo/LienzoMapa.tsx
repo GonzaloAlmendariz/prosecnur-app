@@ -19,6 +19,7 @@ import {
   type Tamano,
 } from "./camara";
 import { nivelDensidad, visibles, type Pieza, type PiezaManzana, type PiezasDistrito } from "./piezas";
+import { dibujarViasCalles, rellenoManzanaCalles } from "./trazoCalles";
 
 /**
  * Lienzo cartográfico de Hojas de ruta (ADR 0114 §1). Dibuja en Canvas los
@@ -32,7 +33,8 @@ import { nivelDensidad, visibles, type Pieza, type PiezaManzana, type PiezasDist
  * costó más de 18 ms, y se repinta nítida al detenerse.
  */
 
-export type CapaLienzo = "manzanas" | "viviendas" | "nse";
+/** "calles": la vista de distrito con las vías al frente (manzanas tenues sin borde, vías en tres grosores). */
+export type CapaLienzo = "manzanas" | "viviendas" | "nse" | "calles";
 
 export type ColoresLienzo = {
   fondo: string;
@@ -280,6 +282,16 @@ export function LienzoMapa({
     props.current.dibujarFondo?.(ctx, util());
 
     const manzanasVisibles = ds.flatMap((d) => visibles(d.manzanas, vista));
+    if (k === "calles") {
+      // Base limpia: las manzanas en gris tenue sin borde ni zonas, y las vías encima (también de lejos).
+      ctx.fillStyle = rellenoManzanaCalles(col);
+      for (const m of manzanasVisibles) ctx.fill(trazoDe(m));
+      dibujarViasCalles(ctx, ds.flatMap((d) => visibles(d.vias, vista)), c.s, col, (v) => trazoDe(v, false));
+      e.snap = { ...c, ...t };
+      e.baseSucia = false;
+      e.costoBase = performance.now() - t0;
+      return;
+    }
     for (const m of manzanasVisibles) {
       ctx.fillStyle =
         tinte?.(m, lejos) ??
@@ -310,14 +322,15 @@ export function LienzoMapa({
     if (!lejos) {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      // Fuera de la capa "Calles" van sólo las vías mayores (3 troncal, 2 avenida); los jirones recargarían las manzanas.
       const vias = ds.flatMap((d) => visibles(d.vias, vista));
-      const ancho = (rango: 1 | 2) => Math.max(rango === 2 ? 2.4 : 1.6, (rango === 2 ? 22 : 14) * c.s) * px;
-      for (const rango of [1, 2] as const) {
+      const ancho = (rango: 2 | 3) => Math.max(rango === 3 ? 2.4 : 1.6, (rango === 3 ? 22 : 14) * c.s) * px;
+      for (const rango of [2, 3] as const) {
         ctx.strokeStyle = col.viaBorde;
         ctx.lineWidth = ancho(rango) + 1.6 * px;
         for (const via of vias) if (via.rango === rango) ctx.stroke(trazoDe(via, false));
       }
-      for (const rango of [1, 2] as const) {
+      for (const rango of [2, 3] as const) {
         ctx.strokeStyle = col.via;
         ctx.lineWidth = ancho(rango);
         for (const via of vias) if (via.rango === rango) ctx.stroke(trazoDe(via, false));

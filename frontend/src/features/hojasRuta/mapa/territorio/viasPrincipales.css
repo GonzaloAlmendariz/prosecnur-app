@@ -1,0 +1,30 @@
+/* Vías principales del distrito (ViasPrincipales.tsx) y muestras de vía de la leyenda de "Calles". */
+.hr-vias { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--pulso-border); }
+.hr-vias-titulo { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
+.hr-vias-grupos { display: flex; flex-direction: column; gap: 12px; }
+.hr-vias-grupo { display: flex; flex-direction: column; gap: 4px; }
+.hr-vias-grupo h4 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 2px; font-size: var(--pulso-type-caption-size); font-weight: 650; color: var(--pulso-text-soft); }
+.hr-vias-grupo h4 span { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pulso-text-muted); }
+.hr-vias-grupo ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.hr-vias-fila { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.hr-vias-fila > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-vias-fila > small { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); white-space: nowrap; }
+.hr-vias-fila:hover, .hr-vias-fila[data-resaltada] { background: var(--pulso-surface-2); }
+.hr-vias-fila[aria-pressed="true"] { background: var(--pulso-module-routes-soft); }
+.hr-vias-fila[aria-pressed="true"] > span { font-weight: 650; }
+.hr-vias-fila:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
+.hr-vias-mas { all: unset; box-sizing: border-box; align-self: flex-start; margin-left: 4px; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: var(--pulso-type-caption-size); font-weight: 650; color: var(--pulso-module-routes); }
+.hr-vias-mas:hover { background: var(--pulso-module-routes-soft); }
+.hr-vias-mas:focus-visible { outline: 2px solid var(--pulso-module-routes-border); outline-offset: 1px; }
+
+/* Muestra de vía: el trazo con su borde, como en el mapa (trazoCalles.ts, pincelVia). */
+.hr-via-muestra { display: inline-block; flex: none; width: 18px; height: 6px; border-radius: 3px; background: var(--pulso-mapa-via); box-shadow: inset 0 0 0 1px var(--pulso-mapa-via-borde); }
+.hr-lienzo-leyenda i.hr-via-muestra { width: 18px; height: 6px; border-radius: 3px; }
+.hr-via-muestra[data-rango="3"] { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--pulso-module-routes) 20%, var(--pulso-mapa-via)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-module-routes) 60%, var(--pulso-mapa-via-borde)); }
+.hr-lienzo-leyenda i.hr-via-muestra[data-rango="3"] { height: 8px; border-radius: 4px; }
+.hr-via-muestra[data-rango="2"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 24%, var(--pulso-mapa-via-borde)); }
+.hr-via-muestra[data-rango="1"] { height: 4px; border-radius: 2px; }
+.hr-lienzo-leyenda i.hr-via-muestra[data-rango="1"] { height: 4px; border-radius: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hr-vias-fila, .hr-vias-mas { transition: background-color 120ms ease; }
+}

@@ -16,7 +16,7 @@
 # La salida se cachea en memoria por ubigeo: armarla cuesta segundos y no cambia
 # mientras no cambie el paquete de cartografía.
 
-HOJAS_RUTA_GEOMETRIA_VERSION <- "hojas_ruta_geometria/v1"
+HOJAS_RUTA_GEOMETRIA_VERSION <- 2L
 HOJAS_RUTA_GEOMETRIA_ORIGEN <- c(lon = -76.99, lat = -12.03)
 
 .hojas_ruta_geometria_cache <- new.env(parent = emptyenv())
@@ -112,20 +112,122 @@ HOJAS_RUTA_GEOMETRIA_ORIGEN <- c(lon = -76.99, lat = -12.03)
   Filter(function(l) length(l) >= 4L, out)
 }
 
-# Jerarquía de una vía: 2 troncal o primaria, 1 secundaria u otra mayor, 0 local.
+# Jerarquía de una vía en tres rangos (versión 2):
+#   3 troncal o vía expresa; 2 avenida o carretera; 1 jirón o vía colectora;
+#   0 fuera del lienzo (calles, pasajes, vías locales y enlaces sin rango).
+#
+# INEI 2017 (fuente primaria) trae `rank` del armado del paquete
+# (build_inei2017_streets_lima_callao.R): 2 troncal por nombre (PANAMERICANA,
+# VIA EXPRESA, CIRCUITO, EVITAMIENTO), 3 CARRETERA, 4 AV., 6 JR., 7 CAL. u
+# OTROS, 8 PSJ. El rango 2 del paquete también marca calles cuyo nombre contiene
+# esas palabras ("CAL. PARQUE UNION PANAMERICANA"); una calle o un pasaje
+# quedan fuera aunque su nombre las contenga.
+#
+# OSM (respaldo cuando el distrito no tiene capa INEI) se lee por `highway`;
+# los enlaces (`*_link`) toman el rango de la vía a la que conectan.
+.hojas_ruta_geometria_es_inei <- function(props) {
+  startsWith(tolower(as.character(props$source %||% "")), "inei")
+}
+
+.hojas_ruta_geometria_categoria_inei <- function(display) {
+  m <- regmatches(display, regexpr("^(AV\\.|CAL\\.|JR\\.|PSJ\\.|CARRETERA|OTROS)( |$)", display))
+  if (length(m)) trimws(m) else ""
+}
+
 .hojas_ruta_geometria_rango_via <- function(props) {
-  if (!identical(props$class_group %||% "", "major")) return(0L)
-  if ((props$highway %||% "") %in% c("trunk", "primary", "motorway")) 2L else 1L
+  if (.hojas_ruta_geometria_es_inei(props)) {
+    rank <- suppressWarnings(as.integer(props$rank %||% NA_integer_))
+    if (length(rank) != 1L || is.na(rank)) return(0L)
+    categoria <- .hojas_ruta_geometria_categoria_inei(toupper(as.character(props$display_name %||% "")))
+    if (categoria %in% c("CAL.", "PSJ.")) return(0L)
+    if (rank == 2L) return(3L)
+    if (rank %in% c(3L, 4L)) return(2L)
+    if (rank == 6L) return(1L)
+    return(0L)
+  }
+  highway <- sub("_link$", "", as.character(props$highway %||% ""))
+  if (highway %in% c("motorway", "trunk")) return(3L)
+  if (highway %in% c("primary", "secondary")) return(2L)
+  if (identical(highway, "tertiary")) return(1L)
+  0L
+}
+
+.hojas_ruta_geometria_texto <- function(x) {
+  x <- as.character(x %||% "")
+  if (length(x) != 1L || is.na(x)) "" else trimws(x)
+}
+
+# Nombre de la vía para el lienzo, o NULL si no tiene. INEI: el nombre con su
+# categoría ("AV. DEL EJERCITO"); la categoría OTROS no dice nada y se omite.
+# OSM: `name_es` si trae texto y si no `name`. "SN" (sin nombre) cuenta como
+# vacío. Nunca se devuelve el id de origen.
+.hojas_ruta_geometria_nombre_via <- function(props) {
+  sin_nombre <- function(x) !nzchar(x) || grepl("^(S/?N|S\\.N\\.?|SIN NOMBRE)$", toupper(x))
+  id <- .hojas_ruta_geometria_texto(props$osm_id)
+  if (.hojas_ruta_geometria_es_inei(props)) {
+    if (sin_nombre(.hojas_ruta_geometria_texto(props$name))) return(NULL)
+    nombre <- .hojas_ruta_geometria_texto(props$display_name)
+    if (!nzchar(nombre)) nombre <- .hojas_ruta_geometria_texto(props$name)
+    nombre <- sub("^OTROS ", "", nombre)
+  } else {
+    nombre <- .hojas_ruta_geometria_texto(props$name_es)
+    if (!nzchar(nombre)) nombre <- .hojas_ruta_geometria_texto(props$name)
+  }
+  if (sin_nombre(nombre) || identical(nombre, id)) return(NULL)
+  nombre
+}
+
+# Longitud en metros de la geometría completa de la fuente (antes de simplificar
+# y sin recortar al distrito), con la misma proyección local del lienzo.
+.hojas_ruta_geometria_longitud <- function(geom) {
+  tipo <- geom$type %||% ""
+  coords <- geom$coordinates %||% list()
+  lineas <- if (identical(tipo, "LineString")) list(coords) else if (identical(tipo, "MultiLineString")) coords else list()
+  kx <- 111320 * cos(HOJAS_RUTA_GEOMETRIA_ORIGEN[["lat"]] * pi / 180)
+  ky <- 110540
+  total <- 0
+  for (l in lineas) {
+    m <- .hojas_ruta_geometria_matriz(l)
+    if (nrow(m) < 2L) next
+    total <- total + sum(sqrt((diff(m[, 1]) * kx)^2 + (diff(m[, 2]) * ky)^2))
+  }
+  round(total)
+}
+
+# Vías del lienzo: `[rango, nombre, lineas, id, longitud_m]` por eje de la
+# fuente. Un eje partido en tramos queda como varios elementos con el mismo
+# nombre. El id es el de la fuente; si se repite (el mismo eje recortado en dos
+# distritos vecinos) se le añade su primer punto en metros para distinguirlo.
+.hojas_ruta_geometria_calles <- function(features) {
+  calles <- list()
+  for (f in features %||% list()) {
+    props <- f$properties %||% list()
+    rango <- .hojas_ruta_geometria_rango_via(props)
+    if (rango == 0L) next
+    geom <- f$geometry %||% list()
+    lineas <- .hojas_ruta_geometria_lineas(geom, tol = 2)
+    if (!length(lineas)) next
+    calles[[length(calles) + 1L]] <- list(rango, .hojas_ruta_geometria_nombre_via(props), lineas,
+                                          .hojas_ruta_geometria_texto(props$osm_id), .hojas_ruta_geometria_longitud(geom))
+  }
+  ids <- vapply(calles, function(c) c[[4]], character(1))
+  repetido <- !nzchar(ids) | duplicated(ids) | duplicated(ids, fromLast = TRUE)
+  for (i in which(repetido)) {
+    base <- if (nzchar(ids[[i]])) ids[[i]] else "sin-id"
+    calles[[i]][[4]] <- sprintf("%s@%d,%d", base, calles[[i]][[3]][[1]][[1]], calles[[i]][[3]][[1]][[2]])
+  }
+  calles
 }
 
 #' Geometría compacta de un distrito para el lienzo de Hojas de ruta
 #'
-#' Manzanas con viviendas, zona y NSE; vías mayores con su nombre y zonas
-#' censales, en metros con origen común. Ver ADR 0114 §7.
+#' Manzanas con viviendas, zona y NSE; vías en tres rangos con nombre, id y
+#' longitud, y zonas censales, en metros con origen común. Ver ADR 0114 §7.
 #' @noRd
 hojas_ruta_geometria_compacta <- function(ubigeo) {
   ubigeo <- .pulso_ceros_izq(6L, as.character(ubigeo %||% ""))
   cache <- .hojas_ruta_geometria_cache[[ubigeo]]
+  if (!is.null(cache) && !identical(cache$version, HOJAS_RUTA_GEOMETRIA_VERSION)) cache <- NULL
   if (!is.null(cache)) return(cache)
 
   bloques <- hojas_ruta_block_map_preview(ubigeo, limit = 0L)
@@ -147,16 +249,7 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
   manzanas <- Filter(function(m) length(m[[5]]) > 0L, manzanas)
 
   calles_src <- tryCatch(hojas_ruta_street_map_preview(ubigeo), error = function(e) list(geojson = list(features = list())))
-  calles <- list()
-  for (f in calles_src$geojson$features %||% list()) {
-    props <- f$properties %||% list()
-    rango <- .hojas_ruta_geometria_rango_via(props)
-    if (rango == 0L) next
-    lineas <- .hojas_ruta_geometria_lineas(f$geometry %||% list(), tol = 2)
-    if (!length(lineas)) next
-    nombre <- as.character(props$name_es %||% "")
-    calles[[length(calles) + 1L]] <- list(rango, if (nzchar(nombre) && !identical(nombre, "SN")) as.character(props$display_name %||% nombre) else "", lineas)
-  }
+  calles <- .hojas_ruta_geometria_calles(calles_src$geojson$features)
 
   zonas_src <- tryCatch(hojas_ruta_zone_map_preview(ubigeo), error = function(e) list(geojson = list(features = list())))
   zonas <- lapply(zonas_src$geojson$features %||% list(), function(f) {
@@ -197,7 +290,7 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
 }
 
 .hojas_ruta_geometria_archivo <- function(ubigeo) {
-  dir <- file.path(hojas_ruta_cache_dir(), "geometria_v1")
+  dir <- file.path(hojas_ruta_cache_dir(), "geometria_v2")
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   file.path(dir, paste0(.hojas_ruta_geometria_firma(ubigeo), ".json.gz"))
 }

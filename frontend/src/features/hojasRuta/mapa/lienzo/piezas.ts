@@ -9,7 +9,7 @@
  * los tests) y lo guarda en `trazo`.
  */
 
-import type { HojasRutaGeometria } from "../../../../api/hojasRuta";
+import type { HojasRutaGeometria, RangoVia } from "../../../../api/hojasRuta";
 import type { Caja } from "./camara";
 
 export type Pieza = {
@@ -20,7 +20,8 @@ export type Pieza = {
 };
 
 export type PiezaManzana = Pieza & { id: string; ubigeo: string; viviendas: number; zona: string; nse: number; centro: [number, number] };
-export type PiezaVia = Pieza & { ubigeo: string; rango: 1 | 2; nombre: string };
+/** `rango`: 3 troncal o vía expresa, 2 avenida, 1 jirón (geometría v2; la v1 llega como 3 y 2). */
+export type PiezaVia = Pieza & { ubigeo: string; rango: RangoVia; nombre: string; id: string; longitudM: number };
 export type PiezaZona = Pieza & { ubigeo: string; codigo: string };
 
 export function cajaDe(anillos: number[][]): Caja {
@@ -58,6 +59,8 @@ export type PiezasDistrito = {
   manzanas: PiezaManzana[];
   vias: PiezaVia[];
   zonas: PiezaZona[];
+  /** De dónde salieron sus calles; null si no lo dice el backend. */
+  fuenteCalles: string | null;
 };
 
 export function piezasDeGeometria(geo: HojasRutaGeometria): PiezasDistrito {
@@ -67,8 +70,9 @@ export function piezasDeGeometria(geo: HojasRutaGeometria): PiezasDistrito {
     nombre: geo.nombre,
     caja: geo.bbox,
     manzanas,
-    vias: geo.vias.map((v) => ({ ubigeo: geo.ubigeo, rango: v.rango, nombre: v.nombre, anillos: v.lineas, caja: cajaDe(v.lineas) })),
+    vias: geo.vias.map((v) => ({ ubigeo: geo.ubigeo, rango: v.rango, nombre: v.nombre, id: v.id, longitudM: v.longitudM, anillos: v.lineas, caja: cajaDe(v.lineas) })),
     zonas: geo.zonas.map((z) => ({ ubigeo: geo.ubigeo, codigo: z.codigo, anillos: z.anillos, caja: cajaDe(z.anillos) })),
+    fuenteCalles: geo.fuenteCalles,
   };
 }
 
