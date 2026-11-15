@@ -10,11 +10,16 @@ import { Send } from "../../../../vendor/lucide-react";
 import { asegurarCampanaTerritorial } from "./campanaTerritorial";
 import { envioVigente } from "./envioVigente";
 import { HREF_CAMPANA_TERRITORIAL } from "./SalidasPanel";
+import { AvisosCuotas, CuotasPorUnidad } from "../cuotas/CuotasPorUnidad";
+import { frasePorDimensiones } from "../cuotas/modeloDimensiones";
+import { useVistaCuotas } from "../cuotas/useVistaCuotas";
+import { dimensionesDeLaVista } from "../cuotas/vistaCuotas";
 
 /**
- * "Entrega" de un estudio por cuotas (ADR 0125 §2). No hay sorteo de manzanas: lo que Hojas deja definido son
- * las zonas (hoy los distritos) con su N y su cuota por sexo y edad, y eso es lo que se envía. Material arma con
- * ello la hoja de conteo por zona y el Excel encuestador ↔ zona; Monitoreo lee las metas por celda.
+ * "Entrega" de un estudio por cuotas (ADR 0125 §2). No hay selección de manzanas: lo que Hojas deja definido son
+ * las zonas (hoy los distritos) con su N y su cuota por celda, y eso es lo que se envía. Material arma con ello la
+ * hoja de conteo por zona y el Excel encuestador ↔ zona; Monitoreo lee las metas por celda. Desde el ADR 0147 la
+ * celda sale de las dimensiones declaradas: la frase y la lista de cuotas se leen de la vista previa canónica.
  */
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(Number(n) || 0));
@@ -27,9 +32,13 @@ type Props = {
   nObjetivo: number | null;
   fase: "pilot" | "field";
   onCambio?: () => Promise<void>;
+  /** Lo que, al cambiar, obliga a releer la vista previa de las cuotas: la config guardada de la página. */
+  version?: unknown;
 };
 
-export function EntregaCuotas({ envio: envioDelEstado, distritos, nObjetivo, fase, onCambio }: Props) {
+export function EntregaCuotas({ envio: envioDelEstado, distritos, nObjetivo, fase, onCambio, version }: Props) {
+  const { vista } = useVistaCuotas(fase, version);
+  const porDimensiones = vista ? frasePorDimensiones(dimensionesDeLaVista(vista)) : "";
   const { addModule } = useProjectModules();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -63,7 +72,7 @@ export function EntregaCuotas({ envio: envioDelEstado, distritos, nObjetivo, fas
         {estado === "nunca" ? (
           <p className="hr-mapa-nota">
             {listo
-              ? `Se envían ${fmt(distritos)} ${distritos === 1 ? "zona" : "zonas"} con su cuota por sexo y edad, para ${fmt(nObjetivo ?? 0)} entrevistas. Material arma con ellas la hoja de conteo de cada zona y el Excel que asigna encuestadores a zonas.`
+              ? `Se envían ${fmt(distritos)} ${distritos === 1 ? "zona" : "zonas"} con su cuota${porDimensiones ? ` ${porDimensiones}` : ""}, para ${fmt(nObjetivo ?? 0)} entrevistas. Material arma con ellas la hoja de conteo de cada zona y el Excel que asigna encuestadores a zonas.`
               : "Para enviar, confirma los distritos en Territorio y fija el N en Muestra: de ahí salen las zonas y su cuota."}
           </p>
         ) : (
@@ -87,6 +96,13 @@ export function EntregaCuotas({ envio: envioDelEstado, distritos, nObjetivo, fas
           {deCuotas ? <Link className="hr-entrega-enlace" to={HREF_CAMPANA_TERRITORIAL}>Abrir en Material de campo</Link> : null}
         </div>
       </section>
+      {vista && vista.unidades.length ? (
+        <section className="hr-muestra-grupo hr-entrega-cuotas" aria-label="Cuota por zona">
+          <h3>{vista.unidades.some((u) => u.tipo === "sede") ? "Cuota por zona y sede" : "Cuota por zona"}</h3>
+          <AvisosCuotas vista={vista} />
+          <CuotasPorUnidad vista={vista} />
+        </section>
+      ) : null}
     </div>
   );
 }

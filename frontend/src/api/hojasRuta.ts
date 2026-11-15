@@ -4,6 +4,7 @@
 
 import { apiFetch, handle, headers } from "./core";
 import { normalizarEnvioMeta, type EnvioMeta } from "./materialTerritorial";
+import type { DeclaracionCuotas } from "./cuotasDimensiones";
 import { camposDeEntregable, type CamposDeEntregable, type JobStart } from "./jobs";
 import { normalizeHojasRutaDistritosSorteo, type HojasRutaDistritosSorteo } from "./hojasRutaDistritos";
 
@@ -258,7 +259,13 @@ export type HojasRutaIntegratedConfig = {
    * (referencial). El total de la zona es siempre meta. Sin declarar, las dos
    * son meta; opcional por snapshots viejos.
    */
-  caracter_cuotas?: { sexo?: "meta" | "referencial"; edad?: "meta" | "referencial" };
+  caracter_cuotas?: { sexo?: "meta" | "referencial"; edad?: "meta" | "referencial"; [clave: string]: "meta" | "referencial" | undefined };
+  /**
+   * ADR 0147: dimensiones de cuota declaradas por el estudio (modo cuotas). Ausente = sexo × rango de edad.
+   * `POST /api/hojas-ruta/workspace` guarda la config entera que llega: todo guardado de la config debe
+   * mandarla intacta o la borra (lo vigila `cuotasDimensiones.workspace.test.ts`).
+   */
+  dimensiones_cuota?: DeclaracionCuotas | null;
   measure_var: "viviendas" | "poblacion";
   sampling_method: SamplingMethod;
   seed: number;

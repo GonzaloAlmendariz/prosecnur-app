@@ -231,3 +231,5 @@
 .hr-pob-pista { display: block; width: 100%; }
 .hr-pob-pista > .hr-pob-barra { width: var(--hr-largo, 100%); height: 8px; border-radius: 3px; }
 .hr-pob-distritos small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+/* ADR 0147: las dimensiones sin dato censal, en una lista dentro del aviso de Población. */
+.hr-pob-sin-censo { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }

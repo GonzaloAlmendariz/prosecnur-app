@@ -6,6 +6,12 @@ import type { EnvioMeta } from "../../../../api/materialTerritorial";
 import { EntregaCuotas } from "./EntregaCuotas";
 
 vi.mock("../../../project/ProjectModulesContext", () => ({ useProjectModules: () => ({ addModule: () => undefined }) }));
+// La vista previa canónica de un estudio heredado sexo × edad (la frase sale de sus dimensiones, ADR 0147).
+vi.mock("../cuotas/useVistaCuotas", async () => {
+  const { normalizarVistaCuotas } = await import("../../../../api/cuotasDimensiones");
+  const vista = normalizarVistaCuotas({ zonas: [{ id_zona: "150110", ubigeo: "150110", nombre: "COMAS", n: 100, cuotas: [{ sexo: "Hombre", rango_id: "r1", rango_edad: "18 a 29", n: 50 }, { sexo: "Mujer", rango_id: "r1", rango_edad: "18 a 29", n: 50 }] }] });
+  return { useVistaCuotas: () => ({ vista, cargando: false, error: null }) };
+});
 
 const meta = (extra: Partial<EnvioMeta>): EnvioMeta => ({
   kind: "cuotas", n_zonas: 2, n_entrevistas: 198, enviado_at: "2026-11-02T08:00:00Z", sorteado_en: null,

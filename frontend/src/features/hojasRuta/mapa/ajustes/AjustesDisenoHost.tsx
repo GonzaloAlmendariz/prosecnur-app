@@ -55,6 +55,9 @@ type Props = {
   /** Qué hay aguas abajo que Aplicar descartaría. */
   hayTamano: boolean;
   hayCuotasOSorteo: boolean;
+  /** ADR 0147: en modo cuotas, "Dimensiones de cuota" declara la celda; al guardar se relee el estado. */
+  modoCuotas?: boolean;
+  onDimensionesGuardadas?: () => Promise<void> | void;
 };
 
 const vistaDe = (config: HojasRutaIntegratedConfig, tamano: ResultadoTamano | null): VistaPreviaDiseno => {
@@ -68,7 +71,7 @@ const vistaDe = (config: HojasRutaIntegratedConfig, tamano: ResultadoTamano | nu
  * crecer `HojasRutaMapaPage.tsx`. Recalcular fija la vista previa con el borrador vigente sin guardar; si el
  * borrador cambia después, la vista previa queda atenuada hasta volver a recalcular. Aplicar guarda.
  */
-export function AjustesDisenoHost({ config, configMuestra, fase, tamano, margenPara, bloqueado, guardando, territorios, estratoServidor, onAplicarMuestra, rangosConfig, matriz, onGuardarYCalcularPoblacion, onGuardarCaracter, configSorteo, listoParaSortear, marcoElegible, viviendas, manzanas, reglaPiloto, hayTamano, hayCuotasOSorteo }: Props) {
+export function AjustesDisenoHost({ config, configMuestra, fase, tamano, margenPara, bloqueado, guardando, territorios, estratoServidor, onAplicarMuestra, rangosConfig, matriz, onGuardarYCalcularPoblacion, onGuardarCaracter, configSorteo, listoParaSortear, marcoElegible, viviendas, manzanas, reglaPiloto, hayTamano, hayCuotasOSorteo, modoCuotas = false, onDimensionesGuardadas }: Props) {
   const { abierto, grupo, cerrar, irAGrupo } = useAjustesDiseno();
   const { rangosBorrador, cortesBorrador, muestraBorrador, setRangosBorrador, setCortesBorrador, setMuestraBorrador, setSorteoBorrador } = useLienzoHojasRuta();
   const location = useLocation();
@@ -108,10 +111,10 @@ export function AjustesDisenoHost({ config, configMuestra, fase, tamano, margenP
       if (g === "sorteo" && configSorteo) return <GrupoSorteo config={configSorteo} listoParaSortear={listoParaSortear} deshabilitado={bloqueado || guardando} onIrASortear={() => irSeccion("manzanas")} />;
       if (g === "recorrido" && configSorteo) return <GrupoRecorrido config={configSorteo} viviendas={viviendas} manzanas={manzanas} deshabilitado={bloqueado || guardando} onIrASortear={() => irSeccion("manzanas")} />;
       if (g === "fase") return <GrupoFase fase={fase} reglaPiloto={reglaPiloto} />;
-      if (g === "cuotas" && config) return <GrupoCuotas config={config} rangosConfig={rangosConfig} matriz={matriz} bloqueado={bloqueado} guardando={guardando} onGuardarYCalcular={onGuardarYCalcularPoblacion} onGuardarCaracter={onGuardarCaracter} />;
+      if (g === "cuotas" && config) return <GrupoCuotas config={config} rangosConfig={rangosConfig} matriz={matriz} bloqueado={bloqueado} guardando={guardando} onGuardarYCalcular={onGuardarYCalcularPoblacion} onGuardarCaracter={onGuardarCaracter} modoCuotas={modoCuotas} fase={fase} territorios={territorios} onDimensionesGuardadas={onDimensionesGuardadas} />;
       return null;
     },
-    [config, configMuestra, tamano, bloqueado, guardando, margenPara, territorios, estratoServidor, rangosConfig, matriz, onGuardarYCalcularPoblacion, onGuardarCaracter, configSorteo, listoParaSortear, marcoElegible, irSeccion, viviendas, manzanas, reglaPiloto, fase],
+    [config, configMuestra, tamano, bloqueado, guardando, margenPara, territorios, estratoServidor, rangosConfig, matriz, onGuardarYCalcularPoblacion, onGuardarCaracter, configSorteo, listoParaSortear, marcoElegible, irSeccion, viviendas, manzanas, reglaPiloto, fase, modoCuotas, onDimensionesGuardadas],
   );
 
   if (!config) return null;

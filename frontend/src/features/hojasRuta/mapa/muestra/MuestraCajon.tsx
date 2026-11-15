@@ -5,6 +5,11 @@ import { X } from "../../../../vendor/lucide-react";
 import type { QuotaPlan } from "../../../../api/hojasRuta";
 import { nombreDistrito } from "../nombres";
 import { useLienzoHojasRuta } from "../store";
+import { TablaCuotasCanonicas } from "../cuotas/TablaCuotasCanonicas";
+import { useVistaCuotas } from "../cuotas/useVistaCuotas";
+import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { LoadingBlock } from "../../../../components/States";
+import { AlertTriangle } from "../../../../vendor/lucide-react";
 
 /**
  * Cajón inferior de Muestra (brecha B17): las cuotas del motor por distrito,
@@ -43,9 +48,43 @@ export const ofreceCalcularCuotas = (cuotas: QuotaPlan | null, onCalcular?: () =
  * las calcula con el tamaño guardado (`/api/hojas-ruta/quota-preview`, que las guarda en las salidas)
  * en vez de esperar al sorteo.
  */
-export function MuestraCajon({ cuotas, onCalcular, calculando = false }: { cuotas: QuotaPlan | null; onCalcular?: () => void; calculando?: boolean }) {
+type Props = {
+  cuotas: QuotaPlan | null;
+  onCalcular?: () => void;
+  calculando?: boolean;
+  /** ADR 0147: en modo cuotas el cajón lee la vista previa canónica (la misma función que arma el envío). */
+  modoCuotas?: boolean;
+  fase?: string;
+  /** Lo que, al cambiar, obliga a releer la vista previa: la config guardada de la página. */
+  version?: unknown;
+};
+
+export function MuestraCajon({ cuotas, onCalcular, calculando = false, modoCuotas = false, fase = "field", version }: Props) {
   const { cajonMuestra, setCajonMuestra } = useLienzoHojasRuta();
+  const canonica = useVistaCuotas(fase, version, cajonMuestra && modoCuotas);
   if (!cajonMuestra) return null;
+  if (modoCuotas) {
+    return (
+      <Panel
+        className="hr-sel-cajon"
+        aria-label="Cuotas de la muestra"
+        title={canonica.vista?.fichas.length ? "Cuotas y fichas por zona" : "Cuotas por zona"}
+        actions={
+          <PulsoButton variant="icon" size="sm" aria-label="Cerrar las cuotas" onClick={() => setCajonMuestra(false)}>
+            <X size={14} aria-hidden />
+          </PulsoButton>
+        }
+      >
+        {canonica.vista ? (
+          <TablaCuotasCanonicas vista={canonica.vista} />
+        ) : canonica.error ? (
+          <EstadoVacio icono={<AlertTriangle size={18} aria-hidden />} titulo="Sin vista previa de las cuotas" descripcion={canonica.error} />
+        ) : (
+          <LoadingBlock label="Leyendo la cuota de cada zona" />
+        )}
+      </Panel>
+    );
+  }
   const { rangos, sexos, filas } = pivotarCuotas(cuotas);
   return (
     <Panel

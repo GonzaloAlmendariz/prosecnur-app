@@ -1,5 +1,7 @@
 import type { HojasRutaIntegratedConfig } from "../../../../api/hojasRuta";
+import { normalizarDeclaracionCuotas } from "../../../../api/cuotasDimensiones";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { resumenDeclaracion } from "../cuotas/modeloDimensiones";
 import { usaBase2025 } from "../muestra/desdeConfig";
 import { METODOS } from "../manzanas/ManzanasPaneles";
 import { ESTRATOS, estratoDe, RUTAS_MINIMAS_CIUDAD } from "../muestra/EstratoMuestral";
@@ -13,7 +15,7 @@ export const GRUPOS_AJUSTES: readonly GrupoAjustes[] = [
   { id: "tamano", nombre: "Tamaño y precisión", descripcion: "Encuestas, margen y supuestos.", claves: ["n", "margen", "confianza", "deff", "efecto de diseño", "icc", "encuestas por ruta", "respuesta"] },
   { id: "reparto", nombre: "Reparto y estrato", descripcion: "Población del reparto y estrato de la selección.", claves: ["censo", "2025", "2017", "provincia", "distrito", "asignación"] },
   { id: "visitas", nombre: "Visitas mínimas", descripcion: "Rutas mínimas por ciudad visitada.", claves: ["mínimo", "fija", "aleatoria", "ciudad"] },
-  { id: "cuotas", nombre: "Cuotas y edades", descripcion: "Rangos de edad, sexo y qué se exige en campo.", claves: ["edad", "rango", "sexo", "meta", "referencia"] },
+  { id: "cuotas", nombre: "Dimensiones de cuota", descripcion: "Qué cruza la cuota, su reparto y qué se exige en campo.", claves: ["edad", "rango", "sexo", "meta", "referencia", "dimensión", "condición", "proporciones", "sede", "ficha", "centros poblados"] },
   { id: "marco", nombre: "Marco elegible", descripcion: "Manzanas que pueden salir seleccionadas.", claves: ["viviendas", "mínimo", "áreas excluidas", "marco"] },
   { id: "sorteo", nombre: "Selección aleatoria de manzanas", descripcion: "Método, medida y semilla.", claves: ["pps", "sistemático", "conglomerado", "semilla", "viviendas", "población"] },
   { id: "recorrido", nombre: "Recorrido y reemplazos", descripcion: "Esquina, salto y reemplazos por titular.", claves: ["esquina", "salto", "reemplazo", "zona"] },
@@ -46,8 +48,12 @@ export function resumenGrupo(id: GrupoAjustesId, c: HojasRutaIntegratedConfig, e
     case "visitas":
       // Con estrato por distrito (o N por distrito) todas las ciudades son fijas y el mínimo no actúa: decirlo.
       return c.sample_size_mode === "external_district" || estratoDe(s) === "distrito" ? "Sin efecto con estrato por distrito" : `${s.rutas_minimas_ciudad ?? RUTAS_MINIMAS_CIUDAD} rutas por ciudad como mínimo`;
-    case "cuotas":
+    case "cuotas": {
+      // ADR 0147: con dimensiones declaradas, el resumen las nombra.
+      const decl = normalizarDeclaracionCuotas(c.dimensiones_cuota);
+      if (decl) return resumenDeclaracion(decl);
       return `${c.age_ranges.length} rango${c.age_ranges.length === 1 ? "" : "s"} de edad${c.subquota_var === "sexo" ? ", por sexo" : ""}`;
+    }
     case "marco": {
       const m = c.marco_elegible;
       if (!m?.declarado) return "Sin declarar";

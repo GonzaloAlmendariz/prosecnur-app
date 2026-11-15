@@ -1,4 +1,7 @@
+import type { DeclaracionCuotas } from "../../../../api/cuotasDimensiones";
 import type { HojasRutaAgeRange } from "../../../../api/hojasRuta";
+import { Alert } from "../../../../components/Alert";
+import { avisosSinCenso } from "../cuotas/modeloDimensiones";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { Inbox } from "../../../../vendor/lucide-react";
@@ -42,7 +45,9 @@ function BarraPorEdad({ valores, etiqueta }: { valores: readonly number[]; etiqu
  * con sus personas y su peso; debajo cada distrito, con su color del mapa, su población objetivo y su reparto por edad.
  * La edición de los rangos vive en "Ajustes del diseño"; el acceso va al pie del panel derecho (H29).
  */
-export function PoblacionLectura({ rangos, matriz, orden }: { rangos: readonly HojasRutaAgeRange[]; matriz: ResumenMatriz; orden: readonly string[] }) {
+export function PoblacionLectura({ rangos, matriz, orden, declaracion = null }: { rangos: readonly HojasRutaAgeRange[]; matriz: ResumenMatriz; orden: readonly string[]; declaracion?: DeclaracionCuotas | null }) {
+  // ADR 0147 §3: una dimensión categórica no tiene dato censal; su reparto es el declarado en Ajustes.
+  const sinCenso = avisosSinCenso(declaracion);
   const filas = matriz.vigente ? filasEnOrden(matriz.filas, orden) : [];
   const mayor = Math.max(1, ...filas.map((f) => f.total));
   const nombres = rangos.map((r) => r.label);
@@ -57,6 +62,11 @@ export function PoblacionLectura({ rangos, matriz, orden }: { rangos: readonly H
         </div>
       </div>
       <div className="hr-mapa-ins-cuerpo hr-pob-columna">
+        {sinCenso.length ? (
+          <Alert kind="info">
+            {sinCenso.length === 1 ? sinCenso[0] : <ul className="hr-pob-sin-censo">{sinCenso.map((t) => <li key={t}>{t}</li>)}</ul>}
+          </Alert>
+        ) : null}
         <h3 className="hr-mapa-subtitulo">Rangos de edad</h3>
         {matriz.vigente ? (
           <BarraPorEdad valores={matriz.pesoPorRango} etiqueta={nombres.map((n, i) => `${n}: ${pct(matriz.pesoPorRango[i], matriz.total)}`).join(", ")} />

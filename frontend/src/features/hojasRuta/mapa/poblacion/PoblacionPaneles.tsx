@@ -263,7 +263,7 @@ export function PoblacionInspector({ config, rangosConfig, matriz, poblacionDist
         {matriz.vigente && sexo && !cambiaron ? <PiramidePoblacion filas={matriz.filas} rangos={rangosConfig} /> : null}
         {/* Sexo, qué se exige y los rangos se editan en "Ajustes del diseño" (M4). El acceso va al pie del panel, como
             en Muestra y Manzanas: estaba en la columna izquierda y era la única sección que lo ponía ahí (H29). */}
-        <AccesoAjustes grupo="cuotas" titulo="Cuotas y edades" valor={resumenGrupo("cuotas", config)} />
+        <AccesoAjustes grupo="cuotas" titulo="Dimensiones de cuota" valor={resumenGrupo("cuotas", config)} />
         {cambiaron || !matriz.vigente ? (
           hayMuestra ? <p className="hr-mapa-aviso">Calcular con estos rangos recalcula la población y descarta el tamaño, las cuotas y la selección actual.</p> : null
         ) : null}

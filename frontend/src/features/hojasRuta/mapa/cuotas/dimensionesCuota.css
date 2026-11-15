@@ -1,0 +1,80 @@
+/* "Dimensiones de cuota" (GrupoDimensionesCuota.tsx) dentro de Ajustes del diseño: la misma densidad de los demás
+   grupos (bloques con 11-12 px de padding y 10 px entre bloques, ajustes.css) y el tono del módulo en lo activo. */
+
+.hr-dim-vigente { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
+.hr-dims > .hr-dim-vigente { padding: 9px 12px; border-radius: 10px; background: var(--pulso-surface-2); }
+
+.hr-dim[data-invalida], .hr-dim-sede[data-invalida] { border-color: var(--pulso-warn-border); }
+
+/* Cabecera de una dimensión, sede o ámbito: nombre ancho, código angosto, tipo y quitar. */
+.hr-dim-cab { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; }
+.hr-dim-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hr-dim-campo > small { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-dim-campo--nombre { flex: 1 1 200px; }
+.hr-dim-campo--codigo { flex: 0 1 150px; }
+.hr-dim-campo--corto { flex: 0 0 96px; }
+.hr-dim-campo .pulso-input { width: 100%; min-width: 0; }
+.hr-dim-tipo { align-self: center; margin-top: 18px; padding: 3px 9px; border-radius: 7px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-caption-size); font-weight: 600; white-space: nowrap; }
+.hr-dim-cab > .pulso-button--icon, .hr-dim-cab > button:last-child { align-self: flex-end; }
+
+/* Niveles: una fila por nivel con sus columnas según el tipo (nombre, código, edades, parte, quitar). */
+.hr-dim-niveles { display: grid; grid-template-columns: minmax(120px, 1.4fr) minmax(90px, 1fr) 32px; gap: 6px 8px; align-items: center; }
+.hr-dim-niveles[data-tipo="rango_edad"] { grid-template-columns: minmax(110px, 1.4fr) minmax(80px, 1fr) 76px 76px 32px; }
+.hr-dim-niveles[data-pct] { grid-template-columns: minmax(120px, 1.4fr) minmax(90px, 1fr) 96px 32px; }
+.hr-dim-niveles[data-tipo="rango_edad"][data-pct] { grid-template-columns: minmax(110px, 1.4fr) minmax(80px, 1fr) 76px 76px 96px 32px; }
+.hr-dim-nivel { display: contents; }
+.hr-dim-nivel > span { min-width: 0; display: flex; align-items: center; gap: 4px; }
+.hr-dim-nivel .pulso-input { width: 100%; min-width: 0; }
+.hr-dim-nivel--cabeza > span { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-dim-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hr-dim-pct small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-dim-pct .pulso-input { text-align: right; }
+.hr-dim-suma { font-size: var(--pulso-type-body-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-warn-fg); }
+.hr-dim-suma[data-cuadra] { color: var(--pulso-success-fg); }
+.hr-dim-suma-linea { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; margin: -4px 0 0; padding-right: 40px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-dim-agregar, .hr-dim-acciones { align-self: flex-start; }
+.hr-dim-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Controles en fila (reparto y alcance, exigir): se parten en dos líneas cuando el cuerpo es angosto. */
+.hr-dim-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.hr-dim-fila > .hr-muestra-campo { flex: 0 1 auto; min-width: 0; }
+.hr-dim-exigir { display: flex; align-items: center; min-height: 32px; margin-left: auto; }
+
+/* Proporciones por ciudad o por zona: una fila por lugar, una columna por nivel y la suma. */
+.hr-dim-prop { display: grid; grid-template-columns: minmax(120px, 1.2fr) repeat(var(--hr-dim-niveles, 2), minmax(84px, 1fr)) 64px; gap: 6px 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--pulso-surface-2); }
+.hr-dim-prop-fila { display: contents; }
+.hr-dim-prop-fila > span { min-width: 0; display: flex; align-items: center; gap: 4px; }
+.hr-dim-prop-fila--cabeza > span { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.hr-dim-prop-lugar { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
+.hr-dim-prop .pulso-input { width: 100%; min-width: 0; }
+.hr-dim-prop .hr-dim-suma { justify-content: flex-end; }
+
+.hr-dim-chips { gap: 5px; }
+.hr-dim-chips .hr-mapa-zona, .hr-dims .hr-mapa-chips .hr-mapa-zona { width: auto; }
+
+.hr-dim-problemas { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; font-size: var(--pulso-type-caption-size); color: var(--pulso-warn-fg); }
+.pulso-alert .hr-dim-problemas { color: inherit; }
+
+/* Sedes y ámbitos: la sede es una tarjeta interior; el ámbito, una franja suave dentro de ella. */
+.hr-dim-sede { display: flex; flex-direction: column; gap: 10px; padding: 11px 12px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface); }
+.hr-dim-ambito { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 9px; background: var(--pulso-surface-2); }
+.hr-dim-distritos { display: grid; grid-template-columns: minmax(140px, 1fr) 96px; gap: 6px 10px; align-items: center; }
+.hr-dim-distrito, .hr-dim-centro { display: contents; }
+.hr-dim-distrito > span, .hr-dim-centro > span { min-width: 0; display: flex; align-items: center; }
+.hr-dim-distrito .hr-mapa-zona { width: 100%; }
+.hr-dim-distrito--cabeza > span, .hr-dim-centro--cabeza > span { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-dim-centros { display: grid; grid-template-columns: 140px minmax(140px, 1fr) 32px; gap: 6px 8px; align-items: center; }
+.hr-dim-distritos .pulso-input, .hr-dim-centros .pulso-input { width: 100%; min-width: 0; }
+
+.hr-dim-dato { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.hr-dim-dato dt { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-dim-dato dd { margin: 0; min-height: 30px; display: flex; align-items: center; font-size: var(--pulso-type-subtitle-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+
+/* Pie del grupo: lo que falta corregir a la izquierda, las acciones a la derecha. */
+.hr-dim-guardar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 2px; }
+.hr-dim-pendientes { margin-right: auto; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-warn-fg); }
+
+@media (max-width: 1100px) {
+  .hr-dim-niveles[data-tipo="rango_edad"][data-pct] { grid-template-columns: minmax(96px, 1.4fr) minmax(70px, 1fr) 64px 64px 84px 32px; }
+  .hr-dim-campo--codigo { flex-basis: 120px; }
+}
