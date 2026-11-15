@@ -73,6 +73,18 @@
   white-space: normal;
 }
 
+/* QA final, ítem 4: en el flujo adaptativo el rótulo se cortaba a dos líneas
+   con puntos suspensivos y escondía el valor del criterio ("Condición de
+   matrícula:…"). Aquí envuelve entero; la fila de cajas toma el alto de la más
+   alta, así que todas siguen parejas. */
+.cmv2-marco-flujo-main .cmv2-uni-flujo[data-orientacion="adaptive"] .cmv2-uni-flujo-label,
+.cmv2-marco-embudo-aula .cmv2-uni-flujo[data-orientacion="adaptive"] .cmv2-uni-flujo-label {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  overflow-wrap: break-word;
+}
+
 .cmv2-marco-flujo-main .cmv2-uni-flujo-arista,
 .cmv2-marco-embudo-aula .cmv2-uni-flujo-arista {
   flex: 0 1 72px;
@@ -959,13 +971,9 @@
   margin: 10px 0 4px;
 }
 
-.cmv2-ch-sexo-scroll {
+.cmv2-ch-sexo-lista {
   display: grid;
   gap: 4px;
-  max-height: 360px;
-  overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-gutter: stable;
 }
 
 .cmv2-ch-sexo-row {

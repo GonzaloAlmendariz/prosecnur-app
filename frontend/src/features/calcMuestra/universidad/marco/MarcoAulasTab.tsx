@@ -200,7 +200,10 @@ export function MarcoAulasTab({
           hint={conteoGrupos.total > 0
             // La base del histograma son los cursos-horario con al menos un
             // elegible, no los detectados (5,263 en HSVG2026 frente a 4,343).
-            ? `Elegibles por curso-horario, sobre ${fmtInt(conteoGrupos.total)} ${conteoGrupos.total === 1 ? "curso-horario con alumnos elegibles" : "cursos-horario con alumnos elegibles"}`
+            // Es toda la base, antes de los criterios del curso: por eso sus
+            // "15 o más" (2,943) no coinciden con la caja del embudo (2,934),
+            // que cuenta después de la facultad del curso.
+            ? `Elegibles por curso-horario, sobre ${fmtInt(conteoGrupos.total)} ${conteoGrupos.total === 1 ? "curso-horario de la base con alumnos elegibles" : "cursos-horario de la base con alumnos elegibles"}, antes de los criterios del curso`
             : undefined}
           data-qa-geometry-member
         >

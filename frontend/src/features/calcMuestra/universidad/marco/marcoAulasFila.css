@@ -33,15 +33,13 @@
   visibility: hidden;
 }
 
-/* Capacidad: las cuatro lecturas en dos columnas, sin una huérfana. */
+/* Capacidad: las cuatro lecturas apiladas, una por fila. En dos columnas
+ * ocupaban la mitad del alto que la fila toma del histograma y de los grupos,
+ * y el resto del panel quedaba vacío; apiladas miden su contenido y llenan el
+ * panel sin estirar ninguna tarjeta (QA final, ítem 3). */
 .cmv2-marco-aulas-fila .cmv2-dashboard-insights {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@container (max-width: 300px) {
-  .cmv2-marco-aulas-fila .cmv2-dashboard-insights {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 /* Grupos de tamaño: el editor ya vive dentro de un panel, sin caja propia. */

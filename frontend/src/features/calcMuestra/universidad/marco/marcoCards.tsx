@@ -464,14 +464,10 @@ export function MarcoAulasCapacidad({
 }) {
   const { classroomRowsRaw, classroomRows } = marcoFrameRows(frame, workspace);
   const classroomN = Math.max(classroomRows.length, frameAuditNumber(frame, "classroom_included_n"));
-  const frameRecord = frame as Record<string, unknown> | null;
-  const frameConfig = frameRecord?.config && typeof frameRecord.config === "object"
-    ? frameRecord.config as Record<string, unknown>
-    : {};
-  const selectorConfig = frameConfig.selector && typeof frameConfig.selector === "object"
-    ? frameConfig.selector as Record<string, unknown>
-    : {};
-  const requestedClassrooms = safeNumber(selectorConfig.n_aulas, 0);
+  // Titulares del cálculo vigente (`aulas_config.n_aulas`, lo escribe el
+  // cálculo del escenario elegido). El selector guardado dentro del marco es el
+  // valor con que se construyó: en hsvg2026 decía 30 con 197 titulares.
+  const requestedClassrooms = safeNumber(workspace.aulas_config?.n_aulas, 0);
   const validClassroomShare = safeShare(classroomN, classroomRowsRaw.length);
   const smallClassrooms = classroomRows.filter((row) => classroomRowNumber(row, WEIGHTED_KEYS) <= 20).length;
   const smallClassroomShare = safeShare(smallClassrooms, classroomRows.length);

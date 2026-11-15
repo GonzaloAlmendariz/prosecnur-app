@@ -380,7 +380,7 @@ calc_muestra_aulas_perfil <- function(ctx) {
   pct8fac <- .cm_aulas_num(filters$min_faculty_prevalence_pct, 0.80)
   pct8 <- .cm_aulas_num(filters$min_cycle_homogeneity_pct, 0.80)
   keep_aula <- eligible_student & nzchar(classroom_id)
-  pasos_aula <- list(list(id = "total", label = "Curso-horario únicos", conteo = aulas_totales))
+  pasos_aula <- list(list(id = "total", label = "Cursos-horario únicos", conteo = aulas_totales))
   if (seleccion_activa && is.list((ctx$criterios %||% list())$seleccion_aula)) {
     pasos_seleccion <- ctx$criterios$seleccion_aula$pasos %||% list()
     en_paso <- rep(TRUE, nrow(aula_frame))

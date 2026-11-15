@@ -37,7 +37,7 @@ describe("rotuloPasoAula", () => {
 
   it("deja igual lo que ya está bien", () => {
     expect(rotuloPasoAula("Con 15 o más alumnos elegibles")).toBe("Con 15 o más alumnos elegibles");
-    expect(rotuloPasoAula("Curso-horario únicos")).toBe("Curso-horario únicos");
+    expect(rotuloPasoAula("Cursos-horario únicos")).toBe("Cursos-horario únicos");
   });
 });
 
@@ -79,7 +79,7 @@ describe("Cursos-horario: rótulos y denominadores en pantalla", () => {
   });
 
   it("el histograma dice que su base son los cursos-horario con elegibles", () => {
-    expect(visible).toContain("sobre 2 cursos-horario con alumnos elegibles");
+    expect(visible).toContain("sobre 2 cursos-horario de la base con alumnos elegibles");
     expect(visible).not.toContain("cursos-horario detectados");
   });
 });

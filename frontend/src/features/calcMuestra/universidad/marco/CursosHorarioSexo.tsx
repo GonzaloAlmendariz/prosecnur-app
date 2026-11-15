@@ -60,8 +60,13 @@ export function CursosHorarioSexo({
   // importa (mayor o menor tamaño). Se muestra una ventana legible y la
   // profundidad se declara, en vez de esconderla en la barra de scroll. No se
   // agrega ni se resume nada: son las mismas filas del motor, acotadas.
+  //
+  // QA final: la ventana de 40 filas seguía en una caja de 360 px con scroll
+  // propio, dentro del scroll de la pestaña. Ahora es una lista corta, sin caja
+  // deslizable, y "Ver todos" la abre entera en el flujo de la página (un solo
+  // dueño de scroll, C4), como la maqueta.
   const [verTodos, setVerTodos] = useState(false);
-  const TOPE = 40;
+  const TOPE = 8;
   const recortada = !verTodos && visible.length > TOPE;
   const filas = recortada ? visible.slice(0, TOPE) : visible;
   const maxSex = visible.reduce((peak, row) => Math.max(peak, row.hombres, row.mujeres), 0) || 1;
@@ -118,7 +123,7 @@ export function CursosHorarioSexo({
         ))}
       </div>
       <div
-        className="cmv2-ch-sexo-scroll"
+        className="cmv2-ch-sexo-lista"
         role="img"
         aria-label={`Hombres y mujeres por curso-horario en ${activeFaculty || "todas las facultades"}, ${fmtInt(visible.length)} cursos-horario`}
       >
@@ -151,11 +156,11 @@ export function CursosHorarioSexo({
         <p className="cmv2-ch-sexo-depth">
           <span>
             {recortada
-              ? `Mostrando los ${TOPE} de mayor tamaño, ${fmtInt(visible.length)} cursos-horario en ${activeFaculty || "el marco"}`
-              : `Mostrando los ${fmtInt(visible.length)} cursos-horario de ${activeFaculty || "el marco"}`}
+              ? `${TOPE} de ${fmtInt(visible.length)} cursos-horario de ${activeFaculty || "el marco"}, los de ${order === "desc" ? "mayor" : "menor"} tamaño`
+              : `${fmtInt(visible.length)} cursos-horario de ${activeFaculty || "el marco"}`}
           </span>
           <button type="button" onClick={() => setVerTodos((v) => !v)}>
-            {recortada ? "Ver todos" : `Volver a ${TOPE}`}
+            {recortada ? "Ver todos" : `Ver solo ${TOPE}`}
           </button>
         </p>
       )}

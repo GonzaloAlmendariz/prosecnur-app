@@ -21,6 +21,9 @@ export function rotuloPasoAula(label: string): string {
   let t = String(label ?? "").trim();
   if (!t) return t;
 
+  // Concordancia del total: el motor publicaba "Curso-horario únicos".
+  if (/^curso-horario únicos$/i.test(t)) return "Cursos-horario únicos";
+
   // Código interno del criterio delante (c7, c8) seguido de punto medio.
   t = t.replace(/^c\d+\s*\u00B7\s*/i, "");
 
