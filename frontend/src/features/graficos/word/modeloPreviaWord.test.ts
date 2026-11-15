@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { causaSinPrevia, cuerpoPreviaWord, MENSAJE_SIN_PAGINAS } from "./modeloPreviaWord";
+import { causaSinPrevia, cuerpoPreviaWord, MENSAJE_SIN_PAGINAS, senalDeProgreso } from "./modeloPreviaWord";
 
 const base = { fase: "inactiva" as const, jobId: null, paginas: 0, mensaje: "", causa: null };
 
@@ -42,5 +42,25 @@ describe("causaSinPrevia", () => {
     expect(causaSinPrevia(false, 0)).toBe("sin-base");
     expect(causaSinPrevia(true, 0)).toBe("sin-laminas");
     expect(causaSinPrevia(true, 52)).toBeNull();
+  });
+});
+
+// X1 (H14 del QA de la oleada 1): la espera del Word muestra una sola señal. Sin porcentaje no queda la "…" suelta, y el
+// mensaje genérico del worker ("Trabajando...") no repite lo que ya dice el rótulo del progreso.
+describe("senalDeProgreso", () => {
+  it("sin progreso no hay porcentaje ni mensaje que mostrar", () => {
+    expect(senalDeProgreso(null)).toEqual({ porcentaje: false, mensaje: false });
+  });
+
+  it("el arranque del worker es una sola señal: ni porcentaje ni mensaje", () => {
+    expect(senalDeProgreso({ phase: "running", message: "Trabajando..." })).toEqual({ porcentaje: false, mensaje: false });
+    expect(senalDeProgreso({ phase: "running", message: "Trabajando…" })).toEqual({ porcentaje: false, mensaje: false });
+    expect(senalDeProgreso({ phase: "running", message: "  " })).toEqual({ porcentaje: false, mensaje: false });
+  });
+
+  it("con porcentaje y un mensaje propio, los dos se ven", () => {
+    expect(senalDeProgreso({ phase: "render", percent: 60, message: "Renderizando documento" }))
+      .toEqual({ porcentaje: true, mensaje: true });
+    expect(senalDeProgreso({ phase: "render", percent: 0 })).toEqual({ porcentaje: true, mensaje: false });
   });
 });

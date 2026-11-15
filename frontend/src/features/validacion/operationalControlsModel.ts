@@ -164,6 +164,17 @@ export function buildOperationalStatusLabels(
   };
 }
 
+/**
+ * Lo que dice la caja "Fechas de campo" cuando no hay periodo guardado (X1, H12). Apagada y sin fechas, la caja se
+ * leía como un control roto junto a una regla propia de periodo; ahora dice que el operativo no declara periodo.
+ * Encendida sin fechas lo dice el error de validación; con fechas guardadas se ven en los campos.
+ */
+export function avisoDelPeriodo(period: InstrumentoOperationalConfig["field_period"]): string | null {
+  if (period.enabled) return null;
+  if (period.start_date || period.end_date) return null;
+  return "Sin periodo de campo declarado.";
+}
+
 export type OperationalVariablePurpose = "period" | "duplicates";
 
 export function rankOperationalVariables(

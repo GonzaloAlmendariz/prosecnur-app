@@ -177,6 +177,12 @@
 .pulso-f6-pw-estado > .pulso-estado-vacio--normal { width: min(560px, 100%); }
 .pulso-f6-pw-progreso.is-solo { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; align-items: center; }
 .pulso-f6-pw-progreso.is-solo > * { width: min(560px, 100%); }
+/* X1 (H14): una sola señal. El rótulo ("Generando el Word") ya nombra la operación: la insignia de etapa no se repite,
+   y del pie quedan el porcentaje y el mensaje solo cuando llegan; sin ninguno, el pie no se dibuja. */
+.pulso-f6-pw-progreso .job-progress-phase { display: none; }
+.pulso-f6-pw-progreso[data-porcentaje="no"] .job-progress-percent { display: none; }
+.pulso-f6-pw-progreso[data-mensaje="no"] .job-progress-message { display: none; }
+.pulso-f6-pw-progreso[data-porcentaje="no"][data-mensaje="no"] .job-progress-foot { display: none; }
 .pulso-f6-pw-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--pulso-space-4); }
 .pulso-f6-pw-paginas.is-vieja { opacity: 0.45; transition: opacity var(--motion-dur-base) var(--motion-ease-out); }
 .pulso-f6-pw-pagina { display: flex; flex-direction: column; gap: var(--pulso-space-1); margin: 0; align-items: center; }

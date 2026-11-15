@@ -3,6 +3,7 @@
 // sin láminas), que nunca genera, y el primer cuadro antes de que el job tuviera id. Aquí cada combinación de fase y
 // motivo cae en una sola rama. Puro.
 
+import type { JobProgress } from "../../../api/jobs";
 import type { FaseVistaPrevia } from "../estilo/estiloUiStore";
 
 export type CausaSinPrevia = "sin-base" | "sin-laminas";
@@ -42,4 +43,17 @@ export function cuerpoPreviaWord(e: {
   if (e.fase === "lista") return e.paginas > 0 ? { tipo: "paginas" } : { tipo: "sin-paginas", mensaje: e.mensaje || MENSAJE_SIN_PAGINAS };
   // Inactiva y sin motivo: el panel acaba de abrirse y el efecto que genera todavía no corrió.
   return { tipo: "esperando" };
+}
+
+/** Qué partes del pie del progreso tienen algo que decir (X1, H14). El rótulo del progreso ya nombra la operación. */
+export type SenalDeProgreso = { porcentaje: boolean; mensaje: boolean };
+
+// El worker arranca escribiendo "Trabajando..." (`jobs.R`): no dice nada que el rótulo no diga.
+const MENSAJE_GENERICO = /^(trabajando)?[\s.…]*$/i;
+
+export function senalDeProgreso(progreso: JobProgress | null): SenalDeProgreso {
+  // Mismo criterio que `JobProgress`: hay porcentaje cuando el campo llega, aunque venga como texto.
+  const porcentaje = progreso?.percent != null && Number.isFinite(Number(progreso.percent));
+  const mensaje = !MENSAJE_GENERICO.test((progreso?.message ?? "").trim());
+  return { porcentaje, mensaje };
 }

@@ -4,6 +4,7 @@ import previa from "../../../api/cargaActualizar.fixture.json";
 import { ApiError } from "../../../api/core";
 import { PANELES_CARGA, PANEL_ACTUALIZAR_FUENTE } from "../panelesCarga";
 import {
+  avisoSinActualizacion,
   cifrasDeCasos,
   errorDeActualizacion,
   hayPerdidas,
@@ -92,5 +93,21 @@ describe("dirección y pasos", () => {
   it("marca el paso actual y los hechos", () => {
     expect([0, 1, 2].map((i) => estadoDelPaso(i, "que-cambia"))).toEqual(["hecho", "actual", "pendiente"]);
     expect([0, 1, 2].map((i) => estadoDelPaso(i, "hecho"))).toEqual(["hecho", "hecho", "hecho"]);
+  });
+});
+
+// X1 (H17 del QA de la oleada 1): con una sola base, "Actualizar" no recibe la versión nueva; el aviso dice dónde sí.
+describe("avisoSinActualizacion", () => {
+  it("con una sola base dice dónde se cambian los archivos", () => {
+    expect(avisoSinActualizacion({ etiqueta: "Base única", enEstudio: false }))
+      .toBe('Con una sola base, el formulario y las respuestas se cambian con "Cambiar la fuente", en el detalle de la base.');
+  });
+
+  it("una base del estudio que no se actualiza conserva el aviso de siempre", () => {
+    expect(avisoSinActualizacion({ etiqueta: "Docentes", enEstudio: true })).toBe("Docentes no recibe una versión nueva desde aquí.");
+  });
+
+  it("sin base en el enlace lo dice", () => {
+    expect(avisoSinActualizacion(null)).toBe("El enlace no nombra una base del estudio.");
   });
 });

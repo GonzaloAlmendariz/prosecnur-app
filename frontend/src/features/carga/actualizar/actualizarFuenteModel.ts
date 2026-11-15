@@ -36,6 +36,18 @@ export function modoDeActualizacion(base: {
   return null;
 }
 
+/**
+ * El aviso de una base que no se actualiza desde "Actualizar" (X1, H17). Con una sola base (fuera de un estudio de
+ * varias), sus archivos se cambian con "Cambiar la fuente", en el inspector: el aviso dice dónde, no solo que aquí no.
+ */
+export function avisoSinActualizacion(fila: { etiqueta: string; enEstudio: boolean } | null): string {
+  if (!fila) return "El enlace no nombra una base del estudio.";
+  if (!fila.enEstudio) {
+    return 'Con una sola base, el formulario y las respuestas se cambian con "Cambiar la fuente", en el detalle de la base.';
+  }
+  return `${fila.etiqueta} no recibe una versión nueva desde aquí.`;
+}
+
 /** Abre "Actualizar" para una base; al cerrar, su inspector queda abierto (`foco`). */
 export function searchConActualizarFuente(search: string, base: string): string {
   return conNivel(conNivel(search, "panel", PANEL_ACTUALIZAR_FUENTE.id), "foco", base);

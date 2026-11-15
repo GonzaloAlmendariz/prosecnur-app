@@ -7,6 +7,7 @@ import {
   normalizeOperationalConfig,
   rankOperationalVariables,
   validateOperationalConfig,
+  avisoDelPeriodo,
 } from "./operationalControlsModel";
 import type { ExploradorVariable } from "./types";
 
@@ -174,3 +175,22 @@ describe("operational controls model", () => {
 function variable(name: string, tipo: ExploradorVariable["tipo"]): ExploradorVariable {
   return { name, label: name, tipo, n_validos: 100, n_nulos: 0 };
 }
+
+// X1 (H12 del QA de la oleada 1): con el control apagado y sin fechas, la caja dice que no hay periodo declarado en vez
+// de quedar apagada y vacía; con un periodo guardado (encendido o no) no dice nada, y no se inventa ninguna fecha.
+describe("avisoDelPeriodo", () => {
+  it("sin periodo guardado dice que no hay periodo declarado", () => {
+    expect(avisoDelPeriodo(defaultOperationalConfig().field_period)).toBe("Sin periodo de campo declarado.");
+  });
+
+  it("con fechas guardadas no avisa, esté encendido o apagado", () => {
+    const base = defaultOperationalConfig().field_period;
+    const fechas = { ...base, start_date: "2026-08-12", end_date: "2026-11-04" };
+    expect(avisoDelPeriodo(fechas)).toBeNull();
+    expect(avisoDelPeriodo({ ...fechas, enabled: true })).toBeNull();
+  });
+
+  it("encendido sin fechas no avisa: lo dice el error de validación", () => {
+    expect(avisoDelPeriodo({ ...defaultOperationalConfig().field_period, enabled: true })).toBeNull();
+  });
+});

@@ -105,7 +105,7 @@ describe("render de la lista", () => {
   test("cada sección es un contenedor plegable con su rótulo y su conteo", () => {
     montar();
     const cabs = encabezados();
-    expect(cabs.map((b) => b.textContent)).toEqual(["Sin sección1 pregunta", "seccion_D_72 preguntas", "Datos del hogar1 pregunta"]);
+    expect(cabs.map((b) => b.textContent)).toEqual(["Sin sección1 variable", "seccion_D_72 variables", "Datos del hogar1 variable"]);
     expect(cabs.every((b) => b.getAttribute("aria-expanded") === "true")).toBe(true);
     expect(host.querySelector("code.vx-preguntas-grupo-nombre.is-id")?.textContent).toBe("seccion_D_7");
     act(() => cabs[1].click());
@@ -126,19 +126,19 @@ describe("render de la lista", () => {
     montar();
     expect(host.querySelector("input[type='search']")).toBeNull();
     act(() => boton("Comprimir todas").click());
-    act(() => boton("Buscar preguntas").click());
-    expect(boton("Buscar preguntas").getAttribute("aria-pressed")).toBe("true");
+    act(() => boton("Buscar variables").click());
+    expect(boton("Buscar variables").getAttribute("aria-pressed")).toBe("true");
     expect(document.activeElement).toBe(host.querySelector("input[type='search']"));
     escribir("region");
-    expect(encabezados().map((b) => [b.textContent, b.getAttribute("aria-expanded")])).toEqual([["seccion_D_71 pregunta", "true"]]);
+    expect(encabezados().map((b) => [b.textContent, b.getAttribute("aria-expanded")])).toEqual([["seccion_D_71 variable", "true"]]);
     expect(host.querySelector(".vx-busca-conteo")?.textContent).toBe("1 coincidencia");
     escribir("zzz");
-    expect(host.querySelector(".vx-barra-nota")?.textContent).toBe('Ninguna pregunta coincide con "zzz".');
+    expect(host.querySelector(".vx-barra-nota")?.textContent).toBe('Ninguna variable coincide con "zzz".');
   });
 
   test("Escape cierra el buscador, borra lo escrito y devuelve el foco a la lupa", () => {
     montar();
-    act(() => boton("Buscar preguntas").click());
+    act(() => boton("Buscar variables").click());
     escribir("edad");
     const campo = host.querySelector<HTMLInputElement>("input[type='search']")!;
     act(() => {
@@ -146,7 +146,7 @@ describe("render de la lista", () => {
     });
     expect(host.querySelector("input[type='search']")).toBeNull();
     expect(encabezados()).toHaveLength(3);
-    expect(document.activeElement).toBe(boton("Buscar preguntas"));
+    expect(document.activeElement).toBe(boton("Buscar variables"));
   });
 
   test("elegir una pregunta de una sección plegada la abre", () => {

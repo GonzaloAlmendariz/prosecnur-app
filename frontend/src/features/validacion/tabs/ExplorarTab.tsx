@@ -36,6 +36,7 @@ import { useCatalogoDeExplorar } from "./explorar/useCatalogoDeExplorar";
 import { LECTURA_INICIAL, conmutadoresAplican, type LecturaDeDistribucion } from "./explorar/lecturaDeDistribucion";
 import CabeceraDeTransicion from "../pestanas/CabeceraDeTransicion";
 import { cabeceraDeExplorar } from "../pestanas/cabeceraDeValidacion";
+import { rotuloDeVariables, tituloDeLaLista } from "./explorar/rotuloDeVariables";
 import CabeceraPregunta from "./explorar/CabeceraPregunta";
 import FlechasDePregunta from "./explorar/FlechasDePregunta";
 import ListaDePreguntas from "./explorar/ListaDePreguntas";
@@ -67,7 +68,7 @@ import { VacioListo } from "../components/VacioListo";
 //   - Cabecera de la pestaña: preguntas, casos, cruce y filtros, y la versión
 //     de la base (Cargada / Limpia) como acción (D-F9).
 //   - La mesa de tres columnas del kit (MesaDePestana), como Reglas.
-//   - Izquierda: "Preguntas" (E1), que no se pliega al cruzar.
+//   - Izquierda: "Variables" (E1; X8), que no se pliega al cruzar.
 //   - Centro: cabecera (E2), barra de lectura Cruzar por | Filtros con los
 //     conmutadores Porcentaje / Casos y Gráfico / Tabla (E3), la base en una
 //     frase (E4), la tira de cifras (E5) y el gráfico por tipo (E6) o el cruce
@@ -426,9 +427,10 @@ export default function ExplorarTab({
   );
   // La cifra cuenta las variables de la base (`n_variables`: también las de
   // control, como la hora de inicio), no las preguntas del formulario que
-  // cuenta Carga: se rotula "variables", como el selector de cruce (V-15).
+  // cuenta Carga: se rotula "variables", como el selector de cruce (V-15) y el
+  // panel de la lista (X8).
   const cifrasDeCabecera = datosDeCabecera.cifras.map((c) =>
-    c.clave === "preguntas" ? { ...c, rotulo: nVariables === 1 ? "variable" : "variables" } : c,
+    c.clave === "preguntas" ? { ...c, rotulo: rotuloDeVariables(nVariables) } : c,
   );
   const cabecera = (
     <CabeceraDeTransicion
@@ -540,7 +542,7 @@ export default function ExplorarTab({
   const lista = (
     <PanelDeMesa
       zona="preguntas"
-      titulo={selectedRepeatOption ? `Preguntas para ${selectedRepeatOption.label}` : "Preguntas"}
+      titulo={tituloDeLaLista(selectedRepeatOption?.label ?? null)}
       icono={<List size={16} aria-hidden />}
       conteo={flatVars.length}
       acciones={<AccionesDeLaLista base={claveLista} secciones={scopedSections} elegida={selected?.name ?? null} />}

@@ -19,6 +19,7 @@ import { CheckCircle2, RefreshCw, Undo2 } from "../../../vendor/lucide-react";
 import { PANEL_ACTUALIZAR_FUENTE } from "../panelesCarga";
 import type { BaseDeLaColeccion } from "../pestanas/bases/basesModel";
 import {
+  avisoSinActualizacion,
   causaSinVistaPreviaDePlataforma,
   errorDeActualizacion,
   lineaDeRespaldo,
@@ -129,9 +130,7 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
 
   if (!fila || !modo) {
     cuerpo = (
-      <Alert kind="warn">
-        {fila ? `${fila.etiqueta} no recibe una versión nueva desde aquí.` : "El enlace no nombra una base del estudio."}
-      </Alert>
+      <Alert kind="warn">{avisoSinActualizacion(fila)}</Alert>
     );
     pie = null;
   } else if (modo === "plataforma") {

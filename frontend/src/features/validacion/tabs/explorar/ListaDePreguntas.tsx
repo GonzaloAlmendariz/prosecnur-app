@@ -7,6 +7,7 @@ import { ID_BUSCADOR_DE_PREGUNTAS, ID_LUPA_DE_PREGUNTAS } from "./AccionesDeLaLi
 import ChipsTipo from "./ChipsTipo";
 import { conteoDeLasCoincidencias, rotuloDeSeccion, seccionDe, seccionesVisibles } from "./listaDePreguntasModelo";
 import { useEstadoDeLaLista, useListaDePreguntasStore } from "./listaDePreguntasStore";
+import { rotuloDeVariables } from "./rotuloDeVariables";
 import {
   TIPO_ETIQUETA,
   TIPO_TONO,
@@ -17,7 +18,7 @@ import {
 
 /**
  * La lista de preguntas de Explorar (prototipo `validacion-explorar`, panel
- * "Preguntas"): el buscador que abre la lupa de la cabecera, chips de tipo con
+ * "Variables", X8): el buscador que abre la lupa de la cabecera, chips de tipo con
  * su conteo y, por sección, un contenedor plegable con cada pregunta: su texto
  * arriba, el código debajo con el punto de su tipo y la completitud en una
  * barra a todo el ancho.
@@ -101,9 +102,9 @@ export default function ListaDePreguntas({
               id={ID_BUSCADOR_DE_PREGUNTAS}
               size="sm"
               type="search"
-              aria-label="Buscar preguntas"
+              aria-label="Buscar variables"
               aria-controls={listaId}
-              placeholder="Código o texto de la pregunta"
+              placeholder="Código o texto de la variable"
               value={consulta}
               onChange={(e) => alEscribir(e.target.value)}
               onKeyDown={(e) => {
@@ -133,10 +134,10 @@ export default function ListaDePreguntas({
         {visibles.length === 0 && (
           <p role="status" className="vx-barra-nota">
             {!secciones.length
-              ? "Sin preguntas en esta base."
+              ? "Sin variables en esta base."
               : textoBuscado
-                ? `Ninguna pregunta coincide con "${textoBuscado}".`
-                : "Ninguna pregunta de este tipo."}
+                ? `Ninguna variable coincide con "${textoBuscado}".`
+                : "Ninguna variable de este tipo."}
           </p>
         )}
         {visibles.map((sec, i) => (
@@ -191,7 +192,7 @@ function SeccionDePreguntas({
           )}
           <span className="vx-preguntas-grupo-conteo">
             {formatoConteo(n)}
-            <span className="pulso-sr-only">{n === 1 ? " pregunta" : " preguntas"}</span>
+            <span className="pulso-sr-only">{` ${rotuloDeVariables(n)}`}</span>
           </span>
         </button>
       </h5>

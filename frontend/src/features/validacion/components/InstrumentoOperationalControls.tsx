@@ -20,6 +20,7 @@ import { CampoPregunta } from "../reglas/campos/CampoPregunta";
 import type { InstrumentoOperationalConfig, InstrumentoUpstreamUniverseSummary } from "../types";
 import type { LecturaDeConfiguracion } from "./RolesDeclarados";
 import {
+  avisoDelPeriodo,
   buildOperationalNarratives,
   DEFAULT_DUPLICATE_MINIMUM_COVERAGE,
   DEFAULT_DUPLICATE_SIMILARITY_THRESHOLD,
@@ -106,6 +107,7 @@ export default function InstrumentoOperationalControls({
         icono={<CalendarDays size={14} aria-hidden="true" />}
         titulo={TITULO_DE_SECCION.field_period}
         descripcion="Señala entrevistas fechadas antes del inicio o después del cierre."
+        aviso={avisoDelPeriodo(value.field_period)}
         activa={value.field_period.enabled}
         disabled={disabled}
         onToggle={(enabled) => update("field_period", { enabled })}
@@ -232,6 +234,7 @@ function SeccionOperativa({
   icono,
   titulo,
   descripcion,
+  aviso = null,
   activa,
   disabled,
   onToggle,
@@ -241,6 +244,8 @@ function SeccionOperativa({
   icono: ReactNode;
   titulo: string;
   descripcion: string;
+  /** El estado guardado cuando la caja no tiene nada que mostrar en sus campos (p. ej. sin periodo declarado). */
+  aviso?: string | null;
   activa: boolean;
   disabled?: boolean;
   onToggle: (enabled: boolean) => void;
@@ -270,6 +275,7 @@ function SeccionOperativa({
     >
       <div className="pulso-operativo-seccion-cuerpo">
         <p className="pulso-operativo-descripcion">{descripcion}</p>
+        {aviso ? <p className="pulso-operativo-nota">{aviso}</p> : null}
         <fieldset className="pulso-operativo-campos" disabled={!activa || disabled}>
           {children}
         </fieldset>

@@ -808,6 +808,26 @@
   padding: var(--pulso-space-5);
 }
 
+/* X1 (H16): a 1366 x 768 el cuerpo desborda unos 40 px y la última acción ("Variables") quedaba partida por el pie,
+   como si estuviera cortada. Mientras queda contenido debajo, el borde inferior se desvanece y dice que el cuerpo
+   sigue; al llegar al final, o si todo cabe (la línea de tiempo queda inactiva), no hay máscara. */
+@supports (animation-timeline: scroll()) {
+  .pulso-bases-inspector-cuerpo {
+    animation: pulso-bases-inspector-sigue linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+
+@keyframes pulso-bases-inspector-sigue {
+  from,
+  96% {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--pulso-space-8)), transparent);
+  }
+  to {
+    mask-image: none;
+  }
+}
+
 .pulso-bases-bloque {
   display: flex;
   flex-direction: column;

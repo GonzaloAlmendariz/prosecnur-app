@@ -9,7 +9,7 @@ export const ID_BUSCADOR_DE_PREGUNTAS = "vx-buscador-preguntas";
 export const ID_LUPA_DE_PREGUNTAS = "vx-lupa-preguntas";
 
 /**
- * Los controles de la cabecera de "Preguntas": la lupa que abre el buscador y
+ * Los controles de la cabecera de "Variables": la lupa que abre el buscador y
  * el botón que expande o comprime todas las secciones (ítem 38).
  */
 export default function AccionesDeLaLista({
@@ -34,8 +34,8 @@ export default function AccionesDeLaLista({
       <PulsoButton
         variant="icon"
         id={ID_LUPA_DE_PREGUNTAS}
-        aria-label="Buscar preguntas"
-        title="Buscar preguntas"
+        aria-label="Buscar variables"
+        title="Buscar variables"
         aria-pressed={buscando}
         aria-controls={buscando ? ID_BUSCADOR_DE_PREGUNTAS : undefined}
         className={buscando ? "vx-lupa is-activa" : "vx-lupa"}

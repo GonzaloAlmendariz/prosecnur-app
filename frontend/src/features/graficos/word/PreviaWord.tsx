@@ -4,8 +4,9 @@
 // genera. P1 de la segunda pasada (2026-11-14): monta el Dialog del kit (capa modal sobre la barra del informe, entrada
 // y salida animadas, foco de vuelta) y el cuerpo sale de `cuerpoPreviaWord`, que no deja ninguna fase en blanco.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { apiGraficosWord } from "../../../api/graficos";
+import type { JobProgress as ProgresoDeJob } from "../../../api/jobs";
 import { apiGraficosWordVisor, normalizarVisorWord } from "../../../api/graficosRecursos";
 import { Dialog } from "../../../components/Dialog";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -20,7 +21,7 @@ import { motivoSinVistaPrevia } from "../estilo/disponibilidadEstilo";
 import { useEstiloUi } from "../estilo/estiloUiStore";
 import { PANEL_PREVIA_WORD } from "../panelesGraficos";
 import { usePlanStore } from "../store";
-import { causaSinPrevia, cuerpoPreviaWord, MENSAJE_SIN_PAGINAS } from "./modeloPreviaWord";
+import { causaSinPrevia, cuerpoPreviaWord, MENSAJE_SIN_PAGINAS, senalDeProgreso, type SenalDeProgreso } from "./modeloPreviaWord";
 
 type WordExportado = { file_id?: string };
 const mensajeDe = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo generar el Word.");
@@ -36,6 +37,10 @@ export function PreviaWord({ prepOk }: { prepOk: boolean }) {
   const cuerpo = cuerpoPreviaWord({
     fase: vista.fase, jobId: vista.jobId, paginas: vista.paginas.length, mensaje: vista.mensaje, causa: causaSinPrevia(prepOk, laminas),
   });
+  // X1 (H14): el pie del progreso solo muestra lo que dice algo más que su rótulo; la señal es del job que la mandó.
+  const [progreso, setProgreso] = useState<{ jobId: string; senal: SenalDeProgreso } | null>(null);
+  const senal = progreso && progreso.jobId === vista.jobId ? progreso.senal : senalDeProgreso(null);
+  const alProgresar = (jobId: string) => (p: ProgresoDeJob | null) => setProgreso({ jobId, senal: senalDeProgreso(p) });
 
   const generar = async () => {
     setVista({ fase: "exportando", jobId: null, mensaje: "" });
@@ -100,10 +105,14 @@ export function PreviaWord({ prepOk }: { prepOk: boolean }) {
           {cuerpo.tipo === "esperando" && <LoadingBlock label="Preparando el documento" />}
           {/* Sin páginas anteriores, el progreso va al centro del cuerpo, donde estaba la espera; con ellas, encima. */}
           {(cuerpo.tipo === "generando" || cuerpo.tipo === "convirtiendo") && (
-            <div className={`pulso-f6-pw-progreso${vista.paginas.length > 0 ? "" : " is-solo"}`}>
+            <div
+              className={`pulso-f6-pw-progreso${vista.paginas.length > 0 ? "" : " is-solo"}`}
+              data-porcentaje={senal.porcentaje ? "si" : "no"}
+              data-mensaje={senal.mensaje ? "si" : "no"}
+            >
               {cuerpo.tipo === "generando"
-                ? <JobProgress<WordExportado> label="Generando el Word" jobId={cuerpo.jobId} onDone={(d) => void convertir(d)} onError={fallo} onCancelled={cancelado} />
-                : <JobProgress<unknown> label="Preparando las páginas" jobId={cuerpo.jobId} onDone={mostrar} onError={fallo} onCancelled={cancelado} />}
+                ? <JobProgress<WordExportado> label="Generando el Word" jobId={cuerpo.jobId} onDone={(d) => void convertir(d)} onError={fallo} onCancelled={cancelado} onProgress={alProgresar(cuerpo.jobId)} />
+                : <JobProgress<unknown> label="Preparando las páginas" jobId={cuerpo.jobId} onDone={mostrar} onError={fallo} onCancelled={cancelado} onProgress={alProgresar(cuerpo.jobId)} />}
             </div>
           )}
           {cuerpo.tipo === "error" && (
