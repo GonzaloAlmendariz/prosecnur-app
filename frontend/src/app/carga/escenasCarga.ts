@@ -306,7 +306,7 @@ ESCENAS.rutas = [
       let s = T(12, 16, 'ESQUEMA DEL RECORRIDO', 's-eyebrow');
       const al = [['1', 58, 24, 84, 22], ['2', 150, 24, 28, 22], ['3', 150, 54, 28, 84], ['4', 150, 146, 28, 22], ['5', 58, 146, 84, 22], ['6', 22, 146, 28, 22], ['7', 22, 54, 28, 84], ['8', 22, 24, 28, 22]] as const;
       al.forEach(([n, x, y, w, h], i) => { s += `<g${A('pop', 0.02 + i * 0.025)}>${R(x, y, w, h, 3, C('s-block'))}${T(x + w / 2, y + h / 2 + 3, n, 's-micro s-mute', 'middle')}</g>`; });
-      s += `<g${A('pop', 0.22)}>${R(62, 60, 76, 74, 3, C('s-manzana'))}${T(96, 112, 'MANZANA', 's-micro s-mute', 'middle')}</g>`;
+      s += `<g${A('pop', 0.22)}>${R(62, 60, 76, 74, 3, C('s-manzana'))}${T(96, 112, 'Manzana', 's-micro s-mute', 'middle')}</g>`;
       // Calles: flechas en sentido antihorario desde la esquina 2 (abajo a la derecha).
       s += `<rect x="145" y="62" width="2" height="72"${A('trazaV', 0.3, { c: 's-tone', s: 'transform-origin:50% 100%' })}/>`;
       s += `<rect x="64" y="51" width="72" height="2"${A('traza', 0.38, { c: 's-tone', s: 'transform-origin:100% 50%' })}/>`;
@@ -328,8 +328,8 @@ ESCENAS.rutas = [
         s += `<circle cx="${x}" cy="${y}" r="2.8"${A('pop', 0.32 + i * 0.022, { c: visita ? 's-inkfill' : 's-dot-hollow' })}/>`;
         if (visita && i < 6) { s += TA(x - 6, y + 2.5, String(n), 'sube', 0.34 + i * 0.022, 's-micro s-mute', 'end'); } if (visita) n += 2; });
       s += `<g${A('sube', 0.7)}><circle cx="16" cy="188" r="3.4" class="s-tone"/>${T(22, 190.5, 'inicio', 's-micro s-mute')}<circle cx="54" cy="188" r="2.8" class="s-inkfill"/>${T(60, 190.5, 'visita', 's-micro s-mute')}<circle cx="92" cy="188" r="2.8" class="s-dot-hollow"/>${T(98, 190.5, 'salto', 's-micro s-mute')}<rect x="124" y="184" width="8" height="8" rx="1.5" class="s-block"/>${T(136, 190.5, 'aledañas, en orden', 's-micro s-mute')}</g>`;
-      // Datos del recorrido, como en la ficha.
-      ([['ESQUINA DE INICIO', '2', 'sureste'], ['SENTIDO', 'Antihorario', ''], ['CONSTANTE DE SALTO', '2', 'uno de cada 2 hogares']] as const).forEach(([l, v, d], i) => {
+      // Datos del recorrido, como en la ficha UMP: rótulos en castellano normal (Z22).
+      ([['Esquina de inicio', '2', 'sureste'], ['Sentido', 'Antihorario', ''], ['Constante de salto', '2', 'uno de cada 2 hogares']] as const).forEach(([l, v, d], i) => {
         const y = 24 + i * 52;
         s += `<g${A('cae', 0.12 + i * 0.08)}>${R(196, y, 114, 44, 6, C('s-well'))}${T(204, y + 13, l, 's-eyebrow s-mute')}${T(204, y + 32, v, v.length > 2 ? 's-t s-ink s-b' : 's-num-s s-ink')}${d ? T(v.length > 2 ? 260 : 220, y + 31, d, 's-micro s-mute') : ''}</g>`;
       });

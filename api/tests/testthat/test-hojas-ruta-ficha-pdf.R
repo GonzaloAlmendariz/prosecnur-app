@@ -173,3 +173,25 @@ test_that("F31: la ficha de una manzana sin viviendas en el censo lo avisa en el
   txt <- paste(pdftools::pdf_text(out), collapse = " ")
   expect_match(gsub("\\s+", " ", txt), "El censo no registra viviendas en esta manzana", fixed = TRUE)
 })
+
+test_that("Z22: el reemplazo de una manzana sin viviendas deja aire entre el procedimiento y la regla del pie", {
+  skip_if_not_installed("pdftools")
+  sm <- hfp_muestra()
+  b <- hfp_bloque(sm, "reemplazo"); b$viviendas <- 0L
+  m <- hojas_ruta_ficha_modelo(b, NULL, sm$config)
+  expect_true(m$encabezado$es_reemplazo)
+  expect_identical(m$procedimiento$aviso, HOJAS_RUTA_AVISO_SIN_VIVIENDAS)
+  out <- tempfile(fileext = ".pdf")
+  .hojas_ruta_ficha_dibujar(m, out)
+  pag <- pdftools::pdf_data(out)[[1]]
+  alto <- pdftools::pdf_pagesize(out)$height[[1]]
+  regla <- alto * (1 - 0.058)  # la regla del pie de la ficha
+  # La línea más baja sobre el pie es la última del procedimiento; su recuadro cierra ~0.01 de página más abajo.
+  sobre <- pag[pag$y + pag$height < regla - 1, ]
+  ultima <- max(sobre$y + sobre$height)
+  expect_gte(regla - ultima, alto * (0.016 + 0.006))
+  # Nada se corta: el aviso y el último paso siguen en la página.
+  txt <- gsub("\\s+", " ", paste(pdftools::pdf_text(out), collapse = " "))
+  expect_match(txt, "El censo no registra viviendas en esta manzana", fixed = TRUE)
+  expect_match(txt, "mismo salto", fixed = TRUE)
+})

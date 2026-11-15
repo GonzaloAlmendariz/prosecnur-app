@@ -29,6 +29,14 @@ describe("escenas de la pantalla de carga", () => {
     }
   });
 
+  it("la escena del recorrido rotula los datos de la ficha UMP en castellano normal, como la ficha impresa", () => {
+    const escena = ESCENAS_CARGA.rutas.find((e) => e.id === "manzana");
+    expect(escena).toBeDefined();
+    const svg = escena?.svg() ?? "";
+    for (const rotulo of ["Esquina de inicio", "Sentido", "Constante de salto", "Manzana"]) expect(svg).toContain(`>${rotulo}<`);
+    expect(svg).not.toMatch(/ESQUINA DE INICIO|CONSTANTE DE SALTO|>SENTIDO<|>MANZANA</);
+  });
+
   it("los nombres son directos: sin suponer la plataforma ni parafrasear la acción", () => {
     const textos = CLAVES.flatMap((c) => ESCENAS_CARGA[c].flatMap((e) => [e.titulo, e.accion]));
     for (const t of textos) {

@@ -493,6 +493,10 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   .hfp_seccion("C", "Selección de hogares", L, y, W, tk)
   y <- y - 0.016
   bloque_h <- if (isTRUE(enc$es_reemplazo)) 0.262 else 0.295  # el aviso del reemplazo ocupa arriba
+  # El procedimiento va debajo y no puede tocar la regla del pie: un reemplazo de una manzana sin viviendas
+  # lleva el aviso del reemplazo y el del censo, y el recuadro quedaba pegado a la regla (Z22). El esquema cede.
+  bloque_h <- min(bloque_h, max(.HFP_BLOQUE_C_MIN, y - .hfp_procedimiento_alto(modelo$procedimiento, W) - 0.016 -
+                                  .HFP_PIE_REGLA - .HFP_AIRE_PIE))
   esq_w <- 0.47 * W
   .hfp_rect(L, y, esq_w, bloque_h, fill = NA, col = tk$tbl_frame, lwd = pesos$fila)
   .hfp_text("Esquema del recorrido", L + 0.014, y - 0.014, 6.4, tk$soft, "bold")
@@ -550,7 +554,7 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   .hfp_procedimiento(modelo$procedimiento, L, y, W, tk, pesos)
 
   # --- Pie Pulso: logo, ruta y fecha --------------------------------------
-  .hfp_line(L, R, 0.058, col = tk$line, lwd = 0.7)
+  .hfp_line(L, R, .HFP_PIE_REGLA, col = tk$line, lwd = 0.7)
   logo <- .hojas_ruta_ficha_png(.pulso_pdf_logo_path())
   if (!is.null(logo)) {
     med <- .pulso_pdf_logo_medidas(logo, 0.11, aspecto, alto_max = 0.036)
@@ -631,13 +635,31 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
 
 # Procedimiento ante la no respuesta (ADR 0116 §1). Sin las visitas esperadas:
 # son un dato de planificación, no una instrucción para quien está en campo.
+# Regla del pie de la ficha, aire mínimo entre ella y el procedimiento, y alto mínimo del esquema de la sección C.
+.HFP_PIE_REGLA <- 0.058
+.HFP_AIRE_PIE <- 0.016
+.HFP_BLOQUE_C_MIN <- 0.22
+
+# Líneas del procedimiento (aviso y pasos) partidas al ancho del recuadro, con la fuente del dispositivo abierto.
+.hfp_procedimiento_lineas <- function(pr, w, body = 8.2) {
+  list(pasos = lapply(pr$pasos, function(p) .form_pdf_wrap_fit(p, w - 0.06, fontsize = body)),
+       aviso = if (nzchar(pr$aviso %||% "")) .form_pdf_wrap_fit(pr$aviso, w - 0.04, fontsize = body) else character(0))
+}
+
+# Alto del recuadro del procedimiento: lo usa la página para reservarle sitio antes de dibujar la sección C.
+.hfp_procedimiento_alto <- function(pr, w, line_h = 0.0135) {
+  li <- .hfp_procedimiento_lineas(pr, w)
+  0.03 + sum(lengths(li$pasos)) * line_h + max(0L, length(li$pasos) - 1L) * 0.004 + 0.006 +
+    if (length(li$aviso)) length(li$aviso) * line_h + 0.006 else 0
+}
+
 .hfp_procedimiento <- function(pr, x, y, w, tk, pesos) {
   body <- 8.2
   line_h <- 0.0135
-  lineas <- lapply(pr$pasos, function(p) .form_pdf_wrap_fit(p, w - 0.06, fontsize = body))
-  aviso <- if (nzchar(pr$aviso %||% "")) .form_pdf_wrap_fit(pr$aviso, w - 0.04, fontsize = body) else character(0)
-  h <- 0.03 + sum(lengths(lineas)) * line_h + max(0L, length(lineas) - 1L) * 0.004 + 0.006 +
-    if (length(aviso)) length(aviso) * line_h + 0.006 else 0
+  li <- .hfp_procedimiento_lineas(pr, w, body)
+  lineas <- li$pasos
+  aviso <- li$aviso
+  h <- .hfp_procedimiento_alto(pr, w, line_h)
   .hfp_rect(x, y, w, h, fill = NA, col = tk$tbl_frame, lwd = pesos$fila)
   grid::grid.rect(x = x, y = y, width = 0.005, height = h, just = c("left", "top"),
                   gp = grid::gpar(fill = tk$navy, col = NA))

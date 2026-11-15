@@ -8,7 +8,7 @@
 # contexto cartográfico sigue usando su hoja de respaldo.
 #
 # Se imprime en blanco y negro: titular rellena con insignia navy numerada,
-# reemplazo en blanco con borde discontinuo e insignia «R n». Nada se distingue
+# reemplazo en blanco con borde discontinuo e insignia "R n". Nada se distingue
 # sólo por color.
 
 .hojas_ruta_hz_num <- function(x) format(as.integer(x %||% 0L), big.mark = ",")
@@ -27,14 +27,14 @@
     b <- suppressWarnings(as.integer(row$rango_fin %||% NA))
     reemplaza <- if (es_r) {
       t <- suppressWarnings(as.integer(row$titular_hoja_num %||% row$titular_orden_seleccion %||% NA))
-      if (length(t) && !is.na(t)) sprintf("UMP %d", t) else "—"
-    } else "—"
+      if (length(t) && !is.na(t)) sprintf("UMP %d", t) else "-"
+    } else "-"
     list(
       id = as.character(row$id_manzana %||% ""),
       reemplazo = es_r,
       codigo = .hojas_ruta_operational_code(row),
       manzana = as.character(row$manzana %||% ""),
-      encuestas = if (length(a) && length(b) && !is.na(a) && !is.na(b)) sprintf("%d–%d", a, b) else as.character(row$entrevistas %||% ""),
+      encuestas = if (length(a) && length(b) && !is.na(a) && !is.na(b)) sprintf("%d a %d", a, b) else as.character(row$entrevistas %||% ""),
       viviendas = .hojas_ruta_hz_num(row$viviendas),
       viviendas_n = suppressWarnings(as.integer(row$viviendas %||% NA)),
       encuestas_n = if (length(a) && length(b) && !is.na(a) && !is.na(b)) b - a + 1L else suppressWarnings(as.integer(row$entrevistas %||% NA)),
@@ -54,9 +54,9 @@
   if (length(titulares)) titulares else filas
 }
 
-# Lista corta para el resumen: «UMP 1, 2, 5» o «R 3, 4», con «y N más» si no cabe.
+# Lista corta para el resumen: "UMP 1, 2, 5" o "R 3, 4", con "y N más" si no cabe.
 .hojas_ruta_hz_lista_rutas <- function(codigos, max = 6L) {
-  if (!length(codigos)) return("—")
+  if (!length(codigos)) return("-")
   prefijo <- sub("\\s*\\d.*$", "", codigos[[1]])
   nums <- trimws(sub("^\\D*", "", codigos))
   txt <- paste(utils::head(nums, max), collapse = ", ")
@@ -65,7 +65,7 @@
 }
 
 # Insignia de una ruta sobre el mapa: círculo navy con número blanco (titular) o
-# círculo blanco con borde navy y «R n» (reemplazo).
+# círculo blanco con borde navy y "R n" (reemplazo).
 .hojas_ruta_hz_insignia <- function(x, y, texto, reemplazo, tk) {
   r <- grid::unit(if (nchar(texto) > 2) 7.2 else 6.2, "pt")
   grid::grid.circle(x = x, y = y, r = r, default.units = "npc",
@@ -95,20 +95,21 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
   L <- 0.035
   R <- 0.97
   primero <- if (nrow(zone_blocks)) { b <- as.list(zone_blocks[1, , drop = FALSE]); b[] <- lapply(b, function(x) x[[1]]); b } else list()
-  territorio <- toupper(paste(Filter(nzchar, c(.hojas_ruta_ficha_nombre(primero$departamento %||% ""),
-                                              .hojas_ruta_ficha_nombre(primero$provincia %||% ""))), collapse = " · "))
+  # Castellano normal, como la ficha UMP (Z22): "Callao, Callao", sin mayúsculas forzadas ni punto medio.
+  territorio <- paste(Filter(nzchar, c(.hojas_ruta_ficha_nombre(primero$departamento %||% ""),
+                                       .hojas_ruta_ficha_nombre(primero$provincia %||% ""))), collapse = ", ")
   distrito <- .hojas_ruta_ficha_nombre(zone_row$distrito %||% primero$distrito %||% "")
   n_tit <- sum(!vapply(filas, `[[`, FALSE, "reemplazo"))
   n_rem <- length(filas) - n_tit
 
   # --- Cabecera --------------------------------------------------------------
-  if (nzchar(territorio)) .hfp_text(territorio, L, 0.962, 7.4, tk$soft, "bold", spacing = 1.2)
+  if (nzchar(territorio)) .hfp_text(territorio, L, 0.962, 7.4, tk$soft, "bold")
   .hfp_text("Hoja de zona", L, 0.935, 17, tk$navy, "bold")
-  .hfp_text(sprintf("%s  ·  Zona %s  ·  UBIGEO %s", distrito, zona, ubigeo), L, 0.905, 9.5, tk$ink)
+  .hfp_text(sprintf("%s, zona %s (ubigeo %s)", distrito, zona, ubigeo), L, 0.905, 9.5, tk$ink)
   chip_x <- 0.80
   chip_w <- R - chip_x
   .hfp_rect(chip_x, 0.975, chip_w, 0.078, fill = "#ffffff", col = tk$navy, lwd = 1.6, r = 0.08)
-  .hfp_text("ZONA", chip_x + chip_w / 2, 0.958, 6.6, tk$soft, "bold", just = c("center", "center"), spacing = 1.2)
+  .hfp_text("Zona", chip_x + chip_w / 2, 0.958, 6.6, tk$soft, "bold", just = c("center", "center"))
   .hfp_text(zona, chip_x + chip_w / 2, 0.937, 15, tk$navy, "bold", just = c("center", "center"))
   .hfp_text(if (n_tit) sprintf("%d ruta%s titular%s", n_tit, if (n_tit == 1) "" else "s", if (n_tit == 1) "" else "es")
             else sprintf("%d reemplazo%s", n_rem, if (n_rem == 1) "" else "s"),
@@ -313,7 +314,7 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
   } else {
     .hfp_text("PULSO PUCP", L, 0.03, 8.5, tk$navy, "bold")
   }
-  .hfp_text(sprintf("Hoja de zona  ·  %s  ·  Zona %s", distrito, zona), 0.5, 0.03, 8, tk$soft, just = c("center", "center"))
+  .hfp_text(sprintf("Hoja de zona de %s, zona %s", distrito, zona), 0.5, 0.03, 8, tk$soft, just = c("center", "center"))
   .hfp_text(format(Sys.Date(), "%d/%m/%Y"), R, 0.03, 8, tk$soft, just = c("right", "center"))
   invisible(TRUE)
 }
