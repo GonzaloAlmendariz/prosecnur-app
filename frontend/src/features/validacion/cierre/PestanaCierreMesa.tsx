@@ -56,6 +56,7 @@ import {
 } from "./modeloCierre";
 
 const GRUPO = "validacion/cierre";
+const ID_MOTIVO_CERRAR = "pulso-ci-motivo-cerrar";
 
 export function PestanaCierreMesa() {
   const c = useCierre();
@@ -122,11 +123,21 @@ export function PestanaCierreMesa() {
         </PulsoButton>
       ) : null}
       {seOfreceCerrar(situacion) ? (
-        <PulsoButton variant="primary" disabled={!!causaCerrar || ocupado} title={causaCerrar ?? undefined} onClick={() => void c.cerrarLaBase()}>
+        // V-17: con causa, el botón sigue enfocable (aria-disabled) para que el motivo se lea al pasar y con el teclado.
+        <PulsoButton
+          variant="primary"
+          className="pulso-ci-cerrar"
+          disabled={ocupado}
+          aria-disabled={causaCerrar ? true : undefined}
+          aria-describedby={causaCerrar ? ID_MOTIVO_CERRAR : undefined}
+          title={causaCerrar ?? undefined}
+          onClick={() => { if (!causaCerrar) void c.cerrarLaBase(); }}
+        >
           {c.cerrando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
           {c.cerrando ? "Cerrando la base" : "Cerrar la base"}
         </PulsoButton>
       ) : null}
+      {seOfreceCerrar(situacion) && causaCerrar ? <span id={ID_MOTIVO_CERRAR} className="pulso-sr-only">{causaCerrar}</span> : null}
     </>
   );
   const cabeceraNodo = (

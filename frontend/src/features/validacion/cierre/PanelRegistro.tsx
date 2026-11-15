@@ -2,7 +2,8 @@
  * El registro completo de las decisiones (`panel=registro`, D-F7f): todas las
  * decisiones guardadas de la base, listas y borradores, la más reciente
  * primero, con su tratamiento, su fecha y su motivo. Es el panel del kit
- * (`Sideover`) abierto por la dirección.
+ * (`Sideover`) abierto por la dirección. El pie nombra la hoja de los casos
+ * excluidos solo cuando hay decisiones (V-18).
  */
 import { Sideover } from "../../../components/Sideover";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -21,7 +22,7 @@ export function PanelRegistro({ filas, onAbrirHallazgo }: {
       title="Registro de decisiones"
       icon={<History size={16} />}
       closeLabel="Cerrar el registro"
-      footerStatus={<span>Los casos excluidos, uno por fila, están en la hoja "Excluidos por caso" del Registro de limpieza.</span>}
+      footerStatus={filas.length > 0 ? <span>Los casos excluidos, uno por fila, están en la hoja "Excluidos por caso" del Registro de limpieza.</span> : undefined}
     >
       {filas.length === 0 ? (
         <EstadoVacio tamano="normal" icono={<History size={20} />} titulo="Sin decisiones guardadas" descripcion="Las decisiones se toman en Hallazgos." />

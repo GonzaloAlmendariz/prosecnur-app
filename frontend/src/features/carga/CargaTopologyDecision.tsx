@@ -1,5 +1,4 @@
 import {
-  Check,
   Database,
   GitMerge,
   Layers,
@@ -13,11 +12,11 @@ import type {
 } from "./CargaTopologyModel";
 import type { MultiBaseStrategy } from "./store";
 
+// Una línea por opción (C-06): el nombre y lo que significa. La marca de
+// elegida es el radio y el borde de la opción; no lleva chip aparte.
 type StrategyCopy = {
   label: string;
   meaning: string;
-  when: string;
-  result: string;
   Icon: typeof Layers;
 };
 
@@ -26,23 +25,17 @@ const STRATEGIES: Array<MultiBaseStrategy> = ["separate", "integrated", "indepen
 const STRATEGY_COPY: Record<MultiBaseStrategy, StrategyCopy> = {
   separate: {
     label: "Bases separadas",
-    meaning: "Cada fuente conserva su propio formulario y sus respuestas; cada base mantiene su identidad y sus datos, sin fusión obligatoria.",
-    when: "Cuando los públicos o instrumentos se analizan por separado.",
-    result: "En Gráficos puedes crear reportes independientes por base e informes conjuntos que combinan resultados de varias bases.",
+    meaning: "Cada fuente conserva su formulario y sus respuestas, y se reportan por base o en conjunto.",
     Icon: Layers,
   },
   integrated: {
     label: "Base integrada",
-    meaning: "Fuentes compatibles se reúnen con un formulario guía común.",
-    when: "Cuando comparten preguntas y deben leerse como un solo conjunto.",
-    result: "Una base unificada que conserva el origen.",
+    meaning: "Fuentes compatibles se reúnen en una base con un formulario guía común.",
     Icon: GitMerge,
   },
   independent: {
     label: "Hermanas independientes",
     meaning: "Encuestas distintas comparten reglas, pero sus datos no se mezclan.",
-    when: "Cuando cada encuesta o público necesita su propio entregable.",
-    result: "Bases hermanas procesadas de forma independiente.",
     Icon: Split,
   },
 };
@@ -92,9 +85,6 @@ export function CargaTopologyDecision({
               <strong>Una base</strong>
               <small>Un formulario y un conjunto de respuestas.</small>
             </span>
-            {resolution.mode === "single" && (
-              <span className="pulso-carga-topology-selected"><Check size={12} /> Elegida</span>
-            )}
           </label>
           <label className={resolution.mode === "multi" ? "is-selected" : ""}>
             <input
@@ -111,9 +101,6 @@ export function CargaTopologyDecision({
               <strong>Varias bases</strong>
               <small>Dos o más fuentes con una organización explícita.</small>
             </span>
-            {resolution.mode === "multi" && (
-              <span className="pulso-carga-topology-selected"><Check size={12} /> Elegida</span>
-            )}
           </label>
         </div>
       </fieldset>
@@ -145,12 +132,7 @@ export function CargaTopologyDecision({
                   <span className="pulso-carga-topology-option-copy">
                     <strong>{copy.label}</strong>
                     <small>{copy.meaning}</small>
-                    <span><b>Úsala:</b> {copy.when}</span>
-                    <span><b>Resultado:</b> {copy.result}</span>
                   </span>
-                  {selected && (
-                    <span className="pulso-carga-topology-selected"><Check size={12} /> Elegida</span>
-                  )}
                 </label>
               );
             })}
@@ -168,10 +150,6 @@ export function CargaTopologyDecision({
           {resolution.lockReason}
         </p>
       )}
-
-      <p className="pulso-carga-topology-method-note">
-        La acreditación se declara en Monitoreo. Los grupos repetidos se derivan del formulario y no son una estrategia de bases.
-      </p>
     </div>
   );
 }

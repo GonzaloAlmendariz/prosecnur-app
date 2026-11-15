@@ -91,24 +91,24 @@ describe("CargaTopologyDecision", () => {
     expect(accessibleGroupCount(multiHtml)).toBeGreaterThanOrEqual(2);
     expect(radioTags(multiHtml)).toHaveLength(5);
     expect(multiHtml).toContain("Bases separadas");
-    expect(multiHtml).toMatch(/conserva su propio formulario y sus respuestas/iu);
+    expect(multiHtml).toMatch(/conserva su formulario y sus respuestas/iu);
     expect(multiHtml).toContain("Base integrada");
     expect(multiHtml).toMatch(/formulario guía común/iu);
     expect(multiHtml).toContain("Hermanas independientes");
     expect(multiHtml).toMatch(/datos no se mezclan/iu);
   });
 
-  it("explica las salidas por base y conjuntas de Bases separadas en Gráficos", () => {
+  it("cada opción lleva una sola línea de descripción, sin Úsala ni Resultado (C-06)", () => {
     const html = renderDecision({
       input: topologyInput({ intent: "separate" }),
       intent: "separate",
     });
-    const separateOption = optionMarkup(html, "separate");
-
-    expect(separateOption).toMatch(/Gráficos/u);
-    expect(separateOption).toMatch(/report/iu);
-    expect(separateOption).toMatch(/independient|por (?:cada )?base/iu);
-    expect(separateOption).toMatch(/informe[^<]*conjunt|combin[^<]*resultad/iu);
+    for (const value of ["separate", "integrated", "independent", "single", "multi"]) {
+      const option = optionMarkup(html, value);
+      expect(option.match(/<small\b/gu) ?? []).toHaveLength(1);
+    }
+    expect(html).not.toMatch(/Úsala|Resultado:/u);
+    expect(optionMarkup(html, "separate")).toMatch(/por base o en conjunto/u);
   });
 
   it("expone la selección en el radio nativo y no solamente mediante color", () => {
@@ -116,6 +116,9 @@ describe("CargaTopologyDecision", () => {
       input: topologyInput({ intent: "integrated" }),
       intent: "integrated",
     });
+
+    // Una sola marca de selección: el radio (C-06); sin chip "Elegida".
+    expect(html).not.toContain("Elegida");
 
     expect(radioByValue(html, "integrated")).toContain("checked");
     expect(radioByValue(html, "single")).not.toContain("checked");
@@ -137,14 +140,14 @@ describe("CargaTopologyDecision", () => {
     expect(html).toMatch(/bloque|base|definid/iu);
   });
 
-  it("aclara Acreditación y Repeats sin convertirlos en una cuarta opción", () => {
+  it("no convierte Acreditación ni grupos repetidos en una opción ni los anota (C-06)", () => {
     const html = renderDecision({
       input: topologyInput({ intent: "multi" }),
       intent: "multi",
     });
 
-    expect(html).toMatch(/acreditación/iu);
-    expect(html).toMatch(/repeat|grupos repetidos/iu);
+    expect(html).not.toMatch(/acreditación/iu);
+    expect(html).not.toMatch(/grupos repetidos/iu);
     expect(radioByValue(html, "repeat")).toBe("");
     expect(radioByValue(html, "accreditation")).toBe("");
     expect(radioTags(html)).toHaveLength(5);

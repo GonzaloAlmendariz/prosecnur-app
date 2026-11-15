@@ -18,7 +18,7 @@
  */
 import { act } from "react";
 import type { LimpiezaDecision } from "../types";
-import { describe, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   Fallo,
   asentar,
@@ -352,5 +352,35 @@ describe("Validación, Cierre de base: lo que se guarda", () => {
     await pulsar('[role="dialog"] button', "Reabrir");
     expect(cuerposEnviados().map((c) => c.split("\n")[0])).toContain("POST /api/validacion/v2/limpieza/revertir-promocion [base=default]");
     fijar("limpieza_revierte-promocion");
+  });
+});
+
+describe("Validación, Cierre: acabado (segunda pasada, V-17 y V-18)", () => {
+  it("Cerrar la base sin poder cerrarse dice su motivo con la cifra y no manda el cierre", async () => {
+    await montar({ ...UNA_BASE, pestana: "cierre", rutas: rutasHallazgos(CON_HALLAZGOS) });
+    const boton = control(".pulso-cabecera-pestana-acciones button", "Cerrar la base");
+    expect(boton.getAttribute("aria-disabled")).toBe("true");
+    const motivo = document.getElementById(boton.getAttribute("aria-describedby") ?? "")?.textContent ?? "";
+    expect(motivo).toMatch(/^Quedan? \d+ hallazgos? por decidir\.$/u);
+    expect(boton.getAttribute("title")).toBe(motivo);
+    await pulsar(".pulso-cabecera-pestana-acciones button", "Cerrar la base");
+    expect(cuerposEnviados().some((c) => c.startsWith("POST /api/validacion/v2/limpieza/finalize"))).toBe(false);
+  });
+
+  it("los archivos sin generar dicen una vez que se generan al cerrar la base", async () => {
+    await montar({ ...UNA_BASE, pestana: "cierre", rutas: rutasHallazgos(CON_HALLAZGOS) });
+    expect(document.querySelectorAll(".pulso-ci-archivos-comun")).toHaveLength(1);
+    expect(control(".pulso-ci-archivos-comun").textContent).toBe("Se generan al cerrar la base");
+    const lineas = Array.from(document.querySelectorAll(".pulso-ci-archivo-cuerpo > span")).map((n) => n.textContent);
+    expect(lineas).toEqual(["Sin generar"]);
+  });
+
+  it("el pie del registro nombra la hoja de excluidos solo cuando hay decisiones", async () => {
+    const pie = () => document.querySelector('[role="dialog"]')?.textContent?.includes("Excluidos por caso") ?? false;
+    await montar({ ...UNA_BASE, entrada: "/validacion?pestana=cierre&panel=registro", rutas: rutasHallazgos(CON_HALLAZGOS) });
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Sin decisiones guardadas");
+    expect(pie()).toBe(false);
+    await montar({ ...UNA_BASE, entrada: "/validacion?pestana=cierre&panel=registro", rutas: rutasHallazgos(CON_DECISIONES) });
+    expect(pie()).toBe(true);
   });
 });

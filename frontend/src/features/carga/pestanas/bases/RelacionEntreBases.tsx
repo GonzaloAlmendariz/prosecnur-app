@@ -3,7 +3,7 @@
 // esa decisión ocupaba todo el alto útil a 1024x600 y la lista de bases quedaba
 // fuera de la vista.
 
-import type { ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { EstudioPayload } from "../../../../api/estudio";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -12,11 +12,14 @@ import { Sideover } from "../../../../components/Sideover";
 import { Database, GitMerge, Layers, Network, Split } from "../../../../vendor/lucide-react";
 import { CargaTopologyDecision } from "../../CargaTopologyDecision";
 import { CargaTopologyPlanBanner } from "../../CargaTopologyPlanBanner";
+import { panelAbiertoEn } from "../../../../lib/navegacion/paneles";
+import type { CargaTopologyIntent } from "../../CargaTopologyModel";
 import { PANEL_RELACION } from "../../panelesCarga";
 import type { MultiBaseStrategy } from "../../store";
 import { searchConRelacion } from "./agregarBaseModel";
 import { AccionesDelEstudio, type EstudioDeVariasBases } from "./AccionesDelEstudio";
 import { lineaDeRelacion, textoDeRelacion } from "./basesModel";
+import { hayCambioPorAplicar, resolucionConBorrador } from "./relacionBorrador";
 
 type Decision = ComponentProps<typeof CargaTopologyDecision>;
 
@@ -87,10 +90,24 @@ export function LineaDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
 
 /**
  * `panel=relacion`: la decisión completa, con su causa cuando está fijada.
- * Activar varias bases, volver a una o quitar todas cambia de pestaña
- * (`pestana=bases`), y eso cierra el panel: no hace falta cerrarlo aquí.
+ * Lo elegido queda en borrador hasta "Aplicar" (pie, siempre a la vista:
+ * deshabilitado mientras no hay nada que aplicar o la relación está fijada,
+ * cuya causa dice el cuerpo); cerrar sin aplicar lo descarta. Activar varias bases, volver a una o quitar todas cambia de
+ * pestaña (`pestana=bases`), y eso cierra el panel: no hace falta cerrarlo aquí.
  */
 export function PanelDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
+  const location = useLocation();
+  const abierto = panelAbiertoEn(location.search, PANEL_RELACION);
+  const [borrador, setBorrador] = useState<CargaTopologyIntent>(null);
+  useEffect(() => {
+    if (!abierto) setBorrador(null);
+  }, [abierto]);
+  const porAplicar = hayCambioPorAplicar(relacion.topologia, relacion.intencion, borrador);
+  const aplicar = () => {
+    if (!porAplicar) return;
+    relacion.onCambiarIntencion(borrador);
+    setBorrador(null);
+  };
   return (
     <Sideover
       panel={PANEL_RELACION}
@@ -98,15 +115,20 @@ export function PanelDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
       title="Relación entre las bases"
       icon={<Network size={16} aria-hidden="true" />}
       className="pulso-bases-relacion-panel"
+      footer={(
+        <PulsoButton variant="primary" size="sm" disabled={relacion.ocupado || !porAplicar} onClick={aplicar}>
+          Aplicar
+        </PulsoButton>
+      )}
     >
       <div className="pulso-bases-relacion-cuerpo">
         <CargaTopologyDecision
-          resolution={relacion.topologia}
-          intent={relacion.intencion}
+          resolution={resolucionConBorrador(relacion.topologia, borrador)}
+          intent={borrador ?? relacion.intencion}
           disabled={relacion.ocupado}
-          onIntentChange={relacion.onCambiarIntencion}
+          onIntentChange={setBorrador}
         />
-        {relacion.porActivar ? (
+        {relacion.porActivar && !porAplicar ? (
           <CargaTopologyPlanBanner
             strategy={relacion.estrategiaPorActivar}
             disabled={relacion.ocupado}
@@ -117,7 +139,6 @@ export function PanelDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
           <AccionesDelEstudio
             estudio={relacion.estudio}
             ocupado={relacion.ocupado}
-            onCambio={relacion.onEstudioCambiado}
             onSinVariasBases={relacion.onSinVariasBases}
           />
         ) : null}

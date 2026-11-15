@@ -551,10 +551,29 @@ describe("CargaPage › Bases: acciones del estudio en la relación entre las ba
     expect(panel).toContain("El estudio sigue como estaba.");
   });
 
-  it("el nombre del estudio se cambia en la relación entre las bases", async () => {
+  it("el nombre del estudio no se edita en la relación: el enlace abre la Ficha del estudio sobre Carga (C-06)", async () => {
     await montar({ ...VARIAS_SEPARADAS, entrada: "/carga?pestana=bases&panel=relacion", rutas: RUTAS_DEL_ESTUDIO });
-    await escribir('[role="dialog"] .pulso-bases-estudio-nombre input', "Egresados 2026");
-    await pulsar('[role="dialog"] .pulso-bases-estudio-nombre button', "Guardar");
+    const dialogo = () => document.querySelector('[role="dialog"]');
+    expect(dialogo()?.textContent).not.toContain("Nombre del estudio");
+    expect(dialogo()?.querySelector("input:not([type=radio])")).toBeNull();
+    await pulsar('[role="dialog"] button', "Editar en la Ficha del estudio");
+    expect(direccionActual()).toBe("/carga?pestana=bases&panel=estudio");
+    expect(pedidosHechos()).not.toContain("PATCH /api/estudio");
+  });
+
+  it("la relación se elige en borrador y se escribe solo con Aplicar (C-06)", async () => {
+    // Preparado para varias bases y sin ninguna todavía: la estrategia sigue abierta.
+    const PREPARADO_SIN_BASES = {
+      estado: estado({ has_estudio: true, estudio_processing_mode: "multibase", estudio_topology_declared: "separate", n_bases: 0, bases_nombres: [], active_base: null }),
+      estudio: estudio([]),
+    };
+    await montar({ ...PREPARADO_SIN_BASES, entrada: "/carga?pestana=bases&panel=relacion", rutas: rutasDelEstudio(0) });
+    const aplicar = () => control('[role="dialog"] footer button', "Aplicar") as HTMLButtonElement;
+    expect(aplicar().disabled).toBe(true);
+    await pulsar('[role="dialog"] input[value="integrated"]');
+    expect(pedidosHechos()).not.toContain("PATCH /api/estudio");
+    expect(aplicar().disabled).toBe(false);
+    await pulsar('[role="dialog"] footer button', "Aplicar");
     expect(pedidosHechos()).toContain("PATCH /api/estudio");
   });
 

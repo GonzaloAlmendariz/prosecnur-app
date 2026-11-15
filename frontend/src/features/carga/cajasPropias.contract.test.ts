@@ -41,7 +41,7 @@ const SNAPSHOT: Record<string, number> = {
   "PreguntaCombobox.css": 1,
   "carga-hidratacion.css": 5,
   "carga-sources.css": 10,
-  "carga-v2.css": 129,
+  "carga-v2.css": 128,
   "fuentes/armonizacionBase.css": 1,
   "fuentes/basesDelEstudio.css": 5,
   "fuentes/compararFuentes.css": 9,

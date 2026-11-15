@@ -338,6 +338,44 @@ button.pulso-ci-nombre:focus-visible {
 
 /* ---------- Archivos (`pp-archivos`) ---------- */
 
+/* V-17: "Archivos" mide lo suyo y no lleva scroll propio. Si la columna no
+   alcanza, la que se desplaza es la columna entera (un solo dueño); si sobra,
+   el alto libre queda dentro del borde de "Archivos". */
+.pulso-validacion-pestana-cierre .pulso-mesa-pestana-pila {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pulso-validacion-pestana-cierre .pulso-mesa-pestana-pila > .pulso-panel-de-mesa {
+  flex: 0 0 auto;
+}
+
+.pulso-validacion-pestana-cierre .pulso-mesa-pestana-pila > .pulso-panel-de-mesa--archivos {
+  flex: 1 0 auto;
+}
+
+.pulso-validacion-pestana-cierre .pulso-panel-de-mesa--lista > .pulso-panel-de-mesa-cuerpo,
+.pulso-validacion-pestana-cierre .pulso-panel-de-mesa--archivos > .pulso-panel-de-mesa-cuerpo {
+  overflow: visible;
+}
+
+/* "Cerrar la base" con motivo sigue enfocable (aria-disabled): al pasar el
+   puntero conserva el aspecto deshabilitado del kit y no el del primario. */
+.pulso-ci-cerrar.pulso-button[aria-disabled="true"]:hover {
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-faint);
+}
+
+/* Lo que comparten los archivos sin generar, dicho una vez sobre la lista. */
+.pulso-ci-archivos-comun {
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-5) 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+}
+
 .pulso-ci-archivos {
   display: flex;
   flex-direction: column;

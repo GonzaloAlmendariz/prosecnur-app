@@ -1,6 +1,7 @@
 // Acciones del estudio de varias bases (Carga › Bases, R2), en el panel de la
-// relación entre las bases: el nombre del estudio y la salida del modo de
-// varias bases. Son las de la cabecera de `BasesPanel`, con las mismas llamadas.
+// relación entre las bases: la salida del modo de varias bases y el enlace a
+// la Ficha del estudio, donde se edita el nombre (ADR 0124: la identidad del
+// estudio se declara una sola vez, allí; C-06 quitó el campo de este panel).
 //
 // La salida depende de cuántas entradas tiene el estudio, contadas como las
 // cuenta el motor (`length(s$estudio$bases)`, router_estudio.R): cada hija de
@@ -12,17 +13,15 @@
 //    (E_MULTIPLE_BASES) y la única salida es "Quitar todas las bases": se
 //    quitan una por una y sus respuestas dejan de estar en el proyecto.
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   apiEstudioDowngradeToSingle,
   apiEstudioRemoveBase,
-  apiEstudioSetNombre,
-  type EstudioPayload,
 } from "../../../../api/estudio";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { PulsoField } from "../../../../components/PulsoField";
-import { PulsoInput } from "../../../../components/PulsoInput";
 import { ErrorBlock } from "../../../../components/States";
+import { useRutaFichaDelEstudio } from "../../../estudio/useRutaFichaDelEstudio";
 import { Database, Trash2 } from "../../../../vendor/lucide-react";
 
 export type SalidaDelEstudio = "volver-a-una" | "quitar-todas";
@@ -47,6 +46,7 @@ export function avisoDeQuitarTodas(nBases: number, nGruposRepetidos: number): st
 }
 
 export type EstudioDeVariasBases = {
+  /** El nombre lo edita la Ficha del estudio; aquí no se muestra ni se escribe. */
   nombre: string;
   /** Todas las entradas del estudio, hijas de grupo repetido incluidas: es lo que cuenta el motor. */
   bases: readonly string[];
@@ -57,17 +57,15 @@ export type EstudioDeVariasBases = {
 export function AccionesDelEstudio({
   estudio,
   ocupado,
-  onCambio,
   onSinVariasBases,
 }: {
   estudio: EstudioDeVariasBases;
   ocupado: boolean;
-  onCambio: (payload: EstudioPayload) => Promise<void>;
   /** El estudio dejó de ser de varias bases: la página vuelve a la carga simple. */
   onSinVariasBases: () => Promise<void>;
 }) {
-  const idNombre = useId();
-  const [borrador, setBorrador] = useState(estudio.nombre);
+  const navigate = useNavigate();
+  const ficha = useRutaFichaDelEstudio();
   const [confirmando, setConfirmando] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   const [error, setError] = useState<{ titulo: string; detalle: string } | null>(null);
@@ -92,28 +90,17 @@ export function AccionesDelEstudio({
     await onSinVariasBases();
   });
 
-  const guardarNombre = () => {
-    const nuevo = borrador.trim();
-    if (!nuevo || nuevo === estudio.nombre) return;
-    void correr("No se pudo cambiar el nombre", async () => onCambio(await apiEstudioSetNombre(nuevo)));
-  };
-
   return (
     <section className="pulso-bases-estudio" aria-label="Acciones del estudio">
-      <form
-        className="pulso-bases-estudio-nombre"
-        onSubmit={(e) => {
-          e.preventDefault();
-          guardarNombre();
-        }}
+      <PulsoButton
+        variant="link"
+        size="sm"
+        nav
+        className="pulso-bases-estudio-ficha"
+        onClick={() => navigate(ficha, { replace: true })}
       >
-        <PulsoField label="Nombre del estudio" id={idNombre}>
-          <PulsoInput size="sm" value={borrador} onChange={(e) => setBorrador(e.target.value)} placeholder="Sin nombre" />
-        </PulsoField>
-        <PulsoButton type="submit" variant="secondary" size="sm" disabled={quieto || !borrador.trim() || borrador.trim() === estudio.nombre}>
-          Guardar
-        </PulsoButton>
-      </form>
+        Editar en la Ficha del estudio
+      </PulsoButton>
 
       {confirmando ? (
         <div className="pulso-bases-confirmar" role="alert">

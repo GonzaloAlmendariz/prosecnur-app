@@ -138,8 +138,10 @@
   line-height: 1.3;
 }
 
-/* La vista previa del editor en una columna angosta: sus marcas bajan de
-   línea dentro de la tarjeta y nada sale de ella (sin scroll horizontal). */
+/* La vista previa del editor en una columna angosta (C-14): la variante
+   compacta del Constructor (`.pulso-focus-question-preview`), sin la franja
+   lateral del lienzo, con el tipo en castellano normal y sus marcas en una
+   línea. El tema del editor no se toca: todo va acotado a Carga. */
 .pulso-formulario-vista {
   min-width: 0;
   max-inline-size: 100%;
@@ -150,17 +152,51 @@
   box-sizing: border-box;
   min-width: 0;
   max-inline-size: 100%;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-4);
+  /* La caja es la de la tarjeta del editor: aquí solo se quita su franja de 4 px. */
+  border-left-width: 1px;
+  border-left-color: var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-low);
 }
 
 .pulso-formulario-vista .pulso-canvas-card-header {
   flex-wrap: wrap;
+  gap: var(--pulso-space-2);
   min-width: 0;
+  padding-right: 0;
 }
 
+/* El color del tipo vive en el ícono; el rótulo, en texto suave y sin versalitas.
+   El fondo y el color llegan en línea desde la tarjeta: por eso el !important. */
 .pulso-formulario-vista .pulso-canvas-card-typebadge {
-  flex-wrap: wrap;
-  max-inline-size: 100%;
-  white-space: normal;
+  padding-inline-start: 0;
+  background: transparent !important;
+  color: var(--pulso-text-soft) !important;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.pulso-formulario-vista .pulso-canvas-card-typebadge svg {
+  flex: none;
+  color: var(--card-accent);
+}
+
+/* La caja de "Variable calculada" trae versalitas en línea; en Carga, castellano normal. */
+.pulso-formulario-vista .pulso-canvas-previewbox strong {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.pulso-formulario-vista .pulso-canvas-card-label {
+  font-size: var(--pulso-type-subtitle-size);
+  letter-spacing: 0;
+  overflow-wrap: break-word;
 }
 
 .pulso-formulario-etiqueta {
@@ -255,6 +291,30 @@
   min-width: 0;
 }
 
+/* El código de la opción va entero (C4): si el rótulo no cabe a su lado, baja
+   a la línea siguiente. Solo un código más ancho que la fila se parte, y
+   nunca se recorta. */
+.pulso-formulario-opciones li,
+.pulso-formulario-abre li {
+  flex-wrap: wrap;
+  column-gap: var(--pulso-space-2);
+  row-gap: 0;
+}
+
+.pulso-formulario-opciones code,
+.pulso-formulario-abre code {
+  flex: none;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pulso-formulario-opciones span,
+.pulso-formulario-abre span {
+  flex: 1 1 10ch;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .pulso-formulario-opciones-resto {
   color: var(--pulso-text-soft);
 }
@@ -286,13 +346,44 @@
   color: var(--pulso-text-faint);
 }
 
-/* La vista previa del editor en la columna angosta: sus marcas no se parten. */
+/* Sus marcas (posición, obligatoria, condicional) no se parten ni salen de su caja. */
+.pulso-formulario-vista .pulso-canvas-card-position,
 .pulso-formulario-vista .pulso-canvas-card-required,
 .pulso-formulario-vista .pulso-canvas-card-conditional {
+  flex: none;
+  gap: 3px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
 /* El tipo crudo de XLSForm ("text") no se muestra en Carga: el badge ya dice el tipo en castellano. */
 .pulso-formulario-vista .pulso-xf-tech {
   display: none;
+}
+
+/* La condición que comparten todas las secciones, una vez sobre la lista (C-15). */
+.pulso-formulario-secciones-comun {
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-5) 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Las opciones de la vista previa en la columna angosta: el rótulo no se parte
+   dentro de la palabra; si no cabe junto a su código, el código baja de línea. */
+.pulso-formulario-vista .pulso-canvas-choice-item {
+  flex-wrap: wrap;
+  row-gap: var(--pulso-space-1);
+}
+
+.pulso-formulario-vista .pulso-canvas-choice-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.pulso-formulario-vista .pulso-canvas-choice-code {
+  flex: none;
 }

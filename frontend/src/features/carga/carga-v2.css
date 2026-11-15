@@ -6924,7 +6924,7 @@
   position: relative;
   min-width: 0;
   display: grid;
-  grid-template-columns: 16px 28px minmax(0, 1fr) auto;
+  grid-template-columns: 16px 28px minmax(0, 1fr);
   align-items: start;
   gap: 8px;
   padding: 9px 10px;
@@ -7003,41 +7003,17 @@
   line-height: 1.25;
 }
 
-.pulso-carga-topology-option-copy small,
-.pulso-carga-topology-option-copy > span {
+.pulso-carga-topology-option-copy small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-medium);
   line-height: 1.35;
 }
 
-.pulso-carga-topology-option-copy > span:first-of-type {
-  margin-top: 3px;
-}
 
-.pulso-carga-topology-option-copy b {
-  color: var(--pulso-text);
-  font-weight: var(--pulso-weight-semibold);
-}
 
-.pulso-carga-topology-selected {
-  min-height: 28px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 7px;
-  border: 1px solid var(--pulso-module-processing-border, var(--pulso-primary-border));
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface);
-  color: var(--pulso-module-processing, var(--pulso-primary));
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
-  line-height: 1;
-  white-space: nowrap;
-}
 
-.pulso-carga-topology-lock,
-.pulso-carga-topology-method-note {
+.pulso-carga-topology-lock {
   margin: 0;
   display: flex;
   align-items: flex-start;
@@ -7062,8 +7038,7 @@
   color: var(--pulso-danger-fg);
 }
 
-.pulso-carga-topology-lock svg,
-.pulso-carga-topology-method-note svg {
+.pulso-carga-topology-lock svg {
   flex: 0 0 auto;
   margin-top: 1px;
 }

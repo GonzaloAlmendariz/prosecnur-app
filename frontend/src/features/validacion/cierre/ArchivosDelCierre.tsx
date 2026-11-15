@@ -5,7 +5,9 @@
  * causa, sin generar) y sus acciones del kit de entregables (Abrir, Mostrar en
  * la carpeta, Más; o Descargar fuera del escritorio).
  *
- * La base limpia, el registro y la revisión se generan al cerrar la base. El
+ * La base limpia, el registro y la revisión se generan al cerrar la base; sin
+ * generar, eso se dice una vez sobre la lista (V-17). La lista mide lo suyo:
+ * el scroll es de la columna, no de este panel. El
  * paquete metodológico (informe en PDF y script en R, en un ZIP) se genera
  * aquí, con la misma generación que antes estaba en `PaqueteMetodologico.tsx`.
  */
@@ -18,6 +20,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import type { ArchivoDelCierre } from "../../../api/validacionCierre";
 import type { EntregaInstrumento } from "../entregas/useEntregasInstrumento";
 import { MODULO_PROCESAMIENTO } from "../entregas/modeloEntrega";
+import { LINEA_AL_CERRAR, archivosQueSeGeneranAlCerrar } from "./archivosAlCerrar";
 import { archivoAlAlcance, formatoDeArchivo, lineaDeArchivo } from "./modeloCierre";
 
 function comoEntregable(a: ArchivoDelCierre): ArchivoEntregable | null {
@@ -65,8 +68,10 @@ export function ArchivosDelCierre({ archivos, paquete, causaSinPlan, onGenerarPa
   onGenerarPaquete: () => void;
   ocupado: boolean;
 }) {
+  const alCerrar = archivosQueSeGeneranAlCerrar(archivos);
   return (
     <PanelDeMesa zona="archivos" titulo="Archivos" icono={<Folder size={15} />} ocupado={ocupado}>
+      {alCerrar.size > 0 ? <p className="pulso-ci-archivos-comun">{LINEA_AL_CERRAR}</p> : null}
       <ul className="pulso-ci-archivos" data-qa-geometry-group="validacion/cierre-archivos" data-qa-geometry-contract="intrinsic">
         {archivos.map((a) => {
           const esPaquete = a.clave === "paquete_metodologico";
@@ -84,7 +89,7 @@ export function ArchivosDelCierre({ archivos, paquete, causaSinPlan, onGenerarPa
               </span>
               <div className="pulso-ci-archivo-cuerpo">
                 <b>{a.nombre}</b>
-                <span data-tono={linea.tono}>{linea.texto}</span>
+                {alCerrar.has(a.clave) ? null : <span data-tono={linea.tono}>{linea.texto}</span>}
               </div>
               <div className="pulso-ci-archivo-acciones">
                 {esPaquete ? (
