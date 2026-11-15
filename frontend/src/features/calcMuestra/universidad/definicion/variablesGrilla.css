@@ -1,0 +1,111 @@
+/* =============================================================================
+   Variables (oleada 3b, 5.9): grilla de tarjetas por rol y Filtros de corte en
+   su propio panel, después del mapeo. Una tarjeta por variable, en columnas de
+   al menos 240 px: cuatro columnas a 1440 y dos en 1024.
+   Solo tokens --cmv2-* y --pulso-*.
+   ============================================================================= */
+
+.cmv2-defi-variables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmv2-space-4);
+  min-width: 0;
+}
+
+.cmv2-defi-var-group {
+  display: grid;
+  gap: var(--cmv2-space-2);
+}
+
+.cmv2-defi-var-group + .cmv2-defi-var-group {
+  margin-top: var(--cmv2-space-2);
+}
+
+.cmv2-defi-var-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--cmv2-space-2);
+}
+
+.cmv2-defi-var-group-head h4 {
+  margin: 0;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.cmv2-defi-var-group-hint {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  color: var(--pulso-text-muted);
+}
+
+/* C2: todas las filas miden lo que la más alta (grid-auto-rows: 1fr), así la
+   tarjeta con menos detalle conserva el marco de sus pares. */
+.cmv2-defi-var-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+
+.cmv2-defi-var-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmv2-space-2);
+  min-width: 0;
+  padding: var(--cmv2-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+/* Teselas con relleno, sin borde propio (el panel es el marco); el estado se
+   lee en el tono del fondo. */
+.cmv2-defi-var-card[data-state="confirmada"] {
+  background: color-mix(in srgb, var(--pulso-success-bg) 55%, var(--pulso-surface-2));
+}
+
+.cmv2-defi-var-card[data-state="falta"] {
+  background: color-mix(in srgb, var(--pulso-warn-bg) 55%, var(--pulso-surface-2));
+}
+
+.cmv2-defi-var-card .cmv2-defi-var-type-tag {
+  align-self: flex-start;
+}
+
+/* El detalle (categorías o rango) cierra la tarjeta; el aire que sobra en las
+   tarjetas cortas queda encima, dentro del borde. */
+.cmv2-defi-var-detail {
+  min-width: 0;
+  margin-top: auto;
+  padding-top: var(--cmv2-space-2);
+  border-top: 1px solid color-mix(in srgb, var(--cmv2-border) 80%, transparent);
+}
+
+.cmv2-defi-var-sheet-note {
+  margin: 0;
+}
+
+/* Filtros de corte: dos tarjetas por fila desde 900 px, como el mapeo. */
+.cmv2-defi-variables > .cmv2-defi-filtros .cmv2-defi-filtros-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .cmv2-defi-variables > .cmv2-defi-filtros .cmv2-defi-filtros-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Rótulos en castellano normal, sin versalitas: "Requerida", "Opcional". */
+.cmv2-defi-var-card .cmv2-defi-chip,
+.cmv2-defi-var-card .cmv2-defi-var-type-tag,
+.cmv2-defi-var-card .cmv2-defi-var-suggestion {
+  text-transform: none;
+  letter-spacing: 0;
+}

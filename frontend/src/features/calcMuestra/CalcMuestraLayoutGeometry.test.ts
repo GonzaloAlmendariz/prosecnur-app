@@ -25,16 +25,15 @@ describe("CalcMuestra workbench geometry", () => {
     expect(css).toMatch(/\.cmv2-tab-panel\s*\{[^}]*overflow:\s*auto/s);
   });
 
-  it("declares Variables as an intrinsic data surface for geometry QA", () => {
+  it("declares Variables as an equal card grid for geometry QA (oleada 3b, 5.9)", () => {
     const tab = read("universidad/definicion/DefVariablesTab.tsx");
     const card = read("universidad/definicion/VariableMapCard.tsx");
-    const css = read("universidad/definicion/definicion.css");
+    const css = read("universidad/definicion/variablesGrilla.css");
 
     expect(tab).toContain("data-qa-geometry-group={`calc-variable-${seccion.id}`}");
-    expect(tab).toContain('data-qa-geometry-contract="intrinsic"');
+    expect(tab).toContain('data-qa-geometry-contract="equal"');
     expect(card).toContain("data-qa-geometry-member");
-    expect(card).toContain("data-qa-geometry-content");
-    expect(css).toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
-    expect(css).toContain('"head select confirm detail"');
+    expect(css).toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill, minmax\(240px, 1fr\)\)/s);
+    expect(css).toMatch(/\.cmv2-defi-var-grid\s*\{[^}]*grid-auto-rows:\s*1fr/s);
   });
 });

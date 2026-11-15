@@ -40,6 +40,7 @@ import { AvisoModulo } from "../shared/AvisoModulo";
 import { universityOrphanMappings } from "../shared/mapeoEfectivo";
 import { VariableMapCard } from "./VariableMapCard";
 import "./definicion.css";
+import "./variablesGrilla.css";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { Panel } from "../../../../components/Panel";
 
@@ -216,48 +217,128 @@ export function DefVariablesTab({
   ).length;
 
   return (
-    <Panel
-      className="cmv2-university-variable-map"
-      aria-labelledby="cmv2-defi-var-titulo"
-      title={<span id="cmv2-defi-var-titulo">Mapeo manual de columnas</span>}
-      hint="Confirma qué columna de tu base cumple cada rol. Mientras no confirmes, se usa la sugerencia que ves aquí: lo que muestra esta pantalla es lo que recibe el motor."
-      actions={
-        <div className="cmv2-defi-var-head-actions">
-          <EstadoChip
-            tone={confirmedRequired.length === requiredRoles.length ? "success" : "warn"}
-            label={`${fmtInt(confirmedRequired.length)} de ${fmtInt(requiredRoles.length)} requeridas confirmadas`}
+    <div className="cmv2-defi-variables" data-audit-ready="true">
+      <Panel
+        className="cmv2-university-variable-map"
+        aria-labelledby="cmv2-defi-var-titulo"
+        title={<span id="cmv2-defi-var-titulo">Mapeo manual de columnas</span>}
+        hint="Confirma qué columna de tu base cumple cada rol. Mientras no confirmes, se usa la sugerencia que ves aquí: lo que muestra esta pantalla es lo que recibe el motor."
+        actions={
+          <div className="cmv2-defi-var-head-actions">
+            <EstadoChip
+              tone={confirmedRequired.length === requiredRoles.length ? "success" : "warn"}
+              label={`${fmtInt(confirmedRequired.length)} de ${fmtInt(requiredRoles.length)} requeridas confirmadas`}
+            />
+            {pendingSuggestions > 0 && (
+              <button type="button" className="cmv2-defi-var-confirm-all" onClick={confirmAllSuggestions}>
+                <ListChecks size={14} />
+                Confirmar {fmtInt(pendingSuggestions)} sugerencia{pendingSuggestions === 1 ? "" : "s"}
+              </button>
+            )}
+          </div>
+        }
+      >
+
+        {huerfanas.length > 0 && (
+          <AvisoModulo tone="warn" title="Hay columnas declaradas que tu archivo ya no tiene">
+            <p>
+              {huerfanas.map((h, i) => (
+                <span key={h.role}>
+                  {i > 0 ? ", " : null}
+                  <strong>{h.label}</strong> → <code>{h.column}</code>
+                </span>
+              ))}
+            </p>
+            <p>
+              Suele pasar al cambiar la base por una versión nueva con otros encabezados.
+              Elige la columna que corresponde en cada tarjeta: mientras no lo hagas, el
+              motor no encontrará esos datos al construir el marco.
+            </p>
+          </AvisoModulo>
+        )}
+
+
+        {SECCIONES.map((seccion) => {
+          const bases = UNIVERSITY_REQUIRED_VARIABLES.filter(
+            (base) => universitySourceGroupForRole(base.source_role) === seccion.group,
+          );
+          if (!bases.length) return null;
+          return (
+            <div key={seccion.id} className="cmv2-defi-var-group" data-sheet={seccion.group}>
+              <div className="cmv2-defi-var-group-head">
+                <h4>{seccion.titulo}</h4>
+                <p className="cmv2-defi-var-group-hint">{seccion.descripcion}</p>
+              </div>
+              <div
+                className="cmv2-defi-var-grid cmv2-uni-stagger"
+                data-qa-geometry-group={`calc-variable-${seccion.id}`}
+                data-qa-geometry-contract="equal"
+              >
+                {bases.map((base) => {
+                  const valueType = universityRoleValueType(base.role);
+                  const selectValue = selectValueFor(base.role);
+                  const numericRows = base.role === "enrolled_total" ? classroomRows : populationRows;
+                  const numeric = valueType === "numerica"
+                    ? universityNumericColumnSummary(numericRows, selectValue)
+                    : null;
+                  // §ADR 0035: la condición del curso es la única variable que puede
+                  // vivir en cualquiera de las dos hojas (la misma noción está en la
+                  // de matrícula y en la de curso-horario, con nombres distintos y
+                  // grados de llenado distintos). Le ofrecemos AMBAS hojas, agrupadas
+                  // y etiquetadas, para que el usuario elija manualmente la poblada.
+                  const esDualHoja = base.role === "condicion_curso";
+                  const columnGroups = esDualHoja
+                    ? [
+                        { label: "Hoja de matrícula", columns: studentColumns },
+                        { label: "Hoja de curso-horario", columns: classroomColumns },
+                      ].filter((grupo) => grupo.columns.length > 0)
+                    : undefined;
+                  const sheetNote = esDualHoja
+                    ? "Puede estar en la hoja de matrícula o en la de curso-horario. Elige la columna que esté poblada."
+                    : undefined;
+                  const columnsProp = esDualHoja
+                    ? Array.from(new Set([...studentColumns, ...classroomColumns])).sort((a, b) => a.localeCompare(b, "es"))
+                    : columnsForBase(base);
+                  return (
+                    <VariableMapCard
+                      key={base.role}
+                      base={base}
+                      valueType={valueType}
+                      columns={columnsProp}
+                      columnGroups={columnGroups}
+                      sheetNote={sheetNote}
+                      suggested={suggestionFor(base.role)}
+                      confirmedColumn={universityConfirmedColumn(workspace.variable_mappings, base.role)}
+                      motorResuelto={motorResuelto.get(base.role) ?? ""}
+                      selectValue={selectValue}
+                      motivoExtra={MOTIVO_MOTOR[base.role]}
+                      categories={observedByRole.get(base.role) ?? []}
+                      numeric={numeric}
+                      hasFrame={hasFrame}
+                      flash={flashRole === base.role}
+                      onSelect={(value) => setDraft((current) => ({ ...current, [base.role]: value }))}
+                      onConfirm={() => handleConfirm(base)}
+                      onClear={() => handleClear(base)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+
+        {!hasAnyColumns && (
+          <EmptyState
+            variant="inline"
+            icon={<Database size={18} />}
+            title="Sin columnas detectadas todavía"
+            hint="Cuando cargues o construyas el marco en Fuentes, estas tarjetas propondrán columnas para que las confirmes. Mientras tanto puedes dejar preparado qué datos espera el estudio."
           />
-          {pendingSuggestions > 0 && (
-            <button type="button" className="cmv2-defi-var-confirm-all" onClick={confirmAllSuggestions}>
-              <ListChecks size={14} />
-              Confirmar {fmtInt(pendingSuggestions)} sugerencia{pendingSuggestions === 1 ? "" : "s"}
-            </button>
-          )}
-        </div>
-      }
-    >
-
-      {huerfanas.length > 0 && (
-        <AvisoModulo tone="warn" title="Hay columnas declaradas que tu archivo ya no tiene">
-          <p>
-            {huerfanas.map((h, i) => (
-              <span key={h.role}>
-                {i > 0 ? ", " : null}
-                <strong>{h.label}</strong> → <code>{h.column}</code>
-              </span>
-            ))}
-          </p>
-          <p>
-            Suele pasar al cambiar la base por una versión nueva con otros encabezados.
-            Elige la columna que corresponde en cada tarjeta: mientras no lo hagas, el
-            motor no encontrará esos datos al construir el marco.
-          </p>
-        </AvisoModulo>
-      )}
-
-      {/* ADR 0060 · los filtros de corte abren la pestaña: antes de decir qué
-          significa cada columna hay que declarar qué registros entran. Es el
-          mismo emparejamiento que el resto, con la dirección invertida. */}
+        )}
+      </Panel>
+      {/* ADR 0060 · los filtros de corte van en su propio panel, después del
+          mapeo (oleada 3b, 5.9): pertenecen al instrumento del estudio previo,
+          no a la base madre ni al catálogo. */}
       <FiltrosCorteCard
         binding={referenceBinding}
         filtros={referenceBinding?.filtros_corte ?? []}
@@ -270,84 +351,6 @@ export function DefVariablesTab({
           });
         }}
       />
-
-      {SECCIONES.map((seccion) => {
-        const bases = UNIVERSITY_REQUIRED_VARIABLES.filter(
-          (base) => universitySourceGroupForRole(base.source_role) === seccion.group,
-        );
-        if (!bases.length) return null;
-        return (
-          <div key={seccion.id} className="cmv2-defi-var-group" data-sheet={seccion.group}>
-            <div className="cmv2-defi-var-group-head">
-              <span className="cmv2-eyebrow">{seccion.titulo}</span>
-              <p className="cmv2-defi-var-group-hint">{seccion.descripcion}</p>
-            </div>
-            <div
-              className="cmv2-defi-var-grid cmv2-uni-stagger"
-              data-qa-geometry-group={`calc-variable-${seccion.id}`}
-              data-qa-geometry-contract="intrinsic"
-            >
-              {bases.map((base) => {
-                const valueType = universityRoleValueType(base.role);
-                const selectValue = selectValueFor(base.role);
-                const numericRows = base.role === "enrolled_total" ? classroomRows : populationRows;
-                const numeric = valueType === "numerica"
-                  ? universityNumericColumnSummary(numericRows, selectValue)
-                  : null;
-                // §ADR 0035: la condición del curso es la única variable que puede
-                // vivir en cualquiera de las dos hojas (la misma noción está en la
-                // de matrícula y en la de curso-horario, con nombres distintos y
-                // grados de llenado distintos). Le ofrecemos AMBAS hojas, agrupadas
-                // y etiquetadas, para que el usuario elija manualmente la poblada.
-                const esDualHoja = base.role === "condicion_curso";
-                const columnGroups = esDualHoja
-                  ? [
-                      { label: "Hoja de matrícula", columns: studentColumns },
-                      { label: "Hoja de curso-horario", columns: classroomColumns },
-                    ].filter((grupo) => grupo.columns.length > 0)
-                  : undefined;
-                const sheetNote = esDualHoja
-                  ? "Puede estar en la hoja de matrícula o en la de curso-horario. Elige la columna que esté poblada."
-                  : undefined;
-                const columnsProp = esDualHoja
-                  ? Array.from(new Set([...studentColumns, ...classroomColumns])).sort((a, b) => a.localeCompare(b, "es"))
-                  : columnsForBase(base);
-                return (
-                  <VariableMapCard
-                    key={base.role}
-                    base={base}
-                    valueType={valueType}
-                    columns={columnsProp}
-                    columnGroups={columnGroups}
-                    sheetNote={sheetNote}
-                    suggested={suggestionFor(base.role)}
-                    confirmedColumn={universityConfirmedColumn(workspace.variable_mappings, base.role)}
-                    motorResuelto={motorResuelto.get(base.role) ?? ""}
-                    selectValue={selectValue}
-                    motivoExtra={MOTIVO_MOTOR[base.role]}
-                    categories={observedByRole.get(base.role) ?? []}
-                    numeric={numeric}
-                    hasFrame={hasFrame}
-                    flash={flashRole === base.role}
-                    onSelect={(value) => setDraft((current) => ({ ...current, [base.role]: value }))}
-                    onConfirm={() => handleConfirm(base)}
-                    onClear={() => handleClear(base)}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-
-      {!hasAnyColumns && (
-        <EmptyState
-          variant="inline"
-          icon={<Database size={18} />}
-          title="Sin columnas detectadas todavía"
-          hint="Cuando cargues o construyas el marco en Fuentes, estas tarjetas propondrán columnas para que las confirmes. Mientras tanto puedes dejar preparado qué datos espera el estudio."
-        />
-      )}
-    </Panel>
+    </div>
   );
 }

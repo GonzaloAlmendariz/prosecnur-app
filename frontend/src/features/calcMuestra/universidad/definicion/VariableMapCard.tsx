@@ -104,7 +104,7 @@ export function VariableMapCard({
         </span>
         <span className="cmv2-defi-var-card-meta">
           <span className="cmv2-defi-chip" data-tone={required ? "req" : undefined}>
-            {required ? "requerida" : "opcional"}
+            {required ? "Requerida" : "Opcional"}
           </span>
           <Popover
             openOn="hover"
@@ -181,7 +181,7 @@ export function VariableMapCard({
             {suggestionPending && (
               <span className="cmv2-defi-var-suggestion">
                 <Sparkles size={12} />
-                sugerida
+                Sugerida
               </span>
             )}
           </>
