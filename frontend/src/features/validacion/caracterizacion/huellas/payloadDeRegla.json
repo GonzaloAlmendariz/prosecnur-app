@@ -66,7 +66,7 @@
     ]
   },
   "regla_sm-jerarquia": {
-    "marcado": "bf836b9b6b06ca6563a4b8157bcd58278d52adf1335b7542b1311b68be325feb",
+    "marcado": "48854553a24e6e64583e8f50c0e422f1ea9e5cbce92abc7af6d773661c7e4ad2",
     "guardado": [
       "{\n  \"id\": \"RC_109\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"select_multiple_hierarchy\",\n  \"variables\": [\n    \"q7\"\n  ],\n  \"params\": {\n    \"hierarchy_rows\": [\n      {\n        \"trigger\": \"3\",\n        \"required\": [\n          \"1\",\n          \"2\",\n          \"3\"\n        ]\n      }\n    ],\n    \"hierarchy_map\": {\n      \"3\": [\n        \"1\",\n        \"2\"\n      ]\n    }\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"complete_select_multiple_hierarchy\",\n  \"recommended_scope\": \"all\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]

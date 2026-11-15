@@ -1,13 +1,13 @@
 {
   "explorar_dos-bases": {
-    "marcado": "18e4db24c6128718dc68611a53245ad0d4f34b478a8d5be96c773db048913753",
+    "marcado": "3c27553b1a73a3d2305d580b7d37028408cf3dbaf02648eaf0eba0e9748b4de9",
     "pedidos": "0faa43e49b58532b1619e4a30494c2ead8ac0c36095159b575074254b26d37c0",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=estudiantes]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
     ]
   },
   "explorar_enlace-por-el-store": {
-    "marcado": "6142571e8fa4f6a376c396a564d6c8a8cf9eb12313632795f2fed9c6fc3c5aed",
+    "marcado": "0e9beff5dbb2f6b96685a1babaebbfc94e47bcfec763b86b597300ef169b12ae",
     "pedidos": "2bcdbe4dffbfc7ea5d35135941e04a15b16f1f8b9f0fcf2459eb5743c5d93c75",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"q7\",\"filtros\":{},\"fuente\":\"raw\"}"
@@ -21,7 +21,7 @@
     ]
   },
   "explorar_pregunta-en-la-direccion": {
-    "marcado": "cde389794ec215c0aed85580b53f099897d48b4437dc2748ca092eaa0a3df2d6",
+    "marcado": "e6ffb951b3cc0f4b0fd285c62bf7dde3a9dbb8698626e4cab093dcf9622aeeb8",
     "pedidos": "60abd39cc9a8a890196e71135f67a6e8028c6cf5a3478aab4f8032b5d84ce3f4",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"sexo\",\"filtros\":{},\"fuente\":\"raw\"}",
@@ -33,14 +33,14 @@
     "pedidos": "76b273e5f3dd15422e5e606e1d6eab0b863e496ae6aa40a25adea2736bdc0c3c"
   },
   "explorar_sin-pestana": {
-    "marcado": "ee50d8703e01cf997dc151c0774042eab7fe768d52bc99f0163908244ed0c1c7",
+    "marcado": "1dc4cc6f206db0ac53281c7327b22a5871e806c4506565148b4b23d8fff50d7d",
     "pedidos": "302b36d8d74b0ae1f7e9e00be3fbc99893677411744bbde632e8d09f8719a83a",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
     ]
   },
   "explorar_una-base": {
-    "marcado": "18e4db24c6128718dc68611a53245ad0d4f34b478a8d5be96c773db048913753",
+    "marcado": "3c27553b1a73a3d2305d580b7d37028408cf3dbaf02648eaf0eba0e9748b4de9",
     "pedidos": "302b36d8d74b0ae1f7e9e00be3fbc99893677411744bbde632e8d09f8719a83a",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
