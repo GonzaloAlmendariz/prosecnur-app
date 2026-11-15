@@ -20,9 +20,14 @@
   margin-inline-start: auto;
 }
 
+/* Bajo 640 px las acciones bajan a una fila propia, alineadas con el texto (26 px: el ícono y su separación). La
+   sangría va por dentro del ancho: como margen sobre un flex-basis de 100 % sacaba las acciones 26 px fuera del
+   aviso (A10, Notas al pie de Analítica). */
 @container (max-width: 639px) {
   .pulso-alert-acciones {
+    box-sizing: border-box;
     flex-basis: 100%;
-    margin-inline-start: 26px;
+    margin-inline-start: 0;
+    padding-inline-start: 26px;
   }
 }

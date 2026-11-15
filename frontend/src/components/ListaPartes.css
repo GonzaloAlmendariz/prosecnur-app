@@ -1,5 +1,6 @@
-/* ListaPartes — columna de partes de una pestaña. Un panel, filas de alto fijo separadas por filete; la elegida con
-   barra de acento de 3 px, relleno suave del módulo y rótulo en el acento. Sin bordes por ítem ni tarjetas sueltas. */
+/* ListaPartes: columna de partes de una pestaña. Un panel, filas de alto fijo separadas por filete; la elegida con
+   relleno suave del módulo y rótulo en el acento, como el selector de tipo, sin franja lateral (G9). Sin bordes por
+   ítem ni tarjetas sueltas. */
 
 .pulso-lista-partes {
   --lista-partes-acento: var(--module-accent, var(--pulso-primary));
@@ -49,7 +50,7 @@
   gap: var(--pulso-space-2);
   width: 100%;
   height: var(--lista-partes-alto-fila);
-  padding: 0 var(--pulso-space-3) 0 calc(var(--pulso-space-3) + 3px);
+  padding: 0 var(--pulso-space-3);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -62,15 +63,6 @@
 
 .pulso-lista-partes-fila.con-estado {
   grid-template-columns: minmax(0, 1fr) var(--lista-partes-slot);
-}
-
-/* La barra existe siempre (transparente) para que elegir no mueva el texto. */
-.pulso-lista-partes-fila::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: transparent;
 }
 
 .pulso-lista-partes-texto {
@@ -121,10 +113,6 @@
 
 .pulso-lista-partes-fila.is-elegida {
   background: var(--lista-partes-acento-suave);
-}
-
-.pulso-lista-partes-fila.is-elegida::before {
-  background: var(--lista-partes-acento);
 }
 
 .pulso-lista-partes-fila.is-elegida .pulso-lista-partes-rotulo {

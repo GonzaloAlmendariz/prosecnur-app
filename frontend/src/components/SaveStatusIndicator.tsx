@@ -1,4 +1,4 @@
-import { AlertCircle, Check, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Loader2, PencilLine } from "lucide-react";
 
 // Indicador de estado de autosave unificado entre Fases 3/4/5.
 //
@@ -11,8 +11,10 @@ import { AlertCircle, Check, CheckCircle2, Loader2 } from "lucide-react";
 //
 // Ahora un solo componente con:
 //   - **Estados unificados**: idle | dirty | saving | saved | loading | error.
-//   - **Variantes**: "inline" (span con icon + label uppercase, marco cero)
+//   - **Variantes**: "inline" (span con icon + label, marco cero)
 //     y "badge" (pill con background y border, denser).
+//   - Rótulos en castellano normal, sin forzar mayúsculas, y un ícono en cada
+//     estado: sin rótulo visible el indicador nunca queda como píldora vacía (A10).
 //
 // El contenido es consistente (labels, tokens de color, íconos) para
 // que el ojo aprenda el patrón una vez y lo reconozca en cualquier fase.
@@ -22,7 +24,7 @@ export type SaveState = "idle" | "dirty" | "saving" | "saved" | "loading" | "err
 type Props = {
   state: SaveState;
   /**
-   * "inline" — span transparente con icon + label uppercase (default,
+   * "inline" — span transparente con icon + label (default,
    *   apto para headers/toolbars donde no se quiere marco propio).
    * "badge" — pill con background y border (apto para posicionar al
    *   lado del título de un pane de edición, ej. RespuestasCodificador).
@@ -34,7 +36,7 @@ type Props = {
    * Default: "Guardado".
    */
   savedLabel?: string;
-  /** Label en estado `dirty`, cuando «sin guardar» diría otra cosa que el indicador del proyecto (Gráficos, H10). */
+  /** Label en estado `dirty`, cuando "sin guardar" diría otra cosa que el indicador del proyecto (Gráficos, H10). */
   dirtyLabel?: string;
   /**
    * Oculta el texto visible cuando el estado ya vive dentro de una barra muy
@@ -45,7 +47,7 @@ type Props = {
 
 type Cfg = {
   label: string;
-  icon: JSX.Element | null;
+  icon: JSX.Element;
   /** Color del ícono + texto (cuando variant=inline). */
   color: string;
   /** Background del pill (variant=badge). */
@@ -66,7 +68,7 @@ function cfgFor(state: SaveState, savedLabel: string, dirtyLabel: string): Cfg {
       };
     case "saving":
       return {
-        label: "Guardando…",
+        label: "Guardando",
         icon: <Loader2 size={12} className="pulso-spin" />,
         color: "var(--pulso-info-fg)",
         bg: "var(--pulso-info-bg)",
@@ -75,7 +77,7 @@ function cfgFor(state: SaveState, savedLabel: string, dirtyLabel: string): Cfg {
     case "dirty":
       return {
         label: dirtyLabel,
-        icon: null,
+        icon: <PencilLine size={12} />,
         color: "var(--pulso-warn-fg)",
         bg: "var(--pulso-warn-bg)",
         border: "var(--pulso-warn-border)",
@@ -90,7 +92,7 @@ function cfgFor(state: SaveState, savedLabel: string, dirtyLabel: string): Cfg {
       };
     case "loading":
       return {
-        label: "Cargando…",
+        label: "Cargando",
         icon: <Loader2 size={12} className="pulso-spin" />,
         color: "var(--pulso-text-soft)",
         bg: "var(--pulso-surface-2)",
@@ -146,8 +148,7 @@ export function SaveStatusIndicator({
       style={{
         display: "inline-flex", alignItems: "center", gap: 5,
         color: cfg.color,
-        fontSize: 11, fontWeight: 700,
-        textTransform: "uppercase", letterSpacing: 0.4,
+        fontSize: 11, fontWeight: 600,
         whiteSpace: "nowrap",
       }}
     >

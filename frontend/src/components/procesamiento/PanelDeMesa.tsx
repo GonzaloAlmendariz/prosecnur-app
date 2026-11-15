@@ -7,7 +7,7 @@
 // del scroll y del alto libre (C3 y C4) y, si lo hay, un pie fijo en un tono más
 // bajo con la acción principal a todo el ancho.
 
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Panel } from "../Panel";
 import { formatoConteo } from "../../lib/formatoNumero";
@@ -46,6 +46,8 @@ export function PanelDeMesa({
   children: ReactNode;
 }) {
   const nombre = etiquetaCuerpo ?? (typeof titulo === "string" ? titulo : undefined);
+  const cuerpo = useRef<HTMLDivElement>(null);
+  const desborda = useDesborde(cuerpo);
   return (
     <Panel
       noPadding
@@ -62,13 +64,15 @@ export function PanelDeMesa({
       )}
       actions={acciones}
     >
-      {/* El cuerpo se desplaza con el teclado: es una región con nombre y parada de tabulador. */}
+      {/* Una región con nombre; cuando su contenido desborda se desplaza con el teclado y es parada de tabulador.
+          Sin desborde no hay nada que desplazar y el tabulador no se detiene en una caja muda (A10). */}
       <div
+        ref={cuerpo}
         className="pulso-panel-de-mesa-cuerpo"
         role="region"
         aria-label={nombre}
         aria-busy={ocupado || undefined}
-        tabIndex={0}
+        tabIndex={desborda ? 0 : undefined}
         data-qa-geometry-capacity="owned"
         {...(grupo ? { "data-qa-geometry-group": grupo, "data-qa-geometry-contract": "intrinsic" } : {})}
       >
@@ -77,4 +81,45 @@ export function PanelDeMesa({
       {pie ? <div className="pulso-panel-de-mesa-pie">{pie}</div> : null}
     </Panel>
   );
+}
+
+const useEfectoDeMedida = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * Si el contenido del cuerpo desborda su alto (`scrollHeight > clientHeight`) y el cuerpo es quien se desplaza. Se re-evalúa cuando cambia el tamaño
+ * del cuerpo o de sus hijos (ResizeObserver) y cuando entran o salen hijos.
+ */
+function useDesborde(ref: { current: HTMLElement | null }): boolean {
+  const [desborda, setDesborda] = useState(false);
+  useEfectoDeMedida(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Solo cuenta si el cuerpo es quien se desplaza: un consumidor que lo deja en `overflow: visible` cede el scroll
+    // a otro dueño y el cuerpo no tiene nada que hacer con el teclado.
+    const medir = () => {
+      const seDesplaza = /(auto|scroll)/.test(getComputedStyle(el).overflowY);
+      setDesborda(seDesplaza && el.scrollHeight > el.clientHeight + 1);
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(medir);
+    const vigilar = () => {
+      observador.disconnect();
+      observador.observe(el);
+      for (const hijo of Array.from(el.children)) observador.observe(hijo);
+    };
+    vigilar();
+    const mutaciones = typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver(() => {
+          vigilar();
+          medir();
+        });
+    mutaciones?.observe(el, { childList: true });
+    return () => {
+      observador.disconnect();
+      mutaciones?.disconnect();
+    };
+  }, [ref]);
+  return desborda;
 }

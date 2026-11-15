@@ -1,42 +1,42 @@
 {
   "una-base_con-insumos_estructura": {
-    "marcado": "8b91fc1c75db779ad033a3d53cd9c180a6d4fb97caa4b86331ab403d89c05d42",
+    "marcado": "53c2e3ca75b887eec89b947b4e46c292905c71d6990176952273d3473e624a55",
     "pedidos": "6152e3de3ae5f183a7578c29cf0bb26e8e30260c3086056fec43c761d215019b"
   },
   "una-base_con-insumos_formulario": {
-    "marcado": "5d8f7ab2949b29ec53598d038cd187cdc47a59e412e8f7ce6ac510581c2599b8",
+    "marcado": "955040432dd1935542b62177c9d38229a8143e5fb8f494ee8cd6a969a7237129",
     "pedidos": "6152e3de3ae5f183a7578c29cf0bb26e8e30260c3086056fec43c761d215019b"
   },
   "una-base_sin-archivos_estructura": {
-    "marcado": "1cff2daf2d7bdcf36c789a72fa7e45777de6e891612ace869235863c378c365b",
+    "marcado": "5d4f71441e9e0c0ab736c6aff09364bd1973f69b330c1f305d299b29b2ed76fc",
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "una-base_sin-archivos_formulario": {
-    "marcado": "255f873cf7a91e18ac99deb563280165638e22795489a894da25d5e9be114635",
+    "marcado": "381291ff33ee821a9c56b35d010a5fb5b9ce50ae4935e0945bd621e5d1e8116d",
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "varias_integradas_estructura": {
-    "marcado": "680a79c6e77c3548ce697d25b8fc604332d3c43a4345b725c1dcfc1f093374c4",
+    "marcado": "45b20347c60eeb9a6b88450c99834a12764cb3503c6f15fd31d8d115eb555000",
     "pedidos": "1fdfd21575a33862aa71209ec6b6ee704434b3ea116d9b54b94ed7e2592a3199"
   },
   "varias_integradas_formulario": {
-    "marcado": "410d6b3e05b9b784febf0a1d8f583cf573fc8ce020e01fc7af31f69d269c98e6",
+    "marcado": "da8935999bb5e9be2d32475be97e24f1f0f0e5a7a7eef1dd9f0e39e22d9ade85",
     "pedidos": "1fdfd21575a33862aa71209ec6b6ee704434b3ea116d9b54b94ed7e2592a3199"
   },
   "varias_separadas_estructura": {
-    "marcado": "44321b3c2f62f6044832bc666a3a0899824f4e6a562e4115ec9911e67f0e4b7a",
+    "marcado": "385f6e731e812e908376d931ba53a0fe46184ba52a93aab33dbe2264979b8c28",
     "pedidos": "7b8b8786e6933ae543f3c04f2f16c35e3a0e935a6e88589827d5851445c0f237"
   },
   "varias_separadas_formulario": {
-    "marcado": "ae9a5933ad023fae8c76cfd609e761450cc32498c91d905a2c3d15e95487071b",
+    "marcado": "03e56e09209cc0628f643f005ab596824ac07185e782dbf6e2796d9cb095dcc0",
     "pedidos": "7b8b8786e6933ae543f3c04f2f16c35e3a0e935a6e88589827d5851445c0f237"
   },
   "varias_sin-bases_estructura": {
-    "marcado": "abe9987e7d41a19f6be180d1740210b82427ff808cb08671b24b95717da3f2ad",
+    "marcado": "4ad56f4063557b76cf2cc93a8135a7e66810155f81c401e26067e6ad25270a1b",
     "pedidos": "e9754bc7cac83a6ea533e75848c07045e30d55af0583029d16964cc459054d23"
   },
   "varias_sin-bases_formulario": {
-    "marcado": "0b6c4c1a99472ce8e6d8fe670d295764b78ac08bb5313063e8b71f51547cb75e",
+    "marcado": "0f1fa2df6e547472573d0517bf0024325667252947c6aa96f87cd43cfc9bc628",
     "pedidos": "e9754bc7cac83a6ea533e75848c07045e30d55af0583029d16964cc459054d23"
   }
 }

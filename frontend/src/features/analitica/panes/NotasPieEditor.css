@@ -210,15 +210,3 @@
     grid-column: 1 / -1;
   }
 }
-
-/* Aviso de fuente en la columna de ajustes (X10): por debajo de 640 px el aviso
-   baja sus acciones a una fila propia con flex-basis 100 % y una sangría de
-   26 px, y esa sangría como margen las empujaba fuera de la caja. Aquí la
-   sangría va por dentro del ancho. */
-@container (max-width: 639px) {
-  .analitica-notas-pie-aviso .pulso-alert-acciones {
-    box-sizing: border-box;
-    margin-inline-start: 0;
-    padding-inline-start: 26px;
-  }
-}

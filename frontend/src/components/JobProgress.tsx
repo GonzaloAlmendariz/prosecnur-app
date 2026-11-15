@@ -65,10 +65,14 @@ function formatPhase(phase?: string) {
   }
 }
 
+// El worker arranca escribiendo "Trabajando..." (`jobs.R`): no dice nada que el rótulo y la barra no digan.
+const MENSAJE_GENERICO = /^(trabajando)?[\s.…]*$/i;
+
 function formatMessage(message?: string, phase?: string) {
   const raw = (message ?? "").trim();
   const normalized = raw.toLowerCase();
-  if (!raw) return formatPhase(phase) || "Trabajando...";
+  // Sin mensaje, la etapa en palabras; si tampoco hay etapa, nada: el rótulo ya nombra la operación.
+  if (!raw || MENSAJE_GENERICO.test(raw)) return formatPhase(phase === "running" ? undefined : phase);
   if (normalized.includes("token local")) return "Cuenta lista. Buscando respuestas nuevas...";
   if (normalized.includes("servidor")) return "Conectando con la fuente de datos...";
   if (normalized.includes("perfil de conexion") || normalized.includes("preparando perfil")) {
@@ -145,14 +149,19 @@ export function JobProgress<T = unknown>({ label, jobId, onDone, onError, onCanc
   if (error) return <Alert kind="error">{error}</Alert>;
   if (!snapshot || snapshot.status === "running") {
     const progress = readProgress(snapshot);
-    const percent = progress?.percent != null ? Math.max(0, Math.min(100, Number(progress.percent))) : null;
-    const phase = formatPhase(progress?.phase);
+    const percent = progress?.percent != null && Number.isFinite(Number(progress.percent))
+      ? Math.max(0, Math.min(100, Number(progress.percent)))
+      : null;
     const counterTxt = progress?.current != null && progress?.total != null
       ? `${progress.current}/${progress.total}`
       : null;
+    // Una sola señal de estado (A10): el mensaje del motor o, si no trae uno propio, la etapa en palabras. La etapa
+    // ya no va además en una insignia junto al rótulo, y sin porcentaje no se pinta un "…" suelto: la barra
+    // indeterminada dice que el trabajo sigue.
     const messageTxt = retrying
-      ? "Reintentando conexión…"
+      ? "Reintentando conexión"
       : formatMessage(progress?.message, progress?.phase);
+    const hayPie = Boolean(messageTxt) || percent != null || counterTxt != null;
 
     return (
       <div className="job-progress">
@@ -160,26 +169,29 @@ export function JobProgress<T = unknown>({ label, jobId, onDone, onError, onCanc
           <div className="job-progress-title">
             <Loader2 size={14} className="pulso-spin" />
             <strong>{label}</strong>
-            {phase ? <span className="job-progress-phase">{phase}</span> : null}
           </div>
           <button type="button" className="job-progress-cancel" onClick={() => { void cancel(); }}>
             <X size={12} /> Cancelar
           </button>
         </div>
-        <div className="job-progress-bar" role="progressbar"
+        <div className="job-progress-bar" role="progressbar" aria-label={label}
              aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined}>
           <div
             className={`job-progress-bar-fill${percent == null ? " is-indeterminate" : ""}`}
-            style={percent != null ? { transform: `translateX(${Math.min(100, Math.max(0, percent)) - 100}%)` } : undefined}
+            style={percent != null ? { transform: `translateX(${percent - 100}%)` } : undefined}
           />
         </div>
-        <div className="job-progress-foot">
-          <span className="job-progress-message">{messageTxt || "Trabajando…"}</span>
-          <span className="job-progress-percent">
-            {percent != null ? `${Math.round(percent)}%` : "…"}
-            {counterTxt ? <em>, {counterTxt}</em> : null}
-          </span>
-        </div>
+        {hayPie ? (
+          <div className="job-progress-foot">
+            <span className="job-progress-message">{messageTxt}</span>
+            {percent != null || counterTxt ? (
+              <span className="job-progress-percent">
+                {percent != null ? `${Math.round(percent)}%` : null}
+                {counterTxt ? <em>{percent != null ? ", " : ""}{counterTxt}</em> : null}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     );
   }

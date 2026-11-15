@@ -534,31 +534,9 @@ button.pulso-ghost-nav:disabled {
   outline: none;
 }
 
-/* ── Diálogos (PairingDialog / RelationDialog) ─────────────────────────── */
-
-.pulso-cv2-overlay {
-  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.pulso-cv2-dialog {
-  animation: pulso-mov-emerge var(--motion-dur-fast) var(--motion-ease-out);
-  transform-origin: top center;
-  border-radius: 16px !important;
-}
-
-.pulso-codificacion-import-dialog.pulso-cv2-dialog {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  z-index: 1001;
-}
-
 /* ── Accesibilidad y motion ────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  .pulso-cv2-overlay,
-  .pulso-cv2-dialog,
   .pulso-cv2-pill,
   .pulso-codificacion-frame .pulso-codificacion-config-button,
   .pulso-codificacion-frame .pulso-codificacion-matrix-focus-chip,
@@ -1320,45 +1298,6 @@ button.pulso-ghost-nav:disabled {
   font-weight: 800;
   letter-spacing: 0.2px;
   white-space: nowrap;
-}
-
-.pulso-codificacion-relation-target-dialog {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  z-index: 101;
-  width: min(640px, calc(100vw - 40px));
-  min-width: 0;
-  max-height: min(680px, calc(100dvh - 40px));
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--pulso-surface);
-  border: 1px solid var(--pulso-border);
-  box-shadow: var(--pulso-shadow-high);
-}
-
-.pulso-codificacion-relation-target-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--pulso-border);
-}
-
-.pulso-codificacion-relation-target-head h2 {
-  margin: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-heavy);
-}
-
-.pulso-codificacion-relation-target-head p {
-  margin: 2px 0 0;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.35;
 }
 
 .pulso-codificacion-relation-source {

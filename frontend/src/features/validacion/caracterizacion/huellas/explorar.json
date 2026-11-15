@@ -1,27 +1,27 @@
 {
   "explorar_dos-bases": {
-    "marcado": "3c27553b1a73a3d2305d580b7d37028408cf3dbaf02648eaf0eba0e9748b4de9",
+    "marcado": "6b918cadb11998663cfc9dca232024760131d9ff2dd2f4449aad924d25cafd39",
     "pedidos": "0faa43e49b58532b1619e4a30494c2ead8ac0c36095159b575074254b26d37c0",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=estudiantes]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
     ]
   },
   "explorar_enlace-por-el-store": {
-    "marcado": "0e9beff5dbb2f6b96685a1babaebbfc94e47bcfec763b86b597300ef169b12ae",
+    "marcado": "028df78c8aa632a8a515ce6ba91ba75a48f7f059f64900b9676585d5c04874c3",
     "pedidos": "2bcdbe4dffbfc7ea5d35135941e04a15b16f1f8b9f0fcf2459eb5743c5d93c75",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"q7\",\"filtros\":{},\"fuente\":\"raw\"}"
     ]
   },
   "explorar_nueva-regla-sobre-pregunta": {
-    "marcado": "a826059f4d5c5f9f7836664bae8eb999c156ec443436d00ae7f5127c15c46e3d",
+    "marcado": "38ff8d92315942e791e1e642b7e98f707a72abc93558784b714af32232403610",
     "pedidos": "6148b43d053d2793c08a3d33fa8aac57a47159dedf2c06c89b8cdfa11c6605a6",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
     ]
   },
   "explorar_pregunta-en-la-direccion": {
-    "marcado": "e6ffb951b3cc0f4b0fd285c62bf7dde3a9dbb8698626e4cab093dcf9622aeeb8",
+    "marcado": "2340c4a5fb6dc2f5dd27fa10a12200d9cf87f82a21f2b25ecf8935d1c2eed0ee",
     "pedidos": "60abd39cc9a8a890196e71135f67a6e8028c6cf5a3478aab4f8032b5d84ce3f4",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"sexo\",\"filtros\":{},\"fuente\":\"raw\"}",
@@ -33,14 +33,14 @@
     "pedidos": "76b273e5f3dd15422e5e606e1d6eab0b863e496ae6aa40a25adea2736bdc0c3c"
   },
   "explorar_sin-pestana": {
-    "marcado": "1dc4cc6f206db0ac53281c7327b22a5871e806c4506565148b4b23d8fff50d7d",
+    "marcado": "a90efe7bfacc57eaafbdd5379651a2a60f636aa4764a9816e891d53c08e3ca36",
     "pedidos": "302b36d8d74b0ae1f7e9e00be3fbc99893677411744bbde632e8d09f8719a83a",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
     ]
   },
   "explorar_una-base": {
-    "marcado": "3c27553b1a73a3d2305d580b7d37028408cf3dbaf02648eaf0eba0e9748b4de9",
+    "marcado": "6b918cadb11998663cfc9dca232024760131d9ff2dd2f4449aad924d25cafd39",
     "pedidos": "302b36d8d74b0ae1f7e9e00be3fbc99893677411744bbde632e8d09f8719a83a",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"

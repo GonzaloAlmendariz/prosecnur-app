@@ -196,7 +196,7 @@ describe("PulsoButton", () => {
     // W3: el ícono enmarcado tampoco lleva sombra (contrato D4).
     expect(kit).toMatch(/\.pulso-button\.pulso-button--icon \{[^}]*box-shadow: none;/);
     expect(kit).not.toContain("--pulso-shadow-low");
-    expect(kit).toMatch(/\.pulso-button--nav:hover:not\(:disabled\) \.pulso-button-nav-arrow \{\s*transform: translateX\(2px\);/);
+    expect(kit).toMatch(/\.pulso-button--nav:hover:not\(:disabled, \[aria-disabled="true"\]\) \.pulso-button-nav-arrow \{\s*transform: translateX\(2px\);/);
   });
 
   it("D13: el token del kit no repinta consumidores previos (danger-solid solo en el kit; danger-strong sigue sin definirse)", () => {
@@ -257,8 +257,8 @@ describe("PulsoButton", () => {
     expect(regla(".pulso-button:focus-visible")).toContain("outline: var(--mov-foco);");
     expect(bloque).not.toMatch(/0 0 0 3px|0 3px 9px/);
     const kit = fs.readFileSync(path.join(__dirname, "kit-buttons.css"), "utf8");
-    expect(kit).toMatch(/\.pulso-button:hover:not\(:disabled\) \{\s*box-shadow: none;/);
-    expect(kit).toMatch(/\.pulso-button:hover:not\(:active\):not\(:disabled\) \{\s*transform: none;/);
+    expect(kit).toMatch(/\.pulso-button:hover:not\(:disabled, \[aria-disabled="true"\]\) \{\s*box-shadow: none;/);
+    expect(kit).toMatch(/\.pulso-button:hover:not\(:active\):not\(:disabled, \[aria-disabled="true"\]\) \{\s*transform: none;/);
     expect(kit).not.toMatch(/0 3px 9px/);
   });
 });

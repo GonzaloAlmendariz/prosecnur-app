@@ -24,6 +24,8 @@ type PopoverAlign = "start" | "center" | "end";
 
 const VIEWPORT_MARGIN = 10;
 const GAP = 8;
+/** Estilo del panel antes de su primera medida: fijo y en el origen, para no empujar el layout. */
+const FUERA_DEL_FLUJO: CSSProperties = { position: "fixed", top: 0, left: 0 };
 
 export function Popover({
   trigger,
@@ -61,7 +63,8 @@ export function Popover({
   // Salida animada: el panel queda montado ~110ms con data-state="closing"
   // (la animación de salida es más rápida que la de entrada, ver popover.css).
   const [closing, setClosing] = useState(false);
-  const [style, setStyle] = useState<CSSProperties>({});
+  // Fuera del flujo desde el primer cuadro: el panel nunca ocupa lugar en el marco del módulo, ni antes de medirse.
+  const [style, setStyle] = useState<CSSProperties>(FUERA_DEL_FLUJO);
   const triggerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const hoverTimer = useRef<number | null>(null);
@@ -112,7 +115,6 @@ export function Popover({
     const anchor = triggerRef.current;
     const panel = panelRef.current;
     if (!anchor || !panel) return;
-    const a = anchor.getBoundingClientRect();
     // La primera medición llegaba antes que el estilo: sin `position: fixed` ni
     // `maxWidth`, el panel es un bloque del frame y mide su ancho entero (~1400
     // px). Centrado sobre el trigger con ese ancho, el clamp lo tiraba al borde
@@ -120,6 +122,10 @@ export function Popover({
     // de la pantalla (Gonzalo, 2026-10-02). Se fija el marco antes de medir.
     panel.style.position = "fixed";
     panel.style.maxWidth = `${maxWidth}px`;
+    // Y el disparador se mide DESPUÉS, con el panel ya fuera del flujo (A10). Medido antes, el panel ocupaba lugar
+    // en el marco del módulo, la mesa se acortaba, el botón subía y la lista quedaba fijada unos 130 px por encima
+    // de su botón cuando este volvía a su sitio (Frecuentes de Validación, 1366x768).
+    const a = anchor.getBoundingClientRect();
     // El tamaño SIN transformar: la entrada anima desde scale(0.97) y el rect
     // medido en ese instante sale un 3 % corto, así que un panel alto se
     // clampeaba mal y se salía del borde inferior (aulas, 2026-09-24).
@@ -156,6 +162,10 @@ export function Popover({
   useLayoutEffect(() => {
     if (!open) return;
     reposition();
+    // Una segunda medida en el cuadro siguiente: si el layout del marco aún se acomoda tras montar el panel (una
+    // fuente, una mesa que se re-mide), la lista sigue a su botón.
+    const cuadro = window.requestAnimationFrame(() => reposition());
+    return () => window.cancelAnimationFrame(cuadro);
   }, [open, reposition, children]);
 
   useEffect(() => {

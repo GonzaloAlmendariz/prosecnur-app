@@ -1568,15 +1568,6 @@ button.pulso-hz-sentido:hover {
   border-color: var(--pulso-warn-border);
 }
 
-/* Fuera del flujo desde el primer cuadro. El Popover del kit mide su botón
-   antes de fijar la lista; mientras tanto la lista caía dentro del marco del
-   módulo, la mesa se acortaba, el pie de la Decisión subía 130 px y la lista
-   quedaba colgada sobre los tratamientos, lejos de "Frecuentes" (medido a
-   1366x768). */
-.pulso-popover.pulso-hz-frecuentes {
-  position: fixed;
-}
-
 .pulso-hz-frecuentes-lista {
   display: flex;
   flex-direction: column;

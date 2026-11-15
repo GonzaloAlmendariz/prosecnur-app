@@ -4,7 +4,7 @@
 // inspector de la unidad seleccionada. Este archivo solo compone: las piezas, el modelo y la hoja viven
 // en `preguntas/`. Emparejar se hace arrastrando una suelta sobre otra o con "Emparejar con" del inspector.
 
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   DndContext,
@@ -71,13 +71,6 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
 
   const cargadas = mesa.preguntas !== null;
   useSeleccionVisible({ cargadas, filtro, consulta, unidades, secciones, seleccion, seleccionar });
-
-  // Elegir columna de texto y decidir cuál recibe los códigos usan diálogos propios que no se apilan sobre el
-  // lateral: al abrirlos, el lateral se cierra para que queden al frente y se puedan usar.
-  const dialogoPropio = Boolean(mesa.emparejando || mesa.relacion);
-  useEffect(() => {
-    if (dialogoPropio) setDetalleAbierto(false);
-  }, [dialogoPropio]);
 
   const cabecera = <CabeceraDePreguntas unidades={unidades} cargadas={mesa.preguntas !== null} baseActual={baseActual} />;
 

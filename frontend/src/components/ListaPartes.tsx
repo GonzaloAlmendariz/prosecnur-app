@@ -1,6 +1,6 @@
 // ListaPartes — la columna de partes de una pestaña (2026-10-15). Un solo panel con filas separadas por un filete:
-// las filas no son tarjetas y miden lo mismo (rótulo y detalle, una línea cada uno). La elegida lleva una barra de
-// acento de 3 px, relleno suave del acento del módulo y el rótulo en el acento, con `aria-current`.
+// las filas no son tarjetas y miden lo mismo (rótulo y detalle, una línea cada uno). La elegida lleva relleno suave
+// del acento del módulo y el rótulo en el acento, con `aria-current`; sin franja lateral (G9).
 //
 // Estado a la derecha con una sola gramática (neutro, aviso, listo, conteo); si una fila lo lleva, el slot se reserva
 // en todas. Grupos opcionales con encabezado en versalitas y, si se declaran plegables, con una fila que los abre.

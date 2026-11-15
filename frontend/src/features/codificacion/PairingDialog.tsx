@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { sinMarcadores } from "./sugerenciasModulo";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Link2, X } from "lucide-react";
 import { apiCodifColumnas, PreguntaAbierta } from "../../api/client";
+import { Dialog } from "../../components/Dialog";
+import { PulsoButton } from "../../components/PulsoButton";
+import { Link2 } from "../../vendor/lucide-react";
 
 export type PairingResult = {
   child_col: string;
@@ -41,6 +42,22 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
     return !candsCols.includes(preselectedChild);
   });
 
+  // El foco vuelve a quien abrió el diálogo ("Emparejar con" o "Cambiar texto"); se toma al montar.
+  const [retorno] = useState(() => ({
+    current: typeof document !== "undefined" && document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null,
+  }));
+  // Al abrir, el foco va al primer control con el que se elige, no a la X. En el cuadro siguiente, porque abierto
+  // desde el lateral el foco que se pide antes lo retiene el lateral.
+  const cuerpo = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const cuadro = requestAnimationFrame(() => {
+      cuerpo.current?.querySelector<HTMLInputElement>("input:checked, input")?.focus();
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
@@ -75,49 +92,33 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
     onConfirm(result);
   }
 
-  return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onCancel(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay
-          className="pulso-cv2-overlay"
-          style={{
-            position: "fixed", inset: 0, zIndex: 100,
-            background: "rgba(15, 23, 42, 0.5)",
-            backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)",
-          }}
-        />
-        <Dialog.Content
-          className="pulso-cv2-dialog"
-          aria-describedby="pairing-description"
-          style={{
-            position: "fixed",
-            left: "50%",
-            top: "50%",
-            translate: "-50% -50%",
-            zIndex: 101,
-            background: "white", borderRadius: 10, padding: 20,
-            width: 520, maxWidth: "calc(100vw - 32px)", maxHeight: "calc(100vh - 32px)",
-            overflowY: "auto", boxShadow: "var(--pulso-shadow-med)",
-          }}
-        >
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-          <Link2 size={16} color="var(--pulso-primary)" />
-          <Dialog.Title asChild>
-            <h2 style={{ margin: 0, fontSize: "var(--pulso-type-title-size)", fontWeight: 700 }}>
-              Emparejar pregunta
-            </h2>
-          </Dialog.Title>
-          <div style={{ flex: 1 }} />
-          <Dialog.Close asChild>
-            <button type="button" className="pulso-icon" aria-label="Cerrar">
-              <X size={14} />
-            </button>
-          </Dialog.Close>
-        </div>
-        <Dialog.Description id="pairing-description" style={{ fontSize: "var(--pulso-type-body-size)", color: "var(--pulso-text-soft)", marginBottom: 16 }}>
-          <code style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace", color: "var(--pulso-primary)" }}>{pregunta.parent}</code> {sinMarcadores(pregunta.parent_label)}
-        </Dialog.Description>
+  const esActualizar = Boolean(pregunta.pareja && typeof pregunta.pareja === "object" && "child_col" in pregunta.pareja);
 
+  // El Dialog del kit (A10): se apila sobre el lateral de la ventana angosta, con su cabecera, Escape y foco de
+  // vuelta, sin capa ni z-index propios.
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => { if (!open) onCancel(); }}
+      title="Emparejar pregunta"
+      subtitle={(
+        <>
+          <code style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace", color: "var(--pulso-primary)" }}>{pregunta.parent}</code> {sinMarcadores(pregunta.parent_label)}
+        </>
+      )}
+      icon={<Link2 size={18} />}
+      size="sm"
+      returnFocusTo={retorno}
+      footer={(
+        <>
+          <PulsoButton variant="secondary" onClick={onCancel}>Cancelar</PulsoButton>
+          <PulsoButton variant="primary" disabled={!childCol} onClick={onConfirmClick}>
+            {esActualizar ? "Actualizar" : "Confirmar emparejamiento"}
+          </PulsoButton>
+        </>
+      )}
+    >
+        <div ref={cuerpo}>
         {/* Paso 1: columna hija */}
         <div style={{ marginBottom: 16 }}>
           <div className="pulso-section-eyebrow" style={{ marginBottom: 6 }}>Columna del texto abierto</div>
@@ -125,7 +126,7 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
           {candidatosCols.length > 0 && !showAllCols && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {pregunta.candidatos_texto.slice(0, 5).map((c) => (
-                <label key={c.col} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", border: `1px solid ${childCol === c.col ? "var(--pulso-primary)" : "var(--pulso-border)"}`, borderRadius: 6, cursor: "pointer", background: childCol === c.col ? "var(--pulso-primary-soft)" : "white" }}>
+                <label key={c.col} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", border: `1px solid ${childCol === c.col ? "var(--pulso-primary)" : "var(--pulso-border)"}`, borderRadius: 6, cursor: "pointer", background: childCol === c.col ? "var(--pulso-primary-soft)" : "var(--pulso-surface)" }}>
                   <input
                     type="radio"
                     checked={childCol === c.col}
@@ -154,7 +155,6 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
                 onChange={(e) => setChildCol(e.target.value)}
                 placeholder="Nombre de la columna"
                 style={{ width: "100%", fontSize: "var(--pulso-type-body-size)", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace", padding: "6px 10px" }}
-                autoFocus
               />
               <datalist id="all-cols">
                 {columnas.map((c) => <option key={c} value={c} />)}
@@ -221,22 +221,8 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16 }}>
-          <Dialog.Close asChild>
-            <button type="button" className="pulso-cv2-pill">Cancelar</button>
-          </Dialog.Close>
-          <button
-            type="button"
-            className="pulso-primary pulso-cv2-pill pulso-cv2-pill--primary"
-            disabled={!childCol}
-            onClick={onConfirmClick}
-          >
-            {pregunta.pareja && typeof pregunta.pareja === "object" && "child_col" in pregunta.pareja ? "Actualizar" : "Confirmar emparejamiento"}
-          </button>
         </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Dialog>
   );
 }
 
@@ -248,7 +234,7 @@ function ModoOption({ value, current, onChange, title, description }: { value: "
         display: "flex", gap: 10, padding: 10,
         border: `1px solid ${active ? "var(--pulso-primary)" : "var(--pulso-border)"}`,
         borderRadius: 6,
-        background: active ? "var(--pulso-primary-soft)" : "white",
+        background: active ? "var(--pulso-primary-soft)" : "var(--pulso-surface)",
         cursor: "pointer",
         alignItems: "flex-start",
       }}
@@ -263,9 +249,9 @@ function ModoOption({ value, current, onChange, title, description }: { value: "
 }
 
 function ConfLabel({ conf }: { conf: number }) {
-  if (conf >= 1.0) return <span style={{ fontSize: "var(--pulso-type-micro-size)", fontWeight: 700, color: "var(--pulso-success-fg)", letterSpacing: 0.3, textTransform: "uppercase" }}>Coincidencia fuerte</span>;
-  if (conf >= 0.6) return <span style={{ fontSize: "var(--pulso-type-micro-size)", fontWeight: 700, color: "var(--pulso-warn-fg)", letterSpacing: 0.3, textTransform: "uppercase" }}>Prefijo</span>;
-  return <span style={{ fontSize: "var(--pulso-type-micro-size)", fontWeight: 600, color: "var(--pulso-status-empty)", letterSpacing: 0.3, textTransform: "uppercase" }}>Misma sección</span>;
+  if (conf >= 1.0) return <span style={{ fontSize: "var(--pulso-type-micro-size)", fontWeight: 700, color: "var(--pulso-success-fg)" }}>Coincidencia fuerte</span>;
+  if (conf >= 0.6) return <span style={{ fontSize: "var(--pulso-type-micro-size)", fontWeight: 700, color: "var(--pulso-warn-fg)" }}>Prefijo</span>;
+  return <span style={{ fontSize: "var(--pulso-type-micro-size)", fontWeight: 600, color: "var(--pulso-status-empty)" }}>Misma sección</span>;
 }
 
 function escapeRegex(s: string): string {

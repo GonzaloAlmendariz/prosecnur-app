@@ -1,28 +1,28 @@
 {
   "reglas-panel_alias-propia": {
-    "marcado": "3f509869a352653c15954d5892c6fdda3d5ae8759aacecef5a8ac8f7d3bf17dd",
+    "marcado": "ee9d90c3bcad0623d1577f4562e557fa165d63b89ef3eb24bb2cf3d31af778db",
     "pedidos": "ffe80ae6918c60993639c8e2ead7bc16de102cf5ce95c98d249f85ae13ffc888"
   },
   "reglas-panel_compara-pregunta": {
-    "marcado": "44132b9b38880e9d53796bf5f6feba736099529095fc39c250edc36e422c263b",
+    "marcado": "1ee91964c99cee66383d51ab51618e3fac2c275591a20ce7aaf677958a2453a4",
     "pedidos": "f2ae5530266715c33ff7d54111eb746b7fd4ba2bf6faefe647b820fa6c9c6e70",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_002 [base=default]\n{\"id\":\"RC_002\",\"activa\":false,\"nombre\":\"Sexo y servicio\",\"tipo\":\"coherencia_2v\",\"variables\":[\"sexo\",\"q7\"],\"params\":{\"op_x\":\"==\",\"valor_x\":\"1\",\"op_y\":\"!=\",\"valor_y_variable\":\"edad\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"${edad} >= \\\"18\\\"\",\"gate_conditions\":[{\"variable\":\"edad\",\"op\":\">=\",\"value\":\"18\"}]}"
     ]
   },
   "reglas-panel_condiciones-alguna": {
-    "marcado": "44132b9b38880e9d53796bf5f6feba736099529095fc39c250edc36e422c263b",
+    "marcado": "1ee91964c99cee66383d51ab51618e3fac2c275591a20ce7aaf677958a2453a4",
     "pedidos": "feeaa05d4ee606fe76309ee1fb87ede2819eebef7a462f4ceb77d9a1e07756e6",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_003 [base=default]\n{\"id\":\"RC_003\",\"activa\":true,\"nombre\":\"Edad o sexo fuera de lugar\",\"tipo\":\"condiciones\",\"variables\":[\"edad\",\"sexo\"],\"params\":{\"modo\":\"alguna\",\"condiciones\":[{\"variable\":\"edad\",\"op\":\"<\",\"valor\":18},{\"variable\":\"sexo\",\"op\":\"==\",\"valor\":\"1\"}]},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}"
     ]
   },
   "reglas-panel_descartar-cambios": {
-    "marcado": "44132b9b38880e9d53796bf5f6feba736099529095fc39c250edc36e422c263b",
+    "marcado": "1ee91964c99cee66383d51ab51618e3fac2c275591a20ce7aaf677958a2453a4",
     "pedidos": "ffd2f6914b50381fda507b47b1b73ea6d4a7dfd914e1081a531d2692949b49a2"
   },
   "reglas-panel_guardar-y-auditar": {
-    "marcado": "64415f753a1ca1520b259421a7f9ce692ce115d361f52fc7dd3583380daffa98",
+    "marcado": "10a9d09b4f69d5335bc9ee53c3cb586f501b629eaf7ce5fbc20cc06ac659bc03",
     "pedidos": "653c50c66ba75deae62c0e44184c614f9df0147ad9044e4229a6236b73b5cae1",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_001 [base=default]\n{\"id\":\"RC_001\",\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}",
@@ -30,11 +30,11 @@
     ]
   },
   "reglas-panel_por-direccion": {
-    "marcado": "3febde5c22c5c0e56556de1f8d41584acce2f30a5ae018b5e576d72e5683c50a",
+    "marcado": "7c5edac7d826cce995880f16942798ddc0b1bbba5e83d8fd58903bb517fe7ec9",
     "pedidos": "5d68e82aadfcf058e91c5ddc5c7f9c2e8179b2a7f39cff465ad7cc8d933be7cb"
   },
   "reglas-panel_probar": {
-    "marcado": "7030fb7f1c6b7ef7a6ffc8d0ebc4e8dcf81c6e95e2c966300e6318ea043fbd1c",
+    "marcado": "d60fecebf0e16ca9fdb72172d1965d0d01fb49344be58532d74f114424943b9b",
     "pedidos": "73c1fd25e2d5ff7650fab1b56f6aaf79af25e839fc18a007e5a57bd38cd56072",
     "guardado": [
       "POST /api/validacion/v2/reglas_custom/probar [base=default]\n{\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}",
@@ -42,25 +42,25 @@
     ]
   },
   "reglas-panel_sin-datos": {
-    "marcado": "ea6a323174500373283d7a1518fc7d13201200d77de72f7f06afd34e4cf50cc2",
+    "marcado": "09b6d0ff13f23b5b7d726f66e4d40da10a698c9001ae2bf71e4c5911365768be",
     "pedidos": "71b30e4bb534da40b32482bb41fbfd2267ff17ab84766699aad9d439f55f6655",
     "guardado": [
       "POST /api/validacion/v2/reglas_custom/probar [base=default]\n{\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}"
     ]
   },
   "reglas-panel_sin-evaluar": {
-    "marcado": "f71015475a0afbc61949275adf656bc1c0b0c95b8e8192ee014cd400c38a4ea3",
+    "marcado": "c1a051503e6bed3bcb6a6a23b9ee8a3c1228d8a6bba720d918bfb9f7530b38c7",
     "pedidos": "d029b2ab1edf29ae99ca9e4ff3837b463f508e59c7276d81aea04641e559efc1"
   },
   "reglas-panel_sin-respuestas": {
-    "marcado": "ea6a323174500373283d7a1518fc7d13201200d77de72f7f06afd34e4cf50cc2",
+    "marcado": "09b6d0ff13f23b5b7d726f66e4d40da10a698c9001ae2bf71e4c5911365768be",
     "pedidos": "71b30e4bb534da40b32482bb41fbfd2267ff17ab84766699aad9d439f55f6655",
     "guardado": [
       "POST /api/validacion/v2/reglas_custom/probar [base=default]\n{\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}"
     ]
   },
   "reglas-panel_usar-sugerida": {
-    "marcado": "44132b9b38880e9d53796bf5f6feba736099529095fc39c250edc36e422c263b",
+    "marcado": "1ee91964c99cee66383d51ab51618e3fac2c275591a20ce7aaf677958a2453a4",
     "pedidos": "e60d35dc9a0660045669475bed48fd7cf9ab600bc985ac032eb52df066cadef8",
     "guardado": [
       "POST /api/validacion/v2/reglas_custom [base=default]\n{\"activa\":true,\"nombre\":\"Duplicados por documento\",\"tipo\":\"duplicados\",\"variables\":[\"dni\"],\"params\":{\"missing_key_policy\":\"ignore_missing\"},\"mensaje\":\"Documento repetido\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"exclude_cases\",\"recommended_scope\":\"selected\",\"gate_expr\":\"\",\"gate_conditions\":[],\"origen\":\"sembrado\",\"semilla\":{\"origen\":\"procedencia\",\"porque\":\"La columna dni identifica a cada persona y tiene 3 repetidos.\",\"n_casos_afectados\":3}}"

@@ -40,17 +40,21 @@ a:where(.pulso-button) > svg {
   box-shadow: none;
 }
 
-.pulso-button:hover:not(:disabled) {
+.pulso-button:hover:not(:disabled, [aria-disabled="true"]) {
   box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pulso-button:hover:not(:active):not(:disabled) {
+  .pulso-button:hover:not(:active):not(:disabled, [aria-disabled="true"]) {
     transform: none;
   }
 }
 
-.pulso-button:is(.pulso-button--primary, .pulso-button--secondary):is(:disabled, [aria-disabled="true"]) {
+/* aria-disabled deja el botón enfocable (para que su motivo se lea) y por eso `:hover` sigue aplicando: la regla de
+   hover del primario en theme.css tiene la misma especificidad que la de arriba y carga después, así que el primario
+   se encendía al pasar el puntero (A10, Validación > Cierre). La variante con `:hover`/`:active` la supera. */
+.pulso-button:is(.pulso-button--primary, .pulso-button--secondary):is(:disabled, [aria-disabled="true"]),
+.pulso-button:is(.pulso-button--primary, .pulso-button--secondary)[aria-disabled="true"]:is(:hover, :active) {
   opacity: 1;
   border-color: var(--pulso-border);
   background: var(--pulso-surface-3);
@@ -70,7 +74,7 @@ a:where(.pulso-button) > svg {
   box-shadow: none;
 }
 
-.pulso-button.pulso-button--danger:hover:not(:disabled) {
+.pulso-button.pulso-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--pulso-danger-solid);
   background: color-mix(in srgb, var(--pulso-danger-solid) 8%, var(--pulso-surface));
   color: var(--pulso-danger-solid);
@@ -83,7 +87,7 @@ a:where(.pulso-button) > svg {
   box-shadow: none;
 }
 
-.pulso-button.pulso-button--danger.pulso-button--danger-confirm:hover:not(:disabled) {
+.pulso-button.pulso-button--danger.pulso-button--danger-confirm:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--pulso-danger-solid) 84%, var(--pulso-text));
   background: color-mix(in srgb, var(--pulso-danger-solid) 84%, var(--pulso-text));
   color: var(--pulso-surface);
@@ -116,14 +120,14 @@ a:where(.pulso-button) > svg {
     transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
-.pulso-button.pulso-button--icon:hover:not(:disabled) {
+.pulso-button.pulso-button--icon:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--pulso-border-strong);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   box-shadow: none;
 }
 
-.pulso-button.pulso-button--icon[data-intent="remove"]:hover:not(:disabled) {
+.pulso-button.pulso-button--icon[data-intent="remove"]:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--pulso-danger-border);
   background: var(--pulso-danger-bg);
   color: var(--pulso-danger-fg);
@@ -160,7 +164,7 @@ a:where(.pulso-button) > svg {
   box-shadow: none;
 }
 
-.pulso-button.pulso-button--link:hover:not(:disabled) {
+.pulso-button.pulso-button--link:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--pulso-button-accent-border);
   background: var(--pulso-button-accent-soft);
   color: var(--pulso-button-accent-strong);
@@ -200,7 +204,7 @@ p .pulso-button.pulso-button--link {
   border: 0;
 }
 
-p .pulso-button.pulso-button--link:hover:not(:disabled) {
+p .pulso-button.pulso-button--link:hover:not(:disabled, [aria-disabled="true"]) {
   background: transparent;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -212,7 +216,7 @@ p .pulso-button.pulso-button--link:hover:not(:disabled) {
   transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.pulso-button.pulso-button--nav:hover:not(:disabled) .pulso-button-nav-arrow {
+.pulso-button.pulso-button--nav:hover:not(:disabled, [aria-disabled="true"]) .pulso-button-nav-arrow {
   transform: translateX(2px);
 }
 
@@ -223,7 +227,7 @@ p .pulso-button.pulso-button--link:hover:not(:disabled) {
   }
 
   .pulso-button.pulso-button--icon:active:not(:disabled),
-  .pulso-button.pulso-button--nav:hover:not(:disabled) .pulso-button-nav-arrow {
+  .pulso-button.pulso-button--nav:hover:not(:disabled, [aria-disabled="true"]) .pulso-button-nav-arrow {
     transform: none;
   }
 }

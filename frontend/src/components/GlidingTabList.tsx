@@ -25,16 +25,31 @@ export type GlidingIndicatorGeometry = {
 
 type RectLike = Pick<DOMRect, "left" | "top" | "width" | "height">;
 
+type RootMetrics = Pick<HTMLElement, "scrollLeft" | "scrollTop" | "clientLeft" | "clientTop">
+  & Partial<Pick<HTMLElement, "offsetWidth" | "offsetHeight">>;
+
+/** Escala visual de un eje: rect transformado sobre tamaño de layout; 1 si no se puede saber. */
+function escalaDeEje(medido: number, layout: number | undefined): number {
+  if (!layout || layout <= 0 || !(medido > 0)) return 1;
+  const escala = medido / layout;
+  return Math.abs(escala - 1) < 0.001 ? 1 : escala;
+}
+
 export function computeGlidingIndicatorGeometry(
   rootRect: RectLike,
   itemRect: RectLike,
-  rootMetrics: Pick<HTMLElement, "scrollLeft" | "scrollTop" | "clientLeft" | "clientTop">,
+  rootMetrics: RootMetrics,
 ): GlidingIndicatorGeometry {
+  // Los rects llegan transformados: medidos mientras el chrome entra con un `scale(0.98)`, la píldora quedaba un 2 %
+  // corta y corrida hacia el inicio, y como un transform no dispara el ResizeObserver nadie la volvía a medir (G9: a
+  // 1024 la de "Gráficos" tapaba el final de "Analítica"). Se lleva todo a píxeles de layout del rail.
+  const sx = escalaDeEje(rootRect.width, rootMetrics.offsetWidth);
+  const sy = escalaDeEje(rootRect.height, rootMetrics.offsetHeight);
   return {
-    x: itemRect.left - rootRect.left + rootMetrics.scrollLeft - rootMetrics.clientLeft,
-    y: itemRect.top - rootRect.top + rootMetrics.scrollTop - rootMetrics.clientTop,
-    width: itemRect.width,
-    height: itemRect.height,
+    x: (itemRect.left - rootRect.left) / sx + rootMetrics.scrollLeft - rootMetrics.clientLeft,
+    y: (itemRect.top - rootRect.top) / sy + rootMetrics.scrollTop - rootMetrics.clientTop,
+    width: itemRect.width / sx,
+    height: itemRect.height / sy,
   };
 }
 
@@ -297,6 +312,9 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         if (!resizeObserver) return;
         resizeObserver.disconnect();
         resizeObserver.observe(root);
+        // También el contenedor: cuando se acorta (1024) los ítems se recolocan sin cambiar su propio tamaño, y un
+        // rail de ancho fijo o centrado tampoco cambia el suyo.
+        if (root.parentElement) resizeObserver.observe(root.parentElement);
         try {
           root.querySelectorAll<HTMLElement>(itemSelector).forEach((item) => resizeObserver.observe(item));
         } catch {

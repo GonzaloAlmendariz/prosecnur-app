@@ -66,7 +66,7 @@ describe("MesaDePestana y PanelDeMesa", () => {
     expect(marco?.lastElementChild?.classList.contains("pulso-mesa-pestana")).toBe(true);
   });
 
-  test("cada contenedor: tesela, título, conteo y un cuerpo que es región con nombre, enfocable y dueño del vacío", () => {
+  test("cada contenedor: tesela, título, conteo y un cuerpo que es región con nombre y dueño del vacío", () => {
     mesa(3);
     const cola = contenedor.querySelector(".pulso-panel-de-mesa--cola");
     expect(cola?.querySelector(".pulso-panel-de-mesa-tesela svg")).not.toBeNull();
@@ -75,7 +75,8 @@ describe("MesaDePestana y PanelDeMesa", () => {
     const cuerpo = cola?.querySelector(".pulso-panel-de-mesa-cuerpo");
     expect(cuerpo?.getAttribute("role")).toBe("region");
     expect(cuerpo?.getAttribute("aria-label")).toBe("Cola");
-    expect(cuerpo?.getAttribute("tabindex")).toBe("0");
+    // Sin desborde no es parada de tabulador (A10); cuándo lo es, en PanelDeMesa.test.tsx.
+    expect(cuerpo?.hasAttribute("tabindex")).toBe(false);
     expect(cuerpo?.getAttribute("data-qa-geometry-capacity")).toBe("owned");
   });
 

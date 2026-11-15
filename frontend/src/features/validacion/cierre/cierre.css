@@ -359,14 +359,6 @@ button.pulso-ci-nombre:focus-visible {
   overflow: visible;
 }
 
-/* "Cerrar la base" con motivo sigue enfocable (aria-disabled): al pasar el
-   puntero conserva el aspecto deshabilitado del kit y no el del primario. */
-.pulso-ci-cerrar.pulso-button[aria-disabled="true"]:hover {
-  border-color: var(--pulso-border);
-  background: var(--pulso-surface-3);
-  color: var(--pulso-text-faint);
-}
-
 /* Lo que comparten los archivos sin generar, dicho una vez sobre la lista. */
 .pulso-ci-archivos-comun {
   margin: 0;
