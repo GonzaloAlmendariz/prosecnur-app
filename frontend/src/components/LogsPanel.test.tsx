@@ -48,3 +48,12 @@ describe("panel", () => {
     expect(dialogo?.textContent).toContain("Registro de la sesión");
   });
 });
+
+describe("filtros del registro (M15)", () => {
+  test("cada nivel tiene un rótulo en castellano, sin depender de mayúsculas forzadas", async () => {
+    const { ROTULO_FILTRO } = await import("./LogsPanel");
+    expect(ROTULO_FILTRO).toEqual({
+      all: "Todos", error: "Errores", warn: "Avisos", info: "Información", log: "Registro", debug: "Depuración",
+    });
+  });
+});

@@ -270,11 +270,24 @@
   cursor: pointer;
 }
 
+/* El nombre elegido se lee entero (X12): si no cabe en una línea, el
+   disparador crece a dos en vez de cortarlo con elipsis. Con una línea la
+   altura es la de la familia 28/36 (min-height); solo un tercer renglón se
+   recoge, y el title del disparador trae el nombre completo. */
+.pulso-select-trigger {
+  height: auto;
+  padding-block: 3px;
+}
+
 .pulso-select-trigger > span:first-child {
+  display: -webkit-box;
   overflow: hidden;
   min-width: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .pulso-select-trigger[data-placeholder] > span:first-child {

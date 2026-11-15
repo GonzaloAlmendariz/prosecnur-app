@@ -178,9 +178,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         style={{
           padding: "8px 14px",
           fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: 0.5,
-          textTransform: "uppercase",
+          fontWeight: 700,
           color: "#474f5b",
           background: "#f8faff",
           borderBottom: "1px solid #d8e0ef",

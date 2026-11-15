@@ -253,8 +253,7 @@ export function SectionEyebrow({
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <span
         style={{
-          fontSize: 10, fontWeight: 700,
-          textTransform: "uppercase", letterSpacing: 0.5,
+          fontSize: 11, fontWeight: 600,
           color: "var(--pulso-text-soft)",
         }}
       >

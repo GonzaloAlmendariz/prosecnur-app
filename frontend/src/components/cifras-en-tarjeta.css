@@ -22,8 +22,6 @@
 .pulso-cifra-tarjeta dt {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 .pulso-cifra-tarjeta dd {

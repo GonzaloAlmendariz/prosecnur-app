@@ -101,10 +101,8 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  letter-spacing: 0.04em;
   line-height: 1.45;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

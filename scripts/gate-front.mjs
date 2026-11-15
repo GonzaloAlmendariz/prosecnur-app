@@ -48,6 +48,7 @@ const TRANSVERSALES = [
   "src/components/estadosDelKit.contract.test.ts", // un vacío o un error dibujado a mano
   "src/components/indicadorDelKit.contract.test.ts", // un segmentado que empata con el indicador del kit
   "src/components/puntoMedioDelKit.contract.test.ts", // un «·» que el kit, lib/ o app/ pintan en todos los módulos
+  "src/components/sinVersalitas.contract.test.ts",  // mayúsculas o versalitas forzadas en el kit (M15)
   // En subcarpetas o con el helper `test/contractSourceScan`, y por eso fuera del barrido viejo de
   // gateFrontTransversales (2026-11-04): `lectoresDeDireccion` se rompió sin que un gate lo viera.
   "src/lib/navegacion/lectoresDeDireccion.contract.test.ts", // alguien nuevo lee la dirección a mano

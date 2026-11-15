@@ -79,6 +79,9 @@ export function PulsoSelect({
   const [accent, setAccent] = useState<CSSProperties>({});
   const isInvalid = invalid || Boolean(field?.invalid);
   const selected = options.find((option) => option.value === value);
+  const nombreElegido = selected
+    ? (selected.textValue ?? (typeof selected.label === "string" ? selected.label : undefined))
+    : undefined;
 
   function handleOpenChange(open: boolean) {
     if (!open || !triggerRef.current || typeof window === "undefined") return;
@@ -100,6 +103,7 @@ export function PulsoSelect({
         aria-label={ariaLabel}
         aria-describedby={joinDescribedBy(field?.describedBy, describedBy)}
         aria-invalid={isInvalid ? true : undefined}
+        title={nombreElegido || undefined}
         className={[
           "pulso-select-trigger",
           size === "sm" ? "pulso-select-trigger--sm" : null,

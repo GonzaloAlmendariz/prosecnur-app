@@ -23,13 +23,6 @@
   min-width: 0;
 }
 
-/* Las cifras del kit llevan el rótulo en versalitas; en Monitoreo territorial
- * los rótulos van en castellano normal (M12). */
-.mon-cnx .pulso-cifra-tarjeta dt {
-  letter-spacing: normal;
-  text-transform: none;
-}
-
 /* —— Cabecera de la fuente —— */
 .mon-con-fuente.es-activa {
   border-color: var(--pulso-module-monitoring-border);

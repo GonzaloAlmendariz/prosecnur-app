@@ -134,6 +134,16 @@ function LogRow({ entry }: { entry: LogEntry }) {
   );
 }
 
+/** Rótulo de cada filtro; el nivel crudo queda en la línea del registro. */
+export const ROTULO_FILTRO: Record<LogLevel | "all", string> = {
+  all: "Todos",
+  error: "Errores",
+  warn: "Avisos",
+  info: "Información",
+  log: "Registro",
+  debug: "Depuración",
+};
+
 function FilterChips({
   current,
   onPick,
@@ -162,7 +172,7 @@ function FilterChips({
             aria-pressed={current === l}
             onClick={() => onPick(l)}
           >
-            {l} {n}
+            {ROTULO_FILTRO[l]} {n}
           </button>
         );
       })}

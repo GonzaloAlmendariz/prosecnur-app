@@ -97,9 +97,8 @@
   border-radius: var(--pulso-radius-chip);
   background: color-mix(in srgb, var(--pulso-inspector-accent) 14%, var(--pulso-surface));
   color: var(--pulso-inspector-accent);
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Una columna, no dos.
@@ -120,9 +119,8 @@
   align-items: center;
   gap: var(--pulso-space-1);
   color: var(--pulso-text-soft);
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Si aun así no cabe, envuelve a dos líneas en vez de recortar. Los nombres de

@@ -18,9 +18,7 @@
   gap: 7px;
   color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 72%, var(--pulso-text));
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-carga-modulo-ceja::before {
   content: "";

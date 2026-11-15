@@ -13,10 +13,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -52,7 +50,6 @@
 
 .pulso-logs-nivel {
   font-weight: var(--pulso-weight-bold);
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 

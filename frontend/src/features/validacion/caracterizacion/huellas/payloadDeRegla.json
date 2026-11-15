@@ -1,78 +1,78 @@
 {
   "regla_coherencia-2v": {
-    "marcado": "b5132e5ce9ba17b1f5a8bf08e5e9cac3e84857fbfc56d08198bee7ccc3ea1bca",
+    "marcado": "f1da7725c75dea5ca7baeaadfe39221b3e1c2b53d48aac1791581a650b00ed8c",
     "guardado": [
       "{\n  \"id\": \"RC_108\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"coherencia_2v\",\n  \"variables\": [\n    \"sexo\",\n    \"edad\"\n  ],\n  \"params\": {\n    \"op_x\": \"==\",\n    \"valor_x\": \"1\",\n    \"op_y\": \"not_in\",\n    \"valor_y\": [\n      \"4\",\n      \"5\"\n    ]\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"advertencia\",\n  \"hallazgo_kind\": \"caso_validar\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"selected(${q7}, \\\"1\\\") or selected(${q7}, \\\"2\\\")\",\n  \"gate_conditions\": [\n    {\n      \"variable\": \"q7\",\n      \"op\": \"contains_any\",\n      \"value\": [\n        \"1\",\n        \"2\"\n      ]\n    }\n  ]\n}"
     ]
   },
   "regla_duplicados": {
-    "marcado": "0eef9cc648f6a3c7780e0b71a96aeda5dbded34ca4ad459b2189abbd6f4c0c88",
+    "marcado": "933d88220878efd9fb5975d81e89967b00d4e6a15ce1d4b3b2baa89f7a4f24cc",
     "guardado": [
       "{\n  \"id\": \"RC_106\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"duplicados\",\n  \"variables\": [\n    \"sexo\",\n    \"edad\"\n  ],\n  \"params\": {\n    \"missing_key_policy\": \"ignore_missing\"\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"exclude_cases\",\n  \"recommended_scope\": \"selected\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_fuera-catalogo": {
-    "marcado": "cf7a77d9e7e8c1fa0b05380fbf35f5f5c93334af76f73650c3eb83db89c4ff08",
+    "marcado": "b0d72ad0bfbe5320c92dd216de4f118e3b569f5cc0c37095a23352c562bc14d7",
     "guardado": [
       "{\n  \"id\": \"RC_107\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"fuera_catalogo\",\n  \"variables\": [\n    \"sexo\"\n  ],\n  \"params\": {\n    \"valores\": [\n      \"1\",\n      \"2\"\n    ]\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_inactiva-sin-nombre": {
-    "marcado": "b3833ad5e8f6784be25509e28ee8141d5beea077e6ce6f7102d9a27a8a7a69b3",
+    "marcado": "758195d57f0c7c20b6f5c6ff0c4d2a5c59793798c6bc9170928ee05949dca12b",
     "guardado": [
       "{\n  \"id\": \"RC_113\",\n  \"activa\": false,\n  \"nombre\": \"Valor fuera de rango: edad\",\n  \"tipo\": \"rango_num\",\n  \"variables\": [\n    \"edad\"\n  ],\n  \"params\": {\n    \"min\": \"16\",\n    \"max\": \"25\"\n  },\n  \"mensaje\": \"Valor fuera de rango: edad\",\n  \"severidad\": \"info\",\n  \"hallazgo_kind\": \"caso_validar\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_no-nulo": {
-    "marcado": "561985dc6d509f5c6667cc41bd308b610376b81861fec1bfbda491c60acae1f9",
+    "marcado": "a59f90d27109c16c7139ab54b152ef89079cb304c7c92a727ea13231d85547ce",
     "guardado": [
       "{\n  \"id\": \"RC_101\",\n  \"activa\": true,\n  \"nombre\": \"Respuesta obligatoria: edad\",\n  \"tipo\": \"no_nulo\",\n  \"variables\": [\n    \"edad\"\n  ],\n  \"params\": {},\n  \"mensaje\": \"Respuesta obligatoria: edad\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"set_value\",\n  \"recommended_scope\": \"selected\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_outliers-iqr": {
-    "marcado": "a3cf4eedacd8dd4003c328f49bf53674508e2c010e78b50eba63969bf7ac56cd",
+    "marcado": "9763f6a48ee760220c34d9315dc81ad62b580348e343c8a1ae7a600417fb93b0",
     "guardado": [
       "{\n  \"id\": \"RC_104\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"outliers_iqr\",\n  \"variables\": [\n    \"edad\"\n  ],\n  \"params\": {\n    \"k\": 1.5\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_outliers-z": {
-    "marcado": "08bb73ab60ce101697d472e5d1b7094e19895f8e82f69315a762761756131c04",
+    "marcado": "fc7eeab4543cad49a9fe2dabd2bb9fddbb88c4cac2148bf29f8806ee88a86cac",
     "guardado": [
       "{\n  \"id\": \"RC_105\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"outliers_z\",\n  \"variables\": [\n    \"edad\"\n  ],\n  \"params\": {\n    \"k\": \"3\"\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_rango-fecha": {
-    "marcado": "4b2e2d670f10e5c3c0183e9eb6908d26a60743127e0acefe30ecd063bcc73e19",
+    "marcado": "1d4eed4c29026566663b5c301660e80a6107749e783df453ed76a527a7f46c93",
     "guardado": [
       "{\n  \"id\": \"RC_103\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"rango_fecha\",\n  \"variables\": [\n    \"fecha\"\n  ],\n  \"params\": {\n    \"min\": \"2026-01-05\",\n    \"max\": \"2026-03-31\",\n    \"timezone\": \"America/Lima\"\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_rango-num": {
-    "marcado": "2e685c75ce74886275e747141c00080efcca7e8a1dec86f87dc8ea9c0f02e847",
+    "marcado": "dd31ed2cde58dbc7379363f941ca5daef9c3b629316a3e8c63c77ff09e447b5c",
     "guardado": [
       "{\n  \"id\": \"RC_102\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"rango_num\",\n  \"variables\": [\n    \"edad\"\n  ],\n  \"params\": {\n    \"min\": \"16\",\n    \"max\": \"25\"\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_sm-cantidad": {
-    "marcado": "19fb275cb99279ff037a688d980c17b63a2a94f1793e9d4e5aa8200f084d4d60",
+    "marcado": "31bb7c1a631321ea17e0fd207b5f7dd0c7944d1901c351ea572b852719d3689b",
     "guardado": [
       "{\n  \"id\": \"RC_111\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"select_multiple_cardinality\",\n  \"variables\": [\n    \"q7\"\n  ],\n  \"params\": {\n    \"min\": 1,\n    \"max\": 3\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_sm-exclusiva": {
-    "marcado": "daaf4cbadad29cdcda98524148a8db4342b08556358db6f71ad58bef65b7aee7",
+    "marcado": "4dc7c2a83c7f4eee0b8954d2990e8dd4b625c1170ca3efd7e86e8ff9263a7476",
     "guardado": [
       "{\n  \"id\": \"RC_110\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"select_multiple_exclusive\",\n  \"variables\": [\n    \"q7\"\n  ],\n  \"params\": {\n    \"exclusive_codes\": [\n      \"9\",\n      \"8\"\n    ]\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_sm-jerarquia": {
-    "marcado": "48854553a24e6e64583e8f50c0e422f1ea9e5cbce92abc7af6d773661c7e4ad2",
+    "marcado": "49972a0d5cab40d0ba50ef3e0dcf6c399c94c1924359d00013ce8ef71e752deb",
     "guardado": [
       "{\n  \"id\": \"RC_109\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"select_multiple_hierarchy\",\n  \"variables\": [\n    \"q7\"\n  ],\n  \"params\": {\n    \"hierarchy_rows\": [\n      {\n        \"trigger\": \"3\",\n        \"required\": [\n          \"1\",\n          \"2\",\n          \"3\"\n        ]\n      }\n    ],\n    \"hierarchy_map\": {\n      \"3\": [\n        \"1\",\n        \"2\"\n      ]\n    }\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"complete_select_multiple_hierarchy\",\n  \"recommended_scope\": \"all\",\n  \"gate_expr\": \"\",\n  \"gate_conditions\": []\n}"
     ]
   },
   "regla_sm-seleccion": {
-    "marcado": "41bba4eb8fe59a0c6bd89cc0aa79ab56d2b7f1412792586a8b10de06e55ed8d3",
+    "marcado": "567581e62633b967e4bf0318579e4c36744c96c13510a50859ad3ed4c5cdf0e8",
     "guardado": [
       "{\n  \"id\": \"RC_112\",\n  \"activa\": true,\n  \"nombre\": \"Edad entre 16 y 25\",\n  \"tipo\": \"select_multiple_selection\",\n  \"variables\": [\n    \"q7\"\n  ],\n  \"params\": {\n    \"op\": \"contains_all\",\n    \"codes\": [\n      \"1\",\n      \"2\"\n    ]\n  },\n  \"mensaje\": \"Edad fuera del rango del estudio\",\n  \"severidad\": \"error\",\n  \"hallazgo_kind\": \"inconsistencia_usuario\",\n  \"planned_action_type\": \"ignore_rule\",\n  \"recommended_scope\": \"single\",\n  \"gate_expr\": \"${edad} >= \\\"18\\\" and in(${sexo}, \\\"1\\\")\",\n  \"gate_conditions\": [\n    {\n      \"variable\": \"edad\",\n      \"op\": \">=\",\n      \"value\": \"18\"\n    },\n    {\n      \"variable\": \"sexo\",\n      \"op\": \"in\",\n      \"value\": [\n        \"1\"\n      ]\n    }\n  ]\n}"
     ]

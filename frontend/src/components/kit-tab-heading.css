@@ -61,11 +61,9 @@
 
 .pulso-tab-heading[data-variante="seccion"] .pulso-tab-heading-eyebrow {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .pulso-tab-heading[data-variante="seccion"] .pulso-tab-heading-title h2 {

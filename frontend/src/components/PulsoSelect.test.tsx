@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PulsoField } from "./PulsoField";
@@ -49,5 +51,26 @@ describe("PulsoSelect", () => {
       "--module-accent-soft": "rgba(21, 94, 99, 0.12)",
     });
     expect(MODULE_ACCENT_VARS).toEqual(["--module-accent", "--module-accent-soft", "--module-accent-border"]);
+  });
+
+  it("X12: un nombre largo se lee entero: el disparador parte en dos líneas y su title trae el nombre", () => {
+    const largo = "Base RMS 2026 para procesamiento";
+    const html = renderToStaticMarkup(
+      <PulsoSelect value="rms" onValueChange={() => {}} options={[{ value: "rms", label: largo }]} ariaLabel="Base" size="sm" />,
+    );
+    expect(html).toContain(`title="${largo}"`);
+    const css = fs.readFileSync(path.join(__dirname, "kit-inputs.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const valor = [...css.matchAll(/\.pulso-select-trigger > span:first-child \{([^}]*)\}/g)].map((m) => m[1]).join("");
+    expect(valor).toContain("white-space: normal;");
+    expect(valor).toContain("-webkit-line-clamp: 2;");
+    expect(valor).not.toMatch(/white-space:\s*nowrap|text-overflow:\s*ellipsis/);
+    expect(css).toMatch(/\.pulso-select-trigger \{\s*height: auto;/);
+  });
+
+  it("X12: sin rótulo de texto no inventa un title", () => {
+    const html = renderToStaticMarkup(
+      <PulsoSelect value="a" onValueChange={() => {}} options={[{ value: "a", label: <b>A</b> }]} ariaLabel="X" />,
+    );
+    expect(html).not.toContain("title=");
   });
 });

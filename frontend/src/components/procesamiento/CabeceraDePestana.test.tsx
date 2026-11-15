@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import fs from "node:fs";
+import path from "node:path";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -113,5 +115,16 @@ describe("cuántas cifras quedan sueltas", () => {
       { clave: "c", valor: "3", rotulo: "c" },
     ];
     expect(repartirCifras(desordenadas, "normal").visibles.map((c) => c.clave)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("select entre las acciones de la cabecera (X12)", () => {
+  test("mide lo que pide el nombre con un tope que sigue al ancho de la cabecera, sin tope fijo del feature", () => {
+    const css = fs.readFileSync(path.join(__dirname, "mesa-procesamiento.css"), "utf8");
+    const regla = css.match(/\.pulso-cabecera-pestana \.pulso-cabecera-pestana-acciones \.pulso-select-trigger \{([^}]*)\}/)?.[1] ?? "";
+    expect(regla).toContain("inline-size: auto;");
+    expect(regla).toMatch(/max-inline-size: clamp\(11rem, 24cqi, 20rem\);/);
+    const carga = fs.readFileSync(path.join(__dirname, "../../features/carga/pestanas/revision/marcoDeMesa.css"), "utf8");
+    expect(carga).not.toMatch(/pulso-select-trigger\s*\{[^}]*max-inline-size:\s*1[14]rem/);
   });
 });
