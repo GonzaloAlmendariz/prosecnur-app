@@ -115,7 +115,7 @@ export function TarjetaLogo({
           onClick={() => entrada.current?.click()}
         >
           <ImagePlus size={14} aria-hidden="true" />
-          {subiendo ? "Subiendo…" : propio ? "Reemplazar PNG" : "Subir PNG"}
+          {subiendo ? "Subiendo" : propio ? "Reemplazar PNG" : "Subir PNG"}
         </PulsoButton>
         {propio ? (
           <PulsoButton variant="ghost" size="sm" onClick={onQuitar} aria-label={`Volver al logo por defecto en ${titulo.toLowerCase()}`}>

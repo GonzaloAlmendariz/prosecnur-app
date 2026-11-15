@@ -40,6 +40,11 @@ export function coloresPendientes(
   return out;
 }
 
+/** Láminas distintas con colores pendientes: una lámina con dos gráficos pendientes cuenta una vez. */
+export function laminasConColoresPendientes(pendientes: readonly Pick<ColorPendiente, "slideId">[]): number {
+  return new Set(pendientes.map((p) => p.slideId)).size;
+}
+
 /** Completa, en cada paleta pendiente, sólo los colores que faltan, con la primera combinación de la marca. */
 export function conColoresCompletados(pendientes: readonly ColorPendiente[], listas: readonly ListaRespuestas[], paletas: MapaPaletas): MapaPaletas {
   const filas = new Map(pendientes.map((p) => [p.fila.id, p.fila]));

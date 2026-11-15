@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
-import { coloresPendientes, conColoresCompletados } from "./coloresPendientes";
+import { coloresPendientes, conColoresCompletados, laminasConColoresPendientes } from "./coloresPendientes";
 import { gruposDeRespuestas, type ListaRespuestas } from "./modeloColoresRespuestas";
 import { filasDePaletas } from "./modeloPaletasConNombre";
 
@@ -27,5 +27,20 @@ describe("P8: exportar con colores pendientes", () => {
     const completas = conColoresCompletados(p, listas, paletas);
     expect(completas.lst_p10).toEqual({ "Sí": "#081F5C", No: "#9DC3E6" });
     expect(coloresPendientes(slides, filasCon(completas), null, "active")).toEqual([]);
+  });
+});
+
+// G7 (hallazgo 12): Identidad dice cuántas LÁMINAS quedan sin colores, la misma cifra que el filtro del Informe; una
+// lámina con dos gráficos pendientes cuenta una vez.
+describe("láminas con colores pendientes", () => {
+  it("cuenta láminas distintas, no gráficos", () => {
+    const fila = filasCon({})[0];
+    const p = [
+      { slideId: "a", numero: 1, slot: "grafico", pregunta: "p9", fila },
+      { slideId: "a", numero: 1, slot: "grafico_2", pregunta: "p10", fila },
+      { slideId: "c", numero: 3, slot: "grafico", pregunta: "p5", fila },
+    ];
+    expect(laminasConColoresPendientes(p)).toBe(2);
+    expect(laminasConColoresPendientes([])).toBe(0);
   });
 });

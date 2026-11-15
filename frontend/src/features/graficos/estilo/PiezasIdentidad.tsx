@@ -1,5 +1,5 @@
 // Columna de piezas de Identidad (ID2 del rediseño, 2026-10-14): cada pieza con lo que tiene ahora y su estado, y
-// debajo «A qué salida llega» (PPT / Word). Es la navegación de la pestaña sobre el `foco` de la dirección, con la
+// debajo las salidas por pieza (PPT y Word). Es la navegación de la pestaña sobre el `foco` de la dirección, con la
 // columna de partes compartida (`components/ListaPartes`, 2026-10-15: la misma del Word y del Impreso).
 
 import { ListaPartes, type ParteDeLista } from "../../../components/ListaPartes";
@@ -29,8 +29,8 @@ export function PiezasIdentidad({ piezas, actual, onElegir, idPanel }: Props) {
     <aside className="pulso-f6-id-piezas">
       <ListaPartes etiqueta="Piezas de la identidad" grupos={[{ id: "piezas", partes: piezas }]} actual={actual} onElegir={onElegir}
         idPanel={idPanel} prefijoId={PREFIJO_PIEZA} detalleLineas={lineasDelDetalle(piezas)} />
-      <div className="pulso-f6-id-salidas" role="table" data-qa-geometry-group="graficos/f6-id-salidas" data-qa-geometry-contract="intrinsic" aria-label="A qué salida llega cada pieza">
-        <span className="pulso-f6-id-salidas-lab" aria-hidden="true">A qué salida llega</span>
+      <div className="pulso-f6-id-salidas" role="table" data-qa-geometry-group="graficos/f6-id-salidas" data-qa-geometry-contract="intrinsic" aria-label="Salidas por pieza">
+        <span className="pulso-f6-id-salidas-lab" aria-hidden="true">Salidas por pieza</span>
         <span className="pulso-f6-id-salidas-fila is-cabecera" role="row">
           <span role="columnheader"><span className="pulso-sr-only">Pieza</span></span>
           <b role="columnheader">PPT</b><b role="columnheader">Word</b>

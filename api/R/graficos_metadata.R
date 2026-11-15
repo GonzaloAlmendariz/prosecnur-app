@@ -4930,11 +4930,10 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   acnur_kobo_cruncher_plus = list(
     template_id = "acnur_16_9",
     auto_otros_slides = FALSE,
-    titulo_humano = "ACNUR · azul institucional",
+    titulo_humano = "ACNUR institucional",
     descripcion = paste(
-      "Línea visual para informes ACNUR: portada azul, títulos limpios,",
-      "gráficos en azul institucional y logo PULSO en el pie.",
-      "La variante territorial se activa por separado cuando el estudio la requiere."
+      "Portada azul, gráficos en azul institucional y logo en el pie.",
+      "La variante territorial se activa aparte."
     ),
     icono_ui = "BarChart3",
     preview_colors = unname(c(
@@ -5135,7 +5134,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     overrides_reusables = list(
       list(
         id = "ovr-acnur-agrupadas-par",
-        nombre = "ACNUR · comparativo por par",
+        nombre = "Comparativo por par de ACNUR",
         tipo_preset = "barras_agrupadas",
         args = list(
           usar_canvas = FALSE,

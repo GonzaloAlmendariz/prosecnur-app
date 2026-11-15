@@ -9,7 +9,7 @@ import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States
 import { Check, ChevronDown, Palette, Search, Sparkles } from "../../../vendor/lucide-react";
 import { usePlanStore } from "../store";
 import { usePaletasRespuestas } from "./usePaletasRespuestas";
-import { combinacionesPara, grupoCoincide, MUESTRAS_MARCA, textoSobre } from "./modeloColoresRespuestas";
+import { combinacionesPara, grupoCoincide, MUESTRAS_MARCA, restoDeLeyenda } from "./modeloColoresRespuestas";
 import {
   conAgrupado,
   conColoresDeFila,
@@ -155,6 +155,12 @@ function Agrupar({ fila, filas, onAgrupar }: { fila: FilaPaleta; filas: readonly
   );
 }
 
+/** La fila resume la paleta: con listas largas (países, distritos) la barra dibuja las primeras 40 respuestas y la
+ *  leyenda nombra las primeras 12; la lista completa se pinta al abrir la fila. Sin tope, una lista de cientos de
+ *  respuestas dejaba segmentos de menos de un píxel y una leyenda de varias pantallas (C2). */
+const MAX_SEGMENTOS = 40;
+const MAX_LEYENDA = 12;
+
 function FilaColores(props: {
   fila: FilaPaleta;
   filas: readonly FilaPaleta[];
@@ -183,17 +189,24 @@ function FilaColores(props: {
           {fila.grupos.length > 1 ? <span className="pulso-cr-fila-resumen">Reúne {formatoConteo(fila.grupos.length)} grupos de respuestas</span> : null}
         </span>
         <span className="pulso-cr-vista">
-          <span className="pulso-cr-barra" aria-label={`Respuestas: ${fila.opciones.join(", ")}`}>
-            {fila.opciones.map((o) => (
-              <span
-                key={o}
-                className={`pulso-cr-segmento is-${fila.colores[o] ? textoSobre(fila.colores[o]) : "vacio"}`}
-                style={fila.colores[o] ? { background: fila.colores[o] } : undefined}
-                title={fila.colores[o] ? o : `${o}: sin color`}
-              >
-                <span className="pulso-cr-segmento-texto">{o}</span>
+          {/* G7: la barra lleva sólo el color y los rótulos van completos en la leyenda, como en el gráfico. Dentro de
+              cada segmento se partían a media palabra con cinco o más respuestas, o a 1024 px. */}
+          {fila.opciones.length ? <span className={fila.opciones.length > 24 ? "pulso-cr-barra is-densa" : "pulso-cr-barra"} aria-hidden="true" data-qa-geometry-group="graficos/identidad-colores-barra" data-qa-geometry-contract="equal">
+            {fila.opciones.slice(0, MAX_SEGMENTOS).map((o) => (
+              <span key={o} className={fila.colores[o] ? "pulso-cr-segmento" : "pulso-cr-segmento is-vacio"}
+                style={fila.colores[o] ? { background: fila.colores[o] } : undefined} title={fila.colores[o] ? o : `${o}: sin color`} />
+            ))}
+          </span> : null}
+          <span className="pulso-cr-leyenda" role="list" aria-label="Respuestas" data-qa-geometry-group="graficos/identidad-colores-leyenda" data-qa-geometry-contract="intrinsic">
+            {fila.opciones.slice(0, MAX_LEYENDA).map((o) => (
+              <span key={o} className="pulso-cr-leyenda-item" role="listitem">
+                <i className={fila.colores[o] ? undefined : "is-vacio"} style={fila.colores[o] ? { background: fila.colores[o] } : undefined} aria-hidden="true" />
+                <span className="pulso-cr-leyenda-texto">{o}{fila.colores[o] ? null : <span className="pulso-sr-only">, sin color</span>}</span>
               </span>
             ))}
+            {fila.opciones.length > MAX_LEYENDA ? (
+              <span className="pulso-cr-leyenda-item is-mas" role="listitem">{restoDeLeyenda(fila.opciones.length - MAX_LEYENDA)}</span>
+            ) : null}
           </span>
           {fila.preguntas[0] ? <span className="pulso-cr-ejemplo">{fila.preguntas[0].texto}</span> : null}
         </span>
@@ -260,9 +273,10 @@ export function ColoresRespuestas() {
   const aplicar = (m: Mapas, abrir?: string) => { setPaletasYVinculos(m.paletas, m.vinculos); if (abrir) setAbierto(abrir); };
 
   const FILTROS: { id: Filtro; rotulo: string; n: number }[] = [
+    // G7 (hallazgo 12): cuentan paletas; "Faltan colores" es el filtro de láminas del Informe y "Listas" leía como listas.
     { id: "todos", rotulo: "Todas", n: filas.length },
-    { id: "faltan", rotulo: "Faltan colores", n: faltan },
-    { id: "listos", rotulo: "Listas", n: filas.length - faltan },
+    { id: "faltan", rotulo: "Sin colores", n: faltan },
+    { id: "listos", rotulo: "Completas", n: filas.length - faltan },
   ];
 
   return (
@@ -283,7 +297,7 @@ export function ColoresRespuestas() {
       </header>
 
       {error ? <ErrorBlock label="No se pudieron leer las respuestas" detail={error} /> : null}
-      {!error && !listas ? <LoadingBlock label="Leyendo las respuestas del formulario…" /> : null}
+      {!error && !listas ? <LoadingBlock label="Leyendo las respuestas del formulario" /> : null}
       {listas && !filas.length ? (
         <EmptyState icon={<Palette size={20} aria-hidden="true" />} title="Este formulario no tiene listas de respuestas" hint="Cuando tenga preguntas de opción, aparecerán aquí." />
       ) : null}
@@ -291,7 +305,7 @@ export function ColoresRespuestas() {
       {filas.length ? (
         <>
           <div className="pulso-cr-herramientas">
-            <div className="pulso-cr-filtros" role="tablist" aria-label="Mostrar" data-gliding-opt-out="Es un filtro de la lista de paletas (todas, faltan colores, listas), no el recorrido del módulo: un control segmentado con su conteo en cada opción, que marca la activa con su propio fondo.">
+            <div className="pulso-cr-filtros" role="tablist" aria-label="Paletas" data-gliding-opt-out="Es un filtro de la lista de paletas (todas, sin colores, completas), no el recorrido del módulo: un control segmentado con su conteo en cada opción, que marca la activa con su propio fondo.">
               {FILTROS.map((f) => (
                 <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} className={filtro === f.id ? "pulso-cr-filtro is-activo" : "pulso-cr-filtro"} onClick={() => setFiltro(f.id)}>
                   {f.rotulo}<span className="pulso-cr-filtro-n">{f.n}</span>

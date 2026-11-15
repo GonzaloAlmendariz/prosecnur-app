@@ -45,7 +45,7 @@ function FilaRotulo({ fila, huerfana = false }: { fila: FilaRanking; huerfana?: 
   const guardar = useRotulosCortosUi((s) => s.guardar);
   const valor = borrador ?? fila.corto;
   const n = valor.trim().length;
-  const ayuda = error || (guardando ? "Guardando…" : n ? `${formatoConteo(n)} de ${formatoConteo(fila.largo)} caracteres.` : "");
+  const ayuda = error || (guardando ? "Guardando" : n ? `${formatoConteo(n)} de ${formatoConteo(fila.largo)} caracteres.` : "");
 
   return (
     <li className={error ? "pulso-rc-fila is-error" : "pulso-rc-fila"} data-fila={fila.clave} data-qa-geometry-member>
@@ -136,7 +136,7 @@ export function RotulosCortos() {
       </header>
 
       {errorCarga ? <ErrorBlock label="No se pudo leer el ranking de rótulos" detail={errorCarga} /> : null}
-      {esperando ? <LoadingBlock label="Leyendo los rótulos del formulario…" /> : null}
+      {esperando ? <LoadingBlock label="Leyendo los rótulos del formulario" /> : null}
 
       {ranking ? (
         <div className="pulso-rc-barra">

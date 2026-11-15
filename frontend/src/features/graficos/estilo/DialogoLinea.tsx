@@ -103,7 +103,7 @@ export function DialogoLinea() {
           {edicion?.modo === "eliminar" ? (
             <>
               <p className="pulso-f6-lv-dialogo-texto">
-                “{edicion.linea.titulo_humano}” se borra de la app y deja de estar en la biblioteca de todos los estudios. Los
+                "{edicion.linea.titulo_humano}" se borra de la app y deja de estar en la biblioteca de todos los estudios. Los
                 estudios que ya la aplicaron conservan sus colores y estilos.
               </p>
               {error ? <p className="pulso-f6-lv-dialogo-error" role="alert">{error}</p> : null}
@@ -135,7 +135,7 @@ export function DialogoLinea() {
               <div className="pulso-f6-lv-dialogo-acciones">
                 <Dialog.Close asChild><PulsoButton type="button" variant="secondary" size="lg" disabled={ocupado}>Cancelar</PulsoButton></Dialog.Close>
                 <PulsoButton type="submit" variant="primary" size="lg" disabled={ocupado || (!colores && !graficos && edicion?.modo !== "duplicar")}>
-                  {ocupado ? "Guardando…" : "Guardar"}
+                  {ocupado ? "Guardando" : "Guardar"}
                 </PulsoButton>
               </div>
             </form>

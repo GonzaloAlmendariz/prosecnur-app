@@ -121,7 +121,7 @@ export function SeccionLetra({
                     ))
                   : opciones
                     ? <span className="pulso-f6-estilo-tenue">Sin tamaños declarados en el Word.</span>
-                    : <CargaDeBloque label="Cargando los tamaños…" />}
+                    : <CargaDeBloque label="Cargando los tamaños" />}
               </p>
             </li>
           );

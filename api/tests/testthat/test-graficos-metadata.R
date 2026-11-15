@@ -799,3 +799,17 @@ test_that("P4: el dumbbell se llama «Brecha entre grupos» (acepta de dos a cua
   expect_match(m$requisito, "de dos a cuatro grupos")
   expect_false(grepl("entre ambos|Entre dos bases|define los dos grupos", paste(m$descripcion, m$requisito, txt)))
 })
+
+test_that("G7: las líneas visuales del recetario se nombran sin punto medio, comillas angulares, flechas ni códigos de dato", {
+  perfiles <- .ppt_style_profiles_payload()$style_profiles
+  expect_gte(length(perfiles), 2L)
+  textos <- unlist(lapply(perfiles, function(p) {
+    nombres <- vapply(p$overrides_reusables %||% list(), function(o) as.character(o$nombre %||% ""), character(1))
+    c(p$titulo_humano, p$descripcion, nombres)
+  }))
+  expect_false(any(grepl("[·«»→…“”]", textos)), info = paste(textos, collapse = " | "))
+  # La no información se nombra como en el recetario ("Sin información"), no con el código del instrumento.
+  expect_false(any(grepl("SIN INF", textos, fixed = TRUE)))
+  # Sin el origen interno de la medición en la tarjeta.
+  expect_false(any(grepl("Medida sobre|consolidado 2021", textos)))
+})

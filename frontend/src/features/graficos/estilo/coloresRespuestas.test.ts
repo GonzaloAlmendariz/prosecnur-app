@@ -5,6 +5,7 @@ import {
   conColoresDelGrupo,
   esRespuestaResidual,
   textoSobre,
+  restoDeLeyenda,
   estadoGrupo,
   grupoCoincide,
   gruposDeRespuestas,
@@ -220,5 +221,12 @@ describe("completar todos los colores", () => {
     expect(r.paletas.sino["Sí"]).toBe("#111111");
     expect(r.paletas.sino.No).toMatch(/^#/);
     expect(r.paletas.listo).toEqual({ A: "#222222" });
+  });
+});
+
+describe("G7: leyenda resumida de una fila de paleta", () => {
+  it("dice cuántas respuestas no nombra, con concordancia", () => {
+    expect(restoDeLeyenda(1)).toBe("y 1 respuesta más");
+    expect(restoDeLeyenda(3)).toBe("y 3 respuestas más");
   });
 });

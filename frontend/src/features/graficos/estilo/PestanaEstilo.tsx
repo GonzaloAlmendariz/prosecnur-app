@@ -66,6 +66,10 @@ import { MarcaModificado } from "./SelloProcedencia";
 import { TarjetaLogo } from "./TarjetaLogo";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { RotateCcw } from "../../../vendor/lucide-react";
+import { TabHeading } from "../../../components/TabHeading";
+import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
+import { useColoresPendientes } from "./ColoresPendientesAviso";
+import { laminasConColoresPendientes } from "./coloresPendientes";
 import "./estilo.css";
 
 function mensajeDe(error: unknown, porDefecto: string): string {
@@ -82,6 +86,7 @@ const SUB_IDENTIDAD: readonly Subpestana<ClavePieza>[] = [
   { key: "iconos", label: "Íconos propios" },
 ];
 const ID_PANEL = "f6-id-detalle";
+const PESTANA_IDENTIDAD = PESTANAS_GRAFICOS.find((p) => p.key === "identidad") ?? PESTANAS_GRAFICOS[0];
 
 export default function PestanaEstilo() {
   const [sub, setSub] = useSubpestana(SUB_IDENTIDAD);
@@ -98,6 +103,8 @@ export default function PestanaEstilo() {
   const { profiles } = usePptStyleProfiles();
   const propias = useLineasPropias((s) => s.lineas);
   const { filas: filasPaletas } = usePaletasRespuestas();
+  // G7 (hallazgo 12): las láminas con colores pendientes salen de la misma fuente que el filtro del Informe.
+  const laminasSinColores = laminasConColoresPendientes(useColoresPendientes().pendientes);
   const { sources } = useVariables();
   const defaults = usePlanStore((s) => s.estiloClienteDefaults);
   const setEstiloCliente = usePlanStore((s) => s.setEstiloCliente);
@@ -158,11 +165,11 @@ export default function PestanaEstilo() {
   // Una propia que se borró de la biblioteca sigue aplicada en el estudio con sus valores copiados (D7): se dice así.
   const lineaNombre = lineaId ? [...profiles, ...propias].find((p) => lineaVisualAplicada(p.scope_rules ?? {}) === lineaId)?.titulo_humano
     ?? (lineaId.startsWith("lv-") ? "Una línea que ya no está en la biblioteca" : lineaId) : null;
-  // Las mismas paletas que cuenta «Faltan colores» en la lista (ID4): no sólo las que exigen los gráficos para exportar.
-  const faltanColores = filasPaletas.filter((f) => f.faltan > 0).length;
+  // Las mismas paletas que cuenta el filtro Sin colores de la lista (ID4): no sólo las que exigen los gráficos para exportar.
+  const paletasSinColores = filasPaletas.filter((f) => f.faltan > 0).length;
   const conLogos = logosModificados(decisiones);
   const conLetra = letraModificada(decisiones);
-  const piezas = piezasIdentidad({ lineaNombre, faltanColores, conLogos, conLetra, nIconos: iconos.length, nRotulos });
+  const piezas = piezasIdentidad({ lineaNombre, paletasSinColores, laminasSinColores, conLogos, conLetra, nIconos: iconos.length, nRotulos });
   // ID8: datos de la muestra viva. La escala de muestra es la primera con todos sus colores (o la primera con alguno).
   const escala = filasPaletas.find((f) => f.faltan === 0 && f.opciones.length >= 3) ?? filasPaletas.find((f) => f.faltan < f.opciones.length) ?? null;
   const logoMuestra = (lugar: EstiloLugarLogo): LogoMuestra => {
@@ -189,15 +196,23 @@ export default function PestanaEstilo() {
     <div className="pulso-f6-estilo" data-audit-ready={listo ? "graficos-estilo" : "false"} data-qa-surface="graficos/f6-estilo">
       {/* ID1 del rediseño (2026-10-14): el ámbito va en la cabecera y rige todas las piezas. En el compartido no aplica
           (su PPT es por base: el ámbito no aplica). */}
-      <header className="pulso-f6-estilo-barra">
-        <h2 className="pulso-f6-estilo-titulo">Identidad</h2>
-        {scope !== "consolidated" && (<>
-          <RadioSegmentado etiqueta="Dónde se guarda la identidad" valor={ambito}
-            onCambiar={(nuevo) => { if (nuevo !== ambito) cambiar((e) => conAmbito(e, nuevo)); }}
-            opciones={ESTILO_AMBITOS.map((id) => ({ clave: id, rotulo: id === "proyecto" ? "Todo el estudio" : ETIQUETA_AMBITO[id].titulo }))} />
-          <span className="pulso-f6-estilo-sub" title={ETIQUETA_AMBITO[ambito].explicacion}>{subtitulo}</span>
-        </>)}
-      </header>
+      {/* G7 (hallazgo 25): la cabecera del kit, compacta como la de Carga, Analítica, Reglas y Plantillas. */}
+      <div className="pulso-f6-estilo-cabecera">
+        <TabHeading
+          variante="compacta"
+          eyebrow="Gráficos"
+          titulo={PESTANA_IDENTIDAD.label}
+          icono={PESTANA_IDENTIDAD.icon}
+          control={scope !== "consolidated" ? (
+            <div className="pulso-f6-estilo-ambito">
+              <RadioSegmentado etiqueta="Dónde se guarda la identidad" valor={ambito}
+                onCambiar={(nuevo) => { if (nuevo !== ambito) cambiar((e) => conAmbito(e, nuevo)); }}
+                opciones={ESTILO_AMBITOS.map((id) => ({ clave: id, rotulo: id === "proyecto" ? "Todo el estudio" : ETIQUETA_AMBITO[id].titulo }))} />
+              <span className="pulso-f6-estilo-sub" title={ETIQUETA_AMBITO[ambito].explicacion}>{subtitulo}</span>
+            </div>
+          ) : undefined}
+        />
+      </div>
       <div className="pulso-f6-estilo-cuerpo" data-qa-scroll-owner="estilo">
         <div className="pulso-f6-id-grid">
           <PiezasIdentidad piezas={piezas} actual={sub} onElegir={setSub} idPanel={ID_PANEL} />

@@ -68,6 +68,19 @@ describe("PestanaEstilo · markup", () => {
     expect(html.match(/class="pulso-f6-estilo-rol"/g)).toHaveLength(5);
   });
 
+  // G7 (hallazgos 13 y 25): cabecera del kit, sin versalitas ni frases de ayuda, y comillas rectas en lo visible.
+  it("cabecera del kit compacta y textos sin versalitas, ayudas ni comillas curvas", () => {
+    const html = [pintar(), pintar("?pestana=identidad&foco=linea"), pintar("?pestana=identidad&foco=colores")].join("\n");
+    expect(html).toContain('class="pulso-tab-heading');
+    expect(html).toContain('data-variante="compacta"');
+    expect(html).toMatch(/<h2[^>]*>Identidad<\/h2>/);
+    expect(html).not.toContain("pulso-f6-estilo-barra");
+    expect(html).toContain("Salidas por pieza");
+    expect(html).not.toContain("A qué salida llega");
+    expect(html).not.toContain("tal cual");
+    expect(html).not.toMatch(/[“”«»]/);
+  });
+
   it("sin opciones todavía, la readiness queda en false", () => {
     useEstiloUi.getState().setOpciones(null);
     expect(pintar()).toContain('data-audit-ready="false"');

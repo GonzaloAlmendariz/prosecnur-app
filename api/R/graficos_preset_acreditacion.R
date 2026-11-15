@@ -241,12 +241,10 @@ presets_acreditacion <- function(etiquetas = NULL) {
   list(
     template_id = "generic_16_9",
     auto_otros_slides = FALSE,
-    titulo_humano = "Acreditación · informe institucional",
+    titulo_humano = "Informe de acreditación",
     descripcion = paste(
-      "Línea visual del informe de acreditación: rampa ordinal naranja → verde,",
-      "columna Top 2 Box, «SIN INF» fuera del denominador y la escala declarada",
-      "una sola vez en su lámina en vez de repetirse en cada gráfico.",
-      "Medida sobre el informe consolidado 2021 y alineada al estándar del recetario."
+      "Escala de naranja a verde, columna Top Two Box, Sin información fuera",
+      "del denominador y la escala explicada una vez en su lámina."
     ),
     icono_ui = "GraduationCap",
     preview_colors = unname(c(.preset_acrd_rampa(), .preset_acrd_fuera_escala())),

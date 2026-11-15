@@ -9,7 +9,7 @@ import { searchConNivel } from "../../../lib/navegacion/useDireccion";
 import { useSession } from "../../../lib/SessionContext";
 import { useGraficosReportScope } from "../reportScope";
 import { usePlanStore } from "../store";
-import { coloresPendientes, conColoresCompletados, type ColorPendiente } from "./coloresPendientes";
+import { coloresPendientes, conColoresCompletados, laminasConColoresPendientes, type ColorPendiente } from "./coloresPendientes";
 import { usePaletasRespuestas } from "./usePaletasRespuestas";
 import "./coloresPendientes.css";
 import { MOTIVO_COLORES_PENDIENTES } from "../exportarInformeRegla";
@@ -33,7 +33,7 @@ export function ColoresPendientesAviso({ pendientes, onCompletar, onVer }: { pen
   const navigate = useNavigate();
   const loc = useLocation();
   if (!pendientes.length) return null;
-  const laminas = new Set(pendientes.map((p) => p.slideId)).size;
+  const laminas = laminasConColoresPendientes(pendientes);
   const ver = (slideId: string) => {
     onVer?.();
     navigate({ pathname: loc.pathname, search: conNivel(searchConNivel(loc.search, "pestana", "laminas"), "foco", slideId) });
@@ -52,7 +52,7 @@ export function ColoresPendientesAviso({ pendientes, onCompletar, onVer }: { pen
             </span>
             <span className="pulso-cp-texto">
               <span>Lámina {p.numero}: {p.pregunta}</span>
-              <small>{p.fila.faltan === 1 ? "Falta 1 color" : `Faltan ${p.fila.faltan} colores`} en “{p.fila.nombre}”</small>
+              <small>{p.fila.faltan === 1 ? "Falta 1 color" : `Faltan ${p.fila.faltan} colores`} en "{p.fila.nombre}"</small>
             </span>
             <button type="button" className="pulso-cp-ver" onClick={() => ver(p.slideId)}>Ver</button>
           </li>

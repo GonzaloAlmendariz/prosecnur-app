@@ -10,8 +10,10 @@ export type ClavePieza = "linea" | "colores" | "rotulos" | "logos" | "letra" | "
 export type EntradaPiezas = {
   /** Nombre de la línea visual aplicada, o `null` si no hay una. */
   lineaNombre: string | null;
-  /** Escalas de respuesta a las que les faltan colores. */
-  faltanColores: number;
+  /** Paletas de respuesta a las que les falta algún color (filas de Colores de las respuestas). */
+  paletasSinColores: number;
+  /** Láminas con algún gráfico que pinta por respuesta y tiene colores pendientes (la cifra del filtro del Informe). */
+  laminasSinColores: number;
   conLogos: boolean;
   conLetra: boolean;
   nIconos: number;
@@ -21,12 +23,26 @@ export type EntradaPiezas = {
 
 const POR_DEFECTO: EstadoParte = { tono: "neutro", texto: "Por defecto" };
 
+const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/**
+ * G7 (hallazgo 12): Colores cuenta PALETAS y el Informe cuenta LÁMINAS. Cada cifra lleva su base: el detalle dice
+ * cuántas paletas tienen colores pendientes y el estado cuántas láminas los usan; si ninguna lámina usa esas paletas,
+ * el estado lo dice sin tono de aviso (nada bloquea la exportación).
+ */
+function coloresPieza(e: EntradaPiezas): ParteDeLista<ClavePieza> {
+  if (!e.paletasSinColores) return { clave: "colores", rotulo: "Colores", detalle: "Por escala", estado: { tono: "listo", texto: "Completos" } };
+  return {
+    clave: "colores", rotulo: "Colores", detalle: `${contar(e.paletasSinColores, "paleta", "paletas")} sin colores`,
+    estado: e.laminasSinColores ? { tono: "aviso", texto: contar(e.laminasSinColores, "lámina", "láminas") } : { tono: "neutro", texto: "Ninguna lámina" },
+  };
+}
+
 export function piezasIdentidad(e: EntradaPiezas): ParteDeLista<ClavePieza>[] {
   return [
     { clave: "linea", rotulo: "Línea visual", detalle: e.lineaNombre ?? "Sin línea aplicada",
       estado: e.lineaNombre ? { tono: "listo", texto: "Aplicada" } : POR_DEFECTO },
-    { clave: "colores", rotulo: "Colores", detalle: "Por escala",
-      estado: e.faltanColores ? { tono: "aviso", texto: `${e.faltanColores} sin colores` } : { tono: "listo", texto: "Completos" } },
+    coloresPieza(e),
     { clave: "rotulos", rotulo: "Rótulos cortos", detalle: "Preguntas y categorías",
       estado: e.nRotulos ? { tono: "conteo", texto: String(e.nRotulos) } : POR_DEFECTO },
     { clave: "logos", rotulo: "Logos", detalle: e.conLogos ? "Logos propios" : "Los del recetario",
@@ -39,9 +55,8 @@ export function piezasIdentidad(e: EntradaPiezas): ParteDeLista<ClavePieza>[] {
 
 /**
  * Caracteres de detalle que caben en una línea de la columna de Identidad en su ancho más angosto (264 px bajo 1100 px,
- * con el slot ancho de estado: ~143 px de texto a 11,5 px). Medido en la app: «ACNUR · azul institucional» (26) cabe
- * justo. Un detalle más largo —«Acreditación · informe institucional»— pide la variante de dos líneas, que sube TODAS
- * las filas por igual en vez de truncar el nombre.
+ * con el slot ancho de estado: ~143 px de texto a 11,5 px). Medido en la app: un nombre de 26 caracteres cabe justo.
+ * Uno más largo pide la variante de dos líneas, que sube TODAS las filas por igual en vez de truncar el nombre.
  */
 export const CABE_EN_UNA_LINEA = 26;
 

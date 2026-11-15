@@ -13,6 +13,7 @@ import {
   type VinculosPaletas,
 } from "../paletasResolver";
 import { ESTANDAR_NOMINAL, LIKERT_RECETARIO, PULSO_PUCP_COLORS, SUGERIDAS_PALETAS } from "../paletasSugeridas";
+import { formatoConteo } from "../../../lib/formatoNumero";
 
 export type ListaRespuestas = {
   list_name: string;
@@ -188,4 +189,9 @@ export function textoSobre(hex: string | undefined): "claro" | "oscuro" {
   const lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
   return l < 0.4 ? "claro" : "oscuro";
+}
+
+/** G7: lo que la leyenda resumida de una fila deja sin nombrar ("y 3 respuestas más"); la lista completa está al abrirla. */
+export function restoDeLeyenda(n: number): string {
+  return n === 1 ? "y 1 respuesta más" : `y ${formatoConteo(n)} respuestas más`;
 }
