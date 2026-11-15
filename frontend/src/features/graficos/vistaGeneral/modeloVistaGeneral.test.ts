@@ -215,7 +215,7 @@ describe("“Mover al capítulo” con separadores (F2 del QA)", () => {
     if (!r.ok) return;
     expect(r.orden).toEqual(["a", "c2", "h", "i", "c1", "e", "f", "g", "z"]);
     expect(filasTras(r.orden)).toEqual(["bloque-apertura:a", "cap-c2:c2,h,i", "cap-c1:c1,e,f,g", "bloque-cierre:z"]);
-    expect(r.anuncio).toBe("Movido el capítulo “Perfil” detrás de “Docentes”.");
+    expect(r.anuncio).toBe('Movido el capítulo "Perfil" detrás de "Docentes".');
   });
 
   it("un separador de subcapítulo se lleva su subcapítulo", () => {
@@ -234,8 +234,8 @@ describe("“Mover al capítulo” con separadores (F2 del QA)", () => {
 
   it("láminas sueltas siguen yendo al final de cualquier fila, y el anuncio nombra el destino", () => {
     const r = moverAlCapitulo(ids, filas, ["h"], "bloque-apertura");
-    expect(r).toMatchObject({ ok: true, orden: ["a", "h", "c1", "e", "f", "g", "c2", "i", "z"], anuncio: "1 lámina movida al final de “Apertura”." });
-    expect(moverAlCapitulo(ids, filas, ["i"], "cap-c2")).toMatchObject({ ok: false, anuncio: "Las elegidas ya están al final de “Docentes”." });
+    expect(r).toMatchObject({ ok: true, orden: ["a", "h", "c1", "e", "f", "g", "c2", "i", "z"], anuncio: '1 lámina movida al final de "Apertura".' });
+    expect(moverAlCapitulo(ids, filas, ["i"], "cap-c2")).toMatchObject({ ok: false, anuncio: 'Las elegidas ya están al final de "Docentes".' });
   });
 });
 

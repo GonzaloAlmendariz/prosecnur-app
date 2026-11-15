@@ -1,5 +1,5 @@
 // Tarjeta de una lámina en el Informe (F6.3; I1 del rediseño, 2026-10-14): su MAQUETA 16:9 (`MaquetaTarjeta`, la del
-// editor reducida; ya no la miniatura del motor, que se queda en Láminas con «Previsualizar»), su número, el ícono de su
+// editor reducida; ya no la miniatura del motor, que se queda en Láminas con "Previsualizar"), su número, el ícono de su
 // tipo, su título y un ícono por gráfico configurado (inventario A0 C29). Marco fijo (C2): la maqueta llena la misma caja. Es una opción de la lista del
 // capítulo: se elige, se arrastra y con doble clic (o Enter) se abre en Láminas.
 
@@ -23,7 +23,7 @@ export type ManejadoresTarjeta = {
 
 type Props = {
   tarjeta: TarjetaVistaGeneral;
-  /** I3: lo más urgente de la lámina (aviso, colores, ranura vacía) o «Lista». */
+  /** I3: lo más urgente de la lámina (aviso, colores, ranura vacía); con "lista" no se pinta nada (G8). */
   estado: EstadoTarjeta | undefined;
   /** I3: el resumen filtra por otro estado; la tarjeta se atenúa y no recibe el puntero. */
   fuera: boolean;
@@ -88,7 +88,8 @@ function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, sel
       </span>
       <span className="pulso-f6-vg-pie" aria-hidden="true">
         <span className="pulso-f6-vg-titulo" title={lamina.titulo}>{lamina.titulo}</span>
-        {estado && <span className={`pulso-f6-vg-pill is-${estado.clave}`}><i aria-hidden="true" />{estado.texto}</span>}
+        {/* G8: el estado sólo cuando la lámina pide algo; "Lista" en cada tarjeta era ruido repetido. */}
+        {estado && estado.clave !== "lista" && <span className={`pulso-f6-vg-pill is-${estado.clave}`}><i aria-hidden="true" />{estado.texto}</span>}
       </span>
     </li>
   );

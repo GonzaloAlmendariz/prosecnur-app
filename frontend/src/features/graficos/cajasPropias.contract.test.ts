@@ -64,7 +64,7 @@ const SNAPSHOT: Record<string, number> = {
   "temasEquivalentes/temasEquivalentes.css": 3,
   "v2/styles/editor-v2.css": 317,
   "v2/timeline/slidePicker.css": 5,
-  "vistaGeneral/vistaGeneral.css": 9,
+  "vistaGeneral/vistaGeneral.css": 5,
   "word/word.css": 2,
 };
 

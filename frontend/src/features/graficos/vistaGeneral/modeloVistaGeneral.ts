@@ -40,7 +40,7 @@ export type FilaVistaGeneral = {
   clase: NodoEstructura["clase"];
   numero: string | null;
   titulo: string;
-  /** Rótulo para menús y anuncios: «2. Satisfacción» o «Apertura». */
+  /** Rótulo para menús y anuncios: "2. Satisfacción" o "Apertura". */
   rotulo: string;
   tarjetas: TarjetaVistaGeneral[];
   conteo: ConteoFila;
@@ -143,7 +143,7 @@ const indices = (ids: readonly string[], miembros: readonly string[]) => {
   return ids.flatMap((id, i) => (set.has(id) ? [i] : []));
 };
 
-/** La ranura justo después de la última lámina de la fila (soltar al final de un capítulo, «Mover a…»). */
+/** La ranura justo después de la última lámina de la fila (soltar al final de un capítulo, "Mover a"). */
 export function ranuraAlFinalDeFila(ids: readonly string[], fila: Pick<FilaVistaGeneral, "ids">): number {
   const pos = indices(ids, fila.ids);
   return pos.length ? Math.max(...pos) + 1 : ids.length;
@@ -201,7 +201,7 @@ export function ladoDeSoltar(puntero: number, inicio: number, largo: number): "a
 
 /**
  * Arrastrando un capítulo con el puntero en el HUECO entre dos filas (el `gap` del contenedor, donde además se dibuja la
- * línea de «soltar aquí»): ninguna fila recibe el evento y soltar ahí no contaba (QA, ~12 px muertos). Se resuelve contra
+ * línea de "soltar aquí"): ninguna fila recibe el evento y soltar ahí no contaba (QA, ~12 px muertos). Se resuelve contra
  * la fila más cercana: antes de la de abajo si es capítulo, si no después de la de arriba. null si no hay capítulo cerca.
  */
 export function marcaCapituloEnHueco(
@@ -299,7 +299,7 @@ export function eliminarSlides(slides: readonly Slide[], elegidas: ReadonlySet<s
 }
 
 // ---------------------------------------------------------------------------
-// «Mover al capítulo»
+// "Mover al capítulo"
 // ---------------------------------------------------------------------------
 
 /**
@@ -339,10 +339,18 @@ export function expandirSeleccion(filas: readonly FilaVistaGeneral[], elegidas: 
   return { ids, capitulos, conSeparadores };
 }
 
-/** Destinos de «Mover al capítulo» para la selección: con separadores sólo valen capítulos que no viajan. */
+/** Destinos de "Mover al capítulo" para la selección: con separadores sólo valen capítulos que no viajan. */
 export function destinosParaMover(filas: readonly FilaVistaGeneral[], elegidas: readonly string[]): Set<string> {
   const { capitulos, conSeparadores } = expandirSeleccion(filas, elegidas);
   return new Set(filas.filter((f) => !conSeparadores || (f.clase === "capitulo" && !capitulos.includes(f))).map((f) => f.id));
+}
+
+/** Opciones del menú de destino: todas las filas, en orden, con las no habilitadas deshabilitadas en su sitio. */
+export function opcionesDestinoMover(
+  filas: readonly Pick<FilaVistaGeneral, "id" | "rotulo">[],
+  habilitados: ReadonlySet<string>,
+): { value: string; label: string; disabled: boolean }[] {
+  return filas.map((f) => ({ value: f.id, label: f.rotulo, disabled: !habilitados.has(f.id) }));
 }
 
 export type ResultadoMoverA =
@@ -350,7 +358,7 @@ export type ResultadoMoverA =
   | { ok: false; anuncio: string };
 
 /**
- * «Mover al capítulo»: lleva la selección (expandida, ver `expandirSeleccion`) al final de la fila destino. Con
+ * "Mover al capítulo": lleva la selección (expandida, ver `expandirSeleccion`) al final de la fila destino. Con
  * capítulos o subcapítulos en la selección el destino tiene que ser otro capítulo: al final de un bloque el separador se
  * tragaría las láminas que vienen detrás. El anuncio nombra el destino, no lo que se movió.
  */
@@ -367,22 +375,22 @@ export function moverAlCapitulo(
     return {
       ok: false,
       anuncio: capitulos.includes(destino)
-        ? `“${destino.titulo}” está entre lo que se mueve: elige otro capítulo.`
-        : `Un capítulo sólo se puede mover detrás de otro capítulo, no a “${destino.titulo}”.`,
+        ? `"${destino.titulo}" está entre lo que se mueve: elige otro capítulo.`
+        : `Un capítulo sólo se puede mover detrás de otro capítulo, no a "${destino.titulo}".`,
     };
   }
   const orden = moverIds(ids, mover, ranuraAlFinalDeFila(ids, destino));
-  if (mismoOrden(ids, orden)) return { ok: false, anuncio: `Las elegidas ya están al final de “${destino.titulo}”.` };
+  if (mismoOrden(ids, orden)) return { ok: false, anuncio: `Las elegidas ya están al final de "${destino.titulo}".` };
   const movidas = ids.filter((id) => mover.has(id));
   const sueltas = movidas.length - capitulos.reduce((n, c) => n + c.ids.length, 0);
   const partes = [
-    ...(capitulos.length === 1 ? [`el capítulo “${capitulos[0].titulo}”`] : capitulos.length > 1 ? [`${formatoConteo(capitulos.length)} capítulos`] : []),
+    ...(capitulos.length === 1 ? [`el capítulo "${capitulos[0].titulo}"`] : capitulos.length > 1 ? [`${formatoConteo(capitulos.length)} capítulos`] : []),
     ...(sueltas > 0 ? [sueltas === 1 ? "1 lámina" : `${sueltas} láminas`] : []),
   ];
   const que = partes.join(" y ");
   const anuncio = capitulos.length
-    ? `Movido ${que} detrás de “${destino.titulo}”.`
-    : `${sueltas === 1 ? "1 lámina movida" : `${sueltas} láminas movidas`} al final de “${destino.titulo}”.`;
+    ? `Movido ${que} detrás de "${destino.titulo}".`
+    : `${sueltas === 1 ? "1 lámina movida" : `${sueltas} láminas movidas`} al final de "${destino.titulo}".`;
   return { ok: true, orden, movidas, anuncio: anuncio.charAt(0).toUpperCase() + anuncio.slice(1) };
 }
 

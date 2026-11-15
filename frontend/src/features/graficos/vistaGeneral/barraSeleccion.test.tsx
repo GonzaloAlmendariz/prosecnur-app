@@ -20,8 +20,9 @@ describe("barra de selección del Informe", () => {
   it("dice cuántas, ofrece los destinos habilitados y muestra sus atajos", () => {
     const html = pintar(2);
     expect(html).toContain("<strong>2</strong> láminas elegidas");
-    expect(html).toMatch(/<option value="ap" disabled="">Apertura<\/option>/);
-    expect(html).toMatch(/<option value="c1" selected="">1\. Satisfacción<\/option>/);
+    // G8: el destino es el select del kit; el disparador muestra el primer destino habilitado (las opciones del menú,
+    // con los no habilitados deshabilitados, las prueba `opcionesDestinoMover` en informeG8.test.tsx).
+    expect(html).toMatch(/aria-label="Capítulo de destino"[^>]*class="pulso-select-trigger[^"]*"><span[^>]*>1\. Satisfacción<\/span>/);
     expect(html).toContain("<kbd>Supr</kbd>");
     expect(html).toContain('aria-label="Soltar la selección"');
   });

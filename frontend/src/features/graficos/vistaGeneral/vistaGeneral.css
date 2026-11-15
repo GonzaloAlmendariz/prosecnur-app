@@ -78,83 +78,6 @@
   color: var(--pulso-warn-fg);
 }
 
-/* Interruptor de «Otros» (contrato A5 2b): miembro del grupo de cobertura; el chip aparece al lado sin mover la barra
-   (el grupo ya envuelve con `flex-wrap`). */
-.pulso-f6-vg-otros {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  align-self: center;
-  min-width: 0;
-}
-
-.pulso-f6-vg-otros-rotulo {
-  font-size: var(--pulso-type-body-size);
-  color: var(--pulso-text-soft);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.pulso-f6-vg-otros-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 var(--pulso-space-2);
-  border: 1px solid var(--module-accent-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--module-accent-soft);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  white-space: nowrap;
-}
-
-.pulso-f6-vg-acciones {
-  display: flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  min-width: 0;
-  min-height: var(--pulso-control-height-md);
-}
-
-.pulso-f6-vg-seleccion {
-  margin-right: var(--pulso-space-2);
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint);
-  white-space: nowrap;
-}
-
-/* El chevron es el del select de la casa (theme.css): por eso aquí `background-color` y no el atajo `background`, y el
-   relleno derecho le deja su sitio. Un capítulo de nombre largo se corta con elipsis, no a mitad de letra. */
-.pulso-f6-vg-mover select {
-  height: var(--pulso-control-height-md);
-  max-width: 220px;
-  padding: 0 30px 0 var(--pulso-space-2);
-  border: 1px solid var(--pulso-border-strong);
-  border-radius: var(--pulso-radius);
-  background-color: var(--pulso-surface);
-  color: var(--pulso-text);
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pulso-f6-vg-mover select:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.pulso-f6-vg .is-peligro:not(:disabled) {
-  color: var(--pulso-danger-fg);
-}
-
-.pulso-f6-vg-mover select:focus-visible {
-  outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
-  outline-offset: var(--pulso-nav-focus-offset);
-}
-
 /* --- Cuerpo: el único dueño del desplazamiento ----------------------------------------------------------------- */
 
 .pulso-f6-vg-cuerpo {
@@ -176,7 +99,7 @@
   background: transparent;
 }
 
-/* R12-10 (C2): toda fila, capítulo o bloque (Apertura, «Cómo leer», Cierre), ocupa el ancho de la columna; el marco
+/* R12-10 (C2): toda fila, capítulo o bloque (Apertura, "Cómo leer", Cierre), ocupa el ancho de la columna; el marco
    no se encoge con el número de tarjetas. Dentro de un bloque las tarjetas conservan su ancho propio y el hueco a la
    derecha es del bloque (C3). Antes (I6) un bloque medía lo que sus tarjetas y su marco cambiaba de ancho. */
 .pulso-f6-vg-filas {
@@ -295,12 +218,11 @@
   text-overflow: ellipsis;
 }
 
+/* G8: Apertura y Cierre en castellano normal, sin versalitas; un bloque pesa menos que un capítulo por tono, no por caja. */
 .pulso-f6-vg-fila.is-bloque .pulso-f6-vg-fila-titulo {
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
 }
 
 .pulso-f6-vg-fila-conteo {
@@ -732,32 +654,39 @@
   background: color-mix(in srgb, var(--module-accent) 6%, var(--pulso-surface));
 }
 
-/* I3 del rediseño (2026-10-14): resumen clicable y estado de cada tarjeta. */
+/* I3 del rediseño (2026-10-14): resumen clicable y estado de cada tarjeta.
+   G8: el resumen y el enlace de Otros hablan el mismo lenguaje de chip que la barra de Láminas (G11, barraLaminas.css):
+   píldora de 28 px, borde fino, fondo suave, letra de leyenda en peso medio. El tono sólo cambia cuando dice algo: la
+   cifra en advertencia si hay láminas con avisos o sin colores, y el acento para el filtro elegido. */
 .pulso-f6-vg-resumen {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--pulso-space-1);
 }
 
-.pulso-f6-vg-rs {
+.pulso-f6-vg-rs,
+.pulso-f6-vg-otros-enlace {
+  box-sizing: border-box;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  align-self: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 var(--pulso-space-2);
+  height: var(--pulso-control-height-sm);
+  padding: 0 10px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface);
+  background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font: inherit;
-  font-size: var(--pulso-type-body-size);
-  line-height: 24px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color var(--motion-dur-fast) var(--motion-ease-out),
-    border-color var(--motion-dur-fast) var(--motion-ease-out),
-    color var(--motion-dur-fast) var(--motion-ease-out);
+    background-color var(--motion-dur-hover) var(--motion-ease-out),
+    border-color var(--motion-dur-hover) var(--motion-ease-out),
+    color var(--motion-dur-hover) var(--motion-ease-out);
 }
 
 .pulso-f6-vg-rs strong {
@@ -766,29 +695,38 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pulso-f6-vg-rs.is-aviso strong,
-.pulso-f6-vg-rs.is-colores strong {
+.pulso-f6-vg-rs.is-aviso:not(:disabled) strong,
+.pulso-f6-vg-rs.is-colores:not(:disabled) strong {
   color: var(--pulso-warn-fg);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pulso-f6-vg-rs:not(:disabled):hover {
+  .pulso-f6-vg-rs:not(:disabled):not(.is-activo):hover,
+  .pulso-f6-vg-otros-enlace:hover {
     border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface);
+    color: var(--pulso-text);
   }
 }
 
 .pulso-f6-vg-rs.is-activo {
-  border-color: var(--module-accent);
-  background: color-mix(in srgb, var(--module-accent) 8%, var(--pulso-surface));
+  border-color: var(--module-accent-border);
+  background: var(--module-accent-soft);
   color: var(--pulso-text);
 }
 
 .pulso-f6-vg-rs:disabled {
   cursor: default;
-  opacity: 0.5;
+  background: transparent;
+  color: var(--pulso-text-faint);
 }
 
-.pulso-f6-vg-rs:focus-visible {
+.pulso-f6-vg-rs:disabled strong {
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-vg-rs:focus-visible,
+.pulso-f6-vg-otros-enlace:focus-visible {
   outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
   outline-offset: var(--pulso-nav-focus-offset);
 }
@@ -816,11 +754,6 @@
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-}
-
-.pulso-f6-vg-pill.is-lista {
-  background: var(--pulso-success-bg);
-  color: var(--pulso-success-fg);
 }
 
 .pulso-f6-vg-pill.is-aviso,
@@ -869,10 +802,8 @@
 .pulso-f6-vg-estructura-lab {
   padding: 0 var(--pulso-space-2) var(--pulso-space-1);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .pulso-f6-vg-ol {
@@ -906,10 +837,7 @@
 }
 
 .pulso-f6-vg-ol.is-bloque {
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-eyebrow-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--pulso-text-soft);
 }
 
 .pulso-f6-vg-ol-n {
@@ -994,7 +922,9 @@
 }
 
 /* I7 del rediseño (2026-10-14): barra de selección flotante. Va sobre el pie del clasificador, centrada, y entra subiendo;
-   flota (absoluta dentro de `.pulso-f6-vg`), así que elegir no mueve nada. Tinta oscura sobre el lienzo claro. */
+   flota (absoluta dentro de `.pulso-f6-vg`), así que elegir no mueve nada. G8: tarjeta clara con el material de los
+   popovers del kit (superficie, borde fino y sombra alta) para que el select y los botones del kit se vean como en el
+   resto de la app; la tinta oscura obligaba a repintar cada control. */
 .pulso-f6-vg-selbar {
   position: absolute;
   left: 50%;
@@ -1009,9 +939,9 @@
   max-width: calc(100% - 2 * var(--pulso-space-4));
   padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-3);
   border-radius: var(--pulso-radius-card);
-  background: var(--pulso-text);
-  color: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-high);
+  background: var(--pulso-surface);
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-high);
+  color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   transform: translateX(-50%);
   animation: pulso-f6-vg-selbar-sube var(--motion-dur-base) var(--motion-ease-out);
@@ -1021,80 +951,38 @@
   from { opacity: 0; transform: translate(-50%, 8px); }
 }
 
+.pulso-f6-vg-selbar-n {
+  color: var(--pulso-text-soft);
+  white-space: nowrap;
+}
+
 .pulso-f6-vg-selbar-n strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
-.pulso-f6-vg-selbar .pulso-f6-vg-mover select {
-  border-color: color-mix(in srgb, var(--pulso-surface) 35%, transparent);
-  background-color: transparent;
-  color: var(--pulso-surface);
+.pulso-f6-vg-selbar-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px var(--pulso-space-1);
+  background: var(--pulso-border);
 }
 
-.pulso-f6-vg-selbar .pulso-f6-vg-mover option {
-  color: var(--pulso-text);
-}
-
-.pulso-f6-vg-selbar-btn,
-.pulso-f6-vg-selbar-x {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: var(--pulso-control-height-md);
-  padding: 0 var(--pulso-space-2);
-  border: 1px solid color-mix(in srgb, var(--pulso-surface) 35%, transparent);
-  border-radius: var(--pulso-radius);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.pulso-f6-vg-selbar-x {
-  border-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pulso-f6-vg-selbar-btn:not(:disabled):hover,
-  .pulso-f6-vg-selbar-x:hover {
-    border-color: var(--pulso-surface);
-    background: color-mix(in srgb, var(--pulso-surface) 8%, transparent);
-  }
-}
-
-.pulso-f6-vg-selbar-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* Más específica que `.pulso-f6-vg .is-peligro` (rojo hondo, ilegible sobre la tinta de la barra): un rojo claro. */
-.pulso-f6-vg .pulso-f6-vg-selbar-btn.is-peligro:not(:disabled) {
-  color: color-mix(in srgb, var(--pulso-danger-fg) 30%, var(--pulso-surface));
-}
-
-.pulso-f6-vg-selbar-btn:focus-visible,
-.pulso-f6-vg-selbar-x:focus-visible {
-  outline: var(--pulso-nav-focus-outline-width) solid var(--pulso-surface);
-  outline-offset: 1px;
+/* El select del kit ocupa el 100 % de su caja: aquí se le da un ancho propio y un capítulo largo se corta con elipsis. */
+.pulso-f6-vg-selbar .pulso-f6-vg-selbar-destino {
+  width: 200px;
 }
 
 .pulso-f6-vg-selbar kbd {
   font-family: inherit;
   font-size: var(--pulso-type-micro-size);
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-vg-selbar .pulso-button--danger kbd {
+  color: inherit;
   opacity: 0.7;
-}
-
-.pulso-f6-vg-selbar-hint {
-  opacity: 0.65;
-  white-space: nowrap;
-}
-
-@media (max-width: 1279px) {
-  .pulso-f6-vg-selbar-hint {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1420,8 +1308,8 @@
   font-size: var(--pulso-type-body-size);
 }
 
-/* I11 (corrección del verificador): «Cómo leer» con sus secciones numeradas y sus figuras de ejemplo, y los índices de
-   gráficos y tablas en «Contenido», como los pone el motor. */
+/* I11 (corrección del verificador): "Cómo leer" con sus secciones numeradas y sus figuras de ejemplo, y los índices de
+   gráficos y tablas en "Contenido", como los pone el motor. */
 .pulso-f6-vg-pag-sub {
   display: flex;
   flex-direction: column;
@@ -1446,35 +1334,7 @@
   margin-top: 4cqw;
 }
 
-/* R7 (D4): «Otros» se decide en Reglas; la barra del Informe dice cómo está y lleva a su regla. */
-.pulso-f6-vg-otros-enlace {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  /* R11-4: la familia de 28 (antes 22 con el relleno). */
-  box-sizing: border-box;
-  height: var(--pulso-control-height-sm);
-  line-height: 1;
-  padding: 0 var(--pulso-space-2);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
-}
-.pulso-f6-vg-otros-enlace:hover { border-color: var(--module-accent-border); color: var(--pulso-text); }
-.pulso-f6-vg-otros-enlace:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
-.pulso-f6-vg-otros-enlace.is-activo {
-  border-color: var(--module-accent-border);
-  background: var(--module-accent-soft);
-  color: var(--pulso-text);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-/* W4: apertura de capítulo como `.word_apertura` (B: número de 60 pt en azul claro; A: «CAPÍTULO N» en versalitas). */
+/* W4: apertura de capítulo como `.word_apertura` (B: número de 60 pt en azul claro; A: "CAPÍTULO N" en versalitas). */
 .pulso-f6-vg-pag-apertura { display: flex; flex-direction: column; gap: 1.6cqw; margin-bottom: 3cqw; }
 .pulso-f6-vg-pag-apertura.is-b { margin-top: 6cqw; }
 .pulso-f6-vg-pag-ap-num { color: color-mix(in srgb, var(--pulso-primary) 25%, var(--pulso-surface)); font-size: 15cqw; font-weight: 700; line-height: 1; }

@@ -1,8 +1,7 @@
 // Barra del Informe (F6.3; I3 e I7 del rediseño): el título, el resumen clicable por estado, los capítulos y el
-// estado de «Otros» con enlace a su regla (`EnlaceOtros`; R7: el interruptor pasó a Reglas). Las acciones sobre la selección (inventario A0 C31) viven en
-// la barra flotante `BarraSeleccion`; aquí, sin láminas elegidas, sólo se explica cómo elegir.
+// estado de "Otros" con enlace a su regla (`EnlaceOtros`; R7: el interruptor pasó a Reglas). Las acciones sobre la selección (inventario A0 C31) viven en
+// la barra flotante `BarraSeleccion`. Cómo elegir con el ratón y el teclado va en Atajos (G8), no en la barra.
 
-import { teclaMod } from "../../../lib/teclado";
 import { EnlaceOtros } from "./EnlaceOtros";
 import { ResumenInforme } from "./ResumenInforme";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
@@ -22,6 +21,7 @@ type Props = {
   conteos: Record<FiltroInforme, number>;
   filtro: FiltroInforme;
   onFiltro: (f: FiltroInforme) => void;
+  /** Lo pasa VistaGeneral; desde G8 la barra no cambia con la selección (las acciones van en BarraSeleccion). */
   seleccionadas: number;
   tamano: TamanoTarjeta;
   onTamano: (t: TamanoTarjeta) => void;
@@ -31,7 +31,7 @@ type Props = {
   paginasWord: { paginas: number; graficos: number };
 };
 
-export function BarraVistaGeneral({ cobertura, conteos, filtro, onFiltro, seleccionadas, tamano, onTamano, modo, onModo, paginasWord }: Props) {
+export function BarraVistaGeneral({ cobertura, conteos, filtro, onFiltro, tamano, onTamano, modo, onModo, paginasWord }: Props) {
   const word = modo === "word";
   return (
     <header className="pulso-f6-vg-barra">
@@ -49,8 +49,6 @@ export function BarraVistaGeneral({ cobertura, conteos, filtro, onFiltro, selecc
         <EnlaceOtros />
       </div>
       <span className="pulso-f6-col-sp" />
-      {/* I7: las acciones sobre la selección viven en la barra flotante (BarraSeleccion); aquí sólo cómo elegir. */}
-      {seleccionadas === 0 && !word && <span className="pulso-f6-vg-seleccion">Clic para elegir; Mayús o {teclaMod()} para varias</span>}
       {/* I10: el tamaño de las tarjetas; la maqueta escala sola (cqw) y las filas de un capítulo se llenan solas. */}
       {!word && <RadioSegmentado etiqueta="Tamaño de las tarjetas" opciones={TAMANOS} valor={tamano} onCambiar={onTamano} />}
     </header>
