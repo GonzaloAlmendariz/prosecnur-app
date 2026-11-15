@@ -25,6 +25,8 @@ Pedido de Gonzalo: "Una vez que hayan terminado con procesamiento por completo t
 - D4. M5: la columna "Avance" lleva la misma fórmula en filas y total: efectivas / meta, sin techo (total 107 % igual que la cabecera), más "Faltan" sin compensar entre distritos. No se agrega "Cobertura de la meta". Es lo que fija el ADR 0079 §6 ("un avance > 100 % se publica sin recorte") y conserva el objetivo de la revisión del 4 nov (que el total no oculte un distrito bajo su meta) a través de "Faltan". El titular del PDF pasa al avance sin techo. Misma regla en telefónico y acreditación. Revisable: la alternativa es sumar la columna "Cobertura de la meta" (≤ 100 %).
 - D5. M4: la bandeja cuenta casos en observación con la misma máscara que Avance (`advance$observacion`) y lista aparte las UMP iniciadas incompletas; "Anulados" es el total de respuestas anuladas (342) con desglose por alcance; Conciliación muestra "Códigos conciliados" y "Casos conciliados", cada cifra con su unidad.
 
+- Gonzalo confirmó el 2026-11-15: D4 ("Avance sin techo + Faltan"); Z9, que el cajón tape Rutas a 1024 ("Tapar Rutas"); y Z15 (a), "Sí, mover el nombre": si el cruce está ocupado, el nombre de la avenida se corre a otro punto libre de su tramo (va con Z16).
+
 ## Ítems
 
 | # | Módulo | Indicación | Dónde vive | Estado |
