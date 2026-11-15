@@ -69,24 +69,47 @@
   paste(paste(et[-length(et)], collapse = ", "), "y", et[[length(et)]])
 }
 
-#' El subtítulo de la hoja: qué se exige en la unidad.
+# La población elegible que declara el filtro de edad del envío (ADR 0147 §2): " a personas de 18 a 25 años".
+# Sin filtro, o con un filtro sin límites legibles, nada: el subtítulo no supone una edad que el estudio no fijó.
+.mtp_conteo_poblacion <- function(filtro_edad = NULL) {
+  if (!is.list(filtro_edad)) return("")
+  num <- function(x) suppressWarnings(as.integer(unlist(x %||% NA)[1]))
+  lo <- num(filtro_edad$min); hi <- num(filtro_edad$max)
+  if (!is.na(lo) && !is.na(hi)) return(sprintf(" a personas de %d a %d años", lo, hi))
+  if (!is.na(lo)) return(sprintf(" a personas de %d años o más", lo))
+  if (!is.na(hi)) return(sprintf(" a personas de hasta %d años", hi))
+  ""
+}
+
+#' El subtítulo de la hoja: qué se exige en la unidad y, si el estudio filtra por edad, a quién se entrevista.
 #' @keywords internal
-.mtp_conteo_subtitulo <- function(n, caracter = list(), dimensiones = list(), estrato = "") {
+.mtp_conteo_subtitulo <- function(n, caracter = list(), dimensiones = list(), estrato = "", filtro_edad = NULL) {
   extra <- if (nzchar(estrato %||% "")) sprintf(" (%s)", estrato) else ""
+  ent <- sprintf("%d entrevistas%s", as.integer(n), .mtp_conteo_poblacion(filtro_edad))
   if (!.mtp_conteo_es_heredada(dimensiones)) {
     claves <- vapply(dimensiones, function(d) d$clave, "")
     ref <- .mtp_conteo_referenciales(caracter, claves)
     meta <- Filter(function(d) !d$clave %in% ref, dimensiones)
-    if (!length(ref)) return(sprintf("%d entrevistas por cuota de %s%s", n, .mtp_conteo_nombres(dimensiones), extra))
-    if (!length(meta)) return(sprintf("%d entrevistas en la unidad; %s son referencia%s", n, .mtp_conteo_nombres(dimensiones), extra))
-    return(sprintf("%d entrevistas con meta por %s; %s es referencia%s", n, .mtp_conteo_nombres(meta),
+    if (!length(ref)) return(sprintf("%s por cuota de %s%s", ent, .mtp_conteo_nombres(dimensiones), extra))
+    if (!length(meta)) return(sprintf("%s en la unidad; %s son referencia%s", ent, .mtp_conteo_nombres(dimensiones), extra))
+    return(sprintf("%s con meta por %s; %s es referencia%s", ent, .mtp_conteo_nombres(meta),
                    .mtp_conteo_nombres(Filter(function(d) d$clave %in% ref, dimensiones)), extra))
   }
   ref <- .mtp_conteo_referenciales(caracter)
-  if (!length(ref)) return(sprintf("%d entrevistas por cuota de sexo y edad%s", n, extra))
-  if (setequal(ref, c("sexo", "edad"))) return(sprintf("%d entrevistas en la zona; sexo y edad son referencia%s", n, extra))
-  if (identical(ref, "sexo")) return(sprintf("%d entrevistas con meta por edad; el sexo es referencia%s", n, extra))
-  sprintf("%d entrevistas con meta por sexo; la edad es referencia%s", n, extra)
+  if (!length(ref)) return(sprintf("%s por cuota de sexo y edad%s", ent, extra))
+  if (setequal(ref, c("sexo", "edad"))) return(sprintf("%s en la zona; sexo y edad son referencia%s", ent, extra))
+  if (identical(ref, "sexo")) return(sprintf("%s con meta por edad; el sexo es referencia%s", ent, extra))
+  sprintf("%s con meta por sexo; la edad es referencia%s", ent, extra)
+}
+
+# El subtítulo de la hoja de conteo: el de la unidad más la población elegible del filtro de edad del envío,
+# leído de la foto (ctx$filtro_edad), nunca escrito a mano. El estrato se rotula con el catálogo del envío, la
+# misma función que arma el de la unidad (collection_territorial_cuotas.R).
+.mtp_conteo_subtitulo_de <- function(ctx, cab) {
+  if (!(cab$role %||% "") %in% c("zona", "ficha") || is.null(cab$n)) return(cab$subtitulo)
+  .mtp_conteo_subtitulo(cab$n, cab$caracter %||% list(), cab$dimensiones %||% list(),
+                        collection_territorial_cuotas_rotulo(cab$estrato %||% list(), ctx$dimensiones %||% list()),
+                        ctx$filtro_edad)
 }
 
 .mtp_mayuscula_inicial <- function(x) if (nzchar(x)) paste0(toupper(substr(x, 1L, 1L)), substr(x, 2L, nchar(x))) else x
@@ -196,7 +219,7 @@
   for (cab in ctx$cabeceras) {
     ubigeo_mapa <- .mtpm_ubigeo(cab)  # ficha urbana: la cara 2 es el mapa del distrito (Z22)
     grid::grid.newpage(); paginas <- paginas + 1L
-    pulso_pdf_header(sprintf("Hoja de conteo de %s", .hojas_ruta_title_case(cab$label)), cab$subtitulo,
+    pulso_pdf_header(sprintf("Hoja de conteo de %s", .hojas_ruta_title_case(cab$label)), .mtp_conteo_subtitulo_de(ctx, cab),
                      tokens = tk, ty = ty, geo = geo, y_subtitulo = 0.944, y_regla = 0.922)
     .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.876, ancho, tk, ty)
 

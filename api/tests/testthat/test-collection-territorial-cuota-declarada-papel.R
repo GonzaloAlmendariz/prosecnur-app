@@ -60,8 +60,10 @@ test_that("el código 6 nombra las dimensiones declaradas; el heredado y un rót
   sid <- .z20_sesion(); on.exit(session_delete(sid), add = TRUE)
   rot <- function(x) x$codigos[[match("6", vapply(x$codigos, `[[`, "", "codigo"))]]$rotulo
   f <- collection_territorial_formatos_get(sid)
-  expect_identical(rot(f), "Fuera de cuota (sexo o condición de estudio)")
-  expect_identical(f$rotulos[["6"]], "Fuera de cuota (sexo o condición de estudio)")
+  # Z23 (e): Cusco lleva el lugar de nacimiento como estrato de la ficha; sexo, condición de estudio y lugar de
+  # nacimiento no caben en el rótulo y el 6 cae a "Fuera de cuota de la ficha".
+  expect_identical(rot(f), "Fuera de cuota de la ficha")
+  expect_identical(f$rotulos[["6"]], "Fuera de cuota de la ficha")
   # Lo que el estudio escribió no se toca.
   collection_territorial_formatos_put(sid, rotulos = list(`6` = "No cumple la cuota"))
   expect_identical(rot(collection_territorial_formatos_get(sid)), "No cumple la cuota")
@@ -72,6 +74,52 @@ test_that("el código 6 nombra las dimensiones declaradas; el heredado y un rót
   collection_campaign_create(sid2, "territorial", "UMP Lima")
   expect_identical(rot(collection_territorial_formatos_get(sid2)), "Fuera de cuota (sexo o edad)")
   expect_identical(.mtf_rotulo_fuera_de_cuota(NULL), NULL)
+})
+
+test_that("Z23 (e): el código 6 nombra el estrato de la ficha o cae a \"Fuera de cuota de la ficha\"", {
+  cond <- list(clave = "condicion", etiqueta = "Condición de estudio")
+  lugar <- list(clave = "lugar_nacimiento", etiqueta = "Lugar de nacimiento")
+  sexo <- list(clave = "sexo", etiqueta = "Sexo")
+  lectura <- function(asignables) list(canon = list(declarado = TRUE, dimensiones = list(sexo, cond, lugar)), asignables = asignables)
+  con <- function(lec) {
+    local_mocked_bindings(collection_territorial_cuotas_lectura = function(envio) lec)
+    .mtf_rotulo_fuera_de_cuota(list(kind = "cuotas"))
+  }
+  # Sin estrato (Lima): las dimensiones de la celda, como antes.
+  expect_identical(con(lectura(list(list(role = "ficha", dimensiones = list(sexo, cond), estrato = list())))),
+                   "Fuera de cuota (sexo o condición de estudio)")
+  # Con estrato que cabe: lo nombra junto a las de la celda, en el orden del catálogo.
+  expect_identical(con(lectura(list(list(role = "ficha", dimensiones = list(sexo), estrato = list(lugar_nacimiento = "urbano"))))),
+                   "Fuera de cuota (sexo o lugar de nacimiento)")
+  # No cabe: con fichas, "de la ficha"; sin fichas (cuota por zona), el genérico.
+  largo <- list(dimensiones = list(sexo, cond), estrato = list(lugar_nacimiento = "periurbano"))
+  expect_identical(con(lectura(list(c(list(role = "ficha"), largo)))), "Fuera de cuota de la ficha")
+  expect_identical(con(lectura(list(c(list(role = "zona"), largo)))), "Fuera de cuota")
+})
+
+test_that("Z23 (e): el subtítulo del conteo dice la población elegible del filtro de edad del envío", {
+  dims <- list(list(clave = "sexo", etiqueta = "Sexo"), list(clave = "condicion", etiqueta = "Condición de estudio"))
+  expect_identical(.mtp_conteo_subtitulo(8L, list(), dims, "Urbano", list(min = 18L, max = 25L)),
+                   "8 entrevistas a personas de 18 a 25 años por cuota de sexo y condición de estudio (Urbano)")
+  expect_identical(.mtp_conteo_subtitulo(8L, list(), dims, "", list(min = 15L)),
+                   "8 entrevistas a personas de 15 años o más por cuota de sexo y condición de estudio")
+  # Sin filtro, ni la heredada ni la declarada suponen una edad.
+  expect_identical(.mtp_conteo_subtitulo(8L, list(), dims), "8 entrevistas por cuota de sexo y condición de estudio")
+  expect_identical(.mtp_conteo_subtitulo(120L), "120 entrevistas por cuota de sexo y edad")
+  expect_identical(.mtp_conteo_poblacion(list(min = NA, max = NA)), "")
+
+  sid <- .z20_sesion(); on.exit(session_delete(sid), add = TRUE)
+  fx <- .z20_fichas(sid)
+  for (f in list(fx$urbana, fx$periurbana, fx$rimac)) {
+    txt <- gsub("\\s+", " ", .z20_texto(sid, collection_territorial_papel(sid, pieza = "conteo", unidad = f$unit_id)))
+    expect_match(txt, "entrevistas a personas de 18 a 25 años por cuota de sexo y condición de estudio", fixed = TRUE, info = f$unit_id)
+  }
+  # El filtro sale del envío: con otro filtro declarado, otra población.
+  cfg <- .z20_config(); cfg$dimensiones_cuota$filtro_edad <- list(min = 15L, max = 19L)
+  sid2 <- .z20_sesion(cfg); on.exit(session_delete(sid2), add = TRUE)
+  fx2 <- .z20_fichas(sid2)
+  txt2 <- gsub("\\s+", " ", .z20_texto(sid2, collection_territorial_papel(sid2, pieza = "conteo", unidad = fx2$urbana$unit_id)))
+  expect_match(txt2, "a personas de 15 a 19 años", fixed = TRUE)
 })
 
 test_that("ruteo y consolidado declarados: una columna por dimensión, la edad como elegibilidad y el ámbito sólo con estrato", {
@@ -95,7 +143,7 @@ test_that("ruteo y consolidado declarados: una columna por dimensión, la edad c
 
   rimac <- .z20_texto(sid, collection_territorial_papel(sid, pieza = "ruteo", unidad = fx$rimac$unit_id))
   expect_match(rimac, "Condición de", fixed = TRUE)
-  expect_match(rimac, "Fuera de cuota (sexo o condición de", fixed = TRUE)
+  expect_match(rimac, "Fuera de cuota de la ficha", fixed = TRUE)
   expect_false(grepl("Ámbito|Periurbano|ÁMBITO|ENCUESTADOR", rimac))
   cons <- .z20_texto(sid, collection_territorial_papel(sid, pieza = "consolidados", unidad = fx$periurbana$unit_id))
   expect_match(cons, "Centro poblado", fixed = TRUE)

@@ -111,18 +111,24 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 }
 
 # El 6 de fábrica nombra sexo y edad, las cuotas de siempre. Con dimensiones declaradas (ADR 0147) nombra
-# las que se exigen al entrevistado: las de las celdas de las unidades que se asignan, en el orden del
-# catálogo ("Fuera de cuota (sexo o condición de estudio)"). Un rótulo que el estudio editó no se toca.
+# las que se exigen al entrevistado: las de las celdas de las unidades que se asignan y el estrato de la ficha
+# cuando lo hay (el lugar de nacimiento en una ficha urbana o periurbana), en el orden del catálogo
+# ("Fuera de cuota (sexo o condición de estudio)"). Si la lista no cabe en el rótulo, cae a "Fuera de cuota de
+# la ficha" cuando el campo va en fichas, o a "Fuera de cuota". Un rótulo que el estudio editó no se toca.
 .mtf_rotulo_fuera_de_cuota <- function(envio) {
   lectura <- tryCatch(collection_territorial_cuotas_lectura(envio), error = function(e) NULL)
   if (is.null(lectura) || !isTRUE(lectura$canon$declarado)) return(NULL)
-  usadas <- unique(unlist(lapply(lectura$asignables, function(u) vapply(u$dimensiones %||% list(), function(d) as.character(d$clave), ""))))
+  usadas <- unique(unlist(lapply(lectura$asignables, function(u) {
+    c(vapply(u$dimensiones %||% list(), function(d) as.character(d$clave), ""), names(u$estrato %||% list()))
+  })))
   dims <- Filter(function(d) as.character(d$clave) %in% usadas, lectura$canon$dimensiones %||% list())
   if (!length(dims)) return(NULL)
   et <- tolower(vapply(dims, function(d) as.character(d$etiqueta %||% d$clave), ""))
   lista <- if (length(et) == 1L) et else paste(paste(et[-length(et)], collapse = ", "), "o", et[[length(et)]])
   rot <- sprintf("Fuera de cuota (%s)", lista)
-  if (nchar(rot) > .MTF_ROTULO_MAX) "Fuera de cuota" else rot
+  if (nchar(rot) <= .MTF_ROTULO_MAX) return(rot)
+  en_fichas <- any(vapply(lectura$asignables, function(u) identical(u$role, "ficha"), logical(1)))
+  if (en_fichas) "Fuera de cuota de la ficha" else "Fuera de cuota"
 }
 
 .mtf_con_rotulo_declarado <- function(g, s, entry) {
