@@ -35,7 +35,7 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/calcMuestra/universidad/criterios/criterios.css": 1,
     "features/calcMuestra/universidad/criterios/mordidasEstudiante.css": 1,
     "features/calcMuestra/universidad/definicion/historicoEstudio.css": 3,
-    "features/calcMuestra/universidad/marco/marco.css": 2,
+    "features/calcMuestra/universidad/marco/marco.css": 1,
     "features/calcMuestra/universidad/salidas/embudoComparado.css": 1,
     "features/calcMuestra/universidad/salidas/seleccionComparada.css": 1,
     "features/calcMuestra/universidad/shared/graficos/graficos.css": 2,
@@ -103,7 +103,6 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/calcMuestra/general/movimiento.css": 8,
     "features/calcMuestra/universidad/aulas/relato/relato.css": 1,
     "features/calcMuestra/universidad/calculo/calculo.css": 4,
-    "features/calcMuestra/universidad/definicion/definicion.css": 4,
     "features/calcMuestra/universidad/marco/marco.css": 6,
     "features/calcMuestra/universidad/ui/ui.css": 5,
     // EXCEPCIÓN con motivo: artefacto publicado, pendiente de la decisión D2 (GOAL L16-Dashboard); no se toca sin ella.

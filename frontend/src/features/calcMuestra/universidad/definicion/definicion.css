@@ -9,84 +9,22 @@
    (dirección §2) y un flujo vertical propio: el espacio ENTRE bloques de tema
    distinto (14-18px) siempre mayor que DENTRO de cada bloque. Las clases
    cmv2-university-* de estos paneles solo las consumen los tabs de Definición. */
-.pulso-panel.cmv2-university-sources {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px 18px;
-}
 
 .pulso-panel.cmv2-university-variable-map {
   display: flex;
   flex-direction: column;
   gap: var(--cmv2-space-4);
   padding: var(--cmv2-space-2) var(--cmv2-space-3) var(--cmv2-space-4);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-/* El gap del panel reemplaza los márgenes históricos de las piezas internas. */
-.cmv2-university-sources .cmv2-source-mode-grid,
-.cmv2-university-sources .cmv2-source-binding-list {
-  margin-top: 0;
 }
 
 .cmv2-university-variable-map .pulso-panel-header {
   margin-bottom: 0;
 }
 
-/* --- Motion de la sección ----------------------------------------------------
-   Variante de .cmv2-uni-stagger para FlujoVertical: sus hijos directos alternan
-   etapa/arista, así que la cascada anima solo las etapas (translateY+opacity)
-   y funde las aristas con un fade puro intercalado. Decorativa: nunca bloquea. */
-@media (prefers-reduced-motion: no-preference) {
-  .cmv2-defi-stagger .cmv2-uni-flujo-etapa {
-    animation: pulso-mov-aparece 230ms var(--cmv2-ease-out, ease-out) both;
-  }
-
-  .cmv2-defi-stagger .cmv2-uni-flujo-etapa:nth-child(3) { animation-delay: 45ms; }
-  .cmv2-defi-stagger .cmv2-uni-flujo-etapa:nth-child(5) { animation-delay: 90ms; }
-  .cmv2-defi-stagger .cmv2-uni-flujo-etapa:nth-child(7) { animation-delay: 135ms; }
-  .cmv2-defi-stagger .cmv2-uni-flujo-etapa:nth-child(n + 9) { animation-delay: 180ms; }
-
-  .cmv2-defi-stagger .cmv2-uni-flujo-arista {
-    animation: pulso-mov-aparece 230ms var(--cmv2-ease-out, ease-out) both;
-    animation-delay: 25ms;
-  }
-
-  .cmv2-defi-stagger .cmv2-uni-flujo-arista:nth-child(4) { animation-delay: 70ms; }
-  .cmv2-defi-stagger .cmv2-uni-flujo-arista:nth-child(6) { animation-delay: 115ms; }
-  .cmv2-defi-stagger .cmv2-uni-flujo-arista:nth-child(n + 8) { animation-delay: 160ms; }
-}
-
-/* Fade-only: el wrapper del tab ya desliza (motion en capas, ui/ui.css). */
 /* Los campos del formulario transicionan borde y anillo de foco (el ring en sí
    lo da calcMuestra.css; aquí solo se suaviza la entrada/salida del foco). */
-.cmv2-defi-form .cmv2-compact-field input,
-.cmv2-defi-form .cmv2-compact-field textarea,
-.cmv2-university-sources .cmv2-compact-field input,
-.cmv2-university-sources .cmv2-compact-field select,
 .cmv2-defi-var-card select {
   transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-/* --- Estudio: hero de primera vez -------------------------------------------
-   Aparece solo sin bases ni marco: pregunta directa + una tarjeta por insumo
-   (estilo EmptyHome del editor XLSForm) + el recorrido completo ilustrado. */
-.pulso-panel.cmv2-defi-hero {
-  display: grid;
-  gap: 10px;
-  padding: 16px 18px;
-  border-color: color-mix(in srgb, var(--cmv2-accent-border) 55%, var(--cmv2-border));
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--cmv2-accent) 5%, transparent),
-      transparent 62%
-    ),
-    var(--cmv2-surface-raised);
 }
 
 /* Subtítulo bajo el select de un rol dual-hoja (condicion_curso): aclara que la
@@ -98,265 +36,7 @@
   color: var(--pulso-text-muted);
 }
 
-.cmv2-defi-hero-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
-
-.cmv2-defi-hero-card {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  text-align: left;
-  /* El button global trae white-space: nowrap; aquí el copy debe envolver. */
-  white-space: normal;
-  min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--cmv2-border);
-  /* El filo superior de acento se reserva a la tarjeta elegida (dirección §1):
-     en reposo el filo existe pero neutro, así la selección no mueve el layout. */
-  border-top: 3px solid var(--cmv2-border-strong);
-  border-radius: 12px;
-  background: var(--cmv2-surface);
-  cursor: pointer;
-  transition:
-    transform var(--motion-dur-fast, 160ms) var(--cmv2-ease-out, ease-out),
-    box-shadow var(--motion-dur-fast, 160ms) var(--cmv2-ease-out, ease-out),
-    border-color var(--motion-dur-fast, 160ms) ease,
-    background var(--motion-dur-fast, 160ms) ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cmv2-defi-hero-card:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--cmv2-accent-border) 75%, var(--cmv2-border));
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--pulso-text) 9%, transparent);
-  }
-}
-
-.cmv2-defi-hero-card:active {
-  transform: scale(var(--cmv2-press-scale, 0.98));
-}
-
-.cmv2-defi-hero-card:focus-visible {
-  outline: 2px solid var(--cmv2-accent);
-  outline-offset: 2px;
-}
-
-.cmv2-defi-hero-card[aria-pressed="true"] {
-  border-color: var(--cmv2-accent-border);
-  border-top-color: var(--cmv2-accent);
-  background: var(--cmv2-accent-soft);
-}
-
-.cmv2-defi-hero-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.cmv2-defi-hero-card-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--cmv2-accent-soft);
-  color: var(--cmv2-accent-fg);
-  border: 1px solid var(--cmv2-accent-border);
-}
-
-.cmv2-defi-hero-card[aria-pressed="true"] .cmv2-defi-hero-card-icon {
-  background: var(--cmv2-surface);
-}
-
-.cmv2-defi-hero-card > strong {
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: -0.1px;
-  color: var(--pulso-text);
-}
-
-.cmv2-defi-hero-card > span {
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.5;
-  color: var(--pulso-text-muted);
-}
-
-/* Nota bajo las tarjetas: apunta hacia la pestaña Bases del sidebar (izquierda). */
-.cmv2-defi-hero-nota {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.5;
-  color: var(--pulso-text-muted);
-}
-
-.cmv2-defi-hero-nota svg {
-  flex: none;
-}
-
-.cmv2-defi-hero-nota[data-tone="ok"] {
-  color: var(--pulso-success-fg);
-}
-
-/* El paso siguiente se puede DAR, no solo leer: el panel izquierdo son
-   iconos sin rótulo y a quien entra por primera vez «ve la pestaña Fuentes»
-   le deja el trabajo de adivinar cuál de los seis lo es. */
-.cmv2-defi-hero-ir {
-  flex: none;
-  margin-left: 2px;
-  padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--pulso-success-fg) 32%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--pulso-success-fg) 10%, transparent);
-  color: var(--pulso-success-fg);
-  font: inherit;
-  font-weight: var(--pulso-weight-semibold, 600);
-  cursor: pointer;
-}
-
-.cmv2-defi-hero-ir:hover {
-  background: color-mix(in srgb, var(--pulso-success-fg) 18%, transparent);
-}
-
-.cmv2-defi-hero-ir:focus-visible {
-  outline: 2px solid var(--pulso-focus-ring, var(--pulso-success-fg));
-  outline-offset: 2px;
-}
-
-.cmv2-defi-hero-guide {
-  display: grid;
-  gap: 6px;
-  margin-top: 2px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--cmv2-accent-border);
-}
-
-.cmv2-defi-hero-guide p {
-  margin: 0;
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.5;
-  color: var(--pulso-text-muted);
-  max-width: 78ch;
-}
-
-/* Recorrido compacto cuando ya hay avance: franja arriba del mapa vivo. */
-.cmv2-defi-flow-compact {
-  padding: 8px 12px 2px;
-  border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
-  background: var(--cmv2-surface-tint);
-}
-
-/* --- Estudio: formulario + mapa del recorrido ------------------------------- */
-.cmv2-defi-estudio-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
-  gap: 16px;
-  align-items: stretch;
-}
-
-/* El form llena la altura de la fila (marcada por el mapa) y el textarea de
-   alcance crece para ocupar el espacio: elimina el vacío en L y da sitio real
-   para escribir el alcance del estudio (regla 8: sin espacio sin propósito). */
-.cmv2-defi-estudio-layout > .pulso-panel {
-  display: flex;
-  flex-direction: column;
-  padding: 16px 18px;
-}
-
-/* Cabecera del formulario: mismo eyebrow de nivel panel que el mapa lateral,
-   para que el protagonista no abra en seco con el primer campo. */
-
-@media (max-width: 980px) {
-  .cmv2-defi-estudio-layout {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-.cmv2-defi-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Título y cliente, la nota de la Ficha, el alcance (que se estira) y el resto. */
-  grid-template-rows: auto auto 1fr auto;
-  gap: 10px;
-  flex: 1;
-}
-
-.cmv2-defi-form .cmv2-compact-field--wide {
-  grid-column: 1 / -1;
-  min-height: 0;
-}
-
-.cmv2-defi-form .cmv2-compact-field--wide textarea {
-  height: 100%;
-}
-
-@media (max-width: 720px) {
-  .cmv2-defi-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.cmv2-defi-mapa {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-}
-
-/* Tinte sutil de acento: jerarquiza el mapa como "resumen vivo" frente al
-   formulario plano de la izquierda. */
-.pulso-panel.cmv2-defi-mapa {
-  border-color: color-mix(in srgb, var(--cmv2-accent-border) 45%, var(--cmv2-border));
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--cmv2-accent) 4%, transparent),
-      transparent 58%
-    ),
-    var(--cmv2-surface-raised);
-}
-
-/* Menos cajas anidadas (dirección §1): dentro del mapa tintado y del flujo de
-   elegibilidad, las etapas del FlujoVertical pierden el fondo de card y bajan
-   el peso del borde — el panel es la superficie; la etapa, solo contorno. */
-.cmv2-defi-mapa .cmv2-uni-flujo-etapa {
-  background: transparent;
-  border-color: color-mix(in srgb, var(--cmv2-border) 60%, transparent);
-}
-
 /* --- Bases: modos con popover, tarjetas y CTA ------------------------------- */
-.cmv2-defi-mode {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.cmv2-defi-mode > .cmv2-source-mode-card {
-  position: relative;
-  flex: 1;
-  width: 100%;
-}
-
-/* Lenguaje de controles unificado (QA H9): las alternativas exclusivas se leen
-   por el estado de la tarjeta (borde + tinte + anillo interior), sin radio
-   suelto en la esquina. El span queda para el gap de accesibilidad futura. */
-.cmv2-defi-mode-radio {
-  display: none;
-}
-
-.cmv2-defi-mode > .cmv2-source-mode-card.is-active {
-  box-shadow: inset 0 0 0 1px var(--cmv2-accent-border);
-}
 
 .cmv2-defi-when {
   align-self: flex-start;
@@ -457,10 +137,6 @@
 }
 
 /* --- Bases: tarjetas de carga numeradas con dropzone real -------------------- */
-.cmv2-defi-upload-list {
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 12px;
-}
 
 .cmv2-defi-upload-card {
   display: grid;
@@ -809,141 +485,6 @@
   max-width: 62ch;
 }
 
-.cmv2-defi-miniflujo {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
-  background: var(--cmv2-surface-tint);
-}
-
-.cmv2-defi-miniflujo-caption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text-muted);
-}
-
-/* --- Variables: grilla de tarjetas por rol ---------------------------------- */
-.cmv2-defi-var-group {
-  display: grid;
-  gap: 10px;
-}
-
-.cmv2-defi-var-group-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding-left: 10px;
-  border-left: 3px solid var(--cmv2-accent, var(--pulso-accent));
-}
-
-.cmv2-defi-var-group-head small {
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-muted);
-}
-
-.cmv2-defi-var-group-hint {
-  margin: 0;
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.35;
-  color: var(--pulso-text-muted);
-}
-
-/* Separación entre las dos hojas (estudiante arriba, curso-horario abajo). */
-.cmv2-defi-var-group + .cmv2-defi-var-group {
-  margin-top: 6px;
-  padding-top: 16px;
-  border-top: 1px solid var(--cmv2-border);
-}
-
-.cmv2-defi-var-group[data-sheet="classroom"] .cmv2-defi-var-group-head {
-  border-left-color: var(--pulso-text-muted);
-}
-
-.cmv2-defi-var-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  overflow: clip;
-  border: 1px solid var(--cmv2-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--cmv2-surface);
-}
-
-.cmv2-defi-var-card {
-  position: relative;
-  display: grid;
-  grid-template-columns:
-    minmax(180px, 0.9fr)
-    minmax(210px, 1.05fr)
-    minmax(150px, 0.7fr)
-    minmax(220px, 1.25fr);
-  grid-template-areas:
-    "head select confirm detail"
-    "type sheet confirm detail";
-  gap: var(--cmv2-space-1) var(--cmv2-space-4);
-  align-items: center;
-  padding: var(--cmv2-space-3) var(--cmv2-space-4);
-  border: 0;
-  border-bottom: 1px solid var(--cmv2-border);
-  border-radius: 0;
-  background: var(--cmv2-surface);
-  min-width: 0;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.cmv2-defi-var-card:last-child {
-  border-bottom: 0;
-}
-
-/* Hover solo aquí: la tarjeta es interactiva (select + popover). */
-@media (hover: hover) and (pointer: fine) {
-  .cmv2-defi-var-card:hover {
-    box-shadow: 0 2px 10px color-mix(in srgb, var(--pulso-text) 7%, transparent);
-  }
-
-  .cmv2-defi-var-card:not([data-state="falta"]):hover {
-    border-color: color-mix(in srgb, var(--cmv2-accent-border) 70%, var(--cmv2-border));
-  }
-}
-
-.cmv2-defi-var-card[data-state="confirmada"] {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pulso-success-fg) 5%, transparent), transparent 46%),
-    var(--cmv2-surface);
-}
-
-.cmv2-defi-var-card[data-state="falta"] {
-  background: color-mix(in srgb, var(--pulso-warn-bg) 16%, var(--cmv2-surface));
-}
-
-/* Filete de estado/tipo: en la data surface acompaña el eje de lectura vertical. */
-.cmv2-defi-var-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--cmv2-border-strong);
-}
-
-.cmv2-defi-var-card[data-type="categorica"]::before {
-  background: var(--cmv2-accent-border);
-}
-
-.cmv2-defi-var-card[data-type="numerica"]::before {
-  background: color-mix(in srgb, var(--pulso-info-fg) 70%, transparent);
-}
-
-.cmv2-defi-var-card[data-type="identificador"]::before {
-  background: color-mix(in srgb, var(--pulso-text-muted) 45%, transparent);
-}
-
 /* Micro-confirmación al elegir columna: un solo pulso success que se disuelve. */
 @media (prefers-reduced-motion: no-preference) {
   .cmv2-defi-var-card[data-flash="true"] {
@@ -1221,16 +762,6 @@
   color: var(--pulso-warn-fg);
 }
 
-/* --- Zona de detalle: categorías (categórica) o resumen (numérica) --------- */
-.cmv2-defi-var-detail {
-  grid-area: detail;
-  min-width: 0;
-  margin-top: 0;
-  padding: 0 0 0 var(--cmv2-space-3);
-  border-top: 0;
-  border-left: 1px solid color-mix(in srgb, var(--cmv2-border) 80%, transparent);
-}
-
 .cmv2-defi-var-detail-note {
   margin: 0;
   font-size: var(--pulso-type-micro-size);
@@ -1317,42 +848,6 @@
   color: var(--pulso-info-fg);
 }
 
-/* --- Cabecera de la pestaña Variables --------------------------------------- */
-
-/* El rail/contexto local ya nombra Variables. Se conserva la explicación
-   operativa y se elimina el rótulo interior duplicado. */
-
-.cmv2-defi-var-sheet-note {
-  grid-area: sheet;
-}
-
-@media (max-width: 1280px) {
-  .cmv2-defi-var-card {
-    grid-template-columns: minmax(170px, 0.9fr) minmax(190px, 1fr) minmax(180px, 1fr);
-    grid-template-areas:
-      "head select confirm"
-      "type sheet detail";
-  }
-
-  .cmv2-defi-var-detail {
-    padding: var(--cmv2-space-2) 0 0;
-    border-top: 1px solid color-mix(in srgb, var(--cmv2-border) 80%, transparent);
-    border-left: 0;
-  }
-}
-
-@media (max-width: 900px) {
-  .cmv2-defi-var-card {
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 0.9fr);
-    grid-template-areas:
-      "head head"
-      "type type"
-      "select confirm"
-      "sheet sheet"
-      "detail detail";
-  }
-}
-
 .cmv2-defi-var-head-actions {
   display: inline-flex;
   align-items: center;
@@ -1389,35 +884,6 @@
 .cmv2-defi-var-confirm-all:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cmv2-accent) 18%, transparent);
-}
-
-/* Opción secundaria: lectura de una selección ya trabajada (no es un escenario
-   de datos para armar el marco, §3.1.3). Discreta, bajo el picker de 2 modos. */
-.cmv2-source-historica {
-  margin-top: 4px;
-}
-.cmv2-source-historica-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px dashed var(--cmv2-border, var(--pulso-border));
-  border-radius: var(--pulso-radius-chip);
-  background: transparent;
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
-  cursor: pointer;
-}
-.cmv2-source-historica-toggle:hover {
-  color: var(--pulso-text);
-  border-color: color-mix(in srgb, var(--cmv2-accent) 40%, var(--pulso-border));
-}
-.cmv2-source-historica-toggle.is-active {
-  border-style: solid;
-  border-color: var(--cmv2-accent-border, var(--cmv2-accent));
-  background: color-mix(in srgb, var(--cmv2-accent) 8%, var(--pulso-surface));
-  color: var(--cmv2-accent-fg, var(--cmv2-accent));
 }
 
 /* --- Solicitud de base para DTI (reunión del diseño muestral 2026-07-15) ----
@@ -1607,19 +1073,6 @@
   min-width: 0;
 }
 
-.cmv2-defi-filtro-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: var(--pulso-radius-md) 0 0 var(--pulso-radius-md);
-  background: var(--cmv2-border-strong);
-}
-
-.cmv2-defi-filtro-card[data-state="confirmada"]::before {
-  background: var(--pulso-success-fg);
-}
-
 .cmv2-defi-filtro-card[data-state="falta"] {
   background: color-mix(in srgb, var(--pulso-warn-bg) 16%, var(--cmv2-surface));
 }
@@ -1718,23 +1171,6 @@
   color: var(--pulso-text-muted);
 }
 
-/* G44 · La fuente histórica vuelve a Fuentes pero en su propio grupo: se sube
-   junto a las demás sin leerse como una base del marco. */
-.cmv2-source-optional {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cmv2-space-2);
-  padding-top: var(--cmv2-space-3);
-  border-top: 1px dashed var(--cmv2-border);
-}
-
-.cmv2-source-optional-head p {
-  margin: 4px 0 0;
-  max-width: 74ch;
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-muted);
-}
-
 /* «El motor está usando X» (M9 fase 2): estado informativo cuando el usuario
    no confirmó pero el marco vigente resolvió el rol — §3.3.1: información con
    confirmación a un click, jamás asignación silenciosa. */
@@ -1757,19 +1193,5 @@
   color: var(--pulso-text);
   font-weight: var(--pulso-weight-semibold);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--pulso-type-caption-size);
-}
-
-/* Título y cliente leídos de la Ficha del estudio (ADR 0124): no se editan aquí. */
-.cmv2-defi-identidad-leida b {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.cmv2-defi-identidad-nota {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
 }
