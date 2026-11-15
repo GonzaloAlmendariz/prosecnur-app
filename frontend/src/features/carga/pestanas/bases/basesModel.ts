@@ -303,14 +303,14 @@ export function formularioDeBase(
   return "Formulario cargado (XLSForm)";
 }
 
-function filaDeBase(base: EstudioBase, hijas: HijaDeBase[]): BaseDeLaColeccion {
+function filaDeBase(base: EstudioBase, hijas: HijaDeBase[], contexto: ContextoDelNombre = {}): BaseDeLaColeccion {
   const origen = origenDeCarga(base);
   const { fuentes, unidasPor } = fuentesDeBase(base);
   const tieneFormulario = Boolean(texto(base.xlsform_file_id));
   const tieneRespuestas = Boolean(texto(base.data_file_id));
   return {
     nombre: base.nombre,
-    etiqueta: etiquetaDeBase(base),
+    etiqueta: etiquetaDeBase(base, contexto),
     origen,
     respuestas: entero(base.n_filas),
     columnas: entero(base.n_columnas),
@@ -338,9 +338,24 @@ function filaDeBase(base: EstudioBase, hijas: HijaDeBase[]): BaseDeLaColeccion {
  * Las bases madre en su orden, cada una con sus grupos repetidos dentro. Un
  * grupo cuya madre no está en el estudio queda como tarjeta propia al final:
  * no se pierde de la vista.
+ *
+ * Los nombres usan el contexto del estudio entero, como el selector de la banda
+ * y Analítica: con varias bases la principal no es "Base única", y un grupo
+ * repetido se nombra por la etiqueta de su `begin_repeat` (`grupos`, por el
+ * nombre del grupo) cuando el formulario la trae.
  */
-export function coleccionDelEstudio(estudio: Pick<EstudioPayload, "bases">, orden: readonly string[] = []): ColeccionDeBases {
+export function coleccionDelEstudio(
+  estudio: Pick<EstudioPayload, "bases">,
+  orden: readonly string[] = [],
+  grupos: Readonly<Record<string, string>> = {},
+): ColeccionDeBases {
   const todas = Object.entries(estudio.bases ?? {}).map(([clave, base]) => ({ ...base, nombre: base.nombre || clave }));
+  const variasBases = todas.length > 1;
+  const contextoDe = (b: EstudioBase): ContextoDelNombre => {
+    const grupo = texto(b.repeat_group);
+    return { variasBases, etiquetaDeGrupo: grupo ? grupos[grupo] ?? null : null };
+  };
+  const nombreDe = (b: EstudioBase) => etiquetaDeBase(b, contextoDe(b));
   const madres = todas.filter((b) => !esGrupoRepetido(b));
   const hijas = todas.filter((b) => esGrupoRepetido(b));
   const nombresMadre = new Set(madres.map((b) => b.nombre));
@@ -356,10 +371,11 @@ export function coleccionDelEstudio(estudio: Pick<EstudioPayload, "bases">, orde
     madre,
     hijas
       .filter((h) => texto(h.parent_base) === madre.nombre)
-      .map((h) => ({ nombre: h.nombre, etiqueta: etiquetaDeBase(h), filas: entero(h.n_filas), madre: etiquetaDeBase(madre), estado: estadoDeCarga(h.status) })),
+      .map((h) => ({ nombre: h.nombre, etiqueta: nombreDe(h), filas: entero(h.n_filas), madre: nombreDe(madre), estado: estadoDeCarga(h.status) })),
+    contextoDe(madre),
   ));
   const huerfanas = hijas.filter((h) => !nombresMadre.has(texto(h.parent_base)));
-  for (const h of huerfanas) filas.push(filaDeBase(h, []));
+  for (const h of huerfanas) filas.push(filaDeBase(h, [], contextoDe(h)));
   return { bases: filas, nBases: madres.length, nGruposRepetidos: hijas.length };
 }
 

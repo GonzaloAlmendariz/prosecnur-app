@@ -608,6 +608,10 @@ leer_xlsform_limpieza <- function(path,
   # solo `label::<idioma>` dejaba esto en NULL y la asignación por fila de abajo
   # rompía el reciclado de tibble (500 en /api/carga/instrumento/estructura).
   group_label_src <- .xls_group_label_source(survey_raw, survey_label_col, lang)
+  # `label` vacía en la fila (XLSForm multilingüe): primera `label::<idioma>`
+  # con texto, prefiriendo español (instrumento_etiqueta_idioma.R).
+  sin_label <- is.na(group_label_src) | !nzchar(trimws(group_label_src))
+  if (any(sin_label)) group_label_src[sin_label] <- .instrumento_etiqueta_por_fila(survey_raw)[sin_label]
   survey$group_label <- group_label_src
 
   # ---- pila de grupos y detalle

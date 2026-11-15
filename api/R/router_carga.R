@@ -39,15 +39,19 @@ estructura_instrumento <- function(inst) {
   skip_types <- c("begin_group", "end_group", "begin_repeat", "end_repeat",
                   "start", "end", "today", "deviceid", "note")
   choice_label_col <- first_col(choices, c("label", "label::es", "label::Spanish (ES)", "label_spanish_es"))
+  # `label` vacía: primera `label::<idioma>` con texto, español primero (instrumento_etiqueta_idioma.R).
+  etiqueta_choice <- .instrumento_etiqueta_por_fila(choices)
   choice_items_for <- function(list_name) {
     if (is.null(choices) || !nrow(choices) || is.na(list_name) || !nzchar(list_name) ||
         !"list_name" %in% names(choices) || !"name" %in% names(choices)) {
       return(list())
     }
-    rows <- choices[as.character(choices$list_name) == as.character(list_name), , drop = FALSE]
+    idx <- which(as.character(choices$list_name) == as.character(list_name))
+    rows <- choices[idx, , drop = FALSE]
     if (!nrow(rows)) return(list())
     lapply(seq_len(nrow(rows)), function(j) {
-      label <- if (!is.na(choice_label_col)) field(rows, choice_label_col, j, field(rows, "name", j, ""))
+      label <- if (!is.na(etiqueta_choice[idx[j]])) etiqueta_choice[idx[j]]
+               else if (!is.na(choice_label_col)) field(rows, choice_label_col, j, field(rows, "name", j, ""))
                else field(rows, "name", j, "")
       list(
         name = field(rows, "name", j, ""),
@@ -57,6 +61,7 @@ estructura_instrumento <- function(inst) {
   }
 
   preguntas <- list()
+  etiqueta_pregunta <- .instrumento_etiqueta_por_fila(survey)
   if (!is.null(survey) && nrow(survey) > 0) {
     for (i in seq_len(nrow(survey))) {
       tb <- as.character(survey$type_base[i] %||% "")
@@ -76,7 +81,7 @@ estructura_instrumento <- function(inst) {
       preguntas[[length(preguntas) + 1]] <- list(
         row_index = as.integer(i),
         name = field(survey, "name", i, ""),
-        label = field(survey, "label", i, field(survey, "name", i, "")),
+        label = if (!is.na(etiqueta_pregunta[i])) etiqueta_pregunta[i] else field(survey, "label", i, field(survey, "name", i, "")),
         hint = field(survey, "hint", i, ""),
         appearance = field(survey, "appearance", i, ""),
         tipo = tb,

@@ -13,6 +13,18 @@
 # de la base desde el file store (patrón del endpoint single-base) y lo cachea
 # por base en `s$inst_estructura_por_base[[base]]`, sin tocar el cache single-base
 # `s$inst_limpieza`.
+#
+# El cache viaja en el `.pulso` (session_schema: persistible). Cuando cambia la
+# lectura del XLSForm se sube `.CARGA_ESTRUCTURA_VERSION` y el cache viejo se
+# descarta y se relee. Versión 2: etiquetas desde `label::<idioma>` cuando
+# `label` está vacía (instrumento_etiqueta_idioma.R).
+.CARGA_ESTRUCTURA_VERSION <- 2L
+
+.carga_inst_estructura_cache_vigente <- function(cached) {
+  .pulso_valid_inst_cache(cached) &&
+    identical(as.integer(cached$meta$carga_estructura_version %||% 0L), .CARGA_ESTRUCTURA_VERSION)
+}
+
 .carga_inst_estructura_por_base <- function(sid, base) {
   base <- if (is.null(base)) "" else trimws(as.character(base)[1])
   if (!nzchar(base)) {
@@ -33,7 +45,7 @@
 
   s <- session_get(sid)
   cached <- s$inst_estructura_por_base[[base]]
-  if (.pulso_valid_inst_cache(cached)) return(cached)
+  if (.carga_inst_estructura_cache_vigente(cached)) return(cached)
 
   xls_fid <- as.character(base_meta$xlsform_file_id %||% "")
   xls_meta <- if (nzchar(xls_fid)) s$files[[xls_fid]] else NULL
@@ -45,6 +57,7 @@
   }
 
   inst <- leer_xlsform_limpieza(xls_meta$path, verbose = FALSE)
+  inst$meta$carga_estructura_version <- .CARGA_ESTRUCTURA_VERSION
 
   cache <- s$inst_estructura_por_base %||% list()
   cache[[base]] <- inst

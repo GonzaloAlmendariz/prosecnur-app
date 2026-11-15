@@ -36,6 +36,7 @@ import { ColeccionDeBases } from "./bases/ColeccionDeBases";
 import { InspectorDeBase } from "./bases/InspectorDeBase";
 import { LineaDeRelacion, PanelDeRelacion, type RelacionDeBases } from "./bases/RelacionEntreBases";
 import { SubidaDeUnaBase, type SubidaDeUnaBaseProps } from "./bases/SubidaDeUnaBase";
+import { useEtiquetasDeGrupos } from "./bases/useEtiquetasDeGrupos";
 import type { BaseUnicaRegistrada } from "./bases/useBaseUnicaRegistrada";
 import { PanelMonitoreoCarga, type PanelMonitoreoCargaProps } from "./PanelMonitoreoCarga";
 import { PlatformImportPanel } from "./PanelPlataforma";
@@ -107,8 +108,9 @@ export function PestanaBases({
   const madres = estudio ? Object.values(estudio.bases ?? {}).filter((b) => !b.parent_base) : [];
   const periodos = useOrdenDeSerie(madres.map((b) => b.nombre).join("|"), varias && estrategia === "separate");
   const registrada = varias ? null : baseUnica.base;
+  const grupos = useEtiquetasDeGrupos(varias ? estudio : null);
   const coleccion = varias && estudio
-    ? coleccionDelEstudio(estudio, periodos)
+    ? coleccionDelEstudio(estudio, periodos, grupos)
     : coleccionDeUnaBase({
         tieneFormulario: unaBase.tieneFormulario,
         tieneRespuestas: unaBase.tieneRespuestas,

@@ -40,6 +40,8 @@ export type CargaTopologyInput = {
   hasData: boolean;
   processingMode?: string | null;
   integratedBaseCount?: number;
+  /** Grupos repetidos del estudio (bases hijas); no cuentan en `baseCount`. */
+  repeatGroupCount?: number;
   declaredStrategy?: MultiBaseStrategy | null;
   intent: CargaTopologyIntent;
 };
@@ -91,6 +93,14 @@ function plannedResolution(intent: CargaTopologyIntent): CargaTopologyResolution
     modeLocked: false,
     strategyLocked: false,
   };
+}
+
+function avisoDeUnaBase(gruposRepetidos: number): string {
+  if (gruposRepetidos === 0) {
+    return "El estudio está preparado para varias bases separadas y por ahora tiene una; la siguiente se agrega en la lista de bases.";
+  }
+  const grupos = gruposRepetidos === 1 ? "1 grupo repetido" : `${gruposRepetidos} grupos repetidos`;
+  return `El estudio está preparado para varias bases separadas y por ahora tiene una base con ${grupos}; la siguiente base se agrega en la lista de bases.`;
 }
 
 /**
@@ -176,8 +186,9 @@ export function resolveCargaTopology(input: CargaTopologyInput): CargaTopologyRe
         strategyLocked: true,
         lockReason: baseCount > 1
           ? "El estudio ya contiene varias bases separadas; se agregan y se quitan en la lista de bases."
-          // Con una sola base, "Varias bases" describe para qué está preparado el estudio, no lo que ya tiene: se dice.
-          : "El estudio está preparado para varias bases separadas y por ahora tiene una; la siguiente se agrega en la lista de bases.",
+          // Con una sola base, "Varias bases" describe para qué está preparado el estudio, no lo que ya tiene: se dice,
+          // con sus grupos repetidos si los trae (RMS: una base y 2 grupos repetidos, no "una").
+          : avisoDeUnaBase(normalizedCount(input.repeatGroupCount)),
       };
     }
 

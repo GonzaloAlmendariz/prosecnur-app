@@ -150,6 +150,7 @@ export function useModeloCarga({
     hasData,
     processingMode: topologyHasStudy ? state?.estudio_processing_mode : null,
     integratedBaseCount,
+    repeatGroupCount: cargaBaseOptions.length - topologyBases.length,
     declaredStrategy: declaredTopologyStrategy,
     intent: topologyIntent,
   });

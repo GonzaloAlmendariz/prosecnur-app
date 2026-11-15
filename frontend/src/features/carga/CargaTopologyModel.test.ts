@@ -147,6 +147,19 @@ describe("resolveCargaTopology", () => {
     expect(resolution.lockReason).toBe("El estudio está preparado para varias bases separadas y por ahora tiene una; la siguiente se agrega en la lista de bases.");
   });
 
+  it("con una base y grupos repetidos, el aviso dice cuántos grupos trae (X10)", () => {
+    const conGrupos = (repeatGroupCount: number) => resolveCargaTopology(topologyInput({
+      intent: null,
+      hasStudy: true,
+      baseCount: 1,
+      repeatGroupCount,
+      processingMode: "multibase",
+    })).lockReason;
+    expect(conGrupos(2)).toBe("El estudio está preparado para varias bases separadas y por ahora tiene una base con 2 grupos repetidos; la siguiente base se agrega en la lista de bases.");
+    expect(conGrupos(1)).toBe("El estudio está preparado para varias bases separadas y por ahora tiene una base con 1 grupo repetido; la siguiente base se agrega en la lista de bases.");
+    expect(conGrupos(0)).toBe("El estudio está preparado para varias bases separadas y por ahora tiene una; la siguiente se agrega en la lista de bases.");
+  });
+
   it.each([
     ["multibase", 0, "separate"],
     ["multibase", 2, "integrated"],

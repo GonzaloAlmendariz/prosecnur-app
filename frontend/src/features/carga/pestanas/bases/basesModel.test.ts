@@ -64,6 +64,28 @@ describe("coleccionDelEstudio", () => {
     expect(c.bases[0].hijas).toEqual([{ nombre: "miembros", etiqueta: "miembros", filas: 900, madre: "hogares", estado: null }]);
   });
 
+  it("con varias bases la principal no es \"Base única\" y el grupo repetido lleva la etiqueta de su begin_repeat (X10)", () => {
+    // Forma de un estudio con una base y dos grupos repetidos: `default` + dos hijas.
+    const estudio = {
+      bases: {
+        default: base("default", { source_title: null, source_alias: null, data_file_name: "Base de hogares 2026.xlsx" }),
+        rpt_miembros: base("rpt_miembros", { source_kind: "kobo_repeat", parent_base: "default", repeat_group: "rpt_miembros" }),
+        rpt_visitas: base("rpt_visitas", { source_kind: "kobo_repeat", parent_base: "default", repeat_group: "rpt_visitas" }),
+      },
+    };
+    const c = coleccionDelEstudio(estudio, [], { rpt_miembros: "Lista de los miembros del hogar" });
+    expect(c.bases.map((b) => b.etiqueta)).toEqual(["Base de hogares 2026"]);
+    expect(c.bases[0].hijas.map((h) => [h.etiqueta, h.madre])).toEqual([
+      ["Lista de los miembros del hogar", "Base de hogares 2026"],
+      // Sin etiqueta del formulario no se inventa: el identificador legible.
+      ["Rpt visitas", "Base de hogares 2026"],
+    ]);
+    // Sin el archivo de respuestas, "Base principal"; nunca "Base única" con tres bases.
+    const sinArchivo = coleccionDelEstudio({ bases: { ...estudio.bases, default: base("default", { data_file_name: "" }) } });
+    expect(sinArchivo.bases[0].etiqueta).toBe("Base principal");
+    expect(sinArchivo.bases.some((b) => b.etiqueta === "Base única")).toBe(false);
+  });
+
   it("una hija cuya madre no está en el estudio no se pierde: queda como tarjeta propia", () => {
     const c = coleccionDelEstudio({ bases: { suelta: base("suelta", { parent_base: "no_existe" }) } });
     expect(c.bases.map((b) => b.nombre)).toEqual(["suelta"]);
