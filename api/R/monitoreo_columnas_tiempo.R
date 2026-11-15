@@ -22,7 +22,7 @@
   # Basta una muestra: se lee hasta encontrar 200 valores no vacíos, sin convertir la columna entera.
   columna_cruda <- data[[columna]]
   valores <- character(0)
-  for (inicio in seq(1L, length(columna_cruda), by = 1000L)) {
+  for (inicio in seq.int(1L, by = 1000L, length.out = ceiling(length(columna_cruda) / 1000L))) {
     tramo <- as.character(columna_cruda[inicio:min(length(columna_cruda), inicio + 999L)])
     valores <- c(valores, tramo[!is.na(tramo) & nzchar(trimws(tramo))])
     if (length(valores) >= 200L) break

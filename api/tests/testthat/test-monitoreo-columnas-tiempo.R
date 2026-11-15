@@ -38,3 +38,10 @@ test_that("sin datos con qué comprobar se respeta la columna declarada", {
   expect_identical(.monitoreo_columna_de_tiempo("fin", NULL), "fin")
   expect_identical(.monitoreo_columna_de_tiempo("", datos_acreditacion()), "")
 })
+
+test_that("una base sin filas no rompe la detección de la columna de tiempo", {
+  # Una fase sin respuestas (p. ej. piloto sin fuente) llega con 0 filas y
+  # `seq(1, 0, by = 1000)` daba "wrong sign in 'by' argument" (500 en /api/monitoreo/state).
+  vacia <- data.frame(start = character(0), stringsAsFactors = FALSE)
+  expect_identical(.monitoreo_columna_de_tiempo("start", vacia), "start")
+})
