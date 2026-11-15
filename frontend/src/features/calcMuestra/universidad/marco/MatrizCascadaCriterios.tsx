@@ -68,7 +68,7 @@ function useCeldasCambiadas(matriz: ReturnType<typeof construirMatrizCascada>): 
 }
 
 const pct = (v: number | null) =>
-  v == null ? "—" : `${Math.round(v * 100)}%`;
+  v == null ? "—" : `${Math.round(v * 100)} %`;
 
 function Celda({
   quita,

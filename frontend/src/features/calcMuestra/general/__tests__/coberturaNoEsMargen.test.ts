@@ -28,7 +28,7 @@ describe("banda · técnica operativa", () => {
       marco: null, corrida: null, seccion: "metodo",
     }).find((c) => c.clave === "margen");
     expect(cifra?.label).toBe("Cobertura objetivo");
-    expect(cifra?.value).toBe("50.0%");
+    expect(cifra?.value).toBe("50.0 %");
     expect(cifra?.value).not.toContain("±");
     expect(cifra?.detalle ?? "").not.toContain("pedido");
   });

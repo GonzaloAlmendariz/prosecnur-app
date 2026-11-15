@@ -60,8 +60,6 @@
   color: var(--module-accent, var(--pulso-primary));
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .cmv2-compare-owner {

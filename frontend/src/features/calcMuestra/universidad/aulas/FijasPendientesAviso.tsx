@@ -52,7 +52,7 @@ export function FijasPendientesAviso({
           <li key={p.facultad}>
             <b>{p.facultad}</b>
             <span className="cmv2-docente-unico-swap">
-              {sinCalculo ? "quedará en" : "tendrá"} {p.fijada} titulares{p.calculada != null ? ` — la fórmula calculaba ${p.calculada}` : ""}
+              {sinCalculo ? "quedará en" : "tendrá"} {p.fijada} titulares{p.calculada != null ? ` (la fórmula calculaba ${p.calculada})` : ""}
             </span>
           </li>
         ))}

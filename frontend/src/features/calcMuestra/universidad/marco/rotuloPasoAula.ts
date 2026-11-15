@@ -27,6 +27,9 @@ export function rotuloPasoAula(label: string): string {
   // Código interno del criterio delante (c7, c8) seguido de punto medio.
   t = t.replace(/^c\d+\s*\u00B7\s*/i, "");
 
+  // Signo de porcentaje pegado a la cifra ("≥ 80%"): la casa escribe "80 %".
+  t = t.replace(/(\d)(?=%)/g, "$1 ");
+
   const solo = t.match(/^Facultad del curso: s[oó]lo (\d+) facultad\(es\) del estudio$/);
   if (solo) return facultadesDeclaradas(Number(solo[1]), "entre");
   const excluye = t.match(/^Facultad del curso: excluye (\d+) facultad\(es\) del estudio$/);

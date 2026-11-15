@@ -201,11 +201,11 @@ export function ParticularidadesPanel({
                 <span className="cmv2-partic-summary-icon" aria-hidden="true"><Layers size={15} /></span>
                 <strong>Posible agrupamiento del tipo de curso</strong>
                 <span className="cmv2-partic-summary-counts">
-                  {Math.round(dominante.share * 100)}% en una sola categoría
+                  {Math.round(dominante.share * 100)} % en una sola categoría
                 </span>
               </header>
               <p className="cmv2-partic-note">
-                El {Math.round(dominante.share * 100)}% de los cursos-horario cae en una sola categoría,
+                El {Math.round(dominante.share * 100)} % de los cursos-horario cae en una sola categoría,
                 {" "}<strong>"{dominante.categoria}"</strong>
                 {dominante.total_categorias > 0 ? ` (de ${fmtInt(dominante.total_categorias)} observadas)` : ""}:
                 el tipo de curso llegó agrupado. Pide el dato desagregado (teórico, laboratorio, taller o

@@ -56,9 +56,9 @@ export function fmtPct(value: number | null | undefined) {
   const pct = value * 100;
   // Bordes honestos: un valor mayor que 0% nunca se muestra como "0.0%" y uno
   // menor que 100% nunca se redondea hasta "100.0%" (p. ej. 5,262 de 5,263).
-  if (pct > 0 && pct < 0.05) return "<0.1%";
-  if (pct < 100 && pct >= 99.95) return "99.9%";
-  return `${pct.toFixed(1)}%`;
+  if (pct > 0 && pct < 0.05) return "<0.1 %";
+  if (pct < 100 && pct >= 99.95) return "99.9 %";
+  return `${pct.toFixed(1)} %`;
 }
 
 /** Decimales con convención es-PE (miles con coma, decimales con punto): 4,659.5 · 12.48. */

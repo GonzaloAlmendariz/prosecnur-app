@@ -41,3 +41,41 @@ export function facultadesParticipantes({
   }
   return base;
 }
+
+export type CoberturaFacultad = { nombre: string; universo: number; elegibles: number };
+
+/**
+ * Lo que la lista de facultades no dice sola, leído de la cobertura por
+ * facultad del último marco construido (`perfil.cobertura_facultades`):
+ *
+ * - `sinElegibles`: claves (`claveFacultad`) de las facultades de la lista que
+ *   tienen estudiantes en la base y ninguno elegible. Participan, pero los
+ *   criterios del estudiante no les dejan a nadie.
+ * - `fueraDelCriterio`: facultades con estudiantes en la base que no están en
+ *   la lista porque el criterio Facultad del estudiante no las declara. No
+ *   tienen switch porque ya quedan fuera por ese criterio.
+ *
+ * Se cruza por la clave normalizada del nombre, la misma que usa el motor. Sin
+ * cobertura publicada no se afirma nada.
+ */
+export function notasDeFacultades({
+  lista,
+  cobertura,
+}: {
+  lista: ReadonlyArray<Facultad>;
+  cobertura: ReadonlyArray<CoberturaFacultad>;
+}): { sinElegibles: Set<string>; fueraDelCriterio: string[] } {
+  const enLista = new Set(lista.map((f) => claveFacultad(f.label)));
+  const sinElegibles = new Set<string>();
+  const fueraDelCriterio: string[] = [];
+  for (const fila of cobertura) {
+    const clave = claveFacultad(fila.nombre);
+    if (!clave || !(fila.universo > 0)) continue;
+    if (enLista.has(clave)) {
+      if (fila.elegibles === 0) sinElegibles.add(clave);
+    } else {
+      fueraDelCriterio.push(fila.nombre);
+    }
+  }
+  return { sinElegibles, fueraDelCriterio };
+}

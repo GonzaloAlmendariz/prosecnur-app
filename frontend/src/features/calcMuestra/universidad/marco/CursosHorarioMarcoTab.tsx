@@ -1018,6 +1018,22 @@ export function CursosHorarioMarcoTab({
     });
   }, [catalogo.variables, seleccion, configBorrador.excluded_faculties, facRefs]);
 
+  /* Universo y elegibles por facultad del último marco construido: con ellos
+     la tarjeta dice qué facultad declarada se queda sin elegibles y cuáles no
+     figuran porque el criterio Facultad del estudiante no las declara. */
+  const coberturaFacultades = useMemo(() => {
+    const filas = (aulasState?.frame?.perfil as { cobertura_facultades?: unknown } | null | undefined)?.cobertura_facultades;
+    if (!Array.isArray(filas)) return [];
+    return filas.flatMap((fila) => {
+      if (!fila || typeof fila !== "object") return [];
+      const f = fila as Record<string, unknown>;
+      const nombre = typeof f.nombre === "string" ? f.nombre : "";
+      const universo = Number(f.universo_n);
+      const elegibles = Number(f.elegibles_n);
+      return nombre && Number.isFinite(universo) && Number.isFinite(elegibles) ? [{ nombre, universo, elegibles }] : [];
+    });
+  }, [aulasState?.frame?.perfil]);
+
   /* Cifras del embudo: el punto de partida lee el recorrido vivo, como las
      barras de cada facultad; la cifra del estado lee el último marco
      construido, que es lo que dice su rótulo. */
@@ -1175,6 +1191,7 @@ export function CursosHorarioMarcoTab({
             <FacultadesExcluidasCard
               config={configBorrador}
               facultades={facultadesQueParticipan}
+              cobertura={coberturaFacultades}
               onPatch={editarConfig}
             />
             {confirmadorDe("facultades_participan")}

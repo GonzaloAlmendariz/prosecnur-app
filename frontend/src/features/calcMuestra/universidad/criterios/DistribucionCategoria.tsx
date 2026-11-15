@@ -280,7 +280,7 @@ function Cuantiles({ d, dom, formato }: { d: Dist; dom: DominioEscala; formato: 
         {marcas.map((m) => (
           <div key={m.clave} data-marca={m.clave} data-fila={m.fila} style={{ left: `${m.x}%` }}>
             <dt>{m.etiqueta}</dt>
-            <dd>{formato === "porcentaje" ? `${fmt(m.valor)}%` : fmt(m.valor)}</dd>
+            <dd>{formato === "porcentaje" ? `${fmt(m.valor)} %` : fmt(m.valor)}</dd>
           </div>
         ))}
       </dl>
@@ -406,7 +406,7 @@ function Eje({ dom, formato }: { dom: DominioEscala; formato: "conteo" | "porcen
       {cortes.map((v) => (
         <span key={v} className="cmv2-dist-eje-corte" style={{ left: `${pos(v, dom)}%` }}>
           <i />
-          <b>{formato === "porcentaje" ? `${fmt(v, 0)}%` : fmt(v, 0)}</b>
+          <b>{formato === "porcentaje" ? `${fmt(v, 0)} %` : fmt(v, 0)}</b>
         </span>
       ))}
     </div>
@@ -516,7 +516,7 @@ export function DistribucionCategoria({
         {umbral && tiene(umbral.valor) ? (
           <div className="cmv2-dist-umbral" aria-hidden="true" style={{ left: `${pos(umbral.valor, dominio)}%` }}>
             <i />
-            <b>{umbral.etiqueta ?? (formato === "porcentaje" ? `${fmt(umbral.valor, 0)}%` : fmt(umbral.valor, 0))}</b>
+            <b>{umbral.etiqueta ?? (formato === "porcentaje" ? `${fmt(umbral.valor, 0)} %` : fmt(umbral.valor, 0))}</b>
           </div>
         ) : null}
         <Densidad d={d} dom={dominio} />

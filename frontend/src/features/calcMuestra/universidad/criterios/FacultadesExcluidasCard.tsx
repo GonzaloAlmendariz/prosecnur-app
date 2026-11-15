@@ -33,6 +33,8 @@ import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import type { CalcMuestraWorkspaceAulasConfig } from "../../../../api/calcMuestra";
 import type { FacultadRef } from "./facultades";
 import { claveFacultad } from "./claveFacultad";
+import { notasDeFacultades, type CoberturaFacultad } from "./facultadesParticipantesModel";
+import { enumerar } from "../../../../lib/enumerar";
 import { fmtInt } from "../../sharedCore";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { Panel } from "../../../../components/Panel";
@@ -42,6 +44,11 @@ export type FacultadesExcluidasCardProps = {
   config: CalcMuestraWorkspaceAulasConfig;
   /** Facultades DEL MARCO (perfil del motor), no del catálogo de alumno. */
   facultades: FacultadRef[];
+  /**
+   * Universo y elegibles por facultad del último marco construido
+   * (`perfil.cobertura_facultades`). Sin ella la tarjeta no anota nada.
+   */
+  cobertura?: ReadonlyArray<CoberturaFacultad>;
   onPatch: (patch: Partial<CalcMuestraWorkspaceAulasConfig>) => void;
 };
 
@@ -57,6 +64,7 @@ export function estaExcluida(nombre: string, excluidas: string[]): boolean {
 export function FacultadesExcluidasCard({
   config,
   facultades,
+  cobertura = [],
   onPatch,
 }: FacultadesExcluidasCardProps) {
   const excluidas = useMemo(() => config.excluded_faculties ?? [], [config.excluded_faculties]);
@@ -70,6 +78,9 @@ export function FacultadesExcluidasCard({
       })),
     [facultades, excluidas],
   );
+
+  const notas = useMemo(() => notasDeFacultades({ lista: facultades, cobertura }), [facultades, cobertura]);
+  const fuera = notas.fueraDelCriterio;
 
   const ningunaParticipa = filas.length > 0 && filas.every((f) => f.excluida);
 
@@ -137,7 +148,14 @@ export function FacultadesExcluidasCard({
           >
             {filas.map((f) => (
               <li key={f.key} className="cmv2-facexc-fila" data-qa-geometry-member>
-                <span className="cmv2-facexc-nombre" data-excluida={f.excluida || undefined}>{f.label}</span>
+                <span className="cmv2-facexc-nombre" data-excluida={f.excluida || undefined}>
+                  {f.label}
+                  {!f.excluida && notas.sinElegibles.has(claveFacultad(f.label)) ? (
+                    <small className="cmv2-facexc-nota" title="Los criterios del estudiante no dejan elegibles en esta facultad">
+                      0 elegibles
+                    </small>
+                  ) : null}
+                </span>
                 <PulsoSwitch
                   size="sm"
                   ariaLabel={`${f.label} participa del estudio`}
@@ -147,6 +165,13 @@ export function FacultadesExcluidasCard({
               </li>
             ))}
           </ul>
+          {fuera.length ? (
+            <p className="cmv2-facexc-fuera">
+              {fuera.length === 1
+                ? `No figura ${fuera[0]}: el criterio Facultad del estudiante no la declara.`
+                : `No figuran ${enumerar(fuera)}: el criterio Facultad del estudiante no las declara.`}
+            </p>
+          ) : null}
         </>
       )}
     </Panel>

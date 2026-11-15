@@ -25,10 +25,8 @@ import "./certezaCobertura.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { Panel } from "../../../../components/Panel";
 
-const PCT = new Intl.NumberFormat("es-PE", {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
+/** Porcentaje entero con espacio antes del signo, la regla de la casa: "95 %". */
+const PCT = { format: (v: number) => `${Math.round(v * 100)} %` };
 
 const NIVELES = [0.9, 0.95, 0.99] as const;
 
@@ -289,7 +287,7 @@ export function CertezaCoberturaPanel({
             titulo={estratos.length === 0 ? "Sin facultades con cuota publicada" : "Sin medir todavía"}
             descripcion={estratos.length === 0
               ? "Recalcula la propuesta para poder medir."
-              : `La simulación responde cuántas aulas hacen falta para que la cuota se alcance en al menos ${PCT.format(nivel)} de los sorteos posibles.`}
+              : `La simulación responde cuántas aulas hacen falta para que la cuota se alcance en al menos ${PCT.format(nivel)} de las selecciones posibles.`}
           />
         </div>
       ) : (

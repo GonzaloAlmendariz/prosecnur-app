@@ -78,8 +78,8 @@ describe("PanoramaCursosHorario", () => {
     expect(/data-propia="true"[^>]*>\s*propio</.test(html)).toBe(false);
     // Lo heredado sigue siendo legible para quien lo necesite: título y aria.
     expect(html).toContain("aplica el criterio general");
-    // Y el punto se explica en la cabecera, no sólo al pasar el cursor.
-    expect(html).toContain("hereda la regla general del estudio");
+    // Y la celda vacía se explica en la cabecera, no sólo al pasar el cursor.
+    expect(html).toContain("Una celda vacía aplica la regla general del estudio.");
   });
 
   it("el nivel del curso tiene columna: rangos y exenciones se ven", () => {
@@ -92,5 +92,34 @@ describe("PanoramaCursosHorario", () => {
     expect(html).toContain("niveles 0 y 2–10");
     expect(html).toContain("exenta");
     expect(html).toContain("admite todos los niveles");
+  });
+});
+
+describe("Panorama: la celda que hereda queda vacía", () => {
+  const montar = (f = filas(), c = criterios) =>
+    renderToStaticMarkup(<PanoramaCursosHorario filas={f} criterios={c} facultadAbierta={null} onAbrirFacultad={vi.fn()} />);
+
+  it("ninguna celda ni la leyenda usan el punto medio", () => {
+    expect(montar()).not.toContain("·");
+  });
+
+  it("una columna en la que ninguna facultad se aparta no se dibuja y la leyenda la nombra", () => {
+    const html = montar();
+    // Modalidad: las tres facultades heredan; Tipo de sesión: Derecho se aparta.
+    expect(html).not.toContain(">Modalidad</th>");
+    expect(html).toContain(">Tipo de sesión</th>");
+    expect(html).toContain("Sin excepciones por facultad: Modalidad.");
+  });
+
+  it("si todas heredan todo, quedan facultad y cifras, y la leyenda lo dice", () => {
+    const todas = (filas() as unknown as Array<{ resumen: Record<string, unknown> }>).map((f) => ({
+      ...f,
+      resumen: { minPropio: false, minRegla: null, nivelRegla: null, detalles: [] },
+    }));
+    const html = montar(todas as never);
+    expect(html).not.toContain(">Mínimo</th>");
+    expect(html).not.toContain(">Nivel del curso</th>");
+    expect(html).toContain("Todas las facultades aplican la regla general del estudio en cada criterio.");
+    expect(html).not.toContain("Una celda vacía");
   });
 });

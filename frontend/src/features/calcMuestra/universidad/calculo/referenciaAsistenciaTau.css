@@ -20,8 +20,6 @@
   color: var(--cmv2-accent, var(--pulso-primary));
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .cmv2-ref-tau-head strong {

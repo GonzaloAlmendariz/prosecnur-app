@@ -37,24 +37,24 @@ export function DescuentoRepetidosControl({
                 cambia es que ahora se entiende sin saber muestreo. */}
             <em>
               Se aplica a la próxima selección. La que está vigente no cambia sola: conserva el modo
-              con el que se sorteó.
+              con el que se seleccionó.
             </em>
             {behavior === "sequential" && (
               <em>
-                Con este método el descuento cambia el sorteo mientras ocurre: cada vez que entra un
+                Con este método el descuento cambia la selección mientras ocurre: cada vez que entra un
                 aula, las siguientes se eligen mirando a los alumnos que todavía no están cubiertos.
               </em>
             )}
             {behavior === "post_hoc" && (
               <em>
-                Con este método el descuento no cambia el sorteo: se calcula después, para contar
-                cuántos alumnos quedaron repetidos entre aulas. El sorteo mantiene intactas sus
+                Con este método el descuento no cambia la selección: se calcula después, para contar
+                cuántos alumnos quedaron repetidos entre aulas. La selección mantiene intactas sus
                 probabilidades, así que los pesos siguen siendo válidos.
               </em>
             )}
             {behavior === "unknown" && (
               <em>
-                La corrida dirá si el descuento cambió el sorteo mientras ocurría o si sólo contó los
+                La corrida dirá si el descuento cambió la selección mientras ocurría o si sólo contó los
                 repetidos después.
               </em>
             )}

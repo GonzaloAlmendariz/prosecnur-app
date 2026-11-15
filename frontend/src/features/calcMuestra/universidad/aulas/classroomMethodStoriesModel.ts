@@ -40,7 +40,7 @@ export const CLASSROOM_METHOD_STORIES = [
   {
     id: "pool_controlado",
     badge: "Optimización",
-    story: "Sortea 500 muestras candidatas válidas, las audita y conserva la de mejor resultado.",
+    story: "Genera 500 muestras candidatas válidas, las audita y conserva la de mejor resultado.",
     visual: "pool",
   },
 ] as const;

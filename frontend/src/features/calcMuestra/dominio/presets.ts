@@ -152,15 +152,15 @@ const CRITERIOS_AULA: CriterioAula[] = [
   {
     id: "c7",
     etiqueta: "c7, Prevalencia de elegibles (referencial)",
-    regla: "≥ 80% del curso-horario pertenece a la población objetivo",
+    regla: "≥ 80 % del curso-horario pertenece a la población objetivo",
     variable: "derivada del cruce",
     tipo: "opcional",
     porQue: "Endurece la calidad del curso-horario. Verificar el efecto sobre cobertura y cuotas antes de activarlo.",
   },
   {
     id: "c8",
-    etiqueta: "c8, Mismo nivel del curso ≥ 80%",
-    regla: "≥ 80% del curso-horario está en el ciclo modal",
+    etiqueta: "c8, Mismo nivel del curso ≥ 80 %",
+    regla: "≥ 80 % del curso-horario está en el ciclo modal",
     variable: "derivada del cruce",
     tipo: "opcional",
     porQue: "Los cursos-horario mezclan ciclos de forma natural; este criterio suele reducir el marco de manera drástica. Verificar factibilidad por unidad antes de activarlo.",
@@ -377,8 +377,8 @@ export const PERFIL_EJEMPLO: PerfilInstitucional = {
   bolsaOpciones: [0, 1, 2],
   bolsaSugerida: 1,
   notas: [
-    "Cobertura del cruce: 19,711 de 21,365 elegibles alcanzables (92.3%); factibilidad verificada en las 15 unidades.",
-    "Referencia de campo del caso: 194 cursos-horario aplicados sobre 170 previstos (+14%) — sustento de la bolsa operativa.",
+    "Cobertura del cruce: 19,711 de 21,365 elegibles alcanzables (92.3 %); factibilidad verificada en las 15 unidades.",
+    "Referencia de campo del caso: 194 cursos-horario aplicados sobre 170 previstos (+14 %), sustento de la bolsa operativa.",
   ],
 };
 

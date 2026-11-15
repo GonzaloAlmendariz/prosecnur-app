@@ -23,8 +23,8 @@ export function AporteTitularesCard({
         <h4>Alumnos nuevos que trae cada titular</h4>
         <p>
           Cada barra cuenta titulares por tramo de aporte neto (alumnos
-          elegibles nuevos, ya descontados los repetidos). El 20% de titulares
-          que más aporta pone el <strong>{pctTop}%</strong> del total de{" "}
+          elegibles nuevos, ya descontados los repetidos). El 20 % de titulares
+          que más aporta pone el <strong>{pctTop} %</strong> del total de{" "}
           {fmtInt(aporte.total)} alumnos; la mediana por titular es{" "}
           {fmtInt(Math.round(aporte.mediana))}.
           {aporte.scoreNegativo > 0 ? (
@@ -32,7 +32,7 @@ export function AporteTitularesCard({
               {" "}
               <strong>{fmtInt(aporte.scoreNegativo)}</strong>{" "}
               {aporte.scoreNegativo === 1 ? "titular duplica" : "titulares duplican"}{" "}
-              más de lo que aportan (score del sorteo negativo).
+              más de lo que aportan (puntaje negativo en la selección).
             </>
           ) : null}
         </p>

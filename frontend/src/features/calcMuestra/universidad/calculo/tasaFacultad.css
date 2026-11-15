@@ -284,8 +284,6 @@
   margin: 0 0 9px;
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

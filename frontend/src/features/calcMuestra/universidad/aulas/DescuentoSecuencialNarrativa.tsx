@@ -21,17 +21,17 @@ export function DescuentoSecuencialNarrativa({
   return (
     <div className="cmv2-discount-narrative">
       <div className="cmv2-discount-narrative-intro">
-        <strong>{sequential ? "Así cambió el sorteo, paso a paso" : "Auditoría posterior, aula por aula"}</strong>
+        <strong>{sequential ? "Así cambió la selección, paso a paso" : "Auditoría posterior, aula por aula"}</strong>
         <span>
           {sequential
             ? "Cada CH descuenta sus alumnos antes de ponderar la siguiente candidata."
-            : "Estos valores se calcularon después de cerrar la selección: describen aporte, pero no causaron el sorteo."}
+            : "Estos valores se calcularon después de cerrar la selección: describen aporte, pero no decidieron la selección."}
         </span>
       </div>
       {/* F102 · Era `<details open={steps.length <= 8}>`: se abría con pocos
           pasos y se cerraba con muchos. La regla estaba invertida — cuanta más
           evidencia hay, más escondía—, y lo que esconde es el registro de cómo
-          se sorteó la muestra, que es lo que hace defendible la selección.
+          se seleccionó la muestra, que es lo que hace defendible la selección.
 
           «Es largo» no se resuelve ocultando: se resuelve acotando y diciendo
           cuánto hay. La lista se declara con su total y scrollea en su propio
@@ -51,7 +51,7 @@ export function DescuentoSecuencialNarrativa({
           {narrative.steps.map((step) => (
             <li key={`${step.code}-${step.step}`} data-qa-geometry-member>
               <div>
-                <small>{sequential ? `Paso ${fmtInt(step.step)} del sorteo` : `Auditoría ${fmtInt(step.step)} post hoc`}</small>
+                <small>{sequential ? `Paso ${fmtInt(step.step)} de la selección` : `Auditoría ${fmtInt(step.step)} post hoc`}</small>
                 <strong>{step.code}, {step.label}</strong>
                 {step.faculty && <span>{step.faculty}</span>}
               </div>

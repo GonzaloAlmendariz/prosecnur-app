@@ -5,7 +5,7 @@ import { ETIQUETA_NATURALEZA, naturalezaDelAviso, traducirAvisoDelMotor, type Na
 
 const ETIQUETA_PILDORA: Record<NaturalezaAviso, string> = {
   asunto: "Para revisar",
-  nota: "Nota del sorteo",
+  nota: "Nota de la selección",
   pendiente: "Pendiente",
   ok: "Sin observaciones",
 };
@@ -24,7 +24,7 @@ export function classroomRiskRows(
   if (rows.length) return rows.slice(0, 8);
   return audited
     ? [{ code: "sin_alertas", severity: "ok", title: "Sin alertas críticas", detail: "La auditoría interna no reporta riesgos activos para el cálculo vigente." }]
-    : [{ code: "auditoria_pendiente", severity: "media", title: "Auditoría pendiente", detail: "Compara métodos o sortea con el que tengas configurado: los riesgos se evalúan sobre una corrida hecha con el objetivo y el marco vigentes." }];
+    : [{ code: "auditoria_pendiente", severity: "media", title: "Auditoría pendiente", detail: "Compara métodos o selecciona con el que tengas configurado: los riesgos se evalúan sobre una corrida hecha con el objetivo y el marco vigentes." }];
 }
 
 export function ClassroomRiskList({

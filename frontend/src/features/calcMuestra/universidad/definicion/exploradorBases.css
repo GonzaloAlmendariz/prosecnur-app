@@ -625,8 +625,6 @@
 }
 .cmv2-expb-chips dt {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: .05em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 .cmv2-expb-chips dd {
@@ -726,8 +724,6 @@
 }
 .cmv2-expb-cuantiles dt {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: .05em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 .cmv2-expb-cuantiles dd {

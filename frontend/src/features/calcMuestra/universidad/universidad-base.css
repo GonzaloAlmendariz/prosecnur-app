@@ -152,9 +152,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-classroom-readiness-map strong,
@@ -327,9 +325,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-classroom-method-card strong,
@@ -503,9 +499,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-representativity-metric-grid strong,
@@ -1054,9 +1048,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-handoff-map strong {

@@ -71,8 +71,8 @@ function CosteDelCorte({ tabla, umbral }: {
   const pct = Math.round((quedan / tabla.total) * 100);
   return (
     <p className="cmv2-crit-coste" role="status">
-      Con <strong>{umbral}%</strong> descartas <strong>{fmtInt(fuera)}</strong> de {fmtInt(tabla.total)} cursos-horario
-      <span className="cmv2-crit-coste-queda">te quedas con el {pct}%</span>
+      Con <strong>{umbral} %</strong> descartas <strong>{fmtInt(fuera)}</strong> de {fmtInt(tabla.total)} cursos-horario
+      <span className="cmv2-crit-coste-queda">te quedas con el {pct} %</span>
     </p>
   );
 }
@@ -230,7 +230,7 @@ function InputPct({
       min={50}
       max={100}
       paso={5}
-      sufijo="%"
+      sufijo=" %"
       etiqueta={ariaLabel}
       deshabilitado={disabled}
       onCambio={(v) => onChange(Math.min(100, Math.max(1, Math.round(v))) / 100)}
@@ -358,7 +358,7 @@ export function CriterioComposicionCard({
             <div className="cmv2-crit-paso-copy">
               <strong>Misma facultad del curso</strong>
               <span>
-                Al menos el {pctDe(config.min_faculty_prevalence_pct, 0.8)}% de los matriculados pertenece a la
+                Al menos el {pctDe(config.min_faculty_prevalence_pct, 0.8)} % de los matriculados pertenece a la
                 facultad que dicta el curso.
               </span>
             </div>
@@ -395,7 +395,7 @@ export function CriterioComposicionCard({
             <div className="cmv2-crit-paso-copy">
               <strong>Mismo nivel del curso</strong>
               <span>
-                Al menos el {pctDe(config.min_cycle_homogeneity_pct, 0.8)}% de los matriculados cursa el nivel del
+                Al menos el {pctDe(config.min_cycle_homogeneity_pct, 0.8)} % de los matriculados cursa el nivel del
                 curso (no el ciclo individual del estudiante).
               </span>
             </div>
@@ -466,7 +466,7 @@ export function CriterioComposicionCard({
               <strong>Prevalencia de elegibles</strong>
               <span>
                 Descarta los cursos-horario donde los alumnos elegibles son menos del{" "}
-                {pctDe(config.min_prevalence_pct, 0.8)}% de la matrícula total. Sirve para no
+                {pctDe(config.min_prevalence_pct, 0.8)} % de la matrícula total. Sirve para no
                 trabajar cursos donde el público del estudio es una minoría; no dice nada sobre
                 si el curso pertenece a una facultad o a un nivel.
               </span>

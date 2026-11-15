@@ -102,7 +102,7 @@ function GraficoCobertura({
           <p>{descripcion}</p>
         </div>
         <div className="cmv2-cob-card-kpi">
-          <strong>{fmtPct(pct).replace(/%$/, " %")}</strong>
+          <strong>{fmtPct(pct)}</strong>
           <span>{fmtInt(totIncl)} / {fmtInt(totAll)}</span>
         </div>
       </header>

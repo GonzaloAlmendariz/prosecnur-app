@@ -116,7 +116,7 @@ export function ParametrosSliders({
       <div className="cmv2-did-slider">
         <div className="cmv2-did-slider-head">
           <span>Nivel de confianza</span>
-          <output>{Math.round(activa.confianza * 100)}%</output>
+          <output>{Math.round(activa.confianza * 100)} %</output>
         </div>
         <div className="cmv2-did-segment" role="group" aria-label="Nivel de confianza">
           {CONFIANZAS.map((c) => (
@@ -126,7 +126,7 @@ export function ParametrosSliders({
               data-active={Math.abs(activa.confianza - c) < 0.001}
               onClick={() => onSet({ confianza: c })}
             >
-              {Math.round(c * 100)}%
+              {Math.round(c * 100)} %
             </button>
           ))}
         </div>
@@ -141,7 +141,7 @@ export function ParametrosSliders({
       <label className="cmv2-did-slider">
         <div className="cmv2-did-slider-head">
           <span>Margen de error (e)</span>
-          <output>±{formatoDecimal(activa.e * 100, 1)}%</output>
+          <output>±{formatoDecimal(activa.e * 100, 1)} %</output>
         </div>
         <RangoConPista min={0.01} max={0.1} step={0.005} value={activa.e} onChange={(e) => onSet({ e })} />
       </label>
@@ -155,7 +155,7 @@ export function ParametrosSliders({
       <label className="cmv2-did-slider">
         <div className="cmv2-did-slider-head">
           <span>Sobremuestra</span>
-          <output>{Math.round(activa.oversample * 100)}%</output>
+          <output>{Math.round(activa.oversample * 100)} %</output>
         </div>
         <RangoConPista min={0} max={1} step={0.05} value={activa.oversample} onChange={(oversample) => onSet({ oversample })} />
       </label>

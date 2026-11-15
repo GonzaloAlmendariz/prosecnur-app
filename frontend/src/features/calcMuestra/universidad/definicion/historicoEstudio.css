@@ -54,8 +54,6 @@
 .cmv2-hist-hero-cifras small {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -268,8 +266,6 @@
 .cmv2-hist-tasas small {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -855,8 +851,6 @@
   background: var(--cmv2-surface);
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   text-align: center;
   color: var(--pulso-text-muted);
 }
@@ -875,8 +869,6 @@
   background: var(--cmv2-accent-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--cmv2-accent);
 }
 
@@ -1148,8 +1140,6 @@
 .cmv2-hist-decisiones dt {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -1320,8 +1310,6 @@
 .cmv2-hist-cuando-par small {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

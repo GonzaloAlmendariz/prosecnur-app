@@ -1667,7 +1667,7 @@ export default function CalcMuestraPage() {
         setReferenciaAsistencia(referenceRes.referencia_asistencia);
         setMsg({
           kind: "info",
-          text: `Referencia histórica calibrada: ${fmtInt(referenceRes.referencia_asistencia.cobertura.observados)} cursos-horario observados. No modifica el marco, el sorteo ni τ.`,
+          text: `Estudio anterior cargado: ${fmtInt(referenceRes.referencia_asistencia.cobertura.observados)} cursos-horario observados. Al construir el marco, la tasa de efectividad sale de lo que rindieron sus aulas.`,
         });
         return;
       }
@@ -1752,7 +1752,7 @@ export default function CalcMuestraPage() {
     try {
       return await esperarJob(jobId, label, {
         cancelRequested: () => cancelRequestedRef.current,
-        onProgress: setBusy,
+        onProgress: setBusy, porHitos: kind === "construir",
       });
     } finally {
       olvidarJobEnCurso(sid, kind);
@@ -2121,7 +2121,7 @@ export default function CalcMuestraPage() {
                   <ChromeIndicator label="Estudio" value={deskSubtitleForDesk(desk)} prioridad="alta" />
                 </ChromeIndicatorGroup>
               ) : (
-                <ChromeIndicatorGroup ariaLabel="Resumen del recorrido muestral">
+                <ChromeIndicatorGroup ariaLabel="Resumen del recorrido muestral" resumen={desk === "opinion_universitaria" ? `${primaryChromeToken ? `${primaryChromeToken.label}: ${primaryChromeToken.value}, ` : ""}Etapa: ${(workspace.etapa ?? "propuesta") === "campo" ? "Campo" : "Propuesta"}` : undefined}>
                   {primaryChromeToken && (
                     <ChromeIndicator
                       label={primaryChromeToken.label}
@@ -2135,8 +2135,8 @@ export default function CalcMuestraPage() {
                   {desk === "opinion_universitaria" && (
                     <ChromeIndicator
                       label="Etapa"
-                      value={(workspace.etapa ?? "propuesta") === "campo" ? "Campo, DTI" : "Propuesta"}
-                      prioridad="media"
+                      value={(workspace.etapa ?? "propuesta") === "campo" ? "Campo" : "Propuesta"}
+                      prioridad="alta"
                       detalle="Etapa del estudio, se define en Datos → Estudio"
                     />
                   )}

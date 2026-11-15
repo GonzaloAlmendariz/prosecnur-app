@@ -64,7 +64,7 @@ export function ClassroomMethodComparator({
           tamano="compacto"
           icono={<BarChart3 size={16} aria-hidden="true" />}
           titulo="Todavía no has comparado los métodos"
-          descripcion={<>Pulsa <b>Comparar los cuatro métodos</b> arriba para ver qué da cada uno con este marco. No es obligatorio: también puedes sortear directamente con el método que tengas configurado.</>}
+          descripcion={<>Pulsa <b>Comparar los cuatro métodos</b> arriba para ver qué da cada uno con este marco. No es obligatorio: también puedes seleccionar directamente con el método que tengas configurado.</>}
         />
       ) : (
         <div className="cmv2-method-comparator-body">

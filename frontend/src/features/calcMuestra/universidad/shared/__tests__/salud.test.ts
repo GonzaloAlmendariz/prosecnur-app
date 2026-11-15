@@ -72,7 +72,7 @@ describe("derivarSaludDiseno", () => {
     expect(obs).toHaveLength(1);
     expect(obs[0].nivel).toBe("warn");
     expect(obs[0].id).toBe("brecha-cobertura");
-    expect(obs[0].titulo).toContain("39.2%");
+    expect(obs[0].titulo).toContain("39.2 %");
     expect(obs[0].detalle).toContain("981");
     expect(obs[0].detalle).toContain("2,500");
     expect(obs[0].accion).toContain("Objetivo de muestra");

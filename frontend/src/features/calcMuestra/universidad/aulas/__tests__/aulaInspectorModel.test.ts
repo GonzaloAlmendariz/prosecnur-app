@@ -101,7 +101,7 @@ describe("buildAulaInspectorModel", () => {
     expect(model.courseName).toBe("OBLIGACIONES");
     expect(model.faculty).toBe("DERECHO");
     // π en % con 1 decimal y peso 1/π con 2 decimales (formatos sharedCore).
-    expect(model.piText).toBe("0.4%");
+    expect(model.piText).toBe("0.4 %");
     expect(model.pesoText).toBe("224.72");
     expect(model.metodoLabel).toBe("Muestreo balanceado (cube)");
     expect(model.titular).toBeNull();

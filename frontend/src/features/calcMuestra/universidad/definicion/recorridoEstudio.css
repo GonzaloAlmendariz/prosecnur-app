@@ -138,7 +138,6 @@
 .cmv2-estudio-campo > span {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 

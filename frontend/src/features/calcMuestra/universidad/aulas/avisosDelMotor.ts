@@ -66,10 +66,10 @@ export function avisoEsTecnico(detalle: string): boolean {
 const DICCIONARIO: Array<{ patron: RegExp; titulo: string; resumen: string }> = [
   {
     patron: /comparacion de metodos con descuento secuencial/i,
-    titulo: "Las probabilidades de esta tarjeta son del diseño, no del sorteo",
+    titulo: "Las probabilidades de esta tarjeta son del diseño, no de la selección",
     resumen:
-      "El descuento de repetidos cambia la probabilidad de cada curso-horario a medida que se sortea. " +
-      "Acá se muestran las del diseño; las del sorteo real se publican en la selección final.",
+      "El descuento de repetidos cambia la probabilidad de cada curso-horario a medida que se selecciona. " +
+      "Acá se muestran las del diseño; las reales se publican en la selección final.",
   },
   {
     patron: /implementacion alternativa|no disponible o fallo|se uso sistematico_pps/i,
@@ -133,18 +133,18 @@ function componerAvisoDeSorteo(limpio: string): AvisoTraducido {
   const ajustes = (limpio.match(/ajuste de tamano divulgado/gi) ?? []).length;
   const balances = (limpio.match(/balance del sorteo/gi) ?? []).length;
   const partes: string[] = [];
-  if (ajustes) partes.push(`en ${ajustes} estrato${ajustes === 1 ? "" : "s"} el sorteo entregó más o menos aulas que la cuota y se corrigió por sorteo ponderado`);
+  if (ajustes) partes.push(`en ${ajustes} estrato${ajustes === 1 ? "" : "s"} la selección entregó más o menos aulas que la cuota y se corrigió con una selección ponderada`);
   if (balances) partes.push(`en ${balances} estrato${balances === 1 ? "" : "s"} balanceó con menos variables porque las demás no varían dentro del estrato`);
   const titulo = ajustes && balances
-    ? "El sorteo corrigió cuotas y balanceó con lo disponible"
+    ? "La selección corrigió cuotas y balanceó con lo disponible"
     : ajustes
-      ? "El sorteo corrigió cuotas que no salieron exactas"
+      ? "La selección corrigió cuotas que no salieron exactas"
       : balances
-        ? "El sorteo balanceó con menos variables de las pedidas"
-        : "El motor dejó notas de este sorteo";
+        ? "La selección balanceó con menos variables de las pedidas"
+        : "Notas de esta selección";
   return {
     titulo,
-    resumen: partes.length ? `${partes.join("; ")}. El resultado final respeta las cuotas.` : "El motor dejó notas del sorteo en esta corrida.",
+    resumen: partes.length ? `${partes.join("; ")}. El resultado final respeta las cuotas.` : "Esta corrida dejó notas de la selección.",
     mostrarCrudo: true,
   };
 }
@@ -214,7 +214,7 @@ export function naturalezaDelAviso(risk: Record<string, unknown>): NaturalezaAvi
 
 export const ETIQUETA_NATURALEZA: Record<NaturalezaAviso, { plural: string; singular: string }> = {
   asunto: { singular: "asunto para revisar", plural: "asuntos para revisar" },
-  nota: { singular: "nota de cómo salió el sorteo", plural: "notas de cómo salió el sorteo" },
+  nota: { singular: "nota de cómo salió la selección", plural: "notas de cómo salió la selección" },
   pendiente: { singular: "tarea pendiente", plural: "tareas pendientes" },
   ok: { singular: "sin observaciones", plural: "sin observaciones" },
 };

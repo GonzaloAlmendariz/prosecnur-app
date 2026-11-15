@@ -32,8 +32,6 @@
   gap: 5px;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -124,8 +122,6 @@
   margin: 0;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -303,8 +299,6 @@
 .cmv2-did-chain-warning {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   padding: 1px 6px;
   border-radius: 999px;
   border: 1px solid var(--pulso-warn-border, var(--cmv2-border-strong));

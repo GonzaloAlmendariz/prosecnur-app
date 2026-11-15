@@ -16,7 +16,7 @@ import { fmtPct } from "../../sharedCore";
 
 /** Porcentaje con espacio antes del signo, la regla de la casa ("52.6 %"). */
 export function fmtPctEspacio(value: number | null | undefined): string {
-  return fmtPct(value).replace(/%$/, " %");
+  return fmtPct(value);
 }
 
 export function etiquetaSexoVisible(workspace: CalcMuestraWorkspace | undefined, raw: string, column?: string): string {

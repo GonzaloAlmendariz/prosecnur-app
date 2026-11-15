@@ -21,13 +21,13 @@ export function EscenaProbabilidades({ escena }: { escena: RelatoEscenaProbabili
         <RelatoCifra
           label="Bolas en el bombo"
           valor={fmtInt(escena.bolas.length + escena.masa.reduce((total, item) => total + item.aulas, 0))}
-          detalle={escena.bomboConocido ? "marco curso a curso" : "sorteadas + masa auditada"}
+          detalle={escena.bomboConocido ? "marco curso a curso" : "seleccionadas y masa auditada"}
         />
-        <RelatoCifra label="Sorteadas con π" valor={fmtInt(sorteadas)} realce />
+        <RelatoCifra label="Seleccionadas con π" valor={fmtInt(sorteadas)} realce />
         <RelatoCifra
-          label="Certezas (π = 100%)"
+          label="Certezas (π = 100 %)"
           valor={fmtInt(escena.certezas)}
-          detalle={escena.certezas > 0 ? "entran directo, sin sorteo" : undefined}
+          detalle={escena.certezas > 0 ? "entran directo, sin selección aleatoria" : undefined}
         />
         <RelatoCifra label="Procedencia" valor={escena.fuenteCorrida} />
       </div>
@@ -36,7 +36,7 @@ export function EscenaProbabilidades({ escena }: { escena: RelatoEscenaProbabili
         className="cmv2-relato-goo"
         viewBox="0 0 100 100"
         role="img"
-        aria-label={`Bombo del sorteo: ${fmtInt(escena.bolas.length)} bolas visibles, tamaño = elegibles publicados`}
+        aria-label={`Bombo de la selección: ${fmtInt(escena.bolas.length)} bolas visibles, tamaño = elegibles publicados`}
       >
         {escena.bolas.map((bola, index) => (
           <BolaGoo
@@ -55,7 +55,7 @@ export function EscenaProbabilidades({ escena }: { escena: RelatoEscenaProbabili
           <thead>
             <tr>
               <th scope="col">Facultad</th>
-              <th scope="col" className="is-num">Sorteadas</th>
+              <th scope="col" className="is-num">Seleccionadas</th>
               <th scope="col" className="is-num">Certezas</th>
               <th scope="col" className="is-num">π mínima</th>
               <th scope="col" className="is-num">π máxima</th>

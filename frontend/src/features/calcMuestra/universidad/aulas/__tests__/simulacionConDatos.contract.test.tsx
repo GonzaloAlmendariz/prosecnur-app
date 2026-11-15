@@ -37,7 +37,7 @@ describe("Simulación con corridas hechas", () => {
   });
 
   it("dice cuántos sorteos hay detrás del puntaje", () => {
-    expect(render([fila()])).toContain("puntaje medio de 500 sorteos");
+    expect(render([fila()])).toContain("puntaje medio de 500 corridas");
   });
 
   it("cada tarjeta explica qué hace su método", () => {
@@ -49,7 +49,7 @@ describe("Simulación con corridas hechas", () => {
     const sinCorrer = ["sistematico_pps", "cube_balanceado", "local_pivotal_balanceado", "pool_controlado"]
       .map((id) => fila({ method_id: id, executed_runs: 0, requested_runs: 0, note: "Simulacion no solicitada" }));
     const html = render(sinCorrer);
-    expect(html).toContain("Todavía no se ha repetido el sorteo");
+    expect(html).toContain("Todavía no se ha repetido la selección");
     expect(html).toContain("Medir estabilidad");
     // El defecto era exactamente esto: cuatro tarjetas con el mismo vacío.
     expect(html.split("Simulación no solicitada").length - 1).toBe(0);
@@ -64,16 +64,16 @@ describe("Simulación con corridas hechas", () => {
       score_mean: null, score_p10: null, score_p90: null, note: "Simulacion no solicitada",
     })];
     const html = render(mixto);
-    expect(html).not.toContain("Todavía no se ha repetido el sorteo");
+    expect(html).not.toContain("Todavía no se ha repetido la selección");
     expect(html).toContain("Balance por cuotas y tamaño");
     expect(html).toContain("no se simuló");
-    expect(html).not.toContain("puntaje medio de 0 sorteos");
+    expect(html).not.toContain("puntaje medio de 0 corridas");
     expect(html).not.toContain("entre — y —");
   });
 
   it("el método que sí corrió conserva su media y su rango en el caso mixto", () => {
     const html = render([fila(), fila({ method_id: "pool_controlado", executed_runs: 0, score_mean: null })]);
-    expect(html).toContain("puntaje medio de 500 sorteos");
+    expect(html).toContain("puntaje medio de 500 corridas");
     expect(html).toContain("8 de cada 10");
   });
 });

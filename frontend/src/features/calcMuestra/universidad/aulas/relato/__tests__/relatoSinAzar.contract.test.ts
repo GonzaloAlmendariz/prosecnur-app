@@ -99,7 +99,7 @@ describe("ADR 0067 · gate 1 — cada cuadro es un hecho del sorteo ejecutado", 
     // narrativa del descuento (que ordena por el paso que persistió el motor).
     expect(modelo).toContain("buildDiscountNarrative");
     // Y la ausencia de ese rastro se declara, nunca se dramatiza.
-    expect(modelo).toContain("no registró el orden del sorteo");
+    expect(modelo).toContain("no registró el orden de la selección");
   });
 });
 

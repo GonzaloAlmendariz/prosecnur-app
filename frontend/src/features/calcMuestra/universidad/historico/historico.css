@@ -70,8 +70,6 @@ p.cmv2-histv-aviso {
 .cmv2-histv-rotulo {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -184,8 +182,6 @@ p.cmv2-histv-aviso {
   margin-bottom: var(--pulso-space-2);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

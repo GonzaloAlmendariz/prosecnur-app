@@ -11,7 +11,7 @@ import { formatoDecimal } from "../../../lib/formatoNumero";
 
 
 const fmtPct = (value: number | null | undefined, digits = 2) =>
-  value == null || !Number.isFinite(value) ? "—" : `±${formatoDecimal(value * 100, digits)}%`;
+  value == null || !Number.isFinite(value) ? "—" : `±${formatoDecimal(value * 100, digits)} %`;
 
 export function MemoriaCalculoPanel({ calculo }: { calculo: MemoriaCalculo }) {
   const { estado, memoria, preview } = calculo;

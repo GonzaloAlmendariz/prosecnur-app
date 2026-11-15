@@ -40,8 +40,6 @@
 
 .cmv2-mgoo-marca {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

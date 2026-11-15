@@ -75,7 +75,7 @@ export function AulasRerandomizacionTab({
         {corrida?.aplicada ? (
           <>
             <dl className="cmv2-rr-cifras">
-              <div><dt>Sorteos hechos</dt><dd>{fmtInt(corrida.sorteos)}</dd></div>
+              <div><dt>Intentos hechos</dt><dd>{fmtInt(corrida.sorteos)}</dd></div>
               <div><dt>Pasaron el criterio</dt><dd>{fmtInt(corrida.aceptados)}</dd></div>
               <div>
                 <dt>Tasa de aceptación</dt>
@@ -108,7 +108,7 @@ export function AulasRerandomizacionTab({
           </AvisoModulo>
         </Panel>
       ) : (
-        <Panel aria-labelledby="cmv2-rr-criterio-titulo" title={<span id="cmv2-rr-criterio-titulo">El criterio</span>} hint="Declarado antes de sortear, y guardado con el proyecto" data-qa-geometry-member>
+        <Panel aria-labelledby="cmv2-rr-criterio-titulo" title={<span id="cmv2-rr-criterio-titulo">El criterio</span>} hint="Declarado antes de seleccionar, y guardado con el proyecto" data-qa-geometry-member>
           <p className="cmv2-rr-criterio">
             Toda celda facultad × sexo alcanza al menos el{" "}
             <b>{pct(criterio.umbral, 0)}</b> de su cuota.{" "}
@@ -120,13 +120,13 @@ export function AulasRerandomizacionTab({
           <PulsoFieldRow className="cmv2-rr-controles" geometryGroup="aulas-rerandomizacion-controles">
             <PulsoSwitch
               className="cmv2-rr-switch"
-              label={<><Shuffle size={13} aria-hidden="true" /> Rerandomizar al sortear</>}
-              ariaLabel="Rerandomizar al sortear"
+              label={<><Shuffle size={13} aria-hidden="true" /> Rerandomizar al seleccionar</>}
+              ariaLabel="Rerandomizar al seleccionar"
               checked={rr?.activa === true}
               disabled={!onConfig}
               onCheckedChange={(activa) => cambiar({ activa })}
             />
-            <PulsoField label="Tope de sorteos" inline className="is-compact">
+            <PulsoField label="Tope de intentos" inline className="is-compact">
               <PulsoInput
                 type="number" min={1} max={1000} size="sm" numeric
                 value={rr?.tope ?? 50}
@@ -136,7 +136,7 @@ export function AulasRerandomizacionTab({
             </PulsoField>
           </PulsoFieldRow>
           <small className="cmv2-rr-nota">
-            Con el interruptor apagado el sorteo se comporta como siempre: sale el primero
+            Con el interruptor apagado la selección se comporta como siempre: sale el primer intento
             y no se rechaza ninguno. Encenderlo cambia el diseño, y por eso es una decisión
             y no un ajuste.
           </small>
@@ -147,14 +147,14 @@ export function AulasRerandomizacionTab({
       {/* Abierta: en aulas no se pliega nada (ADR 0057). Va después del
           veredicto y del criterio, y reparte sus bloques en el ancho. */}
       <ExplicacionPlegable
-        titulo="Sortear una vez, o sortear hasta que sirva"
+        titulo="Seleccionar una vez, o repetir hasta que sirva"
         resumen="y por qué no es lo mismo que quedarse con el mejor"
         defaultOpen
       >
         <ExplicacionBloque titulo="Por qué hace falta">
           <p>
-            Un sorteo balanceado no garantiza que <b>todas</b> las celdas de facultad × sexo
-            alcancen su cuota. En el diseño de 2026 sólo la mitad de los sorteos las cerraba,
+            Una selección balanceada no garantiza que <b>todas</b> las celdas de facultad × sexo
+            alcancen su cuota. En el diseño de 2026 sólo la mitad de los intentos las cerraba,
             así que la muestra que se usó no fue la primera: fue una elegida entre cincuenta.
           </p>
         </ExplicacionBloque>
@@ -163,8 +163,8 @@ export function AulasRerandomizacionTab({
             Eso se puede hacer de dos maneras que se ven iguales y no lo son.{" "}
             <b>Quedarse con la mejor de cien</b> es optimizar: las probabilidades de que cada
             aula entrara dejan de poder calcularse. <b>Aceptar o rechazar contra un criterio
-            fijado antes de sortear</b> es otra cosa: el conjunto de muestras aceptables no
-            depende del sorteo, así que lo que sale sigue siendo un diseño.
+            fijado antes de seleccionar</b> es otra cosa: el conjunto de muestras aceptables no
+            depende del azar, así que lo que sale sigue siendo un diseño.
           </p>
           <p>
             Esta pantalla hace lo segundo. Lo primero sigue disponible como motor

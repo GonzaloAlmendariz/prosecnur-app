@@ -89,7 +89,7 @@ function LegacyTipoSesion({ facultad }: { facultad: CalcMuestraAulasExploracionF
                   <span className="cmv2-explorador-dist-track" aria-hidden="true">
                     <i style={{ width: `${Math.max(2, Math.round(tipo.share * 100))}%` }} />
                   </span>
-                  <span className="cmv2-explorador-dist-pct">{fmtDec(tipo.share * 100, 1)}%</span>
+                  <span className="cmv2-explorador-dist-pct">{fmtDec(tipo.share * 100, 1)} %</span>
                 </div>
               </td>
               <td

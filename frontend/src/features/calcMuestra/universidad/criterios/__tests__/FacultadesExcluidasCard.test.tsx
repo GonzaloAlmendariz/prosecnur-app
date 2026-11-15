@@ -212,3 +212,29 @@ describe("Facultades que participan como Panel con rejilla de switches (2026-11-
     expect(html).toContain("Sus cursos-horario salen solo si se quedan sin alumnos elegibles");
   });
 });
+
+describe("Facultades que participan: lo que la lista no dice sola", () => {
+  const cobertura = [
+    { nombre: "DERECHO", universo: 900, elegibles: 800 },
+    { nombre: "ESCUELA DE POSGRADO", universo: 300, elegibles: 0 },
+    { nombre: "PSICOLOGÍA", universo: 400, elegibles: 350 },
+    { nombre: "CONSORCIO DE UNIVERSIDADES", universo: 40, elegibles: 0 },
+  ];
+  const html = renderToStaticMarkup(
+    <FacultadesExcluidasCard
+      config={{ excluded_faculties: [] } as unknown as CalcMuestraWorkspaceAulasConfig}
+      facultades={FACULTADES}
+      cobertura={cobertura}
+      onPatch={vi.fn()}
+    />,
+  );
+
+  it("una facultad declarada sin elegibles lo dice en su fila", () => {
+    expect(html).toContain("0 elegibles");
+    expect(html).toContain("Los criterios del estudiante no dejan elegibles en esta facultad");
+  });
+
+  it("la que no tiene switch se nombra con su causa, en una línea", () => {
+    expect(html).toContain("No figura CONSORCIO DE UNIVERSIDADES: el criterio Facultad del estudiante no la declara.");
+  });
+});

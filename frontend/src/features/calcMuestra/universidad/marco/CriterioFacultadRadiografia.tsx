@@ -1,4 +1,5 @@
 import { CircleHelp } from "lucide-react";
+import { conMayusculaInicial } from "../../../../components/EstadoChip";
 import type {
   CalcMuestraAulasCriterioSignalDistribution,
   CalcMuestraAulasCriteriosRadiografia,
@@ -260,7 +261,7 @@ export function CriterioFacultadRadiografia({
                 : "Elegibles por curso-horario"}
             </strong>
           </div>
-          <span className="cmv2-crc-compact-state">{card.state === "v2" ? "vigente" : card.state.replace("_", " ")}</span>
+          <span className="cmv2-crc-compact-state">{card.state === "v2" ? "Vigente" : conMayusculaInicial(card.state.replace("_", " "))}</span>
         </header>
 
         {visibleRows.length && domain ? <EjeCategorias dominio={domain} /> : null}

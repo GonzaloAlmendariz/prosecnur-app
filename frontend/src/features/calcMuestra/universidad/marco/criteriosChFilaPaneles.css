@@ -94,3 +94,17 @@
 .cmv2-chfp-por-facultad > .pulso-panel-header {
   margin: 0;
 }
+
+/* Facultad declarada sin elegibles: el dato va en la fila, bajo el nombre. */
+.cmv2-facexc-nota {
+  display: block;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Las facultades que el criterio no declara: una línea, con su causa. */
+.cmv2-facexc-fuera {
+  margin: var(--cmv2-space-2) 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}

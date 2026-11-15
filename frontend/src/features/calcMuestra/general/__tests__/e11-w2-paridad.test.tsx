@@ -111,9 +111,9 @@ describe("Acreditación › Meta", () => {
     const html = tabla([docentesMas()]);
     expect(html).toContain('aria-label="Respuesta esperada de Docentes"');
     expect(html).toContain('value="60"');
-    expect(html).toContain("Respuesta esperada, margen ±5.0%");
+    expect(html).toContain("Respuesta esperada, margen ±5.0 %");
     expect(html).not.toContain("Sobremuestra");
-    expect(html).not.toContain("0.0%");
+    expect(html).not.toContain("0.0 %");
   });
 
   it('V11 · la población viene del Marco y la cuota lleva nombre y rótulo real; nada de "Cuota sin fijar."', () => {
@@ -171,7 +171,7 @@ describe("campoMetaDelActor", () => {
 
   it("una sobremuestra real se sigue diciendo; una en cero, no", () => {
     const con = campoMetaDelActor({ ...docentesMas(), parametros: { ...docentesMas().parametros, oversample_pct: 0.1 } });
-    expect(con.tipo === "respuesta" && con.detalle).toContain("sobremuestra 10.0%");
+    expect(con.tipo === "respuesta" && con.detalle).toContain("sobremuestra 10.0 %");
     const sin = campoMetaDelActor(docentesMas());
     expect(sin.tipo === "respuesta" && sin.detalle).not.toContain("sobremuestra");
   });

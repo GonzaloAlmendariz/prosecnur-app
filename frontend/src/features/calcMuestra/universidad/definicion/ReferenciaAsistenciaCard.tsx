@@ -32,7 +32,7 @@ function publicationLabel(row: CalcMuestraReferenciaAsistenciaCelda) {
 
 function intervalLabel(row: CalcMuestraReferenciaAsistenciaCelda) {
   if (row.ic_low === null || row.ic_high === null) return "Sin IC";
-  return `IC 95% ${rateLabel(row.ic_low)}–${rateLabel(row.ic_high)}`;
+  return `IC 95 % ${rateLabel(row.ic_low)}–${rateLabel(row.ic_high)}`;
 }
 
 function translatedWarning(
@@ -106,8 +106,8 @@ export function ReferenciaAsistenciaCard({
           <h3 id="cmv2-ref-asist-title">Referencia de asistencia</h3>
         </div>
         <p>
-          Calibra un modelo post hoc por celda. No modifica el marco, el sorteo ni el
-          supuesto τ vigente.
+          De este estudio sale la tasa de efectividad por facultad y tamaño de aula que usa
+          el marco al construirse.
         </p>
       </header>
 
@@ -172,7 +172,7 @@ export function ReferenciaAsistenciaCard({
             <p className="cmv2-ref-asist-rendimiento" data-qa-geometry-member>
               Por cada aula aplicada se agendaron{" "}
               <strong>{rendimiento.porAplicada.toFixed(1)}</strong>, llegó a
-              aplicarse el <strong>{(rendimiento.tasaAplicacion * 100).toFixed(0)}%</strong>{" "}
+              aplicarse el <strong>{(rendimiento.tasaAplicacion * 100).toFixed(0)} %</strong>{" "}
               de lo agendado
             </p>
           ) : null}

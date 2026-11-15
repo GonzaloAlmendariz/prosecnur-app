@@ -74,7 +74,7 @@ export function formulaEfectivos(elegibles: number, share: number | null): strin
     return "Sin % misma facultad medido: se muestran los elegibles sin ajustar.";
   }
   const pct = Math.round(Math.min(1, Math.max(0, share)) * 100);
-  return `${fmtInt(elegibles)} elegibles × ${pct}% misma facultad = ${fmtInt(efectivos)} elegibles efectivos`;
+  return `${fmtInt(elegibles)} elegibles × ${pct} % misma facultad = ${fmtInt(efectivos)} elegibles efectivos`;
 }
 
 /* ============================================================================

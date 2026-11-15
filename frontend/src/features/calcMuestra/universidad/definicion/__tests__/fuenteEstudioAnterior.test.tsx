@@ -30,12 +30,12 @@ const base = {
   source_mode: "dos_bases",
 } as unknown as CalcMuestraWorkspace;
 
-function panelOpcional(): string {
+function panelOpcional(workspace: CalcMuestraWorkspace = base): string {
   const c = document.createElement("div");
   document.body.appendChild(c);
   act(() => createRoot(c).render(
     <DefBasesTab
-      workspace={base}
+      workspace={workspace}
       aulasState={null}
       referencia={null}
       onWorkspace={() => undefined}
@@ -70,6 +70,19 @@ describe("Fuente opcional: estudio anterior (datos aulas, 3)", () => {
   it("sin estudio cargado dice qué pasa sin él", () => {
     useHistoricoStore.setState({ historico: null, consultado: true });
     expect(panelOpcional()).toContain("Sin este archivo");
+  });
+
+  it("sin archivo y sin tasa declarada, la tasa sale de otro estudio", () => {
+    useHistoricoStore.setState({ historico: null, consultado: true });
+    expect(panelOpcional()).toContain("Sin este archivo, el cálculo usa una tasa medida en otro estudio y Histórico queda vacío.");
+  });
+
+  it("sin archivo y con tasa única declarada, dice que rige esa tasa", () => {
+    useHistoricoStore.setState({ historico: null, consultado: true });
+    const conTasa = { ...base, aulas_config: { efectividad: { fuente: "tau_global", tau: 0.53 } } } as unknown as CalcMuestraWorkspace;
+    const panel = panelOpcional(conTasa);
+    expect(panel).toContain("Sin este archivo, el cálculo usa la tasa única que declaró el estudio (53 %) y Histórico queda vacío.");
+    expect(panel).not.toContain("otro estudio");
   });
 
   it("con estudios en Histórico no anuncia lo que pasa sin él", () => {

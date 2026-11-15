@@ -202,8 +202,6 @@
 .cmv2-defi-upload-copy small {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -376,8 +374,6 @@
 .cmv2-defi-upload-stat > span {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -401,8 +397,6 @@
 .cmv2-defi-requisitos > span {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .cmv2-defi-requisitos > p {
@@ -563,8 +557,6 @@
   background: var(--cmv2-control-bg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -596,8 +588,6 @@
   background: var(--cmv2-control-bg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
   white-space: nowrap;
 }
@@ -745,8 +735,6 @@
   gap: 4px;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--cmv2-accent-fg);
 }
 
@@ -864,8 +852,6 @@
 .cmv2-defi-var-numeric small {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -1186,8 +1172,6 @@
 .cmv2-defi-filtros-grid small {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

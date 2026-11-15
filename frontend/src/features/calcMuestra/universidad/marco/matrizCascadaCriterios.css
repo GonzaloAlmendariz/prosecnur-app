@@ -59,8 +59,6 @@
 
 .cmv2-mtz-tabla thead th {
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
   border-bottom: 1px solid var(--cmv2-border);
@@ -208,8 +206,6 @@
   padding: 8px 12px 4px;
   text-align: left;
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
   border-bottom: 1px solid color-mix(in srgb, var(--pulso-text) 8%, transparent);

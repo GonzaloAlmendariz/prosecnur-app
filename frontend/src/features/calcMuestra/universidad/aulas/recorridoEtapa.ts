@@ -43,10 +43,10 @@ export function recorridoDeLaCausa(kind: AulasStageNoticeModel["kind"]): PasoRec
 /** Lo que la pestaña entrega cuando el camino llega a ella: el vacío dice qué se va a ver. */
 const PROMESA: Record<AulasSurfaceStage, string> = {
   objetivo: "Las cuotas por facultad y los cursos-horario que hay que intentar.",
-  metodo: "Los cuatro métodos de sorteo medidos con la misma regla: representatividad, balance, cobertura y repetidos.",
+  metodo: "Los cuatro métodos de selección medidos con la misma regla: representatividad, balance, cobertura y repetidos.",
   laboratorio: "La estabilidad de los pesos, la frecuencia con que sale cada aula y la variabilidad del diseño.",
   seleccion: "Los cursos-horario titulares, con su facultad, su peso y su cadena de reemplazos.",
-  relato: "La corrida contada escena por escena, del marco al sorteo.",
+  relato: "La corrida contada escena por escena, del marco a la selección.",
   reemplazos: "Las rutas de reemplazo de cada curso-horario y lo que aporta cada una.",
   auditoria: "Las fórmulas con los valores reales del estudio, y sus campos, pesos y fuentes.",
   "salidas-monitoreo": "Los titulares y reemplazos que recibe Monitoreo, con su trazabilidad.",

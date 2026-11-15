@@ -494,8 +494,6 @@ button.cmv2-uni-flujo-etapa:focus-visible {
   /* Eyebrow unificado del desk: 10.5px / 650 / 0.06em / muted. */
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
   white-space: nowrap;
 }
@@ -756,8 +754,6 @@ button.cmv2-uni-flujo-etapa:focus-visible {
   /* Eyebrow unificado del desk: 10.5px / 650 / 0.06em / muted. */
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

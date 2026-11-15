@@ -201,7 +201,7 @@ export function AulasObjetivoTab({
       </Panel>
 
       {/* K2: «Criterios de selección» colisionaba con los criterios del Marco; esto son los PESOS del sorteo. */}
-      <Panel className="cmv2-aulas-panel" aria-labelledby="cmv2-aulas-sorteo-titulo" title={<span id="cmv2-aulas-sorteo-titulo">Parámetros del sorteo</span>}>
+      <Panel className="cmv2-aulas-panel" aria-labelledby="cmv2-aulas-sorteo-titulo" title={<span id="cmv2-aulas-sorteo-titulo">Parámetros de la selección aleatoria</span>}>
         <div
           className="cmv2-classroom-control-grid"
           data-qa-geometry-group="aulas-objetivo-controles"
@@ -305,7 +305,7 @@ export function AulasObjetivoTab({
                 registrado en la selección (sacrificio declarado). */}
             <PulsoSwitch
               label="Docente único entre titulares"
-              description={<em>Si un docente dicta dos cursos-horario sorteados, uno se intercambia por el mejor candidato de su misma celda; cada ajuste queda registrado.</em>}
+              description={<em>Si un docente dicta dos cursos-horario seleccionados, uno se intercambia por el mejor candidato de su misma celda; cada ajuste queda registrado.</em>}
               checked={config.docente_unico !== false}
               onCheckedChange={(docenteUnico) => updateConfig({ docente_unico: docenteUnico })}
             />

@@ -183,7 +183,6 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmg-metrica dd {
@@ -218,7 +217,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .cmg-traza dd {
@@ -318,7 +316,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1207,8 +1204,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* --- Marco > Ficha del estudio: dos columnas --------------------------------- */

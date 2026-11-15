@@ -354,7 +354,7 @@ export function perfilDesdeFrame(input: {
     const alcanzables = numero(cobertura.alcanzables) ?? 0;
     const elegibles = numero(cobertura.elegibles) ?? 0;
     notas.push(
-      `Cobertura del cruce: ${fmtMiles(alcanzables)} de ${fmtMiles(elegibles)} elegibles alcanzables (${(pct * 100).toFixed(1)}%).`,
+      `Cobertura del cruce: ${fmtMiles(alcanzables)} de ${fmtMiles(elegibles)} elegibles alcanzables (${(pct * 100).toFixed(1)} %).`,
     );
   }
 

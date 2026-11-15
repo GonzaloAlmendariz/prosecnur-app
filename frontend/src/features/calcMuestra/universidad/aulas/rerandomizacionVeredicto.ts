@@ -21,25 +21,25 @@ export function veredictoRerandomizacion(
     if (corrida.agotado) {
       return {
         tono: "warn",
-        titulo: `Ninguno de los ${fmtInt(corrida.sorteos)} sorteos pasó el criterio: la muestra vigente es la mejor de las que no pasaron.`,
+        titulo: `Ninguno de los ${fmtInt(corrida.sorteos)} intentos pasó el criterio: la muestra vigente es la mejor de las que no pasaron.`,
       };
     }
     const elegido = typeof corrida.sorteo_elegido === "number" && Number.isFinite(corrida.sorteo_elegido)
-      ? ` en el sorteo ${fmtInt(corrida.sorteo_elegido)}`
+      ? ` en el intento ${fmtInt(corrida.sorteo_elegido)}`
       : "";
     return {
       tono: "success",
-      titulo: `La muestra vigente pasó el criterio${elegido}: lo cumplieron ${fmtInt(corrida.aceptados)} de ${fmtInt(corrida.sorteos)} sorteos.`,
+      titulo: `La muestra vigente pasó el criterio${elegido}: lo cumplieron ${fmtInt(corrida.aceptados)} de ${fmtInt(corrida.sorteos)} intentos.`,
     };
   }
   if (activa && hayCriterio) {
     return {
       tono: "info",
-      titulo: "La rerandomización está encendida, pero la muestra vigente se sorteó sin ella: vuelve a sortear para aplicarla.",
+      titulo: "La rerandomización está encendida, pero la muestra vigente se seleccionó sin ella: vuelve a seleccionar para aplicarla.",
     };
   }
   return {
     tono: "info",
-    titulo: "La muestra vigente es el primer sorteo: no se rerandomizó.",
+    titulo: "La muestra vigente es el primer intento: no se rerandomizó.",
   };
 }

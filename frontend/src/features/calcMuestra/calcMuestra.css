@@ -308,7 +308,6 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-metric strong {
@@ -364,7 +363,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .cmv2-compact-field input,
@@ -472,8 +470,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: .02em;
-  text-transform: uppercase;
 }
 
 .cmv2-source-mode-card strong {
@@ -618,7 +614,6 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -714,7 +709,6 @@
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.1;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1058,9 +1052,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: .04em;
   line-height: 1.05;
-  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1265,8 +1257,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: .02em;
-  text-transform: uppercase;
 }
 
 .cmv2-frame-issue-list strong {
@@ -1593,7 +1583,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .cmv2-target-input {
@@ -1893,8 +1882,6 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
   line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .cmv2-section-sidebar-head strong {
@@ -2132,8 +2119,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2405,7 +2390,6 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-pathway-primer strong {
@@ -2433,7 +2417,6 @@
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 .cmv2-frame-grid {
@@ -2522,7 +2505,6 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .cmv2-card-answers span {
@@ -2648,7 +2630,6 @@
   color: var(--route-accent-fg);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
   white-space: normal;
   overflow-wrap: break-word;
 }
@@ -2807,7 +2788,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .cmv2-form-grid input,
@@ -2919,7 +2899,6 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .cmv2-table td small {
@@ -3201,7 +3180,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .cmv2-shape strong,

@@ -33,7 +33,7 @@ const DATE = new Intl.DateTimeFormat("es-PE", {
 });
 
 function fmtPct(value: number): string {
-  return `${DECIMAL.format(value * 100)}%`;
+  return `${DECIMAL.format(value * 100)} %`;
 }
 
 function fmtPp(value: number): string {

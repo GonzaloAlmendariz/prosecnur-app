@@ -26,7 +26,7 @@ export const ETIQUETA_JOB: Record<JobLargo, string> = {
   simular: "Simulando reemplazos",
   construir: "Construyendo el marco",
   certeza: "Midiendo certeza de cobertura",
-  reporte: "Paquete de defensa — reporte metodológico",
+  reporte: "Paquete de defensa: reporte metodológico",
 };
 
 /** Los trabajos que conviene retomar al volver, en orden de importancia. */

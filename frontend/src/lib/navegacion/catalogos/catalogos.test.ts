@@ -42,7 +42,7 @@ describe("catálogos canónicos de pestañas", () => {
       // Decisión de Gonzalo (2026-11-15): Alumnos por CH va después de los
       // criterios de curso-horario, porque su estadístico se calcula sobre el
       // marco que esos criterios dejan.
-      "marco-ch-radiografia:Cursos-horario: criterios + radiografía",
+      "marco-ch-radiografia:Criterios del curso-horario",
       "marco-alumnos-ch:Alumnos por CH",
       "marco-poblacion:Población",
       "marco-aulas:Cursos-horario",
@@ -78,7 +78,7 @@ describe("catálogos canónicos de pestañas", () => {
       "auditoria:Sustento técnico",
       // ADR 0082: la última de Selección, porque es la última decisión antes
       // de fijar la muestra.
-      "aulas-rerandomizacion:¿Este sorteo o otro?",
+      "aulas-rerandomizacion:¿Esta selección u otra?",
     ]);
     expect(firma(CALC_MUESTRA_UNIVERSIDAD_PESTANAS.salidas)).toEqual([
       // Primera y con protagonismo propio: es la pregunta con la que se cierra

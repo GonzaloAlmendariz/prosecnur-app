@@ -120,7 +120,7 @@ export const CALC_MUESTRA_UNIVERSIDAD_PESTANAS = {
   ],
   marco: [
     pestana("marco", "marco-criterios-alumno", "Criterios del estudiante", "quién es elegible: formación, condición, edad, facultades y nivel", GraduationCap, { targetId: "cmv2-local-marco-criterios-alumno" }),
-    pestana("marco", "marco-ch-radiografia", "Cursos-horario: criterios + radiografía", "define los criterios de aula viendo dónde están los elegibles por facultad", Compass, { targetId: "cmv2-local-marco-ch-radiografia" }),
+    pestana("marco", "marco-ch-radiografia", "Criterios del curso-horario", "define los criterios de aula viendo dónde están los elegibles por facultad", Compass, { targetId: "cmv2-local-marco-ch-radiografia" }),
     // Decisión de Gonzalo (2026-11-15): Alumnos por CH va después de los
     // criterios de curso-horario, porque su estadístico se calcula sobre el
     // marco que esos criterios dejan.
@@ -137,7 +137,7 @@ export const CALC_MUESTRA_UNIVERSIDAD_PESTANAS = {
     // La certeza era un panel dentro de «Cursos-horario requeridos» y contesta
     // una pregunta propia —si el número que pide la fórmula alcanza de verdad—
     // con su propio método. Va la última porque es lo último que se decide.
-    pestana("calculo", "calculo-certeza", "¿Alcanza?", "simula el sorteo y dice cuántos cursos-horario hacen falta de verdad", ShieldCheck, { targetId: "cmv2-local-calculo-certeza" }),
+    pestana("calculo", "calculo-certeza", "¿Alcanza?", "simula la selección y dice cuántos cursos-horario hacen falta de verdad", ShieldCheck, { targetId: "cmv2-local-calculo-certeza" }),
   ],
   aulas: [
     pestanaAula("objetivo", "Objetivo de muestra", "Cuotas y cursos-horario necesarios", Target),
@@ -157,7 +157,7 @@ export const CALC_MUESTRA_UNIVERSIDAD_PESTANAS = {
     // ADR 0082, aceptado 2026-08-27. Va la ÚLTIMA porque es la última decisión
     // antes de fijar la muestra: con el criterio ya declarado, aceptar o
     // rechazar sorteos es lo que queda por decidir.
-    pestanaAula("aulas-rerandomizacion", "¿Este sorteo o otro?", "aceptar o rechazar contra un criterio fijado antes", Shuffle),
+    pestanaAula("aulas-rerandomizacion", "¿Esta selección u otra?", "aceptar o rechazar contra un criterio fijado antes", Shuffle),
   ],
   salidas: [
     // Primera de Entrega y con su propio protagonismo: es la pregunta con la que

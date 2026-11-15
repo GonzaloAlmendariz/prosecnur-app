@@ -1494,8 +1494,6 @@
   border-bottom: 1px solid var(--cmv2-border);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--cmv2-accent-fg);
 }
 .cmv2-chfp-decision-hint {
@@ -1587,8 +1585,6 @@
   gap: 12px;
   margin: 30px 0 14px;
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
 }

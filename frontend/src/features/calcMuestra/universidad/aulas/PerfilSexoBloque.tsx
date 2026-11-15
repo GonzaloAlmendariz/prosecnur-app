@@ -12,7 +12,7 @@ import { fmtInt } from "../../sharedCore";
 import "./perfilSexo.css";
 
 function pctTxt(v: number): string {
-  return `${Math.round(v * 100)}%`;
+  return `${Math.round(v * 100)} %`;
 }
 
 export function PerfilSexoBloque({ perfil }: { perfil: PerfilSexo | null }) {

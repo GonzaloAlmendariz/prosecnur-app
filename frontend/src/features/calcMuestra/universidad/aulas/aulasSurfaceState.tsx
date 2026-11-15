@@ -161,7 +161,7 @@ function resolverCausa(
         icon: BarChart3,
         eyebrow: "Simulación",
         title: "Faltan las corridas de simulación",
-        detail: "La selección ya puede sortearse con el método elegido. Las corridas miden, además, la estabilidad de los pesos, la frecuencia con que sale cada aula y la variabilidad del diseño frente a los otros métodos.",
+        detail: "La selección aleatoria ya puede correrse con el método elegido. Las corridas miden, además, la estabilidad de los pesos, la frecuencia con que sale cada aula y la variabilidad del diseño frente a los otros métodos.",
         actionLabel: "Ejecutar corridas",
         localAction: "compare",
       };
@@ -179,7 +179,7 @@ function resolverCausa(
         // «probabilidades Monte Carlo» exige saber qué es Monte Carlo. Este
         // aviso no se ve con un proyecto completo, así que el barrido de
         // pantalla no lo alcanzaba y el contrato de copy no miraba este archivo.
-        ? "La estabilidad de pesos o la frecuencia con que sale cada aula al repetir el sorteo sí están acreditadas y se muestran abajo. Compara métodos para completar el resumen sin ocultar esa evidencia."
+        ? "La estabilidad de pesos o la frecuencia con que sale cada aula al repetir la selección sí están acreditadas y se muestran abajo. Compara métodos para completar el resumen sin ocultar esa evidencia."
         : stored
         /* El aviso dice la causa, no solo el hecho: la mordida del workspace
            (n_aulas 202/MC 500 contra la corrida 203/0) fue indiagnosticable
@@ -209,7 +209,7 @@ function resolverCausa(
         ? "Hay evidencia parcial; falta el resumen por método"
         : "Faltan las corridas de simulación",
       detail: partial
-        ? "La estabilidad de pesos o la frecuencia con que sale cada aula al repetir el sorteo sí están acreditadas y se muestran abajo. Vuelve a comparar para completar el resumen sin ocultar esa evidencia."
+        ? "La estabilidad de pesos o la frecuencia con que sale cada aula al repetir la selección sí están acreditadas y se muestran abajo. Vuelve a comparar para completar el resumen sin ocultar esa evidencia."
         : "Vuelve a comparar con corridas de auditoría para medir estabilidad, probabilidades y variabilidad del diseño.",
       actionLabel: "Ejecutar corridas",
       localAction: "compare",
@@ -230,7 +230,7 @@ function resolverCausa(
         ? "La corrida permanece guardada, pero no coincide con el objetivo o la firma vigente. Regenera titulares sin relajar la validación."
         : model.comparisonReady
           ? "El método ya está comparado. Genera los cursos-horario titulares y sus reservas con esa recomendación."
-          : `Se sortea con ${classroomMethodLabel(model.metodoParaSortear)}, el método elegido. Comparar los cuatro sigue disponible en Método, pero no hace falta para sortear.`,
+          : `Se selecciona con ${classroomMethodLabel(model.metodoParaSortear)}, el método elegido. Comparar los cuatro sigue disponible en Método, pero no hace falta para seleccionar.`,
       actionLabel: stage === "seleccion" ? "Generar selección" : "Ir a Selección",
       ...(stage === "seleccion"
         ? { localAction: "select" as const }

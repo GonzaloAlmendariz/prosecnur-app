@@ -58,7 +58,7 @@ export function SustentoDimensionamientoCard({
           esa facultad en el marco vigente
           {tauGlobal != null ? (
             <>
-              ; la tasa de efectividad ({Math.round(tauGlobal * 100)}%) es{" "}
+              ; la tasa de efectividad ({Math.round(tauGlobal * 100)} %) es{" "}
               <strong>la misma para todas las facultades</strong>{" "}
               {tasaUnicaDeclarada
                 ? "porque se declaró a mano una tasa única"
@@ -76,7 +76,7 @@ export function SustentoDimensionamientoCard({
               facultad", abre esa cuenta término a término
             </>
           )}
-          . Sobre los titulares se suma 50% de reservas.
+          . Sobre los titulares se suma 50 % de reservas.
           {sustento.ajustadasAMano > 0 ? (
             <>
               {" "}
@@ -123,7 +123,7 @@ export function SustentoDimensionamientoCard({
                 <th scope="row">{fila.facultad}</th>
                 <td className="cmv2-num">{fmtInt(fila.cuota)}</td>
                 <td className="cmv2-num">{fila.estadisticoValor == null ? "—" : fmtInt(fila.estadisticoValor)}</td>
-                <td className="cmv2-num">{fila.tau == null ? "—" : `${Math.round(fila.tau * 100)}%`}</td>
+                <td className="cmv2-num">{fila.tau == null ? "—" : `${Math.round(fila.tau * 100)} %`}</td>
                 <td className="cmv2-num">
                   <strong>{fmtInt(fila.aulasBase)}</strong>
                   {fila.ajustadaAMano ? (
@@ -142,7 +142,7 @@ export function SustentoDimensionamientoCard({
                       </span>
                     ) : (
                       <span title={`Esta facultad rindió ${Math.round(fila.tauPropio * 100)} % ${fuente} (${fila.kPropio} aulas aplicadas). De ahí sale su ajuste por facultad, que ya está dentro de la tasa que dimensiona. Usar ese ${Math.round(fila.tauPropio * 100)} % en crudo daría ${fila.aulasConTauPropio} titulares en vez de ${fila.aulasBase}: la diferencia es el cambio de composición del marco entre aquel estudio y hoy, que la tasa vigente sí corrige.`}>
-                        {Math.round(fila.tauPropio * 100)}% → {fila.aulasConTauPropio == null ? "—" : fmtInt(fila.aulasConTauPropio)}
+                        {Math.round(fila.tauPropio * 100)} % → {fila.aulasConTauPropio == null ? "—" : fmtInt(fila.aulasConTauPropio)}
                       </span>
                     )}
                   </td>
@@ -155,7 +155,7 @@ export function SustentoDimensionamientoCard({
               <th scope="row">Todas las facultades</th>
               <td className="cmv2-num">{fmtInt(totales.cuota)}</td>
               <td className="cmv2-num">—</td>
-              <td className="cmv2-num">{tauGlobal == null ? "varía" : `${Math.round(tauGlobal * 100)}%`}</td>
+              <td className="cmv2-num">{tauGlobal == null ? "varía" : `${Math.round(tauGlobal * 100)} %`}</td>
               <td className="cmv2-num"><strong>{fmtInt(totales.aulasBase)}</strong></td>
               <td className="cmv2-num">{fmtInt(totales.reservas)}</td>
               <td className="cmv2-num">{fmtInt(totales.aCoordinar)}</td>

@@ -18,7 +18,7 @@ export function CondicionCursoAviso({ variable }: { variable: CriterioVariable }
     <AvisoModulo
       tone="info"
       role="note"
-      title={`${fmtInt(cobertura.sinDato)} de ${fmtInt(cobertura.total)} cursos-horario (${pct}%) sin dato de condición.`}
+      title={`${fmtInt(cobertura.sinDato)} de ${fmtInt(cobertura.total)} cursos-horario (${pct} %) sin dato de condición.`}
     >
       Esta columna es referencial (reunión del diseño muestral): úsala para orientar, no como corte
       duro; puedes completarla mapeando la columna de condición de la hoja de matrícula en Variables.

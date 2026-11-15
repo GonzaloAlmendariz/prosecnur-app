@@ -182,7 +182,7 @@ export function CalculoDisenoTab({
               { symbol: "N", termino: "marco muestral", value: N > 0 ? fmtInt(N) : "—" },
               { symbol: "z", termino: "nivel de confianza", value: fmtDecimal(zT, 2) },
               { symbol: "p", termino: "p (proporción", value: fmtDecimal(pT, 2) },
-              { symbol: "e", termino: "margen de error", value: `±${fmtDecimal(eT * 100, 1)}%` },
+              { symbol: "e", termino: "margen de error", value: `±${fmtDecimal(eT * 100, 1)} %` },
               { symbol: "deff", termino: "deff", value: fmtDecimal(deffT, 2) },
             ]}
           />
@@ -229,8 +229,8 @@ export function CalculoDisenoTab({
               <SwapValor firma={`z:${zT}:${zF}`}>
                 <CampanaZ z={zT} zFacultades={zF} />
                 <p className="cmv2-calc-svg-nota">
-                  En Universidad, z = {fmtDecimal(zT, 2)} cubre ≈{fmtDecimal(confianzaTotal * 100, 1)}% de la campana:
-                  solo el {fmtDecimal((1 - confianzaTotal) * 100, 1)}% más extremo queda fuera.
+                  En Universidad, z = {fmtDecimal(zT, 2)} cubre ≈{fmtDecimal(confianzaTotal * 100, 1)} % de la campana:
+                  solo el {fmtDecimal((1 - confianzaTotal) * 100, 1)} % más extremo queda fuera.
                 </p>
               </SwapValor>
             }
@@ -258,7 +258,7 @@ export function CalculoDisenoTab({
                 <CurvaP p={pT} pFacultades={pF} />
                 <p className="cmv2-calc-svg-nota">
                   La varianza p·(1−p) es máxima en 0.5; con p = {fmtDecimal(pT, 2)} Universidad
-                  trabaja con {fmtDecimal(4 * pT * (1 - pT) * 100, 0)}% de esa exigencia.
+                  trabaja con {fmtDecimal(4 * pT * (1 - pT) * 100, 0)} % de esa exigencia.
                 </p>
               </>
             }
@@ -308,7 +308,7 @@ export function CalculoDisenoTab({
                 <label className="cmv2-did-slider cmv2-calc-tau">
                   <div className="cmv2-did-slider-head">
                     <span>Tasa global de respaldo</span>
-                    <output>{Math.round(tau * 100)}%</output>
+                    <output>{Math.round(tau * 100)} %</output>
                   </div>
                   <input
                     type="range"
@@ -326,7 +326,7 @@ export function CalculoDisenoTab({
             visual={
               <>
                 <p className="cmv2-calc-svg-nota">
-                  Con τ = {Math.round(tau * 100)}%, lograr 100 encuestas completas exige intentar
+                  Con τ = {Math.round(tau * 100)} %, lograr 100 encuestas completas exige intentar
                   ≈{fmtInt(Math.ceil(100 / Math.max(tau, 0.01)))} por curso-horario. La sobremuestra
                   (universidad {fmtPct(oversampleT)}) es colchón adicional, no reemplazo.
                 </p>

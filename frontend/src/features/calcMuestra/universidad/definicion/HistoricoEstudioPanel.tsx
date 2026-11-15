@@ -50,7 +50,7 @@ import "./historicoEstudio.css";
 const pct = (value: number | null | undefined, dec = 1) =>
   value === null || value === undefined || !Number.isFinite(value)
     ? "—"
-    : `${(value * 100).toFixed(dec)}%`;
+    : `${(value * 100).toFixed(dec)} %`;
 
 const num = (value: number | null | undefined) =>
   value === null || value === undefined || !Number.isFinite(value) ? "—" : fmtInt(value);

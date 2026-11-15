@@ -151,7 +151,7 @@ describe("perfilDesdeFrame — mapeo completo del contrato", () => {
     expect(soc.estAulaMedia).toBeNull();
   });
 
-  it("lee el IC 95% del bootstrap (lo95/hi95/n_ch) y coacciona NA → null", () => {
+  it("lee el IC 95 % del bootstrap (lo95/hi95/n_ch) y coacciona NA → null", () => {
     const [ing, soc] = perfil.facultades;
     expect(ing.estAulaLo95).toBe(21.5);
     expect(ing.estAulaHi95).toBe(30.2);
@@ -164,7 +164,7 @@ describe("perfilDesdeFrame — mapeo completo del contrato", () => {
 
   it("redacta la nota de cobertura global con la proporción medida", () => {
     expect(perfil.notas).toEqual([
-      "Cobertura del cruce: 8,900 de 9,800 elegibles alcanzables (90.8%).",
+      "Cobertura del cruce: 8,900 de 9,800 elegibles alcanzables (90.8 %).",
     ]);
   });
 
@@ -277,7 +277,7 @@ describe("perfilDesdeFrame — payload sucio a la Plumber", () => {
 
   it("lee la cobertura aunque llegue envuelta en un array", () => {
     expect(perfil.notas).toEqual([
-      "Cobertura del cruce: 8,900 de 9,800 elegibles alcanzables (90.8%).",
+      "Cobertura del cruce: 8,900 de 9,800 elegibles alcanzables (90.8 %).",
     ]);
   });
 });
@@ -296,7 +296,7 @@ describe("perfilDesdeFrame — criterios opcionales medidos y pasos nuevos del e
       { id: "elegibles", label: "+ ≥ 10 elegibles", conteo: 1000, excluidos: 400 },
       { id: "docente", label: "+ Docente estable", conteo: 960, excluidos: 40 },
       { id: "nivel", label: "+ Nivel por unidad", conteo: 940, excluidos: 20 },
-      { id: "c7", label: "+ Prevalencia ≥ 80%", conteo: 700, excluidos: 240 },
+      { id: "c7", label: "+ Prevalencia ≥ 80 %", conteo: 700, excluidos: 240 },
     ],
     opcionales: {
       c7: { id: "c7", aplicado: true, umbral: 0.8, aulas: 700, cobertura_pct: 0.84, unidades_rotas: [] },

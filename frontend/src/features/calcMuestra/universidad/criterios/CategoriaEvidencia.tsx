@@ -288,7 +288,7 @@ export function CategoriaEvidencia({
             {presentes != null ? (
               <>
                 <strong>~{fmtInt(presentes)}</strong>
-                presentes<em>{Math.round((aporte.tasaAsistencia ?? 0) * 100)}% asistencia</em>
+                presentes<em>{Math.round((aporte.tasaAsistencia ?? 0) * 100)} % asistencia</em>
               </>
             ) : (
               <><strong>—</strong>presentes</>
@@ -326,7 +326,7 @@ export function CategoriaEvidencia({
             {presentes != null ? (
               <>
                 <strong>~{fmtInt(presentes)}</strong>
-                presentes<em>{Math.round((aporte.tasaAsistencia ?? 0) * 100)}% de asistencia histórica</em>
+                presentes<em>{Math.round((aporte.tasaAsistencia ?? 0) * 100)} % de asistencia histórica</em>
               </>
             ) : (
               <>
@@ -396,7 +396,7 @@ export function CategoriaEvidencia({
           {presentes != null ? (
             <>
               <strong>~{fmtInt(presentes)}</strong>
-              presentes<em>{Math.round((aporte.tasaAsistencia ?? 0) * 100)}% asistencia</em>
+              presentes<em>{Math.round((aporte.tasaAsistencia ?? 0) * 100)} % asistencia</em>
             </>
           ) : (
             <>

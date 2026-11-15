@@ -38,7 +38,7 @@ describe("resumen de riesgos: las tres ramas", () => {
     // Una nota de que el motor hizo su trabajo no es una alerta: si esto se
     // marcara «media», volveríamos al «5 avisos» que no distinguía nada.
     const html = render([nota, nota2]);
-    expect(html).toContain("notas de cómo salió el sorteo");
+    expect(html).toContain("notas de cómo salió la selección");
     expect(html).toContain('data-severidad="ok"');
   });
 

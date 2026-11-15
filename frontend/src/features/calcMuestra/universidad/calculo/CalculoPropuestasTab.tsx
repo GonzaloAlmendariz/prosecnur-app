@@ -162,7 +162,7 @@ export function EscenarioCard({
             { symbol: "N", termino: "marco muestral", value: fmtInt(comp.marco.marco_validado) },
             { symbol: "z", termino: "nivel de confianza", value: fmtNum(params.z, 2) },
             { symbol: "p", termino: "p (proporción", value: porFacultad ? "por facultad" : fmtNum(params.p, 2) },
-            { symbol: "e", termino: "margen de error", value: porFacultad ? "por facultad" : `±${fmtNum(params.e * 100, 1)}%` },
+            { symbol: "e", termino: "margen de error", value: porFacultad ? "por facultad" : `±${fmtNum(params.e * 100, 1)} %` },
             { symbol: "deff", termino: "deff", value: fmtNum(params.deff, 2) },
           ]}
         />
@@ -286,7 +286,7 @@ export function CalculoPropuestasTab({
   const paramsElegidos: Array<{ label: string; value: string; nota?: string }> = [
     { label: "z", value: fmtNum(g.z, 2) },
     { label: "p", value: fmtNum(g.p, 2) },
-    { label: "e", value: `±${fmtNum(g.e * 100, 1)}%` },
+    { label: "e", value: `±${fmtNum(g.e * 100, 1)} %` },
     { label: "deff", value: fmtNum(g.deff, 2) },
     // La tasa de efectividad se nombra, no se escribe en griego: es la única
     // de estas cifras que NO sale del diseño que el usuario acaba de fijar,

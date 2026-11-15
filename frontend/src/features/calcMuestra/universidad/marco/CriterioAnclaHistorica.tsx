@@ -2,27 +2,22 @@ import { History } from "lucide-react";
 import type { CalcMuestraCriteriosAnchorRow } from "../../../../api/calcMuestraCriteriosI18b";
 import "./criteriosI18b.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
-import { fmtInt } from "../../sharedCore";
+import { fmtInt, fmtPct } from "../../sharedCore";
 
 const INTEGER = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 0 });
-const PERCENT = new Intl.NumberFormat("en-US", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 function fmtK(value: number | null): string {
   return value === null ? "NA" : INTEGER.format(value);
 }
 
 function fmtRate(value: number | null): string {
-  return value === null ? "NA" : PERCENT.format(value);
+  return value === null ? "NA" : fmtPct(value);
 }
 
 function fmtInterval(low: number | null, high: number | null): string {
   return low === null || high === null
-    ? "IC 95% NA"
-    : `IC 95% ${fmtRate(low)}–${fmtRate(high)}`;
+    ? "IC 95 % NA"
+    : `IC 95 % ${fmtRate(low)}–${fmtRate(high)}`;
 }
 
 function facultyDimensionLabel(

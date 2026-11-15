@@ -314,8 +314,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .cmv2-sal-meta em {
@@ -443,8 +441,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .cmv2-sal-pii-pop td:first-child {
@@ -837,8 +833,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .cmv2-sal-historial-comparacion th[scope="row"],
@@ -1007,8 +1001,6 @@
 .cmv2-sal-rep-datos dt {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-eyebrow-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .cmv2-sal-rep-datos dd {

@@ -54,7 +54,7 @@ export function motorCopyText(value: string | null | undefined) {
  * ninguna decía contra qué se comparaba el puntaje.
  */
 const METRIC_GROUP_GLOSA: Record<string, string> = {
-  balance: "Qué tan parecido es el reparto de las aulas sorteadas al del marco completo. 100 sería idéntico.",
+  balance: "Qué tan parecido es el reparto de las aulas seleccionadas al del marco completo. 100 sería idéntico.",
   coverage: "Cuánto del marco queda representado en la selección.",
   overlap: "Cuántos estudiantes aparecen en más de un aula seleccionada.",
   dispersion: "Qué tan repartida quedó la selección, sin concentrarse en unos pocos sitios.",
@@ -308,8 +308,8 @@ export function SimulationSummaryPanel({ rows }: { rows?: CalcMuestraAulasSimula
       <EstadoVacio
         tamano="compacto"
         icono={<BarChart3 size={16} aria-hidden="true" />}
-        titulo="Todavía no se ha repetido el sorteo"
-        descripcion={<>Cada método se sortea muchas veces con semillas distintas para ver cuánto cambia el resultado de una vez a otra. Pulsa <b>Medir estabilidad</b> arriba para correrlo.</>}
+        titulo="Todavía no se ha repetido la selección"
+        descripcion={<>Cada método se corre muchas veces con semillas distintas para ver cuánto cambia el resultado de una vez a otra. Pulsa <b>Medir estabilidad</b> arriba para correrlo.</>}
       />
     );
   }
@@ -328,14 +328,14 @@ export function SimulationSummaryPanel({ rows }: { rows?: CalcMuestraAulasSimula
         <article key={row.method_id} data-sin-correr={sinCorrer ? "true" : undefined}>
           <small>{classroomMethodLabel(row.method_id)}</small>
           <strong>{sinCorrer ? "—" : classroomScore(row.score_mean)}</strong>
-          <span>{sinCorrer ? "no se simuló" : `puntaje medio de ${fmtInt(corridas)} sorteos`}</span>
+          <span>{sinCorrer ? "no se simuló" : `puntaje medio de ${fmtInt(corridas)} corridas`}</span>
           {!sinCorrer && (
           <span className="cmv2-simulation-range-label">
             8 de cada 10 cayeron entre {classroomScore(row.score_p10)} y {classroomScore(row.score_p90)}
           </span>
           )}
           {!sinCorrer && (
-          <div className="cmv2-simulation-range" aria-label={`8 de cada 10 sorteos entre ${classroomScore(row.score_p10)} y ${classroomScore(row.score_p90)}`}>
+          <div className="cmv2-simulation-range" aria-label={`8 de cada 10 corridas entre ${classroomScore(row.score_p10)} y ${classroomScore(row.score_p90)}`}>
             <i style={{
               left: `${Math.max(0, Math.min(100, safeNumber(row.score_p10, 0)))}%`,
               width: `${Math.max(2, Math.min(100, safeNumber(row.score_p90, 0)) - Math.max(0, safeNumber(row.score_p10, 0)))}%`,

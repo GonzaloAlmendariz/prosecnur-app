@@ -122,7 +122,7 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'cuota',
     llano:
-      'La meta de encuestas que le toca a cada cajón. Si Derecho pesa 10.8% de la universidad, le toca aproximadamente 10.8% de la muestra, repartida entre hombres y mujeres según su composición real.',
+      'La meta de encuestas que le toca a cada cajón. Si Derecho pesa 10.8 % de la universidad, le toca aproximadamente 10.8 % de la muestra, repartida entre hombres y mujeres según su composición real.',
     tecnico:
       'Número de respuestas válidas asignado a cada combinación de estratos mediante asignación proporcional al tamaño poblacional, con redondeo hacia arriba en estratos pequeños para garantizar inferencia mínima. En un estudio de referencia se definieron 30 cuotas (15 facultades × 2 sexos).',
     fuenteId: 'metodologia-2025',
@@ -132,23 +132,23 @@ export const GLOSARIO: GlosarioEntry[] = [
     llano:
       'Tu mejor apuesta sobre qué porcentaje de gente responderá "sí" a la pregunta clave del estudio. Si no tienes ni idea, usas 0.50 (el peor caso, que exige la muestra más grande). Si un estudio anterior ya te dio una pista, puedes afinarla y ahorrar encuestas.',
     tecnico:
-      'Proporción poblacional asumida para el cálculo de varianza p(1-p). En los estudios de referencia se partió de p = 0.50 (máxima varianza) y se calibró a p = 0.30 en olas posteriores, al observarse una prevalencia del indicador principal de 30.2%. Pasar de 0.50 a 0.30 redujo la muestra teórica en ~8.5% al mismo margen de error.',
+      'Proporción poblacional asumida para el cálculo de varianza p(1-p). En los estudios de referencia se partió de p = 0.50 (máxima varianza) y se calibró a p = 0.30 en olas posteriores, al observarse una prevalencia del indicador principal de 30.2 %. Pasar de 0.50 a 0.30 redujo la muestra teórica en ~8.5 % al mismo margen de error.',
     fuenteId: 'metodologia-2025',
   },
   {
     termino: 'margen de error (e)',
     llano:
-      'El "más o menos" de tu resultado. Con e = ±2.5%, si obtienes 30%, el valor real de la población está muy probablemente entre 27.5% y 32.5%. Mientras más chico lo quieras, más encuestas necesitas.',
+      'El "más o menos" de tu resultado. Con e = ±2.5 %, si obtienes 30 %, el valor real de la población está muy probablemente entre 27.5 % y 32.5 %. Mientras más chico lo quieras, más encuestas necesitas.',
     tecnico:
-      'Semiamplitud del intervalo de confianza para una proporción. Los estudios de referencia usaron entre ±2.5% y ±5% según la representatividad buscada; con n = 2,500 sobre N = 22,037 el margen efectivo retrocalculado fue ±2.39%.',
+      'Semiamplitud del intervalo de confianza para una proporción. Los estudios de referencia usaron entre ±2.5 % y ±5 % según la representatividad buscada; con n = 2,500 sobre N = 22,037 el margen efectivo retrocalculado fue ±2.39 %.',
     fuenteId: 'metodologia-2025',
   },
   {
     termino: 'nivel de confianza (z)',
     llano:
-      'Cuánto quieres poder confiar en ese "más o menos". El estándar es 95%: si repitieras el estudio muchas veces, 95 de cada 100 veces el resultado caería dentro del margen.',
+      'Cuánto quieres poder confiar en ese "más o menos". El estándar es 95 %: si repitieras el estudio muchas veces, 95 de cada 100 veces el resultado caería dentro del margen.',
     tecnico:
-      'Probabilidad de cobertura del intervalo de confianza. Al 95% corresponde el valor crítico Z = 1.96 en la fórmula del tamaño muestral. Es el estándar en todos los estudios de referencia.',
+      'Probabilidad de cobertura del intervalo de confianza. Al 95 % corresponde el valor crítico Z = 1.96 en la fórmula del tamaño muestral. Es el estándar en todos los estudios de referencia.',
     fuenteId: 'metodologia-detallada',
   },
   {
@@ -186,9 +186,9 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'sobremuestra',
     llano:
-      'El colchón: planificas más encuestas de las que necesitas porque en el camino habrá docentes que no den permiso, alumnos que falten y cuestionarios inválidos. En los estudios de referencia el colchón es del 50% (para una meta de 2,500 se prepara un techo de 3,750).',
+      'El colchón: planificas más encuestas de las que necesitas porque en el camino habrá docentes que no den permiso, alumnos que falten y cuestionarios inválidos. En los estudios de referencia el colchón es del 50 % (para una meta de 2,500 se prepara un techo de 3,750).',
     tecnico:
-      'Cuota adicional sobre la muestra objetivo que cubre no respuesta y depuración posterior. Los estudios de referencia iniciaron con 100% y la calibraron a 50% tras verificar una cobertura de cursos-horario de 93.5%; se materializa operativamente en bolsas priorizadas de reemplazo.',
+      'Cuota adicional sobre la muestra objetivo que cubre no respuesta y depuración posterior. Los estudios de referencia iniciaron con 100 % y la calibraron a 50 % tras verificar una cobertura de cursos-horario de 93.5 %; se materializa operativamente en bolsas priorizadas de reemplazo.',
     fuenteId: 'metodologia-2025',
   },
   {
@@ -228,7 +228,7 @@ export const GLOSARIO: GlosarioEntry[] = [
     llano:
       'El ajuste final de la balanza: si un grupo quedó con menos encuestas de las planeadas, sus respuestas "pesan" un poco más para que el total siga representando bien a la universidad. La mayoría de casos queda con peso 1 (sin ajuste).',
     tecnico:
-      'Ajuste por celda facultad × sexo al cierre del campo: las celdas que sobrecumplen se recortan por downsample aleatorio con semilla fija (peso = 1) y las que no alcanzan la meta reciben peso = meta / n_cobrado (> 1). En el estudio de referencia el 83.6% de los casos quedó con peso 1.00 y el peso máximo fue 1.15.',
+      'Ajuste por celda facultad × sexo al cierre del campo: las celdas que sobrecumplen se recortan por downsample aleatorio con semilla fija (peso = 1) y las que no alcanzan la meta reciben peso = meta / n_cobrado (> 1). En el estudio de referencia el 83.6 % de los casos quedó con peso 1.00 y el peso máximo fue 1.15.',
     fuenteId: 'metodologia-2025',
   },
   {
@@ -242,7 +242,7 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'afijación proporcional',
     llano:
-      'Repartir la muestra total entre los cajones (facultad × sexo) según su peso real: si una facultad tiene el 21% de la población, recibe el 21% de las encuestas.',
+      'Repartir la muestra total entre los cajones (facultad × sexo) según su peso real: si una facultad tiene el 21 % de la población, recibe el 21 % de las encuestas.',
     tecnico:
       'Asignación n_h ∝ n · N_h / N por estrato, redondeada por mayor resto (piso de cada cuota y las unidades sobrantes a los mayores decimales), con desglose por sexo proporcional a la composición del estrato (sin forzar 50/50). El mayor resto cierra exacto en el total sin cargar el residuo a un solo estrato.',
     fuenteId: 'propuesta-2026',
@@ -327,9 +327,9 @@ export const RESPALDOS: PasoRespaldo[] = [
     titulo: 'Cómo se define la población en los estudios de referencia',
     parrafos: [
       'En estudios de referencia aplicados en universidades peruanas (2024-2026), la población objetivo se define con una fórmula estable: estudiantes de pregrado matriculados en el semestre de aplicación, mayores de 18 años. Se excluyen posgrado (maestrías y doctorados), escuelas de estudios especiales, consorcios y menores de edad. Esta definición se repite casi idéntica entre universidades porque delimita con precisión a quién representan los resultados.',
-      'Una decisión temprana clave es la representatividad buscada. En un estudio de referencia se plantearon dos escenarios: representatividad al total de la universidad (margen ±2.5%, muestra de 2,500, 170 cursos-horario) o representatividad por cada facultad (margen ±5%, muestra de 4,150, 249 cursos-horario, ~60% más costo operativo). Se eligió el primero porque los reportes principales eran a nivel universidad y porque facilitaba la comparación con la ola anterior. La lección: define primero para qué nivel de detalle necesitas conclusiones confiables, porque eso puede cambiar la muestra en más de 60%.',
-      'La proporción esperada (p) también se decide aquí. Sin evidencia previa se usa el valor conservador p = 0.50, que maximiza la muestra requerida. Cuando existe una medición anterior, se calibra: un estudio de referencia bajó p a 0.30 al observar que la prevalencia de su indicador principal fue 30.2%, y esa calibración redujo la muestra teórica en unas 250 encuestas al mismo margen de error, sin comprometer la inferencia.',
-      'El universo se cuantifica con la matrícula oficial: en las olas de referencia, universos de 14,728 a 22,037 estudiantes elegibles repartidos en 15 facultades, con composición por sexo conocida (por ejemplo 48.4% mujeres y 51.6% hombres). Esa tabla poblacional por facultad y sexo es la columna vertebral de todo lo que viene después: cuotas, cursos-horario y ponderación.',
+      'Una decisión temprana clave es la representatividad buscada. En un estudio de referencia se plantearon dos escenarios: representatividad al total de la universidad (margen ±2.5 %, muestra de 2,500, 170 cursos-horario) o representatividad por cada facultad (margen ±5 %, muestra de 4,150, 249 cursos-horario, ~60 % más costo operativo). Se eligió el primero porque los reportes principales eran a nivel universidad y porque facilitaba la comparación con la ola anterior. La lección: define primero para qué nivel de detalle necesitas conclusiones confiables, porque eso puede cambiar la muestra en más de 60 %.',
+      'La proporción esperada (p) también se decide aquí. Sin evidencia previa se usa el valor conservador p = 0.50, que maximiza la muestra requerida. Cuando existe una medición anterior, se calibra: un estudio de referencia bajó p a 0.30 al observar que la prevalencia de su indicador principal fue 30.2 %, y esa calibración redujo la muestra teórica en unas 250 encuestas al mismo margen de error, sin comprometer la inferencia.',
+      'El universo se cuantifica con la matrícula oficial: en las olas de referencia, universos de 14,728 a 22,037 estudiantes elegibles repartidos en 15 facultades, con composición por sexo conocida (por ejemplo 48.4 % mujeres y 51.6 % hombres). Esa tabla poblacional por facultad y sexo es la columna vertebral de todo lo que viene después: cuotas, cursos-horario y ponderación.',
     ],
     fuenteIds: ['metodologia-2025', 'metodologia-detallada', 'comparacion-estudios'],
   },
@@ -338,7 +338,7 @@ export const RESPALDOS: PasoRespaldo[] = [
     titulo: 'Cómo se construye y depura el marco muestral',
     parrafos: [
       'El marco muestral nace de la base de matrícula oficial del semestre, solicitada al área de sistemas o registro académico de la universidad. La buena práctica consolidada es pedirla como dos bases relacionadas: una de matrícula (un registro por cada par alumno × curso-horario) y una de cursos-horario (un registro por unidad, con docente, día, hora, salón y matriculados). Un mismo estudiante aparece tantas veces como cursos lleva; el vínculo entre ambas bases es el código del curso-horario.',
-      'Sobre el marco crudo se aplican filtros a nivel de curso-horario: solo sesiones teóricas o teórico-prácticas (se excluyen laboratorios puros, asesorías y seminarios de tesis), solo modalidad presencial, solo pregrado, niveles 2 a 10 del plan de estudios y un mínimo de matriculados por curso-horario (15 en los estudios recientes, con excepciones justificadas en carreras pequeñas). Se añaden umbrales de prevalencia: al menos 80% de mayores de edad y 80% de estudiantes de pregrado en la unidad.',
+      'Sobre el marco crudo se aplican filtros a nivel de curso-horario: solo sesiones teóricas o teórico-prácticas (se excluyen laboratorios puros, asesorías y seminarios de tesis), solo modalidad presencial, solo pregrado, niveles 2 a 10 del plan de estudios y un mínimo de matriculados por curso-horario (15 en los estudios recientes, con excepciones justificadas en carreras pequeñas). Se añaden umbrales de prevalencia: al menos 80 % de mayores de edad y 80 % de estudiantes de pregrado en la unidad.',
       'En paralelo se aplican criterios a nivel de alumno, en tres momentos: en el marco (edad, condición de matrícula activa, ciclo regular), en campo (asistencia, consentimiento, confirmación de elegibilidad) y en procesamiento (validez y completitud del cuestionario). Un curso-horario apto puede contener alumnos no elegibles; por eso los estudios recientes distinguen `matriculados_total` de `matriculados_poblacion`, y dimensionan las cuotas con el segundo.',
       'El marco no suele quedar bien a la primera: en los estudios de referencia pasó por varias iteraciones con el área que lo entrega (observaciones, actualizaciones de matrícula, filtros progresivos) antes de consolidarse. Como referencia de escala: de una matrícula de ~22,000 estudiantes, el marco depurado quedó en 1,097 cursos-horario válidos. Presupuesta tiempo para ese ida y vuelta: sin marco confiable no hay cálculo posible.',
     ],
@@ -348,10 +348,10 @@ export const RESPALDOS: PasoRespaldo[] = [
     pasoId: 'calculo',
     titulo: 'El cálculo del tamaño de muestra, paso a paso',
     parrafos: [
-      'La fórmula usada en los estudios de referencia es la clásica para proporciones con corrección de población finita, ajustada por el efecto de diseño del muestreo por conglomerados: n = (N · Z² · p(1-p) · deff) / ((N-1) · e² + Z² · p(1-p) · deff). Cada parámetro tiene una justificación concreta: Z = 1.96 por el 95% de confianza estándar, deff = 2.0 porque los estudiantes de un mismo curso-horario pueden parecerse entre sí, y p y e según la evidencia y la precisión buscadas.',
-      'Ejemplo real de referencia: con N = 22,037, p = 0.30, e = ±2.5% y deff = 2.0, la fórmula entrega n ≈ 2,310 respuestas válidas. Ese es el mínimo teórico, no la meta operativa: asume que el 100% de los invitados responde, cosa que no ocurre ni en aplicación presencial.',
-      'Del teórico al operativo hay ajustes documentados: dividir entre la tasa de respuesta esperada dentro del curso-horario (~92.4% con base en la experiencia previa, lo que lleva 2,310 a ≈2,500), sumar los redondeos hacia arriba de las cuotas en facultades pequeñas (~15-25 encuestas) y cuadrar operativamente facultad por facultad. La meta quedó en 2,500 encuestas válidas. La verificación de consistencia se hace al revés: con n = 2,500, el margen de error efectivo retrocalculado es ±2.39%, ligeramente mejor que el ±2.5% declarado.',
-      'Dos calibraciones de estos estudios valen la pena copiar. Primera: p se afina con evidencia (0.50 sin datos previos; 0.30 cuando la ola anterior midió 30.2% en el indicador más prevalente, tomándolo como cota superior). Segunda: la sobremuestra también se calibra con historia: se empezó con 100% y se bajó a 50% al comprobar que la cobertura de cursos-horario alcanzaba 93.5%. Sobre la meta de 2,500 el techo con sobremuestra fue 3,750.',
+      'La fórmula usada en los estudios de referencia es la clásica para proporciones con corrección de población finita, ajustada por el efecto de diseño del muestreo por conglomerados: n = (N · Z² · p(1-p) · deff) / ((N-1) · e² + Z² · p(1-p) · deff). Cada parámetro tiene una justificación concreta: Z = 1.96 por el 95 % de confianza estándar, deff = 2.0 porque los estudiantes de un mismo curso-horario pueden parecerse entre sí, y p y e según la evidencia y la precisión buscadas.',
+      'Ejemplo real de referencia: con N = 22,037, p = 0.30, e = ±2.5 % y deff = 2.0, la fórmula entrega n ≈ 2,310 respuestas válidas. Ese es el mínimo teórico, no la meta operativa: asume que el 100 % de los invitados responde, cosa que no ocurre ni en aplicación presencial.',
+      'Del teórico al operativo hay ajustes documentados: dividir entre la tasa de respuesta esperada dentro del curso-horario (~92.4 % con base en la experiencia previa, lo que lleva 2,310 a ≈2,500), sumar los redondeos hacia arriba de las cuotas en facultades pequeñas (~15-25 encuestas) y cuadrar operativamente facultad por facultad. La meta quedó en 2,500 encuestas válidas. La verificación de consistencia se hace al revés: con n = 2,500, el margen de error efectivo retrocalculado es ±2.39 %, ligeramente mejor que el ±2.5 % declarado.',
+      'Dos calibraciones de estos estudios valen la pena copiar. Primera: p se afina con evidencia (0.50 sin datos previos; 0.30 cuando la ola anterior midió 30.2 % en el indicador más prevalente, tomándolo como cota superior). Segunda: la sobremuestra también se calibra con historia: se empezó con 100 % y se bajó a 50 % al comprobar que la cobertura de cursos-horario alcanzaba 93.5 %. Sobre la meta de 2,500 el techo con sobremuestra fue 3,750.',
       'Nota sobre el deff: usar 2.0 equivale a decir que cada encuesta hecha dentro de un conglomerado aporta la mitad de información que una encuesta aleatoria independiente. Es una corrección estándar y prudente para encuestas por cursos-horario; omitirla produce muestras engañosamente pequeñas y márgenes de error reales mayores a los declarados.',
     ],
     fuenteIds: ['metodologia-2025', 'propuesta-2026'],
@@ -386,12 +386,12 @@ export const GUIA_CAMPO: GuiaCampoSeccion[] = [
     titulo: 'Coordinación con docentes',
     icono: 'coordinacion',
     resumen:
-      'Antes de ingresar al salón, cada visita se agenda con el docente. Una buena coordinación previa explica coberturas de cursos-horario superiores al 90%.',
+      'Antes de ingresar al salón, cada visita se agenda con el docente. Una buena coordinación previa explica coberturas de cursos-horario superiores al 90 %.',
     pasos: [
       'Difunde el proyecto a toda la comunidad universitaria desde el área de comunicaciones, para generar apertura de estudiantes y docentes.',
       'Envía correos personalizados a cada docente cuyo curso-horario salió seleccionado, explicando la intervención durante su horario de clase.',
       'Si no responde, llama por teléfono para agendar día y hora; como último recurso, visita el salón para acordar el horario en persona.',
-      'Coordina con unos 15 días de antelación: la coordinación temprana es el factor que permitió reducir la sobremuestra de 100% a 50% en los estudios de referencia.',
+      'Coordina con unos 15 días de antelación: la coordinación temprana es el factor que permitió reducir la sobremuestra de 100 % a 50 % en los estudios de referencia.',
       'Registra el estado de cada curso-horario (confirmado, sin respuesta, rechazado) para decidir a tiempo si activas un reemplazo.',
     ],
     fuenteId: 'ruta-asignacion',
@@ -522,9 +522,9 @@ export const EJEMPLO_TRABAJADO = {
   tasaRendimiento: 0.53,
   sobremuestraPct: 50,
   narrativa: [
-    'Imagina una universidad peruana con 22,037 estudiantes de pregrado elegibles (mayores de 18 años, matriculados en el semestre) repartidos en 15 facultades. Queremos estimar la prevalencia de un fenómeno sensible con 95% de confianza y un margen de error de ±2.5%. Una ola anterior del estudio midió 30.2% en el indicador más prevalente, así que en lugar del conservador p = 0.50 calibramos p = 0.30 como cota superior razonable. Y como vamos a encuestar salones completos —donde los estudiantes se parecen entre sí— aplicamos un efecto de diseño deff = 2.0.',
-    'Con la fórmula n = (N · Z² · p(1-p) · deff) / ((N-1) · e² + Z² · p(1-p) · deff), el numerador es 22,037 × 3.8416 × 0.21 × 2 ≈ 35,548 y el denominador es (22,036 × 0.000625) + (3.8416 × 0.21 × 2) ≈ 15.39. El resultado es n ≈ 2,310 respuestas válidas. Como dentro del curso-horario no responde el 100% (la experiencia previa indica ~92.4% de respuesta efectiva), dividimos 2,310 / 0.924 ≈ 2,500; con los redondeos de cuotas la meta operativa queda en 2,500 encuestas. Verificación: con n = 2,500 el margen de error efectivo retrocede a ±2.39%.',
-    'La muestra se reparte proporcionalmente entre las 15 facultades y, dentro de cada una, por sexo: 30 cuotas en total. Luego se traduce a cursos-horario: cada facultad tiene su propio tamaño de unidad (de 12.9 a 41.4 elegibles en promedio) y su tasa de rendimiento medida (de 0.39 en unidades masivas transversales a 1.00 en facultades pequeñas; 0.53 global). Dividiendo cuota entre elegibles promedio × tasa de rendimiento salen 170 cursos-horario base. Sobre la meta de 2,500 se prepara una sobremuestra del 50% —techo de 3,750— que se materializa en bolsas de reemplazo sorteadas con el mismo método.',
+    'Imagina una universidad peruana con 22,037 estudiantes de pregrado elegibles (mayores de 18 años, matriculados en el semestre) repartidos en 15 facultades. Queremos estimar la prevalencia de un fenómeno sensible con 95 % de confianza y un margen de error de ±2.5 %. Una ola anterior del estudio midió 30.2 % en el indicador más prevalente, así que en lugar del conservador p = 0.50 calibramos p = 0.30 como cota superior razonable. Y como vamos a encuestar salones completos, donde los estudiantes se parecen entre sí, aplicamos un efecto de diseño deff = 2.0.',
+    'Con la fórmula n = (N · Z² · p(1-p) · deff) / ((N-1) · e² + Z² · p(1-p) · deff), el numerador es 22,037 × 3.8416 × 0.21 × 2 ≈ 35,548 y el denominador es (22,036 × 0.000625) + (3.8416 × 0.21 × 2) ≈ 15.39. El resultado es n ≈ 2,310 respuestas válidas. Como dentro del curso-horario no responde el 100 % (la experiencia previa indica ~92.4 % de respuesta efectiva), dividimos 2,310 / 0.924 ≈ 2,500; con los redondeos de cuotas la meta operativa queda en 2,500 encuestas. Verificación: con n = 2,500 el margen de error efectivo retrocede a ±2.39 %.',
+    'La muestra se reparte proporcionalmente entre las 15 facultades y, dentro de cada una, por sexo: 30 cuotas en total. Luego se traduce a cursos-horario: cada facultad tiene su propio tamaño de unidad (de 12.9 a 41.4 elegibles en promedio) y su tasa de rendimiento medida (de 0.39 en unidades masivas transversales a 1.00 en facultades pequeñas; 0.53 global). Dividiendo cuota entre elegibles promedio × tasa de rendimiento salen 170 cursos-horario base. Sobre la meta de 2,500 se prepara una sobremuestra del 50 % (techo de 3,750) que se materializa en bolsas de reemplazo sorteadas con el mismo método.',
     'Los cursos-horario concretos se eligen por muestreo sistemático: dentro de cada facultad se ordenan por nivel, se calcula el salto k = floor(cursos-horario del marco / cursos-horario a coordinar), se sortea un arranque aleatorio y se toma una unidad cada k posiciones. Cada curso-horario conserva su probabilidad de inclusión y su salto k, y recibe un QR propio con identificador, de modo que se sabe de qué unidad vino cada respuesta sin identificar a nadie.',
     'El campo aplicó 194 cursos-horario (los 170 previstos más reemplazos activados) y obtuvo 3,296 respuestas válidas: 27 de las 30 cuotas se sobrecumplieron. El cierre estadístico cuadra cada celda con su meta: el exceso se recorta por sorteo reproducible y las dos celdas faltantes se compensan con pesos de 1.02 y 1.15. La base final tiene 2,471 casos físicos cuya suma de pesos es exactamente 2,500. Del cálculo a la aplicación, cada número quedó trazado: esa es la marca de un buen diseño de muestra de cursos-horario.',
   ],

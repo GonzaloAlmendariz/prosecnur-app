@@ -63,8 +63,8 @@ describe("Cadena de afijación: la meta dice su base", () => {
 
   it("no llama proporción de la población a la de las cuotas", () => {
     expect(texto).not.toContain("proporción real de la población");
-    expect(texto).toContain("41.7% de las cuotas");
-    expect(texto).toContain("29.5% de la población objetivo");
+    expect(texto).toContain("41.7 % de las cuotas");
+    expect(texto).toContain("29.5 % de la población objetivo");
   });
 
   it("con margen propio por facultad no anuncia afijación proporcional", () => {

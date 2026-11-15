@@ -24,8 +24,13 @@ describe("rotuloPasoAula", () => {
   });
 
   it("quita el código interno del criterio", () => {
-    expect(rotuloPasoAula("c8 · Misma facultad del curso ≥ 70%")).toBe("Misma facultad del curso ≥ 70%");
-    expect(rotuloPasoAula("c7 · Prevalencia ≥ 80%")).toBe("Prevalencia ≥ 80%");
+    expect(rotuloPasoAula("c8 · Misma facultad del curso ≥ 70%")).toBe("Misma facultad del curso ≥ 70 %");
+    expect(rotuloPasoAula("c7 · Prevalencia ≥ 80%")).toBe("Prevalencia ≥ 80 %");
+  });
+
+  it("separa el signo de porcentaje en rótulos guardados con el formato viejo", () => {
+    expect(rotuloPasoAula("Mismo nivel del curso ≥ 75%")).toBe("Mismo nivel del curso ≥ 75 %");
+    expect(rotuloPasoAula("Prevalencia ≥ 80 %")).toBe("Prevalencia ≥ 80 %");
   });
 
   it("nombra la base del recorte por facultad del curso, con concordancia", () => {

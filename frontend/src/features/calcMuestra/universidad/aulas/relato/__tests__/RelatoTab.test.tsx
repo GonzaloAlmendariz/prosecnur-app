@@ -87,7 +87,7 @@ const TITULOS_ESCENAS = [
   "El marco",
   "Estratos y cuotas",
   "Las probabilidades",
-  "El sorteo",
+  "La selección",
   "Titulares y cadenas",
   "El cierre",
 ];
@@ -139,11 +139,11 @@ describe("RelatoTab — ensamblaje balanceado en reduced motion (iteración cube
     const html = render(modelo);
     expect(html).toContain("El ensamblaje balanceado");
     // La frase que evita fingir secuencia: cube resuelve de una vez.
-    expect(html).toContain("Sorteo simultáneo");
+    expect(html).toContain("Selección simultánea");
     // Cifra oficial del balance = la publicada por R, tal cual.
     expect(html).toContain("87.4");
     // Composición final estática (marco 50% vs muestra 50% con su conteo).
-    expect(html).toContain("marco 50.0%, muestra 50.0% (1)");
+    expect(html).toContain("marco 50.0 %, muestra 50.0 % (1)");
     // Polish 2026-08-07: en estático el cluster nace COMPLETO y el sub-stepper
     // del ensamblaje sigue operable como cuadros discretos.
     expect(html).toContain("Bola 2 de 2");

@@ -45,8 +45,6 @@
 .cmv2-relato-escena-num {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -190,8 +188,6 @@
 .cmv2-relato-tabla thead th {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -368,8 +364,6 @@
 
 .cmv2-relato-firma dt {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

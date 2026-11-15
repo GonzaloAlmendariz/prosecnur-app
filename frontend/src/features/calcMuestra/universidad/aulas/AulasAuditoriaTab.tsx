@@ -190,7 +190,7 @@ export function AulasAuditoriaTab({
               <CifraMotor
                 label="Semilla"
                 value={String(safeNumber(selection?.seed, config.semilla))}
-                detalle="fija el sorteo completo"
+                detalle="fija la selección aleatoria completa"
                 origen={selection ? "motor" : "preview"}
                 monospace
               />
@@ -248,7 +248,7 @@ export function AulasAuditoriaTab({
 
           {frameChangedAfterSelection && (
             <AvisoModulo tone="warn" title="El marco cambió después de la selección.">
-              La selección vigente ({classroomMethodLabel(String(selection?.selector_engine_used ?? selection?.selector_engine ?? ""))}) se sorteó sobre la firma {selectionHash.slice(0, 10)}, pero el marco actual tiene la firma {frameHash.slice(0, 10)}. Vuelve a comparar métodos y seleccionar para que titulares y reemplazos correspondan al marco vigente.
+              La selección vigente ({classroomMethodLabel(String(selection?.selector_engine_used ?? selection?.selector_engine ?? ""))}) se hizo sobre la firma {selectionHash.slice(0, 10)}, pero el marco actual tiene la firma {frameHash.slice(0, 10)}. Vuelve a comparar métodos y seleccionar para que titulares y reemplazos correspondan al marco vigente.
             </AvisoModulo>
           )}
 

@@ -221,10 +221,18 @@ export function cmTextoProgreso(args: {
    */
   etaMs?: number | null;
   avisoLargoMs?: number;
+  /** Hito publicado por un job que avanza por pasos de duración desigual. */
+  paso?: { actual: number; total: number } | null;
 }): string {
   const { label, stage, elapsedMs, fraccion } = args;
   const avisoLargoMs = args.avisoLargoMs ?? CM_JOB_AVISO_LARGO_MS;
-  const partes = [`${label}${stage ? ` — ${stage}` : ""}`, cmFormatElapsed(elapsedMs)];
+  // "Construyendo el marco: leyendo la base institucional". La etapa llega del
+  // motor con mayúscula inicial; tras los dos puntos va en minúscula, salvo una
+  // sigla ("CH", "M1").
+  const etapa = stage ? (/^\p{Lu}\p{Ll}/u.test(stage) ? stage.charAt(0).toLowerCase() + stage.slice(1) : stage) : null;
+  const partes = [`${label}${etapa ? `: ${etapa}` : ""}`];
+  if (args.paso) partes.push(`paso ${args.paso.actual} de ${args.paso.total}`);
+  partes.push(cmFormatElapsed(elapsedMs));
   const eta = args.etaMs !== undefined ? args.etaMs : cmJobEta(elapsedMs, fraccion);
   // Se dice de QUÉ falta ese tiempo. Un «faltan ~00:48» junto a «corrida 8 de
   // 17» se lee como el fin del trabajo, y son las 17 de UN método de cuatro.
@@ -283,7 +291,22 @@ export type EsperarJobOpciones = {
   espaciarTrasMs?: number;
   avisoLargoMs?: number;
   maxNotFound?: number;
+  /**
+   * El job publica hitos de duración desigual (construir el marco: ocho, y
+   * leer la base es la mitad del tiempo). Extrapolar con ellos prometía un
+   * final que no llegaba: se dice el paso y no se anuncia tiempo restante.
+   */
+  porHitos?: boolean;
 };
+
+/** Paso publicado como `current/total`, o null si el job no lo declara. */
+function cmJobPaso(snap: JobSnapshot): { actual: number; total: number } | null {
+  const p = snap.progress;
+  if (!p || typeof p !== "object") return null;
+  const { current, total } = p as Record<string, unknown>;
+  if (typeof current !== "number" || typeof total !== "number" || !Number.isInteger(current) || !Number.isInteger(total)) return null;
+  return total > 0 && current >= 0 && current <= total ? { actual: current, total } : null;
+}
 
 /**
  * Espera un job del backend polleando GET /api/jobs/<id>. Resuelve con el
@@ -361,8 +384,9 @@ export async function esperarJob(
           elapsedMs,
           fraccion,
           fraccionEsDelTotal: cmFraccionEsDelTotal(snap),
-          etaMs: elapsedEta === null ? null : etaEstable(elapsedEta, fraccion),
+          etaMs: opciones.porHitos || elapsedEta === null ? null : etaEstable(elapsedEta, fraccion),
           avisoLargoMs,
+          paso: opciones.porHitos ? cmJobPaso(snap) : null,
         }),
       );
     }

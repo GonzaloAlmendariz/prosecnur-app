@@ -39,7 +39,7 @@ function elegiblesEnsamblados(paso: RelatoPasoSorteo, encoge: boolean): number |
 }
 
 function cifraDeAterrizaje(paso: RelatoPasoSorteo, encoge: boolean): string {
-  if (paso.certeza) return "certeza, sin sorteo";
+  if (paso.certeza) return "certeza, sin selección aleatoria";
   if (encoge && paso.neto != null) return `${fmtInt(paso.neto)} netos`;
   const elegibles = elegiblesEnsamblados(paso, encoge);
   return elegibles != null ? `${fmtInt(elegibles)} elegibles` : "";
@@ -228,7 +228,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
             className="cmv2-relato-goo is-ensamblaje"
             viewBox="0 0 100 100"
             role="img"
-            aria-label={`Cola de titulares: ${fmtInt(aterrizadas)} de ${fmtInt(total)} cursos-horario sorteados, en el orden publicado, sobre un marco de ${fmtInt(geometria.length)} unidades`}
+            aria-label={`Cola de titulares: ${fmtInt(aterrizadas)} de ${fmtInt(total)} cursos-horario seleccionados, en el orden publicado, sobre un marco de ${fmtInt(geometria.length)} unidades`}
           >
             {/* La cola: cada eslabón une dos pasos CONSECUTIVOS del mismo
                 estrato. El recién tensado hace SNAP y vibra con la senoide
@@ -306,7 +306,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
                   <title>
                     {paso
                       ? `Paso ${fmtInt(paso.paso)}, ${paso.estrato}, ${codigo}, ${detalle}`
-                      : `Sin sortear, ${codigo}, ${detalle}`}
+                      : `Sin seleccionar, ${codigo}, ${detalle}`}
                   </title>
                   <circle className="cmv2-relato-goo-cuerpo" r={unidad.r.toFixed(2)} />
                   <circle
@@ -389,17 +389,17 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
 
           {ocultos > 0 && (
             <p className="cmv2-relato-nota">
-              +{fmtInt(ocultos)} pasos más del sorteo; sus cifras siguen abajo.
+              +{fmtInt(ocultos)} pasos más de la selección; sus cifras siguen abajo.
             </p>
           )}
-          <ol className="cmv2-relato-pasos" aria-label="Orden real del sorteo">
+          <ol className="cmv2-relato-pasos" aria-label="Orden real de la selección">
             {visibles.map((paso) => (
               <li key={`${paso.paso}-${paso.code}`} className="cmv2-relato-paso">
                 <span className="cmv2-relato-paso-orden">{fmtInt(paso.paso)}</span>
                 <span className="cmv2-relato-paso-quien">
                   <strong>
                     {paso.code}
-                    {paso.certeza ? ", certeza, sin sorteo" : ""}
+                    {paso.certeza ? ", certeza, sin selección aleatoria" : ""}
                   </strong>
                   <small>{paso.etiqueta}, {paso.facultad}</small>
                 </span>
@@ -426,9 +426,9 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
       ) : (
         <>
           <div className="cmv2-relato-cifras">
-            <RelatoCifra label="Estratos sorteados" valor={fmtInt(escena.porEstrato.length)} />
+            <RelatoCifra label="Estratos con selección" valor={fmtInt(escena.porEstrato.length)} />
             <RelatoCifra
-              label="Cursos-horario sorteados"
+              label="Cursos-horario seleccionados"
               valor={fmtInt(escena.porEstrato.reduce((totalCuota, item) => totalCuota + item.cuota, 0))}
               realce
             />
@@ -438,7 +438,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
               <tr>
                 <th scope="col">Estrato</th>
                 <th scope="col" className="is-num">Elegibles</th>
-                <th scope="col" className="is-num">Sorteados</th>
+                <th scope="col" className="is-num">Seleccionados</th>
               </tr>
             </thead>
             <tbody>

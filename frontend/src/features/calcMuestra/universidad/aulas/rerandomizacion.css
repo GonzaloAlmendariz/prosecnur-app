@@ -20,7 +20,7 @@
 
 /* Las cuatro cifras de la corrida, en una fila que se parte sin apretarse. */
 .cmv2-rr-cifras { display: flex; flex-wrap: wrap; gap: var(--pulso-space-4); margin: var(--pulso-space-2) 0; }
-.cmv2-rr-cifras dt { color: var(--pulso-text-muted); font-size: var(--pulso-type-eyebrow-size); text-transform: uppercase; letter-spacing: 0.04em; }
+.cmv2-rr-cifras dt { color: var(--pulso-text-muted); font-size: var(--pulso-type-eyebrow-size); }
 .cmv2-rr-cifras dd { margin: 2px 0 0; font-size: var(--pulso-type-kpi-size); font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-semibold); }
 
 /* El margen inferior del último hijo no es contenido: deja aire muerto al pie

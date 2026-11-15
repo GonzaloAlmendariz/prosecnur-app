@@ -155,8 +155,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .cmg-siguiente-accion {
@@ -221,8 +219,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .cmg-banda-flecha {
@@ -311,8 +307,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -896,8 +890,6 @@
   color: var(--cmg-texto-2);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .cmg-memoria-resultado strong {

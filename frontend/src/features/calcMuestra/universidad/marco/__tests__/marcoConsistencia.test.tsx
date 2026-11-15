@@ -51,7 +51,7 @@ function aulasStateWithRelation(): CalcMuestraAulasState {
             code: "empate_bajo_catalogo",
             severity: "alta",
             title: "La coincidencia entre bases es baja",
-            detail: "Solo 62% de las aulas empatan con el catálogo.",
+            detail: "Solo 62 % de las aulas empatan con el catálogo.",
           },
         ],
       },
@@ -178,8 +178,8 @@ describe("MarcoConsistenciaTab", () => {
     expect(html).toContain("La relación requiere revisión.");
     expect(html).toContain("antes de pasar a la sección Marco");
     expect(html).not.toContain("Relación acreditada.");
-    expect(html).not.toContain("70%");
-    expect(html).not.toContain("90%");
+    expect(html).not.toContain("70 %");
+    expect(html).not.toContain("90 %");
     expect(html).not.toContain("sólido");
     expect(html).not.toContain("cmv2-frame-warning-list");
     expect(html).not.toContain("requiere revision");

@@ -1,3 +1,4 @@
+import { enumerar } from "../../../../lib/enumerar";
 import { fmtInt } from "../../sharedCore";
 import type { CifrasFacultad } from "./embudoCursosHorarioModel";
 import type { FacultadBloque, ResumenDecisionFacultad } from "./facultadDecisionModel";
@@ -41,6 +42,32 @@ export function panoramaEscala(filas: ReadonlyArray<PanoramaFila>): number {
   return max;
 }
 
+/**
+ * Columnas que informan: un criterio se dibuja solo si alguna facultad se
+ * aparta de la regla general. Una columna en la que todas heredan era una fila
+ * de marcas iguales; esos criterios se nombran en la leyenda.
+ */
+export function panoramaColumnas(
+  filas: ReadonlyArray<PanoramaFila>,
+  criterios: ReadonlyArray<{ id: string; label: string }>,
+): { criterios: Array<{ id: string; label: string }>; nivel: boolean; minimo: boolean; sinExcepcion: string[] } {
+  const visibles = criterios.filter((c) =>
+    filas.some((f) => f.resumen.detalles.some((d) => d.variableId === c.id && d.propia)));
+  const nivel = filas.some((f) => Boolean(f.resumen.nivelRegla));
+  const minimo = filas.some((f) => Boolean(f.resumen.minPropio));
+  const sinExcepcion = [
+    ...criterios.filter((c) => !visibles.includes(c)).map((c) => c.label),
+    ...(nivel ? [] : ["Nivel del curso"]),
+    ...(minimo ? [] : ["Mínimo"]),
+  ];
+  return { criterios: visibles, nivel, minimo, sinExcepcion };
+}
+
+/** Celda que hereda: vacía a la vista, con nombre para el lector de pantalla. */
+function Hereda({ texto }: { texto: string }) {
+  return <span className="pulso-sr-only">{texto}</span>;
+}
+
 export function PanoramaCursosHorario({
   filas,
   criterios,
@@ -55,6 +82,7 @@ export function PanoramaCursosHorario({
 }) {
   if (!filas.length) return null;
   const escala = panoramaEscala(filas);
+  const columnas = panoramaColumnas(filas, criterios);
   const pct = (valor: number | null | undefined) => {
     if (!escala || valor == null || !Number.isFinite(valor)) return 0;
     return Math.max(0, Math.min(100, (valor / escala) * 100));
@@ -70,8 +98,13 @@ export function PanoramaCursosHorario({
       <header className="cmv2-panorama-head">
         <h3>Panorama por facultad</h3>
         <p className="cmv2-panorama-escala">
-          {fmtInt(filas.length)} facultades, barra sobre escala común 0 – {fmtInt(escala)} CH. El punto
-          (·) marca la facultad que hereda la regla general del estudio.
+          {fmtInt(filas.length)} facultades, barra sobre escala común 0 – {fmtInt(escala)} CH.{" "}
+          {columnas.criterios.length || columnas.nivel || columnas.minimo
+            ? "Una celda vacía aplica la regla general del estudio."
+            : "Todas las facultades aplican la regla general del estudio en cada criterio."}
+          {columnas.sinExcepcion.length && (columnas.criterios.length || columnas.nivel || columnas.minimo)
+            ? ` Sin excepciones por facultad: ${enumerar(columnas.sinExcepcion)}.`
+            : null}
         </p>
       </header>
 
@@ -85,15 +118,15 @@ export function PanoramaCursosHorario({
                   no trunca, así que el tooltip no aportaba nada. Un `title`
                   redundante es ruido que además compite con los que sí explican
                   algo. */}
-              {criterios.map((criterio) => (
+              {columnas.criterios.map((criterio) => (
                 <th key={criterio.id} scope="col">{criterio.label}</th>
               ))}
               {/* El nivel del curso ES decidible por facultad (rangos +
                   exenciones) y el panorama lo omitía: la vista que existe para
                   ver quién se aparta callaba el criterio donde más facultades
                   se apartan (12 con rango y 3 exentas en HSVG2026). */}
-              <th scope="col">Nivel del curso</th>
-              <th scope="col">Mínimo</th>
+              {columnas.nivel ? <th scope="col">Nivel del curso</th> : null}
+              {columnas.minimo ? <th scope="col">Mínimo</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -129,14 +162,14 @@ export function PanoramaCursosHorario({
                       ) : "Sin dato"}
                     </span>
                   </td>
-                  {criterios.map((criterio) => {
+                  {columnas.criterios.map((criterio) => {
                     const detalle = resumen.detalles.find((d) => d.variableId === criterio.id);
                     const propia = Boolean(detalle?.propia);
                     /* ADR 0057 evolucionado · Lo informativo es quién se APARTA
                        y QUÉ decide. "propio" a secas tampoco informaba (Gonzalo:
                        "¿cómo que propio?"), así que la celda dice la regla en
                        corto ("además TALLER", "sólo TEORICO +2"). Heredar sigue
-                       siendo un punto: es el caso normal y no compite. */
+                       es el caso normal: la celda queda vacía y no compite. */
                     const regla = detalle?.regla ?? "propio";
                     return (
                       <td
@@ -147,11 +180,11 @@ export function PanoramaCursosHorario({
                           ? `${fac.facultad}: en ${criterio.label} decide ${regla}`
                           : `${fac.facultad}: aplica el criterio general en ${criterio.label}`}
                       >
-                        {propia ? regla : <span aria-label="aplica el criterio general">·</span>}
+                        {propia ? regla : <Hereda texto="aplica el criterio general" />}
                       </td>
                     );
                   })}
-                  <td
+                  {columnas.nivel ? <td
                     className="cmv2-panorama-estado"
                     data-propia={resumen.nivelRegla ? "true" : "false"}
                     title={resumen.nivelRegla
@@ -160,9 +193,9 @@ export function PanoramaCursosHorario({
                         : `admite ${resumen.nivelRegla}`}`
                       : `${fac.facultad}: admite todos los niveles`}
                   >
-                    {resumen.nivelRegla ?? <span aria-label="admite todos los niveles">·</span>}
-                  </td>
-                  <td
+                    {resumen.nivelRegla ?? <Hereda texto="admite todos los niveles" />}
+                  </td> : null}
+                  {columnas.minimo ? <td
                     className="cmv2-panorama-estado"
                     data-propia={resumen.minPropio ? "true" : "false"}
                     title={resumen.minPropio
@@ -171,8 +204,8 @@ export function PanoramaCursosHorario({
                   >
                     {resumen.minPropio
                       ? (resumen.minRegla ?? "propio")
-                      : <span aria-label="aplica el mínimo general">·</span>}
-                  </td>
+                      : <Hereda texto="aplica el mínimo general" />}
+                  </td> : null}
                 </tr>
               );
             })}

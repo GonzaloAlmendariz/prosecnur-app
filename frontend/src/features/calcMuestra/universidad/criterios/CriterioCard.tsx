@@ -239,7 +239,7 @@ export function CriterioCard({
       <header className="cmv2-crit-card-head">
         <div className="cmv2-crit-card-title">
           <strong>{variable.label}</strong>
-          {variable.estratifica ? <span className="cmv2-crit-badge">estratifica</span> : null}
+          {variable.estratifica ? <span className="cmv2-crit-badge">Estratifica</span> : null}
           <span className="cmv2-crit-card-meta">
             {mapeada ? (
               <span className="cmv2-crit-col">columna: <code>{variable.mappedColumn}</code></span>

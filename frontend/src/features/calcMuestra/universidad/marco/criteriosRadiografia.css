@@ -93,8 +93,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .cmv2-crc-card h4 {
@@ -214,7 +212,6 @@
 
 .cmv2-crc-gate-title > span {
   color: var(--pulso-text-muted);
-  text-transform: uppercase;
 }
 
 .cmv2-crc-gate dl {
@@ -321,7 +318,6 @@
 .cmv2-crc-snapshot > strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
 }
 
 /* T6 · La radiografía se movió dentro de la tarjeta del criterio (F4) y sus

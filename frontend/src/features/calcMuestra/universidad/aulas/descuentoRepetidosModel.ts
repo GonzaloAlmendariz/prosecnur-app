@@ -157,7 +157,7 @@ export function discountModeLabel(mode: DiscountMode): string {
 export function discountModeDetalle(mode: DiscountMode): string {
   return mode === "sequential"
     ? "Al elegir cada curso-horario, sus alumnos se descontaron de las candidatas restantes: los elegibles netos reflejan el aporte real de cada aula."
-    : "El sorteo balanceado conserva sus probabilidades de diseño; el descuento se calculó después de seleccionar, como auditoría de cuánto aporta de verdad cada aula.";
+    : "La selección balanceada conserva sus probabilidades de diseño; el descuento se calculó después de seleccionar, como auditoría de cuánto aporta de verdad cada aula.";
 }
 
 /** Engines balanceados: en ellos el descuento del engine opera post-selección. */

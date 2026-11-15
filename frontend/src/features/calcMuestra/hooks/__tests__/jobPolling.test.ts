@@ -268,7 +268,8 @@ describe("el contador es honesto con cómo vamos", () => {
       fraccion: 0.48,
       fraccionEsDelTotal: true,
     });
-    expect(corto).toContain("Comparando métodos — corrida 240/500");
+    expect(corto).toContain("Comparando métodos: corrida 240/500");
+    expect(corto).not.toContain("—");
     expect(corto).toContain("10:00");
     expect(corto).toContain("faltan ~");
     expect(corto).not.toContain("sigue trabajando");
@@ -452,7 +453,7 @@ describe("el tiempo restante no crece mientras el motor no avanza", () => {
     // Y al agotarse queda lo que sí es un hecho: la etapa y el transcurrido.
     const ultimo = textos[textos.length - 1];
     expect(leerEta(ultimo)).toBeNull();
-    expect(ultimo).toContain("Leyendo la base institucional");
+    expect(ultimo).toContain("leyendo la base institucional");
     expect(ultimo).toMatch(/, \d\d:\d\d$/);
   });
 });
@@ -480,3 +481,47 @@ describe('reloj de etapa para la ETA (QA de aulas, 2026-09-24: "~190:17")', () =
   });
 });
 
+
+describe("construir el marco publica hitos: se dice el paso, no un tiempo restante", () => {
+  // QA final de aulas, ítem 14: "Construyendo el marco — Leyendo…" con raya y
+  // un estimado que se quedaba corto. El build publica ocho hitos de duración
+  // muy desigual (leer la base es la mitad del tiempo), así que extrapolar con
+  // ellos promete un final que no llega. Se dice en qué paso va.
+  it("la línea separa con dos puntos, baja la inicial de la etapa y dice el paso", () => {
+    const texto = cmTextoProgreso({
+      label: "Construyendo el marco",
+      stage: "Leyendo la base institucional",
+      elapsedMs: 86_000,
+      fraccion: 1 / 8,
+      etaMs: null,
+      paso: { actual: 1, total: 8 },
+    });
+    expect(texto).toBe("Construyendo el marco: leyendo la base institucional, paso 1 de 8, 01:26");
+  });
+
+  it("esperarJob con porHitos no anuncia tiempo restante", async () => {
+    let t = 0;
+    let llamadas = 0;
+    const textos: string[] = [];
+    await esperarJob("j1", "Construyendo el marco", {
+      porHitos: true,
+      status: async () =>
+        llamadas++ < 6
+          ? snap("running", {
+              progress: { phase: "running", current: 2, total: 8, message: "Cruzando el catálogo" } as JobSnapshot["progress"],
+            })
+          : snap("done"),
+      onProgress: (texto) => textos.push(texto),
+      now: () => t,
+      sleep: async (ms: number) => {
+        t += ms;
+      },
+      intervalMs: 30_000,
+    });
+    expect(textos.length).toBeGreaterThan(1);
+    for (const texto of textos) {
+      expect(texto).not.toMatch(/faltan|en esta etapa/);
+      expect(texto).toContain("Construyendo el marco: cruzando el catálogo, paso 2 de 8");
+    }
+  });
+});

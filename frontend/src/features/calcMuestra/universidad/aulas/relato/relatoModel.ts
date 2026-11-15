@@ -585,7 +585,7 @@ function bomboDelSorteo(
     frameAuditNumber(fuente.frame, "classroom_n");
   if (slugFoco == null && totalMarco > idsSorteados.size) {
     huecos.push(
-      "El proyecto no conserva el bombo curso a curso: las no sorteadas se muestran como masa agregada del marco auditado.",
+      "El proyecto no conserva el bombo curso a curso: las no seleccionadas se muestran como masa agregada del marco auditado.",
     );
     const sorteadas = recortarSorteadas(bolasSorteadas);
     return {
@@ -606,8 +606,8 @@ function bomboDelSorteo(
   }
   huecos.push(
     slugFoco == null
-      ? "El proyecto no conserva el bombo curso a curso ni un total auditado del marco: se muestran solo las bolas sorteadas."
-      : "El proyecto no conserva el bombo curso a curso de esta facultad: se muestran solo las bolas sorteadas.",
+      ? "El proyecto no conserva el bombo curso a curso ni un total auditado del marco: se muestran solo las bolas seleccionadas."
+      : "El proyecto no conserva el bombo curso a curso de esta facultad: se muestran solo las bolas seleccionadas.",
   );
   const sorteadas = recortarSorteadas(bolasSorteadas);
   return {
@@ -840,7 +840,7 @@ function balanceDelEnsamblaje(
     distancia,
     dispersion,
     notaOrden:
-      "Sorteo simultáneo: el orden visual del ensamblaje es de lectura, no del sorteo.",
+      "Selección simultánea: el orden visual del ensamblaje es de lectura, no de la selección.",
     huecos,
   };
 }
@@ -913,7 +913,7 @@ function escenaSorteo(
   const porEstrato = estratosDelSorteo(titulares);
   const modo: RelatoEscenaSorteo["modo"] = pasos.length ? "pasos" : "agregado";
   if (modo === "agregado") {
-    huecos.push("Esta corrida no registró el orden del sorteo (sin discount_step): se muestra el agregado por estrato.");
+    huecos.push("Esta corrida no registró el orden de la selección: se muestra el agregado por estrato.");
   }
   const advertencias = (selection.methodological_warning ?? [])
     .map((texto) => String(texto ?? "").trim())
@@ -931,7 +931,7 @@ function escenaSorteo(
     id: "sorteo",
     // Con engine balanceado la escena gana su coreografía propia: mostrar QUÉ
     // significa balancear (dirección congelada 2026-08-07, iteración cube).
-    titulo: balance ? "El ensamblaje balanceado" : "El sorteo",
+    titulo: balance ? "El ensamblaje balanceado" : "La selección",
     huecos,
     modo,
     descuento,

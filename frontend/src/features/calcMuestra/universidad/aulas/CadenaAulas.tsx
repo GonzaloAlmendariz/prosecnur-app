@@ -100,7 +100,7 @@ export function CadenaAulas({
         )}
         {tauProm != null && (
           <>
-            {" "}Cada curso-horario rinde alrededor del {Math.round(tauProm * 100)}% de sus elegibles
+            {" "}Cada curso-horario rinde alrededor del {Math.round(tauProm * 100)} % de sus elegibles
             {tasaSinDatosPropios ? " (tasa de referencia, aún sin datos propios de este estudio)" : ""}.
           </>
         )}

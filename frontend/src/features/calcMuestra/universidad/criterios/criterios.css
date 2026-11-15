@@ -251,8 +251,6 @@
 .cmv2-crit-badge {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: var(--pulso-radius-chip);
   background: var(--cmv2-accent-soft);
@@ -523,8 +521,6 @@
   gap: 4px;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--pulso-text-muted);
 }
 .cmv2-crit-num-field input {
@@ -575,8 +571,6 @@
 .cmv2-crit-num-scale-head span {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--pulso-text-muted);
 }
 .cmv2-crit-num-scale-head strong {
@@ -676,8 +670,6 @@
   min-height: 30px;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--pulso-text-muted);
   background: color-mix(in srgb, var(--pulso-surface-2) 90%, var(--cmv2-accent-soft));
   border-bottom: 1px solid var(--cmv2-border);
@@ -1072,8 +1064,6 @@
 .cmv2-crit-ttorden-group {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--pulso-text-muted);
 }
 .cmv2-crit-ttorden-moves {
@@ -1188,8 +1178,6 @@
   min-height: 30px;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--pulso-text-muted);
   background: color-mix(in srgb, var(--pulso-surface-2) 90%, var(--cmv2-accent-soft));
   border-bottom: 1px solid var(--cmv2-border);
@@ -1415,8 +1403,6 @@
 .cmv2-crit-otra-regla-eyebrow {
   margin: 0;
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
 }
@@ -1957,8 +1943,6 @@
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .cmv2-crit-capa-opciones {
   display: inline-flex;
@@ -2150,8 +2134,6 @@
 .cmv2-ficha-tabla thead th {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   font-weight: var(--pulso-weight-semibold);
 }
 .cmv2-generales-tabla tbody th[scope="row"],

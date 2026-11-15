@@ -335,8 +335,8 @@ describe("E4 · el sorteo", () => {
       "CIENCIAS E INGENIERIA · Mujer · G2:1",
       "DERECHO · Hombre · G1:1",
     ]);
-    expect(escena.huecos.join(" ")).toContain("no registró el orden del sorteo");
-    expect(relato?.huecosDeclarados.join(" ")).toContain("no registró el orden del sorteo");
+    expect(escena.huecos.join(" ")).toContain("no registró el orden de la selección");
+    expect(relato?.huecosDeclarados.join(" ")).toContain("no registró el orden de la selección");
   });
 });
 
@@ -363,8 +363,8 @@ describe("E4 · el ensamblaje balanceado (iteración cube, dirección 2026-08-07
     const escena = escenaCube();
     expect(escena.titulo).toBe("El ensamblaje balanceado");
     // Cube resuelve de una vez: fingir secuencia sería un sorteo que no ocurrió.
-    expect(escena.balance?.notaOrden).toContain("simultáneo");
-    expect(escena.balance?.notaOrden).toContain("de lectura, no del sorteo");
+    expect(escena.balance?.notaOrden).toContain("simultánea");
+    expect(escena.balance?.notaOrden).toContain("de lectura, no de la selección");
   });
 
   it("las barras son composición EXACTA por conteo de filas publicadas", () => {
@@ -425,7 +425,7 @@ describe("E4 · el ensamblaje balanceado (iteración cube, dirección 2026-08-07
   it("la coreografía secuencial y la de pool quedan intactas (balance null)", () => {
     const escena = relatoCompleto().escenas[3] as RelatoEscenaSorteo;
     expect(escena.balance).toBeNull();
-    expect(escena.titulo).toBe("El sorteo");
+    expect(escena.titulo).toBe("La selección");
   });
 });
 

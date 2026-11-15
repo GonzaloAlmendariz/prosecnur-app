@@ -34,12 +34,12 @@ export function VariablesBalanceControl({
   const enBalance = variables.filter((v) => v.enBalance).map((v) => v.nombre);
 
   return (
-    <section className="cmv2-vbal" aria-label="Variables con las que el sorteo equilibra">
+    <section className="cmv2-vbal" aria-label="Variables de balance de la selección">
       <header>
-        <strong>Con qué equilibra el sorteo</strong>
+        <strong>Variables de balance</strong>
         <span>
           el cubo iguala la muestra al marco en estas variables; cuantos más niveles tiene una, más
-          cuesta el sorteo, y el motor descarta las que no caben declarándolo en su aviso
+          cuesta la selección, y el cálculo descarta las que no caben declarándolo en su aviso
         </span>
       </header>
       {/* K1 (L27): cada variable es un switch chico; la lista es de pares (C1). */}
@@ -49,7 +49,7 @@ export function VariablesBalanceControl({
             <PulsoSwitch
               size="sm"
               label={v.nombre}
-              ariaLabel={`Equilibrar el sorteo por ${v.nombre}`}
+              ariaLabel={`Equilibrar la selección por ${v.nombre}`}
               checked={v.enBalance}
               onCheckedChange={(equilibra) =>
                 onChange(equilibra ? [...enBalance, v.nombre] : enBalance.filter((n) => n !== v.nombre))
@@ -60,7 +60,7 @@ export function VariablesBalanceControl({
             </span>
             {v.constante && <em title="Sin variación en el marco: no aporta equilibrio.">constante</em>}
             {v.niveles > NIVELES_RIESGO && !v.constante && (
-              <em title={`Más de ${NIVELES_RIESGO} niveles: en los estratos donde no quepa, el motor la descartará y lo dirá en el aviso del sorteo.`}>
+              <em title={`Más de ${NIVELES_RIESGO} niveles: en los estratos donde no quepa, el cálculo la descartará y lo dirá en el aviso de la selección.`}>
                 se descartará en los estratos grandes
               </em>
             )}

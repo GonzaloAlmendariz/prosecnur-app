@@ -18,10 +18,10 @@ const CRUDO_PI = [
 describe("avisos del motor · no se leen crudos", () => {
   it("el aviso de las pi referenciales se traduce y guarda su crudo", () => {
     const aviso = traducirAvisoDelMotor(CRUDO_PI);
-    expect(aviso.titulo).toBe("Las probabilidades de esta tarjeta son del diseño, no del sorteo");
+    expect(aviso.titulo).toBe("Las probabilidades de esta tarjeta son del diseño, no de la selección");
     expect(aviso.mostrarCrudo).toBe(true);
     // Lo que se lee primero no trae identificadores ni palabras sin tilde.
-    expect(aviso.resumen).not.toMatch(/pi_design|comparacion|seleccion|diseno/);
+    expect(aviso.resumen).not.toMatch(/pi_design|comparacion\b|seleccion\b|diseno\b/);
     expect(aviso.resumen).toContain("descuento de repetidos");
   });
 
@@ -76,7 +76,7 @@ describe("el título del aviso de sorteo dice lo que el aviso trae", () => {
 
   it("un aviso que sólo balanceó no anuncia que ajustó tamaños", () => {
     const { titulo, resumen } = traducirAvisoDelMotor(soloBalance);
-    expect(titulo).toBe("El sorteo balanceó con menos variables de las pedidas");
+    expect(titulo).toBe("La selección balanceó con menos variables de las pedidas");
     // La prueba real del defecto: el título prometía «ajustó tamaños» sobre un
     // aviso donde no hubo ningún ajuste.
     expect(titulo ?? "").not.toMatch(/ajust/i);
@@ -86,7 +86,7 @@ describe("el título del aviso de sorteo dice lo que el aviso trae", () => {
 
   it("un aviso que sólo corrigió cuotas no anuncia que balanceó", () => {
     const { titulo, resumen } = traducirAvisoDelMotor(soloAjuste);
-    expect(titulo).toBe("El sorteo corrigió cuotas que no salieron exactas");
+    expect(titulo).toBe("La selección corrigió cuotas que no salieron exactas");
     expect(titulo ?? "").not.toMatch(/balance/i);
     expect(resumen).toContain("2 estratos");
   });

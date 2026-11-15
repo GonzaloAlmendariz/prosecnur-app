@@ -20,7 +20,7 @@ export function LleganAlCriterio({ llegan, universo }: { llegan: number | null; 
     <p className="cmv2-chfp-llegan" role="note">
       <span className="cmv2-chfp-llegan-texto">
         <strong>{fmtInt(llegan)}</strong> de {fmtInt(universo)} cursos-horario llegan a este criterio
-        <span className="cmv2-chfp-llegan-pct">{pct}%</span>
+        <span className="cmv2-chfp-llegan-pct">{pct} %</span>
       </span>
       <span className="cmv2-chfp-llegan-track" aria-hidden="true">
         <span style={{ width: `${Math.max(0, Math.min(100, (llegan / universo) * 100))}%` }} />
@@ -40,7 +40,7 @@ export function CierreDelRecorrido({ quedan, universo }: { quedan: number | null
   return (
     <p className="cmv2-chfp-cierre" role="note">
       Con todos los criterios quedan <strong>{fmtInt(quedan)}</strong> de {fmtInt(universo)} cursos-horario
-      <span className="cmv2-chfp-cierre-pct">{pct}%</span>
+      <span className="cmv2-chfp-cierre-pct">{pct} %</span>
     </p>
   );
 }

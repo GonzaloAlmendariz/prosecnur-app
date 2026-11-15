@@ -81,7 +81,7 @@ export function resumenTasaEfectividad(
   estratos: Array<{ tau?: unknown }> | null | undefined,
   tauGlobal: number,
 ): { valor: string; nota: string } {
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const pct = (v: number) => `${Math.round(v * 100)} %`;
   const notaGlobal = "valor de referencia heredado del estudio anterior; ajústalo cuando tengas datos propios";
   const taus: number[] = [];
   for (const e of estratos ?? []) {

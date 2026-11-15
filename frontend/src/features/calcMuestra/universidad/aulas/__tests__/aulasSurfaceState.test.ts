@@ -199,7 +199,7 @@ describe("con un método elegido, Selección sortea sin comparar", () => {
     expect(notice?.kind).toBe("missing-selection");
     expect(notice?.localAction).toBe("select");
     expect(notice?.actionLabel).toBe("Generar selección");
-    expect(notice?.detail).toContain("no hace falta para sortear");
+    expect(notice?.detail).toContain("no hace falta para seleccionar");
   });
 
   it("sin método elegido, Selección sigue mandando a Método a comparar", () => {
@@ -220,7 +220,7 @@ describe("con un método elegido, Selección sortea sin comparar", () => {
   it('en Simulación no dice "Falta comparar los métodos": pide las corridas', () => {
     const notice = resolveAulasStageNotice(model({ ...sinComparar, metodoElegido: true }), "laboratorio");
     expect(notice?.title).toBe("Faltan las corridas de simulación");
-    expect(notice?.detail).toContain("ya puede sortearse");
+    expect(notice?.detail).toContain("ya puede correrse");
     expect(notice?.actionLabel).toBe("Ejecutar corridas");
   });
 });

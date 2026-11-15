@@ -186,7 +186,7 @@ export function AulasFinalesCard({
               <input
                 type="search"
                 value={q}
-                placeholder="Buscar curso-horario o docente…"
+                placeholder="Buscar curso-horario o docente"
                 aria-label="Buscar curso-horario"
                 onChange={(e) => setQ(e.target.value)}
               />

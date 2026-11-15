@@ -169,7 +169,7 @@ describe("hallazgosDeRelacion", () => {
 
   it("la coincidencia baja se escribe con el porcentaje de la casa", () => {
     const [h] = hallazgosDeRelacion({
-      issues: [{ code: "empate_bajo_catalogo", severity: "alta", title: "Baja", detail: "Solo 52.0% de los cursos-horario de la base principal empatan con el catálogo." }],
+      issues: [{ code: "empate_bajo_catalogo", severity: "alta", title: "Baja", detail: "Solo 52.0 % de los cursos-horario de la base principal empatan con el catálogo." }],
       match_rate_classrooms: 0.52,
     });
     expect(h!.detalle).toBe("Solo 52.0 % de los cursos-horario de la base principal empatan con el catálogo.");

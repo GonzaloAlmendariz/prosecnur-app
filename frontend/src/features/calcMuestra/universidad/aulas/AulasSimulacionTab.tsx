@@ -79,7 +79,7 @@ function WeightStabilityBlock({ model }: { model: ClassroomLabModel }) {
             nota={
               <>
                 Cada aula seleccionada representa a un número de aulas del marco: ése es su <b>peso</b>, y
-                vale el inverso de su probabilidad de entrar al sorteo. Un aula con poca probabilidad
+                vale el inverso de su probabilidad de ser seleccionada. Un aula con poca probabilidad
                 representa a muchas, así que pesa más. Si los pesos son muy desiguales, unas pocas aulas
                 dominan el resultado y la muestra rinde como si fuera más pequeña de lo que es: eso es el{" "}
                 <b>n efectivo</b>.
@@ -130,7 +130,7 @@ function PiMonteCarloHistogram({ model }: { model: ClassroomLabModel }) {
     .find((value) => Number.isFinite(value) && value > 0) ?? safeNumber(model.config.simulation_runs, 0);
   if (!piRows.length) return null;
   const bins = Array.from({ length: 10 }, (_, i) => ({
-    label: `${i * 10}–${(i + 1) * 10}%`,
+    label: `${i * 10}–${(i + 1) * 10} %`,
     count: 0,
   }));
   piRows.forEach((pi) => {
@@ -149,7 +149,7 @@ function PiMonteCarloHistogram({ model }: { model: ClassroomLabModel }) {
         <strong>Frecuencia entre corridas</strong>
         <small>{fmtInt(piRows.length)} cursos-horario con probabilidad simulada{mcRuns ? ` en ${fmtInt(mcRuns)} corridas` : ""}</small>
       </div>
-      <div className="cmv2-aulas-histo-bins" role="img" aria-label={`Con qué frecuencia salió cada uno de los ${fmtInt(piRows.length)} cursos-horario al repetir el sorteo`}>
+      <div className="cmv2-aulas-histo-bins" role="img" aria-label={`Con qué frecuencia salió cada uno de los ${fmtInt(piRows.length)} cursos-horario al repetir la selección`}>
         {bins.map((bin) => (
           <div key={bin.label} className="cmv2-aulas-histo-bin">
             <div aria-hidden="true"><i style={{ height: `${Math.max(bin.count ? 8 : 2, (bin.count / max) * 100)}%` }} /></div>
@@ -159,8 +159,8 @@ function PiMonteCarloHistogram({ model }: { model: ClassroomLabModel }) {
         ))}
       </div>
       <p className="cmv2-aulas-nota-suave">
-        Cursos-horario concentrados cerca de 100% salen casi siempre (típico de unidades grandes o de celdas con pocas
-        opciones); una cola larga cerca de 0% indica que el sorteo reparte oportunidades entre muchos cursos-horario parecidos.
+        Cursos-horario concentrados cerca de 100 % salen casi siempre (típico de unidades grandes o de celdas con pocas
+        opciones); una cola larga cerca de 0 % indica que la selección reparte oportunidades entre muchos cursos-horario parecidos.
       </p>
     </div>
   );
@@ -259,11 +259,11 @@ export function AulasSimulacionTab({
                 líneas. */}
             <div className="cmv2-aulas-preguntas">
               <article>
-                <h4>¿Para qué se repite el sorteo?</h4>
+                <h4>¿Para qué se repite la selección?</h4>
                 <p>
                   Para ver cuánto cambia el resultado de una vez a otra, y para contar con qué
                   frecuencia sale cada aula: de ahí salen los pesos. <b>Las corridas miden, no
-                  eligen.</b> La selección que va a campo es un sorteo aparte, con la semilla
+                  eligen.</b> La selección que va a campo es una corrida aparte, con la semilla
                   que queda registrada.
                 </p>
               </article>

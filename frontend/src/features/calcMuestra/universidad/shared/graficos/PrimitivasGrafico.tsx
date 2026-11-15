@@ -21,7 +21,7 @@ import "./graficos.css";
 export const pct = (value: number | null | undefined, dec = 1) =>
   value === null || value === undefined || !Number.isFinite(value)
     ? "—"
-    : `${(value * 100).toFixed(dec)}%`;
+    : `${(value * 100).toFixed(dec)} %`;
 
 /** Una categoría dentro de un criterio, con su peso en el conjunto. */
 export type CategoriaGrafico = {

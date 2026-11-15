@@ -65,7 +65,7 @@ describe("CategoriaEvidencia", () => {
     // las dos cifras a la vista: 3.400 × 0,7 = 2.380.
     expect(html).toContain("2,380");
     expect(html).toContain("presentes");
-    expect(html).toContain("70% asistencia");
+    expect(html).toContain("70 % asistencia");
     expect(html).not.toContain("matrículas");
   });
 
@@ -338,7 +338,7 @@ describe("CategoriaEvidencia · variante unidad (F115)", () => {
     expect(html).toContain("alumnos elegibles");
     // 34 × 0,78 = 26,52 → 27.
     expect(html).toContain("27");
-    expect(html).toContain("78% de asistencia histórica");
+    expect(html).toContain("78 % de asistencia histórica");
   });
 
   it("sin asistencia histórica lo declara y conserva la celda", () => {
@@ -392,14 +392,14 @@ describe("CategoriaEvidencia · variantes de umbral y proporción (F118)", () =>
     // etiqueta del corte: una aserción sobre «20%» pasaría por el corte aunque
     // el eje siguiera en conteo.
     const html = conUmbral("proporcion");
-    expect(html).toContain("<b>40%</b>");
-    expect(html).toContain("<b>60%</b>");
+    expect(html).toContain("<b>40 %</b>");
+    expect(html).toContain("<b>60 %</b>");
   });
 
   it("un umbral NO rotula en porcentaje", () => {
     const html = conUmbral("umbral");
     expect(html).toContain("<b>40</b>");
-    expect(html).not.toContain("<b>40%</b>");
+    expect(html).not.toContain("<b>40 %</b>");
   });
 });
 

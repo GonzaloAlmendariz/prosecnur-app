@@ -147,15 +147,15 @@ describe("ReferenciaAsistenciaTau", () => {
     // griego murió en superficies; el compendio metodológico— junto a
     // su nombre.
     expect(html).toContain("Tasa de la facultad, vigente");
-    expect(html).toContain("72.0%");
+    expect(html).toContain("72.0 %");
     expect(html).toContain("Rendimiento del estudio de referencia");
-    expect(html).toContain("47.0%");
+    expect(html).toContain("47.0 %");
     expect(html).toContain("Estudio de referencia");
     for (const label of ["Asistencia", "Apertura", "Efectividad"]) {
       expect(html).toContain(label);
     }
     expect(html.match(/k=190/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(html.match(/IC 95%/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html.match(/IC 95 %/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain('role="alert"');
     expect(html).toContain("Referencia degradada al global");
   });

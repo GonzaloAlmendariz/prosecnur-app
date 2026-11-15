@@ -192,7 +192,7 @@ function listaDeTexto(value: unknown): string[] {
  */
 export function porcentajeDeCoincidencia(tasa: number): string {
   if (!Number.isFinite(tasa)) return "sin llave";
-  return fmtPct(Math.max(0, Math.min(1, tasa))).replace(/%$/, " %");
+  return fmtPct(Math.max(0, Math.min(1, tasa)));
 }
 
 function cifraDe(relation: Record<string, unknown>, clave: string): number | null {

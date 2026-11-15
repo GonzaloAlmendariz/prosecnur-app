@@ -25,7 +25,7 @@ export function EscenaEstratos({ escena }: { escena: RelatoEscenaEstratos }) {
             <tr>
               <th scope="col">Estrato</th>
               <th scope="col" className="is-num">Elegibles del estrato</th>
-              <th scope="col" className="is-num">Cuota del sorteo</th>
+              <th scope="col" className="is-num">Cuota de la selección</th>
             </tr>
           </thead>
           <tbody>

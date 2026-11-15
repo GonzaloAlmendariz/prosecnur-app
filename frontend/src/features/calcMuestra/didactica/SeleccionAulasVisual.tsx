@@ -245,7 +245,7 @@ export function SeleccionAulasVisual({
                   x: modelo.diagnostico.map((fila) => (enProporcion ? fila.marco * 100 : fila.marco)),
                   marker: { color: colorWithAlpha(tokens.textMuted, 0.45), line: { color: tokens.surface, width: 1 } },
                   hovertemplate: enProporcion
-                    ? "%{y}, marco: %{x:.1f}%<extra></extra>"
+                    ? "%{y}, marco: %{x:.1f} %<extra></extra>"
                     : "%{y}, marco: %{x:,.2f}<extra></extra>",
                 },
                 {
@@ -256,7 +256,7 @@ export function SeleccionAulasVisual({
                   x: modelo.diagnostico.map((fila) => (enProporcion ? fila.muestra * 100 : fila.muestra)),
                   marker: { color: tokens.accent, line: { color: tokens.surface, width: 1 } },
                   hovertemplate: enProporcion
-                    ? "%{y}, muestra: %{x:.1f}%<extra></extra>"
+                    ? "%{y}, muestra: %{x:.1f} %<extra></extra>"
                     : "%{y}, muestra: %{x:,.2f}<extra></extra>",
                 },
               ]}
@@ -269,7 +269,7 @@ export function SeleccionAulasVisual({
                   gridcolor: tokens.border,
                   zeroline: false,
                   tickfont: { size: 10.5 },
-                  ticksuffix: enProporcion ? "%" : "",
+                  ticksuffix: enProporcion ? " %" : "",
                 },
                 yaxis: { automargin: true, tickfont: { size: 10.5 } },
               })}

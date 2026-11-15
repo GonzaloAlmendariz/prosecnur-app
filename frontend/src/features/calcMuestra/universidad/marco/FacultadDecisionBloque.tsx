@@ -471,7 +471,7 @@ function MinFacultadCard({
           {tasa != null && sugerido != null ? (
             <p className="cmv2-chfp-min-sug" role="note">
               <Lightbulb size={13} aria-hidden="true" />
-              Con asistencia del {Math.round(tasa * 100)}%, un mínimo de {fmtInt(base)} encuentra ~
+              Con asistencia del {Math.round(tasa * 100)} %, un mínimo de {fmtInt(base)} encuentra ~
               {fmtInt(presentes ?? 0)} presentes; para encontrar {fmtInt(base)} matriculados hay que exigir{" "}
               <strong>{fmtInt(sugerido)}</strong>. La sugerencia no se aplica sola.
               {sugerido !== base ? (

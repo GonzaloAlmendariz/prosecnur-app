@@ -112,8 +112,8 @@ export function TipoSesionPorFacultad({
     <div className="cmv2-crit-tsf">
       {dti ? (
         <AvisoModulo tone="info" compact role="note" className="cmv2-crit-tsf-aviso">
-          Tu base trae el tipo de curso <strong>agrupado por DTI</strong> ("{dti.categoria}"): con esta base no se
-          puede separar teórico-práctico de teórico-laboratorio. La solicitud DTI 2026 (botón en Fuentes) pide el
+          Tu base trae el tipo de curso <strong>agrupado</strong> ("{dti.categoria}"), así que no se
+          puede separar teórico-práctico de teórico-laboratorio. La solicitud de la base (botón en Fuentes) pide el
           dato desagregado.
         </AvisoModulo>
       ) : null}

@@ -68,8 +68,6 @@
 .cmv2-ref-asist-product small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .cmv2-ref-asist-provenance strong,
@@ -168,8 +166,6 @@
 .cmv2-ref-asist-degraded > header small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .cmv2-ref-asist-gradient > header strong,

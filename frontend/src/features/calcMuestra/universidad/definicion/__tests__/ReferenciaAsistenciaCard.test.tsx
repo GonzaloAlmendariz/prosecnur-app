@@ -188,7 +188,7 @@ describe("ReferenciaAsistenciaCard", () => {
     // los tres conteos de arriba obligaban a dividir a mano.
     expect(html).toContain("Por cada aula aplicada se agendaron");
     expect(html).toContain("<strong>1.0</strong>");
-    expect(html).toContain("<strong>99%</strong>");
+    expect(html).toContain("<strong>99 %</strong>");
     for (const label of ["Asistencia", "Apertura", "Efectividad"]) {
       expect(html).toContain(label);
     }
@@ -200,22 +200,22 @@ describe("ReferenciaAsistenciaCard", () => {
     const html = renderToStaticMarkup(<ReferenciaAsistenciaCard referencia={referencia()} />);
     expect(html).toContain("Gradiente observado por tamaño");
     for (const [label, k, tasa] of [
-      ["Menos de 15", "k=30", "82.7%"],
-      ["15 a 24", "k=40", "76.8%"],
-      ["25 a 39", "k=50", "72.8%"],
-      ["40 a 59", "k=50", "70.1%"],
-      ["60 o más", "k=20", "60.9%"],
+      ["Menos de 15", "k=30", "82.7 %"],
+      ["15 a 24", "k=40", "76.8 %"],
+      ["25 a 39", "k=50", "72.8 %"],
+      ["40 a 59", "k=50", "70.1 %"],
+      ["60 o más", "k=20", "60.9 %"],
     ]) {
       expect(html).toContain(label);
       expect(html).toContain(k);
       expect(html).toContain(tasa);
     }
-    expect(html.match(/IC 95%/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(html.match(/IC 95 %/g)?.length).toBeGreaterThanOrEqual(5);
 
     expect(html).toContain("Mañana especial");
     expect(html).toContain("k=9");
-    expect(html).toContain("82.0% observada");
-    expect(html).toContain("69.8% publicada");
+    expect(html).toContain("82.0 % observada");
+    expect(html).toContain("69.8 % publicada");
     expect(html).toContain("Sin IC");
     expect(html).toContain("publica global");
     expect(html).toContain('role="alert"');

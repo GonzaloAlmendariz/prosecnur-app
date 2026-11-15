@@ -98,7 +98,7 @@ describe("elegiblesEfectivos — derivación transparente", () => {
   it("la fórmula literal muestra los tres números", () => {
     const formula = formulaEfectivos(34, 0.88);
     expect(formula).toContain("34");
-    expect(formula).toContain("88%");
+    expect(formula).toContain("88 %");
     expect(formula).toContain("30");
   });
 

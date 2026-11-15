@@ -947,8 +947,6 @@
 .cmv2-calc-params-eyebrow {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -1196,8 +1194,6 @@
 .cmv2-recorrido-kicker {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold, 600);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 

@@ -130,7 +130,7 @@
 .cmv2-certeza-curva svg { width: 46px; height: 16px; display: block; margin: 0 auto; overflow: visible; }
 .cmv2-certeza-curva polyline { fill: none; stroke: var(--pulso-text-muted); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
 .cmv2-certeza-curva[data-plana] polyline { stroke: var(--pulso-danger-fg); }
-.cmv2-certeza-curva[data-plana] small { display: block; font-size: var(--pulso-type-micro-size); letter-spacing: .04em; text-transform: uppercase; color: var(--pulso-danger-fg); }
+.cmv2-certeza-curva[data-plana] small { display: block; font-size: var(--pulso-type-micro-size); color: var(--pulso-danger-fg); }
 
 /* La acción donde aparece el hallazgo. Discreta: sólo asoma en las filas cuya
    brecha es positiva, que son las que piden algo. */

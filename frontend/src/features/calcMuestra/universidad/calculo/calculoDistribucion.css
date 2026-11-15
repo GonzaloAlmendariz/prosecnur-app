@@ -84,8 +84,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .cmv2-dist-owner,

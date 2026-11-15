@@ -144,7 +144,7 @@ export function FacultadRadiografiaCard({
               className="cmv2-radiografia-condicion-bar"
               role="img"
               aria-label={`Condición del curso en ${fac.facultad}: ${cond.segmentos
-                .map((s) => `${s.condicion} ${Math.round(s.share * 100)}%`)
+                .map((s) => `${s.condicion} ${Math.round(s.share * 100)} %`)
                 .join(", ")}`}
             >
               {cond.segmentos.map((s) => (

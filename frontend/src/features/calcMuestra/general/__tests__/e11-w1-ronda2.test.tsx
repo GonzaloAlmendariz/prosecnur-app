@@ -177,7 +177,7 @@ describe("Ajuste de Resultados en Acreditación", () => {
   const docentes = calculado("doc", "Docentes", 390);
 
   it("una muestra de elementos lee la respuesta esperada y el margen, no la cobertura", () => {
-    expect(ajusteDeResultado(docentes, "acreditacion")).toEqual({ texto: "Respuesta esperada 60.0%", nota: "margen ±5.0%" });
+    expect(ajusteDeResultado(docentes, "acreditacion")).toEqual({ texto: "Respuesta esperada 60.0 %", nota: "margen ±5.0 %" });
     expect(ajusteDeResultado(docentes, "marco_disponible").texto).not.toContain("Respuesta");
   });
 
@@ -205,8 +205,8 @@ describe("Ajuste de Resultados en Acreditación", () => {
 
   it("la tabla de Resultados lo pinta así", () => {
     const html = acreditacion("resultados", [docentes]);
-    expect(html).toContain("Respuesta esperada 60.0%<small>margen ±5.0%</small>");
-    expect(html).not.toContain("Cobertura 50.0%");
+    expect(html).toContain("Respuesta esperada 60.0 %<small>margen ±5.0 %</small>");
+    expect(html).not.toContain("Cobertura 50.0 %");
   });
 
   it("la cabecera es una franja de tres cifras y la barra Siguiente, sin fichas por actor (oleada 2, 4.1)", () => {

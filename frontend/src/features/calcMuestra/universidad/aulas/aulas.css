@@ -34,8 +34,6 @@
 .cmv2-solidez-kicker {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold, 600);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-muted);
 }
 
@@ -331,8 +329,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .cmv2-profile-dimension:first-of-type {
@@ -770,8 +766,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .cmv2-aulas-inspector-rol[data-rol="reemplazo"] {
@@ -837,8 +831,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .cmv2-aulas-inspector-dato {
@@ -1586,8 +1578,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .cmv2-aulas-stage-copy strong {
@@ -1736,8 +1726,6 @@
   color: var(--pulso-text-muted);
   font-weight: var(--pulso-weight-semibold);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 .cmv2-margen-tabla tbody th[scope="row"],
 .cmv2-sexo-tabla tbody th[scope="row"],

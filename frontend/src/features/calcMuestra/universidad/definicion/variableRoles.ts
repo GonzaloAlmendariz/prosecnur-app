@@ -38,9 +38,9 @@ export function universityRoleValueType(role: string): UniversityVariableValueTy
 }
 
 export const UNIVERSITY_VALUE_TYPE_LABEL: Record<UniversityVariableValueType, string> = {
-  categorica: "categórica",
-  numerica: "numérica",
-  identificador: "identificador",
+  categorica: "Categórica",
+  numerica: "Numérica",
+  identificador: "Identificador",
 };
 
 /** Columna confirmada (persistida) para un rol; "" si el rol no está confirmado. */

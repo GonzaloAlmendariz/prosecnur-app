@@ -96,8 +96,8 @@ describe("AulasPerfilTab", () => {
       <AulasPerfilTab titulares={titulares} marco={marco} referencia={referencia} />,
     );
     expect(html).toContain("Lo que pasó el año pasado");
-    expect(html).toContain("79%");
-    expect(html).toContain("24%");
+    expect(html).toContain("79 %");
+    expect(html).toContain("24 %");
     // Y sigue siendo el bloque atenuado: el dato es la muestra de este año.
     expect(html).toContain("cmv2-perfil-bloque-tenue");
   });

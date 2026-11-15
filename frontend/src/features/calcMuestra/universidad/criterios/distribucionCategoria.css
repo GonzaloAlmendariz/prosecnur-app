@@ -303,11 +303,8 @@
 }
 .cmv2-dist-cuantiles dt {
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   line-height: 1.25;
   color: var(--pulso-text-muted);
-  letter-spacing: 0.02em;
 }
 .cmv2-dist-cuantiles dd {
   margin: 0;

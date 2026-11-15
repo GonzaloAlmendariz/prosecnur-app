@@ -470,7 +470,7 @@ describe("superficie I18b de criterios", () => {
     // «Cascada secuencial» y «orden publicado por el motor R» describen cómo
     // funciona el sistema; lo que el usuario necesita saber es qué queda después
     // de cada criterio.
-    expect(html).toContain("Qué queda después de cada criterio");
+    expect(html).toContain("Cursos-horario restantes por criterio");
     expect(html).toContain("En el orden en que el motor los aplica");
     expect(html).not.toContain("Cascada viva");
     // ADR 0057 · «gate», «paso operativo», «denominador» son vocabulario del
@@ -487,7 +487,7 @@ describe("superficie I18b de criterios", () => {
     );
     expect(html).toContain("exacta");
     expect(html).toContain("k=12");
-    expect(html).toContain("IC 95% 70.0%–90.0%");
+    expect(html).toContain("IC 95 % 70.0 %–90.0 %");
     // ADR 0057 · `metodo_ic` es valor de contrato —el motor lo compara por
     // nombre— así que no se renombra en R; se traduce al mostrarlo. Antes
     // quedaba «bootstrap_percentil» en la pantalla de un cliente.
@@ -559,7 +559,7 @@ describe("superficie I18b de criterios", () => {
       );
       expect(html, card.cardId).toContain('role="img"');
       expect(html, card.cardId).toContain("Total del marco");
-      expect(html, card.cardId).toContain("Qué queda después de cada criterio");
+      expect(html, card.cardId).toContain("Cursos-horario restantes por criterio");
       expect(html, card.cardId).toContain('data-match-level="exacta"');
       expect(html, card.cardId).toContain(`data-card-id="${card.cardId}"`);
     }

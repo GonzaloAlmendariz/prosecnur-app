@@ -51,7 +51,7 @@ describe("MatrizCascadaCriterios", () => {
   it("la fila cierra con lo que queda y su supervivencia", () => {
     const html = render();
     // Gastronomía: 8 de 45 → 18%.
-    expect(html).toContain("<b>8</b><span>18%</span>");
+    expect(html).toContain("<b>8</b><span>18 %</span>");
   });
 
   it("la última fila suma y es la respuesta", () => {

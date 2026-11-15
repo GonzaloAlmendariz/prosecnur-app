@@ -149,7 +149,7 @@ export function MinElegiblesCard({
           <div className="cmv2-crit-sug" role="note">
             <Lightbulb size={14} aria-hidden="true" />
             <p className="cmv2-crit-sug-copy">
-              Con asistencia del {tasaPct}%, un mínimo de {fmtInt(umbral)} encuentra ~{fmtInt(presentesGeneral ?? 0)}{" "}
+              Con asistencia del {tasaPct} %, un mínimo de {fmtInt(umbral)} encuentra ~{fmtInt(presentesGeneral ?? 0)}{" "}
               elegibles presentes el día de la aplicación; para encontrar {fmtInt(umbral)} sugerimos exigir{" "}
               <strong>{fmtInt(sugeridoGeneral)}</strong> matriculados elegibles. La sugerencia no se aplica sola:
               decide por facultad o usa el general.

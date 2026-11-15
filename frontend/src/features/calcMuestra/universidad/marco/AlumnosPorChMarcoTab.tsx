@@ -29,7 +29,7 @@ import "./alumnosPorCh.css";
 import { Panel } from "../../../../components/Panel";
 
 function metric(value: number | null): string {
-  return value === null ? "—" : fmtDec(value, 1);
+  return value === null ? "sin dato" : fmtDec(value, 1);
 }
 
 export function AlumnosPorChMarcoTab({

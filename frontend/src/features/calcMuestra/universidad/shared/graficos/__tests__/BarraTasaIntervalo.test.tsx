@@ -30,7 +30,7 @@ describe("BarraTasa · cantidad conocida por intervalo", () => {
 
     expect(html).toContain('data-intervalo="true"');
     // La cifra es el rango, no el techo suelto.
-    expect(html).toContain("62%–87%");
+    expect(html).toContain("62 %–87 %");
     // Y el tramo sólido llega a la cota inferior, no al valor.
     expect(html).toContain("cmv2-graf-tasa-cierto");
     expect(html).toMatch(/cmv2-graf-tasa-cierto[^>]*width:\s*62%/);
@@ -41,7 +41,7 @@ describe("BarraTasa · cantidad conocida por intervalo", () => {
     const html = pintar();
     expect(html).not.toContain("data-intervalo");
     expect(html).not.toContain("cmv2-graf-tasa-cierto");
-    expect(html).toContain("87%");
+    expect(html).toContain("87 %");
   });
 
   it("una cota nula no convierte la barra en intervalo", () => {

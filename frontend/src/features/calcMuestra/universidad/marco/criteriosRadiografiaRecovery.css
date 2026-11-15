@@ -31,8 +31,6 @@
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .cmv2-crc-recovery h3,

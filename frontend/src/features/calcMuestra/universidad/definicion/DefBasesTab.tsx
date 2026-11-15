@@ -47,6 +47,7 @@ import { useValorSwap } from "../ui/useValorSwap";
 import { SolicitudDtiButton } from "./SolicitudDtiButton";
 import { ReferenciaAsistenciaCard } from "./ReferenciaAsistenciaCard";
 import { useHistoricoStore } from "../historico/historicoStore";
+import { fuenteDeclarada } from "../shared/efectividadFuente";
 import "./definicion.css";
 import "./fuentesFilas.css";
 import { Panel } from "../../../../components/Panel";
@@ -506,6 +507,11 @@ export function DefBasesTab({
   const [construyendo, setConstruyendo] = useState(false);
   // Misma fuente que la pestaña Histórico: los estudios que ella lista.
   const estudiosEnHistorico = useHistoricoStore((s) => s.historico?.estudios.length ?? 0);
+  // Con una tasa única declarada (`tau_global`), es esa la que rige sin
+  // histórico, no la calibración medida en otro estudio
+  // (.cm_efectividad_calibracion, calc_muestra_aulas_efectividad.R).
+  const declarada = fuenteDeclarada(workspace.aulas_config?.efectividad);
+  const tasaDeclarada = declarada.tipo === "tau_global" ? declarada.tau : null;
   const frame = aulasState?.frame ?? null;
   const inputRows = frameAuditNumber(frame, "input_rows");
   const populationN = frameAuditNumber(frame, "population_n");
@@ -755,7 +761,9 @@ export function DefBasesTab({
             </dl>
             {!referenceBinding.file_id && estudiosEnHistorico === 0 ? (
               <p className="cmv2-fuente-fila-nota">
-                Sin este archivo, el cálculo usa una tasa medida en otro estudio y Histórico queda vacío.
+                {tasaDeclarada != null
+                  ? `Sin este archivo, el cálculo usa la tasa única que declaró el estudio (${Math.round(tasaDeclarada * 100)} %) y Histórico queda vacío.`
+                  : "Sin este archivo, el cálculo usa una tasa medida en otro estudio y Histórico queda vacío."}
               </p>
             ) : null}
             <BaseUploadCard

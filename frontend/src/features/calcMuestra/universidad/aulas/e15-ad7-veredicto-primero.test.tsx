@@ -34,19 +34,19 @@ describe("AD7 · veredicto de la rerandomización", () => {
   it("dice si la muestra vigente pasó el criterio", () => {
     const v = veredictoRerandomizacion(corrida({}), { activa: true, hayCriterio: true });
     expect(v.tono).toBe("success");
-    expect(v.titulo).toContain("pasó el criterio en el sorteo 2");
-    expect(v.titulo).toContain("3 de 7 sorteos");
+    expect(v.titulo).toContain("pasó el criterio en el intento 2");
+    expect(v.titulo).toContain("3 de 7 intentos");
   });
 
   it("el agotamiento es el veredicto, en warn", () => {
     const v = veredictoRerandomizacion(corrida({ agotado: true, aceptados: 0 }), { activa: true, hayCriterio: true });
     expect(v.tono).toBe("warn");
-    expect(v.titulo).toContain("Ninguno de los 7 sorteos");
+    expect(v.titulo).toContain("Ninguno de los 7 intentos");
   });
 
   it("encendida sin corrida aplicada pide volver a sortear", () => {
-    expect(veredictoRerandomizacion(null, { activa: true, hayCriterio: true }).titulo).toContain("vuelve a sortear");
-    expect(veredictoRerandomizacion(null, { activa: false, hayCriterio: true }).titulo).toContain("primer sorteo");
+    expect(veredictoRerandomizacion(null, { activa: true, hayCriterio: true }).titulo).toContain("vuelve a seleccionar");
+    expect(veredictoRerandomizacion(null, { activa: false, hayCriterio: true }).titulo).toContain("primer intento");
   });
 });
 
@@ -56,7 +56,7 @@ describe("AD7 · veredicto primero, explicación plegada después", () => {
     const html = renderToStaticMarkup(<AulasRerandomizacionTab config={config} selection={selection} />);
     const iVeredicto = html.indexOf("Qué pasó en la última corrida");
     const iCriterio = html.indexOf("El criterio");
-    const iExplica = html.indexOf("Sortear una vez, o sortear hasta que sirva");
+    const iExplica = html.indexOf("Seleccionar una vez, o repetir hasta que sirva");
     expect(iVeredicto).toBeGreaterThanOrEqual(0);
     expect(iVeredicto).toBeLessThan(iCriterio);
     expect(iCriterio).toBeLessThan(iExplica);

@@ -4,21 +4,16 @@ import type { CalcMuestraHistorico } from "../../../../api/calcMuestraHistorico"
 import { anioDeReferencia, estudioDeReferencia } from "../historico/historicoModel";
 import "./referenciaAsistenciaTau.css";
 import { fraseTasaVigente } from "./fraseTasaVigente";
+import { fmtPct } from "../../sharedCore";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 
-const PERCENT = new Intl.NumberFormat("en-US", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 function fmtRate(value: number | null): string {
-  return value == null ? "—" : PERCENT.format(value);
+  return value == null ? "—" : fmtPct(value);
 }
 
 function fmtInterval(low: number | null, high: number | null): string {
-  if (low == null || high == null) return "IC 95% —";
-  return `IC 95% ${fmtRate(low)}–${fmtRate(high)}`;
+  if (low == null || high == null) return "IC 95 % —";
+  return `IC 95 % ${fmtRate(low)}–${fmtRate(high)}`;
 }
 
 export function ReferenciaAsistenciaTau({

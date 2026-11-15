@@ -66,27 +66,27 @@ describe("resumenTasaEfectividad", () => {
       [{ tau: 0.4346 }, { tau: 0.5679 }, { tau: 0.7385 }],
       0.53,
     );
-    expect(r.valor).toBe("43%–74%");
+    expect(r.valor).toBe("43 %–74 %");
     expect(r.nota).toContain("cada facultad");
-    expect(r.nota).toContain("53%");
+    expect(r.nota).toContain("53 %");
   });
 
   it("si todas coinciden, el chip vuelve a ser exacto tal cual", () => {
     const r = resumenTasaEfectividad([{ tau: 0.53 }, { tau: 0.53 }], 0.53);
-    expect(r.valor).toBe("53%");
+    expect(r.valor).toBe("53 %");
     expect(r.nota).toContain("valor de referencia heredado");
   });
 
   it("sin reparto todavía, o con uno solo, se anuncia la global", () => {
-    expect(resumenTasaEfectividad(null, 0.53).valor).toBe("53%");
-    expect(resumenTasaEfectividad([], 0.7).valor).toBe("70%");
-    expect(resumenTasaEfectividad([{ tau: 0.61 }], 0.53).valor).toBe("53%");
+    expect(resumenTasaEfectividad(null, 0.53).valor).toBe("53 %");
+    expect(resumenTasaEfectividad([], 0.7).valor).toBe("70 %");
+    expect(resumenTasaEfectividad([{ tau: 0.61 }], 0.53).valor).toBe("53 %");
   });
 
   it("una diferencia que se redondea a lo mismo no se anuncia como rango", () => {
     // 0,529 y 0,531 son ambos «53%»: «53%–53%» sería ruido, no información.
     const r = resumenTasaEfectividad([{ tau: 0.529 }, { tau: 0.531 }], 0.53);
-    expect(r.valor).toBe("53%");
+    expect(r.valor).toBe("53 %");
   });
 
   it("ignora taus imposibles en vez de arrastrarlos al rango", () => {
@@ -94,6 +94,6 @@ describe("resumenTasaEfectividad", () => {
       [{ tau: 0.4 }, { tau: 0 }, { tau: -1 }, { tau: "x" }, { tau: null }, { tau: 0.8 }],
       0.53,
     );
-    expect(r.valor).toBe("40%–80%");
+    expect(r.valor).toBe("40 %–80 %");
   });
 });

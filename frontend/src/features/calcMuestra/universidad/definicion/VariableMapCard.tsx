@@ -335,10 +335,10 @@ export function VariableMapCard({
                 data-qa-geometry-group={`calc-variable-rango-${base.role}`}
                 data-qa-geometry-contract="equal"
               >
-                <span data-qa-geometry-member><small>valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
-                <span data-qa-geometry-member><small>mín</small><b>{fmtInt(resumenNumerico.min)}</b></span>
-                <span data-qa-geometry-member><small>máx</small><b>{fmtInt(resumenNumerico.max)}</b></span>
-                <span data-qa-geometry-member><small>media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
+                <span data-qa-geometry-member><small>Valores</small><b>{fmtInt(resumenNumerico.count)}</b></span>
+                <span data-qa-geometry-member><small>Mín.</small><b>{fmtInt(resumenNumerico.min)}</b></span>
+                <span data-qa-geometry-member><small>Máx.</small><b>{fmtInt(resumenNumerico.max)}</b></span>
+                <span data-qa-geometry-member><small>Media</small><b>{fmtMean(resumenNumerico.mean)}</b></span>
               </div>
               {cifras.fueraDeRango ? <p className="cmv2-defi-var-aviso" role="note">{cifras.fueraDeRango}</p> : null}
             </>

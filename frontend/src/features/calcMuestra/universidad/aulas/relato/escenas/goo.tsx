@@ -236,7 +236,7 @@ export function BolaGoo({
     bola.etiqueta,
     bola.facultad,
     bola.elegibles != null ? `${fmtInt(bola.elegibles)} elegibles` : "elegibles no publicados",
-    bola.certeza ? "certeza, sin sorteo" : bola.pi != null ? `π ${fmtPct(bola.pi)}` : "",
+    bola.certeza ? "certeza, sin selección aleatoria" : bola.pi != null ? `π ${fmtPct(bola.pi)}` : "",
     anillo != null && anillo > 0 ? `${fmtInt(anillo)} ya cubiertos` : "",
     etiquetaExtra ?? "",
   ]
@@ -277,7 +277,7 @@ export function BolaGoo({
       {bola.seleccionada ? (
         <text className="cmv2-relato-goo-rotulo" y={r + 2.6}>
           {bola.code}
-          {bola.certeza ? ", sin sorteo" : bola.pi != null ? `, π ${fmtPct(bola.pi)}` : ""}
+          {bola.certeza ? ", sin selección aleatoria" : bola.pi != null ? `, π ${fmtPct(bola.pi)}` : ""}
         </text>
       ) : (
         /* Bola viva (c): hover/focus revela el marcador y su cifra AL INSTANTE
@@ -307,7 +307,7 @@ export function MasaGoo({ masa }: { masa: RelatoMasaBombo[] }) {
           {item.sorteadas > 0 ? (
             <>
               {", "}
-              <strong>{fmtInt(item.sorteadas)} sorteadas</strong>
+              <strong>{fmtInt(item.sorteadas)} seleccionadas</strong>
             </>
           ) : (
             ""

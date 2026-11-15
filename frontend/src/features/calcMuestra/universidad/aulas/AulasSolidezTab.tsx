@@ -134,7 +134,7 @@ export function AulasSolidezTab({
       </div>
 
       <div className="cmv2-solidez-acto" data-acto="4">
-        <span className="cmv2-solidez-kicker">Paso 4. Cómo se sorteó: la mecánica y el aporte de cada titular</span>
+        <span className="cmv2-solidez-kicker">Paso 4. Cómo se hizo la selección: la mecánica y el aporte de cada titular</span>
         {/* El visual lee tokens del DOM al montar: solo existe con selección real. */}
         {selection ? (
           <SeleccionAulasVisual
