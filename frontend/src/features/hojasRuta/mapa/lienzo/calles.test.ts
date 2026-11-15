@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { agruparVias, cajaDentroDelDistrito, CUERPO_MINIMO, encadenarLineas, fraccionesDentro, recortarAlDistrito, anchoVia, derecho, ESCALA_JIRONES, longitudLegible, nombreVia, rangoVisible, sePisan, tramosRectos, ubicarRotulosCalles, type CandidatoCalle, type Punto } from "./calles";
 
@@ -252,5 +254,36 @@ describe("rótulos de calles a lo largo de la vía, sin choques (Z3)", () => {
     const ocupada = recta("OCUPADA", 3, 100, [100, 300], [600, 300]);
     const r = ubicarRotulosCalles([arriba, ocupada], medir, { ...opciones, reservaArriba: 50, ocupadas: [{ x: 300, y: 290, w: 100, h: 20 }] });
     expect(r).toEqual([]);
+  });
+});
+
+describe("28 de Julio en Miraflores a 1366 x 768, con la geometría medida (Z15 a)", () => {
+  // Candidatos y anchos medidos en Chrome sobre la vista de distrito de Miraflores (150122) a 1366 x 768, recortados al
+  // entorno del cruce: el tramo recto de 28 de Julio (146 px) cruza a José Larco y al Paseo de la República, y con el
+  // aire entre nombres de siempre no cabían los tres.
+  const medido = JSON.parse(readFileSync(fileURLToPath(new URL("./calles.miraflores1366.fixture.json", import.meta.url)), "utf8")) as {
+    o: { ancho: number; alto: number; reservaArriba: number; reservaAbajo: number };
+    anchos: Record<string, number>;
+    cand: CandidatoCalle[];
+  };
+  const rotulos = ubicarRotulosCalles(medido.cand, (texto, rango) => medido.anchos[`${rango}|${texto}`], medido.o);
+  const piezas = (r: (typeof rotulos)[number]) => r.curva?.piezas ?? [r];
+
+  it("rotula Av. 28 de Julio, Av. José Larco y Av. Paseo de la República", () => {
+    const textos = rotulos.map((r) => r.texto);
+    expect(textos).toEqual(expect.arrayContaining(["Av. 28 de Julio", "Av. José Larco", "Av. Paseo de la Republica"]));
+  });
+
+  it("ningún par de nombres se pisa y los del cruce quedan con aire entre sí", () => {
+    for (let i = 0; i < rotulos.length; i++) {
+      for (let j = i + 1; j < rotulos.length; j++) {
+        // Con 3 px por caja (6 px entre las dos) el par no se toca.
+        expect(piezas(rotulos[i]).some((a) => piezas(rotulos[j]).some((b) => sePisan(a, b, 3)))).toBe(false);
+      }
+    }
+  });
+
+  it("ningún nombre baja del cuerpo mínimo", () => {
+    for (const r of rotulos) expect(r.cuerpo).toBeGreaterThanOrEqual(CUERPO_MINIMO);
   });
 });

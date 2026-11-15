@@ -280,6 +280,15 @@ export const CUERPO_MINIMO = CUERPOS[CUERPOS.length - 1];
 /** Aire a cada lado del nombre dentro del tramo, en píxeles. */
 const AIRE_PX = 7;
 
+/**
+ * Aire mínimo entre los nombres de dos calles distintas, en píxeles. Cuando un nombre sólo entra corriendo a los que
+ * lo tapan en un cruce (28 de Julio entre José Larco y el Paseo de la República, en Miraflores a 1366), los nombres
+ * de ese cruce quedan a 6 px en vez de 10 (el aire se suma a cada caja): siguen sin tocarse, y sin ese rescate una
+ * de las tres avenidas se quedaba sin nombre.
+ */
+const AIRE_ENTRE_NOMBRES = 5;
+const AIRE_EN_CRUCE = 3;
+
 type Tramo = { x: number; y: number; angulo: number; largo: number };
 
 /** Cuánto puede doblar una vía (radianes) sin dejar de contar como tramo recto para un rótulo. */
@@ -529,6 +538,18 @@ export function piezasDeTrazo(trazo: readonly Punto[], w: number, h: number): Re
   return out;
 }
 
+/**
+ * Puntos a lo largo de un tramo donde probar un nombre corrido, del centro hacia afuera, a `paso` píxeles y, al final,
+ * en los dos extremos exactos que deja la holgura (sin ellos el último punto quedaba hasta un paso antes del borde).
+ */
+export function desplazamientos(holgura: number, paso: number, conCentro: boolean): number[] {
+  const out: number[] = conCentro ? [0] : [];
+  if (holgura <= 0) return out;
+  for (let k = 1; k * paso <= holgura; k++) out.push(k * paso, -k * paso);
+  if (holgura - Math.floor(holgura / paso) * paso > 0.5) out.push(holgura, -holgura);
+  return out;
+}
+
 /** Dos rótulos rectos se cruzan (no corren paralelos) si sus ángulos difieren en más de 20 grados. */
 const seCruzan = (a: number, b: number) => {
   const d = Math.abs(derecho(a) - derecho(b)) % Math.PI;
@@ -587,51 +608,85 @@ export function ubicarRotulosCalles(candidatos: readonly CandidatoCalle[], medir
     return r.x - medioX >= 4 && r.x + medioX <= o.ancho - 4 && r.y - medioY >= arriba && r.y + medioY <= abajo;
   };
   const piezas = (r: RotuloCalle): readonly Rect[] => r.curva?.piezas ?? [r];
-  const pisadasDe = (r: RotuloCalle) => {
+  /** El aire entre nombres de calles distintas; en el rescate de un cruce baja a `AIRE_EN_CRUCE` (sin pisarse). */
+  const pisadasDe = (r: RotuloCalle, aire = AIRE_ENTRE_NOMBRES) => {
     const propias = piezas(r);
-    return puestos.filter((p) => propias.some((a) => piezas(p).some((b) => sePisan(b, a, p.clave === r.clave ? 2 : 5))));
+    return puestos.filter((p) => propias.some((a) => piezas(p).some((b) => sePisan(b, a, p.clave === r.clave ? 2 : aire))));
   };
   /**
-   * Z15 a: el nombre `r` choca sólo con `b`, del mismo rango, que lo cruza. Si `b` puede correrse por su propio tramo a un punto donde
-   * no pise nada (tampoco a `r`), se corre y `r` queda en el cruce. Devuelve si lo logró; si no, todo queda como estaba.
+   * Z15 a: el nombre `r` choca con uno o dos nombres ya puestos que se pueden correr: de otra vía, de rango menor o
+   * igual, rectos (con su tramo anotado). Si al quitarlos `r` cabe, cada uno se corre por su propio tramo, de a uno, a
+   * un punto donde no pise nada (tampoco a `r` ni al otro ya corrido). Devuelve si lo logró; si no, todo queda como
+   * estaba. Con dos (28 de Julio en Miraflores, entre José Larco y el Paseo de la República) el tramo de `r` es corto y
+   * no tiene otro punto libre: correr a los vecinos es la única forma de nombrarla.
    */
-  const correrAlQueEstorba = (r: RotuloCalle, previos: readonly RotuloCalle[]): boolean => {
-    const [b, ...otros] = pisadasDe(r);
-    const info = b ? tramoDe.get(b) : undefined;
-    // En el mismo punto gana la de mayor rango: sólo se corre a una del mismo rango.
-    if (!b || otros.length || !info || b.rango !== r.rango) return false;
-    const i = puestos.indexOf(b);
-    puestos.splice(i, 1);
-    if (cabe(r, previos) === "si") {
-      puestos.push(r);
-      const deB = puestos.filter((p) => p.clave === b.clave);
-      for (let k = 1; k * info.paso <= info.holgura; k++) {
-        for (const d of [k * info.paso, -k * info.paso]) {
-          const b2: RotuloCalle = { ...b, x: info.t.x + Math.cos(info.t.angulo) * d, y: info.t.y + Math.sin(info.t.angulo) * d };
-          if (cabe(b2, deB) !== "si") continue;
-          puestos.pop();
-          puestos.splice(i, 0, b2);
-          tramoDe.delete(b);
-          tramoDe.set(b2, info);
-          return true;
-        }
+  const correrLosQueEstorban = (r: RotuloCalle, previos: readonly RotuloCalle[]): boolean => {
+    const estorban = pisadasDe(r);
+    const movibles = estorban.every((b) => b.clave !== r.clave && b.rango <= r.rango && tramoDe.has(b));
+    if (!estorban.length || estorban.length > 2 || !movibles) return false;
+    const lugares = estorban.map((b) => puestos.indexOf(b));
+    const reponer = () => {
+      for (const b of estorban) {
+        const k = puestos.indexOf(b);
+        if (k >= 0) puestos.splice(k, 1);
       }
-      puestos.pop();
+      lugares.map((k, n) => [k, n] as const).sort((x, y) => x[0] - y[0]).forEach(([k, n]) => puestos.splice(k, 0, estorban[n]));
+    };
+    for (const b of estorban) puestos.splice(puestos.indexOf(b), 1);
+    if (cabe(r, previos, AIRE_EN_CRUCE) !== "si") {
+      reponer();
+      return false;
     }
-    puestos.splice(i, 0, b);
-    return false;
+    puestos.push(r);
+    const corridos: [RotuloCalle, RotuloCalle][] = [];
+    for (const b of estorban) {
+      const info = tramoDe.get(b)!;
+      const deB = puestos.filter((p) => p.clave === b.clave);
+      let puesto: RotuloCalle | null = null;
+      // Primero con su cuerpo; si no hay punto libre y es avenida o vía expresa, achicado hasta el mínimo, que deja
+      // más holgura en el mismo tramo (José Larco sube lo justo para dejar pasar a 28 de Julio).
+      for (const cuerpo of b.rango >= 2 ? CUERPOS.filter((x) => x <= b.cuerpo) : [b.cuerpo]) {
+        const w = (b.w * cuerpo) / b.cuerpo, h = ALTO_ROTULO[b.rango] * cuerpo;
+        const holgura = (info.t.largo - w - 2 * AIRE_PX) / 2;
+        for (const d of desplazamientos(holgura, info.paso, cuerpo < b.cuerpo)) {
+          const b2: RotuloCalle = { ...b, w, h, cuerpo, x: info.t.x + Math.cos(info.t.angulo) * d, y: info.t.y + Math.sin(info.t.angulo) * d };
+          if (cabe(b2, deB, AIRE_EN_CRUCE) !== "si") continue;
+          puesto = b2;
+          break;
+        }
+        if (puesto) break;
+      }
+      if (!puesto) {
+        for (const [, b2] of corridos) puestos.splice(puestos.indexOf(b2), 1);
+        puestos.splice(puestos.indexOf(r), 1);
+        reponer();
+        return false;
+      }
+      puestos.push(puesto);
+      corridos.push([b, puesto]);
+    }
+    // Cada corrido vuelve al lugar de su original en el orden de pintado; `r` lo pone quien llama.
+    for (const [, b2] of corridos) puestos.splice(puestos.indexOf(b2), 1);
+    puestos.splice(puestos.indexOf(r), 1);
+    lugares.map((k, n) => [k, n] as const).sort((x, y) => x[0] - y[0]).forEach(([k, n]) => {
+      const [b, b2] = corridos[n];
+      puestos.splice(k, 0, b2);
+      tramoDe.set(b2, tramoDe.get(b)!);
+      tramoDe.delete(b);
+    });
+    return true;
   };
   /**
    * Si el rótulo cabe y, si no, por qué: fuera del recuadro, cerca de su otro nombre, sobre una caja ocupada, sobre el
    * nombre de una vía que la cruza y que no tiene menor rango ("cruce") o sobre otra calle.
    */
-  const cabe = (r: RotuloCalle, previos: readonly RotuloCalle[]): "si" | "fuera" | "cerca" | "ocupada" | "cruce" | "calle" => {
+  const cabe = (r: RotuloCalle, previos: readonly RotuloCalle[], aire = AIRE_ENTRE_NOMBRES): "si" | "fuera" | "cerca" | "ocupada" | "cruce" | "calle" => {
     const propias = piezas(r);
     if (!propias.every((x) => dentro(x, 0))) return "fuera";
     // La segunda vez, lejos de la primera: si no, se lee como dos calles.
     if (previos.some((p) => Math.hypot(p.x - r.x, p.y - r.y) < Math.max(220, r.w * 3))) return "cerca";
     if (propias.some((a) => ocupadas.some((x) => sePisan(x, a, 3)))) return "ocupada";
-    const pisadas = pisadasDe(r);
+    const pisadas = pisadasDe(r, aire);
     if (!pisadas.length) return "si";
     return pisadas.every((p) => p.clave !== r.clave && p.rango >= r.rango && seCruzan(p.angulo, r.angulo)) ? "cruce" : "calle";
   };
@@ -642,9 +697,9 @@ export function ubicarRotulosCalles(candidatos: readonly CandidatoCalle[], medir
     const base = medir(c.texto, c.rango);
     const previos: RotuloCalle[] = [];
     const ajena = !esPropia(c);
-    const poner = (r: RotuloCalle) => {
+    const poner = (r: RotuloCalle, aire = AIRE_ENTRE_NOMBRES) => {
       if (previos.length >= 2 || puestos.length >= maximo) return "lleno";
-      const veredicto = cabe(r, previos);
+      const veredicto = cabe(r, previos, aire);
       if (veredicto !== "si") return veredicto;
       const puesto: RotuloCalle = ajena ? { ...r, ajena: true } : r;
       puestos.push(puesto);
@@ -673,17 +728,20 @@ export function ubicarRotulosCalles(candidatos: readonly CandidatoCalle[], medir
         if (enCentro === "si") anotar();
         if (enCentro !== "cruce") continue;
         let corrido = false;
-        for (let k = 1; k * paso <= holgura && !corrido; k++) {
-          for (const d of [k * paso, -k * paso]) {
-            if (poner(rotulo(d)) === "si") {
-              anotar();
-              corrido = true;
-              break;
-            }
-          }
+        for (const d of desplazamientos(holgura, paso, false)) {
+          if (poner(rotulo(d)) !== "si") continue;
+          anotar();
+          corrido = true;
+          break;
         }
-        // Si su tramo no deja un punto libre, el que estorba en el cruce se corre por el suyo, si puede.
-        if (!corrido && previos.length < 2 && puestos.length < maximo && correrAlQueEstorba(rotulo(0), previos) && poner(rotulo(0)) === "si") anotar();
+        // Si su tramo no deja un punto libre, los que estorban se corren por el suyo, si pueden: primero en el centro
+        // y después a lo largo del propio tramo (así esquiva al de mayor rango, que no se mueve, y sólo corre a los demás).
+        for (const d of corrido ? [] : desplazamientos(holgura, paso, true)) {
+          if (previos.length >= 2 || puestos.length >= maximo) break;
+          if (!correrLosQueEstorban(rotulo(d), previos) || poner(rotulo(d), AIRE_EN_CRUCE) !== "si") continue;
+          anotar();
+          break;
+        }
       }
       // Si ningún tramo recto tiene el largo del nombre, siguiendo la curva: así se nombra una avenida larga que
       // serpentea. Un tramo recto que existe pero choca no pasa el nombre a la curva vecina (se correría de lugar).
