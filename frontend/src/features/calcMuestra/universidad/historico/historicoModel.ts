@@ -16,7 +16,7 @@ import type {
 } from "../../../../api/calcMuestraHistorico";
 import type { CalcMuestraReferenciaAsistencia } from "../../../../api/calcMuestra";
 import { enumerar } from "../../../../lib/enumerar";
-import { formatoConteoDe, SIN_CIFRA } from "../../../../lib/formatoNumero";
+import { formatoConteo, formatoConteoDe, SIN_CIFRA } from "../../../../lib/formatoNumero";
 
 export const ROTULO_MODO: Record<CalcMuestraHistoricoModo, string> = {
   referencia: "La del estudio de referencia",
@@ -150,6 +150,7 @@ const MOTIVO_SIN_AJUSTE: Record<string, (kMin: number, k: number) => string> = {
   sin_aulas: () => "1, sin aulas",
   sin_estudios: () => "1, sin estudios",
   denominador_distinto: () => "1, otro denominador",
+  denominador_desconocido: () => "1, sin denominador declarado",
 };
 
 /** El marco declara la tasa a mano: el motor lo dice con `declarado` o, desde la ronda 4, con `motivo = "declarado"`. */
@@ -234,6 +235,7 @@ const TIPOS_VISIBLES = new Set([
   "k_insuficiente",
   "multiplicador_fuera_de_rango",
   "denominador_distinto",
+  "denominador_desconocido",
   "estudio_sin_aulas_utilizables",
   "cadenas_sin_numero",
   "aulas_sin_facultad",
@@ -485,4 +487,94 @@ export function textoEquivalenciaBloqueada(
   const donde = nombres.length ? ` en ${enumerar(nombres)}` : " en una facultad";
   const varias = nombres.length > 1;
   return `No se guardó: el cálculo usa este estudio${donde} y la equivalencia ${varias ? "las dejaría" : "la dejaría"} sin aulas. Elige otro estudio para ${varias ? "esas facultades" : "esa facultad"} en "Elegir por facultad" y vuelve a intentarlo.`;
+}
+
+// --- Meta del estudio (motor 4e4a7fdfc) ----------------------------------------
+
+const SIN_META = "Sin meta declarada";
+const SIN_LOGRADO = "Sin conteo de encuestas efectivas";
+
+/** Diferencia con signo: "+120", "−45" (signo menos tipográfico), "0". */
+function conSigno(v: number): string {
+  const n = Math.round(v);
+  if (n === 0) return "0";
+  return `${n > 0 ? "+" : "−"}${formatoConteo(Math.abs(n))}`;
+}
+
+export type CifraDeLectura = { id: string; rotulo: string; valor: string; nota?: string; sinDato: boolean };
+
+/**
+ * Las cuatro cifras de la lectura de un estudio con los rótulos decididos.
+ * Lo que falta dice su causa ("Sin meta declarada"), nunca 0 ni "0 %".
+ */
+export function cifrasDeLectura(e: CalcMuestraHistoricoEstudio): CifraDeLectura[] {
+  const l = e.lectura;
+  const deCuotas = l.meta_origen === "cuotas" || l.meta_origen === "cuotas_parcial";
+  const causa = l.meta == null ? SIN_META : SIN_LOGRADO;
+  return [
+    {
+      id: "meta",
+      rotulo: deCuotas ? "Meta del estudio (suma de cuotas por facultad)" : "Meta del estudio",
+      valor: l.meta == null ? SIN_META : formatoConteo(l.meta),
+      nota: l.meta_origen === "cuotas_parcial" ? "Excluye las facultades sin cuota." : undefined,
+      sinDato: l.meta == null,
+    },
+    {
+      id: "logrado",
+      rotulo: "Encuestas efectivas logradas",
+      valor: l.logrado == null ? SIN_LOGRADO : formatoConteo(l.logrado),
+      sinDato: l.logrado == null,
+    },
+    {
+      id: "diferencia",
+      rotulo: "Diferencia con la meta",
+      valor: l.diferencia_meta == null ? causa : conSigno(l.diferencia_meta),
+      sinDato: l.diferencia_meta == null,
+    },
+    {
+      id: "cumplimiento",
+      rotulo: "Cumplimiento de la meta",
+      valor: l.cumplimiento == null || l.logrado == null ? causa : `${formatoConteo(l.logrado)} (${pct(l.cumplimiento)})`,
+      sinDato: l.cumplimiento == null || l.logrado == null,
+    },
+  ];
+}
+
+/** Aviso cuando hay aulas aplicadas sin conteo de asistentes; `null` si no hay o no se sabe. */
+export function avisoAulasSinObservar(e: CalcMuestraHistoricoEstudio): string | null {
+  const n = e.lectura.aulas_sin_observar;
+  if (n == null || n <= 0) return null;
+  return n === 1
+    ? "1 aula aplicada sin conteo de asistentes no entra en lo logrado."
+    : `${formatoConteo(n)} aulas aplicadas sin conteo de asistentes no entran en lo logrado.`;
+}
+
+const MOTIVO_SIN_META: Record<string, string> = {
+  sin_cuota: "Sin cuota en el libro",
+  dividida: "Facultad dividida entre dos del marco",
+  parcial: "Solo parte de sus facultades de origen tiene cuota",
+};
+
+/**
+ * Meta de cada facultad en un estudio (`meta` y `meta_logradas` de su celda).
+ * Va en la lectura del estudio, no junto al rendimiento: cuentan aulas
+ * distintas. `[]` si el estudio no trae ninguna meta por facultad.
+ */
+export function metaPorFacultad(
+  h: CalcMuestraHistorico | null | undefined,
+  estudioId: string,
+): Array<{ facultad: string; meta: string; logradas: string }> {
+  const filas = (h?.efectividad_por_facultad?.facultades ?? []).map((f) => ({
+    facultad: f.facultad,
+    celda: f.por_estudio.find((c) => c.estudio_id === estudioId) ?? null,
+  }));
+  if (!filas.some((f) => f.celda?.meta != null)) return [];
+  return filas.map(({ facultad, celda }) => {
+    const motivo = celda?.meta_motivo ? MOTIVO_SIN_META[celda.meta_motivo] ?? celda.meta_motivo : "Sin cuota en el libro";
+    return {
+      facultad,
+      meta: celda?.meta != null ? formatoConteo(celda.meta) : motivo,
+      logradas: celda?.meta_logradas != null ? formatoConteo(celda.meta_logradas) : motivo,
+    };
+  });
 }

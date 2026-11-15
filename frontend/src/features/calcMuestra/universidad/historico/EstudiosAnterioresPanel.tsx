@@ -85,14 +85,14 @@ export function EstudiosAnterioresPanel({
   ];
 
   const avisoEstudio = avisoQuitar ? historico.estudios.find((e) => e.id === avisoQuitar.estudioId) ?? null : null;
-  // Anchos que caben en 1024 (unos 840 px útiles): las acciones van como
-  // botones de ícono con nombre y title, y efectivas y elegibles en una sola
-  // columna. Así "Acciones" no queda fuera de vista (C4).
+  // Anchos que caben en 1024 (840 px útiles): las acciones van como botones de
+  // ícono con nombre y title, y efectivas y elegibles quedan en el title del
+  // rendimiento para dar lugar a la Meta. Así "Acciones" no queda fuera (C4).
   const columnas: PulsoTableColumna<CalcMuestraHistoricoEstudio>[] = [
     {
       id: "estudio",
       encabezado: "Estudio",
-      ancho: 210,
+      ancho: 200,
       celda: (e) => {
         const archivo = archivoDeEstudio(e);
         return (
@@ -104,18 +104,24 @@ export function EstudiosAnterioresPanel({
       },
       valor: (e) => [e.nombre, archivoDeEstudio(e)].filter(Boolean).join(", "),
     },
-    { id: "anio", encabezado: "Año", ancho: 60, tipo: "cifra", celda: (e) => e.anio ?? SIN_CIFRA, valor: (e) => e.anio },
-    { id: "aulas", encabezado: "Aulas aplicadas", ancho: 104, tipo: "cifra", celda: (e) => fmtInt(e.aulas_aplicadas), valor: (e) => e.aulas_aplicadas },
-    // Columna Meta: oculta hasta que el motor cierre su contrato (ronda 7). El
-    // normalizador ya lee `lectura.meta`; al conectarla, revisar el ancho en 1024.
+    { id: "anio", encabezado: "Año", ancho: 56, tipo: "cifra", celda: (e) => e.anio ?? SIN_CIFRA, valor: (e) => e.anio },
+    { id: "aulas", encabezado: "Aulas aplicadas", ancho: 100, tipo: "cifra", celda: (e) => fmtInt(e.aulas_aplicadas), valor: (e) => e.aulas_aplicadas },
     {
-      id: "efectivas",
-      encabezado: "Efectivas de elegibles",
-      ancho: 150,
+      id: "meta",
+      encabezado: "Meta",
+      ancho: 140,
       tipo: "cifra",
-      celda: (e) => `${fmtInt(Math.round(e.total_estudio.efectivas))} de ${fmtInt(Math.round(e.total_estudio.elegibles))}`,
+      celda: (e) =>
+        e.lectura.meta == null ? <span className="cmv2-histv-sin-dato">Sin meta declarada</span> : fmtInt(e.lectura.meta),
     },
-    { id: "rendimiento", encabezado: "Rendimiento", ancho: 100, tipo: "cifra", celda: (e) => pct(e.total_estudio.tasa) },
+    {
+      id: "rendimiento",
+      encabezado: "Rendimiento",
+      ancho: 100,
+      tipo: "cifra",
+      celda: (e) => pct(e.total_estudio.tasa),
+      valor: (e) => `${fmtInt(Math.round(e.total_estudio.efectivas))} efectivas de ${fmtInt(Math.round(e.total_estudio.elegibles))} elegibles`,
+    },
     {
       id: "uso",
       encabezado: "Uso",
@@ -132,7 +138,7 @@ export function EstudiosAnterioresPanel({
     {
       id: "acciones",
       encabezado: "Acciones",
-      ancho: 104,
+      ancho: 120,
       celda: (e) => (
         <span className="cmv2-histv-acciones">
           <PulsoButton

@@ -825,10 +825,13 @@ function MatrizCadenas({
 export function HistoricoEstudioPanel({
   referencia,
   rotulo = "Estudio de referencia",
+  sinCifrasDeMeta = false,
 }: {
   referencia: CalcMuestraReferenciaAsistencia;
   /** ADR 0146: la lectura puede ser de otro estudio del histórico. */
   rotulo?: string;
+  /** La meta y el logrado los pinta el histórico arriba (motor): aquí no se repiten. */
+  sinCifrasDeMeta?: boolean;
 }) {
   const {
     diseno, encuentros, cadena, cobertura, identidad, estudio,
@@ -973,7 +976,7 @@ export function HistoricoEstudioPanel({
               .join(", ")}
           </p>
         </div>
-        {meta && logradas ? (
+        {!sinCifrasDeMeta && meta && logradas ? (
           <div className="cmv2-hist-hero-meta">
             <div className="cmv2-hist-hero-cifras">
               <span>

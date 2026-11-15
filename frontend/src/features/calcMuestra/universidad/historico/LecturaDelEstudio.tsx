@@ -17,6 +17,7 @@ import { History } from "../../../../vendor/lucide-react";
 import { HistoricoEstudioPanel } from "../definicion/HistoricoEstudioPanel";
 import { RankingDesempenoCard } from "../definicion/RankingDesempenoCard";
 import { etiquetaEstudio } from "./historicoModel";
+import { CifrasDeLaLectura } from "./CifrasDeLaLectura";
 
 type Detalle = { clave: string; referencia: CalcMuestraReferenciaAsistencia | null; error: string | null };
 
@@ -85,9 +86,11 @@ export function LecturaDelEstudio({
       </div>
       {lectura ? (
         <>
+          <CifrasDeLaLectura estudio={elegido} historico={historico} />
           <HistoricoEstudioPanel
             key={elegido.id}
             referencia={lectura}
+            sinCifrasDeMeta
             rotulo={esReferencia ? "Estudio de referencia" : "Estudio de comparación"}
           />
           <RankingDesempenoCard referencia={lectura} aulaFrame={aulaFrame} />

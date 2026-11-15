@@ -75,10 +75,14 @@ export type CalcMuestraHistoricoLectura = {
   meta_origen: string | null;
   logrado: number | null;
   logrado_origen: string | null;
-  /** Logrado menos meta. Reemplaza a `sobremuestra`; se aceptan los dos nombres mientras tanto. */
+  /** Logrado menos meta, con signo (negativa es déficit). */
   diferencia_meta: number | null;
   cumplimiento: number | null;
+  /** La sobremuestra que el estudio planificó en su diseño (otra cifra que la diferencia). */
+  sobremuestra_planificada: number | null;
   aulas_sin_observar: number | null;
+  /** Tri-estado: `null` es "no se sabe", nunca "completa". */
+  lectura_incompleta: boolean | null;
   /** Texto con la base de cada cifra (`lectura_bases`). */
   bases: Record<string, string> | null;
 };
@@ -308,9 +312,11 @@ function leerLectura(r: Record<string, unknown>): CalcMuestraHistoricoLectura {
     meta_origen: metaOrigen && META_ORIGENES.includes(metaOrigen) ? metaOrigen : null,
     logrado: asNumber(r.logrado),
     logrado_origen: asText(r.logrado_origen),
-    diferencia_meta: asNumber(r.diferencia_meta) ?? asNumber(r.sobremuestra),
+    diferencia_meta: asNumber(r.diferencia_meta),
     cumplimiento: asNumber(r.cumplimiento),
+    sobremuestra_planificada: asNumber(r.sobremuestra_planificada),
     aulas_sin_observar: asNumber(r.aulas_sin_observar),
+    lectura_incompleta: asBool(r.lectura_incompleta),
     bases,
   };
 }
