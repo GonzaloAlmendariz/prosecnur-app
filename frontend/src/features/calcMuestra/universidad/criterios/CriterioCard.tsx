@@ -89,7 +89,7 @@ function RecorteMedido({
           Dejó pasar <strong>{fmtInt(recorte.pasan)}</strong> en el marco construido
         </>
       )}
-      {desactualizado ? ", del marco anterior, la selección cambió" : null}
+      {desactualizado ? ". La cifra es del marco anterior: la selección cambió después" : null}
     </p>
   );
 }

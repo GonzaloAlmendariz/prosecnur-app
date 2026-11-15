@@ -83,17 +83,18 @@ describe("tarjeta de salud de criterios", () => {
     const html = pintar(normalizeCalcMuestraSaludCriterios(CRUDO));
     expect(html).toContain('data-estado="alerta"');
     expect(html).toContain("Un criterio no se puede evaluar");
-    expect(html).toContain("Tipo de sesión");
-    expect(html).toContain("0 de 5,263 aulas con dato");
-    // La frase que hace la distinción que faltó cuatro veces.
-    expect(html).toContain("no es que deje pasar a todos");
+    expect(html).toContain("Tipo de curso o sesión");
+    expect(html).toContain("0 de 5,263 cursos-horario con dato");
+    // La frase que hace la distinción que faltó cuatro veces: sin señal no
+    // hay con qué filtrar, que no es lo mismo que no recortar.
+    expect(html).toContain("no tiene con qué filtrar");
   });
 
   it("CONTROL: el criterio sano NO aparece en la lista de problemas", () => {
     // Si todo se listara, la tarjeta dejaría de señalar y volvería a esconder.
     const html = pintar(normalizeCalcMuestraSaludCriterios(CRUDO));
     expect(html).not.toContain("Modalidad");
-    expect(html).toContain("Los otros 1 sí");
+    expect(html).toContain("El otro sí.");
   });
 
   it('con todo sano lo dice CON la cifra, no con un "todo bien"', () => {
@@ -102,7 +103,7 @@ describe("tarjeta de salud de criterios", () => {
     const sano = { ...CRUDO, filas: [CRUDO.filas[1]] };
     const html = pintar(normalizeCalcMuestraSaludCriterios(sano));
     expect(html).toContain('data-estado="ok"');
-    expect(html).toContain("<strong>1</strong> criterios declarados");
+    expect(html).toContain("El criterio declarado encuentra su columna");
     expect(html).not.toContain("no se puede evaluar");
   });
 
@@ -166,8 +167,8 @@ describe("la tarjeta vive en la pestaña de Criterios", () => {
   it("el aviso aparece en la pestaña, no sólo en el componente", () => {
     const html = pestana(CRUDO);
     expect(html).toContain("cmv2-salud-card");
-    expect(html).toContain("Tipo de sesión");
-    expect(html).toContain("no es que deje pasar a todos");
+    expect(html).toContain("Tipo de curso o sesión");
+    expect(html).toContain("no tiene con qué filtrar");
   });
 
   it("CONTROL: sin bloque la pestaña no pinta la tarjeta", () => {

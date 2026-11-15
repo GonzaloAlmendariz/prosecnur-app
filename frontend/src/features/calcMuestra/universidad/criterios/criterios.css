@@ -2042,14 +2042,15 @@
 .cmv2-salud-card strong { font-variant-numeric: tabular-nums; }
 
 .cmv2-salud-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* Sin franja lateral de acento: la fila se separa con su borde completo. */
 .cmv2-salud-crit {
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--pulso-surface);
-  border-left: 3px solid var(--pulso-warn-accent);
+  border: 1px solid color-mix(in srgb, var(--pulso-warn-accent) 45%, var(--cmv2-border));
   min-width: 0;
 }
-.cmv2-salud-crit[data-estado="parcial"] { border-left-color: var(--cmv2-border); }
+.cmv2-salud-crit[data-estado="parcial"] { border-color: var(--cmv2-border); }
 .cmv2-salud-crit-head {
   display: flex;
   align-items: baseline;
@@ -2058,9 +2059,7 @@
 }
 .cmv2-salud-crit-head strong { font-size: var(--pulso-type-body-size); }
 .cmv2-salud-crit-estado {
-  font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-warn-fg);
 }

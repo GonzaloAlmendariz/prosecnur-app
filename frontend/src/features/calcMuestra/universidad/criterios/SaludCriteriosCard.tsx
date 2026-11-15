@@ -30,17 +30,18 @@ import { ShieldCheck } from "lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { Panel } from "../../../../components/Panel";
 import { fmtInt } from "../../sharedCore";
+import { avisoSalud, categoriaLegible, cifraSalud, rotuloCriterio } from "./saludCriteriosTexto";
 
 /** Sólo estos estados piden acción; el resto se resume sin ocupar sitio. */
 const PROBLEMA = new Set(["sin_senal", "sin_coincidencia", "sin_categorias", "parcial"]);
 
 const ETIQUETA: Record<string, string> = {
-  sin_senal: "sin señal",
-  sin_coincidencia: "ninguna categoría existe",
-  sin_categorias: "sin categorías",
-  parcial: "categorías incompletas",
-  ok: "evaluable",
-  desconocido: "sin medir",
+  sin_senal: "Sin señal",
+  sin_coincidencia: "Categorías ausentes",
+  sin_categorias: "Sin categorías",
+  parcial: "Categorías incompletas",
+  ok: "Evaluable",
+  desconocido: "Sin medir",
 };
 
 function FilaCriterio({ fila }: { fila: CalcMuestraSaludCriterioFila }) {
@@ -48,22 +49,20 @@ function FilaCriterio({ fila }: { fila: CalcMuestraSaludCriterioFila }) {
   // Las facultades vienen ordenadas de la peor cubierta a la mejor; sólo son
   // interesantes las que no llegan a todas sus aulas.
   const flojas = fila.por_facultad.filter((f) => f.con_valor < f.aulas);
+  // El aviso se redacta aquí desde los campos de la fila: el `aviso` armado
+  // por el motor nombraba la variable por su clave interna.
+  const aviso = avisoSalud(fila);
   return (
     <li className="cmv2-salud-crit" data-estado={fila.estado}>
       <div className="cmv2-salud-crit-head">
-        <strong>{fila.label}</strong>
+        <strong>{rotuloCriterio(fila.criterion_id, fila.label)}</strong>
         <span className="cmv2-salud-crit-estado">{ETIQUETA[fila.estado] ?? fila.estado}</span>
-        <span className="cmv2-salud-crit-cifra">
-          {fmtInt(fila.aulas_con_valor)} de {fmtInt(fila.aulas)} aulas con dato
-          {fila.categorias_declaradas > 0 ? (
-            <>, {fmtInt(fila.categorias_presentes)} de {fmtInt(fila.categorias_declaradas)} categorías</>
-          ) : null}
-        </span>
+        <span className="cmv2-salud-crit-cifra">{cifraSalud(fila)}</span>
       </div>
-      {fila.aviso ? <p className="cmv2-salud-crit-aviso">{fila.aviso}</p> : null}
+      {aviso ? <p className="cmv2-salud-crit-aviso">{aviso}</p> : null}
       {fila.categorias_ausentes.length ? (
         <p className="cmv2-salud-crit-ausentes">
-          No existen en la base: {fila.categorias_ausentes.join(", ")}
+          No existen en la base: {fila.categorias_ausentes.map(categoriaLegible).join(", ")}
         </p>
       ) : null}
       {flojas.length ? (
@@ -74,7 +73,8 @@ function FilaCriterio({ fila }: { fila: CalcMuestraSaludCriterioFila }) {
             aria-expanded={abierto}
             onClick={() => setAbierto((v) => !v)}
           >
-            {abierto ? "Ocultar" : "Ver"} las {fmtInt(flojas.length)} facultades donde falta dato
+            {abierto ? "Ocultar" : "Ver"}{" "}
+            {flojas.length === 1 ? "la facultad donde falta dato" : `las ${fmtInt(flojas.length)} facultades donde falta dato`}
           </button>
           {abierto ? (
             <ul className="cmv2-salud-crit-facs">
@@ -137,8 +137,14 @@ function SaludCriteriosContenido({ salud }: { salud: CalcMuestraSaludCriterios |
           <strong>Los criterios de curso-horario se pueden evaluar</strong>
         </header>
         <p>
-          Los <strong>{fmtInt(sanos)}</strong> criterios declarados encuentran su columna
-          en el marco y sus categorías existen en la base.
+          {sanos === 1 ? (
+            <>El criterio declarado encuentra su columna en el marco y sus categorías existen en la base.</>
+          ) : (
+            <>
+              Los <strong>{fmtInt(sanos)}</strong> criterios declarados encuentran su columna
+              en el marco y sus categorías existen en la base.
+            </>
+          )}
         </p>
       </section>
     );
@@ -153,8 +159,8 @@ function SaludCriteriosContenido({ salud }: { salud: CalcMuestraSaludCriterios |
             : `${fmtInt(conProblema.length)} criterios no se pueden evaluar sobre este marco`}
         </strong>
         <span>
-          {sanos > 0 ? `Los otros ${fmtInt(sanos)} sí.` : null} Reconstruye el marco
-          después de corregir el mapeo.
+          {sanos === 1 ? "El otro sí." : sanos > 1 ? `Los otros ${fmtInt(sanos)} sí.` : null} Reconstruye
+          el marco después de corregir el mapeo.
         </span>
       </header>
       {/* C1 (E12 · A5): una fila por criterio roto, cada una con su texto;

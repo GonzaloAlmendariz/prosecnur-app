@@ -31,11 +31,11 @@ export function debeAvisarPrecedenciaSuite({
 
 export function AvisoPrecedenciaSuite() {
   return (
-    <AvisoModulo tone="info" title="Con criterios declarados manda tu selección, no los supuestos del diseño" compact>
+    <AvisoModulo tone="info" title="Prioridad de los criterios declarados" compact>
       <p>
         Al recalcular, los criterios que declaraste gobiernan el marco y los supuestos heredados del
-        diseño —pregrado, mayoría de edad, condición del alumno, modalidad— dejan de aplicarse por su
-        cuenta. Por eso una facultad donde no declaraste nada puede quedar con más aulas que antes.
+        diseño (pregrado, mayoría de edad, condición del alumno y modalidad) dejan de aplicarse por su
+        cuenta. Por eso una facultad donde no declaraste nada puede quedar con más cursos-horario que antes.
       </p>
     </AvisoModulo>
   );

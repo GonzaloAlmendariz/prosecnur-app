@@ -83,32 +83,38 @@ NULL
 }
 
 #' Aviso legible, con las cifras que lo justifican
+#'
+#' Nombra la variable con su rótulo (el del registro de variables, el mismo que
+#' ve el usuario en Variables), concuerda con el número y separa los miles. La
+#' pantalla lo redacta igual desde los campos estructurados de la fila.
 #' @keywords internal
 .cm_aulas_salud_aviso <- function(estado, label, columna, con_valor, total,
                                   declaradas, presentes) {
+  miles <- function(x) format(as.integer(x), big.mark = ",", trim = TRUE)
+  ch <- function(x) if (identical(as.integer(x), 1L) ) "curso-horario" else "cursos-horario"
+  nd <- length(declaradas)
+  np <- length(presentes)
   switch(
     estado,
     sin_senal = sprintf(
-      paste("«%s» está declarado pero su columna (%s) llega vacía en las %s",
-            "aulas del marco: el criterio no puede filtrar a nadie y no es que",
-            "deje pasar a todos."),
-      label, columna, format(total)
+      "%s está declarado, pero su columna llega vacía en %s: el criterio no tiene con qué filtrar.",
+      label,
+      if (identical(as.integer(total), 1L)) "el curso-horario del marco" else sprintf("los %s cursos-horario del marco", miles(total))
     ),
     sin_coincidencia = sprintf(
-      paste("«%s» declara %s categorías y NINGUNA aparece en la columna %s,",
-            "que sí trae dato en %s de %s aulas: se está filtrando por valores",
-            "que la base no usa."),
-      label, format(length(declaradas)), columna, format(con_valor), format(total)
+      "%s, que sí trae dato en %s de %s %s: el criterio filtra por valores que la base no usa.",
+      if (nd == 1L) sprintf("La categoría declarada en %s no aparece en la base", label)
+      else sprintf("Ninguna de las %s categorías declaradas en %s aparece en la base", miles(nd), label),
+      miles(con_valor), miles(total), ch(total)
     ),
     parcial = sprintf(
-      paste("«%s» declara %s categorías y sólo %s aparecen en el marco;",
-            "las otras %s no existen en la base."),
-      label, format(length(declaradas)), format(length(presentes)),
-      format(length(declaradas) - length(presentes))
+      "%s declara %s %s y solo %s %s en el marco; %s.",
+      label, miles(nd), if (nd == 1L) "categoría" else "categorías",
+      miles(np), if (np == 1L) "aparece" else "aparecen",
+      if (nd - np == 1L) "la otra no existe en la base"
+      else sprintf("las otras %s no existen en la base", miles(nd - np))
     ),
-    sin_categorias = sprintf(
-      "«%s» está declarado sin ninguna categoría: no restringe nada.", label
-    ),
+    sin_categorias = sprintf("%s está declarado sin categorías: no restringe nada.", label),
     ""
   )
 }
@@ -148,7 +154,9 @@ calc_muestra_aulas_salud_criterios <- function(frame, config = NULL) {
     } else character(0)
     numerico <- identical(crit$kind, "numeric")
     estado <- .cm_aulas_salud_estado(con_valor, total, declaradas, presentes, numerico)
-    label <- .cm_aulas_scalar(crit$label, id)
+    # La selección normalizada no conserva `label`: sin el registro, el rótulo
+    # caía a la clave del motor (`teacher_type`).
+    label <- .cm_aulas_scalar(crit$label, (.cm_criterios_var_registry()[[id]] %||% list())$label %||% id)
 
     por_fac <- list()
     for (f in unique(facs[nzchar(facs)])) {

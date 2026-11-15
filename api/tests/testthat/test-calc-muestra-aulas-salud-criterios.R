@@ -41,8 +41,8 @@ test_that("una columna vacia se declara sin_senal, no «no recorta»", {
   f <- .sc_fila(out, "session_type")
   expect_equal(f$estado, "sin_senal")
   expect_equal(f$aulas_con_valor, 0L)
-  expect_true(grepl("llega vacía en las 4 aulas", f$aviso, fixed = TRUE))
-  expect_true(grepl("no es que", f$aviso, fixed = TRUE))
+  expect_true(grepl("llega vacía en los 4 cursos-horario del marco", f$aviso, fixed = TRUE))
+  expect_true(grepl("no tiene con qué filtrar", f$aviso, fixed = TRUE))
 })
 
 test_that("categorias declaradas que no existen en la base se declaran", {
@@ -59,8 +59,8 @@ test_that("categorias declaradas que no existen en la base se declaran", {
   expect_equal(f$estado, "sin_coincidencia")
   expect_equal(f$categorias_presentes, 0L)
   expect_equal(f$aulas_con_valor, 4L)
-  expect_true(grepl("NINGUNA aparece", f$aviso, fixed = TRUE))
-  expect_true(grepl("4 de 4 aulas", f$aviso, fixed = TRUE))
+  expect_true(grepl("Ninguna de las 2 categorías declaradas en Tipo de docente aparece", f$aviso, fixed = TRUE))
+  expect_true(grepl("4 de 4 cursos-horario", f$aviso, fixed = TRUE))
 })
 
 test_that("CONTROL: un criterio sano no genera aviso", {
@@ -87,7 +87,7 @@ test_that("un criterio a medias se declara parcial y dice cuantas faltan", {
   expect_equal(f$estado, "parcial")
   expect_equal(f$categorias_presentes, 1L)
   expect_setequal(f$categorias_ausentes, c("taller", "seminario"))
-  expect_true(grepl("sólo 1 aparecen", f$aviso, fixed = TRUE))
+  expect_true(grepl("solo 1 aparece en el marco; las otras 2 no existen", f$aviso, fixed = TRUE))
 })
 
 test_that("un criterio NUMERICO no se marca por no traer categorias", {
@@ -173,4 +173,22 @@ test_that("el payload de estado lo publica: el helper solo no basta", {
   bloque <- .cm_state_payload(sid)$aulas$salud_criterios
   expect_equal(bloque$schema, "calc_muestra_aulas_salud_criterios_v1")
   expect_equal(.sc_fila(bloque, "session_type")$estado, "sin_senal")
+})
+
+# Oleada 3b, ítem 1. El QA de aulas leyó «teacher_type» declara 4 categorías y
+# NINGUNA aparece en la columna teacher_type, que sí trae dato en 4965 de 5263
+# aulas: clave del motor por nombre, comillas angulares, mayúsculas, cifras sin
+# separador y «1 categorías». La selección guardada no trae `label`, así que el
+# rótulo sale del registro de variables.
+test_that("el rótulo y el aviso usan el nombre de la variable, con concordancia y separador de miles", {
+  out <- calc_muestra_aulas_salud_criterios(
+    .sc_frame(session_type = "TEORICO", n = 1200L),
+    .sc_cfg(session_type = list(scope = "aula", kind = "flat", categories = "taller"))
+  )
+  f <- .sc_fila(out, "session_type")
+  expect_equal(f$label, "Tipo de sesión")
+  expect_equal(f$estado, "sin_coincidencia")
+  expect_true(grepl("La categoría declarada en Tipo de sesión no aparece en la base", f$aviso, fixed = TRUE))
+  expect_true(grepl("1,200 de 1,200 cursos-horario", f$aviso, fixed = TRUE))
+  expect_false(grepl("[«»]|NINGUNA|session_type|categorías y", f$aviso))
 })
