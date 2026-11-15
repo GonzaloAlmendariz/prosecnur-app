@@ -6555,9 +6555,7 @@ h1.pulso-page-title {
 }
 
 .pulso-section-eyebrow {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
+  font-size: 12px;
   color: var(--pulso-text-soft);
   font-weight: var(--pulso-weight-semibold);
 }
