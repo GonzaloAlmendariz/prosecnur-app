@@ -39,6 +39,12 @@ Nada de eso se puede expresar hoy: las dimensiones están fijas, la proporción 
 11. **Tope por punto.** El consumo del tope por centro poblado se lleva con un identificador por encuesta; si falta, avisa, no cuenta como 0.
 12. **Capacidad del `.pulso`.** Cuando una corrida declara dimensiones, el proyecto pide la capacidad `hojas_ruta_cuotas_dimensiones/v1` (`api/R/pulso_version_minima.R`); una app vieja lo abre con candado y no guarda encima.
 
+### Precisiones de Gonzalo (2026-11-15)
+
+- **Efectiva sin edad legible:** no cuenta en la cuota de su zona mientras no tenga edad; se avisa con su conteo por zona o sede para que el equipo la corrija, y entra cuando se corrige ("No cuenta, se avisa").
+- **Menores de 18 y filtro declarado:** si el estudio declara un `filtro_edad` que incluye menores (p. ej. 15 a 19), manda el filtro: los de 15 a 17 cuentan. La regla fija de excluir a los menores de 18 rige solo cuando no hay filtro declarado ("Manda el filtro").
+- **Rótulo:** el caso fuera del filtro no es un rechazo ni una encuesta "no defendible": se informa como "Fuera del filtro de edad (no elegible)", en una línea propia de lo que no cuenta.
+
 ## Consecuencias
 
 - Un estudio vigente sexo × edad no cambia ni un byte de su envío: la vara de identidad es `test-monitoreo-territorial-cuotas.R` sin tocar una aserción y la huella heredada byte a byte.
