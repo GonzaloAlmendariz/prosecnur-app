@@ -31,3 +31,15 @@
 .cmg-requisitos-tabla { min-width: 0; }
 .cmg-requisitos-tabla .cmg-requisito-etiqueta { font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
 .cmg-requisitos-tabla .cmg-estado-chip { min-height: 22px; padding-block: 1px; font-weight: var(--pulso-weight-semibold); }
+
+/* Actores, Meta y Contexto (D12): un solo marco con la cabecera de sección arriba, como la mesa con rail. El marco es
+   el `Panel` del kit (P2): aquí sólo se quita su aire y se recorta el borde de la cabecera al radio. Mide su contenido;
+   el sobrante bajo él es del lienzo (C3). */
+.cmg-mesa .cmv2-tab-panel.cmg-seccion-marco.pulso-panel {
+  flex: none;
+  gap: 0;
+  margin: 0;
+  padding-right: 0;
+  overflow: clip;
+}
+.cmg-seccion-interior { display: flex; flex-direction: column; gap: var(--cmv2-space-3); min-width: 0; padding: var(--cmv2-space-3); }

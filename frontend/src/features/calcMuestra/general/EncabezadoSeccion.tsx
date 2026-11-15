@@ -22,23 +22,33 @@ export function EncabezadoSeccion({
   seccion,
   pestana = null,
   estado,
+  sinTituloOculto = false,
 }: {
   modo: ModoMesa;
   seccion: string;
   /** La pestaña activa ya resuelta: la siguiente condición no enlaza consigo misma. */
   pestana?: string | null;
   estado?: EstadoMesa;
+  /**
+   * La sección ya se nombra con una cabecera visible (Barridos por grupo, D12):
+   * no se pinta el H2 oculto, para que no haya dos encabezados con el mismo nombre.
+   */
+  sinTituloOculto?: boolean;
 }) {
   const { titulo, linea } = encabezadoDeSeccion(modo, seccion);
   const encabezado = (
     <header
       className="cmg-encabezado cmg-barra-siguiente"
-      aria-labelledby="cmg-seccion-titulo"
+      aria-labelledby={sinTituloOculto ? undefined : "cmg-seccion-titulo"}
       data-status={estado?.clave}
       data-vacia={estado ? undefined : "true"}
     >
-      <span className="pulso-sr-only">{MODO_ETIQUETA[modo]}</span>
-      <h2 id="cmg-seccion-titulo" className="pulso-sr-only" title={linea}>{titulo}</h2>
+      {!sinTituloOculto && (
+        <>
+          <span className="pulso-sr-only">{MODO_ETIQUETA[modo]}</span>
+          <h2 id="cmg-seccion-titulo" className="pulso-sr-only" title={linea}>{titulo}</h2>
+        </>
+      )}
       {estado && (
         <>
           <span className="cmg-barra-icono" aria-hidden="true"><Send size={14} /></span>

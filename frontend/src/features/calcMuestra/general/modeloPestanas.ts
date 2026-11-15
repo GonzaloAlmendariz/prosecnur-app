@@ -13,7 +13,7 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConNivel } from "../../../lib/navegacion/useDireccion";
 import type { CalcMuestraComponente } from "../../../api/calcMuestra";
 import type { CalcMuestraGeneralCorrida, CalcMuestraGeneralMarco } from "../../../api/calcMuestraGeneral";
-import { nDelMarco, vigenciaSorteo, type AccionSiguiente } from "./bandaDisenoModelo";
+import { nDelMarco, requisitosReporteAcreditacion, vigenciaSorteo, type AccionSiguiente } from "./bandaDisenoModelo";
 import { modalidadDeTecnica } from "./modelo";
 import { hayResultado, type ModoMesa } from "./secciones";
 
@@ -238,4 +238,73 @@ export function contenidoDeLaMesa(args: {
     sorteable: Boolean(comp && modalidadDeTecnica(comp.tecnica) !== "sin_sorteo"),
     sorteo: vigencia,
   };
+}
+
+/**
+ * Barridos por grupo, secciones sin pestañas (D12): Actores, Meta y Contexto
+ * llevan la cabecera de sección con su estado, que sale del contenido como el
+ * de las pestañas. Los conteos usan las definiciones de los requisitos del
+ * reporte (`requisitosReporteAcreditacion`): una sola lectura de N y cálculo.
+ */
+/** Secciones de Barridos por grupo sin pestañas que llevan cabecera visible: su `h2` nombra la región. */
+export const SECCIONES_CON_CABECERA_BARRIDOS = ["actores", "meta", "contexto"] as const;
+export type SeccionConCabeceraBarridos = (typeof SECCIONES_CON_CABECERA_BARRIDOS)[number];
+
+export function tieneCabeceraVisible(seccion: string): seccion is SeccionConCabeceraBarridos {
+  return (SECCIONES_CON_CABECERA_BARRIDOS as readonly string[]).includes(seccion);
+}
+
+/** `id` del `h2` visible de la sección, al que apunta su `aria-labelledby`. */
+export function idTituloSeccionBarridos(seccion: SeccionConCabeceraBarridos): string {
+  return `cmg-seccion-${seccion}-titulo`;
+}
+
+export type ContenidoDeBarridos = {
+  /** Actores declarados. */
+  actores: number;
+  /** Actores con canal definido (no "Por definir"). */
+  conCanal: number;
+  /** Actores con N en su marco. */
+  conN: number;
+  /** Actores con n calculado. */
+  calculados: number;
+  /** Requisitos del reporte y cuántos están completos. */
+  requisitos: number;
+  requisitosListos: number;
+};
+
+export function contenidoDeBarridos(args: {
+  componentes: readonly CalcMuestraComponente[];
+  titulo: string;
+  institucion: string;
+  fuente: string;
+  alcance: string;
+}): ContenidoDeBarridos {
+  const { componentes } = args;
+  const requisitos = requisitosReporteAcreditacion(args);
+  return {
+    actores: componentes.length,
+    conCanal: componentes.filter((c) => c.canal_recojo !== "sin_definir").length,
+    conN: componentes.filter((c) => nDelMarco(c, null) > 0).length,
+    calculados: componentes.filter((c) => hayResultado([c])).length,
+    requisitos: requisitos.length,
+    requisitosListos: requisitos.filter((r) => r.listo).length,
+  };
+}
+
+export function estadoDeSeccionBarridos(seccion: string, c: ContenidoDeBarridos): EstadoPestana {
+  switch (seccion) {
+    case "actores":
+      if (c.actores === 0) return null;
+      return c.conCanal === c.actores ? "listo" : "parcial";
+    case "meta":
+      if (c.actores === 0) return null;
+      if (c.calculados === c.actores) return "listo";
+      return c.calculados > 0 || c.conN > 0 ? "parcial" : null;
+    case "contexto":
+      if (c.requisitosListos === 0) return null;
+      return c.requisitosListos === c.requisitos ? "listo" : "parcial";
+    default:
+      return null;
+  }
 }

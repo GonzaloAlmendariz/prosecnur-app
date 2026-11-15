@@ -13,7 +13,7 @@ import type { CifraDePestana } from "../../../components/procesamiento/CifrasDeP
 import { fmtInt, safeNumber } from "../sharedCore";
 import { conteoSorteosAcreditacion, type EstadoMesa } from "./bandaDisenoModelo";
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
-import { searchConSeccionYPestana } from "./modeloPestanas";
+import { searchConSeccionYPestana, tieneCabeceraVisible } from "./modeloPestanas";
 import "./mesaFranja.css";
 
 /** El dado de la maqueta no está en el juego de íconos de la app: la selección aleatoria usa Shuffle, como su pestaña. */
@@ -110,7 +110,13 @@ export function CabeceraAcreditacion({ seccion, pestana, estado, componentes, co
         })}
       </ul>
       </Panel>
-      <EncabezadoSeccion modo="acreditacion" seccion={seccion} pestana={pestana} estado={estado} />
+      <EncabezadoSeccion
+        modo="acreditacion"
+        seccion={seccion}
+        pestana={pestana}
+        estado={estado}
+        sinTituloOculto={tieneCabeceraVisible(seccion)}
+      />
     </>
   );
 }

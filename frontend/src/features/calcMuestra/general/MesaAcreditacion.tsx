@@ -1,4 +1,8 @@
+import type { ReactNode } from "react";
+import { Users } from "lucide-react";
+
 import type { CalcMuestraEstudio, CalcMuestraWorkspace } from "../../../api/calcMuestra";
+import { TabHeading } from "../../../components/TabHeading";
 import { safeNumber, type ComponentePatch } from "../sharedCore";
 import { AccionCalcular } from "./AccionCalcular";
 import { ActoresAcreditacion } from "./ActoresAcreditacion";
@@ -6,15 +10,22 @@ import { MarcoAcreditacion } from "./MarcoAcreditacion";
 import { MetaAcreditacion } from "./MetaAcreditacion";
 import { RepartoAcreditacion } from "./RepartoAcreditacion";
 import { CruceEntrePublicos } from "./CruceEntrePublicos";
-import { SECCIONES_ACREDITACION } from "./railAcreditacion";
+import { railAcreditacion, SECCIONES_ACREDITACION } from "./railAcreditacion";
 import { estadoMesaAcreditacion } from "./bandaDisenoModelo";
 import { ContextoReporte } from "./ContextoReporte";
 import { CabeceraAcreditacion } from "./CabeceraAcreditacion";
 import { FichaEstudio } from "./FichaEstudio";
-import { pestanaPorDefectoActor } from "./modeloPestanas";
+import {
+  contenidoDeBarridos,
+  estadoDeSeccionBarridos,
+  idTituloSeccionBarridos,
+  pestanaPorDefectoActor,
+  type ContenidoDeBarridos,
+  type SeccionConCabeceraBarridos,
+} from "./modeloPestanas";
 import { PropuestaEscenarios } from "./PropuestaEscenarios";
 import { ResultadosComponentes } from "./ResultadosComponentes";
-import { hayResultado } from "./secciones";
+import { encabezadoDeSeccion, hayResultado, MODO_ETIQUETA } from "./secciones";
 import { SalidaReporte, type ReporteEstudio } from "./SalidaReporte";
 import { SeleccionActores } from "./SeleccionActores";
 import { useActorEnFoco } from "./useActorEnFoco";
@@ -22,6 +33,7 @@ import { useDisenoVigente } from "./useDisenoVigente";
 import { usePestanaMesa } from "./usePestanaMesa";
 import "./mesa.css";
 import "./escala.css";
+import "./secciones-acreditacion.css";
 import { Panel } from "../../../components/Panel";
 
 const SECCIONES: readonly string[] = SECCIONES_ACREDITACION;
@@ -70,6 +82,14 @@ export function MesaAcreditacion({
   // Ningún botón hijo le pasa su evento a `calcular`: la página lo leería
   // como el estudio a calcular y fallaría antes de pedir nada.
   const calcular = () => onCalcular();
+  // El chip de cada sección sin pestañas sale de su contenido (D12, C5).
+  const contenido = contenidoDeBarridos({
+    componentes: estudio.componentes,
+    titulo: estudio.titulo ?? "",
+    institucion: estudio.contexto?.cliente ?? "",
+    fuente: workspace.fuente_marco ?? "",
+    alcance: estudio.contexto?.descripcion_libre ?? "",
+  });
   // Marco es su propia mesa: la cabecera es la del actor en foco y sus pasos (no hay dos cabeceras apiladas).
   if (selectedSection === "marco") {
     return (
@@ -90,24 +110,12 @@ export function MesaAcreditacion({
       />
       <div className="cmv2-university-workbench" data-active-section={selectedSection}>
         {selectedSection === "actores" && (
-          <section
-            id="cmv2-section-acreditacion-actores"
-            className="cmv2-tab-panel"
-            aria-labelledby="cmg-seccion-titulo"
-            data-qa-geometry-group="calc-muestra/acreditacion-marco-actores"
-            data-qa-geometry-contract="intrinsic"
-          >
+          <SeccionConCabecera seccion="actores" contenido={contenido} grupo="calc-muestra/acreditacion-marco-actores">
             <ActoresAcreditacion componentes={estudio.componentes} onComponente={onComponente} />
-          </section>
+          </SeccionConCabecera>
         )}
         {selectedSection === "meta" && (
-          <section
-            id="cmv2-section-acreditacion-meta"
-            className="cmv2-tab-panel"
-            aria-labelledby="cmg-seccion-titulo"
-            data-qa-geometry-group="calc-muestra/acreditacion-meta"
-            data-qa-geometry-contract="intrinsic"
-          >
+          <SeccionConCabecera seccion="meta" contenido={contenido} grupo="calc-muestra/acreditacion-meta">
             <MetaAcreditacion componentes={estudio.componentes} onComponente={onComponente} />
             {/* Calcular vive donde se fija la meta (E15 · P4). */}
             <AccionCalcular
@@ -120,17 +128,10 @@ export function MesaAcreditacion({
             <PropuestaEscenarios componentes={estudio.componentes} workspace={workspace} onWorkspace={onWorkspace} />
             <CruceEntrePublicos componentes={estudio.componentes} />
             <RepartoAcreditacion componentes={estudio.componentes} workspace={workspace} onWorkspace={onWorkspace} />
-          </section>
+          </SeccionConCabecera>
         )}
         {selectedSection === "contexto" && (
-          <section
-            id="cmv2-section-acreditacion-contexto"
-            className="cmv2-tab-panel"
-            aria-labelledby="cmg-seccion-titulo"
-            data-audit-ready="true"
-            data-qa-geometry-group="calc-muestra/acreditacion-contexto"
-            data-qa-geometry-contract="intrinsic"
-          >
+          <SeccionConCabecera seccion="contexto" contenido={contenido} grupo="calc-muestra/acreditacion-contexto" auditReady>
             <div
               className="cmg-contexto-grid"
               data-qa-geometry-group="calc-muestra/acreditacion-contexto-columnas"
@@ -141,7 +142,7 @@ export function MesaAcreditacion({
               </div>
               <ContextoReporte estudio={estudio} workspace={workspace} componentes={estudio.componentes} />
             </div>
-          </section>
+          </SeccionConCabecera>
         )}
         {selectedSection === "seleccion" && <SeleccionActores componentes={estudio.componentes} />}
         {selectedSection === "resultados" && (
@@ -161,5 +162,52 @@ export function MesaAcreditacion({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Sección sin pestañas de Barridos por grupo (D12): la cabecera de la maqueta
+ * (antetítulo del modo, nombre de la sección y su estado) sobre el cuerpo, en
+ * un solo marco (el `Panel` del kit) como la mesa con rail. La cabecera queda fuera del grupo de
+ * geometría, como en `PestanasMesa`: dentro, su padding contaba como capacidad.
+ */
+function SeccionConCabecera({
+  seccion,
+  contenido,
+  grupo,
+  auditReady = false,
+  children,
+}: {
+  seccion: SeccionConCabeceraBarridos;
+  contenido: ContenidoDeBarridos;
+  grupo: string;
+  auditReady?: boolean;
+  children: ReactNode;
+}) {
+  const { titulo, linea } = encabezadoDeSeccion("acreditacion", seccion);
+  const icono = railAcreditacion().find((s) => s.id === seccion)?.icon ?? Users;
+  const estado = estadoDeSeccionBarridos(seccion, contenido);
+  // Sólo Contexto declara readiness, y siempre "true": sus datos llegan con el estudio. Las otras dos no la declaraban.
+  const readiness = auditReady ? { "data-audit-ready": "true" } : {};
+  return (
+    <Panel
+      noPadding
+      id={`cmv2-section-acreditacion-${seccion}`}
+      className="cmv2-tab-panel cmg-seccion-marco"
+      aria-labelledby={idTituloSeccionBarridos(seccion)}
+      {...readiness}
+    >
+      <TabHeading
+        eyebrow={MODO_ETIQUETA.acreditacion}
+        titulo={titulo}
+        tituloId={idTituloSeccionBarridos(seccion)}
+        icono={icono}
+        estado={estado ?? undefined}
+        detalle={linea}
+      />
+      <div className="cmg-seccion-interior" data-qa-geometry-group={grupo} data-qa-geometry-contract="intrinsic">
+        {children}
+      </div>
+    </Panel>
   );
 }
