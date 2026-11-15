@@ -126,3 +126,60 @@ test_that("un cache de estructura de la versión anterior se descarta y se relee
   cache <- session_get(sid)$inst_estructura_por_base$default
   expect_identical(cache$meta$carga_estructura_version, .CARGA_ESTRUCTURA_VERSION)
 })
+
+# `s$inst_limpieza` también viaja en el `.pulso`. Un proyecto guardado antes de
+# la versión 2 lo trae sin versión y con `group_label` NA en las secciones cuya
+# `label` estaba vacía. Ni la estructura sin `?base=` ni Validación deben
+# servirlo: se relee del XLSForm.
+.eti_sesion_inst_limpieza_vieja <- function() {
+  sid <- session_create()
+  path <- .eti_xlsform(.eti_survey(), .eti_choices())
+  save_upload(sid, "xlsform", "eti.xlsx", readBin(path, "raw", n = file.info(path)$size))
+  viejo <- leer_xlsform_limpieza(path, verbose = FALSE)
+  viejo$meta$section_map$group_label <- NA_character_
+  viejo$meta$carga_estructura_version <- NULL
+  s <- session_get(sid)
+  s$inst_limpieza <- viejo
+  .session_env[[sid]] <- s
+  sid
+}
+
+test_that("estructura sin base: un inst_limpieza persistido sin versión se relee", {
+  sid <- .eti_sesion_inst_limpieza_vieja()
+  on.exit(session_delete(sid), add = TRUE)
+
+  out <- .carga_estructura_instrumento_endpoint(list(HTTP_X_PULSO_SESSION = sid), list())
+  sec <- stats::setNames(vapply(out$secciones, `[[`, character(1), "label"),
+                         vapply(out$secciones, `[[`, character(1), "name"))
+  expect_identical(unname(sec[c("S1", "rpt_miembros")]),
+                   c("Household roster", "Lista de los miembros del hogar"))
+  cache <- session_get(sid)$inst_limpieza
+  expect_identical(cache$meta$carga_estructura_version, .CARGA_ESTRUCTURA_VERSION)
+})
+
+test_that("Validación: .ensure_inst_limpieza no devuelve un inst_limpieza sin versión", {
+  sid <- .eti_sesion_inst_limpieza_vieja()
+  on.exit(session_delete(sid), add = TRUE)
+
+  inst <- .ensure_inst_limpieza(sid)
+  sm <- inst$meta$section_map
+  lab <- stats::setNames(as.character(sm$group_label), sm$group_name)
+  expect_identical(unname(lab["rpt_miembros"]), "Lista de los miembros del hogar")
+  expect_identical(inst$meta$carga_estructura_version, .CARGA_ESTRUCTURA_VERSION)
+  # Vigente: la segunda llamada devuelve el mismo objeto sin releer.
+  expect_identical(.ensure_inst_limpieza(sid), inst)
+})
+
+test_that("estructura_instrumento: group_label NA o vacío cae al nombre, nunca sale NA", {
+  inst <- list(
+    meta = list(section_map = data.frame(
+      group_name = c("g1", "g2", "g3"), group_label = c(NA, "  ", "Hogar"),
+      is_repeat = FALSE, is_conditional = FALSE, group_relevant = NA_character_,
+      prefix = "", stringsAsFactors = FALSE
+    )),
+    survey = data.frame(type = character(0), name = character(0), stringsAsFactors = FALSE),
+    choices = data.frame()
+  )
+  sec <- vapply(estructura_instrumento(inst)$secciones, `[[`, character(1), "label")
+  expect_identical(sec, c("g1", "g2", "Hogar"))
+})

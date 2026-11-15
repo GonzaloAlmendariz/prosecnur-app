@@ -658,9 +658,10 @@
 
 .ensure_inst_limpieza <- function(sid) {
   s <- session_get(sid)
-  if (!is.null(s$inst_limpieza)) return(s$inst_limpieza)
+  vigente <- .carga_inst_limpieza_vigente(s)
+  if (!is.null(vigente)) return(vigente)
   meta <- .require_xlsform(sid)
-  inst <- leer_xlsform_limpieza(meta$path, verbose = FALSE)
+  inst <- .carga_inst_estampar_version(leer_xlsform_limpieza(meta$path, verbose = FALSE))
   inst <- .validacion_apply_label_overrides(sid, inst)
   session_set(sid, "inst_limpieza", inst)
   inst

@@ -22,7 +22,7 @@ estructura_instrumento <- function(inst) {
       rc_vars <- if ("repeat_count_vars" %in% names(sm)) sm$repeat_count_vars[[i]] else character(0)
       out[[i]] <- list(
         name = as.character(sm$group_name[i]),
-        label = as.character(sm$group_label[i] %||% sm$group_name[i]),
+        label = if (has_value(sm$group_label[i])) as.character(sm$group_label[i]) else as.character(sm$group_name[i]),
         is_repeat = isTRUE(sm$is_repeat[i]),
         is_conditional = isTRUE(sm$is_conditional[i]),
         relevant = if (is.na(sm$group_relevant[i])) NA else as.character(sm$group_relevant[i]),

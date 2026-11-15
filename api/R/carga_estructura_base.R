@@ -25,6 +25,22 @@
     identical(as.integer(cached$meta$carga_estructura_version %||% 0L), .CARGA_ESTRUCTURA_VERSION)
 }
 
+# `s$inst_limpieza` (instrumento único, sin `?base=`) también es persistible y
+# lo leen la estructura de Carga y Validación. Se estampa con la misma versión
+# y solo se sirve si está vigente; un `.pulso` guardado antes de la versión 2
+# lo trae sin versión y con `group_label` NA, y entonces se relee del XLSForm.
+.carga_inst_estampar_version <- function(inst) {
+  if (is.list(inst)) inst$meta$carga_estructura_version <- .CARGA_ESTRUCTURA_VERSION
+  inst
+}
+
+# Devuelve `s$inst_limpieza` si está vigente; si no, NULL para que quien llama
+# lo relea del XLSForm.
+.carga_inst_limpieza_vigente <- function(s) {
+  cached <- (s %||% list())$inst_limpieza
+  if (.carga_inst_estructura_cache_vigente(cached)) cached else NULL
+}
+
 .carga_inst_estructura_por_base <- function(sid, base) {
   base <- if (is.null(base)) "" else trimws(as.character(base)[1])
   if (!nzchar(base)) {
@@ -56,8 +72,7 @@
     )
   }
 
-  inst <- leer_xlsform_limpieza(xls_meta$path, verbose = FALSE)
-  inst$meta$carga_estructura_version <- .CARGA_ESTRUCTURA_VERSION
+  inst <- .carga_inst_estampar_version(leer_xlsform_limpieza(xls_meta$path, verbose = FALSE))
 
   cache <- s$inst_estructura_por_base %||% list()
   cache[[base]] <- inst
@@ -86,10 +101,12 @@
 
   # Sin `base`: comportamiento single-base intacto (instrumento único global).
   s <- session_get(sid)
-  inst <- if (!is.null(s$inst_limpieza)) s$inst_limpieza else {
+  inst <- .carga_inst_limpieza_vigente(s) %||% {
     meta_files <- Filter(function(f) f$kind == "xlsform", s$files)
     if (length(meta_files) == 0) stop_api(409, "E_NO_XLSFORM", "No XLSForm uploaded yet")
-    x <- leer_xlsform_limpieza(meta_files[[length(meta_files)]]$path, verbose = FALSE)
+    x <- .carga_inst_estampar_version(
+      leer_xlsform_limpieza(meta_files[[length(meta_files)]]$path, verbose = FALSE)
+    )
     session_set_cache(sid, "inst_limpieza", x)
     x
   }
