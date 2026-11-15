@@ -44,7 +44,7 @@ export function FijasPendientesAviso({
         <span>
           {sinCalculo
             ? "el cálculo quedó pendiente, así que ninguna está aplicada todavía; recalcula la propuesta y vuelve a seleccionar"
-            : "una fijación reemplaza al número que la fórmula calcula; para que el sorteo la use: recalcula la propuesta y vuelve a seleccionar"}
+            : "una fijación reemplaza al número que la fórmula calcula; para que la selección aleatoria la use: recalcula la propuesta y vuelve a seleccionar"}
         </span>
       </header>
       <ul>

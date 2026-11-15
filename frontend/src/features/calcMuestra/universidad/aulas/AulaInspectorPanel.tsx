@@ -85,8 +85,8 @@ export function AulaInspectorPanel({
           ))}
         </section>
 
-        <section aria-label="Sorteo y probabilidad">
-          <span className="cmv2-aulas-inspector-eyebrow">Sorteo</span>
+        <section aria-label="Selección aleatoria y probabilidad">
+          <span className="cmv2-aulas-inspector-eyebrow">Selección aleatoria</span>
           <div className="cmv2-aulas-inspector-pi">
             <div>
               <span>Prob. de inclusión π</span>
@@ -163,7 +163,7 @@ export function AulaInspectorPanel({
 
         <footer className="cmv2-aulas-inspector-procedencia">
           <BadgeMotor estado="validado" />
-          <span>Cifras de la selección calculada, tal como salieron del sorteo.</span>
+          <span>Cifras de la selección calculada, tal como salieron de la selección aleatoria.</span>
         </footer>
       </div>
     </aside>

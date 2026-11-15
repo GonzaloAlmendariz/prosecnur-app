@@ -19,6 +19,8 @@ const ARCHIVOS = [
   "CertificacionFacultadCard.tsx",
   "CoberturaObjetivoStrip.tsx",
   "ClassroomSelectionPanels.tsx",
+  "AulaInspectorPanel.tsx",
+  "FijasPendientesAviso.tsx",
 ];
 
 function visible(archivo: string): string {
@@ -34,7 +36,7 @@ describe("Selección: vocabulario de la casa", () => {
   for (const archivo of ARCHIVOS) {
     it(`${archivo} no dice sorteo ni score`, () => {
       const t = visible(archivo);
-      expect(t).not.toMatch(/(?<![.\w])sorte(o|a|ar|ó|os|ado)\b/);
+      expect(t).not.toMatch(/(?<![.\w])[Ss]orte(o|a|ar|ó|os|ado)\b/);
       expect(t).not.toMatch(/Sortear con/);
       expect(t).not.toMatch(/\bscore del\b/);
     });

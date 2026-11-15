@@ -123,6 +123,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cmv2-selection-map-depth-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 /* Mismo control que "Ver todos" de Sexo por curso-horario (marco.css). */
 .cmv2-selection-map-depth button {
   padding: 2px 4px;

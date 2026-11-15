@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CalcMuestraAulasReplacementSimulation } from "../../../../api/client";
 import { Map, MousePointer2 } from "../../../../vendor/lucide-react";
 import { fmtInt } from "../../sharedCore";
@@ -6,7 +6,10 @@ import { AulaInspectorPanel } from "./AulaInspectorPanel";
 import {
   buildClassroomSelectionMap,
   filasVisiblesDelMapa,
+  PASO_DEL_MAPA,
+  pieDelMapa,
   selectionMapInspectionTarget,
+  siguienteTopeDelMapa,
   type SelectionMapChain,
   type SelectionMapNode,
 } from "./classroomSelectionMapModel";
@@ -109,11 +112,26 @@ export function ClassroomSelectionMapWorkspace({
   // del scroll de la pestaña (a 1024x600, 286 px de visor en 304 de panel). Se
   // pinta en el flujo de la página: una ventana corta al llegar y "Ver todos"
   // para abrir las cadenas enteras; un solo dueño de scroll (C4).
+  // Ronda 2: "Ver todos" de una vez dejaba ~2,176 botones seguidos para el
+  // tabulador. La lista crece de a 20 cadenas y siempre se puede volver a la
+  // ventana corta.
   const TOPE = 6;
-  const [verTodos, setVerTodos] = useState(false);
+  const [tope, setTope] = useState(TOPE);
+  const cadenasTotal = model.titularCount;
+  // Al sumar cadenas, el foco pasa al titular de la primera nueva: el teclado
+  // sigue desde ahí y no tiene que volver atrás desde el botón.
+  const listaRef = useRef<HTMLDivElement>(null);
+  const focoEnCadena = useRef<number | null>(null);
+  useEffect(() => {
+    const indice = focoEnCadena.current;
+    if (indice == null) return;
+    focoEnCadena.current = null;
+    const filas = listaRef.current?.querySelectorAll<HTMLElement>(".cmv2-selection-map-chain");
+    filas?.[indice]?.querySelector<HTMLButtonElement>(".cmv2-selection-map-node")?.focus();
+  }, [tope]);
   const visibles = useMemo(
-    () => filasVisiblesDelMapa(model.virtualRows, verTodos ? null : TOPE),
-    [model.virtualRows, verTodos],
+    () => filasVisiblesDelMapa(model.virtualRows, tope >= cadenasTotal ? null : tope),
+    [model.virtualRows, tope, cadenasTotal],
   );
 
   return (
@@ -159,6 +177,7 @@ export function ClassroomSelectionMapWorkspace({
           aria-label={`Mapa con ${fmtInt(model.titularCount)} titulares y ${fmtInt(model.reserveCount)} reemplazos`}
         >
           <div
+            ref={listaRef}
             className="cmv2-selection-map-virtual"
             data-qa-geometry-group="aulas-mapa-filas"
             data-qa-geometry-contract="intrinsic"
@@ -183,16 +202,24 @@ export function ClassroomSelectionMapWorkspace({
             ))}
           </div>
         </div>
-        {visibles.cadenasTotal > TOPE && (
+        {(visibles.cadenasTotal > TOPE || model.unlinkedReserveCount > 0) && (
           <p className="cmv2-selection-map-depth">
-            <span>
-              {visibles.recortado
-                ? `${fmtInt(visibles.cadenasVisibles)} de ${fmtInt(visibles.cadenasTotal)} titulares con su cadena`
-                : `${fmtInt(visibles.cadenasTotal)} titulares con su cadena`}
+            <span>{pieDelMapa(visibles, model.unlinkedReserveCount)}</span>
+            <span className="cmv2-selection-map-depth-acciones">
+              {visibles.recortado && (
+                <button type="button" onClick={() => {
+                  focoEnCadena.current = visibles.cadenasVisibles;
+                  setTope((t) => siguienteTopeDelMapa(t, visibles.cadenasTotal));
+                }}>
+                  {visibles.cadenasTotal - visibles.cadenasVisibles > PASO_DEL_MAPA
+                    ? `Mostrar ${PASO_DEL_MAPA} más`
+                    : `Mostrar los ${fmtInt(visibles.cadenasTotal - visibles.cadenasVisibles)} restantes`}
+                </button>
+              )}
+              {tope > TOPE && visibles.cadenasTotal > TOPE && (
+                <button type="button" onClick={() => setTope(TOPE)}>{`Ver solo ${TOPE}`}</button>
+              )}
             </span>
-            <button type="button" onClick={() => setVerTodos((v) => !v)} aria-expanded={!visibles.recortado}>
-              {visibles.recortado ? "Ver todos" : `Ver solo ${TOPE}`}
-            </button>
           </p>
         )}
       </Panel>

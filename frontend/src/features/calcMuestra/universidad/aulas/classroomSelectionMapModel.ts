@@ -2,7 +2,7 @@ import type {
   CalcMuestraAulasReplacementSimulation,
   CalcMuestraAulasReplacementSuggestion,
 } from "../../../../api/client";
-import { rowsFrom, safeNumber } from "../../sharedCore";
+import { fmtInt, rowsFrom, safeNumber } from "../../sharedCore";
 import { classroomRowText } from "../shared/format";
 import { aulaInspectorRol } from "./aulaInspectorModel";
 import { canonicalClassroomOperationalCode } from "./classroomOperationalCode";
@@ -258,4 +258,35 @@ export function filasVisiblesDelMapa(
     cadenas += 1;
   }
   return { filas, recortado: true, cadenasVisibles: cadenas, cadenasTotal };
+}
+
+/** Cadenas que se suman con "Mostrar 20 más". */
+export const PASO_DEL_MAPA = 20;
+
+/**
+ * Siguiente tope de la lista del mapa. Crece de a 20 cadenas para que el
+ * teclado no tenga que recorrer los ~2,000 nodos de una muestra completa de
+ * una sola vez (197 titulares con 11 reemplazos cada uno en hsvg2026).
+ */
+export function siguienteTopeDelMapa(tope: number, total: number): number {
+  return Math.min(total, tope + PASO_DEL_MAPA);
+}
+
+function reemplazosSinTitular(n: number): string {
+  return n === 1 ? "1 reemplazo sin titular" : `${fmtInt(n)} reemplazos sin titular`;
+}
+
+/**
+ * Pie del mapa. Con la lista recortada, los reemplazos sin titular no se
+ * muestran (van al final de la lista completa) y el pie los cuenta.
+ */
+export function pieDelMapa(visibles: FilasVisiblesDelMapa, sinTitular: number): string {
+  const total = fmtInt(visibles.cadenasTotal);
+  if (visibles.recortado) {
+    const base = `${fmtInt(visibles.cadenasVisibles)} de ${total} titulares con su cadena`;
+    if (sinTitular <= 0) return base;
+    return `${base}; ${reemplazosSinTitular(sinTitular)} ${sinTitular === 1 ? "va" : "van"} al final de la lista completa`;
+  }
+  const base = `${total} titulares con su cadena`;
+  return sinTitular > 0 ? `${base} y ${reemplazosSinTitular(sinTitular)}` : base;
 }
