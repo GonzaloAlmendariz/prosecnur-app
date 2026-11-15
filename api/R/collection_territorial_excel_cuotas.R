@@ -21,15 +21,22 @@
 }
 
 # Columnas que describen la unidad: la zona (o la sede) o, con fichas, la ficha con su destino y su estrato.
-.mtx_cuotas_descripcion <- function(z, primera) {
+.mtx_cuotas_descripcion <- function(z, primera, nombre_sede = character(0)) {
   if (identical(z$role, "ficha")) {
     rango <- if (!is.na(z$rango_inicio) && !is.na(z$rango_fin)) sprintf("%d a %d", z$rango_inicio, z$rango_fin) else ""
-    return(data.frame(Ficha = z$label, `Código de ficha` = z$unit_id, Sede = if (is.na(z$sede)) "" else z$sede,
+    return(data.frame(Ficha = z$label, `Código de ficha` = z$unit_id, Sede = .mtx_cuotas_sede(z$sede, nombre_sede),
                       `Zona o área` = z$zona_o_area_nombre %||% "", Estrato = z$estrato_rotulo %||% "", Cuestionarios = rango,
                       Entrevistas = if (primera) z$n else NA_integer_, check.names = FALSE, stringsAsFactors = FALSE))
   }
   data.frame(Zona = z$label, `Código de zona` = z$unit_id, Entrevistas = if (primera) z$n else NA_integer_,
              check.names = FALSE, stringsAsFactors = FALSE)
+}
+
+# La sede se escribe con su nombre declarado; el identificador sólo si no lo tiene.
+.mtx_cuotas_sede <- function(id, nombre_sede) {
+  if (is.null(id) || is.na(id) || !nzchar(id)) return("")
+  nm <- unname(nombre_sede[id])
+  if (length(nm) && !is.na(nm) && nzchar(nm)) nm else id
 }
 
 .mtx_asignacion_excel_cuotas <- function(sid, ctx) {
@@ -39,6 +46,9 @@
   actual <- collection_territorial_asignacion_get(sid, ctx$hit$entry$id)
   zonas <- ctx$unidades
   celdas <- .mtx_cuotas_celdas(zonas)
+  sedes <- collection_territorial_cuotas_lectura(ctx$envio)$canon$sedes %||% list()
+  nombre_sede <- stats::setNames(vapply(sedes, function(x) as.character(x$nombre %||% ""), ""),
+                                 vapply(sedes, function(x) as.character(x$id %||% ""), ""))
 
   # Una fila por zona; si dos o más personas la trabajan (la excepción), una fila más por cada una, con
   # su parte. La cuota de la zona va sólo en la primera fila, así el total no la cuenta dos veces.
@@ -53,7 +63,7 @@
       if (!is.na(cod) && is.na(enc)) enc <- cod  # código que ya no está en la lista: se escribe tal cual
       primera <- i == 1L
       cbind(
-        .mtx_cuotas_descripcion(z, primera),
+        .mtx_cuotas_descripcion(z, primera, nombre_sede),
         as.data.frame(as.list(if (primera) cuota else cuota * NA_integer_), check.names = FALSE),
         data.frame(Encuestador = if (is.na(enc)) "" else enc,
                    `Parte de la cuota` = if (length(suyas) > 1L) suyas[[i]]$parte %||% NA_integer_ else if (primera) z$n else NA_integer_,

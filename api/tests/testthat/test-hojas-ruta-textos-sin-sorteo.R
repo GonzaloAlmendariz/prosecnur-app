@@ -56,3 +56,43 @@ test_that("el centinela detecta una frase con sorteo y deja pasar identificadore
   expect_length(hallazgos, 1L)
   expect_match(hallazgos, ":4 \"Primero sortea las manzanas.\"", fixed = TRUE)
 })
+
+# La plantilla Quarto de la memoria no se puede parsear como R: se miran la prosa
+# fuera de los bloques de código y las constantes de texto dentro de ellos. Las
+# etiquetas de bloque (`{r aviso-sorteo-v1}`) y los nombres de campo no llevan
+# espacios ni van entre comillas, así que no cuentan.
+.hr_qmd_textos_con_sorteo <- function(archivo) {
+  lineas <- readLines(archivo, encoding = "UTF-8", warn = FALSE)
+  en_bloque <- FALSE
+  hallazgos <- character(0)
+  for (i in seq_along(lineas)) {
+    l <- lineas[[i]]
+    if (grepl("^\\s*```", l)) { en_bloque <- !en_bloque; next }
+    textos <- if (en_bloque) regmatches(l, gregexpr("\"[^\"]*\"", l))[[1]] else l
+    visibles <- textos[grepl("\\s", textos) & grepl("sorte", textos, ignore.case = TRUE)]
+    if (length(visibles)) hallazgos <- c(hallazgos, sprintf("%s:%d %s", basename(archivo), i, visibles))
+  }
+  hallazgos
+}
+
+test_that("la plantilla de la memoria de cálculo territorial no dice sorteo (Z19)", {
+  qmd <- testthat::test_path("..", "..", "inst", "plantillas", "muestra_territorial.qmd")
+  expect_true(file.exists(qmd))
+  hallazgos <- .hr_qmd_textos_con_sorteo(qmd)
+  expect_identical(hallazgos, character(0), info = paste(hallazgos, collapse = "\n"))
+})
+
+test_that("el centinela de la plantilla deja pasar etiquetas de bloque y nombres de campo", {
+  tmp <- withr::local_tempfile(fileext = ".qmd")
+  writeLines(c(
+    "```{r aviso-sorteo-v1, results='asis'}",
+    "parrafos(sec_diseno$aviso_sorteo_v1)",
+    "tabla(x, caption = \"Supuestos de las rutas sorteadas\")",
+    "```",
+    "Las manzanas se sortean en cada zona."
+  ), tmp)
+  hallazgos <- .hr_qmd_textos_con_sorteo(tmp)
+  expect_length(hallazgos, 2L)
+  expect_match(hallazgos[1], ":3 \"Supuestos de las rutas sorteadas\"", fixed = TRUE)
+  expect_match(hallazgos[2], ":5 Las manzanas se sortean", fixed = TRUE)
+})

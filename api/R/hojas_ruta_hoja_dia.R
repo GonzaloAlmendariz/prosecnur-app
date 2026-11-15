@@ -205,7 +205,7 @@ hojas_ruta_hoja_dia_modelo <- function(sample, jornada_id, supuestos = list(), p
                     pch = 21, size = grid::unit(4.2, "mm"), gp = grid::gpar(col = "white", fill = tk$navy, lwd = 0.8))
   grid::grid.text(as.character(num), x = grid::unit(p$x, "npc"), y = grid::unit(p$y, "npc"),
                   gp = grid::gpar(fontsize = 6.6, fontface = "bold", col = "white"))
-  .hojas_ruta_hd_txt_at("Número = orden de visita · círculo = otra titular",
+  .hojas_ruta_hd_txt_at(.hojas_ruta_hd_textos(m)$leyenda_mapa,
                         x0 + 0.010, y0 + 0.009, 5.8, tk$soft)
   invisible(TRUE)
 }
@@ -234,6 +234,25 @@ hojas_ruta_hoja_dia_modelo <- function(sample, jornada_id, supuestos = list(), p
   list(x = x / mm_x, y = y / mm_y)
 }
 
+# Textos de la hoja del día. Van al equipo de campo: sin punto medio entre datos
+# ni referencias a decisiones internas (Z19, CLAUDE.md "Redacción").
+.hojas_ruta_hd_textos <- function(m) {
+  n_rutas <- length(m$rutas)
+  visitas <- if (is.na(m$visitas %||% NA)) "" else sprintf(" y %s visitas esperadas", as.character(m$visitas))
+  list(
+    titulo = sprintf("Hoja del día: jornada %s", m$jornada),
+    subtitulo = sprintf("%s (%s): %d %s con %d entrevistas%s; recorrido de %s km",
+                        .hojas_ruta_title_case(m$distrito), m$ubigeo, n_rutas, if (n_rutas == 1L) "ruta" else "rutas",
+                        as.integer(m$entrevistas), visitas, formatC(m$km, format = "f", digits = 1)),
+    leyenda_mapa = "Número: orden de visita; círculo: otra titular",
+    columnas = c("#", "UMP", "Zona y manzana", "Viv.", "Entrev.", "Visitas esp.", "Salto", "Inicio", "Encuestas", "Reemplazo"),
+    zona_mz = function(r) sprintf("Z %s Mz %s", r$zona, r$manzana),
+    inicio = function(r) sprintf("Esq. %s, casa %s", r$esquina, r$casa_inicio),
+    nota_visitas = "Salto sobre visitas: cada ruta toca las viviendas esperadas para lograr sus entrevistas completas.",
+    nota_sin_visitas = "Esta muestra se seleccionó sin visitas esperadas: el salto supone respuesta total. Para calcularlo sobre visitas, hay que seleccionar de nuevo."
+  )
+}
+
 #' Dibuja la hoja del día en un PDF A4 vertical.
 #' @param m Salida de `hojas_ruta_hoja_dia_modelo()`.
 #' @param out_pdf Ruta del PDF.
@@ -246,11 +265,9 @@ hojas_ruta_hoja_dia_pdf <- function(m, out_pdf, fecha = Sys.Date()) {
   pulso_pdf_abrir(out_pdf, geo)
   on.exit(grDevices::dev.off(), add = TRUE)
   n_rutas <- length(m$rutas)
-  titulo <- sprintf("Hoja del día · Jornada %s", m$jornada)
-  subtitulo <- sprintf("%s (%s) · %d %s · %d entrevistas · %s visitas esperadas · %s km de recorrido",
-                       .hojas_ruta_title_case(m$distrito), m$ubigeo, n_rutas, if (n_rutas == 1L) "ruta" else "rutas",
-                       m$entrevistas, if (is.na(m$visitas)) "-" else as.character(m$visitas),
-                       formatC(m$km, format = "f", digits = 1))
+  tx <- .hojas_ruta_hd_textos(m)
+  titulo <- tx$titulo
+  subtitulo <- tx$subtitulo
 
   # Una sola página: sin la grilla, la jornada cabe entera (las rutas que no, se cuentan).
   pagina <- 1L
@@ -290,8 +307,8 @@ hojas_ruta_hoja_dia_pdf <- function(m, out_pdf, fecha = Sys.Date()) {
   y <- band_top - band_h - 0.030
   .hojas_ruta_hd_txt_at("Rutas en orden de visita", margen, y, 10.5, tk$navy, "bold")
   y <- y - 0.016
-  cols <- c("#", "UMP", "Zona · Mz", "Viv.", "Entrev.", "Visitas esp.", "Salto", "Inicio", "Encuestas", "Reemplazo")
-  anchos <- c(0.030, 0.085, 0.110, 0.045, 0.060, 0.080, 0.075, 0.110, 0.075, 0)
+  cols <- tx$columnas
+  anchos <- c(0.030, 0.085, 0.125, 0.045, 0.060, 0.080, 0.075, 0.110, 0.075, 0)
   anchos[length(anchos)] <- ancho - sum(anchos)
   xs <- margen + c(0, cumsum(anchos))
   # La tabla se aprieta si la jornada trae muchas rutas, hasta un mínimo legible.
@@ -317,12 +334,12 @@ hojas_ruta_hoja_dia_pdf <- function(m, out_pdf, fecha = Sys.Date()) {
     max_chars <- max(8L, floor(anchos[[length(anchos)]] * 165))
     if (nchar(reemplazo) > max_chars) reemplazo <- paste0(substr(reemplazo, 1L, max_chars - 3L), "...")
     celdas <- c(
-      as.character(r$orden), r$codigo, sprintf("%s · %s", r$zona, r$manzana),
+      as.character(r$orden), r$codigo, tx$zona_mz(r),
       if (is.na(r$viviendas)) "-" else as.character(r$viviendas),
       as.character(r$entrevistas),
       if (is.na(r$visitas_esperadas)) "-" else as.character(r$visitas_esperadas),
       salto,
-      sprintf("Esq. %s · casa %s", r$esquina, r$casa_inicio),
+      tx$inicio(r),
       if (is.na(r$rango_inicio)) "-" else sprintf("%d a %d", r$rango_inicio, r$rango_fin),
       reemplazo
     )
@@ -337,9 +354,9 @@ hojas_ruta_hoja_dia_pdf <- function(m, out_pdf, fecha = Sys.Date()) {
   nota <- if (omitidas > 0L) {
     sprintf("Faltan %d rutas en esta tabla: la jornada es demasiado larga para una hoja. Baje las visitas por jornada.", omitidas)
   } else if (isTRUE(m$visitas_declaradas)) {
-    "Salto sobre visitas: cada ruta toca las viviendas esperadas para lograr sus completas (ADR 0116)."
+    tx$nota_visitas
   } else {
-    "Esta muestra se seleccionó sin visitas esperadas: el salto supone respuesta total. Para calcularlo sobre visitas, hay que seleccionar de nuevo."
+    tx$nota_sin_visitas
   }
   .hojas_ruta_hd_txt_at(nota, margen, y - 0.011, 6.6, if (omitidas > 0L) tk$danger else tk$soft)
   # Una ruta más larga que la jornada sigue al día siguiente con la misma persona.

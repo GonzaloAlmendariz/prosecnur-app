@@ -176,3 +176,30 @@ test_that("la marca viaja de Hojas de ruta a la unidad de la campaña y a la hoj
   sid2 <- .mtxc_sesion(); on.exit(session_delete(sid2), add = TRUE)
   expect_null(collection_territorial_unidades(sid2, "territorial.principal")$units[[1]]$caracter)
 })
+
+test_that("Z17: con sedes, la columna Sede del Excel lleva el nombre de la sede, no su identificador", {
+  cond <- list(clave = "condicion", etiqueta = "Condición de estudio", tipo = "categorica", reparto = "igual",
+               niveles = list(list(codigo = "cursa", etiqueta = "Cursa"), list(codigo = "no_cursa", etiqueta = "No cursa")))
+  cfg <- list(
+    territorios = list("080101", "080104", "080108"), sample_size_mode = "external_district",
+    n_por_distrito = list(`080101` = 70L, `080104` = 70L, `080108` = 60L),
+    dimensiones_cuota = list(
+      dimensiones = list(list(clave = "sexo", tipo = "sexo", reparto = "igual"), cond),
+      filtro_edad = list(min = 18L, max = 25L),
+      sedes = list(list(id = "sede_sur", nombre = "Cusco", cuota_en = "sede", zonas = list("080101", "080104", "080108"))),
+      fichas = list(meta_por_celda = 2L, dimensiones = list("sexo", "condicion"), encuestas = 8L)))
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$project_path <- tempfile(fileext = ".pulso")
+  s$hojas_ruta_runs <- list(field = .hojas_ruta_run_normalize(list(config = hojas_ruta_integrada_normalize_config(cfg)), "field"))
+  s$monitoreo_config$territorial$enumerator_roster <- list(code_format = "PXXX", assignments = list(
+    list(codigo_pulso = "P844", nombre = "Encuestador Ejemplo Uno", dni = "40000001")))
+  .session_env[[sid]] <- s
+  hojas_ruta_enviar_cuotas(sid, "field")
+  collection_campaign_create(sid, "territorial", "Cuotas sede", fase = "field")
+  x <- collection_territorial_asignacion_excel(sid)
+  t <- openxlsx::read.xlsx(session_get(sid)$files[[x$file_id]]$path, sheet = "Asignación", startRow = 4, check.names = FALSE, sep.names = " ")
+  t <- t[!is.na(t[["Código de ficha"]]), , drop = FALSE]
+  expect_gt(nrow(t), 0L)
+  expect_true(all(t$Sede == "Cusco"))
+})

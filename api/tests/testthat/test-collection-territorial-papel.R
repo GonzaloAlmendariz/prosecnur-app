@@ -36,7 +36,7 @@ test_that("ruteo: una hoja por UMP titular y cara, con el encuestador asignado y
   expect_identical(una$umps, 1L)
   expect_match(una$filename, "_Hoja_de_ruteo_.+_\\d{2}_\\d{2}_\\d{2}\\.pdf$")
   txt <- .mtp_texto(sid, una$file_id)
-  expect_match(txt, "P844 · Encuestador Ejemplo Uno", fixed = TRUE)
+  expect_match(txt, "Encuestador Ejemplo Uno (P844)", fixed = TRUE)
   expect_match(txt, "No hay persona de 18 a 25", fixed = TRUE)
   expect_match(txt, "Cursa", fixed = TRUE)  # el rótulo parte en dos líneas en la cabecera
   expect_false(grepl("40000001", txt, fixed = TRUE))

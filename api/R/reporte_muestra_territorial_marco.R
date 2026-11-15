@@ -811,7 +811,7 @@ reporte_mt_margen_modelo <- function(config, territorios = list(), sample_size_p
       deff_k <- round(1 + (k - 1) * icc_v, 4)
       ic <- suppressWarnings(as.numeric(unlist(icc$icc_ic95 %||% list(), use.names = FALSE)))
       origen <- c(
-        if (nzchar(as.character(icc$indicador %||% ""))) sprintf("indicador «%s»", as.character(icc$indicador)),
+        if (nzchar(as.character(icc$indicador %||% ""))) sprintf("indicador \"%s\"", as.character(icc$indicador)),
         if (nzchar(as.character(icc$unidad_conglomerado %||% ""))) sprintf("conglomerado: %s", as.character(icc$unidad_conglomerado)),
         if (length(ic) == 2L && all(is.finite(ic))) sprintf("IC 95 %%: %s a %s", formatC(ic[1], format = "f", digits = 3), formatC(ic[2], format = "f", digits = 3)),
         if (!is.null(icc$conglomerados)) sprintf("%s conglomerados", .reporte_mt_int(icc$conglomerados)),
@@ -822,7 +822,7 @@ reporte_mt_margen_modelo <- function(config, territorios = list(), sample_size_p
         aviso_icc <- sprintf("El DEFF aplicado al tamaño (%s) no coincide con el que resulta de este ICC con las %d entrevistas por ruta actuales (%s): el tamaño debe recalcularse.",
                              .reporte_mt_dec(deff), k, .reporte_mt_dec(deff_k))
       }
-      sprintf("Procedencia del DEFF: se trasladó el coeficiente de correlación intraclase (ICC) de %s medido en «%s»%s, con DEFF = 1 + (k − 1) · ICC y k = %d entrevistas por ruta, lo que da %s.",
+      sprintf("Procedencia del DEFF: se trasladó el coeficiente de correlación intraclase (ICC) de %s medido en \"%s\"%s, con DEFF = 1 + (k − 1) × ICC y k = %d entrevistas por ruta, lo que da %s.",
               formatC(icc_v, format = "f", digits = 3), as.character(icc$estudio %||% icc$id %||% "estudio previo"),
               if (length(origen)) sprintf(" (%s)", paste(origen, collapse = "; ")) else "",
               k, .reporte_mt_dec(deff_k))
@@ -838,7 +838,7 @@ reporte_mt_margen_modelo <- function(config, territorios = list(), sample_size_p
   } else NULL
   supuestos <- c(
     "El margen es nominal: la selección de personas dentro de la manzana es por cuotas, no probabilística, de modo que el margen describe la precisión que tendría un diseño probabilístico del mismo tamaño y efecto de diseño.",
-    if (identical(fuente, "icc_biblioteca") && is.list(icc)) sprintf("El efecto de diseño supone que la correlación intraclase medida en «%s» se traslada a este estudio con su propio número de entrevistas por ruta.", as.character(icc$estudio %||% icc$id %||% "un estudio previo"))
+    if (identical(fuente, "icc_biblioteca") && is.list(icc)) sprintf("El efecto de diseño supone que la correlación intraclase medida en \"%s\" se traslada a este estudio con su propio número de entrevistas por ruta.", as.character(icc$estudio %||% icc$id %||% "un estudio previo"))
   )
   list(
     supuestos = supuestos,
@@ -867,7 +867,7 @@ reporte_mt_plan_modelo <- function(config, sample_size_preview = NULL, plan_camp
       "Tasa de respuesta supuesta (r)",
       "Ocupación y elegibilidad de viviendas supuesta (e)",
       "Entrevistas completas por ruta (k)",
-      "Visitas esperadas por ruta, ceil(k / (r · e))",
+      "Visitas esperadas por ruta, ceil(k / (r × e))",
       "Visitas con margen al 90 % por ruta"
     ),
     Valor = c(.reporte_mt_pct(r, 0L), .reporte_mt_pct(e, 0L), as.character(k), as.character(v), as.character(v90)),
@@ -875,13 +875,13 @@ reporte_mt_plan_modelo <- function(config, sample_size_preview = NULL, plan_camp
   )
   if (!is.null(vis$visitas_planificadas)) {
     supuestos <- rbind(supuestos, data.frame(
-      Supuesto = c("Contactos esperados en todo el estudio, n / r", "Visitas planificadas según el tamaño calculado, suma de ceil(k / (r · e)) por ruta"),
+      Supuesto = c("Contactos esperados en todo el estudio, n / r", "Visitas planificadas según el tamaño calculado, suma de ceil(k / (r × e)) por ruta"),
       Valor = c(.reporte_mt_int(vis$contactos_esperados), .reporte_mt_int(vis$visitas_planificadas)),
       stringsAsFactors = FALSE
     ))
   }
   intro <- sprintf(
-    "La no respuesta no aumenta el tamaño de muestra: se absorbe con más visitas por ruta. Con una tasa de respuesta de %s y una ocupación de %s, lograr %d entrevistas completas en una ruta requiere ceil(%d / (%s · %s)) = %d visitas esperadas; con margen para que el 90 %% de las rutas se complete, %d visitas.",
+    "La no respuesta no aumenta el tamaño de muestra: se absorbe con más visitas por ruta. Con una tasa de respuesta de %s y una ocupación de %s, lograr %d entrevistas completas en una ruta requiere ceil(%d / (%s × %s)) = %d visitas esperadas; con margen para que el 90 %% de las rutas se complete, %d visitas.",
     .reporte_mt_pct(r, 0L), .reporte_mt_pct(e, 0L), k, k, .reporte_mt_dec(r), .reporte_mt_dec(e), v, v90
   )
   plan <- NULL

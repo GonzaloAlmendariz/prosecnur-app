@@ -328,7 +328,7 @@ parrafos(sec_plan$plan$aviso_supuestos)
 
 ```{r plan-supuestos-tabla}
 if (!is.null(sec_plan$plan$supuestos_plan)) {
-  tabla_pulso(sec_plan$plan$supuestos_plan, caption = "Supuestos de las rutas sorteadas frente a la configuración actual")
+  tabla_pulso(sec_plan$plan$supuestos_plan, caption = "Supuestos de las rutas seleccionadas frente a la configuración actual")
 }
 ```
 

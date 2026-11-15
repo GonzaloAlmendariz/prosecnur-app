@@ -13,10 +13,28 @@
 
 .mtp_txt <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) "" else as.character(x[[1]])
 
-# El código operativo ya suele empezar por «UMP»: no se repite en el título.
-.mtp_titulo <- function(pieza, label) {
-  sprintf("%s · %s", pieza, if (grepl("^UMP\\b", label)) label else paste("UMP", label))
+# El código operativo ya suele empezar por "UMP": no se repite en el título. Una zona o
+# una ficha de un envío por cuotas no es una UMP y se nombra como en la hoja de conteo.
+.mtp_titulo <- function(pieza, label, role = NULL) {
+  if (identical(role, "zona")) return(sprintf("%s de %s", pieza, .hojas_ruta_title_case(label)))
+  if (identical(role, "ficha")) return(sprintf("%s de %s", pieza, label))
+  sprintf("%s de la %s", pieza, if (grepl("^UMP\\b", label)) label else paste("UMP", label))
 }
+
+# Textos de cabecera y pie sin punto medio entre datos (Z17, CLAUDE.md "Redacción").
+.mtp_encuestador_rotulo <- function(codigo, nombre) if (nzchar(nombre)) sprintf("%s (%s)", nombre, codigo) else codigo
+
+.mtp_subtitulo_ump <- function(distrito, zona, manzana, rango, reemplaza_a) {
+  lugar <- paste(c(.hojas_ruta_title_case(.mtp_txt(distrito)),
+                   if (nzchar(.mtp_txt(zona))) paste("zona", zona),
+                   if (nzchar(.mtp_txt(manzana))) paste("manzana", manzana)), collapse = ", ")
+  paste(Filter(nzchar, c(lugar,
+                         if (length(rango)) sprintf("encuestas %d a %d", rango[1], rango[2]) else "",
+                         if (!is.na(reemplaza_a %||% NA) && nzchar(reemplaza_a)) paste("reemplaza a", reemplaza_a) else "")),
+        collapse = "; ")
+}
+
+.mtp_pie_rotulo <- function(estudio, pieza) paste(Filter(nzchar, c(estudio, pieza)), collapse = ": ")
 
 # Lo que comparten las dos hojas: qué UMP salen y la cabecera de cada una.
 .mtp_contexto <- function(sid, campaign_id, unidad, alcance) {
@@ -51,7 +69,7 @@
     cod <- unname(codigo_de[u$unit_id])
     # Sólo se imprime quien está en la lista de Monitoreo: un código huérfano queda en blanco.
     enc <- if (!is.na(cod) && !is.na(nombre_de[cod])) {
-      nm <- unname(nombre_de[cod]); if (nzchar(nm)) paste0(cod, " · ", nm) else cod
+      .mtp_encuestador_rotulo(cod, unname(nombre_de[cod]))
     } else ""
     rango <- if (!is.na(u$rango_inicio) && !is.na(u$rango_fin)) c(u$rango_inicio, u$rango_fin) else integer(0)
     if (u$role %in% c("zona", "ficha")) {
@@ -60,13 +78,9 @@
                   dimensiones = u$dimensiones, caracter = u$caracter %||% list(),
                   subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list(), u$dimensiones, u$estrato_rotulo %||% "")))
     }
-    partes <- c(.hojas_ruta_title_case(.mtp_txt(u$distrito)),
-                if (nzchar(.mtp_txt(u$zona))) paste("Zona", u$zona),
-                if (nzchar(.mtp_txt(u$manzana))) paste("Manzana", u$manzana),
-                if (length(rango)) sprintf("Encuestas %d a %d", rango[1], rango[2]),
-                if (identical(u$role, "reemplazo") && !is.na(u$titular_id)) paste("Reemplaza a", unname(label_de[u$titular_id])))
+    reemplaza_a <- if (identical(u$role, "reemplazo") && !is.na(u$titular_id)) unname(label_de[u$titular_id]) else NA_character_
     list(unit_id = u$unit_id, label = u$label, encuestador = enc, rango = rango,
-         subtitulo = paste(Filter(nzchar, partes), collapse = " · "))
+         subtitulo = .mtp_subtitulo_ump(u$distrito, u$zona, u$manzana, rango, reemplaza_a))
   })
   # El nombre del estudio va en el título y el pie, como en las hojas reales (sale del Planner).
   estudio <- tryCatch(.mtp_txt(.planner_leer(s)$estudio$nombre), error = function(e) "")
@@ -144,10 +158,13 @@
 }
 
 # Casillas para marcar a mano (☐ no está en la fuente del PDF: se dibujan).
+.mtp_casillas_y_rotulo <- function(y, lado, geo) y + 0.006 + lado * geo$page_w / geo$page_h / 2 + 0.008
+
 .mtp_casillas <- function(etiqueta, opciones, x0, y, tk, ty, geo) {
-  .hojas_ruta_hd_txt_at(toupper(etiqueta), x0, y + 0.018, ty$eyebrow, tk$soft, "bold")
   x <- x0
   lado <- 0.011
+  # El rótulo va sobre la casilla según su alto real: en horizontal la casilla es más alta en npc.
+  .hojas_ruta_hd_txt_at(toupper(etiqueta), x0, .mtp_casillas_y_rotulo(y, lado, geo), ty$eyebrow, tk$soft, "bold")
   for (o in opciones) {
     grid::grid.rect(x = grid::unit(x, "npc"), y = grid::unit(y + 0.006, "npc"), width = grid::unit(lado, "npc"),
                     height = grid::unit(lado * geo$page_w / geo$page_h, "npc"), just = c("left", "center"),
@@ -159,7 +176,7 @@
 
 # Pie de las hojas impresas: el estudio y la pieza, como en las reales («… Hoja de ruteo, cara 1 de 2»).
 .mtp_pie <- function(ctx, pieza, paginas, tk, ty, geo) {
-  rot <- paste(Filter(nzchar, c(ctx$estudio, pieza)), collapse = " · ")
+  rot <- .mtp_pie_rotulo(ctx$estudio, pieza)
   pulso_pdf_footer(paginas, rot, tokens = tk, ty = ty, geo = geo, pagina = FALSE)
 }
 
@@ -192,7 +209,7 @@
       grid::grid.newpage(); paginas <- paginas + 1L
       pie <- sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo)
       if (cara == 1L) {
-        pulso_pdf_header(.mtp_titulo("Hoja de ruteo", cab$label), cab$subtitulo, tokens = tk, ty = ty, geo = geo,
+        pulso_pdf_header(.mtp_titulo("Hoja de ruteo", cab$label, cab$role), cab$subtitulo, tokens = tk, ty = ty, geo = geo,
                          y_subtitulo = 0.944, y_regla = 0.922)
         .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.876, ancho * 0.66, tk, ty)
         .mtp_casillas("Ámbito", c("Urbano", "Periurbano"), margen + ancho * 0.70, 0.876, tk, ty, geo)
@@ -200,7 +217,7 @@
         y <- y - .mtp_leyenda(f$codigos, margen, y, ancho, tk) - 0.012
       } else {
         # La cara 2 sólo sigue la tabla; arriba, lo justo para no confundir la hoja.
-        .hojas_ruta_hd_txt_at(sprintf("%s · %s", .mtp_titulo("Hoja de ruteo", cab$label), pie), margen, 0.962, 9, tk$navy, "bold")
+        .hojas_ruta_hd_txt_at(sprintf("%s, cara %d de %d", .mtp_titulo("Hoja de ruteo", cab$label, cab$role), cara, f$caras_ruteo), margen, 0.962, 9, tk$navy, "bold")
         y <- 0.945
       }
       n <- max(1L, floor((y - 0.100) / fila_h) - 1L)
@@ -233,7 +250,7 @@
   paginas <- 0L
   for (cab in ctx$cabeceras) {
     grid::grid.newpage(); paginas <- paginas + 1L
-    pulso_pdf_header(.mtp_titulo("Hoja de consolidados", cab$label), cab$subtitulo, tokens = tk, ty = ty, geo = geo,
+    pulso_pdf_header(.mtp_titulo("Hoja de consolidados", cab$label, cab$role), cab$subtitulo, tokens = tk, ty = ty, geo = geo,
                      y_subtitulo = 0.940, y_regla = 0.912)
     .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.858, ancho * 0.62, tk, ty)
     .mtp_casillas("Ámbito", c("Urbano", "Periurbano"), margen + ancho * 0.66, 0.858, tk, ty, geo)
@@ -295,7 +312,7 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
   pieza <- .mtp_txt(pieza); alcance <- .mtp_txt(alcance)
   if (!nzchar(alcance)) alcance <- "titulares"
   if (!pieza %in% .MTP_PIEZAS || !alcance %in% .MTP_ALCANCES) {
-    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja pedida no existe: es «ruteo», «consolidados» o «conteo».",
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja pedida no existe: es \"ruteo\", \"consolidados\" o \"conteo\".",
              details = list(pieza = pieza, alcance = alcance))
   }
   ctx <- .mtp_contexto(sid, campaign_id, unidad, alcance)

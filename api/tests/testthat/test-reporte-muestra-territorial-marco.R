@@ -126,7 +126,7 @@ test_that("margen: DEFF heredado, ICC de la biblioteca y DEFF 1 con conglomerado
   icc <- list(id = "HSVG 2025", icc = 0.06, unidad_conglomerado = "ruta", escala = "proporcion", conglomerados = 142,
               fecha = "2025-11-30", fuente = "Base depurada del estudio", k_ruta = 5L, deff_resultante = 1.24)
   ic <- reporte_mt_margen_modelo(.u16_config("icc_biblioteca", 1.24, icc = icc))
-  expect_match(ic$procedencia, "ICC\\) de 0.060 medido en «HSVG 2025»")
+  expect_match(ic$procedencia, "ICC\\) de 0.060 medido en \"HSVG 2025\"")
   expect_match(ic$procedencia, "142 conglomerados")
   expect_match(ic$procedencia, "k = 5 entrevistas por ruta, lo que da 1.24")
   mas <- reporte_mt_margen_modelo(.u16_config("por_declarar", 1))
@@ -368,7 +368,7 @@ test_that("ICC con k actual distinto del k con que se aplicó: DEFF con el k act
   cfg <- .u16_config("icc_biblioteca", 1.24, icc = icc, k = 6L)
   mm <- reporte_mt_margen_modelo(cfg)
   expect_match(mm$procedencia, "k = 6 entrevistas por ruta, lo que da 1.30")
-  expect_match(mm$procedencia, "indicador «confianza_baja»; conglomerado: ruta; IC 95 %: 0.020 a 0.100")
+  expect_match(mm$procedencia, "indicador \"confianza_baja\"; conglomerado: ruta; IC 95 %: 0.020 a 0.100")
   expect_match(mm$aviso_icc, "no coincide")
   ok <- reporte_mt_margen_modelo(.u16_config("icc_biblioteca", 1.24, icc = icc, k = 5L))
   expect_null(ok$aviso_icc)
@@ -495,7 +495,7 @@ test_that("supuestos del margen: nominal por cuotas y, con ICC, el traslado decl
   m <- reporte_mt_margen_modelo(.u16_config("icc_biblioteca", 1.24, icc = icc))
   expect_length(m$supuestos, 2L)
   expect_match(m$supuestos[1], "por cuotas, no probabilística")
-  expect_match(m$supuestos[2], "«HSVG 2025» se traslada")
+  expect_match(m$supuestos[2], "\"HSVG 2025\" se traslada")
   expect_null(m$aviso_icc)
 })
 
