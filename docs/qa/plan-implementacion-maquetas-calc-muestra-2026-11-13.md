@@ -64,7 +64,8 @@ la Ficha; D9 = "Etapa" se descarta fuera de aulas. Decididas el 2026-11-14, tras
 columna Meta y las cifras de la lectura del estudio; D11 = Selección de Barridos por grupo queda en el orden de la maqueta;
 D12 = Meta, Contexto y Actores suman la cabecera de sección; D13 = el componente de cabecera suma el estado "Pendiente"
 para territorial; D14 = H4 se arregla en el motor; D15 = la nota fija de 170 titulares del sustento queda quitada;
-D16 = la pantalla de equivalencias se hace en el Histórico.
+D16 = la pantalla de equivalencias se hace en el Histórico. El 2026-11-14, en modo sin consultas, para la oleada 3b: D17 a D22 en
+`docs/qa/plan-oleada-3b-aulas-2026-11-14.md`.
 
 | Id | Decisión | Opciones | Qué cambia con cada una |
 |---|---|---|---|
