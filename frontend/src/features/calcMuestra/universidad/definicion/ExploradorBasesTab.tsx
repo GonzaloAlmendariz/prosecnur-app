@@ -469,14 +469,14 @@ export function ExploradorBasesTab({
         {filtrables.length ? (
           <label className="cmv2-expb-anadir">
             <Filter size={12} aria-hidden="true" />
-            <span>{filtros.length ? "Añadir filtro" : "Filtrar por…"}</span>
+            <span>{filtros.length ? "Añadir filtro" : "Filtrar por"}</span>
             <ChevronDown size={13} aria-hidden="true" />
             <select
               aria-label="Añadir un filtro por columna"
               value=""
               onChange={(event) => setEditandoFiltro(event.target.value || null)}
             >
-              <option value="">Elegir columna…</option>
+              <option value="">Elegir columna</option>
               {filtrables.map((col) => (
                 <option key={col.columna} value={col.columna}>
                   {col.titulo}
@@ -632,10 +632,12 @@ export function ExploradorBasesTab({
                   </div>
                 ) : (
                   <>
+                    {/* Contrato intrinsic: el rótulo largo usa sus dos líneas
+                        (QA o3b, ítem 6) y esa fila mide más que sus vecinas. */}
                     <ul
                       className="cmv2-expb-categorias"
                       data-qa-geometry-group="calc-muestra/explorador-categorias"
-                      data-qa-geometry-contract="equal"
+                      data-qa-geometry-contract="intrinsic"
                     >
                       {activa.categorias.map((categoria) => {
                         const etiqueta = activa.traduceValores
@@ -655,7 +657,7 @@ export function ExploradorBasesTab({
                               title={`${etiqueta}, filtrar por este valor`}
                               onClick={() => alternarValor(activa.columna, categoria.clave)}
                             >
-                              {etiqueta}
+                              <span className="cmv2-expb-cat-texto">{etiqueta}</span>
                             </button>
                             <span className="cmv2-expb-cat-bar" aria-hidden="true">
                               <i style={{ width: `${Math.max(0.8, share * 100)}%` }} />

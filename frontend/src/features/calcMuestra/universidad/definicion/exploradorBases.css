@@ -199,6 +199,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* Mide lo mismo que la barra (min-height 30): con 27.5 px quedaba una franja
+     vacía dentro de ella (capacity-drift de 2.5 px). */
+  box-sizing: border-box;
+  min-height: 30px;
   padding: 5px 9px 5px 11px;
   border: 1px solid var(--cmv2-border);
   border-radius: 999px;
@@ -370,15 +374,17 @@
    La tarjeta de la variable ocupa dos tercios a la izquierda; "Columnas de la
    base" es una tabla a la derecha, con su buscador. */
 
+/* El carril del índice mide al menos 340 px: la tabla declara 298 px de
+   columnas y con 310 de carril (272 útiles) "Distintos" quedaba cortada. */
 .cmv2-expb-cuerpo {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(310px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
   gap: 16px;
   min-height: 0;
   flex: 1;
 }
 @media (max-width: 1000px) {
-  .cmv2-expb-cuerpo { grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr); gap: 12px; }
+  .cmv2-expb-cuerpo { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 12px; }
 }
 @media (max-width: 820px) {
   .cmv2-expb-cuerpo { grid-template-columns: minmax(0, 1fr); }
@@ -421,23 +427,16 @@
   outline: none;
 }
 
-/* Un solo dueño de scroll en el carril.
- *
- * G43 · El `flex` sólo acota cuando algún ancestro tiene altura fija, y aquí no
- * siempre la hay: medido a 1024x600, la superficie crecía a 940 px y empujaba
- * el panel entero, con el índice fuera de vista. El tope en `vh` la mantiene
- * dentro del viewport sin depender de lo que hagan los contenedores de arriba;
- * el mínimo evita que en pantallas cortas quede una rendija de dos filas. */
+/* Sin scroll propio (QA aulas o3b, ítem 6, C4). El tope en `vh` de G43 hacía
+ * del índice un segundo dueño de scroll dentro de la pestaña, y a 1024x600 eran
+ * tres anidados: recortaba la columna "Distintos" y el usuario tenía que
+ * descubrir qué caja se movía. El índice crece con sus filas y el único dueño
+ * del desplazamiento es la pestaña (.cmv2-tab-panel). */
 .cmv2-expb-scroll {
-  flex: 1;
-  min-height: 0;
-  max-height: clamp(220px, 54vh, 760px);
-  overflow: auto;
-  padding-right: 4px;
+  min-width: 0;
 }
 
-/* La tabla del kit vive dentro del carril con scroll: el carril es el único
-   dueño del desplazamiento y la cabecera de la tabla se pega a él. */
+/* La tabla del kit no recorta: la columna "Distintos" se ve entera. */
 .cmv2-expb-scroll .pulso-table-scroll {
   overflow: visible;
   border: 0;
@@ -469,10 +468,10 @@
 
 /* --- lectura -------------------------------------------------------------- */
 
+/* La lectura tampoco tiene scroll propio: una variable de 174 categorías
+   alarga la pestaña, que es la que se desplaza (C4, un solo dueño). */
 .cmv2-expb-lectura {
   min-height: 0;
-  max-height: clamp(260px, 62vh, 900px);
-  overflow: auto;
   display: flex;
   flex-direction: column;
 }
@@ -687,16 +686,25 @@
   line-height: 1.35;
   color: var(--pulso-text);
   cursor: pointer;
-  overflow: hidden;
-  /* Una etiqueta sin espacios —«TEORICO(TEORICO-PRACTICO,TEORICO-LABORATORIO)»—
-     no tiene dónde partir y se cortaba a media palabra contra la barra en vez
-     de usar las dos líneas que tiene concedidas. */
-  overflow-wrap: anywhere;
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out);
+}
+/* El recorte a dos líneas vive en el texto, no en el botón: Chrome no aplica
+   `display: -webkit-box` a un <button> (lo vuelve flow-root), así que el
+   rótulo largo se cortaba en seco y sin puntos suspensivos (QA o3b, ítem 6).
+   Una etiqueta sin espacios ("TEORICO(TEORICO-PRACTICO,TEORICO-LABORATORIO)")
+   parte donde haga falta en vez de cortarse contra la barra. */
+.cmv2-expb-cat-texto {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  transition: color var(--motion-dur-fast) var(--motion-ease-out);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: normal;
 }
 .cmv2-expb-cat-label:hover { color: var(--cmv2-accent); }
 .cmv2-expb-cat-label:focus-visible {

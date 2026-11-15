@@ -2,16 +2,12 @@
  * "Inventario de valores únicos" (oleada 3b, 5.8): una fila por columna
  * mapeada en Variables, con sus valores distintos, sus vacíos y el valor más
  * frecuente, leídos del archivo con explorar-base. Solo se piden las columnas
- * mapeadas, una petición por hoja; cada petición se aborta si cambia el
- * mapeo o la pestaña se desmonta.
+ * mapeadas, una petición por hoja (`usePerfilesDeBases`). La tabla no tiene
+ * scroll propio: crece con sus filas y la pestaña es el dueño del scroll.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Database, ListChecks } from "lucide-react";
 import type { CalcMuestraWorkspace } from "../../../../api/client";
-import {
-  apiCalcMuestraExplorarBase,
-  type ExploradorBasePerfil,
-} from "../../../../api/calcMuestraExploradorBase";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { EmptyState } from "../../../../components/States";
 import { Panel } from "../../../../components/Panel";
@@ -21,12 +17,17 @@ import {
   filasInventarioValores,
   planInventarioValores,
   type FilaInventarioValores,
-  type PeticionInventario,
 } from "../marco/inventarioUnicosModel";
+import { usePerfilesDeBases } from "./usePerfilesDeBases";
+
+/** Sin tope de alto: la tabla crece con sus filas y el scroll es de la pestaña (C4). */
+const SIN_TOPE_DE_ALTO = 1_000_000;
 
 const NOTA_ESTADO: Record<Exclude<FilaInventarioValores["estado"], "leida">, string> = {
   pendiente: "Leyendo",
   "fuera-de-hoja": "No está en la hoja declarada",
+  // El motor no perfila identificadores, datos personales ni columnas vacías.
+  "sin-perfil": "Columna identificadora o vacía: no se perfila",
   "sin-archivo": "Ninguna base declarada la trae",
 };
 
@@ -74,44 +75,7 @@ const COLUMNAS: readonly PulsoTableColumna<FilaInventarioValores>[] = [
 
 export function InventarioValoresPanel({ workspace }: { workspace: CalcMuestraWorkspace }) {
   const plan = useMemo(() => planInventarioValores(workspace), [workspace]);
-  // Las peticiones viajan como texto: el workspace cambia de identidad en cada
-  // render y el efecto solo debe relanzarse si cambia lo que se pide.
-  const peticionesJson = JSON.stringify(plan.peticiones);
-  const [perfiles, setPerfiles] = useState<Record<string, ExploradorBasePerfil>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(() => plan.peticiones.length > 0);
-
-  useEffect(() => {
-    const peticiones = JSON.parse(peticionesJson) as PeticionInventario[];
-    if (!peticiones.length) {
-      setPerfiles({});
-      setError(null);
-      setCargando(false);
-      return;
-    }
-    const control = new AbortController();
-    setCargando(true);
-    setError(null);
-    Promise.all(
-      peticiones.map((peticion) =>
-        apiCalcMuestraExplorarBase(
-          { file_id: peticion.fileId, sheet: peticion.sheet, top: 1 },
-          { signal: control.signal },
-        ).then((perfil) => [peticion.clave, perfil] as const),
-      ),
-    )
-      .then((pares) => {
-        setPerfiles(Object.fromEntries(pares));
-        setCargando(false);
-      })
-      .catch((e: unknown) => {
-        if (control.signal.aborted) return;
-        setPerfiles({});
-        setCargando(false);
-        setError(e instanceof Error ? e.message : "No se pudo leer la base declarada.");
-      });
-    return () => control.abort();
-  }, [peticionesJson]);
+  const { perfiles, cargando, error } = usePerfilesDeBases(plan, { top: 1 });
 
   const filas = filasInventarioValores(plan, perfiles);
   const sinMapeo = filas.length === 0;
@@ -150,6 +114,7 @@ export function InventarioValoresPanel({ workspace }: { workspace: CalcMuestraWo
           idDeFila={(fila) => `${fila.rol}:${fila.columna}`}
           ariaLabel="Inventario de valores únicos"
           densidad="compacta"
+          altoMaximo={SIN_TOPE_DE_ALTO}
         />
       )}
     </Panel>

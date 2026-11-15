@@ -18,7 +18,8 @@ import {
   universitySourceGroupForRole,
   type UniversityColumnSourceGroup,
 } from "../shared/categorias";
-import { rowsFrom, safeNumber } from "../../sharedCore";
+import { fmtPct, rowsFrom, safeNumber } from "../../sharedCore";
+import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { frameAuditNumber } from "../shared/frame";
 import { classroomRowNumber } from "../shared/format";
 
@@ -184,6 +185,62 @@ function listaDeTexto(value: unknown): string[] {
   return items.map(texto).filter(Boolean);
 }
 
+/**
+ * Porcentaje de coincidencia con el formato del resto de la pestaña: "99.9 %",
+ * con espacio antes del signo (es-PE). Conserva los bordes honestos de
+ * `fmtPct`: nunca redondea 5,262 de 5,263 a "100.0 %".
+ */
+export function porcentajeDeCoincidencia(tasa: number): string {
+  if (!Number.isFinite(tasa)) return "sin llave";
+  return fmtPct(Math.max(0, Math.min(1, tasa))).replace(/%$/, " %");
+}
+
+function cifraDe(relation: Record<string, unknown>, clave: string): number | null {
+  const v = Array.isArray(relation[clave]) && (relation[clave] as unknown[]).length === 1
+    ? (relation[clave] as unknown[])[0]
+    : relation[clave];
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : Number.NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * El detalle de los hallazgos con cifra se escribe aquí, con las cifras que
+ * publica el motor en el mismo `relation_audit`: el texto del motor no separa
+ * miles ni concuerda el número ("1 cursos-horario … no tienen"). Sin la cifra,
+ * o con un código que no se conoce, queda el texto del motor tal cual.
+ */
+function detalleDeHallazgo(codigo: string, relation: Record<string, unknown>, delMotor: string): string {
+  const ch = (n: number) => formatoConteoDe(n, "curso-horario", "cursos-horario");
+  const uno = (n: number, singular: string, plural: string) => (Math.round(n) === 1 ? singular : plural);
+  if (codigo === "aulas_base_sin_catalogo") {
+    const n = cifraDe(relation, "unmatched_base_classrooms");
+    if (n != null && n > 0) {
+      return `${ch(n)} de la base principal no ${uno(n, "tiene", "tienen")} fila equivalente en el catálogo.`;
+    }
+  }
+  if (codigo === "catalogo_fuera_de_base") {
+    const n = cifraDe(relation, "catalog_only_classrooms");
+    if (n != null && n > 0) {
+      return `${ch(n)} del catálogo no ${uno(n, "está", "están")} en la población leída; se ${uno(n, "trata", "tratan")} como contexto, no como marco.`;
+    }
+  }
+  if (codigo === "catalogo_llaves_duplicadas") {
+    const n = cifraDe(relation, "duplicate_catalog_keys");
+    if (n != null && n > 0) {
+      return `${ch(n)} ${uno(n, "aparece", "aparecen")} más de una vez en el catálogo; se usa el valor más frecuente para completar docente y contacto.`;
+    }
+  }
+  if (codigo === "empate_bajo_catalogo") {
+    const tasa = cifraDe(relation, "match_rate_classrooms");
+    if (tasa != null) {
+      return `Solo ${porcentajeDeCoincidencia(tasa)} de los cursos-horario de la base principal empatan con el catálogo.`;
+    }
+  }
+  // Código desconocido: el texto del motor va tal cual. Reformatear sus
+  // números rompería códigos como "DER268-0901".
+  return delMotor;
+}
+
 export function hallazgosDeRelacion(relation: Record<string, unknown>): HallazgoRelacion[] {
   const issues = Array.isArray(relation.issues)
     ? relation.issues.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
@@ -197,7 +254,7 @@ export function hallazgosDeRelacion(relation: Record<string, unknown>): Hallazgo
       codigo,
       severidad: texto(issue.severity) || "media",
       titulo: texto(issue.title),
-      detalle: texto(issue.detail),
+      detalle: detalleDeHallazgo(codigo, relation, texto(issue.detail)),
       ejemplos: clave ? listaDeTexto(relation[clave]) : [],
     };
   });
@@ -210,7 +267,13 @@ export function hallazgosDeRelacion(relation: Record<string, unknown>): Hallazgo
   return out;
 }
 
-export type ColumnaInventario = { rol: string; rotulo: string; columna: string };
+export type ColumnaInventario = {
+  rol: string;
+  rotulo: string;
+  columna: string;
+  /** La hoja declarada publica esta columna entre sus encabezados. */
+  enHoja?: boolean;
+};
 
 export type PeticionInventario = {
   /** fileId y hoja: identifican la respuesta. */
@@ -225,6 +288,13 @@ export type PlanInventarioValores = {
   /** Columnas mapeadas que ninguna hoja declarada trae. */
   sinArchivo: ColumnaInventario[];
 };
+
+/**
+ * Roles que pueden vivir en cualquiera de las dos hojas: la condición del curso
+ * y el código único de curso-horario (con dos bases suele venir en el catálogo,
+ * y el motor lo resuelve allí). Para ellos se busca en las dos hojas.
+ */
+export const ROLES_DE_DOS_HOJAS = new Set<string>(["condicion_curso", "course_schedule_id"]);
 
 /** Bindings candidatos por hoja del rol, en orden de preferencia. */
 const CANDIDATOS: Record<UniversityColumnSourceGroup, string[]> = {
@@ -248,7 +318,10 @@ export function planInventarioValores(workspace: CalcMuestraWorkspace): PlanInve
     const columna = String(mapping.column ?? "").trim();
     if (!columna) continue;
     const grupo = universitySourceGroupForRole(mapping.source_role);
-    const candidatos = CANDIDATOS[grupo]
+    const roles = ROLES_DE_DOS_HOJAS.has(mapping.role)
+      ? [...new Set([...CANDIDATOS[grupo], ...CANDIDATOS.student, ...CANDIDATOS.classroom])]
+      : CANDIDATOS[grupo];
+    const candidatos = roles
       .map((rol) => bindings.find((b) => b.role === rol))
       .filter((b): b is CalcMuestraWorkspaceSourceBinding => Boolean(b));
     // Se cruza por nombre de columna en la hoja declarada. Si la hoja no
@@ -256,7 +329,12 @@ export function planInventarioValores(workspace: CalcMuestraWorkspace): PlanInve
     // dirá si la trae.
     const binding = candidatos.find((b) => columnasDeHoja(b).includes(columna))
       ?? candidatos.find((b) => columnasDeHoja(b).length === 0);
-    const item: ColumnaInventario = { rol: mapping.role, rotulo: mapping.label, columna };
+    const item: ColumnaInventario = {
+      rol: mapping.role,
+      rotulo: mapping.label,
+      columna,
+      enHoja: Boolean(binding && columnasDeHoja(binding).includes(columna)),
+    };
     if (!binding) {
       sinArchivo.push(item);
       continue;
@@ -274,7 +352,9 @@ export function planInventarioValores(workspace: CalcMuestraWorkspace): PlanInve
 }
 
 export type FilaInventarioValores = ColumnaInventario & {
-  estado: "leida" | "pendiente" | "fuera-de-hoja" | "sin-archivo";
+  /** `sin-perfil`: la hoja trae la columna y el motor no la perfila (columna
+   *  identificadora, de dato personal o vacía, `.cm_expl_columna_identificadora`). */
+  estado: "leida" | "pendiente" | "fuera-de-hoja" | "sin-perfil" | "sin-archivo";
   tipo: "numerica" | "categorica" | null;
   unicos: number | null;
   vacios: number | null;
@@ -296,7 +376,7 @@ export function filasInventarioValores(
       }
       const col = perfil.columnas.find((c) => c.columna === item.columna);
       if (!col) {
-        filas.push({ ...item, ...vacia, estado: "fuera-de-hoja" });
+        filas.push({ ...item, ...vacia, estado: item.enHoja ? "sin-perfil" : "fuera-de-hoja" });
         continue;
       }
       filas.push({

@@ -8,6 +8,7 @@ import {
   filasInventarioValores,
   hallazgosDeRelacion,
   planInventarioValores,
+  porcentajeDeCoincidencia,
 } from "../inventarioUnicosModel";
 
 type Frame = NonNullable<CalcMuestraAulasState["frame"]>;
@@ -142,6 +143,54 @@ describe("hallazgosDeRelacion", () => {
   it("sin issues ni vistas previas devuelve vacío", () => {
     expect(hallazgosDeRelacion({})).toEqual([]);
   });
+
+  // Checklist QA aulas o3b, ítem 10: el detalle se escribe con las cifras del
+  // motor, con separador de miles y concordancia de número.
+  it("un curso-horario sin ficha se dice en singular", () => {
+    const [h] = hallazgosDeRelacion({
+      issues: [{ code: "aulas_base_sin_catalogo", severity: "media", title: "Sin ficha", detail: "1 cursos-horario de la base principal no tienen fila equivalente en el catálogo." }],
+      unmatched_base_classrooms: 1,
+    });
+    expect(h!.detalle).toBe("1 curso-horario de la base principal no tiene fila equivalente en el catálogo.");
+  });
+
+  it("miles con separador y plural concordado", () => {
+    const out = hallazgosDeRelacion({
+      issues: [
+        { code: "catalogo_fuera_de_base", severity: "baja", title: "Fuera", detail: "1204 cursos-horario del catálogo no están en la población leída; se tratan como contexto, no como marco." },
+        { code: "catalogo_llaves_duplicadas", severity: "media", title: "Duplicados", detail: "1 curso-horario/aula aparecen más de una vez; se usará el valor modal para enriquecer docente/contacto." },
+      ],
+      catalog_only_classrooms: 1204,
+      duplicate_catalog_keys: 1,
+    });
+    expect(out[0]!.detalle).toBe("1,204 cursos-horario del catálogo no están en la población leída; se tratan como contexto, no como marco.");
+    expect(out[1]!.detalle).toBe("1 curso-horario aparece más de una vez en el catálogo; se usa el valor más frecuente para completar docente y contacto.");
+  });
+
+  it("la coincidencia baja se escribe con el porcentaje de la casa", () => {
+    const [h] = hallazgosDeRelacion({
+      issues: [{ code: "empate_bajo_catalogo", severity: "alta", title: "Baja", detail: "Solo 52.0% de los cursos-horario de la base principal empatan con el catálogo." }],
+      match_rate_classrooms: 0.52,
+    });
+    expect(h!.detalle).toBe("Solo 52.0 % de los cursos-horario de la base principal empatan con el catálogo.");
+  });
+
+  // Ronda 2: un código conocido se reescribe con sus cifras; uno desconocido
+  // conserva el texto del motor tal cual, porque reformatear sus números
+  // rompería códigos como "DER268-0901".
+  it("un detalle sin código conocido conserva el texto del motor tal cual", () => {
+    const detalle = "El curso-horario DER268-0901 y otros 1204 no empatan; código 20251 en revisión.";
+    const [h] = hallazgosDeRelacion({ issues: [{ code: "otro", severity: "media", title: "Otro", detail: detalle }] });
+    expect(h!.detalle).toBe(detalle);
+  });
+});
+
+describe("porcentajeDeCoincidencia", () => {
+  it("usa el mismo formato que el resto de la pestaña", () => {
+    expect(porcentajeDeCoincidencia(0.9998)).toBe("99.9 %");
+    expect(porcentajeDeCoincidencia(0.52)).toBe("52.0 %");
+    expect(porcentajeDeCoincidencia(Number.NaN)).toBe("sin llave");
+  });
 });
 
 const workspaceDosBases = {
@@ -177,6 +226,15 @@ describe("planInventarioValores", () => {
     expect(plan.sinArchivo.map((c) => c.columna)).toEqual(["DOCENTE"]);
   });
 
+  it("un rol de dos hojas se busca también en la otra hoja (o3b, 6)", () => {
+    const plan = planInventarioValores({
+      ...workspaceDosBases,
+      variable_mappings: [{ role: "course_schedule_id", label: "Código único", source_role: "base_madre", column: "HORARIO" }],
+    } as unknown as CalcMuestraWorkspace);
+    expect(plan.sinArchivo).toEqual([]);
+    expect(plan.peticiones.map((p) => [p.sheet, p.columnas.map((c) => c.columna)])).toEqual([["CURSO Y HORARIO", ["HORARIO"]]]);
+  });
+
   it("sin mapeos no hay nada que pedir", () => {
     const plan = planInventarioValores({ ...workspaceDosBases, variable_mappings: [] });
     expect(plan.peticiones).toEqual([]);
@@ -196,8 +254,19 @@ describe("filasInventarioValores", () => {
     const filas = filasInventarioValores(plan, { [plan.peticiones[0]!.clave]: perfilEst });
     const porColumna = Object.fromEntries(filas.map((f) => [f.columna, f]));
     expect(porColumna.UNIDAD).toMatchObject({ estado: "leida", unicos: 3, vacios: 0, masFrecuente: "Ciencias" });
-    // SEXO se pidió y el perfil no la trae: fuera de la hoja, no cero.
-    expect(porColumna.SEXO).toMatchObject({ estado: "fuera-de-hoja", unicos: null, vacios: null });
+    // SEXO está en la hoja declarada (columns_sample) y el perfil no la trae:
+    // el motor no perfila columnas identificadoras ni vacías
+    // (.cm_expl_columna_identificadora). Antes se rotulaba "fuera de la hoja",
+    // que era falso: la columna sí está. Ronda 2.
+    expect(porColumna.SEXO).toMatchObject({ estado: "sin-perfil", unicos: null, vacios: null });
+    // Una columna que la hoja no publica y el perfil no trae sí está fuera de la hoja.
+    const conAjena = planInventarioValores({
+      ...workspaceDosBases,
+      variable_mappings: [{ role: "faculty", label: "Facultad", source_role: "base_madre", column: "AJENA" }],
+      source_bindings: [{ ...(workspaceDosBases.source_bindings ?? [])[0]!, sheet_diagnostics: [] }],
+    } as unknown as CalcMuestraWorkspace);
+    const filasAjena = filasInventarioValores(conAjena, { [conAjena.peticiones[0]!.clave]: perfilEst });
+    expect(filasAjena[0]).toMatchObject({ columna: "AJENA", estado: "fuera-de-hoja" });
     // El catálogo todavía no respondió.
     expect(porColumna.CURSO).toMatchObject({ estado: "pendiente" });
     expect(porColumna.DOCENTE).toMatchObject({ estado: "sin-archivo" });

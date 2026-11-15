@@ -100,7 +100,8 @@ describe("MarcoConsistenciaTab", () => {
     expect(html).toContain("cmv2-consist-embudo");
     expect(html).toMatch(/Emparejados<\/small>.*?<strong>62<\/strong>/);
     expect(html).toMatch(/Solo en la base principal<\/small>.*?<strong>38<\/strong>/);
-    expect(html).toContain("Solo 62% de los cursos-horario empatan");
+    // o3b, 10: el detalle se escribe con la tasa del motor, en el formato de la casa.
+    expect(html).toContain("Solo 62.0 % de los cursos-horario de la base principal empatan con el catálogo.");
     expect(html).toContain("mayúsculas, tildes o códigos");
     expect(html).toContain("La relación requiere revisión.");
     expect(html).toContain("antes de continuar a Diseño");

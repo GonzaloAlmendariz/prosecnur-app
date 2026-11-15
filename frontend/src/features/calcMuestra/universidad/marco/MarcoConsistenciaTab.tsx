@@ -34,7 +34,7 @@ import { Panel } from "../../../../components/Panel";
 const MARCO_ISSUE_ACTIONS: Record<string, string> = {
   base_sin_llave_aula: "Revisa en Datos → Variables las columnas de curso, horario y sección de la base principal.",
   catalogo_sin_llave_aula: "Revisa en Datos → Fuentes que la hoja de catálogo traiga curso, horario y sección legibles.",
-  catalogo_llaves_duplicadas: "Depura las filas repetidas del catálogo o acepta el valor modal que la calculadora ya aplica.",
+  catalogo_llaves_duplicadas: "Depura las filas repetidas del catálogo o acepta el valor más frecuente, que la calculadora ya usa.",
   sin_empate_catalogo: "Confirma que ambas hojas usan la misma llave de curso-horario y vuelve a construir el marco.",
   empate_bajo_catalogo: "Busca diferencias de mayúsculas, tildes o códigos en la llave común antes de recalcular.",
   aulas_base_sin_catalogo: "Revisa si a esos cursos-horario les falta docente, salón u horario, o confírmalos como cursos-horario sin ficha.",
@@ -168,7 +168,13 @@ export function MarcoConsistenciaTab({
           />
 
           {decision.showRelationEvidence ? (
-            <div className="cmv2-consist-hallazgos cmv2-uni-stagger" role="table" aria-label="Hallazgos de relación">
+            <div
+              className="cmv2-consist-hallazgos cmv2-uni-stagger"
+              role="table"
+              aria-label="Hallazgos de relación"
+              data-qa-geometry-group="calc-muestra/consistencia-hallazgos"
+              data-qa-geometry-contract="intrinsic"
+            >
               <div className="cmv2-consist-hallazgo is-cabecera" role="row">
                 <span role="columnheader">Hallazgo</span>
                 <span role="columnheader">Ejemplo</span>

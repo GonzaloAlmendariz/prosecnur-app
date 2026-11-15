@@ -4,7 +4,7 @@
  * `relation_audit.match_rate_classrooms`; no dibuja umbrales: el veredicto lo
  * da el motor y se lee en el chip de la cabecera.
  */
-import { fmtPct } from "../../sharedCore";
+import { porcentajeDeCoincidencia } from "../marco/inventarioUnicosModel";
 
 const R = 48;
 const CX = 60;
@@ -16,7 +16,7 @@ export function MedidorCoincidencia({ tasa, detalle }: { tasa: number; detalle: 
   const angulo = Math.PI * (1 - v);
   const x = CX + R * Math.cos(angulo);
   const y = CY - R * Math.sin(angulo);
-  const rotulo = valida ? fmtPct(v) : "sin llave";
+  const rotulo = porcentajeDeCoincidencia(tasa);
   return (
     <figure className="cmv2-medidor">
       <svg viewBox="0 0 120 68" role="img" aria-label={`Coincidencia por curso y horario: ${rotulo}. ${detalle}`}>

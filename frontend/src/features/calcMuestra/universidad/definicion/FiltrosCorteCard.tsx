@@ -35,6 +35,7 @@ import type {
   CalcMuestraWorkspaceSourceBinding,
 } from "../../../../api/client";
 import { CALC_MUESTRA_FILTRO_CLASES } from "../../../../api/client";
+import { Panel } from "../../../../components/Panel";
 
 const CLASE_BY_ID = new Map(CALC_MUESTRA_FILTRO_CLASES.map((item) => [item.clase, item]));
 
@@ -105,28 +106,25 @@ export function FiltrosCorteCard({
     ]);
   }
 
+  // Panel propio del kit, hermano del mapeo (oleada 3b, ítem 5): misma piel,
+  // título y acción que "Mapeo manual de columnas".
   return (
-    <section
+    <Panel
       className="cmv2-defi-filtros"
       data-qa-geometry-group="calc-muestra/definicion-filtros-corte"
       data-qa-geometry-contract="intrinsic"
       data-audit-ready={filtros.length === 0 || confirmados === filtros.length ? "true" : "vacio:filtros-sin-confirmar"}
       aria-labelledby={titleId}
-    >
-      <header className="cmv2-defi-filtros-head">
-        <div>
-          <span className="cmv2-eyebrow">Instrumento del estudio previo</span>
-          <h4 id={titleId}>Filtros de corte</h4>
-          <p>
-            Dónde se cortaba la encuesta y qué significaba cada corte. La clase decide si esas
-            personas cuentan como pérdida o salen del denominador.
-          </p>
-        </div>
+      eyebrow="Instrumento del estudio previo"
+      title={<span id={titleId}>Filtros de corte</span>}
+      hint="Dónde se cortaba la encuesta y qué significaba cada corte. La clase decide si esas personas cuentan como pérdida o salen del denominador."
+      actions={
         <button type="button" className="cmv2-defi-filtros-add" onClick={agregar}>
           <Plus size={14} aria-hidden="true" />
           Agregar filtro
         </button>
-      </header>
+      }
+    >
 
       {ordenados.length === 0 ? (
         // C3: el vacío vive dentro de la superficie y dice qué pasa si se deja así.
@@ -290,6 +288,6 @@ export function FiltrosCorteCard({
           })}
         </ol>
       )}
-    </section>
+    </Panel>
   );
 }
