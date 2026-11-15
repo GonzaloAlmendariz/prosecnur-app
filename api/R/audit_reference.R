@@ -866,7 +866,7 @@ audit_reference_write_inputs <- function(dir = audit_reference_dir()) {
   data_panel_norm <- normalize_data_for_xlsform(data_panel_raw, rp_inst)
   .carga_assert_data_xlsform_compatible(data_panel_norm, rp_inst)
   rp_data_panel <- reporte_data(data_panel_norm, instrumento = rp_inst)
-  inst_limpieza <- leer_xlsform_limpieza(xmeta$path, verbose = FALSE)
+  inst_limpieza <- .carga_inst_estampar_version(leer_xlsform_limpieza(xmeta$path, verbose = FALSE))
 
   session_set(sid, "instrumento", inst_limpieza)
   session_set(sid, "inst_limpieza", inst_limpieza)

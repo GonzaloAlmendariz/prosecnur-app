@@ -393,7 +393,7 @@ mount_sistema <- function(pr) {
         # ya se registra como estudio, varias pantallas leen estos slots para
         # saber que la sesión quedó completamente cargada.
         if (is.null(session_get(sid)$instrumento)) {
-          inst_limpieza <- leer_xlsform_limpieza(xls_meta$path, verbose = FALSE)
+          inst_limpieza <- .carga_inst_estampar_version(leer_xlsform_limpieza(xls_meta$path, verbose = FALSE))
           session_set(sid, "instrumento", inst_limpieza)
           session_set(sid, "inst_limpieza", inst_limpieza)
           session_set(sid, "data_raw_meta", list(

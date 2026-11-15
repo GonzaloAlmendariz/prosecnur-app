@@ -466,7 +466,7 @@ audit_project_catalog <- function() {
     readBin(paths$xlsform, "raw", n = file.info(paths$xlsform)$size)
   )
   rp_inst <- reporte_instrumento(path = xmeta$path)
-  inst_limpieza <- leer_xlsform_limpieza(xmeta$path, verbose = FALSE)
+  inst_limpieza <- .carga_inst_estampar_version(leer_xlsform_limpieza(xmeta$path, verbose = FALSE))
   session_set(sid, "instrumento", inst_limpieza)
   session_set(sid, "inst_limpieza", inst_limpieza)
   session_set(sid, "rp_inst", rp_inst)
