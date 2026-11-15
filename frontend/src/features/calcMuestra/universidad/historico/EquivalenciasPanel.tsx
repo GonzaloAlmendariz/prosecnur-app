@@ -12,30 +12,41 @@ import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { ArrowRightLeft } from "../../../../vendor/lucide-react";
 import { fmtInt } from "../../sharedCore";
-import { avisosEquivalencia, facultadesDelMarco, filasEquivalencias, type FilaEquivalencia } from "./historicoModel";
+import { avisosEquivalencia, filasEquivalencias, opcionesDelMarco, type FilaEquivalencia } from "./historicoModel";
+import { enumerar } from "../../../../lib/enumerar";
 
 const SIN_ASIGNAR = "__sin_asignar";
 
 export function EquivalenciasPanel({
   historico,
+  aulaFrame = null,
   ocupado,
   aviso,
   onAsignar,
 }: {
   historico: CalcMuestraHistorico;
+  /** Filas del marco vigente: de ahí salen todas sus facultades, elegibles o no. */
+  aulaFrame?: unknown;
   ocupado: boolean;
   /** Por qué no se guardó el último cambio (400 o 409), junto a la tabla. */
   aviso: string | null;
   onAsignar: (estudioId: string, origen: string, destino: string | null) => void;
 }) {
   const filas = filasEquivalencias(historico);
-  const marco = facultadesDelMarco(historico);
+  const delMarco = opcionesDelMarco(historico, aulaFrame);
+  const marco = delMarco.filter((o) => o.elegible).map((o) => o.facultad);
+  const noElegibles = delMarco.filter((o) => !o.elegible);
   const avisos = avisosEquivalencia(historico);
   if (!filas.length && !avisos.length) return null;
 
   const opciones = [
     { value: SIN_ASIGNAR, label: "Sin asignar" },
-    ...marco.map((f) => ({ value: f, label: f })),
+    ...delMarco.map((o) => ({
+      value: o.facultad,
+      label: o.elegible ? o.facultad : `${o.facultad} (${o.causa})`,
+      textValue: o.facultad,
+      disabled: !o.elegible,
+    })),
   ];
   const columnas: PulsoTableColumna<FilaEquivalencia>[] = [
     { id: "estudio", encabezado: "Estudio", ancho: 200, celda: (f) => f.estudio, valor: (f) => f.estudio },
@@ -58,7 +69,7 @@ export function EquivalenciasPanel({
           value={f.destino ?? SIN_ASIGNAR}
           disabled={ocupado}
           ariaLabel={`Facultad del marco para ${f.origen} en ${f.estudio}`}
-          options={f.destino && !marco.includes(f.destino) ? [...opciones, { value: f.destino, label: f.destino, disabled: true }] : opciones}
+          options={f.destino && !delMarco.some((o) => o.facultad === f.destino) ? [...opciones, { value: f.destino, label: f.destino, disabled: true }] : opciones}
           onValueChange={(v) => {
             const destino = v === SIN_ASIGNAR ? null : v;
             if (destino !== f.destino) onAsignar(f.estudioId, f.origen, destino);
@@ -88,6 +99,12 @@ export function EquivalenciasPanel({
           densidad="compacta"
         />
       </div>
+      {noElegibles.length > 0 ? (
+        <p className="cmv2-histv-nota">
+          {noElegibles.length === 1 ? "No se puede elegir " : "No se pueden elegir "}
+          {enumerar(noElegibles.map((o) => o.facultad))}: {noElegibles[0]!.causa}.
+        </p>
+      ) : null}
       {aviso ? <p className="cmv2-histv-aviso" role="alert">{aviso}</p> : null}
       {avisos.length > 0 ? (
         <ul className="cmv2-histv-avisos" aria-label="Avisos de las equivalencias">

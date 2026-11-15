@@ -67,6 +67,18 @@ export type CalcMuestraHistoricoEstudio = {
    * estudio. La pantalla todavía no las usa (el contrato se cierra en la ronda 7).
    */
   lectura: CalcMuestraHistoricoLectura;
+  /**
+   * Cuotas del estudio cuya facultad no tiene pareja en el marco (o viene de
+   * una facultad dividida): completan la meta por cuotas. Ronda 9 del motor.
+   */
+  metas_sin_pareja: CalcMuestraHistoricoMetaSinPareja[];
+};
+
+export type CalcMuestraHistoricoMetaSinPareja = {
+  facultad_origen: string;
+  meta: number | null;
+  logradas: number | null;
+  motivo: "sin_pareja" | "dividida";
 };
 
 export type CalcMuestraHistoricoLectura = {
@@ -348,6 +360,17 @@ function leerEstudio(raw: unknown): CalcMuestraHistoricoEstudio | null {
     sin_aulas_utilizables: asBool(r.sin_aulas_utilizables) ?? aulas === 0,
     total_estudio: total,
     lectura: leerLectura(r),
+    metas_sin_pareja: asList(r.metas_sin_pareja).flatMap((it) => {
+      const m = asRecord(it);
+      const facultad_origen = m ? asText(m.facultad_origen) : null;
+      if (!m || !facultad_origen) return [];
+      return [{
+        facultad_origen,
+        meta: asNumber(m.meta),
+        logradas: asNumber(m.logradas),
+        motivo: asText(m.motivo) === "dividida" ? ("dividida" as const) : ("sin_pareja" as const),
+      }];
+    }),
   };
 }
 

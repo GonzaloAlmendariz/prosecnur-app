@@ -13,7 +13,8 @@ import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { LoadingBlock } from "../../../../components/States";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { PulsoField } from "../../../../components/PulsoField";
-import { History } from "../../../../vendor/lucide-react";
+import { BookOpen, History } from "../../../../vendor/lucide-react";
+import { Panel } from "../../../../components/Panel";
 import { HistoricoEstudioPanel } from "../definicion/HistoricoEstudioPanel";
 import { RankingDesempenoCard } from "../definicion/RankingDesempenoCard";
 import { etiquetaEstudio } from "./historicoModel";
@@ -61,16 +62,18 @@ export function LecturaDelEstudio({
   const error = !esReferencia && detalle?.clave === clave ? detalle.error : null;
 
   return (
-    <section
-      className="cmv2-histv-lectura"
+    <Panel
+      className="cmv2-histv-panel cmv2-histv-lectura"
       aria-label="Lectura del estudio"
       data-qa-geometry-group="calc-muestra/historico-lectura"
       data-qa-geometry-contract="intrinsic"
-    >
-      <div className="cmv2-histv-lectura-cabeza" data-qa-geometry-member>
-        <h3 className="cmv2-histv-lectura-titulo">
+      title={
+        <span className="cmv2-histv-titulo">
+          <BookOpen size={15} aria-hidden="true" />
           Lectura de {etiquetaEstudio(elegido)}
-        </h3>
+        </span>
+      }
+      actions={
         <PulsoField label="Estudio" inline>
           <PulsoSelect
             size="sm"
@@ -83,7 +86,8 @@ export function LecturaDelEstudio({
             }))}
           />
         </PulsoField>
-      </div>
+      }
+    >
       {lectura ? (
         <>
           <CifrasDeLaLectura estudio={elegido} historico={historico} />
@@ -116,6 +120,6 @@ export function LecturaDelEstudio({
           <LoadingBlock label="Leyendo el estudio" />
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

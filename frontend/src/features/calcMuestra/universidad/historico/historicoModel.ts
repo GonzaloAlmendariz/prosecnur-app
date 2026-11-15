@@ -501,6 +501,13 @@ function conSigno(v: number): string {
   return `${n > 0 ? "+" : "−"}${formatoConteo(Math.abs(n))}`;
 }
 
+/** De dónde sale lo logrado, en pocas palabras (la base completa la publica el motor). */
+const NOTA_LOGRADO: Record<string, string> = {
+  cadena_efectividad: "Válidas de las aulas aplicadas",
+  encuentros: "Del conteo de encuentros",
+  cuotas: "Logradas de las facultades con cuota",
+};
+
 export type CifraDeLectura = { id: string; rotulo: string; valor: string; nota?: string; sinDato: boolean };
 
 /**
@@ -516,13 +523,16 @@ export function cifrasDeLectura(e: CalcMuestraHistoricoEstudio): CifraDeLectura[
       id: "meta",
       rotulo: deCuotas ? "Meta del estudio (suma de cuotas por facultad)" : "Meta del estudio",
       valor: l.meta == null ? SIN_META : formatoConteo(l.meta),
-      nota: l.meta_origen === "cuotas_parcial" ? "Excluye las facultades sin cuota." : undefined,
+      nota: l.meta_origen === "cuotas_parcial"
+        ? "Excluye las facultades sin cuota."
+        : l.meta_origen === "diseno" ? "Declarada en el diseño" : undefined,
       sinDato: l.meta == null,
     },
     {
       id: "logrado",
       rotulo: "Encuestas efectivas logradas",
       valor: l.logrado == null ? SIN_LOGRADO : formatoConteo(l.logrado),
+      nota: l.logrado_origen ? NOTA_LOGRADO[l.logrado_origen] : undefined,
       sinDato: l.logrado == null,
     },
     {
@@ -551,30 +561,86 @@ export function avisoAulasSinObservar(e: CalcMuestraHistoricoEstudio): string | 
 
 const MOTIVO_SIN_META: Record<string, string> = {
   sin_cuota: "Sin cuota en el libro",
+  sin_cuota_emparejada: "Su cuota está bajo otro nombre sin emparejar",
   dividida: "Facultad dividida entre dos del marco",
   parcial: "Solo parte de sus facultades de origen tiene cuota",
 };
 
+const NOTA_SIN_PAREJA: Record<"sin_pareja" | "dividida", string> = {
+  sin_pareja: "Sin pareja en el marco: asígnala en Equivalencias de facultad",
+  dividida: "De una facultad dividida entre dos del marco",
+};
+
+export type FilaMetaFacultad = {
+  facultad: string;
+  meta: string;
+  logradas: string;
+  /** La cifra para sumar; `null` si falta. */
+  metaNumero: number | null;
+  /** Solo en las filas de cuotas sin pareja en el marco. */
+  nota?: string;
+};
+
 /**
- * Meta de cada facultad en un estudio (`meta` y `meta_logradas` de su celda).
- * Va en la lectura del estudio, no junto al rendimiento: cuentan aulas
- * distintas. `[]` si el estudio no trae ninguna meta por facultad.
+ * Meta de cada facultad en un estudio (`meta` y `meta_logradas` de su celda)
+ * y, al final, las cuotas del estudio que no emparejan con el marco
+ * (`metas_sin_pareja`): con ellas la tabla suma la meta del estudio. Va en la
+ * lectura del estudio, no junto al rendimiento: cuentan aulas distintas.
+ * `[]` si el estudio no trae ninguna meta por facultad.
  */
-export function metaPorFacultad(
-  h: CalcMuestraHistorico | null | undefined,
-  estudioId: string,
-): Array<{ facultad: string; meta: string; logradas: string }> {
+export function metaPorFacultad(h: CalcMuestraHistorico | null | undefined, estudioId: string): FilaMetaFacultad[] {
+  const estudio = h?.estudios.find((e) => e.id === estudioId);
   const filas = (h?.efectividad_por_facultad?.facultades ?? []).map((f) => ({
     facultad: f.facultad,
     celda: f.por_estudio.find((c) => c.estudio_id === estudioId) ?? null,
   }));
-  if (!filas.some((f) => f.celda?.meta != null)) return [];
-  return filas.map(({ facultad, celda }) => {
+  const sinPareja = estudio?.metas_sin_pareja ?? [];
+  if (!filas.some((f) => f.celda?.meta != null) && !sinPareja.length) return [];
+  const emparejadas = filas.map(({ facultad, celda }): FilaMetaFacultad => {
     const motivo = celda?.meta_motivo ? MOTIVO_SIN_META[celda.meta_motivo] ?? celda.meta_motivo : "Sin cuota en el libro";
     return {
       facultad,
       meta: celda?.meta != null ? formatoConteo(celda.meta) : motivo,
       logradas: celda?.meta_logradas != null ? formatoConteo(celda.meta_logradas) : motivo,
+      metaNumero: celda?.meta ?? null,
     };
   });
+  const extra = sinPareja.map((m): FilaMetaFacultad => ({
+    facultad: m.facultad_origen,
+    meta: m.meta != null ? formatoConteo(m.meta) : SIN_CIFRA,
+    logradas: m.logradas != null ? formatoConteo(m.logradas) : SIN_CIFRA,
+    metaNumero: m.meta,
+    nota: NOTA_SIN_PAREJA[m.motivo],
+  }));
+  return [...emparejadas, ...extra];
+}
+
+const CAUSA_NO_ELEGIBLE = "sin cursos-horario elegibles en el marco";
+
+/**
+ * Todas las facultades del marco vigente para el selector de equivalencias.
+ * El motor solo empareja con las que tienen cursos-horario elegibles (las
+ * de `efectividad_por_facultad`); las demás se ofrecen desactivadas con su
+ * causa, para que no parezca que faltan.
+ */
+export function opcionesDelMarco(
+  h: CalcMuestraHistorico | null | undefined,
+  aulaFrame: unknown,
+): Array<{ facultad: string; elegible: boolean; causa?: string }> {
+  const elegibles = facultadesDelMarco(h);
+  const claves = new Set(elegibles.map(claveFacultadLibre));
+  const extra: string[] = [];
+  if (Array.isArray(aulaFrame)) {
+    for (const fila of aulaFrame) {
+      const fac = fila && typeof fila === "object" ? String((fila as Record<string, unknown>).faculty ?? "").trim() : "";
+      const clave = claveFacultadLibre(fac);
+      if (!fac || claves.has(clave)) continue;
+      claves.add(clave);
+      extra.push(fac);
+    }
+  }
+  return [
+    ...elegibles.map((facultad) => ({ facultad, elegible: true })),
+    ...extra.map((facultad) => ({ facultad, elegible: false, causa: CAUSA_NO_ELEGIBLE })),
+  ];
 }

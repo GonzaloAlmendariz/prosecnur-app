@@ -352,21 +352,6 @@ p.cmv2-histv-aviso {
   min-width: 0;
 }
 
-.cmv2-histv-lectura-cabeza {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cmv2-space-3);
-}
-
-.cmv2-histv-lectura-titulo {
-  margin: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text);
-}
-
 /* Meta y logrado del estudio elegido, arriba de su lectura. */
 .cmv2-histv-meta {
   display: flex;
@@ -380,4 +365,29 @@ p.cmv2-histv-aviso {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);
+}
+
+.cmv2-histv-meta-facultad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.cmv2-histv-subtitulo {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.cmv2-histv-nota-fila {
+  font-size: var(--pulso-type-micro-size);
+  color: var(--pulso-warn-fg);
+}
+
+/* Ancla para llevar el asistente a la vista al abrirlo; deja aire arriba. */
+.cmv2-histv-ancla {
+  display: block;
+  scroll-margin-top: var(--cmv2-space-3);
 }

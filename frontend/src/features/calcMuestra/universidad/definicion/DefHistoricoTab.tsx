@@ -246,6 +246,7 @@ function Contenido({
             />
             <EquivalenciasPanel
               historico={historico}
+              aulaFrame={aulasState?.frame?.aula_frame ?? null}
               ocupado={Boolean(ocupado)}
               aviso={avisoEquivalencia}
               onAsignar={(estudioId, origen, destino) => void guardarEquivalencia(estudioId, origen, destino)}

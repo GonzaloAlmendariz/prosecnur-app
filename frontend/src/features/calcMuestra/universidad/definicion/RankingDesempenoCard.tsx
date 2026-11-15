@@ -18,6 +18,7 @@ import {
   construirRankingDesempeno,
   type AulaFrameRowLike,
 } from "./rankingDesempenoModel";
+import { baseSinSexo, textoQuedanFuera } from "./rankingSexo";
 import "../shared/tablas.css";
 import "./rankingDesempeno.css";
 
@@ -61,6 +62,7 @@ export function RankingDesempenoCard({
     );
   }
   const { cobertura, minElegibles, topPorFacultad } = ranking;
+  const sinSexo = baseSinSexo(ranking.grupos.flatMap((g) => g.filas));
 
   return (
     <section className="cmv2-rankdes" aria-label="Desempeño por curso-horario del estudio anterior">
@@ -69,15 +71,11 @@ export function RankingDesempenoCard({
         <h4>Qué cursos-horario rindieron mejor</h4>
         <p>
           Las {fmtInt(topPorFacultad)} aulas aplicadas con mayor asistencia de cada facultad,
-          entre las que tienen {fmtInt(minElegibles)} o más elegibles. Quedan fuera{" "}
-          {fmtInt(cobertura.descartadasPorMinimo)} {cobertura.descartadasPorMinimo === 1 ? "aula más chica" : "aulas más chicas"}
-          {cobertura.desbordadas > 0 ? (
-            <>
-              {" "}y {fmtInt(cobertura.desbordadas)} con más efectivas que elegibles
-            </>
-          ) : null}
-          . M/H es mujeres y hombres: las respuestas son del estudio anterior y los
-          elegibles, del marco vigente.
+          entre las que tienen {fmtInt(minElegibles)} o más elegibles.
+          {textoQuedanFuera(cobertura.descartadasPorMinimo, cobertura.desbordadas)}
+          {sinSexo
+            ? " La base no trae el sexo de quienes respondieron. M/H es mujeres y hombres; los elegibles por sexo son del marco vigente."
+            : " M/H es mujeres y hombres: las respuestas son del estudio anterior y los elegibles, del marco vigente."}
         </p>
       </header>
       <ul className="cmv2-rankdes-grid">
@@ -116,7 +114,7 @@ export function RankingDesempenoCard({
                     <td className="cmv2-num">
                       <strong>{pctTxt(fila.rendimiento)}</strong>
                     </td>
-                    <td className="cmv2-num">{parSexo(fila.efectivasMujeres, fila.efectivasHombres)}</td>
+                    <td className="cmv2-num">{sinSexo ? <span title="La base no trae el sexo de quienes respondieron">sin dato</span> : parSexo(fila.efectivasMujeres, fila.efectivasHombres)}</td>
                     <td className="cmv2-num">{parSexo(fila.elegiblesHoyMujeres, fila.elegiblesHoyHombres)}</td>
                     <td className="cmv2-num">{fila.semana == null ? "—" : fmtInt(fila.semana)}</td>
                   </tr>

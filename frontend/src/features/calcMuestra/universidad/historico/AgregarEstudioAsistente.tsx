@@ -70,6 +70,16 @@ export function AgregarEstudioAsistente({
   const [error, setError] = useState<string | null>(null);
   const [requisitos, setRequisitos] = useState<CalcMuestraAsistenciaRequisito[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inicioRef = useRef<HTMLSpanElement>(null);
+
+  // Abierto por dirección (`?panel=agregar-estudio`) o por el botón, el
+  // asistente queda a la vista: está debajo de la lista de estudios.
+  useEffect(() => {
+    const el = inicioRef.current;
+    if (!el || typeof el.scrollIntoView !== "function") return;
+    const reducido = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "start", behavior: reducido ? "auto" : "smooth" });
+  }, []);
   const inputId = useId();
 
   useEffect(() => {
@@ -156,6 +166,7 @@ export function AgregarEstudioAsistente({
       aria-label="Agregar estudio anterior"
       {...panelProps}
     >
+      <span ref={inicioRef} className="cmv2-histv-ancla" aria-hidden="true" />
       <StageStepper
         stages={etapas}
         currentStage={paso}
