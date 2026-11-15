@@ -518,7 +518,8 @@ test_that("variable ausente: pie «n.c.» con su causa en el simple y en cruces,
 
 test_that("maqueta: título = enunciado sin marcado, base declarada o calculada, fuente con año, sin ponderación (simple)", {
   sid <- .rc_sesion_maqueta()
-  notas <- list(base_reducida = list(activo = FALSE))  # nada declarado: fuente y base por defecto
+  # Base sin declarar; fuente "Pulso PUCP" guardada (la que sembraba el editor): lleva el año.
+  notas <- list(fuente = "Pulso PUCP", base_reducida = list(activo = FALSE))
   ap <- .armz_preparar(sid, list(notas = notas))
   mf <- armonizada_modelo_frecuencias(ap)
   path <- withr::local_tempfile(fileext = ".xlsx")
@@ -581,16 +582,19 @@ test_that("maqueta: el pie de cruces junta fuente, base y porcentajes en una lí
                          "Porcentajes por columna dentro de cada año."))
 })
 
-test_that("fuente: la declarada se respeta, la por defecto lleva el año del último período si es año", {
+test_that("fuente: la declarada se respeta, sin declarar no hay línea, la guardada Pulso PUCP lleva el año", {
   rot <- c(b2024 = "2024", b2025 = "2025", b2026 = "2026")
   per <- names(rot)
-  expect_identical(.comparativo_fuente(NULL, rot, per), "Fuente: Pulso PUCP 2026.")
+  pp <- list(fuente = "Pulso PUCP")
+  # X7: sin fuente declarada no se inventa una.
+  expect_identical(.comparativo_fuente(NULL, rot, per), "")
+  expect_identical(.comparativo_fuente(list(fuente = "  "), rot, per), "")
+  expect_identical(.comparativo_fuente(pp, rot, per), "Fuente: Pulso PUCP 2026.")
   expect_identical(.comparativo_fuente(list(fuente = "Pulso PUCP."), rot, per), "Fuente: Pulso PUCP 2026.")
   expect_identical(.comparativo_fuente(list(fuente = "Encuesta OIGD 2026"), rot, per),
                    "Fuente: Encuesta OIGD 2026.")
-  expect_identical(.comparativo_fuente(list(fuente = "  "), rot, per), "Fuente: Pulso PUCP 2026.")
-  expect_identical(.comparativo_fuente(NULL, c(a = "2024", b = "egresados"), c("a", "b")), "Fuente: Pulso PUCP.")
-  expect_identical(.comparativo_fuente(NULL, rot, c("b2026", "b2024")), "Fuente: Pulso PUCP 2024.")
+  expect_identical(.comparativo_fuente(pp, c(a = "2024", b = "egresados"), c("a", "b")), "Fuente: Pulso PUCP.")
+  expect_identical(.comparativo_fuente(pp, rot, c("b2026", "b2024")), "Fuente: Pulso PUCP 2024.")
 })
 
 test_that("marcado de Kobo: se quitan los pares de asteriscos, no los sueltos", {

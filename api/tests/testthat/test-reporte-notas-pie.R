@@ -58,7 +58,8 @@
 
 test_that("normalizar tolera NULL, claves faltantes y listas de JSON", {
   n0 <- .notas_pie_normalizar(NULL)
-  expect_identical(n0$fuente, "Pulso PUCP")
+  # X7: sin fuente declarada no se inventa una.
+  expect_identical(n0$fuente, "")
   expect_identical(n0$base_defecto, "")
   expect_length(n0$base_por_pregunta, 0L)
   expect_length(n0$por_cruce, 0L)
@@ -72,7 +73,7 @@ test_that("normalizar tolera NULL, claves faltantes y listas de JSON", {
     simplifyVector = FALSE
   )
   n1 <- .notas_pie_normalizar(js)
-  expect_identical(n1$fuente, "Pulso PUCP")
+  expect_identical(n1$fuente, "")
   expect_length(n1$base_por_pregunta, 0L)
   expect_identical(unname(n1$por_cruce), "Nota")
   expect_identical(names(n1$por_cruce), "s")
@@ -161,7 +162,7 @@ test_that("la nota de significancia sigue la redacción de la maqueta", {
   }
 })
 
-test_that("cruces sin notas conserva el pie de una sola línea", {
+test_that("cruces sin notas no escribe pie (X7: sin fuente declarada)", {
   fx <- .np_fixture()
   out <- tempfile(fileext = ".xlsx")
   on.exit(unlink(out), add = TRUE)
@@ -171,12 +172,11 @@ test_that("cruces sin notas conserva el pie de una sola línea", {
     path_xlsx = out, show_sig = FALSE, incluir_secciones = FALSE
   )
   col1 <- .np_col1(out, "Cruces")
-  fuentes <- which(col1 == "Fuente: Pulso PUCP")
-  expect_length(fuentes, 2L)
+  expect_false(any(startsWith(col1, "Fuente")))
   totales <- which(col1 == "Total")
-  expect_identical(fuentes, totales + 1L)
-  # Debajo de cada pie no hay otra nota: la siguiente fila está vacía.
-  expect_identical(col1[fuentes[1] + 1L], "")
+  expect_length(totales, 2L)
+  # Debajo del total no hay nota: la siguiente fila está vacía.
+  expect_identical(col1[totales[1] + 1L], "")
   expect_false(any(grepl("^Base|Bases reducidas", col1)))
 })
 
@@ -247,18 +247,19 @@ test_that("frecuencias escribe la línea de base y corre la tabla siguiente", {
   c0 <- .np_col1(out0, "Frecuencias")
   # Formato aprobado (HSyVbG 2026): Fuente y Base cierran con punto aunque la
   # nota declarada no lo traiga.
-  f0 <- which(c0 == "Fuente: Pulso PUCP.")
-  expect_length(f0, 2L)
+  # Sin notas no hay fuente declarada: sin línea "Fuente:" (X7).
+  expect_false(any(startsWith(c0, "Fuente")))
   expect_false(any(startsWith(c0, "Base:")))
 
   c1 <- .np_col1(out1, "Frecuencias")
   f1 <- which(c1 == "Fuente: Pulso PUCP 2026.")
   expect_length(f1, 2L)
   expect_identical(c1[f1 + 1L], c("Base: total de encuestados.", "Base: quienes respondieron la pregunta 2."))
-  # Cada pie con base ocupa una fila más: la segunda tabla baja exactamente una.
+  # Con fuente y base el pie ocupa dos filas; sin ninguna, cero: la segunda
+  # tabla baja exactamente dos.
   q2_0 <- which(c0 == "Pregunta dos")
   q2_1 <- which(c1 == "Pregunta dos")
-  expect_identical(q2_1, q2_0 + 1L)
+  expect_identical(q2_1, q2_0 + 2L)
   expect_gt(q2_1, f1[1] + 1L)
 })
 
@@ -268,11 +269,11 @@ test_that("la config por defecto declara el bloque notas con la forma del contra
   js <- as.character(jsonlite::toJSON(cfg$notas, auto_unbox = TRUE, null = "null"))
   expect_identical(
     js,
-    '{"fuente":"Pulso PUCP","base_defecto":"","base_por_pregunta":{},"por_cruce":{},"base_reducida":{"activo":false,"umbral":30}}'
+    '{"fuente":"","base_defecto":"","base_por_pregunta":{},"por_cruce":{},"base_reducida":{"activo":false,"umbral":30}}'
   )
-  # Normalizar el default no cambia nada visible: pie de hoy.
+  # X7: el default no declara fuente ni base, y el pie queda vacío.
   n <- .notas_pie_normalizar(cfg$notas)
-  expect_identical(.notas_pie_linea_cruces(n$fuente, .notas_pie_base(n, "p1")), "Fuente: Pulso PUCP")
+  expect_identical(.notas_pie_linea_cruces(n$fuente, .notas_pie_base(n, "p1")), character(0))
 })
 
 test_that("frecuencias anuales: sección sin el marcado de Kobo y Fuente/Base con punto final (formato aprobado HSyVbG 2026)", {

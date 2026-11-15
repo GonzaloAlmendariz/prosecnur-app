@@ -633,7 +633,7 @@
                                   orden = "original",
                                   mostrar_todo = FALSE,
                                   codigos_solo_si_presentes = NULL,
-                                  fuente = "Pulso PUCP") {
+                                  fuente = "") {
   st <- mk_styles_cruces()
   body_int_center <- openxlsx::createStyle(
     fontSize = 10,
@@ -791,9 +791,12 @@
   openxlsx::setColWidths(wb, sheet, cols = 1, widths = 55)
   if (n_cols > 1L) openxlsx::setColWidths(wb, sheet, cols = 2:n_cols, widths = 13)
   fila <- r2 + 1L
-  openxlsx::writeData(wb, sheet, paste0("Fuente: ", fuente), startRow = fila, startCol = 1, colNames = FALSE)
-  openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = 1, gridExpand = TRUE)
-  fila + 2L
+  for (linea in .notas_pie_linea_fuente(fuente, cerrar = FALSE)) {
+    openxlsx::writeData(wb, sheet, linea, startRow = fila, startCol = 1, colNames = FALSE)
+    openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = 1, gridExpand = TRUE)
+    fila <- fila + 1L
+  }
+  fila + 1L
 }
 
 .amb_write_freq_sheet <- function(wb, sheet, data, inst, sections, numericas,
@@ -803,7 +806,7 @@
                                   orden = "original",
                                   mostrar_todo = FALSE,
                                   codigos_solo_si_presentes = NULL,
-                                  fuente = "Pulso PUCP",
+                                  fuente = "",
                                   recod_roles = NULL) {
   survey <- inst$survey
   orders_list <- .amb_orders_list(inst)
@@ -892,6 +895,7 @@
   orden <- .amb_scalar(frec$orden, "original")
   if (!orden %in% c("desc", "asc", "original")) orden <- "original"
   mostrar_todo <- isTRUE(frec$mostrar_todo)
+  fuente <- .notas_pie_normalizar(cfg$notas)$fuente  # "" si el estudio no la declaró
   codes <- .as_int_vec((cfg$codebook %||% list())$codigos_solo_si_presentes)
   excluidas_global <- setdiff(.as_chr_vec(cfg$variables_excluidas), key_name)
   excluidas_key <- unique(c(.as_chr_vec(cfg$variables_excluidas), key_name))
@@ -948,7 +952,7 @@
           labels_override = global_labels_override,
           start_row = fila,
           start_col = 1,
-          fuente = "Pulso PUCP",
+          fuente = fuente,
           orders_list = .amb_orders_list(inst),
           mostrar_todo = mostrar_todo,
           codigos_solo_si_presentes = if (length(codes)) codes else NULL,
@@ -962,7 +966,7 @@
         fila <- write_one_numeric_cross(
           wb, sheet_global, data = data, var = var, dic_vars = .amb_dic_vars(inst),
           CRUZAR_CON = key_name, start_row = fila, start_col = 1,
-          fuente = "Pulso PUCP", survey = inst$survey,
+          fuente = fuente, survey = inst$survey,
           labels_override = global_labels_override,
           orders_list = .amb_orders_list(inst), incluir_titulo = TRUE
         )
@@ -976,7 +980,8 @@
           incluir_porcentajes = .amb_bool(mb_global$incluir_porcentajes, TRUE),
           orden = orden,
           mostrar_todo = mostrar_todo,
-          codigos_solo_si_presentes = if (length(codes)) codes else NULL
+          codigos_solo_si_presentes = if (length(codes)) codes else NULL,
+          fuente = fuente
         )
       }
     }
@@ -1000,6 +1005,7 @@
       orden = orden,
       mostrar_todo = mostrar_todo,
       codigos_solo_si_presentes = if (length(codes)) codes else NULL,
+      fuente = fuente,
       recod_roles = recod_roles
     )
   }

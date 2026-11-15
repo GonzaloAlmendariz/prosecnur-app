@@ -3,7 +3,7 @@
 # Bloque de config `notas` (checklist entregables HSyVBG 2026, ítems 1a–1e):
 #
 #   notas = list(
-#     fuente = "Pulso PUCP",
+#     fuente = "",
 #     base_defecto = "",
 #     base_por_pregunta = list(<variable> = "<texto>"),
 #     por_cruce = list(<variable de cruce> = "<texto>"),
@@ -12,8 +12,12 @@
 #
 # Los helpers son puros: reciben textos y conteos y devuelven líneas. Los
 # writers (`reporte_frecuencias.R`, `reporte_cruces.R`) deciden en qué fila van.
-# Sin config `notas` el pie queda como siempre: una sola línea «Fuente: …».
+# Fuente sin declarar (vacía o ausente): el pie no lleva línea "Fuente:" y el
+# motor no pone una por su cuenta (checklist Procesamiento segunda pasada, X7).
+# Una fuente guardada, aunque sea "Pulso PUCP", se respeta tal cual.
 
+# Solo la lee `.comparativo_fuente()` (reporte_comparativo.R): una fuente
+# guardada con este texto lleva el año de la serie.
 .notas_pie_fuente_defecto <- "Pulso PUCP"
 
 .notas_pie_texto <- function(x) {
@@ -39,11 +43,10 @@
 
 #' Normaliza el bloque `notas` de la config de Analítica.
 #' @noRd
-.notas_pie_normalizar <- function(notas = NULL, fuente_defecto = .notas_pie_fuente_defecto) {
+.notas_pie_normalizar <- function(notas = NULL, fuente_defecto = "") {
   if (!is.list(notas)) notas <- list()
   fuente <- .notas_pie_texto(notas$fuente)
   if (!nzchar(fuente)) fuente <- .notas_pie_texto(fuente_defecto)
-  if (!nzchar(fuente)) fuente <- .notas_pie_fuente_defecto
 
   br <- notas$base_reducida
   if (!is.list(br)) br <- list()
@@ -88,24 +91,33 @@
   paste0(paste(x[-n], collapse = ", "), " y ", x[n])
 }
 
+# "Fuente: X." o character(0) si la fuente no está declarada. `cerrar` agrega
+# el punto final (frecuencias); los pies de cruces y dimensiones no lo llevan.
+.notas_pie_linea_fuente <- function(fuente, cerrar = TRUE) {
+  fuente <- .notas_pie_texto(fuente)
+  if (!nzchar(fuente)) return(character(0))
+  paste0("Fuente: ", if (isTRUE(cerrar)) .notas_pie_cerrar(fuente) else fuente)
+}
+
 # Línea de frecuencias: «Fuente: X». La base va en su propia línea.
 .notas_pie_lineas_frecuencias <- function(notas, var) {
   notas <- .notas_pie_normalizar(notas)
   base <- .notas_pie_base(notas, var)
   c(
-    paste0("Fuente: ", notas$fuente),
+    .notas_pie_linea_fuente(notas$fuente, cerrar = FALSE),
     if (nzchar(base)) paste0("Base: ", base) else character(0)
   )
 }
 
 # Primera línea de cruces. Sin base es exactamente «Fuente: X», como siempre.
+# Sin fuente declarada empieza en "Base:"; sin fuente ni base es character(0).
 .notas_pie_linea_cruces <- function(fuente, base = "") {
   fuente <- .notas_pie_texto(fuente)
   base <- .notas_pie_texto(base)
-  if (!nzchar(base)) return(paste0("Fuente: ", fuente))
+  if (!nzchar(base)) return(.notas_pie_linea_fuente(fuente, cerrar = FALSE))
   paste0(
-    "Fuente: ", .notas_pie_cerrar(fuente),
-    " Base: ", .notas_pie_cerrar(base),
+    if (nzchar(fuente)) paste0("Fuente: ", .notas_pie_cerrar(fuente), " ") else "",
+    "Base: ", .notas_pie_cerrar(base),
     " Porcentajes por columna."
   )
 }

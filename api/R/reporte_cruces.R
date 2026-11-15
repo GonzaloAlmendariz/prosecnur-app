@@ -634,7 +634,7 @@ write_one_numeric_cross <- function(wb, sheet, data, var, dic_vars,
                                     CRUZAR_CON,
                                     labels_override = NULL,
                                     start_row = 1, start_col = 1,
-                                    fuente = "Pulso PUCP",
+                                    fuente = "",
                                     survey = NULL,
                                     orders_list = NULL,
                                     weight_col = "peso",
@@ -835,16 +835,17 @@ write_one_numeric_cross <- function(wb, sheet, data, var, dic_vars,
 
   fila <- r_fin + 1
 
-  # Pie
-  pie_txt <- sprintf("Fuente: %s", fuente)
-  openxlsx::writeData(wb, sheet, pie_txt, startRow = fila, startCol = start_col)
-  openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
-  openxlsx::mergeCells(wb, sheet, rows = fila, cols = start_col:(start_col + ncols_tbl - 1))
-  openxlsx::addStyle(wb, sheet, st$footer_top,
-                     rows = fila, cols = start_col:(start_col + ncols_tbl - 1),
-                     gridExpand = TRUE, stack = TRUE)
-
-  fila + 2
+  # Pie (solo si el estudio declaró la fuente)
+  for (pie_txt in .notas_pie_linea_fuente(fuente, cerrar = FALSE)) {
+    openxlsx::writeData(wb, sheet, pie_txt, startRow = fila, startCol = start_col)
+    openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
+    openxlsx::mergeCells(wb, sheet, rows = fila, cols = start_col:(start_col + ncols_tbl - 1))
+    openxlsx::addStyle(wb, sheet, st$footer_top,
+                       rows = fila, cols = start_col:(start_col + ncols_tbl - 1),
+                       gridExpand = TRUE, stack = TRUE)
+    fila <- fila + 1
+  }
+  fila + 1
 }
 
 # =============================================================================
@@ -1026,7 +1027,7 @@ exportar_cruces_multi <- function(data,
                                   labels_override  = NULL,
                                   path_xlsx        = "cruces_multi.xlsx",
                                   hoja             = "Cruces",
-                                  fuente           = "Pulso PUCP",
+                                  fuente           = "",
                                   survey           = NULL,
                                   sm_vars_force    = NULL,
                                   weight_col       = "peso",
@@ -1049,7 +1050,7 @@ exportar_cruces_multi <- function(data,
   numericas <- if (is.null(numericas)) character(0) else as.character(numericas)
   # Prueba de las letras (ADR 0127): simple o bajo el diseño muestral.
   sig_spec <- .cruces_significancia_normalizar(.sig_spec_vigente(significancia))   # ADR 0128: manda la regla del estudio
-  # Notas al pie (reporte_notas_pie.R). Sin `notas` el pie es «Fuente: X».
+  # Notas al pie (reporte_notas_pie.R). Sin fuente declarada no hay línea "Fuente:".
   notas <- .notas_pie_normalizar(notas, fuente_defecto = fuente)
   fuente <- notas$fuente
   # Columna de peso que no existe: get_pesos() devuelve 1 y denominador_validos
@@ -1524,13 +1525,13 @@ exportar_cruces_multi <- function(data,
 # Dimensiones (modo especializado para variables 0-100)
 # =============================================================================
 
-.dim_footer_from_meta <- function(data, fuente = "Pulso PUCP") {
+.dim_footer_from_meta <- function(data, fuente = "") {
   rec_meta <- attr(data, "recodificacion_items_meta", exact = TRUE)
   idx_meta <- attr(data, "indices_meta", exact = TRUE)
 
   if ((!is.list(rec_meta) || !length(rec_meta)) &&
       (!is.list(idx_meta) || !length(idx_meta))) {
-    return(paste0("Fuente: ", fuente))
+    return(paste(.notas_pie_linea_fuente(fuente, cerrar = FALSE), collapse = ""))
   }
 
   fmt_num <- function(x) {
@@ -1684,12 +1685,12 @@ exportar_cruces_multi <- function(data,
     )
   }
 
-  partes <- c(partes, "", paste0("Fuente: ", fuente))
+  partes <- c(partes, if (nzchar(fuente)) c("", paste0("Fuente: ", fuente)))
   paste(partes, collapse = "\n")
 }
 
 .dim_metodologia_df <- function(data,
-                                fuente = "Pulso PUCP",
+                                fuente = "",
                                 fila = NULL,
                                 cruces = NULL,
                                 aplicar_semaforo = FALSE,
@@ -1849,7 +1850,7 @@ exportar_cruces_multi <- function(data,
     }
   }
 
-  add_row("source", "Fuente", as.character(fuente))
+  if (nzchar(.notas_pie_texto(fuente))) add_row("source", "Fuente", as.character(fuente))
 
   do.call(rbind, rows)
 }
@@ -1868,7 +1869,7 @@ exportar_dimensiones_multi <- function(data,
                                        labels_override  = NULL,
                                        path_xlsx        = "cruces_multi.xlsx",
                                        hoja             = "Cruces",
-                                       fuente           = "Pulso PUCP",
+                                       fuente           = "",
                                        titulo_metodologia = "Como leer estas tablas",
                                        estilo_metodologia = c("tecnico", "editorial"),
                                        survey           = NULL,
@@ -2287,7 +2288,7 @@ exportar_dimensiones_multi <- function(data,
   }
 
   wb <- openxlsx::createWorkbook()
-  footer_source <- paste0("Fuente: ", fuente)
+  footer_source <- paste(.notas_pie_linea_fuente(fuente, cerrar = FALSE), collapse = "")
   meta_df <- .dim_metodologia_df(
     data = data,
     fuente = fuente,
@@ -2686,15 +2687,17 @@ exportar_dimensiones_multi <- function(data,
       openxlsx::addStyle(wb, hoja_tb, st$table_end, rows = row_fin, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
       fila_excel <- row_fin + 1L
 
-      openxlsx::writeData(wb, hoja_tb, footer_source, startRow = fila_excel, startCol = 1, colNames = FALSE)
-      openxlsx::mergeCells(wb, hoja_tb, rows = fila_excel, cols = 1:ncols_tbl)
-      openxlsx::addStyle(wb, hoja_tb, st$note, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
-      openxlsx::addStyle(wb, hoja_tb, st$footer_top, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
-      openxlsx::setRowHeights(
-        wb, hoja_tb, rows = fila_excel,
-        heights = .calc_row_height(footer_source, col_width = 60, font_size = 9, max_h = 220)
-      )
-      fila_excel <- fila_excel + 1L
+      if (nzchar(footer_source)) {
+        openxlsx::writeData(wb, hoja_tb, footer_source, startRow = fila_excel, startCol = 1, colNames = FALSE)
+        openxlsx::mergeCells(wb, hoja_tb, rows = fila_excel, cols = 1:ncols_tbl)
+        openxlsx::addStyle(wb, hoja_tb, st$note, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
+        openxlsx::addStyle(wb, hoja_tb, st$footer_top, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
+        openxlsx::setRowHeights(
+          wb, hoja_tb, rows = fila_excel,
+          heights = .calc_row_height(footer_source, col_width = 60, font_size = 9, max_h = 220)
+        )
+        fila_excel <- fila_excel + 1L
+      }
 
       nota_partes <- c(
         "Nota metodologica: Los valores representan promedios ponderados en escala de 0 a 100."
@@ -3299,15 +3302,17 @@ exportar_dimensiones_multi <- function(data,
 
     fila_excel <- row_fin + 1L
 
-    openxlsx::writeData(wb, hoja_tb, footer_source, startRow = fila_excel, startCol = 1, colNames = FALSE)
-    openxlsx::mergeCells(wb, hoja_tb, rows = fila_excel, cols = 1:ncols_tbl)
-    openxlsx::addStyle(wb, hoja_tb, st$note, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
-    openxlsx::addStyle(wb, hoja_tb, st$footer_top, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
-    openxlsx::setRowHeights(
-      wb, hoja_tb, rows = fila_excel,
-      heights = .calc_row_height(footer_source, col_width = 60, font_size = 9, max_h = 220)
-    )
-    fila_excel <- fila_excel + 1L
+    if (nzchar(footer_source)) {
+      openxlsx::writeData(wb, hoja_tb, footer_source, startRow = fila_excel, startCol = 1, colNames = FALSE)
+      openxlsx::mergeCells(wb, hoja_tb, rows = fila_excel, cols = 1:ncols_tbl)
+      openxlsx::addStyle(wb, hoja_tb, st$note, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
+      openxlsx::addStyle(wb, hoja_tb, st$footer_top, rows = fila_excel, cols = 1:ncols_tbl, gridExpand = TRUE, stack = TRUE)
+      openxlsx::setRowHeights(
+        wb, hoja_tb, rows = fila_excel,
+        heights = .calc_row_height(footer_source, col_width = 60, font_size = 9, max_h = 220)
+      )
+      fila_excel <- fila_excel + 1L
+    }
 
     nota_partes <- c(
       "Nota metodologica: Los valores representan promedios ponderados en escala de 0 a 100."
@@ -3691,7 +3696,7 @@ reporte_cruces <- function(
     modo             = c("estandar", "dimensiones"),
     path_xlsx        = "cruces_multi.xlsx",
     hoja             = "Cruces",
-    fuente           = "Pulso PUCP",
+    fuente           = "",
     titulo_metodologia = "Como leer estas tablas",
     estilo_metodologia = c("tecnico", "editorial"),
     labels_override  = NULL,

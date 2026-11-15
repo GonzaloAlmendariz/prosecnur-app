@@ -435,7 +435,7 @@ export type AnaliticaConfig = {
   color_recodificaciones: boolean;
   // Notas al pie compartidas por Frecuencias y Cruces (fuente, base por
   // pregunta, notas por variable de cruce y aviso de base reducida). Contrato
-  // congelado con el motor R; ausente = «Fuente: Pulso PUCP» como hasta hoy.
+  // congelado con el motor R; fuente vacía o ausente = sin línea "Fuente:".
   notas: NotasPieConfig;
 };
 

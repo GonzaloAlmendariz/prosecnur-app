@@ -856,7 +856,8 @@ test_that("HTTP: la ruta responde con las cifras sin redondear y rechaza la entr
   tabla <- r$json$tablas[[1]]
   expect_identical(tabla$variable, "M5_district")
   expect_null(tabla$variable_origen)
-  expect_true(is.list(tabla$notas) && identical(tabla$notas[[1]], "Fuente: Pulso PUCP."))
+  # acnur_acg no declara fuente: sin línea "Fuente:" (X7, el motor no la inventa).
+  expect_true(is.list(tabla$notas) && !any(startsWith(as.character(unlist(tabla$notas)), "Fuente")))
   expect_identical(r$json$sin_tabla, list())
   expect_identical(r$json$avisos, list())
 

@@ -91,5 +91,5 @@
   tbl[] <- lapply(tbl, function(x) ifelse(is.na(x), "", as.character(x)))
   # Primera columna angosta (el aspecto) y el resto repartido, como la ficha del recetario.
   anchos <- if (ncol(tbl) == 2L) c(1.9, 4.4) else c(2.4, rep(1, ncol(tbl) - 1L))
-  .word_tabla(doc, n, entry$title %||% "", .word_ft_base(tbl, anchos), base = entry$base %||% "Fuente: PULSO PUCP 2026.")
+  .word_tabla(doc, n, entry$title %||% "", .word_ft_base(tbl, anchos), base = entry$base %||% "")
 }

@@ -18,8 +18,11 @@ export type NotasPieConfig = {
 
 export const UMBRAL_BASE_REDUCIDA_DEFECTO = 30;
 
+// La fuente empieza vacía: el estudio la declara en Notas al pie. Vacía, los
+// entregables salen sin la línea "Fuente:" (checklist Procesamiento segunda
+// pasada, X7). Una fuente ya guardada, aunque sea "Pulso PUCP", se respeta.
 export const DEFAULT_NOTAS_PIE: NotasPieConfig = {
-  fuente: "Pulso PUCP",
+  fuente: "",
   base_defecto: "",
   base_por_pregunta: {},
   por_cruce: {},

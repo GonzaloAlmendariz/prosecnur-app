@@ -735,7 +735,7 @@ split_sm_tokens <- function(x) {
 write_one_numeric <- function(wb, sheet, data, var, dic_vars,
                               labels_override = NULL,
                               start_row = 1, start_col = 1,
-                              fuente = "Pulso PUCP",
+                              fuente = "",
                               orders_list = NULL) {
 
   st <- mk_styles_spss()
@@ -789,10 +789,12 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
   # Línea final
   openxlsx::addStyle(wb, sheet, st$table_end, rows = r_fin, cols = start_col:(start_col + 1), gridExpand = TRUE, stack = TRUE)
 
-  # Fuente
-  openxlsx::writeData(wb, sheet, paste0("Fuente: ", .notas_pie_cerrar(fuente)), startRow = fila, startCol = start_col, colNames = FALSE)
-  openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
-  openxlsx::mergeCells(wb, sheet, rows = fila, cols = start_col:(start_col + 1))
+  # Fuente (solo si el estudio la declaró)
+  for (linea in .notas_pie_linea_fuente(fuente)) {
+    openxlsx::writeData(wb, sheet, linea, startRow = fila, startCol = start_col, colNames = FALSE)
+    openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
+    openxlsx::mergeCells(wb, sheet, rows = fila, cols = start_col:(start_col + 1))
+  }
 
   # Anchos (compatibles con tu layout general)
   openxlsx::setColWidths(wb, sheet, cols = start_col,     widths = 55)
@@ -1372,12 +1374,13 @@ mk_styles_spss <- function() {
   .resumen_numerico_w(data[[var]], w)
 }
 
-#' Líneas al pie de una tabla: "Fuente: ..." y, si la pregunta tiene base, "Base: ...".
+#' Líneas al pie de una tabla: "Fuente: ..." si el estudio la declaró y, si la
+#' pregunta tiene base, "Base: ...". Sin ninguna de las dos, character(0).
 #' @noRd
 .freq_notas_archivo <- function(fuente, base_texto = "") {
   base_texto <- .notas_pie_texto(base_texto)
   c(
-    paste0("Fuente: ", .notas_pie_cerrar(fuente)),
+    .notas_pie_linea_fuente(fuente),
     if (nzchar(base_texto)) paste0("Base: ", .notas_pie_cerrar(base_texto)) else character(0)
   )
 }
@@ -1403,7 +1406,7 @@ mk_styles_spss <- function() {
 #' @noRd
 .freq_plan_archivo <- function(data, SECCIONES, numericas = NULL, orden = "original",
                                ordinal_lists = character(), survey = NULL,
-                               notas = NULL, fuente = "Pulso PUCP") {
+                               notas = NULL, fuente = "") {
   ordinal_lists <- as.character(ordinal_lists %||% character())
   numericas <- if (is.null(numericas)) character(0) else as.character(numericas)
   # Notas al pie (reporte_notas_pie.R): fuente y base por pregunta.
@@ -1441,7 +1444,7 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
                            survey = NULL, sm_vars_force = NULL,
                            labels_override = NULL,
                            start_row = 1, start_col = 1,
-                           fuente = "Pulso PUCP",
+                           fuente = "",
                            orders_list = NULL,
                            mostrar_todo = FALSE,
                            codigos_solo_si_presentes = NULL,
@@ -1558,11 +1561,10 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
 
   # Líneas del pie: "Fuente: ..." y, solo si la pregunta tiene base, "Base: ..." (config notas).
   notas_lineas <- .freq_notas_archivo(fuente, base_texto)
-  openxlsx::writeData(wb, sheet, notas_lineas[[1]], startRow = fila, startCol = start_col, colNames = FALSE)
-  openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
-  if (length(notas_lineas) > 1L) {
-    fila <- fila + 1
-    openxlsx::writeData(wb, sheet, notas_lineas[[2]], startRow = fila, startCol = start_col, colNames = FALSE)
+  if (!length(notas_lineas)) fila <- fila - 1
+  for (i in seq_along(notas_lineas)) {
+    if (i > 1L) fila <- fila + 1
+    openxlsx::writeData(wb, sheet, notas_lineas[[i]], startRow = fila, startCol = start_col, colNames = FALSE)
     openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
   }
 
@@ -1577,7 +1579,7 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
 write_one_numeric <- function(wb, sheet, data, var, dic_vars,
                               labels_override = NULL,
                               start_row = 1, start_col = 1,
-                              fuente = "Pulso PUCP",
+                              fuente = "",
                               orders_list = NULL,
                               incluir_titulo = TRUE,
                               base_texto = "") {
@@ -1647,12 +1649,10 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
   fila <- r_fin + 1
 
   notas_lineas <- .freq_notas_archivo(fuente, base_texto)
-  openxlsx::writeData(wb, sheet, notas_lineas[[1]], startRow = fila, startCol = start_col, colNames = FALSE)
-  openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
-  openxlsx::mergeCells(wb, sheet, rows = fila, cols = start_col:(start_col + 1))
-  if (length(notas_lineas) > 1L) {
-    fila <- fila + 1
-    openxlsx::writeData(wb, sheet, notas_lineas[[2]], startRow = fila, startCol = start_col, colNames = FALSE)
+  if (!length(notas_lineas)) fila <- fila - 1
+  for (i in seq_along(notas_lineas)) {
+    if (i > 1L) fila <- fila + 1
+    openxlsx::writeData(wb, sheet, notas_lineas[[i]], startRow = fila, startCol = start_col, colNames = FALSE)
     openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = start_col, gridExpand = TRUE)
     openxlsx::mergeCells(wb, sheet, rows = fila, cols = start_col:(start_col + 1))
   }
@@ -1683,7 +1683,7 @@ exportar_frecuencias_spss <- function(
     path_xlsx = "frecuencias_spss.xlsx",
     orden = c("desc","asc","original"),
     sm_vars_force = NULL,
-    fuente = "Pulso PUCP",
+    fuente = "",
     orders_list = NULL,
     survey = NULL,
     mostrar_todo = FALSE,
@@ -1918,7 +1918,7 @@ reporte_frecuencias <- function(data,
                                 path_xlsx   = "frecuencias_spss.xlsx",
                                 orden       = c("desc", "asc", "original"),
                                 sm_vars_force = NULL,
-                                fuente      = "Pulso PUCP",
+                                fuente      = "",
                                 mostrar_todo = FALSE,
                                 codigos_solo_si_presentes = NULL,
                                 numericas = NULL,

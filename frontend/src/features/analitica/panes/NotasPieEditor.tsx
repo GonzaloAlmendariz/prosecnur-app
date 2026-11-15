@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, FileText, Plus, X } from "../../../vendor/lucide-react";
 import type { VariableInstrumento } from "../../../api/client";
+import { Alert } from "../../../components/Alert";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { InterruptorOpcion } from "../InterruptorOpcion";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -141,14 +142,19 @@ function NotasDelReporte({ variante, variables, crucesVars = [], defaultOpen = f
   const conCruces = variante === "cruces";
   const opciones = useMemo(() => opcionesDeVariables(variables), [variables]);
   const rotulo = abierta ? ROTULO_ABIERTO : ROTULO_PLEGADO;
+  const campoFuente = useRef<HTMLInputElement>(null);
+  const sinFuente = notas.fuente.trim().length === 0;
 
   const interior = (
     <>
+      {sinFuente && <AvisoSinFuente onIr={() => irAlCampo(campoFuente.current)} />}
       <div className="analitica-notas-pie-fields">
         <label className="analitica-notas-pie-field" data-qa-geometry-member="true">
           <span className={rotulo}>Fuente</span>
           <input
+            ref={campoFuente}
             type="text"
+            data-campo="fuente"
             value={notas.fuente}
             placeholder="Nombre de la institución y año del estudio"
             onChange={(e) => setNotas({ fuente: e.target.value })}
@@ -201,6 +207,27 @@ function NotasDelReporte({ variante, variables, crucesVars = [], defaultOpen = f
       {interior}
     </NotasPiePlegable>
   );
+}
+
+// Sin fuente el motor no escribe la línea "Fuente:" (X7): el aviso lo dice y
+// lleva al campo donde se declara.
+function AvisoSinFuente({ onIr }: { onIr: () => void }) {
+  return (
+    <div data-qa-geometry-member="true">
+      <Alert
+        kind="warn"
+        acciones={<PulsoButton variant="link" size="sm" onClick={onIr}>Escribir la fuente</PulsoButton>}
+      >
+        Sin fuente declarada: los entregables saldrán sin la línea Fuente.
+      </Alert>
+    </div>
+  );
+}
+
+function irAlCampo(campo: HTMLInputElement | null) {
+  if (!campo) return;
+  campo.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  campo.focus({ preventScroll: true });
 }
 
 function opcionesDeVariables(variables: readonly VariableInstrumento[]): OpcionNota[] {

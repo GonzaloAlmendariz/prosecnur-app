@@ -301,8 +301,7 @@
   ctx <- .cruces_contexto_instrumento(p$inst_sources[[base]])
   repeat_design <- p$repeat_design_by_base[[base]]
   notas <- p$notas
-  fuente <- (notas %||% list())$fuente %||% "Pulso PUCP"
-  notas <- .notas_pie_normalizar(notas, fuente_defecto = fuente)
+  notas <- .notas_pie_normalizar(notas)
   plan <- .cruces_plan_archivo(data, p$secs, p$cruces_val)
   cruzar <- if (is.null(cruces)) plan$CRUZAR_CON else plan$CRUZAR_CON[plan$CRUZAR_CON %in% cruces]
   numericas <- as.character(p$numericas_arg %||% character(0))

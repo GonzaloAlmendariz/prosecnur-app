@@ -140,12 +140,14 @@
   if (completa) "total de encuestados" else "quienes respondieron la pregunta"
 }
 
-# «Fuente: …». Una fuente declarada en las notas se respeta tal cual. La por
-# defecto («Pulso PUCP», también la que siembra el editor de notas) lleva el
-# año del último período de la serie cuando su rótulo es un año.
+# "Fuente: …". Una fuente declarada en las notas se respeta tal cual; sin
+# fuente declarada es "" y el pie no lleva la línea (X7). "Pulso PUCP", la que
+# sembraba el editor de notas y guardaron los estudios anteriores, lleva el año
+# del último período de la serie cuando su rótulo es un año, como hasta ahora.
 .comparativo_fuente <- function(notas, rotulos, periodos) {
   f <- .notas_pie_texto((if (is.list(notas)) notas else list())$fuente)
-  if (nzchar(f) && !identical(sub("\\.+$", "", f), .notas_pie_fuente_defecto)) {
+  if (!nzchar(f)) return("")
+  if (!identical(sub("\\.+$", "", f), .notas_pie_fuente_defecto)) {
     return(paste0("Fuente: ", .notas_pie_cerrar(f)))
   }
   ult <- if (length(periodos)) trimws(as.character(rotulos[[periodos[[length(periodos)]]]] %||% "")) else ""
@@ -492,7 +494,7 @@ reporte_comparativo_simple <- function(modelo, path, rotulos, notas = NULL, extr
     va_items <- lapply(va_periodos, function(b) .comparativo_item_ausente(q$periodos[[b]], b))
     nc_decl <- setdiff(nc_periodos, c(sv_periodos, va_periodos))
     lineas <- c(
-      linea_fuente,
+      if (nzchar(linea_fuente)) linea_fuente,
       paste0("Base: ", .notas_pie_cerrar(.comparativo_base(notas, q, periodos))),
       if (length(nc_decl)) .comparativo_linea_nc(unname(q$notas[nc_decl])) else character(0),
       .comparativo_linea_sin_variable(lapply(sv_periodos, function(b) list(periodo = b, elemento = "")),
@@ -719,7 +721,7 @@ reporte_comparativo_cruces <- function(modelo, path, rotulos, notas = NULL,
     }
     pulso_xlsx_box(wb, hoja, rg, fila - 1L, 1L, ncol, sep_cols = c(3L, inicio))
 
-    linea1 <- paste0(linea_fuente, " Base: ", .notas_pie_cerrar(.comparativo_base(notas, q, periodos)),
+    linea1 <- paste0(if (nzchar(linea_fuente)) paste0(linea_fuente, " ") else "", "Base: ", .notas_pie_cerrar(.comparativo_base(notas, q, periodos)),
                      " Porcentajes por columna dentro de ", unidad$cada, ".")
     linea_na <- .comparativo_linea_na(na_items, rotulos)
     linea_red <- if (isTRUE(notas_n$base_reducida$activo)) {

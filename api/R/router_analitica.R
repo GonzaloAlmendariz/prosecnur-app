@@ -3354,7 +3354,7 @@
     # Notas al pie de frecuencias y cruces (reporte_notas_pie.R). Contrato en
     # docs/qa/checklist-entregables-hsyvbg-2026-10-13.md (1a–1d).
     notas = list(
-      fuente = "Pulso PUCP",
+      fuente = "",
       base_defecto = "",
       base_por_pregunta = stats::setNames(list(), character(0)),
       por_cruce = stats::setNames(list(), character(0)),
@@ -4429,7 +4429,7 @@ mount_analitica <- function(pr) {
               orden = orden_cruces,
               ordinal_lists = ordinal_lists_by_base[[nombre]] %||% character(0),
               repeat_design = repeat_design_by_base[[nombre]],
-              fuente = (notas %||% list())$fuente %||% "Pulso PUCP",
+              fuente = (notas %||% list())$fuente %||% "",
               notas = notas,
               brecha_filas = brecha_filas,
               brecha_cols = brecha_cols,

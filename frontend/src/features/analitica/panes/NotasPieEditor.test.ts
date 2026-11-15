@@ -33,8 +33,9 @@ function resetStore() {
 
 describe("normalizeNotasPie", () => {
   test("sin bloque devuelve los defaults del contrato", () => {
+    // X7: sin fuente declarada no se inventa una.
     expect(normalizeNotasPie(undefined)).toEqual({
-      fuente: "Pulso PUCP",
+      fuente: "",
       base_defecto: "",
       base_por_pregunta: {},
       por_cruce: {},
@@ -100,9 +101,10 @@ describe("coerciones", () => {
   });
 
   test("resumen del plegable", () => {
-    expect(resumenNotasPie(DEFAULT_NOTAS_PIE, false)).toBe("Fuente: Pulso PUCP");
+    expect(resumenNotasPie(DEFAULT_NOTAS_PIE, false)).toBe("Sin fuente");
     const n = {
       ...DEFAULT_NOTAS_PIE,
+      fuente: "Pulso PUCP",
       base_defecto: "total.",
       base_por_pregunta: { p1: "x" },
       por_cruce: { sexo: "y", edad: "z" },
@@ -158,7 +160,7 @@ describe("NotasPieEditor: render", () => {
     expect(html).toContain('aria-label="Notas al pie"');
     expect(html).not.toContain("data-qa-geometry-group");
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("Fuente: Pulso PUCP");
+    expect(html).toContain("Sin fuente");
     expect(html).not.toContain("Base por defecto");
   });
 

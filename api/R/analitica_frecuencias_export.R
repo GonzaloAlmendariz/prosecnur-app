@@ -35,8 +35,8 @@
   numericas_arg <- .analitica_declared_numericas(cfg, override_frecuencias = TRUE)
   codes_codebook <- analitica_codigos_especiales_efectivos(.as_int_vec((cfg$codebook %||% list())$codigos_solo_si_presentes))
   excluidas <- .as_chr_vec(cfg$variables_excluidas)
-  # Notas al pie (fuente y base por pregunta). Sin bloque `notas` queda
-  # «Fuente: Pulso PUCP», como siempre.
+  # Notas al pie (fuente y base por pregunta). Sin fuente declarada no hay
+  # línea "Fuente:" (X7).
   notas <- .notas_pie_normalizar(cfg$notas)
 
   function(rp_data, rp_inst, base = NULL) {
