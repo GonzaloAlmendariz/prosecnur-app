@@ -69,15 +69,18 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
 
 function AvisoDeCuotas({ cuotas, superaLaMeta, onFaltante }: { cuotas: AvancePorZona; superaLaMeta: boolean; onFaltante: () => void }) {
   const falta = cuotas.zonas.reduce((s, z) => s + faltaDeZona(z), 0);
-  if (!falta) return null;
+  // ADR 0147: una celda sin variable no se mide; se dice aparte y nunca como 0 que falta.
+  const sinVariable = cuotas.celdasSinVariable ?? 0;
+  if (!falta && !sinVariable) return null;
   // ADR 0126: lo que se exige (celdas, o metas marginales si una dimensión es referencial).
   const celdas = cuotas.unidades - cuotas.unidadesCompletas;
   const marginal = cuotas.zonas.some((z) => z.marginales.length > 0);
   return (
     <button type="button" className="mon-res-aviso-cuotas" onClick={onFaltante}>
       <span>
-        <b>Faltan {fmt(falta)} entrevistas en {fmt(celdas)} {marginal ? (celdas === 1 ? "meta" : "metas") : celdas === 1 ? "celda" : "celdas"}</b>
-        {superaLaMeta ? " aunque el total supera la meta" : ""}
+        {falta ? <b>Faltan {fmt(falta)} entrevistas en {fmt(celdas - sinVariable)} {marginal ? (celdas - sinVariable === 1 ? "meta" : "metas") : celdas - sinVariable === 1 ? "celda" : "celdas"}</b> : null}
+        {falta && superaLaMeta ? " aunque el total supera la meta" : ""}
+        {sinVariable ? <>{falta ? "; " : ""}<b>{fmt(sinVariable)} {sinVariable === 1 ? "celda" : "celdas"} sin variable</b> en la base</> : null}
       </span>
       <span>Ver Faltante</span>
     </button>

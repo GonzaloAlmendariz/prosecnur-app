@@ -1,0 +1,53 @@
+/* Insumos › Mapeo, bloque "Dimensiones de cuota" (DimensionesDeCuota.tsx, ADR 0147 §8). Una fila por dimensión
+   con su estado, la pregunta del formulario y el selector de columna; vive en la columna derecha, que es la
+   dueña de su scroll. `territorialProfile.css` está congelado: lo nuevo va aquí. */
+
+.mon-ins-dim-lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  list-style: none;
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-ins-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.mon-ins-dim + .mon-ins-dim { border-top: 1px solid var(--pulso-border); }
+
+.mon-ins-dim-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.mon-ins-dim-cabeza b {
+  min-width: 0;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.mon-ins-dim-pregunta {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.mon-ins-dim-nota {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.mon-ins-dimensiones { flex: 0 0 auto; }

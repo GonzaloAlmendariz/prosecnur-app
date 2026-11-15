@@ -1,4 +1,5 @@
 import { enteroONulo, escalar, lista, registro, texto } from "../../../../../api/normalizarR";
+import { normalizarCuotasDeclaradas, type CuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
 
 const numeroONulo = (v: unknown): number | null => {
   const x = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
@@ -15,6 +16,8 @@ export type CeldaDeZona = {
   /** ADR 0126: con una dimensión referencial la celda no se exige; su cifra viaja en `referencia`. */
   caracter: "meta" | "referencial";
   referencia: number | null;
+  /** ADR 0147: la celda tiene una dimensión sin variable; `efectivas` y `falta` no se conocen (quedan en 0). */
+  sinVariable?: boolean;
 };
 /** Lo que se exige cuando una dimensión es referencial: la marginal de la otra (o el total de la zona). */
 export type MarginalDeZona = { dimension: "sexo" | "edad" | "zona"; categoria: string; meta: number; efectivas: number; falta: number };
@@ -47,6 +50,9 @@ export type Zona = {
   sinCodigo: number;
   diario: DiaDeZona[];
   duracionMedianaMin: number | null;
+  /** ADR 0147: lo que falta en las celdas exigidas con variable, y cuántas exigidas no tienen variable. */
+  faltaExigida?: number;
+  exigidasSinVariable?: number;
 };
 export type AvancePorZona = {
   zonas: Zona[];
@@ -58,14 +64,76 @@ export type AvancePorZona = {
   unidadesCompletas: number;
   sinZona: number;
   sinCelda: number;
+  /** ADR 0147: el envío declaró sus dimensiones; las celdas son las del catálogo (el rótulo va en `sexo`). */
+  declarado?: boolean;
+  /** Celdas exigidas sin variable en la base: su avance no se mide y no se cuenta como 0. */
+  celdasSinVariable?: number;
 };
 
 const n = (v: unknown) => enteroONulo(v) ?? 0;
+
+/**
+ * Las piezas que Resumen, Mapa y UMP leen de un envío declarado, en la forma de siempre. La celda lleva su
+ * rótulo del catálogo en `sexo` y la falta se toma de las celdas exigidas con variable; una celda sin variable
+ * se marca y se cuenta aparte, nunca como 0 que falta.
+ */
+function desdeDeclaradas(m: CuotasDeclaradas, raw: Record<string, unknown>): AvancePorZona {
+  const crudas = lista(raw.unidades).length ? lista(raw.unidades) : lista(raw.zonas);
+  const zonas = m.unidades.map((u, i): Zona => {
+    const z = crudas[i] ?? {};
+    const exigidasConVariable = u.exigidas.filter((c) => c.efectivas != null);
+    return {
+      idZona: u.id,
+      nombre: u.nombre,
+      meta: u.meta,
+      efectivas: u.efectivas,
+      enObservacion: u.enObservacion,
+      celdas: u.celdas.map((c) => ({
+        sexo: c.rotulo,
+        rangoEdad: "",
+        meta: c.meta,
+        efectivas: c.efectivas ?? 0,
+        enObservacion: c.enObservacion ?? 0,
+        falta: c.falta ?? 0,
+        caracter: c.caracter,
+        referencia: c.referencia,
+        sinVariable: c.efectivas == null,
+      })),
+      celdasCompletas: u.celdas.filter((c) => c.estado === "cumple").length,
+      marginales: [],
+      composicion: [],
+      unidades: u.unidades,
+      unidadesCompletas: u.unidadesCompletas,
+      personas: lista(z.personas).map((p) => ({ codigo: texto(p.codigo), parte: enteroONulo(p.parte), efectivas: n(p.efectivas), falta: enteroONulo(p.falta) })),
+      equipo: lista(registro(z.equipo).personas).map((p) => ({ codigo: texto(p.codigo), nombre: texto(p.nombre), efectivas: n(p.efectivas), dias: n(p.dias), enObservacion: n(p.en_observacion) })),
+      sinCodigo: n(registro(z.equipo).sin_codigo),
+      diario: lista(registro(z.diario).dias).map((d) => ({ fecha: texto(d.fecha), efectivas: n(d.efectivas) })),
+      duracionMedianaMin: numeroONulo(escalar(z.duracion_mediana_min)),
+      faltaExigida: exigidasConVariable.reduce((s, c) => s + (c.falta ?? 0), 0),
+      exigidasSinVariable: u.exigidas.length - exigidasConVariable.length,
+    };
+  });
+  return {
+    zonas,
+    meta: m.total.meta ?? 0,
+    efectivas: m.total.efectivas ?? 0,
+    celdas: m.total.celdas,
+    celdasCompletas: m.total.celdasCompletas,
+    unidades: m.total.unidades,
+    unidadesCompletas: m.total.unidadesCompletas,
+    sinZona: m.sinZona,
+    sinCelda: m.sinCelda,
+    declarado: true,
+    celdasSinVariable: zonas.reduce((s, z) => s + (z.exigidasSinVariable ?? 0), 0),
+  };
+}
 
 /** `null` si el reporte no trae avance por cuotas (envío por UMP o corte anterior). */
 export function avancePorZona(raw: unknown): AvancePorZona | null {
   const r = registro(escalar(raw));
   if (texto(r.kind) !== "cuotas") return null;
+  const declaradas = normalizarCuotasDeclaradas(raw);
+  if (declaradas) return desdeDeclaradas(declaradas, r);
   const total = registro(r.total);
   const zonas = lista(r.zonas).map((z): Zona => ({
     idZona: texto(z.id_zona),
@@ -169,6 +237,7 @@ export function zonasPendientes(modelo: AvancePorZona): Zona[] {
  * referencial (ADR 0126), sus marginales; nunca las dos, que contarían dos veces.
  */
 export function faltaDeZona(zona: Zona): number {
+  if (zona.faltaExigida !== undefined) return zona.faltaExigida;
   if (zona.marginales.length) return zona.marginales.reduce((suma, g) => suma + g.falta, 0);
   return zona.celdas.reduce((suma, c) => suma + c.falta, 0);
 }

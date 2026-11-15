@@ -8,7 +8,9 @@
 //
 // Un envío por cuotas (`kind = "cuotas"`, ADR 0125 §2) no trae UMP sino ZONAS con su N y su cuota por celda
 // (sexo × rango de edad): llegan en `zonas` y `units` queda vacío, así lo que lee UMP no confunde una zona con
-// una manzana.
+// una manzana. Con dimensiones declaradas (ADR 0147) la celda es la del catálogo (`celda = {clave: codigo}`, con
+// su `rotulo`), la unidad de cuota puede ser la sede y, si el envío trae fichas, lo que se asigna es la ficha:
+// las fichas llegan en `fichas` y las unidades de cuota en `unidades_cuota`.
 //
 // Y, para «Nueva campaña», qué fases tienen un envío: `runs[fase].envio_meta`
 // de `GET /api/hojas-ruta/state` (sin la foto).
@@ -18,6 +20,7 @@
 // rol que esta versión no conoce se descarta, no se inventa.
 
 import { ApiError, apiFetch, handle, headers } from "./core";
+import { normalizarAvisoCuota, normalizarDimensionCuota, normalizarFiltroEdad, type DimensionCuota, type FiltroEdad } from "./cuotasDimensiones";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 
 export const FASES_TERRITORIALES = ["pilot", "field"] as const;
@@ -42,22 +45,61 @@ export type UnidadTerritorial = {
 
 export type TipoDeEnvio = "ump" | "cuotas";
 
-export type CuotaDeCelda = { sexo: string; rango_id: string; rango_edad: string; n: number };
+/**
+ * Una cuota de la unidad. `celda` y `rotulo` vienen del lector canónico (ADR 0147 §7); `sexo`, `rango_id` y
+ * `rango_edad` sólo en un envío heredado (en uno declarado quedan vacíos).
+ */
+export type CuotaDeCelda = { sexo: string; rango_id: string; rango_edad: string; n: number; celda: Record<string, string>; rotulo: string };
 
 export type ZonaDeCuotas = {
   id_zona: string;
   nombre: string;
   ubigeo: string;
+  /** "sede" cuando la cuota va en la sede y no en sus zonas (ADR 0147 §5). */
+  tipo_unidad: "zona" | "sede";
+  sede: string | null;
   /** Entrevistas de la zona: la suma de sus cuotas. */
   n: number;
   cuotas: CuotaDeCelda[];
+  /** Las dimensiones que rigen la unidad, del catálogo; vacío en un envío heredado sin catálogo. */
+  dimensiones: DimensionCuota[];
 };
+
+export type CentroAsignado = { codigo: string; nombre: string };
+
+/** Una ficha del envío (ADR 0147 §6): metas fijas por celda, su estrato y, en un área, sus centros poblados. */
+export type FichaDeCuotas = {
+  unit_id: string;
+  ump: number;
+  label: string;
+  n: number;
+  rango_inicio: number | null;
+  rango_fin: number | null;
+  sede: string | null;
+  zona_o_area: string;
+  zona_o_area_nombre: string;
+  estrato_rotulo: string;
+  area_asignada: CentroAsignado[];
+  tope_por_punto: number | null;
+  cuotas: CuotaDeCelda[];
+};
+
+export type AvisoDelEnvio = { codigo: string; mensaje: string };
 
 export type UnidadesTerritoriales = {
   campaign_id: string;
   kind: TipoDeEnvio;
-  /** Sólo en cuotas; en UMP, vacío. */
+  /** Sólo en cuotas: lo que se asigna cuando no hay fichas (zonas o sedes); en UMP, vacío. */
   zonas: ZonaDeCuotas[];
+  /** Las unidades de cuota (zona o sede) con su cuota por celda; sin fichas, las mismas `zonas`. */
+  unidades_cuota: ZonaDeCuotas[];
+  /** Las fichas del envío: con fichas, la asignación es encuestador ↔ ficha. */
+  fichas: FichaDeCuotas[];
+  /** El estudio declaró sus dimensiones (ADR 0147); si no, es la forma heredada sexo × rango de edad. */
+  declarado: boolean;
+  dimensiones: DimensionCuota[];
+  filtro_edad: FiltroEdad | null;
+  avisos: AvisoDelEnvio[];
   n_zonas: number;
   n_entrevistas: number;
   fase: FaseTerritorial;
@@ -157,23 +199,82 @@ function tipoDeEnvio(valor: unknown): TipoDeEnvio {
   return texto(valor) === "cuotas" ? "cuotas" : "ump";
 }
 
+function celdaDe(valor: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!esRegistro(valor)) return out;
+  for (const [k, v] of Object.entries(valor)) {
+    const t = texto(v);
+    if (t) out[k] = t;
+  }
+  return out;
+}
+
+/** Una cuota declarada (`{celda, rotulo, n}`) o heredada (`{sexo, rango_id, rango_edad, n}`); `null` si no es ninguna. */
+function cuotaDeCelda(crudo: unknown): CuotaDeCelda | null {
+  if (!esRegistro(crudo)) return null;
+  const sexo = texto(crudo.sexo);
+  const celda = celdaDe(crudo.celda);
+  if (!sexo && !Object.keys(celda).length) return null;
+  const rango_edad = texto(crudo.rango_edad);
+  return {
+    sexo,
+    rango_id: texto(crudo.rango_id),
+    rango_edad,
+    n: entero(crudo.n),
+    celda,
+    rotulo: texto(crudo.rotulo) || [sexo, rango_edad].filter(Boolean).join(", "),
+  };
+}
+
+const cuotasDe = (valor: unknown): CuotaDeCelda[] => lista(valor).map(cuotaDeCelda).filter((c): c is CuotaDeCelda => c != null);
+
 export function normalizarZonaDeCuotas(valor: unknown): ZonaDeCuotas | null {
   if (!esRegistro(valor)) return null;
   const id_zona = texto(valor.unit_id) || texto(valor.id_zona);
   if (!id_zona) return null;
-  const cuotas: CuotaDeCelda[] = [];
-  for (const crudo of lista(valor.cuotas)) {
-    if (!esRegistro(crudo)) continue;
-    const sexo = texto(crudo.sexo);
-    if (!sexo) continue;
-    cuotas.push({ sexo, rango_id: texto(crudo.rango_id), rango_edad: texto(crudo.rango_edad), n: entero(crudo.n) });
-  }
+  const cuotas = cuotasDe(valor.cuotas);
   const suma = cuotas.reduce((acc, c) => acc + c.n, 0);
+  const sede = texto(valor.tipo_unidad) === "sede" || texto(valor.unit_type) === "territorial_sede";
   return {
     id_zona,
     nombre: texto(valor.label) || texto(valor.nombre) || texto(valor.distrito) || id_zona,
-    ubigeo: texto(valor.ubigeo) || id_zona,
+    ubigeo: sede ? "" : texto(valor.ubigeo) || id_zona,
+    tipo_unidad: sede ? "sede" : "zona",
+    sede: textoONulo(valor.sede),
     n: enteroONulo(valor.n) ?? suma,
+    cuotas,
+    dimensiones: lista(valor.dimensiones).map(normalizarDimensionCuota).filter((d) => d.clave),
+  };
+}
+
+/** Una ficha (`role = "ficha"`, `unit_id = "F001"`); `null` si no trae su identificador. */
+export function normalizarFichaDeCuotas(valor: unknown): FichaDeCuotas | null {
+  if (!esRegistro(valor)) return null;
+  const unit_id = texto(valor.unit_id);
+  if (!unit_id) return null;
+  const cuotas = cuotasDe(valor.cuotas);
+  const ump = enteroONulo(valor.ump) ?? 0;
+  const area: CentroAsignado[] = [];
+  for (const crudo of lista(valor.area_asignada)) {
+    if (esRegistro(crudo)) {
+      const codigo = texto(crudo.codigo);
+      if (codigo) area.push({ codigo, nombre: texto(crudo.nombre) || codigo });
+    } else if (texto(crudo)) area.push({ codigo: texto(crudo), nombre: texto(crudo) });
+  }
+  const zona = texto(valor.zona_o_area);
+  return {
+    unit_id,
+    ump,
+    label: texto(valor.label) || unit_id,
+    n: enteroONulo(valor.n) ?? cuotas.reduce((acc, c) => acc + c.n, 0),
+    rango_inicio: enteroONulo(valor.rango_inicio),
+    rango_fin: enteroONulo(valor.rango_fin),
+    sede: textoONulo(valor.sede),
+    zona_o_area: zona,
+    zona_o_area_nombre: texto(valor.zona_o_area_nombre) || zona,
+    estrato_rotulo: texto(valor.estrato_rotulo),
+    area_asignada: area,
+    tope_por_punto: enteroONulo(valor.tope_por_punto),
     cuotas,
   };
 }
@@ -184,7 +285,15 @@ export function normalizarUnidadesTerritoriales(valor: unknown): UnidadesTerrito
   const vistas = new Set<string>();
   const units: UnidadTerritorial[] = [];
   const zonas: ZonaDeCuotas[] = [];
+  const fichas: FichaDeCuotas[] = [];
   for (const crudo of lista(valor.units)) {
+    if (kind === "cuotas" && esRegistro(crudo) && texto(crudo.role) === "ficha") {
+      const f = normalizarFichaDeCuotas(crudo);
+      if (!f || vistas.has(f.unit_id)) continue;
+      vistas.add(f.unit_id);
+      fichas.push(f);
+      continue;
+    }
     if (kind === "cuotas") {
       const z = normalizarZonaDeCuotas(crudo);
       if (!z || vistas.has(z.id_zona)) continue;
@@ -200,10 +309,18 @@ export function normalizarUnidadesTerritoriales(valor: unknown): UnidadesTerrito
   }
   const fase = texto(valor.fase);
   const titulares = units.filter((u) => u.role === "titular").length;
+  const unidadesCuota = lista(valor.unidades_cuota).map(normalizarZonaDeCuotas).filter((z): z is ZonaDeCuotas => z != null);
+  const dimensiones = lista(valor.dimensiones).map(normalizarDimensionCuota).filter((d) => d.clave);
   return {
     campaign_id: texto(valor.campaign_id),
     kind,
     zonas,
+    unidades_cuota: unidadesCuota.length ? unidadesCuota : zonas,
+    fichas,
+    declarado: kind === "cuotas" && logico(valor.declarado),
+    dimensiones: dimensiones.length ? dimensiones : [...new Map(zonas.flatMap((z) => z.dimensiones).map((d) => [d.clave, d])).values()],
+    filtro_edad: normalizarFiltroEdad(valor.filtro_edad),
+    avisos: lista(valor.avisos).map(normalizarAvisoCuota).filter((a): a is NonNullable<typeof a> => a != null).map((a) => ({ codigo: a.codigo, mensaje: a.mensaje })),
     n_zonas: enteroONulo(valor.n_zonas) ?? zonas.length,
     n_entrevistas: enteroONulo(valor.n_entrevistas) ?? zonas.reduce((acc, z) => acc + z.n, 0),
     fase: esFaseTerritorial(fase) ? fase : "field",
@@ -282,7 +399,20 @@ export async function apiMaterialTerritorialEnvios(): Promise<EnviosPorFase> {
 
 export type IntegranteEquipo = { codigo: string; nombre: string };
 
-export type UmpAsignada = { id_manzana: string; label: string; role: RolDeUmp; codigo: string; origen: "explicita" | "heredada" };
+/** En cuotas se asigna la zona (o la sede) o, si el envío trae fichas, la ficha (ADR 0147 §6). */
+export type RolAsignado = RolDeUmp | "zona" | "ficha";
+
+export type UmpAsignada = {
+  id_manzana: string;
+  label: string;
+  role: RolAsignado;
+  codigo: string;
+  origen: "explicita" | "heredada";
+  /** En cuotas, la parte de la cuota de esa persona cuando la unidad la trabajan dos o más; `null` si no se declaró. */
+  parte: number | null;
+};
+
+const ROLES_ASIGNADOS: readonly RolAsignado[] = ["titular", "reemplazo", "zona", "ficha"];
 
 export type AsignacionTerritorial = {
   campaign_id: string;
@@ -315,8 +445,15 @@ export function normalizarAsignacionTerritorial(valor: unknown): AsignacionTerri
     const id_manzana = texto(crudo.id_manzana);
     const codigo = texto(crudo.codigo);
     const role = texto(crudo.role);
-    if (!id_manzana || !codigo || (role !== "titular" && role !== "reemplazo")) continue;
-    asignacion.push({ id_manzana, label: texto(crudo.label) || id_manzana, role, codigo, origen: texto(crudo.origen) === "heredada" ? "heredada" : "explicita" });
+    if (!id_manzana || !codigo || !(ROLES_ASIGNADOS as readonly string[]).includes(role)) continue;
+    asignacion.push({
+      id_manzana,
+      label: texto(crudo.label) || id_manzana,
+      role: role as RolAsignado,
+      codigo,
+      origen: texto(crudo.origen) === "heredada" ? "heredada" : "explicita",
+      parte: enteroONulo(crudo.parte),
+    });
   }
   return {
     campaign_id: texto(valor.campaign_id),

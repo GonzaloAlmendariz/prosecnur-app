@@ -17,6 +17,7 @@ import { AlertTriangle } from "../../../vendor/lucide-react";
 import { ExcelDeAsignacion } from "./ExcelDeAsignacion";
 import { asignarColumna, borradorDe, codigoDeColumna, cuerpoDelBorrador, hayCambios, motivoDeBloqueo, type Borrador } from "./modeloAsignacion";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { formatoConteo } from "../../../lib/formatoNumero";
 
 const SIN_ASIGNAR = "__sin_asignar";
 
@@ -101,11 +102,15 @@ export function useAsignacionEquipo(campaignId: string | null) {
 }
 
 type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "borrador"> & {
-  /** Qué se asigna: UMP (envío aleatorio) o zona (envío por cuotas, ADR 0125 A1). */
-  unidad?: "ump" | "zona";
+  /** Qué se asigna: UMP (envío aleatorio), zona (envío por cuotas, ADR 0125 A1) o ficha (ADR 0147 §6). */
+  unidad?: "ump" | "zona" | "ficha";
 };
 
-const ROTULO_UNIDAD = { ump: ["UMP asignada", "UMP asignadas"], zona: ["asignación de zona", "asignaciones de zona"] } as const;
+const ROTULO_UNIDAD = {
+  ump: ["UMP asignada", "UMP asignadas"],
+  zona: ["asignación de zona", "asignaciones de zona"],
+  ficha: ["ficha asignada", "fichas asignadas"],
+} as const;
 
 /** Encabezado de la asignación: el motivo de bloqueo, lo que quedó fuera y el guardado. */
 export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, guardar, aplicar, cambiado, unidad = "ump" }: Props) {
@@ -131,6 +136,8 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
           <small>
             {bloqueo
               ? "Se eligen de la lista de Monitoreo."
+              : unidad === "ficha"
+                ? `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo, ${formatoConteo(asignadas)} ${ROTULO_UNIDAD.ficha[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel, una fila por ficha con su encuestador.`
               : unidad === "zona"
                 ? `${datos.equipo.length} en la lista de Monitoreo, ${asignadas} ${ROTULO_UNIDAD.zona[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel, una fila por encuestador y zona con su parte de la cuota.`
                 : `${datos.equipo.length} en la lista de Monitoreo y ${asignadas} ${ROTULO_UNIDAD.ump[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel; también puedes elegir por columna del calendario.`}
@@ -155,7 +162,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
         </p>
       ) : null}
       {datos.descartadas > 0 && estado === "guardado" ? (
-        <p className="rec-terr-nota">Se descartaron {datos.descartadas} asignaciones {unidad === "zona" ? "de zonas" : "de UMP"} que ya no están en la muestra.</p>
+        <p className="rec-terr-nota">Se descartaron {datos.descartadas} asignaciones {unidad === "ficha" ? "de fichas" : unidad === "zona" ? "de zonas" : "de UMP"} que ya no están en la muestra.</p>
       ) : null}
       {error ? <p className="rec-terr-nota" role="alert">{error}</p> : null}
     </div>

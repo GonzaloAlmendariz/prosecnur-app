@@ -1,0 +1,40 @@
+/* Territorial por cuotas con dimensiones declaradas (UnidadesDeCuota.tsx, ZonasAsignadas.tsx). Tono Musgo del
+   módulo; el panel de la sección es el único dueño del scroll. */
+
+.rec-terr-cuota-catalogo {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.rec-terr-cuota-avisos {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rec-terr-cuota-area {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rec-terr-cuota-area small {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-terr-cuota-area b {
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.rec-terr-cuota-no-rige {
+  color: var(--pulso-text-soft);
+}

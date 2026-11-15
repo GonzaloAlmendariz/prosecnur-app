@@ -28,6 +28,7 @@ import { CatalogoTerritorial, esPestanaDeCatalogo } from "./CatalogoTerritorial"
 import { EntregaTerritorial } from "./EntregaTerritorial";
 import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
 import { fechaDelEnvio } from "./modeloUnidades";
+import { resumenDelEnvio } from "./modeloCuotas";
 import { PaquetesTerritoriales } from "./PaquetesTerritoriales";
 import { recorridoTerritorial } from "./recorridoTerritorial";
 import { revisarUnidades } from "./revisionUnidades";
@@ -164,6 +165,8 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
                   aviso={unidades.stale}
                   detalle={unidades.stale
                     ? "Hojas de ruta volvió a sortear: reenvía la muestra antes de imprimir o asignar"
+                    : unidades.kind === "cuotas" && unidades.declarado
+                      ? resumenDelEnvio(unidades)
                     : unidades.kind === "cuotas"
                       ? `${unidades.n_zonas.toLocaleString("es-PE")} zonas y ${unidades.n_entrevistas.toLocaleString("es-PE")} entrevistas`
                       : `${unidades.n_titulares.toLocaleString("es-PE")} titulares y ${unidades.n_reemplazos.toLocaleString("es-PE")} reemplazos`}
@@ -199,7 +202,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           slotDeEstado
           estado={unidades && recorrido.total ? [{
             id: "territorial-entrega",
-            label: `${unidades.kind === "cuotas" ? "Zonas cubiertas" : "Asignadas"} ${recorrido.asignadas.toLocaleString("es-PE")} de ${recorrido.total.toLocaleString("es-PE")}`,
+            label: `${unidades.kind === "cuotas" ? (unidades.fichas.length ? "Fichas asignadas" : "Zonas cubiertas") : "Asignadas"} ${recorrido.asignadas.toLocaleString("es-PE")} de ${recorrido.total.toLocaleString("es-PE")}`,
             tone: unidades.stale ? "danger" : recorrido.sinAsignar ? "warn" : "success",
             detail: "Lo que Monitoreo lee de esta campaña: la asignación de encuestadores, en Control › Equipo",
           }] : []}

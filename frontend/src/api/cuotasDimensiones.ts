@@ -234,6 +234,12 @@ function filtroEdad(x: unknown): FiltroEdad | undefined {
   return min == null && max == null ? undefined : { min, max };
 }
 
+/** Una dimensión del catálogo (forma de Hojas, de Material o de Monitoreo); la usan los lectores de esos módulos. */
+export const normalizarDimensionCuota = (x: unknown): DimensionCuota => dimension(x);
+
+/** El filtro de edad del estudio, o `null` si no se declaró. */
+export const normalizarFiltroEdad = (x: unknown): FiltroEdad | null => filtroEdad(x) ?? null;
+
 /**
  * `config.dimensiones_cuota` (ADR 0147 §1). `null` si no se declaró ninguna dimensión: el estudio sigue con la
  * forma heredada sexo × rango de edad. No descarta nada de lo declarado (la validación es otra función).
@@ -320,6 +326,9 @@ function ficha(x: unknown): FichaCuota {
     tope_por_punto: numeroONulo(o.tope_por_punto),
   };
 }
+
+/** Un aviso del lector canónico (`{code, message, unidad}`); `null` si no trae mensaje. */
+export const normalizarAvisoCuota = (x: unknown): AvisoCuota | null => aviso(x);
 
 function aviso(x: unknown): AvisoCuota | null {
   const o = objeto(x);

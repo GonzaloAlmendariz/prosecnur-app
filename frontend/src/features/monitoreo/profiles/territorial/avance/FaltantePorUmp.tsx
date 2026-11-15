@@ -20,7 +20,9 @@ import {
 import { DetalleDeUmp, ubicacionDeUmp } from "./DetalleDeUmp";
 import { aplicadorCorto, hayAlgunSaldo, quienCubreCorto } from "./celdasDeCuotaUmp";
 import { AvancePorZona } from "./AvancePorZona";
+import { AvanceCuotasDeclaradas } from "./AvanceCuotasDeclaradas";
 import { avancePorZona } from "./porZonaModelo";
+import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
 import type { UmpPlanificada } from "../../../../../api/monitoreoAsignacionPlanificada";
 import { useAsignacionPlanificada } from "./useAsignacionPlanificada";
 import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
@@ -53,6 +55,9 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
     asignacion?.estado === "comparable" ? asignacion.porUmp.map((u) => [u.idManzana, u]) : [],
   ), [asignacion]);
 
+  // ADR 0147: con dimensiones declaradas, el avance por celda del catálogo, por ficha y por centro poblado.
+  const declaradas = normalizarCuotasDeclaradas(reports?.cuotas);
+  if (declaradas) return <AvanceCuotasDeclaradas modelo={declaradas} />;
   // ADR 0125 A1: con envío por cuotas no hay UMP; el avance va por zona y celda.
   const porZona = avancePorZona(reports?.cuotas);
   if (porZona) {

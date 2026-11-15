@@ -21,8 +21,10 @@ export function recorridoTerritorial(
   asignacion: AsignacionTerritorial | null,
 ): RecorridoTerritorial {
   const porRevisar = unidades?.kind === "cuotas" ? 0 : distritos.reduce((a, d) => a + d.porRevisar, 0);
-  const total = !unidades ? 0 : unidades.kind === "cuotas" ? unidades.n_zonas : unidades.n_titulares;
-  // En cuotas la asignación usa `id_manzana` = id de la zona; en UMP sólo cuentan las titulares.
+  // En cuotas se asigna la ficha si el envío las trae (ADR 0147 §6) y, si no, la zona o la sede.
+  const fichas = unidades?.kind === "cuotas" ? unidades.fichas?.length ?? 0 : 0;
+  const total = !unidades ? 0 : unidades.kind === "cuotas" ? fichas || unidades.zonas.length || unidades.n_zonas : unidades.n_titulares;
+  // En cuotas la asignación usa `id_manzana` = id de la zona o de la ficha; en UMP sólo cuentan las titulares.
   const ids = new Set(
     (asignacion?.asignacion ?? [])
       .filter((a) => a.codigo && (unidades?.kind === "cuotas" || a.role === "titular"))

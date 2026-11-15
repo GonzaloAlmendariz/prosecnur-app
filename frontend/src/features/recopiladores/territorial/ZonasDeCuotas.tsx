@@ -17,6 +17,7 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { ROTULO_DE_FASE } from "../campanas/modeloRegistro";
 import { MapPinned, Printer } from "../../../vendor/lucide-react";
 import { AvisoDesactualizada } from "./UnidadesTerritoriales";
+import { UnidadesDeCuota } from "./UnidadesDeCuota";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { GenerarEnFila } from "../entregas/GenerarEnFila";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
@@ -30,7 +31,12 @@ export function cuotaPorSexo(zona: Pick<ZonaDeCuotas, "cuotas">): string {
 
 type Props = { campaignId: string; unidades: UnidadesTerritoriales };
 
-export function ZonasDeCuotas({ campaignId, unidades }: Props) {
+export function ZonasDeCuotas(props: Props) {
+  // ADR 0147: con dimensiones declaradas, la cuota por celda del catálogo y las fichas; si no, la vista de siempre.
+  return props.unidades.declarado ? <UnidadesDeCuota {...props} /> : <ZonasHeredadas {...props} />;
+}
+
+function ZonasHeredadas({ campaignId, unidades }: Props) {
   const todas = useGeneracion({ titulo: "Hojas de conteo de todas las zonas", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
   const generandoTodas = todas.estado.fase === "en_curso";
   const columnas: PulsoTableColumna<ZonaDeCuotas>[] = [

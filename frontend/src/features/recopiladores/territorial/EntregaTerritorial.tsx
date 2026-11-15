@@ -59,7 +59,7 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan }: Props) {
   return (
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
-      {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} asignacion={asignacion.datos} /> : null}
+      {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} /> : null}
       {/* Vista faro (2 nov 2026): la entrega se lee como un tablero —cifras, reparto por distrito y equipo—
           y cada parte vive en su tarjeta con cabecera. */}
       {!enCuotas && conFoto ? <TableroDeEntrega tablero={tablero} /> : null}
@@ -72,7 +72,7 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan }: Props) {
           hint={<>Es la que Monitoreo compara con lo que llega del campo, en <Link to={A_MONITOREO_EQUIPO}>Control › Equipo</Link>.</>}
         >
           {/* Material no lleva costos ni precios: de eso se encarga otra persona (Gonzalo, 2026-10-30). */}
-          <BarraAsignacion {...asignacion} unidad={enCuotas ? "zona" : "ump"} />
+          <BarraAsignacion {...asignacion} unidad={enCuotas ? (unidades.fichas.length ? "ficha" : "zona") : "ump"} />
         </Panel>
         <Panel
           className="rec-terr-plan"

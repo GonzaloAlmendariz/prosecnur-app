@@ -12,6 +12,7 @@ import { construirMapeo } from "./mapeoModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { DimensionesDeCuota } from "./DimensionesDeCuota";
 import "./insumos.css";
 
 type Lectura = { tipo: "cargando" } | { tipo: "listo"; mapeo: MonitoreoTerritorialMapeo } | { tipo: "error"; mensaje: string };
@@ -91,6 +92,8 @@ function MapeoTabImpl({
       </BloqueDeMonitoreo>
 
       <div className="mon-ins-derecha" data-qa-geometry-member="reglas" data-qa-geometry-group="territorial-insumos-mapeo-reglas" data-qa-geometry-contract="intrinsic">
+        {/* ADR 0147: sólo si el envío de la fase declara dimensiones de cuota. */}
+        <DimensionesDeCuota version={version} />
         <BloqueDeMonitoreo
           marco="kit"
           className="mon-ins-panel"

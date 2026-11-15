@@ -1,0 +1,192 @@
+/* Avance › Faltante con dimensiones de cuota declaradas (ADR 0147). Reusa la banda, la matriz y los paneles
+   de la vista por zona (porZona.css, faltante.css); aquí sólo lo propio: la vista crece hacia abajo (fichas y
+   topes) y la pestaña es la dueña del scroll, como la vista con referenciales. */
+
+.mon-pz.mon-cd {
+  flex: none;
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+  height: auto;
+  min-height: 100%;
+}
+
+.mon-cd-avisos {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mon-cd-cuerpo { min-height: 420px; }
+
+.mon-cd-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+/* ---------- Matriz: celda sin variable ---------- */
+.mon-pz-celda.mon-cd-sin-variable {
+  border: 1px dashed var(--pulso-border-strong);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.mon-pz-celda.mon-cd-sin-variable b { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+
+.mon-cd-leyenda-sin {
+  border: 1px dashed var(--pulso-border-strong);
+  background: var(--pulso-surface-2);
+}
+
+.mon-cd-tabla thead th { white-space: normal; line-height: 1.2; }
+
+/* ---------- Faltan por perfil ---------- */
+.mon-cd-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-cd-grupo { display: flex; flex-direction: column; gap: 4px; }
+.mon-cd-grupo b.is-falta { color: var(--pulso-module-monitoring); }
+.mon-cd-estrato { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+.mon-cd-perfiles-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cd-perfiles-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  gap: var(--pulso-space-2);
+  align-items: baseline;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+}
+
+.mon-cd-perfiles-lista li.is-atrasado { background: var(--pulso-module-monitoring-soft); }
+.mon-cd-perfiles-lista li small { color: var(--pulso-module-monitoring); font-size: var(--pulso-type-micro-size); }
+.mon-cd-perfiles-lista li b { color: var(--pulso-module-monitoring); text-align: right; font-variant-numeric: tabular-nums; }
+
+.mon-cd-cifra { color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Fuera de la cuota ---------- */
+.mon-cd-fuera-lista { display: flex; flex-direction: column; gap: var(--pulso-space-2); margin: 0; }
+
+.mon-cd-fuera-lista > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--pulso-space-3);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: 8px;
+}
+
+.mon-cd-fuera-lista dt { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.mon-cd-fuera-lista dt small { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-regular); }
+.mon-cd-fuera-lista dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mon-cd-fuera-lista dd.mon-cd-causa { grid-column: 1 / -1; text-align: left; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+/* ---------- Fichas ---------- */
+.mon-cd-chips { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
+
+.mon-cd-tabla-marco { overflow-x: auto; }
+
+.mon-cd-fichas-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-cd-fichas-tabla th,
+.mon-cd-fichas-tabla td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--pulso-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mon-cd-fichas-tabla thead th {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+  white-space: nowrap;
+}
+
+.mon-cd-fichas-tabla tbody th { font-weight: var(--pulso-weight-regular); white-space: nowrap; }
+.mon-cd-fichas-tabla tbody th b { display: block; color: var(--pulso-text); }
+.mon-cd-fichas-tabla small { display: block; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.mon-cd-fichas-tabla .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mon-cd-tenue { color: var(--pulso-text-soft); }
+
+/* Las metas de una ficha comparten ancho (C2): una columna fija por meta; el rótulo largo cede con elipsis y su title lo da entero. */
+.mon-cd-metas { display: grid; grid-template-columns: repeat(2, 124px); gap: 4px; }
+
+.mon-cd-meta {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cd-meta small { overflow: hidden; font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); text-overflow: ellipsis; white-space: nowrap; }
+.mon-cd-meta b { font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }
+.mon-cd-meta em { font-style: normal; color: var(--pulso-text-soft); font-weight: var(--pulso-weight-regular); }
+.mon-cd-meta.is-ok { border-color: var(--pulso-success-border); background: var(--pulso-success-bg); }
+.mon-cd-meta.is-falta { border-color: var(--pulso-module-monitoring-border); background: var(--pulso-module-monitoring-soft); }
+.mon-cd-meta.is-sin { border-style: dashed; background: var(--pulso-surface-2); }
+
+/* ---------- Topes ---------- */
+.mon-cd-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--pulso-space-3);
+  align-items: start;
+}
+
+.mon-cd-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
+}
+
+.mon-cd-centros { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); }
+
+.mon-cd-centros li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(48px, 1fr) auto 96px;
+  gap: var(--pulso-space-2);
+  align-items: center;
+}
+
+.mon-cd-centros li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text); }
+.mon-cd-centro-estado { color: var(--pulso-text-soft); }
+.mon-cd-centros li.is-excede .mon-cd-centro-estado,
+.mon-cd-centros li.is-excede .mon-cd-cifra { color: var(--pulso-danger-fg); font-weight: var(--pulso-weight-semibold); }
+.mon-cd-centros li.is-excede .mon-pz-barra > i { background: var(--pulso-danger-fg); }
+.mon-cd-centros li.is-en_tope .mon-cd-centro-estado { color: var(--pulso-success-fg); }
+
+@media (max-width: 1180px) {
+  .mon-cd-cuerpo { min-height: 0; }
+  .mon-cd-lateral { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
