@@ -164,6 +164,26 @@ sus palabras: «Retira la clásica». Un solo commit:
 Quedan pendientes, aparte: el panel propio de la bitácora (enmienda de U17) y las notas del vault de Obsidian que
 aún citan `HojasRutaPage.tsx`.
 
+### 9. Vista de distrito y geometría v2 (enmienda, 2026-11-15)
+
+Pedido de Gonzalo: poder ir a un distrito y ver sus calles principales limpias y ordenadas.
+
+- **Alcance `distrito=<ubigeo>`.** La vista de distrito se pide con un parámetro de alcance en la query, igual que
+  `ciudad=`: no es un nivel de la gramática ni usa `foco`, que sigue reservado para la UMP. La URL es la fuente de
+  verdad; el store del lienzo solo la refleja. Sobrevive a la recarga y Escape, la miga o "Volver a…" lo quitan. Vale
+  en el atlas (`foco=pe`) y en la ciudad abierta (`foco=lima`). No cambia ningún parámetro existente.
+- **Geometría v2 (§7).** `GET /api/hojas-ruta/geometria` responde `version: 2` (entero) y cada vía es
+  `[rango, nombre, lineas, id, longitud_m]`, con tres rangos: 3 vía expresa o troncal, 2 avenida o carretera, 1 jirón.
+  Calles, pasajes y vías residenciales quedan fuera. El nombre sale de INEI 2017 (`display_name`) o, con el respaldo
+  OSM, de `name_es` y si no de `name`; sin nombre va `null`. Las vías incluyen las de distritos vecinos dentro de la
+  caja ampliada un 10 %: el mapa las dibuja como contexto y la lista del distrito cuenta solo los tramos cuyo punto
+  medio cae dentro de su contorno. La caché en disco pasa a `geometria_v2`. El cliente acepta v1 y v2.
+- **Capa "Calles".** Al entrar a un distrito la capa por defecto es "Calles": manzanas tenues, contorno firme,
+  vecinos atenuados, vías en tres grosores y rótulos sin choques; los jirones aparecen con zoom. La tarjeta del
+  distrito lista "Vías principales" por rango, sin pestaña ni panel nuevo.
+- **Fuera de Lima y Callao** la app no trae calles: el distrito lo dice con su causa. Empaquetar calles de otras
+  ciudades queda como decisión pendiente de Gonzalo (criterio del ADR 0119).
+
 ## Consecuencias
 
 - Una sola superficie cartográfica para todo el módulo y, después, para Monitoreo territorial.
