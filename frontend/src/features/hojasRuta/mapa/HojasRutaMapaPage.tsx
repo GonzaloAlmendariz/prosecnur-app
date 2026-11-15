@@ -74,6 +74,7 @@ import { useVistaNacional } from "./nacional/useVistaNacional";
 import { estadosPorTitular, manzanaEnPunto, reemplazosDe, rutasPorDistrito, vecina } from "./seleccion/rutas";
 import { nsePorDistrito } from "./manzanas/nsePorDistrito";
 import { SeleccionCajon, SeleccionEstructura, SeleccionInspector } from "./seleccion/SeleccionPaneles";
+import { lectorNseDelMarco } from "./seleccion/nseDeManzana";
 import { SalidasPanel } from "./seleccion/SalidasPanel";
 import { AjustesDisenoHost } from "./ajustes/AjustesDisenoHost";
 import { BotonDiseno } from "./ajustes/BotonDiseno";
@@ -460,6 +461,8 @@ export default function HojasRutaMapaPage() {
   const estados = useMemo(() => estadosPorTitular(bloquesTitulares, bloquesReemplazos, revision), [bloquesTitulares, bloquesReemplazos, revision]);
   const grupos = useMemo(() => rutasPorDistrito(bloquesTitulares, bloquesReemplazos, estados, { soloPorRevisar, busqueda: busquedaUmp }), [bloquesTitulares, bloquesReemplazos, estados, soloPorRevisar, busquedaUmp]);
   const manzanaPorId = useMemo(() => new Map(distritos.flatMap((d) => d.manzanas.map((m) => [m.id, m] as const))), [distritos]);
+  // Z8: el NSE de las tablas y de la ficha sale del mismo índice que "¿Se parece al marco?", cruzado por id_manzana.
+  const nseDeBloque = useMemo(() => lectorNseDelMarco(manzanaPorId, new Set(distritos.map((d) => d.ubigeo))), [manzanaPorId, distritos]);
   // Una sola lista para el acierto del cursor: armarla en cada pointermove serían decenas de miles de copias.
   const todasLasManzanas = useMemo(() => [...manzanaPorId.values()], [manzanaPorId]);
 
@@ -1088,7 +1091,7 @@ export default function HojasRutaMapaPage() {
           }
           rotuloCursor={rotuloDelCursor}
         />
-        {enSeleccion ? <SeleccionCajon titulares={bloquesTitulares} reemplazos={bloquesReemplazos} cuotas={cuotas} /> : null}
+        {enSeleccion ? <SeleccionCajon titulares={bloquesTitulares} reemplazos={bloquesReemplazos} cuotas={cuotas} nseDe={nseDeBloque} /> : null}
         {enMuestra ? <MuestraCajon cuotas={cuotas} calculando={guardando} onCalcular={salidas?.sample_size_preview && !bloqueado ? () => void calcularCuotas() : undefined} /> : null}
         {enPoblacion && estado ? <PoblacionCajon matriz={matriz} rangos={rangosConfig} sexo={estado.integrated_config.subquota_var !== "ninguna"} zonas={zonas} config={estado.integrated_config} /> : null}
         <section className="hr-mapa-inspector" aria-label={enTerritorio ? "Territorio" : "Lo decidido"}>
@@ -1107,6 +1110,7 @@ export default function HojasRutaMapaPage() {
               enviada={Boolean(envio)}
               rutasPorRevisar={porRevisarTotal}
               minimoMarco={estado?.integrated_config.marco_elegible?.declarado ? estado.integrated_config.marco_elegible.minimo_viviendas ?? 0 : null}
+              nseDe={nseDeBloque}
               titular={titularEnfocada}
               estado={titularEnfocada ? estados.get(titularEnfocada.id_manzana) ?? "ok" : "ok"}
               reemplazos={bloquesReemplazos}

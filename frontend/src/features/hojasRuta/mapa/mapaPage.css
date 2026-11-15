@@ -358,6 +358,8 @@
   .hr-sel-cajon > .pulso-panel-header > .pulso-panel-actions { flex: 1 1 auto; justify-content: space-between; }
 }
 .hr-sel-cajon .pulso-panel-actions .hr-muestra-opciones { width: min(360px, 100%); }
+/* Z8: el identificador de manzana en cifras de ancho fijo, para que sus 15 dígitos quepan enteros en la columna. */
+.hr-sel-cajon .hr-sel-manzana { font-variant-numeric: tabular-nums; }
 /* Las dos lecturas de la matriz miden su rótulo: a su lado van la agrupación y las descargas plegadas. */
 .hr-sel-cajon .pulso-panel-actions .hr-muestra-opciones.hr-cajon-lectura { width: auto; flex: 0 1 auto; }
 .hr-sel-cajon .hr-mapa-tabla-caja { min-height: 0; flex: 1; overflow: auto; }

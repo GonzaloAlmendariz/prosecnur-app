@@ -17026,7 +17026,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-commandbar button,
 .mon-download-link,
 .mon-inline-action,
-.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch) {
+.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, .mon-rep-baldosa, .mon-anu-boton, .mon-sub-boton) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -17051,7 +17051,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-commandbar button:not(.pulso-button):hover,
 .mon-download-link:hover,
 .mon-inline-action:hover,
-.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch):hover {
+.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, .mon-rep-baldosa, .mon-anu-boton, .mon-sub-boton):hover {
   border-color: var(--pulso-primary-border);
   color: var(--pulso-primary);
 }
@@ -17059,7 +17059,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-toolbar button:disabled,
 .mon-commandbar button:disabled,
 .mon-inline-action:disabled,
-.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch):disabled {
+.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, .mon-rep-baldosa, .mon-anu-boton, .mon-sub-boton):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }

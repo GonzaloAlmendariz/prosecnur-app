@@ -19,6 +19,9 @@ import { Link } from "react-router-dom";
 import { accionDeObservacion, accionesSinRepetir, type AccionObservacion } from "./accionesRevision";
 import { HREF_CAMPANA_TERRITORIAL } from "./SalidasPanel";
 import { porRevisar, reemplazosDe, type EstadoRuta, type GrupoRutas } from "./rutas";
+import { ordenNse, TEXTO_MARCO_SIN_CARGAR, type NseDeBloque } from "./nseDeManzana";
+
+type LectorNse = (bloque: SelectedBlock) => NseDeBloque;
 
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -31,10 +34,8 @@ import { EstadoChip } from "../../../../components/EstadoChip";
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(Number(n) || 0));
 const ETIQUETA: Record<EstadoRuta, string> = { error: "A corregir", aviso: "A revisar", info: "Para saber", ok: "Sin observaciones" };
-const nse = (b: SelectedBlock) => {
-  const n = String(b.nse_nivel ?? "").trim();
-  return n && n !== "NA" ? n : "S/D";
-};
+/** Sin lector (el marco aún no se pasó) no se inventa un nivel: se dice que falta cruzarlo. */
+const SIN_LECTOR: LectorNse = () => ({ nivel: null, texto: TEXTO_MARCO_SIN_CARGAR, cruce: "marco-sin-cargar" });
 const rango = (b: SelectedBlock) => (Number(b.rango_inicio) > 0 && Number(b.rango_fin) >= Number(b.rango_inicio) ? `${fmt(Number(b.rango_inicio))} a ${fmt(Number(b.rango_fin))}` : `${fmt(b.entrevistas)}`);
 
 type EstructuraProps = { grupos: readonly GrupoRutas[]; total: number; observadas: number   /** Orden de confirmación de los distritos: el punto de cada grupo lleva su tono del mapa (B57). */
@@ -138,9 +139,11 @@ type InspectorProps = {
   rutasPorRevisar?: number;
   /** Mínimo de viviendas del marco elegible declarado; null sin marco (decide la acción de cada observación, F23). */
   minimoMarco?: number | null;
+  /** NSE de la manzana del marco cruzada por id_manzana (Z8). */
+  nseDe?: LectorNse;
 };
 
-export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null }: InspectorProps) {
+export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR }: InspectorProps) {
   const { setUmpEnfocada, setCajon } = useSeleccionDireccion();
   if (titular) {
     const suyos = reemplazosDe(titular.id_manzana, reemplazos);
@@ -174,7 +177,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
           <dl className="hr-mapa-filas">
             <div><dt>Manzana</dt><dd>{titular.id_manzana}</dd></div>
             <div><dt>Zona</dt><dd>{titular.zona}</dd></div>
-            <div><dt>NSE</dt><dd>{nse(titular)}</dd></div>
+            <div><dt>NSE</dt><dd>{nseDe(titular).texto}</dd></div>
             <div><dt>Encuestas</dt><dd>{rango(titular)}</dd></div>
             {titular.esquina_inicio ? <div><dt>Esquina inicial</dt><dd>{titular.esquina_inicio}</dd></div> : null}
           </dl>
@@ -211,7 +214,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
                   {suyos.map((r) => (
                     <li key={r.id_manzana}>
                       <strong>{codigoDeUmp(r)}, Mz {String(r.id_manzana).slice(-4)}</strong>
-                      <span>Zona {r.zona}, {fmt(r.viviendas)} viv., NSE {nse(r)}</span>
+                      <span>Zona {r.zona}, {fmt(r.viviendas)} viv., NSE {nseDe(r).texto}</span>
                     </li>
                   ))}
                 </ol>
@@ -308,19 +311,21 @@ function AccionDelGrupo({ accion }: { accion: AccionObservacion | null }) {
 const PESTANAS: ReadonlyArray<readonly [CajonSeleccion, string]> = [["titulares", "Titulares"], ["reemplazos", "Reemplazos"], ["cuotas", "Cuotas"]];
 
 type Celda = Record<string, string | number | null>;
-// Anchos que suman ~700 px: con NSE a 104 la suma pasaba de 720 y a 1440 «Encuestas» quedaba fuera del cajón.
-const COL_DISTRITO: PulsoTableColumna<SelectedBlock> = { id: "distrito", encabezado: "Distrito", ancho: 124, celda: (b) => nombreDistrito(b.distrito), valor: (b) => b.distrito };
-const COLUMNAS_BLOQUE = (reemplazos: boolean): PulsoTableColumna<SelectedBlock>[] => [
+// Anchos que suman 626 px (titulares) y 618 (reemplazos): caben en el cajón a 1366, donde mide 644. A 1024 el cajón
+// mide unos 440 y lo que no cabe se alcanza con el scroll horizontal de la propia tabla.
+const COL_DISTRITO: PulsoTableColumna<SelectedBlock> = { id: "distrito", encabezado: "Distrito", ancho: 116, celda: (b) => nombreDistrito(b.distrito), valor: (b) => b.distrito };
+const COLUMNAS_BLOQUE = (reemplazos: boolean, nseDe: LectorNse): PulsoTableColumna<SelectedBlock>[] => [
   COL_DISTRITO,
   // «R 125» cabe en 64; la pestaña de reemplazos suma una columna y a 1440 se desplazaba 88 px.
-  { id: "codigo", encabezado: reemplazos ? "R" : "UMP", ancho: reemplazos ? 64 : 84, celda: (b) => codigoDeUmp(b), valor: (b) => Number(reemplazos ? b.titular_hoja_num ?? 0 : b.hoja_num ?? b.orden_seleccion ?? 0) },
+  { id: "codigo", encabezado: reemplazos ? "R" : "UMP", ancho: reemplazos ? 64 : 76, celda: (b) => codigoDeUmp(b), valor: (b) => Number(reemplazos ? b.titular_hoja_num ?? 0 : b.hoja_num ?? b.orden_seleccion ?? 0) },
   // «Reemplaza a» junto al código: es la relación que la pestaña existe para mostrar, y a 1024 quedaba cortada a la derecha.
   ...(reemplazos ? [{ id: "titular", encabezado: "Reemplaza a", ancho: 100, celda: (b: SelectedBlock) => (b.titular_hoja_num ? `UMP ${b.titular_hoja_num}` : "—"), valor: (b: SelectedBlock) => Number(b.titular_hoja_num ?? 0) }] : []),
-  { id: "manzana", encabezado: "Manzana", ancho: 132, celda: (b) => b.id_manzana, valor: (b) => b.id_manzana },
-  { id: "zona", encabezado: "Zona", ancho: 76, celda: (b) => b.zona, valor: (b) => b.zona },
-  // 104 px: «MEDIO BAJO» y «MEDIO ALTO» se leían «MEDIO …» con 80.
-  { id: "nse", encabezado: "NSE", ancho: 104, celda: (b) => nse(b), valor: (b) => nse(b) },
-  { id: "viviendas", encabezado: "Viviendas", ancho: 90, tipo: "cifra", celda: (b) => fmt(b.viviendas), valor: (b) => Number(b.viviendas || 0) },
+  // El identificador va entero (15 dígitos: distrito, zona y manzana); con 132 px se cortaba con elipsis. La zona ya va
+  // dentro del identificador y en la lista de rutas, por eso no lleva columna propia.
+  { id: "manzana", encabezado: "Manzana", ancho: 150, celda: (b) => <span className="hr-sel-manzana">{b.id_manzana}</span>, valor: (b) => b.id_manzana },
+  // 104 px: "Medio bajo" y "Medio alto" se leían "Medio" con 80. El nivel sale del marco, cruzado por id_manzana (Z8).
+  { id: "nse", encabezado: "NSE", ancho: 104, celda: (b) => nseDe(b).texto, valor: (b) => ordenNse(nseDe(b)) },
+  { id: "viviendas", encabezado: "Viviendas", ancho: 84, tipo: "cifra", celda: (b) => fmt(b.viviendas), valor: (b) => Number(b.viviendas || 0) },
   // Un reemplazo hace las encuestas de su titular: el rango ya lo dice «Reemplaza a», y repetirlo empujaba la tabla fuera del cajón.
   ...(reemplazos ? [] : [{ id: "encuestas", encabezado: "Encuestas", ancho: 96, tipo: "cifra" as const, celda: (b: SelectedBlock) => rango(b), valor: (b: SelectedBlock) => Number(b.rango_inicio ?? 0) }]),
 ];
@@ -332,9 +337,9 @@ const COLUMNAS_CUOTA: PulsoTableColumna<Celda & { _i: number }>[] = [
   { id: "cuota", encabezado: "Cuota", ancho: 80, tipo: "cifra", celda: (c) => (Number(c.cuota ?? 0) === 0 ? <span className="hr-cuota-cero">0</span> : fmt(Number(c.cuota))), valor: (c) => Number(c.cuota ?? 0) },
 ];
 
-type CajonProps = { titulares: readonly SelectedBlock[]; reemplazos: readonly SelectedBlock[]; cuotas: QuotaPlan | null };
+type CajonProps = { titulares: readonly SelectedBlock[]; reemplazos: readonly SelectedBlock[]; cuotas: QuotaPlan | null; nseDe?: LectorNse };
 
-export function SeleccionCajon({ titulares, reemplazos, cuotas }: CajonProps) {
+export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECTOR }: CajonProps) {
   const { cajon, setCajon, umpEnfocada, setUmpEnfocada } = useSeleccionDireccion();
   if (!cajon) return null;
   const titularDe = new Map(reemplazos.map((r) => [r.id_manzana, r.titular_id_manzana ?? null]));
@@ -361,7 +366,7 @@ export function SeleccionCajon({ titulares, reemplazos, cuotas }: CajonProps) {
           ariaLabel={cajon === "titulares" ? "Titulares" : "Reemplazos"}
           densidad="compacta"
           altoMaximo={280}
-          columnas={COLUMNAS_BLOQUE(cajon === "reemplazos")}
+          columnas={COLUMNAS_BLOQUE(cajon === "reemplazos", nseDe)}
           filas={cajon === "titulares" ? titulares : reemplazos}
           idDeFila={(b) => b.id_manzana}
           seleccionada={cajon === "titulares" ? umpEnfocada : null}
