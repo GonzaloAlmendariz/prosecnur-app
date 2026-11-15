@@ -24,6 +24,12 @@ vi.mock("./useCartografiaDelMapa", () => ({
   useCartografiaDelMapa: () => ({ base: {}, rica: {}, cargando: ricaPendiente, incompleta: false, ricaPendiente }),
 }));
 
+// Las calles de la geometría v2 también: en el render estático su pedido no sale y quedarían cargando.
+vi.mock("../mapa/useCallesDelMapa", async (original) => ({
+  ...(await original<typeof import("../mapa/useCallesDelMapa")>()),
+  useCapaDeCalles: () => ({ capa: { manzanas: "", vias: { 1: "", 2: "", 3: "" }, piezas: [], longitudPorClave: new Map() }, rotulos: [], grosores: [], upp: 1, atribucion: "", cargando: false, fueraDeCobertura: false }),
+}));
+
 const { ExploracionUmp } = await import("./ExploracionUmp");
 
 function pintar() {

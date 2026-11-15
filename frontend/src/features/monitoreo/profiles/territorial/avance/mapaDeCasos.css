@@ -6,10 +6,6 @@
 .mon-mc-svg { display: block; width: 100%; height: 100%; }
 .mon-mc-vecinos { fill: var(--pulso-surface-3); stroke: var(--pulso-surface); stroke-width: 1.6; stroke-linejoin: round; }
 .mon-mc-zona { fill: var(--pulso-surface); }
-.mon-mc-via { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.mon-mc-via.is-menor { stroke: var(--pulso-border); stroke-width: 0.7; }
-.mon-mc-via.is-media { stroke: var(--pulso-border-strong); stroke-width: 1.1; opacity: 0.8; }
-.mon-mc-via.is-mayor { stroke: var(--pulso-border-strong); stroke-width: 2.2; }
 .mon-mc-borde { fill: none; stroke: var(--pulso-brand-navy); stroke-width: 1.6; stroke-linejoin: round; }
 
 .mon-mc-halo,

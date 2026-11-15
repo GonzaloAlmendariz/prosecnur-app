@@ -118,14 +118,6 @@
   height: 100%;
 }
 
-.mon-rec-calles path {
-  fill: none;
-  stroke: var(--pulso-surface);
-  stroke-width: 6;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
 .mon-rec-vecinas path {
   fill: color-mix(in srgb, var(--pulso-text-faint) 10%, var(--pulso-surface));
   stroke: var(--pulso-border);

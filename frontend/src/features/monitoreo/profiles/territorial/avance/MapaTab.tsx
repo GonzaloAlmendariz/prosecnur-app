@@ -15,14 +15,16 @@ import {
   selectTerritorialMapFeatures,
   territorialDistrictPath,
   territorialFeaturePath,
-  territorialStreetPath,
 } from "../TerritorialRouteCoverageAtlas";
 import { FichaDeUmp } from "./FichaDeUmp";
 import { construirFichaDeUmp } from "./fichaUmpModel";
-import { callesCercanas, centroDeManzana, construirMapa, manzanasVecinas, type EstadoEnMapa } from "./mapaModel";
+import { centroDeManzana, construirMapa, manzanasVecinas, type EstadoEnMapa } from "./mapaModel";
 import { useCartografiaDelMapa } from "./useCartografiaDelMapa";
 import { cajaProyectada, candidatosDeCaja, ubicarRotulos } from "../modelo/rotulosDelMapa";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
+import { marcoDePantalla, type CajaPx } from "../mapa/callesDelMapa";
+import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
+import { useCapaDeCalles } from "../mapa/useCallesDelMapa";
 import { construirUmps } from "./umpsModel";
 import { TooltipDelMapa, type ContenidoDeTooltip } from "./TooltipDelMapa";
 import { useZoomDelMapa } from "./useZoomDelMapa";
@@ -40,6 +42,8 @@ const ROTULO_DE_ESTADO: Record<EstadoEnMapa, string> = {
 };
 
 const LIENZO = { x: 0, y: 0, ancho: LIMA_MAP_WIDTH, alto: LIMA_MAP_HEIGHT };
+// Lo que el SVG puede llegar a mostrar con `meet` en un panel más ancho o más alto que el lienzo.
+const RECORTE_DE_CALLES: [number, number, number, number] = [-600, -400, LIMA_MAP_WIDTH + 600, LIMA_MAP_HEIGHT + 400];
 
 const PESO_DE_ESTADO: Record<EstadoEnMapa, number> = { "sin-usar": 0, completa: 1, subsanada: 2, pendiente: 3 };
 const RADIO_DE_ESTADO: Record<EstadoEnMapa, number> = { "sin-usar": 3, completa: 3.6, subsanada: 4.6, pendiente: 7 };
@@ -48,8 +52,8 @@ const RADIO_DE_ESTADO: Record<EstadoEnMapa, number> = { "sin-usar": 3, completa:
  * Avance › Mapa (territorial.md §3.15): cómo vamos en cada manzana. Tres
  * alturas: todo el campo (un punto por UMP), un distrito (las manzanas de la
  * ruta como áreas coloreadas por su estado, sobre el resto de manzanas del
- * distrito) y una UMP (su manzana, las vecinas y las calles, con su ficha).
- * El camino que registró Kobo vive en Control › Recorrido, no aquí.
+ * distrito) y una UMP (su manzana sobre las manzanas y las calles con nombre del
+ * distrito, con su ficha). El camino del aplicador vive en Control › Recorrido.
  * Nada se superpone al mapa: barra arriba, leyenda abajo, ficha al costado.
  */
 function MapaTabImpl({
@@ -140,8 +144,7 @@ function MapaTabImpl({
     const vecinas = manzanasVecinas(featuresDelDistrito, centro);
     const flecha = modelo.flechas.get(enfocada.ump) ?? null;
     const origen = flecha ? emparejadas.find((item) => item.block.id_manzana === flecha.origen) ?? null : null;
-    const calles = callesCercanas(rica?.streetMap?.geojson?.features ?? [], centro);
-    return { propia, centro, vecinas, flecha, origen, calles };
+    return { propia, centro, vecinas, flecha, origen };
   }, [cartografia.base, cartografia.rica, emparejadas, enfocada, modelo.flechas]);
 
   const proyeccion = useMemo(() => {
@@ -211,10 +214,32 @@ function MapaTabImpl({
   }, [emparejadas.length, cartografia.cargando]);
   const unidadesPorPixel = tamano.ancho > 0 && tamano.alto > 0 ? Math.max(vista.ancho / tamano.ancho, vista.alto / tamano.alto) : vista.ancho / LIMA_MAP_WIDTH;
 
+  // Acercada a una UMP: las calles con nombre del distrito (geometría v2 de Hojas de ruta, M6). El rótulo de la UMP
+  // de origen de la flecha ocupa su lugar y ningún nombre de calle se le monta.
+  const ubigeosDeCalles = useMemo(() => (acercada && enfocada ? [enfocada.ubigeo] : []), [acercada, enfocada]);
+  const ocupadas = useMemo((): CajaPx[] => {
+    if (!acercada?.origen) return [];
+    const desde = centroDeManzana(acercada.origen.feature);
+    if (!desde) return [];
+    const marco = marcoDePantalla(vista, tamano);
+    const p = proyeccion.project(desde.lon, desde.lat);
+    return [{ x: (p.x - marco.x0) / marco.upp - 40, y: (p.y - marco.y0) / marco.upp - 24, w: 80, h: 24 }];
+  }, [acercada, proyeccion, tamano, vista]);
+  const calles = useCapaDeCalles({
+    ubigeos: ubigeosDeCalles,
+    proyeccion,
+    recorte: RECORTE_DE_CALLES,
+    vista,
+    tamano,
+    ocupadas,
+    arrastrando: zoom.arrastrando,
+    activa: acercada != null,
+  });
+
   const sinGeometria = !cartografia.cargando && !emparejadas.length;
   // Acercada a una UMP, la vista no está lista hasta tener sus calles y
   // vecinas (o saber que fallaron): mientras tanto lo declara en el pie.
-  const esperaCalles = enfocada != null && cartografia.ricaPendiente;
+  const esperaCalles = enfocada != null && (cartografia.ricaPendiente || calles.cargando);
   const readiness = !modelo.manzanas.length
     ? "vacio:sin-cuota"
     : (cartografia.cargando && !emparejadas.length) || esperaCalles
@@ -357,18 +382,16 @@ function MapaTabImpl({
             >
               {acercada ? (
                 <>
-                  <g className="mon-mapa-calles">
-                    {acercada.calles.map((calle, indice) => {
-                      const d = territorialStreetPath(calle, proyeccion);
-                      return d ? <path key={`${calle.properties.id ?? indice}`} d={d} /> : null;
-                    })}
-                  </g>
-                  <g className="mon-mapa-vecinas">
-                    {acercada.vecinas.map((feature, indice) => {
-                      const d = territorialFeaturePath(feature, proyeccion);
-                      return d ? <path key={`${feature.properties.ID_MANZANA ?? indice}`} d={d} /> : null;
-                    })}
-                  </g>
+                  <FondoDeCalles calles={calles} />
+                  {/* Con las manzanas de la geometría de fondo, las vecinas sobran; fuera de Lima y Callao quedan ellas. */}
+                  {calles.capa.manzanas ? null : (
+                    <g className="mon-mapa-vecinas">
+                      {acercada.vecinas.map((feature, indice) => {
+                        const d = territorialFeaturePath(feature, proyeccion);
+                        return d ? <path key={`${feature.properties.ID_MANZANA ?? indice}`} d={d} /> : null;
+                      })}
+                    </g>
+                  )}
                 </>
               ) : (
                 <>
@@ -450,6 +473,8 @@ function MapaTabImpl({
                 })}
               </g>
 
+              {acercada ? <RotulosDeCalles calles={calles} /> : null}
+
               {enDistrito ? (
                 <g className="mon-mapa-areas-rotulos" aria-hidden="true">
                   {rutaDelDistrito.map((item) => {
@@ -520,7 +545,7 @@ function MapaTabImpl({
             })}
           </span>
           <span className="mon-mapa-fuente">
-            Fuentes: {enumerar(["distritos PlanMet", "manzanas INEI 2017", acercada?.calles.length ? "calles OpenStreetMap" : ""])}
+            Fuentes: {enumerar(["distritos PlanMet", "manzanas INEI 2017", acercada ? calles.atribucion : ""])}
           </span>
           {cartografia.incompleta ? <EstadoChip label="Cartografía incompleta" tone="warn" /> : null}
           {esperaCalles ? <EstadoChip label="Cargando calles" tone="info" /> : null}

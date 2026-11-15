@@ -10,14 +10,17 @@ import {
   buildTerritorialMapProjection,
   selectTerritorialMapFeatures,
   territorialFeaturePath,
-  territorialStreetPath,
 } from "../TerritorialRouteCoverageAtlas";
-import { callesCercanas, centroDeManzana, manzanasVecinas } from "../avance/mapaModel";
+import { enumerar } from "../../../../../lib/enumerar";
+import { centroDeManzana, manzanasVecinas } from "../avance/mapaModel";
 import { useCartografiaDelMapa } from "../avance/useCartografiaDelMapa";
 import { separarEnEspiral } from "../avance/exploracionModel";
 import { TooltipDelMapa, type ContenidoDeTooltip } from "../avance/TooltipDelMapa";
 import { useZoomDelMapa } from "../avance/useZoomDelMapa";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
+import { FUENTE_GPS, marcoDePantalla, type CajaPx } from "../mapa/callesDelMapa";
+import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
+import { useCapaDeCalles } from "../mapa/useCallesDelMapa";
 import {
   ROTULO_DEL_ESTADO,
   ROTULO_DE_TRAMO,
@@ -33,6 +36,9 @@ import "./recorrido.css";
 
 const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos"];
 const LIENZO = { x: 0, y: 0, ancho: LIMA_MAP_WIDTH, alto: LIMA_MAP_HEIGHT };
+// Lo que el SVG puede llegar a mostrar con `meet` en un panel más ancho o más alto que el lienzo: las calles se recortan
+// a esta caja una vez, no a cada paso del zoom.
+const RECORTE_DE_CALLES: [number, number, number, number] = [-600, -400, LIMA_MAP_WIDTH + 600, LIMA_MAP_HEIGHT + 400];
 
 function bloqueDe(manzana: ManzanaDeLaJornada): TerritorialBlockProgress {
   return {
@@ -65,7 +71,8 @@ function tooltipDe(formulario: FormularioDelRecorrido, punto: { x: number; y: nu
 }
 
 /**
- * Control › Recorrido: el camino que registró Kobo para un aplicador en un día.
+ * Control › Recorrido: el camino que registró la plataforma para un aplicador en un día, sobre las calles del
+ * distrito (geometría v2 de Hojas de ruta, M6).
  * Cada formulario es un punto numerado en su GPS, unido a SU manzana por una
  * línea fina del color de su distancia; la línea gruesa une los puntos en orden
  * de hora. Un aplicador que pasó por varias manzanas las ve todas, cada una
@@ -98,11 +105,8 @@ function RecorridoTabImpl({
       return centro ? [[item.block.id_manzana, centro] as const] : [];
     }));
     const vecinas = [...centros.values()].flatMap((centro) => manzanasVecinas(features, centro, 220));
-    const calles = ubigeoPrincipal
-      ? [...centros.values()].flatMap((centro) => callesCercanas(cartografia.rica[ubigeoPrincipal]?.streetMap?.geojson?.features ?? [], centro, 360))
-      : [];
-    return { propias, centros, vecinas, calles };
-  }, [cartografia.base, cartografia.rica, jornada, ubigeoPrincipal, ubigeos]);
+    return { propias, centros, vecinas };
+  }, [cartografia.base, cartografia.rica, jornada, ubigeos]);
 
   const proyeccion = useMemo(() => {
     const gps = (jornada?.formularios ?? [])
@@ -141,6 +145,32 @@ function RecorridoTabImpl({
     ? Math.max(zoom.vista.ancho / tamano.ancho, zoom.vista.alto / tamano.alto)
     : zoom.vista.ancho / LIMA_MAP_WIDTH;
 
+  // Los puntos numerados y los nombres de las manzanas ocupan su lugar: el nombre de una calle no se les monta.
+  const ocupadas = useMemo((): CajaPx[] => {
+    const marco = marcoDePantalla(zoom.vista, tamano);
+    const enPx = (x: number, y: number) => ({ x: (x - marco.x0) / marco.upp, y: (y - marco.y0) / marco.upp });
+    const deManzanas = (jornada?.manzanas ?? []).flatMap((manzana) => {
+      const centro = geometria?.centros.get(manzana.idManzana);
+      if (!centro) return [];
+      const p = proyeccion.project(centro.lon, centro.lat);
+      const { x, y } = enPx(p.x, p.y);
+      return [{ x: x - 52, y: y - 10, w: 104, h: 16 }];
+    });
+    return [...puntos.map(({ punto }) => {
+      const { x, y } = enPx(punto.x, punto.y);
+      return { x: x - 13, y: y - 13, w: 26, h: 26 };
+    }), ...deManzanas];
+  }, [geometria, jornada, proyeccion, puntos, tamano, zoom.vista]);
+  const calles = useCapaDeCalles({
+    ubigeos,
+    proyeccion,
+    recorte: RECORTE_DE_CALLES,
+    vista: zoom.vista,
+    tamano,
+    ocupadas,
+    arrastrando: zoom.arrastrando,
+  });
+
   if (!modelo.disponible || !aplicador || !jornada || !resumen) {
     return (
       <section className="mon-rec mon-rec--vacio" data-audit-ready="vacio:sin-respuestas" aria-label="Recorrido">
@@ -150,14 +180,14 @@ function RecorridoTabImpl({
             tamano="normal"
             icono={<RouteIcon size={18} />}
             titulo="Sin formularios en el corte"
-            descripcion="El recorrido aparece cuando la fuente de Kobo trae respuestas con fecha de la fase activa."
+            descripcion="El recorrido aparece cuando la plataforma trae respuestas con fecha de la fase activa."
           />
         </div>
       </section>
     );
   }
 
-  const esperando = cartografia.cargando || cartografia.ricaPendiente;
+  const esperando = cartografia.cargando || cartografia.ricaPendiente || calles.cargando;
   const readiness = esperando ? "false" : "monitoreo-territorial-control-recorrido";
   const elegirAplicador = (valor: string) => {
     setAplicador(valor);
@@ -235,18 +265,16 @@ function RecorridoTabImpl({
           >
             {geometria ? (
               <>
-                <g className="mon-rec-calles" aria-hidden="true">
-                  {geometria.calles.map((calle, indice) => {
-                    const d = territorialStreetPath(calle, proyeccion);
-                    return d ? <path key={`${calle.properties.id ?? indice}-${indice}`} d={d} /> : null;
-                  })}
-                </g>
-                <g className="mon-rec-vecinas" aria-hidden="true">
-                  {geometria.vecinas.map((feature, indice) => {
-                    const d = territorialFeaturePath(feature, proyeccion);
-                    return d ? <path key={`${feature.properties.ID_MANZANA ?? indice}-${indice}`} d={d} /> : null;
-                  })}
-                </g>
+                <FondoDeCalles calles={calles} />
+                {/* Con las manzanas de la geometría de fondo, las vecinas sobran; fuera de Lima y Callao quedan ellas. */}
+                {calles.capa.manzanas ? null : (
+                  <g className="mon-rec-vecinas" aria-hidden="true">
+                    {geometria.vecinas.map((feature, indice) => {
+                      const d = territorialFeaturePath(feature, proyeccion);
+                      return d ? <path key={`${feature.properties.ID_MANZANA ?? indice}-${indice}`} d={d} /> : null;
+                    })}
+                  </g>
+                )}
                 <g className="mon-rec-manzanas">
                   {geometria.propias.map((item) => {
                     const d = territorialFeaturePath(item.feature, proyeccion);
@@ -265,6 +293,7 @@ function RecorridoTabImpl({
                     );
                   })}
                 </g>
+                <RotulosDeCalles calles={calles} />
                 {/* Cada formulario a SU manzana: la línea fina dice cuán lejos estaba. */}
                 <g className="mon-rec-enlaces" aria-hidden="true">
                   {puntos.map(({ formulario, punto }) => {
@@ -305,7 +334,7 @@ function RecorridoTabImpl({
             <span className="is-camino">Camino en orden de hora</span>
             {TRAMOS.map((tramo) => <span key={tramo} className={`is-${tramo}`}>{ROTULO_DE_TRAMO[tramo]} de su manzana</span>)}
           </span>
-          <span className="mon-rec-fuente">Fuentes: GPS de Kobo, manzanas INEI 2017{geometria?.calles.length ? " y calles OpenStreetMap" : ""}</span>
+          <span className="mon-rec-fuente">Fuentes: {enumerar([FUENTE_GPS, "manzanas INEI 2017", calles.atribucion])}</span>
           {resumen.formularios > resumen.conGps ? <EstadoChip label={`${fmt(resumen.formularios - resumen.conGps)} sin GPS`} tone="warn" /> : null}
           {esperando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
         </footer>

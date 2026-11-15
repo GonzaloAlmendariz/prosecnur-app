@@ -8,6 +8,10 @@ import { centroDeManzana } from "../avance/mapaModel";
 import { useCartografiaDelMapa } from "../avance/useCartografiaDelMapa";
 import { cajaProyectada, candidatosDeCaja, ubicarRotulos } from "./rotulosDelMapa";
 import { encuadrar, manzanasDelMapa, reemplazosEnUso, trazoDe, verticesDe } from "./mapaDeLaMuestraModel";
+import { enumerar } from "../../../../../lib/enumerar";
+import { marcoDePantalla, type CajaPx } from "../mapa/callesDelMapa";
+import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
+import { useCapaDeCalles, useTamanoDeSvg } from "../mapa/useCallesDelMapa";
 
 /** Ancho del lienzo en unidades del SVG; el alto sigue la proporción de la tarjeta. */
 const ANCHO = 1000;
@@ -38,8 +42,10 @@ function useProporcion(): [RefObject<HTMLDivElement>, number] {
 /**
  * Las manzanas de la muestra sobre Lima (territorial.md §3.5): titulares con
  * relleno y, como anillo, sólo los reemplazos que hoy cubren a su titular. Los
- * demás distritos de Lima Metropolitana van tenues, para ubicarse. Usa la
- * misma cartografía y caché que Avance › Mapa; nada se superpone al lienzo.
+ * demás distritos de Lima Metropolitana van tenues, para ubicarse, y las vías
+ * expresas y avenidas de los distritos de la muestra, con su nombre, dicen dónde
+ * cae cada manzana (geometría v2 de Hojas de ruta, M6). Usa la misma cartografía
+ * y caché que Avance › Mapa; nada se superpone al lienzo.
  */
 export function MapaDeLaMuestra({
   bloques,
@@ -91,14 +97,37 @@ export function MapaDeLaMuestra({
     })),
     puntos,
   ), [distritos, encuadre, puntos]);
+  // Vías con nombre de los distritos de la muestra; los puntos y los nombres de distrito ocupan su lugar.
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const tamano = useTamanoDeSvg(svgRef);
+  const vista = useMemo(() => ({ x: 0, y: 0, ancho: ANCHO, alto }), [alto]);
+  const recorte = useMemo((): [number, number, number, number] => [-200, -200, ANCHO + 200, alto + 200], [alto]);
+  const proyeccion = useMemo(() => ({ project: encuadre.proyectar, hasGeometry: true }), [encuadre]);
+  const ocupadas = useMemo((): CajaPx[] => {
+    const marco = marcoDePantalla(vista, tamano);
+    const enPx = (x: number, y: number) => ({ x: (x - marco.x0) / marco.upp, y: (y - marco.y0) / marco.upp });
+    return [
+      ...puntos.map((punto) => {
+        const p = enPx(punto.x, punto.y);
+        return { x: p.x - 6, y: p.y - 6, w: 12, h: 12 };
+      }),
+      ...rotulos.map((rotulo) => {
+        const p = enPx(rotulo.x, rotulo.y);
+        const w = rotulo.texto.length * 7.5;
+        return { x: p.x - w / 2, y: p.y - 14, w, h: 18 };
+      }),
+    ];
+  }, [puntos, rotulos, tamano, vista]);
+  const calles = useCapaDeCalles({ ubigeos, proyeccion, recorte, vista, tamano, ocupadas, manzanas: false });
   // Sin el corte de avance no se sabe qué reemplazo está en uso: la vista
   // espera a que la precarga lo deje en la caché.
-  const listo = avance != null && (!cartografia.cargando || emparejadas.length > 0);
+  const listo = avance != null && (!cartografia.cargando || emparejadas.length > 0) && !calles.cargando;
 
   return (
     <div className="mon-mod-mapa-lienzo" data-audit-ready={listo ? "monitoreo-territorial-modelo-mapa" : "false"}>
       <div className="mon-mod-mapa-marco" ref={refLienzo}>
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${ANCHO} ${alto}`}
           preserveAspectRatio="xMidYMid meet"
           role="img"
@@ -110,6 +139,8 @@ export function MapaDeLaMuestra({
           <g className="mon-mod-mapa-distritos">
             {distritos.map((feature) => <path key={feature.properties.ubigeo} d={trazoDe(feature.geometry, encuadre.proyectar)} />)}
           </g>
+          <FondoDeCalles calles={calles} />
+          <RotulosDeCalles calles={calles} />
           <g>
             {puntos.map((punto) => <circle key={punto.key} cx={punto.x} cy={punto.y} r={4.5} className={punto.reemplazo ? "is-reemplazo" : "is-titular"} />)}
           </g>
@@ -123,7 +154,7 @@ export function MapaDeLaMuestra({
         {conteo.enUso ? <span className="is-reemplazo">Reemplazo en uso</span> : null}
         {conteo.reserva && !conteo.sinDatoDeUso ? <span>{fmt(conteo.reserva)} de reserva sin usar</span> : null}
         {conteo.sinDatoDeUso ? <span>Reemplazos en uso sin dato</span> : null}
-        <span>Fuentes: distritos PlanMet y manzanas INEI 2017</span>
+        <span>Fuentes: {enumerar(["distritos PlanMet", "manzanas INEI 2017", calles.atribucion])}</span>
         {cartografia.incompleta ? <EstadoChip label="Cartografía incompleta" tone="warn" /> : null}
       </footer>
     </div>

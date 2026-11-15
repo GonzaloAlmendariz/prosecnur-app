@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import { ErrorBlock } from "../../../../../components/States";
@@ -13,7 +13,6 @@ import {
   buildTerritorialMapProjection,
   selectTerritorialMapFeatures,
   territorialFeaturePath,
-  territorialStreetPath,
 } from "../TerritorialRouteCoverageAtlas";
 import { FichaDeUmp } from "./FichaDeUmp";
 import { HistoriaUmp } from "./HistoriaUmp";
@@ -34,11 +33,14 @@ import {
   type CapaDeExploracion,
   type VistaDeManzana,
 } from "./exploracionModel";
-import { callesCercanas, centroDeManzana, construirMapa, manzanasVecinas } from "./mapaModel";
+import { centroDeManzana, construirMapa, manzanasVecinas } from "./mapaModel";
 import { rotuloDeMotivo } from "./resumenModel";
 import { useCartografiaDelMapa } from "./useCartografiaDelMapa";
 import { useCasosDeUmp } from "./useCasosDeUmp";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
+import { FUENTE_GPS, marcoDePantalla, type CajaPx } from "../mapa/callesDelMapa";
+import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
+import { useCapaDeCalles, useTamanoDeSvg } from "../mapa/useCallesDelMapa";
 import "./exploracion.css";
 import type { ChromeStatusTone } from "../../../../../components/ModuleCommandBar";
 
@@ -52,10 +54,13 @@ const TONO_DE_CASO: Record<EstadoDeCasoUmp, ChromeStatusTone> = {
 
 const ROTULO_DE_VISTA: Record<VistaDeManzana, string> = { titular: "Titular", reemplazo: "Reemplazo", ambas: "Ambas" };
 const ROTULO_DE_CAPA: Record<CapaDeExploracion, string> = { recorrido: "Recorrido", estado: "Estado", cuota: "Cuota" };
+// El mapa no tiene zoom: la vista es el viewBox entero; las calles se recortan a lo que `meet` puede llegar a mostrar.
+const VISTA_FIJA = { x: 0, y: 0, ancho: LIMA_MAP_WIDTH, alto: LIMA_MAP_HEIGHT };
+const RECORTE_DE_CALLES: [number, number, number, number] = [-600, -400, LIMA_MAP_WIDTH + 600, LIMA_MAP_HEIGHT + 400];
 
 /**
  * Exploración de una UMP (territorial.md §3.16b): el mapa de su entorno con un
- * punto por formulario en su GPS de Kobo, numerado por orden e incluidos los
+ * punto por formulario en su GPS reportado en campo, numerado por orden e incluidos los
  * anulados; la tarjeta del caso elegido y los casos de la jornada; y la
  * historia de la UMP. Elegir un capítulo, un punto, una fila o una marca
  * selecciona el mismo caso en los tres lugares.
@@ -102,8 +107,7 @@ export function ExploracionUmp({
     });
     const centros = enVista.map((item) => centroDeManzana(item.feature)).filter((centro): centro is NonNullable<typeof centro> => centro != null);
     const vecinas = centros.flatMap((centro) => manzanasVecinas(features, centro, 200));
-    const calles = centros.flatMap((centro) => callesCercanas(rica?.streetMap?.geojson?.features ?? [], centro, 320));
-    return { emparejadas, enVista, vecinas, calles };
+    return { emparejadas, enVista, vecinas };
   }, [manzanas, rica, vista]);
 
   const proyeccion = useMemo(() => buildTerritorialMapProjection(
@@ -121,6 +125,16 @@ export function ExploracionUmp({
     return conGps.map((caso) => ({ caso, punto: separados.get(caso.id)! }));
   }, [deLaVista, proyeccion]);
 
+  // Calles con nombre del distrito (geometría v2 de Hojas de ruta, M6); los puntos numerados ocupan su lugar.
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const tamano = useTamanoDeSvg(svgRef, estado.tipo);
+  const ocupadas = useMemo((): CajaPx[] => {
+    const marco = marcoDePantalla(VISTA_FIJA, tamano);
+    return puntos.map(({ punto }) => ({ x: (punto.x - marco.x0) / marco.upp - 12, y: (punto.y - marco.y0) / marco.upp - 12, w: 24, h: 24 }));
+  }, [puntos, tamano]);
+  const ubigeosDeCalles = useMemo(() => (ubigeo ? [ubigeo] : []), [ubigeo]);
+  const calles = useCapaDeCalles({ ubigeos: ubigeosDeCalles, proyeccion, recorte: RECORTE_DE_CALLES, vista: VISTA_FIJA, tamano, ocupadas });
+
   const elegirCaso = (id: string) => {
     const caso = casos.find((item) => item.id === id);
     if (caso && vista !== "ambas" && esReemplazo(caso) !== (vista === "reemplazo")) setVista(esReemplazo(caso) ? "reemplazo" : "titular");
@@ -129,7 +143,7 @@ export function ExploracionUmp({
 
   // Lista sólo con los casos y la cartografía rica (calles y vecinas) ya
   // resueltas: antes la captura podía salir con la manzana sola.
-  const readiness = estado.tipo === "listo" && !cartografia.ricaPendiente
+  const readiness = estado.tipo === "listo" && !cartografia.ricaPendiente && !calles.cargando
     ? "monitoreo-territorial-avance-umps-exploracion"
     : estado.tipo === "error" ? "vacio:sin-casos-de-ump" : "false";
   const delDia = elegido ? casos.filter((caso) => caso.fechaIso === elegido.fechaIso) : [];
@@ -169,24 +183,23 @@ export function ExploracionUmp({
               <CargaDeBloque label="Trayendo los formularios de la UMP con su GPS…" />
             ) : (
               <svg
+                ref={svgRef}
                 className="mon-exp-svg"
                 viewBox={`0 0 ${LIMA_MAP_WIDTH} ${LIMA_MAP_HEIGHT}`}
                 preserveAspectRatio="xMidYMid meet"
                 role="img"
                 aria-label={`UMP ${ficha.ump}: ${fmt(puntos.length)} formularios con GPS en la vista ${ROTULO_DE_VISTA[vista].toLowerCase()}`}
               >
-                <g className="mon-exp-calles">
-                  {geometria.calles.map((calle, indice) => {
-                    const d = territorialStreetPath(calle, proyeccion);
-                    return d ? <path key={`${calle.properties.id ?? indice}-${indice}`} d={d} /> : null;
-                  })}
-                </g>
-                <g className="mon-exp-vecinas">
-                  {geometria.vecinas.map((feature, indice) => {
-                    const d = territorialFeaturePath(feature, proyeccion);
-                    return d ? <path key={`${feature.properties.ID_MANZANA ?? indice}-${indice}`} d={d} /> : null;
-                  })}
-                </g>
+                <FondoDeCalles calles={calles} />
+                {/* Con las manzanas de la geometría de fondo, las vecinas sobran; fuera de Lima y Callao quedan ellas. */}
+                {calles.capa.manzanas ? null : (
+                  <g className="mon-exp-vecinas">
+                    {geometria.vecinas.map((feature, indice) => {
+                      const d = territorialFeaturePath(feature, proyeccion);
+                      return d ? <path key={`${feature.properties.ID_MANZANA ?? indice}-${indice}`} d={d} /> : null;
+                    })}
+                  </g>
+                )}
                 <g className="mon-exp-propias">
                   {geometria.enVista.map((item) => {
                     const d = territorialFeaturePath(item.feature, proyeccion);
@@ -197,6 +210,7 @@ export function ExploracionUmp({
                     ) : null;
                   })}
                 </g>
+                <RotulosDeCalles calles={calles} />
                 {capa === "recorrido" ? (
                   <g className="mon-exp-recorridos">
                     {recorridos(deLaVista).map((recorrido) => {
@@ -229,7 +243,7 @@ export function ExploracionUmp({
           <footer className="mon-exp-pie">
             <Leyenda capa={capa} aplicadores={aplicadores} />
             <span>
-              Fuentes: {enumerar(["manzanas INEI 2017", geometria.calles.length ? "calles OpenStreetMap" : "", "GPS de Kobo"])}
+              Fuentes: {enumerar(["manzanas INEI 2017", calles.atribucion, FUENTE_GPS])}
             </span>
             {estado.tipo === "listo" && estado.datos.resumen.total > estado.datos.resumen.conGps
               ? <EstadoChip label={`${fmt(estado.datos.resumen.total - estado.datos.resumen.conGps)} sin GPS`} tone="warn" />

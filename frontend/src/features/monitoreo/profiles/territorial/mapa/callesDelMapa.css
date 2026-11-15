@@ -1,0 +1,76 @@
+/*
+ * Calles de los mapas SVG de Monitoreo territorial (M6): los colores de la capa "Calles" de Hojas de ruta (manzanas
+ * tenues, vías blancas con borde gris), sin el tono de Hojas de ruta en las vías expresas: aquí el color es de los
+ * puntos y los tramos de distancia, y la jerarquía la dan el grosor y el borde.
+ */
+
+.mon-calles path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mon-calles .mon-calles-manzanas {
+  fill: color-mix(in srgb, var(--pulso-mapa-distrito) 60%, var(--pulso-mapa-fondo));
+  stroke: none;
+}
+
+.mon-calles .mon-calles-borde {
+  stroke: var(--pulso-mapa-via-borde);
+}
+
+.mon-calles .mon-calles-borde.is-rango-2 {
+  stroke: color-mix(in srgb, var(--pulso-mapa-via-borde) 76%, var(--pulso-text));
+}
+
+.mon-calles .mon-calles-borde.is-rango-3 {
+  stroke: color-mix(in srgb, var(--pulso-mapa-via-borde) 58%, var(--pulso-text));
+}
+
+.mon-calles .mon-calles-via {
+  stroke: var(--pulso-mapa-via);
+}
+
+.mon-calles .mon-calles-via.is-rango-3 {
+  stroke: color-mix(in srgb, var(--pulso-mapa-via) 86%, var(--pulso-mapa-distrito));
+}
+
+/* Sin manzanas debajo (mapas de varios distritos sobre un relleno blanco), una vía blanca no se ve: va en gris, más
+   oscuro cuanto más jerarquía, y sin borde. */
+.mon-calles.is-solo-vias .mon-calles-borde {
+  stroke: none;
+}
+
+.mon-calles.is-solo-vias .mon-calles-via {
+  stroke: color-mix(in srgb, var(--pulso-mapa-via-borde) 80%, var(--pulso-mapa-fondo));
+}
+
+.mon-calles.is-solo-vias .mon-calles-via.is-rango-3 {
+  stroke: color-mix(in srgb, var(--pulso-mapa-via-borde) 70%, var(--pulso-text));
+}
+
+.mon-calles.is-solo-vias .mon-calles-via.is-rango-2 {
+  stroke: var(--pulso-mapa-via-borde);
+}
+
+.mon-calles-rotulos {
+  pointer-events: none;
+}
+
+.mon-calles-rotulo {
+  fill: var(--pulso-text);
+  stroke: var(--pulso-mapa-fondo);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.mon-calles-rotulo.is-rango-3 {
+  font-weight: 650;
+}
+
+.mon-calles-rotulo.is-rango-1 {
+  fill: var(--pulso-text-soft);
+  font-weight: 500;
+}

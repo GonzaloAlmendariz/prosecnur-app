@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import type { HojasRutaStreetMapFeature } from "../../../../../api/hojasRuta";
 import { fmt, nombreDeDistrito } from "../rotulos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { LIMA_DISTRICT_FEATURES, loadTerritorialRouteCartography } from "../TerritorialRouteCoverageAtlas";
+import { LIMA_DISTRICT_FEATURES } from "../TerritorialRouteCoverageAtlas";
+import { marcoDePantalla, type CajaPx } from "../mapa/callesDelMapa";
+import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
+import { useCapaDeCalles, useTamanoDeSvg } from "../mapa/useCallesDelMapa";
 import { construirCasosDelMapa, type EstadoDeCaso } from "./mapaDeCasosModelo";
 import { construirMapaDeZonas } from "./mapaDeZonasModelo";
 import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
@@ -16,33 +18,16 @@ import "./mapaDeCasos.css";
 
 const ANCHO = 640;
 const ALTO = 600;
-const JERARQUIA: Record<string, "mayor" | "media" | "menor"> = {
-  motorway: "mayor", motorway_link: "mayor", trunk: "mayor", trunk_link: "mayor", primary: "mayor", primary_link: "mayor",
-  secondary: "media", secondary_link: "media",
-  tertiary: "menor", tertiary_link: "menor",
-};
+const VISTA_FIJA = { x: 0, y: 0, ancho: ANCHO, alto: ALTO };
+const RECORTE_DE_CALLES: [number, number, number, number] = [-200, -200, ANCHO + 200, ALTO + 200];
+const SIN_PROYECCION = { project: () => ({ x: 0, y: 0 }), hasGeometry: false };
 const ROTULO: Record<EstadoDeCaso, string> = { cuenta: "Cuentan", observacion: "En observación", "no-cuenta": "Sin zona del envío" };
-
-/** Las calles principales de las zonas, de la misma cartografía de Hojas de ruta. */
-function useCallesDeZonas(ubigeos: readonly string[]) {
-  const [calles, setCalles] = useState<HojasRutaStreetMapFeature[]>([]);
-  const clave = ubigeos.join("|");
-  useEffect(() => {
-    let cancelado = false;
-    Promise.allSettled(clave.split("|").filter(Boolean).map((u) => loadTerritorialRouteCartography(u, { includeRichLayers: true })))
-      .then((res) => {
-        if (cancelado) return;
-        setCalles(res.flatMap((r) => (r.status === "fulfilled" ? r.value.streetMap?.geojson?.features ?? [] : [])));
-      });
-    return () => { cancelado = true; };
-  }, [clave]);
-  return calles;
-}
 
 /**
  * Avance › Mapa con un envío por cuotas (ADR 0125 A1). No hay manzanas
  * sorteadas: el mapa muestra los casos del corte sobre las zonas, con su
- * contorno real, las calles principales y los distritos vecinos. Barra arriba,
+ * contorno real, las vías principales con su nombre (geometría v2 de Hojas de
+ * ruta, M6) y los distritos vecinos. Barra arriba,
  * leyenda con interruptores abajo y el lateral con los conteos, como el Mapa
  * por UMP.
  */
@@ -50,7 +35,15 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
   const ubigeos = useMemo(() => cuotas.zonas.map((z) => z.idZona), [cuotas.zonas]);
   const mapa = useMemo(() => construirMapaDeZonas(LIMA_DISTRICT_FEATURES, ubigeos, ANCHO, ALTO, 0.04), [ubigeos]);
   const datos = useMemo(() => construirCasosDelMapa(validacion?.response_audit, ubigeos), [validacion, ubigeos]);
-  const calles = useCallesDeZonas(ubigeos);
+  const proyeccion = useMemo(() => (mapa ? { project: mapa.proyectar, hasGeometry: true } : SIN_PROYECCION), [mapa]);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const tamano = useTamanoDeSvg(svgRef, mapa);
+  // Los nombres de las zonas ocupan su lugar: el de una vía no se les monta.
+  const ocupadas = useMemo((): CajaPx[] => {
+    const marco = marcoDePantalla(VISTA_FIJA, tamano);
+    return (mapa?.zonas ?? []).map((z) => ({ x: (z.rotulo.x - marco.x0) / marco.upp - 70, y: (z.rotulo.y - marco.y0) / marco.upp - 14, w: 140, h: 34 }));
+  }, [mapa, tamano]);
+  const calles = useCapaDeCalles({ ubigeos, proyeccion, recorte: RECORTE_DE_CALLES, vista: VISTA_FIJA, tamano, ocupadas, manzanas: false });
   const [ocultos, setOcultos] = useState<ReadonlySet<EstadoDeCaso>>(new Set());
 
   const trazos = useMemo(() => {
@@ -61,23 +54,11 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
       if (p.x < 0 || p.y < 0 || p.x > ANCHO || p.y > ALTO) continue;
       puntos[c.estado] += `M${p.x.toFixed(1)} ${p.y.toFixed(1)}h0`;
     }
-    const vias = { mayor: "", media: "", menor: "" };
-    for (const f of calles) {
-      const nivel = JERARQUIA[String(f.properties?.highway ?? "")];
-      if (!nivel || !f.geometry) continue;
-      const lineas = (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates) as number[][][];
-      for (const linea of lineas) {
-        vias[nivel] += linea.map(([lon, lat], i) => {
-          const p = mapa.proyectar(lon, lat);
-          return `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-        }).join("");
-      }
-    }
     // Escala gráfica: cuántos píxeles mide un kilómetro de latitud en el encuadre.
     const a = mapa.proyectar(-77, -12);
     const b = mapa.proyectar(-77, -12 + 1 / 111.32);
-    return { puntos, vias, km: Math.abs(a.y - b.y) };
-  }, [mapa, datos.casos, calles]);
+    return { puntos, km: Math.abs(a.y - b.y) };
+  }, [mapa, datos.casos]);
 
   const avancePorZona = new Map(cuotas.zonas.map((z) => [z.idZona, { ...z, nombre: nombreDeDistrito(z.nombre) }]));
   // Rótulos que se pisan: el de más abajo baja lo necesario para no montarse.
@@ -90,7 +71,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
     }
     return new Map(lista.map((r) => [r.clave, r]));
   }, [mapa]);
-  const listo = mapa ? "monitoreo-territorial-avance-mapa-cuotas" : "vacio:sin-cartografia";
+  const listo = !mapa ? "vacio:sin-cartografia" : calles.cargando ? "false" : "monitoreo-territorial-avance-mapa-cuotas";
   const alternar = (estado: EstadoDeCaso) => setOcultos((previo) => {
     const siguiente = new Set(previo);
     if (siguiente.has(estado)) siguiente.delete(estado);
@@ -111,12 +92,10 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
         </header>
         <div className="mon-mapa-lienzo">
           {mapa && trazos ? (
-            <svg className="mon-mc-svg" viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Casos del corte sobre las ${cuotas.zonas.length} zonas del envío`}>
+            <svg ref={svgRef} className="mon-mc-svg" viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Casos del corte sobre las ${cuotas.zonas.length} zonas del envío`}>
               <path className="mon-mc-vecinos" d={mapa.vecinos} />
               {mapa.zonas.map((z) => <path key={`f-${z.clave}`} className="mon-mc-zona" d={z.trazo} />)}
-              <path className="mon-mc-via is-menor" d={trazos.vias.menor} />
-              <path className="mon-mc-via is-media" d={trazos.vias.media} />
-              <path className="mon-mc-via is-mayor" d={trazos.vias.mayor} />
+              <FondoDeCalles calles={calles} />
               {mapa.zonas.map((z) => <path key={`b-${z.clave}`} className="mon-mc-borde" d={z.trazo} />)}
               {(["no-cuenta", "cuenta", "observacion"] as const).map((estado) => (ocultos.has(estado) ? null : (
                 <g key={estado}>
@@ -124,6 +103,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
                   <path className={`mon-mc-punto is-${estado}`} d={trazos.puntos[estado]} />
                 </g>
               )))}
+              <RotulosDeCalles calles={calles} />
               <g className="mon-mc-rotulos">
                 {mapa.zonas.map((z) => {
                   const zona = avancePorZona.get(z.clave);
@@ -160,7 +140,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
               </button>
             ))}
           </span>
-          <span>Límites: IMP PlanMet 2040. Vías: OpenStreetMap.</span>
+          <span>Límites: IMP PlanMet 2040.{calles.atribucion ? ` Vías: ${calles.atribucion.replace(/^vías /, "")}.` : ""}</span>
         </footer>
       </div>
 

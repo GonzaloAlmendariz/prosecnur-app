@@ -167,14 +167,6 @@
   pointer-events: none;
 }
 
-.mon-mapa-calles path {
-  fill: none;
-  stroke: var(--pulso-border);
-  stroke-width: 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
 .mon-mapa-vecinas path {
   fill: var(--pulso-surface);
   stroke: var(--pulso-border-strong);
