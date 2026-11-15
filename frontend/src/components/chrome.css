@@ -157,10 +157,9 @@
 
 .pulso-chrome-indicator-label {
   color: var(--pulso-text-soft);
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: 11px;
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.05;
-  text-transform: uppercase;
 }
 
 .pulso-chrome-indicator-value {
