@@ -2368,3 +2368,10 @@
   align-items: center;
   flex: none;
 }
+
+/* Base de los conteos de un criterio de estudiante (ronda 2 del QA final). */
+.cmv2-crit-base-nota {
+  margin: 6px 0 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}

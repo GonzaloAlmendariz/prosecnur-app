@@ -532,6 +532,7 @@ export function CriteriosRadiografiaCardDetalle({
   context = "standalone",
   facultyKey,
   facultyLabel,
+  sinDetalle,
 }: {
   card: CriterioRadiografiaCard;
   radiografia: CalcMuestraAulasCriteriosRadiografia | null;
@@ -543,6 +544,8 @@ export function CriteriosRadiografiaCardDetalle({
   context?: "standalone" | "faculty";
   facultyKey?: string;
   facultyLabel?: string;
+  /** Criterios que recortan y cuyo detalle no se pudo leer (criteriosSinFilasI18b.ts). */
+  sinDetalle?: ReadonlySet<string>;
 }) {
   const instanceId = useId().replace(/:/g, "");
   const invalid = card.state === "invalido";
@@ -622,7 +625,7 @@ export function CriteriosRadiografiaCardDetalle({
             nombrando otra tabla por su nombre técnico obliga a conocer las dos
             para entender ésta. */}
         <p>Los criterios se aplican en orden, cada uno sobre lo que dejó el anterior.</p>
-        <CriteriosEmbudoVivo cardId={card.cardId} executed={cascade} previewRequest={previewRequest} facultyKey={facultyKey} />
+        <CriteriosEmbudoVivo cardId={card.cardId} executed={cascade} previewRequest={previewRequest} facultyKey={facultyKey} sinDetalle={sinDetalle} />
       </section>
 
       <section className="cmv2-crc-step" hidden={pasoActivo !== "ancla"} aria-labelledby={`crc-ancla-${idSuffix}`} data-qa-geometry-member data-qa-geometry-capacity="owned">

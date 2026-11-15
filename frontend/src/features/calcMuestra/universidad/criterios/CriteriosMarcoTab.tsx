@@ -54,6 +54,7 @@ import {
 } from "./borradorCriterios";
 import { CriterioCard } from "./CriterioCard";
 import { recorteCriteriosAlumno } from "./recorteCriteriosAlumnoModel";
+import { embudoAlumnoDesdeFrame } from "../../dominio";
 import { CriterioComposicionCard } from "./CriterioComposicionCard";
 import { PresetCanonicoButton } from "./PresetCanonicoButton";
 import type { PresetCanonicoPlan } from "./presetCanonicoModel";
@@ -367,10 +368,14 @@ export function CriteriosMarcoTab({
    */
   const recorteAlumno = useMemo(() => {
     if (!marcoPublicable) return null;
+    // El embudo de Población da la cifra en estudiantes del mismo marco; sin
+    // él, la tarjeta cae a filas de matrícula y lo dice.
     return recorteCriteriosAlumno(
       normalizeCalcMuestraCriteriosAlumnoReporte(aulasState?.frame?.criterios_alumno_report ?? null),
+      undefined,
+      embudoAlumnoDesdeFrame(aulasState?.frame ?? null),
     );
-  }, [marcoPublicable, aulasState?.frame?.criterios_alumno_report]);
+  }, [marcoPublicable, aulasState?.frame]);
   const recorteDe = useMemo(() => {
     const porId = new Map((recorteAlumno?.criterios ?? []).map((c) => [c.id, c]));
     return (id: string) => porId.get(id) ?? null;

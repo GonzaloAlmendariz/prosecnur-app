@@ -292,6 +292,13 @@ export function ControlFlat({
           );
         })}
       </ul>
+      {/* El catálogo de estudiante cuenta una fila por estudiante, la primera
+          (calc_muestra_aulas_criterios_catalogo, `!duplicated(student_id)`).
+          Variables cuenta por valor: en hsvg2026 PREGRADO da 25,155 aquí y
+          25,158 allá, porque 3 estudiantes tienen dos formaciones. */}
+      {variable.scope === "alumno" ? (
+        <p className="cmv2-crit-base-nota">Cada estudiante cuenta una vez, con el valor de su primera fila.</p>
+      ) : null}
     </div>
   );
 }

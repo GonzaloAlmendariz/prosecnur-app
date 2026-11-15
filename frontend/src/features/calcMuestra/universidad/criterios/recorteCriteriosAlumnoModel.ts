@@ -13,11 +13,21 @@
  * recorta, y sobre qué total se dice— y eso es lo que puede equivocarse.
  */
 import type { CalcMuestraCriteriosAlumnoReporte } from "../../../../api/calcMuestra";
+import type { EmbudoPaso } from "../../dominio";
 
 export type RecorteCriterioAlumno = {
   id: string;
   layer: string;
-  /** Filas que el criterio deja pasar. */
+  /**
+   * En qué se cuenta. `estudiantes`: el paso del embudo de Población, sobre los
+   * que llegaban a ese criterio. `filas`: filas de matrícula, el criterio solo
+   * contra toda la base; es lo único que hay cuando el criterio no tiene paso
+   * en el embudo (otra capa, marco viejo).
+   */
+  unidad: "estudiantes" | "filas";
+  /** Lo que llegaba al criterio, o null si no se conoce. */
+  llegan: number | null;
+  /** Lo que el criterio deja pasar, en `unidad`. */
   pasan: number;
   /** Filas que recorta, o null si no se conoce el total sobre el que corta. */
   recorta: number | null;
@@ -51,6 +61,7 @@ export type RecorteCriteriosAlumno = {
 export function recorteCriteriosAlumno(
   reporte: CalcMuestraCriteriosAlumnoReporte | null,
   totalFilas?: number | null,
+  embudo?: readonly EmbudoPaso[] | null,
 ): RecorteCriteriosAlumno | null {
   if (!reporte || !reporte.criterios.length) return null;
 
@@ -62,12 +73,47 @@ export function recorteCriteriosAlumno(
   // es una cota inferior y calcular porcentajes sobre él inflaría cada recorte.
   const total = totalConocido ? (declarado as number) : null;
 
-  const criterios = reporte.criterios.map((c) => {
+  // El embudo de Población es la fuente de la pestaña Población: una caja por
+  // criterio de alumno, en estudiantes únicos, paso a paso. Si el criterio
+  // tiene su caja, la tarjeta dice esa cifra y no la de filas, para que las dos
+  // pestañas no enseñen dos números distintos para el mismo criterio.
+  //
+  // Lo que llega a un paso es lo que quedó en el anterior. Un embudo sin la caja
+  // de la población objetivo es de un marco guardado antes de que hubiera una
+  // caja por criterio: sus pasos se contaron con filtros apagados y no se usan.
+  const pasos = embudo ?? [];
+  const embudoVigente = pasos.some((p) => p.id === "poblacion");
+  const pasoPorId = new Map<string, { llegan: number; pasan: number }>();
+  if (embudoVigente) {
+    pasos.forEach((p, i) => {
+      if (i === 0) return;
+      pasoPorId.set(p.id, { llegan: pasos[i - 1].conteo, pasan: p.conteo });
+    });
+  }
+
+  const criterios = reporte.criterios.map((c): RecorteCriterioAlumno => {
+    const paso = c.layer === "marco" && c.evaluable ? pasoPorId.get(c.id) : undefined;
+    if (paso) {
+      const excluidos = Math.max(0, paso.llegan - paso.pasan);
+      return {
+        id: c.id,
+        layer: c.layer,
+        unidad: "estudiantes",
+        llegan: paso.llegan,
+        pasan: paso.pasan,
+        recorta: excluidos,
+        pctRecorte: paso.llegan > 0 ? excluidos / paso.llegan : null,
+        noRecorta: excluidos === 0,
+        evaluable: true,
+      };
+    }
     const base = total ?? null;
     const recorta = base != null ? base - c.filas_pasan : null;
     return {
       id: c.id,
       layer: c.layer,
+      unidad: "filas",
+      llegan: base,
       pasan: c.filas_pasan,
       recorta,
       pctRecorte: base != null && base > 0 ? (base - c.filas_pasan) / base : null,

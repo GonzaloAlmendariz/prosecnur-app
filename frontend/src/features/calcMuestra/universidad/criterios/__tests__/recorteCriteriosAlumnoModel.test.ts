@@ -111,3 +111,53 @@ describe("criterios que no se pudieron medir", () => {
     expect(porId.formation.noRecorta).toBe(false);
   });
 });
+
+/**
+ * Población y Criterios del estudiante cuentan lo mismo, en estudiantes.
+ *
+ * El reporte de criterios mide filas de matrícula, cada criterio por separado
+ * (formación dejaba fuera 11,281 filas). El embudo de Población mide
+ * estudiantes únicos paso a paso (formación deja fuera 223). Las dos cifras en
+ * pantalla sin unidad parecían contradecirse. Cifras de hsvg2026 reconstruido.
+ */
+describe("recorte en estudiantes desde el embudo de Población", () => {
+  const REPORTE = {
+    activa: true,
+    filas_total: 136284,
+    criterios: [
+      { id: "faculty", layer: "marco", filas_pasan: 128018, evaluable: true },
+      { id: "condition", layer: "marco", filas_pasan: 124167, evaluable: true },
+      { id: "formation", layer: "marco", filas_pasan: 125003, evaluable: true },
+      { id: "level", layer: "marco", filas_pasan: 136284, evaluable: true },
+      { id: "otro", layer: "instrumento", filas_pasan: 100920, evaluable: true },
+    ],
+  };
+  const EMBUDO = [
+    { id: "universo", label: "Universo", conteo: 29083, porQue: "" },
+    { id: "faculty", label: "Facultad", conteo: 25880, porQue: "" },
+    { id: "condition", label: "Condición", conteo: 23462, porQue: "" },
+    { id: "formation", label: "Formación", conteo: 23239, porQue: "" },
+    { id: "level", label: "Ciclo", conteo: 23239, porQue: "" },
+    { id: "poblacion", label: "Población objetivo", conteo: 23239, porQue: "" },
+  ];
+
+  it("usa los estudiantes del embudo para los criterios que tienen paso", () => {
+    const r = recorteCriteriosAlumno(REPORTE, undefined, EMBUDO)!;
+    const formation = r.criterios.find((c) => c.id === "formation")!;
+    expect(formation.unidad).toBe("estudiantes");
+    expect(formation.recorta).toBe(223);
+    expect(formation.pasan).toBe(23239);
+    expect(formation.llegan).toBe(23462);
+    expect(formation.pctRecorte).toBeCloseTo(223 / 23462, 6);
+    expect(r.criterios.find((c) => c.id === "level")!.noRecorta).toBe(true);
+  });
+
+  it("sin paso en el embudo cae a filas de matrícula y lo dice", () => {
+    const r = recorteCriteriosAlumno(REPORTE, undefined, EMBUDO)!;
+    const otro = r.criterios.find((c) => c.id === "otro")!;
+    expect(otro.unidad).toBe("filas");
+    expect(otro.llegan).toBe(136284);
+    const sinEmbudo = recorteCriteriosAlumno(REPORTE)!;
+    expect(sinEmbudo.criterios.every((c) => c.unidad === "filas")).toBe(true);
+  });
+});

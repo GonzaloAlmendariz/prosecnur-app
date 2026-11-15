@@ -7,7 +7,7 @@
 # barras de «llegan N de M» ni matriz, diciendo «reconstruye el marco» — que
 # no arregla nada porque el defecto es del motor.
 
-.cc_fc_frame <- function() {
+.cc_fc_frame <- function(manual = NULL) {
   # FAC C existe en la base pero el estudio declara solo FAC A y FAC B: el
   # constructor corta sus aulas con el paso `faculty_curso`.
   ch <- rep(paste0("CH", 1:6), each = 2L)
@@ -45,7 +45,8 @@
         minEligible = list(threshold = 1),
         byVariable = list(
           faculty = list(mode = "include", categories = categorias)
-        )
+        ),
+        manualExcludedClassrooms = manual
       )
     )
   )
@@ -106,4 +107,46 @@ test_that("el preview reevalua faculty_curso con la seleccion nueva", {
   expect_true("faculty_curso" %in% ids)
   paso <- preview$steps[[match("faculty_curso", ids)]]
   expect_true(isTRUE(paso$applies))
+})
+
+# Con cursos-horario excluidos a mano, el constructor publica el paso
+# `manual_excluded` entre sus pasos de aula. La cascada lo tomaba como un paso
+# operativo más y además añadía su propio cierre con el mismo id: dos pasos
+# `manual_excluded`, y el frontend descarta una cascada con ids repetidos.
+# Medido en hsvg2026 reconstruido: 7 exclusiones manuales, cascada de 19 pasos
+# con el id repetido en el 7 y el 19, y Criterios del estudiante diciendo "No
+# se pudo leer el recorte paso a paso de este marco".
+test_that("la exclusion manual aparece una sola vez y cierra el embudo", {
+  # CH1 es de FAC A: lo incluiria el marco y solo la exclusion manual lo saca.
+  frame <- .cc_fc_frame(manual = list(prosecnurapp:::.cm_aulas_text_key("CH1")))
+  expect_false(any(frame$aula_frame$included[frame$aula_frame$classroom_id == "CH1"]))
+  cascada <- frame$criterios_cascada
+  expect_true(is.list(cascada))
+  ids <- vapply(cascada$steps, function(s) s$criterion_id, character(1))
+  expect_identical(sum(ids == "manual_excluded"), 1L)
+  expect_identical(ids[[length(ids)]], "manual_excluded")
+  ultimo <- cascada$steps[[length(cascada$steps)]]
+  expect_true(isTRUE(ultimo$applies))
+  expect_identical(ultimo$total$excluded_ch, 1L)
+  expect_identical(ultimo$total$after_ch, sum(frame$aula_frame$included %in% TRUE))
+})
+
+# Ronda 2: las exclusiones manuales cierran el embudo (el frontend exige que el
+# ultimo paso sea `manual_excluded`), asi que a esa altura solo cuentan los
+# cursos-horario que ningun criterio anterior descarto. El paso lo dice en su
+# rotulo: CH5 es de FAC C (ya cortado por facultad del curso) y CH1 no.
+test_that("el cierre de exclusiones manuales cuenta solo las que no descarto otro criterio", {
+  frame <- .cc_fc_frame(manual = list(
+    prosecnurapp:::.cm_aulas_text_key("CH1"),
+    prosecnurapp:::.cm_aulas_text_key("CH5")
+  ))
+  aulas <- frame$aula_frame
+  expect_false(any(aulas$included[aulas$classroom_id %in% c("CH1", "CH5")]))
+  cascada <- frame$criterios_cascada
+  ids <- vapply(cascada$steps, function(s) s$criterion_id, character(1))
+  ultimo <- cascada$steps[[length(cascada$steps)]]
+  expect_identical(ultimo$criterion_id, "manual_excluded")
+  expect_identical(ultimo$total$excluded_ch, 1L)
+  expect_identical(ultimo$label, "Exclusiones manuales (las que no descartó otro criterio)")
+  expect_identical(sum(ids == "manual_excluded"), 1L)
 })

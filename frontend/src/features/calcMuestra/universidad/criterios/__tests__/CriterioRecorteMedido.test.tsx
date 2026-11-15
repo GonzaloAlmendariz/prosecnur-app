@@ -37,7 +37,7 @@ function pintar(recorte: RecorteCriterioAlumno | null, desactualizado = false): 
 }
 
 /** Criterio sintético que se midió y no dejó fuera a nadie. */
-const BASE = { id: "sintetico", layer: "marco", pasan: 136284, recorta: 0, pctRecorte: 0, noRecorta: true, evaluable: true };
+const BASE: RecorteCriterioAlumno = { id: "sintetico", layer: "marco", pasan: 136284, llegan: 136284, recorta: 0, pctRecorte: 0, noRecorta: true, evaluable: true, unidad: "filas" };
 
 describe("recorte medido en la tarjeta del criterio", () => {
   it("dice que dejó fuera a 0 cuando está declarado y no filtra", () => {
@@ -50,8 +50,7 @@ describe("recorte medido en la tarjeta del criterio", () => {
   it("dice cuánto dejó fuera cuando sí recorta", () => {
     const html = pintar({ ...BASE, pasan: 123360, recorta: 12924, pctRecorte: 0.0948, noRecorta: false });
     expect(html).toContain('data-estado="recorta"');
-    expect(html).toContain("<strong>12,924</strong>");
-    expect(html).toContain("9.5%");
+    expect(html).toContain("<strong>12,924</strong> filas de matrícula de 136,284 (9.5 %)");
   });
 
   it("un criterio de otra capa no promete recortar el marco", () => {
@@ -85,5 +84,44 @@ describe("criterio que no se pudo medir", () => {
     expect(html).toContain("No se pudo medir");
     expect(html).toContain("no trae datos en la base");
     expect(html).not.toContain("no filtra a nadie");
+  });
+});
+
+describe("unidad del recorte", () => {
+  it("en estudiantes dice cuántos llegaban a ese paso", () => {
+    const html = pintar({ ...BASE, id: "formation", unidad: "estudiantes", llegan: 23462, pasan: 23239, recorta: 223, pctRecorte: 223 / 23462, noRecorta: false });
+    expect(html).toContain("dejó fuera a <strong>223</strong> de los 23,462 estudiantes que llegaban a este paso (1.0 %)");
+    expect(html).toContain("pasan 23,239");
+    const parrafo = html.match(/<p class="cmv2-crit-recorte-medido"[^]*?<\/p>/)?.[0] ?? "";
+    expect(parrafo).not.toContain("filas");
+  });
+
+  it("en filas no las llama estudiantes", () => {
+    const html = pintar({ ...BASE, id: "formation", pasan: 125003, recorta: 11281, pctRecorte: 11281 / 136284, noRecorta: false });
+    const parrafo = html.match(/<p class="cmv2-crit-recorte-medido"[^]*?<\/p>/)?.[0] ?? "";
+    expect(parrafo).toContain("filas de matrícula");
+    expect(parrafo).not.toContain("estudiantes");
+  });
+});
+
+/**
+ * Ronda 2: Criterios cuenta PREGRADO 25,155 con la primera fila de cada
+ * estudiante; Variables cuenta 25,158 por valor, porque 3 estudiantes tienen
+ * dos formaciones. La tarjeta dice su base.
+ */
+describe("base de los conteos por categoría", () => {
+  const conScope = (scope: string) => ({ ...VARIABLE, scope } as unknown as CriterioVariable);
+  const pintarCon = (variable: CriterioVariable) => renderToStaticMarkup(
+    <CriterioCard
+      variable={variable} seleccion={SEL} facultades={[]}
+      onSel={() => {}} onRango={() => {}} pendiente={false}
+      onConfirmar={() => {}} onDescartar={() => {}}
+    />,
+  );
+  it("en un criterio de estudiante dice que cuenta a cada estudiante una vez, por su primera fila", () => {
+    expect(pintarCon(conScope("alumno"))).toContain("Cada estudiante cuenta una vez, con el valor de su primera fila.");
+  });
+  it("en un criterio de curso-horario no lo dice", () => {
+    expect(pintarCon(conScope("aula"))).not.toContain("primera fila");
   });
 });

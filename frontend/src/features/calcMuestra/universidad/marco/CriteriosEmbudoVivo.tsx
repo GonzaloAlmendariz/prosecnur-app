@@ -1,4 +1,5 @@
 import { Filter } from "lucide-react";
+import { etiquetaPasoCascada } from "./etiquetaPasoCascada";
 import { useEffect, useRef, useState } from "react";
 import {
   createCriteriosPreviewCoordinator,
@@ -104,11 +105,14 @@ export function CriteriosEmbudoVivo({
   executed,
   previewRequest,
   facultyKey,
+  sinDetalle,
 }: {
   cardId: string;
   executed: CalcMuestraCriteriosCascada | null;
   previewRequest: CalcMuestraCriteriosPreviewInput | null;
   facultyKey?: string;
+  /** Criterios que recortan y cuyo detalle no se pudo leer (criteriosSinFilasI18b.ts). */
+  sinDetalle?: ReadonlySet<string>;
 }) {
   const previewState = useCascadePreview(previewRequest);
   const cascade = previewState?.status === "ready" ? previewState.data : executed;
@@ -173,15 +177,7 @@ export function CriteriosEmbudoVivo({
                     Una etiqueta que contradice la cifra de al lado es peor que
                     la jerga que vino a reemplazar, porque la jerga al menos no
                     afirmaba nada falso. Ahora la etiqueta la decide el dato. */}
-                <small>
-                  {!step.gate
-                    ? "no quita cursos-horario"
-                    : step.status !== "aplicado"
-                      ? "todavía no se aplicó"
-                      : (step.total?.excluded_ch ?? 0) > 0
-                        ? "recorta el marco"
-                        : "se aplicó y no quitó ninguno"}
-                </small>
+                <small>{etiquetaPasoCascada(step, sinDetalle)}</small>
               </header>
               <div className="cmv2-i18b-cascade-table-wrap">
                 <table>

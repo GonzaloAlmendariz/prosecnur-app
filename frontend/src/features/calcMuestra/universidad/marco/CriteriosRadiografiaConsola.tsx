@@ -78,6 +78,7 @@ export function useCriteriosRadiografiaInline({
         anchors={i18b.anchors}
         previewRequest={i18b.previewRequest}
         i18bComplete={i18b.status === "complete"}
+        sinDetalle={i18b.sinDetalle}
       />
     );
   };
@@ -251,6 +252,7 @@ export function CriteriosRadiografiaConsola({
             anchors={i18b.anchors}
             previewRequest={i18b.previewRequest}
             i18bComplete={i18b.status === "complete"}
+            sinDetalle={i18b.sinDetalle}
           />
         </div>
       </div>

@@ -305,6 +305,14 @@ calc_muestra_aulas_criterios_totales <- function(context) {
   )
 }
 
+#' Pasos de la cascada de criterios, en el orden del motor.
+#'
+#' Un paso por criterio de la radiografia, los pasos operativos que el
+#' constructor ejecuto sin gate (p. ej. `faculty_curso`) antes del primer
+#' criterio de aula, y al final el cierre `manual_excluded`. Ese cierre cuenta
+#' solo las exclusiones manuales que no descarto otro criterio (su rotulo lo
+#' dice); `manual_excluded` nunca entra como paso extra, para no repetir el id.
+#' @noRd
 .cm_criterios_step_specs <- function(context) {
   entries <- (context$criterios_radiografia %||% list())$criterios %||% list()
   ids <- vapply(entries, function(entry) .cm_aulas_scalar(entry$id, ""), character(1))
@@ -328,7 +336,14 @@ calc_muestra_aulas_criterios_totales <- function(context) {
   # declararlo aqui; van justo antes del primer criterio de aula, que es donde
   # el constructor los corre.
   pasos <- (context$criterios$seleccion_aula %||% list())$pasos %||% list()
-  conocidos <- vapply(specs, function(s) .cm_aulas_scalar(s$criterion_id, ""), character(1))
+  # `manual_excluded` no entra como extra: el cierre de abajo es su unico paso.
+  # El constructor lo publica entre sus pasos cuando hay exclusiones manuales, y
+  # tomarlo aqui dejaba dos pasos con el mismo id; el frontend descarta una
+  # cascada con ids repetidos y la pantalla perdia el recorte paso a paso.
+  conocidos <- c(
+    vapply(specs, function(s) .cm_aulas_scalar(s$criterion_id, ""), character(1)),
+    "manual_excluded"
+  )
   extras <- list()
   for (paso in pasos) {
     pid <- .cm_aulas_scalar(paso$id, "")
@@ -354,10 +369,18 @@ calc_muestra_aulas_criterios_totales <- function(context) {
     if (is.na(corte)) corte <- length(specs) + 1L
     specs <- append(specs, extras, after = corte - 1L)
   }
+  # Las exclusiones manuales CIERRAN el embudo: el frontend exige que el ultimo
+  # paso sea `manual_excluded` (normalizeCalcMuestraCriteriosCascada y la
+  # acreditacion del inventario). En el constructor van entre los pasos de aula,
+  # pero aqui corren al final, asi que solo cuentan los cursos-horario que
+  # ningun criterio anterior descarto; los demas ya salieron por ese criterio.
+  # El rotulo lo dice para que el conteo no se lea como el total de excluidos a
+  # mano. El conjunto final de incluidos es el mismo: los filtros son por curso-
+  # horario y no dependen del orden.
   specs[[length(specs) + 1L]] <- list(
     criterion_id = "manual_excluded",
     card_id = "manual_excluded",
-    label = "Exclusiones manuales",
+    label = "Exclusiones manuales (las que no descart\u00f3 otro criterio)",
     scope = "aula",
     gate = FALSE,
     entry = NULL

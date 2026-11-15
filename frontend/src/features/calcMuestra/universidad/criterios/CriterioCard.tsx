@@ -50,6 +50,9 @@ function RecorteMedido({
 }) {
   if (!recorte) return null;
   const capaNoRecorta = recorte.layer !== "marco";
+  const enEstudiantes = recorte.unidad === "estudiantes";
+  const unidad = enEstudiantes ? "estudiantes" : "filas de matrícula";
+  const pct = recorte.pctRecorte != null ? <> ({(recorte.pctRecorte * 100).toFixed(1)} %)</> : null;
   // Sin datos en su columna el criterio deja pasar a todos, pero no porque no
   // muerda: porque no había con qué morder. Decir «no filtra a nadie» sería
   // afirmar una medición que no ocurrió.
@@ -70,23 +73,31 @@ function RecorteMedido({
     >
       {capaNoRecorta ? (
         <>
-          Deja pasar <strong>{fmtInt(recorte.pasan)}</strong>, en capa{" "}
+          Deja pasar <strong>{fmtInt(recorte.pasan)}</strong> {unidad}, en capa{" "}
           <em>{recorte.layer}</em> no recorta el marco, se valida después
         </>
       ) : recorte.noRecorta ? (
         <>
-          En el marco construido dejó fuera a <strong>0</strong>: está declarado
+          En el marco construido dejó fuera a <strong>0</strong> {unidad}: está declarado
           y no filtra a nadie
+        </>
+      ) : recorte.recorta != null && enEstudiantes ? (
+        <>
+          En el marco construido dejó fuera a <strong>{fmtInt(recorte.recorta)}</strong>
+          {recorte.llegan != null ? <> de los {fmtInt(recorte.llegan)} estudiantes que llegaban a este paso</> : <> estudiantes</>}
+          {pct}
+          {"; "}pasan {fmtInt(recorte.pasan)}
         </>
       ) : recorte.recorta != null ? (
         <>
-          En el marco construido dejó fuera a <strong>{fmtInt(recorte.recorta)}</strong>
-          {recorte.pctRecorte != null ? <> ({(recorte.pctRecorte * 100).toFixed(1)}%)</> : null}
-          {", "}pasan {fmtInt(recorte.pasan)}
+          En el marco construido dejó fuera <strong>{fmtInt(recorte.recorta)}</strong> filas de matrícula
+          {recorte.llegan != null ? <> de {fmtInt(recorte.llegan)}</> : null}
+          {pct}
+          {"; "}pasan {fmtInt(recorte.pasan)}
         </>
       ) : (
         <>
-          Dejó pasar <strong>{fmtInt(recorte.pasan)}</strong> en el marco construido
+          Dejó pasar <strong>{fmtInt(recorte.pasan)}</strong> {unidad} en el marco construido
         </>
       )}
       {desactualizado ? ". La cifra es del marco anterior: la selección cambió después" : null}

@@ -5,12 +5,12 @@ import type {
   CriteriosSeleccionMarco,
 } from "../../../../api/calcMuestra";
 import {
-  accreditCalcMuestraCriteriosI18bInventory,
   normalizeCalcMuestraCriteriosI18bBundle,
   type CalcMuestraCriteriosI18bInventoryEntry,
   type CalcMuestraCriteriosPreviewInput,
 } from "../../../../api/calcMuestraCriteriosI18b";
 import type { CalcMuestraAulasCriteriosRadiografiaV2 } from "../../../../api/calcMuestraCriteriosRadiografia";
+import { acreditarConCriteriosSinFilas, criteriosSinFilas } from "./criteriosSinFilasI18b";
 
 export type CriteriosI18bSurfaceSource = {
   frame: CalcMuestraAulasFrame | null;
@@ -61,8 +61,11 @@ export function useCriteriosI18bSurface(
       frameHash,
     ],
   );
+  // Un criterio sin filas en la radiografía no se acredita (ver
+  // criteriosSinFilasI18b.ts): sin esto invalidaba el bundle entero.
+  const sinFilas = useMemo(() => criteriosSinFilas(radiography), [radiography]);
   const inventory = useMemo<CalcMuestraCriteriosI18bInventoryEntry[]>(() => (
-    radiography?.criterios.map((entry) => {
+    radiography?.criterios.filter((entry) => !sinFilas.has(entry.id)).map((entry) => {
       const segments = new Map<string, { segment_key: string; segment_kind: string }>();
       const facultyKeys = new Set<string>();
       for (const row of entry.rows) {
@@ -80,18 +83,14 @@ export function useCriteriosI18bSurface(
         segments: [...segments.values()],
       };
     }) ?? []
-  ), [radiography]);
+  ), [radiography, sinFilas]);
   const includedCh = useMemo(() => {
     if (!frame?.aula_frame) return null;
     return frame.aula_frame.filter((row) => row.included === true).length;
   }, [frame?.aula_frame]);
   const i18b = useMemo(
-    () => accreditCalcMuestraCriteriosI18bInventory(
-      normalized,
-      inventory,
-      includedCh,
-    ),
-    [includedCh, inventory, normalized],
+    () => acreditarConCriteriosSinFilas(normalized, sinFilas, inventory, includedCh),
+    [includedCh, inventory, normalized, sinFilas],
   );
   const previewRequest = useMemo<CalcMuestraCriteriosPreviewInput | null>(() => {
     if (

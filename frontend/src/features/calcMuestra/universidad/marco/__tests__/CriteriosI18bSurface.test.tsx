@@ -26,6 +26,8 @@ import { CriteriosEmbudoVivo } from "../CriteriosEmbudoVivo";
 import { CriteriosRadiografiaCardDetalle } from "../CriteriosRadiografiaCardDetalle";
 import { CursosHorarioMarcoTab } from "../CursosHorarioMarcoTab";
 import { CriteriosMarcoTab } from "../../criterios/CriteriosMarcoTab";
+import { useCriteriosI18bSurface } from "../useCriteriosI18bSurface";
+import { etiquetaPasoCascada } from "../etiquetaPasoCascada";
 import {
   buildCriteriosRadiografiaModel,
   COMPOSITION_GATE_IDS,
@@ -705,5 +707,100 @@ describe("superficie I18b de criterios", () => {
     // Los conmutadores con su evidencia siguen presentes: retirar el duplicado
     // no puede llevarse el original.
     expect(classroomRoute).toContain('aria-label="session_type en Ingeniería"');
+  });
+});
+
+/**
+ * Ronda 2 del QA final de aulas: la conexión del hook con un criterio sin
+ * filas. En hsvg2026 `venue` llega inválido y sin filas, con su paso en la
+ * cascada y sus anclas, y el bundle entero caía a `invalid`.
+ */
+describe("hook i18b con un criterio sin filas en la radiografía", () => {
+  function conVenue(venueExcluye: number) {
+    const c = canonicalContracts();
+    const venueEntry = { ...canonicalEntry("venue"), status: "invalido", rows: [] } as unknown as CalcMuestraAulasCriterioRadiografiaV2Entry;
+    const radiography = { ...c.radiography, criterios: [...c.radiography.criterios, venueEntry] };
+    const pasos = c.cascadeContract.steps;
+    const cierre = pasos[pasos.length - 1]!;
+    const n = pasos.length;
+    // El paso de venue entra antes del cierre; si excluye, lo que llega a
+    // venue es uno más y la cadena anterior se corre en uno.
+    const antes = cierre.total.before_ch + venueExcluye;
+    const ajustar = (step: typeof cierre, delta: number) => ({
+      ...step,
+      faculties: step.faculties.map((f) => ({ ...f, before_ch: f.before_ch + delta, after_ch: f.after_ch + delta })),
+      total: { ...step.total, before_ch: step.total.before_ch + delta, after_ch: step.total.after_ch + delta },
+    });
+    const previos = pasos.slice(0, -1).map((step) => ajustar(step, venueExcluye));
+    const venue = {
+      ...cierre,
+      order: n,
+      criterion_id: "venue",
+      card_id: "venue",
+      label: "Aula asignada",
+      gate: true,
+      applies: true,
+      status: "aplicado",
+      faculties: [{ faculty_key: "ingenieria", label: "Ingeniería", before_ch: antes, after_ch: cierre.total.before_ch, excluded_ch: venueExcluye }],
+      total: { before_ch: antes, after_ch: cierre.total.before_ch, excluded_ch: venueExcluye },
+    };
+    const cascade = { ...c.cascadeContract, steps: [...previos, venue, { ...cierre, order: n + 1 }] };
+    const anchors = { ...c.anchors, rows: [...c.anchors.rows, { ...anchor, criterion_id: "venue", card_id: "venue", faculty_dimension: "curso_horario_efectiva" as const }] };
+    const frame = {
+      frame_hash: radiography.frame_hash,
+      aula_frame: [{ classroom_id: "CH-1", included: true }],
+      criterios_radiografia: radiography,
+      criterios_totales: c.totals,
+      criterios_cascada: cascade,
+      criterios_anclas_historicas: anchors,
+    } as unknown as NonNullable<CalcMuestraAulasState["frame"]>;
+    return { frame, radiography };
+  }
+
+  function Sonda({ venueExcluye }: { venueExcluye: number }) {
+    const { frame, radiography } = conVenue(venueExcluye);
+    const i18b = useCriteriosI18bSurface(
+      { frame, config: {} as never, borrador: {} as never, previewEnabled: false },
+      null,
+      radiography as CalcMuestraAulasCriteriosRadiografiaV2,
+    );
+    const venue = i18b.cascade?.steps.find((s) => s.criterion_id === "venue");
+    return (
+      <output
+        data-status={i18b.status}
+        data-venue-gate={String(venue?.gate)}
+        data-sin-detalle={[...((i18b as { sinDetalle?: ReadonlySet<string> }).sinDetalle ?? [])].join(",")}
+        data-etiqueta={venue ? etiquetaPasoCascada(venue, (i18b as { sinDetalle?: ReadonlySet<string> }).sinDetalle) : ""}
+      />
+    );
+  }
+
+  it("si no recorta, el bundle queda completo y su paso operativo", () => {
+    const html = renderToStaticMarkup(<Sonda venueExcluye={0} />);
+    expect(html).toContain('data-status="complete"');
+    expect(html).toContain('data-venue-gate="false"');
+    expect(html).toContain('data-etiqueta="no quita cursos-horario"');
+  });
+
+  it("si recorta, el bundle queda completo y el paso dice que recorta sin detalle", () => {
+    const html = renderToStaticMarkup(<Sonda venueExcluye={1} />);
+    expect(html).toContain('data-status="complete"');
+    expect(html).toContain('data-venue-gate="true"');
+    expect(html).toContain('data-sin-detalle="venue"');
+    expect(html).toContain('data-etiqueta="recorta el marco; su detalle no se pudo leer"');
+  });
+});
+
+describe("etiqueta de cada paso de la cascada", () => {
+  const paso = (gate: boolean, excluded: number, status = "aplicado") =>
+    ({ criterion_id: "x", gate, status, total: { before_ch: 10, after_ch: 10 - excluded, excluded_ch: excluded } });
+  it("un paso operativo que recorta lo dice", () => {
+    expect(etiquetaPasoCascada(paso(false, 835))).toBe("recorta el marco");
+    expect(etiquetaPasoCascada(paso(false, 0))).toBe("no quita cursos-horario");
+  });
+  it("los gates siguen diciendo lo que hicieron", () => {
+    expect(etiquetaPasoCascada(paso(true, 3))).toBe("recorta el marco");
+    expect(etiquetaPasoCascada(paso(true, 0))).toBe("se aplicó y no quitó ninguno");
+    expect(etiquetaPasoCascada(paso(true, 0, "inactivo"))).toBe("todavía no se aplicó");
   });
 });
