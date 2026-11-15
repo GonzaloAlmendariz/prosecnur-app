@@ -77,6 +77,7 @@
       return(list(unit_id = u$unit_id, role = u$role, label = u$label, encuestador = enc, rango = rango, n = u$n, cuotas = u$cuotas,
                   dimensiones = u$dimensiones, caracter = u$caracter %||% list(), estrato = u$estrato %||% list(),
                   area_asignada = u$area_asignada %||% list(), tope_por_punto = u$tope_por_punto %||% NA_integer_,
+                  zona_o_area = u$zona_o_area %||% "", zona_o_area_nombre = u$zona_o_area_nombre %||% "",
                   subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list(), u$dimensiones, u$estrato_rotulo %||% "")))
     }
     reemplaza_a <- if (identical(u$role, "reemplazo") && !is.na(u$titular_id)) unname(label_de[u$titular_id]) else NA_character_

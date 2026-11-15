@@ -192,7 +192,9 @@
   pulso_pdf_abrir(out_pdf, geo)
   on.exit(grDevices::dev.off(), add = TRUE)
   paginas <- 0L
+  mapas <- new.env(parent = emptyenv())  # geometría de cada distrito, una vez por PDF
   for (cab in ctx$cabeceras) {
+    ubigeo_mapa <- .mtpm_ubigeo(cab)  # ficha urbana: la cara 2 es el mapa del distrito (Z22)
     grid::grid.newpage(); paginas <- paginas + 1L
     pulso_pdf_header(sprintf("Hoja de conteo de %s", .hojas_ruta_title_case(cab$label)), cab$subtitulo,
                      tokens = tk, ty = ty, geo = geo, y_subtitulo = 0.944, y_regla = 0.922)
@@ -205,14 +207,19 @@
     if (!nzchar(cabeza_filas)) cabeza_filas <- "Perfil"
     cols <- c(cabeza_filas, unlist(lapply(sexos, function(s) c(sprintf("%s: %s", s, tx$celda), sprintf("%s: conteo (una raya por entrevista)", s), sprintf("%s: logradas", s)))),
               tx$ultima)
-    fijo <- c(0.110, rep(c(0.065, NA, 0.070), length(sexos)), 0.080)
-    fijo[is.na(fijo)] <- (ancho - sum(fijo, na.rm = TRUE)) / length(sexos)
     filas <- c(rownames(m), tx$total)
+    # La primera columna crece con el rótulo más largo (hasta 0.20) y lo que aún no cabe parte en líneas: "No cursa
+    # estudios superiores" se montaba sobre la cuota de la columna vecina (Z22).
+    mide <- function(x) grid::convertWidth(grid::grobWidth(grid::textGrob(x, gp = grid::gpar(fontsize = 9))), "npc", valueOnly = TRUE)
+    primera_w <- max(0.110, min(0.200, max(vapply(filas, mide, 0)) + 0.014))
+    filas_rot <- vapply(filas, function(f) paste(.mtp_partir(f, primera_w - 0.012, 9), collapse = "\n"), "")
+    fijo <- c(primera_w, rep(c(0.065, NA, 0.070), length(sexos)), 0.080)
+    fijo[is.na(fijo)] <- (ancho - sum(fijo, na.rm = TRUE)) / length(sexos)
     y <- 0.830
     fila_h <- max(0.040, min(0.060, (y - 0.300) / (length(filas) + 1L)))
     cab_h <- 0.034
     logradas <- 1L + 3L * seq_along(sexos)
-    yb <- .mtp_tabla(cols, fijo, margen, y, fila_h, length(filas), tk, primera = filas, sombra = logradas,
+    yb <- .mtp_tabla(cols, fijo, margen, y, fila_h, length(filas), tk, primera = filas_rot, sombra = logradas,
                      cuerpo = 9, chars_npc = 150, cab_h = cab_h)
     # La cuota impresa en su celda; la fila Total suma por sexo y la última columna, por rango.
     # ADR 0126: lo que se exige va en negrita azul; lo que es referencia, en gris y sin negrita.
@@ -245,7 +252,11 @@
     for (yl in utils::head(seq(yo - 0.030, 0.100, by = -0.030), 5L)) {
       grid::grid.lines(x = c(margen, margen + ancho), y = rep(yl, 2), gp = grid::gpar(col = tk$tbl_frame, lwd = 0.6))
     }
-    .mtp_pie(ctx, "Hoja de conteo por cuotas", paginas, tk, ty, geo)
+    .mtp_pie(ctx, if (is.na(ubigeo_mapa)) "Hoja de conteo por cuotas" else "Hoja de conteo por cuotas, cara 1 de 2", paginas, tk, ty, geo)
+    if (!is.na(ubigeo_mapa)) {
+      paginas <- paginas + 1L
+      .mtpm_cara2(ctx, cab, ubigeo_mapa, mapas, paginas, tk, ty, geo)
+    }
   }
   attr(out_pdf, "paginas") <- paginas
   invisible(out_pdf)
