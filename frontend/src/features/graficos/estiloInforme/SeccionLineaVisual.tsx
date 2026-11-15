@@ -33,17 +33,13 @@ export function SeccionLineaVisual({ aplicada }: { aplicada: string | null }) {
         extra={<>
           <SelloProcedencia procedencia={aplicada ? "propio" : "recetario"} />
           {perfilAplicado ? (
-            <PulsoButton variant="ghost" size="sm" onClick={() => quitar(perfilAplicado)} aria-label={`Quitar la línea ${perfilAplicado.titulo_humano}`}>
+            <PulsoButton variant="ghost" size="sm" onClick={() => quitar(perfilAplicado)} aria-label={`Quitar la línea ${perfilAplicado.titulo_humano}`} title="Retira los colores y las bases que trajo la línea; lo que cambiaste después se queda">
               <X size={14} aria-hidden="true" />
               Quitar línea
             </PulsoButton>
           ) : null}
         </>}
       />
-      <p className="pulso-f6-informe-ayuda">
-        Una línea funde en el informe sus colores y sus bases de gráfico, sin mover láminas ni variables. Quitar línea
-        retira lo que trajo; lo que cambies después manda sobre ella y se queda.
-      </p>
       <BibliotecaLineas />
     </section>
   );
