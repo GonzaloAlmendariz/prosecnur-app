@@ -1,0 +1,85 @@
+/* Catálogo en cuotas (CatalogoEnCuotas.tsx): la causa arriba y las piezas que sí aplican como tarjetas-botón. */
+
+.rec-terr-cuotas-catalogo {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  border-radius: 14px;
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.rec-terr-cuotas-catalogo > header { display: flex; align-items: flex-start; gap: 12px; }
+.rec-terr-cuotas-catalogo-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+.rec-terr-cuotas-catalogo h2 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
+.rec-terr-cuotas-catalogo header p { margin: 4px 0 0; max-width: 72ch; font-size: var(--pulso-type-body-size); line-height: 1.45; color: var(--pulso-text-soft); }
+.rec-terr-cuotas-catalogo h3 { margin: 6px 0 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
+
+.rec-terr-cuotas-catalogo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.rec-terr-cuotas-pieza {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-areas: "icono texto" "icono donde";
+  column-gap: 10px;
+  row-gap: 8px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text);
+  text-decoration: none;
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+.rec-terr-cuotas-pieza:hover {
+  background: var(--pulso-module-fieldkit-soft);
+  box-shadow: inset 0 0 0 1px var(--pulso-module-fieldkit-border);
+  color: var(--pulso-text);
+}
+.rec-terr-cuotas-pieza:active { transform: scale(var(--mov-press-tarjeta)); }
+.rec-terr-cuotas-pieza:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+
+.rec-terr-cuotas-pieza-icono {
+  grid-area: icono;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--pulso-surface);
+  color: var(--pulso-module-fieldkit);
+}
+.rec-terr-cuotas-pieza-texto { grid-area: texto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rec-terr-cuotas-pieza-texto b { font-size: var(--pulso-type-body-size); font-weight: 650; }
+.rec-terr-cuotas-pieza-texto small { font-size: var(--pulso-type-caption-size); line-height: 1.35; color: var(--pulso-text-soft); }
+.rec-terr-cuotas-pieza-donde { grid-area: donde; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-module-fieldkit); }
+
+@keyframes rec-terr-cuotas-entra { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-terr-cuotas-catalogo li { animation: rec-terr-cuotas-entra 200ms ease-out both; }
+  .rec-terr-cuotas-catalogo li:nth-child(2) { animation-delay: 30ms; }
+  .rec-terr-cuotas-catalogo li:nth-child(3) { animation-delay: 60ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-terr-cuotas-pieza { transition: none; }
+}

@@ -24,6 +24,8 @@ import { FichaPorUmp } from "./FichaPorUmp";
 import { MaquetaDeZona } from "./MaquetaDeHoja";
 import "./ficha.css";
 import { CodigosDeResultado, HojaDePapel } from "./HojasDeCampo";
+import { CatalogoEnCuotas } from "./CatalogoEnCuotas";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
 
 
@@ -64,7 +66,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
     <div className="rec-terr-ficha" data-qa-geometry-member>
       <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
         {zona ? <MaquetaDeZona unidades={zona.units} zona={zona.zona} /> : null}
-        <figcaption>{zona ? `${zona.distrito}, zona ${zona.zona || "—"}, estructura de la hoja` : ""}</figcaption>
+        <figcaption>{zona ? `${nombreDistrito(zona.distrito)}, zona ${zona.zona || "sin código"}, estructura de la hoja` : ""}</figcaption>
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-hoja-zona">
         <div>
@@ -85,7 +87,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             ariaLabel="Zona de la maqueta"
             value={elegida || undefined}
             onValueChange={setElegida}
-            options={zonas.map((z) => ({ value: z.clave, label: `${z.distrito}, zona ${z.zona || "—"}` }))}
+            options={zonas.map((z) => ({ value: z.clave, label: `${nombreDistrito(z.distrito)}, zona ${z.zona || "sin código"}` }))}
           />
         </div>
         <p className="rec-terr-nota">No tiene vista previa suelta: sale dentro del ZIP del paquete.</p>
@@ -98,6 +100,8 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
 }
 
 export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas }: Props) {
+  const location = useLocation();
+  const a = (seccion: string, pestanaDestino: string) => `${location.pathname}${conNivel(conNivel(location.search, "seccion", seccion), "pestana", pestanaDestino)}`;
   if (!unidades) {
     return (
       <div className="rec-terr-seccion" data-qa-geometry-capacity="owned">
@@ -109,13 +113,22 @@ export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas }: Pr
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
       <div className="rec-terr-tarjetas" data-qa-geometry-group={`material-campo/territorial/catalogo-${pestana}`} data-qa-geometry-contract="intrinsic">
-        {pestana === "zonas" ? <HojaDeZona unidades={unidades} /> : null}
+        {unidades.kind === "cuotas" && pestana !== "codigos" ? (
+          <CatalogoEnCuotas
+            pestana={pestana}
+            unidades={unidades}
+            hrefZonas={a("unidades", "lista")}
+            hrefPaquetes={a("paquetes", "armado")}
+            hrefCodigos={a("catalogo", "codigos")}
+          />
+        ) : null}
+        {pestana === "zonas" && unidades.kind !== "cuotas" ? <HojaDeZona unidades={unidades} /> : null}
         {pestana === "codigos" ? <CodigosDeResultado campaignId={campaignId} /> : null}
-        {(pestana === "fichas" || pestana === "ruteo" || pestana === "consolidados") && !unidades.units.length ? (
+        {(pestana === "fichas" || pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && !unidades.units.length ? (
           <EstadoVacio icono={<FileText size={18} />} titulo="La muestra enviada no trae UMP" descripcion="Vuelve a enviarla desde Hojas de ruta." />
         ) : null}
-        {pestana === "fichas" && unidades.units.length ? <FichaPorUmp unidades={unidades} hojas={hojas} /> : null}
-        {(pestana === "ruteo" || pestana === "consolidados") && unidades.units.length ? (
+        {pestana === "fichas" && unidades.kind !== "cuotas" && unidades.units.length ? <FichaPorUmp unidades={unidades} hojas={hojas} /> : null}
+        {(pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && unidades.units.length ? (
           <HojaDePapel key={pestana} pieza={pestana} campaignId={campaignId} unidades={unidades} />
         ) : null}
       </div>
