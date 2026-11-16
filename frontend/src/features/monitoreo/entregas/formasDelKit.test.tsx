@@ -290,17 +290,15 @@ describe("anclada y fila: los envoltorios de Monitoreo", () => {
   });
 });
 
-describe("Salidas: el pie de la fila", () => {
-  it("va del texto a la acción en su propio renglón, en ancho y en compacto (H1: el texto vecino quedaba en 0 px)", () => {
+describe("Salidas: la entrega va en el panel de la salida, no en su fila", () => {
+  it("la fila es ícono y texto, sin celda de acción; el Libro en Excel se sigue en su panel (16/11)", () => {
     const css = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../salidas/estandar/salidasDeMonitoreo.css"), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "");
     const fila = /\.mon-sal-fila\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(fila).toMatch(/grid-template-columns:\s*36px minmax\(0, 1fr\) auto/);
-    const pie = /\.mon-sal-pie\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(pie).toMatch(/grid-column:\s*2 \/ -1/);
-    expect(pie).toMatch(/min-width:\s*0/);
+    expect(fila).toMatch(/grid-template-columns:\s*36px minmax\(0, 1fr\);/);
+    expect(css).not.toMatch(/\.mon-sal-pie\s*\{/);
     const fuente = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../profiles/aulas/avance/SalidasAulas.tsx"), "utf8");
-    expect(fuente).toMatch(/pie:[^\n]*<EntregaEnFila entrega=\{libroExcel\} className="mon-sal-pie" \/>/);
-    expect(fuente).not.toMatch(/<EntregaEnFila[^>]*>\s*<PulsoButton/);
+    expect(fuente).toMatch(/<EntregaEnBloque entrega=\{libroExcel\} \/>/);
+    expect(fuente).not.toMatch(/<EntregaEnFila/);
   });
 });

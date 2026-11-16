@@ -1,6 +1,6 @@
 // Las filas de «Salidas del corte», iguales en los cuatro modos de Monitoreo (estándar de Salidas, 4 nov 2026,
 // decidido por coordinación a pedido de Gonzalo: «¿no se pueden estandarizar en el mejor?»). Se derivan de lo
-// mismo que lee el motor de salidas (`MonitoreoOutputsWorkbench`): el corte, su readiness y las dos últimas
+// mismo que lee el motor de salidas (`useMotorDeSalidas`): el corte, su readiness y las dos últimas
 // publicaciones del Sheets. No calculan nada que el motor no sepa.
 
 import type { ReactNode } from "react";
@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { MonitoreoLastSheetsPublication } from "../../../../api/monitoreo";
 import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
 import { readinessDeSalidas, type MonitoreoCorte } from "../../corte/corteContract";
-import { PDF_POR_FAMILIA } from "../MonitoreoOutputsWorkbench";
+import { PDF_POR_FAMILIA } from "../motorDeSalidasModelo";
 
 export type FamiliaDeSalidas = keyof typeof PDF_POR_FAMILIA;
 
@@ -113,4 +113,17 @@ export type VistaDeSalida = { bajada: string; contenido: ReactNode };
 export function filaElegida(claves: readonly string[], foco: string | null | undefined): string | null {
   if (!claves.length) return null;
   return foco && claves.includes(foco) ? foco : claves[0];
+}
+
+/** Las pestañas que escribió la última publicación del Sheets, sin repetir. */
+export function pestanasPublicadas(publicacion: MonitoreoLastSheetsPublication | null | undefined): string[] {
+  if (!publicacion?.spreadsheet_id) return [];
+  return [...new Set([...(publicacion.tabs ?? []), ...(publicacion.controlled_tabs ?? [])].map((t) => String(t).trim()).filter(Boolean))];
+}
+
+/** A quién llega cada salida, para la bajada del panel de la salida elegida. */
+export function bajadaDeSalida(clave: string): string {
+  if (clave === "pdf-cliente" || clave === "sheets-cliente") return "lo que recibe el cliente";
+  if (clave === "base-final") return "lo que recibe Procesamiento";
+  return "lo que recibe el equipo";
 }

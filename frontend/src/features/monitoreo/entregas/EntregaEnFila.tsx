@@ -9,7 +9,12 @@ import { ContenedorEntregable } from "../../../components/entregables/Contenedor
 import type { EntregaMonitoreo } from "./useEntrega";
 import "./entregas.css";
 
-/** Sin generación no pinta nada: la fila no gana un renglón vacío. */
+/**
+ * Sin generación no pinta nada: la fila no gana un renglón vacío.
+ *
+ * ⚠ SIN MONTAR desde el 2026-11-16: el Libro en Excel de Avance › Salidas (cursos-horario), su único uso, se sigue
+ * ahora en el panel de su salida con `EntregaEnBloque`. Retirarlo es decisión con doble confirmación.
+ */
 export function EntregaEnFila({ entrega, className }: { entrega: EntregaMonitoreo; className?: string }) {
   if (entrega.estado.fase === "inactiva") return null;
   return (

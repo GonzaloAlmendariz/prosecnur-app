@@ -28,7 +28,7 @@ export function tablaTelefonicaDelCliente(modelo: CuotasFaltante | null): TablaD
 
 /**
  * Avance › Entregas del telefónico sobre el estándar de Salidas: la lista de salidas y la hoja del cliente
- * (el avance por cuota y el ritmo diario, como los lleva su PDF). El motor completo, en «PDF y cliente».
+ * (el avance por cuota y el ritmo diario, como los lleva su PDF). Cada salida trae su acción en el panel.
  */
 export function SalidasTelefonicas({ motor, modelo, corte, dias, nota = "" }: {
   motor: MonitoreoOutputsWorkbenchProps;

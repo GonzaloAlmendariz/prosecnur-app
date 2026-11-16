@@ -3,7 +3,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { avanceContraMetas } from "../../core/avanceContraMetas";
 import { NotaDelModo } from "../../core/NotaDelModo";
 import type { MonitoreoCorte } from "../../corte/corteContract";
-import type { VistaDeSalida } from "../../salidas/estandar/filasDeSalidas";
+import { bajadaDeSalida, pestanasPublicadas, type VistaDeSalida } from "../../salidas/estandar/filasDeSalidas";
 import { HojaDelCliente, type TablaDelCliente } from "../../salidas/estandar/HojaDelCliente";
 import { SalidasDeMonitoreo } from "../../salidas/estandar/SalidasDeMonitoreo";
 import { construirResumen } from "./avance/resumenModel";
@@ -69,21 +69,10 @@ export function tablaTerritorialDeProduccion(reports: MonitoreoTerritorialDashbo
   };
 }
 
-/** Las piezas del paquete para Procesamiento, como las nombra su tarjeta en "PDF y cliente". */
+/** Las piezas del paquete para Procesamiento, como las arma el motor. */
 export const ARCHIVOS_DEL_PAQUETE = ["Data filtrada", "XLSForm", "Auditoría", "Manifest"] as const;
 
-/** Las pestañas que escribió la última publicación del Sheets, sin repetir. */
-export function pestanasPublicadas(publicacion: MonitoreoLastSheetsPublication | null | undefined): string[] {
-  if (!publicacion?.spreadsheet_id) return [];
-  return [...new Set([...(publicacion.tabs ?? []), ...(publicacion.controlled_tabs ?? [])].map((t) => String(t).trim()).filter(Boolean))];
-}
-
-/** A quién llega cada salida, para la bajada de "Así se verá". */
-export function bajadaDeSalida(clave: string): string {
-  if (clave === "pdf-cliente" || clave === "sheets-cliente") return "lo que recibe el cliente";
-  if (clave === "base-final") return "lo que recibe Procesamiento";
-  return "lo que recibe el equipo";
-}
+export { bajadaDeSalida, pestanasPublicadas };
 
 /** El avance entero con su espacio, sin techo: "107 %". */
 function pctDeAvance(avancePct: number | null): string {
@@ -92,7 +81,7 @@ function pctDeAvance(avancePct: number | null): string {
 
 /**
  * Avance › Salidas del territorial sobre el estándar de Salidas (4 nov 2026): la lista de salidas y, a la derecha,
- * la vista de la salida elegida (la fila entera la elige, `foco=<salida>`). El motor completo, en "PDF y cliente".
+ * el panel de la salida elegida (la fila entera la elige, `foco=<salida>`) con su acción y su vista previa.
  */
 export function TerritorialOutputsPanel({
   config,

@@ -1,0 +1,277 @@
+/* La acción de la salida elegida, en la cabecera de su panel (Avance › Salidas, 16 nov 2026): opciones, el botón
+ * que la ejecuta, la línea de estado y el contenedor del kit con el job. Va antes de la vista previa y no se mueve
+ * cuando el job cambia de fase: el contenedor crece debajo del botón. */
+
+.mon-sal-vista-accion {
+  flex: none;
+  padding-bottom: var(--pulso-space-4);
+}
+
+.mon-sal-acc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-sal-acc-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  align-items: center;
+}
+
+.mon-sal-acc-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  align-items: center;
+}
+
+.mon-sal-acc-texto {
+  margin: 0;
+  color: var(--pulso-text);
+}
+
+/* Por qué no se puede: bajo el botón, en el tono del aviso y sin caja. */
+.mon-sal-acc-motivo {
+  margin: calc(-1 * var(--pulso-space-1)) 0 0;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-sal-acc-enlace {
+  display: inline-flex;
+  gap: var(--pulso-space-1);
+  align-items: center;
+  color: var(--module-accent, var(--pulso-module-monitoring));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* El avance de la publicación en el fondo del botón principal, como en la mesa anterior. */
+.mon-sal-acc-progreso.is-running {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--pulso-surface) 22%, transparent) var(--mon-sal-acc-progreso, 0%), transparent 0);
+  transition: background-size var(--motion-dur-base) var(--motion-ease-out);
+}
+
+/* La línea de estado del Sheets y del paquete: texto llano, con el tono de su fase. */
+.mon-sal-acc-estado {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-sal-acc-estado.is-success,
+.mon-sal-acc-estado.is-ready {
+  color: var(--pulso-success-fg);
+}
+
+.mon-sal-acc-estado.is-error,
+.mon-sal-acc-estado.is-blocked,
+.mon-sal-acc-estado.is-missing {
+  color: var(--pulso-danger-fg);
+}
+
+.mon-sal-acc-estado small {
+  color: var(--pulso-text-faint);
+}
+
+/* La portada del PDF: un desplegable con sus campos en dos columnas. */
+.mon-sal-acc-portada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.mon-sal-acc-desplegar {
+  display: inline-flex;
+  gap: var(--pulso-space-2);
+  align-items: baseline;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-weight: var(--pulso-weight-bold);
+  cursor: pointer;
+}
+
+.mon-sal-acc-desplegar svg {
+  align-self: center;
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-sal-acc-desplegar[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.mon-sal-acc-desplegar small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+}
+
+.mon-sal-acc-campos-portada .pulso-field-row > .pulso-field {
+  flex: 1 1 calc(50% - var(--pulso-space-4));
+}
+
+.mon-sal-acc-campos-portada .pulso-field-row > .pulso-field.is-completo {
+  flex-basis: 100%;
+}
+
+/* Validación y soporte: un grupo aparte, bajo una línea, para lo opcional antes de publicar. */
+.mon-sal-acc-soporte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-surface-3);
+}
+
+.mon-sal-acc-soporte h4 {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-sal-acc-validacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.mon-sal-acc-validacion-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  align-items: center;
+}
+
+.mon-sal-acc-validacion ul {
+  margin: 0;
+  padding-left: var(--pulso-space-4);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Territorial interno: la referencia y el paquete operativo, una fila cada uno con su carga a la derecha. */
+.mon-sal-acc-cargas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.mon-sal-acc-carga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+}
+
+.mon-sal-acc-carga > div {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mon-sal-acc-carga small {
+  overflow-wrap: anywhere;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-sal-acc-carga.is-lista {
+  border-color: var(--module-accent-border, var(--pulso-module-monitoring-border));
+}
+
+.mon-sal-acc-subir {
+  position: relative;
+  display: inline-flex;
+  gap: var(--pulso-space-1);
+  align-items: center;
+  padding: 4px var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  cursor: pointer;
+}
+
+.mon-sal-acc-subir input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mon-sal-acc-subir:focus-within {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.mon-sal-acc-subir[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mon-sal-acc-subir[aria-disabled="true"] input {
+  cursor: not-allowed;
+}
+
+/* Las pestañas publicadas de un Sheets, antes de su hoja. */
+.mon-sal-pestanas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-bottom: var(--pulso-space-4);
+}
+
+.mon-sal-pestanas h4 {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-sal-acc-desplegar svg,
+  .mon-sal-acc-progreso.is-running {
+    transition: none;
+  }
+}
+
+/* Una lista de condiciones con su estado (el cierre del campo): el rótulo a la izquierda y el chip a la derecha. */
+.mon-sal-acc-puntos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-sal-acc-puntos li {
+  display: flex;
+  gap: var(--pulso-space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pulso-space-2) 0;
+  border-top: 1px solid var(--pulso-surface-3);
+}
+
+.mon-sal-acc-puntos li:first-child {
+  border-top: 0;
+}

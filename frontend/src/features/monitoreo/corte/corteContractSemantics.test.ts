@@ -12,7 +12,9 @@ function leer(relativo: string) {
   return fs.readFileSync(path.join(monitoreoDir, relativo), "utf8");
 }
 
-const OUTPUTS = leer("salidas/MonitoreoOutputsWorkbench.tsx");
+// El estado del motor de Salidas vive en `useMotorDeSalidas` desde que la portada lleva cada acción en el panel de
+// su salida (16 nov 2026); la mesa anterior lo comparte. Se lee el par.
+const OUTPUTS = leer("salidas/MonitoreoOutputsWorkbench.tsx") + leer("salidas/estandar/accionesDeSalida/useMotorDeSalidas.ts");
 const RAIL = leer("components/MonitoreoWorkbenchRail.tsx");
 const TERRITORIAL = leer("profiles/territorial/TerritorialMonitoreoPage.tsx");
 const ACREDITACION = leer("profiles/acreditacion/AcreditacionMonitoreoPage.tsx");

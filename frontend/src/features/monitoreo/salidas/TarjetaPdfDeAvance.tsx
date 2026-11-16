@@ -17,7 +17,7 @@ import type { EntregaMonitoreo } from "../entregas/useEntrega";
  * de caracteres viven juntos, para que la tarjeta no tenga seis bloques casi
  * iguales que se desincronizan al primer retoque.
  */
-const CAMPOS_DE_PORTADA: ReadonlyArray<{
+export const CAMPOS_DE_PORTADA: ReadonlyArray<{
   clave: keyof MonitoreoPortadaPdf;
   rotulo: string;
   ejemplo: string;

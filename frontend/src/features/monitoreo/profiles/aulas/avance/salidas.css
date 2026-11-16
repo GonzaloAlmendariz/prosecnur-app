@@ -318,3 +318,18 @@
     justify-content: flex-start;
   }
 }
+
+/* Qué toca Publicar en el libro, como vista del libro del operativo en el panel de Salidas (16 nov 2026). */
+.aulas-sl-que-toca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.aulas-sl-que-toca-titulo {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}

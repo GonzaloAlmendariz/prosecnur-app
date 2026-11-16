@@ -91,7 +91,7 @@ import {
   modoIdDesdeFamily, AULAS_SECCIONES_PUBLICAS, MONITOREO_MODOS, type MonitoreoSeccion } from "../../core/monitoreoRegistry";
 import { useFocoMonitoreo } from "../../useMonitoreoDireccion";
 import { useDireccionAulas } from "./navegacion/useDireccionAulas";
-import { esPestanaPropia, FICHA_DE_AULA, HREF_HERRAMIENTAS_DE_SALIDAS, hrefDeFichaDeAula, tieneSubvistas } from "./navegacion/direccionAulas";
+import { esPestanaPropia, FICHA_DE_AULA, hrefDeFichaDeAula, tieneSubvistas } from "./navegacion/direccionAulas";
 import { PestanaPropiaDeAulas } from "./navegacion/PestanaPropiaDeAulas";
 import { AvisoDeLecturaFallida } from "./estados/AvisoDeLecturaFallida";
 import { ActualizarAbierto, ActualizarCorriendo } from "./estados/ActualizarEnCurso";
@@ -2009,7 +2009,17 @@ export default function AulasMonitoreoPage() {
           ocupado: busy,
           irAMaterial,
           generarLibro,
-          hrefHerramientas: HREF_HERRAMIENTAS_DE_SALIDAS,
+          // El PDF de avance y el Sheets del cliente se generan y publican desde su panel (16 nov 2026).
+          motor: {
+            family: "aulas",
+            routeLabel: "Cursos-horario",
+            config: state?.config,
+            clientSheets: state?.publication?.client_last_sheets ?? null,
+            internalSheets: state?.publication?.internal_last_sheets ?? null,
+            corte,
+            syncedAt: state?.synced_at ?? "",
+            onPublished: () => { void loadView(seccionActiva, true, true); },
+          },
         }}
         agendaVisible={agendaRows(dashboard) as unknown as MonitoreoAulasPlanRow[]}
         distribucion={{

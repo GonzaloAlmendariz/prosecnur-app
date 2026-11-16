@@ -74,7 +74,7 @@ const vista = () => host.querySelector(".mon-sal-vista")!;
 const tituloDeLaHoja = () => vista().querySelector(".mon-sal-hoja h3")?.textContent;
 
 describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () => {
-  it("cada fila es una tarjeta con una acción estirada y Abrir por encima, sin anidar", () => {
+  it("cada fila es una tarjeta con una sola acción estirada, que elige; sin Abrir ni Revisar en la fila (16/11)", () => {
     montar();
     const filas = [...host.querySelectorAll("li.mon-sal-fila")];
     expect(filas).toHaveLength(5);
@@ -82,9 +82,8 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
       expect(fila.classList.contains("pulso-tarjeta-accionable")).toBe(true);
       const principal = fila.querySelector("button.pulso-tarjeta-accionable__principal");
       expect(principal?.getAttribute("aria-controls")).toBe("mon-sal-vista");
-      // Abrir va como secundaria, hermana de la principal y nunca dentro de ella.
-      expect(fila.querySelector(".mon-sal-accion.pulso-tarjeta-accionable__secundaria button")).not.toBeNull();
-      expect(principal?.querySelector("button")).toBeNull();
+      expect(fila.querySelectorAll("button")).toHaveLength(1);
+      expect(fila.querySelector(".mon-sal-accion")).toBeNull();
     }
   });
 
@@ -94,6 +93,7 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
     expect(pulsada()).toEqual(["PDF de avance territorial"]);
     expect(tituloDeLaHoja()).toBe("Avance por distrito");
     expect(vista().textContent).toContain("lo que recibe el cliente");
+    expect(vista().querySelector(".pulso-panel-title")?.textContent).toContain("PDF de avance territorial");
     const cuerpoAntes = vista().querySelector(".mon-sal-vista-cuerpo");
     expect(cuerpoAntes?.getAttribute("data-entra")).toBe("aparece");
 

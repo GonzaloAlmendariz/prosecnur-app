@@ -161,12 +161,9 @@ const TABLA: readonly Entrada[] = [
   entrada("avance", "rendimiento", null, v("avance", "rendimiento"), { vista: "Rendimiento", propia: true }),
   entrada("avance", "rendimiento", "diario", v("avance", "rendimiento"), { vista: "Día a día por facultad", regreso: false }),
   entrada("avance", "rendimiento", "efectividad", v("avance", "efectividad"), { vista: "Efectividad" }),
-  // A5 Salidas: contenido propio (`avance/SalidasAulas.tsx`): las salidas del
-  // corte, la vista previa de «Avance de campo» y qué toca Publicar (P2). Los
-  // flujos de PDF y del Sheets del cliente siguen en el banco de salidas
-  // heredado, como sub-vista «PDF y cliente».
+  // A5 Salidas: contenido propio (`avance/SalidasAulas.tsx`): cada salida del corte con su acción y su vista
+  // previa en el panel. La mesa anterior ("PDF y cliente", `panel=herramientas`) dejó de ser destino (16 nov 2026).
   entrada("avance", "salidas", null, v("avance", "salidas"), { vista: "Salidas", propia: true }),
-  entrada("avance", "salidas", "herramientas", v("avance", "salidas"), { vista: "PDF y cliente", regreso: false }),
 ];
 
 /**

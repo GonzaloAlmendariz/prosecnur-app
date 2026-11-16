@@ -3,6 +3,7 @@ import { FileCheck2 } from "lucide-react";
 import type { MonitoreoAcreditacion, MonitoreoLastSheetsPublication } from "../../../../../api/client";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
+import { EstadoChip } from "../../../../../components/EstadoChip";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { avanceContraMetas } from "../../../core/avanceContraMetas";
 import { corteCorto } from "../../../core/barraComun";
@@ -23,7 +24,7 @@ import "../insumos/reglas/reglas.css";
 /** El cierre del campo es un diálogo direccionable: `panel=cerrar-campo`. */
 export const PANEL_CERRAR_CAMPO: PanelDeclarado = { id: "cerrar-campo", label: "Cerrar campo", clase: "dialogo" };
 
-/** La fila propia de acreditación en «Salidas del corte»: el cierre del campo, con lo que falta para cerrarlo. */
+/** La fila propia de acreditación en "Salidas del corte": el cierre del campo, con lo que falta para cerrarlo. */
 export function filaDelCierre(cierre: EstadoDelCierre) {
   const pendientes = cierre.puntos.filter((p) => p.estado !== "ok");
   return {
@@ -81,9 +82,35 @@ export function tablaDeAcreditacionDelCliente(tarjetas: readonly AcreditacionAdv
 }
 
 /**
+ * El panel del cierre del campo: lo que se revisa para cerrarlo, punto por punto, y el botón que abre su diálogo
+ * (`panel=cerrar-campo`). Cerrado el campo, sólo dice cuándo.
+ */
+export function PanelDelCierre({ cierre, alCerrar }: { cierre: EstadoDelCierre; alCerrar?: () => void }) {
+  return (
+    <div className="mon-sal-acc" data-salida-accion="cierre">
+      <ul className="mon-sal-acc-puntos" aria-label="Condiciones para cerrar el campo" data-qa-geometry-group="monitoreo-salidas/cierre" data-qa-geometry-contract="intrinsic">
+        {cierre.puntos.map((punto) => (
+          <li key={punto.rotulo}>
+            <span>{punto.rotulo}</span>
+            <EstadoChip label={punto.valor} tone={punto.estado === "ok" ? "success" : "warn"} />
+          </li>
+        ))}
+      </ul>
+      {cierre.cerrado ? (
+        <p className="mon-sal-acc-texto">{`Campo cerrado${cierre.cierreAt ? ` el ${corteCorto(cierre.cierreAt)}` : ""}.`}</p>
+      ) : alCerrar ? (
+        <div className="mon-sal-acc-botones">
+          <PulsoButton variant="primary" size="sm" onClick={alCerrar}><FileCheck2 size={14} aria-hidden="true" /> Cerrar campo</PulsoButton>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Avance › Salidas de acreditación sobre el estándar de Salidas (4 nov 2026): el cierre del campo es la primera
- * fila de la lista, con su diálogo (`panel=cerrar-campo`); la hoja del cliente lleva el avance por público y el
- * motor completo queda en «PDF y cliente».
+ * fila de la lista y su panel abre el diálogo (`panel=cerrar-campo`); la hoja del cliente lleva el avance por
+ * público, y cada salida común trae su acción en el panel.
  */
 export function Salidas({
   corte,
@@ -117,15 +144,17 @@ export function Salidas({
   useEffect(() => {
     if (cierre.cerrado && abierto) cerrar();
   }, [cierre.cerrado, abierto, cerrar]);
-  const accionDeCierre = cierre.cerrado || !onCerrarCampo ? undefined : (
-    <PulsoButton variant="primary" size="sm" onClick={panel.abrir}><FileCheck2 size={14} aria-hidden="true" /> Cerrar campo</PulsoButton>
-  );
   return (
     <>
       <SalidasDeMonitoreo
         {...motor}
         rotulo={<RotuloEnBarra />}
-        filasPropias={[{ ...filaDelCierre(cierre), accion: accionDeCierre }]}
+        filasPropias={[{
+          ...filaDelCierre(cierre),
+          icono: FileCheck2,
+          panel: <PanelDelCierre cierre={cierre} alCerrar={onCerrarCampo ? panel.abrir : undefined} />,
+          vista: { bajada: "lo que se revisa antes de cerrar", contenido: null },
+        }]}
         vistaPrevia={(
           <HojaDelCliente
             encabezado={encabezado}

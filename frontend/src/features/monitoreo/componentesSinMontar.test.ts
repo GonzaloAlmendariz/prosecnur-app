@@ -23,6 +23,10 @@ const RAIZ = path.resolve(__dirname);
  * su archivo.
  */
 const SIN_MONTAR_CONOCIDOS = [
+  // Desmontado el 2026-11-16: su único uso era el pie del Libro en Excel en la fila de Avance › Salidas de
+  // cursos-horario, y la acción de cada salida pasó al panel de la salida elegida (`EntregaEnBloque`). Es una
+  // MUDANZA, no un borrado: retirar el archivo es decisión con doble confirmación.
+  "EntregaEnFila.tsx::EntregaEnFila",
   // Desmontado el 2026-10-29: Gonzalo pidió contar el embudo de Avance «solo por
   // respuestas» y `EmbudoDeRespuestas` lo reemplaza en Resumen y Salidas. Es una
   // MUDANZA, no un borrado: retirar el archivo es decisión con doble confirmación.

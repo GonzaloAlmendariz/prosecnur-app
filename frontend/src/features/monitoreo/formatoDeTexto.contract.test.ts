@@ -126,7 +126,6 @@ const SNAPSHOT_LENGTH_CRUDO: Record<string, number> = {
   "profiles/territorial/avance/AvancePorZona.tsx": 1,
   "profiles/territorial/avance/MapaDeCasos.tsx": 1,
   "profiles/territorial/control/ocurrenciasModel.ts": 1,
-  "salidas/MonitoreoOutputsWorkbench.tsx": 2,
   "shell/MonitoreoModuleChrome.tsx": 1,
   "shell/MonitoreoPathContext.tsx": 1,
   "sync/menuDeActualizar.ts": 3,

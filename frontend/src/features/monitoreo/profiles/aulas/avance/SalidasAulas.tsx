@@ -1,5 +1,4 @@
-import { memo, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { memo, useMemo, type ReactNode } from "react";
 import { BookOpenCheck, FileSpreadsheet, FileText, Info, ListChecks, Send } from "lucide-react";
 
 import type { MonitoreoAulasConfig, MonitoreoLastSheetsPublication } from "../../../../../api/monitoreo";
@@ -7,23 +6,30 @@ import { Dialog } from "../../../../../components/Dialog";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PANEL_REVISAR_LIBRO } from "../../../../../lib/navegacion/manifiesto";
 import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
+import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { useTablasDeAvance } from "../useTablasDeAvance";
 import type { Vacio } from "./porFacultadModelo";
 import { tonoDeEstadoChip } from "../tonoDeEstadoChip";
 import {
   construirSalidas,
   readinessDeSalidas,
-  type AccionDeSalida,
   type FilaDeHoja,
   type QueTocaPublicar,
   type Salida,
   type VistaPrevia,
 } from "./salidasModelo";
 import { corteCorto } from "../../../core/barraComun";
-import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { construirCorte } from "../../../corte/corteContract";
 import { HojaDelCliente, type TablaDelCliente } from "../../../salidas/estandar/HojaDelCliente";
-import { PortadaDeSalidas } from "../../../salidas/estandar/SalidasDeMonitoreo";
-import { EntregaEnFila } from "../../../entregas/EntregaEnFila";
+import { filaElegida, pestanasPublicadas } from "../../../salidas/estandar/filasDeSalidas";
+import {
+  PestanasPublicadas,
+  PortadaDeSalidas,
+  useAccionesDeSalidas,
+  useSinPanelDeHerramientas,
+} from "../../../salidas/estandar/SalidasDeMonitoreo";
+import type { MonitoreoOutputsWorkbenchProps } from "../../../salidas/MonitoreoOutputsWorkbench";
+import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../entregas/useEntrega";
 import type { LibroGenerado } from "../entregasDeAulas";
 import "./salidas.css";
@@ -36,10 +42,16 @@ export type ContextoDeSalidas = {
   ocupado: boolean;
   /** R13: lleva a Material › Entrega, donde se construyen las tablas del Sheets. */
   irAMaterial: () => void;
-  /** Pide el libro en Excel; lo entrega el contenedor del kit bajo la fila de la salida. */
+  /** Pide el libro en Excel; lo entrega el contenedor del kit en el panel de la salida. */
   generarLibro: () => Promise<LibroGenerado>;
-  /** La sub-vista con los flujos de PDF y del Sheets del cliente. */
-  hrefHerramientas: string;
+  /**
+   * El motor de salidas de cursos-horario (el corte canónico, la configuración del monitoreo y los dos Sheets):
+   * con él, el PDF de avance y el Sheets del cliente se generan y se publican desde su panel. Sin él, el panel
+   * muestra la vista previa y dice que la acción no está disponible.
+   */
+  motor?: MonitoreoOutputsWorkbenchProps;
+  /** Ya no se usa: la mesa anterior ("PDF y cliente") dejó de ser destino (16 nov 2026). */
+  hrefHerramientas?: string;
 };
 
 const ICONOS: Record<Salida["clave"], typeof FileText> = {
@@ -49,15 +61,30 @@ const ICONOS: Record<Salida["clave"], typeof FileText> = {
   excel: FileSpreadsheet,
 };
 
+/** A quién llega cada salida de cursos-horario. */
+const BAJADAS: Record<Salida["clave"], string> = {
+  libro: "lo que recibe el equipo",
+  pdf: "lo que recibe el cliente",
+  cliente: "lo que recibe el cliente",
+  excel: "lo que recibe el equipo",
+};
+
+/** El motor de reserva mientras la página no pasa el suyo: sin corte, ninguna acción se habilita. */
+const MOTOR_SIN_CORTE: MonitoreoOutputsWorkbenchProps = {
+  family: "aulas",
+  routeLabel: "Cursos-horario",
+  corte: construirCorte({ ingesta: 0, procesable: null, oficial: null, meta: null, hasSnapshot: false }),
+};
+
 /**
- * Avance › Salidas (ficha A5, `docs/qa/revamp-monitoreo/aulas.md`). ¿Qué sale
- * de este corte y qué toca cada salida?
- *
- * Izquierda: las cuatro salidas del corte con su estado y su acción, y debajo
- * cómo se verá «Avance de campo». Derecha, 400 px: qué toca Publicar en el
- * libro, hoja por hoja. «Revisar cambios» no escribe: las tablas se construyen en Material (R13).
+ * Avance › Salidas de cursos-horario sobre el estándar de Salidas (ficha A5, `docs/qa/revamp-monitoreo/aulas.md`;
+ * acciones en el panel, 16 nov 2026). A la izquierda, las cuatro salidas del corte; la fila entera elige
+ * (`foco=<salida>`). A la derecha, el panel de la elegida: el libro del operativo con lo que toca Publicar hoja
+ * por hoja, el PDF de avance y el Sheets del cliente con su acción del motor, y el libro en Excel. "Revisar
+ * cambios" no escribe: las tablas se construyen en Material (R13).
  */
 function SalidasAulasImpl({ contexto }: { contexto: ContextoDeSalidas }) {
+  useSinPanelDeHerramientas();
   const { tablas, error, sinPlan } = useTablasDeAvance();
   const modelo = useMemo(
     () => construirSalidas({
@@ -73,66 +100,80 @@ function SalidasAulasImpl({ contexto }: { contexto: ContextoDeSalidas }) {
   const revisar = usePanelDireccionable(PANEL_REVISAR_LIBRO);
   const libroExcel = useEntrega("Libro en Excel", { formato: "xlsx", articulo: "el" });
   const libro = modelo.salidas.find((s) => s.clave === "libro");
+  const [foco, escribirFoco] = useFocoMonitoreo();
+  const elegida = filaElegida(modelo.salidas.map((s) => s.clave), foco) as Salida["clave"] | null;
+  const { motor, accionDe, dialogo } = useAccionesDeSalidas(contexto.motor ?? MOTOR_SIN_CORTE, "client");
+  const salida = modelo.salidas.find((s) => s.clave === elegida) ?? null;
+  const hoja = <VistaPreviaDelAvance vista={modelo.vistaPrevia} corte={contexto.corte} />;
 
-  const ejecutar = (accion: AccionDeSalida) => {
-    if (accion === "revisar" || accion === "publicar") revisar.abrir();
-    else if (accion === "excel") void libroExcel.ejecutar(() => contexto.generarLibro());
+  const panelDe = (clave: Salida["clave"]): { accion: ReactNode; vista: ReactNode } => {
+    if (clave === "libro") {
+      return {
+        accion: (
+          <div className="mon-sal-acc" data-salida-accion="libro">
+            {libro ? <p className="mon-sal-acc-texto">{libro.detalle}</p> : null}
+            <div className="mon-sal-acc-botones">
+              <PulsoButton variant="primary" size="sm" disabled={contexto.ocupado} onClick={contexto.irAMaterial}>Construir en Material</PulsoButton>
+              <PulsoButton variant="secondary" size="sm" disabled={contexto.ocupado} onClick={revisar.abrir}>Revisar cambios</PulsoButton>
+            </div>
+          </div>
+        ),
+        vista: <QueTocaPublicarEnElLibro queToca={modelo.queToca} />,
+      };
+    }
+    if (clave === "excel") {
+      return {
+        accion: (
+          <div className="mon-sal-acc" data-salida-accion="excel">
+            <div className="mon-sal-acc-botones">
+              <PulsoButton
+                variant="primary"
+                size="sm"
+                disabled={contexto.ocupado || libroExcel.enCurso}
+                onClick={() => { void libroExcel.ejecutar(() => contexto.generarLibro()); }}
+              >
+                Generar libro
+              </PulsoButton>
+            </div>
+            <EntregaEnBloque entrega={libroExcel} />
+          </div>
+        ),
+        vista: modelo.queToca.tipo === "hojas" && modelo.queToca.equipo.length
+          ? <HojasDelGrupo titulo="Hojas del equipo" filas={modelo.queToca.equipo} />
+          : null,
+      };
+    }
+    const comun = clave === "pdf" ? "pdf-cliente" : "sheets-cliente";
+    const accion = contexto.motor
+      ? accionDe(comun)
+      : <p className="mon-sal-acc-motivo">El corte del monitoreo todavía no llega a esta vista: la acción no está disponible.</p>;
+    return {
+      accion,
+      vista: clave === "cliente"
+        ? <><PestanasPublicadas pestanas={pestanasPublicadas(motor.published.client ? { spreadsheet_id: motor.published.client.spreadsheetId, tabs: motor.published.client.tabs } : contexto.clientSheets)} />{hoja}</>
+        : hoja,
+    };
   };
+  const panel = salida ? panelDe(salida.clave) : null;
 
-  const navegar = useNavigate();
-  const accionesDe = (salida: Salida) => (
-    <>
-      {salida.acciones.map((a) => (a.accion === "pdf" || a.accion === "conectar" ? (
-        <PulsoButton key={a.accion} variant="secondary" size="sm" onClick={() => navegar(contexto.hrefHerramientas)}>
-          {a.rotulo}
-        </PulsoButton>
-      ) : a.accion === "excel" ? (
-        <PulsoButton
-          key={a.accion}
-          variant={a.principal ? "primary" : "secondary"}
-          size="sm"
-          disabled={contexto.ocupado || Boolean(a.deshabilitada) || libroExcel.enCurso}
-          title={a.deshabilitada}
-          onClick={() => ejecutar(a.accion)}
-        >
-          {a.rotulo}
-        </PulsoButton>
-      ) : (
-        <PulsoButton
-          key={a.accion}
-          variant={a.principal ? "primary" : "secondary"}
-          size="sm"
-          disabled={contexto.ocupado || (a.accion !== "revisar" && Boolean(a.deshabilitada))}
-          title={a.deshabilitada}
-          onClick={() => ejecutar(a.accion)}
-        >
-          {a.rotulo}
-        </PulsoButton>
-      )))}
-    </>
-  );
-
-  // Estándar de Salidas (4 nov 2026): la misma portada que los otros tres modos, con las salidas propias de
-  // cursos-horario (el libro y el Excel) y «Qué toca Publicar» bajo la lista.
+  // Estándar de Salidas: la misma portada que los otros tres modos, con las salidas propias de cursos-horario.
   return (
     <>
       <PortadaDeSalidas
         readiness={readinessDeSalidas(modelo)}
-        acciones={<PulsoButton variant="secondary" size="sm" nav onClick={() => navegar(contexto.hrefHerramientas)}>PDF y cliente</PulsoButton>}
-        filas={modelo.salidas.map((salida) => ({
-          clave: salida.clave,
-          titulo: salida.titulo,
-          estado: salida.estado,
-          tono: tonoDeEstadoChip(salida.tono),
-          detalle: salida.detalle,
-          icono: ICONOS[salida.clave],
-          accion: accionesDe(salida),
-          // El libro en Excel: su contenedor va bajo la fila entera, no en la celda del botón.
-          pie: salida.acciones.some((a) => a.accion === "excel") ? <EntregaEnFila entrega={libroExcel} className="mon-sal-pie" /> : undefined,
+        filas={modelo.salidas.map((s) => ({
+          clave: s.clave,
+          titulo: s.titulo,
+          estado: s.estado,
+          tono: tonoDeEstadoChip(s.tono),
+          detalle: s.detalle,
+          icono: ICONOS[s.clave],
         }))}
-        despues={<QueTocaPublicarPanel queToca={modelo.queToca} />}
-        vistaPrevia={<VistaPreviaDelAvance vista={modelo.vistaPrevia} corte={contexto.corte} />}
+        elegida={elegida}
+        alElegir={(clave) => escribirFoco(clave)}
+        panel={salida && panel ? { titulo: salida.titulo, bajada: BAJADAS[salida.clave], accion: panel.accion, vista: panel.vista } : null}
       />
+      {contexto.motor ? dialogo : null}
       <Dialog
         panel={PANEL_REVISAR_LIBRO}
         size="md"
@@ -192,9 +233,9 @@ function VistaPreviaDelAvance({ vista, corte }: { vista: VistaPrevia; corte: str
   );
 }
 
-function ListaDeHojas({ queToca }: { queToca: QueTocaPublicar }) {
-  if (queToca.tipo === "vacio") return <Nota vacio={queToca.vacio} />;
-  const grupo = (titulo: string, filas: FilaDeHoja[]) => (filas.length ? (
+function HojasDelGrupo({ titulo, filas }: { titulo: string; filas: FilaDeHoja[] }) {
+  if (!filas.length) return null;
+  return (
     <div className="aulas-sl-grupo" data-qa-geometry-member>
       <h4>{titulo}</h4>
       <ul className="aulas-sl-hojas">
@@ -206,27 +247,32 @@ function ListaDeHojas({ queToca }: { queToca: QueTocaPublicar }) {
         ))}
       </ul>
     </div>
-  ) : null);
+  );
+}
+
+function ListaDeHojas({ queToca }: { queToca: QueTocaPublicar }) {
+  if (queToca.tipo === "vacio") return <Nota vacio={queToca.vacio} />;
   return (
     <>
-      {grupo("Hojas de la app", queToca.app)}
-      {grupo("Hojas del equipo", queToca.equipo)}
+      <HojasDelGrupo titulo="Hojas de la app" filas={queToca.app} />
+      <HojasDelGrupo titulo="Hojas del equipo" filas={queToca.equipo} />
     </>
   );
 }
 
-function QueTocaPublicarPanel({ queToca }: { queToca: QueTocaPublicar }) {
+/** Lo que toca Publicar en el libro, hoja por hoja: la vista del libro del operativo. */
+function QueTocaPublicarEnElLibro({ queToca }: { queToca: QueTocaPublicar }) {
   return (
-    <BloqueDeMonitoreo
-      marco="kit"
+    <section
       className="aulas-sl-que-toca"
-      titulo="Qué toca Publicar en el libro"
-      lectura={queToca.tipo === "hojas" ? queToca.sub : undefined}
+      aria-label="Qué toca Publicar en el libro"
       data-qa-geometry-group="aulas-salidas-que-toca"
       data-qa-geometry-contract="intrinsic"
     >
+      <h4 className="aulas-sl-que-toca-titulo">Qué toca Publicar en el libro</h4>
+      {queToca.tipo === "hojas" ? <p className="aulas-sl-nota">{queToca.sub}</p> : null}
       <ListaDeHojas queToca={queToca} />
-    </BloqueDeMonitoreo>
+    </section>
   );
 }
 

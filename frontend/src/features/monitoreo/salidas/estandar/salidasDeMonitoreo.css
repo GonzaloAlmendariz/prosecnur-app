@@ -1,9 +1,10 @@
-/* Avance › Salidas, estándar de los cuatro modos (`SalidasDeMonitoreo`): la lista de salidas a la izquierda y
- * la hoja del cliente a la derecha, que es la que pide más alto y desplaza dentro de su mesa. */
+/* Avance › Salidas, estándar de los cuatro modos (`SalidasDeMonitoreo`): la lista de salidas a la izquierda y el
+ * panel de la salida elegida a la derecha (su acción y su vista previa), que es el que pide más ancho y desplaza
+ * dentro de sí. */
 
 .mon-sal {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--pulso-space-3);
   height: 100%;
@@ -29,6 +30,7 @@
   padding-bottom: 0;
 }
 
+
 /* La lista: una fila por entregable, con su ícono, su estado y una sola acción. */
 .mon-sal-filas {
   display: grid;
@@ -39,7 +41,7 @@
 
 .mon-sal-fila {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr);
   gap: var(--pulso-space-3);
   align-items: center;
   padding: var(--pulso-space-3) 0;
@@ -78,20 +80,8 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-.mon-sal-accion {
-  display: flex;
-  justify-content: flex-end;
-}
-
-/* Bajo la fila entera, del texto a la acción: el contenedor del kit no le quita ancho al texto ni mueve el botón. */
-.mon-sal-pie {
-  grid-column: 2 / -1;
-  min-width: 0;
-}
-
-/* Salidas navegables (territorial, 16 nov 2026): la fila entera elige lo que muestra "Así se verá" y "Abrir"
- * lleva al motor. La lista toma el alto de la vista previa: las dos columnas comparten marco y el aire bajo las
- * filas queda dentro de la lista, no suelto en la página. */
+/* La fila entera elige la salida del panel. La lista toma el alto del panel: las dos columnas comparten marco y el
+ * aire bajo las filas queda dentro de la lista, no suelto en la página. */
 .mon-sal.is-navegable .mon-sal-izquierda {
   align-self: stretch;
 }
@@ -141,13 +131,25 @@
   font-weight: var(--pulso-weight-bold);
 }
 
-/* El cuerpo de la vista previa: se funde en 160 ms al cambiar de salida (su `key`) y deja que la mesa desplace. */
+/* El cuerpo del panel: se funde en 160 ms al cambiar de salida (su `key`) y desplaza la acción y la vista previa
+ * juntas. Se ensancha hasta el borde del panel para que la mesa llegue a él sin recortarse en el desplazamiento. */
 .mon-sal-vista-cuerpo {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  margin: 0 calc(-1 * var(--pulso-space-4));
+  padding: 0 var(--pulso-space-4);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Dentro del panel la mesa no desplaza: crece con la hoja y llena el alto que sobra bajo la acción. */
+.mon-sal-vista-cuerpo .mon-sal-mesa {
+  flex: 1 0 auto;
+  overflow: visible;
 }
 
 .mon-sal-vista-cuerpo[data-entra] {
@@ -338,28 +340,9 @@
     overflow: visible;
   }
 
-  .mon-sal-vista-cuerpo {
+  .mon-sal-vista-cuerpo,
+  .mon-sal-vista-cuerpo .mon-sal-mesa {
     flex: none;
+    overflow: visible;
   }
-
-  .mon-sal-fila {
-    grid-template-columns: 36px minmax(0, 1fr);
-  }
-
-  .mon-sal-accion {
-    grid-column: 2;
-    justify-content: flex-start;
-  }
-}
-
-/* «PDF y cliente»: el motor completo con su vuelta a la portada. */
-.mon-sal-motor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
-  min-height: 0;
-}
-
-.mon-sal-volver {
-  display: flex;
 }
