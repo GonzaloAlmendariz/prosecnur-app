@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { apilarRotulos, seTocanEnPantalla } from "../lienzo/separar";
 import { FRANJAS_DEL_RECORRIDO, franjasMedidas } from "./encuadreDelNivel";
-import { ALTO_APILADO, CENTRO_APILADO, ubicarRotulosDelCampo, type RotuloPorUbicar } from "./rotulosDelCampo";
+import { AIRE_DE_LA_GUIA, ALTO_APILADO, CENTRO_APILADO, anclaPegada, guiaCruzaCaja, ubicarRotulosDelCampo, type RotuloPorUbicar } from "./rotulosDelCampo";
 
 /** Anchos como los mide el lienzo: nombre en 13 px bold (más 8) y píldora en 11 px bold (más 18). */
 function rotulo(clave: string, x: number, y: number, nombre: string, pildora = "25 de 25 UMP"): RotuloPorUbicar {
@@ -76,5 +76,83 @@ describe("rótulos de distrito en Todo el campo", () => {
       expect(u.caja.x + u.caja.w / 2).toBeCloseTo(centros[i].x, 6);
       expect(u.caja.y + u.caja.h / 2).toBeCloseTo(centros[i].y, 6);
     });
+  });
+});
+
+// ---------- G7-3: la guía no cruza otro rótulo y su ancla no queda pegada a uno ajeno ----------
+
+/** Las violaciones: una guía que entra en un rótulo ajeno (2 px de aire) o un ancla a menos de 6 px de uno. */
+function violaciones(ubicados: ReturnType<typeof ubicarRotulosDelCampo>): string[] {
+  const salida: string[] = [];
+  for (const u of ubicados) {
+    if (!u.guia) continue;
+    const [ax, ay] = u.guia.desde;
+    const [hx, hy] = u.guia.hasta;
+    for (const otro of ubicados) {
+      if (otro === u) continue;
+      if (guiaCruzaCaja(ax, ay, hx, hy, otro.caja, AIRE_DE_LA_GUIA)) salida.push(`guía de ${u.clave} cruza ${otro.clave}`);
+      if (anclaPegada(ax, ay, otro.caja)) salida.push(`ancla de ${u.clave} pegada a ${otro.clave}`);
+    }
+  }
+  return salida;
+}
+
+// Todo el campo a 1024 x 600 en ACNURCG, medido por la QA (ronda 7): lienzo de 612 x 388 desde (84, 201), leyenda
+// desde y = 327. El punto de Los Olivos (236.4, 132.3) queda 0.8 px bajo el nombre de San Juan de Lurigancho, que va
+// en una línea sobre su distrito (300.4, 122.5).
+const ACNURCG_1024 = [
+  rotulo("los-olivos", 236.4, 132.3, "Los Olivos"),
+  rotulo("smp", 229.4, 145.8, "San Martín de Porres"),
+  rotulo("sjl", 300.4, 122.5, "San Juan de Lurigancho"),
+  rotulo("ate", 330, 175, "Ate"),
+  rotulo("sjm", 300, 240, "San Juan de Miraflores", "24 de 25 UMP"),
+  rotulo("chorrillos", 276.4, 267.8, "Chorrillos"),
+];
+const ZONA_ACNURCG = { arriba: 52, abajo: 388 - franjasMedidas(388, 327).abajo };
+
+describe("guías de Todo el campo (QA geo 7, G7-3)", () => {
+  it("la geometría de 1024 obliga a apartar rótulos con guía", () => {
+    expect(ZONA_ACNURCG).toEqual({ arriba: 52, abajo: 316 });
+    const ubicados = ubicarRotulosDelCampo(ACNURCG_1024, 612, ZONA_ACNURCG);
+    expect(ubicados.some((u) => u.guia)).toBe(true);
+  });
+
+  it("ninguna guía cruza otro rótulo y ningún ancla queda a menos de 6 px de un rótulo ajeno", () => {
+    const ubicados = ubicarRotulosDelCampo(ACNURCG_1024, 612, ZONA_ACNURCG);
+    expect(violaciones(ubicados)).toEqual([]);
+    for (let i = 0; i < ubicados.length; i += 1) {
+      for (let j = 0; j < i; j += 1) expect(seTocanEnPantalla(ubicados[i].caja, ubicados[j].caja, 4)).toBe(false);
+    }
+    for (const { caja } of ubicados) {
+      expect(caja.y).toBeGreaterThanOrEqual(ZONA_ACNURCG.arriba);
+      expect(caja.y + caja.h).toBeLessThanOrEqual(ZONA_ACNURCG.abajo);
+    }
+  });
+
+  it("la de antes (SEIS, 612 x 339) tampoco cruza ni pega anclas", () => {
+    expect(violaciones(ubicarRotulosDelCampo(SEIS, ANCHO, zona))).toEqual([]);
+  });
+
+  it("con distritos al azar en una franja estrecha, las guías nunca cruzan rótulos ni pegan anclas", () => {
+    let semilla = 7;
+    const azar = () => {
+      semilla = (semilla * 16807) % 2147483647;
+      return semilla / 2147483647;
+    };
+    const nombres = ["Los Olivos", "San Martín de Porres", "San Juan de Lurigancho", "Ate", "San Juan de Miraflores", "Chorrillos"];
+    for (let caso = 0; caso < 60; caso += 1) {
+      const rotulos = nombres.map((nombre, i) => rotulo(`d${i}`, 200 + azar() * 160, 90 + azar() * 200, nombre));
+      expect(violaciones(ubicarRotulosDelCampo(rotulos, 612, ZONA_ACNURCG))).toEqual([]);
+    }
+  });
+
+  it("el tramo y la caja: cruza, pasa al lado, termina antes", () => {
+    const caja = { x: 10, y: 10, w: 20, h: 10 };
+    expect(guiaCruzaCaja(0, 15, 40, 15, caja, 0)).toBe(true);
+    expect(guiaCruzaCaja(0, 25, 40, 25, caja, 0)).toBe(false);
+    expect(guiaCruzaCaja(0, 15, 8, 15, caja, 0)).toBe(false);
+    expect(guiaCruzaCaja(0, 15, 9, 15, caja, 2)).toBe(true);
+    expect(anclaPegada(20, 21, caja)).toBe(true);
+    expect(anclaPegada(20, 29, caja)).toBe(false);
   });
 });

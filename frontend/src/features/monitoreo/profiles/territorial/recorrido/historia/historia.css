@@ -18,7 +18,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 6px;
-  padding-top: 20px;
+  padding-top: 8px;
 }
 
 .mon-hist-casilla {
@@ -97,22 +97,36 @@
   to { transform: scale(1); }
 }
 
+/* La raya de la meta lleva su rótulo dentro de su propia caja (13 px de rótulo, 2 de aire y 74 de raya): la fila
+ * que la contiene crece lo que el rótulo pide, en cualquier fila y a cualquier ancho. Antes el rótulo colgaba por
+ * encima de la caja y, cuando la meta caía en la segunda fila (1024 px), pisaba la casilla de la fila de arriba. */
 .mon-hist-meta {
   position: relative;
+  flex: none;
+  width: 3px;
+  height: 89px;
+  margin: 0 4px;
+}
+
+.mon-hist-meta::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
   width: 3px;
   height: 74px;
-  margin: 0 4px;
   border-radius: 2px;
   background: var(--pulso-module-monitoring);
 }
 
 .mon-hist-meta b {
   position: absolute;
-  bottom: calc(100% + 2px);
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
   color: var(--pulso-module-monitoring);
   font-size: var(--pulso-type-micro-size);
+  line-height: 13px;
   white-space: nowrap;
 }
 

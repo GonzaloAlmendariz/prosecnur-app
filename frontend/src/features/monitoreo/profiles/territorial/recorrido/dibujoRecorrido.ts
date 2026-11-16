@@ -10,6 +10,7 @@ import { AIRE_DE_PUNTA, apartarFlechas, cajaLibre, dentroDeCaja, dentroDeLaCaja,
 import { cajaQueAbarca, conMargen } from "../lienzo/geometria";
 import { RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloRecordado, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
+import { deslizar, desplazamientoDibujado } from "../lienzo/deslizDelRotulo";
 import { cajaDeTarjeta, dibujarTarjetaEnCaja, estadoConCierre, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { MemoriaDelLienzo } from "../lienzo/memoriaDelLienzo";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
@@ -243,9 +244,11 @@ export function dibujarManzanasDeLaUmp(ctx: CanvasRenderingContext2D, u: UtilLie
  * blanco para leerse sobre los tramos que lo cruzan y apartado de los
  * marcadores (`ocupadas`): sube o baja de a un renglón hasta quedar libre.
  * Con `memoria` conserva su lugar de un cuadro al siguiente mientras siga
- * libre (`ubicarRotuloRecordado`). Va después de los marcadores, así que los
- * tramos quedan debajo. Devuelve las cajas de los rótulos puestos, para que
- * la tarjeta no los tape.
+ * libre (`ubicarRotuloRecordado`); si queda tapado, se desliza al nuevo
+ * lugar en 180 ms (`deslizDelRotulo.ts`) en vez de saltar. Va después de los marcadores, así que los
+ * tramos quedan debajo. Devuelve las cajas de los rótulos puestos (su
+ * destino, aunque vayan en camino), para que la tarjeta no los tape: el
+ * rótulo se ubica antes y la tarjeta se acomoda a él.
  */
 export function dibujarRotulosDeManzana(
   ctx: CanvasRenderingContext2D,
@@ -266,12 +269,19 @@ export function dibujarRotulosDeManzana(
     const [cx, cy] = util.aPantalla(rotulo.x, rotulo.y);
     const w = ctx.measureText(rotulo.texto).width + 8;
     const h = 16;
-    const { x, y, dx, dy } = ubicarRotuloRecordado({ x: cx, y: cy, w, h }, puestas, memoria?.rotulo(rotulo.texto) ?? null);
-    memoria?.fijarRotulo(rotulo.texto, { dx, dy, w, h, ancla: [rotulo.x, rotulo.y] });
-    const caja = { x: x - w / 2, y: y - h / 2, w, h };
+    const previo = memoria?.rotulo(rotulo.texto) ?? null;
+    const { x: destinoX, y: destinoY, dx, dy } = ubicarRotuloRecordado({ x: cx, y: cy, w, h }, puestas, previo);
+    // Si su lugar quedó tapado, se desliza al nuevo; el destino es lo que cuenta para la tarjeta y los demás rótulos.
+    const desliz = deslizar(previo, { dx, dy }, pincel.ahora);
+    memoria?.fijarRotulo(rotulo.texto, { dx, dy, w, h, ancla: [rotulo.x, rotulo.y], desliz });
+    const dibujado = desplazamientoDibujado({ dx, dy, desliz }, pincel.ahora);
+    if (dibujado.enCamino) pincel.seguirAnimando();
+    const x = cx + dibujado.dx;
+    const y = cy + dibujado.dy;
+    const caja = { x: destinoX - w / 2, y: destinoY - h / 2, w, h };
     puestas.push(caja);
     propias.push(caja);
-    pincel.ocupar(caja);
+    pincel.ocupar({ x: x - w / 2, y: y - h / 2, w, h });
     ctx.lineWidth = 4;
     ctx.strokeStyle = colores.superficie;
     ctx.strokeText(rotulo.texto, x, y);

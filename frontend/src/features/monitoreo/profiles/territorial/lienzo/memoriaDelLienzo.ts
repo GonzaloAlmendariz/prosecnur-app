@@ -1,3 +1,4 @@
+import type { Desliz } from "./deslizDelRotulo";
 import type { CajaDeTarjeta } from "./tarjetaEmergente";
 
 /**
@@ -12,14 +13,18 @@ import type { CajaDeTarjeta } from "./tarjetaEmergente";
  * - los rótulos de manzana: dónde quedó cada uno respecto de su ancla en
  *   pantalla. Se conserva mientras ese lugar siga libre (histéresis); antes
  *   volvía a buscar desde el centro en cada cuadro y saltaba 18 a 21 px cada
- *   vez que un marcador se acercaba o se alejaba.
+ *   vez que un marcador se acercaba o se alejaba. Cuando el lugar sí queda
+ *   tapado, el rótulo se desliza al nuevo (`desliz`, `deslizDelRotulo.ts`).
  */
 
 /** La caja de la tarjeta respecto del punto en pantalla (`dx`, `dy`: su esquina menos el punto). */
 export type TarjetaRecordada = Omit<CajaDeTarjeta, "x" | "y"> & { id: string; dx: number; dy: number };
 
-/** Dónde quedó un rótulo respecto de su ancla en pantalla, con su tamaño y su ancla en el mundo. */
-export type RotuloRecordado = { dx: number; dy: number; w: number; h: number; ancla: readonly [number, number] };
+/**
+ * Dónde quedó un rótulo respecto de su ancla en pantalla, con su tamaño y su ancla en el mundo; `desliz`, si va
+ * camino de ese lugar desde otro.
+ */
+export type RotuloRecordado = { dx: number; dy: number; w: number; h: number; ancla: readonly [number, number]; desliz?: Desliz | null };
 
 export class MemoriaDelLienzo {
   private tarjeta: TarjetaRecordada | null = null;

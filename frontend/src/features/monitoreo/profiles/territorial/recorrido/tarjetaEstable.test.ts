@@ -85,9 +85,9 @@ describe("la tarjeta no cambia de variante ni de lado mientras se ve (UMP 67, el
 
 describe("el rótulo de la manzana conserva su lugar entre cuadros (histéresis)", () => {
   const texto = "UMP 67, manzana 0180";
-  const yDelRotulo = (ocupadas: Array<{ x: number; y: number; w: number; h: number }>, memoria: MemoriaDelLienzo | null) => {
+  const yDelRotulo = (ocupadas: Array<{ x: number; y: number; w: number; h: number }>, memoria: MemoriaDelLienzo | null, ahora = 1000) => {
     const { ctx, textos } = contextoFalso();
-    dibujarRotulosDeManzana(ctx, pincelCon(10), [{ x: 0, y: 0, texto }], ocupadas, memoria);
+    dibujarRotulosDeManzana(ctx, pincelCon(10, ahora), [{ x: 0, y: 0, texto }], ocupadas, memoria);
     return textos.find((item) => item.texto === texto)?.y ?? null;
   };
   // Un marcador sobre el centro de la manzana (400, 300) aparta el rótulo un renglón; después se va.
@@ -107,12 +107,13 @@ describe("el rótulo de la manzana conserva su lugar entre cuadros (histéresis)
     expect(yDelRotulo([], memoria)).toBe(movido);
   });
 
-  it("si su lugar queda tapado, vuelve a buscar", () => {
+  it("si su lugar queda tapado, vuelve a buscar (y llega deslizándose: en el primer cuadro sigue donde estaba)", () => {
     const memoria = new MemoriaDelLienzo();
     const movido = yDelRotulo(encima, memoria);
     expect(movido).not.toBeNull();
     const tapaElLugar = [{ x: 388, y: (movido ?? 0) - 12, w: 24, h: 24 }];
-    expect(yDelRotulo(tapaElLugar, memoria)).not.toBe(movido);
+    expect(yDelRotulo(tapaElLugar, memoria, 1000)).toBe(movido);
+    expect(yDelRotulo(tapaElLugar, memoria, 1200)).not.toBe(movido);
   });
 });
 
