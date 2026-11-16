@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { casosEnBandeja } from "../navegacion/barraTerritorial";
-import { casosEnObservacion, construirBandeja, escalaDelEsquema, filtrarBandeja, minutosYSegundos } from "./bandejaModel";
+import { casosEnObservacion, construirBandeja, filtrarBandeja, minutosYSegundos } from "./bandejaModel";
 
 const caso = (extra: Record<string, unknown>) => ({
   id: "c", type: "gps", reason: "", district: "SAN MARTIN DE PORRES", ump: "UMP 145", manzana: "0200",
@@ -76,15 +76,13 @@ describe("Control › Bandeja", () => {
     expect(construirBandeja({ internal_queries: { review_cases: [] } } as unknown as MonitoreoTerritorialDashboard).disponible).toBe(true);
   });
 
-  it("duración en min:s y escala del esquema que siempre muestra los dos anillos", () => {
+  it("duración en min:s", () => {
     expect(minutosYSegundos(895)).toBe("14:55");
     expect(minutosYSegundos(null)).toBe("—");
     // Formulario abierto de un día para otro (acnur_acg, 28/10): no «2759:15».
     expect(minutosYSegundos(165555)).toBe("45:59\u00a0h");
     expect(minutosYSegundos(3599)).toBe("59:59");
     expect(minutosYSegundos(3600)).toBe("1:00\u00a0h");
-    expect(escalaDelEsquema(628)).toEqual({ radioMaximo: 800, anillos: [150, 300] });
-    expect(escalaDelEsquema(null).radioMaximo).toBe(400);
   });
 });
 

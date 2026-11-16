@@ -1,0 +1,180 @@
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import type { EncuadreLienzo, UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
+import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
+import { franjasDistrito } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
+import { rotuloDeSexo } from "../avance/fichaUmpModel";
+import { LienzoMonitoreo, type PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
+import type { ColoresDelRecorrido } from "../lienzo/colores";
+import { cajaQueAbarca, conMargen, proyectarPunto } from "../lienzo/geometria";
+import { dibujarTramos, type AnimacionDeLlegadas, type MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
+import { formaDeCaso } from "../recorrido/modeloRecorrido";
+import {
+  dibujarLineaAlBorde,
+  dibujarManzanasTrabajadas,
+  dibujarMarcadoresDeLaJornada,
+  dibujarRotulosSobreElBorde,
+  leerColoresDeDistancia,
+} from "./dibujoJornada";
+import {
+  bordeMasCercano,
+  cajaDeLaJornada,
+  gruposPorManzana,
+  rotuloCortoDeManzana,
+  textoDeDistancia,
+  tramosSeguidos,
+} from "./gpsJornadaModel";
+import { ROTULO_DE_TRAMO, type FormularioDelRecorrido, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
+import { claveDeManzana, type CartografiaDeManzanas } from "./useCartografiaDeManzanas";
+
+const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos", "sin-gps"];
+const LEYENDA_DE_TRAMO: Record<TramoDeDistancia, string> = {
+  cerca: `${ROTULO_DE_TRAMO.cerca} de su manzana`,
+  revision: ROTULO_DE_TRAMO.revision,
+  lejos: ROTULO_DE_TRAMO.lejos,
+  "sin-gps": ROTULO_DE_TRAMO["sin-gps"],
+};
+
+/**
+ * El mapa de Control › GPS de la jornada sobre el lienzo de Monitoreo: las
+ * manzanas que trabajó ese día con su rótulo, el camino entre formularios
+ * seguidos de la misma UMP, un marcador por formulario (forma por sexo, color
+ * por distancia a la manzana de su UMP) y, para el elegido, la línea al borde
+ * de su manzana con la distancia.
+ */
+export function MapaDeLaJornada({
+  ariaLabel,
+  formularios,
+  llegados,
+  marcas,
+  cartografia,
+  elegido,
+  animacion,
+  claveDeJornada,
+  vuelta,
+  irA,
+  onElegir,
+  onIr,
+  alPintar,
+}: {
+  ariaLabel: string;
+  /** Los formularios del día, en orden de hora. */
+  formularios: readonly FormularioDelRecorrido[];
+  /** En la reproducción, los que ya llegaron; `null` con la jornada completa. */
+  llegados: ReadonlySet<string> | null;
+  marcas: ReadonlyMap<string, MarcaDeGps>;
+  cartografia: CartografiaDeManzanas;
+  elegido: string | null;
+  animacion: AnimacionDeLlegadas;
+  /** Encuestador y día: al cambiar, la cámara vuelve a encuadrar la jornada. */
+  claveDeJornada: string;
+  /** Sube al terminar la reproducción: la cámara vuelve a la jornada. */
+  vuelta: number;
+  irA: { caja: Caja; clave: string } | null;
+  onElegir: (id: string) => void;
+  onIr: (formulario: FormularioDelRecorrido) => void;
+  alPintar?: (util: UtilLienzo) => void;
+}) {
+  const { manzanas, piezas } = cartografia;
+  const puntos = useMemo(
+    () => new Map(formularios.flatMap((formulario) => {
+      const punto = proyectarPunto(formulario.lon, formulario.lat);
+      return punto ? [[formulario.id, punto] as const] : [];
+    })),
+    [formularios],
+  );
+  const trabajadas = useMemo(() => gruposPorManzana(formularios).flatMap((grupo) => {
+    const pieza = grupo.idManzana ? manzanas.get(claveDeManzana(grupo.idManzana)) : undefined;
+    return pieza ? [{ grupo, pieza }] : [];
+  }), [formularios, manzanas]);
+
+  const cajaDeJornada = useMemo(
+    () => cajaDeLaJornada(trabajadas.map((item) => item.pieza.caja), formularios.map((formulario) => ({ punto: puntos.get(formulario.id) ?? null, distanciaM: formulario.distanciaM }))),
+    [formularios, puntos, trabajadas],
+  );
+  const encuadre = useMemo((): EncuadreLienzo | null => {
+    const franjas = franjasDistrito();
+    if (irA) return { caja: irA.caja, clave: irA.clave, pad: 0.2, franjas };
+    return cajaDeJornada ? { caja: cajaDeJornada, clave: `jornada:${claveDeJornada}:${trabajadas.length}:${vuelta}`, pad: 0.14, franjas } : null;
+  }, [cajaDeJornada, claveDeJornada, irA, trabajadas.length, vuelta]);
+  // La cámara no se aleja más allá del distrito y de todo lo del día, con 400 m de aire.
+  const limite = useMemo((): { caja: Caja; pad: number } | null => {
+    const caja = cajaQueAbarca([...piezas.map((distrito) => distrito.caja), ...(cajaDeJornada ? [cajaDeJornada] : [])], [...puntos.values()]);
+    return caja ? { caja: conMargen(caja, 400), pad: 0.05 } : null;
+  }, [cajaDeJornada, piezas, puntos]);
+
+  const coloresDeDistancia = useRef<Record<TramoDeDistancia, string> | null>(null);
+  const colorDe = useCallback((tramo: TramoDeDistancia) => (coloresDeDistancia.current ??= leerColoresDeDistancia())[tramo], []);
+
+  const mundo = useCallback((ctx: CanvasRenderingContext2D, util: UtilLienzo, colores: ColoresDelRecorrido) => {
+    dibujarManzanasTrabajadas(ctx, util, colores, trabajadas.map((item) => item.pieza));
+  }, [trabajadas]);
+
+  const encima = useCallback((ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo) => {
+    const { colores } = pincel;
+    dibujarRotulosSobreElBorde(ctx, pincel, trabajadas.map(({ grupo, pieza }) => ({
+      x: (pieza.caja[0] + pieza.caja[2]) / 2,
+      arriba: pieza.caja[1],
+      texto: grupo.rotulo,
+    })));
+    const visibles = llegados ? formularios.filter((formulario) => llegados.has(formulario.id)) : formularios;
+    dibujarTramos(ctx, pincel, tramosSeguidos(visibles, marcas).map((tramo) => ({
+      color: colores.ump.completa,
+      puntos: tramo.flatMap((formulario) => {
+        const punto = puntos.get(formulario.id);
+        return punto ? [{ id: formulario.id, x: punto[0], y: punto[1] }] : [];
+      }),
+    })), animacion);
+
+    // El elegido: línea punteada al borde más cercano de SU manzana, con la cifra del motor.
+    const sel = visibles.find((formulario) => formulario.id === elegido);
+    const puntoSel = sel ? puntos.get(sel.id) : undefined;
+    const manzanaSel = sel?.idManzana ? manzanas.get(claveDeManzana(sel.idManzana)) : undefined;
+    if (sel && puntoSel && manzanaSel && sel.distanciaM != null && sel.distanciaM > 0 && sel.origenDeDistancia === "propia") {
+      const borde = bordeMasCercano(manzanaSel.anillos, puntoSel[0], puntoSel[1]);
+      if (borde && borde.d > 0) dibujarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo), texto: textoDeDistancia(sel.distanciaM) });
+    }
+
+    const marcadores: MarcadorDeCaso[] = visibles.flatMap((formulario) => {
+      const punto = puntos.get(formulario.id);
+      if (!punto) return [];
+      return [{
+        id: formulario.id,
+        numero: formulario.orden,
+        x: punto[0],
+        y: punto[1],
+        color: colorDe(formulario.tramo),
+        forma: formaDeCaso({ sexo: formulario.sexo }),
+        rotulo: `${formulario.orden}. ${formulario.hora || "Sin hora"}, ${rotuloCortoDeManzana(formulario)}, a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`,
+        elegir: () => onElegir(formulario.id),
+        ir: () => onIr(formulario),
+      }];
+    });
+    dibujarMarcadoresDeLaJornada(ctx, pincel, marcadores, elegido, animacion);
+  }, [animacion, colorDe, elegido, formularios, llegados, manzanas, marcas, onElegir, onIr, puntos, trabajadas]);
+
+  const conSexo = formularios.some((formulario) => rotuloDeSexo(formulario.sexo) !== "Sin dato");
+  const leyenda: ReactNode = (
+    <>
+      {TRAMOS.map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_DE_TRAMO[tramo]}</span>)}
+      {conSexo ? (
+        <>
+          <span><i className="mon-rgps-muestra is-forma-cuadro" />Hombre</span>
+          <span><i className="mon-rgps-muestra is-forma-circulo" />Mujer</span>
+        </>
+      ) : null}
+    </>
+  );
+
+  return (
+    <LienzoMonitoreo
+      ariaLabel={ariaLabel}
+      piezas={piezas}
+      encuadre={encuadre}
+      limite={limite}
+      dibujarMundo={mundo}
+      dibujarEncima={encima}
+      leyenda={leyenda}
+      alPintar={alPintar}
+    />
+  );
+}

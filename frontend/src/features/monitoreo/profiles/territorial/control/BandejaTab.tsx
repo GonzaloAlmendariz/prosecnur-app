@@ -7,7 +7,6 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import {
   construirBandeja,
-  escalaDelEsquema,
   esMotivoDeBandeja,
   filtrarBandeja,
   type AnulacionesDeBandeja,
@@ -16,6 +15,7 @@ import {
   type UmpIncompleta,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
+import { DistanciaDelCaso } from "./DistanciaDelCaso";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
 import { focoDeAccion, fraseDeConsulta, leerFocoDeAccion } from "../avance/manzanaEnUsoModelo";
@@ -180,7 +180,7 @@ function BandejaTabImpl({
                   <th scope="col">UMP</th>
                   <th scope="col">Aplicador</th>
                   <th scope="col">Motivo</th>
-                  <th scope="col" className="is-num">Distancia</th>
+                  <th scope="col" className="is-num">{modelo.distanciaPropia ? "Distancia a la manzana de su UMP" : "Distancia"}</th>
                   <th scope="col" className="is-num">Duración</th>
                 </tr>
               </thead>
@@ -210,7 +210,7 @@ function BandejaTabImpl({
       </section>
 
       {elegido && vista === "bandeja" ? (
-        <InspectorDeCaso caso={elegido} onCerrar={() => setElegido(null)} onAnular={pedido ? anular.abrir : null} />
+        <InspectorDeCaso caso={elegido} version={consultas?.generated_at ?? ""} onCerrar={() => setElegido(null)} onAnular={pedido ? anular.abrir : null} />
       ) : null}
 
       {panelManzana.abierto && accionDeManzana && consultaElegida ? (
@@ -369,28 +369,7 @@ function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
   );
 }
 
-function EsquemaDeDistancia({ metros }: { metros: number | null }) {
-  const { radioMaximo, anillos } = escalaDelEsquema(metros);
-  const centro = 80;
-  const escala = 70 / radioMaximo;
-  const angulo = -Math.PI / 4;
-  return (
-    <svg className="mon-ban-esquema" viewBox="0 0 160 160" role="img" aria-label={metros == null ? "Sin GPS" : `A ${fmt(Math.round(metros))} m de su manzana`}>
-      {anillos.map((radio) => (
-        <g key={radio}>
-          <circle cx={centro} cy={centro} r={radio * escala} className={radio === 300 ? "is-300" : "is-150"} />
-          <text x={centro} y={centro - radio * escala - 3} textAnchor="middle">{fmt(radio)} m</text>
-        </g>
-      ))}
-      <rect x={centro - 5} y={centro - 5} width={10} height={10} className="mon-ban-esquema-manzana" />
-      {metros != null ? (
-        <circle cx={centro + Math.cos(angulo) * metros * escala} cy={centro + Math.sin(angulo) * metros * escala} r={5} className="mon-ban-esquema-caso" />
-      ) : null}
-    </svg>
-  );
-}
-
-function InspectorDeCaso({ caso, onCerrar, onAnular }: { caso: CasoDeBandeja; onCerrar: () => void; onAnular: (() => void) | null }) {
+function InspectorDeCaso({ caso, version, onCerrar, onAnular }: { caso: CasoDeBandeja; version: string; onCerrar: () => void; onAnular: (() => void) | null }) {
   return (
     <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector">
       <header className="mon-ban-inspector-cabecera">
@@ -403,11 +382,16 @@ function InspectorDeCaso({ caso, onCerrar, onAnular }: { caso: CasoDeBandeja; on
           <X size={16} aria-hidden="true" />
         </button>
       </header>
-      <section aria-label="Distancia a su manzana">
-        <h4 className="mon-ban-subtitulo">Distancia a su manzana</h4>
-        <EsquemaDeDistancia metros={caso.distanciaM} />
-        <p className="mon-ban-base">{caso.distancia === "Sin GPS" ? "El caso no trae GPS." : `A ${caso.distancia} de su manzana.`}</p>
-      </section>
+      {caso.responseId ? (
+        <section aria-label="Distancia a la manzana de su UMP">
+          <h4 className="mon-ban-subtitulo">Distancia a la manzana de su UMP</h4>
+          {caso.motivo === "sin-gps" ? (
+            <p className="mon-ban-base">El caso no trae GPS.</p>
+          ) : (
+            <DistanciaDelCaso ump={caso.ump} responseId={caso.responseId} version={version} />
+          )}
+        </section>
+      ) : null}
       <section aria-label="Señales del caso">
         <h4 className="mon-ban-subtitulo">{caso.senales.length > 1 ? "Señales" : "Señal"}</h4>
         {caso.senales.map((senal) => <p key={senal} className="mon-ban-senal">{senal}</p>)}

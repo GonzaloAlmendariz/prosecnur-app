@@ -1,0 +1,107 @@
+import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { fmt } from "../rotulos";
+import { textoDeMinutos } from "../lienzo/carrilesDeHorario";
+import {
+  avisoDeDistancia,
+  fraseDeLaJornada,
+  rotuloCortoDeManzana,
+  textoDeDistancia,
+  type GrupoDeManzana,
+  type ResumenDeLaJornada,
+} from "./gpsJornadaModel";
+import type { FormularioDelRecorrido, MarcaDeGps } from "./recorridoModel";
+
+function duracion(segundos: number | null): string {
+  return segundos == null ? "Sin dato" : textoDeMinutos(Math.max(1, Math.round(segundos / 60)));
+}
+
+/**
+ * El lateral de GPS de la jornada: quién y cuándo con sus cifras del día, el
+ * formulario elegido y los formularios agrupados por la manzana que trabajó,
+ * cada grupo con su salto a Recorrido por GPS.
+ */
+export function LadoDeLaJornada({
+  aplicador,
+  dia,
+  resumen,
+  grupos,
+  elegido,
+  marcas,
+  onElegir,
+  onVerEnRecorrido,
+}: {
+  aplicador: string;
+  dia: string;
+  resumen: ResumenDeLaJornada;
+  grupos: readonly GrupoDeManzana[];
+  elegido: FormularioDelRecorrido | null;
+  marcas: ReadonlyMap<string, MarcaDeGps>;
+  onElegir: (id: string) => void;
+  /** Abre la UMP en Recorrido por GPS con ese formulario elegido (`foco=<UMP>:<response_id>`). */
+  onVerEnRecorrido: (ump: string, id: string) => void;
+}) {
+  const aviso = elegido ? avisoDeDistancia(elegido) : null;
+  const marca = elegido ? marcas.get(elegido.id) : undefined;
+  return (
+    <>
+      <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={aplicador} bajada={fraseDeLaJornada(dia, resumen)}>
+        <dl className="mon-gpsj-kpis">
+          <div><dt>Formularios</dt><dd>{fmt(resumen.formularios)}</dd></div>
+          <div><dt>UMP</dt><dd>{fmt(resumen.umps.length)}</dd></div>
+          <div className={resumen.lejos ? "is-alerta" : ""}><dt>A más de 150 m de la manzana de su UMP</dt><dd>{fmt(resumen.lejos)}</dd></div>
+          <div><dt>Distancia mediana</dt><dd>{resumen.medianaM == null ? "Sin GPS" : textoDeDistancia(resumen.medianaM)}</dd></div>
+        </dl>
+      </BloqueDeMonitoreo>
+
+      {elegido ? (
+        <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={`Formulario ${fmt(elegido.orden)}`}>
+          <dl className="mon-rgps-datos">
+            <div><dt>Hora de envío</dt><dd>{elegido.hora || "Sin hora"}</dd></div>
+            <div><dt>Duración</dt><dd>{duracion(elegido.duracionSegundos)}</dd></div>
+            <div><dt>Manzana</dt><dd>{rotuloCortoDeManzana(elegido)}</dd></div>
+            <div><dt>Distancia a la manzana de su UMP</dt><dd>{elegido.lat == null ? "Sin GPS" : textoDeDistancia(elegido.distanciaM)}</dd></div>
+            <div><dt>Resultado</dt><dd>{elegido.rotuloDeEstado}</dd></div>
+          </dl>
+          {aviso ? <p className="mon-rgps-aviso"><span>{aviso}</span></p> : null}
+          {marca?.noCalza ? <p className="mon-rgps-aviso"><span>{marca.motivo}</span></p> : null}
+        </BloqueDeMonitoreo>
+      ) : null}
+
+      <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="Formularios del día" data-qa-geometry-capacity="owned">
+        {grupos.map((grupo) => (
+          <section key={grupo.clave} className="mon-gpsj-grupo" aria-label={grupo.rotulo}>
+            <header className="mon-gpsj-grupo-cabecera">
+              <b>{grupo.rotulo}</b>
+              {grupo.ump ? (
+                <button type="button" data-estilo-propio className="mon-rgps-enlace" onClick={() => onVerEnRecorrido(grupo.ump, (grupo.formularios.find((formulario) => formulario.id === elegido?.id) ?? grupo.formularios[0]).id)}>
+                  Ver en Recorrido por GPS
+                </button>
+              ) : null}
+            </header>
+            <ul className="mon-rgps-casos">
+              {grupo.formularios.map((formulario) => (
+                <li key={formulario.id}>
+                  <button
+                    type="button"
+                    data-estilo-propio
+                    aria-pressed={elegido?.id === formulario.id}
+                    aria-label={`Formulario ${formulario.orden}, ${formulario.hora || "sin hora"}, ${formulario.rotuloDeEstado}, ${formulario.lat == null ? "sin GPS" : `a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`}`}
+                    onClick={() => onElegir(formulario.id)}
+                  >
+                    <b className={`mon-rgps-num mon-gpsj-tramo-${formulario.tramo}`} aria-hidden="true">{formulario.orden}</b>
+                    <span className="mon-rgps-cifra">{formulario.hora || "Sin hora"}</span>
+                    <span className="mon-gpsj-resultado">
+                      {formulario.rotuloDeEstado}
+                      {marcas.get(formulario.id)?.noCalza ? <small>{marcas.get(formulario.id)?.motivo}</small> : null}
+                    </span>
+                    <span className="mon-rgps-cifra">{formulario.lat == null ? "Sin GPS" : textoDeDistancia(formulario.distanciaM)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </BloqueDeMonitoreo>
+    </>
+  );
+}

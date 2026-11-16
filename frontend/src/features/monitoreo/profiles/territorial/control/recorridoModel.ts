@@ -1,5 +1,7 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import type { MonitoreoTerritorialDashboard, TerritorialResponseAuditRow } from "../../../../../api/client";
+import { envioEnLima } from "./horaDeEnvio";
+import { leerDistanciaPropia, type MotivoSinManzanaPropia, type OrigenDeLaDistancia } from "../../../../../api/monitoreoDistanciaPropia";
 import { ROTULO_POR_EDAD, estadoPorEdad } from "../avance/estadoPorEdad";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
 
@@ -42,7 +44,14 @@ export type FormularioDelRecorrido = {
   momento: string;
   lat: number | null;
   lon: number | null;
+  /** Metros a la manzana de SU UMP (`own_block_distance_m`); toda cifra y color de distancia sale de aquí. */
   distanciaM: number | null;
+  /** "cercana" si el motor no pudo medir a la manzana propia y la cifra es la de la más cercana de la muestra. */
+  origenDeDistancia: OrigenDeLaDistancia;
+  motivoSinPropia: MotivoSinManzanaPropia;
+  /** Manzana de la muestra más cercana al GPS y su distancia: dato aparte, puede ser de otra UMP. */
+  manzanaCercanaId: string;
+  distanciaCercanaM: number | null;
   tramo: TramoDeDistancia;
   estado: EstadoDelFormulario;
   /** El rótulo del estado: "Fuera del filtro de edad (no elegible)" o "Sin edad legible (…)" en vez de "No cuenta". */
@@ -55,6 +64,11 @@ export type FormularioDelRecorrido = {
   distrito: string;
   ubigeo: string;
   duracionMin: number | null;
+  duracionSegundos: number | null;
+  /** La UMP que reportó la encuesta (`declared_ump_normalized`); el camino no cruza de una a otra. */
+  umpReportada: string;
+  sexo: string;
+  edad: number | null;
 };
 
 export type ManzanaDeLaJornada = {
@@ -117,38 +131,34 @@ function rotuloDeEstadoDe(fila: TerritorialResponseAuditRow): string {
   return porEdad ? ROTULO_POR_EDAD[porEdad] : ROTULO_DEL_ESTADO[estadoDe(fila)];
 }
 
-function fechaDe(fila: TerritorialResponseAuditRow): string {
-  return texto(fila.submission_date_iso) || texto(fila.submission_time).slice(0, 10);
-}
-
-function horaDe(fila: TerritorialResponseAuditRow): string {
-  const cruda = texto(fila.submission_hour) || (texto(fila.submission_time).match(/(\d{1,2}:\d{2})/)?.[1] ?? "");
-  const partes = cruda.match(/^(\d{1,2}):(\d{2})/);
-  return partes ? `${partes[1].padStart(2, "0")}:${partes[2]}` : "";
-}
-
 function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelRecorrido, "orden"> {
   const lat = numero(fila.gps_effective_lat ?? fila.lat);
   const lon = numero(fila.gps_effective_lon ?? fila.lon);
   const conGps = lat != null && lon != null;
-  const distanciaM = numero(fila.gps_effective_distance_m ?? fila.distance_m);
+  const distancia = leerDistanciaPropia(fila);
+  const distanciaM = conGps ? distancia.metros : null;
   const distrito = texto(fila.advance_block_distrito) || texto(fila.distrito);
   const duracion = numero(fila.duration_seconds);
+  // Hora de Lima desde el instante con zona: "04:21pm" es 16:21 y va después de las 10:14.
+  const envio = envioEnLima(fila);
   return {
     id: texto(fila.response_id) || String(fila.row_index),
     aplicador: rotuloDeAplicador(fila.responsible_display || fila.pulso_code || fila.submitted_by),
-    fechaIso: fechaDe(fila),
-    hora: horaDe(fila),
-    // La hora normalizada va antes que `submission_time`, cuyo formato varía
-    // entre fuentes («11:44» quedaba antes que «07:49» al ordenar el texto crudo).
-    momento: `${fechaDe(fila)} ${horaDe(fila).padStart(5, "0")} ${texto(fila.submission_time)} ${texto(fila.response_id)}`,
+    fechaIso: envio.fechaIso,
+    hora: envio.hora,
+    // El orden sale de la hora de Lima ya normalizada, nunca del texto crudo, cuyo formato varía entre fuentes.
+    momento: `${envio.fechaIso} ${envio.clave || "99:99:99"} ${texto(fila.response_id)}`,
     lat: conGps ? lat : null,
     lon: conGps ? lon : null,
     distanciaM,
+    origenDeDistancia: distancia.origen,
+    motivoSinPropia: distancia.motivo,
+    manzanaCercanaId: distancia.manzanaCercanaId,
+    distanciaCercanaM: conGps ? distancia.distanciaCercanaM : null,
     tramo: tramoDeDistancia(distanciaM, conGps),
     estado: estadoDe(fila),
     rotuloDeEstado: rotuloDeEstadoDe(fila),
-    idManzana: texto(fila.advance_block_id),
+    idManzana: distancia.idManzanaPropia,
     manzana: texto(fila.advance_block_manzana),
     zona: texto(fila.advance_block_zona),
     tipoManzana: texto(fila.advance_block_type),
@@ -156,6 +166,10 @@ function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelReco
     distrito: distrito ? nombreDeDistrito(distrito) : "Sin distrito",
     ubigeo: texto(fila.advance_block_ubigeo) || texto(fila.ubigeo),
     duracionMin: duracion != null && duracion > 0 ? duracion / 60 : null,
+    duracionSegundos: duracion != null && duracion > 0 ? duracion : null,
+    umpReportada: numeroDeUmp(fila.declared_ump_normalized),
+    sexo: texto(fila.sex),
+    edad: numero(fila.age),
   };
 }
 
@@ -202,7 +216,7 @@ export function construirRecorrido(validacion: MonitoreoTerritorialDashboard | n
       lejos: todos.filter((formulario) => formulario.tramo === "revision" || formulario.tramo === "lejos").length,
       jornadas,
     };
-  }).sort((a, b) => b.lejos - a.lejos || b.formularios - a.formularios || a.aplicador.localeCompare(b.aplicador, "es"));
+  }).sort((a, b) => b.formularios - a.formularios || b.lejos - a.lejos || a.aplicador.localeCompare(b.aplicador, "es"));
 
   return { disponible: aplicadores.length > 0, aplicadores };
 }
@@ -282,25 +296,4 @@ export function marcasDeGps(puntos: readonly unknown[]): Map<string, MarcaDeGps>
     });
   }
   return marcas;
-}
-
-/**
- * El grupo de un formulario: el del motor si lo publicó; si no (capa sin preparar o motor anterior), su manzana. Así el
- * trazo nunca une formularios de manzanas distintas aunque falte la marca.
- */
-export function grupoDeFormulario(formulario: Pick<FormularioDelRecorrido, "id" | "idManzana" | "ump">, marcas: ReadonlyMap<string, MarcaDeGps>): string {
-  return marcas.get(formulario.id)?.grupo || formulario.idManzana || `ump:${formulario.ump || "sin_ump"}`;
-}
-
-/** Los tramos del trazo: por grupo, los formularios en orden de hora. Un grupo con un solo punto no traza nada. */
-export function tramosPorGrupo<T extends Pick<FormularioDelRecorrido, "id" | "idManzana" | "ump" | "orden">>(
-  formularios: readonly T[],
-  marcas: ReadonlyMap<string, MarcaDeGps>,
-): T[][] {
-  const grupos = new Map<string, T[]>();
-  for (const formulario of [...formularios].sort((a, b) => a.orden - b.orden)) {
-    const grupo = grupoDeFormulario(formulario, marcas);
-    grupos.set(grupo, [...(grupos.get(grupo) ?? []), formulario]);
-  }
-  return [...grupos.values()].filter((tramo) => tramo.length > 1);
 }

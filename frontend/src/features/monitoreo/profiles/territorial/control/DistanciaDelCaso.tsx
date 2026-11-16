@@ -1,0 +1,57 @@
+import { useMemo } from "react";
+import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
+import { nombreDeDistrito } from "../rotulos";
+import { useCasosDeUmp } from "../avance/useCasosDeUmp";
+import { proyectarPunto } from "../lienzo/geometria";
+import { contornoDelPunto, fraseDelDistrito, lecturaDelCaso, textoDeDistancia } from "./gpsJornadaModel";
+import { MapaDelCaso } from "./MapaDelCaso";
+import { claveDeManzana, contornosDeLimaEnElLienzo, useCartografiaDeManzanas } from "./useCartografiaDeManzanas";
+import "../recorrido/recorrido.css";
+import "./gpsDeLaJornada.css";
+
+/**
+ * La distancia del caso a la manzana de su UMP en el inspector de la Bandeja:
+ * el mapa y, debajo, la misma cifra en texto con el distrito donde cae el GPS.
+ * El GPS y la distancia salen de los casos de la UMP (`casos-ump`), que trae la
+ * medición del motor contra la manzana propia.
+ */
+export function DistanciaDelCaso({ ump, responseId, version }: { ump: string; responseId: string; version: string }) {
+  const estado = useCasosDeUmp(ump || null, version);
+  const caso = estado.tipo === "listo" ? estado.datos.casos.find((item) => item.id === responseId) ?? null : null;
+  const pedidas = useMemo(() => (caso?.idManzana ? [{ idManzana: caso.idManzana, ubigeo: caso.idManzana.slice(0, 6) }] : []), [caso?.idManzana]);
+  const cartografia = useCartografiaDeManzanas(pedidas);
+
+  if (!ump) return <p className="mon-ban-base">El caso no trae UMP: no hay manzana contra la cual medir.</p>;
+  if (estado.tipo === "cargando") {
+    return <div className="mon-gpsj-caso-mapa"><div className="mon-gpsj-caso-carga"><CargaDeBloque label="Cargando el GPS del caso" /></div></div>;
+  }
+  if (estado.tipo === "error") return <p className="mon-ban-base">No se pudo traer el GPS del caso: {estado.mensaje}</p>;
+  if (!caso) return <p className="mon-ban-base">El formulario no figura entre los casos de la UMP {ump} del corte.</p>;
+  if (caso.lat == null || caso.lon == null) return <p className="mon-ban-base">El caso no trae GPS.</p>;
+
+  const lectura = lecturaDelCaso(caso, ump);
+  const punto = proyectarPunto(caso.lon, caso.lat);
+  const contorno = punto ? contornoDelPunto(contornosDeLimaEnElLienzo(), punto[0], punto[1]) : null;
+  const nombre = contorno ? nombreDeDistrito(contorno.nombre) : null;
+  const manzana = caso.idManzana ? cartografia.manzanas.get(claveDeManzana(caso.idManzana)) ?? null : null;
+
+  return (
+    <>
+      <div className="mon-gpsj-caso-mapa">
+        {manzana ? (
+          <MapaDelCaso caso={caso} lectura={lectura} manzana={manzana} piezas={cartografia.piezas} distrito={fraseDelDistrito(nombre)} />
+        ) : cartografia.cargando ? (
+          <div className="mon-gpsj-caso-carga"><CargaDeBloque label="Cargando cartografía" /></div>
+        ) : (
+          <p className="mon-ban-base">La manzana de su UMP no está en la cartografía.</p>
+        )}
+      </div>
+      <dl className="mon-rgps-datos mon-gpsj-caso-datos">
+        <div><dt>Manzana</dt><dd>{lectura.manzana}</dd></div>
+        <div><dt>Distancia a la manzana de su UMP</dt><dd>{textoDeDistancia(lectura.metros)}</dd></div>
+        <div><dt>Distrito donde cae el GPS</dt><dd>{nombre ?? "Fuera de los distritos de Lima"}</dd></div>
+      </dl>
+      {lectura.aviso ? <p className="mon-rgps-aviso mon-gpsj-caso-datos"><span>{lectura.aviso}</span></p> : null}
+    </>
+  );
+}

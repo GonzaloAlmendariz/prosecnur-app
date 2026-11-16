@@ -8,6 +8,7 @@ import {
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
 import { rotuloDeMotivo as rotuloDeMotivoDeObservacion } from "../avance/resumenModel";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
+import { envioEnLima } from "./horaDeEnvio";
 
 /**
  * Control › Bandeja (territorial.md §3.6): los casos en observación
@@ -103,6 +104,8 @@ export type ModeloBandeja = {
   anulaciones: AnulacionesDeBandeja;
   /** Los anulados uno a uno (compatibilidad con la lectura anterior). */
   anulados: AnuladoDeBandeja[];
+  /** La columna de distancia mide a la manzana de su UMP (el motor publica `own_block_distance_m`). */
+  distanciaPropia: boolean;
   /** ADR 0149 §4: UMP con casos en la titular y en su reemplazo, a la espera de coordinación. */
   consultasDeManzana: Array<TerritorialConsultaDeManzanaEnBandeja & { distritoRotulo: string; umpRotulo: string }>;
 };
@@ -194,6 +197,20 @@ export function minutosYSegundos(segundos: unknown): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/** `own_block_distance_m` del caso si el motor la publica (lectura defensiva: auto_unbox, texto o vacío). */
+function distanciaPropiaDe(caso: object): number | null {
+  const crudo: unknown = (caso as Record<string, unknown>).own_block_distance_m;
+  const valor = Array.isArray(crudo) ? crudo[0] : crudo;
+  if (valor == null || valor === "" || typeof valor === "object") return null;
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** ¿El corte trae la distancia a la manzana de su UMP en los casos? Decide el rótulo de la columna. */
+export function traeDistanciaPropia(casos: readonly object[]): boolean {
+  return casos.some((caso) => "own_block_distance_m" in caso);
+}
+
 export function textoDeMetros(metros: number | null): string {
   if (metros == null) return "Sin GPS";
   return metros >= 1000 ? `${formatoDecimal(metros / 1000, 1)} km` : `${fmt(Math.round(metros))} m`;
@@ -204,7 +221,11 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
   const casos: CasoDeBandeja[] = casosUnicos(crudos ?? []).flatMap((caso) => {
     const motivo = motivoDe(caso);
     if (!motivo) return [];
-    const distancia = caso.distance_m != null && Number.isFinite(Number(caso.distance_m)) ? Number(caso.distance_m) : null;
+    const cercana = caso.distance_m != null && Number.isFinite(Number(caso.distance_m)) ? Number(caso.distance_m) : null;
+    // D2: cuando el motor la publica, la distancia es la de la manzana de su UMP; si no, la de la más cercana.
+    const propia = distanciaPropiaDe(caso);
+    const distancia = propia ?? cercana;
+    const envio = envioEnLima(caso);
     const responseId = String(caso.response_id ?? "");
     const ump = numeroDeUmp(caso.ump);
     return [{
@@ -217,9 +238,9 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       rotuloDeMotivo: ROTULO_DE_MOTIVO[motivo],
       senales: senalesDe(caso, ROTULO_DE_MOTIVO[motivo]),
       detalle: String(caso.reason ?? ""),
-      dia: diaYMes(caso.submission_date_iso || caso.submission_date),
-      fechaIso: String(caso.submission_date_iso ?? ""),
-      hora: String(caso.submission_hour ?? "").slice(0, 5),
+      dia: diaYMes(envio.fechaIso || caso.submission_date),
+      fechaIso: envio.fechaIso,
+      hora: envio.hora,
       distrito: nombreDeDistrito(caso.district),
       ump,
       manzana: String(caso.manzana ?? ""),
@@ -238,6 +259,7 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
 
   return {
     disponible: Array.isArray(crudos),
+    distanciaPropia: traeDistanciaPropia(crudos ?? []),
     casosEnObservacion: casosEnObservacion(consultas) ?? casos.length,
     casos,
     filtros: ORDEN.map((clave) => ({ clave, rotulo: ROTULO_DE_MOTIVO[clave], casos: casos.filter((caso) => caso.motivo === clave).length }))
@@ -325,10 +347,4 @@ export function esMotivoDeBandeja(valor: unknown): valor is MotivoDeBandeja {
 
 export function filtrarBandeja(casos: readonly CasoDeBandeja[], motivo: MotivoDeBandeja | null, distrito: string | null): CasoDeBandeja[] {
   return casos.filter((caso) => (!motivo || caso.motivo === motivo) && (!distrito || caso.distrito === distrito));
-}
-
-/** Escala del esquema de distancia: anillos de 150 y 300 m y el caso. */
-export function escalaDelEsquema(metros: number | null): { radioMaximo: number; anillos: number[] } {
-  const radioMaximo = Math.max(400, Math.ceil(((metros ?? 0) * 1.15) / 100) * 100);
-  return { radioMaximo, anillos: [150, 300] };
 }

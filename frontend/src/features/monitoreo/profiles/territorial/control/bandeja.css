@@ -339,42 +339,6 @@
   cursor: pointer;
 }
 
-.mon-ban-esquema {
-  display: block;
-  width: 160px;
-  height: 160px;
-  margin: var(--pulso-space-2) auto;
-}
-
-.mon-ban-esquema circle.is-150,
-.mon-ban-esquema circle.is-300 {
-  fill: none;
-  stroke-dasharray: 4 3;
-}
-
-.mon-ban-esquema circle.is-150 {
-  stroke: var(--pulso-warn-accent);
-}
-
-.mon-ban-esquema circle.is-300 {
-  stroke: var(--pulso-danger-fg);
-}
-
-.mon-ban-esquema text {
-  fill: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.mon-ban-esquema-manzana {
-  fill: var(--pulso-brand-navy);
-}
-
-.mon-ban-esquema-caso {
-  fill: var(--pulso-danger-fg);
-  stroke: var(--pulso-surface);
-  stroke-width: 1.5;
-}
-
 .mon-ban-senal {
   margin: var(--pulso-space-1) 0 0;
   font-size: var(--pulso-type-body-size);

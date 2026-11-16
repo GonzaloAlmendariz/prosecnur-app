@@ -1,0 +1,352 @@
+import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
+import type { CasoDeUmpConGps } from "../../../../../api/monitoreoCasosUmp";
+import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
+import { enumerar } from "../../../../../lib/enumerar";
+import { rotuloDeManzana, textoDeMetros } from "../recorrido/modeloRecorrido";
+import { cajaQueAbarca } from "../lienzo/geometria";
+import { tramoDeDistancia, type FormularioDelRecorrido, type JornadaDelAplicador, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
+
+/**
+ * Control › GPS de la jornada y el mapa de la Bandeja: lo que no depende del
+ * lienzo. Una persona en un día; cada formulario se mide contra la manzana de
+ * SU UMP (`own_block_distance_m`), y toda cifra de distancia, en el mapa y en
+ * el texto, pasa por `textoDeDistancia`.
+ */
+
+/** Formularios a menos de esto de su manzana entran en el encuadre de la jornada. */
+export const RADIO_DEL_ENCUADRE_M = 400;
+/** Más lejos que esto, el mapa de la Bandeja se queda en la manzana y señala el punto desde el borde. */
+export const LEJOS_DE_SU_MANZANA_M = 1200;
+/** Lo que la cámara sigue al punto que llega: más lejos, se queda en su UMP. */
+export const SEGUIR_HASTA_M = 1500;
+
+/** El token de color de cada tramo de distancia: verde, ámbar, rojo y gris. */
+export const TOKEN_DE_TRAMO: Record<TramoDeDistancia, string> = {
+  cerca: "--pulso-success-fg",
+  revision: "--pulso-warn-accent",
+  lejos: "--pulso-danger-fg",
+  "sin-gps": "--pulso-text-faint",
+};
+
+/** "136 m", "8.1 km" o "Sin GPS": la única cifra de distancia de las dos vistas (pastilla, lista y tarjeta). */
+export function textoDeDistancia(metros: number | null): string {
+  return textoDeMetros(metros);
+}
+
+export function esReemplazo(formulario: Pick<FormularioDelRecorrido, "tipoManzana">): boolean {
+  return formulario.tipoManzana.trim().toLowerCase() === "reemplazo";
+}
+
+/** "UMP 75" la titular, "R75.1" su primer reemplazo. */
+export function rotuloCortoDeManzana(formulario: Pick<FormularioDelRecorrido, "ump" | "manzana" | "tipoManzana">): string {
+  if (formulario.ump) return rotuloDeManzana(formulario.ump, esReemplazo(formulario));
+  return formulario.manzana ? `Manzana ${formulario.manzana}` : "Sin manzana";
+}
+
+// ---------- Resumen de la jornada ----------
+
+export type ResumenDeLaJornada = {
+  formularios: number;
+  conGps: number;
+  /** UMP distintas, en el orden en que llegó a cada una. */
+  umps: string[];
+  /** A más de 150 m de la manzana de su UMP. */
+  lejos: number;
+  medianaM: number | null;
+  desde: string;
+  hasta: string;
+};
+
+export function resumenDeLaJornada(jornada: Pick<JornadaDelAplicador, "formularios">): ResumenDeLaJornada {
+  const distancias = jornada.formularios
+    .filter((formulario) => formulario.lat != null && formulario.distanciaM != null)
+    .map((formulario) => formulario.distanciaM as number)
+    .sort((a, b) => a - b);
+  const mitad = Math.floor(distancias.length / 2);
+  const mediana = distancias.length ? (distancias.length % 2 ? distancias[mitad] : (distancias[mitad - 1] + distancias[mitad]) / 2) : null;
+  const horas = jornada.formularios.map((formulario) => formulario.hora).filter(Boolean);
+  return {
+    formularios: jornada.formularios.length,
+    conGps: jornada.formularios.filter((formulario) => formulario.lat != null).length,
+    umps: [...new Set(jornada.formularios.map((formulario) => formulario.ump).filter(Boolean))],
+    lejos: distancias.filter((metros) => metros > 150).length,
+    medianaM: mediana,
+    desde: horas[0] ?? "",
+    hasta: horas.at(-1) ?? "",
+  };
+}
+
+/** "23/06, de 10:14 a 17:50, en las UMP 66 y 75". */
+export function fraseDeLaJornada(dia: string, resumen: Pick<ResumenDeLaJornada, "desde" | "hasta" | "umps">): string {
+  const horario = !resumen.desde ? "" : resumen.desde === resumen.hasta ? `, a las ${resumen.desde}` : `, de ${resumen.desde} a ${resumen.hasta}`;
+  const lugar = !resumen.umps.length ? "" : `, en ${resumen.umps.length === 1 ? "la UMP" : "las UMP"} ${enumerar(resumen.umps)}`;
+  return `${dia}${horario}${lugar}`;
+}
+
+export type GrupoDeManzana = {
+  clave: string;
+  /** "UMP 75" o "R75.1". */
+  rotulo: string;
+  idManzana: string;
+  ump: string;
+  formularios: FormularioDelRecorrido[];
+};
+
+/** Los formularios de la jornada agrupados por la manzana que trabajó (titular o reemplazo), en orden de llegada. */
+export function gruposPorManzana(formularios: readonly FormularioDelRecorrido[]): GrupoDeManzana[] {
+  const grupos = new Map<string, GrupoDeManzana>();
+  for (const formulario of formularios) {
+    const clave = formulario.idManzana ? normalizeRouteBlockCode(formulario.idManzana) : `ump:${formulario.ump || "sin-ump"}`;
+    const grupo = grupos.get(clave);
+    if (grupo) grupo.formularios.push(formulario);
+    else grupos.set(clave, { clave, rotulo: rotuloCortoDeManzana(formulario), idManzana: formulario.idManzana, ump: formulario.ump, formularios: [formulario] });
+  }
+  return [...grupos.values()];
+}
+
+/** El formulario que se abre al entrar: el primero a más de 150 m de su manzana, o el primero del día. */
+export function formularioInicial(formularios: readonly FormularioDelRecorrido[]): string | null {
+  return (formularios.find((formulario) => (formulario.distanciaM ?? 0) > 150) ?? formularios[0])?.id ?? null;
+}
+
+// ---------- Camino ----------
+
+/** El grupo del camino: la UMP que reportó la encuesta (marca del motor o `declared_ump_normalized`), o su manzana. */
+export function grupoDelCamino(
+  formulario: Pick<FormularioDelRecorrido, "id" | "idManzana" | "ump" | "umpReportada">,
+  marcas: ReadonlyMap<string, MarcaDeGps>,
+): string {
+  const marca = marcas.get(formulario.id)?.grupo;
+  if (marca) return marca;
+  if (formulario.umpReportada) return `ump:${formulario.umpReportada}`;
+  return formulario.idManzana || `ump:${formulario.ump || "sin_ump"}`;
+}
+
+/**
+ * ADR 0149 §8: el camino une solo formularios SEGUIDOS de la misma UMP reportada. Un formulario de otra UMP, o uno
+ * sin GPS, corta el tramo; volver después a la primera UMP empieza un tramo nuevo.
+ */
+export function tramosSeguidos<T extends Pick<FormularioDelRecorrido, "id" | "idManzana" | "ump" | "umpReportada" | "orden" | "lat">>(
+  formularios: readonly T[],
+  marcas: ReadonlyMap<string, MarcaDeGps>,
+): T[][] {
+  const tramos: T[][] = [];
+  let actual: T[] = [];
+  let grupoActual: string | null = null;
+  for (const formulario of [...formularios].sort((a, b) => a.orden - b.orden)) {
+    const grupo = formulario.lat == null ? null : grupoDelCamino(formulario, marcas);
+    if (grupo != null && grupo === grupoActual) {
+      actual.push(formulario);
+      continue;
+    }
+    if (actual.length > 1) tramos.push(actual);
+    actual = grupo == null ? [] : [formulario];
+    grupoActual = grupo;
+  }
+  if (actual.length > 1) tramos.push(actual);
+  return tramos;
+}
+
+// ---------- Avisos ----------
+
+const CAUSA_SIN_PROPIA: Record<string, string> = {
+  sin_ump: "El formulario no trae UMP",
+  sin_geometria: "La manzana de su UMP no tiene polígono en la cartografía",
+  "motor-anterior": "Este corte no mide la distancia a la manzana de su UMP",
+};
+
+/**
+ * Cuando la cifra no es la de su manzana, o cuando la manzana más cercana de la muestra es otra, se dice aparte.
+ * `null` si no hay nada que avisar.
+ */
+export function avisoDeDistancia(
+  formulario: Pick<FormularioDelRecorrido, "lat" | "idManzana" | "origenDeDistancia" | "motivoSinPropia" | "manzanaCercanaId" | "distanciaCercanaM">,
+): string | null {
+  if (formulario.lat == null) return null;
+  if (formulario.origenDeDistancia === "cercana") {
+    const causa = CAUSA_SIN_PROPIA[formulario.motivoSinPropia] ?? CAUSA_SIN_PROPIA.sin_geometria;
+    return `${causa}: la distancia es a la manzana más cercana de la muestra.`;
+  }
+  const cercana = normalizeRouteBlockCode(formulario.manzanaCercanaId);
+  if (!cercana || cercana === normalizeRouteBlockCode(formulario.idManzana)) return null;
+  return `Manzana más cercana de la muestra: ${formulario.manzanaCercanaId}, a ${textoDeDistancia(formulario.distanciaCercanaM)}`;
+}
+
+/** Lo que el mapa de la Bandeja dice de un caso: la misma cifra en la pastilla, la cápsula y el texto. */
+export type LecturaDelCaso = {
+  metros: number | null;
+  tramo: TramoDeDistancia;
+  /** "UMP 67" o "R67.1". */
+  manzana: string;
+  /** La manzana de la muestra más cercana es otra, o la propia no se pudo medir; `null` si no hay nada que avisar. */
+  aviso: string | null;
+};
+
+/**
+ * Del caso de la UMP (`casos-ump`, que trae `distancia_propia_m` del motor) a la lectura del mapa de la Bandeja. Sin
+ * la distancia propia se usa la de la más cercana y se dice, con la misma regla que GPS de la jornada.
+ */
+export function lecturaDelCaso(caso: CasoDeUmpConGps, ump: string): LecturaDelCaso {
+  const conGps = caso.lat != null && caso.lon != null;
+  const propia = caso.distanciaPropiaM ?? null;
+  const metros = !conGps ? null : propia ?? caso.distanciaCercanaM ?? caso.distanciaM ?? null;
+  const manzana = ump ? rotuloDeManzana(ump, caso.tipoManzana.trim().toLowerCase() === "reemplazo") : caso.manzana ? `Manzana ${caso.manzana}` : "Sin manzana";
+  let aviso: string | null = null;
+  if (conGps && propia == null && metros != null) {
+    aviso = "La manzana de su UMP no se pudo medir: la distancia es a la manzana más cercana de la muestra.";
+  } else if (conGps && caso.manzanaCercanaId && normalizeRouteBlockCode(caso.manzanaCercanaId) !== normalizeRouteBlockCode(caso.idManzana)) {
+    aviso = `Manzana más cercana de la muestra: ${caso.manzanaCercanaId}, a ${textoDeDistancia(caso.distanciaCercanaM ?? null)}`;
+  }
+  return { metros, tramo: tramoDeDistancia(metros, conGps), manzana, aviso };
+}
+
+// ---------- Geometría en el mundo del lienzo (metros) ----------
+
+/** ¿El punto cae dentro de los anillos (regla par-impar, huecos incluidos)? Anillos planos `[x0, y0, x1, y1, …]`. */
+export function dentroDeAnillos(anillos: readonly (readonly number[])[], x: number, y: number): boolean {
+  let dentro = false;
+  for (const a of anillos) {
+    for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) {
+      if ((a[i + 1] > y) !== (a[j + 1] > y) && x < ((a[j] - a[i]) * (y - a[i + 1])) / (a[j + 1] - a[i + 1]) + a[i]) dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+
+/** El punto del borde más cercano a (x, y) y su distancia; dentro del polígono la distancia es 0. */
+export function bordeMasCercano(anillos: readonly (readonly number[])[], x: number, y: number): { x: number; y: number; d: number } | null {
+  let mejor: { x: number; y: number; d: number } | null = null;
+  for (const a of anillos) {
+    for (let i = 0; i + 1 < a.length; i += 2) {
+      const j = (i + 2) % a.length;
+      const ax = a[i], ay = a[i + 1], bx = a[j], by = a[j + 1];
+      const dx = bx - ax, dy = by - ay;
+      const largo = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / largo));
+      const px = ax + t * dx, py = ay + t * dy;
+      const d = Math.hypot(x - px, y - py);
+      if (!mejor || d < mejor.d) mejor = { x: px, y: py, d };
+    }
+  }
+  if (mejor && dentroDeAnillos(anillos, x, y)) mejor.d = 0;
+  return mejor;
+}
+
+type ConAnillos = { anillos: number[][]; caja: Caja };
+
+/** El contorno (distrito) donde cae el punto, o `null`. */
+export function contornoDelPunto<T extends ConAnillos>(contornos: readonly T[], x: number, y: number): T | null {
+  return contornos.find((c) => x >= c.caja[0] && x <= c.caja[2] && y >= c.caja[1] && y <= c.caja[3] && dentroDeAnillos(c.anillos, x, y)) ?? null;
+}
+
+/** "Cae en Comas" o, sin distrito, "Cae fuera de los distritos de Lima". */
+export function fraseDelDistrito(nombre: string | null): string {
+  return nombre ? `Cae en ${nombre}` : "Cae fuera de los distritos de Lima";
+}
+
+/** Lo que encuadra la jornada: sus manzanas y los formularios a menos de 400 m de la suya. */
+export function cajaDeLaJornada(
+  manzanas: readonly Caja[],
+  formularios: ReadonlyArray<{ punto: readonly [number, number] | null; distanciaM: number | null }>,
+): Caja | null {
+  const cerca = formularios
+    .filter((item) => item.punto != null && (item.distanciaM ?? 0) < RADIO_DEL_ENCUADRE_M)
+    .map((item) => item.punto as readonly [number, number]);
+  return cajaQueAbarca(manzanas, cerca);
+}
+
+// ---------- Zona libre del mapa (sin leyenda, escala ni zoom encima) ----------
+
+export type ZonaLibre = { x0: number; y0: number; x1: number; y1: number };
+
+/** La zona del lienzo que no tapa ningún flotante: abajo llega hasta `libreAbajo` (borde de la leyenda o del pie). */
+export function zonaLibre(ancho: number, alto: number, libreAbajo: number | undefined, margen = { arriba: 16, lados: 16 }): ZonaLibre {
+  return { x0: margen.lados, y0: margen.arriba, x1: ancho - margen.lados, y1: Math.min(alto - 16, libreAbajo ?? alto - 52) };
+}
+
+/**
+ * Un marcador que cae fuera de la zona libre (bajo la leyenda, al borde o fuera del mapa) se dibuja como flecha en
+ * el borde de esa zona, sobre la recta del centro al punto. `null` si el punto se ve sin nada encima.
+ */
+export function flechaEnZonaLibre(px: number, py: number, zona: ZonaLibre): { x: number; y: number; angulo: number } | null {
+  if (zona.x1 <= zona.x0 || zona.y1 <= zona.y0) return null;
+  if (px >= zona.x0 && px <= zona.x1 && py >= zona.y0 && py <= zona.y1) return null;
+  const cx = (zona.x0 + zona.x1) / 2;
+  const cy = (zona.y0 + zona.y1) / 2;
+  const dx = px - cx;
+  const dy = py - cy;
+  if (dx === 0 && dy === 0) return null;
+  const kx = dx === 0 ? Infinity : ((dx > 0 ? zona.x1 : zona.x0) - cx) / dx;
+  const ky = dy === 0 ? Infinity : ((dy > 0 ? zona.y1 : zona.y0) - cy) / dy;
+  const k = Math.min(kx, ky);
+  return { x: cx + dx * k, y: cy + dy * k, angulo: Math.atan2(dy, dx) };
+}
+
+/**
+ * El día con que abre un encuestador: el que tiene más formularios a más de 150 m de la manzana de su UMP (lo que
+ * Control viene a revisar); a igualdad, el más reciente. Sin ninguno lejos, el último día.
+ */
+export function diaPorDefecto(jornadas: readonly Pick<JornadaDelAplicador, "fechaIso" | "formularios">[]): string | null {
+  let mejor: { fechaIso: string; lejos: number } | null = null;
+  for (const jornada of jornadas) {
+    const lejos = jornada.formularios.filter((formulario) => formulario.lat != null && (formulario.distanciaM ?? 0) > 150).length;
+    if (!mejor || lejos > mejor.lejos || (lejos === mejor.lejos && jornada.fechaIso > mejor.fechaIso)) mejor = { fechaIso: jornada.fechaIso, lejos };
+  }
+  return mejor?.fechaIso ?? null;
+}
+
+// ---------- Cápsula al borde (mapa de la Bandeja, punto lejano) ----------
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/** El plano de ubicación: un recuadro chico en una esquina de arriba, para que el mapa siga siendo de la manzana. */
+export const PLANO_DE_UBICACION = { w: 96, h: 72 };
+export const ALTO_DE_LA_CAPSULA = 46;
+const MARGEN_DEL_MAPA = 10;
+
+/**
+ * Las franjas de arriba y abajo que el encuadre deja libres en el mapa de un punto lejano: arriba el plano (y la
+ * cápsula si el punto queda al norte), abajo la escala y el zoom (y la cápsula si queda al sur). La manzana y su
+ * rótulo se encuadran entre ellas, así que nunca quedan debajo de la cápsula ni del plano.
+ */
+export function franjasDelMapaLejano(norte: boolean): { arriba: number; abajo: number } {
+  return { arriba: MARGEN_DEL_MAPA + PLANO_DE_UBICACION.h + 14, abajo: norte ? 52 : 52 + ALTO_DE_LA_CAPSULA + 12 };
+}
+
+/**
+ * Dónde van la cápsula y el plano de un punto lejano, en píxeles de pantalla. La cápsula va pegada al borde de
+ * arriba o de abajo según el punto quede al norte o al sur, corrida hacia el lado del punto; el plano, en la esquina
+ * de arriba opuesta a la cápsula. Si no caben los dos, el plano se omite y el distrito queda en el texto.
+ */
+export function disposicionLejana({
+  ancho,
+  alto,
+  libreAbajo,
+  anchoCapsula,
+  angulo,
+}: {
+  ancho: number;
+  alto: number;
+  /** Hasta qué y no tapa nada el pie del mapa (escala y zoom). */
+  libreAbajo?: number;
+  anchoCapsula: number;
+  angulo: number;
+}): { capsula: { x: number; y: number }; plano: Rect | null; norte: boolean } {
+  const norte = Math.sin(angulo) < 0;
+  const cos = Math.cos(angulo);
+  const m = MARGEN_DEL_MAPA;
+  const xMin = m + anchoCapsula / 2;
+  const xMax = Math.max(xMin, ancho - m - anchoCapsula / 2);
+  const y = norte ? m + ALTO_DE_LA_CAPSULA / 2 : (libreAbajo ?? alto - 52) - 6 - ALTO_DE_LA_CAPSULA / 2;
+  let x = cos > 0.25 ? xMax : cos < -0.25 ? xMin : Math.min(xMax, Math.max(xMin, ancho / 2));
+  const plano = (izquierda: boolean): Rect => ({ x: izquierda ? m : ancho - m - PLANO_DE_UBICACION.w, y: m, ...PLANO_DE_UBICACION });
+  const cabe = (r: Rect, cx: number) => !norte || r.x + r.w + 8 <= cx - anchoCapsula / 2 || cx + anchoCapsula / 2 + 8 <= r.x;
+  if (ancho < PLANO_DE_UBICACION.w + 2 * m + 60) return { capsula: { x, y }, plano: null, norte };
+  let candidato = plano(x > ancho / 2);
+  if (!cabe(candidato, x) && norte) {
+    // Al norte y al centro: la cápsula se corre a la derecha y el plano va a la izquierda, si caben.
+    x = xMax;
+    candidato = plano(true);
+  }
+  return { capsula: { x, y }, plano: cabe(candidato, x) ? candidato : null, norte };
+}

@@ -1,0 +1,358 @@
+import type { UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
+import type { ContornoDistrito } from "../../../../hojasRuta/mapa/lienzo/capas";
+import type { Pieza } from "../../../../hojasRuta/mapa/lienzo/piezas";
+import type { ColoresDelRecorrido } from "../lienzo/colores";
+import { conAlfa } from "../lienzo/colores";
+import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
+import { progreso, rebote, suaveSalida } from "../lienzo/animacion";
+import { dibujarFlecha, dibujarGuia, dibujarMarcador } from "../lienzo/marcador";
+import { separarEnEspiral } from "../lienzo/separar";
+import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import type { AnimacionDeLlegadas, MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
+import { flechaEnZonaLibre, TOKEN_DE_TRAMO, zonaLibre, type Rect } from "./gpsJornadaModel";
+import type { TramoDeDistancia } from "./recorridoModel";
+
+/**
+ * Lo que GPS de la jornada y el mapa del caso en la Bandeja pintan sobre el
+ * lienzo de Monitoreo, además de los marcadores y el camino de Recorrido por
+ * GPS (`recorrido/dibujoRecorrido.ts`): la manzana de cada formulario, su
+ * rótulo sobre el borde de arriba, la línea al borde con su distancia, y para
+ * un punto lejano la cápsula al borde del mapa y el plano de ubicación.
+ */
+
+/** Verde, ámbar, rojo y gris de la distancia, leídos de los tokens (el Canvas no entiende `var()`). */
+export function leerColoresDeDistancia(): Record<TramoDeDistancia, string> {
+  const css = getComputedStyle(document.documentElement);
+  const v = (token: string) => css.getPropertyValue(token).trim();
+  return {
+    cerca: v(TOKEN_DE_TRAMO.cerca),
+    revision: v(TOKEN_DE_TRAMO.revision),
+    lejos: v(TOKEN_DE_TRAMO.lejos),
+    "sin-gps": v(TOKEN_DE_TRAMO["sin-gps"]),
+  };
+}
+
+/** Las manzanas trabajadas: rellenas con el tono de la manzana en uso y con borde. */
+export function dibujarManzanasTrabajadas(ctx: CanvasRenderingContext2D, u: UtilLienzo, colores: ColoresDelRecorrido, piezas: readonly Pieza[]) {
+  ctx.save();
+  for (const pieza of piezas) {
+    const trazo = u.trazo(pieza);
+    ctx.fillStyle = colores.manzanaEnUso;
+    ctx.fill(trazo, "evenodd");
+    ctx.strokeStyle = colores.navy;
+    ctx.lineWidth = 2 * u.px;
+    ctx.stroke(trazo);
+  }
+  ctx.restore();
+}
+
+/** "UMP 75" o "R75.1" sobre el borde de arriba de su manzana (`arriba` es la y mínima de su caja, en el mundo). */
+export function dibujarRotulosSobreElBorde(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: ReadonlyArray<{ x: number; arriba: number; texto: string }>) {
+  const { util, colores } = pincel;
+  ctx.save();
+  ctx.font = `700 11px ${colores.fuente}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  for (const rotulo of rotulos) {
+    const [x, y] = util.aPantalla(rotulo.x, rotulo.arriba);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = util.colores.fondo;
+    ctx.strokeText(rotulo.texto, x, y - 12);
+    ctx.fillStyle = colores.navy;
+    ctx.fillText(rotulo.texto, x, y - 12);
+  }
+  ctx.restore();
+}
+
+/** Pastilla con la distancia, centrada en (x, y) de pantalla. */
+export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, x: number, y: number, texto: string) {
+  ctx.save();
+  ctx.font = `700 11px ${colores.fuente}`;
+  const ancho = ctx.measureText(texto).width + 14;
+  ctx.beginPath();
+  ctx.roundRect(x - ancho / 2, y - 10, ancho, 20, 10);
+  ctx.fillStyle = colores.superficie;
+  ctx.fill();
+  ctx.strokeStyle = colores.borde;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = colores.texto;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(texto, x, y + 0.5);
+  ctx.restore();
+}
+
+/**
+ * Línea punteada del GPS al borde más cercano de su manzana (en el mundo), del
+ * color de su distancia, con la cifra en una pastilla al medio cuando la línea
+ * mide al menos 70 px: así la pastilla queda fuera de los marcadores.
+ */
+export function dibujarLineaAlBorde(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  { desde, hasta, color, texto }: { desde: readonly [number, number]; hasta: readonly [number, number]; color: string; texto: string },
+) {
+  const { util, colores } = pincel;
+  const [x0, y0] = util.aPantalla(desde[0], desde[1]);
+  const [x1, y1] = util.aPantalla(hasta[0], hasta[1]);
+  const largo = Math.hypot(x1 - x0, y1 - y0);
+  if (largo < 16) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.setLineDash([5, 4]);
+  ctx.stroke();
+  ctx.restore();
+  if (largo >= 70) dibujarPastilla(ctx, colores, (x0 + x1) / 2, (y0 + y1) / 2, texto);
+}
+
+export const ALTO_DE_CAPSULA = 46;
+
+/** Ancho de la cápsula para sus dos líneas de texto. */
+export function anchoDeCapsula(ctx: CanvasRenderingContext2D, fuente: string, linea1: string, linea2: string): number {
+  ctx.save();
+  ctx.font = `700 12.5px ${fuente}`;
+  const a = ctx.measureText(linea1).width;
+  ctx.font = `500 12px ${fuente}`;
+  const b = ctx.measureText(linea2).width;
+  ctx.restore();
+  return Math.max(a, b) + 60;
+}
+
+/**
+ * Cápsula pegada al borde del mapa del lado del punto lejano: un círculo del
+ * color de la distancia con una flecha blanca girada hacia el punto, la
+ * distancia y el distrito donde cae. La línea punteada sale del borde de la
+ * manzana (`origen`, en pantalla) y llega a la cápsula.
+ */
+export function dibujarCapsulaAlBorde(
+  ctx: CanvasRenderingContext2D,
+  colores: ColoresDelRecorrido,
+  {
+    origen,
+    centro,
+    angulo,
+    ancho,
+    color,
+    linea1,
+    linea2,
+  }: { origen: readonly [number, number]; centro: readonly [number, number]; angulo: number; ancho: number; color: string; linea1: string; linea2: string },
+) {
+  const [ox, oy] = origen;
+  const [qx, qy] = centro;
+  const alto = ALTO_DE_CAPSULA;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  ctx.lineTo(qx, qy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.setLineDash([6, 5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(ox, oy, 4, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = colores.superficie;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const bx = qx - ancho / 2;
+  const by = qy - alto / 2;
+  ctx.shadowColor = conAlfa(colores.sombra, 0.18);
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = colores.superficie;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, ancho, alto, alto / 2);
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = colores.borde;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(bx + 0.5, by + 0.5, ancho - 1, alto - 1, alto / 2);
+  ctx.stroke();
+
+  // Círculo con la flecha girada hacia el punto.
+  const fx = bx + 24;
+  ctx.beginPath();
+  ctx.arc(fx, qy, 15, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.save();
+  ctx.translate(fx, qy);
+  ctx.rotate(angulo);
+  ctx.strokeStyle = colores.tinta;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.lineTo(6, 0);
+  ctx.moveTo(1.5, -4.5);
+  ctx.lineTo(6, 0);
+  ctx.lineTo(1.5, 4.5);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = colores.texto;
+  ctx.font = `700 12.5px ${colores.fuente}`;
+  ctx.fillText(linea1, bx + 46, qy - 8);
+  ctx.fillStyle = colores.suave;
+  ctx.font = `500 12px ${colores.fuente}`;
+  ctx.fillText(linea2, bx + 46, qy + 9);
+  ctx.restore();
+}
+
+/**
+ * Plano de ubicación arriba a la derecha: los distritos de Lima, el cuadrado
+ * de la manzana, el punto y la línea entre ellos, a la escala que haga falta
+ * para que entren los dos.
+ */
+export function dibujarPlanoDeUbicacion(
+  ctx: CanvasRenderingContext2D,
+  colores: ColoresDelRecorrido,
+  {
+    rect,
+    contornos,
+    manzana,
+    punto,
+    color,
+  }: { rect: Rect; contornos: readonly ContornoDistrito[]; manzana: readonly [number, number]; punto: readonly [number, number]; color: string },
+) {
+  const caja = [Math.min(manzana[0], punto[0]), Math.min(manzana[1], punto[1]), Math.max(manzana[0], punto[0]), Math.max(manzana[1], punto[1])];
+  const margen = Math.max(caja[2] - caja[0], caja[3] - caja[1]) * 0.25 + 500;
+  const s = Math.min((rect.w - 16) / (caja[2] - caja[0] + 2 * margen), (rect.h - 16) / (caja[3] - caja[1] + 2 * margen));
+  const cx = (caja[0] + caja[2]) / 2;
+  const cy = (caja[1] + caja[3]) / 2;
+  const ux = (x: number) => rect.x + rect.w / 2 + (x - cx) * s;
+  const uy = (y: number) => rect.y + rect.h / 2 + (y - cy) * s;
+  const visible = [cx - rect.w / 2 / s, cy - rect.h / 2 / s, cx + rect.w / 2 / s, cy + rect.h / 2 / s];
+
+  ctx.save();
+  ctx.shadowColor = conAlfa(colores.sombra, 0.16);
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = colores.superficie;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = colores.borde;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.clip();
+  ctx.strokeStyle = colores.suave;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1;
+  for (const contorno of contornos) {
+    const c = contorno.caja;
+    if (c[2] < visible[0] || c[0] > visible[2] || c[3] < visible[1] || c[1] > visible[3]) continue;
+    ctx.beginPath();
+    for (const anillo of contorno.anillos) {
+      for (let i = 0; i + 1 < anillo.length; i += 2) {
+        if (i === 0) ctx.moveTo(ux(anillo[i]), uy(anillo[i + 1]));
+        else ctx.lineTo(ux(anillo[i]), uy(anillo[i + 1]));
+      }
+      ctx.closePath();
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.moveTo(ux(manzana[0]), uy(manzana[1]));
+  ctx.lineTo(ux(punto[0]), uy(punto[1]));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = colores.navy;
+  ctx.fillRect(ux(manzana[0]) - 4, uy(manzana[1]) - 4, 8, 8);
+  ctx.beginPath();
+  ctx.arc(ux(punto[0]), uy(punto[1]), 5, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = colores.tinta;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.font = `600 10.5px ${colores.fuente}`;
+  ctx.fillStyle = colores.suave;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("Ubicación", rect.x + 8, rect.y + rect.h - 8);
+  ctx.restore();
+}
+
+/**
+ * Los marcadores de la jornada, como los de Recorrido por GPS (rebote, onda y
+ * una sola tarjeta emergente), con una diferencia: lo que cae bajo la leyenda,
+ * la escala o el zoom no se dibuja tapado; se vuelve flecha en el borde de la
+ * zona libre y su clic lleva la cámara a él.
+ */
+export function dibujarMarcadoresDeLaJornada(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  marcadores: readonly MarcadorDeCaso[],
+  elegido: string | null,
+  animacion: AnimacionDeLlegadas,
+) {
+  const { util, colores, sobre, registrar, ahora } = pincel;
+  const { w, h } = util.tamano;
+  const zona = zonaLibre(w, h, util.libreAbajo);
+  const puntos = separarEnEspiral(marcadores.map((marcador) => {
+    const [px, py] = util.aPantalla(marcador.x, marcador.y);
+    return { marcador, px, py };
+  }));
+  for (const p of puntos) {
+    if (flechaEnZonaLibre(p.sx, p.sy, zona) || (p.sx === p.px && p.sy === p.py)) continue;
+    dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
+  }
+  const ultima = animacion.registro.ultima();
+  let tarjeta: { x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
+  for (const p of puntos) {
+    const clave = `c:${p.marcador.id}`;
+    const fuera = flechaEnZonaLibre(p.sx, p.sy, zona);
+    const x = fuera ? fuera.x : p.sx;
+    const y = fuera ? fuera.y : p.sy;
+    const t0 = animacion.registro.t0(p.marcador.id);
+    const aparece = progreso(t0, ahora, 260, 460);
+    if (aparece <= 0) continue;
+    const onda = progreso(t0, ahora, 260, 900);
+    if (onda > 0 && onda < 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 12 + 30 * suaveSalida(onda), 0, Math.PI * 2);
+      ctx.strokeStyle = p.marcador.color;
+      ctx.globalAlpha = 0.55 * (1 - onda);
+      ctx.lineWidth = 3 * (1 - onda) + 0.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (fuera) dibujarFlecha(ctx, x, y, fuera.angulo, colores.suave);
+    dibujarMarcador(ctx, x, y, p.marcador.numero, p.marcador.color, colores, {
+      r: 11 * rebote(aparece),
+      forma: p.marcador.forma,
+      activo: aparece >= 1 && elegido === p.marcador.id,
+      sobre: sobre === clave,
+      tenue: Boolean(fuera),
+      fuente: colores.fuente,
+    });
+    if (t0 != null && !fuera && p.marcador.id === ultima) {
+      const datos = animacion.tarjeta(p.marcador.id);
+      if (datos) tarjeta = { x, y, datos, t0 };
+    }
+    registrar({ clave, x, y, r: 16, rotulo: fuera ? `${p.marcador.numero}. Fuera de la vista: clic para ir` : p.marcador.rotulo, accion: fuera ? p.marcador.ir : p.marcador.elegir });
+  }
+  if (tarjeta) dibujarTarjetaEmergente(ctx, tarjeta.x, tarjeta.y, tarjeta.datos, estadoDeTarjeta(ahora - tarjeta.t0 - 300), colores, w);
+  if (animacion.registro.animando(ahora)) pincel.seguirAnimando();
+}
