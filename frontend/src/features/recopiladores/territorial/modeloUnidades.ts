@@ -151,3 +151,13 @@ export function rangoDeLaUmp(u: Pick<UnidadTerritorial, "rango_inicio" | "rango_
   if (u.viviendas !== null) partes.push(`${u.viviendas.toLocaleString("es-PE")} viv.`);
   return partes.join(", ");
 }
+
+/**
+ * La cuenta de la cabecera de un distrito: con un filtro activo ("Por revisar", "Sin encuestador", búsqueda) las que
+ * se ven son parte del distrito y la cifra lo dice ("6 de 25 titulares"); sin filtro, "25 titulares".
+ */
+export function rotuloDeTitulares(mostradas: number, total: number | undefined): string {
+  const de = total !== undefined && total > mostradas ? ` de ${total.toLocaleString("es-PE")}` : "";
+  const plural = (de ? (total ?? mostradas) : mostradas) === 1 ? "titular" : "titulares";
+  return `${mostradas.toLocaleString("es-PE")}${de} ${plural}`;
+}

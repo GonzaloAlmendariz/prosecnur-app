@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarUnidadesTerritoriales, type UnidadTerritorial } from "../../../api/materialTerritorial";
-import { agruparUnidades, coincide, contarVistas, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, rangoDeLaUmp, unidadDelFoco } from "./modeloUnidades";
+import { agruparUnidades, coincide, contarVistas, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, rangoDeLaUmp, rotuloDeTitulares, unidadDelFoco } from "./modeloUnidades";
 import type { EstadoUnidad } from "./revisionUnidades";
 
 function u(parcial: Partial<UnidadTerritorial> & Pick<UnidadTerritorial, "unit_id" | "role">): UnidadTerritorial {
@@ -140,5 +140,15 @@ describe("la columna Observación (D15, C5)", () => {
     expect(hayObservaciones(new Map([["A1", ok], ["B1", ok]]))).toBe(false);
     expect(hayObservaciones(new Map())).toBe(false);
     expect(hayObservaciones(new Map([["A1", ok], ["RA1", corta]]))).toBe(true);
+  });
+});
+
+describe("rotuloDeTitulares", () => {
+  it("con filtro declara la base del distrito; sin filtro, sólo el total", () => {
+    expect(rotuloDeTitulares(6, 25)).toBe("6 de 25 titulares");
+    expect(rotuloDeTitulares(25, 25)).toBe("25 titulares");
+    expect(rotuloDeTitulares(1, 1)).toBe("1 titular");
+    expect(rotuloDeTitulares(1, 25)).toBe("1 de 25 titulares");
+    expect(rotuloDeTitulares(3, undefined)).toBe("3 titulares");
   });
 });

@@ -24,7 +24,7 @@ import { ROTULO_DE_FASE } from "../campanas/modeloRegistro";
 import { AlertTriangle, FileText, MapPinned, Search } from "../../../vendor/lucide-react";
 import { DialogoHojaUmp } from "./DialogoHojaUmp";
 import { InspectorUmp } from "./InspectorUmp";
-import { agruparUnidades, contarVistas, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, unidadDelFoco, type VistaDeUnidades } from "./modeloUnidades";
+import { agruparUnidades, contarVistas, rotuloDeTitulares, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, unidadDelFoco, type VistaDeUnidades } from "./modeloUnidades";
 import { revisarUnidades, type EstadoUnidad } from "./revisionUnidades";
 import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
@@ -126,6 +126,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
   const enfocada = unidadDelFoco(units, foco);
   const navigate = useNavigate();
   const conObservacion = useMemo(() => hayObservaciones(revision.porUnidad), [revision]);
+  const titularesPorDistrito = useMemo(() => new Map(revision.distritos.map((d) => [d.clave, d.titulares])), [revision]);
   const [anchoLista, medirLista] = useAnchoDe();
   const compactas = anchoLista !== null && anchoLista < ANCHO_COLUMNAS_COMPLETAS;
   const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas), [hrefDeHoja, conObservacion, compactas]);
@@ -207,7 +208,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
       {mostrados.length ? (
         mostrados.map((g) => (
           <section key={g.clave} className="rec-terr-distrito" aria-label={`Distrito ${g.distrito ? nombreDistrito(g.distrito) : g.clave}`}>
-            {!filtroDistrito ? <h3>{g.distrito ? nombreDistrito(g.distrito) : g.clave}<small>{g.titulares.length.toLocaleString("es-PE")} {g.titulares.length === 1 ? "titular" : "titulares"}</small></h3> : null}
+            {!filtroDistrito ? <h3>{g.distrito ? nombreDistrito(g.distrito) : g.clave}<small>{rotuloDeTitulares(g.titulares.length, titularesPorDistrito.get(g.clave))}</small></h3> : null}
             <PulsoTable
               columnas={columnas}
               filas={[...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => ({ u, estado: revision.porUnidad.get(u.unit_id), encuestador: encuestadorDe.get(u.unit_id) ?? null }))}
