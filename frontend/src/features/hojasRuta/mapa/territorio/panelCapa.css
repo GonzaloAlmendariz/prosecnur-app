@@ -72,3 +72,20 @@
   .hr-pcapa-fila { transition: background-color 120ms ease; }
 }
 .hr-atlas-tarjeta { padding-bottom: 14px; border-bottom: 1px solid var(--pulso-border); }
+
+/* Entradas (loop de pulido, L2): al cambiar de capa el panel se monta de nuevo y entra con un fundido y un
+   desplazamiento corto; las filas llegan escalonadas en cuatro pasos de 30 ms (tope del contrato L37) y las barras
+   crecen desde su origen. Sólo transform y opacity; sin movimiento con prefers-reduced-motion. */
+@keyframes hr-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hr-crece-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hr-crece-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hr-pcapa { animation: hr-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .hr-pcapa-filas > li { animation: hr-entra 260ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 90ms; }
+  .hr-pcapa-filas > li:nth-child(1) { animation-delay: 0ms; }
+  .hr-pcapa-filas > li:nth-child(2) { animation-delay: 30ms; }
+  .hr-pcapa-filas > li:nth-child(3) { animation-delay: 60ms; }
+  .hr-pcapa-pista > i,
+  .hr-pcapa-barra > i,
+  .hr-vias-red > i { transform-origin: left center; animation: hr-crece-x 520ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 60ms; }
+}

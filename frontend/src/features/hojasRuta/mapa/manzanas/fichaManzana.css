@@ -42,3 +42,13 @@
   .hr-ficha-barra { transition: background-color 120ms ease; }
 }
 .hr-ficha-mediana[data-lado="izquierda"] > em { right: auto; left: 0; }
+
+/* Entradas (loop de pulido, L2): el mapa propio aparece con un fundido y una escala mínima; las barras de la zona
+   crecen desde el eje; la cifra de esta manzana llega cuando su barra ya creció. */
+@keyframes hr-ficha-mapa-entra { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes hr-ficha-esta-entra { from { opacity: 0; transform: translate(-50%, 2px); } to { opacity: 1; transform: translate(-50%, -4px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hr-ficha-mapa { animation: hr-ficha-mapa-entra 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .hr-ficha-barra { transform-origin: bottom center; animation: hr-crece-y 520ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 60ms; }
+  .hr-ficha-esta { animation: hr-ficha-esta-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 90ms; }
+}
