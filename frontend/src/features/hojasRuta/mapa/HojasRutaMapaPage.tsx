@@ -88,6 +88,7 @@ import { PanelDistritoCapa } from "./territorio/PanelDistritoCapa";
 import { useTinteZona } from "./territorio/useTinteZona";
 import { capaDelLienzo } from "./territorio/capaDentro";
 import { leyendaDistrito } from "./territorio/leyendaDistrito";
+import { rotuloManzana, rotuloZona } from "./territorio/resumenDistrito";
 import { dibujarFondoDistrito, dibujarMundoDistrito, dibujarPantallaDistrito, franjasDistrito } from "./territorio/dibujoVistaDistrito";
 import { alcanceEstudio, seccionLista } from "./ajustes/barraDiseno";
 import { useSeleccionDireccion } from "./seleccion/useSeleccionDireccion";
@@ -773,7 +774,7 @@ export default function HojasRutaMapaPage() {
       const n = reemplazosDe(b.id_manzana, bloquesReemplazos).length;
       return (
         <>
-          <b>UMP {b.hoja_num ?? "–"}, Zona {b.zona}, Mz {String(b.id_manzana).slice(-4)}</b>
+          <b>UMP {b.hoja_num ?? "–"}, zona {rotuloZona(String(b.zona))}, manzana {rotuloManzana(String(b.id_manzana), String(b.zona))}</b>
           <span>{fmt(b.viviendas)} viviendas, {n === 1 ? "1 reemplazo" : `${n} reemplazos`}</span>
           <span>Clic para enfocarla</span>
         </>
@@ -785,7 +786,7 @@ export default function HojasRutaMapaPage() {
       const distrito = (estado?.territories ?? []).find((t) => t.ubigeo === m.ubigeo)?.distrito;
       return (
         <>
-          <b>Zona {m.zona}, Mz {m.id.slice(-4)}</b>
+          <b>Zona {rotuloZona(m.zona)}, manzana {rotuloManzana(m.id, m.zona)}</b>
           <span>{distrito ? `${nombreDistrito(distrito)}, ` : ""}{fmt(m.viviendas)} viviendas</span>
           <span>Clic para ver su ficha</span>
         </>
@@ -795,7 +796,7 @@ export default function HojasRutaMapaPage() {
       const nse = manzanaAdentro.nse >= 1 && manzanaAdentro.nse <= 5 ? `NSE ${NOMBRE_NSE[manzanaAdentro.nse].toLowerCase()}` : "NSE sin dato";
       return (
         <>
-          <b>Zona {manzanaAdentro.zona}, Mz {manzanaAdentro.id.slice(-4)}</b>
+          <b>Zona {rotuloZona(manzanaAdentro.zona)}, manzana {rotuloManzana(manzanaAdentro.id, manzanaAdentro.zona)}</b>
           <span>{fmt(manzanaAdentro.viviendas)} viviendas, {nse}</span>
         </>
       );

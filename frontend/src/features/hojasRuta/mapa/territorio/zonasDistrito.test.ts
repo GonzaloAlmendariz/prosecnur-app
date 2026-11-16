@@ -31,3 +31,13 @@ describe("zonas censales en el mapa del distrito", () => {
     expect(p.get("00100")).toEqual([125, 25]);
   });
 });
+
+describe("del mapa al panel (L11)", () => {
+  it("la manzana bajo el cursor dice su zona por su código INEI", async () => {
+    const { zonaDeManzana } = await import("./FilaFoco");
+    expect(zonaDeManzana("04010900300025A")).toBe("00300");
+    expect(zonaDeManzana("070101045000490")).toBe("04500");
+    expect(zonaDeManzana(null)).toBeNull();
+    expect(zonaDeManzana("x")).toBeNull();
+  });
+});

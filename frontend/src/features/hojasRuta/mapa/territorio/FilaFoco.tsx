@@ -7,8 +7,11 @@ import { mismoFoco, type FocoDistrito } from "./focoDistrito";
  * el clic la encuadra y un segundo clic suelta el encuadre (como las vías de la capa Calles).
  */
 export function FilaFoco({ foco, titulo, columnas, children }: { foco: FocoDistrito; titulo: string; columnas: string; children: ReactNode }) {
-  const { resaltadoDistrito, encuadreDistrito, setResaltadoDistrito, setEncuadreDistrito } = useLienzoHojasRuta();
+  const { resaltadoDistrito, encuadreDistrito, setResaltadoDistrito, setEncuadreDistrito, manzanaBajoCursor } = useLienzoHojasRuta();
   const encuadrada = mismoFoco(encuadreDistrito, foco);
+  // Loop de pulido L11: el vínculo también va del mapa al panel. La manzana bajo el cursor ilumina la fila de su zona
+  // (el código INEI de la manzana es ubigeo de 6 dígitos y zona de 5), sin mover el scroll del panel.
+  const bajoCursor = foco.tipo === "zona" && zonaDeManzana(manzanaBajoCursor) === foco.codigo;
   return (
     <li>
       <button
@@ -16,7 +19,7 @@ export function FilaFoco({ foco, titulo, columnas, children }: { foco: FocoDistr
         className="hr-pcapa-fila"
         style={{ "--hr-pcapa-columnas": columnas } as CSSProperties}
         aria-pressed={encuadrada}
-        data-resaltada={mismoFoco(resaltadoDistrito, foco) || undefined}
+        data-resaltada={mismoFoco(resaltadoDistrito, foco) || bajoCursor || undefined}
         title={titulo}
         onMouseEnter={() => setResaltadoDistrito(foco)}
         onMouseLeave={() => setResaltadoDistrito(null)}
@@ -28,6 +31,11 @@ export function FilaFoco({ foco, titulo, columnas, children }: { foco: FocoDistr
       </button>
     </li>
   );
+}
+
+/** La zona censal de una manzana por su código INEI ("04010900300025A" → "00300"); null si no lo parece. */
+export function zonaDeManzana(id: string | null): string | null {
+  return id && /^\d{11}/.test(id) ? id.slice(6, 11) : null;
 }
 
 /** Barra de una cantidad contra el máximo de su lista. */
