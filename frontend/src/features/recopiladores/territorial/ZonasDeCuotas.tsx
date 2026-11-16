@@ -8,7 +8,7 @@
 // - C3: un envío sin zonas tiene su propio vacío (el de la tabla).
 // - C4: el scroll es del panel de la sección; la tabla no fija alto propio.
 
-import { apiMaterialTerritorialPapel, type UnidadesTerritoriales, type ZonaDeCuotas } from "../../../api/materialTerritorial";
+import { apiMaterialTerritorialPapel, type AsignacionTerritorial, type UnidadesTerritoriales, type ZonaDeCuotas } from "../../../api/materialTerritorial";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -29,7 +29,13 @@ export function cuotaPorSexo(zona: Pick<ZonaDeCuotas, "cuotas">): string {
   return [...suma].map(([sexo, n]) => `${sexo} ${n.toLocaleString("es-PE")}`).join(", ");
 }
 
-type Props = { campaignId: string; unidades: UnidadesTerritoriales };
+type Props = {
+  campaignId: string;
+  unidades: UnidadesTerritoriales;
+  foco?: string | null;
+  onFoco?: (clave: string) => void;
+  asignacion?: AsignacionTerritorial | null;
+};
 
 export function ZonasDeCuotas(props: Props) {
   // ADR 0147: con dimensiones declaradas, la cuota por celda del catálogo y las fichas; si no, la vista de siempre.

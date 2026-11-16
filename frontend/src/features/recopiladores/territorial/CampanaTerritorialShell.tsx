@@ -113,7 +113,13 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <LoadingBlock label="Leyendo la muestra enviada…" />
       ) : null}
       {!cargando && seccion === "unidades" && unidades?.kind === "cuotas" ? (
-        <ZonasDeCuotas campaignId={campana.id} unidades={unidades} />
+        <ZonasDeCuotas
+          campaignId={campana.id}
+          unidades={unidades}
+          foco={direccion?.foco ?? null}
+          onFoco={(foco) => navigate(hrefDe("unidades", "lista", { foco }), { replace: true })}
+          asignacion={asignacion}
+        />
       ) : null}
       {!cargando && seccion === "unidades" && unidades?.kind !== "cuotas" ? (
         <UnidadesTerritoriales

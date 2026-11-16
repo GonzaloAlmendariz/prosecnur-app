@@ -8,7 +8,7 @@
 // - C3: la tabla del kit tiene su vacío propio; las fichas sólo se dibujan si el envío las trae.
 // - C4: el scroll es del panel de la sección; ninguna tabla fija alto propio.
 
-import type { FichaDeCuotas, UnidadesTerritoriales, ZonaDeCuotas } from "../../../api/materialTerritorial";
+import type { AsignacionTerritorial, FichaDeCuotas, UnidadesTerritoriales, ZonaDeCuotas } from "../../../api/materialTerritorial";
 import { apiMaterialTerritorialPapel } from "../../../api/materialTerritorial";
 import { Alert } from "../../../components/Alert";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -36,6 +36,7 @@ import {
   tituloDeUnidades,
 } from "./modeloCuotas";
 import { AvisoDesactualizada } from "./UnidadesTerritoriales";
+import { CuotaPorUnidad } from "./CuotaPorUnidad";
 import "./cuotasDeclaradas.css";
 
 /** Los avisos del lector canónico del envío, tal como los escribe el motor (con su causa). */
@@ -85,9 +86,16 @@ function TablaDeFichas({ fichas, unidades }: { fichas: readonly FichaDeCuotas[];
   );
 }
 
-type Props = { campaignId: string; unidades: UnidadesTerritoriales };
+type Props = {
+  campaignId: string;
+  unidades: UnidadesTerritoriales;
+  /** La unidad enfocada en la dirección; sin `onFoco`, la vista es la tabla de siempre. */
+  foco?: string | null;
+  onFoco?: (clave: string) => void;
+  asignacion?: AsignacionTerritorial | null;
+};
 
-export function UnidadesDeCuota({ campaignId, unidades }: Props) {
+export function UnidadesDeCuota({ campaignId, unidades, foco = null, onFoco, asignacion = null }: Props) {
   const todas = useGeneracion({ titulo: "Hojas de conteo de todas las unidades", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
   const generandoTodas = todas.estado.fase === "en_curso";
   const filas = unidades.unidades_cuota;
@@ -158,18 +166,24 @@ export function UnidadesDeCuota({ campaignId, unidades }: Props) {
       {catalogo ? <p className="rec-terr-cuota-catalogo">{catalogo}</p> : null}
       <AvisosDelEnvio avisos={unidades.avisos} />
       <ContenedorEntregable estado={todas.estado} forma="bloque" onCerrar={todas.cerrar} />
-      <div data-qa-geometry-group="material-campo/territorial/cuotas" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
-        <PulsoTable
-          columnas={columnas}
-          filas={[...filas]}
-          idDeFila={(u) => `${u.tipo_unidad}-${u.id_zona}`}
-          ariaLabel={tituloDeUnidades(filas)}
-          densidad="compacta"
-          altoMaximo={100000}
-          vacio={<EstadoVacio icono={<MapPinned size={18} />} titulo="El envío no trae unidades de cuota" descripcion="Vuelve a enviarlo desde Hojas de ruta con los distritos y el N fijados." />}
-        />
-      </div>
-      {unidades.fichas.length ? <TablaDeFichas fichas={unidades.fichas} unidades={unidades} /> : null}
+      {onFoco && filas.length ? (
+        <CuotaPorUnidad campaignId={campaignId} unidades={unidades} foco={foco} onFoco={onFoco} asignacion={asignacion} />
+      ) : (
+        <>
+          <div data-qa-geometry-group="material-campo/territorial/cuotas" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
+            <PulsoTable
+              columnas={columnas}
+              filas={[...filas]}
+              idDeFila={(u) => `${u.tipo_unidad}-${u.id_zona}`}
+              ariaLabel={tituloDeUnidades(filas)}
+              densidad="compacta"
+              altoMaximo={100000}
+              vacio={<EstadoVacio icono={<MapPinned size={18} />} titulo="El envío no trae unidades de cuota" descripcion="Vuelve a enviarlo desde Hojas de ruta con los distritos y el N fijados." />}
+            />
+          </div>
+          {unidades.fichas.length ? <TablaDeFichas fichas={unidades.fichas} unidades={unidades} /> : null}
+        </>
+      )}
     </div>
   );
 }

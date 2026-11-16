@@ -91,6 +91,9 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/recopiladores/PlanSection.tsx": 1,
   "features/recopiladores/correos/contactos/CruceDeVariables.tsx": 1,
   "features/recopiladores/correos/contactos/ListaDeContactos.tsx": 1,
+  // 2026-11-16: matriz de cuota (filas por la primera dimensión, columnas agrupadas por las otras): PulsoTable no
+  // tiene cabecera en dos niveles y en una línea las celdas de 3 dimensiones salían cortadas por la izquierda.
+  "features/recopiladores/territorial/CuotaPorUnidad.tsx": 1,
   "features/xlsformEditor/choiceFilters/MatrizCascada.tsx": 1,
   "features/xlsformEditor/choiceFilters/MatrizPorOpcion.tsx": 1,
   "features/xlsformEditor/listas/OpcionesChips.tsx": 1,
