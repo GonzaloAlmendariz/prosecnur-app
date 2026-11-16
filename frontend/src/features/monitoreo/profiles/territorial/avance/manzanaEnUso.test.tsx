@@ -152,6 +152,10 @@ describe("manzana en uso por UMP (Z24, ADR 0149)", () => {
     expect(accionesDeUmp(u143).map((a) => a.clave)).toEqual(["decidir", "sustituir", "mantener"]);
     expect(accionesDeUmp({ ...u35, origen: "sin_titular" })).toEqual([]);
     expect(accionesDeUmp(u35).map((a) => a.rotulo)).toEqual(["Sustituir por el reemplazo"]);
+    // Una UMP completa no ofrece pasar al reemplazo; sí lo hace mientras está pendiente.
+    expect(accionesDeUmp(u35, { umpCompleta: true }).map((a) => a.rotulo)).toEqual([]);
+    expect(accionesDeUmp(u35, { umpCompleta: false }).map((a) => a.rotulo)).toEqual(["Sustituir por el reemplazo"]);
+    expect(accionesDeUmp(u7, { umpCompleta: true }).map((a) => a.rotulo)).toEqual(["Declarar la sustitución"]);
     const declarado = { ...u7, declarado: true, declaradoFuente: "monitoreo", origen: "declarado" as const };
     expect(accionesDeUmp(declarado).map((a) => a.rotulo)).toEqual(["Deshacer la sustitución"]);
     expect(rotuloDeOrigen(declarado)).toBe("Declarado por coordinación");

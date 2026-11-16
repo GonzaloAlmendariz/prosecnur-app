@@ -133,7 +133,7 @@ export function construirUmps(
           otroEncuestador: avisoDeOtroEncuestador(fila.uso) ? "Reemplazo con otro encuestador" : "",
           consulta: textoDeConsulta(fila.uso),
           decision: textoDeDecision(fila.uso),
-          acciones: accionesDeUmp(fila.uso),
+          acciones: accionesDeUmp(fila.uso, { umpCompleta: fila.estado !== "pendiente" }),
           porDecidir: fila.uso.consulta?.estado === "pendiente",
           avisos: fila.uso.avisos.map((aviso) => aviso.message),
         }

@@ -105,8 +105,12 @@ export type AccionDeManzana =
   | { clave: "decidir"; rotulo: string }
   | { clave: "deshacer-decision"; rotulo: string };
 
-/** Lo que coordinación puede hacer desde la fila de la UMP, en el orden en que se muestra. */
-export function accionesDeUmp(uso: TerritorialManzanaEnUsoDeUmp): AccionDeManzana[] {
+/**
+ * Lo que coordinación puede hacer desde la fila de la UMP, en el orden en que se muestra.
+ * Una UMP que ya cumplió su cuota (completa, también con subsanación) no ofrece pasar al
+ * reemplazo: no hay nada que levantar ahí (Gonzalo, 2026-11-16).
+ */
+export function accionesDeUmp(uso: TerritorialManzanaEnUsoDeUmp, { umpCompleta = false }: { umpCompleta?: boolean } = {}): AccionDeManzana[] {
   const acciones: AccionDeManzana[] = [];
   // Un reemplazo sin titular identificada no tiene UMP que declarar: el motor rechazaría el pedido.
   if (uso.origen === "sin_titular" || uso.umpId.startsWith("sin_titular:")) return acciones;
@@ -115,7 +119,7 @@ export function accionesDeUmp(uso: TerritorialManzanaEnUsoDeUmp): AccionDeManzan
   }
   if (uso.declarado !== null && uso.declaradoFuente !== "registro") {
     acciones.push({ clave: "deshacer-declaracion", rotulo: uso.declarado ? "Deshacer la sustitución" : "Deshacer la declaración" });
-  } else if (uso.reemplazoIdManzana && uso.declarado === null) {
+  } else if (uso.reemplazoIdManzana && uso.declarado === null && !(umpCompleta && uso.enUsoTipo === "titular")) {
     acciones.push({
       clave: "sustituir",
       rotulo: uso.enUsoTipo === "reemplazo" ? "Declarar la sustitución" : "Sustituir por el reemplazo",
