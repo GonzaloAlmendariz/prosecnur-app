@@ -135,3 +135,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .rec-terr-hojas-reparto li > i > i { animation: rec-terr-hojas-crece 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
+
+/* Códigos de resultado: a la izquierda lo que se guarda junto (códigos y criterio), a la derecha las columnas que
+   se guardan al elegir, cada tanda en su bloque. En angosto, una sola columna. */
+.rec-terr-codigos-cuerpo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.rec-terr-codigos-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rec-terr-bloque-columnas { padding: 12px 14px; border-radius: 12px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+@media (max-width: 1100px) {
+  .rec-terr-codigos-cuerpo { grid-template-columns: minmax(0, 1fr); }
+}

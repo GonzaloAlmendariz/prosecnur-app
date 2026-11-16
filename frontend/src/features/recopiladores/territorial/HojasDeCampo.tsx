@@ -131,6 +131,8 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
         El código con el que campo anota cada visita en la hoja de ruteo. Qué significa cada número es igual en todos los estudios (el 8
         es la efectiva); los rótulos se ajustan al papel del estudio.{delPlanner ? " Vienen de lo que el estudio declaró en el Planner; al guardar quedan en Material, que es su dueño." : ""}
       </p>
+      <div className="rec-terr-codigos-cuerpo">
+      <div className="rec-terr-codigos-col">
       <ul className="rec-terr-codigos" aria-label="Códigos de resultado del estudio">
         {filas.map((c) => (
           <li key={c.codigo} className={c.grupo === "efectiva" ? "es-efectiva" : undefined}>
@@ -167,8 +169,23 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
           consolidados. Vacío, no sale.
         </small>
       </div>
+      <div className="rec-terr-fila rec-terr-guardar">
+        <PulsoButton
+          variant="primary"
+          size="sm"
+          disabled={!sucio || vacio || guardando}
+          onClick={() => void guardar({ rotulos: Object.fromEntries(Object.entries(cambiados).filter(([, v]) => v.trim())), con_99: con99, columna_criterio: criterio.trim() })}
+        >
+          {guardando ? "Guardando…" : "Guardar códigos"}
+        </PulsoButton>
+        {vacio ? <span className="rec-terr-nota">Cada código editable necesita un rótulo.</span> : null}
+        {error ? <span className="rec-terr-error" role="alert">{error}</span> : null}
+      </div>
+      </div>
+      {formatos.extras_ruteo_disponibles.length || formatos.extras_disponibles.length ? (
+      <div className="rec-terr-codigos-col rec-terr-codigos-columnas">
       {formatos.extras_ruteo_disponibles.length ? (
-        <div className="rec-terr-campo rec-terr-criterio">
+        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
           <span aria-hidden>Columnas de la hoja de ruteo</span>
           {formatos.extras_ruteo_disponibles.map((x) => (
             <PulsoSwitch
@@ -182,11 +199,11 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
               })}
             />
           ))}
-          <small className="rec-terr-nota">Mz. y N.º de encuesta las usa la hoja de seguimiento de ACNUR. Se guardan al elegir.</small>
+          <small className="rec-terr-nota">Mz. y N.º de encuesta las usa la hoja de seguimiento de campo. Se guardan al elegir.</small>
         </div>
       ) : null}
       {formatos.extras_disponibles.length ? (
-        <div className="rec-terr-campo rec-terr-criterio">
+        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
           <span aria-hidden>Columnas del registro de consolidados</span>
           {formatos.extras_disponibles.map((x) => (
             <PulsoSwitch
@@ -203,17 +220,8 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
           <small className="rec-terr-nota">Las que usa el estudio, además de las fijas. Se guardan al elegir.</small>
         </div>
       ) : null}
-      <div className="rec-terr-fila rec-terr-guardar">
-        <PulsoButton
-          variant="primary"
-          size="sm"
-          disabled={!sucio || vacio || guardando}
-          onClick={() => void guardar({ rotulos: Object.fromEntries(Object.entries(cambiados).filter(([, v]) => v.trim())), con_99: con99, columna_criterio: criterio.trim() })}
-        >
-          {guardando ? "Guardando…" : "Guardar códigos"}
-        </PulsoButton>
-        {vacio ? <span className="rec-terr-nota">Cada código editable necesita un rótulo.</span> : null}
-        {error ? <span className="rec-terr-error" role="alert">{error}</span> : null}
+      </div>
+      ) : null}
       </div>
     </article>
   );
