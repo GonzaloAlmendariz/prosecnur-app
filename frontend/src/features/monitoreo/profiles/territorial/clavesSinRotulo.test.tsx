@@ -15,8 +15,7 @@ import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../
 import { describe, expect, it } from "vitest";
 import { FaltantePorUmp } from "./avance/FaltantePorUmp";
 import { ResumenTerritorial } from "./avance/Resumen";
-import { MapaTab } from "./avance/MapaTab";
-import { UmpsTab } from "./avance/UmpsTab";
+import { RecorridoPorGpsTab } from "./recorrido/RecorridoPorGpsTab";
 import { AnulacionesTab } from "./control/AnulacionesTab";
 import { BandejaTab } from "./control/BandejaTab";
 import { ConciliacionTab } from "./control/ConciliacionTab";
@@ -169,12 +168,12 @@ const PESTANAS: Array<[string, () => string]> = [
     <ResumenTerritorial reports={{ ...CORTE_DE_RESUMEN, response_audit: [] }} />,
     `${RUTA}&pestana=resumen`,
   )],
-  ["Avance › UMP", () => pintar(<UmpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=umps`)],
-  ["Avance › UMP con la ficha y la historia de la 143", () => pintar(<UmpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=umps&panel=ump&foco=143`)],
+  ["Avance › Recorrido por GPS, tabla de UMP", () => pintar(<RecorridoPorGpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=recorrido&panel=tabla`)],
+  ["Avance › Recorrido por GPS con la ficha y la historia de la 143", () => pintar(<RecorridoPorGpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=recorrido&foco=143`)],
   // Sin cartografía (no hay API en el test) el mapa pinta su barra, su vacío y
   // el lateral: el texto de esas tres piezas es el que se revisa.
-  ["Avance › Mapa", () => pintar(<MapaTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=mapa`)],
-  ["Avance › Mapa con la ficha de la 143", () => pintar(<MapaTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=mapa&panel=ump&foco=143`)],
+  ["Avance › Recorrido por GPS, todo el campo", () => pintar(<RecorridoPorGpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=recorrido`)],
+  ["Avance › Recorrido por GPS, distrito", () => pintar(<RecorridoPorGpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=recorrido&foco=distrito:150135`)],
   ["Control › Señales", () => pintar(<SenalesTab reports={AUDITORIA} />, "/monitoreo?modo=territorial&seccion=control&pestana=senales")],
   ["Control › Bandeja", () => pintar(<BandejaTab consultas={CONSULTAS} phase="field" />, "/monitoreo?modo=territorial&seccion=control&pestana=bandeja")],
   ["Control › Bandeja filtrada por GPS lejos", () => pintar(<BandejaTab consultas={CONSULTAS} phase="field" />, "/monitoreo?modo=territorial&seccion=control&pestana=bandeja&foco=gps-lejos")],
@@ -213,7 +212,7 @@ const PESTANAS: Array<[string, () => string]> = [
   )],
   ["Insumos › Padrón", () => pintar(<PadronTab reports={CONSULTAS} state={ESTADO_INSUMOS} onReemplazar={() => undefined} />, "/monitoreo?modo=territorial&seccion=insumos&pestana=padron")],
   ["Insumos › Historial", () => pintar(<HistorialTab reports={CORRECCIONES} state={ESTADO_INSUMOS} fuenteActiva="kobo-campo" />, "/monitoreo?modo=territorial&seccion=insumos&pestana=historial")],
-  ["Avance › UMP sin ocurrencias ni casos", () => pintar(<UmpsTab avance={CORTE_DE_CUOTAS} validacion={null} />, `${RUTA}&pestana=umps&panel=ump&foco=143`)],
+  ["Avance › Recorrido por GPS sin ocurrencias ni casos", () => pintar(<RecorridoPorGpsTab avance={CORTE_DE_CUOTAS} validacion={null} />, `${RUTA}&pestana=recorrido&foco=143`)],
 ];
 
 describe("Territorial: ninguna clave llega a la pantalla sin rótulo", () => {
@@ -233,20 +232,18 @@ describe("Territorial: ninguna clave llega a la pantalla sin rótulo", () => {
     expect(html).not.toContain('id="mon-falt-detalle-143"');
   });
 
-  it("Avance › UMP abre la ficha de la UMP enfocada y declara su readiness de detalle", () => {
-    const html = pintar(<UmpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=umps&panel=ump&foco=143`);
-    expect(html).toContain('data-audit-ready="monitoreo-territorial-avance-umps-detalle"');
+  it("Recorrido por GPS abre la UMP enfocada con su ficha e Historia y espera sus formularios antes de declararse lista", () => {
+    // Sin API los formularios con GPS no llegan: la marca queda en espera.
+    const html = pintar(<RecorridoPorGpsTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=recorrido&foco=143`);
+    expect(html).toContain('data-audit-ready="false"');
     expect(html).toContain("Historia de la UMP");
-    const sinParte = pintar(<UmpsTab avance={CORTE_DE_CUOTAS} validacion={null} />, `${RUTA}&pestana=umps`);
+    const sinParte = pintar(<RecorridoPorGpsTab avance={CORTE_DE_CUOTAS} validacion={null} />, `${RUTA}&pestana=recorrido&panel=tabla`);
     expect(sinParte).not.toContain("Sin parte");
-    expect(sinParte).toContain('data-audit-ready="monitoreo-territorial-avance-umps"');
+    expect(sinParte).toContain('data-audit-ready="monitoreo-territorial-avance-recorrido"');
   });
 
-  it("Avance › Mapa espera la cartografía antes de declararse lista, y sin UMP publica su vacío", () => {
-    // Sin API la cartografía no llega: la marca queda en espera, nunca en
-    // «sin cartografía» antes de haberla pedido.
-    expect(pintar(<MapaTab avance={CON_PARTE} validacion={VALIDACION} />, `${RUTA}&pestana=mapa`)).toContain('data-audit-ready="false"');
-    expect(pintar(<MapaTab avance={null} validacion={null} />, `${RUTA}&pestana=mapa`)).toContain('data-audit-ready="vacio:sin-cuota"');
+  it("Recorrido por GPS sin UMP publica su vacío", () => {
+    expect(pintar(<RecorridoPorGpsTab avance={null} validacion={null} />, `${RUTA}&pestana=recorrido`)).toContain('data-audit-ready="vacio:sin-cuota"');
   });
 
   it("el padrón de Insumos tampoco muestra el DNI", () => {

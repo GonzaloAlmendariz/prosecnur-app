@@ -93,8 +93,9 @@ export function MapaDeLaJornada({
   );
   const encuadre = useMemo((): EncuadreLienzo | null => {
     const franjas = franjasDistrito();
+    const cuantas = trabajadas.length;
     if (irA) return { caja: irA.caja, clave: irA.clave, pad: 0.2, franjas };
-    return cajaDeJornada ? { caja: cajaDeJornada, clave: `jornada:${claveDeJornada}:${trabajadas.length}:${vuelta}`, pad: 0.14, franjas } : null;
+    return cajaDeJornada ? { caja: cajaDeJornada, clave: `jornada:${claveDeJornada}:${cuantas}:${vuelta}`, pad: 0.14, franjas } : null;
   }, [cajaDeJornada, claveDeJornada, irA, trabajadas.length, vuelta]);
   // La cámara no se aleja más allá del distrito y de todo lo del día, con 400 m de aire.
   const limite = useMemo((): { caja: Caja; pad: number } | null => {

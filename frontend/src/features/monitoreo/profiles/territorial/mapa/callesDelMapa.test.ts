@@ -89,9 +89,9 @@ describe("cobertura y atribución", () => {
   test("ningún mapa de Monitoreo territorial atribuye a Kobo ni da OpenStreetMap por sentado", () => {
     const archivos = [
       "../control/RecorridoTab.tsx",
-      "../avance/MapaTab.tsx",
+      "../recorrido/RecorridoGps.tsx",
+      "../recorrido/MapaDelRecorrido.tsx",
       "../avance/MapaDeCasos.tsx",
-      "../avance/ExploracionUmp.tsx",
       "../modelo/MapaDeLaMuestra.tsx",
       "../control/MapaDeMovimientos.tsx",
     ];

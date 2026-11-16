@@ -274,7 +274,7 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
           <BarraDeLaJornada
             reproduciendo={reproduccion.reproduciendo}
             indice={reproduccion.indice}
-            total={formularios.length}
+            total={Number(formularios.length)}
             hora={ultimoLlegado?.hora ?? ""}
             onAlternar={reproduccion.alternar}
             onMover={mover}

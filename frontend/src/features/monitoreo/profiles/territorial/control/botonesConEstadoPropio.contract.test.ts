@@ -189,7 +189,7 @@ describe("Territorial: la regla general de botones no tapa los estados propios",
     expect(reglasGenerales().map((r) => /:hover$/.test(r.selector))).toEqual([false, true]);
     const estados = estadosDeBoton(new Set(botones().flatMap((b) => [...b.clases]))).map((e) => e.selector);
     expect(estados).toContain(".mon-rep-baldosa.is-sin-parte");
-    expect(estados).toContain(".mon-ump-capitulo[aria-pressed=\"true\"]");
+    expect(estados).toContain(".mon-pista-marca.is-espera");
     expect(estados.some((s) => s.startsWith(".mon-falt-boton.is-primario"))).toBe(true);
   });
 

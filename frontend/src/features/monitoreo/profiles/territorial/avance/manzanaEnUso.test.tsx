@@ -28,7 +28,7 @@ import {
   textoDeEncuestador,
   textoDeLlegaron,
 } from "./manzanaEnUsoModelo";
-import { UmpsTab } from "./UmpsTab";
+import { RecorridoPorGpsTab } from "../recorrido/RecorridoPorGpsTab";
 import { construirUmps, filtrarUmps } from "./umpsModel";
 import { construirBandeja } from "../control/bandejaModel";
 
@@ -184,10 +184,10 @@ describe("manzana en uso por UMP (Z24, ADR 0149)", () => {
     expect(resumenDeManzanaEnUso({ ...normalizeTerritorialManzanaEnUso(MANZANA_EN_USO)!, resumen: { ump: 3, sustituidas: 0, declaradas: 0, inferidas: 0, provisionales: 0, sinDeclaracion: 0, discrepancias: 0, consultasPendientes: 0, casosFueraDeUso: 0 } })).toEqual([]);
   });
 
-  it("la tabla de UMP pinta el origen, Llegaron, el aviso de otro encuestador y las acciones", () => {
+  it("la tabla de UMP del recorrido pinta el origen, Llegaron, el aviso de otro encuestador y las acciones", () => {
     const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={["/monitoreo?modo=territorial&seccion=avance&pestana=umps"]}>
-        <UmpsTab avance={CON_USO} validacion={null} />
+      <MemoryRouter initialEntries={["/monitoreo?modo=territorial&seccion=avance&pestana=recorrido&panel=tabla"]}>
+        <RecorridoPorGpsTab avance={CON_USO} validacion={null} />
       </MemoryRouter>,
     );
     expect(html).toContain("Sin declarar: la titular no tiene casos");
@@ -201,8 +201,8 @@ describe("manzana en uso por UMP (Z24, ADR 0149)", () => {
 
   it("sin manzana en uso en el corte la tabla no cambia", () => {
     const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={["/monitoreo?modo=territorial&seccion=avance&pestana=umps"]}>
-        <UmpsTab avance={CORTE_DE_CUOTAS} validacion={null} />
+      <MemoryRouter initialEntries={["/monitoreo?modo=territorial&seccion=avance&pestana=recorrido&panel=tabla"]}>
+        <RecorridoPorGpsTab avance={CORTE_DE_CUOTAS} validacion={null} />
       </MemoryRouter>,
     );
     expect(html).not.toContain("Coordinación");

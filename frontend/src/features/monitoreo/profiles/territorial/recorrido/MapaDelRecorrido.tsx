@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import type { EncuadreLienzo, UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { dibujarFondoDistrito, franjasDistrito } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
@@ -40,6 +40,7 @@ import {
   type NivelDelRecorrido,
 } from "./modeloRecorrido";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
+import { encuadreDelNivel, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
 import { useRecorrido, type CapaDeUmp } from "./store";
 
 const ESTADOS: readonly EstadoDeUmp[] = ["completa", "subsanada", "pendiente"];
@@ -143,12 +144,16 @@ export function MapaDelRecorrido({
     : []), [manzanas, ump]);
 
   // ---------- Encuadre y límite ----------
+  // Cada entrada a un nivel es una visita nueva: la cámara vuela a su caja venga de donde venga el cambio.
+  const visitaRef = useRef<VisitaDeNivel | null>(null);
+  const visita = siguienteVisita(visitaRef.current, nivel);
+  visitaRef.current = visita;
   const encuadre = useMemo((): EncuadreLienzo | null => {
     const franjas = franjasDistrito();
-    if (nivel.tipo === "campo") return cajaDelCampo ? { caja: cajaDelCampo, clave: "campo", pad: 0.08, franjas } : null;
+    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: 0.08, franjas });
     if (nivel.tipo === "distrito") {
       const caja = cajaQueAbarca(enUso.map((manzana) => manzana.caja)) ?? piezas?.caja ?? contornoActual?.caja ?? null;
-      return caja ? { caja, clave: `distrito:${ubigeo}:${String(enUso.length)}`, pad: 0.08, franjas } : null;
+      return encuadreDelNivel({ visita, caja, pad: 0.08, franjas, detalle: String(enUso.length) });
     }
     if (!ump) return null;
     if (ump.irA) return { caja: ump.irA.caja, clave: ump.irA.clave, pad: 0.2, franjas };
@@ -160,9 +165,14 @@ export function MapaDelRecorrido({
     const enVista = deLaUmp.filter((manzana) => manzana.enUso
       || ump.claveDeVista === "ambas"
       || (ump.claveDeVista === "reemplazo") === manzana.reemplazo);
-    const caja = cajaQueAbarca(enVista.map((manzana) => manzana.caja), cercanos);
-    return caja ? { caja, clave: `ump:${ump.ump}:${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`, pad: 0.15, franjas } : null;
-  }, [cajaDelCampo, contornoActual, deLaUmp, enUso, nivel.tipo, piezas, ubigeo, ump]);
+    return encuadreDelNivel({
+      visita,
+      caja: cajaQueAbarca(enVista.map((manzana) => manzana.caja), cercanos),
+      pad: 0.15,
+      franjas,
+      detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
+    });
+  }, [cajaDelCampo, contornoActual, deLaUmp, enUso, nivel.tipo, piezas, ump, visita]);
 
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
     if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;

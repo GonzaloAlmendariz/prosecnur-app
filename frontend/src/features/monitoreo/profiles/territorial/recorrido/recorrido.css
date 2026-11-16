@@ -78,12 +78,13 @@
   flex: 1 1 auto;
 }
 
-/* El mapa: alto propio que no se encoge (mínimo útil de 420 px), el mismo con o sin Historia debajo. El lienzo
- * ocupa exactamente su caja, así que el zoom y la escala, anclados abajo, nunca quedan bajo el borde. */
+/* El mapa: alto propio que no se encoge (mínimo útil de 420 px). Sin la Historia debajo (campo y distrito), el
+ * panel toma el alto de la columna y el mapa crece hasta llenarlo: no queda franja vacía bajo él. El lienzo ocupa
+ * exactamente su caja, así que el zoom y la escala, anclados abajo, nunca quedan bajo el borde. */
 .mon-rgps-marco {
   position: relative;
   display: flex;
-  flex: none;
+  flex: 1 0 auto;
   height: clamp(420px, calc(100vh - 300px), 640px);
   background: var(--pulso-mapa-fondo);
 }
@@ -741,4 +742,19 @@
   .mon-rgps {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- Envío por cuotas: mapa de casos o tabla de zonas ---------- */
+
+.mon-rgps-cuotas {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+  height: 100%;
+  min-height: 0;
+}
+
+.mon-rgps-cuotas-barra {
+  display: flex;
+  justify-content: flex-end;
 }

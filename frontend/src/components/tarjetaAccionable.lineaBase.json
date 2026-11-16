@@ -30,8 +30,6 @@
     "features/hojasRuta/mapa/muestra/MargenCurva.tsx": 1,
     "features/home/GlobalSettingsDialog.tsx": 1,
     "features/monitoreo/profiles/territorial/TerritorialOccurrencesSourceBar.tsx": 1,
-    "features/monitoreo/profiles/territorial/avance/ExploracionUmp.tsx": 1,
-    "features/monitoreo/profiles/territorial/avance/MapaTab.tsx": 4,
     "features/project/ProjectLifecycleDialog.tsx": 1,
     "features/recopiladores/correos/EditorEnLinea.tsx": 1,
     "features/recopiladores/correos/contactos/SelectorDeVariables.tsx": 1,
