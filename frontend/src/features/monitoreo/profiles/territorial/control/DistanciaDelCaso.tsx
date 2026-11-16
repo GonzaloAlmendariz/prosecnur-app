@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import { nombreDeDistrito } from "../rotulos";
-import { useCasosDeUmp } from "../avance/useCasosDeUmp";
+import { useCasosDelRecorrido } from "../recorrido/useCasosDelRecorrido";
 import { proyectarPunto } from "../lienzo/geometria";
 import { anotarManzana, contornoDelPunto, fraseDelDistrito, lecturaDelCaso, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { MapaDelCaso } from "./MapaDelCaso";
@@ -41,9 +41,11 @@ export function DistanciaDelCaso({
   indice: IndiceDeManzanas;
 }) {
   const busqueda = useMemo(() => umpsDelCaso({ ump: umpEscrita, idManzana, umpDeLaManzana }, indice), [idManzana, indice, umpDeLaManzana, umpEscrita]);
-  const estadoPrimera = useCasosDeUmp(busqueda.umps[0] ?? null, version);
+  // G7-4: una petición por UMP y corte (`casosDeUmpEnCache`), la misma del Recorrido; con `useCasosDeUmp` el doble
+  // montaje al abrir la ficha pedía dos veces cada UMP.
+  const estadoPrimera = useCasosDelRecorrido(busqueda.umps[0] ?? null, version);
   // Sin el formulario en la UMP de su manzana, se busca en la que escribió el encuestador: sin cruce, el motor agrupa por ella.
-  const estadoSegunda = useCasosDeUmp(pideLaSegunda(estadoPrimera, busqueda, responseId), version);
+  const estadoSegunda = useCasosDelRecorrido(pideLaSegunda(estadoPrimera, busqueda, responseId), version);
   const resultado = busquedaDelCaso(estadoPrimera, estadoSegunda, busqueda, responseId);
   const caso = resultado.tipo === "encontrado" ? resultado.caso : null;
   const ump = resultado.tipo === "encontrado" ? resultado.ump : "";

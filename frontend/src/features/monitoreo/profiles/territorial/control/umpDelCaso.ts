@@ -100,3 +100,16 @@ export function causaDeCasoAusente({ umps, manzanaEnLaMuestra }: UmpsDelCaso, es
     ? `El motor no incluye el formulario entre los casos de la UMP ${propia}, la de su manzana, ni de la UMP ${declarada}, la que escribió el encuestador.`
     : `El motor no incluye el formulario entre los casos de la UMP ${propia}, la de su manzana.`;
 }
+
+/**
+ * G7-6 (octava ronda): cómo se nombra la UMP del caso en la cabecera de la ficha y en el pedido de anulación. Un
+ * reemplazo se nombra por su rótulo ("R66.1"), nunca "UMP R66"; una titular, "UMP 77". La manzana del caso en la
+ * muestra manda (es la que da el orden del reemplazo); sin cruce, la que escribió el encuestador ("R66" o "UMP 77").
+ */
+export function rotuloDeUmpDelCaso(caso: { ump: string; idManzana: string }, indice: IndiceDeManzanas): string {
+  const datos = caso.idManzana ? indice.get(normalizeRouteBlockCode(caso.idManzana)) : undefined;
+  if (datos) return datos.reemplazo ? `R${datos.ump}.${datos.orden ?? 1}` : `UMP ${datos.ump}`;
+  const escrita = numeroDeUmp(caso.ump);
+  if (!escrita) return "Sin UMP";
+  return /^R\d/i.test(escrita) ? escrita.toUpperCase() : `UMP ${escrita}`;
+}

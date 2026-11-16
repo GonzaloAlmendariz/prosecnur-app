@@ -21,6 +21,7 @@ import {
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
 import { FilaDeCaso } from "./FilaDeCaso";
+import { rotuloDeUmpDelCaso } from "./umpDelCaso";
 import { PANEL_CASO, useFichaDelCaso } from "./useFichaDelCaso";
 import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -85,8 +86,8 @@ function BandejaTabImpl({
     escribirFoco(focoDeBandeja(nuevoMotivo, sigue), { panel: sigue ? PANEL_CASO.id : null });
   };
   const pedido = useMemo(
-    () => (elegido?.responseId ? { alcance: "caso" as const, responseId: elegido.responseId, rotulo: `Caso ${elegido.responseId.slice(0, 8)}, UMP ${elegido.ump}` } : null),
-    [elegido],
+    () => (elegido?.responseId ? { alcance: "caso" as const, responseId: elegido.responseId, rotulo: `Caso ${elegido.responseId.slice(0, 8)}, ${rotuloDeUmpDelCaso(elegido, indice)}` } : null),
+    [elegido, indice],
   );
 
   if (!modelo.disponible) {
@@ -398,7 +399,7 @@ function InspectorDeCaso({
       <header className="mon-ban-inspector-cabecera">
         <div>
           <h3 id="mon-ban-inspector-titulo">Caso {caso.etiqueta}</h3>
-          <span className="mon-ban-base">{caso.distrito}, UMP {caso.ump || "—"}{caso.manzana ? `, manzana ${caso.manzana}` : ""}</span>
+          <span className="mon-ban-base">{caso.distrito}, {rotuloDeUmpDelCaso(caso, indice)}{caso.manzana ? `, manzana ${caso.manzana}` : ""}</span>
           <span className="mon-ban-base">{caso.aplicador}, {caso.dia} a las {caso.hora}</span>
         </div>
         <button type="button" className="mon-ban-cerrar" aria-label="Cerrar la ficha" title="Cerrar la ficha" onClick={onCerrar}>

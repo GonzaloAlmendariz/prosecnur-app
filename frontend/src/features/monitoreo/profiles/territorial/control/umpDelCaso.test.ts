@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CasoDeUmpConGps, CasosDeUmp } from "../../../../../api/monitoreoCasosUmp";
 import type { EstadoDeCasosDeUmp } from "../avance/useCasosDeUmp";
 import { anotarManzana, type ManzanaDeLaMuestra } from "./gpsJornadaModel";
-import { busquedaDelCaso, casoPorRespuesta, causaDeCasoAusente, pideLaSegunda, umpsDelCaso } from "./umpDelCaso";
+import { busquedaDelCaso, casoPorRespuesta, causaDeCasoAusente, pideLaSegunda, rotuloDeUmpDelCaso, umpsDelCaso } from "./umpDelCaso";
 
 const REEMPLAZO_66 = "150117028000180";
 const indice = new Map<string, ManzanaDeLaMuestra>();
@@ -91,5 +91,24 @@ describe("la ficha dice la causa cuando no encuentra el formulario", () => {
     expect(causaDeCasoAusente({ umps: ["R66"], manzanaEnLaMuestra: false }, "R66")).toBe(
       "La manzana del formulario no está en la muestra del corte y la UMP R66, la que escribió el encuestador, no lo incluye.",
     );
+  });
+});
+
+describe("la UMP del caso en la cabecera de la ficha (G7-6)", () => {
+  it("un reemplazo se nombra por su rótulo, sin el prefijo UMP", () => {
+    expect(rotuloDeUmpDelCaso({ ump: "R66", idManzana: REEMPLAZO_66 }, indice)).toBe("R66.1");
+    // Sin cruce con la muestra queda lo escrito, también sin "UMP".
+    expect(rotuloDeUmpDelCaso({ ump: "R66", idManzana: "" }, indice)).toBe("R66");
+    expect(rotuloDeUmpDelCaso({ ump: "r66", idManzana: "999999999999999" }, indice)).toBe("R66");
+  });
+
+  it("una titular se nombra UMP con su número", () => {
+    expect(rotuloDeUmpDelCaso({ ump: "66", idManzana: "150117028000170" }, indice)).toBe("UMP 66");
+    expect(rotuloDeUmpDelCaso({ ump: "77", idManzana: "" }, indice)).toBe("UMP 77");
+    expect(rotuloDeUmpDelCaso({ ump: "UMP 77", idManzana: "" }, indice)).toBe("UMP 77");
+  });
+
+  it("sin UMP lo dice", () => {
+    expect(rotuloDeUmpDelCaso({ ump: "", idManzana: "" }, indice)).toBe("Sin UMP");
   });
 });

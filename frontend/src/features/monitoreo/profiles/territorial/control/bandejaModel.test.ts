@@ -41,6 +41,13 @@ describe("Control › Bandeja", () => {
     expect(modelo.casos[2]).toMatchObject({ distancia: "Sin GPS", distanciaM: null });
   });
 
+  it("la columna UMP de un reemplazo dice R66, sin el prefijo UMP (G7-6)", () => {
+    const conReemplazo = construirBandeja({
+      internal_queries: { review_cases: [caso({ id: "r66", ump: "UMP R66", response_id: "26509bbc" }), caso({ id: "t77", ump: "77", response_id: "77aa" })] },
+    } as unknown as MonitoreoTerritorialDashboard);
+    expect(conReemplazo.casos.map((item) => item.ump)).toEqual(["R66", "77"]);
+  });
+
   it("junto a un motivo de GPS la distancia es solo la de la manzana de su UMP: sin ella, Sin medir y nunca la más cercana", () => {
     const sinPropia = construirBandeja({
       internal_queries: { review_cases: [

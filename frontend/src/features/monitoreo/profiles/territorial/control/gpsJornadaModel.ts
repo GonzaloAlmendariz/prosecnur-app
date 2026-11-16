@@ -332,13 +332,13 @@ export function indiceDeManzanas(corte: MonitoreoTerritorialDashboard | null | u
 }
 
 /**
- * Cómo se nombra una manzana de la muestra en un aviso: por su UMP ("la de la UMP 68"), el reemplazo por su rótulo
- * ("R68.1") y, si no pertenece a ninguna UMP conocida, por su número de manzana ("la manzana 0260"). Nunca el código
- * INEI entero.
+ * Cómo se nombra una manzana de la muestra en un aviso, siempre con artículo para que la frase tenga una sola
+ * gramática: la titular por su UMP ("la de la UMP 68"), el reemplazo por su rótulo ("la del reemplazo R68.1") y, si
+ * no pertenece a ninguna UMP conocida, por su número de manzana ("la manzana 0260"). Nunca el código INEI entero.
  */
 export function nombreDeManzanaDeLaMuestra(id: string, indice: IndiceDeManzanas = SIN_INDICE): string {
   const datos = indice.get(normalizeRouteBlockCode(id));
-  if (datos) return datos.reemplazo ? `R${datos.ump}.${datos.orden ?? 1}` : `la de la UMP ${datos.ump}`;
+  if (datos) return datos.reemplazo ? `la del reemplazo R${datos.ump}.${datos.orden ?? 1}` : `la de la UMP ${datos.ump}`;
   const codigo = String(id ?? "").trim();
   // Código INEI de 15 dígitos: ubigeo (6), zona (5) y manzana (4).
   const manzana = /^\d{15}$/.test(codigo) ? codigo.slice(-4) : codigo;

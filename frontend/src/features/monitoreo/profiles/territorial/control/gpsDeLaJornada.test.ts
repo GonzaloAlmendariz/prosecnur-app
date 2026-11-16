@@ -396,6 +396,7 @@ import {
   ARRIBA_DE_LA_ATRIBUCION,
   indiceDeManzanas,
   libreSobreLaAtribucion,
+  fraseDeLaManzanaCercana,
   nombreDeManzanaDeLaMuestra,
   textoDeDuracion,
 } from "./gpsJornadaModel";
@@ -419,7 +420,7 @@ describe("la manzana más cercana se nombra por su UMP (N9)", () => {
 
   it("titular por su UMP, reemplazo por su rótulo con su orden, y nunca el código INEI entero", () => {
     expect(nombreDeManzanaDeLaMuestra("150103011000260", indice)).toBe("la de la UMP 68");
-    expect(nombreDeManzanaDeLaMuestra("150103011000270", indice)).toBe("R68.2");
+    expect(nombreDeManzanaDeLaMuestra("150103011000270", indice)).toBe("la del reemplazo R68.2");
     // Una manzana que solo figura en las filas de formularios también entra.
     expect(nombreDeManzanaDeLaMuestra("150103011000300", indice)).toBe("la de la UMP 70");
     // Sin UMP conocida: su número de manzana.
@@ -433,6 +434,20 @@ describe("la manzana más cercana se nombra por su UMP (N9)", () => {
     const formulario = modelo.aplicadores[0].jornadas[0].formularios[0];
     expect(avisoDeDistancia(formulario, indice)).toBe("Manzana más cercana de la muestra: la de la UMP 68, a 202 m");
     expect(avisoDeDistancia(formulario)).toBe("Manzana más cercana de la muestra: la manzana 0260, a 202 m");
+  });
+
+  it("las tres formas comparten la gramática: artículo, nombre y distancia (G7-6)", () => {
+    const frases = [
+      fraseDeLaManzanaCercana("150103011000260", 2400, indice),
+      fraseDeLaManzanaCercana("150103011000270", 91, indice),
+      fraseDeLaManzanaCercana("150103011000999", 2400, indice),
+    ];
+    expect(frases).toEqual([
+      "Manzana más cercana de la muestra: la de la UMP 68, a 2.4 km",
+      "Manzana más cercana de la muestra: la del reemplazo R68.2, a 91 m",
+      "Manzana más cercana de la muestra: la manzana 0999, a 2.4 km",
+    ]);
+    for (const frase of frases) expect(frase).toMatch(/^Manzana más cercana de la muestra: la (de la UMP \d+|del reemplazo R\d+\.\d+|manzana \d{4}), a [\d.]+ (m|km)$/);
   });
 });
 

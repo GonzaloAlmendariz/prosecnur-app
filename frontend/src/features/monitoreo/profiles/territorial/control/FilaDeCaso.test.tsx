@@ -48,10 +48,10 @@ afterEach(() => {
   window.getSelection()?.removeAllRanges();
 });
 
-function montar(elegido = false) {
+function montar(elegido = false, caso: CasoDeBandeja = CASO) {
   const onAlternar = vi.fn();
   act(() => {
-    root.render(<table><tbody><FilaDeCaso caso={CASO} elegido={elegido} onAlternar={onAlternar} /></tbody></table>);
+    root.render(<table><tbody><FilaDeCaso caso={caso} elegido={elegido} onAlternar={onAlternar} /></tbody></table>);
   });
   return onAlternar;
 }
@@ -102,5 +102,15 @@ describe("el encuestador nunca queda a medio nombre (N6)", () => {
     expect(celda.querySelector(".mon-ban-aplicador-codigo")?.textContent).toBe("P316");
     expect(celda.querySelector(".mon-ban-aplicador-nombre")?.textContent).toBe(", Huanca Criollo Daniel Angel");
     expect(celda.textContent).toBe("P316, Huanca Criollo Daniel Angel");
+  });
+});
+
+describe("la celda UMP de la fila (G7-6)", () => {
+  it("un reemplazo se lee R66 y una titular solo su número: la columna ya se llama UMP", () => {
+    montar(false, { ...CASO, ump: "R66" });
+    expect(host.querySelectorAll("td")[2]?.textContent).toBe("R66");
+    montar(false, CASO);
+    expect(host.querySelectorAll("td")[2]?.textContent).toBe("67");
+    expect(host.textContent).not.toMatch(/UMP/);
   });
 });

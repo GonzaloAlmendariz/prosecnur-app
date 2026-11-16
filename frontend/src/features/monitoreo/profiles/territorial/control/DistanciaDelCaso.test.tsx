@@ -4,11 +4,12 @@
  * entre los casos de la UMP R66 del corte" porque se pedía `casos-ump?ump=R66`. El motor lo agrupa en la UMP 66, la de
  * su manzana de reemplazo; la ficha lo encuentra ahí y lo rotula "R66.1".
  */
-import { act } from "react";
+import { StrictMode, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CasoDeUmpConGps, CasosDeUmp } from "../../../../../api/monitoreoCasosUmp";
 import { anotarManzana, type ManzanaDeLaMuestra } from "./gpsJornadaModel";
+import { vaciarCasosDeUmp } from "../recorrido/casosDeUmpEnCache";
 
 const pedidas: string[] = [];
 const ID = "26509bbc-ecf3-4694-b8ad-d59a21c9206e";
@@ -44,6 +45,7 @@ let root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   pedidas.length = 0;
+  vaciarCasosDeUmp();
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -54,11 +56,12 @@ afterEach(() => {
   host.remove();
 });
 
-async function montar(props: { ump: string; idManzana: string }) {
+async function montar(props: { ump: string; idManzana: string }, { estricto = false } = {}) {
   const indice = new Map<string, ManzanaDeLaMuestra>();
   anotarManzana(indice, REEMPLAZO_66, { ump: "66", tipo: "reemplazo", orden: 1, manzana: "0180" });
+  const ficha = <DistanciaDelCaso {...props} responseId={ID} version="v1" metrosDeLaBandeja={8303.2} indice={indice} />;
   await act(async () => {
-    root.render(<DistanciaDelCaso {...props} responseId={ID} version="v1" metrosDeLaBandeja={8303.2} indice={indice} />);
+    root.render(estricto ? <StrictMode>{ficha}</StrictMode> : ficha);
   });
   await act(async () => {
     await Promise.resolve();
@@ -79,5 +82,25 @@ describe("la ficha de un caso de UMP de reemplazo (N1)", () => {
     await montar({ ump: "R67", idManzana: "999999999999999" });
     expect(pedidas).toEqual(["67", "R67"]);
     expect(host.textContent).toBe("La manzana del formulario no está en la muestra del corte y la UMP R67, la que escribió el encuestador, no lo incluye.");
+  });
+});
+
+describe("una sola petición por UMP al abrir la ficha (G7-4)", () => {
+  it("con el doble montaje de StrictMode, casos-ump sale una vez", async () => {
+    await montar({ ump: "R66", idManzana: REEMPLAZO_66 }, { estricto: true });
+    expect(pedidas).toEqual(["66"]);
+    expect([...host.querySelectorAll("dl dd")][0]?.textContent).toBe("R66.1, manzana 0180");
+  });
+
+  it("cerrar y volver a abrir la ficha del mismo caso no vuelve a pedir", async () => {
+    await montar({ ump: "R66", idManzana: REEMPLAZO_66 }, { estricto: true });
+    act(() => root.render(<></>));
+    await montar({ ump: "R66", idManzana: REEMPLAZO_66 }, { estricto: true });
+    expect(pedidas).toEqual(["66"]);
+  });
+
+  it("la búsqueda en la UMP escrita también sale una vez por UMP", async () => {
+    await montar({ ump: "R67", idManzana: "999999999999999" }, { estricto: true });
+    expect(pedidas).toEqual(["67", "R67"]);
   });
 });
