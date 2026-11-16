@@ -1,0 +1,121 @@
+/* =============================================================================
+   TarjetaAccionable: el bloque entero es la acción (2026-11-15)
+   =============================================================================
+   Pedido de Gonzalo: "uno aprieta intuitivamente en el bloque pensando que va a
+   llevarlo a algún sitio y no lo lleva a ninguna parte". La acción principal se
+   estira sobre la tarjeta con un ::after; hover, presión y foco se pintan en la
+   tarjeta con :has(), no en el texto. Generaliza ModuleStatusCard (Home),
+   TarjetaDeCampana (Material de campo) y RecentProjectCard. */
+
+.pulso-tarjeta-accionable {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  transition:
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+/* La acción principal: su texto es el nombre accesible y su ::after cubre la
+   tarjeta entera. Sin caja propia: si el bloque es la acción, el bloque es el
+   botón. */
+.pulso-tarjeta-accionable__principal {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pulso-tarjeta-accionable__principal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+}
+
+/* La presión la hace la tarjeta: el texto no se encoge solo. */
+.pulso-tarjeta-accionable__principal:active {
+  transform: none;
+}
+
+/* El foco se dibuja en la tarjeta (un solo anillo, --mov-foco). */
+.pulso-tarjeta-accionable__principal:focus-visible {
+  outline: none;
+}
+
+.pulso-tarjeta-accionable:has(.pulso-tarjeta-accionable__principal:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* Acciones secundarias: por encima del área estirada, nunca dentro de ella. */
+.pulso-tarjeta-accionable__acciones,
+.pulso-tarjeta-accionable__secundaria {
+  position: relative;
+  z-index: 1;
+}
+
+.pulso-tarjeta-accionable__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pulso-tarjeta-accionable--tarjeta:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:hover) {
+    border-color: var(--module-accent-border, var(--pulso-primary-border));
+    box-shadow: var(--pulso-shadow-med);
+    transform: translateY(var(--mov-hover-lift));
+  }
+
+  .pulso-tarjeta-accionable--fila:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:hover) {
+    background-color: var(--pulso-surface-2);
+  }
+}
+
+.pulso-tarjeta-accionable--tarjeta:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:active) {
+  transform: scale(var(--mov-press-tarjeta));
+}
+
+/* Variante fila: listas densas, sin borde propio ni sombra; la lista pone los filetes. */
+.pulso-tarjeta-accionable--fila {
+  border-color: transparent;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+}
+
+.pulso-tarjeta-accionable.is-seleccionada {
+  border-color: var(--module-accent-border, var(--pulso-primary-border));
+  background-color: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-tarjeta-accionable.is-deshabilitada {
+  background-color: var(--pulso-surface-2);
+}
+
+.pulso-tarjeta-accionable.is-deshabilitada .pulso-tarjeta-accionable__principal {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-tarjeta-accionable {
+    transition: none;
+  }
+
+  .pulso-tarjeta-accionable--tarjeta:has(.pulso-tarjeta-accionable__principal:hover),
+  .pulso-tarjeta-accionable--tarjeta:has(.pulso-tarjeta-accionable__principal:active) {
+    transform: none;
+  }
+}

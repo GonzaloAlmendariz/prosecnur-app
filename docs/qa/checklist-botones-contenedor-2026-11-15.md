@@ -1,7 +1,7 @@
 # Checklist: botones que no engloban su contenedor
 
-Versión 1, 2026-11-15
-Estado: abierto (inventario y dirección; nada implementado)
+Versión 3, 2026-11-15
+Estado: **en pausa** por decisión de Gonzalo ("déjalos todos en un plan y pausamos"). Lo hecho queda en el árbol sin commitear; el plan por fases está en "Plan" y el estado de cada una de las 42 filas en "Estado por fila".
 
 Pedido de Gonzalo: "muchas veces los botones que tú creas no engloban al contenedor. O sea, yo puedo tener un contenedor donde todo el contenedor es un botón, pero en vez de poner todo el contenedor como botón, pones solo el texto como botón y pones un borde medio raro. Entonces, a veces uno aprieta intuitivamente en el bloque o el contenedor pensando de que va a llevarlo a algún sitio y resulta que no lo lleva a ninguna parte... Y se ve raro, se ve clunky, se ve poco sofisticado. Y creo que en realidad eso es algo que aplica a varias cosas." Pidió además botones "más sofisticados y elegantes respetando la identidad de la marca".
 
@@ -12,10 +12,10 @@ Pedido de Gonzalo: "muchas veces los botones que tú creas no engloban al conten
 | 1 | Inventario de contenedores que se ven accionables y no lo son (o solo lo es un texto interno) | este documento, sección "Inventario" | Hecho en estático; runtime parcial (solo Home medido, ver "Cómo se midió") |
 | 2 | Inventario de interactivos anidados dentro de otro interactivo | sección "Inventario", tipo A | Hecho en estático |
 | 3 | Inventario de contenedores con onClick sin rol ni foco | sección "Inventario", tipo C | Hecho en estático |
-| 4 | Medir área de clic contra caja visible (px) | runtime, `getBoundingClientRect` | Pendiente: la corrida se abortó por carga de máquina (41 a 82); solo Home quedó medido |
-| 5 | Primitiva canónica de "tarjeta accionable" | sección "Dirección", (a) | Propuesta, sin implementar |
-| 6 | Jerarquía de botones y acabado sofisticado | sección "Dirección", (b) | Propuesta, sin implementar |
-| 7 | Contrato automático con su caso rojo | sección "Contrato", (c) | Diseñado, sin implementar |
+| 4 | Medir área de clic contra caja visible (px) | runtime, `getBoundingClientRect` + `elementFromPoint` en rejilla 7x5 | Parcial: medido solo antes (HEAD) en Monitoreo telefónico Insumos, Monitoreo acreditación Fuentes y Procesamiento (Analítica, Validación); el después quedó pendiente por la pausa |
+| 5 | Primitiva canónica de "tarjeta accionable" | `components/TarjetaAccionable.tsx` + `tarjeta-accionable.css` | Hecho: `TarjetaAccionable`, `AccionPrincipal` y `TARJETA_SECUNDARIA`, con test propio (`TarjetaAccionable.test.tsx`) |
+| 6 | Jerarquía de botones y acabado sofisticado | `PulsoButton`, `tokens.css` | Parcial: transiciones con nombre en lo tocado y "Cambiar conexión" pasa a botón terciario del kit. Altura `md` a 32 px **bloqueada** (ver "Implementación, tanda 1") |
+| 7 | Contrato automático con su caso rojo | `components/tarjetaAccionable.contract.test.ts` + `tarjetaAccionable.lineaBase.json`, en los transversales de `scripts/gate-front.mjs` | Hecho: R1, R2 y R3 con caso rojo sintético cada una y línea base por archivo que solo baja |
 
 ## Cómo se midió
 
@@ -182,6 +182,118 @@ Dos piezas, cada una con su caso rojo identificado.
    - R3, sin falsa promesa: una clase CSS cuyo `:hover` cambia `transform`, `box-shadow` o `border-color`, o que lleva `cursor: pointer`, solo puede ir en un elemento interactivo, en una `TarjetaAccionable` o en un contenedor que tenga un `::after` estirado. Caso rojo: `.pulso-panel:hover` (`app/theme.css:6622`) sobre `components/Panel.tsx`; también `.mon-acr-requirement-card:hover` (`profilePage.css:13473`). Lo existente entra como línea base que solo puede bajar (ratchet), igual que otros contratos del kit.
    Se agrega a la lista de transversales de `scripts/gate-front.mjs` porque escanea todo el árbol.
 2. **Regla del `ui-quick-check`** (`--require-tarjetas` o dentro de `--require-geometry`): el detector usado en esta revisión (`/private/tmp/claude-501/-Users-gonzaloalmendariz-repos-Pulso-prosecnur-app/85119400-e9a6-4070-b430-777ea09a4d33/scratchpad/qa/detector.js`) produce `clickTargetIssues` con cinco tipos: `interactivo-anidado`, `onclick-sin-rol-o-foco`, `hover-contenedor-no-accionable` (contenedor con regla `:hover` que pinta, sin acción propia, con 1 a 3 interactivos que suman menos del 60 % de su área), `cursor-sin-accion` y `tarjeta-con-area-chica` (tarjeta con borde o sombra y radio, un solo interactivo con menos del 45 % del área y señal de tarjeta: nombre `card|tarjeta|fila|item`, título dentro del interactivo o flecha). Con `--fail-on-issues` falla. Caso rojo esperado: `/monitoreo?modo=telefonico&seccion=insumos` (`TarjetaDeFuente`); caso verde ya medido: Home de `territorial_cuotas` con 0 hallazgos.
+
+## Plan
+
+Cuatro fases, en orden. Cada fila de "Estado por fila" lleva su fase.
+
+| Fase | Qué | Estado |
+|---|---|---|
+| F1 | Primitiva `TarjetaAccionable` y contrato R1, R2, R3 con línea base | Hecho en el árbol, sin commitear. Falta: ver el rojo contra HEAD con la línea base y una corrida de `make gate-front AREA=components` |
+| F2 | Los 7 de severidad alta (A1 a A4, B1 a B3) | 6 hechos en el árbol sin commitear; B3 revertido y bloqueado. Falta la evidencia de después: capturas y medida de área de clic en Monitoreo telefónico Insumos, Analítica y Validación a 1440x1000 y 1024x600, y `ui-quick-check --require-geometry` |
+| F3 | Medios, por módulo: Monitoreo, Procesamiento, Dashboard, Formularios, Hojas de ruta | Monitoreo territorial (B4, B5, B6), Carga (B10), Analítica (B14, B15, B16) y Dashboard (B21) hechos en el árbol sin commitear; B12 conforme; B7, B8 revertidos; B9 bloqueado; el resto pendiente |
+| F4 | Leves y jerarquía de botones (altura `md`, migración de botones crudos a `PulsoButton`, bordes de adorno) | "Cambiar conexión" pasa a botón terciario del kit (hecho en el árbol). Altura `md` bloqueada (ver abajo). Leves pendientes |
+
+### Archivos que quedan modificados (sin commitear)
+
+| Archivo | Cambio | Tests | Falta verificar |
+|---|---|---|---|
+| `frontend/src/components/TarjetaAccionable.tsx` (nuevo) | Primitiva | `TarjetaAccionable.test.tsx` verde | Captura de una tarjeta real con hover, foco y presión |
+| `frontend/src/components/tarjeta-accionable.css` (nuevo) | Estados con `:has()`, variante fila | idem | idem |
+| `frontend/src/components/TarjetaAccionable.test.tsx` (nuevo) | Test de la primitiva | verde | |
+| `frontend/src/components/tarjetaAccionable.contract.test.ts` (nuevo) | Contrato R1, R2, R3 | verde | Rojo contra HEAD |
+| `frontend/src/components/tarjetaAccionable.lineaBase.json` (nuevo) | Línea base | verde | |
+| `scripts/gate-front.mjs` | Contrato en `TRANSVERSALES` | vigía `gateFrontTransversales.test.mjs` verde | `make gate-front` de un área |
+| `frontend/src/app/theme.css` | Sin hover en `.pulso-panel` (B1) | contratos de `app/` verdes | Captura de después de un panel |
+| `frontend/src/features/analitica/VariableSelect.tsx` | Limpiar como hermano (A1); transiciones con nombre | typecheck | Captura con una variable elegida (notas al pie o numéricas) |
+| `frontend/src/features/analitica/analitica-v2.css` | Mano y hover solo en `label` (B14, B15) | contratos verdes | Captura de Multibase (sin fixture en `acnur_acg`) |
+| `frontend/src/features/analitica/panes/MultibaseTablasPane.tsx` | Fila de interruptor como `label` (B15) | typecheck | idem |
+| `frontend/src/features/analitica/categorias/categorias.css` | Sin hover en la fila (B16) | | Captura de Orden |
+| `frontend/src/features/carga/carga-v2.css` | Sin hover en la tarjeta de subida (B10) | | Captura de Carga |
+| `frontend/src/features/dashboard/theme/tokens.css` | Sin hover en la barra lateral (B21) | | Captura del Dashboard |
+| `frontend/src/features/monitoreo/monitoreo.css` | KPI de cobertura sin hover (B6) | `--audit` verde | Captura territorial |
+| `frontend/src/features/monitoreo/profiles/territorial/territorialProfile.css` | Sin hover en tarjetas (B2, B4, B5) | `--audit` verde | Captura territorial |
+| `frontend/src/features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx` | Copia borrada, importa la compartida (A3) | typecheck, `--audit` verde | Proyecto con canal telefónico en acreditación |
+| `frontend/src/features/monitoreo/profiles/telefonico/insumos/TarjetaDeFuente.tsx` | Acción estirada con `onSelect`; "Cambiar conexión" con `PulsoButton` ghost (A2) | `clavesSinRotulo.test.tsx` verde | Captura de después de Insumos > Llave |
+| `frontend/src/features/monitoreo/profiles/telefonico/telefonicoProfile.css` | Píldora de "Cambiar conexión" reducida a colocación | | idem |
+| `frontend/src/features/validacion/components/RuleNarrative.tsx` | Variante compacta con `TarjetaAccionable` (A4) | typecheck | Sin consumidores hoy |
+| `docs/qa/checklist-botones-contenedor-2026-11-15.md` | Este plan | | |
+
+Revertido a HEAD: `frontend/src/features/monitoreo/profiles/profilePage.css` (B3, B7, B8 y las reglas muertas de `.mon-phone-source-slot.is-clickable`).
+
+### Evidencia tomada antes de la pausa
+
+Capturas de antes (HEAD `dfa1ef08e`, Vite sobre una copia exportada, misma API), en `/private/tmp/claude-501/-Users-gonzaloalmendariz-repos-Pulso-prosecnur-app/85119400-e9a6-4070-b430-777ea09a4d33/scratchpad/qa/b2/`: `antes_tel/` (`ACNUR_PDM.pulso`, Insumos > Llave y Fuentes), `antes_acg/` (`acnur_acg`, Ponderación, Datos, Reglas) y `antes_acr/` (`acrconta`, Insumos > Fuentes), cada una a 1440x1000 y 1024x600, con `resultados.json` (detector y medida por rejilla). No hay capturas de después.
+
+## Implementación, tanda 1 (2026-11-15)
+
+### Primitiva
+
+`frontend/src/components/TarjetaAccionable.tsx` y `tarjeta-accionable.css`. Raíz no interactiva (`article`, `li`, `div` o `section`); `AccionPrincipal` es `<button>`, `<Link to>` o `<a href>` según sus props, sin caja propia, con `::after { position: absolute; inset: 0 }` que cubre la tarjeta. Las secundarias van en la ranura `acciones` o con la clase `TARJETA_SECUNDARIA` (`position: relative; z-index: 1`), siempre como hermanas. Estados en la tarjeta con `:has()`: hover (borde `--module-accent-border`, sombra `--pulso-shadow-med`, levante `--mov-hover-lift` de 1 px, solo bajo `(hover: hover) and (pointer: fine)`), presión `scale(var(--mov-press-tarjeta))`, foco `outline: var(--mov-foco)` con offset 2 px, `is-seleccionada` (acento suave), `is-deshabilitada` (sin hover ni mano) y `prefers-reduced-motion` sin `transform`. Variante `fila`: mismo estirado, hover solo de fondo `--pulso-surface-2`, sin sombra. Transiciones con nombre: color, borde y sombra en `--motion-dur-fast` (160 ms), presión en `--motion-dur-press` (120 ms). `ModuleStatusCard`, `TarjetaDeCampana` y `RecentProjectCard` no se tocaron.
+
+### Contrato
+
+`frontend/src/components/tarjetaAccionable.contract.test.ts`, registrado en `TRANSVERSALES` de `scripts/gate-front.mjs` (el vigía `scripts/tests/gateFrontTransversales.test.mjs` lo detecta solo, porque usa `readSources`). Tres reglas sobre el AST de los `.tsx` de `src/` y las hojas `.css`:
+
+- R1, sin anidar. Caso rojo sintético: `<button>` dentro de `<button>` y `<a href>` dentro de `article role="button"` (verde para `label > input`, `select > option` y el `icon={<X/>}` de un `PulsoButton`).
+- R2, clic con teclado: `onClick` real en un no nativo exige `role` y `tabIndex`; `data-clic-delegado="<motivo>"` declara un clic delegado. Caso rojo sintético: `tr onClick` sin rol y `div role="button"` sin `tabIndex` (verde para `stopPropagation`, `role="presentation"` y el delegado declarado).
+- R3, sin falsa promesa: clase cuyo `:hover` cambia `transform`, `box-shadow` o `border-color`, o que lleva `cursor: pointer`, en un elemento sin acción ni acción estirada dentro. Exige todas las clases del compuesto (`.a.b:hover` solo cuenta donde están `a` y `b`) y respeta lo calificado por etiqueta (`label.x`, `button.x`). Caso rojo sintético: un panel con hover que eleva y una fila con mano sin acción (verde para la tarjeta con `::after` estirado y para `AccionPrincipal`).
+- Línea base por archivo y regla en `tarjetaAccionable.lineaBase.json`: solo puede bajar; un archivo nuevo entra en cero. Centinelas: más de 500 `.tsx`, más de 200 hojas y más de 300 promesas leídas.
+
+Línea base inicial (árbol en pausa): R1 26 hallazgos en 12 archivos, R2 35 en 27, R3 119 en 87. Ninguno en `VariableSelect.tsx`, `RuleNarrative.tsx` ni `components/Panel.tsx`. Casos rojos sintéticos: los tres en verde por detectar lo que deben (`vitest`, 2026-11-15). Rojo del árbol: la primera corrida con línea base vacía listó cada hallazgo y falló, como se esperaba. **Pendiente**: correr el contrato contra HEAD con esta línea base para ver el rojo exacto de los casos corregidos.
+
+### Estado por fila (las 42 del inventario)
+
+Leyenda: **Cerrado** (corregido y comprobado como se dice), **Conforme** (revisado: no era defecto), **Pendiente** (sin tocar; queda en la línea base del contrato), **Bloqueado** (exige algo fuera de los archivos de esta tanda).
+
+| # | Fila | Sev. | Fase | Estado | Cómo se comprobó |
+|---|---|---|---|---|---|
+| A1 | Analítica, `VariableSelect` (botón dentro de botón) | Alta | F2 | Hecho en el árbol, sin commitear | "Limpiar selección" sale del selector y queda como hermano absoluto sobre su caja; el selector ocupa la caja entera. R1 sin hallazgo en `VariableSelect.tsx`. En `acnur_acg` la vista de Ponderación no pinta el botón de limpiar (ponderación apagada): sin captura del caso (C5 categoría 2) |
+| A2 | Monitoreo telefónico, `TarjetaDeFuente` | Alta | F2 | Hecho en el árbol, sin commitear | Con `onSelect`, `TarjetaAccionable` con el nombre de la pieza como acción estirada; enlace al origen y "Cambiar conexión" como hermanas. R1 sin hallazgo. Queda 1 hallazgo R3 en línea base: la regla `.mon-phone-source-slot.is-clickable:hover` de `profilePage.css` (revertido, ver B3) ya no tiene a quién aplicarse, pero el contrato la lee. En telefónico nadie pasa `onSelect` (grep en `TelefonicoMonitoreoPage.tsx:9224` y `:9340`): medido en `ACNUR_PDM.pulso`, Insumos > Llave, la tarjeta no era ni es clicable (0 de 35 puntos en control) y no tiene hover |
+| A3 | Monitoreo acreditación, copia de la tarjeta | Alta | F2 | Hecho en el árbol, sin commitear | La copia de `AcreditacionMonitoreoPage.tsx` se borró y se importa la compartida (el archivo baja 101 líneas). `acrconta.pulso` no monta el contrato telefónico en Insumos > Fuentes (0 `.mon-phone-source-slot`): sin fixture para medir (C5 categoría 2) |
+| A4 | Validación, `RuleNarrative` compacta | Alta | F2 | Hecho en el árbol, sin commitear | `TarjetaAccionable` con `AccionPrincipal` estirada ("Abrir regla") y "Detalle" como secundaria. La variante compacta no tiene consumidores hoy (único uso: `variant="hero"` en `RuleDetailPanel.tsx`). Con `onClick`, el área estirada tapa el hover de las fichas de variable de la narrativa: anotado para cuando se use |
+| A5 | Formularios, `RuleWizard` (`summary` con botón) | Media | F3 | Pendiente | En línea base R1 |
+| A6 | Formularios, `GraphNodeCard` | Media | F3 | Pendiente | En línea base R1 y R2 |
+| A7 | Formularios, `TablaSecciones` (`tr onClick`) | Media | F3 | Pendiente | En línea base R1 y R2 |
+| A8 | Formularios, `VistaCuestionario` (`tr onClick`) | Media | F3 | Pendiente | En línea base R1 y R2 |
+| B1 | Toda la app, `.pulso-panel:hover` | Alta | F2 | Hecho en el árbol, sin commitear | Regla quitada de `app/theme.css`. Detector antes: `hover-contenedor-no-accionable` sobre `section.pulso-panel` en Ponderación, Datos y Reglas (`acnur_acg`, 1440x1000 y 1024x600); después: sin medir (la corrida de después no llegó a hacerse por la pausa). El contrato ya no da R3 en `components/Panel.tsx` |
+| B2 | Monitoreo territorial, tarjetas de fuente, tabla, mapa y contexto | Alta | F2 | Hecho en el árbol, sin commitear | Hover quitado de `territorialProfile.css` (solo se borró; `:focus-within` se conserva). Sin captura territorial en esta tanda |
+| B3 | Monitoreo acreditación y telefónico, tarjeta de requisito | Alta | F2 | Bloqueado (revertido) | Se quitó el hover y se revirtió: `profilePage.css` volvió a HEAD porque sus borrados bajaban `SNAPSHOT_HOVER_SIN_GUARDA` (3 a 2) de `app/microinteracciones.contract.test.ts`, que exige igualdad y no estaba entre los archivos permitidos. Se rehace con ese snapshot bajado a la vez. `AcreditacionSourceRequirementCard` está definida en los dos page-files y no se monta en ninguno (grep): código muerto, no se borra sin confirmación |
+| B4 | Monitoreo territorial, ítem de acordeón de ruta | Media | F3 | Hecho en el árbol, sin commitear | Hover quitado de `territorialProfile.css` |
+| B5 | Monitoreo territorial, `.mon-territorial-geo-district-trigger` | Media | F3 | Hecho en el árbol, sin commitear | Hover quitado de `territorialProfile.css` |
+| B6 | Monitoreo territorial, KPI de cobertura | Media | F3 | Hecho en el árbol, sin commitear | Selector quitado de la regla compartida de `monitoreo.css` (y de su anulación por movimiento reducido) |
+| B7 | Monitoreo, `.mon-sm-result` | Media | F3 | Pendiente (revertido) | Mismo motivo que B3: `profilePage.css` volvió a HEAD |
+| B8 | Monitoreo, `.mon-source-item` | Media | F3 | Pendiente (revertido) | Mismo motivo que B3: `profilePage.css` volvió a HEAD |
+| B9 | Monitoreo, actor del modelo | Media | F3 | Bloqueado | En la vista de estructura `modeloOperativo.css:84` ya anula sombra y levante. Queda `profilePage.css` `.mon-acr-model-actor:hover` con `transform` fuera de `(hover: hover)`: quitarlo baja `SNAPSHOT_HOVER_SIN_GUARDA` de `app/microinteracciones.contract.test.ts`, que exige igualdad y no está entre los archivos de esta tanda |
+| B10 | Carga, `TarjetaSubida` | Media | F3 | Hecho en el árbol, sin commitear | Los dos hovers de `carga-v2.css` quitados; el botón "Quitar" y la zona de arrastre conservan los suyos |
+| B11 | Carga, fila de base | Baja | F4 | Pendiente | |
+| B12 | Codificación, `FilaUnidad` | Media | F3 | Conforme, sin cambio | El botón de la fila ocupa la fila entera (`.pulso-preg-fila-boton`: `grid-column: 1 / -1; width: 100%`); el lazo y el asa son hermanos. Falso positivo del barrido estático; queda en línea base R3 porque la regla no ve un botón que llena por grid |
+| B13 | Codificación, `GrupoCodificacionCard` | Baja | F4 | Pendiente | |
+| B14 | Analítica, `.analitica-control-card` | Media | F3 | Hecho en el árbol, sin commitear | Mano, hover y presión pasan a `label.analitica-control-card` (la tarjeta de `InterruptorOpcion`, que sí es rótulo de su interruptor). "Orden actual" y la tarjeta de alcance de salida ya no prometen clic |
+| B15 | Analítica, `.analitica-switch-row` | Media | F3 | Hecho en el árbol, sin commitear | La fila es `<label>` de su `Switch`: toda la fila lo acciona; mano y hover en `label.analitica-switch-row`. `acnur_acg` no tiene multibase (la dirección cae en Datos): sin captura (C5 categoría 2) |
+| B16 | Analítica, fila de categoría | Media | F3 | Hecho en el árbol, sin commitear | Hover quitado de `categorias.css`; el asa es la única acción |
+| B17 | Analítica, fila de lista evaluativa | Baja | F4 | Pendiente | |
+| B18 | Gráficos, tarjetas de tipo | Media | F3 | Pendiente | Falta medir si el `label` cubre la tarjeta |
+| B19 | Gráficos, tarjetas de biblioteca | Baja | F4 | Pendiente | |
+| B20 | Material de campo, capas del editor de correo | Baja | F4 | Pendiente | |
+| B21 | Dashboard, `.dash-cardbox:hover` en la barra lateral | Media | F3 | Hecho en el árbol, sin commitear | Hover quitado de `dashboard/theme/tokens.css`. Sin captura |
+| B22 | Formularios, `PreviewQuestionCard` | Media | F3 | Pendiente | |
+| B23 | Formularios, fila del índice | Media | F3 | Pendiente | |
+| C1 | Monitoreo territorial, `MapaTab` | Media | F3 | Pendiente | En línea base R2 |
+| C2 | Monitoreo territorial, `ExploracionUmp` | Media | F3 | Pendiente | En línea base R2 |
+| C3 | Hojas de ruta, `MargenCurva` | Media | F3 | Pendiente | En línea base R2 |
+| C4 | Material de campo, `SelectorDeVariables` | Baja | F4 | Pendiente | Candidato a `data-clic-delegado` |
+| C5 | Codificación, `FilaRespuesta` | Baja | F4 | Pendiente | Candidato a `data-clic-delegado` |
+| C6 | Codificación, `FilaCodificar` | Baja | F4 | Pendiente | |
+| C7 | Codificación, `PreguntasLanding` | Baja | F4 | Pendiente | Candidato a `data-clic-delegado` |
+| C8 | Analítica, `TablaDelComparativo` y `FilaDeVariable` | Baja | F4 | Pendiente | Runtime antes: 96 `div.datos-fila` con `onClick` sin rol en Analítica > Datos |
+| C9 | Gráficos, `TablaEmparejado` | Baja | F4 | Pendiente | |
+| C10 | Formularios, biblioteca, zoom, minimapa y aristas | Media | F3 | Pendiente | |
+| C11 | Dashboard, FODA heredada y ensamblaje | Media | F3 | Pendiente | |
+
+### Altura de control `md` a 32 px: bloqueada
+
+`--pulso-control-height-md` no es solo la altura de `PulsoButton`: la usa la regla global `button { min-height }` (`app/theme.css`), la de `input` y `select`, `--pulso-density-control`, `--pulso-panel-head-h` en 68 declaraciones de 34 hojas. Pasarla a 32 sube 4 px cada botón crudo de la app (2.289 según el inventario), cada campo y cada cabecera de panel, y desalinea las barras donde conviven un campo y un botón. Ningún ratchet lo prohíbe (`PulsoButton.test.tsx` y `AcreditacionModeloOperativoLayout.test.ts` solo exigen que se use el token), pero no se puede validar sin una matriz visual completa de los siete módulos, que esta tanda no podía pagar con la máquina en carga 20 a 60. Queda como decisión: o un token nuevo para "acción de cuerpo" (32) que adopte `PulsoButton size="md"` sin tocar la regla global, o el cambio global con su matriz.
 
 ## Pendiente
 

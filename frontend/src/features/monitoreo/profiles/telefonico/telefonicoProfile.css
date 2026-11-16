@@ -44,38 +44,14 @@
   border-color: color-mix(in srgb, var(--pulso-success-fg) 26%, var(--pulso-border));
 }
 
-/* La única puerta al cableado de la pieza.
- *
- * Reposada y al pie: cambiar la conexión de una hoja no es la acción frecuente
- * de esta pantalla —se hace una vez por estudio— y competir con el volumen de
- * la tarjeta la haría parecer el trabajo principal. Sube de tono al pasar por
- * encima, que es cuando alguien la está buscando. */
+/* La única puerta al cableado de la pieza: botón terciario del kit (ghost), al
+ * pie y sin caja propia. Cambiar la conexión se hace una vez por estudio y no
+ * compite con el volumen de la tarjeta. La tarjeta es un grid, así que la
+ * alineación horizontal es `justify-self`: con `align-self` la acción se
+ * estiraba a todo el ancho. */
 .is-telefonico-profile .mon-phone-source-slot-cambiar {
-  /* La tarjeta es un grid, así que la alineación horizontal es `justify-self`:
-     con `align-self` la acción se estiraba a todo el ancho y pesaba como si
-     fuera lo principal de la tarjeta. */
   justify-self: start;
   align-self: end;
-  border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, transparent);
-  border-radius: 999px;
-  padding: 5px 12px;
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
-}
-
-.is-telefonico-profile .mon-phone-source-slot-cambiar:hover {
-  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 42%, var(--pulso-border));
-  background: var(--pulso-surface);
-  color: var(--pulso-module-monitoring);
-}
-
-.is-telefonico-profile .mon-phone-source-slot-cambiar:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--pulso-module-monitoring) 60%, transparent);
-  outline-offset: 2px;
 }
 
 /* ── Filtro de efectiva con varios criterios ───────────────────────────────

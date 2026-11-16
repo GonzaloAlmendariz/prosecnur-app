@@ -28,6 +28,7 @@ import {
   displayTargetName,
 } from "../narrative";
 import VariableChip from "./VariableChip";
+import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../components/TarjetaAccionable";
 import type { VariableHoverData } from "./VariableChip";
 import { EstadoChip } from "../../../components/EstadoChip";
 
@@ -136,18 +137,15 @@ export default function RuleNarrative({
   if (variant === "compact") {
     const isPending = status === "pending";
     const isResolved = status === "ready" || status === "ignored";
+    const accionPrincipal = Boolean(onClick);
     return (
-      <article
+      // El bloque entero es la acción (checklist-botones-contenedor, caso 5): la
+      // acción principal se estira sobre la tarjeta y "Detalle" queda como hermana
+      // por encima, en vez de un botón dentro de un role="button".
+      <TarjetaAccionable
         className="pulso-vv2-rule-card"
-        role={onClick ? "button" : undefined}
-        tabIndex={onClick ? 0 : undefined}
-        onClick={onClick}
-        onKeyDown={(e) => {
-          if (onClick && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            onClick();
-          }
-        }}
+        seleccionada={selected}
+        deshabilitada={!accionPrincipal}
         style={{
           display: "flex",
           flexDirection: "column",
@@ -160,9 +158,7 @@ export default function RuleNarrative({
             : isResolved
             ? "var(--pulso-surface-2)"
             : "var(--pulso-surface)",
-          cursor: onClick ? "pointer" : "default",
           opacity: isResolved ? 0.75 : 1,
-          transition: "border-color 120ms ease, background 120ms ease, box-shadow 120ms ease",
           boxShadow: selected ? "var(--pulso-shadow-soft)" : "var(--pulso-shadow-low)",
           ...style,
         }}
@@ -224,11 +220,8 @@ export default function RuleNarrative({
             {onOpenDetail && (
               <button
                 type="button"
-                className="pulso-vv2-pill pulso-vv2-pill--quiet"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenDetail();
-                }}
+                className={`pulso-vv2-pill pulso-vv2-pill--quiet ${onClick ? TARJETA_SECUNDARIA : ""}`}
+                onClick={onOpenDetail}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -245,7 +238,8 @@ export default function RuleNarrative({
             )}
           </div>
         )}
-      </article>
+        {onClick ? <AccionPrincipal onClick={onClick} aria-pressed={selected} aria-label="Abrir regla" /> : null}
+      </TarjetaAccionable>
     );
   }
 

@@ -76,7 +76,6 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 252, 253, 0.88)),
     var(--pulso-surface);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
-  cursor: pointer;
   transition:
     background var(--motion-dur-fast) ease,
     border-color var(--motion-dur-fast) ease,
@@ -84,7 +83,13 @@
     transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
-.analitica-control-card:hover {
+/* Mano, hover y presión solo en la tarjeta que es un rótulo de su interruptor
+   (InterruptorOpcion): la que solo informa ("Orden actual") no promete clic. */
+label.analitica-control-card {
+  cursor: pointer;
+}
+
+label.analitica-control-card:hover {
   border-color: color-mix(in srgb, var(--pulso-module-processing-border) 70%, #fff 30%);
   background:
     linear-gradient(180deg, #fff, color-mix(in srgb, var(--pulso-module-processing-soft) 12%, #fff 88%));
@@ -102,7 +107,7 @@
     0 8px 18px color-mix(in srgb, var(--pulso-module-processing) 10%, transparent);
 }
 
-.analitica-control-card:active {
+label.analitica-control-card:active {
   transform: scale(var(--mov-press-tarjeta, 0.985));
 }
 
@@ -1602,7 +1607,12 @@
   border: 1px solid transparent;
 }
 
-.analitica-switch-row:hover {
+/* La fila es el rótulo de su interruptor: toda la fila lo acciona. */
+label.analitica-switch-row {
+  cursor: pointer;
+}
+
+label.analitica-switch-row:hover {
   border-color: color-mix(in srgb, var(--pulso-primary-border) 64%, #fff 36%);
   background: #fff;
 }

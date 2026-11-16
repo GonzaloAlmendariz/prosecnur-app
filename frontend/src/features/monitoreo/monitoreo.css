@@ -25824,7 +25824,6 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-asset-list article:hover,
 .mon-territorial-history-list article:hover,
 .mon-territorial-district-grid article:hover,
-.mon-territorial-route-kpi:hover,
 .mon-territorial-route-map-footer span:hover,
 .mon-territorial-route-context-metrics span:hover {
   border-color: color-mix(in srgb, var(--pulso-primary-border) 40%, var(--pulso-border));
@@ -25968,7 +25967,6 @@ button.mon-territorial-ump-audit-scrim {
   .mon-territorial-asset-list article:hover,
   .mon-territorial-history-list article:hover,
   .mon-territorial-district-grid article:hover,
-  .mon-territorial-route-kpi:hover,
   .mon-territorial-route-map-footer span:hover,
   .mon-territorial-route-context-metrics span:hover {
     transform: none;

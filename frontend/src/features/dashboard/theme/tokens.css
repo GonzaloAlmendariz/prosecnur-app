@@ -515,12 +515,6 @@
     border-color var(--dash-dur-hover) var(--dash-ease-out),
     box-shadow var(--dash-dur-hover) var(--dash-ease-out);
 }
-@media (hover: hover) and (pointer: fine) {
-  .dashboard-scope .dash-sidebar .dash-cardbox:hover {
-    border-color: color-mix(in srgb, var(--dash-borde) 58%, var(--dash-primario) 42%);
-    box-shadow: var(--dash-shadow-md);
-  }
-}
 .dashboard-scope .dash-cardbox-header {
   align-items: center;
   border-bottom: 1px solid var(--dash-divider);

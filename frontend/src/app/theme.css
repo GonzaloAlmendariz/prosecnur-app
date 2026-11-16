@@ -6618,14 +6618,8 @@ h1.pulso-page-title {
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
     background var(--motion-dur-fast) ease;
 }
-@media (hover: hover) and (pointer: fine) {
-  .pulso-panel:hover {
-    border-color: color-mix(in srgb, var(--pulso-primary-border) 44%, var(--pulso-border));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.78),
-      0 8px 22px rgba(0, 36, 87, 0.08);
-  }
-}
+/* Sin hover: un panel no es una acción. La elevación al pasar queda reservada a
+   TarjetaAccionable (2026-11-15, checklist-botones-contenedor). */
 .pulso-panel--subtle {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(248, 250, 253, 0.88)),

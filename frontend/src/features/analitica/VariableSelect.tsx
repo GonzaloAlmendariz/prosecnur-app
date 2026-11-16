@@ -140,6 +140,8 @@ export function VariableSelect({
     [variables, value],
   );
 
+  const conLimpiar = Boolean(allowClear && selectedVar);
+
   return (
     <div ref={rootRef} style={{ position: "relative", minWidth: 0, width: "100%" }}>
       <button
@@ -159,7 +161,7 @@ export function VariableSelect({
           borderRadius: "var(--pulso-radius)",
           fontSize: "var(--pulso-type-body-size)",
           cursor: "pointer",
-          transition: "border-color 120ms ease",
+          transition: "border-color var(--motion-dur-fast) var(--motion-ease-out)",
         }}
       >
         {selectedVar ? (
@@ -178,19 +180,24 @@ export function VariableSelect({
             {placeholder}
           </span>
         )}
-        {allowClear && selectedVar && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onChange(""); }}
-            className="pulso-icon"
-            aria-label="Limpiar selección"
-            style={{ minWidth: 20, minHeight: 20 }}
-          >
-            <X size={12} />
-          </button>
-        )}
-        <ChevronDown size={14} style={{ opacity: 0.6, transform: open ? "rotate(180deg)" : undefined, transition: "transform 120ms" }} />
+        {/* Reserva el sitio del botón de limpiar, que se pinta encima como hermano. */}
+        {conLimpiar && <span aria-hidden="true" style={{ flex: "none", width: 20 }} />}
+        <ChevronDown size={14} style={{ opacity: 0.6, transform: open ? "rotate(180deg)" : undefined, transition: "transform var(--motion-dur-fast) var(--motion-ease-out)" }} />
       </button>
+      {/* Hermano del selector, no hijo: un botón dentro de otro es HTML inválido y el
+          lector de pantalla los aplana en uno (checklist-botones-contenedor, caso 4).
+          Queda sobre la caja del selector, a la izquierda de la flecha. */}
+      {conLimpiar && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          className="pulso-icon"
+          aria-label="Limpiar selección"
+          style={{ position: "absolute", top: "50%", right: 32, transform: "translateY(-50%)", zIndex: 1, minWidth: 20, minHeight: 20 }}
+        >
+          <X size={12} />
+        </button>
+      )}
 
       {open && (enOverlay || ubicacion) && conPortal(enOverlay ? null : document.body, (
         <div

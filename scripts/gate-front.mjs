@@ -70,6 +70,9 @@ const TRANSVERSALES = [
   // Un botón de ícono enmarcado (tone="framed") fuera de la lista declarada: escanea todo src/ y se rompe desde
   // cualquier feature. Lo dejó pasar el gate de Codificación el 2026-11-11.
   "src/components/PulsoButton.quiet.test.tsx",
+  // El contenedor entero es el botón (2026-11-15): un interactivo dentro de otro, un onClick sin teclado o un
+  // hover que promete clic en un bloque sin acción. Escanea todo src/ (tsx y css) y se rompe desde cualquier feature.
+  "src/components/tarjetaAccionable.contract.test.ts",
 ];
 
 const area = process.argv[2] ?? "";

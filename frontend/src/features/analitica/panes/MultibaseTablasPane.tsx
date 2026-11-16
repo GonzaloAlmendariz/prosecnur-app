@@ -225,13 +225,13 @@ function SwitchRow({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <div className="analitica-switch-row">
+    <label className="analitica-switch-row">
       <span className="analitica-switch-label">
         {icon}
         {label}
       </span>
       <Switch checked={checked} onToggle={() => onChange(!checked)} ariaLabel={label} />
-    </div>
+    </label>
   );
 }
 

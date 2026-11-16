@@ -611,11 +611,6 @@
   opacity: 0.62;
 }
 
-.pulso-upload-card:hover {
-  border-color: var(--pulso-primary-border);
-  box-shadow: var(--pulso-shadow-soft);
-}
-
 .pulso-upload-card.is-disabled {
   background: var(--pulso-surface-2);
   border-color: var(--pulso-border);
@@ -2591,16 +2586,6 @@
 
 .pulso-carga-frame .pulso-upload-grid > .pulso-upload-card:nth-child(2) {
   animation-delay: 40ms;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pulso-carga-frame .pulso-upload-card:hover:not(.is-disabled) {
-    border-color: color-mix(in srgb, var(--pulso-primary) 26%, var(--pulso-border));
-    box-shadow:
-      0 1px 1px rgba(15, 23, 42, 0.04),
-      0 14px 30px rgba(15, 23, 42, 0.08);
-    transform: translateY(-1px);
-  }
 }
 
 .pulso-carga-frame .pulso-upload-card {

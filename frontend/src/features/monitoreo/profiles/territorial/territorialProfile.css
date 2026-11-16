@@ -5995,11 +5995,6 @@
     box-shadow var(--motion-dur-fast) var(--motion-ease-standard);
 }
 
-.mon-territorial-geo-district-trigger:hover {
-  border-color: color-mix(in srgb, var(--pulso-primary-border) 48%, var(--pulso-border));
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
-}
-
 .mon-territorial-geo-district-trigger.is-selected {
   border-color: color-mix(in srgb, #7c3aed 34%, var(--pulso-border));
   background:
@@ -7373,11 +7368,6 @@
     border-color var(--motion-dur-fast) var(--motion-ease-standard),
     box-shadow var(--motion-dur-fast) var(--motion-ease-standard),
     background var(--motion-dur-fast) var(--motion-ease-standard);
-}
-
-.mon-territorial-route-accordion-item:hover {
-  border-color: color-mix(in srgb, var(--pulso-primary-border) 36%, var(--pulso-border));
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.045);
 }
 
 .mon-territorial-route-accordion-item.is-selected {
@@ -11322,17 +11312,6 @@
   font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0.02em;
   padding: 3px 7px;
-}
-
-.mon-territorial-source-card:hover,
-.mon-territorial-route-table-card:hover,
-.mon-territorial-route-map-card:hover,
-.mon-territorial-route-context-card:hover {
-  border-color: color-mix(in srgb, var(--pulso-primary-border) 34%, var(--pulso-border));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 18px 44px rgba(15, 23, 42, 0.052);
 }
 
 .mon-territorial-source-card:focus-within,

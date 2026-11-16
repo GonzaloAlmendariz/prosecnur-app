@@ -1,4 +1,6 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { enlaceDeFuente, nombreDeFuente } from "../../../fuentes/enlacesDeFuente";
 import { acreditacionSourceResponseCount, type AcreditacionPhoneSourceSlot } from "../TelefonicoSourcesModel";
 import { sourceRowCount, sourceSheetField, sourceSyncLabel } from "../fuentes/camposDeFuente";
@@ -45,25 +47,17 @@ export function AcreditacionPhoneSourceSlotCard({
   const syncLabel = primary ? sourceSyncLabel(primary) : "Sin sync";
   const displayedSync = syncLabel === "Sin sync" && slot.ready && syncFallback ? formatDate(syncFallback) : syncLabel;
   const isPlatform = slot.key === "plataforma";
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!onSelect) return;
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    onSelect();
-  };
-  return (
-    <article
-      className={`mon-phone-source-slot is-${slot.status}${onSelect ? " is-clickable" : ""}`}
-      role={onSelect ? "button" : undefined}
-      tabIndex={onSelect ? 0 : undefined}
-      onClick={onSelect}
-      onKeyDown={handleKeyDown}
-    >
+  // Con `onSelect` el bloque entero es la acción: el nombre de la pieza se estira
+  // sobre la tarjeta y el enlace al origen y "Cambiar conexión" quedan por encima
+  // como hermanos, nunca dentro de un role="button" (checklist-botones-contenedor).
+  const secundaria = onSelect ? TARJETA_SECUNDARIA : undefined;
+  const contenido = (
+    <>
       {encabezado ? <header className="mon-tel-rotulo-de-tarjeta">{encabezado}</header> : null}
       <div className="mon-phone-source-slot-main">
         <span className="mon-phone-source-slot-icon">{icon}</span>
         <div>
-          <strong>{slot.label}</strong>
+          <strong>{onSelect ? <AccionPrincipal onClick={onSelect}>{slot.label}</AccionPrincipal> : slot.label}</strong>
           <em>{slot.purpose}</em>
         </div>
         <span className="mon-phone-source-slot-status">{statusLabel}</span>
@@ -90,11 +84,11 @@ export function AcreditacionPhoneSourceSlotCard({
           <em>{isPlatform ? "Encuesta" : "Hoja"}</em>
           {enlacePrimario?.estado === "enlace" ? (
             <a
+              className={secundaria}
               href={enlacePrimario.href}
               target="_blank"
               rel="noreferrer"
               title={[enlacePrimario.titulo, !isPlatform ? sourceSheetField(primary, "range") : null].filter(Boolean).join(", ")}
-              onClick={(event) => event.stopPropagation()}
             >
               {primary ? nombreDeFuente(primary) : enlacePrimario.texto}
             </a>
@@ -119,14 +113,19 @@ export function AcreditacionPhoneSourceSlotCard({
         * dirección, la pestaña y el rango a la vista: dos caminos para lo mismo,
         * y el de Fuentes sin saber en qué orden pide las piezas este modo. */}
       {onCambiar ? (
-        <button
-          type="button"
-          className="mon-phone-source-slot-cambiar"
-          onClick={(event) => { event.stopPropagation(); onCambiar(); }}
+        <PulsoButton
+          variant="ghost"
+          size="sm"
+          className={["mon-phone-source-slot-cambiar", secundaria].filter(Boolean).join(" ")}
+          onClick={onCambiar}
         >
           {primary ? "Cambiar conexión" : "Conectar"}
-        </button>
+        </PulsoButton>
       ) : null}
-    </article>
+    </>
   );
+  const clase = `mon-phone-source-slot is-${slot.status}`;
+  return onSelect
+    ? <TarjetaAccionable className={clase}>{contenido}</TarjetaAccionable>
+    : <article className={clase}>{contenido}</article>;
 }
