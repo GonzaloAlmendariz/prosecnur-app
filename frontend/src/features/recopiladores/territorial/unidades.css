@@ -139,14 +139,58 @@
   text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
-.rec-terr-inspector-reemplazo p {
+/* Un reemplazo es una tarjeta-botón: lleva el foco a esa UMP. */
+.rec-terr-vecina {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text);
+  text-decoration: none;
   font-size: var(--pulso-type-body-size);
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
-.rec-terr-inspector-reemplazo span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-terr-vecina:hover { background: var(--pulso-module-fieldkit-soft); box-shadow: inset 0 0 0 1px var(--pulso-module-fieldkit-border); }
+.rec-terr-vecina:active { transform: scale(var(--mov-press-tarjeta)); }
+.rec-terr-vecina:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.rec-terr-vecina b { font-weight: 650; }
+.rec-terr-vecina > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-terr-vecina-pie { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.rec-terr-vecina-pie em { font-style: normal; font-weight: 600; color: var(--pulso-warn-fg); }
+
+/* Cifras de alcance: encuestas, visitas y viviendas; la pista compara viviendas con visitas. Color sólo si no alcanza. */
+.rec-terr-alcance { display: flex; flex-direction: column; gap: 8px; }
+.rec-terr-alcance-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.rec-terr-alcance-cifras > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border-radius: 10px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.rec-terr-alcance-cifras dd { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.rec-terr-alcance-cifras dt { font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--pulso-text-soft); }
+.rec-terr-alcance[data-alcanza="no"] .rec-terr-alcance-cifras > div:last-child { background: var(--pulso-warn-bg); box-shadow: inset 0 0 0 1px var(--pulso-warn-border); }
+.rec-terr-alcance-pista { display: block; height: 6px; border-radius: 3px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); overflow: hidden; }
+.rec-terr-alcance-pista > i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--pulso-module-fieldkit) 60%, var(--pulso-surface)); transform-origin: left center; }
+.rec-terr-alcance[data-alcanza="no"] .rec-terr-alcance-pista > i { background: var(--pulso-warn-accent); }
+.rec-terr-inspector-causa { margin: 0; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--pulso-text-soft); }
+
+@keyframes rec-terr-crece { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-terr-alcance-pista > i { animation: rec-terr-crece 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .rec-terr-alcance-cifras > div { animation: pulso-mov-aparece 200ms ease-out both; }
+  .rec-terr-alcance-cifras > div:nth-child(2) { animation-delay: 30ms; }
+  .rec-terr-alcance-cifras > div:nth-child(3) { animation-delay: 60ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-terr-vecina { transition: none; }
+}
+
+/* La fila elegida: relleno y borde del tono del módulo, no sólo el fondo azul del kit. */
+.rec-terr-distrito .pulso-table tbody tr[data-selected="true"] td {
+  background: var(--pulso-module-fieldkit-soft);
+  box-shadow: inset 0 1px 0 var(--pulso-module-fieldkit-border), inset 0 -1px 0 var(--pulso-module-fieldkit-border);
+}
+.rec-terr-distrito .pulso-table tbody tr[data-selected="true"] td:first-child { box-shadow: inset 1px 0 0 var(--pulso-module-fieldkit-border), inset 0 1px 0 var(--pulso-module-fieldkit-border), inset 0 -1px 0 var(--pulso-module-fieldkit-border); }
+.rec-terr-distrito .pulso-table tbody tr[data-selected="true"] td:last-child { box-shadow: inset -1px 0 0 var(--pulso-module-fieldkit-border), inset 0 1px 0 var(--pulso-module-fieldkit-border), inset 0 -1px 0 var(--pulso-module-fieldkit-border); }
 .rec-terr-inspector-pie {
   display: flex;
   flex-direction: column;

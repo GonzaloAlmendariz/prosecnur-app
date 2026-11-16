@@ -27,6 +27,7 @@ import { InspectorUmp } from "./InspectorUmp";
 import { agruparUnidades, contarVistas, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, unidadDelFoco, type VistaDeUnidades } from "./modeloUnidades";
 import { revisarUnidades, type EstadoUnidad } from "./revisionUnidades";
 import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import "./unidades.css";
 
 import { HREF_REENVIO } from "./rutasTerritoriales";
@@ -93,7 +94,7 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
     { id: "ump", encabezado: "UMP", ancho: 110, celda: ({ u }) => <span className={`rec-terr-ump-codigo is-${u.role}`}>{u.label}</span> },
     { id: "zona", encabezado: "Zona", ancho: 90, celda: ({ u }) => u.zona || "—" },
     { id: "manzana", encabezado: "Manzana", ancho: 100, celda: ({ u }) => u.manzana || "—" },
-    { id: "encuestas", encabezado: "Encuestas", ancho: 110, tipo: "cifra", celda: ({ u }) => (u.rango_inicio !== null && u.rango_fin !== null ? `${u.rango_inicio}–${u.rango_fin}` : "—") },
+    { id: "encuestas", encabezado: "Encuestas", ancho: 110, tipo: "cifra", celda: ({ u }) => (u.rango_inicio !== null && u.rango_fin !== null ? `${u.rango_inicio} a ${u.rango_fin}` : "—") },
     { id: "viviendas", encabezado: "Viviendas", ancho: 100, tipo: "cifra", celda: ({ u }) => fmt(u.viviendas) },
     { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (u.role === "titular" ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>) : null) },
     { id: "observacion", encabezado: "Observación", ancho: 140, celda: ({ estado }) => {
@@ -177,7 +178,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
           className="rec-terr-distrito-select"
           options={[
             { value: TODOS_LOS_DISTRITOS, label: "Todos los distritos" },
-            ...revision.distritos.map((d) => ({ value: d.clave, label: d.distrito || d.clave })),
+            ...revision.distritos.map((d) => ({ value: d.clave, label: d.distrito ? nombreDistrito(d.distrito) : d.clave })),
           ]}
         />
         <label className="rec-terr-buscar">
@@ -196,8 +197,8 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
       <div className="rec-terr-unidades-lista">
       {mostrados.length ? (
         mostrados.map((g) => (
-          <section key={g.clave} className="rec-terr-distrito" aria-label={`Distrito ${g.distrito || g.clave}`}>
-            {!filtroDistrito ? <h3>{g.distrito || g.clave}<small>{g.titulares.length.toLocaleString("es-PE")} {g.titulares.length === 1 ? "titular" : "titulares"}</small></h3> : null}
+          <section key={g.clave} className="rec-terr-distrito" aria-label={`Distrito ${g.distrito ? nombreDistrito(g.distrito) : g.clave}`}>
+            {!filtroDistrito ? <h3>{g.distrito ? nombreDistrito(g.distrito) : g.clave}<small>{g.titulares.length.toLocaleString("es-PE")} {g.titulares.length === 1 ? "titular" : "titulares"}</small></h3> : null}
             <PulsoTable
               columnas={columnas}
               filas={[...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => ({ u, estado: revision.porUnidad.get(u.unit_id), encuestador: encuestadorDe.get(u.unit_id) ?? null }))}
@@ -222,11 +223,14 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
         <InspectorUmp
           unidad={enfocada}
           reemplazos={reemplazosDe}
+          titular={enfocada.role === "reemplazo" && enfocada.titular_id ? units.find((u) => u.unit_id === enfocada.titular_id) ?? null : null}
           estado={revision.porUnidad.get(enfocada.unit_id)}
           encuestador={encuestadorDe.get(enfocada.unit_id) ?? null}
           hrefCerrar={hrefSinFoco}
           hrefFicha={hrefDeHoja(enfocada.unit_id)}
           hrefReemplazo={hrefDeReemplazo(enfocada.titular_id ?? enfocada.unit_id)}
+          hrefDeFoco={hrefDeFoco}
+          supuestos={supuestos}
         />
       ) : null}
       </div>

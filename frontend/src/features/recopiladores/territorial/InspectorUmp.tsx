@@ -10,6 +10,9 @@ import { Link } from "react-router-dom";
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
 import { X } from "../../../vendor/lucide-react";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
+import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
+import { alcanceDeUmp, type AlcanceDeUmp } from "./modeloAlcanceUmp";
 import type { EstadoUnidad } from "./revisionUnidades";
 import { HREF_REENVIO } from "./rutasTerritoriales";
 import "./unidades.css";
@@ -17,19 +20,25 @@ import "./unidades.css";
 type Props = {
   unidad: UnidadTerritorial;
   reemplazos: readonly UnidadTerritorial[];
+  /** En un reemplazo, la titular a la que sustituye. */
+  titular?: UnidadTerritorial | null;
   estado: EstadoUnidad | undefined;
   encuestador: string | null;
   hrefCerrar: string;
   hrefFicha: string;
   hrefReemplazo: string;
+  /** Lleva el foco a otra UMP (el reemplazo, o su titular). */
+  hrefDeFoco: (id: string) => string;
+  supuestos?: SupuestosVisitas;
 };
 
 const cifra = (n: number | null) => (n === null ? "sin dato" : n.toLocaleString("es-PE"));
 
-export function InspectorUmp({ unidad, reemplazos, estado, encuestador, hrefCerrar, hrefFicha, hrefReemplazo }: Props) {
+export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encuestador, hrefCerrar, hrefFicha, hrefReemplazo, hrefDeFoco, supuestos }: Props) {
+  const alcance = alcanceDeUmp(unidad, supuestos);
   const conAviso = estado && estado.tono !== "ok";
-  const encuestas = unidad.rango_inicio !== null && unidad.rango_fin !== null
-    ? `${unidad.rango_fin - unidad.rango_inicio + 1} (de la ${unidad.rango_inicio} a la ${unidad.rango_fin})`
+  const numeracion = unidad.rango_inicio !== null && unidad.rango_fin !== null
+    ? `de la ${unidad.rango_inicio} a la ${unidad.rango_fin}`
     : "sin dato";
   return (
     <aside
@@ -40,7 +49,7 @@ export function InspectorUmp({ unidad, reemplazos, estado, encuestador, hrefCerr
     >
       <header className="rec-terr-inspector-cabeza">
         <span>
-          <small>{unidad.distrito}</small>
+          <small>{nombreDistrito(unidad.distrito)}</small>
           <h3>
             {unidad.label}
             {conAviso && estado?.motivo ? <span className="rec-terr-estado" data-estado={estado.tono}>{estado.motivo}</span> : null}
@@ -51,21 +60,23 @@ export function InspectorUmp({ unidad, reemplazos, estado, encuestador, hrefCerr
         </Link>
       </header>
       <div className="rec-terr-inspector-cuerpo" data-qa-geometry-capacity="owned">
+        <CifrasDeAlcance alcance={alcance} />
+        {alcance.causa ? <p className="rec-terr-inspector-causa">{alcance.causa}</p> : null}
         <dl className="rec-terr-inspector-datos">
           <dt>Zona y manzana</dt><dd>{[unidad.zona, unidad.manzana].filter(Boolean).join(", ") || "sin dato"}</dd>
-          <dt>Encuestas</dt><dd>{encuestas}</dd>
-          <dt>Viviendas</dt><dd>{cifra(unidad.viviendas)}</dd>
+          <dt>Numeración</dt><dd>{numeracion}</dd>
           {unidad.role === "titular" ? <><dt>Encuestador</dt><dd>{encuestador ?? "Sin asignar"}</dd></> : null}
         </dl>
         {reemplazos.length ? (
           <section className="rec-terr-inspector-reemplazo" aria-label="Su reemplazo">
             <small>{reemplazos.length === 1 ? "Su reemplazo" : "Sus reemplazos"}</small>
-            {reemplazos.map((r) => (
-              <p key={r.unit_id}>
-                <b>{r.label}: zona {r.zona || "sin dato"}, manzana {r.manzana || "sin dato"}</b>
-                <span>{cifra(r.viviendas)} viviendas, sorteado con la muestra</span>
-              </p>
-            ))}
+            {reemplazos.map((r) => <TarjetaDeVecina key={r.unit_id} unidad={r} supuestos={supuestos} href={hrefDeFoco(r.unit_id)} />)}
+          </section>
+        ) : null}
+        {titular ? (
+          <section className="rec-terr-inspector-reemplazo" aria-label="La titular que sustituye">
+            <small>Sustituye a</small>
+            <TarjetaDeVecina unidad={titular} supuestos={supuestos} href={hrefDeFoco(titular.unit_id)} />
           </section>
         ) : null}
       </div>
@@ -79,5 +90,40 @@ export function InspectorUmp({ unidad, reemplazos, estado, encuestador, hrefCerr
         </span>
       </footer>
     </aside>
+  );
+}
+
+/** Encuestas, visitas que pide la ruta y viviendas de la manzana, con la barra de viviendas frente a visitas. */
+function CifrasDeAlcance({ alcance }: { alcance: AlcanceDeUmp }) {
+  const meta = alcance.visitas ?? alcance.entrevistas;
+  const parte = alcance.viviendas !== null && meta > 0 ? Math.min(1, alcance.viviendas / meta) : null;
+  return (
+    <div className="rec-terr-alcance" data-alcanza={alcance.alcanza === false ? "no" : alcance.alcanza ? "si" : undefined}>
+      <dl className="rec-terr-alcance-cifras">
+        <div><dd>{alcance.entrevistas ? alcance.entrevistas.toLocaleString("es-PE") : "sin dato"}</dd><dt>encuestas de la ruta</dt></div>
+        {alcance.visitas !== null ? <div><dd>{alcance.visitas.toLocaleString("es-PE")}</dd><dt>visitas en el 90 % de las rutas</dt></div> : null}
+        <div><dd>{alcance.viviendas === null ? "sin dato" : alcance.viviendas.toLocaleString("es-PE")}</dd><dt>viviendas en la manzana</dt></div>
+      </dl>
+      {parte !== null ? (
+        <span className="rec-terr-alcance-pista" role="img" aria-label={`Viviendas frente a ${alcance.visitas !== null ? "visitas" : "encuestas"}: ${Math.round(parte * 100)} %`}>
+          <i style={{ transform: `scaleX(${parte})` }} />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Un reemplazo como tarjeta-botón: lleva el foco a esa UMP. */
+function TarjetaDeVecina({ unidad, supuestos, href }: { unidad: UnidadTerritorial; supuestos?: SupuestosVisitas; href: string }) {
+  const alcance = alcanceDeUmp(unidad, supuestos);
+  return (
+    <Link className="rec-terr-vecina" to={href} replace>
+      <b>{unidad.label}</b>
+      <span>zona {unidad.zona || "sin dato"}, manzana {unidad.manzana || "sin dato"}</span>
+      <span className="rec-terr-vecina-pie">
+        {alcance.viviendas === null ? "sin dato de viviendas" : `${alcance.viviendas.toLocaleString("es-PE")} ${alcance.viviendas === 1 ? "vivienda" : "viviendas"}`}
+        {alcance.alcanza === false ? <em>no alcanza</em> : null}
+      </span>
+    </Link>
   );
 }

@@ -196,14 +196,17 @@
   align-items: center;
   gap: 4px;
   padding: var(--pulso-space-1) var(--pulso-space-2);
-  color: var(--pulso-module-fieldkit);
+  color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   border-radius: var(--pulso-radius-chip);
 }
 
-.rec-terr-ump-hoja:hover {
+/* El enlace a la hoja va en gris: se colorea al pasar por él o en la fila elegida, donde sí informa. */
+.rec-terr-ump-hoja:hover,
+.pulso-table tbody tr[data-selected="true"] .rec-terr-ump-hoja {
+  color: var(--pulso-module-fieldkit);
   background: var(--pulso-module-fieldkit-soft);
 }
 
