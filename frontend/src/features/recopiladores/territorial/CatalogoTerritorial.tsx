@@ -113,7 +113,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             <ul>
               {reparto.map(([rutas, hojasN]) => (
                 <li key={rutas}>
-                  <span>{rutas === 0 ? "Sólo reemplazos" : `${formatoConteo(rutas)} ${rutas === 1 ? "ruta" : "rutas"}`}</span>
+                  <span>{rutas === 0 ? "Solo reemplazos" : `${formatoConteo(rutas)} ${rutas === 1 ? "ruta" : "rutas"}`}</span>
                   <i aria-hidden><i style={{ transform: `scaleX(${hojasN / mayorReparto})` }} /></i>
                   <b>{formatoConteo(hojasN)} {hojasN === 1 ? "hoja" : "hojas"}</b>
                 </li>

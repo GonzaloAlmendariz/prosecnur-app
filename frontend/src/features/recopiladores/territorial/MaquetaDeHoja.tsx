@@ -111,7 +111,7 @@ export function MaquetaDeZona({ unidades, zona }: { unidades: readonly UnidadTer
         <header className="rec-maqueta-cab">
           <span>
             <strong>Hoja de zona</strong>
-            <small>{primera ? nombreDistrito(primera.distrito) : "—"}, zona {zona || "—"}</small>
+            <small>{primera ? nombreDistrito(primera.distrito) : "Sin distrito"}, zona {zona || "sin código"}</small>
           </span>
           <span className="rec-maqueta-codigo">
             <b>{titulares.length} {titulares.length === 1 ? "ruta" : "rutas"}</b>
