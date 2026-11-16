@@ -115,3 +115,6 @@
   color: var(--pulso-text-soft);
 }
 .rec-maqueta-rutas b { color: var(--pulso-text); margin-right: var(--pulso-space-1); }
+
+/* El dato real de la UMP dentro de la maqueta (el encuestador asignado), escrito como saldrá impreso. */
+.rec-maqueta-dato { font-weight: 650; color: var(--pulso-text); }

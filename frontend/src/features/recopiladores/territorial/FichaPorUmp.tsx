@@ -18,7 +18,8 @@ import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { ChevronLeft, ChevronRight, Loader2, Printer } from "../../../vendor/lucide-react";
+import { Loader2, Printer } from "../../../vendor/lucide-react";
+import { PastillaDePaso } from "./PastillaDePaso";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { CifrasDeAlcance } from "./InspectorUmp";
 import { alcanceDeUmp } from "./modeloAlcanceUmp";
@@ -108,11 +109,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
               label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}`,
             }))}
           />
-          <span className="rec-terr-ficha-paso" role="group" aria-label="Pasar de UMP">
-            <button type="button" onClick={() => ir(-1)} disabled={indice <= 0} aria-label="UMP anterior"><ChevronLeft size={15} aria-hidden /></button>
-            <span>{indice >= 0 ? `${(indice + 1).toLocaleString("es-PE")} de ${unidades.units.length.toLocaleString("es-PE")}` : ""}</span>
-            <button type="button" onClick={() => ir(1)} disabled={indice < 0 || indice >= unidades.units.length - 1} aria-label="UMP siguiente"><ChevronRight size={15} aria-hidden /></button>
-          </span>
+          <PastillaDePaso indice={indice} total={unidades.units.length} onIr={ir} cosa="UMP" />
         </div>
         {alcance ? (
           <div className="rec-terr-ficha-alcance">

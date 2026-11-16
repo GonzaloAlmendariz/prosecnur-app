@@ -19,7 +19,8 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { conNivel } from "../../../lib/navegacion/direccion";
-import { ChevronLeft, ChevronRight, FileText, MapPinned } from "../../../vendor/lucide-react";
+import { FileText, MapPinned } from "../../../vendor/lucide-react";
+import { PastillaDePaso } from "./PastillaDePaso";
 import { FichaPorUmp } from "./FichaPorUmp";
 import { MaquetaDeZona } from "./MaquetaDeHoja";
 import "./ficha.css";
@@ -103,11 +104,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             onValueChange={setElegida}
             options={zonas.map((z) => ({ value: z.clave, label: `${nombreDistrito(z.distrito)}, zona ${z.zona || "sin código"}` }))}
           />
-          <span className="rec-terr-ficha-paso" role="group" aria-label="Pasar de zona">
-            <button type="button" onClick={() => ir(-1)} disabled={indice <= 0} aria-label="Zona anterior"><ChevronLeft size={15} aria-hidden /></button>
-            <span>{indice >= 0 ? `${formatoConteo(indice + 1)} de ${formatoConteo(zonas.length)}` : ""}</span>
-            <button type="button" onClick={() => ir(1)} disabled={indice < 0 || indice >= zonas.length - 1} aria-label="Zona siguiente"><ChevronRight size={15} aria-hidden /></button>
-          </span>
+          <PastillaDePaso indice={indice} total={zonas.length} onIr={ir} cosa="zona" />
         </div>
         {reparto.length ? (
           <section className="rec-terr-hojas-reparto" aria-label="Hojas por número de rutas titulares">

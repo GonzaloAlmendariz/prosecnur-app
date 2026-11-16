@@ -13,9 +13,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  apiMaterialTerritorialAsignacion,
   apiMaterialTerritorialFormatos,
   apiMaterialTerritorialGuardarFormatos,
   apiMaterialTerritorialPapel,
+  type AsignacionTerritorial,
   type CambioDeFormatos,
   type FormatosTerritoriales,
   type PiezaDePapel,
@@ -31,6 +33,9 @@ import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Hash, ListOrdered, Printer, Table2 } from "../../../vendor/lucide-react";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { MaquetaDeConsolidados, MaquetaDeRuteo } from "./MaquetaDeHoja";
+import { encuestadoresPorUnidad } from "./modeloCuotas";
+import { PastillaDePaso } from "./PastillaDePaso";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import "./ficha.css";
 import { Panel } from "../../../components/Panel";
@@ -73,6 +78,22 @@ function useFormatos(campaignId: string) {
 }
 
 type ConCampana = { campaignId: string; unidades: UnidadesTerritoriales };
+
+/**
+ * Quién lleva la UMP según la asignación guardada (lo que sale impreso en la cabecera). `undefined` mientras se
+ * lee; `null` sin encuestador; si no hay asignación que leer, también `null`.
+ */
+function useEncuestadorDe(campaignId: string, unitId: string | null): string | null | undefined {
+  const [asignacion, setAsignacion] = useState<AsignacionTerritorial | null | undefined>(undefined);
+  useEffect(() => {
+    let vivo = true;
+    apiMaterialTerritorialAsignacion(campaignId).then((a) => { if (vivo) setAsignacion(a); }).catch(() => { if (vivo) setAsignacion(null); });
+    return () => { vivo = false; };
+  }, [campaignId]);
+  if (asignacion === undefined) return undefined;
+  if (!unitId) return null;
+  return encuestadoresPorUnidad(asignacion).get(unitId)?.join(", ") ?? null;
+}
 
 export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
   const { formatos, error, guardando, guardar } = useFormatos(campaignId);
@@ -222,6 +243,9 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   const gen = useGeneracion({ titulo: p.titulo, modulo: MODULO_MATERIAL, formato: "pdf", articulo: "la" });
   const generando = gen.estado.fase === "en_curso";
   const unidad = unidades.units.find((u) => u.unit_id === elegida) ?? unidades.units[0] ?? null;
+  const indice = unidad ? unidades.units.indexOf(unidad) : -1;
+  const ir = (paso: -1 | 1) => { const destino = unidades.units[indice + paso]; if (destino) setElegida(destino.unit_id); };
+  const quien = useEncuestadorDe(campaignId, unidad?.unit_id ?? null);
   const generar = () => {
     void gen.ejecutar(() => apiMaterialTerritorialPapel(campaignId, pieza, { unidad: elegida }), {
       titulo: unidad ? `${p.titulo} de ${unidad.label}` : p.titulo,
@@ -232,11 +256,13 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   return (
     <div className="rec-terr-ficha" data-qa-geometry-member>
       <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
-        {unidad ? (
-          pieza === "ruteo"
-            ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} />
-            : <MaquetaDeConsolidados unidad={unidad} />
-        ) : null}
+        <div key={unidad?.unit_id ?? "vacia"} className="rec-terr-ficha-lamina">
+          {unidad ? (
+            pieza === "ruteo"
+              ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} encuestador={quien} />
+              : <MaquetaDeConsolidados unidad={unidad} />
+          ) : null}
+        </div>
         <figcaption>{unidad ? `${unidad.label}, estructura de la ${p.titulo.toLocaleLowerCase("es-PE")}` : ""}</figcaption>
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby={`rec-terr-hoja-${pieza}`}>
@@ -264,8 +290,9 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
             ariaLabel={`UMP de la ${p.titulo.toLocaleLowerCase("es-PE")}`}
             value={elegida || undefined}
             onValueChange={setElegida}
-            options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${u.distrito}${u.zona ? `, zona ${u.zona}` : ""}` }))}
+            options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}` }))}
           />
+          <PastillaDePaso indice={indice} total={unidades.units.length} onIr={ir} cosa="UMP" />
         </div>
         <div className="rec-terr-ficha-acciones">
           <PulsoButton variant="primary" disabled={!elegida || generando || unidades.stale} onClick={generar}>

@@ -36,7 +36,11 @@ function FilasVacias({ columnas, filas }: { columnas: readonly string[]; filas: 
   );
 }
 
-export function MaquetaDeRuteo({ unidad, caras }: { unidad: UnidadTerritorial; caras: number }) {
+/**
+ * `encuestador`: el nombre de la asignación (sale impreso); `null` sin encuestador (va a mano); `undefined` si no se
+ * leyó la asignación (se describe la regla).
+ */
+export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadTerritorial; caras: number; encuestador?: string | null }) {
   return (
     <div className="rec-maqueta rec-maqueta--hoja" aria-label={`Estructura de la hoja de ruteo de ${unidad.label}`}>
       <div className="rec-maqueta-cara">
@@ -44,7 +48,13 @@ export function MaquetaDeRuteo({ unidad, caras }: { unidad: UnidadTerritorial; c
         <Cabecera unidad={unidad} titulo="Hoja de ruteo" />
         <section className="rec-maqueta-bloque">
           <h4>Encuestador asignado</h4>
-          <p>Sale impreso con el de la asignación de la Entrega; si falta, va a mano.</p>
+          {encuestador ? (
+            <p className="rec-maqueta-dato">{encuestador}</p>
+          ) : encuestador === null ? (
+            <p>Sin encuestador en la Entrega: va a mano.</p>
+          ) : (
+            <p>Sale impreso con el de la asignación de la Entrega; si falta, va a mano.</p>
+          )}
         </section>
         <section className="rec-maqueta-bloque">
           <h4>Una fila por vivienda visitada</h4>
