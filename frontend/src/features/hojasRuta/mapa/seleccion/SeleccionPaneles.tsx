@@ -1,6 +1,7 @@
-import { MiniMapaZona } from "../manzanas/MiniMapaZona";
+import { RutaDeslizable } from "./RutaDeslizable";
+import { MapaManzana } from "../manzanas/MapaManzana";
 import "../manzanas/fichaManzana.css";
-import type { PiezaManzana } from "../lienzo/piezas";
+import type { PiezaManzana, PiezaVia } from "../lienzo/piezas";
 import { rotuloManzana, rotuloZona } from "../territorio/resumenDistrito";
 import { ResumenSeleccion } from "./ResumenSeleccion";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -44,12 +45,14 @@ const rango = (b: SelectedBlock) => (Number(b.rango_inicio) > 0 && Number(b.rang
 
 type EstructuraProps = { grupos: readonly GrupoRutas[]; total: number; observadas: number   /** Orden de confirmación de los distritos: el punto de cada grupo lleva su tono del mapa (B57). */
   confirmados?: readonly string[];
+  /** Los reemplazos de cada titular, para deslizarlos detrás de su fila. */
+  reemplazos?: readonly SelectedBlock[];
 };
 
 const FILTRO_RUTAS = [["todas", "Todas"], ["revisar", "Por revisar"]] as const;
 
-export function SeleccionEstructura({ grupos, total, observadas, confirmados = [] }: EstructuraProps) {
-  const { soloPorRevisar, setSoloPorRevisar, busquedaUmp, setBusquedaUmp } = useLienzoHojasRuta();
+export function SeleccionEstructura({ grupos, total, observadas, confirmados = [], reemplazos = [] }: EstructuraProps) {
+  const { soloPorRevisar, setSoloPorRevisar, busquedaUmp, setBusquedaUmp, setManzanaEnfocada } = useLienzoHojasRuta();
   const { umpEnfocada, setUmpEnfocada } = useSeleccionDireccion();
   const visibles = grupos.reduce((a, g) => a + g.filas.length, 0);
   // La ruta enfocada desde el mapa, un enlace o el teclado se trae a la vista en la lista: abrir la UMP 71 dejaba la
@@ -88,25 +91,29 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
             <ul className="hr-sel-rutas" data-qa-geometry-group={`hojas-ruta/rutas-${g.ubigeo}`} data-qa-geometry-contract="equal">
               {g.filas.map((f) => (
                 <li key={f.id}>
-                  <button
+                  <RutaDeslizable
+                    reemplazos={reemplazosDe(f.id, reemplazos)}
+                    onReemplazo={(rm) => { setUmpEnfocada(null); setManzanaEnfocada(String(rm.id_manzana)); }}
+                    titular={<button
                     type="button"
                     aria-pressed={f.id === umpEnfocada}
                     data-ruta={f.id}
                     data-estado={f.estado}
-                    aria-label={`${f.codigo}, zona ${f.zona}, manzana ${f.id.slice(-4)}, ${fmt(f.viviendas)} viviendas${porRevisar(f.estado) ? `, ${ETIQUETA[f.estado]}` : ""}`}
+                    aria-label={`${f.codigo}, zona ${rotuloZona(f.zona)}, manzana ${rotuloManzana(f.id, f.zona)}, ${fmt(f.viviendas)} viviendas${porRevisar(f.estado) ? `, ${ETIQUETA[f.estado]}` : ""}`}
                     title={porRevisar(f.estado) ? ETIQUETA[f.estado] : undefined}
                     onClick={() => setUmpEnfocada(f.id === umpEnfocada ? null : f.id)}
                   >
                     <span className="hr-sel-num" aria-hidden="true">{f.numero || "–"}</span>
                     <span className="hr-sel-copia">
-                      <strong><span className="hr-sel-rotulo">Zona </span>{f.zona}, Mz {f.id.slice(-4)}</strong>
+                      <strong>Manzana {rotuloManzana(f.id, f.zona)}</strong>
                       <small>
                         <span className="hr-sel-pips" aria-hidden="true">{Array.from({ length: Math.min(f.reemplazos, 6) }, (_, i) => <i key={i} />)}</span>
-                        {f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}
+                        Zona {rotuloZona(f.zona)}, {f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}
                       </small>
                     </span>
                     <span className="hr-sel-cifra"><b>{fmt(f.viviendas)}</b><small>viviendas</small></span>
-                  </button>
+                  </button>}
+                  />
                 </li>
               ))}
             </ul>
@@ -149,9 +156,11 @@ type InspectorProps = {
   grupos?: readonly GrupoRutas[];
   /** Las manzanas del mapa de un distrito, para el mapa propio de la ficha de la ruta. */
   manzanasDe?: (ubigeo: string) => readonly PiezaManzana[];
+  /** Las calles de un distrito, para el mapa propio de la ruta. */
+  viasDe?: (ubigeo: string) => readonly PiezaVia[];
 };
 
-export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR, grupos = [], manzanasDe }: InspectorProps) {
+export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR, grupos = [], manzanasDe, viasDe }: InspectorProps) {
   const { setUmpEnfocada, setCajon } = useSeleccionDireccion();
   if (titular) {
     const suyos = reemplazosDe(titular.id_manzana, reemplazos);
@@ -182,7 +191,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
             <div><small>Salto</small><strong>{Number(titular.salto_operativo ?? titular.constante_salto ?? 0) > 1 ? `1 de ${titular.salto_operativo ?? titular.constante_salto}` : "Sin salto"}</strong></div>
           </div>
           <OcupacionRuta viviendas={titular.viviendas} visitas={titular.visitas_esperadas ?? titular.entrevistas} />
-          <MapaDeLaRuta titular={titular} suyos={suyos} manzanasDe={manzanasDe} />
+          <MapaDeLaRuta titular={titular} manzanasDe={manzanasDe} viasDe={viasDe} />
           <dl className="hr-mapa-filas">
             <div><dt>Código INEI</dt><dd>{titular.id_manzana}</dd></div>
             <div><dt>NSE</dt><dd>{nseDe(titular).texto}</dd></div>
@@ -404,23 +413,12 @@ function OcupacionRuta({ viviendas, visitas }: { viviendas: number; visitas: num
 }
 
 /**
- * Mapa propio de la ruta (loop de pulido, L3): su zona censal con la titular en el color del módulo y sus reemplazos
- * con borde punteado, para ver de un vistazo a dónde se pasa si la titular no completa. Sin manzanas del distrito no
- * se dibuja nada.
+ * Mapa propio de la ruta: la manzana titular como protagonista, con sus calles (Gonzalo, 2026-11-16). Antes el mapa
+ * abarcaba su zona y el reemplazo, que podía estar en otra zona y alejaba tanto el encuadre que la titular era un punto.
  */
-function MapaDeLaRuta({ titular, suyos, manzanasDe }: { titular: SelectedBlock; suyos: readonly SelectedBlock[]; manzanasDe?: (ubigeo: string) => readonly PiezaManzana[] }) {
+function MapaDeLaRuta({ titular, manzanasDe, viasDe }: { titular: SelectedBlock; manzanasDe?: (ubigeo: string) => readonly PiezaManzana[]; viasDe?: (ubigeo: string) => readonly PiezaVia[] }) {
   const vecinas = manzanasDe?.(String(titular.ubigeo ?? "")) ?? [];
   const pieza = vecinas.find((m) => m.id === String(titular.id_manzana));
   if (!pieza) return null;
-  const zona = pieza.zona.trim();
-  const ids = new Set(suyos.map((r) => String(r.id_manzana)));
-  return (
-    <MiniMapaZona
-      manzana={pieza}
-      deLaZona={vecinas.filter((m) => m.zona.trim() === zona)}
-      vecinas={vecinas}
-      zona={zona}
-      reemplazos={vecinas.filter((m) => ids.has(m.id))}
-    />
-  );
+  return <MapaManzana manzana={pieza} vecinas={vecinas} vias={viasDe?.(String(titular.ubigeo ?? "")) ?? []} />;
 }

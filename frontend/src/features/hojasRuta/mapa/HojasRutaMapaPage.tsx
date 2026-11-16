@@ -973,7 +973,7 @@ export default function HojasRutaMapaPage() {
               <TerritorioEstructura territorios={estado.territories.filter((t) => ciudadDeUbigeo(t.ubigeo) === ciudadAbierta)} confirmados={confirmados} zonas={ciudadAbierta === LIMA ? zonas : []} bloqueado={bloqueado} />
             </>
           ) : enSeleccion && estado ? (
-            <SeleccionEstructura grupos={grupos} total={bloquesTitulares.length} observadas={[...estados.values()].filter((e) => e === "error" || e === "aviso").length} confirmados={confirmados} />
+            <SeleccionEstructura grupos={grupos} reemplazos={bloquesReemplazos} total={bloquesTitulares.length} observadas={[...estados.values()].filter((e) => e === "error" || e === "aviso").length} confirmados={confirmados} />
           ) : enManzanas && estado ? (
             <ManzanasEstructura muestra={salidas?.sample ?? null} historial={estado.ui_state?.route_history ?? []} territorios={confirmados} nFinal={salidas?.sample?.total_entrevistas ?? null} cobertura={marcoDeclarado ? vistaMarco?.por_distrito ?? [] : []} bloqueado={bloqueado} guardando={guardando} onUsar={usarRuteo} onQuitar={(h) => void quitarRuteo(h)} usado={ruteoUsado} nsePorDistrito={nseTitulares} />
           ) : enMuestra && configMuestra && tamano ? (
@@ -1130,6 +1130,7 @@ export default function HojasRutaMapaPage() {
               nseDe={nseDeBloque}
               grupos={grupos}
               manzanasDe={(u) => distritos.find((d) => d.ubigeo === u)?.manzanas ?? []}
+              viasDe={(u) => distritos.find((d) => d.ubigeo === u)?.vias ?? []}
               titular={titularEnfocada}
               estado={titularEnfocada ? estados.get(titularEnfocada.id_manzana) ?? "ok" : "ok"}
               reemplazos={bloquesReemplazos}

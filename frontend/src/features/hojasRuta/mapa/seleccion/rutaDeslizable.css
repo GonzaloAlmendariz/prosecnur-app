@@ -1,0 +1,25 @@
+/* Fila de ruta deslizable (RutaDeslizable.tsx): un carril horizontal con imán. La titular ocupa el ancho; los
+   reemplazos esperan a la derecha. El botón con la flecha vive fuera del carril para no deslizarse con él. */
+.hr-ruta-desliza { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; }
+.hr-ruta-carril { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; border-radius: 9px; }
+.hr-ruta-carril::-webkit-scrollbar { display: none; }
+.hr-ruta-carril:focus { outline: none; }
+.hr-ruta-pagina { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+
+/* Los botones de dentro no heredan la fila de ruta de mapaPage.css (`.hr-sel-rutas button`). */
+.hr-sel-rutas .hr-ruta-desliza .hr-ruta-abrir,
+.hr-sel-rutas .hr-ruta-desliza .hr-ruta-volver { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 999px; background: transparent; color: var(--pulso-text-soft); }
+.hr-sel-rutas .hr-ruta-desliza .hr-ruta-abrir:hover,
+.hr-sel-rutas .hr-ruta-desliza .hr-ruta-volver:hover { background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); }
+
+.hr-ruta-reemplazos { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 6px; padding: 4px 4px 4px 2px; border-radius: 9px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-ruta-reemplazos ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.hr-ruta-reemplazos li { flex: 1 1 0; min-width: 0; }
+.hr-sel-rutas .hr-ruta-desliza .hr-ruta-r { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 6px; align-items: baseline; padding: 4px 8px; border-radius: 8px; background: var(--pulso-surface); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-sel-rutas .hr-ruta-desliza .hr-ruta-r:hover { box-shadow: inset 0 0 0 1.5px var(--pulso-module-routes); }
+.hr-ruta-r > b { grid-row: span 2; align-self: center; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-module-routes); }
+.hr-ruta-r > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text); }
+.hr-ruta-r > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .hr-ruta-carril { scroll-behavior: auto; }
+}
