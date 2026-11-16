@@ -7,7 +7,7 @@ const marcador = (x: number, y: number) => ({ x: x - 12, y: y - 12, w: 24, h: 24
 
 describe("la tarjeta emergente elige el lado que no tapa marcadores", () => {
   it("sin entorno, arriba y centrada, como siempre", () => {
-    expect(cajaDeTarjeta(300, 300, 612, 56)).toEqual({ x: 193, y: 194, w: 214, h: 82, abajo: false, lado: "arriba", compacta: false, libre: true });
+    expect(cajaDeTarjeta(300, 300, 612, 56)).toEqual({ x: 193, y: 194, w: 214, h: 82, abajo: false, lado: "arriba", compacta: false, libre: true, visible: true });
   });
 
   it("si arriba tapa al 2, va abajo (Formulario 9, UMP 67 a 1024 px)", () => {
@@ -100,10 +100,29 @@ describe("la tarjeta emergente elige el lado que no tapa marcadores", () => {
       expect(tocaAlguna(elegida, sinVecinos)).toBe(false);
     });
 
-    it("si tampoco cabe la compacta, no se dibuja: nunca tapa un marcador ni el rótulo", () => {
-      const rodeado = [...ocupadas, cajaDeMarcadorDibujado(560, 205), cajaDeMarcadorDibujado(470, 175)];
-      const elegida = cajaDeTarjeta(nueve.x, nueve.y, 612, 56, { ocupadas: rodeado, limiteAbajo: 290 });
+    it("si tampoco cabe la compacta libre, se dibuja igual: compacta, donde menos tapa, sin tocar su marcador ni el rótulo", () => {
+      // Antes devolvía libre: false y la tarjeta no se dibujaba (faltaban la del 9 a 1440 y las del 7 y el 10 a 1024).
+      const ajenos = [dos, ...vecinos, cajaDeMarcadorDibujado(560, 205), cajaDeMarcadorDibujado(470, 175)];
+      const propio = cajaDeMarcadorDibujado(nueve.x, nueve.y);
+      const elegida = cajaDeTarjeta(nueve.x, nueve.y, 612, 56, { ocupadas: ajenos, intocables: [propio, rotulo], limiteAbajo: 290 });
       expect(elegida.libre).toBe(false);
+      expect(elegida.visible).toBe(true);
+      expect(elegida.compacta).toBe(true);
+      expect(tocaAlguna(elegida, [propio, rotulo])).toBe(false);
+      expect(elegida.y).toBeGreaterThanOrEqual(56);
+      expect(elegida.y + elegida.h).toBeLessThanOrEqual(290);
+      // Tapa parcialmente algún marcador ajeno, pero no todos.
+      const tapados = ajenos.filter((otra) => seTocanEnPantalla(conPico(elegida), otra, 2)).length;
+      expect(tapados).toBeGreaterThan(0);
+      expect(tapados).toBeLessThan(ajenos.length);
+    });
+
+    it("sólo queda sin dibujar si toda posición toca algo intocable", () => {
+      const propio = cajaDeMarcadorDibujado(nueve.x, nueve.y);
+      const muro = { x: 0, y: 0, w: 612, h: 158 };
+      const piso = { x: 0, y: 178, w: 612, h: 200 };
+      const elegida = cajaDeTarjeta(nueve.x, nueve.y, 612, 56, { ocupadas: [], intocables: [propio, muro, piso], limiteAbajo: 290 });
+      expect(elegida.visible).toBe(false);
     });
   });
 });

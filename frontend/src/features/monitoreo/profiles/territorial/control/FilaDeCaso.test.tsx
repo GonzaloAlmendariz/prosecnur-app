@@ -22,8 +22,9 @@ const CASO: CasoDeBandeja = {
   hora: "10:15",
   distrito: "Cercado",
   ump: "67",
+  idManzana: "150117028000180",
   manzana: "0180",
-  aplicador: "P316",
+  aplicador: "P316, Huanca Criollo Daniel Angel",
   conGps: true,
   distanciaM: 360,
   distancia: "360 m",
@@ -89,5 +90,16 @@ describe("la fila entera de la Bandeja abre el caso (D5)", () => {
     expect(fila.classList.contains("is-elegido")).toBe(true);
     expect(fila.hasAttribute("tabindex")).toBe(false);
     expect(host.querySelector("tbody th button")!.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("el encuestador nunca queda a medio nombre (N6)", () => {
+  it("código y nombre van en piezas separadas; el nombre completo, en el title de la celda", () => {
+    montar();
+    const celda = host.querySelector("td.is-aplicador")!;
+    expect(celda.getAttribute("title")).toBe("P316, Huanca Criollo Daniel Angel");
+    expect(celda.querySelector(".mon-ban-aplicador-codigo")?.textContent).toBe("P316");
+    expect(celda.querySelector(".mon-ban-aplicador-nombre")?.textContent).toBe(", Huanca Criollo Daniel Angel");
+    expect(celda.textContent).toBe("P316, Huanca Criollo Daniel Angel");
   });
 });

@@ -6,6 +6,7 @@ import { proyectarPunto } from "../lienzo/geometria";
 import { anotarManzana, contornoDelPunto, fraseDelDistrito, lecturaDelCaso, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { MapaDelCaso } from "./MapaDelCaso";
 import { useTamanoDeElemento } from "./useTamanoDeElemento";
+import { busquedaDelCaso, causaDeCasoAusente, pideLaSegunda, umpsDelCaso } from "./umpDelCaso";
 import { claveDeManzana, contornosDeLimaEnElLienzo, useCartografiaDeManzanas } from "./useCartografiaDeManzanas";
 import "../recorrido/recorrido.css";
 import "./gpsDeLaJornada.css";
@@ -15,25 +16,35 @@ import "./gpsDeLaJornada.css";
  * cifra de la columna de la lista (`metrosDeLaBandeja`) con el distrito donde
  * cae el GPS. El punto sale de los casos de la UMP (`casos-ump`); si la fila de
  * la Bandeja no trae la distancia propia, se usa la de `casos-ump`, que es la
- * misma medición del motor, y si tampoco, "Sin medir".
+ * misma medición del motor, y si tampoco, "Sin medir". La UMP se pide por la manzana del caso (`umpDelCaso.ts`):
+ * en un reemplazo, la que escribió el encuestador ("R66") no es la que usa el motor ("66").
  */
 export function DistanciaDelCaso({
-  ump,
+  ump: umpEscrita,
+  idManzana,
   responseId,
   version,
   metrosDeLaBandeja,
   indice,
 }: {
+  /** La UMP que escribió el encuestador ("R66"): respaldo y rótulo, no la clave del motor. */
   ump: string;
+  /** El código de la manzana del caso (`block_id`): de él sale la UMP con que el motor agrupa sus casos. */
+  idManzana: string;
   responseId: string;
   version: string;
   metrosDeLaBandeja: number | null;
   /** Las manzanas de la muestra con su UMP (`indiceDeManzanas`); se suman las de los casos de esta UMP. */
   indice: IndiceDeManzanas;
 }) {
-  const estado = useCasosDeUmp(ump || null, version);
-  const casosDeLaUmp = estado.tipo === "listo" ? estado.datos.casos : null;
-  const caso = casosDeLaUmp?.find((item) => item.id === responseId) ?? null;
+  const busqueda = useMemo(() => umpsDelCaso({ ump: umpEscrita, idManzana }, indice), [idManzana, indice, umpEscrita]);
+  const estadoPrimera = useCasosDeUmp(busqueda.umps[0] ?? null, version);
+  // Sin el formulario en la UMP de su manzana, se busca en la que escribió el encuestador: sin cruce, el motor agrupa por ella.
+  const estadoSegunda = useCasosDeUmp(pideLaSegunda(estadoPrimera, busqueda, responseId), version);
+  const resultado = busquedaDelCaso(estadoPrimera, estadoSegunda, busqueda, responseId);
+  const caso = resultado.tipo === "encontrado" ? resultado.caso : null;
+  const ump = resultado.tipo === "encontrado" ? resultado.ump : "";
+  const casosDeLaUmp = resultado.tipo === "encontrado" ? resultado.casos : null;
   const indiceConLaUmp = useMemo(() => {
     const conLaUmp = new Map(indice);
     for (const item of casosDeLaUmp ?? []) anotarManzana(conLaUmp, item.idManzana, { ump, tipo: item.tipoManzana, manzana: item.manzana });
@@ -43,12 +54,12 @@ export function DistanciaDelCaso({
   const cartografia = useCartografiaDeManzanas(pedidas);
   const [refDelMapa, tamanoDelMapa] = useTamanoDeElemento<HTMLDivElement>();
 
-  if (!ump) return <p className="mon-ban-base">El caso no trae UMP: no hay manzana contra la cual medir.</p>;
-  if (estado.tipo === "cargando") {
+  if (!busqueda.umps.length) return <p className="mon-ban-base">El caso no trae UMP: no hay manzana contra la cual medir.</p>;
+  if (resultado.tipo === "cargando") {
     return <div className="mon-gpsj-caso-mapa"><div className="mon-gpsj-caso-carga"><CargaDeBloque label="Cargando el GPS del caso" /></div></div>;
   }
-  if (estado.tipo === "error") return <p className="mon-ban-base">No se pudo traer el GPS del caso: {estado.mensaje}</p>;
-  if (!caso) return <p className="mon-ban-base">El formulario no figura entre los casos de la UMP {ump} del corte.</p>;
+  if (resultado.tipo === "error") return <p className="mon-ban-base">No se pudo traer el GPS del caso: {resultado.mensaje}</p>;
+  if (!caso) return <p className="mon-ban-base">{causaDeCasoAusente(busqueda, umpEscrita)}</p>;
   if (caso.lat == null || caso.lon == null) return <p className="mon-ban-base">El caso no trae GPS.</p>;
 
   const lectura = lecturaDelCaso(caso, ump, metrosDeLaBandeja, indiceConLaUmp);

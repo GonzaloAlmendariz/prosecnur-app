@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { casosEnBandeja } from "../navegacion/barraTerritorial";
 import { textoDeDuracion } from "./gpsJornadaModel";
-import { casoEnFoco, casosEnObservacion, claveDeCaso, construirBandeja, filtrarBandeja, focoDeBandeja, leerFocoDeBandeja, minutosYSegundos, textoDeDistanciaDelCaso } from "./bandejaModel";
+import { casoEnFoco, casosEnObservacion, claveDeCaso, construirBandeja, filtrarBandeja, focoDeBandeja, leerFocoDeBandeja, minutosYSegundos, partesDelAplicador, textoDeDistanciaDelCaso } from "./bandejaModel";
 
 const caso = (extra: Record<string, unknown>) => ({
   id: "c", type: "gps", reason: "", district: "SAN MARTIN DE PORRES", ump: "UMP 145", manzana: "0200",
@@ -229,5 +229,26 @@ describe("la ficha de la Bandeja sigue al foco (N7)", () => {
     expect(focoDeBandeja(null, null)).toBeNull();
     // Ida y vuelta.
     expect(casoEnFoco(casos, leerFocoDeBandeja(focoDeBandeja("gps-lejos", "55d44a44")).caso)?.id).toBe("c1");
+  });
+});
+
+describe("la Bandeja guarda el código de la manzana del caso (N1)", () => {
+  it("block_id viaja como idManzana: la ficha pide los casos por la UMP de esa manzana, no por la escrita", () => {
+    const modelo = construirBandeja({
+      internal_queries: { review_cases: [caso({ id: "r", ump: "R66", block_id: "150117028000180", block_type: "reemplazo", own_block_distance_m: 8303.2, response_id: "26509bbc" })] },
+    } as unknown as MonitoreoTerritorialDashboard);
+    expect(modelo.casos[0]).toMatchObject({ ump: "R66", idManzana: "150117028000180" });
+  });
+});
+
+describe("el encuestador en código y nombre (N6)", () => {
+  it("separa el código del nombre completo", () => {
+    expect(partesDelAplicador("P824, Revilla Ciriaco Marco")).toEqual({ codigo: "P824", nombre: "Revilla Ciriaco Marco" });
+    expect(partesDelAplicador("P375")).toEqual({ codigo: "", nombre: "P375" });
+  });
+
+  it("sin código reconocible todo es nombre", () => {
+    expect(partesDelAplicador("Sin asignar")).toEqual({ codigo: "", nombre: "Sin asignar" });
+    expect(partesDelAplicador("Huanca, Daniel")).toEqual({ codigo: "", nombre: "Huanca, Daniel" });
   });
 });

@@ -5,7 +5,7 @@ import type { VariableDeCuota } from "../../avance/faltanteModel";
 import { cuotaReconstruida } from "../reproduccion/cuotaReconstruida";
 import { indiceDe } from "../reproduccion/useReproduccion";
 import { gruposDeEdad } from "../modeloRecorrido";
-import { construirHistoriaDelRecorrido } from "./modeloHistoria";
+import { construirHistoriaDelRecorrido, perfilDelCaso } from "./modeloHistoria";
 
 function caso(id: string, orden: number, extra: Partial<CasoDeUmpConGps> = {}): CasoDeUmpConGps {
   return {
@@ -47,6 +47,15 @@ describe("Historia de la UMP del recorrido", () => {
     expect(modelo.frase).toBe("Al 14/06, 10:00: 1 cuenta de 2.");
     expect(modelo.capitulos[0]).toMatchObject({ visto: true, actual: 1 });
     expect(modelo.capitulos[1]).toMatchObject({ visto: false });
+  });
+
+  it("la casilla no une sexo y edad con una coma: cada uno en su renglón y, juntos, en una frase", () => {
+    const modelo = construirHistoriaDelRecorrido({ historia: HISTORIA, cedidas: [], casos: CASOS, llegados: null, momento: "" });
+    expect(modelo.casillas[0]).toMatchObject({ sexo: "Mujer", edad: "40 años", perfil: "mujer de 40 años" });
+    expect(JSON.stringify(modelo.casillas)).not.toContain("Mujer, 40");
+    expect(perfilDelCaso("Hombre", 54)).toEqual({ sexo: "Hombre", edad: "54 años", perfil: "hombre de 54 años" });
+    expect(perfilDelCaso("", 1)).toEqual({ sexo: "", edad: "1 año", perfil: "1 año, sexo sin dato" });
+    expect(perfilDelCaso("Mujer", null)).toEqual({ sexo: "Mujer", edad: "", perfil: "mujer" });
   });
 
   it("lo que falta se dice con la meta", () => {

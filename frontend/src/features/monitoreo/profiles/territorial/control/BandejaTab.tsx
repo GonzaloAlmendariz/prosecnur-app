@@ -401,7 +401,7 @@ function InspectorDeCaso({
           <span className="mon-ban-base">{caso.distrito}, UMP {caso.ump || "—"}{caso.manzana ? `, manzana ${caso.manzana}` : ""}</span>
           <span className="mon-ban-base">{caso.aplicador}, {caso.dia} a las {caso.hora}</span>
         </div>
-        <button type="button" className="mon-ban-cerrar" aria-label="Cerrar el caso" onClick={onCerrar}>
+        <button type="button" className="mon-ban-cerrar" aria-label="Cerrar la ficha" title="Cerrar la ficha" onClick={onCerrar}>
           <X size={16} aria-hidden="true" />
         </button>
       </header>
@@ -411,7 +411,7 @@ function InspectorDeCaso({
           {!caso.conGps ? (
             <p className="mon-ban-base">El caso no trae GPS.</p>
           ) : (
-            <DistanciaDelCaso ump={caso.ump} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} indice={indice} />
+            <DistanciaDelCaso ump={caso.ump} idManzana={caso.idManzana} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} indice={indice} />
           )}
         </section>
       ) : null}

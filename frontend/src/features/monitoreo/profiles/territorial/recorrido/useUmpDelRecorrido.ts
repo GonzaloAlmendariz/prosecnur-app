@@ -18,7 +18,10 @@ import {
   VUELTA_AL_ENCUADRE_MS,
 } from "../lienzo/camaraQueAcompana";
 import { RESERVA_DE_BORDES, reservaMedida } from "../lienzo/separar";
-import { FRANJAS_DEL_RECORRIDO, PAD_DE_SEGUIR } from "./encuadreDelNivel";
+import { franjasMedidas, PAD_DE_SEGUIR } from "./encuadreDelNivel";
+import { planearTarjeta } from "./lugarDeLaTarjeta";
+import { MemoriaDelLienzo } from "../lienzo/memoriaDelLienzo";
+import { encuadre } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { leerColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, proyectarPunto } from "../lienzo/geometria";
 import { SALIDA_DE_TARJETA_MS, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
@@ -110,6 +113,7 @@ export function useUmpDelRecorrido({
 
   // ---------- Reproducción ----------
   const registro = useRef(new RegistroDeLlegadas()).current;
+  const memoria = useRef(new MemoriaDelLienzo()).current;
   const ultimoUtil = useRef<UtilLienzo | null>(null);
   const jornadaSeguida = useRef<string | null>(null);
   const vueltaPendiente = useRef<ReturnType<typeof setTimeout> | 0>(0);
@@ -136,26 +140,52 @@ export function useUmpDelRecorrido({
     // La franja donde va la tarjeta, la misma con que la ubica el dibujo: si junto al punto no cabe entera, también
     // se sigue, para que la cámara le haga lugar en vez de dejarla tapando a los demás.
     const zona = util ? { arriba: 56, abajo: reservaMedida(util.tamano.h, util.libreAbajo, { ...RESERVA_DE_BORDES, arriba: 56 }).abajo } : null;
+    const franjas = util ? franjasMedidas(util.tamano.h, util.libreAbajo) : null;
     const sinLugar = Boolean(util && enPantalla && zona && !hayLugarParaTarjeta(enPantalla, util.tamano, zona));
-    if (!sinLugar && !debeSeguir({ jornadaPrevia: jornadaSeguida.current, jornada, enPantalla, tamano: util?.tamano ?? null, margen })) return;
-    jornadaSeguida.current = jornada;
+    const seguir = sinLugar || debeSeguir({ jornadaPrevia: jornadaSeguida.current, jornada, enPantalla, tamano: util?.tamano ?? null, margen });
     const hasta = deLaVista.indexOf(ultimo);
-    const cercanos = deLaVista.slice(0, hasta)
-      .filter((caso) => claveDeJornada(caso.fechaIso, caso.aplicador) === jornada && (caso.distanciaPropiaM ?? 0) <= 400)
-      .map((caso) => proyectarPunto(caso.lon, caso.lat))
-      .filter((p): p is [number, number] => p != null);
-    const abarca = cajaParaSeguir({ manzanas: manzanasEnUso, llegado: punto, jornada: cercanos });
-    const caja = util && zona
-      ? cajaConLugarParaTarjeta({ caja: abarca, llegado: punto, tamano: util.tamano, pad: PAD_DE_SEGUIR, franjas: FRANJAS_DEL_RECORRIDO, zona })
-      : abarca;
-    setIrA({ caja, clave: `seguir:${ultimo.id}` });
-  }, [deLaVista, manzanasEnUso, registro, setCaso]);
+    let caja: readonly [number, number, number, number] | null = null;
+    if (seguir) {
+      jornadaSeguida.current = jornada;
+      const cercanos = deLaVista.slice(0, hasta)
+        .filter((caso) => claveDeJornada(caso.fechaIso, caso.aplicador) === jornada && (caso.distanciaPropiaM ?? 0) <= 400)
+        .map((caso) => proyectarPunto(caso.lon, caso.lat))
+        .filter((p): p is [number, number] => p != null);
+      const abarca = cajaParaSeguir({ manzanas: manzanasEnUso, llegado: punto, jornada: cercanos });
+      caja = util && zona && franjas
+        ? cajaConLugarParaTarjeta({ caja: abarca, llegado: punto, tamano: util.tamano, pad: PAD_DE_SEGUIR, franjas, zona })
+        : abarca;
+    }
+    // La tarjeta se decide una vez, con la cámara donde va a quedar; si ni la entera ni la compacta caben libres,
+    // la cámara se mueve lo justo (también lejos del borde) y, si tampoco, va compacta donde menos tapa.
+    if (util && zona && franjas) {
+      const otros = deLaVista.slice(0, hasta)
+        .filter((caso) => !solo || cuentaParaLaCuota(caso))
+        .map((caso) => proyectarPunto(caso.lon, caso.lat))
+        .filter((p): p is [number, number] => p != null);
+      const plan = planearTarjeta({
+        camara: caja ? encuadre(caja, util.tamano, PAD_DE_SEGUIR, 0, franjas) : util.camara,
+        tamano: util.tamano,
+        pad: PAD_DE_SEGUIR,
+        franjas,
+        zona,
+        llegado: punto,
+        otros,
+        rotulos: memoria.rotulosRecordados(),
+        manzanas: manzanasEnUso,
+      });
+      if (plan.alcanzable) memoria.fijarTarjeta(ultimo.id, plan.punto[0], plan.punto[1], plan.tarjeta);
+      if (plan.caja) caja = plan.caja;
+    }
+    if (caja) setIrA({ caja, clave: `seguir:${ultimo.id}` });
+  }, [deLaVista, manzanasEnUso, memoria, registro, setCaso, solo]);
 
   const alReiniciar = useCallback(() => {
     registro.limpiar();
+    memoria.olvidarTarjeta();
     jornadaSeguida.current = null;
     if (vueltaPendiente.current) clearTimeout(vueltaPendiente.current);
-  }, [registro]);
+  }, [memoria, registro]);
 
   // Al terminar, la tarjeta del último se va primero y la cámara vuelve después: si el último quedó lejos, su
   // tarjeta no se queda tapando a los de la manzana mientras la cámara regresa.
@@ -250,7 +280,7 @@ export function useUmpDelRecorrido({
     };
   }, [casosPorId, grupos]);
 
-  const animacion = useMemo((): AnimacionDeLlegadas => ({ registro, tarjeta }), [registro, tarjeta]);
+  const animacion = useMemo((): AnimacionDeLlegadas => ({ registro, tarjeta, memoria }), [memoria, registro, tarjeta]);
   const alPintar = useCallback((util: UtilLienzo) => { ultimoUtil.current = util; }, []);
 
   const umpEnElMapa = useMemo((): UmpEnElMapa | null => (fila && ficha ? {

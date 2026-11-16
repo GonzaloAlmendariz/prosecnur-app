@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { movimientoDeLaPerilla, PASO_DE_REPRODUCCION_MS } from "./DeslizadorDeReproduccion";
+import { decidirMovimiento, movimientoDeLaPerilla, PASO_DE_REPRODUCCION_MS } from "./DeslizadorDeReproduccion";
 
 describe("DeslizadorDeReproduccion", () => {
   it("durante la reproducción la perilla avanza lineal un paso entero", () => {
@@ -20,6 +20,16 @@ describe("DeslizadorDeReproduccion", () => {
     expect(movimientoDeLaPerilla(false, 11, 9, { reproduciaAntes: true, total: 11 })).toBe("rapido");
     expect(movimientoDeLaPerilla(false, 7, 6, { reproduciaAntes: true, total: 11 })).toBe("rapido");
     expect(movimientoDeLaPerilla(false, 10, 10, { reproduciaAntes: true, total: 11 })).toBe("rapido");
+  });
+
+  it("la decisión se conserva mientras no cambien el índice ni la reproducción", () => {
+    let decision = decidirMovimiento(null, true, 10, 11);
+    decision = decidirMovimiento(decision, false, 11, 11);
+    expect(decision.movimiento).toBe("paso");
+    expect(decidirMovimiento(decision, false, 11, 11)).toBe(decision);
+    // Pausar a mitad sí cambia: llega rápido.
+    const enCurso = decidirMovimiento(decidirMovimiento(null, true, 5, 11), true, 6, 11);
+    expect(decidirMovimiento(enCurso, false, 6, 11).movimiento).toBe("rapido");
   });
 
   it("un paso dura menos de un segundo", () => {

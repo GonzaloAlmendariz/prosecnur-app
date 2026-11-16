@@ -34,6 +34,21 @@ describe("la perilla de la reproducción en el último paso", () => {
     expect(pintar(false, 11)).toBe("paso");
   });
 
+  it("un render más con el mismo 11 no lo cambia a rápido (la perilla saltaba de 470.9 a 504 px)", () => {
+    pintar(true, 9);
+    pintar(true, 10);
+    expect(pintar(false, 11)).toBe("paso");
+    // useReproduccion vuelve a pintar al terminar (el cierre de la tarjeta, la vuelta de la cámara).
+    expect(pintar(false, 11)).toBe("paso");
+    expect(pintar(false, 11)).toBe("paso");
+  });
+
+  it("dentro de la reproducción, renders extra con el mismo índice no cambian el movimiento", () => {
+    pintar(true, 3);
+    expect(pintar(true, 4)).toBe("paso");
+    expect(pintar(true, 4)).toBe("paso");
+  });
+
   it("pausar, arrastrar o volver al inicio siguen siendo rápidos", () => {
     pintar(true, 6);
     expect(pintar(false, 6)).toBe("rapido");

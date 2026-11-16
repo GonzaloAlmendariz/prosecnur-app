@@ -17,7 +17,9 @@ import { seTocanEnPantalla, type CajaEnPantalla } from "./separar";
  *   `arriba` de la miga y, con `entorno`, del lado que no tapa marcadores.
  * - `cajaDeTarjeta(x, y, anchoDelLienzo, arriba, entorno)`: la caja que ocupa,
  *   entera o compacta, para que los rótulos de calles no se le monten; con
- *   `libre: false` no hay lugar sin tapar un marcador o un rótulo y no se dibuja.
+ *   `libre: false` tapa algún marcador (último recurso) y con `visible: false`
+ *   no hay lugar sin tapar algo intocable.
+ * - `dibujarTarjetaEnCaja(...)`: la dibuja en una caja ya decidida.
  * - `TAMANO_DE_TARJETA`: lo que la cámara que acompaña le reserva junto al punto.
  */
 
@@ -84,8 +86,13 @@ const ALTO_COMPACTA = 40;
 
 /** Lo que la tarjeta no debe tapar y hasta dónde puede bajar. */
 export type EntornoDeTarjeta = {
-  /** Las cajas de los marcadores visibles (y flechas) y los rótulos de manzana, en pantalla. */
+  /** Las cajas de los marcadores visibles (y flechas), en pantalla: preferible no taparlas. */
   ocupadas?: readonly CajaEnPantalla[];
+  /**
+   * Lo que la tarjeta no tapa nunca, ni como último recurso: el propio
+   * marcador y los rótulos de manzana.
+   */
+  intocables?: readonly CajaEnPantalla[];
   /** Hasta qué y llega la zona libre (el borde de arriba de la leyenda). */
   limiteAbajo?: number;
 };
@@ -94,8 +101,9 @@ export type EntornoDeTarjeta = {
 export type LadoDeTarjeta = "arriba" | "abajo" | "derecha" | "izquierda";
 
 /**
- * `compacta`: sólo la fila del título. `libre`: no toca ninguna caja ocupada;
- * con entorno, una tarjeta que no es libre no se dibuja.
+ * `compacta`: sólo la fila del título. `libre`: no toca ninguna caja ocupada
+ * ni intocable. `visible`: se dibuja; una tarjeta que no es libre se dibuja
+ * igual (compacta, donde menos tapa) salvo que tape algo intocable.
  */
 export type CajaDeTarjeta = {
   x: number;
@@ -106,6 +114,7 @@ export type CajaDeTarjeta = {
   lado: LadoDeTarjeta;
   compacta: boolean;
   libre: boolean;
+  visible: boolean;
 };
 
 /** Distancia del punto al borde de la tarjeta; el pico mide 7. */
@@ -145,15 +154,15 @@ function posiciones(x: number, y: number, anchoDelLienzo: number, arriba: number
   for (const lado of ["arriba", "abajo"] as const) {
     const by = lado === "abajo" ? y + SEPARACION : y - SEPARACION - alto;
     if (lado === "abajo" ? by + alto > limiteAbajo : by < arriba) continue;
-    for (const bx of horizontales) candidatas.push({ x: bx, y: by, w: ancho, h: alto, abajo: lado === "abajo", lado, compacta, libre: true });
+    for (const bx of horizontales) candidatas.push({ x: bx, y: by, w: ancho, h: alto, abajo: lado === "abajo", lado, compacta, libre: true, visible: true });
   }
   // De costado: centrada en alto sobre el punto, dentro de la franja libre.
   const byLateral = Math.max(arriba, Math.min(y - alto / 2, limiteAbajo - alto));
   if (y >= byLateral + BORDE_DEL_PICO - 6 && y <= byLateral + alto - BORDE_DEL_PICO + 6) {
     const derecha = x + SEPARACION;
     const izquierda = x - SEPARACION - ancho;
-    if (derecha + ancho <= anchoDelLienzo - MARGEN) candidatas.push({ x: derecha, y: byLateral, w: ancho, h: alto, abajo: false, lado: "derecha", compacta, libre: true });
-    if (izquierda >= MARGEN) candidatas.push({ x: izquierda, y: byLateral, w: ancho, h: alto, abajo: false, lado: "izquierda", compacta, libre: true });
+    if (derecha + ancho <= anchoDelLienzo - MARGEN) candidatas.push({ x: derecha, y: byLateral, w: ancho, h: alto, abajo: false, lado: "derecha", compacta, libre: true, visible: true });
+    if (izquierda >= MARGEN) candidatas.push({ x: izquierda, y: byLateral, w: ancho, h: alto, abajo: false, lado: "izquierda", compacta, libre: true, visible: true });
   }
   return candidatas;
 }
@@ -161,35 +170,55 @@ function posiciones(x: number, y: number, anchoDelLienzo: number, arriba: number
 /**
  * Dónde queda la tarjeta (sin la animación de entrada) y de qué lado del
  * punto. Sin entorno, arriba del punto y centrada, o abajo si no cabe bajo la
- * franja `arriba`. Con `ocupadas` (los marcadores visibles sin el del punto y
- * los rótulos de manzana), la tarjeta NUNCA tapa ninguna: prueba la entera
- * arriba y abajo, centrada y corrida, y de costado; si ninguna queda libre,
- * la compacta (sólo el título y la hora) en las mismas posiciones; si
- * tampoco, devuelve `libre: false` y no se dibuja (la cámara que acompaña le
- * reserva lugar, ver `cajaConLugarParaTarjeta`). En la UMP 67 a 1024 px la
- * de "Formulario 9", con el 9 junto al borde derecho, tapaba el 2 y el
- * rótulo de su manzana.
+ * franja `arriba`. Con entorno, en este orden:
+ * 1. la entera en la primera posición libre (arriba y abajo, centrada y
+ *    corrida, y de costado);
+ * 2. la compacta (sólo el título y la hora) en la primera posición libre;
+ * 3. (la cámara que acompaña se mueve lo justo para que quepa, ver
+ *    `planearTarjeta`; aquí no hay cámara);
+ * 4. como último recurso, la compacta donde menos marcadores tapa, sin tocar
+ *    nada `intocable` (el propio marcador, los rótulos de manzana).
+ * Cada formulario que llega muestra su tarjeta: antes, sin lugar libre, no se
+ * dibujaba y en la UMP 67 faltaban la del 9 a 1440 px y las del 7 y el 10 a
+ * 1024. Sólo si toda posición toca algo intocable queda `visible: false`.
  */
 export function cajaDeTarjeta(x: number, y: number, anchoDelLienzo: number, arriba = 8, entorno: EntornoDeTarjeta = {}): CajaDeTarjeta {
   const centrada = Math.max(MARGEN, Math.min(x - ANCHO / 2, anchoDelLienzo - ANCHO - MARGEN));
   const encima = y - SEPARACION - ALTO;
   const debajo = y + SEPARACION;
   const porDefecto: CajaDeTarjeta = encima < arriba
-    ? { x: centrada, y: debajo, w: ANCHO, h: ALTO, abajo: true, lado: "abajo", compacta: false, libre: true }
-    : { x: centrada, y: encima, w: ANCHO, h: ALTO, abajo: false, lado: "arriba", compacta: false, libre: true };
+    ? { x: centrada, y: debajo, w: ANCHO, h: ALTO, abajo: true, lado: "abajo", compacta: false, libre: true, visible: true }
+    : { x: centrada, y: encima, w: ANCHO, h: ALTO, abajo: false, lado: "arriba", compacta: false, libre: true, visible: true };
   const ocupadas = entorno.ocupadas ?? [];
-  if (!ocupadas.length) return porDefecto;
+  const intocables = entorno.intocables ?? [];
+  if (!ocupadas.length && !intocables.length) return porDefecto;
   const limiteAbajo = entorno.limiteAbajo ?? Infinity;
-  const tapa = (caja: CajaDeTarjeta) => ocupadas.reduce((suma, otra) => suma + areaTapada(conPico(caja), otra, 2), 0);
+  const tapa = (caja: CajaDeTarjeta, cajas: readonly CajaEnPantalla[]) => cajas.reduce((suma, otra) => suma + areaTapada(conPico(caja), otra, 2), 0);
+  const libre = (caja: CajaDeTarjeta) => tapa(caja, ocupadas) === 0 && tapa(caja, intocables) === 0;
   const enteras = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ANCHO, ALTO, false);
-  const libreEntera = enteras.find((caja) => tapa(caja) === 0);
+  const libreEntera = enteras.find(libre);
   if (libreEntera) return libreEntera;
   const compactas = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ANCHO_COMPACTA, ALTO_COMPACTA, true);
-  const libreCompacta = compactas.find((caja) => tapa(caja) === 0);
+  const libreCompacta = compactas.find(libre);
   if (libreCompacta) return libreCompacta;
   // Sin posición que quepa en la franja libre, la de siempre, si no tapa a nadie.
-  if (!enteras.length && tapa(porDefecto) === 0) return porDefecto;
-  return { ...(compactas[0] ?? enteras[0] ?? porDefecto), libre: false };
+  if (!enteras.length && libre(porDefecto)) return porDefecto;
+  // Último recurso: la compacta que menos tapa, nunca sobre algo intocable.
+  const centradaCompacta = Math.max(MARGEN, Math.min(x - ANCHO_COMPACTA / 2, anchoDelLienzo - ANCHO_COMPACTA - MARGEN));
+  const compactaPorDefecto: CajaDeTarjeta = { ...porDefecto, x: centradaCompacta, y: porDefecto.lado === "abajo" ? debajo : y - SEPARACION - ALTO_COMPACTA, w: ANCHO_COMPACTA, h: ALTO_COMPACTA, compacta: true };
+  const candidatas = compactas.length ? compactas : [compactaPorDefecto];
+  let mejor: CajaDeTarjeta | null = null;
+  let menor = Infinity;
+  for (const caja of candidatas) {
+    if (tapa(caja, intocables) > 0) continue;
+    const area = tapa(caja, ocupadas);
+    if (area < menor) {
+      menor = area;
+      mejor = caja;
+    }
+  }
+  if (mejor) return { ...mejor, libre: false, visible: true };
+  return { ...(compactas[0] ?? enteras[0] ?? porDefecto), libre: false, visible: false };
 }
 
 export function dibujarTarjetaEmergente(
@@ -203,9 +232,24 @@ export function dibujarTarjetaEmergente(
   arriba = 8,
   entorno: EntornoDeTarjeta = {},
 ) {
-  if (estado.alfa <= 0.01) return;
-  const caja = cajaDeTarjeta(x, y, anchoDelLienzo, arriba, entorno);
-  if (!caja.libre) return;
+  dibujarTarjetaEnCaja(ctx, x, y, datos, estado, tintas, cajaDeTarjeta(x, y, anchoDelLienzo, arriba, entorno));
+}
+
+/**
+ * La tarjeta en una caja ya decidida (`cajaDeTarjeta` o la que se fijó al
+ * aparecer): mientras se ve, no cambia de variante ni de lado y sigue al
+ * punto (x, y) si la cámara se mueve.
+ */
+export function dibujarTarjetaEnCaja(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  datos: DatosDeTarjeta,
+  estado: EstadoDeTarjeta,
+  tintas: TintasDeTarjeta,
+  caja: CajaDeTarjeta,
+) {
+  if (estado.alfa <= 0.01 || !caja.visible) return;
   const { w: ancho, h: alto } = caja;
   // La entrada acerca la tarjeta al punto desde su lado.
   const bx = caja.lado === "derecha" ? caja.x + estado.subida : caja.lado === "izquierda" ? caja.x - estado.subida : caja.x;

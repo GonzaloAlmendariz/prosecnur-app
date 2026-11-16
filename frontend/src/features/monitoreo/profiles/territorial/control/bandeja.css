@@ -267,19 +267,25 @@
   text-overflow: ellipsis;
 }
 
-.mon-ban-recorte {
-  display: -webkit-box;
+/* Encuestador sin medio nombre (N6, 16/11): con la ficha abierta la columna
+ * cortaba 342 de 342 nombres ("P824, Revi…"). Código y nombre son dos piezas
+ * de una caja de una línea: si el nombre no cabe entero junto al código, salta
+ * a la segunda línea, que la caja no muestra, y queda solo el código. Lo decide
+ * cada celda con su propio ancho, sin mirar la ventana; el nombre completo
+ * sigue en el title de la celda y para el lector de pantalla. */
+.mon-ban-aplicador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  height: 1.3em;
   overflow: hidden;
-  white-space: normal;
-  overflow-wrap: break-word;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }
 
-.mon-ban-tabla.is-casos thead th {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.mon-ban-aplicador-codigo,
+.mon-ban-aplicador-nombre {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* Hasta 1440, o con la ficha abierta a cualquier ancho: el día parte en fecha
@@ -320,7 +326,9 @@
 }
 
 /* La fila entera abre el caso (D5, 16/11): cursor de enlace y el mismo hover
- * de fila que Faltante por UMP. El caso abierto conserva su fondo al pasar. */
+ * neutro de fila que Faltante por UMP. El caso abierto se marca con el tono de
+ * Monitoreo y un filo arriba y abajo, y conserva su fondo al pasar: antes el
+ * hover y la fila elegida casi no se distinguían (QA 16/11). */
 .mon-ban-tabla tbody tr.is-abrible {
   cursor: pointer;
 }
@@ -332,7 +340,14 @@
 .mon-ban-tabla tr.is-elegido td,
 .mon-ban-tabla tr.is-elegido th,
 .mon-ban-tabla tbody tr.is-abrible.is-elegido:hover > * {
-  background: color-mix(in srgb, var(--pulso-module-monitoring-soft) 45%, var(--pulso-surface));
+  background: color-mix(in srgb, var(--pulso-module-monitoring) 12%, var(--pulso-surface));
+  box-shadow:
+    inset 0 1px 0 var(--pulso-module-monitoring-border),
+    inset 0 -1px 0 var(--pulso-module-monitoring-border);
+}
+
+.mon-ban-tabla tr.is-elegido th button {
+  color: var(--pulso-module-monitoring);
 }
 
 .mon-ban-sin-casos {
@@ -492,7 +507,7 @@
 }
 
 @container mon-ban-tabla (max-width: 600px) {
-  .mon-ban-tabla.is-casos col.is-caso { width: 84px; }
+  .mon-ban-tabla.is-casos col.is-caso { width: 92px; }
   .mon-ban-tabla.is-casos col.is-dia { width: 64px; }
   .mon-ban-tabla.is-casos col.is-ump { width: 48px; }
   .mon-ban-tabla.is-casos col.is-distancia { width: 72px; }
@@ -505,5 +520,27 @@
 
   .mon-ban-tabla.is-casos td.is-dia > span {
     display: block;
+  }
+}
+
+/* Con la tabla angosta el nombre ya casi nunca cabe (los de ACNURCG miden de
+ * 171 a 305 px, mediana 214, y la columna daba de 95 a 211 px con la ficha
+ * abierta): se manda siempre a la línea oculta para que la columna se lea
+ * pareja, solo códigos, y la columna se ciñe al código y a su cabecera. Lo que
+ * suelta lo toman Motivo y Distrito. Va al final para ganar a los anchos de
+ * columna de cada régimen. */
+@container mon-ban-tabla (max-width: 880px) {
+  .mon-ban .mon-ban-tabla.is-casos col.is-aplicador { width: 96px; }
+
+  .mon-ban-tabla.is-casos .mon-ban-aplicador-nombre {
+    flex-basis: 100%;
+  }
+}
+
+@container mon-ban-tabla (max-width: 1100px) {
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-aplicador { width: 96px; }
+
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos .mon-ban-aplicador-nombre {
+    flex-basis: 100%;
   }
 }

@@ -9,10 +9,11 @@ import type { EstadoDeUmp } from "../avance/faltanteModel";
 import type { FilaDeUmpAvance } from "../avance/umpsModel";
 import { rotuloDeSexo } from "../avance/fichaUmpModel";
 import { LienzoMonitoreo, type PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
-import type { ColoresDelRecorrido } from "../lienzo/colores";
+import { leerColoresDelRecorrido, type ColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, conMargen, proyectarPunto } from "../lienzo/geometria";
 import { limiteQueAbarca } from "../lienzo/camaraQueAcompana";
 import {
+  anchoDelBloqueDeDistrito,
   dibujarFondoDelCampo,
   dibujarManzanasDeLaRuta,
   dibujarManzanasDeLaUmp,
@@ -42,7 +43,8 @@ import {
   type NivelDelRecorrido,
 } from "./modeloRecorrido";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
-import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, PAD_DE_SEGUIR, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
+import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, franjasMedidas, PAD_DE_SEGUIR, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
+import { cajaDelCampoConRotulos } from "./encuadreDelCampo";
 import { useRecorrido, type CapaDeUmp } from "./store";
 
 const ESTADOS: readonly EstadoDeUmp[] = ["completa", "subsanada", "pendiente"];
@@ -150,6 +152,58 @@ export function MapaDelRecorrido({
     ? [...manzanas.values()].filter((manzana) => manzana.ump === ump.ump && (manzana.enUso || ump.vistas.includes(manzana.reemplazo ? "reemplazo" : "titular")))
     : []), [manzanas, ump]);
 
+  const rotulosDelCampo = useMemo((): RotuloDeDistrito[] => distritos.flatMap((distrito) => {
+    const contorno = contornosActivos.find((item) => normalizeRouteBlockCode(item.ubigeo) === normalizeRouteBlockCode(distrito.ubigeo));
+    if (!contorno) return [];
+    const cerradas = distrito.completas + distrito.subsanadas;
+    const conParte = distrito.total - distrito.sinParte;
+    const ocurrencias = capaDeZona === "ocurrencias";
+    return [{
+      ubigeo: distrito.ubigeo,
+      nombre: distrito.nombre,
+      x: contorno.rotulo[0],
+      y: contorno.rotulo[1],
+      capsula: ocurrencias ? `${fmt(conParte)} de ${fmt(distrito.total)} con parte` : `${fmt(cerradas)} de ${fmt(distrito.total)} UMP`,
+      conPendientes: ocurrencias ? distrito.sinParte > 0 : distrito.pendientes > 0,
+      detalle: ocurrencias
+        ? `${distrito.nombre}: ${fmt(conParte)} de ${fmt(distrito.total)} UMP con parte de ocurrencias`
+        : `${distrito.nombre}: ${fmt(cerradas)} de ${fmt(distrito.total)} UMP completas o subsanadas`,
+      entrar: () => onNivel({ tipo: "distrito", ubigeo: distrito.ubigeo }),
+    }];
+  }), [capaDeZona, contornosActivos, distritos, onNivel]);
+
+  // ---------- Medida del lienzo ----------
+  // El tamaño y la franja de abajo medida (leyenda, escala y zoom) del último cuadro: el encuadre la reserva entera.
+  const [medida, setMedida] = useState<{ w: number; h: number; abajo: number } | null>(null);
+  const alPintarConMedida = useCallback((util: UtilLienzo) => {
+    alPintar?.(util);
+    const w = Math.round(util.tamano.w);
+    const h = Math.round(util.tamano.h);
+    if (!w || !h) return;
+    const { abajo } = franjasMedidas(util.tamano.h, util.libreAbajo);
+    setMedida((previa) => (previa && previa.w === w && previa.h === h && previa.abajo === abajo ? previa : { w, h, abajo }));
+  }, [alPintar]);
+  // Los anchos de los bloques de distrito con la fuente con que se dibujan.
+  const medirTexto = useMemo(() => {
+    const ctx = typeof document === "undefined" ? null : document.createElement("canvas").getContext?.("2d") ?? null;
+    return (texto: string, fuente: string) => {
+      if (!ctx) return texto.length * 7;
+      ctx.font = fuente;
+      return ctx.measureText(texto).width;
+    };
+  }, []);
+  const fuente = useMemo(() => (typeof document === "undefined" ? "system-ui, sans-serif" : leerColoresDelRecorrido().fuente), []);
+  const cajaDelCampoEncuadrada = useMemo(() => {
+    if (!cajaDelCampo || !medida) return cajaDelCampo;
+    return cajaDelCampoConRotulos({
+      caja: cajaDelCampo,
+      rotulos: rotulosDelCampo.map((rotulo) => ({ x: rotulo.x, y: rotulo.y, w: anchoDelBloqueDeDistrito(medirTexto, rotulo.nombre, rotulo.capsula, fuente) })),
+      tamano: { w: medida.w, h: medida.h },
+      pad: PAD_DEL_NIVEL.campo,
+      franjas: { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida.abajo },
+    });
+  }, [cajaDelCampo, fuente, medida, medirTexto, rotulosDelCampo]);
+
   // ---------- Encuadre y límite ----------
   // Cada entrada a un nivel es una visita nueva: la cámara vuela a su caja venga de donde venga el cambio.
   const visitaRef = useRef<VisitaDeNivel | null>(null);
@@ -158,9 +212,18 @@ export function MapaDelRecorrido({
   // El clic en un grupo de UMP acerca la cámara a sus miembros; vale sólo dentro de la visita del distrito en que se pidió.
   const [acercado, setAcercado] = useState<{ caja: Caja; clave: string; visita: number } | null>(null);
   const acercar = useCallback((caja: Caja, clave: string) => setAcercado({ caja, clave, visita: visita.visita }), [visita.visita]);
+  // La medida con que vuela la entrada a un nivel: la primera y, a lo sumo, dos refinamientos por visita (la leyenda
+  // del nivel nuevo se mide en su primer cuadro). Después ya no pide otro vuelo; "Encuadrar" usa siempre la última.
+  const medidaDeLaVisita = useRef({ visita: 0, clave: "", cambios: 0 });
+  const claveDeMedida = medida ? `${medida.w}x${medida.h}:${medida.abajo}` : "";
+  if (medidaDeLaVisita.current.visita !== visita.visita) medidaDeLaVisita.current = { visita: visita.visita, clave: claveDeMedida, cambios: 0 };
+  else if (medidaDeLaVisita.current.clave !== claveDeMedida && medidaDeLaVisita.current.cambios < 2) {
+    medidaDeLaVisita.current = { visita: visita.visita, clave: claveDeMedida, cambios: medidaDeLaVisita.current.cambios + 1 };
+  }
+  const medidaQueVuela = medidaDeLaVisita.current.clave;
   const encuadre = useMemo((): EncuadreLienzo | null => {
-    const franjas = { ...FRANJAS_DEL_RECORRIDO };
-    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas });
+    const franjas = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida?.abajo ?? FRANJAS_DEL_RECORRIDO.abajo };
+    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampoEncuadrada, pad: PAD_DEL_NIVEL.campo, franjas, detalle: medidaQueVuela });
     if (nivel.tipo === "distrito") {
       if (acercado && acercado.visita === visita.visita) {
         return encuadreDelNivel({ visita, caja: acercado.caja, pad: PAD_DEL_NIVEL.acercado, franjas, detalle: acercado.clave });
@@ -186,10 +249,10 @@ export function MapaDelRecorrido({
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
-  }, [acercado, cajaDelCampo, contornoActual, deLaUmp, enUso, nivel.tipo, piezas, ump, visita]);
+  }, [acercado, cajaDelCampoEncuadrada, contornoActual, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
 
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
-    if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;
+    if (nivel.tipo === "campo") return cajaDelCampoEncuadrada ? { caja: conMargen(cajaDelCampoEncuadrada, 3000), pad: 0.1 } : null;
     const caja = piezas?.caja ?? contornoActual?.caja ?? cajaQueAbarca(enUso.map((manzana) => manzana.caja));
     if (nivel.tipo === "distrito") return caja ? { caja: conMargen(caja, 400), pad: 0.05 } : null;
     // En la UMP el límite abarca también sus formularios: el lejano (fuera del distrito) sigue al alcance de la cámara.
@@ -199,7 +262,7 @@ export function MapaDelRecorrido({
     });
     const conPuntos = limiteQueAbarca(caja, puntos, 400);
     return conPuntos ? { caja: conPuntos, pad: 0.05 } : null;
-  }, [cajaDelCampo, contornoActual, enUso, nivel.tipo, piezas, ump?.deLaVista]);
+  }, [cajaDelCampoEncuadrada, contornoActual, enUso, nivel.tipo, piezas, ump?.deLaVista]);
 
   // ---------- Dibujo ----------
   const fondo = useCallback((ctx: CanvasRenderingContext2D, util: UtilLienzo, colores: ColoresDelRecorrido) => {
@@ -220,25 +283,6 @@ export function MapaDelRecorrido({
     }
   }, [capaDeZona, deLaUmp, enUso, filaPorUmp, nivel.tipo, ocultos]);
 
-  const rotulosDelCampo = useMemo((): RotuloDeDistrito[] => distritos.flatMap((distrito) => {
-    const contorno = contornosActivos.find((item) => normalizeRouteBlockCode(item.ubigeo) === normalizeRouteBlockCode(distrito.ubigeo));
-    if (!contorno) return [];
-    const cerradas = distrito.completas + distrito.subsanadas;
-    const conParte = distrito.total - distrito.sinParte;
-    const ocurrencias = capaDeZona === "ocurrencias";
-    return [{
-      ubigeo: distrito.ubigeo,
-      nombre: distrito.nombre,
-      x: contorno.rotulo[0],
-      y: contorno.rotulo[1],
-      capsula: ocurrencias ? `${fmt(conParte)} de ${fmt(distrito.total)} con parte` : `${fmt(cerradas)} de ${fmt(distrito.total)} UMP`,
-      conPendientes: ocurrencias ? distrito.sinParte > 0 : distrito.pendientes > 0,
-      detalle: ocurrencias
-        ? `${distrito.nombre}: ${fmt(conParte)} de ${fmt(distrito.total)} UMP con parte de ocurrencias`
-        : `${distrito.nombre}: ${fmt(cerradas)} de ${fmt(distrito.total)} UMP completas o subsanadas`,
-      entrar: () => onNivel({ tipo: "distrito", ubigeo: distrito.ubigeo }),
-    }];
-  }), [capaDeZona, contornosActivos, distritos, onNivel]);
 
   const encima = useCallback((ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo) => {
     const { colores } = pincel;
@@ -308,7 +352,7 @@ export function MapaDelRecorrido({
       x: manzana.centro[0],
       y: manzana.centro[1],
       texto: manzana.enUso ? `${rotuloDeManzana(ump.ump, ump.enUsoReemplazo)}, manzana ${ump.manzana}` : rotuloDeManzana(ump.ump, manzana.reemplazo),
-    })), puestos.ocupadas);
+    })), puestos.ocupadas, ump.animacion?.memoria ?? null);
     puestos.dibujarTarjeta(rotulosPuestos);
   }, [acercar, capaDeUmp, capaDeZona, deLaUmp, enUso, filaPorUmp, nivel.tipo, ocultos, onNivel, rotulosDelCampo, ump]);
 
@@ -415,7 +459,7 @@ export function MapaDelRecorrido({
       leyenda={leyenda}
       anclaZoom={nivel.tipo === "ump" ? ancla : null}
       recorte={nivel.tipo === "distrito" ? contornoActual : null}
-      alPintar={alPintar}
+      alPintar={alPintarConMedida}
     />
   );
 }

@@ -20,6 +20,24 @@ import type { NivelDelRecorrido } from "./modeloRecorrido";
  */
 export const FRANJAS_DEL_RECORRIDO = { arriba: 52, abajo: 70 } as const;
 
+/** Aire entre lo encuadrado y el borde de arriba de la leyenda. */
+export const AIRE_SOBRE_LA_LEYENDA = 8;
+
+/**
+ * Las franjas con la de abajo MEDIDA: hasta el borde de arriba de la leyenda
+ * (o del pie, si sube sobre ella), más aire. A 1024 x 600 la leyenda de
+ * "Todo el campo" baja 61 px del borde y, con el pie encima, más; la franja
+ * fija de 70 dejaba la píldora de San Juan de Miraflores bajo la leyenda.
+ * Nunca menos que la fija; se redondea a 4 px para que un cambio de un píxel
+ * no pida otro vuelo.
+ */
+export function franjasMedidas(alto: number, libreAbajo: number | undefined): { arriba: number; abajo: number } {
+  const fijas = { ...FRANJAS_DEL_RECORRIDO };
+  if (libreAbajo == null || !Number.isFinite(libreAbajo) || libreAbajo <= 0 || libreAbajo > alto) return fijas;
+  const medida = Math.ceil((alto - libreAbajo + AIRE_SOBRE_LA_LEYENDA) / 4) * 4;
+  return { arriba: fijas.arriba, abajo: Math.max(fijas.abajo, medida) };
+}
+
 /** Margen relativo por lado del vuelo de la cámara que acompaña la reproducción. */
 export const PAD_DE_SEGUIR = 0.2;
 

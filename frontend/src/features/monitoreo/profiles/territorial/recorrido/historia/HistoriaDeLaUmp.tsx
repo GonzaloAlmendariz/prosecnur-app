@@ -96,13 +96,16 @@ export function HistoriaDeLaUmp({
         data-estilo-propio
         className={`mon-hist-casilla mon-hist-formulario${casilla.observacion ? " is-observacion" : ""}${reproduciendo && registro.reciente(casilla.id, ahora) ? " is-nueva" : ""}`}
         aria-pressed={elegido === casilla.id}
-        title={`Formulario ${casilla.numero ?? ""}, ${casilla.hora}${casilla.observacion ? ", en observación" : ""}`}
+        title={`Formulario ${casilla.numero ?? ""}, ${casilla.hora}${casilla.perfil ? `, ${casilla.perfil}` : ""}${casilla.observacion ? ", en observación" : ""}`}
         style={estilo}
         onClick={() => onElegirCaso(casilla.id)}
       >
-        <b>{casilla.numero ?? ""}</b>
-        <span>{casilla.hora}</span>
-        <span>{casilla.celda}</span>
+        <span className="mon-hist-casilla-cabeza">
+          <b>{casilla.numero ?? ""}</b>
+          <span>{casilla.hora}</span>
+        </span>
+        <span>{casilla.sexo}</span>
+        <span>{casilla.edad}</span>
       </button>,
     );
   });

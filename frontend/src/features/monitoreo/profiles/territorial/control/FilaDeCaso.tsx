@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { CAUSA_SIN_MEDIR, SIN_MEDIR, type CasoDeBandeja } from "./bandejaModel";
+import { CAUSA_SIN_MEDIR, SIN_MEDIR, partesDelAplicador, type CasoDeBandeja } from "./bandejaModel";
 
 /** Controles que atienden su propio clic: la fila no lo repite. */
 const CONTROLES = "button, a, input, select, textarea, label, summary, [role='button']";
@@ -18,6 +18,22 @@ export function clicDeFilaAbre({ objetivo, fila, seleccion }: { objetivo: EventT
     if (nodo && fila.contains(nodo)) return false;
   }
   return true;
+}
+
+/**
+ * El encuestador en una línea: el código siempre y el nombre solo si cabe entero (N6). El nombre va en su propia
+ * pieza; si no cabe junto al código, salta a una segunda línea que la celda no muestra (`bandeja.css`), y con la
+ * tabla angosta se manda ahí siempre. Nunca queda medio nombre a la vista; el completo está en el `title` de la celda.
+ */
+function Aplicador({ aplicador }: { aplicador: string }) {
+  const { codigo, nombre } = partesDelAplicador(aplicador);
+  if (!codigo) return <>{aplicador}</>;
+  return (
+    <span className="mon-ban-aplicador">
+      <span className="mon-ban-aplicador-codigo">{codigo}</span>
+      {nombre ? <span className="mon-ban-aplicador-nombre">, {nombre}</span> : null}
+    </span>
+  );
 }
 
 /**
@@ -41,7 +57,7 @@ export function FilaDeCaso({ caso, elegido, onAlternar }: { caso: CasoDeBandeja;
       <td className="is-dia"><span>{caso.dia}</span>{caso.hora ? <> <span>{caso.hora}</span></> : null}</td>
       <td className="is-distrito" title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
       <td>{caso.ump || "—"}</td>
-      <td className="is-aplicador" title={caso.aplicador}>{caso.aplicador}</td>
+      <td className="is-aplicador" title={caso.aplicador}><Aplicador aplicador={caso.aplicador} /></td>
       <td title={caso.rotuloDeMotivo}><span className="mon-ban-recorte">{caso.rotuloDeMotivo}</span></td>
       <td className="is-num" title={caso.distancia === SIN_MEDIR ? CAUSA_SIN_MEDIR : undefined}>{caso.distancia}</td>
       <td className="is-num">{caso.duracion}</td>

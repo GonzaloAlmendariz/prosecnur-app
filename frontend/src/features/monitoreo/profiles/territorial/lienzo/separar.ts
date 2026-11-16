@@ -170,6 +170,27 @@ export function ubicarRotuloLibre(
 }
 
 /**
+ * Como `ubicarRotuloLibre`, con histéresis: si el rótulo ya tenía un lugar
+ * (`recordado`, su desplazamiento desde el ancla) y ese lugar sigue libre, se
+ * queda ahí aunque el centro se haya liberado. Sólo vuelve a buscar cuando su
+ * lugar queda tapado. Devuelve el centro y el desplazamiento para recordar.
+ */
+export function ubicarRotuloRecordado(
+  rotulo: { x: number; y: number; w: number; h: number },
+  ocupadas: readonly CajaEnPantalla[],
+  recordado: { dx: number; dy: number } | null,
+  aire = 3,
+): { x: number; y: number; dx: number; dy: number } {
+  const { x, y, w, h } = rotulo;
+  if (recordado) {
+    const caja = { x: x + recordado.dx - w / 2, y: y + recordado.dy - h / 2, w, h };
+    if (!ocupadas.some((otra) => seTocanEnPantalla(caja, otra, aire))) return { x: x + recordado.dx, y: y + recordado.dy, dx: recordado.dx, dy: recordado.dy };
+  }
+  const puesto = ubicarRotuloLibre(rotulo, ocupadas, aire);
+  return { x: puesto.x, y: puesto.y, dx: puesto.x - x, dy: puesto.y - y };
+}
+
+/**
  * Apila rótulos que se pisan: en orden de arriba abajo, el de más abajo baja
  * lo necesario para quedar bajo el que lo tapa, con `aire` píxeles entre los
  * dos. Cada caja es el centro (x, y) con su ancho y alto. Devuelve los centros

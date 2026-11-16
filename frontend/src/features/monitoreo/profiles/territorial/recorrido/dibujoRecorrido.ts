@@ -8,11 +8,13 @@ import { debeAgrupar, resumenDeGrupo, type PalabraDeAviso } from "../lienzo/agru
 import { ubicarUmp } from "../lienzo/ubicarGrupos";
 import { AIRE_DE_PUNTA, apartarFlechas, cajaLibre, dentroDeCaja, dentroDeLaCaja, flechaDelFormulario, retirarPunta, type Flecha } from "../lienzo/flechas";
 import { cajaQueAbarca, conMargen } from "../lienzo/geometria";
-import { apilarRotulos, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloLibre, type CajaEnPantalla } from "../lienzo/separar";
+import { apilarRotulos, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloRecordado, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
-import { cajaDeTarjeta, dibujarTarjetaEmergente, estadoConCierre, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import { cajaDeTarjeta, dibujarTarjetaEnCaja, estadoConCierre, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import type { MemoriaDelLienzo } from "../lienzo/memoriaDelLienzo";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ManzanaDelRecorrido } from "./useCartografiaDelRecorrido";
+import { AIRE_ENTRE_BLOQUES, ALTO_DE_ROTULO_DE_DISTRITO, CENTRO_DEL_BLOQUE } from "./encuadreDelCampo";
 
 /**
  * Lo que cada nivel de Recorrido por GPS pinta sobre el lienzo. El componente
@@ -41,8 +43,10 @@ export type RotuloDeDistrito = {
   entrar: () => void;
 };
 
-/** Alto del bloque de un distrito: el nombre (13 px) sobre la cápsula de 22 px. */
-const ALTO_DE_ROTULO_DE_DISTRITO = 43;
+/** El ancho del bloque de un distrito: el mayor entre el nombre (13 px) y la cápsula (11 px), con su relleno. */
+export function anchoDelBloqueDeDistrito(medir: (texto: string, fuente: string) => number, nombre: string, capsula: string, fuente: string): number {
+  return Math.max(medir(nombre, `700 13px ${fuente}`) + 8, medir(capsula, `700 11px ${fuente}`) + 18);
+}
 
 /**
  * El nombre de cada distrito con una cápsula de UMP cerradas. Los vecinos no
@@ -62,11 +66,12 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     // El bloque va de y − 19 (arriba del nombre) a y + 24 (abajo de la cápsula): su centro, y + 2.5.
     return { rotulo, x, y, anchoCapsula, w: Math.max(anchoNombre, anchoCapsula), h: ALTO_DE_ROTULO_DE_DISTRITO };
   });
-  const centros = apilarRotulos(medidos.map((m) => ({ x: m.x, y: m.y + 2.5, w: m.w, h: m.h })), 6);
+  // La misma pila que mide `cajaDelCampoConRotulos` para encuadrar el campo.
+  const centros = apilarRotulos(medidos.map((m) => ({ x: m.x, y: m.y + CENTRO_DEL_BLOQUE, w: m.w, h: m.h })), AIRE_ENTRE_BLOQUES);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   medidos.forEach(({ rotulo, x, anchoCapsula: ancho, w, h }, indice) => {
-    const y = centros[indice].y - 2.5;
+    const y = centros[indice].y - CENTRO_DEL_BLOQUE;
     const clave = `d:${rotulo.ubigeo}`;
     ctx.font = `700 13px ${colores.fuente}`;
     ctx.lineWidth = 4;
@@ -232,14 +237,17 @@ export function dibujarManzanasDeLaUmp(ctx: CanvasRenderingContext2D, u: UtilLie
  * El rótulo de cada manzana de la UMP ("UMP 67, manzana 0180"), con halo
  * blanco para leerse sobre los tramos que lo cruzan y apartado de los
  * marcadores (`ocupadas`): sube o baja de a un renglón hasta quedar libre.
- * Va después de los marcadores, así que los tramos quedan debajo. Devuelve
- * las cajas de los rótulos puestos, para que la tarjeta no los tape.
+ * Con `memoria` conserva su lugar de un cuadro al siguiente mientras siga
+ * libre (`ubicarRotuloRecordado`). Va después de los marcadores, así que los
+ * tramos quedan debajo. Devuelve las cajas de los rótulos puestos, para que
+ * la tarjeta no los tape.
  */
 export function dibujarRotulosDeManzana(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
   rotulos: ReadonlyArray<{ x: number; y: number; texto: string }>,
   ocupadas: readonly CajaEnPantalla[] = [],
+  memoria: MemoriaDelLienzo | null = null,
 ): CajaEnPantalla[] {
   const { util, colores } = pincel;
   const puestas: CajaEnPantalla[] = [...ocupadas];
@@ -253,7 +261,8 @@ export function dibujarRotulosDeManzana(
     const [cx, cy] = util.aPantalla(rotulo.x, rotulo.y);
     const w = ctx.measureText(rotulo.texto).width + 8;
     const h = 16;
-    const { x, y } = ubicarRotuloLibre({ x: cx, y: cy, w, h }, puestas);
+    const { x, y, dx, dy } = ubicarRotuloRecordado({ x: cx, y: cy, w, h }, puestas, memoria?.rotulo(rotulo.texto) ?? null);
+    memoria?.fijarRotulo(rotulo.texto, { dx, dy, w, h, ancla: [rotulo.x, rotulo.y] });
     const caja = { x: x - w / 2, y: y - h / 2, w, h };
     puestas.push(caja);
     propias.push(caja);
@@ -273,6 +282,8 @@ export type AnimacionDeLlegadas = {
   registro: RegistroDeLlegadas;
   /** Datos de la tarjeta emergente del formulario; `null` si no lleva. */
   tarjeta: (id: string) => DatosDeTarjeta | null;
+  /** La tarjeta decidida y los rótulos puestos en cuadros anteriores: nada salta mientras se ve. */
+  memoria?: MemoriaDelLienzo;
 };
 
 export type PuntoDeTramo = { id: string; x: number; y: number };
@@ -473,16 +484,25 @@ export function dibujarMarcadoresDeCaso(
   const marcadoresAjenos = cajasParaLaTarjeta.filter((item) => item.id !== puesta?.id).map((item) => item.caja);
   return {
     ocupadas,
-    // La tarjeta va encima de todo: de los marcadores y de los rótulos de manzana, sin tapar ninguno.
+    // La tarjeta va encima de todo. Prefiere no tapar marcadores; nunca tapa el suyo ni los rótulos de manzana.
     dibujarTarjeta: (rotulos = []) => {
       if (!puesta) return;
-      const entorno = { ocupadas: [...marcadoresAjenos, ...rotulos], limiteAbajo: h - reserva.abajo };
-      const caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba, entorno);
-      if (caja.libre) pincel.ocupar({ x: caja.x - 8, y: caja.y - 8, w: caja.w + 16, h: caja.h + 16 });
       const cierre = animacion?.registro.tarjetaCerradaEn() ?? null;
       const estado = estadoConCierre(estadoDeTarjeta(ahora - puesta.t0 - 300), cierre == null ? null : ahora - cierre);
+      const memoria = animacion?.memoria ?? null;
+      // Decidida al planear la cámara o al aparecer: no cambia de variante ni de lado, sigue al punto.
+      let caja = memoria?.tarjetaDe(puesta.id, puesta.x, puesta.y) ?? null;
+      if (!caja) {
+        const propio = cajaDeMarcadorDibujado(puesta.x, puesta.y);
+        const entorno = { ocupadas: marcadoresAjenos, intocables: [propio, ...rotulos], limiteAbajo: h - reserva.abajo };
+        caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba, entorno);
+        if (estado.alfa > 0.01) memoria?.fijarTarjeta(puesta.id, puesta.x, puesta.y, caja);
+      }
+      if (caja.visible) pincel.ocupar({ x: caja.x - 8, y: caja.y - 8, w: caja.w + 16, h: caja.h + 16 });
+      // Mientras vive (también su salida, hasta alfa 0) se pide otro cuadro.
+      if (estado.viva) pincel.seguirAnimando();
       if (estado.alfa <= 0) return;
-      dibujarTarjetaEmergente(ctx, puesta.x, puesta.y, puesta.datos, estado, colores, w, reserva.arriba, entorno);
+      dibujarTarjetaEnCaja(ctx, puesta.x, puesta.y, puesta.datos, estado, colores, caja);
     },
   };
 }

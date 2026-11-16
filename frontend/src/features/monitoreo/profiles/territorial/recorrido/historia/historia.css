@@ -56,6 +56,15 @@
   text-overflow: ellipsis;
 }
 
+/* El número y la hora comparten renglón; el sexo y la edad van debajo, cada uno en el suyo. */
+.mon-hist-casilla .mon-hist-casilla-cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 1px;
+}
+
 .mon-hist-casilla.is-observacion {
   box-shadow: inset 0 0 0 3px var(--pulso-warn-accent);
 }

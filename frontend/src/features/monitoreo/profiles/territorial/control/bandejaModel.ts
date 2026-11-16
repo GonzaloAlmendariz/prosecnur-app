@@ -69,7 +69,13 @@ export type CasoDeBandeja = {
   fechaIso: string;
   hora: string;
   distrito: string;
+  /** La UMP que el encuestador escribió en el formulario ("R66" en un reemplazo): rótulo, no clave. */
   ump: string;
+  /**
+   * El código de la manzana del caso (`block_id` del motor): la manzana de la hoja de ruta a la que el motor lo
+   * asignó o, sin cruce, la más cercana. Es el identificador con el que la ficha busca la UMP del caso.
+   */
+  idManzana: string;
   manzana: string;
   aplicador: string;
   /** El motivo no es "Sin GPS". */
@@ -228,6 +234,19 @@ export function textoDeDistanciaDelCaso(metros: number | null, conGps: boolean):
   return metros == null ? SIN_MEDIR : textoDeMetros(metros);
 }
 
+/**
+ * N6 (séptima ronda, 16/11): el código y el nombre del encuestador de una fila ("P824" y "Revilla Ciriaco Marco"),
+ * para que la columna muestre solo el código cuando el nombre no cabe entero. Sin código reconocible, todo es nombre
+ * y nada se oculta.
+ */
+export function partesDelAplicador(aplicador: string): { codigo: string; nombre: string } {
+  const completo = aplicador.trim();
+  const coma = completo.indexOf(",");
+  const codigo = coma > 0 ? completo.slice(0, coma).trim() : "";
+  if (!/^[A-Za-z]{0,3}\d+[A-Za-z]?$/.test(codigo)) return { codigo: "", nombre: completo };
+  return { codigo, nombre: completo.slice(coma + 1).trim() };
+}
+
 export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null | undefined): ModeloBandeja {
   const crudos = consultas?.internal_queries?.review_cases;
   const casos: CasoDeBandeja[] = casosUnicos(crudos ?? []).flatMap((caso) => {
@@ -253,6 +272,7 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       hora: envio.hora,
       distrito: nombreDeDistrito(caso.district),
       ump,
+      idManzana: String(caso.block_id ?? "").trim(),
       manzana: String(caso.manzana ?? ""),
       aplicador: rotuloDeAplicador(caso.responsible || caso.pulso_code),
       conGps,

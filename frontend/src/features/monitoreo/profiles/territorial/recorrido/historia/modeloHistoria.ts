@@ -40,10 +40,27 @@ export type CasillaDeHistoria = {
   id: string;
   numero: number | null;
   hora: string;
-  celda: string;
+  /** "Hombre", "Mujer" o vacío sin dato; va en su propio renglón. */
+  sexo: string;
+  /** "54 años" o vacío sin dato; va en su propio renglón. */
+  edad: string;
+  /** Lo mismo en una frase para el nombre accesible: "hombre de 54 años". */
+  perfil: string;
   observacion: boolean;
   tono: number;
 };
+
+/**
+ * Sexo y edad del caso, cada uno en su renglón y, juntos, en una frase
+ * ("hombre de 54 años"). Antes la casilla los unía con una coma ("Hombre, 54").
+ */
+export function perfilDelCaso(sexoCrudo: unknown, edadCruda: number | null): { sexo: string; edad: string; perfil: string } {
+  const rotulo = sexoCrudo == null ? "Sin dato" : rotuloDeSexo(sexoCrudo);
+  const sexo = rotulo === "Sin dato" ? "" : rotulo;
+  const edad = edadCruda != null && Number.isFinite(edadCruda) ? `${fmt(edadCruda)} ${edadCruda === 1 ? "año" : "años"}` : "";
+  const perfil = sexo && edad ? `${sexo.toLowerCase()} de ${edad}` : sexo ? sexo.toLowerCase() : edad ? `${edad}, sexo sin dato` : "";
+  return { sexo, edad, perfil };
+}
 
 export type HistoriaDelRecorrido = {
   ump: string;
@@ -155,7 +172,7 @@ export function construirHistoriaDelRecorrido({
         id: formulario.id,
         numero: caso?.orden ?? null,
         hora: caso?.hora24 || caso?.hora || "",
-        celda: caso ? [rotuloDeSexo(caso.sexo), caso.edad != null ? fmt(caso.edad) : ""].filter(Boolean).join(", ") : "",
+        ...perfilDelCaso(caso?.sexo, caso?.edad ?? null),
         observacion: formulario.resultado === "observacion",
         tono: capitulo.tono,
       };
