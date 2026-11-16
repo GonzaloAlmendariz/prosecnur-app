@@ -126,8 +126,15 @@
   transform: scale(var(--mov-press-tarjeta));
 }
 
+/* El nombre de la salida es la acción principal de la fila: se lee como título, no como botón con borde. */
 .mon-sal-elegir {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--pulso-text);
+  font: inherit;
+  text-align: left;
 }
 
 .mon-sal-elegir b {

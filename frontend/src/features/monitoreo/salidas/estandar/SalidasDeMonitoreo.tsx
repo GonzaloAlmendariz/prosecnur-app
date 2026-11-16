@@ -192,7 +192,7 @@ function FilaElegible({ fila, elegida, alElegir }: { fila: FilaDePortada; elegid
       <span className="mon-sal-icono" aria-hidden="true"><Icono size={18} /></span>
       <div className="mon-sal-texto">
         <div className="mon-sal-nombre">
-          <AccionPrincipal className="mon-sal-elegir" aria-pressed={elegida} aria-controls={ID_VISTA} onClick={alElegir}>
+          <AccionPrincipal className="mon-sal-elegir" data-estilo-propio aria-pressed={elegida} aria-controls={ID_VISTA} onClick={alElegir}>
             <b>{fila.titulo}</b>
           </AccionPrincipal>
           <EstadoChip label={fila.estado} tone={fila.tono} />
