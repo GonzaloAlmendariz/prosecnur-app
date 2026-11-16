@@ -41,6 +41,12 @@ describe("matrizDeCuota", () => {
     expect(m.filas.map((f) => f.celdas)).toEqual([[5, null], [null, 7]]);
   });
 
+  test("una cuota sin valor en la dimensión de filas va a una fila \"Sin dato\" y cuenta en el total", () => {
+    const m = matrizDeCuota({ dimensiones: [SEXO, COND], cuotas: [q({ sexo: "hombre", condicion: "cursa" }, 5), q({ condicion: "cursa" }, 3)] });
+    expect(m.filas.map((f) => [f.rotulo, f.total])).toEqual([["Hombre", 5], ["Sin dato", 3]]);
+    expect(m.total).toBe(8);
+  });
+
   test("sin celdas declaradas: una fila por cuota con su rótulo", () => {
     const m = matrizDeCuota({ dimensiones: [], cuotas: [{ ...q({}, 10), rotulo: "Hombre, 18 a 25" }, { ...q({}, 12), rotulo: "Mujer, 18 a 25" }] });
     expect(m.filas.map((f) => [f.rotulo, f.total])).toEqual([["Hombre, 18 a 25", 10], ["Mujer, 18 a 25", 12]]);

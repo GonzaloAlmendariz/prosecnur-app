@@ -55,7 +55,9 @@ export function matrizDeCuota(unidad: Pick<ZonaDeCuotas, "cuotas" | "dimensiones
     }
     const codigo = q.celda[claveFila] ?? "";
     if (!filasPorCodigo.has(codigo)) {
-      filasPorCodigo.set(codigo, { clave: codigo, rotulo: etiquetaDe(dimensiones, claveFila, codigo), celdas: [], total: 0 });
+      // Una cuota sin valor en la dimensión de filas no se pierde: va a su propia fila, rotulada.
+      const rotulo = codigo ? etiquetaDe(dimensiones, claveFila, codigo) : "Sin dato";
+      filasPorCodigo.set(codigo, { clave: codigo, rotulo, celdas: [], total: 0 });
     }
   }
   const filas = [...filasPorCodigo.values()].map((f) => ({ ...f, celdas: columnas.map(() => null as number | null) }));
