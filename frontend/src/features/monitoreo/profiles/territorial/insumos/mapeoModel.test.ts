@@ -50,11 +50,49 @@ describe("Insumos › Mapeo y filtro", () => {
   });
 
   it("los umbrales en sus unidades y los distritos con su ubigeo", () => {
-    expect(modelo.umbrales.map((u) => u.valor)).toEqual(["150 m", "300 m", "60 s", "120 min", "95 años"]);
+    // W12: los cortes de duración son los del motor (2 y 5 min), los mismos de Señales; no `min_duration_seconds`.
+    expect(modelo.umbrales.map((u) => [u.rotulo, u.valor])).toEqual([
+      ["GPS cerca de su manzana hasta", "150 m"],
+      ["GPS en revisión hasta", "300 m"],
+      ["Duración muy corta", "Menos de 2 min"],
+      ["Duración corta", "2 a 5 min"],
+      ["Duración larga desde", "120 min"],
+      ["Edad a revisar desde", "95 años"],
+    ]);
     expect(modelo.distritos).toEqual([
       { codigo: "1", etiqueta: "Ate", ubigeo: "150103", distrito: "Ate", ok: true },
       { codigo: "9", etiqueta: "Otro", ubigeo: "", distrito: "Sin distrito", ok: false },
     ]);
+  });
+
+  describe("W12: la duración calculada de inicio y fin no es una columna que falta", () => {
+    const CON_DURACION = {
+      ...MAPEO,
+      columnas: [{ nombre: "start", ejemplo: "", no_vacios: 10, cobertura: 1 }, { nombre: "end", ejemplo: "", no_vacios: 10, cobertura: 1 }],
+      variables: [...MAPEO.variables, { campo: "duration_var", etiqueta: "Duración", apunta_a: "", resuelta: false, motivo: "sin_mapear" }],
+    } as MonitoreoTerritorialMapeo;
+    const duracion = (m: ReturnType<typeof construirMapeo>) => m.roles?.find((rol) => rol.campo === "duration_var");
+
+    it("lo que declara el motor en el corte manda: inicio y fin, con sus columnas", () => {
+      const corte = { ...REPORTS, response_audit: [{ duration_source_type: "start_end", duration_source: "start -> end" }] } as unknown as MonitoreoTerritorialDashboard;
+      const m = construirMapeo(CON_DURACION, STATE, corte);
+      expect(duracion(m)).toMatchObject({ estado: "calculada", rotuloDeEstado: "Calculada de inicio y fin", columnas: ["start", "end"] });
+      // No cuenta como pendiente: siguen las dos de antes.
+      expect(m.pendientes).toBe(2);
+    });
+
+    it("sin corte, la misma regla del motor sobre la config y las columnas de la base", () => {
+      const state = { config: { territorial: { ...STATE.config?.territorial, start_var: "start", end_var: "end" } } } as unknown as MonitoreoState;
+      expect(duracion(construirMapeo(CON_DURACION, state, REPORTS))?.estado).toBe("calculada");
+      const sinFin = { config: { territorial: { ...STATE.config?.territorial, start_var: "start", end_var: "fin_que_no_existe" } } } as unknown as MonitoreoState;
+      expect(duracion(construirMapeo(CON_DURACION, sinFin, REPORTS))?.estado).toBe("sin-mapear");
+    });
+
+    it("si el motor dice que no hay duración, el rol sigue sin columna", () => {
+      const corte = { ...REPORTS, response_audit: [{ duration_source_type: "missing", duration_source: "" }] } as unknown as MonitoreoTerritorialDashboard;
+      const state = { config: { territorial: { ...STATE.config?.territorial, start_var: "start", end_var: "end" } } } as unknown as MonitoreoState;
+      expect(duracion(construirMapeo(CON_DURACION, state, corte))).toMatchObject({ estado: "sin-mapear", rotuloDeEstado: "Sin columna" });
+    });
   });
 
   it("sin el mapeo del motor los roles quedan sin dato, no vacíos", () => {

@@ -98,12 +98,14 @@ describe("dirección pública del modo territorial", () => {
     expect(panelesSuperpuestos("avance", "recorrido")).toEqual(["tabla", "manzana", "ump"]);
     expect(esPestanaPropia({ seccion: "avance", pestana: "mapa", panel: null })).toBe(false);
     expect(esPestanaPropia({ seccion: "avance", pestana: "umps", panel: null })).toBe(false);
-    // Control › Calidad: Bandeja, Señales y Equipo propias; sus sub-vistas
-    // heredadas (GPS, Duración) siguen montando la vista vieja.
+    // Control › Calidad: Bandeja, Señales y Equipo propias. Señales › Duración también
+    // (W1, 16/11): pinta su rótulo y no lleva el bloque de calidad de campo del chrome;
+    // las sub-vistas de la Bandeja (GPS, Duración) siguen montando la vista vieja.
     for (const pestana of ["bandeja", "senales", "equipo"]) {
       expect(esPestanaPropia({ seccion: "control", pestana, panel: null })).toBe(true);
     }
-    expect(esPestanaPropia({ seccion: "control", pestana: "senales", panel: "duracion" })).toBe(false);
+    expect(esPestanaPropia({ seccion: "control", pestana: "senales", panel: "duracion" })).toBe(true);
+    expect(esPestanaPropia({ seccion: "control", pestana: "bandeja", panel: "duracion" })).toBe(false);
     expect(panelesSuperpuestos("control", "equipo")).toEqual(["codigo", "anular"]);
     // La ficha del caso de la Bandeja es un panel: al salir de la pestaña se cierra con su `foco` (N7c).
     expect(panelesSuperpuestos("control", "bandeja")).toEqual(["caso", "anular", "manzana"]);

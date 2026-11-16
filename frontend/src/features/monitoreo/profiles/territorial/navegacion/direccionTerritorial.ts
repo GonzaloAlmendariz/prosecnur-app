@@ -104,7 +104,7 @@ const TABLA: readonly Entrada[] = [
   entrada("control", "bandeja", "gps", v("consultas", "gps"), { vista: "GPS" }),
   entrada("control", "bandeja", "duracion", v("consultas", "duracion"), { vista: "Duración" }),
   entrada("control", "senales", null, v("calidad", "geolocalizacion"), { vista: "GPS", propia: true }),
-  entrada("control", "senales", "duracion", v("calidad", "duracion"), { vista: "Duración" }),
+  entrada("control", "senales", "duracion", v("calidad", "duracion"), { vista: "Duración", propia: true }),
   // Recorrido lee `response_audit` (GPS efectivo y distancia por formulario):
   // la vista interna es la de Validación › Geolocalización, como Señales.
   entrada("control", "recorrido", null, v("calidad", "geolocalizacion"), { propia: true, regreso: false }),

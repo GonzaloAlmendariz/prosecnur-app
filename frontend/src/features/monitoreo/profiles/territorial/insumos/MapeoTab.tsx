@@ -74,13 +74,22 @@ function MapeoTabImpl({
             <table className="mon-ins-tabla" data-entra="aparece">
               <CabeceraDeRoles />
               <tbody>
-                {modelo.roles.map((rol) => (
-                  <tr key={rol.campo} className={rol.estado === "encontrada" ? "" : "is-falta"}>
-                    <th scope="row">{rol.rol}</th>
-                    <td>{rol.columna ? <span className="mon-ins-clave">{rol.columna}</span> : "—"}</td>
-                    <td><EstadoChip label={rol.rotuloDeEstado} tone={rol.estado === "encontrada" ? "success" : "warn"} /></td>
-                  </tr>
-                ))}
+                {modelo.roles.map((rol) => {
+                  const resuelto = rol.estado === "encontrada" || rol.estado === "calculada";
+                  return (
+                    <tr key={rol.campo} className={resuelto ? "" : "is-falta"}>
+                      <th scope="row">{rol.rol}</th>
+                      <td>
+                        {rol.columnas.length
+                          ? rol.columnas.map((columna, indice) => (
+                            <span key={columna}>{indice ? " y " : null}<span className="mon-ins-clave">{columna}</span></span>
+                          ))
+                          : "—"}
+                      </td>
+                      <td><EstadoChip label={rol.rotuloDeEstado} tone={resuelto ? "success" : "warn"} /></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
