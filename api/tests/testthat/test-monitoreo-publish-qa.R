@@ -1253,7 +1253,9 @@ test_that("Sheets territorial interno expone workbook operativo y no base cruda"
   expect_true(grepl("ID respuesta", text_tab("GPS y territorio"), fixed = TRUE))
   expect_true(grepl("Estado GPS por respuesta", text_tab("GPS y territorio"), fixed = TRUE))
   expect_true(grepl("Fuera de zona", text_tab("GPS y territorio"), fixed = TRUE))
-  expect_true(grepl("Fuera de distrito", text_tab("GPS y territorio"), fixed = TRUE))
+  # El fixture no ubica ningún punto en otro distrito: "Fuera de distrito" se
+  # decide por ubigeo (D2, 2026-11-16) y se prueba en
+  # test-monitoreo-territorial-distancia-propia.R.
   expect_true(grepl("Sin GPS", text_tab("GPS y territorio"), fixed = TRUE))
   expect_false(grepl("Casos con GPS|Casos sin GPS|GPS sospechoso", text_tab("GPS y territorio")))
   expect_false(grepl("Regla aplicada", text_tab("Validación de tiempos"), fixed = TRUE))

@@ -38,7 +38,7 @@
 # es alfabética y estas definiciones quedan disponibles igual que antes.
 
 .monitoreo_territorial_map_cache_schema <- "monitoreo_territorial_map_cache_v1"
-.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v8_sin_anuladas"
+.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v9_distancia_propia"
 .monitoreo_territorial_map_cache_layers <- c("route_geometry", "gps_points")
 
 .monitoreo_territorial_map_cache_empty <- function() {
@@ -281,6 +281,8 @@
   for (col in names(declared_ump_match)) {
     if (length(declared_ump_match[[col]]) == n) geo[[col]] <- declared_ump_match[[col]]
   }
+  # D2: el estado del punto se mide contra la manzana de su UMP; la más cercana queda aparte.
+  geo <- monitoreo_territorial_distancia_propia(geo, declared_ump_match$advance_block_id, declared_ump_match$advance_block_ubigeo, operational_blocks, tcfg)
   # Z23 a: los puntos cuentan como válidos con la misma regla que el avance (efectiva, cruce con la ruta y la
   # máscara única de válidas), no sólo con la efectiva de la plataforma.
   route_required <- .monitoreo_territorial_advance_requires_ump(data, tcfg, ump_raw, operational_blocks)
@@ -302,6 +304,7 @@
     "age", "sex",
     "lat", "lon", "gps_parseable", "geo_estado", "distance_m",
     "nearest_block_id", "nearest_block_type", "geometry_match",
+    "own_block_id", "own_block_distance_m", "own_block_distance_source", "own_block_fallback_reason", "nearest_geo_estado",
     "gps_primary_source", "gps_primary_lat", "gps_primary_lon", "gps_primary_altitude",
     "gps_primary_accuracy_m", "gps_primary_parseable", "gps_primary_estado",
     "gps_primary_distance_m", "gps_primary_nearest_block_id", "gps_primary_nearest_block_type",

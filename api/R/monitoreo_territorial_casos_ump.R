@@ -15,7 +15,13 @@
 #     { ok, ump, phase, casos: [ { id, orden, fecha_iso, hora, momento,
 #       duracion_segundos, lat, lon, gps_estado, distancia_m, id_manzana,
 #       manzana, tipo_manzana, aplicador, codigo_pulso, sexo, edad,
-#       consentimiento, motivos, anulado, estado } ], resumen }
+#       consentimiento, motivos, anulado, estado, hora_24,
+#       distancia_propia_m, manzana_cercana_id, distancia_cercana_m } ],
+#       resumen }
+#   `distancia_propia_m` mide el GPS contra la manzana de la UMP del formulario
+#   y es la que decide `gps_estado` (decisión D2); `distancia_m` y
+#   `distancia_cercana_m` son la manzana de la muestra más cercana, que puede
+#   ser de otra UMP. `hora_24` es la hora de Lima en 24 h ("16:58").
 #   `estado` ∈ cuenta · observacion · no_cuenta · anulado_efectiva ·
 #   anulado_sin_consentimiento.
 #
@@ -62,6 +68,23 @@
   ifelse(grepl("^\\d+$", value), stripped, value)
 }
 
+# Hora en 24 h a partir del momento crudo: con zona horaria se lleva a Lima;
+# sin zona se toma tal cual, con la misma regla que `submission_hour`.
+.casos_ump_hora_24 <- function(momento) {
+  momento <- as.character(momento %||% character(0))
+  momento[is.na(momento)] <- ""
+  out <- rep("", length(momento))
+  if (!length(momento)) return(out)
+  parsed <- .monitoreo_parse_time_vec(momento)
+  ok <- !is.na(parsed) & .monitoreo_datetime_has_clock(momento, length(momento))
+  tzs <- .monitoreo_datetime_display_tz(momento)
+  for (tz in unique(tzs[ok])) {
+    idx <- ok & tzs == tz
+    out[idx] <- format(parsed[idx], "%H:%M", tz = tz)
+  }
+  out
+}
+
 # Una lista de registros (como sale `response_audit`) vuelta data.frame.
 .casos_ump_registros_df <- function(registros) {
   if (is.data.frame(registros)) return(registros)
@@ -106,6 +129,9 @@ monitoreo_territorial_casos_ump_desde_auditoria <- function(auditoria, tcfg, pha
   lon[sin_efectivo] <- .casos_ump_num(df, "lon")[sin_efectivo]
   distancia <- .casos_ump_num(df, "gps_effective_distance_m")
   distancia[!is.finite(distancia)] <- .casos_ump_num(df, "distance_m")[!is.finite(distancia)]
+  distancia_propia <- .casos_ump_num(df, "own_block_distance_m")
+  manzana_cercana <- .casos_ump_chr(df, "gps_effective_nearest_block_id")
+  manzana_cercana[!nzchar(manzana_cercana)] <- .casos_ump_chr(df, "nearest_block_id")[!nzchar(manzana_cercana)]
   gps_estado <- .casos_ump_chr(df, "gps_effective_estado")
   gps_estado[!nzchar(gps_estado)] <- .casos_ump_chr(df, "geo_estado")[!nzchar(gps_estado)]
 
@@ -123,6 +149,7 @@ monitoreo_territorial_casos_ump_desde_auditoria <- function(auditoria, tcfg, pha
   fecha <- .casos_ump_chr(df, "submission_date_iso")
   hora <- .casos_ump_chr(df, "submission_hour")
   momento <- .casos_ump_chr(df, "submission_time")
+  hora_24 <- .casos_ump_hora_24(momento)
   orden_clave <- paste(fecha, momento, .casos_ump_chr(df, "response_id"))
   orden <- order(orden_clave)
   edad <- .casos_ump_num(df, "age")
@@ -155,7 +182,11 @@ monitoreo_territorial_casos_ump_desde_auditoria <- function(auditoria, tcfg, pha
       consentimiento = consentimiento[[i]],
       motivos = .casos_ump_chr(df, "observation_reasons")[[i]],
       anulado = anulado[[i]],
-      estado = estado[[i]]
+      estado = estado[[i]],
+      hora_24 = hora_24[[i]],
+      distancia_propia_m = if (is.finite(distancia_propia[[i]])) round(distancia_propia[[i]], 1) else NULL,
+      manzana_cercana_id = manzana_cercana[[i]],
+      distancia_cercana_m = if (is.finite(distancia[[i]])) round(distancia[[i]], 1) else NULL
     )
   })
 

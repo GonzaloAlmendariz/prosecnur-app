@@ -8068,16 +8068,8 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
         out$distance_m[ri] <- round(d, 1)
         out$nearest_block_id[ri] <- selected$.__id_manzana[[best_idx]]
         out$nearest_block_type[ri] <- selected$.__tipo_manzana[[best_idx]]
-        out$geo_estado[ri] <- if (d <= 1) {
-          "geo_ok"
-        } else if (d <= near_thr) {
-          "geo_cerca"
-        } else if (d <= review_thr) {
-          "geo_revision"
-        } else {
-          "geo_no_defendible"
-        }
-        out$geometry_match[ri] <- if (d <= 1) "inside_selected_block_tolerance" else if (d <= near_thr) "near_150m" else if (d <= review_thr) "review_150_300m" else "far_gt_300m"
+        out$geo_estado[ri] <- monitoreo_territorial_geo_estado_por_distancia(d, near_thr, review_thr)
+        out$geometry_match[ri] <- monitoreo_territorial_geometry_match_por_distancia(d, near_thr, review_thr)
       }
     }
   }
@@ -11912,7 +11904,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   raw_umps <- .monitoreo_territorial_raw_ump(chr_col(audit, "declared_ump_raw"))
   source_ids <- chr_col(audit, "advance_block_id")
   nearest_ids <- chr_col(audit, "nearest_block_id")
-  geo_states <- chr_col(audit, "geo_estado")
+  geo_states <- monitoreo_territorial_geo_estado_cercana(audit) # el puntaje mide la cercanía a la manzana candidata, no a la propia
   distances <- num_col(audit, "distance_m")
   valid_rows <- bool_col(audit, "advance_valid", FALSE)
   gps_rows <- bool_col(audit, "gps_parseable", FALSE)
@@ -14193,6 +14185,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     response_id = response_identity$id,
     response_id_field = response_identity$field
   )
+  geo <- monitoreo_territorial_distancia_propia(geo, declared_ump_match$advance_block_id, declared_ump_match$advance_block_ubigeo, operational_blocks, tcfg) # D2: distancia a la manzana de su UMP
   pulso_payload <- .monitoreo_territorial_pulso_code_payload(
     data,
     tcfg,
@@ -14401,6 +14394,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     issues = issues_text,
     stringsAsFactors = FALSE
   )
+  audit <- monitoreo_territorial_distancia_propia_adjuntar(audit, geo)
   audit_all <- monitoreo_territorial_validas_aplicar(audit, data, tcfg, context) # máscara única de válidas (monitoreo_territorial_mascara_validas.R, Z23)
   annulment_phase <- .monitoreo_scalar(context$phase, tcfg$active_route_phase)
   annulled_mask <- .monitoreo_territorial_production_annulment_mask(audit_all, tcfg, annulment_phase)
@@ -14796,9 +14790,9 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
       alerts = drift,
       legend = list(
         list(key = "geo_ok", label = "Validada en manzana"),
-        list(key = "geo_cerca", label = "Cerca <=150 m"),
-        list(key = "geo_revision", label = "Revision 150-300 m"),
-        list(key = "geo_no_defendible", label = "Fuera >300 m"),
+        list(key = "geo_cerca", label = "Cerca: a 150 m o menos de su manzana"),
+        list(key = "geo_revision", label = "Revisión: de 150 a 300 m de su manzana"),
+        list(key = "geo_no_defendible", label = "Fuera: a más de 300 m de su manzana"),
         list(key = "geo_sin_cruce", label = "Sin cruce territorial"),
         list(key = "geo_sin_gps", label = "Sin GPS")
       )
@@ -14880,9 +14874,9 @@ monitoreo_territorial_scope_report <- function(report, report_scope = "full") {
   map_alerts <- out$map$alerts %||% out$source_coherence$drift %||% list()
   map_legend <- out$map$legend %||% list(
     list(key = "geo_ok", label = "Validada en manzana"),
-    list(key = "geo_cerca", label = "Cerca <=150 m"),
-    list(key = "geo_revision", label = "Revision 150-300 m"),
-    list(key = "geo_no_defendible", label = "Fuera >300 m"),
+    list(key = "geo_cerca", label = "Cerca: a 150 m o menos de su manzana"),
+    list(key = "geo_revision", label = "Revisión: de 150 a 300 m de su manzana"),
+    list(key = "geo_no_defendible", label = "Fuera: a más de 300 m de su manzana"),
     list(key = "geo_sin_cruce", label = "Sin cruce territorial"),
     list(key = "geo_sin_gps", label = "Sin GPS")
   )
@@ -28400,63 +28394,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
 }
 
 .monitoreo_publication_gps_row_band <- function(row = NULL, status_key = "", distance = NA_real_, route_blocks = data.frame()) {
-  row <- row %||% list()
-  if (!is.list(row)) row <- as.list(row)
-  if (status_key == "geo_sin_gps") return(list(label = "Sin GPS", detail = "sin coordenada"))
-  if (status_key == "geo_sin_cruce") return(list(label = "Sin cruce territorial", detail = "sin ruta/crosswalk para evaluar GPS"))
-
-  nearest_id <- .monitoreo_publication_row_chr(row, c("nearest_block_id", "closest_block_id", "nearest_manzana"), "")
-  assigned_id <- .monitoreo_publication_row_chr(row, c("advance_block_id", "id_manzana", "block_id"), "")
-  nearest_block <- .monitoreo_publication_gps_route_block(route_blocks, nearest_id)
-  assigned_block <- .monitoreo_publication_gps_route_block(route_blocks, assigned_id)
-
-  assigned_ubigeo <- .monitoreo_publication_row_chr(row, c("advance_block_ubigeo", "ubigeo", "district_code"), "")
-  assigned_zone <- .monitoreo_publication_row_chr(row, c("advance_block_zona", "zona"), "")
-  if (is.list(assigned_block)) {
-    block_ubigeo <- .monitoreo_publication_row_chr(assigned_block, c("ubigeo"), "")
-    block_zone <- .monitoreo_publication_row_chr(assigned_block, c("zona"), "")
-    if (nzchar(block_ubigeo)) assigned_ubigeo <- block_ubigeo
-    if (nzchar(block_zone)) assigned_zone <- block_zone
-  }
-
-  nearest_ubigeo <- if (is.list(nearest_block)) .monitoreo_publication_row_chr(nearest_block, c("ubigeo"), "") else ""
-  nearest_zone <- if (is.list(nearest_block)) .monitoreo_publication_row_chr(nearest_block, c("zona"), "") else ""
-  spatial_ubigeo <- .monitoreo_publication_row_chr(row, c("spatial_ubigeo", "spatial_district_ubigeo", "gps_ubigeo", "point_ubigeo"), "")
-  spatial_zone <- .monitoreo_publication_row_chr(row, c("spatial_zona", "spatial_zone", "gps_zona", "point_zona"), "")
-  same_declared_block <- nzchar(nearest_id) && nzchar(assigned_id) &&
-    .monitoreo_publication_gps_norm_code(nearest_id) == .monitoreo_publication_gps_norm_code(assigned_id)
-
-  if (nzchar(spatial_ubigeo) && nzchar(assigned_ubigeo) &&
-      !identical(.monitoreo_publication_gps_norm_code(spatial_ubigeo), .monitoreo_publication_gps_norm_code(assigned_ubigeo))) {
-    return(list(label = "Fuera de distrito", detail = "fuera del distrito de la UMP"))
-  }
-  if (nzchar(spatial_ubigeo) && nzchar(assigned_ubigeo) &&
-      identical(.monitoreo_publication_gps_norm_code(spatial_ubigeo), .monitoreo_publication_gps_norm_code(assigned_ubigeo)) &&
-      nzchar(spatial_zone) && nzchar(assigned_zone) &&
-      !identical(.monitoreo_publication_gps_norm_code(spatial_zone), .monitoreo_publication_gps_norm_code(assigned_zone))) {
-    return(list(label = "Fuera de zona", detail = "fuera de la zona de la UMP"))
-  }
-  if (nzchar(spatial_ubigeo) && nzchar(assigned_ubigeo) &&
-      identical(.monitoreo_publication_gps_norm_code(spatial_ubigeo), .monitoreo_publication_gps_norm_code(assigned_ubigeo)) &&
-      nzchar(spatial_zone) && nzchar(assigned_zone) &&
-      identical(.monitoreo_publication_gps_norm_code(spatial_zone), .monitoreo_publication_gps_norm_code(assigned_zone))) {
-    return(list(label = "En zona", detail = "dentro de la zona de la UMP"))
-  }
-  if (status_key == "geo_no_defendible" && (!is.list(nearest_block) || (is.finite(distance) && distance > 900))) {
-    return(list(label = "Fuera de distrito", detail = "fuera del distrito de la UMP"))
-  }
-  if (!same_declared_block && nzchar(nearest_ubigeo) && nzchar(assigned_ubigeo) &&
-      !identical(.monitoreo_publication_gps_norm_code(nearest_ubigeo), .monitoreo_publication_gps_norm_code(assigned_ubigeo))) {
-    return(list(label = "Fuera de distrito", detail = "fuera del distrito de la UMP"))
-  }
-  if (!same_declared_block && nzchar(nearest_zone) && nzchar(assigned_zone) &&
-      !identical(.monitoreo_publication_gps_norm_code(nearest_zone), .monitoreo_publication_gps_norm_code(assigned_zone))) {
-    return(list(label = "Fuera de zona", detail = "fuera de la zona de la UMP"))
-  }
-  if (status_key == "geo_revision" && !is.list(nearest_block)) {
-    return(list(label = "Fuera de zona", detail = "fuera de la zona de la UMP"))
-  }
-  list(label = "En zona", detail = "dentro de la zona de la UMP")
+  monitoreo_territorial_gps_banda_publicacion(row, status_key, distance, route_blocks) # monitoreo_territorial_distancia_propia.R
 }
 
 .monitoreo_publication_gps_band <- function(status = "", distance_m = NA_real_, row = NULL, route_blocks = data.frame()) {
@@ -28515,7 +28453,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
   parsed_lon <- gps_number_from_raw(raw_gps, 2L)
   lat[!is.finite(lat) & is.finite(parsed_lat)] <- parsed_lat[!is.finite(lat) & is.finite(parsed_lat)]
   lon[!is.finite(lon) & is.finite(parsed_lon)] <- parsed_lon[!is.finite(lon) & is.finite(parsed_lon)]
-  distance <- get_numeric(c("distance_m", "geo_distance_m", "distancia_m"))
+  distance <- monitoreo_territorial_distancia_juzgada(audit, get_numeric(c("distance_m", "geo_distance_m", "distancia_m")))
   closest <- get_direct_values(c("closest_block_id", "nearest_block_id", "nearest_manzana"), "")
   closest_type <- get_direct_values(c("closest_block_type", "nearest_block_type"), "")
   gps_primary_source <- get_direct_values(c("gps_primary_source"), "")

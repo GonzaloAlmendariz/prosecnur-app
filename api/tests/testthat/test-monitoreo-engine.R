@@ -7886,6 +7886,10 @@ test_that("modelo publicable de Monitoreo arma workbook operacional compartido",
     advance_valid = c(TRUE, FALSE),
     gps_parseable = c(TRUE, FALSE),
     geo_estado = c("geo_no_defendible", "geo_sin_gps"),
+    # El punto cae en otro distrito que el de su UMP: "Fuera de distrito" se
+    # decide por ubigeo (D2, 2026-11-16), no por estar lejos.
+    advance_block_ubigeo = c("150103", ""),
+    spatial_ubigeo = c("150128", ""),
     lat = c(-12.1, NA_real_),
     lon = c(-77.1, NA_real_),
     issues = c("gps_no_defendible", "ump_sin_cruce"),
@@ -8231,7 +8235,7 @@ test_that("modelo publicable de Monitoreo arma workbook operacional compartido",
   expect_gt(file.info(production_pdf_path)$size, 3000)
 })
 
-test_that("clasificacion GPS publicada prioriza fuera de distrito con distancia extrema", {
+test_that("clasificacion GPS publicada decide fuera de distrito por ubigeo, no por distancia", {
   route_blocks <- data.frame(
     id_manzana = c("150103031000090", "15010300100390"),
     ubigeo = c("150103", "150103"),
@@ -8248,9 +8252,11 @@ test_that("clasificacion GPS publicada prioriza fuera de distrito con distancia 
     advance_block_zona = "031"
   )
 
+  # Fuera de distrito se decide por ubigeo, no por metros (D2, 2026-11-16): las
+  # dos manzanas son de 150103, así que a 7.8 km sigue siendo fuera de zona.
   far_band <- .monitoreo_publication_gps_row_band(row, "geo_no_defendible", row$distance_m, route_blocks)
-  expect_equal(far_band$label, "Fuera de distrito")
-  expect_match(far_band$detail, "distrito")
+  expect_equal(far_band$label, "Fuera de zona")
+  expect_match(far_band$detail, "zona")
 
   near_band <- .monitoreo_publication_gps_row_band(row, "geo_revision", 120, route_blocks)
   expect_equal(near_band$label, "Fuera de zona")
