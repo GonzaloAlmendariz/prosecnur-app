@@ -68,7 +68,7 @@ import "./tablasTerritoriales.css";
 import { SelectorDeFase } from "./navegacion/SelectorDeFase";
 import { FaltantePorUmp } from "./avance/FaltantePorUmp";
 import { ResumenTerritorial } from "./avance/Resumen";
-import { MapaTab } from "./avance/MapaTab";
+import { RecorridoPorGpsTab } from "./recorrido/RecorridoPorGpsTab";
 import { AnulacionesTab } from "./control/AnulacionesTab";
 import { BandejaTab } from "./control/BandejaTab";
 import { ConciliacionTab } from "./control/ConciliacionTab";
@@ -85,7 +85,6 @@ import { SubsanacionesTab } from "./control/SubsanacionesTab";
 import { EquipoTab } from "./control/EquipoTab";
 import { SenalesTab } from "./control/SenalesTab";
 import { RecorridoTab } from "./control/RecorridoTab";
-import { UmpsTab } from "./avance/UmpsTab";
 import { nombreDeDistrito } from "./rotulos";
 import { useRegistrarPestanasMonitoreo } from "../../useRegistrarPestanas";
 import { territorialDurationOperationalStatusFromValues } from "../../territorialDuration";
@@ -1104,11 +1103,8 @@ export function renderPestana(
         />
       );
     }
-    if (clave === "avance/mapa") {
-      return <MapaTab avance={options.cortes?.avance ?? reports} validacion={options.cortes?.validacion ?? null} />;
-    }
-    if (clave === "avance/umps") {
-      return <UmpsTab avance={options.cortes?.avance ?? reports} validacion={options.cortes?.validacion ?? null} onRecargar={options.onRecargarTablero} />;
+    if (clave === "avance/recorrido") {
+      return <RecorridoPorGpsTab avance={options.cortes?.avance ?? reports} validacion={options.cortes?.validacion ?? null} onRecargar={options.onRecargarTablero} />;
     }
   }
   const vista = vistaDeDireccion(direccion);

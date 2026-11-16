@@ -1,0 +1,257 @@
+import { useMemo, useState } from "react";
+import { Download, Map as MapaIcono, Search } from "../../../../../vendor/lucide-react";
+import { EstadoChip } from "../../../../../components/EstadoChip";
+import { PulsoInput } from "../../../../../components/PulsoInput";
+import type { PanelDeclarado } from "../../../../../lib/navegacion/paneles";
+import { archivoCsv } from "../../../../../components/entregables/archivoLocal";
+import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
+import { useEntrega } from "../../../entregas/useEntrega";
+import { fmt } from "../rotulos";
+import { columnaPlanificada, type CeldaPlanificada } from "../avance/asignacionPlanificadaModelo";
+import { useAsignacionPlanificada } from "../avance/useAsignacionPlanificada";
+import type { ClaveDeAccion } from "../avance/manzanaEnUsoModelo";
+import { csvDeUmps, filtrarUmps, type FilaDeUmpAvance, type FiltroDeUmps, type ManzanaEnUsoDeFila, type ModeloUmps } from "../avance/umpsModel";
+import "../avance/umps.css";
+import "../avance/manzanaEnUso.css";
+
+/** `panel=tabla`: la tabla completa de UMP, sobre el área del mapa. */
+export const PANEL_TABLA_DE_UMP: PanelDeclarado = { id: "tabla", label: "Tabla de UMP", clase: "inspector" };
+
+const ROTULO_DE_FILTRO: Record<FiltroDeUmps, string> = {
+  todas: "Todas",
+  pendientes: "Pendientes",
+  subsanadas: "Subsanadas",
+  completas: "Completas",
+  "sin-parte": "Sin parte",
+  "por-decidir": "Por decidir",
+};
+
+/**
+ * La tabla de UMP que era Avance › UMP (territorial.md §3.16): filtros,
+ * búsqueda, Planificado, Declarado por campo, Coordinación y la descarga en
+ * CSV. Se abre sobre el mapa del recorrido y "Volver al mapa" la cierra; una
+ * fila lleva a su UMP.
+ */
+export function TablaDeUmp({
+  modelo,
+  version,
+  panel,
+  onUmp,
+  onCerrar,
+  onAccion,
+}: {
+  modelo: ModeloUmps;
+  version: string;
+  panel: { "data-pulso-panel": string };
+  onUmp: (ump: string) => void;
+  onCerrar: () => void;
+  onAccion: (clave: ClaveDeAccion, umpId: string) => void;
+}) {
+  const [filtro, setFiltro] = useState<FiltroDeUmps>("todas");
+  const [busqueda, setBusqueda] = useState("");
+  const filas = useMemo(() => filtrarUmps(modelo.filas, filtro, busqueda), [busqueda, filtro, modelo.filas]);
+  // B3: lo que Material asignó a cada UMP, contra quién respondió.
+  const asignacion = useAsignacionPlanificada(version);
+  const planificado = useMemo(() => columnaPlanificada(asignacion), [asignacion]);
+  const csv = useEntrega("UMP del corte", { formato: "csv", articulo: "las" });
+
+  const filtros: FiltroDeUmps[] = [
+    "todas", "pendientes", "subsanadas", "completas",
+    ...(modelo.conOcurrencias ? ["sin-parte" as const] : []),
+    ...(modelo.conteos["por-decidir"] ? ["por-decidir" as const] : []),
+  ];
+  const conPlanificado = planificado.tipo === "columna";
+  const conDeclarado = planificado.tipo === "columna" && planificado.conDeclarado;
+  const conCoordinacion = Boolean(modelo.manzanaEnUso);
+  const columnas = 9 + (modelo.conOcurrencias ? 2 : 0) + (conPlanificado ? 1 : 0) + (conDeclarado ? 1 : 0) + (conCoordinacion ? 1 : 0);
+
+  return (
+    <section className="mon-rgps-tabla" aria-label="Tabla de UMP" {...panel}>
+      <header className="mon-rgps-tabla-cabecera">
+        <span className="mon-umps-segmentado" role="group" aria-label="Qué UMP mostrar">
+          {filtros.map((clave) => (
+            <button data-estilo-propio key={clave} type="button" aria-pressed={filtro === clave} className={filtro === clave ? "is-active" : ""} onClick={() => setFiltro(clave)}>
+              {ROTULO_DE_FILTRO[clave]}
+              <b>{fmt(modelo.conteos[clave])}</b>
+            </button>
+          ))}
+        </span>
+        <label className="mon-rgps-buscar">
+          <Search size={14} aria-hidden="true" />
+          <span className="pulso-sr-only">Buscar UMP, distrito, manzana o encuestador</span>
+          <PulsoInput type="search" size="sm" value={busqueda} placeholder="Buscar UMP" onChange={(event) => setBusqueda(event.currentTarget.value)} />
+        </label>
+        <span className="mon-rgps-esp" />
+        <button
+          type="button" data-estilo-propio
+          className="mon-rgps-boton"
+          disabled={csv.enCurso}
+          onClick={() => { void csv.ejecutar(async () => archivoCsv(csvDeUmps(filas, modelo.conOcurrencias), "ump-del-corte.csv")); }}
+        >
+          <Download size={14} aria-hidden="true" />
+          Descargar CSV
+        </button>
+        <button type="button" data-estilo-propio className="mon-rgps-boton is-primario" onClick={onCerrar}>
+          <MapaIcono size={14} aria-hidden="true" />
+          Volver al mapa
+        </button>
+      </header>
+      <EntregaEnBloque entrega={csv} />
+      {planificado.tipo === "aviso" ? <p className="mon-umps-planificado-aviso" role="status">{planificado.texto}</p> : null}
+      {planificado.tipo === "columna" ? <p className="mon-umps-planificado-aviso">{planificado.resumen}</p> : null}
+      {modelo.manzanaEnUso && (modelo.manzanaEnUso.lineas.length || modelo.manzanaEnUso.avisos.length) ? (
+        <ul className="mon-mzu-resumen" aria-label="Manzana en uso">
+          {modelo.manzanaEnUso.lineas.map((linea) => <li key={linea}>{linea}</li>)}
+          {modelo.manzanaEnUso.avisos.map((aviso) => <li key={aviso} className="is-alerta">{aviso}</li>)}
+        </ul>
+      ) : null}
+      <div className="mon-rgps-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="UMP del corte, con desplazamiento">
+        <table className="mon-umps-tabla">
+          <thead>
+            <tr>
+              <th scope="col">UMP</th>
+              <th scope="col">Distrito</th>
+              <th scope="col">Manzana</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Encuestador</th>
+              {conPlanificado ? <th scope="col">Planificado</th> : null}
+              {conDeclarado ? <th scope="col" title="Lo que declara campo en el Excel de asignación; no entra al avance">Declarado por campo</th> : null}
+              <th scope="col">Cuentan</th>
+              <th scope="col" className="is-num">En observación</th>
+              <th scope="col">Cuota</th>
+              {modelo.conOcurrencias ? <th scope="col" className="is-num">Efectivas / intentos</th> : null}
+              {modelo.conOcurrencias ? <th scope="col" className="is-num">Tasa efectiva</th> : null}
+              {conCoordinacion ? <th scope="col">Coordinación</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.length ? filas.map((fila) => (
+              <tr key={fila.ump} className={`is-${fila.estado}`}>
+                <th scope="row">
+                  <button type="button" data-estilo-propio aria-label={`UMP ${fila.ump}: ver su recorrido`} onClick={() => onUmp(fila.ump)}>
+                    {fila.ump}
+                  </button>
+                </th>
+                <td>{fila.distrito}</td>
+                <td>{fila.manzana}</td>
+                <CeldaDeTipo fila={fila} />
+                <CeldaDeEncuestador fila={fila} />
+                {conPlanificado ? <CeldaDePlanificado celda={planificado.porManzana.get(fila.idManzana)} /> : null}
+                {conDeclarado ? <CeldaDeclarada celda={planificado.porManzana.get(fila.idManzana)} /> : null}
+                <td>
+                  <span className="mon-umps-avance">
+                    <span className="mon-umps-avance-barra" aria-hidden="true">
+                      <i style={{ width: `${fila.meta > 0 ? Math.min(100, (fila.cuentan / fila.meta) * 100) : 0}%` }} />
+                    </span>
+                    {fmt(fila.cuentan)} / {fmt(fila.meta)}
+                  </span>
+                </td>
+                <td className="is-num">{fmt(fila.observacion)}</td>
+                <td><EstadoChip label={fila.cuota} tone={fila.estado === "pendiente" ? "warn" : fila.estado === "subsanada" ? "info" : "success"} /></td>
+                {modelo.conOcurrencias ? <td className="is-num">{fila.parte ? `${fmt(fila.parte.efectivas)} / ${fmt(fila.parte.intentos)}` : "Sin parte"}</td> : null}
+                {modelo.conOcurrencias ? <td className="is-num">{fila.parte?.tasa ?? "Sin parte"}</td> : null}
+                {conCoordinacion ? <CeldaDeCoordinacion fila={fila} onAccion={onAccion} /> : null}
+              </tr>
+            )) : (
+              <tr>
+                <td colSpan={columnas} className="mon-umps-sin-filas">Ninguna UMP con ese filtro o búsqueda.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** ADR 0149: titular o reemplazo, con el porqué cuando hubo sustitución que explicar. */
+function CeldaDeTipo({ fila }: { fila: FilaDeUmpAvance }) {
+  const uso = fila.manzanaEnUso;
+  if (!uso || (!uso.origen && !uso.discrepancia)) return <td>{fila.tipo}</td>;
+  return (
+    <td>
+      <span className="mon-mzu-celda">
+        <span>{fila.tipo}</span>
+        {uso.origen ? <span className={`mon-mzu-detalle${uso.tonoDeOrigen === "warn" ? " is-alerta" : ""}`}>{uso.origen}</span> : null}
+        {uso.discrepancia ? <span className="mon-mzu-detalle is-alerta">{uso.discrepancia}</span> : null}
+      </span>
+    </td>
+  );
+}
+
+/** El encuestador asignado es el responsable; quienes llenaron casos van aparte. */
+function CeldaDeEncuestador({ fila }: { fila: FilaDeUmpAvance }) {
+  const uso = fila.manzanaEnUso;
+  if (!uso || (!uso.llegaron && !uso.otroEncuestador)) return <td>{fila.aplicador}</td>;
+  return (
+    <td>
+      <span className="mon-mzu-celda">
+        <span>{fila.aplicador}</span>
+        {uso.llegaron ? <span className="mon-mzu-detalle">{uso.llegaron}</span> : null}
+        {uso.otroEncuestador ? <span className="mon-mzu-detalle is-alerta">{uso.otroEncuestador}</span> : null}
+      </span>
+    </td>
+  );
+}
+
+function CeldaDeCoordinacion({ fila, onAccion }: { fila: FilaDeUmpAvance; onAccion: (clave: ClaveDeAccion, umpId: string) => void }) {
+  const uso: ManzanaEnUsoDeFila | null = fila.manzanaEnUso;
+  if (!uso) return <td />;
+  return (
+    <td title={uso.avisos.join(" ") || undefined}>
+      <span className="mon-mzu-celda">
+        {uso.consulta ? <span className="mon-mzu-detalle is-alerta">{uso.consulta}</span> : null}
+        {uso.decision ? <span className="mon-mzu-detalle">{uso.decision}</span> : null}
+        {uso.acciones.length ? (
+          <span className="mon-mzu-acciones">
+            {uso.acciones.map((accion) => (
+              <button
+                key={accion.clave}
+                type="button"
+                data-estilo-propio
+                className={`mon-mzu-accion${accion.clave === "decidir" ? " is-pendiente" : ""}`}
+                aria-label={`${accion.rotulo}, UMP ${fila.ump}`}
+                onClick={() => onAccion(accion.clave, uso.umpId)}
+              >
+                {accion.rotulo}
+              </button>
+            ))}
+          </span>
+        ) : null}
+      </span>
+    </td>
+  );
+}
+
+/** B3: a quién le asignó Material la UMP y si coincide con quien respondió. */
+function CeldaDePlanificado({ celda }: { celda: CeldaPlanificada | undefined }) {
+  if (!celda) return <td className="mon-umps-planificado"><span className="mon-umps-planificado--vacio">Sin asignar</span></td>;
+  const tono = celda.tono === "falta" ? "warn" : celda.tono === "ok" ? "success" : "info";
+  return (
+    <td className="mon-umps-planificado" title={celda.detalle}>
+      <span className="mon-umps-planificado-codigo">{celda.rotulo}</span>
+      <EstadoChip label={celda.texto} tone={tono} />
+    </td>
+  );
+}
+
+/** C7: el Estado que declara campo; si contradice a la plataforma, en ámbar con la causa. */
+function CeldaDeclarada({ celda }: { celda: CeldaPlanificada | undefined }) {
+  const d = celda?.declarado;
+  if (!d) return <td className="mon-umps-planificado"><span className="mon-umps-planificado--vacio">Sin declarar</span></td>;
+  return (
+    <td className="mon-umps-planificado" title={[d.fechas, d.contraste].filter(Boolean).join(". ") || undefined}>
+      {d.estado ? <EstadoChip label={d.estado} tone={d.contraste ? "warn" : "info"} /> : null}
+      {d.conteo ? (
+        <span className={`mon-umps-conteo${d.conteo.distinto ? " is-distinto" : ""}`} title="Efectivas que campo transcribe del consolidado, contra las válidas reportadas en la plataforma">
+          {d.conteo.texto}
+        </span>
+      ) : null}
+      {d.coordinacion ? (
+        <span className={`mon-umps-conteo${d.coordinacion.distinto ? " is-distinto" : ""}`} title="Efectivas que declara coordinación en su registro, contra las válidas de la plataforma. No se suman.">
+          {d.coordinacion.texto}
+        </span>
+      ) : null}
+    </td>
+  );
+}

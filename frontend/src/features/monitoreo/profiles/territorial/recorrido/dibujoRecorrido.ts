@@ -1,0 +1,310 @@
+import type { UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
+import type { ContornoDistrito } from "../../../../hojasRuta/mapa/lienzo/capas";
+import { dibujarContornos } from "../../../../hojasRuta/mapa/lienzo/capas";
+import type { ColoresDelRecorrido } from "../lienzo/colores";
+import { RADIO_DE_FORMULARIO, RADIO_DE_UMP, dibujarFlecha, dibujarGuia, dibujarMarcador, type FormaDeMarcador } from "../lienzo/marcador";
+import { flechaFueraDeLoLibre, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral } from "../lienzo/separar";
+import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
+import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
+import type { ManzanaDelRecorrido } from "./useCartografiaDelRecorrido";
+
+/**
+ * Lo que cada nivel de Recorrido por GPS pinta sobre el lienzo. El componente
+ * decide QUÉ se ve (filas, casos, capa); aquí sólo se dibuja y se registran
+ * las zonas de clic, en pantalla y antes que la manzana de abajo.
+ */
+
+// ---------- Todo el campo ----------
+
+export function dibujarFondoDelCampo(ctx: CanvasRenderingContext2D, u: UtilLienzo, colores: ColoresDelRecorrido, contornos: readonly ContornoDistrito[], activos: ReadonlySet<string>) {
+  dibujarContornos(ctx, u, contornos, (contorno) => (activos.has(contorno.ubigeo)
+    ? { relleno: colores.superficie, borde: colores.navy, grosor: 1.6 }
+    : { relleno: u.colores.distrito, borde: u.colores.distritoBorde, grosor: 0.8 }));
+}
+
+export type RotuloDeDistrito = {
+  ubigeo: string;
+  nombre: string;
+  /** Punto del mundo donde va el nombre. */
+  x: number;
+  y: number;
+  /** "23 de 25 UMP": completas o subsanadas sobre el total. */
+  capsula: string;
+  conPendientes: boolean;
+  detalle: string;
+  entrar: () => void;
+};
+
+/** El nombre de cada distrito con una cápsula de UMP cerradas; los vecinos no se pisan: el de abajo baja. */
+export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: readonly RotuloDeDistrito[]) {
+  const { util, colores, sobre, registrar } = pincel;
+  const puestos = rotulos
+    .map((rotulo) => {
+      const [x, y] = util.aPantalla(rotulo.x, rotulo.y);
+      return { rotulo, x, y };
+    })
+    .sort((a, b) => a.y - b.y);
+  for (let i = 1; i < puestos.length; i += 1) {
+    for (let j = 0; j < i; j += 1) {
+      if (Math.abs(puestos[i].x - puestos[j].x) < 170 && puestos[i].y - puestos[j].y < 46) puestos[i].y = puestos[j].y + 46;
+    }
+  }
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const { rotulo, x, y } of puestos) {
+    const clave = `d:${rotulo.ubigeo}`;
+    ctx.font = `700 13px ${colores.fuente}`;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = colores.superficie;
+    ctx.strokeText(rotulo.nombre, x, y - 12);
+    ctx.fillStyle = colores.texto;
+    ctx.fillText(rotulo.nombre, x, y - 12);
+    ctx.font = `700 11px ${colores.fuente}`;
+    const ancho = ctx.measureText(rotulo.capsula).width + 18;
+    ctx.beginPath();
+    ctx.roundRect(x - ancho / 2, y + 2, ancho, 22, 11);
+    ctx.fillStyle = rotulo.conPendientes ? colores.ump.pendiente : colores.ump.completa;
+    ctx.fill();
+    if (sobre === clave) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = colores.texto;
+      ctx.stroke();
+    }
+    ctx.fillStyle = colores.tinta;
+    ctx.fillText(rotulo.capsula, x, y + 13.5);
+    registrar({ clave, x, y: y + 2, r: Math.max(46, ancho / 2), rotulo: rotulo.detalle, accion: rotulo.entrar });
+  }
+  ctx.restore();
+}
+
+// ---------- Distrito ----------
+
+export type ColorDeManzana = { manzana: ManzanaDelRecorrido; color: string };
+
+/** Las manzanas en uso de la ruta, teñidas del color de su estado bajo su marcador (como `bajoVias` del diseño). */
+export function dibujarManzanasDeLaRuta(ctx: CanvasRenderingContext2D, u: UtilLienzo, manzanas: readonly ColorDeManzana[]) {
+  ctx.save();
+  for (const { manzana, color } of manzanas) {
+    const trazo = u.trazo(manzana);
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = color;
+    ctx.fill(trazo, "evenodd");
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5 * u.px;
+    ctx.stroke(trazo);
+  }
+  ctx.restore();
+}
+
+export type MarcadorDeUmp = {
+  ump: string;
+  x: number;
+  y: number;
+  color: string;
+  rotulo: string;
+  entrar: () => void;
+};
+
+/** Un marcador numerado por UMP, de 24 px a cualquier zoom; los que se pisan se abren en espiral. */
+export function dibujarMarcadoresDeUmp(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, marcadores: readonly MarcadorDeUmp[]) {
+  const { util, colores, sobre, registrar } = pincel;
+  const puntos = separarEnEspiral(
+    marcadores.map((marcador) => {
+      const [px, py] = util.aPantalla(marcador.x, marcador.y);
+      return { marcador, px, py };
+    }),
+    26,
+  );
+  for (const p of puntos) {
+    if (p.sx !== p.px || p.sy !== p.py) dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
+  }
+  for (const p of puntos) {
+    const clave = `u:${p.marcador.ump}`;
+    dibujarMarcador(ctx, p.sx, p.sy, p.marcador.ump, p.marcador.color, colores, { r: RADIO_DE_UMP, sobre: sobre === clave, fuente: colores.fuente });
+    registrar({ clave, x: p.sx, y: p.sy, rotulo: p.marcador.rotulo, accion: p.marcador.entrar });
+  }
+}
+
+// ---------- UMP ----------
+
+/** La manzana en uso, rellena y con borde; la otra (titular o reemplazo), sólo con borde punteado. */
+export function dibujarManzanasDeLaUmp(ctx: CanvasRenderingContext2D, u: UtilLienzo, colores: ColoresDelRecorrido, manzanas: readonly ManzanaDelRecorrido[]) {
+  ctx.save();
+  for (const manzana of manzanas) {
+    const trazo = u.trazo(manzana);
+    if (manzana.enUso) {
+      ctx.fillStyle = colores.manzanaEnUso;
+      ctx.fill(trazo, "evenodd");
+    }
+    ctx.strokeStyle = colores.navy;
+    ctx.lineWidth = 2 * u.px;
+    ctx.setLineDash(manzana.enUso ? [] : [6 * u.px, 4 * u.px]);
+    ctx.stroke(trazo);
+  }
+  ctx.restore();
+}
+
+export function dibujarRotulosDeManzana(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: ReadonlyArray<{ x: number; y: number; texto: string }>) {
+  const { util, colores } = pincel;
+  ctx.save();
+  ctx.font = `700 11px ${colores.fuente}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  for (const rotulo of rotulos) {
+    const [x, y] = util.aPantalla(rotulo.x, rotulo.y);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = util.colores.fondo;
+    ctx.strokeText(rotulo.texto, x, y);
+    ctx.fillStyle = colores.navy;
+    ctx.fillText(rotulo.texto, x, y);
+  }
+  ctx.restore();
+}
+
+/** Lo que la reproducción presta al dibujo: cuándo llegó cada formulario y la tarjeta del último. */
+export type AnimacionDeLlegadas = {
+  registro: RegistroDeLlegadas;
+  /** Datos de la tarjeta emergente del formulario; `null` si no lleva. */
+  tarjeta: (id: string) => DatosDeTarjeta | null;
+};
+
+export type PuntoDeTramo = { id: string; x: number; y: number };
+
+/**
+ * Tramos del día de un encuestador: sólo entre formularios seguidos. El tramo
+ * hacia el formulario que acaba de llegar se dibuja de a poco (320 ms).
+ */
+export function dibujarTramos(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  tramos: ReadonlyArray<{ puntos: readonly PuntoDeTramo[]; color: string }>,
+  animacion: AnimacionDeLlegadas | null = null,
+) {
+  const { util, ahora } = pincel;
+  ctx.save();
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.globalAlpha = 0.75;
+  for (const tramo of tramos) {
+    if (tramo.puntos.length < 2) continue;
+    ctx.beginPath();
+    let previo: [number, number] | null = null;
+    for (const punto of tramo.puntos) {
+      let [px, py] = util.aPantalla(punto.x, punto.y);
+      const avance = animacion ? progreso(animacion.registro.t0(punto.id), ahora, 0, 320) : 1;
+      if (!previo) {
+        ctx.moveTo(px, py);
+      } else if (avance < 1) {
+        px = previo[0] + (px - previo[0]) * avance;
+        py = previo[1] + (py - previo[1]) * avance;
+        ctx.lineTo(px, py);
+        break;
+      } else {
+        ctx.lineTo(px, py);
+      }
+      previo = [px, py];
+    }
+    ctx.strokeStyle = tramo.color;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export type MarcadorDeCaso = {
+  id: string;
+  numero: number;
+  x: number;
+  y: number;
+  color: string;
+  forma: FormaDeMarcador;
+  rotulo: string;
+  elegir: () => void;
+  /** Fuera de la vista: además de elegirlo, la cámara va a él. */
+  ir: () => void;
+};
+
+/**
+ * Un marcador por formulario con GPS. El que quedó fuera de la vista se
+ * muestra como flecha en el borde, en la franja libre de la miga, la leyenda
+ * y la escala. En la reproducción, el que llega aparece con rebote y una onda,
+ * y el último lleva su tarjeta emergente; mientras algo se mueve se pide otro
+ * cuadro, hasta que la tarjeta llega a alfa 0.
+ */
+export function dibujarMarcadoresDeCaso(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  marcadores: readonly MarcadorDeCaso[],
+  elegido: string | null,
+  animacion: AnimacionDeLlegadas | null = null,
+) {
+  const { util, colores, sobre, registrar, ahora } = pincel;
+  const { w, h } = util.tamano;
+  // La franja de abajo se mide (leyenda, escala y zoom): un formulario bajo la leyenda se ve como flecha, no tapado.
+  const reserva = reservaMedida(h, util.libreAbajo, { ...RESERVA_DE_BORDES, arriba: 56 });
+  const puntos = separarEnEspiral(
+    marcadores.map((marcador) => {
+      const [px, py] = util.aPantalla(marcador.x, marcador.y);
+      return { marcador, px, py };
+    }),
+  );
+  for (const p of puntos) {
+    const fuera = flechaFueraDeLoLibre(p.px, p.py, w, h, reserva);
+    if (fuera || (p.sx === p.px && p.sy === p.py)) continue;
+    dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
+  }
+  const ultima = animacion?.registro.ultima() ?? null;
+  let tarjeta: { x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
+  for (const p of puntos) {
+    const clave = `c:${p.marcador.id}`;
+    const fuera = flechaFueraDeLoLibre(p.px, p.py, w, h, reserva);
+    const x = fuera ? fuera.x : p.sx;
+    const y = fuera ? fuera.y : p.sy;
+    const t0 = animacion?.registro.t0(p.marcador.id) ?? null;
+    const aparece = progreso(t0, ahora, 260, 460);
+    if (aparece <= 0) continue;
+    const onda = progreso(t0, ahora, 260, 900);
+    if (onda > 0 && onda < 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 12 + 30 * suaveSalida(onda), 0, Math.PI * 2);
+      ctx.strokeStyle = p.marcador.color;
+      ctx.globalAlpha = 0.55 * (1 - onda);
+      ctx.lineWidth = 3 * (1 - onda) + 0.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (fuera) dibujarFlecha(ctx, x, y, fuera.angulo, colores.suave);
+    dibujarMarcador(ctx, x, y, p.marcador.numero, p.marcador.color, colores, {
+      r: RADIO_DE_FORMULARIO * rebote(aparece),
+      forma: p.marcador.forma,
+      activo: aparece >= 1 && elegido === p.marcador.id,
+      sobre: sobre === clave,
+      tenue: Boolean(fuera),
+      fuente: colores.fuente,
+    });
+    if (t0 != null && p.marcador.id === ultima) {
+      const datos = animacion?.tarjeta(p.marcador.id) ?? null;
+      if (datos) tarjeta = { x, y, datos, t0 };
+    }
+    registrar({
+      clave,
+      x,
+      y,
+      r: 16,
+      rotulo: fuera ? `${p.marcador.numero}. Fuera de la vista: clic para ir` : p.marcador.rotulo,
+      accion: fuera ? p.marcador.ir : p.marcador.elegir,
+    });
+  }
+  // La tarjeta va encima de todos los marcadores.
+  if (tarjeta) {
+    const estado = estadoDeTarjeta(ahora - tarjeta.t0 - 300);
+    dibujarTarjetaEmergente(ctx, tarjeta.x, tarjeta.y, tarjeta.datos, estado, colores, w);
+  }
+  if (animacion?.registro.animando(ahora)) pincel.seguirAnimando();
+}

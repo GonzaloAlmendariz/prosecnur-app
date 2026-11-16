@@ -1,0 +1,40 @@
+/* Lienzo de Monitoreo sobre `LienzoMapa` de Hojas de ruta: ocupa la región entera de su marco. Los flotantes
+ * (miga, leyenda, escala, zoom y el rótulo del cursor) son los del lienzo; aquí sólo se le da el tamaño. */
+
+.mon-lienzo {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* La miga del recorrido lleva botones y un selector: el alto del flotante se ajusta a ellos. */
+.mon-lienzo .hr-lienzo-miga {
+  max-width: min(440px, calc(100% - 24px));
+  padding: 0 8px 0 6px;
+}
+
+/* La leyenda dice qué es cada color y alterna estados: no se oculta en ventanas angostas, como la de Hojas de ruta,
+ * y deja sitio a la escala y al zoom de la derecha. */
+.mon-lienzo .hr-lienzo-leyenda {
+  display: inline-flex;
+  max-width: calc(100% - 240px);
+}
+
+/* Una sola fila siempre: en anchos chicos la leyenda desplaza de lado en vez de crecer hacia arriba y tapar los
+ * formularios del borde. Lo que reserva el dibujo abajo sale de su alto real (`util.libreAbajo`). */
+.mon-lienzo .hr-lienzo-leyenda,
+.mon-lienzo .hr-lienzo-leyenda > [role="group"] {
+  flex-wrap: nowrap;
+}
+
+.mon-lienzo .hr-lienzo-leyenda {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.mon-lienzo .hr-lienzo-leyenda button,
+.mon-lienzo .hr-lienzo-leyenda > span {
+  flex: none;
+  white-space: nowrap;
+}

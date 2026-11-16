@@ -18,8 +18,7 @@ export const SCOPE_DEL_CORTE: Record<CorteDePestana, MonitoreoReportScope> = {
  */
 const CORTES: Record<string, readonly CorteDePestana[]> = {
   "avance/faltante": ["avance"],
-  "avance/umps": ["avance", "validacion"],
-  "avance/mapa": ["avance", "validacion"],
+  "avance/recorrido": ["avance", "validacion"],
   "control/bandeja": ["consultas"],
   "control/equipo": ["consultas", "validacion"],
   "control/recorrido": ["validacion"],

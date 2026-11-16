@@ -27,9 +27,9 @@ describe("dirección pública del modo territorial", () => {
     }
   });
 
-  it("declara las 20 pestañas del diseño (Control › Recorrido, 2026-10-27)", () => {
+  it("declara las 19 pestañas del diseño (Recorrido por GPS une Mapa y UMP, 2026-11-16)", () => {
     const total = SECCIONES_TERRITORIALES.reduce((suma, seccion) => suma + pestanasDeSeccion(seccion).length, 0);
-    expect(total).toBe(20);
+    expect(total).toBe(19);
   });
 
   it("sin dirección aterriza en Avance › Resumen", () => {
@@ -54,11 +54,14 @@ describe("dirección pública del modo territorial", () => {
     expect(direccionPedida(pedida("fuentes", "form"))).toEqual({ seccion: "insumos", pestana: "conexiones", panel: null });
     expect(direccionPedida(pedida("fuentes", "reconciliation"))).toEqual({ seccion: "control", pestana: "conciliacion", panel: null });
     expect(direccionPedida(pedida("modelo", "variables"))).toEqual({ seccion: "insumos", pestana: "mapeo", panel: null });
-    expect(direccionPedida(pedida("modelo", "resumen"))).toEqual({ seccion: "avance", pestana: "mapa", panel: null });
-    expect(direccionPedida(pedida("modelo", "tabla"))).toEqual({ seccion: "avance", pestana: "umps", panel: null });
+    expect(direccionPedida(pedida("modelo", "resumen"))).toEqual({ seccion: "avance", pestana: "recorrido", panel: null });
+    expect(direccionPedida(pedida("modelo", "tabla"))).toEqual({ seccion: "avance", pestana: "recorrido", panel: null });
     expect(direccionPedida(pedida("calidad", "cuotas"))).toEqual({ seccion: "avance", pestana: "faltante", panel: null });
     expect(direccionPedida(pedida("avance", "cuotas"))).toEqual({ seccion: "avance", pestana: "faltante", panel: null });
-    expect(direccionPedida(pedida("avance", "ump"))).toEqual({ seccion: "avance", pestana: "mapa", panel: null });
+    expect(direccionPedida(pedida("avance", "ump"))).toEqual({ seccion: "avance", pestana: "recorrido", panel: null });
+    // Recorrido por GPS unió Mapa y UMP: las dos se leen como alias.
+    expect(direccionPedida(pedida("avance", "mapa"))).toEqual({ seccion: "avance", pestana: "recorrido", panel: null });
+    expect(direccionPedida(pedida("avance", "umps"))).toEqual({ seccion: "avance", pestana: "recorrido", panel: null });
     expect(direccionPedida(pedida("avance", "ritmo"))).toEqual({ seccion: "avance", pestana: "resumen", panel: null });
     expect(direccionPedida(pedida("consultas", "gps"))).toEqual({ seccion: "control", pestana: "bandeja", panel: "gps" });
     expect(direccionPedida(pedida("ocurrencias", "alerts"))).toEqual({ seccion: "control", pestana: "reportes", panel: null });
@@ -87,12 +90,13 @@ describe("dirección pública del modo territorial", () => {
     // Resumen necesita `response_audit` para los motivos de observación.
     expect(vistaDeDireccion({ seccion: "avance", pestana: "resumen", panel: null }).seccion).toBe("calidad");
     expect(esPestanaPropia({ seccion: "avance", pestana: "resumen", panel: "ritmo" })).toBe(false);
-    // Avance › UMP es propia, pide el corte de Avance y abre la ficha con `panel=ump`.
-    expect(esPestanaPropia({ seccion: "avance", pestana: "umps", panel: null })).toBe(true);
-    expect(vistaDeDireccion({ seccion: "avance", pestana: "umps", panel: null }).seccion).toBe("avance");
-    expect(panelesSuperpuestos("avance", "umps")).toEqual(["ump", "manzana"]);
-    expect(esPestanaPropia({ seccion: "avance", pestana: "mapa", panel: null })).toBe(true);
-    expect(panelesSuperpuestos("avance", "mapa")).toEqual(["ump"]);
+    // Recorrido por GPS es propia, pide el corte de Avance y abre la tabla de UMP
+    // y el diálogo de la manzana en uso como paneles; `ump` es el de los enlaces viejos.
+    expect(esPestanaPropia({ seccion: "avance", pestana: "recorrido", panel: null })).toBe(true);
+    expect(vistaDeDireccion({ seccion: "avance", pestana: "recorrido", panel: null }).seccion).toBe("avance");
+    expect(panelesSuperpuestos("avance", "recorrido")).toEqual(["tabla", "manzana", "ump"]);
+    expect(esPestanaPropia({ seccion: "avance", pestana: "mapa", panel: null })).toBe(false);
+    expect(esPestanaPropia({ seccion: "avance", pestana: "umps", panel: null })).toBe(false);
     // Control › Calidad: Bandeja, Señales y Equipo propias; sus sub-vistas
     // heredadas (GPS, Duración) siguen montando la vista vieja.
     for (const pestana of ["bandeja", "senales", "equipo"]) {

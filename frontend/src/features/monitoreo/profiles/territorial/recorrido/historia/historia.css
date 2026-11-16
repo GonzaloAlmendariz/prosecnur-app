@@ -1,0 +1,261 @@
+/* Historia de la UMP del recorrido (historia/HistoriaDeLaUmp.tsx). Casillas rellenas del color de su jornada, con
+ * el número, la hora y la celda en el color de la superficie; contorno ámbar interior si está en observación;
+ * punteadas las que faltan hasta la meta y la de cada subsanación. Debajo, una fila por capítulo: datos, pista de
+ * horario y el total. Geometría tomada del diseño aprobado (v3). */
+
+.mon-hist {
+  min-width: 0;
+}
+
+.mon-hist-base {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-hist-casillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 20px;
+}
+
+.mon-hist-casilla {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 84px;
+  height: 64px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mon-hist-tono, var(--pulso-brand-navy));
+  color: var(--pulso-surface);
+  font: inherit;
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+/* Sólo la casilla de un formulario es un botón: elige su caso. */
+.mon-hist-formulario {
+  cursor: pointer;
+}
+
+.mon-hist-casilla b {
+  font-size: var(--pulso-type-title-size);
+  line-height: 1.1;
+}
+
+.mon-hist-casilla span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mon-hist-casilla.is-observacion {
+  box-shadow: inset 0 0 0 3px var(--pulso-warn-accent);
+}
+
+.mon-hist-casilla[aria-pressed="true"] {
+  outline: 2px solid var(--pulso-text);
+  outline-offset: 2px;
+}
+
+.mon-hist-casilla.is-vacia {
+  border: 1.5px dashed var(--pulso-border-strong);
+  background: transparent;
+}
+
+.mon-hist-casilla.is-subsanacion {
+  align-items: center;
+  border: 2px dashed var(--pulso-module-monitoring);
+  background: transparent;
+  color: var(--pulso-module-monitoring);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-hist-casilla.is-nueva {
+  animation: mon-hist-pop 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes mon-hist-pop {
+  from { transform: scale(0.2); }
+  to { transform: scale(1); }
+}
+
+.mon-hist-meta {
+  position: relative;
+  width: 3px;
+  height: 74px;
+  margin: 0 4px;
+  border-radius: 2px;
+  background: var(--pulso-module-monitoring);
+}
+
+.mon-hist-meta b {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--pulso-module-monitoring);
+  font-size: var(--pulso-type-micro-size);
+  white-space: nowrap;
+}
+
+.mon-hist-frase {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-hist-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-hist-leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mon-hist-leyenda i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.mon-hist-leyenda i.is-observacion {
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 2.5px var(--pulso-warn-accent);
+}
+
+.mon-hist-leyenda i.is-subsanacion {
+  border: 1.5px dashed var(--pulso-module-monitoring);
+}
+
+.mon-hist-leyenda i.is-vacia {
+  border: 1px dashed var(--pulso-border-strong);
+}
+
+.mon-hist-capitulos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pulso-border);
+  list-style: none;
+}
+
+.mon-hist-capitulo {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) 84px;
+  gap: var(--pulso-space-4);
+  align-items: center;
+  padding: var(--pulso-space-3) 6px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.mon-hist-capitulo.is-pendiente .mon-hist-capitulo-texto,
+.mon-hist-capitulo.is-pendiente .mon-hist-capitulo-total {
+  color: var(--pulso-text-faint);
+}
+
+.mon-hist-capitulo-info {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mon-hist-numero {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--pulso-module-monitoring);
+  color: var(--pulso-module-monitoring);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-hist-numero.is-jornada {
+  box-shadow: none;
+  color: var(--pulso-surface);
+}
+
+.mon-hist-capitulo-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--pulso-text);
+}
+
+.mon-hist-capitulo-texto b {
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-hist-capitulo-texto small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mon-hist-capitulo-pista {
+  min-width: 0;
+}
+
+.mon-hist-capitulo-total {
+  color: var(--pulso-text);
+  text-align: right;
+}
+
+.mon-hist-capitulo-total b {
+  display: block;
+  font-size: var(--pulso-type-subtitle-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-hist-capitulo-total span {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+@media (max-width: 1100px) {
+  .mon-hist-capitulo {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+
+  .mon-hist-capitulo-pista {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-hist-casilla.is-nueva {
+    animation: none;
+  }
+}

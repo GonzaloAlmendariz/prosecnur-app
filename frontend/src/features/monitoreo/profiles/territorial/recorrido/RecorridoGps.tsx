@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useMemo } from "react";
+import { MapPin, Table2, Target } from "../../../../../vendor/lucide-react";
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { EstadoChip } from "../../../../../components/EstadoChip";
+import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
+import { ErrorBlock } from "../../../../../components/States";
+import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
+import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
+import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
+import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
+import { fmt } from "../rotulos";
+import { RotuloDePestana } from "../navegacion/RotuloDePestana";
+import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
+import type { VistaDeManzana } from "../avance/exploracionModel";
+import { focoDeAccion, leerFocoDeAccion, type ClaveDeAccion } from "../avance/manzanaEnUsoModelo";
+import { construirUmps } from "../avance/umpsModel";
+import { HistoriaDeLaUmp } from "./historia/HistoriaDeLaUmp";
+import { BarraDeReproduccion } from "./reproduccion/BarraDeReproduccion";
+import { FichaDelRecorrido, TarjetaDelCaso } from "./LadoUmp";
+import { LadoCampo } from "./LadoCampo";
+import { LadoDistrito } from "./LadoDistrito";
+import { MapaDelRecorrido } from "./MapaDelRecorrido";
+import { PANEL_TABLA_DE_UMP, TablaDeUmp } from "./TablaDeUmp";
+import { distritosDelCampo, focoDeNivel, nivelDesdeFoco, ubigeoDeFila, type NivelDelRecorrido } from "./modeloRecorrido";
+import { useCartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
+import { useUmpDelRecorrido } from "./useUmpDelRecorrido";
+import { useRecorrido, type CapaDeUmp, type CapaDeZona } from "./store";
+import "../avance/umps.css";
+import "./recorrido.css";
+
+/** Los enlaces de Avance › UMP abrían la UMP con `panel=ump`: se leen y la dirección se limpia. */
+const PANEL_UMP_HEREDADO: PanelDeclarado = { id: "ump", label: "Ficha de UMP", clase: "inspector" };
+
+const ROTULO_DE_VISTA: Record<VistaDeManzana, string> = { titular: "Titular", reemplazo: "Reemplazo", ambas: "Ambas" };
+const ROTULO_DE_CAPA_DE_UMP: Record<CapaDeUmp, string> = { recorrido: "Recorrido", estado: "Estado", cuota: "Cuota" };
+const ROTULO_DE_CAPA_DE_ZONA: Record<CapaDeZona, string> = { avance: "Avance UMP", ocurrencias: "Ocurrencias" };
+
+/**
+ * Avance › Recorrido por GPS (une Avance › Mapa y Avance › UMP). Tres niveles
+ * sobre el lienzo de Hojas de ruta: todo el campo, un distrito con sus UMP
+ * numeradas y una UMP con sus formularios en el GPS reportado en campo. El
+ * nivel es dirección (`foco=distrito:<ubigeo>` o `foco=<UMP>`) y la tabla de
+ * UMP es un panel (`panel=tabla`).
+ */
+export function RecorridoGps({
+  avance,
+  validacion,
+  onRecargar,
+}: {
+  avance: MonitoreoTerritorialDashboard | null;
+  validacion: MonitoreoTerritorialDashboard | null;
+  onRecargar?: () => Promise<void> | void;
+}) {
+  const umps = useMemo(() => construirUmps(avance, validacion), [avance, validacion]);
+  const distritos = useMemo(() => distritosDelCampo(umps.filas), [umps.filas]);
+  const [foco, escribirFoco] = useFocoMonitoreo();
+  const panelTabla = usePanelDireccionable(PANEL_TABLA_DE_UMP);
+  const panelManzana = usePanelDireccionable(PANEL_MANZANA);
+  const panelHeredado = usePanelDireccionable(PANEL_UMP_HEREDADO);
+  const cerrarHeredado = panelHeredado.cerrar;
+  useEffect(() => {
+    if (panelHeredado.abierto) cerrarHeredado();
+  }, [cerrarHeredado, panelHeredado.abierto]);
+
+  // ---------- Nivel ----------
+  const accion = panelManzana.abierto ? leerFocoDeAccion(foco) : null;
+  const filaDeAccion = accion ? umps.filas.find((fila) => fila.manzanaEnUso?.umpId === accion.umpId) ?? null : null;
+  const numeros = useMemo(() => new Set(umps.filas.map((fila) => fila.ump)), [umps.filas]);
+  const ubigeos = useMemo(() => distritos.map((distrito) => distrito.ubigeo), [distritos]);
+  const nivel: NivelDelRecorrido = filaDeAccion ? { tipo: "ump", ump: filaDeAccion.ump } : nivelDesdeFoco(foco, numeros, ubigeos);
+  const fila = nivel.tipo === "ump" ? umps.filas.find((item) => item.ump === nivel.ump) ?? null : null;
+  const ubigeo = nivel.tipo === "distrito" ? nivel.ubigeo : fila ? ubigeoDeFila(fila) : null;
+  const distritoActual = ubigeo ? distritos.find((distrito) => normalizeRouteBlockCode(distrito.ubigeo) === normalizeRouteBlockCode(ubigeo)) ?? null : null;
+  const filasDelDistrito = useMemo(
+    () => (distritoActual ? umps.filas.filter((item) => normalizeRouteBlockCode(ubigeoDeFila(item)) === normalizeRouteBlockCode(distritoActual.ubigeo)) : []),
+    [distritoActual, umps.filas],
+  );
+  const cartografia = useCartografiaDelRecorrido(ubigeo, umps.filas);
+  // Los distritos del campo que la cartografía de distritos no trae (fuera de Lima): sin geometría inventada.
+  const sinContorno = useMemo(() => {
+    const conContorno = new Set(cartografia.contornos.map((contorno) => normalizeRouteBlockCode(contorno.ubigeo)));
+    return new Set(distritos.filter((distrito) => !conContorno.has(normalizeRouteBlockCode(distrito.ubigeo))).map((distrito) => distrito.ubigeo));
+  }, [cartografia.contornos, distritos]);
+
+  const irANivel = useCallback((destino: NivelDelRecorrido) => {
+    escribirFoco(focoDeNivel(destino), { panel: null });
+  }, [escribirFoco]);
+  const irAUmp = useCallback((ump: string) => irANivel({ tipo: "ump", ump }), [irANivel]);
+  const irADistrito = useCallback((destino: string) => irANivel({ tipo: "distrito", ubigeo: destino }), [irANivel]);
+  const abrirAccion = useCallback((clave: ClaveDeAccion, umpId: string) => {
+    escribirFoco(focoDeAccion(clave, umpId), { panel: PANEL_MANZANA.id });
+  }, [escribirFoco]);
+
+  // ---------- Estado de interfaz ----------
+  const capaDeZona = useRecorrido((estado) => estado.capaDeZona);
+  const setCapaDeZona = useRecorrido((estado) => estado.setCapaDeZona);
+  const capaDeUmp = useRecorrido((estado) => estado.capaDeUmp);
+  const setCapaDeUmp = useRecorrido((estado) => estado.setCapaDeUmp);
+  const solo = useRecorrido((estado) => estado.soloLosQueCuentan);
+  const setSolo = useRecorrido((estado) => estado.setSoloLosQueCuentan);
+
+  // ---------- La UMP ----------
+  const manzanasEnUso = useMemo(
+    () => [...cartografia.manzanas.values()].filter((manzana) => manzana.ump === fila?.ump && manzana.enUso).map((manzana) => manzana.caja),
+    [cartografia.manzanas, fila],
+  );
+  const u = useUmpDelRecorrido({ avance, validacion, fila, formularioPedido: nivel.tipo === "ump" ? nivel.formulario ?? null : null, manzanasEnUso });
+  const { ficha, estadoDeCasos, vistas, vista, setVista, elegido, reproduccion } = u;
+
+  // ---------- Readiness ----------
+  const readiness = !umps.filas.length
+    ? "vacio:sin-cuota"
+    : nivel.tipo === "campo"
+      ? "monitoreo-territorial-avance-recorrido"
+      : cartografia.cargando || (nivel.tipo === "ump" && (estadoDeCasos.tipo === "cargando" || estadoDeCasos.tipo === "sin-ump"))
+        ? "false"
+        : nivel.tipo === "ump" && estadoDeCasos.tipo === "error"
+          ? "vacio:sin-casos-de-ump"
+          : nivel.tipo === "distrito" && !cartografia.manzanas.size
+            ? "vacio:sin-cartografia"
+            : `monitoreo-territorial-avance-recorrido-${nivel.tipo}`;
+
+  if (!umps.filas.length) {
+    return (
+      <section className="mon-rgps mon-rgps--vacio" data-audit-ready={readiness} aria-label="Recorrido por GPS">
+        <div className="mon-rgps-mapa-panel">
+          <header className="mon-rgps-barra"><RotuloDePestana /></header>
+          <EstadoVacio
+            tamano="normal"
+            icono={<Target size={18} />}
+            titulo="Sin UMP en la cuota del corte"
+            descripcion="Las UMP salen de la muestra de Hojas de ruta declarada en Modelo › Cuotas."
+            accion={
+              <button type="button" data-estilo-propio className="mon-rgps-boton" onClick={() => escribirFoco(null, { seccion: "modelo", pestana: "cuotas", panel: null })}>
+                Abrir Modelo › Cuotas
+              </button>
+            }
+          />
+        </div>
+      </section>
+    );
+  }
+
+  const enUmp = nivel.tipo === "ump" && fila != null && ficha != null;
+  const conGps = estadoDeCasos.tipo === "listo" ? estadoDeCasos.datos.resumen : null;
+
+  return (
+    <section
+      className="mon-rgps"
+      aria-label="Recorrido por GPS"
+      data-audit-ready={readiness}
+      data-qa-geometry-group="territorial-recorrido"
+      data-qa-geometry-contract="intrinsic"
+    >
+      <div className="mon-rgps-principal" data-qa-geometry-member="principal">
+        <section className="mon-rgps-mapa-panel" aria-label="Mapa del recorrido">
+          <header className="mon-rgps-barra">
+            <RotuloDePestana />
+            <span className="mon-rgps-esp" />
+            {enUmp && vistas.length > 1 ? (
+              <span className="mon-rgps-segmentado" role="group" aria-label="Manzana de la UMP">
+                {vistas.map((clave: VistaDeManzana) => (
+                  <button data-estilo-propio key={clave} type="button" aria-pressed={vista === clave} className={vista === clave ? "is-active" : ""} onClick={() => setVista(clave)}>
+                    {ROTULO_DE_VISTA[clave]}
+                  </button>
+                ))}
+              </span>
+            ) : null}
+            {enUmp ? (
+              <span className="mon-rgps-segmentado" role="group" aria-label="Color de los formularios">
+                {(["recorrido", "estado", "cuota"] as const).map((clave) => (
+                  <button data-estilo-propio key={clave} type="button" aria-pressed={capaDeUmp === clave} className={capaDeUmp === clave ? "is-active" : ""} onClick={() => setCapaDeUmp(clave)}>
+                    {ROTULO_DE_CAPA_DE_UMP[clave]}
+                  </button>
+                ))}
+              </span>
+            ) : umps.conOcurrencias ? (
+              <span className="mon-rgps-segmentado" role="group" aria-label="Color de las UMP">
+                {(["avance", "ocurrencias"] as const).map((clave) => (
+                  <button data-estilo-propio key={clave} type="button" aria-pressed={capaDeZona === clave} className={capaDeZona === clave ? "is-active" : ""} onClick={() => setCapaDeZona(clave)}>
+                    {ROTULO_DE_CAPA_DE_ZONA[clave]}
+                  </button>
+                ))}
+              </span>
+            ) : null}
+            {enUmp ? <PulsoSwitch size="sm" checked={solo} onCheckedChange={setSolo} label="Solo los que cuentan" /> : null}
+            <button
+              type="button" data-estilo-propio
+              className={`mon-rgps-boton${panelTabla.abierto ? " is-activo" : ""}`}
+              aria-pressed={panelTabla.abierto}
+              onClick={panelTabla.alternar}
+            >
+              <Table2 size={14} aria-hidden="true" />
+              Tabla de UMP
+            </button>
+          </header>
+          <div className="mon-rgps-marco" data-qa-geometry-capacity="owned">
+            {nivel.tipo === "ump" && estadoDeCasos.tipo === "error" ? (
+              <ErrorBlock label="No se pudieron traer los formularios de la UMP" detail={estadoDeCasos.mensaje} />
+            ) : nivel.tipo === "distrito" && !cartografia.cargando && !cartografia.manzanas.size ? (
+              <EstadoVacio
+                tamano="normal"
+                icono={<MapPin size={18} />}
+                titulo={cartografia.incompleta ? "No se pudo cargar la cartografía de este distrito." : "Las manzanas de la ruta no tienen cartografía en Hojas de ruta."}
+              />
+            ) : (
+              <MapaDelRecorrido
+                nivel={nivel}
+                distritos={distritos}
+                distritoActual={distritoActual}
+                filas={nivel.tipo === "ump" && fila ? [fila] : filasDelDistrito}
+                cartografia={cartografia}
+                ump={u.umpEnElMapa}
+                totalDeUmp={umps.conteos.todas}
+                onNivel={irANivel}
+                alPintar={u.alPintar}
+              />
+            )}
+            {panelTabla.abierto ? (
+              <TablaDeUmp
+                modelo={umps}
+                version={avance?.generated_at ?? ""}
+                panel={panelTabla.props}
+                onUmp={irAUmp}
+                onCerrar={panelTabla.cerrar}
+                onAccion={abrirAccion}
+              />
+            ) : null}
+          </div>
+          {enUmp ? (
+            <BarraDeReproduccion
+              reproduciendo={reproduccion.reproduciendo}
+              indice={reproduccion.indice}
+              total={reproduccion.total}
+              momento={u.momentoDelReloj}
+              onAlternar={reproduccion.alternar}
+              onMover={reproduccion.mover}
+            />
+          ) : null}
+          <footer className="mon-rgps-pie">
+            <span>Fuentes: distritos PlanMet, manzanas INEI 2017{enUmp ? " y GPS reportado en campo" : ""}</span>
+            {cartografia.cargando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
+            {cartografia.incompleta ? <EstadoChip label="Cartografía incompleta" tone="warn" /> : null}
+            {conGps && conGps.total > conGps.conGps ? <EstadoChip label={`${fmt(conGps.total - conGps.conGps)} sin GPS`} tone="warn" /> : null}
+          </footer>
+        </section>
+
+        {enUmp && u.modeloHistoria ? (
+          <HistoriaDeLaUmp
+            modelo={u.modeloHistoria}
+            casos={u.casosPorId}
+            reproduciendo={reproduccion.reproduciendo}
+            llegados={u.llegados}
+            registro={u.registro}
+            elegido={elegido?.id ?? null}
+            onElegirCaso={u.elegirCaso}
+            onCapitulo={(capitulo) => u.irAFormularios(capitulo.formularios.map((formulario) => formulario.id))}
+          />
+        ) : null}
+      </div>
+
+      <aside className="mon-rgps-lado" aria-label="Detalle del nivel" data-qa-geometry-member="lateral">
+        {enUmp && fila && ficha ? (
+          <>
+            {elegido ? <TarjetaDelCaso caso={elegido} casos={u.casos} /> : null}
+            <FichaDelRecorrido
+              ficha={ficha}
+              fila={fila}
+              casos={estadoDeCasos.tipo === "listo" ? u.deLaVista : null}
+              cargandoCasos={estadoDeCasos.tipo === "cargando"}
+              elegido={elegido?.id ?? null}
+              variables={u.variables}
+              momento={u.momento}
+              onElegirCaso={u.elegirCaso}
+              onAccion={abrirAccion}
+              onSugerencia={() => escribirFoco(fila.ump, { seccion: "control", pestana: "subsanaciones", panel: null })}
+            />
+          </>
+        ) : nivel.tipo === "distrito" && distritoActual ? (
+          <LadoDistrito
+            distrito={distritoActual}
+            filas={filasDelDistrito}
+            conOcurrencias={umps.conOcurrencias}
+            onUmp={irAUmp}
+          />
+        ) : (
+          <LadoCampo umps={umps} distritos={distritos} sinContorno={sinContorno} onDistrito={irADistrito} onUmp={irAUmp} />
+        )}
+      </aside>
+
+      {panelManzana.abierto && accion ? (
+        <DialogoDeManzanaEnUso
+          clave={accion.clave}
+          umpId={accion.umpId}
+          rotulo={filaDeAccion ? `UMP ${filaDeAccion.ump}, ${filaDeAccion.distrito}, manzana ${filaDeAccion.tipo.toLowerCase()} ${filaDeAccion.manzana}` : `UMP de la titular ${accion.umpId}`}
+          uso={filaDeAccion?.base.uso ?? null}
+          opciones={filaDeAccion?.base.uso?.consulta?.opciones ?? []}
+          fase={avance?.active_route_phase === "pilot" ? "pilot" : "field"}
+          panel={panelManzana.props}
+          onCerrar={() => escribirFoco(filaDeAccion?.ump ?? null, { panel: null })}
+          onHecho={async () => { await onRecargar?.(); }}
+        />
+      ) : null}
+    </section>
+  );
+}

@@ -129,8 +129,9 @@ const TABLA: readonly Entrada[] = [
   // Faltante por UMP reemplaza a Validación › Cuotas (§3.17): la vista vieja
   // vuelve aquí cuando un enlace interno la pide.
   entrada("avance", "faltante", null, v("calidad", "cuotas"), { propia: true, corte: v("avance", "faltante") }),
-  entrada("avance", "mapa", null, v("avance", "ump"), { propia: true, corte: v("avance", "mapa") }),
-  entrada("avance", "umps", null, v("modelo", "tabla"), { regreso: false, propia: true, corte: v("avance", "umps") }),
+  // Recorrido por GPS une Mapa y UMP (2026-11-16): absorbe las dos vistas
+  // heredadas y pide el corte que pedía Mapa.
+  entrada("avance", "recorrido", null, v("avance", "ump"), { propia: true, corte: v("avance", "mapa") }),
   entrada("avance", "salidas", null, v("avance", "salidas")),
 ];
 
@@ -147,8 +148,8 @@ const ALIAS: Record<string, DireccionTerritorial> = {
   "fuentes/history": d("insumos", "historial"),
   "fuentes/reconciliation": d("control", "conciliacion"),
   "modelo/variables": d("insumos", "mapeo"),
-  "modelo/resumen": d("avance", "mapa"),
-  "modelo/tabla": d("avance", "umps"),
+  "modelo/resumen": d("avance", "recorrido"),
+  "modelo/tabla": d("avance", "recorrido"),
   "calidad/geolocalizacion": d("control", "senales"),
   "calidad/duracion": d("control", "senales", "duracion"),
   "calidad/reconciliacion": d("control", "conciliacion", "espacial"),
@@ -162,7 +163,10 @@ const ALIAS: Record<string, DireccionTerritorial> = {
   "avance/cuotas": d("avance", "faltante"),
   "avance/distritos": d("avance", "resumen"),
   "avance/ritmo": d("avance", "resumen"),
-  "avance/ump": d("avance", "mapa"),
+  "avance/ump": d("avance", "recorrido"),
+  // Las dos pestañas que Recorrido por GPS unió.
+  "avance/mapa": d("avance", "recorrido"),
+  "avance/umps": d("avance", "recorrido"),
   "ocurrencias/states": d("control", "ocurrencias"),
   "ocurrencias/distritos": d("control", "ocurrencias"),
   "ocurrencias/rhythm": d("control", "ocurrencias"),
@@ -193,19 +197,17 @@ export const PANELES_DE_SUBVISTA: readonly string[] = [
   ...new Set(TABLA.map((item) => item.publica.panel).filter((panel): panel is string => Boolean(panel))),
 ];
 
-/**
- * Paneles superpuestos de cada pestaña (`usePanelDireccionable`). Vacío por
- * ahora: la ficha de UMP (P1) llega con Avance › Mapa.
- */
+/** Paneles superpuestos de cada pestaña (`usePanelDireccionable`). */
 const PANELES_SUPERPUESTOS: Record<string, readonly string[]> = {
-  // Ficha de una UMP al costado del mapa o de la tabla (`panel=ump&foco=<UMP>`).
-  "avance/mapa": ["ump"],
+  // Recorrido por GPS: la tabla de UMP sobre el mapa y el diálogo de la manzana
+  // en uso. `ump` es el panel de los enlaces viejos de Avance › UMP: se lee
+  // (la vista conserva el foco) y se quita de la dirección.
+  "avance/recorrido": ["tabla", "manzana", "ump"],
   // Bandeja: diálogo de anular un caso. Equipo: inspector del código y anular
   // su producción (el `foco` dice cuál).
   // ADR 0149: declarar la manzana en uso o decidir los casos de la otra manzana (`foco=<acción>:<ump_id>`).
   "control/bandeja": ["anular", "manzana"],
   "control/equipo": ["codigo", "anular"],
-  "avance/umps": ["ump", "manzana"],
   // Estándar de Salidas (4 nov 2026): el motor completo («PDF y cliente») sobre la portada.
   "avance/salidas": ["herramientas"],
 };

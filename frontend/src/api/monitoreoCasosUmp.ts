@@ -36,6 +36,15 @@ export type CasoDeUmpConGps = {
   motivos: string[];
   anulado: boolean;
   estado: EstadoDeCasoUmp;
+  // Opcionales en el tipo para los casos de prueba armados a mano; el
+  // normalizador los llena siempre ("" o `null` cuando el motor no los trae).
+  /** Hora de Lima en 24 h ("16:58"); vacía en un motor anterior. */
+  hora24?: string;
+  /** Metros del GPS al borde de la manzana de la UMP del formulario; `null` sin GPS o sin geometría. */
+  distanciaPropiaM?: number | null;
+  /** La manzana de la muestra más cercana al GPS (puede ser de otra UMP) y su distancia. */
+  manzanaCercanaId?: string;
+  distanciaCercanaM?: number | null;
 };
 
 export type CasosDeUmp = {
@@ -81,6 +90,10 @@ export function normalizeCasosDeUmp(raw: unknown): CasosDeUmp {
       motivos: texto(caso.motivos).split(";").map((motivo) => motivo.trim()).filter(Boolean),
       anulado: booleano(caso.anulado),
       estado: estadoDeCaso(caso.estado),
+      hora24: texto(caso.hora_24),
+      distanciaPropiaM: conGps ? numeroONulo(caso.distancia_propia_m) : null,
+      manzanaCercanaId: texto(caso.manzana_cercana_id),
+      distanciaCercanaM: conGps ? numeroONulo(caso.distancia_cercana_m) : null,
     };
   });
   return {

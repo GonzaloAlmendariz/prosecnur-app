@@ -211,8 +211,8 @@ export const MONITOREO_PESTANAS = {
       // cuotas después»); Faltante sirve a UMP y a cuotas (por zona).
       pestana("territorial", "avance", "resumen", "Resumen", "Cuánto cuenta y a qué ritmo", BarChart3),
       pestana("territorial", "avance", "faltante", "Faltante", "Qué celdas faltan y dónde", Target),
-      pestana("territorial", "avance", "mapa", "Mapa", "Dónde está el campo", MapPinned),
-      pestana("territorial", "avance", "umps", "UMP", "Qué UMP están completas", Route),
+      // Recorrido por GPS une Mapa y UMP (2026-11-16): `pestana=mapa` y `pestana=umps` se leen como alias.
+      pestana("territorial", "avance", "recorrido", "Recorrido por GPS", "Qué levantó cada UMP y dónde", MapPinned),
       pestana("territorial", "avance", "salidas", "Salidas", "Qué se entrega", Download),
     ],
   },
