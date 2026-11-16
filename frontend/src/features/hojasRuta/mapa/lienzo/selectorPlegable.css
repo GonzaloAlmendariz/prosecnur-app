@@ -7,7 +7,10 @@
 /* Tolerancia (Gonzalo, 2026-11-16: "basta que me salga un milímetro para que se encoja"): abierto, el grupo cuenta con
    un margen invisible de 14 px como parte suya, y al salir espera ~320 ms antes de plegarse; si el puntero vuelve antes,
    no se pliega. Plegado no tiene margen: no le quita clics al mapa. */
-.hr-capas-plegable:hover::before { content: ""; position: absolute; inset: -14px -14px -18px; }
+.hr-capas-plegable:hover::before { content: ""; position: absolute; inset: -14px -14px -18px; z-index: 0; }
+/* El margen es una capa posicionada: sin esto se pintaba encima de los botones y se comía el clic ("no me deja dar
+   click"). Las celdas y el ícono van por encima de él. */
+.hr-capas-plegable > .hr-capas-celda, .hr-capas-plegable > .hr-capas-icono { position: relative; z-index: 1; }
 .hr-capas-icono { flex: none; margin-right: 4px; color: var(--pulso-text-soft); transition: color 180ms ease; }
 .hr-capas-celda { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 260ms cubic-bezier(0.4, 0, 0.2, 1) 320ms, opacity 140ms ease 320ms; }
 /* `.hr-capas-plegable` delante: `.hr-lienzo-capas button { all: unset }` (lienzoMapa.css) tiene la misma especificidad y,
