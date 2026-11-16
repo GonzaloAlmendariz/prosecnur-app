@@ -33,9 +33,9 @@ const SNAPSHOT: Record<string, number> = {
   "correos/PanelDeBloque.tsx": 1,
   "correos/PanelDestinatarios.tsx": 4,
   "correos/PanelEnvios.tsx": 2,
-  "correos/PanelMailchimp.tsx": 4,
+  "correos/PanelMailchimp.tsx": 2,
   "correos/PanelRevision.tsx": 2,
-  "correos/PanelSurveyMonkey.tsx": 5,
+  "correos/PanelSurveyMonkey.tsx": 3,
   "correos/PreguntaLogosDelBanner.tsx": 1,
   "correos/SelectorDeEnvio.tsx": 1,
   "correos/contactos/CruceDeVariables.tsx": 2,
@@ -52,8 +52,6 @@ const SNAPSHOT: Record<string, number> = {
   "editor/modeloEditor.ts": 2,
   "supervision/SeccionesSupervision.tsx": 1,
   "supervision/SupervisionEnSheets.tsx": 1,
-  "territorial/DialogoHojaUmp.tsx": 2,
-  "territorial/ExcelDeAsignacion.tsx": 4,
 };
 
 function archivos(dir: string): string[] {
@@ -88,6 +86,16 @@ describe('los datos se unen en una frase, no con "·" (P3)', () => {
       .filter(([archivo, n]) => n > (SNAPSHOT[archivo] ?? 0))
       .map(([archivo, n]) => `${archivo}: ${SNAPSHOT[archivo] ?? 0} → ${n}`);
     expect(regresiones).toEqual([]);
+  });
+
+  // 2026-11-16: los conteos que bajaron se quedaban en la foto (DialogoHojaUmp 2 y ExcelDeAsignacion 4 ya estaban en
+  // cero) y dejaban margen para volver a subir sin que nadie lo viera. Como en los demás ratchets, la foto se ajusta.
+  it("la foto no guarda conteos que ya bajaron", () => {
+    const actual = new Map(conteo);
+    const viejos = Object.entries(SNAPSHOT)
+      .filter(([archivo, n]) => (actual.get(archivo) ?? 0) < n)
+      .map(([archivo, n]) => `${archivo}: ${n} → ${actual.get(archivo) ?? 0}`);
+    expect(viejos).toEqual([]);
   });
 
   it("el detector cuenta lo que se pinta y no la limpieza del código de error", () => {
