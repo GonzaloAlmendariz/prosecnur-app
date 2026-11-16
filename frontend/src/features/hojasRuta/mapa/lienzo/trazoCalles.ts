@@ -15,12 +15,14 @@ type Pincel = { borde: string; relleno: string };
 /** Colores por rango: las vías expresas con el tono del módulo; avenidas y jirones en blanco con borde gris. */
 export function pincelVia(col: ColoresLienzo, rango: RangoVia): Pincel {
   if (rango === 3) return { borde: mezclar(col.viaBorde, col.acento, 0.6), relleno: mezclar(col.via, col.acento, 0.2) };
-  if (rango === 2) return { borde: mezclar(col.viaBorde, col.texto, 0.24), relleno: col.via };
-  return { borde: col.viaBorde, relleno: col.via };
+  // Bordes más oscuros (loop de pulido, L17): a escala intermedia el borde mide menos de un píxel y una vía blanca con
+  // borde gris claro se perdía sobre las manzanas; los nombres parecían flotar.
+  if (rango === 2) return { borde: mezclar(col.viaBorde, col.texto, 0.42), relleno: col.via };
+  return { borde: mezclar(col.viaBorde, col.texto, 0.2), relleno: col.via };
 }
 
 /** El relleno de las manzanas en la capa "Calles": gris muy tenue y sin borde, para que las vías manden. */
-export const rellenoManzanaCalles = (col: ColoresLienzo) => mezclar(col.fondo, col.distrito, 0.6);
+export const rellenoManzanaCalles = (col: ColoresLienzo) => mezclar(col.fondo, col.distrito, 0.85);
 
 /**
  * Las vías del distrito en tres grosores, de menor a mayor jerarquía (la mayor queda encima en los cruces), cada una
