@@ -3,6 +3,8 @@
 // mismo que lee el motor de salidas (`MonitoreoOutputsWorkbench`): el corte, su readiness y las dos últimas
 // publicaciones del Sheets. No calculan nada que el motor no sepa.
 
+import type { ReactNode } from "react";
+
 import type { MonitoreoLastSheetsPublication } from "../../../../api/monitoreo";
 import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
 import { readinessDeSalidas, type MonitoreoCorte } from "../../corte/corteContract";
@@ -99,4 +101,16 @@ export function filasDeSalidas({ familia, corte, clientSheets, internalSheets }:
     detalle: "La base del corte para Procesamiento, con su paquete.",
   });
   return filas;
+}
+
+/** Lo que muestra "Así se verá" para una salida: su contenido y a quién llega ("lo que recibe el equipo"). */
+export type VistaDeSalida = { bajada: string; contenido: ReactNode };
+
+/**
+ * La salida elegida: la del `foco` si es una de la lista; si no (sin foco, o un foco de otra vista que quedó en la
+ * dirección), la primera. Sin filas, ninguna.
+ */
+export function filaElegida(claves: readonly string[], foco: string | null | undefined): string | null {
+  if (!claves.length) return null;
+  return foco && claves.includes(foco) ? foco : claves[0];
 }

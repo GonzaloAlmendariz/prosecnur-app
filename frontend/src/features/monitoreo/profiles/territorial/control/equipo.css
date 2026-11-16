@@ -211,6 +211,26 @@
   }
 }
 
+/* Con el registro de coordinación la tabla lleva 15 columnas y desbordaba sin el
+ * inspector: a 1024 medía 1111 px en un marco de 924 (16/11). Mismo criterio que
+ * con el inspector abierto: lo que el inspector repite cede por el ancho del
+ * contenedor. Bajo 1440 px de tabla se van Declaradas, Rendimiento y Supervisión
+ * (están en "Registro de coordinación" del inspector) y queda "No cuadran", que
+ * es la alerta; bajo 940 px se va también "Cuentan por día". Medido en Chromium
+ * con 30 filas, una anulada y distritos largos: sin desborde con marcos de 924,
+ * 1180, 1266, 1340 y 1610 px. */
+@container mon-eq-tabla (max-width: 1440px) {
+  .mon-eq.con-coordinacion .mon-eq-tabla .is-coordinacion-secundaria {
+    display: none;
+  }
+}
+
+@container mon-eq-tabla (max-width: 940px) {
+  .mon-eq.con-coordinacion .mon-eq-tabla .is-por-dia {
+    display: none;
+  }
+}
+
 .mon-eq-tabla tr.is-anulado td,
 .mon-eq-tabla tr.is-anulado th {
   color: var(--pulso-text-soft);

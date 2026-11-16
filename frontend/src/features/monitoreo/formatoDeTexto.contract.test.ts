@@ -64,7 +64,6 @@ const SNAPSHOT_PUNTO: Record<string, number> = {
   "profiles/telefonico/control/rondasModel.ts": 1,
   "profiles/territorial/TerritorialProductionAnnulmentWorkspace.tsx": 1,
   "profiles/territorial/TerritorialQuotaConsistencyPanel.tsx": 3,
-  "profiles/territorial/TerritorialSourceConsole.tsx": 1,
   "profiles/territorial/avance/faltanteModel.ts": 1,
   "profiles/territorial/rotulos.ts": 1,
 };

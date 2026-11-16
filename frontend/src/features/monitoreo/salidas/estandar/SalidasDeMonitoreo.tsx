@@ -4,10 +4,12 @@ import { ArrowLeft, Database, FileSpreadsheet, FileText, Send, Users } from "../
 
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
+import { useFocoMonitoreo } from "../../useMonitoreoDireccion";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
 import { readinessDeSalidas } from "../../corte/corteContract";
 import { MonitoreoOutputsWorkbench, type MonitoreoOutputsWorkbenchProps } from "../MonitoreoOutputsWorkbench";
-import { filasDeSalidas, type FamiliaDeSalidas, type FilaDeSalida } from "./filasDeSalidas";
+import { filaElegida, filasDeSalidas, type FamiliaDeSalidas, type FilaDeSalida, type VistaDeSalida } from "./filasDeSalidas";
 import "./salidasDeMonitoreo.css";
 
 /** La sub-vista con el motor completo de salidas: PDF, producción, Sheets y base final. */
@@ -33,12 +35,18 @@ const ICONOS: Record<string, typeof FileText> = {
  */
 export function SalidasDeMonitoreo({
   vistaPrevia,
+  vistaPorFila,
   filasPropias = [],
   despues,
   ...motor
 }: MonitoreoOutputsWorkbenchProps & {
   /** La hoja del cliente de este modo (`HojaDelCliente`). */
   vistaPrevia: ReactNode;
+  /**
+   * La vista previa de cada salida. Con ella la fila entera elige qué se ve a la derecha (`foco=<clave>`) y
+   * "Abrir" sigue llevando al motor; sin ella, la derecha es siempre `vistaPrevia`.
+   */
+  vistaPorFila?: (clave: string) => VistaDeSalida;
   /** Salidas que sólo tiene este modo (el cierre del campo en acreditación), antes de las comunes. */
   filasPropias?: Array<FilaDeSalida & { accion?: ReactNode }>;
   /** Lo que el modo agrega bajo la lista. */
@@ -46,6 +54,7 @@ export function SalidasDeMonitoreo({
 }) {
   const ubicacion = useLocation();
   const navegar = useNavigate();
+  const [foco, escribirFoco] = useFocoMonitoreo();
   const params = new URLSearchParams(ubicacion.search);
   const irA = (panel: string | null) => {
     const siguiente = new URLSearchParams(ubicacion.search);
@@ -68,6 +77,9 @@ export function SalidasDeMonitoreo({
   const filas = filasDeSalidas({ familia, corte: motor.corte, clientSheets: motor.clientSheets, internalSheets: motor.internalSheets });
   const readiness = readinessDeSalidas(motor.corte);
   const abrir = () => irA(PANEL_HERRAMIENTAS_DE_SALIDAS);
+  const todas = [...filasPropias.map((fila) => fila.clave), ...filas.map((fila) => fila.clave)];
+  const elegida = vistaPorFila ? filaElegida(todas, foco) : null;
+  const vista = vistaPorFila && elegida ? vistaPorFila(elegida) : null;
   const estadoDelCorte = readiness.puedePublicarCliente
     ? <><EstadoChip label="Listo" tone="success" /> El corte puede salir a cliente.</>
     : <><EstadoChip label="Bloqueado" tone="warn" /> {readiness.bloqueos[0]?.mensaje ?? "El corte todavía no puede salir a cliente."}</>;
@@ -85,7 +97,10 @@ export function SalidasDeMonitoreo({
         })),
       ]}
       despues={despues}
-      vistaPrevia={vistaPrevia}
+      vistaPrevia={vista ? vista.contenido : vistaPrevia}
+      bajadaDeVista={vista?.bajada}
+      elegida={elegida}
+      alElegir={vistaPorFila ? (clave) => escribirFoco(clave) : undefined}
     />
   );
 }
@@ -97,19 +112,28 @@ export type FilaDePortada = FilaDeSalida & { accion?: ReactNode; icono?: typeof 
  * La portada de Salidas, sólo presentación: la lista a la izquierda (con lo que el modo agrega debajo) y la hoja
  * del cliente a la derecha. `SalidasDeMonitoreo` la arma con las filas comunes; cursos-horario, con las suyas.
  */
-export function PortadaDeSalidas({ rotulo, lectura, acciones, filas, despues, vistaPrevia, readiness = "monitoreo-salidas" }: {
+export function PortadaDeSalidas({
+  rotulo, lectura, acciones, filas, despues, vistaPrevia, bajadaDeVista, elegida = null, alElegir, readiness = "monitoreo-salidas",
+}: {
   rotulo?: ReactNode;
   lectura?: ReactNode;
   acciones?: ReactNode;
   filas: FilaDePortada[];
   despues?: ReactNode;
   vistaPrevia: ReactNode;
+  /** La bajada de "Así se verá" para la salida elegida; sin ella, "lo que recibe el cliente". */
+  bajadaDeVista?: string;
+  /** La salida cuya vista previa se muestra. */
+  elegida?: string | null;
+  /** Con él, la fila entera elige su vista previa. */
+  alElegir?: (clave: string) => void;
   /** La marca de `data-audit-ready` (la del modo, si ya la declara). */
   readiness?: string;
 }) {
+  const navegable = Boolean(alElegir);
   return (
     <section
-      className="mon-sal"
+      className={`mon-sal${navegable ? " is-navegable" : ""}`}
       aria-label="Salidas del corte"
       data-audit-ready={readiness}
       data-qa-geometry-group="monitoreo-salidas"
@@ -125,15 +149,59 @@ export function PortadaDeSalidas({ rotulo, lectura, acciones, filas, despues, vi
           acciones={acciones}
         >
           <ul className="mon-sal-filas" data-qa-geometry-group="monitoreo-salidas-filas" data-qa-geometry-contract="intrinsic">
-            {filas.map((fila) => <Fila key={fila.clave} fila={fila} accion={fila.accion} icono={fila.icono} pie={fila.pie} />)}
+            {filas.map((fila) => (alElegir ? (
+              <FilaElegible
+                key={fila.clave}
+                fila={fila}
+                elegida={elegida === fila.clave}
+                alElegir={() => alElegir(String(fila.clave))}
+              />
+            ) : <Fila key={fila.clave} fila={fila} accion={fila.accion} icono={fila.icono} pie={fila.pie} />))}
           </ul>
         </BloqueDeMonitoreo>
         {despues}
       </div>
-      <BloqueDeMonitoreo marco="kit" className="mon-sal-vista" titulo="Así se verá" bajada="lo que recibe el cliente" data-qa-geometry-member="vista">
-        {vistaPrevia}
+      <BloqueDeMonitoreo
+        marco="kit"
+        className="mon-sal-vista"
+        titulo="Así se verá"
+        bajada={bajadaDeVista ?? "lo que recibe el cliente"}
+        data-qa-geometry-member="vista"
+        id={navegable ? ID_VISTA : undefined}
+      >
+        {navegable ? (
+          // La `key` de la salida reinicia el fundido (160 ms) sin mover el marco: cambia lo de dentro, no la caja.
+          <div key={elegida ?? ""} className="mon-sal-vista-cuerpo" data-entra="aparece">{vistaPrevia}</div>
+        ) : vistaPrevia}
       </BloqueDeMonitoreo>
     </section>
+  );
+}
+
+const ID_VISTA = "mon-sal-vista";
+
+/**
+ * Una salida cuya fila entera elige su vista previa: la acción principal es el nombre y se estira sobre la fila
+ * (`TarjetaAccionable`), así el clic en cualquier punto la elige y el teclado la alcanza con Tab y Enter. "Abrir"
+ * va por encima del área estirada: lleva al motor sin elegir de paso.
+ */
+function FilaElegible({ fila, elegida, alElegir }: { fila: FilaDePortada; elegida: boolean; alElegir: () => void }) {
+  const Icono = fila.icono ?? ICONOS[String(fila.clave)] ?? FileText;
+  return (
+    <TarjetaAccionable as="li" variante="fila" seleccionada={elegida} className="mon-sal-fila is-elegible" data-qa-geometry-member>
+      <span className="mon-sal-icono" aria-hidden="true"><Icono size={18} /></span>
+      <div className="mon-sal-texto">
+        <div className="mon-sal-nombre">
+          <AccionPrincipal className="mon-sal-elegir" aria-pressed={elegida} aria-controls={ID_VISTA} onClick={alElegir}>
+            <b>{fila.titulo}</b>
+          </AccionPrincipal>
+          <EstadoChip label={fila.estado} tone={fila.tono} />
+        </div>
+        <p>{fila.detalle}</p>
+      </div>
+      {fila.accion ? <div className={`mon-sal-accion ${TARJETA_SECUNDARIA}`}>{fila.accion}</div> : null}
+      {fila.pie}
+    </TarjetaAccionable>
   );
 }
 

@@ -61,7 +61,7 @@ describe("M5 y M14: Equipo con el inspector, filas de una línea y sin desplazam
   it("con el inspector, la tabla suelta Estado, Cuentan por día y coordinación (cabecera y celda)", () => {
     expect(equipoTsx).toMatch(/<th scope="col" className="is-estado">Estado<\/th>/);
     expect(equipoTsx).toMatch(/<th scope="col" className="is-por-dia">Cuentan por día<\/th>/);
-    expect((equipoTsx.match(/<th scope="col" className="[^"]*is-coordinacion"/g) ?? []).length).toBe(4);
+    expect((equipoTsx.match(/<th scope="col" className="[^"]*\bis-coordinacion\b[^"]*"/g) ?? []).length).toBe(4);
     expect(regla(equipoCss, ".mon-eq.con-inspector .mon-eq-tabla .is-estado,\n.mon-eq.con-inspector .mon-eq-tabla .is-por-dia,\n.mon-eq.con-inspector .mon-eq-tabla .is-coordinacion")).toMatch(/display:\s*none/);
     // Lo que suelta la tabla se lee en el inspector.
     expect(equipoTsx).toMatch(/className="mon-eq-subtitulo">Cuentan por día<\/h4>/);

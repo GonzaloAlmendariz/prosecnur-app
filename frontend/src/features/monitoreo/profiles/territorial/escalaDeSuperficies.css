@@ -132,26 +132,12 @@
 /* ── Modelo › Manzanas ─────────────────────────────────────────────────────
  * Siete radios en una pestaña: 0, 9, 10, 11, 12, 13 y 14. Es el récord del
  * modo y de todo el barrido. */
-.mon-territorial-route-table-card,
-.mon-territorial-route-map-card,
-.mon-territorial-route-context-hero,
-.mon-territorial-route-context-family {
+.mon-territorial-route-map-card {
   border-radius: var(--pulso-radius-card);
 }
 
-.mon-territorial-route-table-scroll,
 .mon-territorial-route-primary-block,
-.mon-territorial-route-replacement-row,
-.mon-territorial-route-context-metrics span {
-  border-radius: var(--pulso-radius);
-}
-
-.mon-territorial-route-table-filters,
-.mon-territorial-route-context-card {
-  border-radius: var(--pulso-radius-card);
-}
-
-.mon-territorial-route-context-family-row {
+.mon-territorial-route-replacement-row {
   border-radius: var(--pulso-radius);
 }
 
@@ -306,22 +292,7 @@
   border-radius: var(--pulso-radius-card);
 }
 
-/* ── Avance › Distritos ────────────────────────────────────────────────────
- * La tarjeta de distrito la declaran dos reglas: una suelta y otra bajo
- * `.mon-page .pulso-panel`. Se replican las dos para no dejar la mitad fuera. */
-.mon-territorial-exec-districts,
-.mon-territorial-exec-district-card,
-.mon-page .pulso-panel .mon-territorial-exec-district-card {
-  border-radius: var(--pulso-radius-card);
-}
-
-.mon-territorial-exec-district-metrics dl div {
-  border-radius: var(--pulso-radius);
-}
-
-/* ── Avance › Ritmo diario y Mapa/UMP ──────────────────────────────────────
- * Comparten la regla de 12 px con las tarjetas de estado de UMP. */
-.mon-territorial-rhythm-chart,
+/* Avance › Mapa y UMP: tarjetas de estado de UMP. */
 .mon-territorial-ump-status-card {
   border-radius: var(--pulso-radius-card);
 }
@@ -393,8 +364,8 @@
  * se leía en el chip.
  *
  * El repo ya había tropezado con esto y lo resolvió subiendo la especificidad
- * con `button.<componente>` (0,3,1) en `territorialProfile.css:15513` para el
- * acordeón de rutas. Se sigue ese mismo idioma, que además obliga a
+ * con `button.<componente>` (0,3,1) en el acordeón de rutas de Modelo, ya
+ * retirado. Se sigue ese mismo idioma, que además obliga a
  * re-declarar cada propiedad que la regla de barra filtra. */
 .mon-page .pulso-panel button.mon-field-occurrences-ump-row {
   display: grid;

@@ -30,15 +30,17 @@ function mediaRuleBodies(maxWidth: number, selector: string, source = css): stri
 }
 
 describe("Territorial: geometría por capacidad", () => {
-  test("da viewport propio a tabla y ficha cuando Modelo se apila", () => {
-    const sidebar = mediaRuleBodies(1120, ".mon-page .mon-territorial-route-table-workspace .mon-territorial-route-sidebar", profileCss);
-    const cards = mediaRuleBodies(1120, ".mon-page .mon-territorial-route-table-workspace .mon-territorial-route-context-card", profileCss);
-    const scrollOwners = mediaRuleBodies(1120, ".mon-page .mon-territorial-route-table-workspace .mon-territorial-route-context-body", profileCss);
-
-    expect(sidebar.some((body) => /grid-template-rows:\s*var\(--mon-route-table-compact-h\)\s+var\(--mon-route-context-compact-h\);/.test(body))).toBe(true);
-    expect(cards.some((body) => /height:\s*100%;/.test(body) && /overflow:\s*hidden;/.test(body))).toBe(true);
-    expect(scrollOwners.some((body) => /height:\s*100%;/.test(body) && /overflow:\s*auto;/.test(body))).toBe(true);
-    expect(profileCss).toContain(".mon-territorial-route-table-scroll,\n  .mon-page .mon-territorial-route-table-workspace .mon-territorial-route-context-body");
+  // La tabla, el acordeón y la ficha de contexto de Modelo, las tarjetas de distrito, la franja demográfica y Ritmo del
+  // Avance ejecutivo se rediseñaron y ningún componente pinta ya sus clases (16 nov 2026). Sus reglas se borraron de
+  // las dos hojas del perfil; si una vuelve, vuelve con el componente que la usa y sale de esta lista.
+  test("las clases retiradas de Modelo y del Avance ejecutivo no vuelven a las hojas del perfil", () => {
+    const escala = fs.readFileSync(path.join(territorialDir, "escalaDeSuperficies.css"), "utf8");
+    const retiradas = /\.(mon-territorial-route-(table|accordion|context)-[\w-]+|mon-territorial-route-mini-table|mon-territorial-exec-(district|distribution|sex)[\w-]*|mon-territorial-exec-demographics|mon-territorial-demographic-[\w-]+|mon-territorial-rhythm-[\w-]+|mon-territorial-tab-panel--rhythm|mon-advance-daily-table[\w-]*)(?![\w-])/g;
+    const enHojas = [...profileCss.matchAll(retiradas), ...escala.matchAll(retiradas)].map((m) => m[0]);
+    expect(enHojas).toEqual([]);
+    // El detector reconoce lo que prohíbe y deja pasar las vecinas vivas de nombre parecido.
+    expect(".mon-territorial-route-table-card{}".match(retiradas)).toHaveLength(1);
+    expect(".mon-territorial-route-coverage-context{} .mon-territorial-map-context-block{} .mon-advance-daily-mini{}".match(retiradas)).toBeNull();
   });
 
   test("iguala el par lateral de Fuentes/Filtro y libera el alto al apilar", () => {

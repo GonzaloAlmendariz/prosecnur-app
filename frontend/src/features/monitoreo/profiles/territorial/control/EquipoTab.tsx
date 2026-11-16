@@ -62,7 +62,7 @@ function EquipoTabImpl({
 
   return (
     <section
-      className={`mon-eq${elegida ? " con-inspector" : ""}`}
+      className={`mon-eq${coordinacion ? " con-coordinacion" : ""}${elegida ? " con-inspector" : ""}`}
       aria-label="Equipo"
       data-audit-ready="monitoreo-territorial-control-equipo"
       data-qa-geometry-group="territorial-equipo"
@@ -94,10 +94,10 @@ function EquipoTabImpl({
                 <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
                 {coordinacion ? (
                   <>
-                    <th scope="col" className="is-num is-coordinacion" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
+                    <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
                     <th scope="col" className="is-num is-coordinacion" title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</th>
-                    <th scope="col" className="is-num is-coordinacion" title="Efectivas en sus UMP planificadas sobre los intentos que declara coordinación">Rendimiento</th>
-                    <th scope="col" className="is-coordinacion" title="Supervisión: aprobadas / no aprobadas">Supervisión</th>
+                    <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas en sus UMP planificadas sobre los intentos que declara coordinación">Rendimiento</th>
+                    <th scope="col" className="is-coordinacion is-coordinacion-secundaria" title="Supervisión: aprobadas / no aprobadas">Supervisión</th>
                   </>
                 ) : null}
                 <th scope="col">Último</th>
@@ -156,13 +156,13 @@ function EquipoTabImpl({
 }
 
 function CeldasDeCoordinacion({ control }: { control: ControlDeCodigo | null }) {
-  if (!control) return <><td className="is-num is-coordinacion">—</td><td className="is-num is-coordinacion">—</td><td className="is-num is-coordinacion">—</td><td className="is-coordinacion">—</td></>;
+  if (!control) return <><td className="is-num is-coordinacion is-coordinacion-secundaria">—</td><td className="is-num is-coordinacion">—</td><td className="is-num is-coordinacion is-coordinacion-secundaria">—</td><td className="is-coordinacion is-coordinacion-secundaria">—</td></>;
   return (
     <>
-      <td className="is-num is-coordinacion">{control.declaradas}</td>
+      <td className="is-num is-coordinacion is-coordinacion-secundaria">{control.declaradas}</td>
       <td className="is-num is-coordinacion">{control.noCuadran ? <b className="mon-eq-no-cuadra">{fmt(control.noCuadran)}</b> : "0"}</td>
-      <td className="is-num is-coordinacion" title={control.tituloRendimiento}>{control.rendimiento}</td>
-      <td className="is-coordinacion">{control.supervision}</td>
+      <td className="is-num is-coordinacion is-coordinacion-secundaria" title={control.tituloRendimiento}>{control.rendimiento}</td>
+      <td className="is-coordinacion is-coordinacion-secundaria">{control.supervision}</td>
     </>
   );
 }

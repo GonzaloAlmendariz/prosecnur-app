@@ -401,7 +401,9 @@ function TerritorialSourceConsoleImpl({
       const result = await apiMonitoreoTerritorialSource({
         phase,
         asset_uid: asset.uid,
-        name: `${asset.name} · ${phaseLabel(phase)}`,
+        // La fase va entre paréntesis: nadie parsea el nombre guardado (`nombreDeFuente` de Insumos lee los dos
+        // formatos, y el motor no lo usa en territorial).
+        name: `${asset.name} (${phaseLabel(phase)})`,
         version_id: asset.version_id || "",
         base_url: baseUrl,
         connection_profile_id: profileId,
