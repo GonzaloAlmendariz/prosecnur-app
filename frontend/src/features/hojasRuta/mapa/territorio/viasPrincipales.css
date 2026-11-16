@@ -1,14 +1,14 @@
 /* Vías principales del distrito (ViasPrincipales.tsx) y muestras de vía de la leyenda de "Calles". */
-.hr-vias { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--pulso-border); }
+.hr-vias { gap: 16px; }
 .hr-vias-titulo { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
 .hr-vias-grupos { display: flex; flex-direction: column; gap: 12px; }
 .hr-vias-grupo { display: flex; flex-direction: column; gap: 4px; }
 .hr-vias-grupo h4 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 2px; font-size: var(--pulso-type-caption-size); font-weight: 650; color: var(--pulso-text-soft); }
 .hr-vias-grupo h4 span { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pulso-text-muted); }
 .hr-vias-grupo ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
-.hr-vias-fila { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.hr-vias-fila { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) 56px 52px; align-items: center; gap: 8px; min-height: 28px; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .hr-vias-fila > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hr-vias-fila > small { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); white-space: nowrap; }
+.hr-vias-fila > small { text-align: right; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); white-space: nowrap; }
 .hr-vias-fila:hover, .hr-vias-fila[data-resaltada] { background: var(--pulso-surface-2); }
 .hr-vias-fila[aria-pressed="true"] { background: var(--pulso-module-routes-soft); }
 .hr-vias-fila[aria-pressed="true"] > span { font-weight: 650; }

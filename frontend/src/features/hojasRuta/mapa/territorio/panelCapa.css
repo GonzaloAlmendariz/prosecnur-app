@@ -1,0 +1,74 @@
+/* Panel del distrito por capa (PanelDistritoCapa.tsx, ViasPrincipales.tsx): un contenido por capa a todo el alto del
+   inspector. El último bloque crece hasta el fondo; si no cabe, hace scroll el inspector entero, no un bloque (C4). */
+.hr-pcapa { container-type: inline-size; flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
+.hr-pcapa-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hr-pcapa-titulo h2 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
+.hr-pcapa-titulo span { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); text-align: right; }
+
+.hr-pcapa-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.hr-pcapa-cifras div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border-radius: 10px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-pcapa-cifras dd { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.hr-pcapa-cifras dt { font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--pulso-text-soft); }
+
+.hr-pcapa-bloque { display: flex; flex-direction: column; gap: 6px; }
+.hr-pcapa-bloque[data-crece] { flex: 1 0 auto; }
+.hr-pcapa-bloque > h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
+.hr-pcapa-bloque > h3 span { font-weight: 500; text-align: right; }
+.hr-pcapa-nota { margin: 0; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--pulso-text-soft); }
+.hr-pcapa-pie { margin: 0; padding-top: 10px; border-top: 1px solid var(--pulso-border); font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--pulso-text-soft); }
+.hr-pcapa-dos { display: flex; flex-direction: column; gap: 1px; }
+.hr-pcapa-dos > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-pcapa-dos > small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-pcapa-zona { display: inline-flex; align-items: center; gap: 6px; }
+.hr-pcapa-zona > i { flex: none; width: 10px; height: 10px; border-radius: 3px; border: 2px solid; background: var(--pulso-surface); }
+.hr-pcapa-suave { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); white-space: nowrap; }
+
+.hr-pcapa-cabtabla { display: grid; gap: 10px; padding: 0 8px; font-size: var(--pulso-type-micro-size); font-weight: 700; color: var(--pulso-text-soft); }
+.hr-pcapa-cabtabla span:not(:first-child) { text-align: right; }
+.hr-pcapa-filas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.hr-pcapa-fila { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: var(--hr-pcapa-columnas); align-items: center; gap: 10px; min-height: 28px; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.hr-pcapa-fila > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-pcapa-fila b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.hr-pcapa-fila:hover, .hr-pcapa-fila[data-resaltada] { background: var(--pulso-surface-2); }
+.hr-pcapa-fila[aria-pressed="true"] { background: var(--pulso-module-routes-soft); }
+.hr-pcapa-fila:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
+.hr-pcapa-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); }
+.hr-pcapa-num b { color: var(--pulso-text); }
+.hr-pcapa-con-pista { display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: center; gap: 8px; }
+.hr-pcapa-pista { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); overflow: hidden; }
+.hr-pcapa-pista > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.hr-pcapa-con-pista--ancha { grid-template-columns: minmax(0, 1fr) 44px; }
+.hr-pcapa-muestra--fin { margin-left: auto; }
+.hr-pcapa-muestra { display: block; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-pcapa-apilada { display: flex; gap: 1px; height: 12px; border-radius: 3px; overflow: hidden; }
+.hr-pcapa-apilada > i { display: block; }
+
+.hr-pcapa-barra { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
+.hr-pcapa-barra > i { display: block; }
+.hr-pcapa-ley { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-pcapa-ley li { display: flex; align-items: center; gap: 8px; }
+.hr-pcapa-ley li i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.hr-pcapa-ley li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.hr-pcapa-ley li em { width: 56px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Calles: resumen de la red y longitud de cada vía. */
+.hr-vias-red { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
+.hr-vias-red > i { display: block; }
+.hr-vias-red > i[data-rango="3"] { background: color-mix(in srgb, var(--pulso-module-routes) 45%, var(--pulso-surface)); }
+.hr-vias-red > i[data-rango="2"] { background: var(--pulso-mapa-viv-3); }
+.hr-vias-red > i[data-rango="1"] { background: var(--pulso-mapa-viv-1); }
+
+/* Inspector angosto (1024 px de ventana deja ~280 px): las barras ceden su lugar a los números, que no se recortan. */
+@container (max-width: 340px) {
+  .hr-pcapa-con-pista { grid-template-columns: minmax(0, 1fr); }
+  .hr-pcapa-con-pista > .hr-pcapa-pista { display: none; }
+  .hr-pcapa-cifras { gap: 6px; }
+  .hr-pcapa-cifras div { padding: 8px; }
+  .hr-pcapa-cifras dd { font-size: var(--pulso-type-body-size); }
+  .hr-pcapa-fila { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hr-pcapa-fila { transition: background-color 120ms ease; }
+}
+.hr-atlas-tarjeta { padding-bottom: 14px; border-bottom: 1px solid var(--pulso-border); }

@@ -1,0 +1,256 @@
+<title>Panel del distrito por capa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a la izquierda, qué cambia y qué se decide; a la derecha, el panel del distrito a su alto real (1,180 px), uno por capa. */
+:root {
+  --bg: #f3f5f9; --surface: #ffffff; --surface-2: #fafbff; --border: #e2e7f0;
+  --text: #17212f; --soft: #5a6270; --routes: #ac563b; --routes-soft: rgba(172,86,59,.12);
+  --warn-bg: #fff6e6; --warn-fg: #8a5a00;
+  --nse-1: #3d5f96; --nse-2: #86a2cb; --nse-3: #c4bfb5; --nse-4: #cf9445; --nse-5: #97621f;
+  --d0: #eef1f6; --d1: #c9d6ee; --d2: #a9bde3; --d3: #839fd2; --d4: #5f80c0; --d5: #4466a8; --d6: #2c4a86;
+  --via: #ffffff; --via-borde: #cfd6e0; --ejemplo: #6a4bc4; --ejemplo-soft: rgba(106,75,196,.1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --surface: #1a1f28; --surface-2: #202634; --border: #2c3442; --text: #e8ecf2; --soft: #a2abb9;
+  --routes: #e0896b; --routes-soft: rgba(224,137,107,.16); --warn-bg: #3a2c12; --warn-fg: #f0c674;
+  --d0: #262d3a; --d1: #34466a; --d2: #3f5788; --d3: #4f6ca6; --d4: #6688c4; --d5: #83a3db; --d6: #a9c1ee;
+  --via: #2b3240; --via-borde: #445066; --ejemplo: #b19cf0; --ejemplo-soft: rgba(177,156,240,.14); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1a1f28; --surface-2: #202634; --border: #2c3442; --text: #e8ecf2; --soft: #a2abb9;
+  --routes: #e0896b; --routes-soft: rgba(224,137,107,.16); --warn-bg: #3a2c12; --warn-fg: #f0c674;
+  --d0: #262d3a; --d1: #34466a; --d2: #3f5788; --d3: #4f6ca6; --d4: #6688c4; --d5: #83a3db; --d6: #a9c1ee;
+  --via: #2b3240; --via-borde: #445066; --ejemplo: #b19cf0; --ejemplo-soft: rgba(177,156,240,.14); color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.pagina { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1 { margin: 0; font-size: 26px; letter-spacing: -0.015em; text-wrap: balance; }
+h2 { margin: 0 0 10px; font-size: 18px; letter-spacing: -0.01em; }
+h3 { margin: 18px 0 6px; font-size: 14px; }
+p { margin: 0 0 10px; max-width: 64ch; }
+.sub { color: var(--soft); }
+.capas { display: inline-flex; flex-wrap: wrap; align-self: flex-start; max-width: 100%; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.capas button { all: unset; cursor: pointer; padding: 7px 14px; border-radius: 8px; font-weight: 600; color: var(--soft); }
+.capas button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.capas button:focus-visible { outline: 2px solid var(--routes); }
+.lienzo { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 28px; align-items: start; }
+.explica { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.explica ul { margin: 0 0 10px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; max-width: 64ch; }
+.chip-ej { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--ejemplo-soft); color: var(--ejemplo); font-size: 12px; font-weight: 600; }
+.aviso { padding: 12px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); max-width: 64ch; }
+.aviso b { color: inherit; }
+
+/* Panel del distrito: mismas medidas que el inspector de la app. */
+.panel { height: 1180px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.cab { flex: none; display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 16px 18px 12px; }
+.cab .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--routes); display: grid; place-items: center; color: #fff; }
+.cab small { display: block; font-size: 12px; font-weight: 700; color: var(--routes); }
+.cab strong { font-size: 17px; }
+.volver { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 8px; font-weight: 600; color: var(--routes); }
+.volver:hover { background: var(--routes-soft); }
+.cifras { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0 18px 4px; }
+.cifras dt { font-size: 12px; color: var(--soft); }
+.cifras dd { margin: 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.densidad { flex: none; margin: 0; padding: 4px 18px 12px; color: var(--soft); border-bottom: 1px solid var(--border); }
+.cuerpo { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px 18px 18px; }
+.titulo-capa { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.titulo-capa h4 { margin: 0; font-size: 15px; }
+.titulo-capa span { font-size: 12px; color: var(--soft); }
+.resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.resumen div { padding: 10px; border-radius: 10px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 2px; }
+.resumen b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.resumen span { font-size: 12px; color: var(--soft); line-height: 1.3; }
+.bloque { display: flex; flex-direction: column; gap: 8px; }
+.bloque > p.et { margin: 0; font-size: 12px; font-weight: 700; color: var(--soft); display: flex; justify-content: space-between; gap: 8px; max-width: none; }
+.bloque > p.et span { font-weight: 500; }
+.crece { flex: 1; min-height: 0; }
+.barra { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
+.barra i { display: block; }
+.ley { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); }
+.ley li { display: flex; align-items: center; gap: 8px; }
+.ley li i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.ley li b { margin-left: auto; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ley li em { font-style: normal; width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Filas accionables: la fila entera es el botón (resalta en el mapa al pasar, encuadra al hacer clic). */
+.filas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.fila { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+.fila:hover, .fila:focus-visible { background: var(--routes-soft); }
+.fila:focus-visible { outline: 2px solid var(--routes); outline-offset: -2px; }
+.fila .num { font-variant-numeric: tabular-nums; text-align: right; color: var(--soft); }
+.fila .num b { color: var(--text); font-weight: 600; }
+.pista { position: relative; height: 8px; border-radius: 4px; background: var(--d0); overflow: hidden; }
+.pista i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.cabtabla { display: grid; gap: 10px; padding: 0 8px; font-size: 11px; font-weight: 700; color: var(--soft); }
+.cabtabla span:not(:first-child) { text-align: right; }
+.pie { flex: none; font-size: 12px; color: var(--soft); margin: 0; padding-top: 10px; border-top: 1px solid var(--border); max-width: none; }
+.via { display: inline-block; width: 18px; height: 6px; border-radius: 3px; background: var(--via); box-shadow: inset 0 0 0 1px var(--via-borde); }
+.via[data-r="3"] { height: 8px; background: color-mix(in srgb, var(--routes) 20%, var(--via)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--routes) 60%, var(--via-borde)); }
+.via[data-r="2"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, var(--via-borde)); }
+.apilada { display: flex; height: 12px; border-radius: 3px; overflow: hidden; gap: 1px; background: var(--d0); }
+.apilada i { display: block; }
+.marco-ej { box-shadow: inset 0 0 0 2px var(--ejemplo); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+.seccion { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
+.tabla-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; color: var(--soft); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .lienzo { grid-template-columns: minmax(0, 1fr); } .panel { height: auto; min-height: 900px; } }
+@media (max-width: 480px) { .resumen { grid-template-columns: 1fr 1fr; } .cifras dd { font-size: 17px; } }
+@media (prefers-reduced-motion: no-preference) { .fila { transition: background .12s; } }
+</style>
+
+<div class="pagina">
+  <header>
+    <h1>Panel del distrito por capa</h1>
+    <p class="sub">Territorio de Hojas de ruta, vista de un distrito. Cifras reales de Mariano Melgar (Arequipa, ubigeo 040109), salvo las de calles, que se marcan como ejemplo.</p>
+  </header>
+
+  <div class="capas" role="group" aria-label="Capa del distrito" id="capas">
+    <button type="button" data-capa="calles">Calles</button>
+    <button type="button" data-capa="manzanas">Manzanas</button>
+    <button type="button" data-capa="viviendas" aria-pressed="true">Viviendas</button>
+    <button type="button" data-capa="nse">NSE</button>
+  </div>
+
+  <div class="lienzo">
+    <div class="explica" id="explica"></div>
+    <aside class="panel" aria-label="Panel del distrito">
+      <div class="cab">
+        <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8c0 3.6-6 10-6 10S6 11.6 6 8a6 6 0 0 1 12 0Z"/><circle cx="12" cy="8" r="2"/><path d="M8.7 16H5l-2 6h18l-2-6h-3.7"/></svg></span>
+        <span><small>Arequipa</small><strong>Mariano Melgar</strong></span>
+        <button class="volver" type="button" title="Volver a Arequipa (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>Arequipa</button>
+      </div>
+      <dl class="cifras">
+        <div><dt>Habitantes</dt><dd>48,612</dd></div>
+        <div><dt>Viviendas</dt><dd>13,249</dd></div>
+        <div><dt>Manzanas</dt><dd>1,021</dd></div>
+      </dl>
+      <p class="densidad">8,008 habitantes por km²</p>
+      <div class="cuerpo" id="cuerpo"></div>
+    </aside>
+  </div>
+
+  <section class="seccion">
+    <h2>Calles en las 25 ciudades</h2>
+    <p>Hoy la app trae calles de los 50 distritos de Lima y Callao. Las otras 25 ciudades del atlas (114 distritos, entre ellos los 17 de Arequipa) tienen manzanas y zonas censales, pero no vías.</p>
+    <p>El script que armó las de Lima (<code>api/inst/hojas_ruta/build_osm_streets_lima_callao.R</code>) ya baja el extracto de OpenStreetMap del Perú (Geofabrik, unos 240 MB), recorta por contorno de distrito, une las correcciones de Overture y escribe un archivo comprimido por distrito con nombre, jerarquía y longitud de cada vía. Lo que falta es correrlo con los contornos de las ciudades:</p>
+    <div class="tabla-wrap"><table>
+      <thead><tr><th>Paso</th><th>Dónde</th><th>Resultado</th></tr></thead>
+      <tbody>
+        <tr><td>Generalizar el script a cualquier lista de distritos</td><td><code>build_osm_streets_*.R</code></td><td>Lee los contornos de <code>manzanas_inei2017_ciudades</code> y escribe en <code>calles_osm_ciudades/</code></td></tr>
+        <tr><td>Correrlo para los 114 distritos</td><td>Máquina local, una vez</td><td>Unos 2 a 4 MB en total (Lima: 1.4 MB para 50 distritos), con su manifiesto y licencia ODbL</td></tr>
+        <tr><td>Lectura de ambas carpetas en el motor</td><td><code>hojas_ruta_engine.R</code></td><td>Arequipa y las demás responden con vías en <code>/api/hojas-ruta/geometria</code></td></tr>
+        <tr><td>Retirar el aviso "solo Lima y Callao"</td><td><code>capaDentro.ts</code></td><td>Queda solo el caso de un distrito cuya cartografía no trae vías</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+
+<script>
+const NSE = ["Alto", "Medio alto", "Medio", "Medio bajo", "Bajo"];
+const NSE_C = ["var(--nse-1)", "var(--nse-2)", "var(--nse-3)", "var(--nse-4)", "var(--nse-5)"];
+const fmt = (n) => n.toLocaleString("en-US");
+// Zona, manzanas, viviendas, manzanas sin viviendas, viviendas por NSE [Alto..Bajo], hectáreas (cartografía INEI 2017 del mapa).
+const ZONAS = [["001",88,1114,44,[0,160,771,183,0],0],["001-01",36,75,30,[0,0,0,0,75],0],["002",82,526,45,[0,0,316,210,0],0],["003",51,1141,5,[0,412,729,0,0],0],["004",96,787,47,[0,0,350,437,0],0],["004-01",45,398,24,[0,0,0,333,65],0],["004-02",29,84,25,[0,0,0,84,0],0],["005",55,691,13,[0,0,384,307,0],0],["006",75,381,52,[0,0,0,381,0],0],["007",39,762,7,[0,0,762,0,0],0],["008",61,1706,3,[0,978,728,0,0],0],["009",52,1695,1,[0,1032,663,0,0],0],["010",38,1119,3,[0,1119,0,0,0],0],["011",35,804,4,[0,804,0,0,0],0],["012",57,1329,9,[0,689,640,0,0],0],["013",98,437,69,[0,0,0,206,231],0],["013-01",18,34,15,[0,0,0,0,34],0],["013-02",57,166,45,[0,0,0,0,166],0],["013-03",9,0,9,[0,0,0,0,0],0]];
+const NIVELES = [["Sin viviendas",450,0,"--d0"],["1 a 11",79,755,"--d1"],["12 a 23",284,4716,"--d2"],["24 a 47",173,5712,"--d3"],["48 a 95",35,2066,"--d4"],["96 a 191",0,0,"--d5"],["192 o más",0,0,"--d6"]];
+const TOP = [["025A","003",95,"Medio"],["013","001",92,"Medio"],["002","001",86,"Medio alto"],["015","010",77,"Medio alto"],["021","012",76,"Medio alto"],["032","010",70,"Medio alto"]];
+
+const EXPLICA = {
+  calles: `<h2>Calles</h2>
+    <p>El panel deja de ser una lista suelta al final: la capa de calles ocupa todo el alto con un resumen de la red y la lista de vías por jerarquía, cada una con una barra de su longitud dentro del distrito.</p>
+    <ul><li>Tres cifras: vías con nombre, kilómetros de vía y avenidas o más.</li>
+    <li>Barra de longitud por jerarquía con los mismos grosores del mapa.</li>
+    <li>La lista crece hasta el fondo del panel. Pasar el puntero resalta la vía; el clic la encuadra (como hoy).</li>
+    <li>El pie dice la fuente y su fecha.</li></ul>
+    <p><span class="chip-ej">Ejemplo</span> Mariano Melgar todavía no tiene calles en la app: los nombres y longitudes de este panel son de muestra y se reemplazan al descargar las calles de Arequipa (ver abajo).</p>`,
+  manzanas: `<h2>Manzanas</h2>
+    <p>La capa de manzanas dibuja la cuadrícula censal; el panel la ordena por zona censal, que es la unidad con la que se selecciona y se reparte el trabajo de campo.</p>
+    <ul><li>Tres cifras: manzanas en el mapa, sin viviendas y tamaño típico.</li>
+    <li>Tabla de las 19 zonas: manzanas (barra), viviendas y manzanas sin viviendas. La fila entera resalta y encuadra su zona.</li>
+    <li>La tabla ocupa el resto del alto; con más zonas, el panel entero hace scroll, no la tabla sola.</li></ul>`,
+  viviendas: `<h2>Viviendas</h2>
+    <p>El panel explica la coropleta: la leyenda del mapa (de 0 a 192 o más) pasa a ser un histograma con los mismos colores, y debajo están las manzanas que más pesan.</p>
+    <ul><li>Tres cifras: viviendas en el mapa, mediana por manzana y cuántas manzanas juntan la mitad de las viviendas.</li>
+    <li>Histograma por tramo de la escala: manzanas y viviendas de cada tramo.</li>
+    <li>Viviendas por zona censal, para ver dónde se concentra el trabajo de campo.</li>
+    <li>Las manzanas con más viviendas, accionables: el clic encuadra la manzana.</li></ul>`,
+  nse: `<h2>NSE</h2>
+    <p>El reparto de hogares que hoy se ve en todas las capas queda aquí, y se le suma dónde está cada nivel dentro del distrito: el NSE por zona censal.</p>
+    <ul><li>Hogares por NSE del distrito (el gráfico actual, con su base).</li>
+    <li>Manzanas según el NSE que tienen asignado en el mapa, con sus viviendas.</li>
+    <li>Una barra apilada por zona censal: se ve de un vistazo que las zonas 008 a 012 son medio alto y las 013 son medio bajo y bajo. La fila encuadra la zona.</li></ul>`,
+};
+
+function calles() {
+  const vias = [[3,"Vía expresa de ejemplo",3.4],[2,"Avenida de ejemplo A",2.9],[2,"Avenida de ejemplo B",2.4],[2,"Avenida de ejemplo C",1.8],[2,"Avenida de ejemplo D",1.5],[2,"Avenida de ejemplo E",1.1],[1,"Calle de ejemplo 1",0.9],[1,"Calle de ejemplo 2",0.8],[1,"Calle de ejemplo 3",0.7],[1,"Calle de ejemplo 4",0.7],[1,"Calle de ejemplo 5",0.6],[1,"Calle de ejemplo 6",0.5]];
+  const grupos = [[3,"Vías expresas",1],[2,"Avenidas",13],[1,"Jirones y calles",106]];
+  const max = 3.4;
+  return `<div class="titulo-capa"><h4>Red vial</h4><span class="chip-ej">Ejemplo</span></div>
+  <div class="resumen"><div><b>120</b><span>vías con nombre</span></div><div><b>58 km</b><span>de vías en el distrito</span></div><div><b>14</b><span>avenidas o más</span></div></div>
+  <div class="bloque"><p class="et">Longitud por jerarquía <span>58 km</span></p>
+    <div class="barra"><i style="flex-grow:6;background:color-mix(in srgb,var(--routes) 45%,var(--via))"></i><i style="flex-grow:24;background:var(--d3)"></i><i style="flex-grow:70;background:var(--d1)"></i></div>
+    <ul class="ley"><li><i class="via" data-r="3" style="width:18px"></i>Vía expresa<b>3.4 km</b></li><li><i class="via" data-r="2" style="width:18px"></i>Avenida<b>14 km</b></li><li><i class="via" data-r="1" style="width:18px"></i>Jirón o calle<b>40.6 km</b></li></ul></div>
+  <div class="bloque crece">${grupos.map(([r,t,n])=>{const vs=vias.filter(v=>v[0]===r);return `<p class="et">${t} <span>${n}</span></p>
+    <ul class="filas">${vs.map(v=>`<li><button class="fila" type="button" style="grid-template-columns:18px minmax(0,1fr) 70px 48px"><i class="via" data-r="${r}"></i><span>${v[1]}</span><span class="pista"><i style="width:${v[2]/max*100}%;background:var(--d3)"></i></span><span class="num">${v[2].toFixed(1)} km</span></button></li>`).join("")}</ul>`}).join("")}
+    <button class="volver" type="button" style="align-self:flex-start">Ver las 106 calles</button></div>
+  <p class="pie">Fuente: OpenStreetMap y Overture Maps, extracto de mayo de 2026.</p>`;
+}
+
+function manzanas() {
+  const max = Math.max(...ZONAS.map(z=>z[1]));
+  const cols = "grid-template-columns:64px minmax(0,1fr) 64px 70px";
+  return `<div class="titulo-capa"><h4>Manzanas del mapa</h4><span>cartografía INEI 2017</span></div>
+  <div class="resumen"><div><b>1,021</b><span>manzanas en el mapa</span></div><div><b>450</b><span>sin viviendas (44 %)</span></div><div><b>2,466 m²</b><span>tamaño mediano</span></div></div>
+  <div class="bloque crece"><p class="et">Por zona censal <span>19 zonas</span></p>
+    <div class="cabtabla" style="${cols}"><span>Zona</span><span>Manzanas</span><span>Viviendas</span><span>Sin viv.</span></div>
+    <ul class="filas">${ZONAS.map(z=>`<li><button class="fila" type="button" style="${cols}"><span><b>${z[0]}</b></span><span style="display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:8px;align-items:center"><span class="pista"><i style="width:${z[1]/max*100}%;background:var(--routes)"></i></span><span class="num"><b>${z[1]}</b></span></span><span class="num">${fmt(z[2])}</span><span class="num">${z[3]}</span></button></li>`).join("")}</ul></div>
+  <p class="pie">Pasa el puntero por una zona para verla en el mapa; el clic la encuadra.</p>`;
+}
+
+function viviendas() {
+  const maxM = Math.max(...NIVELES.map(n=>n[1]));
+  const cols = "grid-template-columns:12px 84px minmax(0,1fr) 40px 52px";
+  return `<div class="titulo-capa"><h4>Viviendas por manzana</h4><span>en las 1,021 manzanas del mapa</span></div>
+  <div class="resumen"><div><b>13,249</b><span>viviendas en el mapa</span></div><div><b>11</b><span>viviendas en la manzana mediana</span></div><div><b>163</b><span>manzanas juntan la mitad (16 %)</span></div></div>
+  <div class="bloque"><p class="et">Manzanas por tramo de la escala <span>manzanas, viviendas</span></p>
+    <ul class="filas">${NIVELES.map(n=>`<li><button class="fila" type="button" style="${cols}"><i style="width:12px;height:12px;border-radius:3px;background:var(${n[3]});box-shadow:inset 0 0 0 1px var(--border)"></i><span>${n[0]}</span><span class="pista"><i style="width:${n[1]/maxM*100}%;background:var(${n[3]==="--d0"?"--d1":n[3]})"></i></span><span class="num"><b>${n[1]}</b></span><span class="num">${fmt(n[2])}</span></button></li>`).join("")}</ul>
+    <p class="pie" style="border:0;padding:0">El tramo resalta sus manzanas en el mapa.</p></div>
+  <div class="bloque"><p class="et">Viviendas por zona censal <span>19 zonas</span></p>
+    <ul class="filas">${ZONAS.map(z=>`<li><button class="fila" type="button" style="grid-template-columns:52px minmax(0,1fr) 48px;padding-block:3px"><span><b>${z[0]}</b></span><span class="pista"><i style="width:${z[2]/1706*100}%;background:var(--d4)"></i></span><span class="num">${fmt(z[2])}</span></button></li>`).join("")}</ul></div>
+  <div class="bloque crece"><p class="et">Manzanas con más viviendas</p>
+    <ul class="filas">${TOP.slice(0,4).map(t=>`<li><button class="fila" type="button" style="grid-template-columns:minmax(0,1fr) auto 56px"><span><b>Manzana ${t[0]}</b> <span class="sub">zona ${t[1]}</span></span><span class="sub" style="font-size:12px">${t[3]}</span><span class="num"><b>${t[2]}</b></span></button></li>`).join("")}</ul></div>
+  <p class="pie">Fuente: cartografía y conteo de viviendas del Censo 2017 (INEI).</p>`;
+}
+
+function nse() {
+  const reparto = [0.004,0.36,0.39,0.19,0.06];
+  const pct = (v)=> v>0&&v<0.005?"menos de 1 %":Math.round(v*100)+" %";
+  const mz = [[5,0],[180,5194],[285,5343],[391,2141],[160,571]];
+  return `<div class="titulo-capa"><h4>Nivel socioeconómico</h4><span>dos bases, cada una rotulada</span></div>
+  <div class="bloque"><p class="et">Hogares del distrito por NSE <span>registro del distrito</span></p>
+    <div class="barra">${reparto.map((v,i)=>`<i style="flex-grow:${v};background:${NSE_C[i]}"></i>`).join("")}</div>
+    <ul class="ley">${reparto.map((v,i)=>`<li><i style="background:${NSE_C[i]}"></i>${NSE[i]}<b>${pct(v)}</b></li>`).join("")}</ul></div>
+  <div class="bloque"><p class="et">Manzanas del mapa por su NSE <span>manzanas, viviendas</span></p>
+    <ul class="ley">${mz.map((m,j)=>`<li><i style="background:${NSE_C[j]}"></i>${NSE[j]}<b>${m[0]}</b><em>${fmt(m[1])}</em></li>`).join("")}</ul></div>
+  <div class="bloque crece"><p class="et">Viviendas por NSE en cada zona censal <span>19 zonas</span></p>
+    <ul class="filas">${ZONAS.map(z=>{const t=z[4].reduce((a,b)=>a+b,0);return `<li><button class="fila" type="button" style="grid-template-columns:52px minmax(0,1fr) 48px"><span><b>${z[0]}</b></span><span class="apilada">${z[4].map((v,i)=>v?`<i style="flex-grow:${v};background:${NSE_C[i]}"></i>`:"").join("")}</span><span class="num">${fmt(t)}</span></button></li>`}).join("")}</ul></div>
+  <p class="pie">Hogares: registro del distrito. Manzanas y zonas: NSE asignado a cada manzana en la cartografía.</p>`;
+}
+
+const PANEL = { calles, manzanas, viviendas, nse };
+function mostrar(capa) {
+  document.querySelectorAll("#capas button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.capa===capa)));
+  document.getElementById("cuerpo").innerHTML = PANEL[capa]();
+  document.getElementById("explica").innerHTML = EXPLICA[capa];
+  try { localStorage.setItem("capa-panel", capa); } catch (e) {}
+}
+document.getElementById("capas").addEventListener("click", (e)=>{ const b=e.target.closest("button"); if (b) mostrar(b.dataset.capa); });
+let inicial = "viviendas";
+try { inicial = localStorage.getItem("capa-panel") || inicial; } catch (e) {}
+mostrar(PANEL[inicial] ? inicial : "viviendas");
+</script>

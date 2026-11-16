@@ -1,13 +1,14 @@
-import { ciudadDeUbigeo, LIMA } from "./ciudades";
+import { ciudadDeUbigeo } from "./ciudades";
 
 /**
  * Capa de la vista de distrito de Territorio (Z3). Es aparte de la capa de la ciudad (`CapaDistritos`): entrar a un
  * distrito abre "Calles" la primera vez, y después la que se eligió dentro, sin tocar la coropleta de la ciudad.
  */
-export type CapaDentro = "calles" | "manzanas" | "viviendas" | "nse";
+export type CapaDentro = "calles" | "zonas" | "manzanas" | "viviendas" | "nse";
 
 export const CAPAS_DENTRO: readonly [CapaDentro, string][] = [
   ["calles", "Calles"],
+  ["zonas", "Zonas"],
   ["manzanas", "Manzanas"],
   ["viviendas", "Viviendas"],
   ["nse", "NSE"],
@@ -17,17 +18,22 @@ export const CAPAS_DENTRO: readonly [CapaDentro, string][] = [
 export const capaDentroVigente = (elegida: CapaDentro | null): CapaDentro => elegida ?? "calles";
 
 /**
- * Por qué un distrito no muestra calles (Z5): la app trae el mapa de calles sólo de Lima y Callao (D2); dentro de
- * Lima, un distrito cuya cartografía no trae vías se dice aparte. `null` si tiene vías o si todavía cargan.
+ * Por qué un distrito no muestra calles (Z5). Desde el 2026-11-15 la app trae el mapa de calles de Lima y Callao y de
+ * las demás ciudades del atlas (checklist-panel-distrito-por-capa-2026-11-15, ítem 1): un distrito de una ciudad sin
+ * vías es uno cuya cartografía no las trae; fuera de las ciudades del atlas no hay mapa de calles. `null` si tiene vías
+ * o si todavía cargan.
  */
 export type SinCalles = "fuera-de-cobertura" | "sin-vias";
 
 export function causaSinCalles(ubigeo: string, vias: number | null): SinCalles | null {
   if (vias === null || vias > 0) return null;
-  return ciudadDeUbigeo(ubigeo) === LIMA ? "sin-vias" : "fuera-de-cobertura";
+  return ciudadDeUbigeo(ubigeo) ? "sin-vias" : "fuera-de-cobertura";
 }
 
 export const TEXTO_SIN_CALLES: Record<SinCalles, string> = {
-  "fuera-de-cobertura": "La app trae el mapa de calles solo de Lima y Callao.",
+  "fuera-de-cobertura": "La app trae el mapa de calles solo de las ciudades del atlas.",
   "sin-vias": "La cartografía de este distrito no trae vías.",
 };
+
+/** La capa con que el lienzo pinta las manzanas: Zonas las pinta como Manzanas, con el tinte de su zona encima. */
+export const capaDelLienzo = (c: CapaDentro): "calles" | "manzanas" | "viviendas" | "nse" => (c === "zonas" ? "manzanas" : c);

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SelectorPlegable } from "../lienzo/SelectorPlegable";
 import type { HojasRutaTerritory } from "../../../../api/hojasRuta";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { leyendaLienzo } from "../lienzo/flotantes";
@@ -23,13 +24,7 @@ export function valorDeCapa(capa: CapaDistritos, t: HojasRutaTerritory, areaKm2:
  */
 export function SelectorCapaDistritos({ capa, onCapa, adentro = false }: { capa: CapaDistritos; onCapa: (c: CapaDistritos) => void; adentro?: boolean }) {
   const marcada = capaMarcada(capa, adentro);
-  return (
-    <div className="hr-lienzo-capas" role="group" aria-label={adentro ? "Capa de las manzanas" : "Capa de los distritos"}>
-      {(adentro ? CAPAS_MANZANAS_DISTRITO : CAPAS_DISTRITOS).map(([id, label]) => (
-        <button key={id} type="button" aria-pressed={marcada === id} onClick={() => onCapa(id)}>{label}</button>
-      ))}
-    </div>
-  );
+  return <SelectorPlegable opciones={adentro ? CAPAS_MANZANAS_DISTRITO : CAPAS_DISTRITOS} activa={marcada} onCambio={onCapa} etiqueta={adentro ? "Capa de las manzanas" : "Capa de los distritos"} />;
 }
 
 /**
@@ -40,6 +35,16 @@ export function leyendaManzanasDistrito(): ReactNode {
   return (
     <>
       <span><i style={{ background: "var(--pulso-mapa-manzana)", border: "1px solid var(--pulso-mapa-manzana-borde)" }} />Manzana</span>
+      <span><i style={{ background: "transparent", border: "2px solid var(--pulso-module-routes)" }} />Límite del distrito</span>
+    </>
+  );
+}
+
+/** Leyenda de la capa Zonas: cada zona censal en su tono, el límite del distrito. */
+export function leyendaZonasDistrito(): ReactNode {
+  return (
+    <>
+      <span><i style={{ background: "color-mix(in srgb, var(--pulso-mapa-tono-0) 42%, var(--pulso-mapa-manzana))", border: "2px solid var(--pulso-mapa-tono-0)" }} />Zona censal</span>
       <span><i style={{ background: "transparent", border: "2px solid var(--pulso-module-routes)" }} />Límite del distrito</span>
     </>
   );

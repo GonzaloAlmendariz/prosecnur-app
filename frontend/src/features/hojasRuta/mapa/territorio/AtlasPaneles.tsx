@@ -122,17 +122,15 @@ type InspectorProps = {
 /** El distrito abierto (`distrito=`): su tarjeta reemplaza a la de la ciudad (H21). */
 type DistritoProps = {
   distrito: DistritoAtlas | null;
-  cargandoManzanas: boolean;
-  errorManzanas: string | null;
-  /** Sus vías principales (Z4). */
+  /** El cuerpo del panel según la capa (calles, manzanas, viviendas o NSE). */
   vias?: ReactNode;
   onVolverCiudad: () => void;
 };
 
 export function AtlasInspector(props: InspectorProps & DistritoProps) {
-  const { distrito, cargandoManzanas, errorManzanas, vias = null, onVolverCiudad, ...ciudad } = props;
+  const { distrito, vias = null, onVolverCiudad, ...ciudad } = props;
   if (distrito && ciudad.ciudad) {
-    return <DistritoAtlasTarjeta ciudad={ciudad.ciudad.nombre} distrito={distrito} cargandoManzanas={cargandoManzanas} errorManzanas={errorManzanas} vias={vias} onVolver={onVolverCiudad} />;
+    return <DistritoAtlasTarjeta ciudad={ciudad.ciudad.nombre} distrito={distrito} vias={vias} onVolver={onVolverCiudad} />;
   }
   // La confirmación de quitar es de UNA ciudad: al abrir otra, vuelve a pedirse.
   return <AtlasInspectorCiudad key={ciudad.ciudad?.codigo ?? ""} {...ciudad} />;

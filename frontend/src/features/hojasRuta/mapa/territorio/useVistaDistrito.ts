@@ -9,7 +9,9 @@ import { unirCajas } from "../lienzo/piezas";
 import { useLienzoHojasRuta } from "../store";
 import { capaDentroVigente, causaSinCalles, type CapaDentro, type SinCalles } from "./capaDentro";
 import { ciudadDeUbigeo } from "./ciudades";
+import { cajaDelFoco, claveFoco } from "./focoDistrito";
 import { useGeometriaDistrito } from "./useGeometriaDistrito";
+import { puntosDeZona, tonosDeZonas } from "./zonasDistrito";
 
 type Entrada = {
   enTerritorio: boolean;
@@ -59,6 +61,11 @@ export type VistaDistrito = {
   sinCalles: SinCalles | null;
   /** La caja de la vía encuadrada desde la lista, si hay una: sólo lo que recorre dentro del distrito. */
   cajaVia: Caja | null;
+  /** La caja del foco encuadrado desde el panel (zona, manzana o tramo) y su clave para la cámara. */
+  cajaFoco: Caja | null;
+  puntosZona: ReadonlyMap<string, [number, number]>;
+  tonosZona: ReadonlyMap<string, number>;
+  claveFoco: string | null;
   /** La vista pedida por URL todavía no está lista (el QA no captura a medio camino). */
   esperando: boolean;
 };
@@ -70,7 +77,7 @@ export type VistaDistrito = {
 export function useVistaDistrito(e: Entrada): VistaDistrito {
   const [crudo, setDistrito] = useDistrito();
   const distrito = e.enTerritorio ? crudo : null;
-  const { capaDentro, setViaResaltada, viaEncuadrada, setViaEncuadrada } = useLienzoHojasRuta();
+  const { capaDentro, setViaResaltada, viaEncuadrada, setViaEncuadrada, encuadreDistrito, setResaltadoDistrito, setEncuadreDistrito } = useLienzoHojasRuta();
   const leido = useRef<{ distrito: string; lectura: LecturaDistrito } | null>(null);
   const { enAtlas, ciudadAbierta, ciudadEnfocada, setCiudadEnfocada } = e;
 
@@ -90,7 +97,9 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
   useEffect(() => {
     setViaResaltada(null);
     setViaEncuadrada(null);
-  }, [distrito, setViaResaltada, setViaEncuadrada]);
+    setResaltadoDistrito(null);
+    setEncuadreDistrito(null);
+  }, [distrito, setViaResaltada, setViaEncuadrada, setResaltadoDistrito, setEncuadreDistrito]);
 
   const ciudadVista = ciudadAbierta ?? ciudadEnfocada;
   const contorno = useMemo(
@@ -110,6 +119,16 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
     const adentro = contorno ? cajaDentroDelDistrito(vias, viaEncuadrada, (x, y) => distritoEnPunto([contorno], x, y) !== null) : null;
     return adentro ?? unirCajas(vias.filter((v) => claveDeVia(v.nombre) === viaEncuadrada).map((v) => v.caja));
   }, [viaEncuadrada, vias, contorno]);
+
+  // Dónde rotular cada zona censal (una manzana suya cercana al centro).
+  const puntosZona = useMemo(() => puntosDeZona(geo.piezas?.manzanas ?? []), [geo.piezas]);
+  // Un tono por zona, distinto del de sus vecinas: bordes, rótulos, tinte de la capa Manzanas y muestras del panel.
+  const tonosZona = useMemo(() => tonosDeZonas(geo.piezas?.manzanas ?? []), [geo.piezas]);
+  // La zona, manzana o tramo encuadrado desde el panel de la capa.
+  const cajaFoco = useMemo(
+    () => (encuadreDistrito && geo.piezas ? cajaDelFoco(encuadreDistrito, geo.piezas.manzanas, geo.piezas.zonas) : null),
+    [encuadreDistrito, geo.piezas],
+  );
 
   // Escape sube un nivel: del distrito a su ciudad. No sale de la ciudad: eso se pide con la miga.
   useEffect(() => {
@@ -136,6 +155,10 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
     fracciones,
     sinCalles: contorno && !geo.cargando ? causaSinCalles(contorno.ubigeo, geo.piezas ? geo.piezas.vias.length : null) : null,
     cajaVia,
+    cajaFoco,
+    puntosZona,
+    tonosZona,
+    claveFoco: encuadreDistrito ? claveFoco(encuadreDistrito) : null,
     esperando: Boolean(distrito && (pendienteCiudad || (contorno ? geo.cargando : e.regionesCargando))),
   };
 }

@@ -1,0 +1,44 @@
+/* Ficha de manzana (FichaManzana.tsx, MiniMapaZona.tsx). */
+.hr-ficha { gap: 14px; }
+
+/* Mapa propio de la zona: sus manzanas en el azul claro de los datos, ésta en el color del módulo. */
+.hr-ficha-mapa { margin: 0; height: 168px; border-radius: 12px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); overflow: hidden; }
+.hr-ficha-mapa svg { display: block; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; }
+.hr-ficha-mapa path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.hr-ficha-mapa-otras { fill: var(--pulso-surface); stroke: var(--pulso-border); stroke-width: 0.6; }
+.hr-ficha-mapa-propias { fill: var(--pulso-mapa-viv-1); stroke: var(--pulso-surface); stroke-width: 0.6; }
+.hr-ficha-mapa-esta { fill: var(--pulso-module-routes); stroke: var(--pulso-surface); stroke-width: 1.2; }
+
+/* Cifras en dos columnas: cada una con su comparación frente a la zona debajo. */
+.hr-ficha-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.hr-ficha-cifras > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-ficha-cifras dt { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-ficha-cifras dd { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--pulso-type-title-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.hr-ficha-cifras dd > span { margin-left: -4px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-ficha-cifras dd[data-tono="error"] { color: var(--pulso-danger-fg); }
+.hr-ficha-cifras small { font-size: var(--pulso-type-caption-size); line-height: 1.35; color: var(--pulso-text-soft); }
+.hr-ficha-nse { flex: none; width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--pulso-border); }
+
+/* Papel en la muestra: una pastilla en el tono del módulo si es titular, neutra si no salió. */
+.hr-ficha-papel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); font-size: var(--pulso-type-body-size); }
+.hr-ficha-papel[data-papel="titular"] { background: var(--pulso-module-routes-soft); box-shadow: inset 0 0 0 1px var(--pulso-module-routes-border); }
+.hr-ficha-papel[data-papel="titular"] b { color: var(--pulso-module-routes); }
+.hr-ficha-papel > span { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+
+/* Tira de viviendas de la zona: ocupa el alto que queda; la mediana es una línea y esta manzana lleva su cifra. */
+.hr-ficha-tira { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.hr-ficha-tira figcaption { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-ficha-grafico { flex: 1 0 160px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; min-height: 160px; }
+.hr-ficha-eje-y { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1px; font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); text-align: right; }
+.hr-ficha-barras { position: relative; display: flex; align-items: flex-end; gap: 1px; padding-top: 18px; border-bottom: 1px solid var(--pulso-border); }
+.hr-ficha-barra { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 1px; border-radius: 2px 2px 0 0; background: var(--pulso-mapa-viv-2); cursor: pointer; }
+.hr-ficha-barra:hover { background: var(--pulso-mapa-viv-4); }
+.hr-ficha-barra:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 1px; }
+.hr-ficha-barra[data-esta] { background: var(--pulso-module-routes); }
+.hr-ficha-mediana { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--pulso-text-soft); pointer-events: none; }
+.hr-ficha-mediana > em { position: absolute; right: 0; bottom: 2px; padding: 0 4px; border-radius: 4px; background: var(--pulso-surface); font-style: normal; font-size: var(--pulso-type-micro-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-ficha-esta { position: absolute; transform: translate(-50%, -4px); padding: 1px 6px; border-radius: 6px; background: var(--pulso-module-routes); font-size: var(--pulso-type-micro-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-surface); pointer-events: none; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .hr-ficha-barra { transition: background-color 120ms ease; }
+}
+.hr-ficha-mediana[data-lado="izquierda"] > em { right: auto; left: 0; }

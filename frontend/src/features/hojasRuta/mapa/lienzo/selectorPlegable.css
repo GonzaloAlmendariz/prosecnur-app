@@ -1,0 +1,40 @@
+/* Selector plegable de capas del lienzo (SelectorPlegable.tsx: distrito, ciudad y secciones). Cada capa vive en una celda cuya columna pasa de
+   0fr a 1fr: plegado se ve sólo la activa. El ancho se abre con una curva suave, sin pasarse (una columna que rebota
+   salta a tirones); el rebote lo da la escala del grupo, que se anima en la GPU. Se despliega con el puntero encima o
+   con el foco de teclado (`:focus-visible`), no con el foco que deja un clic: con `:focus-within` quedaba abierto al
+   sacar el puntero. */
+.hr-capas-plegable { align-items: center; gap: 0; padding-left: 6px; transform-origin: right center; }
+.hr-capas-icono { flex: none; margin-right: 4px; color: var(--pulso-text-soft); transition: color 180ms ease; }
+.hr-capas-celda { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 140ms ease; }
+.hr-capas-celda > button { min-width: 0; overflow: hidden; padding: 0; transition: visibility 0s linear 260ms; }
+/* El relleno vive en el rótulo: el botón plegado mide 0 sin animar padding (contrato de movimiento L37). */
+.hr-capas-celda > button > span { display: inline-block; padding: 0 10px; transform: translateX(6px); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hr-capas-celda[data-activa] { grid-template-columns: 1fr; opacity: 1; }
+.hr-capas-celda[data-activa] > button > span { transform: none; }
+.hr-capas-plegable:hover .hr-capas-celda,
+.hr-capas-plegable:has(:focus-visible) .hr-capas-celda {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  transition: grid-template-columns 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease 60ms;
+}
+.hr-capas-plegable:hover .hr-capas-celda > button,
+.hr-capas-plegable:has(:focus-visible) .hr-capas-celda > button { transition-delay: 0s; }
+.hr-capas-plegable:hover .hr-capas-celda > button > span,
+.hr-capas-plegable:has(:focus-visible) .hr-capas-celda > button > span { transform: none; }
+.hr-capas-plegable:hover,
+.hr-capas-plegable:has(:focus-visible) { animation: hr-capas-rebote 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hr-capas-plegable:hover .hr-capas-icono,
+.hr-capas-plegable:has(:focus-visible) .hr-capas-icono { color: var(--pulso-module-routes); }
+/* Plegadas no se alcanzan con Tab hasta que el grupo se despliega: se llega por la activa. */
+.hr-capas-plegable:not(:hover):not(:has(:focus-visible)) .hr-capas-celda:not([data-activa]) > button { visibility: hidden; }
+@keyframes hr-capas-rebote {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.03); }
+  70% { transform: scale(0.995); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hr-capas-celda, .hr-capas-celda > button > span,
+  .hr-capas-plegable:hover .hr-capas-celda, .hr-capas-plegable:has(:focus-visible) .hr-capas-celda { transition: none; }
+  .hr-capas-plegable:hover, .hr-capas-plegable:has(:focus-visible) { animation: none; }
+}

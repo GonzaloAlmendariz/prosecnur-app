@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
+import { SelectorPlegable } from "../lienzo/SelectorPlegable";
 import "./vistaDistrito.css";
 import { CAPAS_DENTRO, type CapaDentro, type SinCalles } from "./capaDentro";
 
-/** Selector de la capa dentro de un distrito: el mismo control que el de la ciudad, con "Calles" primero. */
+/** Selector de la capa dentro de un distrito: el plegable del lienzo, con "Calles" primero. */
 export function SelectorCapaDentro({ capa, onCapa }: { capa: CapaDentro; onCapa: (c: CapaDentro) => void }) {
-  return (
-    <div className="hr-lienzo-capas" role="group" aria-label="Capa del distrito" data-capa-dentro="">
-      {CAPAS_DENTRO.map(([id, label]) => (
-        <button key={id} type="button" aria-pressed={capa === id} onClick={() => onCapa(id)}>{label}</button>
-      ))}
-    </div>
-  );
+  return <SelectorPlegable opciones={CAPAS_DENTRO} activa={capa} onCambio={onCapa} etiqueta="Capa del distrito" data-capa-dentro="" />;
 }
 
 /**

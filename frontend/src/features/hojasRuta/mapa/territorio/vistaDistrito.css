@@ -5,4 +5,3 @@
   .hr-lienzo:has([data-capa-dentro]) .hr-lienzo-miga { max-width: calc(100% - 24px); }
   .hr-lienzo:has([data-capa-dentro]) .hr-lienzo-ficha { top: 92px; }
 }
-

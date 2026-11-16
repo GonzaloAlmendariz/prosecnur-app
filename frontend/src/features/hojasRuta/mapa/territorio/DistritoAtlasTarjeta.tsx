@@ -1,15 +1,10 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, MapPinned } from "../../../../vendor/lucide-react";
 import type { HojasRutaTerritory } from "../../../../api/hojasRuta";
-import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { InspectorCabecera } from "../InspectorCabecera";
 import { nombreDistrito } from "../nombres";
-import { NOMBRE_NSE } from "./capaDistritos";
 import "./atlas.css";
-
-// Nombres literales: el contrato de tokens no lee nombres armados.
-const NSE_TOKEN = ["--pulso-nse-0", "--pulso-nse-1", "--pulso-nse-2", "--pulso-nse-3", "--pulso-nse-4", "--pulso-nse-5"] as const;
 
 export type DistritoAtlas = { territorio: HojasRutaTerritory; areaKm2: number | null; enEstudio: boolean };
 
@@ -24,23 +19,30 @@ export const pct = (v: number) => (v > 0 && v < 0.005 ? "menos de 1 %" : `${Math
 
 /**
  * Tarjeta del distrito abierto en Territorio, en el panel lateral (revisión del 7 nov 2026, H21: la ficha flotaba
- * sobre el mapa y lo tapaba). Dice sus cifras, su densidad y el reparto de sus hogares por NSE (el predominante solo
- * escondía la mezcla) y, debajo, sus vías principales (Z4).
+ * sobre el mapa y lo tapaba). La cabecera dice sus cifras del registro y su densidad; debajo, el cuerpo cambia con la
+ * capa del mapa (checklist-panel-distrito-por-capa-2026-11-15): calles, manzanas, viviendas o NSE, a todo el alto.
  */
-export function DistritoAtlasTarjeta({ ciudad, distrito, cargandoManzanas, errorManzanas, vias = null, onVolver }: {
+export function DistritoAtlasTarjeta({ ciudad, distrito, vias = null, onVolver }: {
   ciudad: string;
   distrito: DistritoAtlas;
-  cargandoManzanas: boolean;
-  errorManzanas: string | null;
+  /** El cuerpo de la capa vigente (su carga y su error los dice el propio panel). */
   vias?: ReactNode;
   onVolver: () => void;
 }) {
   const t = distrito.territorio;
-  const reparto = repartoNse(t);
   const densidad = distrito.areaKm2 && distrito.areaKm2 > 0 ? Math.round(t.poblacion / distrito.areaKm2) : null;
   return (
     <>
-      <InspectorCabecera icono={MapPinned} sobre={ciudad} titulo={nombreDistrito(t.distrito)} />
+      <InspectorCabecera
+        icono={MapPinned}
+        sobre={ciudad}
+        titulo={nombreDistrito(t.distrito)}
+        derecha={(
+          <button type="button" className="hr-atlas-volver" title={`Volver a ${ciudad} (Esc)`} onClick={onVolver}>
+            <ChevronLeft size={14} aria-hidden="true" /> {ciudad}
+          </button>
+        )}
+      />
       <div className="hr-mapa-ins-cuerpo">
         <div className="hr-atlas-tarjeta">
           <dl className="hr-atlas-cifras" data-qa-geometry-group="hojas-ruta/cifras-atlas" data-qa-geometry-contract="equal">
@@ -52,30 +54,6 @@ export function DistritoAtlasTarjeta({ ciudad, distrito, cargandoManzanas, error
             {densidad !== null ? `${formatoConteo(densidad)} habitantes por km²` : null}
             {distrito.enEstudio ? `${densidad !== null ? ", " : ""}en el estudio` : null}
           </p>
-          {reparto ? (
-            <div className="hr-atlas-nse">
-              <p>Hogares por NSE</p>
-              <div className="hr-atlas-nse-barra" role="img" aria-label={reparto.map((v, i) => `${NOMBRE_NSE[i + 1]} ${pct(v)}`).join(", ")}>
-                {reparto.map((v, i) => (v > 0 ? <i key={i} style={{ flexGrow: v, background: `var(${NSE_TOKEN[i + 1]})` }} /> : null))}
-              </div>
-              <ul>
-                {reparto.map((v, i) => (
-                  <li key={i}>
-                    <i style={{ background: `var(${NSE_TOKEN[i + 1]})` }} aria-hidden="true" />
-                    {NOMBRE_NSE[i + 1]} <b>{pct(v)}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-        <div className="hr-atlas-acciones">
-          {cargandoManzanas || errorManzanas ? (
-            <p className="hr-atlas-nota" role="status">{cargandoManzanas ? "Cargando sus manzanas y calles" : errorManzanas}</p>
-          ) : null}
-          <PulsoButton variant="secondary" onClick={onVolver}>
-            <ChevronLeft size={14} aria-hidden="true" /> Volver a {ciudad}
-          </PulsoButton>
         </div>
         {vias}
       </div>

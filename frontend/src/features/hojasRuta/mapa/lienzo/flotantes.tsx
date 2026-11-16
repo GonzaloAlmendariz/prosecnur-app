@@ -1,3 +1,4 @@
+import { SelectorPlegable } from "./SelectorPlegable";
 import type { ReactNode } from "react";
 import type { CapaLienzo } from "./LienzoMapa";
 import { MapPinned } from "../../../../vendor/lucide-react";
@@ -37,13 +38,7 @@ const CAPAS: [CapaLienzo, string][] = [["manzanas", "Manzanas"], ["viviendas", "
 export const conSelectorDeCapa = (seccion: SeccionLienzo) => seccion === "territorio" || seccion === "manzanas" || seccion === "seleccion";
 
 export function SelectorCapa({ capa, onCapa }: { capa: CapaLienzo; onCapa: (c: CapaLienzo) => void }) {
-  return (
-    <div className="hr-lienzo-capas" role="group" aria-label="Capa del mapa">
-      {CAPAS.map(([id, label]) => (
-        <button key={id} type="button" aria-pressed={capa === id} onClick={() => onCapa(id)}>{label}</button>
-      ))}
-    </div>
-  );
+  return <SelectorPlegable opciones={CAPAS} activa={capa} onCambio={onCapa} etiqueta="Capa del mapa" />;
 }
 
 // Escalones de viviendas (nivelDensidad: 0, <12, <24, <48, <96, <192, 192+) y niveles NSE

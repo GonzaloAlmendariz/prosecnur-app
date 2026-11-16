@@ -42,8 +42,9 @@ describe("capa y vacío de la vista de distrito (Z3, Z5)", () => {
     expect(capaDentroVigente("nse")).toBe("nse");
   });
 
-  it("sin vías dice la causa: fuera de Lima y Callao, o la cartografía sin vías", () => {
-    expect(causaSinCalles(CAYMA, 0)).toBe("fuera-de-cobertura");
+  it("sin vías dice la causa: fuera de las ciudades del atlas, o la cartografía sin vías", () => {
+    expect(causaSinCalles(CAYMA, 0)).toBe("sin-vias");
+    expect(causaSinCalles("999999", 0)).toBe("fuera-de-cobertura");
     expect(causaSinCalles(MIRAFLORES, 0)).toBe("sin-vias");
     expect(causaSinCalles(MIRAFLORES, 12)).toBeNull();
     expect(causaSinCalles(MIRAFLORES, null)).toBeNull();

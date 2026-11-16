@@ -1,6 +1,6 @@
+import { ResumenSeleccion } from "./ResumenSeleccion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CabeceraCiudad, gruposPorCiudad } from "../territorio/gruposPorCiudad";
-import { EvidenciaRevision } from "./EvidenciaRevision";
 import { AvisosDelMotor } from "../AvisosDelMotor";
 import { cuotasDescuadradas } from "../filtroDeAvisos";
 import { ChevronUp, ChevronDown, X, ListChecks, Inbox, Search } from "../../../../vendor/lucide-react";
@@ -141,9 +141,11 @@ type InspectorProps = {
   minimoMarco?: number | null;
   /** NSE de la manzana del marco cruzada por id_manzana (Z8). */
   nseDe?: LectorNse;
+  /** Las rutas por distrito, para el resumen antes de campo. */
+  grupos?: readonly GrupoRutas[];
 };
 
-export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR }: InspectorProps) {
+export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR, grupos = [] }: InspectorProps) {
   const { setUmpEnfocada, setCajon } = useSeleccionDireccion();
   if (titular) {
     const suyos = reemplazosDe(titular.id_manzana, reemplazos);
@@ -250,13 +252,12 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
   const acciones = accionesSinRepetir(revision.grupos.map((g) => g.tipo), minimoMarco, metodoMuestra);
   return (
     <>
-      <InspectorCabecera icono={ListChecks} sobre="Selección" titulo="Revisión contra el marco" />
+      <InspectorCabecera icono={ListChecks} sobre="Selección, antes de campo" titulo="Rutas seleccionadas" />
       <div className="hr-mapa-ins-cuerpo">
         <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-revision" data-qa-geometry-contract="equal">
-          <div><small>Titulares</small><strong>{fmt(totales.titulares)}</strong></div>
+          <div><small>Rutas</small><strong>{fmt(totales.titulares)}</strong></div>
           <div><small>Reemplazos</small><strong>{fmt(totales.reemplazos)}</strong></div>
-          {/* F14/F15: un solo número, el mismo de la barra y la lista (rutas); el de UMP va como desglose. */}
-          <div><small>Por revisar</small><strong>{fmt(rutasPorRevisar ?? revision.porRevisar)}</strong></div>
+          <div><small>Entrevistas</small><strong>{fmt(totales.entrevistas)}</strong></div>
         </div>
         {/* P5: los avisos de las cuotas y las que no cuadran con el N (eran chips de la clásica). */}
         <AvisosDelMotor avisos={cuotas?.alerts} extra={[cuotasDescuadradas(cuotas)].filter((t): t is string => Boolean(t))} />
@@ -282,12 +283,11 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
             </article>
           ))}
           </div>
-        ) : totales.titulares ? (
-          <p className="hr-mapa-nota">Ninguna observación: cada ruta tiene viviendas suficientes en el marco.</p>
         ) : null}
-        {totales.titulares ? <p className="hr-mapa-nota">Toca una ruta en el mapa o en la lista para ver su ficha.</p> : <p className="hr-mapa-aviso">Sin selección: selecciona las manzanas en la sección Manzanas para revisar las rutas.</p>}
-        {/* P8: la tira de viviendas y la tabla por distrito, la evidencia de la lista de arriba. */}
-        <EvidenciaRevision revision={revision} />
+        {/* Ítem 13 del checklist del panel por capa: la selección se comprueba antes de campo, ruta por ruta. */}
+        {totales.titulares ? (
+          <ResumenSeleccion grupos={grupos} revision={revision} porRevisar={rutasPorRevisar ?? revision.porRevisar} onRuta={(id) => setUmpEnfocada(id)} />
+        ) : <p className="hr-mapa-aviso">Sin selección: selecciona las manzanas en la sección Manzanas para ver las rutas.</p>}
       </div>
       <footer className="hr-mapa-pie hr-sel-pie">
         {salidas}

@@ -1,13 +1,16 @@
 import type { CapaLienzo, UtilLienzo } from "../lienzo/LienzoMapa";
 import { dibujarContornos, dibujarNombresFuera, mezclar, type ContornoDistrito } from "../lienzo/capas";
 import { dibujarAtribucion } from "../lienzo/limites";
-import type { PiezaVia } from "../lienzo/piezas";
+import type { PiezaManzana, PiezaVia, PiezaZona } from "../lienzo/piezas";
 import { dibujarRotulosCalles, dibujarViaResaltada } from "../lienzo/trazoCalles";
 import { nombreDistrito } from "../nombres";
+import type { FocoDistrito } from "./focoDistrito";
+import { dibujarRotulosZonas, dibujarZonasDistrito, type ModoZonas } from "./zonasDistrito";
 
 /**
  * Lo que la página dibuja alrededor de la vista de distrito (Z3): la base limpia (el distrito en blanco, los vecinos
- * atenuados y en gris), la vía señalada desde la lista y, en pantalla, los nombres de las calles y su fuente.
+ * atenuados y en gris), el límite de sus zonas censales, lo señalado desde el panel y, en pantalla, los nombres de las
+ * calles, el código de cada zona y su fuente.
  */
 
 /** Los distritos de la ciudad bajo el de la vista: el abierto en el color del fondo, los vecinos en gris tenue. */
@@ -19,8 +22,13 @@ export function dibujarFondoDistrito(ctx: CanvasRenderingContext2D, u: UtilLienz
   );
 }
 
-export function dibujarMundoDistrito(ctx: CanvasRenderingContext2D, u: UtilLienzo, vias: readonly PiezaVia[], resaltada: string | null) {
-  if (resaltada) dibujarViaResaltada(ctx, u, vias, resaltada);
+export function dibujarMundoDistrito(
+  ctx: CanvasRenderingContext2D,
+  u: UtilLienzo,
+  o: { vias: readonly PiezaVia[]; resaltada: string | null; zonas: readonly PiezaZona[]; manzanas: readonly PiezaManzana[]; resaltado: FocoDistrito | null; encuadrado: FocoDistrito | null; tonos: ReadonlyMap<string, number>; modo: ModoZonas },
+) {
+  dibujarZonasDistrito(ctx, u, o);
+  if (o.resaltada) dibujarViaResaltada(ctx, u, o.vias, o.resaltada);
 }
 
 /** La fuente de las calles, como la pide su licencia: "Vías: INEI 2017" u "OpenStreetMap". */
@@ -44,9 +52,23 @@ export const franjasDistrito = () => (ventanaEstrecha() ? RESERVA_ESTRECHA : RES
 export function dibujarPantallaDistrito(
   ctx: CanvasRenderingContext2D,
   u: UtilLienzo,
-  o: { capa: CapaLienzo; vias: readonly PiezaVia[]; longitudPorClave: ReadonlyMap<string, number>; vecinos: readonly ContornoDistrito[]; fuenteCalles: string | null; fracciones?: ReadonlyMap<PiezaVia, number> },
+  o: {
+    capa: CapaLienzo;
+    vias: readonly PiezaVia[];
+    longitudPorClave: ReadonlyMap<string, number>;
+    vecinos: readonly ContornoDistrito[];
+    fuenteCalles: string | null;
+    fracciones?: ReadonlyMap<PiezaVia, number>;
+    puntosZona: ReadonlyMap<string, [number, number]>;
+    zonaResaltada: string | null;
+    tonosZona: ReadonlyMap<string, number>;
+    /** Capa Zonas: todos los códigos de zona en el mapa; en las demás, sólo el de la zona señalada. */
+    rotularZonas: boolean;
+  },
 ) {
-  const ocupadas = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA, o.fracciones) : [];
+  const reserva = ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA;
+  const calles = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, reserva, o.fracciones) : [];
+  const ocupadas = [...calles, ...dibujarRotulosZonas(ctx, u, o.puntosZona, o.zonaResaltada, calles, reserva, o.tonosZona, o.rotularZonas)];
   dibujarNombresFuera(ctx, u, o.vecinos.map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), ocupadas);
   dibujarAtribucion(ctx, u, [o.capa === "calles" && o.vias.length ? atribucionCalles(o.fuenteCalles) : "", "Límites: IGN vía OCHA, CC BY 3.0 IGO"].filter(Boolean).join(". "));
 }

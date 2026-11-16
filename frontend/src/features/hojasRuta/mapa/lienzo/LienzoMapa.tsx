@@ -322,6 +322,15 @@ export function LienzoMapa({
       for (const m of manzanasVisibles) ctx.stroke(trazoDe(m));
       ctx.globalAlpha = 1;
     }
+    if (k === "viviendas" && !tinte) {
+      // Sin viviendas, la manzana va en el color de la superficie, casi el del fondo: sin borde propio no se distinguía
+      // dónde termina una y empieza la calle (Mariano Melgar, 450 de 1,021 manzanas). Lleva el borde de la capa Manzanas.
+      ctx.strokeStyle = col.manzanaBorde;
+      ctx.lineWidth = (c.s > 0.25 ? 1 : 0.7) * px;
+      ctx.globalAlpha = 0.5;
+      for (const m of manzanasVisibles) if (m.viviendas <= 0) ctx.stroke(trazoDe(m));
+      ctx.globalAlpha = 1;
+    }
     if (c.s > 0.12) {
       ctx.strokeStyle = col.zona;
       ctx.lineWidth = px;
