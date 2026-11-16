@@ -88,6 +88,7 @@ import { PanelDistritoCapa } from "./territorio/PanelDistritoCapa";
 import { useTinteZona } from "./territorio/useTinteZona";
 import { capaDelLienzo } from "./territorio/capaDentro";
 import { leyendaDistrito } from "./territorio/leyendaDistrito";
+import { dibujarCallesDeSeccion, useCallesDeSeccion } from "./lienzo/callesDeSeccion";
 import { dibujarManzanaSenalada } from "./territorio/zonasDistrito";
 import { rotuloManzana, rotuloZona } from "./territorio/resumenDistrito";
 import { dibujarFondoDistrito, dibujarMundoDistrito, dibujarPantallaDistrito, franjasDistrito } from "./territorio/dibujoVistaDistrito";
@@ -569,6 +570,7 @@ export default function HojasRutaMapaPage() {
   const capaAdentro: CapaLienzo = capaDelLienzo(vista.capa);
   const enZonas = vista.capa === "zonas";
   const tinteZona = useTinteZona(vista.tonosZona);
+  const callesSeccion = useCallesDeSeccion(distritos);
   const focoZona = resaltadoDistrito ?? encuadreDistrito;
   const zonaSenalada = focoZona?.tipo === "zona" ? focoZona.codigo : null;
   // La manzana bajo el cursor dentro del distrito abierto: antes el cursor no decía nada sobre sus manzanas.
@@ -594,7 +596,7 @@ export default function HojasRutaMapaPage() {
   // Sobre Viviendas o NSE la titular va en tinta oscura con halo (si no, se pierde en el color de las manzanas), y el
   // distrito queda en gris neutro.
   // A escala país no hay manzanas que colorear: la capa (y su selector) sólo existen bajo la vista nacional.
-  const capaContraste = conSelectorDeCapa(nav.seccion as SeccionLienzo) && nacional.nivel?.nivel !== "nacional" && capaMapa !== "manzanas";
+  const capaContraste = conSelectorDeCapa(nav.seccion as SeccionLienzo) && nacional.nivel?.nivel !== "nacional" && capaMapa !== "manzanas" && capaMapa !== "calles";
   // Relieve (H10): el del Perú siempre de fondo y, encima, el de la ciudad que se está viendo.
   const ciudadVista = enTerritorio ? (ciudadAbierta ?? ciudadEnfocada) : nacional.nivel ? (nacional.nivel.nivel === "nacional" ? null : nacional.nivel.ciudad) : (enEstudio[0] ?? null);
   const relieves = useRelieves(["pe", ciudadVista]);
@@ -848,6 +850,7 @@ export default function HojasRutaMapaPage() {
       }
       dibujarNombresDepartamento(ctx, u, nacional.limitesDeNombres(limites), relieves.length ? FUENTE_RELIEVE : "");
       if (nacional.dibujarPantalla(ctx, u)) return;
+      if (!enTerritorio && capaMapa === "calles" && conSelectorDeCapa(nav.seccion as SeccionLienzo)) dibujarCallesDeSeccion(ctx, u, callesSeccion);
       if (!enTerritorio && !enPoblacion && !enMuestra) dibujarTitularesPantalla(ctx, u, titularesVisibles, enSeleccion ? umpEnfocada : null, null, enSeleccion ? reemplazosEnfocados : [], capaContraste);
       // La ruta enfocada dice por qué esquina se entra y hacia dónde se camina, como su ficha impresa.
       const mEnfocada = titularEnfocada ? manzanaPorId.get(titularEnfocada.id_manzana) : undefined;
@@ -870,7 +873,7 @@ export default function HojasRutaMapaPage() {
       }
       if (enTerritorio) dibujarNombresFuera(ctx, u, contornosAbiertos.filter((c) => !visibles.includes(c)).map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), fichas);
     },
-    [capaAdentro, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
+    [capaMapa, callesSeccion, nav.seccion, capaAdentro, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
   );
 
   // B1: la zona de acciones del documento (fase, avisos por revisar, bitácora, Material).

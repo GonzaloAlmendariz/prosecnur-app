@@ -32,7 +32,8 @@ const muestra = (fondo: string, borde?: string, punteado = false) => (
   <i style={{ background: fondo, border: borde ? `1.5px ${punteado ? "dashed" : "solid"} ${borde}` : undefined }} />
 );
 
-const CAPAS: [CapaLienzo, string][] = [["manzanas", "Manzanas"], ["viviendas", "Viviendas"], ["nse", "NSE"]];
+// "Calles" primero, como en la vista de distrito (Gonzalo, 2026-11-16: también en Selección).
+const CAPAS: [CapaLienzo, string][] = [["calles", "Calles"], ["manzanas", "Manzanas"], ["viviendas", "Viviendas"], ["nse", "NSE"]];
 
 /** Secciones donde las manzanas pueden pintarse por viviendas o NSE (como en el artefacto). */
 export const conSelectorDeCapa = (seccion: SeccionLienzo) => seccion === "territorio" || seccion === "manzanas" || seccion === "seleccion";
@@ -48,6 +49,15 @@ const NSE: [string, string][] = [["Alto", "--pulso-nse-1"], ["Medio alto", "--pu
 
 export function leyendaLienzo(seccion: SeccionLienzo, opciones: { zonasCortas?: boolean; areas?: boolean; capa?: CapaLienzo } = {}): ReactNode {
   const acento = "var(--pulso-module-routes)";
+  if (opciones.capa === "calles" && conSelectorDeCapa(seccion)) {
+    return (
+      <>
+        <span><i className="hr-via-muestra" data-rango="3" />Vía expresa</span>
+        <span><i className="hr-via-muestra" data-rango="2" />Avenida</span>
+        <span><i className="hr-via-muestra" data-rango="1" />Jirón</span>
+      </>
+    );
+  }
   if (opciones.capa === "viviendas" && conSelectorDeCapa(seccion)) {
     return (
       <>
