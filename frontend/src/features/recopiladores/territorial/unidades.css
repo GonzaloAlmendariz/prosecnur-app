@@ -25,6 +25,7 @@
 .rec-terr-opciones.pulso-gliding-tab-list > button[aria-checked="true"] .rec-terr-vista-cifra {
   color: inherit;
 }
+.rec-terr-sin-asignar[data-pendiente] { color: var(--pulso-warn-fg); font-weight: 600; }
 .rec-terr-sin-asignar {
   color: var(--pulso-text-faint);
 }

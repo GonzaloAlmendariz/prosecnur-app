@@ -35,9 +35,11 @@ type Props = {
   unidades: UnidadesTerritoriales | null;
   hojas: HojasRutaState | null;
   onGuardarPlan: (s: HojasRutaPlanSupuestos) => Promise<void>;
+  /** Lleva a una UMP en Unidades, con su inspector abierto. */
+  hrefDeUmp?: (id: string) => string;
 };
 
-export function EntregaTerritorial({ unidades, hojas, onGuardarPlan }: Props) {
+export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }: Props) {
   // Decisión I3: quién hace cada columna, elegido de la lista de encuestadores de Monitoreo.
   const { cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
   // P6: el plan y la hoja del día salen de la foto enviada, no de la muestra viva.
@@ -62,7 +64,7 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan }: Props) {
       {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} /> : null}
       {/* Vista faro (2 nov 2026): la entrega se lee como un tablero —cifras, reparto por distrito y equipo—
           y cada parte vive en su tarjeta con cabecera. */}
-      {!enCuotas && conFoto ? <TableroDeEntrega tablero={tablero} /> : null}
+      {!enCuotas && conFoto ? <TableroDeEntrega tablero={tablero} hrefDeUmp={hrefDeUmp} /> : null}
       <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/territorial/entrega" data-qa-geometry-contract="intrinsic">
         {/* R15 del mapa de responsabilidades (2 nov 2026): en territorial no hay Sheets de por medio; Monitoreo
             consulta esta asignación guardada (asignacion-planificada) y la cruza con lo que llega del campo. */}

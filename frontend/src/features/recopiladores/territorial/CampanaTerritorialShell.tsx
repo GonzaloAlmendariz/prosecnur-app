@@ -141,7 +141,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
       ) : null}
       {!cargando && seccion === "entrega" ? (
-        <EntregaTerritorial unidades={unidades} hojas={hojas} onGuardarPlan={guardarPlan} />
+        <EntregaTerritorial unidades={unidades} hojas={hojas} onGuardarPlan={guardarPlan} hrefDeUmp={(foco) => hrefDe("unidades", "lista", { foco })} />
       ) : null}
     </section>
   );

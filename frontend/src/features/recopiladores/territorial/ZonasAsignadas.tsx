@@ -14,22 +14,20 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { SIN_CIFRA } from "../../../lib/formatoNumero";
 import { ClipboardList, MapPinned } from "../../../vendor/lucide-react";
 import { Panel } from "../../../components/Panel";
-import { destinoDeFicha, encuestadoresPorUnidad, rangoDeFicha } from "./modeloCuotas";
+import { destinoDeFicha, encuestadoresPorUnidad, nombreDeUnidad, rangoDeFicha } from "./modeloCuotas";
 
 type Fila = { zona: ZonaDeCuotas; encuestadores: string[] };
 type FilaDeFicha = { ficha: FichaDeCuotas; encuestadores: string[] };
 
-const quien = (encuestadores: string[]) => (encuestadores.length ? encuestadores.join(", ") : <span className="rec-terr-sin-asignar">Sin asignar</span>);
-const estado = (encuestadores: string[], cubierta: string) => (
-  <span className="rec-terr-pieza-estado" data-estado={encuestadores.length ? "listo" : undefined}>{encuestadores.length ? cubierta : "Sin encuestador"}</span>
-);
+// El estado ya lo dice el encuestador: una columna "Asignada" en verde por fila repetía el dato y teñía la tabla
+// entera. Sólo lo pendiente lleva color.
+const quien = (encuestadores: string[]) => (encuestadores.length ? encuestadores.join(", ") : <span className="rec-terr-sin-asignar" data-pendiente="">Sin encuestador</span>);
 
 const columnasDeZonas = (conSedes: boolean): PulsoTableColumna<Fila>[] => [
-  { id: "zona", encabezado: conSedes ? "Sede o zona" : "Zona", ancho: 240, celda: ({ zona }) => <strong>{zona.nombre}</strong> },
+  { id: "zona", encabezado: conSedes ? "Sede o zona" : "Zona", ancho: 240, celda: ({ zona }) => <strong>{nombreDeUnidad(zona)}</strong> },
   { id: "codigo", encabezado: "Código", ancho: 110, celda: ({ zona }) => zona.id_zona },
   { id: "n", encabezado: "Entrevistas", ancho: 110, tipo: "cifra", celda: ({ zona }) => zona.n.toLocaleString("es-PE") },
   { id: "quien", encabezado: "Encuestador", ancho: 260, celda: ({ encuestadores }) => quien(encuestadores) },
-  { id: "estado", encabezado: "Estado", ancho: 150, celda: ({ encuestadores }) => estado(encuestadores, "Cubierta") },
 ];
 
 const columnasDeFichas = (conEstrato: boolean): PulsoTableColumna<FilaDeFicha>[] => [
@@ -38,7 +36,6 @@ const columnasDeFichas = (conEstrato: boolean): PulsoTableColumna<FilaDeFicha>[]
   { id: "rango", encabezado: "Encuestas", ancho: 100, tipo: "cifra", celda: ({ ficha }) => rangoDeFicha(ficha) || SIN_CIFRA },
   ...(conEstrato ? [{ id: "estrato", encabezado: "Estrato", ancho: 150, celda: ({ ficha }: FilaDeFicha) => ficha.estrato_rotulo || SIN_CIFRA }] : []),
   { id: "quien", encabezado: "Encuestador", ancho: 240, celda: ({ encuestadores }) => quien(encuestadores) },
-  { id: "estado", encabezado: "Estado", ancho: 140, celda: ({ encuestadores }) => estado(encuestadores, "Asignada") },
 ];
 
 const pendientesPrimero = <T extends { encuestadores: string[] }>(filas: T[]): T[] => [

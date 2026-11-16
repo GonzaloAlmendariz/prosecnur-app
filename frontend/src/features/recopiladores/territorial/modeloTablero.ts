@@ -28,6 +28,8 @@ export type UmpDelTablero = {
   /** Tono del encuestador asignado; `null` si la UMP no tiene encuestador. */
   tono: number | null;
   encuestador: string | null;
+  /** Código del encuestador asignado, para resaltar sus UMP al elegirlo. */
+  codigo: string | null;
 };
 
 export type DistritoDelTablero = {
@@ -80,6 +82,7 @@ export function armarTablero(
       label: u.label,
       tono: codigo ? tonoDeCodigo(codigo) : null,
       encuestador: codigo ? (nombres.get(codigo) || codigo) : null,
+      codigo,
     };
     const clave = u.distrito || "Sin distrito";
     porDistrito.set(clave, [...(porDistrito.get(clave) ?? []), ump]);

@@ -45,7 +45,6 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-type-subtitle-weight);
   color: var(--pulso-text);
-  text-transform: capitalize;
 }
 .rec-tab-distrito-cuenta {
   font-size: var(--pulso-type-caption-size);
@@ -63,6 +62,9 @@
 }
 .rec-tab-ump {
   --chip-tono: var(--pulso-text-faint);
+  display: block;
+  text-decoration: none;
+  transition: opacity 160ms ease, transform 160ms ease, background-color 140ms ease;
   min-width: 34px;
   padding: 2px 6px;
   border: 1px dashed var(--pulso-border-strong);
@@ -81,6 +83,22 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+a.rec-tab-ump:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
+a.rec-tab-ump[class*="es-tono-"]:hover { background: color-mix(in srgb, var(--chip-tono) 22%, var(--pulso-surface)); color: color-mix(in srgb, var(--chip-tono) 66%, var(--pulso-text)); }
+a.rec-tab-ump:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
+/* Con una persona elegida, sus UMP quedan al frente y el resto se atenúa. */
+.rec-tab-ump[data-elegida="no"] { opacity: 0.32; }
+.rec-tab-distrito { transition: opacity 180ms ease; }
+.rec-tab-distrito[data-atenuado] { opacity: 0.55; }
+@keyframes rec-tab-rebote { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-tab-ump[data-elegida="si"] { animation: rec-tab-rebote 260ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-tab-ump, .rec-tab-persona, .rec-tab-distrito { transition: none; }
+}
+
 /* —— Equipo —— */
 .rec-tab-equipo {
   display: flex;
@@ -89,15 +107,31 @@
   padding: 0;
   list-style: none;
 }
+.rec-tab-equipo > li + li { border-top: 1px solid var(--pulso-border); }
 .rec-tab-persona {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) 92px;
   align-items: center;
   gap: var(--pulso-space-3);
-  padding: var(--pulso-space-2) 0;
-  border-top: 1px solid var(--pulso-border);
+  margin: 2px 0;
+  padding: var(--pulso-space-2) var(--pulso-space-2);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
-.rec-tab-persona:first-child { border-top: 0; }
+.rec-tab-persona:hover { background: var(--pulso-surface-2); color: inherit; }
+.rec-tab-persona:active { transform: scale(var(--mov-press-tarjeta)); }
+.rec-tab-persona:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+.rec-tab-persona[aria-pressed="true"] {
+  background: var(--pulso-module-fieldkit-soft);
+  box-shadow: inset 0 0 0 1px var(--pulso-module-fieldkit-border);
+}
+/* Sin UMP, el avatar va en gris: el tono identifica a quien tiene carga en el reparto. */
+.rec-tab-persona[data-sin-carga] .rec-tab-avatar { --chip-tono: var(--pulso-text-faint); }
+.rec-tab-persona[data-sin-carga] .rec-tab-persona-carga b { color: var(--pulso-text-faint); }
 .rec-tab-avatar {
   --chip-tono: var(--pulso-text-faint);
   display: grid;
@@ -115,12 +149,15 @@
   flex-direction: column;
   min-width: 0;
 }
+/* El nombre pasa a una segunda línea antes que cortarse: en 340 px "Andres Ochoa Zambrano" no cabía. */
 .rec-tab-persona-texto strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
   color: var(--pulso-text);
 }
 .rec-tab-persona-texto small {
