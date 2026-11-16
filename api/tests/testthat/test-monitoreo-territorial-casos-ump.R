@@ -150,3 +150,52 @@ test_that("un caso sin cruce con UMP escrita alfanumérica se encuentra sin dist
   # La UMP pedida se devuelve tal como llegó, para que el cliente reconozca su respuesta.
   expect_identical(monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", "R66")$ump, "R66")
 })
+
+# Conciliación › UMP: el encuestador escribió una UMP que no era y coordinación la corrigió por formulario. El
+# motor ya reasigna la manzana (`advance_block_ump`); el caso dice además qué había escrito y que fue corregida.
+# Un arreglo de formato ("UMP83" → 83) no es corrección.
+.casos_ump_fixture_conciliada <- function() {
+  df <- .casos_ump_fixture()
+  df$declared_ump_raw <- df$declared_ump_normalized
+  df$advance_block_match_source <- "literal"
+  corregida <- df[df$response_id == "z1", , drop = FALSE]
+  corregida$response_id <- "c64"
+  corregida$declared_ump_raw <- "64"
+  corregida$declared_ump_normalized <- "64"
+  corregida$advance_block_ump <- "63"
+  corregida$advance_block_match_source <- "reconciliation_response"
+  formato <- corregida
+  formato$response_id <- "f83"
+  formato$declared_ump_raw <- "UMP83"
+  formato$declared_ump_normalized <- "83"
+  formato$advance_block_ump <- "83"
+  formato$advance_block_match_source <- "reconciliation_ump_value"
+  rbind(df, corregida, formato)
+}
+
+test_that("un caso con la UMP corregida en Conciliación dice qué escribió el encuestador", {
+  df <- .casos_ump_fixture_conciliada()
+  en_63 <- monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", "63")
+  expect_identical(vapply(en_63$casos, `[[`, character(1), "id"), "c64")
+  expect_identical(en_63$casos[[1]]$ump_escrita, "64")
+  expect_true(en_63$casos[[1]]$ump_corregida)
+  # La UMP que escribió ya no lo agrupa: el formulario está en la que asignó coordinación.
+  expect_length(monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", "64")$casos, 0L)
+
+  en_83 <- monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", "83")
+  expect_identical(en_83$casos[[1]]$ump_escrita, "UMP83")
+  expect_false(en_83$casos[[1]]$ump_corregida)
+
+  en_107 <- monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", "107")
+  expect_false(any(vapply(en_107$casos, `[[`, logical(1), "ump_corregida")))
+})
+
+test_that("la regla de UMP corregida: por formulario siempre, por valor solo si cambia el número", {
+  corregida <- .monitoreo_territorial_ump_corregida(
+    raw = c("64", "UMP83", "R64.1", "r64.1", "65", "64", ""),
+    asignada = c("63", "83", "64", "65", "64", "64", ""),
+    fuente = c("reconciliation_response", "reconciliation_ump_value", "reconciliation_ump_value",
+               "reconciliation_ump_value", "reconciliation_ump_value", "literal", "missing")
+  )
+  expect_identical(corregida, c(TRUE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE))
+})

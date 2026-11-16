@@ -22,6 +22,7 @@ import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
 import { FilaDeCaso } from "./FilaDeCaso";
 import { rotuloDeUmpDelCaso } from "./umpDelCaso";
+import { lineaDeUmpCorregida } from "./umpCorregida";
 import { PANEL_CASO, useFichaDelCaso } from "./useFichaDelCaso";
 import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -394,6 +395,7 @@ function InspectorDeCaso({
   onCerrar: () => void;
   onAnular: (() => void) | null;
 }) {
+  const correccion = lineaDeUmpCorregida(caso);
   return (
     <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector" {...panel}>
       <header className="mon-ban-inspector-cabecera">
@@ -401,6 +403,7 @@ function InspectorDeCaso({
           <h3 id="mon-ban-inspector-titulo">Caso {caso.etiqueta}</h3>
           <span className="mon-ban-base">{caso.distrito}, {rotuloDeUmpDelCaso(caso, indice)}{caso.manzana ? `, manzana ${caso.manzana}` : ""}</span>
           <span className="mon-ban-base">{caso.aplicador}, {caso.dia} a las {caso.hora}</span>
+          {correccion ? <span className="mon-ban-base">{correccion}</span> : null}
         </div>
         <button type="button" className="mon-ban-cerrar" aria-label="Cerrar la ficha" title="Cerrar la ficha" onClick={onCerrar}>
           <X size={16} aria-hidden="true" />

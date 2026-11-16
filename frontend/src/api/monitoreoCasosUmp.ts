@@ -45,6 +45,10 @@ export type CasoDeUmpConGps = {
   /** La manzana de la muestra más cercana al GPS (puede ser de otra UMP) y su distancia. */
   manzanaCercanaId?: string;
   distanciaCercanaM?: number | null;
+  /** La UMP que escribió el encuestador ("64", "R64.1"); vacía en un motor anterior. */
+  umpEscrita?: string;
+  /** Coordinación corrigió esa UMP en Conciliación; un arreglo de formato ("UMP83" a 83) no cuenta. */
+  umpCorregida?: boolean;
 };
 
 export type CasosDeUmp = {
@@ -94,6 +98,8 @@ export function normalizeCasosDeUmp(raw: unknown): CasosDeUmp {
       distanciaPropiaM: conGps ? numeroONulo(caso.distancia_propia_m) : null,
       manzanaCercanaId: texto(caso.manzana_cercana_id),
       distanciaCercanaM: conGps ? numeroONulo(caso.distancia_cercana_m) : null,
+      umpEscrita: texto(caso.ump_escrita),
+      umpCorregida: booleano(caso.ump_corregida),
     };
   });
   return {

@@ -4,6 +4,7 @@ import { envioEnLima } from "./horaDeEnvio";
 import { leerDistanciaPropia, type MotivoSinManzanaPropia, type OrigenDeLaDistancia } from "../../../../../api/monitoreoDistanciaPropia";
 import { ROTULO_POR_EDAD, estadoPorEdad } from "../avance/estadoPorEdad";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
+import { umpCorregidaDeLaFila } from "./umpCorregida";
 
 /**
  * Control › Recorrido: el camino que registró Kobo. Un aplicador y un día a
@@ -69,6 +70,9 @@ export type FormularioDelRecorrido = {
   umpReportada: string;
   sexo: string;
   edad: number | null;
+  /** Lo que escribió el encuestador (`declared_ump_raw`) y si coordinación lo corrigió en Conciliación. */
+  umpEscrita?: string;
+  umpCorregida?: boolean;
 };
 
 export type ManzanaDeLaJornada = {
@@ -184,6 +188,8 @@ function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelReco
     umpReportada: numeroDeUmp(fila.declared_ump_normalized),
     sexo: texto(fila.sex),
     edad: numero(fila.age),
+    umpEscrita: texto(fila.declared_ump_raw),
+    umpCorregida: umpCorregidaDeLaFila(fila),
   };
 }
 

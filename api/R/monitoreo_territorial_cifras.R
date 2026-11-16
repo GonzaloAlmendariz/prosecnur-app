@@ -106,6 +106,11 @@
     block_type = chr("advance_block_type", chr("nearest_block_type", "")),
     # UMP de la manzana de la hoja de ruta (en un reemplazo, la titular): con ella la ficha pide sus casos.
     advance_block_ump = chr("advance_block_ump", ""),
+    # Lo que escribió el encuestador y si coordinación lo corrigió en Conciliación (no un arreglo de formato).
+    ump_escrita = chr("declared_ump_raw", ""),
+    ump_corregida = isTRUE(.monitoreo_territorial_ump_corregida(
+      chr("declared_ump_raw", ""), chr("advance_block_ump", ""), chr("advance_block_match_source", "")
+    )),
     responsible = .monitoreo_territorial_review_case_responsible(
       chr("responsible_display", chr("enumerator_assigned", chr("submitted_by", "")))
     ),

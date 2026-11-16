@@ -17,6 +17,7 @@ import { cuandoDeCaso, fraseDeObservacion, rotuloDeManzana, textoDeMetros } from
 import { avisoDeCoordinacion, lista } from "./avisoDeCoordinacion";
 import { duracionLegible } from "./duracion";
 import { fraseDeLaManzanaCercana, type IndiceDeManzanas } from "../control/gpsJornadaModel";
+import { lineaDeUmpCorregida } from "../control/umpCorregida";
 
 const TONO_DE_CASO: Record<EstadoDeCasoUmp, ChromeStatusTone> = {
   cuenta: "success",
@@ -51,6 +52,7 @@ export function TarjetaDelCaso({
     && normalizeRouteBlockCode(caso.manzanaCercanaId ?? "") !== normalizeRouteBlockCode(caso.idManzana);
   const sexo = rotuloDeSexo(caso.sexo);
   const celda = [sexo === "Sin dato" ? "" : celdaEnFrase(sexo), caso.edad != null ? `${fmt(caso.edad)} años` : ""].filter(Boolean).join(", ");
+  const correccion = lineaDeUmpCorregida(caso);
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -66,6 +68,7 @@ export function TarjetaDelCaso({
         <div><dt>Distancia a la manzana de su UMP</dt><dd>{caso.lat == null ? "Sin GPS" : textoDeMetros(caso.distanciaPropiaM ?? null)}</dd></div>
         <div><dt>Duración</dt><dd>{duracion(caso.duracionSegundos)}</dd></div>
       </dl>
+      {correccion ? <p className="mon-rgps-base">{correccion}</p> : null}
       {cercanaEsOtra ? (
         <p className="mon-rgps-base">{fraseDeLaManzanaCercana(caso.manzanaCercanaId ?? "", caso.distanciaCercanaM ?? null, manzanas)}</p>
       ) : null}

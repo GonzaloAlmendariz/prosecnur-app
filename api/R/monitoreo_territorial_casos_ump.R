@@ -16,8 +16,11 @@
 #       duracion_segundos, lat, lon, gps_estado, distancia_m, id_manzana,
 #       manzana, tipo_manzana, aplicador, codigo_pulso, sexo, edad,
 #       consentimiento, motivos, anulado, estado, hora_24,
-#       distancia_propia_m, manzana_cercana_id, distancia_cercana_m } ],
+#       distancia_propia_m, manzana_cercana_id, distancia_cercana_m,
+#       ump_escrita, ump_corregida } ],
 #       resumen }
+#   `ump_escrita` es lo que escribió el encuestador y `ump_corregida` dice si
+#   coordinación la corrigió en Conciliación (`.monitoreo_territorial_ump_corregida`).
 #   `distancia_propia_m` mide el GPS contra la manzana de la UMP del formulario
 #   y es la que decide `gps_estado` (decisión D2); `distancia_m` y
 #   `distancia_cercana_m` son la manzana de la muestra más cercana, que puede
@@ -83,6 +86,43 @@
     out[idx] <- format(parsed[idx], "%H:%M", tz = tz)
   }
   out
+}
+
+# El número de UMP de lo que escribió el encuestador: en un reemplazo ("R64.1") el de su titular, igual que el
+# motor agrupa sus casos; si no, la normalización del motor ("UMP 083" → "83").
+.casos_ump_numero_escrito <- function(raw) {
+  raw <- as.character(raw %||% character(0))
+  raw[is.na(raw)] <- ""
+  vapply(raw, function(valor) {
+    base <- .monitoreo_territorial_declared_replacement_base(valor)
+    if (nzchar(base)) base else .monitoreo_territorial_normalize_ump(valor)[[1]]
+  }, character(1), USE.NAMES = FALSE)
+}
+
+#' ¿Coordinación corrigió en Conciliación la UMP que escribió el encuestador?
+#'
+#' TRUE cuando la manzana salió de una conciliación del formulario (`reconciliation_response`) o de una del
+#' valor escrito (`reconciliation_ump_value`) que lleva a otro número de UMP. Una conciliación por valor que
+#' solo arregla el formato ("UMP83" → 83) no es corrección: el encuestador escribió la UMP correcta.
+#' Vectorizada sobre `raw` (`declared_ump_raw`), `asignada` (`advance_block_ump`) y `fuente`
+#' (`advance_block_match_source`).
+#' @keywords internal
+.monitoreo_territorial_ump_corregida <- function(raw, asignada, fuente) {
+  n <- length(raw)
+  if (!n) return(logical(0))
+  limpiar <- function(x) {
+    x <- as.character(x %||% "")
+    x[is.na(x)] <- ""
+    x <- trimws(x)
+    if (length(x) == n) x else if (length(x) == 1L) rep(x, n) else rep("", n)
+  }
+  fuente <- limpiar(fuente)
+  asignada <- limpiar(asignada)
+  escrito <- .casos_ump_numero_escrito(limpiar(raw))
+  numero_asignado <- vapply(asignada, function(valor) .monitoreo_territorial_normalize_ump(valor)[[1]], character(1), USE.NAMES = FALSE)
+  por_respuesta <- fuente == "reconciliation_response"
+  por_valor <- fuente == "reconciliation_ump_value" & nzchar(numero_asignado) & escrito != numero_asignado
+  por_respuesta | por_valor
 }
 
 # Una lista de registros (como sale `response_audit`) vuelta data.frame.
@@ -160,6 +200,10 @@ monitoreo_territorial_casos_ump_desde_auditoria <- function(auditoria, tcfg, pha
   # que la celda del caso y la de la tabla digan lo mismo.
   sexo_crudo <- .casos_ump_chr(df, "sex")
   sexo <- ifelse(nzchar(trimws(sexo_crudo)), .monitoreo_territorial_quota_sex_label(sexo_crudo), "")
+  ump_escrita <- .casos_ump_chr(df, "declared_ump_raw")
+  ump_corregida <- .monitoreo_territorial_ump_corregida(
+    ump_escrita, .casos_ump_chr(df, "advance_block_ump"), .casos_ump_chr(df, "advance_block_match_source")
+  )
 
   casos <- lapply(seq_along(orden), function(posicion) {
     i <- orden[[posicion]]
@@ -188,7 +232,9 @@ monitoreo_territorial_casos_ump_desde_auditoria <- function(auditoria, tcfg, pha
       hora_24 = hora_24[[i]],
       distancia_propia_m = if (is.finite(distancia_propia[[i]])) round(distancia_propia[[i]], 1) else NULL,
       manzana_cercana_id = manzana_cercana[[i]],
-      distancia_cercana_m = if (is.finite(distancia[[i]])) round(distancia[[i]], 1) else NULL
+      distancia_cercana_m = if (is.finite(distancia[[i]])) round(distancia[[i]], 1) else NULL,
+      ump_escrita = ump_escrita[[i]],
+      ump_corregida = ump_corregida[[i]]
     )
   })
 

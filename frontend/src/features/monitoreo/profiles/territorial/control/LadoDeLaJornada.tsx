@@ -11,6 +11,7 @@ import {
   type ResumenDeLaJornada,
 } from "./gpsJornadaModel";
 import type { FormularioDelRecorrido, MarcaDeGps } from "./recorridoModel";
+import { lineaDeUmpCorregida } from "./umpCorregida";
 
 /**
  * El lateral de GPS de la jornada: quién y cuándo con sus cifras del día, el
@@ -42,6 +43,7 @@ export function LadoDeLaJornada({
 }) {
   const aviso = elegido ? avisoDeDistancia(elegido, indice) : null;
   const marca = elegido ? marcas.get(elegido.id) : undefined;
+  const correccion = elegido ? lineaDeUmpCorregida(elegido) : null;
   return (
     <>
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={aplicador} bajada={fraseDeLaJornada(dia, resumen)}>
@@ -62,6 +64,7 @@ export function LadoDeLaJornada({
             <div><dt>Distancia a la manzana de su UMP</dt><dd>{elegido.lat == null ? "Sin GPS" : textoDeDistancia(elegido.distanciaM)}</dd></div>
             <div><dt>Resultado</dt><dd>{elegido.rotuloDeEstado}</dd></div>
           </dl>
+          {correccion ? <p className="mon-rgps-base">{correccion}</p> : null}
           {aviso ? <p className="mon-rgps-aviso"><span>{aviso}</span></p> : null}
           {marca?.noCalza ? <p className="mon-rgps-aviso"><span>{marca.motivo}</span></p> : null}
         </BloqueDeMonitoreo>

@@ -3730,6 +3730,8 @@ export type TerritorialResponseAuditRow = {
   advance_block_type?: string;
   advance_block_match?: boolean;
   advance_block_match_status?: "recognized" | "reconciled" | "review" | "missing" | string;
+  /** De dónde salió la manzana; "reconciliation_response" o "reconciliation_ump_value" si la fijó Conciliación. */
+  advance_block_match_source?: string;
   advance_valid?: boolean;
   advance_status?: "validada" | "revision" | "no_defendible" | string;
   advance_date?: string;
@@ -3765,6 +3767,10 @@ export type TerritorialInternalReviewCase = {
   block_type?: string;
   /** UMP de la manzana de la hoja de ruta; en un reemplazo, la de su titular ("66" para R66.1). Vacía sin cruce. */
   advance_block_ump?: string;
+  /** La UMP que escribió el encuestador (`declared_ump_raw`). */
+  ump_escrita?: string;
+  /** Coordinación la corrigió en Conciliación (no un arreglo de formato). */
+  ump_corregida?: boolean;
   zona?: string;
   manzana?: string;
   responsible: string;

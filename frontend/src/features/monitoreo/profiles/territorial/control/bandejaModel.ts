@@ -78,6 +78,9 @@ export type CasoDeBandeja = {
   idManzana: string;
   /** UMP de la manzana de la hoja de ruta según el motor (`advance_block_ump`): la clave con que pide sus casos. */
   umpDeLaManzana: string;
+  /** Lo que escribió el encuestador y si coordinación lo corrigió en Conciliación (`ump_escrita`, `ump_corregida`). */
+  umpEscrita?: string;
+  umpCorregida?: boolean;
   manzana: string;
   aplicador: string;
   /** El motivo no es "Sin GPS". */
@@ -276,6 +279,8 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       ump,
       idManzana: String(caso.block_id ?? "").trim(),
       umpDeLaManzana: numeroDeUmp(caso.advance_block_ump),
+      umpEscrita: String(caso.ump_escrita ?? "").trim(),
+      umpCorregida: caso.ump_corregida === true,
       manzana: String(caso.manzana ?? ""),
       aplicador: rotuloDeAplicador(caso.responsible || caso.pulso_code),
       conGps,
