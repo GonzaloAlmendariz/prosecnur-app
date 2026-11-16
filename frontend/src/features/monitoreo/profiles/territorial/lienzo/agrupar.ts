@@ -7,9 +7,9 @@ import type { PuntoEnPantalla } from "./separar";
  * la cámara a sus miembros. De cerca no se agrupa y vuelve la espiral.
  *
  * API:
- * - `agruparQueSeTocan(puntos, minimo)`: grupos de puntos encadenados a menos
- *   de `minimo` px (si A toca a B y B a C, los tres van juntos). Conserva el
- *   orden de entrada dentro de cada grupo y entre grupos (por su primer punto).
+ * - `agruparQueSeTocan(puntos, minimo, diametroMaximo?)`: grupos de puntos a
+ *   menos de `minimo` px, encadenados o con un diámetro tope.
+ * - `agruparUmpQueSePisan(puntos)`: la regla del distrito, sólo los que se pisan.
  * - `centroDeGrupo(grupo)`: el centro en pantalla donde va el marcador.
  * - `debeAgrupar(escala)`: si a esta escala de cámara se agrupa.
  */
@@ -21,8 +21,28 @@ export function debeAgrupar(escala: number): boolean {
   return Number.isFinite(escala) && escala < ESCALA_SIN_GRUPOS;
 }
 
-export function agruparQueSeTocan<T extends PuntoEnPantalla>(puntos: readonly T[], minimo: number): T[][] {
+/**
+ * Por debajo de esta distancia entre centros (px) dos marcadores de UMP se pisan de verdad: más de un cuarto de su
+ * diámetro (24 px) queda tapado. Los que sólo se rozan no se agrupan; se abren en espiral.
+ */
+export const UMBRAL_DE_GRUPO_DE_UMP = 18;
+/**
+ * Lo más que separa a dos miembros de un mismo grupo (px). Antes se encadenaba sin tope y, en Los Olivos a 1024 px,
+ * 24 de 25 UMP terminaban en una sola píldora: el estado de cada UMP no se veía sin acercar.
+ */
+export const DIAMETRO_DE_GRUPO_DE_UMP = 30;
+
+/**
+ * Grupos de puntos a menos de `minimo` px. Sin `diametroMaximo`, encadenados:
+ * si A toca a B y B a C, los tres van juntos. Con él, dos grupos sólo se unen
+ * si ningún par de sus miembros queda a más de `diametroMaximo` (los pares más
+ * cercanos se unen primero), así una fila de marcadores que se rozan no se
+ * vuelve un solo grupo. Conserva el orden de entrada dentro de cada grupo y
+ * entre grupos (por su primer punto).
+ */
+export function agruparQueSeTocan<T extends PuntoEnPantalla>(puntos: readonly T[], minimo: number, diametroMaximo = Infinity): T[][] {
   const padre = puntos.map((_, indice) => indice);
+  const miembros = puntos.map((_, indice) => [indice]);
   const raiz = (i: number): number => {
     let r = i;
     while (padre[r] !== r) r = padre[r];
@@ -34,14 +54,25 @@ export function agruparQueSeTocan<T extends PuntoEnPantalla>(puntos: readonly T[
     }
     return r;
   };
+  const distancia = (i: number, j: number) => Math.hypot(puntos[i].px - puntos[j].px, puntos[i].py - puntos[j].py);
+  const pares: Array<[number, number, number]> = [];
   for (let i = 0; i < puntos.length; i += 1) {
     for (let j = i + 1; j < puntos.length; j += 1) {
-      if (Math.hypot(puntos[i].px - puntos[j].px, puntos[i].py - puntos[j].py) < minimo) {
-        const a = raiz(i);
-        const b = raiz(j);
-        if (a !== b) padre[Math.max(a, b)] = Math.min(a, b);
-      }
+      const d = distancia(i, j);
+      if (d < minimo) pares.push([d, i, j]);
     }
+  }
+  pares.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  for (const [, i, j] of pares) {
+    const a = raiz(i);
+    const b = raiz(j);
+    if (a === b) continue;
+    if (Number.isFinite(diametroMaximo) && miembros[a].some((m) => miembros[b].some((n) => distancia(m, n) > diametroMaximo))) continue;
+    const queda = Math.min(a, b);
+    const sale = Math.max(a, b);
+    padre[sale] = queda;
+    miembros[queda] = [...miembros[queda], ...miembros[sale]];
+    miembros[sale] = [];
   }
   const grupos = new Map<number, T[]>();
   puntos.forEach((punto, indice) => {
@@ -49,6 +80,11 @@ export function agruparQueSeTocan<T extends PuntoEnPantalla>(puntos: readonly T[
     grupos.set(r, [...(grupos.get(r) ?? []), punto]);
   });
   return [...grupos.entries()].sort((a, b) => a[0] - b[0]).map(([, grupo]) => grupo);
+}
+
+/** Los marcadores de UMP que se pisan de verdad, en grupos chicos (`UMBRAL_DE_GRUPO_DE_UMP`, `DIAMETRO_DE_GRUPO_DE_UMP`). */
+export function agruparUmpQueSePisan<T extends PuntoEnPantalla>(puntos: readonly T[]): T[][] {
+  return agruparQueSeTocan(puntos, UMBRAL_DE_GRUPO_DE_UMP, DIAMETRO_DE_GRUPO_DE_UMP);
 }
 
 export function centroDeGrupo(grupo: readonly PuntoEnPantalla[]): { x: number; y: number } {

@@ -16,14 +16,19 @@ export const RADIO_DE_CLIC = 18;
 /**
  * Los puntos que caen a menos de `minimo` px de uno ya puesto se abren en
  * espiral alrededor de su lugar real; quien dibuja traza una línea de vuelta.
- * El orden importa: el primero queda en su sitio.
+ * El orden importa: el primero queda en su sitio. `fijas` son cajas que ya
+ * están puestas (las píldoras de los grupos): un marcador abierto tampoco las
+ * pisa, con su caja de `minimo` px de lado.
  */
-export function separarEnEspiral<T extends PuntoEnPantalla>(puntos: readonly T[], minimo = 22): PuntoSeparado<T>[] {
+export function separarEnEspiral<T extends PuntoEnPantalla>(puntos: readonly T[], minimo = 22, fijas: readonly CajaEnPantalla[] = []): PuntoSeparado<T>[] {
   const puestos: PuntoSeparado<T>[] = [];
+  const mitad = minimo / 2;
+  const choca = (x: number, y: number) => puestos.some((otro) => Math.hypot(otro.sx - x, otro.sy - y) < minimo)
+    || fijas.some((caja) => seTocanEnPantalla({ x: x - mitad, y: y - mitad, w: minimo, h: minimo }, caja));
   for (const punto of puntos) {
     const nuevo: PuntoSeparado<T> = { ...punto, sx: punto.px, sy: punto.py };
     let paso = 0;
-    while (paso < 40 && puestos.some((otro) => Math.hypot(otro.sx - nuevo.sx, otro.sy - nuevo.sy) < minimo)) {
+    while (paso < 40 && choca(nuevo.sx, nuevo.sy)) {
       paso += 1;
       const angulo = paso * 2.4;
       const radio = minimo * 0.75 * Math.sqrt(paso);

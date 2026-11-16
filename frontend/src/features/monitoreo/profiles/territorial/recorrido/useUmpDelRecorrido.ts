@@ -7,7 +7,6 @@ import { aplicadoresEnOrden, casosDeLaVista, esReemplazo, vistasDisponibles, typ
 import { construirFichaDeUmp, rotuloDeSexo } from "../avance/fichaUmpModel";
 import { construirHistoriaDeUmp } from "../avance/historiaUmpModel";
 import type { FilaDeUmpAvance } from "../avance/umpsModel";
-import { useCasosDeUmp } from "../avance/useCasosDeUmp";
 import { RegistroDeLlegadas } from "../lienzo/animacion";
 import { cajaDeJornada, cajaParaSeguir, claveDeJornada, debeSeguir, VUELTA_AL_ENCUADRE_MS } from "../lienzo/camaraQueAcompana";
 import { reservaMedida } from "../lienzo/separar";
@@ -32,6 +31,7 @@ import {
 import { cuotaReconstruida } from "./reproduccion/cuotaReconstruida";
 import { indiceDe, useReproduccion } from "./reproduccion/useReproduccion";
 import { useRecorrido } from "./store";
+import { useCasosDelRecorrido } from "./useCasosDelRecorrido";
 
 /** La vista con la que abre una UMP: la de su manzana en uso, o las dos si hay formularios en ambas. */
 function vistaInicial(vistas: readonly VistaDeManzana[], enUsoReemplazo: boolean): VistaDeManzana {
@@ -80,7 +80,8 @@ export function useUmpDelRecorrido({
 
   const ficha = useMemo(() => (umpActual ? construirFichaDeUmp(avance, validacion, umpActual) : null), [avance, umpActual, validacion]);
   const historia = useMemo(() => (umpActual ? construirHistoriaDeUmp(avance, validacion, umpActual) : null), [avance, umpActual, validacion]);
-  const estadoDeCasos = useCasosDeUmp(umpActual, avance?.generated_at ?? "");
+  // Una petición por UMP y corte, aunque el efecto corra varias veces (`casosDeUmpEnCache`).
+  const estadoDeCasos = useCasosDelRecorrido(umpActual, avance?.generated_at ?? "");
   // La hora de Lima en 24 h del motor; la conversión propia queda de respaldo para un motor anterior.
   const casos = useMemo(
     (): CasoDeUmpConGps[] => (estadoDeCasos.tipo === "listo"

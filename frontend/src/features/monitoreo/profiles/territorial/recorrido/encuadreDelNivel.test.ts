@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { encuadreDelNivel, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
+import { encuadre } from "../../../../hojasRuta/mapa/lienzo/camara";
+import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
 import type { NivelDelRecorrido } from "./modeloRecorrido";
 
 const CAJA_DISTRITO = [0, 0, 5000, 5000] as const;
@@ -42,5 +43,26 @@ describe("encuadre por nivel", () => {
 
   it("sin caja no hay encuadre", () => {
     expect(encuadreDelNivel({ visita: { clave: "campo", visita: 1 }, caja: null, pad: 0.1 })).toBeNull();
+  });
+});
+
+describe("el distrito llena el lienzo", () => {
+  // Caja de las manzanas en uso de Los Olivos (m): más alta que ancha.
+  const LOS_OLIVOS = [0, 0, 4200, 6100] as const;
+  const alto = (tamano: { w: number; h: number }, franjas: { arriba: number; abajo: number }, pad: number) => {
+    const camara = encuadre([...LOS_OLIVOS], tamano, pad, 0, franjas);
+    return ((LOS_OLIVOS[3] - LOS_OLIVOS[1]) * camara.s) / tamano.h;
+  };
+
+  it("a 1024 x 600 la caja ocupa más del 64 % del alto (con las franjas de Hojas de ruta, la mitad)", () => {
+    const lienzo = { w: 620, h: 420 };
+    expect(alto(lienzo, { arriba: 96, abajo: 78 }, 0.08)).toBeLessThan(0.52);
+    expect(alto(lienzo, FRANJAS_DEL_RECORRIDO, PAD_DEL_NIVEL.distrito)).toBeGreaterThan(0.64);
+  });
+
+  it("a 1710 x 1107 no queda más chica que antes", () => {
+    const lienzo = { w: 1100, h: 860 };
+    expect(alto(lienzo, FRANJAS_DEL_RECORRIDO, PAD_DEL_NIVEL.distrito)).toBeGreaterThanOrEqual(alto(lienzo, { arriba: 52, abajo: 78 }, 0.08));
+    expect(alto(lienzo, FRANJAS_DEL_RECORRIDO, PAD_DEL_NIVEL.distrito)).toBeGreaterThan(0.75);
   });
 });

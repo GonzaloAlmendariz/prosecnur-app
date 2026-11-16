@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apartarFlechas, cajaLibre, cruceConElBorde, dentroDeCaja, flechaDelFormulario } from "./flechas";
+import { AIRE_DE_PUNTA, apartarFlechas, cajaLibre, cruceConElBorde, dentroDeCaja, flechaDelFormulario, puntaDeFlecha, retirarPunta } from "./flechas";
+import { LARGO_DE_FLECHA } from "./marcador";
 
 const reserva = { arriba: 56, abajo: 70, lados: 24 };
 
@@ -66,5 +67,45 @@ describe("flechas de borde", () => {
   it("la flecha libre no se mueve", () => {
     const caja = { x0: 30, y0: 60, x1: 500, y1: 300 };
     expect(apartarFlechas([{ x: 30, y: 150, angulo: 0 }], [{ x: 200, y: 150 }], 25, caja)).toEqual([{ x: 30, y: 150, angulo: 0 }]);
+  });
+});
+
+describe("punta y halo de las flechas (UMP 67 a 1024 x 600)", () => {
+  // Lienzo de 612 x 420 con la leyenda desde y = 350: la reserva de abajo es la medida.
+  const medida = { arriba: 56, abajo: 420 - 350, lados: 24 };
+  const libre = cajaLibre(612, 420, medida, 12)!;
+  const zona = cajaLibre(612, 420, medida, AIRE_DE_PUNTA)!;
+
+  it("la punta de la flecha que apunta abajo queda a 6 px o más de la leyenda", () => {
+    // El 11 está fuera, abajo: su flecha en el borde de la zona libre, apuntando hacia él.
+    const cruda = flechaDelFormulario(libre, { px: 330, py: 600 })!;
+    expect(puntaDeFlecha(cruda, LARGO_DE_FLECHA).y).toBeGreaterThan(350 - AIRE_DE_PUNTA);
+    const retirada = retirarPunta(cruda, zona, LARGO_DE_FLECHA);
+    expect(puntaDeFlecha(retirada, LARGO_DE_FLECHA).y).toBeLessThanOrEqual(350 - AIRE_DE_PUNTA + 1e-9);
+    // Retrocede sobre su propia recta: el ángulo no cambia y el punto sigue en la línea hacia el formulario.
+    expect(retirada.angulo).toBe(cruda.angulo);
+    const cruz = (retirada.x - cruda.x) * Math.sin(cruda.angulo) - (retirada.y - cruda.y) * Math.cos(cruda.angulo);
+    expect(Math.abs(cruz)).toBeLessThan(1e-9);
+  });
+
+  it("en cualquier dirección la punta queda dentro de la zona, y la flecha que ya cabía no se mueve", () => {
+    for (let k = 0; k < 24; k += 1) {
+      const angulo = (k / 24) * Math.PI * 2;
+      const cruda = flechaDelFormulario(libre, { px: 306 + Math.cos(angulo) * 2000, py: 203 + Math.sin(angulo) * 2000 })!;
+      const punta = puntaDeFlecha(retirarPunta(cruda, zona, LARGO_DE_FLECHA), LARGO_DE_FLECHA);
+      expect(dentroDeCaja({ x0: zona.x0 - 1e-9, y0: zona.y0 - 1e-9, x1: zona.x1 + 1e-9, y1: zona.y1 + 1e-9 }, punta.x, punta.y)).toBe(true);
+    }
+    const quieta = { x: 300, y: 200, angulo: 0 };
+    expect(retirarPunta(quieta, zona, LARGO_DE_FLECHA)).toBe(quieta);
+  });
+
+  it("la flecha del elegido, con su halo, se aparta más de los marcadores vecinos", () => {
+    const visibles = [{ x: 300, y: libre.y1 - 20 }, { x: 330, y: libre.y1 - 18 }];
+    const elegida = { x: 315, y: libre.y1, angulo: Math.PI / 2 };
+    const conHalo = 33;
+    const [comun] = apartarFlechas([elegida], visibles, 25, libre);
+    expect(Math.min(...visibles.map((v) => Math.hypot(v.x - comun.x, v.y - comun.y)))).toBeLessThan(conHalo);
+    const [propia] = apartarFlechas([elegida], visibles, 25, libre, [conHalo]);
+    for (const v of visibles) expect(Math.hypot(v.x - propia.x, v.y - propia.y)).toBeGreaterThanOrEqual(conHalo);
   });
 });

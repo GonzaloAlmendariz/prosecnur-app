@@ -3,9 +3,10 @@ import type { ContornoDistrito } from "../../../../hojasRuta/mapa/lienzo/capas";
 import { dibujarContornos } from "../../../../hojasRuta/mapa/lienzo/capas";
 import type { ColoresDelRecorrido } from "../lienzo/colores";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
-import { RADIO_DE_FORMULARIO, RADIO_DE_UMP, dibujarFlecha, dibujarGuia, dibujarMarcador, dibujarMarcadorDeGrupo, type FormaDeMarcador } from "../lienzo/marcador";
-import { agruparQueSeTocan, centroDeGrupo, debeAgrupar, resumenDeGrupo, type PalabraDeAviso } from "../lienzo/agrupar";
-import { apartarFlechas, cajaLibre, dentroDeCaja, dentroDeLaCaja, flechaDelFormulario, type Flecha } from "../lienzo/flechas";
+import { HALO_DEL_ELEGIDO, LARGO_DE_FLECHA, RADIO_DE_FORMULARIO, RADIO_DE_UMP, TAMANO_DEL_NUMERO, cajaDeMarcadorDibujado, dibujarFlecha, dibujarGuia, dibujarMarcador, dibujarMarcadorDeGrupo, type FormaDeMarcador } from "../lienzo/marcador";
+import { debeAgrupar, resumenDeGrupo, type PalabraDeAviso } from "../lienzo/agrupar";
+import { ubicarUmp } from "../lienzo/ubicarGrupos";
+import { AIRE_DE_PUNTA, apartarFlechas, cajaLibre, dentroDeCaja, dentroDeLaCaja, flechaDelFormulario, retirarPunta, type Flecha } from "../lienzo/flechas";
 import { cajaQueAbarca, conMargen } from "../lienzo/geometria";
 import { apilarRotulos, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloLibre, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
@@ -115,6 +116,8 @@ export function dibujarManzanasDeLaRuta(ctx: CanvasRenderingContext2D, u: UtilLi
 /** Centro a centro entre dos marcadores abiertos: el diámetro y 4 px (UMP) o 3 px (formulario) de aire. */
 export const SEPARACION_DE_UMP = RADIO_DE_UMP * 2 + 4;
 export const SEPARACION_DE_FORMULARIO = RADIO_DE_FORMULARIO * 2 + 3;
+/** Centro a centro entre el elegido, con su halo, y un marcador vecino: el halo no roza al vecino (3 px de aire). */
+export const SEPARACION_DEL_ELEGIDO = RADIO_DE_FORMULARIO + HALO_DEL_ELEGIDO + RADIO_DE_FORMULARIO + 3;
 
 export type MarcadorDeUmp = {
   ump: string;
@@ -132,10 +135,13 @@ const MARGEN_DE_GRUPO_M = 120;
 
 /**
  * Un marcador numerado por UMP, de 24 px a cualquier zoom. De lejos
- * (`debeAgrupar`), los que se tocan van en un marcador de grupo con su conteo
- * que al clic acerca la cámara a ellos (`acercar`), sin espiral ni guías: a
- * 1024 px el distrito entero abría decenas de guías cruzadas. De cerca, los
- * que se pisan se abren en espiral a 28 px de centro a centro (4 px de aire).
+ * (`debeAgrupar`), los que se pisan de verdad van en un marcador de grupo con
+ * su conteo que al clic acerca la cámara a ellos (`acercar`); los grupos son
+ * chicos (`agruparUmpQueSePisan`): encadenados sin tope, en Los Olivos a
+ * 1024 px 24 de 25 UMP quedaban en una sola píldora. Ninguna píldora pisa a
+ * otra ni a un marcador suelto (`ubicarUmp`): la que choca se abre en espiral
+ * con una guía a su lugar real y, si no cabe, se funde con la vecina. Los
+ * sueltos se abren en espiral a 28 px de centro a centro (4 px de aire).
  * El grupo es una píldora neutra con su conteo ("24 UMP"), no un marcador de
  * color: antes tomaba el color de su último miembro y un grupo con 22 de 24
  * completas se leía "UMP 24, pendiente". Si dentro hay UMP con aviso, un punto
@@ -154,11 +160,17 @@ export function dibujarMarcadoresDeUmp(
     const [px, py] = util.aPantalla(marcador.x, marcador.y);
     return { marcador, px, py };
   });
-  const grupos = acercar && debeAgrupar(util.camara.s) ? agruparQueSeTocan(enPantalla, SEPARACION_DE_UMP) : enPantalla.map((punto) => [punto]);
-  const solos = grupos.filter((grupo) => grupo.length === 1).map((grupo) => grupo[0]);
-  const puntos = separarEnEspiral(solos, SEPARACION_DE_UMP);
+  // Sólo se agrupan los que se pisan de verdad; ninguna píldora pisa a otra ni a un suelto (`ubicarUmp`).
+  ctx.save();
+  ctx.font = `700 ${TAMANO_DEL_NUMERO}px ${colores.fuente}`;
+  const { sueltos: puntos, pildoras } = ubicarUmp(enPantalla, (texto) => ctx.measureText(texto).width, Boolean(acercar) && debeAgrupar(util.camara.s));
+  ctx.restore();
   for (const p of puntos) {
     if (p.sx !== p.px || p.sy !== p.py) dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
+  }
+  // La píldora abierta de su lugar lleva su guía al centro real de sus UMP.
+  for (const pildora of pildoras) {
+    if (Math.hypot(pildora.sx - pildora.px, pildora.sy - pildora.py) > 1) dibujarGuia(ctx, pildora.px, pildora.py, pildora.sx, pildora.sy, colores.suave);
   }
   for (const p of puntos) {
     const clave = `u:${p.marcador.ump}`;
@@ -166,9 +178,7 @@ export function dibujarMarcadoresDeUmp(
     registrar({ clave, x: p.sx, y: p.sy, rotulo: p.marcador.rotulo, accion: p.marcador.entrar });
   }
   if (!acercar) return;
-  for (const grupo of grupos) {
-    if (grupo.length < 2) continue;
-    const { x, y } = centroDeGrupo(grupo);
+  for (const { grupo, sx: x, sy: y } of pildoras) {
     const umps = grupo.map((punto) => punto.marcador.ump);
     const clave = `g:${umps.join(",")}`;
     const resumen = resumenDeGrupo(grupo.map((punto) => ({ aviso: Boolean(punto.marcador.aviso) })), palabra);
@@ -373,9 +383,19 @@ export function dibujarMarcadoresDeCaso(
     const flecha = flechasCrudas[indice];
     return flecha ? [{ punto, flecha }] : [];
   });
-  // Ninguna flecha encima de un marcador visible ni de otra flecha.
+  // Ninguna flecha encima de un marcador visible ni de otra flecha; la del elegido, con su halo, más lejos. La punta
+  // queda a `AIRE_DE_PUNTA` px de la miga, la leyenda y el borde: la flecha retrocede sobre su recta, antes y después
+  // de apartarse.
+  const zonaDePuntas = cajaLibre(w, h, reserva, AIRE_DE_PUNTA);
+  const sinTocar = (flecha: Flecha) => (zonaDePuntas ? retirarPunta(flecha, zonaDePuntas, LARGO_DE_FLECHA) : flecha);
   const apartadas = libre
-    ? apartarFlechas(conFlecha.map((f) => f.flecha), visibles.map((p) => ({ x: p.sx, y: p.sy })), SEPARACION_DE_FORMULARIO, libre)
+    ? apartarFlechas(
+      conFlecha.map((f) => sinTocar(f.flecha)),
+      visibles.map((p) => ({ x: p.sx, y: p.sy })),
+      SEPARACION_DE_FORMULARIO,
+      libre,
+      conFlecha.map((f) => (f.punto.marcador.id === elegido ? SEPARACION_DEL_ELEGIDO : undefined)),
+    ).map(sinTocar)
     : [];
   const lugar = new Map<string, { x: number; y: number; fuera: Flecha | null }>();
   for (const p of visibles) lugar.set(p.marcador.id, { x: p.sx, y: p.sy, fuera: null });
@@ -389,7 +409,8 @@ export function dibujarMarcadoresDeCaso(
     dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
   }
   const ultima = animacion?.registro.ultima() ?? null;
-  let tarjeta: { x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
+  let tarjeta: { id: string; x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
+  const cajasParaLaTarjeta: Array<{ id: string; caja: CajaEnPantalla }> = [];
   for (const p of reales) {
     const puesto = lugar.get(p.marcador.id);
     if (!puesto) continue;
@@ -420,11 +441,14 @@ export function dibujarMarcadoresDeCaso(
       fuente: colores.fuente,
     });
     ocupadas.push({ x: x - RADIO_DE_FORMULARIO - 1, y: y - RADIO_DE_FORMULARIO - 1, w: RADIO_DE_FORMULARIO * 2 + 2, h: RADIO_DE_FORMULARIO * 2 + 2 });
+    // Para la tarjeta, el marcador entero en la pantalla de este cuadro: halo del elegido, aro bajo el puntero y sombra.
+    const alcance = cajaDeMarcadorDibujado(x, y, { activo: aparece >= 1 && esElegido, sobre: sobre === clave });
+    cajasParaLaTarjeta.push({ id: p.marcador.id, caja: alcance });
     // El último lleva su tarjeta sólo si su marcador se ve: en el borde (la cámara ya volvió) taparía a los demás.
     if (t0 != null && p.marcador.id === ultima && !fuera) {
       const datos = animacion?.tarjeta(p.marcador.id) ?? null;
       // El número de la tarjeta va del color de su marcador en la capa elegida, no del estado del caso.
-      if (datos) tarjeta = { x, y, datos: { ...datos, color: p.marcador.color }, t0 };
+      if (datos) tarjeta = { id: p.marcador.id, x, y, datos: { ...datos, color: p.marcador.color }, t0 };
     }
     registrar({
       clave,
@@ -437,9 +461,15 @@ export function dibujarMarcadoresDeCaso(
   }
   if (animacion?.registro.animando(ahora)) pincel.seguirAnimando();
   const puesta = tarjeta;
+  // La tarjeta va del lado que no tapa marcadores visibles, dentro de la zona libre.
+  // Las cajas son las de este cuadro (la cámara que acompaña puede estar en vuelo); la del propio punto no cuenta.
+  const entorno = {
+    ocupadas: cajasParaLaTarjeta.filter((item) => item.id !== puesta?.id).map((item) => item.caja),
+    limiteAbajo: h - reserva.abajo,
+  };
   if (puesta) {
-    const caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba);
-    pincel.ocupar({ x: caja.x, y: caja.y - 8, w: caja.w, h: caja.h + 16 });
+    const caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba, entorno);
+    pincel.ocupar({ x: caja.x - 8, y: caja.y - 8, w: caja.w + 16, h: caja.h + 16 });
   }
   return {
     ocupadas,
@@ -449,7 +479,7 @@ export function dibujarMarcadoresDeCaso(
       const cierre = animacion?.registro.tarjetaCerradaEn() ?? null;
       const estado = estadoConCierre(estadoDeTarjeta(ahora - puesta.t0 - 300), cierre == null ? null : ahora - cierre);
       if (estado.alfa <= 0) return;
-      dibujarTarjetaEmergente(ctx, puesta.x, puesta.y, puesta.datos, estado, colores, w, reserva.arriba);
+      dibujarTarjetaEmergente(ctx, puesta.x, puesta.y, puesta.datos, estado, colores, w, reserva.arriba, entorno);
     },
   };
 }

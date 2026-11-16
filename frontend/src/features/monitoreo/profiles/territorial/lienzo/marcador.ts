@@ -15,6 +15,19 @@ export const RADIO_DE_UMP = 12;
 /** El número va en 11 px bold a cualquier tamaño de marcador. */
 export const TAMANO_DEL_NUMERO = 11;
 
+/** Cuánto más ancho es el elegido con su halo que un marcador simple: crece 3 px y el halo suma 5. */
+export const HALO_DEL_ELEGIDO = 8;
+
+/**
+ * Lo que ocupa en pantalla un marcador de formulario tal como se dibuja: el
+ * radio, 3 px más y el halo de 5 el elegido, 2 más y el aro de 2 bajo el
+ * puntero, y la sombra corrida 1 px abajo.
+ */
+export function cajaDeMarcadorDibujado(x: number, y: number, { activo = false, sobre = false }: { activo?: boolean; sobre?: boolean } = {}): { x: number; y: number; w: number; h: number } {
+  const radio = RADIO_DE_FORMULARIO + (activo ? HALO_DEL_ELEGIDO : 0) + (sobre ? 4 : 0);
+  return { x: x - radio, y: y - radio, w: radio * 2, h: radio * 2 + 1 };
+}
+
 export type TintasDeMarcador = {
   /** Borde y número: el color de la superficie, que se lee sobre cualquier relleno de la paleta. */
   tinta: string;
@@ -34,10 +47,21 @@ export type OpcionesDeMarcador = {
   fuente?: string;
 };
 
+/**
+ * Un radio que el Canvas acepta: `arc` y `roundRect` lanzan `IndexSizeError`
+ * con un radio negativo y cortan el cuadro entero (los marcadores y la tarjeta
+ * que venían después no se pintaban). Pasa en el rebote de llegada, cuando el
+ * marcador mide menos que su borde.
+ */
+export function radioSeguro(r: number): number {
+  return Number.isFinite(r) && r > 0 ? r : 0;
+}
+
 export function trazarForma(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, forma: FormaDeMarcador) {
+  const radio = radioSeguro(r);
   ctx.beginPath();
-  if (forma === "cuadro") ctx.roundRect(x - r, y - r, r * 2, r * 2, Math.max(2, r * 0.32));
-  else ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (forma === "cuadro") ctx.roundRect(x - radio, y - radio, radio * 2, radio * 2, Math.min(radio, Math.max(2, radio * 0.32)));
+  else ctx.arc(x, y, radio, 0, Math.PI * 2);
 }
 
 export function dibujarMarcador(
@@ -72,8 +96,10 @@ export function dibujarMarcador(
   trazarForma(ctx, x, y, radio, forma);
   ctx.fillStyle = relleno;
   ctx.fill();
-  trazarForma(ctx, x, y, radio - borde / 2, forma);
-  ctx.lineWidth = borde;
+  // Con el marcador más chico que su borde (los primeros cuadros del rebote) el borde se angosta con él.
+  const grosor = Math.min(borde, radio);
+  trazarForma(ctx, x, y, radio - grosor / 2, forma);
+  ctx.lineWidth = grosor;
   ctx.strokeStyle = tintas.tinta;
   ctx.stroke();
   if (sobre) {
@@ -106,13 +132,16 @@ export function dibujarGuia(ctx: CanvasRenderingContext2D, desdeX: number, desde
   ctx.restore();
 }
 
-/** Flecha en el borde hacia un punto fuera de la vista. */
+/** De la posición de la flecha a su punta, en píxeles de pantalla (`dibujarFlecha`). */
+export const LARGO_DE_FLECHA = 22;
+
+/** Flecha en el borde hacia un punto fuera de la vista; la punta queda a `LARGO_DE_FLECHA` px de (x, y). */
 export function dibujarFlecha(ctx: CanvasRenderingContext2D, x: number, y: number, angulo: number, color: string) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angulo);
   ctx.beginPath();
-  ctx.moveTo(22, 0);
+  ctx.moveTo(LARGO_DE_FLECHA, 0);
   ctx.lineTo(12, -6);
   ctx.lineTo(12, 6);
   ctx.closePath();
@@ -122,7 +151,7 @@ export function dibujarFlecha(ctx: CanvasRenderingContext2D, x: number, y: numbe
 }
 
 /** Alto de la píldora de un grupo de UMP, en píxeles de pantalla (el marcador de una UMP mide 24). */
-export const ALTO_DE_GRUPO = 22;
+export const ALTO_DE_GRUPO = 20;
 
 export type TintasDeGrupo = TintasDeMarcador & {
   /** Relleno de la píldora: neutro, para que no se lea como el estado de una UMP. */
@@ -135,7 +164,7 @@ export type TintasDeGrupo = TintasDeMarcador & {
 
 /** Ancho de la píldora para un texto que mide `anchoTexto`. */
 export function anchoDeGrupo(anchoTexto: number): number {
-  return Math.ceil(anchoTexto) + 20;
+  return Math.ceil(anchoTexto) + 14;
 }
 
 /**
@@ -160,7 +189,7 @@ export function dibujarMarcadorDeGrupo(
   const h = ALTO_DE_GRUPO;
   const pildora = (dx: number, dy: number) => {
     ctx.beginPath();
-    ctx.roundRect(x - w / 2 + dx, y - h / 2 + dy, w, h, h / 2);
+    ctx.roundRect(x - w / 2 + dx, y - h / 2 + dy, Math.max(0, w), h, h / 2);
   };
   // La de atrás, corrida arriba a la derecha.
   pildora(3, -3);

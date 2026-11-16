@@ -22,6 +22,7 @@ import {
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
+import { PANEL_CASO, useFichaDelCaso } from "./useFichaDelCaso";
 import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
@@ -39,9 +40,10 @@ const COLUMNA_DISTANCIA = "Distancia a la manzana de su UMP";
  * Control › Bandeja (territorial.md §3.6): filtros por motivo y distrito a la
  * izquierda (el motivo viaja en `foco`: `…&pestana=bandeja&foco=gps-lejos`),
  * la tabla de casos al centro y el inspector del caso a la derecha, que sigue
- * al caso de `foco` (`foco=55d44a44`, o `foco=gps-lejos:55d44a44` con el
- * filtro puesto: `leerFocoDeBandeja`), con el
- * esquema de distancia a su manzana y «Anular caso» (P2, `panel=anular`).
+ * al caso de `foco` con el panel de la ficha (`panel=caso&foco=55d44a44`, o
+ * `foco=gps-lejos:55d44a44` con el filtro puesto: `leerFocoDeBandeja`), con el
+ * esquema de distancia a su manzana y "Anular caso" (P2, `panel=anular`). Un
+ * enlace viejo sin panel (`foco=55d44a44`) abre la ficha y se reescribe.
  *
  * «Aprobar observación» no se dibuja: la config guarda las aprobaciones, pero
  * el motor no las aplica (ver el plan, T4).
@@ -74,12 +76,14 @@ function BandejaTabImpl({
   const filas = useMemo(() => filtrarBandeja(modelo.casos, motivo, distrito), [distrito, modelo.casos, motivo]);
   // La ficha sigue al caso de la dirección: abre con `foco=55d44a44` y cambia con él.
   const elegido = casoEnFoco(filas, enFoco.caso);
-  const elegir = (caso: CasoDeBandeja | null) => escribirFoco(focoDeBandeja(motivo, caso ? claveDeCaso(caso) : null));
+  // La ficha es el panel `caso` (`panel=caso&foco=55d44a44`): al salir de la pestaña se cierra con su foco.
+  const ficha = useFichaDelCaso({ foco, hayCaso: elegido != null, otroPanelAbierto: anular.abierto || panelManzana.abierto, escribirFoco });
+  const elegir = (caso: CasoDeBandeja | null) => escribirFoco(focoDeBandeja(motivo, caso ? claveDeCaso(caso) : null), { panel: caso ? PANEL_CASO.id : null });
   // Otro filtro conserva la ficha si su caso sigue en la lista; si no, la cierra también en la dirección.
   const filtrar = (nuevoMotivo: MotivoDeBandeja | null, nuevoDistrito: string | null) => {
     const sigue = elegido && filtrarBandeja([elegido], nuevoMotivo, nuevoDistrito).length ? claveDeCaso(elegido) : null;
     setDistrito(nuevoDistrito);
-    escribirFoco(focoDeBandeja(nuevoMotivo, sigue));
+    escribirFoco(focoDeBandeja(nuevoMotivo, sigue), { panel: sigue ? PANEL_CASO.id : null });
   };
   const pedido = useMemo(
     () => (elegido?.responseId ? { alcance: "caso" as const, responseId: elegido.responseId, rotulo: `Caso ${elegido.responseId.slice(0, 8)}, UMP ${elegido.ump}` } : null),
@@ -229,7 +233,7 @@ function BandejaTabImpl({
       </section>
 
       {elegido && vista === "bandeja" ? (
-        <InspectorDeCaso caso={elegido} version={consultas?.generated_at ?? ""} indice={indice} onCerrar={() => elegir(null)} onAnular={pedido ? anular.abrir : null} />
+        <InspectorDeCaso caso={elegido} version={consultas?.generated_at ?? ""} indice={indice} panel={ficha.props} onCerrar={() => elegir(null)} onAnular={pedido ? anular.abrir : null} />
       ) : null}
 
       {panelManzana.abierto && accionDeManzana && consultaElegida ? (
@@ -392,17 +396,19 @@ function InspectorDeCaso({
   caso,
   version,
   indice,
+  panel,
   onCerrar,
   onAnular,
 }: {
   caso: CasoDeBandeja;
   version: string;
   indice: IndiceDeManzanas;
+  panel: { "data-pulso-panel": string };
   onCerrar: () => void;
   onAnular: (() => void) | null;
 }) {
   return (
-    <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector">
+    <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector" {...panel}>
       <header className="mon-ban-inspector-cabecera">
         <div>
           <h3 id="mon-ban-inspector-titulo">Caso {caso.etiqueta}</h3>

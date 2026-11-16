@@ -423,13 +423,25 @@ export function ubicarMarcadoresDeLaJornada(
   const zona = zonaLibre(w, h, util.libreAbajo);
   // La flecha se apoya más adentro que la zona libre: la punta y el marcador no quedan cortados contra el borde.
   const apoyo = zonaDeFlechas(zona);
-  return separarEnEspiral(marcadores.map((marcador) => {
+  const separados = separarEnEspiral(marcadores.map((marcador) => {
     const [px, py] = util.aPantalla(marcador.x, marcador.y);
     return { marcador, px, py };
-  })).map((p) => {
-    const seVe = p.sx >= zona.x0 && p.sx <= zona.x1 && p.sy >= zona.y0 && p.sy <= zona.y1;
+  }));
+  const seVe = (p: { sx: number; sy: number }) => p.sx >= zona.x0 && p.sx <= zona.x1 && p.sy >= zona.y0 && p.sy <= zona.y1;
+  const porId = new Map(separados.map((p) => [p.marcador.id, p]));
+  return separados.map((p) => {
     const ancla = anclas.get(p.marcador.id);
-    const fuera = seVe ? null : (ancla ? flechaSobreLaLinea(ancla, p.px, p.py, apoyo) : null) ?? flechaEnZonaLibre(p.sx, p.sy, apoyo);
+    // Sin línea al borde, la flecha va donde el tramo con su vecino visible (el anterior y luego el siguiente) sale
+    // de la vista: en la recta desde el centro quedaba a 160 px de su tramo (QA del 16/11, P316 el 23/06).
+    const vecinos = (p.marcador.vecinos ?? []).flatMap((id) => {
+      const vecino = porId.get(id);
+      return vecino && seVe(vecino) ? [vecino] : [];
+    });
+    const fuera = seVe(p)
+      ? null
+      : (ancla ? flechaSobreLaLinea(ancla, p.px, p.py, apoyo) : null)
+        ?? vecinos.reduce<ReturnType<typeof flechaSobreLaLinea>>((hallada, vecino) => hallada ?? flechaSobreLaLinea([vecino.px, vecino.py], p.px, p.py, apoyo), null)
+        ?? flechaEnZonaLibre(p.sx, p.sy, apoyo);
     return { marcador: p.marcador, px: p.px, py: p.py, sx: p.sx, sy: p.sy, fuera, x: fuera ? fuera.x : p.sx, y: fuera ? fuera.y : p.sy };
   });
 }

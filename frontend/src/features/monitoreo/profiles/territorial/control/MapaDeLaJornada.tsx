@@ -27,6 +27,7 @@ import {
   rotuloCortoDeManzana,
   textoDeDistancia,
   tramosSeguidos,
+  vecinosDelCamino,
   zonaDeFlechas,
   zonaLibre,
 } from "./gpsJornadaModel";
@@ -121,7 +122,10 @@ export function MapaDeLaJornada({
   const encima = useCallback((ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo) => {
     const { colores, util } = pincel;
     const visibles = llegados ? formularios.filter((formulario) => llegados.has(formulario.id)) : formularios;
-    const tramos = tramosSeguidos(visibles, marcas).map((tramo) => ({
+    const seguidos = tramosSeguidos(visibles, marcas);
+    // La flecha de un formulario fuera de la vista va sobre el tramo que se dibuja con su vecino, no desde el centro.
+    const vecinos = vecinosDelCamino(seguidos);
+    const tramos = seguidos.map((tramo) => ({
       color: colores.ump.completa,
       puntos: tramo.flatMap((formulario) => {
         const punto = puntos.get(formulario.id);
@@ -167,6 +171,7 @@ export function MapaDeLaJornada({
         rotulo: `${formulario.orden}. ${formulario.hora || "Sin hora"}, ${rotuloCortoDeManzana(formulario)}, a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`,
         elegir: () => onElegir(formulario.id),
         ir: () => onIr(formulario),
+        vecinos: vecinos.get(formulario.id),
       }];
     });
     const ubicados = ubicarMarcadoresDeLaJornada(util, marcadores, anclas);

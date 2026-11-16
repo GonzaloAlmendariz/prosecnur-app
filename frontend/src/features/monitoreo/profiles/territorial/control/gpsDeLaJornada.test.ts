@@ -41,9 +41,7 @@ import {
   textoDeDistancia,
   tramosSeguidos,
   diaPorDefecto,
-  disposicionLejana,
   flechaEnZonaLibre,
-  franjasDelMapaLejano,
   avisosDeUmpReportada,
   focoDeJornada,
   leerFocoDeJornada,
@@ -168,23 +166,8 @@ describe("geometría del mapa", () => {
     expect(fraseDelDistrito(null)).toBe("Cae fuera de los distritos de Lima");
   });
 
-  it("la cápsula va al borde de arriba o de abajo del lado del punto y el plano chico a la esquina opuesta", () => {
-    // Al noreste en un mapa de 300 px: cápsula arriba a la derecha, plano arriba a la izquierda, sin tocarse.
-    const ne = disposicionLejana({ ancho: 300, alto: 260, libreAbajo: 208, anchoCapsula: 150, angulo: -Math.PI / 4 });
-    expect(ne.norte).toBe(true);
-    expect(ne.capsula).toEqual({ x: 215, y: 33 });
-    expect(ne.plano).toEqual({ x: 10, y: 10, w: 96, h: 72 });
-    expect(ne.plano!.x + ne.plano!.w).toBeLessThan(ne.capsula.x - 75);
-    // Al sur: la cápsula baja sobre la escala y el plano queda arriba.
-    const sur = disposicionLejana({ ancho: 300, alto: 260, libreAbajo: 208, anchoCapsula: 150, angulo: Math.PI / 2 });
-    expect(sur.capsula.y).toBe(208 - 6 - 23);
-    expect(sur.plano).not.toBeNull();
-    // Al norte en un mapa donde no caben los dos: se omite el plano.
-    expect(disposicionLejana({ ancho: 280, alto: 260, anchoCapsula: 220, angulo: -Math.PI / 2 }).plano).toBeNull();
-    // Las franjas del encuadre dejan la manzana fuera del plano y de la cápsula.
-    expect(franjasDelMapaLejano(true)).toEqual({ arriba: 96, abajo: 78 });
-    expect(franjasDelMapaLejano(false)).toEqual({ arriba: 96, abajo: 136 });
-    // La franja de abajo cubre la escala, el zoom y la fuente de las vías (escrita a 66 px del borde).
+  it("la franja de abajo del caso cubre la escala, el zoom y la fuente de las vías", () => {
+    // La fuente de las vías se escribe a 66 px del borde; la cápsula se coloca en `capsulaDelCaso.test.ts`.
     expect(FRANJAS_DEL_CASO.abajo).toBeGreaterThanOrEqual(RESERVA_DE_BORDES.abajo);
     expect(FRANJAS_DEL_CASO.abajo).toBeGreaterThan(66 + 6);
   });
@@ -417,6 +400,10 @@ import {
   textoDeDuracion,
 } from "./gpsJornadaModel";
 import { useGpsDeJornada } from "./storeGpsJornada";
+import { rectoDeLaCapsula } from "./capsulaDelCaso";
+import { ubicarMarcadoresDeLaJornada } from "./dibujoJornada";
+import { vecinosDelCamino } from "./gpsJornadaModel";
+import type { UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 
 describe("la manzana más cercana se nombra por su UMP (N9)", () => {
   const corte = {
@@ -462,14 +449,11 @@ describe("la cápsula del punto al sur no tapa la fuente de las vías (N2)", () 
     const alto = 260;
     const libre = libreSobreLaAtribucion(alto, alto - 52);
     expect(libre).toBe(alto - ARRIBA_DE_LA_ATRIBUCION);
-    const sur = disposicionLejana({ ancho: 676, alto, libreAbajo: libre, anchoCapsula: 480, angulo: Math.PI / 2 });
-    const pieDeLaCapsula = sur.capsula.y + 23;
+    const recto = rectoDeLaCapsula(676, libre, 480);
     // "Vías: INEI 2017" se escribe centrado a 66 px del borde: su texto empieza hacia los 71 px.
-    expect(pieDeLaCapsula).toBeLessThan(alto - 71);
+    expect(recto.y1 + 23).toBeLessThan(alto - 71);
     // Con la escala y el zoom más arriba que la fuente, manda la escala.
     expect(libreSobreLaAtribucion(alto, 150)).toBe(150);
-    // El encuadre deja la manzana sobre la cápsula.
-    expect(alto - franjasDelMapaLejano(false).abajo).toBeLessThanOrEqual(sur.capsula.y - 23);
   });
 });
 
@@ -489,5 +473,63 @@ describe("foco inexistente en GPS de la jornada (N6)", () => {
     const aplicadores = [{ codigo: "P884", jornadas: [{ fechaIso: "2026-06-23" }] }];
     expect(avisoDelFocoDeJornada(aplicadores, leerFocoDeJornada("P999:2026-06-23"))).toBe("El encuestador P999 no tiene formularios en este corte");
     expect(focoDeJornada("P884", "2026-06-23")).toBe("P884:2026-06-23");
+  });
+
+  it("el foco sin día se lee igual: P999 avisa y P884 abre su día por defecto (Q3)", () => {
+    const aplicadores = [{ codigo: "P884", jornadas: [{ fechaIso: "2026-06-23" }] }];
+    expect(leerFocoDeJornada("P999")).toEqual({ aplicador: "P999", dia: null });
+    expect(avisoDelFocoDeJornada(aplicadores, leerFocoDeJornada("P999"))).toBe("El encuestador P999 no tiene formularios en este corte");
+    // Un encuestador del corte, sin día: sin aviso.
+    expect(leerFocoDeJornada("P884")).toEqual({ aplicador: "P884", dia: null });
+    expect(avisoDelFocoDeJornada(aplicadores, leerFocoDeJornada("P884"))).toBeNull();
+    // Un código sin la forma de letras y cifras vale si el corte lo conoce.
+    expect(leerFocoDeJornada("ENC-07", new Set(["ENC-07"]))).toEqual({ aplicador: "ENC-07", dia: null });
+    // Lo que llega de otra pestaña no se lee como encuestador: el motivo de la Bandeja, una UMP, un reemplazo.
+    expect(leerFocoDeJornada("gps-lejos")).toBeNull();
+    expect(leerFocoDeJornada("77")).toBeNull();
+    expect(leerFocoDeJornada("R66.1")).toBeNull();
+    expect(leerFocoDeJornada("decidir:66")).toBeNull();
+  });
+});
+
+describe("la flecha de un formulario fuera de la vista va sobre su tramo (Q2)", () => {
+  const util = (w: number, h: number) => ({
+    tamano: { w, h },
+    libreAbajo: h - 52,
+    aPantalla: (x: number, y: number) => [x, y] as [number, number],
+  }) as unknown as UtilLienzo;
+  const marcador = (id: string, numero: number, x: number, y: number, vecinos?: string[]) => ({
+    id, numero, x, y, color: "#000", forma: "circulo" as const, rotulo: id, elegir: () => {}, ir: () => {}, vecinos,
+  });
+
+  it("los vecinos son el anterior y el siguiente del mismo tramo", () => {
+    const vecinos = vecinosDelCamino([[{ id: "a" }, { id: "b" }, { id: "c" }], [{ id: "d" }, { id: "e" }]]);
+    expect(vecinos.get("a")).toEqual(["b"]);
+    expect(vecinos.get("b")).toEqual(["a", "c"]);
+    expect(vecinos.get("e")).toEqual(["d"]);
+    expect(vecinos.has("z")).toBe(false);
+  });
+
+  it("el formulario 1 fuera de cuadro: la flecha sale donde el tramo 1→2 cruza el borde, no en la recta desde el centro", () => {
+    // Mapa de 1000x600; el 2 se ve abajo a la izquierda y el 1 queda fuera, arriba a la izquierda.
+    const sin = ubicarMarcadoresDeLaJornada(util(1000, 600), [marcador("1", 1, 100, -300), marcador("2", 2, 140, 400)]);
+    const con = ubicarMarcadoresDeLaJornada(util(1000, 600), [marcador("1", 1, 100, -300, ["2"]), marcador("2", 2, 140, 400, ["1"])]);
+    const flecha = con[0].fuera!;
+    // Sobre la recta 1→2: x = 100 + 40 t, con t la fracción del tramo hasta el borde de arriba de la zona de flechas.
+    const t = (flecha.y - -300) / 700;
+    expect(Math.abs(flecha.x - (100 + 40 * t))).toBeLessThan(0.5);
+    expect(flecha.angulo).toBeCloseTo(Math.atan2(-700, -40), 5);
+    // Sin vecinos (lo de antes) la flecha quedaba lejos de su tramo.
+    expect(Math.abs(sin[0].fuera!.x - flecha.x)).toBeGreaterThan(100);
+  });
+
+  it("un vecino que tampoco se ve no sirve: se prueba el siguiente y, sin ninguno, la recta desde el centro", () => {
+    const ubicados = ubicarMarcadoresDeLaJornada(util(1000, 600), [
+      marcador("1", 1, 100, -300, ["0", "2"]),
+      marcador("0", 0, 900, -500, ["1"]),
+      marcador("2", 2, 140, 400, ["1"]),
+    ]);
+    const t = (ubicados[0].fuera!.y - -300) / 700;
+    expect(Math.abs(ubicados[0].fuera!.x - (100 + 40 * t))).toBeLessThan(0.5);
   });
 });

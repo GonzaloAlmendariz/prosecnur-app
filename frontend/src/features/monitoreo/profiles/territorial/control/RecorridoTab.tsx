@@ -70,7 +70,8 @@ function RecorridoTabImpl({
   const [foco, escribirFoco] = useFocoMonitoreo();
   // El código del encuestador y el día viajan en `foco` (`foco=P316:2026-06-23`); sin él, lo último elegido en la
   // sesión. Si el foco pide algo que el corte no tiene, la vista lo dice y abre lo de siempre.
-  const enFoco = leerFocoDeJornada(foco);
+  const codigos = useMemo(() => new Set(modelo.aplicadores.map((item) => item.codigo)), [modelo.aplicadores]);
+  const enFoco = leerFocoDeJornada(foco, codigos);
   const avisoPedido = avisoDelFocoDeJornada(modelo.aplicadores, enFoco);
   const avisoGuardado = useGpsDeJornada((estado) => estado.avisoDelFoco);
   const setAvisoDelFoco = useGpsDeJornada((estado) => estado.setAvisoDelFoco);

@@ -10,6 +10,7 @@ import { rotuloDeMotivo as rotuloDeMotivoDeObservacion } from "../avance/resumen
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
 import { metrosALaManzanaPropia } from "../../../../../api/monitoreoDistanciaPropia";
 import { envioEnLima } from "./horaDeEnvio";
+import { textoDeMinutos } from "../lienzo/carrilesDeHorario";
 
 /**
  * Control › Bandeja (territorial.md §3.6): los casos en observación
@@ -185,19 +186,15 @@ export function motivoDe(caso: TerritorialInternalReviewCase): MotivoDeBandeja |
 }
 
 /**
- * "12:05 min" de segundos, o "—". Desde una hora, horas y minutos, "45:59 h":
- * un formulario abierto de un día para otro salía "2759:15", que no se lee como
- * 46 horas. Las dos llevan su unidad para que "7:08" y "1:15" no se confundan
- * en la misma columna; espacio no separable antes de la unidad.
+ * "12:05 min" de segundos, o "—". Por debajo de una hora van los segundos: en los casos de duración corta importan.
+ * Desde una hora, horas y minutos como en GPS de la jornada (`textoDeDuracion`): "1 h 15 min", "45 h 59 min" (un
+ * formulario abierto de un día para otro salía "2759:15"). Espacios no separables, para que no se parta en la columna.
  */
 export function minutosYSegundos(segundos: unknown): string {
   const valor = Number(segundos);
   if (segundos == null || !Number.isFinite(valor) || valor <= 0) return "—";
   const total = Math.round(valor);
-  if (total >= 3600) {
-    const minutos = Math.floor(total / 60);
-    return `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, "0")}\u00a0h`;
-  }
+  if (total >= 3600) return textoDeMinutos(Math.round(total / 60)).replace(/ /g, "\u00a0");
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}\u00a0min`;
 }
 

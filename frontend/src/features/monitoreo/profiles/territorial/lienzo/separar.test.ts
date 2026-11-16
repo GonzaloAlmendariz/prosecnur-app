@@ -124,3 +124,19 @@ describe("rótulos que no se pisan", () => {
     }
   });
 });
+
+describe("espiral que no pisa las píldoras de los grupos", () => {
+  it("un marcador suelto encima de una píldora se abre fuera de ella", () => {
+    const pildora = { x: 80, y: 89, w: 53, h: 25 };
+    const [puesto] = separarEnEspiral([{ px: 100, py: 100 }], 28, [pildora]);
+    const caja = { x: puesto.sx - 14, y: puesto.sy - 14, w: 28, h: 28 };
+    expect(seTocanEnPantalla(caja, pildora)).toBe(false);
+  });
+
+  it("sin píldoras se comporta como antes", () => {
+    expect(separarEnEspiral([{ px: 0, py: 0 }, { px: 100, py: 0 }], 28)).toEqual([
+      { px: 0, py: 0, sx: 0, sy: 0 },
+      { px: 100, py: 0, sx: 100, sy: 0 },
+    ]);
+  });
+});

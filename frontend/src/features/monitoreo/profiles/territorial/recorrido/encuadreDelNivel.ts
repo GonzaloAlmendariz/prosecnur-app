@@ -10,6 +10,23 @@ import type { NivelDelRecorrido } from "./modeloRecorrido";
  * nivel nuevo, aunque esa caja y su clave ya se hubieran usado antes.
  */
 
+/**
+ * Lo que tapan arriba y abajo los flotantes del lienzo del recorrido: la miga
+ * (una fila, 12 px del borde y 36 de alto, con aire) y la leyenda con la
+ * escala y el zoom. Las franjas de la vista de distrito de Hojas de ruta
+ * (`franjasDistrito`) suben a 96 px arriba en ventanas de hasta 1100 px,
+ * porque allí los controles bajan a una segunda fila; aquí la miga no baja, y
+ * con esas franjas Los Olivos ocupaba la mitad del alto del lienzo a 1024 px.
+ */
+export const FRANJAS_DEL_RECORRIDO = { arriba: 52, abajo: 70 } as const;
+
+/**
+ * Margen relativo por lado de cada nivel. El distrito encuadra la caja de sus
+ * manzanas en uso: con poco margen llena el lienzo y los marcadores de las
+ * UMP quedan más separados.
+ */
+export const PAD_DEL_NIVEL = { campo: 0.08, distrito: 0.04, ump: 0.08, acercado: 0.12 } as const;
+
 export function claveDelNivel(nivel: NivelDelRecorrido): string {
   if (nivel.tipo === "distrito") return `distrito:${nivel.ubigeo}`;
   if (nivel.tipo === "ump") return `ump:${nivel.ump}`;

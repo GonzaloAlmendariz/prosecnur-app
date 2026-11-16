@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { casosEnBandeja } from "../navegacion/barraTerritorial";
+import { textoDeDuracion } from "./gpsJornadaModel";
 import { casoEnFoco, casosEnObservacion, claveDeCaso, construirBandeja, filtrarBandeja, focoDeBandeja, leerFocoDeBandeja, minutosYSegundos, textoDeDistanciaDelCaso } from "./bandejaModel";
 
 const caso = (extra: Record<string, unknown>) => ({
@@ -98,13 +99,16 @@ describe("Control › Bandeja", () => {
     expect(construirBandeja({ internal_queries: { review_cases: [] } } as unknown as MonitoreoTerritorialDashboard).disponible).toBe(true);
   });
 
-  it("duración en min:s", () => {
+  it("duración en min:s por debajo de una hora; desde una hora, como GPS de la jornada (Q7)", () => {
     expect(minutosYSegundos(895)).toBe("14:55\u00a0min");
+    expect(minutosYSegundos(428)).toBe("7:08\u00a0min");
     expect(minutosYSegundos(null)).toBe("—");
-    // Formulario abierto de un día para otro (acnur_acg, 28/10): no «2759:15».
-    expect(minutosYSegundos(165555)).toBe("45:59\u00a0h");
     expect(minutosYSegundos(3599)).toBe("59:59\u00a0min");
-    expect(minutosYSegundos(3600)).toBe("1:00\u00a0h");
+    // Formulario abierto de un día para otro (acnur_acg, 28/10): no "2759:15" ni "45:59 h".
+    expect(minutosYSegundos(165555)).toBe("45\u00a0h\u00a059\u00a0min");
+    expect(minutosYSegundos(4500)).toBe("1\u00a0h\u00a015\u00a0min");
+    // El mismo texto que el panel de GPS de la jornada, salvo los espacios no separables.
+    expect(minutosYSegundos(62 * 60).replace(/\u00a0/g, " ")).toBe(textoDeDuracion(62 * 60));
   });
 });
 

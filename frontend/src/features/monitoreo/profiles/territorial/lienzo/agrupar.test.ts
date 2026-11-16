@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparQueSeTocan, centroDeGrupo, debeAgrupar, resumenDeGrupo } from "./agrupar";
+import { agruparQueSeTocan, agruparUmpQueSePisan, centroDeGrupo, debeAgrupar, DIAMETRO_DE_GRUPO_DE_UMP, resumenDeGrupo } from "./agrupar";
 
 describe("marcadores agrupados", () => {
   it("los que se tocan van juntos, también encadenados", () => {
@@ -51,5 +51,43 @@ describe("resumen del grupo", () => {
 
   it("concuerda con el número", () => {
     expect(resumenDeGrupo([{ aviso: true }, { aviso: false }], palabra).rotulo).toBe("2 UMP, 1 pendiente");
+  });
+});
+
+describe("agrupar sólo lo que se pisa (Los Olivos a 1024 px)", () => {
+  // 25 UMP en una malla de ~26 px entre vecinos, como el distrito encuadrado a 1024 px, con tres pares encimados.
+  const malla = Array.from({ length: 22 }, (_, i) => ({ id: `u${i}`, px: 40 + (i % 5) * 26 + (i % 2) * 3, py: 40 + Math.floor(i / 5) * 27 }));
+  const encimados = [
+    { id: "e1", px: 47, py: 44 },
+    { id: "e2", px: 100, py: 98 },
+    { id: "e3", px: 150, py: 150 },
+  ];
+  const puntos = [...malla, ...encimados];
+
+  it("encadenados sin tope, 24 de las 25 UMP terminaban en una sola píldora", () => {
+    expect(Math.max(...agruparQueSeTocan(puntos, 28).map((grupo) => grupo.length))).toBe(24);
+  });
+
+  it("con la regla de UMP la mayoría queda suelta y los grupos son chicos", () => {
+    const grupos = agruparUmpQueSePisan(puntos);
+    const sueltas = grupos.filter((grupo) => grupo.length === 1).length;
+    expect(sueltas).toBeGreaterThanOrEqual(19);
+    expect(Math.max(...grupos.map((grupo) => grupo.length))).toBeLessThanOrEqual(3);
+    // Ningún grupo junta miembros a más de su diámetro tope.
+    for (const grupo of grupos) {
+      for (const a of grupo) for (const b of grupo) expect(Math.hypot(a.px - b.px, a.py - b.py)).toBeLessThanOrEqual(DIAMETRO_DE_GRUPO_DE_UMP);
+    }
+  });
+
+  it("los que se pisan del todo siguen juntos", () => {
+    const grupos = agruparUmpQueSePisan([{ id: "a", px: 0, py: 0 }, { id: "b", px: 6, py: 4 }, { id: "c", px: 300, py: 0 }]);
+    expect(grupos.map((grupo) => grupo.map((punto) => punto.id))).toEqual([["a", "b"], ["c"]]);
+  });
+
+  it("una fila que se roza de a 15 px no se vuelve un solo grupo", () => {
+    const fila = Array.from({ length: 10 }, (_, i) => ({ id: String(i), px: i * 15, py: 0 }));
+    const grupos = agruparUmpQueSePisan(fila);
+    expect(grupos.length).toBeGreaterThanOrEqual(4);
+    expect(grupos.flat().map((punto) => punto.id)).toEqual(fila.map((punto) => punto.id));
   });
 });

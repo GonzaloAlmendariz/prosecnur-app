@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MONITOREO_PESTANAS, MONITOREO_PESTANAS_INTERNAS_TERRITORIAL } from "../../../../../lib/navegacion/catalogos/monitoreo";
 import {
   ATERRIZAJE_TERRITORIAL,
+  PANELES_DEL_PERFIL,
   aliasDeLectura,
   direccionDeVista,
   direccionInicial,
@@ -104,6 +105,9 @@ describe("dirección pública del modo territorial", () => {
     }
     expect(esPestanaPropia({ seccion: "control", pestana: "senales", panel: "duracion" })).toBe(false);
     expect(panelesSuperpuestos("control", "equipo")).toEqual(["codigo", "anular"]);
+    // La ficha del caso de la Bandeja es un panel: al salir de la pestaña se cierra con su `foco` (N7c).
+    expect(panelesSuperpuestos("control", "bandeja")).toEqual(["caso", "anular", "manzana"]);
+    expect(PANELES_DEL_PERFIL).toContain("caso");
     // Control › Correcciones: las tres propias; Conciliación pide el corte de
     // Validación y su sub-vista espacial sigue heredada.
     for (const pestana of ["subsanaciones", "anulaciones", "conciliacion"]) {

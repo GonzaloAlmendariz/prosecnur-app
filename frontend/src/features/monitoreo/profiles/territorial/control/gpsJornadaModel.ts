@@ -127,16 +127,29 @@ export function focoDeJornada(codigo: string, fechaIso: string): string {
   return `${codigo}:${fechaIso}`;
 }
 
+/** Un código de encuestador suelto (`P999`): letras y luego cifras. Una UMP (`77`, `R66.1`) o un motivo no lo son. */
+const CODIGO_SUELTO = /^[A-Za-z]+\d+$/;
+
 /**
  * Lee `foco` de GPS de la jornada; `null` si es otro foco (el motivo de la Bandeja, una UMP de Recorrido por GPS).
- * Acepta el código (`P316:2026-06-23`) y, por compatibilidad con enlaces guardados, la forma vieja con el nombre
- * (`P316, Puchuri Chamorro Sara Daniela:2026-06-23`), de la que solo se queda con el código.
+ * Acepta el código con el día (`P316:2026-06-23`), el código solo (`P316`, `dia: null`: abre el día por defecto) y,
+ * por compatibilidad con enlaces guardados, la forma vieja con el nombre (`P316, Puchuri Chamorro Sara
+ * Daniela:2026-06-23`), de la que solo se queda con el código. El código solo se reconoce por su forma o porque está
+ * entre los `conocidos` del corte; si no, un foco que llegó de otra pestaña se leería como un encuestador.
  */
-export function leerFocoDeJornada(foco: string | null | undefined): { aplicador: string; dia: string } | null {
-  const partes = FOCO_DE_JORNADA.exec(String(foco ?? "").trim());
-  if (!partes) return null;
-  const aplicador = codigoDelPedido(partes[1]);
-  return aplicador ? { aplicador, dia: partes[2] } : null;
+export function leerFocoDeJornada(
+  foco: string | null | undefined,
+  conocidos: ReadonlySet<string> = new Set(),
+): { aplicador: string; dia: string | null } | null {
+  const valor = String(foco ?? "").trim();
+  const partes = FOCO_DE_JORNADA.exec(valor);
+  if (partes) {
+    const aplicador = codigoDelPedido(partes[1]);
+    return aplicador ? { aplicador, dia: partes[2] } : null;
+  }
+  if (!valor || valor.includes(":")) return null;
+  const aplicador = codigoDelPedido(valor);
+  return aplicador && (CODIGO_SUELTO.test(aplicador) || conocidos.has(aplicador)) ? { aplicador, dia: null } : null;
 }
 
 /** "P316, Puchuri Chamorro Sara Daniela" o "P316 · Puchuri…" → "P316"; un código solo queda igual. */
@@ -157,12 +170,12 @@ export function aplicadorPedido<T extends { codigo: string }>(aplicadores: reado
  */
 export function avisoDelFocoDeJornada(
   aplicadores: ReadonlyArray<{ codigo: string; jornadas: ReadonlyArray<Pick<JornadaDelAplicador, "fechaIso">> }>,
-  foco: { aplicador: string; dia: string } | null,
+  foco: { aplicador: string; dia: string | null } | null,
 ): string | null {
   if (!foco) return null;
   const aplicador = aplicadorPedido(aplicadores, foco.aplicador);
   if (!aplicador) return `El encuestador ${foco.aplicador} no tiene formularios en este corte`;
-  if (!aplicador.jornadas.some((jornada) => jornada.fechaIso === foco.dia)) {
+  if (foco.dia && !aplicador.jornadas.some((jornada) => jornada.fechaIso === foco.dia)) {
     return `${aplicador.codigo} no tiene formularios el ${diaYMes(foco.dia) || foco.dia}`;
   }
   return null;
@@ -227,6 +240,22 @@ export function tramosSeguidos<T extends Pick<FormularioDelRecorrido, "id" | "id
   }
   if (actual.length > 1) tramos.push(actual);
   return tramos;
+}
+
+/**
+ * Los vecinos de cada formulario en el camino que se dibuja (`tramosSeguidos`): el anterior y el siguiente de su
+ * mismo tramo, en ese orden. La flecha de un formulario fuera de la vista va donde su tramo con un vecino visible
+ * cruza el borde (`lienzo/flechas.ts`); un formulario suelto, sin tramo, no tiene vecinos.
+ */
+export function vecinosDelCamino(tramos: ReadonlyArray<ReadonlyArray<{ id: string }>>): Map<string, string[]> {
+  const vecinos = new Map<string, string[]>();
+  for (const tramo of tramos) {
+    tramo.forEach((formulario, i) => {
+      const lista = [tramo[i - 1]?.id, tramo[i + 1]?.id].filter((id): id is string => id != null);
+      vecinos.set(formulario.id, lista);
+    });
+  }
+  return vecinos;
 }
 
 // ---------- Avisos ----------
@@ -532,7 +561,6 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /** El plano de ubicación: un recuadro chico en una esquina de arriba, para que el mapa siga siendo de la manzana. */
 export const PLANO_DE_UBICACION = { w: 96, h: 72 };
 export const ALTO_DE_LA_CAPSULA = 46;
-const MARGEN_DEL_MAPA = 10;
 
 /**
  * Las franjas del mapa del caso en la Bandeja: abajo, la misma reserva que el lienzo grande (`RESERVA_DE_BORDES`: la
@@ -577,52 +605,4 @@ export function mapaDelCasoLejano(metros: number, cajaCerca: Caja | null, tamano
   if (metros > LEJOS_DE_SU_MANZANA_M) return true;
   if (!cajaCerca || !tamano || tamano.w <= 0 || tamano.h <= 0) return false;
   return encuadre(conLadoMinimo(cajaCerca), tamano, AIRE_DEL_CASO, 0, FRANJAS_DEL_CASO).s < ESCALA_JIRONES;
-}
-
-/**
- * Las franjas de arriba y abajo que el encuadre deja libres en el mapa de un punto lejano: arriba el plano (y la
- * cápsula si el punto queda al norte), abajo la escala y el zoom (y la cápsula si queda al sur). La manzana y su
- * rótulo se encuadran entre ellas, así que nunca quedan debajo de la cápsula ni del plano.
- */
-export function franjasDelMapaLejano(norte: boolean): { arriba: number; abajo: number } {
-  const abajo = FRANJAS_DEL_CASO.abajo;
-  return { arriba: MARGEN_DEL_MAPA + PLANO_DE_UBICACION.h + 14, abajo: norte ? abajo : abajo + ALTO_DE_LA_CAPSULA + 12 };
-}
-
-/**
- * Dónde van la cápsula y el plano de un punto lejano, en píxeles de pantalla. La cápsula va pegada al borde de
- * arriba o de abajo según el punto quede al norte o al sur, corrida hacia el lado del punto; el plano, en la esquina
- * de arriba opuesta a la cápsula. Si no caben los dos, el plano se omite y el distrito queda en el texto.
- */
-export function disposicionLejana({
-  ancho,
-  alto,
-  libreAbajo,
-  anchoCapsula,
-  angulo,
-}: {
-  ancho: number;
-  alto: number;
-  /** Hasta qué y no tapa nada el pie del mapa (escala y zoom). */
-  libreAbajo?: number;
-  anchoCapsula: number;
-  angulo: number;
-}): { capsula: { x: number; y: number }; plano: Rect | null; norte: boolean } {
-  const norte = Math.sin(angulo) < 0;
-  const cos = Math.cos(angulo);
-  const m = MARGEN_DEL_MAPA;
-  const xMin = m + anchoCapsula / 2;
-  const xMax = Math.max(xMin, ancho - m - anchoCapsula / 2);
-  const y = norte ? m + ALTO_DE_LA_CAPSULA / 2 : (libreAbajo ?? alto - 52) - 6 - ALTO_DE_LA_CAPSULA / 2;
-  let x = cos > 0.25 ? xMax : cos < -0.25 ? xMin : Math.min(xMax, Math.max(xMin, ancho / 2));
-  const plano = (izquierda: boolean): Rect => ({ x: izquierda ? m : ancho - m - PLANO_DE_UBICACION.w, y: m, ...PLANO_DE_UBICACION });
-  const cabe = (r: Rect, cx: number) => !norte || r.x + r.w + 8 <= cx - anchoCapsula / 2 || cx + anchoCapsula / 2 + 8 <= r.x;
-  if (ancho < PLANO_DE_UBICACION.w + 2 * m + 60) return { capsula: { x, y }, plano: null, norte };
-  let candidato = plano(x > ancho / 2);
-  if (!cabe(candidato, x) && norte) {
-    // Al norte y al centro: la cápsula se corre a la derecha y el plano va a la izquierda, si caben.
-    x = xMax;
-    candidato = plano(true);
-  }
-  return { capsula: { x, y }, plano: cabe(candidato, x) ? candidato : null, norte };
 }

@@ -203,10 +203,11 @@ const PANELES_SUPERPUESTOS: Record<string, readonly string[]> = {
   // en uso. `ump` es el panel de los enlaces viejos de Avance › UMP: se lee
   // (la vista conserva el foco) y se quita de la dirección.
   "avance/recorrido": ["tabla", "manzana", "ump"],
-  // Bandeja: diálogo de anular un caso. Equipo: inspector del código y anular
-  // su producción (el `foco` dice cuál).
+  // Bandeja: la ficha del caso (`panel=caso&foco=55d44a44`) y el diálogo de
+  // anularlo. Equipo: inspector del código y anular su producción (el `foco`
+  // dice cuál). Al salir de la pestaña, el panel se cierra con su `foco`.
   // ADR 0149: declarar la manzana en uso o decidir los casos de la otra manzana (`foco=<acción>:<ump_id>`).
-  "control/bandeja": ["anular", "manzana"],
+  "control/bandeja": ["caso", "anular", "manzana"],
   "control/equipo": ["codigo", "anular"],
   // Estándar de Salidas (4 nov 2026): el motor completo («PDF y cliente») sobre la portada.
   "avance/salidas": ["herramientas"],

@@ -11,8 +11,15 @@ import type { PuntoEnPantalla, ReservaDeBordes } from "./separar";
  *   ese tramo cruza el borde de la zona libre (antes iba en la recta desde el
  *   centro y quedaba a 85 px de su línea). Sin tramo, en la recta desde el centro.
  * - Una flecha no se dibuja encima de un marcador visible ni de otra flecha:
- *   se desliza a lo largo de su borde hasta quedar libre.
+ *   se desliza a lo largo de su borde hasta quedar libre. La del elegido lleva
+ *   halo y pide más distancia (`minimos`).
+ * - La punta no toca la miga ni la leyenda: si asoma a menos de
+ *   `AIRE_DE_PUNTA` px de la franja, la flecha retrocede sobre su propia recta
+ *   (`retirarPunta`), así sigue sobre el tramo.
  */
+
+/** Separación mínima, en píxeles, entre la punta de una flecha y la miga, la leyenda o el borde. */
+export const AIRE_DE_PUNTA = 6;
 
 /** Rectángulo libre de flotantes, en píxeles de pantalla. */
 export type CajaLibre = { x0: number; y0: number; x1: number; y1: number };
@@ -68,10 +75,21 @@ export function flechaDelFormulario(caja: CajaLibre, punto: PuntoEnPantalla, vec
  * desliza por su borde, de a medio `minimo` y alternando el sentido (lo más
  * cerca primero), sin salir de la caja. Si no hay sitio, queda donde estaba.
  */
-export function apartarFlechas(flechas: readonly Flecha[], ocupados: ReadonlyArray<{ x: number; y: number }>, minimo: number, caja: CajaLibre): Flecha[] {
+export function apartarFlechas(
+  flechas: readonly Flecha[],
+  ocupados: ReadonlyArray<{ x: number; y: number }>,
+  minimo: number,
+  caja: CajaLibre,
+  /** Distancia propia de cada flecha (la del elegido, con su halo); la mayor de las dos manda. */
+  minimos: ReadonlyArray<number | undefined> = [],
+): Flecha[] {
   const puestas: Flecha[] = [];
-  const libre = (x: number, y: number) => [...ocupados, ...puestas].every((otro) => Math.hypot(otro.x - x, otro.y - y) >= minimo);
-  for (const flecha of flechas) {
+  const minimosPuestos: number[] = [];
+  for (const [indice, flecha] of flechas.entries()) {
+    const propio = Math.max(minimo, minimos[indice] ?? 0);
+    const libre = (x: number, y: number) => ocupados.every((otro) => Math.hypot(otro.x - x, otro.y - y) >= propio)
+      && puestas.every((otra, k) => Math.hypot(otra.x - x, otra.y - y) >= Math.max(propio, minimosPuestos[k]));
+    minimosPuestos.push(propio);
     if (libre(flecha.x, flecha.y)) {
       puestas.push(flecha);
       continue;
@@ -98,4 +116,28 @@ export function apartarFlechas(flechas: readonly Flecha[], ocupados: ReadonlyArr
 /** Lleva un punto al interior de la caja (un marcador abierto en espiral que se saldría de la zona libre). */
 export function dentroDeLaCaja(caja: CajaLibre, x: number, y: number): { x: number; y: number } {
   return { x: Math.min(caja.x1, Math.max(caja.x0, x)), y: Math.min(caja.y1, Math.max(caja.y0, y)) };
+}
+
+/** La punta de una flecha puesta en (x, y): a `largo` px en la dirección de su ángulo. */
+export function puntaDeFlecha(flecha: Flecha, largo: number): { x: number; y: number } {
+  return { x: flecha.x + Math.cos(flecha.angulo) * largo, y: flecha.y + Math.sin(flecha.angulo) * largo };
+}
+
+/**
+ * La flecha cuya punta (a `largo` px) sale de `zona` retrocede sobre su recta
+ * lo justo para que la punta quede dentro: la flecha sigue apuntando al mismo
+ * formulario y sobre el mismo tramo. `zona` es la reserva achicada en
+ * `AIRE_DE_PUNTA`; sin salirse, la flecha queda igual.
+ */
+export function retirarPunta(flecha: Flecha, zona: CajaLibre, largo: number): Flecha {
+  const ux = Math.cos(flecha.angulo);
+  const uy = Math.sin(flecha.angulo);
+  const punta = puntaDeFlecha(flecha, largo);
+  let atras = 0;
+  if (punta.x > zona.x1 && ux > 0) atras = Math.max(atras, (punta.x - zona.x1) / ux);
+  if (punta.x < zona.x0 && ux < 0) atras = Math.max(atras, (punta.x - zona.x0) / ux);
+  if (punta.y > zona.y1 && uy > 0) atras = Math.max(atras, (punta.y - zona.y1) / uy);
+  if (punta.y < zona.y0 && uy < 0) atras = Math.max(atras, (punta.y - zona.y0) / uy);
+  if (atras <= 0) return flecha;
+  return { ...flecha, x: flecha.x - ux * atras, y: flecha.y - uy * atras };
 }

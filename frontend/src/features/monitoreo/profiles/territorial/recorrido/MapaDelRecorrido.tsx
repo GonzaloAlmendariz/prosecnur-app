@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import type { EncuadreLienzo, UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
-import { dibujarFondoDistrito, franjasDistrito } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
+import { dibujarFondoDistrito } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
 import type { CasoDeUmpConGps } from "../../../../../api/monitoreoCasosUmp";
 import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { fmt, rotuloDeAplicador } from "../rotulos";
@@ -42,7 +42,7 @@ import {
   type NivelDelRecorrido,
 } from "./modeloRecorrido";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
-import { encuadreDelNivel, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
+import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
 import { useRecorrido, type CapaDeUmp } from "./store";
 
 const ESTADOS: readonly EstadoDeUmp[] = ["completa", "subsanada", "pendiente"];
@@ -159,14 +159,14 @@ export function MapaDelRecorrido({
   const [acercado, setAcercado] = useState<{ caja: Caja; clave: string; visita: number } | null>(null);
   const acercar = useCallback((caja: Caja, clave: string) => setAcercado({ caja, clave, visita: visita.visita }), [visita.visita]);
   const encuadre = useMemo((): EncuadreLienzo | null => {
-    const franjas = franjasDistrito();
-    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: 0.08, franjas });
+    const franjas = { ...FRANJAS_DEL_RECORRIDO };
+    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas });
     if (nivel.tipo === "distrito") {
       if (acercado && acercado.visita === visita.visita) {
-        return encuadreDelNivel({ visita, caja: acercado.caja, pad: 0.12, franjas, detalle: acercado.clave });
+        return encuadreDelNivel({ visita, caja: acercado.caja, pad: PAD_DEL_NIVEL.acercado, franjas, detalle: acercado.clave });
       }
       const caja = cajaQueAbarca(enUso.map((manzana) => manzana.caja)) ?? piezas?.caja ?? contornoActual?.caja ?? null;
-      return encuadreDelNivel({ visita, caja, pad: 0.08, franjas, detalle: String(enUso.length) });
+      return encuadreDelNivel({ visita, caja, pad: PAD_DEL_NIVEL.distrito, franjas, detalle: String(enUso.length) });
     }
     if (!ump) return null;
     if (ump.irA) return { caja: ump.irA.caja, clave: ump.irA.clave, pad: 0.2, franjas };
@@ -182,7 +182,7 @@ export function MapaDelRecorrido({
     return encuadreDelNivel({
       visita,
       caja: cajaQueAbarca(enVista.map((manzana) => manzana.caja), cercanos),
-      pad: 0.08,
+      pad: PAD_DEL_NIVEL.ump,
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
