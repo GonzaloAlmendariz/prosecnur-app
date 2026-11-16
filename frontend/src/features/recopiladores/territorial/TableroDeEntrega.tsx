@@ -20,7 +20,31 @@ import "./tableroEntrega.css";
 
 const miles = (n: number) => n.toLocaleString("es-PE");
 
-function Distrito({ d, elegido, hrefDeUmp }: { d: DistritoDelTablero; elegido: string | null; hrefDeUmp?: (id: string) => string }) {
+/** Cómo se nombra lo que se reparte: UMP por distrito (envío aleatorio) o fichas por sede o zona (cuotas). */
+export type VocabularioDelTablero = {
+  /** "UMP" o "fichas": lo que se asigna, en plural. */
+  piezas: string;
+  /** "UMP titulares" o "Fichas": el rótulo de la primera cifra. */
+  rotuloTotal: string;
+  /** "distrito"/"distritos" o "sede o zona"/"sedes o zonas". */
+  grupo: [string, string];
+  /** Prefijo que se quita del rótulo para el chip ("UMP 12" → "12"). */
+  prefijo: RegExp;
+  /** Dónde abre el detalle de una pieza. */
+  destino: string;
+};
+
+const conMayuscula = (t: string) => `${t.charAt(0).toLocaleUpperCase("es-PE")}${t.slice(1)}`;
+
+export const VOCABULARIO_UMP: VocabularioDelTablero = {
+  piezas: "UMP", rotuloTotal: "UMP titulares", grupo: ["distrito", "distritos"], prefijo: /^UMP\s+/i, destino: "Una UMP abre su detalle en Unidades.",
+};
+
+export const VOCABULARIO_FICHAS: VocabularioDelTablero = {
+  piezas: "fichas", rotuloTotal: "Fichas", grupo: ["sede o zona", "sedes o zonas"], prefijo: /^Ficha\s+/i, destino: "Una ficha abre su sede o zona en Zonas.",
+};
+
+function Distrito({ d, elegido, hrefDeUmp, voc }: { d: DistritoDelTablero; elegido: string | null; hrefDeUmp?: (id: string) => string; voc: VocabularioDelTablero }) {
   const nombre = nombreDistrito(d.distrito);
   const deElegido = elegido ? d.umps.filter((u) => u.codigo === elegido).length : 0;
   return (
@@ -31,10 +55,10 @@ function Distrito({ d, elegido, hrefDeUmp }: { d: DistritoDelTablero; elegido: s
           {elegido ? `${miles(deElegido)} de ${miles(d.total)} suyas` : `${miles(d.asignadas)} de ${miles(d.total)}`}
         </span>
       </header>
-      <BarraDeAvance valor={d.asignadas} total={d.total} etiqueta={`UMP con encuestador en ${nombre}`} />
+      <BarraDeAvance valor={d.asignadas} total={d.total} etiqueta={`${conMayuscula(voc.piezas)} con encuestador en ${nombre}`} />
       <ul className="rec-tab-umps">
         {d.umps.map((u) => {
-          const rotulo = u.label.replace(/^UMP\s+/i, "");
+          const rotulo = u.label.replace(voc.prefijo, "");
           const titulo = u.encuestador ? `${u.label}: ${u.encuestador}` : `${u.label}: sin encuestador`;
           const clase = u.tono === null ? "rec-tab-ump" : `rec-tab-ump es-tono-${u.tono}`;
           const marca = elegido ? (u.codigo === elegido ? "si" : "no") : undefined;
@@ -53,7 +77,7 @@ function Distrito({ d, elegido, hrefDeUmp }: { d: DistritoDelTablero; elegido: s
   );
 }
 
-function Persona({ p, maximo, elegida, onElegir }: { p: PersonaDelEquipo; maximo: number; elegida: boolean; onElegir: () => void }) {
+function Persona({ p, maximo, elegida, onElegir, voc }: { p: PersonaDelEquipo; maximo: number; elegida: boolean; onElegir: () => void; voc: VocabularioDelTablero }) {
   return (
     <li>
       <button type="button" className="rec-tab-persona" aria-pressed={elegida} onClick={onElegir} data-sin-carga={p.asignadas ? undefined : ""}>
@@ -64,7 +88,7 @@ function Persona({ p, maximo, elegida, onElegir }: { p: PersonaDelEquipo; maximo
         </span>
         <span className="rec-tab-persona-carga">
           <b>{miles(p.asignadas)}</b>
-          <BarraDeAvance valor={p.asignadas} total={Math.max(maximo, 1)} etiqueta={`UMP de ${p.nombre}`} />
+          <BarraDeAvance valor={p.asignadas} total={Math.max(maximo, 1)} etiqueta={`${conMayuscula(voc.piezas)} de ${p.nombre}`} />
         </span>
       </button>
     </li>
@@ -73,11 +97,12 @@ function Persona({ p, maximo, elegida, onElegir }: { p: PersonaDelEquipo; maximo
 
 type Props = {
   tablero: Tablero;
-  /** Lleva a la UMP en Unidades, con su inspector abierto. */
+  /** Lleva a la UMP en Unidades, con su inspector abierto (o a la sede o zona de la ficha, en cuotas). */
   hrefDeUmp?: (id: string) => string;
+  vocabulario?: VocabularioDelTablero;
 };
 
-export function TableroDeEntrega({ tablero, hrefDeUmp }: Props) {
+export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABULARIO_UMP }: Props) {
   // Elegir a una persona resalta sus UMP en el reparto; volver a elegirla lo quita.
   const [elegido, setElegido] = useState<string | null>(null);
   const reparto = useRef<HTMLDivElement>(null);
@@ -95,11 +120,11 @@ export function TableroDeEntrega({ tablero, hrefDeUmp }: Props) {
     <div className="rec-tab" data-qa-geometry-group="material-campo/territorial/entrega/tablero" data-qa-geometry-contract="intrinsic">
       <CifrasEnTarjeta
         cifras={[
-          { id: "umps", rotulo: "UMP titulares", valor: miles(tablero.total), nota: `en ${miles(distritos)} ${distritos === 1 ? "distrito" : "distritos"}` },
+          { id: "umps", rotulo: voc.rotuloTotal, valor: miles(tablero.total), nota: `en ${miles(distritos)} ${distritos === 1 ? voc.grupo[0] : voc.grupo[1]}` },
           { id: "equipo", rotulo: "Equipo", valor: miles(tablero.equipo.length), nota: "en la lista de Monitoreo" },
           {
             id: "asignadas", rotulo: "Asignadas", valor: miles(tablero.asignadas), de: tablero.total,
-            avance: { valor: tablero.asignadas, total: tablero.total, etiqueta: "UMP con encuestador" },
+            avance: { valor: tablero.asignadas, total: tablero.total, etiqueta: `${conMayuscula(voc.piezas)} con encuestador` },
           },
           {
             id: "sin", rotulo: "Sin encuestador", valor: miles(sinAsignar),
@@ -111,22 +136,22 @@ export function TableroDeEntrega({ tablero, hrefDeUmp }: Props) {
       <div className="rec-tab-cuerpo">
         <Panel
           data-qa-geometry-member
-          title={<><MapPinned size={16} aria-hidden /> Reparto por distrito</>}
-          hint="Cada UMP lleva el color de su encuestador; en gris, las que aún no tienen. Una UMP abre su detalle en Unidades."
+          title={<><MapPinned size={16} aria-hidden /> Reparto por {voc.grupo[0]}</>}
+          hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen. ${voc.destino}`}
         >
           <div className="rec-tab-distritos" ref={reparto}>
-            {tablero.distritos.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} />)}
+            {tablero.distritos.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} voc={voc} />)}
           </div>
         </Panel>
         <Panel
           data-qa-geometry-member
           title={<><UsersRound size={16} aria-hidden /> Equipo</>}
-          hint="UMP asignadas a cada persona. Elige a una para ver las suyas en el reparto."
+          hint={`${conMayuscula(voc.piezas)} asignadas a cada persona. Elige a una para ver las suyas en el reparto.`}
         >
           {tablero.equipo.length ? (
             <ul className="rec-tab-equipo">
               {tablero.equipo.map((p) => (
-                <Persona key={p.codigo} p={p} maximo={maximo} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />
+                <Persona key={p.codigo} p={p} maximo={maximo} voc={voc} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />
               ))}
             </ul>
           ) : (

@@ -21,7 +21,8 @@ import { BarraAsignacion, useAsignacionEquipo } from "./AsignacionEquipo";
 import "./asignacion.css";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
 import { Panel } from "../../../components/Panel";
-import { TableroDeEntrega } from "./TableroDeEntrega";
+import { TableroDeEntrega, VOCABULARIO_FICHAS } from "./TableroDeEntrega";
+import { armarTableroCuotas } from "./modeloTableroCuotas";
 import { armarTablero } from "./modeloTablero";
 import { ZonasAsignadas } from "./ZonasAsignadas";
 import "./paquetes.css";
@@ -49,6 +50,8 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }
     hojaDia: (jornada, s) => apiMaterialTerritorialHojaDia(campaignId, jornada, s),
   }), [campaignId]);
   const tablero = useMemo(() => armarTablero(unidades, asignacion.datos), [unidades, asignacion.datos]);
+  // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
+  const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos) : null), [unidades, asignacion.datos]);
   if (!unidades) {
     return (
       <div className="rec-terr-seccion" data-qa-geometry-capacity="owned">
@@ -61,6 +64,13 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }
   return (
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
+      {enCuotas && deCuotas ? (
+        <TableroDeEntrega
+          tablero={deCuotas.tablero}
+          vocabulario={VOCABULARIO_FICHAS}
+          hrefDeUmp={hrefDeUmp ? (ficha) => hrefDeUmp(deCuotas.unidadDeFicha.get(ficha) ?? "") : undefined}
+        />
+      ) : null}
       {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} leyendo={!asignacion.datos && !asignacion.error} sinLectura={!asignacion.datos && Boolean(asignacion.error)} /> : null}
       {/* Vista faro (2 nov 2026): la entrega se lee como un tablero —cifras, reparto por distrito y equipo—
           y cada parte vive en su tarjeta con cabecera. */}
