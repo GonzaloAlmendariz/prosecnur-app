@@ -29,6 +29,7 @@ import { revisarUnidades, type EstadoUnidad } from "./revisionUnidades";
 import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import "./unidades.css";
+import { useAnchoDe } from "./useAnchoDe";
 
 import { HREF_REENVIO } from "./rutasTerritoriales";
 
@@ -89,7 +90,12 @@ const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"
 
 type FilaTabla = { u: UnidadTerritorial; estado: EstadoUnidad | undefined; encuestador: string | null };
 
-function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolean): PulsoTableColumna<FilaTabla>[] {
+/** Ancho que piden las columnas completas: bajo esto (1024 px con el inspector abierto) va el juego compacto. */
+const ANCHO_COLUMNAS_COMPLETAS = 920;
+/** Las que quedan en compacto: zona, manzana y la hoja de la UMP elegida están en el inspector. */
+const COMPACTAS: Record<string, number> = { ump: 84, encuestas: 96, viviendas: 84, encuestador: 160, observacion: 110 };
+
+function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolean, compactas = false): PulsoTableColumna<FilaTabla>[] {
   const columnas: PulsoTableColumna<FilaTabla>[] = [
     { id: "ump", encabezado: "UMP", ancho: 110, celda: ({ u }) => <span className={`rec-terr-ump-codigo is-${u.role}`}>{u.label}</span> },
     { id: "zona", encabezado: "Zona", ancho: 90, celda: ({ u }) => u.zona || "—" },
@@ -107,7 +113,8 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
       </Link>
     ) },
   ];
-  return conObservacion ? columnas : columnas.filter((c) => c.id !== "observacion");
+  const vistas = conObservacion ? columnas : columnas.filter((c) => c.id !== "observacion");
+  return compactas ? vistas.filter((c) => c.id in COMPACTAS).map((c) => ({ ...c, ancho: COMPACTAS[c.id] })) : vistas;
 }
 
 export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe = SIN_ENCUESTADOR }: Props) {
@@ -119,7 +126,9 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
   const enfocada = unidadDelFoco(units, foco);
   const navigate = useNavigate();
   const conObservacion = useMemo(() => hayObservaciones(revision.porUnidad), [revision]);
-  const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion), [hrefDeHoja, conObservacion]);
+  const [anchoLista, medirLista] = useAnchoDe();
+  const compactas = anchoLista !== null && anchoLista < ANCHO_COLUMNAS_COMPLETAS;
+  const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas), [hrefDeHoja, conObservacion, compactas]);
   // M7: el orden de la lista (todas las UMP, titular y sus reemplazos) para pasar de hoja en hoja.
   const orden = useMemo(() => agruparUnidades(units).flatMap((g) => [...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => u.unit_id)), [units]);
   const iFoco = foco ? orden.indexOf(foco) : -1;
@@ -194,7 +203,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
       </div>
 
       <div className="rec-terr-unidades" data-con-inspector={enfocada ? "" : undefined}>
-      <div className="rec-terr-unidades-lista">
+      <div className="rec-terr-unidades-lista" ref={medirLista}>
       {mostrados.length ? (
         mostrados.map((g) => (
           <section key={g.clave} className="rec-terr-distrito" aria-label={`Distrito ${g.distrito ? nombreDistrito(g.distrito) : g.clave}`}>
