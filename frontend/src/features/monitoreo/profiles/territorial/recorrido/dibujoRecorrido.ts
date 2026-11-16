@@ -232,16 +232,18 @@ export function dibujarManzanasDeLaUmp(ctx: CanvasRenderingContext2D, u: UtilLie
  * El rótulo de cada manzana de la UMP ("UMP 67, manzana 0180"), con halo
  * blanco para leerse sobre los tramos que lo cruzan y apartado de los
  * marcadores (`ocupadas`): sube o baja de a un renglón hasta quedar libre.
- * Va después de los marcadores, así que los tramos quedan debajo.
+ * Va después de los marcadores, así que los tramos quedan debajo. Devuelve
+ * las cajas de los rótulos puestos, para que la tarjeta no los tape.
  */
 export function dibujarRotulosDeManzana(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
   rotulos: ReadonlyArray<{ x: number; y: number; texto: string }>,
   ocupadas: readonly CajaEnPantalla[] = [],
-) {
+): CajaEnPantalla[] {
   const { util, colores } = pincel;
   const puestas: CajaEnPantalla[] = [...ocupadas];
+  const propias: CajaEnPantalla[] = [];
   ctx.save();
   ctx.font = `700 11px ${colores.fuente}`;
   ctx.textAlign = "center";
@@ -254,6 +256,7 @@ export function dibujarRotulosDeManzana(
     const { x, y } = ubicarRotuloLibre({ x: cx, y: cy, w, h }, puestas);
     const caja = { x: x - w / 2, y: y - h / 2, w, h };
     puestas.push(caja);
+    propias.push(caja);
     pincel.ocupar(caja);
     ctx.lineWidth = 4;
     ctx.strokeStyle = colores.superficie;
@@ -262,6 +265,7 @@ export function dibujarRotulosDeManzana(
     ctx.fillText(rotulo.texto, x, y);
   }
   ctx.restore();
+  return propias;
 }
 
 /** Lo que la reproducción presta al dibujo: cuándo llegó cada formulario y la tarjeta del último. */
@@ -333,8 +337,11 @@ export type MarcadorDeCaso = {
   vecinos?: readonly string[];
 };
 
-/** Lo que deja `dibujarMarcadoresDeCaso`: las cajas de sus marcadores y la tarjeta, que se pinta al final. */
-export type MarcadoresPuestos = { ocupadas: CajaEnPantalla[]; dibujarTarjeta: () => void };
+/**
+ * Lo que deja `dibujarMarcadoresDeCaso`: las cajas de sus marcadores y la tarjeta, que se pinta al final y no tapa
+ * ni los marcadores ni las cajas `rotulos` (los rótulos de manzana, que se ponen después de los marcadores).
+ */
+export type MarcadoresPuestos = { ocupadas: CajaEnPantalla[]; dibujarTarjeta: (rotulos?: readonly CajaEnPantalla[]) => void };
 
 /**
  * Un marcador por formulario con GPS. El que quedó fuera de la vista (o
@@ -461,21 +468,17 @@ export function dibujarMarcadoresDeCaso(
   }
   if (animacion?.registro.animando(ahora)) pincel.seguirAnimando();
   const puesta = tarjeta;
-  // La tarjeta va del lado que no tapa marcadores visibles, dentro de la zona libre.
+  // La tarjeta va del lado que no tapa marcadores visibles ni rótulos de manzana, dentro de la zona libre.
   // Las cajas son las de este cuadro (la cámara que acompaña puede estar en vuelo); la del propio punto no cuenta.
-  const entorno = {
-    ocupadas: cajasParaLaTarjeta.filter((item) => item.id !== puesta?.id).map((item) => item.caja),
-    limiteAbajo: h - reserva.abajo,
-  };
-  if (puesta) {
-    const caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba, entorno);
-    pincel.ocupar({ x: caja.x - 8, y: caja.y - 8, w: caja.w + 16, h: caja.h + 16 });
-  }
+  const marcadoresAjenos = cajasParaLaTarjeta.filter((item) => item.id !== puesta?.id).map((item) => item.caja);
   return {
     ocupadas,
-    // La tarjeta va encima de todo: de los marcadores y de los rótulos de manzana.
-    dibujarTarjeta: () => {
+    // La tarjeta va encima de todo: de los marcadores y de los rótulos de manzana, sin tapar ninguno.
+    dibujarTarjeta: (rotulos = []) => {
       if (!puesta) return;
+      const entorno = { ocupadas: [...marcadoresAjenos, ...rotulos], limiteAbajo: h - reserva.abajo };
+      const caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba, entorno);
+      if (caja.libre) pincel.ocupar({ x: caja.x - 8, y: caja.y - 8, w: caja.w + 16, h: caja.h + 16 });
       const cierre = animacion?.registro.tarjetaCerradaEn() ?? null;
       const estado = estadoConCierre(estadoDeTarjeta(ahora - puesta.t0 - 300), cierre == null ? null : ahora - cierre);
       if (estado.alfa <= 0) return;

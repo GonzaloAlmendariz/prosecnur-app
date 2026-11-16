@@ -17,11 +17,10 @@ import {
   type ModeloBandeja,
   type MotivoDeBandeja,
   type UmpIncompleta,
-  CAUSA_SIN_MEDIR,
-  SIN_MEDIR,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
+import { FilaDeCaso } from "./FilaDeCaso";
 import { PANEL_CASO, useFichaDelCaso } from "./useFichaDelCaso";
 import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -198,7 +197,7 @@ function BandejaTabImpl({
               <thead>
                 <tr>
                   <th scope="col">Caso</th>
-                  <th scope="col">Día</th>
+                  <th scope="col" className="is-dia">Día</th>
                   <th scope="col" className="is-distrito">Distrito</th>
                   <th scope="col">UMP</th>
                   <th scope="col">Encuestador</th>
@@ -209,20 +208,7 @@ function BandejaTabImpl({
               </thead>
               <tbody>
                 {filas.map((caso) => (
-                  <tr key={caso.id} className={elegido?.id === caso.id ? "is-elegido" : ""} title={caso.distrito}>
-                    <th scope="row">
-                      <button type="button" aria-pressed={elegido?.id === caso.id} aria-label={`Caso ${caso.etiqueta}: ${caso.rotuloDeMotivo}`} onClick={() => elegir(elegido?.id === caso.id ? null : caso)}>
-                        {caso.etiqueta}
-                      </button>
-                    </th>
-                    <td className="is-dia"><span>{caso.dia}</span>{caso.hora ? <> <span>{caso.hora}</span></> : null}</td>
-                    <td className="is-distrito" title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
-                    <td>{caso.ump || "—"}</td>
-                    <td className="is-aplicador" title={caso.aplicador}>{caso.aplicador}</td>
-                    <td title={caso.rotuloDeMotivo}><span className="mon-ban-recorte">{caso.rotuloDeMotivo}</span></td>
-                    <td className="is-num" title={caso.distancia === SIN_MEDIR ? CAUSA_SIN_MEDIR : undefined}>{caso.distancia}</td>
-                    <td className="is-num">{caso.duracion}</td>
-                  </tr>
+                  <FilaDeCaso key={caso.id} caso={caso} elegido={elegido?.id === caso.id} onAlternar={() => elegir(elegido?.id === caso.id ? null : caso)} />
                 ))}
               </tbody>
             </table>

@@ -20,6 +20,9 @@ import type { NivelDelRecorrido } from "./modeloRecorrido";
  */
 export const FRANJAS_DEL_RECORRIDO = { arriba: 52, abajo: 70 } as const;
 
+/** Margen relativo por lado del vuelo de la cámara que acompaña la reproducción. */
+export const PAD_DE_SEGUIR = 0.2;
+
 /**
  * Margen relativo por lado de cada nivel. El distrito encuadra la caja de sus
  * manzanas en uso: con poco margen llena el lienzo y los marcadores de las

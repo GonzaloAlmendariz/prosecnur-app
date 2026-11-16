@@ -8,8 +8,17 @@ import { construirFichaDeUmp, rotuloDeSexo } from "../avance/fichaUmpModel";
 import { construirHistoriaDeUmp } from "../avance/historiaUmpModel";
 import type { FilaDeUmpAvance } from "../avance/umpsModel";
 import { RegistroDeLlegadas } from "../lienzo/animacion";
-import { cajaDeJornada, cajaParaSeguir, claveDeJornada, debeSeguir, VUELTA_AL_ENCUADRE_MS } from "../lienzo/camaraQueAcompana";
-import { reservaMedida } from "../lienzo/separar";
+import {
+  cajaConLugarParaTarjeta,
+  cajaDeJornada,
+  cajaParaSeguir,
+  claveDeJornada,
+  debeSeguir,
+  hayLugarParaTarjeta,
+  VUELTA_AL_ENCUADRE_MS,
+} from "../lienzo/camaraQueAcompana";
+import { RESERVA_DE_BORDES, reservaMedida } from "../lienzo/separar";
+import { FRANJAS_DEL_RECORRIDO, PAD_DE_SEGUIR } from "./encuadreDelNivel";
 import { leerColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, proyectarPunto } from "../lienzo/geometria";
 import { SALIDA_DE_TARJETA_MS, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
@@ -124,14 +133,21 @@ export function useUmpDelRecorrido({
     // La franja de abajo es la medida (leyenda, escala y zoom): un formulario bajo la leyenda también se sigue.
     const reserva = util ? reservaMedida(util.tamano.h, util.libreAbajo) : null;
     const margen = { arriba: 70, abajo: Math.max(90, (reserva?.abajo ?? 0) + 24), lados: 60 };
-    if (!debeSeguir({ jornadaPrevia: jornadaSeguida.current, jornada, enPantalla, tamano: util?.tamano ?? null, margen })) return;
+    // La franja donde va la tarjeta, la misma con que la ubica el dibujo: si junto al punto no cabe entera, también
+    // se sigue, para que la cámara le haga lugar en vez de dejarla tapando a los demás.
+    const zona = util ? { arriba: 56, abajo: reservaMedida(util.tamano.h, util.libreAbajo, { ...RESERVA_DE_BORDES, arriba: 56 }).abajo } : null;
+    const sinLugar = Boolean(util && enPantalla && zona && !hayLugarParaTarjeta(enPantalla, util.tamano, zona));
+    if (!sinLugar && !debeSeguir({ jornadaPrevia: jornadaSeguida.current, jornada, enPantalla, tamano: util?.tamano ?? null, margen })) return;
     jornadaSeguida.current = jornada;
     const hasta = deLaVista.indexOf(ultimo);
     const cercanos = deLaVista.slice(0, hasta)
       .filter((caso) => claveDeJornada(caso.fechaIso, caso.aplicador) === jornada && (caso.distanciaPropiaM ?? 0) <= 400)
       .map((caso) => proyectarPunto(caso.lon, caso.lat))
       .filter((p): p is [number, number] => p != null);
-    const caja = cajaParaSeguir({ manzanas: manzanasEnUso, llegado: punto, jornada: cercanos });
+    const abarca = cajaParaSeguir({ manzanas: manzanasEnUso, llegado: punto, jornada: cercanos });
+    const caja = util && zona
+      ? cajaConLugarParaTarjeta({ caja: abarca, llegado: punto, tamano: util.tamano, pad: PAD_DE_SEGUIR, franjas: FRANJAS_DEL_RECORRIDO, zona })
+      : abarca;
     setIrA({ caja, clave: `seguir:${ultimo.id}` });
   }, [deLaVista, manzanasEnUso, registro, setCaso]);
 

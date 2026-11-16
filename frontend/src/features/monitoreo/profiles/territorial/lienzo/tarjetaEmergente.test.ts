@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { seTocanEnPantalla } from "./separar";
-import { cajaDeTarjeta } from "./tarjetaEmergente";
+import { cajaDeTarjeta, conPico } from "./tarjetaEmergente";
 import { cajaDeMarcadorDibujado } from "./marcador";
 
 const marcador = (x: number, y: number) => ({ x: x - 12, y: y - 12, w: 24, h: 24 });
 
 describe("la tarjeta emergente elige el lado que no tapa marcadores", () => {
   it("sin entorno, arriba y centrada, como siempre", () => {
-    expect(cajaDeTarjeta(300, 300, 612, 56)).toEqual({ x: 193, y: 194, w: 214, h: 82, abajo: false, lado: "arriba" });
+    expect(cajaDeTarjeta(300, 300, 612, 56)).toEqual({ x: 193, y: 194, w: 214, h: 82, abajo: false, lado: "arriba", compacta: false, libre: true });
   });
 
   it("si arriba tapa al 2, va abajo (Formulario 9, UMP 67 a 1024 px)", () => {
@@ -57,5 +57,53 @@ describe("la tarjeta emergente elige el lado que no tapa marcadores", () => {
     expect(cajaDeMarcadorDibujado(0, 0).w).toBe(22);
     expect(cajaDeMarcadorDibujado(0, 0, { activo: true }).w).toBe(38);
     expect(cajaDeMarcadorDibujado(0, 0, { sobre: true }).w).toBe(30);
+  });
+
+  describe("UMP 67 a 1024 x 600, medida en la app: el 9 junto al borde derecho y el 2 arriba a su izquierda", () => {
+    // Lienzo de 612 px con la miga hasta 56 y la leyenda desde 290. El 9 llega en (548, 168); la tarjeta
+    // arriba (390,62 a 604,151 con el pico) tapaba 17 de los 22 px del 2, en (518, 138), y el rótulo de la manzana.
+    const nueve = { x: 548, y: 168 };
+    const dos = cajaDeMarcadorDibujado(518, 138);
+    const rotulo = { x: 400, y: 96, w: 130, h: 16 };
+    const vecinos = [cajaDeMarcadorDibujado(400, 205), cajaDeMarcadorDibujado(440, 160), cajaDeMarcadorDibujado(420, 140)];
+    const ocupadas = [dos, rotulo, ...vecinos];
+    const tocaAlguna = (caja: Parameters<typeof conPico>[0], cajas: readonly { x: number; y: number; w: number; h: number }[]) =>
+      cajas.some((otra) => seTocanEnPantalla(conPico(caja), otra));
+
+    it("antes: arriba tapaba el 2 y el rótulo", () => {
+      const antes = conPico(cajaDeTarjeta(nueve.x, nueve.y, 612, 56));
+      expect(antes.x).toBe(390);
+      expect(seTocanEnPantalla(antes, dos)).toBe(true);
+      expect(seTocanEnPantalla(antes, rotulo)).toBe(true);
+    });
+
+    it("la entera no tiene lugar libre: se dibuja la compacta, sin tocar el 2, el rótulo ni los demás", () => {
+      const elegida = cajaDeTarjeta(nueve.x, nueve.y, 612, 56, { ocupadas, limiteAbajo: 290 });
+      expect(elegida.libre).toBe(true);
+      expect(elegida.compacta).toBe(true);
+      expect(elegida.h).toBeLessThan(82);
+      expect(tocaAlguna(elegida, ocupadas)).toBe(false);
+      expect(elegida.x).toBeGreaterThanOrEqual(8);
+      expect(elegida.x + elegida.w).toBeLessThanOrEqual(612 - 8);
+      expect(elegida.y).toBeGreaterThanOrEqual(56);
+      expect(elegida.y + elegida.h).toBeLessThanOrEqual(290);
+      // El pico sigue sobre el punto.
+      expect(nueve.x).toBeGreaterThanOrEqual(elegida.x + 16);
+      expect(nueve.x).toBeLessThanOrEqual(elegida.x + elegida.w - 16);
+    });
+
+    it("con lugar para la entera (sin los de abajo), va la entera y tampoco toca el 2 ni el rótulo", () => {
+      const sinVecinos = [dos, rotulo];
+      const elegida = cajaDeTarjeta(nueve.x, nueve.y, 612, 56, { ocupadas: sinVecinos, limiteAbajo: 290 });
+      expect(elegida.libre).toBe(true);
+      expect(elegida.compacta).toBe(false);
+      expect(tocaAlguna(elegida, sinVecinos)).toBe(false);
+    });
+
+    it("si tampoco cabe la compacta, no se dibuja: nunca tapa un marcador ni el rótulo", () => {
+      const rodeado = [...ocupadas, cajaDeMarcadorDibujado(560, 205), cajaDeMarcadorDibujado(470, 175)];
+      const elegida = cajaDeTarjeta(nueve.x, nueve.y, 612, 56, { ocupadas: rodeado, limiteAbajo: 290 });
+      expect(elegida.libre).toBe(false);
+    });
   });
 });

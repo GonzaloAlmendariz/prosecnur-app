@@ -153,6 +153,15 @@ describe("semántica de navegación de Monitoreo", () => {
     ).toBe("/monitoreo?proyecto=auditoria&seccion=avance#estado");
   });
 
+  test("el enlace a otra sección suelta el panel y el foco de la vista que se deja", () => {
+    expect(
+      monitoreoSeccionHref(
+        "avance",
+        "http://localhost/monitoreo?modo=territorial&seccion=control&pestana=bandeja&foco=55d44a44&panel=caso",
+      ),
+    ).toBe("/monitoreo?modo=territorial&seccion=avance");
+  });
+
   test("migra el `?tab=` legacy a la forma canónica en vez de dejar los dos", () => {
     expect(
       monitoreoSeccionHref("avance", "http://localhost/monitoreo?tab=fuentes"),

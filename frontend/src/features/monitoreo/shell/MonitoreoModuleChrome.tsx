@@ -122,6 +122,9 @@ export function monitoreoSeccionHref(seccion: MonitoreoSeccion, currentHref?: st
   url.searchParams.set(PARAMS_DIRECCION.seccion, seccion);
   url.searchParams.delete(PARAMS_DIRECCION.pestana);
   url.searchParams.delete("tab");
+  // El panel y el foco son de la vista que se deja: el enlace a otra sección no los lleva.
+  url.searchParams.delete(PARAMS_DIRECCION.panel);
+  url.searchParams.delete(PARAMS_DIRECCION.foco);
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

@@ -1,5 +1,6 @@
-import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
+import { aPantalla, encuadre, type Caja, type Tamano } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { cajaQueAbarca } from "./geometria";
+import { TAMANO_DE_TARJETA } from "./tarjetaEmergente";
 
 /**
  * Cámara que acompaña la reproducción. El lienzo vuela solo cuando cambia la
@@ -15,6 +16,11 @@ import { cajaQueAbarca } from "./geometria";
  * - `cajaParaSeguir({ manzanas, llegado, jornada })`: la caja del vuelo de la
  *   reproducción: la manzana de la UMP, el formulario que acaba de llegar
  *   (esté a la distancia que esté) y los de su jornada cerca de la manzana.
+ * - `hayLugarParaTarjeta(punto, tamano, zona)`: si la tarjeta entera cabe
+ *   centrada sobre el punto (en ancho) y arriba o abajo de él (en alto).
+ * - `cajaConLugarParaTarjeta({ caja, llegado, tamano, pad, franjas, zona })`:
+ *   la caja del vuelo ampliada lo justo del lado del borde para que el punto
+ *   que llega no quede pegado a él y su tarjeta quepa.
  * - `limiteQueAbarca(caja, puntos, margen)`: el límite de cámara del nivel
  *   ampliado a los formularios, para que ninguno quede fuera de su alcance.
  * - `VUELTA_AL_ENCUADRE_MS`: lo que espera al terminar antes de volver a
@@ -88,4 +94,73 @@ export function cajaParaSeguir({
 export function limiteQueAbarca(caja: Caja | null, puntos: ReadonlyArray<readonly [number, number]>, margen: number): Caja | null {
   const todo = cajaQueAbarca(caja ? [caja] : [], puntos);
   return todo ? [todo[0] - margen, todo[1] - margen, todo[2] + margen, todo[3] + margen] : null;
+}
+
+/** La franja donde se puede dibujar la tarjeta: bajo la miga (`arriba`) y sobre la leyenda (`abajo`, desde el pie). */
+export type ZonaDeTarjeta = { arriba: number; abajo: number };
+
+/** Píxeles que le faltan al punto, por lado, para que la tarjeta entera quepa junto a él. */
+function faltaParaTarjeta(punto: readonly [number, number], tamano: Tamano, zona: ZonaDeTarjeta) {
+  const { ancho, alto, separacion, margen } = TAMANO_DE_TARJETA;
+  const [x, y] = punto;
+  const minimoX = margen + ancho / 2 + margen;
+  const izquierda = Math.max(0, minimoX - x);
+  const derecha = Math.max(0, x - (tamano.w - minimoX));
+  // Basta un lado en alto: arriba del punto o abajo, sobre la leyenda.
+  const arriba = Math.max(0, zona.arriba + separacion + alto - y);
+  const abajo = Math.max(0, y + separacion + alto - (tamano.h - zona.abajo));
+  return { izquierda, derecha, arriba, abajo, alto: arriba > 0 && abajo > 0 ? Math.min(arriba, abajo) : 0 };
+}
+
+export function hayLugarParaTarjeta(punto: readonly [number, number], tamano: Tamano, zona: ZonaDeTarjeta): boolean {
+  const falta = faltaParaTarjeta(punto, tamano, zona);
+  return falta.izquierda === 0 && falta.derecha === 0 && falta.alto === 0;
+}
+
+/**
+ * La caja del vuelo de la cámara que acompaña, ampliada del lado del borde
+ * hasta que el punto que llega deja lugar a su tarjeta entera: centrada en
+ * ancho y arriba o abajo en alto. En la UMP 67 a 1024 x 600 la cámara dejaba
+ * el 9 junto al borde derecho y su tarjeta, sin otro lugar, tapaba el 2.
+ * Amplía la caja, no la corre: lo que la caja abarcaba (la manzana) sigue
+ * dentro. Si la franja libre es más baja que la tarjeta, no hay ampliación
+ * que valga en alto y sólo se corrige el ancho.
+ */
+export function cajaConLugarParaTarjeta({
+  caja,
+  llegado,
+  tamano,
+  pad,
+  franjas,
+  zona,
+}: {
+  caja: Caja;
+  llegado: readonly [number, number];
+  tamano: Tamano;
+  pad: number;
+  franjas: { arriba: number; abajo: number };
+  zona: ZonaDeTarjeta;
+}): Caja {
+  if (!tamano.w || !tamano.h) return caja;
+  const { alto, separacion } = TAMANO_DE_TARJETA;
+  const corregirAlto = tamano.h - zona.arriba - zona.abajo >= separacion + alto + 2;
+  let actual: [number, number, number, number] = [caja[0], caja[1], caja[2], caja[3]];
+  for (let vuelta = 0; vuelta < 40; vuelta += 1) {
+    const camara = encuadre(actual, tamano, pad, 0, franjas);
+    const falta = faltaParaTarjeta(aPantalla(camara, tamano, llegado[0], llegado[1]), tamano, zona);
+    const altoQueFalta = corregirAlto ? falta.alto : 0;
+    if (!falta.izquierda && !falta.derecha && !altoQueFalta) break;
+    // Ampliar un lado acerca el punto al centro y aleja la cámara a la vez: de a lo que falta, en vueltas, para no
+    // pasarse (el punto queda junto al límite, no en el centro).
+    const metros = (px: number) => (px + 0.5) / camara.s;
+    if (falta.izquierda) actual = [actual[0] - metros(falta.izquierda), actual[1], actual[2], actual[3]];
+    if (falta.derecha) actual = [actual[0], actual[1], actual[2] + metros(falta.derecha), actual[3]];
+    if (altoQueFalta) {
+      // Del lado que menos falta: arriba si el punto queda alto, abajo si queda bajo.
+      actual = falta.arriba <= falta.abajo
+        ? [actual[0], actual[1] - metros(falta.arriba), actual[2], actual[3]]
+        : [actual[0], actual[1], actual[2], actual[3] + metros(falta.abajo)];
+    }
+  }
+  return actual;
 }

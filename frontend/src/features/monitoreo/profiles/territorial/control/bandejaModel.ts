@@ -188,13 +188,18 @@ export function motivoDe(caso: TerritorialInternalReviewCase): MotivoDeBandeja |
 /**
  * "12:05 min" de segundos, o "—". Por debajo de una hora van los segundos: en los casos de duración corta importan.
  * Desde una hora, horas y minutos como en GPS de la jornada (`textoDeDuracion`): "1 h 15 min", "45 h 59 min" (un
- * formulario abierto de un día para otro salía "2759:15"). Espacios no separables, para que no se parta en la columna.
+ * formulario abierto de un día para otro salía "2759:15"); la hora exacta, "2 h". Espacios no separables, para que no se parta en la columna.
  */
 export function minutosYSegundos(segundos: unknown): string {
   const valor = Number(segundos);
   if (segundos == null || !Number.isFinite(valor) || valor <= 0) return "—";
   const total = Math.round(valor);
-  if (total >= 3600) return textoDeMinutos(Math.round(total / 60)).replace(/ /g, "\u00a0");
+  if (total >= 3600) {
+    const minutos = Math.round(total / 60);
+    // Hora exacta: "2 h", sin el "0 min".
+    const texto = minutos % 60 === 0 ? `${minutos / 60} h` : textoDeMinutos(minutos);
+    return texto.replace(/ /g, "\u00a0");
+  }
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}\u00a0min`;
 }
 

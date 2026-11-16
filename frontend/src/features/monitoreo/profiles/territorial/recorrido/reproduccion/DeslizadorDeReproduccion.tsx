@@ -8,12 +8,22 @@ export const PASO_DE_REPRODUCCION_MS = Math.round(1000 / RITMO_DE_REPRODUCCION);
 /**
  * Cómo se mueve la perilla hacia el formulario `indice`:
  * - "paso": durante la reproducción avanza lineal durante un paso entero, así
- *   que de un formulario al siguiente se desliza sin detenerse;
+ *   que de un formulario al siguiente se desliza sin detenerse. El último paso
+ *   también: en el render en que llega al final la reproducción ya terminó
+ *   (`reproduciendo` es falso), pero venía corriendo (`reproduciaAntes`) y
+ *   avanza exactamente uno hasta el `total`;
  * - "rapido": al arrastrar, al pausar o al volver al principio llega en un
  *   instante, con salida suave.
  */
-export function movimientoDeLaPerilla(reproduciendo: boolean, indice: number, previo: number): "paso" | "rapido" {
-  return reproduciendo && indice >= previo ? "paso" : "rapido";
+export function movimientoDeLaPerilla(
+  reproduciendo: boolean,
+  indice: number,
+  previo: number,
+  { reproduciaAntes = false, total }: { reproduciaAntes?: boolean; total?: number } = {},
+): "paso" | "rapido" {
+  if (reproduciendo) return indice >= previo ? "paso" : "rapido";
+  const ultimoPaso = reproduciaAntes && total != null && indice === total && indice === previo + 1;
+  return ultimoPaso ? "paso" : "rapido";
 }
 
 /**
@@ -39,12 +49,16 @@ export function DeslizadorDeReproduccion({
   title?: string;
   onMover: (t: number) => void;
 }) {
-  // El último índice pintado se guarda después de pintar, para que un render doble (modo estricto) lea el mismo.
-  const previo = useRef(indice);
-  const movimiento = movimientoDeLaPerilla(reproduciendo, indice, previo.current);
+  // El último índice pintado y si se estaba reproduciendo se guardan después de pintar, para que un render doble
+  // (modo estricto) lea los mismos.
+  const previo = useRef({ indice, reproduciendo });
+  const movimiento = movimientoDeLaPerilla(reproduciendo, indice, previo.current.indice, {
+    reproduciaAntes: previo.current.reproduciendo,
+    total,
+  });
   useEffect(() => {
-    previo.current = indice;
-  }, [indice]);
+    previo.current = { indice, reproduciendo };
+  }, [indice, reproduciendo]);
   const avance = total ? Math.max(0, Math.min(1, indice / total)) : 0;
   const estilo = { "--avance": avance, "--paso": `${PASO_DE_REPRODUCCION_MS}ms` } as CSSProperties;
   return (

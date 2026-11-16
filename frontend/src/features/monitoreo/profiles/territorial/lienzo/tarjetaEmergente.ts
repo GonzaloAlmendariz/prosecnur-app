@@ -16,7 +16,9 @@ import { seTocanEnPantalla, type CajaEnPantalla } from "./separar";
  *   la dibuja junto al punto (x, y) en pantalla; arriba si cabe bajo la franja
  *   `arriba` de la miga y, con `entorno`, del lado que no tapa marcadores.
  * - `cajaDeTarjeta(x, y, anchoDelLienzo, arriba, entorno)`: la caja que ocupa,
- *   para que los rótulos de calles no se le monten.
+ *   entera o compacta, para que los rótulos de calles no se le monten; con
+ *   `libre: false` no hay lugar sin tapar un marcador o un rótulo y no se dibuja.
+ * - `TAMANO_DE_TARJETA`: lo que la cámara que acompaña le reserva junto al punto.
  */
 
 export const DURACION_DE_TARJETA_MS = 2700;
@@ -76,10 +78,13 @@ export type TintasDeTarjeta = {
 
 const ANCHO = 214;
 const ALTO = 82;
+/** La variante compacta: sólo la fila del título con la hora, para cuando la entera no cabe sin tapar a nadie. */
+const ANCHO_COMPACTA = 184;
+const ALTO_COMPACTA = 40;
 
 /** Lo que la tarjeta no debe tapar y hasta dónde puede bajar. */
 export type EntornoDeTarjeta = {
-  /** Las cajas de los marcadores visibles (y flechas), en pantalla. */
+  /** Las cajas de los marcadores visibles (y flechas) y los rótulos de manzana, en pantalla. */
   ocupadas?: readonly CajaEnPantalla[];
   /** Hasta qué y llega la zona libre (el borde de arriba de la leyenda). */
   limiteAbajo?: number;
@@ -88,14 +93,34 @@ export type EntornoDeTarjeta = {
 /** De qué lado del punto queda la tarjeta: el pico apunta al punto desde ese lado. */
 export type LadoDeTarjeta = "arriba" | "abajo" | "derecha" | "izquierda";
 
-export type CajaDeTarjeta = { x: number; y: number; w: number; h: number; abajo: boolean; lado: LadoDeTarjeta };
+/**
+ * `compacta`: sólo la fila del título. `libre`: no toca ninguna caja ocupada;
+ * con entorno, una tarjeta que no es libre no se dibuja.
+ */
+export type CajaDeTarjeta = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  abajo: boolean;
+  lado: LadoDeTarjeta;
+  compacta: boolean;
+  libre: boolean;
+};
 
 /** Distancia del punto al borde de la tarjeta; el pico mide 7. */
 const SEPARACION = 24;
 const PICO = 7;
+/** Del punto al borde de la tarjeta de su lado: el pico (7) más el borde redondeado (12) y aire. */
+const BORDE_DEL_PICO = 22;
+/** Margen de la tarjeta a los lados del lienzo. */
+const MARGEN = 8;
+
+/** Lo que mide la tarjeta entera y cuánto la separa del punto, para que la cámara le reserve lugar. */
+export const TAMANO_DE_TARJETA = { ancho: ANCHO, alto: ALTO, separacion: SEPARACION, margen: MARGEN } as const;
 
 /** La caja con su pico, que también tapa. */
-function conPico(caja: CajaDeTarjeta): CajaEnPantalla {
+export function conPico(caja: Pick<CajaDeTarjeta, "x" | "y" | "w" | "h" | "lado">): CajaEnPantalla {
   if (caja.lado === "arriba") return { x: caja.x, y: caja.y, w: caja.w, h: caja.h + PICO };
   if (caja.lado === "abajo") return { x: caja.x, y: caja.y - PICO, w: caja.w, h: caja.h + PICO };
   if (caja.lado === "derecha") return { x: caja.x - PICO, y: caja.y, w: caja.w + PICO, h: caja.h };
@@ -109,54 +134,62 @@ function areaTapada(a: CajaEnPantalla, b: CajaEnPantalla, aire: number): number 
   return ancho > 0 && alto > 0 ? ancho * alto : 0;
 }
 
+/** Las posiciones posibles de una tarjeta de `ancho` × `alto` junto al punto, en orden de preferencia. */
+function posiciones(x: number, y: number, anchoDelLienzo: number, arriba: number, limiteAbajo: number, ancho: number, alto: number, compacta: boolean): CajaDeTarjeta[] {
+  const centrada = Math.max(MARGEN, Math.min(x - ancho / 2, anchoDelLienzo - ancho - MARGEN));
+  const candidatas: CajaDeTarjeta[] = [];
+  const horizontales = [centrada, x - ancho / 2 - 50, x - ancho / 2 + 50, x - ancho + 30, x - 30, x - ancho + BORDE_DEL_PICO, x - BORDE_DEL_PICO]
+    .map((bx) => Math.max(MARGEN, Math.min(bx, anchoDelLienzo - ancho - MARGEN)))
+    // El pico (7 px a cada lado del punto) queda en el tramo recto del borde, no en la curva.
+    .filter((bx, indice, todas) => todas.indexOf(bx) === indice && x >= bx + BORDE_DEL_PICO && x <= bx + ancho - BORDE_DEL_PICO);
+  for (const lado of ["arriba", "abajo"] as const) {
+    const by = lado === "abajo" ? y + SEPARACION : y - SEPARACION - alto;
+    if (lado === "abajo" ? by + alto > limiteAbajo : by < arriba) continue;
+    for (const bx of horizontales) candidatas.push({ x: bx, y: by, w: ancho, h: alto, abajo: lado === "abajo", lado, compacta, libre: true });
+  }
+  // De costado: centrada en alto sobre el punto, dentro de la franja libre.
+  const byLateral = Math.max(arriba, Math.min(y - alto / 2, limiteAbajo - alto));
+  if (y >= byLateral + BORDE_DEL_PICO - 6 && y <= byLateral + alto - BORDE_DEL_PICO + 6) {
+    const derecha = x + SEPARACION;
+    const izquierda = x - SEPARACION - ancho;
+    if (derecha + ancho <= anchoDelLienzo - MARGEN) candidatas.push({ x: derecha, y: byLateral, w: ancho, h: alto, abajo: false, lado: "derecha", compacta, libre: true });
+    if (izquierda >= MARGEN) candidatas.push({ x: izquierda, y: byLateral, w: ancho, h: alto, abajo: false, lado: "izquierda", compacta, libre: true });
+  }
+  return candidatas;
+}
+
 /**
  * Dónde queda la tarjeta (sin la animación de entrada) y de qué lado del
  * punto. Sin entorno, arriba del punto y centrada, o abajo si no cabe bajo la
- * franja `arriba`. Con `ocupadas` (las cajas de los marcadores visibles, sin
- * el del punto), prueba arriba y abajo, centrada y corrida, y a la derecha y
- * a la izquierda del punto, y elige la que cabe en la zona libre y tapa menos
- * área de marcadores (ante un empate, en ese orden). En la UMP 67 a 1024 px
- * la de "Formulario 9", arriba y centrada, tapaba la mitad del 2: cuando abajo
- * no cabe y arriba tapa en cualquier corrida, de costado puede no tapar a nadie.
+ * franja `arriba`. Con `ocupadas` (los marcadores visibles sin el del punto y
+ * los rótulos de manzana), la tarjeta NUNCA tapa ninguna: prueba la entera
+ * arriba y abajo, centrada y corrida, y de costado; si ninguna queda libre,
+ * la compacta (sólo el título y la hora) en las mismas posiciones; si
+ * tampoco, devuelve `libre: false` y no se dibuja (la cámara que acompaña le
+ * reserva lugar, ver `cajaConLugarParaTarjeta`). En la UMP 67 a 1024 px la
+ * de "Formulario 9", con el 9 junto al borde derecho, tapaba el 2 y el
+ * rótulo de su manzana.
  */
 export function cajaDeTarjeta(x: number, y: number, anchoDelLienzo: number, arriba = 8, entorno: EntornoDeTarjeta = {}): CajaDeTarjeta {
-  const centrada = Math.max(8, Math.min(x - ANCHO / 2, anchoDelLienzo - ANCHO - 8));
+  const centrada = Math.max(MARGEN, Math.min(x - ANCHO / 2, anchoDelLienzo - ANCHO - MARGEN));
   const encima = y - SEPARACION - ALTO;
   const debajo = y + SEPARACION;
   const porDefecto: CajaDeTarjeta = encima < arriba
-    ? { x: centrada, y: debajo, w: ANCHO, h: ALTO, abajo: true, lado: "abajo" }
-    : { x: centrada, y: encima, w: ANCHO, h: ALTO, abajo: false, lado: "arriba" };
+    ? { x: centrada, y: debajo, w: ANCHO, h: ALTO, abajo: true, lado: "abajo", compacta: false, libre: true }
+    : { x: centrada, y: encima, w: ANCHO, h: ALTO, abajo: false, lado: "arriba", compacta: false, libre: true };
   const ocupadas = entorno.ocupadas ?? [];
   if (!ocupadas.length) return porDefecto;
   const limiteAbajo = entorno.limiteAbajo ?? Infinity;
-  const candidatas: CajaDeTarjeta[] = [];
-  const horizontales = [centrada, x - ANCHO / 2 - 50, x - ANCHO / 2 + 50, x - ANCHO + 30, x - 30]
-    .map((bx) => Math.max(8, Math.min(bx, anchoDelLienzo - ANCHO - 8)))
-    // El pico (7 px a cada lado del punto) queda dentro del borde redondeado.
-    .filter((bx) => x >= bx + 16 && x <= bx + ANCHO - 16);
-  for (const lado of ["arriba", "abajo"] as const) {
-    const by = lado === "abajo" ? debajo : encima;
-    if (lado === "abajo" ? by + ALTO > limiteAbajo : by < arriba) continue;
-    for (const bx of horizontales) candidatas.push({ x: bx, y: by, w: ANCHO, h: ALTO, abajo: lado === "abajo", lado });
-  }
-  // De costado: centrada en alto sobre el punto, dentro de la franja libre.
-  const byLateral = Math.max(arriba, Math.min(y - ALTO / 2, limiteAbajo - ALTO));
-  if (y >= byLateral + 16 && y <= byLateral + ALTO - 16) {
-    const derecha = x + SEPARACION;
-    const izquierda = x - SEPARACION - ANCHO;
-    if (derecha + ANCHO <= anchoDelLienzo - 8) candidatas.push({ x: derecha, y: byLateral, w: ANCHO, h: ALTO, abajo: false, lado: "derecha" });
-    if (izquierda >= 8) candidatas.push({ x: izquierda, y: byLateral, w: ANCHO, h: ALTO, abajo: false, lado: "izquierda" });
-  }
-  let mejor: CajaDeTarjeta | null = null;
-  let menos = Infinity;
-  for (const caja of candidatas) {
-    const tapa = ocupadas.reduce((suma, otra) => suma + areaTapada(conPico(caja), otra, 2), 0);
-    if (tapa < menos) {
-      mejor = caja;
-      menos = tapa;
-    }
-  }
-  return mejor ?? porDefecto;
+  const tapa = (caja: CajaDeTarjeta) => ocupadas.reduce((suma, otra) => suma + areaTapada(conPico(caja), otra, 2), 0);
+  const enteras = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ANCHO, ALTO, false);
+  const libreEntera = enteras.find((caja) => tapa(caja) === 0);
+  if (libreEntera) return libreEntera;
+  const compactas = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ANCHO_COMPACTA, ALTO_COMPACTA, true);
+  const libreCompacta = compactas.find((caja) => tapa(caja) === 0);
+  if (libreCompacta) return libreCompacta;
+  // Sin posición que quepa en la franja libre, la de siempre, si no tapa a nadie.
+  if (!enteras.length && tapa(porDefecto) === 0) return porDefecto;
+  return { ...(compactas[0] ?? enteras[0] ?? porDefecto), libre: false };
 }
 
 export function dibujarTarjetaEmergente(
@@ -172,6 +205,8 @@ export function dibujarTarjetaEmergente(
 ) {
   if (estado.alfa <= 0.01) return;
   const caja = cajaDeTarjeta(x, y, anchoDelLienzo, arriba, entorno);
+  if (!caja.libre) return;
+  const { w: ancho, h: alto } = caja;
   // La entrada acerca la tarjeta al punto desde su lado.
   const bx = caja.lado === "derecha" ? caja.x + estado.subida : caja.lado === "izquierda" ? caja.x - estado.subida : caja.x;
   const by = caja.lado === "abajo" ? caja.y - estado.subida : caja.lado === "arriba" ? caja.y + estado.subida : caja.y;
@@ -186,37 +221,42 @@ export function dibujarTarjetaEmergente(
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
   ctx.beginPath();
-  ctx.roundRect(bx, by, ANCHO, ALTO, 12);
+  ctx.roundRect(bx, by, ancho, alto, 12);
   ctx.fill();
   ctx.shadowColor = "transparent";
   ctx.beginPath();
   if (caja.lado === "abajo") {
     ctx.moveTo(x - PICO, by); ctx.lineTo(x, by - PICO); ctx.lineTo(x + PICO, by);
   } else if (caja.lado === "arriba") {
-    ctx.moveTo(x - PICO, by + ALTO); ctx.lineTo(x, by + ALTO + PICO); ctx.lineTo(x + PICO, by + ALTO);
+    ctx.moveTo(x - PICO, by + alto); ctx.lineTo(x, by + alto + PICO); ctx.lineTo(x + PICO, by + alto);
   } else if (caja.lado === "derecha") {
     ctx.moveTo(bx, y - PICO); ctx.lineTo(bx - PICO, y); ctx.lineTo(bx, y + PICO);
   } else {
-    ctx.moveTo(bx + ANCHO, y - PICO); ctx.lineTo(bx + ANCHO + PICO, y); ctx.lineTo(bx + ANCHO, y + PICO);
+    ctx.moveTo(bx + ancho, y - PICO); ctx.lineTo(bx + ancho + PICO, y); ctx.lineTo(bx + ancho, y + PICO);
   }
   ctx.fill();
   ctx.strokeStyle = tintas.borde;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(bx + 0.5, by + 0.5, ANCHO - 1, ALTO - 1, 12);
+  ctx.roundRect(bx + 0.5, by + 0.5, ancho - 1, alto - 1, 12);
   ctx.stroke();
 
   // Fila 1: el marcador en miniatura, el formulario y la hora.
   dibujarMarcador(ctx, bx + 20, by + 20, datos.numero, datos.color, { tinta: tintas.tinta, sombra: tintas.sombra }, { r: 9, forma: datos.forma, fuente: tintas.fuente });
   ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.fillStyle = tintas.texto;
-  ctx.font = `700 13px ${tintas.fuente}`;
-  ctx.fillText(datos.titulo, bx + 36, by + 20);
   ctx.textAlign = "right";
   ctx.fillStyle = tintas.suave;
   ctx.font = `600 12px ${tintas.fuente}`;
-  ctx.fillText(datos.hora, bx + ANCHO - 12, by + 20);
+  ctx.fillText(datos.hora, bx + ancho - 12, by + 20);
+  const anchoHora = ctx.measureText(datos.hora).width;
+  ctx.textAlign = "left";
+  ctx.fillStyle = tintas.texto;
+  ctx.font = `700 13px ${tintas.fuente}`;
+  ctx.fillText(datos.titulo, bx + 36, by + 20, Math.max(40, ancho - 36 - 12 - anchoHora - 8));
+  if (caja.compacta) {
+    ctx.restore();
+    return;
+  }
 
   // Fila 2: chips (sexo, edad con el punto de su grupo).
   let cx = bx + 12;
@@ -261,6 +301,6 @@ export function dibujarTarjetaEmergente(
     ctx.fill();
   }
   ctx.fillStyle = tintas.suave;
-  ctx.fillText(datos.resultado.texto, bx + 25, by + 67.5, ANCHO - 37);
+  ctx.fillText(datos.resultado.texto, bx + 25, by + 67.5, ancho - 37);
   ctx.restore();
 }

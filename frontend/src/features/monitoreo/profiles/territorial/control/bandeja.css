@@ -253,7 +253,10 @@
 .mon-ban-tabla.is-casos col.is-ump { width: 60px; }
 .mon-ban-tabla.is-casos col.is-aplicador { width: 26%; }
 .mon-ban-tabla.is-casos col.is-distancia { width: 96px; }
-.mon-ban-tabla.is-casos col.is-duracion { width: 88px; }
+/* Duración cabe entera, "118 h 18 min" incluido, en todos los anchos: se mide
+ * en `ch` (la cifra tabular) más el relleno de la última columna, y no cambia
+ * con el ancho de la ventana (QA 16/11: a 1024 se cortaba 16.8 px). */
+.mon-ban-tabla.is-casos col.is-duracion { width: calc(10.5ch + 24px); }
 
 .mon-ban-tabla.is-casos tbody td {
   overflow: hidden;
@@ -286,7 +289,6 @@
   .mon-ban-tabla.is-casos col.is-dia { width: 100px; }
   .mon-ban-tabla.is-casos col.is-ump { width: 52px; }
   .mon-ban-tabla.is-casos col.is-distancia { width: 88px; }
-  .mon-ban-tabla.is-casos col.is-duracion { width: 80px; }
 }
 
 .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-dia { width: 64px; }
@@ -317,8 +319,19 @@
   cursor: pointer;
 }
 
+/* La fila entera abre el caso (D5, 16/11): cursor de enlace y el mismo hover
+ * de fila que Faltante por UMP. El caso abierto conserva su fondo al pasar. */
+.mon-ban-tabla tbody tr.is-abrible {
+  cursor: pointer;
+}
+
+.mon-ban-tabla tbody tr.is-abrible:hover > * {
+  background: var(--pulso-surface-3);
+}
+
 .mon-ban-tabla tr.is-elegido td,
-.mon-ban-tabla tr.is-elegido th {
+.mon-ban-tabla tr.is-elegido th,
+.mon-ban-tabla tbody tr.is-abrible.is-elegido:hover > * {
   background: color-mix(in srgb, var(--pulso-module-monitoring-soft) 45%, var(--pulso-surface));
 }
 
@@ -426,9 +439,8 @@
   .mon-ban-tabla.is-casos col.is-dia { width: 64px; }
   .mon-ban-tabla.is-casos col.is-distrito { width: 15%; }
   .mon-ban-tabla.is-casos col.is-ump { width: 48px; }
-  .mon-ban-tabla.is-casos col.is-aplicador { width: 22%; }
+  .mon-ban-tabla.is-casos col.is-aplicador { width: 18%; }
   .mon-ban-tabla.is-casos col.is-distancia { width: 80px; }
-  .mon-ban-tabla.is-casos col.is-duracion { width: 72px; }
 
   .mon-ban-tabla.is-casos td.is-dia {
     white-space: normal;
@@ -438,20 +450,43 @@
     display: block;
   }
 
-  .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-aplicador { width: 18%; }
 }
 
 .mon-ban-tabla > tbody > tr {
   scroll-snap-align: start;
 }
 
-/* Motivo nunca queda bajo ~120 px: con la tabla angosta (la ficha abierta, o
- * 1024) primero se oculta Distrito, que sigue en la ficha y en el title de la
- * fila; más angosta, las columnas cortas ceden. A 1024 con la ficha, Motivo
- * quedaba en 41 px ("GP / S", cabecera "M…"). */
-@container mon-ban-tabla (max-width: 760px) {
-  .mon-ban-tabla.is-casos col.is-distrito,
-  .mon-ban-tabla.is-casos .is-distrito {
+/* Motivo nunca queda bajo ~140 px. Con la tabla angosta primero se oculta
+ * Distrito, que sigue en la ficha y en el title de la fila; el umbral sale de
+ * los anchos de cada régimen (QA 16/11, con Duración entera). Más angosta, con
+ * la ficha abierta, cede también Día, que la ficha repite con la hora. A 1024
+ * con la ficha, Motivo quedaba en 41 px ("GP / S", cabecera "M…"). */
+@container mon-ban-tabla (max-width: 980px) {
+  .mon-ban:not(.con-inspector) .mon-ban-tabla.is-casos col.is-distrito,
+  .mon-ban:not(.con-inspector) .mon-ban-tabla.is-casos .is-distrito {
+    display: none;
+  }
+}
+
+@media (min-width: 1441px) {
+  @container mon-ban-tabla (max-width: 1040px) {
+    .mon-ban:not(.con-inspector) .mon-ban-tabla.is-casos col.is-distrito,
+    .mon-ban:not(.con-inspector) .mon-ban-tabla.is-casos .is-distrito {
+      display: none;
+    }
+  }
+}
+
+@container mon-ban-tabla (max-width: 860px) {
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-distrito,
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos .is-distrito {
+    display: none;
+  }
+}
+
+@container mon-ban-tabla (max-width: 700px) {
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-dia,
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos .is-dia {
     display: none;
   }
 }
@@ -461,7 +496,6 @@
   .mon-ban-tabla.is-casos col.is-dia { width: 64px; }
   .mon-ban-tabla.is-casos col.is-ump { width: 48px; }
   .mon-ban-tabla.is-casos col.is-distancia { width: 72px; }
-  .mon-ban-tabla.is-casos col.is-duracion { width: 84px; }
   .mon-ban-tabla.is-casos col.is-aplicador,
   .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-aplicador { width: 16%; }
 

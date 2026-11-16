@@ -42,7 +42,7 @@ import {
   type NivelDelRecorrido,
 } from "./modeloRecorrido";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
-import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
+import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, PAD_DE_SEGUIR, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
 import { useRecorrido, type CapaDeUmp } from "./store";
 
 const ESTADOS: readonly EstadoDeUmp[] = ["completa", "subsanada", "pendiente"];
@@ -169,7 +169,7 @@ export function MapaDelRecorrido({
       return encuadreDelNivel({ visita, caja, pad: PAD_DEL_NIVEL.distrito, franjas, detalle: String(enUso.length) });
     }
     if (!ump) return null;
-    if (ump.irA) return { caja: ump.irA.caja, clave: ump.irA.clave, pad: 0.2, franjas };
+    if (ump.irA) return { caja: ump.irA.caja, clave: ump.irA.clave, pad: PAD_DE_SEGUIR, franjas };
     // Encuadre cerrado: la manzana ocupa casi todo el alto; sólo entran los formularios pegados a ella.
     const cercanos = ump.deLaVista
       .filter((caso) => (ump.distancias.get(caso.id) ?? Infinity) < 60)
@@ -304,12 +304,12 @@ export function MapaDelRecorrido({
     }));
     const puestos = dibujarMarcadoresDeCaso(ctx, pincel, marcadores, ump.elegido, ump.animacion);
     // Los rótulos de manzana van sobre los tramos y apartados de los marcadores; la tarjeta, encima de todo.
-    dibujarRotulosDeManzana(ctx, pincel, deLaUmp.map((manzana) => ({
+    const rotulosPuestos = dibujarRotulosDeManzana(ctx, pincel, deLaUmp.map((manzana) => ({
       x: manzana.centro[0],
       y: manzana.centro[1],
       texto: manzana.enUso ? `${rotuloDeManzana(ump.ump, ump.enUsoReemplazo)}, manzana ${ump.manzana}` : rotuloDeManzana(ump.ump, manzana.reemplazo),
     })), puestos.ocupadas);
-    puestos.dibujarTarjeta();
+    puestos.dibujarTarjeta(rotulosPuestos);
   }, [acercar, capaDeUmp, capaDeZona, deLaUmp, enUso, filaPorUmp, nivel.tipo, ocultos, onNivel, rotulosDelCampo, ump]);
 
   // ---------- Miga y leyenda ----------

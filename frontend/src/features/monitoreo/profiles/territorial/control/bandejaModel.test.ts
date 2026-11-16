@@ -107,6 +107,10 @@ describe("Control › Bandeja", () => {
     // Formulario abierto de un día para otro (acnur_acg, 28/10): no "2759:15" ni "45:59 h".
     expect(minutosYSegundos(165555)).toBe("45\u00a0h\u00a059\u00a0min");
     expect(minutosYSegundos(4500)).toBe("1\u00a0h\u00a015\u00a0min");
+    // Hora exacta: "2 h", no "2 h 0 min" (QA 16/11).
+    expect(minutosYSegundos(7200)).toBe("2\u00a0h");
+    expect(minutosYSegundos(7215)).toBe("2\u00a0h");
+    expect(minutosYSegundos(7260)).toBe("2\u00a0h\u00a01\u00a0min");
     // El mismo texto que el panel de GPS de la jornada, salvo los espacios no separables.
     expect(minutosYSegundos(62 * 60).replace(/\u00a0/g, " ")).toBe(textoDeDuracion(62 * 60));
   });

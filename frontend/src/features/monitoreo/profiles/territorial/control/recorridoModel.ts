@@ -135,13 +135,13 @@ function rotuloDeEstadoDe(fila: TerritorialResponseAuditRow): string {
 }
 
 /**
- * El código del encuestador: `pulso_code` o, sin él, la primera parte de `responsible_display` ("P316 · Nombre") o
+ * El código del encuestador: `pulso_code` o, sin él, la primera parte de `responsible_display` (código, punto medio y nombre) o
  * el usuario que envió. Es lo único que se escribe en la dirección.
  */
 export function codigoDeAplicador(fila: Pick<TerritorialResponseAuditRow, "pulso_code" | "responsible_display" | "submitted_by">): string {
   const codigo = texto(fila.pulso_code);
   if (codigo) return codigo;
-  const primera = texto(fila.responsible_display).split(/\s*[·,]\s*/)[0]?.trim() ?? "";
+  const primera = texto(fila.responsible_display).split(/\s*[\u00b7,]\s*/)[0]?.trim() ?? "";
   return primera || texto(fila.submitted_by);
 }
 

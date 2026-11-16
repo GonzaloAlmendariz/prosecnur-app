@@ -152,9 +152,9 @@ export function leerFocoDeJornada(
   return aplicador && (CODIGO_SUELTO.test(aplicador) || conocidos.has(aplicador)) ? { aplicador, dia: null } : null;
 }
 
-/** "P316, Puchuri Chamorro Sara Daniela" o "P316 · Puchuri…" → "P316"; un código solo queda igual. */
+/** "P316, Puchuri Chamorro Sara Daniela", o el código seguido de punto medio y nombre, da "P316"; un código solo queda igual. */
 export function codigoDelPedido(valor: string): string {
-  return String(valor ?? "").trim().split(/\s*[,·]\s*/)[0]?.trim() ?? "";
+  return String(valor ?? "").trim().split(/\s*[,\u00b7]\s*/)[0]?.trim() ?? "";
 }
 
 /** El encuestador que pide la dirección o la sesión, por su código; `null` si no está en el corte. */

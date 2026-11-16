@@ -348,11 +348,19 @@ export function useMonitoreoDireccionTraducida({
   const decidir = useRef({ pideOtraVista, onPedida });
   decidir.current = { pideOtraVista, onPedida };
 
+  // Se sigue a la URL sólo cuando la URL cambia. Si el efecto corriera también
+  // al cambiar la vista, un clic en la barra releería la URL de la vista que se
+  // abandona como si fuera un pedido: con la ficha de un caso abierta (que
+  // escribe `escribirFoco`, no este hook) Avance volvía a la Bandeja (D1,
+  // 2026-11-16).
+  const ultimaSeguida = useRef<string | null>(null);
   useEffect(() => {
+    if (location.search === ultimaSeguida.current) return;
+    ultimaSeguida.current = location.search;
     if (location.search === ultimaEscrita.current) return;
     const pedida = monitoreoDireccionDesdeParams(location.search);
     if (decidir.current.pideOtraVista(pedida)) decidir.current.onPedida(pedida);
-  }, [location.search, publica.seccion, publica.pestana, publica.panel]);
+  }, [location.search]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);

@@ -95,5 +95,7 @@ export function armarPista(formularios: readonly FormularioEnPista[], anchoMinim
 
 /** "1 h 5 min" o "40 min". */
 export function textoDeMinutos(minutos: number): string {
-  return minutos >= 60 ? `${Math.floor(minutos / 60)} h ${minutos % 60} min` : `${minutos} min`;
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  return minutos % 60 ? `${horas} h ${minutos % 60} min` : `${horas} h`;
 }
