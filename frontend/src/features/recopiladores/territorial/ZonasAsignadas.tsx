@@ -21,21 +21,24 @@ type FilaDeFicha = { ficha: FichaDeCuotas; encuestadores: string[] };
 
 // El estado ya lo dice el encuestador: una columna "Asignada" en verde por fila repetía el dato y teñía la tabla
 // entera. Sólo lo pendiente lleva color.
-const quien = (encuestadores: string[]) => (encuestadores.length ? encuestadores.join(", ") : <span className="rec-terr-sin-asignar" data-pendiente="">Sin encuestador</span>);
+// Mientras se lee la asignación no se sabe quién lleva cada unidad: la celda queda vacía, no "Sin encuestador".
+const quien = (encuestadores: string[], leyendo = false) => (encuestadores.length
+  ? encuestadores.join(", ")
+  : leyendo ? null : <span className="rec-terr-sin-asignar" data-pendiente="">Sin encuestador</span>);
 
-const columnasDeZonas = (conSedes: boolean): PulsoTableColumna<Fila>[] => [
+const columnasDeZonas = (conSedes: boolean, leyendo: boolean): PulsoTableColumna<Fila>[] => [
   { id: "zona", encabezado: conSedes ? "Sede o zona" : "Zona", ancho: 240, celda: ({ zona }) => <strong>{nombreDeUnidad(zona)}</strong> },
   { id: "codigo", encabezado: "Código", ancho: 110, celda: ({ zona }) => zona.id_zona },
   { id: "n", encabezado: "Entrevistas", ancho: 110, tipo: "cifra", celda: ({ zona }) => zona.n.toLocaleString("es-PE") },
-  { id: "quien", encabezado: "Encuestador", ancho: 260, celda: ({ encuestadores }) => quien(encuestadores) },
+  { id: "quien", encabezado: "Encuestador", ancho: 260, celda: ({ encuestadores }) => quien(encuestadores, leyendo) },
 ];
 
-const columnasDeFichas = (conEstrato: boolean): PulsoTableColumna<FilaDeFicha>[] => [
+const columnasDeFichas = (conEstrato: boolean, leyendo: boolean): PulsoTableColumna<FilaDeFicha>[] => [
   { id: "ficha", encabezado: "Ficha", ancho: 84, celda: ({ ficha }) => <strong>{ficha.label}</strong> },
   { id: "destino", encabezado: "Zona o área", ancho: 170, celda: ({ ficha }) => destinoDeFicha(ficha) },
   { id: "rango", encabezado: "Encuestas", ancho: 100, tipo: "cifra", celda: ({ ficha }) => rangoDeFicha(ficha) || SIN_CIFRA },
   ...(conEstrato ? [{ id: "estrato", encabezado: "Estrato", ancho: 150, celda: ({ ficha }: FilaDeFicha) => ficha.estrato_rotulo || SIN_CIFRA }] : []),
-  { id: "quien", encabezado: "Encuestador", ancho: 240, celda: ({ encuestadores }) => quien(encuestadores) },
+  { id: "quien", encabezado: "Encuestador", ancho: 240, celda: ({ encuestadores }) => quien(encuestadores, leyendo) },
 ];
 
 const pendientesPrimero = <T extends { encuestadores: string[] }>(filas: T[]): T[] => [
@@ -55,9 +58,15 @@ export function filasDeFichas(fichas: readonly FichaDeCuotas[], asignacion: Asig
   return pendientesPrimero(fichas.map((ficha) => ({ ficha, encuestadores: porFicha.get(ficha.unit_id) ?? [] })));
 }
 
-type Props = { zonas: readonly ZonaDeCuotas[]; fichas?: readonly FichaDeCuotas[]; asignacion: AsignacionTerritorial | null };
+type Props = {
+  zonas: readonly ZonaDeCuotas[];
+  fichas?: readonly FichaDeCuotas[];
+  asignacion: AsignacionTerritorial | null;
+  /** La asignación todavía no llegó: no se pinta ninguna unidad como "Sin encuestador". */
+  leyendo?: boolean;
+};
 
-export function ZonasAsignadas({ zonas, fichas = [], asignacion }: Props) {
+export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo = false }: Props) {
   if (fichas.length) {
     const filas = filasDeFichas(fichas, asignacion);
     const sin = filas.filter((f) => !f.encuestadores.length).length;
@@ -67,10 +76,10 @@ export function ZonasAsignadas({ zonas, fichas = [], asignacion }: Props) {
         data-qa-geometry-group="material-campo/territorial/zonas-asignadas"
         data-qa-geometry-contract="intrinsic"
         title={<><ClipboardList size={16} aria-hidden /> Quién lleva cada ficha</>}
-        hint={sin ? `${sin.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} fichas sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} fichas tienen encuestador`}
+        hint={leyendo ? "Leyendo la asignación guardada" : sin ? `${sin.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} fichas sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} fichas tienen encuestador`}
       >
         <PulsoTable
-          columnas={columnasDeFichas(fichas.some((f) => f.estrato_rotulo))}
+          columnas={columnasDeFichas(fichas.some((f) => f.estrato_rotulo), leyendo)}
           filas={filas}
           idDeFila={(f) => f.ficha.unit_id}
           ariaLabel="Encuestadores por ficha"
@@ -91,9 +100,9 @@ export function ZonasAsignadas({ zonas, fichas = [], asignacion }: Props) {
       data-qa-geometry-group="material-campo/territorial/zonas-asignadas"
       data-qa-geometry-contract="intrinsic"
       title={<><MapPinned size={16} aria-hidden /> {conSedes ? (unidad === "sedes" ? "Quién cubre cada sede" : "Quién cubre cada sede o zona") : "Quién cubre cada zona"}</>}
-      hint={sinEncuestador ? `${sinEncuestador.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} ${unidad} sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} ${unidad} tienen encuestador`}
+      hint={leyendo ? "Leyendo la asignación guardada" : sinEncuestador ? `${sinEncuestador.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} ${unidad} sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} ${unidad} tienen encuestador`}
     >
-      <PulsoTable columnas={columnasDeZonas(conSedes)} filas={filas} idDeFila={(f) => f.zona.id_zona} ariaLabel={`Encuestadores por ${conSedes ? "sede o zona" : "zona"}`} densidad="compacta" altoMaximo={100000} />
+      <PulsoTable columnas={columnasDeZonas(conSedes, leyendo)} filas={filas} idDeFila={(f) => f.zona.id_zona} ariaLabel={`Encuestadores por ${conSedes ? "sede o zona" : "zona"}`} densidad="compacta" altoMaximo={100000} />
     </Panel>
   );
 }

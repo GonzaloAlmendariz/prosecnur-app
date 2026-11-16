@@ -61,7 +61,7 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }
   return (
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
-      {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} /> : null}
+      {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} leyendo={!asignacion.datos && !asignacion.error} /> : null}
       {/* Vista faro (2 nov 2026): la entrega se lee como un tablero —cifras, reparto por distrito y equipo—
           y cada parte vive en su tarjeta con cabecera. */}
       {!enCuotas && conFoto ? <TableroDeEntrega tablero={tablero} hrefDeUmp={hrefDeUmp} /> : null}
