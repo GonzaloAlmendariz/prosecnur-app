@@ -181,6 +181,9 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
                       ? `${unidades.n_zonas.toLocaleString("es-PE")} zonas y ${unidades.n_entrevistas.toLocaleString("es-PE")} entrevistas`
                       : `${unidades.n_titulares.toLocaleString("es-PE")} titulares y ${unidades.n_reemplazos.toLocaleString("es-PE")} reemplazos`}
                 />
+              ) : cargando ? (
+                // Mientras se lee la muestra no se sabe si hay envío: un "sin envío" de aviso sería falso.
+                <ChipDeEntrada origen="hojas" detalle="Leyendo la muestra enviada" dato="leyendo" />
               ) : (
                 <ChipDeEntrada origen="hojas" aviso detalle="Hojas de ruta todavía no envía la muestra" dato="sin envío" />
               )}
