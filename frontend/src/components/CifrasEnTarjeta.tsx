@@ -32,7 +32,11 @@ export function CifrasEnTarjeta({ cifras, grupo }: {
   return (
     <dl
       className="pulso-cifras-tarjeta"
-      style={{ "--pulso-cifras-columnas": String(cifras.length) } as CSSProperties}
+      // En angosto, 4 cifras van en 2 por fila; 3 o menos caben en una (con 2 por fila, la tercera dejaba un hueco).
+      style={{
+        "--pulso-cifras-columnas": String(cifras.length),
+        "--pulso-cifras-columnas-angosto": String(cifras.length === 4 ? 2 : Math.min(cifras.length, 3)),
+      } as CSSProperties}
       data-qa-geometry-group={grupo}
       data-qa-geometry-contract={grupo ? "equal" : undefined}
     >
