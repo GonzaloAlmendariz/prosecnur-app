@@ -35,9 +35,30 @@ monitoreo_territorial_cabecera_cuotas_publicar <- function(out) {
   }
   out$advance$cuotas_cabecera <- cab
   if (!is.na(cab$faltan)) out$advance$brecha <- cab$faltan
-  out$advance$district_progress <- monitoreo_territorial_brecha_por_unidad(out$advance$district_progress, cu)
-  out$district_progress <- monitoreo_territorial_brecha_por_unidad(out$district_progress, cu)
+  .mtcc_brecha_distritos(out, cu)
+}
+
+# La brecha por distrito de un reporte (avance y arriba) desde el tablero: la única aplicación, la usan el avance y el
+# resumen de ruta.
+.mtcc_brecha_distritos <- function(out, cu) {
+  if (length(out$advance$district_progress)) out$advance$district_progress <- monitoreo_territorial_brecha_por_unidad(out$advance$district_progress, cu)
+  if (length(out$district_progress)) out$district_progress <- monitoreo_territorial_brecha_por_unidad(out$district_progress, cu)
   out
+}
+
+#' La brecha por distrito del resumen de ruta (Modelo) con envío por cuotas: la misma del avance (revisión de Z24, punto
+#' 3). El resumen de ruta no trae el tablero; se arma con el mismo `monitoreo_territorial_cuotas_tablero()` y la misma
+#' máscara de válidas, y la brecha sale de `monitoreo_territorial_brecha_por_unidad()`. Sin envío por cuotas, o si el
+#' tablero no da lo que falta por unidad (la cabecera no se publica), el reporte queda igual.
+#' @param out la salida de `.monitoreo_territorial_route_summary_report()`.
+#' @param report_scope sólo "route_summary" (el alcance "source" no publica avance).
+#' @keywords internal
+monitoreo_territorial_brecha_ruta_cuotas <- function(out, context, audit, data, tcfg, report_scope = "route_summary") {
+  if (!identical(report_scope, "route_summary") || !is.list(out)) return(out)
+  if (!identical((context %||% list())$envio_kind %||% "", "cuotas")) return(out)
+  cu <- monitoreo_territorial_cuotas_tablero(context, audit, data, tcfg)
+  if (!is.list(cu) || is.null(monitoreo_territorial_cabecera_cuotas(cu))) return(out)
+  .mtcc_brecha_distritos(out, cu)
 }
 
 # Lo que falta en una unidad (zona o sede) y su excedente, sin compensar entre celdas (ADR 0079). El tablero declarado

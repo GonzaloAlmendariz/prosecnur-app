@@ -496,6 +496,22 @@ monitoreo_territorial_manzana_en_uso <- function(operational_blocks, audit, uso_
 # 3. Una fila por UMP con la manzana en uso (Avance › UMPs, hoja del cliente, bandeja, PDF, resumen de ruta)
 # -----------------------------------------------------------------------------
 
+#' Responsable de una UMP: la atribución única del ADR 0149 §5 (asignado en Material o, sin asignación, quien más casos
+#' válidos llenó en la manzana en uso), como "CODIGO Nombre". "" si la UMP no tiene a quién atribuirse. Pura.
+#' Es la única regla de responsable por UMP: la usan la fila del avance, el Faltante por UMP y las hojas que agrupan
+#' por responsable.
+#' @param u una UMP de `monitoreo_territorial_manzana_en_uso()$ump`.
+#' @keywords internal
+monitoreo_territorial_ump_responsable <- function(u) {
+  enc <- if (is.list(u)) u$encuestador else NULL
+  cod <- .mtmu_chr(enc$codigo)
+  if (!nzchar(cod) || !.mtmu_chr(enc$origen) %in% c("asignado", "observado")) return("")
+  nombre <- .mtmu_chr(enc$nombre)
+  # Sin nombre en el equipo de Material, el que trae el audit para ese mismo código (`llegaron`, por código).
+  if (!nzchar(nombre)) for (x in u$llegaron %||% list()) if (identical(toupper(.mtmu_chr(x$codigo)), toupper(cod))) { nombre <- .mtmu_chr(x$nombre); break }
+  trimws(paste(cod, nombre))
+}
+
 .mtmu_fila_por_id <- function(rows) {
   if (!length(rows)) return(list())
   stats::setNames(rows, vapply(rows, function(r) .mtmu_chr(r$id_manzana), ""))
@@ -537,9 +553,8 @@ monitoreo_territorial_ump_en_uso_filas <- function(block_progress, operational_b
     if (suma_fuera && is.list(fuera)) out$revision <- as.integer(.monitoreo_int(base$revision, 0L) + .monitoreo_int(fuera$revision, 0L))
     out$avance_pct <- if (is.finite(meta) && meta > 0) round(100 * validas / meta, 1) else NA_real_
     out$brecha <- if (is.finite(meta)) as.integer(max(0L, meta - validas)) else NA_integer_
-    if (nzchar(u$encuestador$codigo) && identical(u$encuestador$origen, "asignado")) {
-      out$responsable <- trimws(paste(u$encuestador$codigo, u$encuestador$nombre))
-    }
+    resp <- monitoreo_territorial_ump_responsable(u)
+    if (nzchar(resp)) out$responsable <- resp
     out$ump_id <- u$ump_id
     out$manzana_en_uso <- u$manzana_en_uso
     out$en_uso_tipo <- u$en_uso_tipo

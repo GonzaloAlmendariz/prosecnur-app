@@ -13387,7 +13387,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   } else if (identical(report_scope, "advance_summary")) {
     out$map$blocks <- list()
   }
-  out
+  monitoreo_territorial_brecha_ruta_cuotas(out, context, audit_summary, data, tcfg, report_scope) # brecha por distrito con cuotas, la del avance (Z24)
 }
 
 .monitoreo_territorial_block_review_target <- function(block) {
@@ -14672,7 +14672,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     empty_table
   }
   route_quota_progress_payload <- if (report_scope %in% c("full", "advance_summary", "validation_summary", "queries_summary", "prewarm_base")) {
-    .monitoreo_territorial_quota_progress_payload(context, operational_blocks, audit, tcfg)
+    monitoreo_territorial_quota_responsables(.monitoreo_territorial_quota_progress_payload(context, operational_blocks, audit, tcfg), advance$manzana_en_uso) # responsable por UMP (ADR 0149 §5)
   } else {
     .monitoreo_territorial_quota_empty_payload("scope_sin_cuota")
   }
@@ -30595,9 +30595,9 @@ build_daily_progress_model <- function(data, config = list(), family = "generic"
       portada = .monitoreo_publication_portada_df(data, cfg, "territorial", dashboard, reports, audience, synced_at, context),
       resumen_avance = .monitoreo_publication_territorial_resumen_df(data, reports),
       avance_por_distrito = .monitoreo_publication_territorial_progress_df(district_progress, "district", "Sin avance por distrito para este corte."),
-      avance_por_ump = .monitoreo_publication_territorial_progress_df(block_progress, "ump", "Sin avance por UMP/manzana para este corte."),
+      avance_por_ump = monitoreo_territorial_avance_ump_cliente(block_progress, "Sin avance por UMP/manzana para este corte."), # una fila por UMP, sin columnas del motor (monitoreo_territorial_publicacion_cliente.R)
       avance_diario = .monitoreo_publication_territorial_daily_df(advance$daily %||% reports$daily %||% list(), reports),
-      avance_por_responsable = .monitoreo_publication_territorial_responsible_df(reports),
+      avance_por_responsable = monitoreo_territorial_avance_responsable_cliente(reports), # atribución única por UMP (ADR 0149 §5)
       cuotas_resumen = .monitoreo_publication_territorial_quota_df(reports),
       fuentes_actualizacion = .monitoreo_publication_sources_df(data, cfg, reports, synced_at, context, audience)
     ))
@@ -34927,7 +34927,7 @@ monitoreo_publish_qa_fixture <- function(family = c("territorial", "acreditacion
       "Portada" = contract(6L, 2L, c("Corte de datos", "Avance general", "Cobertura territorial")),
       "Resumen territorial" = contract(6L, 2L, c("Registros procesados", "% avance", "Estado")),
       "Avance por distrito" = contract(2L, 5L, c("Distrito", "Efectivas", "% avance")),
-      "Avance por UMP" = contract(2L, 8L, c("UMP titular", "Manzana", "Estado")),
+      "Avance por UMP" = contract(2L, 8L, c("UMP", "Manzana en uso", "Estado")),
       "Avance diario" = contract(2L, 5L, c("Fecha", "Efectivas acumuladas", "% avance acumulado")),
       "Avance por responsable" = contract(2L, 5L, c("Responsable", "Última actividad", "Estado")),
       "Cuotas resumen" = contract(2L, 10L, c("Estado cuota", "Faltantes sexo", "Faltantes edad")),
