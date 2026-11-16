@@ -146,7 +146,8 @@ function AnulacionesTabImpl({
         tituloId="mon-anu-umps"
         bajada="Cuántos casos perdió cada UMP y cómo queda su cuota sin ellos"
       >
-        <div className="mon-anu-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="UMP afectadas, con desplazamiento">
+        {/* W8: la tabla no desplaza por su lado; la pestaña entera desplaza con el área de trabajo. */}
+        <div className="mon-anu-tabla-marco" data-qa-geometry-capacity="owned">
           <table className="mon-anu-tabla">
             <thead>
               <tr>
@@ -166,7 +167,14 @@ function AnulacionesTabImpl({
                   <td>{item.distrito}</td>
                   <td className="is-num">{fmt(item.anuladas)}</td>
                   <td className="is-num">{fmt(item.validasAnuladas)}</td>
-                  <td><EstadoChip label={item.estadoActual} tone={TONO_DE_ESTADO[item.tono]} /></td>
+                  <td className="mon-anu-cuota">
+                    <EstadoChip label={item.estadoActual} tone={TONO_DE_ESTADO[item.tono]} />
+                    {/* Con la tabla angosta (`@container mon-anu-tabla`) la cuota es un punto de color y su forma corta. */}
+                    <span className="mon-anu-cuota-corta" data-tono={item.tono} title={item.estadoActual}>
+                      <i aria-hidden="true" />
+                      {item.estadoCorto}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

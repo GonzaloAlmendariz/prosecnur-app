@@ -135,11 +135,15 @@ function MapeoTabImpl({
           {modelo.distritos.length ? (
             <ul className="mon-ins-lista" data-qa-geometry-group="territorial-insumos-mapeo-distritos" data-qa-geometry-contract="equal">
               {modelo.distritos.map((fila) => (
-                <li key={fila.codigo} className={`mon-ins-distrito${fila.ok ? "" : " is-falta"}`}>
+                <li key={fila.codigo || fila.nombre} className={`mon-ins-distrito${fila.ok ? "" : " is-falta"}`}>
                   <span className="mon-ins-distrito-sello" aria-hidden="true"><SiluetaDeDistrito distrito={fila.ok ? fila.distrito : ""} lado={26} /></span>
-                  <span><span className="mon-ins-clave">{fila.codigo}</span> {fila.etiqueta}</span>
+                  <span>
+                    {fila.nombre}
+                    {fila.alias ? <span className="mon-ins-distrito-destino"> ({fila.alias})</span> : null}
+                    {fila.clave ? <> <span className="mon-ins-clave" title="Código en la base">{fila.clave}</span></> : null}
+                  </span>
                   {fila.ok
-                    ? <span className="mon-ins-distrito-destino">{fila.distrito} <span className="mon-ins-ubigeo">{fila.ubigeo}</span></span>
+                    ? <span className="mon-ins-distrito-destino"><span className="mon-ins-ubigeo">{fila.ubigeo}</span></span>
                     : <EstadoChip label="Sin ubigeo" tone="warn" />}
                 </li>
               ))}

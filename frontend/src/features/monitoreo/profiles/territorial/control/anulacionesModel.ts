@@ -29,6 +29,8 @@ export type UmpAnulada = {
   anuladas: number;
   validasAnuladas: number;
   estadoActual: string;
+  /** El estado en una o dos palabras, para la tabla angosta (punto de color y texto corto). */
+  estadoCorto: string;
   tono: TonoDeEstado;
 };
 
@@ -67,6 +69,33 @@ const ESTADO_DE_UMP: Record<string, string> = {
   in_field: "En campo",
   missing: "Sin casos",
 };
+
+const ESTADO_CORTO: Record<string, string> = {
+  "Completa con subsanación": "Subsanada",
+  "Con celda pendiente": "Pendiente",
+  "No está en la ruta": "Fuera de ruta",
+};
+
+/**
+ * Orden de la UMP como número, no como texto (W8: 130, 1301, 131). Un reemplazo
+ * ("R66" o "R66.1") va justo después de su titular, y los reemplazos de una
+ * misma titular por su número. Lo que no es una UMP numerada va al final.
+ */
+export function compararUmp(a: string, b: string): number {
+  const clave = (ump: string) => {
+    const partes = /^(R)?\s*(\d+)(?:\.(\d+))?$/i.exec(ump.trim());
+    return partes
+      ? { numerada: 0, base: Number(partes[2]), reemplazo: partes[1] ? 1 : 0, orden: Number(partes[3] ?? 0) }
+      : { numerada: 1, base: 0, reemplazo: 0, orden: 0 };
+  };
+  const x = clave(a);
+  const y = clave(b);
+  return x.numerada - y.numerada
+    || x.base - y.base
+    || x.reemplazo - y.reemplazo
+    || x.orden - y.orden
+    || a.localeCompare(b, "es", { numeric: true });
+}
 
 function tonoDeEstado(estado: string): TonoDeEstado {
   if (estado === "Completa") return "ok";
@@ -121,9 +150,10 @@ export function construirAnulaciones(reports: MonitoreoTerritorialDashboard | nu
       anuladas: n(bloque.responses_annulled) ?? 0,
       validasAnuladas: n(bloque.valid_annulled) ?? 0,
       estadoActual,
+      estadoCorto: ESTADO_CORTO[estadoActual] ?? estadoActual,
       tono: tonoDeEstado(estadoActual),
     };
-  });
+  }).sort((a, b) => compararUmp(a.ump, b.ump) || a.manzana.localeCompare(b.manzana, "es", { numeric: true }));
 
   return {
     casosFuera: Math.round(n(anulaciones?.summary?.annulled_responses) ?? filas.length),

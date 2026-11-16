@@ -31,7 +31,7 @@ export type ModeloMapeo = {
   pendientes: number;
   filtro: { pregunta: string; valores: string[]; pasan: number | null; noPasan: number | null; base: number | null; proporcion: string } | null;
   umbrales: Array<{ rotulo: string; valor: string; ayuda?: string }>;
-  distritos: Array<{ codigo: string; etiqueta: string; ubigeo: string; distrito: string; ok: boolean }>;
+  distritos: FilaDeDistrito[];
 };
 
 const ROTULO_DE_ESTADO: Record<EstadoDeRol, string> = {
@@ -59,6 +59,44 @@ function segundosEnTexto(valor: number | null): string {
  * motor declara en el corte (`duration_source_type`); sin corte, la misma regla
  * sobre la config y las columnas de la base. Devuelve las dos columnas o `null`.
  */
+/**
+ * Una fila del cruce de distritos. W17 (16 nov 2026): la fila decía el nombre
+ * tres veces ("smp San Martin de Porres … San Martín de Porres"). Ahora lo dice
+ * una: el del ubigeo si cruzó, si no el de la plataforma. El código de la base
+ * va al lado sólo si no es el mismo nombre, y la etiqueta de la plataforma sólo
+ * si nombra otra cosa ("Cercado" para Lima).
+ */
+export type FilaDeDistrito = {
+  codigo: string;
+  etiqueta: string;
+  ubigeo: string;
+  distrito: string;
+  ok: boolean;
+  /** El nombre que pinta la fila, una sola vez. */
+  nombre: string;
+  /** El código de la base, vacío si repite el nombre. */
+  clave: string;
+  /** La etiqueta de la plataforma, vacía si repite el nombre. */
+  alias: string;
+};
+
+function comparable(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function filaDeDistrito(fila: { kobo_code?: unknown; kobo_label?: unknown; ubigeo?: unknown; distrito?: unknown }): FilaDeDistrito {
+  const codigo = String(fila.kobo_code ?? "").trim();
+  const etiqueta = String(fila.kobo_label ?? "").trim();
+  const ubigeo = String(fila.ubigeo ?? "").trim();
+  const distrito = fila.distrito ? nombreDeDistrito(fila.distrito) : "Sin distrito";
+  const ok = Boolean(ubigeo);
+  const nombre = ok ? distrito : etiqueta || codigo || "Sin distrito";
+  const repite = (texto: string) => !texto || comparable(texto) === comparable(nombre);
+  const alias = repite(etiqueta) ? "" : etiqueta;
+  const clave = repite(codigo) || comparable(codigo) === comparable(alias) ? "" : codigo;
+  return { codigo, etiqueta, ubigeo, distrito, ok, nombre, clave, alias };
+}
+
 export function duracionCalculada(
   mapeo: MonitoreoTerritorialMapeo | null | undefined,
   state: MonitoreoState | null | undefined,
@@ -123,12 +161,6 @@ export function construirMapeo(
       proporcion: pasan != null && base ? pctEntero(pasan, base) : "—",
     } : null,
     umbrales,
-    distritos: (territorial?.district_crosswalk ?? []).map((fila) => ({
-      codigo: String(fila.kobo_code ?? ""),
-      etiqueta: String(fila.kobo_label ?? ""),
-      ubigeo: String(fila.ubigeo ?? ""),
-      distrito: fila.distrito ? nombreDeDistrito(fila.distrito) : "Sin distrito",
-      ok: Boolean(String(fila.ubigeo ?? "").trim()),
-    })),
+    distritos: (territorial?.district_crosswalk ?? []).map(filaDeDistrito),
   };
 }

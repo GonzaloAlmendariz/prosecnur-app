@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialMapeo } from "../../../../../api/client";
-import { construirMapeo } from "./mapeoModel";
+import { nombreDeDistrito } from "../rotulos";
+import { construirMapeo, filaDeDistrito } from "./mapeoModel";
 
 const MAPEO = {
   ok: true,
@@ -60,9 +61,22 @@ describe("Insumos › Mapeo y filtro", () => {
       ["Edad a revisar desde", "95 años"],
     ]);
     expect(modelo.distritos).toEqual([
-      { codigo: "1", etiqueta: "Ate", ubigeo: "150103", distrito: "Ate", ok: true },
-      { codigo: "9", etiqueta: "Otro", ubigeo: "", distrito: "Sin distrito", ok: false },
+      { codigo: "1", etiqueta: "Ate", ubigeo: "150103", distrito: "Ate", ok: true, nombre: "Ate", clave: "1", alias: "" },
+      { codigo: "9", etiqueta: "Otro", ubigeo: "", distrito: "Sin distrito", ok: false, nombre: "Otro", clave: "9", alias: "" },
     ]);
+  });
+
+  // W17 (QA en ACNURCG, 16/11): "smp San Martin de Porres … San Martín de Porres", el nombre tres veces.
+  it("cada distrito dice su nombre una vez, con el código sólo si aporta", () => {
+    const fila = filaDeDistrito({ kobo_code: "smp", kobo_label: "San Martin de Porres", ubigeo: "150135", distrito: "SAN MARTIN DE PORRES" });
+    expect([fila.nombre, fila.clave, fila.alias, fila.ubigeo]).toEqual([nombreDeDistrito("SAN MARTIN DE PORRES"), "smp", "", "150135"]);
+    const pintado = [fila.nombre, fila.alias, fila.clave].filter(Boolean).join(" ");
+    expect(pintado.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/san martin de porres/g)).toHaveLength(1);
+    // El código que es el mismo nombre no se repite; la etiqueta que nombra otra cosa, sí va.
+    expect(filaDeDistrito({ kobo_code: "ATE", kobo_label: "Ate", ubigeo: "150103", distrito: "ATE" })).toMatchObject({ nombre: "Ate", clave: "", alias: "" });
+    expect(filaDeDistrito({ kobo_code: "cercado", kobo_label: "Cercado", ubigeo: "150101", distrito: "LIMA" })).toMatchObject({ nombre: "Lima", clave: "", alias: "Cercado" });
+    // Sin ubigeo, el nombre es el de la plataforma.
+    expect(filaDeDistrito({ kobo_code: "x9", kobo_label: "Otro", ubigeo: "", distrito: "" })).toMatchObject({ nombre: "Otro", clave: "x9", ok: false });
   });
 
   describe("W12: la duración calculada de inicio y fin no es una columna que falta", () => {

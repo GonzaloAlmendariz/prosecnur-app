@@ -30,9 +30,14 @@ export function pestanasDisponibles(seccion: SeccionTerritorial, state: Monitore
 }
 
 /**
- * El rail de una sección. Nombre, detalle e ícono salen del catálogo; la
- * insignia y el estado, del mismo corte que pinta la pestaña, para que el rail
- * no cuente distinto que la vista.
+ * El rail de una sección. Nombre e ícono salen del catálogo; la insignia y el
+ * estado, del mismo corte que pinta la pestaña, para que el rail no cuente
+ * distinto que la vista.
+ *
+ * W16 (16 nov 2026): el detalle del catálogo ("Qué reviso hoy y qué decido")
+ * no viaja al rail. El rail lo ponía en el nombre accesible y en el tooltip
+ * ("Bandeja. Qué reviso hoy y qué decido"), una paráfrasis de la pestaña; el
+ * nombre accesible es el de la pestaña y, si lo hay, su contador y su estado.
  */
 export function pestanasDelRail(
   seccion: SeccionTerritorial,
@@ -42,7 +47,7 @@ export function pestanasDelRail(
   return pestanasDisponibles(seccion, state).map((tab) => ({
     key: tab.key,
     label: tab.label,
-    detail: tab.detail,
+    detail: "",
     icon: tab.icon,
     ...(seccion === "avance" ? estadoDeAvance(tab.key, state, reports) : {}),
   }));
@@ -72,8 +77,9 @@ function estadoDeAvance(
 
 /**
  * Grupos de Control (§1): Calidad, Ocurrencias y Correcciones. La sobrelínea
- * de la cabecera dice "Control, calidad" (M12: sin "›" ni punto medio en
- * rótulos) y el rail pone un divisor antes del primero de cada grupo.
+ * de la cabecera dice "Control › Calidad", la misma forma que Telefónico y
+ * Acreditación (W16: "Control, calidad" unía dos datos con coma), y el rail
+ * pone un divisor antes del primero de cada grupo.
  */
 const GRUPOS_DE_CONTROL: Record<string, string> = {
   bandeja: "Calidad",
@@ -96,5 +102,18 @@ const NOMBRE_DE_SECCION: Record<SeccionTerritorial, string> = {
 
 export function antetituloDePestana(seccion: SeccionTerritorial, pestana: string): string {
   const grupo = seccion === "control" ? GRUPOS_DE_CONTROL[pestana] : undefined;
-  return grupo ? `${NOMBRE_DE_SECCION[seccion]}, ${grupo.toLowerCase()}` : NOMBRE_DE_SECCION[seccion];
+  return grupo ? `${NOMBRE_DE_SECCION[seccion]} › ${grupo}` : NOMBRE_DE_SECCION[seccion];
+}
+
+/** ¿Hay pestañas cortadas arriba o abajo del rail? Con 1 px de tolerancia por el redondeo del zoom. */
+export function bordesConMas(lista: { scrollTop: number; scrollHeight: number; clientHeight: number }): { arriba: boolean; abajo: boolean } {
+  return {
+    arriba: lista.scrollTop > 1,
+    abajo: lista.scrollTop + lista.clientHeight < lista.scrollHeight - 1,
+  };
+}
+
+/** Cómo el rail lleva la pestaña activa a la vista (W10): lo mínimo, suave salvo con movimiento reducido. */
+export function opcionesParaLlevarALaVista(movimientoReducido: boolean): ScrollIntoViewOptions {
+  return { block: "nearest", inline: "nearest", behavior: movimientoReducido ? "auto" : "smooth" };
 }

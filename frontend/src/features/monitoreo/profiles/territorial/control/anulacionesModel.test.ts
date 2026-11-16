@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { construirAnulaciones, resumenDeTarjeta } from "./anulacionesModel";
+import { compararUmp, construirAnulaciones, resumenDeTarjeta } from "./anulacionesModel";
 
 const CORTE = {
   route_quota_progress: { ump_groups: [{ ump: "13", status: "complete" }, { ump: "20", status: "pending" }] },
@@ -50,5 +50,21 @@ describe("Control › Anulaciones", () => {
   it("sin anulaciones no inventa nada", () => {
     const vacio = construirAnulaciones(null);
     expect(vacio).toMatchObject({ casosFuera: 0, umpsAfectadas: 0, activas: [], umps: [] });
+  });
+
+  it("la UMP se ordena como número, con los reemplazos detrás de su titular (W8)", () => {
+    // Como texto salía 130, 1301, 131 (QA en ACNURCG, 1024x600).
+    const bloques = ["1301", "R66.2", "131", "Sin UMP", "66", "R66.1", "130", "7"].map((ump, indice) => ({
+      block_id: `b${indice}`, ump, manzana: "0100", district: "ATE", responses_annulled: 1, valid_annulled: 0,
+    }));
+    const orden = construirAnulaciones({ production_annulments: { affected_blocks: bloques } } as unknown as MonitoreoTerritorialDashboard)
+      .umps.map((item) => item.ump);
+    expect(orden).toEqual(["7", "66", "R66.1", "R66.2", "130", "131", "1301", "Sin UMP"]);
+    expect(compararUmp("R66", "R66.1")).toBeLessThan(0);
+    expect(compararUmp("R66.1", "67")).toBeLessThan(0);
+  });
+
+  it("el estado de la cuota tiene su forma corta para la tabla angosta (W8)", () => {
+    expect(modelo.umps.map((item) => item.estadoCorto)).toEqual(["Completa", "Pendiente", "Fuera de ruta"]);
   });
 });

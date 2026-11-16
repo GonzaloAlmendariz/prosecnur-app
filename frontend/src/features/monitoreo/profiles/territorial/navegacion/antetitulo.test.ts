@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { antetituloDePestana } from "./modeloDelRail";
 
-// M12: la miga encima del nombre de la pestaña se escribía "Control › Calidad".
-// El separador "›" no va en rótulos; la sección y su grupo se unen con coma.
+// M12 la escribió "Control, calidad", que une dos datos con coma (W16, 16/11). La forma es la de Telefónico y
+// Acreditación: la sección y su grupo con "›", el grupo con su mayúscula.
 describe("antetítulo de la pestaña territorial", () => {
-  it("une sección y grupo con coma, sin flecha ni punto medio", () => {
-    expect(antetituloDePestana("control", "recorrido")).toBe("Control, calidad");
-    expect(antetituloDePestana("control", "reportes")).toBe("Control, ocurrencias");
-    expect(antetituloDePestana("control", "conciliacion")).toBe("Control, correcciones");
+  it("sección y grupo con la forma de los otros modos, sin coma ni punto medio", () => {
+    expect(antetituloDePestana("control", "recorrido")).toBe("Control › Calidad");
+    expect(antetituloDePestana("control", "reportes")).toBe("Control › Ocurrencias");
+    expect(antetituloDePestana("control", "conciliacion")).toBe("Control › Correcciones");
     for (const pestana of ["bandeja", "senales", "equipo", "ocurrencias", "subsanaciones", "anulaciones"]) {
-      expect(antetituloDePestana("control", pestana)).not.toMatch(/[›·]/);
+      expect(antetituloDePestana("control", pestana)).not.toMatch(/[,·]/);
     }
   });
 

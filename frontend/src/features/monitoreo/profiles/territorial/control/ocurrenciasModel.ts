@@ -166,3 +166,21 @@ export function rotuloCortoDeMotivo(rotulo: string, maximo = 22): string {
   }
   return `${corto || limpio.slice(0, maximo - 1)}…`;
 }
+
+/**
+ * Escala del eje de Por día (W17, 16 nov 2026): marcas redondas con paso 1, 2 o
+ * 5 por su potencia de diez, unas tres por encima del cero, y el tope en la
+ * última. Antes el eje decía el máximo y su mitad (0, 967, 1,933). Los intentos
+ * son conteos: el paso nunca baja de 1.
+ */
+export function escalaDePorDia(maximo: number): { tope: number; marcas: number[] } {
+  const valor = Number.isFinite(maximo) ? Math.max(0, maximo) : 0;
+  if (valor <= 0) return { tope: 1, marcas: [0, 1] };
+  const crudo = valor / 3;
+  const potencia = 10 ** Math.floor(Math.log10(crudo));
+  const paso = Math.max(1, [1, 2, 5, 10].map((factor) => factor * potencia).find((candidato) => candidato >= crudo) ?? 10 * potencia);
+  const tope = Math.ceil(valor / paso) * paso;
+  const marcas: number[] = [];
+  for (let marca = 0; marca <= tope; marca += paso) marcas.push(marca);
+  return { tope, marcas };
+}

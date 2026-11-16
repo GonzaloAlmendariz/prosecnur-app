@@ -359,3 +359,24 @@
 [class*="--vacio"] > :has(> .mon-ter-rotulo + .pulso-estado-vacio) {
   align-self: start;
 }
+
+/* W10 (16 nov 2026): el borde del rail que corta pestañas se funde, para que
+ * se lea que hay más (la lista no muestra barra). Las marcas las pone
+ * `useRailALaVista` en ChromeTerritorial.tsx según el desplazamiento. */
+.is-territorial-profile .pulso-context-tab-rail.is-territorial .pulso-context-tab-list[data-mas-abajo] {
+  mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
+}
+
+.is-territorial-profile .pulso-context-tab-rail.is-territorial .pulso-context-tab-list[data-mas-arriba] {
+  mask-image: linear-gradient(to top, black calc(100% - 28px), transparent);
+}
+
+.is-territorial-profile .pulso-context-tab-rail.is-territorial .pulso-context-tab-list[data-mas-arriba][data-mas-abajo] {
+  mask-image: linear-gradient(to bottom, transparent, black 28px, black calc(100% - 28px), transparent);
+}
+
+/* La pestaña que se lleva a la vista queda fuera del fundido: `nearest` la deja
+ * a esta distancia del borde, no pegada a él. */
+.is-territorial-profile .pulso-context-tab-rail.is-territorial .pulso-context-tab-item {
+  scroll-margin-block: 28px;
+}

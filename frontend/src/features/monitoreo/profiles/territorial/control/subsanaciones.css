@@ -1,12 +1,28 @@
-/* Control › Subsanaciones (territorial.md §3.11): déficit · paquete sugerido ·
- * aplicadas e historial. Cada columna desplaza dentro de su lista. */
+/* Control › Subsanaciones (territorial.md §3.11).
+ *
+ * W9 (16 nov 2026): a 1710x1107 las tres columnas iban a toda la altura; la
+ * de déficit (2 tarjetas) y la de paquetes (1) quedaban casi vacías y el
+ * historial (5104 px) se leía en una ventana de 211 px. Ahora arriba van, en
+ * columnas, Celdas con déficit, Paquetes sugeridos y el Mapa del paquete, que
+ * comparten el alto de su fila; debajo, a todo el ancho, Subsanaciones
+ * aplicadas con el historial en renglones. Ninguna lista desplaza por su lado:
+ * la pestaña mide lo que trae y desplaza entera con el área de trabajo. */
 
 .mon-sub {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: var(--pulso-space-3);
-  height: 100%;
-  min-height: 0;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: auto;
+}
+
+.mon-sub:has(> .mon-sub-derecha) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.mon-sub > .mon-sub-aplicadas {
+  grid-column: 1 / -1;
 }
 
 .mon-sub-panel {
@@ -60,14 +76,16 @@
   display: grid;
   align-content: start;
   gap: var(--pulso-space-2);
-  flex: 1 1 auto;
-  min-height: 0;
   margin: 0;
   padding: 0;
-  overflow: auto;
   list-style: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pulso-border-strong) transparent;
+}
+
+/* En la fila de arriba las tres columnas comparten alto: el aire que sobra en
+ * la más corta es de su lista, dentro de su tarjeta. */
+.mon-sub-lista,
+.mon-sub-paquetes {
+  flex: 1 1 auto;
 }
 
 .mon-sub-lista li,
@@ -398,9 +416,12 @@
   color: var(--pulso-danger-fg);
 }
 
+/* A todo el ancho, los distritos con subsanaciones activas van en una fila que
+ * parte de línea, cada uno con su cifra al lado (y no a 1,600 px de su nombre). */
 .mon-sub-distritos {
-  display: grid;
-  gap: var(--pulso-space-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -408,17 +429,42 @@
 }
 
 .mon-sub-distritos li {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
   font-variant-numeric: tabular-nums;
+}
+
+.mon-sub-distritos li > span {
+  color: var(--pulso-text-soft);
+}
+
+/* El historial, a todo el ancho, en renglones: cuándo, qué, la nota y la
+ * acción, cada cosa en su columna aunque la entrada no traiga nota. */
+.mon-sub-historial {
+  gap: 0;
 }
 
 .mon-sub-historial li {
   display: grid;
-  gap: 2px;
-  padding-bottom: var(--pulso-space-2);
+  grid-template-columns: 12ch minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--pulso-space-4);
+  row-gap: var(--pulso-space-1);
+  padding: var(--pulso-space-2) 0;
   border-bottom: 1px solid var(--pulso-surface-3);
   font-size: var(--pulso-type-body-size);
+}
+
+.mon-sub-historial li > small { grid-column: 1; }
+.mon-sub-historial li > span:not(.mon-sub-confirmar) { grid-column: 2; }
+.mon-sub-historial li > em { grid-column: 3; }
+
+.mon-sub-historial li > .mon-sub-boton,
+.mon-sub-historial li > .mon-sub-confirmar {
+  grid-column: 4;
+  justify-self: end;
+  align-self: center;
 }
 
 .mon-sub-historial small {
@@ -439,19 +485,6 @@
   gap: var(--pulso-space-1);
 }
 
-.mon-sub-lista::-webkit-scrollbar,
-.mon-sub-paquetes::-webkit-scrollbar,
-.mon-sub-historial::-webkit-scrollbar {
-  width: 8px;
-}
-
-.mon-sub-lista::-webkit-scrollbar-thumb,
-.mon-sub-paquetes::-webkit-scrollbar-thumb,
-.mon-sub-historial::-webkit-scrollbar-thumb {
-  border-radius: 4px;
-  background: var(--pulso-border-strong);
-}
-
 .mon-sub-boton:focus-visible,
 .mon-sub-nota textarea:focus-visible {
   outline: 2px solid var(--pulso-brand-navy);
@@ -463,121 +496,58 @@
 }
 
 
-/* Tercera columna: el mapa de movimientos llena el alto y las subsanaciones
- * aplicadas van debajo con lo que traen (antes, media columna vacía). */
+/* Tercera columna: el mapa del paquete, al alto de la fila. El lienzo mide lo
+ * que pide su ancho con la proporción del mapa (antes, a toda la altura de la
+ * columna, llegaba a 5,000 px junto al historial). */
 .mon-sub-derecha {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-3);
   min-width: 0;
-  min-height: 0;
 }
 
-/* El mapa no cede alto por debajo de lo suyo (pista de 260 px y pie); lo cede Subsanaciones aplicadas, que desplaza. */
 .mon-sub-derecha > .mon-sub-movimientos {
-  flex: 1 0 auto;
-  min-height: 240px;
-}
-
-.mon-sub-movimientos .mon-sub-mapa {
   flex: 1 1 auto;
-  min-height: 0;
 }
 
-.mon-sub-derecha > .mon-sub-aplicadas {
-  flex: 0 1 auto;
-  max-height: 45%;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-
-/* El alto mínimo va en la pista, no en el lienzo: con `minmax(0, 1fr)` el lienzo de 260 px se salía de su pista y
- * el pie quedaba debajo del mapa recortado. */
 .mon-sub-movimientos .mon-sub-mapa {
-  grid-template-rows: auto minmax(260px, 1fr) auto;
+  grid-template-rows: auto auto auto;
 }
 
-/* M6: con calles, el mapa necesita alto para que se lean sus nombres; las aplicadas ceden alto y desplazan dentro. */
 .mon-sub-movimientos .mon-sub-mapa-lienzo,
 .mon-sub-movimientos .mon-sub-mapa svg {
-  height: 100%;
+  height: auto;
 }
 
-/* 1024 × 600 (ronda 3): una columna. Antes las dos listas compartían fila con
- * un tope de 460 px y, como la pestaña era un hijo flexible del área de
- * trabajo, la fila se encogía a ~230 px y la tarjeta del paquete quedaba
- * cortada. Ahora la pestaña mide lo que trae (`flex: 0 0 auto`) y desplaza
- * entera con el dueño del área de trabajo; cada lista va a todo el ancho con
- * un alto que cabe en la ventana: las celdas con déficit en dos columnas y
- * cada paquete con la ruta a la izquierda y la nota y las acciones a la
- * derecha. Debajo, el mapa y las aplicadas lado a lado. */
+.mon-sub-movimientos .mon-sub-mapa svg {
+  aspect-ratio: 1000 / 620;
+}
+
+/* 1024 a 1180: dos columnas. Las celdas con déficit a la izquierda, a lo alto
+ * de los paquetes y el mapa, que se apilan a la derecha; las aplicadas siguen
+ * a todo el ancho debajo. */
 @media (max-width: 1180px) {
-  .mon-sub {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    flex: 0 0 auto;
-    height: auto;
-    min-height: auto;
+  .mon-sub,
+  .mon-sub:has(> .mon-sub-derecha) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .mon-sub > .mon-sub-panel {
-    height: clamp(340px, calc(100vh - 180px), 560px);
+  .mon-sub:has(> .mon-sub-derecha) > .mon-sub-deficit {
+    grid-row: span 2;
   }
 
-  /* Cada celda mide lo que trae: estiradas a la más alta de su fila
-   * dejaban aire al pie (capacity-drift). */
-  .mon-sub-lista {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    align-items: start;
+  /* El historial angosto: la nota baja bajo el texto, la acción sigue a la derecha. */
+  .mon-sub-historial li {
+    grid-template-columns: 11ch minmax(0, 1fr) auto;
   }
 
-  .mon-sub-paquetes li {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    column-gap: var(--pulso-space-4);
-    align-items: start;
-  }
-
-  .mon-sub-paquetes li > .mon-sub-ruta,
-  .mon-sub-paquetes li > .mon-sub-base,
-  .mon-sub-paquetes li > .mon-sub-ya-rechazado {
-    grid-column: 1;
-  }
-
-  .mon-sub-paquetes li > .mon-sub-nota {
+  .mon-sub-historial li > em {
     grid-column: 2;
-    grid-row: 1 / span 2;
   }
 
-  .mon-sub-paquetes li > .mon-sub-acciones {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  .mon-sub-derecha {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: stretch;
-  }
-
-  /* Lado a lado con las aplicadas, que traen el historial entero: el mapa no se estira a su alto (llegaba a
-   * 5,000 px), mide lo que su ancho pide con la proporción del mapa. */
-  .mon-sub-derecha > .mon-sub-movimientos {
-    align-self: start;
-    min-height: 320px;
-  }
-
-  .mon-sub-movimientos .mon-sub-mapa-lienzo,
-  .mon-sub-movimientos .mon-sub-mapa svg {
-    height: auto;
-  }
-
-  .mon-sub-movimientos .mon-sub-mapa svg {
-    aspect-ratio: 1000 / 620;
-  }
-
-  .mon-sub-derecha > .mon-sub-aplicadas {
-    max-height: none;
-    overflow: visible;
+  .mon-sub-historial li > .mon-sub-boton,
+  .mon-sub-historial li > .mon-sub-confirmar {
+    grid-column: 3;
+    grid-row: 1;
   }
 }
 

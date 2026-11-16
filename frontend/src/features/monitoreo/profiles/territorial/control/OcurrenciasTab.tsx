@@ -6,7 +6,7 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt, pct } from "../rotulos";
-import { construirOcurrencias, motivosDeLaBarra, rotuloCortoDeMotivo, type ModeloOcurrencias } from "./ocurrenciasModel";
+import { construirOcurrencias, escalaDePorDia, motivosDeLaBarra, rotuloCortoDeMotivo, type ModeloOcurrencias } from "./ocurrenciasModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./ocurrencias.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -137,7 +137,7 @@ function PorDistrito({ modelo }: { modelo: ModeloOcurrencias }) {
 }
 
 function PorDia({ modelo }: { modelo: ModeloOcurrencias }) {
-  const maximo = Math.max(1, ...modelo.dias.map((dia) => dia.intentos));
+  const { tope: maximo, marcas } = escalaDePorDia(Math.max(0, ...modelo.dias.map((dia) => dia.intentos)));
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -150,9 +150,7 @@ function PorDia({ modelo }: { modelo: ModeloOcurrencias }) {
       <div className="mon-ocu-grafico">
       <span className="mon-ocu-eje-titulo" aria-hidden="true">Intentos por día</span>
       <span className="mon-ocu-eje" aria-hidden="true">
-        <b>{fmt(maximo)}</b>
-        <b>{fmt(Math.round(maximo / 2))}</b>
-        <b>0</b>
+        {[...marcas].reverse().map((marca) => <b key={marca}>{fmt(marca)}</b>)}
       </span>
       <ol className="mon-ocu-dias" aria-label="Intentos y efectivas declaradas por día">
         {modelo.dias.map((dia, indice) => (

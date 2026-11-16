@@ -1,22 +1,26 @@
 /* Control › Anulaciones (territorial.md §3.12): resumen y tarjetas a la
- * izquierda (desplaza dentro), tabla de UMP afectadas a la derecha. */
+ * izquierda, tabla de UMP afectadas a la derecha.
+ *
+ * W8 (16 nov 2026): a 1024x600 la columna izquierda y la tabla desplazaban
+ * cada una por su lado. Un solo dueño de scroll: la pestaña mide lo que trae
+ * y desplaza entera con el área de trabajo (`.mon-workbench-content`). Cada
+ * columna mide lo suyo (`align-items: start`): ninguna se estira a la otra. */
 
 .mon-anu {
   display: grid;
   grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  align-items: start;
   gap: var(--pulso-space-3);
-  height: 100%;
-  min-height: 0;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: auto;
 }
 
 .mon-anu-izquierda {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pulso-border-strong) transparent;
+  min-width: 0;
 }
 
 .mon-anu-izquierda > * {
@@ -137,7 +141,6 @@
 .mon-anu-tarjeta {
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-3) var(--pulso-space-4);
-  border-left: 3px solid var(--pulso-danger-fg);
 }
 
 .mon-anu-tarjeta header {
@@ -267,25 +270,11 @@
 }
 
 .mon-anu-tabla-marco {
-  flex: 1 1 auto;
-  min-height: 0;
+  /* El ancho del marco decide la forma de la cuota (abajo, `@container`). Sin
+   * desplazamiento propio en ningún eje (W8). */
+  container: mon-anu-tabla / inline-size;
   margin: 0 calc(-1 * var(--pulso-space-4)) calc(-1 * var(--pulso-space-4));
-  overflow: auto;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pulso-border-strong) transparent;
-}
-
-.mon-anu-tabla-marco::-webkit-scrollbar,
-.mon-anu-izquierda::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.mon-anu-tabla-marco::-webkit-scrollbar-thumb,
-.mon-anu-izquierda::-webkit-scrollbar-thumb {
-  border-radius: 4px;
-  background: var(--pulso-border-strong);
+  overflow: visible;
 }
 
 .mon-anu-tabla {
@@ -340,8 +329,7 @@
   gap: 2px;
 }
 
-.mon-anu-boton:focus-visible,
-.mon-anu-tabla-marco:focus-visible {
+.mon-anu-boton:focus-visible {
   outline: 2px solid var(--pulso-brand-navy);
   outline-offset: 2px;
 }
@@ -383,4 +371,37 @@
 .mon-anu-tabla th:last-child,
 .mon-anu-tabla td:last-child {
   padding-right: var(--pulso-space-4);
+}
+
+/* Cuota hoy: el chip del kit con la tabla ancha; con la tabla angosta, un punto
+ * del tono y la forma corta ("Pendiente", "Subsanada"). A 1024x600 el chip de
+ * "Completa con subsanación" llevaba la tabla a 641 px en un marco de 572. */
+.mon-anu-cuota-corta {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--pulso-text);
+  white-space: nowrap;
+}
+
+.mon-anu-cuota-corta > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pulso-text-faint);
+}
+
+.mon-anu-cuota-corta[data-tono="ok"] > i { background: var(--pulso-success-fg); }
+.mon-anu-cuota-corta[data-tono="info"] > i { background: var(--pulso-info-fg); }
+.mon-anu-cuota-corta[data-tono="alerta"] > i { background: var(--pulso-warn-fg); }
+
+@container mon-anu-tabla (max-width: 680px) {
+  .mon-anu-tabla .mon-anu-cuota > :not(.mon-anu-cuota-corta) {
+    display: none;
+  }
+
+  .mon-anu-tabla .mon-anu-cuota > .mon-anu-cuota-corta {
+    display: inline-flex;
+  }
 }

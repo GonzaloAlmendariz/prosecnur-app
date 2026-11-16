@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { motivosDeLaBarra, construirOcurrencias, rotuloCortoDeMotivo, rotulosDelEje } from "./ocurrenciasModel";
+import { escalaDePorDia, motivosDeLaBarra, construirOcurrencias, rotuloCortoDeMotivo, rotulosDelEje } from "./ocurrenciasModel";
 
 const CORTE = {
   field_occurrences: {
@@ -88,5 +88,24 @@ describe("Control › Ocurrencias", () => {
     expect(eje.filter((d) => d.conRotulo)).toHaveLength(15);
     expect(eje[1]).toEqual({ dia: "02", mes: "", conRotulo: false });
     expect(eje.filter((d) => d.mes).map((d) => d.mes)).toEqual(["jul", "ago"]);
+  });
+});
+
+// W17 (QA en ACNURCG, 16/11): el eje de Por día decía 0, 967 y 1,933 (el máximo y su mitad).
+describe("eje de Por día con marcas redondas", () => {
+  const redonda = (valor: number) => valor === 0 || [1, 2, 5].includes(valor / 10 ** Math.floor(Math.log10(valor)));
+
+  it("paso 1, 2 o 5 por su potencia de diez y el tope en la última marca", () => {
+    expect(escalaDePorDia(1933)).toEqual({ tope: 2000, marcas: [0, 1000, 2000] });
+    expect(escalaDePorDia(45)).toEqual({ tope: 60, marcas: [0, 20, 40, 60] });
+    expect(escalaDePorDia(3)).toEqual({ tope: 3, marcas: [0, 1, 2, 3] });
+    expect(escalaDePorDia(0)).toEqual({ tope: 1, marcas: [0, 1] });
+    for (const maximo of [1, 2, 7, 13, 99, 101, 250, 967, 1933, 48210]) {
+      const { tope, marcas } = escalaDePorDia(maximo);
+      expect(tope).toBeGreaterThanOrEqual(maximo);
+      expect(marcas.at(-1)).toBe(tope);
+      expect(redonda(marcas[1] - marcas[0])).toBe(true);
+      expect(marcas.length).toBeLessThanOrEqual(6);
+    }
   });
 });

@@ -18,10 +18,11 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 type Aviso = { tono: "ok" | "error"; texto: string } | null;
 
 /**
- * Control › Subsanaciones (territorial.md §3.11). A la izquierda las celdas
- * con déficit por UMP; al centro el paquete que sugiere el motor, que el
- * coordinador aplica con una nota (queda en el historial con autor y fecha);
- * a la derecha las activas, las revertidas y el historial, con «Revertir».
+ * Control › Subsanaciones (territorial.md §3.11). Arriba, en columnas, las
+ * celdas con déficit por UMP, el paquete que sugiere el motor (el coordinador
+ * lo aplica con una nota que queda en el historial con autor y fecha) y su
+ * mapa; debajo, a todo el ancho, las activas, las revertidas y el historial,
+ * con "Revertir" (W9).
  *
  * «Rechazar» guarda la decisión con su nota, autor y fecha
  * (`monitoreo_territorial_rechazos.R`); si el motor vuelve a sugerir el mismo
@@ -133,7 +134,7 @@ function SubsanacionesTabImpl({
     >
       <BloqueDeMonitoreo
         marco="kit"
-        className="mon-sub-panel"
+        className="mon-sub-panel mon-sub-deficit"
         aria-labelledby="mon-sub-deficit"
         data-qa-geometry-member="deficit"
         antetitulo={<RotuloDePestana />}
@@ -232,23 +233,26 @@ function SubsanacionesTabImpl({
         )}
       </BloqueDeMonitoreo>
 
-      <div className="mon-sub-derecha" data-qa-geometry-member="derecha">
       {/* M6: el mapa muestra solo el paquete elegido en la lista; sin paquete sugerido no hay nada que mostrar. */}
       {enfocado ? (
-        <BloqueDeMonitoreo
-          marco="kit"
-          className="mon-sub-panel mon-sub-movimientos"
-          aria-labelledby="mon-sub-movimientos"
-          titulo="Mapa del paquete"
-          tituloId="mon-sub-movimientos"
-        >
-          <MapaDeMovimientos movimiento={enfocado} />
-        </BloqueDeMonitoreo>
+        <div className="mon-sub-derecha" data-qa-geometry-member="mapa">
+          <BloqueDeMonitoreo
+            marco="kit"
+            className="mon-sub-panel mon-sub-movimientos"
+            aria-labelledby="mon-sub-movimientos"
+            titulo="Mapa del paquete"
+            tituloId="mon-sub-movimientos"
+          >
+            <MapaDeMovimientos movimiento={enfocado} />
+          </BloqueDeMonitoreo>
+        </div>
       ) : null}
 
+      {/* W9: las aplicadas y su historial van a todo el ancho, bajo las columnas, y desplazan con la página. */}
       <BloqueDeMonitoreo
         marco="kit"
         className="mon-sub-panel mon-sub-aplicadas"
+        data-qa-geometry-member="aplicadas"
         aria-labelledby="mon-sub-activas"
         titulo="Subsanaciones aplicadas"
         tituloId="mon-sub-activas"
@@ -261,7 +265,7 @@ function SubsanacionesTabImpl({
         ) : null}
         <h4 className="mon-sub-subtitulo">Historial</h4>
         {modelo.historial.length ? (
-          <ol className="mon-sub-historial" data-entra="aparece" data-qa-geometry-group="territorial-subsanaciones-historial" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
+          <ol className="mon-sub-historial" data-entra="aparece" data-qa-geometry-group="territorial-subsanaciones-historial" data-qa-geometry-contract="intrinsic">
             {modelo.historial.map((entrada) => (
               <li key={entrada.id} className={`is-${entrada.estado}`}>
                 <small>{entrada.cuando}</small>
@@ -287,7 +291,6 @@ function SubsanacionesTabImpl({
           <p className="mon-sub-base">Todavía no se aplicó ninguna subsanación.</p>
         )}
       </BloqueDeMonitoreo>
-      </div>
     </section>
   );
 }
@@ -306,7 +309,7 @@ export function EsqueletoDeSubsanaciones() {
   return (
     <section className="mon-sub mon-sub--esqueleto" aria-label="Subsanaciones" aria-busy="true" data-esqueleto="subsanaciones">
       <span className="pulso-sr-only" role="status">{etiquetaDeCarga("las subsanaciones")}</span>
-      <BloqueDeMonitoreo marco="kit" className="mon-sub-panel" antetitulo={<RotuloDePestana />} titulo="Celdas con déficit">
+      <BloqueDeMonitoreo marco="kit" className="mon-sub-panel mon-sub-deficit" antetitulo={<RotuloDePestana />} titulo="Celdas con déficit">
         <ul className="mon-sub-lista">
           {UNO_A(5).map((indice) => (
             <li key={indice}>
@@ -345,18 +348,18 @@ export function EsqueletoDeSubsanaciones() {
             <Skeleton forma="grafico" alto={200} />
           </div>
         </BloqueDeMonitoreo>
-        <BloqueDeMonitoreo marco="kit" className="mon-sub-panel mon-sub-aplicadas" titulo="Subsanaciones aplicadas">
-          <h4 className="mon-sub-subtitulo">Historial</h4>
-          <ol className="mon-sub-historial">
-            {UNO_A(3).map((indice) => (
-              <li key={indice}>
-                <Skeleton forma="texto" ancho="12ch" alto="1lh" />
-                <Skeleton forma="texto" ancho="80%" alto="1lh" />
-              </li>
-            ))}
-          </ol>
-        </BloqueDeMonitoreo>
       </div>
+      <BloqueDeMonitoreo marco="kit" className="mon-sub-panel mon-sub-aplicadas" titulo="Subsanaciones aplicadas">
+        <h4 className="mon-sub-subtitulo">Historial</h4>
+        <ol className="mon-sub-historial">
+          {UNO_A(3).map((indice) => (
+            <li key={indice}>
+              <Skeleton forma="texto" ancho="12ch" alto="1lh" />
+              <Skeleton forma="texto" ancho="80%" alto="1lh" />
+            </li>
+          ))}
+        </ol>
+      </BloqueDeMonitoreo>
     </section>
   );
 }
