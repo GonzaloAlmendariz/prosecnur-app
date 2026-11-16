@@ -129,6 +129,9 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
     ) : null;
   }
   const asignadas = datos.asignacion.length;
+  // En UMP la asignación trae también los reemplazos, que heredan el encuestador de su titular (origen "heredada"):
+  // se cuentan las titulares, la misma base que el tablero de Entrega ("130 de 150").
+  const titularesAsignadas = new Set(datos.asignacion.filter((a) => a.role === "titular" && a.codigo).map((a) => a.id_manzana)).size;
   return (
     <div className="rec-asig" aria-label="Asignación de encuestadores">
       <div className="rec-asig-cab">
@@ -141,7 +144,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
                 ? `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo, ${formatoConteo(asignadas)} ${ROTULO_UNIDAD.ficha[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel, una fila por ficha con su encuestador.`
               : unidad === "zona"
                 ? `${datos.equipo.length} en la lista de Monitoreo, ${asignadas} ${ROTULO_UNIDAD.zona[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel, una fila por encuestador y zona con su parte de la cuota.`
-                : `${datos.equipo.length} en la lista de Monitoreo y ${asignadas} ${ROTULO_UNIDAD.ump[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel; también puedes elegir por columna del calendario.`}
+                : `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo y ${formatoConteo(titularesAsignadas)} ${titularesAsignadas === 1 ? "titular asignada" : "titulares asignadas"}; cada reemplazo va con el encuestador de su titular. Campo asigna en el Excel; también puedes elegir por columna del calendario.`}
           </small>
         </span>
         {!bloqueo ? (

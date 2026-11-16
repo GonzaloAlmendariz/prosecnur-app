@@ -116,6 +116,10 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
     primera?.scrollIntoView({ block: "nearest", behavior: reducido ? "auto" : "smooth" });
   }, [elegido]);
   const maximo = tablero.equipo.reduce((m, p) => Math.max(m, p.asignadas), 0);
+  const conCarga = tablero.equipo.filter((p) => p.asignadas > 0);
+  const sinCarga = tablero.equipo.filter((p) => p.asignadas === 0);
+  // Se pliega sólo si hay gente con carga y más de tres sin ella: con poca gente la lista entera se lee de un vistazo.
+  const plegarSinCarga = conCarga.length > 0 && sinCarga.length > 3;
   const distritos = tablero.distritos.length;
   const sinAsignar = tablero.total - tablero.asignadas;
   return (
@@ -151,11 +155,24 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           hint={`${conMayuscula(voc.piezas)} asignadas a cada persona. Elige a una para ver las suyas en el reparto.`}
         >
           {tablero.equipo.length ? (
-            <ul className="rec-tab-equipo">
-              {tablero.equipo.map((p) => (
-                <Persona key={p.codigo} p={p} maximo={maximo} voc={voc} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />
-              ))}
-            </ul>
+            <>
+              <ul className="rec-tab-equipo">
+                {(plegarSinCarga ? conCarga : tablero.equipo).map((p) => (
+                  <Persona key={p.codigo} p={p} maximo={maximo} voc={voc} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />
+                ))}
+              </ul>
+              {/* Quien no tiene carga no empuja el resto de la Entrega: va plegado, con su cuenta, y se puede abrir. */}
+              {plegarSinCarga ? (
+                <details className="rec-tab-sin-carga">
+                  <summary>{miles(sinCarga.length)} {sinCarga.length === 1 ? "persona" : "personas"} sin {voc.piezas} todavía</summary>
+                  <ul className="rec-tab-equipo">
+                    {sinCarga.map((p) => (
+                      <Persona key={p.codigo} p={p} maximo={maximo} voc={voc} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </>
           ) : (
             <p className="rec-terr-nota">Monitoreo todavía no publica la lista de encuestadores.</p>
           )}

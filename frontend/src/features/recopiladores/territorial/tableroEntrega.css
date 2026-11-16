@@ -192,3 +192,10 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
    margen inferior del hint como hueco interior (capacity-drift de 11 px). Local: en el
    kit cambiaría el render de otros módulos. */
 .rec-terr-plan > .pulso-panel-hint:last-child { margin-bottom: 0; }
+
+/* Equipo: quienes aún no tienen carga, plegados al final con su cuenta. */
+.rec-tab-sin-carga { margin-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); padding-top: var(--pulso-space-2); }
+.rec-tab-sin-carga > summary { cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); transition: background-color 140ms ease; }
+.rec-tab-sin-carga > summary:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
+.rec-tab-sin-carga > summary:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .rec-tab-sin-carga > summary { transition: none; } }
