@@ -15,6 +15,13 @@ describe("quién cubre cada zona mientras se lee la asignación", () => {
     expect(html).not.toContain("sin encuestador");
   });
 
+  it("con la lectura fallida: lo dice y no afirma que falte encuestador", () => {
+    const html = renderToStaticMarkup(<ZonasAsignadas zonas={ZONAS} asignacion={null} sinLectura />);
+    expect(html).toContain("No se pudo leer la asignación guardada");
+    expect(html).not.toContain("Sin encuestador");
+    expect(html).not.toContain("sin encuestador");
+  });
+
   it("leída y vacía: cada zona dice que no tiene encuestador", () => {
     const html = renderToStaticMarkup(<ZonasAsignadas zonas={ZONAS} asignacion={null} />);
     expect(html).toContain("2 de 2 zonas sin encuestador");

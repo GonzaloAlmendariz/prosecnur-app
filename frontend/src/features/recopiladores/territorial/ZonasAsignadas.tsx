@@ -64,9 +64,14 @@ type Props = {
   asignacion: AsignacionTerritorial | null;
   /** La asignación todavía no llegó: no se pinta ninguna unidad como "Sin encuestador". */
   leyendo?: boolean;
+  /** La lectura falló: tampoco se sabe quién lleva cada unidad; se dice y la celda queda vacía. */
+  sinLectura?: boolean;
 };
 
-export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo = false }: Props) {
+export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo: cargando = false, sinLectura = false }: Props) {
+  // Sin asignación leída (cargando o con error) no se afirma que falte encuestador.
+  const leyendo = cargando || sinLectura;
+  const pistaSinDatos = sinLectura ? "No se pudo leer la asignación guardada" : "Leyendo la asignación guardada";
   if (fichas.length) {
     const filas = filasDeFichas(fichas, asignacion);
     const sin = filas.filter((f) => !f.encuestadores.length).length;
@@ -76,7 +81,7 @@ export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo = false
         data-qa-geometry-group="material-campo/territorial/zonas-asignadas"
         data-qa-geometry-contract="intrinsic"
         title={<><ClipboardList size={16} aria-hidden /> Quién lleva cada ficha</>}
-        hint={leyendo ? "Leyendo la asignación guardada" : sin ? `${sin.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} fichas sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} fichas tienen encuestador`}
+        hint={leyendo ? pistaSinDatos : sin ? `${sin.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} fichas sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} fichas tienen encuestador`}
       >
         <PulsoTable
           columnas={columnasDeFichas(fichas.some((f) => f.estrato_rotulo), leyendo)}
@@ -100,7 +105,7 @@ export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo = false
       data-qa-geometry-group="material-campo/territorial/zonas-asignadas"
       data-qa-geometry-contract="intrinsic"
       title={<><MapPinned size={16} aria-hidden /> {conSedes ? (unidad === "sedes" ? "Quién cubre cada sede" : "Quién cubre cada sede o zona") : "Quién cubre cada zona"}</>}
-      hint={leyendo ? "Leyendo la asignación guardada" : sinEncuestador ? `${sinEncuestador.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} ${unidad} sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} ${unidad} tienen encuestador`}
+      hint={leyendo ? pistaSinDatos : sinEncuestador ? `${sinEncuestador.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} ${unidad} sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} ${unidad} tienen encuestador`}
     >
       <PulsoTable columnas={columnasDeZonas(conSedes, leyendo)} filas={filas} idDeFila={(f) => f.zona.id_zona} ariaLabel={`Encuestadores por ${conSedes ? "sede o zona" : "zona"}`} densidad="compacta" altoMaximo={100000} />
     </Panel>
