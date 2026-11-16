@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fechaYHoraDeLima } from "../rotulos";
-import { construirHistorial } from "./historialModel";
+import { construirHistorial, nombreDeFuente } from "./historialModel";
 
 const STATE = {
   territorial_update_history: [
@@ -52,5 +52,19 @@ describe("Insumos › Historial", () => {
       ["03/07 20:21", "1 subsanación revertida"],
       ["26/06 16:51", "Anulación de la producción de P702, Aplicador"],
     ]);
+  });
+});
+
+// M11 (16/11): la fuente se guardaba como "Formulario · Campo"; el punto medio no se usa como separador.
+describe("Historial: nombre de la fuente", () => {
+  it("la fase va entre paréntesis, sin punto medio", () => {
+    expect(nombreDeFuente("ACNURCG 2026 - VF · Campo")).toBe("ACNURCG 2026 - VF (Campo)");
+    expect(nombreDeFuente("ACNUR Campo")).toBe("ACNUR Campo");
+    expect(nombreDeFuente("")).toBe("");
+    const conFase = construirHistorial({
+      territorial_update_history: [{ id: "f", type: "sync", asset_name: "Encuesta 2026 - VF · Piloto", source_id: "s", response_count: 3, status: "ok", created_at: "2026-06-13T15:00:00Z" }],
+    } as unknown as MonitoreoState, null);
+    expect(conFase.lecturas[0].fuente).toBe("Encuesta 2026 - VF (Piloto)");
+    expect(conFase.lecturas[0].fuente).not.toContain("·");
   });
 });

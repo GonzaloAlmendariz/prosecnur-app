@@ -161,6 +161,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* El conteo del filtro tiene su propia línea, reservada aunque esté vacía
+ * (M7, 16/11): aparecía al filtrar y empujaba la tabla unos 20 px. */
+.mon-ban-conteo {
+  flex: 1 0 100%;
+  min-height: 1lh;
+  line-height: 1.4;
+}
+
 /* El marco es el que desplaza: encaja por fila con un margen igual al alto de
  * la cabecera fija, 36 px (medido en el bundle: la fija la regla de tabla del
  * kit). Sin él la cabecera tapaba 21 px de la fila al desplazar (28/10). */
@@ -357,7 +365,25 @@
   font-size: var(--pulso-type-body-size);
 }
 
-/* Inspector del caso. */
+/* Inspector del caso. Entra deslizando 24 px desde su borde (data-entra="lado",
+ * 280 ms, la curva del sideover de Faltante); al cambiar de caso su cuerpo se
+ * funde en 160 ms (M4). */
+.mon-ban-inspector-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-ban-inspector-cuerpo > * {
+  flex: 0 0 auto;
+}
+
+.mon-ban-inspector-cuerpo[data-entra],
+.mon-ban-filas[data-entra] {
+  animation-duration: var(--motion-dur-fast);
+}
+
 .mon-ban-inspector-cabecera {
   display: flex;
   align-items: flex-start;

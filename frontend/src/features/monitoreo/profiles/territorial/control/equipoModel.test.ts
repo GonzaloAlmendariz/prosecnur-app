@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { construirEquipo } from "./equipoModel";
+import { construirEquipo, estadoDeExcepcion, rotuloDeDistritos } from "./equipoModel";
 import { casosEnObservacion } from "./bandejaModel";
 
 const CONSULTAS = {
@@ -81,5 +81,22 @@ describe("Control › Equipo", () => {
   it("sin auditoría ni bandeja, las señales quedan sin dato y no en cero", () => {
     const sin = construirEquipo({ production_annulments: CONSULTAS.production_annulments } as MonitoreoTerritorialDashboard, null);
     expect(sin.filas[0]).toMatchObject({ gpsObservado: null, cortas: null, porDia: null, enObservacion: null });
+  });
+});
+
+// M14 (16/11): la fila muestra solo la excepción y los distritos no se unen con comas en la celda.
+describe("Equipo: celdas de una línea", () => {
+  it("uno se nombra; dos o más se cuentan con la lista en el title", () => {
+    expect(rotuloDeDistritos([])).toEqual({ texto: "—", titulo: "" });
+    expect(rotuloDeDistritos(["Ate"])).toEqual({ texto: "Ate", titulo: "Ate" });
+    expect(rotuloDeDistritos(["Ate", "Comas", "Los Olivos", "San Martín de Porres"])).toEqual({
+      texto: "4 distritos",
+      titulo: "Ate, Comas, Los Olivos, San Martín de Porres",
+    });
+  });
+
+  it("el estado solo se dice cuando la producción está anulada", () => {
+    expect(estadoDeExcepcion({ anulado: false })).toBeNull();
+    expect(estadoDeExcepcion({ anulado: true })).toBe("Producción anulada");
   });
 });

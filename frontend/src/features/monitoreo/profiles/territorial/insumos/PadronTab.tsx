@@ -5,7 +5,7 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
-import { construirPadron, ROTULO_DE_ESTADO } from "./padronModel";
+import { construirPadron, estadoDeExcepcion, ROTULO_DE_ESTADO } from "./padronModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import "./insumos.css";
@@ -72,11 +72,7 @@ function PadronTabImpl({
                     <td className="is-num">{modelo.conCasos ? fmt(fila.casos) : "—"}</td>
                     <td className="is-num">{modelo.conCasos ? fmt(fila.umps) : "—"}</td>
                     <td>{fila.ultimo || "—"}</td>
-                    <td>
-                      {modelo.conCasos ? (
-                        <EstadoChip label={ROTULO_DE_ESTADO[fila.estado]} tone={fila.estado === "con-casos" ? "success" : fila.estado === "anulado" ? "danger" : "neutral"} />
-                      ) : "—"}
-                    </td>
+                    <td>{modelo.conCasos ? <EstadoDelCodigo estado={estadoDeExcepcion(fila.estado)} /> : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -119,6 +115,11 @@ function PadronTabImpl({
       </BloqueDeMonitoreo>
     </section>
   );
+}
+
+function EstadoDelCodigo({ estado }: { estado: ReturnType<typeof estadoDeExcepcion> }) {
+  if (!estado) return null;
+  return <EstadoChip label={ROTULO_DE_ESTADO[estado]} tone={estado === "anulado" ? "danger" : "neutral"} />;
 }
 
 export const PadronTab = memo(PadronTabImpl);

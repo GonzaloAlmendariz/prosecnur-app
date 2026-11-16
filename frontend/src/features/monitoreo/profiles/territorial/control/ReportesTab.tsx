@@ -100,7 +100,8 @@ function ReportesTabImpl({
 
       <aside className="mon-ocu-panel mon-rep-lateral" aria-label="UMP elegida y avisos" data-qa-geometry-member="lateral">
         {elegida ? (
-          <section aria-labelledby="mon-rep-elegida">
+          // Al cambiar de UMP el detalle se funde (M4, 160 ms); la `key` reinicia la entrada.
+          <section key={elegida.ump} className="mon-rep-elegida" aria-labelledby="mon-rep-elegida" data-entra="aparece">
             <h3 id="mon-rep-elegida" className="mon-ocu-titulo">UMP {elegida.ump}</h3>
             <dl className="mon-rep-cifras">
               <div><dt>Partes</dt><dd>{fmt(elegida.partes)}</dd></div>

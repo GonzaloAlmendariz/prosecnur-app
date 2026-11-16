@@ -33,6 +33,14 @@ export const ROTULO_DE_ESTADO: Record<EstadoEnPadron, string> = {
   "sin-casos": "Sin casos",
 };
 
+/**
+ * La píldora de estado solo para la excepción (M14, 16/11): "Con casos" en casi
+ * todas las filas era ruido; se marcan "Sin casos" y "Producción anulada".
+ */
+export function estadoDeExcepcion(estado: EstadoEnPadron): EstadoEnPadron | null {
+  return estado === "con-casos" ? null : estado;
+}
+
 function n(valor: unknown): number {
   const numero = Number(valor);
   return Number.isFinite(numero) ? numero : 0;

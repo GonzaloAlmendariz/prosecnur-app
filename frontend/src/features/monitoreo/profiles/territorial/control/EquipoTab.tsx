@@ -6,7 +6,7 @@ import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
-import { construirEquipo, type FilaDeEquipo } from "./equipoModel";
+import { construirEquipo, estadoDeExcepcion, rotuloDeDistritos, type FilaDeEquipo } from "./equipoModel";
 import { controlDeCoordinacion, reportePorRegion, type ControlDeCodigo } from "./coordinacionModelo";
 import { ReportePorRegion } from "./ReportePorRegion";
 import { useAsignacionPlanificada } from "../avance/useAsignacionPlanificada";
@@ -83,28 +83,30 @@ function EquipoTabImpl({
             <thead>
               <tr>
                 <th scope="col">Código</th>
-                <th scope="col">Estado</th>
+                <th scope="col" className="is-estado">Estado</th>
                 <th scope="col" className="is-num">Recibidas</th>
                 <th scope="col" className="is-num" title="Efectivas de Kobo que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
                 <th scope="col" className="is-num">UMP</th>
                 <th scope="col" className="is-distritos">Distritos</th>
                 <th scope="col">GPS observado</th>
-                <th scope="col" className="is-num">Menos de 5 min</th>
-                <th scope="col">Cuentan por día</th>
+                <th scope="col" className="is-num is-cortas">Menos de 5{"\u00a0"}min</th>
+                <th scope="col" className="is-por-dia">Cuentan por día</th>
                 <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
                 {coordinacion ? (
                   <>
-                    <th scope="col" className="is-num" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
-                    <th scope="col" className="is-num" title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</th>
-                    <th scope="col" className="is-num" title="Efectivas en sus UMP planificadas sobre los intentos que declara coordinación">Rendimiento</th>
-                    <th scope="col" title="Supervisión: aprobadas / no aprobadas">Supervisión</th>
+                    <th scope="col" className="is-num is-coordinacion" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
+                    <th scope="col" className="is-num is-coordinacion" title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</th>
+                    <th scope="col" className="is-num is-coordinacion" title="Efectivas en sus UMP planificadas sobre los intentos que declara coordinación">Rendimiento</th>
+                    <th scope="col" className="is-coordinacion" title="Supervisión: aprobadas / no aprobadas">Supervisión</th>
                   </>
                 ) : null}
                 <th scope="col">Último</th>
               </tr>
             </thead>
             <tbody>
-              {modelo.filas.map((fila) => (
+              {modelo.filas.map((fila) => {
+                const distritos = rotuloDeDistritos(fila.distritos);
+                return (
                 <tr key={fila.clave} className={`${fila.anulado ? "is-anulado" : ""}${elegida?.clave === fila.clave ? " is-elegida" : ""}`}>
                   <th scope="row">
                     <button
@@ -117,19 +119,20 @@ function EquipoTabImpl({
                       {fila.codigo}
                     </button>
                   </th>
-                  <td>{fila.anulado ? "Producción anulada" : "Activo"}</td>
+                  <td className="is-estado">{estadoDeExcepcion(fila)}</td>
                   <td className="is-num">{fmt(fila.recibidas)}</td>
                   <td className="is-num">{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</td>
                   <td className="is-num">{fmt(fila.umps)}</td>
-                  <td className="is-distritos">{fila.distritos.join(", ") || "—"}</td>
+                  <td className="is-distritos" title={distritos.titulo || undefined}>{distritos.texto}</td>
                   <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td>
                   <td className="is-num">{fila.cortas == null ? "—" : fmt(fila.cortas)}</td>
-                  <td>{fila.porDia ? <Sparkline valores={fila.porDia} codigo={fila.codigo} /> : "—"}</td>
+                  <td className="is-por-dia">{fila.porDia ? <Sparkline valores={fila.porDia} codigo={fila.codigo} /> : "—"}</td>
                   <td className="is-num">{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</td>
                   {coordinacion ? <CeldasDeCoordinacion control={coordinacion.porCodigo.get(fila.codigo.toUpperCase()) ?? null} /> : null}
                   <td>{fila.ultimo || "—"}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -138,6 +141,7 @@ function EquipoTabImpl({
       {elegida ? (
         <InspectorDeCodigo
           fila={elegida}
+          coordinacion={coordinacion ? coordinacion.porCodigo.get(elegida.codigo.toUpperCase()) ?? null : undefined}
           onCerrar={() => escribirFoco(null, { panel: null })}
           onUmp={(ump) => escribirFoco(ump, { seccion: "avance", pestana: "umps", panel: "ump" })}
           onAnular={anular.abrir}
@@ -152,13 +156,13 @@ function EquipoTabImpl({
 }
 
 function CeldasDeCoordinacion({ control }: { control: ControlDeCodigo | null }) {
-  if (!control) return <><td className="is-num">—</td><td className="is-num">—</td><td className="is-num">—</td><td>—</td></>;
+  if (!control) return <><td className="is-num is-coordinacion">—</td><td className="is-num is-coordinacion">—</td><td className="is-num is-coordinacion">—</td><td className="is-coordinacion">—</td></>;
   return (
     <>
-      <td className="is-num">{control.declaradas}</td>
-      <td className="is-num">{control.noCuadran ? <b className="mon-eq-no-cuadra">{fmt(control.noCuadran)}</b> : "0"}</td>
-      <td className="is-num" title={control.tituloRendimiento}>{control.rendimiento}</td>
-      <td>{control.supervision}</td>
+      <td className="is-num is-coordinacion">{control.declaradas}</td>
+      <td className="is-num is-coordinacion">{control.noCuadran ? <b className="mon-eq-no-cuadra">{fmt(control.noCuadran)}</b> : "0"}</td>
+      <td className="is-num is-coordinacion" title={control.tituloRendimiento}>{control.rendimiento}</td>
+      <td className="is-coordinacion">{control.supervision}</td>
     </>
   );
 }
@@ -184,62 +188,102 @@ function Sparkline({ valores, codigo }: { valores: readonly number[]; codigo: st
   );
 }
 
+/**
+ * Inspector del código. Con él abierto la tabla suelta Estado, "Cuentan por día"
+ * y las columnas de coordinación, que se leen aquí (M5, 16/11). Entra deslizando
+ * desde su borde y, al cambiar de código, su cuerpo se funde (M4): la `key` del
+ * código reinicia la entrada sin volver a deslizar el panel.
+ */
 function InspectorDeCodigo({
   fila,
+  coordinacion,
   onCerrar,
   onUmp,
   onAnular,
 }: {
   fila: FilaDeEquipo;
+  /** `undefined` sin registro de coordinación; `null` si el registro no trae este código. */
+  coordinacion?: ControlDeCodigo | null;
   onCerrar: () => void;
   onUmp: (ump: string) => void;
   onAnular: () => void;
 }) {
   return (
-    <aside className="mon-eq-panel mon-eq-inspector" aria-labelledby="mon-eq-inspector-titulo" data-qa-geometry-member="inspector">
-      <header className="mon-eq-inspector-cabecera">
-        <div>
-          <h3 id="mon-eq-inspector-titulo">{fila.codigo}</h3>
-          <span className="mon-eq-base">{fila.aplicador}</span>
-        </div>
-        <button type="button" className="mon-eq-cerrar" aria-label={`Cerrar las señales de ${fila.codigo}`} onClick={onCerrar}>
-          <X size={16} aria-hidden="true" />
-        </button>
-      </header>
-      <dl className="mon-eq-cifras">
-        <div><dt>Cuentan</dt><dd>{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</dd></div>
-        <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>
-        <div><dt>Casos en observación</dt><dd>{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</dd></div>
-      </dl>
-      <section aria-labelledby="mon-eq-senales">
-        <h4 id="mon-eq-senales" className="mon-eq-subtitulo">Motivo principal</h4>
-        {fila.senales.length ? (
-          <ul className="mon-eq-lista">
-            {fila.senales.map((senal) => <li key={senal.tipo}><span>{senal.rotulo}</span><b>{fmt(senal.casos)}</b></li>)}
-          </ul>
-        ) : (
-          <p className="mon-eq-base">Sin casos en observación.</p>
-        )}
-      </section>
-      {fila.umpsConSenal.length ? (
-        <section aria-labelledby="mon-eq-umps">
-          <h4 id="mon-eq-umps" className="mon-eq-subtitulo">UMP con casos en observación</h4>
-          <ul className="mon-eq-umps">
-            {fila.umpsConSenal.map((item) => (
-              <li key={item.ump}>
-                <button type="button" onClick={() => onUmp(item.ump)}>UMP {item.ump} <b>{fmt(item.casos)}</b></button>
-              </li>
-            ))}
-          </ul>
+    <aside className="mon-eq-panel mon-eq-inspector" aria-labelledby="mon-eq-inspector-titulo" data-qa-geometry-member="inspector" data-entra="lado">
+      <div key={fila.clave} className="mon-eq-inspector-cuerpo" data-entra="aparece">
+        <header className="mon-eq-inspector-cabecera">
+          <div>
+            <h3 id="mon-eq-inspector-titulo">{fila.codigo}</h3>
+            <span className="mon-eq-base">{fila.aplicador}</span>
+          </div>
+          <button type="button" className="mon-eq-cerrar" aria-label={`Cerrar las señales de ${fila.codigo}`} onClick={onCerrar}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        </header>
+        <dl className="mon-eq-cifras">
+          <div><dt>Cuentan</dt><dd>{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</dd></div>
+          <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>
+          <div><dt>Casos en observación</dt><dd>{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</dd></div>
+        </dl>
+        {fila.porDia ? (
+          <section aria-labelledby="mon-eq-por-dia">
+            <h4 id="mon-eq-por-dia" className="mon-eq-subtitulo">Cuentan por día</h4>
+            <Sparkline valores={fila.porDia} codigo={fila.codigo} />
+          </section>
+        ) : null}
+        {fila.distritos.length ? (
+          <section aria-labelledby="mon-eq-distritos">
+            <h4 id="mon-eq-distritos" className="mon-eq-subtitulo">{fila.distritos.length === 1 ? "Distrito" : "Distritos"}</h4>
+            <ul className="mon-eq-chips">
+              {fila.distritos.map((distrito) => <li key={distrito}>{distrito}</li>)}
+            </ul>
+          </section>
+        ) : null}
+        <section aria-labelledby="mon-eq-senales">
+          <h4 id="mon-eq-senales" className="mon-eq-subtitulo">Motivo principal</h4>
+          {fila.senales.length ? (
+            <ul className="mon-eq-lista">
+              {fila.senales.map((senal) => <li key={senal.tipo}><span>{senal.rotulo}</span><b>{fmt(senal.casos)}</b></li>)}
+            </ul>
+          ) : (
+            <p className="mon-eq-base">Sin casos en observación.</p>
+          )}
         </section>
-      ) : null}
-      <footer className="mon-eq-pie">
-        {fila.anulado ? (
-          <p className="mon-eq-base" title="Se revierte en Control › Anulaciones">Producción anulada</p>
-        ) : (
-          <PulsoButton variant="danger" size="sm" onClick={onAnular}><Ban size={14} aria-hidden="true" />Anular producción</PulsoButton>
-        )}
-      </footer>
+        {fila.umpsConSenal.length ? (
+          <section aria-labelledby="mon-eq-umps">
+            <h4 id="mon-eq-umps" className="mon-eq-subtitulo">UMP con casos en observación</h4>
+            <ul className="mon-eq-umps">
+              {fila.umpsConSenal.map((item) => (
+                <li key={item.ump}>
+                  <button type="button" onClick={() => onUmp(item.ump)}>UMP {item.ump} <b>{fmt(item.casos)}</b></button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {coordinacion !== undefined ? (
+          <section aria-labelledby="mon-eq-coordinacion">
+            <h4 id="mon-eq-coordinacion" className="mon-eq-subtitulo">Registro de coordinación</h4>
+            {coordinacion ? (
+              <dl className="mon-eq-cifras is-coordinacion">
+                <div><dt title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</dt><dd>{coordinacion.declaradas}</dd></div>
+                <div><dt title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</dt><dd className={coordinacion.noCuadran ? "mon-eq-no-cuadra" : undefined}>{fmt(coordinacion.noCuadran)}</dd></div>
+                <div><dt title={coordinacion.tituloRendimiento}>Rendimiento</dt><dd>{coordinacion.rendimiento}</dd></div>
+                <div><dt title="Supervisión: aprobadas / no aprobadas">Supervisión</dt><dd>{coordinacion.supervision}</dd></div>
+              </dl>
+            ) : (
+              <p className="mon-eq-base">El registro de coordinación no trae este código.</p>
+            )}
+          </section>
+        ) : null}
+        <footer className="mon-eq-pie">
+          {fila.anulado ? (
+            <p className="mon-eq-base" title="Se revierte en Control › Anulaciones">Producción anulada</p>
+          ) : (
+            <PulsoButton variant="danger" size="sm" onClick={onAnular}><Ban size={14} aria-hidden="true" />Anular producción</PulsoButton>
+          )}
+        </footer>
+      </div>
     </aside>
   );
 }

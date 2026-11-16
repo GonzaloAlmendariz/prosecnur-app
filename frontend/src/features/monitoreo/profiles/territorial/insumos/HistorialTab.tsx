@@ -86,7 +86,7 @@ function HistorialTabImpl({
         <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-otras" titulo="Otras acciones registradas" tituloId="mon-ins-otras">
           {modelo.otras.length ? (
             <ul className="mon-ins-lista">
-              {modelo.otras.map((accion) => <li key={accion.id}><small>{accion.cuando}</small> {accion.texto}</li>)}
+              {modelo.otras.map((accion) => <li key={accion.id}><small className="mon-ins-fecha">{accion.cuando}</small><span>{accion.texto}</span></li>)}
             </ul>
           ) : (
             <p className="mon-ins-base">Sin subsanaciones ni anulaciones.</p>

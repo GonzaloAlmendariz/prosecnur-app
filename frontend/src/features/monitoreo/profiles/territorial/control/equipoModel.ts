@@ -116,3 +116,19 @@ export function construirEquipo(
   filas.sort((a, b) => Number(a.anulado) - Number(b.anulado) || (b.enObservacion ?? 0) - (a.enObservacion ?? 0) || (b.cuentan ?? 0) - (a.cuentan ?? 0));
   return { filas, dias, conAuditoria, conBandeja };
 }
+
+/**
+ * Distritos de un código en la tabla (M14, 16/11): uno se nombra; dos o más se
+ * cuentan ("4 distritos") y la lista entera va en el `title` y en el
+ * inspector. Unidos con comas envolvían hasta seis líneas por fila.
+ */
+export function rotuloDeDistritos(distritos: readonly string[]): { texto: string; titulo: string } {
+  if (!distritos.length) return { texto: "—", titulo: "" };
+  if (distritos.length === 1) return { texto: distritos[0], titulo: distritos[0] };
+  return { texto: `${distritos.length} distritos`, titulo: distritos.join(", ") };
+}
+
+/** Estado de la fila solo cuando es la excepción: "Activo" en casi todas las filas era ruido. */
+export function estadoDeExcepcion(fila: Pick<FilaDeEquipo, "anulado">): string | null {
+  return fila.anulado ? "Producción anulada" : null;
+}

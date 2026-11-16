@@ -168,11 +168,14 @@ function BandejaTabImpl({
               Anulados <b>{fmt(modelo.anulaciones.respuestas)}</b>
             </button>
           </span>
-          {vista === "bandeja" && (motivo || distrito) ? (
-            <span className="mon-ban-base">{fmt(filas.length)} de {fmt(modelo.casos.length)} con el filtro</span>
-          ) : vista === "bandeja" && modelo.casos.length < modelo.casosEnObservacion ? (
-            <span className="mon-ban-base">Se listan {fmt(modelo.casos.length)} de {fmt(modelo.casosEnObservacion)}</span>
-          ) : null}
+          {/* La línea del conteo reserva su alto siempre (M7): al filtrar ya no empuja la tabla. */}
+          <span className="mon-ban-base mon-ban-conteo" role="status">
+            {vista === "bandeja" && (motivo || distrito)
+              ? `${fmt(filas.length)} de ${fmt(modelo.casos.length)} con el filtro`
+              : vista === "bandeja" && modelo.casos.length < modelo.casosEnObservacion
+                ? `Se listan ${fmt(modelo.casos.length)} de ${fmt(modelo.casosEnObservacion)}`
+                : null}
+          </span>
         </header>
         <div className="mon-ban-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Casos, con desplazamiento">
           {vista === "anulados" ? (
@@ -208,7 +211,8 @@ function BandejaTabImpl({
                   <th scope="col" className="is-num">Duración</th>
                 </tr>
               </thead>
-              <tbody>
+              {/* Otro filtro reinicia la entrada de la lista entera (160 ms), no fila por fila (M7). */}
+              <tbody key={`${motivo ?? ""}|${distrito ?? ""}`} className="mon-ban-filas" data-entra="aparece">
                 {filas.map((caso) => (
                   <FilaDeCaso key={caso.id} caso={caso} elegido={elegido?.id === caso.id} onAlternar={() => elegir(elegido?.id === caso.id ? null : caso)} />
                 ))}
@@ -397,7 +401,9 @@ function InspectorDeCaso({
 }) {
   const correccion = lineaDeUmpCorregida(caso);
   return (
-    <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector" {...panel}>
+    <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector" data-entra="lado" {...panel}>
+      {/* Al cambiar de caso el cuerpo se funde (M4); el panel no vuelve a deslizar. */}
+      <div key={caso.id} className="mon-ban-inspector-cuerpo" data-entra="aparece">
       <header className="mon-ban-inspector-cabecera">
         <div>
           <h3 id="mon-ban-inspector-titulo">Caso {caso.etiqueta}</h3>
@@ -431,6 +437,7 @@ function InspectorDeCaso({
           <p className="mon-ban-base" title="Sin identificador de respuesta no se puede anular desde aquí">Sin identificador de respuesta</p>
         )}
       </footer>
+      </div>
     </aside>
   );
 }

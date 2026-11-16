@@ -35,6 +35,18 @@ function n(valor: unknown): number | null {
 
 const ACCION: Record<string, string> = { sync: "Traer", inspect: "Releer ficha" };
 
+/**
+ * El nombre de la fuente sin punto medio (M11, 16/11). Conectar un formulario
+ * lo guardaba como "Encuesta 2026 - VF · Campo": el nombre del formulario y la
+ * fase unidos con "·". La fase y lo demás que venga tras un "·" pasan a
+ * paréntesis: "Encuesta 2026 - VF (Campo)".
+ */
+export function nombreDeFuente(texto: string): string {
+  const [nombre, ...resto] = texto.split(/\s*·\s*/).map((parte) => parte.trim()).filter(Boolean);
+  if (!nombre) return "";
+  return resto.length ? `${nombre} (${resto.join(", ")})` : nombre;
+}
+
 export function construirHistorial(
   state: MonitoreoState | null | undefined,
   reports: MonitoreoTerritorialDashboard | null | undefined,
@@ -57,7 +69,7 @@ export function construirHistorial(
       cuando: fechaYHoraDeLima(entrada.created_at),
       orden: String(entrada.created_at ?? ""),
       accion: ACCION[String(entrada.type)] ?? "Otra lectura",
-      fuente: String(entrada.asset_name || entrada.source_id || "Fuente sin nombre"),
+      fuente: nombreDeFuente(String(entrada.asset_name || entrada.source_id || "")) || "Fuente sin nombre",
       respuestas,
       nuevas,
       resultado: estado === "error" ? `Falló: ${entrada.message || "sin detalle"}` : estado === "warning" ? `Con aviso: ${entrada.message || "sin detalle"}` : "Correcta",

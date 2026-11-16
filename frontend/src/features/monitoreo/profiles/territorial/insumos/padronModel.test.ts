@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { construirPadron } from "./padronModel";
+import { construirPadron, estadoDeExcepcion } from "./padronModel";
 
 const STATE = {
   config: {
@@ -52,5 +52,14 @@ describe("Insumos › Padrón", () => {
     const sin = construirPadron(null, REPORTS);
     expect(sin.disponible).toBe(false);
     expect(sin.fueraDelPadron).toHaveLength(4);
+  });
+});
+
+// M14 (16/11): la píldora de estado solo para la excepción.
+describe("Padrón: estado solo de la excepción", () => {
+  it("con casos no se marca; sin casos y anulado sí", () => {
+    expect(estadoDeExcepcion("con-casos")).toBeNull();
+    expect(estadoDeExcepcion("sin-casos")).toBe("sin-casos");
+    expect(estadoDeExcepcion("anulado")).toBe("anulado");
   });
 });

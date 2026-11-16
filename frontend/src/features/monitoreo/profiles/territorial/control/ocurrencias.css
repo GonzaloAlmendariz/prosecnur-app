@@ -405,11 +405,26 @@
   flex: 0 0 auto;
 }
 
+.mon-rep-elegida[data-entra] {
+  animation-duration: var(--motion-dur-fast);
+}
+
+/* Las cifras comparten línea base aunque un rótulo parta en dos líneas (M10,
+ * "Recibidas en la plataforma"): cada par ocupa dos filas del dl (subgrid). */
 .mon-rep-cifras {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
   gap: var(--pulso-space-2);
   margin: var(--pulso-space-2) 0 0;
+}
+
+.mon-rep-cifras > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
 }
 
 .mon-rep-cifras dt {

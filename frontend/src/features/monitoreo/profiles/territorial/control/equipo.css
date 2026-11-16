@@ -119,14 +119,28 @@
   text-align: right;
 }
 
-/* Los distritos de un código parten en dos líneas con un ancho tope, para que
- * «En bandeja» y «Último» quepan a 1440. Si aun así no cabe (1024), la tabla
- * desplaza dentro de su marco con la columna Código fija, como Faltante. */
+/* Filas de una línea y sin desplazamiento horizontal (M5, 16/11). Medido con
+ * el inspector abierto: a 1440 la tabla medía 1099 px en un marco de 988 (111
+ * ocultos, fuera "Casos en observación" y "Último") y a 1024 ocultaba 434, con
+ * filas de 42 a 144 px porque Distritos envolvía hasta seis líneas. Distritos
+ * es ahora un nombre o un conteo ("4 distritos", lista en el title y en el
+ * inspector), y con el inspector abierto la tabla suelta lo que él repite:
+ * Estado, "Cuentan por día" y el registro de coordinación. Lo que queda cede
+ * por el ancho del contenedor (abajo), como la Bandeja. */
+.mon-eq-tabla-panel {
+  container: mon-eq-tabla / inline-size;
+}
+
 .mon-eq-tabla tbody td.is-distritos {
-  min-width: 140px;
-  max-width: 230px;
-  white-space: normal;
-  line-height: 1.3;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mon-eq.con-inspector .mon-eq-tabla .is-estado,
+.mon-eq.con-inspector .mon-eq-tabla .is-por-dia,
+.mon-eq.con-inspector .mon-eq-tabla .is-coordinacion {
+  display: none;
 }
 
 .mon-eq-tabla tbody th:first-child,
@@ -144,14 +158,56 @@
   z-index: 2;
 }
 
-@media (max-width: 1180px) {
-  .mon-eq-tabla tbody td.is-distritos {
-    min-width: 0;
-    max-width: 150px;
-  }
-
+/* Tabla angosta: celdas más juntas, la barra de GPS deja solo su porcentaje,
+ * la serie por día se acorta y las cabeceras largas ("Casos en observación",
+ * "Menos de 5 min") parten en dos líneas; las filas siguen en una. El umbral
+ * separa los marcos medidos en Chromium sobre esta hoja: 988 px a 1440 con el
+ * inspector (cabe entera en una línea) y 924 px a 1024 sin él (desbordaba 78). */
+@container mon-eq-tabla (max-width: 940px) {
   .mon-eq-tabla :is(thead th, tbody td, tbody th) {
     padding-inline: 6px;
+  }
+
+  .mon-eq-tabla thead th {
+    white-space: normal;
+    line-height: 1.25;
+    vertical-align: bottom;
+  }
+
+  /* La cabecera pasa a dos líneas como máximo ("5 min" va unido): la fila que
+   * encaja al soltar el desplazamiento queda entera bajo ella. Con los 36 px de
+   * una línea, a 1024 la primera fila quedaba medio tapada. */
+  .mon-eq-tabla thead th.is-cortas {
+    min-width: 72px;
+  }
+
+  .mon-eq-tabla-marco {
+    scroll-padding-top: calc(2 * 1.25 * var(--pulso-type-caption-size) + 17px);
+  }
+
+  .mon-eq-proporcion-barra {
+    display: none;
+  }
+
+  .mon-eq-tabla tbody td.is-distritos {
+    max-width: 120px;
+  }
+
+  .mon-eq-tabla .mon-eq-spark {
+    width: 64px;
+  }
+}
+
+/* A 1024 con el inspector el marco mide 572 px: con 6 px por lado aún
+ * desbordaba 7. */
+@container mon-eq-tabla (max-width: 620px) {
+  .mon-eq-tabla :is(thead th, tbody td, tbody th) {
+    padding-inline: 4px;
+  }
+
+  .mon-eq-tabla th:first-child,
+  .mon-eq-tabla td:first-child {
+    padding-left: var(--pulso-space-3);
   }
 }
 
@@ -212,7 +268,9 @@
   fill: var(--pulso-brand-navy);
 }
 
-/* Inspector del código. */
+/* Inspector del código. Entra deslizando 24 px desde su borde (data-entra="lado",
+ * 280 ms, la curva del sideover de Faltante); al cambiar de código su cuerpo se
+ * funde en 160 ms (M4). */
 .mon-eq-inspector {
   overflow: auto;
   scrollbar-width: thin;
@@ -221,6 +279,43 @@
 
 .mon-eq-inspector > * {
   flex: 0 0 auto;
+}
+
+.mon-eq-inspector-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-eq-inspector-cuerpo[data-entra] {
+  animation-duration: var(--motion-dur-fast);
+}
+
+.mon-eq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-eq-chips li {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-eq-inspector .mon-eq-spark {
+  width: 100%;
+  height: 28px;
 }
 
 .mon-eq-inspector-cabecera {
@@ -248,11 +343,26 @@
   cursor: pointer;
 }
 
+/* Las cifras comparten línea base aunque un rótulo parta en dos líneas (M10):
+ * cada par rótulo y cifra ocupa dos filas de la retícula del dl (subgrid). */
 .mon-eq-cifras {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto;
   gap: var(--pulso-space-2);
   margin: 0;
+}
+
+.mon-eq-cifras.is-coordinacion {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mon-eq-cifras > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
 }
 
 .mon-eq-cifras dt,
