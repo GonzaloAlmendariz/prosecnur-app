@@ -5,6 +5,7 @@ import type {
   MonitoreoTerritorialPhase,
   TerritorialBlockProgress,
 } from "../../../../../api/client";
+import { nombreDeFuente } from "../insumos/historialModel";
 import { fmt, nombreDeDistrito, rotuloDeAplicador, rotuloDeCelda } from "../rotulos";
 
 /**
@@ -303,7 +304,8 @@ export function fuenteVisible(
     ?? sources.find((item) => item.kind === "kobo" && item.dimensions?.territorial_phase === phase)
     ?? sources.find((item) => item.kind === "kobo" && item.enabled && item.role !== "ocurrencias_campo")
     ?? null;
-  const nombre = texto(fuente?.label) || texto(reports?.source_coherence?.asset_name);
+  // Las fuentes conectadas antes guardaban "Nombre · Campo": se compone igual que Historial, "Nombre (Campo)".
+  const nombre = nombreDeFuente(texto(fuente?.label) || texto(reports?.source_coherence?.asset_name));
   // Un nombre que es el propio identificador (sin espacios, largo y alfanumérico) no se muestra.
   const legible = nombre && !/^[A-Za-z0-9_-]{16,}$/.test(nombre) ? nombre : "";
   if (!legible) return `formulario de ${fase.toLowerCase()}`;

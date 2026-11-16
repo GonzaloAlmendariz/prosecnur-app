@@ -71,6 +71,10 @@ describe("la curva y el instante", () => {
   test("parte un texto con cifra en lo de antes, la cifra y lo de después", () => {
     expect(partirCifra("106 %")).toEqual({ antes: "", valor: 106, decimales: 0, agrupa: false, despues: " %" });
     expect(partirCifra("1,283")).toMatchObject({ valor: 1283, agrupa: true });
+    // Las fechas y horas no cuentan: en Conexiones "9/07 07:24" contaba como "0/07", "4/07"...
+    expect(partirCifra("9/07 07:24")).toBeNull();
+    expect(partirCifra("09/07/26")).toBeNull();
+    expect(partirCifra("15:53")).toBeNull();
     expect(partirCifra("52.6 %")).toMatchObject({ valor: 52.6, decimales: 1 });
     expect(partirCifra("Sin dato")).toBeNull();
   });

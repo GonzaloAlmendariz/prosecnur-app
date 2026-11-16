@@ -112,6 +112,11 @@ describe("fuente de las válidas", () => {
     expect(fuenteVisible(state.sources, state.config, "field", null)).toBe("Perú 2026 encuesta de hogares (Campo)");
   });
 
+  it("una fuente guardada con punto medio se nombra como en Historial, con la fase entre paréntesis", () => {
+    const fuentes = [{ ...state.sources[0], label: "Encuesta 2026 - VF \u00b7 Campo" }];
+    expect(fuenteVisible(fuentes as never, state.config, "field", null)).toBe("Encuesta 2026 - VF (Campo)");
+  });
+
   it("un nombre que es el propio identificador no se muestra", () => {
     const reports = { source_coherence: { asset_name: "aT5qpJ937NmUro9AzgBXaA" } } as unknown as MonitoreoTerritorialDashboard;
     expect(fuenteVisible([], null, "pilot", reports)).toBe("formulario de piloto");

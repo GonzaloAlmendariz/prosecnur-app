@@ -175,6 +175,8 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
 
 /** Separa "106 %" en lo que va antes, la cifra y lo que va después; null si el texto no trae cifra. */
 export function partirCifra(texto: string): { antes: string; valor: number; decimales: number; agrupa: boolean; despues: string } | null {
+  // Una fecha o una hora ("9/07", "07:24", "09/07/26") no es una cifra: no se cuenta, se muestra quieta.
+  if (/\d\s*[/:]\s*\d/.test(texto)) return null;
   const m = /^([^\d-]*)(-?\d{1,3}(?:,\d{3})+|-?\d+)(?:\.(\d+))?(.*)$/s.exec(texto);
   if (!m) return null;
   const entero = m[2];

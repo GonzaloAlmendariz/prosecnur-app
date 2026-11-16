@@ -107,7 +107,6 @@
   align-items: center;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-warn-border);
   border-radius: 12px;
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
