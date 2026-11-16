@@ -6,19 +6,28 @@ https://claude.ai/artifact/XL6wWpFWpGHyZJopQughQm).
 
 | # | Indicación | Dónde vive | Estado |
 |---|---|---|---|
-| 1 | Todas las ciudades del atlas deben tener mapa de calles; si faltan, descargarlas | `api/inst/hojas_ruta/build_osm_streets_ciudades.R`, `cartografia/calles_osm_ciudades/` (114 distritos, 61,864 vías, 4.3 MB), `api/R/hojas_ruta_calles_ciudades.R`, aviso en `capaDentro.ts` | hecho, falta verlo en la app |
+| 1 | Todas las ciudades del atlas deben tener mapa de calles; si faltan, descargarlas | `api/inst/hojas_ruta/build_osm_streets_ciudades.R`, `cartografia/calles_osm_ciudades/` (114 distritos, 61,864 vías, 4.3 MB), `api/R/hojas_ruta_calles_ciudades.R`, aviso en `capaDentro.ts` | hecho y visto con el backend nuevo (8895): Mariano Melgar con 536 calles; en la app del usuario (8787) se ve tras reinstalar el paquete y reiniciar |
 | 2 | El panel lateral cambia según la capa (Calles, Manzanas, Viviendas, NSE) y usa todo el alto | `territorio/PanelDistritoCapa.tsx`, `ViasPrincipales.tsx`, `DistritoAtlasTarjeta.tsx`, `panelCapa.css` | hecho, visto a 1440x1000 y 1024x600 |
 | 3 | El gráfico de hogares por NSE deja de repetirse en todas las capas: va en la capa NSE | `PanelDistritoCapa.tsx` (panel NSE) | hecho |
 | 4 | Comentario en el artefacto: las zonas censales deben entenderse mejor | definición de "zona censal" en cada lista por zona, filas que resaltan y encuadran la zona, código "Zona 003" en el mapa | hecho |
-| 5 | Al entrar a un distrito el mapa dibuja el límite de cada zona censal | `territorio/zonasDistrito.ts`; contorno cerrado de zonas derivadas en `api/R/hojas_ruta_zonas_cierre.R` | hecho, falta verlo en la app |
-| 6 | Las zonas se marcan por sus bordes y se distinguen entre ellas (pedido del chat) | tono por zona sin repetir entre vecinas (`tonosDeZonas`), tinte en la capa Manzanas (`useTinteZona.ts`), muestra de color en el panel | hecho, falta verlo con los contornos cerrados |
+| 5 | Al entrar a un distrito el mapa dibuja el límite de cada zona censal | `territorio/zonasDistrito.ts`; contorno cerrado de zonas derivadas en `api/R/hojas_ruta_zonas_cierre.R` | hecho, visto en Mariano Melgar con el backend 8895 (19 zonas con borde limpio) |
+| 6 | Las zonas se marcan por sus bordes y se distinguen entre ellas (pedido del chat) | tono por zona sin repetir entre vecinas (`tonosDeZonas`), tinte en la capa Manzanas (`useTinteZona.ts`), muestra de color en el panel | hecho, visto con los contornos cerrados |
 | 7 | Cada bloque del panel nombra su base | paneles por capa | hecho; en Mariano Melgar (040109) el registro y el mapa cuadran, el NSE se rotula con sus dos bases |
 | 8 | Hay demasiada información visual: el mapa no debe verse chillón | color de zona sólo en la capa Zonas; en las demás, borde fino neutro y sin rótulos (`zonasDistrito.ts`) | hecho, visto en Viviendas a 1440x1000 |
 | 9 | Nueva capa Zonas, en el orden Calles, Zonas, Manzanas, Viviendas, NSE | `capaDentro.ts`, panel Zonas en `PanelDistritoCapa.tsx`; Manzanas pasa a tamaño de manzana | hecho, visto a 1440x1000 |
-| 10 | El selector de capas se comprime: muestra la activa y se expande al pasar el mouse, sigue abierto mientras el mouse esté encima aunque se haga clic, y se cierra con una animación elegante con algo de rebote | `SelectorCapaDentro.tsx`, `vistaDistrito.css` | hecho; plegado mide 83 px, se despliega al pasar el mouse y sigue abierto tras el clic |
+| 10 | El selector de capas se comprime: muestra la activa y se expande al pasar el mouse, sigue abierto mientras el mouse esté encima aunque se haga clic, y se cierra con una animación elegante con algo de rebote | `lienzo/SelectorPlegable.tsx`, `selectorPlegable.css` (compartido por distrito, ciudad y secciones) | hecho: se pliega al salir, margen de tolerancia de 14 px y pausa de 320 ms, hover en cada capa, clic probado |
 | 11 | Sin viviendas, las manzanas no se distinguen: les falta borde | `lienzo/LienzoMapa.tsx` (capa Viviendas, borde gris suave en las manzanas sin viviendas) | hecho, visto en Mariano Melgar |
 | 12 | Mejorar también la vista de la sección Manzanas (ficha de una manzana); "sigue viéndose simplón" | `manzanas/FichaManzana.tsx` y `MiniMapaZona.tsx`: mapa propio de su zona, cifras frente a la mediana de la zona (viviendas, densidad, NSE, área), papel en la muestra y tira de viviendas de la zona en raíz cuadrada, cada barra abre esa manzana; selector plegable compartido `lienzo/SelectorPlegable.tsx` | hecho, visto en Bellavista 0540 y Callao 027B |
-| 13 | El panel de Selección no se entiende: esa selección es antes del campo | `seleccion/ResumenSeleccion.tsx`: "Rutas seleccionadas", veredicto en una línea, cada ruta con viviendas frente a entrevistas y tabla por distrito; sale la tira logarítmica (`EvidenciaRevision.tsx` queda sin uso, a borrar con tu visto bueno) | hecho, visto con las 4 rutas de Lima y Callao |
+| 13 | El panel de Selección no se entiende: esa selección es antes del campo | `seleccion/ResumenSeleccion.tsx`: "Rutas seleccionadas", veredicto en una línea, cada ruta con viviendas frente a entrevistas y tabla por distrito; sale la tira logarítmica (`EvidenciaRevision.tsx` queda sin uso: **bloqueado**, borrarlo exige el visto bueno de Gonzalo) | hecho, visto con las 4 rutas de Lima y Callao |
+| 14 | Ficha de ruta: ver la manzana en sí misma, protagonista, con sus calles; el reemplazo no complementa, reemplaza | `manzanas/MapaManzana.tsx` (calles cercanas desde el borde) | hecho, visto en Callao 0450 |
+| 15 | Lista de rutas: deslizar la fila para ver R1, R2, R3 | `seleccion/RutaDeslizable.tsx` (scroll-snap y pastilla "R1 ›"); probado con 3 reemplazos por titular y a 1024 | hecho |
+| 16 | El clic en un reemplazo debe mover la cámara | `HojasRutaMapaPage.tsx` (`cajaEnfocada`, `dibujarManzanaSenalada`) | hecho |
+| 17 | Lo que la fila señala en el mapa se rellena, no sólo se contornea | `territorio/zonasDistrito.ts` | hecho |
+| 18 | Capa Calles también en Selección (y Manzanas, Territorio) | `lienzo/callesDeSeccion.ts`, `lienzo/flotantes.tsx`, contraste en `trazoCalles.ts` | hecho; a escala de ciudad avisa "Acerca el mapa para ver las calles" |
+| 19 | La lista de distritos muestra primero los del estudio | `territorio/provincias.ts` (`gruposPorProvincia` con confirmados) | hecho |
+| 20 | Aviso "Esta muestra no debe ir a campo" en una muestra hecha de cero | sin cambio de código: la muestra de la copia de prueba venía de la app 0.8.0 sin firma de algoritmo; una selección nueva sale firmada (comprobado: 64 rutas, sin aviso) | respondido |
+
+Cerrado por el loop de pulido el 2026-11-16 (L1 a L17, dos verificadores independientes, gate de Hojas de ruta con 416 tests en verde).
 
 ## Lo aprendido antes de implementar
 
