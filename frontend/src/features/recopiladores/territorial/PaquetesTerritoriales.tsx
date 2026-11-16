@@ -239,7 +239,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
                   <small>
                     {e.excel
                       ? `${fmt(e.excel.n_blocks)} titulares y ${fmt(e.excel.n_replacement_blocks)} reemplazos, ${pesoLegible(e.excel.size)}`
-                      : `${fmt(paquete.titulares)} titulares, una hoja por distrito`}
+                      : `${fmt(paquete.titulares)} titulares en tres hojas: resumen por distrito, hojas de ruta y cuotas`}
                   </small>
                 </span>
                 <span className="rec-terr-pieza-formato">XLSX</span>
