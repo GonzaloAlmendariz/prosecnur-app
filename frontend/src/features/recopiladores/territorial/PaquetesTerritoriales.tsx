@@ -99,7 +99,7 @@ type Props = {
 
 export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar, focoInicial = null }: Props) {
   const [e, setE] = useState<Generados>(INICIAL);
-  const genZip = useGeneracion({ titulo: "Paquete por distrito", modulo: MODULO_MATERIAL, formato: "zip", articulo: "el", describirError: causaConPista });
+  const genZip = useGeneracion({ titulo: "Paquete de campo", modulo: MODULO_MATERIAL, formato: "zip", articulo: "el", describirError: causaConPista });
   const genExcel = useGeneracion({ titulo: "Excel operativo", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el", describirError: causaConPista });
   const genPuntuales = useGeneracion({ titulo: "PDF de reemplazos puntuales", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "el", describirError: causaConPista });
   const [busqueda, setBusqueda] = useState("");
@@ -183,7 +183,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
           <Panel
             className="rec-terr-piezas"
             title={<><Archive size={16} aria-hidden /> Para campo</>}
-            hint="Lo que se imprime y se reparte por distrito."
+            hint="Lo que se imprime para campo, titulares y reemplazos por separado."
           >
             {!listo ? (
               <p className="rec-terr-aviso" role="status">
@@ -200,8 +200,10 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
               <li className="rec-terr-pieza">
                 <span className="rec-terr-pieza-icono" aria-hidden><Archive size={16} /></span>
                 <span className="rec-terr-pieza-texto">
-                  <strong>Paquete por distrito</strong>
-                  <small>Fichas, hojas por zona, Excel operativo y metadatos del marco, una carpeta por distrito</small>
+                  <strong>Paquete de campo</strong>
+                  {/* Lo que arma el motor (hojas_ruta_engine.R): carpetas Titulares, Reemplazos y Zonas, y PDF_unificados
+                      con un PDF largo de cada grupo para imprimirlo de una vez. */}
+                  <small>Titulares y reemplazos en carpetas aparte, cada grupo también en un PDF unificado para imprimir de una vez, más las hojas de zona y el Excel operativo</small>
                 </span>
                 <span className="rec-terr-pieza-formato">ZIP</span>
                 <EstadoDePieza listo={Boolean(e.zip)} />
