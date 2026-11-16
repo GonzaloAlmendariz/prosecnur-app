@@ -3,14 +3,18 @@
    salta a tirones); el rebote lo da la escala del grupo, que se anima en la GPU. Se despliega con el puntero encima o
    con el foco de teclado (`:focus-visible`), no con el foco que deja un clic: con `:focus-within` quedaba abierto al
    sacar el puntero. */
-.hr-capas-plegable { align-items: center; gap: 0; padding-left: 6px; transform-origin: right center; }
+.hr-capas-plegable { position: relative; align-items: center; gap: 0; padding-left: 6px; transform-origin: right center; }
+/* Tolerancia (Gonzalo, 2026-11-16: "basta que me salga un milímetro para que se encoja"): abierto, el grupo cuenta con
+   un margen invisible de 14 px como parte suya, y al salir espera ~320 ms antes de plegarse; si el puntero vuelve antes,
+   no se pliega. Plegado no tiene margen: no le quita clics al mapa. */
+.hr-capas-plegable:hover::before { content: ""; position: absolute; inset: -14px -14px -18px; }
 .hr-capas-icono { flex: none; margin-right: 4px; color: var(--pulso-text-soft); transition: color 180ms ease; }
-.hr-capas-celda { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 140ms ease; }
+.hr-capas-celda { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 260ms cubic-bezier(0.4, 0, 0.2, 1) 320ms, opacity 140ms ease 320ms; }
 /* `.hr-capas-plegable` delante: `.hr-lienzo-capas button { all: unset }` (lienzoMapa.css) tiene la misma especificidad y,
    según el orden en que se cargan las hojas, borraba overflow y min-width: en Manzanas el selector no se plegaba. */
-.hr-capas-plegable .hr-capas-celda > button { min-width: 0; overflow: hidden; padding: 0; transition: visibility 0s linear 260ms; }
+.hr-capas-plegable .hr-capas-celda > button { min-width: 0; overflow: hidden; padding: 0; transition: visibility 0s linear 580ms; }
 /* El relleno vive en el rótulo: el botón plegado mide 0 sin animar padding (contrato de movimiento L37). */
-.hr-capas-plegable .hr-capas-celda > button > span { display: inline-block; padding: 0 10px; transform: translateX(6px); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hr-capas-plegable .hr-capas-celda > button > span { display: inline-block; padding: 0 10px; transform: translateX(6px); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 320ms; }
 .hr-capas-celda[data-activa] { grid-template-columns: 1fr; opacity: 1; }
 .hr-capas-plegable .hr-capas-celda[data-activa] > button > span { transform: none; }
 .hr-capas-plegable:hover .hr-capas-celda,
@@ -19,6 +23,8 @@
   opacity: 1;
   transition: grid-template-columns 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease 60ms;
 }
+.hr-capas-plegable:hover .hr-capas-celda > button > span,
+.hr-capas-plegable:has(:focus-visible) .hr-capas-celda > button > span { transition-delay: 0s; }
 .hr-capas-plegable:hover .hr-capas-celda > button,
 .hr-capas-plegable:has(:focus-visible) .hr-capas-celda > button { transition-delay: 0s; }
 .hr-capas-plegable:hover .hr-capas-celda > button > span,
