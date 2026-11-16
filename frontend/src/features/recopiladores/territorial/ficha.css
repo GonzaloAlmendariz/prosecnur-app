@@ -95,6 +95,7 @@
   color: var(--pulso-text-soft);
 }
 .rec-terr-ficha-paso > span { min-width: 72px; padding: 0 6px; text-align: center; }
+.rec-terr-ficha-paso a,
 .rec-terr-ficha-paso button {
   all: unset;
   display: grid;
@@ -106,10 +107,15 @@
   cursor: pointer;
   transition: background-color 140ms ease, transform 140ms ease;
 }
+.rec-terr-ficha-paso a:hover,
 .rec-terr-ficha-paso button:hover:not(:disabled) { background: var(--pulso-surface); color: var(--pulso-module-fieldkit); }
 .rec-terr-ficha-paso button:active:not(:disabled) { transform: scale(var(--mov-press)); }
 .rec-terr-ficha-paso button:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
 .rec-terr-ficha-paso button:disabled { color: var(--pulso-text-faint); cursor: default; }
+/* La flecha sin destino (primera o última hoja): mismo hueco que un botón, sin cursor de clic. */
+.rec-terr-ficha-paso .rec-terr-paso-apagado { display: grid; place-items: center; width: 26px; height: 26px; color: var(--pulso-text-faint); }
+.rec-terr-ficha-paso a:active { transform: scale(var(--mov-press)); }
+.rec-terr-ficha-paso a:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
 
 .rec-terr-ficha-alcance { display: flex; flex-direction: column; gap: 8px; }
 
@@ -120,7 +126,8 @@
   .rec-terr-ficha-lamina > * { animation: rec-terr-ficha-entra 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rec-terr-ficha-paso button { transition: none; }
+  .rec-terr-ficha-paso a,
+.rec-terr-ficha-paso button { transition: none; }
 }
 
 /* Hoja de zona: cuántas hojas traen 1, 2 o más rutas titulares. Pista relativa a la fila más frecuente. */

@@ -26,6 +26,19 @@ import { Link, useNavigate } from "react-router-dom";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { MaquetaFicha } from "./MaquetaFicha";
 import { PANEL_HOJA_UMP } from "./panelesTerritorial";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
+import "./ficha.css";
+
+/** "Ate, zona 03200, manzana 039B, 5 viviendas, no alcanza": separado con comas, sin abreviar. */
+export function subtituloDeLaHoja(u: Pick<UnidadTerritorial, "distrito" | "zona" | "manzana" | "viviendas">, motivo: string | null): string {
+  return [
+    u.distrito ? nombreDistrito(u.distrito) : "",
+    u.zona ? `zona ${u.zona}` : "",
+    u.manzana ? `manzana ${u.manzana}` : "",
+    u.viviendas !== null ? `${u.viviendas.toLocaleString("es-PE")} ${u.viviendas === 1 ? "vivienda" : "viviendas"}` : "",
+    motivo ?? "",
+  ].filter(Boolean).join(", ");
+}
 
 /** `pdf`: la respuesta del motor cuando la vista previa salió en PDF; se entrega tal cual. */
 type Estado = { png: string | null; pdf: unknown; cargando: boolean; error: string };
@@ -100,14 +113,20 @@ export function DialogoHojaUmp({ unidad, stale, hrefAnterior = null, hrefSiguien
       size="lg"
       alto="fijo"
       icon={<FileText size={16} />}
-      title={unidad ? `Hoja de ruta · ${unidad.label}` : "Hoja de ruta"}
-      subtitle={unidad ? [unidad.distrito, unidad.zona ? `zona ${unidad.zona}` : "", unidad.manzana ? `manzana ${unidad.manzana}` : "", unidad.viviendas !== null ? `${unidad.viviendas.toLocaleString("es-PE")} viv.` : "", motivo ?? ""].filter(Boolean).join(" · ") : undefined}
+      title={unidad ? `Hoja de ruta de ${unidad.label}` : "Hoja de ruta"}
+      subtitle={unidad ? subtituloDeLaHoja(unidad, motivo) : undefined}
       bodyClassName="rec-terr-hoja-cuerpo"
       footer={(
         <>
-          <span className="rec-terr-hoja-pasos">
-            {hrefAnterior ? <Link className="rec-terr-hoja-paso" to={hrefAnterior} title="Hoja anterior (←)"><ChevronLeft size={14} aria-hidden /> Anterior</Link> : null}
-            {hrefSiguiente ? <Link className="rec-terr-hoja-paso" to={hrefSiguiente} title="Hoja siguiente (→)">Siguiente <ChevronRight size={14} aria-hidden /></Link> : null}
+          {/* Una pastilla con las dos flechas (como en el Catálogo), no dos enlaces sueltos; ← y → también pasan. */}
+          <span className="rec-terr-ficha-paso rec-terr-hoja-pasos" role="group" aria-label="Pasar de hoja">
+            {hrefAnterior
+              ? <Link to={hrefAnterior} title="Hoja anterior (←)" aria-label="Hoja anterior"><ChevronLeft size={15} aria-hidden /></Link>
+              : <span className="rec-terr-paso-apagado" aria-hidden><ChevronLeft size={15} /></span>}
+            <span>{unidad?.label ?? ""}</span>
+            {hrefSiguiente
+              ? <Link to={hrefSiguiente} title="Hoja siguiente (→)" aria-label="Hoja siguiente"><ChevronRight size={15} aria-hidden /></Link>
+              : <span className="rec-terr-paso-apagado" aria-hidden><ChevronRight size={15} /></span>}
           </span>
           <PulsoButton variant="primary" size="sm" disabled={!unidad || e.cargando || generando} onClick={generarPdf}>
             <Printer size={14} aria-hidden /> Generar el PDF
