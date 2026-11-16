@@ -151,14 +151,85 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mon-ins-serie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(120px, 1fr) auto;
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+  margin: 0;
+}
+
+.mon-ins-serie-eje {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mon-ins-serie-eje b {
+  font-weight: var(--pulso-weight-regular);
+  line-height: 1;
+}
+
 .mon-ins-serie-grande {
   display: block;
   width: 100%;
-  height: 120px;
+  height: 100%;
+  min-height: 120px;
+  overflow: visible;
 }
 
 .mon-ins-serie-grande rect {
   fill: var(--pulso-brand-navy);
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: mon-ins-serie-crece var(--motion-dur-slow) var(--motion-ease-out) backwards;
+  /* Barrido de izquierda a derecha dentro del techo de retardo de la casa (90 ms). */
+  animation-delay: calc(var(--t, 0) * 90ms);
+}
+
+@keyframes mon-ins-serie-crece {
+  from { transform: scaleY(0); }
+}
+
+.mon-ins-serie-guias line {
+  stroke: var(--pulso-surface-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.mon-ins-serie-guias line.is-base {
+  stroke: var(--pulso-border-strong);
+  stroke-dasharray: none;
+}
+
+.mon-ins-serie-fechas {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El contenido que reemplaza a la espera entra con un fundido corto. */
+.mon-ins [data-entra="aparece"] {
+  animation-duration: var(--motion-dur-fast);
+}
+
+.mon-ins-tabla-marco.mon-ins-tabla-marco--esqueleto {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-ins-serie-grande rect {
+    animation: none;
+  }
 }
 
 /* Tablas. */
@@ -395,10 +466,8 @@
   flex: 1 0 auto;
 }
 
-.mon-ins-derecha.is-historial > .is-serie .mon-ins-serie-grande {
+.mon-ins-derecha.is-historial > .is-serie .mon-ins-serie {
   flex: 1 1 auto;
-  height: auto;
-  min-height: 120px;
 }
 
 /* Mapeo (ronda 2): la lista de distritos es la última tarjeta de la columna y

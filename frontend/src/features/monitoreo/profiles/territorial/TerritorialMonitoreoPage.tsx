@@ -63,6 +63,7 @@ import { opcionesDeFase } from "./navegacion/fase";
 import { casosEnBandeja, corteCorto, estadoDelModo, insigniasDelModo, lecturaDelAvance } from "./navegacion/barraTerritorial";
 import { CabeceraTerritorial, RailTerritorial } from "./navegacion/ChromeTerritorial";
 import { RotuloDePestanaProvider } from "./navegacion/RotuloDePestana";
+import { esqueletoDePestana } from "./esqueletoDePestana";
 import { scopesDePestana } from "./navegacion/cortesDePestana";
 import "./tablasTerritoriales.css";
 import { SelectorDeFase } from "./navegacion/SelectorDeFase";
@@ -1595,6 +1596,8 @@ export default function TerritorialMonitoreoPage() {
   );
   const lienzo = esPestanaPropia(direccion);
   const sinCabecera = llevaRotuloEnLaPestana(direccion);
+  // Mientras carga, la pestaña que tiene silueta la muestra con la forma final en vez del spinner.
+  const esqueleto = esqueletoDePestana(direccion);
   const rotulo = useMemo(() => ({
     antetitulo: antetituloDePestana(direccion.seccion, direccion.pestana),
     titulo: pestanasRail.find((tab) => tab.key === direccion.pestana)?.label ?? direccion.pestana,
@@ -1701,7 +1704,9 @@ export default function TerritorialMonitoreoPage() {
           )}
 
           {activeLoading ? (
-            <LoadingBlock label={`Cargando ${objetoDeCargaTerritorial(seccionActiva)}…`} />
+            esqueleto
+              ? <RotuloDePestanaProvider valor={rotulo}>{esqueleto}</RotuloDePestanaProvider>
+              : <LoadingBlock label={`Cargando ${objetoDeCargaTerritorial(seccionActiva)}…`} />
           ) : (
             <RotuloDePestanaProvider valor={rotulo}>
             {renderPestana(direccion, reports, {

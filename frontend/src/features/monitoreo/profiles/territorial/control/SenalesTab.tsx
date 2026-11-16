@@ -1,5 +1,5 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
-import { memo, useMemo, type ReactNode } from "react";
+import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
 import { Activity } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
@@ -94,10 +94,12 @@ function PanelDeHistograma({
         <span className="mon-ter-chip">{mediana}</span>
       </header>
       <ol className="mon-sen-barras" data-qa-geometry-group={`territorial-senales-barras-${id}`} data-qa-geometry-contract="intrinsic">
-        {histograma.tramos.map((tramo) => (
+        {histograma.tramos.map((tramo, indice) => (
           <li key={tramo.desde} className={tramo.marca ? `is-${tramo.marca}` : ""}>
             <span className="mon-sen-rotulo">{tramo.rotulo}</span>
-            <span className="mon-sen-barra" aria-hidden="true"><i style={{ width: `${(tramo.casos / maximo) * 100}%` }} /></span>
+            <span className="mon-sen-barra" aria-hidden="true">
+              <i data-entra="llena" style={{ width: `${(tramo.casos / maximo) * 100}%`, "--i": indice } as CSSProperties} />
+            </span>
             <b>{fmt(tramo.casos)}</b>
           </li>
         ))}

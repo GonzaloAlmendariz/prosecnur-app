@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import { LoadingBlock } from "../../../../../components/States";
+import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import {
   apiMonitoreoTerritorialMapeo,
@@ -71,10 +71,8 @@ function MapeoTabImpl({
           <p className="mon-ins-base">No se pudo leer el mapeo: {lectura.mensaje}</p>
         ) : modelo.roles ? (
           <div className="mon-ins-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Roles del formulario, con desplazamiento">
-            <table className="mon-ins-tabla">
-              <thead>
-                <tr><th scope="col">Rol</th><th scope="col">Columna</th><th scope="col">En la base</th></tr>
-              </thead>
+            <table className="mon-ins-tabla" data-entra="aparece">
+              <CabeceraDeRoles />
               <tbody>
                 {modelo.roles.map((rol) => (
                   <tr key={rol.campo} className={rol.estado === "encontrada" ? "" : "is-falta"}>
@@ -87,7 +85,7 @@ function MapeoTabImpl({
             </table>
           </div>
         ) : (
-          <LoadingBlock label="Leyendo las columnas de la base…" variant="inline" />
+          <EsqueletoDeRoles />
         )}
       </BloqueDeMonitoreo>
 
@@ -109,7 +107,7 @@ function MapeoTabImpl({
               <p className="mon-ins-pregunta">"{modelo.filtro.pregunta || "Pregunta sin rótulo"}"</p>
               <p className="mon-ins-base">Cuenta si la respuesta es {modelo.filtro.valores.join(" o ") || "—"}.</p>
               <span className="mon-ins-barra" aria-hidden="true">
-                <i style={{ width: `${modelo.filtro.base ? ((modelo.filtro.pasan ?? 0) / modelo.filtro.base) * 100 : 0}%` }} />
+                <i data-entra="llena" style={{ width: `${modelo.filtro.base ? ((modelo.filtro.pasan ?? 0) / modelo.filtro.base) * 100 : 0}%` }} />
               </span>
               <p className="mon-ins-base">
                 {fmt(modelo.filtro.pasan)} de {fmt(modelo.filtro.base)} pasan, el {modelo.filtro.proporcion}
@@ -143,6 +141,40 @@ function MapeoTabImpl({
         </BloqueDeMonitoreo>
       </div>
     </section>
+  );
+}
+
+function CabeceraDeRoles() {
+  return (
+    <thead>
+      <tr><th scope="col">Rol</th><th scope="col">Columna</th><th scope="col">En la base</th></tr>
+    </thead>
+  );
+}
+
+/**
+ * La espera de los roles (M12): la misma tabla con sus encabezados y filas del
+ * alto de las que llegan (texto en las dos primeras columnas, el chip en la
+ * tercera), así la tabla no salta al leer el mapeo. Antes era un spinner y la
+ * tabla bajaba 203 px al llegar.
+ */
+function EsqueletoDeRoles() {
+  return (
+    <div className="mon-ins-tabla-marco mon-ins-tabla-marco--esqueleto" data-qa-geometry-capacity="owned" aria-busy="true">
+      <span className="pulso-sr-only" role="status">{etiquetaDeCarga("las columnas de la base")}</span>
+      <table className="mon-ins-tabla" aria-hidden="true">
+        <CabeceraDeRoles />
+        <tbody>
+          {Array.from({ length: 8 }, (_, indice) => (
+            <tr key={indice} data-esqueleto="rol">
+              <th scope="row"><Skeleton forma="texto" ancho={indice % 2 ? "62%" : "78%"} alto="1lh" /></th>
+              <td><Skeleton forma="texto" ancho="56%" alto="1lh" /></td>
+              <td><Skeleton forma="texto" ancho={86} alto={22} className="pulso-skeleton--pastilla" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

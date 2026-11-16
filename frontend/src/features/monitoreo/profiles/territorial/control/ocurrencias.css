@@ -686,3 +686,42 @@
     min-width: 96px;
   }
 }
+
+/* Movimiento (16 nov 2026, M2). Las columnas de Por día crecen desde la base,
+ * escalonadas con el `--i` de su día (tope 3, como `data-entra`); las barras
+ * horizontales usan `data-entra="llena"`. Sólo transform: el alto final no
+ * cambia. Con movimiento reducido aparecen enteras. */
+@keyframes mon-ocu-columna-crece {
+  from { transform: scaleY(0); }
+}
+
+.mon-ocu-columna i {
+  transform-origin: center bottom;
+  animation: mon-ocu-columna-crece var(--motion-dur-slow) var(--motion-ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 3) * 30ms);
+}
+
+/* El contenido que reemplaza a la espera entra con un fundido corto. */
+.mon-ocu .mon-ocu-tabla-marco[data-entra] {
+  animation-duration: var(--motion-dur-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-ocu-columna i {
+    animation: none;
+  }
+}
+
+/* Espera (M12): `EsqueletoDeOcurrencias` usa los marcos de la vista; aquí sólo
+ * se reparten sus piezas. */
+.mon-ocu-esqueleto-filas {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 0 var(--pulso-space-4) var(--pulso-space-4);
+  overflow: hidden;
+}
+
+.mon-ocu--esqueleto .mon-ocu-tramos li > :last-child {
+  justify-self: end;
+}

@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from "react";
 import { ArrowRight, Loader2, MapPin, Scale, Undo2 } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
+import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import type { MonitoreoTerritorialDashboard, MonitoreoTerritorialOperationalAdjustment, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { diaYMes, fmt } from "../rotulos";
@@ -141,7 +142,7 @@ function SubsanacionesTabImpl({
         bajada={<>{fmt(modelo.celdas)} en {fmt(modelo.umps.length)} UMP</>}
       >
         {modelo.umps.length ? (
-          <ul className="mon-sub-lista" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-subsanaciones-deficit" data-qa-geometry-contract="intrinsic">
+          <ul className="mon-sub-lista" data-entra="aparece" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-subsanaciones-deficit" data-qa-geometry-contract="intrinsic">
             {modelo.umps.map((item) => (
               <li key={`${item.ump}-${item.manzana}`} className={item.elegible ? "is-elegible" : "is-bloqueada"}>
                 <SiluetaDeDistrito distrito={item.distrito} tono="falta" lado={36} />
@@ -172,7 +173,7 @@ function SubsanacionesTabImpl({
       >
         {aviso ? <p className={`mon-sub-aviso is-${aviso.tono}`} role={aviso.tono === "error" ? "alert" : "status"}>{aviso.texto}</p> : null}
         {sugerencias.length ? (
-          <ul className="mon-sub-paquetes" data-qa-geometry-capacity="owned">
+          <ul className="mon-sub-paquetes" data-entra="aparece" data-qa-geometry-capacity="owned">
             {sugerencias.map((paquete) => (
               <li key={paquete.id} className={String(foco ?? "").replace(/^UMP\s*/i, "") === paquete.destino.ump ? "is-enfocado" : ""}>
                 <button
@@ -260,7 +261,7 @@ function SubsanacionesTabImpl({
         ) : null}
         <h4 className="mon-sub-subtitulo">Historial</h4>
         {modelo.historial.length ? (
-          <ol className="mon-sub-historial" data-qa-geometry-group="territorial-subsanaciones-historial" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
+          <ol className="mon-sub-historial" data-entra="aparece" data-qa-geometry-group="territorial-subsanaciones-historial" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
             {modelo.historial.map((entrada) => (
               <li key={entrada.id} className={`is-${entrada.estado}`}>
                 <small>{entrada.cuando}</small>
@@ -292,3 +293,70 @@ function SubsanacionesTabImpl({
 }
 
 export const SubsanacionesTab = memo(SubsanacionesTabImpl);
+
+const UNO_A = (n: number) => Array.from({ length: n }, (_, indice) => indice);
+
+/**
+ * La espera de Control › Subsanaciones (M12): las tres columnas con sus marcos
+ * y títulos, y piezas del kit con la forma de las celdas, los paquetes, el mapa
+ * y el historial. La vista monta encima sin mover los marcos. Sin
+ * `data-audit-ready` (la marca es de la vista con datos, `Skeleton.tsx`).
+ */
+export function EsqueletoDeSubsanaciones() {
+  return (
+    <section className="mon-sub mon-sub--esqueleto" aria-label="Subsanaciones" aria-busy="true" data-esqueleto="subsanaciones">
+      <span className="pulso-sr-only" role="status">{etiquetaDeCarga("las subsanaciones")}</span>
+      <BloqueDeMonitoreo marco="kit" className="mon-sub-panel" antetitulo={<RotuloDePestana />} titulo="Celdas con déficit">
+        <ul className="mon-sub-lista">
+          {UNO_A(5).map((indice) => (
+            <li key={indice}>
+              <Skeleton forma="card" ancho={36} alto={36} />
+              <div className="mon-sub-ump">
+                <Skeleton forma="texto" ancho="8ch" alto="1lh" />
+                <Skeleton forma="texto" ancho="60%" alto="1lh" />
+              </div>
+              <span className="mon-sub-chips">
+                <Skeleton forma="texto" ancho={150} alto={22} className="pulso-skeleton--pastilla" />
+                <Skeleton forma="texto" ancho={120} alto={22} className="pulso-skeleton--pastilla" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </BloqueDeMonitoreo>
+      <BloqueDeMonitoreo marco="kit" className="mon-sub-panel" titulo="Paquetes sugeridos">
+        <ul className="mon-sub-paquetes">
+          {UNO_A(2).map((indice) => (
+            <li key={indice}>
+              <Skeleton forma="fila" alto={44} />
+              <Skeleton forma="texto" ancho="70%" alto="1lh" />
+              <Skeleton forma="texto" alto={56} />
+              <span className="mon-sub-acciones">
+                <Skeleton forma="texto" ancho={86} alto={30} className="pulso-skeleton--pastilla" />
+                <Skeleton forma="texto" ancho={124} alto={30} className="pulso-skeleton--pastilla" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </BloqueDeMonitoreo>
+      <div className="mon-sub-derecha">
+        <BloqueDeMonitoreo marco="kit" className="mon-sub-panel mon-sub-movimientos" titulo="Mapa del paquete">
+          <div className="mon-sub-mapa">
+            <Skeleton forma="texto" ancho="72%" alto="1lh" />
+            <Skeleton forma="grafico" alto={200} />
+          </div>
+        </BloqueDeMonitoreo>
+        <BloqueDeMonitoreo marco="kit" className="mon-sub-panel mon-sub-aplicadas" titulo="Subsanaciones aplicadas">
+          <h4 className="mon-sub-subtitulo">Historial</h4>
+          <ol className="mon-sub-historial">
+            {UNO_A(3).map((indice) => (
+              <li key={indice}>
+                <Skeleton forma="texto" ancho="12ch" alto="1lh" />
+                <Skeleton forma="texto" ancho="80%" alto="1lh" />
+              </li>
+            ))}
+          </ol>
+        </BloqueDeMonitoreo>
+      </div>
+    </section>
+  );
+}

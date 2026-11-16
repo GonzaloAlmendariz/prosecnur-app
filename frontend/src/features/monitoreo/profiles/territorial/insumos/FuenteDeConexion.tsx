@@ -6,7 +6,8 @@
 
 import type { CSSProperties } from "react";
 import { ClipboardList, Database, FileSpreadsheet, MapPinned, RefreshCw, RotateCcw, Settings2 } from "lucide-react";
-import { CifrasEnTarjeta } from "../../../../../components/CifrasEnTarjeta";
+import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
+import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../../components/CifrasEnTarjeta";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Panel } from "../../../../../components/Panel";
 import { PulsoButton } from "../../../../../components/PulsoButton";
@@ -17,6 +18,11 @@ import type { CifraDeFuente } from "./conexionesModel";
 import type { FuenteDelTablero, IconoDeFuente, TiraDeLecturas } from "./conexionesTablero";
 
 const ICONO: Record<IconoDeFuente, typeof Database> = { kobo: Database, ocurrencias: ClipboardList, hoja: FileSpreadsheet };
+
+/** Las cifras de la tarjeta cuentan hasta su valor (M2); un valor sin cifra ("—") se pinta tal cual. */
+function cifrasQueCuentan(cifras: readonly CifraDeFuente[]): CifraEnTarjeta[] {
+  return cifras.map((cifra) => ({ ...cifra, valor: <CifraQueCuenta valor={cifra.valor} /> }));
+}
 
 function Tira({ tira }: { tira: TiraDeLecturas }) {
   return (
@@ -91,7 +97,7 @@ export function FuenteDeConexion({
       }
     >
       <div className="mon-con-cuerpo">
-        <CifrasEnTarjeta cifras={fuente.cifras} grupo={`territorial-conexiones-cifras-${fuente.clave}`} />
+        <CifrasEnTarjeta cifras={cifrasQueCuentan(fuente.cifras)} grupo={`territorial-conexiones-cifras-${fuente.clave}`} />
         {fuente.tira ? <Tira tira={fuente.tira} /> : null}
       </div>
     </Panel>
@@ -117,7 +123,7 @@ export function MuestraDeCampo({
       title={<><MapPinned size={16} aria-hidden="true" />Muestra de campo</>}
       hint={origenDeLaMuestra(muestraEnviada)}
     >
-      <CifrasEnTarjeta cifras={cifras} grupo="territorial-conexiones-cifras-muestra" />
+      <CifrasEnTarjeta cifras={cifrasQueCuentan(cifras)} grupo="territorial-conexiones-cifras-muestra" />
       <AvisoDeMuestraEnviada muestra={muestraEnviada} onAbrirHojas={onReenviar} />
       <PulsoButton variant="secondary" size="sm" nav className="mon-con-abrir" onClick={onAbrirHojas}>Abrir Hojas de ruta</PulsoButton>
     </Panel>

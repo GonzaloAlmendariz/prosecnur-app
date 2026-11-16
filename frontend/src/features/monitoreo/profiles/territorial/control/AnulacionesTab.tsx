@@ -1,5 +1,6 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type CSSProperties } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
+import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import {
   apiMonitoreoTerritorialProductionAnnulmentRevert,
@@ -80,7 +81,7 @@ function AnulacionesTabImpl({
         <section className="mon-anu-panel" aria-labelledby="mon-anu-fuera">
           <RotuloDePestana />
           <h3 id="mon-anu-fuera" className="mon-anu-cifra">
-            <b>{fmt(modelo.casosFuera)}</b>
+            <CifraQueCuenta as="b" valor={modelo.casosFuera} formato={fmt} />
             <span>{modelo.casosFuera === 1 ? "caso fuera del conteo" : "casos fuera del conteo"}</span>
           </h3>
           <p className="mon-anu-base">
@@ -90,10 +91,12 @@ function AnulacionesTabImpl({
             <div className="mon-anu-distritos">
               <span className="mon-anu-subtitulo">Por distrito</span>
               <ul className="mon-anu-barras">
-                {modelo.porDistrito.map((item) => (
+                {modelo.porDistrito.map((item, indice) => (
                   <li key={item.distrito}>
                     <span>{item.distrito}</span>
-                    <span className="mon-anu-barra" aria-hidden="true"><i style={{ width: `${(item.casos / maximo) * 100}%` }} /></span>
+                    <span className="mon-anu-barra" aria-hidden="true">
+                      <i data-entra="llena" style={{ width: `${(item.casos / maximo) * 100}%`, "--i": indice } as CSSProperties} />
+                    </span>
                     <b>{fmt(item.casos)}</b>
                   </li>
                 ))}

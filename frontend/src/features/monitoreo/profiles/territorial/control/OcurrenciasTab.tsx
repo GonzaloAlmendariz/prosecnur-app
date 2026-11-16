@@ -1,7 +1,9 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { ClipboardList } from "lucide-react";
+import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt, pct } from "../rotulos";
 import { construirOcurrencias, motivosDeLaBarra, rotuloCortoDeMotivo, type ModeloOcurrencias } from "./ocurrenciasModel";
@@ -60,14 +62,14 @@ function Banda({ modelo }: { modelo: ModeloOcurrencias }) {
     <section className="mon-ocu-panel mon-ocu-banda" aria-label="Lo que declaran los partes" data-qa-geometry-member="banda">
       <header className="mon-ocu-cabecera"><RotuloDePestana /></header>
       <dl className="mon-ocu-cifras" data-qa-geometry-group="territorial-ocurrencias-cifras" data-qa-geometry-contract="equal">
-        <div><dt>Intentos</dt><dd>{fmt(modelo.intentos)}</dd></div>
-        <div><dt>Efectivas declaradas</dt><dd>{fmt(modelo.efectivas)}</dd></div>
-        <div><dt>Tasa</dt><dd>{modelo.tasa}</dd></div>
-        <div><dt>No efectivas</dt><dd>{fmt(modelo.noEfectivas)}</dd></div>
+        <div><dt>Intentos</dt><dd><CifraQueCuenta valor={modelo.intentos} formato={fmt} /></dd></div>
+        <div><dt>Efectivas declaradas</dt><dd><CifraQueCuenta valor={modelo.efectivas} formato={fmt} /></dd></div>
+        <div><dt>Tasa</dt><dd><CifraQueCuenta valor={modelo.tasa} /></dd></div>
+        <div><dt>No efectivas</dt><dd><CifraQueCuenta valor={modelo.noEfectivas} formato={fmt} /></dd></div>
       </dl>
       <div className="mon-ocu-motivos">
         {/* Un solo gráfico, no una colección: cada tramo lleva su propio color. */}
-        <span className="mon-ocu-barra" role="img" aria-label={barra.map((motivo) => `${motivo.rotulo}: ${fmt(motivo.total)}`).join(", ")}>
+        <span className="mon-ocu-barra" data-entra="llena" role="img" aria-label={barra.map((motivo) => `${motivo.rotulo}: ${fmt(motivo.total)}`).join(", ")}>
           {barra.map((motivo, indice) => (
             <i key={motivo.clave} className={`is-${indice}`} style={{ flexGrow: motivo.total }} title={`${motivo.rotulo}: ${fmt(motivo.total)}`} />
           ))}
@@ -95,7 +97,7 @@ function PorDistrito({ modelo }: { modelo: ModeloOcurrencias }) {
       tituloId="mon-ocu-distritos"
       bajada="Motivos por cada 100 intentos"
     >
-      <div className="mon-ocu-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Ocurrencias por distrito, con desplazamiento">
+      <div className="mon-ocu-tabla-marco" data-entra="aparece" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Ocurrencias por distrito, con desplazamiento">
         <table className="mon-ocu-tabla">
           <thead>
             <tr>
@@ -153,8 +155,8 @@ function PorDia({ modelo }: { modelo: ModeloOcurrencias }) {
         <b>0</b>
       </span>
       <ol className="mon-ocu-dias" aria-label="Intentos y efectivas declaradas por día">
-        {modelo.dias.map((dia) => (
-          <li key={dia.rotulo} title={`${dia.rotulo}: ${fmt(dia.intentos)} intentos, ${fmt(dia.efectivas)} efectivas declaradas`}>
+        {modelo.dias.map((dia, indice) => (
+          <li key={dia.rotulo} style={{ "--i": indice } as CSSProperties} title={`${dia.rotulo}: ${fmt(dia.intentos)} intentos, ${fmt(dia.efectivas)} efectivas declaradas`}>
             <span className="mon-ocu-columna" aria-hidden="true">
               <i className="is-intentos" style={{ height: `${(dia.intentos / maximo) * 100}%` }} />
               <i className="is-efectivas" style={{ height: `${(dia.efectivas / maximo) * 100}%` }} />
@@ -185,10 +187,12 @@ function TasaPorUmp({ modelo }: { modelo: ModeloOcurrencias }) {
       bajada={<>{modelo.medianaDeTasa == null ? "Sin mediana" : `Mediana ${pct(modelo.medianaDeTasa)}`}</>}
     >
       <ol className="mon-ocu-tramos">
-        {modelo.tasas.map((tramo) => (
+        {modelo.tasas.map((tramo, indice) => (
           <li key={tramo.rotulo}>
             <span>{tramo.rotulo}</span>
-            <span className="mon-ocu-tramo-barra" aria-hidden="true"><i style={{ width: `${(tramo.umps / maximo) * 100}%` }} /></span>
+            <span className="mon-ocu-tramo-barra" aria-hidden="true">
+              <i data-entra="llena" style={{ width: `${(tramo.umps / maximo) * 100}%`, "--i": indice } as CSSProperties} />
+            </span>
             <b>{fmt(tramo.umps)}</b>
           </li>
         ))}
@@ -198,3 +202,58 @@ function TasaPorUmp({ modelo }: { modelo: ModeloOcurrencias }) {
 }
 
 export const OcurrenciasTab = memo(OcurrenciasTabImpl);
+
+const CIFRAS_DE_LA_BANDA = ["Intentos", "Efectivas declaradas", "Tasa", "No efectivas"];
+const TRAMOS_DE_TASA = construirOcurrencias(null).tasas.map((tramo) => tramo.rotulo);
+
+/**
+ * La espera de Control › Ocurrencias (M12): los mismos marcos, títulos y
+ * rótulos de la vista, con las cifras, la barra de motivos, las filas y el
+ * gráfico como piezas del kit del alto de lo que llega. Al montar la vista
+ * nada se mueve: cambian las piezas por sus datos. Sin `data-audit-ready`
+ * (la marca es de la vista con datos, `Skeleton.tsx`).
+ */
+export function EsqueletoDeOcurrencias() {
+  return (
+    <section className="mon-ocu mon-ocu--esqueleto" aria-label="Ocurrencias" aria-busy="true" data-esqueleto="ocurrencias">
+      <span className="pulso-sr-only" role="status">{etiquetaDeCarga("las ocurrencias")}</span>
+      <section className="mon-ocu-panel mon-ocu-banda" aria-label="Lo que declaran los partes">
+        <header className="mon-ocu-cabecera"><RotuloDePestana /></header>
+        <dl className="mon-ocu-cifras">
+          {CIFRAS_DE_LA_BANDA.map((rotulo) => (
+            <div key={rotulo}><dt>{rotulo}</dt><dd><Skeleton forma="texto" ancho="5ch" alto="1lh" /></dd></div>
+          ))}
+        </dl>
+        <div className="mon-ocu-motivos">
+          <Skeleton forma="texto" alto={12} className="pulso-skeleton--pastilla" />
+          <span className="mon-ocu-leyenda"><Skeleton forma="texto" ancho="min(100%, 520px)" alto="1lh" /></span>
+        </div>
+        <p className="mon-ocu-base"><Skeleton forma="texto" ancho="16ch" alto="1lh" /></p>
+      </section>
+      <div className="mon-ocu-cuerpo">
+        <BloqueDeMonitoreo marco="kit" className="mon-ocu-panel mon-ocu-distritos" titulo="Por distrito" bajada="Motivos por cada 100 intentos">
+          <div className="mon-ocu-tabla-marco mon-ocu-esqueleto-filas">
+            {Array.from({ length: 8 }, (_, indice) => <Skeleton key={indice} forma="fila" />)}
+          </div>
+        </BloqueDeMonitoreo>
+        <div className="mon-ocu-derecha">
+          <BloqueDeMonitoreo marco="kit" className="mon-ocu-panel mon-ocu-dias-panel" titulo="Por día">
+            <Skeleton forma="grafico" alto={140} />
+            <span className="mon-ocu-leyenda"><Skeleton forma="texto" ancho="22ch" alto="1lh" /></span>
+          </BloqueDeMonitoreo>
+          <BloqueDeMonitoreo marco="kit" className="mon-ocu-panel" titulo="UMP por tasa de efectividad">
+            <ol className="mon-ocu-tramos">
+              {TRAMOS_DE_TASA.map((rotulo) => (
+                <li key={rotulo}>
+                  <span>{rotulo}</span>
+                  <Skeleton forma="texto" alto={8} />
+                  <Skeleton forma="texto" ancho="3ch" alto="1lh" />
+                </li>
+              ))}
+            </ol>
+          </BloqueDeMonitoreo>
+        </div>
+      </div>
+    </section>
+  );
+}

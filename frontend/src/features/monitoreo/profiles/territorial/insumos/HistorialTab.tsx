@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt, fmtConSigno } from "../rotulos";
 import { construirHistorial } from "./historialModel";
@@ -21,7 +21,6 @@ function HistorialTabImpl({
   fuenteActiva: string;
 }) {
   const modelo = useMemo(() => construirHistorial(state, reports, fuenteActiva), [fuenteActiva, reports, state]);
-  const maximo = Math.max(1, ...modelo.serie.map((punto) => punto.respuestas));
 
   return (
     <section
@@ -75,12 +74,7 @@ function HistorialTabImpl({
       <div className="mon-ins-derecha is-historial" data-qa-geometry-member="lateral" data-qa-geometry-group="territorial-insumos-historial-lateral" data-qa-geometry-contract="intrinsic">
         {modelo.serie.length > 1 ? (
           <BloqueDeMonitoreo marco="kit" className="mon-ins-panel is-serie" aria-labelledby="mon-ins-serie" titulo="Respuestas en cada lectura" tituloId="mon-ins-serie">
-            <svg className="mon-ins-serie-grande" viewBox={`0 0 ${modelo.serie.length * 10} 60`} preserveAspectRatio="none" role="img" aria-label={`De ${fmt(modelo.serie[0].respuestas)} a ${fmt(modelo.serie.at(-1)?.respuestas)} respuestas en ${fmt(modelo.serie.length)} lecturas`}>
-              {modelo.serie.map((punto, indice) => (
-                <rect key={`${punto.cuando}-${indice}`} x={indice * 10 + 1} width={8} y={60 - (punto.respuestas / maximo) * 60} height={(punto.respuestas / maximo) * 60} />
-              ))}
-            </svg>
-            <span className="mon-ins-base">{modelo.serie[0].cuando} a {modelo.serie.at(-1)?.cuando}</span>
+            <SerieDeLecturas serie={modelo.serie} />
           </BloqueDeMonitoreo>
         ) : null}
         <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-otras" titulo="Otras acciones registradas" tituloId="mon-ins-otras">
@@ -94,6 +88,55 @@ function HistorialTabImpl({
         </BloqueDeMonitoreo>
       </div>
     </section>
+  );
+}
+
+/**
+ * Las respuestas que trajo cada lectura, en columnas sobre un eje mínimo (el
+ * máximo, la mitad y el cero, con sus guías) y la primera y la última fecha
+ * debajo. Las columnas crecen desde la base en un barrido de izquierda a
+ * derecha (`--t`, de 0 a 1 según su lugar); con movimiento reducido aparecen
+ * enteras.
+ */
+function SerieDeLecturas({ serie }: { serie: ReadonlyArray<{ cuando: string; respuestas: number }> }) {
+  const maximo = Math.max(1, ...serie.map((punto) => punto.respuestas));
+  const ancho = serie.length * 10;
+  const ultimo = serie.at(-1);
+  return (
+    <figure className="mon-ins-serie">
+      <span className="mon-ins-serie-eje" aria-hidden="true">
+        <b>{fmt(maximo)}</b>
+        <b>{fmt(Math.round(maximo / 2))}</b>
+        <b>0</b>
+      </span>
+      <svg
+        className="mon-ins-serie-grande"
+        viewBox={`0 0 ${ancho} 60`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`De ${fmt(serie[0]?.respuestas)} a ${fmt(ultimo?.respuestas)} respuestas en ${fmt(serie.length)} lecturas`}
+      >
+        <g className="mon-ins-serie-guias" aria-hidden="true">
+          <line x1={0} x2={ancho} y1={0.5} y2={0.5} />
+          <line x1={0} x2={ancho} y1={30} y2={30} />
+          <line x1={0} x2={ancho} y1={59.5} y2={59.5} className="is-base" />
+        </g>
+        {serie.map((punto, indice) => (
+          <rect
+            key={`${punto.cuando}-${indice}`}
+            x={indice * 10 + 1}
+            width={8}
+            y={60 - (punto.respuestas / maximo) * 60}
+            height={(punto.respuestas / maximo) * 60}
+            style={{ "--t": serie.length > 1 ? indice / (serie.length - 1) : 0 } as CSSProperties}
+          />
+        ))}
+      </svg>
+      <figcaption className="mon-ins-serie-fechas">
+        <span>{serie[0]?.cuando}</span>
+        <span>{ultimo?.cuando}</span>
+      </figcaption>
+    </figure>
   );
 }
 

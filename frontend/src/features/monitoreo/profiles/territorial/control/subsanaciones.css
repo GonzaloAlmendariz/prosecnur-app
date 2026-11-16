@@ -580,3 +580,15 @@
     overflow: visible;
   }
 }
+
+/* Movimiento (16 nov 2026, M12). Las listas que reemplazan a la espera entran
+ * con un fundido corto; el marco ya estaba. */
+.mon-sub [data-entra] {
+  animation-duration: var(--motion-dur-fast);
+}
+
+/* Espera: el contorno del distrito a la izquierda de sus dos renglones, como en la vista. */
+.mon-sub--esqueleto .mon-sub-lista li > .pulso-skeleton--card {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
