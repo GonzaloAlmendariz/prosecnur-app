@@ -13,6 +13,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { RegistroDeLlegadas } from "../lienzo/animacion";
 import { claveDeJornada as claveDeGrupo, debeSeguir, VUELTA_AL_ENCUADRE_MS } from "../lienzo/camaraQueAcompana";
 import { leerColoresDelRecorrido } from "../lienzo/colores";
+import { MemoriaDelLienzo } from "../lienzo/memoriaDelLienzo";
 import { cajaQueAbarca, proyectarPunto } from "../lienzo/geometria";
 import { armarPista } from "../lienzo/carrilesDeHorario";
 import { PistaDeHorario, type EstadoDeMarca } from "../lienzo/PistaDeHorario";
@@ -113,6 +114,8 @@ function RecorridoTabImpl({
 
   // ---------- Reproducción y cámara que acompaña ----------
   const registro = useRef(new RegistroDeLlegadas()).current;
+  // La tarjeta emergente decide su lado al aparecer y lo conserva mientras se ve.
+  const memoria = useRef(new MemoriaDelLienzo()).current;
   const ultimoUtil = useRef<UtilLienzo | null>(null);
   const grupoSeguido = useRef<string | null>(null);
   const vueltaPendiente = useRef<ReturnType<typeof setTimeout> | 0>(0);
@@ -122,10 +125,11 @@ function RecorridoTabImpl({
   // Otro encuestador u otro día: la cámara vuelve a la jornada y no queda ninguna llegada a medias.
   useEffect(() => {
     registro.limpiar();
+    memoria.olvidarTarjeta();
     grupoSeguido.current = null;
     if (vueltaPendiente.current) clearTimeout(vueltaPendiente.current);
     setIrA(null);
-  }, [clave, registro]);
+  }, [clave, memoria, registro]);
 
   const cajaDeSuManzana = useCallback((formulario: FormularioDelRecorrido): Caja | null => {
     const pieza = formulario.idManzana ? cartografia.manzanas.get(claveDeManzana(formulario.idManzana)) : undefined;
@@ -137,7 +141,10 @@ function RecorridoTabImpl({
     const llegados = indices.map((indice) => formularios[indice]).filter((formulario): formulario is FormularioDelRecorrido => formulario != null);
     const ultimo = llegados.at(-1);
     if (!ultimo) return;
-    if (animar) for (const formulario of llegados) registro.marcar(formulario.id, ahora);
+    if (animar) {
+      memoria.olvidarTarjeta();
+      for (const formulario of llegados) registro.marcar(formulario.id, ahora);
+    }
     setCaso(ultimo.id);
     if (!animar) return;
     // La cámara acompaña cada cambio de UMP, o al formulario que quedó cerca del borde.
@@ -156,13 +163,14 @@ function RecorridoTabImpl({
     const manzana = cajaDeSuManzana(ultimo);
     const caja = cajaQueAbarca(manzana ? [manzana] : [], [...cercanos, punto]);
     if (caja) setIrA({ caja, clave: `seguir:${ultimo.id}` });
-  }, [cajaDeSuManzana, formularios, gps.marcas, registro, setCaso]);
+  }, [cajaDeSuManzana, formularios, gps.marcas, memoria, registro, setCaso]);
 
   const alReiniciar = useCallback(() => {
     registro.limpiar();
+    memoria.olvidarTarjeta();
     grupoSeguido.current = null;
     if (vueltaPendiente.current) clearTimeout(vueltaPendiente.current);
-  }, [registro]);
+  }, [memoria, registro]);
 
   const alTerminar = useCallback(() => {
     grupoSeguido.current = null;
@@ -206,7 +214,7 @@ function RecorridoTabImpl({
       },
     };
   }, [porId]);
-  const animacion = useMemo((): AnimacionDeLlegadas => ({ registro, tarjeta }), [registro, tarjeta]);
+  const animacion = useMemo((): AnimacionDeLlegadas => ({ registro, tarjeta, memoria }), [memoria, registro, tarjeta]);
   const alPintar = useCallback((util: UtilLienzo) => { ultimoUtil.current = util; }, []);
 
   const onIr = useCallback((formulario: FormularioDelRecorrido) => {

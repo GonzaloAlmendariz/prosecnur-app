@@ -5,13 +5,14 @@ import type { ColoresDelRecorrido } from "../lienzo/colores";
 import { conAlfa } from "../lienzo/colores";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import { progreso, rebote, suaveSalida } from "../lienzo/animacion";
-import { dibujarFlecha, dibujarGuia, dibujarMarcador } from "../lienzo/marcador";
-import { separarEnEspiral } from "../lienzo/separar";
-import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
-import type { AnimacionDeLlegadas, MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
+import { LARGO_DE_FLECHA, cajaDeMarcadorDibujado, dibujarFlecha, dibujarGuia, dibujarMarcador } from "../lienzo/marcador";
+import { apartarFlechas, puntaDeFlecha } from "../lienzo/flechas";
+import { separarEnEspiral, type CajaEnPantalla } from "../lienzo/separar";
+import { cajaDeTarjeta, dibujarTarjetaEnCaja, estadoDeTarjeta, medirTarjeta, type DatosDeTarjeta, type EntornoDeTarjeta } from "../lienzo/tarjetaEmergente";
+import { SEPARACION_DEL_ELEGIDO, SEPARACION_DE_FORMULARIO, type AnimacionDeLlegadas, type MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
 import { flechaEnZonaLibre, flechaSobreLaLinea, TOKEN_DE_TRAMO, tramoDentroDeLaZona, zonaDeFlechas, zonaLibre, type Rect, type ZonaLibre } from "./gpsJornadaModel";
 import type { TramoDeDistancia } from "./recorridoModel";
-import { PESO_DE_LO_QUE_SE_LEE, cajaDeMarcador, cajasDeSegmento, lugarSobreLaLinea, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
+import { PESO_DE_LO_QUE_SE_LEE, aCajaDelLienzo, cajaDeMarcador, cajasDeSegmento, lugarSobreLaLinea, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
 
 /**
  * Lo que GPS de la jornada y el mapa del caso en la Bandeja pintan sobre el
@@ -410,8 +411,12 @@ export type MarcadorUbicado = {
 /**
  * Dónde cae cada marcador en pantalla: separados en espiral los que se pisan y,
  * lo que cae bajo la leyenda, la escala o el zoom, como flecha en el borde de la
- * zona libre. Se calcula antes de dibujar para que los rótulos de manzana los
- * esquiven.
+ * zona libre. Las flechas se apartan de los marcadores que se ven y entre sí
+ * (`apartarFlechas`, como en Recorrido por GPS): seis formularios fuera de
+ * cuadro hacia el mismo lado quedaban montados en 120 px del borde de arriba.
+ * La que va sobre la línea al borde de su manzana (el elegido) se pone primero
+ * y con la distancia de su halo, así es la que menos se mueve. Se calcula antes
+ * de dibujar para que los rótulos de manzana los esquiven.
  */
 export function ubicarMarcadoresDeLaJornada(
   util: UtilLienzo,
@@ -429,7 +434,7 @@ export function ubicarMarcadoresDeLaJornada(
   }));
   const seVe = (p: { sx: number; sy: number }) => p.sx >= zona.x0 && p.sx <= zona.x1 && p.sy >= zona.y0 && p.sy <= zona.y1;
   const porId = new Map(separados.map((p) => [p.marcador.id, p]));
-  return separados.map((p) => {
+  const crudos = separados.map((p) => {
     const ancla = anclas.get(p.marcador.id);
     // Sin línea al borde, la flecha va donde el tramo con su vecino visible (el anterior y luego el siguiente) sale
     // de la vista: en la recta desde el centro quedaba a 160 px de su tramo (QA del 16/11, P316 el 23/06).
@@ -442,6 +447,21 @@ export function ubicarMarcadoresDeLaJornada(
       : (ancla ? flechaSobreLaLinea(ancla, p.px, p.py, apoyo) : null)
         ?? vecinos.reduce<ReturnType<typeof flechaSobreLaLinea>>((hallada, vecino) => hallada ?? flechaSobreLaLinea([vecino.px, vecino.py], p.px, p.py, apoyo), null)
         ?? flechaEnZonaLibre(p.sx, p.sy, apoyo);
+    return { p, fuera, ancla: Boolean(ancla) };
+  });
+  // Ninguna flecha encima de un marcador visible ni de otra flecha: se deslizan por su borde, la anclada primero.
+  const conFlecha = crudos.flatMap((item, indice) => (item.fuera ? [{ indice, flecha: item.fuera, ancla: item.ancla }] : []))
+    .sort((a, b) => Number(b.ancla) - Number(a.ancla) || a.indice - b.indice);
+  const apartadas = apartarFlechas(
+    conFlecha.map((item) => item.flecha),
+    crudos.filter((item) => !item.fuera).map((item) => ({ x: item.p.sx, y: item.p.sy })),
+    SEPARACION_DE_FORMULARIO,
+    apoyo,
+    conFlecha.map((item) => (item.ancla ? SEPARACION_DEL_ELEGIDO : undefined)),
+  );
+  const flechaDe = new Map(conFlecha.map((item, k) => [item.indice, apartadas[k]]));
+  return crudos.map(({ p }, indice) => {
+    const fuera = flechaDe.get(indice) ?? null;
     return { marcador: p.marcador, px: p.px, py: p.py, sx: p.sx, sy: p.sy, fuera, x: fuera ? fuera.x : p.sx, y: fuera ? fuera.y : p.sy };
   });
 }
@@ -451,12 +471,74 @@ export function cajasDeMarcadores(ubicados: readonly MarcadorUbicado[]): CajaOcu
   return ubicados.map((p) => cajaDeMarcador(p.x, p.y));
 }
 
+/** Una manzana de la jornada en pantalla, con su rótulo ya colocado y los formularios que la trabajaron. */
+export type ManzanaEnPantalla = { caja: CajaEnPantalla; rotulo: CajaOcupada | null; ids: ReadonlySet<string> };
+
+/** Lo que el mapa de la jornada ya puso y la tarjeta emergente no debe tapar. */
+export type EntornoDeLaJornada = {
+  zona: ZonaLibre;
+  manzanas: readonly ManzanaEnPantalla[];
+  /** La cifra de la distancia ("2.8 km") en su pastilla. */
+  cifra: CajaOcupada | null;
+  /** El trazo de la línea al borde, del formulario `id`. */
+  linea: { id: string; cajas: readonly CajaOcupada[] } | null;
+};
+
+/** La caja en pantalla de una caja del mundo (`[x0, y0, x1, y1]`). */
+export function cajaEnPantalla(util: Pick<UtilLienzo, "aPantalla">, caja: readonly [number, number, number, number]): CajaEnPantalla {
+  const [ax, ay] = util.aPantalla(caja[0], caja[1]);
+  const [bx, by] = util.aPantalla(caja[2], caja[3]);
+  return { x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
+}
+
+/** La flecha y su marcador: lo que tapa en pantalla un formulario fuera de la vista. */
+function cajasDeFlecha(p: MarcadorUbicado): CajaEnPantalla[] {
+  if (!p.fuera) return [];
+  const punta = puntaDeFlecha(p.fuera, LARGO_DE_FLECHA);
+  return [{ x: punta.x - 7, y: punta.y - 7, w: 14, h: 14 }];
+}
+
+/**
+ * Dónde puede ir la tarjeta del formulario `id` en (x, y) sin tapar lo que se lee. Nunca tapa su marcador ni el
+ * rótulo de su manzana ("UMP 6"); prefiere no tapar los demás marcadores y flechas (con su halo y su aro), los
+ * otros rótulos ni la cifra de la distancia; evita su manzana y la línea a su borde aunque tenga que ir compacta, y
+ * las demás manzanas si puede. Arriba, a un costado y recién después abajo.
+ */
+export function entornoDeLaTarjeta(
+  id: string,
+  x: number,
+  y: number,
+  puntos: readonly MarcadorUbicado[],
+  { elegido, sobre }: { elegido: string | null; sobre: string | null },
+  jornada: EntornoDeLaJornada,
+): EntornoDeTarjeta {
+  const ocupadas: CajaEnPantalla[] = [];
+  for (const p of puntos) {
+    if (p.marcador.id === id) continue;
+    ocupadas.push(cajaDeMarcadorDibujado(p.x, p.y, { activo: p.marcador.id === elegido, sobre: sobre === `c:${p.marcador.id}` }), ...cajasDeFlecha(p));
+  }
+  // El propio, sin su halo: el pico de la tarjeta apunta al punto desde 17 px y el halo del elegido mide 19.
+  const intocables: CajaEnPantalla[] = [cajaDeMarcadorDibujado(x, y)];
+  const evitar: CajaEnPantalla[] = [];
+  const suaves: CajaEnPantalla[] = [];
+  for (const manzana of jornada.manzanas) {
+    const propia = manzana.ids.has(id);
+    if (manzana.rotulo) (propia ? intocables : ocupadas).push(aCajaDelLienzo(manzana.rotulo));
+    (propia ? evitar : suaves).push(manzana.caja);
+  }
+  if (jornada.cifra) ocupadas.push(aCajaDelLienzo(jornada.cifra));
+  if (jornada.linea?.id === id) evitar.push(...jornada.linea.cajas.map(aCajaDelLienzo));
+  return { ocupadas, intocables, evitar, suaves, limiteAbajo: jornada.zona.y1, preferirCostados: true };
+}
+
 /**
  * Los marcadores de la jornada, como los de Recorrido por GPS (rebote, onda y
  * una sola tarjeta emergente), con una diferencia: lo que cae bajo la leyenda,
  * la escala o el zoom no se dibuja tapado; se vuelve flecha en el borde de la
  * zona libre y su clic lleva la cámara a él. El elegido fuera de cuadro va a
  * color pleno, con su halo y la flecha de su color; los demás, desvanecidos.
+ * La tarjeta va donde no tapa lo que se lee (`entornoDeLaTarjeta`) y, con la
+ * memoria del lienzo, no cambia de lado ni de variante mientras se ve.
  */
 export function dibujarMarcadoresDeLaJornada(
   ctx: CanvasRenderingContext2D,
@@ -464,6 +546,7 @@ export function dibujarMarcadoresDeLaJornada(
   puntos: readonly MarcadorUbicado[],
   elegido: string | null,
   animacion: AnimacionDeLlegadas,
+  jornada: EntornoDeLaJornada | null = null,
 ) {
   const { util, colores, sobre, registrar, ahora } = pincel;
   const { w } = util.tamano;
@@ -472,7 +555,7 @@ export function dibujarMarcadoresDeLaJornada(
     dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
   }
   const ultima = animacion.registro.ultima();
-  let tarjeta: { x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
+  let tarjeta: { id: string; x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
   for (const p of puntos) {
     const clave = `c:${p.marcador.id}`;
     const { fuera, x, y } = p;
@@ -502,10 +585,24 @@ export function dibujarMarcadoresDeLaJornada(
     });
     if (t0 != null && !fuera && p.marcador.id === ultima) {
       const datos = animacion.tarjeta(p.marcador.id);
-      if (datos) tarjeta = { x, y, datos, t0 };
+      if (datos) tarjeta = { id: p.marcador.id, x, y, datos, t0 };
     }
     registrar({ clave, x, y, r: 16, rotulo: fuera ? `${p.marcador.numero}. Fuera de la vista: clic para ir` : p.marcador.rotulo, accion: fuera ? p.marcador.ir : p.marcador.elegir });
   }
-  if (tarjeta) dibujarTarjetaEmergente(ctx, tarjeta.x, tarjeta.y, tarjeta.datos, estadoDeTarjeta(ahora - tarjeta.t0 - 300), colores, w);
+  if (tarjeta) {
+    const estado = estadoDeTarjeta(ahora - tarjeta.t0 - 300);
+    const memoria = animacion.memoria ?? null;
+    // Decidida al aparecer: no cambia de variante ni de lado y sigue al punto si la cámara se mueve.
+    let caja = memoria?.tarjetaDe(tarjeta.id, tarjeta.x, tarjeta.y) ?? null;
+    if (!caja) {
+      const medida = medirTarjeta(ctx, tarjeta.datos, colores.fuente);
+      const entorno = jornada ? entornoDeLaTarjeta(tarjeta.id, tarjeta.x, tarjeta.y, puntos, { elegido, sobre }, jornada) : {};
+      caja = cajaDeTarjeta(tarjeta.x, tarjeta.y, w, jornada ? jornada.zona.y0 : 8, { ...entorno, medida });
+      if (estado.alfa > 0.01) memoria?.fijarTarjeta(tarjeta.id, tarjeta.x, tarjeta.y, caja);
+    }
+    if (caja.visible && estado.viva) pincel.ocupar({ x: caja.x - 8, y: caja.y - 8, w: caja.w + 16, h: caja.h + 16 });
+    if (estado.viva) pincel.seguirAnimando();
+    dibujarTarjetaEnCaja(ctx, tarjeta.x, tarjeta.y, tarjeta.datos, estado, colores, caja);
+  }
   if (animacion.registro.animando(ahora)) pincel.seguirAnimando();
 }

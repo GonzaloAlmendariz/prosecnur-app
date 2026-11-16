@@ -9,6 +9,7 @@ import { cajaQueAbarca, conMargen, proyectarPunto } from "../lienzo/geometria";
 import { dibujarTramos, type AnimacionDeLlegadas, type MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
 import { formaDeCaso } from "../recorrido/modeloRecorrido";
 import {
+  cajaEnPantalla,
   cajasDeMarcadores,
   dibujarManzanasTrabajadas,
   dibujarMarcadoresDeLaJornada,
@@ -179,9 +180,10 @@ export function MapaDeLaJornada({
 
     // La cifra de la línea va sobre la línea, en el primer punto libre de marcadores, del camino y de las franjas; la
     // línea entra después en lo ocupado para que los rótulos de manzana no la crucen.
+    let cifraSel: CajaOcupada | null = null;
     if (lineaSel) {
-      const cifra = ponerCifraSobreLaLinea(ctx, colores, lineaSel.linea, { texto: lineaSel.texto, zona: zonaDeFlechas(zona), ocupadas: [...ocupadas, ...cajasDeLosMarcadores] });
-      ocupadas.push(...lineaSel.linea.cajas, ...(cifra ? [cifra] : []));
+      cifraSel = ponerCifraSobreLaLinea(ctx, colores, lineaSel.linea, { texto: lineaSel.texto, zona: zonaDeFlechas(zona), ocupadas: [...ocupadas, ...cajasDeLosMarcadores] });
+      ocupadas.push(...lineaSel.linea.cajas, ...(cifraSel ? [cifraSel] : []));
     }
 
     // Los rótulos de manzana esquivan marcadores, tramos y la línea al borde; van debajo de los marcadores.
@@ -193,7 +195,18 @@ export function MapaDeLaJornada({
     dibujarRotulosDeManzana(ctx, colores, rotulos);
     // Los nombres de las calles esquivan los rótulos de manzana y las líneas (los marcadores ya van con `registrar`).
     for (const caja of [...ocupadas, ...rotulos.map((rotulo) => rotulo.caja)]) pincel.ocupar(aCajaDelLienzo(caja));
-    dibujarMarcadoresDeLaJornada(ctx, pincel, ubicados, elegido, animacion);
+    // La tarjeta emergente no tapa la manzana de su formulario, su rótulo, la cifra ni los marcadores.
+    const manzanasEnPantalla = trabajadas.map(({ grupo, pieza }, indice) => ({
+      caja: cajaEnPantalla(util, pieza.caja),
+      rotulo: rotulos[indice]?.caja ?? null,
+      ids: new Set(grupo.formularios.map((formulario) => formulario.id)),
+    }));
+    dibujarMarcadoresDeLaJornada(ctx, pincel, ubicados, elegido, animacion, {
+      zona,
+      manzanas: manzanasEnPantalla,
+      cifra: cifraSel,
+      linea: lineaSel && sel ? { id: sel.id, cajas: lineaSel.linea.cajas } : null,
+    });
   }, [animacion, colorDe, elegido, formularios, llegados, manzanas, marcas, onElegir, onIr, puntos, trabajadas]);
 
   const conSexo = formularios.some((formulario) => rotuloDeSexo(formulario.sexo) !== "Sin dato");

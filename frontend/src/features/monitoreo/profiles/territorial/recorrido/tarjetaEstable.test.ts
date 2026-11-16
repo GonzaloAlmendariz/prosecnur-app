@@ -63,15 +63,15 @@ describe("la tarjeta no cambia de variante ni de lado mientras se ve (UMP 67, el
   };
 
   it("sin memoria (antes), al acercarse la cámara pasaba de compacta a entera en un cuadro", () => {
-    expect(cuadro(16, undefined)?.h).toBe(40);
-    expect(cuadro(30, undefined)?.h).toBe(82);
+    expect(cuadro(16, undefined)?.h).toBe(34);
+    expect(cuadro(30, undefined)?.h).toBe(66);
   });
 
   it("con memoria, se decide al aparecer y sigue al punto: compacta y del mismo lado", () => {
     const memoria = new MemoriaDelLienzo();
     const primera = cuadro(16, memoria);
     const segunda = cuadro(30, memoria);
-    expect(primera?.h).toBe(40);
+    expect(primera?.h).toBe(34);
     expect(segunda).toEqual(primera);
   });
 
@@ -79,7 +79,7 @@ describe("la tarjeta no cambia de variante ni de lado mientras se ve (UMP 67, el
     const memoria = new MemoriaDelLienzo();
     cuadro(16, memoria);
     memoria.olvidarTarjeta();
-    expect(cuadro(30, memoria)?.h).toBe(82);
+    expect(cuadro(30, memoria)?.h).toBe(66);
   });
 });
 

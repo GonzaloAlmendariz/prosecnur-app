@@ -6,8 +6,8 @@ import { cajaDeMarcadorDibujado } from "./marcador";
 const marcador = (x: number, y: number) => ({ x: x - 12, y: y - 12, w: 24, h: 24 });
 
 describe("la tarjeta emergente elige el lado que no tapa marcadores", () => {
-  it("sin entorno, arriba y centrada, como siempre", () => {
-    expect(cajaDeTarjeta(300, 300, 612, 56)).toEqual({ x: 193, y: 194, w: 214, h: 82, abajo: false, lado: "arriba", compacta: false, libre: true, visible: true });
+  it("sin entorno, arriba y centrada, como siempre (192 x 66 desde que se aligeró; antes 214 x 82)", () => {
+    expect(cajaDeTarjeta(300, 300, 612, 56)).toEqual({ x: 204, y: 210, w: 192, h: 66, abajo: false, lado: "arriba", compacta: false, libre: true, visible: true });
   });
 
   it("si arriba tapa al 2, va abajo (Formulario 9, UMP 67 a 1024 px)", () => {
@@ -72,7 +72,8 @@ describe("la tarjeta emergente elige el lado que no tapa marcadores", () => {
 
     it("antes: arriba tapaba el 2 y el rótulo", () => {
       const antes = conPico(cajaDeTarjeta(nueve.x, nueve.y, 612, 56));
-      expect(antes.x).toBe(390);
+      // Pegada al margen derecho del lienzo (612 - 192 - 8).
+      expect(antes.x).toBe(412);
       expect(seTocanEnPantalla(antes, dos)).toBe(true);
       expect(seTocanEnPantalla(antes, rotulo)).toBe(true);
     });

@@ -20,6 +20,8 @@ import { seTocanEnPantalla, type CajaEnPantalla } from "./separar";
  *   `libre: false` tapa algún marcador (último recurso) y con `visible: false`
  *   no hay lugar sin tapar algo intocable.
  * - `dibujarTarjetaEnCaja(...)`: la dibuja en una caja ya decidida.
+ * - `medirTarjeta(ctx, datos, fuente)`: el ancho justo para su texto, que se
+ *   pasa en `entorno.medida` (GPS de la jornada).
  * - `TAMANO_DE_TARJETA`: lo que la cámara que acompaña le reserva junto al punto.
  */
 
@@ -78,11 +80,56 @@ export type TintasDeTarjeta = {
   fuente: string;
 };
 
-const ANCHO = 214;
-const ALTO = 82;
+/**
+ * Medidas de la tarjeta sin medir su texto (Recorrido por GPS y la cámara que acompaña). Antes medía 214 x 82 y en
+ * GPS de la jornada tapaba la manzana del formulario, su rótulo y los marcadores vecinos; ahora 192 x 66, con los
+ * mismos datos en renglones más juntos. Quien tiene el contexto mide la suya (`medirTarjeta`) y la pasa en `entorno`.
+ */
+const ANCHO = 192;
+const ALTO = 66;
 /** La variante compacta: sólo la fila del título con la hora, para cuando la entera no cabe sin tapar a nadie. */
-const ANCHO_COMPACTA = 184;
-const ALTO_COMPACTA = 40;
+const ANCHO_COMPACTA = 164;
+const ALTO_COMPACTA = 34;
+/** Entre qué anchos queda la tarjeta medida: no se encoge bajo el título ni crece sin tope con un resultado largo. */
+const ANCHO_MINIMO = 150;
+const ANCHO_MAXIMO = 240;
+
+/** Geometría interna de la tarjeta entera (renglones, chips y márgenes), en píxeles de pantalla. */
+const FILA_TITULO = 16;
+const FILA_CHIPS = 28;
+const ALTO_DE_CHIP = 15;
+const FILA_RESULTADO = 53;
+const RELLENO = 10;
+/** Donde empieza el título: después del marcador en miniatura (radio 8, centrado a 16 px del borde). */
+const INICIO_DEL_TITULO = 30;
+const RADIO_DEL_MARCADOR = 8;
+const fuenteDelTitulo = (fuente: string) => `700 12px ${fuente}`;
+const fuenteDeLaHora = (fuente: string) => `600 11px ${fuente}`;
+const fuenteDelChip = (fuente: string) => `600 10.5px ${fuente}`;
+const fuenteDelResultado = (fuente: string) => `500 11px ${fuente}`;
+
+/** Lo que mide la tarjeta con su texto, entera y compacta. */
+export type MedidaDeTarjeta = { ancho: number; anchoCompacta: number };
+
+/**
+ * El ancho justo para el texto de la tarjeta, entre `ANCHO_MINIMO` y `ANCHO_MAXIMO`: "Cuenta, 22 m de su manzana" no
+ * necesita los 192 px de la tarjeta sin medir y "En observación, 1.2 km de su manzana" no se comprime.
+ */
+export function medirTarjeta(ctx: CanvasRenderingContext2D, datos: DatosDeTarjeta, fuente: string): MedidaDeTarjeta {
+  ctx.save();
+  ctx.font = fuenteDelTitulo(fuente);
+  const titulo = ctx.measureText(datos.titulo).width;
+  ctx.font = fuenteDeLaHora(fuente);
+  const hora = ctx.measureText(datos.hora).width;
+  ctx.font = fuenteDelChip(fuente);
+  const chips = datos.chips.reduce((suma, chip) => suma + ctx.measureText(chip.texto).width + (chip.punto || chip.forma ? 23 : 14) + 5, 0);
+  ctx.font = fuenteDelResultado(fuente);
+  const resultado = ctx.measureText(datos.resultado.texto).width + (datos.resultado.punto ? 22 : RELLENO);
+  ctx.restore();
+  const fila1 = INICIO_DEL_TITULO + titulo + 8 + hora + RELLENO;
+  const ajustar = (ancho: number) => Math.ceil(Math.max(ANCHO_MINIMO, Math.min(ANCHO_MAXIMO, ancho)));
+  return { ancho: ajustar(Math.max(fila1, RELLENO + chips, resultado + RELLENO)), anchoCompacta: ajustar(fila1) };
+}
 
 /** Lo que la tarjeta no debe tapar y hasta dónde puede bajar. */
 export type EntornoDeTarjeta = {
@@ -95,6 +142,17 @@ export type EntornoDeTarjeta = {
   intocables?: readonly CajaEnPantalla[];
   /** Hasta qué y llega la zona libre (el borde de arriba de la leyenda). */
   limiteAbajo?: number;
+  /**
+   * Lo que la tarjeta no tapa si hay otro lugar, aunque para eso vaya compacta: la manzana del propio formulario y la
+   * línea a su borde. Si el punto cae dentro de su manzana y todo lugar la toca, va donde menos tapa.
+   */
+  evitar?: readonly CajaEnPantalla[];
+  /** Lo que conviene no tapar, sin pasar a compacta por eso: las otras manzanas de la jornada. */
+  suaves?: readonly CajaEnPantalla[];
+  /** Probar los costados del punto antes que abajo: arriba, a un lado y recién después abajo. */
+  preferirCostados?: boolean;
+  /** El ancho medido de la tarjeta (`medirTarjeta`); sin él, el de siempre. */
+  medida?: MedidaDeTarjeta;
 };
 
 /** De qué lado del punto queda la tarjeta: el pico apunta al punto desde ese lado. */
@@ -144,26 +202,31 @@ function areaTapada(a: CajaEnPantalla, b: CajaEnPantalla, aire: number): number 
 }
 
 /** Las posiciones posibles de una tarjeta de `ancho` × `alto` junto al punto, en orden de preferencia. */
-function posiciones(x: number, y: number, anchoDelLienzo: number, arriba: number, limiteAbajo: number, ancho: number, alto: number, compacta: boolean): CajaDeTarjeta[] {
+function posiciones(x: number, y: number, anchoDelLienzo: number, arriba: number, limiteAbajo: number, ancho: number, alto: number, compacta: boolean, preferirCostados = false): CajaDeTarjeta[] {
   const centrada = Math.max(MARGEN, Math.min(x - ancho / 2, anchoDelLienzo - ancho - MARGEN));
   const candidatas: CajaDeTarjeta[] = [];
   const horizontales = [centrada, x - ancho / 2 - 50, x - ancho / 2 + 50, x - ancho + 30, x - 30, x - ancho + BORDE_DEL_PICO, x - BORDE_DEL_PICO]
     .map((bx) => Math.max(MARGEN, Math.min(bx, anchoDelLienzo - ancho - MARGEN)))
     // El pico (7 px a cada lado del punto) queda en el tramo recto del borde, no en la curva.
     .filter((bx, indice, todas) => todas.indexOf(bx) === indice && x >= bx + BORDE_DEL_PICO && x <= bx + ancho - BORDE_DEL_PICO);
-  for (const lado of ["arriba", "abajo"] as const) {
+  const vertical = (lado: "arriba" | "abajo") => {
     const by = lado === "abajo" ? y + SEPARACION : y - SEPARACION - alto;
-    if (lado === "abajo" ? by + alto > limiteAbajo : by < arriba) continue;
+    if (lado === "abajo" ? by + alto > limiteAbajo : by < arriba) return;
     for (const bx of horizontales) candidatas.push({ x: bx, y: by, w: ancho, h: alto, abajo: lado === "abajo", lado, compacta, libre: true, visible: true });
-  }
+  };
   // De costado: centrada en alto sobre el punto, dentro de la franja libre.
-  const byLateral = Math.max(arriba, Math.min(y - alto / 2, limiteAbajo - alto));
-  if (y >= byLateral + BORDE_DEL_PICO - 6 && y <= byLateral + alto - BORDE_DEL_PICO + 6) {
+  const costados = () => {
+    const byLateral = Math.max(arriba, Math.min(y - alto / 2, limiteAbajo - alto));
+    if (y < byLateral + BORDE_DEL_PICO - 6 || y > byLateral + alto - BORDE_DEL_PICO + 6) return;
     const derecha = x + SEPARACION;
     const izquierda = x - SEPARACION - ancho;
     if (derecha + ancho <= anchoDelLienzo - MARGEN) candidatas.push({ x: derecha, y: byLateral, w: ancho, h: alto, abajo: false, lado: "derecha", compacta, libre: true, visible: true });
     if (izquierda >= MARGEN) candidatas.push({ x: izquierda, y: byLateral, w: ancho, h: alto, abajo: false, lado: "izquierda", compacta, libre: true, visible: true });
-  }
+  };
+  vertical("arriba");
+  if (preferirCostados) costados();
+  vertical("abajo");
+  if (!preferirCostados) costados();
   return candidatas;
 }
 
@@ -183,37 +246,63 @@ function posiciones(x: number, y: number, anchoDelLienzo: number, arriba: number
  * 1024. Sólo si toda posición toca algo intocable queda `visible: false`.
  */
 export function cajaDeTarjeta(x: number, y: number, anchoDelLienzo: number, arriba = 8, entorno: EntornoDeTarjeta = {}): CajaDeTarjeta {
-  const centrada = Math.max(MARGEN, Math.min(x - ANCHO / 2, anchoDelLienzo - ANCHO - MARGEN));
+  const ancho = entorno.medida?.ancho ?? ANCHO;
+  const anchoCompacta = entorno.medida?.anchoCompacta ?? ANCHO_COMPACTA;
+  const centrada = Math.max(MARGEN, Math.min(x - ancho / 2, anchoDelLienzo - ancho - MARGEN));
   const encima = y - SEPARACION - ALTO;
   const debajo = y + SEPARACION;
   const porDefecto: CajaDeTarjeta = encima < arriba
-    ? { x: centrada, y: debajo, w: ANCHO, h: ALTO, abajo: true, lado: "abajo", compacta: false, libre: true, visible: true }
-    : { x: centrada, y: encima, w: ANCHO, h: ALTO, abajo: false, lado: "arriba", compacta: false, libre: true, visible: true };
+    ? { x: centrada, y: debajo, w: ancho, h: ALTO, abajo: true, lado: "abajo", compacta: false, libre: true, visible: true }
+    : { x: centrada, y: encima, w: ancho, h: ALTO, abajo: false, lado: "arriba", compacta: false, libre: true, visible: true };
   const ocupadas = entorno.ocupadas ?? [];
   const intocables = entorno.intocables ?? [];
-  if (!ocupadas.length && !intocables.length) return porDefecto;
+  const evitar = entorno.evitar ?? [];
+  const suaves = entorno.suaves ?? [];
+  if (!ocupadas.length && !intocables.length && !evitar.length && !suaves.length) return porDefecto;
   const limiteAbajo = entorno.limiteAbajo ?? Infinity;
   const tapa = (caja: CajaDeTarjeta, cajas: readonly CajaEnPantalla[]) => cajas.reduce((suma, otra) => suma + areaTapada(conPico(caja), otra, 2), 0);
   const libre = (caja: CajaDeTarjeta) => tapa(caja, ocupadas) === 0 && tapa(caja, intocables) === 0;
-  const enteras = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ANCHO, ALTO, false);
-  const libreEntera = enteras.find(libre);
-  if (libreEntera) return libreEntera;
-  const compactas = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ANCHO_COMPACTA, ALTO_COMPACTA, true);
-  const libreCompacta = compactas.find(libre);
-  if (libreCompacta) return libreCompacta;
+  const preferirCostados = entorno.preferirCostados ?? false;
+  const enteras = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, ancho, ALTO, false, preferirCostados);
+  const compactas = posiciones(x, y, anchoDelLienzo, arriba, limiteAbajo, anchoCompacta, ALTO_COMPACTA, true, preferirCostados);
+  // La de menor costo (lo que tapa de `evitar` y luego de `suaves`); a igual costo, la primera en preferencia.
+  const menosTapa = (cajas: readonly CajaDeTarjeta[]) => {
+    let mejor: CajaDeTarjeta | null = null;
+    let menor: [number, number] = [Infinity, Infinity];
+    for (const caja of cajas) {
+      const costo: [number, number] = [tapa(caja, evitar), tapa(caja, suaves)];
+      if (costo[0] < menor[0] || (costo[0] === menor[0] && costo[1] < menor[1])) {
+        menor = costo;
+        mejor = caja;
+      }
+    }
+    return mejor;
+  };
+  const enterasLibres = enteras.filter(libre);
+  const compactasLibres = compactas.filter(libre);
+  const sinEvitar = (caja: CajaDeTarjeta) => tapa(caja, evitar) === 0;
+  // 1. La entera sin tapar nada de lo que se evita; entre ellas, la que menos manzanas ajenas tapa.
+  const entera = menosTapa(enterasLibres.filter(sinEvitar));
+  if (entera) return entera;
+  // 2. La compacta, igual.
+  const compacta = menosTapa(compactasLibres.filter(sinEvitar));
+  if (compacta) return compacta;
+  // 3. Libre de marcadores y rótulos, la que menos tapa la manzana propia (el punto cae dentro de ella).
+  const menor = menosTapa([...enterasLibres, ...compactasLibres]);
+  if (menor) return menor;
   // Sin posición que quepa en la franja libre, la de siempre, si no tapa a nadie.
   if (!enteras.length && libre(porDefecto)) return porDefecto;
   // Último recurso: la compacta que menos tapa, nunca sobre algo intocable.
-  const centradaCompacta = Math.max(MARGEN, Math.min(x - ANCHO_COMPACTA / 2, anchoDelLienzo - ANCHO_COMPACTA - MARGEN));
-  const compactaPorDefecto: CajaDeTarjeta = { ...porDefecto, x: centradaCompacta, y: porDefecto.lado === "abajo" ? debajo : y - SEPARACION - ALTO_COMPACTA, w: ANCHO_COMPACTA, h: ALTO_COMPACTA, compacta: true };
+  const centradaCompacta = Math.max(MARGEN, Math.min(x - anchoCompacta / 2, anchoDelLienzo - anchoCompacta - MARGEN));
+  const compactaPorDefecto: CajaDeTarjeta = { ...porDefecto, x: centradaCompacta, y: porDefecto.lado === "abajo" ? debajo : y - SEPARACION - ALTO_COMPACTA, w: anchoCompacta, h: ALTO_COMPACTA, compacta: true };
   const candidatas = compactas.length ? compactas : [compactaPorDefecto];
   let mejor: CajaDeTarjeta | null = null;
-  let menor = Infinity;
+  let menorArea = Infinity;
   for (const caja of candidatas) {
     if (tapa(caja, intocables) > 0) continue;
     const area = tapa(caja, ocupadas);
-    if (area < menor) {
-      menor = area;
+    if (area < menorArea) {
+      menorArea = area;
       mejor = caja;
     }
   }
@@ -261,9 +350,9 @@ export function dibujarTarjetaEnCaja(
   ctx.translate(-x, -y);
   // Sombra corta y una difusa, como las superficies flotantes del kit.
   ctx.fillStyle = tintas.superficie;
-  ctx.shadowColor = conAlfa(tintas.sombra, 0.16);
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  ctx.shadowColor = conAlfa(tintas.sombra, 0.14);
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
   ctx.beginPath();
   ctx.roundRect(bx, by, ancho, alto, 12);
   ctx.fill();
@@ -285,66 +374,70 @@ export function dibujarTarjetaEnCaja(
   ctx.roundRect(bx + 0.5, by + 0.5, ancho - 1, alto - 1, 12);
   ctx.stroke();
 
-  // Fila 1: el marcador en miniatura, el formulario y la hora.
-  dibujarMarcador(ctx, bx + 20, by + 20, datos.numero, datos.color, { tinta: tintas.tinta, sombra: tintas.sombra }, { r: 9, forma: datos.forma, fuente: tintas.fuente });
+  // Fila 1: el marcador en miniatura, el formulario y la hora. En la compacta, centrada en alto.
+  const fila1 = by + (caja.compacta ? alto / 2 : FILA_TITULO);
+  dibujarMarcador(ctx, bx + 16, fila1, datos.numero, datos.color, { tinta: tintas.tinta, sombra: tintas.sombra }, { r: RADIO_DEL_MARCADOR, forma: datos.forma, fuente: tintas.fuente });
   ctx.textBaseline = "middle";
   ctx.textAlign = "right";
   ctx.fillStyle = tintas.suave;
-  ctx.font = `600 12px ${tintas.fuente}`;
-  ctx.fillText(datos.hora, bx + ancho - 12, by + 20);
+  ctx.font = fuenteDeLaHora(tintas.fuente);
+  ctx.fillText(datos.hora, bx + ancho - RELLENO, fila1);
   const anchoHora = ctx.measureText(datos.hora).width;
   ctx.textAlign = "left";
   ctx.fillStyle = tintas.texto;
-  ctx.font = `700 13px ${tintas.fuente}`;
-  ctx.fillText(datos.titulo, bx + 36, by + 20, Math.max(40, ancho - 36 - 12 - anchoHora - 8));
+  ctx.font = fuenteDelTitulo(tintas.fuente);
+  ctx.fillText(datos.titulo, bx + INICIO_DEL_TITULO, fila1, Math.max(40, ancho - INICIO_DEL_TITULO - RELLENO - anchoHora - 8));
   if (caja.compacta) {
     ctx.restore();
     return;
   }
 
   // Fila 2: chips (sexo, edad con el punto de su grupo).
-  let cx = bx + 12;
+  let cx = bx + RELLENO;
+  const medio = by + FILA_CHIPS + ALTO_DE_CHIP / 2;
   ctx.textAlign = "left";
   for (const chip of datos.chips) {
-    ctx.font = `600 11.5px ${tintas.fuente}`;
+    ctx.font = fuenteDelChip(tintas.fuente);
     const conSigno = Boolean(chip.punto || chip.forma);
-    const w = ctx.measureText(chip.texto).width + (conSigno ? 25 : 16);
+    const w = ctx.measureText(chip.texto).width + (conSigno ? 23 : 14);
     ctx.fillStyle = tintas.superficie2;
     ctx.beginPath();
-    ctx.roundRect(cx, by + 36, w, 20, 10);
+    ctx.roundRect(cx, by + FILA_CHIPS, w, ALTO_DE_CHIP, ALTO_DE_CHIP / 2);
     ctx.fill();
     if (chip.forma) {
-      // La forma del marcador en miniatura (8 px): cuadro el hombre, círculo la mujer.
+      // La forma del marcador en miniatura (7 px): cuadro el hombre, círculo la mujer.
       ctx.fillStyle = tintas.suave;
       if (chip.forma === "cuadro") {
         ctx.beginPath();
-        ctx.roundRect(cx + 6, by + 42, 8, 8, 2);
+        ctx.roundRect(cx + 5.5, medio - 3.5, 7, 7, 2);
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.arc(cx + 10, by + 46, 4, 0, Math.PI * 2);
+        ctx.arc(cx + 9, medio, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (chip.punto) {
       ctx.fillStyle = chip.punto;
       ctx.beginPath();
-      ctx.arc(cx + 10, by + 46, 3.5, 0, Math.PI * 2);
+      ctx.arc(cx + 9, medio, 3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = tintas.texto;
-    ctx.fillText(chip.texto, cx + (conSigno ? 18 : 8), by + 46.5);
-    cx += w + 6;
+    ctx.fillText(chip.texto, cx + (conSigno ? 16 : 7), medio + 0.5);
+    cx += w + 5;
   }
 
   // Fila 3: resultado y distancia.
-  ctx.font = `500 11.5px ${tintas.fuente}`;
+  ctx.font = fuenteDelResultado(tintas.fuente);
+  const conPunto = Boolean(datos.resultado.punto);
   if (datos.resultado.punto) {
     ctx.fillStyle = datos.resultado.punto;
     ctx.beginPath();
-    ctx.arc(bx + 16, by + 67, 3.5, 0, Math.PI * 2);
+    ctx.arc(bx + 14, by + FILA_RESULTADO, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = tintas.suave;
-  ctx.fillText(datos.resultado.texto, bx + 25, by + 67.5, ancho - 37);
+  const inicio = conPunto ? 22 : RELLENO;
+  ctx.fillText(datos.resultado.texto, bx + inicio, by + FILA_RESULTADO + 0.5, ancho - inicio - RELLENO);
   ctx.restore();
 }
