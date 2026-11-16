@@ -6,11 +6,13 @@
 .hr-capas-plegable { align-items: center; gap: 0; padding-left: 6px; transform-origin: right center; }
 .hr-capas-icono { flex: none; margin-right: 4px; color: var(--pulso-text-soft); transition: color 180ms ease; }
 .hr-capas-celda { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 140ms ease; }
-.hr-capas-celda > button { min-width: 0; overflow: hidden; padding: 0; transition: visibility 0s linear 260ms; }
+/* `.hr-capas-plegable` delante: `.hr-lienzo-capas button { all: unset }` (lienzoMapa.css) tiene la misma especificidad y,
+   según el orden en que se cargan las hojas, borraba overflow y min-width: en Manzanas el selector no se plegaba. */
+.hr-capas-plegable .hr-capas-celda > button { min-width: 0; overflow: hidden; padding: 0; transition: visibility 0s linear 260ms; }
 /* El relleno vive en el rótulo: el botón plegado mide 0 sin animar padding (contrato de movimiento L37). */
-.hr-capas-celda > button > span { display: inline-block; padding: 0 10px; transform: translateX(6px); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hr-capas-plegable .hr-capas-celda > button > span { display: inline-block; padding: 0 10px; transform: translateX(6px); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 .hr-capas-celda[data-activa] { grid-template-columns: 1fr; opacity: 1; }
-.hr-capas-celda[data-activa] > button > span { transform: none; }
+.hr-capas-plegable .hr-capas-celda[data-activa] > button > span { transform: none; }
 .hr-capas-plegable:hover .hr-capas-celda,
 .hr-capas-plegable:has(:focus-visible) .hr-capas-celda {
   grid-template-columns: 1fr;
@@ -34,7 +36,7 @@
   100% { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hr-capas-celda, .hr-capas-celda > button > span,
+  .hr-capas-celda, .hr-capas-plegable .hr-capas-celda > button > span,
   .hr-capas-plegable:hover .hr-capas-celda, .hr-capas-plegable:has(:focus-visible) .hr-capas-celda { transition: none; }
   .hr-capas-plegable:hover, .hr-capas-plegable:has(:focus-visible) { animation: none; }
 }
