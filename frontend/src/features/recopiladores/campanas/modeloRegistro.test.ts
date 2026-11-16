@@ -108,6 +108,8 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(resumenDeTarjeta({ ...base, estado }, 130).avance).toEqual({ actual: 130, total: 150, rotulo: "titulares con encuestador" });
     // Una asignación con más filas que titulares no pasa del total.
     expect(resumenDeTarjeta({ ...base, estado }, 170).avance?.actual).toBe(150);
+    // Concordancia: con una sola titular, el rótulo va en singular.
+    expect(resumenDeTarjeta({ ...base, estado: { ...estado, titulares: 1 } }, 1).avance?.rotulo).toBe("titular con encuestador");
     // Sin titulares en la foto no hay denominador: sin barra.
     expect(resumenDeTarjeta({ ...base, estado: { ...estado, titulares: 0 } }, 3).avance).toBeNull();
   });

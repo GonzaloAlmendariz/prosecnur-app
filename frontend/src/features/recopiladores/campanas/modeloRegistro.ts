@@ -370,7 +370,7 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
       estado: estado.stale ? "Desactualizada" : "Muestra recibida",
       tono: estado.stale ? "aviso" : "activo",
       avance: asignadasTerritorial !== null && estado.titulares > 0
-        ? { actual: Math.min(asignadasTerritorial, estado.titulares), total: estado.titulares, rotulo: "titulares con encuestador" }
+        ? { actual: Math.min(asignadasTerritorial, estado.titulares), total: estado.titulares, rotulo: estado.titulares === 1 ? "titular con encuestador" : "titulares con encuestador" }
         : null,
       cifras: [
         { valor: estado.titulares, rotulo: "titulares" },
