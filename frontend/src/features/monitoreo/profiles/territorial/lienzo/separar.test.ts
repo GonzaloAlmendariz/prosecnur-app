@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flechaAlBorde, flechaFueraDeLoLibre, objetivoEn, reservaMedida, separarEnEspiral, RADIO_DE_CLIC } from "./separar";
+import { apilarRotulos, flechaAlBorde, flechaFueraDeLoLibre, objetivoEn, reservaMedida, separarEnEspiral, seTocanEnPantalla, ubicarRotuloLibre, RADIO_DE_CLIC } from "./separar";
 import { cajaQueAbarca } from "./geometria";
 
 describe("marcadores que se pisan", () => {
@@ -76,5 +76,51 @@ describe("franja libre medida", () => {
     expect(flecha).not.toBeNull();
     expect(flecha!.y).toBeLessThanOrEqual(520);
     expect(flechaFueraDeLoLibre(400, 300, 800, 600, reserva)).toBeNull();
+  });
+});
+
+describe("rótulos que no se pisan", () => {
+  it("un rótulo de manzana tapado por dos marcadores se aparta hasta quedar libre", () => {
+    const ocupadas = [{ x: 90, y: 90, w: 24, h: 24 }, { x: 120, y: 90, w: 24, h: 24 }];
+    const puesto = ubicarRotuloLibre({ x: 120, y: 100, w: 140, h: 16 }, ocupadas);
+    expect(puesto.movido).toBe(true);
+    const caja = { x: puesto.x - 70, y: puesto.y - 8, w: 140, h: 16 };
+    for (const otra of ocupadas) expect(seTocanEnPantalla(caja, otra, 3)).toBe(false);
+  });
+
+  it("si su lugar está libre, no se mueve", () => {
+    expect(ubicarRotuloLibre({ x: 300, y: 300, w: 100, h: 16 }, [{ x: 0, y: 0, w: 20, h: 20 }])).toEqual({ x: 300, y: 300, movido: false });
+  });
+
+  it("Los Olivos y San Martín de Porres: el de más abajo baja hasta no rozar", () => {
+    const cajas = [
+      { x: 400, y: 200, w: 120, h: 43 },
+      { x: 470, y: 230, w: 160, h: 43 },
+      { x: 900, y: 210, w: 120, h: 43 },
+    ];
+    const puestos = apilarRotulos(cajas, 6);
+    expect(puestos[0]).toEqual({ x: 400, y: 200 });
+    expect(puestos[1].y).toBeGreaterThanOrEqual(200 + 43 + 6);
+    // El que está lejos a los lados no se mueve.
+    expect(puestos[2]).toEqual({ x: 900, y: 210 });
+  });
+
+  it("al bajar bajo uno no queda encima de otro que ya estaba más abajo", () => {
+    const puestos = apilarRotulos([
+      { x: 0, y: 0, w: 100, h: 40 },
+      { x: 0, y: 60, w: 100, h: 40 },
+      { x: 10, y: 20, w: 100, h: 40 },
+    ], 6);
+    const ys = puestos.map((p) => p.y).sort((a, b) => a - b);
+    for (let i = 1; i < ys.length; i += 1) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(46);
+  });
+
+  it("dos UMP en el mismo punto, al zoom del distrito, quedan con aire entre sus discos de 24 px", () => {
+    const separados = separarEnEspiral([{ px: 200, py: 200 }, { px: 202, py: 201 }, { px: 199, py: 203 }], 28);
+    for (let i = 0; i < separados.length; i += 1) {
+      for (let j = 0; j < i; j += 1) {
+        expect(Math.hypot(separados[i].sx - separados[j].sx, separados[i].sy - separados[j].sy)).toBeGreaterThanOrEqual(24 + 4);
+      }
+    }
   });
 });

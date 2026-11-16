@@ -93,6 +93,7 @@ export function RecorridoGps({
 
   // ---------- Estado de interfaz ----------
   const capaDeZona = useRecorrido((estado) => estado.capaDeZona);
+  const capaDeZonaVigente: CapaDeZona = umps.conOcurrencias ? capaDeZona : "avance";
   const setCapaDeZona = useRecorrido((estado) => estado.setCapaDeZona);
   const capaDeUmp = useRecorrido((estado) => estado.capaDeUmp);
   const setCapaDeUmp = useRecorrido((estado) => estado.setCapaDeUmp);
@@ -174,15 +175,29 @@ export function RecorridoGps({
                   </button>
                 ))}
               </span>
-            ) : umps.conOcurrencias ? (
+            ) : (
               <span className="mon-rgps-segmentado" role="group" aria-label="Color de las UMP">
-                {(["avance", "ocurrencias"] as const).map((clave) => (
-                  <button data-estilo-propio key={clave} type="button" aria-pressed={capaDeZona === clave} className={capaDeZona === clave ? "is-active" : ""} onClick={() => setCapaDeZona(clave)}>
-                    {ROTULO_DE_CAPA_DE_ZONA[clave]}
-                  </button>
-                ))}
+                {(["avance", "ocurrencias"] as const).map((clave) => {
+                  // Sin parte de ocurrencias declarado, la capa queda a la vista pero apagada, con la causa.
+                  const apagada = clave === "ocurrencias" && !umps.conOcurrencias;
+                  const activa = capaDeZonaVigente === clave;
+                  return (
+                    <button
+                      data-estilo-propio
+                      key={clave}
+                      type="button"
+                      aria-pressed={activa}
+                      className={activa ? "is-active" : ""}
+                      disabled={apagada}
+                      title={apagada ? "El proyecto no declara el parte de ocurrencias de campo" : undefined}
+                      onClick={() => setCapaDeZona(clave)}
+                    >
+                      {ROTULO_DE_CAPA_DE_ZONA[clave]}
+                    </button>
+                  );
+                })}
               </span>
-            ) : null}
+            )}
             {enUmp ? <PulsoSwitch size="sm" checked={solo} onCheckedChange={setSolo} label="Solo los que cuentan" /> : null}
             <button
               type="button" data-estilo-propio
@@ -212,6 +227,7 @@ export function RecorridoGps({
                 cartografia={cartografia}
                 ump={u.umpEnElMapa}
                 totalDeUmp={umps.conteos.todas}
+                conOcurrencias={umps.conOcurrencias}
                 onNivel={irANivel}
                 alPintar={u.alPintar}
               />

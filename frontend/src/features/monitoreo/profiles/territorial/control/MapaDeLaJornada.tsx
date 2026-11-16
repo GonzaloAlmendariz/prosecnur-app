@@ -9,11 +9,14 @@ import { cajaQueAbarca, conMargen, proyectarPunto } from "../lienzo/geometria";
 import { dibujarTramos, type AnimacionDeLlegadas, type MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
 import { formaDeCaso } from "../recorrido/modeloRecorrido";
 import {
+  cajasDeMarcadores,
   dibujarLineaAlBorde,
   dibujarManzanasTrabajadas,
   dibujarMarcadoresDeLaJornada,
-  dibujarRotulosSobreElBorde,
+  dibujarRotulosDeManzana,
   leerColoresDeDistancia,
+  rotulosEnPantalla,
+  ubicarMarcadoresDeLaJornada,
 } from "./dibujoJornada";
 import {
   bordeMasCercano,
@@ -22,7 +25,9 @@ import {
   rotuloCortoDeManzana,
   textoDeDistancia,
   tramosSeguidos,
+  zonaLibre,
 } from "./gpsJornadaModel";
+import { aCajaDelLienzo, cajasDeSegmento, colocarRotulos, type CajaOcupada } from "./rotulosDeManzana";
 import { ROTULO_DE_TRAMO, type FormularioDelRecorrido, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
 import { claveDeManzana, type CartografiaDeManzanas } from "./useCartografiaDeManzanas";
 
@@ -111,20 +116,21 @@ export function MapaDeLaJornada({
   }, [trabajadas]);
 
   const encima = useCallback((ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo) => {
-    const { colores } = pincel;
-    dibujarRotulosSobreElBorde(ctx, pincel, trabajadas.map(({ grupo, pieza }) => ({
-      x: (pieza.caja[0] + pieza.caja[2]) / 2,
-      arriba: pieza.caja[1],
-      texto: grupo.rotulo,
-    })));
+    const { colores, util } = pincel;
     const visibles = llegados ? formularios.filter((formulario) => llegados.has(formulario.id)) : formularios;
-    dibujarTramos(ctx, pincel, tramosSeguidos(visibles, marcas).map((tramo) => ({
+    const tramos = tramosSeguidos(visibles, marcas).map((tramo) => ({
       color: colores.ump.completa,
       puntos: tramo.flatMap((formulario) => {
         const punto = puntos.get(formulario.id);
         return punto ? [{ id: formulario.id, x: punto[0], y: punto[1] }] : [];
       }),
-    })), animacion);
+    }));
+    dibujarTramos(ctx, pincel, tramos, animacion);
+    const ocupadas: CajaOcupada[] = tramos.flatMap((tramo) => tramo.puntos.slice(1).flatMap((punto, i) => {
+      const [x0, y0] = util.aPantalla(tramo.puntos[i].x, tramo.puntos[i].y);
+      const [x1, y1] = util.aPantalla(punto.x, punto.y);
+      return cajasDeSegmento(x0, y0, x1, y1);
+    }));
 
     // El elegido: línea punteada al borde más cercano de SU manzana, con la cifra del motor.
     const sel = visibles.find((formulario) => formulario.id === elegido);
@@ -132,7 +138,7 @@ export function MapaDeLaJornada({
     const manzanaSel = sel?.idManzana ? manzanas.get(claveDeManzana(sel.idManzana)) : undefined;
     if (sel && puntoSel && manzanaSel && sel.distanciaM != null && sel.distanciaM > 0 && sel.origenDeDistancia === "propia") {
       const borde = bordeMasCercano(manzanaSel.anillos, puntoSel[0], puntoSel[1]);
-      if (borde && borde.d > 0) dibujarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo), texto: textoDeDistancia(sel.distanciaM) });
+      if (borde && borde.d > 0) ocupadas.push(...dibujarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo), texto: textoDeDistancia(sel.distanciaM) }));
     }
 
     const marcadores: MarcadorDeCaso[] = visibles.flatMap((formulario) => {
@@ -150,7 +156,19 @@ export function MapaDeLaJornada({
         ir: () => onIr(formulario),
       }];
     });
-    dibujarMarcadoresDeLaJornada(ctx, pincel, marcadores, elegido, animacion);
+    const ubicados = ubicarMarcadoresDeLaJornada(util, marcadores);
+
+    // Los rótulos de manzana esquivan marcadores, tramos y la línea al borde; van debajo de los marcadores.
+    const zona = zonaLibre(util.tamano.w, util.tamano.h, util.libreAbajo);
+    const rotulos = colocarRotulos(
+      rotulosEnPantalla(ctx, pincel, trabajadas.map(({ grupo, pieza }) => ({ caja: pieza.caja, texto: grupo.rotulo }))),
+      [...ocupadas, ...cajasDeMarcadores(ubicados)],
+      zona,
+    );
+    dibujarRotulosDeManzana(ctx, colores, rotulos);
+    // Los nombres de las calles esquivan los rótulos de manzana y las líneas (los marcadores ya van con `registrar`).
+    for (const caja of [...ocupadas, ...rotulos.map((rotulo) => rotulo.caja)]) pincel.ocupar(aCajaDelLienzo(caja));
+    dibujarMarcadoresDeLaJornada(ctx, pincel, ubicados, elegido, animacion);
   }, [animacion, colorDe, elegido, formularios, llegados, manzanas, marcas, onElegir, onIr, puntos, trabajadas]);
 
   const conSexo = formularios.some((formulario) => rotuloDeSexo(formulario.sexo) !== "Sin dato");

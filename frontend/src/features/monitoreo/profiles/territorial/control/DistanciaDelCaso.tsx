@@ -3,19 +3,30 @@ import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import { nombreDeDistrito } from "../rotulos";
 import { useCasosDeUmp } from "../avance/useCasosDeUmp";
 import { proyectarPunto } from "../lienzo/geometria";
-import { contornoDelPunto, fraseDelDistrito, lecturaDelCaso, textoDeDistancia } from "./gpsJornadaModel";
+import { contornoDelPunto, fraseDelDistrito, lecturaDelCaso } from "./gpsJornadaModel";
 import { MapaDelCaso } from "./MapaDelCaso";
 import { claveDeManzana, contornosDeLimaEnElLienzo, useCartografiaDeManzanas } from "./useCartografiaDeManzanas";
 import "../recorrido/recorrido.css";
 import "./gpsDeLaJornada.css";
 
 /**
- * La distancia del caso a la manzana de su UMP en el inspector de la Bandeja:
- * el mapa y, debajo, la misma cifra en texto con el distrito donde cae el GPS.
- * El GPS y la distancia salen de los casos de la UMP (`casos-ump`), que trae la
- * medición del motor contra la manzana propia.
+ * El GPS del caso en el inspector de la Bandeja: el mapa y, debajo, la misma
+ * cifra de la columna de la lista (`metrosDeLaBandeja`) con el distrito donde
+ * cae el GPS. El punto sale de los casos de la UMP (`casos-ump`); si la fila de
+ * la Bandeja no trae la distancia propia, se usa la de `casos-ump`, que es la
+ * misma medición del motor, y si tampoco, "Sin medir".
  */
-export function DistanciaDelCaso({ ump, responseId, version }: { ump: string; responseId: string; version: string }) {
+export function DistanciaDelCaso({
+  ump,
+  responseId,
+  version,
+  metrosDeLaBandeja,
+}: {
+  ump: string;
+  responseId: string;
+  version: string;
+  metrosDeLaBandeja: number | null;
+}) {
   const estado = useCasosDeUmp(ump || null, version);
   const caso = estado.tipo === "listo" ? estado.datos.casos.find((item) => item.id === responseId) ?? null : null;
   const pedidas = useMemo(() => (caso?.idManzana ? [{ idManzana: caso.idManzana, ubigeo: caso.idManzana.slice(0, 6) }] : []), [caso?.idManzana]);
@@ -29,7 +40,7 @@ export function DistanciaDelCaso({ ump, responseId, version }: { ump: string; re
   if (!caso) return <p className="mon-ban-base">El formulario no figura entre los casos de la UMP {ump} del corte.</p>;
   if (caso.lat == null || caso.lon == null) return <p className="mon-ban-base">El caso no trae GPS.</p>;
 
-  const lectura = lecturaDelCaso(caso, ump);
+  const lectura = lecturaDelCaso(caso, ump, metrosDeLaBandeja);
   const punto = proyectarPunto(caso.lon, caso.lat);
   const contorno = punto ? contornoDelPunto(contornosDeLimaEnElLienzo(), punto[0], punto[1]) : null;
   const nombre = contorno ? nombreDeDistrito(contorno.nombre) : null;
@@ -47,8 +58,8 @@ export function DistanciaDelCaso({ ump, responseId, version }: { ump: string; re
         )}
       </div>
       <dl className="mon-rgps-datos mon-gpsj-caso-datos">
-        <div><dt>Manzana</dt><dd>{lectura.manzana}</dd></div>
-        <div><dt>Distancia a la manzana de su UMP</dt><dd>{textoDeDistancia(lectura.metros)}</dd></div>
+        <div><dt>UMP y manzana</dt><dd>{lectura.umpYManzana}</dd></div>
+        <div><dt>Distancia a la manzana de su UMP</dt><dd>{lectura.texto}</dd></div>
         <div><dt>Distrito donde cae el GPS</dt><dd>{nombre ?? "Fuera de los distritos de Lima"}</dd></div>
       </dl>
       {lectura.aviso ? <p className="mon-rgps-aviso mon-gpsj-caso-datos"><span>{lectura.aviso}</span></p> : null}

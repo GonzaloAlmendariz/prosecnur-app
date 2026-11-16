@@ -59,3 +59,14 @@ export function leerDistanciaPropia(fila: TerritorialResponseAuditRow): Distanci
   const motivo: MotivoSinManzanaPropia = !traeD2 ? "motor-anterior" : MOTIVOS.includes(crudo) ? crudo : "sin_geometria";
   return { idManzanaPropia, metros: motivo === "sin_gps" ? null : cercana, origen: "cercana", motivo, manzanaCercanaId, distanciaCercanaM: cercana };
 }
+
+/**
+ * `own_block_distance_m` de cualquier fila del motor (`review_cases`, `response_audit`, capa GPS), o `null` si el
+ * corte no la trae o no se pudo medir. Junto a un motivo medido contra la manzana propia (GPS a más de 300 m, entre
+ * 150 y 300 m) solo vale esta cifra: la de la manzana más cercana de la muestra puede ser de otra UMP y contradecir
+ * el motivo en la misma fila.
+ */
+export function metrosALaManzanaPropia(fila: object | null | undefined): number | null {
+  if (!fila) return null;
+  return numeroONulo((fila as { own_block_distance_m?: unknown }).own_block_distance_m);
+}

@@ -126,3 +126,65 @@ export function flechaFueraDeLoLibre(
   const k = Math.min(kx, ky, 1);
   return { x: cx + dx * k, y: cy + dy * k, angulo: Math.atan2(dy, dx) };
 }
+
+// ---------- Rótulos que no se pisan con marcadores ni entre sí ----------
+
+/** Rectángulo en píxeles de pantalla: esquina superior izquierda, ancho y alto. */
+export type CajaEnPantalla = { x: number; y: number; w: number; h: number };
+
+/** Dos cajas se tocan si se cruzan, con `aire` píxeles de holgura. */
+export function seTocanEnPantalla(a: CajaEnPantalla, b: CajaEnPantalla, aire = 0): boolean {
+  return a.x < b.x + b.w + aire && b.x < a.x + a.w + aire && a.y < b.y + b.h + aire && b.y < a.y + a.h + aire;
+}
+
+/** La caja que ocupa una zona de clic (un marcador) en pantalla. */
+export function cajaDeObjetivo(objetivo: ObjetivoDeClic): CajaEnPantalla {
+  return { x: objetivo.x - objetivo.r, y: objetivo.y - objetivo.r, w: objetivo.r * 2, h: objetivo.r * 2 };
+}
+
+/**
+ * Dónde va un rótulo de `w × h` centrado cerca de (x, y) sin tocar las cajas
+ * ocupadas: primero en su lugar; si no, se aparta hacia arriba o hacia abajo
+ * de a un alto de rótulo (lo más cerca primero) y, en último caso, a los
+ * lados. Devuelve el centro; si ningún lugar está libre, el original.
+ */
+export function ubicarRotuloLibre(
+  { x, y, w, h }: { x: number; y: number; w: number; h: number },
+  ocupadas: readonly CajaEnPantalla[],
+  aire = 3,
+): { x: number; y: number; movido: boolean } {
+  const salto = h + 4;
+  const candidatos: Array<[number, number]> = [[0, 0]];
+  for (let k = 1; k <= 4; k += 1) candidatos.push([0, -k * salto], [0, k * salto]);
+  for (const lado of [-1, 1]) candidatos.push([lado * (w / 2 + 20), 0], [lado * (w / 2 + 20), -salto], [lado * (w / 2 + 20), salto]);
+  for (const [dx, dy] of candidatos) {
+    const caja = { x: x + dx - w / 2, y: y + dy - h / 2, w, h };
+    if (!ocupadas.some((otra) => seTocanEnPantalla(caja, otra, aire))) return { x: x + dx, y: y + dy, movido: dx !== 0 || dy !== 0 };
+  }
+  return { x, y, movido: false };
+}
+
+/**
+ * Apila rótulos que se pisan: en orden de arriba abajo, el de más abajo baja
+ * lo necesario para quedar bajo el que lo tapa, con `aire` píxeles entre los
+ * dos. Cada caja es el centro (x, y) con su ancho y alto. Devuelve los centros
+ * nuevos en el orden de entrada; el de más arriba nunca se mueve.
+ */
+export function apilarRotulos(cajas: ReadonlyArray<{ x: number; y: number; w: number; h: number }>, aire = 6): Array<{ x: number; y: number }> {
+  const orden = cajas.map((caja, indice) => ({ ...caja, indice })).sort((a, b) => a.y - b.y || a.x - b.x);
+  const puestas: typeof orden = [];
+  for (const caja of orden) {
+    const actual = { ...caja };
+    // Bajar bajo uno puede hacerlo chocar con otro ya puesto más abajo: se repite hasta que no toque a nadie.
+    for (let vuelta = 0; vuelta < puestas.length + 1; vuelta += 1) {
+      const choca = puestas.find((otra) => Math.abs(actual.x - otra.x) < (actual.w + otra.w) / 2 + aire
+        && Math.abs(actual.y - otra.y) < (actual.h + otra.h) / 2 + aire);
+      if (!choca) break;
+      actual.y = choca.y + (choca.h + actual.h) / 2 + aire;
+    }
+    puestas.push(actual);
+  }
+  const salida = cajas.map((caja) => ({ x: caja.x, y: caja.y }));
+  for (const caja of puestas) salida[caja.indice] = { x: caja.x, y: caja.y };
+  return salida;
+}

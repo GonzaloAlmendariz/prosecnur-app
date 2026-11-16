@@ -3,9 +3,9 @@ import type { ContornoDistrito } from "../../../../hojasRuta/mapa/lienzo/capas";
 import { dibujarContornos } from "../../../../hojasRuta/mapa/lienzo/capas";
 import type { ColoresDelRecorrido } from "../lienzo/colores";
 import { RADIO_DE_FORMULARIO, RADIO_DE_UMP, dibujarFlecha, dibujarGuia, dibujarMarcador, type FormaDeMarcador } from "../lienzo/marcador";
-import { flechaFueraDeLoLibre, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral } from "../lienzo/separar";
+import { apilarRotulos, flechaFueraDeLoLibre, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloLibre, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
-import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import { cajaDeTarjeta, dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ManzanaDelRecorrido } from "./useCartografiaDelRecorrido";
 
@@ -36,24 +36,32 @@ export type RotuloDeDistrito = {
   entrar: () => void;
 };
 
-/** El nombre de cada distrito con una cápsula de UMP cerradas; los vecinos no se pisan: el de abajo baja. */
+/** Alto del bloque de un distrito: el nombre (13 px) sobre la cápsula de 22 px. */
+const ALTO_DE_ROTULO_DE_DISTRITO = 43;
+
+/**
+ * El nombre de cada distrito con una cápsula de UMP cerradas. Los vecinos no
+ * se pisan: con el ancho medido de cada bloque, el de más abajo baja lo
+ * necesario (antes se comparaba contra un ancho fijo de 170 px y "Los Olivos"
+ * rozaba a "San Martín de Porres").
+ */
 export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: readonly RotuloDeDistrito[]) {
   const { util, colores, sobre, registrar } = pincel;
-  const puestos = rotulos
-    .map((rotulo) => {
-      const [x, y] = util.aPantalla(rotulo.x, rotulo.y);
-      return { rotulo, x, y };
-    })
-    .sort((a, b) => a.y - b.y);
-  for (let i = 1; i < puestos.length; i += 1) {
-    for (let j = 0; j < i; j += 1) {
-      if (Math.abs(puestos[i].x - puestos[j].x) < 170 && puestos[i].y - puestos[j].y < 46) puestos[i].y = puestos[j].y + 46;
-    }
-  }
   ctx.save();
+  const medidos = rotulos.map((rotulo) => {
+    const [x, y] = util.aPantalla(rotulo.x, rotulo.y);
+    ctx.font = `700 13px ${colores.fuente}`;
+    const anchoNombre = ctx.measureText(rotulo.nombre).width + 8;
+    ctx.font = `700 11px ${colores.fuente}`;
+    const anchoCapsula = ctx.measureText(rotulo.capsula).width + 18;
+    // El bloque va de y − 19 (arriba del nombre) a y + 24 (abajo de la cápsula): su centro, y + 2.5.
+    return { rotulo, x, y, anchoCapsula, w: Math.max(anchoNombre, anchoCapsula), h: ALTO_DE_ROTULO_DE_DISTRITO };
+  });
+  const centros = apilarRotulos(medidos.map((m) => ({ x: m.x, y: m.y + 2.5, w: m.w, h: m.h })), 6);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  for (const { rotulo, x, y } of puestos) {
+  medidos.forEach(({ rotulo, x, anchoCapsula: ancho, w, h }, indice) => {
+    const y = centros[indice].y - 2.5;
     const clave = `d:${rotulo.ubigeo}`;
     ctx.font = `700 13px ${colores.fuente}`;
     ctx.lineWidth = 4;
@@ -63,7 +71,6 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     ctx.fillStyle = colores.texto;
     ctx.fillText(rotulo.nombre, x, y - 12);
     ctx.font = `700 11px ${colores.fuente}`;
-    const ancho = ctx.measureText(rotulo.capsula).width + 18;
     ctx.beginPath();
     ctx.roundRect(x - ancho / 2, y + 2, ancho, 22, 11);
     ctx.fillStyle = rotulo.conPendientes ? colores.ump.pendiente : colores.ump.completa;
@@ -75,8 +82,9 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     }
     ctx.fillStyle = colores.tinta;
     ctx.fillText(rotulo.capsula, x, y + 13.5);
+    pincel.ocupar({ x: x - w / 2, y: y - 19, w, h });
     registrar({ clave, x, y: y + 2, r: Math.max(46, ancho / 2), rotulo: rotulo.detalle, accion: rotulo.entrar });
-  }
+  });
   ctx.restore();
 }
 
@@ -100,6 +108,10 @@ export function dibujarManzanasDeLaRuta(ctx: CanvasRenderingContext2D, u: UtilLi
   ctx.restore();
 }
 
+/** Centro a centro entre dos marcadores abiertos: el diámetro y 4 px (UMP) o 3 px (formulario) de aire. */
+export const SEPARACION_DE_UMP = RADIO_DE_UMP * 2 + 4;
+export const SEPARACION_DE_FORMULARIO = RADIO_DE_FORMULARIO * 2 + 3;
+
 export type MarcadorDeUmp = {
   ump: string;
   x: number;
@@ -109,7 +121,12 @@ export type MarcadorDeUmp = {
   entrar: () => void;
 };
 
-/** Un marcador numerado por UMP, de 24 px a cualquier zoom; los que se pisan se abren en espiral. */
+/**
+ * Un marcador numerado por UMP, de 24 px a cualquier zoom; los que se pisan se
+ * abren en espiral a 28 px de centro a centro (4 px de aire entre dos), a
+ * cualquier zoom: también en el distrito, donde 64 y 74 o 61, 56 y 53 caían
+ * uno sobre otro.
+ */
 export function dibujarMarcadoresDeUmp(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, marcadores: readonly MarcadorDeUmp[]) {
   const { util, colores, sobre, registrar } = pincel;
   const puntos = separarEnEspiral(
@@ -117,7 +134,7 @@ export function dibujarMarcadoresDeUmp(ctx: CanvasRenderingContext2D, pincel: Pi
       const [px, py] = util.aPantalla(marcador.x, marcador.y);
       return { marcador, px, py };
     }),
-    26,
+    SEPARACION_DE_UMP,
   );
   for (const p of puntos) {
     if (p.sx !== p.px || p.sy !== p.py) dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
@@ -148,17 +165,35 @@ export function dibujarManzanasDeLaUmp(ctx: CanvasRenderingContext2D, u: UtilLie
   ctx.restore();
 }
 
-export function dibujarRotulosDeManzana(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: ReadonlyArray<{ x: number; y: number; texto: string }>) {
+/**
+ * El rótulo de cada manzana de la UMP ("UMP 67, manzana 0180"), con halo
+ * blanco para leerse sobre los tramos que lo cruzan y apartado de los
+ * marcadores (`ocupadas`): sube o baja de a un renglón hasta quedar libre.
+ * Va después de los marcadores, así que los tramos quedan debajo.
+ */
+export function dibujarRotulosDeManzana(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  rotulos: ReadonlyArray<{ x: number; y: number; texto: string }>,
+  ocupadas: readonly CajaEnPantalla[] = [],
+) {
   const { util, colores } = pincel;
+  const puestas: CajaEnPantalla[] = [...ocupadas];
   ctx.save();
   ctx.font = `700 11px ${colores.fuente}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   for (const rotulo of rotulos) {
-    const [x, y] = util.aPantalla(rotulo.x, rotulo.y);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = util.colores.fondo;
+    const [cx, cy] = util.aPantalla(rotulo.x, rotulo.y);
+    const w = ctx.measureText(rotulo.texto).width + 8;
+    const h = 16;
+    const { x, y } = ubicarRotuloLibre({ x: cx, y: cy, w, h }, puestas);
+    const caja = { x: x - w / 2, y: y - h / 2, w, h };
+    puestas.push(caja);
+    pincel.ocupar(caja);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = colores.superficie;
     ctx.strokeText(rotulo.texto, x, y);
     ctx.fillStyle = colores.navy;
     ctx.fillText(rotulo.texto, x, y);
@@ -229,12 +264,18 @@ export type MarcadorDeCaso = {
   ir: () => void;
 };
 
+/** Lo que deja `dibujarMarcadoresDeCaso`: las cajas de sus marcadores y la tarjeta, que se pinta al final. */
+export type MarcadoresPuestos = { ocupadas: CajaEnPantalla[]; dibujarTarjeta: () => void };
+
 /**
  * Un marcador por formulario con GPS. El que quedó fuera de la vista se
  * muestra como flecha en el borde, en la franja libre de la miga, la leyenda
- * y la escala. En la reproducción, el que llega aparece con rebote y una onda,
- * y el último lleva su tarjeta emergente; mientras algo se mueve se pide otro
- * cuadro, hasta que la tarjeta llega a alfa 0.
+ * y la escala, desvanecido salvo que sea el elegido (ese va a color pleno con
+ * su halo). En la reproducción, el que llega aparece con rebote y una onda, y
+ * el último lleva su tarjeta emergente, con el número del color de su
+ * marcador; mientras algo se mueve se pide otro cuadro, hasta que la tarjeta
+ * llega a alfa 0. La tarjeta no se pinta aquí: se devuelve para pintarla
+ * encima de todo (también de los rótulos de manzana).
  */
 export function dibujarMarcadoresDeCaso(
   ctx: CanvasRenderingContext2D,
@@ -242,7 +283,7 @@ export function dibujarMarcadoresDeCaso(
   marcadores: readonly MarcadorDeCaso[],
   elegido: string | null,
   animacion: AnimacionDeLlegadas | null = null,
-) {
+): MarcadoresPuestos {
   const { util, colores, sobre, registrar, ahora } = pincel;
   const { w, h } = util.tamano;
   // La franja de abajo se mide (leyenda, escala y zoom): un formulario bajo la leyenda se ve como flecha, no tapado.
@@ -252,7 +293,9 @@ export function dibujarMarcadoresDeCaso(
       const [px, py] = util.aPantalla(marcador.x, marcador.y);
       return { marcador, px, py };
     }),
+    SEPARACION_DE_FORMULARIO,
   );
+  const ocupadas: CajaEnPantalla[] = [];
   for (const p of puntos) {
     const fuera = flechaFueraDeLoLibre(p.px, p.py, w, h, reserva);
     if (fuera || (p.sx === p.px && p.sy === p.py)) continue;
@@ -279,18 +322,21 @@ export function dibujarMarcadoresDeCaso(
       ctx.stroke();
       ctx.restore();
     }
-    if (fuera) dibujarFlecha(ctx, x, y, fuera.angulo, colores.suave);
+    const esElegido = elegido === p.marcador.id;
+    if (fuera) dibujarFlecha(ctx, x, y, fuera.angulo, esElegido ? p.marcador.color : colores.suave);
     dibujarMarcador(ctx, x, y, p.marcador.numero, p.marcador.color, colores, {
       r: RADIO_DE_FORMULARIO * rebote(aparece),
       forma: p.marcador.forma,
-      activo: aparece >= 1 && elegido === p.marcador.id,
+      activo: aparece >= 1 && esElegido,
       sobre: sobre === clave,
-      tenue: Boolean(fuera),
+      tenue: Boolean(fuera) && !esElegido,
       fuente: colores.fuente,
     });
+    ocupadas.push({ x: x - RADIO_DE_FORMULARIO - 1, y: y - RADIO_DE_FORMULARIO - 1, w: RADIO_DE_FORMULARIO * 2 + 2, h: RADIO_DE_FORMULARIO * 2 + 2 });
     if (t0 != null && p.marcador.id === ultima) {
       const datos = animacion?.tarjeta(p.marcador.id) ?? null;
-      if (datos) tarjeta = { x, y, datos, t0 };
+      // El número de la tarjeta va del color de su marcador en la capa elegida, no del estado del caso.
+      if (datos) tarjeta = { x, y, datos: { ...datos, color: p.marcador.color }, t0 };
     }
     registrar({
       clave,
@@ -301,10 +347,19 @@ export function dibujarMarcadoresDeCaso(
       accion: fuera ? p.marcador.ir : p.marcador.elegir,
     });
   }
-  // La tarjeta va encima de todos los marcadores.
-  if (tarjeta) {
-    const estado = estadoDeTarjeta(ahora - tarjeta.t0 - 300);
-    dibujarTarjetaEmergente(ctx, tarjeta.x, tarjeta.y, tarjeta.datos, estado, colores, w);
-  }
   if (animacion?.registro.animando(ahora)) pincel.seguirAnimando();
+  const puesta = tarjeta;
+  if (puesta) {
+    const caja = cajaDeTarjeta(puesta.x, puesta.y, w, reserva.arriba);
+    pincel.ocupar({ x: caja.x, y: caja.y - 8, w: caja.w, h: caja.h + 16 });
+  }
+  return {
+    ocupadas,
+    // La tarjeta va encima de todo: de los marcadores y de los rótulos de manzana.
+    dibujarTarjeta: () => {
+      if (!puesta) return;
+      const estado = estadoDeTarjeta(ahora - puesta.t0 - 300);
+      dibujarTarjetaEmergente(ctx, puesta.x, puesta.y, puesta.datos, estado, colores, w, reserva.arriba);
+    },
+  };
 }

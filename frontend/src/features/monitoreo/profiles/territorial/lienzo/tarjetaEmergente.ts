@@ -11,8 +11,11 @@ import { dibujarMarcador, type FormaDeMarcador } from "./marcador";
  *
  * API:
  * - `estadoDeTarjeta(ms)`: alfa, escala y desplazamiento a `ms` de su entrada.
- * - `dibujarTarjetaEmergente(ctx, x, y, datos, estado, tintas, anchoDelLienzo)`:
- *   la dibuja sobre el punto (x, y) en pantalla; si no cabe arriba va abajo.
+ * - `dibujarTarjetaEmergente(ctx, x, y, datos, estado, tintas, anchoDelLienzo, arriba)`:
+ *   la dibuja sobre el punto (x, y) en pantalla; si no cabe arriba (bajo la
+ *   franja `arriba` de la miga) va abajo.
+ * - `cajaDeTarjeta(x, y, anchoDelLienzo, arriba)`: la caja que ocupa, para que
+ *   los rótulos de calles no se le monten.
  */
 
 export const DURACION_DE_TARJETA_MS = 2700;
@@ -34,7 +37,8 @@ export function estadoDeTarjeta(ms: number): EstadoDeTarjeta {
   };
 }
 
-export type ChipDeTarjeta = { texto: string; punto?: string };
+/** `forma`: la del marcador en miniatura (cuadro, hombre; círculo, mujer), delante del texto del sexo. */
+export type ChipDeTarjeta = { texto: string; punto?: string; forma?: FormaDeMarcador };
 
 export type DatosDeTarjeta = {
   numero: number;
@@ -60,6 +64,14 @@ export type TintasDeTarjeta = {
 const ANCHO = 214;
 const ALTO = 82;
 
+/** Dónde queda la tarjeta (sin la animación de entrada) y si va bajo el punto. */
+export function cajaDeTarjeta(x: number, y: number, anchoDelLienzo: number, arriba = 8): { x: number; y: number; w: number; h: number; abajo: boolean } {
+  const bx = Math.max(8, Math.min(x - ANCHO / 2, anchoDelLienzo - ANCHO - 8));
+  const by = y - 24 - ALTO;
+  const abajo = by < arriba;
+  return { x: bx, y: abajo ? y + 24 : by, w: ANCHO, h: ALTO, abajo };
+}
+
 export function dibujarTarjetaEmergente(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -68,12 +80,13 @@ export function dibujarTarjetaEmergente(
   estado: EstadoDeTarjeta,
   tintas: TintasDeTarjeta,
   anchoDelLienzo: number,
+  arriba = 8,
 ) {
   if (estado.alfa <= 0.01) return;
-  const bx = Math.max(8, Math.min(x - ANCHO / 2, anchoDelLienzo - ANCHO - 8));
-  let by = y - 24 - ALTO + estado.subida;
-  const abajo = by < 8;
-  if (abajo) by = y + 24 - estado.subida;
+  const caja = cajaDeTarjeta(x, y, anchoDelLienzo, arriba);
+  const bx = caja.x;
+  const abajo = caja.abajo;
+  const by = abajo ? caja.y - estado.subida : caja.y + estado.subida;
   ctx.save();
   ctx.globalAlpha = estado.alfa;
   ctx.translate(x, y);
@@ -118,19 +131,32 @@ export function dibujarTarjetaEmergente(
   ctx.textAlign = "left";
   for (const chip of datos.chips) {
     ctx.font = `600 11.5px ${tintas.fuente}`;
-    const w = ctx.measureText(chip.texto).width + (chip.punto ? 24 : 16);
+    const conSigno = Boolean(chip.punto || chip.forma);
+    const w = ctx.measureText(chip.texto).width + (conSigno ? 25 : 16);
     ctx.fillStyle = tintas.superficie2;
     ctx.beginPath();
     ctx.roundRect(cx, by + 36, w, 20, 10);
     ctx.fill();
-    if (chip.punto) {
+    if (chip.forma) {
+      // La forma del marcador en miniatura (8 px): cuadro el hombre, círculo la mujer.
+      ctx.fillStyle = tintas.suave;
+      if (chip.forma === "cuadro") {
+        ctx.beginPath();
+        ctx.roundRect(cx + 6, by + 42, 8, 8, 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx + 10, by + 46, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (chip.punto) {
       ctx.fillStyle = chip.punto;
       ctx.beginPath();
       ctx.arc(cx + 10, by + 46, 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = tintas.texto;
-    ctx.fillText(chip.texto, cx + (chip.punto ? 17 : 8), by + 46.5);
+    ctx.fillText(chip.texto, cx + (conSigno ? 18 : 8), by + 46.5);
     cx += w + 6;
   }
 

@@ -9,7 +9,8 @@ import { construirHistoriaDeUmp } from "../avance/historiaUmpModel";
 import type { FilaDeUmpAvance } from "../avance/umpsModel";
 import { useCasosDeUmp } from "../avance/useCasosDeUmp";
 import { RegistroDeLlegadas } from "../lienzo/animacion";
-import { cajaDeJornada, claveDeJornada, debeSeguir, VUELTA_AL_ENCUADRE_MS } from "../lienzo/camaraQueAcompana";
+import { cajaDeJornada, cajaParaSeguir, claveDeJornada, debeSeguir, VUELTA_AL_ENCUADRE_MS } from "../lienzo/camaraQueAcompana";
+import { reservaMedida } from "../lienzo/separar";
 import { leerColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, proyectarPunto } from "../lienzo/geometria";
 import type { DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
@@ -93,7 +94,7 @@ export function useUmpDelRecorrido({
   const vista = vistaPedida && vistas.includes(vistaPedida) ? vistaPedida : vistaInicial(vistas, enUsoReemplazo);
   const deLaVista = useMemo(() => casosDeLaVista(casos, vista), [casos, vista]);
   const aplicadores = useMemo(() => aplicadoresEnOrden(casos), [casos]);
-  const grupos = useMemo(() => gruposDeEdad(ficha?.variables.find((variable) => variable.nombre === "Edad")?.celdas ?? []), [ficha]);
+  const grupos = useMemo(() => gruposDeEdad((ficha?.variables ?? []).find((variable) => variable.nombre === "Edad")?.celdas ?? []), [ficha]);
   // Una sola cifra: la del motor, medida contra la manzana de la UMP del formulario.
   const distancias = useMemo(() => new Map(casos.map((caso) => [caso.id, caso.distanciaPropiaM ?? null])), [casos]);
 
@@ -112,22 +113,26 @@ export function useUmpDelRecorrido({
     if (animar) for (const caso of llegados) registro.marcar(caso.id, ahora);
     setCaso(ultimo.id);
     if (!animar) return;
-    // La cámara acompaña: otra jornada, o el formulario quedó cerca del borde.
+    // La cámara acompaña: otra jornada, o el formulario quedó cerca del borde o fuera de la vista. El que llega
+    // entra siempre en el cuadro con su tarjeta, también el lejano (904 m), junto con la manzana de la UMP.
     const punto = proyectarPunto(ultimo.lon, ultimo.lat);
-    if (!punto || (ultimo.distanciaPropiaM ?? 0) > 1500) return;
+    if (!punto) return;
     const jornada = claveDeJornada(ultimo.fechaIso, ultimo.aplicador);
     const util = ultimoUtil.current;
     const enPantalla = util ? util.aPantalla(punto[0], punto[1]) : null;
-    if (!debeSeguir({ jornadaPrevia: jornadaSeguida.current, jornada, enPantalla, tamano: util?.tamano ?? null })) return;
+    // La franja de abajo es la medida (leyenda, escala y zoom): un formulario bajo la leyenda también se sigue.
+    const reserva = util ? reservaMedida(util.tamano.h, util.libreAbajo) : null;
+    const margen = { arriba: 70, abajo: Math.max(90, (reserva?.abajo ?? 0) + 24), lados: 60 };
+    if (!debeSeguir({ jornadaPrevia: jornadaSeguida.current, jornada, enPantalla, tamano: util?.tamano ?? null, margen })) return;
     jornadaSeguida.current = jornada;
     const hasta = deLaVista.indexOf(ultimo);
-    const puntos = deLaVista.slice(0, hasta + 1)
+    const cercanos = deLaVista.slice(0, hasta)
       .filter((caso) => claveDeJornada(caso.fechaIso, caso.aplicador) === jornada && (caso.distanciaPropiaM ?? 0) <= 400)
       .map((caso) => proyectarPunto(caso.lon, caso.lat))
       .filter((p): p is [number, number] => p != null);
-    const caja = cajaDeJornada(puntos);
-    if (caja) setIrA({ caja, clave: `seguir:${ultimo.id}` });
-  }, [deLaVista, registro, setCaso]);
+    const caja = cajaParaSeguir({ manzanas: manzanasEnUso, llegado: punto, jornada: cercanos });
+    setIrA({ caja, clave: `seguir:${ultimo.id}` });
+  }, [deLaVista, manzanasEnUso, registro, setCaso]);
 
   const alReiniciar = useCallback(() => {
     registro.limpiar();
@@ -156,7 +161,7 @@ export function useUmpDelRecorrido({
   const elegido = casos.find((caso) => caso.id === casoPedido) ?? deLaVista[0] ?? null;
 
   const variables = useMemo(
-    () => (ficha && t < 1 ? cuotaReconstruida(ficha.variables, llegadosLista, grupos, enUsoReemplazo) : ficha?.variables ?? []),
+    () => (ficha && t < 1 ? cuotaReconstruida(ficha.variables ?? [], llegadosLista, grupos, enUsoReemplazo) : ficha?.variables ?? []),
     [enUsoReemplazo, ficha, grupos, llegadosLista, t],
   );
 
@@ -215,7 +220,7 @@ export function useUmpDelRecorrido({
       color: estado === "cuenta" ? colores.caso.cuenta : estado === "observacion" ? colores.caso.observacion : estado === "anulado" ? colores.caso.anulado : colores.caso.noCuenta,
       titulo: `Formulario ${fmt(caso.orden)}`,
       hora: caso.hora,
-      chips: [{ texto: sexo }, ...(caso.edad != null ? [{ texto: `${fmt(caso.edad)} años`, punto: grupo >= 0 ? colores.edades[grupo % colores.edades.length] : colores.sinDato }] : [])],
+      chips: [{ texto: sexo, ...(sexo === "Sin dato" ? {} : { forma: formaDeCaso(caso) }) }, ...(caso.edad != null ? [{ texto: `${fmt(caso.edad)} años`, punto: grupo >= 0 ? colores.edades[grupo % colores.edades.length] : colores.sinDato }] : [])],
       resultado: {
         texto: `${ROTULO_DE_ESTADO_EN_CAPA[estado]}, ${caso.lat == null ? "sin GPS" : `${textoDeMetros(caso.distanciaPropiaM ?? null)} de su manzana`}`,
         punto: estado === "cuenta" ? colores.caso.cuenta : estado === "observacion" ? colores.caso.observacion : estado === "anulado" ? colores.caso.anulado : colores.caso.noCuenta,

@@ -11,6 +11,7 @@ import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from ".
 import type { AnimacionDeLlegadas, MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
 import { flechaEnZonaLibre, TOKEN_DE_TRAMO, zonaLibre, type Rect } from "./gpsJornadaModel";
 import type { TramoDeDistancia } from "./recorridoModel";
+import { cajaDeMarcador, cajasDeSegmento, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
 
 /**
  * Lo que GPS de la jornada y el mapa del caso en la Bandeja pintan sobre el
@@ -46,27 +47,56 @@ export function dibujarManzanasTrabajadas(ctx: CanvasRenderingContext2D, u: Util
   ctx.restore();
 }
 
-/** "UMP 75" o "R75.1" sobre el borde de arriba de su manzana (`arriba` es la y mínima de su caja, en el mundo). */
-export function dibujarRotulosSobreElBorde(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: ReadonlyArray<{ x: number; arriba: number; texto: string }>) {
-  const { util, colores } = pincel;
+/** La fuente de los rótulos de manzana: la misma para medirlos y para dibujarlos. */
+function fuenteDeRotulo(colores: ColoresDelRecorrido): string {
+  return `700 11px ${colores.fuente}`;
+}
+
+/** Ancho de cada rótulo con su fuente, para colocarlo antes de dibujarlo. */
+export function medirRotulo(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, texto: string): number {
   ctx.save();
-  ctx.font = `700 11px ${colores.fuente}`;
+  ctx.font = fuenteDeRotulo(colores);
+  const ancho = ctx.measureText(texto).width;
+  ctx.restore();
+  return ancho;
+}
+
+/** El rótulo de cada manzana en pantalla: centro, borde de arriba y de abajo, y ancho medido. */
+export function rotulosEnPantalla(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  manzanas: ReadonlyArray<{ caja: readonly [number, number, number, number]; texto: string }>,
+): RotuloPorColocar[] {
+  const { util, colores } = pincel;
+  return manzanas.map(({ caja, texto }) => {
+    const [x, arriba] = util.aPantalla((caja[0] + caja[2]) / 2, caja[1]);
+    const [, abajo] = util.aPantalla((caja[0] + caja[2]) / 2, caja[3]);
+    return { texto, x, arriba: Math.min(arriba, abajo), abajo: Math.max(arriba, abajo), ancho: medirRotulo(ctx, colores, texto) };
+  });
+}
+
+/**
+ * Los rótulos ya colocados (`colocarRotulos`), con un halo blanco ancho: así
+ * una calle o un tramo que pase por debajo no se lee como parte del texto.
+ */
+export function dibujarRotulosDeManzana(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, rotulos: readonly RotuloColocado[]) {
+  ctx.save();
+  ctx.font = fuenteDeRotulo(colores);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   for (const rotulo of rotulos) {
-    const [x, y] = util.aPantalla(rotulo.x, rotulo.arriba);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = util.colores.fondo;
-    ctx.strokeText(rotulo.texto, x, y - 12);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = colores.superficie;
+    ctx.strokeText(rotulo.texto, rotulo.x, rotulo.y);
     ctx.fillStyle = colores.navy;
-    ctx.fillText(rotulo.texto, x, y - 12);
+    ctx.fillText(rotulo.texto, rotulo.x, rotulo.y);
   }
   ctx.restore();
 }
 
 /** Pastilla con la distancia, centrada en (x, y) de pantalla. */
-export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, x: number, y: number, texto: string) {
+export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, x: number, y: number, texto: string): CajaOcupada {
   ctx.save();
   ctx.font = `700 11px ${colores.fuente}`;
   const ancho = ctx.measureText(texto).width + 14;
@@ -82,23 +112,26 @@ export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresD
   ctx.textBaseline = "middle";
   ctx.fillText(texto, x, y + 0.5);
   ctx.restore();
+  return { x0: x - ancho / 2, y0: y - 10, x1: x + ancho / 2, y1: y + 10 };
 }
 
 /**
  * Línea punteada del GPS al borde más cercano de su manzana (en el mundo), del
  * color de su distancia, con la cifra en una pastilla al medio cuando la línea
- * mide al menos 70 px: así la pastilla queda fuera de los marcadores.
+ * mide al menos 70 px: así la pastilla queda fuera de los marcadores. Sin
+ * cifra (distancia sin medir) va la línea sola. Devuelve lo que ocupa en
+ * pantalla, para que los rótulos de manzana no queden debajo.
  */
 export function dibujarLineaAlBorde(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
   { desde, hasta, color, texto }: { desde: readonly [number, number]; hasta: readonly [number, number]; color: string; texto: string },
-) {
+): CajaOcupada[] {
   const { util, colores } = pincel;
   const [x0, y0] = util.aPantalla(desde[0], desde[1]);
   const [x1, y1] = util.aPantalla(hasta[0], hasta[1]);
   const largo = Math.hypot(x1 - x0, y1 - y0);
-  if (largo < 16) return;
+  if (largo < 16) return [];
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(x0, y0);
@@ -109,7 +142,9 @@ export function dibujarLineaAlBorde(
   ctx.setLineDash([5, 4]);
   ctx.stroke();
   ctx.restore();
-  if (largo >= 70) dibujarPastilla(ctx, colores, (x0 + x1) / 2, (y0 + y1) / 2, texto);
+  const ocupadas = cajasDeSegmento(x0, y0, x1, y1);
+  if (texto && largo >= 70) ocupadas.push(dibujarPastilla(ctx, colores, (x0 + x1) / 2, (y0 + y1) / 2, texto));
+  return ocupadas;
 }
 
 export const ALTO_DE_CAPSULA = 46;
@@ -293,37 +328,67 @@ export function dibujarPlanoDeUbicacion(
   ctx.restore();
 }
 
+/** Un marcador de la jornada ya ubicado en pantalla: su lugar real, el separado y, si quedó tapado, su flecha. */
+export type MarcadorUbicado = {
+  marcador: MarcadorDeCaso;
+  px: number;
+  py: number;
+  sx: number;
+  sy: number;
+  fuera: { x: number; y: number; angulo: number } | null;
+  x: number;
+  y: number;
+};
+
+/**
+ * Dónde cae cada marcador en pantalla: separados en espiral los que se pisan y,
+ * lo que cae bajo la leyenda, la escala o el zoom, como flecha en el borde de la
+ * zona libre. Se calcula antes de dibujar para que los rótulos de manzana los
+ * esquiven.
+ */
+export function ubicarMarcadoresDeLaJornada(util: UtilLienzo, marcadores: readonly MarcadorDeCaso[]): MarcadorUbicado[] {
+  const { w, h } = util.tamano;
+  const zona = zonaLibre(w, h, util.libreAbajo);
+  return separarEnEspiral(marcadores.map((marcador) => {
+    const [px, py] = util.aPantalla(marcador.x, marcador.y);
+    return { marcador, px, py };
+  })).map((p) => {
+    const fuera = flechaEnZonaLibre(p.sx, p.sy, zona);
+    return { marcador: p.marcador, px: p.px, py: p.py, sx: p.sx, sy: p.sy, fuera, x: fuera ? fuera.x : p.sx, y: fuera ? fuera.y : p.sy };
+  });
+}
+
+/** Lo que ocupan los marcadores ubicados, para los rótulos de manzana. */
+export function cajasDeMarcadores(ubicados: readonly MarcadorUbicado[]): CajaOcupada[] {
+  return ubicados.map((p) => cajaDeMarcador(p.x, p.y));
+}
+
 /**
  * Los marcadores de la jornada, como los de Recorrido por GPS (rebote, onda y
  * una sola tarjeta emergente), con una diferencia: lo que cae bajo la leyenda,
  * la escala o el zoom no se dibuja tapado; se vuelve flecha en el borde de la
- * zona libre y su clic lleva la cámara a él.
+ * zona libre y su clic lleva la cámara a él. El elegido fuera de cuadro va a
+ * color pleno, con su halo y la flecha de su color; los demás, desvanecidos.
  */
 export function dibujarMarcadoresDeLaJornada(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
-  marcadores: readonly MarcadorDeCaso[],
+  puntos: readonly MarcadorUbicado[],
   elegido: string | null,
   animacion: AnimacionDeLlegadas,
 ) {
   const { util, colores, sobre, registrar, ahora } = pincel;
-  const { w, h } = util.tamano;
-  const zona = zonaLibre(w, h, util.libreAbajo);
-  const puntos = separarEnEspiral(marcadores.map((marcador) => {
-    const [px, py] = util.aPantalla(marcador.x, marcador.y);
-    return { marcador, px, py };
-  }));
+  const { w } = util.tamano;
   for (const p of puntos) {
-    if (flechaEnZonaLibre(p.sx, p.sy, zona) || (p.sx === p.px && p.sy === p.py)) continue;
+    if (p.fuera || (p.sx === p.px && p.sy === p.py)) continue;
     dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
   }
   const ultima = animacion.registro.ultima();
   let tarjeta: { x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
   for (const p of puntos) {
     const clave = `c:${p.marcador.id}`;
-    const fuera = flechaEnZonaLibre(p.sx, p.sy, zona);
-    const x = fuera ? fuera.x : p.sx;
-    const y = fuera ? fuera.y : p.sy;
+    const { fuera, x, y } = p;
+    const esElegido = elegido === p.marcador.id;
     const t0 = animacion.registro.t0(p.marcador.id);
     const aparece = progreso(t0, ahora, 260, 460);
     if (aparece <= 0) continue;
@@ -338,13 +403,13 @@ export function dibujarMarcadoresDeLaJornada(
       ctx.stroke();
       ctx.restore();
     }
-    if (fuera) dibujarFlecha(ctx, x, y, fuera.angulo, colores.suave);
+    if (fuera) dibujarFlecha(ctx, x, y, fuera.angulo, esElegido ? p.marcador.color : colores.suave);
     dibujarMarcador(ctx, x, y, p.marcador.numero, p.marcador.color, colores, {
       r: 11 * rebote(aparece),
       forma: p.marcador.forma,
-      activo: aparece >= 1 && elegido === p.marcador.id,
+      activo: aparece >= 1 && esElegido,
       sobre: sobre === clave,
-      tenue: Boolean(fuera),
+      tenue: Boolean(fuera) && !esElegido,
       fuente: colores.fuente,
     });
     if (t0 != null && !fuera && p.marcador.id === ultima) {

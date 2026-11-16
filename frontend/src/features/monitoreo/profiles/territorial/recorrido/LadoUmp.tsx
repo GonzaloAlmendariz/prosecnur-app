@@ -14,6 +14,7 @@ import { rotuloDeMotivo } from "../avance/resumenModel";
 import type { FilaDeUmpAvance } from "../avance/umpsModel";
 import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { cuandoDeCaso, fraseDeObservacion, rotuloDeManzana, textoDeMetros } from "./modeloRecorrido";
+import { avisoDeCoordinacion, lista } from "./avisoDeCoordinacion";
 
 const TONO_DE_CASO: Record<EstadoDeCasoUmp, ChromeStatusTone> = {
   cuenta: "success",
@@ -60,8 +61,8 @@ export function TarjetaDelCaso({ caso, casos }: { caso: CasoDeUmpConGps; casos: 
       {cercanaEsOtra ? (
         <p className="mon-rgps-base">Manzana más cercana de la muestra: {caso.manzanaCercanaId}, a {textoDeMetros(caso.distanciaCercanaM ?? null)}</p>
       ) : null}
-      {caso.motivos.length ? (
-        <p className="mon-rgps-base">{fraseDeObservacion(caso.motivos, rotuloDeMotivo)}</p>
+      {lista(caso.motivos).length ? (
+        <p className="mon-rgps-base">{fraseDeObservacion(lista(caso.motivos), rotuloDeMotivo)}</p>
       ) : null}
     </BloqueDeMonitoreo>
   );
@@ -107,7 +108,8 @@ export function FichaDelRecorrido({
   onAccion: (clave: ClaveDeAccion, umpId: string) => void;
   onSugerencia: () => void;
 }) {
-  const uso = fila.manzanaEnUso;
+  const aviso = avisoDeCoordinacion(fila.manzanaEnUso);
+  const cuota = lista(variables);
   const enUsoReemplazo = ficha.tipo === "Reemplazo";
   const lugar = `${ficha.distrito}, ${enUsoReemplazo ? `en uso ${rotuloDeManzana(ficha.ump, true)}, ` : ""}manzana ${ficha.manzana}`;
   return (
@@ -130,20 +132,20 @@ export function FichaDelRecorrido({
         <div><dt>En el corte</dt><dd><b>{ficha.enCorte == null ? "Sin dato" : fmt(ficha.enCorte)}</b>{ficha.noCuentan ? ` (${plural(ficha.noCuentan, "no cuenta", "no cuentan")})` : ""}</dd></div>
       </dl>
       <p className="mon-rgps-base">{fraseDeLevantados(ficha, fila)}</p>
-      {uso && (uso.consulta || uso.avisos.length) && uso.acciones.length ? (
+      {aviso ? (
         <div className="mon-rgps-aviso" role="note">
-          <span>{uso.consulta || uso.avisos[0]}</span>
+          <span>{aviso.texto}</span>
           <span className="mon-rgps-aviso-acciones">
-            {uso.acciones.map((accion) => (
-              <button data-estilo-propio key={accion.clave} type="button" className="mon-rgps-enlace" onClick={() => onAccion(accion.clave, uso.umpId)}>
+            {aviso.acciones.map((accion) => (
+              <button data-estilo-propio key={accion.clave} type="button" className="mon-rgps-enlace" onClick={() => onAccion(accion.clave, aviso.umpId)}>
                 {accion.rotulo}
               </button>
             ))}
           </span>
         </div>
       ) : null}
-      {variables.length ? <p className="mon-rgps-subtitulo">Cuota por variable{momento ? <span className="mon-rgps-momento"> al {momento}</span> : null}</p> : null}
-      <CuotaPorVariable variables={variables} titulo={`Cuota de la UMP ${ficha.ump}`} />
+      {cuota.length ? <p className="mon-rgps-subtitulo">Cuota por variable{momento ? <span className="mon-rgps-momento"> al {momento}</span> : null}</p> : null}
+      <CuotaPorVariable variables={cuota} titulo={`Cuota de la UMP ${ficha.ump}`} />
       {ficha.sugerencia ? (
         <div className="mon-rgps-aviso" role="note">
           <ArrowRightLeft size={14} aria-hidden="true" />

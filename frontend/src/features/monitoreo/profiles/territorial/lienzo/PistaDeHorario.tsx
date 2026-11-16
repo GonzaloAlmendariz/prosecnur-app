@@ -16,6 +16,16 @@ export type EstadoDeMarca = "normal" | "espera" | "nueva";
 
 const ALTO_DE_CARRIL = 28;
 
+/**
+ * La hora del borde se alinea hacia adentro: centrada sobre su marca, la del
+ * extremo derecho ("18:00") se salía de la pista y la del izquierdo, del panel.
+ */
+export function claseDeHora(x: number): string | undefined {
+  if (x <= 4) return "is-inicio";
+  if (x >= 96) return "is-fin";
+  return undefined;
+}
+
 export function PistaDeHorario({
   pista,
   colorDe,
@@ -39,7 +49,7 @@ export function PistaDeHorario({
   return (
     <div className="mon-pista" role="group" aria-label={etiqueta}>
       <div className="mon-pista-eje" aria-hidden="true">
-        {pista.horas.map((hora) => <span key={hora.segundos} style={{ left: `${hora.x}%` }}>{hora.rotulo}</span>)}
+        {pista.horas.map((hora) => <span key={hora.segundos} className={claseDeHora(hora.x)} style={{ left: `${hora.x}%` }}>{hora.rotulo}</span>)}
       </div>
       <div className="mon-pista-carriles" style={{ height: pista.carriles * ALTO_DE_CARRIL + 6 }}>
         {pista.pausas.map((pausa) => (

@@ -6,9 +6,12 @@ import { mezclar } from "../../../../hojasRuta/mapa/lienzo/capas";
  * usaban Avance › Mapa y la exploración de UMP en SVG: el estado de la UMP, el
  * estado del caso, el tono de cada encuestador y el de cada grupo de edad.
  *
- * Los grupos de edad toman la paleta categórica de los mapas
- * (`--pulso-mapa-tono-*`, Paul Tol "muted", apta para daltonismo): no hay
- * tokens propios porque esa paleta ya es la de datos categóricos sobre mapa.
+ * Los grupos de edad usan cuatro tonos vivos y bien separados entre sí (cian,
+ * violeta, verde y magenta) que no se confunden con los semánticos del caso
+ * (ámbar, en observación; rojo, anulado) ni con el granate del módulo. Antes
+ * eran el verde azulado, el oliva y el granate apagados de Paul Tol "muted":
+ * el granate se leía como "En observación". No hay tokens propios: salen de
+ * los acentos del tema y de la paleta categórica de los mapas.
  */
 
 export type ColoresDelRecorrido = {
@@ -31,7 +34,7 @@ export type ColoresDelRecorrido = {
 };
 
 /** Tokens de los grupos de edad, en orden: 18 a 29, 30 a 44, 45 a 59 y 60 o más en la cuota de ACNUR. */
-export const TOKENS_DE_EDAD = ["--pulso-mapa-tono-0", "--pulso-mapa-tono-4", "--pulso-mapa-tono-5", "--pulso-mapa-tono-2", "--pulso-mapa-tono-3", "--pulso-mapa-tono-1"] as const;
+export const TOKENS_DE_EDAD = ["--pulso-accent-cyan", "--pulso-accent-violet", "--pulso-mapa-tono-3", "--pulso-mapa-tono-1", "--pulso-accent-steel", "--pulso-mapa-tono-7"] as const;
 /** Tokens de los encuestadores, en el orden en que aparecen en la UMP. */
 export const TOKENS_DE_ENCUESTADOR = ["--pulso-brand-navy", "--pulso-module-monitoring", "--pulso-warn-accent", "--pulso-success-fg"] as const;
 

@@ -232,12 +232,18 @@
 .mon-rgps-muestra.is-caso-anulado { background: var(--pulso-danger-fg); }
 .mon-rgps-muestra.is-forma-cuadro { border-radius: 3px; background: var(--pulso-text-soft); }
 .mon-rgps-muestra.is-forma-circulo { background: var(--pulso-text-soft); }
-.mon-rgps-muestra.is-edad-0 { background: var(--pulso-mapa-tono-0); }
-.mon-rgps-muestra.is-edad-1 { background: var(--pulso-mapa-tono-4); }
-.mon-rgps-muestra.is-edad-2 { background: var(--pulso-mapa-tono-5); }
-.mon-rgps-muestra.is-edad-3 { background: var(--pulso-mapa-tono-2); }
-.mon-rgps-muestra.is-edad-4 { background: var(--pulso-mapa-tono-3); }
-.mon-rgps-muestra.is-edad-5 { background: var(--pulso-mapa-tono-1); }
+/* Los tonos por edad son los de `TOKENS_DE_EDAD` (lienzo/colores.ts), en el mismo orden. */
+.mon-rgps-muestra.is-edad-0 { background: var(--pulso-accent-cyan); }
+.mon-rgps-muestra.is-edad-1 { background: var(--pulso-accent-violet); }
+.mon-rgps-muestra.is-edad-2 { background: var(--pulso-mapa-tono-3); }
+.mon-rgps-muestra.is-edad-3 { background: var(--pulso-mapa-tono-1); }
+.mon-rgps-muestra.is-edad-4 { background: var(--pulso-accent-steel); }
+.mon-rgps-muestra.is-edad-5 { background: var(--pulso-mapa-tono-7); }
+
+/* La leyenda del lienzo redondea sus muestras a 3 px (`.hr-lienzo-leyenda i`, especificidad 0,1,1): la forma del
+ * sexo se declara con la misma raíz para que el círculo sea círculo y el cuadro, cuadro. */
+.hr-lienzo-leyenda .mon-rgps-muestra.is-forma-circulo { border-radius: 50%; }
+.hr-lienzo-leyenda .mon-rgps-muestra.is-forma-cuadro { border-radius: 3px; }
 .mon-rgps-muestra.is-encuestador-0 { background: var(--pulso-brand-navy); }
 .mon-rgps-muestra.is-encuestador-1 { background: var(--pulso-module-monitoring); }
 .mon-rgps-muestra.is-encuestador-2 { background: var(--pulso-warn-accent); }
@@ -294,6 +300,115 @@
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--pulso-border-strong) transparent;
+}
+
+/* La tabla sobre el mapa: Tipo y Coordinación con un ancho en el que su detalle se lee en renglones enteros (a
+ * 1710 × 1107 medían 57 y 103 px y partían "Sin declarar: sigue la titular" palabra por línea). La celda deja
+ * partir su texto y sus acciones; la consulta larga va en dos líneas y entera en el `title`. */
+/* La tabla toma el ancho de su contenido (nunca menos que el panel) y el marco de la tabla, que es su único dueño
+ * de desplazamiento en los dos ejes, la recorre: a 1710 sus columnas sumaban 1,432 px en una tabla de 1,218 y
+ * Coordinación quedaba cortada contra el borde sin barra que la alcanzara (C4). En una tabla el `min-width` y el
+ * `max-width` de una celda no fijan la columna: el ancho va en `width` y el tope, en un envoltorio de la celda. */
+.mon-rgps-tabla {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mon-rgps-tabla-marco {
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.mon-rgps-tabla .mon-umps-tabla {
+  width: max-content;
+  min-width: 100%;
+}
+
+.mon-rgps-tabla .mon-umps-tabla .is-tipo {
+  width: 130px;
+}
+
+.mon-rgps-tabla .mon-umps-tabla .is-coordinacion {
+  width: 260px;
+}
+
+.mon-rgps-tabla .mon-umps-tabla td.is-tipo,
+.mon-rgps-tabla .mon-umps-tabla td.is-encuestador,
+.mon-rgps-tabla .mon-umps-tabla td.is-coordinacion {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-celda {
+  max-width: 300px;
+}
+
+/* Encuestador hasta 240 px: el código y nombre en una línea con puntos suspensivos, "Llegaron: …" en dos. */
+.mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {
+  display: grid;
+  max-width: 240px;
+}
+
+/* Cuota hasta 160 px: el chip se recorta con puntos suspensivos y su `title` dice el estado entero. */
+.mon-rgps-tabla .mon-umps-tabla td.is-cuota .mon-rgps-tabla-tope {
+  display: inline-flex;
+  max-width: 160px;
+}
+
+.mon-rgps-tabla .mon-umps-tabla td.is-cuota .pulso-estado-chip {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mon-rgps-tabla .mon-umps-tabla td.is-cuota .pulso-estado-chip-rotulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-rgps-tabla .is-una-linea {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La barra de Cuentan, más corta dentro de la tabla sobre el mapa. */
+.mon-rgps-tabla .mon-umps-avance-barra {
+  width: 40px;
+}
+
+.mon-rgps-tabla .mon-mzu-detalle {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.mon-rgps-tabla .mon-mzu-detalle.is-recortado {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.mon-rgps-tabla .mon-mzu-acciones {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--pulso-space-2);
+}
+
+.mon-rgps-tabla .mon-mzu-accion {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.mon-rgps-tabla .mon-rgps-tabla-enlace {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: normal;
+  text-align: left;
 }
 
 .mon-rgps-buscar {
@@ -531,6 +646,16 @@
   line-height: 1.35;
 }
 
+/* Lo que falta en una UMP pendiente: dos líneas como máximo; el detalle completo va en el `title`. */
+.mon-rgps-fila-texto small.is-compacto {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 .mon-rgps-momento {
   color: var(--pulso-text-soft);
   font-weight: var(--pulso-weight-semibold);
@@ -707,8 +832,12 @@
     grid-template-columns: minmax(0, 1fr) 300px;
   }
 
+  /* El tope sale del alto de la ventana menos el cromo de arriba (≈150 px de cabecera y barra del módulo) y lo que
+   * acompaña al mapa en el panel (≈100 px de su barra y la de Reproducir): a 1024 × 600 el mapa, la barra de
+   * reproducción y la leyenda entran en la vista sin desplazar (antes 614 px dentro de un área de 450). Nunca baja
+   * de 340 px, el mínimo en el que la manzana y sus formularios se leen. */
   .mon-rgps-marco {
-    height: clamp(420px, calc(100vh - 260px), 520px);
+    height: clamp(340px, calc(100dvh - 256px), 520px);
   }
 
   .mon-rgps-conteos {

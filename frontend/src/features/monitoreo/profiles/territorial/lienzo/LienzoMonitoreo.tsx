@@ -3,11 +3,12 @@ import { LienzoMapa, type EncuadreLienzo, type UtilLienzo } from "../../../../ho
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
 import type { PiezasDistrito } from "../../../../hojasRuta/mapa/lienzo/piezas";
 import { agruparVias } from "../../../../hojasRuta/mapa/lienzo/calles";
-import { dibujarRotulosCalles } from "../../../../hojasRuta/mapa/lienzo/trazoCalles";
+import { cajaVisible } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { dibujarAtribucion } from "../../../../hojasRuta/mapa/lienzo/limites";
 import { atribucionCalles } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
 import { leerColoresDelRecorrido, type ColoresDelRecorrido } from "./colores";
-import { objetivoEn, RADIO_DE_CLIC, RESERVA_DE_BORDES, type ObjetivoDeClic } from "./separar";
+import { cajaDeObjetivo, objetivoEn, RADIO_DE_CLIC, RESERVA_DE_BORDES, type CajaEnPantalla, type ObjetivoDeClic } from "./separar";
+import { dibujarRotulosCallesSinPisar } from "./rotulosDeCalles";
 import "./lienzoMonitoreo.css";
 
 /**
@@ -20,7 +21,13 @@ import "./lienzoMonitoreo.css";
  *   contra lo de abajo, a cualquier zoom;
  * - el rótulo junto al cursor con lo que hay bajo el puntero;
  * - los nombres de las calles por jerarquía, como la vista de distrito de
- *   Hojas de ruta, y la fuente de las vías.
+ *   Hojas de ruta, y la fuente de las vías. Los nombres van DEBAJO de lo que
+ *   se dibuja encima y se apartan de ello: lo de encima se pinta primero en
+ *   una capa aparte, que registra sus marcadores y rótulos (`registrar`,
+ *   `ocupar`); los nombres se colocan sin pisar esas cajas y la capa se
+ *   compone después, encima;
+ * - el borde de las manzanas del fondo, más marcado que el gris tenue de la
+ *   capa "Calles" de Hojas de ruta, que en Monitoreo casi no se veía.
  */
 
 export type ObjetivoDelLienzo = ObjetivoDeClic & {
@@ -39,7 +46,12 @@ export type PincelDelLienzo = {
   /** Pide otro cuadro: mientras algo se anima (o se desvanece) el lienzo se repinta. */
   seguirAnimando: () => void;
   registrar: (objetivo: Omit<ObjetivoDelLienzo, "r"> & { r?: number }) => void;
+  /** Una caja de pantalla ocupada por un rótulo propio: los nombres de las calles no se le montan. */
+  ocupar: (caja: CajaEnPantalla) => void;
 };
+
+/** Hasta cuántas manzanas visibles se les marca el borde en cada cuadro (más allá, el costo no compensa). */
+const MANZANAS_CON_BORDE = 6000;
 
 type Props = {
   ariaLabel: string;
@@ -105,22 +117,42 @@ export function LienzoMonitoreo({
     [colores, dibujarFondo],
   );
   const mundo = useCallback(
-    (ctx: CanvasRenderingContext2D, util: UtilLienzo) => dibujarMundo?.(ctx, util, colores()),
-    [colores, dibujarMundo],
+    (ctx: CanvasRenderingContext2D, util: UtilLienzo) => {
+      dibujarBordesDeManzanas(ctx, util, distritos);
+      dibujarMundo?.(ctx, util, colores());
+    },
+    [colores, dibujarMundo, distritos],
   );
+  // La capa de lo que va encima (marcadores, rótulos y tarjeta): se pinta primero para saber qué ocupa.
+  const capaRef = useRef<HTMLCanvasElement | null>(null);
   const pantalla = useCallback(
     (ctx: CanvasRenderingContext2D, util: UtilLienzo) => {
-      if (vias.length) dibujarRotulosCalles(ctx, util, vias, longitudPorClave, { arriba: RESERVA_DE_BORDES.arriba, abajo: RESERVA_DE_BORDES.abajo });
       const lista: ObjetivoDelLienzo[] = [];
+      const ocupadas: CajaEnPantalla[] = [];
       let otroCuadro = false;
-      dibujarEncima?.(ctx, {
+      const capa = capaEncima(capaRef, ctx);
+      const destino = capa?.ctx ?? ctx;
+      dibujarEncima?.(destino, {
         util,
         colores: colores(),
         sobre: sobreClave,
         ahora: performance.now(),
         seguirAnimando: () => { otroCuadro = true; },
         registrar: (objetivo) => lista.push({ ...objetivo, r: objetivo.r ?? RADIO_DE_CLIC }),
+        ocupar: (caja) => ocupadas.push(caja),
       });
+      if (vias.length) {
+        // Los nombres de las calles, bajo lo de encima y apartados de sus marcadores y rótulos (con la capa aparte;
+        // sin ella, como antes, quedan encima de lo ya dibujado y sólo se apartan).
+        const cajas = [...lista.map(cajaDeObjetivo), ...ocupadas];
+        dibujarRotulosCallesSinPisar(ctx, util, vias, longitudPorClave, { arriba: RESERVA_DE_BORDES.arriba, abajo: RESERVA_DE_BORDES.abajo }, cajas);
+      }
+      if (capa) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(capa.lienzo, 0, 0);
+        ctx.restore();
+      }
       objetivos.current = lista;
       alPintar?.(util);
       if (otroCuadro && !pedido.current) {
@@ -172,4 +204,47 @@ export function LienzoMonitoreo({
       rotuloCursor={sobre ? sobre.rotulo : null}
     />
   );
+}
+
+/**
+ * La capa de encima, del tamaño en píxeles del lienzo y con su misma
+ * transformación (la densidad de píxeles); `null` donde no hay Canvas (tests).
+ */
+function capaEncima(ref: { current: HTMLCanvasElement | null }, ctx: CanvasRenderingContext2D): { lienzo: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  const base = ctx.canvas as HTMLCanvasElement | undefined;
+  if (!base || typeof document === "undefined") return null;
+  const lienzo = (ref.current ??= document.createElement("canvas"));
+  if (lienzo.width !== base.width) lienzo.width = base.width;
+  if (lienzo.height !== base.height) lienzo.height = base.height;
+  const propio = lienzo.getContext("2d");
+  if (!propio || typeof ctx.getTransform !== "function") return null;
+  propio.setTransform(1, 0, 0, 1, 0, 0);
+  propio.clearRect(0, 0, lienzo.width, lienzo.height);
+  propio.setTransform(ctx.getTransform());
+  return { lienzo, ctx: propio };
+}
+
+/**
+ * El borde de las manzanas visibles, en metros del mundo: la capa "Calles" de
+ * Hojas de ruta las pinta en un gris casi igual al fondo y sin borde, y en el
+ * recorrido no se distinguía una cuadra de la siguiente. Un borde fino del
+ * tono de manzana de Hojas de ruta y un velo apenas más oscuro en el relleno,
+ * ambos más tenues cuanto más lejos.
+ */
+function dibujarBordesDeManzanas(ctx: CanvasRenderingContext2D, u: UtilLienzo, distritos: readonly PiezasDistrito[]) {
+  if (!distritos.length || u.camara.s < 0.05) return;
+  const vista = cajaVisible(u.camara, u.tamano);
+  const visibles = distritos.flatMap((distrito) => distrito.manzanas.filter((manzana) => manzana.caja[0] < vista[2] && manzana.caja[2] > vista[0] && manzana.caja[1] < vista[3] && manzana.caja[3] > vista[1]));
+  if (!visibles.length || visibles.length > MANZANAS_CON_BORDE) return;
+  const cerca = Math.max(0, Math.min(1, (u.camara.s - 0.05) / 0.35));
+  ctx.save();
+  ctx.fillStyle = u.colores.manzanaBorde;
+  ctx.globalAlpha = 0.03 + 0.02 * cerca;
+  for (const manzana of visibles) ctx.fill(u.trazo(manzana), "evenodd");
+  ctx.strokeStyle = u.colores.manzanaBorde;
+  ctx.globalAlpha = 0.12 + 0.12 * cerca;
+  ctx.lineWidth = 0.9 * u.px;
+  ctx.lineJoin = "round";
+  for (const manzana of visibles) ctx.stroke(u.trazo(manzana));
+  ctx.restore();
 }

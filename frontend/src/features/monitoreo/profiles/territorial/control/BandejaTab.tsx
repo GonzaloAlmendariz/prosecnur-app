@@ -13,6 +13,8 @@ import {
   type CasoDeBandeja,
   type ModeloBandeja,
   type UmpIncompleta,
+  CAUSA_SIN_MEDIR,
+  SIN_MEDIR,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
@@ -178,9 +180,9 @@ function BandejaTabImpl({
                   <th scope="col">Día</th>
                   <th scope="col">Distrito</th>
                   <th scope="col">UMP</th>
-                  <th scope="col">Aplicador</th>
+                  <th scope="col">Encuestador</th>
                   <th scope="col">Motivo</th>
-                  <th scope="col" className="is-num">{modelo.distanciaPropia ? "Distancia a la manzana de su UMP" : "Distancia"}</th>
+                  <th scope="col" className="is-num">Distancia a la manzana de su UMP</th>
                   <th scope="col" className="is-num">Duración</th>
                 </tr>
               </thead>
@@ -197,7 +199,7 @@ function BandejaTabImpl({
                     <td>{caso.ump || "—"}</td>
                     <td title={caso.aplicador}>{caso.aplicador}</td>
                     <td title={caso.rotuloDeMotivo}>{caso.rotuloDeMotivo}</td>
-                    <td className="is-num">{caso.distancia}</td>
+                    <td className="is-num" title={caso.distancia === SIN_MEDIR ? CAUSA_SIN_MEDIR : undefined}>{caso.distancia}</td>
                     <td className="is-num">{caso.duracion}</td>
                   </tr>
                 ))}
@@ -239,7 +241,7 @@ function casos(n: number): string {
   return `${fmt(n)} ${n === 1 ? "caso" : "casos"}`;
 }
 
-/** Las respuestas anuladas por alcance: la producción entera de un aplicador y los casos uno a uno. */
+/** Las respuestas anuladas por alcance: la producción entera de un encuestador y los casos uno a uno. */
 function TablaDeAnulados({ anulaciones }: { anulaciones: AnulacionesDeBandeja }) {
   const aplicadores = anulaciones.produccion.length;
   return (
@@ -247,13 +249,13 @@ function TablaDeAnulados({ anulaciones }: { anulaciones: AnulacionesDeBandeja })
       {aplicadores || anulaciones.casosPorProduccion ? (
         <section aria-labelledby="mon-ban-anulados-produccion" data-qa-geometry-member="produccion">
           <p className="mon-ban-sin-casos" id="mon-ban-anulados-produccion">
-            {fmt(aplicadores)} {aplicadores === 1 ? "aplicador con la producción anulada" : "aplicadores con la producción anulada"} ({casos(anulaciones.casosPorProduccion)})
+            {fmt(aplicadores)} {aplicadores === 1 ? "encuestador con la producción anulada" : "encuestadores con la producción anulada"} ({casos(anulaciones.casosPorProduccion)})
           </p>
           {aplicadores ? (
             <table className="mon-ban-tabla" aria-labelledby="mon-ban-anulados-produccion">
               <thead>
                 <tr>
-                  <th scope="col">Aplicador</th>
+                  <th scope="col">Encuestador</th>
                   <th scope="col">Anulado el</th>
                   <th scope="col">Motivo</th>
                   <th scope="col" className="is-num">Casos</th>
@@ -262,7 +264,7 @@ function TablaDeAnulados({ anulaciones }: { anulaciones: AnulacionesDeBandeja })
               <tbody>
                 {anulaciones.produccion.map((item) => (
                   <tr key={item.id}>
-                    <th scope="row">{item.aplicador || "Sin aplicador"}</th>
+                    <th scope="row">{item.aplicador || "Sin encuestador"}</th>
                     <td>{item.dia || "—"}</td>
                     <td>{item.motivo || "—"}</td>
                     <td className="is-num">{item.casos == null ? "—" : fmt(item.casos)}</td>
@@ -349,7 +351,7 @@ function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
         <tr>
           <th scope="col">UMP</th>
           <th scope="col">Distrito</th>
-          <th scope="col">Aplicador</th>
+          <th scope="col">Encuestador</th>
           <th scope="col" className="is-num">Cuentan</th>
           <th scope="col" className="is-num">Meta</th>
         </tr>
@@ -383,12 +385,12 @@ function InspectorDeCaso({ caso, version, onCerrar, onAnular }: { caso: CasoDeBa
         </button>
       </header>
       {caso.responseId ? (
-        <section aria-label="Distancia a la manzana de su UMP">
-          <h4 className="mon-ban-subtitulo">Distancia a la manzana de su UMP</h4>
-          {caso.motivo === "sin-gps" ? (
+        <section aria-labelledby="mon-ban-inspector-gps">
+          <h4 id="mon-ban-inspector-gps" className="mon-ban-subtitulo">GPS del caso</h4>
+          {!caso.conGps ? (
             <p className="mon-ban-base">El caso no trae GPS.</p>
           ) : (
-            <DistanciaDelCaso ump={caso.ump} responseId={caso.responseId} version={version} />
+            <DistanciaDelCaso ump={caso.ump} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} />
           )}
         </section>
       ) : null}

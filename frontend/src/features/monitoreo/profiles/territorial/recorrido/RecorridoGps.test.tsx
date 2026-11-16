@@ -47,9 +47,11 @@ describe("Avance › Recorrido por GPS", () => {
     expect(html).toContain("Tabla de UMP");
   });
 
-  it("con parte de ocurrencias el color de las UMP se elige entre Avance UMP y Ocurrencias", () => {
-    expect(pintar("")).toContain("Ocurrencias");
-    expect(pintar("", CORTE_DE_CUOTAS)).not.toContain("Ocurrencias");
+  it("el color de las UMP se elige entre Avance UMP y Ocurrencias; sin parte, Ocurrencias queda apagada con la causa", () => {
+    const conParte = pintar("");
+    expect(conParte).toMatch(/<button[^>]*aria-pressed="false" class="">Ocurrencias<\/button>/);
+    const sinParte = pintar("", CORTE_DE_CUOTAS);
+    expect(sinParte).toMatch(/<button[^>]*disabled=""[^>]*title="El proyecto no declara el parte de ocurrencias de campo"[^>]*>Ocurrencias<\/button>/);
   });
 
   it("la UMP se abre con foco=<UMP>: miga de tres niveles, capas y ficha", () => {

@@ -4,7 +4,9 @@ import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { enumerar } from "../../../../../lib/enumerar";
 import { rotuloDeManzana, textoDeMetros } from "../recorrido/modeloRecorrido";
 import { cajaQueAbarca } from "../lienzo/geometria";
-import { tramoDeDistancia, type FormularioDelRecorrido, type JornadaDelAplicador, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
+import { RESERVA_DE_BORDES } from "../lienzo/separar";
+import { CAUSA_SIN_MEDIR, textoDeDistanciaDelCaso } from "./bandejaModel";
+import { MOTIVO_NO_CALZA, tramoDeDistancia, type FormularioDelRecorrido, type JornadaDelAplicador, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
 
 /**
  * Control › GPS de la jornada y el mapa de la Bandeja: lo que no depende del
@@ -109,6 +111,44 @@ export function formularioInicial(formularios: readonly FormularioDelRecorrido[]
   return (formularios.find((formulario) => (formulario.distanciaM ?? 0) > 150) ?? formularios[0])?.id ?? null;
 }
 
+// ---------- Dirección: encuestador y día en `foco` ----------
+
+const FOCO_DE_JORNADA = /^(.+):(\d{4}-\d{2}-\d{2})$/;
+
+/** `foco=P316:2026-06-23`: el encuestador y el día de la jornada, enlazables. */
+export function focoDeJornada(aplicador: string, fechaIso: string): string {
+  return `${aplicador}:${fechaIso}`;
+}
+
+/** Lee `foco` de GPS de la jornada; `null` si es otro foco (el motivo de la Bandeja, una UMP de Recorrido por GPS). */
+export function leerFocoDeJornada(foco: string | null | undefined): { aplicador: string; dia: string } | null {
+  const partes = FOCO_DE_JORNADA.exec(String(foco ?? "").trim());
+  return partes ? { aplicador: partes[1], dia: partes[2] } : null;
+}
+
+// ---------- UMP reportada (ADR 0149 §8) ----------
+
+const AVISO_DE_UMP_REPORTADA: Record<string, (n: string) => string> = {
+  [MOTIVO_NO_CALZA.gps_en_otra_ump]: (n) => `${n} con GPS en otra UMP`,
+  [MOTIVO_NO_CALZA.ump_reportada_fuera_de_muestra]: (n) => `${n} con la UMP reportada fuera de la muestra`,
+};
+
+/**
+ * Los avisos del pie por cada motivo con que el motor marca la UMP reportada de un formulario: "3 formularios con
+ * GPS en otra UMP", "1 formulario con la UMP reportada fuera de la muestra".
+ */
+export function avisosDeUmpReportada(formularios: ReadonlyArray<Pick<FormularioDelRecorrido, "id">>, marcas: ReadonlyMap<string, MarcaDeGps>): string[] {
+  const porMotivo = new Map<string, number>();
+  for (const formulario of formularios) {
+    const marca = marcas.get(formulario.id);
+    if (marca?.noCalza) porMotivo.set(marca.motivo, (porMotivo.get(marca.motivo) ?? 0) + 1);
+  }
+  return [...porMotivo.entries()].map(([motivo, cuantos]) => {
+    const n = `${cuantos} ${cuantos === 1 ? "formulario" : "formularios"}`;
+    return (AVISO_DE_UMP_REPORTADA[motivo] ?? ((m: string) => `${m} con la UMP reportada distinta de su manzana`))(n);
+  });
+}
+
 // ---------- Camino ----------
 
 /** El grupo del camino: la UMP que reportó la encuesta (marca del motor o `declared_ump_normalized`), o su manzana. */
@@ -172,32 +212,45 @@ export function avisoDeDistancia(
   return `Manzana más cercana de la muestra: ${formulario.manzanaCercanaId}, a ${textoDeDistancia(formulario.distanciaCercanaM)}`;
 }
 
-/** Lo que el mapa de la Bandeja dice de un caso: la misma cifra en la pastilla, la cápsula y el texto. */
+/** "UMP 58, manzana 0570" o "R66.1, manzana 0520": la UMP con la manzana que trabajó, para el campo "UMP y manzana". */
+export function rotuloDeUmpYManzana(formulario: Pick<FormularioDelRecorrido, "ump" | "manzana" | "tipoManzana">): string {
+  const corto = rotuloCortoDeManzana(formulario);
+  return formulario.ump && formulario.manzana ? `${corto}, manzana ${formulario.manzana}` : corto;
+}
+
+/** Lo que el mapa de la Bandeja dice de un caso: la misma cifra en la lista, la pastilla, la cápsula y el texto. */
 export type LecturaDelCaso = {
+  /** Metros a la manzana de su UMP; `null` sin GPS o sin medir (nunca la de la más cercana). */
   metros: number | null;
+  /** "136 m", "8.1 km", "Sin medir" o "Sin GPS" (`textoDeDistanciaDelCaso`, la de la columna de la Bandeja). */
+  texto: string;
   tramo: TramoDeDistancia;
-  /** "UMP 67" o "R67.1". */
+  /** "UMP 67" o "R67.1", el rótulo sobre la manzana. */
   manzana: string;
-  /** La manzana de la muestra más cercana es otra, o la propia no se pudo medir; `null` si no hay nada que avisar. */
+  /** "UMP 67, manzana 0570". */
+  umpYManzana: string;
+  /** La propia no se pudo medir, o la manzana de la muestra más cercana es otra; `null` si no hay nada que avisar. */
   aviso: string | null;
 };
 
 /**
- * Del caso de la UMP (`casos-ump`, que trae `distancia_propia_m` del motor) a la lectura del mapa de la Bandeja. Sin
- * la distancia propia se usa la de la más cercana y se dice, con la misma regla que GPS de la jornada.
+ * Del caso de la UMP (`casos-ump`) a la lectura del inspector de la Bandeja. La cifra es la de la fila de la Bandeja
+ * (`own_block_distance_m` del corte de Consultas) y, si esa fila no la trae, la `distancia_propia_m` de los casos de
+ * la UMP, que es la misma medición del motor. La de la manzana más cercana nunca ocupa su lugar: va aparte, en el
+ * aviso, cuando es otra manzana.
  */
-export function lecturaDelCaso(caso: CasoDeUmpConGps, ump: string): LecturaDelCaso {
+export function lecturaDelCaso(caso: CasoDeUmpConGps, ump: string, metrosDeLaBandeja: number | null = null): LecturaDelCaso {
   const conGps = caso.lat != null && caso.lon != null;
-  const propia = caso.distanciaPropiaM ?? null;
-  const metros = !conGps ? null : propia ?? caso.distanciaCercanaM ?? caso.distanciaM ?? null;
-  const manzana = ump ? rotuloDeManzana(ump, caso.tipoManzana.trim().toLowerCase() === "reemplazo") : caso.manzana ? `Manzana ${caso.manzana}` : "Sin manzana";
+  const metros = !conGps ? null : metrosDeLaBandeja ?? caso.distanciaPropiaM ?? null;
+  const formulario = { ump, manzana: caso.manzana, tipoManzana: caso.tipoManzana };
+  const manzana = rotuloCortoDeManzana(formulario);
   let aviso: string | null = null;
-  if (conGps && propia == null && metros != null) {
-    aviso = "La manzana de su UMP no se pudo medir: la distancia es a la manzana más cercana de la muestra.";
+  if (conGps && metros == null) {
+    aviso = `${CAUSA_SIN_MEDIR}.`;
   } else if (conGps && caso.manzanaCercanaId && normalizeRouteBlockCode(caso.manzanaCercanaId) !== normalizeRouteBlockCode(caso.idManzana)) {
     aviso = `Manzana más cercana de la muestra: ${caso.manzanaCercanaId}, a ${textoDeDistancia(caso.distanciaCercanaM ?? null)}`;
   }
-  return { metros, tramo: tramoDeDistancia(metros, conGps), manzana, aviso };
+  return { metros, texto: textoDeDistanciaDelCaso(metros, conGps), tramo: tramoDeDistancia(metros, conGps), manzana, umpYManzana: rotuloDeUmpYManzana(formulario), aviso };
 }
 
 // ---------- Geometría en el mundo del lienzo (metros) ----------
@@ -305,12 +358,21 @@ export const ALTO_DE_LA_CAPSULA = 46;
 const MARGEN_DEL_MAPA = 10;
 
 /**
+ * Las franjas del mapa del caso en la Bandeja: abajo, la misma reserva que el lienzo grande (`RESERVA_DE_BORDES`: la
+ * escala y el zoom) más la fuente de las vías, que se escribe a 66 px del borde; arriba, el alto del rótulo de la
+ * manzana. El punto y la manzana se encuadran entre ellas: ni la cápsula de escala ni "Vías: INEI 2017" les caen
+ * encima.
+ */
+export const FRANJAS_DEL_CASO = { arriba: 28, abajo: RESERVA_DE_BORDES.abajo + 8 } as const;
+
+/**
  * Las franjas de arriba y abajo que el encuadre deja libres en el mapa de un punto lejano: arriba el plano (y la
  * cápsula si el punto queda al norte), abajo la escala y el zoom (y la cápsula si queda al sur). La manzana y su
  * rótulo se encuadran entre ellas, así que nunca quedan debajo de la cápsula ni del plano.
  */
 export function franjasDelMapaLejano(norte: boolean): { arriba: number; abajo: number } {
-  return { arriba: MARGEN_DEL_MAPA + PLANO_DE_UBICACION.h + 14, abajo: norte ? 52 : 52 + ALTO_DE_LA_CAPSULA + 12 };
+  const abajo = FRANJAS_DEL_CASO.abajo;
+  return { arriba: MARGEN_DEL_MAPA + PLANO_DE_UBICACION.h + 14, abajo: norte ? abajo : abajo + ALTO_DE_LA_CAPSULA + 12 };
 }
 
 /**

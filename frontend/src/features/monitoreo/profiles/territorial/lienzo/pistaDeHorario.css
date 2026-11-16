@@ -23,6 +23,14 @@
   white-space: nowrap;
 }
 
+.mon-pista-eje span.is-inicio {
+  transform: none;
+}
+
+.mon-pista-eje span.is-fin {
+  transform: translateX(-100%);
+}
+
 .mon-pista-carriles {
   position: relative;
   border-radius: 8px;

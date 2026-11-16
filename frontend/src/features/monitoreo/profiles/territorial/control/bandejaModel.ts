@@ -8,6 +8,7 @@ import {
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
 import { rotuloDeMotivo as rotuloDeMotivoDeObservacion } from "../avance/resumenModel";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
+import { metrosALaManzanaPropia } from "../../../../../api/monitoreoDistanciaPropia";
 import { envioEnLima } from "./horaDeEnvio";
 
 /**
@@ -70,6 +71,9 @@ export type CasoDeBandeja = {
   ump: string;
   manzana: string;
   aplicador: string;
+  /** El motivo no es "Sin GPS". */
+  conGps: boolean;
+  /** Metros a la manzana de su UMP; `null` sin GPS o si el corte no la trae (nunca la más cercana). */
   distanciaM: number | null;
   distancia: string;
   duracion: string;
@@ -104,7 +108,7 @@ export type ModeloBandeja = {
   anulaciones: AnulacionesDeBandeja;
   /** Los anulados uno a uno (compatibilidad con la lectura anterior). */
   anulados: AnuladoDeBandeja[];
-  /** La columna de distancia mide a la manzana de su UMP (el motor publica `own_block_distance_m`). */
+  /** El corte trae `own_block_distance_m` en los casos; sin ella la columna dice "Sin medir". */
   distanciaPropia: boolean;
   /** ADR 0149 §4: UMP con casos en la titular y en su reemplazo, a la espera de coordinación. */
   consultasDeManzana: Array<TerritorialConsultaDeManzanaEnBandeja & { distritoRotulo: string; umpRotulo: string }>;
@@ -197,16 +201,7 @@ export function minutosYSegundos(segundos: unknown): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-/** `own_block_distance_m` del caso si el motor la publica (lectura defensiva: auto_unbox, texto o vacío). */
-function distanciaPropiaDe(caso: object): number | null {
-  const crudo: unknown = (caso as Record<string, unknown>).own_block_distance_m;
-  const valor = Array.isArray(crudo) ? crudo[0] : crudo;
-  if (valor == null || valor === "" || typeof valor === "object") return null;
-  const n = Number(valor);
-  return Number.isFinite(n) ? n : null;
-}
-
-/** ¿El corte trae la distancia a la manzana de su UMP en los casos? Decide el rótulo de la columna. */
+/** ¿El corte trae la distancia a la manzana de su UMP en los casos? */
 export function traeDistanciaPropia(casos: readonly object[]): boolean {
   return casos.some((caso) => "own_block_distance_m" in caso);
 }
@@ -216,15 +211,28 @@ export function textoDeMetros(metros: number | null): string {
   return metros >= 1000 ? `${formatoDecimal(metros / 1000, 1)} km` : `${fmt(Math.round(metros))} m`;
 }
 
+/** Lo que dice la columna, y el inspector, cuando el caso tiene GPS pero el corte no trae su distancia propia. */
+export const SIN_MEDIR = "Sin medir";
+export const CAUSA_SIN_MEDIR = "El corte no trae la distancia a la manzana de su UMP";
+
+/**
+ * La distancia de un caso de la Bandeja, la misma en la lista, en el inspector y en su mapa: SOLO la distancia a la
+ * manzana de su UMP (`own_block_distance_m`). Los motivos de GPS se miden contra esa manzana, así que la cifra de la
+ * manzana más cercana de la muestra (`distance_m`, que puede ser de otra UMP) contradecía al motivo en la misma fila.
+ * Sin la propia, "Sin medir"; sin GPS, "Sin GPS".
+ */
+export function textoDeDistanciaDelCaso(metros: number | null, conGps: boolean): string {
+  if (!conGps) return "Sin GPS";
+  return metros == null ? SIN_MEDIR : textoDeMetros(metros);
+}
+
 export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null | undefined): ModeloBandeja {
   const crudos = consultas?.internal_queries?.review_cases;
   const casos: CasoDeBandeja[] = casosUnicos(crudos ?? []).flatMap((caso) => {
     const motivo = motivoDe(caso);
     if (!motivo) return [];
-    const cercana = caso.distance_m != null && Number.isFinite(Number(caso.distance_m)) ? Number(caso.distance_m) : null;
-    // D2: cuando el motor la publica, la distancia es la de la manzana de su UMP; si no, la de la más cercana.
-    const propia = distanciaPropiaDe(caso);
-    const distancia = propia ?? cercana;
+    const conGps = motivo !== "sin-gps" && caso.geo_estado !== "geo_sin_gps";
+    const propia = conGps ? metrosALaManzanaPropia(caso) : null;
     const envio = envioEnLima(caso);
     const responseId = String(caso.response_id ?? "");
     const ump = numeroDeUmp(caso.ump);
@@ -245,8 +253,9 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       ump,
       manzana: String(caso.manzana ?? ""),
       aplicador: rotuloDeAplicador(caso.responsible || caso.pulso_code),
-      distanciaM: motivo === "sin-gps" ? null : distancia,
-      distancia: motivo === "sin-gps" ? "Sin GPS" : textoDeMetros(distancia),
+      conGps,
+      distanciaM: propia,
+      distancia: textoDeDistanciaDelCaso(propia, conGps),
       duracion: minutosYSegundos(caso.duration_seconds),
     }];
   });

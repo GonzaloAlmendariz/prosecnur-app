@@ -62,6 +62,8 @@ export type DistritoDelCampo = {
   completas: number;
   subsanadas: number;
   pendientes: number;
+  /** UMP sin parte de ocurrencias (0 si el proyecto no lo declara). */
+  sinParte: number;
   total: number;
 };
 
@@ -76,10 +78,11 @@ export function distritosDelCampo(filas: readonly FilaDeUmpAvance[]): DistritoDe
   const porUbigeo = new Map<string, DistritoDelCampo>();
   for (const fila of filas) {
     const ubigeo = ubigeoDeFila(fila);
-    const actual = porUbigeo.get(ubigeo) ?? { ubigeo, nombre: nombreDeDistrito(fila.distrito), completas: 0, subsanadas: 0, pendientes: 0, total: 0 };
+    const actual = porUbigeo.get(ubigeo) ?? { ubigeo, nombre: nombreDeDistrito(fila.distrito), completas: 0, subsanadas: 0, pendientes: 0, sinParte: 0, total: 0 };
     if (fila.estado === "completa") actual.completas += 1;
     else if (fila.estado === "subsanada") actual.subsanadas += 1;
     else actual.pendientes += 1;
+    if (fila.sinParte) actual.sinParte += 1;
     actual.total += 1;
     porUbigeo.set(ubigeo, actual);
   }
@@ -215,4 +218,36 @@ export function fraseDeObservacion(motivos: readonly string[], rotuloComun: (cla
   if (!motivos.length) return "";
   const nombres = [...new Set(motivos.map((motivo) => MOTIVO_DEL_CASO[motivo] ?? rotuloComun(motivo)))];
   return `En observación: ${nombres.join(" y ")}`;
+}
+
+// ---------- Celdas pendientes de una UMP, en corto ----------
+
+type CeldaParaResumen = Pick<CeldaDeCuota, "clave" | "logrado" | "meta" | "falta"> & { rotulo?: string };
+
+/**
+ * Lo que falta en una UMP, como lo dice la maqueta: "Hombre 0 de 4, Mujer 1 de 4"
+ * (logrado de la meta de cada celda pendiente, por variable). `corto` va en la
+ * lista del distrito (dos líneas como máximo); `completo`, con el nombre de
+ * cada variable, en el `title`. Sin variables (cortes viejos) usa los
+ * faltantes del motor, con su falta.
+ */
+export function resumenDeCeldasPendientes(
+  variables: ReadonlyArray<{ nombre: string; celdas: readonly CeldaParaResumen[] }>,
+  faltantes: ReadonlyArray<{ texto: string; falta: number }> = [],
+): { corto: string; completo: string } {
+  const porVariable = variables.flatMap((variable) => {
+    const celdas = variable.celdas.filter((celda) => celda.falta > 0).map((celda) => {
+      const rotulo = rotuloDeCelda(celda.rotulo || celda.clave);
+      return `${/^\d/.test(rotulo) ? `${rotulo} años` : rotulo} ${fmt(celda.logrado)} de ${fmt(celda.meta)}`;
+    });
+    return celdas.length ? [{ nombre: variable.nombre, texto: celdas.join(", ") }] : [];
+  });
+  if (porVariable.length) {
+    return {
+      corto: porVariable.map((variable) => variable.texto).join(". "),
+      completo: `${porVariable.map((variable) => `${variable.nombre}: ${variable.texto}`).join(". ")}.`,
+    };
+  }
+  const texto = faltantes.map((item) => `${rotuloDeCelda(item.texto)}, falta ${fmt(item.falta)}`).join(". ");
+  return { corto: texto, completo: texto ? `${texto}.` : "" };
 }

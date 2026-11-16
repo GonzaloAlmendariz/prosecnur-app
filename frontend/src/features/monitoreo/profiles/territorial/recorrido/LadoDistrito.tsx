@@ -5,7 +5,7 @@ import { PulsoInput } from "../../../../../components/PulsoInput";
 import { fmt } from "../rotulos";
 import { filtrarUmps, type FilaDeUmpAvance, type FiltroDeUmps } from "../avance/umpsModel";
 import { ConteosDeUmp, FilaDeUmpEnLista } from "./LadoCampo";
-import type { DistritoDelCampo, FiltroDelDistrito } from "./modeloRecorrido";
+import { resumenDeCeldasPendientes, type DistritoDelCampo, type FiltroDelDistrito } from "./modeloRecorrido";
 import { useRecorrido } from "./store";
 
 const ROTULO_DE_FILTRO: Record<FiltroDelDistrito, string> = {
@@ -18,6 +18,12 @@ const ROTULO_DE_FILTRO: Record<FiltroDelDistrito, string> = {
 };
 
 const TONO = { pendiente: "warn", subsanada: "info", completa: "success" } as const;
+
+/** "Hombre 0 de 4, Mujer 1 de 4" en dos líneas como máximo; el detalle con cada variable, en el `title`. */
+function detalleDePendiente(fila: FilaDeUmpAvance): { detalle: string; titulo: string; compacto: true } {
+  const resumen = resumenDeCeldasPendientes(fila.base.variables ?? [], fila.base.faltantes ?? []);
+  return { detalle: resumen.corto || fila.distrito, titulo: resumen.completo || fila.distrito, compacto: true };
+}
 
 /**
  * Lateral de un distrito: sus conteos (el cambio de distrito está en la miga),
@@ -71,7 +77,7 @@ export function LadoDistrito({
                 key={fila.ump}
                 ump={fila.ump}
                 estado={fila.estado}
-                detalle={fila.base.faltantes.map((item) => `${item.texto}, falta ${fmt(item.falta)}`).join("; ") || fila.distrito}
+                {...detalleDePendiente(fila)}
                 chip={fila.cuota}
                 tono="warn"
                 onAbrir={() => onUmp(fila.ump)}

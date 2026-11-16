@@ -112,16 +112,16 @@ export function TablaDeUmp({
               <th scope="col">UMP</th>
               <th scope="col">Distrito</th>
               <th scope="col">Manzana</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Encuestador</th>
+              <th scope="col" className="is-tipo">Tipo</th>
+              <th scope="col" className="is-encuestador">Encuestador</th>
               {conPlanificado ? <th scope="col">Planificado</th> : null}
               {conDeclarado ? <th scope="col" title="Lo que declara campo en el Excel de asignación; no entra al avance">Declarado por campo</th> : null}
               <th scope="col">Cuentan</th>
               <th scope="col" className="is-num">En observación</th>
-              <th scope="col">Cuota</th>
+              <th scope="col" className="is-cuota">Cuota</th>
               {modelo.conOcurrencias ? <th scope="col" className="is-num">Efectivas / intentos</th> : null}
               {modelo.conOcurrencias ? <th scope="col" className="is-num">Tasa efectiva</th> : null}
-              {conCoordinacion ? <th scope="col">Coordinación</th> : null}
+              {conCoordinacion ? <th scope="col" className="is-coordinacion">Coordinación</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -147,7 +147,7 @@ export function TablaDeUmp({
                   </span>
                 </td>
                 <td className="is-num">{fmt(fila.observacion)}</td>
-                <td><EstadoChip label={fila.cuota} tone={fila.estado === "pendiente" ? "warn" : fila.estado === "subsanada" ? "info" : "success"} /></td>
+                <td className="is-cuota"><span className="mon-rgps-tabla-tope"><EstadoChip label={fila.cuota} tone={fila.estado === "pendiente" ? "warn" : fila.estado === "subsanada" ? "info" : "success"} /></span></td>
                 {modelo.conOcurrencias ? <td className="is-num">{fila.parte ? `${fmt(fila.parte.efectivas)} / ${fmt(fila.parte.intentos)}` : "Sin parte"}</td> : null}
                 {modelo.conOcurrencias ? <td className="is-num">{fila.parte?.tasa ?? "Sin parte"}</td> : null}
                 {conCoordinacion ? <CeldaDeCoordinacion fila={fila} onAccion={onAccion} /> : null}
@@ -167,9 +167,9 @@ export function TablaDeUmp({
 /** ADR 0149: titular o reemplazo, con el porqué cuando hubo sustitución que explicar. */
 function CeldaDeTipo({ fila }: { fila: FilaDeUmpAvance }) {
   const uso = fila.manzanaEnUso;
-  if (!uso || (!uso.origen && !uso.discrepancia)) return <td>{fila.tipo}</td>;
+  if (!uso || (!uso.origen && !uso.discrepancia)) return <td className="is-tipo">{fila.tipo}</td>;
   return (
-    <td>
+    <td className="is-tipo">
       <span className="mon-mzu-celda">
         <span>{fila.tipo}</span>
         {uso.origen ? <span className={`mon-mzu-detalle${uso.tonoDeOrigen === "warn" ? " is-alerta" : ""}`}>{uso.origen}</span> : null}
@@ -182,34 +182,55 @@ function CeldaDeTipo({ fila }: { fila: FilaDeUmpAvance }) {
 /** El encuestador asignado es el responsable; quienes llenaron casos van aparte. */
 function CeldaDeEncuestador({ fila }: { fila: FilaDeUmpAvance }) {
   const uso = fila.manzanaEnUso;
-  if (!uso || (!uso.llegaron && !uso.otroEncuestador)) return <td>{fila.aplicador}</td>;
+  if (!uso || (!uso.llegaron && !uso.otroEncuestador)) {
+    return <td className="is-encuestador"><span className="mon-rgps-tabla-tope is-una-linea" title={fila.aplicador}>{fila.aplicador}</span></td>;
+  }
   return (
-    <td>
-      <span className="mon-mzu-celda">
-        <span>{fila.aplicador}</span>
-        {uso.llegaron ? <span className="mon-mzu-detalle">{uso.llegaron}</span> : null}
-        {uso.otroEncuestador ? <span className="mon-mzu-detalle is-alerta">{uso.otroEncuestador}</span> : null}
+    <td className="is-encuestador">
+      <span className="mon-mzu-celda mon-rgps-tabla-tope">
+        <span className="is-una-linea" title={fila.aplicador}>{fila.aplicador}</span>
+        {uso.llegaron ? <span className="mon-mzu-detalle is-recortado" title={uso.llegaron}>{uso.llegaron}</span> : null}
+        {uso.otroEncuestador ? <span className="mon-mzu-detalle is-alerta is-recortado" title={uso.otroEncuestador}>{uso.otroEncuestador}</span> : null}
       </span>
     </td>
   );
 }
 
+/**
+ * La coordinación de la manzana en uso: la consulta o la decisión en dos
+ * líneas como máximo (el texto entero en el `title`), la acción principal
+ * como botón y las otras, más chicas, en la línea siguiente. Con todas como
+ * botones de una línea la columna medía 1,270 px y "Sustituir por el
+ * reemplazo" quedaba cortado.
+ */
 function CeldaDeCoordinacion({ fila, onAccion }: { fila: FilaDeUmpAvance; onAccion: (clave: ClaveDeAccion, umpId: string) => void }) {
   const uso: ManzanaEnUsoDeFila | null = fila.manzanaEnUso;
-  if (!uso) return <td />;
+  if (!uso) return <td className="is-coordinacion" />;
+  const acciones = uso.acciones ?? [];
+  const [principal, ...otras] = acciones;
+  const detalle = [uso.consulta, uso.decision, ...(uso.avisos ?? [])].filter(Boolean).join(" ");
   return (
-    <td title={uso.avisos.join(" ") || undefined}>
+    <td className="is-coordinacion">
       <span className="mon-mzu-celda">
-        {uso.consulta ? <span className="mon-mzu-detalle is-alerta">{uso.consulta}</span> : null}
-        {uso.decision ? <span className="mon-mzu-detalle">{uso.decision}</span> : null}
-        {uso.acciones.length ? (
+        {uso.consulta ? <span className="mon-mzu-detalle is-alerta is-recortado" title={detalle}>{uso.consulta}</span> : null}
+        {uso.decision ? <span className="mon-mzu-detalle is-recortado" title={detalle}>{uso.decision}</span> : null}
+        {principal ? (
           <span className="mon-mzu-acciones">
-            {uso.acciones.map((accion) => (
+            <button
+              type="button"
+              data-estilo-propio
+              className={`mon-mzu-accion${principal.clave === "decidir" ? " is-pendiente" : ""}`}
+              aria-label={`${principal.rotulo}, UMP ${fila.ump}`}
+              onClick={() => onAccion(principal.clave, uso.umpId)}
+            >
+              {principal.rotulo}
+            </button>
+            {otras.map((accion) => (
               <button
                 key={accion.clave}
                 type="button"
                 data-estilo-propio
-                className={`mon-mzu-accion${accion.clave === "decidir" ? " is-pendiente" : ""}`}
+                className="mon-rgps-enlace mon-rgps-tabla-enlace"
                 aria-label={`${accion.rotulo}, UMP ${fila.ump}`}
                 onClick={() => onAccion(accion.clave, uso.umpId)}
               >

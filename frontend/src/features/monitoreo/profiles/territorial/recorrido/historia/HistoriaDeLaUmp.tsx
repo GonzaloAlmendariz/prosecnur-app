@@ -9,13 +9,18 @@ import { ROTULO_DE_ESTADO_EN_CAPA, estadoEnCapa } from "../modeloRecorrido";
 import type { CapituloDelRecorrido, HistoriaDelRecorrido } from "./modeloHistoria";
 import "./historia.css";
 
-/** Color de cada jornada, en el orden en que aparecen. Sin ámbar: es el contorno de "en observación". */
+/**
+ * Color de cada jornada, en el orden en que aparecen: navy, pizarra, verde y,
+ * sólo en la cuarta, el granate del módulo. Sin ámbar (el contorno de "en
+ * observación") ni rojo (anulado); `--pulso-info-fg` tampoco, porque en
+ * Monitoreo resuelve al granate del módulo y lo repetía junto a la observación.
+ */
 const TONOS_DE_JORNADA = [
   "var(--pulso-brand-navy)",
-  "var(--pulso-module-monitoring)",
-  "var(--pulso-success-fg)",
-  "var(--pulso-info-fg)",
   "color-mix(in srgb, var(--pulso-brand-navy) 62%, var(--pulso-surface))",
+  "var(--pulso-success-fg)",
+  "var(--pulso-module-monitoring)",
+  "var(--pulso-accent-steel)",
 ];
 export const tonoDeJornada = (indice: number) => TONOS_DE_JORNADA[Math.max(0, indice) % TONOS_DE_JORNADA.length];
 

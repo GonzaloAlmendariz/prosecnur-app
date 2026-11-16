@@ -52,7 +52,7 @@ function EquipoTabImpl({
           <EstadoVacio
             tamano="normal"
             icono={<Users size={18} />}
-            titulo="Sin códigos de aplicador en el corte"
+            titulo="Sin códigos de encuestador en el corte"
             descripcion="Los códigos salen del padrón de Insumos y de las respuestas recibidas."
           />
         </div>

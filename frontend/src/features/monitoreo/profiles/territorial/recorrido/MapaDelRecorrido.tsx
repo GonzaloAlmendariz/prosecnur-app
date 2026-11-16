@@ -11,6 +11,7 @@ import { rotuloDeSexo } from "../avance/fichaUmpModel";
 import { LienzoMonitoreo, type PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, conMargen, proyectarPunto } from "../lienzo/geometria";
+import { limiteQueAbarca } from "../lienzo/camaraQueAcompana";
 import {
   dibujarFondoDelCampo,
   dibujarManzanasDeLaRuta,
@@ -102,6 +103,7 @@ export function MapaDelRecorrido({
   cartografia,
   ump,
   totalDeUmp,
+  conOcurrencias = false,
   onNivel,
   alPintar,
 }: {
@@ -113,10 +115,14 @@ export function MapaDelRecorrido({
   cartografia: CartografiaDelRecorrido;
   ump: UmpEnElMapa | null;
   totalDeUmp: number;
+  /** El proyecto declara el parte de ocurrencias: habilita la capa Ocurrencias en el campo y el distrito. */
+  conOcurrencias?: boolean;
   onNivel: (nivel: NivelDelRecorrido) => void;
   alPintar?: (util: UtilLienzo) => void;
 }) {
-  const capaDeZona = useRecorrido((estado) => estado.capaDeZona);
+  const capaElegida = useRecorrido((estado) => estado.capaDeZona);
+  // Sin parte de ocurrencias en el proyecto, la capa es siempre la de avance.
+  const capaDeZona = conOcurrencias ? capaElegida : "avance";
   const capaDeUmp = useRecorrido((estado) => estado.capaDeUmp);
   const ocultos = useRecorrido((estado) => estado.ocultos);
   const alternarOculto = useRecorrido((estado) => estado.alternarOculto);
@@ -157,8 +163,9 @@ export function MapaDelRecorrido({
     }
     if (!ump) return null;
     if (ump.irA) return { caja: ump.irA.caja, clave: ump.irA.clave, pad: 0.2, franjas };
+    // Encuadre cerrado: la manzana ocupa casi todo el alto; sólo entran los formularios pegados a ella.
     const cercanos = ump.deLaVista
-      .filter((caso) => (ump.distancias.get(caso.id) ?? Infinity) < 200)
+      .filter((caso) => (ump.distancias.get(caso.id) ?? Infinity) < 60)
       .map((caso) => proyectarPunto(caso.lon, caso.lat))
       .filter((punto): punto is [number, number] => punto != null);
     // Abre en la manzana en uso; la otra entra sólo con la vista que la muestra.
@@ -168,7 +175,7 @@ export function MapaDelRecorrido({
     return encuadreDelNivel({
       visita,
       caja: cajaQueAbarca(enVista.map((manzana) => manzana.caja), cercanos),
-      pad: 0.15,
+      pad: 0.08,
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
@@ -177,8 +184,15 @@ export function MapaDelRecorrido({
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
     if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;
     const caja = piezas?.caja ?? contornoActual?.caja ?? cajaQueAbarca(enUso.map((manzana) => manzana.caja));
-    return caja ? { caja: conMargen(caja, 400), pad: 0.05 } : null;
-  }, [cajaDelCampo, contornoActual, enUso, nivel.tipo, piezas]);
+    if (nivel.tipo === "distrito") return caja ? { caja: conMargen(caja, 400), pad: 0.05 } : null;
+    // En la UMP el límite abarca también sus formularios: el lejano (fuera del distrito) sigue al alcance de la cámara.
+    const puntos = (ump?.deLaVista ?? []).flatMap((caso) => {
+      const punto = proyectarPunto(caso.lon, caso.lat);
+      return punto ? [punto] : [];
+    });
+    const conPuntos = limiteQueAbarca(caja, puntos, 400);
+    return conPuntos ? { caja: conPuntos, pad: 0.05 } : null;
+  }, [cajaDelCampo, contornoActual, enUso, nivel.tipo, piezas, ump?.deLaVista]);
 
   // ---------- Dibujo ----------
   const fondo = useCallback((ctx: CanvasRenderingContext2D, util: UtilLienzo, colores: ColoresDelRecorrido) => {
@@ -203,17 +217,21 @@ export function MapaDelRecorrido({
     const contorno = contornosActivos.find((item) => normalizeRouteBlockCode(item.ubigeo) === normalizeRouteBlockCode(distrito.ubigeo));
     if (!contorno) return [];
     const cerradas = distrito.completas + distrito.subsanadas;
+    const conParte = distrito.total - distrito.sinParte;
+    const ocurrencias = capaDeZona === "ocurrencias";
     return [{
       ubigeo: distrito.ubigeo,
       nombre: distrito.nombre,
       x: contorno.rotulo[0],
       y: contorno.rotulo[1],
-      capsula: `${fmt(cerradas)} de ${fmt(distrito.total)} UMP`,
-      conPendientes: distrito.pendientes > 0,
-      detalle: `${distrito.nombre}: ${fmt(cerradas)} de ${fmt(distrito.total)} UMP completas o subsanadas`,
+      capsula: ocurrencias ? `${fmt(conParte)} de ${fmt(distrito.total)} con parte` : `${fmt(cerradas)} de ${fmt(distrito.total)} UMP`,
+      conPendientes: ocurrencias ? distrito.sinParte > 0 : distrito.pendientes > 0,
+      detalle: ocurrencias
+        ? `${distrito.nombre}: ${fmt(conParte)} de ${fmt(distrito.total)} UMP con parte de ocurrencias`
+        : `${distrito.nombre}: ${fmt(cerradas)} de ${fmt(distrito.total)} UMP completas o subsanadas`,
       entrar: () => onNivel({ tipo: "distrito", ubigeo: distrito.ubigeo }),
     }];
-  }), [contornosActivos, distritos, onNivel]);
+  }), [capaDeZona, contornosActivos, distritos, onNivel]);
 
   const encima = useCallback((ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo) => {
     const { colores } = pincel;
@@ -241,11 +259,6 @@ export function MapaDelRecorrido({
       return;
     }
     if (!ump) return;
-    dibujarRotulosDeManzana(ctx, pincel, deLaUmp.map((manzana) => ({
-      x: manzana.centro[0],
-      y: manzana.centro[1],
-      texto: manzana.enUso ? `${rotuloDeManzana(ump.ump, ump.enUsoReemplazo)}, manzana ${ump.manzana}` : rotuloDeManzana(ump.ump, manzana.reemplazo),
-    })));
     const conGps = ump.visibles.flatMap((caso) => {
       const punto = proyectarPunto(caso.lon, caso.lat);
       return punto ? [{ caso, punto }] : [];
@@ -269,7 +282,14 @@ export function MapaDelRecorrido({
       elegir: () => ump.onElegir(caso.id),
       ir: () => ump.onIr(caso),
     }));
-    dibujarMarcadoresDeCaso(ctx, pincel, marcadores, ump.elegido, ump.animacion);
+    const puestos = dibujarMarcadoresDeCaso(ctx, pincel, marcadores, ump.elegido, ump.animacion);
+    // Los rótulos de manzana van sobre los tramos y apartados de los marcadores; la tarjeta, encima de todo.
+    dibujarRotulosDeManzana(ctx, pincel, deLaUmp.map((manzana) => ({
+      x: manzana.centro[0],
+      y: manzana.centro[1],
+      texto: manzana.enUso ? `${rotuloDeManzana(ump.ump, ump.enUsoReemplazo)}, manzana ${ump.manzana}` : rotuloDeManzana(ump.ump, manzana.reemplazo),
+    })), puestos.ocupadas);
+    puestos.dibujarTarjeta();
   }, [capaDeUmp, capaDeZona, deLaUmp, enUso, filaPorUmp, nivel.tipo, ocultos, onNivel, rotulosDelCampo, ump]);
 
   // ---------- Miga y leyenda ----------
@@ -301,7 +321,12 @@ export function MapaDelRecorrido({
   );
 
   const leyenda: ReactNode = nivel.tipo === "campo" ? (
-    <>
+    capaDeZona === "ocurrencias" ? (
+      <>
+        <span><i className="mon-rgps-muestra is-completa" />Todas las UMP con parte</span>
+        <span><i className="mon-rgps-muestra is-pendiente" />Con UMP sin parte</span>
+      </>
+    ) : <>
       <span><i className="mon-rgps-muestra is-completa" />Todas las UMP completas o subsanadas</span>
       <span><i className="mon-rgps-muestra is-pendiente" />Con celdas pendientes</span>
     </>

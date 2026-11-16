@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { casosEnBandeja } from "../navegacion/barraTerritorial";
-import { casosEnObservacion, construirBandeja, filtrarBandeja, minutosYSegundos } from "./bandejaModel";
+import { casosEnObservacion, construirBandeja, filtrarBandeja, minutosYSegundos, textoDeDistanciaDelCaso } from "./bandejaModel";
 
 const caso = (extra: Record<string, unknown>) => ({
   id: "c", type: "gps", reason: "", district: "SAN MARTIN DE PORRES", ump: "UMP 145", manzana: "0200",
@@ -14,7 +14,7 @@ const CONSULTAS = {
   internal_queries: {
     review_cases: [
       caso({ id: "d1", type: "duration", geo_estado: "geo_ok", distance_m: 20, duration_seconds: 100, response_id: "r1" }),
-      caso({ id: "g1" }),
+      caso({ id: "g1", own_block_distance_m: 640 }),
       caso({ id: "g2", geo_estado: "geo_revision", distance_m: 220, district: "ATE", submission_date_iso: "2026-06-15", response_id: "r2" }),
       caso({ id: "s1", geo_estado: "geo_sin_gps", distance_m: null, response_id: "r3" }),
       caso({ id: "d2", type: "duration", duration_seconds: 250, response_id: "r4" }),
@@ -36,8 +36,30 @@ describe("Control › Bandeja", () => {
     expect(modelo.casos.map((item) => [item.id, item.motivo])).toEqual([
       ["g1", "gps-lejos"], ["g2", "gps-revision"], ["s1", "sin-gps"], ["d1", "muy-corta"], ["d2", "corta"],
     ]);
-    expect(modelo.casos[0]).toMatchObject({ dia: "16/06", hora: "11:30", distrito: "San Martín de Porres", ump: "145", distancia: "628 m", duracion: "14:55" });
+    expect(modelo.casos[0]).toMatchObject({ dia: "16/06", hora: "11:30", distrito: "San Martín de Porres", ump: "145", distancia: "640 m", distanciaM: 640, duracion: "14:55" });
     expect(modelo.casos[2]).toMatchObject({ distancia: "Sin GPS", distanciaM: null });
+  });
+
+  it("junto a un motivo de GPS la distancia es solo la de la manzana de su UMP: sin ella, Sin medir y nunca la más cercana", () => {
+    const sinPropia = construirBandeja({
+      internal_queries: { review_cases: [
+        caso({ id: "x1", motivo: "gps_lejos", distance_m: 1, response_id: "0303623c" }),
+        caso({ id: "x2", motivo: "gps_revision", geo_estado: "geo_revision", distance_m: 137, response_id: "6adca8f0" }),
+      ] },
+    } as unknown as MonitoreoTerritorialDashboard);
+    const [lejos, revision] = sinPropia.casos;
+    expect(lejos.rotuloDeMotivo).toBe("GPS a más de 300 m");
+    expect(lejos.distancia).not.toBe("1 m");
+    expect(lejos).toMatchObject({ distancia: "Sin medir", distanciaM: null, conGps: true });
+    expect(revision).toMatchObject({ distancia: "Sin medir", distanciaM: null });
+    expect(sinPropia.distanciaPropia).toBe(false);
+
+    const conPropia = construirBandeja({
+      internal_queries: { review_cases: [caso({ id: "x1", motivo: "gps_lejos", distance_m: 9000, own_block_distance_m: 11100, response_id: "55d44a44" })] },
+    } as unknown as MonitoreoTerritorialDashboard);
+    expect(conPropia.casos[0]).toMatchObject({ distancia: "11.1 km", distanciaM: 11100 });
+    expect(textoDeDistanciaDelCaso(conPropia.casos[0].distanciaM, true)).toBe(conPropia.casos[0].distancia);
+    expect(textoDeDistanciaDelCaso(null, false)).toBe("Sin GPS");
   });
 
   it("una UMP entera de un motor anterior va al grupo de UMP, con su UMP y nunca con la clave del motor", () => {

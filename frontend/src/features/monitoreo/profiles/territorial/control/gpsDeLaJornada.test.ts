@@ -44,9 +44,15 @@ import {
   disposicionLejana,
   flechaEnZonaLibre,
   franjasDelMapaLejano,
+  avisosDeUmpReportada,
+  focoDeJornada,
+  leerFocoDeJornada,
+  rotuloDeUmpYManzana,
+  FRANJAS_DEL_CASO,
   zonaLibre,
 } from "./gpsJornadaModel";
 import { envioEnLima } from "./horaDeEnvio";
+import { RESERVA_DE_BORDES } from "../lienzo/separar";
 import { construirBandeja } from "./bandejaModel";
 
 function filaD2(parcial: Partial<TerritorialResponseAuditRow> & Record<string, unknown>): TerritorialResponseAuditRow {
@@ -169,8 +175,11 @@ describe("geometría del mapa", () => {
     // Al norte en un mapa donde no caben los dos: se omite el plano.
     expect(disposicionLejana({ ancho: 280, alto: 260, anchoCapsula: 220, angulo: -Math.PI / 2 }).plano).toBeNull();
     // Las franjas del encuadre dejan la manzana fuera del plano y de la cápsula.
-    expect(franjasDelMapaLejano(true)).toEqual({ arriba: 96, abajo: 52 });
-    expect(franjasDelMapaLejano(false)).toEqual({ arriba: 96, abajo: 110 });
+    expect(franjasDelMapaLejano(true)).toEqual({ arriba: 96, abajo: 78 });
+    expect(franjasDelMapaLejano(false)).toEqual({ arriba: 96, abajo: 136 });
+    // La franja de abajo cubre la escala, el zoom y la fuente de las vías (escrita a 66 px del borde).
+    expect(FRANJAS_DEL_CASO.abajo).toBeGreaterThanOrEqual(RESERVA_DE_BORDES.abajo);
+    expect(FRANJAS_DEL_CASO.abajo).toBeGreaterThan(66 + 6);
   });
 
   it("un marcador bajo la leyenda se vuelve flecha en el borde de la zona libre", () => {
@@ -193,12 +202,21 @@ describe("mapa del caso en la Bandeja", () => {
 
   it("la cifra del texto y la de la cápsula son la misma: la distancia a su manzana", () => {
     const lectura = lecturaDelCaso(caso({}), "66");
-    expect([lectura.metros, lectura.tramo, lectura.manzana, textoDeDistancia(lectura.metros)]).toEqual([8130, "lejos", "R66.1", "8.1 km"]);
+    expect([lectura.metros, lectura.tramo, lectura.manzana, lectura.texto, lectura.umpYManzana]).toEqual([8130, "lejos", "R66.1", "8.1 km", "R66.1, manzana 021"]);
     expect(lectura.aviso).toBe("Manzana más cercana de la muestra: M68, a 20 m");
   });
 
-  it("sin la distancia propia lo dice; sin GPS no hay cifra", () => {
-    expect(lecturaDelCaso(caso({ distanciaPropiaM: null }), "66").aviso).toBe("La manzana de su UMP no se pudo medir: la distancia es a la manzana más cercana de la muestra.");
+  it("la cifra del inspector es la de la fila de la Bandeja cuando la trae", () => {
+    const fila = construirBandeja({ internal_queries: { review_cases: [{ id: "c1", type: "gps", motivo: "gps_lejos", response_id: "r1", ump: "66", distance_m: 9000, own_block_distance_m: 11100 }] } } as unknown as MonitoreoTerritorialDashboard).casos[0];
+    const lectura = lecturaDelCaso(caso({ distanciaPropiaM: 11100 }), "66", fila.distanciaM);
+    expect(lectura.texto).toBe(fila.distancia);
+    expect(lectura.texto).toBe("11.1 km");
+  });
+
+  it("sin la distancia propia dice Sin medir y nunca usa la más cercana; sin GPS no hay cifra", () => {
+    const sinMedir = lecturaDelCaso(caso({ distanciaPropiaM: null }), "66", null);
+    expect(sinMedir).toMatchObject({ metros: null, texto: "Sin medir", tramo: "sin-gps" });
+    expect(sinMedir.aviso).toBe("El corte no trae la distancia a la manzana de su UMP.");
     expect(lecturaDelCaso(caso({ lat: null, lon: null }), "66")).toMatchObject({ metros: null, tramo: "sin-gps", aviso: null });
   });
 });
@@ -221,14 +239,45 @@ describe("hora de envío en Lima", () => {
     expect(envioEnLima({ submission_time: "2026-06-24T02:30:00Z", submission_date_iso: "2026-06-24" })).toMatchObject({ fechaIso: "2026-06-23", hora: "21:30" });
   });
 
-  it("la Bandeja muestra la tarde y, si el motor la publica, la distancia a la manzana de su UMP", () => {
+  it("la Bandeja muestra la tarde y solo la distancia a la manzana de su UMP", () => {
     const caso = { id: "c1", type: "gps", reason: "", action: "map", district: "LOS OLIVOS", responsible: "P316", response_id: "55d44a44", ump: "12", motivo: "gps_lejos", submission_date_iso: "2026-06-15", submission_hour: "03:01pm", submission_datetime: "2026-06-15T20:01:00Z", distance_m: 20 };
     const sinPropia = construirBandeja({ internal_queries: { review_cases: [caso] } } as unknown as MonitoreoTerritorialDashboard);
     expect(sinPropia.distanciaPropia).toBe(false);
-    expect(sinPropia.casos.map((fila) => [fila.dia, fila.hora, fila.distanciaM])).toEqual([["15/06", "15:01", 20]]);
+    expect(sinPropia.casos.map((fila) => [fila.dia, fila.hora, fila.distanciaM, fila.distancia])).toEqual([["15/06", "15:01", null, "Sin medir"]]);
     const conPropia = construirBandeja({ internal_queries: { review_cases: [{ ...caso, own_block_distance_m: [8130] }] } } as unknown as MonitoreoTerritorialDashboard);
     expect(conPropia.distanciaPropia).toBe(true);
     expect(conPropia.casos.map((fila) => fila.distanciaM)).toEqual([8130]);
+  });
+});
+
+describe("encuestador y día en la dirección", () => {
+  it("foco=P316:2026-06-23 se escribe y se lee; otro foco no es una jornada", () => {
+    expect(focoDeJornada("P316", "2026-06-23")).toBe("P316:2026-06-23");
+    expect(leerFocoDeJornada("P316:2026-06-23")).toEqual({ aplicador: "P316", dia: "2026-06-23" });
+    expect(leerFocoDeJornada("gps-lejos")).toBeNull();
+    expect(leerFocoDeJornada("66:55d44a44")).toBeNull();
+    expect(leerFocoDeJornada(null)).toBeNull();
+  });
+});
+
+describe("UMP reportada y manzana", () => {
+  it("el pie nombra cada motivo con que el motor marca la UMP reportada", () => {
+    const marcas = new Map([
+      ["a", { grupo: "ump:1", noCalza: true, motivo: "El GPS cae en otra UMP" }],
+      ["b", { grupo: "ump:1", noCalza: true, motivo: "El GPS cae en otra UMP" }],
+      ["c", { grupo: "ump:9", noCalza: true, motivo: "La UMP reportada no está en la muestra" }],
+      ["d", { grupo: "ump:1", noCalza: false, motivo: "" }],
+    ]);
+    expect(avisosDeUmpReportada([{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }], marcas)).toEqual([
+      "2 formularios con GPS en otra UMP",
+      "1 formulario con la UMP reportada fuera de la muestra",
+    ]);
+  });
+
+  it("el campo UMP y manzana dice las dos", () => {
+    expect(rotuloDeUmpYManzana({ ump: "58", manzana: "0570", tipoManzana: "Titular" })).toBe("UMP 58, manzana 0570");
+    expect(rotuloDeUmpYManzana({ ump: "66", manzana: "0520", tipoManzana: "Reemplazo" })).toBe("R66.1, manzana 0520");
+    expect(rotuloDeUmpYManzana({ ump: "", manzana: "0520", tipoManzana: "" })).toBe("Manzana 0520");
   });
 });
 

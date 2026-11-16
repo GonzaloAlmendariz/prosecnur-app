@@ -9,7 +9,7 @@
 
 export type FormaDeMarcador = "circulo" | "cuadro";
 
-/** Radios del diseño, en píxeles de pantalla: 22 px de diámetro un formulario, 24 una UMP. */
+/** Radios del diseño, en píxeles de pantalla: 22 px de diámetro un formulario, 24 una UMP, borde incluido. */
 export const RADIO_DE_FORMULARIO = 11;
 export const RADIO_DE_UMP = 12;
 /** El número va en 11 px bold a cualquier tamaño de marcador. */
@@ -66,15 +66,16 @@ export function dibujarMarcador(
   ctx.fillStyle = tintas.sombra;
   ctx.fill();
   ctx.globalAlpha = tenue ? 0.35 : 1;
-  // El borde va por FUERA del relleno: el color ocupa el diámetro entero (22 px un formulario, 24 una UMP).
+  // El borde va por DENTRO del diámetro: con él, el marcador mide 22 px un formulario y 24 una UMP (la QA midió
+  // 23 px con el borde por fuera, contra 19 a 22 de la maqueta).
   const borde = sobre || activo ? 2.5 : 2;
-  trazarForma(ctx, x, y, radio + borde / 2, forma);
-  ctx.lineWidth = borde;
-  ctx.strokeStyle = tintas.tinta;
-  ctx.stroke();
   trazarForma(ctx, x, y, radio, forma);
   ctx.fillStyle = relleno;
   ctx.fill();
+  trazarForma(ctx, x, y, radio - borde / 2, forma);
+  ctx.lineWidth = borde;
+  ctx.strokeStyle = tintas.tinta;
+  ctx.stroke();
   if (sobre) {
     trazarForma(ctx, x, y, radio + 2, forma);
     ctx.lineWidth = 1.5;

@@ -64,11 +64,17 @@ export function FilaDeUmpEnLista({
   cifra,
   chip,
   tono,
+  titulo,
+  compacto = false,
   onAbrir,
 }: {
   ump: string;
   estado: "completa" | "subsanada" | "pendiente";
   detalle: string;
+  /** El detalle completo, cuando el que se ve va recortado. */
+  titulo?: string;
+  /** El detalle en dos líneas como máximo, con puntos suspensivos. */
+  compacto?: boolean;
   cifra?: string;
   chip: string;
   tono: "warn" | "info" | "success" | "neutral";
@@ -80,7 +86,7 @@ export function FilaDeUmpEnLista({
         <span className={`mon-rgps-num is-${estado}`} aria-hidden="true">{ump}</span>
         <span className="mon-rgps-fila-texto">
           <b>UMP {ump}</b>
-          {detalle ? <small>{detalle}</small> : null}
+          {detalle ? <small className={compacto ? "is-compacto" : undefined} title={titulo}>{detalle}</small> : null}
         </span>
         <span className="mon-rgps-fila-cuota">
           {cifra ? <span className="mon-rgps-cifra">{cifra}</span> : null}

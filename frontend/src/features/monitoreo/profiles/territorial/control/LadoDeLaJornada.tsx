@@ -4,7 +4,7 @@ import { textoDeMinutos } from "../lienzo/carrilesDeHorario";
 import {
   avisoDeDistancia,
   fraseDeLaJornada,
-  rotuloCortoDeManzana,
+  rotuloDeUmpYManzana,
   textoDeDistancia,
   type GrupoDeManzana,
   type ResumenDeLaJornada,
@@ -58,7 +58,7 @@ export function LadoDeLaJornada({
           <dl className="mon-rgps-datos">
             <div><dt>Hora de envío</dt><dd>{elegido.hora || "Sin hora"}</dd></div>
             <div><dt>Duración</dt><dd>{duracion(elegido.duracionSegundos)}</dd></div>
-            <div><dt>Manzana</dt><dd>{rotuloCortoDeManzana(elegido)}</dd></div>
+            <div><dt>UMP y manzana</dt><dd>{rotuloDeUmpYManzana(elegido)}</dd></div>
             <div><dt>Distancia a la manzana de su UMP</dt><dd>{elegido.lat == null ? "Sin GPS" : textoDeDistancia(elegido.distanciaM)}</dd></div>
             <div><dt>Resultado</dt><dd>{elegido.rotuloDeEstado}</dd></div>
           </dl>

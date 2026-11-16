@@ -46,7 +46,7 @@ function AnulacionesTabImpl({
             tamano="normal"
             icono={<ShieldCheck size={18} />}
             titulo="Ningún caso anulado en esta fase"
-            descripcion="Un caso o la producción de un aplicador se anulan desde Control › Bandeja o Control › Equipo."
+            descripcion="Un caso o la producción de un encuestador se anulan desde Control › Bandeja o Control › Equipo."
           />
           {modelo.revertidas ? <p className="mon-anu-revertidas">{fmt(modelo.revertidas)} anulaciones revertidas.</p> : null}
         </div>
