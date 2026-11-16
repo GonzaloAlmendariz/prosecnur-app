@@ -1,3 +1,7 @@
+import { MiniMapaZona } from "../manzanas/MiniMapaZona";
+import "../manzanas/fichaManzana.css";
+import type { PiezaManzana } from "../lienzo/piezas";
+import { rotuloManzana, rotuloZona } from "../territorio/resumenDistrito";
 import { ResumenSeleccion } from "./ResumenSeleccion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CabeceraCiudad, gruposPorCiudad } from "../territorio/gruposPorCiudad";
@@ -143,9 +147,11 @@ type InspectorProps = {
   nseDe?: LectorNse;
   /** Las rutas por distrito, para el resumen antes de campo. */
   grupos?: readonly GrupoRutas[];
+  /** Las manzanas del mapa de un distrito, para el mapa propio de la ficha de la ruta. */
+  manzanasDe?: (ubigeo: string) => readonly PiezaManzana[];
 };
 
-export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR, grupos = [] }: InspectorProps) {
+export function SeleccionInspector({ titular, estado, reemplazos, revision, totales, onVecina, salidas, cuotas = null, enviada = false, rutasPorRevisar, minimoMarco = null, nseDe = SIN_LECTOR, grupos = [], manzanasDe }: InspectorProps) {
   const { setUmpEnfocada, setCajon } = useSeleccionDireccion();
   if (titular) {
     const suyos = reemplazosDe(titular.id_manzana, reemplazos);
@@ -155,8 +161,8 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
         <InspectorCabecera
           marca={codigoDeUmp(titular).replace(/^UMP\s*/, "")}
           estado={estado === "error" ? "error" : estado === "aviso" ? "aviso" : "ok"}
-          sobre={`UMP titular, ${nombreDistrito(titular.distrito)}`}
-          titulo={`Zona ${titular.zona}, Manzana ${String(titular.id_manzana).slice(-4)}`}
+          sobre={`${nombreDistrito(titular.distrito)}, zona ${rotuloZona(String(titular.zona))}`}
+          titulo={`Manzana ${rotuloManzana(String(titular.id_manzana), String(titular.zona))}`}
           derecha={
             <>
               <span className="hr-ins-pasos">
@@ -176,9 +182,9 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
             <div><small>Salto</small><strong>{Number(titular.salto_operativo ?? titular.constante_salto ?? 0) > 1 ? `1 de ${titular.salto_operativo ?? titular.constante_salto}` : "Sin salto"}</strong></div>
           </div>
           <OcupacionRuta viviendas={titular.viviendas} visitas={titular.visitas_esperadas ?? titular.entrevistas} />
+          <MapaDeLaRuta titular={titular} suyos={suyos} manzanasDe={manzanasDe} />
           <dl className="hr-mapa-filas">
-            <div><dt>Manzana</dt><dd>{titular.id_manzana}</dd></div>
-            <div><dt>Zona</dt><dd>{titular.zona}</dd></div>
+            <div><dt>Código INEI</dt><dd>{titular.id_manzana}</dd></div>
             <div><dt>NSE</dt><dd>{nseDe(titular).texto}</dd></div>
             <div><dt>Encuestas</dt><dd>{rango(titular)}</dd></div>
             {titular.esquina_inicio ? <div><dt>Esquina inicial</dt><dd>{titular.esquina_inicio}</dd></div> : null}
@@ -215,8 +221,8 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
                 <ol className="hr-sel-reemplazos">
                   {suyos.map((r) => (
                     <li key={r.id_manzana}>
-                      <strong>{codigoDeUmp(r)}, Mz {String(r.id_manzana).slice(-4)}</strong>
-                      <span>Zona {r.zona}, {fmt(r.viviendas)} viviendas, NSE {nseDe(r).texto}</span>
+                      <strong>{codigoDeUmp(r)}, manzana {rotuloManzana(String(r.id_manzana), String(r.zona))}</strong>
+                      <span>Zona {rotuloZona(String(r.zona))}, {fmt(r.viviendas)} viviendas, NSE {nseDe(r).texto}</span>
                     </li>
                   ))}
                 </ol>
@@ -391,8 +397,30 @@ function OcupacionRuta({ viviendas, visitas }: { viviendas: number; visitas: num
     <div className="hr-ocupa">
       <div className="hr-ocupa-barra"><i data-tono={tono} style={{ width: `${Math.max(2, ocupa * 100)}%` }} /></div>
       <small data-tono={tono}>
-        {viviendas === 0 ? "Sin viviendas que visitar" : visitas >= viviendas ? `La ruta pide ${visitas} visitas y la manzana tiene ${viviendas} viviendas: se barre entera` : `La ruta visita ${Math.round(ocupa * 100)} % de las viviendas`}
+        {viviendas === 0 ? "Sin viviendas que visitar" : visitas >= viviendas ? `La ruta pide ${visitas} visitas y la manzana tiene ${viviendas} viviendas: se barre entera` : `La ruta visita ${ocupa > 0 && ocupa < 0.005 ? "menos de 1" : Math.round(ocupa * 100)} % de las viviendas`}
       </small>
     </div>
+  );
+}
+
+/**
+ * Mapa propio de la ruta (loop de pulido, L3): su zona censal con la titular en el color del módulo y sus reemplazos
+ * con borde punteado, para ver de un vistazo a dónde se pasa si la titular no completa. Sin manzanas del distrito no
+ * se dibuja nada.
+ */
+function MapaDeLaRuta({ titular, suyos, manzanasDe }: { titular: SelectedBlock; suyos: readonly SelectedBlock[]; manzanasDe?: (ubigeo: string) => readonly PiezaManzana[] }) {
+  const vecinas = manzanasDe?.(String(titular.ubigeo ?? "")) ?? [];
+  const pieza = vecinas.find((m) => m.id === String(titular.id_manzana));
+  if (!pieza) return null;
+  const zona = pieza.zona.trim();
+  const ids = new Set(suyos.map((r) => String(r.id_manzana)));
+  return (
+    <MiniMapaZona
+      manzana={pieza}
+      deLaZona={vecinas.filter((m) => m.zona.trim() === zona)}
+      vecinas={vecinas}
+      zona={zona}
+      reemplazos={vecinas.filter((m) => ids.has(m.id))}
+    />
   );
 }

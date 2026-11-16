@@ -1127,6 +1127,7 @@ export default function HojasRutaMapaPage() {
               minimoMarco={estado?.integrated_config.marco_elegible?.declarado ? estado.integrated_config.marco_elegible.minimo_viviendas ?? 0 : null}
               nseDe={nseDeBloque}
               grupos={grupos}
+              manzanasDe={(u) => distritos.find((d) => d.ubigeo === u)?.manzanas ?? []}
               titular={titularEnfocada}
               estado={titularEnfocada ? estados.get(titularEnfocada.id_manzana) ?? "ok" : "ok"}
               reemplazos={bloquesReemplazos}

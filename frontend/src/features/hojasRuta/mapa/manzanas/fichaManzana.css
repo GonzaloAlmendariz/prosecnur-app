@@ -7,6 +7,7 @@
 .hr-ficha-mapa path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .hr-ficha-mapa-otras { fill: var(--pulso-surface); stroke: var(--pulso-border); stroke-width: 0.6; }
 .hr-ficha-mapa-propias { fill: var(--pulso-mapa-viv-1); stroke: var(--pulso-surface); stroke-width: 0.6; }
+.hr-ficha-mapa-reemplazo { fill: var(--pulso-surface); stroke: var(--pulso-module-routes); stroke-width: 1.6; stroke-dasharray: 3 2; }
 .hr-ficha-mapa-esta { fill: var(--pulso-module-routes); stroke: var(--pulso-surface); stroke-width: 1.2; }
 
 /* Cifras en dos columnas: cada una con su comparación frente a la zona debajo. */

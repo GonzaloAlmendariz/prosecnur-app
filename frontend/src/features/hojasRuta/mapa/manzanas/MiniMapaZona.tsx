@@ -17,9 +17,16 @@ function trazo(anillos: readonly number[][]): string {
   return d;
 }
 
-export function MiniMapaZona({ manzana, deLaZona, vecinas, zona }: { manzana: PiezaManzana; deLaZona: readonly PiezaManzana[]; vecinas: readonly PiezaManzana[]; zona: string }) {
+export function MiniMapaZona({ manzana, deLaZona, vecinas, zona, reemplazos = [] }: {
+  manzana: PiezaManzana;
+  deLaZona: readonly PiezaManzana[];
+  vecinas: readonly PiezaManzana[];
+  zona: string;
+  /** En Selección: las manzanas de reemplazo de la ruta, que entran al encuadre y van marcadas aparte. */
+  reemplazos?: readonly PiezaManzana[];
+}) {
   const vista = useMemo(() => {
-    const base = deLaZona.length ? deLaZona : [manzana];
+    const base = [...(deLaZona.length ? deLaZona : [manzana]), ...reemplazos];
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const m of base) {
       x0 = Math.min(x0, m.caja[0]); y0 = Math.min(y0, m.caja[1]);
@@ -29,19 +36,22 @@ export function MiniMapaZona({ manzana, deLaZona, vecinas, zona }: { manzana: Pi
     const caja: [number, number, number, number] = [x0 - w * AIRE, y0 - h * AIRE, x1 + w * AIRE, y1 + h * AIRE];
     const dentro = (m: PiezaManzana) => m.caja[2] >= caja[0] && m.caja[0] <= caja[2] && m.caja[3] >= caja[1] && m.caja[1] <= caja[3];
     const zonaTrim = zona.trim();
+    const idsReemplazo = new Set(reemplazos.map((m) => m.id));
     return {
       caja,
-      otras: vecinas.filter((m) => m.zona.trim() !== zonaTrim && dentro(m)).map((m) => trazo(m.anillos)).join(""),
-      propias: base.filter((m) => m.id !== manzana.id).map((m) => trazo(m.anillos)).join(""),
+      otras: vecinas.filter((m) => m.zona.trim() !== zonaTrim && !idsReemplazo.has(m.id) && dentro(m)).map((m) => trazo(m.anillos)).join(""),
+      propias: deLaZona.filter((m) => m.id !== manzana.id && !idsReemplazo.has(m.id)).map((m) => trazo(m.anillos)).join(""),
+      reemplazos: reemplazos.map((m) => trazo(m.anillos)).join(""),
       esta: trazo(manzana.anillos),
     };
-  }, [manzana, deLaZona, vecinas, zona]);
+  }, [manzana, deLaZona, vecinas, zona, reemplazos]);
   const [x0, y0, x1, y1] = vista.caja;
   return (
     <figure className="hr-ficha-mapa" aria-label={`La manzana dentro de su zona censal, entre sus ${deLaZona.length} manzanas`}>
       <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} preserveAspectRatio="xMidYMid meet" role="presentation">
         <path className="hr-ficha-mapa-otras" d={vista.otras} />
         <path className="hr-ficha-mapa-propias" d={vista.propias} />
+        {vista.reemplazos ? <path className="hr-ficha-mapa-reemplazo" d={vista.reemplazos} /> : null}
         <path className="hr-ficha-mapa-esta" d={vista.esta} />
       </svg>
     </figure>
