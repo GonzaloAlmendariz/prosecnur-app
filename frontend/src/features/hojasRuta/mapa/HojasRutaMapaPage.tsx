@@ -1175,6 +1175,9 @@ export default function HojasRutaMapaPage() {
               enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))}
               elegidos={confirmados.filter((u) => ciudadDeUbigeo(u) === ciudadEnfocada).length}
               totalCiudades={atlas.length}
+              ciudades={atlas}
+              ciudadesEnEstudio={enEstudio}
+              onEnfocar={setCiudadEnfocada}
               bloqueado={bloqueado}
               guardando={guardando}
               onAgregar={(c) => void cambiarCiudades(c, true)}

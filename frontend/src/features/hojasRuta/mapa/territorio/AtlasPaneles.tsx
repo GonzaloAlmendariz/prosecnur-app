@@ -7,6 +7,7 @@ import type { CiudadAtlas } from "./ciudades";
 import { ciudadesDeDepartamento } from "./atlasFoco";
 import "./atlas.css";
 import { DistritoAtlasTarjeta, type DistritoAtlas } from "./DistritoAtlasTarjeta";
+import { AtlasResumen } from "./AtlasResumen";
 
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -117,6 +118,11 @@ type InspectorProps = {
   onAgregar: (codigo: string) => void;
   onAbrir: (codigo: string) => void;
   onQuitar: (codigo: string) => void;
+  /** Todas las ciudades del atlas y las del estudio, para el resumen sin ciudad elegida. */
+  ciudades?: readonly CiudadAtlas[];
+  ciudadesEnEstudio?: readonly string[];
+  /** Enfoca una ciudad en el atlas (lo mismo que su fila en la lista). */
+  onEnfocar?: (codigo: string) => void;
 };
 
 /** El distrito abierto (`distrito=`): su tarjeta reemplaza a la de la ciudad (H21). */
@@ -136,19 +142,20 @@ export function AtlasInspector(props: InspectorProps & DistritoProps) {
   return <AtlasInspectorCiudad key={ciudad.ciudad?.codigo ?? ""} {...ciudad} />;
 }
 
-function AtlasInspectorCiudad({ ciudad, enEstudio, elegidos, totalCiudades, bloqueado, guardando, onAgregar, onAbrir, onQuitar }: InspectorProps) {
+function AtlasInspectorCiudad({ ciudad, enEstudio, elegidos, totalCiudades, bloqueado, guardando, onAgregar, onAbrir, onQuitar, ciudades = [], ciudadesEnEstudio = [], onEnfocar }: InspectorProps) {
   const [confirmando, setConfirmando] = useState(false);
   if (!ciudad) {
+    // Loop de pulido L5: sin ciudad, el panel resume las ciudades y su captación (antes, una pregunta y tres pasos).
+    if (ciudades.length && onEnfocar) return <AtlasResumen ciudades={ciudades} enEstudio={ciudadesEnEstudio} onEnfocar={onEnfocar} />;
     return (
       <>
-        <InspectorCabecera icono={MapPinned} sobre="Territorio" titulo="¿Dónde se hace el estudio?" />
+        <InspectorCabecera icono={MapPinned} sobre="Territorio" titulo="Ciudades con cartografía" />
         <div className="hr-mapa-ins-cuerpo">
           <ol className="hr-atlas-pasos" aria-label="Cómo se elige el territorio">
             <li>Abre una de las {totalCiudades} ciudades</li>
             <li>Agrégala al estudio</li>
             <li>Elige sus distritos</li>
           </ol>
-          <p className="hr-atlas-guia">El círculo crece con la población.</p>
         </div>
       </>
     );

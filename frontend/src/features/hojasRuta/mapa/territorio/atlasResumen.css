@@ -1,0 +1,16 @@
+/* Panel del atlas sin ciudad elegida (AtlasResumen.tsx): captación del marco por ciudad. */
+.hr-atlas-capt-fila { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; align-items: center; gap: 10px; min-height: 26px; padding: 3px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.hr-atlas-capt-fila:hover { background: var(--pulso-surface-2); }
+.hr-atlas-capt-fila:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
+.hr-atlas-capt-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-atlas-capt-fila[data-estudio] .hr-atlas-capt-nombre { font-weight: 700; color: var(--pulso-module-routes); }
+.hr-atlas-capt-pista { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-atlas-capt-pista > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--pulso-mapa-viv-3); }
+.hr-atlas-capt-fila[data-estudio] .hr-atlas-capt-pista > i { background: var(--pulso-module-routes); }
+.hr-atlas-capt-fila[data-baja] .hr-atlas-capt-pista > i { background: var(--pulso-warn-fg); }
+.hr-atlas-capt-fila[data-baja] .hr-pcapa-num b { color: var(--pulso-warn-fg); }
+.hr-atlas-capt-pista > em { position: absolute; top: -3px; bottom: -3px; width: 1px; border-left: 1px dashed var(--pulso-text-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .hr-atlas-capt-fila { transition: background-color 120ms ease; }
+  .hr-atlas-capt-pista > i { transform-origin: left center; animation: hr-crece-x 520ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 60ms; }
+}
