@@ -4,6 +4,7 @@
 // desde el panel de al lado.
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import "./maquetaFicha.css";
 import "./maquetaDeHoja.css";
 
@@ -15,7 +16,7 @@ function Cabecera({ unidad, titulo }: { unidad: UnidadTerritorial; titulo: strin
     <header className="rec-maqueta-cab">
       <span>
         <strong>{titulo}</strong>
-        <small>{unidad.distrito}, zona {unidad.zona || "—"}, manzana {unidad.manzana || "—"}</small>
+        <small>{nombreDistrito(unidad.distrito)}, zona {unidad.zona || "—"}, manzana {unidad.manzana || "—"}</small>
       </span>
       <span className="rec-maqueta-codigo">
         <b>{unidad.label}</b>
@@ -100,7 +101,7 @@ export function MaquetaDeZona({ unidades, zona }: { unidades: readonly UnidadTer
         <header className="rec-maqueta-cab">
           <span>
             <strong>Hoja de zona</strong>
-            <small>{primera?.distrito ?? "—"}, zona {zona || "—"}</small>
+            <small>{primera ? nombreDistrito(primera.distrito) : "—"}, zona {zona || "—"}</small>
           </span>
           <span className="rec-maqueta-codigo">
             <b>{titulares.length} {titulares.length === 1 ? "ruta" : "rutas"}</b>

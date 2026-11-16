@@ -19,7 +19,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { conNivel } from "../../../lib/navegacion/direccion";
-import { FileText, MapPinned } from "../../../vendor/lucide-react";
+import { ChevronLeft, ChevronRight, FileText, MapPinned } from "../../../vendor/lucide-react";
 import { FichaPorUmp } from "./FichaPorUmp";
 import { MaquetaDeZona } from "./MaquetaDeHoja";
 import "./ficha.css";
@@ -60,12 +60,26 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
   }, [unidades]);
   const [elegida, setElegida] = useState(zonas[0]?.clave ?? "");
   const zona = zonas.find((z) => z.clave === elegida) ?? zonas[0] ?? null;
+  const indice = zona ? zonas.indexOf(zona) : -1;
+  const ir = (paso: number) => { const destino = zonas[indice + paso]; if (destino) setElegida(destino.clave); };
+  // Cuántas hojas traen 1, 2 o más rutas titulares: lo que cambia el armado del paquete.
+  const reparto = useMemo(() => {
+    const cuenta = new Map<number, number>();
+    for (const z of zonas) {
+      const rutas = z.units.filter((u) => u.role === "titular").length;
+      cuenta.set(rutas, (cuenta.get(rutas) ?? 0) + 1);
+    }
+    return [...cuenta.entries()].sort((a, b) => a[0] - b[0]);
+  }, [zonas]);
+  const mayorReparto = Math.max(1, ...reparto.map(([, n]) => n));
   const aPaquetes = `${location.pathname}${conNivel(conNivel(location.search, "seccion", "paquetes"), "pestana", "armado")}`;
   // Pasada de diseño (2 nov 2026): el esquema de Fichas, con la hoja de la zona elegida en maqueta.
   return (
     <div className="rec-terr-ficha" data-qa-geometry-member>
       <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
-        {zona ? <MaquetaDeZona unidades={zona.units} zona={zona.zona} /> : null}
+        <div key={zona?.clave ?? "vacia"} className="rec-terr-ficha-lamina">
+          {zona ? <MaquetaDeZona unidades={zona.units} zona={zona.zona} /> : null}
+        </div>
         <figcaption>{zona ? `${nombreDistrito(zona.distrito)}, zona ${zona.zona || "sin código"}, estructura de la hoja` : ""}</figcaption>
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-hoja-zona">
@@ -89,7 +103,26 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             onValueChange={setElegida}
             options={zonas.map((z) => ({ value: z.clave, label: `${nombreDistrito(z.distrito)}, zona ${z.zona || "sin código"}` }))}
           />
+          <span className="rec-terr-ficha-paso" role="group" aria-label="Pasar de zona">
+            <button type="button" onClick={() => ir(-1)} disabled={indice <= 0} aria-label="Zona anterior"><ChevronLeft size={15} aria-hidden /></button>
+            <span>{indice >= 0 ? `${formatoConteo(indice + 1)} de ${formatoConteo(zonas.length)}` : ""}</span>
+            <button type="button" onClick={() => ir(1)} disabled={indice < 0 || indice >= zonas.length - 1} aria-label="Zona siguiente"><ChevronRight size={15} aria-hidden /></button>
+          </span>
         </div>
+        {reparto.length ? (
+          <section className="rec-terr-hojas-reparto" aria-label="Hojas por número de rutas titulares">
+            <h3>Rutas titulares por hoja</h3>
+            <ul>
+              {reparto.map(([rutas, hojasN]) => (
+                <li key={rutas}>
+                  <span>{rutas === 0 ? "Sólo reemplazos" : `${formatoConteo(rutas)} ${rutas === 1 ? "ruta" : "rutas"}`}</span>
+                  <i aria-hidden><i style={{ transform: `scaleX(${hojasN / mayorReparto})` }} /></i>
+                  <b>{formatoConteo(hojasN)} {hojasN === 1 ? "hoja" : "hojas"}</b>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <p className="rec-terr-nota">No tiene vista previa suelta: sale dentro del ZIP del paquete.</p>
         <div className="rec-terr-ficha-acciones">
           <PulsoButton variant="secondary" onClick={() => navigate(aPaquetes)}>Ir a Paquetes</PulsoButton>
