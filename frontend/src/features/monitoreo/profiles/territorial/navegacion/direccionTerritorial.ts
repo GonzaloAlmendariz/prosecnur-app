@@ -274,7 +274,11 @@ export function esPestanaPropia(direccion: DireccionTerritorial): boolean {
  * qué cortes pide la pestaña, y Salidas no pide ninguno extra.
  */
 export function llevaRotuloEnLaPestana(direccion: DireccionTerritorial): boolean {
-  return esPestanaPropia(direccion) || (direccion.seccion === "avance" && direccion.pestana === "salidas");
+  // Distritos y Ritmo diario de Avance › Resumen pintan su rótulo con el selector en su primera tarjeta, como
+  // Resumen: si la página también lo pinta, el selector de subvistas sale dos veces.
+  const subvistaDeResumen = direccion.seccion === "avance" && direccion.pestana === "resumen"
+    && (direccion.panel === "distritos" || direccion.panel === "ritmo");
+  return esPestanaPropia(direccion) || subvistaDeResumen || (direccion.seccion === "avance" && direccion.pestana === "salidas");
 }
 
 /**

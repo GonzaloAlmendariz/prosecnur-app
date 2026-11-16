@@ -162,4 +162,11 @@ describe("rótulo dentro de la pestaña", () => {
     expect(esPestanaPropia(salidas)).toBe(false);
     expect(llevaRotuloEnLaPestana(ATERRIZAJE_TERRITORIAL)).toBe(true);
   });
+
+  it("Distritos y Ritmo diario pintan su selector en la tarjeta: la página no lo repite", () => {
+    for (const panel of ["distritos", "ritmo"] as const) {
+      expect(llevaRotuloEnLaPestana({ seccion: "avance", pestana: "resumen", panel })).toBe(true);
+    }
+    expect(llevaRotuloEnLaPestana({ seccion: "modelo", pestana: "metas", panel: "manzanas" })).toBe(false);
+  });
 });
