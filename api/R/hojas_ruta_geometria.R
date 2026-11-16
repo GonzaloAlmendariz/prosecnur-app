@@ -254,7 +254,7 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
   zonas_src <- tryCatch(hojas_ruta_zone_map_preview(ubigeo), error = function(e) list(geojson = list(features = list())))
   zonas <- lapply(zonas_src$geojson$features %||% list(), function(f) {
     p <- f$properties %||% list()
-    list(as.character(p$CODZONA %||% p$codzona %||% ""), .hojas_ruta_geometria_anillos(f$geometry %||% list(), tol = 3))
+    list(as.character(p$CODZONA %||% p$codzona %||% p$zona %||% ""), .hojas_ruta_geometria_anillos(f$geometry %||% list(), tol = 3))
   })
   zonas <- Filter(function(z) length(z[[2]]) > 0L, zonas)
 
@@ -286,7 +286,8 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
     .hojas_ruta_street_map_packaged_file(ubigeo, source = "osm")
   )
   info <- file.info(entradas[file.exists(entradas)])
-  sprintf("%s_%d", ubigeo, as.integer(sum(as.numeric(info$mtime), info$size) %% 1e9))
+  # "z3": zonas derivadas con cierre y código desde `zona`; invalida lo cacheado antes.
+  sprintf("%s_%d_z3", ubigeo, as.integer(sum(as.numeric(info$mtime), info$size) %% 1e9))
 }
 
 .hojas_ruta_geometria_archivo <- function(ubigeo) {

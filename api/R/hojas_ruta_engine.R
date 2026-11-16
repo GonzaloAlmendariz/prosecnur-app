@@ -560,12 +560,12 @@ hojas_ruta_audit_frame_summary_path <- function() {
   .hojas_ruta_inst_path("hojas_ruta", "auditoria_frame_inei2017_lima_callao.json")
 }
 
-hojas_ruta_cartografia_calles_manifest_path <- function(source = "osm") {
+hojas_ruta_cartografia_calles_manifest_path <- function(source = "osm", ubigeo = NULL) {
   source <- match.arg(as.character(source %||% "osm"), c("inei", "osm"))
   if (identical(source, "inei")) {
     return(.hojas_ruta_inst_path("hojas_ruta", "cartografia_calles_inei2017_lima_callao.json"))
   }
-  .hojas_ruta_inst_path("hojas_ruta", "cartografia_calles_osm_lima_callao.json")
+  .hojas_ruta_calles_osm_manifest(ubigeo) # Lima y Callao o ciudades (hojas_ruta_calles_ciudades.R)
 }
 
 hojas_ruta_cartografia_contexto_manifest_path <- function() {
@@ -1339,12 +1339,12 @@ hojas_ruta_frame_audit_meta <- function() {
   )
 }
 
-.hojas_ruta_street_cartography_dir <- function(source = "osm") {
+.hojas_ruta_street_cartography_dir <- function(source = "osm", ubigeo = NULL) {
   source <- match.arg(as.character(source %||% "osm"), c("inei", "osm"))
   if (identical(source, "inei")) {
     return(.hojas_ruta_inst_path("hojas_ruta", "cartografia", "calles_inei2017_lima_callao"))
   }
-  .hojas_ruta_inst_path("hojas_ruta", "cartografia", "calles_osm_lima_callao")
+  .hojas_ruta_calles_osm_dir(ubigeo) # Lima y Callao primero; si falta el distrito, ciudades
 }
 
 .hojas_ruta_context_cartography_dir <- function() {
@@ -1353,7 +1353,7 @@ hojas_ruta_frame_audit_meta <- function() {
 
 .hojas_ruta_street_map_packaged_file <- function(ubigeo, source = "osm") {
   ubigeo <- .pulso_ceros_izq(6L, as.character(ubigeo %||% ""))
-  base <- file.path(.hojas_ruta_street_cartography_dir(source), sprintf("%s.geojson", ubigeo))
+  base <- file.path(.hojas_ruta_street_cartography_dir(source, ubigeo), sprintf("%s.geojson", ubigeo))
   if (file.exists(base)) return(base)
   gz <- paste0(base, ".gz")
   if (file.exists(gz)) return(gz)
@@ -1421,8 +1421,8 @@ hojas_ruta_frame_audit_meta <- function() {
 
 .hojas_ruta_cartografia_calles_meta_source <- function(source = "osm", ubigeo = NULL) {
   source <- match.arg(as.character(source %||% "osm"), c("inei", "osm"))
-  manifest_path <- hojas_ruta_cartografia_calles_manifest_path(source)
-  packaged_dir <- .hojas_ruta_street_cartography_dir(source)
+  manifest_path <- hojas_ruta_cartografia_calles_manifest_path(source, ubigeo)
+  packaged_dir <- .hojas_ruta_street_cartography_dir(source, ubigeo)
   manifest <- if (file.exists(manifest_path)) {
     tryCatch(jsonlite::read_json(manifest_path, simplifyVector = FALSE), error = function(e) NULL)
   } else NULL
@@ -2229,12 +2229,10 @@ hojas_ruta_block_map_preview_json <- function(ubigeo, limit = 1200L, refresh = F
   sf_obj$zona <- .hojas_ruta_zone_code_from_id(sf_obj$cartografia_id)
   sf_obj <- sf_obj[!is.na(sf_obj$zona) & nzchar(sf_obj$zona), , drop = FALSE]
   if (!nrow(sf_obj)) return(NULL)
-  zones_sf <- tryCatch(
-    stats::aggregate(sf_obj["cartografia_id"], by = list(zona = sf_obj$zona), FUN = length, do_union = TRUE),
-    error = function(e) NULL
-  )
+  # Cierre morfológico de las manzanas de cada zona (hojas_ruta_zonas_cierre.R); si falla, el
+  # llamador cae al multipolígono agrupado y lo avisa con I_ZONE_MAP_GROUPED_MULTIPOLYGON.
+  zones_sf <- tryCatch(.hojas_ruta_zonas_por_cierre(sf_obj), error = function(e) NULL)
   if (is.null(zones_sf) || !nrow(zones_sf)) return(NULL)
-  names(zones_sf)[names(zones_sf) == "cartografia_id"] <- "n_geom_manzanas"
   zones_sf <- merge(zones_sf, zone_stats, by = "zona", all.x = TRUE, sort = FALSE)
   zones_sf$id <- paste(zones_sf$ubigeo, zones_sf$zona, sep = "-")
   zones_sf$zona_label <- paste("Zona", zones_sf$zona)
@@ -2261,7 +2259,7 @@ hojas_ruta_block_map_preview_json <- function(ubigeo, limit = 1200L, refresh = F
   packaged_file <- .hojas_ruta_zones_packaged_file(ubigeo)
   if (!file.exists(packaged_file)) {
     profile <- .hojas_ruta_cartografia_profile_for_ubigeo(ubigeo)
-    if (is.null(profile)) return(paste(ubigeo, "unsupported", "zone-json-v2", sep = "|"))
+    if (is.null(profile)) return(paste(ubigeo, "unsupported", "zone-json-v3-cierre", sep = "|"))
     packaged_file <- .hojas_ruta_block_map_packaged_file(profile, ubigeo)
   }
   info <- if (file.exists(packaged_file)) file.info(packaged_file) else NULL
@@ -2270,7 +2268,7 @@ hojas_ruta_block_map_preview_json <- function(ubigeo, limit = 1200L, refresh = F
     normalizePath(packaged_file, mustWork = FALSE),
     if (!is.null(info)) info$size %||% 0 else 0,
     if (!is.null(info)) as.numeric(info$mtime %||% 0) else 0,
-    "zone-json-v2",
+    "zone-json-v3-cierre",
     sep = "|"
   )
 }
@@ -2528,8 +2526,7 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
 .hojas_ruta_street_neighbor_features <- function(ubigeo, bbox, source = "osm") {
   source <- match.arg(as.character(source %||% "osm"), c("inei", "osm"))
   if (is.null(bbox)) return(list(features = list(), ubigeos = character(0)))
-  dir <- .hojas_ruta_street_cartography_dir(source)
-  files <- list.files(dir, pattern = "[.]geojson([.]gz)?$", full.names = TRUE)
+  files <- .hojas_ruta_calles_archivos_contexto(source, ubigeo) # en ciudades, solo la misma ciudad
   if (!length(files)) return(list(features = list(), ubigeos = character(0)))
   active_name <- sprintf("%s.geojson", ubigeo)
   files <- files[!basename(files) %in% c(active_name, paste0(active_name, ".gz"))]
@@ -2572,7 +2569,7 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_STREET_MAP_NOT_PACKAGED_LOCAL",
-      message = sprintf("La capa local de calles %s esta empaquetada para Lima Metropolitana y Callao, pero falta este distrito.", toupper(source))
+      message = sprintf("La capa local de calles %s no incluye este distrito: cubre Lima Metropolitana, Callao y los distritos de las ciudades del registro territorial.", toupper(source))
     )
     return(list(
       ok = FALSE,
