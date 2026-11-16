@@ -45,7 +45,9 @@ export const VOCABULARIO_FICHAS: VocabularioDelTablero = {
 };
 
 function Distrito({ d, elegido, hrefDeUmp, voc }: { d: DistritoDelTablero; elegido: string | null; hrefDeUmp?: (id: string) => string; voc: VocabularioDelTablero }) {
-  const nombre = nombreDistrito(d.distrito);
+  // Los distritos del motor llegan en mayúsculas ("SAN JUAN DE LURIGANCHO"); un nombre ya escrito (una sede, "Sin sede
+  // o zona declarada") se respeta tal cual.
+  const nombre = d.distrito === d.distrito.toLocaleUpperCase("es-PE") ? nombreDistrito(d.distrito) : d.distrito;
   const deElegido = elegido ? d.umps.filter((u) => u.codigo === elegido).length : 0;
   return (
     <article className="rec-tab-distrito" data-atenuado={elegido && !deElegido ? "" : undefined}>
