@@ -194,6 +194,19 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
     </section>
   ) : null;
 
+  // Deshacer y confirmar van al pie en las dos vistas: con el distrito abierto, "Agregar al estudio" dejaba cambios
+  // sin confirmar y el botón para confirmarlos sólo aparecía al cerrar el distrito (verificador del loop, C4).
+  const pie = (
+    <footer className="hr-mapa-pie">
+      <PulsoButton variant="secondary" disabled={!pendiente || guardando} onClick={() => setBorrador(null)}>
+        Deshacer
+      </PulsoButton>
+      <PulsoButton variant="primary" disabled={!pendiente || !borrador.length || bloqueado || guardando} onClick={() => onConfirmar(borrador)}>
+        {guardando ? "Confirmando…" : !pendiente && borrador.length ? "Territorio confirmado" : "Confirmar selección"}
+      </PulsoButton>
+    </footer>
+  );
+
   // Loop de pulido L6: con un distrito abierto en la ciudad, el distrito ocupa el inspector entero (como en el atlas) y
   // su panel por capa usa todo el alto; "Lo elegido" y el marco vuelven al cerrarlo.
   if (enfocado && vias) {
@@ -216,9 +229,11 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
               <div><dt>Manzanas</dt><dd>{fmt(enfocado.manzanas)}</dd></div>
             </dl>
             <p className="hr-atlas-nota">
-              {marcoEnfocado ? `${formatoDecimal((enfocado.poblacion / marcoEnfocado) * 100, 1)} % del marco ${nombreDelMarco([enfocado])}` : null}
-              {captacion ? `${marcoEnfocado ? ". " : ""}El marco 2017 ${captacion.texto} de la población censada en 2025` : null}
-              {dentro ? ". En el estudio." : "."}
+              {[
+                marcoEnfocado ? `${formatoDecimal((enfocado.poblacion / marcoEnfocado) * 100, 1)} % del marco ${nombreDelMarco([enfocado])}` : null,
+                captacion ? `El marco 2017 ${captacion.texto} de la población censada en 2025` : null,
+                dentro ? "En el estudio" : null,
+              ].filter(Boolean).map((t) => `${t}.`).join(" ")}
             </p>
             <PulsoButton variant={dentro ? "secondary" : "primary"} size="sm" disabled={bloqueado} onClick={() => setBorrador(alternar(borrador, enfocado.ubigeo))}>
               {dentro ? "Quitar del estudio" : "Agregar al estudio"}
@@ -227,6 +242,7 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
           {cambiosPendientes}
           {vias}
         </div>
+        {pie}
       </>
     );
   }
@@ -295,27 +311,11 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
         ) : null}
         {/* El distrito bajo el cursor ya no entra aquí: va junto al cursor, sobre el mapa (rotuloCursor). */}
         <MarcoTerritorial meta={marcoMeta} territorios={territorios} ciudad={ciudad} />
-        {pendiente ? (
-          <section className="hr-mapa-cambios" aria-label="Cambios sin confirmar">
-            <h3>Cambios sin confirmar</h3>
-            <div className="hr-mapa-chips">
-              {agrega.map((u) => <span key={u} className="hr-mapa-chip" data-tipo="agrega">+ {nombre(u)}</span>)}
-              {quita.map((u) => <span key={u} className="hr-mapa-chip" data-tipo="quita">− {nombre(u)}</span>)}
-            </div>
-            {confirmados.length ? <p className="hr-mapa-aviso">Al confirmar se recalculan la población, la muestra y las cuotas, y se descarta la selección actual.</p> : null}
-          </section>
-        ) : null}
+        {cambiosPendientes}
         <TerritorioGraficos elegidos={elegidos} confirmados={confirmados} viviendasPorNse={viviendasPorNse} />
         {bloqueado ? <p className="hr-mapa-aviso">El piloto es histórico: su territorio no se cambia.</p> : null}
       </div>
-      <footer className="hr-mapa-pie">
-        <PulsoButton variant="secondary" disabled={!pendiente || guardando} onClick={() => setBorrador(null)}>
-          Deshacer
-        </PulsoButton>
-        <PulsoButton variant="primary" disabled={!pendiente || !borrador.length || bloqueado || guardando} onClick={() => onConfirmar(borrador)}>
-          {guardando ? "Confirmando…" : !pendiente && borrador.length ? "Territorio confirmado" : "Confirmar selección"}
-        </PulsoButton>
-      </footer>
+      {pie}
     </>
   );
 }
