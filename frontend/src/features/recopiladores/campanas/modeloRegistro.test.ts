@@ -101,6 +101,17 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     ]);
   });
 
+  it("territorial: con la asignación leída, avance de titulares con encuestador; sin ella, sin barra", () => {
+    const base = { ...REGISTRO.campaigns[0], id: "territorial.principal", tipo: "territorial" as const };
+    const estado = { tipo: "territorial" as const, titulares: 150, reemplazos: 150, stale: false, enviado_at: "2026-11-16T18:10:55Z", fase: "field" as const };
+    expect(resumenDeTarjeta({ ...base, estado }).avance).toBeNull();
+    expect(resumenDeTarjeta({ ...base, estado }, 130).avance).toEqual({ actual: 130, total: 150, rotulo: "titulares con encuestador" });
+    // Una asignación con más filas que titulares no pasa del total.
+    expect(resumenDeTarjeta({ ...base, estado }, 170).avance?.actual).toBe(150);
+    // Sin titulares en la foto no hay denominador: sin barra.
+    expect(resumenDeTarjeta({ ...base, estado: { ...estado, titulares: 0 } }, 3).avance).toBeNull();
+  });
+
   it("aulas sin titulares en el plan: el estado y las unidades, sin barra sobre un denominador falso", () => {
     const base = REGISTRO.campaigns[0];
     const r = resumenDeTarjeta({ ...base, estado: { tipo: "aulas", unidades: 2373, titulares: 0, con_enlace: 0, deployment_status: "prepared", plan_desfasado: false } });

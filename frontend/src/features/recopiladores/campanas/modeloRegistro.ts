@@ -301,7 +301,11 @@ export function lineaDeEnvios(estado: Pick<EstadoCampanaCorreo, "envios_detalle"
   }));
 }
 
-export function resumenDeTarjeta(campana: CampanaMaterial): ResumenDeTarjeta {
+/**
+ * `asignadasTerritorial`: titulares con encuestador en la asignación guardada (Entrega), cuando la lista la leyó;
+ * sin ella la tarjeta territorial no pinta avance (no se inventa un cero).
+ */
+export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial: number | null = null): ResumenDeTarjeta {
   const estado = campana.estado;
   if (campana.tipo === "aulas") {
     if (!estado || estado.tipo !== "aulas" || estado.unidades === 0) {
@@ -365,7 +369,9 @@ export function resumenDeTarjeta(campana: CampanaMaterial): ResumenDeTarjeta {
     return {
       estado: estado.stale ? "Desactualizada" : "Muestra recibida",
       tono: estado.stale ? "aviso" : "activo",
-      avance: null,
+      avance: asignadasTerritorial !== null && estado.titulares > 0
+        ? { actual: Math.min(asignadasTerritorial, estado.titulares), total: estado.titulares, rotulo: "titulares con encuestador" }
+        : null,
       cifras: [
         { valor: estado.titulares, rotulo: "titulares" },
         { valor: estado.reemplazos, rotulo: "reemplazos" },

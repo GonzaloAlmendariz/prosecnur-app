@@ -40,10 +40,12 @@ type Props = {
   asunto?: string | null;
   /** Ronda y de qué campaña viene (acreditación, supervisión), ya redactado. */
   procedencia?: string | null;
+  /** Sólo territorial: titulares con encuestador en la asignación guardada. */
+  asignadas?: number | null;
 };
 
-export function TarjetaDeCampana({ campana, href, acciones, onAccion, miniatura = null, asunto = null, procedencia = null }: Props) {
-  const resumen = resumenDeTarjeta(campana);
+export function TarjetaDeCampana({ campana, href, acciones, onAccion, miniatura = null, asunto = null, procedencia = null, asignadas = null }: Props) {
+  const resumen = resumenDeTarjeta(campana, campana.tipo === "territorial" ? asignadas : null);
   const subtitulo = subtituloDeCampana(campana, asunto);
   const Icono = ICONO_DEL_TIPO[campana.tipo];
   return (

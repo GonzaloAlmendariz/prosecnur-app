@@ -36,6 +36,7 @@ import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { accionesDeCampana, type IdDeAccion } from "./accionesDeCampana";
 import { CabeceraDeCampana } from "./CabeceraDeCampana";
+import { useAsignadasTerritorial } from "./useAsignadasTerritorial";
 import { CampanaCorreoShell } from "./CampanaCorreoShell";
 import { DialogoNuevaCampana, type Resultado } from "./DialogoNuevaCampana";
 import { DialogoRenombrarCampana } from "./DialogoRenombrarCampana";
@@ -139,6 +140,7 @@ export function MaterialCampoShell() {
 
   const vista = resolucion && !resolucion.reescribir ? resolucion.vista : null;
   const abierta = vista?.vista === "campana" ? vista.campana : null;
+  const asignadasTerritorial = useAsignadasTerritorial((registro?.campaigns ?? []).some((c) => c.tipo === "territorial" && !c.archived), Boolean(vista) && !abierta);
 
   // Volver a la lista relee el registro: lo que se hizo dentro de la campaña
   // (sembrar, preparar accesos, entregar) cambia su tarjeta.
@@ -407,6 +409,7 @@ export function MaterialCampoShell() {
         onReintentar={() => { void recargar(false); }}
         miniaturas={miniaturasDeCorreo}
         asuntos={asuntos}
+        asignadasTerritorial={asignadasTerritorial}
         hrefSeguimiento={(registro?.campaigns ?? []).some((c) => c.tipo === "correo" && !c.archived)
           ? `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", seccion: SECCION_SEGUIMIENTO })}`
           : null}

@@ -52,6 +52,8 @@ type Props = {
   asuntos?: Record<string, string>;
   /** Correo > Seguimiento (todas las campañas de Mailchimp); `null` sin campañas de correo. */
   hrefSeguimiento?: string | null;
+  /** Titulares con encuestador de la campaña territorial (asignación de Entrega); `null` si no se leyó. */
+  asignadasTerritorial?: number | null;
 };
 
 /** La readiness de la lista: falsa mientras lee; el vacío se publica como tal. */
@@ -83,14 +85,14 @@ function TarjetaNueva({ onNueva }: { onNueva: () => void }) {
 
 export function ListaDeCampanas({
   registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onReintentar, miniaturas = {}, asuntos = {},
-  hrefSeguimiento = null,
+  hrefSeguimiento = null, asignadasTerritorial = null,
 }: Props) {
   const navegar = useNavigate();
   const visibles = registro ? campanasVisibles(registro) : [];
   const archivadas = registro ? campanasArchivadas(registro) : [];
   const nombreDe = (id: string) => (registro ? campanaPorId(registro, id)?.name ?? null : null);
   const tarjeta = (c: CampanaMaterial) => (
-    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} miniatura={miniaturas[c.id] ?? null} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} />
+    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} miniatura={miniaturas[c.id] ?? null} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} asignadas={asignadasTerritorial} />
   );
   // Revamp v5 (ADR 0125 §5): en acreditación, un bloque por público con sus rondas en orden.
   const porPublico = agruparPorPublico(visibles);
