@@ -171,7 +171,13 @@
   .mon-gpsj .mon-rgps-principal .mon-rgps-marco {
     flex: 1 1 0;
     height: auto;
-    min-height: 420px;
+    /* El panel tiene un alto fijado por la columna y recorta lo que sobra: con un mínimo de 420 px la barra de
+     * reproducción quedaba fuera (a 1395 × 922: panel de 509, barras de 121 y 49). El mapa cede lo que haga falta. */
+    min-height: 240px;
+  }
+
+  .mon-gpsj .mon-rgps-principal > .mon-rgps-mapa-panel > .mon-rgps-repro {
+    flex: none;
   }
 }
 
