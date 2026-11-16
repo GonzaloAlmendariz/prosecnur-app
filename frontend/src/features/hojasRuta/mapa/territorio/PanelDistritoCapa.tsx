@@ -148,7 +148,7 @@ function PanelManzanas({ manzanas }: { manzanas: readonly PiezaManzana[] }) {
   const tramos = tramosTamano(manzanas);
   const max = Math.max(0, ...tramos.map((t) => t.manzanas));
   const grandes = [...manzanas].map((m) => ({ m, area: areaM2(m.anillos) })).sort((a, b) => b.area - a.area || a.m.id.localeCompare(b.m.id)).slice(0, MANZANAS_TOP);
-  const colTramo = "minmax(0, 1fr) 72px 40px 52px";
+  const colTramo = "minmax(0, 1.3fr) minmax(0, 1fr) 40px 52px";
   return (
     <div className="hr-pcapa">
       <TituloCapa titulo="Manzanas del mapa" base="cartografía INEI 2017" />
@@ -161,7 +161,7 @@ function PanelManzanas({ manzanas }: { manzanas: readonly PiezaManzana[] }) {
         <ul className="hr-pcapa-filas" data-qa-geometry-group="hojas-ruta/tamano-manzanas" data-qa-geometry-contract="equal">
           {tramos.map((t) => (
             <FilaFoco key={t.tramo} foco={{ tipo: "tamano", tramo: t.tramo }} titulo={`${t.rotulo}: resaltar sus manzanas`} columnas={colTramo}>
-              <span>{t.rotulo}</span>
+              <span className="hr-pcapa-rotulo">{t.rotulo}</span>
               <Pista valor={t.manzanas} maximo={max} color="var(--pulso-module-routes)" />
               <span className="hr-pcapa-num"><b>{formatoConteo(t.manzanas)}</b></span>
               <span className="hr-pcapa-num">{formatoConteo(t.viviendas)}</span>

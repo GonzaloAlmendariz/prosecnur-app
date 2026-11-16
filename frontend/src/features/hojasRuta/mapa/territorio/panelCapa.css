@@ -32,6 +32,8 @@
 .hr-pcapa-fila:hover, .hr-pcapa-fila[data-resaltada] { background: var(--pulso-surface-2); }
 .hr-pcapa-fila[aria-pressed="true"] { background: var(--pulso-module-routes-soft); }
 .hr-pcapa-fila:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
+/* Rótulos que pueden pasar a dos líneas en un inspector angosto en vez de cortarse ("Menos de 1,000 m²" a 1024 px). */
+.hr-pcapa-fila > .hr-pcapa-rotulo { white-space: normal; line-height: 1.25; }
 .hr-pcapa-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); }
 .hr-pcapa-num b { color: var(--pulso-text); }
 .hr-pcapa-con-pista { display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: center; gap: 8px; }

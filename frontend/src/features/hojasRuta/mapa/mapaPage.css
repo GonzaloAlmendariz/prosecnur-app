@@ -346,9 +346,10 @@
 .hr-sel-rutas button:hover { background: var(--pulso-surface-2); }
 .hr-sel-rutas button[aria-pressed="true"] { background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1.5px var(--pulso-module-routes); }
 .hr-sel-reemplazos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; counter-reset: r; }
-.hr-sel-reemplazos li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; border: 1px dashed var(--pulso-border); }
+/* Loop de pulido L8: el detalle del reemplazo va debajo de su nombre; en una fila, a 1024 px se cortaba a la mitad. */
+.hr-sel-reemplazos li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-items: baseline; padding: 6px 8px; border-radius: 8px; border: 1px dashed var(--pulso-border); }
 .hr-sel-reemplazos strong { font-size: var(--pulso-type-body-size); white-space: nowrap; }
-.hr-sel-reemplazos span { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-sel-reemplazos span { font-size: var(--pulso-type-caption-size); line-height: 1.35; color: var(--pulso-text-soft); }
 .hr-sel-grupo { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; border: 1px solid var(--pulso-border); }
 .hr-sel-grupo strong { font-size: var(--pulso-type-body-size); }
 .hr-sel-grupo small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
