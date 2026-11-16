@@ -49,7 +49,7 @@ export function dibujarZonasDistrito(
     const zona = f.tipo === "zona" ? o.zonas.find((z) => z.codigo.trim() === f.codigo) : null;
     if (zona) {
       const t = u.trazo(zona);
-      ctx.globalAlpha = 0.12;
+      ctx.globalAlpha = 0.24;
       ctx.fillStyle = u.colores.acento;
       ctx.fill(t, "evenodd");
       ctx.globalAlpha = 1;
@@ -58,9 +58,16 @@ export function dibujarZonasDistrito(
       ctx.stroke(t);
       continue;
     }
+    // Relleno y borde (Gonzalo, 2026-11-16: "en vez de colorear el borde, colorear también el relleno"): con sólo el
+    // contorno, un tramo de cientos de manzanas se perdía entre las demás.
+    const senaladas = manzanasDelFoco(f, o.manzanas);
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = u.colores.acento;
+    for (const m of senaladas) ctx.fill(u.trazo(m), "evenodd");
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = u.colores.acento;
-    ctx.lineWidth = 2 * u.px;
-    for (const m of manzanasDelFoco(f, o.manzanas)) ctx.stroke(u.trazo(m));
+    ctx.lineWidth = 1.6 * u.px;
+    for (const m of senaladas) ctx.stroke(u.trazo(m));
   }
   ctx.restore();
 }
