@@ -1,0 +1,35 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+
+import { normalizarUnidadesTerritoriales } from "../../../api/materialTerritorial";
+import { PaquetesDeCuotas } from "./PaquetesDeCuotas";
+import { UNIDADES_DECLARADAS } from "./unidadesDeclaradas.fixture";
+
+const unidades = normalizarUnidadesTerritoriales(UNIDADES_DECLARADAS);
+const render = (u = unidades) => renderToStaticMarkup(
+  <MemoryRouter><PaquetesDeCuotas campaignId="territorial.principal" unidades={u} hrefZonas="/material-campo?seccion=unidades" /></MemoryRouter>,
+);
+
+describe("PaquetesDeCuotas", () => {
+  it("cuenta unidades, fichas y entrevistas del envío por cuotas, no titulares de UMP", () => {
+    const html = render();
+    for (const t of ["Zonas", "una hoja de conteo cada una", "Fichas", "de 8 encuestas cada una", "Entrevistas", "16", "Hojas de conteo", "Comas", "2 fichas"]) {
+      expect(html).toContain(t);
+    }
+    expect(html).not.toContain("Titulares");
+    expect(html).not.toContain("Falta en Hojas de ruta");
+  });
+
+  it("dice que las piezas por UMP no aplican y lleva a Zonas para una sola hoja", () => {
+    const html = render();
+    expect(html).toContain("en una muestra por cuotas no aplican");
+    expect(html).toContain('href="/material-campo?seccion=unidades"');
+  });
+
+  it("con el envío desactualizado no genera", () => {
+    const html = render({ ...unidades, stale: true });
+    expect(html).toContain("La muestra cambió en Hojas de ruta");
+    expect(html).toMatch(/disabled=""[^>]*>Generar todas/);
+  });
+});

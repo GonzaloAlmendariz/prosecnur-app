@@ -30,6 +30,7 @@ import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, resolverSeccionTerrito
 import { fechaDelEnvio } from "./modeloUnidades";
 import { resumenDelEnvio } from "./modeloCuotas";
 import { PaquetesTerritoriales } from "./PaquetesTerritoriales";
+import { PaquetesDeCuotas } from "./PaquetesDeCuotas";
 import { recorridoTerritorial } from "./recorridoTerritorial";
 import { revisarUnidades } from "./revisionUnidades";
 import { UnidadesTerritoriales } from "./UnidadesTerritoriales";
@@ -137,7 +138,10 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       {!cargando && seccion === "catalogo" ? (
         <CatalogoTerritorial pestana={esPestanaDeCatalogo(pestana) ? pestana : "fichas"} campaignId={campana.id} unidades={unidades} hojas={hojas} />
       ) : null}
-      {!cargando && seccion === "paquetes" ? (
+      {!cargando && seccion === "paquetes" && unidades?.kind === "cuotas" ? (
+        <PaquetesDeCuotas campaignId={campana.id} unidades={unidades} hrefZonas={hrefDe("unidades", "lista")} />
+      ) : null}
+      {!cargando && seccion === "paquetes" && unidades?.kind !== "cuotas" ? (
         <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
       ) : null}
       {!cargando && seccion === "entrega" ? (

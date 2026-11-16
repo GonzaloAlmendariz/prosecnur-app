@@ -1,0 +1,120 @@
+// Territorial › Paquetes en una muestra por cuotas (ADR 0125 §2, ADR 0147). El paquete por distrito, el Excel
+// operativo y los reemplazos puntuales se arman con UMP sorteadas: un envío por cuotas no las trae, así que
+// aquí no se pintan apagados ni se pide a Hojas de ruta "cuotas, manzanas" que no aplican. Lo que campo lleva en
+// cuotas es la hoja de conteo de cada sede o zona (el mismo endpoint que Zonas) y sus fichas.
+//
+// Contrato de Superficie:
+// - C1: `material-campo/territorial/paquetes-cuotas`, cifras del envío y una tarjeta con la pieza.
+// - C3: un envío sin unidades de cuota tiene su línea propia.
+// - C5: cada cifra declara su base (unidades del envío, fichas de 8 encuestas, entrevistas del estudio).
+
+import { Link } from "react-router-dom";
+
+import { apiMaterialTerritorialPapel, type UnidadesTerritoriales } from "../../../api/materialTerritorial";
+import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
+import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
+import { useGeneracion } from "../../../components/entregables/useGeneracion";
+import { Panel } from "../../../components/Panel";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { formatoConteo } from "../../../lib/formatoNumero";
+import { Archive, Printer } from "../../../vendor/lucide-react";
+import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { fichasDeUnidad } from "./modeloMatrizDeCuota";
+import { nombreDeUnidad } from "./modeloCuotas";
+import { AvisoDesactualizada } from "./UnidadesTerritoriales";
+import "./paquetes.css";
+import "./cuotasDeclaradas.css";
+
+const plural = (n: number, uno: string, varios: string) => `${formatoConteo(n)} ${n === 1 ? uno : varios}`;
+
+type Props = {
+  campaignId: string;
+  unidades: UnidadesTerritoriales;
+  /** Zonas de la campaña, donde cada unidad tiene su hoja de conteo. */
+  hrefZonas: string;
+};
+
+export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas }: Props) {
+  const conteo = useGeneracion({ titulo: "Hojas de conteo de todas las unidades", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
+  const generando = conteo.estado.fase === "en_curso";
+  const filas = unidades.unidades_cuota;
+  const sedes = filas.filter((u) => u.tipo_unidad === "sede").length;
+  const zonas = filas.length - sedes;
+  const fichas = unidades.fichas;
+  const tamano = fichas.length && fichas.every((f) => f.n === fichas[0].n) ? fichas[0].n : null;
+  const porUnidad = new Map(filas.map((u) => [`${u.tipo_unidad}-${u.id_zona}`, fichasDeUnidad(u, fichas).length]));
+  const mayor = Math.max(1, ...porUnidad.values());
+  const unidadRotulo = sedes && zonas ? "Sedes y zonas" : sedes ? "Sedes" : "Zonas";
+  return (
+    <div className="rec-terr-seccion">
+      {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
+      <CifrasEnTarjeta
+        cifras={[
+          {
+            id: "unidades",
+            rotulo: unidadRotulo,
+            valor: formatoConteo(filas.length),
+            nota: sedes && zonas ? `${plural(sedes, "sede", "sedes")} y ${plural(zonas, "zona", "zonas")}, una hoja de conteo cada una` : "una hoja de conteo cada una",
+          },
+          ...(fichas.length ? [{
+            id: "fichas",
+            rotulo: "Fichas",
+            valor: formatoConteo(fichas.length),
+            nota: tamano ? `de ${plural(tamano, "encuesta", "encuestas")} cada una` : "con su rango de encuestas",
+          }] : []),
+          { id: "entrevistas", rotulo: "Entrevistas", valor: formatoConteo(unidades.n_entrevistas), nota: "del estudio, por cuota" },
+        ]}
+      />
+      <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/territorial/paquetes-cuotas" data-qa-geometry-contract="intrinsic">
+        <Panel
+          data-qa-geometry-member
+          title={<><Archive size={16} aria-hidden /> Para campo</>}
+          hint="El paquete por distrito, el Excel operativo y los reemplazos puntuales se arman con UMP sorteadas: en una muestra por cuotas no aplican."
+        >
+          <ul className="rec-terr-piezas-lista">
+            <li className="rec-terr-pieza">
+              <span className="rec-terr-pieza-icono" aria-hidden><Printer size={16} /></span>
+              <span className="rec-terr-pieza-texto">
+                <strong>Hojas de conteo</strong>
+                <small>
+                  {filas.length
+                    ? `Una por ${sedes && zonas ? "sede o zona" : sedes ? "sede" : "zona"}, con su cuota por celda: ${filas.map(nombreDeUnidad).join(", ")}`
+                    : "El envío no trae unidades de cuota."}
+                </small>
+              </span>
+              <span className="rec-terr-pieza-formato">PDF</span>
+              <PulsoButton
+                variant="primary"
+                size="sm"
+                disabled={!filas.length || generando || unidades.stale}
+                onClick={() => { void conteo.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "conteo", { alcance: "todas" })); }}
+              >
+                Generar todas
+              </PulsoButton>
+              <div className="rec-terr-pieza-extra">
+                <ContenedorEntregable estado={conteo.estado} forma="bloque" onCerrar={conteo.cerrar} />
+              </div>
+            </li>
+          </ul>
+          {fichas.length ? (
+            <ul className="rec-terr-cuota-reparto" aria-label="Fichas por unidad">
+              {filas.map((u) => {
+                const n = porUnidad.get(`${u.tipo_unidad}-${u.id_zona}`) ?? 0;
+                return (
+                  <li key={`${u.tipo_unidad}-${u.id_zona}`}>
+                    <span>{nombreDeUnidad(u)}</span>
+                    <b>{plural(n, "ficha", "fichas")}</b>
+                    <i aria-hidden><i style={{ transform: `scaleX(${n / mayor})` }} /></i>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          <p className="rec-terr-nota">
+            La hoja de una sola unidad, con su cuota y sus fichas, sale en <Link to={hrefZonas}>Zonas</Link>.
+          </p>
+        </Panel>
+      </div>
+    </div>
+  );
+}
