@@ -59,3 +59,15 @@ test_that("una auditoría anterior a D2 sigue armando la bandeja sin las columna
   expect_identical(casos[[1]]$own_block_distance_source, "")
   expect_identical(casos[[1]]$nearest_block_id, "150117028000440")
 })
+
+test_that("cada caso de la bandeja trae la UMP de su manzana de hoja de ruta", {
+  audit <- .mtbd_audit()
+  audit$advance_block_ump <- c("66", "")
+  audit$declared_ump_raw <- c("R66", "R66")
+  casos <- .monitoreo_territorial_internal_review_cases(audit, list(), phase = "field")
+  por_id <- stats::setNames(casos, vapply(casos, `[[`, character(1), "response_id"))
+  # La escrita sigue en `ump`; la de la manzana (en un reemplazo, la titular) viaja aparte.
+  expect_identical(por_id[["caso-08"]]$ump, "R66")
+  expect_identical(por_id[["caso-08"]]$advance_block_ump, "66")
+  expect_identical(por_id[["sin-propia"]]$advance_block_ump, "")
+})

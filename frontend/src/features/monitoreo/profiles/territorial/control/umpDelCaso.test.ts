@@ -40,6 +40,8 @@ describe("la UMP con que la ficha pide los casos (N1)", () => {
     expect(umpsDelCaso({ ump: "R66", idManzana: "999999999999999" }, indice)).toEqual({ umps: ["66", "R66"], manzanaEnLaMuestra: false });
     expect(umpsDelCaso({ ump: "R66.1", idManzana: "" }, indice).umps).toEqual(["66", "R66.1"]);
     expect(umpsDelCaso({ ump: "P66", idManzana: "999999999999999" }, indice).umps).toEqual(["P66"]);
+    // Con la UMP que publica el motor (`advance_block_ump`) manda esa, aunque la manzana no esté en el avance.
+    expect(umpsDelCaso({ ump: "R42", idManzana: "999999999999999", umpDeLaManzana: "UMP 42" }, indice)).toEqual({ umps: ["42", "R42"], manzanaEnLaMuestra: true });
     expect(umpsDelCaso({ ump: "", idManzana: "" }, indice).umps).toEqual([]);
   });
 });

@@ -3763,6 +3763,8 @@ export type TerritorialInternalReviewCase = {
   ump?: string;
   block_id?: string;
   block_type?: string;
+  /** UMP de la manzana de la hoja de ruta; en un reemplazo, la de su titular ("66" para R66.1). Vacía sin cruce. */
+  advance_block_ump?: string;
   zona?: string;
   manzana?: string;
   responsible: string;

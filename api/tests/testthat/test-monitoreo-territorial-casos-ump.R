@@ -135,3 +135,18 @@ test_that("el sexo con código del formulario sale con su rótulo, como en la cu
   por_id <- stats::setNames(vapply(out$casos, function(caso) caso$sexo, character(1)), vapply(out$casos, function(caso) caso$id, character(1)))
   expect_identical(unname(por_id[c("a2", "a1", "b1", "b2")]), c("Mujer", "Hombre", "", "Mujer"))
 })
+
+test_that("un caso sin cruce con UMP escrita alfanumérica se encuentra sin distinguir mayúsculas", {
+  df <- .casos_ump_fixture()
+  # Sin manzana de hoja de ruta: el motor agrupa por la UMP declarada, que llega en minúsculas.
+  sin_cruce <- df[df$response_id == "z1", , drop = FALSE]
+  sin_cruce$response_id <- "r1"
+  sin_cruce$advance_block_ump <- ""
+  sin_cruce$declared_ump_normalized <- "r66"
+  df <- rbind(df, sin_cruce)
+  ids <- function(ump) vapply(monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", ump)$casos, `[[`, character(1), "id")
+  expect_identical(ids("R66"), "r1")
+  expect_identical(ids("r66"), "r1")
+  # La UMP pedida se devuelve tal como llegó, para que el cliente reconozca su respuesta.
+  expect_identical(monitoreo_territorial_casos_ump_desde_auditoria(df, .casos_ump_tcfg(), "field", "R66")$ump, "R66")
+})

@@ -411,7 +411,7 @@ function InspectorDeCaso({
           {!caso.conGps ? (
             <p className="mon-ban-base">El caso no trae GPS.</p>
           ) : (
-            <DistanciaDelCaso ump={caso.ump} idManzana={caso.idManzana} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} indice={indice} />
+            <DistanciaDelCaso ump={caso.ump} idManzana={caso.idManzana} umpDeLaManzana={caso.umpDeLaManzana} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} indice={indice} />
           )}
         </section>
       ) : null}

@@ -115,7 +115,9 @@ monitoreo_territorial_casos_ump_desde_auditoria <- function(auditoria, tcfg, pha
 
   anulado <- .monitoreo_territorial_production_annulment_mask(auditoria, tcfg, phase)
   propia <- .casos_ump_normalizar(.casos_ump_chr(auditoria, "advance_block_ump")) == ump
-  declarada <- .casos_ump_normalizar(.casos_ump_chr(auditoria, "declared_ump_normalized")) == ump
+  # `declared_ump_normalized` llega en minúsculas ("r66") y la UMP pedida puede venir como la escribió el
+  # encuestador ("R66"): se comparan sin distinguir mayúsculas.
+  declarada <- tolower(.casos_ump_normalizar(.casos_ump_chr(auditoria, "declared_ump_normalized"))) == tolower(ump)
   sin_cruce <- !nzchar(.casos_ump_chr(auditoria, "advance_block_ump"))
   keep <- propia | (sin_cruce & declarada)
   if (!any(keep)) return(vacio)

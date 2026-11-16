@@ -21,9 +21,13 @@ export type UmpsDelCaso = {
   manzanaEnLaMuestra: boolean;
 };
 
-export function umpsDelCaso(caso: { ump: string; idManzana: string }, indice: IndiceDeManzanas): UmpsDelCaso {
+export function umpsDelCaso(
+  caso: { ump: string; idManzana: string; umpDeLaManzana?: string },
+  indice: IndiceDeManzanas,
+): UmpsDelCaso {
   const clave = caso.idManzana ? normalizeRouteBlockCode(caso.idManzana) : "";
-  const deLaManzana = clave ? indice.get(clave)?.ump ?? "" : "";
+  // Primero la que el motor publica con el caso; si un corte anterior no la trae, la del índice del avance.
+  const deLaManzana = numeroDeUmp(caso.umpDeLaManzana ?? "") || (clave ? indice.get(clave)?.ump ?? "" : "");
   const escrita = numeroDeUmp(caso.ump);
   // Un reemplazo se escribe "R66" o "R66.1": el número es el de su titular, que es como el motor agrupa sus casos.
   // Sirve cuando la manzana es un reemplazo que no está en uso y por eso no figura en el avance del corte.

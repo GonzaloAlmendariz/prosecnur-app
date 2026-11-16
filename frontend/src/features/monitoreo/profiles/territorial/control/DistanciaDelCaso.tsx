@@ -22,6 +22,7 @@ import "./gpsDeLaJornada.css";
 export function DistanciaDelCaso({
   ump: umpEscrita,
   idManzana,
+  umpDeLaManzana = "",
   responseId,
   version,
   metrosDeLaBandeja,
@@ -31,13 +32,15 @@ export function DistanciaDelCaso({
   ump: string;
   /** El código de la manzana del caso (`block_id`): de él sale la UMP con que el motor agrupa sus casos. */
   idManzana: string;
+  /** UMP de la manzana según el motor (`advance_block_ump`), la clave con que agrupa los casos. */
+  umpDeLaManzana?: string;
   responseId: string;
   version: string;
   metrosDeLaBandeja: number | null;
   /** Las manzanas de la muestra con su UMP (`indiceDeManzanas`); se suman las de los casos de esta UMP. */
   indice: IndiceDeManzanas;
 }) {
-  const busqueda = useMemo(() => umpsDelCaso({ ump: umpEscrita, idManzana }, indice), [idManzana, indice, umpEscrita]);
+  const busqueda = useMemo(() => umpsDelCaso({ ump: umpEscrita, idManzana, umpDeLaManzana }, indice), [idManzana, indice, umpDeLaManzana, umpEscrita]);
   const estadoPrimera = useCasosDeUmp(busqueda.umps[0] ?? null, version);
   // Sin el formulario en la UMP de su manzana, se busca en la que escribió el encuestador: sin cruce, el motor agrupa por ella.
   const estadoSegunda = useCasosDeUmp(pideLaSegunda(estadoPrimera, busqueda, responseId), version);

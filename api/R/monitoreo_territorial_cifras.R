@@ -104,6 +104,8 @@
     ump = chr("declared_ump_raw", chr("nearest_block_id", "")),
     block_id = chr("advance_block_id", chr("nearest_block_id", "")),
     block_type = chr("advance_block_type", chr("nearest_block_type", "")),
+    # UMP de la manzana de la hoja de ruta (en un reemplazo, la titular): con ella la ficha pide sus casos.
+    advance_block_ump = chr("advance_block_ump", ""),
     responsible = .monitoreo_territorial_review_case_responsible(
       chr("responsible_display", chr("enumerator_assigned", chr("submitted_by", "")))
     ),

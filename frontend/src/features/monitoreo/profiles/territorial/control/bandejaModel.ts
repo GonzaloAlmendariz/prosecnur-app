@@ -76,6 +76,8 @@ export type CasoDeBandeja = {
    * asignó o, sin cruce, la más cercana. Es el identificador con el que la ficha busca la UMP del caso.
    */
   idManzana: string;
+  /** UMP de la manzana de la hoja de ruta según el motor (`advance_block_ump`): la clave con que pide sus casos. */
+  umpDeLaManzana: string;
   manzana: string;
   aplicador: string;
   /** El motivo no es "Sin GPS". */
@@ -273,6 +275,7 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
       distrito: nombreDeDistrito(caso.district),
       ump,
       idManzana: String(caso.block_id ?? "").trim(),
+      umpDeLaManzana: numeroDeUmp(caso.advance_block_ump),
       manzana: String(caso.manzana ?? ""),
       aplicador: rotuloDeAplicador(caso.responsible || caso.pulso_code),
       conGps,

@@ -23,6 +23,7 @@ const CASO: CasoDeBandeja = {
   distrito: "Cercado",
   ump: "67",
   idManzana: "150117028000180",
+  umpDeLaManzana: "66",
   manzana: "0180",
   aplicador: "P316, Huanca Criollo Daniel Angel",
   conGps: true,
