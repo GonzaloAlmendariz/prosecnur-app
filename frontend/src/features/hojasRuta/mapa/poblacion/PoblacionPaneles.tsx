@@ -15,7 +15,10 @@ import type { ResumenMatriz } from "./matriz";
 import { agregarRango, CORTES, editarRango, firmaRangos, PRESETS_EDAD, problemasDeRangos, rangosLimpios } from "./rangos";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 
-import { formatoDecimal } from "../../../../lib/formatoNumero";
+import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
+
+/** "388 mil" o "1.25 M": "0.39 M" para 387,572 personas obligaba a hacer la cuenta (loop de pulido, L10). */
+const cifraCorta = (n: number) => (n >= 1e6 ? `${formatoDecimal(n / 1e6, 2)} M` : n >= 1000 ? `${formatoConteo(Math.round(n / 1000))} mil` : formatoConteo(n));
 /**
  * Población en la página del lienzo (U6). La estructura edita los rangos de
  * edad y muestra cuánto pesa cada uno en la población objetivo; el inspector
@@ -245,7 +248,7 @@ export function PoblacionInspector({ config, rangosConfig, matriz, poblacionDist
       <div className="hr-mapa-ins-cuerpo">
         <h3 className="hr-mapa-subtitulo">Resultado</h3>
         <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-poblacion" data-qa-geometry-contract="equal">
-          <div><small>Objetivo</small><strong>{matriz.vigente ? `${formatoDecimal(matriz.total / 1e6, 2)} M` : "—"}</strong></div>
+          <div><small>Objetivo</small><strong>{matriz.vigente ? cifraCorta(matriz.total) : "Sin dato"}</strong></div>
           <div title="Parte de la población de los distritos elegidos que entra en los rangos de edad"><small>Del total</small><strong>{matriz.vigente ? pct(matriz.total, poblacionDistritos) : "—"}</strong></div>
           <div><small>Celdas</small><strong>{config.territorios.length * rangos.length * (sexo ? 2 : 1)}</strong></div>
         </div>

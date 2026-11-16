@@ -54,7 +54,8 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
   const ruta = config.entrevistas_por_manzana;
   const peor = r.filas.length ? Math.max(...r.filas.map((f) => f.margen ?? 0)) : null;
   const excedidos = r.filas.filter((f) => (f.margen ?? 0) > f.margenObjetivo + 1e-9).length;
-  const razon = config.sample_size_mode === "calculator" ? (s.enforce_district_floor && r.sumaMinimos > r.nTotalMinimo ? "Manda la suma de mínimos por distrito" : "Manda el margen total") : config.sample_size_mode === "external_total" ? "N aprobado por el cliente" : "N aprobado por distrito";
+  // Va tras una coma ("64 rutas de 6, fijado por el margen total"): en minúscula (loop de pulido, L10).
+  const razon = config.sample_size_mode === "calculator" ? (s.enforce_district_floor && r.sumaMinimos > r.nTotalMinimo ? "fijado por la suma de mínimos por distrito" : "fijado por el margen total") : config.sample_size_mode === "external_total" ? "N aprobado por el cliente" : "N aprobado por distrito";
 
   return (
     <>
