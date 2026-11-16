@@ -15,6 +15,7 @@ import type { FilaDeUmpAvance } from "../avance/umpsModel";
 import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { cuandoDeCaso, fraseDeObservacion, rotuloDeManzana, textoDeMetros } from "./modeloRecorrido";
 import { avisoDeCoordinacion, lista } from "./avisoDeCoordinacion";
+import { duracionLegible } from "./duracion";
 
 const TONO_DE_CASO: Record<EstadoDeCasoUmp, ChromeStatusTone> = {
   cuenta: "success",
@@ -31,9 +32,7 @@ function plural(n: number, uno: string, varios: string): string {
 }
 
 function duracion(segundos: number | null): string {
-  if (segundos == null || !Number.isFinite(segundos)) return "Sin dato";
-  const minutos = Math.round(segundos / 60);
-  return minutos >= 60 ? `${fmt(Math.floor(minutos / 60))} h ${fmt(minutos % 60)} min` : `${fmt(minutos)} min`;
+  return duracionLegible(segundos) ?? "Sin dato";
 }
 
 /** El caso elegido en el mapa, la lista o la historia. */

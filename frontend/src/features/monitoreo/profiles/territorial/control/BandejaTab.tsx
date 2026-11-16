@@ -27,6 +27,9 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 
 type Vista = "bandeja" | "umps" | "manzanas" | "anulados";
 
+/** El nombre entero de la columna, el mismo del inspector; el encabezado dice "Distancia". */
+const COLUMNA_DISTANCIA = "Distancia a la manzana de su UMP";
+
 /** Cada lista del riel crece en proporción a sus filas, «Todos» incluido. */
 function filasDeLaLista(filas: number): CSSProperties {
   return { "--filas": filas + 1 } as CSSProperties;
@@ -169,10 +172,10 @@ function BandejaTabImpl({
                 <col className="is-dia" />
                 <col className="is-distrito" />
                 <col className="is-ump" />
-                <col />
+                <col className="is-aplicador" />
                 <col className="is-motivo" />
-                <col className="is-cifra" />
-                <col className="is-cifra" />
+                <col className="is-distancia" />
+                <col className="is-duracion" />
               </colgroup>
               <thead>
                 <tr>
@@ -182,7 +185,7 @@ function BandejaTabImpl({
                   <th scope="col">UMP</th>
                   <th scope="col">Encuestador</th>
                   <th scope="col">Motivo</th>
-                  <th scope="col" className="is-num">Distancia a la manzana de su UMP</th>
+                  <th scope="col" className="is-num" title={COLUMNA_DISTANCIA} aria-label={COLUMNA_DISTANCIA}>Distancia</th>
                   <th scope="col" className="is-num">Duración</th>
                 </tr>
               </thead>
@@ -194,11 +197,11 @@ function BandejaTabImpl({
                         {caso.etiqueta}
                       </button>
                     </th>
-                    <td>{caso.dia}{caso.hora ? ` ${caso.hora}` : ""}</td>
-                    <td title={caso.distrito}>{caso.distrito}</td>
+                    <td className="is-dia"><span>{caso.dia}</span>{caso.hora ? <> <span>{caso.hora}</span></> : null}</td>
+                    <td title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
                     <td>{caso.ump || "—"}</td>
-                    <td title={caso.aplicador}>{caso.aplicador}</td>
-                    <td title={caso.rotuloDeMotivo}>{caso.rotuloDeMotivo}</td>
+                    <td className="is-aplicador" title={caso.aplicador}>{caso.aplicador}</td>
+                    <td title={caso.rotuloDeMotivo}><span className="mon-ban-recorte">{caso.rotuloDeMotivo}</span></td>
                     <td className="is-num" title={caso.distancia === SIN_MEDIR ? CAUSA_SIN_MEDIR : undefined}>{caso.distancia}</td>
                     <td className="is-num">{caso.duracion}</td>
                   </tr>

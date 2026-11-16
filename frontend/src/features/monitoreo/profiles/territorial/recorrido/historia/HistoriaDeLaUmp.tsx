@@ -6,6 +6,7 @@ import { PistaDeHorario, type EstadoDeMarca } from "../../lienzo/PistaDeHorario"
 import { armarPista } from "../../lienzo/carrilesDeHorario";
 import type { RegistroDeLlegadas } from "../../lienzo/animacion";
 import { ROTULO_DE_ESTADO_EN_CAPA, estadoEnCapa } from "../modeloRecorrido";
+import { duracionLegible } from "../duracion";
 import type { CapituloDelRecorrido, HistoriaDelRecorrido } from "./modeloHistoria";
 import "./historia.css";
 
@@ -130,7 +131,8 @@ export function HistoriaDeLaUmp({
   const tituloDeMarca = (id: string) => {
     const caso = casos.get(id);
     if (!caso) return "Formulario";
-    const minutos = caso.duracionSegundos != null ? `, ${fmt(Math.round(caso.duracionSegundos / 60))} min` : "";
+    const duracion = duracionLegible(caso.duracionSegundos);
+    const minutos = duracion ? `, ${duracion}` : "";
     return `Formulario ${caso.orden}, ${caso.hora24 || caso.hora}${minutos}, ${ROTULO_DE_ESTADO_EN_CAPA[estadoEnCapa(caso)].toLowerCase()}`;
   };
 

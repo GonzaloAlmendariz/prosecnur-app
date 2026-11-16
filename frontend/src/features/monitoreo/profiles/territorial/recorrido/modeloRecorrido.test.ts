@@ -8,6 +8,7 @@ import {
   formaDeCaso,
   grupoDeEdad,
   gruposDeEdad,
+  hayCasosSinGrupoDeEdad,
   horaDeCaso,
   nivelDesdeFoco,
   fraseDeObservacion,
@@ -94,6 +95,11 @@ describe("forma y color de los formularios", () => {
     expect(grupoDeEdad(81, grupos)).toBe(3);
     expect(grupoDeEdad(16, grupos)).toBe(-1);
     expect(grupoDeEdad(null, grupos)).toBe(-1);
+    // La leyenda de la capa Cuota suma "Sin edad o fuera de la cuota" sólo si alguno cae en gris.
+    expect(hayCasosSinGrupoDeEdad([{ edad: 20 }, { edad: 61 }], grupos)).toBe(false);
+    expect(hayCasosSinGrupoDeEdad([{ edad: 20 }, { edad: 16 }], grupos)).toBe(true);
+    expect(hayCasosSinGrupoDeEdad([{ edad: null }], grupos)).toBe(true);
+    expect(hayCasosSinGrupoDeEdad([], grupos)).toBe(false);
   });
 
   it("la capa Estado junta los dos anulados", () => {

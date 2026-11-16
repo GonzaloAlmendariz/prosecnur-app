@@ -29,6 +29,19 @@ describe("rótulos de manzana en GPS de la jornada y en el mapa del caso", () =>
     expect(cruzan(a.caja, b.caja)).toBe(false);
   });
 
+  it("si todo alrededor está tomado, cruza un camino antes que tapar un marcador (1024 px: R66.1 bajo el 5)", () => {
+    // Caminos que cruzan todos los candidatos menos el de arriba al centro, y en ese está el marcador 5.
+    const caminos = [
+      ...cajasDeSegmento(200, 188, 275, 188),
+      ...cajasDeSegmento(325, 188, 420, 188),
+      ...cajasDeSegmento(200, 272, 420, 272),
+      ...cajasDeSegmento(200, 290, 420, 290),
+    ];
+    const cinco = cajaDeMarcador(300, 188);
+    const [rotulo] = colocarRotulos([r66], [...caminos, cinco], LIMITES);
+    expect(cruzan(rotulo.caja, cinco)).toBe(false);
+  });
+
   it("no sale del área libre del mapa si cabe dentro", () => {
     const [rotulo] = colocarRotulos([{ ...r66, arriba: 6, abajo: 60 }], [], LIMITES);
     expect(rotulo.caja.y0).toBeGreaterThanOrEqual(0);

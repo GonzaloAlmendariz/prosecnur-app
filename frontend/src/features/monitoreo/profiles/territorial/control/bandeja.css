@@ -133,6 +133,8 @@
 
 .mon-ban-segmentado {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 2px;
   border: 1px solid var(--pulso-border);
   border-radius: 10px;
@@ -238,44 +240,69 @@
   text-align: right;
 }
 
-/* Casos: anchos fijos para las columnas cortas; el aplicador toma el resto y
- * corta con puntos suspensivos (el nombre entero queda en el title). Con
- * ancho automático la tabla se salía por la derecha y escondía distancia y
- * duración. */
+/* Casos: anchos fijos para las columnas cortas y porcentajes para Distrito y
+ * Encuestador; Motivo toma el resto. Sin ancho mínimo: la tabla mide lo que
+ * mide su marco y Distancia, la cifra que explica el caso, se ve siempre, con
+ * la ficha abierta y a 1024 (QA 16/11: a 1440 quedaba cortada y a 1024 oculta
+ * tras un desplazamiento horizontal). Lo que cede es el texto largo:
+ * Encuestador en una línea con puntos suspensivos, Distrito y Motivo en dos
+ * como máximo; el texto entero queda en el title de la celda. */
 .mon-ban-tabla.is-casos {
   table-layout: fixed;
 }
 
 .mon-ban-tabla.is-casos col.is-caso { width: 104px; }
 .mon-ban-tabla.is-casos col.is-dia { width: 112px; }
-.mon-ban-tabla.is-casos col.is-distrito { width: 18%; }
+.mon-ban-tabla.is-casos col.is-distrito { width: 16%; }
 .mon-ban-tabla.is-casos col.is-ump { width: 60px; }
-.mon-ban-tabla.is-casos col.is-motivo { width: 21%; }
-.mon-ban-tabla.is-casos col.is-cifra { width: 92px; }
+.mon-ban-tabla.is-casos col.is-aplicador { width: 26%; }
+.mon-ban-tabla.is-casos col.is-distancia { width: 96px; }
+.mon-ban-tabla.is-casos col.is-duracion { width: 88px; }
 
-/* 1280–1440: con los anchos de arriba al aplicador le quedaban ~100 px y se
- * partía en tres líneas («P132 · Venturo / Perales Rosa / Magda»). Distrito y
- * motivo ceden un poco y las columnas cortas se ajustan, para que el aplicador
- * quepa en una o dos. Con el inspector abierto la tabla no baja de 820 px:
- * desplaza dentro de su marco antes que aplastar al aplicador. */
-@media (min-width: 1181px) and (max-width: 1440px) {
-  .mon-ban-tabla.is-casos {
-    min-width: 820px;
-  }
-
-  .mon-ban-tabla.is-casos col.is-caso { width: 92px; }
-  .mon-ban-tabla.is-casos col.is-dia { width: 96px; }
-  .mon-ban-tabla.is-casos col.is-distrito { width: 14%; }
-  .mon-ban-tabla.is-casos col.is-motivo { width: 16%; }
-  .mon-ban-tabla.is-casos col.is-cifra { width: 84px; }
+.mon-ban-tabla.is-casos tbody td {
+  overflow: hidden;
+  line-height: 1.3;
 }
 
-/* Sin elipsis (§2a, g): el aplicador, el distrito y el motivo largos pasan a
- * una segunda línea dentro de su columna. */
-.mon-ban-tabla.is-casos tbody td {
+.mon-ban-tabla.is-casos td.is-aplicador {
+  text-overflow: ellipsis;
+}
+
+.mon-ban-recorte {
+  display: -webkit-box;
+  overflow: hidden;
   white-space: normal;
   overflow-wrap: break-word;
-  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.mon-ban-tabla.is-casos thead th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Hasta 1440, o con la ficha abierta a cualquier ancho: el día parte en fecha
+ * y hora, y las columnas cortas se ajustan. */
+@media (max-width: 1440px) {
+  .mon-ban-tabla.is-casos col.is-caso { width: 96px; }
+  .mon-ban-tabla.is-casos col.is-dia { width: 100px; }
+  .mon-ban-tabla.is-casos col.is-ump { width: 52px; }
+  .mon-ban-tabla.is-casos col.is-distancia { width: 88px; }
+  .mon-ban-tabla.is-casos col.is-duracion { width: 80px; }
+}
+
+.mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-dia { width: 64px; }
+.mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-distrito { width: 15%; }
+.mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-aplicador { width: 21%; }
+
+.mon-ban.con-inspector .mon-ban-tabla.is-casos td.is-dia {
+  white-space: normal;
+}
+
+.mon-ban.con-inspector .mon-ban-tabla.is-casos td.is-dia > span {
+  display: block;
 }
 
 .mon-ban-tabla.is-casos th:last-child,
@@ -397,22 +424,25 @@
     grid-template-columns: 184px minmax(0, 1fr);
   }
 
-  /* Compacto: las ocho columnas caben en el marco (728 px a 1024). Antes la
-   * tabla medía 960 px y escondía Motivo, Distancia y Duración tras un
-   * desplazamiento horizontal sin indicio. El día parte en fecha y hora, y
-   * distrito, aplicador y motivo en dos líneas. */
-  .mon-ban-tabla.is-casos col.is-caso { width: 94px; }
+  /* Compacto: las ocho columnas caben en el marco, con la ficha abierta o
+   * sin ella. El día parte en fecha y hora. */
+  .mon-ban-tabla.is-casos col.is-caso { width: 92px; }
   .mon-ban-tabla.is-casos col.is-dia { width: 64px; }
-  .mon-ban-tabla.is-casos col.is-distrito { width: 98px; }
-  .mon-ban-tabla.is-casos col.is-ump { width: 56px; }
-  .mon-ban-tabla.is-casos col.is-motivo { width: 108px; }
-  .mon-ban-tabla.is-casos col.is-cifra { width: 76px; }
+  .mon-ban-tabla.is-casos col.is-distrito { width: 15%; }
+  .mon-ban-tabla.is-casos col.is-ump { width: 48px; }
+  .mon-ban-tabla.is-casos col.is-aplicador { width: 22%; }
+  .mon-ban-tabla.is-casos col.is-distancia { width: 80px; }
+  .mon-ban-tabla.is-casos col.is-duracion { width: 72px; }
 
-  /* Con el inspector abierto le quedan unos 600 px: ahí sí conserva un ancho
-   * legible y desplaza dentro de su marco antes que aplastar al aplicador. */
-  .mon-ban.con-inspector .mon-ban-tabla.is-casos {
-    min-width: 760px;
+  .mon-ban-tabla.is-casos td.is-dia {
+    white-space: normal;
   }
+
+  .mon-ban-tabla.is-casos td.is-dia > span {
+    display: block;
+  }
+
+  .mon-ban.con-inspector .mon-ban-tabla.is-casos col.is-aplicador { width: 18%; }
 }
 
 .mon-ban-tabla > tbody > tr {

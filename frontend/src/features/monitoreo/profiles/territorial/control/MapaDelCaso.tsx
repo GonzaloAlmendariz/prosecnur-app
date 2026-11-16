@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import type { CasoDeUmpConGps } from "../../../../../api/monitoreoCasosUmp";
 import type { EncuadreLienzo, UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
-import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
+import type { Caja, Tamano } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { LienzoMonitoreo, type PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, conMargen, proyectarPunto, type PiezaProyectada } from "../lienzo/geometria";
@@ -18,11 +18,13 @@ import {
   rotulosEnPantalla,
 } from "./dibujoJornada";
 import {
+  AIRE_DEL_CASO,
   FRANJAS_DEL_CASO,
-  LEJOS_DE_SU_MANZANA_M,
   bordeMasCercano,
+  conLadoMinimo,
   disposicionLejana,
   franjasDelMapaLejano,
+  mapaDelCasoLejano,
   zonaLibre,
   type LecturaDelCaso,
 } from "./gpsJornadaModel";
@@ -31,22 +33,11 @@ import type { TramoDeDistancia } from "./recorridoModel";
 import { contornosDeLimaEnElLienzo } from "./useCartografiaDeManzanas";
 import type { PiezasDistrito } from "../../../../hojasRuta/mapa/lienzo/piezas";
 
-/** Lado mínimo, en metros, de lo que encuadra el mapa: una manzana sola no se ve a escala de calles sin él. */
-const LADO_MINIMO_M = 260;
-
-function conLadoMinimo(caja: Caja): Caja {
-  const cx = (caja[0] + caja[2]) / 2;
-  const cy = (caja[1] + caja[3]) / 2;
-  const mx = Math.max((caja[2] - caja[0]) / 2, LADO_MINIMO_M / 2);
-  const my = Math.max((caja[3] - caja[1]) / 2, LADO_MINIMO_M / 2);
-  return [cx - mx, cy - my, cx + mx, cy + my];
-}
-
 /**
  * Mapa pequeño del caso en Control › Bandeja, sobre el lienzo de Monitoreo.
- * Si el GPS está a 1.2 km o menos de su manzana, encuadra el punto y la
- * manzana con la línea al borde y la distancia al medio. Si está más lejos, se
- * queda en la manzana a escala de calles y señala el punto con una cápsula
+ * Si el punto y la manzana caben juntos a escala de calles (y el GPS está a
+ * 1.2 km o menos), los encuadra con la línea al borde y la distancia al medio.
+ * Si no, se queda en la manzana a escala de calles y señala el punto con una cápsula
  * pegada al borde de arriba o de abajo, del lado del punto, con un plano de
  * ubicación chico en la esquina de arriba opuesta (si no caben los dos, el
  * distrito queda solo en el texto).
@@ -57,6 +48,7 @@ export function MapaDelCaso({
   manzana,
   piezas,
   distrito,
+  tamano,
 }: {
   caso: CasoDeUmpConGps;
   lectura: LecturaDelCaso;
@@ -64,6 +56,8 @@ export function MapaDelCaso({
   piezas: readonly PiezasDistrito[];
   /** "Cae en Comas" o "Cae fuera de los distritos de Lima". */
   distrito: string;
+  /** Tamaño del mapa en pantalla: decide si el punto y la manzana caben juntos a escala de calles. */
+  tamano: Tamano | null;
 }) {
   const punto = useMemo(() => proyectarPunto(caso.lon, caso.lat), [caso.lat, caso.lon]);
   // Sin la cifra del motor ("Sin medir"), el encuadre decide con la geometría; la cifra no se muestra.
@@ -71,7 +65,8 @@ export function MapaDelCaso({
     () => lectura.metros ?? (punto ? bordeMasCercano(manzana.anillos, punto[0], punto[1])?.d ?? 0 : 0),
     [lectura.metros, manzana.anillos, punto],
   );
-  const lejos = metrosDelEncuadre > LEJOS_DE_SU_MANZANA_M;
+  const cajaCerca = punto ? cajaQueAbarca([manzana.caja], [punto]) : null;
+  const lejos = mapaDelCasoLejano(metrosDelEncuadre, cajaCerca, tamano);
   const texto = lectura.texto;
 
   const encuadre = useMemo((): EncuadreLienzo | null => {
@@ -80,7 +75,7 @@ export function MapaDelCaso({
     // Lejos, la manzana y su rótulo se encuadran entre las franjas del plano y de la cápsula: nada los tapa.
     const norte = punto != null && punto[1] < (manzana.caja[1] + manzana.caja[3]) / 2;
     // Cerca, el punto y la manzana se encuadran entre el rótulo y la escala, el zoom y la fuente de las vías.
-    return { caja: conLadoMinimo(caja), clave: `caso:${caso.id}:${lejos ? "lejos" : "cerca"}`, pad: 0.2, franjas: lejos ? franjasDelMapaLejano(norte) : FRANJAS_DEL_CASO };
+    return { caja: conLadoMinimo(caja), clave: `caso:${caso.id}:${lejos ? "lejos" : "cerca"}`, pad: AIRE_DEL_CASO, franjas: lejos ? franjasDelMapaLejano(norte) : FRANJAS_DEL_CASO };
   }, [caso.id, lejos, manzana.caja, punto]);
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
     const caja = cajaQueAbarca([manzana.caja], lejos || !punto ? [] : [punto]);

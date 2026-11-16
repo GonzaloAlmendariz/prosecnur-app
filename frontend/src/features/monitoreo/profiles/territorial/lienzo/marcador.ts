@@ -120,3 +120,32 @@ export function dibujarFlecha(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fill();
   ctx.restore();
 }
+
+/**
+ * Marcador de un grupo de UMP que se tocan: el conteo sobre dos discos
+ * apilados detrás, para que no se lea como el número de una UMP. Mismo borde
+ * y sombra que el marcador simple.
+ */
+export function dibujarMarcadorDeGrupo(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  conteo: number,
+  relleno: string,
+  tintas: TintasDeMarcador,
+  { r = 13, sobre = false, fuente = "system-ui, sans-serif" }: { r?: number; sobre?: boolean; fuente?: string } = {},
+) {
+  ctx.save();
+  for (const desfase of [6, 3]) {
+    trazarForma(ctx, x + desfase, y - desfase, r, "circulo");
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = relleno;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = tintas.tinta;
+    ctx.stroke();
+  }
+  ctx.restore();
+  dibujarMarcador(ctx, x, y, conteo, relleno, tintas, { r, sobre, fuente });
+}

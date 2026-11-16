@@ -161,6 +161,14 @@ export function grupoDeEdad(edad: number | null, grupos: readonly GrupoDeEdad[])
   return grupos.findIndex((grupo) => edad >= grupo.desde && edad <= grupo.hasta);
 }
 
+/**
+ * ¿Algún caso queda sin grupo de edad (sin edad o fuera de los grupos de la
+ * cuota)? En la capa Cuota esos se pintan en gris y la leyenda lo dice.
+ */
+export function hayCasosSinGrupoDeEdad(casos: ReadonlyArray<{ edad: number | null }>, grupos: readonly GrupoDeEdad[]): boolean {
+  return casos.some((caso) => grupoDeEdad(caso.edad, grupos) < 0);
+}
+
 export type EstadoEnCapa = "cuenta" | "observacion" | "no-cuenta" | "anulado";
 
 export const ROTULO_DE_ESTADO_EN_CAPA: Record<EstadoEnCapa, string> = {

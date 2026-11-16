@@ -54,3 +54,20 @@ export function cajaQueAbarca(cajas: readonly Caja[], puntos: ReadonlyArray<read
 export function conMargen(caja: Caja, metros: number): Caja {
   return [caja[0] - metros, caja[1] - metros, caja[2] + metros, caja[3] + metros];
 }
+
+/**
+ * ¿El punto (x, y) cae dentro de los anillos (planos: x0, y0, x1, y1, …)? Par
+ * e impar, como rellena el Canvas con "evenodd": un hueco no cuenta.
+ */
+export function dentroDeAnillos(x: number, y: number, anillos: readonly (readonly number[])[]): boolean {
+  let dentro = false;
+  for (const anillo of anillos) {
+    const n = Math.floor(anillo.length / 2);
+    for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
+      const xi = anillo[i * 2], yi = anillo[i * 2 + 1];
+      const xj = anillo[j * 2], yj = anillo[j * 2 + 1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dentro = !dentro;
+    }
+  }
+  return dentro;
+}

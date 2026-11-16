@@ -9,9 +9,9 @@ import { dibujarFlecha, dibujarGuia, dibujarMarcador } from "../lienzo/marcador"
 import { separarEnEspiral } from "../lienzo/separar";
 import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { AnimacionDeLlegadas, MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
-import { flechaEnZonaLibre, TOKEN_DE_TRAMO, zonaLibre, type Rect } from "./gpsJornadaModel";
+import { flechaEnZonaLibre, flechaSobreLaLinea, TOKEN_DE_TRAMO, tramoDentroDeLaZona, zonaDeFlechas, zonaLibre, type Rect, type ZonaLibre } from "./gpsJornadaModel";
 import type { TramoDeDistancia } from "./recorridoModel";
-import { cajaDeMarcador, cajasDeSegmento, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
+import { PESO_DE_LO_QUE_SE_LEE, cajaDeMarcador, cajasDeSegmento, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
 
 /**
  * Lo que GPS de la jornada y el mapa del caso en la Bandeja pintan sobre el
@@ -112,7 +112,7 @@ export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresD
   ctx.textBaseline = "middle";
   ctx.fillText(texto, x, y + 0.5);
   ctx.restore();
-  return { x0: x - ancho / 2, y0: y - 10, x1: x + ancho / 2, y1: y + 10 };
+  return { x0: x - ancho / 2, y0: y - 10, x1: x + ancho / 2, y1: y + 10, peso: PESO_DE_LO_QUE_SE_LEE };
 }
 
 /**
@@ -125,7 +125,20 @@ export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresD
 export function dibujarLineaAlBorde(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
-  { desde, hasta, color, texto }: { desde: readonly [number, number]; hasta: readonly [number, number]; color: string; texto: string },
+  {
+    desde,
+    hasta,
+    color,
+    texto,
+    zona,
+  }: {
+    desde: readonly [number, number];
+    hasta: readonly [number, number];
+    color: string;
+    texto: string;
+    /** Con la zona libre, la cifra va al medio del tramo que se ve: un punto a 8 km dejaba el medio fuera del mapa. */
+    zona?: ZonaLibre;
+  },
 ): CajaOcupada[] {
   const { util, colores } = pincel;
   const [x0, y0] = util.aPantalla(desde[0], desde[1]);
@@ -143,7 +156,11 @@ export function dibujarLineaAlBorde(
   ctx.stroke();
   ctx.restore();
   const ocupadas = cajasDeSegmento(x0, y0, x1, y1);
-  if (texto && largo >= 70) ocupadas.push(dibujarPastilla(ctx, colores, (x0 + x1) / 2, (y0 + y1) / 2, texto));
+  const tramo = zona ? tramoDentroDeLaZona(x0, y0, x1, y1, zona) : { t0: 0, t1: 1 };
+  if (texto && tramo && largo * (tramo.t1 - tramo.t0) >= 70) {
+    const t = (tramo.t0 + tramo.t1) / 2;
+    ocupadas.push(dibujarPastilla(ctx, colores, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, texto));
+  }
   return ocupadas;
 }
 
@@ -346,14 +363,23 @@ export type MarcadorUbicado = {
  * zona libre. Se calcula antes de dibujar para que los rótulos de manzana los
  * esquiven.
  */
-export function ubicarMarcadoresDeLaJornada(util: UtilLienzo, marcadores: readonly MarcadorDeCaso[]): MarcadorUbicado[] {
+export function ubicarMarcadoresDeLaJornada(
+  util: UtilLienzo,
+  marcadores: readonly MarcadorDeCaso[],
+  /** Por id, el extremo en pantalla de la línea al borde de su manzana: la flecha de ese punto va sobre la línea. */
+  anclas: ReadonlyMap<string, readonly [number, number]> = new Map(),
+): MarcadorUbicado[] {
   const { w, h } = util.tamano;
   const zona = zonaLibre(w, h, util.libreAbajo);
+  // La flecha se apoya más adentro que la zona libre: la punta y el marcador no quedan cortados contra el borde.
+  const apoyo = zonaDeFlechas(zona);
   return separarEnEspiral(marcadores.map((marcador) => {
     const [px, py] = util.aPantalla(marcador.x, marcador.y);
     return { marcador, px, py };
   })).map((p) => {
-    const fuera = flechaEnZonaLibre(p.sx, p.sy, zona);
+    const seVe = p.sx >= zona.x0 && p.sx <= zona.x1 && p.sy >= zona.y0 && p.sy <= zona.y1;
+    const ancla = anclas.get(p.marcador.id);
+    const fuera = seVe ? null : (ancla ? flechaSobreLaLinea(ancla, p.px, p.py, apoyo) : null) ?? flechaEnZonaLibre(p.sx, p.sy, apoyo);
     return { marcador: p.marcador, px: p.px, py: p.py, sx: p.sx, sy: p.sy, fuera, x: fuera ? fuera.x : p.sx, y: fuera ? fuera.y : p.sy };
   });
 }

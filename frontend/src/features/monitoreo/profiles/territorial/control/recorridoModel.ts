@@ -91,7 +91,10 @@ export type JornadaDelAplicador = {
 };
 
 export type AplicadorDelRecorrido = {
+  /** Rótulo visible: "P316, Puchuri Chamorro Sara Daniela". */
   aplicador: string;
+  /** Código del encuestador en la dirección (`foco`), "P316". El nombre nunca se escribe en la URL. */
+  codigo: string;
   formularios: number;
   /** Formularios a más de 150 m de su manzana. */
   lejos: number;
@@ -129,6 +132,17 @@ function estadoDe(fila: TerritorialResponseAuditRow): EstadoDelFormulario {
 function rotuloDeEstadoDe(fila: TerritorialResponseAuditRow): string {
   const porEdad = estadoPorEdad(fila);
   return porEdad ? ROTULO_POR_EDAD[porEdad] : ROTULO_DEL_ESTADO[estadoDe(fila)];
+}
+
+/**
+ * El código del encuestador: `pulso_code` o, sin él, la primera parte de `responsible_display` ("P316 · Nombre") o
+ * el usuario que envió. Es lo único que se escribe en la dirección.
+ */
+export function codigoDeAplicador(fila: Pick<TerritorialResponseAuditRow, "pulso_code" | "responsible_display" | "submitted_by">): string {
+  const codigo = texto(fila.pulso_code);
+  if (codigo) return codigo;
+  const primera = texto(fila.responsible_display).split(/\s*[·,]\s*/)[0]?.trim() ?? "";
+  return primera || texto(fila.submitted_by);
 }
 
 function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelRecorrido, "orden"> {
@@ -176,9 +190,11 @@ function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelReco
 export function construirRecorrido(validacion: MonitoreoTerritorialDashboard | null | undefined): ModeloRecorrido {
   const filas = validacion?.response_audit ?? [];
   const porAplicador = new Map<string, Map<string, Array<Omit<FormularioDelRecorrido, "orden">>>>();
+  const codigos = new Map<string, string>();
   for (const fila of filas) {
     const formulario = formularioDe(fila);
     if (!formulario.fechaIso) continue;
+    if (!codigos.has(formulario.aplicador)) codigos.set(formulario.aplicador, codigoDeAplicador(fila));
     const dias = porAplicador.get(formulario.aplicador) ?? new Map<string, Array<Omit<FormularioDelRecorrido, "orden">>>();
     dias.set(formulario.fechaIso, [...(dias.get(formulario.fechaIso) ?? []), formulario]);
     porAplicador.set(formulario.aplicador, dias);
@@ -212,11 +228,20 @@ export function construirRecorrido(validacion: MonitoreoTerritorialDashboard | n
     const todos = jornadas.flatMap((jornada) => jornada.formularios);
     return {
       aplicador,
+      codigo: codigos.get(aplicador) || aplicador,
       formularios: todos.length,
       lejos: todos.filter((formulario) => formulario.tramo === "revision" || formulario.tramo === "lejos").length,
       jornadas,
     };
   }).sort((a, b) => b.formularios - a.formularios || b.lejos - a.lejos || a.aplicador.localeCompare(b.aplicador, "es"));
+
+  // Dos rótulos con el mismo código (un código repetido en campo): el segundo viaja como "P316-2", nunca con el nombre.
+  const vistos = new Map<string, number>();
+  for (const item of aplicadores) {
+    const veces = (vistos.get(item.codigo) ?? 0) + 1;
+    vistos.set(item.codigo, veces);
+    if (veces > 1) item.codigo = `${item.codigo}-${veces}`;
+  }
 
   return { disponible: aplicadores.length > 0, aplicadores };
 }

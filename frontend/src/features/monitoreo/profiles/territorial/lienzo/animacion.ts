@@ -35,13 +35,30 @@ export const DURACION_DE_LLEGADA_MS = 3300;
 
 export class RegistroDeLlegadas {
   private readonly llegadas = new Map<string, number>();
+  private cierre: number | null = null;
 
   marcar(id: string, ahora: number) {
     this.llegadas.set(id, ahora);
+    this.cierre = null;
   }
 
   limpiar() {
     this.llegadas.clear();
+    this.cierre = null;
+  }
+
+  /**
+   * La tarjeta del último se va desde `ahora`, antes de su tiempo: al terminar
+   * la reproducción la cámara vuelve al encuadre y la tarjeta de un formulario
+   * que queda en el borde no debe quedarse tapando a los demás.
+   */
+  cerrarTarjeta(ahora: number) {
+    this.cierre = ahora;
+  }
+
+  /** Desde cuándo se cierra la tarjeta; `null` si sigue su curso. */
+  tarjetaCerradaEn(): number | null {
+    return this.cierre;
   }
 
   t0(id: string): number | null {

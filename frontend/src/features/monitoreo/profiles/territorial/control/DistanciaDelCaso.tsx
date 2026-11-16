@@ -5,6 +5,7 @@ import { useCasosDeUmp } from "../avance/useCasosDeUmp";
 import { proyectarPunto } from "../lienzo/geometria";
 import { contornoDelPunto, fraseDelDistrito, lecturaDelCaso } from "./gpsJornadaModel";
 import { MapaDelCaso } from "./MapaDelCaso";
+import { useTamanoDeElemento } from "./useTamanoDeElemento";
 import { claveDeManzana, contornosDeLimaEnElLienzo, useCartografiaDeManzanas } from "./useCartografiaDeManzanas";
 import "../recorrido/recorrido.css";
 import "./gpsDeLaJornada.css";
@@ -31,6 +32,7 @@ export function DistanciaDelCaso({
   const caso = estado.tipo === "listo" ? estado.datos.casos.find((item) => item.id === responseId) ?? null : null;
   const pedidas = useMemo(() => (caso?.idManzana ? [{ idManzana: caso.idManzana, ubigeo: caso.idManzana.slice(0, 6) }] : []), [caso?.idManzana]);
   const cartografia = useCartografiaDeManzanas(pedidas);
+  const [refDelMapa, tamanoDelMapa] = useTamanoDeElemento<HTMLDivElement>();
 
   if (!ump) return <p className="mon-ban-base">El caso no trae UMP: no hay manzana contra la cual medir.</p>;
   if (estado.tipo === "cargando") {
@@ -48,9 +50,10 @@ export function DistanciaDelCaso({
 
   return (
     <>
-      <div className="mon-gpsj-caso-mapa">
-        {manzana ? (
-          <MapaDelCaso caso={caso} lectura={lectura} manzana={manzana} piezas={cartografia.piezas} distrito={fraseDelDistrito(nombre)} />
+      <div className="mon-gpsj-caso-mapa" ref={refDelMapa}>
+        {/* El mapa espera a las calles de su distrito: sin ellas salía solo la manzana, la línea y el punto. */}
+        {manzana && !cartografia.cargando ? (
+          <MapaDelCaso caso={caso} lectura={lectura} manzana={manzana} piezas={cartografia.piezas} distrito={fraseDelDistrito(nombre)} tamano={tamanoDelMapa} />
         ) : cartografia.cargando ? (
           <div className="mon-gpsj-caso-carga"><CargaDeBloque label="Cargando cartografía" /></div>
         ) : (

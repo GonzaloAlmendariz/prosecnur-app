@@ -1,5 +1,8 @@
+import { useId } from "react";
 import { Play } from "../../../../../../vendor/lucide-react";
 import { fmt } from "../../rotulos";
+
+const NOTA = "Un paso por formulario, en orden de hora; el camino une los del mismo día.";
 
 /**
  * Barra de la reproducción bajo el mapa: reproducir o pausar, el deslizador
@@ -21,6 +24,7 @@ export function BarraDeReproduccion({
   onAlternar: () => void;
   onMover: (t: number) => void;
 }) {
+  const idNota = useId();
   return (
     <div className="mon-rgps-repro">
       <button
@@ -43,13 +47,16 @@ export function BarraDeReproduccion({
         value={indice}
         aria-label="Formulario del recorrido"
         aria-valuetext={`${fmt(indice)} de ${fmt(total)}`}
+        aria-describedby={idNota}
+        title={NOTA}
         disabled={!total}
         onChange={(event) => onMover(Number(event.currentTarget.value) / Math.max(1, total))}
       />
       <output className="mon-rgps-repro-reloj" aria-live="off">
         {total ? `${fmt(indice)} de ${fmt(total)}${momento ? `, ${momento}` : ""}` : "Sin formularios"}
       </output>
-      <span className="mon-rgps-repro-nota">Un paso por formulario, en orden de hora; el camino une los del mismo día.</span>
+      {/* En ventanas bajas la nota se oculta (recorrido.css) y queda en el `title` del deslizador. */}
+      <span id={idNota} className="mon-rgps-repro-nota">{NOTA}</span>
     </div>
   );
 }

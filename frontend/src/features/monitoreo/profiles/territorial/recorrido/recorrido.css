@@ -68,6 +68,40 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* El panel es contenedor: la barra de la UMP se ciñe según el ancho del panel, no el de la ventana (con el lateral de
+ * 380 px, a 1440 el panel mide ≈ 940 px y "Tabla de UMP" bajaba a una segunda fila). */
+.mon-rgps-mapa-panel {
+  container-type: inline-size;
+  container-name: mon-rgps-panel;
+}
+
+@container mon-rgps-panel (max-width: 1080px) {
+  .mon-rgps-barra.is-ump {
+    column-gap: var(--pulso-space-2);
+  }
+
+  .mon-rgps-barra.is-ump .mon-rgps-segmentado button {
+    padding: 0 var(--pulso-space-2);
+  }
+
+  /* El botón queda en el ícono; el rótulo sigue siendo su nombre accesible y su `title`. */
+  .mon-rgps-barra.is-ump .mon-rgps-boton-tabla {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .mon-rgps-barra.is-ump .mon-rgps-boton-rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .mon-rgps-pie {
   border-top: 1px solid var(--pulso-border);
   color: var(--pulso-text-soft);
@@ -239,6 +273,8 @@
 .mon-rgps-muestra.is-edad-3 { background: var(--pulso-mapa-tono-1); }
 .mon-rgps-muestra.is-edad-4 { background: var(--pulso-accent-steel); }
 .mon-rgps-muestra.is-edad-5 { background: var(--pulso-mapa-tono-7); }
+/* Sin edad o fuera de los grupos: el gris con que el lienzo pinta esos casos (`colores.sinDato`). */
+.mon-rgps-muestra.is-sin-grupo { background: var(--pulso-text-faint); }
 
 /* La leyenda del lienzo redondea sus muestras a 3 px (`.hr-lienzo-leyenda i`, especificidad 0,1,1): la forma del
  * sexo se declara con la misma raíz para que el círculo sea círculo y el cuadro, cuadro. */
@@ -302,13 +338,11 @@
   scrollbar-color: var(--pulso-border-strong) transparent;
 }
 
-/* La tabla sobre el mapa: Tipo y Coordinación con un ancho en el que su detalle se lee en renglones enteros (a
- * 1710 × 1107 medían 57 y 103 px y partían "Sin declarar: sigue la titular" palabra por línea). La celda deja
- * partir su texto y sus acciones; la consulta larga va en dos líneas y entera en el `title`. */
-/* La tabla toma el ancho de su contenido (nunca menos que el panel) y el marco de la tabla, que es su único dueño
- * de desplazamiento en los dos ejes, la recorre: a 1710 sus columnas sumaban 1,432 px en una tabla de 1,218 y
- * Coordinación quedaba cortada contra el borde sin barra que la alcanzara (C4). En una tabla el `min-width` y el
- * `max-width` de una celda no fijan la columna: el ancho va en `width` y el tope, en un envoltorio de la celda. */
+/* La tabla sobre el mapa cabe en el ancho del panel a 1710 y a 1440 (≈ 940 px con el lateral): cada columna tiene su
+ * tope y el texto largo parte en renglones o se recorta con su `title`. El marco de la tabla es su único dueño de
+ * desplazamiento en los dos ejes; el horizontal queda de respaldo para paneles más angostos (1024), con la UMP fija a
+ * la izquierda. En una tabla el `min-width` y el `max-width` de una celda no fijan la columna: el ancho va en `width`
+ * y el tope, en un envoltorio de la celda. */
 .mon-rgps-tabla {
   min-width: 0;
   overflow: hidden;
@@ -320,18 +354,36 @@
 }
 
 .mon-rgps-tabla .mon-umps-tabla {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+}
+
+/* Los encabezados parten por palabra ("En observación" en dos renglones) y no fijan el ancho de su columna. */
+.mon-rgps-tabla .mon-umps-tabla thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* La UMP queda a la vista al desplazar en horizontal: fija a la izquierda, con el fondo de la tabla. */
+.mon-rgps-tabla .mon-umps-tabla th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--pulso-surface);
+}
+
+.mon-rgps-tabla .mon-umps-tabla thead th:first-child {
+  z-index: 2;
 }
 
 .mon-rgps-tabla .mon-umps-tabla .is-tipo {
-  width: 130px;
+  width: 120px;
 }
 
 .mon-rgps-tabla .mon-umps-tabla .is-coordinacion {
-  width: 260px;
+  width: 240px;
 }
 
+.mon-rgps-tabla .mon-umps-tabla td.is-distrito,
 .mon-rgps-tabla .mon-umps-tabla td.is-tipo,
 .mon-rgps-tabla .mon-umps-tabla td.is-encuestador,
 .mon-rgps-tabla .mon-umps-tabla td.is-coordinacion {
@@ -340,19 +392,26 @@
 }
 
 .mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-celda {
-  max-width: 300px;
+  max-width: 280px;
 }
 
-/* Encuestador hasta 240 px: el código y nombre en una línea con puntos suspensivos, "Llegaron: …" en dos. */
+/* Encuestador hasta 200 px: el código y nombre en una línea con puntos suspensivos (el `title` lo dice entero),
+ * "Llegaron: …" en dos. */
 .mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {
   display: grid;
-  max-width: 240px;
+  max-width: 200px;
 }
 
-/* Cuota hasta 160 px: el chip se recorta con puntos suspensivos y su `title` dice el estado entero. */
+/* Cuota con el ancho de su chip ("Falta 7"); uno largo ("Completa con subsanación") se recorta a 110 px y su `title`
+ * dice el estado entero. */
+.mon-rgps-tabla .mon-umps-tabla .is-cuota {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .mon-rgps-tabla .mon-umps-tabla td.is-cuota .mon-rgps-tabla-tope {
   display: inline-flex;
-  max-width: 160px;
+  max-width: 110px;
 }
 
 .mon-rgps-tabla .mon-umps-tabla td.is-cuota .pulso-estado-chip {
@@ -364,6 +423,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Panel angosto (1440 con el lateral): las columnas de texto se ciñen. */
+@container mon-rgps-panel (max-width: 1080px) {
+  .mon-rgps-tabla .mon-umps-tabla .is-tipo {
+    width: 104px;
+  }
+
+  .mon-rgps-tabla .mon-umps-tabla .is-coordinacion {
+    width: 200px;
+  }
+
+  .mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-celda {
+    max-width: 220px;
+  }
+
+  .mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {
+    max-width: 150px;
+  }
 }
 
 .mon-rgps-tabla .is-una-linea {
@@ -832,12 +910,21 @@
     grid-template-columns: minmax(0, 1fr) 300px;
   }
 
-  /* El tope sale del alto de la ventana menos el cromo de arriba (≈150 px de cabecera y barra del módulo) y lo que
-   * acompaña al mapa en el panel (≈100 px de su barra y la de Reproducir): a 1024 × 600 el mapa, la barra de
-   * reproducción y la leyenda entran en la vista sin desplazar (antes 614 px dentro de un área de 450). Nunca baja
-   * de 340 px, el mínimo en el que la manzana y sus formularios se leen. */
+  /* El alto sale de la ventana menos lo que hay sobre el panel (cabecera de la app y del módulo), la barra de
+   * herramientas y la de reproducción, las tres MEDIDAS (`useAltosDelPanel`), y 12 px de bordes y respiro:
+   * a 1024 × 600 la barra de herramientas parte en dos filas y, con una constante, la de reproducción quedaba bajo el
+   * borde de la ventana. Así el mapa y la reproducción entran juntos sin desplazar la página. */
   .mon-rgps-marco {
-    height: clamp(340px, calc(100dvh - 256px), 520px);
+    height: clamp(
+      240px,
+      calc(100dvh - var(--mon-rgps-panel-arriba, 152px) - var(--mon-rgps-barra-alto, 48px) - var(--mon-rgps-repro-alto, 0px) - 12px),
+      520px
+    );
+  }
+
+  /* La nota de la reproducción queda en el `title` del deslizador: la barra entra en una sola fila. */
+  .mon-rgps-repro-nota {
+    display: none;
   }
 
   .mon-rgps-conteos {

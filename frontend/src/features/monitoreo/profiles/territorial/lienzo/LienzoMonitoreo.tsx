@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LienzoMapa, type EncuadreLienzo, type UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
-import type { PiezasDistrito } from "../../../../hojasRuta/mapa/lienzo/piezas";
+import type { Pieza, PiezasDistrito } from "../../../../hojasRuta/mapa/lienzo/piezas";
 import { agruparVias } from "../../../../hojasRuta/mapa/lienzo/calles";
 import { cajaVisible } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { dibujarAtribucion } from "../../../../hojasRuta/mapa/lienzo/limites";
@@ -9,6 +9,7 @@ import { atribucionCalles } from "../../../../hojasRuta/mapa/territorio/dibujoVi
 import { leerColoresDelRecorrido, type ColoresDelRecorrido } from "./colores";
 import { cajaDeObjetivo, objetivoEn, RADIO_DE_CLIC, RESERVA_DE_BORDES, type CajaEnPantalla, type ObjetivoDeClic } from "./separar";
 import { dibujarRotulosCallesSinPisar } from "./rotulosDeCalles";
+import { dentroDeAnillos } from "./geometria";
 import "./lienzoMonitoreo.css";
 
 /**
@@ -27,7 +28,11 @@ import "./lienzoMonitoreo.css";
  *   `ocupar`); los nombres se colocan sin pisar esas cajas y la capa se
  *   compone después, encima;
  * - el borde de las manzanas del fondo, más marcado que el gris tenue de la
- *   capa "Calles" de Hojas de ruta, que en Monitoreo casi no se veía.
+ *   capa "Calles" de Hojas de ruta, que en Monitoreo casi no se veía;
+ * - el recorte a un contorno (`recorte`, el del distrito): fuera de él no se
+ *   ven calles, manzanas ni nombres, sólo el fondo (`dibujarFondo`), como en
+ *   el diseño. La capa base de Hojas de ruta pinta todo lo que trae la pieza;
+ *   el recorte lo tapa encima de ella y antes de `dibujarMundo`.
  */
 
 export type ObjetivoDelLienzo = ObjetivoDeClic & {
@@ -77,6 +82,8 @@ type Props = {
   className?: string;
   /** Cada cuadro pintado, con la cámara de ese cuadro (la reproducción decide si seguir al formulario). */
   alPintar?: (util: UtilLienzo) => void;
+  /** Contorno al que se recorta el dibujo de calles, manzanas y nombres; `null`, sin recorte. */
+  recorte?: Pieza | null;
 };
 
 export function LienzoMonitoreo({
@@ -94,9 +101,15 @@ export function LienzoMonitoreo({
   anclaZoom = null,
   className,
   alPintar,
+  recorte = null,
 }: Props) {
   const distritos = useMemo((): readonly PiezasDistrito[] => (!piezas ? [] : Array.isArray(piezas) ? piezas : [piezas as PiezasDistrito]), [piezas]);
-  const vias = useMemo(() => distritos.flatMap((distrito) => distrito.vias), [distritos]);
+  // Con recorte, sólo se nombran las vías cuyo centro cae dentro del contorno; las que lo cruzan se recortan al pintar.
+  const vias = useMemo(() => {
+    const todas = distritos.flatMap((distrito) => distrito.vias);
+    if (!recorte) return todas;
+    return todas.filter((via) => dentroDeAnillos((via.caja[0] + via.caja[2]) / 2, (via.caja[1] + via.caja[3]) / 2, recorte.anillos));
+  }, [distritos, recorte]);
   const fuenteCalles = distritos.find((distrito) => distrito.fuenteCalles)?.fuenteCalles ?? null;
   const longitudPorClave = useMemo(
     () => new Map(agruparVias(vias).flatMap((grupo) => grupo.vias.map((via) => [via.clave, via.longitudM] as const))),
@@ -119,9 +132,10 @@ export function LienzoMonitoreo({
   const mundo = useCallback(
     (ctx: CanvasRenderingContext2D, util: UtilLienzo) => {
       dibujarBordesDeManzanas(ctx, util, distritos);
+      if (recorte) taparFueraDelRecorte(ctx, util, recorte, () => dibujarFondo?.(ctx, util, colores()));
       dibujarMundo?.(ctx, util, colores());
     },
-    [colores, dibujarMundo, distritos],
+    [colores, dibujarFondo, dibujarMundo, distritos, recorte],
   );
   // La capa de lo que va encima (marcadores, rótulos y tarjeta): se pinta primero para saber qué ocupa.
   const capaRef = useRef<HTMLCanvasElement | null>(null);
@@ -145,7 +159,10 @@ export function LienzoMonitoreo({
         // Los nombres de las calles, bajo lo de encima y apartados de sus marcadores y rótulos (con la capa aparte;
         // sin ella, como antes, quedan encima de lo ya dibujado y sólo se apartan).
         const cajas = [...lista.map(cajaDeObjetivo), ...ocupadas];
+        ctx.save();
+        if (recorte) recortarEnPantalla(ctx, util, recorte);
         dibujarRotulosCallesSinPisar(ctx, util, vias, longitudPorClave, { arriba: RESERVA_DE_BORDES.arriba, abajo: RESERVA_DE_BORDES.abajo }, cajas);
+        ctx.restore();
       }
       if (capa) {
         ctx.save();
@@ -166,7 +183,7 @@ export function LienzoMonitoreo({
       if (fuente) dibujarAtribucion(ctx, util, fuente);
     },
     // `cuadro` no se lee: cambia para que el lienzo repinte el cuadro siguiente.
-    [alPintar, colores, cuadro, dibujarEncima, fuenteCalles, longitudPorClave, sobreClave, vias],
+    [alPintar, colores, cuadro, dibujarEncima, fuenteCalles, longitudPorClave, recorte, sobreClave, vias],
   );
 
   const alClic = useCallback((mundoXY: [number, number], util: UtilLienzo) => {
@@ -247,4 +264,35 @@ function dibujarBordesDeManzanas(ctx: CanvasRenderingContext2D, u: UtilLienzo, d
   ctx.lineJoin = "round";
   for (const manzana of visibles) ctx.stroke(u.trazo(manzana));
   ctx.restore();
+}
+
+/**
+ * Tapa, en metros del mundo, lo que la capa base pintó fuera del contorno: el
+ * fondo del lienzo y, encima, lo que la sección pone de fondo (los distritos
+ * vecinos). Dentro del contorno no toca nada.
+ */
+function taparFueraDelRecorte(ctx: CanvasRenderingContext2D, u: UtilLienzo, recorte: Pieza, fondo: () => void) {
+  if (typeof Path2D === "undefined") return;
+  const fuera = new Path2D();
+  if (typeof fuera.addPath !== "function") return;
+  const [x0, y0, x1, y1] = cajaVisible(u.camara, u.tamano);
+  const margen = Math.max(x1 - x0, y1 - y0);
+  fuera.rect(x0 - margen, y0 - margen, x1 - x0 + 2 * margen, y1 - y0 + 2 * margen);
+  fuera.addPath(u.trazo(recorte));
+  ctx.save();
+  ctx.clip(fuera, "evenodd");
+  ctx.fillStyle = u.colores.fondo;
+  ctx.fillRect(x0 - margen, y0 - margen, x1 - x0 + 2 * margen, y1 - y0 + 2 * margen);
+  fondo();
+  ctx.restore();
+}
+
+/** Recorta lo que sigue (en pantalla) al contorno, que está en metros del mundo. */
+function recortarEnPantalla(ctx: CanvasRenderingContext2D, u: UtilLienzo, recorte: Pieza) {
+  if (typeof ctx.getTransform !== "function") return;
+  const base = ctx.getTransform();
+  const { camara: c, tamano: t } = u;
+  ctx.transform(c.s, 0, 0, c.s, t.w / 2 - c.x * c.s, t.h / 2 - c.y * c.s);
+  ctx.clip(u.trazo(recorte), "evenodd");
+  ctx.setTransform(base);
 }

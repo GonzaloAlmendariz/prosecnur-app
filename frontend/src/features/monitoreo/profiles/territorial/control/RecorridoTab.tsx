@@ -25,6 +25,8 @@ import {
   RADIO_DEL_ENCUADRE_M,
   SEGUIR_HASTA_M,
   TOKEN_DE_TRAMO,
+  aplicadorPedido,
+  avisoDelFocoDeJornada,
   avisosDeUmpReportada,
   diaPorDefecto,
   focoDeJornada,
@@ -56,19 +58,21 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
   const modelo = useMemo(() => construirRecorrido(validacion), [validacion]);
   const gps = useGpsDeLaJornada(validacion?.active_route_phase === "pilot" ? "pilot" : "field", validacion?.generated_at ?? "");
   const [foco, escribirFoco] = useFocoMonitoreo();
-  // El encuestador y el día viajan en `foco` (`foco=P316:2026-06-23`); sin él, lo último elegido en la sesión.
+  // El código del encuestador y el día viajan en `foco` (`foco=P316:2026-06-23`); sin él, lo último elegido en la
+  // sesión. Si el foco pide algo que el corte no tiene, la vista lo dice y abre lo de siempre.
   const enFoco = leerFocoDeJornada(foco);
+  const avisoDelFoco = avisoDelFocoDeJornada(modelo.aplicadores, enFoco);
 
   const aplicadorEnStore = useGpsDeJornada((estado) => estado.aplicador);
   const diaEnStore = useGpsDeJornada((estado) => estado.dia);
-  const aplicadorPedido = enFoco?.aplicador ?? aplicadorEnStore;
-  const diaPedido = enFoco && enFoco.aplicador === aplicadorPedido ? enFoco.dia : diaEnStore;
+  const delFoco = enFoco ? aplicadorPedido(modelo.aplicadores, enFoco.aplicador) : null;
+  const diaPedido = delFoco && enFoco ? enFoco.dia : diaEnStore;
   const casoPedido = useGpsDeJornada((estado) => estado.caso);
   const elegirAplicador = useGpsDeJornada((estado) => estado.elegirAplicador);
   const elegirDia = useGpsDeJornada((estado) => estado.elegirDia);
   const setCaso = useGpsDeJornada((estado) => estado.setCaso);
 
-  const aplicador = modelo.aplicadores.find((item) => item.aplicador === aplicadorPedido) ?? modelo.aplicadores[0] ?? null;
+  const aplicador = delFoco ?? aplicadorPedido(modelo.aplicadores, aplicadorEnStore) ?? modelo.aplicadores[0] ?? null;
   // Sin día pedido, el que tiene más formularios a más de 150 m de su manzana (o el último).
   const diaInicial = aplicador ? diaPorDefecto(aplicador.jornadas) : null;
   const jornada = aplicador?.jornadas.find((item) => item.fechaIso === (diaPedido ?? diaInicial)) ?? aplicador?.jornadas.find((item) => item.fechaIso === diaInicial) ?? aplicador?.jornadas[0] ?? null;
@@ -237,17 +241,17 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
             <select
               className="mon-gpsj-encuestador"
               aria-label="Encuestador"
-              value={aplicador.aplicador}
+              value={aplicador.codigo}
               onChange={(event) => {
-                const elegido = modelo.aplicadores.find((item) => item.aplicador === event.currentTarget.value);
+                const elegido = aplicadorPedido(modelo.aplicadores, event.currentTarget.value);
                 if (!elegido) return;
-                elegirAplicador(elegido.aplicador);
+                elegirAplicador(elegido.codigo);
                 const dia = diaPorDefecto(elegido.jornadas);
-                escribirFoco(dia ? focoDeJornada(elegido.aplicador, dia) : null);
+                escribirFoco(dia ? focoDeJornada(elegido.codigo, dia) : null);
               }}
             >
               {modelo.aplicadores.map((item) => (
-                <option key={item.aplicador} value={item.aplicador}>
+                <option key={item.codigo} value={item.codigo}>
                   {item.aplicador}, {fmt(item.formularios)} {item.formularios === 1 ? "formulario" : "formularios"}
                 </option>
               ))}
@@ -262,7 +266,7 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
                   className={item.fechaIso === jornada.fechaIso ? "is-active" : ""}
                   onClick={() => {
                     elegirDia(item.fechaIso);
-                    escribirFoco(focoDeJornada(aplicador.aplicador, item.fechaIso));
+                    escribirFoco(focoDeJornada(aplicador.codigo, item.fechaIso));
                   }}
                 >
                   {item.rotulo} <small>{fmt(item.formularios.length)}</small>
@@ -297,6 +301,7 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
           />
           <footer className="mon-rgps-pie">
             <span>Fuentes: manzanas INEI 2017 y GPS reportado en campo</span>
+            {avisoDelFoco ? <EstadoChip label={avisoDelFoco} tone="warn" /> : null}
             {avisosDeUmp.map((aviso) => <EstadoChip key={aviso} label={aviso} tone="warn" />)}
             {resumen.formularios > resumen.conGps ? <EstadoChip label={`${fmt(resumen.formularios - resumen.conGps)} sin GPS`} tone="warn" /> : null}
             {esperando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}

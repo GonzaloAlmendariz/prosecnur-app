@@ -22,6 +22,7 @@ import { LadoDistrito } from "./LadoDistrito";
 import { MapaDelRecorrido } from "./MapaDelRecorrido";
 import { PANEL_TABLA_DE_UMP, TablaDeUmp } from "./TablaDeUmp";
 import { distritosDelCampo, focoDeNivel, nivelDesdeFoco, ubigeoDeFila, type NivelDelRecorrido } from "./modeloRecorrido";
+import { useAltosDelPanel } from "./useAltosDelPanel";
 import { useCartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
 import { useUmpDelRecorrido } from "./useUmpDelRecorrido";
 import { useRecorrido, type CapaDeUmp, type CapaDeZona } from "./store";
@@ -108,6 +109,9 @@ export function RecorridoGps({
   const u = useUmpDelRecorrido({ avance, validacion, fila, formularioPedido: nivel.tipo === "ump" ? nivel.formulario ?? null : null, manzanasEnUso });
   const { ficha, estadoDeCasos, vistas, vista, setVista, elegido, reproduccion } = u;
 
+  // El alto real de las barras del panel: en ventanas bajas el mapa se calcula con él (recorrido.css).
+  const refDelPanel = useAltosDelPanel();
+
   // ---------- Readiness ----------
   const readiness = !umps.filas.length
     ? "vacio:sin-cuota"
@@ -154,8 +158,8 @@ export function RecorridoGps({
       data-qa-geometry-contract="intrinsic"
     >
       <div className="mon-rgps-principal" data-qa-geometry-member="principal">
-        <section className="mon-rgps-mapa-panel" aria-label="Mapa del recorrido">
-          <header className="mon-rgps-barra">
+        <section ref={refDelPanel} className="mon-rgps-mapa-panel" aria-label="Mapa del recorrido">
+          <header className={`mon-rgps-barra${enUmp ? " is-ump" : ""}`}>
             <RotuloDePestana />
             <span className="mon-rgps-esp" />
             {enUmp && vistas.length > 1 ? (
@@ -201,12 +205,13 @@ export function RecorridoGps({
             {enUmp ? <PulsoSwitch size="sm" checked={solo} onCheckedChange={setSolo} label="Solo los que cuentan" /> : null}
             <button
               type="button" data-estilo-propio
-              className={`mon-rgps-boton${panelTabla.abierto ? " is-activo" : ""}`}
+              className={`mon-rgps-boton mon-rgps-boton-tabla${panelTabla.abierto ? " is-activo" : ""}`}
               aria-pressed={panelTabla.abierto}
+              title="Tabla de UMP"
               onClick={panelTabla.alternar}
             >
               <Table2 size={14} aria-hidden="true" />
-              Tabla de UMP
+              <span className="mon-rgps-boton-rotulo">Tabla de UMP</span>
             </button>
           </header>
           <div className="mon-rgps-marco" data-qa-geometry-capacity="owned">

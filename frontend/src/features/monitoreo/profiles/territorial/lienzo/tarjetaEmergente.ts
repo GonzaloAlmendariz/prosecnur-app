@@ -37,6 +37,18 @@ export function estadoDeTarjeta(ms: number): EstadoDeTarjeta {
   };
 }
 
+/**
+ * La tarjeta que se cierra antes de su tiempo (`msDesdeCierre` desde el
+ * cierre): sale en `SALIDA_DE_TARJETA_MS` desde el alfa que tenía. Sin cierre,
+ * el estado tal cual.
+ */
+export function estadoConCierre(estado: EstadoDeTarjeta, msDesdeCierre: number | null): EstadoDeTarjeta {
+  if (msDesdeCierre == null) return estado;
+  if (msDesdeCierre >= SALIDA_DE_TARJETA_MS) return { ...estado, alfa: 0, viva: false };
+  const sale = Math.max(0, msDesdeCierre) / SALIDA_DE_TARJETA_MS;
+  return { ...estado, alfa: estado.alfa * (1 - sale), subida: estado.subida + sale * 6 };
+}
+
 /** `forma`: la del marcador en miniatura (cuadro, hombre; círculo, mujer), delante del texto del sexo. */
 export type ChipDeTarjeta = { texto: string; punto?: string; forma?: FormaDeMarcador };
 

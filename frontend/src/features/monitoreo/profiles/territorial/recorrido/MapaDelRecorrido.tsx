@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import type { EncuadreLienzo, UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { dibujarFondoDistrito, franjasDistrito } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
@@ -34,6 +34,7 @@ import {
   estadoEnCapa,
   formaDeCaso,
   grupoDeEdad,
+  hayCasosSinGrupoDeEdad,
   rotuloDeManzana,
   type DistritoDelCampo,
   type EstadoEnCapa,
@@ -154,10 +155,16 @@ export function MapaDelRecorrido({
   const visitaRef = useRef<VisitaDeNivel | null>(null);
   const visita = siguienteVisita(visitaRef.current, nivel);
   visitaRef.current = visita;
+  // El clic en un grupo de UMP acerca la cámara a sus miembros; vale sólo dentro de la visita del distrito en que se pidió.
+  const [acercado, setAcercado] = useState<{ caja: Caja; clave: string; visita: number } | null>(null);
+  const acercar = useCallback((caja: Caja, clave: string) => setAcercado({ caja, clave, visita: visita.visita }), [visita.visita]);
   const encuadre = useMemo((): EncuadreLienzo | null => {
     const franjas = franjasDistrito();
     if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: 0.08, franjas });
     if (nivel.tipo === "distrito") {
+      if (acercado && acercado.visita === visita.visita) {
+        return encuadreDelNivel({ visita, caja: acercado.caja, pad: 0.12, franjas, detalle: acercado.clave });
+      }
       const caja = cajaQueAbarca(enUso.map((manzana) => manzana.caja)) ?? piezas?.caja ?? contornoActual?.caja ?? null;
       return encuadreDelNivel({ visita, caja, pad: 0.08, franjas, detalle: String(enUso.length) });
     }
@@ -179,7 +186,7 @@ export function MapaDelRecorrido({
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
-  }, [cajaDelCampo, contornoActual, deLaUmp, enUso, nivel.tipo, piezas, ump, visita]);
+  }, [acercado, cajaDelCampo, contornoActual, deLaUmp, enUso, nivel.tipo, piezas, ump, visita]);
 
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
     if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;
@@ -255,7 +262,7 @@ export function MapaDelRecorrido({
           pendiente: fila.estado === "pendiente",
         }];
       }).sort((a, b) => Number(a.pendiente) - Number(b.pendiente));
-      dibujarMarcadoresDeUmp(ctx, pincel, marcadores);
+      dibujarMarcadoresDeUmp(ctx, pincel, marcadores, acercar);
       return;
     }
     if (!ump) return;
@@ -290,9 +297,11 @@ export function MapaDelRecorrido({
       texto: manzana.enUso ? `${rotuloDeManzana(ump.ump, ump.enUsoReemplazo)}, manzana ${ump.manzana}` : rotuloDeManzana(ump.ump, manzana.reemplazo),
     })), puestos.ocupadas);
     puestos.dibujarTarjeta();
-  }, [capaDeUmp, capaDeZona, deLaUmp, enUso, filaPorUmp, nivel.tipo, ocultos, onNivel, rotulosDelCampo, ump]);
+  }, [acercar, capaDeUmp, capaDeZona, deLaUmp, enUso, filaPorUmp, nivel.tipo, ocultos, onNivel, rotulosDelCampo, ump]);
 
   // ---------- Miga y leyenda ----------
+  // En la capa Cuota, los casos sin edad o fuera de los grupos van en gris: la leyenda lo dice sólo si hay alguno.
+  const sinGrupo = useMemo(() => Boolean(ump && hayCasosSinGrupoDeEdad(ump.deLaVista, ump.grupos)), [ump]);
   const miga: ReactNode = nivel.tipo === "campo" ? (
     <b>Todo el campo, {fmt(totalDeUmp)} UMP en {fmt(distritos.length)} {distritos.length === 1 ? "distrito" : "distritos"}</b>
   ) : (
@@ -359,6 +368,7 @@ export function MapaDelRecorrido({
         <span><i className="mon-rgps-muestra is-forma-cuadro" />Hombre</span>
         <span><i className="mon-rgps-muestra is-forma-circulo" />Mujer</span>
         {ump.grupos.map((grupo, indice) => <span key={grupo.rotulo}><i className={`mon-rgps-muestra is-edad-${indice % 6}`} />{grupo.rotulo}</span>)}
+        {sinGrupo ? <span><i className="mon-rgps-muestra is-sin-grupo" />Sin edad o fuera de la cuota</span> : null}
       </>
     ) : (
       <>
@@ -391,6 +401,7 @@ export function MapaDelRecorrido({
       miga={miga}
       leyenda={leyenda}
       anclaZoom={nivel.tipo === "ump" ? ancla : null}
+      recorte={nivel.tipo === "distrito" ? contornoActual : null}
       alPintar={alPintar}
     />
   );

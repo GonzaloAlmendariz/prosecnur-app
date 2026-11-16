@@ -13,7 +13,7 @@ import { cajaDeJornada, cajaParaSeguir, claveDeJornada, debeSeguir, VUELTA_AL_EN
 import { reservaMedida } from "../lienzo/separar";
 import { leerColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, proyectarPunto } from "../lienzo/geometria";
-import type { DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import { SALIDA_DE_TARJETA_MS, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { AnimacionDeLlegadas } from "./dibujoRecorrido";
 import { construirHistoriaDelRecorrido, subsanacionesCedidas } from "./historia/modeloHistoria";
 import type { UmpEnElMapa } from "./MapaDelRecorrido";
@@ -140,13 +140,18 @@ export function useUmpDelRecorrido({
     if (vueltaPendiente.current) clearTimeout(vueltaPendiente.current);
   }, [registro]);
 
+  // Al terminar, la tarjeta del último se va primero y la cámara vuelve después: si el último quedó lejos, su
+  // tarjeta no se queda tapando a los de la manzana mientras la cámara regresa.
   const alTerminar = useCallback(() => {
     jornadaSeguida.current = null;
     vueltaPendiente.current = setTimeout(() => {
-      setIrA(null);
-      setVuelta((n) => n + 1);
+      registro.cerrarTarjeta(performance.now());
+      vueltaPendiente.current = setTimeout(() => {
+        setIrA(null);
+        setVuelta((n) => n + 1);
+      }, SALIDA_DE_TARJETA_MS);
     }, VUELTA_AL_ENCUADRE_MS);
-  }, []);
+  }, [registro]);
 
   const reproduccion = useReproduccion({ total: deLaVista.length, alLlegar, alReiniciar, alTerminar });
   const { t } = reproduccion;

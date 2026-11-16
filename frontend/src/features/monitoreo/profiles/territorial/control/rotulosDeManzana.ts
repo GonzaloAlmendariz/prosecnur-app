@@ -6,7 +6,20 @@
  * borde de abajo. Cada rótulo puesto ocupa su caja para los siguientes.
  */
 
-export type CajaOcupada = { x0: number; y0: number; x1: number; y1: number };
+export type CajaOcupada = {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /**
+   * Cuánto cuesta pisarla (1 si no se dice). Un marcador o la cifra de la línea pesan mucho más que un tramo de
+   * camino: el rótulo lleva halo y una línea que pasa por debajo se sigue leyendo; un número tapado, no.
+   */
+  peso?: number;
+};
+
+/** Lo que cuesta tapar un marcador o una cifra: más que cruzar cualquier camino entero. */
+export const PESO_DE_LO_QUE_SE_LEE = 100;
 
 export type RotuloPorColocar = {
   texto: string;
@@ -35,7 +48,7 @@ function cajaDe(x: number, y: number, ancho: number): CajaOcupada {
 
 /** La caja de un marcador de radio `r` centrado en (x, y), con su borde. */
 export function cajaDeMarcador(x: number, y: number, r = 13): CajaOcupada {
-  return { x0: x - r, y0: y - r, x1: x + r, y1: y + r };
+  return { x0: x - r, y0: y - r, x1: x + r, y1: y + r, peso: PESO_DE_LO_QUE_SE_LEE };
 }
 
 /** Un segmento de pantalla como cajas pequeñas cada 8 px: basta para que un rótulo no quede cruzado por una línea. */
@@ -53,9 +66,10 @@ export function cajasDeSegmento(x0: number, y0: number, x1: number, y1: number, 
 
 /**
  * Coloca los rótulos en orden. Candidatos: sobre el borde de arriba, corrido a
- * la izquierda o a la derecha, más arriba, y bajo el borde de abajo. Gana el
- * primero que no pisa nada ocupado y queda dentro de `limites`; si ninguno
- * está libre, el que menos cajas pisa.
+ * la izquierda o a la derecha, más arriba, bajo el borde de abajo y, si todo eso
+ * está tomado, más lejos a los lados. Gana el primero que no pisa nada ocupado y
+ * queda dentro de `limites`; si ninguno está libre, el que menos pesa lo que
+ * pisa: cruzar un camino antes que tapar un marcador (1024 px, R66.1 bajo el 5).
  */
 export function colocarRotulos(
   rotulos: readonly RotuloPorColocar[],
@@ -76,17 +90,22 @@ export function colocarRotulos(
       [rotulo.x, bajo],
       [rotulo.x - corrimiento, bajo],
       [rotulo.x + corrimiento, bajo],
+      [rotulo.x - 2 * corrimiento, sobre],
+      [rotulo.x + 2 * corrimiento, sobre],
+      [rotulo.x - 2 * corrimiento, bajo],
+      [rotulo.x + 2 * corrimiento, bajo],
+      [rotulo.x, bajo + ALTO_DEL_ROTULO + 2],
     ];
     let mejor: { x: number; y: number; caja: CajaOcupada; choques: number } | null = null;
     for (const [x, y] of candidatos) {
       const caja = cajaDe(x, y, rotulo.ancho);
       const dentro = !limites || (caja.x0 >= limites.x0 && caja.x1 <= limites.x1 && caja.y0 >= limites.y0 && caja.y1 <= limites.y1);
-      const choques = tomadas.reduce((n, otra) => n + (seCruzan(caja, otra) ? 1 : 0), 0) + (dentro ? 0 : 1000);
+      const choques = tomadas.reduce((n, otra) => n + (seCruzan(caja, otra) ? otra.peso ?? 1 : 0), 0) + (dentro ? 0 : 100_000);
       if (!mejor || choques < mejor.choques) mejor = { x, y, caja, choques };
       if (choques === 0) break;
     }
     if (!mejor) continue;
-    tomadas.push(mejor.caja);
+    tomadas.push({ ...mejor.caja, peso: PESO_DE_LO_QUE_SE_LEE });
     colocados.push({ texto: rotulo.texto, x: mejor.x, y: mejor.y, caja: mejor.caja });
   }
   return colocados;

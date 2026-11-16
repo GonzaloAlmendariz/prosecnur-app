@@ -50,6 +50,13 @@ import {
   rotuloDeUmpYManzana,
   FRANJAS_DEL_CASO,
   zonaLibre,
+  ALCANCE_DE_LA_FLECHA,
+  aplicadorPedido,
+  avisoDelFocoDeJornada,
+  flechaSobreLaLinea,
+  mapaDelCasoLejano,
+  tramoDentroDeLaZona,
+  zonaDeFlechas,
 } from "./gpsJornadaModel";
 import { envioEnLima } from "./horaDeEnvio";
 import { RESERVA_DE_BORDES } from "../lienzo/separar";
@@ -257,6 +264,113 @@ describe("encuestador y día en la dirección", () => {
     expect(leerFocoDeJornada("gps-lejos")).toBeNull();
     expect(leerFocoDeJornada("66:55d44a44")).toBeNull();
     expect(leerFocoDeJornada(null)).toBeNull();
+  });
+
+  // QA 16/11 (D1): foco=P316%3A2026-06-23 abría P884 en silencio, y elegir en el selector escribía el nombre entero.
+  const modelo = construirRecorrido({
+    response_audit: [
+      filaD2({ response_id: "a1", responsible_display: "P884 · Rodríguez Zárate Marco", pulso_code: "P884" }),
+      filaD2({ response_id: "a2", responsible_display: "P884 · Rodríguez Zárate Marco", pulso_code: "P884", submission_time: "2026-06-23T11:00:00" }),
+      filaD2({ response_id: "b1", responsible_display: "P316 · Puchuri Chamorro Sara Daniela" }),
+    ],
+  } as unknown as MonitoreoTerritorialDashboard);
+
+  it("cada encuestador viaja con su código; el nombre solo se muestra", () => {
+    expect(modelo.aplicadores.map((item) => [item.codigo, item.aplicador])).toEqual([
+      ["P884", "P884, Rodríguez Zárate Marco"],
+      ["P316", "P316, Puchuri Chamorro Sara Daniela"],
+    ]);
+    const p316 = aplicadorPedido(modelo.aplicadores, "P316");
+    expect(p316?.aplicador).toBe("P316, Puchuri Chamorro Sara Daniela");
+    expect(focoDeJornada(p316?.codigo ?? "", "2026-06-23")).toBe("P316:2026-06-23");
+  });
+
+  it("el foco con el código abre ese encuestador, y el enlace viejo con el nombre también, sin conservar el nombre", () => {
+    const foco = leerFocoDeJornada(decodeURIComponent("P316%3A2026-06-23"));
+    expect(aplicadorPedido(modelo.aplicadores, foco?.aplicador)?.codigo).toBe("P316");
+    const viejo = leerFocoDeJornada("P316, Puchuri Chamorro Sara Daniela:2026-06-23");
+    expect(viejo).toEqual({ aplicador: "P316", dia: "2026-06-23" });
+    expect(aplicadorPedido(modelo.aplicadores, viejo?.aplicador)?.codigo).toBe("P316");
+    expect(avisoDelFocoDeJornada(modelo.aplicadores, viejo)).toBeNull();
+  });
+
+  it("un código que no está en el corte se dice; nada cambia en silencio", () => {
+    const foco = leerFocoDeJornada("P999:2026-06-23");
+    expect(aplicadorPedido(modelo.aplicadores, foco?.aplicador)).toBeNull();
+    expect(avisoDelFocoDeJornada(modelo.aplicadores, foco)).toBe("El encuestador P999 no tiene formularios en este corte");
+    expect(avisoDelFocoDeJornada(modelo.aplicadores, leerFocoDeJornada("P316:2026-06-30"))).toBe("P316 no tiene formularios el 30/06");
+    expect(avisoDelFocoDeJornada(modelo.aplicadores, null)).toBeNull();
+  });
+
+  it("dos rótulos con el mismo código no se confunden en la dirección ni llevan el nombre", () => {
+    const repetido = construirRecorrido({
+      response_audit: [
+        filaD2({ response_id: "x1", responsible_display: "P100 · Ana Pérez", pulso_code: "P100" }),
+        filaD2({ response_id: "x2", responsible_display: "P100 · Ana Pérez", pulso_code: "P100", submission_time: "2026-06-23T11:00:00" }),
+        filaD2({ response_id: "y1", responsible_display: "P100 · Otra Persona", pulso_code: "P100" }),
+      ],
+    } as unknown as MonitoreoTerritorialDashboard);
+    expect(repetido.aplicadores.map((item) => item.codigo)).toEqual(["P100", "P100-2"]);
+  });
+});
+
+describe("flecha de un punto fuera de la vista", () => {
+  // QA 16/11 (D6): la flecha del formulario 1 (8.3 km) salía en x≈1085 y la línea punteada dejaba el mapa en x≈770.
+  const zona = zonaLibre(1200, 700, 640);
+
+  it("con línea al borde de su manzana, la flecha va donde la línea sale de la zona y con su dirección", () => {
+    // La manzana a la izquierda del mapa y el punto lejos, arriba: como el formulario 1 de P316 el 23/06.
+    const ancla: readonly [number, number] = [300, 350];
+    const flecha = flechaSobreLaLinea(ancla, 500, -2000, zona);
+    expect(flecha).not.toBeNull();
+    // Sobre la recta ancla→punto, en el borde de arriba de la zona.
+    expect(flecha?.y).toBeCloseTo(zona.y0);
+    const t = (350 - (flecha?.y ?? 0)) / (350 + 2000);
+    expect(flecha?.x).toBeCloseTo(300 + 200 * t);
+    expect(flecha?.angulo).toBeCloseTo(Math.atan2(-2350, 200));
+    // La recta desde el centro del mapa lo ponía en otro lugar del borde.
+    const desdeElCentro = flechaEnZonaLibre(500, -2000, zona);
+    expect(Math.abs((desdeElCentro?.x ?? 0) - (flecha?.x ?? 0))).toBeGreaterThan(40);
+  });
+
+  it("un punto a la vista no tiene flecha, y una línea que no toca la zona deja la de siempre", () => {
+    expect(flechaSobreLaLinea([600, 300], 620, 320, zona)).toBeNull();
+    expect(flechaSobreLaLinea([-50, -50], -400, -900, zona)).toBeNull();
+  });
+
+  it("la flecha se apoya adentro: ni la punta ni el marcador quedan cortados contra el borde", () => {
+    const apoyo = zonaDeFlechas(zona);
+    const arriba = flechaEnZonaLibre(600, -500, apoyo);
+    expect(arriba?.y).toBeCloseTo(zona.y0 + ALCANCE_DE_LA_FLECHA);
+    // La punta (22 px desde el centro) no pasa del borde de la zona libre.
+    expect((arriba?.y ?? 0) - ALCANCE_DE_LA_FLECHA).toBeGreaterThanOrEqual(zona.y0);
+    // En un mapa diminuto no se achica más allá de lo posible.
+    expect(zonaDeFlechas({ x0: 0, y0: 0, x1: 30, y1: 30 })).toEqual({ x0: 0, y0: 0, x1: 30, y1: 30 });
+  });
+
+  it("el tramo de un segmento dentro de la zona", () => {
+    expect(tramoDentroDeLaZona(0, 0, 100, 0, { x0: 25, y0: -5, x1: 75, y1: 5 })).toEqual({ t0: 0.25, t1: 0.75 });
+    expect(tramoDentroDeLaZona(0, 10, 100, 10, { x0: 25, y0: -5, x1: 75, y1: 5 })).toBeNull();
+  });
+});
+
+describe("mapa del caso: cerca o lejos según la escala", () => {
+  const mapa = { w: 338, h: 258 };
+  const manzana: readonly [number, number, number, number] = [0, 0, 60, 30];
+
+  it("un caso a 858 m en el inspector no cabe a escala de calles con su manzana: va al modo lejano", () => {
+    // QA 16/11 (D2): 0303623c salía sin calles ni manzanas vecinas; acercando un nivel aparecían.
+    const cajaCerca: readonly [number, number, number, number] = [0, 0, 300, 830];
+    expect(mapaDelCasoLejano(858, cajaCerca, mapa)).toBe(true);
+  });
+
+  it("un caso a pocos metros se encuadra con su manzana", () => {
+    expect(mapaDelCasoLejano(40, [0, 0, 90, 60], mapa)).toBe(false);
+  });
+
+  it("más de 1.2 km siempre es lejos; sin el tamaño del mapa decide la distancia", () => {
+    expect(mapaDelCasoLejano(1300, manzana, mapa)).toBe(true);
+    expect(mapaDelCasoLejano(858, [0, 0, 300, 830], null)).toBe(false);
   });
 });
 

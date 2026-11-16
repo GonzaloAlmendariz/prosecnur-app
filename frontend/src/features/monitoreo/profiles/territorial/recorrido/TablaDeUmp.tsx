@@ -132,7 +132,7 @@ export function TablaDeUmp({
                     {fila.ump}
                   </button>
                 </th>
-                <td>{fila.distrito}</td>
+                <td className="is-distrito">{fila.distrito}</td>
                 <td>{fila.manzana}</td>
                 <CeldaDeTipo fila={fila} />
                 <CeldaDeEncuestador fila={fila} />

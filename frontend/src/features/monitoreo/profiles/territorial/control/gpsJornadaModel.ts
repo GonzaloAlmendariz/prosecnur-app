@@ -1,9 +1,11 @@
-import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
+import { encuadre, type Caja, type Tamano } from "../../../../hojasRuta/mapa/lienzo/camara";
+import { ESCALA_JIRONES } from "../../../../hojasRuta/mapa/lienzo/calles";
 import type { CasoDeUmpConGps } from "../../../../../api/monitoreoCasosUmp";
 import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { enumerar } from "../../../../../lib/enumerar";
 import { rotuloDeManzana, textoDeMetros } from "../recorrido/modeloRecorrido";
 import { cajaQueAbarca } from "../lienzo/geometria";
+import { diaYMes } from "../rotulos";
 import { RESERVA_DE_BORDES } from "../lienzo/separar";
 import { CAUSA_SIN_MEDIR, textoDeDistanciaDelCaso } from "./bandejaModel";
 import { MOTIVO_NO_CALZA, tramoDeDistancia, type FormularioDelRecorrido, type JornadaDelAplicador, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
@@ -115,15 +117,53 @@ export function formularioInicial(formularios: readonly FormularioDelRecorrido[]
 
 const FOCO_DE_JORNADA = /^(.+):(\d{4}-\d{2}-\d{2})$/;
 
-/** `foco=P316:2026-06-23`: el encuestador y el día de la jornada, enlazables. */
-export function focoDeJornada(aplicador: string, fechaIso: string): string {
-  return `${aplicador}:${fechaIso}`;
+/**
+ * `foco=P316:2026-06-23`: el CÓDIGO del encuestador y el día de la jornada, enlazables. El nombre de la persona se
+ * muestra en la vista y nunca se escribe en la dirección.
+ */
+export function focoDeJornada(codigo: string, fechaIso: string): string {
+  return `${codigo}:${fechaIso}`;
 }
 
-/** Lee `foco` de GPS de la jornada; `null` si es otro foco (el motivo de la Bandeja, una UMP de Recorrido por GPS). */
+/**
+ * Lee `foco` de GPS de la jornada; `null` si es otro foco (el motivo de la Bandeja, una UMP de Recorrido por GPS).
+ * Acepta el código (`P316:2026-06-23`) y, por compatibilidad con enlaces guardados, la forma vieja con el nombre
+ * (`P316, Puchuri Chamorro Sara Daniela:2026-06-23`), de la que solo se queda con el código.
+ */
 export function leerFocoDeJornada(foco: string | null | undefined): { aplicador: string; dia: string } | null {
   const partes = FOCO_DE_JORNADA.exec(String(foco ?? "").trim());
-  return partes ? { aplicador: partes[1], dia: partes[2] } : null;
+  if (!partes) return null;
+  const aplicador = codigoDelPedido(partes[1]);
+  return aplicador ? { aplicador, dia: partes[2] } : null;
+}
+
+/** "P316, Puchuri Chamorro Sara Daniela" o "P316 · Puchuri…" → "P316"; un código solo queda igual. */
+export function codigoDelPedido(valor: string): string {
+  return String(valor ?? "").trim().split(/\s*[,·]\s*/)[0]?.trim() ?? "";
+}
+
+/** El encuestador que pide la dirección o la sesión, por su código; `null` si no está en el corte. */
+export function aplicadorPedido<T extends { codigo: string }>(aplicadores: readonly T[], pedido: string | null | undefined): T | null {
+  const codigo = codigoDelPedido(pedido ?? "");
+  if (!codigo) return null;
+  return aplicadores.find((item) => item.codigo === codigo) ?? null;
+}
+
+/**
+ * Lo que la vista dice cuando el `foco` pide algo que el corte no tiene; nada se cambia en silencio:
+ * "El encuestador P316 no tiene formularios en este corte" o "P316 no tiene formularios el 23/06".
+ */
+export function avisoDelFocoDeJornada(
+  aplicadores: ReadonlyArray<{ codigo: string; jornadas: ReadonlyArray<Pick<JornadaDelAplicador, "fechaIso">> }>,
+  foco: { aplicador: string; dia: string } | null,
+): string | null {
+  if (!foco) return null;
+  const aplicador = aplicadorPedido(aplicadores, foco.aplicador);
+  if (!aplicador) return `El encuestador ${foco.aplicador} no tiene formularios en este corte`;
+  if (!aplicador.jornadas.some((jornada) => jornada.fechaIso === foco.dia)) {
+    return `${aplicador.codigo} no tiene formularios el ${diaYMes(foco.dia) || foco.dia}`;
+  }
+  return null;
 }
 
 // ---------- UMP reportada (ADR 0149 §8) ----------
@@ -335,6 +375,64 @@ export function flechaEnZonaLibre(px: number, py: number, zona: ZonaLibre): { x:
   return { x: cx + dx * k, y: cy + dy * k, angulo: Math.atan2(dy, dx) };
 }
 
+/** Lo que mide la flecha de un punto fuera de la vista, desde el centro del marcador hasta su punta (`dibujarFlecha`). */
+export const ALCANCE_DE_LA_FLECHA = 22;
+
+/**
+ * El rectángulo donde se apoyan los marcadores convertidos en flecha: la zona libre achicada el alcance de la flecha,
+ * para que ni la punta ni el marcador queden cortados contra el borde del mapa o bajo la leyenda.
+ */
+export function zonaDeFlechas(zona: ZonaLibre, margen = ALCANCE_DE_LA_FLECHA): ZonaLibre {
+  const x0 = zona.x0 + margen;
+  const x1 = zona.x1 - margen;
+  const y0 = zona.y0 + margen;
+  const y1 = zona.y1 - margen;
+  // En un mapa muy chico el margen no cabe: se queda la zona libre tal cual.
+  return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : zona;
+}
+
+/**
+ * El tramo del segmento A→B que cae dentro de la zona, como fracciones `[t0, t1]` de 0 (A) a 1 (B); `null` si el
+ * segmento no toca la zona (recorte de Liang-Barsky).
+ */
+export function tramoDentroDeLaZona(ax: number, ay: number, bx: number, by: number, zona: ZonaLibre): { t0: number; t1: number } | null {
+  const dx = bx - ax;
+  const dy = by - ay;
+  let t0 = 0;
+  let t1 = 1;
+  const lados: Array<[number, number]> = [[-dx, ax - zona.x0], [dx, zona.x1 - ax], [-dy, ay - zona.y0], [dy, zona.y1 - ay]];
+  for (const [p, q] of lados) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+    if (t0 > t1) return null;
+  }
+  return { t0, t1 };
+}
+
+/**
+ * La flecha de un punto fuera de la vista que tiene dibujada su línea al borde de su manzana (el elegido de GPS de
+ * la jornada): va donde esa línea sale de la zona, con su misma dirección, y no sobre la recta desde el centro del
+ * mapa. `null` si el punto se ve o si la línea no pasa por la zona (entonces vale `flechaEnZonaLibre`).
+ */
+export function flechaSobreLaLinea(
+  ancla: readonly [number, number],
+  px: number,
+  py: number,
+  zona: ZonaLibre,
+): { x: number; y: number; angulo: number } | null {
+  if (px >= zona.x0 && px <= zona.x1 && py >= zona.y0 && py <= zona.y1) return null;
+  const [ax, ay] = ancla;
+  if (ax === px && ay === py) return null;
+  const tramo = tramoDentroDeLaZona(ax, ay, px, py, zona);
+  if (!tramo || tramo.t1 >= 1) return null;
+  return { x: ax + (px - ax) * tramo.t1, y: ay + (py - ay) * tramo.t1, angulo: Math.atan2(py - ay, px - ax) };
+}
+
 /**
  * El día con que abre un encuestador: el que tiene más formularios a más de 150 m de la manzana de su UMP (lo que
  * Control viene a revisar); a igualdad, el más reciente. Sin ninguno lejos, el último día.
@@ -364,6 +462,31 @@ const MARGEN_DEL_MAPA = 10;
  * encima.
  */
 export const FRANJAS_DEL_CASO = { arriba: 28, abajo: RESERVA_DE_BORDES.abajo + 8 } as const;
+
+/** Lado mínimo, en metros, de lo que encuadra el mapa del caso: una manzana sola no se ve a escala de calles sin él. */
+export const LADO_MINIMO_DEL_CASO_M = 260;
+/** Aire por lado del encuadre del caso, como fracción de la caja. */
+export const AIRE_DEL_CASO = 0.2;
+
+export function conLadoMinimo(caja: Caja, lado = LADO_MINIMO_DEL_CASO_M): Caja {
+  const cx = (caja[0] + caja[2]) / 2;
+  const cy = (caja[1] + caja[3]) / 2;
+  const mx = Math.max((caja[2] - caja[0]) / 2, lado / 2);
+  const my = Math.max((caja[3] - caja[1]) / 2, lado / 2);
+  return [cx - mx, cy - my, cx + mx, cy + my];
+}
+
+/**
+ * ¿El mapa del caso va en modo lejano (la manzana a escala de calles y la cápsula al borde)? Sí cuando el GPS está a
+ * más de 1.2 km, y también cuando encuadrar el punto y la manzana juntos dejaría el mapa por debajo de la escala a la
+ * que el lienzo dibuja las calles: un caso a 858 m en el inspector de la Bandeja salía sin calles ni manzanas
+ * vecinas. Sin el tamaño del mapa todavía, decide la distancia sola.
+ */
+export function mapaDelCasoLejano(metros: number, cajaCerca: Caja | null, tamano: Tamano | null): boolean {
+  if (metros > LEJOS_DE_SU_MANZANA_M) return true;
+  if (!cajaCerca || !tamano || tamano.w <= 0 || tamano.h <= 0) return false;
+  return encuadre(conLadoMinimo(cajaCerca), tamano, AIRE_DEL_CASO, 0, FRANJAS_DEL_CASO).s < ESCALA_JIRONES;
+}
 
 /**
  * Las franjas de arriba y abajo que el encuadre deja libres en el mapa de un punto lejano: arriba el plano (y la

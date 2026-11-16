@@ -20,17 +20,13 @@
   max-width: calc(100% - 240px);
 }
 
-/* Una sola fila siempre: en anchos chicos la leyenda desplaza de lado en vez de crecer hacia arriba y tapar los
- * formularios del borde. Lo que reserva el dibujo abajo sale de su alto real (`util.libreAbajo`). */
+/* En anchos chicos la leyenda parte en filas dentro de su cápsula, que crece hacia arriba: ninguna muestra queda
+ * fuera de la vista (a 1024 px una sola fila desplazable escondía "60 o más"). Lo que reserva el dibujo abajo sale de
+ * su alto real (`util.libreAbajo`, el borde superior de la leyenda), así que un formulario bajo ella pasa a flecha. */
 .mon-lienzo .hr-lienzo-leyenda,
 .mon-lienzo .hr-lienzo-leyenda > [role="group"] {
-  flex-wrap: nowrap;
-}
-
-.mon-lienzo .hr-lienzo-leyenda {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 
 .mon-lienzo .hr-lienzo-leyenda button,

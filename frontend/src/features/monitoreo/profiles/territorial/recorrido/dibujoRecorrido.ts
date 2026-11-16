@@ -2,10 +2,13 @@ import type { UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 import type { ContornoDistrito } from "../../../../hojasRuta/mapa/lienzo/capas";
 import { dibujarContornos } from "../../../../hojasRuta/mapa/lienzo/capas";
 import type { ColoresDelRecorrido } from "../lienzo/colores";
-import { RADIO_DE_FORMULARIO, RADIO_DE_UMP, dibujarFlecha, dibujarGuia, dibujarMarcador, type FormaDeMarcador } from "../lienzo/marcador";
+import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
+import { RADIO_DE_FORMULARIO, RADIO_DE_UMP, dibujarFlecha, dibujarGuia, dibujarMarcador, dibujarMarcadorDeGrupo, type FormaDeMarcador } from "../lienzo/marcador";
+import { agruparQueSeTocan, centroDeGrupo, debeAgrupar } from "../lienzo/agrupar";
+import { cajaQueAbarca, conMargen } from "../lienzo/geometria";
 import { apilarRotulos, flechaFueraDeLoLibre, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloLibre, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
-import { cajaDeTarjeta, dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
+import { cajaDeTarjeta, dibujarTarjetaEmergente, estadoConCierre, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ManzanaDelRecorrido } from "./useCartografiaDelRecorrido";
 
@@ -121,21 +124,32 @@ export type MarcadorDeUmp = {
   entrar: () => void;
 };
 
+/** Margen, en metros por lado, de la caja a la que acerca el clic en un grupo: deja ver las manzanas vecinas. */
+const MARGEN_DE_GRUPO_M = 120;
+
 /**
- * Un marcador numerado por UMP, de 24 px a cualquier zoom; los que se pisan se
- * abren en espiral a 28 px de centro a centro (4 px de aire entre dos), a
- * cualquier zoom: también en el distrito, donde 64 y 74 o 61, 56 y 53 caían
- * uno sobre otro.
+ * Un marcador numerado por UMP, de 24 px a cualquier zoom. De lejos
+ * (`debeAgrupar`), los que se tocan van en un marcador de grupo con su conteo
+ * que al clic acerca la cámara a ellos (`acercar`), sin espiral ni guías: a
+ * 1024 px el distrito entero abría decenas de guías cruzadas. De cerca, los
+ * que se pisan se abren en espiral a 28 px de centro a centro (4 px de aire).
+ * El grupo toma el color del último de sus miembros (las pendientes van al
+ * final, así que un grupo con alguna pendiente se ve pendiente).
  */
-export function dibujarMarcadoresDeUmp(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, marcadores: readonly MarcadorDeUmp[]) {
+export function dibujarMarcadoresDeUmp(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  marcadores: readonly MarcadorDeUmp[],
+  acercar?: (caja: Caja, clave: string) => void,
+) {
   const { util, colores, sobre, registrar } = pincel;
-  const puntos = separarEnEspiral(
-    marcadores.map((marcador) => {
-      const [px, py] = util.aPantalla(marcador.x, marcador.y);
-      return { marcador, px, py };
-    }),
-    SEPARACION_DE_UMP,
-  );
+  const enPantalla = marcadores.map((marcador) => {
+    const [px, py] = util.aPantalla(marcador.x, marcador.y);
+    return { marcador, px, py };
+  });
+  const grupos = acercar && debeAgrupar(util.camara.s) ? agruparQueSeTocan(enPantalla, SEPARACION_DE_UMP) : enPantalla.map((punto) => [punto]);
+  const solos = grupos.filter((grupo) => grupo.length === 1).map((grupo) => grupo[0]);
+  const puntos = separarEnEspiral(solos, SEPARACION_DE_UMP);
   for (const p of puntos) {
     if (p.sx !== p.px || p.sy !== p.py) dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
   }
@@ -144,6 +158,30 @@ export function dibujarMarcadoresDeUmp(ctx: CanvasRenderingContext2D, pincel: Pi
     dibujarMarcador(ctx, p.sx, p.sy, p.marcador.ump, p.marcador.color, colores, { r: RADIO_DE_UMP, sobre: sobre === clave, fuente: colores.fuente });
     registrar({ clave, x: p.sx, y: p.sy, rotulo: p.marcador.rotulo, accion: p.marcador.entrar });
   }
+  if (!acercar) return;
+  for (const grupo of grupos) {
+    if (grupo.length < 2) continue;
+    const { x, y } = centroDeGrupo(grupo);
+    const umps = grupo.map((punto) => punto.marcador.ump);
+    const clave = `g:${umps.join(",")}`;
+    const color = grupo[grupo.length - 1].marcador.color;
+    dibujarMarcadorDeGrupo(ctx, x, y, grupo.length, color, colores, { sobre: sobre === clave, fuente: colores.fuente });
+    const caja = cajaQueAbarca([], grupo.map((punto) => [punto.marcador.x, punto.marcador.y] as const));
+    registrar({
+      clave,
+      x,
+      y,
+      r: 20,
+      rotulo: `${grupo.length} UMP (${enLista(umps)}): clic para acercar`,
+      accion: () => { if (caja) acercar(conMargen(caja, MARGEN_DE_GRUPO_M), clave); },
+    });
+  }
+}
+
+/** "64, 74 y 61". */
+function enLista(partes: readonly string[]): string {
+  if (partes.length <= 1) return partes.join("");
+  return `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}`;
 }
 
 // ---------- UMP ----------
@@ -333,7 +371,8 @@ export function dibujarMarcadoresDeCaso(
       fuente: colores.fuente,
     });
     ocupadas.push({ x: x - RADIO_DE_FORMULARIO - 1, y: y - RADIO_DE_FORMULARIO - 1, w: RADIO_DE_FORMULARIO * 2 + 2, h: RADIO_DE_FORMULARIO * 2 + 2 });
-    if (t0 != null && p.marcador.id === ultima) {
+    // El último lleva su tarjeta sólo si su marcador se ve: en el borde (la cámara ya volvió) taparía a los demás.
+    if (t0 != null && p.marcador.id === ultima && !fuera) {
       const datos = animacion?.tarjeta(p.marcador.id) ?? null;
       // El número de la tarjeta va del color de su marcador en la capa elegida, no del estado del caso.
       if (datos) tarjeta = { x, y, datos: { ...datos, color: p.marcador.color }, t0 };
@@ -358,7 +397,9 @@ export function dibujarMarcadoresDeCaso(
     // La tarjeta va encima de todo: de los marcadores y de los rótulos de manzana.
     dibujarTarjeta: () => {
       if (!puesta) return;
-      const estado = estadoDeTarjeta(ahora - puesta.t0 - 300);
+      const cierre = animacion?.registro.tarjetaCerradaEn() ?? null;
+      const estado = estadoConCierre(estadoDeTarjeta(ahora - puesta.t0 - 300), cierre == null ? null : ahora - cierre);
+      if (estado.alfa <= 0) return;
       dibujarTarjetaEmergente(ctx, puesta.x, puesta.y, puesta.datos, estado, colores, w, reserva.arriba);
     },
   };

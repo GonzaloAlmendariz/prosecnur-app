@@ -25,6 +25,7 @@ import {
   rotuloCortoDeManzana,
   textoDeDistancia,
   tramosSeguidos,
+  zonaDeFlechas,
   zonaLibre,
 } from "./gpsJornadaModel";
 import { aCajaDelLienzo, cajasDeSegmento, colocarRotulos, type CajaOcupada } from "./rotulosDeManzana";
@@ -132,13 +133,20 @@ export function MapaDeLaJornada({
       return cajasDeSegmento(x0, y0, x1, y1);
     }));
 
-    // El elegido: línea punteada al borde más cercano de SU manzana, con la cifra del motor.
+    // El elegido: línea punteada al borde más cercano de SU manzana, con la cifra del motor. Si el punto queda fuera
+    // de la vista, su flecha va donde la línea sale del mapa (`anclas`).
+    const zona = zonaLibre(util.tamano.w, util.tamano.h, util.libreAbajo);
+    const anclas = new Map<string, readonly [number, number]>();
     const sel = visibles.find((formulario) => formulario.id === elegido);
     const puntoSel = sel ? puntos.get(sel.id) : undefined;
     const manzanaSel = sel?.idManzana ? manzanas.get(claveDeManzana(sel.idManzana)) : undefined;
     if (sel && puntoSel && manzanaSel && sel.distanciaM != null && sel.distanciaM > 0 && sel.origenDeDistancia === "propia") {
       const borde = bordeMasCercano(manzanaSel.anillos, puntoSel[0], puntoSel[1]);
-      if (borde && borde.d > 0) ocupadas.push(...dibujarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo), texto: textoDeDistancia(sel.distanciaM) }));
+      if (borde && borde.d > 0) {
+        const linea = dibujarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo), texto: textoDeDistancia(sel.distanciaM), zona: zonaDeFlechas(zona) });
+        if (linea.length) anclas.set(sel.id, util.aPantalla(borde.x, borde.y));
+        ocupadas.push(...linea);
+      }
     }
 
     const marcadores: MarcadorDeCaso[] = visibles.flatMap((formulario) => {
@@ -156,10 +164,9 @@ export function MapaDeLaJornada({
         ir: () => onIr(formulario),
       }];
     });
-    const ubicados = ubicarMarcadoresDeLaJornada(util, marcadores);
+    const ubicados = ubicarMarcadoresDeLaJornada(util, marcadores, anclas);
 
     // Los rótulos de manzana esquivan marcadores, tramos y la línea al borde; van debajo de los marcadores.
-    const zona = zonaLibre(util.tamano.w, util.tamano.h, util.libreAbajo);
     const rotulos = colocarRotulos(
       rotulosEnPantalla(ctx, pincel, trabajadas.map(({ grupo, pieza }) => ({ caja: pieza.caja, texto: grupo.rotulo }))),
       [...ocupadas, ...cajasDeMarcadores(ubicados)],

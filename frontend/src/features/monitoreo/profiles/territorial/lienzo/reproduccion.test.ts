@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RegistroDeLlegadas, progreso, rebote, suaveSalida } from "./animacion";
 import { cajaDeJornada, claveDeJornada, debeSeguir } from "./camaraQueAcompana";
 import { armarPista, repartirEnCarriles, segundosDeHora } from "./carrilesDeHorario";
-import { DURACION_DE_TARJETA_MS, estadoDeTarjeta } from "./tarjetaEmergente";
+import { DURACION_DE_TARJETA_MS, SALIDA_DE_TARJETA_MS, estadoConCierre, estadoDeTarjeta } from "./tarjetaEmergente";
 import { conAlfa } from "./colores";
 
 describe("curvas", () => {
@@ -44,6 +44,21 @@ describe("una sola tarjeta y sin rastro", () => {
     // La tarjeta sale 300 ms después de llegar el formulario y dura 2700 ms.
     expect(registro.animando(300 + DURACION_DE_TARJETA_MS)).toBe(true);
     expect(registro.animando(4000)).toBe(false);
+  });
+
+  it("al volver el encuadre la tarjeta se cierra antes de su tiempo y no queda viva", () => {
+    const registro = new RegistroDeLlegadas();
+    registro.marcar("a", 0);
+    expect(registro.tarjetaCerradaEn()).toBeNull();
+    registro.cerrarTarjeta(1400);
+    expect(registro.tarjetaCerradaEn()).toBe(1400);
+    const plena = estadoDeTarjeta(1100);
+    expect(estadoConCierre(plena, null)).toEqual(plena);
+    expect(estadoConCierre(plena, SALIDA_DE_TARJETA_MS / 2).alfa).toBeCloseTo(plena.alfa / 2);
+    expect(estadoConCierre(plena, SALIDA_DE_TARJETA_MS)).toMatchObject({ alfa: 0, viva: false });
+    // Otra llegada (una reproducción nueva) devuelve la tarjeta a su curso.
+    registro.marcar("b", 2000);
+    expect(registro.tarjetaCerradaEn()).toBeNull();
   });
 
   it("la sombra del Canvas sale del token con alfa", () => {
