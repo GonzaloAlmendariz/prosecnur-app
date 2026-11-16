@@ -183,6 +183,53 @@ export function TerritorioInspector({ territorios, confirmados, bloqueado, guard
   const [distritoEnfocado, setDistritoEnfocado] = useDistrito();
   const enfocado = distritoEnfocado ? porUbigeo.get(distritoEnfocado) : undefined;
   const nombre = (u: string) => nombreDistrito(porUbigeo.get(u)?.distrito ?? u);
+  const cambiosPendientes = pendiente ? (
+    <section className="hr-mapa-cambios" aria-label="Cambios sin confirmar">
+      <h3>Cambios sin confirmar</h3>
+      <div className="hr-mapa-chips">
+        {agrega.map((u) => <span key={u} className="hr-mapa-chip" data-tipo="agrega">+ {nombre(u)}</span>)}
+        {quita.map((u) => <span key={u} className="hr-mapa-chip" data-tipo="quita">− {nombre(u)}</span>)}
+      </div>
+      {confirmados.length ? <p className="hr-mapa-aviso">Al confirmar se recalculan la población, la muestra y las cuotas, y se descarta la selección actual.</p> : null}
+    </section>
+  ) : null;
+
+  // Loop de pulido L6: con un distrito abierto en la ciudad, el distrito ocupa el inspector entero (como en el atlas) y
+  // su panel por capa usa todo el alto; "Lo elegido" y el marco vuelven al cerrarlo.
+  if (enfocado && vias) {
+    const marcoEnfocado = marcoDeProvincias(territorios, [enfocado]);
+    const captacion = captacionDe(enfocado);
+    const dentro = borrador.includes(enfocado.ubigeo);
+    return (
+      <>
+        <InspectorCabecera
+          icono={MapPinned}
+          sobre={ciudad ? ciudad.nombre : etiquetaProvincia(enfocado)}
+          titulo={nombreDistrito(enfocado.distrito)}
+          derecha={<button type="button" className="hr-ter-cerrar" aria-label="Cerrar el distrito" title="Volver a la ciudad (Esc)" onClick={() => setDistritoEnfocado(null)}><X size={14} /></button>}
+        />
+        <div className="hr-mapa-ins-cuerpo">
+          <div className="hr-atlas-tarjeta">
+            <dl className="hr-atlas-cifras" data-qa-geometry-group="hojas-ruta/cifras-distrito-lima" data-qa-geometry-contract="equal">
+              <div><dt>Habitantes</dt><dd>{enMiles(enfocado.poblacion)}</dd></div>
+              <div><dt>Viviendas</dt><dd>{enMiles(enfocado.viviendas)}</dd></div>
+              <div><dt>Manzanas</dt><dd>{fmt(enfocado.manzanas)}</dd></div>
+            </dl>
+            <p className="hr-atlas-nota">
+              {marcoEnfocado ? `${formatoDecimal((enfocado.poblacion / marcoEnfocado) * 100, 1)} % del marco ${nombreDelMarco([enfocado])}` : null}
+              {captacion ? `${marcoEnfocado ? ". " : ""}El marco 2017 ${captacion.texto} de la población censada en 2025` : null}
+              {dentro ? ". En el estudio." : "."}
+            </p>
+            <PulsoButton variant={dentro ? "secondary" : "primary"} size="sm" disabled={bloqueado} onClick={() => setBorrador(alternar(borrador, enfocado.ubigeo))}>
+              {dentro ? "Quitar del estudio" : "Agregar al estudio"}
+            </PulsoButton>
+          </div>
+          {cambiosPendientes}
+          {vias}
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
