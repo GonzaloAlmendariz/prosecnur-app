@@ -176,3 +176,17 @@ export function tonosDeZonas(manzanas: readonly PiezaManzana[], aire = 25): Map<
   }
   return tono;
 }
+
+/** Una manzana señalada fuera de la vista de distrito (la ficha abierta): relleno del módulo y borde, como el resaltado. */
+export function dibujarManzanaSenalada(ctx: CanvasRenderingContext2D, u: UtilLienzo, m: PiezaManzana) {
+  ctx.save();
+  const t = u.trazo(m);
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = u.colores.acento;
+  ctx.fill(t, "evenodd");
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = u.colores.acento;
+  ctx.lineWidth = 2 * u.px;
+  ctx.stroke(t);
+  ctx.restore();
+}

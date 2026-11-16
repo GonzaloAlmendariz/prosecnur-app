@@ -88,6 +88,7 @@ import { PanelDistritoCapa } from "./territorio/PanelDistritoCapa";
 import { useTinteZona } from "./territorio/useTinteZona";
 import { capaDelLienzo } from "./territorio/capaDentro";
 import { leyendaDistrito } from "./territorio/leyendaDistrito";
+import { dibujarManzanaSenalada } from "./territorio/zonasDistrito";
 import { rotuloManzana, rotuloZona } from "./territorio/resumenDistrito";
 import { dibujarFondoDistrito, dibujarMundoDistrito, dibujarPantallaDistrito, franjasDistrito } from "./territorio/dibujoVistaDistrito";
 import { alcanceEstudio, seccionLista } from "./ajustes/barraDiseno";
@@ -506,9 +507,11 @@ export default function HojasRutaMapaPage() {
   const cajaEnfocada = useMemo(() => {
     // B12: el foco va a la MANZANA, a nivel de calle (sus vecinas y las vías alrededor);
     // los reemplazos, a menudo en otra zona, se ven al alejar y en la ficha.
-    const m = titularEnfocada ? manzanaPorId.get(titularEnfocada.id_manzana) : undefined;
+    // En Selección, un reemplazo abierto desde la lista (su ficha de manzana) también se encuadra (Gonzalo, 2026-11-16).
+    const id = titularEnfocada ? titularEnfocada.id_manzana : enSeleccion && manzanaEnfocada ? manzanaEnfocada : null;
+    const m = id ? manzanaPorId.get(id) : undefined;
     return m ? m.caja : null;
-  }, [titularEnfocada, manzanaPorId]);
+  }, [titularEnfocada, manzanaPorId, enSeleccion, manzanaEnfocada]);
   // Una ruta abierta por enlace (`foco=`) se encuadra cuando llega la geometría de su distrito: hasta entonces
   // la vista no está lista (el QA capturaba Lima entera creyendo ver la manzana).
   // Tampoco está lista mientras llegan los contornos de sus distritos (`cargando` se vacía también si fallan):
@@ -739,8 +742,11 @@ export default function HojasRutaMapaPage() {
       }
       if (enSeleccion) dibujarReemplazosMundo(ctx, u, reemplazosEnfocados);
       if (!enPoblacion && !enMuestra) dibujarTitularesMundo(ctx, u, titularesVisibles, enSeleccion ? umpEnfocada : null, capaContraste);
+      // La manzana con la ficha abierta (en Manzanas, o un reemplazo abierto desde la lista de Selección) se rellena en el
+      // tono del módulo: sin marca, al encuadrarla quedaba igual a sus vecinas.
+      if (manzanaFicha && (enManzanas || (enSeleccion && !umpEnfocada))) dibujarManzanaSenalada(ctx, u, manzanaFicha);
     },
-    [adentro, geoAdentro.piezas, viaResaltada, resaltadoDistrito, encuadreDistrito, vista.tonosZona, enZonas, capaAdentro, enMuestra, enPoblacion, enTerritorio, enManzanas, enSeleccion, borrador, distritoBajoCursor, distritoEnfocado, titularesVisibles, reemplazos, excluidasPiloto, contextoOsm, reemplazosEnfocados, umpEnfocada, zonasCortas, distritos, configSorteo, dibujoArea, capaContraste, contornos, nacional.dibujarMundo, manzanaAdentro],
+    [adentro, geoAdentro.piezas, viaResaltada, resaltadoDistrito, encuadreDistrito, vista.tonosZona, enZonas, capaAdentro, enMuestra, enPoblacion, enTerritorio, enManzanas, enSeleccion, borrador, distritoBajoCursor, distritoEnfocado, titularesVisibles, reemplazos, excluidasPiloto, contextoOsm, reemplazosEnfocados, umpEnfocada, zonasCortas, distritos, configSorteo, dibujoArea, capaContraste, contornos, nacional.dibujarMundo, manzanaAdentro, manzanaFicha],
   );
   // Perfil NSE de lo elegido para la gráfica del inspector de Territorio: viviendas
   // por nivel de las manzanas ya cargadas en el lienzo. null mientras no hay geometría.
@@ -1020,7 +1026,7 @@ export default function HojasRutaMapaPage() {
           // Con una ciudad abierta, la ciudad; si no, el Perú: alejarse se detiene apenas pasado su encuadre (H4, H13).
           limiteCamara={enTerritorio && cajaTerritorio && (ciudadAbierta || ciudadEnfocada) ? { caja: cajaTerritorio } : limites.pais[0] ? { caja: limites.pais[0].caja } : null}
           controles={adentro ? <SelectorCapaDentro capa={vista.capa} onCapa={setCapaDentro} /> : enAtlas && ciudadEnfocada ? <SelectorCapaDistritos capa={capaDistritos} onCapa={setCapaDistritos} /> : !enAtlas && nacional.nivel?.nivel !== "nacional" && conSelectorDeCapa(nav.seccion as SeccionLienzo) ? <SelectorCapa capa={capaMapa} onCapa={setCapaMapa} /> : undefined}
-          encuadreObjetivo={!estado ? null : enTerritorio && vista.contorno ? (vista.cajaVia ? { caja: vista.cajaVia, pad: 0.18, franjas: franjasDistrito(), clave: `territorio:via:${viaEncuadrada}`, animar: true } : vista.cajaFoco ? { caja: vista.cajaFoco, pad: 0.2, franjas: franjasDistrito(), clave: `territorio:${vista.claveFoco}`, animar: true } : { caja: vista.contorno.caja, pad: 0.06, franjas: franjasDistrito(), clave: `territorio:distrito:${vista.contorno.ubigeo}`, animar: true }) : enTerritorio && cajaTerritorio ? { caja: cajaTerritorio, pad: enAtlas ? 0.04 : 0.08, tapadoAbajo: enAtlas ? 0.07 : 0, clave: `territorio:${ciudadAbierta ?? `pe:${departamentoEnfocado ?? ""}:${ciudadEnfocada ?? ""}`}:${(ciudadAbierta || ciudadEnfocada) && regionesCargando.length ? "silueta" : "distritos"}`, animar: true } : cajaEnfocada ? { caja: cajaEnfocada, pad: 2.2, clave: `ump:${umpEnfocada}:${cajon ? "cajon" : "libre"}`, animar: true, tapadoAbajo: cajon ? 0.5 : 0 } : nacional.encuadre ? (cajon && nav.seccion === "seleccion" ? { ...nacional.encuadre, clave: `${nacional.encuadre.clave}:cajon`, tapadoAbajo: 0.5 } : nacional.encuadre) : (caja ? { caja, pad: 0.08, clave: `${nav.seccion}:${confirmados.join(",") || "lima"}:${contornosConfirmados}`, animar: false } : null)}
+          encuadreObjetivo={!estado ? null : enTerritorio && vista.contorno ? (vista.cajaVia ? { caja: vista.cajaVia, pad: 0.18, franjas: franjasDistrito(), clave: `territorio:via:${viaEncuadrada}`, animar: true } : vista.cajaFoco ? { caja: vista.cajaFoco, pad: 0.2, franjas: franjasDistrito(), clave: `territorio:${vista.claveFoco}`, animar: true } : { caja: vista.contorno.caja, pad: 0.06, franjas: franjasDistrito(), clave: `territorio:distrito:${vista.contorno.ubigeo}`, animar: true }) : enTerritorio && cajaTerritorio ? { caja: cajaTerritorio, pad: enAtlas ? 0.04 : 0.08, tapadoAbajo: enAtlas ? 0.07 : 0, clave: `territorio:${ciudadAbierta ?? `pe:${departamentoEnfocado ?? ""}:${ciudadEnfocada ?? ""}`}:${(ciudadAbierta || ciudadEnfocada) && regionesCargando.length ? "silueta" : "distritos"}`, animar: true } : cajaEnfocada ? { caja: cajaEnfocada, pad: 2.2, clave: `ump:${umpEnfocada ?? `mz:${manzanaEnfocada ?? ""}`}:${cajon ? "cajon" : "libre"}`, animar: true, tapadoAbajo: cajon ? 0.5 : 0 } : nacional.encuadre ? (cajon && nav.seccion === "seleccion" ? { ...nacional.encuadre, clave: `${nacional.encuadre.clave}:cajon`, tapadoAbajo: 0.5 } : nacional.encuadre) : (caja ? { caja, pad: 0.08, clave: `${nav.seccion}:${confirmados.join(",") || "lima"}:${contornosConfirmados}`, animar: false } : null)}
           ficha={adentro && capaAdentro === "calles" && vista.sinCalles ? null : nacional.ficha}
           dibujarFondo={dibujarFondo}
           dibujarMundo={dibujarMundo}
