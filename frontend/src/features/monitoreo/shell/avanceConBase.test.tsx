@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { MonitoreoModuleChrome } from "./MonitoreoModuleChrome";
+import { MonitoreoModuleChrome, baseDeLaPildora } from "./MonitoreoModuleChrome";
 import { MONITOREO_MODOS } from "../core/monitoreoRegistry";
 import { nombreDeLaPildora, normalizarMetrica, tituloDeLaPildora } from "./metricaDeSeccion";
 import { insigniasDelModo } from "../profiles/telefonico/navegacion/barraTelefonica";
@@ -37,7 +37,10 @@ describe("la insignia de Avance lleva su base", () => {
     const html = render({ avance: AVANCE });
     expect(html).toContain('class="pulso-phase-pill-metric has-base"');
     expect(html).toContain('<span class="mon-pill-metric-valor">106 %</span>');
-    expect(html).toContain('<span class="mon-pill-metric-base">423/400</span>');
+    // W16: con la barra entre espacios, como en el resto de la app (de no separación: la cápsula no la parte).
+    expect(html).toContain('<span class="mon-pill-metric-base">423\u00a0/\u00a0400</span>');
+    expect(baseDeLaPildora("1,283/1,200")).toBe("1,283\u00a0/\u00a01,200");
+    expect(baseDeLaPildora("1,283 / 1,200")).toBe("1,283\u00a0/\u00a01,200");
   });
 
   it("el nombre accesible y el tooltip dicen la base entera", () => {

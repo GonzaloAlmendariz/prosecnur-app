@@ -45,6 +45,9 @@ function DistritosDeAvanceImpl({ reports }: { reports: MonitoreoTerritorialDashb
   );
 }
 
+/** El título de la sub-vista Distritos en su rótulo. */
+export const TITULO_DE_DISTRITOS = "Avance por distrito";
+
 function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
   const [, escribirFoco] = useFocoMonitoreo();
   const total = modelo.filas.length;
@@ -52,16 +55,17 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
     <BloqueDeMonitoreo
       marco="kit"
       className="mon-res-panel mon-dis-tabla-panel"
-      aria-labelledby="mon-dis-tabla-titulo"
+      aria-label={TITULO_DE_DISTRITOS}
       data-qa-geometry-member="distritos"
-      antetitulo={<RotuloDePestana />}
-      titulo="Avance por distrito"
-      tituloId="mon-dis-tabla-titulo"
+      // W7: el rótulo nombra lo que se ve ("Avance por distrito"), no la pestaña ("Resumen", que el selector ya
+      // dice); por eso la tarjeta no repite el título y sólo lleva su conteo.
+      antetitulo={<RotuloDePestana titulo={TITULO_DE_DISTRITOS} />}
+      titulo={null}
       bajada={total ? `${fmt(total)} ${total === 1 ? "distrito" : "distritos"}, ${fmt(modelo.conAvance)} con avance` : undefined}
     >
       {total ? (
         <div className="mon-res-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Avance por distrito, con desplazamiento">
-          <table className="mon-res-tabla mon-dis-tabla" aria-labelledby="mon-dis-tabla-titulo">
+          <table className="mon-res-tabla mon-dis-tabla" aria-label={TITULO_DE_DISTRITOS}>
             <thead>
               <tr>
                 <th scope="col">Distrito</th>
@@ -143,7 +147,7 @@ function FilaDeLaTabla({ fila, indice, onAbrir }: { fila: FilaDeDistrito; indice
           <span className="mon-res-avance-barra" aria-hidden="true">
             <i data-entra="llena" style={{ width: `${fila.proporcion * 100}%`, "--i": indice } as CSSProperties} />
           </span>
-          <span><CifraQueCuenta valor={fila.cuentan} formato={fmt} /> / {fila.meta == null ? "Sin meta" : fmt(fila.meta)}</span>
+          <span><CifraQueCuenta clave={`territorial:distritos:${fila.clave}`} valor={fila.cuentan} formato={fmt} /> / {fila.meta == null ? "Sin meta" : fmt(fila.meta)}</span>
         </span>
       </td>
       <td className="is-num">{fila.avance}</td>

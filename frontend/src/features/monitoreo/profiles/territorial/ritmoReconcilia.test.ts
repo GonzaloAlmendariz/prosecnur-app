@@ -48,10 +48,12 @@ describe("el ritmo declara lo que su serie no alcanza", () => {
     expect(montaje).toContain("umpCompletasDelCorte={umpStack.complete}");
   });
 
-  it("un cero por campo ausente se muestra como Sin dato", () => {
+  // W16 (16 nov 2026): sin la serie, la cifra del corte se muestra con su fuente ("147 de 150, según el corte") en
+  // vez de "Sin dato" y una explicación. El cero fabricado sigue sin aparecer.
+  it("un cero por campo ausente no se muestra: va la cifra del corte con su fuente", () => {
     expect(modelo).toContain("deLaSerie: umpDeLaSerie === 0 && corte.umpCompletasDelCorte > 0 ? null : umpDeLaSerie");
-    expect(vista).toContain("Sin dato");
-    expect(vista).toContain("La serie diaria no las trae; el corte declara");
+    expect(modelo).toMatch(/return \{ cifra: ump\.delCorte, detalle: [^;]*según el corte/);
+    expect(vista).toContain("umpCompletasDelRitmo(modelo.ump)");
     expect(vista).not.toContain("S/D");
   });
 });

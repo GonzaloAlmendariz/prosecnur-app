@@ -503,9 +503,10 @@
   border-top: 1px solid var(--pulso-border);
 }
 
-/* Metas (ronda 2): «Cómo se arma la muestra» mide lo que trae; el alto que
- * sobra lo toma la tabla de meta por distrito, con sus filas repartidas
- * (antes, 64 px vacíos al pie de la lista). */
+/* Metas (ronda 2): "Cómo se arma la muestra" mide lo que trae y el alto que
+ * sobra lo toma la tarjeta de meta por distrito. W13 (16 nov 2026): sin
+ * repartirlo entre las filas, que se estiraban; la tabla mide lo suyo, la
+ * base va pegada a ella y el sobrante queda debajo, dentro de la tarjeta. */
 @media (min-width: 1181px) {
   .mon-mod-metas .mon-mod-izquierda > :last-child {
     flex-grow: 0;
@@ -516,11 +517,11 @@
   }
 
   .mon-mod-metas .mon-mod-izquierda > :first-child .mon-mod-tabla-marco {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
   }
 
-  .mon-mod-metas .mon-mod-izquierda > :first-child .mon-mod-tabla {
-    height: 100%;
+  .mon-mod-metas .mon-mod-izquierda > :first-child .mon-mod-tabla tbody tr {
+    height: 44px;
   }
 }
 

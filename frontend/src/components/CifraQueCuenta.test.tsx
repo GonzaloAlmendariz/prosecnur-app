@@ -4,7 +4,16 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { CifraQueCuenta, DURACION_DE_CUENTA_MS, partirCifra, salidaDeLaCasa, valorEnElInstante } from "./CifraQueCuenta";
+import {
+  CifraQueCuenta,
+  DURACION_DE_CUENTA_MS,
+  claveDeMemoria,
+  inicioAlMontar,
+  olvidarCifrasVistas,
+  partirCifra,
+  salidaDeLaCasa,
+  valorEnElInstante,
+} from "./CifraQueCuenta";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -24,6 +33,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  olvidarCifrasVistas();
   pendientes = new Map();
   siguienteId = 1;
   reducido = false;
@@ -135,7 +145,69 @@ describe("useCuentaHacia con el reloj simulado", () => {
   });
 
   test("en el servidor se pinta el valor final, sin atributos de más", () => {
+    expect(renderToStaticMarkup(<CifraQueCuenta clave="x" valor={1283} />)).toBe("<span>1,283</span>");
     expect(renderToStaticMarkup(<CifraQueCuenta className="x" valor="106 %" />)).toBe('<span class="x">106 %</span>');
     expect(renderToStaticMarkup(<CifraQueCuenta valor={1283} />)).toBe("<span>1,283</span>");
+  });
+});
+
+// W18 (16 nov 2026): volver a Avance › Resumen re-monta sus cifras, y contaban otra vez desde 0 cada vez.
+describe("una cifra cuenta desde 0 una sola vez por sesión", () => {
+  const montarYTerminar = (elemento: JSX.Element, desde = 0) => {
+    act(() => root.render(elemento));
+    cuadro(desde);
+    cuadro(desde + DURACION_DE_CUENTA_MS);
+  };
+  const desmontar = () => act(() => root.render(<></>));
+
+  test("al volver con el mismo valor aparece quieta, sin pedir cuadros", () => {
+    montarYTerminar(<CifraQueCuenta clave="resumen:cuentan" valor={1283} />);
+    expect(texto()).toBe("1,283");
+    desmontar();
+    act(() => root.render(<CifraQueCuenta clave="resumen:cuentan" valor={1283} />));
+    expect(texto()).toBe("1,283");
+    expect(pendientes.size).toBe(0);
+  });
+
+  test("sin clave, la memoria es el texto: la misma cifra vuelve quieta", () => {
+    montarYTerminar(<CifraQueCuenta valor="106 %" />);
+    desmontar();
+    act(() => root.render(<CifraQueCuenta valor="106 %" />));
+    expect(texto()).toBe("106 %");
+    expect(pendientes.size).toBe(0);
+  });
+
+  test("con clave, si el valor cambió mientras no se veía, cuenta desde el que se vio y no desde 0", () => {
+    montarYTerminar(<CifraQueCuenta clave="resumen:cuentan" valor={1200} />);
+    desmontar();
+    act(() => root.render(<CifraQueCuenta clave="resumen:cuentan" valor={1283} />));
+    expect(texto()).toBe("1,200");
+    cuadro(5000);
+    cuadro(5000 + DURACION_DE_CUENTA_MS / 2);
+    const intermedio = Number(texto()?.replace(/,/g, ""));
+    expect(intermedio).toBeGreaterThan(1200);
+    expect(intermedio).toBeLessThan(1283);
+    cuadro(5000 + DURACION_DE_CUENTA_MS);
+    expect(texto()).toBe("1,283");
+  });
+
+  test("una cifra nueva sigue contando desde 0 la primera vez", () => {
+    montarYTerminar(<CifraQueCuenta clave="resumen:cuentan" valor={1283} />);
+    desmontar();
+    act(() => root.render(<CifraQueCuenta clave="resumen:meta" valor={1200} />));
+    expect(texto()).toBe("0");
+  });
+
+  test("dos cifras iguales que aparecen a la vez cuentan las dos", () => {
+    act(() => root.render(<><CifraQueCuenta valor={1300} /><CifraQueCuenta valor={1300} /></>));
+    expect([...host.querySelectorAll("span")].map((nodo) => nodo.textContent)).toEqual(["0", "0"]);
+  });
+
+  test("las piezas de la memoria", () => {
+    expect(claveDeMemoria("a", "1,283")).toBe("clave:a");
+    expect(claveDeMemoria(undefined, "1,283")).toBe("texto:1,283");
+    expect(inicioAlMontar(1283, undefined, "cuenta")).toBe(0);
+    expect(inicioAlMontar(1283, undefined, "quieta")).toBe(1283);
+    expect(inicioAlMontar(1283, 1200, "cuenta")).toBe(1200);
   });
 });

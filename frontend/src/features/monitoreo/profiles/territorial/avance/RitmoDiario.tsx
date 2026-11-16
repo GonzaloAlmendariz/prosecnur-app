@@ -7,7 +7,7 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { ALTO_DEL_EJE_DE_FECHAS, EjeDeFechas } from "../../../core/ejeDeFechas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { fmt } from "../rotulos";
-import { construirRitmoDiario, escalaDeCuatroTramos, type DiaDelRitmoDiario, type ModeloRitmoDiario } from "./ritmoDiarioModelo";
+import { construirRitmoDiario, escalaDeCuatroTramos, umpCompletasDelRitmo, type DiaDelRitmoDiario, type ModeloRitmoDiario } from "./ritmoDiarioModelo";
 import "./resumen.css";
 import "./ritmoDiario.css";
 
@@ -18,6 +18,9 @@ import "./ritmoDiario.css";
  * por día debajo. Al montar, las barras crecen de izquierda a derecha y la
  * línea se traza; con movimiento reducido aparece todo quieto (ritmoDiario.css).
  */
+/** El título de la sub-vista Ritmo diario en su rótulo. */
+export const TITULO_DEL_RITMO = "Avance por día";
+
 function RitmoDiarioImpl({
   reports,
   umpTotal,
@@ -40,10 +43,9 @@ function RitmoDiarioImpl({
         <BloqueDeMonitoreo
           marco="kit"
           className="mon-res-panel"
-          aria-labelledby="mon-rd-titulo"
-          antetitulo={<RotuloDePestana />}
-          titulo="Ritmo diario"
-          tituloId="mon-rd-titulo"
+          aria-label={TITULO_DEL_RITMO}
+          antetitulo={<RotuloDePestana titulo={TITULO_DEL_RITMO} />}
+          titulo={null}
           data-qa-geometry-empty="legitimo"
         >
           <EstadoVacio
@@ -68,11 +70,11 @@ function RitmoDiarioImpl({
       <BloqueDeMonitoreo
         marco="kit"
         className="mon-res-panel mon-rd-grafico-panel"
-        aria-labelledby="mon-rd-titulo"
+        aria-label={TITULO_DEL_RITMO}
         data-qa-geometry-member="grafico"
-        antetitulo={<RotuloDePestana />}
-        titulo="Ritmo diario"
-        tituloId="mon-rd-titulo"
+        // W7: el rótulo nombra lo que se ve, no la pestaña ("Resumen"); la tarjeta no repite el título.
+        antetitulo={<RotuloDePestana titulo={TITULO_DEL_RITMO} />}
+        titulo={null}
         bajada={`${fmt(modelo.dias.length)} ${modelo.dias.length === 1 ? "día" : "días"} con fecha`}
       >
         <GraficoDelRitmo modelo={modelo} />
@@ -99,6 +101,7 @@ function RitmoDiarioImpl({
 
 function CifrasDeLaSerie({ modelo }: { modelo: ModeloRitmoDiario }) {
   const proporcion = modelo.meta > 0 ? Math.min(1, modelo.acumulado / modelo.meta) : 0;
+  const umpCompletas = umpCompletasDelRitmo(modelo.ump);
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -109,7 +112,7 @@ function CifrasDeLaSerie({ modelo }: { modelo: ModeloRitmoDiario }) {
       tituloId="mon-rd-cifras-titulo"
     >
       <p className="mon-res-cifra-numero">
-        <CifraQueCuenta as="b" valor={modelo.acumulado} formato={fmt} /> / {modelo.meta > 0 ? fmt(modelo.meta) : "Sin meta"}
+        <CifraQueCuenta as="b" clave="territorial:ritmo:acumulado" valor={modelo.acumulado} formato={fmt} /> / {modelo.meta > 0 ? fmt(modelo.meta) : "Sin meta"}
       </p>
       <span className="mon-rd-progreso" aria-hidden="true">
         <i data-entra="llena" style={{ width: `${proporcion * 100}%` }} />
@@ -133,7 +136,7 @@ function CifrasDeLaSerie({ modelo }: { modelo: ModeloRitmoDiario }) {
       <dl className="mon-rd-datos">
         <div>
           <dt>Faltan para la meta</dt>
-          <dd><CifraQueCuenta as="b" valor={modelo.faltan} formato={fmt} /></dd>
+          <dd><CifraQueCuenta as="b" clave="territorial:ritmo:faltan" valor={modelo.faltan} formato={fmt} /></dd>
         </div>
         <div>
           <dt>Mejor día</dt>
@@ -146,17 +149,8 @@ function CifrasDeLaSerie({ modelo }: { modelo: ModeloRitmoDiario }) {
         <div>
           <dt>UMP completas</dt>
           <dd>
-            {modelo.ump.deLaSerie == null ? (
-              <>
-                <b className="is-suave">Sin dato</b>
-                <small>La serie diaria no las trae; el corte declara {fmt(modelo.ump.delCorte)}</small>
-              </>
-            ) : (
-              <>
-                <b>{fmt(modelo.ump.deLaSerie)}</b>
-                <small>de {fmt(modelo.ump.total)} en la hoja de ruta</small>
-              </>
-            )}
+            <b>{fmt(umpCompletas.cifra)}</b>
+            <small>{umpCompletas.detalle}</small>
           </dd>
         </div>
       </dl>

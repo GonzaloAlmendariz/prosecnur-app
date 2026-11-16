@@ -67,6 +67,12 @@ type Entrada = {
    * pestaña del selector; sólo aparece en él mientras está abierta, para volver.
    */
   accion?: true;
+  /**
+   * La sub-vista no es propia (monta la vista heredada y pide su corte) pero ya pinta el rótulo con el selector en
+   * su primera tarjeta, como la principal de su pestaña. Sin esto la página pondría su cabecera y el rótulo saltaría
+   * de lugar al pasar de una sub-vista a otra.
+   */
+  rotuloEnLaVista?: true;
 };
 
 function entrada(
@@ -98,7 +104,7 @@ const TABLA: readonly Entrada[] = [
   entrada("insumos", "padron", "archivo", v("fuentes", "roster"), { vista: "Reemplazar padrón", accion: true }),
   entrada("insumos", "historial", null, v("fuentes", "history"), { propia: true }),
   entrada("modelo", "metas", null, v("modelo", "resumen"), { vista: "Cobertura", propia: true }),
-  entrada("modelo", "metas", "manzanas", v("modelo", "tabla"), { vista: "Manzanas" }),
+  entrada("modelo", "metas", "manzanas", v("modelo", "tabla"), { vista: "Manzanas", rotuloEnLaVista: true }),
   entrada("modelo", "cuotas", null, v("calidad", "cuotas"), { regreso: false, propia: true }),
   entrada("control", "bandeja", null, v("consultas", "registro"), { vista: "Registro", propia: true }),
   entrada("control", "bandeja", "gps", v("consultas", "gps"), { vista: "GPS" }),
@@ -124,8 +130,8 @@ const TABLA: readonly Entrada[] = [
   // Resumen cuenta los motivos de observación caso por caso: pide el corte de
   // Validación, el único con `response_audit` además de `advance`.
   entrada("avance", "resumen", null, v("avance", "resumen"), { vista: "Resumen", propia: true, corte: v("calidad", "geolocalizacion") }),
-  entrada("avance", "resumen", "distritos", v("avance", "distritos"), { vista: "Distritos" }),
-  entrada("avance", "resumen", "ritmo", v("avance", "ritmo"), { vista: "Ritmo diario" }),
+  entrada("avance", "resumen", "distritos", v("avance", "distritos"), { vista: "Distritos", rotuloEnLaVista: true }),
+  entrada("avance", "resumen", "ritmo", v("avance", "ritmo"), { vista: "Ritmo diario", rotuloEnLaVista: true }),
   // Faltante por UMP reemplaza a Validación › Cuotas (§3.17): la vista vieja
   // vuelve aquí cuando un enlace interno la pide.
   entrada("avance", "faltante", null, v("calidad", "cuotas"), { propia: true, corte: v("avance", "faltante") }),
@@ -274,11 +280,12 @@ export function esPestanaPropia(direccion: DireccionTerritorial): boolean {
  * qué cortes pide la pestaña, y Salidas no pide ninguno extra.
  */
 export function llevaRotuloEnLaPestana(direccion: DireccionTerritorial): boolean {
-  // Distritos y Ritmo diario de Avance › Resumen pintan su rótulo con el selector en su primera tarjeta, como
-  // Resumen: si la página también lo pinta, el selector de subvistas sale dos veces.
-  const subvistaDeResumen = direccion.seccion === "avance" && direccion.pestana === "resumen"
-    && (direccion.panel === "distritos" || direccion.panel === "ritmo");
-  return esPestanaPropia(direccion) || subvistaDeResumen || (direccion.seccion === "avance" && direccion.pestana === "salidas");
+  // Distritos y Ritmo diario de Avance › Resumen, y Manzanas de Modelo › Metas, pintan su rótulo con el selector en
+  // su primera tarjeta, como la principal: si la página también lo pinta, el selector de subvistas sale dos veces.
+  const entradaExacta = direccion.panel ? entradaDe(direccion) : undefined;
+  return esPestanaPropia(direccion)
+    || Boolean(entradaExacta?.rotuloEnLaVista)
+    || (direccion.seccion === "avance" && direccion.pestana === "salidas");
 }
 
 /**

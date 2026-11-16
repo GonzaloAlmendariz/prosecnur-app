@@ -169,6 +169,23 @@ describe("rótulo dentro de la pestaña", () => {
     for (const panel of ["distritos", "ritmo"] as const) {
       expect(llevaRotuloEnLaPestana({ seccion: "avance", pestana: "resumen", panel })).toBe(true);
     }
-    expect(llevaRotuloEnLaPestana({ seccion: "modelo", pestana: "metas", panel: "manzanas" })).toBe(false);
+  });
+
+  // W5 (16 nov 2026): en Modelo › Metas el rótulo con el selector iba en la tarjeta en Cobertura y en la cabecera de
+  // la página en Manzanas: saltaba 24 px en cada eje y la pastilla deslizante perdía la continuidad.
+  it("Manzanas de Modelo › Metas pinta su selector en la tarjeta, como Cobertura", () => {
+    expect(llevaRotuloEnLaPestana({ seccion: "modelo", pestana: "metas", panel: null })).toBe(true);
+    expect(llevaRotuloEnLaPestana({ seccion: "modelo", pestana: "metas", panel: "manzanas" })).toBe(true);
+    // Sigue montando la vista heredada y pidiendo su corte: no se vuelve pestaña propia.
+    expect(esPestanaPropia({ seccion: "modelo", pestana: "metas", panel: "manzanas" })).toBe(false);
+  });
+
+  it("en Modelo y Avance, todas las sub-vistas de una pestaña ponen el rótulo en el mismo lugar", () => {
+    for (const seccion of ["modelo", "avance"] as const) {
+      for (const pestana of pestanasDeSeccion(seccion)) {
+        const lugares = new Set(subvistasDePestana(seccion, pestana).map((item) => llevaRotuloEnLaPestana({ seccion, pestana, panel: item.panel })));
+        expect([`${seccion}/${pestana}`, lugares.size <= 1]).toEqual([`${seccion}/${pestana}`, true]);
+      }
+    }
   });
 });

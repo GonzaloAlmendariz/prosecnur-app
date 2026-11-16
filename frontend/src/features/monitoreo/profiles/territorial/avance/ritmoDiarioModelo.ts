@@ -1,5 +1,5 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { diaYMes } from "../rotulos";
+import { diaYMes, fmt } from "../rotulos";
 import { construirResumen } from "./resumenModel";
 
 /**
@@ -161,4 +161,14 @@ export function escalaDeCuatroTramos(maximo: number): EscalaDelEje {
   // Marcas enteras: son conteos de encuestas.
   paso = Math.max(1, Math.ceil(paso));
   return { tope: paso * 4, marcas: [0, 1, 2, 3, 4].map((tramo) => paso * tramo) };
+}
+
+/**
+ * "UMP completas" de Ritmo diario: la cifra y de dónde sale (W16, 16 nov 2026). Antes, si la serie no traía las
+ * UMP, decía "Sin dato. La serie diaria no las trae; el corte declara 145": la cifra estaba y no se mostraba. Ahora
+ * se muestra la del corte con su fuente; la de la serie, cuando la trae, sobre las UMP de la hoja de ruta.
+ */
+export function umpCompletasDelRitmo(ump: ModeloRitmoDiario["ump"]): { cifra: number; detalle: string } {
+  if (ump.deLaSerie != null) return { cifra: ump.deLaSerie, detalle: `de ${fmt(ump.total)} en la hoja de ruta` };
+  return { cifra: ump.delCorte, detalle: ump.total > 0 ? `de ${fmt(ump.total)}, según el corte` : "Según el corte" };
 }

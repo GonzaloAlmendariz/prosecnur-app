@@ -13,7 +13,10 @@ import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { TerritorialAdvanceWorkbench } from "../TerritorialAdvanceWorkbench";
 import { CORTE_DE_RESUMEN } from "./fixtures/corteDeResumen";
-import { RitmoDiario } from "./RitmoDiario";
+import { RitmoDiario, TITULO_DEL_RITMO } from "./RitmoDiario";
+import { TITULO_DE_DISTRITOS } from "./DistritosDeAvance";
+import { RotuloDePestanaProvider } from "../navegacion/RotuloDePestana";
+import { subvistasDePestana } from "../navegacion/direccionTerritorial";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
@@ -102,12 +105,15 @@ describe("Avance › Resumen › Ritmo diario", () => {
     expect(visibles.filter((texto) => texto.includes("fuera de esta serie"))).toEqual([]);
   });
 
-  it("si la serie no trae UMP y el corte declara completas, dice Sin dato y no cero", () => {
+  // W16: el corte declara las completas; se muestran con su fuente en vez de "Sin dato" y una explicación.
+  it("si la serie no trae UMP y el corte declara completas, muestra las del corte con su fuente", () => {
     const visibles = textos(renderToStaticMarkup(
       <MemoryRouter><RitmoDiario reports={CORTE_DE_RESUMEN} umpTotal={3} umpCompletasDelCorte={2} /></MemoryRouter>,
     ));
-    expect(visibles).toContain("Sin dato");
-    expect(visibles).toContain("La serie diaria no las trae; el corte declara 2");
+    expect(visibles).not.toContain("Sin dato");
+    expect(visibles.filter((texto) => texto.includes("serie diaria"))).toEqual([]);
+    const indice = visibles.indexOf("UMP completas");
+    expect(visibles.slice(indice, indice + 3)).toEqual(["UMP completas", "2", "de 3, según el corte"]);
   });
 
   it("sin días fechados, el vacío va dentro de su bloque", () => {
@@ -122,4 +128,29 @@ describe("Avance › Resumen › Ritmo diario", () => {
     expect(css).toMatch(/@keyframes mon-rd-traza\s*\{\s*from\s*\{\s*stroke-dashoffset:\s*1;/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.mon-rd-barra,\s*\.mon-rd-linea,\s*\.mon-rd-punto\s*\{\s*animation:\s*none;/);
   });
+});
+
+// W7 (16 nov 2026): en Distritos y Ritmo diario el rótulo decía "Avance / Resumen", con "Resumen" dos veces (el título
+// de la pestaña y la opción del selector) y sin nombrar lo que se veía.
+describe("el rótulo de Distritos y Ritmo diario nombra lo que se ve", () => {
+  const conRotulo = (panel: "distritos" | "ritmo") => renderToStaticMarkup(
+    <MemoryRouter initialEntries={[`/monitoreo?modo=territorial&seccion=avance&pestana=resumen&panel=${panel}`]}>
+      <RotuloDePestanaProvider valor={{ antetitulo: "Avance", titulo: "Resumen", subvistas: subvistasDePestana("avance", "resumen", panel), panel, onSubvista: () => undefined }}>
+        <TerritorialAdvanceWorkbench pestanaActiva={panel} reports={CORTE_DE_RESUMEN} />
+      </RotuloDePestanaProvider>
+    </MemoryRouter>,
+  );
+  const titulos = (html: string) => [...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
+
+  for (const [panel, titulo] of [["distritos", TITULO_DE_DISTRITOS], ["ritmo", TITULO_DEL_RITMO]] as const) {
+    it(`${panel}: el título es "${titulo}", una sola vez, y no "Resumen"`, () => {
+      const html = conRotulo(panel);
+      const h2 = [...html.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
+      expect(h2).toEqual([titulo]);
+      expect(titulos(html).filter((texto) => texto === titulo)).toHaveLength(1);
+      expect(titulos(html)).not.toContain("Resumen");
+      // Un solo selector de sub-vistas.
+      expect(html.match(/role="radiogroup"/g)).toHaveLength(1);
+    });
+  }
 });

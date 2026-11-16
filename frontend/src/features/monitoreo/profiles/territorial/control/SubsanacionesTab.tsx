@@ -140,7 +140,7 @@ function SubsanacionesTabImpl({
         antetitulo={<RotuloDePestana />}
         titulo="Celdas con déficit"
         tituloId="mon-sub-deficit"
-        bajada={<>{fmt(modelo.celdas)} en {fmt(modelo.umps.length)} UMP</>}
+        bajada={<>{fmt(modelo.celdas)} {modelo.celdas === 1 ? "celda" : "celdas"} en {fmt(modelo.umps.length)} UMP</>}
       >
         {modelo.umps.length ? (
           <ul className="mon-sub-lista" data-entra="aparece" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-subsanaciones-deficit" data-qa-geometry-contract="intrinsic">

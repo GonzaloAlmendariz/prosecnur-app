@@ -137,7 +137,7 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
   // M1: el porcentaje del anillo cuenta con la misma curva con que el anillo se llena. Se escribe con el mismo
   // formato que `modelo.avance`; sin meta no hay cifra que contar y queda "—".
   const porcentaje = modelo.meta > 0 ? Math.round((modelo.cuentan / modelo.meta) * 100) : Number.NaN;
-  const textoDelAnillo = useCuentaHacia<SVGTextElement>(porcentaje, { formato: porcentajeDelAnillo });
+  const textoDelAnillo = useCuentaHacia<SVGTextElement>(porcentaje, { formato: porcentajeDelAnillo, clave: "territorial:resumen:anillo" });
   return (
     <section className="mon-res-panel mon-res-cifra-panel" aria-labelledby="mon-res-cifra-titulo">
       <header className="mon-res-cabecera"><RotuloDePestana /></header>
@@ -158,11 +158,11 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
         <text ref={textoDelAnillo} x="42" y="47" textAnchor="middle">{Number.isFinite(porcentaje) ? porcentajeDelAnillo(porcentaje) : modelo.avance}</text>
       </svg>
       <div className="mon-res-cifra-texto">
-        <p className="mon-res-cifra-numero"><CifraQueCuenta as="b" valor={modelo.cuentan} formato={fmt} /> / {fmt(modelo.meta)}</p>
+        <p className="mon-res-cifra-numero"><CifraQueCuenta as="b" clave="territorial:resumen:cuentan" valor={modelo.cuentan} formato={fmt} /> / {fmt(modelo.meta)}</p>
         <p className="mon-res-base" title={modelo.cabecera?.base || "Casos que cuentan para la meta, sobre la meta de la fase"}>Cuentan para la meta</p>
         {modelo.cabecera ? (
           <>
-            {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <CifraQueCuenta as="b" valor={modelo.cabecera.sinCuota} formato={fmt} /></p> : null}
+            {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <CifraQueCuenta as="b" clave="territorial:resumen:sin-cuota" valor={modelo.cabecera.sinCuota} formato={fmt} /></p> : null}
             {modelo.cabecera.faltan === 0
               ? <EstadoChip label="Cuotas completas" tone="success" />
               : !cuotas ? <EstadoChip label={`Faltan ${fmt(modelo.cabecera.faltan)} en las celdas de cuota`} tone="warn" /> : null}
@@ -204,7 +204,7 @@ function Embudo({ modelo }: { modelo: ModeloResumen }) {
             <span className="mon-res-embudo-barra" aria-hidden="true">
               <i data-entra="llena" style={{ width: `${(paso.valor / maximo) * 100}%`, "--i": indice } as CSSProperties} />
             </span>
-            <CifraQueCuenta as="b" valor={paso.valor} formato={fmt} />
+            <CifraQueCuenta as="b" clave={`territorial:resumen:embudo:${paso.clave}`} valor={paso.valor} formato={fmt} />
           </li>
         ))}
       </ol>

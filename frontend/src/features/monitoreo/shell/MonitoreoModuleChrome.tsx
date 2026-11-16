@@ -136,6 +136,15 @@ type ChromeGenerationInfo = {
   title: string;
 };
 
+/**
+ * La base de la insignia de Avance con la barra entre espacios, como en el resto de la app ("1,283 / 1,200"; W16,
+ * 16 nov 2026). Los modos la escriben "1,283/1,200"; los espacios son de no separación para que la cápsula no la
+ * parta en dos renglones.
+ */
+export function baseDeLaPildora(base: string): string {
+  return base.replace(/\s*\/\s*/g, "\u00a0/\u00a0");
+}
+
 export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSeccionDePagina>({
   routes,
   route,
@@ -300,7 +309,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
                       {metric ? (
                         <em className={`pulso-phase-pill-metric${metric.base ? " has-base" : ""}`}>
                           <CifraQueCuenta className="mon-pill-metric-valor" valor={metric.valor} alMontar="quieta" />
-                          {metric.base ? <span className="mon-pill-metric-base">{metric.base}</span> : null}
+                          {metric.base ? <span className="mon-pill-metric-base">{baseDeLaPildora(metric.base)}</span> : null}
                         </em>
                       ) : null}
                     </span>

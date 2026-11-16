@@ -13,6 +13,10 @@
 // - Al montar cuenta desde 0 (`alMontar: "cuenta"`) o aparece quieta (`"quieta"`, para insignias que sólo deben
 //   moverse cuando cambian); al cambiar, cuenta desde lo que se estaba viendo, aunque la cuenta anterior no
 //   hubiera terminado.
+// - Cuenta desde 0 una sola vez por sesión (W18, 16 nov 2026). Volver a una pestaña re-monta sus cifras y el Resumen
+//   contaba otra vez desde 0 cada vez. La sesión recuerda lo último que cada cifra terminó de mostrar, por su
+//   `clave`: si la cifra vuelve con el mismo valor aparece quieta, y si el valor cambió (tras Actualizar) cuenta
+//   desde el que se vio. Sin `clave`, la memoria es el texto final: una cifra ya vista con ese texto aparece quieta.
 
 import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type MutableRefObject } from "react";
 
@@ -79,8 +83,32 @@ export type OpcionesDeCuenta = {
   decimales?: number;
   /** "cuenta" (por omisión) cuenta desde 0 al montar; "quieta" aparece con su valor y sólo cuenta al cambiar. */
   alMontar?: "cuenta" | "quieta";
+  /**
+   * Nombre estable de la cifra en la sesión ("territorial:resumen:cuentan"). Con él, la cifra que vuelve a montarse
+   * cuenta desde lo último que mostró; sin él, la memoria es su texto final (ver `claveDeMemoria`).
+   */
+  clave?: string;
   duracionMs?: number;
 };
+
+/** Lo último que cada cifra terminó de mostrar en esta sesión, por su clave de memoria. */
+const cifrasVistas = new Map<string, number>();
+
+/** Vacía la memoria de la sesión (tests, o al cambiar de proyecto si hiciera falta). */
+export function olvidarCifrasVistas(): void {
+  cifrasVistas.clear();
+}
+
+/** La clave con que la sesión recuerda una cifra: la que da quien la pinta o, si no da ninguna, su texto final. */
+export function claveDeMemoria(clave: string | undefined, textoFinal: string): string {
+  return clave ? `clave:${clave}` : `texto:${textoFinal}`;
+}
+
+/** Desde dónde empieza a contar una cifra que se monta: lo recordado, o 0 / su valor según `alMontar`. */
+export function inicioAlMontar(valor: number, recordado: number | undefined, alMontar: "cuenta" | "quieta"): number {
+  if (recordado !== undefined && Number.isFinite(recordado)) return recordado;
+  return alMontar === "cuenta" ? 0 : valor;
+}
 
 function redondear(valor: number, decimales: number): number {
   const factor = 10 ** Math.max(0, Math.min(6, Math.trunc(decimales)));
@@ -101,6 +129,7 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
   const decimales = opciones.decimales ?? 0;
   const alMontar = opciones.alMontar ?? "cuenta";
   const duracion = opciones.duracionMs ?? DURACION_DE_CUENTA_MS;
+  const clave = opciones.clave;
 
   useEfectoDeNodo(() => {
     const nodo = ref.current;
@@ -113,7 +142,8 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
       return undefined;
     }
     const final = formatoRef.current(valor);
-    const desde = visto.current ?? (alMontar === "cuenta" ? 0 : valor);
+    const memoria = claveDeMemoria(clave, final);
+    const desde = visto.current ?? inicioAlMontar(valor, cifrasVistas.get(memoria), alMontar);
     if (
       !Number.isFinite(desde)
       || desde === valor
@@ -121,6 +151,7 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
       || typeof requestAnimationFrame !== "function"
     ) {
       visto.current = valor;
+      cifrasVistas.set(memoria, valor);
       nodo.textContent = final;
       return undefined;
     }
@@ -152,6 +183,7 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
       if (t >= 1) {
         cuadro = 0;
         visto.current = valor;
+        cifrasVistas.set(memoria, valor);
         nodo.textContent = final;
         soltar();
         return;
@@ -168,7 +200,7 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
       if (cuadro) cancelAnimationFrame(cuadro);
       soltar();
     };
-  }, [valor, decimales, alMontar, duracion]);
+  }, [valor, decimales, alMontar, duracion, clave]);
 
   return ref;
 }
@@ -207,10 +239,12 @@ type PropsDeCifra = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   valor: number | string;
   formato?: (valor: number) => string;
   alMontar?: "cuenta" | "quieta";
+  /** Nombre estable de la cifra en la sesión: ver `OpcionesDeCuenta.clave`. */
+  clave?: string;
 };
 
 /** Un `<span>` (o `<b>`, `<strong>`) cuyo número cuenta hasta su valor. Ver `useCuentaHacia`. */
-export function CifraQueCuenta({ as: Etiqueta = "span", valor, formato, alMontar, ...resto }: PropsDeCifra) {
+export function CifraQueCuenta({ as: Etiqueta = "span", valor, formato, alMontar, clave, ...resto }: PropsDeCifra) {
   const partes = typeof valor === "string" ? partirCifra(valor) : null;
   const numero = typeof valor === "number" ? valor : partes?.valor ?? Number.NaN;
   const formatoFinal = typeof valor === "number"
@@ -220,6 +254,7 @@ export function CifraQueCuenta({ as: Etiqueta = "span", valor, formato, alMontar
     formato: formatoFinal,
     decimales: partes?.decimales ?? 0,
     alMontar,
+    clave,
   });
   const texto = typeof valor === "string" ? valor : formatoFinal(valor);
   // Ref por callback: sirve igual para `span`, `b` y `strong`.

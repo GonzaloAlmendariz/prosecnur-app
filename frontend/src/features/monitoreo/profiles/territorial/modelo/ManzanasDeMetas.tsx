@@ -10,6 +10,7 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { monitoreoScopeCache, territorialSourceKeyFromState } from "../../../core/reportScopeCache";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
+import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import {
   anchoDeBarra,
   bloquesDeLaRuta,
@@ -40,6 +41,8 @@ type Props = {
  * Modelo › Metas › Manzanas: las UMP titulares de la ruta en un acordeón (cada
  * una abre sus reemplazos) y, al lado, la ficha de la manzana elegida. La
  * manzana elegida es el `foco` de la dirección, así que la vista es enlazable.
+ * El rótulo con el selector de sub-vistas encabeza la primera tarjeta, en el
+ * mismo lugar que en Cobertura (`rotuloEnLaVista` en direccionTerritorial.ts).
  */
 /**
  * El corte de ruta, el único que trae todas las manzanas con su titular. La
@@ -87,6 +90,7 @@ function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
     return (
       <section className="mon-mod mon-mod--vacio mon-mzm" data-audit-ready="vacio:sin-muestra" aria-label="Manzanas de la muestra">
         <div className="mon-mod-panel">
+          <RotuloDePestana />
           <EstadoVacio
             tamano="normal"
             icono={<MapIcon size={18} />}
@@ -125,6 +129,7 @@ function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
         className="mon-mod-panel mon-mzm-lista-bloque"
         data-qa-geometry-member="ump"
         aria-labelledby="mon-mzm-ump"
+        antetitulo={<RotuloDePestana />}
         titulo="UMP titulares"
         tituloId="mon-mzm-ump"
         bajada={filtrando
@@ -278,7 +283,7 @@ function FichaDeLaManzana({ ficha, fuente }: { ficha: FichaDeManzana; fuente: st
         {ficha.meta != null && ficha.meta > 0 ? (
           <>
             <p className="mon-mzm-ficha-cifra">
-              <CifraQueCuenta as="b" valor={ficha.validas ?? 0} formato={(n) => fmt(n)} />
+              <CifraQueCuenta as="b" clave={`territorial:manzanas:${ficha.clave}`} valor={ficha.validas ?? 0} formato={(n) => fmt(n)} />
               <span>de {fmt(ficha.meta)} válidas</span>
               {ficha.avancePct != null ? <em>{fmt(ficha.avancePct)} %</em> : null}
             </p>

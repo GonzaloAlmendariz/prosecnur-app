@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { construirResumen } from "./resumenModel";
-import { construirRitmoDiario, escalaDeCuatroTramos, metaDelRitmo } from "./ritmoDiarioModelo";
+import { construirRitmoDiario, escalaDeCuatroTramos, metaDelRitmo, umpCompletasDelRitmo } from "./ritmoDiarioModelo";
 import { CORTE_DE_RESUMEN } from "./fixtures/corteDeResumen";
 
 const UMP = { umpTotal: 3, umpCompletasDelCorte: 2 };
@@ -110,5 +110,17 @@ describe("Avance › Resumen › Ritmo diario: el modelo", () => {
     expect(escalaDeCuatroTramos(1200)).toEqual({ tope: 1200, marcas: [0, 300, 600, 900, 1200] });
     expect(escalaDeCuatroTramos(2).tope).toBeGreaterThanOrEqual(2);
     expect(escalaDeCuatroTramos(0).marcas).toHaveLength(5);
+  });
+});
+
+// W16: "Sin dato. La serie diaria no las trae; el corte declara 145" escondía una cifra que sí estaba.
+describe("UMP completas de Ritmo diario", () => {
+  it("sin la serie, muestra la cifra del corte con su fuente", () => {
+    expect(umpCompletasDelRitmo({ deLaSerie: null, delCorte: 145, total: 150 })).toEqual({ cifra: 145, detalle: "de 150, según el corte" });
+    expect(umpCompletasDelRitmo({ deLaSerie: null, delCorte: 2, total: 0 })).toEqual({ cifra: 2, detalle: "Según el corte" });
+  });
+
+  it("con la serie, la cifra de la serie sobre la hoja de ruta", () => {
+    expect(umpCompletasDelRitmo({ deLaSerie: 1, delCorte: 2, total: 3 })).toEqual({ cifra: 1, detalle: "de 3 en la hoja de ruta" });
   });
 });

@@ -16,6 +16,14 @@
   min-height: 0;
 }
 
+/* W7 (16 nov 2026): el marco de la tabla no crece hasta el pie de la tarjeta.
+ * Crecía, y la nota de lo que no cae en ningún distrito quedaba 383 px bajo la
+ * última fila a 1440. Ahora mide la tabla (y desplaza si no cabe): la nota va
+ * pegada a ella y el alto que sobra queda debajo, dentro de la tarjeta. */
+.mon-dis-tabla-panel .mon-res-tabla-marco {
+  flex: 0 1 auto;
+}
+
 .mon-dis-lateral {
   display: flex;
   flex-direction: column;

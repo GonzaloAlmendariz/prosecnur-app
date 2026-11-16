@@ -667,8 +667,9 @@
 }
 
 /* El alto se usa entero (§2a, 1): a la izquierda, la última tarjeta crece y
- * lleva sus fechas al pie; a la derecha, las filas de distritos se reparten
- * el alto de su tarjeta en vez de dejar un hueco bajo el total. */
+ * lleva sus fechas al pie. W13 (16 nov 2026): las filas ya no se estiran al
+ * alto sobrante (distritos de 67 px, motivos de 61 px); miden lo suyo, con
+ * tope, y lo que sobra queda bajo la lista dentro de la misma tarjeta. */
 .mon-res-izquierda > .mon-res-panel:last-child {
   flex: 1 0 auto;
 }
@@ -677,15 +678,12 @@
   margin-top: auto;
 }
 
-/* Ronda 4: el alto sobrante de «Por qué N están en observación» lo toman sus
- * filas, repartido, en vez de quedar como franja vacía sobre las fechas. */
+/* Motivos: cada fila crece hasta 48 px y no más; el resto del alto queda bajo
+ * la lista, con las fechas al pie de la tarjeta. */
 .mon-res-izquierda > .mon-res-panel:last-child > .mon-res-motivos {
   flex: 1 0 auto;
-  grid-auto-rows: minmax(40px, 1fr);
-}
-
-.mon-res-distritos .mon-res-tabla {
-  height: 100%;
+  grid-auto-rows: minmax(40px, 48px);
+  align-content: start;
 }
 
 /* 1024 × 600: la pestaña desplaza entera con el dueño del área de trabajo. Con
@@ -703,10 +701,6 @@
 
   .mon-res-tabla-marco {
     overflow-x: auto;
-  }
-
-  .mon-res-distritos .mon-res-tabla {
-    height: auto;
   }
 
   /* Ninguna tarjeta se encoge por debajo de su contenido: si no, la de
