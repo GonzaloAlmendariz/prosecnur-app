@@ -18,7 +18,7 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador con
  * lo que recibió y lo que cuenta, sus señales y sus casos en observación. Al
  * elegir un código (`panel=codigo&foco=<código>`) se abre su inspector al
- * costado, con «Anular producción» al pie (`panel=anular`, mismo `foco`).
+ * costado, con "Anular producción" al pie (`panel=anular`, mismo `foco`).
  */
 function EquipoTabImpl({
   consultas,
@@ -190,7 +190,8 @@ function Sparkline({ valores, codigo }: { valores: readonly number[]; codigo: st
 
 /**
  * Inspector del código. Con él abierto la tabla suelta Estado, "Cuentan por día"
- * y las columnas de coordinación, que se leen aquí (M5, 16/11). Entra deslizando
+ * y las columnas de coordinación, que se leen aquí (M5, 16/11); con la tabla
+ * angosta suelta también Distritos, que aquí van en su lista. Entra deslizando
  * desde su borde y, al cambiar de código, su cuerpo se funde (M4): la `key` del
  * código reinicia la entrada sin volver a deslizar el panel.
  */

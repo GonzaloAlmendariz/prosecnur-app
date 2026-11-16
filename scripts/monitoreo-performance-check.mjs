@@ -498,20 +498,15 @@ const HYDRATION_PROBES = {
       requiredSelectors: [
         ".mon-territorial-overview-hero",
         ".mon-territorial-exec-progress",
-        ".mon-territorial-exec-districts",
       ],
       dataSelectors: [
         ".mon-territorial-overview-hero strong",
         ".mon-territorial-exec-progress-facts div",
-        ".mon-territorial-exec-district-card",
-        ".mon-territorial-exec-distribution-list span",
       ],
       visualSelectors: [
         ".mon-territorial-objective-track i",
         ".mon-territorial-exec-ring",
         ".mon-territorial-exec-ump-stack i",
-        ".mon-territorial-exec-district-card i",
-        ".mon-territorial-exec-distribution-list i",
       ],
       minData: 8,
       minVisual: 5,

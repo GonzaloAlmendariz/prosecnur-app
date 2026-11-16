@@ -31,7 +31,7 @@ function bloquesDeContenedor(ancho: number): string[] {
   return bloques;
 }
 
-describe("Equipo con el registro de coordinación, sin desborde horizontal", () => {
+describe("Equipo sin desborde horizontal, con y sin registro de coordinación ni inspector", () => {
   it("la sección se marca cuando hay registro de coordinación", () => {
     expect(tsx).toMatch(/className=\{`mon-eq\$\{coordinacion \? " con-coordinacion" : ""\}/);
   });
@@ -55,11 +55,46 @@ describe("Equipo con el registro de coordinación, sin desborde horizontal", () 
     expect(css).not.toMatch(/@media[^{]*\{[^@]*is-coordinacion-secundaria/);
   });
 
+  // Con el inspector abierto a 1024 (marco de 572 px), cifras de cuatro dígitos y distritos largos la tabla desbordaba 75
+  // px; sin él, entre 941 y 1180 px de tabla las cabeceras en una línea desbordaban hasta 137 (16/11, Chromium).
+  it("con el inspector y bajo 700 px de tabla Distritos cede, y la columna lleva su clase en cabecera y celda", () => {
+    const bloque = bloquesDeContenedor(700).join("\n");
+    expect(bloque).toMatch(/\.mon-eq\.con-inspector \.mon-eq-tabla \.is-distritos\s*\{\s*display:\s*none;/);
+    expect(css).not.toMatch(/@media[^{]*\{[^@]*\.is-distritos\s*\{\s*display:\s*none/);
+    expect(tsx).toMatch(/<th scope="col" className="is-distritos">Distritos<\/th>/);
+    expect(tsx).toMatch(/<td className="is-distritos" title=\{distritos\.titulo \|\| undefined\}>\{distritos\.texto\}<\/td>/);
+  });
+
+  it("bajo 1180 px de tabla las celdas se juntan, las cabeceras pueden partir y la serie por día se acorta", () => {
+    const media = bloquesDeContenedor(1180).join("\n");
+    expect(media).toMatch(/\.mon-eq-tabla :is\(thead th, tbody td, tbody th\)\s*\{\s*padding-inline:\s*6px;/);
+    expect(media).toMatch(/\.mon-eq-tabla thead th\s*\{\s*white-space:\s*normal;/);
+    expect(media).toMatch(/\.mon-eq-tabla \.mon-eq-spark\s*\{\s*width:\s*64px;/);
+    // La cabecera parte en dos líneas como máximo y la fila que encaja al soltar el desplazamiento queda entera bajo ella.
+    expect(media).toMatch(/th\.is-cortas\s*\{\s*min-width:\s*72px;/);
+    expect(media).toMatch(/scroll-padding-top:\s*calc\(2 \* 1\.25 \* var\(--pulso-type-caption-size\) \+ 17px\)/);
+  });
+
+  it("bajo 620 px de tabla la última columna toma el aire de la primera", () => {
+    const angosta = bloquesDeContenedor(620).join("\n");
+    expect(angosta).toMatch(/padding-inline:\s*4px;/);
+    expect(angosta).toMatch(/\.mon-eq \.mon-eq-tabla :is\(th, td\):last-child\s*\{\s*padding-right:\s*var\(--pulso-space-3\);/);
+  });
+
+  it("las cifras de la tabla son tabulares y van a la derecha", () => {
+    expect(css).toMatch(/\.mon-eq-tabla\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/);
+    expect(css).toMatch(/\.mon-eq-tabla \.is-num\s*\{\s*text-align:\s*right;/);
+    for (const rotulo of ["Recibidas", "Cuentan", "UMP"]) {
+      expect(tsx).toMatch(new RegExp(`<th scope="col" className="is-num"[^>]*>${rotulo}</th>`));
+    }
+  });
+
   it("lo que sale de la tabla sigue en el inspector", () => {
     const inspector = /function InspectorDeCodigo[\s\S]*$/.exec(tsx)?.[0] ?? "";
     for (const rotulo of ["Declaradas", "Rendimiento", "Supervisión"]) {
       expect(inspector).toMatch(new RegExp(`<dt[^>]*>${rotulo}</dt>`));
     }
     expect(inspector).toContain("Cuentan por día");
+    expect(inspector).toMatch(/<ul className="mon-eq-chips">\s*\{fila\.distritos\.map/);
   });
 });

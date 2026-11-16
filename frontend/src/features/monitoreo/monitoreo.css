@@ -5203,8 +5203,7 @@
   gap: 10px;
 }
 
-.mon-territorial-district-layout,
-.mon-territorial-rhythm-layout {
+.mon-territorial-district-layout {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(320px, 0.66fr) minmax(520px, 1.34fr);
@@ -5427,17 +5426,6 @@
   color: var(--pulso-warn-fg);
 }
 
-.mon-territorial-rhythm-layout {
-  grid-template-columns: minmax(520px, 1fr) minmax(220px, 0.34fr);
-}
-
-.mon-territorial-tab-panel--rhythm .mon-territorial-rhythm-layout {
-  min-height: 0;
-  height: auto;
-  align-items: stretch;
-}
-
-.mon-territorial-rhythm-chart,
 .mon-territorial-ump-status-card,
 .mon-territorial-attention-panel {
   min-width: 0;
@@ -5454,7 +5442,6 @@
   padding: 12px;
 }
 
-.mon-territorial-rhythm-chart header,
 .mon-territorial-ump-status-card header,
 .mon-territorial-attention-panel header {
   min-width: 0;
@@ -5464,7 +5451,6 @@
   gap: 10px;
 }
 
-.mon-territorial-rhythm-chart header span,
 .mon-territorial-ump-status-card header span,
 .mon-territorial-attention-panel header span {
   display: inline-flex;
@@ -5477,17 +5463,12 @@
   text-transform: uppercase;
 }
 
-.mon-territorial-rhythm-chart header strong,
 .mon-territorial-ump-status-card header strong,
 .mon-territorial-attention-panel header strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-black);
   line-height: 1.15;
-}
-
-.mon-territorial-tab-panel--rhythm .mon-territorial-rhythm-side {
-  grid-template-rows: repeat(4, minmax(0, 1fr));
 }
 
 .mon-territorial-ump-status-card > div,
@@ -5698,8 +5679,6 @@
 
 .mon-territorial-exec-progress,
 .mon-territorial-exec-ump,
-.mon-territorial-exec-districts,
-.mon-territorial-exec-demographics,
 .mon-territorial-exec-priorities,
 .mon-territorial-exec-cut {
   min-width: 0;
@@ -5720,10 +5699,6 @@
 .mon-territorial-exec-progress { grid-area: progress; }
 
 .mon-territorial-exec-ump { grid-area: ump; }
-
-.mon-territorial-exec-districts { grid-area: districts; }
-
-.mon-territorial-exec-demographics { grid-area: demographics; }
 
 .mon-territorial-exec-priorities { grid-area: priorities; }
 
@@ -5764,190 +5739,6 @@
   align-content: start;
 }
 
-.mon-territorial-exec-districts {
-  min-height: 0;
-  height: 100%;
-  grid-template-rows: minmax(0, 1fr);
-  gap: 0;
-  align-self: stretch;
-  align-content: stretch;
-  overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(245, 249, 247, 0.9)),
-    #fff;
-}
-
-.mon-territorial-exec-district-grid {
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 7px;
-  align-content: start;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding-right: 3px;
-  scrollbar-gutter: stable;
-}
-
-.mon-territorial-exec-district-card,
-.mon-page .pulso-panel .mon-territorial-exec-district-card {
-  --district-card-color: var(--exec-land);
-  min-width: 0;
-  min-height: 112px;
-  display: grid;
-  grid-template-columns: minmax(88px, 108px) minmax(0, 1fr);
-  align-items: stretch;
-  gap: 10px;
-  border: 1px solid color-mix(in srgb, var(--district-card-color) 24%, var(--pulso-border));
-  border-radius: 11px;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--district-card-color) 7%, #fff), rgba(255, 255, 255, 0.98) 56%),
-    #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    0 1px 2px rgba(15, 23, 42, 0.035);
-  color: var(--pulso-text);
-  cursor: pointer;
-  font: inherit;
-  padding: 9px;
-  text-align: left;
-  transition:
-    border-color var(--motion-dur-fast) var(--motion-ease-standard),
-    box-shadow var(--motion-dur-fast) var(--motion-ease-standard),
-    transform var(--motion-dur-press) var(--motion-ease-standard);
-}
-
-.mon-territorial-exec-district-card .mon-territorial-district-shape {
-  grid-row: auto;
-  align-self: center;
-  justify-self: stretch;
-  width: 100%;
-  max-width: 108px;
-  height: 94px;
-  min-height: 0;
-  overflow: visible;
-  filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--district-card-color) 13%, transparent));
-}
-
-.mon-territorial-exec-district-body {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(132px, 0.62fr) minmax(190px, 1fr) minmax(78px, auto);
-  grid-template-areas:
-    "identity metrics percent"
-    "chips chips chips";
-  gap: 7px 10px;
-  align-content: center;
-  align-items: center;
-}
-
-.mon-territorial-exec-district-body header span,
-.mon-territorial-exec-district-body header strong,
-.mon-territorial-exec-district-pct {
-  min-width: 0;
-  overflow: hidden;
-  line-height: 1.12;
-  text-overflow: ellipsis;
-}
-
-.mon-territorial-exec-district-body header span {
-  width: fit-content;
-  border: 1px solid color-mix(in srgb, var(--district-card-color) 24%, var(--pulso-border));
-  border-radius: var(--pulso-radius-chip);
-  background: #fff;
-  color: var(--district-card-color);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.04em;
-  padding: 4px 7px;
-}
-
-.mon-territorial-exec-district-body header strong {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-black);
-  line-height: 1.06;
-  white-space: normal;
-}
-
-.mon-territorial-exec-district-pct {
-  grid-area: percent;
-  min-width: 78px;
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  justify-self: end;
-  border-left: 1px solid color-mix(in srgb, var(--district-card-color) 18%, var(--pulso-border));
-  color: var(--district-card-color);
-  font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-black);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  padding-left: 10px;
-  white-space: nowrap;
-}
-
-.mon-territorial-exec-district-metrics dl {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-}
-
-.mon-territorial-exec-district-metrics dl div {
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-  border: 1px solid color-mix(in srgb, var(--district-card-color) 16%, var(--pulso-border));
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.82);
-  padding: 8px;
-}
-
-.mon-territorial-exec-district-metrics dt,
-.mon-territorial-exec-district-metrics dd {
-  min-width: 0;
-  overflow: hidden;
-  margin: 0;
-  line-height: 1.12;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mon-territorial-exec-district-metrics dt {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.mon-territorial-exec-district-metrics dd {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-black);
-}
-
-.mon-territorial-exec-demographics-grid {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(220px, 0.72fr) minmax(310px, 1fr) minmax(360px, 1.18fr);
-  gap: 10px;
-}
-
-.mon-territorial-exec-demographics-grid.is-distribution {
-  grid-template-columns: minmax(300px, 0.9fr) minmax(420px, 1.1fr);
-}
-
-.mon-territorial-demographic-panels {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .mon-territorial-exec-priority-groups {
   min-width: 0;
   display: grid;
@@ -5960,44 +5751,6 @@
     grid-template-columns: minmax(292px, 326px) minmax(0, 1fr);
   }
 
-  .mon-territorial-exec-district-card,
-  .mon-page .pulso-panel .mon-territorial-exec-district-card {
-    grid-template-columns: minmax(90px, 108px) minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .mon-territorial-exec-district-card .mon-territorial-district-shape {
-    max-width: 108px;
-    height: 92px;
-  }
-
-  .mon-territorial-exec-district-body {
-    grid-template-columns: minmax(118px, 0.62fr) minmax(168px, 1fr) minmax(70px, auto);
-    gap: 7px 8px;
-  }
-
-  .mon-territorial-exec-district-body header strong {
-    font-size: var(--pulso-type-title-size);
-  }
-
-  .mon-territorial-exec-district-pct {
-    min-width: 70px;
-    font-size: var(--pulso-type-kpi-size);
-    padding-left: 8px;
-  }
-
-  .mon-territorial-exec-district-metrics dl div {
-    padding: 6px;
-  }
-
-  .mon-territorial-exec-district-metrics dt {
-    font-size: var(--pulso-type-micro-size);
-  }
-
-  .mon-territorial-exec-district-metrics dd {
-    font-size: var(--pulso-type-caption-size);
-  }
-
   .mon-territorial-exec-priority-groups {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -6005,10 +5758,7 @@
 
 @media (max-width: 1180px) {
   .mon-territorial-exec-commandbar,
-  .mon-territorial-exec-canvas,
-  .mon-territorial-exec-demographics-grid,
-  .mon-territorial-exec-demographics-grid.is-distribution,
-  .mon-territorial-demographic-panels {
+  .mon-territorial-exec-canvas {
     grid-template-columns: 1fr;
   }
 
@@ -6028,17 +5778,6 @@
     grid-template-rows: none;
   }
 
-  .mon-territorial-exec-districts {
-    height: auto;
-    overflow: visible;
-  }
-
-  .mon-territorial-exec-district-grid {
-    overflow: visible;
-    padding-right: 0;
-    scrollbar-gutter: auto;
-  }
-
   .mon-territorial-exec-commandbar {
     display: grid;
   }
@@ -6047,35 +5786,13 @@
     justify-content: flex-start;
   }
 
-  .mon-territorial-exec-district-card,
-  .mon-page .pulso-panel .mon-territorial-exec-district-card {
-    grid-template-columns: minmax(104px, 136px) minmax(0, 1fr);
-  }
-
-  .mon-territorial-exec-district-body {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "identity percent"
-      "metrics metrics"
-      "chips chips";
-  }
-
   .mon-territorial-exec-priority-groups {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .mon-territorial-exec-district-card,
-  .mon-page .pulso-panel .mon-territorial-exec-district-card {
-    grid-template-columns: 1fr;
-  }
 
-  .mon-territorial-exec-district-card .mon-territorial-district-shape {
-    min-height: 112px;
-  }
-
-  .mon-territorial-exec-district-metrics dl,
   .mon-territorial-exec-ump-grid,
   .mon-territorial-exec-cut > div:not(.mon-territorial-exec-cut-stack),
   .mon-territorial-exec-priority-groups {
@@ -6880,7 +6597,6 @@
   .mon-territorial-overview-hero,
   .mon-territorial-summary-grid,
   .mon-territorial-district-layout,
-  .mon-territorial-rhythm-layout,
   .mon-territorial-ump-context,
   .mon-territorial-ump-workspace,
   .mon-territorial-swarm-body,
@@ -6917,14 +6633,6 @@
     overflow-y: hidden;
     grid-auto-flow: column;
     grid-auto-columns: minmax(240px, 280px);
-  }
-
-  .mon-territorial-tab-panel--rhythm .mon-territorial-rhythm-layout {
-    height: auto;
-  }
-
-  .mon-territorial-tab-panel--rhythm .mon-territorial-rhythm-side {
-    grid-template-rows: repeat(4, minmax(88px, auto));
   }
 }
 
@@ -9541,9 +9249,7 @@
   overflow: visible;
 }
 
-.mon-territorial-route-table-card,
-.mon-territorial-route-map-card,
-.mon-territorial-route-context-card {
+.mon-territorial-route-map-card {
   min-width: 0;
   min-height: 0;
   height: auto;
@@ -9556,30 +9262,13 @@
   padding: 10px;
 }
 
-.mon-territorial-route-table-card {
-  height: var(--route-main-height);
-  min-height: 0;
-  max-height: none;
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-
 .mon-territorial-route-map-card {
   height: var(--route-main-height);
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.mon-territorial-route-table-filters {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(118px, 0.72fr) minmax(190px, 1.28fr) auto;
-  gap: 6px;
-  align-items: end;
-}
-
-.mon-territorial-route-table-filters select,
-.mon-territorial-route-search-field,
-.mon-territorial-route-table-filters button {
+.mon-territorial-route-search-field {
   min-width: 0;
   min-height: 30px;
   border: 1px solid var(--pulso-border);
@@ -9600,37 +9289,6 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.88)),
     #fff;
   padding: 0 8px;
-}
-
-.mon-territorial-route-table-filters select {
-  appearance: none;
-  overflow: hidden;
-  padding: 5px 24px 5px 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--pulso-text-soft) 50%),
-    linear-gradient(135deg, var(--pulso-text-soft) 50%, transparent 50%);
-  background-position:
-    calc(100% - 13px) 13px,
-    calc(100% - 8px) 13px;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-}
-
-.mon-territorial-route-table-filters button {
-  cursor: pointer;
-  padding: 5px 9px;
-}
-
-.mon-territorial-route-table-scroll {
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: auto;
-  border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 9px;
-  scrollbar-gutter: stable;
 }
 
 .mon-territorial-route-table {
@@ -9826,109 +9484,9 @@
   text-transform: uppercase;
 }
 
-.mon-territorial-route-context-card {
-  grid-column: 1 / -1;
-  min-height: 0;
-  grid-template-rows: auto auto;
-  align-content: stretch;
-  overflow: visible;
-}
-
-.mon-territorial-route-context-body {
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(260px, auto);
-  align-items: stretch;
-  align-content: stretch;
-  gap: 10px;
-  overflow-x: hidden;
-  overflow-y: visible;
-  padding-right: 2px;
-  scrollbar-gutter: stable;
-}
-
-.mon-territorial-route-context-overview {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(230px, 0.52fr) minmax(520px, 1.48fr) minmax(220px, 0.46fr);
-  gap: 10px;
-  align-items: stretch;
-}
-
-.mon-territorial-route-context-overview:not(:has(.mon-territorial-route-point-summary)) {
-  grid-template-columns: minmax(230px, 0.48fr) minmax(0, 1.52fr);
-}
-
-.mon-territorial-route-context-metrics {
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.mon-territorial-route-context-metrics span {
-  min-width: 0;
-  min-height: 64px;
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  border: 1px solid var(--pulso-border);
-  border-radius: 9px;
-  background: #fff;
-  padding: 8px;
-}
-
-.mon-territorial-route-context-tables {
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: stretch;
-}
-
-.mon-territorial-route-mini-table > div {
-  min-width: 0;
-  min-height: 0;
-  max-height: none;
-  display: grid;
-  overflow: auto;
-  border: 1px solid var(--pulso-border);
-  border-radius: 9px;
-  scrollbar-gutter: stable;
-}
-
 .mon-territorial-route-matrix table {
   height: 100%;
   table-layout: auto;
-}
-
-.mon-territorial-route-mini-table th,
-.mon-territorial-route-mini-table td {
-  min-width: 0;
-  overflow: hidden;
-  border-top: 1px solid var(--pulso-border);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  padding: 6px 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mon-territorial-route-mini-table th {
-  position: sticky;
-  top: 0;
-  border-top: 0;
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
-  text-align: left;
-  text-transform: uppercase;
 }
 
 .mon-territorial-route-matrix thead th {
@@ -24985,7 +24543,6 @@ button.mon-territorial-ump-audit-scrim {
 }
 
 .mon-territorial-enumerator-variable-actions button,
-.mon-territorial-enumerator-mini-table button,
 .mon-operational-roster-link {
   min-height: 30px;
   display: inline-flex;
@@ -25003,8 +24560,7 @@ button.mon-territorial-ump-audit-scrim {
   padding: 6px 9px;
 }
 
-.mon-territorial-enumerator-variable-actions button:disabled,
-.mon-territorial-enumerator-mini-table button:disabled {
+.mon-territorial-enumerator-variable-actions button:disabled {
   cursor: not-allowed;
   opacity: 0.58;
 }
@@ -25129,92 +24685,6 @@ button.mon-territorial-ump-audit-scrim {
   font-weight: var(--pulso-weight-heavy);
   padding: 4px 8px;
   white-space: nowrap;
-}
-
-.mon-territorial-enumerator-mini-table {
-  min-width: 0;
-  overflow: auto;
-  border: 1px solid var(--pulso-border);
-  border-radius: 10px;
-}
-
-.mon-territorial-enumerator-mini-table.is-aggregate {
-  max-height: 148px;
-}
-
-.mon-territorial-enumerator-mini-table.is-responses {
-  max-height: 430px;
-}
-
-.mon-territorial-enumerator-mini-table.is-responses table {
-  min-width: 1080px;
-}
-
-.mon-territorial-enumerator-mini-table table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.mon-territorial-enumerator-mini-table th,
-.mon-territorial-enumerator-mini-table td {
-  border-bottom: 1px solid var(--pulso-border);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  padding: 8px 9px;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.mon-territorial-enumerator-mini-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--pulso-header-row);
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
-  text-transform: uppercase;
-}
-
-.mon-territorial-enumerator-mini-table tr.is-selected td {
-  background: color-mix(in srgb, var(--pulso-primary-soft) 56%, #fff);
-}
-
-.mon-territorial-enumerator-mini-table td span {
-  color: var(--pulso-primary);
-  font-weight: var(--pulso-weight-black);
-}
-
-.mon-territorial-enumerator-mini-table td b {
-  min-height: 22px;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
-  line-height: 1.15;
-  padding: 3px 7px;
-  white-space: nowrap;
-}
-
-.mon-territorial-enumerator-mini-table td b.is-reconciled {
-  border-color: color-mix(in srgb, var(--pulso-success-border) 70%, var(--pulso-border));
-  background: color-mix(in srgb, var(--pulso-success-bg) 62%, #fff);
-  color: var(--pulso-success-fg);
-}
-
-.mon-territorial-enumerator-mini-table td em {
-  display: block;
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
-  line-height: 1.2;
-  margin-top: 3px;
 }
 
 .mon-territorial-response-uid-cell {
@@ -25709,9 +25179,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-source-command,
 .mon-territorial-route-command,
 .mon-territorial-source-card,
-.mon-territorial-route-table-card,
-.mon-territorial-route-map-card,
-.mon-territorial-route-context-card {
+.mon-territorial-route-map-card {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.86),
     0 1px 2px rgba(15, 23, 42, 0.035),
@@ -25734,7 +25202,6 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-route-top-metrics span,
 .mon-territorial-route-kpi,
 .mon-territorial-route-map-footer span,
-.mon-territorial-route-context-metrics span,
 .mon-territorial-validity-metrics span {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.82)),
@@ -25745,9 +25212,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-source-search input,
 .mon-territorial-select-search,
 .mon-territorial-select-trigger,
-.mon-territorial-route-table-filters select,
-.mon-territorial-route-search-field,
-.mon-territorial-route-table-filters button {
+.mon-territorial-route-search-field {
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-standard),
     box-shadow var(--motion-dur-fast) var(--motion-ease-standard),
@@ -25756,7 +25221,6 @@ button.mon-territorial-ump-audit-scrim {
 }
 
 .mon-territorial-source-search input:hover,
-.mon-territorial-route-table-filters select:hover,
 .mon-territorial-route-search-field:hover,
 .mon-territorial-select-trigger:hover {
   border-color: color-mix(in srgb, var(--pulso-primary-border) 54%, var(--pulso-border));
@@ -25765,21 +25229,12 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-territorial-source-search input:focus,
 .mon-territorial-select-search:focus-within,
-.mon-territorial-route-table-filters select:focus,
-.mon-territorial-route-search-field:focus-within,
-.mon-territorial-route-table-filters button:focus-visible {
+.mon-territorial-route-search-field:focus-within {
   outline: none;
   border-color: color-mix(in srgb, var(--pulso-primary-border) 72%, var(--pulso-border));
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--pulso-primary) 10%, transparent),
     0 4px 12px rgba(15, 23, 42, 0.06);
-}
-
-.mon-territorial-route-table-filters select {
-  background:
-    linear-gradient(45deg, transparent 50%, var(--pulso-text-soft) 50%) calc(100% - 14px) 13px / 5px 5px no-repeat,
-    linear-gradient(135deg, var(--pulso-text-soft) 50%, transparent 50%) calc(100% - 9px) 13px / 5px 5px no-repeat,
-    linear-gradient(180deg, #fff, #f8fafc);
 }
 
 .mon-territorial-select-popover {
@@ -25812,8 +25267,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-history-list article,
 .mon-territorial-district-grid article,
 .mon-territorial-route-kpi,
-.mon-territorial-route-map-footer span,
-.mon-territorial-route-context-metrics span {
+.mon-territorial-route-map-footer span {
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-standard),
     background var(--motion-dur-fast) var(--motion-ease-standard),
@@ -25824,8 +25278,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-asset-list article:hover,
 .mon-territorial-history-list article:hover,
 .mon-territorial-district-grid article:hover,
-.mon-territorial-route-map-footer span:hover,
-.mon-territorial-route-context-metrics span:hover {
+.mon-territorial-route-map-footer span:hover {
   border-color: color-mix(in srgb, var(--pulso-primary-border) 40%, var(--pulso-border));
   box-shadow: 0 10px 22px rgba(15, 23, 42, 0.055);
   transform: translateY(-1px);
@@ -25855,46 +25308,36 @@ button.mon-territorial-ump-audit-scrim {
   color: var(--pulso-text);
 }
 
-.mon-territorial-route-table-scroll,
 .mon-territorial-asset-list,
 .mon-territorial-history-list,
 .mon-territorial-select-options,
 .mon-territorial-district-grid,
-.mon-territorial-enumerator-table,
-.mon-territorial-enumerator-mini-table,
-.mon-territorial-route-mini-table > div {
+.mon-territorial-enumerator-table {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--pulso-border-strong) 70%, #fff) transparent;
 }
 
-.mon-territorial-route-table-scroll::-webkit-scrollbar,
 .mon-territorial-asset-list::-webkit-scrollbar,
 .mon-territorial-history-list::-webkit-scrollbar,
 .mon-territorial-select-options::-webkit-scrollbar,
 .mon-territorial-district-grid::-webkit-scrollbar,
-.mon-territorial-enumerator-table::-webkit-scrollbar,
-.mon-territorial-enumerator-mini-table::-webkit-scrollbar,
-.mon-territorial-route-mini-table > div::-webkit-scrollbar {
+.mon-territorial-enumerator-table::-webkit-scrollbar {
   width: 9px;
   height: 9px;
 }
 
-.mon-territorial-route-table-scroll::-webkit-scrollbar-thumb,
 .mon-territorial-asset-list::-webkit-scrollbar-thumb,
 .mon-territorial-history-list::-webkit-scrollbar-thumb,
 .mon-territorial-select-options::-webkit-scrollbar-thumb,
 .mon-territorial-district-grid::-webkit-scrollbar-thumb,
-.mon-territorial-enumerator-table::-webkit-scrollbar-thumb,
-.mon-territorial-enumerator-mini-table::-webkit-scrollbar-thumb,
-.mon-territorial-route-mini-table > div::-webkit-scrollbar-thumb {
+.mon-territorial-enumerator-table::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
   background: color-mix(in srgb, var(--pulso-border-strong) 70%, #fff);
   background-clip: padding-box;
 }
 
-.mon-territorial-route-table th,
-.mon-territorial-route-mini-table th {
+.mon-territorial-route-table th {
   background:
     linear-gradient(180deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.96)),
     var(--pulso-surface-2);
@@ -25938,22 +25381,17 @@ button.mon-territorial-ump-audit-scrim {
   .mon-territorial-source-command,
   .mon-territorial-route-command,
   .mon-territorial-source-card,
-  .mon-territorial-route-table-card,
   .mon-territorial-route-map-card,
-  .mon-territorial-route-context-card,
   .mon-territorial-source-search input,
-	  .mon-territorial-select-search,
-	  .mon-territorial-select-trigger,
-	  .mon-territorial-route-table-filters select,
-	  .mon-territorial-route-search-field,
-	  .mon-territorial-route-table-filters button,
-	  .mon-territorial-select-options > button,
+  .mon-territorial-select-search,
+  .mon-territorial-select-trigger,
+  .mon-territorial-route-search-field,
+  .mon-territorial-select-options > button,
   .mon-territorial-asset-list article,
   .mon-territorial-history-list article,
   .mon-territorial-district-grid article,
   .mon-territorial-route-kpi,
   .mon-territorial-route-map-footer span,
-  .mon-territorial-route-context-metrics span,
   .mon-territorial-route-phase-toggle button,
   .mon-territorial-route-table tbody tr {
     transition: none;
@@ -25967,8 +25405,7 @@ button.mon-territorial-ump-audit-scrim {
   .mon-territorial-asset-list article:hover,
   .mon-territorial-history-list article:hover,
   .mon-territorial-district-grid article:hover,
-  .mon-territorial-route-map-footer span:hover,
-  .mon-territorial-route-context-metrics span:hover {
+  .mon-territorial-route-map-footer span:hover {
     transform: none;
   }
 }
@@ -25985,14 +25422,6 @@ button.mon-territorial-ump-audit-scrim {
   .mon-territorial-route-board {
     grid-template-columns: minmax(360px, 0.88fr) minmax(500px, 1.12fr);
     grid-template-rows: var(--route-main-height) auto;
-  }
-
-  .mon-territorial-route-context-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .mon-territorial-route-context-overview {
-    grid-template-columns: minmax(220px, 0.48fr) minmax(0, 1.52fr);
   }
 
   .mon-territorial-route-point-summary {
@@ -26035,24 +25464,6 @@ button.mon-territorial-ump-audit-scrim {
     grid-template-rows: var(--route-main-height) var(--route-main-height) auto;
     overflow: auto;
   }
-
-  .mon-territorial-route-context-card {
-    grid-column: auto;
-  }
-
-  .mon-territorial-route-context-body {
-    grid-template-columns: 1fr;
-    overflow: visible;
-  }
-
-  .mon-territorial-route-context-overview,
-  .mon-territorial-route-context-tables {
-    grid-template-columns: 1fr;
-  }
-
-  .mon-territorial-route-mini-table > div {
-    max-height: 240px;
-  }
 }
 
 @media (max-width: 920px) {
@@ -26067,21 +25478,11 @@ button.mon-territorial-ump-audit-scrim {
   .mon-territorial-route-top-metrics,
   .mon-territorial-route-kpis,
   .mon-territorial-route-metrics,
-  .mon-territorial-route-map-footer,
-  .mon-territorial-route-context-metrics {
+  .mon-territorial-route-map-footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .mon-territorial-route-phase {
-    grid-template-columns: 1fr;
-  }
-
-  .mon-territorial-route-context-body {
-    grid-template-columns: 1fr;
-  }
-
-  .mon-territorial-route-context-overview,
-  .mon-territorial-route-context-tables {
     grid-template-columns: 1fr;
   }
 
@@ -26584,9 +25985,7 @@ button.mon-territorial-ump-audit-scrim {
   overflow: hidden;
 }
 
-.mon-territorial-route-table-card,
-.mon-territorial-route-map-card,
-.mon-territorial-route-context-card {
+.mon-territorial-route-map-card {
   height: auto;
   min-height: 0;
   border-radius: 13px;
@@ -26594,10 +25993,6 @@ button.mon-territorial-ump-audit-scrim {
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.86)),
     #fff;
   overflow: hidden;
-}
-
-.mon-territorial-route-table-card {
-  grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .mon-territorial-route-map-card {
@@ -26611,33 +26006,6 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-route-map-footer span {
   min-height: 48px;
   padding: 6px 9px;
-}
-
-.mon-territorial-route-context-card {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.mon-territorial-route-context-body {
-  display: block;
-  gap: 9px;
-  overflow: auto;
-  padding-right: 2px;
-}
-
-.mon-territorial-route-context-overview,
-.mon-territorial-route-context-overview:not(:has(.mon-territorial-route-point-summary)) {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.mon-territorial-route-context-metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.mon-territorial-route-context-metrics span {
-  min-height: 44px;
-  padding: 6px 8px;
 }
 
 .mon-territorial-route-response-owners {
@@ -26717,69 +26085,6 @@ button.mon-territorial-ump-audit-scrim {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
   line-height: 1.35;
-}
-
-.mon-territorial-route-context-details-trigger {
-  width: 100%;
-  min-width: 0;
-  min-height: 34px;
-  display: grid;
-  grid-template-columns: auto minmax(112px, 0.72fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 252, 0.84)),
-    transparent;
-  color: var(--pulso-text);
-  cursor: pointer;
-  padding: 7px 9px;
-  text-align: left;
-}
-
-.mon-territorial-route-context-details-trigger svg {
-  color: var(--pulso-text-soft);
-  transition: transform var(--motion-dur-fast) var(--motion-ease-standard);
-}
-
-.mon-territorial-route-context-details-trigger span {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.mon-territorial-route-context-details-trigger strong {
-  min-width: 0;
-  overflow: hidden;
-  justify-self: end;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mon-territorial-route-context-details-trigger:hover {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pulso-primary-soft) 16%, #fff), rgba(248, 250, 252, 0.9)),
-    #fff;
-}
-
-.mon-territorial-route-context-details-trigger:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pulso-primary) 10%, transparent);
-}
-
-.mon-territorial-route-context-tables {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
-  padding: 0 9px 9px;
-}
-
-.mon-territorial-route-mini-table > div {
-  max-height: 230px;
 }
 
 @media (max-width: 1360px) {
@@ -26896,8 +26201,7 @@ button.mon-territorial-ump-audit-scrim {
 	  .mon-territorial-route-tabs button,
 	  .mon-territorial-route-summary-progress i b,
 	  .mon-territorial-route-district-row i b,
-	  .mon-territorial-route-responsible-row i b,
-	  .mon-territorial-route-context-details-trigger svg {
+	  .mon-territorial-route-responsible-row i b {
 	    transition: none;
 	  }
 }
@@ -37436,7 +36740,6 @@ button.mon-territorial-ump-audit-scrim {
   .mon-territorial-reconciliation-batchrail,
   .mon-territorial-enumerator-command,
   .mon-territorial-enumerator-table-toolbar,
-  .mon-territorial-route-table-filters,
   .mon-aulas-commandbar,
   .mon-aulas-meta,
   .mon-aulas-table-head,
@@ -37461,7 +36764,6 @@ button.mon-territorial-ump-audit-scrim {
   .mon-field-occurrences-workspace-filters,
   .mon-operational-ump-toolbar,
   .mon-territorial-enumerator-table-toolbar,
-  .mon-territorial-route-table-filters,
   .mon-aulas-meta,
   .mon-aulas-table-head,
   .ter-map-toolbar,
@@ -37643,7 +36945,6 @@ button.mon-territorial-ump-audit-scrim {
     .mon-territorial-reconciliation-batchrail,
     .mon-territorial-enumerator-command,
     .mon-territorial-enumerator-table-toolbar,
-    .mon-territorial-route-table-filters,
     .mon-aulas-commandbar,
     .mon-aulas-meta,
     .mon-aulas-table-head,
@@ -37668,7 +36969,6 @@ button.mon-territorial-ump-audit-scrim {
     .mon-field-occurrences-workspace-filters,
     .mon-operational-ump-toolbar,
     .mon-territorial-enumerator-table-toolbar,
-    .mon-territorial-route-table-filters,
     .mon-aulas-meta,
     .mon-aulas-table-head,
     .ter-map-toolbar,

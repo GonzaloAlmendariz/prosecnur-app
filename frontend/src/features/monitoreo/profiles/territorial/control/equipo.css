@@ -158,12 +158,14 @@
   z-index: 2;
 }
 
-/* Tabla angosta: celdas más juntas, la barra de GPS deja solo su porcentaje,
- * la serie por día se acorta y las cabeceras largas ("Casos en observación",
- * "Menos de 5 min") parten en dos líneas; las filas siguen en una. El umbral
- * separa los marcos medidos en Chromium sobre esta hoja: 988 px a 1440 con el
- * inspector (cabe entera en una línea) y 924 px a 1024 sin él (desbordaba 78). */
-@container mon-eq-tabla (max-width: 940px) {
+/* Tabla media: celdas más juntas, la serie por día se acorta y las cabeceras
+ * largas ("Casos en observación", "Menos de 5 min", "Cuentan por día") pueden
+ * partir en dos líneas; las filas siguen en una. Una cabecera solo parte cuando la columna no
+ * cabe: con espacio, la tabla reparte el sobrante y quedan en una línea. Medido
+ * en Chromium con cifras de cuatro dígitos y distritos largos (16/11): con el
+ * umbral en 940, entre 941 y 1180 px de tabla las cabeceras en una línea
+ * desbordaban hasta 137 px con coordinación y 54 sin ella. */
+@container mon-eq-tabla (max-width: 1180px) {
   .mon-eq-tabla :is(thead th, tbody td, tbody th) {
     padding-inline: 6px;
   }
@@ -185,6 +187,16 @@
     scroll-padding-top: calc(2 * 1.25 * var(--pulso-type-caption-size) + 17px);
   }
 
+  .mon-eq-tabla .mon-eq-spark {
+    width: 64px;
+  }
+}
+
+/* Tabla angosta: la barra de GPS deja solo su porcentaje y Distritos se
+ * estrecha. El umbral separa los marcos medidos en
+ * Chromium sobre esta hoja: 988 px a 1440 con el inspector y 924 px a 1024 sin
+ * él (desbordaba 78). */
+@container mon-eq-tabla (max-width: 940px) {
   .mon-eq-proporcion-barra {
     display: none;
   }
@@ -192,14 +204,10 @@
   .mon-eq-tabla tbody td.is-distritos {
     max-width: 120px;
   }
-
-  .mon-eq-tabla .mon-eq-spark {
-    width: 64px;
-  }
 }
 
 /* A 1024 con el inspector el marco mide 572 px: con 6 px por lado aún
- * desbordaba 7. */
+ * desbordaba 7. La última columna toma el mismo aire que la primera. */
 @container mon-eq-tabla (max-width: 620px) {
   .mon-eq-tabla :is(thead th, tbody td, tbody th) {
     padding-inline: 4px;
@@ -208,6 +216,20 @@
   .mon-eq-tabla th:first-child,
   .mon-eq-tabla td:first-child {
     padding-left: var(--pulso-space-3);
+  }
+
+  .mon-eq .mon-eq-tabla :is(th, td):last-child {
+    padding-right: var(--pulso-space-3);
+  }
+}
+
+/* Con el inspector abierto y la tabla angosta, Distritos también cede: el
+ * inspector los lista en "Distritos". Medido en Chromium a 1024 (marco de 572
+ * px) con cifras de cuatro dígitos y distritos largos: la tabla desbordaba 75
+ * px y Distritos ocupaba 120. */
+@container mon-eq-tabla (max-width: 700px) {
+  .mon-eq.con-inspector .mon-eq-tabla .is-distritos {
+    display: none;
   }
 }
 

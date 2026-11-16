@@ -210,7 +210,7 @@ const HALOS_SOLOS_HEREDADOS: Record<string, number> = {
   "features/codificacion/codificacion-v2.css": 9,
   "features/graficos/v2/styles/editor-v2.css": 1,
   "features/home/home-v2.css": 9,
-  "features/monitoreo/monitoreo.css": 3,
+  "features/monitoreo/monitoreo.css": 1,
   "features/monitoreo/profiles/profilePage.css": 4,
   "features/monitoreo/profiles/territorial/territorialProfile.css": 3,
   "features/procesamiento/processingSheetViewer.css": 1,
