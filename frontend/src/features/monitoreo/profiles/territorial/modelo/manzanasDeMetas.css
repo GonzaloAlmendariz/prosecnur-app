@@ -271,6 +271,30 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* Insignia de la manzana: "Titular" o "R 12.2". Pastilla quieta, sin rol de
+ * estado (no anuncia nada: rotula). */
+.mon-mzm-insignia {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: 22px;
+  padding: 0 var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-mzm-insignia[data-reemplazo="true"] {
+  border-color: var(--pulso-module-monitoring-border);
+  background: var(--pulso-module-monitoring-soft);
+  color: var(--pulso-text);
+}
+
 /* ---------- Ficha ---------- */
 
 .mon-mzm-ficha {
@@ -289,14 +313,15 @@
   gap: var(--pulso-space-1) var(--pulso-space-2);
 }
 
-.mon-mzm-ficha-cabeza strong {
+.mon-mzm-ficha-lugar {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-bold);
 }
 
-.mon-mzm-ficha-cabeza span {
+.mon-mzm-ficha-detalle {
   flex-basis: 100%;
+  margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
 }

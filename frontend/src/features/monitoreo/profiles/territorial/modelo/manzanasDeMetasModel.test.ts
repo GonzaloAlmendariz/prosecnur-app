@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, TerritorialBlockProgress } from "../../../../../api/client";
 import {
   anchoDeBarra,
+  bloquesDeLaRuta,
   conteo,
   fichaDeManzana,
   filasDeUmp,
@@ -93,7 +94,9 @@ describe("ficha de la manzana", () => {
       route_quota_marginals: { blocks: [{ id_manzana: "t1", total: 8, sex_totals: [{ label: "Mujer", value: 4 }], age_totals: [{ label: "18-29", value: 3 }, { label: "60+", value: 1 }] }] },
     } as unknown as MonitoreoTerritorialDashboard;
     const ficha = fichaDeManzana(BLOQUES[1], reports);
-    expect(ficha?.detalle).toBe("Lima Norte");
+    // El territorio muestral es un código (ubigeo y zona): no se pinta.
+    expect(ficha?.detalle).toBeNull();
+    expect(ficha?.cifras.map((cifra) => cifra.rotulo)).toContain("En observación");
     expect(ficha?.asignaciones).toEqual([{ clave: "0-P132 · Ana Pérez", encuestador: "P132, Ana Pérez", estado: "En campo", validas: "5" }]);
     expect(ficha?.cuota?.edad.map((celda) => celda.rotulo)).toEqual(["18 a 29", "60 o más"]);
   });
@@ -112,5 +115,43 @@ describe("fuente de las válidas", () => {
   it("un nombre que es el propio identificador no se muestra", () => {
     const reports = { source_coherence: { asset_name: "aT5qpJ937NmUro9AzgBXaA" } } as unknown as MonitoreoTerritorialDashboard;
     expect(fuenteVisible([], null, "pilot", reports)).toBe("formulario de piloto");
+  });
+});
+
+// Forma real de ACNURCG (fase Campo, 2026-11-16). `route_blocks` del corte de ruta: el reemplazo
+// repite el número de hoja de su titular y la nombra por `titular_id_manzana`. `block_progress`
+// (cortes de avance y consultas, sin `route_blocks`): una fila por UMP con la manzana en uso; la
+// UMP 7 llega SÓLO como su reemplazo, con `ump_id` = id de la titular.
+describe("forma real de la ruta (ACNURCG)", () => {
+  const titular = (id: string, hoja: number, zona: string, manzana: string) => bloque({ id_manzana: id, ubigeo: "150103", distrito: "ATE", zona, manzana, hoja_num: hoja, orden_seleccion: 1, ump: String(hoja), rango_inicio: hoja * 8 - 7, rango_fin: hoja * 8 });
+  const RUTA = [
+    titular("150103001000390", 1, "00100", "0390"),
+    titular("150103014000020", 7, "01400", "0020"),
+    bloque({ id_manzana: "150103033000650", ubigeo: "150103", distrito: "ATE", zona: "03300", manzana: "0650", tipo_manzana: "reemplazo", hoja_num: 1, orden_seleccion: 1, ump: "1", replacement_order: 1, titular_id_manzana: "150103001000390", titular_hoja_num: 1, titular_orden_seleccion: 1, titular_ubigeo: "150103", titular_zona: "00100", titular_rango_inicio: 1, titular_rango_fin: 8 }),
+  ];
+
+  it("route_blocks: cada reemplazo cuelga de su titular por identificador", () => {
+    const filas = filasDeUmp(bloquesDeLaRuta({ route_blocks: RUTA } as unknown as MonitoreoTerritorialDashboard));
+    expect(filas.map((fila) => [fila.rotulo, fila.reemplazos.map((item) => item.insignia)])).toEqual([["UMP 1", ["R 1"]], ["UMP 7", []]]);
+  });
+
+  it("block_progress: la UMP cuyo reemplazo está en uso no se pierde del conteo", () => {
+    const enUso = bloque({ id_manzana: "150103056000270", ubigeo: "150103", distrito: "ATE", zona: "05600", manzana: "0270", tipo_manzana: "reemplazo", hoja_num: 7, ump: "7", replacement_order: 1, titular_id_manzana: "150103014000020", titular_hoja_num: 7, titular_zona: "01400", titular_rango_inicio: 49, titular_rango_fin: 56, ump_id: "150103014000020", en_uso_tipo: "reemplazo" });
+    const reports = { route_blocks: [], map: { blocks: [] }, block_progress: [RUTA[0], enUso] } as unknown as MonitoreoTerritorialDashboard;
+    const filas = filasDeUmp(bloquesDeLaRuta(reports));
+    expect(filas.map((fila) => fila.rotulo)).toEqual(["UMP 1", "UMP 7"]);
+    expect(filas[1].lugar).toBe("zona 01400");
+    expect(filas[1].rango).toBe("49 a 56");
+    expect(filas[1].reemplazos.map((item) => [item.insignia, item.lugar])).toEqual([["R 7", "Mz 0270, zona 05600"]]);
+  });
+});
+
+describe("fase en el nombre de la fuente", () => {
+  it("no se repite si el nombre ya termina en ella", () => {
+    const sources = [{ id: "k", kind: "kobo", label: "Encuesta de Percepción de Comunidad de Acogida - Perú 2026 - VF - Campo", enabled: true }] as unknown as MonitoreoState["sources"];
+    const config = { territorial: { phase_sources: { field: { source_id: "k" } } } } as unknown as MonitoreoState["config"];
+    expect(fuenteVisible(sources, config, "field", null)).toBe("Encuesta de Percepción de Comunidad de Acogida - Perú 2026 - VF - Campo");
+    const piloto = [{ id: "k", kind: "kobo", label: "Encuesta Campo", enabled: true }] as unknown as MonitoreoState["sources"];
+    expect(fuenteVisible(piloto, { territorial: { phase_sources: { pilot: { source_id: "k" } } } } as unknown as MonitoreoState["config"], "pilot", null)).toBe("Encuesta Campo (Piloto)");
   });
 });

@@ -6,7 +6,8 @@
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { monitoreoScopeCache } from "../../../core/reportScopeCache";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { TerritorialModelWorkbench } from "../TerritorialModelWorkbench";
 
@@ -19,7 +20,7 @@ const REPORTS = {
   route_quota_marginals: { blocks: [] },
   route_sheet: { assignments: [] },
   route_blocks: [
-    { id_manzana: "t1", ubigeo: "150135", distrito: "SAN MARTIN DE PORRES", zona: "063", manzana: "0590", tipo_manzana: "titular", hoja_num: 1, rango_inicio: 1, rango_fin: 8, meta: 8, validas: 6, revision: 1, no_defendibles: 0, avance_pct: 75, brecha: 2 },
+    { id_manzana: "t1", ubigeo: "150135", distrito: "SAN MARTIN DE PORRES", zona: "063", manzana: "0590", tipo_manzana: "titular", territorio_muestral: "150135-00063", hoja_num: 1, rango_inicio: 1, rango_fin: 8, meta: 8, validas: 6, revision: 1, no_defendibles: 0, avance_pct: 75, brecha: 2 },
     { id_manzana: "r1", ubigeo: "150135", distrito: "SAN MARTIN DE PORRES", zona: "063", manzana: "0601", tipo_manzana: "reemplazo", titular_id_manzana: "t1", titular_hoja_num: 1, replacement_order: 1, meta: 8, validas: 0, revision: 0, no_defendibles: 0, avance_pct: 0, brecha: 8 },
     { id_manzana: "t2", ubigeo: "150103", distrito: "ATE", zona: "011", manzana: "0101", tipo_manzana: "titular", hoja_num: 2, rango_inicio: 9, rango_fin: 16, meta: 8, validas: 2, revision: 0, no_defendibles: 0, avance_pct: 25, brecha: 6 },
   ],
@@ -59,6 +60,14 @@ describe("Modelo › Metas › Manzanas", () => {
     expect(html).not.toContain("S/D");
     expect(html).not.toContain("SAN MARTIN DE PORRES");
     expect(html).toContain("Fuente: Perú 2026 encuesta de hogares (Campo)");
+    expect(html).not.toContain("150135-00063");
+    expect(html).toContain("En observación");
+  });
+
+  it("la insignia de la manzana es una pastilla propia, no un chip de estado estirado", () => {
+    const html = pintar();
+    expect(html).not.toContain("pulso-estado-chip");
+    expect(html).toMatch(/<div class="mon-mzm-ficha-cabeza"><span class="mon-mzm-insignia" data-reemplazo="false">Titular<\/span><strong class="mon-mzm-ficha-lugar">Mz 0590, zona 063<\/strong><\/div>/);
   });
 
   it("el acordeón deja el cuerpo montado para animar su apertura y la fila entera es el botón", () => {
@@ -73,5 +82,18 @@ describe("Modelo › Metas › Manzanas", () => {
     const html = pintar("r1");
     expect(html).toContain("Reemplazo de UMP 1");
     expect(html).toMatch(/aria-current="true"[^>]*>.*?Mz 0601/s);
+  });
+
+  afterEach(() => monitoreoScopeCache.clear());
+
+  it("con el corte de avance (sin route_blocks) toma el corte de ruta de la caché", () => {
+    const avance = { ...REPORTS, report_scope: "advance_summary", route_blocks: [], map: { blocks: [] }, block_progress: [REPORTS.route_blocks?.[2]] } as unknown as MonitoreoTerritorialDashboard;
+    monitoreoScopeCache.putTerritorialState({ ...STATE, dashboard: { territorial_reports: { ...REPORTS, report_scope: "route_summary", active_route_phase: "field" } } } as unknown as MonitoreoState);
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/monitoreo?modo=territorial&seccion=modelo&pestana=metas&panel=manzanas"]}>
+        <TerritorialModelWorkbench pestanaActiva="tabla" phase="field" reports={avance} state={STATE} onReload={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(html).toContain("2 titulares, 1 reemplazo");
   });
 });

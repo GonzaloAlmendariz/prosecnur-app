@@ -2,12 +2,12 @@ import { memo, useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Map as MapIcon, Search, SearchX } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
-import { EstadoChip } from "../../../../../components/EstadoChip";
 import { PulsoInput } from "../../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { monitoreoScopeCache, territorialSourceKeyFromState } from "../../../core/reportScopeCache";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import {
@@ -41,7 +41,23 @@ type Props = {
  * una abre sus reemplazos) y, al lado, la ficha de la manzana elegida. La
  * manzana elegida es el `foco` de la dirección, así que la vista es enlazable.
  */
-function ManzanasDeMetasImpl({ reports, state, phase }: Props) {
+/**
+ * El corte de ruta, el único que trae todas las manzanas con su titular. La
+ * mesa de Modelo acepta también los cortes de avance o validación, que vacían
+ * `route_blocks`; si el de ruta ya está en la caché, manda ese.
+ */
+function corteDeRuta(reports: MonitoreoTerritorialDashboard | null, state: MonitoreoState | null, phase: MonitoreoTerritorialPhase) {
+  if (reports?.route_blocks?.length || !state) return reports;
+  const ruta = monitoreoScopeCache.getTerritorial({ phase, source: territorialSourceKeyFromState(state, phase), scope: "route_summary" })?.reports ?? null;
+  return ruta?.route_blocks?.length ? ruta : reports;
+}
+
+function Insignia({ miembro }: { miembro: { insignia: string; esReemplazo: boolean } }) {
+  return <span className="mon-mzm-insignia" data-reemplazo={miembro.esReemplazo ? "true" : "false"}>{miembro.insignia}</span>;
+}
+
+function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
+  const reports = corteDeRuta(recibido, state, phase);
   const navigate = useNavigate();
   const [foco, escribirFoco] = useFocoMonitoreo();
   const bloques = useMemo(() => bloquesDeLaRuta(reports), [reports]);
@@ -233,7 +249,7 @@ function FilaDelAcordeon({
                   tabIndex={abierta ? undefined : -1}
                   onClick={() => onInspeccionar(miembro.clave)}
                 >
-                  <EstadoChip label={miembro.insignia} tone={miembro.esReemplazo ? "info" : "neutral"} />
+                  <Insignia miembro={miembro} />
                   <span className="mon-mzm-miembro-texto">
                     <strong>{miembro.lugar}</strong>
                     <small>{miembro.responsable ?? "Sin responsable"}</small>
@@ -253,9 +269,9 @@ function FichaDeLaManzana({ ficha, fuente }: { ficha: FichaDeManzana; fuente: st
   return (
     <div className="mon-mzm-ficha" data-entra="aparece">
       <div className="mon-mzm-ficha-cabeza">
-        <EstadoChip label={ficha.insignia} tone={ficha.esReemplazo ? "info" : "neutral"} />
-        <strong>{ficha.lugar}</strong>
-        {ficha.detalle ? <span>{ficha.detalle}</span> : null}
+        <Insignia miembro={ficha} />
+        <strong className="mon-mzm-ficha-lugar">{ficha.lugar}</strong>
+        {ficha.detalle ? <p className="mon-mzm-ficha-detalle">{ficha.detalle}</p> : null}
       </div>
 
       <div className="mon-mzm-ficha-avance">
@@ -273,7 +289,7 @@ function FichaDeLaManzana({ ficha, fuente }: { ficha: FichaDeManzana; fuente: st
             ) : null}
           </>
         ) : (
-          <p className="mon-mzm-ficha-cifra"><span>Sin meta en la ruta</span></p>
+          <p className="mon-mzm-ficha-cifra"><span>Sin meta en este corte</span></p>
         )}
         <p className="mon-mod-base">Fuente: {fuente}</p>
       </div>
