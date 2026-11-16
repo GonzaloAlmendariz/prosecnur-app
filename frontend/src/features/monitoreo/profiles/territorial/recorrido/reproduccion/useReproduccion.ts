@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useRecorrido } from "../store";
 
 /** Formularios por segundo de la reproducción. */
-export const RITMO_DE_REPRODUCCION = 0.8;
+export const RITMO_DE_REPRODUCCION = 1.1;
 /** Con movimiento reducido avanza de a un formulario cada este intervalo, sin animar. */
 export const PASO_REDUCIDO_MS = 900;
 

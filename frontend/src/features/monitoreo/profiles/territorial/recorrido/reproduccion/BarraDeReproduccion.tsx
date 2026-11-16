@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Play } from "../../../../../../vendor/lucide-react";
 import { fmt } from "../../rotulos";
+import { DeslizadorDeReproduccion } from "./DeslizadorDeReproduccion";
 
 const NOTA = "Un paso por formulario, en orden de hora; el camino une los del mismo día.";
 
@@ -38,19 +39,14 @@ export function BarraDeReproduccion({
       >
         {reproduciendo ? <span className="mon-rgps-repro-pausa" aria-hidden="true"><i /><i /></span> : <Play size={14} aria-hidden="true" />}
       </button>
-      <input
-        className="mon-rgps-repro-deslizador"
-        type="range"
-        min={0}
-        max={Math.max(1, total)}
-        step={1}
-        value={indice}
-        aria-label="Formulario del recorrido"
-        aria-valuetext={`${fmt(indice)} de ${fmt(total)}`}
-        aria-describedby={idNota}
+      <DeslizadorDeReproduccion
+        reproduciendo={reproduciendo}
+        indice={indice}
+        total={total}
+        etiqueta="Formulario del recorrido"
+        idNota={idNota}
         title={NOTA}
-        disabled={!total}
-        onChange={(event) => onMover(Number(event.currentTarget.value) / Math.max(1, total))}
+        onMover={onMover}
       />
       <output className="mon-rgps-repro-reloj" aria-live="off">
         {total ? `${fmt(indice)} de ${fmt(total)}${momento ? `, ${momento}` : ""}` : "Sin formularios"}

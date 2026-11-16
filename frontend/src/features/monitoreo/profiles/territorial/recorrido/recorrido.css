@@ -782,10 +782,108 @@
   background: currentColor;
 }
 
-.mon-rgps-repro-deslizador {
+/* Deslizador de la reproducción: pista y perilla propias que se deslizan
+   (DeslizadorDeReproduccion.tsx); el input nativo va encima, transparente. */
+.mon-rgps-repro-pista {
+  --perilla: 18px;
+  position: relative;
   flex: 1 1 160px;
   min-width: 120px;
-  accent-color: var(--pulso-brand-navy);
+  height: 22px;
+}
+
+.mon-rgps-repro-carril {
+  position: absolute;
+  inset: 8px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pulso-surface-sunken, var(--pulso-border));
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--pulso-text) 8%, transparent);
+}
+
+.mon-rgps-repro-relleno {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--pulso-primary) 28%, transparent);
+  transform-origin: left center;
+  transform: scaleX(var(--avance));
+}
+
+.mon-rgps-repro-perilla {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: var(--perilla);
+  height: var(--perilla);
+  box-sizing: border-box;
+  border: 2px solid var(--pulso-surface);
+  border-radius: 50%;
+  background: var(--pulso-primary);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--pulso-brand-navy) 22%, transparent);
+  translate: calc(var(--avance) * (100cqw - var(--perilla))) 0;
+  transition: scale var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
+  pointer-events: none;
+}
+
+.mon-rgps-repro-pista {
+  container-type: inline-size;
+}
+
+/* Durante la reproducción, cada paso dura lo mismo que la espera hasta el
+   formulario siguiente: lineal, la perilla no se detiene entre uno y otro. */
+.mon-rgps-repro-pista[data-movimiento="paso"] .mon-rgps-repro-perilla {
+  transition:
+    translate var(--paso) linear,
+    scale var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
+}
+
+.mon-rgps-repro-pista[data-movimiento="paso"] .mon-rgps-repro-relleno {
+  transition: transform var(--paso) linear;
+}
+
+.mon-rgps-repro-pista[data-movimiento="rapido"] .mon-rgps-repro-perilla {
+  transition:
+    translate 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
+}
+
+.mon-rgps-repro-pista[data-movimiento="rapido"] .mon-rgps-repro-relleno {
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.mon-rgps-repro-pista:has(.mon-rgps-repro-deslizador:active) .mon-rgps-repro-perilla {
+  scale: 1.12;
+}
+
+.mon-rgps-repro-pista:has(.mon-rgps-repro-deslizador:focus-visible) .mon-rgps-repro-perilla {
+  outline: 2px solid var(--pulso-focus-ring, var(--pulso-primary));
+  outline-offset: 2px;
+}
+
+.mon-rgps-repro-pista[data-vacia] {
+  opacity: 0.5;
+}
+
+.mon-rgps-repro-deslizador {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mon-rgps-repro-deslizador:disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-rgps-repro-pista .mon-rgps-repro-perilla,
+  .mon-rgps-repro-pista .mon-rgps-repro-relleno {
+    transition: none !important;
+  }
 }
 
 .mon-rgps-repro-reloj {
