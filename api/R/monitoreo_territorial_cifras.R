@@ -125,6 +125,12 @@
     duration_operational_status = chr("duration_operational_status", .monitoreo_territorial_duration_operational_status(duration_status)[[1]]),
     duration_operational_label = chr("duration_operational_label", .monitoreo_territorial_duration_operational_label(duration_status)[[1]]),
     distance_m = num("distance_m"),
+    # D2: `distance_m` es la manzana de la muestra más cercana (puede ser de
+    # otra UMP); la que decide el estado es la de su UMP. Viajan las dos con su id.
+    own_block_distance_m = num("own_block_distance_m"),
+    own_block_id = chr("own_block_id", ""),
+    own_block_distance_source = chr("own_block_distance_source", ""),
+    nearest_block_id = chr("nearest_block_id", ""),
     geo_estado = chr("geo_estado", ""),
     observation_status = chr("observation_status", ""),
     validation_status = chr("validation_status", ""),
