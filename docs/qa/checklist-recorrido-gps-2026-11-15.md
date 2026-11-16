@@ -38,6 +38,8 @@ Pedido de Gonzalo: Avance › UMP (tabla, exploración "UMP N, formulario por fo
 ## Decisiones tomadas en el loop (revisables por Gonzalo)
 
 - 2026-11-16, D2 extendida a la observación (opción C del revisor metodológico): `geo_estado` usa la distancia a la manzana de la UMP del formulario. En ACNURCG las efectivas no cambian (1 283), ninguna UMP pasa de completa a pendiente, y la observación y la Bandeja suben de 255 a 342 (94 formularios pasan de "cuenta" a "en observación", 7 al revés). Las UMP 148, 33 y 48 concentran el aumento: sus formularios están junto a la manzana de otra UMP (ADR 0149 §8). La conciliación espacial sigue puntuando con la manzana más cercana. Commit 4e2028087.
+- 2026-11-16, Gonzalo: una UMP completa (también con subsanación) no ofrece "Sustituir por el reemplazo" (commit 035d7d1be).
+- 2026-11-16, Gonzalo: la perilla de la reproducción se desliza en lugar de saltar y el ritmo sube de 0.8 a 1.1 formularios por segundo (commit 2373913c9).
 - 2026-11-16, la banda "Fuera de distrito" de la hoja GPS interna se decide por distrito (ubigeo), no por más de 900 m.
 
 ## Hallazgos al revisar los datos (2026-11-15, UMP 67 de ACNURCG)
