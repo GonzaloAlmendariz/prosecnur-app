@@ -20,5 +20,6 @@ describe("mapa propio de la manzana", () => {
   it("pasa a mayúsculas y minúsculas sólo los nombres en mayúsculas", () => {
     expect(nombreDeVia("JR. ANDRES DE LA VEGA")).toBe("Jr. Andres de la Vega");
     expect(nombreDeVia("Avenida Lima")).toBe("Avenida Lima");
+    expect(nombreDeVia("JR. LOS ZAFIROS")).toBe("Jr. Los Zafiros");
   });
 });

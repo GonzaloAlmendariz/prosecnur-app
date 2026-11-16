@@ -45,7 +45,7 @@ const MINUSCULAS = new Set(["de", "del", "la", "las", "los", "y", "e"]);
 export function nombreDeVia(nombre: string): string {
   const n = nombre.trim();
   if (n !== n.toLocaleUpperCase("es-PE")) return n;
-  return n.toLocaleLowerCase("es-PE").split(/\s+/).map((p, i) => (i > 0 && MINUSCULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase("es-PE") + p.slice(1))).join(" ");
+  return n.toLocaleLowerCase("es-PE").split(/\s+/).map((p, i, todas) => (i > 0 && MINUSCULAS.has(p) && !todas[i - 1].endsWith(".") ? p : p.charAt(0).toLocaleUpperCase("es-PE") + p.slice(1))).join(" ");
 }
 
 /**

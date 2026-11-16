@@ -3,12 +3,13 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Grid3x3, X } from "../../../../vendor/lucide-react";
 import { InspectorCabecera } from "../InspectorCabecera";
-import type { PiezaManzana } from "../lienzo/piezas";
+import type { PiezaManzana, PiezaVia } from "../lienzo/piezas";
 import { nombreDistrito } from "../nombres";
 import { useLienzoHojasRuta } from "../store";
 import { NOMBRE_NSE } from "../territorio/capaDistritos";
 import { areaM2, filasPorZona, mediana, nsePredominante, rotuloManzana, rotuloZona } from "../territorio/resumenDistrito";
 import { MiniMapaZona } from "./MiniMapaZona";
+import { callesCercanas } from "./MapaManzana";
 import "../territorio/panelCapa.css";
 import "./fichaManzana.css";
 
@@ -25,6 +26,8 @@ type Props = {
   distrito: string;
   /** Las manzanas de su distrito en el mapa, para ubicarla dentro de su zona; vacío si no llegaron. */
   vecinas: readonly PiezaManzana[];
+  /** Las calles de su distrito, para nombrar las que la rodean; vacío si el distrito no trae calles. */
+  vias?: readonly PiezaVia[];
   /** "titular" o "reemplazo" con su UMP, o null si no salió en la muestra. */
   enMuestra: { rol: "titular" | "reemplazo"; ump: string } | null;
   /** Mínimo de viviendas del marco elegible declarado; null si no hay. */
@@ -46,7 +49,7 @@ function frenteAMediana(v: number, med: number | null): string | null {
   return `${veces(Math.abs(d), "vivienda", "viviendas")} ${d > 0 ? "más" : "menos"} que la mediana de su zona`;
 }
 
-export function FichaManzana({ manzana, distrito, vecinas, enMuestra, minimo, onCerrar }: Props) {
+export function FichaManzana({ manzana, distrito, vecinas, vias = [], enMuestra, minimo, onCerrar }: Props) {
   const { setManzanaEnfocada } = useLienzoHojasRuta();
   const nseNombre = manzana.nse >= 1 && manzana.nse <= 5 ? NOMBRE_NSE[manzana.nse] : "Sin dato";
   const fuera = minimo !== null && manzana.viviendas < minimo;
@@ -63,6 +66,12 @@ export function FichaManzana({ manzana, distrito, vecinas, enMuestra, minimo, on
   const maxViv = ordenadas[0]?.viviendas ?? 0;
   const nombre = distrito ? nombreDistrito(distrito) : manzana.ubigeo;
   const conZona = Boolean(filaZona) && deLaZona.length > 1;
+  // Las calles que la rodean, medidas desde su borde (loop de pulido, L13): en campo la manzana se ubica por sus calles.
+  const cercanas = useMemo(() => {
+    const [x0, y0, x1, y1] = manzana.caja;
+    const cerca = vias.filter((v) => v.caja[2] >= x0 - 300 && v.caja[0] <= x1 + 300 && v.caja[3] >= y0 - 300 && v.caja[1] <= y1 + 300);
+    return callesCercanas(manzana.anillos, cerca);
+  }, [manzana, vias]);
   // Raíz cuadrada: una manzana enorme (un condominio de 1,500 viviendas) aplastaba a todas las demás contra el eje.
   const pct = (v: number) => (maxViv > 0 ? Math.sqrt(Math.max(0, v) / maxViv) * 100 : 0);
   const estaALaIzquierda = indice >= 0 && indice < ordenadas.length / 2;
@@ -78,6 +87,18 @@ export function FichaManzana({ manzana, distrito, vecinas, enMuestra, minimo, on
       <div className="hr-mapa-ins-cuerpo">
         <div className="hr-pcapa hr-ficha">
           {conZona ? <MiniMapaZona manzana={manzana} deLaZona={deLaZona} vecinas={vecinas} zona={zona} /> : null}
+          {cercanas.length ? (
+            <div className="hr-mapa-manzana">
+              <figcaption>
+                <span>Calles cercanas</span>
+                <ul>
+                  {cercanas.map((c) => (
+                    <li key={c.nombre}><i className="hr-via-muestra" data-rango={c.rango} aria-hidden="true" />{c.nombre}<small>{c.metros < 15 ? "en su borde" : `a ${Math.round(c.metros)} m`}</small></li>
+                  ))}
+                </ul>
+              </figcaption>
+            </div>
+          ) : null}
 
           <dl className="hr-ficha-cifras" data-qa-geometry-group="hojas-ruta/cifras-manzana" data-qa-geometry-contract="equal">
             <div>

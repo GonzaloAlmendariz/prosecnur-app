@@ -1122,6 +1122,7 @@ export default function HojasRutaMapaPage() {
               manzana={manzanaFicha}
               distrito={territorios.find((t) => t.ubigeo === manzanaFicha.ubigeo)?.distrito ?? ""}
               vecinas={distritos.find((d) => d.ubigeo === manzanaFicha.ubigeo)?.manzanas ?? []}
+              vias={distritos.find((d) => d.ubigeo === manzanaFicha.ubigeo)?.vias ?? []}
               enMuestra={papelEnMuestra}
               minimo={estado?.integrated_config.marco_elegible?.declarado ? estado.integrated_config.marco_elegible.minimo_viviendas ?? 0 : null}
               onCerrar={() => setManzanaEnfocada(null)}
