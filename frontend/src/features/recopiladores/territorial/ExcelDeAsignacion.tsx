@@ -81,17 +81,16 @@ export function ExcelDeAsignacion({ campaignId, deshabilitado, aplicar }: Props)
             <strong>
               {lectura.titulares_con_encuestador} de {lectura.titulares} UMP titulares con encuestador
             </strong>
-            {lectura.filas_sin_encuestador ? ` · ${lectura.filas_sin_encuestador} filas sin encuestador` : ""}
-            {lectura.estados_declarados ? ` · ${lectura.estados_declarados} UMP con estado declarado` : ""}
-            {lectura.conteos_declarados ? ` · ${lectura.conteos_declarados} con conteos de consolidado` : ""}
+            {lectura.filas_sin_encuestador ? `, ${lectura.filas_sin_encuestador} ${lectura.filas_sin_encuestador === 1 ? "fila" : "filas"} sin encuestador` : ""}
+            {lectura.estados_declarados ? `, ${lectura.estados_declarados} UMP con estado declarado` : ""}
+            {lectura.conteos_declarados ? `, ${lectura.conteos_declarados} con conteos de consolidado` : ""}
           </p>
           <ul className="rec-asig-lectura-equipo">
             {lectura.por_encuestador
               .filter((p) => p.umps > 0)
               .map((p) => (
                 <li key={p.codigo}>
-                  {p.codigo}
-                  {p.nombre ? ` · ${p.nombre}` : ""} <b>{p.umps}</b>
+                  {p.nombre ? `${p.nombre} (${p.codigo})` : p.codigo} <b>{p.umps}</b>
                 </li>
               ))}
           </ul>
