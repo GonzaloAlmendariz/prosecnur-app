@@ -260,9 +260,14 @@ export function MapaDelRecorrido({
           rotulo: `UMP ${fila.ump}: ${fmt(fila.cuentan)} de ${fmt(fila.meta)}${fila.base.falta ? `, faltan ${fmt(fila.base.falta)}` : ""}, ${estado}`,
           entrar: () => onNivel({ tipo: "ump", ump: fila.ump }),
           pendiente: fila.estado === "pendiente",
+          aviso: capaDeZona === "ocurrencias" ? fila.sinParte : fila.estado === "pendiente",
         }];
       }).sort((a, b) => Number(a.pendiente) - Number(b.pendiente));
-      dibujarMarcadoresDeUmp(ctx, pincel, marcadores, acercar);
+      if (capaDeZona === "ocurrencias") {
+        dibujarMarcadoresDeUmp(ctx, pincel, marcadores, acercar, { singular: "sin parte", plural: "sin parte" }, colores.ump.sinParte);
+      } else {
+        dibujarMarcadoresDeUmp(ctx, pincel, marcadores, acercar);
+      }
       return;
     }
     if (!ump) return;
@@ -277,6 +282,13 @@ export function MapaDelRecorrido({
       porJornada.set(clave, [...(porJornada.get(clave) ?? []), { id: caso.id, x: punto[0], y: punto[1] }]);
       if (!colorDeJornada.has(clave)) colorDeJornada.set(clave, capaDeUmp === "recorrido" ? colorDeCaso(colores, caso, "recorrido", ump.aplicadores, ump.grupos) : colores.ump.completa);
     }
+    // Cada formulario con los que lo une un tramo, el anterior primero: su flecha de borde va sobre ese tramo.
+    const vecinosPorId = new Map<string, string[]>();
+    for (const puntos of porJornada.values()) {
+      puntos.forEach((punto, indice) => {
+        vecinosPorId.set(punto.id, [puntos[indice - 1]?.id, puntos[indice + 1]?.id].filter((id): id is string => Boolean(id)));
+      });
+    }
     dibujarTramos(ctx, pincel, [...porJornada.entries()].map(([clave, puntos]) => ({ puntos, color: colorDeJornada.get(clave) ?? colores.suave })), ump.animacion);
     const marcadores: MarcadorDeCaso[] = conGps.map(({ caso, punto }) => ({
       id: caso.id,
@@ -288,6 +300,7 @@ export function MapaDelRecorrido({
       rotulo: `${caso.orden}. ${cuandoDeCaso(caso)}, ${[rotuloDeSexo(caso.sexo).toLowerCase(), caso.edad != null ? `${fmt(caso.edad)} años` : ""].filter(Boolean).join(", ")}, ${ROTULO_DE_ESTADO_EN_CAPA[estadoEnCapa(caso)].toLowerCase()}`,
       elegir: () => ump.onElegir(caso.id),
       ir: () => ump.onIr(caso),
+      vecinos: vecinosPorId.get(caso.id) ?? [],
     }));
     const puestos = dibujarMarcadoresDeCaso(ctx, pincel, marcadores, ump.elegido, ump.animacion);
     // Los rótulos de manzana van sobre los tramos y apartados de los marcadores; la tarjeta, encima de todo.

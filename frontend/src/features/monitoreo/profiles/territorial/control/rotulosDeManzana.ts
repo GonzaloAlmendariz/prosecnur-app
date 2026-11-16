@@ -115,3 +115,57 @@ export function colocarRotulos(
 export function aCajaDelLienzo(caja: CajaOcupada): { x: number; y: number; w: number; h: number } {
   return { x: caja.x0, y: caja.y0, w: caja.x1 - caja.x0, h: caja.y1 - caja.y0 };
 }
+
+/**
+ * Dónde va la cifra de la línea al borde ("8.3 km"): sobre la línea, en el primer punto libre de marcadores, rótulos
+ * y franjas, probando desde el medio del tramo visible (`t0`–`t1`) hacia los dos extremos de a `paso` px. Si ningún
+ * punto queda libre, el que menos pesa lo que pisa, y salir de `limites` pesa más que todo. `null` si el tramo no mide.
+ * A 1440 la cifra quedaba al medio exacto, bajo el marcador 6 ("8.□ km").
+ */
+export function lugarSobreLaLinea({
+  x0,
+  y0,
+  x1,
+  y1,
+  t0 = 0,
+  t1 = 1,
+  ancho,
+  alto,
+  ocupadas,
+  limites,
+  paso = 6,
+}: {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  t0?: number;
+  t1?: number;
+  /** Ancho y alto de la pastilla. */
+  ancho: number;
+  alto: number;
+  ocupadas: readonly CajaOcupada[];
+  limites?: CajaOcupada;
+  paso?: number;
+}): { x: number; y: number; caja: CajaOcupada } | null {
+  const largo = Math.hypot(x1 - x0, y1 - y0) * Math.max(0, t1 - t0);
+  if (largo <= 0) return null;
+  const medio = (t0 + t1) / 2;
+  const dt = paso / Math.hypot(x1 - x0, y1 - y0);
+  const pasos = Math.floor((t1 - t0) / 2 / dt);
+  let mejor: { x: number; y: number; caja: CajaOcupada; choques: number } | null = null;
+  for (let i = 0; i <= 2 * pasos; i += 1) {
+    // 0, +1, −1, +2, −2…: del medio hacia los extremos.
+    const k = i % 2 === 1 ? (i + 1) / 2 : -i / 2;
+    const t = medio + k * dt;
+    if (t < t0 || t > t1) continue;
+    const x = x0 + (x1 - x0) * t;
+    const y = y0 + (y1 - y0) * t;
+    const caja = { x0: x - ancho / 2, y0: y - alto / 2, x1: x + ancho / 2, y1: y + alto / 2 };
+    const fuera = Boolean(limites && (caja.x0 < limites.x0 || caja.x1 > limites.x1 || caja.y0 < limites.y0 || caja.y1 > limites.y1));
+    const choques = ocupadas.reduce((n, otra) => n + (seCruzan(caja, otra) ? otra.peso ?? 1 : 0), 0) + (fuera ? 100_000 : 0);
+    if (!mejor || choques < mejor.choques) mejor = { x, y, caja, choques };
+    if (choques === 0) break;
+  }
+  return mejor ? { x: mejor.x, y: mejor.y, caja: { ...mejor.caja, peso: PESO_DE_LO_QUE_SE_LEE } } : null;
+}

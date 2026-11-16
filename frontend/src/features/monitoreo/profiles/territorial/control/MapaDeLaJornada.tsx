@@ -10,13 +10,15 @@ import { dibujarTramos, type AnimacionDeLlegadas, type MarcadorDeCaso } from "..
 import { formaDeCaso } from "../recorrido/modeloRecorrido";
 import {
   cajasDeMarcadores,
-  dibujarLineaAlBorde,
   dibujarManzanasTrabajadas,
   dibujarMarcadoresDeLaJornada,
   dibujarRotulosDeManzana,
   leerColoresDeDistancia,
+  ponerCifraSobreLaLinea,
   rotulosEnPantalla,
+  trazarLineaAlBorde,
   ubicarMarcadoresDeLaJornada,
+  type LineaEnPantalla,
 } from "./dibujoJornada";
 import {
   bordeMasCercano,
@@ -140,12 +142,15 @@ export function MapaDeLaJornada({
     const sel = visibles.find((formulario) => formulario.id === elegido);
     const puntoSel = sel ? puntos.get(sel.id) : undefined;
     const manzanaSel = sel?.idManzana ? manzanas.get(claveDeManzana(sel.idManzana)) : undefined;
+    let lineaSel: { linea: LineaEnPantalla; texto: string } | null = null;
     if (sel && puntoSel && manzanaSel && sel.distanciaM != null && sel.distanciaM > 0 && sel.origenDeDistancia === "propia") {
       const borde = bordeMasCercano(manzanaSel.anillos, puntoSel[0], puntoSel[1]);
       if (borde && borde.d > 0) {
-        const linea = dibujarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo), texto: textoDeDistancia(sel.distanciaM), zona: zonaDeFlechas(zona) });
-        if (linea.length) anclas.set(sel.id, util.aPantalla(borde.x, borde.y));
-        ocupadas.push(...linea);
+        const linea = trazarLineaAlBorde(ctx, pincel, { desde: puntoSel, hasta: [borde.x, borde.y], color: colorDe(sel.tramo) });
+        if (linea) {
+          anclas.set(sel.id, util.aPantalla(borde.x, borde.y));
+          lineaSel = { linea, texto: textoDeDistancia(sel.distanciaM) };
+        }
       }
     }
 
@@ -165,11 +170,19 @@ export function MapaDeLaJornada({
       }];
     });
     const ubicados = ubicarMarcadoresDeLaJornada(util, marcadores, anclas);
+    const cajasDeLosMarcadores = cajasDeMarcadores(ubicados);
+
+    // La cifra de la línea va sobre la línea, en el primer punto libre de marcadores, del camino y de las franjas; la
+    // línea entra después en lo ocupado para que los rótulos de manzana no la crucen.
+    if (lineaSel) {
+      const cifra = ponerCifraSobreLaLinea(ctx, colores, lineaSel.linea, { texto: lineaSel.texto, zona: zonaDeFlechas(zona), ocupadas: [...ocupadas, ...cajasDeLosMarcadores] });
+      ocupadas.push(...lineaSel.linea.cajas, ...(cifra ? [cifra] : []));
+    }
 
     // Los rótulos de manzana esquivan marcadores, tramos y la línea al borde; van debajo de los marcadores.
     const rotulos = colocarRotulos(
       rotulosEnPantalla(ctx, pincel, trabajadas.map(({ grupo, pieza }) => ({ caja: pieza.caja, texto: grupo.rotulo }))),
-      [...ocupadas, ...cajasDeMarcadores(ubicados)],
+      [...ocupadas, ...cajasDeLosMarcadores],
       zona,
     );
     dibujarRotulosDeManzana(ctx, colores, rotulos);

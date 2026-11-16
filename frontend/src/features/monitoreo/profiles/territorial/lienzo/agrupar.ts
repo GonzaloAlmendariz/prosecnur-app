@@ -57,3 +57,29 @@ export function centroDeGrupo(grupo: readonly PuntoEnPantalla[]): { x: number; y
   const y = grupo.reduce((suma, punto) => suma + punto.py, 0) / grupo.length;
   return { x, y };
 }
+
+/** Cómo se nombra a los miembros con aviso: "1 pendiente", "2 pendientes"; "2 sin parte". */
+export type PalabraDeAviso = { singular: string; plural: string };
+
+export type ResumenDeGrupo = {
+  /** Lo que dice la píldora del grupo: "24 UMP". */
+  texto: string;
+  /** Cuántos miembros llevan aviso (pendientes); el punto de aviso sólo va si hay alguno. */
+  conAviso: number;
+  /** Para el rótulo del cursor: "24 UMP, 2 pendientes". */
+  rotulo: string;
+};
+
+/**
+ * El resumen de un grupo de UMP. La píldora dice cuántas UMP agrupa, nunca un
+ * número suelto que se lea como el de una UMP; el aviso cuenta sólo los
+ * miembros que lo tienen, así un grupo con 22 de 24 completas no se ve
+ * pendiente.
+ */
+export function resumenDeGrupo(miembros: ReadonlyArray<{ aviso: boolean }>, palabra: PalabraDeAviso): ResumenDeGrupo {
+  const total = miembros.length;
+  const conAviso = miembros.filter((miembro) => miembro.aviso).length;
+  const texto = `${total} UMP`;
+  const rotulo = conAviso ? `${texto}, ${conAviso} ${conAviso === 1 ? palabra.singular : palabra.plural}` : texto;
+  return { texto, conAviso, rotulo };
+}

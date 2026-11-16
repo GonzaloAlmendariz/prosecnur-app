@@ -185,10 +185,10 @@ export function motivoDe(caso: TerritorialInternalReviewCase): MotivoDeBandeja |
 }
 
 /**
- * «12:05» de segundos, o «—». Desde una hora, horas y minutos con su unidad,
- * «45:59 h»: un formulario abierto de un día para otro salía «2759:15», que no
- * se lee como 46 horas. Mismo ancho que el minuto, para que la columna no parta
- * la cifra; espacio no separable antes de la «h».
+ * "12:05 min" de segundos, o "—". Desde una hora, horas y minutos, "45:59 h":
+ * un formulario abierto de un día para otro salía "2759:15", que no se lee como
+ * 46 horas. Las dos llevan su unidad para que "7:08" y "1:15" no se confundan
+ * en la misma columna; espacio no separable antes de la unidad.
  */
 export function minutosYSegundos(segundos: unknown): string {
   const valor = Number(segundos);
@@ -198,7 +198,7 @@ export function minutosYSegundos(segundos: unknown): string {
     const minutos = Math.floor(total / 60);
     return `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, "0")}\u00a0h`;
   }
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}\u00a0min`;
 }
 
 /** ¿El corte trae la distancia a la manzana de su UMP en los casos? */
@@ -356,4 +356,39 @@ export function esMotivoDeBandeja(valor: unknown): valor is MotivoDeBandeja {
 
 export function filtrarBandeja(casos: readonly CasoDeBandeja[], motivo: MotivoDeBandeja | null, distrito: string | null): CasoDeBandeja[] {
   return casos.filter((caso) => (!motivo || caso.motivo === motivo) && (!distrito || caso.distrito === distrito));
+}
+
+// ---------- El caso en la dirección (`foco`) ----------
+
+/**
+ * Lo que dice `foco` en la Bandeja: el motivo del filtro (`gps-lejos`), el caso de la ficha (`55d44a44`, los ocho
+ * primeros caracteres del formulario) o los dos (`gps-lejos:55d44a44`). Un foco de otra vista (`P316:2026-06-23`,
+ * `decidir:<ump_id>`) no nombra ningún caso y deja la ficha cerrada.
+ */
+export type FocoDeBandeja = { motivo: MotivoDeBandeja | null; caso: string | null };
+
+export function leerFocoDeBandeja(foco: string | null | undefined): FocoDeBandeja {
+  const valor = String(foco ?? "").trim();
+  if (!valor) return { motivo: null, caso: null };
+  if (esMotivoDeBandeja(valor)) return { motivo: valor, caso: null };
+  const corte = valor.indexOf(":");
+  const cabeza = corte > 0 ? valor.slice(0, corte) : "";
+  if (esMotivoDeBandeja(cabeza)) return { motivo: cabeza, caso: valor.slice(corte + 1).trim() || null };
+  return { motivo: null, caso: valor };
+}
+
+export function focoDeBandeja(motivo: MotivoDeBandeja | null, caso: string | null): string | null {
+  if (motivo && caso) return `${motivo}:${caso}`;
+  return motivo ?? caso;
+}
+
+/** Cómo viaja un caso en `foco`: la etiqueta del formulario ("55d44a44") o, en un caso de UMP entera, su id. */
+export function claveDeCaso(caso: Pick<CasoDeBandeja, "id" | "responseId" | "etiqueta">): string {
+  return caso.responseId ? caso.etiqueta : caso.id;
+}
+
+/** El caso que nombra `foco`: por su clave, por el formulario entero o por el id del caso. */
+export function casoEnFoco<T extends Pick<CasoDeBandeja, "id" | "responseId" | "etiqueta">>(casos: readonly T[], clave: string | null): T | null {
+  if (!clave) return null;
+  return casos.find((caso) => claveDeCaso(caso) === clave || (caso.responseId !== "" && caso.responseId === clave) || caso.id === clave) ?? null;
 }

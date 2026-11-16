@@ -34,8 +34,10 @@ import {
   grupoDelCamino,
   gruposPorManzana,
   leerFocoDeJornada,
+  indiceDeManzanas,
   resumenDeLaJornada,
   textoDeDistancia,
+  textoDeDuracion,
 } from "./gpsJornadaModel";
 import { LadoDeLaJornada } from "./LadoDeLaJornada";
 import { MapaDeLaJornada } from "./MapaDeLaJornada";
@@ -54,14 +56,25 @@ import "./gpsDeLaJornada.css";
  * solo formularios seguidos de la misma UMP (ADR 0149 §8). Desde cada manzana
  * se salta a Recorrido por GPS con la UMP abierta.
  */
-function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDashboard | null }) {
+function RecorridoTabImpl({
+  validacion,
+  avance = null,
+}: {
+  validacion: MonitoreoTerritorialDashboard | null;
+  /** Solo para nombrar la manzana más cercana por su UMP: el corte de Avance trae todas las manzanas de la muestra. */
+  avance?: MonitoreoTerritorialDashboard | null;
+}) {
   const modelo = useMemo(() => construirRecorrido(validacion), [validacion]);
+  const indice = useMemo(() => new Map([...indiceDeManzanas(validacion), ...indiceDeManzanas(avance)]), [avance, validacion]);
   const gps = useGpsDeLaJornada(validacion?.active_route_phase === "pilot" ? "pilot" : "field", validacion?.generated_at ?? "");
   const [foco, escribirFoco] = useFocoMonitoreo();
   // El código del encuestador y el día viajan en `foco` (`foco=P316:2026-06-23`); sin él, lo último elegido en la
   // sesión. Si el foco pide algo que el corte no tiene, la vista lo dice y abre lo de siempre.
   const enFoco = leerFocoDeJornada(foco);
-  const avisoDelFoco = avisoDelFocoDeJornada(modelo.aplicadores, enFoco);
+  const avisoPedido = avisoDelFocoDeJornada(modelo.aplicadores, enFoco);
+  const avisoGuardado = useGpsDeJornada((estado) => estado.avisoDelFoco);
+  const setAvisoDelFoco = useGpsDeJornada((estado) => estado.setAvisoDelFoco);
+  const avisoDelFoco = avisoPedido ?? (avisoGuardado && avisoGuardado.foco === foco ? avisoGuardado.texto : null);
 
   const aplicadorEnStore = useGpsDeJornada((estado) => estado.aplicador);
   const diaEnStore = useGpsDeJornada((estado) => estado.dia);
@@ -78,6 +91,14 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
   const jornada = aplicador?.jornadas.find((item) => item.fechaIso === (diaPedido ?? diaInicial)) ?? aplicador?.jornadas.find((item) => item.fechaIso === diaInicial) ?? aplicador?.jornadas[0] ?? null;
   const formularios = useMemo(() => jornada?.formularios ?? [], [jornada]);
   const clave = `${aplicador?.aplicador ?? ""}|${jornada?.fechaIso ?? ""}`;
+  // Un foco que el corte no tiene (`foco=P999:…`) no se deja en la dirección: se reescribe con lo que se abrió, y el
+  // aviso queda junto al selector hasta elegir otro encuestador o día.
+  const focoEfectivo = aplicador && jornada ? focoDeJornada(aplicador.codigo, jornada.fechaIso) : null;
+  useEffect(() => {
+    if (!avisoPedido || !focoEfectivo || focoEfectivo === foco) return;
+    setAvisoDelFoco({ texto: avisoPedido, foco: focoEfectivo });
+    escribirFoco(focoEfectivo);
+  }, [avisoPedido, escribirFoco, foco, focoEfectivo, setAvisoDelFoco]);
   const resumen = useMemo(() => resumenDeLaJornada({ formularios }), [formularios]);
   const grupos = useMemo(() => gruposPorManzana(formularios), [formularios]);
   const porId = useMemo(() => new Map(formularios.map((formulario) => [formulario.id, formulario])), [formularios]);
@@ -273,6 +294,7 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
                 </button>
               ))}
             </span>
+            {avisoDelFoco ? <EstadoChip label={avisoDelFoco} tone="warn" /> : null}
           </header>
           <div className="mon-rgps-marco" data-qa-geometry-capacity="owned">
             <MapaDeLaJornada
@@ -301,7 +323,6 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
           />
           <footer className="mon-rgps-pie">
             <span>Fuentes: manzanas INEI 2017 y GPS reportado en campo</span>
-            {avisoDelFoco ? <EstadoChip label={avisoDelFoco} tone="warn" /> : null}
             {avisosDeUmp.map((aviso) => <EstadoChip key={aviso} label={aviso} tone="warn" />)}
             {resumen.formularios > resumen.conGps ? <EstadoChip label={`${fmt(resumen.formularios - resumen.conGps)} sin GPS`} tone="warn" /> : null}
             {esperando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
@@ -318,7 +339,8 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
             tituloDe={(id) => {
               const formulario = porId.get(id);
               if (!formulario) return "Formulario";
-              const minutos = formulario.duracionSegundos != null ? `, ${fmt(Math.round(formulario.duracionSegundos / 60))} min` : "";
+              // La duración con el formateador del panel ("1 h 2 min"), no en minutos sueltos.
+              const minutos = formulario.duracionSegundos != null ? `, ${textoDeDuracion(formulario.duracionSegundos)}` : "";
               return `Formulario ${formulario.orden}, ${formulario.hora}${minutos}, ${formulario.lat == null ? "sin GPS" : `a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`}`;
             }}
             estadoDe={estadoDeMarca}
@@ -336,6 +358,7 @@ function RecorridoTabImpl({ validacion }: { validacion: MonitoreoTerritorialDash
           grupos={grupos}
           elegido={elegido}
           marcas={gps.marcas}
+          indice={indice}
           onElegir={setCaso}
           onVerEnRecorrido={(ump, id) => escribirFoco(`${ump}:${id}`, { seccion: "avance", pestana: "recorrido", panel: null })}
         />

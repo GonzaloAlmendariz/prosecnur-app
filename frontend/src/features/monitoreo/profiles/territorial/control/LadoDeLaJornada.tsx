@@ -1,19 +1,16 @@
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { fmt } from "../rotulos";
-import { textoDeMinutos } from "../lienzo/carrilesDeHorario";
 import {
   avisoDeDistancia,
   fraseDeLaJornada,
   rotuloDeUmpYManzana,
   textoDeDistancia,
+  textoDeDuracion,
   type GrupoDeManzana,
+  type IndiceDeManzanas,
   type ResumenDeLaJornada,
 } from "./gpsJornadaModel";
 import type { FormularioDelRecorrido, MarcaDeGps } from "./recorridoModel";
-
-function duracion(segundos: number | null): string {
-  return segundos == null ? "Sin dato" : textoDeMinutos(Math.max(1, Math.round(segundos / 60)));
-}
 
 /**
  * El lateral de GPS de la jornada: quién y cuándo con sus cifras del día, el
@@ -27,6 +24,7 @@ export function LadoDeLaJornada({
   grupos,
   elegido,
   marcas,
+  indice,
   onElegir,
   onVerEnRecorrido,
 }: {
@@ -36,11 +34,13 @@ export function LadoDeLaJornada({
   grupos: readonly GrupoDeManzana[];
   elegido: FormularioDelRecorrido | null;
   marcas: ReadonlyMap<string, MarcaDeGps>;
+  /** Las manzanas de la muestra con su UMP: el aviso nombra la más cercana por su UMP, no por su código. */
+  indice: IndiceDeManzanas;
   onElegir: (id: string) => void;
   /** Abre la UMP en Recorrido por GPS con ese formulario elegido (`foco=<UMP>:<response_id>`). */
   onVerEnRecorrido: (ump: string, id: string) => void;
 }) {
-  const aviso = elegido ? avisoDeDistancia(elegido) : null;
+  const aviso = elegido ? avisoDeDistancia(elegido, indice) : null;
   const marca = elegido ? marcas.get(elegido.id) : undefined;
   return (
     <>
@@ -57,7 +57,7 @@ export function LadoDeLaJornada({
         <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={`Formulario ${fmt(elegido.orden)}`}>
           <dl className="mon-rgps-datos">
             <div><dt>Hora de envío</dt><dd>{elegido.hora || "Sin hora"}</dd></div>
-            <div><dt>Duración</dt><dd>{duracion(elegido.duracionSegundos)}</dd></div>
+            <div><dt>Duración</dt><dd>{textoDeDuracion(elegido.duracionSegundos)}</dd></div>
             <div><dt>UMP y manzana</dt><dd>{rotuloDeUmpYManzana(elegido)}</dd></div>
             <div><dt>Distancia a la manzana de su UMP</dt><dd>{elegido.lat == null ? "Sin GPS" : textoDeDistancia(elegido.distanciaM)}</dd></div>
             <div><dt>Resultado</dt><dd>{elegido.rotuloDeEstado}</dd></div>
@@ -78,7 +78,7 @@ export function LadoDeLaJornada({
                 </button>
               ) : null}
             </header>
-            <ul className="mon-rgps-casos">
+            <ul className="mon-rgps-casos mon-gpsj-casos">
               {grupo.formularios.map((formulario) => (
                 <li key={formulario.id}>
                   <button
@@ -91,7 +91,7 @@ export function LadoDeLaJornada({
                     <b className={`mon-rgps-num mon-gpsj-tramo-${formulario.tramo}`} aria-hidden="true">{formulario.orden}</b>
                     <span className="mon-rgps-cifra">{formulario.hora || "Sin hora"}</span>
                     <span className="mon-gpsj-resultado">
-                      {formulario.rotuloDeEstado}
+                      <span>{formulario.rotuloDeEstado}</span>
                       {marcas.get(formulario.id)?.noCalza ? <small>{marcas.get(formulario.id)?.motivo}</small> : null}
                     </span>
                     <span className="mon-rgps-cifra">{formulario.lat == null ? "Sin GPS" : textoDeDistancia(formulario.distanciaM)}</span>

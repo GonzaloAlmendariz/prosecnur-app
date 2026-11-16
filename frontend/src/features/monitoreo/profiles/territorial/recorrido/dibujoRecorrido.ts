@@ -4,9 +4,10 @@ import { dibujarContornos } from "../../../../hojasRuta/mapa/lienzo/capas";
 import type { ColoresDelRecorrido } from "../lienzo/colores";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { RADIO_DE_FORMULARIO, RADIO_DE_UMP, dibujarFlecha, dibujarGuia, dibujarMarcador, dibujarMarcadorDeGrupo, type FormaDeMarcador } from "../lienzo/marcador";
-import { agruparQueSeTocan, centroDeGrupo, debeAgrupar } from "../lienzo/agrupar";
+import { agruparQueSeTocan, centroDeGrupo, debeAgrupar, resumenDeGrupo, type PalabraDeAviso } from "../lienzo/agrupar";
+import { apartarFlechas, cajaLibre, dentroDeCaja, dentroDeLaCaja, flechaDelFormulario, type Flecha } from "../lienzo/flechas";
 import { cajaQueAbarca, conMargen } from "../lienzo/geometria";
-import { apilarRotulos, flechaFueraDeLoLibre, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloLibre, type CajaEnPantalla } from "../lienzo/separar";
+import { apilarRotulos, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloLibre, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
 import { cajaDeTarjeta, dibujarTarjetaEmergente, estadoConCierre, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
@@ -122,6 +123,8 @@ export type MarcadorDeUmp = {
   color: string;
   rotulo: string;
   entrar: () => void;
+  /** Lleva aviso (pendiente, o sin parte en la capa de ocurrencias): el grupo que la contiene lo cuenta. */
+  aviso?: boolean;
 };
 
 /** Margen, en metros por lado, de la caja a la que acerca el clic en un grupo: deja ver las manzanas vecinas. */
@@ -133,14 +136,18 @@ const MARGEN_DE_GRUPO_M = 120;
  * que al clic acerca la cámara a ellos (`acercar`), sin espiral ni guías: a
  * 1024 px el distrito entero abría decenas de guías cruzadas. De cerca, los
  * que se pisan se abren en espiral a 28 px de centro a centro (4 px de aire).
- * El grupo toma el color del último de sus miembros (las pendientes van al
- * final, así que un grupo con alguna pendiente se ve pendiente).
+ * El grupo es una píldora neutra con su conteo ("24 UMP"), no un marcador de
+ * color: antes tomaba el color de su último miembro y un grupo con 22 de 24
+ * completas se leía "UMP 24, pendiente". Si dentro hay UMP con aviso, un punto
+ * del color de aviso y su conteo en el rótulo del cursor (`palabra`).
  */
 export function dibujarMarcadoresDeUmp(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
   marcadores: readonly MarcadorDeUmp[],
   acercar?: (caja: Caja, clave: string) => void,
+  palabra: PalabraDeAviso = { singular: "pendiente", plural: "pendientes" },
+  colorDeAviso?: string,
 ) {
   const { util, colores, sobre, registrar } = pincel;
   const enPantalla = marcadores.map((marcador) => {
@@ -164,15 +171,23 @@ export function dibujarMarcadoresDeUmp(
     const { x, y } = centroDeGrupo(grupo);
     const umps = grupo.map((punto) => punto.marcador.ump);
     const clave = `g:${umps.join(",")}`;
-    const color = grupo[grupo.length - 1].marcador.color;
-    dibujarMarcadorDeGrupo(ctx, x, y, grupo.length, color, colores, { sobre: sobre === clave, fuente: colores.fuente });
+    const resumen = resumenDeGrupo(grupo.map((punto) => ({ aviso: Boolean(punto.marcador.aviso) })), palabra);
+    const conAviso = grupo.filter((punto) => punto.marcador.aviso).map((punto) => punto.marcador.ump);
+    const ancho = dibujarMarcadorDeGrupo(ctx, x, y, resumen.texto, resumen.conAviso ? (colorDeAviso ?? colores.ump.pendiente) : null, {
+      tinta: colores.tinta,
+      sombra: colores.sombra,
+      fondo: colores.superficie,
+      fondoAtras: colores.superficie2,
+      borde: colores.borde,
+      texto: colores.texto,
+    }, { sobre: sobre === clave, fuente: colores.fuente });
     const caja = cajaQueAbarca([], grupo.map((punto) => [punto.marcador.x, punto.marcador.y] as const));
     registrar({
       clave,
       x,
       y,
-      r: 20,
-      rotulo: `${grupo.length} UMP (${enLista(umps)}): clic para acercar`,
+      r: Math.max(18, ancho / 2),
+      rotulo: `${resumen.rotulo} (${enLista(conAviso.length ? conAviso : umps)}): clic para acercar`,
       accion: () => { if (caja) acercar(conMargen(caja, MARGEN_DE_GRUPO_M), clave); },
     });
   }
@@ -300,16 +315,23 @@ export type MarcadorDeCaso = {
   elegir: () => void;
   /** Fuera de la vista: además de elegirlo, la cámara va a él. */
   ir: () => void;
+  /**
+   * Los formularios a los que lo une un tramo (el anterior primero, después el
+   * siguiente). Fuera de la vista, su flecha va donde el tramo con uno visible
+   * cruza el borde.
+   */
+  vecinos?: readonly string[];
 };
 
 /** Lo que deja `dibujarMarcadoresDeCaso`: las cajas de sus marcadores y la tarjeta, que se pinta al final. */
 export type MarcadoresPuestos = { ocupadas: CajaEnPantalla[]; dibujarTarjeta: () => void };
 
 /**
- * Un marcador por formulario con GPS. El que quedó fuera de la vista se
- * muestra como flecha en el borde, en la franja libre de la miga, la leyenda
- * y la escala, desvanecido salvo que sea el elegido (ese va a color pleno con
- * su halo). En la reproducción, el que llega aparece con rebote y una onda, y
+ * Un marcador por formulario con GPS. El que quedó fuera de la vista (o
+ * asoma bajo la miga, la leyenda o la escala) se muestra como flecha en el
+ * borde de la zona libre, donde su tramo con un formulario visible lo cruza,
+ * apartada de los marcadores visibles y de las otras flechas (`flechas.ts`);
+ * va desvanecida salvo que sea el elegido (ese va a color pleno con su halo). En la reproducción, el que llega aparece con rebote y una onda, y
  * el último lleva su tarjeta emergente, con el número del color de su
  * marcador; mientras algo se mueve se pide otro cuadro, hasta que la tarjeta
  * llega a alfa 0. La tarjeta no se pinta aquí: se devuelve para pintarla
@@ -326,26 +348,53 @@ export function dibujarMarcadoresDeCaso(
   const { w, h } = util.tamano;
   // La franja de abajo se mide (leyenda, escala y zoom): un formulario bajo la leyenda se ve como flecha, no tapado.
   const reserva = reservaMedida(h, util.libreAbajo, { ...RESERVA_DE_BORDES, arriba: 56 });
-  const puntos = separarEnEspiral(
-    marcadores.map((marcador) => {
-      const [px, py] = util.aPantalla(marcador.x, marcador.y);
-      return { marcador, px, py };
-    }),
-    SEPARACION_DE_FORMULARIO,
-  );
+  // La zona libre achicada en el radio: el marcador que asoma bajo la leyenda pasa entero a flecha.
+  const libre = cajaLibre(w, h, reserva, RADIO_DE_FORMULARIO + 1);
+  const reales = marcadores.map((marcador) => {
+    const [px, py] = util.aPantalla(marcador.x, marcador.y);
+    return { marcador, px, py };
+  });
+  const seVe = (punto: { px: number; py: number }) => !libre || dentroDeCaja(libre, punto.px, punto.py);
+  const porId = new Map(reales.map((punto) => [punto.marcador.id, punto]));
+  // Sólo los que se ven se abren en espiral entre sí; uno abierto no sale de la zona libre.
+  const visibles = separarEnEspiral(reales.filter(seVe), SEPARACION_DE_FORMULARIO).map((p) => {
+    const dentro = libre ? dentroDeLaCaja(libre, p.sx, p.sy) : { x: p.sx, y: p.sy };
+    return { ...p, sx: dentro.x, sy: dentro.y };
+  });
+  const fueraDeVista = libre ? reales.filter((punto) => !seVe(punto)) : [];
+  const flechasCrudas = fueraDeVista.map((punto) => {
+    const vecinos = (punto.marcador.vecinos ?? []).flatMap((id) => {
+      const vecino = porId.get(id);
+      return vecino && seVe(vecino) ? [vecino] : [];
+    });
+    return libre ? flechaDelFormulario(libre, punto, vecinos) : null;
+  });
+  const conFlecha = fueraDeVista.flatMap((punto, indice) => {
+    const flecha = flechasCrudas[indice];
+    return flecha ? [{ punto, flecha }] : [];
+  });
+  // Ninguna flecha encima de un marcador visible ni de otra flecha.
+  const apartadas = libre
+    ? apartarFlechas(conFlecha.map((f) => f.flecha), visibles.map((p) => ({ x: p.sx, y: p.sy })), SEPARACION_DE_FORMULARIO, libre)
+    : [];
+  const lugar = new Map<string, { x: number; y: number; fuera: Flecha | null }>();
+  for (const p of visibles) lugar.set(p.marcador.id, { x: p.sx, y: p.sy, fuera: null });
+  conFlecha.forEach(({ punto }, indice) => {
+    const flecha = apartadas[indice];
+    lugar.set(punto.marcador.id, { x: flecha.x, y: flecha.y, fuera: flecha });
+  });
   const ocupadas: CajaEnPantalla[] = [];
-  for (const p of puntos) {
-    const fuera = flechaFueraDeLoLibre(p.px, p.py, w, h, reserva);
-    if (fuera || (p.sx === p.px && p.sy === p.py)) continue;
+  for (const p of visibles) {
+    if (p.sx === p.px && p.sy === p.py) continue;
     dibujarGuia(ctx, p.px, p.py, p.sx, p.sy, colores.suave);
   }
   const ultima = animacion?.registro.ultima() ?? null;
   let tarjeta: { x: number; y: number; datos: DatosDeTarjeta; t0: number } | null = null;
-  for (const p of puntos) {
+  for (const p of reales) {
+    const puesto = lugar.get(p.marcador.id);
+    if (!puesto) continue;
     const clave = `c:${p.marcador.id}`;
-    const fuera = flechaFueraDeLoLibre(p.px, p.py, w, h, reserva);
-    const x = fuera ? fuera.x : p.sx;
-    const y = fuera ? fuera.y : p.sy;
+    const { x, y, fuera } = puesto;
     const t0 = animacion?.registro.t0(p.marcador.id) ?? null;
     const aparece = progreso(t0, ahora, 260, 460);
     if (aparece <= 0) continue;

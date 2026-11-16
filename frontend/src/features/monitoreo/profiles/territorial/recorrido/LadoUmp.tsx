@@ -16,6 +16,7 @@ import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { cuandoDeCaso, fraseDeObservacion, rotuloDeManzana, textoDeMetros } from "./modeloRecorrido";
 import { avisoDeCoordinacion, lista } from "./avisoDeCoordinacion";
 import { duracionLegible } from "./duracion";
+import { fraseDeLaManzanaCercana, type IndiceDeManzanas } from "../control/gpsJornadaModel";
 
 const TONO_DE_CASO: Record<EstadoDeCasoUmp, ChromeStatusTone> = {
   cuenta: "success",
@@ -36,7 +37,15 @@ function duracion(segundos: number | null): string {
 }
 
 /** El caso elegido en el mapa, la lista o la historia. */
-export function TarjetaDelCaso({ caso, casos }: { caso: CasoDeUmpConGps; casos: readonly CasoDeUmpConGps[] }) {
+export function TarjetaDelCaso({
+  caso,
+  casos,
+  manzanas,
+}: {
+  caso: CasoDeUmpConGps;
+  casos: readonly CasoDeUmpConGps[];
+  manzanas?: IndiceDeManzanas;
+}) {
   // La manzana más cercana de la muestra va aparte sólo cuando no es la del propio formulario.
   const cercanaEsOtra = caso.lat != null && Boolean(caso.manzanaCercanaId)
     && normalizeRouteBlockCode(caso.manzanaCercanaId ?? "") !== normalizeRouteBlockCode(caso.idManzana);
@@ -58,7 +67,7 @@ export function TarjetaDelCaso({ caso, casos }: { caso: CasoDeUmpConGps; casos: 
         <div><dt>Duración</dt><dd>{duracion(caso.duracionSegundos)}</dd></div>
       </dl>
       {cercanaEsOtra ? (
-        <p className="mon-rgps-base">Manzana más cercana de la muestra: {caso.manzanaCercanaId}, a {textoDeMetros(caso.distanciaCercanaM ?? null)}</p>
+        <p className="mon-rgps-base">{fraseDeLaManzanaCercana(caso.manzanaCercanaId ?? "", caso.distanciaCercanaM ?? null, manzanas)}</p>
       ) : null}
       {lista(caso.motivos).length ? (
         <p className="mon-rgps-base">{fraseDeObservacion(lista(caso.motivos), rotuloDeMotivo)}</p>

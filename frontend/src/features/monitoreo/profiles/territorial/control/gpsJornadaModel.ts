@@ -1,3 +1,4 @@
+import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { encuadre, type Caja, type Tamano } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { ESCALA_JIRONES } from "../../../../hojasRuta/mapa/lienzo/calles";
 import type { CasoDeUmpConGps } from "../../../../../api/monitoreoCasosUmp";
@@ -5,7 +6,8 @@ import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { enumerar } from "../../../../../lib/enumerar";
 import { rotuloDeManzana, textoDeMetros } from "../recorrido/modeloRecorrido";
 import { cajaQueAbarca } from "../lienzo/geometria";
-import { diaYMes } from "../rotulos";
+import { diaYMes, numeroDeUmp } from "../rotulos";
+import { textoDeMinutos } from "../lienzo/carrilesDeHorario";
 import { RESERVA_DE_BORDES } from "../lienzo/separar";
 import { CAUSA_SIN_MEDIR, textoDeDistanciaDelCaso } from "./bandejaModel";
 import { MOTIVO_NO_CALZA, tramoDeDistancia, type FormularioDelRecorrido, type JornadaDelAplicador, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
@@ -241,6 +243,8 @@ const CAUSA_SIN_PROPIA: Record<string, string> = {
  */
 export function avisoDeDistancia(
   formulario: Pick<FormularioDelRecorrido, "lat" | "idManzana" | "origenDeDistancia" | "motivoSinPropia" | "manzanaCercanaId" | "distanciaCercanaM">,
+  /** Las manzanas de la muestra con su UMP (`indiceDeManzanas`): la más cercana se nombra por su UMP. */
+  indice: IndiceDeManzanas = SIN_INDICE,
 ): string | null {
   if (formulario.lat == null) return null;
   if (formulario.origenDeDistancia === "cercana") {
@@ -249,7 +253,77 @@ export function avisoDeDistancia(
   }
   const cercana = normalizeRouteBlockCode(formulario.manzanaCercanaId);
   if (!cercana || cercana === normalizeRouteBlockCode(formulario.idManzana)) return null;
-  return `Manzana más cercana de la muestra: ${formulario.manzanaCercanaId}, a ${textoDeDistancia(formulario.distanciaCercanaM)}`;
+  return fraseDeLaManzanaCercana(formulario.manzanaCercanaId, formulario.distanciaCercanaM, indice);
+}
+
+// ---------- Manzanas de la muestra por su UMP ----------
+
+/** Una manzana de la muestra con la UMP a la que pertenece; `orden` es el del reemplazo (1, 2, …). */
+export type ManzanaDeLaMuestra = { ump: string; reemplazo: boolean; orden: number | null; manzana: string };
+/** Por código de manzana normalizado (`normalizeRouteBlockCode`). */
+export type IndiceDeManzanas = ReadonlyMap<string, ManzanaDeLaMuestra>;
+
+const SIN_INDICE: IndiceDeManzanas = new Map();
+
+function ordenDeReemplazo(valor: unknown): number | null {
+  const n = Number(valor);
+  return valor != null && valor !== "" && Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+/** Agrega una manzana al índice sin pisar lo que ya trae (el avance por manzana manda sobre las filas de formularios). */
+export function anotarManzana(
+  indice: Map<string, ManzanaDeLaMuestra>,
+  id: unknown,
+  datos: { ump: unknown; tipo: unknown; orden?: unknown; manzana?: unknown },
+) {
+  const clave = normalizeRouteBlockCode(id);
+  const ump = numeroDeUmp(datos.ump);
+  if (!clave || !ump || indice.has(clave)) return;
+  indice.set(clave, {
+    ump,
+    reemplazo: String(datos.tipo ?? "").trim().toLowerCase() === "reemplazo",
+    orden: ordenDeReemplazo(datos.orden),
+    manzana: String(datos.manzana ?? "").trim(),
+  });
+}
+
+/**
+ * Las manzanas de la muestra del corte con su UMP: las del avance por manzana (titulares y reemplazos, con el orden
+ * del reemplazo) y, si el corte no lo trae, las que figuran como manzana de algún formulario.
+ */
+export function indiceDeManzanas(corte: MonitoreoTerritorialDashboard | null | undefined): Map<string, ManzanaDeLaMuestra> {
+  const indice = new Map<string, ManzanaDeLaMuestra>();
+  for (const bloque of corte?.advance?.block_progress ?? []) {
+    anotarManzana(indice, bloque.id_manzana, { ump: bloque.ump, tipo: bloque.tipo_manzana, orden: bloque.replacement_order, manzana: bloque.manzana });
+  }
+  for (const fila of corte?.response_audit ?? []) {
+    anotarManzana(indice, fila.advance_block_id, { ump: fila.advance_block_ump, tipo: fila.advance_block_type, manzana: fila.advance_block_manzana });
+  }
+  return indice;
+}
+
+/**
+ * Cómo se nombra una manzana de la muestra en un aviso: por su UMP ("la de la UMP 68"), el reemplazo por su rótulo
+ * ("R68.1") y, si no pertenece a ninguna UMP conocida, por su número de manzana ("la manzana 0260"). Nunca el código
+ * INEI entero.
+ */
+export function nombreDeManzanaDeLaMuestra(id: string, indice: IndiceDeManzanas = SIN_INDICE): string {
+  const datos = indice.get(normalizeRouteBlockCode(id));
+  if (datos) return datos.reemplazo ? `R${datos.ump}.${datos.orden ?? 1}` : `la de la UMP ${datos.ump}`;
+  const codigo = String(id ?? "").trim();
+  // Código INEI de 15 dígitos: ubigeo (6), zona (5) y manzana (4).
+  const manzana = /^\d{15}$/.test(codigo) ? codigo.slice(-4) : codigo;
+  return `la manzana ${manzana}`;
+}
+
+/** "Manzana más cercana de la muestra: la de la UMP 68, a 202 m". */
+export function fraseDeLaManzanaCercana(id: string, metros: number | null, indice: IndiceDeManzanas = SIN_INDICE): string {
+  return `Manzana más cercana de la muestra: ${nombreDeManzanaDeLaMuestra(id, indice)}, a ${textoDeDistancia(metros)}`;
+}
+
+/** "25 min" o "1 h 2 min": la duración de un formulario, la misma en el panel y en las marcas del horario. */
+export function textoDeDuracion(segundos: number | null): string {
+  return segundos == null ? "Sin dato" : textoDeMinutos(Math.max(1, Math.round(segundos / 60)));
 }
 
 /** "UMP 58, manzana 0570" o "R66.1, manzana 0520": la UMP con la manzana que trabajó, para el campo "UMP y manzana". */
@@ -279,7 +353,12 @@ export type LecturaDelCaso = {
  * la UMP, que es la misma medición del motor. La de la manzana más cercana nunca ocupa su lugar: va aparte, en el
  * aviso, cuando es otra manzana.
  */
-export function lecturaDelCaso(caso: CasoDeUmpConGps, ump: string, metrosDeLaBandeja: number | null = null): LecturaDelCaso {
+export function lecturaDelCaso(
+  caso: CasoDeUmpConGps,
+  ump: string,
+  metrosDeLaBandeja: number | null = null,
+  indice: IndiceDeManzanas = SIN_INDICE,
+): LecturaDelCaso {
   const conGps = caso.lat != null && caso.lon != null;
   const metros = !conGps ? null : metrosDeLaBandeja ?? caso.distanciaPropiaM ?? null;
   const formulario = { ump, manzana: caso.manzana, tipoManzana: caso.tipoManzana };
@@ -288,7 +367,7 @@ export function lecturaDelCaso(caso: CasoDeUmpConGps, ump: string, metrosDeLaBan
   if (conGps && metros == null) {
     aviso = `${CAUSA_SIN_MEDIR}.`;
   } else if (conGps && caso.manzanaCercanaId && normalizeRouteBlockCode(caso.manzanaCercanaId) !== normalizeRouteBlockCode(caso.idManzana)) {
-    aviso = `Manzana más cercana de la muestra: ${caso.manzanaCercanaId}, a ${textoDeDistancia(caso.distanciaCercanaM ?? null)}`;
+    aviso = fraseDeLaManzanaCercana(caso.manzanaCercanaId, caso.distanciaCercanaM ?? null, indice);
   }
   return { metros, texto: textoDeDistanciaDelCaso(metros, conGps), tramo: tramoDeDistancia(metros, conGps), manzana, umpYManzana: rotuloDeUmpYManzana(formulario), aviso };
 }
@@ -462,6 +541,18 @@ const MARGEN_DEL_MAPA = 10;
  * encima.
  */
 export const FRANJAS_DEL_CASO = { arriba: 28, abajo: RESERVA_DE_BORDES.abajo + 8 } as const;
+
+/**
+ * La fuente de las vías ("Vías: INEI 2017") que el lienzo de Hojas de ruta escribe abajo a la derecha, centrada a
+ * 66 px del borde: su línea de texto empieza a unos 71 px. La cápsula de un punto al sur no baja de aquí; si no, el
+ * distrito de la segunda línea quedaba bajo la fuente (Bandeja a 1710, caso 0303623c).
+ */
+export const ARRIBA_DE_LA_ATRIBUCION = 74;
+
+/** Hasta qué `y` puede bajar la cápsula: sobre la escala y el zoom (`libreAbajo`) y sobre la fuente de las vías. */
+export function libreSobreLaAtribucion(alto: number, libreAbajo: number | undefined): number {
+  return Math.min(libreAbajo ?? alto - 52, alto - ARRIBA_DE_LA_ATRIBUCION);
+}
 
 /** Lado mínimo, en metros, de lo que encuadra el mapa del caso: una manzana sola no se ve a escala de calles sin él. */
 export const LADO_MINIMO_DEL_CASO_M = 260;

@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type CSSProperties } from "react";
+import { memo, useMemo, useState } from "react";
 import { Ban, Inbox, X } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
@@ -6,18 +6,23 @@ import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import {
+  casoEnFoco,
+  claveDeCaso,
   construirBandeja,
-  esMotivoDeBandeja,
   filtrarBandeja,
+  focoDeBandeja,
+  leerFocoDeBandeja,
   type AnulacionesDeBandeja,
   type CasoDeBandeja,
   type ModeloBandeja,
+  type MotivoDeBandeja,
   type UmpIncompleta,
   CAUSA_SIN_MEDIR,
   SIN_MEDIR,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
+import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
 import { focoDeAccion, fraseDeConsulta, leerFocoDeAccion } from "../avance/manzanaEnUsoModelo";
@@ -30,15 +35,12 @@ type Vista = "bandeja" | "umps" | "manzanas" | "anulados";
 /** El nombre entero de la columna, el mismo del inspector; el encabezado dice "Distancia". */
 const COLUMNA_DISTANCIA = "Distancia a la manzana de su UMP";
 
-/** Cada lista del riel crece en proporción a sus filas, «Todos» incluido. */
-function filasDeLaLista(filas: number): CSSProperties {
-  return { "--filas": filas + 1 } as CSSProperties;
-}
-
 /**
  * Control › Bandeja (territorial.md §3.6): filtros por motivo y distrito a la
  * izquierda (el motivo viaja en `foco`: `…&pestana=bandeja&foco=gps-lejos`),
- * la tabla de casos al centro y el inspector del caso a la derecha, con el
+ * la tabla de casos al centro y el inspector del caso a la derecha, que sigue
+ * al caso de `foco` (`foco=55d44a44`, o `foco=gps-lejos:55d44a44` con el
+ * filtro puesto: `leerFocoDeBandeja`), con el
  * esquema de distancia a su manzana y «Anular caso» (P2, `panel=anular`).
  *
  * «Aprobar observación» no se dibuja: la config guarda las aprobaciones, pero
@@ -46,27 +48,39 @@ function filasDeLaLista(filas: number): CSSProperties {
  */
 function BandejaTabImpl({
   consultas,
+  avance = null,
   phase,
   onStateChange,
   onRecargar,
 }: {
   consultas: MonitoreoTerritorialDashboard | null;
+  /** Solo para nombrar la manzana más cercana por su UMP: el corte de Avance trae todas las manzanas de la muestra. */
+  avance?: MonitoreoTerritorialDashboard | null;
   phase: MonitoreoTerritorialPhase;
   onStateChange?: (state: MonitoreoState) => void;
   onRecargar?: () => Promise<void> | void;
 }) {
   const modelo = useMemo(() => construirBandeja(consultas), [consultas]);
+  const indice = useMemo(() => new Map([...indiceDeManzanas(consultas), ...indiceDeManzanas(avance)]), [avance, consultas]);
   const [foco, escribirFoco] = useFocoMonitoreo();
-  const motivo = esMotivoDeBandeja(foco) ? foco : null;
+  const enFoco = leerFocoDeBandeja(foco);
+  const motivo = enFoco.motivo;
   const [distrito, setDistrito] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>("bandeja");
-  const [elegidoId, setElegido] = useState<string | null>(null);
   const anular = usePanelDireccionable(PANEL_ANULAR);
   const panelManzana = usePanelDireccionable(PANEL_MANZANA);
   const accionDeManzana = panelManzana.abierto ? leerFocoDeAccion(foco) : null;
   const consultaElegida = accionDeManzana ? modelo.consultasDeManzana.find((item) => item.umpId === accionDeManzana.umpId) ?? null : null;
   const filas = useMemo(() => filtrarBandeja(modelo.casos, motivo, distrito), [distrito, modelo.casos, motivo]);
-  const elegido = filas.find((caso) => caso.id === elegidoId) ?? null;
+  // La ficha sigue al caso de la dirección: abre con `foco=55d44a44` y cambia con él.
+  const elegido = casoEnFoco(filas, enFoco.caso);
+  const elegir = (caso: CasoDeBandeja | null) => escribirFoco(focoDeBandeja(motivo, caso ? claveDeCaso(caso) : null));
+  // Otro filtro conserva la ficha si su caso sigue en la lista; si no, la cierra también en la dirección.
+  const filtrar = (nuevoMotivo: MotivoDeBandeja | null, nuevoDistrito: string | null) => {
+    const sigue = elegido && filtrarBandeja([elegido], nuevoMotivo, nuevoDistrito).length ? claveDeCaso(elegido) : null;
+    setDistrito(nuevoDistrito);
+    escribirFoco(focoDeBandeja(nuevoMotivo, sigue));
+  };
   const pedido = useMemo(
     () => (elegido?.responseId ? { alcance: "caso" as const, responseId: elegido.responseId, rotulo: `Caso ${elegido.responseId.slice(0, 8)}, UMP ${elegido.ump}` } : null),
     [elegido],
@@ -98,30 +112,30 @@ function BandejaTabImpl({
     >
       <aside className="mon-ban-panel mon-ban-filtros" aria-label="Filtros de la bandeja" data-qa-geometry-member="filtros" data-qa-geometry-group="territorial-bandeja-filtros" data-qa-geometry-contract="intrinsic">
         <h3 className="mon-ban-subtitulo">Motivo principal</h3>
-        <ul className="mon-ban-lista-filtros" style={filasDeLaLista(modelo.filtros.length)}>
+        <ul className="mon-ban-lista-filtros">
           <li>
-            <button type="button" aria-pressed={!motivo} onClick={() => escribirFoco(null)}>
+            <button type="button" aria-pressed={!motivo} onClick={() => filtrar(null, distrito)}>
               <span>Todos</span><b>{fmt(modelo.casos.length)}</b>
             </button>
           </li>
           {modelo.filtros.map((filtro) => (
             <li key={filtro.clave}>
-              <button type="button" aria-pressed={motivo === filtro.clave} onClick={() => escribirFoco(motivo === filtro.clave ? null : filtro.clave)}>
+              <button type="button" aria-pressed={motivo === filtro.clave} onClick={() => filtrar(motivo === filtro.clave ? null : filtro.clave, distrito)}>
                 <span>{filtro.rotulo}</span><b>{fmt(filtro.casos)}</b>
               </button>
             </li>
           ))}
         </ul>
         <h3 className="mon-ban-subtitulo">Distrito</h3>
-        <ul className="mon-ban-lista-filtros" style={filasDeLaLista(modelo.distritos.length)}>
+        <ul className="mon-ban-lista-filtros">
           <li>
-            <button type="button" aria-pressed={!distrito} onClick={() => setDistrito(null)}>
+            <button type="button" aria-pressed={!distrito} onClick={() => filtrar(motivo, null)}>
               <span>Todos</span><b>{fmt(modelo.casos.length)}</b>
             </button>
           </li>
           {modelo.distritos.map((item) => (
             <li key={item.distrito}>
-              <button type="button" aria-pressed={distrito === item.distrito} onClick={() => setDistrito(distrito === item.distrito ? null : item.distrito)}>
+              <button type="button" aria-pressed={distrito === item.distrito} onClick={() => filtrar(motivo, distrito === item.distrito ? null : item.distrito)}>
                 <span>{item.distrito}</span><b>{fmt(item.casos)}</b>
               </button>
             </li>
@@ -181,7 +195,7 @@ function BandejaTabImpl({
                 <tr>
                   <th scope="col">Caso</th>
                   <th scope="col">Día</th>
-                  <th scope="col">Distrito</th>
+                  <th scope="col" className="is-distrito">Distrito</th>
                   <th scope="col">UMP</th>
                   <th scope="col">Encuestador</th>
                   <th scope="col">Motivo</th>
@@ -191,14 +205,14 @@ function BandejaTabImpl({
               </thead>
               <tbody>
                 {filas.map((caso) => (
-                  <tr key={caso.id} className={elegido?.id === caso.id ? "is-elegido" : ""}>
+                  <tr key={caso.id} className={elegido?.id === caso.id ? "is-elegido" : ""} title={caso.distrito}>
                     <th scope="row">
-                      <button type="button" aria-pressed={elegido?.id === caso.id} aria-label={`Caso ${caso.etiqueta}: ${caso.rotuloDeMotivo}`} onClick={() => setElegido(elegido?.id === caso.id ? null : caso.id)}>
+                      <button type="button" aria-pressed={elegido?.id === caso.id} aria-label={`Caso ${caso.etiqueta}: ${caso.rotuloDeMotivo}`} onClick={() => elegir(elegido?.id === caso.id ? null : caso)}>
                         {caso.etiqueta}
                       </button>
                     </th>
                     <td className="is-dia"><span>{caso.dia}</span>{caso.hora ? <> <span>{caso.hora}</span></> : null}</td>
-                    <td title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
+                    <td className="is-distrito" title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
                     <td>{caso.ump || "—"}</td>
                     <td className="is-aplicador" title={caso.aplicador}>{caso.aplicador}</td>
                     <td title={caso.rotuloDeMotivo}><span className="mon-ban-recorte">{caso.rotuloDeMotivo}</span></td>
@@ -215,7 +229,7 @@ function BandejaTabImpl({
       </section>
 
       {elegido && vista === "bandeja" ? (
-        <InspectorDeCaso caso={elegido} version={consultas?.generated_at ?? ""} onCerrar={() => setElegido(null)} onAnular={pedido ? anular.abrir : null} />
+        <InspectorDeCaso caso={elegido} version={consultas?.generated_at ?? ""} indice={indice} onCerrar={() => elegir(null)} onAnular={pedido ? anular.abrir : null} />
       ) : null}
 
       {panelManzana.abierto && accionDeManzana && consultaElegida ? (
@@ -374,7 +388,19 @@ function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
   );
 }
 
-function InspectorDeCaso({ caso, version, onCerrar, onAnular }: { caso: CasoDeBandeja; version: string; onCerrar: () => void; onAnular: (() => void) | null }) {
+function InspectorDeCaso({
+  caso,
+  version,
+  indice,
+  onCerrar,
+  onAnular,
+}: {
+  caso: CasoDeBandeja;
+  version: string;
+  indice: IndiceDeManzanas;
+  onCerrar: () => void;
+  onAnular: (() => void) | null;
+}) {
   return (
     <aside className="mon-ban-panel mon-ban-inspector" aria-labelledby="mon-ban-inspector-titulo" data-qa-geometry-member="inspector">
       <header className="mon-ban-inspector-cabecera">
@@ -393,7 +419,7 @@ function InspectorDeCaso({ caso, version, onCerrar, onAnular }: { caso: CasoDeBa
           {!caso.conGps ? (
             <p className="mon-ban-base">El caso no trae GPS.</p>
           ) : (
-            <DistanciaDelCaso ump={caso.ump} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} />
+            <DistanciaDelCaso ump={caso.ump} responseId={caso.responseId} version={version} metrosDeLaBandeja={caso.distanciaM} indice={indice} />
           )}
         </section>
       ) : null}

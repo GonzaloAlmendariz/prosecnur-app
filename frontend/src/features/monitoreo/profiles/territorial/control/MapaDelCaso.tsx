@@ -24,6 +24,7 @@ import {
   conLadoMinimo,
   disposicionLejana,
   franjasDelMapaLejano,
+  libreSobreLaAtribucion,
   mapaDelCasoLejano,
   zonaLibre,
   type LecturaDelCaso,
@@ -97,17 +98,22 @@ export function MapaDelCaso({
     let marcador: { x: number; y: number } | null = null;
     const borde = punto ? bordeMasCercano(manzana.anillos, punto[0], punto[1]) : null;
     if (punto && !lejos) {
-      if (borde && borde.d > 0) ocupadas.push(...dibujarLineaAlBorde(ctx, pincel, { desde: punto, hasta: [borde.x, borde.y], color: color(), texto: lectura.metros == null ? "" : texto }));
       const [x, y] = util.aPantalla(punto[0], punto[1]);
       marcador = { x, y };
-      ocupadas.push(cajaDeMarcador(x, y));
+      // La cifra de la línea esquiva el marcador del punto y queda en la zona libre (sin escala, zoom ni fuente).
+      const delMarcador = cajaDeMarcador(x, y);
+      if (borde && borde.d > 0) {
+        ocupadas.push(...dibujarLineaAlBorde(ctx, pincel, { desde: punto, hasta: [borde.x, borde.y], color: color(), texto: lectura.metros == null ? "" : texto, zona: zonaLibre(w, h, libreSobreLaAtribucion(h, util.libreAbajo)), ocupadas: [delMarcador] }));
+      }
+      ocupadas.push(delMarcador);
     } else if (punto && borde) {
       const origen = util.aPantalla(borde.x, borde.y);
       const lejano = util.aPantalla(punto[0], punto[1]);
       const linea1 = lectura.metros == null ? "Distancia sin medir" : `${texto} de su manzana`;
       const ancho = Math.min(w - 20, anchoDeCapsula(ctx, colores.fuente, linea1, distrito));
       const angulo = Math.atan2(lejano[1] - origen[1], lejano[0] - origen[0]);
-      const { capsula, plano } = disposicionLejana({ ancho: w, alto: h, libreAbajo: util.libreAbajo, anchoCapsula: ancho, angulo });
+      // La cápsula no ocupa la franja de la fuente de las vías: al sur, su segunda línea quedaba bajo "Vías: INEI 2017".
+      const { capsula, plano } = disposicionLejana({ ancho: w, alto: h, libreAbajo: libreSobreLaAtribucion(h, util.libreAbajo), anchoCapsula: ancho, angulo });
       dibujarCapsulaAlBorde(ctx, colores, { origen, centro: [capsula.x, capsula.y], angulo, ancho, color: color(), linea1, linea2: distrito });
       ocupadas.push(
         ...cajasDeSegmento(origen[0], origen[1], capsula.x, capsula.y),

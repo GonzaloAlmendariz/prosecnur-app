@@ -3,7 +3,7 @@ import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import { nombreDeDistrito } from "../rotulos";
 import { useCasosDeUmp } from "../avance/useCasosDeUmp";
 import { proyectarPunto } from "../lienzo/geometria";
-import { contornoDelPunto, fraseDelDistrito, lecturaDelCaso } from "./gpsJornadaModel";
+import { anotarManzana, contornoDelPunto, fraseDelDistrito, lecturaDelCaso, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { MapaDelCaso } from "./MapaDelCaso";
 import { useTamanoDeElemento } from "./useTamanoDeElemento";
 import { claveDeManzana, contornosDeLimaEnElLienzo, useCartografiaDeManzanas } from "./useCartografiaDeManzanas";
@@ -22,14 +22,23 @@ export function DistanciaDelCaso({
   responseId,
   version,
   metrosDeLaBandeja,
+  indice,
 }: {
   ump: string;
   responseId: string;
   version: string;
   metrosDeLaBandeja: number | null;
+  /** Las manzanas de la muestra con su UMP (`indiceDeManzanas`); se suman las de los casos de esta UMP. */
+  indice: IndiceDeManzanas;
 }) {
   const estado = useCasosDeUmp(ump || null, version);
-  const caso = estado.tipo === "listo" ? estado.datos.casos.find((item) => item.id === responseId) ?? null : null;
+  const casosDeLaUmp = estado.tipo === "listo" ? estado.datos.casos : null;
+  const caso = casosDeLaUmp?.find((item) => item.id === responseId) ?? null;
+  const indiceConLaUmp = useMemo(() => {
+    const conLaUmp = new Map(indice);
+    for (const item of casosDeLaUmp ?? []) anotarManzana(conLaUmp, item.idManzana, { ump, tipo: item.tipoManzana, manzana: item.manzana });
+    return conLaUmp;
+  }, [casosDeLaUmp, indice, ump]);
   const pedidas = useMemo(() => (caso?.idManzana ? [{ idManzana: caso.idManzana, ubigeo: caso.idManzana.slice(0, 6) }] : []), [caso?.idManzana]);
   const cartografia = useCartografiaDeManzanas(pedidas);
   const [refDelMapa, tamanoDelMapa] = useTamanoDeElemento<HTMLDivElement>();
@@ -42,7 +51,7 @@ export function DistanciaDelCaso({
   if (!caso) return <p className="mon-ban-base">El formulario no figura entre los casos de la UMP {ump} del corte.</p>;
   if (caso.lat == null || caso.lon == null) return <p className="mon-ban-base">El caso no trae GPS.</p>;
 
-  const lectura = lecturaDelCaso(caso, ump, metrosDeLaBandeja);
+  const lectura = lecturaDelCaso(caso, ump, metrosDeLaBandeja, indiceConLaUmp);
   const punto = proyectarPunto(caso.lon, caso.lat);
   const contorno = punto ? contornoDelPunto(contornosDeLimaEnElLienzo(), punto[0], punto[1]) : null;
   const nombre = contorno ? nombreDeDistrito(contorno.nombre) : null;

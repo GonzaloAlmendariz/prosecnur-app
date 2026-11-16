@@ -14,6 +14,12 @@ type EstadoDeLaJornada = {
   caso: string | null;
   t: number;
   reproduciendo: boolean;
+  /**
+   * Lo que pidió un `foco` que el corte no tiene ("El encuestador P999 no tiene formularios en este corte"). La
+   * dirección se reescribe con lo que se abrió (`foco`); el aviso vale mientras la dirección siga en ese foco.
+   */
+  avisoDelFoco: { texto: string; foco: string } | null;
+  setAvisoDelFoco: (aviso: { texto: string; foco: string } | null) => void;
   elegirAplicador: (aplicador: string) => void;
   elegirDia: (dia: string) => void;
   setCaso: (id: string | null) => void;
@@ -27,8 +33,10 @@ export const useGpsDeJornada = create<EstadoDeLaJornada>()((set) => ({
   caso: null,
   t: 1,
   reproduciendo: false,
-  elegirAplicador: (aplicador) => set({ aplicador, dia: null, caso: null, t: 1, reproduciendo: false }),
-  elegirDia: (dia) => set({ dia, caso: null, t: 1, reproduciendo: false }),
+  avisoDelFoco: null,
+  setAvisoDelFoco: (avisoDelFoco) => set({ avisoDelFoco }),
+  elegirAplicador: (aplicador) => set({ aplicador, dia: null, caso: null, t: 1, reproduciendo: false, avisoDelFoco: null }),
+  elegirDia: (dia) => set({ dia, caso: null, t: 1, reproduciendo: false, avisoDelFoco: null }),
   setCaso: (caso) => set({ caso }),
   setT: (t) => set({ t: Math.max(0, Math.min(1, t)) }),
   setReproduciendo: (reproduciendo) => set({ reproduciendo }),

@@ -11,7 +11,7 @@ import { dibujarTarjetaEmergente, estadoDeTarjeta, type DatosDeTarjeta } from ".
 import type { AnimacionDeLlegadas, MarcadorDeCaso } from "../recorrido/dibujoRecorrido";
 import { flechaEnZonaLibre, flechaSobreLaLinea, TOKEN_DE_TRAMO, tramoDentroDeLaZona, zonaDeFlechas, zonaLibre, type Rect, type ZonaLibre } from "./gpsJornadaModel";
 import type { TramoDeDistancia } from "./recorridoModel";
-import { PESO_DE_LO_QUE_SE_LEE, cajaDeMarcador, cajasDeSegmento, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
+import { PESO_DE_LO_QUE_SE_LEE, cajaDeMarcador, cajasDeSegmento, lugarSobreLaLinea, type CajaOcupada, type RotuloColocado, type RotuloPorColocar } from "./rotulosDeManzana";
 
 /**
  * Lo que GPS de la jornada y el mapa del caso en la Bandeja pintan sobre el
@@ -95,13 +95,26 @@ export function dibujarRotulosDeManzana(ctx: CanvasRenderingContext2D, colores: 
   ctx.restore();
 }
 
+const FUENTE_DE_PASTILLA = (colores: ColoresDelRecorrido) => `700 11px ${colores.fuente}`;
+const ALTO_DE_PASTILLA = 20;
+
+/** Ancho de la pastilla de la distancia con su texto, para ubicarla antes de dibujarla. */
+export function anchoDePastilla(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, texto: string): number {
+  ctx.save();
+  ctx.font = FUENTE_DE_PASTILLA(colores);
+  const ancho = ctx.measureText(texto).width + 14;
+  ctx.restore();
+  return ancho;
+}
+
 /** Pastilla con la distancia, centrada en (x, y) de pantalla. */
 export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresDelRecorrido, x: number, y: number, texto: string): CajaOcupada {
+  const ancho = anchoDePastilla(ctx, colores, texto);
+  const alto = ALTO_DE_PASTILLA;
   ctx.save();
-  ctx.font = `700 11px ${colores.fuente}`;
-  const ancho = ctx.measureText(texto).width + 14;
+  ctx.font = FUENTE_DE_PASTILLA(colores);
   ctx.beginPath();
-  ctx.roundRect(x - ancho / 2, y - 10, ancho, 20, 10);
+  ctx.roundRect(x - ancho / 2, y - alto / 2, ancho, alto, alto / 2);
   ctx.fillStyle = colores.superficie;
   ctx.fill();
   ctx.strokeStyle = colores.borde;
@@ -112,39 +125,26 @@ export function dibujarPastilla(ctx: CanvasRenderingContext2D, colores: ColoresD
   ctx.textBaseline = "middle";
   ctx.fillText(texto, x, y + 0.5);
   ctx.restore();
-  return { x0: x - ancho / 2, y0: y - 10, x1: x + ancho / 2, y1: y + 10, peso: PESO_DE_LO_QUE_SE_LEE };
+  return { x0: x - ancho / 2, y0: y - alto / 2, x1: x + ancho / 2, y1: y + alto / 2, peso: PESO_DE_LO_QUE_SE_LEE };
 }
 
+/** La línea al borde ya dibujada, en pantalla, con las cajas que ocupa su trazo. */
+export type LineaEnPantalla = { x0: number; y0: number; x1: number; y1: number; cajas: CajaOcupada[] };
+
 /**
- * Línea punteada del GPS al borde más cercano de su manzana (en el mundo), del
- * color de su distancia, con la cifra en una pastilla al medio cuando la línea
- * mide al menos 70 px: así la pastilla queda fuera de los marcadores. Sin
- * cifra (distancia sin medir) va la línea sola. Devuelve lo que ocupa en
- * pantalla, para que los rótulos de manzana no queden debajo.
+ * Línea punteada del GPS al borde más cercano de su manzana (en el mundo), del color de su distancia. `null` si en
+ * pantalla mide menos de 16 px. La cifra va aparte (`ponerCifraSobreLaLinea`), cuando ya se sabe dónde caen los
+ * marcadores.
  */
-export function dibujarLineaAlBorde(
+export function trazarLineaAlBorde(
   ctx: CanvasRenderingContext2D,
   pincel: PincelDelLienzo,
-  {
-    desde,
-    hasta,
-    color,
-    texto,
-    zona,
-  }: {
-    desde: readonly [number, number];
-    hasta: readonly [number, number];
-    color: string;
-    texto: string;
-    /** Con la zona libre, la cifra va al medio del tramo que se ve: un punto a 8 km dejaba el medio fuera del mapa. */
-    zona?: ZonaLibre;
-  },
-): CajaOcupada[] {
-  const { util, colores } = pincel;
+  { desde, hasta, color }: { desde: readonly [number, number]; hasta: readonly [number, number]; color: string },
+): LineaEnPantalla | null {
+  const { util } = pincel;
   const [x0, y0] = util.aPantalla(desde[0], desde[1]);
   const [x1, y1] = util.aPantalla(hasta[0], hasta[1]);
-  const largo = Math.hypot(x1 - x0, y1 - y0);
-  if (largo < 16) return [];
+  if (Math.hypot(x1 - x0, y1 - y0) < 16) return null;
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(x0, y0);
@@ -155,13 +155,63 @@ export function dibujarLineaAlBorde(
   ctx.setLineDash([5, 4]);
   ctx.stroke();
   ctx.restore();
-  const ocupadas = cajasDeSegmento(x0, y0, x1, y1);
+  return { x0, y0, x1, y1, cajas: cajasDeSegmento(x0, y0, x1, y1) };
+}
+
+/**
+ * La cifra de la línea en su pastilla, sobre la línea, en el primer punto libre de lo que ya ocupa el mapa
+ * (marcadores, rótulos, el camino) y dentro de la zona libre (sin leyenda, escala ni zoom), desde el medio del tramo
+ * visible hacia los extremos (`lugarSobreLaLinea`). Solo si el tramo visible mide al menos 70 px. Devuelve su caja.
+ */
+export function ponerCifraSobreLaLinea(
+  ctx: CanvasRenderingContext2D,
+  colores: ColoresDelRecorrido,
+  linea: LineaEnPantalla,
+  { texto, zona, ocupadas = [] }: { texto: string; zona?: ZonaLibre; ocupadas?: readonly CajaOcupada[] },
+): CajaOcupada | null {
+  if (!texto) return null;
+  const { x0, y0, x1, y1 } = linea;
   const tramo = zona ? tramoDentroDeLaZona(x0, y0, x1, y1, zona) : { t0: 0, t1: 1 };
-  if (texto && tramo && largo * (tramo.t1 - tramo.t0) >= 70) {
-    const t = (tramo.t0 + tramo.t1) / 2;
-    ocupadas.push(dibujarPastilla(ctx, colores, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, texto));
-  }
-  return ocupadas;
+  if (!tramo || Math.hypot(x1 - x0, y1 - y0) * (tramo.t1 - tramo.t0) < 70) return null;
+  const lugar = lugarSobreLaLinea({
+    x0, y0, x1, y1, t0: tramo.t0, t1: tramo.t1,
+    ancho: anchoDePastilla(ctx, colores, texto),
+    alto: ALTO_DE_PASTILLA,
+    ocupadas,
+    limites: zona,
+  });
+  return lugar ? dibujarPastilla(ctx, colores, lugar.x, lugar.y, texto) : null;
+}
+
+/**
+ * La línea al borde con su cifra de una vez, para un mapa con un solo punto (el del caso en la Bandeja): la cifra
+ * esquiva lo que se le pase en `ocupadas` (el marcador del punto). Devuelve lo que ocupa en pantalla, para que el
+ * rótulo de la manzana no quede debajo.
+ */
+export function dibujarLineaAlBorde(
+  ctx: CanvasRenderingContext2D,
+  pincel: PincelDelLienzo,
+  {
+    desde,
+    hasta,
+    color,
+    texto,
+    zona,
+    ocupadas = [],
+  }: {
+    desde: readonly [number, number];
+    hasta: readonly [number, number];
+    color: string;
+    texto: string;
+    /** Con la zona libre, la cifra va en el tramo que se ve: un punto a 8 km dejaba el medio fuera del mapa. */
+    zona?: ZonaLibre;
+    ocupadas?: readonly CajaOcupada[];
+  },
+): CajaOcupada[] {
+  const linea = trazarLineaAlBorde(ctx, pincel, { desde, hasta, color });
+  if (!linea) return [];
+  const cifra = ponerCifraSobreLaLinea(ctx, pincel.colores, linea, { texto, zona, ocupadas });
+  return cifra ? [...linea.cajas, cifra] : linea.cajas;
 }
 
 export const ALTO_DE_CAPSULA = 46;

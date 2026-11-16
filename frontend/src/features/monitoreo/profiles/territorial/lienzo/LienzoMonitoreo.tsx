@@ -10,6 +10,7 @@ import { leerColoresDelRecorrido, type ColoresDelRecorrido } from "./colores";
 import { cajaDeObjetivo, objetivoEn, RADIO_DE_CLIC, RESERVA_DE_BORDES, type CajaEnPantalla, type ObjetivoDeClic } from "./separar";
 import { dibujarRotulosCallesSinPisar } from "./rotulosDeCalles";
 import { dentroDeAnillos } from "./geometria";
+import { aplicarReservaDelPie } from "./pieDelLienzo";
 import "./lienzoMonitoreo.css";
 
 /**
@@ -171,6 +172,10 @@ export function LienzoMonitoreo({
         ctx.restore();
       }
       objetivos.current = lista;
+      // La leyenda se limita a lo que deja el pie (escala y zoom) con la escala de este cuadro; si cambió de ancho,
+      // otro cuadro vuelve a medir el borde libre de abajo.
+      const raiz = (ctx.canvas as HTMLCanvasElement | undefined)?.parentElement;
+      if (raiz && aplicarReservaDelPie(raiz, util.camara.s)) otroCuadro = true;
       alPintar?.(util);
       if (otroCuadro && !pedido.current) {
         pedido.current = requestAnimationFrame(() => {

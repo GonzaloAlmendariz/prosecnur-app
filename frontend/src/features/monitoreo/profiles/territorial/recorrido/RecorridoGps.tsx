@@ -23,6 +23,7 @@ import { MapaDelRecorrido } from "./MapaDelRecorrido";
 import { PANEL_TABLA_DE_UMP, TablaDeUmp } from "./TablaDeUmp";
 import { distritosDelCampo, focoDeNivel, nivelDesdeFoco, ubigeoDeFila, type NivelDelRecorrido } from "./modeloRecorrido";
 import { useAltosDelPanel } from "./useAltosDelPanel";
+import { indiceDeManzanas, type IndiceDeManzanas } from "../control/gpsJornadaModel";
 import { useCartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
 import { useUmpDelRecorrido } from "./useUmpDelRecorrido";
 import { useRecorrido, type CapaDeUmp, type CapaDeZona } from "./store";
@@ -54,6 +55,10 @@ export function RecorridoGps({
 }) {
   const umps = useMemo(() => construirUmps(avance, validacion), [avance, validacion]);
   const distritos = useMemo(() => distritosDelCampo(umps.filas), [umps.filas]);
+  const manzanas = useMemo<IndiceDeManzanas>(
+    () => new Map([...indiceDeManzanas(avance), ...indiceDeManzanas(validacion)]),
+    [avance, validacion],
+  );
   const [foco, escribirFoco] = useFocoMonitoreo();
   const panelTabla = usePanelDireccionable(PANEL_TABLA_DE_UMP);
   const panelManzana = usePanelDireccionable(PANEL_MANZANA);
@@ -283,7 +288,7 @@ export function RecorridoGps({
       <aside className="mon-rgps-lado" aria-label="Detalle del nivel" data-qa-geometry-member="lateral">
         {enUmp && fila && ficha ? (
           <>
-            {elegido ? <TarjetaDelCaso caso={elegido} casos={u.casos} /> : null}
+            {elegido ? <TarjetaDelCaso caso={elegido} casos={u.casos} manzanas={manzanas} /> : null}
             <FichaDelRecorrido
               ficha={ficha}
               fila={fila}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparQueSeTocan, centroDeGrupo, debeAgrupar } from "./agrupar";
+import { agruparQueSeTocan, centroDeGrupo, debeAgrupar, resumenDeGrupo } from "./agrupar";
 
 describe("marcadores agrupados", () => {
   it("los que se tocan van juntos, también encadenados", () => {
@@ -34,5 +34,22 @@ describe("marcadores agrupados", () => {
     expect(debeAgrupar(0.02)).toBe(true);
     expect(debeAgrupar(0.9)).toBe(false);
     expect(debeAgrupar(Number.NaN)).toBe(false);
+  });
+});
+
+describe("resumen del grupo", () => {
+  const palabra = { singular: "pendiente", plural: "pendientes" };
+
+  it("la píldora dice cuántas UMP agrupa, no un número suelto", () => {
+    const miembros = Array.from({ length: 24 }, (_, i) => ({ aviso: i >= 22 }));
+    expect(resumenDeGrupo(miembros, palabra)).toEqual({ texto: "24 UMP", conAviso: 2, rotulo: "24 UMP, 2 pendientes" });
+  });
+
+  it("sin pendientes no hay aviso", () => {
+    expect(resumenDeGrupo([{ aviso: false }, { aviso: false }], palabra)).toEqual({ texto: "2 UMP", conAviso: 0, rotulo: "2 UMP" });
+  });
+
+  it("concuerda con el número", () => {
+    expect(resumenDeGrupo([{ aviso: true }, { aviso: false }], palabra).rotulo).toBe("2 UMP, 1 pendiente");
   });
 });

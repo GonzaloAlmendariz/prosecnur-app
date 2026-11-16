@@ -121,31 +121,79 @@ export function dibujarFlecha(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.restore();
 }
 
+/** Alto de la píldora de un grupo de UMP, en píxeles de pantalla (el marcador de una UMP mide 24). */
+export const ALTO_DE_GRUPO = 22;
+
+export type TintasDeGrupo = TintasDeMarcador & {
+  /** Relleno de la píldora: neutro, para que no se lea como el estado de una UMP. */
+  fondo: string;
+  /** Relleno de la píldora de atrás, que da el apilado. */
+  fondoAtras: string;
+  borde: string;
+  texto: string;
+};
+
+/** Ancho de la píldora para un texto que mide `anchoTexto`. */
+export function anchoDeGrupo(anchoTexto: number): number {
+  return Math.ceil(anchoTexto) + 20;
+}
+
 /**
- * Marcador de un grupo de UMP que se tocan: el conteo sobre dos discos
- * apilados detrás, para que no se lea como el número de una UMP. Mismo borde
- * y sombra que el marcador simple.
+ * Marcador de un grupo de UMP que se tocan: una píldora neutra con el conteo
+ * ("24 UMP") sobre otra corrida detrás, que se distingue de un vistazo del
+ * marcador redondo y de color de una UMP. Si dentro hay UMP con aviso
+ * (pendientes), un punto del color del aviso en la esquina; si no, ninguno.
+ * Devuelve el ancho de la píldora.
  */
 export function dibujarMarcadorDeGrupo(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  conteo: number,
-  relleno: string,
-  tintas: TintasDeMarcador,
-  { r = 13, sobre = false, fuente = "system-ui, sans-serif" }: { r?: number; sobre?: boolean; fuente?: string } = {},
-) {
+  texto: string,
+  aviso: string | null,
+  tintas: TintasDeGrupo,
+  { sobre = false, fuente = "system-ui, sans-serif" }: { sobre?: boolean; fuente?: string } = {},
+): number {
   ctx.save();
-  for (const desfase of [6, 3]) {
-    trazarForma(ctx, x + desfase, y - desfase, r, "circulo");
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = relleno;
+  ctx.font = `700 ${TAMANO_DEL_NUMERO}px ${fuente}`;
+  const w = anchoDeGrupo(ctx.measureText(texto).width);
+  const h = ALTO_DE_GRUPO;
+  const pildora = (dx: number, dy: number) => {
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 + dx, y - h / 2 + dy, w, h, h / 2);
+  };
+  // La de atrás, corrida arriba a la derecha.
+  pildora(3, -3);
+  ctx.fillStyle = tintas.fondoAtras;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = tintas.borde;
+  ctx.stroke();
+  // Sombra corta, como la del marcador simple.
+  pildora(0, 1);
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = tintas.sombra;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  pildora(0, 0);
+  ctx.fillStyle = tintas.fondo;
+  ctx.fill();
+  ctx.lineWidth = sobre ? 2 : 1.5;
+  ctx.strokeStyle = sobre ? tintas.texto : tintas.borde;
+  ctx.stroke();
+  ctx.fillStyle = tintas.texto;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(texto, x, y + 0.5);
+  if (aviso) {
+    ctx.beginPath();
+    ctx.arc(x + w / 2 - 4, y - h / 2 + 2, 5, 0, Math.PI * 2);
+    ctx.fillStyle = aviso;
     ctx.fill();
-    ctx.globalAlpha = 1;
     ctx.lineWidth = 2;
     ctx.strokeStyle = tintas.tinta;
     ctx.stroke();
   }
   ctx.restore();
-  dibujarMarcador(ctx, x, y, conteo, relleno, tintas, { r, sobre, fuente });
+  return w;
 }

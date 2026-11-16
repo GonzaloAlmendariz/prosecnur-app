@@ -96,7 +96,7 @@ describe("distancia a la manzana de su UMP (un solo origen)", () => {
     const formulario = modelo.aplicadores[0].jornadas[0].formularios[0];
     expect([formulario.distanciaM, formulario.tramo, formulario.idManzana]).toEqual([8130, "lejos", "M66R"]);
     expect(textoDeDistancia(formulario.distanciaM)).toBe("8.1 km");
-    expect(avisoDeDistancia(formulario)).toBe("Manzana más cercana de la muestra: M68, a 20 m");
+    expect(avisoDeDistancia(formulario)).toBe("Manzana más cercana de la muestra: la manzana M68, a 20 m");
     expect(rotuloCortoDeManzana(formulario)).toBe("R66.1");
     expect(modelo.aplicadores[0].aplicador).toBe("P316, Puchuri Chamorro Sara Daniela");
   });
@@ -210,7 +210,7 @@ describe("mapa del caso en la Bandeja", () => {
   it("la cifra del texto y la de la cápsula son la misma: la distancia a su manzana", () => {
     const lectura = lecturaDelCaso(caso({}), "66");
     expect([lectura.metros, lectura.tramo, lectura.manzana, lectura.texto, lectura.umpYManzana]).toEqual([8130, "lejos", "R66.1", "8.1 km", "R66.1, manzana 021"]);
-    expect(lectura.aviso).toBe("Manzana más cercana de la muestra: M68, a 20 m");
+    expect(lectura.aviso).toBe("Manzana más cercana de la muestra: la manzana M68, a 20 m");
   });
 
   it("la cifra del inspector es la de la fila de la Bandeja cuando la trae", () => {
@@ -401,5 +401,93 @@ describe("día con que abre un encuestador", () => {
     expect(diaPorDefecto([j("2026-06-24", [10]), j("2026-06-23", [400, 200]), j("2026-06-14", [500])])).toBe("2026-06-23");
     expect(diaPorDefecto([j("2026-06-24", [10]), j("2026-06-23", [20])])).toBe("2026-06-24");
     expect(diaPorDefecto([j("2026-06-14", [400]), j("2026-06-23", [500])])).toBe("2026-06-23");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Cuarta ronda de pulido (QA visual del 16/11): la manzana más cercana por su UMP, la duración en un solo formato
+// y la cápsula sobre la fuente de las vías.
+// ---------------------------------------------------------------------------
+
+import {
+  ARRIBA_DE_LA_ATRIBUCION,
+  indiceDeManzanas,
+  libreSobreLaAtribucion,
+  nombreDeManzanaDeLaMuestra,
+  textoDeDuracion,
+} from "./gpsJornadaModel";
+import { useGpsDeJornada } from "./storeGpsJornada";
+
+describe("la manzana más cercana se nombra por su UMP (N9)", () => {
+  const corte = {
+    advance: {
+      block_progress: [
+        { id_manzana: "150103011000260", ump: "68", tipo_manzana: "Titular", manzana: "0260" },
+        { id_manzana: "150103011000270", ump: "UMP 68", tipo_manzana: "Reemplazo", replacement_order: 2, manzana: "0270" },
+      ],
+    },
+    response_audit: [filaD2({ advance_block_id: "150103011000300", advance_block_ump: "70", advance_block_type: "Titular" })],
+  } as unknown as MonitoreoTerritorialDashboard;
+  const indice = indiceDeManzanas(corte);
+
+  it("titular por su UMP, reemplazo por su rótulo con su orden, y nunca el código INEI entero", () => {
+    expect(nombreDeManzanaDeLaMuestra("150103011000260", indice)).toBe("la de la UMP 68");
+    expect(nombreDeManzanaDeLaMuestra("150103011000270", indice)).toBe("R68.2");
+    // Una manzana que solo figura en las filas de formularios también entra.
+    expect(nombreDeManzanaDeLaMuestra("150103011000300", indice)).toBe("la de la UMP 70");
+    // Sin UMP conocida: su número de manzana.
+    expect(nombreDeManzanaDeLaMuestra("150103011000999", indice)).toBe("la manzana 0999");
+  });
+
+  it("el aviso del formulario usa ese nombre", () => {
+    const modelo = construirRecorrido(corteD2([
+      filaD2({ own_block_id: "M66R", own_block_distance_m: 8130, own_block_distance_source: "own_block", nearest_block_id: "150103011000260", distance_m: 202 }),
+    ]));
+    const formulario = modelo.aplicadores[0].jornadas[0].formularios[0];
+    expect(avisoDeDistancia(formulario, indice)).toBe("Manzana más cercana de la muestra: la de la UMP 68, a 202 m");
+    expect(avisoDeDistancia(formulario)).toBe("Manzana más cercana de la muestra: la manzana 0260, a 202 m");
+  });
+});
+
+describe("duración en un solo formato (D9)", () => {
+  it("el panel y las marcas del horario dicen 1 h 2 min, no 62 min", () => {
+    expect(textoDeDuracion(62 * 60)).toBe("1 h 2 min");
+    expect(textoDeDuracion(25 * 60)).toBe("25 min");
+    expect(textoDeDuracion(null)).toBe("Sin dato");
+  });
+});
+
+describe("la cápsula del punto al sur no tapa la fuente de las vías (N2)", () => {
+  it("baja hasta la franja de la fuente y no más, aunque la escala deje más espacio", () => {
+    const alto = 260;
+    const libre = libreSobreLaAtribucion(alto, alto - 52);
+    expect(libre).toBe(alto - ARRIBA_DE_LA_ATRIBUCION);
+    const sur = disposicionLejana({ ancho: 676, alto, libreAbajo: libre, anchoCapsula: 480, angulo: Math.PI / 2 });
+    const pieDeLaCapsula = sur.capsula.y + 23;
+    // "Vías: INEI 2017" se escribe centrado a 66 px del borde: su texto empieza hacia los 71 px.
+    expect(pieDeLaCapsula).toBeLessThan(alto - 71);
+    // Con la escala y el zoom más arriba que la fuente, manda la escala.
+    expect(libreSobreLaAtribucion(alto, 150)).toBe(150);
+    // El encuadre deja la manzana sobre la cápsula.
+    expect(alto - franjasDelMapaLejano(false).abajo).toBeLessThanOrEqual(sur.capsula.y - 23);
+  });
+});
+
+describe("foco inexistente en GPS de la jornada (N6)", () => {
+  it("el aviso queda hasta elegir otro encuestador o día", () => {
+    const { setAvisoDelFoco, elegirAplicador, elegirDia } = useGpsDeJornada.getState();
+    setAvisoDelFoco({ texto: "El encuestador P999 no tiene formularios en este corte", foco: "P884:2026-06-23" });
+    expect(useGpsDeJornada.getState().avisoDelFoco?.foco).toBe("P884:2026-06-23");
+    elegirDia("2026-06-24");
+    expect(useGpsDeJornada.getState().avisoDelFoco).toBeNull();
+    setAvisoDelFoco({ texto: "x", foco: "y" });
+    elegirAplicador("P316");
+    expect(useGpsDeJornada.getState().avisoDelFoco).toBeNull();
+  });
+
+  it("P999 no está en el corte: el aviso lo dice con su código", () => {
+    const aplicadores = [{ codigo: "P884", jornadas: [{ fechaIso: "2026-06-23" }] }];
+    expect(avisoDelFocoDeJornada(aplicadores, leerFocoDeJornada("P999:2026-06-23"))).toBe("El encuestador P999 no tiene formularios en este corte");
+    expect(focoDeJornada("P884", "2026-06-23")).toBe("P884:2026-06-23");
   });
 });

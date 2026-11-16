@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { casosEnBandeja } from "../navegacion/barraTerritorial";
-import { casosEnObservacion, construirBandeja, filtrarBandeja, minutosYSegundos, textoDeDistanciaDelCaso } from "./bandejaModel";
+import { casoEnFoco, casosEnObservacion, claveDeCaso, construirBandeja, filtrarBandeja, focoDeBandeja, leerFocoDeBandeja, minutosYSegundos, textoDeDistanciaDelCaso } from "./bandejaModel";
 
 const caso = (extra: Record<string, unknown>) => ({
   id: "c", type: "gps", reason: "", district: "SAN MARTIN DE PORRES", ump: "UMP 145", manzana: "0200",
@@ -36,7 +36,7 @@ describe("Control › Bandeja", () => {
     expect(modelo.casos.map((item) => [item.id, item.motivo])).toEqual([
       ["g1", "gps-lejos"], ["g2", "gps-revision"], ["s1", "sin-gps"], ["d1", "muy-corta"], ["d2", "corta"],
     ]);
-    expect(modelo.casos[0]).toMatchObject({ dia: "16/06", hora: "11:30", distrito: "San Martín de Porres", ump: "145", distancia: "640 m", distanciaM: 640, duracion: "14:55" });
+    expect(modelo.casos[0]).toMatchObject({ dia: "16/06", hora: "11:30", distrito: "San Martín de Porres", ump: "145", distancia: "640 m", distanciaM: 640, duracion: "14:55\u00a0min" });
     expect(modelo.casos[2]).toMatchObject({ distancia: "Sin GPS", distanciaM: null });
   });
 
@@ -99,11 +99,11 @@ describe("Control › Bandeja", () => {
   });
 
   it("duración en min:s", () => {
-    expect(minutosYSegundos(895)).toBe("14:55");
+    expect(minutosYSegundos(895)).toBe("14:55\u00a0min");
     expect(minutosYSegundos(null)).toBe("—");
     // Formulario abierto de un día para otro (acnur_acg, 28/10): no «2759:15».
     expect(minutosYSegundos(165555)).toBe("45:59\u00a0h");
-    expect(minutosYSegundos(3599)).toBe("59:59");
+    expect(minutosYSegundos(3599)).toBe("59:59\u00a0min");
     expect(minutosYSegundos(3600)).toBe("1:00\u00a0h");
   });
 });
@@ -189,5 +189,37 @@ describe("Control › Bandeja: anulados por alcance", () => {
       production_annulments: { ...CONSULTAS.production_annulments, summary: { annulled_responses: 9 } },
     } as unknown as MonitoreoTerritorialDashboard);
     expect(modelo.anulaciones).toMatchObject({ respuestas: 9, casosUnoAUno: 1, casosPorProduccion: 8 });
+  });
+});
+
+describe("la ficha de la Bandeja sigue al foco (N7)", () => {
+  const casos = [
+    { id: "c1", responseId: "55d44a44-aaaa", etiqueta: "55d44a44" },
+    { id: "c2", responseId: "c8aecddd-bbbb", etiqueta: "c8aecddd" },
+    { id: "u3", responseId: "", etiqueta: "UMP 12" },
+  ];
+
+  it("lee el motivo, el caso o los dos; un foco de otra vista no nombra caso", () => {
+    expect(leerFocoDeBandeja("gps-lejos")).toEqual({ motivo: "gps-lejos", caso: null });
+    expect(leerFocoDeBandeja("55d44a44")).toEqual({ motivo: null, caso: "55d44a44" });
+    expect(leerFocoDeBandeja("gps-lejos:55d44a44")).toEqual({ motivo: "gps-lejos", caso: "55d44a44" });
+    expect(leerFocoDeBandeja(null)).toEqual({ motivo: null, caso: null });
+    expect(casoEnFoco(casos, leerFocoDeBandeja("P316:2026-06-23").caso)).toBeNull();
+  });
+
+  it("abre el caso que nombra el foco y cambia con él", () => {
+    expect(casoEnFoco(casos, "55d44a44")?.id).toBe("c1");
+    expect(casoEnFoco(casos, "c8aecddd")?.id).toBe("c2");
+    expect(casoEnFoco(casos, "c8aecddd-bbbb")?.id).toBe("c2");
+    expect(casoEnFoco(casos, "deadbeef")).toBeNull();
+  });
+
+  it("escribe la clave del caso, con el motivo si hay filtro", () => {
+    expect(focoDeBandeja("gps-lejos", claveDeCaso(casos[0]))).toBe("gps-lejos:55d44a44");
+    expect(focoDeBandeja(null, claveDeCaso(casos[2]))).toBe("u3");
+    expect(focoDeBandeja("sin-gps", null)).toBe("sin-gps");
+    expect(focoDeBandeja(null, null)).toBeNull();
+    // Ida y vuelta.
+    expect(casoEnFoco(casos, leerFocoDeBandeja(focoDeBandeja("gps-lejos", "55d44a44")).caso)?.id).toBe("c1");
   });
 });

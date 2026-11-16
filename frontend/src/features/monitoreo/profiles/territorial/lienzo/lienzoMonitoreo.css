@@ -34,3 +34,18 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* La leyenda no toca la escala ni el zoom: `--mon-lienzo-pie` es el ancho del pie con la escala del cuadro (de 70 a
+ * 175 px según el zoom) y lo pone `pieDelLienzo.ts`. Si a la leyenda no le queda un ancho legible, el pie sube sobre
+ * ella (`data-pie="encima"`) y la leyenda toma el ancho entero. */
+.mon-lienzo[data-pie] .hr-lienzo-leyenda {
+  max-width: calc(100% - var(--mon-lienzo-pie, 280px) - 36px);
+}
+
+.mon-lienzo[data-pie="encima"] .hr-lienzo-leyenda {
+  max-width: calc(100% - 24px);
+}
+
+.mon-lienzo[data-pie="encima"] .hr-lienzo-pie {
+  bottom: calc(12px + var(--mon-lienzo-leyenda-alto, 40px) + 8px);
+}

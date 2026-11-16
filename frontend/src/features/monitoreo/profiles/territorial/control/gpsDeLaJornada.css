@@ -127,10 +127,23 @@
   text-decoration: underline;
 }
 
+/* La hora mide lo que mide ("10:14") y el resultado toma el resto: con la proporción de Recorrido por GPS
+ * (1.2fr para la hora) el resultado quedaba en 73 px a 1024 y "En observación" se partía dentro de la palabra. */
+.mon-rgps-casos.mon-gpsj-casos button {
+  grid-template-columns: 24px max-content minmax(0, 1fr) max-content;
+}
+
 .mon-gpsj-resultado {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* El resultado salta de línea solo entre palabras. */
+.mon-gpsj-resultado > span {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .mon-gpsj-resultado small {
@@ -144,6 +157,22 @@
 
 .mon-gpsj-horario .mon-pista {
   width: 100%;
+}
+
+/* Ventanas altas (desde 1101 × 861): la columna del mapa no desplaza. El mapa toma el alto que deja el horario, en
+ * vez del alto fijo de Recorrido por GPS (hasta 640 px), con el que a 1710 × 1107 la columna sumaba 7 px de más y
+ * desplazaba sin nada que mostrar. Por debajo rige el régimen de `recorrido.css`: desplaza el área de la pestaña. */
+@media (min-width: 1101px) and (min-height: 861px) {
+  .mon-gpsj .mon-rgps-principal > .mon-rgps-mapa-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .mon-gpsj .mon-rgps-principal .mon-rgps-marco {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 420px;
+  }
 }
 
 /* ---------- Bandeja: mapa del caso ---------- */
