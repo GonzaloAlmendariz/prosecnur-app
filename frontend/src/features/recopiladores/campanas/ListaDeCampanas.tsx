@@ -30,7 +30,8 @@ import "./campanas.css";
 import "../correos/correosIconos.css";
 import { LoadingBlock } from "../../../components/States";
 
-export type AvisoDeLaLista = { tono: "ok" | "error"; texto: string; enlace?: { href: string; texto: string } };
+/** `alAbrir` deja lista la vista de destino antes de navegar (p. ej. el tipo preelegido del diálogo de nueva campaña). */
+export type AvisoDeLaLista = { tono: "ok" | "error"; texto: string; enlace?: { href: string; texto: string; alAbrir?: () => void } };
 
 type Props = {
   registro: RegistroDeCampanas | null;
@@ -140,7 +141,7 @@ export function ListaDeCampanas({
         {aviso ? (
           <p className={`rec-campanas-aviso${aviso.tono === "error" ? " is-error" : ""}`} role={aviso.tono === "error" ? "alert" : "status"}>
             <span>{aviso.texto}</span>
-            {aviso.enlace ? <Link to={aviso.enlace.href}>{aviso.enlace.texto}</Link> : null}
+            {aviso.enlace ? <Link to={aviso.enlace.href} onClick={aviso.enlace.alAbrir}>{aviso.enlace.texto}</Link> : null}
             <PulsoButton variant="ghost" size="sm" onClick={onCerrarAviso}>Entendido</PulsoButton>
           </p>
         ) : null}

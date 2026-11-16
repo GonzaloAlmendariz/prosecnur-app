@@ -129,7 +129,7 @@ export function MaterialCampoShell() {
       // M1: con la muestra ya enviada (el tipo territorial está disponible) falta crear la campaña, no volver a enviar.
       const enviada = (registro?.tipos ?? []).some((t) => t.tipo === "territorial" && t.disponible);
       setAviso(enviada
-        ? { tono: "ok", texto: "La muestra ya se envió desde Hojas de ruta: falta crear su campaña territorial.", enlace: { href: "/material-campo?panel=nueva-campana", texto: "Crear la campaña" } }
+        ? { tono: "ok", texto: "La muestra ya se envió desde Hojas de ruta: falta crear su campaña territorial.", enlace: { href: "/material-campo?panel=nueva-campana", texto: "Crear la campaña", alAbrir: () => setTipoInicial("territorial") } }
         : { tono: "ok", texto: "La campaña territorial nace al enviar la muestra desde Hojas de ruta.", enlace: { href: "/hojas-ruta?seccion=seleccion&panel=salidas", texto: "Ir a Entrega" } });
     }
     const search = searchDeCampanas(location.search, resolucion.reescribir);
