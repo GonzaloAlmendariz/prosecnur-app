@@ -1,0 +1,324 @@
+/* Avance › Resumen › Ritmo diario. Arriba el gráfico (toma el alto sobrante) y
+ * sus cifras en una columna de 260 a 320 px; abajo la matriz por día a todo el
+ * ancho. La paleta es la de "Ritmo del campo" (resumen.css): barras del día en
+ * azul claro, acumulado en azul, meta punteada en el tono del módulo. */
+
+.mon-rd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  /* La fila del gráfico toma el alto sobrante, pero nunca menos que su contenido: en una ventana de
+   * 768 px las cifras no se montan sobre la matriz; la pestaña desplaza entera. */
+  grid-template-rows: minmax(auto, 1fr) auto;
+  grid-template-areas:
+    "grafico cifras"
+    "matriz matriz";
+  gap: var(--pulso-space-3);
+  min-height: 100%;
+}
+
+.mon-rd.mon-rd--vacio {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-template-areas: none;
+}
+
+.mon-rd-grafico-panel {
+  grid-area: grafico;
+  min-height: 0;
+}
+
+.mon-rd-cifras {
+  grid-area: cifras;
+}
+
+.mon-rd-matriz-panel {
+  grid-area: matriz;
+}
+
+/* El lienzo toma el alto del panel; el SVG se dibuja en px reales encima, así
+ * que su tamaño no empuja al lienzo (sin bucle de medida). */
+.mon-rd-lienzo {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 200px;
+  overflow: hidden;
+}
+
+.mon-rd-grafico {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+
+.mon-rd-eje-titulo {
+  fill: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-rd-eje {
+  fill: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-rd-eje-titulo.is-acumulado,
+.mon-rd-eje.is-acumulado {
+  fill: var(--pulso-brand-navy);
+}
+
+.mon-rd-guia {
+  stroke: var(--pulso-surface-3);
+  stroke-width: 1;
+}
+
+.mon-rd-guia.is-base {
+  stroke: var(--pulso-border);
+}
+
+.mon-rd-barra {
+  fill: color-mix(in srgb, var(--pulso-brand-navy) 30%, var(--pulso-surface));
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: fill var(--motion-dur-fast) var(--motion-ease-out);
+  /* Crecen desde la base en un barrido de izquierda a derecha (`--d`, 0 a 240 ms). */
+  animation: mon-rd-crece var(--motion-dur-slow) var(--motion-ease-out) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes mon-rd-crece {
+  from { transform: scaleY(0); }
+}
+
+.mon-rd-zona {
+  fill: transparent;
+  transition: fill var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) {
+  .mon-rd-dia:hover .mon-rd-barra {
+    fill: color-mix(in srgb, var(--pulso-brand-navy) 58%, var(--pulso-surface));
+  }
+
+  .mon-rd-dia:hover .mon-rd-zona {
+    fill: color-mix(in srgb, var(--pulso-brand-navy) 5%, transparent);
+  }
+}
+
+.mon-rd-meta {
+  stroke: var(--pulso-module-monitoring);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+/* La línea se traza al montar: `pathLength=1` hace que un guion y un hueco de
+ * largo 1 cubran el trazo entero, y el desplazamiento lo recorre de 1 a 0. */
+.mon-rd-linea {
+  fill: none;
+  stroke: var(--pulso-brand-navy);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  pointer-events: none;
+  animation: mon-rd-traza calc(var(--motion-dur-slow) * 2) var(--motion-ease-out) 80ms backwards;
+}
+
+@keyframes mon-rd-traza {
+  from { stroke-dashoffset: 1; }
+}
+
+.mon-rd-punto {
+  fill: var(--pulso-surface);
+  stroke: var(--pulso-brand-navy);
+  stroke-width: 1.5;
+  pointer-events: none;
+  animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--motion-dur-slow) + 80ms);
+}
+
+.mon-rd-punto.is-ultimo {
+  fill: var(--pulso-brand-navy);
+  stroke: var(--pulso-surface);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-rd-barra,
+  .mon-rd-linea,
+  .mon-rd-punto {
+    animation: none;
+  }
+}
+
+.mon-rd-leyenda {
+  margin-left: 0;
+}
+
+/* Cifras de la serie. */
+.mon-rd-progreso {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--pulso-surface-3);
+}
+
+.mon-rd-progreso > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--pulso-brand-navy);
+}
+
+.mon-rd-datos {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-rd-datos > div {
+  display: grid;
+  gap: 2px;
+  padding: var(--pulso-space-3) 0;
+  border-bottom: 1px solid var(--pulso-surface-3);
+}
+
+.mon-rd-datos > div:last-child {
+  border-bottom: 0;
+}
+
+.mon-rd-datos dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-rd-datos dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--pulso-space-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-rd-datos dd > b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-rd-datos dd > b.is-suave {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-rd-datos dd > small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Matriz por día: rótulo y "Al corte" quedan fijos al desplazar los días. */
+.mon-rd-matriz-marco {
+  margin: 0 calc(-1 * var(--pulso-space-4)) calc(-1 * var(--pulso-space-4));
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pulso-border-strong) transparent;
+}
+
+.mon-rd-matriz-marco:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}
+
+.mon-rd-matriz {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-rd-matriz th,
+.mon-rd-matriz td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--pulso-surface-3);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-regular);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mon-rd-matriz thead th {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  border-bottom-color: var(--pulso-border);
+}
+
+.mon-rd-matriz .is-rotulo,
+.mon-rd-matriz .is-corte {
+  position: sticky;
+  z-index: 1;
+  background: var(--pulso-surface);
+}
+
+.mon-rd-matriz .is-rotulo {
+  left: 0;
+  min-width: 168px;
+  padding-left: var(--pulso-space-4);
+  text-align: left;
+}
+
+.mon-rd-matriz .is-corte {
+  left: 168px;
+  min-width: 64px;
+  border-right: 1px solid var(--pulso-border);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-rd-matriz tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.mon-rd-matriz td.is-cero {
+  color: var(--pulso-text-faint);
+}
+
+.mon-rd-matriz tr.is-acumulado > * {
+  color: var(--pulso-brand-navy);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-rd-matriz tr.is-falta td:not(.is-cero) {
+  color: var(--pulso-module-monitoring);
+}
+
+/* 1024 y ventanas bajas: el gráfico toma un alto fijo y la pestaña desplaza
+ * entera con el dueño del área de trabajo, como Resumen. */
+@media (max-width: 1180px), (max-height: 700px) {
+  .mon-rd {
+    flex: none;
+    grid-template-rows: auto auto;
+    min-height: 0;
+  }
+
+  .mon-rd-lienzo {
+    flex: none;
+    height: 240px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .mon-rd {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "grafico"
+      "cifras"
+      "matriz";
+  }
+}

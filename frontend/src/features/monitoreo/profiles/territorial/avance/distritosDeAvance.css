@@ -1,0 +1,228 @@
+/* Avance › Resumen › Distritos. La geometría de Resumen al revés: la tabla de
+ * distritos ocupa el ancho y el alto sobrante (desplaza dentro de su marco) y
+ * las cuotas de sexo y edad van en una columna de 320 a 400 px. Las piezas de
+ * la tabla son las de resumen.css (`mon-res-tabla`, `mon-res-avance`). */
+
+.mon-dis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  height: 100%;
+  min-height: 0;
+}
+
+.mon-dis-tabla-panel {
+  min-height: 0;
+}
+
+.mon-dis-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pulso-border-strong) transparent;
+}
+
+/* El alto de la columna es del bloque, no un hueco bajo él (C3). */
+.mon-dis-lateral > .mon-res-panel {
+  flex: 1 0 auto;
+}
+
+/* El distrito abre Recorrido por GPS: el nombre es el botón, sin piel de botón. */
+.mon-dis-distrito {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-dis-distrito:hover {
+  color: var(--pulso-brand-navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mon-dis-distrito:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}
+
+.mon-dis-tabla tbody tr {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-dis-tabla tbody tr:hover {
+  background: var(--pulso-surface-2);
+}
+
+.mon-dis-tabla tbody tr.is-completo td.is-num:nth-child(3) {
+  color: var(--pulso-success-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-dis-tabla tbody tr.is-sin-meta td {
+  color: var(--pulso-text-soft);
+}
+
+/* Cuotas de sexo y edad. */
+.mon-dis-cuotas-cifra {
+  display: grid;
+  gap: var(--pulso-space-1);
+  justify-items: start;
+}
+
+.mon-dis-seccion {
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-dis-subtitulo {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-dis-grupos {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-dis-grupos li {
+  display: grid;
+  grid-template-columns: 76px minmax(40px, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 24px;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-dis-grupos.is-reparto li {
+  grid-template-columns: 76px minmax(48px, 1fr) auto;
+}
+
+.mon-dis-grupo-rotulo {
+  overflow: hidden;
+  color: var(--pulso-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-dis-grupo-barra {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--pulso-surface-3);
+}
+
+.mon-dis-grupo-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--pulso-brand-navy);
+}
+
+.mon-dis-grupos li.is-falta .mon-dis-grupo-barra i {
+  background: var(--pulso-warn-accent);
+}
+
+.mon-dis-grupo-cifra {
+  color: var(--pulso-text);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mon-dis-grupo-estado {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mon-dis-grupos li.is-falta .mon-dis-grupo-estado {
+  color: var(--pulso-module-monitoring);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-dis-faltante {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-dis-faltante th,
+.mon-dis-faltante td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--pulso-surface-3);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-regular);
+  text-align: left;
+}
+
+.mon-dis-faltante thead th {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-dis-faltante .is-num {
+  text-align: right;
+}
+
+/* 1024 y ventanas bajas: se apila y la pestaña desplaza entera con el dueño
+ * del área de trabajo, como Resumen (un solo dueño de desplazamiento). */
+@media (max-width: 1180px), (max-height: 700px) {
+  .mon-dis {
+    flex: none;
+    grid-template-rows: none;
+    height: auto;
+  }
+
+  .mon-dis-lateral {
+    overflow: visible;
+  }
+
+  .mon-dis .mon-res-tabla-marco {
+    flex: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+
+@media (max-width: 1180px) {
+  .mon-dis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mon-dis-lateral > .mon-res-panel {
+    flex: none;
+  }
+}
+
+.mon-dis-tabla tfoot small {
+  margin-left: 4px;
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* La nota de lo que no cae en ningún distrito va bajo la tabla: el marco deja de sangrar hasta el borde. */
+.mon-dis-tabla-panel .mon-res-tabla-marco:has(+ .mon-dis-sin-distrito) {
+  margin-bottom: 0;
+}

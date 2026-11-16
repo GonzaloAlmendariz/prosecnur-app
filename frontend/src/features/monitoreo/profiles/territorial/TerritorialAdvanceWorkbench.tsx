@@ -3,11 +3,9 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import {
   AlertTriangle,
-  CalendarRange,
   CheckCircle2,
   ContactRound,
   FileCheck2,
-  Layers3,
   ListChecks,
   Loader2,
   MapPin,
@@ -17,11 +15,11 @@ import {
   Route,
   Search,
   Inbox,
-  PieChart,
   SearchX,
-  Target,
 } from "lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { DistritosDeAvance } from "./avance/DistritosDeAvance";
+import { RitmoDiario } from "./avance/RitmoDiario";
 import { apiMonitoreoTerritorialMap } from "../../../../api/client";
 import type {
   HojasRutaContextMapFeature,
@@ -32,14 +30,7 @@ import type {
   MonitoreoTerritorialMapPhaseCacheMeta,
   TerritorialBlockProgress,
   TerritorialDistrictProgress,
-  TerritorialQuotaProgressBlock,
-  TerritorialQuotaProgressDistrict,
-  TerritorialQuotaProgressItem,
-  TerritorialResponseAuditRow,
 } from "../../../../api/client";
-import { EmptyState } from "../../../../components/States";
-import { PlotlyChart } from "../../../../lib/PlotlyChart";
-import { ticksDeFechas } from "../../core/ejeDeFechas";
 import { textoAvance, textoSobrecumplimiento } from "../../corte/corteContract";
 import {
   buildTerritorialRouteCoverageModel,
@@ -50,7 +41,6 @@ import {
   LIMA_MAP_WIDTH,
   TerritorialRouteCoverageMap,
   buildTerritorialMapProjection,
-  buildDistrictShapePath,
   loadTerritorialRouteCartography,
   sampleTerritorialContextFeatures,
   sampleTerritorialStreetFeatures,
@@ -80,65 +70,6 @@ type AdvanceSummary = {
   meta: number | null;
   brecha: number;
   avancePct: number | null;
-};
-
-type DistributionItem = {
-  key: string;
-  label: string;
-  value: number;
-  pct: number;
-  tone: "ready" | "warning" | "muted";
-};
-
-type DemographicQuotaBucket = {
-  key: string;
-  label: string;
-  target: number;
-  achieved: number;
-  missing: number;
-  pct: number | null;
-  tone: "ready" | "warning" | "muted";
-};
-
-type DemographicQuotaDistrict = {
-  key: string;
-  label: string;
-  target: number;
-  achieved: number;
-  missing: number;
-  pct: number | null;
-  sexMissing: number;
-  ageMissing: number;
-  demographicMissing: number;
-  sex: DemographicQuotaBucket[];
-  age: DemographicQuotaBucket[];
-};
-
-type DemographicQuotaProgress = {
-  configured: boolean;
-  summary: {
-    target: number;
-    achieved: number;
-    missing: number;
-    pct: number | null;
-    completeBuckets: number;
-    totalBuckets: number;
-    districtsWithGap: number;
-    districtCount: number;
-  };
-  sex: DemographicQuotaBucket[];
-  age: DemographicQuotaBucket[];
-  districts: DemographicQuotaDistrict[];
-};
-
-type TerritorialDailyDashboardRow = MonitoreoTerritorialDashboard["daily"][number] & {
-  no_validas: number;
-  cumulative_valid: number;
-  cumulative_progress_pct: number | null;
-  cumulative_gap: number;
-  new_complete_ump: number;
-  cumulative_complete_ump: number;
-  cumulative_complete_ump_pct: number | null;
 };
 
 type TerritorialAdvanceGeoDisposition = "en_zona" | "en_distrito" | "fuera_distrito" | "sin_cruce" | "sin_gps";
@@ -209,14 +140,10 @@ function TerritorialAdvanceWorkbenchImpl({
   const [focusedUmp, setFocusedUmp] = useState("");
   const tab = isAdvanceTab(pestanaActiva) ? pestanaActiva : ADVANCE_TAB_FALLBACK;
   const blocks = useMemo(() => blockRows(reports), [reports]);
-  const dailyTargetTotal = useMemo(() => advanceObjectiveTotal(reports), [reports]);
-  const dailyRows = useMemo(() => buildTerritorialDailyRows(reports, dailyTargetTotal, blocks), [blocks, dailyTargetTotal, reports]);
   const advance = useMemo(() => buildAdvanceSummary(reports), [reports]);
   const districts = useMemo(() => districtRows(reports), [reports]);
   const umpStack = useMemo(() => summarizeOperationalUmp(reports, blocks), [blocks, reports]);
   const mapLayers = useTerritorialAdvanceMapLayers(reports, blocks);
-  const distributions = useMemo(() => buildAdvanceDistributions(reports), [reports]);
-  const demographicQuota = useMemo(() => buildDemographicQuotaProgress(reports), [reports]);
   const criterionLabel = etiquetaCriterio(reports?.source_validity?.field_label, reports?.source_validity?.field);
   const criterionTitle = reports?.source_validity?.field_label || reports?.source_validity?.field || "";
   const phaseLabel = reports?.active_route_phase === "pilot" ? "Piloto operativo" : "Campo real";
@@ -231,14 +158,16 @@ function TerritorialAdvanceWorkbenchImpl({
       </div>
     );
   }
+  // Las subvistas Distritos y Ritmo diario de Avance › Resumen viven en avance/, con el kit de Resumen.
+  if (tab === "distritos") return <DistritosDeAvance reports={reports} />;
+  if (tab === "ritmo") return <RitmoDiario reports={reports} umpTotal={blocks.length} umpCompletasDelCorte={umpStack.complete} />;
 
   return (
     <div className="mon-stage mon-stage--avance">
       <div className="mon-stage-stack mon-stage-stack--dashboard">
         <section className="mon-advance-panel mon-territorial-panel" aria-label="Tablero de campo territorial">
-          {tab === "resumen" || tab === "distritos" ? (
+          {tab === "resumen" ? (
             <TerritorialAdvanceSummary
-              vista={tab === "distritos" ? "distritos" : "resumen"}
               advance={advance}
               blocks={blocks}
               criterionLabel={criterionLabel}
@@ -246,8 +175,6 @@ function TerritorialAdvanceWorkbenchImpl({
               cutLabel={cutLabel}
               districts={districts}
               umpStack={umpStack}
-              distributions={distributions}
-              demographicQuota={demographicQuota}
               phaseLabel={phaseLabel}
               selectedDistrict={districtFilter}
               onOpenDistrict={(key) => {
@@ -275,16 +202,6 @@ function TerritorialAdvanceWorkbenchImpl({
               onDistrictFilterChange={setDistrictFilter}
             />
           ) : null}
-
-          {tab === "ritmo" ? (
-            <TerritorialAdvanceRhythmSection
-              rows={dailyRows}
-              targetTotal={dailyTargetTotal || advance.meta || advance.validas + advance.brecha}
-              umpTotal={blocks.length}
-              validasDelCorte={advance.validas}
-              umpCompletasDelCorte={umpStack.complete}
-            />
-          ) : null}
         </section>
       </div>
     </div>
@@ -292,7 +209,6 @@ function TerritorialAdvanceWorkbenchImpl({
 }
 
 function TerritorialAdvanceSummary({
-  vista,
   advance,
   blocks,
   criterionLabel,
@@ -300,15 +216,11 @@ function TerritorialAdvanceSummary({
   cutLabel,
   districts,
   umpStack,
-  demographicQuota,
-  distributions,
   phaseLabel,
   selectedDistrict,
   onOpenDistrict,
   onOpenUmp,
 }: {
-  /** «resumen» = cómo vamos; «distritos» = dónde estamos. */
-  vista: "resumen" | "distritos";
   advance: AdvanceSummary;
   blocks: TerritorialBlockProgress[];
   criterionLabel: string;
@@ -316,8 +228,6 @@ function TerritorialAdvanceSummary({
   cutLabel: string;
   districts: TerritorialDistrictProgress[];
   umpStack: TerritorialExecutiveUmpStack;
-  demographicQuota: DemographicQuotaProgress;
-  distributions: { sex: DistributionItem[]; age: DistributionItem[] };
   phaseLabel: string;
   selectedDistrict: string;
   onOpenDistrict: (districtKey: string) => void;
@@ -326,14 +236,12 @@ function TerritorialAdvanceSummary({
   const priorities = buildAdvancePriorities(districts, blocks);
   const activeDistricts = districts.filter((row) => numberOrZero(row.validas) > 0).length;
   return (
-    <section className="mon-territorial-tab-panel mon-territorial-exec mon-territorial-tab-panel--summary" aria-label={vista === "resumen" ? "Resumen ejecutivo de avance territorial" : "Cobertura y cuotas por distrito"}>
+    <section className="mon-territorial-tab-panel mon-territorial-exec mon-territorial-tab-panel--summary" aria-label="Resumen ejecutivo de avance territorial">
       <header className="mon-territorial-exec-commandbar">
         <div>
           <span><MapPin size={14} /> Corte territorial</span>
           <strong>{phaseLabel}, {cutLabel}</strong>
         </div>
-        {/* La banda de corte es común a las dos vistas: sin ella, «Distritos»
-            perdería de qué corte está hablando. */}
         {/* Válidas y avance ya viven en la banda del módulo (arriba) y en el KPI
             (abajo): repetirlos acá hacía que 107% apareciera cinco veces y
             1.283 cuatro en la misma pantalla. Esta banda se queda solo con lo
@@ -343,26 +251,13 @@ function TerritorialAdvanceSummary({
           {selectedDistrict !== "todos" ? <span>Distrito filtrado</span> : null}
         </div>
       </header>
-      <div className={`mon-territorial-exec-canvas is-${vista}`}>
-        {vista === "resumen" ? (
-          <>
-            <div className="mon-territorial-exec-side">
-              <TerritorialExecutiveProgressPanel advance={advance} criterionLabel={criterionLabel} criterionTitle={criterionTitle} cutLabel={cutLabel} districtCount={districts.length} />
-              <TerritorialExecutiveUmpPanel stack={umpStack} />
-            </div>
-            <TerritorialExecutivePriorities groups={priorities} onOpenDistrict={onOpenDistrict} onOpenUmp={onOpenUmp} />
-            <TerritorialExecutiveOperationalCut advance={advance} criterionLabel={criterionLabel} />
-          </>
-        ) : (
-          <>
-            <TerritorialExecutiveDistrictBoard
-              rows={districts}
-              selectedDistrict={selectedDistrict}
-              onOpenDistrict={onOpenDistrict}
-            />
-            <TerritorialExecutiveDemographics sex={distributions.sex} age={distributions.age} quotaProgress={demographicQuota} />
-          </>
-        )}
+      <div className="mon-territorial-exec-canvas is-resumen">
+        <div className="mon-territorial-exec-side">
+          <TerritorialExecutiveProgressPanel advance={advance} criterionLabel={criterionLabel} criterionTitle={criterionTitle} cutLabel={cutLabel} districtCount={districts.length} />
+          <TerritorialExecutiveUmpPanel stack={umpStack} />
+        </div>
+        <TerritorialExecutivePriorities groups={priorities} onOpenDistrict={onOpenDistrict} onOpenUmp={onOpenUmp} />
+        <TerritorialExecutiveOperationalCut advance={advance} criterionLabel={criterionLabel} />
       </div>
     </section>
   );
@@ -495,260 +390,6 @@ function TerritorialExecutiveUmpPanel({ stack }: { stack: TerritorialExecutiveUm
         })}
       </div>
     </section>
-  );
-}
-
-function TerritorialExecutiveDistrictBoard({
-  rows,
-  selectedDistrict,
-  onOpenDistrict,
-}: {
-  rows: TerritorialDistrictProgress[];
-  selectedDistrict: string;
-  onOpenDistrict: (districtKey: string) => void;
-}) {
-  const ordered = [...rows].sort((a, b) => (
-    numberOrZero(a.avance_pct) - numberOrZero(b.avance_pct)
-    || numberOrZero(b.brecha) - numberOrZero(a.brecha)
-    || stringOrEmpty(a.distrito).localeCompare(stringOrEmpty(b.distrito), "es-PE")
-  ));
-  return (
-    <section className="mon-territorial-exec-districts" aria-label="Avance por distrito">
-      <div className="mon-territorial-exec-district-grid">
-        {ordered.map((row) => {
-          const key = districtKey(row);
-          const selected = selectedDistrict !== "todos" && key === selectedDistrict;
-          return (
-            <button data-estilo-propio
-              key={key || row.distrito}
-              type="button"
-              className={`mon-territorial-exec-district-card is-${districtTone(row)}${selected ? " is-selected" : ""}`}
-              aria-pressed={selected}
-              onClick={() => key && onOpenDistrict(key)}
-            >
-              <DistrictShapeIcon
-                ubigeo={row.ubigeo}
-                label={row.distrito}
-                active={selected || districtTone(row) === "ready"}
-                warning={districtTone(row) === "open"}
-              />
-              <div className="mon-territorial-exec-district-body">
-                <header>
-                  <span>{row.ubigeo || "S/U"}</span>
-                  <strong>{row.distrito || "Sin distrito"}</strong>
-                </header>
-                <div className="mon-territorial-exec-district-metrics">
-                  <dl>
-                    <div><dt>Válidas</dt><dd>{formatMetric(row.validas)} / {formatMetric(row.meta)}</dd></div>
-                    <div><dt>Brecha</dt><dd>{formatMetric(row.brecha)}</dd></div>
-                    <div><dt>Revisión</dt><dd>{formatMetric(row.revision)}</dd></div>
-                  </dl>
-                  <i aria-hidden="true"><em style={{ width: `${clamp(row.avance_pct ?? 0, 0, 100)}%` }} /></i>
-                </div>
-                <b className="mon-territorial-exec-district-pct">{formatPercentLabel(row.avance_pct)}</b>
-                <footer>
-                  <span className="is-ready">{formatMetric(row.validas)} válidas</span>
-                  <span className="is-warning">{formatMetric(row.brecha)} brecha</span>
-                  <span>{formatMetric(row.total)} total</span>
-                </footer>
-              </div>
-            </button>
-          );
-        })}
-        {!ordered.length ? <EstadoVacio icono={<MapPin size={15} />} titulo="Sin distritos en el corte de avance." /> : null}
-      </div>
-    </section>
-  );
-}
-
-function TerritorialExecutiveDemographics({
-  sex,
-  age,
-  quotaProgress,
-}: {
-  sex: DistributionItem[];
-  age: DistributionItem[];
-  quotaProgress: DemographicQuotaProgress;
-}) {
-  if (quotaProgress.configured) {
-    const summary = quotaProgress.summary;
-    // Con las cuotas cerradas, este bloque ocupaba 538px para repetir "0 brecha"
-    // en cuatro sub-bloques, y empujaba Prioridades y Corte operativo fuera del
-    // pliegue —justo lo que sí requiere decisión—. El espacio debe ser
-    // proporcional a la información: sin brecha, una franja; con brecha, el
-    // detalle completo de dónde está.
-    const sinBrecha = (summary.missing ?? 0) === 0
-      && summary.completeBuckets === summary.totalBuckets;
-
-    if (sinBrecha) {
-      return (
-        <section
-          className="mon-territorial-exec-demographics is-cerrada"
-          aria-label="Cuotas de sexo y edad cerradas"
-        >
-          <span><Layers3 size={14} /> Cuotas sexo/edad</span>
-          <strong>Cerradas</strong>
-          <em>
-            {formatMetric(summary.completeBuckets)}/{formatMetric(summary.totalBuckets)} segmentos,
-            {" "}{formatMetric(summary.achieved)} de {formatMetric(summary.target)} casos y
-            {" "}sin brecha en {formatMetric(summary.districtCount)} distritos
-          </em>
-        </section>
-      );
-    }
-
-    return (
-      <section className="mon-territorial-exec-demographics" aria-label="Avance agregado por cuotas de sexo y edad">
-        <header>
-          <span><Layers3 size={14} /> Cuotas agregadas sexo/edad</span>
-          <strong>{formatMetric(summary.achieved)} / {formatMetric(summary.target)} meta sexo/edad, {formatMetric(summary.missing)} brecha</strong>
-        </header>
-        <div className="mon-territorial-exec-demographics-grid">
-          <article className="mon-territorial-demographic-summary" aria-label="Meta demográfica agregada">
-            <header>
-              <span>Meta sexo/edad</span>
-              <em>{formatMetric(summary.districtCount)} distritos</em>
-            </header>
-            <div className="mon-territorial-demographic-summary-main">
-              <strong>{formatPercentLabel(summary.pct)}</strong>
-              <span>{formatMetric(summary.achieved)} de {formatMetric(summary.target)} casos</span>
-              <i aria-hidden="true"><em style={{ width: `${clamp(summary.pct ?? 0, 0, 100)}%` }} /></i>
-            </div>
-            <dl>
-              <div><dt>Brecha total</dt><dd>{formatMetric(summary.missing)}</dd></div>
-              <div><dt>Segmentos cerrados</dt><dd>{formatMetric(summary.completeBuckets)} / {formatMetric(summary.totalBuckets)}</dd></div>
-              <div><dt>Distritos con brecha</dt><dd>{formatMetric(summary.districtsWithGap)}</dd></div>
-            </dl>
-          </article>
-          <div className="mon-territorial-demographic-panels">
-            <DemographicQuotaPanel title="Hombres y mujeres" items={quotaProgress.sex} />
-            <DemographicQuotaPanel title="Rangos de edad" items={quotaProgress.age} />
-          </div>
-          <DemographicDistrictPanel rows={quotaProgress.districts} />
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="mon-territorial-exec-demographics" aria-label="Distribución del campo válido por sexo y edad">
-      <header>
-        <span><Layers3 size={14} /> Distribución del campo válido</span>
-        <strong>Solo respuestas que cuentan en avance</strong>
-      </header>
-      <div className="mon-territorial-exec-demographics-grid is-distribution">
-        <DistributionPanel title="Distribución por sexo" items={sex} mode="donut" />
-        <DistributionPanel title="Distribución por edad" items={age} mode="bars" />
-      </div>
-    </section>
-  );
-}
-
-function DemographicQuotaPanel({ title, items }: { title: string; items: DemographicQuotaBucket[] }) {
-  const missing = items.reduce((sum, item) => sum + item.missing, 0);
-  return (
-    <article className="mon-territorial-demographic-quota">
-      <header>
-        <span>{title}</span>
-        <em>{formatMetric(missing)} faltan</em>
-      </header>
-      <div className="mon-territorial-demographic-quota-list">
-        {items.length ? items.map((item) => (
-          <span key={item.key} className={`is-${item.tone}`}>
-            <i aria-hidden="true"><em style={{ width: `${clamp(item.pct ?? 0, 0, 100)}%` }} /></i>
-            <strong>{item.label}</strong>
-            <em>{formatMetric(item.achieved)} / {formatMetric(item.target)}, faltan {formatMetric(item.missing)}</em>
-          </span>
-        )) : (
-          <span className="is-muted">
-            <strong>Sin metas</strong>
-            <em>No hay cuotas para esta dimensión</em>
-          </span>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function DemographicDistrictPanel({ rows }: { rows: DemographicQuotaDistrict[] }) {
-  const ordered = [...rows].sort((a, b) => (
-    b.demographicMissing - a.demographicMissing
-    || b.missing - a.missing
-    || a.label.localeCompare(b.label, "es-PE")
-  ));
-  return (
-    <article className="mon-territorial-demographic-districts" aria-label="Cuotas agregadas por distrito">
-      <header>
-        <span>Distritos</span>
-        <em>{formatMetric(ordered.length)} con cuota</em>
-      </header>
-      <div>
-        {ordered.length ? ordered.map((row) => (
-          <article key={row.key} className={row.demographicMissing > 0 ? "is-warning" : "is-ready"}>
-            <header>
-              <strong>{row.label}</strong>
-              <em>{formatPercentLabel(row.pct)}</em>
-            </header>
-            <i aria-hidden="true"><em style={{ width: `${clamp(row.pct ?? 0, 0, 100)}%` }} /></i>
-            <footer>
-              <span>{formatMetric(row.achieved)} / {formatMetric(row.target)}</span>
-              <span>Sexo {formatMetric(row.sexMissing)}</span>
-              <span>Edad {formatMetric(row.ageMissing)}</span>
-            </footer>
-          </article>
-        )) : (
-          <EstadoVacio icono={<Target size={15} />} titulo="Sin cuotas distritales disponibles." />
-        )}
-      </div>
-    </article>
-  );
-}
-
-function DistributionPanel({ title, items, mode }: { title: string; items: DistributionItem[]; mode: "donut" | "bars" }) {
-  const total = items.reduce((sum, item) => sum + item.value, 0);
-  const first = items[0];
-  return (
-    <article className={`mon-territorial-exec-distribution is-${items.length ? "ready" : "empty"}`}>
-      <header>
-        <span>{title}</span>
-        <em>{items.length ? "Kobo válido" : "Sin variable"}</em>
-      </header>
-      {items.length && mode === "donut" ? (
-        <div className="mon-territorial-exec-sex-chart">
-          <figure
-            className="mon-territorial-exec-sex-ring"
-            style={{ "--exec-ring": `${(first?.pct ?? 0) * 3.6}deg` } as CSSProperties}
-            aria-label={`${formatMetric(total)} respuestas válidas`}
-          >
-            <strong>{formatMetric(total)}</strong>
-            <span>válidas</span>
-          </figure>
-          <DistributionList items={items} />
-        </div>
-      ) : items.length ? (
-        <DistributionList items={items} bars />
-      ) : (
-        <EstadoVacio
-          icono={<PieChart size={15} />}
-          titulo="Sin distribución disponible"
-          descripcion="La distribución aparecerá cuando existan respuestas válidas con sexo/edad."
-        />
-      )}
-    </article>
-  );
-}
-
-function DistributionList({ items, bars = false }: { items: DistributionItem[]; bars?: boolean }) {
-  return (
-    <div className={`mon-territorial-exec-distribution-list${bars ? " is-bars" : ""}`}>
-      {items.map((item) => (
-        <span key={item.key} className={`is-${item.tone}`}>
-          <i style={{ width: `${Math.max(item.value ? 5 : 0, item.pct)}%` }} />
-          <strong>{item.label}</strong>
-          <em>{formatMetric(item.value)}, {formatPercentLabel(item.pct)}</em>
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -2271,316 +1912,6 @@ function formatDistanceLabel(value: unknown) {
   return `${formatoDecimal(distance / 1000, 1)} km`;
 }
 
-function TerritorialAdvanceRhythmSection({
-  rows,
-  targetTotal,
-  umpTotal,
-  validasDelCorte,
-  umpCompletasDelCorte,
-}: {
-  rows: TerritorialDailyDashboardRow[];
-  targetTotal: number;
-  umpTotal: number;
-  /** Las válidas que declara el corte, con fecha o sin ella. */
-  validasDelCorte: number;
-  /** Las UMP completas que declara el corte operativo. */
-  umpCompletasDelCorte: number;
-}) {
-  const chartConfig = useMemo(() => ({
-    displayModeBar: false,
-    doubleClick: false,
-    responsive: true,
-    scrollZoom: false,
-  }), []);
-  const chart = useMemo(() => buildTerritorialDailyChart(rows, targetTotal), [rows, targetTotal]);
-  const latest = rows[rows.length - 1] ?? null;
-  // El máximo de una serie en cero sigue siendo una fila, y antes se imprimía
-  // como "Mejor día válido: 0" —un logro de cero—. Un día sin válidas no es el
-  // mejor día: es la ausencia de días con válidas.
-  const bestRow = rows.reduce<TerritorialDailyDashboardRow | null>((current, row) => (!current || row.validas > current.validas ? row : current), null);
-  const best = bestRow && bestRow.validas > 0 ? bestRow : null;
-  const pendingValid = Math.max(0, targetTotal - (latest?.cumulative_valid ?? 0));
-  const pendingUmp = Math.max(0, umpTotal - (latest?.cumulative_complete_ump ?? 0));
-  // La serie diaria descarta las filas SIN FECHA (`buildDailyRows` filtra por
-  // `row.date`), así que su acumulado no es el del corte. Sobre acnur_acg la
-  // diferencia era de 308: el resumen decía «1 283 de 1 200 · meta superada,
-  // +83» y aquí ponía «975 de 1 200 · brecha 225». Dos pestañas de la misma
-  // sección contestando lo contrario sobre si el campo puede cerrarse.
-  //
-  // No se cambia el cálculo —la serie diaria SÓLO puede hablar de días—: se dice
-  // cuántas quedan fuera, que es lo que reconcilia las dos pantallas.
-  const acumulado = latest?.cumulative_valid ?? 0;
-  const validasFueraDeLaSerie = Math.max(0, validasDelCorte - acumulado);
-  // Y lo mismo con las UMP: la serie no trae `new_complete_ump`, así que su
-  // acumulado se queda en 0 mientras el corte operativo declara 147. Un 0 que
-  // sale de un campo ausente no es «ninguna»: es «no lo sé».
-  const umpDeLaSerie = latest?.cumulative_complete_ump ?? 0;
-  const serieSinUmp = umpDeLaSerie === 0 && umpCompletasDelCorte > 0;
-  return (
-    <section className="mon-territorial-tab-panel mon-territorial-tab-panel--rhythm" aria-label="Ritmo diario y acumulado">
-      <div className="mon-territorial-rhythm-layout">
-        <article className="mon-territorial-rhythm-chart">
-          <header>
-            <div>
-              <span><CalendarRange size={14} /> Ritmo diario válido</span>
-              <strong>Válidas diarias y acumulado contra meta, sólo las respuestas con fecha</strong>
-            </div>
-            <em>{formatMetric(rows.length)} días</em>
-          </header>
-          {rows.length ? (
-            <PlotlyChart
-              data={chart.data}
-              layout={chart.layout}
-              config={chartConfig}
-              height={320}
-              ariaLabel="UMP completadas por día y acumuladas"
-            />
-          ) : (
-            <EmptyState
-              icon={<CalendarRange size={18} />}
-              title="Sin ritmo diario"
-              hint="No hay fechas suficientes en las respuestas locales para construir barras diarias y acumulado."
-              variant="inline"
-            />
-          )}
-        </article>
-        <aside className="mon-territorial-rhythm-side" aria-label="Resumen de ritmo diario">
-          <AdvanceMetric
-            label="Válidas acumuladas"
-            value={latest ? formatMetric(latest.cumulative_valid) : "S/D"}
-            hint={latest
-              ? validasFueraDeLaSerie > 0
-                // «quedan fuera de esta serie» y no «sin fecha»: lo probado es
-                // la diferencia entre lo que declara el corte y lo que la serie
-                // acumula. El porqué —la serie sólo toma filas con fecha— lo dice
-                // el subtítulo del panel, que es donde se puede afirmar.
-                ? `de ${formatMetric(targetTotal)} de meta, ${formatMetric(validasFueraDeLaSerie)} válidas del corte quedan fuera de esta serie`
-                : `de ${formatMetric(targetTotal)} de meta`
-              : "sin fechas en el corte"}
-            tone={latest && latest.cumulative_valid > 0 ? "ready" : "base"}
-          />
-          <AdvanceMetric label="Brecha meta" value={formatMetric(pendingValid)} hint={`meta ${formatMetric(targetTotal)}`} tone={pendingValid ? "warning" : "ready"} />
-          <AdvanceMetric
-            label="Mejor día válido"
-            value={best ? formatMetric(best.validas) : "Sin días con válidas"}
-            hint={best ? territorialDailyDateLabel(best) : "ningún día del corte registra válidas"}
-            tone="base"
-          />
-          <AdvanceMetric
-            label="UMP completas"
-            value={serieSinUmp ? "S/D" : formatMetric(umpDeLaSerie)}
-            hint={!latest
-              ? "sin fechas"
-              : serieSinUmp
-                ? `la serie diaria no las trae, el corte declara ${formatMetric(umpCompletasDelCorte)}`
-                : `${formatMetric(pendingUmp)} pendientes de ${formatMetric(umpTotal)}`}
-            tone="base"
-          />
-        </aside>
-      </div>
-      <TerritorialDailyDashboardTable rows={rows} />
-    </section>
-  );
-}
-
-function buildTerritorialDailyChart(rows: TerritorialDailyDashboardRow[], targetTotal: number) {
-  const xLabels = rows.map((row) => territorialDailyDateLabel(row));
-  const hoverData = rows.map((row) => [
-    territorialDailyDateLabel(row),
-    row.validas,
-    row.cumulative_valid,
-    row.revision,
-    row.no_validas,
-    row.cumulative_complete_ump_pct,
-    row.new_complete_ump,
-    row.cumulative_complete_ump,
-  ]);
-  const y2Max = Math.max(targetTotal, ...rows.map((row) => row.cumulative_valid), 1);
-  // Eje de fechas común (core/ejeDeFechas): día bajo su barra y mes debajo
-  // donde empieza. ~560 px de trazado es lo que deja la columna a 1280.
-  const ticks = ticksDeFechas(rows.map((row) => row.date), 560 / Math.max(1, rows.length), (indice) => xLabels[indice]);
-  return {
-    data: [
-      {
-        type: "bar" as const,
-        name: "Válidas del día",
-        x: xLabels,
-        y: rows.map((row) => row.validas),
-        marker: { color: "#0f766e", line: { width: 0 } },
-        customdata: hoverData,
-        hovertemplate: "Válidas del día: %{y}<br>Acumulado válido: %{customdata[2]}<extra></extra>",
-      },
-      {
-        type: "scatter" as const,
-        mode: "lines+markers" as const,
-        name: "Válidas acumuladas",
-        x: xLabels,
-        y: rows.map((row) => row.cumulative_valid),
-        yaxis: "y2",
-        line: { color: "#be123c", width: 3, shape: "spline" as const, smoothing: 0.45 },
-        marker: { color: "#ffffff", size: 7, line: { color: "#be123c", width: 1.8 } },
-        customdata: hoverData,
-        hovertemplate: `Válidas acumuladas: %{y}<br>Meta: ${formatMetric(targetTotal)}<extra></extra>`,
-      },
-      {
-        type: "bar" as const,
-        name: "UMP completadas",
-        x: xLabels,
-        y: rows.map((row) => row.new_complete_ump),
-        marker: { color: "rgba(100, 116, 139, 0.24)", line: { width: 0 } },
-        customdata: hoverData,
-        hovertemplate: "UMP completadas: %{y}<br>UMP acumuladas: %{customdata[7]}<extra></extra>",
-      },
-    ],
-    layout: {
-      barmode: "group" as const,
-      bargap: rows.length <= 1 ? 0.7 : rows.length <= 7 ? 0.42 : 0.24,
-      hovermode: "x unified" as const,
-      showlegend: true,
-      legend: { orientation: "h" as const, x: 0, y: 1.08, font: { size: 11, color: "#474f5b" } },
-      margin: { l: 48, r: 66, t: 34, b: 48 },
-      paper_bgcolor: "transparent",
-      plot_bgcolor: "transparent",
-      hoverlabel: {
-        align: "left" as const,
-        bgcolor: "#ffffff",
-        bordercolor: "rgba(15, 23, 42, 0.12)",
-        font: { color: "#17212f", size: 12 },
-      },
-      xaxis: {
-        type: "category",
-        fixedrange: true,
-        showgrid: false,
-        zeroline: false,
-        tickangle: 0,
-        tickvals: ticks.tickvals,
-        ticktext: ticks.ticktext,
-        tickfont: { color: "#474f5b", size: 10 },
-        automargin: true,
-      },
-      yaxis: {
-        title: { text: "Por día", font: { color: "#474f5b", size: 11 } },
-        fixedrange: true,
-        rangemode: "tozero",
-        showline: false,
-        zeroline: false,
-        gridcolor: "rgba(15, 23, 42, 0.08)",
-        tickfont: { color: "#474f5b", size: 10 },
-      },
-      yaxis2: {
-        title: { text: "Acumulado válido", font: { color: "#be123c", size: 11 } },
-        overlaying: "y",
-        side: "right",
-        fixedrange: true,
-        range: [0, Math.ceil(y2Max * 1.08)],
-        showgrid: false,
-        zeroline: false,
-        tickfont: { color: "#be123c", size: 10 },
-      },
-    },
-  };
-}
-
-function TerritorialDailyDashboardTable({ rows }: { rows: TerritorialDailyDashboardRow[] }) {
-  if (!rows.length) return null;
-  const latest = rows[rows.length - 1] ?? null;
-  const matrix = [
-    {
-      key: "validas",
-      label: "Válidas",
-      tone: "effective",
-      total: rows.reduce((sum, row) => sum + row.validas, 0),
-      values: rows.map((row) => row.validas),
-    },
-    {
-      key: "acumuladas",
-      label: "Acumuladas",
-      tone: "total",
-      total: latest?.cumulative_valid ?? 0,
-      values: rows.map((row) => row.cumulative_valid),
-      always: true,
-    },
-    {
-      key: "brecha",
-      label: "Brecha meta",
-      tone: "partial",
-      total: latest?.cumulative_gap ?? 0,
-      values: rows.map((row) => row.cumulative_gap),
-      always: true,
-    },
-    {
-      key: "revision",
-      label: "Observación",
-      tone: "partial",
-      total: rows.reduce((sum, row) => sum + row.revision, 0),
-      values: rows.map((row) => row.revision),
-    },
-    {
-      key: "no_validas",
-      label: "No válidas",
-      tone: "refusals",
-      total: rows.reduce((sum, row) => sum + row.no_validas, 0),
-      values: rows.map((row) => row.no_validas),
-    },
-    {
-      key: "ump",
-      label: "UMP completadas",
-      tone: "ump",
-      total: latest?.cumulative_complete_ump ?? 0,
-      values: rows.map((row) => row.new_complete_ump),
-    },
-  ].filter((item) => item.always || item.values.some((value) => value > 0));
-  return (
-    <div className="mon-advance-daily-table-wrap mon-territorial-table-wrap">
-      <table className="mon-advance-daily-table" aria-label="Matriz diaria territorial por estado y fecha">
-        <thead>
-          <tr>
-            <th>Estado</th>
-            {rows.map((row) => (
-              <th key={row.date}>{territorialDailyDateLabel(row)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {matrix.map((item) => (
-            <tr key={item.key} className={`is-${item.tone}`}>
-              <th scope="row">
-                <span>{item.label}</span>
-                <em>{formatMetric(item.total)}</em>
-              </th>
-              {item.values.map((value, index) => (
-                <td key={`${item.key}-${rows[index]?.date ?? index}`} className={value > 0 ? "is-filled" : ""}>
-                  {formatMetric(value)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function AdvanceMetric({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  tone: "base" | "target" | "ready" | "warning";
-}) {
-  return (
-    <span className={`mon-advance-metric is-${tone}`}>
-      <em>{label}</em>
-      <strong>{value}</strong>
-      <small>{hint}</small>
-    </span>
-  );
-}
-
 function buildAdvanceSummary(reports: MonitoreoTerritorialDashboard | null): AdvanceSummary {
   const base = reports?.advance ?? null;
   const kpis = reports?.kpis;
@@ -2599,212 +1930,6 @@ function buildAdvanceSummary(reports: MonitoreoTerritorialDashboard | null): Adv
     brecha,
     avancePct: numberOrNull(base?.avance_pct ?? kpis?.avance_pct),
   };
-}
-
-function buildAdvanceDistributions(reports: MonitoreoTerritorialDashboard | null) {
-  const rows = (reports?.response_audit ?? []).filter((row) => rowCountsInAdvance(row));
-  return {
-    sex: distributionFromRows(rows, (row) => stringOrEmpty(row.sex).trim() || "S/D"),
-    age: distributionFromRows(rows, (row) => ageGroup(row.age)),
-  };
-}
-
-function buildDemographicQuotaProgress(reports: MonitoreoTerritorialDashboard | null): DemographicQuotaProgress {
-  const quota = reports?.route_quota_progress;
-  const empty = emptyDemographicQuotaProgress();
-  if (!quota?.configured) return empty;
-  const districts = quota.districts?.length
-    ? quota.districts.map(demographicDistrictFromQuotaDistrict)
-    : demographicDistrictsFromQuotaBlocks(quota.blocks ?? []);
-  const activeDistricts = districts.filter((row) => row.target > 0 || row.sex.length || row.age.length);
-  const sex = aggregateDemographicBuckets(activeDistricts.flatMap((row) => row.sex), "sex");
-  const age = aggregateDemographicBuckets(activeDistricts.flatMap((row) => row.age), "age");
-  const allBuckets = activeDistricts.flatMap((row) => [...row.sex, ...row.age]).filter((item) => item.target > 0);
-  const target = activeDistricts.reduce((sum, row) => sum + row.target, 0);
-  const achieved = activeDistricts.reduce((sum, row) => sum + row.achieved, 0);
-  const missing = activeDistricts.reduce((sum, row) => sum + row.missing, 0);
-  const configured = target > 0 || sex.length > 0 || age.length > 0;
-  if (!configured) return empty;
-  return {
-    configured,
-    summary: {
-      target,
-      achieved,
-      missing,
-      pct: safePercent(achieved, target),
-      completeBuckets: allBuckets.filter((item) => item.missing <= 0).length,
-      totalBuckets: allBuckets.length,
-      districtsWithGap: activeDistricts.filter((row) => row.demographicMissing > 0 || row.missing > 0).length,
-      districtCount: activeDistricts.length,
-    },
-    sex,
-    age,
-    districts: activeDistricts,
-  };
-}
-
-function emptyDemographicQuotaProgress(): DemographicQuotaProgress {
-  return {
-    configured: false,
-    summary: {
-      target: 0,
-      achieved: 0,
-      missing: 0,
-      pct: null,
-      completeBuckets: 0,
-      totalBuckets: 0,
-      districtsWithGap: 0,
-      districtCount: 0,
-    },
-    sex: [],
-    age: [],
-    districts: [],
-  };
-}
-
-function demographicDistrictFromQuotaDistrict(row: TerritorialQuotaProgressDistrict): DemographicQuotaDistrict {
-  const sex = normalizeDemographicQuotaItems(row.sex ?? [], "sex");
-  const age = normalizeDemographicQuotaItems(row.age ?? [], "age");
-  const target = quotaTargetValue(row.target, sex, age);
-  const achieved = Math.max(0, Math.round(numberOrNull(row.validas) ?? quotaAchievedFallback(sex, age)));
-  const missing = Math.max(0, Math.round(numberOrNull(row.missing_total) ?? (target - achieved)));
-  const sexMissing = Math.max(0, Math.round(numberOrNull(row.sex_missing_total) ?? sex.reduce((sum, item) => sum + item.missing, 0)));
-  const ageMissing = Math.max(0, Math.round(numberOrNull(row.age_missing_total) ?? age.reduce((sum, item) => sum + item.missing, 0)));
-  const demographicMissing = Math.max(0, Math.round(numberOrNull(row.demographic_missing_total) ?? (sexMissing + ageMissing)));
-  const label = stringOrEmpty(row.distrito).trim() || "Sin distrito";
-  return {
-    key: districtKey(row) || normalizeMatch(label) || label,
-    label,
-    target,
-    achieved,
-    missing,
-    pct: safePercent(achieved, target),
-    sexMissing,
-    ageMissing,
-    demographicMissing,
-    sex,
-    age,
-  };
-}
-
-function demographicDistrictsFromQuotaBlocks(blocks: TerritorialQuotaProgressBlock[]): DemographicQuotaDistrict[] {
-  const groups = new Map<string, TerritorialQuotaProgressBlock[]>();
-  blocks
-    .filter((row) => row?.configured && normalizeMatch(row.tipo_manzana) !== "reemplazo")
-    .forEach((row) => {
-      const key = districtKey(row) || normalizeMatch(row.distrito) || "sin_distrito";
-      groups.set(key, [...(groups.get(key) ?? []), row]);
-    });
-  return Array.from(groups.entries()).map(([key, rows]) => {
-    const first = rows[0];
-    const sex = aggregateDemographicBuckets(rows.flatMap((row) => normalizeDemographicQuotaItems(row.sex ?? [], "sex")), "sex");
-    const age = aggregateDemographicBuckets(rows.flatMap((row) => normalizeDemographicQuotaItems(row.age ?? [], "age")), "age");
-    const target = rows.reduce((sum, row) => sum + quotaTargetValue(row.target, normalizeDemographicQuotaItems(row.sex ?? [], "sex"), normalizeDemographicQuotaItems(row.age ?? [], "age")), 0);
-    const achieved = rows.reduce((sum, row) => sum + Math.max(0, Math.round(numberOrZero(row.validas))), 0);
-    const missing = rows.reduce((sum, row) => sum + Math.max(0, Math.round(numberOrNull(row.missing_total) ?? (numberOrZero(row.target) - numberOrZero(row.validas)))), 0);
-    const sexMissing = sex.reduce((sum, item) => sum + item.missing, 0);
-    const ageMissing = age.reduce((sum, item) => sum + item.missing, 0);
-    return {
-      key,
-      label: stringOrEmpty(first?.distrito).trim() || "Sin distrito",
-      target,
-      achieved,
-      missing,
-      pct: safePercent(achieved, target),
-      sexMissing,
-      ageMissing,
-      demographicMissing: sexMissing + ageMissing,
-      sex,
-      age,
-    };
-  });
-}
-
-function normalizeDemographicQuotaItems(items: TerritorialQuotaProgressItem[], dimension: "sex" | "age"): DemographicQuotaBucket[] {
-  return (items ?? [])
-    .map((item, index) => {
-      const label = prettyLabel(stringOrEmpty(item?.label).trim() || "Sin dato");
-      const target = Math.max(0, Math.round(numberOrZero(item?.target)));
-      const achieved = Math.max(0, Math.round(numberOrZero(item?.achieved)));
-      const missing = Math.max(0, Math.round(numberOrNull(item?.missing) ?? (target - achieved)));
-      return {
-        key: `${dimension}-${normalizeMatch(label) || index}`,
-        label,
-        target,
-        achieved,
-        missing,
-        pct: safePercent(achieved, target),
-        tone: demographicQuotaTone(target, achieved, missing),
-      };
-    })
-    .filter((item) => item.target > 0 || item.achieved > 0 || item.missing > 0)
-    .sort((a, b) => demographicBucketOrder(a.label, dimension) - demographicBucketOrder(b.label, dimension)
-      || a.label.localeCompare(b.label, "es-PE", { numeric: true }));
-}
-
-function aggregateDemographicBuckets(items: DemographicQuotaBucket[], dimension: "sex" | "age"): DemographicQuotaBucket[] {
-  const grouped = new Map<string, DemographicQuotaBucket>();
-  items.forEach((item) => {
-    const key = normalizeMatch(item.label) || item.key;
-    const current = grouped.get(key);
-    if (!current) {
-      grouped.set(key, { ...item, key: `${dimension}-${key}` });
-      return;
-    }
-    current.target += item.target;
-    current.achieved += item.achieved;
-    current.missing += item.missing;
-    current.pct = safePercent(current.achieved, current.target);
-    current.tone = demographicQuotaTone(current.target, current.achieved, current.missing);
-  });
-  return Array.from(grouped.values())
-    .sort((a, b) => demographicBucketOrder(a.label, dimension) - demographicBucketOrder(b.label, dimension)
-      || a.label.localeCompare(b.label, "es-PE", { numeric: true }));
-}
-
-function quotaTargetValue(explicit: unknown, sex: DemographicQuotaBucket[], age: DemographicQuotaBucket[]) {
-  const target = numberOrNull(explicit);
-  if (target != null && target > 0) return Math.round(target);
-  const sexTarget = sex.reduce((sum, item) => sum + item.target, 0);
-  if (sexTarget > 0) return sexTarget;
-  return age.reduce((sum, item) => sum + item.target, 0);
-}
-
-function quotaAchievedFallback(sex: DemographicQuotaBucket[], age: DemographicQuotaBucket[]) {
-  const sexAchieved = sex.reduce((sum, item) => sum + item.achieved, 0);
-  if (sexAchieved > 0) return sexAchieved;
-  return age.reduce((sum, item) => sum + item.achieved, 0);
-}
-
-function demographicQuotaTone(target: number, achieved: number, missing: number): DemographicQuotaBucket["tone"] {
-  if (target <= 0 && achieved <= 0) return "muted";
-  if (missing <= 0) return "ready";
-  return "warning";
-}
-
-function demographicBucketOrder(label: string, dimension: "sex" | "age") {
-  const key = normalizeMatch(label);
-  if (dimension === "sex") {
-    if (key === "hombre" || key === "masculino") return 0;
-    if (key === "mujer" || key === "femenino") return 1;
-    if (key === "sin dato" || key === "sd") return 9;
-    return 5;
-  }
-  if (key === "sin dato" || key === "sd") return 999;
-  const match = label.match(/\d+/);
-  return match ? Number(match[0]) : 998;
-}
-
-function distributionFromRows(rows: TerritorialResponseAuditRow[], getKey: (row: TerritorialResponseAuditRow) => string): DistributionItem[] {
-  const counts = new Map<string, number>();
-  rows.forEach((row) => {
-    const key = getKey(row);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  });
-  const total = rows.length;
-  return Array.from(counts.entries())
-    .map(([key, value]) => ({ key, label: prettyLabel(key), value, pct: safePercent(value, total) ?? 0, tone: "ready" as const }))
-    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, "es"));
 }
 
 /** Cuántos se muestran de cada grupo. La cuenta real viaja aparte. */
@@ -2849,88 +1974,6 @@ function buildAdvancePriorities(districts: TerritorialDistrictProgress[], blocks
     { key: "districts", label: "Distritos con brecha", emptyLabel: "Sin distritos rezagados", items: districtItems, total: districtsConBrecha.length },
     { key: "ump", label: "UMP pendientes", emptyLabel: "Sin UMP pendientes", items: blockItems, total: blocksPendientes.length },
   ];
-}
-
-function DistrictShapeIcon({ ubigeo, label, active, warning }: { ubigeo?: string; label: string; active: boolean; warning: boolean }) {
-  const initials = stringOrEmpty(label).split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "SD";
-  const normalized = normalizeMapCode(ubigeo);
-  const feature = normalized
-    ? LIMA_DISTRICT_FEATURES.find((item) => normalizeMapCode(item.properties.ubigeo) === normalized)
-    : null;
-  const districtPath = feature ? buildDistrictShapePath(feature) : "";
-  return (
-    <svg
-      className={`mon-territorial-district-shape${active ? " is-active" : ""}${warning ? " is-warning" : ""}${districtPath ? "" : " is-fallback"}`}
-      viewBox="0 0 48 48"
-      preserveAspectRatio="xMidYMid meet"
-      role="img"
-      aria-label={label || "Distrito"}
-    >
-      <rect x="2.5" y="2.5" width="43" height="43" rx="12" />
-      {districtPath ? <path d={districtPath} /> : (
-        <>
-          <circle cx="24" cy="24" r={active ? 15 : warning ? 13 : 11} />
-          <text x="24" y="27" textAnchor="middle">{initials}</text>
-        </>
-      )}
-    </svg>
-  );
-}
-
-function rowCountsInAdvance(row: TerritorialResponseAuditRow) {
-  if (row.advance_valid === true) return true;
-  if (row.advance_status === "validada" || row.validation_status === "validada") return true;
-  return row.source_effective === true && row.observation_status !== "no_valida";
-}
-
-function advanceObjectiveTotal(reports: MonitoreoTerritorialDashboard | null) {
-  const explicit = numberOrNull(reports?.advance?.meta ?? reports?.kpis?.meta);
-  if (explicit != null && explicit > 0) return explicit;
-  const validas = numberOrZero(reports?.advance?.validas ?? reports?.kpis?.validas);
-  const brecha = numberOrZero(reports?.advance?.brecha);
-  return Math.max(validas + brecha, validas, 0);
-}
-
-function buildTerritorialDailyRows(
-  reports: MonitoreoTerritorialDashboard | null,
-  targetTotal: number,
-  blocks: TerritorialBlockProgress[],
-): TerritorialDailyDashboardRow[] {
-  const rows = reports?.daily?.length ? reports.daily : reports?.advance?.daily ?? [];
-  let cumulativeValid = 0;
-  let cumulativeCompleteUmp = 0;
-  return [...rows]
-    .filter((row) => row.date)
-    .sort((a, b) => stringOrEmpty(a.date).localeCompare(stringOrEmpty(b.date), "es", { numeric: true }))
-    .map((row) => {
-      const source = row as MonitoreoTerritorialDashboard["daily"][number] & Partial<TerritorialDailyDashboardRow>;
-      const total = Math.max(0, Math.round(numberOrZero(source.total)));
-      const validas = Math.max(0, Math.round(numberOrZero(source.validas)));
-      const revision = Math.max(0, Math.round(numberOrZero(source.revision)));
-      const noValidas = Math.max(0, Math.round(numberOrNull(source.no_validas) ?? (total - validas - revision)));
-      const explicitCumulativeValid = numberOrNull(source.cumulative_valid);
-      cumulativeValid = explicitCumulativeValid == null
-        ? cumulativeValid + validas
-        : Math.max(0, Math.round(explicitCumulativeValid));
-      const newCompleteUmp = Math.max(0, Math.round(numberOrNull(source.new_complete_ump) ?? 0));
-      const explicitCumulativeCompleteUmp = numberOrNull(source.cumulative_complete_ump);
-      cumulativeCompleteUmp = explicitCumulativeCompleteUmp == null
-        ? cumulativeCompleteUmp + newCompleteUmp
-        : Math.max(0, Math.round(explicitCumulativeCompleteUmp));
-      return {
-        ...source,
-        total,
-        validas,
-        revision,
-        no_validas: noValidas,
-        cumulative_valid: cumulativeValid,
-        cumulative_progress_pct: numberOrNull(source.cumulative_progress_pct) ?? safePercent(cumulativeValid, targetTotal || null),
-        cumulative_gap: Math.max(0, Math.round(numberOrNull(source.cumulative_gap) ?? (targetTotal - cumulativeValid))),
-        new_complete_ump: newCompleteUmp,
-        cumulative_complete_ump: cumulativeCompleteUmp,
-        cumulative_complete_ump_pct: numberOrNull(source.cumulative_complete_ump_pct) ?? safePercent(cumulativeCompleteUmp, blocks.length || null),
-      };
-    });
 }
 
 function districtRows(reports: MonitoreoTerritorialDashboard | null) {
@@ -3043,33 +2086,8 @@ function compareBlocks(a: TerritorialBlockProgress, b: TerritorialBlockProgress)
     || stringOrEmpty(a.ump).localeCompare(stringOrEmpty(b.ump), "es", { numeric: true });
 }
 
-function districtTone(row: TerritorialDistrictProgress) {
-  if (numberOrZero(row.brecha) <= 0) return "ready";
-  if (numberOrZero(row.validas) <= 0) return "empty";
-  return "open";
-}
-
 function districtKey(row: { ubigeo?: string; distrito?: string }) {
   return stringOrEmpty(row.ubigeo).trim() || stringOrEmpty(row.distrito).trim();
-}
-
-function ageGroup(value: unknown) {
-  const age = numberOrNull(value);
-  if (age == null) return "S/D";
-  if (age < 25) return "18-24";
-  if (age < 35) return "25-34";
-  if (age < 45) return "35-44";
-  if (age < 55) return "45-54";
-  if (age < 65) return "55-64";
-  return "65+";
-}
-
-function prettyLabel(value: string) {
-  const raw = stringOrEmpty(value).trim();
-  if (!raw) return "S/D";
-  if (raw.toLowerCase() === "m") return "Hombre";
-  if (raw.toLowerCase() === "f") return "Mujer";
-  return raw;
 }
 
 function isAdvanceTab(value: unknown): value is TerritorialAdvanceTab {
@@ -3137,17 +2155,6 @@ function clamp(value: number, min: number, max: number) {
 
 function uniqueNonEmpty(values: string[]) {
   return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "es"));
-}
-
-function shortDate(value: string) {
-  if (!value) return "S/D";
-  const date = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
-}
-
-function territorialDailyDateLabel(row: Pick<TerritorialDailyDashboardRow, "date" | "date_label">) {
-  return stringOrEmpty(row.date_label).trim() || shortDate(row.date);
 }
 
 function formatDate(value: string) {

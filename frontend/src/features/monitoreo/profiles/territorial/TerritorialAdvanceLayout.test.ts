@@ -255,27 +255,26 @@ describe("Avance territorial: contrato de layout", () => {
     expect(propertyValues(lastPairBody, "grid-column")).toContain("span 3");
   });
 
-  test("Ritmo no fija Plotly a 360px y adapta alto y anchura compactos", () => {
-    const chartSelector = ".mon-territorial-tab-panel--rhythm .mon-territorial-rhythm-chart .dash-plotly-chart";
-    const chartBody = bodiesFor(chartSelector);
-    const rigidHeight = propertyValues(chartBody, "height").some((value) => /360px\s*!important/.test(value));
-    const compactHeightBlocks = styleSources.flatMap((source) =>
-      atRuleBlocks(source, /@media\s*\([^{}]*max-height[^{}]*\)\s*\{/g),
-    );
-    const compactWidthBlocks = styleSources.flatMap((source) =>
-      atRuleBlocks(source, /@media\s*\([^{}]*max-width[^{}]*\)\s*\{/g),
-    );
-    const compactHeightBody = bodiesFor(chartSelector, leafRules(compactHeightBlocks));
-    const compactWidthBody = bodiesFor(".mon-territorial-rhythm-layout", leafRules(compactWidthBlocks));
+  test("Ritmo diario toma el alto en ventanas amplias y vuelve a un alto fijo y una columna en compacto", () => {
+    // 16 nov 2026: el ritmo dejó Plotly por un SVG propio (avance/RitmoDiario.tsx, avance/ritmoDiario.css).
+    const ritmoCss = fs.readFileSync(path.join(territorialDir, "avance", "ritmoDiario.css"), "utf8");
+    const reglas = leafRules([ritmoCss]);
+    const lienzoBody = bodiesFor(".mon-rd-lienzo", reglas);
+    const compactHeightBlocks = atRuleBlocks(ritmoCss, /@media\s*\([^{}]*max-height[^{}]*\)[^{]*\{/g);
+    const compactWidthBlocks = atRuleBlocks(ritmoCss, /@media\s*\(max-width[^{}]*\)\s*\{/g);
+    const compactLienzo = bodiesFor(".mon-rd-lienzo", leafRules(compactHeightBlocks));
+    const compactLayout = bodiesFor(".mon-rd", leafRules(compactWidthBlocks));
 
     expect({
-      noRigidPlotHeight: !rigidHeight,
-      compactHeightFallback: propertyValues(compactHeightBody, "height").some((value) => /clamp\(|auto|min\(/.test(value)),
-      compactWidthFallback: propertyValues(compactWidthBody, "grid-template-columns").includes("1fr"),
+      wideCanvasFlexes: propertyValues(lienzoBody, "flex").includes("1 1 0"),
+      wideCanvasHasUsefulMinimum: propertyValues(lienzoBody, "min-height").includes("200px"),
+      compactHeightFixed: propertyValues(compactLienzo, "height").includes("240px"),
+      compactWidthStacks: propertyValues(compactLayout, "grid-template-columns").includes("minmax(0, 1fr)"),
     }).toEqual({
-      noRigidPlotHeight: true,
-      compactHeightFallback: true,
-      compactWidthFallback: true,
+      wideCanvasFlexes: true,
+      wideCanvasHasUsefulMinimum: true,
+      compactHeightFixed: true,
+      compactWidthStacks: true,
     });
   });
 });

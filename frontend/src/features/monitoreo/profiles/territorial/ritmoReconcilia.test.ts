@@ -2,54 +2,56 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-// «Avance > Resumen» decía «1 283 de 1 200 · meta superada, +83» y «Avance >
-// Ritmo», sobre el mismo corte, «975 de 1 200 · brecha meta 225». Y 147 UMP
+// "Avance > Resumen" decía "1 283 de 1 200 · meta superada, +83" y "Avance >
+// Ritmo", sobre el mismo corte, "975 de 1 200 · brecha meta 225". Y 147 UMP
 // completas contra 0. Dos pestañas de la misma sección contestando lo contrario
 // sobre si el campo puede cerrarse.
 //
-// La causa: `buildDailyRows` filtra `row.date`, así que la serie diaria sólo
-// acumula lo fechado. Su acumulado NO es el del corte y nunca podrá serlo — una
-// serie diaria sólo puede hablar de días.
+// La causa, medida el 16 nov 2026 sobre el corte guardado de ACNURCG: el ritmo
+// leía `reports.daily`, que trae la lectura anterior (válidas = sólo
+// "validada", observación aparte), y Resumen lee `advance.daily`. Las 20 fechas
+// del corte son ISO: no había encuestas sin fecha. Ahora las dos pestañas leen
+// `advance.daily`, y las sin fecha se toman de la fila "sin_fecha" del motor,
+// nunca de una diferencia.
 //
-// Por eso no se toca el cálculo: se dice cuántas quedan fuera, que es lo que
-// reconcilia las dos pantallas (975 + 308 = 1 283).
-//
-// Y el «0 UMP completas» era un cero fabricado: la serie no trae
+// Y el "0 UMP completas" era un cero fabricado: la serie no trae
 // `new_complete_ump`, así que el acumulado se quedaba en 0 mientras el corte
-// declaraba 147. Un 0 que sale de un campo ausente no es «ninguna»: es «no lo sé».
+// declaraba 147. Un 0 que sale de un campo ausente no es "ninguna": es "no lo sé".
 
-const fuente = fs.readFileSync(
-  path.resolve(__dirname, "TerritorialAdvanceWorkbench.tsx"),
-  "utf8",
-);
-const codigo = fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+// 16 nov 2026: el ritmo pasó a `avance/RitmoDiario.tsx` con su modelo puro
+// (`avance/ritmoDiarioModelo.ts`, que tiene sus pruebas de comportamiento). Aquí
+// queda la guarda de que la reconciliación no se pierde en el camino.
+const leer = (relativo: string) => fs
+  .readFileSync(path.resolve(__dirname, relativo), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\/\/[^\n]*/g, "");
+const montaje = leer("TerritorialAdvanceWorkbench.tsx");
+const modelo = leer("avance/ritmoDiarioModelo.ts");
+const vista = leer("avance/RitmoDiario.tsx");
 
 describe("el ritmo declara lo que su serie no alcanza", () => {
-  it("la serie sigue filtrando por fecha", () => {
-    // Es la premisa: si dejara de filtrar, sobra todo lo demás.
-    expect(codigo).toContain("filter((row) => row.date)");
+  it("lee la misma serie que Resumen: advance.daily primero", () => {
+    expect(modelo).toContain("reports?.advance?.daily?.length ? reports.advance.daily : reports?.daily ?? []");
   });
 
-  it("recibe las válidas del corte para poder compararse", () => {
-    expect(codigo).toContain("validasDelCorte={advance.validas}");
-    expect(codigo).toContain("umpCompletasDelCorte={umpStack.complete}");
+  it("los días son sólo los fechados; la fila sin_fecha se cuenta aparte", () => {
+    expect(modelo).toContain(".filter((fila) => ES_FECHA.test(String(fila.date ?? \"\")))");
+    expect(modelo).toContain('String(fila.date ?? "").trim() === "sin_fecha"');
   });
 
-  it("dice cuántas quedan fuera, sin afirmar por qué", () => {
-    expect(codigo).toContain("const validasFueraDeLaSerie = Math.max(0, validasDelCorte - acumulado)");
-    expect(codigo).toContain("válidas del corte quedan fuera de esta serie");
-    // «sin fecha» es la causa probable, no lo probado: va en el subtítulo.
-    expect(codigo).not.toContain("válidas sin fecha quedan fuera");
+  it("el aviso sale de la fila sin_fecha, nunca de una diferencia contra el corte", () => {
+    expect(modelo).not.toMatch(/delCorte\s*-\s*\(ultimo/);
+    expect(vista).toContain("no tienen fecha y quedan fuera de esta serie");
   });
 
-  it("el subtítulo ya no promete todo el corte", () => {
-    expect(codigo).toContain("sólo las respuestas con fecha");
-    expect(codigo).not.toContain("acumulado contra meta · todo el corte");
+  it("recibe las UMP completas del corte para poder compararse", () => {
+    expect(montaje).toContain("umpCompletasDelCorte={umpStack.complete}");
   });
 
-  it("un cero por campo ausente se muestra como S/D", () => {
-    expect(codigo).toContain("const serieSinUmp = umpDeLaSerie === 0 && umpCompletasDelCorte > 0");
-    expect(codigo).toContain('value={serieSinUmp ? "S/D" : formatMetric(umpDeLaSerie)}');
-    expect(codigo).toContain("la serie diaria no las trae, el corte declara");
+  it("un cero por campo ausente se muestra como Sin dato", () => {
+    expect(modelo).toContain("deLaSerie: umpDeLaSerie === 0 && corte.umpCompletasDelCorte > 0 ? null : umpDeLaSerie");
+    expect(vista).toContain("Sin dato");
+    expect(vista).toContain("La serie diaria no las trae; el corte declara");
+    expect(vista).not.toContain("S/D");
   });
 });
