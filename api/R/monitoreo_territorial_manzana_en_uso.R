@@ -13,8 +13,13 @@
 #   3. Una fila por UMP con la manzana en uso; si es el reemplazo, sus cifras con el rótulo "Reemplazo".
 #   4. Casos válidos en la titular y en su reemplazo: suman a la UMP con aviso y queda una consulta a coordinación
 #      (descartar, reservar para subsanación o complementar). Mientras no se decide, suman.
-#      Decisión conservadora de esta implementación (el ADR no la cubre): sin declaración y con casos en las dos, la
-#      manzana en uso provisional es la que tiene más casos válidos (la titular si empatan), con origen "provisional".
+#      Sin declaración y con casos en las dos, la titular sigue en uso (origen "sin_declaracion"): el ADR sólo
+#      autoriza inferir la sustitución con la titular sin casos (decisión del lead tras la revisión metodológica,
+#      que retiró el origen "provisional" por mayoría de casos). La consulta pide además declarar la manzana en uso.
+#      Cada decisión guarda la manzana en uso y la fuera de uso con que se tomó; si al releerla ya no coinciden
+#      (cambió la declaración), vuelve a "pendiente" con aviso (W_MONITOREO_DECISION_MANZANA_CAMBIO).
+#      Descartar y reservar sólo cambian lo que cuenta la UMP: el estudio y el distrito siguen contando esos casos y
+#      `resumen$descartados`, `resumen$reservados` y `resumen$no_elegidos` publican la diferencia.
 #   5. Encuestador: el asignado en Material (el reemplazo hereda el de su titular); lo observado va aparte en
 #      `llegaron`. Si el reemplazo tiene otro encuestador asignado, se avisa. Sin asignación en Material, la UMP se
 #      atribuye a quien más casos válidos llenó en la manzana en uso (origen "observado"), una sola vez por UMP.
@@ -242,6 +247,63 @@ monitoreo_territorial_manzana_uso_contexto <- function(sid, fase) {
   paste0("Llegaron: ", paste(partes, collapse = ", "))
 }
 
+#' La regla de una UMP sobre sus conteos (una sola para el avance, Faltante y subsanaciones). Pura.
+#' @param ump_id id de la titular (o "sin_titular:<id>").
+#' @param tit_id id de la titular ("" si no hay).
+#' @param rem_ids ids de sus reemplazos, en orden de reemplazo.
+#' @param n_t casos válidos de la titular.
+#' @param casos_r casos válidos de cada reemplazo (alineado con `rem_ids`).
+#' @param uso_ctx `context$manzana_uso`.
+#' @return list(en_reemplazo, k, rem_id, en_uso_id, fuera_id, n_t, n_r, n_uso, n_fuera, origen, decl, inferido, ambas,
+#'   discrepa, otros_rem, no_elegidos, decision, decision_val, decision_cambio, suma_fuera, cuentan).
+#' @keywords internal
+monitoreo_territorial_ump_regla <- function(ump_id, tit_id, rem_ids, n_t, casos_r, uso_ctx = list()) {
+  uso_ctx <- if (is.list(uso_ctx)) uso_ctx else list()
+  casos_r <- as.integer(casos_r)
+  k <- if (any(casos_r > 0L)) which(casos_r > 0L)[[1]] else if (length(rem_ids)) 1L else 0L
+  rem_id <- if (k) rem_ids[[k]] else ""
+  n_t <- as.integer(n_t)
+  n_r <- if (k) casos_r[[k]] else 0L
+  otros_rem <- if (length(rem_ids) > 1L) setdiff(which(casos_r > 0L), k) else integer(0)
+  decl <- .mtmu_declaracion(ump_id, uso_ctx)
+  inferido <- n_t == 0L && n_r > 0L
+  ambas <- n_t > 0L && n_r > 0L
+  origen <- "sin_sustitucion"
+  en_reemplazo <- FALSE
+  if (!nzchar(tit_id)) {
+    en_reemplazo <- TRUE; origen <- "sin_titular"
+  } else if (!is.na(decl$valor)) {
+    en_reemplazo <- isTRUE(decl$valor) && nzchar(rem_id); origen <- "declarado"
+  } else if (inferido) {
+    en_reemplazo <- TRUE; origen <- "inferido"
+  } else if (ambas) {
+    origen <- "sin_declaracion"
+  }
+  en_uso_id <- if (en_reemplazo) rem_id else tit_id
+  fuera_id <- if (en_reemplazo) tit_id else rem_id
+  n_uso <- if (en_reemplazo) n_r else n_t
+  n_fuera <- if (en_reemplazo) n_t else n_r
+  discrepa <- !is.na(decl$valor) && ((isTRUE(decl$valor) && n_r == 0L && n_t > 0L) || (identical(decl$valor, FALSE) && inferido))
+  decision <- (uso_ctx$decisiones %||% list())[[ump_id]]
+  decision_val <- if (is.list(decision)) .mtmu_chr(decision$decision) else ""
+  # La decisión se tomó sobre un par de manzanas: si hoy el par es otro, no se aplica y la consulta vuelve a pendiente.
+  decision_cambio <- FALSE
+  if (nzchar(decision_val)) {
+    en_uso_d <- .mtmu_chr(decision$manzana_en_uso); fuera_d <- .mtmu_chr(decision$manzana_fuera_de_uso)
+    if ((nzchar(en_uso_d) && !identical(en_uso_d, en_uso_id)) || (nzchar(fuera_d) && !identical(fuera_d, fuera_id)) || !ambas) {
+      decision_cambio <- ambas
+      decision_val <- ""
+    }
+  }
+  suma_fuera <- !nzchar(decision_val) || identical(decision_val, "complementar")
+  list(en_reemplazo = en_reemplazo, k = k, rem_id = rem_id, en_uso_id = en_uso_id, fuera_id = fuera_id,
+       n_t = n_t, n_r = n_r, n_uso = as.integer(n_uso), n_fuera = as.integer(n_fuera), origen = origen, decl = decl,
+       inferido = inferido, ambas = ambas, discrepa = discrepa, otros_rem = otros_rem,
+       no_elegidos = as.integer(sum(casos_r[otros_rem])), decision = decision, decision_val = decision_val,
+       decision_cambio = decision_cambio, suma_fuera = suma_fuera,
+       cuentan = as.integer(n_uso + if (suma_fuera) n_fuera else 0L))
+}
+
 #' La manzana en uso de cada UMP. Pura.
 #' @param operational_blocks data.frame de titulares y reemplazos.
 #' @param audit el audit del avance (sin anuladas), con `advance_valid`, `advance_block_id` y códigos.
@@ -277,32 +339,13 @@ monitoreo_territorial_manzana_en_uso <- function(operational_blocks, audit, uso_
     idx_t <- if (nzchar(tit_id)) casos_de(tit_id) else integer(0)
     idx_r <- lapply(rem$id_manzana, casos_de)
     casos_r <- vapply(idx_r, length, 0L)
-    # El reemplazo que cuenta: el primero con casos (por orden), o el primero de la lista.
-    k <- if (any(casos_r > 0L)) which(casos_r > 0L)[[1]] else if (nrow(rem)) 1L else 0L
-    rem_id <- if (k) rem$id_manzana[[k]] else ""
-    n_t <- length(idx_t)
-    n_r <- if (k) casos_r[[k]] else 0L
-    otros_rem <- if (nrow(rem) > 1L) setdiff(which(casos_r > 0L), k) else integer(0)
-    decl <- .mtmu_declaracion(u, uso_ctx)
-    inferido <- n_t == 0L && n_r > 0L
-    ambas <- n_t > 0L && n_r > 0L
-    origen <- "sin_sustitucion"
-    en_reemplazo <- FALSE
-    if (!nzchar(tit_id)) {
-      en_reemplazo <- TRUE; origen <- "sin_titular"
-    } else if (!is.na(decl$valor)) {
-      en_reemplazo <- isTRUE(decl$valor) && nzchar(rem_id); origen <- "declarado"
-    } else if (inferido) {
-      en_reemplazo <- TRUE; origen <- "inferido"
-    } else if (ambas) {
-      en_reemplazo <- n_r > n_t; origen <- "provisional"
-    }
-    en_uso_id <- if (en_reemplazo) rem_id else tit_id
-    fuera_id <- if (en_reemplazo) tit_id else rem_id
+    rg <- monitoreo_territorial_ump_regla(u, tit_id, rem$id_manzana, length(idx_t), casos_r, uso_ctx)
+    k <- rg$k; rem_id <- rg$rem_id; n_t <- rg$n_t; n_r <- rg$n_r
+    en_reemplazo <- rg$en_reemplazo; en_uso_id <- rg$en_uso_id; fuera_id <- rg$fuera_id
+    decl <- rg$decl; origen <- rg$origen; inferido <- rg$inferido; ambas <- rg$ambas; discrepa <- rg$discrepa
     idx_uso <- if (en_reemplazo) (if (k) idx_r[[k]] else integer(0)) else idx_t
     idx_fuera <- if (en_reemplazo) idx_t else (if (k) idx_r[[k]] else integer(0))
     avisos_u <- list()
-    discrepa <- !is.na(decl$valor) && ((isTRUE(decl$valor) && n_r == 0L && n_t > 0L) || (identical(decl$valor, FALSE) && inferido))
     if (discrepa) {
       avisos_u[[length(avisos_u) + 1L]] <- .mtmu_aviso(
         "W_MONITOREO_SUSTITUCION_DISCREPA",
@@ -315,34 +358,50 @@ monitoreo_territorial_manzana_en_uso <- function(operational_blocks, audit, uso_
         sprintf("El registro de Material dice \"%s\" en \"¿Se reemplaza?\" y Monitoreo declaró lo contrario: manda lo declarado en Monitoreo.",
                 if (isTRUE(decl$registro)) "Sí" else "No"))
     }
-    if (length(otros_rem)) {
+    if (length(rg$otros_rem)) {
       avisos_u[[length(avisos_u) + 1L]] <- .mtmu_aviso(
         "W_MONITOREO_VARIOS_REEMPLAZOS_CON_CASOS",
-        sprintf("Más de un reemplazo de la UMP tiene casos (%s): sólo cuenta %s.", paste(rem$id_manzana[c(k, otros_rem)], collapse = ", "), rem_id))
+        sprintf("Más de un reemplazo de la UMP tiene casos (%s): sólo cuenta %s; %d %s de los otros no suman a la UMP.",
+                paste(rem$id_manzana[c(k, rg$otros_rem)], collapse = ", "), rem_id, rg$no_elegidos,
+                if (rg$no_elegidos == 1L) "caso" else "casos"),
+        no_elegidos = rg$no_elegidos)
     }
-    decision <- uso_ctx$decisiones[[u]]
-    decision_val <- if (is.list(decision)) .mtmu_chr(decision$decision) else ""
+    decision <- rg$decision
+    decision_val <- rg$decision_val
+    if (isTRUE(rg$decision_cambio)) {
+      avisos_u[[length(avisos_u) + 1L]] <- .mtmu_aviso(
+        "W_MONITOREO_DECISION_MANZANA_CAMBIO",
+        sprintf("Coordinación decidió \"%s\" cuando la manzana en uso era %s; hoy es %s. La decisión no se aplica y la consulta vuelve a quedar pendiente.",
+                tolower(.MTMU_ROTULOS_DECISION[[.mtmu_chr(decision$decision)]] %||% .mtmu_chr(decision$decision)),
+                .mtmu_chr(decision$manzana_en_uso, "otra"), en_uso_id),
+        decision_anterior = .mtmu_chr(decision$decision))
+    }
     consulta <- NULL
     if (ambas) {
       consulta <- list(
         estado = if (nzchar(decision_val)) "decidida" else "pendiente",
         decision = decision_val,
-        motivo = if (is.list(decision)) .mtmu_chr(decision$motivo) else "",
-        at = if (is.list(decision)) .mtmu_chr(decision$at) else "",
+        motivo = if (nzchar(decision_val)) .mtmu_chr(decision$motivo) else "",
+        at = if (nzchar(decision_val)) .mtmu_chr(decision$at) else "",
+        manzana_en_uso = en_uso_id,
         manzana_fuera_de_uso = fuera_id,
         casos_fuera_de_uso = length(idx_fuera),
+        # Sin declaración la titular sigue en uso: la consulta pide además declarar cuál de las dos está en uso.
+        declarar_manzana = identical(origen, "sin_declaracion"),
+        decision_anterior = if (isTRUE(rg$decision_cambio)) .mtmu_chr(decision$decision) else "",
         opciones = lapply(.MTMU_DECISIONES, function(d) list(decision = d, rotulo = .MTMU_ROTULOS_DECISION[[d]]))
       )
       avisos_u[[length(avisos_u) + 1L]] <- .mtmu_aviso(
         "W_MONITOREO_CASOS_EN_AMBAS_MANZANAS",
-        sprintf("La UMP tiene casos en la titular (%d) y en su reemplazo (%d). %s", n_t, n_r,
+        sprintf("La UMP tiene casos en la titular (%d) y en su reemplazo (%d). %s%s", n_t, n_r,
+                if (identical(origen, "sin_declaracion")) "Nadie declaró la sustitución: sigue en uso la titular hasta que coordinación declare cuál está en uso. " else "",
                 if (nzchar(decision_val)) sprintf("Coordinación decidió: %s.", tolower(.MTMU_ROTULOS_DECISION[[decision_val]]))
                 else "Suman a la UMP mientras coordinación decide si se descartan, se reservan para subsanación o complementan la manzana en uso."),
         consulta = if (nzchar(decision_val)) "decidida" else "pendiente")
     }
-    suman_fuera <- !nzchar(decision_val) || identical(decision_val, "complementar")
-    idx_cuentan <- c(idx_uso, if (suman_fuera) idx_fuera else integer(0))
+    idx_cuentan <- c(idx_uso, if (rg$suma_fuera) idx_fuera else integer(0))
     reservados <- if (identical(decision_val, "reservar")) respuesta[idx_fuera] else character(0)
+    descartados <- if (identical(decision_val, "descartar")) length(idx_fuera) else 0L
     # Encuestador: el asignado en Material; el reemplazo hereda el de su titular.
     asig_t <- if (nzchar(tit_id)) asignacion[[tit_id]] else NULL
     asig_r <- if (nzchar(rem_id)) asignacion[[rem_id]] else NULL
@@ -357,9 +416,13 @@ monitoreo_territorial_manzana_en_uso <- function(operational_blocks, audit, uso_
     asignado <- if (nzchar(cod_t)) cod_t else cod_r
     origen_enc <- if (nzchar(asignado)) "asignado" else if (length(idx_uso)) "observado" else "sin_dato"
     if (!nzchar(asignado) && length(idx_uso)) {
-      t_uso <- sort(table(ifelse(nzchar(codigo[idx_uso]), codigo[idx_uso], "")), decreasing = TRUE)
-      asignado <- names(t_uso)[[1]]
+      # Sin asignación: una sola atribución por UMP, a quien más casos válidos llenó en la manzana en uso (sin código
+      # no se atribuye a nadie).
+      con_cod <- codigo[idx_uso][nzchar(codigo[idx_uso])]
+      if (length(con_cod)) asignado <- names(sort(table(con_cod), decreasing = TRUE))[[1]] else origen_enc <- "sin_dato"
     }
+    nombre_enc <- if (nzchar(asignado) && asignado %in% names(nombres_equipo)) unname(nombres_equipo[[asignado]]) else ""
+    if (is.na(nombre_enc)) nombre_enc <- ""
     meta <- unname(meta_de[if (nzchar(tit_id)) tit_id else en_uso_id])
     list(
       ump_id = u,
@@ -381,9 +444,12 @@ monitoreo_territorial_manzana_en_uso <- function(operational_blocks, audit, uso_
       casos_fuera_de_uso = as.integer(length(idx_fuera)),
       cuentan = as.integer(length(idx_cuentan)),
       reservados = as.list(reservados),
+      casos_descartados = as.integer(descartados),
+      casos_reservados = as.integer(length(reservados)),
+      casos_no_elegidos = as.integer(rg$no_elegidos),
       meta = if (length(meta) && !is.na(meta)) as.integer(meta) else NA_integer_,
       consulta = consulta,
-      encuestador = list(codigo = asignado, nombre = unname(nombres_equipo[asignado]) %||% "", origen = origen_enc),
+      encuestador = list(codigo = asignado, nombre = nombre_enc, origen = origen_enc),
       llegaron = llegaron,
       llegaron_texto = .mtmu_texto_llegaron(llegaron),
       avisos = avisos_u
@@ -402,11 +468,16 @@ monitoreo_territorial_manzana_en_uso <- function(operational_blocks, audit, uso_
     sustituidas = cuenta(function(x) identical(x$en_uso_tipo, "reemplazo")),
     declaradas = cuenta(function(x) identical(x$sustitucion_origen, "declarado")),
     inferidas = cuenta(function(x) identical(x$sustitucion_origen, "inferido")),
-    provisionales = cuenta(function(x) identical(x$sustitucion_origen, "provisional")),
+    sin_declaracion = cuenta(function(x) identical(x$sustitucion_origen, "sin_declaracion")),
     discrepancias = cuenta(function(x) isTRUE(x$discrepancia)),
     casos_en_ambas = cuenta(function(x) !is.null(x$consulta)),
     consultas_pendientes = cuenta(function(x) identical(x$consulta$estado, "pendiente")),
-    casos_fuera_de_uso = as.integer(sum(vapply(salida, function(x) x$casos_fuera_de_uso, 0L)))
+    casos_fuera_de_uso = as.integer(sum(vapply(salida, function(x) x$casos_fuera_de_uso, 0L))),
+    # Lo que la UMP deja de contar y el estudio sí (la diferencia entre la suma de UMP y las válidas del estudio).
+    descartados = as.integer(sum(vapply(salida, function(x) x$casos_descartados, 0L))),
+    reservados = as.integer(sum(vapply(salida, function(x) x$casos_reservados, 0L))),
+    no_elegidos = as.integer(sum(vapply(salida, function(x) x$casos_no_elegidos, 0L))),
+    cuentan = as.integer(sum(vapply(salida, function(x) x$cuentan, 0L)))
   )
 }
 
@@ -448,12 +519,9 @@ monitoreo_territorial_ump_en_uso_filas <- function(block_progress, operational_b
   rem_blocks <- operational_blocks[tipo == "reemplazo", , drop = FALSE]
   filas_rem <- .mtmu_fila_por_id(if (nrow(rem_blocks)) .monitoreo_territorial_block_progress(rem_blocks, audit, status_col = status_col, block_key_col = "advance_block_id") else list())
   de_ump <- stats::setNames(uso$ump, vapply(uso$ump, function(x) x$ump_id, ""))
-  lapply(block_progress, function(row) {
-    id <- .mtmu_chr(row$id_manzana)
-    u <- de_ump[[id]]
-    if (is.null(u)) return(row)
+  anotar <- function(row, u) {
     base <- if (identical(u$en_uso_tipo, "reemplazo") && !is.null(filas_rem[[u$manzana_en_uso]])) filas_rem[[u$manzana_en_uso]] else row
-    fuera <- if (identical(u$en_uso_tipo, "reemplazo")) row else filas_rem[[u$reemplazo_id_manzana]]
+    fuera <- if (identical(u$en_uso_tipo, "reemplazo")) (if (nzchar(u$titular_id_manzana)) row else NULL) else filas_rem[[u$reemplazo_id_manzana]]
     meta <- .monitoreo_int(row$meta %||% row$entrevistas, NA_integer_)
     suma_fuera <- u$cuentan > u$casos_en_uso
     validas <- as.integer(u$cuentan)
@@ -463,6 +531,9 @@ monitoreo_territorial_ump_en_uso_filas <- function(block_progress, operational_b
     out$meta <- meta
     out$entrevistas <- meta
     out$validas <- validas
+    # "Total" de la hoja del cliente: sin este campo la hoja buscaba "total" por subcadena y en la fila del reemplazo
+    # leía `replacement_total` (1); en la titular caía a las válidas. Se publica igual que la titular: las que cuentan.
+    out$total <- validas
     if (suma_fuera && is.list(fuera)) out$revision <- as.integer(.monitoreo_int(base$revision, 0L) + .monitoreo_int(fuera$revision, 0L))
     out$avance_pct <- if (is.finite(meta) && meta > 0) round(100 * validas / meta, 1) else NA_real_
     out$brecha <- if (is.finite(meta)) as.integer(max(0L, meta - validas)) else NA_integer_
@@ -478,13 +549,27 @@ monitoreo_territorial_ump_en_uso_filas <- function(block_progress, operational_b
     out$reemplazo_id_manzana <- u$reemplazo_id_manzana
     out$validas_en_uso <- u$casos_en_uso
     out$validas_fuera_de_uso <- u$casos_fuera_de_uso
+    out$validas_no_elegidas <- u$casos_no_elegidos
     out$consulta_manzanas <- u$consulta
     out$encuestador_asignado <- u$encuestador
     out$llegaron <- u$llegaron
     out$llegaron_texto <- u$llegaron_texto
     out$avisos_manzana <- u$avisos
     out
+  }
+  filas <- lapply(block_progress, function(row) {
+    u <- de_ump[[.mtmu_chr(row$id_manzana)]]
+    if (is.null(u)) row else anotar(row, u)
   })
+  # Revisión de Z24 (M2): un reemplazo sin titular en la muestra es su propia UMP y también tiene fila; sin ella sus
+  # casos desaparecían de la suma por UMP.
+  vistos <- vapply(block_progress, function(r) .mtmu_chr(r$id_manzana), "")
+  for (u in uso$ump) {
+    if (u$ump_id %in% vistos || nzchar(u$titular_id_manzana)) next
+    fila <- filas_rem[[u$manzana_en_uso]]
+    if (is.list(fila)) filas[[length(filas) + 1L]] <- anotar(fila, u)
+  }
+  filas
 }
 
 #' El avance con su fila por UMP y la lectura de manzana en uso (lo llama el motor en una línea).
@@ -524,53 +609,66 @@ monitoreo_territorial_ump_rotulo <- function(items, ump_id) {
   .mtmu_chr(ump_id)
 }
 
-#' Índice de la manzana en uso dentro de los bloques de una UMP del avance de cuota. Pura.
-#' @param items bloques de la UMP (listas con `id_manzana`, `tipo_manzana`, `validas`).
+#' La regla de la UMP sobre los bloques del avance de cuota (Faltante): la misma `monitoreo_territorial_ump_regla()`
+#' que el avance, sobre las válidas de cada bloque. Pura.
+#' @param items bloques de la UMP (listas con `id_manzana`, `tipo_manzana`, `validas`, `replacement_order`).
 #' @param ump_id el id de la titular.
-#' @param context el contexto territorial (`context$manzana_uso` con declaraciones).
-#' @return el índice en `items`.
+#' @param context el contexto territorial (`context$manzana_uso`).
+#' @return list(indice, en_uso_id, fuera_id, cuentan, suma_fuera, decision, origen, no_elegidos).
 #' @keywords internal
-monitoreo_territorial_ump_en_uso_indice <- function(items, ump_id, context = list()) {
-  if (!length(items)) return(1L)
+monitoreo_territorial_ump_regla_items <- function(items, ump_id, context = list()) {
+  if (!length(items)) return(list(indice = 1L, en_uso_id = "", fuera_id = "", cuentan = 0L, suma_fuera = FALSE,
+                                  decision = "", origen = "sin_sustitucion", no_elegidos = 0L))
   tipo <- vapply(items, function(x) .mtmu_chr(x$tipo_manzana, "titular"), "")
+  ids <- vapply(items, function(x) .mtmu_chr(x$id_manzana), "")
   validas <- vapply(items, function(x) .monitoreo_int(x$validas, 0L), 0L)
-  orden <- vapply(items, function(x) .monitoreo_int(x$replacement_order, 999L), 0L)
+  orden <- vapply(items, function(x) .monitoreo_int(x$replacement_order, NA_integer_), 0L)
   i_t <- which(tipo != "reemplazo")
   i_r <- which(tipo == "reemplazo")
-  i_r <- i_r[order(validas[i_r] <= 0L, orden[i_r])]
-  if (!length(i_t)) return(if (length(i_r)) i_r[[1]] else 1L)
-  t <- i_t[[1]]
-  if (!length(i_r)) return(t)
-  r <- i_r[[1]]
-  decl <- .mtmu_declaracion(ump_id, (context %||% list())$manzana_uso %||% list())
-  if (!is.na(decl$valor)) return(if (isTRUE(decl$valor)) r else t)
-  if (validas[[t]] == 0L && validas[[r]] > 0L) return(r)
-  if (validas[[t]] > 0L && validas[[r]] > validas[[t]]) return(r)
-  t
+  i_r <- i_r[order(is.na(orden[i_r]), orden[i_r], ids[i_r])]
+  tit <- if (length(i_t)) i_t[[1]] else 0L
+  rg <- monitoreo_territorial_ump_regla(ump_id, if (tit) ids[[tit]] else "", ids[i_r], if (tit) validas[[tit]] else 0L,
+                                        validas[i_r], (context %||% list())$manzana_uso %||% list())
+  indice <- match(rg$en_uso_id, ids)
+  if (is.na(indice)) indice <- if (tit) tit else 1L
+  list(indice = as.integer(indice), en_uso_id = rg$en_uso_id, fuera_id = rg$fuera_id, cuentan = rg$cuentan,
+       suma_fuera = rg$suma_fuera && rg$n_fuera > 0L, decision = rg$decision_val, origen = rg$origen,
+       no_elegidos = rg$no_elegidos)
 }
 
-#' Válidas de la UMP en el avance de cuota: las de la manzana en uso más las de la otra si aún suman. Pura.
+#' Índice de la manzana en uso dentro de los bloques de una UMP del avance de cuota (la regla única). Pura.
+#' @keywords internal
+monitoreo_territorial_ump_en_uso_indice <- function(items, ump_id, context = list()) {
+  monitoreo_territorial_ump_regla_items(items, ump_id, context)$indice
+}
+
+#' Válidas de la UMP en el avance de cuota: las que cuentan según la regla única (sin los reemplazos no elegidos). Pura.
 #' @keywords internal
 monitoreo_territorial_ump_en_uso_validas <- function(items, selected_idx, ump_id, context = list()) {
-  if (!length(items)) return(0L)
-  validas <- vapply(items, function(x) .monitoreo_int(x$validas, 0L), 0L)
-  dec <- ((context %||% list())$manzana_uso %||% list())$decisiones[[ump_id]]
-  dec_val <- if (is.list(dec)) .mtmu_chr(dec$decision) else ""
-  if (dec_val %in% c("descartar", "reservar")) return(as.integer(validas[[selected_idx]]))
-  as.integer(sum(validas))
+  monitoreo_territorial_ump_regla_items(items, ump_id, context)$cuentan
 }
 
-#' Marca un bloque del avance de cuota con su UMP, si es la manzana en uso y si sus casos están reservados para
-#' subsanación (lo llama el avance de cuota en una línea).
+#' Marca un bloque del avance de cuota con su UMP, si es la manzana en uso, si sus casos están reservados para
+#' subsanación y si aún suman a la manzana en uso (lo llama el avance de cuota en una línea).
 #' @param item bloque del avance de cuota.
 #' @param selected_id id de la manzana en uso de su UMP.
 #' @param context el contexto territorial (`context$manzana_uso`).
+#' @param grupos los `ump_groups` del avance de cuota (con `manzana_fuera_de_uso`, `cuenta_fuera`, `decision_manzanas`).
 #' @keywords internal
-monitoreo_territorial_ump_marcar_bloque <- function(item, selected_id, context = list()) {
+monitoreo_territorial_ump_marcar_bloque <- function(item, selected_id, context = list(), grupos = NULL) {
   item$operational_group_selected <- identical(.mtmu_chr(item$id_manzana), .mtmu_chr(selected_id))
   item$ump_id <- monitoreo_territorial_ump_clave(item)
-  dec <- ((context %||% list())$manzana_uso %||% list())$decisiones[[item$ump_id]]
-  item$manzana_reservada <- !item$operational_group_selected && is.list(dec) && identical(.mtmu_chr(dec$decision), "reservar")
+  g <- NULL
+  for (x in grupos %||% list()) if (identical(.mtmu_chr(x$ump_id), item$ump_id)) { g <- x; break }
+  if (is.null(g)) {
+    dec <- ((context %||% list())$manzana_uso %||% list())$decisiones[[item$ump_id]]
+    item$manzana_reservada <- !item$operational_group_selected && is.list(dec) && identical(.mtmu_chr(dec$decision), "reservar")
+    item$manzana_suma_a_uso <- FALSE
+    return(item)
+  }
+  es_fuera <- !item$operational_group_selected && identical(.mtmu_chr(item$id_manzana), .mtmu_chr(g$manzana_fuera_de_uso))
+  item$manzana_reservada <- es_fuera && identical(.mtmu_chr(g$decision_manzanas), "reservar")
+  item$manzana_suma_a_uso <- es_fuera && isTRUE(g$cuenta_fuera)
   item
 }
 
@@ -585,6 +683,52 @@ monitoreo_territorial_manzana_origen_subsanacion <- function(block) {
 #' @keywords internal
 monitoreo_territorial_manzana_mide_deficit <- function(block) {
   is.null(block$operational_group_selected) || isTRUE(block$operational_group_selected)
+}
+
+.mtmu_unir_filas <- function(a, b) {
+  a <- if (is.data.frame(a)) lapply(seq_len(nrow(a)), function(i) as.list(a[i, , drop = FALSE])) else a %||% list()
+  b <- if (is.data.frame(b)) lapply(seq_len(nrow(b)), function(i) as.list(b[i, , drop = FALSE])) else b %||% list()
+  lab <- function(x) .mtmu_chr(x$label %||% x$name)
+  logrado <- function(x) .monitoreo_int(x$achieved %||% x$observed %||% x$validas, 0L)
+  extra <- stats::setNames(vapply(b, logrado, 0L), vapply(b, lab, ""))
+  lapply(a, function(x) {
+    if (!is.list(x)) return(x)
+    k <- lab(x)
+    sumar <- if (k %in% names(extra)) extra[[k]] else 0L
+    meta <- .monitoreo_int(x$target %||% x$meta, NA_integer_)
+    x$achieved <- as.integer(logrado(x) + sumar)
+    if (is.finite(meta)) x$missing <- as.integer(max(0L, meta - x$achieved))
+    x
+  })
+}
+
+#' El bloque sobre el que se mide el déficit de subsanación (revisión de Z24, M4). Pura.
+#'
+#' NULL si el bloque no mide déficit (no es la manzana en uso). Si los casos de la manzana fuera de uso aún suman a la
+#' UMP (consulta pendiente o "complementar"), el déficit se mide sobre la unión: las filas de sexo, edad y cruce suman
+#' lo logrado en las dos manzanas y lo que falta se recalcula contra la meta de la manzana en uso.
+#' @param block el bloque del avance de cuota.
+#' @param blocks todos los bloques (marcados por `monitoreo_territorial_ump_marcar_bloque()`).
+#' @return el bloque (unido si corresponde) o NULL.
+#' @keywords internal
+monitoreo_territorial_bloque_deficit <- function(block, blocks) {
+  if (!monitoreo_territorial_manzana_mide_deficit(block)) return(NULL)
+  uid <- .mtmu_chr(block$ump_id)
+  if (!nzchar(uid)) return(block)
+  otros <- Filter(function(b) is.list(b) && identical(.mtmu_chr(b$ump_id), uid) && isTRUE(b$manzana_suma_a_uso), blocks)
+  if (!length(otros)) return(block)
+  for (o in otros) {
+    for (campo in c("sex", "age", "cross")) if (length(block[[campo]])) block[[campo]] <- .mtmu_unir_filas(block[[campo]], o[[campo]])
+    block$validas <- as.integer(.monitoreo_int(block$validas, 0L) + .monitoreo_int(o$validas, 0L))
+  }
+  meta <- .monitoreo_int(block$target, NA_integer_)
+  if (is.finite(meta)) block$missing_total <- as.integer(max(0L, meta - block$validas))
+  faltan <- function(rows) sum(vapply(rows %||% list(), function(x) if (is.list(x)) .monitoreo_int(x$missing, 0L) else 0L, 0L))
+  if (.monitoreo_int(block$missing_total, 0L) <= 0L && faltan(block$sex) <= 0L && faltan(block$age) <= 0L && faltan(block$cross) <= 0L) {
+    block$status <- "complete"
+  }
+  block$deficit_sobre_union <- TRUE
+  block
 }
 
 # -----------------------------------------------------------------------------
@@ -641,6 +785,22 @@ monitoreo_territorial_gps_jornada_marcar <- function(geo, operational_blocks) {
   unique(par$ump_id[par$tipo == "titular"])
 }
 
+# Las consultas abiertas hoy (casos en la titular y en su reemplazo), de la misma lectura que publica el avance.
+.mtmu_consultas_de_la_fase <- function(sid, fase) {
+  s <- session_get(sid)
+  data <- if (is.list(s$monitoreo_snapshot) && is.data.frame(s$monitoreo_snapshot$data)) s$monitoreo_snapshot$data else data.frame()
+  cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), data)
+  cfg$territorial$active_route_phase <- fase
+  context <- .monitoreo_territorial_context(sid, cfg, phase = fase)
+  datos <- .monitoreo_territorial_filter_data_for_phase(data, cfg, phase = fase)
+  r <- monitoreo_territorial_reportes(datos, cfg, context, report_scope = "advance_summary")
+  out <- list()
+  for (u in (r$advance$manzana_en_uso %||% list())$ump %||% list()) {
+    if (is.list(u$consulta)) out[[u$ump_id]] <- list(manzana_en_uso = u$consulta$manzana_en_uso, manzana_fuera_de_uso = u$consulta$manzana_fuera_de_uso)
+  }
+  out
+}
+
 #' GET: lo declarado y decidido de la fase.
 #' @keywords internal
 monitoreo_territorial_manzana_uso_get <- function(sid, fase = NULL) {
@@ -657,9 +817,11 @@ monitoreo_territorial_manzana_uso_get <- function(sid, fase = NULL) {
 #' @param fase_guardada lo guardado de la fase.
 #' @param body list(accion = "declarar" | "decidir" | "deshacer", ump_id, sustituir, decision, motivo).
 #' @param umps los ids de titular de la fase.
+#' @param consultas consultas abiertas de la fase por `ump_id` (`{manzana_en_uso, manzana_fuera_de_uso}`), de la lectura
+#'   vigente de la manzana en uso; NULL si quien llama no la tiene (entonces valen las manzanas del cuerpo).
 #' @return lo guardado actualizado.
 #' @keywords internal
-monitoreo_territorial_manzana_uso_aplicar <- function(fase_guardada, body, umps) {
+monitoreo_territorial_manzana_uso_aplicar <- function(fase_guardada, body, umps, consultas = NULL) {
   accion <- .mtmu_chr(body$accion)
   ump_id <- .mtmu_chr(body$ump_id)
   motivo <- .mtmu_chr(body$motivo)
@@ -690,7 +852,16 @@ monitoreo_territorial_manzana_uso_aplicar <- function(fase_guardada, body, umps)
       stop_api(400, "E_MONITOREO_TERRITORIAL_MANZANA_ACCION_INVALIDA",
                "La decisión debe ser descartar, reservar o complementar.", details = list(decision = decision))
     }
-    g$decisiones[[ump_id]] <- list(decision = decision, motivo = motivo, at = ahora)
+    # La decisión se toma sobre un par de manzanas concreto y se guarda con él: si después cambia la manzana en uso,
+    # la decisión deja de aplicarse y la consulta vuelve a pendiente (monitoreo_territorial_ump_regla).
+    par <- if (is.null(consultas)) list(manzana_en_uso = .mtmu_chr(body$manzana_en_uso), manzana_fuera_de_uso = .mtmu_chr(body$manzana_fuera_de_uso)) else consultas[[ump_id]]
+    if (!is.list(par)) {
+      stop_api(400, "E_MONITOREO_TERRITORIAL_MANZANA_ACCION_INVALIDA",
+               "La UMP no tiene casos en la titular y en su reemplazo: no hay consulta abierta que decidir.",
+               details = list(ump_id = ump_id, motivo = "sin_consulta"))
+    }
+    g$decisiones[[ump_id]] <- list(decision = decision, motivo = motivo, at = ahora,
+                                   manzana_en_uso = .mtmu_chr(par$manzana_en_uso), manzana_fuera_de_uso = .mtmu_chr(par$manzana_fuera_de_uso))
   } else {
     que <- .mtmu_chr(body$que, "todo")
     if (que %in% c("todo", "declaracion")) g$declaraciones[[ump_id]] <- NULL
@@ -710,7 +881,8 @@ monitoreo_territorial_manzana_uso_guardar <- function(sid, body = list()) {
   }
   fase <- .monitoreo_territorial_phase(if (nzchar(.mtmu_chr(body$fase))) body$fase else cfg$territorial$active_route_phase, "pilot")
   todo <- monitoreo_territorial_manzana_uso_normalizar(s[[.MTMU_CLAVE]])
-  todo[[fase]] <- monitoreo_territorial_manzana_uso_aplicar(todo[[fase]], body, .mtmu_umps_de_la_fase(sid, fase))
+  consultas <- if (identical(.mtmu_chr(body$accion), "decidir")) .mtmu_consultas_de_la_fase(sid, fase) else NULL
+  todo[[fase]] <- monitoreo_territorial_manzana_uso_aplicar(todo[[fase]], body, .mtmu_umps_de_la_fase(sid, fase), consultas)
   session_set(sid, "monitoreo_territorial_manzana_uso", todo)  # literal para el censo de session_schema; marca el proyecto modificado
   .monitoreo_invalidate_dashboard_caches(sid)
   monitoreo_territorial_manzana_uso_get(sid, fase)

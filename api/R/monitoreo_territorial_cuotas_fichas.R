@@ -46,12 +46,19 @@
        mascara = casa)
 }
 
-# Quién llegó a una ficha: código y encuestas que cuentan, de más a menos (sin código, "").
+# Quién llegó a una ficha: código y encuestas que cuentan, de más a menos. Una encuesta sin código no es una segunda
+# persona: va aparte en `sin_codigo` de la ficha (.mtcf_sin_codigo) y no dispara el aviso de varias personas.
 .mtcf_personas <- function(cs, en_f) {
-  if (!any(en_f)) return(list())
-  t <- sort(table(cs$codigo[en_f]), decreasing = TRUE)
-  # Por posición: un código vacío ("") no se puede pedir por nombre.
+  cod <- as.character(cs$codigo %||% character(0)); cod[is.na(cod)] <- ""
+  con <- en_f & nzchar(trimws(cod))
+  if (!any(con)) return(list())
+  t <- sort(table(cod[con]), decreasing = TRUE)
   lapply(seq_along(t), function(i) list(codigo = names(t)[[i]], encuestas = as.integer(t[[i]])))
+}
+
+.mtcf_sin_codigo <- function(cs, en_f) {
+  cod <- as.character(cs$codigo %||% character(0)); cod[is.na(cod)] <- ""
+  as.integer(sum(en_f & !nzchar(trimws(cod))))
 }
 
 #' Avance por ficha (ADR 0147 §6). Puro.
@@ -87,6 +94,7 @@ monitoreo_territorial_cuotas_fichas <- function(canon, lect, cs, audit, data, ma
       # ADR 0149 §6: una ficha es de un solo encuestador; quienes llegaron se publican y la segunda persona se avisa.
       llegaron = personas,
       varias_personas = length(personas) > 1L,
+      sin_codigo = if (disponible) .mtcf_sin_codigo(cs, en_f) else NA_integer_,
       metas = metas, meta = meta, avance = avance,
       excedente = .mtcd_suma(metas, "excedente"), falta = .mtcd_suma(metas, "falta"),
       efectivas = if (disponible) as.integer(sum(en_f)) else NA_integer_,

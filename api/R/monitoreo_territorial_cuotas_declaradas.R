@@ -287,6 +287,7 @@ monitoreo_territorial_cuotas_tablero <- function(context, audit, data = data.fra
     sin_celda = as.integer(sum(sc$mascara)),
     sin_celda_por_dimension = sc$por_dimension,
     sin_edad = as.integer(sum(cs$sin_edad & cs$unidad %in% i)),
+    fuera_del_filtro = as.integer(sum(cs$fuera & cs$unidad %in% i)),
     personas = lapply(suyas, function(a) {
       cod <- toupper(trimws(.monitoreo_scalar(a$codigo, "")))
       parte <- suppressWarnings(as.integer(.monitoreo_scalar(a$parte, NA)))

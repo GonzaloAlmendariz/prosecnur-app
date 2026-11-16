@@ -67,7 +67,9 @@ test_that("2 y 3: sin declaración, titular sin casos y reemplazo con casos: la 
   expect_identical(u2$manzana_en_uso, "T2")
   expect_identical(u2$sustitucion_origen, "sin_sustitucion")
   expect_identical(.mu_de(uso, "T4")$cuentan, 0L)
-  expect_identical(uso$resumen$sustituidas, 2L)  # T1 inferida y T3 provisional
+  # T1 inferida. T3 (1 caso en la titular y 8 en el reemplazo) sigue con la titular sin declaración (revisión de Z24, B3).
+  expect_identical(uso$resumen$sustituidas, 1L)
+  expect_identical(.mu_de(uso, "T3")$sustitucion_origen, "sin_declaracion")
 })
 
 test_that("2: lo declarado manda y se avisa cuando no coincide con lo inferido", {
@@ -94,21 +96,22 @@ test_that("2: lo declarado manda y se avisa cuando no coincide con lo inferido",
 test_that("4: casos en la titular y en su reemplazo suman con aviso y dejan la consulta pendiente", {
   uso <- .mu_uso()
   u3 <- .mu_de(uso, "T3")
-  expect_identical(u3$manzana_en_uso, "R3")
-  expect_identical(u3$sustitucion_origen, "provisional")
+  expect_identical(u3$manzana_en_uso, "T3")
+  expect_identical(u3$sustitucion_origen, "sin_declaracion")
   expect_identical(u3$cuentan, 9L)
   expect_identical(u3$consulta$estado, "pendiente")
-  expect_identical(u3$consulta$manzana_fuera_de_uso, "T3")
+  expect_identical(u3$consulta$manzana_fuera_de_uso, "R3")
+  expect_true(u3$consulta$declarar_manzana)
   expect_setequal(vapply(u3$consulta$opciones, function(o) o$decision, ""), c("descartar", "reservar", "complementar"))
   expect_identical(uso$resumen$consultas_pendientes, 1L)
   expect_true("W_MONITOREO_CONSULTAS_MANZANA_PENDIENTES" %in% vapply(uso$avisos, function(a) a$code, ""))
   # Coordinación decide: reservar no suma a la UMP y publica los casos reservados.
   r <- .mu_de(.mu_uso(list(decisiones = list(T3 = list(decision = "reservar", motivo = "", at = "")))), "T3")
-  expect_identical(r$cuentan, 8L)
-  expect_identical(unlist(r$reservados), "c17")
+  expect_identical(r$cuentan, 1L)
+  expect_identical(unlist(r$reservados), sprintf("c%02d", 18:25))
   expect_identical(r$consulta$estado, "decidida")
   expect_identical(.mu_de(.mu_uso(list(decisiones = list(T3 = list(decision = "complementar")))), "T3")$cuentan, 9L)
-  expect_identical(.mu_de(.mu_uso(list(decisiones = list(T3 = list(decision = "descartar")))), "T3")$cuentan, 8L)
+  expect_identical(.mu_de(.mu_uso(list(decisiones = list(T3 = list(decision = "descartar")))), "T3")$cuentan, 1L)
 })
 
 test_that("5: la UMP se atribuye al encuestador asignado; lo observado va en Llegaron y el reemplazo con otro se avisa", {
@@ -160,11 +163,12 @@ test_that("3: Avance › UMPs, hoja del cliente y bandeja: una fila por UMP con 
 test_that("1, 4 y 6: en el avance de cuota la manzana en uso sale por declaración o regla y la subsanación sólo mide en uso", {
   items <- list(list(id_manzana = "T3", tipo_manzana = "titular", validas = 1L),
                 list(id_manzana = "R3", tipo_manzana = "reemplazo", titular_id_manzana = "T3", validas = 8L, replacement_order = 1L))
-  expect_identical(monitoreo_territorial_ump_en_uso_indice(items, "T3"), 2L)
-  ctx <- list(manzana_uso = list(declaraciones = list(T3 = list(sustituir = FALSE))))
-  expect_identical(monitoreo_territorial_ump_en_uso_indice(items, "T3", ctx), 1L)
+  expect_identical(monitoreo_territorial_ump_en_uso_indice(items, "T3"), 1L)  # sin declaración sigue la titular (B3)
+  ctx <- list(manzana_uso = list(declaraciones = list(T3 = list(sustituir = TRUE, motivo = "x"))))
+  expect_identical(monitoreo_territorial_ump_en_uso_indice(items, "T3", ctx), 2L)
   expect_identical(monitoreo_territorial_ump_en_uso_validas(items, 2L, "T3"), 9L)
-  ctx_r <- list(manzana_uso = list(decisiones = list(T3 = list(decision = "reservar"))))
+  ctx_r <- list(manzana_uso = list(declaraciones = list(T3 = list(sustituir = TRUE, motivo = "x")),
+                                   decisiones = list(T3 = list(decision = "reservar"))))
   expect_identical(monitoreo_territorial_ump_en_uso_validas(items, 2L, "T3", ctx_r), 8L)
   t3 <- monitoreo_territorial_ump_marcar_bloque(items[[1]], "R3", ctx_r)
   r3 <- monitoreo_territorial_ump_marcar_bloque(items[[2]], "R3", ctx_r)
@@ -198,8 +202,15 @@ test_that("persistencia: declarar pide motivo, decidir valida la opción y la UM
                class = "api_error")
   expect_error(monitoreo_territorial_manzana_uso_aplicar(g, list(accion = "decidir", ump_id = "X9", decision = "reservar"), c("T1")),
                class = "api_error")
-  out <- monitoreo_territorial_manzana_uso_aplicar(out, list(accion = "decidir", ump_id = "T1", decision = "reservar"), c("T1"))
+  out <- monitoreo_territorial_manzana_uso_aplicar(out, list(accion = "decidir", ump_id = "T1", decision = "reservar"), c("T1"),
+                                                     consultas = list(T1 = list(manzana_en_uso = "R1", manzana_fuera_de_uso = "T1")))
   expect_identical(out$decisiones$T1$decision, "reservar")
+  expect_identical(out$decisiones$T1$manzana_fuera_de_uso, "T1")
+  # Sin consulta abierta no hay nada que decidir: 400 con su código registrado.
+  sin <- tryCatch(monitoreo_territorial_manzana_uso_aplicar(out, list(accion = "decidir", ump_id = "T1", decision = "reservar"), c("T1"),
+                                                           consultas = list()), api_error = function(e) e)
+  expect_identical(sin$code, "E_MONITOREO_TERRITORIAL_MANZANA_ACCION_INVALIDA")
+  expect_identical(sin$details$motivo, "sin_consulta")
   out <- monitoreo_territorial_manzana_uso_aplicar(out, list(accion = "deshacer", ump_id = "T1", que = "decision"), c("T1"))
   expect_null(out$decisiones$T1)
   expect_true(out$declaraciones$T1$sustituir)
@@ -256,7 +267,7 @@ test_that("el endpoint queda fuera del modo público", {
   expect_false(any(grepl("/api/monitoreo/territorial/manzana-en-uso", PUBLIC_MODE_WHITELIST, fixed = TRUE)))
 })
 
-test_that("acnur_acg: 17 reemplazos de Chorrillos con hoja corrida van con su titular y 14 UMP muestran el reemplazo", {
+test_that("acnur_acg: 17 reemplazos de Chorrillos con hoja corrida van con su titular y 11 UMP muestran el reemplazo", {
   path <- reference_project_path("acnur_acg")
   testthat::skip_if_not(file.exists(path))
   copia <- withr::local_tempfile(fileext = ".pulso")
@@ -276,12 +287,15 @@ test_that("acnur_acg: 17 reemplazos de Chorrillos con hoja corrida van con su ti
   expect_length(corridos, 17L)   # con la clave por hoja caían en la UMP vecina
   expect_true(all(vapply(corridos, function(b) identical(b$ump_id, b$titular_id_manzana), TRUE)))
   uso <- r$advance$manzana_en_uso
-  expect_identical(uso$resumen$sustituidas, 14L)
+  # 11 inferidas (titular sin casos). Las 5 con casos en las dos siguen con la titular hasta que coordinación declare
+  # (revisión de Z24, B3; antes 3 de ellas pasaban al reemplazo por mayoría y daban 14).
+  expect_identical(uso$resumen$sustituidas, 11L)
+  expect_identical(uso$resumen$sin_declaracion, 5L)
   expect_identical(uso$resumen$consultas_pendientes, 5L)
   bp <- r$advance$block_progress
   expect_length(bp, 150L)
   sust <- Filter(function(f) identical(f$en_uso_tipo, "reemplazo"), bp)
-  expect_length(sust, 14L)
+  expect_length(sust, 11L)
   expect_true(all(vapply(sust, function(f) identical(f$tipo_manzana, "reemplazo") && identical(f$en_uso_rotulo, "Reemplazo"), TRUE)))
   # Ninguna titular sustituida queda como incompleta en la bandeja.
   incompletas <- .monitoreo_territorial_incomplete_block_cases(bp)
@@ -294,4 +308,9 @@ test_that("acnur_acg: 17 reemplazos de Chorrillos con hoja corrida van con su ti
   # Cada UMP se atribuye una sola vez: la suma de UMP por encuestador son las UMP con casos.
   con <- Filter(function(u) u$cuentan > 0L, uso$ump)
   expect_identical(sum(table(vapply(con, function(u) u$encuestador$codigo, ""))), length(con))
+  # Equipo: la suma de UMP por encuestador son las 150 UMP, cada una una vez (antes 207 manzanas tocadas).
+  pa <- r$production_annulments
+  expect_identical(sum(vapply(pa$responsibles, function(x) x$umps, 0L)), pa$umps_resumen$atribuidas)
+  expect_identical(pa$umps_resumen$total, 150L)
+  expect_identical(pa$umps_resumen$atribuidas + pa$umps_resumen$a_codigos_sin_fila + pa$umps_resumen$sin_atribuir, 150L)
 })

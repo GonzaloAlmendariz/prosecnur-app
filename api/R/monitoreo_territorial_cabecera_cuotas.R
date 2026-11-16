@@ -14,8 +14,10 @@
 #     base, denominador, nivel   rótulos de la cifra para quien la muestre.
 #   }
 #
-# `advance$brecha` pasa a ser el mismo `faltan`: una sola cifra de "Faltan" en todo lector de la cabecera. Fuera de
-# cuotas, o con el envío heredado (sexo por rango de edad, sin `total$falta`), la salida no cambia.
+# `advance$brecha` pasa a ser el mismo `faltan`: una sola cifra de "Faltan" en todo lector de la cabecera, y la brecha de
+# cada distrito es la de su unidad (`monitoreo_territorial_brecha_por_unidad`). Con el envío heredado (sexo por rango
+# de edad, sin `total$falta`) el faltante se suma desde sus zonas con la misma regla (`origen = "unidades"`); sin
+# zonas no hay cabecera y `advance$cabecera_cuotas_ausente` dice por qué.
 
 #' Publica la cabecera de cuotas en el avance (lo llama el motor sobre la salida del reporte, en una línea).
 #' @param out la salida de `monitoreo_territorial_reportes()`.
@@ -25,10 +27,74 @@ monitoreo_territorial_cabecera_cuotas_publicar <- function(out) {
   cu <- if (is.list(out)) out$cuotas else NULL
   if (!is.list(cu) || !is.list(cu$total) || !is.list(out$advance)) return(out)
   cab <- monitoreo_territorial_cabecera_cuotas(cu)
-  if (is.null(cab)) return(out)
+  if (is.null(cab)) {
+    out$advance$cabecera_cuotas_ausente <- list(
+      razon = "sin_faltante_por_unidad",
+      message = "El tablero de cuotas no trae lo que falta por zona o sede: la cabecera no publica un Faltan.")
+    return(out)
+  }
   out$advance$cuotas_cabecera <- cab
   if (!is.na(cab$faltan)) out$advance$brecha <- cab$faltan
+  out$advance$district_progress <- monitoreo_territorial_brecha_por_unidad(out$advance$district_progress, cu)
+  out$district_progress <- monitoreo_territorial_brecha_por_unidad(out$district_progress, cu)
   out
+}
+
+# Lo que falta en una unidad (zona o sede) y su excedente, sin compensar entre celdas (ADR 0079). El tablero declarado
+# lo trae; el heredado (sexo por rango de edad) lo deja en sus celdas exigidas, o en sus marginales si una dimensión
+# es referencial: se suma con la misma regla. NA si alguna celda exigida no tiene faltante conocido.
+.mtcc_exigidas <- function(u) {
+  celdas <- Filter(function(c) is.list(c) && !identical(c$caracter %||% "meta", "referencial"), u$celdas %||% list())
+  c(celdas, Filter(is.list, u$marginales %||% list()))
+}
+
+.mtcc_falta <- function(u) {
+  if (!is.null(u$falta)) return(suppressWarnings(as.integer(u$falta)[1]))
+  ex <- .mtcc_exigidas(u)
+  v <- vapply(ex, function(e) suppressWarnings(as.numeric(e$falta %||% NA)[1]), 0)
+  if (anyNA(v)) NA_integer_ else as.integer(sum(v))
+}
+
+.mtcc_excedente <- function(u) {
+  if (!is.null(u$excedente)) return(suppressWarnings(as.integer(u$excedente)[1]))
+  ex <- .mtcc_exigidas(u)
+  v <- vapply(ex, function(e) {
+    ef <- suppressWarnings(as.numeric(e$efectivas %||% NA)[1]); me <- suppressWarnings(as.numeric(e$meta %||% NA)[1])
+    if (is.na(ef) || is.na(me)) NA_real_ else max(0, ef - me)
+  }, 0)
+  if (anyNA(v)) NA_integer_ else as.integer(sum(v))
+}
+
+.mtcc_unidades <- function(cu) Filter(is.list, cu$unidades %||% cu$zonas %||% list())
+
+.mtcc_suma <- function(xs) if (!length(xs) || anyNA(xs)) (if (length(xs)) NA_integer_ else 0L) else as.integer(sum(xs))
+
+#' La brecha de cada distrito con envío por cuotas: la de su unidad del tablero (revisión de Z23, B2).
+#'
+#' Con cuotas, "brecha" del distrito no es meta - válidas: es lo que falta en las celdas de su unidad, sin compensar.
+#' Si la unidad es una zona (un distrito), `brecha` = su `falta`. Si es una sede con varios distritos, el faltante no
+#' se reparte por distrito: `brecha` queda NA y `falta_en` dice en qué unidad se mide. Un distrito sin unidad en el
+#' envío queda con `brecha` NA y `falta_en` vacío. Pura.
+#' @param dp lista de filas de distrito (`ubigeo`, `brecha`).
+#' @param cu el tablero de cuotas.
+#' @return las filas con `brecha` y `falta_en`.
+#' @keywords internal
+monitoreo_territorial_brecha_por_unidad <- function(dp, cu) {
+  if (!is.list(dp) || !length(dp)) return(dp)
+  uds <- .mtcc_unidades(cu)
+  de <- list()
+  for (u in uds) {
+    ds <- as.character(unlist(u$zonas %||% list(u$ubigeo %||% u$id)))
+    for (d in ds) de[[d]] <- list(id = .monitoreo_scalar(u$id %||% u$id_zona %||% u$ubigeo, ""), n = length(ds), falta = .mtcc_falta(u))
+  }
+  lapply(dp, function(d) {
+    if (!is.list(d)) return(d)
+    x <- de[[trimws(as.character(d$ubigeo %||% ""))]]
+    if (is.null(x)) { d$brecha <- NA_integer_; d$falta_en <- ""; return(d) }
+    d$brecha <- if (x$n == 1L) x$falta else NA_integer_
+    d$falta_en <- x$id
+    d
+  })
 }
 
 #' La cabecera desde el tablero de cuotas. Pura.
@@ -37,19 +103,29 @@ monitoreo_territorial_cabecera_cuotas_publicar <- function(out) {
 #' @keywords internal
 monitoreo_territorial_cabecera_cuotas <- function(cu) {
   tot <- cu$total
-  # Sólo el tablero declarado (ADR 0147) publica el faltante sin compensar en su total; el heredado lo deja en las
-  # zonas y su cabecera sigue como estaba.
-  if (!is.list(tot) || is.null(tot$falta)) return(NULL)
+  if (!is.list(tot)) return(NULL)
   ent <- function(x) { v <- suppressWarnings(as.integer(x %||% NA_integer_)[1]); if (length(v)) v else NA_integer_ }
+  uds <- .mtcc_unidades(cu)
+  # El declarado (ADR 0147) publica el faltante sin compensar en su total; el heredado lo deja en sus unidades y aquí se
+  # suma con la misma regla. Sin unidades no hay de dónde sacarlo: sin cabecera (nunca un 0 por ausencia).
+  if (is.null(tot$falta) && !length(uds)) return(NULL)
+  faltan <- if (!is.null(tot$falta)) ent(tot$falta) else .mtcc_suma(vapply(uds, .mtcc_falta, 0L))
+  excedente <- if (!is.null(tot$excedente)) ent(tot$excedente) else .mtcc_suma(vapply(uds, .mtcc_excedente, 0L))
+  meta <- ent(tot$meta)
   list(
     schema = "monitoreo_territorial_cuotas_cabecera_v1",
-    meta = ent(tot$meta),
+    meta = meta,
     cuentan_para_la_meta = ent(tot$efectivas),
+    # Lo que aporta a la meta: las efectivas que llenan celdas hasta su cuota. meta = aportan + faltan y
+    # cuentan_para_la_meta = aportan + excedente + sin_celda (con todas las dimensiones exigidas).
+    aportan = if (is.na(meta) || is.na(faltan)) NA_integer_ else as.integer(meta - faltan),
+    sin_celda = ent(cu$sin_celda %||% 0L),
     sin_cuota = ent(cu$sin_zona %||% 0L),
-    faltan = ent(tot$falta),
-    excedente = ent(tot$excedente),
+    faltan = faltan,
+    excedente = excedente,
     fuera_del_filtro = ent((cu$fuera_del_filtro %||% list())$n %||% 0L),
     sin_edad = ent((cu$sin_edad %||% list())$n %||% (cu$fuera_del_filtro %||% list())$sin_edad %||% 0L),
+    origen = if (is.null(tot$falta)) "unidades" else "total",
     base = "Encuestas efectivas de las unidades con cuota, dentro del filtro de edad y con edad legible",
     denominador = "Meta del envío: suma de las cuotas de cada zona o sede",
     nivel = "estudio"

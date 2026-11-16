@@ -151,3 +151,102 @@ monitoreo_territorial_validas_rotulo <- function(estado) {
   out[estado == MONITOREO_TERRITORIAL_ESTADO_SIN_EDAD] <- MONITOREO_TERRITORIAL_ROTULO_SIN_EDAD
   out
 }
+
+# -----------------------------------------------------------------------------
+# Desglose de lo que no cuenta (revisión metodológica de Z23, B1)
+# -----------------------------------------------------------------------------
+# "No defendible" es un descarte (menor de edad sin filtro, duplicado, estado no aceptable, distrito fuera del marco,
+# GPS o cruce de ruta). Fuera del filtro de edad (`no_elegible`) y sin edad legible (`sin_edad`) son estados propios y
+# no se suman a los no defendibles. Invariante por fila de distrito, UMP, equipo y kpis:
+#   no_validas = no_defendibles + no_elegibles + sin_edad.
+
+#' Por caso, si quedó fuera del filtro de edad o sin edad legible. Pura.
+#' Lee las columnas de la máscara (`fuera_filtro_edad`, `sin_edad_filtro`) o, en su defecto, el estado del caso.
+#' @param audit el audit territorial.
+#' @return list(no_elegible, sin_edad), vectores lógicos excluyentes.
+#' @keywords internal
+monitoreo_territorial_no_validas_motivo <- function(audit) {
+  n <- if (is.data.frame(audit)) nrow(audit) else 0L
+  if (!n) return(list(no_elegible = logical(0), sin_edad = logical(0)))
+  estado <- function(col) if (col %in% names(audit)) as.character(audit[[col]]) else rep("", n)
+  est <- estado("advance_status")
+  est_v <- estado("validation_status")
+  marca <- function(col) if (col %in% names(audit)) audit[[col]] %in% TRUE else rep(FALSE, n)
+  no_eleg <- marca("fuera_filtro_edad") | est %in% MONITOREO_TERRITORIAL_ESTADO_NO_ELEGIBLE | est_v %in% MONITOREO_TERRITORIAL_ESTADO_NO_ELEGIBLE
+  sin <- !no_eleg & (marca("sin_edad_filtro") | est %in% MONITOREO_TERRITORIAL_ESTADO_SIN_EDAD | est_v %in% MONITOREO_TERRITORIAL_ESTADO_SIN_EDAD)
+  list(no_elegible = no_eleg, sin_edad = sin)
+}
+
+#' La cuenta única de efectivas territoriales con el desglose de lo que no cuenta (la usa
+#' `.monitoreo_territorial_efectivas()` en distrito, UMP, equipo, día y kpis). Pura.
+#' @param audit el audit (o sus filas de un distrito, UMP o persona).
+#' @return list(efectivas, en_observacion, no_validas, no_defendibles, no_elegibles, sin_edad).
+#' @keywords internal
+monitoreo_territorial_cuenta_efectivas <- function(audit) {
+  m <- .monitoreo_territorial_mascaras_efectivas(audit)
+  valid <- m$efectiva
+  motivo <- monitoreo_territorial_no_validas_motivo(audit)
+  no_eleg <- !valid & motivo$no_elegible
+  sin <- !valid & motivo$sin_edad
+  list(
+    efectivas = as.integer(sum(valid)),
+    en_observacion = as.integer(sum(m$observacion)),
+    no_validas = as.integer(sum(!valid)),
+    no_defendibles = as.integer(sum(!valid & !no_eleg & !sin)),
+    no_elegibles = as.integer(sum(no_eleg)),
+    sin_edad = as.integer(sum(sin))
+  )
+}
+
+#' No defendibles de una máscara de no válidas, sin los fuera del filtro ni los sin edad (para lectores que ya traen
+#' su propia máscara, como la asignación por encuestador). Pura.
+#' @keywords internal
+monitoreo_territorial_no_defendible_mascara <- function(no_valida, audit) {
+  motivo <- monitoreo_territorial_no_validas_motivo(audit)
+  if (length(motivo$no_elegible) != length(no_valida)) return(no_valida)
+  no_valida & !motivo$no_elegible & !motivo$sin_edad
+}
+
+#' Los puntos GPS cuentan como el avance: sin las respuestas anuladas (revisión de Z24, M5). Lo llama la caché de
+#' puntos en una línea, después de la máscara única.
+#'
+#' La anulación se reconoce por las mismas claves que en el avance (código Pulso, encuestador asignado, quien envió y
+#' el id de la respuesta), así que el punto lleva esas columnas con la misma derivación. Un punto anulado queda con
+#' `advance_valid = FALSE` y `production_annulled = TRUE`; no se borra.
+#' @param geo los puntos (con `submitted_by`, `response_id`, `ubigeo`, `distrito`, `geo_estado`, `advance_valid`).
+#' @param data la base de la fase, alineada con `geo`.
+#' @param tcfg configuración territorial.
+#' @param district_raw el distrito crudo de cada caso.
+#' @param ump_raw la UMP reportada de cada caso.
+#' @param phase "pilot" o "field".
+#' @return `geo` marcado.
+#' @keywords internal
+monitoreo_territorial_gps_sin_anuladas <- function(geo, data, tcfg, district_raw, ump_raw, phase) {
+  n <- if (is.data.frame(geo)) nrow(geo) else 0L
+  if (!n || !length(.monitoreo_territorial_active_production_annulments(tcfg, phase))) {
+    if (n) geo$production_annulled <- rep(FALSE, n)
+    return(geo)
+  }
+  pp <- .monitoreo_territorial_pulso_code_payload(data, tcfg, district_raw = district_raw, distrito = geo$distrito,
+                                                  ubigeo = geo$ubigeo, ump_raw = ump_raw, geo_estado = geo$geo_estado,
+                                                  phase = phase)
+  claves <- data.frame(response_id = as.character(geo$response_id %||% rep("", n)),
+                       submitted_by = as.character(geo$submitted_by %||% rep("", n)),
+                       pulso_code = as.character(pp$pulso_code %||% rep("", n)),
+                       enumerator_assigned = as.character(pp$enumerator_assigned %||% rep("", n)),
+                       stringsAsFactors = FALSE)
+  # El rótulo del responsable, como lo arma el avance.
+  asignado <- trimws(claves$enumerator_assigned); asignado[is.na(asignado)] <- ""
+  codigo <- trimws(claves$pulso_code); codigo[is.na(codigo)] <- ""
+  reconocido <- pp$pulso_code_recognized %in% TRUE
+  display <- trimws(claves$submitted_by); display[is.na(display) | !nzchar(display)] <- "Sin encuestador asignado"
+  con_codigo <- nzchar(asignado) & reconocido & nzchar(codigo)
+  display[con_codigo] <- paste(codigo[con_codigo], asignado[con_codigo], sep = " · ")
+  display[nzchar(asignado) & !con_codigo] <- asignado[nzchar(asignado) & !con_codigo]
+  display[!nzchar(asignado) & nzchar(codigo)] <- "Responsable no identificado"
+  claves$responsible_display <- display
+  anulada <- .monitoreo_territorial_production_annulment_mask(claves, tcfg, phase) %in% TRUE
+  geo$production_annulled <- anulada
+  geo$advance_valid <- (geo$advance_valid %in% TRUE) & !anulada
+  geo
+}

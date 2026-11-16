@@ -38,7 +38,7 @@
 # es alfabética y estas definiciones quedan disponibles igual que antes.
 
 .monitoreo_territorial_map_cache_schema <- "monitoreo_territorial_map_cache_v1"
-.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v7_mascara_validas_ump_reportada"
+.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v8_sin_anuladas"
 .monitoreo_territorial_map_cache_layers <- c("route_geometry", "gps_points")
 
 .monitoreo_territorial_map_cache_empty <- function() {
@@ -293,6 +293,7 @@
   geo$validation_status <- ifelse(geo$advance_valid, "validada", "no_defendible")
   geo$observation_status <- ifelse(geo$advance_valid & geo$geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps"), "en_observacion", ifelse(geo$advance_valid, "sin_observacion", "no_valida"))
   geo <- monitoreo_territorial_validas_aplicar(geo, data, tcfg, context)
+  geo <- monitoreo_territorial_gps_sin_anuladas(geo, data, tcfg, district_raw, ump_raw, phase) # sin anuladas, como el avance (revisión Z24, M5)
   # ADR 0149 §8: el GPS de la jornada se agrupa por la UMP reportada y señala la que no calza.
   geo <- monitoreo_territorial_gps_jornada_marcar(geo, operational_blocks)
   point_cols <- intersect(c(
@@ -313,7 +314,7 @@
     "advance_block_ump", "advance_block_ubigeo", "advance_block_distrito",
     "advance_block_zona", "advance_block_manzana", "advance_block_type",
     "advance_block_match", "advance_block_match_status", "advance_block_match_source", "advance_block_reconciliation_scope", "advance_valid",
-    "fuera_filtro_edad", "sin_edad_filtro", "ump_reportada", "ump_reportada_titular", "recorrido_grupo", "ump_no_calza", "ump_no_calza_motivo",
+    "fuera_filtro_edad", "sin_edad_filtro", "production_annulled", "ump_reportada", "ump_reportada_titular", "recorrido_grupo", "ump_no_calza", "ump_no_calza_motivo",
     "observation_status", "validation_status"
   ), names(geo))
   list(
@@ -526,7 +527,10 @@
   config_hash <- .monitoreo_cache_digest(list(
     profile = cfg$monitoreo_profile %||% list(),
     territorial = cfg$territorial %||% list(),
-    objetivo_total = cfg$objetivo_total %||% NULL
+    objetivo_total = cfg$objetivo_total %||% NULL,
+    # ADR 0149: la manzana en uso y el encuestador dependen de lo que declara coordinación (Monitoreo) y del registro
+    # y la asignación de Material; un cambio ahí cambia la clave y el reporte guardado en el proyecto no se reusa.
+    coordinacion = .monitoreo_territorial_coordinacion_firma(sid)
   ))
   key <- .monitoreo_cache_digest(list(
     schema = .monitoreo_territorial_report_cache_schema,
@@ -546,6 +550,17 @@
     route_hash = route_hash,
     config_hash = config_hash
   )
+}
+
+# Firma de lo que coordinación declara y Material registra (asignación, "¿Se reemplaza?"), leída de la sesión.
+.monitoreo_territorial_coordinacion_firma <- function(sid) {
+  s <- tryCatch(session_get(sid, required = FALSE), error = function(e) NULL)
+  if (!is.list(s)) return("")
+  asig <- s$material_territorial_asignacion
+  .monitoreo_cache_digest(list(
+    manzana_uso = s$monitoreo_territorial_manzana_uso %||% list(),
+    asignacion = if (is.list(asig)) asig[intersect(c("campaign_id", "fase", "revision", "asignacion", "estados", "sample_fingerprint"), names(asig))] else list()
+  ))
 }
 
 .monitoreo_territorial_report_cache_get <- function(snapshot) {

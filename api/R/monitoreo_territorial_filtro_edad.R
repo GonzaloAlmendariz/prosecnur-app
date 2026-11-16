@@ -162,7 +162,9 @@ monitoreo_territorial_filtro_edad_publicar <- function(advance, audit, context) 
     stats::setNames(vapply(advance$district_progress, function(d) .monitoreo_scalar(d$distrito, ""), ""),
                     vapply(advance$district_progress, function(d) .monitoreo_scalar(d$ubigeo, ""), ""))
   } else character(0)
-  advance$sin_edad <- monitoreo_territorial_sin_edad_resumen(casos, fe, ubigeo, nombres)
+  # En el avance general la unidad es el distrito (ubigeo), no la zona del tablero de cuotas.
+  advance$sin_edad <- monitoreo_territorial_sin_edad_resumen(casos, fe, ubigeo, nombres,
+                                                            tipo = stats::setNames(rep("distrito", length(unique(ubigeo))), unique(ubigeo)))
   if (is.list(advance$district_progress)) advance$district_progress <- lapply(advance$district_progress, por_distrito)
   advance
 }

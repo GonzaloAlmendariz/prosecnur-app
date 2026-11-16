@@ -217,6 +217,7 @@ collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asign
                 revision = actual + 1L, asignacion = unname(limpias), sample_fingerprint = envio$sample_fingerprint,
                 updated_at = ahora, estados = unname(est), estados_at = est_at)
   session_set(sid, "material_territorial_asignacion", nuevo)
+  .monitoreo_invalidate_dashboard_caches(sid)  # el registro ("¿Se reemplaza?") y la asignación cambian la manzana en uso y el encuestador de Monitoreo (ADR 0149)
   r <- collection_territorial_asignacion_get(sid, hit$entry$id)
   r$descartadas <- as.integer(sum(!previas %in% ids))
   r

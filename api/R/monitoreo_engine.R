@@ -7806,16 +7806,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
 # salían de dos sumas distintas —«validada» sola contra `advance_valid`— y
 # acnur_acg decía 1,028 en un lado y 1,283 en el otro. Estar en observación es
 # una marca de calidad aparte, con su conteo, que no resta de las efectivas.
-.monitoreo_territorial_efectivas <- function(audit) {
-  m <- .monitoreo_territorial_mascaras_efectivas(audit)
-  valid <- m$efectiva
-  observed <- m$observacion
-  list(
-    efectivas = as.integer(sum(valid)),
-    en_observacion = as.integer(sum(observed)),
-    no_validas = as.integer(sum(!valid))
-  )
-}
+.monitoreo_territorial_efectivas <- function(audit) monitoreo_territorial_cuenta_efectivas(audit) # con no_defendibles, no_elegibles y sin_edad (monitoreo_territorial_mascara_validas.R)
 
 .monitoreo_territorial_advance_progress <- function(district_goals, blocks, audit, target_total) {
   advance_valid <- audit$advance_valid %in% TRUE
@@ -7842,7 +7833,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
       total = as.integer(nrow(rows)),
       validas = valids,
       revision = c_d$en_observacion,
-      no_defendibles = c_d$no_validas,
+      no_defendibles = c_d$no_defendibles, no_elegibles = c_d$no_elegibles, sin_edad = c_d$sin_edad, # no_validas = las tres
       avance_pct = if (is.finite(meta) && meta > 0) round(100 * valids / meta, 1) else NA_real_,
       brecha = if (is.finite(meta)) as.integer(max(0, meta - valids)) else NA_integer_
     )
@@ -8310,7 +8301,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
       # Efectivas, las en observación incluidas (cuenta única, 2026-11-02).
       validas = c_b$efectivas,
       revision = c_b$en_observacion,
-      no_defendibles = c_b$no_validas,
+      no_defendibles = c_b$no_defendibles, no_elegibles = c_b$no_elegibles, sin_edad = c_b$sin_edad,
       avance_pct = if (is.finite(target) && target > 0) round(100 * c_b$efectivas / target, 1) else NA_real_,
       brecha = if (is.finite(target)) as.integer(max(0, target - c_b$efectivas)) else NA_integer_
     )
@@ -10846,7 +10837,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
     items <- grouped_blocks[[key]]
     ranks <- vapply(items, function(item) status_rank(item$status), integer(1))
     validas_values <- vapply(items, function(item) .monitoreo_int(item$validas, 0L), integer(1))
-    selected_idx <- monitoreo_territorial_ump_en_uso_indice(items, key, context) # ADR 0149 §2: lo declarado manda, si no la regla explícita
+    regla <- monitoreo_territorial_ump_regla_items(items, key, context); selected_idx <- regla$indice # ADR 0149: la misma regla que el avance (monitoreo_territorial_ump_regla)
     selected <- items[[selected_idx]]
     list(
       ump = monitoreo_territorial_ump_rotulo(items, key), ump_id = key,
@@ -10857,7 +10848,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       block_count = as.integer(length(items)),
       replacement_count = as.integer(sum(vapply(items, function(item) identical(.monitoreo_scalar(item$tipo_manzana, ""), "reemplazo"), logical(1)), na.rm = TRUE)),
       target = as.integer(max(vapply(items, function(item) .monitoreo_int(item$target, 0L), integer(1)), na.rm = TRUE)),
-      validas = monitoreo_territorial_ump_en_uso_validas(items, selected_idx, key, context),
+      validas = regla$cuentan, manzana_fuera_de_uso = regla$fuera_id, cuenta_fuera = regla$suma_fuera, decision_manzanas = regla$decision, sustitucion_origen = regla$origen, validas_no_elegidas = regla$no_elegidos,
       missing_total = .monitoreo_int(selected$missing_total, 0L),
       sex_missing_total = .monitoreo_int(selected$sex_missing_total, 0L),
       age_missing_total = .monitoreo_int(selected$age_missing_total, 0L),
@@ -10878,7 +10869,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       group_status <- if (key %in% names(group_status_by_key)) unname(group_status_by_key[[key]]) else .monitoreo_scalar(item$status, "not_configured")
       selected_id <- if (key %in% names(group_selected_by_key)) unname(group_selected_by_key[[key]]) else ""
       item$operational_group_status <- group_status
-      item <- monitoreo_territorial_ump_marcar_bloque(item, selected_id, context) # manzana en uso y reservada (ADR 0149)
+      item <- monitoreo_territorial_ump_marcar_bloque(item, selected_id, context, grupos = ump_groups) # manzana en uso, reservada y si aún suma (ADR 0149)
       item
     })
   }
@@ -11372,7 +11363,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   deficit_cells <- list()
   for (block in blocks) {
     id <- block_id(block)
-    if (!nzchar(id) || !monitoreo_territorial_manzana_mide_deficit(block)) next # ADR 0149 §7: déficit sólo en la manzana en uso
+    if (!nzchar(id) || is.null(block <- monitoreo_territorial_bloque_deficit(block, blocks))) next # ADR 0149 §7: déficit en la manzana en uso, sobre la unión si la otra aún suma
     status <- .monitoreo_safe_name(block_scalar(block, "status"))
     missing_total <- block_int(block, "missing_total", 0L)
     if (!nzchar(block_own_latest_activity(block))) next
@@ -13260,7 +13251,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       total = as.integer(nrow(rows)),
       validas = as.integer(valids),
       revision = 0L,
-      no_defendibles = as.integer(sum(!(rows$advance_valid %in% TRUE), na.rm = TRUE)),
+      no_defendibles = (c_rs <- .monitoreo_territorial_efectivas(rows))$no_defendibles, no_elegibles = c_rs$no_elegibles, sin_edad = c_rs$sin_edad,
       avance_pct = if (is.finite(meta) && meta > 0) round(100 * valids / meta, 1) else NA_real_,
       brecha = if (is.finite(meta)) as.integer(max(0, meta - valids)) else NA_integer_
     )
@@ -13315,7 +13306,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
       consentidas = source_validas_total,
       validas = validas_total,
       revision = 0L,
-      no_defendibles = as.integer(max(0L, n - validas_total)),
+      no_defendibles = as.integer(max(0L, n - validas_total - (c_ks <- .monitoreo_territorial_efectivas(audit_summary))$no_elegibles - c_ks$sin_edad)), no_elegibles = c_ks$no_elegibles, sin_edad = c_ks$sin_edad,
       meta = if (is.finite(target_total)) as.integer(target_total) else NA_integer_,
       avance_pct = if (is.finite(target_total) && target_total > 0) round(100 * validas_total / target_total, 1) else NA_real_,
       gps_crossable = NA_integer_,
@@ -13824,7 +13815,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   mascaras <- .monitoreo_territorial_mascaras_efectivas(audit)
   audit_valid <- mascaras$efectiva
   audit_review <- mascaras$observacion
-  audit_no_def <- !mascaras$efectiva
+  audit_no_def <- monitoreo_territorial_no_defendible_mascara(!mascaras$efectiva, audit) # sin fuera del filtro ni sin edad
 
   block_variants <- function(id) unique(c(id, .monitoreo_territorial_block_id_variants(id)))
   rows_for_assignment <- function(block_id) {
@@ -14444,7 +14435,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     # lectores (Home, Carga) reconstruyen ahí `validas + revision`.
     efectivas = cuenta$efectivas,
     revision = cuenta$en_observacion,
-    no_defendibles = cuenta$no_validas,
+    no_defendibles = cuenta$no_defendibles, no_elegibles = cuenta$no_elegibles, sin_edad = cuenta$sin_edad,
     meta = if (is.finite(target_total)) as.integer(target_total) else NA_integer_,
     # Los no defendibles quedan fuera: son descartes.
     avance_pct = if (is.finite(target_total) && target_total > 0) round(100 * cuenta$efectivas / target_total, 1) else NA_real_,
@@ -14520,7 +14511,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
       total = as.integer(nrow(rows)),
       validas = c_d$efectivas,
       revision = c_d$en_observacion,
-      no_defendibles = c_d$no_validas,
+      no_defendibles = c_d$no_defendibles, no_elegibles = c_d$no_elegibles, sin_edad = c_d$sin_edad, # no_validas = las tres
       avance_pct = if (is.finite(meta) && meta > 0) round(100 * c_d$efectivas / meta, 1) else NA_real_,
       brecha = if (is.finite(meta)) as.integer(max(0, meta - c_d$efectivas)) else NA_integer_
     )
@@ -14560,7 +14551,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
       total = as.integer(nrow(rows)),
       validas = c_r$efectivas,
       revision = c_r$en_observacion,
-      no_defendibles = c_r$no_validas,
+      no_defendibles = c_r$no_defendibles, no_elegibles = c_r$no_elegibles, sin_edad = c_r$sin_edad,
       duration_median = if (length(finite_duration)) round(stats::median(finite_duration, na.rm = TRUE), 1) else NA_real_,
       duration_p95 = if (length(finite_duration) > 1L) round(stats::quantile(finite_duration, 0.95, na.rm = TRUE, names = FALSE), 1) else NA_real_,
       duration_normal = as.integer(sum(is.finite(rows$duration_seconds) & duration_operational == "normal", na.rm = TRUE)),
@@ -14789,7 +14780,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     route_quota = route_quota_payload,
     route_quota_progress = route_quota_progress_payload,
     operational_adjustments = operational_adjustments_payload,
-    production_annulments = production_annulments_payload,
+    production_annulments = monitoreo_territorial_equipo_umps(production_annulments_payload, advance$manzana_en_uso), # UMP por encuestador, una vez (ADR 0149 §5)
     spatial_reconciliation = spatial_reconciliation_payload,
     district_progress = monitoreo_territorial_filtro_edad_publicar(district_progress, audit, context),
     block_progress = block_progress,
@@ -25209,7 +25200,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
   rows <- list()
   generated_at <- .monitoreo_now_iso()
   total_records <- as.integer(nrow(data %||% data.frame()))
-  excluded <- .monitoreo_int(reports$kpis$no_defendibles %||% reports$kpis$excluded %||% reports$kpis$excluidos, 0L)
+  excluded <- .monitoreo_int(reports$kpis$no_defendibles %||% reports$kpis$excluded %||% reports$kpis$excluidos, 0L) + .monitoreo_int(reports$kpis$no_elegibles, 0L) + .monitoreo_int(reports$kpis$sin_edad, 0L)
   if (is.data.frame(data) && nrow(data) && ".source_label" %in% names(data)) {
     label <- as.character(data$.source_label %||% "")
     label[is.na(label) | !nzchar(trimws(label))] <- "Fuente sin etiqueta"
@@ -25257,7 +25248,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
   rows <- list()
   generated_at <- .monitoreo_now_iso()
   total_records <- as.integer(nrow(data %||% data.frame()))
-  excluded <- .monitoreo_int(reports$kpis$no_defendibles %||% reports$kpis$excluded %||% reports$kpis$excluidos, 0L)
+  excluded <- .monitoreo_int(reports$kpis$no_defendibles %||% reports$kpis$excluded %||% reports$kpis$excluidos, 0L) + .monitoreo_int(reports$kpis$no_elegibles, 0L) + .monitoreo_int(reports$kpis$sin_edad, 0L)
   warning_text <- paste(vapply(reports$map$alerts %||% list(), function(alert) {
     .monitoreo_scalar(alert$message %||% alert$code %||% alert$severity, "")
   }, character(1)), collapse = " | ")
