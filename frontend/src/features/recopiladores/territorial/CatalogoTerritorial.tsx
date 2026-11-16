@@ -62,6 +62,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
   const [elegida, setElegida] = useState(zonas[0]?.clave ?? "");
   const zona = zonas.find((z) => z.clave === elegida) ?? zonas[0] ?? null;
   const indice = zona ? zonas.indexOf(zona) : -1;
+  const totalZonas = zonas.length;
   const ir = (paso: number) => { const destino = zonas[indice + paso]; if (destino) setElegida(destino.clave); };
   // Cuántas hojas traen 1, 2 o más rutas titulares: lo que cambia el armado del paquete.
   const reparto = useMemo(() => {
@@ -104,7 +105,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             onValueChange={setElegida}
             options={zonas.map((z) => ({ value: z.clave, label: `${nombreDistrito(z.distrito)}, zona ${z.zona || "sin código"}` }))}
           />
-          <PastillaDePaso indice={indice} total={zonas.length} onIr={ir} cosa="zona" />
+          <PastillaDePaso indice={indice} total={totalZonas} onIr={ir} cosa="zona" />
         </div>
         {reparto.length ? (
           <section className="rec-terr-hojas-reparto" aria-label="Hojas por número de rutas titulares">

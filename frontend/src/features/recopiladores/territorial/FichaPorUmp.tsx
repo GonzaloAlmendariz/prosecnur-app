@@ -44,6 +44,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
   const [azar, setAzar] = useState<string | null>(null);
   const unidad = unidades.units.find((u) => u.unit_id === elegida) ?? unidades.units[0] ?? null;
   const indice = unidad ? unidades.units.indexOf(unidad) : -1;
+  const totalUmp = unidades.units.length;
   const ss = hojas?.integrated_config.sample_size;
   const alcance = unidad ? alcanceDeUmp(unidad, ss ? { respuesta: ss.response_rate, ocupacion: ss.ocupacion ?? 1 } : undefined) : null;
   const ir = (paso: number) => {
@@ -109,7 +110,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
               label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}`,
             }))}
           />
-          <PastillaDePaso indice={indice} total={unidades.units.length} onIr={ir} cosa="UMP" />
+          <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />
         </div>
         {alcance ? (
           <div className="rec-terr-ficha-alcance">

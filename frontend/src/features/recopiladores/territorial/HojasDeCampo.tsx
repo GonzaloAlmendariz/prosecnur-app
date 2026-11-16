@@ -244,6 +244,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   const generando = gen.estado.fase === "en_curso";
   const unidad = unidades.units.find((u) => u.unit_id === elegida) ?? unidades.units[0] ?? null;
   const indice = unidad ? unidades.units.indexOf(unidad) : -1;
+  const totalUmp = unidades.units.length;
   const ir = (paso: -1 | 1) => { const destino = unidades.units[indice + paso]; if (destino) setElegida(destino.unit_id); };
   const quien = useEncuestadorDe(campaignId, unidad?.unit_id ?? null);
   const generar = () => {
@@ -292,7 +293,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
             onValueChange={setElegida}
             options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}` }))}
           />
-          <PastillaDePaso indice={indice} total={unidades.units.length} onIr={ir} cosa="UMP" />
+          <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />
         </div>
         <div className="rec-terr-ficha-acciones">
           <PulsoButton variant="primary" disabled={!elegida || generando || unidades.stale} onClick={generar}>
