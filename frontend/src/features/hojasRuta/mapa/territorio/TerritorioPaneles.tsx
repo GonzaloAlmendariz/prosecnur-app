@@ -54,7 +54,8 @@ export function TerritorioEstructura({ territorios, confirmados, zonas, bloquead
   const filtrado = Boolean(q || zona || soloElegidos);
   const visiblesFuera = visibles.filter((t) => !borrador.includes(t.ubigeo)).length;
   const visiblesDentro = visibles.filter((t) => borrador.includes(t.ubigeo)).length;
-  const grupos = useMemo(() => gruposPorProvincia(visibles), [visibles]);
+  const confirmadosSet = useMemo(() => new Set(confirmados), [confirmados]);
+  const grupos = useMemo(() => gruposPorProvincia(visibles, confirmadosSet), [visibles, confirmadosSet]);
   // La lista puede ser sólo la ciudad abierta: se cuentan los elegidos de esa lista, no del estudio entero.
   const enLista = borrador.filter((u) => territorios.some((t) => t.ubigeo === u)).length;
 

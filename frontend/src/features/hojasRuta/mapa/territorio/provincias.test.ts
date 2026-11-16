@@ -52,3 +52,17 @@ describe("provincias del registro de territorios (ADR 0119)", () => {
     expect(captacionDe(territorios[2])).toBeNull();
   });
 });
+
+describe("orden de la lista de distritos", () => {
+  it("los confirmados van primero dentro de su provincia y el resto sigue en orden alfabético", () => {
+    const t = (ubigeo: string, distrito: string) => ({ ubigeo, distrito, provincia: "LIMA", departamento: "LIMA", poblacion: 1, viviendas: 1, manzanas: 1 }) as never;
+    const grupos = gruposPorProvincia([t("150101", "LIMA"), t("150102", "ANCON"), t("150103", "ATE")], new Set(["150103"]));
+    expect(grupos[0].filas.map((f: { distrito: string }) => f.distrito)).toEqual(["ATE", "ANCON", "LIMA"]);
+  });
+
+  it("el grupo con distritos del estudio va antes que los demás", () => {
+    const t = (ubigeo: string, distrito: string, provincia: string) => ({ ubigeo, distrito, provincia, departamento: provincia, poblacion: 1, viviendas: 1, manzanas: 1 }) as never;
+    const grupos = gruposPorProvincia([t("150101", "LIMA", "LIMA"), t("070101", "CALLAO", "CALLAO")], new Set(["070101"]));
+    expect(grupos[0].filas[0]).toMatchObject({ distrito: "CALLAO" });
+  });
+});

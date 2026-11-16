@@ -39,7 +39,12 @@ export function etiquetaProvincia(t: Pick<HojasRutaTerritory, "provincia" | "dep
   return t.departamento && t.departamento !== t.provincia ? `${prov}, ${titulo(t.departamento)}` : prov;
 }
 
-export function gruposPorProvincia(filas: readonly HojasRutaTerritory[]): GrupoProvincia[] {
+/**
+ * `primero`: los distritos que van arriba dentro de su grupo (los confirmados en el estudio; Gonzalo, 2026-11-16: "la
+ * lista debería mostrar primero los distritos que ya se agregaron, para no buscarlos hasta abajo"). Son los confirmados
+ * y no los del borrador, para que una fila no salte de lugar mientras se marca su interruptor.
+ */
+export function gruposPorProvincia(filas: readonly HojasRutaTerritory[], primero: ReadonlySet<string> = new Set()): GrupoProvincia[] {
   const grupos = new Map<string, GrupoProvincia>();
   for (const t of filas) {
     const id = claveProvincia(t);
@@ -48,9 +53,11 @@ export function gruposPorProvincia(filas: readonly HojasRutaTerritory[]): GrupoP
     grupos.set(id, g);
   }
   const orden = (g: GrupoProvincia) => ORDEN_FIJO[g.filas[0]?.provincia ?? ""] ?? 2;
+  const conPrimero = (g: GrupoProvincia) => g.filas.some((f) => primero.has(f.ubigeo));
   return [...grupos.values()]
-    .map((g) => ({ ...g, filas: g.filas.sort((x, y) => x.distrito.localeCompare(y.distrito, "es")) }))
-    .sort((a, b) => orden(a) - orden(b) || a.etiqueta.localeCompare(b.etiqueta, "es"));
+    .map((g) => ({ ...g, filas: g.filas.sort((x, y) => Number(primero.has(y.ubigeo)) - Number(primero.has(x.ubigeo)) || x.distrito.localeCompare(y.distrito, "es")) }))
+    // Los grupos con distritos del estudio, arriba: en Lima y Callao, el Callao iba después de los 43 de Lima.
+    .sort((a, b) => Number(conPrimero(b)) - Number(conPrimero(a)) || orden(a) - orden(b) || a.etiqueta.localeCompare(b.etiqueta, "es"));
 }
 
 /** Población del marco de las provincias a las que pertenecen los distritos dados. */
