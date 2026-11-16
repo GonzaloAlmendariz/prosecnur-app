@@ -1,7 +1,7 @@
 import { NSE, pct } from "../territorio/TerritorioGraficos";
 
 /**
- * "¿Se parece al marco?" (brecha B38): el reparto por NSE de las viviendas del marco
+ * "Muestra frente al marco, por NSE" (brecha B38; antes "¿Se parece al marco?", rótulo en pregunta): el reparto por NSE de las viviendas del marco
  * frente al de las UMP titulares sorteadas. Con un sorteo proporcional a las
  * viviendas, las dos barras deberían parecerse; una brecha grande en un nivel se
  * marca para revisar la semilla o el marco.
@@ -39,11 +39,12 @@ export function ParecidoAlMarco({ marco, muestra, causaV1 = false }: Props) {
   }).filter((f) => f.a > 0 || f.b > 0);
   const lejos = filas.filter((f) => Math.abs(f.brecha) >= UMBRAL);
   return (
-    <section className="hr-graf" aria-label="¿Se parece al marco?">
-      <h3 className="hr-graf-titulo">¿Se parece al marco?</h3>
+    <section className="hr-graf" aria-label="Muestra frente al marco, por NSE">
+      <h3 className="hr-graf-titulo">Muestra frente al marco, por NSE</h3>
       <Barra titulo="Marco (viviendas)" datos={marco} />
       <Barra titulo="Muestra (UMP titulares)" datos={muestra} />
       <ul className="hr-parecido-tabla">
+        <li className="hr-parecido-cab" aria-hidden="true"><i /><span>NSE</span><b>Marco</b><b>Muestra</b></li>
         {filas.map((f) => (
           <li key={f.n} data-lejos={Math.abs(f.brecha) >= UMBRAL || undefined}>
             <i style={{ background: `var(${f.tk})` }} />
