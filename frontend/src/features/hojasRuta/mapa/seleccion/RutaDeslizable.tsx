@@ -30,6 +30,17 @@ export function RutaDeslizable({ titular, reemplazos, onReemplazo }: {
   const n = reemplazos.length;
   return (
     <div className="hr-ruta-desliza" data-lado={enReemplazos ? "reemplazos" : "titular"}>
+      {/* La pastilla va primero en el orden del teclado (dice que hay reemplazos detrás); el CSS la deja a la derecha. */}
+      <button
+        type="button"
+        className="hr-ruta-alternar"
+        aria-label={enReemplazos ? "Volver a la titular" : `Ver ${n === 1 ? "su reemplazo" : `sus ${n} reemplazos`}`}
+        title={enReemplazos ? "Volver a la titular" : n === 1 ? "Ver su reemplazo" : `Ver sus ${n} reemplazos`}
+        onClick={alternar}
+      >
+        <span className="hr-ruta-alternar-cuenta">{n === 1 ? "R1" : `${n} R`}</span>
+        <ChevronRight size={12} aria-hidden="true" />
+      </button>
       <div
         className="hr-ruta-carril"
         ref={carril}
@@ -40,7 +51,7 @@ export function RutaDeslizable({ titular, reemplazos, onReemplazo }: {
         }}
       >
         <div className="hr-ruta-pagina">{titular}</div>
-        <div className="hr-ruta-pagina hr-ruta-reemplazos" aria-label="Reemplazos en orden">
+        <div className="hr-ruta-pagina hr-ruta-reemplazos" role="group" aria-label="Reemplazos en orden">
           <ol>
             {reemplazos.map((r, i) => (
               <li key={r.id_manzana}>
@@ -54,16 +65,6 @@ export function RutaDeslizable({ titular, reemplazos, onReemplazo }: {
           </ol>
         </div>
       </div>
-      <button
-        type="button"
-        className="hr-ruta-alternar"
-        aria-label={enReemplazos ? "Volver a la titular" : `Ver ${n === 1 ? "su reemplazo" : `sus ${n} reemplazos`}`}
-        title={enReemplazos ? "Volver a la titular" : n === 1 ? "Ver su reemplazo" : `Ver sus ${n} reemplazos`}
-        onClick={alternar}
-      >
-        <span className="hr-ruta-alternar-cuenta">{n === 1 ? "R1" : `${n} R`}</span>
-        <ChevronRight size={12} aria-hidden="true" />
-      </button>
     </div>
   );
 }

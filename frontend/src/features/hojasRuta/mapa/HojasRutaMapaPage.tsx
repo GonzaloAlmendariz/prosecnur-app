@@ -850,7 +850,8 @@ export default function HojasRutaMapaPage() {
       }
       dibujarNombresDepartamento(ctx, u, nacional.limitesDeNombres(limites), relieves.length ? FUENTE_RELIEVE : "");
       if (nacional.dibujarPantalla(ctx, u)) return;
-      if (!enTerritorio && capaMapa === "calles" && conSelectorDeCapa(nav.seccion as SeccionLienzo)) dibujarCallesDeSeccion(ctx, u, callesSeccion);
+      // También en Territorio con la ciudad abierta (sin distrito): el atlas y la vista de distrito ya volvieron arriba.
+      if (capaMapa === "calles" && conSelectorDeCapa(nav.seccion as SeccionLienzo)) dibujarCallesDeSeccion(ctx, u, callesSeccion);
       if (!enTerritorio && !enPoblacion && !enMuestra) dibujarTitularesPantalla(ctx, u, titularesVisibles, enSeleccion ? umpEnfocada : null, null, enSeleccion ? reemplazosEnfocados : [], capaContraste);
       // La ruta enfocada dice por qué esquina se entra y hacia dónde se camina, como su ficha impresa.
       const mEnfocada = titularEnfocada ? manzanaPorId.get(titularEnfocada.id_manzana) : undefined;
