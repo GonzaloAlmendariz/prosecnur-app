@@ -94,7 +94,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text-soft);
 }
-.rec-terr-ficha-paso > span { min-width: 72px; padding: 0 6px; text-align: center; }
+.rec-terr-ficha-paso > span:not(.rec-terr-paso-apagado) { min-width: 72px; padding: 0 6px; text-align: center; }
 .rec-terr-ficha-paso a,
 .rec-terr-ficha-paso button {
   all: unset;
@@ -127,7 +127,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rec-terr-ficha-paso a,
-.rec-terr-ficha-paso button { transition: none; }
+  .rec-terr-ficha-paso button { transition: none; }
 }
 
 /* Hoja de zona: cuántas hojas traen 1, 2 o más rutas titulares. Pista relativa a la fila más frecuente. */
