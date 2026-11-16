@@ -119,7 +119,14 @@
   position: relative;
   display: flex;
   flex: 1 0 auto;
-  height: clamp(420px, calc(100vh - 300px), 640px);
+  /* El mapa y la barra de reproducción entran juntos en la ventana: el alto sale de lo que hay sobre el panel, la
+   * barra de herramientas y la de reproducción, MEDIDAS (`useAltosDelPanel`). Con `100vh - 300px` fijo, a 1440 × 820
+   * en GPS de la jornada la reproducción quedaba bajo el borde de la ventana. */
+  height: clamp(
+    360px,
+    calc(100dvh - var(--mon-rgps-panel-arriba, 300px) - var(--mon-rgps-barra-alto, 0px) - var(--mon-rgps-repro-alto, 0px) - 12px),
+    640px
+  );
   background: var(--pulso-mapa-fondo);
 }
 

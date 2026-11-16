@@ -49,3 +49,8 @@
 .mon-lienzo[data-pie="encima"] .hr-lienzo-pie {
   bottom: calc(12px + var(--mon-lienzo-leyenda-alto, 40px) + 8px);
 }
+
+/* Envoltorio que solo filtra la rueda (ruedaDelLienzo.ts): no ocupa caja propia. */
+.mon-lienzo-rueda {
+  display: contents;
+}

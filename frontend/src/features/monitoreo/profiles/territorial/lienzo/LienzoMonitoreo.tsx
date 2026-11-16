@@ -11,6 +11,7 @@ import { cajaDeObjetivo, objetivoEn, RADIO_DE_CLIC, RESERVA_DE_BORDES, type Caja
 import { dibujarRotulosCallesSinPisar } from "./rotulosDeCalles";
 import { dentroDeAnillos } from "./geometria";
 import { aplicarReservaDelPie } from "./pieDelLienzo";
+import { useRuedaDelLienzo } from "./ruedaDelLienzo";
 import "./lienzoMonitoreo.css";
 
 /**
@@ -117,6 +118,19 @@ export function LienzoMonitoreo({
     [vias],
   );
   const objetivos = useRef<ObjetivoDelLienzo[]>([]);
+  // La rueda sola desplaza la página; el mapa se acerca con pellizco, Ctrl o Cmd, o Mayús más rueda.
+  const contenedor = useRef<HTMLDivElement | null>(null);
+  const [avisoDeRueda, setAvisoDeRueda] = useState(false);
+  const temporizadorDeAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const avisarRueda = useCallback(() => {
+    setAvisoDeRueda(true);
+    if (temporizadorDeAviso.current) clearTimeout(temporizadorDeAviso.current);
+    temporizadorDeAviso.current = setTimeout(() => setAvisoDeRueda(false), 1400);
+  }, []);
+  useEffect(() => () => {
+    if (temporizadorDeAviso.current) clearTimeout(temporizadorDeAviso.current);
+  }, []);
+  useRuedaDelLienzo(contenedor, avisarRueda);
   const coloresRef = useRef<ColoresDelRecorrido | null>(null);
   const colores = useCallback(() => (coloresRef.current ??= leerColoresDelRecorrido()), []);
   const [sobre, setSobre] = useState<ObjetivoDelLienzo | null>(null);
@@ -206,6 +220,7 @@ export function LienzoMonitoreo({
   }, []);
 
   return (
+    <div ref={contenedor} className="mon-lienzo-rueda">
     <LienzoMapa
       className={["mon-lienzo", className].filter(Boolean).join(" ")}
       distritos={distritos}
@@ -223,10 +238,13 @@ export function LienzoMonitoreo({
       leyenda={leyenda}
       controles={controles}
       anclaZoom={anclaZoom}
-      rotuloCursor={sobre ? sobre.rotulo : null}
+      rotuloCursor={sobre ? sobre.rotulo : avisoDeRueda ? AVISO_DE_RUEDA : null}
     />
+    </div>
   );
 }
+
+const AVISO_DE_RUEDA = "Para acercar el mapa, pellizca o usa Mayús más la rueda";
 
 /**
  * La capa de encima, del tamaño en píxeles del lienzo y con su misma

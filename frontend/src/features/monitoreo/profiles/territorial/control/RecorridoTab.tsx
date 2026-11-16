@@ -46,6 +46,7 @@ import { useGpsDeJornada } from "./storeGpsJornada";
 import { useCartografiaDeManzanas, claveDeManzana } from "./useCartografiaDeManzanas";
 import { useGpsDeLaJornada } from "./useGpsDeLaJornada";
 import { useReproduccionDeJornada } from "./useReproduccionDeJornada";
+import { useAltosDelPanel } from "../recorrido/useAltosDelPanel";
 import "../recorrido/recorrido.css";
 import "./gpsDeLaJornada.css";
 
@@ -66,6 +67,8 @@ function RecorridoTabImpl({
 }) {
   const modelo = useMemo(() => construirRecorrido(validacion), [validacion]);
   const indice = useMemo(() => new Map([...indiceDeManzanas(validacion), ...indiceDeManzanas(avance)]), [avance, validacion]);
+  // Mide las barras del panel para que el mapa deje a la vista la barra de reproducción (recorrido.css).
+  const refDelPanel = useAltosDelPanel();
   const gps = useGpsDeLaJornada(validacion?.active_route_phase === "pilot" ? "pilot" : "field", validacion?.generated_at ?? "");
   const [foco, escribirFoco] = useFocoMonitoreo();
   // El código del encuestador y el día viajan en `foco` (`foco=P316:2026-06-23`); sin él, lo último elegido en la
@@ -256,7 +259,7 @@ function RecorridoTabImpl({
       data-qa-geometry-contract="intrinsic"
     >
       <div className="mon-rgps-principal" data-qa-geometry-member="principal">
-        <section className="mon-rgps-mapa-panel" aria-label="Mapa de la jornada">
+        <section ref={refDelPanel} className="mon-rgps-mapa-panel" aria-label="Mapa de la jornada">
           <header className="mon-rgps-barra">
             <RotuloDePestana />
             <span className="mon-rgps-esp" />
