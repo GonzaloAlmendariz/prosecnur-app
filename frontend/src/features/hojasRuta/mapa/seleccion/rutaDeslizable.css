@@ -30,3 +30,6 @@
   .hr-ruta-alternar > svg, .hr-ruta-alternar-cuenta { transition: none; }
 }
 .hr-sel-rutas .hr-ruta-desliza .hr-ruta-r:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
+/* Con dos o más reemplazos la tarjeta se aprieta: menos relleno y la R sobre la cifra, en vez de a la izquierda. */
+.hr-sel-rutas .hr-ruta-desliza ol[data-varios] .hr-ruta-r { grid-template-columns: minmax(0, 1fr); padding: 4px 7px; row-gap: 0; }
+.hr-ruta-reemplazos ol[data-varios] .hr-ruta-r > b { grid-row: auto; align-self: start; font-size: var(--pulso-type-micro-size); }

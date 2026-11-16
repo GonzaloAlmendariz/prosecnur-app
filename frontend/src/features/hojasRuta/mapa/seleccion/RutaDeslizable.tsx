@@ -52,16 +52,28 @@ export function RutaDeslizable({ titular, reemplazos, onReemplazo }: {
       >
         <div className="hr-ruta-pagina">{titular}</div>
         <div className="hr-ruta-pagina hr-ruta-reemplazos" role="group" aria-label="Reemplazos en orden">
-          <ol>
-            {reemplazos.map((r, i) => (
-              <li key={r.id_manzana}>
-                <button type="button" className="hr-ruta-r" title={`Abrir la ficha de la manzana de reemplazo ${i + 1}`} onClick={() => onReemplazo(r)}>
-                  <b>R{i + 1}</b>
-                  <span>Manzana {rotuloManzana(String(r.id_manzana), String(r.zona))}, zona {rotuloZona(String(r.zona))}</span>
-                  <small>{formatoConteo(r.viviendas)} viviendas</small>
-                </button>
-              </li>
-            ))}
+          {/* Con dos o más, cada tarjeta se compacta (número de manzana y viviendas) para que quepan en la fila; la zona
+              sigue en el title y en el nombre accesible. */}
+          <ol data-varios={n > 1 || undefined}>
+            {reemplazos.map((r, i) => {
+              const mz = rotuloManzana(String(r.id_manzana), String(r.zona));
+              const zona = rotuloZona(String(r.zona));
+              return (
+                <li key={r.id_manzana}>
+                  <button
+                    type="button"
+                    className="hr-ruta-r"
+                    title={`Reemplazo ${i + 1}: manzana ${mz}, zona ${zona}, ${formatoConteo(r.viviendas)} viviendas. Abrir su ficha`}
+                    aria-label={`Reemplazo ${i + 1}, manzana ${mz}, zona ${zona}, ${formatoConteo(r.viviendas)} viviendas`}
+                    onClick={() => onReemplazo(r)}
+                  >
+                    <b>R{i + 1}</b>
+                    <span>{n > 1 ? `Mz ${mz}` : `Manzana ${mz}, zona ${zona}`}</span>
+                    <small>{formatoConteo(r.viviendas)} {n > 1 ? "viv." : "viviendas"}</small>
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </div>
