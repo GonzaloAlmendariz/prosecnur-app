@@ -1223,6 +1223,8 @@ function TerritorialAdvanceUmpSection({
                       <span className="mon-territorial-progress-cell">
                         <strong>{formatMetric(row.validas)} / {formatMetric(row.meta)}</strong>
                         <small>{formatMetric(numberOrZero(row.revision) + numberOrZero(row.no_defendibles))} por revisar/no defendibles</small>
+                        {numberOrZero(row.no_elegibles) ? <small>{formatMetric(row.no_elegibles)} fuera del filtro de edad (no elegibles)</small> : null}
+                        {numberOrZero(row.sin_edad) ? <small>{formatMetric(row.sin_edad)} sin edad legible</small> : null}
                         <i style={{ width: `${Math.min(100, Math.max(4, numberOrZero(row.avance_pct)))}%` }} />
                       </span>
                     </td>

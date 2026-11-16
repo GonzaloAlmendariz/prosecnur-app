@@ -86,6 +86,7 @@ import { EquipoTab } from "./control/EquipoTab";
 import { SenalesTab } from "./control/SenalesTab";
 import { RecorridoTab } from "./control/RecorridoTab";
 import { UmpsTab } from "./avance/UmpsTab";
+import { nombreDeDistrito } from "./rotulos";
 import { useRegistrarPestanasMonitoreo } from "../../useRegistrarPestanas";
 import { territorialDurationOperationalStatusFromValues } from "../../territorialDuration";
 import {
@@ -816,7 +817,8 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
             { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
             { key: "meta", label: "Meta", render: (row) => fmt(row.meta, "S/D") },
             { key: "avance", label: "Avance", render: (row) => pct(row.avance_pct) },
-            { key: "brecha", label: "Brecha", render: (row) => fmt(row.brecha, "S/D") },
+            // Z23: con cuotas cuya meta vive en la sede, la falta del distrito se mide allá y no hay número propio.
+            { key: "brecha", label: "Brecha", render: (row) => (row.brecha == null && row.falta_en ? `En la sede de ${nombreDeDistrito(row.falta_en)}` : fmt(row.brecha, "S/D")) },
           ]}
         />
         <TerritorialRecorte visibles={Math.min(30, districtRows.length)} total={districtRows.length} unidad="distritos" />
@@ -975,6 +977,8 @@ type OpcionesDePestana = Parameters<typeof renderView>[2] & {
   irA?: (destino: DireccionTerritorial) => void;
   /** «Traer nuevas»: la misma sincronización que «Actualizar» de la barra. */
   onSyncAvance?: () => void;
+  /** ADR 0149: tras declarar la manzana en uso o decidir una consulta, el motor invalida el tablero y se relee. */
+  onRecargarTablero?: () => Promise<void>;
   /**
    * Los cortes de Avance y de Validación que ya están en la caché: la ficha de
    * una UMP necesita los dos (subsanaciones de uno, casos del otro).
@@ -1008,7 +1012,7 @@ export function renderPestana(
     if (clave === "control/senales" && !direccion.panel) return <SenalesTab reports={reports} />;
     if (clave === "control/recorrido") return <RecorridoTab validacion={options.cortes?.validacion ?? reports} />;
     if (clave === "control/bandeja" && !direccion.panel) {
-      return <BandejaTab consultas={options.cortes?.consultas ?? reports} phase={options.phase ?? "field"} onStateChange={options.onStateChange} />;
+      return <BandejaTab consultas={options.cortes?.consultas ?? reports} phase={options.phase ?? "field"} onStateChange={options.onStateChange} onRecargar={options.onRecargarTablero} />;
     }
     if (clave === "control/equipo") {
       return (
@@ -1104,7 +1108,7 @@ export function renderPestana(
       return <MapaTab avance={options.cortes?.avance ?? reports} validacion={options.cortes?.validacion ?? null} />;
     }
     if (clave === "avance/umps") {
-      return <UmpsTab avance={options.cortes?.avance ?? reports} validacion={options.cortes?.validacion ?? null} />;
+      return <UmpsTab avance={options.cortes?.avance ?? reports} validacion={options.cortes?.validacion ?? null} onRecargar={options.onRecargarTablero} />;
     }
   }
   const vista = vistaDeDireccion(direccion);
@@ -1724,6 +1728,7 @@ export default function TerritorialMonitoreoPage() {
               irA,
               cortes,
               onSyncAvance: actualizarDelModo.ejecutarPrincipal,
+              onRecargarTablero: recargarTrasActualizar,
             })}
             </RotuloDePestanaProvider>
           )}

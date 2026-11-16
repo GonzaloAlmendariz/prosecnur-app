@@ -21,6 +21,7 @@ import { DetalleDeUmp, ubicacionDeUmp } from "./DetalleDeUmp";
 import { aplicadorCorto, hayAlgunSaldo, quienCubreCorto } from "./celdasDeCuotaUmp";
 import { AvancePorZona } from "./AvancePorZona";
 import { AvanceCuotasDeclaradas } from "./AvanceCuotasDeclaradas";
+import { fichasConVariasPersonas } from "./fichasConVariasPersonas";
 import { avancePorZona } from "./porZonaModelo";
 import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
 import type { UmpPlanificada } from "../../../../../api/monitoreoAsignacionPlanificada";
@@ -57,7 +58,7 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
 
   // ADR 0147: con dimensiones declaradas, el avance por celda del catálogo, por ficha y por centro poblado.
   const declaradas = normalizarCuotasDeclaradas(reports?.cuotas);
-  if (declaradas) return <AvanceCuotasDeclaradas modelo={declaradas} />;
+  if (declaradas) return <AvanceCuotasDeclaradas modelo={declaradas} variasPersonas={fichasConVariasPersonas(reports?.cuotas)} />;
   // ADR 0125 A1: con envío por cuotas no hay UMP; el avance va por zona y celda.
   const porZona = avancePorZona(reports?.cuotas);
   if (porZona) {

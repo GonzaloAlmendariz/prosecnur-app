@@ -1,5 +1,6 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import type { MonitoreoTerritorialDashboard, TerritorialResponseAuditRow } from "../../../../../api/client";
+import { ROTULO_POR_EDAD, estadoPorEdad } from "../avance/estadoPorEdad";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
 
 /**
@@ -44,6 +45,8 @@ export type FormularioDelRecorrido = {
   distanciaM: number | null;
   tramo: TramoDeDistancia;
   estado: EstadoDelFormulario;
+  /** El rótulo del estado: "Fuera del filtro de edad (no elegible)" o "Sin edad legible (…)" en vez de "No cuenta". */
+  rotuloDeEstado: string;
   idManzana: string;
   manzana: string;
   zona: string;
@@ -109,6 +112,11 @@ function estadoDe(fila: TerritorialResponseAuditRow): EstadoDelFormulario {
   return "cuenta";
 }
 
+function rotuloDeEstadoDe(fila: TerritorialResponseAuditRow): string {
+  const porEdad = estadoPorEdad(fila);
+  return porEdad ? ROTULO_POR_EDAD[porEdad] : ROTULO_DEL_ESTADO[estadoDe(fila)];
+}
+
 function fechaDe(fila: TerritorialResponseAuditRow): string {
   return texto(fila.submission_date_iso) || texto(fila.submission_time).slice(0, 10);
 }
@@ -139,6 +147,7 @@ function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelReco
     distanciaM,
     tramo: tramoDeDistancia(distanciaM, conGps),
     estado: estadoDe(fila),
+    rotuloDeEstado: rotuloDeEstadoDe(fila),
     idManzana: texto(fila.advance_block_id),
     manzana: texto(fila.advance_block_manzana),
     zona: texto(fila.advance_block_zona),
@@ -240,4 +249,58 @@ export function rotuloDeManzana(formulario: Pick<FormularioDelRecorrido, "ump" |
   return [formulario.ump ? `UMP ${formulario.ump}` : "", formulario.manzana ? `manzana ${tipo ? `${tipo} ` : ""}${formulario.manzana}` : ""]
     .filter(Boolean)
     .join(", ") || "Sin manzana";
+}
+
+// ---------------------------------------------------------------------------
+// GPS de la jornada (ADR 0149 §8): cada encuesta registra la UMP que se está llenando; el motor agrupa el GPS por esa
+// UMP (`recorrido_grupo`) y señala la que no calza con su manzana o su posición. El trazo se dibuja dentro de cada
+// grupo y nunca une dos grupos.
+// ---------------------------------------------------------------------------
+
+export type MarcaDeGps = { grupo: string; noCalza: boolean; motivo: string };
+
+export const MOTIVO_NO_CALZA: Record<string, string> = {
+  gps_en_otra_ump: "El GPS cae en otra UMP",
+  ump_reportada_fuera_de_muestra: "La UMP reportada no está en la muestra",
+};
+
+/** Las marcas de la capa de puntos GPS del motor, por `response_id`. Un punto sin `recorrido_grupo` no deja marca. */
+export function marcasDeGps(puntos: readonly unknown[]): Map<string, MarcaDeGps> {
+  const marcas = new Map<string, MarcaDeGps>();
+  for (const crudo of puntos) {
+    if (!crudo || typeof crudo !== "object") continue;
+    const punto = crudo as Record<string, unknown>;
+    const id = texto(punto.response_id);
+    const grupo = texto(punto.recorrido_grupo);
+    if (!id || !grupo) continue;
+    const noCalza = punto.ump_no_calza === true;
+    const clave = texto(punto.ump_no_calza_motivo);
+    marcas.set(id, {
+      grupo,
+      noCalza,
+      motivo: noCalza ? MOTIVO_NO_CALZA[clave] ?? "La UMP reportada no calza con su manzana" : "",
+    });
+  }
+  return marcas;
+}
+
+/**
+ * El grupo de un formulario: el del motor si lo publicó; si no (capa sin preparar o motor anterior), su manzana. Así el
+ * trazo nunca une formularios de manzanas distintas aunque falte la marca.
+ */
+export function grupoDeFormulario(formulario: Pick<FormularioDelRecorrido, "id" | "idManzana" | "ump">, marcas: ReadonlyMap<string, MarcaDeGps>): string {
+  return marcas.get(formulario.id)?.grupo || formulario.idManzana || `ump:${formulario.ump || "sin_ump"}`;
+}
+
+/** Los tramos del trazo: por grupo, los formularios en orden de hora. Un grupo con un solo punto no traza nada. */
+export function tramosPorGrupo<T extends Pick<FormularioDelRecorrido, "id" | "idManzana" | "ump" | "orden">>(
+  formularios: readonly T[],
+  marcas: ReadonlyMap<string, MarcaDeGps>,
+): T[][] {
+  const grupos = new Map<string, T[]>();
+  for (const formulario of [...formularios].sort((a, b) => a.orden - b.orden)) {
+    const grupo = grupoDeFormulario(formulario, marcas);
+    grupos.set(grupo, [...(grupos.get(grupo) ?? []), formulario]);
+  }
+  return [...grupos.values()].filter((tramo) => tramo.length > 1);
 }

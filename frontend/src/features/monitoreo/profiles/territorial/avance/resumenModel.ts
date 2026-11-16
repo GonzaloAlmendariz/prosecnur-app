@@ -1,4 +1,4 @@
-import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
+import { normalizeTerritorialCuotasCabecera, type MonitoreoTerritorialDashboard, type TerritorialCuotasCabecera } from "../../../../../api/client";
 import { diaYMes, nombreDeDistrito, pctEntero } from "../rotulos";
 
 /**
@@ -8,7 +8,7 @@ import { diaYMes, nombreDeDistrito, pctEntero } from "../rotulos";
  */
 
 export type PasoDelEmbudo = {
-  clave: "recibidas" | "anuladas" | "corte" | "no-cuentan" | "cuentan" | "observacion" | "sin-observacion";
+  clave: "recibidas" | "anuladas" | "corte" | "no-cuentan" | "sin-cuota" | "cuentan" | "observacion" | "sin-observacion";
   rotulo: string;
   valor: number;
   /** Paso que se resta del anterior (anuladas, no cuentan). */
@@ -37,6 +37,13 @@ export type FilaDeDistritoResumen = {
 
 export type ModeloResumen = {
   configurado: boolean;
+  /**
+   * Z23: con envío por cuotas, la cabecera del motor. "Cuentan para la meta" es la suma de las unidades con cuota,
+   * "Sin cuota" va aparte y "Faltan" es la única cifra de celdas sin compensar. `null` en heredado, por UMP o corte viejo.
+   */
+  cabecera: TerritorialCuotasCabecera | null;
+  /** El motor no pudo armar la cabecera (tablero sin unidades): su mensaje, para no callar el porqué. */
+  avisoDeCabecera: string;
   cuentan: number;
   meta: number;
   avance: string;
@@ -95,10 +102,28 @@ function estadoDeUmp(status: unknown, falta: number): keyof TirasDeUmp {
   return "pendientes";
 }
 
+/**
+ * "No cuentan" de un distrito. El motor revisado publica fuera del filtro (`no_elegibles`) y sin edad aparte de las no
+ * defendibles; cuando trae esa clave se suman las tres, porque ninguna cuenta. Sin ella, `no_defendibles` ya las incluye.
+ */
+function textoDeAviso(valor: unknown): string {
+  if (!valor || typeof valor !== "object") return "";
+  const mensaje = (valor as { message?: unknown }).message;
+  return typeof mensaje === "string" ? mensaje.trim() : "";
+}
+
+function noCuentanDeDistrito(fila: { no_defendibles?: unknown; no_elegibles?: unknown; sin_edad?: unknown }): number {
+  const base = Math.round(n(fila.no_defendibles));
+  if (fila.no_elegibles == null) return base;
+  return base + Math.round(n(fila.no_elegibles)) + Math.round(n(fila.sin_edad));
+}
+
 export function construirResumen(reports: MonitoreoTerritorialDashboard | null | undefined): ModeloResumen {
   const advance = reports?.advance;
-  const cuentan = Math.round(n(advance?.validas));
-  const meta = Math.round(n(advance?.meta));
+  const cabecera = normalizeTerritorialCuotasCabecera(advance?.cuotas_cabecera);
+  const validas = Math.round(n(advance?.validas));
+  const cuentan = cabecera ? cabecera.cuentanParaLaMeta : validas;
+  const meta = cabecera ? cabecera.meta : Math.round(n(advance?.meta));
   const observacion = Math.round(n(advance?.observacion));
   const noCuentan = Math.round(n(advance?.no_validas));
   const enCorte = Math.round(n(advance?.total_respuestas));
@@ -112,6 +137,8 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
     { clave: "anuladas", rotulo: "Anuladas", valor: anuladas, resta: true },
     { clave: "corte", rotulo: "En el corte", valor: enCorte },
     { clave: "no-cuentan", rotulo: "No cuentan", valor: noCuentan, resta: true },
+    // Z23: las válidas de distritos sin cuota no suman a ninguna celda; se restan a la vista, no se esconden.
+    ...(cabecera ? [{ clave: "sin-cuota" as const, rotulo: "Sin cuota", valor: cabecera.sinCuota, resta: true }] : []),
     { clave: "cuentan", rotulo: "Cuentan para la meta", valor: cuentan },
     { clave: "observacion", rotulo: "En observación", valor: observacion, nivel: 1 },
     { clave: "sin-observacion", rotulo: "Sin observación", valor: Math.max(0, cuentan - observacion), nivel: 1 },
@@ -145,7 +172,8 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
       acumulado,
     };
   });
-  const cruce = meta > 0 ? ritmo.find((dia) => dia.acumulado >= meta) : undefined;
+  // Con cuotas el acumulado diario incluye lo que no tiene cuota: la meta se da por alcanzada por celdas, no por fecha.
+  const cruce = meta > 0 && !cabecera ? ritmo.find((dia) => dia.acumulado >= meta) : undefined;
   const conCampo = dias.filter((dia) => n(dia.total) > 0);
 
   const bloques = reports?.route_quota_progress?.blocks ?? [];
@@ -170,7 +198,7 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
       meta: metaDistrito,
       avance: pctEntero(n(fila.validas), metaDistrito),
       observacion: Math.round(n(fila.revision)),
-      noCuentan: Math.round(n(fila.no_defendibles)),
+      noCuentan: noCuentanDeDistrito(fila),
       umps: tirasPorDistrito.get(nombre) ?? { completas: 0, subsanadas: 0, pendientes: 0 },
     };
   });
@@ -180,6 +208,8 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
 
   return {
     configurado: Boolean(advance) && (meta > 0 || enCorte > 0),
+    cabecera,
+    avisoDeCabecera: cabecera ? "" : textoDeAviso(advance?.cuotas_cabecera_sin_dato),
     cuentan,
     meta,
     avance: pctEntero(cuentan, meta),

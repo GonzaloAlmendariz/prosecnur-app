@@ -70,8 +70,9 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
   );
 }
 
-function AvisoDeCuotas({ cuotas, superaLaMeta, onFaltante }: { cuotas: AvancePorZona; superaLaMeta: boolean; onFaltante: () => void }) {
-  const falta = cuotas.zonas.reduce((s, z) => s + faltaDeZona(z), 0);
+function AvisoDeCuotas({ cuotas, superaLaMeta, faltan, onFaltante }: { cuotas: AvancePorZona; superaLaMeta: boolean; faltan: number | null; onFaltante: () => void }) {
+  // Z23: con la cabecera del motor hay una sola cifra de "Faltan", la de celdas sin compensar.
+  const falta = faltan ?? cuotas.zonas.reduce((s, z) => s + faltaDeZona(z), 0);
   // ADR 0147: una celda sin variable no se mide; se dice aparte y nunca como 0 que falta.
   const sinVariable = cuotas.celdasSinVariable ?? 0;
   if (!falta && !sinVariable) return null;
@@ -91,6 +92,26 @@ function AvisoDeCuotas({ cuotas, superaLaMeta, onFaltante }: { cuotas: AvancePor
 }
 
 function FiltroDeEdad({ filtro }: { filtro: FueraDelFiltroDeEdad }) {
+  // Z23: con el motor revisado, dos líneas propias de lo que no cuenta, cada una con su conteo.
+  if (filtro.lineas) {
+    const { fuera, sinEdad } = filtro.lineas;
+    return (
+      <ul className="mon-res-no-cuentan" aria-label="No cuentan para la meta">
+        {fuera.n ? (
+          <li>
+            <span>{fuera.rotulo}{filtro.rango ? <small> ({filtro.rango})</small> : null}</span>
+            <b>{fmt(fuera.n)}</b>
+          </li>
+        ) : null}
+        {sinEdad.n ? (
+          <li>
+            <span>{sinEdad.rotulo}{sinEdad.porUnidad ? <small>{sinEdad.porUnidad}</small> : null}</span>
+            <b>{fmt(sinEdad.n)}</b>
+          </li>
+        ) : null}
+      </ul>
+    );
+  }
   return (
     <div className="mon-res-filtro-edad" role="note">
       {filtro.frase ? (
@@ -131,8 +152,15 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
       </svg>
       <div className="mon-res-cifra-texto">
         <p className="mon-res-cifra-numero"><b>{fmt(modelo.cuentan)}</b> / {fmt(modelo.meta)}</p>
-        <p className="mon-res-base" title="Casos que cuentan para la meta, sobre la meta de la fase">Cuentan para la meta</p>
-        {modelo.metaAlcanzada ? (
+        <p className="mon-res-base" title={modelo.cabecera?.base || "Casos que cuentan para la meta, sobre la meta de la fase"}>Cuentan para la meta</p>
+        {modelo.cabecera ? (
+          <>
+            {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <b>{fmt(modelo.cabecera.sinCuota)}</b></p> : null}
+            {modelo.cabecera.faltan === 0
+              ? <EstadoChip label="Cuotas completas" tone="success" />
+              : !cuotas ? <EstadoChip label={`Faltan ${fmt(modelo.cabecera.faltan)} en las celdas de cuota`} tone="warn" /> : null}
+          </>
+        ) : modelo.metaAlcanzada ? (
           <EstadoChip
             label={`Meta alcanzada el ${modelo.metaAlcanzada.fecha}`}
             tone="success"
@@ -143,8 +171,11 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
         )}
       </div>
       </div>
+      {modelo.avisoDeCabecera ? (
+        <p className="mon-res-nota" role="note"><Info size={14} aria-hidden="true" /><span>{modelo.avisoDeCabecera}</span></p>
+      ) : null}
       {filtroDeEdad ? <FiltroDeEdad filtro={filtroDeEdad} /> : null}
-      {cuotas ? <AvisoDeCuotas cuotas={cuotas} superaLaMeta={modelo.cuentan >= modelo.meta} onFaltante={onFaltante} /> : null}
+      {cuotas ? <AvisoDeCuotas cuotas={cuotas} superaLaMeta={modelo.cuentan >= modelo.meta} faltan={modelo.cabecera?.faltan ?? null} onFaltante={onFaltante} /> : null}
     </section>
   );
 }
@@ -325,6 +356,12 @@ function CalorDiario({ dias, porFecha, max }: { dias: readonly DiaDelRitmo[]; po
   );
 }
 
+/** Z23: las efectivas sin edad dentro de "No cuentan" del distrito. */
+function SinEdad({ n }: { n: number }) {
+  if (!n) return null;
+  return <small title={`${fmt(n)} sin edad legible: no cuentan hasta corregirla`}> ({fmt(n)} sin edad)</small>;
+}
+
 /** Las que quedan fuera del filtro de edad dentro de "No cuentan", con la frase entera en el `title`. */
 function PorEdad({ n, rango }: { n: number; rango: string }) {
   if (!n) return null;
@@ -375,7 +412,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                 </td>
                 <td className="is-num">{fila.avance}</td>
                 <td className="is-num">{fmt(fila.observacion)}</td>
-                <td className="is-num">{fmt(fila.noCuentan)}<PorEdad n={filtroDeEdad?.porDistrito.get(fila.ubigeo) ?? 0} rango={filtroDeEdad?.rango ?? ""} /></td>
+                <td className="is-num">{fmt(fila.noCuentan)}<PorEdad n={filtroDeEdad?.porDistrito.get(fila.ubigeo) ?? 0} rango={filtroDeEdad?.rango ?? ""} /><SinEdad n={filtroDeEdad?.lineas?.sinEdadPorDistrito.get(fila.ubigeo) ?? 0} /></td>
                 {cuotas ? (
                   <>
                     <td className={`is-num${(zonas.get(fila.ubigeo)?.unidadesCompletas ?? 0) < (zonas.get(fila.ubigeo)?.unidades ?? 0) ? " is-falta" : ""}`}>
@@ -396,6 +433,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
               <td className="is-num">
                 {fmt(modelo.total.noCuentan)}
                 <PorEdad n={filtroDeEdad?.n ?? 0} rango={filtroDeEdad?.rango ?? ""} />
+                <SinEdad n={filtroDeEdad?.lineas?.sinEdad.n ?? 0} />
                 {modelo.total.sinDistrito ? <small> ({fmt(modelo.total.sinDistrito)} sin distrito)</small> : null}
               </td>
               {cuotas ? (

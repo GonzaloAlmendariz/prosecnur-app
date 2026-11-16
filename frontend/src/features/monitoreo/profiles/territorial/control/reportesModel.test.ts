@@ -67,3 +67,30 @@ describe("Control › Reportes UMP", () => {
     expect(construirReportes(consultasVacio, conRuta).distritos.flatMap((bloque) => bloque.baldosas.map((b) => b.ump))).toEqual(["1", "2", "3"]);
   });
 });
+
+describe("Reportes UMP agrupa por la UMP de la titular (ADR 0149 §1)", () => {
+  it("un reemplazo con la hoja corrida suma a su titular, no a la baldosa de su número de hoja", () => {
+    const cuota = {
+      route_quota_progress: {
+        blocks: [
+          { id_manzana: "t7", distrito: "ATE", ump_id: "t7" },
+          { id_manzana: "r7", distrito: "ATE", ump_id: "t7" },
+          { id_manzana: "t8", distrito: "ATE", ump_id: "t8" },
+        ],
+        ump_groups: [
+          { ump: "7", ump_id: "t7", status: "complete", selected_id_manzana: "r7" },
+          { ump: "8", ump_id: "t8", status: "complete", selected_id_manzana: "t8" },
+        ],
+      },
+    } as unknown as MonitoreoTerritorialDashboard;
+    const validacion = {
+      response_audit: [
+        { advance_block_id: "r7", advance_block_ump: "8" },
+        { advance_block_id: "r7", advance_block_ump: "8" },
+        { advance_block_id: "t8", advance_block_ump: "8" },
+      ],
+    } as unknown as MonitoreoTerritorialDashboard;
+    const baldosas = construirReportes(cuota, validacion).distritos.flatMap((distrito) => distrito.baldosas);
+    expect(Object.fromEntries(baldosas.map((b) => [b.ump, b.recibidas]))).toEqual({ "7": 2, "8": 1 });
+  });
+});

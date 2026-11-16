@@ -2658,6 +2658,8 @@ export type MonitoreoTerritorialOperationalAdjustmentSurplus = {
   response_ids?: string[];
   source_latest_activity?: string;
   latest_activity?: string;
+  /** ADR 0149 §7: el origen son casos que coordinación reservó para subsanación; se avisa. */
+  source_reservada?: boolean;
 };
 
 export type MonitoreoTerritorialOperationalAdjustmentSuggestion = MonitoreoTerritorialOperationalAdjustment & {
@@ -3560,6 +3562,12 @@ export type TerritorialDistrictProgress = {
   brecha: number | null;
   /** Encuestas del distrito que quedan fuera del filtro de edad del envío (ADR 0147 §10); solo con filtro declarado. */
   fuera_del_filtro?: number;
+  /** Efectivas sin edad legible con filtro declarado: no cuentan hasta corregirla (ADR 0147, precisiones). */
+  sin_edad?: number;
+  /** Motor revisado: fuera del filtro de edad, ya no incluidas en `no_defendibles`. */
+  no_elegibles?: number;
+  /** Con cuotas cuya meta vive en la sede: dónde se mide la falta del distrito (la brecha llega vacía). */
+  falta_en?: string;
 };
 
 /**
@@ -3629,6 +3637,23 @@ export type TerritorialBlockProgress = {
   no_defendibles: number;
   avance_pct: number | null;
   brecha: number | null;
+  /** Motor revisado (Z23): fuera del filtro de edad y sin edad legible, aparte de `no_defendibles`. */
+  no_elegibles?: number;
+  sin_edad?: number;
+  /** ADR 0149: una fila por UMP con la manzana en uso; `ump_id` es el id de la titular. Lo lee `manzanaEnUsoModelo.ts`. */
+  ump_id?: string;
+  manzana_en_uso?: string;
+  en_uso_tipo?: "titular" | "reemplazo" | string;
+  en_uso_rotulo?: string;
+  sustitucion_origen?: string;
+  reemplazo_id_manzana?: string;
+  validas_en_uso?: number;
+  validas_fuera_de_uso?: number;
+  consulta_manzanas?: unknown;
+  encuestador_asignado?: unknown;
+  llegaron?: unknown;
+  llegaron_texto?: string;
+  avisos_manzana?: unknown;
 };
 
 export type TerritorialResponseAuditRow = {
@@ -4237,6 +4262,10 @@ export type TerritorialQuotaObservedCross = {
 
 export type TerritorialQuotaProgressBlock = {
   id_manzana: string;
+  /** ADR 0149: id de la titular de la UMP. */
+  ump_id?: string;
+  /** ADR 0149 §4: manzana cuyos casos coordinación reservó para subsanación. */
+  manzana_reservada?: boolean;
   ubigeo?: string;
   distrito?: string;
   zona?: string;
@@ -4345,6 +4374,8 @@ export type TerritorialQuotaProgressPayload = {
   };
   ump_groups?: Array<{
     ump: string;
+    /** ADR 0149: id de la titular, clave de la UMP (la hoja `ump` es solo el rótulo). */
+    ump_id?: string;
     status: string;
     selected_id_manzana?: string;
     selected_tipo_manzana?: string;
@@ -4418,6 +4449,14 @@ export type MonitoreoTerritorialDashboard = {
     district_progress: TerritorialDistrictProgress[];
     block_progress: TerritorialBlockProgress[];
     fuera_del_filtro?: TerritorialFueraDelFiltroDeEdad;
+    /** Z23: cabecera del envío por cuotas; la normaliza `normalizeTerritorialCuotasCabecera`. */
+    cuotas_cabecera?: unknown;
+    /** Z23: sin unidades en el tablero no hay cabecera; `{ razon, message }` dice por qué. */
+    cuotas_cabecera_sin_dato?: unknown;
+    /** Z23: efectivas sin edad legible por unidad; la normaliza `normalizeTerritorialSinEdad`. */
+    sin_edad?: unknown;
+    /** ADR 0149: manzana en uso por UMP; la normaliza `normalizeTerritorialManzanaEnUso`. */
+    manzana_en_uso?: unknown;
     daily: Array<{ date: string; date_label?: string; total: number; validas: number; revision: number }>;
   };
   source_coherence: {
@@ -4571,6 +4610,8 @@ export type MonitoreoTerritorialDashboard = {
     route_sheet_wrong_code_candidates?: MonitoreoRow[];
     route_sheet_unmatched_rows?: MonitoreoTerritorialRouteSheetAssignment[];
     route_sheet_orphan_responses?: MonitoreoRow[];
+    /** ADR 0149 §4: UMP con casos en la titular y en su reemplazo; la normaliza `normalizeTerritorialConsultasDeManzana`. */
+    ump_consultas_manzana?: unknown;
   };
   field_occurrences?: MonitoreoFieldOccurrenceDashboard | null;
 };
@@ -6972,4 +7013,344 @@ export async function apiMonitoreoProcessingHandoffPromote(options: {
       }),
     }),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Z23 y Z24 (ADR 0147 precisiones, ADR 0149): cabecera del envío por cuotas,
+// efectivas sin edad, manzana en uso por UMP y su coordinación. El motor los
+// publica dentro del reporte territorial; aquí se leen con defensa, porque un
+// proyecto guardado antes no los trae y la pantalla debe callar en ese caso.
+// ---------------------------------------------------------------------------
+
+function registroMon(valor: unknown): Record<string, unknown> | null {
+  return valor && typeof valor === "object" && !Array.isArray(valor) ? (valor as Record<string, unknown>) : null;
+}
+
+function enteroMon(valor: unknown): number {
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? Math.round(numero) : 0;
+}
+
+function textoMon(valor: unknown): string {
+  return valor == null ? "" : String(valor).trim();
+}
+
+function listaMon(valor: unknown): unknown[] {
+  return Array.isArray(valor) ? valor : [];
+}
+
+export type TerritorialCuotasCabecera = {
+  meta: number;
+  cuentanParaLaMeta: number;
+  sinCuota: number;
+  faltan: number;
+  excedente: number;
+  fueraDelFiltro: number;
+  sinEdad: number;
+  base: string;
+  denominador: string;
+};
+
+/** `advance.cuotas_cabecera`; `null` en envíos heredados, por UMP o en cortes viejos. */
+export function normalizeTerritorialCuotasCabecera(raw: unknown): TerritorialCuotasCabecera | null {
+  const r = registroMon(raw);
+  if (!r || r.meta == null || r.cuentan_para_la_meta == null) return null;
+  return {
+    meta: enteroMon(r.meta),
+    cuentanParaLaMeta: enteroMon(r.cuentan_para_la_meta),
+    sinCuota: enteroMon(r.sin_cuota),
+    faltan: enteroMon(r.faltan),
+    excedente: enteroMon(r.excedente),
+    fueraDelFiltro: enteroMon(r.fuera_del_filtro),
+    sinEdad: enteroMon(r.sin_edad),
+    base: textoMon(r.base),
+    denominador: textoMon(r.denominador),
+  };
+}
+
+export type TerritorialSinEdadPorUnidad = { id: string; nombre: string; tipo: string; n: number };
+
+export type TerritorialSinEdad = {
+  n: number;
+  rotulo: string;
+  message: string;
+  porUnidad: TerritorialSinEdadPorUnidad[];
+};
+
+/** `advance.sin_edad` o `cuotas.sin_edad`; `null` sin filtro de edad declarado o en cortes viejos. */
+export function normalizeTerritorialSinEdad(raw: unknown): TerritorialSinEdad | null {
+  const r = registroMon(raw);
+  if (!r) return null;
+  return {
+    n: enteroMon(r.n),
+    rotulo: textoMon(r.rotulo),
+    message: textoMon(r.message),
+    porUnidad: listaMon(r.por_unidad).flatMap((item) => {
+      const u = registroMon(item);
+      if (!u) return [];
+      const n = enteroMon(u.n);
+      return n > 0 ? [{ id: textoMon(u.id), nombre: textoMon(u.nombre), tipo: textoMon(u.tipo), n }] : [];
+    }),
+  };
+}
+
+export type TerritorialDecisionDeManzana = "descartar" | "reservar" | "complementar";
+
+export type TerritorialOpcionDeManzana = { decision: TerritorialDecisionDeManzana; rotulo: string };
+
+export type TerritorialConsultaDeManzana = {
+  estado: "pendiente" | "decidida";
+  decision: TerritorialDecisionDeManzana | "";
+  motivo: string;
+  manzanaFueraDeUso: string;
+  casosFueraDeUso: number;
+  opciones: TerritorialOpcionDeManzana[];
+  /** Sin declaración y con casos en las dos: además de decidir, coordinación declara qué manzana está en uso. */
+  declararManzana: boolean;
+};
+
+export type TerritorialAvisoDeManzana = { level: string; code: string; message: string };
+
+export type TerritorialPersonaDeManzana = { codigo: string; nombre: string; casos: number };
+
+/** "provisional" lo publicaba el motor antes de la revisión metodológica; hoy es "sin_declaracion" (sigue la titular). */
+export type TerritorialOrigenDeSustitucion = "declarado" | "inferido" | "sin_declaracion" | "provisional" | "sin_sustitucion" | "sin_titular";
+
+export type TerritorialManzanaEnUsoDeUmp = {
+  umpId: string;
+  titularIdManzana: string;
+  reemplazoIdManzana: string;
+  manzanaEnUso: string;
+  enUsoTipo: "titular" | "reemplazo";
+  origen: TerritorialOrigenDeSustitucion;
+  /** Lo que declaró coordinación: `true` sustituye, `false` mantiene la titular, `null` sin declarar. */
+  declarado: boolean | null;
+  declaradoFuente: string;
+  declaradoMotivo: string;
+  discrepancia: boolean;
+  casosTitular: number;
+  casosReemplazo: number;
+  casosFueraDeUso: number;
+  cuentan: number;
+  consulta: TerritorialConsultaDeManzana | null;
+  encuestador: { codigo: string; nombre: string; origen: "asignado" | "observado" | "sin_dato" };
+  llegaron: TerritorialPersonaDeManzana[];
+  llegaronTexto: string;
+  avisos: TerritorialAvisoDeManzana[];
+};
+
+export type TerritorialManzanaEnUso = {
+  resumen: {
+    ump: number;
+    sustituidas: number;
+    declaradas: number;
+    inferidas: number;
+    provisionales: number;
+    sinDeclaracion: number;
+    discrepancias: number;
+    consultasPendientes: number;
+    casosFueraDeUso: number;
+  };
+  avisos: TerritorialAvisoDeManzana[];
+  umps: TerritorialManzanaEnUsoDeUmp[];
+};
+
+const DECISIONES_DE_MANZANA: readonly TerritorialDecisionDeManzana[] = ["descartar", "reservar", "complementar"];
+const ORIGENES_DE_SUSTITUCION: readonly TerritorialOrigenDeSustitucion[] = ["declarado", "inferido", "sin_declaracion", "provisional", "sin_sustitucion", "sin_titular"];
+
+function esDecisionDeManzana(valor: string): valor is TerritorialDecisionDeManzana {
+  return (DECISIONES_DE_MANZANA as readonly string[]).includes(valor);
+}
+
+export function normalizeTerritorialOpcionesDeManzana(raw: unknown): TerritorialOpcionDeManzana[] {
+  return listaMon(raw).flatMap((item) => {
+    const o = registroMon(item);
+    const decision = textoMon(o?.decision);
+    const rotulo = textoMon(o?.rotulo);
+    return esDecisionDeManzana(decision) && rotulo ? [{ decision, rotulo }] : [];
+  });
+}
+
+function avisosMon(raw: unknown): TerritorialAvisoDeManzana[] {
+  return listaMon(raw).flatMap((item) => {
+    const a = registroMon(item);
+    const message = textoMon(a?.message);
+    return a && message ? [{ level: textoMon(a.level) || "warn", code: textoMon(a.code), message }] : [];
+  });
+}
+
+/** La consulta llega como objeto vacío cuando no hay casos en las dos manzanas: eso es `null`. */
+export function normalizeTerritorialConsultaDeManzana(raw: unknown): TerritorialConsultaDeManzana | null {
+  const c = registroMon(raw);
+  const estado = textoMon(c?.estado);
+  if (!c || (estado !== "pendiente" && estado !== "decidida")) return null;
+  const decision = textoMon(c.decision);
+  return {
+    estado,
+    decision: esDecisionDeManzana(decision) ? decision : "",
+    motivo: textoMon(c.motivo),
+    manzanaFueraDeUso: textoMon(c.manzana_fuera_de_uso),
+    casosFueraDeUso: enteroMon(c.casos_fuera_de_uso),
+    opciones: normalizeTerritorialOpcionesDeManzana(c.opciones),
+    declararManzana: c.declarar_manzana === true,
+  };
+}
+
+function personasMon(raw: unknown): TerritorialPersonaDeManzana[] {
+  return listaMon(raw).flatMap((item) => {
+    const p = registroMon(item);
+    const codigo = textoMon(p?.codigo);
+    const nombre = textoMon(p?.nombre);
+    return codigo || nombre ? [{ codigo, nombre, casos: enteroMon(p?.casos ?? p?.encuestas) }] : [];
+  });
+}
+
+function umpEnUsoMon(raw: unknown): TerritorialManzanaEnUsoDeUmp | null {
+  const u = registroMon(raw);
+  const umpId = textoMon(u?.ump_id);
+  if (!u || !umpId) return null;
+  const origen = textoMon(u.sustitucion_origen);
+  const encuestador = registroMon(u.encuestador) ?? {};
+  const origenEncuestador = textoMon(encuestador.origen);
+  return {
+    umpId,
+    titularIdManzana: textoMon(u.titular_id_manzana) || umpId,
+    reemplazoIdManzana: textoMon(u.reemplazo_id_manzana),
+    manzanaEnUso: textoMon(u.manzana_en_uso) || umpId,
+    enUsoTipo: textoMon(u.en_uso_tipo) === "reemplazo" ? "reemplazo" : "titular",
+    origen: (ORIGENES_DE_SUSTITUCION as readonly string[]).includes(origen) ? (origen as TerritorialOrigenDeSustitucion) : "sin_sustitucion",
+    declarado: typeof u.declarado === "boolean" ? u.declarado : null,
+    declaradoFuente: textoMon(u.declarado_fuente),
+    declaradoMotivo: textoMon(u.declarado_motivo),
+    discrepancia: u.discrepancia === true,
+    casosTitular: enteroMon(u.casos_titular),
+    casosReemplazo: enteroMon(u.casos_reemplazo),
+    casosFueraDeUso: enteroMon(u.casos_fuera_de_uso),
+    cuentan: enteroMon(u.cuentan),
+    consulta: normalizeTerritorialConsultaDeManzana(u.consulta),
+    encuestador: {
+      codigo: textoMon(encuestador.codigo),
+      nombre: textoMon(encuestador.nombre),
+      origen: origenEncuestador === "asignado" || origenEncuestador === "observado" ? origenEncuestador : "sin_dato",
+    },
+    llegaron: personasMon(u.llegaron),
+    llegaronTexto: textoMon(u.llegaron_texto),
+    avisos: avisosMon(u.avisos),
+  };
+}
+
+/** `advance.manzana_en_uso`; `null` en envíos por cuotas, heredados o cortes viejos. */
+export function normalizeTerritorialManzanaEnUso(raw: unknown): TerritorialManzanaEnUso | null {
+  const r = registroMon(raw);
+  if (!r || !Array.isArray(r.ump)) return null;
+  const resumen = registroMon(r.resumen) ?? {};
+  return {
+    resumen: {
+      ump: enteroMon(resumen.ump),
+      sustituidas: enteroMon(resumen.sustituidas),
+      declaradas: enteroMon(resumen.declaradas),
+      inferidas: enteroMon(resumen.inferidas),
+      provisionales: enteroMon(resumen.provisionales),
+      sinDeclaracion: enteroMon(resumen.sin_declaracion),
+      discrepancias: enteroMon(resumen.discrepancias),
+      consultasPendientes: enteroMon(resumen.consultas_pendientes),
+      casosFueraDeUso: enteroMon(resumen.casos_fuera_de_uso),
+    },
+    avisos: avisosMon(r.avisos),
+    umps: r.ump.flatMap((item) => {
+      const ump = umpEnUsoMon(item);
+      return ump ? [ump] : [];
+    }),
+  };
+}
+
+export type TerritorialConsultaDeManzanaEnBandeja = {
+  id: string;
+  umpId: string;
+  ump: string;
+  distrito: string;
+  manzanaEnUso: string;
+  enUsoTipo: "titular" | "reemplazo";
+  manzanaFueraDeUso: string;
+  casosEnUso: number;
+  casosFueraDeUso: number;
+  opciones: TerritorialOpcionDeManzana[];
+};
+
+/** `internal_queries.ump_consultas_manzana` del corte de Consultas. */
+export function normalizeTerritorialConsultasDeManzana(raw: unknown): TerritorialConsultaDeManzanaEnBandeja[] {
+  return listaMon(raw).flatMap((item) => {
+    const c = registroMon(item);
+    const umpId = textoMon(c?.ump_id);
+    if (!c || !umpId) return [];
+    return [{
+      id: textoMon(c.id) || `ump:casos_en_ambas_manzanas:${umpId}`,
+      umpId,
+      ump: textoMon(c.ump),
+      distrito: textoMon(c.district),
+      manzanaEnUso: textoMon(c.manzana_en_uso),
+      enUsoTipo: textoMon(c.en_uso_tipo) === "reemplazo" ? "reemplazo" : "titular",
+      manzanaFueraDeUso: textoMon(c.manzana_fuera_de_uso),
+      casosEnUso: enteroMon(c.casos_en_uso),
+      casosFueraDeUso: enteroMon(c.casos_fuera_de_uso),
+      opciones: normalizeTerritorialOpcionesDeManzana(c.opciones),
+    }];
+  });
+}
+
+export type MonitoreoTerritorialManzanaEnUsoPedido =
+  | { fase?: MonitoreoTerritorialPhase; accion: "declarar"; ump_id: string; sustituir: boolean; motivo?: string }
+  | { fase?: MonitoreoTerritorialPhase; accion: "decidir"; ump_id: string; decision: TerritorialDecisionDeManzana; motivo?: string }
+  | { fase?: MonitoreoTerritorialPhase; accion: "deshacer"; ump_id: string; que: "todo" | "declaracion" | "decision" };
+
+export type MonitoreoTerritorialManzanaEnUsoRespuesta = {
+  ok: boolean;
+  schema?: string;
+  fase?: string;
+  declaraciones?: Record<string, { sustituir?: boolean; motivo?: string; at?: string }>;
+  decisiones?: Record<string, { decision?: string; motivo?: string; at?: string }>;
+  opciones?: unknown;
+};
+
+/**
+ * Declara la sustitución de una UMP, decide sobre los casos de la manzana fuera de uso o deshace (ADR 0149 §2 y §4).
+ * El motor invalida las cachés del tablero: quien llama vuelve a pedir el reporte.
+ */
+export async function apiMonitoreoTerritorialManzanaEnUso(pedido: MonitoreoTerritorialManzanaEnUsoPedido) {
+  return handle<MonitoreoTerritorialManzanaEnUsoRespuesta>(
+    await apiFetch("/api/monitoreo/territorial/manzana-en-uso", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify(pedido),
+    }),
+  );
+}
+
+export type TerritorialReemplazoConOtroEncuestador = {
+  idManzana: string;
+  titularIdManzana: string;
+  codigoReemplazo: string;
+  codigoTitular: string;
+  message: string;
+};
+
+/** ADR 0149 §5: los avisos `W_MONITOREO_REEMPLAZO_OTRO_ENCUESTADOR` de la asignación planificada. */
+export function normalizeTerritorialReemplazosConOtroEncuestador(raw: unknown): TerritorialReemplazoConOtroEncuestador[] {
+  return listaMon(registroMon(raw)?.avisos).flatMap((item) => {
+    const a = registroMon(item);
+    if (!a || textoMon(a.code) !== "W_MONITOREO_REEMPLAZO_OTRO_ENCUESTADOR") return [];
+    return [{
+      idManzana: textoMon(a.id_manzana),
+      titularIdManzana: textoMon(a.titular_id_manzana),
+      codigoReemplazo: textoMon(a.codigo_reemplazo),
+      codigoTitular: textoMon(a.codigo_titular),
+      message: textoMon(a.message),
+    }];
+  });
+}
+
+/** Solo los reemplazos asignados a otro encuestador que su titular, para el aviso de Material. */
+export async function apiMonitoreoTerritorialReemplazosConOtroEncuestador(): Promise<TerritorialReemplazoConOtroEncuestador[]> {
+  const respuesta = await handle<unknown>(await apiFetch("/api/monitoreo/territorial/asignacion-planificada", { headers: headers() }));
+  return normalizeTerritorialReemplazosConOtroEncuestador(respuesta);
 }

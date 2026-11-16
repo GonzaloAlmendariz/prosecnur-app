@@ -39,7 +39,7 @@ describe("Avance › UMP", () => {
     expect(modelo.conOcurrencias).toBe(true);
     expect(modelo.filas[0].parte).toEqual({ efectivas: 8, intentos: 20, tasa: "40 %" });
     expect(modelo.filas.filter((fila) => fila.sinParte).map((fila) => fila.ump)).toEqual(["7", "35"]);
-    expect(modelo.conteos).toEqual({ todas: 3, pendientes: 1, subsanadas: 1, completas: 1, "sin-parte": 2 });
+    expect(modelo.conteos).toEqual({ todas: 3, pendientes: 1, subsanadas: 1, completas: 1, "sin-parte": 2, "por-decidir": 0 });
   });
 
   it('sin ocurrencias declaradas (E4) no hay parte ni filtro "Sin parte"', () => {

@@ -202,9 +202,10 @@ const PANELES_SUPERPUESTOS: Record<string, readonly string[]> = {
   "avance/mapa": ["ump"],
   // Bandeja: diálogo de anular un caso. Equipo: inspector del código y anular
   // su producción (el `foco` dice cuál).
-  "control/bandeja": ["anular"],
+  // ADR 0149: declarar la manzana en uso o decidir los casos de la otra manzana (`foco=<acción>:<ump_id>`).
+  "control/bandeja": ["anular", "manzana"],
   "control/equipo": ["codigo", "anular"],
-  "avance/umps": ["ump"],
+  "avance/umps": ["ump", "manzana"],
   // Estándar de Salidas (4 nov 2026): el motor completo («PDF y cliente») sobre la portada.
   "avance/salidas": ["herramientas"],
 };

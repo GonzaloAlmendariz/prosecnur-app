@@ -1,0 +1,15 @@
+/* GPS de la jornada (ADR 0149 §8): el formulario cuya UMP reportada no calza lleva un anillo ámbar en el mapa y el
+ * motivo bajo su manzana en la lista. */
+
+.mon-rec-punto circle.mon-gps-anillo {
+  fill: none;
+  stroke: var(--pulso-warn-fg);
+  stroke-dasharray: none;
+}
+
+.mon-gps-no-calza {
+  display: block;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}

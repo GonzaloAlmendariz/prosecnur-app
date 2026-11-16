@@ -192,6 +192,9 @@ function SubsanacionesTabImpl({
                 <p className="mon-sub-base">
                   {fmt(paquete.casos)} {paquete.casos === 1 ? "caso" : "casos"}: {paquete.movimientos.map((m) => m.celda).join(", ")}, a {paquete.distancia}
                 </p>
+                {paquete.origenReservado ? (
+                  <p className="mon-sub-ya-rechazado">Los casos de origen están reservados para subsanación: vienen de una manzana que su UMP ya no usa.</p>
+                ) : null}
                 {paquete.rechazo ? (
                   <p className="mon-sub-ya-rechazado">
                     Ya rechazado el {diaYMes(paquete.rechazo.fecha) || "—"} por {paquete.rechazo.autor}

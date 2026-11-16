@@ -1,5 +1,6 @@
-import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { fmt } from "../rotulos";
+import { normalizeTerritorialSinEdad, type MonitoreoTerritorialDashboard } from "../../../../../api/client";
+import { enumerar } from "../../../../../lib/enumerar";
+import { fmt, nombreDeDistrito } from "../rotulos";
 
 /**
  * El filtro de edad del envío en el avance general (Z21, ADR 0147 §10). El motor deja fuera del avance la encuesta
@@ -19,6 +20,15 @@ export type FueraDelFiltroDeEdad = {
   avisoSinEdad: string;
   /** Por ubigeo del distrito, solo los que tienen alguna fuera del filtro. */
   porDistrito: ReadonlyMap<string, number>;
+  /**
+   * Z23 (ADR 0147, precisiones): con el motor revisado la efectiva sin edad NO cuenta y se lista por unidad. `null`
+   * con un corte anterior, que todavía la contaba y solo traía `aviso_sin_edad`.
+   */
+  lineas: {
+    fuera: { rotulo: string; n: number };
+    sinEdad: { rotulo: string; n: number; porUnidad: string };
+    sinEdadPorDistrito: ReadonlyMap<string, number>;
+  } | null;
 };
 
 function entero(valor: unknown): number {
@@ -30,6 +40,13 @@ function edad(valor: unknown): number | null {
   if (valor === null || valor === undefined || valor === "") return null;
   const numero = Number(valor);
   return Number.isFinite(numero) ? Math.round(numero) : null;
+}
+
+export const ROTULO_FUERA_DEL_FILTRO = "Fuera del filtro de edad (no elegible)";
+export const ROTULO_SIN_EDAD = "Sin edad legible (no cuenta hasta corregirla)";
+
+function textoDe(valor: unknown): string {
+  return typeof valor === "string" ? valor.trim() : "";
 }
 
 export function rangoDeEdad(min: number | null, max: number | null): string {
@@ -55,11 +72,15 @@ export function fueraDelFiltroDeEdad(reports: MonitoreoTerritorialDashboard | nu
   if (!n && !sinEdad) return null;
   const rango = rangoDeEdad(edad(r.min), edad(r.max));
   const porDistrito = new Map<string, number>();
+  const sinEdadPorDistrito = new Map<string, number>();
   for (const fila of reports?.advance?.district_progress ?? []) {
-    const cuantas = entero((fila as { fuera_del_filtro?: unknown }).fuera_del_filtro);
+    const cuantas = entero(fila.no_elegibles ?? fila.fuera_del_filtro);
     const ubigeo = String(fila.ubigeo ?? "").trim();
     if (cuantas && ubigeo) porDistrito.set(ubigeo, cuantas);
+    const sinEdadDelDistrito = entero(fila.sin_edad);
+    if (sinEdadDelDistrito && ubigeo) sinEdadPorDistrito.set(ubigeo, sinEdadDelDistrito);
   }
+  const sinEdadNueva = normalizeTerritorialSinEdad(reports?.advance?.sin_edad);
   return {
     n,
     sinEdad,
@@ -67,5 +88,16 @@ export function fueraDelFiltroDeEdad(reports: MonitoreoTerritorialDashboard | nu
     frase: fraseFueraDelFiltro(n, rango),
     avisoSinEdad: sinEdad && typeof r.aviso_sin_edad === "string" ? r.aviso_sin_edad.trim() : "",
     porDistrito,
+    lineas: sinEdadNueva
+      ? {
+        fuera: { rotulo: textoDe(r.rotulo) || ROTULO_FUERA_DEL_FILTRO, n },
+        sinEdad: {
+          rotulo: sinEdadNueva.rotulo || ROTULO_SIN_EDAD,
+          n: sinEdadNueva.n,
+          porUnidad: enumerar(sinEdadNueva.porUnidad.map((unidad) => `${fmt(unidad.n)} en ${nombreDeDistrito(unidad.nombre)}`)),
+        },
+        sinEdadPorDistrito,
+      }
+      : null,
   };
 }

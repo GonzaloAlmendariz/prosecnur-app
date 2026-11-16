@@ -37,6 +37,8 @@ export type PaqueteSugerido = {
   motivo: string;
   /** El coordinador ya rechazó este mismo paquete (el motor lo volvió a sugerir). */
   rechazo: RechazoDeSubsanacion | null;
+  /** ADR 0149 §7: el origen son casos que coordinación reservó para subsanación (manzana fuera de uso). */
+  origenReservado: boolean;
   /** Lo que se manda al motor al aplicar. */
   ajuste: MonitoreoTerritorialOperationalAdjustmentSuggestion;
 };
@@ -123,6 +125,7 @@ export function construirSubsanaciones(
   }
   const umps = [...porUmp.values()].sort((a, b) => Number(b.elegible) - Number(a.elegible) || b.falta - a.falta || Number(a.ump) - Number(b.ump));
 
+  const reservadas = new Set((ajustes?.surplus ?? []).filter((fila) => fila.source_reservada === true).map((fila) => String(fila.source_block_id)));
   const sugerencias: PaqueteSugerido[] = (ajustes?.suggestions ?? []).map((sugerencia) => {
     const movimientos = movimientosDe(sugerencia);
     return {
@@ -134,6 +137,7 @@ export function construirSubsanaciones(
       distancia: distanciaDe(sugerencia.distance_km ?? sugerencia.max_distance_km),
       motivo: String(sugerencia.reason ?? ""),
       rechazo: rechazoPorClave.get(claveDePaquete(sugerencia)) ?? null,
+      origenReservado: reservadas.has(String(sugerencia.source_block_id ?? "")),
       ajuste: sugerencia,
     };
   });

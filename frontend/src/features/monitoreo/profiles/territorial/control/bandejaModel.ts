@@ -1,5 +1,10 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
-import type { MonitoreoTerritorialDashboard, TerritorialInternalReviewCase } from "../../../../../api/client";
+import {
+  normalizeTerritorialConsultasDeManzana,
+  type MonitoreoTerritorialDashboard,
+  type TerritorialConsultaDeManzanaEnBandeja,
+  type TerritorialInternalReviewCase,
+} from "../../../../../api/client";
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
 import { rotuloDeMotivo as rotuloDeMotivoDeObservacion } from "../avance/resumenModel";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
@@ -98,6 +103,8 @@ export type ModeloBandeja = {
   anulaciones: AnulacionesDeBandeja;
   /** Los anulados uno a uno (compatibilidad con la lectura anterior). */
   anulados: AnuladoDeBandeja[];
+  /** ADR 0149 §4: UMP con casos en la titular y en su reemplazo, a la espera de coordinación. */
+  consultasDeManzana: Array<TerritorialConsultaDeManzanaEnBandeja & { distritoRotulo: string; umpRotulo: string }>;
 };
 
 function entero(valor: unknown): number | null {
@@ -240,6 +247,8 @@ export function construirBandeja(consultas: MonitoreoTerritorialDashboard | null
     umpsIncompletas: construirUmpsIncompletas(consultas),
     anulaciones,
     anulados: anulaciones.casos,
+    consultasDeManzana: normalizeTerritorialConsultasDeManzana(consultas?.internal_queries?.ump_consultas_manzana)
+      .map((item) => ({ ...item, distritoRotulo: nombreDeDistrito(item.distrito), umpRotulo: numeroDeUmp(item.ump) })),
   };
 }
 

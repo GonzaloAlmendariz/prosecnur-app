@@ -221,6 +221,44 @@
 /* Motivos de observación y pie de fechas. */
 /* Los motivos como tabla dentro de su caja (§2a-bis): filas de 40 px con
  * divisores tenues y la cifra a la derecha. */
+/* Z23: lo que no cuenta por edad, en líneas propias bajo la cifra, con la misma lista que los motivos. */
+.mon-res-no-cuentan {
+  display: grid;
+  margin: var(--pulso-space-3) 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  list-style: none;
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-res-no-cuentan li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-height: 40px;
+  padding: 4px var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-surface-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-res-no-cuentan li:first-child {
+  border-top: 0;
+}
+
+.mon-res-no-cuentan li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mon-res-no-cuentan small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
 .mon-res-motivos {
   display: grid;
   margin: 0;

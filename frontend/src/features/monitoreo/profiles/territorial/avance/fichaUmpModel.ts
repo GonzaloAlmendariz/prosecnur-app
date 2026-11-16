@@ -1,6 +1,8 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import type { MonitoreoTerritorialDashboard, TerritorialResponseAuditRow } from "../../../../../api/client";
 import { diaYMes, fmt, numeroDeUmp, rotuloDeAplicador, rotuloDeCelda } from "../rotulos";
+import { ROTULO_POR_EDAD, estadoPorEdad } from "./estadoPorEdad";
+import { rotuloDeOrigen, textoDeLlegaron } from "./manzanaEnUsoModelo";
 import { construirFaltante, textoDeQuienCubre, type CeldaDeCuota, type EstadoDeUmp, type VariableDeCuota } from "./faltanteModel";
 
 /**
@@ -35,6 +37,9 @@ export type FichaDeUmp = {
   manzana: string;
   tipo: "Titular" | "Reemplazo";
   aplicador: string;
+  /** ADR 0149: por qué esa manzana representa a la UMP y quiénes llegaron; vacíos si no hay nada que decir. */
+  origen: string;
+  llegaron: string;
   estado: EstadoDeUmp;
   rotuloDeEstado: string;
   cuentan: number;
@@ -110,6 +115,7 @@ export function casosDeUmp(
     .sort((a, b) => a.orden.localeCompare(b.orden))
     .map(({ fila, orden }) => {
       const estado = estadoDeCaso(fila);
+      const porEdad = estadoPorEdad(fila);
       return {
         id: String(fila.response_id || fila.row_index),
         fecha: diaYMes(fila.submission_date_iso || fila.submission_date) || "—",
@@ -118,7 +124,7 @@ export function casosDeUmp(
         sexo: rotuloDeSexo(fila.sex),
         edad: fila.age != null && Number.isFinite(Number(fila.age)) ? `${fmt(fila.age)} años` : "Sin dato",
         estado,
-        rotuloDeEstado: ROTULO_DE_CASO[estado],
+        rotuloDeEstado: porEdad ? ROTULO_POR_EDAD[porEdad] : ROTULO_DE_CASO[estado],
         distancia: distancia(fila),
         aplicador: rotuloDeAplicador(fila.responsible_display || fila.pulso_code),
         orden,
@@ -144,6 +150,8 @@ export function construirFichaDeUmp(
     manzana: fila.manzana,
     tipo: fila.reemplazo ? "Reemplazo" : "Titular",
     aplicador: fila.aplicador,
+    origen: fila.uso ? rotuloDeOrigen(fila.uso) : "",
+    llegaron: fila.uso ? textoDeLlegaron(fila.uso) : "",
     estado: fila.estado,
     rotuloDeEstado: ROTULO_DE_ESTADO[fila.estado],
     cuentan: fila.logrado,

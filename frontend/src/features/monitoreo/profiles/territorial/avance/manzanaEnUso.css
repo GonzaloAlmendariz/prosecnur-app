@@ -1,0 +1,117 @@
+/* ADR 0149: la manzana en uso de cada UMP, su origen y la coordinación (sustituir, deshacer, decidir). Comparte el
+ * diálogo de Anular (`control/dialogo.css`) y el tono de la tabla de UMP (`umps.css`). */
+
+.mon-mzu-cabecera {
+  color: var(--pulso-brand-navy);
+}
+
+.mon-mzu-opciones {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface-2);
+}
+
+.mon-mzu-opciones legend {
+  padding: 0 var(--pulso-space-1);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-mzu-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  cursor: pointer;
+}
+
+.mon-mzu-opcion input {
+  margin-top: 3px;
+  accent-color: var(--pulso-brand-navy);
+}
+
+/* Celdas de la tabla: el dato arriba y su procedencia debajo, en el cuerpo menor. */
+.mon-mzu-celda {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.mon-mzu-detalle {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.mon-mzu-detalle.is-alerta {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-mzu-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+}
+
+.mon-mzu-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: 8px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mon-mzu-accion:hover {
+  background: var(--pulso-surface-3);
+}
+
+.mon-mzu-accion.is-pendiente {
+  border-color: color-mix(in srgb, var(--pulso-warn-fg) 45%, var(--pulso-border));
+  color: var(--pulso-warn-fg);
+}
+
+.mon-mzu-accion:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Resumen sobre la tabla: una nota por línea, sin franja lateral. */
+.mon-mzu-resumen {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface-2);
+  list-style: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-mzu-resumen .is-alerta {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-mzu-accion {
+    transition: none;
+  }
+}

@@ -12,14 +12,18 @@ import {
   filtrarBandeja,
   type AnulacionesDeBandeja,
   type CasoDeBandeja,
+  type ModeloBandeja,
   type UmpIncompleta,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
+import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
+import { focoDeAccion, fraseDeConsulta, leerFocoDeAccion } from "../avance/manzanaEnUsoModelo";
 import "./bandeja.css";
+import "../avance/manzanaEnUso.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 
-type Vista = "bandeja" | "umps" | "anulados";
+type Vista = "bandeja" | "umps" | "manzanas" | "anulados";
 
 /** Cada lista del riel crece en proporción a sus filas, «Todos» incluido. */
 function filasDeLaLista(filas: number): CSSProperties {
@@ -39,10 +43,12 @@ function BandejaTabImpl({
   consultas,
   phase,
   onStateChange,
+  onRecargar,
 }: {
   consultas: MonitoreoTerritorialDashboard | null;
   phase: MonitoreoTerritorialPhase;
   onStateChange?: (state: MonitoreoState) => void;
+  onRecargar?: () => Promise<void> | void;
 }) {
   const modelo = useMemo(() => construirBandeja(consultas), [consultas]);
   const [foco, escribirFoco] = useFocoMonitoreo();
@@ -51,6 +57,9 @@ function BandejaTabImpl({
   const [vista, setVista] = useState<Vista>("bandeja");
   const [elegidoId, setElegido] = useState<string | null>(null);
   const anular = usePanelDireccionable(PANEL_ANULAR);
+  const panelManzana = usePanelDireccionable(PANEL_MANZANA);
+  const accionDeManzana = panelManzana.abierto ? leerFocoDeAccion(foco) : null;
+  const consultaElegida = accionDeManzana ? modelo.consultasDeManzana.find((item) => item.umpId === accionDeManzana.umpId) ?? null : null;
   const filas = useMemo(() => filtrarBandeja(modelo.casos, motivo, distrito), [distrito, modelo.casos, motivo]);
   const elegido = filas.find((caso) => caso.id === elegidoId) ?? null;
   const pedido = useMemo(
@@ -126,6 +135,11 @@ function BandejaTabImpl({
             <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
               UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
             </button>
+            {modelo.consultasDeManzana.length ? (
+              <button type="button" aria-pressed={vista === "manzanas"} className={vista === "manzanas" ? "is-active" : ""} onClick={() => setVista("manzanas")}>
+                Manzana por decidir <b>{fmt(modelo.consultasDeManzana.length)}</b>
+              </button>
+            ) : null}
             <button type="button" aria-pressed={vista === "anulados"} className={vista === "anulados" ? "is-active" : ""} onClick={() => setVista("anulados")}>
               Anulados <b>{fmt(modelo.anulaciones.respuestas)}</b>
             </button>
@@ -141,6 +155,11 @@ function BandejaTabImpl({
             <TablaDeAnulados anulaciones={modelo.anulaciones} />
           ) : vista === "umps" ? (
             <TablaDeUmps umps={modelo.umpsIncompletas} />
+          ) : vista === "manzanas" ? (
+            <TablaDeConsultasDeManzana
+              consultas={modelo.consultasDeManzana}
+              onDecidir={(umpId) => escribirFoco(focoDeAccion("decidir", umpId), { panel: PANEL_MANZANA.id })}
+            />
           ) : filas.length ? (
             <table className="mon-ban-tabla is-casos">
               <colgroup>
@@ -192,6 +211,21 @@ function BandejaTabImpl({
 
       {elegido && vista === "bandeja" ? (
         <InspectorDeCaso caso={elegido} onCerrar={() => setElegido(null)} onAnular={pedido ? anular.abrir : null} />
+      ) : null}
+
+      {panelManzana.abierto && accionDeManzana && consultaElegida ? (
+        <DialogoDeManzanaEnUso
+          clave={accionDeManzana.clave}
+          umpId={accionDeManzana.umpId}
+          rotulo={`UMP ${consultaElegida.umpRotulo}, ${consultaElegida.distritoRotulo}`}
+          uso={null}
+          opciones={consultaElegida.opciones}
+          detalle={fraseDeConsulta(consultaElegida.enUsoTipo, consultaElegida.casosFueraDeUso)}
+          fase={phase}
+          panel={panelManzana.props}
+          onCerrar={() => escribirFoco(null, { panel: null })}
+          onHecho={async () => { await onRecargar?.(); }}
+        />
       ) : null}
 
       {anular.abierto && pedido ? (
@@ -263,6 +297,46 @@ function TablaDeAnulados({ anulaciones }: { anulaciones: AnulacionesDeBandeja })
       ) : null}
       </section>
     </div>
+  );
+}
+
+/** ADR 0149 §4: UMP con casos en la titular y en su reemplazo; coordinación decide qué hacer con los de la otra. */
+function TablaDeConsultasDeManzana({
+  consultas,
+  onDecidir,
+}: {
+  consultas: ModeloBandeja["consultasDeManzana"];
+  onDecidir: (umpId: string) => void;
+}) {
+  return (
+    <table className="mon-ban-tabla">
+      <thead>
+        <tr>
+          <th scope="col">UMP</th>
+          <th scope="col">Distrito</th>
+          <th scope="col">En uso</th>
+          <th scope="col" className="is-num">Casos en uso</th>
+          <th scope="col" className="is-num">Casos en la otra</th>
+          <th scope="col">Coordinación</th>
+        </tr>
+      </thead>
+      <tbody>
+        {consultas.map((item) => (
+          <tr key={item.id}>
+            <th scope="row">{item.umpRotulo || "Sin UMP"}</th>
+            <td>{item.distritoRotulo}</td>
+            <td>{item.enUsoTipo === "reemplazo" ? "Reemplazo" : "Titular"}</td>
+            <td className="is-num">{fmt(item.casosEnUso)}</td>
+            <td className="is-num">{fmt(item.casosFueraDeUso)}</td>
+            <td>
+              <button type="button" data-estilo-propio className="mon-mzu-accion is-pendiente" aria-label={`Decidir los casos de la otra manzana, UMP ${item.umpRotulo}`} onClick={() => onDecidir(item.umpId)}>
+                Decidir los casos de la otra manzana
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

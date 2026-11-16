@@ -22,9 +22,10 @@ import { FUENTE_GPS, marcoDePantalla, type CajaPx } from "../mapa/callesDelMapa"
 import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
 import { useCapaDeCalles } from "../mapa/useCallesDelMapa";
 import {
-  ROTULO_DEL_ESTADO,
   ROTULO_DE_TRAMO,
   construirRecorrido,
+  tramosPorGrupo,
+  type MarcaDeGps,
   resumirJornada,
   rotuloDeManzana,
   textoDeDistanciaDeFormulario,
@@ -32,7 +33,9 @@ import {
   type ManzanaDeLaJornada,
   type TramoDeDistancia,
 } from "./recorridoModel";
+import { useGpsDeLaJornada } from "./useGpsDeLaJornada";
 import "./recorrido.css";
+import "./gpsDeLaJornada.css";
 
 const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos"];
 const LIENZO = { x: 0, y: 0, ancho: LIMA_MAP_WIDTH, alto: LIMA_MAP_HEIGHT };
@@ -58,14 +61,15 @@ function bloqueDe(manzana: ManzanaDeLaJornada): TerritorialBlockProgress {
   };
 }
 
-function tooltipDe(formulario: FormularioDelRecorrido, punto: { x: number; y: number }): ContenidoDeTooltip {
+function tooltipDe(formulario: FormularioDelRecorrido, punto: { x: number; y: number }, marca: MarcaDeGps | undefined): ContenidoDeTooltip {
   return {
     x: punto.x,
     y: punto.y,
     titulo: `${formulario.orden}. ${formulario.hora || "Sin hora"}, ${textoDeDistanciaDeFormulario(formulario)}`,
     lineas: [
       rotuloDeManzana(formulario),
-      `${ROTULO_DEL_ESTADO[formulario.estado]}${formulario.duracionMin != null ? `, ${fmt(Math.round(formulario.duracionMin))} min` : ""}`,
+      `${formulario.rotuloDeEstado}${formulario.duracionMin != null ? `, ${fmt(Math.round(formulario.duracionMin))} min` : ""}`,
+      ...(marca?.noCalza ? [marca.motivo] : []),
     ],
   };
 }
@@ -84,6 +88,8 @@ function RecorridoTabImpl({
   validacion: MonitoreoTerritorialDashboard | null;
 }) {
   const modelo = useMemo(() => construirRecorrido(validacion), [validacion]);
+  // ADR 0149 §8: el grupo de cada formulario (la UMP que reportó) y la marca de la que no calza.
+  const gps = useGpsDeLaJornada(validacion?.active_route_phase === "pilot" ? "pilot" : "field", validacion?.generated_at ?? "");
   const [aplicadorPedido, setAplicador] = useState<string | null>(null);
   const aplicador = modelo.aplicadores.find((item) => item.aplicador === aplicadorPedido) ?? modelo.aplicadores[0] ?? null;
   const [diaPedido, setDia] = useState<string | null>(null);
@@ -187,7 +193,7 @@ function RecorridoTabImpl({
     );
   }
 
-  const esperando = cartografia.cargando || cartografia.ricaPendiente || calles.cargando;
+  const esperando = cartografia.cargando || cartografia.ricaPendiente || calles.cargando || gps.cargando;
   const readiness = esperando ? "false" : "monitoreo-territorial-control-recorrido";
   const elegirAplicador = (valor: string) => {
     setAplicador(valor);
@@ -201,13 +207,21 @@ function RecorridoTabImpl({
     setSobre(null);
   };
   const resaltado = sobre?.id ?? elegido;
-  const linea = puntos.map(({ punto }, indice) => `${indice ? "L" : "M"}${punto.x.toFixed(1)},${punto.y.toFixed(1)}`).join(" ");
+  // El trazo une los formularios de una misma UMP en orden de hora; entre UMP distintas no hay línea.
+  const puntoDe = new Map(puntos.map(({ formulario, punto }) => [formulario.id, punto]));
+  const linea = tramosPorGrupo(puntos.map(({ formulario }) => formulario), gps.marcas)
+    .map((tramo) => tramo.map((formulario, indice) => {
+      const punto = puntoDe.get(formulario.id);
+      return punto ? `${indice ? "L" : "M"}${punto.x.toFixed(1)},${punto.y.toFixed(1)}` : "";
+    }).join(" "))
+    .join(" ");
+  const noCalzan = jornada.formularios.filter((formulario) => gps.marcas.get(formulario.id)?.noCalza).length;
   const rotuloDeManzanaEnMapa = (manzana: ManzanaDeLaJornada) => [manzana.ump ? `UMP ${manzana.ump}` : "", manzana.manzana].filter(Boolean).join(", ");
 
   return (
     <section
       className="mon-rec"
-      aria-label="Recorrido del aplicador"
+      aria-label="GPS de la jornada"
       data-audit-ready={readiness}
       data-qa-geometry-group="territorial-recorrido"
       data-qa-geometry-contract="intrinsic"
@@ -260,7 +274,7 @@ function RecorridoTabImpl({
             {...zoom.manejadores}
             preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label={`Recorrido de ${aplicador.aplicador} el ${jornada.rotulo}: ${fmt(resumen.formularios)} formularios en ${fmt(resumen.manzanas)} manzanas`}
+            aria-label={`GPS de la jornada de ${aplicador.aplicador} el ${jornada.rotulo}: ${fmt(resumen.formularios)} formularios en ${fmt(resumen.manzanas)} manzanas`}
             onMouseLeave={() => setSobre(null)}
           >
             {geometria ? (
@@ -310,16 +324,17 @@ function RecorridoTabImpl({
               {puntos.map(({ formulario, punto }) => (
                 <g
                   key={formulario.id}
-                  className={`mon-rec-punto is-${formulario.tramo}${resaltado === formulario.id ? " is-resaltado" : ""}`}
+                  className={`mon-rec-punto is-${formulario.tramo}${resaltado === formulario.id ? " is-resaltado" : ""}${gps.marcas.get(formulario.id)?.noCalza ? " is-no-calza" : ""}`}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Formulario ${formulario.orden}, ${formulario.hora || "sin hora"}, ${textoDeDistanciaDeFormulario(formulario)}`}
-                  onMouseEnter={() => setSobre({ id: formulario.id, contenido: tooltipDe(formulario, punto) })}
+                  aria-label={`Formulario ${formulario.orden}, ${formulario.hora || "sin hora"}, ${textoDeDistanciaDeFormulario(formulario)}${gps.marcas.get(formulario.id)?.noCalza ? `, ${gps.marcas.get(formulario.id)?.motivo}` : ""}`}
+                  onMouseEnter={() => setSobre({ id: formulario.id, contenido: tooltipDe(formulario, punto, gps.marcas.get(formulario.id)) })}
                   onMouseLeave={() => setSobre(null)}
-                  onFocus={() => setSobre({ id: formulario.id, contenido: tooltipDe(formulario, punto) })}
+                  onFocus={() => setSobre({ id: formulario.id, contenido: tooltipDe(formulario, punto, gps.marcas.get(formulario.id)) })}
                   onBlur={() => setSobre(null)}
                   onClick={() => setElegido(formulario.id)}
                 >
+                  {gps.marcas.get(formulario.id)?.noCalza ? <circle className="mon-gps-anillo" cx={punto.x} cy={punto.y} r={16 * upp} style={{ strokeWidth: 2.5 * upp }} /> : null}
                   <circle cx={punto.x} cy={punto.y} r={(resaltado === formulario.id ? 13 : 11) * upp} />
                   <text x={punto.x} y={punto.y + 4 * upp} textAnchor="middle" style={{ fontSize: 11 * upp }}>{formulario.orden}</text>
                 </g>
@@ -331,10 +346,11 @@ function RecorridoTabImpl({
 
         <footer className="mon-rec-pie">
           <span className="mon-rec-leyenda">
-            <span className="is-camino">Camino en orden de hora</span>
+            <span className="is-camino">Camino dentro de cada UMP</span>
             {TRAMOS.map((tramo) => <span key={tramo} className={`is-${tramo}`}>{ROTULO_DE_TRAMO[tramo]} de su manzana</span>)}
           </span>
           <span className="mon-rec-fuente">Fuentes: {enumerar([FUENTE_GPS, "manzanas INEI 2017", calles.atribucion])}</span>
+          {noCalzan ? <EstadoChip label={`${fmt(noCalzan)} con la UMP que no calza`} tone="warn" /> : null}
           {resumen.formularios > resumen.conGps ? <EstadoChip label={`${fmt(resumen.formularios - resumen.conGps)} sin GPS`} tone="warn" /> : null}
           {esperando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
         </footer>
@@ -361,14 +377,17 @@ function RecorridoTabImpl({
                 className={resaltado === formulario.id ? "is-resaltado" : ""}
                 onMouseEnter={() => {
                   const item = puntos.find((p) => p.formulario.id === formulario.id);
-                  if (item) setSobre({ id: formulario.id, contenido: tooltipDe(formulario, item.punto) });
+                  if (item) setSobre({ id: formulario.id, contenido: tooltipDe(formulario, item.punto, gps.marcas.get(formulario.id)) });
                 }}
                 onMouseLeave={() => setSobre(null)}
                 onClick={() => setElegido(formulario.id)}
               >
                 <b className={`mon-rec-numero is-${formulario.tramo}`}>{formulario.orden}</b>
                 <span className="mon-rec-hora">{formulario.hora || "—"}</span>
-                <span className="mon-rec-manzana">{rotuloDeManzana(formulario)}</span>
+                <span className="mon-rec-manzana">
+                  {rotuloDeManzana(formulario)}
+                  {gps.marcas.get(formulario.id)?.noCalza ? <small className="mon-gps-no-calza">{gps.marcas.get(formulario.id)?.motivo}</small> : null}
+                </span>
                 <span className={`mon-rec-distancia is-${formulario.tramo}`}>{textoDeDistanciaDeFormulario(formulario).replace(" de su manzana", "")}</span>
               </button>
             </li>

@@ -51,16 +51,23 @@ export function construirReportes(
 ): ModeloReportes {
   const porUmp = new Map((ocurrencias?.field_occurrences?.by_ump ?? []).map((item) => [numeroDeUmp(item.ump), item]));
   const auditoria = Array.isArray(validacion?.response_audit) ? validacion.response_audit : null;
-  const recibidasPorUmp = new Map<string, number>();
-  for (const fila of auditoria ?? []) {
-    const ump = numeroDeUmp(fila.advance_block_ump);
-    if (ump) recibidasPorUmp.set(ump, (recibidasPorUmp.get(ump) ?? 0) + 1);
-  }
 
   // El corte de consultas trae `route_quota_progress` VACÍO, no ausente: con
   // `??` se quedaba con él y la pestaña decía «sin partes» con 84 en la base.
   const cuota = [ocurrencias?.route_quota_progress, validacion?.route_quota_progress]
     .find((item) => (item?.ump_groups?.length ?? 0) > 0) ?? ocurrencias?.route_quota_progress ?? validacion?.route_quota_progress;
+
+  // ADR 0149 §1: un reemplazo se cuenta con su titular por `ump_id`, no por el número de hoja (que puede ir corrido).
+  const hojaDeUmpId = new Map((cuota?.ump_groups ?? []).filter((grupo) => grupo.ump_id).map((grupo) => [String(grupo.ump_id), numeroDeUmp(grupo.ump)]));
+  const hojaDeManzana = new Map((cuota?.blocks ?? []).flatMap((bloque) => {
+    const hoja = bloque.ump_id ? hojaDeUmpId.get(String(bloque.ump_id)) : undefined;
+    return hoja ? [[bloque.id_manzana, hoja] as const] : [];
+  }));
+  const recibidasPorUmp = new Map<string, number>();
+  for (const fila of auditoria ?? []) {
+    const ump = hojaDeManzana.get(String(fila.advance_block_id ?? "")) ?? numeroDeUmp(fila.advance_block_ump);
+    if (ump) recibidasPorUmp.set(ump, (recibidasPorUmp.get(ump) ?? 0) + 1);
+  }
   const distritoPorManzana = new Map((cuota?.blocks ?? []).map((bloque) => [bloque.id_manzana, nombreDeDistrito(bloque.distrito)]));
   const grupos = cuota?.ump_groups ?? [];
   const enRuta = new Set(grupos.map((grupo) => numeroDeUmp(grupo.ump)));

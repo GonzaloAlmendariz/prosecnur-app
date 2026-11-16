@@ -45,7 +45,14 @@ const pct = (a: number | null, b: number) => (a != null && b > 0 ? Math.round((1
  * Bases: la meta y las efectivas son encuestas; "celdas" son las celdas exigidas de cada unidad; las fichas se
  * cuentan como fichas. Una dimensión sin variable deja la cifra en "sin variable", nunca en 0.
  */
-export function AvanceCuotasDeclaradas({ modelo: crudo }: { modelo: CuotasDeclaradas }) {
+export function AvanceCuotasDeclaradas({
+  modelo: crudo,
+  variasPersonas,
+}: {
+  modelo: CuotasDeclaradas;
+  /** ADR 0149 §6: por ficha, la frase de quienes llegaron cuando hubo más de una persona. */
+  variasPersonas?: ReadonlyMap<string, string>;
+}) {
   // El nombre del distrito como en Resumen y Distritos (con su tilde), no el rótulo en mayúsculas del envío.
   const modelo = { ...crudo, unidades: crudo.unidades.map((u) => (u.tipo === "zona" ? { ...u, nombre: nombreDeDistrito(u.nombre) } : u)) };
   return (
@@ -71,7 +78,7 @@ export function AvanceCuotasDeclaradas({ modelo: crudo }: { modelo: CuotasDeclar
           <FueraDeLaCuota modelo={modelo} />
         </div>
       </div>
-      {modelo.fichas ? <Fichas fichas={modelo.fichas} modelo={modelo} /> : null}
+      {modelo.fichas ? <Fichas fichas={modelo.fichas} modelo={modelo} variasPersonas={variasPersonas} /> : null}
       {modelo.topes.length ? <Topes topes={modelo.topes} /> : null}
     </section>
   );
@@ -391,7 +398,7 @@ function MetasDeFicha({ f }: { f: FichaDeAvance }) {
 }
 
 /** Avance por ficha: una ficha cierra sólo con todas sus metas; el excedente de una meta no suma. */
-function Fichas({ fichas, modelo }: { fichas: AvanceDeFichas; modelo: CuotasDeclaradas }) {
+function Fichas({ fichas, modelo, variasPersonas }: { fichas: AvanceDeFichas; modelo: CuotasDeclaradas; variasPersonas?: ReadonlyMap<string, string> }) {
   const causa = modelo.avisos.find((a) => a.codigo === "W_MONITOREO_CUOTA_FICHA_SIN_VARIABLE")?.mensaje;
   return (
     <BloqueDeMonitoreo
@@ -436,7 +443,10 @@ function Fichas({ fichas, modelo }: { fichas: AvanceDeFichas; modelo: CuotasDecl
                   {destinoDeFicha(f.zonaOArea, modelo)}
                   {f.estratoRotulo ? <small>{f.estratoRotulo}</small> : null}
                 </td>
-                <td>{f.encuestador || <span className="mon-cd-tenue">sin asignar</span>}</td>
+                <td>
+                  {f.encuestador || <span className="mon-cd-tenue">sin asignar</span>}
+                  {variasPersonas?.get(f.id) ? <small className="mon-cd-alerta">{variasPersonas.get(f.id)}</small> : null}
+                </td>
                 <td><MetasDeFicha f={f} /></td>
                 <td className="is-num">{avanceDeFicha(f)}</td>
                 <td className="is-num">{f.excedente == null ? SIN_VARIABLE : f.excedente ? `+${fmt(f.excedente)}` : "0"}</td>

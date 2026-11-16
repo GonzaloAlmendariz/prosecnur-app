@@ -4,8 +4,10 @@ import type {
   MonitoreoTerritorialOperationalAdjustmentDeficit,
   MonitoreoTerritorialOperationalAdjustmentSuggestion,
   TerritorialQuotaProgressBlock,
+  TerritorialManzanaEnUsoDeUmp,
   TerritorialQuotaProgressItem,
 } from "../../../../../api/client";
+import { manzanaEnUsoDelCorte, textoDeEncuestador, usoDeUmp } from "./manzanaEnUsoModelo";
 import { celdaEnFrase, rotuloDeAplicador, diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeCelda } from "../rotulos";
 
 /**
@@ -59,6 +61,10 @@ export type FilaDeUmp = {
   /** Las celdas que faltan, en frase: «30 a 44 años». */
   faltantes: Array<{ texto: string; falta: number }>;
   bloque: TerritorialQuotaProgressBlock;
+  /** Id de la titular (ADR 0149); vacío en cortes viejos. */
+  umpId: string;
+  /** La manzana en uso con su origen, encuestador asignado y consulta; `null` en cortes viejos o por cuotas. */
+  uso: TerritorialManzanaEnUsoDeUmp | null;
   /** Las otras manzanas de la UMP (titular o reemplazo que ya no se usa). */
   otras: TerritorialQuotaProgressBlock[];
 };
@@ -163,6 +169,8 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
       .filter((bloque) => bloque.operational_group_selected === true)
       .map((bloque) => ({ ump: String(bloque.ump ?? ""), status: bloque.operational_group_status ?? bloque.status, selected_id_manzana: bloque.id_manzana }));
   const enUso = new Set(grupos.map((grupo) => grupo.selected_id_manzana).filter(Boolean));
+  // ADR 0149 §5: la UMP es del encuestador asignado; quien llenó cada caso va aparte ("Llegaron").
+  const manzanaEnUso = manzanaEnUsoDelCorte(reports);
 
   const filas: FilaDeUmp[] = [];
   for (const grupo of grupos) {
@@ -200,13 +208,15 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
       cubre = { tipo: "sin-excedente" };
     }
     const ump = numeroDeUmp(grupo.ump || bloque.ump);
+    const umpId = String(("ump_id" in grupo ? grupo.ump_id ?? "" : "") || bloque.ump_id || "");
+    const uso = usoDeUmp(manzanaEnUso, umpId, bloque.id_manzana);
     filas.push({
       ump,
       distrito: nombreDeDistrito(bloque.distrito),
       manzana: String(bloque.manzana ?? ""),
       idManzana: bloque.id_manzana,
       reemplazo: esReemplazo(bloque),
-      aplicador: rotuloDeAplicador(bloque.responsable || bloque.responsible),
+      aplicador: uso ? textoDeEncuestador(uso) : rotuloDeAplicador(bloque.responsable || bloque.responsible),
       aplicadorCompleto: String(bloque.responsable || bloque.responsible || ""),
       celdas,
       variables,
@@ -223,6 +233,8 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
         ? deficitsEnUso.map((item) => ({ texto: textoDeDeficit(item), falta: Math.round(n(item.missing)) }))
         : celdas.filter((celda) => celda.falta > 0).map((celda) => ({ texto: celdaEnFrase(celda.clave), falta: celda.falta })),
       bloque,
+      umpId: uso?.umpId ?? umpId,
+      uso,
       otras: bloques.filter((otro) => otro.id_manzana !== bloque.id_manzana && numeroDeUmp(otro.ump).split(/\s*·\s*/)[0] === ump),
     });
   }

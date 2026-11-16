@@ -1,6 +1,21 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt, numeroDeUmp, pctEntero } from "../rotulos";
 import { construirFaltante, type EstadoDeUmp, type FilaDeUmp } from "./faltanteModel";
+import {
+  ROTULO_DE_DISCREPANCIA,
+  accionesDeUmp,
+  avisoDeOtroEncuestador,
+  avisosGenerales,
+  manzanaEnUsoDelCorte,
+  resumenDeManzanaEnUso,
+  rotuloDeOrigen,
+  textoDeConsulta,
+  textoDeDecision,
+  textoDeLlegaron,
+  tonoDeOrigen,
+  type AccionDeManzana,
+  type TonoDeOrigen,
+} from "./manzanaEnUsoModelo";
 
 /**
  * Avance › UMP (territorial.md §3.16) y el lateral de Avance › Mapa (§3.15).
@@ -29,15 +44,34 @@ export type FilaDeUmpAvance = {
   sinParte: boolean;
   idManzana: string;
   base: FilaDeUmp;
+  /** ADR 0149: por qué esa manzana representa a la UMP y lo que coordinación puede hacer; `null` en cortes viejos. */
+  manzanaEnUso: ManzanaEnUsoDeFila | null;
 };
 
-export type FiltroDeUmps = "todas" | "pendientes" | "subsanadas" | "completas" | "sin-parte";
+export type ManzanaEnUsoDeFila = {
+  umpId: string;
+  origen: string;
+  tonoDeOrigen: TonoDeOrigen;
+  discrepancia: string;
+  llegaron: string;
+  otroEncuestador: string;
+  consulta: string;
+  decision: string;
+  acciones: AccionDeManzana[];
+  porDecidir: boolean;
+  /** Los avisos del motor sobre esta UMP, para el `title` y el diálogo. */
+  avisos: string[];
+};
+
+export type FiltroDeUmps = "todas" | "pendientes" | "subsanadas" | "completas" | "sin-parte" | "por-decidir";
 
 export type ModeloUmps = {
   filas: FilaDeUmpAvance[];
   /** El proyecto declara el parte de ocurrencias (E4 lo apaga). */
   conOcurrencias: boolean;
   conteos: Record<FiltroDeUmps, number>;
+  /** Resumen de sustituciones y consultas, y avisos generales del motor; `null` sin manzana en uso en el corte. */
+  manzanaEnUso: { lineas: string[]; avisos: string[] } | null;
 };
 
 function n(valor: unknown): number {
@@ -67,6 +101,7 @@ export function construirUmps(
   const ocurrencias = avance?.field_occurrences ?? otro?.field_occurrences ?? null;
   const porUmp = new Map((ocurrencias?.by_ump ?? []).map((item) => [numeroDeUmp(item.ump), item]));
   const conOcurrencias = Boolean(ocurrencias?.by_ump?.length);
+  const corteDeUso = manzanaEnUsoDelCorte(avance);
 
   const filas: FilaDeUmpAvance[] = base.filas.map((fila) => {
     const parte = porUmp.get(fila.ump);
@@ -88,6 +123,21 @@ export function construirUmps(
       sinParte: conOcurrencias && !conParte,
       idManzana: fila.idManzana,
       base: fila,
+      manzanaEnUso: fila.uso
+        ? {
+          umpId: fila.uso.umpId,
+          origen: rotuloDeOrigen(fila.uso),
+          tonoDeOrigen: tonoDeOrigen(fila.uso),
+          discrepancia: fila.uso.discrepancia ? ROTULO_DE_DISCREPANCIA : "",
+          llegaron: textoDeLlegaron(fila.uso),
+          otroEncuestador: avisoDeOtroEncuestador(fila.uso) ? "Reemplazo con otro encuestador" : "",
+          consulta: textoDeConsulta(fila.uso),
+          decision: textoDeDecision(fila.uso),
+          acciones: accionesDeUmp(fila.uso),
+          porDecidir: fila.uso.consulta?.estado === "pendiente",
+          avisos: fila.uso.avisos.map((aviso) => aviso.message),
+        }
+        : null,
     };
   });
   filas.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || (Number(a.ump) || 0) - (Number(b.ump) || 0));
@@ -101,7 +151,9 @@ export function construirUmps(
       subsanadas: filas.filter((fila) => fila.estado === "subsanada").length,
       completas: filas.filter((fila) => fila.estado === "completa").length,
       "sin-parte": filas.filter((fila) => fila.sinParte).length,
+      "por-decidir": filas.filter((fila) => fila.manzanaEnUso?.porDecidir).length,
     },
+    manzanaEnUso: corteDeUso ? { lineas: resumenDeManzanaEnUso(corteDeUso.datos), avisos: avisosGenerales(corteDeUso.datos) } : null,
   };
 }
 
@@ -116,6 +168,7 @@ export function filtrarUmps(filas: readonly FilaDeUmpAvance[], filtro: FiltroDeU
     if (filtro === "subsanadas" && fila.estado !== "subsanada") return false;
     if (filtro === "completas" && fila.estado !== "completa") return false;
     if (filtro === "sin-parte" && !fila.sinParte) return false;
+    if (filtro === "por-decidir" && !fila.manzanaEnUso?.porDecidir) return false;
     if (!termino) return true;
     return normalizar([`UMP ${fila.ump}`, fila.distrito, fila.manzana, fila.aplicador].join(" ")).includes(termino);
   });

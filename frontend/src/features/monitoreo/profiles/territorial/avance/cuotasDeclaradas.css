@@ -132,6 +132,7 @@
 .mon-cd-fichas-tabla small { display: block; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .mon-cd-fichas-tabla .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mon-cd-tenue { color: var(--pulso-text-soft); }
+.mon-cd-fichas-tabla small.mon-cd-alerta { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
 
 /* Las metas de una ficha comparten ancho (C2): una columna fija por meta; el rótulo largo cede con elipsis y su title lo da entero. */
 .mon-cd-metas { display: grid; grid-template-columns: repeat(2, 124px); gap: 4px; }

@@ -90,7 +90,7 @@ describe("dirección pública del modo territorial", () => {
     // Avance › UMP es propia, pide el corte de Avance y abre la ficha con `panel=ump`.
     expect(esPestanaPropia({ seccion: "avance", pestana: "umps", panel: null })).toBe(true);
     expect(vistaDeDireccion({ seccion: "avance", pestana: "umps", panel: null }).seccion).toBe("avance");
-    expect(panelesSuperpuestos("avance", "umps")).toEqual(["ump"]);
+    expect(panelesSuperpuestos("avance", "umps")).toEqual(["ump", "manzana"]);
     expect(esPestanaPropia({ seccion: "avance", pestana: "mapa", panel: null })).toBe(true);
     expect(panelesSuperpuestos("avance", "mapa")).toEqual(["ump"]);
     // Control › Calidad: Bandeja, Señales y Equipo propias; sus sub-vistas

@@ -18,6 +18,7 @@ import { ExcelDeAsignacion } from "./ExcelDeAsignacion";
 import { asignarColumna, borradorDe, codigoDeColumna, cuerpoDelBorrador, hayCambios, motivoDeBloqueo, type Borrador } from "./modeloAsignacion";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { AvisoReemplazoOtroEncuestador } from "./AvisoReemplazoOtroEncuestador";
 
 const SIN_ASIGNAR = "__sin_asignar";
 
@@ -156,6 +157,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
           <AlertTriangle size={14} aria-hidden /> {datos.huerfanas === 1 ? `1 ${ROTULO_UNIDAD[unidad][0]} ya no está` : `${datos.huerfanas} ${ROTULO_UNIDAD[unidad][1]} ya no están`} en la muestra reenviada; se descartan al guardar.
         </p>
       ) : null}
+      {unidad === "ump" ? <AvisoReemplazoOtroEncuestador revision={datos.revision} /> : null}
       {datos.codigos_fuera_del_equipo.length ? (
         <p className="rec-asig-aviso" role="status">
           <AlertTriangle size={14} aria-hidden /> {datos.codigos_fuera_del_equipo.join(", ")} ya no {datos.codigos_fuera_del_equipo.length === 1 ? "está" : "están"} en la lista de Monitoreo.

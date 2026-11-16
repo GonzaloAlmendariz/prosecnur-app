@@ -33,6 +33,8 @@ export function FichaDeUmp({
           <h3 id="mon-ump-ficha-titulo">UMP {ficha.ump}</h3>
           <span className="mon-ump-base">{ficha.distrito}, manzana {ficha.tipo.toLowerCase()} {ficha.manzana}</span>
           <span className="mon-ump-base">{ficha.aplicador}</span>
+          {ficha.llegaron ? <span className="mon-ump-base">{ficha.llegaron}</span> : null}
+          {ficha.origen ? <span className="mon-ump-base">{ficha.origen}</span> : null}
         </div>
         <button type="button" className="mon-ump-cerrar" aria-label={`Cerrar la ficha de la UMP ${ficha.ump}`} onClick={onCerrar}>
           <X size={16} aria-hidden="true" />
