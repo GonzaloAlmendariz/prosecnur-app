@@ -16,6 +16,11 @@
   transform-origin: left center;
   transition: transform var(--motion-dur-panel) var(--motion-ease-out);
 }
+/* Al montar se llena desde 0 (16 nov 2026, M2): el primer valor también se recorre con la misma transición que
+   un cambio, en vez de aparecer ya pintado. Con movimiento reducido no hay transición y aparece llena. */
+@starting-style {
+  .pulso-barra-avance:not(.pulso-barra-avance--indeterminada) > span { transform: scaleX(0); }
+}
 @media (prefers-reduced-motion: reduce) {
   .pulso-barra-avance > span { transition: none; }
 }

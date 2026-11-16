@@ -37,12 +37,12 @@ const ACCION: Record<string, string> = { sync: "Traer", inspect: "Releer ficha" 
 
 /**
  * El nombre de la fuente sin punto medio (M11, 16/11). Conectar un formulario
- * lo guardaba como "Encuesta 2026 - VF · Campo": el nombre del formulario y la
- * fase unidos con "·". La fase y lo demás que venga tras un "·" pasan a
+ * lo guardaba como el nombre del formulario y la fase unidos con punto medio
+ * ("Encuesta 2026 - VF", punto medio, "Campo"). La fase y lo demás que venga tras el punto medio pasan a
  * paréntesis: "Encuesta 2026 - VF (Campo)".
  */
 export function nombreDeFuente(texto: string): string {
-  const [nombre, ...resto] = texto.split(/\s*·\s*/).map((parte) => parte.trim()).filter(Boolean);
+  const [nombre, ...resto] = texto.split(/\s*\u00b7\s*/).map((parte) => parte.trim()).filter(Boolean);
   if (!nombre) return "";
   return resto.length ? `${nombre} (${resto.join(", ")})` : nombre;
 }

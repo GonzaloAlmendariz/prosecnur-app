@@ -28,6 +28,7 @@
    - pulso-mov-pop      una marca que se confirma (un check, un punto): desde
                         .6, nunca desde 0.
    - pulso-mov-giro     el único bucle: un indicador de espera.
+   - pulso-mov-llena    una barra que se llena desde su origen (scaleX desde 0).
 
    Utilidad por atributo, para lo que se monta y no tiene hoja propia:
      <section data-entra="sube" style="--i: 2">
@@ -84,6 +85,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-entra] { animation-name: pulso-mov-aparece; animation-delay: 0ms; }
+}
+
+/* Llenar (16 nov 2026, Monitoreo animado, M2). Una barra de avance, la de un embudo o la de una fila que se
+   llena desde su origen al montar: dice "esto es una proporción" antes de leer la cifra. Sólo transform: la
+   barra conserva su ancho final (width o scaleX, lo que ya use) y el gesto la recorre desde scaleX(0), así el
+   radio redondeado del extremo queda intacto al terminar. Uso:
+     <i data-entra="llena" style="--i: 2; width: 64%" />
+   o, en una hoja propia, `animation: pulso-mov-llena var(--motion-dur-slow) var(--motion-ease-out) backwards`.
+   Con movimiento reducido no hay gesto: la barra aparece llena. */
+@keyframes pulso-mov-llena {
+  from { transform: scaleX(0); }
+}
+
+[data-entra="llena"] {
+  animation-name: pulso-mov-llena;
+  animation-duration: var(--motion-dur-slow);
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-entra="llena"] { animation: none; }
 }
 
 /* =============================================================================

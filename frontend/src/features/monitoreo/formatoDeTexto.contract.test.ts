@@ -66,7 +66,6 @@ const SNAPSHOT_PUNTO: Record<string, number> = {
   "profiles/territorial/TerritorialQuotaConsistencyPanel.tsx": 3,
   "profiles/territorial/TerritorialSourceConsole.tsx": 1,
   "profiles/territorial/avance/faltanteModel.ts": 1,
-  "profiles/territorial/control/equipoModel.ts": 2,
   "profiles/territorial/rotulos.ts": 1,
 };
 

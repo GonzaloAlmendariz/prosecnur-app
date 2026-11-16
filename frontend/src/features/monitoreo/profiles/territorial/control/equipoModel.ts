@@ -1,6 +1,6 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
-import { diaYMes, nombreDeDistrito, numeroDeUmp, pctEntero, rotuloDeAplicador } from "../rotulos";
+import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, pctEntero, rotuloDeAplicador } from "../rotulos";
 import { casosUnicos, motivoDe, ROTULO_DE_MOTIVO } from "./bandejaModel";
 
 /**
@@ -66,7 +66,7 @@ export function construirEquipo(
   const dias = [...new Set(auditoria.map((fila) => String(fila.submission_date_iso ?? "")).filter(Boolean))].sort();
 
   const filas: FilaDeEquipo[] = responsables.map((responsable) => {
-    const codigo = codigoDe(responsable.pulso_code) || codigoDe(String(responsable.label).split("·")[0]);
+    const codigo = codigoDe(responsable.pulso_code) || codigoDe(String(responsable.label).split("\u00b7")[0]);
     const propias = auditoria.filter((fila) => codigoDe(fila.pulso_code) === codigo);
     const conGps = propias.filter((fila) => fila.geo_estado !== "geo_sin_gps" && fila.geo_estado !== "geo_sin_cruce");
     const observado = conGps.filter((fila) => fila.geo_estado === "geo_revision" || fila.geo_estado === "geo_no_defendible").length;
@@ -99,7 +99,7 @@ export function construirEquipo(
       // usa en su lugar, para no rotular consentimientos como validadas.
       cuentan: responsable.advance_valid_responses == null ? null : Math.round(n(responsable.advance_valid_responses)),
       umps: Math.round(n(responsable.umps)),
-      distritos: String(responsable.districts ?? "").split("·").map((item) => item.trim()).filter(Boolean).map(nombreDeDistrito),
+      distritos: String(responsable.districts ?? "").split("\u00b7").map((item) => item.trim()).filter(Boolean).map(nombreDeDistrito),
       gpsObservado: conAuditoria ? { casos: observado, base: conGps.length, texto: pctEntero(observado, conGps.length) } : null,
       cortas: conAuditoria ? cortas : null,
       porDia: conAuditoria ? porDia : null,
@@ -125,7 +125,7 @@ export function construirEquipo(
 export function rotuloDeDistritos(distritos: readonly string[]): { texto: string; titulo: string } {
   if (!distritos.length) return { texto: "—", titulo: "" };
   if (distritos.length === 1) return { texto: distritos[0], titulo: distritos[0] };
-  return { texto: `${distritos.length} distritos`, titulo: distritos.join(", ") };
+  return { texto: `${fmt(distritos.length)} distritos`, titulo: distritos.join(", ") };
 }
 
 /** Estado de la fila solo cuando es la excepción: "Activo" en casi todas las filas era ruido. */

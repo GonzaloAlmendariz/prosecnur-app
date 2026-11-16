@@ -14,6 +14,7 @@ import { PARAMS_DIRECCION } from "../../../lib/navegacion/direccion";
 import { HerramientasDelModo, IndicadoresDelModo, type BarraDelModo } from "./BarraDelModo";
 import { nombreDeLaPildora, normalizarMetrica, tituloDeLaPildora, type MetricaDeSeccion } from "./metricaDeSeccion";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
 
 export type MonitoreoModuleChromeProps<K extends MonitoreoSeccion = MonitoreoSeccionDePagina> = {
   routes: MonitoreoModoDefinicion[];
@@ -298,7 +299,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
                       <span className="pulso-phase-pill-text">{displayLabel}</span>
                       {metric ? (
                         <em className={`pulso-phase-pill-metric${metric.base ? " has-base" : ""}`}>
-                          <span className="mon-pill-metric-valor">{metric.valor}</span>
+                          <CifraQueCuenta className="mon-pill-metric-valor" valor={metric.valor} alMontar="quieta" />
                           {metric.base ? <span className="mon-pill-metric-base">{metric.base}</span> : null}
                         </em>
                       ) : null}

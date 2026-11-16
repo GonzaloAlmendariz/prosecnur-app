@@ -1,8 +1,6 @@
 import { MonitoreoWorkbenchRail, type MonitoreoWorkbenchRailTab } from "../../../components/MonitoreoWorkbenchRail";
 import { TERRITORIAL_SECCIONES_PUBLICAS } from "../../../core/monitoreoRegistry";
-import { TabHeading } from "../../../../../components/TabHeading";
-import { chipsDeTexto } from "../../../core/chipsDeTexto";
-import { SelectorDeSubvistas } from "../../../core/selectorDeSubvistas/SelectorDeSubvistas";
+import { RotuloEnLinea } from "./RotuloDePestana";
 import { antetituloDePestana } from "./modeloDelRail";
 import { subvistasDePestana, type DireccionTerritorial, type SeccionTerritorial } from "./direccionTerritorial";
 // Las clases de la cabecera de pestaña (`mon-tel-cabecera`, `mon-tel-chip`,
@@ -52,9 +50,12 @@ export function RailTerritorial({
 }
 
 /**
- * Cabecera de pestaña de una línea (§0): ícono, sobrelínea «SECCIÓN · GRUPO» y
- * el nombre; a la derecha el selector de sub-vistas y los chips de contexto.
- * Se pinta con la variante «sección» del TabHeading del kit (L14).
+ * Cabecera de las subvistas que no pintan su propio rótulo (Avance › Distritos,
+ * Metas › Manzanas). Es el mismo `RotuloEnLinea` que las pestañas propias: sin
+ * ícono, con el conmutador junto al título. Antes era el TabHeading de sección
+ * con ícono y el conmutador al extremo derecho, y la cabecera cambiaba de forma
+ * al pasar de Resumen a Distritos (M3, 16 nov 2026). Los chips de contexto, si
+ * llegan, van a continuación.
  */
 export function CabeceraTerritorial({
   direccion,
@@ -69,21 +70,16 @@ export function CabeceraTerritorial({
 }) {
   const definicion = definicionDe(direccion.seccion);
   const actual = pestanas.find((item) => item.key === direccion.pestana);
-  const subvistas = subvistasDePestana(direccion.seccion, direccion.pestana, direccion.panel);
   return (
-    <TabHeading
-      variante="seccion"
-      icono={actual?.icon ?? definicion.icon}
-      eyebrow={antetituloDePestana(direccion.seccion, direccion.pestana)}
-      titulo={actual?.label ?? definicion.label}
-      control={
-        <SelectorDeSubvistas
-          opciones={subvistas.map((item) => ({ clave: item.panel ?? "principal", etiqueta: item.etiqueta, valor: item.panel ?? null }))}
-          esActiva={(panel) => panel === (direccion.panel ?? null)}
-          onElegir={onSubvista}
-        />
-      }
-      chips={chipsDeTexto(chips)}
-    />
+    <div className="mon-ter-cabecera">
+      <RotuloEnLinea
+        antetitulo={antetituloDePestana(direccion.seccion, direccion.pestana)}
+        titulo={actual?.label ?? definicion.label}
+        subvistas={subvistasDePestana(direccion.seccion, direccion.pestana, direccion.panel)}
+        panel={direccion.panel}
+        onSubvista={onSubvista}
+      />
+      {chips.map((chip) => <span key={chip} className="mon-tel-chip">{chip}</span>)}
+    </div>
   );
 }

@@ -137,6 +137,18 @@
 .mon-res-anillo-valor {
   stroke: var(--pulso-module-monitoring);
   stroke-linecap: round;
+  /* M2: al montar el trazo se recorre desde vacío, junto con el porcentaje que cuenta; al cambiar de corte
+     avanza desde donde estaba. */
+  animation: mon-res-anillo-llena calc(var(--motion-dur-slow) + var(--motion-dur-fast)) var(--motion-ease-out) backwards;
+  transition: stroke-dashoffset var(--motion-dur-slow) var(--motion-ease-out);
+}
+
+@keyframes mon-res-anillo-llena {
+  from { stroke-dashoffset: var(--mon-res-anillo-c); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-res-anillo-valor { animation: none; transition: none; }
 }
 
 .mon-res-anillo text {

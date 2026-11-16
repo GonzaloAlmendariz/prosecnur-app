@@ -1,11 +1,12 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { Info, Target } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { ejeDeFechas } from "../../../core/ejeDeFechas";
 import { useAnchoMedido } from "../../../core/useAnchoMedido";
-import { fmt, fmtConSigno } from "../rotulos";
+import { fmt, fmtConSigno, pctEntero } from "../rotulos";
+import { CifraQueCuenta, useCuentaHacia } from "../../../../../components/CifraQueCuenta";
 import { construirResumen, type DiaDelRitmo, type ModeloResumen, type TirasDeUmp } from "./resumenModel";
 import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo";
 import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
@@ -133,6 +134,10 @@ function FiltroDeEdad({ filtro }: { filtro: FueraDelFiltroDeEdad }) {
 function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: ModeloResumen; cuotas: AvancePorZona | null; filtroDeEdad: FueraDelFiltroDeEdad | null; onFaltante: () => void }) {
   const radio = 34;
   const circunferencia = 2 * Math.PI * radio;
+  // M1: el porcentaje del anillo cuenta con la misma curva con que el anillo se llena. Se escribe con el mismo
+  // formato que `modelo.avance`; sin meta no hay cifra que contar y queda "—".
+  const porcentaje = modelo.meta > 0 ? Math.round((modelo.cuentan / modelo.meta) * 100) : Number.NaN;
+  const textoDelAnillo = useCuentaHacia<SVGTextElement>(porcentaje, { formato: porcentajeDelAnillo });
   return (
     <section className="mon-res-panel mon-res-cifra-panel" aria-labelledby="mon-res-cifra-titulo">
       <header className="mon-res-cabecera"><RotuloDePestana /></header>
@@ -145,17 +150,19 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
           cy="42"
           r={radio}
           className="mon-res-anillo-valor"
-          strokeDasharray={`${circunferencia * modelo.proporcion} ${circunferencia}`}
+          strokeDasharray={circunferencia}
           transform="rotate(-90 42 42)"
+          // M2: el trazo se dibuja con dashoffset para que la hoja lo recorra desde vacío al montar.
+          style={{ strokeDashoffset: `${circunferencia * (1 - modelo.proporcion)}px`, "--mon-res-anillo-c": `${circunferencia}px` } as CSSProperties}
         />
-        <text x="42" y="47" textAnchor="middle">{modelo.avance}</text>
+        <text ref={textoDelAnillo} x="42" y="47" textAnchor="middle">{Number.isFinite(porcentaje) ? porcentajeDelAnillo(porcentaje) : modelo.avance}</text>
       </svg>
       <div className="mon-res-cifra-texto">
-        <p className="mon-res-cifra-numero"><b>{fmt(modelo.cuentan)}</b> / {fmt(modelo.meta)}</p>
+        <p className="mon-res-cifra-numero"><CifraQueCuenta as="b" valor={modelo.cuentan} formato={fmt} /> / {fmt(modelo.meta)}</p>
         <p className="mon-res-base" title={modelo.cabecera?.base || "Casos que cuentan para la meta, sobre la meta de la fase"}>Cuentan para la meta</p>
         {modelo.cabecera ? (
           <>
-            {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <b>{fmt(modelo.cabecera.sinCuota)}</b></p> : null}
+            {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <CifraQueCuenta as="b" valor={modelo.cabecera.sinCuota} formato={fmt} /></p> : null}
             {modelo.cabecera.faltan === 0
               ? <EstadoChip label="Cuotas completas" tone="success" />
               : !cuotas ? <EstadoChip label={`Faltan ${fmt(modelo.cabecera.faltan)} en las celdas de cuota`} tone="warn" /> : null}
@@ -191,13 +198,13 @@ function Embudo({ modelo }: { modelo: ModeloResumen }) {
       tituloId="mon-res-embudo-titulo"
     >
       <ol className="mon-res-embudo" data-qa-geometry-group="territorial-resumen-embudo" data-qa-geometry-contract="equal">
-        {modelo.embudo.map((paso) => (
+        {modelo.embudo.map((paso, indice) => (
           <li key={paso.clave} className={`${paso.resta ? "is-resta" : ""}${paso.nivel ? " is-desglose" : ""}`}>
             <span className="mon-res-embudo-rotulo">{paso.resta ? "− " : ""}{paso.rotulo}</span>
             <span className="mon-res-embudo-barra" aria-hidden="true">
-              <i style={{ width: `${(paso.valor / maximo) * 100}%` }} />
+              <i data-entra="llena" style={{ width: `${(paso.valor / maximo) * 100}%`, "--i": indice } as CSSProperties} />
             </span>
-            <b>{fmt(paso.valor)}</b>
+            <CifraQueCuenta as="b" valor={paso.valor} formato={fmt} />
           </li>
         ))}
       </ol>
@@ -399,13 +406,13 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
             </tr>
           </thead>
           <tbody>
-            {modelo.distritos.map((fila) => (
+            {modelo.distritos.map((fila, indice) => (
               <tr key={fila.distrito}>
                 <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={34} />{fila.distrito}</span></th>
                 <td>
                   <span className="mon-res-avance">
                     <span className="mon-res-avance-barra" aria-hidden="true">
-                      <i style={{ width: `${fila.meta > 0 ? Math.min(100, (fila.cuentan / fila.meta) * 100) : 0}%` }} />
+                      <i data-entra="llena" style={{ width: `${fila.meta > 0 ? Math.min(100, (fila.cuentan / fila.meta) * 100) : 0}%`, "--i": indice } as CSSProperties} />
                     </span>
                     {fmt(fila.cuentan)} / {fmt(fila.meta)}
                   </span>
@@ -448,6 +455,11 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
       </div>
     </BloqueDeMonitoreo>
   );
+}
+
+/** El porcentaje del anillo con el formato de `modelo.avance` ("107 %"). */
+function porcentajeDelAnillo(valor: number): string {
+  return pctEntero(valor, 100);
 }
 
 export const ResumenTerritorial = memo(ResumenImpl);

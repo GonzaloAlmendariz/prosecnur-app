@@ -258,15 +258,22 @@
   white-space: nowrap;
 }
 
-.mon-ter-rotulo-subvistas {
+.mon-ter-rotulo-subvistas.pulso-gliding-tab-list {
+  /* M3: GlidingRadioGroup. La opción elegida la pinta el indicador que se desliza (blanco sobre el riel gris, como
+     el segmentado de Material); los botones quedan transparentes para que no haya dos píldoras durante el gesto. */
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
   display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
   padding: 2px;
   border: 1px solid var(--pulso-border);
   border-radius: 10px;
   background: var(--pulso-surface-3);
 }
 
-.mon-ter-rotulo-subvistas button {
+.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button {
   height: 26px;
   padding: 0 var(--pulso-space-3);
   border: 0;
@@ -276,18 +283,56 @@
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.mon-ter-rotulo-subvistas button.is-active {
-  background: var(--pulso-surface);
+.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) {
   color: var(--pulso-text);
-  box-shadow: var(--pulso-shadow-low);
 }
 
-.mon-ter-rotulo-subvistas button:focus-visible {
+.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button[aria-checked="true"] {
+  color: var(--pulso-text);
+}
+
+.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button:focus-visible {
   outline: 2px solid var(--pulso-brand-navy);
   outline-offset: 2px;
+}
+
+/* La cabecera que pinta la página para las subvistas que no llevan su rótulo (Avance › Distritos, Metas ›
+   Manzanas): el mismo rótulo, sin ícono y con el conmutador junto al título, en la fila de 44 px del TabHeading
+   de sección que reemplaza. */
+.mon-ter-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  min-height: 44px;
+  min-width: 0;
+}
+
+/* M3: al cambiar de subvista el cuerpo entra con un fundido corto (sólo opacidad: un transform haría del cuerpo
+   el bloque contenedor de sus fixed). Alterna a/b para reiniciar sin re-montar; ver RotuloDePestana. */
+@keyframes mon-ter-subvista-a {
+  from { opacity: 0; }
+}
+
+@keyframes mon-ter-subvista-b {
+  from { opacity: 0; }
+}
+
+.mon-workbench-content[data-cambio-subvista] {
+  animation-duration: var(--motion-dur-fast);
+  animation-timing-function: var(--motion-ease-out);
+  animation-fill-mode: backwards;
+}
+
+.mon-workbench-content[data-cambio-subvista="a"] { animation-name: mon-ter-subvista-a; }
+.mon-workbench-content[data-cambio-subvista="b"] { animation-name: mon-ter-subvista-b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-workbench-content[data-cambio-subvista] { animation: none; }
 }
 
 /* Cuando el rótulo encabeza una tarjeta que trae su propio título, el rótulo

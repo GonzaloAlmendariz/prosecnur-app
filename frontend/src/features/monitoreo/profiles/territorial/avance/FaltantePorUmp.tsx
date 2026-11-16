@@ -1,6 +1,7 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type CSSProperties } from "react";
 import { ArrowRightLeft, ChevronLeft, ChevronRight, Info, Map as MapIcon, Target, SearchX } from "lucide-react";
 import { Sideover } from "../../../../../components/Sideover";
+import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
@@ -33,6 +34,8 @@ import { useQuedanMasAbajo } from "../../../core/useQuedanMasAbajo";
 import "./faltante.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
+const FILTROS_DE_FALTANTE: readonly FiltroDeFaltante[] = ["pendientes", "subsanadas", "todas"];
+
 /**
  * Avance › Faltante por UMP, pantalla de llegada del modo (§3.17).
  *
@@ -48,6 +51,9 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
   const modelo = useMemo(() => construirFaltante(reports), [reports]);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const [filtro, setFiltro] = useState<FiltroDeFaltante>("todas");
+  // Cuántas veces se cambió el filtro: la tabla re-monta sus filas con esa clave y entran con un fundido corto
+  // (al montar la vista no, que ya entra con la pestaña).
+  const [entradaDeFilas, setEntradaDeFilas] = useState(0);
   const [conReemplazos, setConReemplazos] = useState(true);
   const filas = useMemo(() => filtrarFilas(modelo.filas, filtro, conReemplazos), [conReemplazos, filtro, modelo.filas]);
   // 2h: el registro del coordinador por manzana, sólo si la asignación es de la muestra en campo.
@@ -119,20 +125,28 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
         tituloId="mon-falt-cuotas-titulo"
         bajada={<span title="El signo indica subsanaciones recibidas o cedidas">Manzana en uso</span>}
         acciones={<span className="mon-falt-controles">
-          <span className="mon-falt-segmentado" role="group" aria-label="Qué UMP mostrar">
-            {(["pendientes", "subsanadas", "todas"] as const).map((clave) => (
-              <button
-                key={clave}
-                type="button"
-                aria-pressed={filtro === clave}
-                className={filtro === clave ? "is-active" : ""}
-                onClick={() => setFiltro(clave)}
-              >
+          {/* M6: el activo lo pinta el indicador que se desliza; `data-estilo-propio` saca a las opciones del
+              botón genérico de `.mon-page .pulso-panel button` (monitoreo.css), que les ponía borde y fondo
+              blanco a todas y el activo no se distinguía. */}
+          <GlidingRadioGroup
+            className="mon-falt-segmentado"
+            aria-label="Qué UMP mostrar"
+            value={filtro}
+            options={FILTROS_DE_FALTANTE}
+            getOptionValue={(clave) => clave}
+            onValueChange={(clave) => {
+              setFiltro(clave);
+              setEntradaDeFilas((n) => n + 1);
+            }}
+            getOptionProps={() => ({ "data-estilo-propio": "" } as Record<string, string>)}
+          >
+            {(clave) => (
+              <>
                 {clave === "pendientes" ? "Con celda pendiente" : clave === "subsanadas" ? "Subsanadas" : "Todas"}
                 <b>{fmt(conteos[clave])}</b>
-              </button>
-            ))}
-          </span>
+              </>
+            )}
+          </GlidingRadioGroup>
           <span className="mon-falt-switch">
             <Switch
               checked={conReemplazos}
@@ -146,6 +160,7 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
       >
         <TablaDeCuotas
           filas={filas}
+          entrada={entradaDeFilas}
           columnas={modelo.columnas}
           foco={foco}
           onFoco={(ump) => escribirFoco(ump)}
@@ -350,11 +365,14 @@ function PanelDeUmp({
 
 function TablaDeCuotas({
   filas,
+  entrada,
   columnas,
   foco,
   onFoco,
 }: {
   filas: readonly FilaDeUmp[];
+  /** 0 al montar; sube con cada cambio de filtro y las filas entran de nuevo. */
+  entrada: number;
   columnas: ModeloFaltante["columnas"];
   foco: string | null;
   onFoco: (ump: string) => void;
@@ -383,11 +401,11 @@ function TablaDeCuotas({
             <th scope="col" className="is-cubre" title="Quién cubre la falta">Cubre</th>
           </tr>
         </thead>
-        <tbody>
-          {filas.map((fila) => {
+        <tbody key={entrada} data-filas-entran={entrada > 0 ? "" : undefined}>
+          {filas.map((fila, indice) => {
             const abierta = foco === fila.ump;
             return (
-                <tr key={fila.ump} className={`is-${fila.estado}${abierta ? " is-abierta" : ""}`}>
+                <tr key={fila.ump} className={`is-${fila.estado}${abierta ? " is-abierta" : ""}`} style={entrada > 0 && indice < 4 ? { "--i": indice } as CSSProperties : undefined}>
                   <th scope="row" className="is-ump">
                     <button
                       type="button"

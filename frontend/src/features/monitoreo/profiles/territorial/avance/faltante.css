@@ -344,7 +344,12 @@
   padding-bottom: 0;
 }
 
-.mon-falt-segmentado {
+.mon-falt-segmentado.pulso-gliding-tab-list {
+  /* M6: GlidingRadioGroup. El indicador blanco que se desliza marca el activo sobre el riel gris; los botones
+     quedan transparentes para que no haya dos píldoras durante el gesto. */
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -353,7 +358,7 @@
   background: var(--pulso-surface-3);
 }
 
-.mon-falt-segmentado button {
+.mon-falt-segmentado.pulso-gliding-tab-list > button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -366,18 +371,34 @@
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.mon-falt-segmentado button b {
-  color: var(--pulso-text);
+.mon-falt-segmentado.pulso-gliding-tab-list > button b {
+  color: var(--pulso-text-soft);
   font-variant-numeric: tabular-nums;
 }
 
-.mon-falt-segmentado button.is-active {
-  background: var(--pulso-surface);
+.mon-falt-segmentado.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) {
   color: var(--pulso-text);
-  box-shadow: var(--pulso-shadow-low);
+}
+
+.mon-falt-segmentado.pulso-gliding-tab-list > button[aria-checked="true"],
+.mon-falt-segmentado.pulso-gliding-tab-list > button[aria-checked="true"] b {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* M6: al cambiar el filtro las filas entran con un fundido y una subida corta (160 ms), escalonadas 30 ms con
+   tope en la cuarta. Sólo tras un cambio de filtro: al montar, la vista ya entra con la pestaña. */
+.mon-falt-tabla tbody[data-filas-entran] > tr {
+  animation: pulso-mov-sube-corto var(--motion-dur-fast) var(--motion-ease-out) backwards;
+  animation-delay: calc(min(var(--i, 3), 3) * 30ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-falt-tabla tbody[data-filas-entran] > tr { animation-name: pulso-mov-aparece; animation-delay: 0ms; }
 }
 
 .mon-falt-switch {
