@@ -105,7 +105,7 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
                   >
                     <span className="hr-sel-num" aria-hidden="true">{f.numero || "–"}</span>
                     <span className="hr-sel-copia">
-                      <strong>Manzana {rotuloManzana(f.id, f.zona)}</strong>
+                      <strong><span className="hr-sel-largo">Manzana</span><span className="hr-sel-corto" aria-hidden="true">Mz</span> {rotuloManzana(f.id, f.zona)}</strong>
                       <small>
                         <span className="hr-sel-pips" aria-hidden="true">{Array.from({ length: Math.min(f.reemplazos, 6) }, (_, i) => <i key={i} />)}</span>
                         Zona {rotuloZona(f.zona)}, {f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}
