@@ -130,3 +130,16 @@
 .rec-terr-paquetes .pulso-panel > .pulso-panel-header,
 .rec-terr-paquetes .pulso-panel > .pulso-panel-hint { margin-bottom: 0; }
 .rec-terr-seccion > .pulso-cifras-tarjeta { margin-bottom: 0; }
+
+/* Reemplazos puntuales: hover en cada chip sugerida y la fila entera como botón; lo elegido con relleno y borde. */
+.rec-terr-sugeridas .rec-terr-chip { transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease; }
+.rec-terr-sugeridas .rec-terr-chip:hover:not(:disabled) { background: var(--pulso-surface-2); border-color: var(--pulso-border-strong); color: var(--pulso-text); }
+.rec-terr-sugeridas .rec-terr-chip[aria-pressed="true"]:hover:not(:disabled) { background: var(--pulso-module-fieldkit-soft); border-color: var(--pulso-module-fieldkit); color: var(--pulso-module-fieldkit); }
+.rec-terr-sugeridas .rec-terr-chip:active:not(:disabled) { transform: scale(var(--mov-press)); }
+.rec-terr-paquetes .rec-terr-fila-etiqueta { display: contents; cursor: pointer; }
+.rec-terr-paquetes .rec-terr-filas li { box-shadow: inset 0 0 0 1px transparent; transition: background-color 140ms ease, box-shadow 140ms ease; }
+.rec-terr-paquetes .rec-terr-filas li[data-elegida] { background: var(--pulso-module-fieldkit-soft); box-shadow: inset 0 0 0 1px var(--pulso-module-fieldkit-border); }
+.rec-terr-paquetes .rec-terr-filas li[data-elegida]:hover { background: var(--pulso-module-fieldkit-soft); color: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .rec-terr-sugeridas .rec-terr-chip, .rec-terr-paquetes .rec-terr-filas li { transition: none; }
+}

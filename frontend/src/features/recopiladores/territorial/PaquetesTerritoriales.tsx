@@ -285,12 +285,15 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
           {filas.length ? (
             <ul className="rec-terr-filas">
               {filas.map((f) => (
-                <li key={f.id}>
-                  <span>
-                    <strong>{f.codigo}</strong>
-                    <small>{nombreDistrito(f.distrito)}, zona {f.zona}</small>
-                  </span>
-                  <PulsoSwitch size="sm" ariaLabel={`${f.elegida ? "Quitar" : "Pedir reemplazos para"} ${f.codigo}`} checked={f.elegida} disabled={corriendo} onCheckedChange={() => setElegidas((l) => alternarId(l, f.id))} />
+                <li key={f.id} data-elegida={f.elegida ? "" : undefined}>
+                  {/* La fila entera es la etiqueta del switch: un clic en ella lo activa, sin anidar controles. */}
+                  <label className="rec-terr-fila-etiqueta">
+                    <span>
+                      <strong>{f.codigo}</strong>
+                      <small>{nombreDistrito(f.distrito)}, zona {f.zona}</small>
+                    </span>
+                    <PulsoSwitch size="sm" ariaLabel={`${f.elegida ? "Quitar" : "Pedir reemplazos para"} ${f.codigo}`} checked={f.elegida} disabled={corriendo} onCheckedChange={() => setElegidas((l) => alternarId(l, f.id))} />
+                  </label>
                 </li>
               ))}
             </ul>
