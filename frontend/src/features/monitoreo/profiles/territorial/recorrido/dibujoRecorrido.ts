@@ -8,13 +8,14 @@ import { debeAgrupar, resumenDeGrupo, type PalabraDeAviso } from "../lienzo/agru
 import { ubicarUmp } from "../lienzo/ubicarGrupos";
 import { AIRE_DE_PUNTA, apartarFlechas, cajaLibre, dentroDeCaja, dentroDeLaCaja, flechaDelFormulario, retirarPunta, type Flecha } from "../lienzo/flechas";
 import { cajaQueAbarca, conMargen } from "../lienzo/geometria";
-import { apilarRotulos, RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloRecordado, type CajaEnPantalla } from "../lienzo/separar";
+import { RESERVA_DE_BORDES, reservaMedida, separarEnEspiral, ubicarRotuloRecordado, type CajaEnPantalla } from "../lienzo/separar";
 import { progreso, rebote, suaveSalida, type RegistroDeLlegadas } from "../lienzo/animacion";
 import { cajaDeTarjeta, dibujarTarjetaEnCaja, estadoConCierre, estadoDeTarjeta, type DatosDeTarjeta } from "../lienzo/tarjetaEmergente";
 import type { MemoriaDelLienzo } from "../lienzo/memoriaDelLienzo";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ManzanaDelRecorrido } from "./useCartografiaDelRecorrido";
-import { AIRE_ENTRE_BLOQUES, ALTO_DE_ROTULO_DE_DISTRITO, CENTRO_DEL_BLOQUE } from "./encuadreDelCampo";
+import { ALTO_APILADO, ALTO_EN_LINEA, SEPARACION_EN_LINEA, ubicarRotulosDelCampo } from "./rotulosDelCampo";
+import { FRANJAS_DEL_RECORRIDO, franjasMedidas } from "./encuadreDelNivel";
 
 /**
  * Lo que cada nivel de Recorrido por GPS pinta sobre el lienzo. El componente
@@ -43,46 +44,50 @@ export type RotuloDeDistrito = {
   entrar: () => void;
 };
 
-/** El ancho del bloque de un distrito: el mayor entre el nombre (13 px) y la cápsula (11 px), con su relleno. */
-export function anchoDelBloqueDeDistrito(medir: (texto: string, fuente: string) => number, nombre: string, capsula: string, fuente: string): number {
-  return Math.max(medir(nombre, `700 13px ${fuente}`) + 8, medir(capsula, `700 11px ${fuente}`) + 18);
-}
-
 /**
- * El nombre de cada distrito con una cápsula de UMP cerradas. Los vecinos no
- * se pisan: con el ancho medido de cada bloque, el de más abajo baja lo
- * necesario (antes se comparaba contra un ancho fijo de 170 px y "Los Olivos"
- * rozaba a "San Martín de Porres").
+ * El nombre de cada distrito con su píldora de UMP cerradas, dentro de la
+ * zona libre (bajo la miga y sobre la leyenda medida) y sin tocarse:
+ * apilados sobre su distrito si caben todos; si no, en una línea y, el que
+ * no cabe sobre su distrito, a un lado con una guía (`ubicarRotulosDelCampo`).
  */
 export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: readonly RotuloDeDistrito[]) {
   const { util, colores, sobre, registrar } = pincel;
+  const { w, h } = util.tamano;
   ctx.save();
-  const medidos = rotulos.map((rotulo) => {
+  const porUbicar = rotulos.map((rotulo) => {
     const [x, y] = util.aPantalla(rotulo.x, rotulo.y);
     ctx.font = `700 13px ${colores.fuente}`;
     const anchoNombre = ctx.measureText(rotulo.nombre).width + 8;
     ctx.font = `700 11px ${colores.fuente}`;
-    const anchoCapsula = ctx.measureText(rotulo.capsula).width + 18;
-    // El bloque va de y − 19 (arriba del nombre) a y + 24 (abajo de la cápsula): su centro, y + 2.5.
-    return { rotulo, x, y, anchoCapsula, w: Math.max(anchoNombre, anchoCapsula), h: ALTO_DE_ROTULO_DE_DISTRITO };
+    const anchoPildora = ctx.measureText(rotulo.capsula).width + 18;
+    return { clave: rotulo.ubigeo, x, y, anchoNombre, anchoPildora };
   });
-  // La misma pila que mide `cajaDelCampoConRotulos` para encuadrar el campo.
-  const centros = apilarRotulos(medidos.map((m) => ({ x: m.x, y: m.y + CENTRO_DEL_BLOQUE, w: m.w, h: m.h })), AIRE_ENTRE_BLOQUES);
-  ctx.textAlign = "center";
+  const zona = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: h - franjasMedidas(h, util.libreAbajo).abajo };
+  const ubicados = ubicarRotulosDelCampo(porUbicar, w, zona);
   ctx.textBaseline = "middle";
-  medidos.forEach(({ rotulo, x, anchoCapsula: ancho, w, h }, indice) => {
-    const y = centros[indice].y - CENTRO_DEL_BLOQUE;
+  ctx.lineJoin = "round";
+  ubicados.forEach((ubicado, indice) => {
+    const rotulo = rotulos[indice];
+    const { anchoNombre, anchoPildora } = porUbicar[indice];
+    const { caja } = ubicado;
     const clave = `d:${rotulo.ubigeo}`;
+    if (ubicado.guia) dibujarGuia(ctx, ubicado.guia.desde[0], ubicado.guia.desde[1], ubicado.guia.hasta[0], ubicado.guia.hasta[1], colores.suave);
+    // Apilado: el nombre centrado arriba y la píldora debajo. En una línea: el nombre a la izquierda y la píldora al lado.
+    const enLinea = ubicado.forma === "en-linea";
+    const nombreX = enLinea ? caja.x + anchoNombre / 2 : caja.x + caja.w / 2;
+    const nombreY = enLinea ? caja.y + ALTO_EN_LINEA / 2 : caja.y + 7;
+    const pildoraX = enLinea ? caja.x + anchoNombre + SEPARACION_EN_LINEA : caja.x + (caja.w - anchoPildora) / 2;
+    const pildoraY = enLinea ? caja.y : caja.y + ALTO_APILADO - 22;
+    ctx.textAlign = "center";
     ctx.font = `700 13px ${colores.fuente}`;
     ctx.lineWidth = 4;
-    ctx.lineJoin = "round";
     ctx.strokeStyle = colores.superficie;
-    ctx.strokeText(rotulo.nombre, x, y - 12);
+    ctx.strokeText(rotulo.nombre, nombreX, nombreY);
     ctx.fillStyle = colores.texto;
-    ctx.fillText(rotulo.nombre, x, y - 12);
+    ctx.fillText(rotulo.nombre, nombreX, nombreY);
     ctx.font = `700 11px ${colores.fuente}`;
     ctx.beginPath();
-    ctx.roundRect(x - ancho / 2, y + 2, ancho, 22, 11);
+    ctx.roundRect(pildoraX, pildoraY, anchoPildora, 22, 11);
     ctx.fillStyle = rotulo.conPendientes ? colores.ump.pendiente : colores.ump.completa;
     ctx.fill();
     if (sobre === clave) {
@@ -91,9 +96,9 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
       ctx.stroke();
     }
     ctx.fillStyle = colores.tinta;
-    ctx.fillText(rotulo.capsula, x, y + 13.5);
-    pincel.ocupar({ x: x - w / 2, y: y - 19, w, h });
-    registrar({ clave, x, y: y + 2, r: Math.max(46, ancho / 2), rotulo: rotulo.detalle, accion: rotulo.entrar });
+    ctx.fillText(rotulo.capsula, pildoraX + anchoPildora / 2, pildoraY + 11.5);
+    pincel.ocupar(caja);
+    registrar({ clave, x: pildoraX + anchoPildora / 2, y: pildoraY + 11, r: Math.max(enLinea ? 22 : 46, anchoPildora / 2), rotulo: rotulo.detalle, accion: rotulo.entrar });
   });
   ctx.restore();
 }

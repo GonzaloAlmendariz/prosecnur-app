@@ -9,11 +9,10 @@ import type { EstadoDeUmp } from "../avance/faltanteModel";
 import type { FilaDeUmpAvance } from "../avance/umpsModel";
 import { rotuloDeSexo } from "../avance/fichaUmpModel";
 import { LienzoMonitoreo, type PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
-import { leerColoresDelRecorrido, type ColoresDelRecorrido } from "../lienzo/colores";
+import type { ColoresDelRecorrido } from "../lienzo/colores";
 import { cajaQueAbarca, conMargen, proyectarPunto } from "../lienzo/geometria";
 import { limiteQueAbarca } from "../lienzo/camaraQueAcompana";
 import {
-  anchoDelBloqueDeDistrito,
   dibujarFondoDelCampo,
   dibujarManzanasDeLaRuta,
   dibujarManzanasDeLaUmp,
@@ -44,7 +43,6 @@ import {
 } from "./modeloRecorrido";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
 import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, franjasMedidas, PAD_DE_SEGUIR, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
-import { cajaDelCampoConRotulos } from "./encuadreDelCampo";
 import { useRecorrido, type CapaDeUmp } from "./store";
 
 const ESTADOS: readonly EstadoDeUmp[] = ["completa", "subsanada", "pendiente"];
@@ -183,26 +181,6 @@ export function MapaDelRecorrido({
     const { abajo } = franjasMedidas(util.tamano.h, util.libreAbajo);
     setMedida((previa) => (previa && previa.w === w && previa.h === h && previa.abajo === abajo ? previa : { w, h, abajo }));
   }, [alPintar]);
-  // Los anchos de los bloques de distrito con la fuente con que se dibujan.
-  const medirTexto = useMemo(() => {
-    const ctx = typeof document === "undefined" ? null : document.createElement("canvas").getContext?.("2d") ?? null;
-    return (texto: string, fuente: string) => {
-      if (!ctx) return texto.length * 7;
-      ctx.font = fuente;
-      return ctx.measureText(texto).width;
-    };
-  }, []);
-  const fuente = useMemo(() => (typeof document === "undefined" ? "system-ui, sans-serif" : leerColoresDelRecorrido().fuente), []);
-  const cajaDelCampoEncuadrada = useMemo(() => {
-    if (!cajaDelCampo || !medida) return cajaDelCampo;
-    return cajaDelCampoConRotulos({
-      caja: cajaDelCampo,
-      rotulos: rotulosDelCampo.map((rotulo) => ({ x: rotulo.x, y: rotulo.y, w: anchoDelBloqueDeDistrito(medirTexto, rotulo.nombre, rotulo.capsula, fuente) })),
-      tamano: { w: medida.w, h: medida.h },
-      pad: PAD_DEL_NIVEL.campo,
-      franjas: { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida.abajo },
-    });
-  }, [cajaDelCampo, fuente, medida, medirTexto, rotulosDelCampo]);
 
   // ---------- Encuadre y límite ----------
   // Cada entrada a un nivel es una visita nueva: la cámara vuela a su caja venga de donde venga el cambio.
@@ -223,7 +201,7 @@ export function MapaDelRecorrido({
   const medidaQueVuela = medidaDeLaVisita.current.clave;
   const encuadre = useMemo((): EncuadreLienzo | null => {
     const franjas = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida?.abajo ?? FRANJAS_DEL_RECORRIDO.abajo };
-    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampoEncuadrada, pad: PAD_DEL_NIVEL.campo, franjas, detalle: medidaQueVuela });
+    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: medidaQueVuela });
     if (nivel.tipo === "distrito") {
       if (acercado && acercado.visita === visita.visita) {
         return encuadreDelNivel({ visita, caja: acercado.caja, pad: PAD_DEL_NIVEL.acercado, franjas, detalle: acercado.clave });
@@ -249,10 +227,10 @@ export function MapaDelRecorrido({
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
-  }, [acercado, cajaDelCampoEncuadrada, contornoActual, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
+  }, [acercado, cajaDelCampo, contornoActual, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
 
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
-    if (nivel.tipo === "campo") return cajaDelCampoEncuadrada ? { caja: conMargen(cajaDelCampoEncuadrada, 3000), pad: 0.1 } : null;
+    if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;
     const caja = piezas?.caja ?? contornoActual?.caja ?? cajaQueAbarca(enUso.map((manzana) => manzana.caja));
     if (nivel.tipo === "distrito") return caja ? { caja: conMargen(caja, 400), pad: 0.05 } : null;
     // En la UMP el límite abarca también sus formularios: el lejano (fuera del distrito) sigue al alcance de la cámara.
@@ -262,7 +240,7 @@ export function MapaDelRecorrido({
     });
     const conPuntos = limiteQueAbarca(caja, puntos, 400);
     return conPuntos ? { caja: conPuntos, pad: 0.05 } : null;
-  }, [cajaDelCampoEncuadrada, contornoActual, enUso, nivel.tipo, piezas, ump?.deLaVista]);
+  }, [cajaDelCampo, contornoActual, enUso, nivel.tipo, piezas, ump?.deLaVista]);
 
   // ---------- Dibujo ----------
   const fondo = useCallback((ctx: CanvasRenderingContext2D, util: UtilLienzo, colores: ColoresDelRecorrido) => {
