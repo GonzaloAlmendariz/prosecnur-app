@@ -94,7 +94,7 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
 }
 
 /** Encuestas, visitas que pide la ruta y viviendas de la manzana, con la barra de viviendas frente a visitas. */
-function CifrasDeAlcance({ alcance }: { alcance: AlcanceDeUmp }) {
+export function CifrasDeAlcance({ alcance }: { alcance: AlcanceDeUmp }) {
   const meta = alcance.visitas ?? alcance.entrevistas;
   const parte = alcance.viviendas !== null && meta > 0 ? Math.min(1, alcance.viviendas / meta) : null;
   return (

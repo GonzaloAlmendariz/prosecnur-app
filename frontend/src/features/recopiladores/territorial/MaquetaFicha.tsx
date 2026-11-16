@@ -3,6 +3,7 @@
 // previa real (PNG con el mapa) se pide aparte, porque cuesta.
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import "./maquetaFicha.css";
 
 const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"));
@@ -16,7 +17,7 @@ export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
         <header className="rec-maqueta-cab">
           <span>
             <strong>{unidad.role === "reemplazo" ? "Ficha de reemplazo" : "Ficha de trabajo de campo"}</strong>
-            <small>{unidad.distrito}, zona {unidad.zona || "—"}, manzana {unidad.manzana || "—"}</small>
+            <small>{nombreDistrito(unidad.distrito)}, zona {unidad.zona || "—"}, manzana {unidad.manzana || "—"}</small>
           </span>
           <span className="rec-maqueta-codigo">
             <b>{unidad.label}</b>

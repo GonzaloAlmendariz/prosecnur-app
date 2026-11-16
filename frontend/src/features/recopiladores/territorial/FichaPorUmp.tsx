@@ -18,7 +18,10 @@ import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { Loader2, Printer } from "../../../vendor/lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Printer } from "../../../vendor/lucide-react";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
+import { CifrasDeAlcance } from "./InspectorUmp";
+import { alcanceDeUmp } from "./modeloAlcanceUmp";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { MaquetaFicha } from "./MaquetaFicha";
 import "./ficha.css";
@@ -39,6 +42,13 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
   const [preferencia, setPreferencia] = useState<HojasRutaRandomPreference>("balanced");
   const [azar, setAzar] = useState<string | null>(null);
   const unidad = unidades.units.find((u) => u.unit_id === elegida) ?? unidades.units[0] ?? null;
+  const indice = unidad ? unidades.units.indexOf(unidad) : -1;
+  const ss = hojas?.integrated_config.sample_size;
+  const alcance = unidad ? alcanceDeUmp(unidad, ss ? { respuesta: ss.response_rate, ocupacion: ss.ocupacion ?? 1 } : undefined) : null;
+  const ir = (paso: number) => {
+    const destino = unidades.units[indice + paso];
+    if (destino) { setElegida(destino.unit_id); setPng(null); }
+  };
   const pdf = useGeneracion({ titulo: "Ficha de la UMP", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "la" });
   const prueba = useGeneracion({ titulo: "PDF de prueba", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "el" });
   const generandoPdf = pdf.estado.fase === "en_curso";
@@ -70,11 +80,14 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
   return (
     <div className="rec-terr-ficha" data-qa-geometry-member data-qa-geometry-group="material-campo/territorial/ficha" data-qa-geometry-contract="intrinsic">
       <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned" aria-busy={cargandoVista}>
-        {png ? (
-          <img src={png} alt={`Ficha de ${unidad?.label ?? "la UMP"}`} />
-        ) : unidad ? (
-          <MaquetaFicha unidad={unidad} />
-        ) : null}
+        {/* La clave por UMP reinicia la entrada de la maqueta al pasar de una a otra. */}
+        <div key={unidad?.unit_id ?? "vacia"} className="rec-terr-ficha-lamina">
+          {png ? (
+            <img src={png} alt={`Ficha de ${unidad?.label ?? "la UMP"}`} />
+          ) : unidad ? (
+            <MaquetaFicha unidad={unidad} />
+          ) : null}
+        </div>
         <figcaption>{unidad ? `${unidad.label}, ${png ? "ficha generada" : "estructura de la ficha"}` : ""}</figcaption>
       </figure>
 
@@ -92,10 +105,21 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
             onValueChange={(v) => { setElegida(v); setPng(null); }}
             options={unidades.units.map((u) => ({
               value: u.unit_id,
-              label: `${u.label}, ${u.distrito}${u.zona ? `, zona ${u.zona}` : ""}`,
+              label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}`,
             }))}
           />
+          <span className="rec-terr-ficha-paso" role="group" aria-label="Pasar de UMP">
+            <button type="button" onClick={() => ir(-1)} disabled={indice <= 0} aria-label="UMP anterior"><ChevronLeft size={15} aria-hidden /></button>
+            <span>{indice >= 0 ? `${(indice + 1).toLocaleString("es-PE")} de ${unidades.units.length.toLocaleString("es-PE")}` : ""}</span>
+            <button type="button" onClick={() => ir(1)} disabled={indice < 0 || indice >= unidades.units.length - 1} aria-label="UMP siguiente"><ChevronRight size={15} aria-hidden /></button>
+          </span>
         </div>
+        {alcance ? (
+          <div className="rec-terr-ficha-alcance">
+            <CifrasDeAlcance alcance={alcance} />
+            {alcance.causa ? <p className="rec-terr-inspector-causa">{alcance.causa}</p> : null}
+          </div>
+        ) : null}
         <div className="rec-terr-ficha-acciones">
           <PulsoButton variant="primary" disabled={!elegida || generandoPdf || cargandoVista || unidades.stale} onClick={generarPdf}>
             <Printer size={14} aria-hidden /> Generar el PDF
