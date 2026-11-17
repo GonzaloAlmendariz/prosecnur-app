@@ -109,12 +109,27 @@
 }
 .rec-tel-alterno {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
   margin: 0;
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-soft);
 }
+/* La base llena con la selección: la acción y, a su lado, cuántos casos salen o por qué no se puede. */
+.rec-tel-base {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+.rec-tel-base-conteo {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+  overflow-wrap: anywhere;
+}
+.rec-tel-base-conteo[data-estado="bloqueada"] { color: var(--pulso-text-faint); }
 
 .rec-tel-barrido-lado {
   display: flex;

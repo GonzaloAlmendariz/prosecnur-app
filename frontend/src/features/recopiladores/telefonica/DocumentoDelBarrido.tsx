@@ -10,13 +10,14 @@
 
 import { Link } from "react-router-dom";
 
-import { apiMaterialTelefonicaPlantilla, type ConfigTelefonica } from "../../../api/materialTelefonica";
+import { apiMaterialTelefonicaBaseBarrido, apiMaterialTelefonicaPlantilla, type ConfigTelefonica } from "../../../api/materialTelefonica";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { Check, ExternalLink, FileSpreadsheet } from "../../../vendor/lucide-react";
 import { fechaDelEnvio } from "../territorial/modeloUnidades";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { AccionBaseDeBarrido, useResumenBaseDeBarrido } from "./BaseDeBarrido";
 import { BarridoEnSheets } from "./BarridoEnSheets";
 import "./barrido.css";
 
@@ -35,7 +36,9 @@ type Paso = { titulo: string; detalle: string; hecho: boolean | null; accion?: {
 
 export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes, onCambio }: Props) {
   // La espera y el archivo van en el contenedor del kit (ADR 0133): el botón sólo se deshabilita.
-  const gen = useGeneracion({ titulo: "Excel del barrido", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el" });
+  const gen = useGeneracion({ titulo: "Plantilla vacía", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
+  const genBase = useGeneracion({ titulo: "Base de barrido", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
+  const resumenBase = useResumenBaseDeBarrido(campaignId, config.revision);
   const enCurso = gen.estado.fase === "en_curso";
   const { barrido } = config;
   const casos = config.muestra + config.backup;
@@ -64,6 +67,7 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
     },
   ];
   const generar = () => { void gen.ejecutar(() => apiMaterialTelefonicaPlantilla(campaignId)); };
+  const generarBase = () => { void genBase.ejecutar(() => apiMaterialTelefonicaBaseBarrido(campaignId)); };
 
   return (
     <div className="rec-tel-barrido" data-qa-geometry-group="material-campo/telefonica/barrido" data-qa-geometry-contract="intrinsic">
@@ -97,12 +101,14 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
             </li>
           ))}
         </ol>
-        <p className="rec-tel-alterno">
-          Sin Sheets:{" "}
+        <div className="rec-tel-alterno">
+          <span>Sin Sheets:</span>
+          <AccionBaseDeBarrido resumen={resumenBase} enCurso={genBase.estado.fase === "en_curso"} onGenerar={generarBase} />
           <PulsoButton variant="ghost" size="sm" disabled={enCurso} onClick={generar}>
-            {`Excel del barrido${casos ? ` (${fmt(casos)} filas)` : " (2,000 filas)"}`}
+            {`Plantilla vacía${casos ? ` (${fmt(casos)} filas)` : " (2,000 filas)"}`}
           </PulsoButton>
-        </p>
+        </div>
+        <ContenedorEntregable estado={genBase.estado} forma="bloque" onCerrar={genBase.cerrar} />
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </section>
 

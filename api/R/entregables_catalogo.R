@@ -57,6 +57,7 @@
   "asignacion_encuestadores_ump|Asignación de encuestadores por UMP|mc|0|1",
   "asignacion_encuestadores_cuotas|Asignación de encuestadores por cuotas|mc|0|1",
   "plantilla_barrido|Plantilla de barrido|mc|0|1",
+  "base_barrido|Base de barrido|mc|0|1",
   "supervision_base|Base de supervisión|mc|0|1",
   "aulas_disponibilidad_plantilla|Plantilla de disponibilidad de aplicadores|mc|0|1",
   "aulas_asignacion_plantilla|Plantilla de asignación de aplicadores|mc|0|1",

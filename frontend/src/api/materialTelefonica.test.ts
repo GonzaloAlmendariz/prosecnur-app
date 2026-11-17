@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { resolverSeccionTelefonica } from "../features/recopiladores/telefonica/navegacionTelefonica";
 import { partirLista } from "../features/recopiladores/telefonica/modeloTelefonico";
-import { normalizarConfigTelefonica } from "./materialTelefonica";
+import { normalizarConfigTelefonica, normalizarResumenBaseDeBarrido } from "./materialTelefonica";
 
 describe("normalizarConfigTelefonica", () => {
   it("lee la configuración con escalares de R y descarta lo que no tiene forma", () => {
@@ -48,5 +48,18 @@ describe("navegación y listas de la campaña telefónica", () => {
 
   it("parte una lista por comas, sin vacíos ni repetidos", () => {
     expect(partirLista("Sede, Periodo de Llegada,, Sede\nComponente")).toEqual(["Sede", "Periodo de Llegada", "Componente"]);
+  });
+});
+
+describe("normalizarResumenBaseDeBarrido", () => {
+  it("lee los conteos como los serializa R", () => {
+    expect(normalizarResumenBaseDeBarrido({ disponible: [true], casos: [1401], muestra: 1001, respaldo: [400], respaldo_fuera: 0, responsables: [10] }))
+      .toEqual({ disponible: true, casos: 1401, muestra: 1001, respaldo: 400, respaldoFuera: 0, responsables: 10 });
+  });
+
+  it("sin selección conserva el motivo y el código que manda el backend", () => {
+    expect(normalizarResumenBaseDeBarrido({ disponible: false, codigo: ["E_COLLECTION_BARRIDO_SIN_SELECCION"], motivo: ["Falta la selección"] }))
+      .toEqual({ disponible: false, motivo: "Falta la selección", codigo: "E_COLLECTION_BARRIDO_SIN_SELECCION" });
+    expect(normalizarResumenBaseDeBarrido(null).disponible).toBe(false);
   });
 });

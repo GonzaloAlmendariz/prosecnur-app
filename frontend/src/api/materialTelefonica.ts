@@ -3,6 +3,8 @@
 //   GET/PUT /api/recopiladores/campaigns/telefonica/config   la configuración (sin datos
 //       personales: el listado vive en el archivo del operativo).
 //   POST    /api/recopiladores/campaigns/telefonica/plantilla  el libro del barrido.
+//   GET/POST /api/recopiladores/campaigns/telefonica/base-barrido  cuántos casos saldrían de la
+//       selección de Cálculo de muestra y el libro lleno con ellos.
 //
 // Normalización defensiva: R serializa un vector de largo uno como escalar, un NA como
 // `null` y una lista vacía como `{}`.
@@ -166,6 +168,62 @@ export async function apiMaterialTelefonicaPlantilla(campaignId: string): Promis
   const file_id = texto(o.file_id);
   if (!file_id) throw new Error("El backend no devolvió la plantilla.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), filas: entero(o.filas), status: entero(o.status) };
+}
+
+// ---- La base de barrido llena con la selección de Cálculo de muestra -----------------------------------
+
+export type ResumenBaseDeBarrido =
+  | { disponible: false; motivo: string; codigo: string | null }
+  | {
+      disponible: true;
+      casos: number;
+      muestra: number;
+      /** Casos de respaldo que van en el libro (sin responsable). */
+      respaldo: number;
+      /** Casos de respaldo de la selección que no van porque la campaña no usa reemplazo. */
+      respaldoFuera: number;
+      responsables: number;
+    };
+
+export type BaseDeBarrido = PlantillaDelBarrido & { casos: number; muestra: number; respaldo: number };
+
+export function normalizarResumenBaseDeBarrido(r: unknown): ResumenBaseDeBarrido {
+  const o = esRegistro(r) ? r : {};
+  if (escalar(o.disponible) !== true) {
+    return { disponible: false, motivo: texto(o.motivo) || "No hay selección de Cálculo de muestra.", codigo: texto(o.codigo) || null };
+  }
+  return {
+    disponible: true,
+    casos: entero(o.casos),
+    muestra: entero(o.muestra),
+    respaldo: entero(o.respaldo),
+    respaldoFuera: entero(o.respaldo_fuera),
+    responsables: entero(o.responsables),
+  };
+}
+
+export async function apiMaterialTelefonicaBaseBarridoResumen(campaignId: string): Promise<ResumenBaseDeBarrido> {
+  const qs = new URLSearchParams({ id: campaignId });
+  return normalizarResumenBaseDeBarrido(
+    await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/telefonica/base-barrido?${qs.toString()}`, { headers: headers() })),
+  );
+}
+
+export async function apiMaterialTelefonicaBaseBarrido(campaignId: string): Promise<BaseDeBarrido> {
+  const r = await handle<unknown>(
+    await apiFetch("/api/recopiladores/campaigns/telefonica/base-barrido", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
+  );
+  const o = esRegistro(r) ? r : {};
+  const file_id = texto(o.file_id);
+  if (!file_id) throw new Error("El backend no devolvió la base de barrido.");
+  return {
+    ...camposDeEntregable(o), file_id, filename: texto(o.filename), filas: entero(o.casos), status: 0,
+    casos: entero(o.casos), muestra: entero(o.muestra), respaldo: entero(o.respaldo),
+  };
 }
 
 // ---- La base de barrido en el Sheets del estudio (decisión de Gonzalo 2 nov 2026) ----------------------
