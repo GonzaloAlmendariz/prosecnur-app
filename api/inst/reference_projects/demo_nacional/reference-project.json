@@ -10,7 +10,7 @@
   "sintetico": true,
   "generador": "api/scripts/demo_campo_territorial.R",
   "semilla": 20261117,
-  "project_sha256": "d23bb80d059ed23be0eaf56e33bf189e3e0ca7fa20def3675b945de0d0f8d773",
+  "project_sha256": "dc84f1ce3292cf7ac7e233d0cb86ed6928937554d550eba46f95d149e9dda72f",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": true,

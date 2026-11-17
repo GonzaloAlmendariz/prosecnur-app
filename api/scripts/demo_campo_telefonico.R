@@ -717,6 +717,9 @@ dt_construir <- function(out_dir) {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   destino <- file.path(out_dir, paste0(DT_SLUG, ".pulso"))
   if (file.exists(destino)) Sys.chmod(destino, mode = "0644")
+  # Los módulos del proyecto se declaran: sin la lista, el Home los deduce del avance y Material de campo no
+  # aparece en la barra (QA de la demo, 17/11), así que no se llegaba a la plantilla de barrido con clics.
+  session_set(sid, "project_modules", list("calc-muestra", "material-campo", "monitoreo"))
   s <- session_get(sid); s$project_dirty <- TRUE; .session_env[[sid]] <- s
   build_pulso(sid, destino, project_name = DT_NOMBRE, allow_empty_overwrite = TRUE)
   hallazgos <- pulso_detectar_pii(destino)

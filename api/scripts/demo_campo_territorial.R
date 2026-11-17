@@ -979,6 +979,9 @@ dct_construir <- function(clave, out_root) {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   destino <- file.path(out_dir, paste0(demo$slug, ".pulso"))
   if (file.exists(destino)) Sys.chmod(destino, mode = "0644")
+  # Los módulos del proyecto se declaran: sin la lista, el Home los deduce del avance y Material de campo no
+  # aparece en la barra (QA de la demo, 17/11).
+  session_set(sid, "project_modules", list("calc-muestra", "hojas-ruta", "material-campo", "monitoreo"))
   s <- session_get(sid); s$project_dirty <- TRUE; .session_env[[sid]] <- s
   build_pulso(sid, destino, project_name = demo$nombre, allow_empty_overwrite = TRUE)
   t_total <- as.numeric(difftime(Sys.time(), t0, units = "secs"))

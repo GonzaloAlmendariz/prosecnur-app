@@ -10,7 +10,7 @@
   "sintetico": true,
   "generador": "api/scripts/demo_campo_telefonico.R",
   "semilla": 20261109,
-  "project_sha256": "fe8bc0540fd5745dad4badd88b37187c5bf973aa4f6c95bbf879f7dee2869c9e",
+  "project_sha256": "289d62bc40bf51d7be439a65f0735f7277ebed98d1b931bec6a7a82ca2dc7ceb",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": true,
