@@ -34,8 +34,8 @@ function reglasEncendidas(state: MonitoreoState | null | undefined) {
  * lo mismo que hoy —la familia y el color que guarda el definidor— y al lado,
  * en lectura, la familia con la que el motor cuenta cada status (P18: son dos
  * vocabularios y no se reconcilian aquí). A la derecha, si el proyecto cuenta
- * con sus reglas, los intentos que registra la hoja para la cola y la nota de
- * que el modo no declara casos agotados.
+ * con sus reglas, los intentos que registra la hoja para la cola, que se
+ * informan: la app no marca casos agotados (decisión del 2026-11-17).
  */
 export function Estados({
   reports,
@@ -194,8 +194,8 @@ export function Estados({
             <p title="Actualiza para leer los intentos">El corte no trae la cola de insistencia</p>
           )}
           {/* El aviso va dentro de la tarjeta de los intentos, que es de lo que habla. */}
-          <NotaDelModo tono="info" className="mon-insumos-nota-modo">
-            <strong title="El supervisor decide cuándo dejar de insistir mirando intentos, status y observación">Sin regla de agotado</strong>
+          <NotaDelModo tono="neutro" className="mon-insumos-nota-modo">
+            Los intentos se informan; cerrar un caso lo decide el supervisor en la hoja.
           </NotaDelModo>
         </section>
 

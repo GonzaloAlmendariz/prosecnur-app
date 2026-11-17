@@ -37,6 +37,20 @@ function haceDias(dias: number | null) {
 const HOJA_SIN_ENVIO = "Efectivas en la hoja sin envío efectivo en la plataforma";
 const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
 const CORTAS = "Envíos efectivos de menos de 5 min que hizo en la plataforma";
+const CONTACTO = "Llamados en que se habló con la persona: efectiva, rechazo, volver a llamar o informante no disponible";
+
+/** Por qué un operador no tiene tasa de contacto. */
+function causaSinContacto(modelo: Modelo) {
+  if (modelo.contactoSinReglas) return "Sin tasa de contacto: confirma los estados en Insumos, Estados.";
+  if (modelo.contactoSinRegla.length) return `Sin tasa de contacto: falta la regla de ${modelo.contactoSinRegla.join(", ")} en Insumos, Estados.`;
+  return "Sin tasa de contacto en este corte.";
+}
+
+function tituloDeContacto(op: OperadorDeEquipo, modelo: Modelo) {
+  if (!op.contacto) return causaSinContacto(modelo);
+  if (op.contacto.senal !== "bajo" || modelo.medianaContacto == null) return undefined;
+  return `25 % o más por debajo de la mediana del equipo (${pctConEspacio(modelo.medianaContacto)})`;
+}
 
 function TablaDeCarga({
   modelo,
@@ -61,11 +75,17 @@ function TablaDeCarga({
             <th scope="col" className="is-num">Sin llamar</th>
             {conActividad ? <th scope="col" className="is-num" title="Días desde el último intento que registró en la hoja, al corte">Último intento</th> : null}
             <th scope="col" className="is-num">Efectivas hoja</th>
-            <th scope="col" className="is-num">Efectivas plataforma</th>
             <th scope="col" className="is-num" title={HOJA_SIN_ENVIO}>Hoja sin envío</th>
             <th scope="col" className="is-num" title={ENVIO_SIN_HOJA}>Envío sin hoja</th>
             {conCortas ? <th scope="col" className="is-num" title={CORTAS}>Menos de 5 min</th> : null}
-            <th scope="col" className="is-num" title="Llamados que no terminaron en efectiva">Sin efectiva</th>
+            <th
+              scope="col"
+              className="is-num"
+              title={`${CONTACTO}${modelo.medianaContacto == null ? "" : `; el equipo, ${pctConEspacio(modelo.medianaContacto)}`}`}
+            >
+              Contacto
+            </th>
+            <th scope="col" className="is-num" title="Efectivas sobre los llamados con contacto">{"Efectivas\u00a0/ contacto"}</th>
             <th
               scope="col"
               className="is-num"
@@ -95,8 +115,7 @@ function TablaDeCarga({
                 {conActividad ? (
                   <td className={`is-num mon-equipo-ultimo${altoSinLlamar && (op.diasSinActividad ?? 0) >= 2 ? " mon-equipo-sin-llamar is-alto" : ""}`}>{haceDias(op.diasSinActividad)}</td>
                 ) : null}
-                <td className="is-num">{n(op.efectivasHoja)}</td>
-                <td className="is-num">{n(op.efectivasKobo)}</td>
+                <td className="is-num" title={`${n(op.efectivasKobo)} en la plataforma`}>{n(op.efectivasHoja)}</td>
                 <td className={`is-num${op.hojaSinEnvio ? " mon-equipo-brecha" : ""}`} title={op.hojaSinEnvio ? HOJA_SIN_ENVIO : undefined}>{n(op.hojaSinEnvio)}</td>
                 <td className={`is-num${op.envioSinHoja ? " mon-equipo-desactualizada" : ""}`} title={op.envioSinHoja ? ENVIO_SIN_HOJA : undefined}>{n(op.envioSinHoja)}</td>
                 {conCortas ? (
@@ -105,7 +124,11 @@ function TablaDeCarga({
                     {op.cortas ? <span className="pulso-sr-only">, entrevistas cortas</span> : null}
                   </td>
                 ) : null}
-                <td className="is-num">{pctConEspacio(op.pctSinEfectiva)}</td>
+                <td className={`is-num${op.contacto?.senal === "bajo" ? " mon-equipo-contacto-bajo" : ""}`} title={tituloDeContacto(op, modelo)}>
+                  {pctConEspacio(op.contacto?.tasa ?? null)}
+                  {op.contacto?.senal === "bajo" ? <span className="pulso-sr-only">, contacto bajo la mediana del equipo</span> : null}
+                </td>
+                <td className="is-num">{pctConEspacio(op.contacto?.efectivasPorContacto ?? null)}</td>
                 <td className={`is-num${op.intensidad === "bajo" ? " mon-equipo-insiste-poco" : ""}`} title={op.intensidad === "bajo" ? "Insiste menos que el equipo" : undefined}>
                   {decimal(op.promedioIntentos)}
                   {op.intensidad === "bajo" ? <span className="pulso-sr-only">, insiste menos que el equipo</span> : null}
@@ -121,10 +144,11 @@ function TablaDeCarga({
               <td className="is-num">{n(modelo.sinAsignar.asignados)}</td>
               {conActividad ? <td className="is-num">—</td> : null}
               <td className="is-num">0</td>
-              <td className="is-num">{n(modelo.sinAsignar.efectivasKobo)}</td>
               <td className="is-num">—</td>
-              <td className="is-num">—</td>
+              {/* Sin responsable la hoja no marca efectivas: todo envío efectivo de estos casos es un envío sin hoja. */}
+              <td className={`is-num${modelo.sinAsignar.efectivasKobo ? " mon-equipo-desactualizada" : ""}`} title={ENVIO_SIN_HOJA}>{n(modelo.sinAsignar.efectivasKobo)}</td>
               {conCortas ? <td className="is-num">—</td> : null}
+              <td className="is-num">—</td>
               <td className="is-num">—</td>
               <td className="is-num">—</td>
             </tr>
@@ -154,6 +178,34 @@ function SinBarrer({ sinBarrer, disponible }: { sinBarrer: OperadorNoBarrido | n
       </dl>
       {disponible ? null : (
         <p className="mon-equipo-status-unico">Sin cálculo de atraso todavía: actualiza los datos para leer los casos sin barrer.</p>
+      )}
+    </section>
+  );
+}
+
+/** Bloque "Contacto" de la ficha: si llega a la persona o se queda en el no contesta, frente al equipo. */
+function Contacto({ operador, modelo }: { operador: OperadorDeEquipo; modelo: Modelo }) {
+  const contacto = operador.contacto;
+  return (
+    <section className="mon-equipo-bloque" aria-label="Contacto">
+      <header className="mon-ctl-panel-cabecera mon-equipo-bloque-cabecera">
+        <b title={CONTACTO}>Contacto</b>
+      </header>
+      {contacto ? (
+        <dl className="mon-equipo-datos">
+          <div><dt>Llamados con contacto</dt><dd>{n(contacto.contactos)} de {n(contacto.llamados)}</dd></div>
+          <div className={contacto.senal === "bajo" ? "is-alerta" : undefined}>
+            <dt>Tasa de contacto</dt>
+            <dd>
+              {pctConEspacio(contacto.tasa)}
+              {contacto.senal === "bajo" ? <span className="pulso-sr-only">, 25 % o más por debajo de la mediana del equipo</span> : null}
+            </dd>
+          </div>
+          {modelo.medianaContacto == null ? null : <div><dt>Mediana del equipo</dt><dd>{pctConEspacio(modelo.medianaContacto)}</dd></div>}
+          <div><dt>Efectivas por contacto</dt><dd>{pctConEspacio(contacto.efectivasPorContacto)}</dd></div>
+        </dl>
+      ) : (
+        <p className="mon-equipo-status-unico">{causaSinContacto(modelo)}</p>
       )}
     </section>
   );
@@ -225,6 +277,7 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
           </dl>
         </section>
       ) : null}
+      <Contacto operador={operador} modelo={modelo} />
       <section className="mon-equipo-bloque" aria-label="Insistencia">
         <header className="mon-ctl-panel-cabecera mon-equipo-bloque-cabecera">
           <b>Insistencia</b>

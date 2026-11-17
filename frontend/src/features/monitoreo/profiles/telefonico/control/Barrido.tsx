@@ -53,7 +53,7 @@ function SinContacto({ sinContacto }: { sinContacto: Modelo["sinContacto"] }) {
   const maximo = Math.max(1, ...(sinContacto?.porCategoria ?? []).map((fila) => fila.casos));
   return (
     <section className="mon-ctl-panel mon-barrido-sin-llamar" aria-label={titulo}>
-      <header className="mon-ctl-panel-cabecera" title="Casos en cola que no contestan o están apagados en el último intento">
+      <header className="mon-ctl-panel-cabecera" title="Casos en cola que no contestan o están apagados en el último intento. El umbral solo agrupa casos para informar; cerrar un caso lo decide el supervisor en la hoja.">
         <b>{titulo}</b>
         {sinContacto ? <span>{n(sinContacto.total)} {sinContacto.total === 1 ? "caso" : "casos"}</span> : null}
       </header>

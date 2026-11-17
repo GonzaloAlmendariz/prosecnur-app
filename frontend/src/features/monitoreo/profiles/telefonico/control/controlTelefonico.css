@@ -657,6 +657,7 @@
  * desactualizada (envío sin marcar) es un aviso menor: mismo tono, sin negrita. */
 .mon-equipo-brecha,
 .mon-equipo-cortas,
+.mon-equipo-contacto-bajo,
 .mon-equipo-insiste-poco {
   color: var(--pulso-warn-fg);
   font-weight: var(--pulso-weight-bold);
@@ -935,6 +936,8 @@
   margin: 0;
   font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
+  /* La cifra no se parte: "66.7 %" partido dejaba el signo solo en otra línea. */
+  white-space: nowrap;
 }
 
 .mon-equipo-datos {
