@@ -98,8 +98,31 @@ export type DistribucionDeLasQueCuentan = {
   edad: GrupoDeDistribucion[];
 };
 
+/**
+ * Una ciudad del estudio (la provincia, por los 4 primeros dígitos del ubigeo) con el subtotal de sus distritos.
+ * Solo se arma cuando el corte trae distritos de más de una provincia (diseño nacional o multiciudad).
+ */
+export type CiudadDelAvance = {
+  /** Código de provincia (4 dígitos), o "" para los distritos sin ubigeo. */
+  codigo: string;
+  nombre: string;
+  filas: FilaDeDistrito[];
+  cuentan: number;
+  meta: number | null;
+  /** Σ lo que falta en cada distrito de la ciudad, sin compensar, como la suma de la tabla. */
+  faltan: number | null;
+  observacion: number;
+  enCorte: number;
+  avance: string;
+  proporcion: number;
+  tono: TonoDeDistrito;
+  conAvance: number;
+};
+
 export type ModeloDistritos = {
   filas: FilaDeDistrito[];
+  /** `null` con una sola provincia: la tabla lista distritos sin agrupar. */
+  ciudades: CiudadDelAvance[] | null;
   suma: SumaDeDistritos;
   /** `null` si todo el corte cae en algún distrito, o si el corte no trae el total del avance. */
   sinDistrito: SinDistrito | null;
@@ -374,6 +397,59 @@ export function distribucionDeLasQueCuentan(reports: MonitoreoTerritorialDashboa
   };
 }
 
+/* ---------- Ciudades (provincia del ubigeo) ---------- */
+
+const provinciaDe = (ubigeo: string) => (/^\d{6}$/.test(ubigeo) ? ubigeo.slice(0, 4) : "");
+
+/** Nombre de cada provincia según las manzanas de la ruta (`provincia` de `block_progress` o `route_blocks`). */
+function nombresDeProvincia(reports: MonitoreoTerritorialDashboard | null | undefined): Map<string, string> {
+  const nombres = new Map<string, string>();
+  for (const manzana of [...(reports?.block_progress ?? []), ...(reports?.route_blocks ?? [])]) {
+    const codigo = provinciaDe(texto(manzana?.ubigeo));
+    const nombre = texto(manzana?.provincia);
+    if (codigo && nombre && !nombres.has(codigo)) nombres.set(codigo, nombreDeDistrito(nombre));
+  }
+  return nombres;
+}
+
+/**
+ * Agrupa las filas por ciudad, con los atrasados primero: menor avance sobre la meta, y a igual avance la que más
+ * le falta. Dentro de cada ciudad los distritos siguen el orden de la tabla. `null` si hay una sola provincia.
+ */
+export function agruparPorCiudad(filas: readonly FilaDeDistrito[], reports: MonitoreoTerritorialDashboard | null | undefined): CiudadDelAvance[] | null {
+  const codigos = new Set(filas.map((fila) => provinciaDe(fila.ubigeo)).filter(Boolean));
+  if (codigos.size < 2) return null;
+  const nombres = nombresDeProvincia(reports);
+  const grupos = new Map<string, FilaDeDistrito[]>();
+  for (const fila of filas) {
+    const codigo = provinciaDe(fila.ubigeo);
+    grupos.set(codigo, [...(grupos.get(codigo) ?? []), fila]);
+  }
+  return [...grupos.entries()].map(([codigo, filasDeCiudad]): CiudadDelAvance => {
+    const conMeta = filasDeCiudad.filter((fila) => fila.meta != null);
+    const cuentan = filasDeCiudad.reduce((total, fila) => total + fila.cuentan, 0);
+    const meta = conMeta.length ? conMeta.reduce((total, fila) => total + (fila.meta ?? 0), 0) : null;
+    const faltan = conMeta.length ? conMeta.reduce((total, fila) => total + (fila.faltan ?? 0), 0) : null;
+    return {
+      codigo,
+      nombre: codigo ? nombres.get(codigo) ?? `Provincia ${codigo}` : "Sin ubigeo",
+      filas: filasDeCiudad,
+      cuentan,
+      meta,
+      faltan,
+      observacion: filasDeCiudad.reduce((total, fila) => total + fila.observacion, 0),
+      enCorte: filasDeCiudad.reduce((total, fila) => total + fila.enCorte, 0),
+      avance: meta ? pctEntero(cuentan, meta) : "Sin meta",
+      proporcion: meta ? proporcion(cuentan, meta) : 0,
+      tono: meta == null ? "sin-meta" : (faltan ?? 0) <= 0 ? "completo" : cuentan <= 0 ? "sin-avance" : "en-curso",
+      conAvance: filasDeCiudad.filter((fila) => fila.cuentan > 0).length,
+    };
+  }).sort((a, b) => (a.meta == null ? 1 : 0) - (b.meta == null ? 1 : 0)
+    || a.proporcion - b.proporcion
+    || (b.faltan ?? 0) - (a.faltan ?? 0)
+    || a.nombre.localeCompare(b.nombre, "es-PE"));
+}
+
 /* ---------- El modelo de la vista ---------- */
 
 export function construirDistritos(reports: MonitoreoTerritorialDashboard | null | undefined): ModeloDistritos {
@@ -396,6 +472,7 @@ export function construirDistritos(reports: MonitoreoTerritorialDashboard | null
   const meta = conMeta.length ? conMeta.reduce((total, fila) => total + (fila.meta ?? 0), 0) : null;
   return {
     filas,
+    ciudades: agruparPorCiudad(filas, reports),
     suma: {
       cuentan,
       meta,

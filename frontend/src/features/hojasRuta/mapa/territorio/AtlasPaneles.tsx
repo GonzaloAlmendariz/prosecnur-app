@@ -8,6 +8,8 @@ import { ciudadesDeDepartamento } from "./atlasFoco";
 import "./atlas.css";
 import { DistritoAtlasTarjeta, type DistritoAtlas } from "./DistritoAtlasTarjeta";
 import { AtlasResumen } from "./AtlasResumen";
+import { gruposPorMacrorregion, type CiudadDelDiseno, type CondicionAtlas, type DisenoDelAtlas } from "./disenoDelAtlas";
+import { MACRORREGIONES } from "../muestra/EstratoMuestral";
 
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -22,14 +24,14 @@ const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(n));
 const enMiles = (n: number) => (n >= 1e6 ? `${formatoDecimal(n / 1e6, 1)} M` : `${fmt(n / 1000)} mil`);
 
 /** Silueta de la huella urbana de una ciudad, a su propia escala. */
-export function Silueta({ ciudad, tam, enEstudio }: { ciudad: CiudadAtlas; tam: number; enEstudio: boolean }) {
+export function Silueta({ ciudad, tam, enEstudio, condicion }: { ciudad: CiudadAtlas; tam: number; enEstudio: boolean; condicion?: CondicionAtlas }) {
   const anillos = ciudad.silueta.map((r) => r.map(([lon, lat]) => proyectarLonLat(lon, lat)));
   const [x0, y0, x1, y1] = ciudad.caja;
   const s = Math.min((tam - 6) / (x1 - x0 || 1), (tam - 6) / (y1 - y0 || 1));
   const ox = (tam - (x1 - x0) * s) / 2, oy = (tam - (y1 - y0) * s) / 2;
   const d = anillos.map((r) => "M" + r.map(([x, y]) => `${((x - x0) * s + ox).toFixed(1)},${((y - y0) * s + oy).toFixed(1)}`).join("L") + "Z").join("");
   return (
-    <svg className="hr-atlas-silueta" data-en-estudio={enEstudio || undefined} width={tam} height={tam} viewBox={`0 0 ${tam} ${tam}`} aria-hidden="true">
+    <svg className="hr-atlas-silueta" data-en-estudio={enEstudio || undefined} data-condicion={condicion} width={tam} height={tam} viewBox={`0 0 ${tam} ${tam}`} aria-hidden="true">
       <path d={d} fillRule="evenodd" />
     </svg>
   );
@@ -45,9 +47,73 @@ type EstructuraProps = {
   onEnfocar: (codigo: string | null) => void;
   onAbrir: (codigo: string) => void;
   onTodoPeru?: () => void;
+  /** El diseño calculado (estrato provincia): la lista va por macrorregión y dice la condición de cada ciudad. */
+  diseno?: DisenoDelAtlas | null;
 };
 
-export function AtlasEstructura({ ciudades, enEstudio, confirmados, enfocada, departamento = null, onEnfocar, onAbrir, onTodoPeru }: EstructuraProps) {
+const fmtPi = (pi: number) => pi.toFixed(2);
+
+/** "Fija, 13 rutas", "Aleatoria, 11 rutas (π 0.45)", "No seleccionada (π 0.20)". */
+export function textoDeCondicion(d: CiudadDelDiseno): string {
+  const rutas = `${fmt(d.rutas)} ${d.rutas === 1 ? "ruta" : "rutas"}`;
+  if (d.condicion === "fija") return d.provincias > 1 ? `Fijas (${d.provincias} provincias), ${rutas}` : `Fija, ${rutas}`;
+  if (d.condicion === "aleatoria") return `Aleatoria, ${rutas} (π ${fmtPi(d.pi)})`;
+  return `No seleccionada (π ${fmtPi(d.pi)})`;
+}
+
+export function AtlasEstructura(props: EstructuraProps) {
+  if (props.diseno) return <AtlasDelDiseno {...props} diseno={props.diseno} />;
+  return <AtlasSinDiseno {...props} />;
+}
+
+/** Con el diseño calculado: cuántas ciudades se visitan y, por macrorregión, la condición de cada una. */
+function AtlasDelDiseno({ ciudades, confirmados, enfocada, onAbrir, diseno }: EstructuraProps & { diseno: DisenoDelAtlas }) {
+  const visitadas = diseno.conteo.fija + diseno.conteo.aleatoria;
+  const grupos = gruposPorMacrorregion(ciudades, diseno);
+  return (
+    <div className="hr-atlas-estructura">
+      <header className="hr-atlas-cab">
+        <small>Territorio del estudio</small>
+        <h2>{fmt(visitadas)} {visitadas === 1 ? "ciudad visitada" : "ciudades visitadas"}</h2>
+        <p>
+          {diseno.distritosConRuta != null
+            ? `${fmt(diseno.distritosConRuta)} distritos con ruta, de ${fmt(confirmados.length)} confirmados`
+            : `${fmt(confirmados.length)} distritos confirmados`}
+        </p>
+      </header>
+      <div className="hr-atlas-lista">
+        {grupos.map((g) => {
+          const enGrupo = g.ciudades.filter((c) => diseno.porCiudad.get(c.codigo)?.condicion !== "no-seleccionada").length;
+          return (
+            <section key={g.macrorregion} aria-label={MACRORREGIONES[g.macrorregion] ?? g.macrorregion}>
+              <h3>{MACRORREGIONES[g.macrorregion] ?? g.macrorregion} <span>{fmt(enGrupo)} de {fmt(g.ciudades.length)} visitadas</span></h3>
+              <ul>
+                {g.ciudades.map((c) => {
+                  const d = diseno.porCiudad.get(c.codigo);
+                  if (!d) return null;
+                  return (
+                    <li key={c.codigo}>
+                      <button type="button" className="hr-atlas-ciudad" aria-current={enfocada === c.codigo || undefined} onClick={() => onAbrir(c.codigo)}>
+                        <Silueta ciudad={c} tam={d.condicion === "no-seleccionada" ? 28 : 40} enEstudio={d.condicion === "fija"} condicion={d.condicion} />
+                        <span>
+                          <strong>{c.nombre}</strong>
+                          <small className="hr-atlas-condicion" data-condicion={d.condicion}>{textoDeCondicion(d)}</small>
+                        </span>
+                        <ChevronRight size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AtlasSinDiseno({ ciudades, enEstudio, confirmados, enfocada, departamento = null, onEnfocar, onAbrir, onTodoPeru }: EstructuraProps) {
   const delEstudio = ciudades.filter((c) => enEstudio.includes(c.codigo));
   const delDepartamento = departamento ? new Set(ciudadesDeDepartamento(ciudades, departamento).map((c) => c.codigo)) : null;
   const otras = ciudades.filter((c) => !enEstudio.includes(c.codigo) && (!delDepartamento || delDepartamento.has(c.codigo)));

@@ -151,4 +151,43 @@ describe("Avance › Resumen › Distritos: el modelo", () => {
     expect(modelo.suma.meta).toBeNull();
     expect(modelo.cuotas).toBeNull();
   });
+
+  // Diseño nacional: la provincia (4 primeros dígitos del ubigeo) agrupa; el atrasado va primero y las sumas cuadran.
+  it("con más de una provincia agrupa por ciudad, con su subtotal y la ciudad sin avance primero", () => {
+    const fila = (ubigeo: string, distrito: string, meta: number, validas: number) => ({ ubigeo, distrito, meta, total: validas, validas, revision: 0, no_defendibles: 0, avance_pct: (validas / meta) * 100, brecha: meta - validas });
+    const modelo = construirDistritos(corte({
+      advance: {
+        ...CORTE_DE_RESUMEN.advance,
+        total_respuestas: 70,
+        validas: 70,
+        district_progress: [
+          fila("150132", "SAN JUAN DE LURIGANCHO", 40, 20),
+          fila("150103", "ATE", 32, 30),
+          fila("040101", "AREQUIPA", 24, 20),
+          fila("040103", "CAYMA", 24, 0),
+          fila("021801", "CHIMBOTE", 40, 0),
+        ],
+      },
+      block_progress: [
+        { ubigeo: "150132", provincia: "LIMA" },
+        { ubigeo: "040101", provincia: "AREQUIPA" },
+      ],
+      route_blocks: [{ ubigeo: "021801", provincia: "SANTA" }],
+    }));
+    expect(modelo.ciudades?.map((ciudad) => [ciudad.nombre, ciudad.cuentan, ciudad.meta, ciudad.avance])).toEqual([
+      ["Santa", 0, 40, "0 %"],
+      ["Arequipa", 20, 48, "42 %"],
+      ["Lima", 50, 72, "69 %"],
+    ]);
+    expect(modelo.ciudades?.[0]).toMatchObject({ tono: "sin-avance", faltan: 40 });
+    // Dentro de la ciudad, el orden de la tabla: el que menos avanza primero.
+    expect(modelo.ciudades?.[1].filas.map((f) => f.nombre)).toEqual(["Cayma", "Arequipa"]);
+    const suma = modelo.ciudades?.reduce((total, ciudad) => total + ciudad.cuentan, 0);
+    expect(suma).toBe(modelo.suma.cuentan);
+    expect(modelo.ciudades?.reduce((total, ciudad) => total + (ciudad.faltan ?? 0), 0)).toBe(modelo.suma.faltan);
+  });
+
+  it("con una sola provincia no agrupa", () => {
+    expect(construirDistritos(CORTE_DE_RESUMEN).ciudades).toBeNull();
+  });
 });

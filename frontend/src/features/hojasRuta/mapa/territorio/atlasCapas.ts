@@ -1,27 +1,39 @@
 import type { UtilLienzo } from "../lienzo/LienzoMapa";
 import { mezclar } from "../lienzo/capas";
 import { radioCiudad, type CiudadAtlas } from "./ciudades";
+import type { DisenoDelAtlas } from "./disenoDelAtlas";
 
 /**
  * Las ciudades del atlas en pantalla: un círculo de área proporcional a la población, relleno del
  * acento si está en el estudio, y su nombre con anticolisión simple (ganan las del estudio y las
  * grandes). Puro salvo el contexto del canvas.
  */
-export function dibujarCiudadesAtlas(ctx: CanvasRenderingContext2D, u: UtilLienzo, ciudades: readonly CiudadAtlas[], enEstudio: readonly string[], enfocada: string | null) {
+export function dibujarCiudadesAtlas(ctx: CanvasRenderingContext2D, u: UtilLienzo, ciudades: readonly CiudadAtlas[], enEstudio: readonly string[], enfocada: string | null, diseno: DisenoDelAtlas | null = null) {
   const acento = u.colores.acento;
+  // Con el diseño calculado (estrato provincia) el punto dice la condición: fija rellena, aleatoria a medio tono
+  // con borde del acento, no seleccionada hueca con borde gris punteado. Sin diseño, en el estudio o no.
+  const condicionDe = (codigo: string) => diseno?.porCiudad.get(codigo)?.condicion ?? null;
   // La ciudad enfocada ya muestra sus distritos con nombre: su círculo, encima, tapaba el centro.
   const puntos = ciudades
     .filter((c) => c.codigo !== enfocada)
-    .map((c) => ({ c, p: u.aPantalla(c.centroMundo[0], c.centroMundo[1]), r: radioCiudad(c.poblacion), est: enEstudio.includes(c.codigo) }));
-  for (const { c, p, r, est } of puntos) {
+    .map((c) => {
+      const condicion = condicionDe(c.codigo);
+      return { c, p: u.aPantalla(c.centroMundo[0], c.centroMundo[1]), r: radioCiudad(c.poblacion), condicion, est: diseno ? condicion === "fija" || condicion === "aleatoria" : enEstudio.includes(c.codigo) };
+    });
+  for (const { c, p, r, est, condicion } of puntos) {
     ctx.beginPath();
     ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
-    ctx.fillStyle = est ? acento : mezclar(u.colores.fondo, acento, 0.16);
+    ctx.fillStyle = condicion === "aleatoria" ? mezclar(u.colores.fondo, acento, 0.42) : condicion === "no-seleccionada" ? u.colores.fondo : est ? acento : mezclar(u.colores.fondo, acento, 0.16);
     ctx.fill();
-    ctx.lineWidth = enfocada === c.codigo ? 2.4 : 1.2;
-    ctx.strokeStyle = enfocada === c.codigo ? u.colores.texto : est ? mezclar(acento, u.colores.texto, 0.3) : mezclar(u.colores.fondo, acento, 0.7);
+    ctx.lineWidth = enfocada === c.codigo ? 2.4 : condicion === "aleatoria" ? 2 : 1.2;
+    ctx.strokeStyle = enfocada === c.codigo ? u.colores.texto
+      : condicion === "aleatoria" ? acento
+        : condicion === "no-seleccionada" ? mezclar(u.colores.fondo, u.colores.texto, 0.45)
+          : est ? mezclar(acento, u.colores.texto, 0.3) : mezclar(u.colores.fondo, acento, 0.7);
+    ctx.setLineDash(condicion === "no-seleccionada" ? [2.5, 2] : []);
     ctx.stroke();
   }
+  ctx.setLineDash([]);
   ctx.font = "600 12px -apple-system, system-ui, sans-serif";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";

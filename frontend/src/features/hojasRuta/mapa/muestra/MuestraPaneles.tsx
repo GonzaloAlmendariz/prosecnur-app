@@ -14,6 +14,9 @@ import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import type { ResultadoTamano } from "./motorTamano";
 import { AccesoAjustes } from "../ajustes/AccesoAjustes";
 import { resumenGrupo } from "../ajustes/gruposAjustes";
+import { estratoDe } from "./EstratoMuestral";
+import { estratoVigente, repartoPorCiudad } from "./repartoPorCiudadModelo";
+import { RepartoPorCiudad } from "./RepartoPorCiudad";
 
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 /**
@@ -46,14 +49,19 @@ type InspectorProps = {
 
 // Lo que el inspector ya dice con sus propias palabras: no se repite el aviso del servidor.
 const AVISOS_YA_DICHOS = /MARGIN_HIGH|ROUTE_N_NOT_MULTIPLE|DEFF_IGNORES_CLUSTERING/;
+// Con estrato provincia el distrito no es dominio de estimación: el piso de margen distrital no rige (ADR 0131 §1).
+const AVISOS_DEL_DISTRITO = /DISTRICT_FLOOR_UNMET/;
 
-export function MuestraInspector({ config, resultado: r, bloqueado, guardando, hayMuestra, hayTamano = false, avisosServidor = [], onGuardar }: InspectorProps) {
+export function MuestraInspector({ config, resultado: r, bloqueado, guardando, hayMuestra, hayTamano = false, avisosServidor = [], estratoServidor = null, onGuardar }: InspectorProps) {
   const { muestraBorrador, setMuestraBorrador, cajonMuestra, setCajonMuestra } = useLienzoHojasRuta();
   const nav = useSeccion("hojas-ruta");
   const s = config.sample_size;
   const ruta = config.entrevistas_por_manzana;
+  const estrato = estratoVigente(estratoServidor, estratoDe(s), config.sample_size_mode === "external_district");
+  const visitadas = estrato ? estrato.ciudades.filter((c) => c.condicion !== "no_sorteada" && c.rutas > 0).length : 0;
   const peor = r.filas.length ? Math.max(...r.filas.map((f) => f.margen ?? 0)) : null;
-  const excedidos = r.filas.filter((f) => (f.margen ?? 0) > f.margenObjetivo + 1e-9).length;
+  const excedidos = estrato ? 0 : r.filas.filter((f) => (f.margen ?? 0) > f.margenObjetivo + 1e-9).length;
+  const avisos = avisosServidor.filter((a) => !AVISOS_YA_DICHOS.test(a.code) && !(estrato && AVISOS_DEL_DISTRITO.test(a.code)));
   // Va tras una coma ("64 rutas de 6, fijado por el margen total"): en minúscula (loop de pulido, L10).
   const razon = config.sample_size_mode === "calculator" ? (s.enforce_district_floor && r.sumaMinimos > r.nTotalMinimo ? "fijado por la suma de mínimos por distrito" : "fijado por el margen total") : config.sample_size_mode === "external_total" ? "N aprobado por el cliente" : "N aprobado por distrito";
 
@@ -69,15 +77,18 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
           </span>
           <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-muestra" data-qa-geometry-contract="equal">
             <div><small>Margen total</small><strong data-aviso={r.margenTotal != null && r.margenTotal > s.margin_total + 1e-9 || undefined}>{pct(r.margenTotal)}</strong></div>
-            <div><small>Peor distrito</small><strong data-aviso={excedidos > 0 || undefined}>{pct(peor)}</strong></div>
+            {estrato
+              ? <div><small>Ciudades</small><strong>{fmt(visitadas)}</strong></div>
+              : <div><small>Peor distrito</small><strong data-aviso={excedidos > 0 || undefined}>{pct(peor)}</strong></div>}
             <div><small>Contactos</small><strong>{fmt(r.contactos)}</strong></div>
           </div>
           {ruta > 1 && s.design_effect <= 1 ? <p className="hr-mapa-nota hr-muestra-mas">Margen bajo muestreo aleatorio simple: no incluye el conglomerado de {ruta} entrevistas por ruta.</p> : null}
           {!r.multiploDeRuta ? <p className="hr-mapa-aviso">El N no es múltiplo de {ruta} entrevistas por ruta</p> : null}
-          {avisosServidor.filter((a) => a.level !== "info" && !AVISOS_YA_DICHOS.test(a.code)).map((a) => (
+          {avisos.filter((a) => a.level !== "info").map((a) => (
             <p key={a.code} className="hr-mapa-aviso">{textoDeAviso(a)}</p>
           ))}
-          {muestraBorrador && avisosServidor.some((a) => !AVISOS_YA_DICHOS.test(a.code)) ? <p className="hr-mapa-nota">Estos avisos son del último cálculo guardado: se recalculan al guardar.</p> : null}
+          {estrato ? <p className="hr-mapa-nota">Sin margen por distrito: el estrato es la provincia.</p> : null}
+          {muestraBorrador && avisos.length ? <p className="hr-mapa-nota">Estos avisos son del último cálculo guardado: se recalculan al guardar.</p> : null}
           {excedidos ? <p className="hr-mapa-aviso">{excedidos} distrito{excedidos > 1 ? "s superan" : " supera"} su margen objetivo</p> : null}
         </section>
 
@@ -125,9 +136,15 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
   );
 }
 
-type EstructuraProps = { config: HojasRutaIntegratedConfig; resultado: ResultadoTamano; bloqueado: boolean };
+type EstructuraProps = {
+  config: HojasRutaIntegratedConfig;
+  resultado: ResultadoTamano;
+  bloqueado: boolean;
+  /** `estrato_muestral` del último tamaño guardado: con estrato provincia la lista va por ciudad. */
+  estratoServidor?: HojasRutaEstratoMuestral | null;
+};
 
-export function MuestraEstructura({ config, resultado: r, bloqueado }: EstructuraProps) {
+export function MuestraEstructura({ config, resultado: r, bloqueado, estratoServidor = null }: EstructuraProps) {
   const { muestraBorrador, setMuestraBorrador } = useLienzoHojasRuta();
   const ruta = config.entrevistas_por_manzana;
   const porDistrito = config.sample_size_mode === "external_district";
@@ -148,18 +165,26 @@ export function MuestraEstructura({ config, resultado: r, bloqueado }: Estructur
   };
   const ponerTodos = (n: Record<string, number>) => setMuestraBorrador({ ...muestraBorrador, n_por_distrito: { ...config.n_por_distrito, ...n } });
   const peor = r.filas.length ? Math.max(...r.filas.map((f) => f.margen ?? 0)) : null;
+  // Con estrato provincia (y sin borrador) el reparto se lee por ciudad, que es el estrato.
+  const estrato = muestraBorrador ? null : estratoVigente(estratoServidor, estratoDe(config.sample_size), porDistrito);
+  const porCiudad = estrato ? repartoPorCiudad(r.filas, estrato, ruta) : null;
+  const visitadas = porCiudad ? porCiudad.fijas.length + porCiudad.aleatorias.length : 0;
 
   return (
     <>
-      <div className="hr-mapa-cab hr-mapa-cab--pila">
+      <div className={`hr-mapa-cab hr-mapa-cab--pila${porCiudad ? " hr-mapa-cab--ciudades" : ""}`}>
         <div className="hr-mapa-cab-titulo">
-          <h2>Reparto por distrito</h2>
-          <small>{fmt(r.filas.length)} distrito{r.filas.length === 1 ? "" : "s"}</small>
+          <h2>{porCiudad ? "Reparto por ciudad" : "Reparto por distrito"}</h2>
+          <small>
+            {porCiudad
+              ? `${fmt(visitadas)} ciudad${visitadas === 1 ? "" : "es"} visitada${visitadas === 1 ? "" : "s"}, ${fmt(porCiudad.distritosConRuta)} distrito${porCiudad.distritosConRuta === 1 ? "" : "s"} con ruta`
+              : `${fmt(r.filas.length)} distrito${r.filas.length === 1 ? "" : "s"}`}
+          </small>
         </div>
         <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-reparto" data-qa-geometry-contract="equal">
           <div><small>Entrevistas</small><strong>{fmt(r.nUsado)}</strong></div>
           <div><small>Rutas</small><strong>{ruta > 0 ? fmt(Math.floor(r.nUsado / ruta)) : "—"}</strong></div>
-          <div><small>Peor margen</small><strong>{pct(peor)}</strong></div>
+          {porCiudad ? <div><small>Ciudades</small><strong>{fmt(visitadas)}</strong></div> : <div><small>Peor margen</small><strong>{pct(peor)}</strong></div>}
         </div>
         {porDistrito && r.filas.length ? (
           <div className="hr-mapa-acciones">
@@ -179,7 +204,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado }: Estructur
         ) : null}
       </div>
       {!r.filas.length ? <EstadoVacio icono={<Inbox size={16} />} titulo="Sin distritos confirmados" descripcion="Elígelos en Territorio y calcula la población para repartir la muestra." /> : null}
-      <ul className="hr-muestra-reparto" data-qa-geometry-group="hojas-ruta/reparto-distritos" data-qa-geometry-contract="intrinsic">
+      {porCiudad ? <RepartoPorCiudad reparto={porCiudad} /> : <ul className="hr-muestra-reparto" data-qa-geometry-group="hojas-ruta/reparto-distritos" data-qa-geometry-contract="intrinsic">
         {/* Con varias ciudades, cada una con su cabecera y su subtotal (diseño nacional, 10 nov 2026). */}
         {gruposPorCiudad(r.filas, (f) => f.ubigeo, config.territorios).flatMap((g, _, todos) => [
           todos.length > 1 ? <CabeceraCiudad key={`ciudad-${g.codigo}`} nombre={g.nombre} resumen={`${g.items.length} distrito${g.items.length === 1 ? "" : "s"}, ${fmt(g.items.reduce((a, f) => a + f.nUsado, 0))} entrevistas`} /> : null,
@@ -218,7 +243,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado }: Estructur
           </li>
           )),
         ])}
-      </ul>
+      </ul>}
       {porDistrito ? <p className="hr-mapa-nota hr-muestra-pie">Puedes pegar una columna desde Excel o Sheets sobre el primer campo.</p> : <AjustesPorDistrito config={config} filas={r.filas} bloqueado={bloqueado} />}
       <EscenariosMuestra config={config} resultado={r} bloqueado={bloqueado} />
     </>

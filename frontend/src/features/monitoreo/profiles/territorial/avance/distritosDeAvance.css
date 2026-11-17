@@ -234,3 +234,66 @@
 .mon-dis-tabla-panel .mon-res-tabla-marco:has(+ .mon-dis-sin-distrito) {
   margin-bottom: 0;
 }
+
+/* Con más de una provincia la tabla va por ciudad: la fila de la ciudad lleva el
+ * subtotal y abre sus distritos, sangrados debajo. */
+.mon-dis-tabla.is-por-ciudad .mon-dis-ciudad > :is(th, td) {
+  background: var(--pulso-surface);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-dis-ciudad-grupo.is-abierta .mon-dis-ciudad > :is(th, td) {
+  background: var(--pulso-surface-2);
+}
+
+.mon-dis-ciudad-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 28px;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mon-dis-ciudad-boton:hover .mon-dis-ciudad-nombre {
+  color: var(--pulso-brand-navy);
+}
+
+.mon-dis-ciudad-boton:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}
+
+.mon-dis-ciudad-chevron {
+  flex: none;
+  color: var(--pulso-text-soft);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-dis-ciudad-boton[aria-expanded="true"] .mon-dis-ciudad-chevron {
+  transform: rotate(90deg);
+}
+
+.mon-dis-ciudad-boton small {
+  font-weight: var(--pulso-weight-regular);
+}
+
+.mon-dis-tabla.is-por-ciudad .mon-dis-ciudad.is-completo td.is-num:nth-child(3) {
+  color: var(--pulso-success-fg);
+}
+
+.mon-dis-tabla tbody tr.is-dentro > th:first-child {
+  padding-left: calc(var(--pulso-space-4) + 22px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-dis-ciudad-chevron {
+    transition: none;
+  }
+}

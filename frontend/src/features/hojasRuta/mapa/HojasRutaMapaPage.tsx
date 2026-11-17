@@ -26,7 +26,9 @@ import { useFoco } from "../../../lib/navegacion/useFoco";
 import { ciudadAbiertaDeFoco, ciudadDeEntrada, ciudadDeUbigeo, ciudadesDelAtlas, ciudadesDelEstudio, FOCO_ATLAS, LIMA, regionesDe } from "./territorio/ciudades";
 import { useContornosRegiones } from "./territorio/useContornosRegiones";
 import { dibujarRecorridoManzana } from "./seleccion/recorridoManzana";
-import { AtlasEstructura, AtlasInspector, CiudadCabecera, MigaAtlas } from "./territorio/AtlasPaneles";
+import { AtlasEstructura, AtlasInspector, CiudadCabecera, MigaAtlas } from "./territorio/AtlasPaneles"
+import { LeyendaAtlas } from "./territorio/LeyendaAtlas";
+import { disenoDelAtlas } from "./territorio/disenoDelAtlas";
 import { ciudadEnPantalla, dibujarCiudadesAtlas } from "./territorio/atlasCapas";
 import { LienzoMapa, type UtilLienzo, type CapaLienzo } from "./lienzo/LienzoMapa";
 import { dibujarContexto } from "./lienzo/contextoOsm";
@@ -300,6 +302,7 @@ export default function HojasRutaMapaPage() {
   const entradaTamano = useMemo(() => (configMuestra && estado ? entradaDesdeConfig(configMuestra, estado.territories) : null), [configMuestra, estado]);
   // ADR 0131 §1: con estrato provincia el reparto por distrito lo da R (EstratoMuestral.tsx).
   const estratoServidor = useMemo(() => normalizeHojasRutaEstratoMuestral(salidas?.sample_size_preview?.estrato_muestral), [salidas]);
+  const disenoAtlas = useMemo(() => disenoDelAtlas(estratoServidor, atlas, salidas?.sample_size_preview?.district_rows), [estratoServidor, atlas, salidas]);
   const tamano = useMemo(
     () => (entradaTamano && configMuestra ? conRepartoDelEstrato(calcularTamano(entradaTamano), salidas?.sample_size_preview?.district_rows, estratoDe(configMuestra.sample_size), estratoServidor, Boolean(muestraBorrador)) : null),
     [entradaTamano, configMuestra, salidas, estratoServidor, muestraBorrador],
@@ -833,7 +836,7 @@ export default function HojasRutaMapaPage() {
       if (enAtlas) {
         // Las licencias de los límites (CC BY 3.0 IGO) y del relieve piden citar la fuente donde se ven.
         dibujarAtribucion(ctx, u, ["Límites: IGN vía OCHA, CC BY 3.0 IGO", relieves.length ? FUENTE_RELIEVE : ""].filter(Boolean).join(". "));
-        dibujarCiudadesAtlas(ctx, u, atlas, enEstudio, sinDistritos(ciudadEnfocada) ? null : ciudadEnfocada);
+        dibujarCiudadesAtlas(ctx, u, atlas, enEstudio, sinDistritos(ciudadEnfocada) ? null : ciudadEnfocada, disenoAtlas);
         // La ciudad enfocada muestra sus distritos con nombre (zoom de ciudad).
         if (ciudadEnfocada) {
           const deCiudad = contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada);
@@ -874,7 +877,7 @@ export default function HojasRutaMapaPage() {
       }
       if (enTerritorio) dibujarNombresFuera(ctx, u, contornosAbiertos.filter((c) => !visibles.includes(c)).map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), fichas);
     },
-    [capaMapa, callesSeccion, nav.seccion, capaAdentro, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
+    [capaMapa, callesSeccion, nav.seccion, capaAdentro, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
   );
 
   // B1: la zona de acciones del documento (fase, avisos por revisar, bitácora, Material).
@@ -976,7 +979,7 @@ export default function HojasRutaMapaPage() {
         {/* key por sección: cada una empieza arriba; el scroll de otra no se hereda (B25). */}
         <section key={nav.seccion ?? "territorio"} className="hr-mapa-estructura" aria-label="Distritos del estudio">
           {enAtlas && estado ? (
-            <AtlasEstructura ciudades={atlas} enEstudio={enEstudio} confirmados={confirmados} enfocada={ciudadEnfocada} departamento={departamentoEnfocado} onEnfocar={setCiudadEnfocada} onAbrir={(c) => setFoco(c)} onTodoPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} />
+            <AtlasEstructura ciudades={atlas} diseno={disenoAtlas} enEstudio={enEstudio} confirmados={confirmados} enfocada={ciudadEnfocada} departamento={departamentoEnfocado} onEnfocar={setCiudadEnfocada} onAbrir={(c) => setFoco(c)} onTodoPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} />
           ) : enTerritorio && estado && ciudadAbierta ? (
             <>
               {atlas.find((c) => c.codigo === ciudadAbierta) ? <CiudadCabecera ciudad={atlas.find((c) => c.codigo === ciudadAbierta)!} onVolver={() => { setCiudadEnfocada(ciudadAbierta); setFoco(FOCO_ATLAS); }} /> : null}
@@ -987,7 +990,7 @@ export default function HojasRutaMapaPage() {
           ) : enManzanas && estado ? (
             <ManzanasEstructura muestra={salidas?.sample ?? null} historial={estado.ui_state?.route_history ?? []} territorios={confirmados} nFinal={salidas?.sample?.total_entrevistas ?? null} cobertura={marcoDeclarado ? vistaMarco?.por_distrito ?? [] : []} bloqueado={bloqueado} guardando={guardando} onUsar={usarRuteo} onQuitar={(h) => void quitarRuteo(h)} usado={ruteoUsado} nsePorDistrito={nseTitulares} />
           ) : enMuestra && configMuestra && tamano ? (
-            <MuestraEstructura config={configMuestra} resultado={tamano} bloqueado={bloqueado} />
+            <MuestraEstructura config={configMuestra} resultado={tamano} bloqueado={bloqueado} estratoServidor={estratoServidor} />
           ) : enPoblacion && estado ? (
             <PoblacionLectura rangos={rangosVista} matriz={matriz} orden={confirmados} declaracion={enCuotas ? normalizarDeclaracionCuotas(estado.integrated_config.dimensiones_cuota) : null} />
           ) : (
@@ -1021,7 +1024,7 @@ export default function HojasRutaMapaPage() {
           className="hr-mapa-lienzo"
           ariaLabel="Mapa del territorio del estudio"
           miga={enAtlas ? <MigaAtlas total={atlas.length} departamento={departamentoEnfocado} ciudad={atlas.find((c) => c.codigo === ciudadEnfocada) ?? null} distritos={contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada).length} cargando={regionesCargando.length > 0} fallo={regionesFallidas.length > 0} onReintentar={reintentarRegiones} distrito={distritoAtlas ? nombreDistrito(distritoAtlas.nombre) : null} adentro={Boolean(adentro)} cargandoManzanas={geoAdentro.cargando} onCiudad={() => setDistritoEnfocado(null)} enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))} onPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} onDepartamento={(d) => { setCiudadEnfocada(null); setDepartamentoEnfocado(d); }} /> : enTerritorio && ciudadAbierta && vista.contorno ? <><button type="button" className="hr-miga-nivel" onClick={() => setDistritoEnfocado(null)}>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</button> › <b>{nombreDistrito(vista.contorno.nombre)}</b>{geoAdentro.cargando ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}</> : enTerritorio && ciudadAbierta ? <><b>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</b>{regionesCargando.length ? "(cargando su mapa…)" : <span className="hr-lienzo-miga-ayuda">(clic en un distrito para abrirlo)</span>}</> : nacional.miga ? <>{nacional.miga}{regionesCargando.length && nacional.nivel?.nivel !== "nacional" ? <span className="hr-lienzo-miga-ayuda">(cargando sus distritos…)</span> : null}</> : migaLienzo(nav.seccion as SeccionLienzo, confirmados.length, titularEnfocada ? { distrito: nombreDistrito(titularEnfocada.distrito), ump: codigoDeUmp(titularEnfocada) } : null, atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre))}
-          leyenda={adentro ? leyendaDistrito({ capa: vista.capa, capaLienzo: capaAdentro, sinCalles: vista.sinCalles, rangos: (vista.grupos ?? []).filter((g) => g.vias.length).map((g) => g.rango) }) : escalaCiudad ? leyendaCapaDistritos(escalaCiudad) : enAtlas && ciudadEnfocada ? <><span className="hr-atlas-punto" data-forma="distrito" aria-hidden="true" /> Distrito <span className="hr-atlas-punto" data-forma="distrito" data-en-estudio aria-hidden="true" /> En el estudio</> : enAtlas ? <><span className="hr-atlas-punto" aria-hidden="true" /> Con cartografía <span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> En el estudio</> : nacional.nivel?.nivel === "nacional" ? <><span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> Ciudad del estudio</> : leyendaLienzo(nav.seccion as SeccionLienzo, { zonasCortas: zonasCortas.size > 0, areas: (configSorteo?.marco_elegible?.areas_excluidas ?? []).length > 0, capa: capaMapa })}
+          leyenda={adentro ? leyendaDistrito({ capa: vista.capa, capaLienzo: capaAdentro, sinCalles: vista.sinCalles, rangos: (vista.grupos ?? []).filter((g) => g.vias.length).map((g) => g.rango) }) : escalaCiudad ? leyendaCapaDistritos(escalaCiudad) : enAtlas && ciudadEnfocada ? <><span className="hr-atlas-punto" data-forma="distrito" aria-hidden="true" /> Distrito <span className="hr-atlas-punto" data-forma="distrito" data-en-estudio aria-hidden="true" /> En el estudio</> : enAtlas ? <LeyendaAtlas diseno={disenoAtlas} /> : nacional.nivel?.nivel === "nacional" ? <><span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> Ciudad del estudio</> : leyendaLienzo(nav.seccion as SeccionLienzo, { zonasCortas: zonasCortas.size > 0, areas: (configSorteo?.marco_elegible?.areas_excluidas ?? []).length > 0, capa: capaMapa })}
           // Con una capa por distrito, las manzanas de los confirmados tapaban el color de su distrito.
           distritos={adentro ? (geoAdentro.piezas ? [geoAdentro.piezas] : []) : enPoblacion || enMuestra || escalaCiudad ? [] : distritos}
           capa={adentro ? capaAdentro : conSelectorDeCapa(nav.seccion as SeccionLienzo) ? capaMapa : "manzanas"}

@@ -78,3 +78,12 @@
    quedaba debajo de "Distritos") y a 1440 px "Pueblo Libre (cargando manzanas…)" salía cortado con ancho libre. Llega
    hasta 12 px antes del selector (335 = su ancho de ~295 más los márgenes) y, si no cabe, se corta con puntos. */
 .hr-lienzo-miga:has(.hr-miga-nivel) { max-width: max(96px, min(560px, calc(100% - 335px))); }
+
+/* Con el diseño calculado (estrato provincia): fija, aleatoria y no seleccionada, como los pinta el atlas. */
+.hr-atlas-punto[data-condicion="fija"] { background: var(--pulso-module-routes); box-shadow: none; }
+.hr-atlas-punto[data-condicion="aleatoria"] { background: color-mix(in srgb, var(--pulso-module-routes) 42%, var(--pulso-surface)); box-shadow: inset 0 0 0 2px var(--pulso-module-routes); }
+.hr-atlas-punto[data-condicion="no-seleccionada"] { background: var(--pulso-surface); box-shadow: none; outline: 1.2px dashed color-mix(in srgb, var(--pulso-text) 45%, var(--pulso-surface)); outline-offset: -1.2px; }
+.hr-atlas-silueta[data-condicion="aleatoria"] path { fill: color-mix(in srgb, var(--pulso-module-routes) 42%, var(--pulso-surface)); stroke: var(--pulso-module-routes); stroke-width: 1.2; }
+.hr-atlas-silueta[data-condicion="no-seleccionada"] path { fill: var(--pulso-surface-2); stroke: color-mix(in srgb, var(--pulso-text) 40%, var(--pulso-surface)); stroke-dasharray: 2 1.5; }
+.hr-atlas-condicion { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-atlas-condicion[data-condicion="fija"], .hr-atlas-condicion[data-condicion="aleatoria"] { color: var(--pulso-module-routes); }

@@ -1,0 +1,15 @@
+/* Reparto por ciudad (estrato provincia): la geometría de la lista de distritos de Muestra. */
+.hr-reparto-ciudades .hr-muestra-barra i { background: var(--pulso-module-routes); }
+.hr-reparto-ciudad[data-condicion="no_sorteada"] { padding-block: 5px; }
+.hr-reparto-ciudad[data-condicion="no_sorteada"] .hr-muestra-rep-nombre { color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
+.hr-reparto-distritos summary { width: fit-content; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: 600; cursor: pointer; }
+.hr-reparto-distritos summary:hover { color: var(--pulso-text); }
+.hr-reparto-distritos summary:focus-visible { outline: 2px solid var(--pulso-module-routes-border); outline-offset: 2px; border-radius: 4px; }
+.hr-reparto-distritos ul { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; }
+.hr-reparto-ciudades .hr-reparto-distritos li { display: flex; flex-direction: row; justify-content: space-between; gap: 8px; padding: 3px 0 3px 10px; border-radius: 0; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.hr-reparto-ciudades .hr-reparto-distritos li:hover { background: none; }
+.hr-reparto-ciudades .hr-reparto-distritos li span:last-child { color: var(--pulso-text-soft); white-space: nowrap; }
+/* En la columna angosta (1024) el subtítulo y el resumen de cada grupo pasan a otra línea en vez de cortarse. */
+.hr-mapa-cab--ciudades .hr-mapa-cab-titulo small { white-space: normal; }
+.hr-reparto-ciudades .hr-grupo-ciudad { flex-wrap: wrap; row-gap: 2px; }
+.hr-reparto-ciudades .hr-grupo-ciudad span { white-space: nowrap; }

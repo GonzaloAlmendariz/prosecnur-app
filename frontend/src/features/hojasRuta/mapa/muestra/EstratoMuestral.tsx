@@ -16,7 +16,7 @@ import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
 
 export const RUTAS_MINIMAS_CIUDAD = 6;
 
-const MACRORREGIONES: Record<string, string> = { norte: "Norte", centro: "Centro", sur: "Sur", oriente: "Oriente" };
+export const MACRORREGIONES: Record<string, string> = { norte: "Norte", centro: "Centro", sur: "Sur", oriente: "Oriente" };
 const fmtPi = (v: number) => formatoDecimal(v, 2);
 
 export const ESTRATOS: ReadonlyArray<readonly [HojasRutaEstratoModo, string]> = [
