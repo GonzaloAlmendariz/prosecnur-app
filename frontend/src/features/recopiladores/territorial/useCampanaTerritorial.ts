@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiHojasRutaPersistWorkspace, apiHojasRutaState, type HojasRutaPlanSupuestos, type HojasRutaState } from "../../../api/hojasRuta";
 import { apiMaterialTerritorialUnidades, type UnidadesTerritoriales } from "../../../api/materialTerritorial";
+import { olvidarCuotasDeHoja } from "./useCuotaDeHoja";
 
 export type CargaTerritorial = "cargando" | "lista" | "error";
 
@@ -49,6 +50,7 @@ export function useCampanaTerritorial(campaignId: string) {
   useEffect(() => {
     void recargar();
     const alCambiar = () => {
+      olvidarCuotasDeHoja();
       setUnidades(null);
       setHojas(null);
       void recargar();

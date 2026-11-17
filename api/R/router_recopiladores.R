@@ -252,6 +252,10 @@ mount_recopiladores <- function(pr) {
                                    responsables = body[["responsables"]], status = body[["status"]], filas = body[["filas"]],
                                    observacion = body[["observacion"]], sensibles = body[["sensibles"]])
     })) |>
+    # La cuota de la hoja de una UMP, la de la ficha impresa, para la maqueta (collection_campaigns_territorial.R).
+    plumber::pr_get("/api/recopiladores/campaigns/territorial/cuota-hoja", wrap_endpoint(function(req, res, id = NULL, unidad = NULL, ...) {
+      collection_territorial_cuota_hoja(session_header(req), id, unidad)
+    })) |>
     # El Estado que declara campo en el Excel, por UMP, para Monitoreo (C7, collection_territorial_estado.R).
     plumber::pr_get("/api/recopiladores/campaigns/territorial/asignacion/estado", wrap_endpoint(function(req, res, id = NULL, ...) {
       collection_territorial_estado_get(session_header(req), id)

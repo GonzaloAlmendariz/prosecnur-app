@@ -477,6 +477,19 @@ export async function apiMaterialTerritorialAsignacion(campaignId: string): Prom
   );
 }
 
+/** La cuota de la hoja de una UMP, la misma que imprime su ficha: por sexo y por edad. */
+export type CuotaDeHoja = { hombres: number; mujeres: number; total: number; edad: { rango: string; n: number }[] };
+
+/** `null` si la UMP no está en la foto enviada o el motor no la calcula (la maqueta deja la tabla en esqueleto). */
+export async function apiMaterialTerritorialCuotaHoja(campaignId: string, unitId: string): Promise<CuotaDeHoja | null> {
+  const qs = new URLSearchParams({ id: campaignId, unidad: unitId });
+  const crudo = await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/territorial/cuota-hoja?${qs.toString()}`, { headers: headers() }));
+  const c = esRegistro(crudo) && esRegistro(crudo.cuota) ? crudo.cuota : null;
+  if (!c) return null;
+  const edad = lista(c.edad).flatMap((e) => (esRegistro(e) && texto(e.rango) ? [{ rango: texto(e.rango), n: entero(e.n) }] : []));
+  return { hombres: entero(c.hombres), mujeres: entero(c.mujeres), total: entero(c.total), edad };
+}
+
 /**
  * El Estado que declaró campo en el Excel, por UMP (C7; es lo declarado, no el avance). Sólo las UMP con un Estado
  * escrito: id_manzana → "Finalizada", "En campo"…

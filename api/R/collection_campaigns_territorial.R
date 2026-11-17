@@ -154,6 +154,22 @@
   )
 }
 
+# Cuota de una hoja por sexo y por edad, la misma que imprime la ficha (hojas_ruta_ficha_modelo), con sus rótulos
+# ("18 a 29", "60 a más"). NULL si el motor no la puede calcular: la maqueta deja la tabla en esqueleto, sin inventar
+# cifras. Se pide de a una UMP (collection_territorial_cuota_hoja): para las 200 de una muestra cuesta ~3 s y la lista
+# de unidades se lee al abrir la campaña.
+.mcamp_territorial_cuota_de_hoja <- function(block, cfg) {
+  m <- tryCatch(.hojas_ruta_reference_quota_marginals(block, cfg), error = function(e) NULL)
+  if (is.null(m) || !length(m$defs)) return(NULL)
+  rotulos <- vapply(m$defs, function(d) {
+    lab <- .hojas_ruta_envio_chr(d$label)
+    lab <- sub("^([0-9]+)-([0-9]+)$", "\\1 a \\2", lab)
+    sub("^([0-9]+)\\+$", "\\1 a más", lab)
+  }, character(1))
+  list(hombres = as.integer(m$hombre_total), mujeres = as.integer(m$mujer_total), total = as.integer(m$entrevistas),
+       edad = lapply(seq_along(rotulos), function(i) list(rango = rotulos[[i]], n = as.integer(m$age_totals[[i]]))))
+}
+
 #' Unidades de la campaña territorial (`ump_territorial_v1`, ADR 0118 §3).
 #'
 #' Proyección pura de la foto enviada en la fase de la campaña: no escribe ni
@@ -200,4 +216,19 @@ collection_territorial_unidades <- function(sid, campaign_id) {
        n_titulares = as.integer(envio$n_titulares), n_reemplazos = as.integer(envio$n_reemplazos),
        enviado_at = envio$enviado_at, sample_fingerprint = envio$sample_fingerprint,
        stale = stale)
+}
+
+#' Cuota de la hoja de una UMP de la campaña (QA de la demo de Lima, 17/11/2026: la sección B de la maqueta salía
+#' vacía). Lectura pura sobre la foto enviada; `cuota` es NULL si la UMP no está en la foto o el motor no la calcula.
+#' @keywords internal
+collection_territorial_cuota_hoja <- function(sid, campaign_id, unit_id) {
+  s <- session_get(sid)
+  hit <- .mta_campana(s, campaign_id)
+  envio <- .mcamp_territorial_envio(s, .mcamp_territorial_fase_of(hit$entry))
+  id <- .hojas_ruta_envio_chr(unit_id)
+  bloques <- if (is.null(envio)) list() else c(.hojas_ruta_envio_rows(envio[["sample"]]$blocks),
+                                              .hojas_ruta_envio_rows(envio[["sample"]]$replacement_blocks))
+  block <- Find(function(b) identical(.hojas_ruta_envio_chr(b[["id_manzana"]]), id), bloques)
+  cuota <- if (is.null(block) || !nzchar(id)) NULL else .mcamp_territorial_cuota_de_hoja(block, envio[["sample"]]$config %||% list())
+  list(ok = TRUE, campaign_id = hit$entry$id, unit_id = id, cuota = cuota)
 }

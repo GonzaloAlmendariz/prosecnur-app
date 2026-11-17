@@ -4,13 +4,15 @@
 // con la cartografía de Hojas de ruta (Gonzalo, 2026-11-16: "porque el mapa tiene que ser asi si
 // se peude msotrr una pquena elegante"); mientras se lee, o si la manzana no está, queda la trama.
 
-import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import type { CuotaDeHoja, UnidadTerritorial } from "../../../api/materialTerritorial";
+import { ID_CAMPANA_TERRITORIAL } from "../campanas/modeloRegistro";
 import { MapaManzana } from "../../hojasRuta/mapa/manzanas/MapaManzana";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { useGeometriaDistrito } from "../../hojasRuta/mapa/territorio/useGeometriaDistrito";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "../../hojasRuta/mapa/manzanas/fichaManzana.css";
 import "../../hojasRuta/mapa/territorio/viasPrincipales.css";
+import { useCuotaDeHoja } from "./useCuotaDeHoja";
 import "./maquetaFicha.css";
 
 const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"));
@@ -19,12 +21,30 @@ const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"
  * La otra mitad de la pareja: el reemplazo de una titular o la titular de un reemplazo (QA de la demo de Lima,
  * 17/11/2026: la ficha no mostraba el reemplazo que el guion de la demo promete). `null` si no hay.
  */
+function CuotaDeLaHoja({ cuota }: { cuota: CuotaDeHoja }) {
+  const rangos = cuota.edad.length;
+  const columnasDeEdad = { gridTemplateColumns: `minmax(0, 1.2fr) repeat(${rangos}, minmax(0, 1fr))` };
+  return (
+    <div className="rec-maqueta-cuotas">
+      <div className="rec-maqueta-cuota-fila" style={{ gridTemplateColumns: "minmax(0, 1.2fr) repeat(3, minmax(0, 1fr))" }}>
+        <b>Sexo</b><b>Hombres</b><b>Mujeres</b><b>Total</b>
+        <span /><span>{cuota.hombres}</span><span>{cuota.mujeres}</span><span>{cuota.total}</span>
+      </div>
+      <div className="rec-maqueta-cuota-fila" style={columnasDeEdad}>
+        <b>Edad</b>{cuota.edad.map((e) => <b key={e.rango}>{e.rango}</b>)}
+        <span />{cuota.edad.map((e) => <span key={e.rango}>{e.n}</span>)}
+      </div>
+    </div>
+  );
+}
+
 export function parejaDeUnidad(units: readonly UnidadTerritorial[], unidad: UnidadTerritorial): UnidadTerritorial | null {
   if (unidad.role === "titular") return units.find((u) => u.role !== "titular" && u.titular_id === unidad.unit_id) ?? null;
   return unidad.titular_id ? units.find((u) => u.unit_id === unidad.titular_id) ?? null : null;
 }
 
-export function MaquetaFicha({ unidad, pareja = null }: { unidad: UnidadTerritorial; pareja?: UnidadTerritorial | null }) {
+export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TERRITORIAL }: { unidad: UnidadTerritorial; pareja?: UnidadTerritorial | null; campaignId?: string }) {
+  const cuota = useCuotaDeHoja(campaignId, unidad.unit_id);
   const { piezas, cargando } = useGeometriaDistrito(unidad.ubigeo || null);
   // La UMP se cruza con la cartografía por su código de manzana (unit_id), no por zona y manzana sueltas.
   const manzana = piezas?.manzanas.find((m) => m.id === unidad.unit_id) ?? null;
@@ -59,10 +79,13 @@ export function MaquetaFicha({ unidad, pareja = null }: { unidad: UnidadTerritor
         <section className="rec-maqueta-bloque rec-maqueta-cuota">
           <h4>B. Cuota de la hoja</h4>
           <p>Hombres y mujeres por rango de edad, con los totales que la ruta debe cumplir.</p>
-          {/* La tabla en esqueleto: filas por sexo y columnas por rango, como en el papel. */}
-          <span className="rec-maqueta-tabla" aria-hidden>
-            {Array.from({ length: 15 }, (_, i) => <i key={i} />)}
-          </span>
+          {/* La cuota de esta hoja, la misma que imprime la ficha (por sexo y por edad); en esqueleto mientras se lee
+              o si el motor no la calcula (QA de la demo de Lima, 17/11/2026: la tabla salía vacía). */}
+          {cuota ? <CuotaDeLaHoja cuota={cuota} /> : (
+            <span className="rec-maqueta-tabla" aria-hidden aria-busy={cuota === undefined}>
+              {Array.from({ length: 15 }, (_, i) => <i key={i} />)}
+            </span>
+          )}
         </section>
         <section className="rec-maqueta-bloque">
           <h4>C. Selección de hogares</h4>
