@@ -19,6 +19,7 @@ import {
   reconciliarEstudio,
   reservasValidas,
   seleccionReducer,
+  reservasDeLaCorrida,
   semillaValida,
   sugerirColumnaId,
 } from "../modelo";
@@ -156,6 +157,22 @@ describe("selección", () => {
     e = seleccionReducer(e, { tipo: "semilla", valor: "7" });
     e = seleccionReducer(e, { tipo: "precargar", corrida: corrida() });
     expect(e.semilla).toBe("7");
+  });
+
+  it("precarga los reemplazos de la corrida guardada, no un cero por defecto", () => {
+    // Demo telefónico: 1,001 + 400 en cinco regiones, 80 por región.
+    const estratos = ["Centro", "Lima", "Norte", "Oriente", "Sur"].map((clave) => ({
+      clave, N_h: 800, n_h: 200, n_reservas: 80, arranque: null, pi: 0.25,
+    }));
+    const guardada = corrida({ estratos, corrida: { ...corrida().corrida, metodo: "mas", n_reservas: 400 } });
+    expect(reservasDeLaCorrida(guardada)).toBe(80);
+    expect(seleccionReducer(SELECCION_INICIAL, { tipo: "precargar", corrida: guardada }).reservas).toBe("80");
+    // Un estrato chico que no alcanzó el pedido no baja el número de los demás.
+    const conTope = corrida({ estratos: [{ ...estratos[0], n_reservas: 12 }, estratos[1]] });
+    expect(reservasDeLaCorrida(conTope)).toBe(80);
+    // Sin reemplazos, cero; en PPS no se sortean.
+    expect(reservasDeLaCorrida(corrida())).toBe(0);
+    expect(reservasDeLaCorrida(corrida({ estratos, corrida: { ...corrida().corrida, metodo: "pps" } }))).toBe(0);
   });
 
   it("pagina sin salirse de rango", () => {

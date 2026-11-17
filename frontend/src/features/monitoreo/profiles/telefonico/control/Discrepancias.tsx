@@ -17,6 +17,7 @@ import {
   type CasoDeDiscrepancia,
   fueraDeLaBase,
   rotuloDeDecision,
+  SIN_RESPONSABLE,
 } from "./discrepanciasModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
@@ -59,7 +60,7 @@ export function Discrepancias({
   const perfil = state?.config?.monitoreo_profile;
   const vigentes = useMemo(() => casosDeDiscrepancia(reports, perfil), [reports, perfil]);
   const resumen = resumenDeDiscrepancias(vigentes);
-  const conflictos = useMemo(() => conflictosDeEnlace(reports), [reports]);
+  const conflictos = useMemo(() => conflictosDeEnlace(reports, perfil?.enumerator_equivalences ?? []), [reports, perfil]);
   const grupos = useMemo(() => porResponsable(vigentes), [vigentes]);
   const [responsable, setResponsable] = useState<string>(TODOS);
   const [aviso, setAviso] = useState<{ tono: "exito" | "error"; texto: string } | null>(null);
@@ -186,7 +187,7 @@ export function Discrepancias({
                 {/* Responsable de la hoja y, debajo, el enumerador del envío en
                   * Kobo: en dos columnas, a 1280 las dos cabeceras se salían de
                   * su celda y los nombres quedaban en «Fabio In…». */}
-                <th scope="col" title="Responsable en la hoja y, debajo, enumerador del envío en la plataforma">Responsable</th>
+                <th scope="col" title="Responsable en la hoja y, debajo, el operador del envío si es otro">Responsable</th>
                 <th scope="col">Decisión</th>
               </tr>
             </thead>
@@ -204,12 +205,15 @@ export function Discrepancias({
                   <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.sentido === "hoja_sin_kobo" ? "Sin envío" : "Efectiva"}</td>
                   <td className="mon-dsc-quien">
                     <span className="mon-dsc-una-linea" title={caso.responsable}>{caso.responsable || "—"}</span>
-                    {caso.enumerador ? (
+                    {/* El operador del envío solo si no es el responsable de la hoja: repetir el mismo nombre no dice nada. */}
+                    {caso.operador && (caso.enumeradorDistinto || caso.responsable === SIN_RESPONSABLE) ? (
                       <small
                         className={`mon-dsc-una-linea${caso.enumeradorDistinto ? " mon-dsc-distinto" : ""}`}
-                        title={caso.enumeradorDistinto ? `${caso.enumerador}, no es el responsable de la hoja ni tiene equivalencia confirmada en Llave y filtros` : `Enumerador en la plataforma: ${caso.enumerador}`}
+                        title={caso.enumeradorDistinto
+                          ? `Envió ${caso.operador} (usuario ${caso.enumerador} en la plataforma), que no es el responsable de la hoja`
+                          : `Envió ${caso.operador} (usuario ${caso.enumerador} en la plataforma)`}
                       >
-                        Enumerador: {caso.enumerador}
+                        Operador: {caso.operador}
                       </small>
                     ) : null}
                   </td>
@@ -287,7 +291,7 @@ function FichaDeDiscrepancia({
         <span className="mon-ctl-antetitulo">La plataforma</span>
         <dl>
           <div><dt>Envío</dt><dd>{caso.sentido === "hoja_sin_kobo" ? "Sin envío" : caso.fechaKobo || "Efectiva"}</dd></div>
-          <div><dt>Enumerador</dt><dd className={caso.enumeradorDistinto ? "mon-dsc-distinto" : undefined}>{caso.enumerador || "—"}</dd></div>
+          <div><dt>Operador</dt><dd className={caso.enumeradorDistinto ? "mon-dsc-distinto" : undefined} title={caso.enumerador ? `Usuario ${caso.enumerador} en la plataforma` : undefined}>{caso.operador || "—"}</dd></div>
         </dl>
       </section>
       <section className="mon-dsc-ficha-bloque mon-dsc-decidir" aria-label="Decisión del supervisor">

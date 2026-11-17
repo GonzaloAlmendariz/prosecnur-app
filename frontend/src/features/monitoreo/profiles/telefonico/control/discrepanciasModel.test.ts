@@ -50,6 +50,9 @@ describe("Control › Discrepancias", () => {
     expect(casosDeDiscrepancia(CORTE, null).find((caso) => caso.codigo === "PDM1001")?.enumeradorDistinto).toBe(true);
     const perfil = { enumerator_equivalences: [{ kobo: "Operador 1", hoja: "Op-01" }] } as unknown as MonitoreoProfile;
     expect(casosDeDiscrepancia(CORTE, perfil).find((caso) => caso.codigo === "PDM1001")?.enumeradorDistinto).toBe(false);
+    // Con la equivalencia confirmada, el envío nombra al operador y no al usuario de la plataforma.
+    expect(casosDeDiscrepancia(CORTE, perfil).find((caso) => caso.codigo === "PDM1001")?.operador).toBe("Op-01");
+    expect(casosDeDiscrepancia(CORTE, null).find((caso) => caso.codigo === "PDM1001")?.operador).toBe("Operador 1");
     // Mismo nombre con otra puntuación no es otra persona.
     expect(casosDeDiscrepancia(CORTE, null).find((caso) => caso.codigo === "PDM1002")?.enumeradorDistinto).toBe(false);
   });
@@ -83,7 +86,7 @@ describe("Control › Discrepancias", () => {
     expect(texto).toContain('Op-01 (2)\n- PDM1001, proGres XYZ-26-900001: La plataforma tiene la efectiva y la hoja no la marca "Efectivo" (dice "No contesta")');
     expect(texto).toContain('Op-02 (1)\n- PDM1114: La hoja dice "Efectivo" y la plataforma no tiene envío');
     const csv = csvParaElEquipo(grupos.flatMap((grupo) => grupo.casos)).split("\n");
-    expect(csv[0]).toBe("Responsable,Código,proGres,Discrepancia,La hoja dice,Fecha hoja,Envío en la plataforma,Enumerador en la plataforma,Decisión");
+    expect(csv[0]).toBe("Responsable,Código,proGres,Discrepancia,La hoja dice,Fecha hoja,Envío en la plataforma,Operador en la plataforma,Decisión");
     expect(csv[1]).toContain("Cuenta mientras tanto");
     expect(csv.find((linea) => linea.includes("PDM1114"))).toContain("Va a Avisos");
   });
@@ -113,6 +116,7 @@ describe("Control › Discrepancias", () => {
       delEnlace: { status: "Efectiva", responsable: "Bruno" }, escrito: { status: "No contesta", responsable: "Bruno" },
     });
     expect(conflictos[1]).toMatchObject({ codigoEscrito: "TEL9999", escrito: null, motivo: "fuera-de-la-hoja" });
+    expect(conflictosDeEnlace(reportes, [{ kobo: "t02", hoja: "Bruno Salazar" }])[0].operador).toBe("Bruno Salazar");
     expect(conflictosDeEnlace(null)).toEqual([]);
   });
 });

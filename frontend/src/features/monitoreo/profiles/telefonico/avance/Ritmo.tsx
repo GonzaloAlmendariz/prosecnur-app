@@ -18,7 +18,9 @@ import {
 import { metaDelProyecto } from "./metaDelProyecto";
 import { origenDeEfectivas } from "./origenDeEfectivas";
 import { useVariableDeCuotasElegida } from "./variableElegida";
-import { ritmoAlCierre, ventanaDeCampo } from "./ritmoAlCierre";
+import { faltanParaLasCuotas, ritmoAlCierre, ventanaDeCampo } from "./ritmoAlCierre";
+import { entradaDeCuotasFaltante } from "./entradaDeCuotas";
+import type { CuotaDeEntrada } from "./cuotasFaltanteModel";
 import { avisosDelNumerador, filasDeBloque } from "../navegacion/bloques";
 import { TrazadoDeBarras } from "./TrazadoDeBarras";
 import { NotaDelModo } from "../../../core/NotaDelModo";
@@ -63,9 +65,16 @@ function RotuloDeTarjeta() {
 export function Ritmo({
   reports,
   state,
+  tarjetas,
 }: {
   reports: MonitoreoAcreditacionReports;
   state: MonitoreoState | null | undefined;
+  /**
+   * La lectura de cuotas de la página (`phoneQuotaCardsForDashboard`), la misma
+   * que recibe Avance › Cuotas: lo que falta sale de su total, no de meta
+   * menos efectivas.
+   */
+  tarjetas?: (reports: MonitoreoAcreditacionReports, elegida?: string | null) => readonly CuotaDeEntrada[];
 }) {
   const reglas = state?.config?.operational_model?.state_rules;
   // La misma serie que leen el calendario de Cuotas, la vista del PDF y los chips.
@@ -108,7 +117,13 @@ export function Ritmo({
   const nombreDeSegmento = rotulo ? rotulo.toLocaleLowerCase("es") : "categoría";
   // Lo que falta repartido en los días que quedan hasta el cierre del campo (el mismo cálculo de Avance › Cuotas).
   const ventana = ventanaDeCampo(state?.config?.strategy_phases ?? [], state?.synced_at);
-  const alCierre = ritmoAlCierre({ efectivas: kobo.total, faltan: meta ? Math.max(0, meta - kobo.total) : null, diasConEnvios: resumen.dias, ventana });
+  // Lo que falta es el total de Avance › Cuotas (suma por cuota, sin compensar).
+  const totalDeCuotas = useMemo(
+    () => (tarjetas ? entradaDeCuotasFaltante(reports, state, tarjetas(reports, elegida), elegida).modelo.total : null),
+    [reports, state, tarjetas, elegida],
+  );
+  const faltan = faltanParaLasCuotas({ cuotas: totalDeCuotas, meta, efectivas: kobo.total });
+  const alCierre = ritmoAlCierre({ efectivas: kobo.total, faltan, diasConEnvios: resumen.dias, ventana });
   const necesario = alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza" ? alCierre.necesario : null;
   const columnasDelDia = fechas.map((iso) => ({
     fecha: iso,

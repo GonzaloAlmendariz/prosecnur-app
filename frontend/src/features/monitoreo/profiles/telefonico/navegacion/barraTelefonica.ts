@@ -10,6 +10,7 @@ import { rotuloDelSegmento, variableDeCuotas } from "../segmentoDeCuotas";
 import { origenDeEfectivas, sufijoDeOrigen, type OrigenDeEfectivas } from "../avance/origenDeEfectivas";
 import { useVariableDeCuotasElegida } from "../avance/variableElegida";
 import { filasDeBloque } from "./bloques";
+import { avanceContraMetas } from "../../../core/avanceContraMetas";
 import { chipsDeInsistencia } from "../control/insistenciaModel";
 import { contarDesvios } from "../control/equipoModel";
 import { construirRespuestas } from "../control/respuestasModel";
@@ -58,14 +59,17 @@ export function resumenDelModo({
   variables: ReadonlyArray<{ variable: unknown; meta?: unknown }>;
   porRevisar: number | null;
 }): ResumenDelModoTelefonico {
-  const conMeta = cuotas.filter((item) => item.meta != null && item.meta > 0);
   const segmento = cuotas.length ? variableDeCuotas(variables, "", elegida) : "";
+  // La misma fórmula que el total de Avance › Cuotas: lo que falta se suma por
+  // cuota sin compensar (`avanceContraMetas`), así la barra, Cuotas y Ritmo
+  // dicen la misma cifra.
+  const avance = avanceContraMetas(cuotas.map((item) => ({ efectivas: item.effective, meta: item.meta })));
   return {
     origen,
     ejeDeCuota: segmento ? `${rotuloDelSegmento(segmento)}, ${fmt(cuotas.length)} ${cuotas.length === 1 ? "valor" : "valores"}` : null,
-    meta: conMeta.length ? conMeta.reduce((suma, item) => suma + (item.meta ?? 0), 0) : null,
-    faltan: conMeta.length ? conMeta.reduce((suma, item) => suma + (item.missing ?? 0), 0) : null,
-    efectivas: conMeta.reduce((suma, item) => suma + item.effective, 0),
+    meta: avance.meta,
+    faltan: avance.faltan,
+    efectivas: avance.efectivas,
     porRevisar,
   };
 }

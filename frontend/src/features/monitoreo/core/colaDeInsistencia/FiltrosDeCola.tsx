@@ -52,12 +52,19 @@ export function FiltrosDeCola({
   cuotas,
   etiquetaCuota,
   plataforma = "la plataforma",
+  causas,
 }: {
   responsables: readonly string[];
   resultados: readonly string[];
   cuotas: readonly string[];
   etiquetaCuota: string;
   plataforma?: string;
+  /**
+   * La causa por la que un responsable va arriba en la lista ("No barre",
+   * "Insiste poco"). Donde la lista cede (1280 o menos), el selector es lo
+   * único que nombra a cada uno: la causa va junto al nombre.
+   */
+  causas?: ReadonlyMap<string, string>;
 }) {
   const { filtros, cambiar } = useFiltrosDeCola();
   const [abierto, setAbierto] = useState(false);
@@ -127,7 +134,10 @@ export function FiltrosDeCola({
           etiqueta="Responsable"
           valor={filtros.responsable ?? TODOS}
           todos="Todos"
-          opciones={responsables.map((nombre) => ({ id: nombre, etiqueta: nombre }))}
+          opciones={responsables.map((nombre) => {
+            const causa = causas?.get(nombre);
+            return { id: nombre, etiqueta: causa ? `${nombre} (${causa.toLocaleLowerCase("es")})` : nombre };
+          })}
           onCambiar={(valor) => cambiar({ responsable: valor || null })}
         />
         <Selector

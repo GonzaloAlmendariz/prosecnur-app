@@ -422,7 +422,7 @@ describe("moduleCardModel", () => {
       value: "66 %",
       label: "avance de meta",
     });
-    expect(monitoreo.sub).toBe("188 de 287 efectivas, faltan 99");
+    expect(monitoreo.sub).toBe("188 de 287 efectivas");
     expect(monitoreo.facts).toContainEqual({ label: "universo", value: "519" });
     // `alerts` de acreditación es el conteo del tablero genérico y no cuadra
     // con la insignia de Control: sin `por_revisar` no se publica (H2).
@@ -498,7 +498,7 @@ describe("moduleCardModel", () => {
       lagging_pct: 12.4,
     };
     const monitoreo = view("monitoreo", overview);
-    expect(monitoreo.sub).toBe("188 de 287 efectivas, faltan 99");
+    expect(monitoreo.sub).toBe("188 de 287 efectivas");
     expect(monitoreo.sub).not.toMatch(/[·;]/);
     expect(monitoreo.facts).toContainEqual({ label: "va último", value: "Docentes al 12%" });
   });
@@ -536,7 +536,7 @@ describe("moduleCardModel", () => {
     };
     const monitoreo = view("monitoreo", overview);
     expect(monitoreo.viz).toMatchObject({ kind: "stat", label: "avance de campo" });
-    expect(monitoreo.sub).toBe("975 de 1,200 válidos, faltan 225");
+    expect(monitoreo.sub).toBe("975 de 1,200 válidos");
     expect(monitoreo.facts).toContainEqual({ label: "recolectados", value: "1,351" });
   });
 
@@ -748,7 +748,10 @@ describe("tarjetas del Home en los demos", () => {
     };
     const monitoreo = view("monitoreo", overview);
     expect(monitoreo.viz).toEqual({ kind: "stat", value: "57 %", label: "avance de meta" });
-    expect(monitoreo.sub).toBe("226 de 400 efectivas, faltan 174");
+    // Meta menos total (174) no es lo que falta: Centro va 52 de 50 y su
+    // excedente no cubre a otra región. Sin la cifra por región, solo la base.
+    expect(monitoreo.sub).toBe("226 de 400 efectivas");
+    expect(monitoreo.sub).not.toContain("174");
     // 1,671 filas del tablero genérico sobre 1,401 casos: no se publican.
     expect(JSON.stringify(monitoreo)).not.toContain("1,671");
   });

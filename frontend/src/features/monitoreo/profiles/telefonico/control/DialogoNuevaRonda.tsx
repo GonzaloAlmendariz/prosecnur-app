@@ -91,12 +91,12 @@ export function DialogoNuevaRonda({
           </label>
           <p className="mon-sup-dialogo-dato">
             Salen <strong className="is-num">{n(previa.casos + agregados.length)}</strong> casos
-            {agregados.length ? ` (${n(previa.casos)} del sorteo y ${n(agregados.length)} agregados)` : ""}, al menos uno por enumerador.
+            {agregados.length ? ` (${n(previa.casos)} del sorteo y ${n(agregados.length)} agregados)` : ""}, al menos uno por operador.
           </p>
           {exacta ? null : (
             <NotaDelModo tono="neutro">Reparto aproximado: se calcula sobre las efectivas que nunca salieron; el motor lo fija al generar.</NotaDelModo>
           )}
-          <ul className="mon-sup-dialogo-reparto" aria-label="Reparto por enumerador">
+          <ul className="mon-sup-dialogo-reparto" aria-label="Reparto por operador">
             {previa.filas.map((fila) => (
               <li key={fila.enumerador}>
                 <span>{fila.enumerador}{fila.minimo ? <em className="mon-sup-minimo">mínimo</em> : null}</span>
@@ -107,7 +107,7 @@ export function DialogoNuevaRonda({
           </ul>
           <label className="mon-sup-buscar">
             <span>Agregar casos a mano</span>
-            <input value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder="Buscar por código, proGres o enumerador" />
+            <input value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder="Buscar por código, proGres u operador" />
           </label>
           {encontrados.length ? (
             <ul className="mon-sup-dialogo-encontrados">

@@ -326,9 +326,25 @@ export function seleccionReducer(estado: SeleccionEstado, accion: SeleccionAccio
         ...estado,
         metodo: accion.corrida.corrida.metodo,
         semilla: String(accion.corrida.corrida.semilla),
+        reservas: String(reservasDeLaCorrida(accion.corrida)),
         precargadoDe: accion.corrida.corrida.run_id,
       };
   }
+}
+
+/**
+ * Los reemplazos por estrato con que se hizo la corrida guardada. El motor no
+ * guarda el número pedido: guarda cuántos reemplazos salieron en cada estrato
+ * (`estratos[].n_reservas`), que es el pedido salvo en un estrato sin unidades
+ * suficientes. Por eso se toma el mayor. Sin el formulario precargado así,
+ * "Seleccionar de nuevo" rehacía una selección de 1,001 + 400 con 0
+ * reemplazos (QA del demo telefónico, 2026-11-17).
+ */
+export function reservasDeLaCorrida(corrida: CalcMuestraGeneralCorrida): number {
+  if (corrida.corrida.metodo === "pps") return 0;
+  const porEstrato = corrida.estratos.map((estrato) => estrato.n_reservas).filter((n) => Number.isFinite(n) && n > 0);
+  if (porEstrato.length) return Math.max(...porEstrato);
+  return corrida.estratos.length ? 0 : Math.max(0, corrida.corrida.n_reservas || 0);
 }
 
 export const SEMILLA_MAXIMA = 2147483646;

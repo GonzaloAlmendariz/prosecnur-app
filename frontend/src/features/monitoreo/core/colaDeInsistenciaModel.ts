@@ -218,17 +218,42 @@ export function intensidadDeIntentos(promedio: number | null, referencia: number
 }
 
 /**
- * Orden de la lista de responsables, por lo que el supervisor tiene que hacer
- * primero: quien no barre su lista (casos sin llamar al doble o más de la
- * mediana del equipo), después quien insiste menos que el equipo y, dentro de
- * cada grupo, quien tiene más casos en cola. "Sin asignar" no entra: va aparte.
+ * Por qué un responsable sube en la lista. "No barre": sus casos sin llamar
+ * son el doble o más de la mediana del equipo (y al menos 10 más). "Insiste
+ * poco": sus intentos por caso quedan 25 % o más por debajo de la mediana.
  */
-export function responsablesPorAlerta(responsables: readonly ResponsableDeCola[]): ResponsableDeCola[] {
-  const equipo = responsables.filter((item) => !item.sinAsignar);
-  const medianaPorLlamar = mediana(equipo.map((item) => item.porLlamar)) ?? 0;
-  const noBarre = (item: ResponsableDeCola) => item.porLlamar > 0 && item.porLlamar >= Math.max(2 * medianaPorLlamar, medianaPorLlamar + 10);
-  const rango = (item: ResponsableDeCola) => (noBarre(item) ? 0 : item.intensidad === "bajo" ? 1 : 2);
-  return [...responsables].sort((a, b) => rango(a) - rango(b) || b.enCola - a.enCola || a.nombre.localeCompare(b.nombre, "es"));
+export type CausaDeAlerta = "no-barre" | "insiste-poco";
+
+export const ROTULO_DE_CAUSA: Record<CausaDeAlerta, string> = {
+  "no-barre": "No barre",
+  "insiste-poco": "Insiste poco",
+};
+
+export type ResponsableConCausa = ResponsableDeCola & { causa: CausaDeAlerta | null };
+
+/** La mediana de casos sin llamar del equipo, sin "Sin asignar". */
+export function medianaPorLlamar(responsables: readonly ResponsableDeCola[]): number {
+  return mediana(responsables.filter((item) => !item.sinAsignar).map((item) => item.porLlamar)) ?? 0;
+}
+
+export function causaDeAlerta(item: ResponsableDeCola, medianaSinLlamar: number): CausaDeAlerta | null {
+  if (item.sinAsignar) return null;
+  if (item.porLlamar > 0 && item.porLlamar >= Math.max(2 * medianaSinLlamar, medianaSinLlamar + 10)) return "no-barre";
+  return item.intensidad === "bajo" ? "insiste-poco" : null;
+}
+
+/**
+ * Orden de la lista de responsables, por lo que el supervisor tiene que hacer
+ * primero: quien no barre su lista, después quien insiste poco y, dentro de
+ * cada grupo, quien tiene más casos en cola. Cada uno lleva su causa, que la
+ * fila muestra: el orden no se explica solo. "Sin asignar" no entra: va aparte.
+ */
+export function responsablesPorAlerta(responsables: readonly ResponsableDeCola[]): ResponsableConCausa[] {
+  const referencia = medianaPorLlamar(responsables);
+  const rango = (causa: CausaDeAlerta | null) => (causa === "no-barre" ? 0 : causa === "insiste-poco" ? 1 : 2);
+  return responsables
+    .map((item) => ({ ...item, causa: causaDeAlerta(item, referencia) }))
+    .sort((a, b) => rango(a.causa) - rango(b.causa) || b.enCola - a.enCola || a.nombre.localeCompare(b.nombre, "es"));
 }
 
 export function medianaDeIntentos(responsables: readonly ResponsableDeCola[]): number | null {

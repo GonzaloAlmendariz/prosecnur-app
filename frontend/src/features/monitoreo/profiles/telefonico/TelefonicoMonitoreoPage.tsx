@@ -2900,7 +2900,7 @@ function AcreditacionModelConfigWorkbench({
           <span className="mon-contract-counter">{fmt(configuredGoals)}/{fmt(draft.goals.length)} metas, total {goalTotal ? fmt(goalTotal) : "S/M"}</span>
         </div>
         <div className="mon-form mon-form--two">
-          <AcreditacionVarSelect label="Enumerador" value={draft.enumerator_var} vars={variableNames} onChange={(enumerator_var) => patchConfig({ enumerator_var })} />
+          <AcreditacionVarSelect label="Operador" value={draft.enumerator_var} vars={variableNames} onChange={(enumerator_var) => patchConfig({ enumerator_var })} />
           <AcreditacionVarSelect label="Fecha" value={draft.date_var} vars={variableNames} onChange={(date_var) => patchConfig({ date_var })} />
           <AcreditacionVarSelect label="Estado" value={draft.status_var} vars={variableNames} onChange={(status_var) => patchConfig({ status_var })} />
           <AcreditacionVarSelect label="Duración" value={draft.duration_var} vars={variableNames} onChange={(duration_var) => patchConfig({ duration_var })} />
@@ -16453,7 +16453,7 @@ function renderAcreditacionView(
     return <CuotasFaltanteDelCorte reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} />; // Avance › Cuotas (T3), con su variable elegible (R5).
   }
   if (view === "avance" && options.activeAdvanceTab === "resumen" && isTelefonicoMonitoreoState(options.state)) {
-    return <Ritmo reports={reports} state={options.state} />; // Avance › Ritmo (T8).
+    return <Ritmo reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} />; // Avance › Ritmo (T8), lo que falta como en Cuotas.
   }
   const client = reports.client_report;
   if (view === "modelo") {
@@ -16982,7 +16982,7 @@ export function localTabsForTelefonicoView(
         estado: readyStatus(!phoneStats.alertObservations, phoneStats.alertObservations > 0),
       }),
       // Control › Supervisión (T9): la vista lee sus propios bloques.
-      railTab(supervision, { detail: "Rellamadas por enumerador" }),
+      railTab(supervision, { detail: "Rellamadas por operador" }),
     ];
   }
 

@@ -52,7 +52,7 @@ export function ConflictosDeEnlace({ conflictos }: { conflictos: readonly Confli
               <th scope="col" title="El código del caso cuyo enlace se abrió">Enlace abierto</th>
               <th scope="col" title="El código que se escribió en la encuesta">Código escrito</th>
               <th scope="col">Motivo</th>
-              <th scope="col" title="Responsable en la hoja del caso del enlace y, debajo, enumerador del envío en la plataforma">Responsable</th>
+              <th scope="col" title="Responsable en la hoja del caso del enlace y, debajo, el operador del envío si es otro">Responsable</th>
               <th scope="col">Envío</th>
             </tr>
           </thead>
@@ -66,7 +66,10 @@ export function ConflictosDeEnlace({ conflictos }: { conflictos: readonly Confli
                 </td>
                 <td className="mon-dsc-quien">
                   <span className="mon-dsc-una-linea">{item.delEnlace?.responsable || "—"}</span>
-                  <small className="mon-dsc-una-linea">{item.enumerador ? `Enumerador: ${item.enumerador}` : "Sin enumerador"}</small>
+                  {/* Quién hizo el envío, solo si no es el responsable de la hoja. */}
+                  {item.operador && item.operador !== item.delEnlace?.responsable ? (
+                    <small className="mon-dsc-una-linea" title={`Usuario ${item.enumerador} en la plataforma`}>Operador: {item.operador}</small>
+                  ) : null}
                 </td>
                 <td className="is-num">{fechaHora(item.fecha)}</td>
               </tr>

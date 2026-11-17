@@ -11,6 +11,7 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { construirSupervision, porcentajeLegible } from "./supervisionModel";
+import { nombreEnLaHoja } from "./discrepanciasModel";
 import "./controlTelefonico.css";
 import "./supervision.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
@@ -45,6 +46,9 @@ export function Supervision({
   onIrAFuentes?: () => void;
 }) {
   const modelo = useMemo(() => construirSupervision(reports), [reports]);
+  // El operador con su nombre de la hoja (equivalencias confirmadas en Llave y filtros), no el usuario de la plataforma.
+  const equivalencias = state?.config?.monitoreo_profile?.enumerator_equivalences;
+  const operador = (usuario: string) => (usuario ? nombreEnLaHoja(usuario, equivalencias ?? []) : usuario);
   // Tras generar o publicar, las rondas que devuelve la API mandan hasta el
   // próximo corte (los bloques del reporte se regeneran al Actualizar).
   // Atadas al corte en que se pidieron: al Actualizar, los bloques vuelven a mandar.
@@ -84,7 +88,7 @@ export function Supervision({
           tamano="normal"
           icono={<ClipboardCheck size={22} />}
           titulo="Sin efectivas para sortear"
-          descripcion={modelo ? "El corte no trae efectivas de la plataforma: la muestra de supervisión sale de ellas." : "El corte es anterior a la supervisión por enumerador; actualiza para sortear."}
+          descripcion={modelo ? "El corte no trae efectivas de la plataforma: la muestra de supervisión sale de ellas." : "El corte es anterior a la supervisión por operador; actualiza para sortear."}
         />
       </section>
     );
@@ -127,21 +131,21 @@ export function Supervision({
             hojaConectada={Boolean(hoja)}
             avisos={avisosDeSupervision(reports).map((fila) => fila.aviso)}
           />
-        <section className="mon-ctl-panel mon-sup-reparto" aria-label="Por enumerador" data-qa-geometry-capacity="owned">
+        <section className="mon-ctl-panel mon-sup-reparto" aria-label="Por operador" data-qa-geometry-capacity="owned">
           <header className="mon-ctl-panel-cabecera">
-            <b>Por enumerador</b>
+            <b>Por operador</b>
             <span>{n(repartoVisible.length)} con envíos</span>
           </header>
           {/* El aviso va dentro de su tarjeta, bajo el título (§2a-bis). */}
           {minimos ? (
             <NotaDelModo tono="info" className="mon-sup-reparto-nota">
-              {minimos === 1 ? "Un enumerador sube" : `${n(minimos)} enumeradores suben`} a un caso por el mínimo.
+              {minimos === 1 ? "Un operador sube" : `${n(minimos)} operadores suben`} a un caso por el mínimo.
             </NotaDelModo>
           ) : null}
           {/* Las cifras van rotuladas en su cabecera y cada barra dice qué mide:
             * no hace falta leyenda al pie. */}
           <div className="mon-sup-lista-cabeza" aria-hidden="true">
-            <span>Enumerador</span>
+            <span>Operador</span>
             {/* La base del sorteo son los únicos por código de cada enumerador (la ronda lo declara). */}
             <span>Únicos y <b>sorteados</b></span>
           </div>
@@ -149,8 +153,8 @@ export function Supervision({
             {repartoVisible.map((fila) => (
               <li key={fila.enumerador}>
                 <span className="mon-sup-nombre">
-                  <span className="mon-sup-nombre-texto" title={fila.enumerador}>{fila.enumerador}</span>
-                  {fila.minimo ? <em className="mon-sup-minimo" title="El caso existe por el mínimo de uno por enumerador">mínimo</em> : null}
+                  <span className="mon-sup-nombre-texto" title={fila.enumerador}>{operador(fila.enumerador)}</span>
+                  {fila.minimo ? <em className="mon-sup-minimo" title="El caso existe por el mínimo de uno por operador">mínimo</em> : null}
                 </span>
                 <i className="mon-sup-barras" title={`${n(fila.efectivas)} únicos por código; ${n(fila.casos)} ${fila.casos === 1 ? "caso sorteado" : "casos sorteados"}`}>
                   <i className="is-efectivas" style={{ width: `${(fila.efectivas / maximo) * 100}%` }} />
@@ -193,7 +197,7 @@ export function Supervision({
                 <th scope="col" className="is-num is-compacta">N</th>
                 <th scope="col" className="is-compacta">Código</th>
                 {conProgres ? <th scope="col" className="is-compacta">proGres</th> : null}
-                <th scope="col">Enumerador</th>
+                <th scope="col">Operador</th>
                 <th scope="col" className="is-compacta">Categoría</th>
                 <th scope="col" className="is-compacta">Envío</th>
                 <th scope="col">Resultado de la rellamada</th>
@@ -206,7 +210,7 @@ export function Supervision({
                   <td className="is-num is-compacta">{n(caso.n)}</td>
                   <th scope="row" className="is-compacta">{caso.codigo}</th>
                   {conProgres ? <td className="is-compacta">{caso.progres || "—"}</td> : null}
-                  <td className="mon-sup-una-linea" title={caso.enumerador}>{caso.enumerador}</td>
+                  <td className="mon-sup-una-linea" title={caso.enumerador}>{operador(caso.enumerador)}</td>
                   <td className="is-compacta">{caso.categoria || "—"}</td>
                   <td className="is-compacta" title={caso.fechaKobo || undefined}>{fechaDeEnvio(caso.fechaKobo)}</td>
                   <td>

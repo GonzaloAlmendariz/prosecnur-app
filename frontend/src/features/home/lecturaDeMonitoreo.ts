@@ -19,6 +19,14 @@ export type HechosDeMonitoreo = ProjectOverview["facts"]["monitoreo"] & {
    * tienen una cifra de alertas que cuadre con ninguna vista de Monitoreo.
    */
   por_revisar?: number;
+  /**
+   * Lo que falta para cumplir las metas por grupo (región, distrito, público),
+   * sumado sin compensar: el excedente de un grupo no cubre a otro. Es la cifra
+   * de la cabecera de Monitoreo y de Avance. Opcional: el overview todavía no
+   * la publica, y meta menos efectivas NO es esa cifra (174 contra 176 en el
+   * demo telefónico).
+   */
+  faltan?: number;
 };
 
 /** Familias cuyo avance es efectivas sobre universo (acreditación y telefónico). */
@@ -83,16 +91,31 @@ export function baseDelAvance(hechos: HechosDeMonitoreo): string {
   return "";
 }
 
+/** Lo que falta sin compensar, si el overview lo publica. */
+function faltanPublicado(hechos: HechosDeMonitoreo): number | null {
+  return typeof hechos.faltan === "number" && Number.isFinite(hechos.faltan) ? Math.max(0, hechos.faltan) : null;
+}
+
 /**
  * La sub-línea: la base y, después, si se cumplió o cuánto falta. Una sola
  * frase con coma, sin encadenar con «·».
+ *
+ * Cuánto falta tiene una sola definición en la app: la suma por grupo sin
+ * compensar, la de la cabecera de Monitoreo y de Avance. El total menos la
+ * meta no es esa cifra (con una región por encima de su meta, dice de menos),
+ * así que sin `faltan` publicado la línea dice solo la base. Por lo mismo,
+ * "meta cumplida" exige que no falte nada en ningún grupo: con grupos, que
+ * todos estén cumplidos.
  */
 export function lineaDelAvance(hechos: HechosDeMonitoreo): string {
   const base = baseDelAvance(hechos);
   if (!base) return "";
   if (!(hechos.target > 0)) return base;
-  const faltan = Math.max(0, hechos.target - hechos.valid);
-  return faltan === 0 ? `${base}, meta cumplida` : `${base}, faltan ${cuenta(faltan)}`;
+  const faltan = faltanPublicado(hechos);
+  if (faltan != null) return faltan === 0 ? `${base}, meta cumplida` : `${base}, faltan ${cuenta(faltan)}`;
+  const grupos = hechos.actors_count ?? 0;
+  const todosCumplidos = grupos <= 1 || (hechos.actors_done ?? 0) >= grupos;
+  return hechos.valid >= hechos.target && todosCumplidos ? `${base}, meta cumplida` : base;
 }
 
 /**

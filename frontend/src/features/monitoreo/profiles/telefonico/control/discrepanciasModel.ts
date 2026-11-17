@@ -30,6 +30,12 @@ export type CasoDeDiscrepancia = {
   fechaKobo: string;
   responseId: string;
   enumerador: string;
+  /**
+   * El operador que hizo el envío, con su nombre de la hoja si la equivalencia
+   * está confirmada en Llave y filtros ("t02" es Bruno Salazar); sin ella, el
+   * usuario de la plataforma tal cual.
+   */
+  operador: string;
   /** El enumerador de Kobo no es el responsable de la hoja, ni con la equivalencia confirmada. */
   enumeradorDistinto: boolean;
   decision: EstadoDeDecision;
@@ -110,6 +116,7 @@ export function casosDeDiscrepancia(
       fechaKobo: texto(fila["Fecha Kobo"]) || envio?.fecha || "",
       responseId,
       enumerador,
+      operador: enumerador ? nombreEnLaHoja(enumerador, equivalencias) : "",
       enumeradorDistinto: mismo
         ? mismo === "No"
         : Boolean(enumerador && !sinResponsable && clave(nombreEnLaHoja(enumerador, equivalencias)) !== clave(responsable)),
@@ -174,9 +181,9 @@ export function rotuloDeDecision(caso: Pick<CasoDeDiscrepancia, "sentido" | "dec
 
 /** CSV con una fila por caso, para abrir en Excel o subir a la hoja del equipo. */
 export function csvParaElEquipo(casos: readonly CasoDeDiscrepancia[]) {
-  const cabecera = ["Responsable", "Código", "proGres", "Discrepancia", "La hoja dice", "Fecha hoja", "Envío en la plataforma", "Enumerador en la plataforma", "Decisión"];
+  const cabecera = ["Responsable", "Código", "proGres", "Discrepancia", "La hoja dice", "Fecha hoja", "Envío en la plataforma", "Operador en la plataforma", "Decisión"];
   const filas = casos.map((caso) => [
-    caso.responsable, caso.codigo, caso.progres, QUE_PASA[caso.sentido], caso.hojaDice, caso.fechaHoja, caso.fechaKobo, caso.enumerador,
+    caso.responsable, caso.codigo, caso.progres, QUE_PASA[caso.sentido], caso.hojaDice, caso.fechaHoja, caso.fechaKobo, caso.operador,
     rotuloDeDecision(caso),
   ]);
   return [cabecera, ...filas].map((fila) => fila.map(celdaCsv).join(",")).join("\n");
@@ -236,6 +243,8 @@ export type ConflictoDeEnlace = {
   codigoEscrito: string;
   fecha: string;
   enumerador: string;
+  /** El operador del envío con su nombre de la hoja, como en `CasoDeDiscrepancia`. */
+  operador: string;
   delEnlace: CasoEnLaHoja | null;
   escrito: CasoEnLaHoja | null;
   /** El código escrito es otro caso de la hoja, o no está en ella. */
@@ -267,7 +276,10 @@ export function casosEnLaHoja(reports: MonitoreoAcreditacionReports | null | und
   return casos;
 }
 
-export function conflictosDeEnlace(reports: MonitoreoAcreditacionReports | null | undefined): ConflictoDeEnlace[] {
+export function conflictosDeEnlace(
+  reports: MonitoreoAcreditacionReports | null | undefined,
+  equivalencias: ReadonlyArray<{ kobo: string; hoja: string }> = [],
+): ConflictoDeEnlace[] {
   const filas = filasDeBloque(reports, ["conflicto_enlace_codpulso"]);
   if (!filas.length) return [];
   const hoja = casosEnLaHoja(reports);
@@ -281,11 +293,13 @@ export function conflictosDeEnlace(reports: MonitoreoAcreditacionReports | null 
       const codigoDelEnlace = texto(fila["Código del enlace"]);
       const codigoEscrito = texto(fila["Código escrito"]);
       const escrito = hoja.get(codigoEscrito) ?? null;
+      const enumerador = texto(fila.Responsable) || enumeradores.get(codigoEscrito) || enumeradores.get(codigoDelEnlace) || "";
       return {
         codigoDelEnlace,
         codigoEscrito,
         fecha: texto(fila.Fecha),
-        enumerador: texto(fila.Responsable) || enumeradores.get(codigoEscrito) || enumeradores.get(codigoDelEnlace) || "",
+        enumerador,
+        operador: enumerador ? nombreEnLaHoja(enumerador, equivalencias) : "",
         delEnlace: hoja.get(codigoDelEnlace) ?? null,
         escrito,
         motivo: escrito ? "otro-caso" : "fuera-de-la-hoja",

@@ -100,6 +100,28 @@ export function ritmoAlCierre({
 }
 
 /**
+ * Cuánto falta para cumplir las cuotas, con UNA definición para la cabecera,
+ * Avance › Cuotas y Avance › Ritmo: la suma de lo que falta en cada cuota con
+ * meta, sin compensar (`avanceContraMetas`). Lo que sobra en una región no
+ * cubre lo que falta en otra: con Centro en 52 de 50, 226 de 400 son 176 por
+ * hacer y no 174. Solo sin cuotas con meta se cae a meta del proyecto menos
+ * efectivas, que con un único grupo es la misma cuenta.
+ */
+export function faltanParaLasCuotas({
+  cuotas,
+  meta,
+  efectivas,
+}: {
+  /** El total de Avance › Cuotas (`construirCuotasFaltante().total`), si hay. */
+  cuotas: { meta: number | null; faltan: number | null } | null;
+  meta: number | null;
+  efectivas: number;
+}): number | null {
+  if (cuotas && cuotas.meta != null && cuotas.meta > 0 && cuotas.faltan != null) return cuotas.faltan;
+  return meta ? Math.max(0, meta - efectivas) : null;
+}
+
+/**
  * El tope común de las barras, en porcentaje de la meta: la meta (100 %) cae
  * en el mismo punto en todas las filas, con aire para la que la supera.
  */

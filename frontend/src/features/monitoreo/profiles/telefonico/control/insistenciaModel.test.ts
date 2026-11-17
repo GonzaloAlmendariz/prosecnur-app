@@ -91,6 +91,8 @@ describe("Control › Insistencia del telefónico", () => {
       { ...base, nombre: "Otro", enCola: 45, promedio: 3.8, porLlamar: 8, intensidad: "en" },
     ]);
     expect(lista.map((item) => item.nombre)).toEqual(["NoBarre", "Poco", "Normal", "Otro"]);
+    // El orden lleva su causa, que la fila muestra a la vista.
+    expect(lista.map((item) => item.causa)).toEqual(["no-barre", "insiste-poco", null, null]);
   });
 
   it("lista primero a quien insiste menos que el equipo y después por casos en cola", () => {
