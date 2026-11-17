@@ -32,7 +32,7 @@ describe("Muestra con estrato provincia: reparto por ciudad", () => {
     ], estrato, 8);
     expect(r.fijas.map((c) => [c.nombre, c.rutas, c.entrevistas, c.distritos.length, c.sinRuta])).toEqual([["Lima", 3, 24, 2, 0]]);
     expect(r.fijas[0].areas).toEqual([{ etiqueta: "Lima Centro", rutas: 2 }, { etiqueta: "Lima Norte", rutas: 1 }]);
-    expect(r.aleatorias.map((c) => [c.nombre, c.rutas, c.entrevistas, c.sinRuta, c.pi])).toEqual([["Santa", 2, 16, 1, 0.41]]);
+    expect(r.aleatorias.map((c) => [c.nombre, c.rutas, c.entrevistas, c.sinRuta, c.pi])).toEqual([["Chimbote (Santa)", 2, 16, 1, 0.41]]);
     expect(r.noVisitadas.map((c) => c.nombre)).toEqual(["Huaraz"]);
     expect(r.distritosConRuta).toBe(3);
   });

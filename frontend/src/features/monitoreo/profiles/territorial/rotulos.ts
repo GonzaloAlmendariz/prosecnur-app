@@ -1,3 +1,4 @@
+import { TILDES } from "../../../hojasRuta/mapa/nombres";
 import { pctConEspacio } from "../../core/formatoComun";
 
 /**
@@ -32,7 +33,9 @@ export function pctEntero(parte: number, total: number): string {
   return pctConEspacio(Math.round((parte * 100) / total)).replace(/\.0 %$/, " %");
 }
 
+/** Las tildes por palabra de Hojas de ruta (los distritos con cartografía), más las propias del avance. */
 const PALABRAS_CON_TILDE: Record<string, string> = {
+  ...TILDES,
   martin: "Martín",
   rimac: "Rímac",
   lurin: "Lurín",

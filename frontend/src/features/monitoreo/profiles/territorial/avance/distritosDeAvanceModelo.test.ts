@@ -175,7 +175,7 @@ describe("Avance › Resumen › Distritos: el modelo", () => {
       route_blocks: [{ ubigeo: "021801", provincia: "SANTA" }],
     }));
     expect(modelo.ciudades?.map((ciudad) => [ciudad.nombre, ciudad.cuentan, ciudad.meta, ciudad.avance])).toEqual([
-      ["Santa", 0, 40, "0 %"],
+      ["Chimbote (Santa)", 0, 40, "0 %"],
       ["Arequipa", 20, 48, "42 %"],
       ["Lima", 50, 72, "69 %"],
     ]);

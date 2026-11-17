@@ -6,6 +6,7 @@ import type {
   TerritorialQuotaProgressItem,
   TerritorialResponseAuditRow,
 } from "../../../../../api/client";
+import { rotuloDeCiudad } from "../../../../hojasRuta/mapa/territorio/ciudades";
 import { nombreDeDistrito, pctEntero, rotuloDeCelda } from "../rotulos";
 
 /**
@@ -401,13 +402,17 @@ export function distribucionDeLasQueCuentan(reports: MonitoreoTerritorialDashboa
 
 const provinciaDe = (ubigeo: string) => (/^\d{6}$/.test(ubigeo) ? ubigeo.slice(0, 4) : "");
 
-/** Nombre de cada provincia según las manzanas de la ruta (`provincia` de `block_progress` o `route_blocks`). */
+/**
+ * Rótulo de cada ciudad según las manzanas de la ruta (`provincia` de `block_progress` o `route_blocks`): el nombre de
+ * la ciudad como en Territorio y en Recorrido, con la provincia entre paréntesis si se llama distinto ("Chimbote
+ * (Santa)").
+ */
 function nombresDeProvincia(reports: MonitoreoTerritorialDashboard | null | undefined): Map<string, string> {
   const nombres = new Map<string, string>();
   for (const manzana of [...(reports?.block_progress ?? []), ...(reports?.route_blocks ?? [])]) {
     const codigo = provinciaDe(texto(manzana?.ubigeo));
     const nombre = texto(manzana?.provincia);
-    if (codigo && nombre && !nombres.has(codigo)) nombres.set(codigo, nombreDeDistrito(nombre));
+    if (codigo && nombre && !nombres.has(codigo)) nombres.set(codigo, rotuloDeCiudad(codigo, nombre, true));
   }
   return nombres;
 }
@@ -432,7 +437,7 @@ export function agruparPorCiudad(filas: readonly FilaDeDistrito[], reports: Moni
     const faltan = conMeta.length ? conMeta.reduce((total, fila) => total + (fila.faltan ?? 0), 0) : null;
     return {
       codigo,
-      nombre: codigo ? nombres.get(codigo) ?? `Provincia ${codigo}` : "Sin ubigeo",
+      nombre: codigo ? nombres.get(codigo) ?? rotuloDeCiudad(codigo, `Provincia ${codigo}`) : "Sin ubigeo",
       filas: filasDeCiudad,
       cuentan,
       meta,

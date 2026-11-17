@@ -267,6 +267,8 @@
 .mon-rgps-muestra.is-completa { background: color-mix(in srgb, var(--pulso-brand-navy) 62%, var(--pulso-surface)); }
 .mon-rgps-muestra.is-subsanada { background: var(--pulso-info-fg); }
 .mon-rgps-muestra.is-pendiente { background: var(--pulso-warn-accent); }
+/* El distrito atrasado en el mapa del campo (atrasoDeAvance.ts) lleva el color de alerta. */
+.mon-rgps-muestra.is-atrasado { background: var(--pulso-danger-fg); }
 .mon-rgps-muestra.is-caso-cuenta { background: var(--pulso-brand-navy); }
 .mon-rgps-muestra.is-caso-observacion { background: var(--pulso-warn-accent); }
 .mon-rgps-muestra.is-caso-no-cuenta { background: var(--pulso-text-faint); }

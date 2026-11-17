@@ -57,7 +57,14 @@ export type FilaDeUmp = {
    */
   sumanDeLaOtra: number;
   meta: number;
+  /** Lo que falta en la manzana en uso, celda por celda (la cifra del motor). */
   falta: number;
+  /**
+   * Lo que falta a la UMP, la cifra que se lee en las listas: la del motor, salvo que la UMP sume casos de su otra
+   * manzana (ADR 0149 §4); entonces es meta menos lo que cuenta, la misma cuenta que "Cuentan 7 de 8" de la ficha.
+   * La falta de la manzana en uso queda como detalle rotulado ("Falta en el reemplazo: 4").
+   */
+  faltaDeLaUmp: number;
   ganancia: number;
   perdida: number;
   estado: EstadoDeUmp;
@@ -189,6 +196,17 @@ export function columnasDeCuota(listas: ReadonlyArray<ReadonlyArray<Columna>>): 
 
 const ORDEN: Record<EstadoDeUmp, number> = { pendiente: 0, subsanada: 1, completa: 2 };
 
+/**
+ * El orden de las UMP en Faltante y en las listas de Recorrido: primero las pendientes, y entre ellas la que más falta;
+ * a igual falta, la que todavía no empieza antes que la que ya está en curso. Luego por número de UMP.
+ */
+export function porUrgencia(a: Pick<FilaDeUmp, "estado" | "faltaDeLaUmp" | "sinIniciar" | "ump">, b: Pick<FilaDeUmp, "estado" | "faltaDeLaUmp" | "sinIniciar" | "ump">): number {
+  return ORDEN[a.estado] - ORDEN[b.estado]
+    || b.faltaDeLaUmp - a.faltaDeLaUmp
+    || Number(b.sinIniciar) - Number(a.sinIniciar)
+    || numeroDeOrden(a.ump) - numeroDeOrden(b.ump);
+}
+
 export function construirFaltante(reports: MonitoreoTerritorialDashboard | null | undefined): ModeloFaltante {
   const cuota = reports?.route_quota_progress;
   const ajustes = reports?.operational_adjustments;
@@ -268,6 +286,7 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
       sumanDeLaOtra: logrado - enUsoValidas,
       meta: Math.round(n(bloque.target)),
       falta,
+      faltaDeLaUmp: logrado > enUsoValidas && falta > 0 ? Math.max(0, Math.round(n(bloque.target)) - logrado) : falta,
       ganancia: Math.round(n(bloque.operational_adjustment_gain)),
       perdida: Math.round(n(bloque.operational_adjustment_loss)),
       estado: estadoDeGrupo(grupo.status, falta),
@@ -283,7 +302,7 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
       otras: bloques.filter((otro) => otro.id_manzana !== bloque.id_manzana && numeroDeUmp(otro.ump).split(/\s*·\s*/)[0] === ump),
     });
   }
-  filas.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || numeroDeOrden(a.ump) - numeroDeOrden(b.ump));
+  filas.sort(porUrgencia);
 
   const columnas = columnasDeCuota(filas.map((fila) => fila.celdas));
   const distritos: FilaDeDistrito[] = (cuota?.districts ?? []).map((distrito) => ({
@@ -340,4 +359,14 @@ export function textoDeQuienCubre(cubre: QuienCubre): string {
     ? `, a ${formatoDecimal(cubre.km, 2)} km`
     : "";
   return `UMP ${cubre.ump}${distancia}`;
+}
+
+/** "Ninguna de las 52 UMP con celda pendiente tiene excedente compatible cerca." o "12 de las 52 UMP con celda pendiente no tienen excedente compatible cerca." */
+export function textoSinExcedente(sinExcedente: number, pendientes: number): string {
+  if (sinExcedente >= pendientes) {
+    return pendientes === 1
+      ? "La UMP con celda pendiente no tiene excedente compatible cerca."
+      : `Ninguna de las ${fmt(pendientes)} UMP con celda pendiente tiene excedente compatible cerca.`;
+  }
+  return `${fmt(sinExcedente)} de las ${fmt(pendientes)} UMP con celda pendiente ${sinExcedente === 1 ? "no tiene" : "no tienen"} excedente compatible cerca.`;
 }

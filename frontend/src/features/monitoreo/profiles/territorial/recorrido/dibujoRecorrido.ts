@@ -41,9 +41,16 @@ export type RotuloDeDistrito = {
   /** "23 de 25 UMP": completas o subsanadas sobre el total. */
   capsula: string;
   conPendientes: boolean;
+  /** El color de la píldora: completo, en curso o atrasado (el criterio de Avance › Distritos). */
+  tono: "completo" | "en-curso" | "atrasado";
   detalle: string;
   entrar: () => void;
 };
+
+function colorDelTono(tono: RotuloDeDistrito["tono"], colores: ColoresDelRecorrido): string {
+  if (tono === "atrasado") return colores.ump.atrasado;
+  return tono === "en-curso" ? colores.ump.pendiente : colores.ump.completa;
+}
 
 /**
  * El último reparto de rótulos: cada repintado sin cambio de cámara ni de medida (el paso del puntero, por
@@ -75,7 +82,8 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     const anchoNombre = ctx.measureText(rotulo.nombre).width + 8;
     ctx.font = `700 11px ${colores.fuente}`;
     const anchoPildora = ctx.measureText(rotulo.capsula).width + 18;
-    return { clave: rotulo.ubigeo, x, y, anchoNombre, anchoPildora, prioridad: rotulo.conPendientes ? 1 : 0 };
+    // Al apartar rótulos, primero los atrasados, luego los que tienen pendientes.
+    return { clave: rotulo.ubigeo, x, y, anchoNombre, anchoPildora, prioridad: rotulo.tono === "atrasado" ? 2 : rotulo.conPendientes ? 1 : 0 };
   });
   const zona = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: h - franjasMedidas(h, util.libreAbajo).abajo };
   const ubicados = ubicarConMemoria(porUbicar, w, zona);
@@ -88,7 +96,7 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     const clave = `d:${rotulo.ubigeo}`;
     ctx.beginPath();
     ctx.arc(x, y, sobre === clave ? 6.5 : 5, 0, Math.PI * 2);
-    ctx.fillStyle = rotulo.conPendientes ? colores.ump.pendiente : colores.ump.completa;
+    ctx.fillStyle = colorDelTono(rotulo.tono, colores);
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = sobre === clave ? colores.texto : colores.superficie;
@@ -120,7 +128,7 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     ctx.font = `700 11px ${colores.fuente}`;
     ctx.beginPath();
     ctx.roundRect(pildoraX, pildoraY, anchoPildora, 22, 11);
-    ctx.fillStyle = rotulo.conPendientes ? colores.ump.pendiente : colores.ump.completa;
+    ctx.fillStyle = colorDelTono(rotulo.tono, colores);
     ctx.fill();
     if (sobre === clave) {
       ctx.lineWidth = 2;

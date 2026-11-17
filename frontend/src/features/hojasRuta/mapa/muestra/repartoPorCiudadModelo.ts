@@ -1,4 +1,5 @@
 import type { HojasRutaEstratoMuestral } from "../../../../api/hojasRuta";
+import { rotuloDeCiudad } from "../territorio/ciudades";
 import type { FilaTamano } from "./motorTamano";
 
 /**
@@ -43,7 +44,7 @@ export function repartoPorCiudad(filas: readonly FilaTamano[], estrato: HojasRut
   const noVisitadas: CiudadNoVisitada[] = [];
   for (const c of estrato.ciudades) {
     if (c.condicion === "no_sorteada" || c.rutas <= 0) {
-      noVisitadas.push({ codigo: c.ciudad, nombre: c.etiqueta, macrorregion: c.macrorregion, pi: c.pi_ciudad });
+      noVisitadas.push({ codigo: c.ciudad, nombre: rotuloDeCiudad(c.ciudad, c.etiqueta, true), macrorregion: c.macrorregion, pi: c.pi_ciudad });
       continue;
     }
     const propias = filas.filter((f) => f.ubigeo.slice(0, 4) === c.ciudad);
@@ -54,7 +55,7 @@ export function repartoPorCiudad(filas: readonly FilaTamano[], estrato: HojasRut
     const entrevistas = conRuta.reduce((a, d) => a + d.entrevistas, 0);
     visitadas.push({
       codigo: c.ciudad,
-      nombre: c.etiqueta,
+      nombre: rotuloDeCiudad(c.ciudad, c.etiqueta, true),
       condicion: c.condicion,
       macrorregion: c.macrorregion,
       pi: c.pi_ciudad,

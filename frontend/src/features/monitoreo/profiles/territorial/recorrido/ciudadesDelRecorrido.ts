@@ -71,6 +71,17 @@ export function ciudadVigente(ciudades: readonly CiudadDelRecorrido[], pedida: s
   return ciudades.find((ciudad) => ciudad.codigo === pedida) ?? ciudades[0];
 }
 
+/**
+ * Cuántas ciudades tiene el campo contadas como en Hojas de ruta y en Avance › Distritos, donde el estrato es la
+ * provincia: Lima y Callao comparten un mapa (una fila) pero son dos provincias, y cuentan dos.
+ */
+export function cuantasCiudades(ciudades: readonly CiudadDelRecorrido[]): number {
+  return ciudades.reduce((total, ciudad) => {
+    const provincias = new Set(ciudad.distritos.map((distrito) => normalizeRouteBlockCode(distrito.ubigeo).slice(0, 4)).filter((codigo) => /^\d{4}$/.test(codigo)));
+    return total + Math.max(1, provincias.size);
+  }, 0);
+}
+
 /** "1 distrito", "12 distritos". */
 export function textoDeDistritos(n: number, fmt: (valor: number) => string): string {
   return `${fmt(n)} ${n === 1 ? "distrito" : "distritos"}`;

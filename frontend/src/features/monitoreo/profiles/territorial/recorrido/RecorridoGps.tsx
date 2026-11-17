@@ -16,6 +16,7 @@ import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzana
 import type { VistaDeManzana } from "../avance/exploracionModel";
 import { focoDeAccion, leerFocoDeAccion, type ClaveDeAccion } from "../avance/manzanaEnUsoModelo";
 import { construirUmps } from "../avance/umpsModel";
+import { atrasoPorDistrito } from "../avance/atrasoDeAvance";
 import { HistoriaDeLaUmp } from "./historia/HistoriaDeLaUmp";
 import { BarraDeReproduccion } from "./reproduccion/BarraDeReproduccion";
 import { FichaDelRecorrido, TarjetaDelCaso } from "./LadoUmp";
@@ -58,6 +59,7 @@ export function RecorridoGps({
 }) {
   const umps = useMemo(() => construirUmps(avance, validacion), [avance, validacion]);
   const distritos = useMemo(() => distritosDelCampo(umps.filas), [umps.filas]);
+  const atraso = useMemo(() => atrasoPorDistrito(avance), [avance]);
   const manzanas = useMemo<IndiceDeManzanas>(
     () => new Map([...indiceDeManzanas(avance), ...indiceDeManzanas(validacion)]),
     [avance, validacion],
@@ -279,6 +281,7 @@ export function RecorridoGps({
                 ump={u.umpEnElMapa}
                 totalDeUmp={umps.conteos.todas}
                 conOcurrencias={umps.conOcurrencias}
+                atraso={atraso}
                 onNivel={irANivel}
                 alPintar={u.alPintar}
               />

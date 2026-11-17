@@ -75,7 +75,11 @@ export function ubigeoDeFila(fila: Pick<FilaDeUmpAvance, "base" | "idManzana">):
   return declarado || String(fila.idManzana ?? "").slice(0, 6);
 }
 
-/** Conteo de UMP por estado en cada distrito; primero los que tienen pendientes. */
+/**
+ * Conteo de UMP por estado en cada distrito, los atrasados primero: menor parte de UMP cerradas (completas o
+ * subsanadas) sobre su total; a igual avance, más UMP sin iniciar, y luego más pendientes. Es el orden en que el
+ * supervisor decide a dónde mandar gente.
+ */
 export function distritosDelCampo(filas: readonly FilaDeUmpAvance[]): DistritoDelCampo[] {
   const porUbigeo = new Map<string, DistritoDelCampo>();
   for (const fila of filas) {
@@ -89,7 +93,27 @@ export function distritosDelCampo(filas: readonly FilaDeUmpAvance[]): DistritoDe
     actual.total += 1;
     porUbigeo.set(ubigeo, actual);
   }
-  return [...porUbigeo.values()].sort((a, b) => b.pendientes - a.pendientes || a.nombre.localeCompare(b.nombre, "es"));
+  return [...porUbigeo.values()].sort((a, b) => avanceDelDistrito(a) - avanceDelDistrito(b)
+    || b.sinIniciar - a.sinIniciar
+    || b.pendientes - a.pendientes
+    || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** UMP cerradas (completas o subsanadas) sobre el total del distrito. */
+export function avanceDelDistrito(distrito: Pick<DistritoDelCampo, "completas" | "subsanadas" | "total">): number {
+  return distrito.total > 0 ? (distrito.completas + distrito.subsanadas) / distrito.total : 1;
+}
+
+/**
+ * El color de un distrito en el mapa del campo. Completo: todas sus UMP cerradas. Atrasado: el mismo criterio que
+ * Avance › Distritos (`atrasoDeAvance.ts`), para que el mapa y la tabla marquen los mismos distritos. En curso: el
+ * resto.
+ */
+export type TonoDelDistrito = "completo" | "en-curso" | "atrasado";
+
+export function tonoDelDistrito(distrito: Pick<DistritoDelCampo, "pendientes">, atrasado: boolean): TonoDelDistrito {
+  if (distrito.pendientes <= 0) return "completo";
+  return atrasado ? "atrasado" : "en-curso";
 }
 
 export const ROTULO_DE_ESTADO_DE_UMP: Record<EstadoDeUmp, string> = {

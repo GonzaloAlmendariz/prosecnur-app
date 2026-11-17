@@ -32,6 +32,7 @@ import {
   ROTULO_DE_ESTADO_EN_CAPA,
   cuandoDeCaso,
   estadoEnCapa,
+  tonoDelDistrito,
   formaDeCaso,
   grupoDeEdad,
   hayCasosSinGrupoDeEdad,
@@ -41,6 +42,7 @@ import {
   type GrupoDeEdad,
   type NivelDelRecorrido,
 } from "./modeloRecorrido";
+import { claveCortaDelUmbral, type AtrasoPorDistrito } from "../avance/atrasoDeAvance";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
 import { textoDeDistritos, type CiudadDelRecorrido } from "./ciudadesDelRecorrido";
 import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, franjasMedidas, PAD_DE_SEGUIR, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
@@ -109,6 +111,7 @@ export function MapaDelRecorrido({
   ump,
   totalDeUmp,
   conOcurrencias = false,
+  atraso = null,
   onNivel,
   alPintar,
 }: {
@@ -127,6 +130,8 @@ export function MapaDelRecorrido({
   totalDeUmp: number;
   /** El proyecto declara el parte de ocurrencias: habilita la capa Ocurrencias en el campo y el distrito. */
   conOcurrencias?: boolean;
+  /** Los distritos atrasados con el criterio de Avance › Distritos: su píldora va en el color de alerta. */
+  atraso?: AtrasoPorDistrito | null;
   onNivel: (nivel: NivelDelRecorrido) => void;
   alPintar?: (util: UtilLienzo) => void;
 }) {
@@ -172,12 +177,13 @@ export function MapaDelRecorrido({
       y: contorno.rotulo[1],
       capsula: ocurrencias ? `${fmt(conParte)} de ${fmt(distrito.total)} con parte` : `${fmt(cerradas)} de ${fmt(distrito.total)} UMP`,
       conPendientes: ocurrencias ? distrito.sinParte > 0 : distrito.pendientes > 0,
+      tono: ocurrencias ? (distrito.sinParte > 0 ? "en-curso" : "completo") : tonoDelDistrito(distrito, atraso?.atrasados.has(normalizeRouteBlockCode(distrito.ubigeo)) ?? false),
       detalle: ocurrencias
         ? `${distrito.nombre}: ${fmt(conParte)} de ${fmt(distrito.total)} UMP con parte de ocurrencias`
         : `${distrito.nombre}: ${fmt(cerradas)} de ${fmt(distrito.total)} UMP completas o subsanadas`,
       entrar: () => onNivel({ tipo: "distrito", ubigeo: distrito.ubigeo }),
     }];
-  }), [capaDeZona, contornosActivos, distritos, onNivel]);
+  }), [atraso, capaDeZona, contornosActivos, distritos, onNivel]);
 
   // ---------- Medida del lienzo ----------
   // El tamaño y la franja de abajo medida (leyenda, escala y zoom) del último cuadro: el encuadre la reserva entera.
@@ -399,8 +405,9 @@ export function MapaDelRecorrido({
         <span><i className="mon-rgps-muestra is-pendiente" />Con UMP sin parte</span>
       </>
     ) : <>
-      <span><i className="mon-rgps-muestra is-completa" />Todas las UMP completas o subsanadas</span>
-      <span><i className="mon-rgps-muestra is-pendiente" />Con celdas pendientes</span>
+      <span><i className="mon-rgps-muestra is-completa" />Completo</span>
+      <span><i className="mon-rgps-muestra is-pendiente" />En curso</span>
+      {atraso?.umbral ? <span><i className="mon-rgps-muestra is-atrasado" />{claveCortaDelUmbral(atraso.umbral)}</span> : null}
     </>
   ) : nivel.tipo === "distrito" ? (
     capaDeZona === "ocurrencias" ? (

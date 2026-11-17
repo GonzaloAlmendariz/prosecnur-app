@@ -61,7 +61,8 @@ export function RitmoDelCampo({ modelo }: { modelo: ModeloResumen }) {
       {dias.length ? (
         <span className="mon-res-leyenda">
           {modelo.meta > 0 ? <span className="is-meta">Meta ({fmt(modelo.meta)})</span> : null}
-          <span className="is-observacion">En observación</span>
+          <span className="is-dia">Cuentan por día</span>
+          <span className="is-observacion">De ellas, en observación</span>
           {promedio != null ? <span className="is-promedio">Promedio por día ({fmt(promedio)})</span> : null}
         </span>
       ) : null}

@@ -39,18 +39,26 @@ export function dibujarCiudadesAtlas(ctx: CanvasRenderingContext2D, u: UtilLienz
   ctx.lineJoin = "round";
   const ocupado: [number, number, number, number][] = [];
   const orden = [...puntos].sort((a, b) => Number(b.est) - Number(a.est) || b.c.poblacion - a.c.poblacion);
+  const libre = (caja: readonly number[]) => !ocupado.some((o) => !(caja[2] < o[0] || caja[0] > o[2] || caja[3] < o[1] || caja[1] > o[3]));
   for (const { c, p, r, est } of orden) {
-    const w = ctx.measureText(c.nombre).width, x = p[0] + r + 5, y = p[1];
-    const caja: [number, number, number, number] = [x - 2, y - 8, x + w + 2, y + 8];
-    if (ocupado.some((o) => !(caja[2] < o[0] || caja[0] > o[2] || caja[3] < o[1] || caja[1] > o[3]))) continue;
-    ocupado.push(caja);
+    const w = ctx.measureText(c.nombre).width, y = p[1];
+    // A la derecha del círculo; si choca, a la izquierda (Pisco quedaba sin nombre junto a Ica).
+    const derecha = p[0] + r + 5, izquierda = p[0] - r - 5;
+    const cajaDerecha: [number, number, number, number] = [derecha - 2, y - 8, derecha + w + 2, y + 8];
+    const cajaIzquierda: [number, number, number, number] = [izquierda - w - 2, y - 8, izquierda + 2, y + 8];
+    const lugar = libre(cajaDerecha) ? { x: derecha, caja: cajaDerecha, alinear: "left" as const }
+      : libre(cajaIzquierda) ? { x: izquierda, caja: cajaIzquierda, alinear: "right" as const } : null;
+    if (!lugar) continue;
+    ocupado.push(lugar.caja);
     ctx.font = `${est ? 700 : 600} 12px -apple-system, system-ui, sans-serif`;
+    ctx.textAlign = lugar.alinear;
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = u.colores.fondo;
-    ctx.strokeText(c.nombre, x, y);
+    ctx.strokeText(c.nombre, lugar.x, y);
     ctx.fillStyle = u.colores.texto;
-    ctx.fillText(c.nombre, x, y);
+    ctx.fillText(c.nombre, lugar.x, y);
   }
+  ctx.textAlign = "left";
 }
 
 /** La ciudad bajo un punto de pantalla (círculo más 4 px de holgura), la más chica primero. */

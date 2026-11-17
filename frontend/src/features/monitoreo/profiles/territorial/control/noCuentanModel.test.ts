@@ -31,7 +31,7 @@ describe("Control › Bandeja › No cuentan", () => {
     expect(modelo.porMotivo.map((item) => [item.rotulo, item.casos])).toEqual([
       ["Sin consentimiento", 1], ["Formulario duplicado", 2], ["Menor de 18 años", 1], ["UMP fuera de la muestra", 1],
     ]);
-    expect(fraseDeNoCuentan(modelo.porMotivo)).toBe("1 sin consentimiento, 2 duplicados, 1 menor de 18 años, 1 con UMP fuera de la muestra");
+    expect(fraseDeNoCuentan(modelo.porMotivo)).toBe("1 sin consentimiento, 1 caso duplicado (2 formularios), 1 menor de 18 años, 1 con UMP fuera de la muestra");
   });
 
   it("sin response_audit en el corte no afirma un cero", () => {

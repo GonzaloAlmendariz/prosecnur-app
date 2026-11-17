@@ -10,11 +10,11 @@ const PARTICULAS = new Set(["de", "del", "la", "las", "los", "el", "y"]);
  * Tildes por palabra de los distritos con cartografía (los 158 de limaDistrictCoverage y
  * ciudadesDistrictCoverage). Por palabra y no por nombre: "María", "Martín" o "Jesús" se repiten.
  */
-const TILDES: Record<string, string> = {
+export const TILDES: Readonly<Record<string, string>> = {
   agustin: "Agustín", albarracin: "Albarracín", ancon: "Ancón", andres: "Andrés", belen: "Belén",
   caceres: "Cáceres", calleria: "Callería", carquin: "Carquín", huancan: "Huancán", huanuco: "Huánuco",
   jaen: "Jaén", jeronimo: "Jerónimo", jesus: "Jesús", jose: "José", lurin: "Lurín", maria: "María",
-  martin: "Martín", monsefu: "Monsefú", peru: "Perú", rimac: "Rímac", sabandia: "Sabandía",
+  martin: "Martín", monsefu: "Monsefú", peru: "Perú", rimac: "Rímac", roman: "Román", sabandia: "Sabandía",
   sebastian: "Sebastián", tuman: "Tumán", tupac: "Túpac", union: "Unión", veintiseis: "Veintiséis",
   victor: "Víctor",
 };

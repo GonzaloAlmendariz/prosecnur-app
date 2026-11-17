@@ -53,11 +53,17 @@ export function ubicarRotulo(opts: {
   return candidatos.find((c) => dentro(c.caja) && !chocan(c.caja, reservada) && !ocupado.some((o) => chocan(c.caja, o))) ?? null;
 }
 
+/** El orden en que las ciudades eligen lugar para su rótulo: primero las que tienen cifra, y entre ellas las grandes. */
+export function ordenDeRotulos<T extends { c: Pick<CiudadAtlas, "poblacion">; cifra?: Pick<CifraCiudad, "vacia"> }>(puntos: readonly T[]): T[] {
+  return [...puntos].sort((a, b) => Number(a.cifra?.vacia ?? false) - Number(b.cifra?.vacia ?? false) || b.c.poblacion - a.c.poblacion);
+}
+
 /**
  * Una marca por ciudad del estudio: círculo del acento (área ∝ población, como en el atlas), su nombre y
  * debajo la cifra de la sección. Una ciudad sin la cifra todavía (sin tamaño, sin sorteo o en cero) va en
  * segundo plano: círculo hueco punteado y rótulo apagado, para que no compita con las que sí la tienen.
- * Anticolisión: las ciudades grandes eligen posición primero.
+ * Anticolisión: primero las ciudades con cifra (las del estudio), y entre ellas las grandes; una ciudad en segundo
+ * plano nunca le quita el rótulo a una del estudio.
  */
 export function dibujarMarcasNacionales(ctx: CanvasRenderingContext2D, u: UtilLienzo, ciudades: readonly CiudadAtlas[], cifras: readonly CifraCiudad[]) {
   const acento = u.colores.acento;
@@ -82,8 +88,16 @@ export function dibujarMarcasNacionales(ctx: CanvasRenderingContext2D, u: UtilLi
   }
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  const ocupado: Rect[] = puntos.map(({ p, r }) => [p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
-  for (const { c, p, r, cifra } of [...puntos].sort((a, b) => b.c.poblacion - a.c.poblacion)) {
+  const circulo = ({ p, r }: { p: [number, number]; r: number }): Rect => [p[0] - r, p[1] - r, p[0] + r, p[1] + r];
+  // El círculo hueco de una ciudad en segundo plano no le quita el lugar al rótulo de una del estudio (Huacho quedaba
+  // sin nombre por el círculo de Barranca): esos círculos entran a lo ocupado recién cuando se rotulan las de fondo.
+  const ocupado: Rect[] = puntos.filter((punto) => !punto.cifra?.vacia).map(circulo);
+  let conFondo = false;
+  for (const { c, p, r, cifra } of ordenDeRotulos(puntos)) {
+    if (cifra?.vacia && !conFondo) {
+      ocupado.push(...puntos.filter((punto) => punto.cifra?.vacia).map(circulo));
+      conFondo = true;
+    }
     const linea2 = cifra?.cifra ?? "";
     ctx.font = "700 12px -apple-system, system-ui, sans-serif";
     const w1 = ctx.measureText(c.nombre).width;

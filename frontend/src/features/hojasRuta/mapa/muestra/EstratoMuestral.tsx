@@ -1,5 +1,6 @@
 import type { HojasRutaEstratoModo, HojasRutaEstratoMuestral, HojasRutaIntegratedConfig, HojasRutaSampleSizeConfig, HojasRutaSampleSizeDistrictRow } from "../../../../api/hojasRuta";
 import type { ResultadoTamano } from "./motorTamano";
+import { rotuloDeCiudad } from "../territorio/ciudades";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { formatoConteo, formatoDecimal } from "../../../../lib/formatoNumero";
@@ -116,7 +117,7 @@ export function EstratoMuestral({ sampleSize, rowVar, nPorDistrito, servidor, de
               <dl className="hr-mapa-filas hr-muestra-estratos" aria-label="Ciudades fijas">
                 {forzosas.map((c) => (
                   <div key={c.ciudad} data-bajo-minimo={c.rutas < minimo || undefined}>
-                    <dt>{c.etiqueta}</dt>
+                    <dt>{rotuloDeCiudad(c.ciudad, c.etiqueta, true)}</dt>
                     <dd>{formatoConteo(c.rutas)} rutas</dd>
                   </div>
                 ))}
@@ -135,7 +136,7 @@ export function EstratoMuestral({ sampleSize, rowVar, nPorDistrito, servidor, de
                     <dl className="hr-mapa-filas hr-muestra-estratos" aria-label={`Ciudades aleatorias en ${MACRORREGIONES[g.grupo] ?? g.grupo}`}>
                     {ciudades.map((c) => (
                       <div key={c.ciudad} data-condicion={c.condicion} data-bajo-minimo={(c.condicion === "sorteada" && c.rutas < minimo) || undefined}>
-                        <dt>{c.etiqueta}</dt>
+                        <dt>{rotuloDeCiudad(c.ciudad, c.etiqueta, true)}</dt>
                         <dd>{c.condicion === "sorteada" ? `aleatoria, ${formatoConteo(c.rutas)} rutas` : "no sale"} (π {fmtPi(c.pi_ciudad)})</dd>
                       </div>
                     ))}

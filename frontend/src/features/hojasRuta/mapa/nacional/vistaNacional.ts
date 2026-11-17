@@ -114,8 +114,9 @@ export function cifrasPorCiudad(
       const m = datos.entrevistasPorUbigeo;
       if (m && tieneAlguno((u) => m.get(u))) {
         const n = suma((u) => m.get(u));
-        cifra = plural(n, "entrevista", "entrevistas");
-        detalle = distritos;
+        // Una ciudad sin entrevistas no salió en la muestra: su marca queda en segundo plano y sin "0 entrevistas".
+        cifra = n > 0 ? plural(n, "entrevista", "entrevistas") : "";
+        detalle = n > 0 ? distritos : "no seleccionada";
         vacia = n === 0;
       } else {
         detalle = "sin tamaño calculado";
@@ -125,8 +126,8 @@ export function cifrasPorCiudad(
       const ts = datos.titulares ?? [];
       if (ts.length) {
         const n = ts.filter((b) => set.has(b.ubigeo)).length;
-        cifra = plural(n, "UMP", "UMP");
-        detalle = distritos;
+        cifra = n > 0 ? plural(n, "UMP", "UMP") : "";
+        detalle = n > 0 ? distritos : "sin UMP";
         vacia = n === 0;
       } else {
         detalle = "sin selección";

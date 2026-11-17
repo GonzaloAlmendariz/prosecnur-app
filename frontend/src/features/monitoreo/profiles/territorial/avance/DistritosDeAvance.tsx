@@ -9,6 +9,7 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { fmt, pct } from "../rotulos";
 import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { estaAtrasado, textoDelUmbral, umbralDeAtraso, type UmbralDeAtraso } from "./atrasoDeAvance";
 import {
   construirDistritos,
   type CiudadDelAvance,
@@ -67,6 +68,8 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(() => new Set());
   const total = modelo.filas.length;
   const titulo = modelo.ciudades ? TITULO_POR_CIUDAD : TITULO_DE_DISTRITOS;
+  // El color de alerta va en los atrasados frente al avance del propio estudio (atrasoDeAvance.ts).
+  const umbral = umbralDeAtraso(modelo.suma.cuentan, modelo.suma.meta);
   const abrirDistrito = (fila: FilaDeDistrito) => (fila.ubigeo ? () => escribirFoco(`distrito:${fila.ubigeo}`, { seccion: "avance", pestana: "recorrido", panel: null }) : undefined);
   const alternar = (codigo: string) => setAbiertas((previas) => {
     const siguientes = new Set(previas);
@@ -83,7 +86,13 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
       // dice); por eso la tarjeta no repite el título y sólo lleva su conteo.
       antetitulo={<RotuloDePestana titulo={titulo} />}
       titulo={null}
-      bajada={bajadaDeDistritos(modelo)}
+      bajada={total && umbral ? (
+        <>
+          {bajadaDeDistritos(modelo)}
+          {/* La clave del color de alerta, en el mismo lugar que en Resumen. */}
+          <span className="mon-res-atraso-clave mon-dis-atraso-clave"><span>{textoDelUmbral(umbral)}</span></span>
+        </>
+      ) : bajadaDeDistritos(modelo)}
     >
       {total ? (
         <div className="mon-res-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Avance por distrito, con desplazamiento">
@@ -103,6 +112,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
                 key={ciudad.codigo || "sin-ubigeo"}
                 ciudad={ciudad}
                 indice={indice}
+                umbral={umbral}
                 abierta={abiertas.has(ciudad.codigo)}
                 onAlternar={() => alternar(ciudad.codigo)}
                 abrirDistrito={abrirDistrito}
@@ -110,7 +120,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
             )) : (
               <tbody>
                 {modelo.filas.map((fila, indice) => (
-                  <FilaDeLaTabla key={fila.clave} fila={fila} indice={indice} onAbrir={abrirDistrito(fila)} />
+                  <FilaDeLaTabla key={fila.clave} fila={fila} indice={indice} umbral={umbral} onAbrir={abrirDistrito(fila)} />
                 ))}
               </tbody>
             )}
@@ -155,17 +165,19 @@ export function textoSinDistrito(sin: { enCorte: number; cuentan: number }): str
 }
 
 /** Una ciudad con su subtotal; al abrirla, sus distritos debajo. */
-function GrupoDeCiudad({ ciudad, indice, abierta, onAlternar, abrirDistrito }: {
+function GrupoDeCiudad({ ciudad, indice, umbral, abierta, onAlternar, abrirDistrito }: {
   ciudad: CiudadDelAvance;
   indice: number;
+  umbral: UmbralDeAtraso | null;
   abierta: boolean;
   onAlternar: () => void;
   abrirDistrito: (fila: FilaDeDistrito) => (() => void) | undefined;
 }) {
   const distritos = ciudad.filas.length;
+  const atrasada = estaAtrasado(ciudad.cuentan, ciudad.meta, umbral);
   return (
     <tbody className={`mon-dis-ciudad-grupo${abierta ? " is-abierta" : ""}`}>
-      <tr className={`mon-dis-ciudad is-${ciudad.tono}`}>
+      <tr className={`mon-dis-ciudad is-${ciudad.tono}${atrasada ? " is-atrasado" : ""}`}>
         <th scope="row">
           <button type="button" data-estilo-propio className="mon-dis-ciudad-boton" aria-expanded={abierta} onClick={onAlternar}>
             <ChevronRight size={14} aria-hidden="true" className="mon-dis-ciudad-chevron" />
@@ -181,19 +193,20 @@ function GrupoDeCiudad({ ciudad, indice, abierta, onAlternar, abrirDistrito }: {
             <span><CifraQueCuenta clave={`territorial:ciudades:${ciudad.codigo}`} valor={ciudad.cuentan} formato={fmt} /> / {ciudad.meta == null ? "Sin meta" : fmt(ciudad.meta)}</span>
           </span>
         </td>
-        <td className="is-num">{ciudad.avance}</td>
+        <td className="is-num is-avance">{ciudad.avance}{atrasada ? <span className="pulso-sr-only">, atrasada</span> : null}</td>
         <td className={`is-num${(ciudad.faltan ?? 0) > 0 ? " is-falta" : ""}`}>{ciudad.faltan == null ? "" : fmt(ciudad.faltan)}</td>
         <td className="is-num">{fmt(ciudad.observacion)}</td>
         <td className="is-num">{fmt(ciudad.enCorte)}</td>
       </tr>
       {abierta ? ciudad.filas.map((fila, posicion) => (
-        <FilaDeLaTabla key={fila.clave} fila={fila} indice={posicion} onAbrir={abrirDistrito(fila)} dentro />
+        <FilaDeLaTabla key={fila.clave} fila={fila} indice={posicion} umbral={umbral} onAbrir={abrirDistrito(fila)} dentro />
       )) : null}
     </tbody>
   );
 }
 
-function FilaDeLaTabla({ fila, indice, onAbrir, dentro = false }: { fila: FilaDeDistrito; indice: number; onAbrir?: () => void; dentro?: boolean }) {
+function FilaDeLaTabla({ fila, indice, umbral, onAbrir, dentro = false }: { fila: FilaDeDistrito; indice: number; umbral: UmbralDeAtraso | null; onAbrir?: () => void; dentro?: boolean }) {
+  const atrasado = estaAtrasado(fila.cuentan, fila.meta, umbral);
   const nombre = (
     <span className="mon-ter-con-silueta">
       <SiluetaDeDistrito distrito={fila.nombre} lado={30} tono={fila.tono === "completo" ? "ok" : fila.tono === "sin-avance" ? "falta" : "neutro"} />
@@ -201,7 +214,7 @@ function FilaDeLaTabla({ fila, indice, onAbrir, dentro = false }: { fila: FilaDe
     </span>
   );
   return (
-    <tr className={`is-${fila.tono}${dentro ? " is-dentro" : ""}`}>
+    <tr className={`is-${fila.tono}${dentro ? " is-dentro" : ""}${atrasado ? " is-atrasado" : ""}`}>
       <th scope="row">
         {onAbrir ? (
           <button type="button" data-estilo-propio className="mon-dis-distrito" onClick={onAbrir} aria-label={`${fila.nombre}, ver en Recorrido por GPS`} title="Ver en Recorrido por GPS">
@@ -217,7 +230,7 @@ function FilaDeLaTabla({ fila, indice, onAbrir, dentro = false }: { fila: FilaDe
           <span><CifraQueCuenta clave={`territorial:distritos:${fila.clave}`} valor={fila.cuentan} formato={fmt} /> / {fila.meta == null ? "Sin meta" : fmt(fila.meta)}</span>
         </span>
       </td>
-      <td className="is-num">{fila.avance}</td>
+      <td className="is-num is-avance">{fila.avance}{atrasado ? <span className="pulso-sr-only">, atrasado</span> : null}</td>
       <td className={`is-num${(fila.faltan ?? 0) > 0 ? " is-falta" : ""}`}>{fila.faltan == null ? "" : fmt(fila.faltan)}</td>
       <td className="is-num">{fmt(fila.observacion)}</td>
       <td className="is-num">{fmt(fila.enCorte)}</td>

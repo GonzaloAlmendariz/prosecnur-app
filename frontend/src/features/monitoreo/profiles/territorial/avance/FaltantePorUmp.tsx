@@ -13,6 +13,7 @@ import {
   filtrarFilas,
   saldoDeSubsanaciones,
   textoDeQuienCubre,
+  textoSinExcedente,
   type CeldaDeCuota,
   type FilaDeUmp,
   type FiltroDeFaltante,
@@ -188,6 +189,8 @@ function PanelDePendientes({
   onMapa: (ump: string) => void;
 }) {
   const completas = modelo.totalUmp - modelo.pendientes.length;
+  // "Sin excedente compatible cerca" se dice una vez para todas, no en cada tarjeta.
+  const sinExcedente = modelo.pendientes.filter((fila) => fila.cubre?.tipo === "sin-excedente").length;
   const { ref: listaRef, quedan } = useQuedanMasAbajo<HTMLDivElement>(modelo.pendientes);
   return (
     <BloqueDeMonitoreo
@@ -218,9 +221,7 @@ function PanelDePendientes({
               ))}
               {fila.cubre?.tipo === "sugerencia" ? (
                 <EstadoChip label={`Sugerencia desde la ${textoDeQuienCubre(fila.cubre)}`} tone="info" />
-              ) : (
-                <span className="mon-falt-sin">Sin excedente compatible cerca</span>
-              )}
+              ) : null}
             </div>
             <div className="mon-falt-tarjeta-accion">
               {fila.ultimoCaso ? <small>Último caso el {fila.ultimoCaso}</small> : null}
@@ -242,6 +243,7 @@ function PanelDePendientes({
       <p className={`mon-falt-aviso${modelo.pendientes.length ? "" : " is-ok"}`}>
         <Info size={15} aria-hidden="true" />
         <span>
+          {sinExcedente ? `${textoSinExcedente(sinExcedente, modelo.pendientes.length)} ` : ""}
           {modelo.pendientes.length
             ? `Las otras ${fmt(completas)} UMP tienen su cuota completa`
             : `Las ${fmt(modelo.totalUmp)} UMP tienen su cuota completa`}

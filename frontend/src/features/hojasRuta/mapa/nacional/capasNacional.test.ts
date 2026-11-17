@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ubicarRotulo, zonaReservada } from "./capasNacional";
+import { ordenDeRotulos, ubicarRotulo, zonaReservada } from "./capasNacional";
 
 const lienzo = { w: 1000, h: 600 };
 const base = { radio: 10, ancho: 80, alto: 30, lienzo };
@@ -26,5 +26,14 @@ describe("ubicarRotulo", () => {
   });
   it("sin lugar libre devuelve null en vez de montarse", () => {
     expect(ubicarRotulo({ ...base, centro: [300, 300], ocupado: [[0, 0, 1000, 600]] })).toBeNull();
+  });
+});
+
+describe("ordenDeRotulos", () => {
+  it("la ciudad del estudio elige lugar antes que una no seleccionada más grande (Huacho antes que Barranca)", () => {
+    const barranca = { nombre: "Barranca", c: { poblacion: 150_000 }, cifra: { vacia: true } };
+    const huacho = { nombre: "Huacho", c: { poblacion: 120_000 }, cifra: { vacia: false } };
+    const lima = { nombre: "Lima y Callao", c: { poblacion: 10_000_000 }, cifra: { vacia: false } };
+    expect(ordenDeRotulos([barranca, huacho, lima]).map((p) => p.nombre)).toEqual(["Lima y Callao", "Huacho", "Barranca"]);
   });
 });

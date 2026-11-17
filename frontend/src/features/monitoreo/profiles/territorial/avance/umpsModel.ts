@@ -1,6 +1,6 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt, numeroDeUmp, pctEntero } from "../rotulos";
-import { construirFaltante, type EstadoDeUmp, type FilaDeUmp } from "./faltanteModel";
+import { construirFaltante, porUrgencia, type EstadoDeUmp, type FilaDeUmp } from "./faltanteModel";
 import {
   ROTULO_DE_DISCREPANCIA,
   accionesDeUmp,
@@ -83,10 +83,14 @@ function n(valor: unknown): number {
   return Number.isFinite(numero) ? numero : 0;
 }
 
-const ORDEN: Record<EstadoDeUmp, number> = { pendiente: 0, subsanada: 1, completa: 2 };
-
-export function textoDeCuota(fila: Pick<FilaDeUmp, "falta" | "estado">): string {
-  if (fila.falta > 0) return `Falta ${fmt(fila.falta)}`;
+/**
+ * La cifra de la UMP en las listas y la tabla: lo que le falta (`faltaDeLaUmp`, la misma cuenta que la ficha). Si
+ * suma casos de su otra manzana y con ellos ya llega a la meta, lo pendiente es decidir esa manzana.
+ */
+export function textoDeCuota(fila: Pick<FilaDeUmp, "falta" | "estado"> & Partial<Pick<FilaDeUmp, "faltaDeLaUmp">>): string {
+  const falta = fila.faltaDeLaUmp ?? fila.falta;
+  if (falta > 0) return `Falta ${fmt(falta)}`;
+  if (fila.falta > 0) return "Manzana por decidir";
   return fila.estado === "subsanada" ? "Completa con subsanación" : "Completa";
 }
 
@@ -145,7 +149,8 @@ export function construirUmps(
         : null,
     };
   });
-  filas.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || (Number(a.ump) || 0) - (Number(b.ump) || 0));
+  // El mismo orden que Faltante: por urgencia (la que más falta primero; a igual falta, la que no empieza).
+  filas.sort((a, b) => porUrgencia(a.base, b.base));
 
   return {
     filas,

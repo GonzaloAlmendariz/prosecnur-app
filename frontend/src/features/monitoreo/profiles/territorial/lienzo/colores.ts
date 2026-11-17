@@ -25,7 +25,8 @@ export type ColoresDelRecorrido = {
   fuente: string;
   navy: string;
   acento: string;
-  ump: { completa: string; subsanada: string; pendiente: string; conParte: string; sinParte: string };
+  /** `atrasado`: el distrito atrasado en el mapa del campo (atrasoDeAvance.ts), con el color de alerta. */
+  ump: { completa: string; subsanada: string; pendiente: string; atrasado: string; conParte: string; sinParte: string };
   caso: { cuenta: string; observacion: string; noCuenta: string; anulado: string };
   encuestadores: string[];
   edades: string[];
@@ -59,6 +60,7 @@ export function leerColoresDelRecorrido(): ColoresDelRecorrido {
       completa: mezclar(navy, superficie, 0.38),
       subsanada: v("--pulso-info-fg"),
       pendiente: advertencia,
+      atrasado: v("--pulso-danger-fg"),
       conParte: mezclar(navy, superficie, 0.38),
       sinParte: advertencia,
     },

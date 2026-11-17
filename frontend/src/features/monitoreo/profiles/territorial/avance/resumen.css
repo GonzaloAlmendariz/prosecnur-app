@@ -828,3 +828,22 @@
 }
 
 .mon-res-calor > i { height: 18px; border-radius: 3px; }
+
+/* N12: el distrito o la ciudad que va por debajo de tres cuartos del avance del estudio (atrasoDeAvance.ts) lleva
+ * el color de alerta en su barra y en su porcentaje; el resto conserva el navy. La clave se declara en la nota. */
+.mon-res-tabla tr.is-atrasado .mon-res-avance-barra i { background: var(--pulso-danger-fg); }
+.mon-res-tabla tr.is-atrasado td.is-avance { color: var(--pulso-danger-fg); font-weight: var(--pulso-weight-semibold); }
+
+.mon-res-atraso-clave > span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  margin-right: var(--pulso-space-2);
+  border-radius: 3px;
+  background: var(--pulso-danger-fg);
+  vertical-align: 1px;
+}
+
+/* En Avance › Distritos la clave va en la misma línea que el conteo, separada por aire. */
+.mon-dis-atraso-clave { margin-left: var(--pulso-space-4); white-space: nowrap; }

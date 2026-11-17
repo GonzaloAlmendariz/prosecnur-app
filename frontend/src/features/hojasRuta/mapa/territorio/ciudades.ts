@@ -2,6 +2,7 @@ import type { HojasRutaTerritory } from "../../../../api/hojasRuta";
 import indice from "../../ciudadesIndice.json";
 import { proyectarLonLat, type Caja } from "../lienzo/camara";
 import { cajaDe } from "../lienzo/piezas";
+import { nombreDistrito } from "../nombres";
 
 /**
  * Ciudades del atlas de Territorio (dirección A, paquete docs/qa/plan-territorio-por-regiones-2026-10-29.md).
@@ -28,6 +29,22 @@ const CIUDAD_DE = new Map(CIUDADES.flatMap((c) => c.ubigeos.map((u) => [u, c.cod
 export const LIMA = "lima";
 
 export const ciudadDeUbigeo = (ubigeo: string): string | null => CIUDAD_DE.get(ubigeo) ?? null;
+
+const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/**
+ * El rótulo de una ciudad del estudio a partir de su provincia (código de 4 dígitos y nombre del marco). El estrato
+ * es la provincia, pero la ciudad se nombra como en Territorio y en el mapa: Chimbote, no Santa. Con `conProvincia`,
+ * la provincia va entre paréntesis cuando se llama distinto ("Chimbote (Santa)"), para las listas que reparten por
+ * provincia. Lima y Callao conservan su nombre. Siempre con tildes.
+ */
+export function rotuloDeCiudad(codigo: string, provincia: string, conProvincia = false): string {
+  const prov = provincia.trim() ? nombreDistrito(provincia.trim()) : "";
+  const ciudad = CIUDADES.find((c) => c.codigo === codigo.trim())?.nombre;
+  if (!ciudad) return prov || codigo;
+  if (!conProvincia || !prov || sinTildes(prov) === sinTildes(ciudad)) return ciudad;
+  return `${ciudad} (${prov})`;
+}
 
 /** Regiones que hay que pedir para ver estas ciudades (Lima y Callao: 15 y 07). */
 export function regionesDe(codigos: Iterable<string>): string[] {

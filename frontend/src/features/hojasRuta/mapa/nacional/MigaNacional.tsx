@@ -24,7 +24,7 @@ export function MigaNacional({ nivel, ciudades, distritos, ump, onPeru, onCiudad
     return (
       <span className="hr-miga-nacional">
         {icono} <b>Perú</b>
-        {ump ? <span>, {ump}</span> : <span className="hr-lienzo-miga-ayuda">({ciudades.length} ciudades del estudio; clic en una para verla)</span>}
+        {ump ? <span>, {ump}</span> : <span className="hr-lienzo-miga-ayuda">({ciudades.length} ciudades en el mapa; clic en una para verla)</span>}
       </span>
     );
   }

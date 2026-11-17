@@ -5,6 +5,7 @@ import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt, fmtConSigno, pctEntero } from "../rotulos";
 import { CifraQueCuenta, useCuentaHacia } from "../../../../../components/CifraQueCuenta";
+import { estaAtrasado, textoDelUmbral, umbralDeAtraso } from "./atrasoDeAvance";
 import { construirResumen, distritosAtrasadosPrimero, type DiaDelRitmo, type ModeloResumen, type TirasDeUmp } from "./resumenModel";
 import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo";
 import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
@@ -302,6 +303,10 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
   const zonas = new Map((cuotas?.zonas ?? []).map((z) => [z.idZona, z]));
   const diarios = new Map([...zonas].map(([u, z]) => [u, new Map(z.diario.map((d) => [d.fecha, d.efectivas]))]));
   const maxDia = Math.max(1, ...[...diarios.values()].flatMap((m) => [...m.values()]));
+  // El color de alerta va en los atrasados frente a la suma de distritos, como en Avance › Distritos y en el mapa de
+  // Recorrido (atrasoDeAvance.ts).
+  const conMeta = modelo.distritos.filter((fila) => fila.meta > 0);
+  const umbral = umbralDeAtraso(conMeta.reduce((total, fila) => total + fila.cuentan, 0), conMeta.reduce((total, fila) => total + fila.meta, 0));
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -310,6 +315,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
       data-qa-geometry-member="distritos"
       titulo="Distritos"
       tituloId="mon-res-distritos-titulo"
+      bajada={umbral ? <span className="mon-res-atraso-clave"><span>{textoDelUmbral(umbral)}</span></span> : undefined}
     >
       <div className="mon-res-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Distritos, con desplazamiento">
         <table className="mon-res-tabla">
@@ -329,8 +335,10 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
             </tr>
           </thead>
           <tbody>
-            {distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => (
-              <tr key={fila.distrito}>
+            {distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => {
+              const atrasado = estaAtrasado(fila.cuentan, fila.meta, umbral);
+              return (
+              <tr key={fila.distrito} className={atrasado ? "is-atrasado" : undefined}>
                 <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={34} />{fila.distrito}</span></th>
                 <td>
                   <span className="mon-res-avance">
@@ -340,7 +348,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                     {fmt(fila.cuentan)} / {fmt(fila.meta)}
                   </span>
                 </td>
-                <td className="is-num">{fila.avance}</td>
+                <td className="is-num is-avance">{fila.avance}{atrasado ? <span className="pulso-sr-only">, atrasado</span> : null}</td>
                 <td className="is-num">{fmt(fila.observacion)}</td>
                 <td className="is-num">{fmt(fila.noCuentan)}<PorEdad n={filtroDeEdad?.porDistrito.get(fila.ubigeo) ?? 0} rango={filtroDeEdad?.rango ?? ""} /><SinEdad n={filtroDeEdad?.lineas?.sinEdadPorDistrito.get(fila.ubigeo) ?? 0} /></td>
                 {cuotas ? (
@@ -352,7 +360,8 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                   </>
                 ) : <td><Tiras umps={fila.umps} /></td>}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
           <tfoot>
             <tr>

@@ -51,9 +51,13 @@ describe("vista nacional del mapa", () => {
     expect(sinTamano[0]).toMatchObject({ cifra: "1 distrito", detalle: "sin tamaño calculado" });
     const conTamano = cifrasPorCiudad("muestra", ciudades, { ...datos, entrevistasPorUbigeo: new Map([[uLima, 120], [uOtra, 40]]) });
     expect(conTamano.find((c) => c.codigo === otra.codigo)?.cifra).toBe("40 entrevistas");
+    // Una ciudad que no salió en la muestra no lleva "0 entrevistas" y va en segundo plano.
+    const noSeleccionada = cifrasPorCiudad("muestra", ciudades, { ...datos, entrevistasPorUbigeo: new Map([[uLima, 120], [uOtra, 0]]) });
+    expect(noSeleccionada.find((c) => c.codigo === otra.codigo)).toMatchObject({ cifra: "", vacia: true });
     const sel = cifrasPorCiudad("seleccion", ciudades, { ...datos, titulares: [{ ubigeo: uLima }, { ubigeo: uLima }] });
     expect(sel.find((c) => c.codigo === "lima")?.cifra).toBe("2 UMP");
-    expect(sel.find((c) => c.codigo === otra.codigo)?.cifra).toBe("0 UMP");
+    // Sin UMP la ciudad no se rotula con un cero.
+    expect(sel.find((c) => c.codigo === otra.codigo)?.cifra).toBe("");
     // Una ciudad en cero o sin la cifra va en segundo plano; la que tiene UMP, no.
     expect(sel.find((c) => c.codigo === otra.codigo)?.vacia).toBe(true);
     expect(sel.find((c) => c.codigo === "lima")?.vacia).toBe(false);
