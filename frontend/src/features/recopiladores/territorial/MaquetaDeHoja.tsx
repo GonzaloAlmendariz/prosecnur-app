@@ -44,7 +44,7 @@ function FilasVacias({ columnas, filas }: { columnas: readonly string[]; filas: 
  */
 export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadTerritorial; caras: number; encuestador?: string | null }) {
   return (
-    <div className="rec-maqueta rec-maqueta--hoja" aria-label={`Estructura de la hoja de ruteo de ${unidad.label}`}>
+    <div className={`rec-maqueta rec-maqueta--hoja${caras === 2 ? " rec-maqueta--doble" : ""}`} aria-label={`Estructura de la hoja de ruteo de ${unidad.label}`}>
       <div className="rec-maqueta-cara">
         <span className="rec-maqueta-cara-rotulo">{caras === 1 ? "Una cara" : "Cara 1 de 2"}</span>
         <Cabecera unidad={unidad} titulo="Hoja de ruteo" />
@@ -63,6 +63,18 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadT
           <FilasVacias columnas={["Dirección", "N.º", "Código", "Nombre", "Edad", "Sexo"]} filas={12} />
         </section>
       </div>
+      {/* A doble cara, la segunda sólo sigue la tabla, con lo justo arriba para no confundir la hoja (como el PDF,
+          collection_territorial_papel.R ~320). Al lado, así la pantalla ancha no deja media vista vacía. */}
+      {caras === 2 ? (
+        <div className="rec-maqueta-cara">
+          <span className="rec-maqueta-cara-rotulo">Cara 2 de 2</span>
+          <p className="rec-maqueta-sigue"><b>Hoja de ruteo, {unidad.label}</b>, cara 2 de 2</p>
+          <section className="rec-maqueta-bloque">
+            <h4>Sigue la tabla</h4>
+            <FilasVacias columnas={["Dirección", "N.º", "Código", "Nombre", "Edad", "Sexo"]} filas={16} />
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

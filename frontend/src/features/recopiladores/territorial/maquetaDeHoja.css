@@ -3,6 +3,11 @@
 .rec-maqueta--hoja,
 .rec-maqueta--zona { grid-template-columns: minmax(0, 1fr); }
 .rec-maqueta--hoja { width: min(100%, 620px); }
+/* Doble cara: las dos caras lado a lado (bajo 1200 px, una sobre otra). */
+.rec-maqueta--hoja.rec-maqueta--doble { width: min(100%, 1280px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .rec-maqueta--hoja.rec-maqueta--doble { width: min(100%, 620px); grid-template-columns: minmax(0, 1fr); } }
+.rec-maqueta-sigue { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.rec-maqueta-sigue b { color: var(--pulso-text); font-weight: 650; }
 .rec-maqueta--zona { width: 100%; }
 
 /* La tabla de la hoja de ruteo toma el alto que deja la cabecera: más filas en vez de una hoja en blanco abajo. */
