@@ -175,7 +175,11 @@
   avance_label <- "avance de campo"
   actors_total <- 0L; actors_done <- 0L; lagging <- ""; lagging_pct <- -1
   if (identical(fam, "territorial")) {
-    k <- snap$territorial_overview_facts %||% (dash$territorial_reports %||% list())$kpis %||% list()
+    # Sin espejo ni tablero completo (proyecto recién abierto), los KPIs de
+    # Avance del mismo corte que viajan en el `.pulso`; sin ellos, la lectura
+    # queda pendiente (ver monitoreo_overview_respaldo.R).
+    k <- snap$territorial_overview_facts %||% (dash$territorial_reports %||% list())$kpis %||%
+      monitoreo_territorial_overview_facts_guardados(s) %||% list()
     collected <- as.integer(.diseno_num(k$total_respuestas, 0))
     # El numerador del avance son las EFECTIVAS de Kobo, las en observacion
     # incluidas (Gonzalo, 2026-11-02: «Ambos deben contar las efectivas de
@@ -286,7 +290,10 @@
   # El espejo heredado de un corte anterior (lo deja el sync hasta que
   # Monitoreo re-espeja): la cifra no es del `monitoreo_last_cut` vigente.
   regenerando_desde <- monitoreo_overview_facts_heredado_de(snap, .monitoreo_overview_facts_field(fam))
-  list(
+  # Casos por revisar con la definición de la insignia de Control del modo; se
+  # omite cuando su fuente no está (el frente no publica cifra).
+  por_revisar <- tryCatch(monitoreo_overview_por_revisar(s, fam), error = function(e) NULL)
+  out <- list(
     family = fam,
     has_snapshot = .diseno_has_content(snap),
     regenerando = nzchar(regenerando_desde),
@@ -304,6 +311,8 @@
     lagging_actor = lagging,
     lagging_pct = lagging_pct
   )
+  if (!is.null(por_revisar)) out$por_revisar <- por_revisar
+  out
 }
 
 # Calculo de muestra: modo (aulas/territorial/general) + cifras del modo.
@@ -336,6 +345,28 @@
     territories_count = as.integer(territories),
     techniques_count = length(unique(tech_vals[nzchar(tech_vals)])),
     actors_count = length(unique(actor_vals[nzchar(actor_vals)]))
+  ) |> c(.overview_calc_seleccion(s))
+}
+
+# Selección sobre un marco declarado (ADR 0090): N del marco, titulares,
+# reservas y estratos de las corridas de sorteo, sumadas por componente. Sin
+# corrida no se publica nada: la tarjeta cae a n operativo.
+.overview_calc_seleccion <- function(s) {
+  corridas <- Filter(function(x) is.list(x) && is.list(x$corrida),
+                     (s$calc_muestra_general %||% list())$corridas %||% list())
+  if (!length(corridas)) return(list())
+  suma <- function(campo) {
+    as.integer(sum(vapply(corridas, function(x) .diseno_num(x$corrida[[campo]], 0), numeric(1))))
+  }
+  estratos <- sum(vapply(corridas, function(x) {
+    e <- x$estratos
+    if (is.data.frame(e)) nrow(e) else length(e %||% list())
+  }, numeric(1)))
+  list(
+    frame_n = suma("N"),
+    titulares_count = suma("n_titulares"),
+    reserves_count = suma("n_reservas"),
+    strata_count = as.integer(estratos)
   )
 }
 

@@ -715,6 +715,36 @@
   out
 }
 
+# Fija la fase activa del precalentamiento en la config y en el snapshot.
+# Precalentar solo agrega cachés derivables: si la fase pedida es la que ya
+# estaba guardada, la config normalizada se escribe con el setter de caché y el
+# proyecto no queda "sin guardar" por haberlo mirado. Cambiar la fase sí es una
+# edición y marca el proyecto. Devuelve el snapshot con la config vigente.
+.monitoreo_territorial_fijar_fase <- function(sid, snapshot, cfg) {
+  s <- session_get(sid)
+  previa <- .monitoreo_scalar(((s$monitoreo_config %||% list())$territorial %||% list())$active_route_phase, "")
+  cambia <- !identical(previa, .monitoreo_scalar(cfg$territorial$active_route_phase, ""))
+  escribir <- if (isTRUE(cambia)) session_set else session_set_cache
+  if (is.list(snapshot) && !identical(snapshot$config, cfg)) {
+    snapshot$config <- cfg
+    escribir(sid, "monitoreo_snapshot", snapshot)
+  }
+  if (!identical(s$monitoreo_config, cfg)) escribir(sid, "monitoreo_config", cfg)
+  snapshot
+}
+
+# Guarda la config de `/territorial/phase` solo si cambia algo: pedir la fase
+# que ya está activa no es una edición ni invalida los tableros cacheados.
+.monitoreo_territorial_guardar_fase <- function(sid, cfg) {
+  s <- session_get(sid)
+  snapshot <- s$monitoreo_snapshot %||% NULL
+  data <- if (!is.null(snapshot) && is.data.frame(snapshot$data)) snapshot$data else data.frame()
+  data <- .monitoreo_apply_source_metadata_to_data(data, monitoreo_normalize_sources(s$monitoreo_sources %||% list()))
+  normalizada <- monitoreo_normalize_config(cfg, data)
+  if (identical(normalizada, s$monitoreo_config)) return(normalizada)
+  .monitoreo_store_config(sid, cfg, rebuild_dashboard = FALSE)
+}
+
 .monitoreo_territorial_prewarm_cache_ready <- function(sid,
                                                        snapshot,
                                                        data,
@@ -786,11 +816,7 @@
   }
   active_phase <- .monitoreo_territorial_phase(phase %||% cfg$territorial$active_route_phase, "pilot")
   cfg$territorial$active_route_phase <- active_phase
-  if (is.list(snapshot)) {
-    snapshot$config <- cfg
-    session_set(sid, "monitoreo_snapshot", snapshot)
-  }
-  session_set(sid, "monitoreo_config", cfg)
+  snapshot <- .monitoreo_territorial_fijar_fase(sid, snapshot, cfg)
 
   default_scopes <- c("source", "route_summary", "validation_summary", "queries_summary", "advance_summary")
   scope_vec <- unique(vapply(.monitoreo_chr_vec(scopes %||% default_scopes), .monitoreo_report_scope, character(1)))
@@ -992,9 +1018,11 @@
     results[[idx]] <- item
   }
   snapshot <- snapshot_box$value
+  # Lo que los scopes agregaron al snapshot son cachés derivables; si la fase
+  # cambió, `.monitoreo_territorial_fijar_fase` ya marcó el proyecto arriba.
   if (is.list(snapshot)) {
     snapshot$config <- cfg
-    session_set(sid, "monitoreo_snapshot", snapshot)
+    session_set_cache(sid, "monitoreo_snapshot", snapshot)
   }
   report("done", current = total, total = total, percent = 100, message = "Monitoreo territorial listo.")
 

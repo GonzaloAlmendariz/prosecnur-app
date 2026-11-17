@@ -2930,11 +2930,7 @@ mount_monitoreo <- function(pr) {
         scopes <- c("source", "route_summary", "validation_summary", "queries_summary", "advance_summary")
       }
       cfg$territorial$active_route_phase <- phase
-      if (is.list(snapshot)) {
-        snapshot$config <- cfg
-        session_set(sid, "monitoreo_snapshot", snapshot)
-      }
-      session_set(sid, "monitoreo_config", cfg)
+      snapshot <- .monitoreo_territorial_fijar_fase(sid, snapshot, cfg)
       cache_plan <- .monitoreo_territorial_prewarm_cache_ready(sid, snapshot, data, cfg, phase, scopes)
       if (isTRUE(cache_plan$ready)) {
         cached_scopes <- unname(lapply(scopes, function(scope) {
@@ -3429,7 +3425,7 @@ mount_monitoreo <- function(pr) {
       profile$status <- "active"
       profile$route_selected <- TRUE
       cfg$monitoreo_profile <- monitoreo_normalize_profile(profile, acreditacion = cfg$acreditacion)
-      cfg <- .monitoreo_store_config(sid, cfg, rebuild_dashboard = FALSE)
+      cfg <- .monitoreo_territorial_guardar_fase(sid, cfg)
       status <- monitoreo_territorial_phase_source_status(cfg$territorial, cfg$territorial$active_route_phase)
       list(
         ok = TRUE,
