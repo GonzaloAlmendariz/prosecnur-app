@@ -17,6 +17,20 @@
   sid
 }
 
+# openxlsx deja relaciones a dibujos que no escribe; openpyxl falla al abrir el archivo (L29, 17/11/2026).
+.mtxc_relaciones_huerfanas <- function(path) {
+  ent <- zip::zip_list(path)$filename
+  rels <- ent[grepl("worksheets/_rels/.*\\.rels$", ent)]
+  d <- tempfile(); on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  zip::unzip(path, files = rels, exdir = d)
+  unlist(lapply(rels, function(r) {
+    x <- paste(readLines(file.path(d, r), warn = FALSE), collapse = "")
+    tg <- regmatches(x, gregexpr('Target="\\.\\./[^"]+"', x))[[1]]
+    tg <- sub('^Target="\\.\\./', "xl/", sub('"$', "", tg))
+    tg[!tg %in% ent]
+  }))
+}
+
 test_that("la asignación por zona se guarda y se lee con id_zona", {
   sid <- .mtxc_sesion(); on.exit(session_delete(sid), add = TRUE)
   vacia <- collection_territorial_asignacion_get(sid)
@@ -41,6 +55,7 @@ test_that("el Excel tiene una fila por zona con su cuota, y se lee de vuelta por
   expect_identical(r$rotulo, "Asignación de encuestadores por cuotas")
   expect_identical(r$zonas, 2L)
   path <- session_get(sid)$files[[r$file_id]]$path
+  expect_length(.mtxc_relaciones_huerfanas(path), 0L)
   t <- openxlsx::read.xlsx(path, sheet = "Asignación", startRow = 4, check.names = FALSE, sep.names = " ")
   t <- t[!is.na(t[["Código de zona"]]), , drop = FALSE]
   expect_identical(as.character(t[["Código de zona"]]), c("150103", "150132"))
@@ -203,3 +218,4 @@ test_that("Z17: con sedes, la columna Sede del Excel lleva el nombre de la sede,
   expect_gt(nrow(t), 0L)
   expect_true(all(t$Sede == "Cusco"))
 })
+

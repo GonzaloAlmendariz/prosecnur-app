@@ -22,8 +22,25 @@ T1 <- "150101001001"; T2 <- "150101001002"; R1 <- "150101001009"
   r <- collection_territorial_asignacion_excel(sid)
   expect_true(all(c("modulo", "rotulo", "guardado_en", "aviso_guardado", "size") %in% names(r)))  # ADR 0133, fase 5
   expect_identical(r$rotulo, "Asignación de encuestadores por UMP")
-  list(r = r, path = session_get(sid)$files[[r$file_id]]$path)
+  path <- session_get(sid)$files[[r$file_id]]$path
+  expect_length(.mtx_relaciones_huerfanas(path), 0L)
+  list(r = r, path = path)
 }
+
+# openxlsx deja relaciones a dibujos que no escribe; openpyxl falla al abrir el archivo (L29, 17/11/2026).
+.mtx_relaciones_huerfanas <- function(path) {
+  ent <- zip::zip_list(path)$filename
+  rels <- ent[grepl("worksheets/_rels/.*\\.rels$", ent)]
+  d <- tempfile(); on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  zip::unzip(path, files = rels, exdir = d)
+  unlist(lapply(rels, function(r) {
+    x <- paste(readLines(file.path(d, r), warn = FALSE), collapse = "")
+    tg <- regmatches(x, gregexpr('Target="\\.\\./[^"]+"', x))[[1]]
+    tg <- sub('^Target="\\.\\./', "xl/", sub('"$', "", tg))
+    tg[!tg %in% ent]
+  }))
+}
+
 
 # Reescribe la columna Encuestador de la hoja Asignación como lo haría campo.
 .mtx_llenar <- function(path, valores) {

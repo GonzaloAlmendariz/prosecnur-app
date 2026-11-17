@@ -191,6 +191,8 @@
 
   path <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  # openxlsx deja relaciones a dibujos que no escribe: openpyxl (y quien abra el archivo con él) falla al leerlo.
+  xlsx_quitar_relaciones_huerfanas(path)
   # ADR 0133 §3: el nombre sale del catálogo; por UMP y por cuotas son dos entregables.
   meta <- .register_output_file(sid, "asignacion_encuestadores_cuotas", path)
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size, kind = "cuotas",
