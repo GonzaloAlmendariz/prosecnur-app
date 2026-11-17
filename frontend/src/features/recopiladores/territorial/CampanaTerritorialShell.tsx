@@ -77,20 +77,22 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   useEffect(() => {
     let vigente = true;
     let espera: ReturnType<typeof setTimeout> | null = null;
+    // Generación de lectura: una respuesta o un reintento de una lectura anterior (p. ej. tras guardar) se descarta.
+    let generacion = 0;
     if (!unidades) { setAsignacion(null); setLecturaAsignacion("leyendo"); return undefined; }
-    const leer = (intento = 0) => {
+    const leer = (intento = 0, gen = ++generacion) => {
       if (espera) { clearTimeout(espera); espera = null; }
       apiMaterialTerritorialAsignacion(campana.id)
         .then((a) => {
-          if (!vigente) return;
+          if (!vigente || gen !== generacion) return;
           setAsignacion(a);
           setLecturaAsignacion("lista");
           // C7: el Estado que declaró campo viaja con la asignación guardada; si no se puede leer, la columna no sale.
-          apiMaterialTerritorialEstadoDeclarado(campana.id).then((m) => { if (vigente) setEstadoDeCampo(m); }).catch(() => { if (vigente) setEstadoDeCampo(new Map()); });
+          apiMaterialTerritorialEstadoDeclarado(campana.id).then((m) => { if (vigente && gen === generacion) setEstadoDeCampo(m); }).catch(() => { if (vigente && gen === generacion) setEstadoDeCampo(new Map()); });
         })
         .catch(() => {
-          if (!vigente) return;
-          if (intento < REINTENTOS_ASIGNACION.length) { espera = setTimeout(() => leer(intento + 1), REINTENTOS_ASIGNACION[intento]); return; }
+          if (!vigente || gen !== generacion) return;
+          if (intento < REINTENTOS_ASIGNACION.length) { espera = setTimeout(() => leer(intento + 1, gen), REINTENTOS_ASIGNACION[intento]); return; }
           setAsignacion(null);
           setLecturaAsignacion("fallo");
         });

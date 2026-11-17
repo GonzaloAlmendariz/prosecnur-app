@@ -12,6 +12,10 @@ import { useGeometriaDistrito } from "../../hojasRuta/mapa/territorio/useGeometr
 
 const AIRE = 0.1;
 
+/** La insignia del PDF (hojas_ruta_hoja_zona_pdf.R): "UMP 17" → "17" en la titular y "R 17" → "R17" en el reemplazo. */
+const insigniaTitular = (label: string) => label.replace(/^UMP\s*/i, "");
+const insigniaReemplazo = (label: string) => label.replace(/^R\s*/i, "R");
+
 function trazo(anillos: readonly number[][]): string {
   let d = "";
   for (const r of anillos) {
@@ -31,8 +35,8 @@ export function encuadreDeZona(
   const porId = new Map(manzanas.map((m) => [m.id, m]));
   // La insignia dice lo mismo que el PDF (hojas_ruta_hoja_zona_pdf.R): el número de la UMP en la titular ("UMP 17" → "17")
   // y "R" con el de su titular en el reemplazo ("R 17" → "R17").
-  const tit = titulares.map((u) => ({ insignia: u.label.replace(/^UMP\s*/i, ""), pieza: porId.get(u.unit_id) })).filter((x): x is { insignia: string; pieza: PiezaManzana } => Boolean(x.pieza));
-  const ree = reemplazos.map((u) => ({ insignia: u.label.replace(/^R\s*/i, "R"), pieza: porId.get(u.unit_id) })).filter((x): x is { insignia: string; pieza: PiezaManzana } => Boolean(x.pieza));
+  const tit = titulares.map((u) => ({ insignia: insigniaTitular(u.label), pieza: porId.get(u.unit_id) })).filter((x): x is { insignia: string; pieza: PiezaManzana } => Boolean(x.pieza));
+  const ree = reemplazos.map((u) => ({ insignia: insigniaReemplazo(u.label), pieza: porId.get(u.unit_id) })).filter((x): x is { insignia: string; pieza: PiezaManzana } => Boolean(x.pieza));
   if (!tit.length && !ree.length) return null;
   const z = zona.trim();
   const deLaZona = manzanas.filter((m) => m.zona.trim() === z);
@@ -54,8 +58,8 @@ export function MapaDeZona({ ubigeo, zona, titulares, reemplazos }: { ubigeo: st
   if (!vista) {
     return (
       <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona">
-        {titulares.map((u, i) => <span key={u.unit_id} className="rec-maqueta-pin">{i + 1}</span>)}
-        {reemplazos.map((u) => <span key={u.unit_id} className="rec-maqueta-pin is-reemplazo">R</span>)}
+        {titulares.map((u) => <span key={u.unit_id} className="rec-maqueta-pin">{insigniaTitular(u.label)}</span>)}
+        {reemplazos.map((u) => <span key={u.unit_id} className="rec-maqueta-pin is-reemplazo">{insigniaReemplazo(u.label)}</span>)}
       </section>
     );
   }
