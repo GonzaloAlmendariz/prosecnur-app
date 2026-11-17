@@ -424,10 +424,15 @@ describe("moduleCardModel", () => {
     });
     expect(monitoreo.sub).toBe("188 de 287 efectivas, faltan 99");
     expect(monitoreo.facts).toContainEqual({ label: "universo", value: "519" });
-    // La alerta ya no borra el progreso de la sub-línea; viaja en su chip y no
-    // se repite ahí (regresión de ruido detectada en la app real).
-    expect(monitoreo.alert).toBe("39 por revisar");
+    // `alerts` de acreditación es el conteo del tablero genérico y no cuadra
+    // con la insignia de Control: sin `por_revisar` no se publica (H2).
+    expect(monitoreo.alert).toBeNull();
     expect(monitoreo.sub).not.toContain("por revisar");
+    // Con la cifra de Control, viaja en su chip y no se repite en la sub-línea.
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, por_revisar: 12 } as typeof overview.facts.monitoreo;
+    const conControl = view("monitoreo", overview);
+    expect(conControl.alert).toBe("12 por revisar");
+    expect(conControl.sub).not.toContain("por revisar");
   });
 
   it("dice que la meta está cumplida en vez de leerla como deuda", () => {
@@ -655,5 +660,133 @@ describe("la tarjeta de Material de campo nombra lo que cuenta", () => {
     // El denominador del operativo es 193, pero el plan tiene 2.616 y esa es la
     // cifra que cuadra con Materiales.
     expect(JSON.stringify(conFichas().facts)).toContain("2,616");
+  });
+});
+
+// Lo que el invitado ve al abrir los tres demos (17/11): Cálculo dice el diseño
+// del tipo de estudio, Monitoreo no publica ceros ni alertas que no cuadran.
+describe("tarjetas del Home en los demos", () => {
+  it("territorial aleatorio: Cálculo lee el diseño de Hojas de ruta", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, macro_familia: "territorial", mode: "territorial", territories_count: 0 };
+    overview.facts.hojas = {
+      ...overview.facts.hojas,
+      districts_count: 8,
+      n_objetivo: 800,
+      blocks_count: 100,
+      replacement_blocks_count: 100,
+      interviews_count: 800,
+    };
+    const calc = view("calc-muestra", overview);
+    expect(calc.viz).toEqual({ kind: "stat", value: "800", label: "entrevistas" });
+    expect(calc.sub).toBe("Muestra seleccionada en Hojas de ruta");
+    expect(calc.facts).toEqual([
+      { label: "manzanas", value: "100" },
+      { label: "de reemplazo", value: "100" },
+      { label: "distritos", value: "8" },
+    ]);
+    expect(calc.state).toBe("ready");
+    expect(JSON.stringify(calc)).not.toMatch(/Sin cálculo|territorial trazable|territorios/);
+  });
+
+  it("territorial aleatorio sin selección: dice el n objetivo, no un cálculo que falta", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, macro_familia: "territorial", mode: "territorial" };
+    const calc = view("calc-muestra", overview);
+    expect(calc.viz).toEqual({ kind: "stat", value: "24", label: "n objetivo" });
+    expect(calc.sub).toBe("La muestra se diseña en Hojas de ruta");
+  });
+
+  it("marco disponible con estratos: no se rotula territorial", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, macro_familia: "estudio_propio", mode: "territorial", territories_count: 5, techniques_count: 1, actors_count: 1 };
+    overview.protocol = { ...overview.protocol, sample_target_n: 400, sample_operational_n: 1001, sample_components_count: 1 };
+    const calc = view("calc-muestra", overview);
+    expect(calc.viz).toMatchObject({ value: "400", label: "n objetivo" });
+    expect(calc.sub).toBe("Diseño muestral trazable");
+    expect(calc.facts).toEqual([
+      { label: "n operativo", value: "1,001" },
+      { label: "estratos", value: "5" },
+      { label: "técnica", value: "1" },
+    ]);
+    expect(JSON.stringify(calc)).not.toMatch(/territori/);
+  });
+
+  it("marco disponible con selección publicada: marco, titulares y respaldo", () => {
+    const overview = makeOverview();
+    overview.facts.calc = {
+      ...overview.facts.calc,
+      macro_familia: "estudio_propio",
+      mode: "territorial",
+      frame_n: 4000,
+      titulares_count: 1001,
+      reserves_count: 400,
+      strata_count: 5,
+    } as typeof overview.facts.calc;
+    const calc = view("calc-muestra", overview);
+    expect(calc.sub).toBe("Selección hecha en 5 estratos");
+    expect(calc.facts).toEqual([
+      { label: "en el marco", value: "4,000" },
+      { label: "titulares", value: "1,001" },
+      { label: "de respaldo", value: "400" },
+    ]);
+  });
+
+  it("telefónico: el avance sale del par efectivas sobre meta con un solo redondeo", () => {
+    const overview = makeOverview();
+    overview.facts.monitoreo = {
+      family: "telefonico",
+      has_snapshot: true,
+      collected: 1401,
+      valid: 226,
+      target: 400,
+      avance_pct: 56.5,
+      alerts: 1671,
+      valid_label: "efectivas",
+      collected_label: "universo",
+      avance_label: "avance de meta",
+    };
+    const monitoreo = view("monitoreo", overview);
+    expect(monitoreo.viz).toEqual({ kind: "stat", value: "57 %", label: "avance de meta" });
+    expect(monitoreo.sub).toBe("226 de 400 efectivas, faltan 174");
+    // 1,671 filas del tablero genérico sobre 1,401 casos: no se publican.
+    expect(JSON.stringify(monitoreo)).not.toContain("1,671");
+  });
+
+  it("territorial con corte guardado y sin lectura: no publica ceros", () => {
+    const overview = makeOverview();
+    overview.facts.monitoreo = {
+      family: "territorial",
+      has_snapshot: true,
+      collected: 0,
+      valid: 0,
+      target: 0,
+      avance_pct: -1,
+      alerts: 0,
+      valid_label: "efectivas",
+    };
+    const monitoreo = view("monitoreo", overview);
+    expect(monitoreo.viz).toEqual({ kind: "stat", value: "Por leer", label: "corte guardado" });
+    expect(monitoreo.sub).toBe("Se lee al abrir Monitoreo");
+    expect(monitoreo.facts).toContainEqual({ label: "recolectados", value: "Por leer" });
+    expect(monitoreo.state).toBe("active");
+  });
+
+  it("territorial con lectura del corte publica su avance", () => {
+    const overview = makeOverview();
+    overview.facts.monitoreo = {
+      family: "territorial",
+      has_snapshot: true,
+      collected: 597,
+      valid: 575,
+      target: 1800,
+      avance_pct: 31.9,
+      alerts: 58,
+      valid_label: "efectivas",
+      avance_label: "avance de meta",
+    };
+    const monitoreo = view("monitoreo", overview);
+    expect(monitoreo.viz).toEqual({ kind: "stat", value: "32 %", label: "avance de meta" });
+    expect(monitoreo.alert).toBe("58 por revisar");
   });
 });

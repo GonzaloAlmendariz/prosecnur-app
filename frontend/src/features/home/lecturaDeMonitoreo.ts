@@ -13,7 +13,62 @@ import type { ProjectOverview } from "../../api/client";
 export type HechosDeMonitoreo = ProjectOverview["facts"]["monitoreo"] & {
   /** El tablero se está regenerando: la cifra guardada es la del corte anterior. */
   regenerando?: boolean;
+  /**
+   * Casos por revisar con la definición de la insignia de Control del modo.
+   * Opcional: hasta que el backend lo publique, las familias de efectividad no
+   * tienen una cifra de alertas que cuadre con ninguna vista de Monitoreo.
+   */
+  por_revisar?: number;
 };
+
+/** Familias cuyo avance es efectivas sobre universo (acreditación y telefónico). */
+const FAMILIAS_DE_EFECTIVIDAD = new Set(["acreditacion", "telefonico"]);
+
+/**
+ * Los casos por revisar que la tarjeta puede publicar.
+ *
+ * En acreditación y telefónico `alerts` es el conteo de filas del tablero
+ * genérico (`dashboard$kpis$inconsistencies`), que el propio modelo de
+ * efectividad descarta: medido en el demo telefónico, 1,671 sobre un universo de
+ * 1,401, contra 14 en la insignia de Control y 618 casos en Avisos. Sin
+ * `por_revisar` esas familias no publican cifra. Territorial y cursos-horario
+ * conservan `alerts`, que ya sale de su propio modelo.
+ */
+export function casosPorRevisar(hechos: HechosDeMonitoreo): number {
+  if (typeof hechos.por_revisar === "number" && Number.isFinite(hechos.por_revisar)) {
+    return Math.max(0, hechos.por_revisar);
+  }
+  if (FAMILIAS_DE_EFECTIVIDAD.has(hechos.family)) return 0;
+  return Number.isFinite(hechos.alerts) ? Math.max(0, hechos.alerts) : 0;
+}
+
+/**
+ * El porcentaje de avance que se publica: entero y derivado del mismo par que
+ * escribe la sub-línea (efectivas sobre meta), con aritmética exacta. Evita dos
+ * redondeos para la misma cifra: 226 de 400 es 56.5 y se publica 57 %.
+ * `(parte * 100) / total` y no `(parte / total) * 100`, que en coma flotante da
+ * 56.49999 y redondea a 56.
+ */
+export function avanceEntero(hechos: HechosDeMonitoreo): number | null {
+  if (hechos.target > 0 && hechos.valid >= 0) return Math.round((hechos.valid * 100) / hechos.target);
+  if (hechos.avance_pct >= 0) return Math.round(hechos.avance_pct);
+  return null;
+}
+
+/**
+ * Territorial con corte guardado y sin su lectura: el backend todavía no
+ * calculó los KPIs del corte (los escribe al abrir Monitoreo), así que
+ * respuestas, efectivas y meta llegan en cero. Un territorial con KPIs siempre
+ * trae la meta de su ruta; los tres ceros juntos no son un campo vacío, son una
+ * lectura que falta, y la tarjeta no la publica como cero (verde por ausencia).
+ */
+export function corteSinLeer(hechos: HechosDeMonitoreo): boolean {
+  return hechos.family === "territorial" &&
+    hechos.has_snapshot &&
+    hechos.target === 0 &&
+    hechos.valid === 0 &&
+    hechos.collected === 0;
+}
 
 /** El mismo formato que `formatCount` de la tarjeta: «2,296». */
 function cuenta(valor: number): string {

@@ -9,15 +9,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import type { EstadoEntregaTerritorial } from "../entregaTerritorial";
+import type { TabHeadingEstado } from "../../../../components/TabHeading";
+import { estadoDelDisenoDeRutas, type EstadoEntregaTerritorial } from "../entregaTerritorial";
 import { EntregaTerritorial } from "../TerritorialHandoff";
 
 const noop = () => {};
 
-function cabecera(estado: EstadoEntregaTerritorial): string {
+function cabecera(estado: EstadoEntregaTerritorial, disenoDeRutas?: TabHeadingEstado): string {
   const html = renderToStaticMarkup(
     <MemoryRouter initialEntries={["/calc-muestra?modo=territorial-handoff"]}>
-      <EntregaTerritorial estado={estado} onOpen={noop} onReintentar={noop} />
+      <EntregaTerritorial estado={estado} disenoDeRutas={disenoDeRutas} onOpen={noop} onReintentar={noop} />
     </MemoryRouter>,
   );
   return html.match(/<header class="pulso-tab-heading[\s\S]*?<\/header>/)?.[0] ?? "";
@@ -41,5 +42,26 @@ describe("cabecera de la entrega territorial", () => {
     const html = cabecera(estado);
     expect(html).not.toBe("");
     expect(html).not.toContain("pulso-tab-heading-estado");
+  });
+
+  // Demo de Lima (17/11): con la muestra seleccionada y en campo, la cabecera
+  // decía Pendiente. Lee el estado de Hojas de ruta del resumen del proyecto.
+  it("con la muestra seleccionada en Hojas de ruta dice Listo", () => {
+    const hojas = {
+      phase: "field",
+      districts_count: 8,
+      n_objetivo: 800,
+      blocks_count: 100,
+      replacement_blocks_count: 100,
+      interviews_count: 800,
+      quota_assigned: 0,
+      from_pilot: false,
+    };
+    expect(estadoDelDisenoDeRutas(hojas)).toBe("listo");
+    expect(estadoDelDisenoDeRutas({ ...hojas, blocks_count: 0 })).toBe("parcial");
+    expect(estadoDelDisenoDeRutas({ ...hojas, blocks_count: 0, districts_count: 0, n_objetivo: 0 })).toBe("pendiente");
+    expect(estadoDelDisenoDeRutas(null)).toBeUndefined();
+    const html = cabecera({ clave: "listo", tipo: "Territorial aleatorio" }, "listo");
+    expect(html).toContain('class="pulso-tab-heading-estado" data-estado="listo">Listo</span>');
   });
 });

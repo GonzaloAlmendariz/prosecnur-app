@@ -2,10 +2,17 @@ import { Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { TabHeading } from "../../../components/TabHeading";
+import type { TabHeadingEstado } from "../../../components/TabHeading";
+import { useProjectModules } from "../../project/ProjectModulesContext";
 import { usePlannerModos } from "../../estudio/usePlannerModos";
 import { useRutaFichaDelEstudio } from "../../estudio/useRutaFichaDelEstudio";
 import { FlujoVertical } from "../universidad/ui";
-import { estadoEntregaTerritorial, RECORRIDO_TERRITORIAL, type EstadoEntregaTerritorial } from "./entregaTerritorial";
+import {
+  estadoDelDisenoDeRutas,
+  estadoEntregaTerritorial,
+  RECORRIDO_TERRITORIAL,
+  type EstadoEntregaTerritorial,
+} from "./entregaTerritorial";
 import "./general.css";
 
 /**
@@ -19,9 +26,11 @@ import "./general.css";
  */
 export function TerritorialHandoff({ onOpen }: { onOpen: () => void }) {
   const { modos, error, recargar } = usePlannerModos();
+  const { overview } = useProjectModules();
   return (
     <EntregaTerritorial
       estado={estadoEntregaTerritorial(modos, error)}
+      disenoDeRutas={estadoDelDisenoDeRutas(overview?.facts.hojas)}
       onOpen={onOpen}
       onReintentar={() => void recargar()}
     />
@@ -31,10 +40,13 @@ export function TerritorialHandoff({ onOpen }: { onOpen: () => void }) {
 /** La mesa con el tipo ya leído (separada para probarla sin pedir nada al servidor). */
 export function EntregaTerritorial({
   estado,
+  disenoDeRutas,
   onOpen,
   onReintentar,
 }: {
   estado: EstadoEntregaTerritorial;
+  /** Estado del diseño en Hojas de ruta; sin dato, la cabecera dice Pendiente. */
+  disenoDeRutas?: TabHeadingEstado;
   onOpen: () => void;
   onReintentar: () => void;
 }) {
@@ -59,9 +71,10 @@ export function EntregaTerritorial({
           eyebrow=""
           titulo="Diseño de rutas"
           icono={Send}
-          // El diseño se hace en Hojas de ruta: con el tipo leído, aquí queda
-          // pendiente. Mientras se lee o si falla, la cabecera no afirma estado.
-          estado={estado.clave === "listo" || estado.clave === "sin-tipo" ? "pendiente" : undefined}
+          // El diseño se hace en Hojas de ruta: con el tipo leído, la cabecera
+          // dice cómo va allí (lista con la muestra seleccionada). Mientras se
+          // lee o si falla, no afirma estado.
+          estado={estado.clave === "listo" || estado.clave === "sin-tipo" ? disenoDeRutas ?? "pendiente" : undefined}
           detalle="zonas, manzanas y viviendas"
         />
         <div className="cmg-territorial-cuerpo">

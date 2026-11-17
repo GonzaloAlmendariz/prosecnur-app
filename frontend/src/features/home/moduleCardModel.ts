@@ -1,7 +1,16 @@
 import type { DisenoEstudioSourceState, ProjectOverview } from "../../api/client";
 import type { ProsecnurModuleMeta } from "../../lib/modules";
 import { resumenDelInicio } from "../recopiladores/campanas/resumenDelInicio";
-import { baseDelAvance, estaRegenerando, lineaDelAvance, rezagado, type HechosDeMonitoreo } from "./lecturaDeMonitoreo";
+import {
+  avanceEntero,
+  baseDelAvance,
+  casosPorRevisar,
+  corteSinLeer,
+  estaRegenerando,
+  lineaDelAvance,
+  rezagado,
+  type HechosDeMonitoreo,
+} from "./lecturaDeMonitoreo";
 import { enumerar } from "../../lib/enumerar";
 
 export type ModuleStatusState = DisenoEstudioSourceState;
@@ -196,6 +205,81 @@ function moduleAction(module: ProsecnurModuleMeta, label: string, route?: string
   return { label, route: route ?? module.to ?? "/" };
 }
 
+/**
+ * Lo que Cálculo de muestra sabe del marco y de su selección. Los campos
+ * opcionales los publica `.overview_calc_facts` (`api/R/project_overview.R`)
+ * cuando hay una corrida de selección; un backend anterior no los manda y la
+ * tarjeta cae a n operativo y estratos.
+ */
+type HechosDeCalculo = ProjectOverview["facts"]["calc"] & {
+  /** Unidades del marco (N). */
+  frame_n?: number;
+  /** Titulares seleccionadas en la última corrida. */
+  titulares_count?: number;
+  /** Unidades de respaldo seleccionadas en la última corrida. */
+  reserves_count?: number;
+  /** Estratos del diseño. */
+  strata_count?: number;
+};
+
+/** Marco con selección hecha: titulares y respaldo sobre el marco, por estrato. */
+function seleccionDelMarco(calc: HechosDeCalculo): { sub: string; facts: ModuleCardFact[] } | null {
+  const titulares = calc.titulares_count ?? 0;
+  if (!(titulares > 0)) return null;
+  const estratos = calc.strata_count ?? 0;
+  const facts: ModuleCardFact[] = [];
+  if ((calc.frame_n ?? 0) > 0) facts.push({ label: "en el marco", value: formatCount(calc.frame_n ?? 0) });
+  facts.push({ label: "titulares", value: formatCount(titulares) });
+  facts.push({ label: "de respaldo", value: formatCount(calc.reserves_count ?? 0) });
+  return {
+    sub: estratos > 0
+      ? `Selección hecha en ${formatCount(estratos)} ${estratos === 1 ? "estrato" : "estratos"}`
+      : "Selección hecha",
+    facts,
+  };
+}
+
+/**
+ * Cálculo en un territorial aleatorio: el diseño vive en Hojas de ruta y la
+ * tarjeta lo lee de allí. Con la muestra seleccionada dice las entrevistas y
+ * las manzanas; antes, el n objetivo declarado o que falta el diseño.
+ */
+function tarjetaDeEntregaTerritorial(
+  module: ProsecnurModuleMeta,
+  hojas: ProjectOverview["facts"]["hojas"],
+  nodeState: ModuleStatusState,
+  nodeAlert: string | null,
+  summary: string,
+): ModuleCardView {
+  const seleccionada = hojas.blocks_count > 0;
+  const state: ModuleStatusState = nodeState === "warning" ? "warning" : seleccionada ? "ready" : nodeState;
+  const viz: ModuleCardViz = seleccionada && hojas.interviews_count > 0
+    ? { kind: "stat", value: formatCount(hojas.interviews_count), label: "entrevistas" }
+    : hojas.n_objetivo > 0
+      ? { kind: "stat", value: formatCount(hojas.n_objetivo), label: "n objetivo" }
+      : { kind: "stat", value: "Sin diseño", label: "muestra territorial" };
+  const facts: ModuleCardFact[] = seleccionada
+    ? [
+        { label: pluralLabel(hojas.blocks_count, "manzanas"), value: formatCount(hojas.blocks_count) },
+        { label: "de reemplazo", value: formatCount(hojas.replacement_blocks_count) },
+        { label: pluralLabel(hojas.districts_count, "distritos"), value: formatCount(hojas.districts_count) },
+      ]
+    : [{ label: pluralLabel(hojas.districts_count, "distritos"), value: formatCount(hojas.districts_count) }];
+  return {
+    state,
+    statusLabel: stateLabel(state),
+    emphasis: seleccionada ? undefined : "activity",
+    viz,
+    sub: seleccionada
+      ? "Muestra seleccionada en Hojas de ruta"
+      : "La muestra se diseña en Hojas de ruta",
+    facts,
+    action: moduleAction(module, "Abrir cálculo"),
+    alert: nodeAlert,
+    summary,
+  };
+}
+
 export function buildModuleCardView(
   module: ProsecnurModuleMeta,
   overview: ProjectOverview,
@@ -307,7 +391,11 @@ export function buildModuleCardView(
       // Mientras el tablero se regenera la cifra guardada es la del corte
       // anterior: la tarjeta dice el estado y no la publica como actual (L20).
       const regenerando = estaRegenerando(monitoring);
-      const state: ModuleStatusState = regenerando ? "active" : monitoring.alerts > 0 ? "warning" : nodeState;
+      // Corte guardado sin su lectura (H3, demo nacional): ni cero ni avance.
+      const sinLeer = !regenerando && corteSinLeer(monitoring);
+      const porRevisar = sinLeer ? 0 : casosPorRevisar(monitoring);
+      const avance = avanceEntero(monitoring);
+      const state: ModuleStatusState = regenerando || sinLeer ? "active" : porRevisar > 0 ? "warning" : nodeState;
       const family =
         MONITOREO_FAMILY_LABEL[monitoring.family] ??
         (monitoring.family ? capitalize(monitoring.family) : "Sin tipo registrado");
@@ -321,10 +409,12 @@ export function buildModuleCardView(
       const viz: ModuleCardViz =
         regenerando
           ? { kind: "stat", value: "Actualizando", label: avanceLabel }
-          : monitoring.avance_pct >= 0
+          : sinLeer
+          ? { kind: "stat", value: "Por leer", label: "corte guardado" }
+          : avance != null
           // Entero y con espacio, la convención de la insignia de Avance de
           // Monitoreo (`pctEntero`): «107 %» en los dos lados, no «106.9%» (L20).
-          ? { kind: "stat", value: `${Math.round(monitoring.avance_pct)} %`, label: avanceLabel }
+          ? { kind: "stat", value: `${avance} %`, label: avanceLabel }
           : monitoring.valid > 0
             ? { kind: "stat", value: formatCount(monitoring.valid), label: `casos ${validLabel}` }
             : monitoring.collected > 0
@@ -344,12 +434,12 @@ export function buildModuleCardView(
       const progressText = lineaDelAvance(monitoring);
       const lagging = regenerando ? "" : rezagado(monitoring);
       const alertText =
-        monitoring.alerts > 0 ? `${formatCount(monitoring.alerts)} por revisar` : "";
+        porRevisar > 0 ? `${formatCount(porRevisar)} por revisar` : "";
       return {
         state,
         statusLabel: regenerando ? "Actualizando" : stateLabel(state),
         emphasis:
-          monitoring.alerts > 0 ||
+          porRevisar > 0 ||
           (monitoring.avance_pct < 0 &&
             monitoring.valid === 0 &&
             monitoring.collected === 0 &&
@@ -369,6 +459,7 @@ export function buildModuleCardView(
         // Sin fuentes manda la ausencia, porque es lo accionable: lo que hay
         // que hacer es conectar una, no leer que está conectado.
         sub:
+          (sinLeer ? "Se lee al abrir Monitoreo" : "") ||
           (regenerando ? (baseDelAvance(monitoring) ? `Corte anterior: ${baseDelAvance(monitoring)}` : "") : progressText) ||
           alertText ||
           (protocol.monitoring_sources_count === 0
@@ -385,7 +476,9 @@ export function buildModuleCardView(
             // que de verdad no se sabe es cuando todavía no ha llegado nada de
             // la plataforma —ahí no hay un cero medido, hay un hueco—, y eso lo
             // dice `has_snapshot`.
-            value: monitoring.collected > 0
+            value: sinLeer
+              ? "Por leer"
+              : monitoring.collected > 0
               ? formatCount(monitoring.collected)
               : monitoring.has_snapshot
                 ? "0"
@@ -393,14 +486,20 @@ export function buildModuleCardView(
           },
           ...(lagging ? [{ label: "va último", value: lagging }] : []),
         ],
-        action: moduleAction(module, monitoring.alerts > 0 ? "Revisar alertas" : "Abrir monitoreo"),
-        alert: monitoring.alerts > 0 ? `${formatCount(monitoring.alerts)} por revisar` : nodeAlert,
+        action: moduleAction(module, porRevisar > 0 ? "Revisar alertas" : "Abrir monitoreo"),
+        alert: porRevisar > 0 ? alertText : nodeAlert,
         summary,
       };
     }
 
     case "calc-muestra": {
-      const calculation = facts.calc;
+      const calculation: HechosDeCalculo = facts.calc;
+      // Territorial aleatorio: Cálculo sólo deriva a Hojas de ruta (modo
+      // `territorial-handoff`, el mismo criterio que `inferDesk`). La tarjeta
+      // dice el diseño que vive allí, no el n de un cálculo que no existe.
+      if (calculation.macro_familia === "territorial") {
+        return tarjetaDeEntregaTerritorial(module, facts.hojas, nodeState, nodeAlert, summary);
+      }
       if (calculation.mode === "aulas") {
         return {
           state: nodeState,
@@ -428,7 +527,9 @@ export function buildModuleCardView(
           summary,
         };
       }
-      if (calculation.mode === "territorial") {
+      // `mode === "territorial"` sin macro familia territorial es un marco con
+      // estratos: el backend cuenta `distribucion_estratos` como territorios.
+      if (calculation.mode === "territorial" && !calculation.macro_familia) {
         return {
           state: nodeState,
           statusLabel: stateLabel(nodeState),
@@ -453,6 +554,8 @@ export function buildModuleCardView(
         };
       }
       const showActors = calculation.actors_count > 1;
+      const seleccion = seleccionDelMarco(calculation);
+      const estratos = calculation.strata_count ?? (calculation.mode === "territorial" ? calculation.territories_count : 0);
       return {
         state: nodeState,
         statusLabel: stateLabel(nodeState),
@@ -465,15 +568,21 @@ export function buildModuleCardView(
               : "Sin cálculo",
           label: "n objetivo",
         },
-        sub: nodeState === "ready" ? "Diseño muestral trazable" : "Completa el diseño muestral",
-        facts: [
-          { label: "n operativo", value: formatCount(protocol.sample_operational_n) },
-          { label: "componentes", value: formatCount(protocol.sample_components_count) },
-          {
-            label: showActors ? "actores" : "técnicas",
-            value: formatCount(showActors ? calculation.actors_count : calculation.techniques_count),
-          },
-        ],
+        sub: seleccion
+          ? seleccion.sub
+          : nodeState === "ready" ? "Diseño muestral trazable" : "Completa el diseño muestral",
+        facts: seleccion
+          ? seleccion.facts
+          : [
+              { label: "n operativo", value: formatCount(protocol.sample_operational_n) },
+              estratos > 0
+                ? { label: pluralLabel(estratos, "estratos"), value: formatCount(estratos) }
+                : { label: pluralLabel(protocol.sample_components_count, "componentes"), value: formatCount(protocol.sample_components_count) },
+              {
+                label: showActors ? "actores" : pluralLabel(calculation.techniques_count, "técnicas"),
+                value: formatCount(showActors ? calculation.actors_count : calculation.techniques_count),
+              },
+            ],
         action: moduleAction(module, "Abrir cálculo"),
         alert: nodeAlert,
         summary,

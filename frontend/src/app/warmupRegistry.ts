@@ -78,6 +78,43 @@ export function markBackendMonitoreoWarmupReady(ready: boolean) {
   }
 }
 
+/**
+ * La sección de Monitoreo territorial a la que se aterriza. Fuera de
+ * `/monitoreo` (el arranque desde el Home) es Avance, la sección por defecto
+ * del perfil.
+ */
+export function seccionTerritorialDeAterrizaje(pathname: string, search: string): string {
+  if (!pathname.startsWith("/monitoreo")) return "avance";
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const seccion = cleanString(params.get("seccion") ?? params.get("tab")).toLowerCase();
+  return seccion || "avance";
+}
+
+/**
+ * Los scopes territoriales que pide el arranque. Si el backend ya precalentó
+ * el corte (`backendReady`), sólo el de la vista de aterrizaje, como
+ * acreditación: los otros cuatro bloqueaban el Plumber de un hilo antes de
+ * mostrar el Home (medido: 13 s en el demo de Lima y 36 s en el nacional). El
+ * resto lo pide cada sección al abrirse. Sin precalentar, todos.
+ */
+export function scopesTerritorialesDelArranque({
+  backendReady,
+  phase,
+  scopesDelPerfil,
+  scopeDeLaSeccion,
+}: {
+  backendReady: boolean;
+  phase: "pilot" | "field";
+  scopesDelPerfil: readonly string[];
+  /** Primer scope que cubre la sección de aterrizaje (`reportScopesForTerritorialView`). */
+  scopeDeLaSeccion: string;
+}): string[] {
+  if (phase === "pilot") return [...MONITOREO_TERRITORIAL_PILOT_SCOPES];
+  if (!backendReady) return scopesDelPerfil.length ? [...scopesDelPerfil] : [...MONITOREO_TERRITORIAL_SCOPES];
+  // Una sección sin scope propio cae en `full`, que es el corte más caro.
+  return [scopeDeLaSeccion && scopeDeLaSeccion !== "full" ? scopeDeLaSeccion : "advance_summary"];
+}
+
 function uniqueStrings(values: unknown[]) {
   return Array.from(new Set(values.map(cleanString).filter(Boolean)));
 }
@@ -316,7 +353,7 @@ async function waitForWarmupJob(api: WarmupApi, jobId: string, maxMs = 45000) {
 async function warmupMonitoreoLocalData() {
   const api = await import("../api/client");
   const { preloadMonitoreoFamily } = await import("../features/monitoreo/profiles/registry");
-  const { monitoreoScopeCache } = await import("../features/monitoreo/core/reportScopeCache");
+  const scopeCache = await import("../features/monitoreo/core/reportScopeCache");
   const lightState = await api.apiMonitoreoState({ includeReports: false, warmupCache: true });
   const family = cleanString(
     (lightState as { monitoreo_profile?: { family?: string }; config?: { monitoreo_profile?: { family?: string } } }).monitoreo_profile?.family ??
@@ -336,22 +373,29 @@ async function warmupMonitoreoLocalData() {
     }
     const phases = uniqueStrings([activePhase]) as Array<"pilot" | "field">;
 
-    const scopes = activePhase === "pilot"
+    const prewarmScopes = activePhase === "pilot"
       ? [...MONITOREO_TERRITORIAL_PILOT_SCOPES]
       : familyProfile?.warmupScopes?.length
       ? [...familyProfile.warmupScopes]
       : [...MONITOREO_TERRITORIAL_SCOPES];
+    const ubicacion = typeof window === "undefined" ? { pathname: "/", search: "" } : window.location;
+    const scopes = scopesTerritorialesDelArranque({
+      backendReady,
+      phase: activePhase,
+      scopesDelPerfil: prewarmScopes,
+      scopeDeLaSeccion: scopeCache.reportScopesForTerritorialView(seccionTerritorialDeAterrizaje(ubicacion.pathname, ubicacion.search))[0] ?? "",
+    });
 
     if (!backendReady) {
       await withTimeout("Monitoreo territorial", settleAllLimited(phases, async (phase) => {
-        const job = await api.apiMonitoreoTerritorialPrewarm({ phase, scopes }).catch(() => null);
+        const job = await api.apiMonitoreoTerritorialPrewarm({ phase, scopes: prewarmScopes }).catch(() => null);
         if (job?.job_id) await waitForWarmupJob(api, job.job_id, MONITOREO_TERRITORIAL_PREWARM_TIMEOUT_MS).catch(() => null);
       }, 1), MONITOREO_TERRITORIAL_PREWARM_TIMEOUT_MS);
     }
 
     await withTimeout("Scopes de monitoreo", settleAllLimited(scopes, async (reportScope) => {
       const scopedState = await api.apiMonitoreoState({ includeReports: true, reportScope }).catch(() => null);
-      if (scopedState) monitoreoScopeCache.putTerritorialState(scopedState);
+      if (scopedState) scopeCache.monitoreoScopeCache.putTerritorialState(scopedState);
     }, 1), MONITOREO_TERRITORIAL_SCOPE_TIMEOUT_MS);
 
     if (activePhase !== "pilot" && !backendReady) {
