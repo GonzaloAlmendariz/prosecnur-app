@@ -100,7 +100,7 @@ export function insigniasDelModo(resumen: ResumenDelModoTelefonico): Partial<Rec
   if (resumen.porRevisar != null && resumen.porRevisar > 0) insignias.control = fmt(resumen.porRevisar);
   if (resumen.meta != null && resumen.meta > 0) {
     insignias.avance = {
-      valor: `${fmt(Math.round((resumen.efectivas / resumen.meta) * 100))} %`,
+      valor: `${fmt(Math.round((resumen.efectivas * 100) / resumen.meta))} %`,
       base: `${fmt(resumen.efectivas)}/${fmt(resumen.meta)}`,
       lectura: `${fmt(resumen.efectivas)} efectivas${sufijoDeOrigen(resumen.origen)} de una meta de ${fmt(resumen.meta)}`,
     };

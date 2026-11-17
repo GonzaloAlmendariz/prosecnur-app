@@ -29,7 +29,7 @@ export const pct = (value: unknown, sinDato = "—") => pctConEspacio(value, sin
 /** Porcentaje entero para insignias («107 %»). */
 export function pctEntero(parte: number, total: number): string {
   if (!(total > 0)) return "—";
-  return pctConEspacio(Math.round((parte / total) * 100)).replace(/\.0 %$/, " %");
+  return pctConEspacio(Math.round((parte * 100) / total)).replace(/\.0 %$/, " %");
 }
 
 const PALABRAS_CON_TILDE: Record<string, string> = {
