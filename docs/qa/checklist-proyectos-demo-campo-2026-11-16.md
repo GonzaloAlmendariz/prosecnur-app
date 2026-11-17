@@ -2,7 +2,7 @@
 
 Tipo: Checklist de pedido con varias indicaciones
 Estado: En curso (solo Gonzalo lo da por terminado)
-Fecha: 2026-11-16, actualizado el 2026-11-17 a las 04:15
+Fecha: 2026-11-16, actualizado el 2026-11-17 a las 10:40
 Autoridad: encargo de Gonzalo del 2026-11-16 (dictado), para la presentación del 2026-11-17 a un especialista
 de consultoría
 
@@ -35,6 +35,16 @@ punta a punta: el diseño muestral, Hojas de ruta, Material de campo y Monitoreo
 - El distrito 150101 sigue rotulado "Lima" (nombre del INEI) y no "Cercado de Lima".
 - "En campo" sigue midiéndose contra la fecha de hoy y no contra la del corte (`monitoreo_engine.R`, congelado).
 - La sugerencia de formato "PDM <dígitos>" del motor no se generalizó; el demo usa el prefijo TEL.
+
+## Reglas del control telefónico (Gonzalo, 2026-11-17)
+
+| # | Regla | Dónde vive | Estado |
+|---|---|---|---|
+| T1 | Contacto = se habló con la persona (efectiva, rechazo, volver a llamar, informante no disponible); tasa de contacto por operador | Monitoreo › Control › Equipo | hecho (4194030a3); clasifica por la familia del estado y cuenta también la parcial como contacto (por confirmar con Gonzalo) |
+| T2 | Agotado: no hay regla; los intentos se informan y la app no cierra ni sugiere cerrar casos | Insumos › Estados, Barrido | hecho (4194030a3) |
+| T3 | Respaldo: la app no sugiere liberarlo; se decide en el Excel agregando casos abajo; la base sigue con el respaldo al final de Barrido | Material telefónica (sin cambio) | decidido, sin cambio |
+| T4 | Supervisión: 30 % por defecto; sospechosos garantizados (entrevista corta, efectiva sin envío, marcados a mano por el analista antes de lanzar la ronda) y el resto al azar; si los sospechosos superan el tamaño, la ronda crece | Monitoreo › Control › Supervisión, `api/R/monitoreo_supervision_*` | hecho (a054ba98a); visto en vivo: Ronda 2 del demo con 39 por sospecha (29 cortas, 9 sin envío, 1 marcado) y 0 al azar; por confirmar con Gonzalo que un sospechoso de un corte anterior entra a la ronda siguiente; pendiente revisión metodológica de la tasa "Coincide" con rondas dirigidas (ADR 0125, enmienda A3); en 1024x600 la columna Supervisión de Respuestas se sale 17 px y la tabla se desplaza por dentro |
+| T5 | Rótulos sin versalitas, como el territorial | CSS del perfil telefónico | pendiente |
 
 ## Aprendido en el camino
 
