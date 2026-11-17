@@ -6,8 +6,17 @@
 
 .hojas_ruta_territorios_cache <- new.env(parent = emptyenv())
 
+# La ruta se resuelve una vez por proceso: `system.file` (y su sombra de pkgload en desarrollo) se pagaba en cada
+# consulta por ubigeo y era la mitad del tiempo del estado de Hojas de ruta en un estudio de 27 provincias.
+.hojas_ruta_territorios_path_cache <- new.env(parent = emptyenv())
+
 hojas_ruta_territorios_path <- function() {
-  .hojas_ruta_inst_path("hojas_ruta", "territorios.json")
+  p <- .hojas_ruta_territorios_path_cache$path
+  if (is.null(p) || !file.exists(p)) {
+    p <- .hojas_ruta_inst_path("hojas_ruta", "territorios.json")
+    if (file.exists(p)) .hojas_ruta_territorios_path_cache$path <- p
+  }
+  p
 }
 
 # Registro completo, leído una vez por sesión de R (se invalida si cambia el archivo).

@@ -162,3 +162,17 @@ test_that("una muestra sorteada con el reparto v1 no se envía a Material (check
   expect_null(session_get(sid)$hojas_ruta_runs$field$envio)
   expect_false(isTRUE(session_get(sid)$project_dirty))
 })
+
+test_that("el estado no repite en runs las salidas de la fase activa, que ya viajan en workspace_outputs", {
+  runs <- list(
+    field = list(config = list(a = 1), workspace_outputs = list(sample = list(blocks = list(list(id_manzana = "x"))))),
+    pilot = list(config = list(a = 2), workspace_outputs = list(sample = list(blocks = list(list(id_manzana = "p")))))
+  )
+  out <- .hojas_ruta_runs_publicos(runs, sin_salidas_de = "field")
+  expect_null(out$field$workspace_outputs)
+  expect_identical(out$field$config, runs$field$config)
+  # La otra fase conserva sus salidas: el mapa lee las titulares del piloto desde runs.
+  expect_identical(out$pilot$workspace_outputs, runs$pilot$workspace_outputs)
+  # Sin fase activa declarada, sale todo como antes.
+  expect_identical(.hojas_ruta_runs_publicos(runs)$field$workspace_outputs, runs$field$workspace_outputs)
+})

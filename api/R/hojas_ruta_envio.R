@@ -144,14 +144,20 @@ hojas_ruta_envio_meta <- function(run) {
 
 # Las corridas tal como salen por HTTP: sin la foto (muestra y config enviadas),
 # con sus metadatos.
-.hojas_ruta_runs_publicos <- function(runs) {
+# `sin_salidas_de`: la fase cuyas salidas ya viajan en el `workspace_outputs` de primer nivel del estado. Repetirlas
+# dentro de `runs` duplicaba el payload: en el demo nacional (225 rutas) eran 4.7 MB por copia, 9.5 MB en total, y su
+# serialización en Plumber, que atiende de a una petición, dejaba el arranque colgado en "Ordenando hojas de ruta".
+.hojas_ruta_runs_publicos <- function(runs, sin_salidas_de = NULL) {
   if (!is.list(runs) || !length(runs)) return(list())
-  lapply(runs, function(run) {
+  out <- lapply(runs, function(run) {
     if (!is.list(run)) return(run)
     run$envio_meta <- hojas_ruta_envio_meta(run)
     run$envio <- NULL
     run
   })
+  fase <- as.character(sin_salidas_de %||% "")[1]
+  if (!is.na(fase) && nzchar(fase) && is.list(out[[fase]])) out[[fase]]$workspace_outputs <- NULL
+  out
 }
 
 .hojas_ruta_envio_fase_arg <- function(fase, sid) {

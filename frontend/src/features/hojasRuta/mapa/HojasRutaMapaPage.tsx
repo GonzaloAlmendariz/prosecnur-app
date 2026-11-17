@@ -903,7 +903,7 @@ export default function HojasRutaMapaPage() {
     ...chipsDeFase({
       fase,
       hayPiloto: Boolean(estado?.runs?.pilot),
-      campoConMuestra: Boolean(estado?.runs?.field?.workspace_outputs?.sample?.blocks?.length) || Boolean(estado?.runs?.field?.envio_meta),
+      campoConMuestra: Boolean((estado?.active_phase === "field" ? estado?.workspace_outputs : estado?.runs?.field?.workspace_outputs)?.sample?.blocks?.length) || Boolean(estado?.runs?.field?.envio_meta),
       evitaPiloto,
     }).map((c) => ({
       id: c.id,
