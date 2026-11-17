@@ -106,10 +106,11 @@ function useEncuestadorDe(campaignId: string, unitId: string | null): string | n
 
 /** Los códigos con su propia lectura: el catálogo por cuotas, que no tiene hoja de ruteo. */
 export function CodigosDeResultadoSolos({ campaignId }: { campaignId: string }) {
-  return <CodigosDeResultado f={useFormatos(campaignId)} />;
+  return <CodigosDeResultado f={useFormatos(campaignId)} enCuotas />;
 }
 
-export function CodigosDeResultado({ f }: { f: Formatos }) {
+/** `enCuotas`: sin hoja de ruteo ni de consolidados, el texto no las nombra. */
+export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuotas?: boolean }) {
   const { formatos, error, guardando, guardar } = f;
   const [rotulos, setRotulos] = useState<Record<string, string>>({});
   const [con99, setCon99] = useState(true);
@@ -146,8 +147,10 @@ export function CodigosDeResultado({ f }: { f: Formatos }) {
     <article className="rec-terr-tarjeta rec-terr-codigos-tarjeta" data-qa-geometry-member>
       <h3><Hash size={15} aria-hidden /> Códigos de resultado</h3>
       <p className="rec-terr-nota">
-        El código con el que campo anota cada visita en la hoja de ruteo; la hoja de consolidados cuenta las visitas por estos mismos
-        códigos. Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
+        {enCuotas
+          ? "El código con el que el estudio registra el resultado de cada visita."
+          : "El código con el que campo anota cada visita en la hoja de ruteo; la hoja de consolidados cuenta las visitas por estos mismos códigos."}{" "}
+        Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
         estudio.{delPlanner ? " Vienen de lo que el estudio ya tenía declarado; al guardar quedan en Material, que es su dueño." : ""}
       </p>
       <div className="rec-terr-codigos-cuerpo">
@@ -174,22 +177,25 @@ export function CodigosDeResultado({ f }: { f: Formatos }) {
       </ul>
       </div>
       <div className="rec-terr-codigos-col">
+      {/* El criterio sólo sale como columna en la hoja de ruteo y la de consolidados: en cuotas no hay dónde. */}
+      {enCuotas ? null : (
       <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
-        <span aria-hidden>Criterio de elegibilidad</span>
-        <PulsoInput
-          size="sm"
-          aria-label="Columna del criterio de elegibilidad"
-          maxLength={CRITERIO_MAX}
-          placeholder="Sin criterio"
-          value={criterio}
-          disabled={guardando}
-          onChange={(ev) => setCriterio(ev.target.value)}
-        />
-        <small className="rec-terr-nota">
-          Si el estudio filtra a quién se entrevista (por ejemplo, "Cursa estudios sup."), va como columna en la hoja de ruteo y en la de
-          consolidados. Vacío, no sale.
-        </small>
-      </div>
+          <span aria-hidden>Criterio de elegibilidad</span>
+          <PulsoInput
+            size="sm"
+            aria-label="Columna del criterio de elegibilidad"
+            maxLength={CRITERIO_MAX}
+            placeholder="Sin criterio"
+            value={criterio}
+            disabled={guardando}
+            onChange={(ev) => setCriterio(ev.target.value)}
+          />
+          <small className="rec-terr-nota">
+            Si el estudio filtra a quién se entrevista (por ejemplo, "Cursa estudios sup."), va como columna en la hoja de ruteo y en la de
+            consolidados. Vacío, no sale.
+          </small>
+        </div>
+      )}
       <div className="rec-terr-fila rec-terr-guardar">
         <PulsoButton
           variant="primary"
