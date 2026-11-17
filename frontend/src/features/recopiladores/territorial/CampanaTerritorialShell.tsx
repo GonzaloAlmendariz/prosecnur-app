@@ -60,7 +60,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const direccion = useDireccion();
   const { seccion, pestana } = resolverSeccionTerritorial(direccion?.seccion, direccion?.pestana);
   const datos = useCampanaTerritorial(campana.id);
-  const { unidades, sinFuente, hojas, carga, error, recargar, guardarPlan } = datos;
+  const { unidades, sinFuente, hojas, carga, error, recargar } = datos;
   // M4: «no alcanza» se mide en visitas con la respuesta y la ocupación del estudio, como en Selección.
   const ss = hojas?.integrated_config.sample_size;
   const supuestos = useMemo(() => (ss ? { respuesta: ss.response_rate, ocupacion: ss.ocupacion ?? 1 } : undefined), [ss]);
@@ -145,7 +145,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
       ) : null}
       {!cargando && seccion === "entrega" ? (
-        <EntregaTerritorial unidades={unidades} hojas={hojas} onGuardarPlan={guardarPlan} hrefDeUmp={(foco) => hrefDe("unidades", "lista", { foco })} />
+        <EntregaTerritorial unidades={unidades} hrefDeUmp={(foco) => hrefDe("unidades", "lista", { foco })} />
       ) : null}
     </section>
   );

@@ -195,10 +195,6 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 .rec-tab .es-tono-6 { --chip-tono: var(--pulso-module-monitoring); }
 .rec-tab .es-tono-7 { --chip-tono: var(--pulso-module-processing); }
 
-/* Un Panel cuyo único contenido es su línea (el Plan de campo en cuotas) no deja el
-   margen inferior del hint como hueco interior (capacity-drift de 11 px). Local: en el
-   kit cambiaría el render de otros módulos. */
-.rec-terr-plan > .pulso-panel-hint:last-child { margin-bottom: 0; }
 
 /* Equipo: quienes aún no tienen carga, plegados al final con su cuenta. */
 .rec-tab-sin-carga { margin-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); padding-top: var(--pulso-space-2); }

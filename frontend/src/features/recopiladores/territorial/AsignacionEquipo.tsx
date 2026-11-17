@@ -144,7 +144,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
                 ? `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo, ${formatoConteo(asignadas)} ${ROTULO_UNIDAD.ficha[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel, una fila por ficha con su encuestador.`
               : unidad === "zona"
                 ? `${datos.equipo.length} en la lista de Monitoreo, ${asignadas} ${ROTULO_UNIDAD.zona[asignadas === 1 ? 0 : 1]}. Campo asigna en el Excel, una fila por encuestador y zona con su parte de la cuota.`
-                : `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo y ${formatoConteo(titularesAsignadas)} ${titularesAsignadas === 1 ? "titular asignada" : "titulares asignadas"}; cada reemplazo va con el encuestador de su titular. Campo asigna en el Excel; también puedes elegir por columna del calendario.`}
+                : `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo y ${formatoConteo(titularesAsignadas)} ${titularesAsignadas === 1 ? "titular asignada" : "titulares asignadas"}; cada reemplazo va con el encuestador de su titular. Campo asigna en el Excel.`}
           </small>
         </span>
         {!bloqueo ? (

@@ -1,22 +1,19 @@
-// Territorial › Entrega › Plan de campo (ADR 0118 §1): las jornadas por
-// encuestador y día con su hoja del día. Reutiliza `PlanCampo` de Hojas de ruta
-// tal cual (mismo endpoint, mismos supuestos guardados en el proyecto).
+// Territorial › Entrega: el tablero de la asignación (quién lleva cada UMP o ficha) y el panel para asignarla
+// desde el Excel que llena la coordinadora de campo.
 //
-// El mapa por encuestador (brecha B20) queda como mejora posterior: aquí sólo
-// va la lista por día.
+// Sin Plan de campo (Gonzalo, 16/11/2026: los encuestadores hacen lo que pueden cada día y no hay una cuota diaria;
+// la meta se cumple al cierre del campo, y eso lo sigue Monitoreo). El componente y sus motores quedan
+// en el repo hasta retirarlos con su ADR.
 //
 // Contrato de Superficie: una tarjeta con título (C1), su vacío propio sin
 // muestra (C3) y el scroll del panel de la sección (C4).
 
-import type { HojasRutaPlanSupuestos, HojasRutaState } from "../../../api/hojasRuta";
 import { useMemo } from "react";
-import { CalendarDays, Users } from "../../../vendor/lucide-react";
+import { Users } from "../../../vendor/lucide-react";
 import { Link } from "react-router-dom";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 
 import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
-import { apiMaterialTerritorialHojaDia, apiMaterialTerritorialPlan } from "../../../api/materialTerritorialPlan";
-import { PlanCampo, type FuenteDelPlan } from "../../hojasRuta/mapa/seleccion/PlanCampo";
 import { BarraAsignacion, useAsignacionEquipo } from "./AsignacionEquipo";
 import "./asignacion.css";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
@@ -35,21 +32,14 @@ const A_MONITOREO_EQUIPO = serializarDireccion({ modulo: "monitoreo", modo: "ter
 
 type Props = {
   unidades: UnidadesTerritoriales | null;
-  hojas: HojasRutaState | null;
-  onGuardarPlan: (s: HojasRutaPlanSupuestos) => Promise<void>;
   /** Lleva a una UMP en Unidades, con su inspector abierto. */
   hrefDeUmp?: (id: string) => string;
 };
 
-export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }: Props) {
+export function EntregaTerritorial({ unidades, hrefDeUmp }: Props) {
   // Decisión I3: quién hace cada columna, elegido de la lista de encuestadores de Monitoreo.
-  const { cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
-  // P6: el plan y la hoja del día salen de la foto enviada, no de la muestra viva.
-  const campaignId = unidades?.campaign_id || "";
-  const fuente = useMemo<FuenteDelPlan>(() => ({
-    plan: (s) => apiMaterialTerritorialPlan(campaignId, s),
-    hojaDia: (jornada, s) => apiMaterialTerritorialHojaDia(campaignId, jornada, s),
-  }), [campaignId]);
+  // `cabeza` (el selector por columna del calendario) era del Plan de campo: aquí no se usa.
+  const { cabeza: _cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
   const tablero = useMemo(() => armarTablero(unidades, asignacion.datos), [unidades, asignacion.datos]);
   // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
   const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos) : null), [unidades, asignacion.datos]);
@@ -89,21 +79,6 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }
         >
           {/* Material no lleva costos ni precios: de eso se encarga otra persona (Gonzalo, 2026-10-30). */}
           <BarraAsignacion {...asignacion} unidad={enCuotas ? (unidades.fichas.length ? "ficha" : "zona") : "ump"} />
-        </Panel>
-        <Panel
-          className="rec-terr-plan"
-          data-qa-geometry-member
-          title={<><CalendarDays size={16} aria-hidden /> Plan de campo</>}
-          hint={enCuotas
-            ? "El plan por jornadas se arma con UMP; para una muestra por cuotas todavía no existe."
-            : "Cada jornada es un día de un encuestador, con titulares cercanas del mismo distrito."}
-        >
-          {/* Revamp v5: el plan por jornadas se arma con UMP; para cuotas no se inventa (coordinación, 2 nov 2026):
-              en cuotas ya no se pinta el formulario apagado, basta la línea de la cabecera. */}
-          {!enCuotas ? (
-            <PlanCampo guardados={hojas?.ui_state?.plan_campo} deshabilitado={!conFoto} onGuardar={onGuardarPlan} conCostos={false} cabezaEncuestador={cabeza} fuente={fuente} />
-          ) : null}
-          {!enCuotas && !conFoto ? <p className="rec-terr-nota">La muestra enviada no trae UMP con las que armar el plan.</p> : null}
         </Panel>
       </div>
     </div>
