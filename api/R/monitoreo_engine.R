@@ -7961,7 +7961,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
     pieces[[length(pieces) + 1L]] <- selected
   }
   if (!length(pieces)) return(NULL)
-  do.call(rbind, pieces)
+  do.call(rbind, .monitoreo_sf_columnas_comunes(pieces))
 }
 
 .monitoreo_territorial_geo_build_out <- function(gps, n) {
