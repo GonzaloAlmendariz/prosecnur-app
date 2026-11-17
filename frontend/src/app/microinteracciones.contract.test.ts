@@ -40,13 +40,15 @@ const SNAPSHOT: Record<string, number> = {
 /**
  * Hover que levanta o agranda FUERA de `@media (hover: hover)`: en pantalla táctil el «hover» queda pegado
  * tras tocar. Foto del 6 nov 2026, tras mover 49 a su guarda; sólo queda Monitoreo (zona de otra sesión).
+ * 2026-11-16: `profilePage.css` baja de 3 a 1. El actor del modelo y la tarjeta de fuente telefónica no son
+ * accionables y perdieron su hover (checklist de botones, B3 y B9): no se guardaron, se borraron.
  */
 const SNAPSHOT_HOVER_SIN_GUARDA: Record<string, number> = {
   "features/monitoreo/MonitoreoShell.css": 1,
   "features/monitoreo/monitoreo.css": 8,
   "features/monitoreo/profiles/acreditacion/AvanceCorreo.css": 1,
   "features/monitoreo/profiles/acreditacion/avance/avance.css": 1,
-  "features/monitoreo/profiles/profilePage.css": 3,
+  "features/monitoreo/profiles/profilePage.css": 1,
   "features/monitoreo/profiles/territorial/territorialProfile.css": 1,
   "features/monitoreo/salidas/outputsWorkbench.css": 1,
   "features/monitoreo/shell/monitoreoShell.css": 1,

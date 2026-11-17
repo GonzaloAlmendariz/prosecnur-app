@@ -101,6 +101,7 @@ describe("PulsoButton", () => {
     expect(styles).toContain("--pulso-control-height-sm");
     expect(styles).toContain("--pulso-control-height-md");
     expect(styles).toContain("--pulso-control-height-lg");
+    expect(styles).toContain("--pulso-control-height-accion");
     expect(styles).toContain(".pulso-button--primary");
     expect(styles).toContain(".pulso-button--secondary");
     expect(styles).toContain(".pulso-button--ghost");

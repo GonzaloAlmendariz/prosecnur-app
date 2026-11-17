@@ -681,13 +681,6 @@
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pulso-f6-lv-tarjeta:not(.is-aplicada):hover {
-    border-color: var(--pulso-border-strong);
-    box-shadow: var(--pulso-shadow-low);
-  }
-}
-
 .pulso-f6-lv-tarjeta.is-aplicada {
   border-color: var(--module-accent);
   box-shadow: 0 0 0 1px var(--module-accent);

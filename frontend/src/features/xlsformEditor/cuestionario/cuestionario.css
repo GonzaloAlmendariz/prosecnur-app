@@ -327,10 +327,13 @@
   background: var(--pulso-surface-2);
 }
 
-.pulso-xf-cue-cabeza:focus-visible,
-.pulso-xf-cue-matriz-fila:focus-visible {
+.pulso-xf-cue-cabeza:focus-visible {
   outline: 2px solid var(--xf-cue-acento);
   outline-offset: 1px;
+}
+
+.pulso-xf-cue-matriz-fila:focus-visible {
+  outline: none;
 }
 
 .pulso-xf-cue-numero {
@@ -517,8 +520,25 @@
   vertical-align: bottom;
 }
 
+/* La fila entera es el botón de su pregunta: el ::after del botón cubre la fila (tr posicionado). */
 .pulso-xf-cue-matriz tbody tr {
-  cursor: pointer;
+  position: relative;
+}
+
+.pulso-xf-cue-matriz-fila::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Las marcas de la escala son dibujo: el clic pasa a la fila. */
+.pulso-xf-cue-matriz tbody .pulso-xf-cue-marca {
+  pointer-events: none;
+}
+
+.pulso-xf-cue-matriz tbody tr:has(> th > .pulso-xf-cue-matriz-fila:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
 }
 
 .pulso-xf-cue-matriz tbody tr:hover {

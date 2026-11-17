@@ -2522,6 +2522,7 @@ function FodaDispersion({
                 // interactivos: ni hover ni click ni focus. Sin esto el
                 // tooltip aparecería sobre boxes que el lector explícitamente
                 // filtró, contradiciendo la selección visual.
+                role={isMuted ? undefined : "button"}
                 tabIndex={isMuted ? -1 : 0}
                 aria-hidden={isMuted}
                 aria-label={isMuted ? undefined : `${p.axis_label}${showGroup ? `, ${p.grupo}` : ""}. Puntaje ${scoreText}. Desviación ${sdText}. n ${p.n_valid}.`}

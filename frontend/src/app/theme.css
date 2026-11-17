@@ -194,10 +194,10 @@ button {
     0 1px 1px rgba(15, 23, 42, 0.03);
   transition:
     transform var(--motion-dur-press) var(--motion-ease-out),
-    background var(--motion-dur-fast) ease,
-    border-color var(--motion-dur-fast) ease,
-    box-shadow var(--motion-dur-fast) ease,
-    color var(--motion-dur-fast) ease;
+    background var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
 }
 button:where(:hover:not(:disabled):not(.is-active):not(.is-on):not([aria-selected="true"]):not([aria-pressed="true"])) {
   background:
@@ -275,6 +275,11 @@ button.pulso-secondary:hover:not(:disabled) {
 .pulso-button--md {
   --pulso-button-height: var(--pulso-control-height-md);
   padding-inline: var(--pulso-space-3);
+}
+
+.pulso-button--accion {
+  --pulso-button-height: var(--pulso-control-height-accion);
+  padding-inline: var(--pulso-space-4);
 }
 
 .pulso-button--lg {
@@ -14248,11 +14253,6 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   pointer-events: none;
 }
 
-body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-canvas-card:hover:not(.is-selected) {
-  border-color: var(--xls-border, var(--pulso-border));
-  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.045);
-}
-
 .pulso-outline-body {
   display: flex;
   align-items: center;
@@ -21901,11 +21901,6 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-xlsform-frame .pulso-more-views-item:hover {
     border-color: var(--xls-border-strong);
     background: color-mix(in srgb, #ffffff 76%, var(--pulso-primary) 8%);
-  }
-
-  .pulso-xlsform-frame .pulso-canvas-card:hover:not(.is-selected) {
-    border-color: var(--xls-border-strong);
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.075);
   }
 
 }

@@ -377,6 +377,7 @@ export function IndicadorAssembly({
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={`Construcción del indicador ${indiceLabel}`}
+        data-clic-delegado="fondo: el clic fuera de un nodo deselecciona; con teclado, cada nodo se alterna a sí mismo"
         onClick={handleBgClick}
       >
         <defs>

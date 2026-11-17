@@ -149,7 +149,7 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
           >
             <BarraPreguntas filtro={filtro} conteos={conteos} consulta={consulta} onFiltro={elegirFiltro} onBuscar={buscar} />
             {/* Al cambiar de filtro la lista entra con un fundido corto (H30). */}
-            <div key={filtro} className="pulso-preg-fundido" onClick={alElegirFila}>
+            <div key={filtro} className="pulso-preg-fundido" data-clic-delegado="observa el clic del botón de cada fila para abrir el detalle en pantallas angostas" onClick={alElegirFila}>
               <ListaUnidades
                 secciones={secciones}
                 hayUnidades={unidades.length > 0}

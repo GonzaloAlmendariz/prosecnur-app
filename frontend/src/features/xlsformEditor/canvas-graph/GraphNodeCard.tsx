@@ -24,6 +24,7 @@ import type { LaidOutNode } from "./autoLayout";
 import { iconForType } from "../helpers/icons";
 import { paletteForType, paletteSoftForType } from "../helpers/paletteForType";
 import { stripMarkdown } from "../helpers/markdown";
+import { AccionPrincipal, TARJETA_SECUNDARIA } from "../../../components/TarjetaAccionable";
 
 export type GraphNodeCardProps = {
   laid: LaidOutNode;
@@ -178,7 +179,7 @@ export function GraphNodeCard({
         // del body — el chevron y el anchor de edge tienen
         // stopPropagation para quedarse con su propio drag/click.
         if ((event.target as Element).closest(".pulso-graph-node-anchor")) return;
-        if ((event.target as HTMLElement).tagName === "BUTTON") return; // chevron
+        if ((event.target as Element).closest("[data-graph-chevron]")) return;
         onCardMouseDown?.(event);
       }}
     >
@@ -232,11 +233,9 @@ export function GraphNodeCard({
         style={{ pointerEvents: "auto" }}
       >
         <div
-          onClick={(event) => {
-            event.stopPropagation();
-            onClick();
-          }}
+          className="pulso-graph-node-head"
           style={{
+            position: "relative",
             width: "100%",
             height: "100%",
             display: "flex",
@@ -249,6 +248,8 @@ export function GraphNodeCard({
           {isSection && (
             <button
               type="button"
+              data-graph-chevron
+              className={TARJETA_SECUNDARIA}
               onClick={(event) => {
                 event.stopPropagation();
                 onToggleExpand?.();
@@ -304,21 +305,30 @@ export function GraphNodeCard({
               minWidth: 0,
             }}
           >
-            <strong
+            <AccionPrincipal
+              aria-pressed={selected}
               title={cleanTitle}
-              style={{
-                fontSize: isSection ? 13 : 12.3,
-                color: "var(--pulso-text)",
-                overflow: "hidden",
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical",
-                WebkitLineClamp: isSection ? 2 : 3,
-                lineHeight: 1.18,
-                fontWeight: 700,
+              onClick={(event: React.MouseEvent) => {
+                event.stopPropagation();
+                onClick();
               }}
+              style={{ display: "block", minWidth: 0, minHeight: 0, cursor: "inherit" }}
             >
-              {cleanTitle}
-            </strong>
+              <strong
+                style={{
+                  fontSize: isSection ? 13 : 12.3,
+                  color: "var(--pulso-text)",
+                  overflow: "hidden",
+                  display: "-webkit-box",
+                  WebkitBoxOrient: "vertical",
+                  WebkitLineClamp: isSection ? 2 : 3,
+                  lineHeight: 1.18,
+                  fontWeight: 700,
+                }}
+              >
+                {cleanTitle}
+              </strong>
+            </AccionPrincipal>
             <span
               style={{
                 fontSize: 10.5,

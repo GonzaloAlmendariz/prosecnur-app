@@ -23,7 +23,7 @@ describe("Comparar en la tarjeta", () => {
         comparar={{ marcada: false, puede: false, onAlternar: () => { alternadas += 1; } }} />,
     ));
     const boton = host.querySelector<HTMLButtonElement>("[data-comparar-tarjeta]")!;
-    expect(boton.getAttribute("aria-label")).toBe("Comparar “Dos gráficos”");
+    expect(boton.getAttribute("aria-label")).toBe('Comparar "Dos gráficos"');
     expect(boton.getAttribute("aria-disabled")).toBe("true");
     expect(boton.closest("label")).toBeNull();
     act(() => boton.click());

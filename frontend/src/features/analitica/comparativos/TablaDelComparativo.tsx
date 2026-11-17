@@ -142,6 +142,7 @@ export function TablaDelComparativo({
                   data-qa-geometry-group="analitica/comparativos-fila"
                   data-qa-geometry-contract="intrinsic"
                   data-fuera={elegida ? undefined : ""}
+                  data-clic-delegado="la fila entera enfoca la pregunta; el teclado entra por el botón de la pregunta"
                   onClick={() => onFoco(claveDeFoco(f))}
                 >
                   <span role="cell" className="comparativos-celda-entra" onClick={(e) => e.stopPropagation()}>

@@ -59,8 +59,25 @@
   color: var(--pulso-text);
 }
 
+/* La fila entera es el botón de su sección: el ::after del botón cubre la fila (tr posicionado), sin clic delegado
+   en el tr. */
 .pulso-xf-res-tabla tbody tr {
-  cursor: pointer;
+  position: relative;
+}
+
+.pulso-xf-res-seccion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pulso-xf-res-seccion:focus-visible {
+  outline: none;
+}
+
+.pulso-xf-res-tabla tbody tr:has(> th > .pulso-xf-res-seccion:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
 }
 
 .pulso-xf-res-tabla tbody tr:hover {
@@ -224,12 +241,8 @@
 
   /* La columna de la sección mide 140 px a 1440: la chapa «Pesada» se comía el nombre (o, encogida, se salía 30 px).
      Sigue para el lector de pantalla, y a la vista la marca un filete del acento junto al nombre, además de su barra
-     de peso llena. El botón la ancla: sin un ancestro posicionado, la chapa oculta escapaba del recorte de la tabla
-     y estiraba el desplazamiento de la pestaña. */
-  .pulso-xf-res-seccion {
-    position: relative;
-  }
-
+     de peso llena. La fila posicionada la ancla: sin un ancestro posicionado, la chapa oculta escapaba del recorte de
+     la tabla y estiraba el desplazamiento de la pestaña. */
   .pulso-xf-res-pesada {
     position: absolute;
     width: 1px;

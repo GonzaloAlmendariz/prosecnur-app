@@ -142,10 +142,10 @@ export function TablaSecciones({ filas, kindDe, abierta, onAlternar, resaltada, 
                   .filter(Boolean).join(" ");
                 return (
                   <Fragment key={f.id}>
-                  <tr className={clases || undefined} onClick={() => onAlternar(clave)}
+                  <tr className={clases || undefined}
                     ref={(el) => { if (el) filasRef.current.set(clave, el); else filasRef.current.delete(clave); }}>
                     <th scope="row" className="is-seccion">
-                      <button type="button" className="pulso-xf-res-seccion" onClick={(e) => { e.stopPropagation(); onAlternar(clave); }}
+                      <button type="button" className="pulso-xf-res-seccion" onClick={() => onAlternar(clave)}
                         aria-expanded={desplegada} aria-controls={desplegada ? idDetalle : undefined}>
                         
                         <Sello baseType={kindDe(f.id) === "repeat" ? "begin_repeat" : "begin_group"} size={16} />

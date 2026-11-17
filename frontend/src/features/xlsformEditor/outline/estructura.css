@@ -300,3 +300,25 @@
   font: inherit; font-size: var(--pulso-type-caption-size); cursor: pointer; box-shadow: none;
 }
 .xfe-agrupada-cab__diseno:hover { border-color: var(--module-accent, var(--pulso-primary)); color: var(--module-accent, var(--pulso-primary)); }
+
+/* La fila entera es la acción (2026-11-16): el cuerpo (role="button") estira su área sobre la fila con un ::after,
+   así el relleno y los bordes de la fila también eligen o pliegan. El asa, el riel, "Diseño" y las acciones quedan
+   encima. El foco se dibuja en la fila, no en el texto. */
+.pulso-outline-row > .pulso-outline-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.pulso-outline-row > .pulso-outline-grip,
+.pulso-outline-row > .xfe-agrupada-cab__diseno { position: relative; z-index: 1; }
+.pulso-outline-row > .pulso-outline-riel { position: relative; z-index: 1; }
+@media (max-width: 1180px) {
+  .pulso-outline-row > .xfk-riel.pulso-outline-riel { position: absolute; }
+}
+.pulso-outline-row > .pulso-outline-body:focus-visible,
+.pulso-xlsform-frame .pulso-outline-row > .pulso-outline-body:focus-visible { outline: none; box-shadow: none; }
+.pulso-outline-row:has(> .pulso-outline-body:focus-visible) {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: -1px;
+}

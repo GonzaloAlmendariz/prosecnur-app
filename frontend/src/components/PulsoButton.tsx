@@ -16,7 +16,8 @@ export type PulsoButtonVariant =
   | "icon"
   | "link";
 
-export type PulsoButtonSize = "sm" | "md" | "lg";
+/** `accion`: 32 px para la acción de cuerpo (tarjeta, vacío, pie de panel); `md` (28) sigue siendo el de las barras. */
+export type PulsoButtonSize = "sm" | "md" | "accion" | "lg";
 
 type NativeButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,

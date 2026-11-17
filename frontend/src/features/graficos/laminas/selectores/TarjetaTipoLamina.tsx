@@ -96,7 +96,7 @@ export function TarjetaTipoLamina({
             className="pulso-f6-comparar-boton"
             aria-pressed={comparar.marcada}
             aria-disabled={!comparar.puede || undefined}
-            aria-label={`Comparar “${nombre}”`}
+            aria-label={`Comparar "${nombre}"`}
             title={comparar.puede ? undefined : "Ya hay dos láminas en la comparación"}
             data-comparar-tarjeta={opcion}
             onClick={() => { if (comparar.puede) comparar.onAlternar(); }}

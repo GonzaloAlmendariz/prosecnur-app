@@ -62,6 +62,7 @@ export function FilaDeVariable(props: FilaDeVariableProps) {
       data-elegida={elegida ? "" : undefined}
       aria-current={elegida ? "true" : undefined}
       data-fuera={incluida ? undefined : ""}
+      data-clic-delegado="la fila entera abre la variable; el teclado entra por el botón de su código"
       onClick={() => props.onElegir(variable.name)}
     >
       <span role="cell" className="datos-celda-entra" onClick={(e) => e.stopPropagation()}>

@@ -65,6 +65,7 @@ export const FilaRespuesta = memo(function FilaRespuesta({
       data-seleccionada={seleccionada ? "" : undefined}
       data-levantada={levantada ? "" : undefined}
       data-sin-codigo={fila.codigos.length === 0 ? "" : undefined}
+      data-clic-delegado="la fila entera elige con Mayús o Cmd; el teclado entra por el botón de la respuesta"
       onClick={(evento) => onPulsar(fila.clave, modoDeClic(evento))}
     >
       {/* La casilla del prototipo: elige o suelta la respuesta sin tocar las demás. La fila entera se sigue

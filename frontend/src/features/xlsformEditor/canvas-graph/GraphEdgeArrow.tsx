@@ -142,6 +142,20 @@ export function GraphEdgeArrow({
         onClick ? "is-clickable" : ""
       } ${isSelected ? "is-selected" : ""} ${leaving ? "is-leaving" : ""}`}
       opacity={opacity}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-pressed={onClick ? Boolean(isSelected) : undefined}
+      aria-label={onClick ? `Condición: ${edge.edge.expression || "sin expresión"}` : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              event.stopPropagation();
+              onClick();
+            }
+          : undefined
+      }
       onMouseEnter={onHover ? () => onHover(true) : undefined}
       onMouseLeave={onHover ? () => onHover(false) : undefined}
       onClick={

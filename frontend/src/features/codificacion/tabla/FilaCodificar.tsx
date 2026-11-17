@@ -46,6 +46,7 @@ export const FilaCodificar = memo(function FilaCodificar({
       data-activa={activa ? "" : undefined}
       className="pulso-ct-fila"
       data-elegida={elegida ? "" : undefined}
+      data-clic-delegado="la fila entera la activa; con teclado, las flechas del campo de código cambian de fila"
       onClick={() => onActivar(fila.clave)}
     >
       {onElegir ? (

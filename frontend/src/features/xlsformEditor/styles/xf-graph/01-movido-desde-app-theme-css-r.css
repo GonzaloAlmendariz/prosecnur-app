@@ -294,6 +294,9 @@
   transition: background 140ms ease, transform 100ms ease, opacity 200ms ease;
   font-variant-numeric: tabular-nums;
   min-width: 44px;
+  min-height: 0;
+  font-family: inherit;
+  line-height: inherit;
   text-align: center;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -311,6 +314,18 @@
 
 .pulso-graph-zoom-indicator:active {
   transform: translateY(0);
+}
+
+.pulso-graph-zoom-indicator:focus-visible {
+  opacity: 1;
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* La rama es un botón (aísla la relación): foco visible para teclado. */
+.pulso-graph-edge.is-clickable:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 
 /* ─── Selección de edge: glow sutil ─────────────────────────────── */

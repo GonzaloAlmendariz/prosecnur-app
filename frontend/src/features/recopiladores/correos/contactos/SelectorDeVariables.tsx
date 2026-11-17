@@ -85,6 +85,7 @@ export function SelectorDeVariables({ panel, candidatas, control, guardando, err
                         <div
                           className={`rec-contactos-variable${puesta ? " is-on" : ""}${bloqueada ? " is-bloqueada" : ""}`}
                           // Toda la fila responde al clic; el teclado va al interruptor.
+                          data-clic-delegado="la fila entera alterna la variable; el teclado va al interruptor"
                           onClick={(event) => {
                             if (bloqueada || (event.target as HTMLElement).closest("[role='switch']")) return;
                             alternar(c.key);
@@ -94,7 +95,7 @@ export function SelectorDeVariables({ panel, candidatas, control, guardando, err
                             <span className="rec-contactos-variable-nombre">{c.label}</span>
                             <span className="rec-contactos-variable-detalle">
                               {c.tipo === "muchas"
-                                ? `${formatoConteoDe(c.distintos, "valor", "valores")} · se ven las más frecuentes`
+                                ? `${formatoConteoDe(c.distintos, "valor", "valores")}, se ven las más frecuentes`
                                 : formatoConteoDe(c.distintos, "categoría")}
                             </span>
                           </span>

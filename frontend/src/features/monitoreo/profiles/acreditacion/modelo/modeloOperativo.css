@@ -81,11 +81,6 @@
   padding: 12px;
 }
 
-.mon-stage--acr-model.is-accreditation-structure .mon-acr-model-actor:hover {
-  box-shadow: none;
-  transform: none;
-}
-
 .mon-stage--acr-model.is-accreditation-structure .mon-acr-model-actor-head {
   padding: 0 0 7px;
 }

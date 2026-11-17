@@ -129,10 +129,17 @@ describe("Telefónico: el contrato de fuentes prioriza enlaces sobre identificad
   // En telefónico la tarjeta salió del page-file a `insumos/TarjetaDeFuente.tsx`
   // (T8); se lee junto con la página para que el contrato siga viendo las dos.
   const tarjetaTelefonica = readFileSync(resolve(__dirname, "insumos", "TarjetaDeFuente.tsx"), "utf8");
+  // Desde 2026-11-15 (checklist de botones, A3) Acreditación ya no tiene copia: importa la tarjeta compartida. Se lee
+  // junto con su página, y se exige el import para que una copia nueva no pueda volver sin este contrato.
   const copias = [
     ["telefonico", `${tarjetaTelefonica}\n${page}`],
-    ["acreditacion", acreditacion],
+    ["acreditacion", `${tarjetaTelefonica}\n${acreditacion}`],
   ] as const;
+
+  it("acreditacion usa la tarjeta compartida y no una copia", () => {
+    expect(acreditacion).toContain('from "../telefonico/insumos/TarjetaDeFuente"');
+    expect(acreditacion).not.toContain('<div className="mon-phone-source-slot-data">');
+  });
 
   it.each(copias)("%s no muestra el identificador técnico recortado como dato principal", (_perfil, fuente) => {
     // Era `shortenMiddle(sourceExternalId(primary), 38)`: 38 caracteres de

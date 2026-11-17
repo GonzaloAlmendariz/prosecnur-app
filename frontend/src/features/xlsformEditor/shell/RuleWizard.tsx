@@ -1688,14 +1688,17 @@ function InterpretationCard({
       ) : null}
 
       {choices.length > 0 ? (
+        <div style={{ position: "relative", marginBottom: 12 }}>
+        {/* "Restablecer" va como hermano del summary, encima de su esquina: un botón dentro de un summary
+            anida dos controles y el lector de pantalla los aplana. */}
         <details
           open={hasOverride}
-          style={{ marginBottom: 12, fontSize: 12 }}
+          style={{ fontSize: 12 }}
         >
           <summary
             style={{
               cursor: "pointer",
-              padding: "6px 10px",
+              padding: hasOverride ? "6px 112px 6px 10px" : "6px 10px",
               background: "white",
               border: "1px solid #e5e7eb",
               borderRadius: 6,
@@ -1716,30 +1719,6 @@ function InterpretationCard({
                 </span>
               ) : null}
             </span>
-            {hasOverride ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onResetOrder();
-                }}
-                disabled={busy}
-                style={{
-                  background: "transparent",
-                  border: "1px solid var(--pulso-border, #e5e7eb)",
-                  borderRadius: 4,
-                  padding: "2px 8px",
-                  fontSize: 11,
-                  cursor: busy ? "not-allowed" : "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  color: "var(--pulso-muted, #6b7280)",
-                }}
-              >
-                <RotateCcw size={11} /> Restablecer
-              </button>
-            ) : null}
           </summary>
           <div
             style={{
@@ -1839,6 +1818,32 @@ function InterpretationCard({
             </div>
           </div>
         </details>
+        {hasOverride ? (
+          <button
+            type="button"
+            onClick={onResetOrder}
+            disabled={busy}
+            style={{
+              position: "absolute",
+              top: 4,
+              right: 10,
+              minHeight: 22,
+              background: "transparent",
+              border: "1px solid var(--pulso-border, #e5e7eb)",
+              borderRadius: 4,
+              padding: "2px 8px",
+              fontSize: 11,
+              cursor: busy ? "not-allowed" : "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              color: "var(--pulso-muted, #6b7280)",
+            }}
+          >
+            <RotateCcw size={11} /> Restablecer
+          </button>
+        ) : null}
+        </div>
       ) : null}
 
       <details style={{ marginBottom: 12, fontSize: 12 }}>

@@ -223,6 +223,7 @@ export function FormsLibrary({
         data-slot-count={count}
         data-qa-geometry-group="xlsform-home-slots"
         data-qa-geometry-contract="equal"
+        data-clic-delegado="observa el clic de Agregar formulario para traer la tarjeta abierta a la vista"
         onClick={onSlotsClick}
       >
         {forms.map((entry) => (

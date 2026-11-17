@@ -143,7 +143,7 @@ export function TablaEmparejado(p: Props) {
   };
 
   return (
-    <div className="pulso-f6-emp-tabla" onClick={activarDesde} onFocus={activarDesde}>
+    <div className="pulso-f6-emp-tabla" data-clic-delegado="activa la fila del control que recibe el clic o el foco" onClick={activarDesde} onFocus={activarDesde}>
       <PulsoTable
         columnas={columnas}
         filas={p.filas}

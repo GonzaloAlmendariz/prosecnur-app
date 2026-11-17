@@ -40,7 +40,6 @@ const SNAPSHOT: Record<string, number> = {
   "correos/SelectorDeEnvio.tsx": 1,
   "correos/contactos/CruceDeVariables.tsx": 2,
   "correos/contactos/DistribucionDeVariable.tsx": 1,
-  "correos/contactos/SelectorDeVariables.tsx": 1,
   "correos/contactos/modeloContactos.ts": 1,
   "correos/mailchimpPorApiModel.ts": 1,
   "correos/modeloCampanas.ts": 1,

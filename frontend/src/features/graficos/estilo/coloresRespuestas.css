@@ -132,10 +132,13 @@
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition:
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.pulso-cr-fila:hover { border-color: var(--pulso-border-strong); }
+/* La cabecera llena la fila: el borde responde a ella, no al cuerpo abierto con sus controles. */
+.pulso-cr-fila:has(> .pulso-cr-fila-cabecera:hover) { border-color: var(--pulso-border-strong); }
 
 .pulso-cr-fila.is-abierta {
   border-color: var(--pulso-primary-border);

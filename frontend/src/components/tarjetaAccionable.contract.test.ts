@@ -75,6 +75,9 @@ function esInteractivo(etiqueta: string, a: Atributos): boolean {
   if (etiqueta === "input") return textoLiteral(a.get("type")) !== "hidden";
   if (etiqueta === "a") return a.has("href") || esClicReal(a.get("onClick"));
   if (CONTROLES_NATIVOS.has(etiqueta)) return true;
+  // Un clic delegado declarado (`data-clic-delegado`) no es un control propio: reenvía al control de dentro o
+  // atiende el fondo. No cuenta como interactivo ni como contenedor interactivo.
+  if (a.has("data-clic-delegado")) return false;
   const r = rol(a);
   if (r && ROLES_DE_CONTROL.test(r)) return true;
   if (r && ROLES_NO_CONTROL.test(r)) return false;
@@ -186,7 +189,9 @@ export function hallazgosDe(sf: ts.SourceFile, archivo: string, css: ClasesCss):
   const out: Hallazgo[] = [];
   const variables = variablesDeClase(sf);
   const indice = indicePorClase(css);
-  type Marco = { etiqueta: string; linea: number; interactivo: boolean };
+  // `delegado`: el elemento declara un clic delegado (`data-clic-delegado`). No es un control (R1 no lo cuenta como
+  // contenedor), pero sí tiene acción: lo que lleva dentro no promete en falso (R3).
+  type Marco = { etiqueta: string; linea: number; interactivo: boolean; delegado: boolean };
   const visitar = (nodo: ts.Node, pila: Marco[]) => {
     const op = apertura(nodo);
     if (!op) {
@@ -214,7 +219,9 @@ export function hallazgosDe(sf: ts.SourceFile, archivo: string, css: ClasesCss):
       }
     }
     // R3
-    if (minuscula && !interactivo && !ancestro && etiqueta !== "label") {
+    const delegado = minuscula && a.has("data-clic-delegado");
+    const conAccionArriba = pila.some((m) => m.interactivo || m.delegado);
+    if (minuscula && !interactivo && !delegado && !conAccionArriba && etiqueta !== "label") {
       const clases = clasesDe(a, variables);
       const presentes = new Set(clases);
       const promesa = clases
@@ -225,7 +232,7 @@ export function hallazgosDe(sf: ts.SourceFile, archivo: string, css: ClasesCss):
         out.push({ regla: "R3", archivo, linea: l, detalle: `.${promesa} en ${etiqueta} sin acción (${css.prometen.get(promesa)})` });
       }
     }
-    const siguiente = [...pila, { etiqueta, linea: l, interactivo: esContenedorInteractivo(etiqueta, a) }];
+    const siguiente = [...pila, { etiqueta, linea: l, interactivo: esContenedorInteractivo(etiqueta, a), delegado }];
     if (ts.isJsxElement(nodo)) nodo.children.forEach((h) => visitar(h, siguiente));
     // Las expresiones de atributos (`icon={<X/>}`, `trigger={<button/>}`) no son hijos del elemento.
     op.attributes.properties.forEach((p) => visitar(p, pila));
@@ -306,6 +313,7 @@ describe("el contenedor entero es el botón: casos rojos vistos", () => {
       <label><input type="checkbox" /></label>
       <select><option>a</option></select>
       <PulsoButton variant="ghost" icon={<Icono />}>ok</PulsoButton>
+      <svg role="img" data-clic-delegado="fondo que deselecciona" onClick={soltar}><g role="button" tabIndex={0} onClick={elegir} /></svg>
     </>);`);
     const r1 = hallazgosDe(sf, "caso.tsx", CSS_DE_PRUEBA).filter((h) => h.regla === "R1");
     expect(r1.map((h) => h.detalle)).toEqual(["button dentro de button:2", "a dentro de article:3"]);
@@ -364,5 +372,14 @@ describe("el contenedor entero es el botón: árbol de src/", () => {
     }
     if (process.env.TARJETA_ACCIONABLE_LINEA_BASE) fs.writeFileSync(process.env.TARJETA_ACCIONABLE_LINEA_BASE, JSON.stringify(actual, null, 2) + "\n");
     expect(excesos, "Usa TarjetaAccionable (components/TarjetaAccionable.tsx): una acción estirada sobre la tarjeta y las secundarias como hermanas.").toEqual([]);
+    // Ratchet: la línea base no guarda conteos que ya bajaron (se baja en el mismo cambio que corrige el caso).
+    const viejos: string[] = [];
+    for (const regla of ["R1", "R2", "R3"] as const) {
+      for (const [archivo, tope] of Object.entries(base[regla])) {
+        const n = actual[regla][archivo] ?? 0;
+        if (n < tope) viejos.push(`${regla} ${archivo}: ${tope} → ${n}`);
+      }
+    }
+    expect(viejos, "Baja tarjetaAccionable.lineaBase.json a lo medido.").toEqual([]);
   });
 });

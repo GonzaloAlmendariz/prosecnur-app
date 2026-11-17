@@ -217,10 +217,9 @@ function Matriz({ bloque, marcarOpcionales: opcionales, fichas }: {
           </thead>
           <tbody>
             {bloque.filas.map((f) => (
-              <tr key={f.nodo.rowIndex} className={f === filaAbierta ? "is-abierta" : undefined}
-                onClick={() => fichas.alternar(f.nodo.name)} title="Ver la ficha de la pregunta">
+              <tr key={f.nodo.rowIndex} className={f === filaAbierta ? "is-abierta" : undefined}>
                 <th scope="row">
-                  <button type="button" className="pulso-xf-cue-matriz-fila" onClick={(e) => { e.stopPropagation(); fichas.alternar(f.nodo.name); }}
+                  <button type="button" className="pulso-xf-cue-matriz-fila" onClick={() => fichas.alternar(f.nodo.name)}
                     aria-expanded={f === filaAbierta} aria-controls={f === filaAbierta ? idFicha(f.nodo.name) : undefined}>
                     <span className="pulso-xf-cue-numero">
                       {f.numero}.

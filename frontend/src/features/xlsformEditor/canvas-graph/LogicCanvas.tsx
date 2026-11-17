@@ -1398,9 +1398,11 @@ export function LogicCanvas({
 
         {/* Indicador de zoom flotante (bottom-left). Click para reset
             a 100%. Doble-click → fit-to-screen. */}
-        <div
+        <button
+          type="button"
           className="pulso-graph-zoom-indicator"
           title="Clic: 100 %; doble clic: ajustar a la pantalla"
+          aria-label={`Zoom ${Math.round(zoom * 100)} %: volver a 100 %`}
           onClick={() => {
             triggerSmooth();
             setZoom(1);
@@ -1412,7 +1414,7 @@ export function LogicCanvas({
           }}
         >
           {Math.round(zoom * 100)}%
-        </div>
+        </button>
 
         {/* Minimapa (bottom-right): overview de todos los bloques con un
             recuadro del área visible. Click para saltar a esa zona. */}
@@ -1453,7 +1455,9 @@ export function LogicCanvas({
               width={MM_W}
               height={MM_H}
               onClick={onJump}
-              aria-label="Minimapa — click para navegar"
+              role="img"
+              aria-label="Minimapa del lienzo"
+              data-clic-delegado="atajo de puntero: el teclado mueve el lienzo con el zoom y el desplazamiento"
             >
               {vis.map((n) => {
                 const isSec = n.node.kind === "section";

@@ -96,12 +96,6 @@
     border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pulso-xlsform-frame .pulso-canvas-card:hover:not(.is-selected) {
-    transform: translateY(-1px);
-  }
-}
-
 .pulso-xlsform-frame .pulso-canvas-card.is-selected {
   border-color: color-mix(in srgb, var(--pulso-primary) 44%, var(--xls-border));
   border-left-color: var(--pulso-primary);
@@ -261,10 +255,6 @@
   }
 
   .pulso-xlsform-frame .pulso-canvas-addbetween {
-    transform: none;
-  }
-
-  .pulso-xlsform-frame .pulso-canvas-card:hover:not(.is-selected) {
     transform: none;
   }
 }

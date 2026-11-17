@@ -903,9 +903,6 @@ button.pulso-ghost-nav:disabled {
 .pulso-cv2-grupo.is-existente {
   background: var(--pulso-surface-2);
 }
-.pulso-cv2-grupo:hover:not(.is-active) {
-  border-color: var(--pulso-primary-border);
-}
 .pulso-cv2-grupo.is-active {
   border-color: var(--pulso-primary);
   background: var(--pulso-primary-soft);

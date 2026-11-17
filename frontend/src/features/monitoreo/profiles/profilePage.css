@@ -681,13 +681,6 @@
   opacity: 0.78;
 }
 
-.mon-profile-canonical-shell .mon-acr-model-actor:hover {
-  border-color: color-mix(in srgb, var(--model-accent) 28%, var(--pulso-border));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 8px 22px rgba(0, 36, 87, 0.068);
-}
-
 .mon-profile-canonical-shell .mon-acr-model-actor-head {
   gap: 8px;
   border-bottom-color: color-mix(in srgb, var(--model-accent) 10%, var(--pulso-border));
@@ -6720,21 +6713,6 @@
   padding: 10px;
 }
 
-.mon-phone-source-slot.is-clickable {
-  cursor: pointer;
-}
-
-.mon-phone-source-slot.is-clickable:hover {
-  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 28%, var(--pulso-border));
-  box-shadow: 0 10px 24px rgba(172, 32, 82, 0.08);
-  transform: translateY(-1px);
-}
-
-.mon-phone-source-slot.is-clickable:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--pulso-module-monitoring) 32%, transparent);
-  outline-offset: 2px;
-}
-
 .mon-phone-source-slot.is-ready {
   border-color: color-mix(in srgb, var(--pulso-success-border) 82%, var(--pulso-border));
 }
@@ -12755,14 +12733,6 @@
   background: linear-gradient(90deg, var(--model-accent), color-mix(in srgb, var(--model-accent) 45%, #fff 55%));
 }
 
-.mon-acr-model-actor:hover {
-  border-color: color-mix(in srgb, var(--model-accent) 44%, var(--pulso-border));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 16px 36px rgba(0, 36, 87, 0.1);
-  transform: translateY(-1px);
-}
-
 /* Los cuatro estados que distingue `statusTone`, con los mismos acentos que
    `mon-actor-card` para que la misma data no se lea distinto en dos lugares.
    Antes sólo existían dos reglas y `steady`/`low` caían en un `is-base` sin
@@ -13467,13 +13437,6 @@
 
 .mon-acr-requirement-card.is-ready {
   border-color: color-mix(in srgb, var(--pulso-success-border) 80%, var(--pulso-border));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mon-acr-requirement-card:hover {
-    border-color: var(--pulso-primary-border);
-    transform: translateY(-1px);
-  }
 }
 
 .mon-acr-requirement-icon {
@@ -14479,12 +14442,6 @@ button.mon-acr-requirement-metric:active {
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .mon-sm-result:hover {
-    border-color: var(--pulso-primary-border);
-  }
-}
-
 .mon-sm-result-main {
   min-width: 0;
 }
@@ -14737,13 +14694,6 @@ button.mon-acr-requirement-metric:active {
   font-weight: var(--pulso-weight-heavy);
   padding: 3px 8px;
   white-space: nowrap;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mon-source-item:hover {
-    border-color: var(--pulso-primary-border);
-    box-shadow: 0 4px 14px rgba(0, 36, 87, 0.05);
-  }
 }
 
 .mon-source-item > span,

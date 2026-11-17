@@ -242,3 +242,11 @@
   .pulso-graph-overlay .pulso-graph-allbutton { padding: 5px 8px; }
   .pulso-graph-overlay .pulso-graph-allbutton__txt { display: none; }
 }
+
+/* Cabecera del nodo: el título es la acción y su ::after cubre la cabecera
+   entera (TarjetaAccionable); el foco se dibuja en la cabecera. */
+.pulso-graph-node-head:has(.pulso-tarjeta-accionable__principal:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: -3px;
+  border-radius: 13px;
+}

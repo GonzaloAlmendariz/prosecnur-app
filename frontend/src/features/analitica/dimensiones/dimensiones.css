@@ -556,7 +556,9 @@
   list-style: none;
 }
 
+/* La fila entera elige la lista: el ::after del botón cubre la fila; el interruptor queda encima. */
 .dimensiones-lista-fila {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
@@ -575,7 +577,16 @@
 }
 
 .dimensiones-lista-fila > .pulso-switch {
+  position: relative;
+  z-index: 1;
   flex: none;
+}
+
+.dimensiones-lista-elegir::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .dimensiones-lista-elegir.pulso-button,
@@ -600,6 +611,10 @@
 }
 
 .dimensiones-lista-elegir:focus-visible {
+  outline: none;
+}
+
+.dimensiones-lista-fila:has(> .dimensiones-lista-elegir:focus-visible) {
   outline: var(--mov-foco, 2px solid var(--pulso-primary));
   outline-offset: -2px;
 }

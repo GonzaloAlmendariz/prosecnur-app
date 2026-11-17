@@ -290,12 +290,12 @@
   --pulso-radius-card: 14px;
   --pulso-radius-panel: 16px;
   --pulso-radius-lens: 20px;
-  /* Escalera de controles del macOS 26 UI Kit (16/20/24/28/36): 28 es el
-   * default de content area; 36 se reserva a toolbar/CTA. sm y md coinciden
-   * hoy en 28 pero son slots semánticos distintos (denso vs. default). */
+  /* Escalera del macOS 26 UI Kit: sm y md (denso y default) en 28, lg (toolbar/CTA) en 36; accion (32) es la acción de
+   * cuerpo de una tarjeta o un vacío, sin campo de 28 al lado (`PulsoButton size="accion"`; no toca md). */
   --pulso-control-height-sm: 28px;
   --pulso-control-height-md: 28px;
   --pulso-control-height-lg: 36px;
+  --pulso-control-height-accion: 32px;
   /* Escala tipográfica de peso. Seis escalones y nada entre medio: antes había
    * 44 valores distintos repartidos en ~4.800 declaraciones (570, 580, 770,
    * 910, 940 con un puñado de usos cada uno), lo que hacía que dos elementos
