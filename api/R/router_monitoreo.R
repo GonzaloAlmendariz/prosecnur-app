@@ -1247,7 +1247,7 @@
     generation_version = snapshot$generation_version %||% "",
     generation_status = snapshot$generation_status %||% if (nrow(display_data) > 0L) "stale" else "",
     source_metadata = if (isTRUE(include_snapshot_artifacts)) snapshot$source_metadata %||% NULL else NULL,
-    reports = if (isTRUE(include_snapshot_artifacts)) snapshot$reports %||% NULL else NULL,
+    reports = if (isTRUE(include_snapshot_artifacts)) .monitoreo_reports_para_cliente(snapshot$reports, family) else NULL,
     chart_models = if (isTRUE(include_snapshot_artifacts)) snapshot$chart_models %||% NULL else NULL,
     sync_errors = snapshot$sync_errors %||% snapshot$errors %||% list(),
     # B3: qué fuente volvió sin nada en la última sincronización y qué se está

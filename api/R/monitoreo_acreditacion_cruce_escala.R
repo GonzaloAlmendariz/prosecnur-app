@@ -551,3 +551,19 @@
   )
   dashboard
 }
+
+# Los `reports` del corte que `/api/monitoreo/state` devuelve con cada alcance
+# traen la misma bandeja de consultas que el tablero, caso por caso. Sin el
+# transporte compacto pesaban 6 MB en un telefónico de 1.400 casos (4.8 MB en
+# `cases` y `case_rollup`, que es un subconjunto de `cases`) y su serialización
+# en Plumber se comía segundos por petición al abrir el proyecto (demo
+# telefónico, 2026-11-16). El frente ya lee los dos formatos
+# (`normalizeInternalQueries`). Sólo la respuesta: el corte guardado no cambia.
+.monitoreo_reports_para_cliente <- function(reports, family) {
+  if (!is.list(reports) || !is.list(reports$internal_queries)) return(reports)
+  reports$internal_queries <- .monitoreo_internal_queries_para_cliente(
+    reports$internal_queries,
+    con_pool = !identical(.monitoreo_scalar(family, ""), "acreditacion")
+  )
+  reports
+}

@@ -247,6 +247,24 @@ test_that("acreditación deja el pool fuera de la respuesta y telefónico lo con
   expect_named(tel$assignment_pool, "estudiantes de pregrado")
 })
 
+test_that("los reports del estado viajan con la bandeja compacta y sin tocar el resto", {
+  fx <- universo_y_respuestas(30L)
+  iq <- .monitoreo_acreditacion_internal_queries_impl(fx$data, fx$profile)
+  reports <- list(internal_queries = iq, otra = list(a = 1L))
+
+  tel <- .monitoreo_reports_para_cliente(reports, "telefonico")
+  expect_identical(tel$internal_queries$cases$formato, "columnas_v1")
+  expect_identical(tel$internal_queries$case_rollup$formato, "indices_v1")
+  expect_identical(tel$otra, reports$otra)
+  expect_named(tel$internal_queries$assignment_pool, "estudiantes de pregrado")
+  expect_null(.monitoreo_reports_para_cliente(reports, "acreditacion")$internal_queries$assignment_pool)
+  expect_lt(nchar(jsonlite::toJSON(tel, auto_unbox = TRUE, null = "null")),
+            nchar(jsonlite::toJSON(reports, auto_unbox = TRUE, null = "null")) / 2)
+  # Sin bandeja (territorial, corte vacío) sale tal cual.
+  expect_null(.monitoreo_reports_para_cliente(NULL, "telefonico"))
+  expect_identical(.monitoreo_reports_para_cliente(list(otra = 1L), "telefonico"), list(otra = 1L))
+})
+
 test_that("el endpoint del pool sirve las mismas personas que viajaban con el scope", {
   fx <- universo_y_respuestas(30L)
   iq <- .monitoreo_acreditacion_internal_queries_impl(fx$data, fx$profile)
