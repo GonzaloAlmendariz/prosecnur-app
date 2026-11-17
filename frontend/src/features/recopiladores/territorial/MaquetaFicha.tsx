@@ -1,6 +1,6 @@
 // La ficha de una UMP en maqueta (Gonzalo, 2026-10-31): al abrir la hoja se ve cómo está
-// armada (sus partes y los datos de esa UMP) sin generar nada en el servidor. La vista
-// previa real (PNG) se pide aparte, porque cuesta. La Cara 2 dibuja el mapa real de la manzana
+// armada (sus partes y los datos de esa UMP) sin generar nada en el servidor; la hoja real es
+// el PDF. La Cara 2 dibuja el mapa real de la manzana
 // con la cartografía de Hojas de ruta (Gonzalo, 2026-11-16: "porque el mapa tiene que ser asi si
 // se peude msotrr una pquena elegante"); mientras se lee, o si la manzana no está, queda la trama.
 

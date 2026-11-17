@@ -73,12 +73,6 @@
   color: var(--pulso-text-soft);
 }
 
-.rec-terr-generando {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-}
-
 .rec-terr-error {
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3);

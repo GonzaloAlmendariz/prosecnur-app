@@ -113,12 +113,16 @@ export function CodigosDeResultado({ f }: { f: Formatos }) {
   const [rotulos, setRotulos] = useState<Record<string, string>>({});
   const [con99, setCon99] = useState(true);
   const [criterio, setCriterio] = useState("");
+  // Se resiembra sólo si cambia lo que esta tarjeta edita: guardar una columna en el panel de la hoja trae un
+  // `formatos` nuevo y, con la dependencia en el objeto, borraba los rótulos y el criterio a medio escribir.
+  const sembrado = formatos ? JSON.stringify([formatos.rotulos, formatos.con_99, formatos.columna_criterio]) : "";
   useEffect(() => {
     if (!formatos) return;
     setRotulos({ ...formatos.rotulos });
     setCon99(formatos.con_99);
     setCriterio(formatos.columna_criterio);
-  }, [formatos]);
+    // `sembrado` resume las tres ramas que se leen.
+  }, [sembrado]);
 
   if (!formatos) {
     return (
