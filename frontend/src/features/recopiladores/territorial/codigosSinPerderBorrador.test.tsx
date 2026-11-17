@@ -8,7 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { FormatosTerritoriales } from "../../../api/materialTerritorial";
+import type { CambioDeFormatos, FormatosTerritoriales } from "../../../api/materialTerritorial";
 import { CodigosDeResultado, type useFormatos } from "./HojasDeCampo";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,7 +67,7 @@ describe("códigos de resultado bajo la hoja de ruteo", () => {
   });
 
   it("en cuotas, guardar no manda el criterio de elegibilidad (no se ofrece y no se toca el guardado)", () => {
-    const guardar = vi.fn(async () => true);
+    const guardar = vi.fn(async (_cambio: CambioDeFormatos) => true);
     act(() => root.render(<CodigosDeResultado f={{ ...f({ ...BASE, columna_criterio: "Cursa estudios sup." }), guardar }} enCuotas />));
     expect(host.querySelector('input[aria-label="Columna del criterio de elegibilidad"]')).toBeNull();
     const input = rotulo2();
