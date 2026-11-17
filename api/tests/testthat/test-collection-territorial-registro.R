@@ -87,6 +87,22 @@ test_that("importar: lee efectivas por celda, conteos, visita, reemplazo y super
   expect_identical(u1$se_reemplaza, "No")
   sin <- Filter(function(u) identical(u$id_manzana, R1), g$unidades)[[1]]
   expect_identical(jsonlite::toJSON(sin$supervision, auto_unbox = TRUE), structure("{}", class = "json"))
+
+  # Ida y vuelta (17/11/2026): el Excel regenerado trae lo declarado y subirlo tal cual no lo borra.
+  r2 <- collection_territorial_asignacion_excel(sid)
+  p2 <- session_get(sid)$files[[r2$file_id]]$path
+  t2 <- .mtr_tabla(p2, "Registro Lima")
+  f1 <- match(T1, as.character(t2[["Código de manzana"]]))
+  expect_identical(as.integer(t2[["Efectivas: Hombre"]][[f1]]), 2L)
+  expect_identical(as.integer(t2[["No quiso participar (1)"]][[f1]]), 4L)
+  expect_identical(as.character(t2[["Fecha de visita"]][[f1]]), "04/11/2026")
+  imp2 <- collection_territorial_asignacion_importar(sid, file_raw = readBin(p2, "raw", file.info(p2)$size))
+  e2 <- Filter(function(e) identical(e$id_manzana, T1), imp2$estados)[[1]]
+  expect_identical(e2$efectivas$sexo, list(Hombre = 2L, Mujer = 1L))
+  expect_identical(e2$conteos, list(`1` = 4L, `8` = 3L))
+  expect_identical(e2$fecha_visita, "2026-11-04")
+  expect_identical(e2$se_reemplaza, "No")
+  expect_identical(e2$supervision, list(aprobadas = 1L, no_aprobadas = 0L))
 })
 
 test_that("conveniencia (1A, desde el Planner): seguimiento con Estado calculado y total reportado, sin códigos ni reemplazo", {

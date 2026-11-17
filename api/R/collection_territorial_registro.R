@@ -72,7 +72,8 @@
 #' declarado (fórmula) y el reportado por coordinación, y un Estado calculado; sin códigos
 #' de resultado ni reemplazo (P2 no va en 1A). En UMP aleatoria (1B), lo de §1C.
 #' @keywords internal
-.mtr_agregar <- function(wb, ctx, ordenadas, label_de, codigos, hoja_asignacion, col_id, col_enc, col_ump, variante = "ump_aleatoria") {
+.mtr_agregar <- function(wb, ctx, ordenadas, label_de, codigos, hoja_asignacion, col_id, col_enc, col_ump, variante = "ump_aleatoria",
+                         declarado_de = list()) {
   conveniencia <- identical(variante, "conveniencia")
   celdas <- .mtr_celdas(ctx$envio)
   cel <- c(celdas$sexo, celdas$edad)
@@ -123,6 +124,24 @@
                 if (length(celdas$edad)) (q$edad %||% rep(NA_integer_, length(celdas$edad))))
       for (i in seq_along(metas)) fila[[metas[[i]]]] <- as.integer(vals[[i]])
       for (c in c(efectivas, cols_cod, ayuda, reportado, campo)) fila[[c]] <- NA
+      # Lo que coordinación ya declaró vuelve escrito: un Registro recién bajado y vuelto a subir no lo borra
+      # (17/11/2026, como el Estado de la Asignación). Mismas claves que lee .mtr_leer.
+      d <- declarado_de[[u$unit_id]]
+      if (length(d)) {
+        num <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) NA else as.integer(x[[1]])
+        for (c in efectivas) {
+          celda <- sub(.MTR_EFECTIVAS, "", c, fixed = TRUE)
+          fila[[c]] <- num(d$efectivas$sexo[[celda]] %||% d$efectivas$edad[[celda]])
+        }
+        cod_de <- .mtx_codigo_de_conteo(cols_cod)
+        for (k in seq_along(cols_cod)) fila[[cols_cod[[k]]]] <- num(d$conteos[[cod_de[[k]]]])
+        if (length(reportado)) fila[[reportado]] <- num(d$total_reportado)
+        fv <- suppressWarnings(as.Date(txt(d$fecha_visita)))
+        if ("Fecha de visita" %in% campo && !is.na(fv)) fila[["Fecha de visita"]] <- format(fv, "%d/%m/%Y")
+        if ("¿Se reemplaza?" %in% campo && nzchar(txt(d$se_reemplaza))) fila[["¿Se reemplaza?"]] <- txt(d$se_reemplaza)
+        fila[["Supervisión: aprobadas"]] <- num(d$supervision$aprobadas)
+        fila[["Supervisión: no aprobadas"]] <- num(d$supervision$no_aprobadas)
+      }
       as.data.frame(fila, check.names = FALSE, stringsAsFactors = FALSE)
     }))
 
