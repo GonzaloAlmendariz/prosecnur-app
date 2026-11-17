@@ -162,6 +162,28 @@ test_that("iniciar declina sin familia territorial, sin task o con el toggle apa
   expect_null(.project_warmup_paralelo_iniciar(sid_terr, session_path, task_ids = "monitoreo_territorial"))
 })
 
+test_that("con un corte chico el arranque va en serie y con uno grande en paralelo", {
+  session_path <- tempfile(fileext = ".rds")
+  restore <- .pwp_stub("job_submit", function(sid, kind, func, args = list(), ...) paste0("job-", kind))
+  on.exit(restore(), add = TRUE)
+  con_filas <- function(n) {
+    sid <- .pwp_session_territorial()
+    snap <- session_get(sid)$monitoreo_snapshot
+    snap$data <- data.frame(id = seq_len(n))
+    session_set(sid, "monitoreo_snapshot", snap)
+    saveRDS(list(id = sid), session_path)
+    sid
+  }
+  chico <- con_filas(517L)
+  on.exit(session_delete(chico), add = TRUE)
+  expect_null(.project_warmup_paralelo_iniciar(chico, session_path, task_ids = "monitoreo_territorial"))
+  grande <- con_filas(1732L)
+  on.exit(session_delete(grande), add = TRUE)
+  handle <- .project_warmup_paralelo_iniciar(grande, session_path, task_ids = "monitoreo_territorial")
+  expect_true(is.environment(handle))
+  expect_length(handle$jobs, 2L)
+})
+
 test_that("la familia rapida resuelve alias sin normalizar y cae al camino completo si falta", {
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)

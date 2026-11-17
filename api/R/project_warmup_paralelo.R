@@ -39,6 +39,23 @@
   !flag %in% c("0", "false", "off", "no")
 }
 
+# Con pocas filas el paralelo cuesta más de lo que ahorra: cada sub-worker paga
+# su propio load_all (~10 s con carga), vuelve a leer en frío el marco INEI y
+# arma su propia base territorial, y los tres procesos compiten por CPU. Medido
+# el 2026-11-17 en los demos de campo: Lima (517 filas) 75 s en paralelo contra
+# 34 s en serie; Nacional (597 filas) 115 s contra unos 60 s. El paralelo se
+# justificó con acnur_acg (1.732 filas, worker pesado de 47 s), que sigue
+# arriba del umbral. Sin corte cargado no se sabe el tamaño y se conserva el
+# paralelo, como antes.
+.project_warmup_paralelo_filas_minimas <- 1000L
+
+.project_warmup_paralelo_conviene <- function(sid) {
+  snap <- session_get(sid, required = FALSE)[["monitoreo_snapshot"]]
+  data <- if (is.list(snap)) snap$data else NULL
+  if (!is.data.frame(data)) return(TRUE)
+  nrow(data) >= .project_warmup_paralelo_filas_minimas
+}
+
 # Lee la familia del perfil sin pagar `monitoreo_normalize_config` completo
 # (~1.5-1.9 s con data real): el config guardado casi siempre trae la familia
 # cruda, y los alias se resuelven con la misma tabla que usa el normalizador.
@@ -174,6 +191,7 @@ attr(.project_warmup_paralelo_prewarm_job, "prosecnur_job_function_name") <- ".p
 .project_warmup_paralelo_iniciar <- function(sid, session_path, task_ids = character(0)) {
   if (!"monitoreo_territorial" %in% task_ids) return(NULL)
   if (!.project_warmup_paralelo_activado()) return(NULL)
+  if (!isTRUE(tryCatch(.project_warmup_paralelo_conviene(sid), error = function(e) TRUE))) return(NULL)
   session_path <- as.character(session_path %||% "")[1]
   if (is.na(session_path) || !nzchar(session_path) || !file.exists(session_path)) return(NULL)
   if (!exists(".monitoreo_territorial_prewarm_scopes", mode = "function")) return(NULL)
