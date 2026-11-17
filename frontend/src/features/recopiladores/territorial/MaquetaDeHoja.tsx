@@ -118,7 +118,11 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = ["supervis
 
 const CODIGOS = ["1", "2", "3", "4", "5", "6", "7", "8", "99"] as const;
 
-export function MaquetaDeConsolidados({ unidad, extras = [], criterio = "" }: { unidad: UnidadTerritorial; extras?: readonly string[]; criterio?: string }) {
+/** `codigos`: los del estudio (formatos); sin ellos, el juego por defecto 1 a 8 y 99. */
+export function MaquetaDeConsolidados({ unidad, extras = [], criterio = "", codigos }: {
+  unidad: UnidadTerritorial; extras?: readonly string[]; criterio?: string; codigos?: readonly { codigo: string; grupo: string }[];
+}) {
+  const visitas = codigos?.length ? codigos : CODIGOS.map((c) => ({ codigo: c, grupo: c === "8" ? "efectiva" : "" }));
   const inicio = unidad.rango_inicio;
   const fin = unidad.rango_fin;
   const numerados = inicio !== null && fin !== null && fin >= inicio ? Array.from({ length: Math.min(fin - inicio + 1, 24) }, (_, i) => inicio + i) : [];
@@ -130,8 +134,8 @@ export function MaquetaDeConsolidados({ unidad, extras = [], criterio = "" }: { 
         <section className="rec-maqueta-bloque">
           <h4>Visitas por código de resultado</h4>
           <div className="rec-maqueta-codigos">
-            {CODIGOS.map((c) => (
-              <span key={c} data-efectiva={c === "8" || undefined}><b>{c}</b><i aria-hidden /></span>
+            {visitas.map((c) => (
+              <span key={c.codigo} data-efectiva={c.grupo === "efectiva" || undefined}><b>{c.codigo}</b><i aria-hidden /></span>
             ))}
           </div>
           <p>Con las no aplicadas, las efectivas y el total de intentos al pie.</p>
