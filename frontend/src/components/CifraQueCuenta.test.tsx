@@ -62,6 +62,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   host.remove();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -209,5 +210,22 @@ describe("una cifra cuenta desde 0 una sola vez por sesión", () => {
     expect(inicioAlMontar(1283, undefined, "cuenta")).toBe(0);
     expect(inicioAlMontar(1283, undefined, "quieta")).toBe(1283);
     expect(inicioAlMontar(1283, 1200, "cuenta")).toBe(1200);
+  });
+});
+
+// R1 (16 nov 2026): con la ventana oculta los cuadros se frenan y la captura del demo decía "323 / 800" con el valor
+// en 498. Un solo cuadro y ninguno más: pasado el plazo, la cifra tiene que ser la final.
+describe("la cifra termina aunque los cuadros se frenen", () => {
+  test("con un solo cuadro a t = 0.1 y el reloj 600 ms adelante, se lee el valor final", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    act(() => root.render(<CifraQueCuenta valor={1283} />));
+    cuadro(1000);
+    cuadro(1000 + DURACION_DE_CUENTA_MS * 0.1);
+    expect(texto()).not.toBe("1,283");
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(texto()).toBe("1,283");
+    expect(pendientes.size).toBe(0);
   });
 });

@@ -21,7 +21,13 @@ export type MotivoDeObservacion = { clave: string; rotulo: string; casos: number
 
 export type DiaDelRitmo = { fecha: string; rotulo: string; cuentan: number; observacion: number; acumulado: number };
 
-export type TirasDeUmp = { completas: number; subsanadas: number; pendientes: number };
+/**
+ * UMP de un distrito por estado. `pendientes` son las que ya tienen encuestas y alguna celda sin cerrar; `sinIniciar`,
+ * las que el motor marca `missing` (ninguna encuesta todavía). Son dos tareas distintas: abrir y cerrar.
+ */
+export type TirasDeUmp = { completas: number; subsanadas: number; pendientes: number; sinIniciar: number };
+
+const SIN_UMP: TirasDeUmp = { completas: 0, subsanadas: 0, pendientes: 0, sinIniciar: 0 };
 
 export type FilaDeDistritoResumen = {
   distrito: string;
@@ -69,8 +75,20 @@ export type ModeloResumen = {
     avance: string;
     observacion: number;
     noCuentan: number;
+    /** Las que no cuentan y no caen en ningún distrito de la tabla (total menos la suma de los distritos). */
     sinDistrito: number;
+    /**
+     * Cómo se nombran esas `sinDistrito`. Con manzanas en la hoja de ruta el distrito sale de la manzana, así que
+     * son casos sin manzana de la muestra; sin manzanas, el distrito declarado no está entre los de la meta. El
+     * corte no trae la causa de cada caso, así que el rótulo dice lo que falta y no por qué.
+     */
+    rotuloSinDistrito: string;
+    /** Completas más subsanadas. */
     umpsCompletas: number;
+    /** Con encuestas y alguna celda pendiente. */
+    umpsEnCurso: number;
+    /** Sin ninguna encuesta (`missing`). */
+    umpsSinIniciar: number;
     umps: number;
   };
 };
@@ -94,9 +112,12 @@ export function rotuloDeMotivo(clave: string): string {
   return MOTIVOS[clave] ?? "Otro motivo";
 }
 
-function estadoDeUmp(status: unknown, falta: number): keyof TirasDeUmp {
-  if (falta > 0) return "pendientes";
+export function estadoDeUmp(status: unknown, falta: number): keyof TirasDeUmp {
   const valor = String(status ?? "").toLowerCase();
+  // R3 (16 nov 2026): una UMP sin ninguna encuesta también tiene celdas que faltan, y se contaba como "con celda
+  // pendiente". Va primero: es una UMP por abrir, no por cerrar.
+  if (valor === "missing") return "sinIniciar";
+  if (falta > 0) return "pendientes";
   if (valor.startsWith("subsan")) return "subsanadas";
   if (valor === "complete" || valor === "exceeded") return "completas";
   return "pendientes";
@@ -183,7 +204,7 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
   for (const grupo of grupos) {
     const distrito = distritoDeManzana.get(String(grupo.selected_id_manzana ?? ""));
     if (!distrito) continue;
-    const tiras = tirasPorDistrito.get(distrito) ?? { completas: 0, subsanadas: 0, pendientes: 0 };
+    const tiras = tirasPorDistrito.get(distrito) ?? { ...SIN_UMP };
     tiras[estadoDeUmp(grupo.status, n(grupo.missing_total))] += 1;
     tirasPorDistrito.set(distrito, tiras);
   }
@@ -199,12 +220,14 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
       avance: pctEntero(n(fila.validas), metaDistrito),
       observacion: Math.round(n(fila.revision)),
       noCuentan: noCuentanDeDistrito(fila),
-      umps: tirasPorDistrito.get(nombre) ?? { completas: 0, subsanadas: 0, pendientes: 0 },
+      umps: tirasPorDistrito.get(nombre) ?? { ...SIN_UMP },
     };
   });
   const suma = (clave: "cuentan" | "meta" | "observacion" | "noCuentan") => distritos.reduce((total, fila) => total + fila[clave], 0);
   const noCuentanEnDistritos = suma("noCuentan");
-  const umpsCompletas = grupos.filter((grupo) => estadoDeUmp(grupo.status, n(grupo.missing_total)) !== "pendientes").length;
+  const estados = grupos.map((grupo) => estadoDeUmp(grupo.status, n(grupo.missing_total)));
+  const contar = (...claves: (keyof TirasDeUmp)[]) => estados.filter((estado) => claves.includes(estado)).length;
+  const conManzanas = bloques.length > 0 || (reports?.route_blocks?.length ?? 0) > 0;
 
   return {
     configurado: Boolean(advance) && (meta > 0 || enCorte > 0),
@@ -230,7 +253,10 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
       observacion,
       noCuentan,
       sinDistrito: Math.max(0, noCuentan - noCuentanEnDistritos),
-      umpsCompletas,
+      rotuloSinDistrito: conManzanas ? "sin manzana de la muestra" : "fuera de los distritos de la meta",
+      umpsCompletas: contar("completas", "subsanadas"),
+      umpsEnCurso: contar("pendientes"),
+      umpsSinIniciar: contar("sinIniciar"),
       umps: grupos.length,
     },
   };

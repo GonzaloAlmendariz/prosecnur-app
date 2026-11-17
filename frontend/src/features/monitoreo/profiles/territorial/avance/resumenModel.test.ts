@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { construirResumen, rotuloDeMotivo } from "./resumenModel";
+import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
+import { construirResumen, estadoDeUmp, rotuloDeMotivo } from "./resumenModel";
 import { CORTE_DE_RESUMEN as CORTE } from "./fixtures/corteDeResumen";
 
 describe("Avance › Resumen", () => {
@@ -39,8 +40,34 @@ describe("Avance › Resumen", () => {
 
   it("los distritos llevan su base, sus UMP por estado y el total declara lo que no tiene distrito", () => {
     expect(modelo.distritos[0]).toMatchObject({ distrito: "San Martín de Porres", cuentan: 19, meta: 18, avance: "106 %", observacion: 3, noCuentan: 1 });
-    expect(modelo.distritos[0].umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1 });
+    expect(modelo.distritos[0].umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 0 });
     expect(modelo.total).toMatchObject({ cuentan: 37, meta: 36, noCuentan: 3, sinDistrito: 2, umps: 3 });
+  });
+
+  // R4 (16 nov 2026): "2 sin distrito" suponía que al caso le faltaba el distrito; le falta una manzana de la muestra.
+  it("las que no caen en un distrito se nombran por lo que les falta, según la hoja de ruta", () => {
+    expect(modelo.total.rotuloSinDistrito).toBe("sin manzana de la muestra");
+    const sinManzanas = construirResumen({ ...CORTE, route_quota_progress: undefined, route_blocks: [] } as MonitoreoTerritorialDashboard);
+    expect(sinManzanas.total.rotuloSinDistrito).toBe("fuera de los distritos de la meta");
+  });
+
+  // R3 (16 nov 2026): una UMP sin ninguna encuesta se contaba "con celda pendiente" y la tira no separaba qué abrir
+  // de qué cerrar.
+  it("una UMP sin iniciar no se suma a las que tienen celda pendiente", () => {
+    expect(estadoDeUmp("missing", 8)).toBe("sinIniciar");
+    expect(estadoDeUmp("pending", 3)).toBe("pendientes");
+    expect(estadoDeUmp("in_field", 2)).toBe("pendientes");
+    expect(estadoDeUmp("subsanada", 0)).toBe("subsanadas");
+    const progreso = CORTE.route_quota_progress!;
+    const conSinIniciar = construirResumen({
+      ...CORTE,
+      route_quota_progress: {
+        ...progreso,
+        ump_groups: [...(progreso.ump_groups ?? []), { ump: "99", status: "missing", missing_total: 8, selected_id_manzana: progreso.blocks?.[0]?.id_manzana }],
+      },
+    } as MonitoreoTerritorialDashboard);
+    expect(conSinIniciar.distritos[0].umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 1 });
+    expect(conSinIniciar.total).toMatchObject({ umps: 4, umpsCompletas: 2, umpsEnCurso: 1, umpsSinIniciar: 1 });
   });
 
   it("sin avance no hay resumen", () => {

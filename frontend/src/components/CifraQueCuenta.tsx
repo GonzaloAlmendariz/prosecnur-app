@@ -177,15 +177,26 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
 
     let inicio: number | null = null;
     let cuadro = 0;
+    let plazo: ReturnType<typeof setTimeout> | null = null;
+    const dejarDeContar = () => {
+      if (plazo !== null) clearTimeout(plazo);
+      plazo = null;
+    };
+    const terminar = () => {
+      if (cuadro) cancelAnimationFrame(cuadro);
+      cuadro = 0;
+      visto.current = valor;
+      cifrasVistas.set(memoria, valor);
+      nodo.textContent = final;
+      soltar();
+      dejarDeContar();
+    };
     const paso = (ahora: number) => {
+      cuadro = 0;
       if (inicio === null) inicio = ahora;
       const t = Math.min(1, (ahora - inicio) / duracion);
       if (t >= 1) {
-        cuadro = 0;
-        visto.current = valor;
-        cifrasVistas.set(memoria, valor);
-        nodo.textContent = final;
-        soltar();
+        terminar();
         return;
       }
       const actual = valorEnElInstante(desde, valor, t);
@@ -196,8 +207,13 @@ export function useCuentaHacia<T extends Element>(valor: number, opciones: Opcio
     visto.current = desde;
     nodo.textContent = formatoRef.current(redondear(desde, decimales));
     cuadro = requestAnimationFrame(paso);
+    // R1 (16 nov 2026): si los cuadros se frenan (ventana oculta, pestaña en segundo plano, captura temprana) la
+    // cifra quedaba a medio camino. Pasado el plazo se escribe el valor final, haya cuadros o no.
+    plazo = setTimeout(terminar, duracion + 100);
     return () => {
       if (cuadro) cancelAnimationFrame(cuadro);
+      cuadro = 0;
+      dejarDeContar();
       soltar();
     };
   }, [valor, decimales, alMontar, duracion, clave]);

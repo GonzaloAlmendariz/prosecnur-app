@@ -360,10 +360,34 @@
   vertical-align: 3px;
 }
 
+.mon-res-leyenda .is-promedio::before {
+  height: 0;
+  border-top: 2px dotted var(--pulso-text-soft);
+  vertical-align: 3px;
+}
+
+/* El alto de cada panel lo fija RitmoDelCampo (acumulado y por día). */
 .mon-res-grafico {
   display: block;
   width: 100%;
-  height: 180px;
+  overflow: visible;
+}
+
+.mon-res-guia {
+  stroke: var(--pulso-surface-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.mon-res-guia.is-base {
+  stroke: var(--pulso-border);
+}
+
+.mon-res-promedio {
+  stroke: var(--pulso-text-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
 }
 
 .mon-res-barra {
@@ -572,6 +596,42 @@
   background: var(--pulso-warn-accent);
 }
 
+/* Sin iniciar: por abrir, no por cerrar (R3). */
+.mon-res-tiras .is-sin-iniciar {
+  background: var(--pulso-surface-3);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+/* Detalle del pie de Distritos en su propia línea: en la misma, el total de
+ * UMP se salía de la columna a 1440. */
+.mon-res-tabla tfoot .mon-res-pie-detalle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--pulso-space-2);
+  margin-top: 2px;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.mon-res-clave::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.mon-res-clave.is-pendiente::before {
+  background: var(--pulso-warn-accent);
+}
+
+.mon-res-clave.is-sin-iniciar::before {
+  background: var(--pulso-surface-3);
+  box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
+}
+
 /* Vacío del modo. */
 /* El vacío toma el ancho entero también a 1024: con una sola clase, la regla
  * de dos columnas del @media de abajo le ganaba y dejaba la tarjeta en la
@@ -631,28 +691,35 @@
   }
 }
 
-/* Eje del ritmo: el SVG se estira sin conservar proporción, así que el título
- * y las marcas van en HTML al costado, ubicadas con la misma escala. */
+/* Ejes del ritmo (R2): el SVG se estira sin conservar proporción, así que los
+ * títulos y las marcas van en HTML, ubicados con la escala de su panel. Dos
+ * paneles, cada uno con su título encima y su eje a la izquierda. */
 .mon-res-grafico-marco {
   display: grid;
-  grid-template-columns: 14px 40px minmax(0, 1fr);
-  gap: var(--pulso-space-1);
-  align-items: stretch;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: var(--pulso-space-2);
+  align-items: start;
 }
 
 .mon-res-eje-titulo {
-  align-self: center;
+  grid-column: 1 / -1;
+  margin-bottom: var(--pulso-space-1);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+}
+
+.mon-res-eje-titulo ~ .mon-res-eje-titulo {
+  margin-top: var(--pulso-space-3);
+}
+
+.mon-res-eje-x {
+  grid-column: 2;
 }
 
 .mon-res-eje-y {
   position: relative;
-  height: 180px;
 }
 
 .mon-res-eje-y b {

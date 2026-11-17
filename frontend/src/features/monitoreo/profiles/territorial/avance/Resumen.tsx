@@ -3,8 +3,6 @@ import { Info, Target } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { ejeDeFechas } from "../../../core/ejeDeFechas";
-import { useAnchoMedido } from "../../../core/useAnchoMedido";
 import { fmt, fmtConSigno, pctEntero } from "../rotulos";
 import { CifraQueCuenta, useCuentaHacia } from "../../../../../components/CifraQueCuenta";
 import { construirResumen, type DiaDelRitmo, type ModeloResumen, type TirasDeUmp } from "./resumenModel";
@@ -12,6 +10,7 @@ import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo"
 import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { RitmoDelCampo } from "./RitmoDelCampo";
 import "./resumen.css";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -64,7 +63,7 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
         <Motivos modelo={modelo} onSenales={() => escribirFoco(null, { seccion: "control", pestana: "senales", panel: null })} />
       </div>
       <div className="mon-res-derecha" data-qa-geometry-member="derecha">
-        <Ritmo modelo={modelo} />
+        <RitmoDelCampo modelo={modelo} />
         <Distritos modelo={modelo} cuotas={cuotas} filtroDeEdad={filtroDeEdad} />
       </div>
     </section>
@@ -256,93 +255,17 @@ function Motivos({ modelo, onSenales }: { modelo: ModeloResumen; onSenales: () =
   );
 }
 
-function Ritmo({ modelo }: { modelo: ModeloResumen }) {
-  const dias = modelo.ritmo;
-  const ancho = 640;
-  const alto = 180;
-  const margen = { arriba: 12, abajo: 4, izquierda: 8, derecha: 8 };
-  const tope = Math.max(modelo.meta, dias.at(-1)?.acumulado ?? 0, 1);
-  const topeDiario = Math.max(1, ...dias.map((dia) => dia.cuentan));
-  const paso = dias.length ? (ancho - margen.izquierda - margen.derecha) / dias.length : 0;
-  const y = (valor: number) => margen.arriba + (1 - valor / tope) * (alto - margen.arriba - margen.abajo);
-  const yDiario = (valor: number) => (valor / topeDiario) * (alto - margen.arriba - margen.abajo) * 0.45;
-  const x = (indice: number) => margen.izquierda + paso * indice + paso / 2;
-  const linea = dias.map((dia, indice) => `${indice ? "L" : "M"}${x(indice).toFixed(1)},${y(dia.acumulado).toFixed(1)}`).join(" ");
-  const base = alto - margen.abajo;
-  // El eje de fechas de dos líneas (core/ejeDeFechas): cuántos días caben lo
-  // decide el paso en px reales del SVG estirado; hasta medirlo, el del viewBox.
-  const [pista, anchoDePista] = useAnchoMedido<HTMLSpanElement>();
-  const rotulos = ejeDeFechas(dias.map((dia) => dia.fecha), paso * ((anchoDePista || ancho) / ancho));
-  return (
-    <BloqueDeMonitoreo
-      marco="kit"
-      className="mon-res-panel mon-res-ritmo"
-      aria-labelledby="mon-res-ritmo-titulo"
-      data-qa-geometry-member="ritmo"
-      titulo="Ritmo del campo"
-      tituloId="mon-res-ritmo-titulo"
-    >
-      {dias.length ? (
-        <div className="mon-res-grafico-marco">
-        <span className="mon-res-eje-titulo" aria-hidden="true">Encuestas acumuladas</span>
-        <span className="mon-res-eje-y" aria-hidden="true">
-          {[tope, Math.round(tope / 2), 0].map((valor, indice) => (
-            <b key={indice} style={{ top: `${(y(valor) / alto) * 100}%` }}>{fmt(valor)}</b>
-          ))}
-        </span>
-        <div className="mon-res-lienzo">
-        <svg className="mon-res-grafico" viewBox={`0 0 ${ancho} ${alto}`} preserveAspectRatio="none" role="img" aria-label={descripcionDelRitmo(dias, modelo)}>
-          {dias.map((dia, indice) => (
-            <g key={dia.fecha}>
-              <rect className="mon-res-barra" x={x(indice) - paso * 0.3} width={paso * 0.6} y={base - yDiario(dia.cuentan)} height={yDiario(dia.cuentan)} />
-              <rect className="mon-res-barra is-observacion" x={x(indice) - paso * 0.3} width={paso * 0.6} y={base - yDiario(dia.observacion)} height={yDiario(dia.observacion)} />
-            </g>
-          ))}
-          {modelo.meta > 0 ? <line className="mon-res-meta" x1={margen.izquierda} x2={ancho - margen.derecha} y1={y(modelo.meta)} y2={y(modelo.meta)} /> : null}
-          <path className="mon-res-linea" d={linea} />
-        </svg>
-        {/* Las fechas van en HTML, como el eje Y: dentro del SVG estirado con
-         * preserveAspectRatio="none" el texto se ensanchaba con el panel. */}
-        <span className="mon-res-eje-x" aria-hidden="true" ref={pista}
-          data-qa-geometry-group="territorial-resumen-eje-x" data-qa-geometry-contract="intrinsic">
-          {rotulos.map((rotulo) => (
-            <span key={dias[rotulo.indice].fecha} className="mon-eje-fecha-html" style={{ left: `${(x(rotulo.indice) / ancho) * 100}%` }}>
-              {rotulo.dia}
-              {rotulo.mes ? <b>{rotulo.mes}</b> : null}
-            </span>
-          ))}
-        </span>
-        </div>
-        </div>
-      ) : (
-        <p className="mon-res-base" data-qa-geometry-empty="legitimo">Sin días con campo en el corte.</p>
-      )}
-      {dias.length ? (
-          <span className="mon-res-leyenda">
-            <span className="is-acumulado">Acumulado para la meta</span>
-            <span className="is-dia">Encuestas del día</span>
-            <span className="is-observacion">En observación</span>
-            <span className="is-meta">Meta ({fmt(modelo.meta)})</span>
-          </span>
-      ) : null}
-    </BloqueDeMonitoreo>
-  );
-}
-
-function descripcionDelRitmo(dias: readonly DiaDelRitmo[], modelo: ModeloResumen): string {
-  const ultimo = dias.at(-1);
-  return `Ritmo del campo: ${fmt(dias.length)} días, ${fmt(ultimo?.acumulado ?? 0)} encuestas acumuladas para la meta de ${fmt(modelo.meta)}.`;
-}
-
 function Tiras({ umps }: { umps: TirasDeUmp }) {
-  const total = umps.completas + umps.subsanadas + umps.pendientes;
+  const total = umps.completas + umps.subsanadas + umps.pendientes + umps.sinIniciar;
   if (!total) return <span className="mon-res-base">—</span>;
-  const titulo = `${fmt(umps.completas)} completas, ${fmt(umps.subsanadas)} subsanadas, ${fmt(umps.pendientes)} con celda pendiente`;
+  // R3: sin iniciar (por abrir) va aparte de en curso con celda pendiente (por cerrar).
+  const titulo = `${fmt(umps.completas)} completas, ${fmt(umps.subsanadas)} subsanadas, ${fmt(umps.pendientes)} en curso con celda pendiente, ${fmt(umps.sinIniciar)} sin iniciar`;
   return (
     <span className="mon-res-tiras" role="img" aria-label={titulo} title={titulo}>
       {umps.completas ? <i className="is-completa" style={{ flexGrow: umps.completas }} /> : null}
       {umps.subsanadas ? <i className="is-subsanada" style={{ flexGrow: umps.subsanadas }} /> : null}
       {umps.pendientes ? <i className="is-pendiente" style={{ flexGrow: umps.pendientes }} /> : null}
+      {umps.sinIniciar ? <i className="is-sin-iniciar" style={{ flexGrow: umps.sinIniciar }} /> : null}
     </span>
   );
 }
@@ -441,14 +364,25 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                 {fmt(modelo.total.noCuentan)}
                 <PorEdad n={filtroDeEdad?.n ?? 0} rango={filtroDeEdad?.rango ?? ""} />
                 <SinEdad n={filtroDeEdad?.lineas?.sinEdad.n ?? 0} />
-                {modelo.total.sinDistrito ? <small> ({fmt(modelo.total.sinDistrito)} sin distrito)</small> : null}
+                {modelo.total.sinDistrito ? <small className="mon-res-pie-detalle">{fmt(modelo.total.sinDistrito)} {modelo.total.rotuloSinDistrito}</small> : null}
               </td>
               {cuotas ? (
                 <>
                   <td className={`is-num${cuotas.unidadesCompletas < cuotas.unidades ? " is-falta" : ""}`}>{fmt(cuotas.unidadesCompletas)} de {fmt(cuotas.unidades)}</td>
                   <td />
                 </>
-              ) : <td>{fmt(modelo.total.umpsCompletas)} de {fmt(modelo.total.umps)} completas</td>}
+              ) : (
+                <td>
+                  {fmt(modelo.total.umpsCompletas)} de {fmt(modelo.total.umps)} completas
+                  {modelo.total.umpsEnCurso || modelo.total.umpsSinIniciar ? (
+                    // R3: la clave de color de la tira; en curso se cierra, sin iniciar se abre.
+                    <small className="mon-res-pie-detalle">
+                      <span className="mon-res-clave is-pendiente">{fmt(modelo.total.umpsEnCurso)} en curso</span>
+                      <span className="mon-res-clave is-sin-iniciar">{fmt(modelo.total.umpsSinIniciar)} sin iniciar</span>
+                    </small>
+                  ) : null}
+                </td>
+              )}
             </tr>
           </tfoot>
         </table>
