@@ -32,12 +32,29 @@ function Cabecera({ unidad, titulo }: { unidad: UnidadTerritorial; titulo: strin
  * palabra más larga: "Resultado" no se parte en "Res/ulta/do". */
 const ANCHAS = new Set(["Dirección", "Nombre"]);
 
-function FilasVacias({ columnas, filas }: { columnas: readonly string[]; filas: number }) {
+/**
+ * Las columnas del registro de encuestados en el orden del PDF (collection_territorial_papel.R ~385): las opcionales
+ * del estudio (extras_consolidado) sólo si están activas y el criterio si existe.
+ */
+export function columnasDeRegistro(extras: readonly string[], criterio = ""): string[] {
+  return [
+    "Cuestionario", ...(extras.includes("manzana") ? ["Mz."] : []), "Nombre", "Edad", "Sexo",
+    ...(criterio.trim() ? [criterio.trim()] : []), ...(extras.includes("nse") ? ["NSE"] : []),
+    "Dirección", "Teléfono", "Hora de inicio", ...(extras.includes("hora_final") ? ["Hora final"] : []),
+  ];
+}
+
+/** `primera`: lo que ya sale impreso en la primera columna de cada fila (los n.º de cuestionario del registro). */
+function FilasVacias({ columnas, filas, primera = [] }: { columnas: readonly string[]; filas: number; primera?: readonly (string | number)[] }) {
   // Grilla y no <table>: es un dibujo de la hoja, no datos (ratchet tablasDelKit).
+  const n = Math.max(filas, primera.length);
   return (
     <div className="rec-maqueta-filas" style={{ gridTemplateColumns: columnas.map((c) => (ANCHAS.has(c) ? "minmax(min-content, 2.4fr)" : "minmax(min-content, 1fr)")).join(" ") }} aria-hidden>
       {columnas.map((c) => <b key={c}>{c}</b>)}
-      {Array.from({ length: filas * columnas.length }, (_, i) => <i key={i} />)}
+      {Array.from({ length: n * columnas.length }, (_, i) => {
+        const fila = Math.floor(i / columnas.length);
+        return i % columnas.length === 0 && fila < primera.length ? <i key={i} className="es-impreso">{primera[fila]}</i> : <i key={i} />;
+      })}
     </div>
   );
 }
@@ -101,12 +118,12 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = ["supervis
 
 const CODIGOS = ["1", "2", "3", "4", "5", "6", "7", "8", "99"] as const;
 
-export function MaquetaDeConsolidados({ unidad }: { unidad: UnidadTerritorial }) {
+export function MaquetaDeConsolidados({ unidad, extras = [], criterio = "" }: { unidad: UnidadTerritorial; extras?: readonly string[]; criterio?: string }) {
   const inicio = unidad.rango_inicio;
   const fin = unidad.rango_fin;
-  const numerados = inicio !== null && fin !== null && fin >= inicio ? Array.from({ length: Math.min(fin - inicio + 1, 8) }, (_, i) => inicio + i) : [];
+  const numerados = inicio !== null && fin !== null && fin >= inicio ? Array.from({ length: Math.min(fin - inicio + 1, 24) }, (_, i) => inicio + i) : [];
   return (
-    <div className="rec-maqueta rec-maqueta--hoja" aria-label={`Estructura de la hoja de consolidados de ${unidad.label}`}>
+    <div className="rec-maqueta rec-maqueta--hoja rec-maqueta--registro" aria-label={`Estructura de la hoja de consolidados de ${unidad.label}`}>
       <div className="rec-maqueta-cara">
         <span className="rec-maqueta-cara-rotulo">Cierre del recorrido</span>
         <Cabecera unidad={unidad} titulo="Hoja de consolidados" />
@@ -121,13 +138,8 @@ export function MaquetaDeConsolidados({ unidad }: { unidad: UnidadTerritorial })
         </section>
         <section className="rec-maqueta-bloque">
           <h4>Registro de encuestados</h4>
-          {numerados.length ? (
-            <ol className="rec-maqueta-registro">
-              {numerados.map((n) => <li key={n}><b>{n}</b><i aria-hidden /></li>)}
-            </ol>
-          ) : (
-            <p>Numerado con los cuestionarios de la UMP.</p>
-          )}
+          {/* Las columnas del PDF, con los n.º de cuestionario de la UMP ya impresos en la primera. */}
+          <FilasVacias columnas={columnasDeRegistro(extras, criterio)} filas={8} primera={numerados} />
         </section>
       </div>
     </div>

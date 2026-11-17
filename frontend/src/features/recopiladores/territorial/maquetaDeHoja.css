@@ -3,6 +3,8 @@
 .rec-maqueta--hoja,
 .rec-maqueta--zona { grid-template-columns: minmax(0, 1fr); }
 .rec-maqueta--hoja { width: min(100%, 620px); }
+/* El registro de consolidados lleva muchas columnas: más ancho que la hoja de ruteo. */
+.rec-maqueta--hoja.rec-maqueta--registro { width: min(100%, 940px); }
 /* Doble cara: las dos caras lado a lado (bajo 1200 px, una sobre otra). */
 .rec-maqueta--hoja.rec-maqueta--doble { width: min(100%, 1280px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 1200px) { .rec-maqueta--hoja.rec-maqueta--doble { width: min(100%, 620px); grid-template-columns: minmax(0, 1fr); } }
@@ -12,7 +14,6 @@
 
 /* La tabla de la hoja de ruteo toma el alto que deja la cabecera: más filas en vez de una hoja en blanco abajo. */
 .rec-maqueta--hoja .rec-maqueta-cara > .rec-maqueta-bloque:last-child { flex: 1 1 auto; display: flex; flex-direction: column; }
-.rec-maqueta--hoja .rec-maqueta-cara > .rec-maqueta-bloque:last-child > .rec-maqueta-registro { flex: 1 1 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(22px, 1fr); }
 .rec-maqueta--hoja .rec-maqueta-cara > .rec-maqueta-bloque:last-child > .rec-maqueta-filas { flex: 1 1 auto; grid-template-rows: auto; grid-auto-rows: minmax(22px, 1fr); }
 
 .rec-maqueta-filas {
@@ -28,6 +29,8 @@
   border-right: 1px solid var(--pulso-border);
   border-bottom: 1px solid var(--pulso-border);
 }
+/* Lo que la hoja ya trae impreso (el n.º de cuestionario) se distingue de lo que se llena a mano. */
+.rec-maqueta-filas > i.es-impreso { display: grid; place-items: center; font-size: var(--pulso-type-caption-size); font-weight: 650; font-style: normal; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .rec-maqueta-filas > b {
   font-size: var(--pulso-type-micro-size);
   font-weight: 700;
@@ -62,26 +65,6 @@
 }
 .rec-maqueta-codigos i { min-height: 20px; }
 
-.rec-maqueta-registro {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px var(--pulso-space-3);
-  margin: var(--pulso-space-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.rec-maqueta-registro li {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: end;
-  gap: var(--pulso-space-2);
-}
-.rec-maqueta-registro b {
-  font-size: var(--pulso-type-caption-size);
-  font-variant-numeric: tabular-nums;
-  color: var(--pulso-text);
-}
-.rec-maqueta-registro i { height: 1px; background: var(--pulso-border-strong); }
 
 .rec-maqueta-zona {
   display: grid;
