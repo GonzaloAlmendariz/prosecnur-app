@@ -79,7 +79,14 @@
   # Una fila por zona; si dos o más personas la trabajan (la excepción), una fila más por cada una, con
   # su parte. La cuota de la zona va sólo en la primera fila, así el total no la cuenta dos veces.
   con_area <- any(vapply(zonas, function(z) length(z$area_asignada %||% list()) > 0L, TRUE))
+  # C7: lo que campo ya declaró por zona (Estado y fechas) vuelve escrito, como en el Excel por UMP; antes salía
+  # "Pendiente" y sin fechas, y subirlo de nuevo lo borraba (verificador, 17/11/2026).
+  declarado <- collection_territorial_estado_get(sid, ctx$hit$entry$id)$unidades
+  declarado_de <- stats::setNames(declarado, vapply(declarado, function(d) as.character(d$id_manzana %||% ""), ""))
+  dtxt <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) "" else as.character(x[[1]])
+  fecha_txt <- function(x) { d <- suppressWarnings(as.Date(dtxt(x))); if (is.na(d)) "" else format(d, "%d/%m/%Y") }
   filas <- unlist(lapply(zonas, function(z) {
+    dz <- declarado_de[[z$unit_id]]
     suyas <- Filter(function(a) identical(a$id_zona, z$unit_id), actual$asignacion)
     if (!length(suyas)) suyas <- list(list(codigo = NA_character_, parte = NA_integer_))
     cuota <- stats::setNames(rep(NA_integer_, length(celdas)), celdas)
@@ -94,8 +101,9 @@
         as.data.frame(as.list(if (primera) cuota else cuota * NA_integer_), check.names = FALSE),
         data.frame(Encuestador = if (is.na(enc)) "" else enc,
                    `Parte de la cuota` = if (length(suyas) > 1L) suyas[[i]]$parte %||% NA_integer_ else if (primera) z$n else NA_integer_,
-                   `Fecha de salida` = "", `Fecha de retorno` = "",
-                   Estado = "Pendiente", Observaciones = "", check.names = FALSE, stringsAsFactors = FALSE)
+                   `Fecha de salida` = fecha_txt(dz$fecha_salida), `Fecha de retorno` = fecha_txt(dz$fecha_entrega),
+                   Estado = if (nzchar(dtxt(dz$estado_declarado))) dtxt(dz$estado_declarado) else "Pendiente",
+                   Observaciones = "", check.names = FALSE, stringsAsFactors = FALSE)
       )
     })
   }), recursive = FALSE)

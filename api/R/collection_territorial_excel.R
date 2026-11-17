@@ -92,7 +92,8 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
   txt <- function(x) if (is.null(x) || is.na(x)) "" else as.character(x)
   # C7: lo que campo ya declaró (Estado y fechas) vuelve escrito en el archivo. Antes salía todo "Pendiente" y sin
   # fechas, y subir de nuevo un Excel recién bajado borraba lo declarado (demo de Lima, 17/11/2026: 71 estados).
-  declarado <- tryCatch(collection_territorial_estado_get(sid, ctx$hit$entry$id)$unidades, error = function(e) list())
+  # Sin tryCatch: si no se puede leer lo declarado, mejor un error que un archivo en "Pendiente" que al subirse lo borre.
+  declarado <- collection_territorial_estado_get(sid, ctx$hit$entry$id)$unidades
   declarado_de <- stats::setNames(declarado, vapply(declarado, function(d) as.character(d$id_manzana %||% ""), ""))
   fecha_txt <- function(x) {
     d <- suppressWarnings(as.Date(txt(x)))

@@ -219,3 +219,20 @@ test_that("Z17: con sedes, la columna Sede del Excel lleva el nombre de la sede,
   expect_true(all(t$Sede == "Cusco"))
 })
 
+
+test_that("por cuotas, lo que campo ya declaró (Estado y fechas) vuelve escrito y subir el mismo archivo no lo borra", {
+  sid <- .mtxc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_zona = "150103", codigo = "P844")),
+                                        estados = list(list(id_manzana = "150103", estado_declarado = "En campo",
+                                                            fecha_salida = "2026-11-10", fecha_entrega = "", conteos = list())))
+  r <- collection_territorial_asignacion_excel(sid)
+  path <- session_get(sid)$files[[r$file_id]]$path
+  t <- openxlsx::read.xlsx(path, sheet = 1, startRow = 4, check.names = FALSE, sep.names = " ")
+  fila <- which(apply(t, 1, function(x) "150103" %in% as.character(x)))[[1]]
+  expect_identical(t$Estado[[fila]], "En campo")
+  expect_identical(as.character(t[["Fecha de salida"]][[fila]]), "10/11/2026")
+  imp <- collection_territorial_asignacion_importar(sid, file_raw = readBin(path, "raw", file.info(path)$size), file_name = "x.xlsx")
+  e <- Filter(function(x) identical(x$id_manzana, "150103"), imp$estados)[[1]]
+  expect_identical(e$estado_declarado, "En campo")
+  expect_identical(e$fecha_salida, "2026-11-10")
+})
