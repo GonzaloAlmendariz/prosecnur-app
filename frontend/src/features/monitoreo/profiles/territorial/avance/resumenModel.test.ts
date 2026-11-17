@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { construirResumen, estadoDeUmp, rotuloDeMotivo } from "./resumenModel";
+import { construirResumen, distritosAtrasadosPrimero, estadoDeUmp, rotuloDeMotivo } from "./resumenModel";
 import { CORTE_DE_RESUMEN as CORTE } from "./fixtures/corteDeResumen";
 
 describe("Avance › Resumen", () => {
@@ -39,9 +39,21 @@ describe("Avance › Resumen", () => {
   });
 
   it("los distritos llevan su base, sus UMP por estado y el total declara lo que no tiene distrito", () => {
-    expect(modelo.distritos[0]).toMatchObject({ distrito: "San Martín de Porres", cuentan: 19, meta: 18, avance: "106 %", observacion: 3, noCuentan: 1 });
-    expect(modelo.distritos[0].umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 0 });
+    const smp = modelo.distritos.find((fila) => fila.distrito === "San Martín de Porres")!;
+    expect(smp).toMatchObject({ cuentan: 19, meta: 18, avance: "106 %", observacion: 3, noCuentan: 1 });
+    expect(smp.umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 0 });
     expect(modelo.total).toMatchObject({ cuentan: 37, meta: 36, noCuentan: 3, sinDistrito: 2, umps: 3 });
+  });
+
+  it("los distritos atrasados van primero: menor avance frente a su meta", () => {
+    const filas = [
+      { distrito: "Lima", cuentan: 28, meta: 56 },
+      { distrito: "Miraflores", cuentan: 7, meta: 24 },
+      { distrito: "Sin meta", cuentan: 3, meta: 0 },
+      { distrito: "Santiago de Surco", cuentan: 24, meta: 80 },
+    ];
+    expect(distritosAtrasadosPrimero(filas).map((fila) => fila.distrito)).toEqual(["Miraflores", "Santiago de Surco", "Lima", "Sin meta"]);
+    expect(filas[0].distrito).toBe("Lima");
   });
 
   // R4 (16 nov 2026): "2 sin distrito" suponía que al caso le faltaba el distrito; le falta una manzana de la muestra.
@@ -66,7 +78,7 @@ describe("Avance › Resumen", () => {
         ump_groups: [...(progreso.ump_groups ?? []), { ump: "99", status: "missing", missing_total: 8, selected_id_manzana: progreso.blocks?.[0]?.id_manzana }],
       },
     } as MonitoreoTerritorialDashboard);
-    expect(conSinIniciar.distritos[0].umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 1 });
+    expect(conSinIniciar.distritos.find((fila) => fila.distrito === "San Martín de Porres")!.umps).toEqual({ completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 1 });
     expect(conSinIniciar.total).toMatchObject({ umps: 4, umpsCompletas: 2, umpsEnCurso: 1, umpsSinIniciar: 1 });
   });
 

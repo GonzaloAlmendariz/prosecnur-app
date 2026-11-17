@@ -19,6 +19,8 @@ import {
   type UmpIncompleta,
 } from "./bandejaModel";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
+import { construirNoCuentan, fraseDeNoCuentan } from "./noCuentanModel";
+import { TablaNoCuentan } from "./TablaNoCuentan";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
 import { FilaDeCaso } from "./FilaDeCaso";
 import { rotuloDeUmpDelCaso } from "./umpDelCaso";
@@ -32,7 +34,7 @@ import "./bandeja.css";
 import "../avance/manzanaEnUso.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 
-type Vista = "bandeja" | "umps" | "manzanas" | "anulados";
+type Vista = "bandeja" | "umps" | "manzanas" | "no-cuentan" | "anulados";
 
 /** El nombre entero de la columna, el mismo del inspector; el encabezado dice "Distancia". */
 const COLUMNA_DISTANCIA = "Distancia a la manzana de su UMP";
@@ -52,6 +54,7 @@ const COLUMNA_DISTANCIA = "Distancia a la manzana de su UMP";
 function BandejaTabImpl({
   consultas,
   avance = null,
+  validacion = null,
   phase,
   onStateChange,
   onRecargar,
@@ -59,11 +62,14 @@ function BandejaTabImpl({
   consultas: MonitoreoTerritorialDashboard | null;
   /** Solo para nombrar la manzana más cercana por su UMP: el corte de Avance trae todas las manzanas de la muestra. */
   avance?: MonitoreoTerritorialDashboard | null;
+  /** El corte de Validación trae `response_audit`: de ahí salen los formularios que no cuentan. */
+  validacion?: MonitoreoTerritorialDashboard | null;
   phase: MonitoreoTerritorialPhase;
   onStateChange?: (state: MonitoreoState) => void;
   onRecargar?: () => Promise<void> | void;
 }) {
   const modelo = useMemo(() => construirBandeja(consultas), [consultas]);
+  const noCuentan = useMemo(() => construirNoCuentan(validacion), [validacion]);
   const indice = useMemo(() => new Map([...indiceDeManzanas(consultas), ...indiceDeManzanas(avance)]), [avance, consultas]);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const enFoco = leerFocoDeBandeja(foco);
@@ -164,6 +170,11 @@ function BandejaTabImpl({
                 Manzana por decidir <b>{fmt(modelo.consultasDeManzana.length)}</b>
               </button>
             ) : null}
+            {noCuentan.disponible ? (
+              <button type="button" aria-pressed={vista === "no-cuentan"} className={vista === "no-cuentan" ? "is-active" : ""} onClick={() => setVista("no-cuentan")}>
+                No cuentan <b>{fmt(noCuentan.casos.length)}</b>
+              </button>
+            ) : null}
             <button type="button" aria-pressed={vista === "anulados"} className={vista === "anulados" ? "is-active" : ""} onClick={() => setVista("anulados")}>
               Anulados <b>{fmt(modelo.anulaciones.respuestas)}</b>
             </button>
@@ -174,12 +185,16 @@ function BandejaTabImpl({
               ? `${fmt(filas.length)} de ${fmt(modelo.casos.length)} con el filtro`
               : vista === "bandeja" && modelo.casos.length < modelo.casosEnObservacion
                 ? `Se listan ${fmt(modelo.casos.length)} de ${fmt(modelo.casosEnObservacion)}`
-                : null}
+                : vista === "no-cuentan" && noCuentan.casos.length
+                  ? fraseDeNoCuentan(noCuentan.porMotivo)
+                  : null}
           </span>
         </header>
         <div className="mon-ban-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Casos, con desplazamiento">
           {vista === "anulados" ? (
             <TablaDeAnulados anulaciones={modelo.anulaciones} />
+          ) : vista === "no-cuentan" ? (
+            <TablaNoCuentan casos={noCuentan.casos} />
           ) : vista === "umps" ? (
             <TablaDeUmps umps={modelo.umpsIncompletas} />
           ) : vista === "manzanas" ? (

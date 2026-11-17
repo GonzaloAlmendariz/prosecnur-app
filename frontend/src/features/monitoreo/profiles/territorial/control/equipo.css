@@ -529,3 +529,15 @@
 .mon-eq-region[open] > summary {
   margin-bottom: var(--pulso-space-2);
 }
+
+/* Encuestador: código y nombre en el mismo botón, el código en gris como en Faltante y Señales. */
+.mon-eq-tabla tbody th button {
+  white-space: nowrap;
+}
+.mon-eq-tabla tbody th button .mon-eq-codigo {
+  margin-inline-end: var(--pulso-space-2);
+}
+.mon-eq-tabla tbody th button .mon-eq-nombre {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}

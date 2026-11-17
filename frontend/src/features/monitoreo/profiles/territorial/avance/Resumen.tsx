@@ -5,7 +5,7 @@ import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt, fmtConSigno, pctEntero } from "../rotulos";
 import { CifraQueCuenta, useCuentaHacia } from "../../../../../components/CifraQueCuenta";
-import { construirResumen, type DiaDelRitmo, type ModeloResumen, type TirasDeUmp } from "./resumenModel";
+import { construirResumen, distritosAtrasadosPrimero, type DiaDelRitmo, type ModeloResumen, type TirasDeUmp } from "./resumenModel";
 import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo";
 import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -329,7 +329,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
             </tr>
           </thead>
           <tbody>
-            {modelo.distritos.map((fila, indice) => (
+            {distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => (
               <tr key={fila.distrito}>
                 <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={34} />{fila.distrito}</span></th>
                 <td>

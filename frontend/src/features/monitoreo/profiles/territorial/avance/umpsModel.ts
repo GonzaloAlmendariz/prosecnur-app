@@ -39,6 +39,8 @@ export type FilaDeUmpAvance = {
   observacion: number;
   cuota: string;
   estado: EstadoDeUmp;
+  /** Pendiente sin ninguna encuesta todavía (`missing`). */
+  sinIniciar: boolean;
   /** `null` si el proyecto no declara ocurrencias o la UMP no tiene parte. */
   parte: ParteDeUmp | null;
   sinParte: boolean;
@@ -70,6 +72,8 @@ export type ModeloUmps = {
   /** El proyecto declara el parte de ocurrencias (E4 lo apaga). */
   conOcurrencias: boolean;
   conteos: Record<FiltroDeUmps, number>;
+  /** Las pendientes partidas como en el Resumen: con encuestas (por cerrar) y sin ninguna (por abrir). */
+  pendientesPorAvance: { enCurso: number; sinIniciar: number };
   /** Resumen de sustituciones y consultas, y avisos generales del motor; `null` sin manzana en uso en el corte. */
   manzanaEnUso: { lineas: string[]; avisos: string[] } | null;
 };
@@ -117,6 +121,7 @@ export function construirUmps(
       observacion: revisionPorManzana.get(fila.idManzana) ?? 0,
       cuota: textoDeCuota(fila),
       estado: fila.estado,
+      sinIniciar: fila.estado === "pendiente" && fila.sinIniciar,
       parte: conOcurrencias && parte && conParte
         ? { efectivas: Math.round(n(parte.efectivas)), intentos: Math.round(n(parte.intentos)), tasa: pctEntero(n(parte.efectivas), n(parte.intentos)) }
         : null,
@@ -152,6 +157,10 @@ export function construirUmps(
       completas: filas.filter((fila) => fila.estado === "completa").length,
       "sin-parte": filas.filter((fila) => fila.sinParte).length,
       "por-decidir": filas.filter((fila) => fila.manzanaEnUso?.porDecidir).length,
+    },
+    pendientesPorAvance: {
+      enCurso: filas.filter((fila) => fila.estado === "pendiente" && !fila.sinIniciar).length,
+      sinIniciar: filas.filter((fila) => fila.estado === "pendiente" && fila.sinIniciar).length,
     },
     manzanaEnUso: corteDeUso ? { lineas: resumenDeManzanaEnUso(corteDeUso.datos), avisos: avisosGenerales(corteDeUso.datos) } : null,
   };

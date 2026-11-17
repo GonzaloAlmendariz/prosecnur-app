@@ -531,7 +531,7 @@
 
 .mon-rgps-conteos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pulso-space-2);
   margin: 0;
 }
@@ -564,6 +564,8 @@
 .mon-rgps-conteos .is-completa dt::before { background: color-mix(in srgb, var(--pulso-brand-navy) 62%, var(--pulso-surface)); }
 .mon-rgps-conteos .is-subsanada dt::before { background: var(--pulso-info-fg); }
 .mon-rgps-conteos .is-pendiente dt::before { background: var(--pulso-warn-accent); }
+/* Sin iniciar: por abrir, con la misma clave que la tira del Resumen. */
+.mon-rgps-conteos .is-sin-iniciar dt::before { background: var(--pulso-surface-3); box-shadow: inset 0 0 0 1px var(--pulso-border-strong); }
 
 .mon-rgps-conteos .is-con-pendientes {
   border-color: var(--pulso-warn-border);
@@ -684,6 +686,7 @@
 .mon-rgps-progreso .is-completa { background: color-mix(in srgb, var(--pulso-brand-navy) 62%, var(--pulso-surface)); }
 .mon-rgps-progreso .is-subsanada { background: var(--pulso-info-fg); }
 .mon-rgps-progreso .is-pendiente { background: var(--pulso-warn-accent); }
+.mon-rgps-progreso .is-sin-iniciar { background: var(--pulso-surface); box-shadow: inset 0 0 0 1px var(--pulso-border-strong); }
 
 .mon-rgps-cifra {
   color: var(--pulso-text-soft);

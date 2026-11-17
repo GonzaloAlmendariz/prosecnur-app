@@ -74,4 +74,28 @@ describe("Control › Señales", () => {
   it("sin respuestas una a una no hay señales", () => {
     expect(construirSenales({ response_audit: [] } as unknown as MonitoreoTerritorialDashboard).disponible).toBe(false);
   });
+  it("el histograma mide a la manzana de su UMP, como el motor: no se contradice con la matriz", () => {
+    const lejos = (distrito: string, cercana: number, propia: number, codigo: string, nombre: string) => ({
+      distrito, geo_estado: "geo_no_defendible", distance_m: cercana, own_block_distance_m: propia,
+      own_block_distance_source: "own_block", pulso_code: codigo, enumerator_assigned: nombre, duration_seconds: 900,
+    });
+    const reports = {
+      response_audit: [
+        lejos("MIRAFLORES", 36, 674, "P112", "Andres Ochoa"),
+        lejos("MIRAFLORES", 289, 1123, "P105", "Patricia Flores"),
+        lejos("ATE", 84, 1011, "P105", "Patricia Flores"),
+        { distrito: "ATE", geo_estado: "geo_ok", distance_m: 0, own_block_distance_m: 0, pulso_code: "P101", enumerator_assigned: "Rosa Diaz", duration_seconds: 200 },
+      ],
+    } as unknown as MonitoreoTerritorialDashboard;
+    const conLejos = construirSenales(reports);
+    const masDe300 = conLejos.distancia.tramos.filter((tramo) => tramo.desde >= 300).reduce((suma, tramo) => suma + tramo.casos, 0);
+    expect(masDe300).toBe(conLejos.total.mas300);
+    expect(masDe300).toBe(3);
+    expect(conLejos.encuestadores.map((item) => [item.codigo, item.nombre, item.mas300])).toEqual([
+      ["P105", "Patricia Flores", 2],
+      ["P112", "Andres Ochoa", 1],
+      ["P101", "Rosa Diaz", 0],
+    ]);
+    expect(conLejos.encuestadores[2]).toMatchObject({ casos: 1, enManzana: 1, corta: 1 });
+  });
 });

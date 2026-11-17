@@ -67,7 +67,7 @@ export function LadoDistrito({
   return (
     <>
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={distrito.nombre} bajada={`${fmt(distrito.total)} UMP`}>
-        <ConteosDeUmp completas={distrito.completas} subsanadas={distrito.subsanadas} pendientes={distrito.pendientes} />
+        <ConteosDeUmp completas={distrito.completas} subsanadas={distrito.subsanadas} pendientes={distrito.pendientes} sinIniciar={distrito.sinIniciar} />
       </BloqueDeMonitoreo>
       {pendientes.length ? (
         <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="Celda de cuota pendiente" bajada={`${fmt(pendientes.length)} UMP`}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { construirFaltante, filtrarFilas, saldoDeSubsanaciones, textoDeQuienCubre } from "./faltanteModel";
+import { columnasDeCuota, construirFaltante, filtrarFilas, saldoDeSubsanaciones, textoDeQuienCubre } from "./faltanteModel";
 import { CORTE_DE_CUOTAS } from "./fixtures/corteDeCuotas";
 
 describe("Avance › Faltante por UMP", () => {
@@ -64,6 +64,33 @@ describe("Avance › Faltante por UMP", () => {
     const pendiente = sinAjustes.filas.find((fila) => fila.ump === "143");
     expect(pendiente?.falta).toBe(1);
     expect(pendiente?.cubre).toBeNull();
+  });
+
+  it("las columnas son la unión de las celdas de todas las filas, en el orden de la cuota", () => {
+    const cuota = CORTE_DE_CUOTAS.route_quota_progress!;
+    // La primera fila (UMP 143, pendiente) no trae el tramo 45-59; las otras sí.
+    const blocks = cuota.blocks!.map((bloque) => bloque.ump === "143" && bloque.id_manzana === "150135063000590"
+      ? { ...bloque, age: (bloque.age ?? []).filter((item) => item.label !== "45-59") }
+      : bloque);
+    const corte = { ...CORTE_DE_CUOTAS, route_quota_progress: { ...cuota, blocks } } as typeof CORTE_DE_CUOTAS;
+    const desigual = construirFaltante(corte);
+    expect(desigual.filas[0].celdas.map((celda) => celda.clave)).not.toContain("45-59");
+    expect(desigual.columnas.map((columna) => columna.clave)).toEqual(["Hombre", "Mujer", "18-29", "30-44", "45-59", "60+"]);
+    expect(columnasDeCuota([[{ clave: "60+", rotulo: "60 o más" }, { clave: "Mujer", rotulo: "Mujer" }], [{ clave: "Hombre", rotulo: "Hombre" }, { clave: "18-29", rotulo: "18 a 29" }]]).map((c) => c.clave))
+      .toEqual(["Mujer", "Hombre", "18-29", "60+"]);
+  });
+
+  it("ADR 0149 §4: con casos en las dos manzanas y sin decisión, los de la otra suman a la UMP", () => {
+    const cuota = CORTE_DE_CUOTAS.route_quota_progress!;
+    const conOtra = (cuentaFuera: boolean) => construirFaltante({
+      ...CORTE_DE_CUOTAS,
+      route_quota_progress: {
+        ...cuota,
+        ump_groups: cuota.ump_groups!.map((grupo) => (grupo.ump === "143" ? { ...grupo, validas: 11, cuenta_fuera: cuentaFuera } : grupo)),
+      },
+    } as typeof CORTE_DE_CUOTAS).filas.find((fila) => fila.ump === "143");
+    expect(conOtra(true)).toMatchObject({ logrado: 11, sumanDeLaOtra: 3, falta: 1 });
+    expect(conOtra(false)).toMatchObject({ logrado: 8, sumanDeLaOtra: 0 });
   });
 
   it("sin cuota configurada no inventa filas", () => {

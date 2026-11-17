@@ -27,6 +27,8 @@ function PadronTabImpl({
 }) {
   const modelo = useMemo(() => construirPadron(state, reports), [reports, state]);
   const [, escribirFoco] = useFocoMonitoreo();
+  // Estado solo dice la excepción (sin casos, fuera de la base): si ningún código la tiene, la columna entera quedaba vacía.
+  const conExcepcion = modelo.conCasos && modelo.filas.some((fila) => estadoDeExcepcion(fila.estado) != null);
 
   return (
     <section
@@ -61,7 +63,7 @@ function PadronTabImpl({
                   <th scope="col" className="is-num">Casos</th>
                   <th scope="col" className="is-num">UMP con casos</th>
                   <th scope="col">Último</th>
-                  <th scope="col">Estado</th>
+                  {conExcepcion ? <th scope="col">Estado</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -72,7 +74,7 @@ function PadronTabImpl({
                     <td className="is-num">{modelo.conCasos ? fmt(fila.casos) : "—"}</td>
                     <td className="is-num">{modelo.conCasos ? fmt(fila.umps) : "—"}</td>
                     <td>{fila.ultimo || "—"}</td>
-                    <td>{modelo.conCasos ? <EstadoDelCodigo estado={estadoDeExcepcion(fila.estado)} /> : "—"}</td>
+                    {conExcepcion ? <td><EstadoDelCodigo estado={estadoDeExcepcion(fila.estado)} /></td> : null}
                   </tr>
                 ))}
               </tbody>

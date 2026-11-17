@@ -6,6 +6,7 @@ import {
   territorialDurationOperationalStatusFromValues,
 } from "../../../territorialDuration";
 import { nombreDeDistrito } from "../rotulos";
+import { leerDistanciaPropia } from "../../../../../api/monitoreoDistanciaPropia";
 
 /**
  * Control › Señales (territorial.md §3.7): la distribución de la distancia del
@@ -31,11 +32,16 @@ export type FilaDeSenales = {
   muyCorta: number;
 };
 
+/** La misma fila por encuestador: a quién revisar primero. */
+export type FilaDeEncuestador = FilaDeSenales & { codigo: string; nombre: string };
+
 export type ModeloSenales = {
   disponible: boolean;
   distancia: Histograma;
   duracion: Histograma;
   distritos: FilaDeSenales[];
+  /** Los encuestadores con más casos a más de 300 m primero. */
+  encuestadores: FilaDeEncuestador[];
   total: FilaDeSenales;
   /** Casos que cuentan pero sin distrito: quedan fuera de la matriz y se declaran. */
   sinDistrito: number;
@@ -71,10 +77,38 @@ function histograma(valores: number[], cortes: readonly number[], unidad: string
   return { tramos, base: valores.length, mediana: mediana(valores) };
 }
 
+// La distancia que juzga el motor (la de la manzana de su UMP, `own_block_distance_m`), la misma que fija
+// `geo_estado`. La de la manzana más cercana de la muestra puede ser de otra UMP: con ella el histograma daba
+// 16 casos a más de 300 m y la matriz 21 en el mismo corte.
 function distanciaDe(fila: TerritorialResponseAuditRow): number | null {
   if (fila.geo_estado === "geo_sin_gps" || fila.geo_estado === "geo_sin_cruce") return null;
-  const valor = Number(fila.gps_effective_distance_m ?? fila.distance_m);
-  return fila.distance_m != null && Number.isFinite(valor) && valor >= 0 ? valor : null;
+  const valor = leerDistanciaPropia(fila).metros;
+  return valor != null && Number.isFinite(valor) && valor >= 0 ? valor : null;
+}
+
+function encuestadorDe(fila: TerritorialResponseAuditRow): { codigo: string; nombre: string } {
+  const codigo = String(fila.pulso_code ?? "").trim();
+  const nombre = String(fila.enumerator_assigned ?? "").trim();
+  return { codigo, nombre: nombre || (codigo ? "" : "Sin código de encuestador") };
+}
+
+function acumular(acumulado: FilaDeSenales, fila: TerritorialResponseAuditRow): void {
+  acumulado.casos += 1;
+  if (fila.geo_estado === "geo_ok") acumulado.enManzana += 1;
+  else if (fila.geo_estado === "geo_cerca") acumulado.hasta150 += 1;
+  else if (fila.geo_estado === "geo_revision") acumulado.de150a300 += 1;
+  else if (fila.geo_estado === "geo_no_defendible") acumulado.mas300 += 1;
+  else if (fila.geo_estado === "geo_sin_cruce") acumulado.sinCruce += 1;
+  else acumulado.sinGps += 1;
+  const segundos = Number(fila.duration_seconds);
+  const estado = territorialDurationOperationalStatusFromValues({
+    seconds: Number.isFinite(segundos) && segundos > 0 ? segundos : null,
+    durationStatus: fila.duration_status,
+    durationOperationalStatus: fila.duration_operational_status,
+    durationOperationalLabel: fila.duration_operational_label,
+  });
+  if (estado === "muy_corto") acumulado.muyCorta += 1;
+  else if (estado === "corto") acumulado.corta += 1;
 }
 
 function filaVacia(distrito: string): FilaDeSenales {
@@ -96,33 +130,29 @@ export function construirSenales(reports: MonitoreoTerritorialDashboard | null |
     .map((segundos) => segundos / 60);
 
   const porDistrito = new Map<string, FilaDeSenales>();
+  const porEncuestador = new Map<string, FilaDeEncuestador>();
   let sinDistrito = 0;
   for (const fila of base) {
+    const { codigo, nombre } = encuestadorDe(fila);
+    const clave = codigo || nombre;
+    const delEncuestador = porEncuestador.get(clave) ?? { ...filaVacia(""), codigo, nombre };
+    acumular(delEncuestador, fila);
+    porEncuestador.set(clave, delEncuestador);
     if (!String(fila.distrito ?? "").trim()) {
       sinDistrito += 1;
       continue;
     }
-    const nombre = nombreDeDistrito(fila.distrito);
-    const acumulado = porDistrito.get(nombre) ?? filaVacia(nombre);
-    acumulado.casos += 1;
-    if (fila.geo_estado === "geo_ok") acumulado.enManzana += 1;
-    else if (fila.geo_estado === "geo_cerca") acumulado.hasta150 += 1;
-    else if (fila.geo_estado === "geo_revision") acumulado.de150a300 += 1;
-    else if (fila.geo_estado === "geo_no_defendible") acumulado.mas300 += 1;
-    else if (fila.geo_estado === "geo_sin_cruce") acumulado.sinCruce += 1;
-    else acumulado.sinGps += 1;
-    const segundos = Number(fila.duration_seconds);
-    const estado = territorialDurationOperationalStatusFromValues({
-      seconds: Number.isFinite(segundos) && segundos > 0 ? segundos : null,
-      durationStatus: fila.duration_status,
-      durationOperationalStatus: fila.duration_operational_status,
-      durationOperationalLabel: fila.duration_operational_label,
-    });
-    if (estado === "muy_corto") acumulado.muyCorta += 1;
-    else if (estado === "corto") acumulado.corta += 1;
-    porDistrito.set(nombre, acumulado);
+    const nombreDistrito = nombreDeDistrito(fila.distrito);
+    const acumulado = porDistrito.get(nombreDistrito) ?? filaVacia(nombreDistrito);
+    acumular(acumulado, fila);
+    porDistrito.set(nombreDistrito, acumulado);
   }
   const distritos = [...porDistrito.values()].sort((a, b) => a.distrito.localeCompare(b.distrito, "es"));
+  const encuestadores = [...porEncuestador.values()].sort((a, b) => (
+    b.mas300 - a.mas300 || b.de150a300 - a.de150a300 || b.hasta150 - a.hasta150
+    || (b.muyCorta + b.corta) - (a.muyCorta + a.corta)
+    || (a.codigo || a.nombre).localeCompare(b.codigo || b.nombre, "es", { numeric: true })
+  ));
   const total = distritos.reduce((suma, fila) => {
     for (const clave of ["casos", "enManzana", "hasta150", "de150a300", "mas300", "sinGps", "sinCruce", "corta", "muyCorta"] as const) {
       suma[clave] += fila[clave];
@@ -137,6 +167,7 @@ export function construirSenales(reports: MonitoreoTerritorialDashboard | null |
       desde < TERRITORIAL_DURATION_VERY_SHORT_SECONDS / 60 ? "muy-corta" : desde < TERRITORIAL_DURATION_SHORT_SECONDS / 60 ? "corta" : undefined
     )),
     distritos,
+    encuestadores,
     total,
     sinDistrito,
     fuera,

@@ -19,7 +19,8 @@ export const SCOPE_DEL_CORTE: Record<CorteDePestana, MonitoreoReportScope> = {
 const CORTES: Record<string, readonly CorteDePestana[]> = {
   "avance/faltante": ["avance"],
   "avance/recorrido": ["avance", "validacion"],
-  "control/bandeja": ["consultas", "avance"],
+  // Validación trae `response_audit`: la vista "No cuentan" lista de ahí los formularios fuera del avance.
+  "control/bandeja": ["consultas", "avance", "validacion"],
   "control/equipo": ["consultas", "validacion"],
   "control/recorrido": ["validacion", "avance"],
   "control/subsanaciones": ["consultas"],

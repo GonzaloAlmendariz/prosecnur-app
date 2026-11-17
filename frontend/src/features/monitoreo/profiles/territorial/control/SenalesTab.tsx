@@ -1,10 +1,11 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
-import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
+import { memo, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Activity } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt } from "../rotulos";
-import { construirSenales, type FilaDeSenales, type Histograma } from "./senalesModel";
+import { construirSenales, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./senales.css";
@@ -13,7 +14,7 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 /**
  * Control › Señales (territorial.md §3.7): la distancia del GPS a la manzana y
  * la duración del formulario, en tramos con su base y su mediana, y las
- * señales por distrito.
+ * señales por encuestador (a quién revisar primero) o por distrito.
  */
 function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | null }) {
   const modelo = useMemo(() => construirSenales(reports), [reports]);
@@ -120,42 +121,87 @@ const COLUMNAS: Array<[keyof FilaDeSenales, string]> = [
   ["muyCorta", "Menos de 2 min"],
 ];
 
+type Corte = "encuestador" | "distrito";
+const CORTES: readonly Corte[] = ["encuestador", "distrito"];
+
+/** Rojo si hay casos a más de 300 m o de menos de 2 min; ámbar en los tramos que se observan. */
+function tonoDeCelda(clave: keyof FilaDeSenales, valor: number): string {
+  if (valor <= 0) return "is-num";
+  if (clave === "mas300" || clave === "muyCorta") return "is-num is-lejos";
+  if (clave === "de150a300" || clave === "corta") return "is-num is-revision";
+  return "is-num";
+}
+
+function NombreDeEncuestador({ fila }: { fila: FilaDeEncuestador }) {
+  return (
+    <span className="mon-sen-encuestador">
+      {fila.codigo ? <span className="mon-sen-codigo">{fila.codigo}</span> : null}
+      {fila.nombre}
+    </span>
+  );
+}
+
 function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSenales> }) {
+  const [corte, setCorte] = useState<Corte>("encuestador");
   const columnas = COLUMNAS.filter(([clave]) => clave !== "sinCruce" || modelo.total.sinCruce > 0);
+  const porEncuestador = corte === "encuestador";
+  const titulo = porEncuestador ? "Señales por encuestador" : "Señales por distrito";
   return (
     <BloqueDeMonitoreo
       marco="kit"
       className="mon-sen-panel mon-sen-matriz"
       aria-labelledby="mon-sen-matriz"
       data-qa-geometry-member="matriz"
-      titulo="Señales por distrito"
+      titulo={titulo}
       tituloId="mon-sen-matriz"
-      bajada={<>{fmt(modelo.total.casos)} que cuentan
+      bajada={<>{fmt(modelo.total.casos + modelo.sinDistrito)} que cuentan
         {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no válidas: no entran a las señales">{fmt(modelo.fuera)} fuera del conteo</span> : null}
-        {modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Cuentan pero no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
+        {!porEncuestador && modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Cuentan pero no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
+      acciones={
+        <GlidingRadioGroup
+          className="mon-sen-corte"
+          aria-label="Agrupar las señales"
+          value={corte}
+          options={CORTES}
+          getOptionValue={(clave) => clave}
+          onValueChange={setCorte}
+          getOptionProps={() => ({ "data-estilo-propio": "" } as Record<string, string>)}
+        >
+          {(clave) => (clave === "encuestador" ? "Por encuestador" : "Por distrito")}
+        </GlidingRadioGroup>
+      }
     >
-      <div className="mon-sen-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Señales por distrito, con desplazamiento">
+      <div className="mon-sen-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label={`${titulo}, con desplazamiento`}>
         <table className="mon-sen-tabla">
           <thead>
             <tr>
-              <th scope="col">Distrito</th>
+              <th scope="col">{porEncuestador ? "Encuestador" : "Distrito"}</th>
               {columnas.map(([clave, rotulo]) => <th key={clave} scope="col" className="is-num">{rotulo}</th>)}
             </tr>
           </thead>
           <tbody>
-            {modelo.distritos.map((fila) => (
-              <tr key={fila.distrito}>
-                <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={30} />{fila.distrito}</span></th>
-                {columnas.map(([clave]) => <td key={clave} className="is-num">{fmt(fila[clave])}</td>)}
-              </tr>
-            ))}
+            {porEncuestador
+              ? modelo.encuestadores.map((fila) => (
+                <tr key={fila.codigo || fila.nombre}>
+                  <th scope="row"><NombreDeEncuestador fila={fila} /></th>
+                  {columnas.map(([clave]) => <td key={clave} className={tonoDeCelda(clave, Number(fila[clave]))}>{fmt(fila[clave])}</td>)}
+                </tr>
+              ))
+              : modelo.distritos.map((fila) => (
+                <tr key={fila.distrito}>
+                  <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={30} />{fila.distrito}</span></th>
+                  {columnas.map(([clave]) => <td key={clave} className={tonoDeCelda(clave, Number(fila[clave]))}>{fmt(fila[clave])}</td>)}
+                </tr>
+              ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              {columnas.map(([clave]) => <td key={clave} className="is-num">{fmt(modelo.total[clave])}</td>)}
-            </tr>
-          </tfoot>
+          {porEncuestador ? null : (
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                {columnas.map(([clave]) => <td key={clave} className="is-num">{fmt(modelo.total[clave])}</td>)}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     </BloqueDeMonitoreo>

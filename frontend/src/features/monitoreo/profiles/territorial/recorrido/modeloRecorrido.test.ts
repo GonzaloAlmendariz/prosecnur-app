@@ -49,9 +49,10 @@ describe("niveles del recorrido en la dirección", () => {
 });
 
 describe("rótulos", () => {
-  it("la titular es UMP 75 y su reemplazo R75.1", () => {
+  it("la titular es UMP 75 y su reemplazo R 75, como en Material", () => {
     expect(rotuloDeManzana("75", false)).toBe("UMP 75");
-    expect(rotuloDeManzana("75", true)).toBe("R75.1");
+    expect(rotuloDeManzana("75", true)).toBe("R 75");
+    expect(rotuloDeManzana("75", true, 2)).toBe("R 75.2");
   });
 
   it("la hora de la tarde no se pierde", () => {
@@ -133,5 +134,28 @@ describe("motivo de observación del caso", () => {
     expect(fraseDeObservacion(["gps_revision", "duracion_corta"], comun)).toBe("En observación: GPS de 150 a 300 m de su manzana y Duración de 2 a 5 min");
     expect(fraseDeObservacion(["gps_sin_gps"], comun)).toBe("En observación: Sin GPS");
     expect(fraseDeObservacion([], comun)).toBe("");
+  });
+});
+
+describe("UMP por distrito separa en curso de sin iniciar", () => {
+  it("las pendientes sin ninguna encuesta se cuentan aparte, como en el Resumen", async () => {
+    const { distritosDelCampo } = await import("./modeloRecorrido");
+    const { construirUmps } = await import("../avance/umpsModel");
+    const { CORTE_DE_CUOTAS } = await import("../avance/fixtures/corteDeCuotas");
+    const cuota = CORTE_DE_CUOTAS.route_quota_progress!;
+    const corte = {
+      ...CORTE_DE_CUOTAS,
+      route_quota_progress: {
+        ...cuota,
+        ump_groups: cuota.ump_groups!.map((grupo) => (grupo.ump === "143" ? { ...grupo, status: "missing" } : grupo)),
+      },
+    } as typeof CORTE_DE_CUOTAS;
+    const umps = construirUmps(corte);
+    expect(umps.conteos.pendientes).toBe(1);
+    expect(umps.pendientesPorAvance).toEqual({ enCurso: 0, sinIniciar: 1 });
+    const smp = distritosDelCampo(umps.filas).find((distrito) => distrito.pendientes > 0);
+    expect(smp).toMatchObject({ pendientes: 1, sinIniciar: 1 });
+    const enCurso = construirUmps(CORTE_DE_CUOTAS);
+    expect(enCurso.pendientesPorAvance).toEqual({ enCurso: 1, sinIniciar: 0 });
   });
 });

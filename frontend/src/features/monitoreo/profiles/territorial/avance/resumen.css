@@ -756,7 +756,10 @@
 /* 1024 × 600: la pestaña desplaza entera con el dueño del área de trabajo. Con
  * dos desplazamientos propios (columna izquierda y tabla de distritos) el
  * final de la tabla quedaba fuera de alcance. */
-@media (max-width: 1180px), (max-height: 700px) {
+/* 1366 × 768 y 1280 × 720: con el ritmo arriba, la tabla quedaba en un marco de
+ * 188 px que mostraba dos distritos. Bajo 820 px de alto también desplaza la
+ * página, con la tabla a su alto natural (No Scroll Jail). */
+@media (max-width: 1180px), (max-height: 820px) {
   .mon-res {
     height: auto;
   }

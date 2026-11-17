@@ -1,7 +1,7 @@
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { territorialDurationOperationalStatusFromValues } from "../../../territorialDuration";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, pctEntero, rotuloDeAplicador } from "../rotulos";
-import { casosUnicos, motivoDe, ROTULO_DE_MOTIVO } from "./bandejaModel";
+import { casosUnicos, motivoDe, partesDelAplicador, ROTULO_DE_MOTIVO } from "./bandejaModel";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador.
@@ -19,6 +19,8 @@ export type SenalDeCodigo = { tipo: string; rotulo: string; casos: number };
 export type FilaDeEquipo = {
   clave: string;
   codigo: string;
+  /** El nombre sin el código ("Ana Ramirez"); vacío si la etiqueta solo trae el código. */
+  nombre: string;
   aplicador: string;
   anulado: boolean;
   recibidas: number;
@@ -88,10 +90,13 @@ export function construirEquipo(
       const ump = numeroDeUmp(caso.ump);
       if (ump) porUmp.set(ump, (porUmp.get(ump) ?? 0) + 1);
     }
+    const aplicador = rotuloDeAplicador(responsable.label);
+    const nombre = partesDelAplicador(aplicador).nombre;
     return {
       clave: String(responsable.key),
       codigo,
-      aplicador: rotuloDeAplicador(responsable.label),
+      nombre: codigoDe(nombre) === codigo || nombre === "—" ? "" : nombre,
+      aplicador,
       anulado: String(responsable.status ?? "").toLowerCase() === "anulado",
       recibidas: Math.round(n(responsable.responses)),
       // La base del avance (efectivas validadas no anuladas). Un corte anterior

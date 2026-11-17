@@ -83,7 +83,7 @@ export function DetalleDeUmp({ fila, coordinacion = null }: {
             </dd>
           </div>
           <div data-qa-geometry-member="falta" className={fila.falta > 0 ? "is-falta" : "is-ok"}>
-            <dt>Falta real</dt>
+            <dt>{fila.sumanDeLaOtra > 0 ? `Falta en ${fila.reemplazo ? "el reemplazo" : "la titular"}` : "Falta real"}</dt>
             <dd>
               <b>{fmt(fila.falta)}</b>
               <span>{fila.falta > 0 ? fila.faltantes.map((item) => item.texto).join(", ") : "Ninguna después de subsanar"}</span>

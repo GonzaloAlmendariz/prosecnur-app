@@ -108,6 +108,15 @@ function n(valor: unknown): number {
   return Number.isFinite(numero) ? numero : 0;
 }
 
+/**
+ * La tabla Distritos del Resumen, con los atrasados primero (menor avance frente a su meta): es la fila que el
+ * supervisor busca. Sin meta, al final. Solo la vista: la hoja del cliente conserva el orden del motor.
+ */
+export function distritosAtrasadosPrimero<T extends Pick<FilaDeDistritoResumen, "cuentan" | "meta" | "distrito">>(distritos: readonly T[]): T[] {
+  const fraccion = (fila: T) => (fila.meta > 0 ? fila.cuentan / fila.meta : Number.POSITIVE_INFINITY);
+  return [...distritos].sort((a, b) => fraccion(a) - fraccion(b) || a.distrito.localeCompare(b.distrito, "es"));
+}
+
 export function rotuloDeMotivo(clave: string): string {
   return MOTIVOS[clave] ?? "Otro motivo";
 }

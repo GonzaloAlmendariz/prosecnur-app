@@ -79,13 +79,23 @@ export function TarjetaDelCaso({
   );
 }
 
-/** "Levantados 6, 1 cedido por subsanación, 2 en observación. Falta real: 1." */
+/**
+ * "Levantados 6, 1 cedido por subsanación, 2 en observación. Falta real: 1." Con casos en las dos manzanas que
+ * suman a la UMP (ADR 0149 §4), el reparto entre ambas, y la falta se nombra por la manzana donde la mide el motor:
+ * "Levantados 7 (4 en el reemplazo y 3 en la titular). Falta en el reemplazo: 4."
+ */
 function fraseDeLevantados(ficha: FichaDeUmp, fila: FilaDeUmpAvance): string {
-  const partes = [`Levantados ${fmt(ficha.levantadas)}`];
+  const otra = fila.base.sumanDeLaOtra;
+  const enUso = fila.base.reemplazo ? "el reemplazo" : "la titular";
+  const laOtra = fila.base.reemplazo ? "la titular" : "el reemplazo";
+  const partes = [otra > 0
+    ? `Levantados ${fmt(ficha.levantadas)} (${fmt(ficha.levantadas - otra)} en ${enUso} y ${fmt(otra)} en ${laOtra})`
+    : `Levantados ${fmt(ficha.levantadas)}`];
   if (fila.base.perdida) partes.push(`${plural(fila.base.perdida, "cedido", "cedidos")} por subsanación`);
   if (fila.base.ganancia) partes.push(`${plural(fila.base.ganancia, "recibido", "recibidos")} por subsanación`);
   if (fila.observacion) partes.push(`${fmt(fila.observacion)} en observación`);
-  return `${partes.join(", ")}.${fila.base.falta > 0 ? ` Falta real: ${fmt(fila.base.falta)}.` : ""}`;
+  const falta = otra > 0 ? `Falta en ${enUso}` : "Falta real";
+  return `${partes.join(", ")}.${fila.base.falta > 0 ? ` ${falta}: ${fmt(fila.base.falta)}.` : ""}`;
 }
 
 /**
@@ -155,7 +165,7 @@ export function FichaDelRecorrido({
           </span>
         </div>
       ) : null}
-      {cuota.length ? <p className="mon-rgps-subtitulo">Cuota por variable{momento ? <span className="mon-rgps-momento"> al {momento}</span> : null}</p> : null}
+      {cuota.length ? <p className="mon-rgps-subtitulo">Cuota por variable{fila.base.sumanDeLaOtra > 0 ? ` en ${fila.base.reemplazo ? "el reemplazo" : "la titular"}` : ""}{momento ? <span className="mon-rgps-momento"> al {momento}</span> : null}</p> : null}
       <CuotaPorVariable variables={cuota} titulo={`Cuota de la UMP ${ficha.ump}`} />
       {ficha.sugerencia ? (
         <div className="mon-rgps-aviso" role="note">

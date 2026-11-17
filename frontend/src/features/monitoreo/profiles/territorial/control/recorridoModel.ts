@@ -197,9 +197,14 @@ export function construirRecorrido(validacion: MonitoreoTerritorialDashboard | n
   const filas = validacion?.response_audit ?? [];
   const porAplicador = new Map<string, Map<string, Array<Omit<FormularioDelRecorrido, "orden">>>>();
   const codigos = new Map<string, string>();
+  // Un formulario duplicado (mismo `_uuid` dos veces) daba dos filas con el mismo id y React avisaba de claves
+  // repetidas; la segunda copia lleva su fila de la base.
+  const idsVistos = new Set<string>();
   for (const fila of filas) {
     const formulario = formularioDe(fila);
     if (!formulario.fechaIso) continue;
+    if (idsVistos.has(formulario.id)) formulario.id = `${formulario.id}#${String(fila.row_index)}`;
+    idsVistos.add(formulario.id);
     if (!codigos.has(formulario.aplicador)) codigos.set(formulario.aplicador, codigoDeAplicador(fila));
     const dias = porAplicador.get(formulario.aplicador) ?? new Map<string, Array<Omit<FormularioDelRecorrido, "orden">>>();
     dias.set(formulario.fechaIso, [...(dias.get(formulario.fechaIso) ?? []), formulario]);

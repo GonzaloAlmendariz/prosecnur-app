@@ -1,0 +1,32 @@
+import type { CasoQueNoCuenta } from "./noCuentanModel";
+
+/** Control › Bandeja › No cuentan: los formularios que el motor deja fuera del avance, con su motivo. */
+export function TablaNoCuentan({ casos }: { casos: readonly CasoQueNoCuenta[] }) {
+  if (!casos.length) return <p className="mon-ban-sin-casos">Todos los formularios recibidos cuentan.</p>;
+  return (
+    <table className="mon-ban-tabla">
+      <thead>
+        <tr>
+          <th scope="col">Caso</th>
+          <th scope="col" className="is-dia">Día</th>
+          <th scope="col" className="is-distrito">Distrito</th>
+          <th scope="col">UMP</th>
+          <th scope="col">Encuestador</th>
+          <th scope="col">Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {casos.map((caso) => (
+          <tr key={caso.id}>
+            <th scope="row" title={caso.responseId || undefined}>{caso.etiqueta}</th>
+            <td className="is-dia">{caso.dia ? `${caso.dia}${caso.hora ? ` ${caso.hora}` : ""}` : "—"}</td>
+            <td className="is-distrito">{caso.distrito || "—"}</td>
+            <td>{caso.ump || "—"}</td>
+            <td>{caso.aplicador}</td>
+            <td>{caso.rotuloDeMotivo}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

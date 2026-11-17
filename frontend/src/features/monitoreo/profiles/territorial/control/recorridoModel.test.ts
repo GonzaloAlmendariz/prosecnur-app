@@ -20,6 +20,16 @@ function corte(filas: TerritorialResponseAuditRow[]): MonitoreoTerritorialDashbo
 }
 
 describe("Control › Recorrido", () => {
+  it("un formulario duplicado no repite su id: la segunda copia lleva su fila", () => {
+    const modelo = construirRecorrido(corte([
+      fila({ row_index: 7, response_id: "dup", submission_time: "2026-06-14T09:00:00", submission_hour: "09:00" }),
+      fila({ row_index: 8, response_id: "dup", submission_time: "2026-06-14T09:00:00", submission_hour: "09:00" }),
+    ]));
+    const ids = modelo.aplicadores[0].jornadas[0].formularios.map((f) => f.id);
+    expect(ids).toEqual(["dup", "dup#8"]);
+  });
+
+
   it("un aplicador con dos manzanas en el día: cada formulario conserva SU manzana y su distancia", () => {
     const modelo = construirRecorrido(corte([
       fila({ response_id: "a", submission_time: "2026-06-14T09:00:00", submission_hour: "09:00", gps_effective_distance_m: 40 }),

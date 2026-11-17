@@ -2,7 +2,7 @@
 /**
  * N1 (séptima ronda, 16/11), en la ficha montada: el caso 26509bbc (P316, 23/06, "R66") decía "El formulario no figura
  * entre los casos de la UMP R66 del corte" porque se pedía `casos-ump?ump=R66`. El motor lo agrupa en la UMP 66, la de
- * su manzana de reemplazo; la ficha lo encuentra ahí y lo rotula "R66.1".
+ * su manzana de reemplazo; la ficha lo encuentra ahí y lo rotula "R 66".
  */
 import { StrictMode, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -74,7 +74,7 @@ describe("la ficha de un caso de UMP de reemplazo (N1)", () => {
     expect(pedidas).toEqual(["66"]);
     expect(host.textContent).not.toMatch(/no figura|no incluye/);
     const datos = [...host.querySelectorAll("dl dd")].map((dd) => dd.textContent);
-    expect(datos[0]).toBe("R66.1, manzana 0180");
+    expect(datos[0]).toBe("R 66, manzana 0180");
     expect(datos[1]).toBe("8.3 km");
   });
 
@@ -89,7 +89,7 @@ describe("una sola petición por UMP al abrir la ficha (G7-4)", () => {
   it("con el doble montaje de StrictMode, casos-ump sale una vez", async () => {
     await montar({ ump: "R66", idManzana: REEMPLAZO_66 }, { estricto: true });
     expect(pedidas).toEqual(["66"]);
-    expect([...host.querySelectorAll("dl dd")][0]?.textContent).toBe("R66.1, manzana 0180");
+    expect([...host.querySelectorAll("dl dd")][0]?.textContent).toBe("R 66, manzana 0180");
   });
 
   it("cerrar y volver a abrir la ficha del mismo caso no vuelve a pedir", async () => {

@@ -4,13 +4,18 @@ import { fmt } from "../rotulos";
 import type { ModeloUmps } from "../avance/umpsModel";
 import type { DistritoDelCampo } from "./modeloRecorrido";
 
-/** Conteo de UMP por estado: la misma fila en el campo y en el distrito. */
-export function ConteosDeUmp({ completas, subsanadas, pendientes }: { completas: number; subsanadas: number; pendientes: number }) {
+/**
+ * Conteo de UMP por estado: la misma fila en el campo y en el distrito. Las pendientes se parten como en el
+ * Resumen: en curso (con encuestas, por cerrar) y sin iniciar (ninguna encuesta, por abrir).
+ */
+export function ConteosDeUmp({ completas, subsanadas, pendientes, sinIniciar }: { completas: number; subsanadas: number; pendientes: number; sinIniciar: number }) {
+  const enCurso = Math.max(0, pendientes - sinIniciar);
   return (
     <dl className="mon-rgps-conteos" data-qa-geometry-group="territorial-recorrido-conteos" data-qa-geometry-contract="equal">
       <div className="is-completa"><dt>Completas</dt><dd>{fmt(completas)}</dd></div>
       <div className="is-subsanada"><dt>Subsanadas</dt><dd>{fmt(subsanadas)}</dd></div>
-      <div className={pendientes ? "is-pendiente is-con-pendientes" : "is-pendiente"}><dt>Pendientes</dt><dd>{fmt(pendientes)}</dd></div>
+      <div className={enCurso ? "is-pendiente is-con-pendientes" : "is-pendiente"}><dt>En curso</dt><dd>{fmt(enCurso)}</dd></div>
+      <div className={sinIniciar ? "is-sin-iniciar is-con-pendientes" : "is-sin-iniciar"}><dt>Sin iniciar</dt><dd>{fmt(sinIniciar)}</dd></div>
     </dl>
   );
 }
@@ -46,7 +51,8 @@ export function UmpPorDistrito({
             <span className="mon-rgps-progreso" aria-hidden="true">
               <i className="is-completa" style={{ flexGrow: distrito.completas }} />
               <i className="is-subsanada" style={{ flexGrow: distrito.subsanadas }} />
-              <i className="is-pendiente" style={{ flexGrow: distrito.pendientes }} />
+              <i className="is-pendiente" style={{ flexGrow: distrito.pendientes - distrito.sinIniciar }} />
+              <i className="is-sin-iniciar" style={{ flexGrow: distrito.sinIniciar }} />
             </span>
             <span className="mon-rgps-cifra">{fmt(distrito.completas + distrito.subsanadas)}/{fmt(distrito.total)}</span>
           </button>
@@ -119,7 +125,7 @@ export function LadoCampo({
   return (
     <>
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="Todo el campo" bajada={`${fmt(umps.conteos.todas)} UMP en ${fmt(distritos.length)} ${distritos.length === 1 ? "distrito" : "distritos"}`}>
-        <ConteosDeUmp completas={umps.conteos.completas} subsanadas={umps.conteos.subsanadas} pendientes={umps.conteos.pendientes} />
+        <ConteosDeUmp completas={umps.conteos.completas} subsanadas={umps.conteos.subsanadas} pendientes={umps.conteos.pendientes} sinIniciar={umps.pendientesPorAvance.sinIniciar} />
       </BloqueDeMonitoreo>
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="UMP por distrito">
         <UmpPorDistrito distritos={distritos} sinContorno={sinContorno} onDistrito={onDistrito} />

@@ -51,11 +51,18 @@ export type FilaDeUmp = {
   /** Zona censal de la manzana en uso («00100»), vacía si la ruta no la trae. */
   zona: string;
   logrado: number;
+  /**
+   * ADR 0149 §4: casos de la otra manzana de la UMP (titular o reemplazo fuera de uso) que suman a la UMP
+   * mientras coordinación no decide (`cuenta_fuera` del grupo). Ya están dentro de `logrado`.
+   */
+  sumanDeLaOtra: number;
   meta: number;
   falta: number;
   ganancia: number;
   perdida: number;
   estado: EstadoDeUmp;
+  /** Pendiente sin ninguna encuesta todavía (el motor la marca `missing`): por abrir, no por cerrar. */
+  sinIniciar: boolean;
   cubre: QuienCubre;
   ultimoCaso: string;
   /** Las celdas que faltan, en frase: «30 a 44 años». */
@@ -104,6 +111,8 @@ export type ModeloFaltante = {
   celdasFueraDeUso: number;
   columnas: Array<{ clave: string; rotulo: string }>;
   distritos: FilaDeDistrito[];
+  /** Columnas del mapa de calor, con la misma regla de unión que `columnas`. */
+  columnasDeDistritos: Array<{ clave: string; rotulo: string }>;
   /** Base del mapa de calor: casos con sexo y edad del motor de cuotas. */
   casosConSexoYEdad: number;
 };
@@ -148,6 +157,34 @@ function textoDeDeficit(deficit: MonitoreoTerritorialOperationalAdjustmentDefici
   const edad = String(deficit.age_group ?? "").trim();
   if (sexo && edad) return `${celdaEnFrase(sexo)} de ${celdaEnFrase(edad)}`;
   return celdaEnFrase(sexo || edad);
+}
+
+type Columna = { clave: string; rotulo: string };
+
+function inicioDeTramo(clave: string): number | null {
+  const match = clave.trim().match(/^(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * El juego de columnas de una tabla de cuotas: la unión de las celdas de todas
+ * las filas (una manzana sin meta en un tramo no lo publica), con las celdas
+ * que no son tramo (sexo) primero y en el orden en que aparecen, y los tramos
+ * de edad ordenados por su edad inicial.
+ */
+export function columnasDeCuota(listas: ReadonlyArray<ReadonlyArray<Columna>>): Columna[] {
+  const vistas = new Map<string, Columna>();
+  for (const lista of listas) {
+    for (const celda of lista) {
+      if (!vistas.has(celda.clave)) vistas.set(celda.clave, { clave: celda.clave, rotulo: celda.rotulo });
+    }
+  }
+  const todas = [...vistas.values()];
+  const otras = todas.filter((columna) => inicioDeTramo(columna.clave) == null);
+  const tramos = todas
+    .filter((columna) => inicioDeTramo(columna.clave) != null)
+    .sort((a, b) => (inicioDeTramo(a.clave) ?? 0) - (inicioDeTramo(b.clave) ?? 0));
+  return [...otras, ...tramos];
 }
 
 const ORDEN: Record<EstadoDeUmp, number> = { pendiente: 0, subsanada: 1, completa: 2 };
@@ -207,6 +244,12 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
     } else if (subsanacionesCalculadas && (deficitsEnUso.some((item) => item.match_status === "blocked") || falta > 0)) {
       cubre = { tipo: "sin-excedente" };
     }
+    // La cifra de la UMP es la del grupo (`validas` = la regla del ADR 0149): con casos en las dos manzanas y sin
+    // decisión, suman los de la otra. La falta y las celdas del motor siguen siendo las de la manzana en uso.
+    const reglaDelGrupo = grupo as { validas?: unknown; cuenta_fuera?: unknown };
+    const enUsoValidas = Math.round(n(bloque.validas));
+    const validasDelGrupo = reglaDelGrupo.validas != null && Number.isFinite(Number(reglaDelGrupo.validas)) ? Math.round(Number(reglaDelGrupo.validas)) : null;
+    const logrado = reglaDelGrupo.cuenta_fuera === true && validasDelGrupo != null ? Math.max(enUsoValidas, validasDelGrupo) : enUsoValidas;
     const ump = numeroDeUmp(grupo.ump || bloque.ump);
     const umpId = String(("ump_id" in grupo ? grupo.ump_id ?? "" : "") || bloque.ump_id || "");
     const uso = usoDeUmp(manzanaEnUso, umpId, bloque.id_manzana);
@@ -221,12 +264,14 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
       celdas,
       variables,
       zona: String(bloque.zona ?? "").trim(),
-      logrado: Math.round(n(bloque.validas)),
+      logrado,
+      sumanDeLaOtra: logrado - enUsoValidas,
       meta: Math.round(n(bloque.target)),
       falta,
       ganancia: Math.round(n(bloque.operational_adjustment_gain)),
       perdida: Math.round(n(bloque.operational_adjustment_loss)),
       estado: estadoDeGrupo(grupo.status, falta),
+      sinIniciar: String(grupo.status ?? "").trim().toLowerCase() === "missing",
       cubre,
       ultimoCaso: diaYMes(bloque.last_response_date_iso || bloque.last_response_date_label),
       faltantes: deficitsEnUso.length
@@ -240,7 +285,7 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
   }
   filas.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || numeroDeOrden(a.ump) - numeroDeOrden(b.ump));
 
-  const columnas = filas[0]?.celdas.map((celda) => ({ clave: celda.clave, rotulo: celda.rotulo })) ?? [];
+  const columnas = columnasDeCuota(filas.map((fila) => fila.celdas));
   const distritos: FilaDeDistrito[] = (cuota?.districts ?? []).map((distrito) => ({
     distrito: nombreDeDistrito(distrito.distrito),
     celdas: [...(distrito.sex ?? []), ...(distrito.age ?? [])].map((item) => ({
@@ -262,6 +307,7 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
     celdasFueraDeUso: deficits.filter((item) => !enUso.has(item.target_block_id) && n(item.missing) > 0).length,
     columnas,
     distritos,
+    columnasDeDistritos: columnasDeCuota(distritos.map((fila) => fila.celdas)),
     casosConSexoYEdad,
   };
 }

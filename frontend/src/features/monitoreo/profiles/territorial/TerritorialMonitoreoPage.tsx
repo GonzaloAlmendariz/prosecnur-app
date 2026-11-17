@@ -1012,7 +1012,7 @@ export function renderPestana(
     if (clave === "control/senales" && !direccion.panel) return <SenalesTab reports={reports} />;
     if (clave === "control/recorrido") return <RecorridoTab validacion={options.cortes?.validacion ?? reports} avance={options.cortes?.avance ?? null} />;
     if (clave === "control/bandeja" && !direccion.panel) {
-      return <BandejaTab consultas={options.cortes?.consultas ?? reports} avance={options.cortes?.avance ?? null} phase={options.phase ?? "field"} onStateChange={options.onStateChange} onRecargar={options.onRecargarTablero} />;
+      return <BandejaTab consultas={options.cortes?.consultas ?? reports} avance={options.cortes?.avance ?? null} validacion={options.cortes?.validacion ?? null} phase={options.phase ?? "field"} onStateChange={options.onStateChange} onRecargar={options.onRecargarTablero} />;
     }
     if (clave === "control/equipo") {
       return (

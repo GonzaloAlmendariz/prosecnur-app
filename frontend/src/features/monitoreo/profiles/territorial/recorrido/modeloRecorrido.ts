@@ -62,6 +62,8 @@ export type DistritoDelCampo = {
   completas: number;
   subsanadas: number;
   pendientes: number;
+  /** De las pendientes, las que aún no tienen ninguna encuesta. */
+  sinIniciar: number;
   /** UMP sin parte de ocurrencias (0 si el proyecto no lo declara). */
   sinParte: number;
   total: number;
@@ -78,10 +80,11 @@ export function distritosDelCampo(filas: readonly FilaDeUmpAvance[]): DistritoDe
   const porUbigeo = new Map<string, DistritoDelCampo>();
   for (const fila of filas) {
     const ubigeo = ubigeoDeFila(fila);
-    const actual = porUbigeo.get(ubigeo) ?? { ubigeo, nombre: nombreDeDistrito(fila.distrito), completas: 0, subsanadas: 0, pendientes: 0, sinParte: 0, total: 0 };
+    const actual = porUbigeo.get(ubigeo) ?? { ubigeo, nombre: nombreDeDistrito(fila.distrito), completas: 0, subsanadas: 0, pendientes: 0, sinIniciar: 0, sinParte: 0, total: 0 };
     if (fila.estado === "completa") actual.completas += 1;
     else if (fila.estado === "subsanada") actual.subsanadas += 1;
     else actual.pendientes += 1;
+    if (fila.estado === "pendiente" && fila.sinIniciar) actual.sinIniciar += 1;
     if (fila.sinParte) actual.sinParte += 1;
     actual.total += 1;
     porUbigeo.set(ubigeo, actual);
@@ -100,9 +103,13 @@ export type FiltroDelDistrito = "todas" | "pendientes" | "subsanadas" | "complet
 
 // ---------- Manzanas ----------
 
-/** "UMP 75" la titular; "R75.1" su primer reemplazo. Nunca "UMP 75, reemplazo". */
-export function rotuloDeManzana(ump: string, esReemplazo: boolean): string {
-  return esReemplazo ? `R${ump}.1` : `UMP ${ump}`;
+/**
+ * "UMP 75" la titular; "R 75" su reemplazo y "R 75.2" el segundo, el mismo código que la hoja de Material y
+ * Hojas de ruta (`codigoDeUmp`). Nunca "UMP 75, reemplazo".
+ */
+export function rotuloDeManzana(ump: string, esReemplazo: boolean, orden = 1): string {
+  if (!esReemplazo) return `UMP ${ump}`;
+  return orden > 1 ? `R ${ump}.${orden}` : `R ${ump}`;
 }
 
 // ---------- Casos: hora, celda, forma y color ----------

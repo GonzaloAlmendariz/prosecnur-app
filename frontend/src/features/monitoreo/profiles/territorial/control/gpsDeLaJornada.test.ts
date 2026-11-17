@@ -95,7 +95,7 @@ describe("distancia a la manzana de su UMP (un solo origen)", () => {
     expect([formulario.distanciaM, formulario.tramo, formulario.idManzana]).toEqual([8130, "lejos", "M66R"]);
     expect(textoDeDistancia(formulario.distanciaM)).toBe("8.1 km");
     expect(avisoDeDistancia(formulario)).toBe("Manzana más cercana de la muestra: la manzana M68, a 20 m");
-    expect(rotuloCortoDeManzana(formulario)).toBe("R66.1");
+    expect(rotuloCortoDeManzana(formulario)).toBe("R 66");
     expect(modelo.aplicadores[0].aplicador).toBe("P316, Puchuri Chamorro Sara Daniela");
   });
 
@@ -140,7 +140,7 @@ describe("panel de la jornada", () => {
 
   it("agrupa por la manzana que trabajó, con su rótulo corto", () => {
     expect(gruposPorManzana(jornada.formularios).map((grupo) => [grupo.rotulo, grupo.formularios.map((f) => f.id)])).toEqual([
-      ["R66.1", ["1", "2", "4"]],
+      ["R 66", ["1", "2", "4"]],
       ["UMP 75", ["3"]],
     ]);
   });
@@ -192,7 +192,7 @@ describe("mapa del caso en la Bandeja", () => {
 
   it("la cifra del texto y la de la cápsula son la misma: la distancia a su manzana", () => {
     const lectura = lecturaDelCaso(caso({}), "66");
-    expect([lectura.metros, lectura.tramo, lectura.manzana, lectura.texto, lectura.umpYManzana]).toEqual([8130, "lejos", "R66.1", "8.1 km", "R66.1, manzana 021"]);
+    expect([lectura.metros, lectura.tramo, lectura.manzana, lectura.texto, lectura.umpYManzana]).toEqual([8130, "lejos", "R 66", "8.1 km", "R 66, manzana 021"]);
     expect(lectura.aviso).toBe("Manzana más cercana de la muestra: la manzana M68, a 20 m");
   });
 
@@ -373,7 +373,7 @@ describe("UMP reportada y manzana", () => {
 
   it("el campo UMP y manzana dice las dos", () => {
     expect(rotuloDeUmpYManzana({ ump: "58", manzana: "0570", tipoManzana: "Titular" })).toBe("UMP 58, manzana 0570");
-    expect(rotuloDeUmpYManzana({ ump: "66", manzana: "0520", tipoManzana: "Reemplazo" })).toBe("R66.1, manzana 0520");
+    expect(rotuloDeUmpYManzana({ ump: "66", manzana: "0520", tipoManzana: "Reemplazo" })).toBe("R 66, manzana 0520");
     expect(rotuloDeUmpYManzana({ ump: "", manzana: "0520", tipoManzana: "" })).toBe("Manzana 0520");
   });
 });

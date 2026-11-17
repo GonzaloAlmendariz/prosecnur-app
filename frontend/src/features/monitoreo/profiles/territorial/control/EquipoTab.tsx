@@ -44,6 +44,9 @@ function EquipoTabImpl({
     [elegida],
   );
 
+  // Estado solo dice la excepción (producción anulada): sin ninguna, la columna entera quedaba vacía.
+  const conExcepcion = modelo.filas.some((fila) => estadoDeExcepcion(fila) != null);
+
   if (!modelo.filas.length) {
     return (
       <section className="mon-eq mon-eq--vacio" data-audit-ready="vacio:sin-equipo" aria-label="Equipo">
@@ -82,8 +85,8 @@ function EquipoTabImpl({
           <table className="mon-eq-tabla">
             <thead>
               <tr>
-                <th scope="col">Código</th>
-                <th scope="col" className="is-estado">Estado</th>
+                <th scope="col">Encuestador</th>
+                {conExcepcion ? <th scope="col" className="is-estado">Estado</th> : null}
                 <th scope="col" className="is-num">Recibidas</th>
                 <th scope="col" className="is-num" title="Efectivas de Kobo que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
                 <th scope="col" className="is-num">UMP</th>
@@ -116,10 +119,11 @@ function EquipoTabImpl({
                       title={fila.aplicador}
                       onClick={() => escribirFoco(elegida?.clave === fila.clave ? null : fila.codigo, { panel: elegida?.clave === fila.clave ? null : "codigo" })}
                     >
-                      {fila.codigo}
+                      <span className="mon-eq-codigo">{fila.codigo}</span>
+                      {fila.nombre ? <span className="mon-eq-nombre">{fila.nombre}</span> : null}
                     </button>
                   </th>
-                  <td className="is-estado">{estadoDeExcepcion(fila)}</td>
+                  {conExcepcion ? <td className="is-estado">{estadoDeExcepcion(fila)}</td> : null}
                   <td className="is-num">{fmt(fila.recibidas)}</td>
                   <td className="is-num">{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</td>
                   <td className="is-num">{fmt(fila.umps)}</td>

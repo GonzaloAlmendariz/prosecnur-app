@@ -275,3 +275,63 @@
 .mon-sen-tabla td:last-child {
   padding-right: var(--pulso-space-4);
 }
+
+/* Corte por encuestador: el código va como en Faltante y en Equipo; las celdas con
+ * casos lejos o muy cortos se tiñen para que el encuestador a revisar se vea sin leer cifras. */
+.mon-sen-encuestador {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+}
+.mon-sen-codigo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.mon-sen-tabla tbody td.is-lejos {
+  color: var(--pulso-danger-fg);
+  font-weight: var(--pulso-weight-bold);
+}
+.mon-sen-tabla tbody td.is-revision {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* Agrupar por encuestador o por distrito: el mismo segmentado que Avance › Faltante. */
+.mon-sen-corte.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+}
+.mon-sen-corte.pulso-gliding-tab-list > button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mon-sen-corte.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) {
+  color: var(--pulso-text);
+}
+.mon-sen-corte.pulso-gliding-tab-list > button[aria-checked="true"] {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+}
+.mon-sen-corte.pulso-gliding-tab-list > button:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}

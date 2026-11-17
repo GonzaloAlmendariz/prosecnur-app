@@ -96,7 +96,7 @@ describe("la ficha dice la causa cuando no encuentra el formulario", () => {
 
 describe("la UMP del caso en la cabecera de la ficha (G7-6)", () => {
   it("un reemplazo se nombra por su rótulo, sin el prefijo UMP", () => {
-    expect(rotuloDeUmpDelCaso({ ump: "R66", idManzana: REEMPLAZO_66 }, indice)).toBe("R66.1");
+    expect(rotuloDeUmpDelCaso({ ump: "R66", idManzana: REEMPLAZO_66 }, indice)).toBe("R 66");
     // Sin cruce con la muestra queda lo escrito, también sin "UMP".
     expect(rotuloDeUmpDelCaso({ ump: "R66", idManzana: "" }, indice)).toBe("R66");
     expect(rotuloDeUmpDelCaso({ ump: "r66", idManzana: "999999999999999" }, indice)).toBe("R66");

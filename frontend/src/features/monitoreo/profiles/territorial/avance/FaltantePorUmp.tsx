@@ -254,7 +254,7 @@ function PanelDePendientes({
 
 
 function MapaDeCalor({ modelo }: { modelo: ModeloFaltante }) {
-  const columnas = modelo.distritos[0]?.celdas ?? [];
+  const columnas = modelo.columnasDeDistritos;
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -276,7 +276,9 @@ function MapaDeCalor({ modelo }: { modelo: ModeloFaltante }) {
           {modelo.distritos.map((fila) => (
             <tr key={fila.distrito}>
               <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={22} />{fila.distrito}</span></th>
-              {fila.celdas.map((celda) => {
+              {columnas.map((columna) => {
+                const celda = fila.celdas.find((item) => item.clave === columna.clave);
+                if (!celda) return <td key={columna.clave} />;
                 const tono = tonoDeCalor(celda.logrado, celda.meta);
                 return (
                   <td key={celda.clave}>
@@ -425,9 +427,10 @@ function TablaDeCuotas({
                       return <>{aplicador.codigo ? <span className="mon-falt-codigo">{aplicador.codigo}</span> : null}{aplicador.nombre}</>;
                     })()}
                   </td>
-                  {fila.celdas.map((celda) => (
-                    <td key={celda.clave} className="is-celda"><CeldaDeTabla celda={celda} /></td>
-                  ))}
+                  {columnas.map((columna) => {
+                    const celda = fila.celdas.find((item) => item.clave === columna.clave);
+                    return <td key={columna.clave} className="is-celda">{celda ? <CeldaDeTabla celda={celda} /> : null}</td>;
+                  })}
                   <td className={`is-num${fila.falta > 0 ? " is-falta" : ""}`}>{fmt(fila.falta)}</td>
                   {conSaldo ? <td className="is-num">{saldoDeSubsanaciones(fila)}</td> : null}
                   <td className="is-cubre" title={fila.falta > 0 ? quienCubreCorto(fila.cubre).titulo : undefined}>

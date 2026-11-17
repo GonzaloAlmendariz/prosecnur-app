@@ -43,7 +43,7 @@ export function esReemplazo(formulario: Pick<FormularioDelRecorrido, "tipoManzan
   return formulario.tipoManzana.trim().toLowerCase() === "reemplazo";
 }
 
-/** "UMP 75" la titular, "R75.1" su primer reemplazo. */
+/** "UMP 75" la titular, "R 75" su reemplazo (`rotuloDeManzana`). */
 export function rotuloCortoDeManzana(formulario: Pick<FormularioDelRecorrido, "ump" | "manzana" | "tipoManzana">): string {
   if (formulario.ump) return rotuloDeManzana(formulario.ump, esReemplazo(formulario));
   return formulario.manzana ? `Manzana ${formulario.manzana}` : "Sin manzana";
