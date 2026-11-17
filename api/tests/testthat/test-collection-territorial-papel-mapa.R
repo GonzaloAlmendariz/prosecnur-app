@@ -1,8 +1,9 @@
 # Cara 2 de la ficha urbana: el mapa del distrito asignado (checklist de zonas, Z22; collection_territorial_papel_mapa.R).
 #
 # El modelo decide qué se dibuja y por qué falta algo, sin dibujar. La integración abre el proyecto de referencia
-# sintético territorial por cuotas: Lima trae manzanas y vías, Cusco trae manzanas sin vías y la ficha periurbana
-# no lleva mapa (su cara 2 es la lista de centros poblados).
+# sintético territorial por cuotas: Lima y Cusco traen manzanas y vías, y la ficha periurbana no lleva mapa (su cara 2
+# es la lista de centros poblados). El caso "manzanas sin vías" no depende de qué ciudades trae empaquetada la
+# cartografía (cambia cuando se agregan capas): se dibuja con una geometría sintética.
 
 test_that("sólo una ficha cuyo ámbito es un distrito lleva mapa; la periurbana y la zona no", {
   urbana <- list(role = "ficha", zona_o_area = "150110", area_asignada = list())
@@ -41,7 +42,32 @@ test_that("el modelo dice qué falta y por qué: sin cartografía, sin vías o m
   expect_identical(collection_territorial_papel_mapa_modelo("X", list(ok = TRUE, manzanas = manz, vias = vias))$fuente_vias, "")
 })
 
-test_that("proyecto de referencia: ficha de Lima a dos caras con el mapa y sus vías; Cusco con la causa; periurbana sin cambio", {
+test_that("una cartografía con manzanas y sin vías imprime la causa bajo el mapa y no promete vías en la leyenda", {
+  skip_if_not_installed("pdftools")
+  # Geometría sintética en metros: una cuadrícula de 4 x 4 manzanas, sin contorno ni vecinos ni vías.
+  manz <- unlist(lapply(0:3, function(i) lapply(0:3, function(j) {
+    x <- i * 120; y <- j * 120
+    list(sprintf("m%d%d", i, j), 10L, "001", 0L, list(c(x, y, x + 100, y, x + 100, y + 100, x, y + 100)))
+  })), recursive = FALSE)
+  cache <- new.env(parent = emptyenv())
+  assign("999999", list(ok = TRUE, manzanas = manz, vias = list(), fuente_vias = "", fuente_manzanas = "INEI 2017 ciudades",
+                        contorno = list(), vecinos = list()), envir = cache)
+  cab <- list(role = "ficha", zona_o_area = "999999", zona_o_area_nombre = "SAN JERONIMO", area_asignada = list(),
+              label = "Ficha 1", encuestador = "", rango = c(1L, 10L))
+  tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  pulso_pdf_abrir(pdf, geo)
+  modelo <- tryCatch(.mtpm_cara2(list(estudio = "Estudio de prueba"), cab, "999999", cache, 1L, tk, ty, geo),
+                     finally = grDevices::dev.off())
+  expect_identical(modelo$estado, "sin_vias")
+  pagina <- gsub("\\s+", " ", pdftools::pdf_text(pdf)[[1]])
+  expect_match(pagina, "Mapa de San Jeronimo", fixed = TRUE)
+  expect_match(pagina, "La cartografía de San Jeronimo no trae vías", fixed = TRUE)
+  expect_match(pagina, "Fuente: manzanas INEI 2017.", fixed = TRUE)
+  expect_false(grepl("Avenida o vía principal", pagina, fixed = TRUE))
+})
+
+test_that("proyecto de referencia: fichas de Lima y Cusco a dos caras con el mapa y sus vías; periurbana sin cambio", {
   skip_if_not_installed("pdftools")
   path <- reference_project_path("territorial_cuotas")
   skip_if_not(file.exists(path))
@@ -66,10 +92,17 @@ test_that("proyecto de referencia: ficha de Lima a dos caras con el mapa y sus v
   expect_match(lima$paginas[[2]], "Av\\. ")          # vías principales con nombre
   expect_false(grepl("no trae vías|croquis", lima$paginas[[2]]))
 
+  # Cusco: la fuente de las vías se lee de la capa que la sirvió, no se supone.
+  geo_cusco <- hojas_ruta_geometria_compacta("080101")
+  fuente_vias <- .mtpm_fuente(geo_cusco$fuente$calles)
+  expect_true(nzchar(fuente_vias))
   cusco <- texto(id_de("080101"))
   expect_identical(cusco$r$paginas, 2L)
-  expect_match(cusco$paginas[[2]], "Mapa de Cusco", fixed = TRUE)
-  expect_match(gsub("\\s+", " ", cusco$paginas[[2]]), "La cartografía de Cusco no trae vías", fixed = TRUE)
+  cara2 <- gsub("\\s+", " ", cusco$paginas[[2]])
+  expect_match(cara2, "Mapa de Cusco", fixed = TRUE)
+  expect_match(cara2, "Avenida o vía principal", fixed = TRUE)
+  expect_match(cara2, sprintf("vías %s.", fuente_vias), fixed = TRUE)
+  expect_false(grepl("no trae vías|croquis", cara2))
 
   peri <- texto(id_de("periurbano"))
   expect_identical(peri$r$paginas, 1L)
