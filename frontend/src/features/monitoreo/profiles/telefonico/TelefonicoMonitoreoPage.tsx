@@ -9013,7 +9013,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
   };
 
   return (
-    <section className={`mon-platform-rejection-rule mon-phone-effective-filter${configured ? " is-configured" : " is-empty"}`} aria-label="Filtro de efectiva Kobo">
+    <section className={`mon-platform-rejection-rule mon-phone-effective-filter${configured ? " is-configured" : " is-empty"}`} aria-label="Filtro de efectiva">
       {/* El título decía «Intro/Consent = Yes» y las celdas de abajo lo componen
         * otra vez, campo a campo, a 40 px. Aquí va lo que la superficie hace; el
         * valor vive en las filas, que es donde se cambia.
@@ -9022,7 +9022,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
         * de selección única» y «Valor que cuenta» ya se rotulan solos. */}
       <header>
         <div>
-          <span><Filter size={12} /> Filtro de efectiva Kobo</span>
+          <span><Filter size={12} /> Filtro de efectiva</span>
           <strong>{resumenDeCriterios(criterios)}</strong>
         </div>
         <button type="button" onClick={() => void saveFilter()} disabled={saving || !state?.config}>
@@ -9117,7 +9117,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
       </div>
       <footer>
         <span>{fmt(options.length)} preguntas con valores</span>
-        <span>{platformSources.length ? `${fmt(platformSources.length)} fuente${platformSources.length === 1 ? "" : "s"} Kobo` : "Sin Kobo"}</span>
+        <span>{platformSources.length ? `${fmt(platformSources.length)} fuente${platformSources.length === 1 ? "" : "s"} de la plataforma` : "Sin plataforma"}</span>
       </footer>
       {status ? <span className={`mon-acr-model-action-status is-${status.tone}`}>{status.message}</span> : null}
     </section>
@@ -9401,7 +9401,7 @@ function AcreditacionSourcesWorkbench({
   if (isPhoneSourceModel) {
     return (
       <Fuentes
-        state={state}
+        state={state} reports={reports}
         fuentes={operationalSources}
         contrato={phoneContract}
         acciones={sourceStatus}

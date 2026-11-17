@@ -160,7 +160,7 @@ export function chipsDeCabecera(
   if (clave === "avance/ritmo") return chipsDeRitmo(reports, state);
   if (clave === "insumos/llave") {
     const cruce = cruceDeLlave(construirRespuestas({ reports, segmento: "" }));
-    return cruce.total ? [`${fmt(cruce.cruzan)} de ${fmt(cruce.total)} efectivas cruzan con la base`] : [];
+    return cruce.total ? [`${fmt(cruce.cruzan)} de ${fmt(cruce.total)} envíos válidos cruzan con la base`] : [];
   }
   if (clave === "insumos/estados") return chipsDeEstados(reports, state?.config?.operational_model?.state_rules ?? []);
   return [];
@@ -198,7 +198,7 @@ function chipsDeRespuestas(reports: MonitoreoAcreditacionReports | null): string
   const modelo = construirRespuestas({ reports, segmento: "" });
   if (!modelo.envios.length) return [];
   return [
-    `${fmt(modelo.unicas)} efectivas de ${fmt(modelo.envios.length)} envíos`,
+    `${fmt(modelo.efectivas)} efectivas de ${fmt(modelo.unicas)} únicos por código`,
     ...(modelo.conteos.corta ? [`${fmt(modelo.conteos.corta)} duran menos de 5 min`] : []),
   ];
 }

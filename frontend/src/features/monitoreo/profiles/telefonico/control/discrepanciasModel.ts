@@ -154,13 +154,30 @@ function celdaCsv(valor: string) {
   return /[",\n;]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor;
 }
 
+/** Un envío sin caso en la base: el motor lo publica con status "Fuera de base". */
+export function fueraDeLaBase(caso: Pick<CasoDeDiscrepancia, "hojaDice">) {
+  return caso.hojaDice.trim().toLowerCase() === "fuera de base";
+}
+
+const ROTULO_DE_DECISION: Record<EstadoDeDecision, string> = { pendiente: "Cuenta mientras tanto", cuenta: "Cuenta", no_cuenta: "No cuenta" };
+
+/**
+ * Lo que la columna Decisión dice de un caso. Un envío fuera de la base no
+ * cuenta para la meta mientras no tenga caso: no se rotula "Cuenta mientras
+ * tanto" (QA 2026-11-16).
+ */
+export function rotuloDeDecision(caso: Pick<CasoDeDiscrepancia, "sentido" | "decision" | "hojaDice">) {
+  if (caso.sentido === "hoja_sin_kobo") return "Va a Avisos";
+  if (caso.decision === "pendiente" && fueraDeLaBase(caso)) return "Sin caso, no cuenta";
+  return ROTULO_DE_DECISION[caso.decision];
+}
+
 /** CSV con una fila por caso, para abrir en Excel o subir a la hoja del equipo. */
 export function csvParaElEquipo(casos: readonly CasoDeDiscrepancia[]) {
   const cabecera = ["Responsable", "Código", "proGres", "Discrepancia", "La hoja dice", "Fecha hoja", "Envío en la plataforma", "Enumerador en la plataforma", "Decisión"];
-  const decision: Record<EstadoDeDecision, string> = { pendiente: "Cuenta mientras tanto", cuenta: "Cuenta", no_cuenta: "No cuenta" };
   const filas = casos.map((caso) => [
     caso.responsable, caso.codigo, caso.progres, QUE_PASA[caso.sentido], caso.hojaDice, caso.fechaHoja, caso.fechaKobo, caso.enumerador,
-    caso.sentido === "kobo_sin_hoja" ? decision[caso.decision] : "Va a Avisos",
+    rotuloDeDecision(caso),
   ]);
   return [cabecera, ...filas].map((fila) => fila.map(celdaCsv).join(",")).join("\n");
 }

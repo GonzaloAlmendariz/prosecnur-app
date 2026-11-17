@@ -9,6 +9,7 @@ import { criteriosDesdeFiltro } from "../../../filtroEfectiva/criterios";
 import { Respuestas, type PasoDeLaCadena, type ReglaQueCuenta } from "./Respuestas";
 import { construirRespuestas, mermaDeRepetidos } from "./respuestasModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { DETALLE_DE_EFECTIVAS, PASO_DE_EFECTIVAS } from "../vocabularioDeEfectivas";
 
 /** Segmento de cuota del corte (Sede, Actor…), como en Avance › Cuotas. */
 export function segmentoDelCorte(reports: MonitoreoAcreditacionReports | null | undefined) {
@@ -62,23 +63,30 @@ export function RespuestasDelCorte({
   const textoDeCriterios = criterios.map((criterio) => `${criterio.label || criterio.variable}: ${criterio.value_label || criterio.values.join(" o ")}`);
 
   const cadena: PasoDeLaCadena[] = [
-    ...(recibidas ? [{ nombre: "Recibidas en la plataforma", valor: recibidas, detalle: encuestas.map((e) => e.title || e.label || "").filter(Boolean).join(" y ") }] : []),
+    ...(recibidas ? [{ nombre: PASO_DE_EFECTIVAS.recibidos, valor: recibidas, detalle: encuestas.map((e) => e.title || e.label || "").filter(Boolean).join(" y ") }] : []),
     {
-      nombre: "Pasan el filtro de efectiva",
+      nombre: PASO_DE_EFECTIVAS.validos,
       valor: modelo.envios.length,
       detalle: textoDeCriterios.join(" y ") || "Filtro de efectiva sin declarar",
       merma: recibidas > modelo.envios.length ? `${plural(recibidas - modelo.envios.length, "queda fuera", "quedan fuera")} del filtro o son de prueba` : undefined,
     },
     {
-      nombre: "Efectivas",
+      nombre: PASO_DE_EFECTIVAS.unicos,
       valor: modelo.unicas,
-      detalle: "Un envío por código",
+      detalle: DETALLE_DE_EFECTIVAS.unicos,
       merma: mermaDeRepetidos(modelo),
+    },
+    {
+      nombre: PASO_DE_EFECTIVAS.efectivas,
+      valor: modelo.efectivas,
+      detalle: DETALLE_DE_EFECTIVAS.efectivas,
+      merma: modelo.fueraDeBase ? `${plural(modelo.fueraDeBase, "código", "códigos")} fuera de la base` : undefined,
     },
   ];
   const reglas: ReglaQueCuenta[] = [
     ...textoDeCriterios.map((texto) => ({ texto, tipo: "filtro" as const })),
-    { texto: "Un envío por código", tipo: "regla" },
+    { texto: DETALLE_DE_EFECTIVAS.unicos, tipo: "regla" },
+    { texto: "Con caso en la base", tipo: "regla" },
     { texto: "Menos de 5 min", tipo: "aviso" },
   ];
   return <Respuestas modelo={modelo} cadena={cadena} reglas={reglas} segmento={rotuloDelSegmento(segmento)} />;

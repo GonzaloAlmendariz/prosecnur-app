@@ -31,10 +31,22 @@ describe("Insumos › Fuentes del telefónico", () => {
     const state = { config: { monitoreo_profile: { key_rules: { universe_fields: ["CodPulso"], response_fields: [], use_name_fallback: false, automatic_detection: true } } } } as unknown as MonitoreoState;
     const columnas = columnasQueSeLeen(buildAcreditacionPhoneSourceContract(fuentes), state);
     expect(columnas[0]).toEqual({ pieza: "Universo y barrido", dato: "llave", rotulo: "Llave del caso", columna: "CodPulso", declarada: true });
-    expect(columnas.find((fila) => fila.dato === "atencion")?.rotulo).toBe("Atención");
+    // Atención no está declarada y el corte no la trae: no se lista (QA 2026-11-16).
+    expect(columnas.find((fila) => fila.dato === "atencion")).toBeUndefined();
     const sede = columnas.find((fila) => fila.pieza === "Universo" && fila.dato === "sede");
     expect(sede).toMatchObject({ columna: "sede", declarada: true });
     const responsable = columnas.find((fila) => fila.pieza === "Barrido" && fila.dato === "responsable");
     expect(responsable).toMatchObject({ columna: "", declarada: false });
+  });
+
+  it("QA 2026-11-16: las variables de cuota salen del corte, no de una lista fija", () => {
+    const sinDimensiones = { ...hoja, dimensions: {} } as unknown as MonitoreoSource;
+    const fuentes = [sinDimensiones, kobo];
+    const columnas = columnasQueSeLeen(buildAcreditacionPhoneSourceContract(fuentes), null, ["Región"]);
+    const universo = columnas.filter((fila) => fila.pieza === "Universo").map((fila) => fila.rotulo);
+    expect(universo).not.toContain("Sede");
+    expect(universo).not.toContain("Atención");
+    expect(universo).not.toContain("Trámite");
+    expect(universo).toContain("Cuota (Región)");
   });
 });

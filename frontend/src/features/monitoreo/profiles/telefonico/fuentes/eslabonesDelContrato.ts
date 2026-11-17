@@ -20,7 +20,7 @@ type Copia = { titulo: string; aporta: string; accion: string };
 const COPIA: Record<AcreditacionPhoneSourceSlot["key"], Copia> = {
   universo: { titulo: "Universo", aporta: "personas por llamar", accion: "Conectar la base" },
   barrido: { titulo: "Barrido", aporta: "casos con estado de llamada", accion: "Conectar el barrido" },
-  plataforma: { titulo: "Encuesta", aporta: "respuestas que cuentan como efectivas", accion: "Elegir la encuesta" },
+  plataforma: { titulo: "Encuesta", aporta: "envíos recibidos", accion: "Elegir la encuesta" },
 };
 
 function eslabonDelSlot(
@@ -31,15 +31,18 @@ function eslabonDelSlot(
   const copia = COPIA[slot.key];
   const activas = slot.sources.filter((source) => source.enabled);
   const primaria = activas[0] ?? slot.sources[0] ?? null;
-  const filas = slot.sources.reduce((sum, source) => (
+  const propias = slot.sources.reduce((sum, source) => (
     sum + (slot.key === "plataforma" ? acreditacionSourceResponseCount(source) : sourceRowCount(source))
-  ), 0) || filasDeRespaldo;
+  ), 0);
+  const filas = propias || filasDeRespaldo;
+  // Sin conteo propio, la Encuesta muestra los envíos válidos del corte, y lo dice.
+  const aporta = slot.key === "plataforma" && !propias && filasDeRespaldo ? "envíos válidos" : copia.aporta;
   const enlace = primaria ? enlaceDeFuente(primaria) : null;
   const sync = primaria ? sourceSyncLabel(primaria) : "Sin sync";
   return {
     clave: slot.key,
     titulo: copia.titulo,
-    aporta: copia.aporta,
+    aporta,
     cifra: filas ? fmt(filas) : "",
     origen: primaria
       ? {
@@ -67,7 +70,7 @@ function eslabonDelSlot(
  * Envíos de la encuesta que pasan el filtro de efectiva en el corte: las filas
  * de `control_tiempo_kobo`, la misma cifra que Control › Respuestas y que «De
  * dónde sale la cifra» en Avance › Cuotas. Es lo que el eslabón Encuesta dice
- * aportar («respuestas que cuentan como efectivas») cuando la metadata de Kobo
+ * aportar ("envíos válidos") cuando la metadata de la plataforma
  * no trae el conteo de la fuente (QA final, C5: Universo y Barrido traían cifra
  * y Encuesta no).
  */

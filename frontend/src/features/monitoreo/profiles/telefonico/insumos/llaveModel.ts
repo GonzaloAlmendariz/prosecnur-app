@@ -9,7 +9,7 @@
  */
 
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
-import type { EnvioEfectivo, Respuestas } from "../control/respuestasModel";
+import { filaFueraDeBase, type EnvioEfectivo, type Respuestas } from "../control/respuestasModel";
 import { filasDeBloque } from "../navegacion/bloques";
 
 function texto(valor: unknown) {
@@ -42,7 +42,7 @@ export function llaveDeclarada(state: MonitoreoState | null | undefined): LlaveD
 
 export function ejemplosDeLlave(reports: MonitoreoAcreditacionReports | null | undefined) {
   const base = filasDeBloque(reports, ["comparacion_codpulso", "campo_vs_plataforma_codpulso"])
-    .filter((fila) => texto(fila["Estado telefónico"] ?? fila["Estado telefonico"]) !== "Fuera de base")
+    .filter((fila) => !filaFueraDeBase(fila))
     .map((fila) => texto(fila.CodPulso))
     .filter(Boolean);
   const respuestas = filasDeBloque(reports, ["control_tiempo_kobo", "tiempos_kobo", "validacion_tiempos"])

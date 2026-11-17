@@ -62,7 +62,7 @@ describe("RondasDeSupervision", () => {
   it("los datos de la ronda van en piezas que se parten entre sí, no dentro", () => {
     const html = lista([RONDA(1, { casos: 9, universo: 360, porcentaje: null, semilla: 20261027 })]);
     expect(html).toContain('class="mon-sup-ronda-datos"');
-    expect(html).toContain("<span>9 casos</span><span>de 360 efectivas</span>");
+    expect(html).toContain("<span>9 casos</span><span>de 360 únicos por código</span>");
     expect(html).toContain("<span>semilla 20261027</span>");
   });
 

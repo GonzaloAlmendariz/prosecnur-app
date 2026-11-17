@@ -28,7 +28,7 @@ function fecha(iso: string) {
 export function datosDeRonda(ronda: FilaDeRonda): string[] {
   return [
     `${n(ronda.casos)} casos${ronda.agregados ? ` (${n(ronda.agregados)} a mano)` : ""}`,
-    ronda.porcentaje != null ? `${pctConEspacio(ronda.porcentaje)} de ${n(ronda.universo)} efectivas` : `de ${n(ronda.universo)} efectivas`,
+    ronda.porcentaje != null ? `${pctConEspacio(ronda.porcentaje)} de ${n(ronda.universo)} únicos por código` : `de ${n(ronda.universo)} únicos por código`,
     ...(ronda.generadaEl ? [fecha(ronda.generadaEl)] : []),
     ...(ronda.semilla != null ? [`semilla ${ronda.semilla}`] : []),
   ];

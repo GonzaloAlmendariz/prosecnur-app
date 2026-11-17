@@ -278,6 +278,7 @@
 }
 
 .mon-sup-rondas-titulo > b {
+  flex: none;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
 }

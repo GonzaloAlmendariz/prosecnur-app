@@ -130,7 +130,7 @@ export function Supervision({
         <section className="mon-ctl-panel mon-sup-reparto" aria-label="Por enumerador" data-qa-geometry-capacity="owned">
           <header className="mon-ctl-panel-cabecera">
             <b>Por enumerador</b>
-            <span>{n(repartoVisible.length)} con efectivas</span>
+            <span>{n(repartoVisible.length)} con envíos</span>
           </header>
           {/* El aviso va dentro de su tarjeta, bajo el título (§2a-bis). */}
           {minimos ? (
@@ -142,7 +142,8 @@ export function Supervision({
             * no hace falta leyenda al pie. */}
           <div className="mon-sup-lista-cabeza" aria-hidden="true">
             <span>Enumerador</span>
-            <span>Efectivas y <b>sorteados</b></span>
+            {/* La base del sorteo son los únicos por código de cada enumerador (la ronda lo declara). */}
+            <span>Únicos y <b>sorteados</b></span>
           </div>
           <ul className="mon-sup-lista">
             {repartoVisible.map((fila) => (
@@ -151,11 +152,11 @@ export function Supervision({
                   <span className="mon-sup-nombre-texto" title={fila.enumerador}>{fila.enumerador}</span>
                   {fila.minimo ? <em className="mon-sup-minimo" title="El caso existe por el mínimo de uno por enumerador">mínimo</em> : null}
                 </span>
-                <i className="mon-sup-barras" title={`${n(fila.efectivas)} efectivas; ${n(fila.casos)} ${fila.casos === 1 ? "caso sorteado" : "casos sorteados"}`}>
+                <i className="mon-sup-barras" title={`${n(fila.efectivas)} únicos por código; ${n(fila.casos)} ${fila.casos === 1 ? "caso sorteado" : "casos sorteados"}`}>
                   <i className="is-efectivas" style={{ width: `${(fila.efectivas / maximo) * 100}%` }} />
                   <i className="is-casos" style={{ width: `${(fila.casos / maximo) * 100}%` }} />
                 </i>
-                <span className="mon-sup-cifras is-num" aria-label={`${n(fila.efectivas)} efectivas, ${n(fila.casos)} sorteados`}>{n(fila.efectivas)} y <b>{n(fila.casos)}</b></span>
+                <span className="mon-sup-cifras is-num" aria-label={`${n(fila.efectivas)} únicos por código, ${n(fila.casos)} sorteados`}>{n(fila.efectivas)} y <b>{n(fila.casos)}</b></span>
               </li>
             ))}
           </ul>

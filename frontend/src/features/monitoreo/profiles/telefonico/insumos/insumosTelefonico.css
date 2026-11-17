@@ -1035,6 +1035,18 @@
   flex-direction: column;
 }
 
+/* En la columna lateral (con envíos por revisar) la tarjeta mide ~360 px:
+ * el botón baja a su propia línea en vez de montarse sobre el chip. */
+.mon-codigo-persona > .mon-insumos-cabecera {
+  flex-wrap: wrap;
+  row-gap: var(--pulso-space-2);
+}
+
+.mon-codigo-persona > .mon-insumos-cabecera > .pulso-estado-chip,
+.mon-codigo-persona > .mon-insumos-cabecera > button {
+  flex: none;
+}
+
 .mon-codigo-persona-cuerpo {
   display: flex;
   flex-direction: column;

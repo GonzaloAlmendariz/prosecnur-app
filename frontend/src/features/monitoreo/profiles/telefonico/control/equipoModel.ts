@@ -58,7 +58,18 @@ export type OperadorDeEquipo = {
   promedioIntentos: number | null;
   /** Intentos por caso frente a la mediana del equipo; "bajo" es la alerta (cierra casos sin insistir). */
   intensidad: IntensidadDeIntentos | null;
+  /** Días del último intento que registró en la hoja al corte; null sin el dato. */
+  diasSinActividad: number | null;
+  /**
+   * No barre su lista: deja sin llamar una parte de sus casos muy por encima
+   * del equipo, o lleva días sin registrar intentos frente al resto. Es la
+   * alerta más grave: esos casos no avanzan hasta que alguien los llame.
+   */
+  noBarre: boolean;
 };
+
+/** Actividad por operador: el último intento en la hoja (de No barridos) y el día del corte. */
+export type ActividadDelEquipo = { corte: string | null; ultimaLlamada: ReadonlyMap<string, string | null> };
 
 export type FamiliasDeOperador = Array<{ familia: FamiliaDelCliente; casos: number }>;
 
@@ -103,17 +114,59 @@ function porPersona(filas: readonly Fila[]) {
 
 /**
  * Orden de la tabla: arriba el operador que el supervisor tiene que llamar
- * primero. Primero quien declara efectivas sin envío en la plataforma (de más
- * a menos); luego quien insiste menos que el equipo, el de más casos asignados
- * primero; luego quien tiene envíos sin marcar en la hoja; el resto por nombre.
+ * primero. Primero quien no barre su lista (`noBarre`), el de más casos sin
+ * llamar primero; luego quien declara efectivas sin envío en la plataforma (de
+ * más a menos); luego quien insiste menos que el equipo, el de más casos
+ * asignados primero; luego quien tiene envíos sin marcar en la hoja; el resto
+ * por nombre. Insistir mucho no es alerta y no sube a nadie.
  */
 export function ordenarPorAlerta(operadores: OperadorDeEquipo[]) {
-  const rango = (op: OperadorDeEquipo) => (op.hojaSinEnvio > 0 ? 0 : op.intensidad === "bajo" ? 1 : op.envioSinHoja > 0 ? 2 : 3);
+  const rango = (op: OperadorDeEquipo) => (op.noBarre ? 0 : op.hojaSinEnvio > 0 ? 1 : op.intensidad === "bajo" ? 2 : op.envioSinHoja > 0 ? 3 : 4);
   return operadores.sort((a, b) => rango(a) - rango(b)
+    || (rango(a) === 0 ? b.sinLlamar - a.sinLlamar || (b.diasSinActividad ?? 0) - (a.diasSinActividad ?? 0) : 0)
     || b.hojaSinEnvio - a.hojaSinEnvio
-    || (rango(a) === 1 ? b.asignados - a.asignados : 0)
+    || (rango(a) === 2 ? b.asignados - a.asignados : 0)
     || b.envioSinHoja - a.envioSinHoja
     || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+}
+
+/** Diferencia en días entre dos fechas ISO (`2026-11-11`), o null si falta una. */
+function diasEntre(desde: string | null | undefined, hasta: string | null | undefined): number | null {
+  const dia = (valor: string | null | undefined) => {
+    const partes = valor?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return partes ? Date.UTC(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])) : null;
+  };
+  const a = dia(desde);
+  const b = dia(hasta);
+  return a == null || b == null ? null : Math.max(0, Math.round((b - a) / 86_400_000));
+}
+
+/**
+ * Quién no barre, con umbrales relativos al equipo (como la intensidad):
+ * su parte sin llamar es al menos el doble de la mediana del equipo y la
+ * supera en 20 puntos; o lleva sin registrar intentos al menos el doble de
+ * días que la mediana del equipo, y dos días como mínimo, con casos aún sin
+ * llamar. Los 20 puntos y los dos días evitan marcar diferencias chicas
+ * cuando el equipo entero va al día.
+ */
+export function marcarQuienNoBarre(operadores: OperadorDeEquipo[]) {
+  const parte = (op: OperadorDeEquipo) => (op.asignados > 0 ? op.sinLlamar / op.asignados : null);
+  const medianaParte = medianaDe(operadores.map(parte)) ?? 0;
+  const medianaDias = medianaDe(operadores.map((op) => op.diasSinActividad)) ?? 0;
+  operadores.forEach((op) => {
+    const propia = parte(op);
+    const porLista = propia != null && propia >= 2 * medianaParte && propia - medianaParte >= 0.2;
+    const porDias = op.diasSinActividad != null && op.sinLlamar > 0 && op.diasSinActividad >= Math.max(2, 2 * medianaDias);
+    op.noBarre = porLista || porDias;
+  });
+}
+
+/** La actividad del equipo desde No barridos: el último intento de cada operador, por su nombre normalizado. */
+export function actividadDelEquipo(
+  operadores: ReadonlyArray<{ nombre: string; ultimaLlamada: string | null }>,
+  corte: string | null,
+): ActividadDelEquipo {
+  return { corte, ultimaLlamada: new Map(operadores.map((op) => [clave(op.nombre), op.ultimaLlamada])) };
 }
 
 export function contarDesvios(matriz: TelefonicoStatusMatrix) {
@@ -123,9 +176,11 @@ export function contarDesvios(matriz: TelefonicoStatusMatrix) {
 export function construirEquipo({
   reports,
   reglas,
+  actividad = null,
 }: {
   reports: MonitoreoAcreditacionReports | null | undefined;
   reglas: readonly MonitoreoStateRule[];
+  actividad?: ActividadDelEquipo | null;
 }): Equipo {
   const operacion = porPersona(filasDeBloque(reports, ["operacion_responsable"]));
   const reintentos = porPersona(filasDeBloque(reports, ["reintentos_responsable"]));
@@ -162,10 +217,13 @@ export function construirEquipo({
       noContesta: sumar(intentos, ["No contesta"]),
       promedioIntentos: reintentables ? ponderado / reintentables : null,
       intensidad: null,
+      diasSinActividad: actividad?.ultimaLlamada.has(llave) ? diasEntre(actividad.ultimaLlamada.get(llave), actividad.corte) : null,
+      noBarre: false,
     });
   });
   const referencia = medianaDe(operadores.map((op) => op.promedioIntentos));
   operadores.forEach((op) => { op.intensidad = intensidadDeIntentos(op.promedioIntentos, referencia); });
+  marcarQuienNoBarre(operadores);
   ordenarPorAlerta(operadores);
 
   const clasificar = clasificadorDeStatus(reglas);

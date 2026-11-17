@@ -1,5 +1,5 @@
-/* Barras por día con eje izquierdo y, si se pide, eje derecho para el
- * acumulado. Marcas y títulos discretos (11 px, tinta suave), grid horizontal
+/* Un panel por escala: barras por día o la línea del acumulado, con su eje
+ * izquierdo. El ritmo apila dos paneles que comparten columnas. Marcas y títulos discretos (11 px, tinta suave), grid horizontal
  * tenue, cifras en es-PE. Las columnas del área y las fechas comparten la
  * misma rejilla, así que el eje de fechas no se descuadra. */
 
@@ -12,8 +12,14 @@
   min-height: 170px;
 }
 
-.mon-trazado.con-derecho {
-  grid-template-columns: 56px minmax(0, 1fr) 108px;
+/* El acumulado contra la meta: más bajo que las barras, sin fechas propias. */
+.mon-trazado.is-linea {
+  flex: 0 0 auto;
+  min-height: 112px;
+}
+
+.mon-trazado.sin-fechas {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .mon-trazado.is-bajo {
@@ -33,9 +39,6 @@
   grid-column: 1;
 }
 
-.mon-trazado-eje.is-derecho {
-  grid-column: 3;
-}
 
 .mon-trazado-marca {
   position: absolute;
@@ -48,10 +51,6 @@
   right: 0;
 }
 
-.mon-trazado-eje.is-derecho .mon-trazado-marca {
-  left: 0;
-  color: var(--pulso-module-monitoring);
-}
 
 /* Los títulos de eje van horizontales, encima de cada eje: se leen sin girar
  * la cabeza y no compiten con las marcas. */
@@ -68,10 +67,6 @@
   left: 0;
 }
 
-.mon-trazado-eje.is-derecho .mon-trazado-titulo {
-  right: 0;
-  color: var(--pulso-module-monitoring);
-}
 
 .mon-trazado-area {
   position: relative;
@@ -154,7 +149,15 @@
   pointer-events: none;
 }
 
+/* El ritmo necesario al cierre: discontinua en tinta, para no confundirse con la meta. */
+.mon-trazado-referencia.is-necesario {
+  z-index: 3;
+  border-top-color: var(--pulso-text);
+}
 
+.mon-trazado-cifra.is-final {
+  color: var(--pulso-module-monitoring);
+}
 
 .mon-trazado-linea {
   position: absolute;
@@ -202,23 +205,6 @@
   .mon-trazado-pila {
     transition: height 160ms ease-out;
   }
-}
-
-/* El valor final del acumulado, anclado al eje derecho a su altura, a la
- * derecha de las marcas: no se cruza con la línea de la meta ni con nada. */
-.mon-trazado-pastilla {
-  position: absolute;
-  right: 0;
-  padding: 2px 7px;
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-module-monitoring);
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  white-space: nowrap;
-  transform: translateY(50%);
 }
 
 /* Banda sombreada sobre los días sin registro, con su rótulo. */

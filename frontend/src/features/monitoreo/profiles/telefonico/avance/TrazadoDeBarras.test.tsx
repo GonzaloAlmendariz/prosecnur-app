@@ -31,7 +31,7 @@ describe("banda de días sin registro", () => {
   });
 });
 
-describe("trazado de barras con dos ejes", () => {
+describe("trazado de un panel por escala", () => {
   it("pinta el eje izquierdo con título y marcas en es-PE", () => {
     const html = renderToStaticMarkup(<TrazadoDeBarras columnas={columnas} tituloIzquierdo="Efectivas por día" />);
     expect(html).toContain("Efectivas por día");
@@ -39,28 +39,38 @@ describe("trazado de barras con dos ejes", () => {
     expect(html).not.toContain("mon-trazado-eje is-derecho");
   });
 
-  it("el acumulado lleva su propio eje y escala, con su valor final en una pastilla", () => {
+  it("el acumulado va en su propio panel, con la meta en la misma escala y sin fechas", () => {
     const html = renderToStaticMarkup(
       <TrazadoDeBarras
+        sinFechas
         columnas={columnas}
-        tituloIzquierdo="Efectivas por día"
-        derecho={{ titulo: "Acumulado", valores: [109, 1209], referencia: { valor: 1400, rotulo: "Meta 1,400" }, rotuloFinal: "1,209 de 1,400" }}
-        banda={{ desde: 1, rotulo: "Sin registro en la hoja" }}
+        tituloIzquierdo="Acumulado contra la meta"
+        linea={{ valores: [109, 1209], rotuloFinal: "1,209" }}
+        referencia={{ valor: 1400, rotulo: "Meta 1,400" }}
       />,
     );
-    expect(html).toContain("Acumulado");
-    // Una sola lectura: el valor final en una pastilla del eje derecho; la meta
-    // es una línea (su rótulo va en la leyenda de la pestaña).
-    expect(html).toContain("mon-trazado-referencia");
-    expect(html).toMatch(/mon-trazado-pastilla[^>]*>1,209 de 1,400</);
-    expect(html).not.toContain("Meta 1,400");
-    expect(html).toContain("Sin registro en la hoja");
-    // Escala derecha propia: 0 a 1,500 en pasos de 500 (la de las barras va en pasos de 250).
-    const derecho = html.slice(html.indexOf("mon-trazado-eje is-derecho"));
-    expect(derecho).toContain(">1,000<");
-    expect(derecho).not.toContain(">250<");
-    const izquierdo = html.slice(html.indexOf("mon-trazado-eje is-izquierdo"), html.indexOf("mon-trazado-area"));
-    expect(izquierdo).toContain(">250<");
+    expect(html).toContain("mon-trazado is-linea");
+    expect(html).not.toContain("mon-trazado-pila");
+    expect(html).not.toContain("mon-trazado-fechas");
+    // Una sola escala: 0 a 1,500, y la meta cae en 1,400 de ESA escala.
+    expect(html).toContain(">1,500<");
+    const meta = Number(/mon-trazado-referencia" style="bottom:([\d.]+)%/.exec(html)?.[1]);
+    expect(meta).toBeCloseTo((1400 / 1500) * 100, 1);
+    expect(html).toMatch(/mon-trazado-cifra is-final[^>]*>1,209</);
+  });
+
+  it("QA 2026-11-16: la referencia de las barras se lee en el eje de las barras (36 por día no cruza una meta de 400)", () => {
+    const html = renderToStaticMarkup(
+      <TrazadoDeBarras
+        columnas={[{ fecha: "2026-11-10", total: 36, titulo: "", segmentos: [{ clase: "is-serie-0", valor: 36 }] }]}
+        tituloIzquierdo="Efectivas por día"
+        referencia={{ valor: 25.4, rotulo: "Necesario al cierre", clase: "is-necesario" }}
+      />,
+    );
+    expect(html).not.toContain("is-derecho");
+    const linea = Number(/mon-trazado-referencia is-necesario" style="bottom:([\d.]+)%/.exec(html)?.[1]);
+    const barra = Number(/mon-trazado-pila" style="height:([\d.]+)%/.exec(html)?.[1]);
+    expect(linea).toBeLessThan(barra);
   });
 });
 
@@ -96,7 +106,7 @@ describe("la cifra de la barra no queda tachada por la meta", () => {
         columnas={[{ fecha: "2026-07-02", total: 109, titulo: "", segmentos: [{ clase: "is-serie-0", valor: 109 }] },
           { fecha: "2026-07-03", total: 133, titulo: "", segmentos: [{ clase: "is-serie-0", valor: 133 }] }]}
         tituloIzquierdo="Efectivas por día"
-        derecho={{ titulo: "Acumulado", valores: [109, 242], referencia: { valor: 400, rotulo: "Meta 400" }, rotuloFinal: "242 de 400" }}
+        referencia={{ valor: 120, rotulo: "Necesario al cierre" }}
       />,
     );
     const meta = Number(/mon-trazado-referencia" style="bottom:([\d.]+)%/.exec(html)?.[1]);

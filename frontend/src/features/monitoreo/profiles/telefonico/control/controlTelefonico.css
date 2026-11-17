@@ -628,6 +628,11 @@
   background: var(--pulso-brand-navy);
 }
 
+/* "hace 5 días" en una línea: partida, la fila crecía al doble que las demás. */
+.mon-equipo-ultimo {
+  white-space: nowrap;
+}
+
 .mon-equipo-sin-llamar.is-alto {
   color: var(--pulso-module-monitoring);
   font-weight: var(--pulso-weight-bold);

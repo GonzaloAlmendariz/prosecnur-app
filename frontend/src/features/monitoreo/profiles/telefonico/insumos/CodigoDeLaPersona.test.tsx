@@ -47,6 +47,6 @@ describe("pregunta con el código de la persona", () => {
     expect(html).toMatch(/<option value="intro\/Intro01" selected="">Código proGres \(intro\/Intro01\)<\/option>/);
     expect(html).toContain("CGU268000417, CGU268000007");
     expect(html).toContain("360 de 363 respuestas traen un valor");
-    expect(html).toContain("Hoy cruzan 0 de 360 efectivas.");
+    expect(html).toContain("Hoy cruzan 0 de 360 envíos válidos.");
   });
 });

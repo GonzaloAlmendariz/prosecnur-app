@@ -7,8 +7,9 @@ import { efectivasDeLaEncuesta, eslabonesDelContrato } from "./eslabonesDelContr
 /**
  * Cierre de QA (2026-10-25, C5): en Insumos › Fuentes, Universo y Barrido
  * traían su cifra y Encuesta no, porque la metadata de Kobo no cuenta envíos.
- * El eslabón dice aportar «respuestas que cuentan como efectivas»: esa cifra
- * existe en el corte (`control_tiempo_kobo`, la de Control › Respuestas).
+ * Esa cifra existe en el corte (`control_tiempo_kobo`, la de Control ›
+ * Respuestas) y el eslabón la nombra «envíos válidos», no «efectivas»: las
+ * efectivas son las que además tienen caso en la base (QA 2026-11-16).
  */
 const kobo = { id: "k1", kind: "kobo", role: "respuestas", enabled: true, label: "PDM" } as unknown as MonitoreoSource;
 
@@ -27,6 +28,7 @@ describe("la Encuesta trae su cifra", () => {
     const [, , encuesta] = eslabonesDelContrato(contrato, 0, undefined, 0, efectivasDeLaEncuesta(reports(424)));
     expect(encuesta.clave).toBe("plataforma");
     expect(encuesta.cifra).toBe("424");
+    expect(encuesta.aporta).toBe("envíos válidos");
   });
 
   it("sin bloque, la cifra queda vacía y la tarjeta lo declara (no inventa un cero)", () => {

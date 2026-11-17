@@ -15,7 +15,8 @@ import {
   resumenDeDiscrepancias,
   textoParaElEquipo,
   type CasoDeDiscrepancia,
-  type EstadoDeDecision,
+  fueraDeLaBase,
+  rotuloDeDecision,
 } from "./discrepanciasModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
@@ -27,12 +28,6 @@ import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../entregas/useEntrega";
 
 const TODOS = "";
-
-const ROTULO_DE_DECISION: Record<EstadoDeDecision, string> = {
-  pendiente: "Cuenta mientras tanto",
-  cuenta: "Cuenta",
-  no_cuenta: "No cuenta",
-};
 
 function n(valor: number) {
   return formatoConteo(valor);
@@ -118,8 +113,8 @@ export function Discrepancias({
             Cómo no coinciden
           </span>
           <dl className="mon-dsc-cifras">
-            <div><dt>Efectiva en la plataforma, la hoja no dice "Efectivo"</dt><dd className="is-num">{n(resumen.koboSinHoja)}</dd></div>
-            <div><dt>La hoja dice "Efectivo", sin envío en la plataforma</dt><dd className="is-num">{n(resumen.hojaSinKobo)}</dd></div>
+            <div><dt>Efectiva en la plataforma, sin efectiva en la hoja</dt><dd className="is-num">{n(resumen.koboSinHoja)}</dd></div>
+            <div><dt>Efectiva en la hoja, sin envío en la plataforma</dt><dd className="is-num">{n(resumen.hojaSinKobo)}</dd></div>
             {conflictos.length ? <div><dt>Enlace con otro código escrito</dt><dd className="is-num">{n(conflictos.length)}</dd></div> : null}
           </dl>
         </section>
@@ -205,7 +200,7 @@ export function Discrepancias({
                   </th>
                   {/* La hoja y Kobo en dos celdas: cada una dice su dato, sin frase
                       que los encadene. La lectura completa va en el tooltip. */}
-                  <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.sentido === "hoja_sin_kobo" ? "Efectivo" : caso.hojaDice || "Sin status"}</td>
+                  <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.hojaDice || (caso.sentido === "hoja_sin_kobo" ? "Efectivo" : "Sin status")}</td>
                   <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.sentido === "hoja_sin_kobo" ? "Sin envío" : "Efectiva"}</td>
                   <td className="mon-dsc-quien">
                     <span className="mon-dsc-una-linea" title={caso.responsable}>{caso.responsable || "—"}</span>
@@ -219,8 +214,8 @@ export function Discrepancias({
                     ) : null}
                   </td>
                   <td>
-                    <span className={`mon-dsc-decision is-${caso.sentido === "hoja_sin_kobo" ? "avisos" : caso.decision}`}>
-                      {caso.sentido === "hoja_sin_kobo" ? "Va a Avisos" : ROTULO_DE_DECISION[caso.decision]}
+                    <span className={`mon-dsc-decision is-${caso.sentido === "hoja_sin_kobo" ? "avisos" : fueraDeLaBase(caso) && caso.decision === "pendiente" ? "no_cuenta" : caso.decision}`}>
+                      {rotuloDeDecision(caso)}
                     </span>
                   </td>
                 </tr>
@@ -300,7 +295,7 @@ function FichaDeDiscrepancia({
         {decidible ? (
           <>
             <p className="mon-dsc-estado">
-              Ahora: <b>{ROTULO_DE_DECISION[caso.decision]}</b>
+              Ahora: <b>{rotuloDeDecision(caso)}</b>
               {caso.decididoEl ? ` (${fechaHora(caso.decididoEl)})` : ""}
             </p>
             {caso.nota ? <p className="mon-dsc-nota-guardada">"{caso.nota}"</p> : null}

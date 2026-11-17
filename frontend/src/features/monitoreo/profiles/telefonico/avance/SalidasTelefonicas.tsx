@@ -30,13 +30,17 @@ export function tablaTelefonicaDelCliente(modelo: CuotasFaltante | null): TablaD
  * Avance › Entregas del telefónico sobre el estándar de Salidas: la lista de salidas y la hoja del cliente
  * (el avance por cuota y el ritmo diario, como los lleva su PDF). Cada salida trae su acción en el panel.
  */
-export function SalidasTelefonicas({ motor, modelo, corte, dias, nota = "" }: {
+export function SalidasTelefonicas({ motor, modelo, corte, dias }: {
   motor: MonitoreoOutputsWorkbenchProps;
   modelo: CuotasFaltante | null;
   /** «27/07/2026 09:04», o vacío sin corte. */
   corte: string;
   /** Efectivas de Kobo por día, ISO. */
   dias: ReadonlyArray<{ fecha: string; casos: number }>;
+  /**
+   * Aviso interno sobre la serie (efectivas sin categoría). No entra a la
+   * vista previa: la hoja muestra lo que recibe el cliente (QA 2026-11-16).
+   */
   nota?: string;
 }) {
   const segmento = rotuloDelSegmento(modelo?.segmento ?? "") || "Categoría";
@@ -52,7 +56,7 @@ export function SalidasTelefonicas({ motor, modelo, corte, dias, nota = "" }: {
           tabla={tablaTelefonicaDelCliente(modelo)}
           vacio="El corte no trae cuotas para mostrar."
         >
-          <RitmoDeLaHoja dias={dias} nota={nota} />
+          <RitmoDeLaHoja dias={dias} />
         </HojaDelCliente>
       )}
     />

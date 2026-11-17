@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { FileSpreadsheet, ListChecks } from "../../../../../vendor/lucide-react";
-import type { MonitoreoSource, MonitoreoState } from "../../../../../api/client";
+import type { MonitoreoAcreditacionReports, MonitoreoSource, MonitoreoState } from "../../../../../api/client";
+import { filasDeBloque } from "../navegacion/bloques";
+import { variablesConMeta } from "../segmentoDeCuotas";
 import { enlaceDeFuente } from "../../../fuentes/enlacesDeFuente";
 import type { AcreditacionPhoneSourceContract } from "../TelefonicoSourcesModel";
 import { columnasQueSeLeen, filasDeFuentes } from "./fuentesModel";
@@ -22,6 +24,7 @@ function n(valor: number) {
  */
 export function Fuentes({
   state,
+  reports = null,
   fuentes,
   contrato,
   acciones,
@@ -30,6 +33,8 @@ export function Fuentes({
   onRenombrar,
 }: {
   state: MonitoreoState | null | undefined;
+  /** El corte: de él salen las variables de cuota que se leen del universo. */
+  reports?: MonitoreoAcreditacionReports | null;
   fuentes: MonitoreoSource[];
   contrato: AcreditacionPhoneSourceContract;
   /** La franja de lectura y sincronización, con «Conectar fuente». */
@@ -40,7 +45,12 @@ export function Fuentes({
   onRenombrar: (sourceId: string, nombre: string) => Promise<void>;
 }) {
   const filas = useMemo(() => filasDeFuentes(fuentes, contrato), [fuentes, contrato]);
-  const columnas = useMemo(() => columnasQueSeLeen(contrato, state), [contrato, state]);
+  const variablesDeCuota = useMemo(
+    () => variablesConMeta(filasDeBloque(reports, ["cuotas_variable", "cuotas_telefonicas", "cuotas_por_variable"])
+      .map((fila) => ({ variable: fila.Variable, meta: fila.Meta }))).map((item) => item.variable),
+    [reports],
+  );
+  const columnas = useMemo(() => columnasQueSeLeen(contrato, state, variablesDeCuota), [contrato, state, variablesDeCuota]);
   // Mismo aviso que la lista anterior: «Guardando…» mientras se guarda (en la
   // fila y arriba) y «… actualizado.» al terminar.
   const [mensaje, setMensaje] = useState<{ tono: "info" | "exito" | "error"; texto: string; fuente: string } | null>(null);

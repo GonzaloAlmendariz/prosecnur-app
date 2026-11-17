@@ -36,59 +36,68 @@ export type ColumnaDelTrazado = {
   apagada?: boolean;
 };
 
-export type EjeDerecho = {
-  titulo: string;
+export type LineaDelTrazado = {
   /** Valor acumulado por columna, en el mismo orden; `null` si no aplica. */
   valores: ReadonlyArray<number | null>;
-  /** Referencia horizontal en la escala derecha (la meta). */
-  referencia?: { valor: number; rotulo: string } | null;
-  /** Valor final del acumulado, en pastilla sobre el eje («423 de 400»). */
+  /** Cifra sobre el último punto ("226"). */
   rotuloFinal?: string;
 };
 
+/** Línea horizontal discontinua en la escala del eje (la meta, o el ritmo necesario). */
+export type ReferenciaDelTrazado = { valor: number; rotulo: string; clase?: string };
+
 /**
- * Barras apiladas por día con su eje izquierdo (marcas, título y grid tenue)
- * y, si se pide, un eje derecho con escala propia para una serie acumulada y
- * su referencia (la meta). Toma del gráfico de ritmo anterior al revamp el
- * doble eje con títulos («Efectivas/día» y «Acumulado»), el grid horizontal y
- * los puntos marcados de la línea acumulada, y lo pinta con tokens `--pulso-*`
- * en lugar de Plotly.
+ * Un panel con su eje izquierdo (marcas, título y grid tenue) y el eje de
+ * fechas común. Pinta barras apiladas por día o, con `linea`, una serie
+ * acumulada; y, si se pide, una referencia horizontal en la MISMA escala.
+ *
+ * Antes el acumulado iba en un eje derecho sobre las barras: la meta de 400
+ * caía a la altura de 32 del eje izquierdo y las barras de 36 parecían
+ * cruzarla (QA 2026-11-16). Ahora cada panel tiene una sola escala y el ritmo
+ * se arma con dos paneles apilados que comparten las columnas.
  */
 export function TrazadoDeBarras({
   columnas,
   tituloIzquierdo,
-  derecho,
+  linea = null,
+  referencia: referenciaPedida = null,
+  sinFechas = false,
   bajo = false,
   banda = null,
 }: {
   columnas: readonly ColumnaDelTrazado[];
   tituloIzquierdo: string;
-  derecho?: EjeDerecho | null;
+  /** En lugar de barras, la serie acumulada como línea con puntos. */
+  linea?: LineaDelTrazado | null;
+  referencia?: ReferenciaDelTrazado | null;
+  /** El panel de arriba no repite las fechas: las pone el de abajo. */
+  sinFechas?: boolean;
   bajo?: boolean;
   /** Desde qué columna se sombrea una banda (por ejemplo, la hoja ya no registra). */
   /** `rotuloCorto` se usa cuando la banda mide uno o dos días (va en vertical). */
   banda?: { desde: number; rotulo: string; rotuloCorto?: string } | null;
 }) {
-  const izquierda = escalaDeEje(Math.max(0, ...columnas.map((columna) => columna.total)));
-  const maximoDerecho = derecho
-    ? Math.max(0, derecho.referencia?.valor ?? 0, ...derecho.valores.map((valor) => valor ?? 0))
-    : 0;
-  const derecha = derecho ? escalaDeEje(maximoDerecho) : null;
+  const maximo = Math.max(
+    0,
+    referenciaPedida?.valor ?? 0,
+    ...(linea ? linea.valores.map((valor) => valor ?? 0) : columnas.map((columna) => columna.total)),
+  );
+  const izquierda = escalaDeEje(maximo);
   const columnasCss = `repeat(${Math.max(1, columnas.length)}, minmax(0, 1fr))`;
   // Eje de fechas común de Monitoreo: el día en su columna y el mes debajo donde empieza.
   const [refFechas, anchoFechas] = useAnchoMedido<HTMLDivElement>();
   const rotulos = new Map(ejeDeFechas(columnas.map((columna) => columna.fecha), (anchoFechas || 600) / Math.max(1, columnas.length)).map((rotulo) => [rotulo.indice, rotulo]));
   const x = (i: number) => ((i + 0.5) / Math.max(1, columnas.length)) * 100;
-  const puntos = derecho && derecha
-    ? derecho.valores
-      .map((valor, i) => (valor == null ? null : { x: x(i), y: (valor / derecha.tope) * 100, valor, i }))
+  const puntos = linea
+    ? linea.valores
+      .map((valor, i) => (valor == null ? null : { x: x(i), y: (valor / izquierda.tope) * 100, valor, i }))
       .filter((punto): punto is { x: number; y: number; valor: number; i: number } => punto != null)
     : [];
   const ultimo = puntos.at(-1) ?? null;
-  const referencia = derecho?.referencia && derecha ? (derecho.referencia.valor / derecha.tope) * 100 : null;
+  const referencia = referenciaPedida && referenciaPedida.valor > 0 ? (referenciaPedida.valor / izquierda.tope) * 100 : null;
 
   return (
-    <div className={`mon-trazado${derecho ? " con-derecho" : ""}${bajo ? " is-bajo" : ""}`}>
+    <div className={`mon-trazado${linea ? " is-linea" : ""}${bajo ? " is-bajo" : ""}${sinFechas ? " sin-fechas" : ""}`}>
       <div className="mon-trazado-eje is-izquierdo" aria-hidden="true">
         <span className="mon-trazado-titulo">{tituloIzquierdo}</span>
         {izquierda.marcas.map((marca) => (
@@ -113,7 +122,7 @@ export function TrazadoDeBarras({
               )}
             </div>
           ) : null}
-          {columnas.map((columna, i) => {
+          {linea ? null : columnas.map((columna, i) => {
             const alto = (columna.total / izquierda.tope) * 100;
             return (
               <div key={columna.fecha} className={`mon-trazado-columna${columna.apagada ? " is-apagada" : ""}`} title={columna.titulo} style={{ gridColumn: `${i + 1}` }}>
@@ -130,44 +139,32 @@ export function TrazadoDeBarras({
           })}
         </div>
 
-        {derecho && derecha ? (
+        {referencia != null && referenciaPedida ? (
+          <span className={`mon-trazado-referencia${referenciaPedida.clase ? ` ${referenciaPedida.clase}` : ""}`} style={{ bottom: `${referencia}%` }} title={referenciaPedida.rotulo} />
+        ) : null}
+        {linea ? (
           <>
-            {derecho.referencia ? (
-              <span className="mon-trazado-referencia" style={{ bottom: `${(derecho.referencia.valor / derecha.tope) * 100}%` }} />
-            ) : null}
             <svg className="mon-trazado-linea" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <polyline points={puntos.map((punto) => `${punto.x},${100 - punto.y}`).join(" ")} vectorEffect="non-scaling-stroke" />
             </svg>
             {puntos.map((punto) => (
               <i key={punto.i} className="mon-trazado-punto" style={{ left: `${punto.x}%`, bottom: `${punto.y}%` }} title={`${n(punto.valor)} acumuladas`} />
             ))}
+            {ultimo && linea.rotuloFinal ? (
+              <span className="mon-trazado-cifra is-final" style={{ left: `${ultimo.x}%`, bottom: `${alturaDeCifra(ultimo.y, referencia)}%` }}>{linea.rotuloFinal}</span>
+            ) : null}
           </>
         ) : null}
       </div>
 
-      {derecho && derecha ? (
-        <div className="mon-trazado-eje is-derecho" aria-hidden="true">
-          {/* Una sola lectura del acumulado: su valor final, en una pastilla
-            * anclada al eje a su altura. Las marcas que caerían debajo se
-            * omiten para que nada se pise. */}
-          {derecha.marcas
-            .filter((marca) => !ultimo || !derecho.rotuloFinal || Math.abs((marca / derecha.tope) * 100 - ultimo.y) > 8)
-            .map((marca) => (
-              <span key={marca} className="mon-trazado-marca" style={{ bottom: `${(marca / derecha.tope) * 100}%` }}>{n(marca)}</span>
-            ))}
-          {ultimo && derecho.rotuloFinal ? (
-            <span className="mon-trazado-pastilla" style={{ bottom: `${ultimo.y}%` }}>{derecho.rotuloFinal}</span>
-          ) : null}
-          <span className="mon-trazado-titulo">{derecho.titulo}</span>
+      {sinFechas ? null : (
+        <div ref={refFechas} className="mon-trazado-fechas" style={{ gridTemplateColumns: columnasCss }}>
+          {columnas.map((columna, i) => {
+            const rotulo = rotulos.get(i);
+            return <span key={columna.fecha} className="mon-eje-fecha-html">{rotulo ? <>{rotulo.dia}{rotulo.mes ? <b>{rotulo.mes}</b> : null}</> : null}</span>;
+          })}
         </div>
-      ) : null}
-
-      <div ref={refFechas} className="mon-trazado-fechas" style={{ gridTemplateColumns: columnasCss }}>
-        {columnas.map((columna, i) => {
-          const rotulo = rotulos.get(i);
-          return <span key={columna.fecha} className="mon-eje-fecha-html">{rotulo ? <>{rotulo.dia}{rotulo.mes ? <b>{rotulo.mes}</b> : null}</> : null}</span>;
-        })}
-      </div>
+      )}
     </div>
   );
 }

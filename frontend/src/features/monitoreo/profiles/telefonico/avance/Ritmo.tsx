@@ -18,6 +18,7 @@ import {
 import { metaDelProyecto } from "./metaDelProyecto";
 import { origenDeEfectivas } from "./origenDeEfectivas";
 import { useVariableDeCuotasElegida } from "./variableElegida";
+import { ritmoAlCierre, ventanaDeCampo } from "./ritmoAlCierre";
 import { avisosDelNumerador, filasDeBloque } from "../navegacion/bloques";
 import { TrazadoDeBarras } from "./TrazadoDeBarras";
 import { NotaDelModo } from "../../../core/NotaDelModo";
@@ -105,6 +106,16 @@ export function Ritmo({
     return previos.length ? resumen.acumulado[previos[previos.length - 1]] : null;
   };
   const nombreDeSegmento = rotulo ? rotulo.toLocaleLowerCase("es") : "categoría";
+  // Lo que falta repartido en los días que quedan hasta el cierre del campo (el mismo cálculo de Avance › Cuotas).
+  const ventana = ventanaDeCampo(state?.config?.strategy_phases ?? [], state?.synced_at);
+  const alCierre = ritmoAlCierre({ efectivas: kobo.total, faltan: meta ? Math.max(0, meta - kobo.total) : null, diasConEnvios: resumen.dias, ventana });
+  const necesario = alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza" ? alCierre.necesario : null;
+  const columnasDelDia = fechas.map((iso) => ({
+    fecha: iso,
+    total: kobo.porFecha[iso] ?? 0,
+    titulo: `${fechaCorta(iso)}: ${n(kobo.porFecha[iso] ?? 0)} efectivas, ${n(acumuladoAl(iso) ?? 0)} acumuladas`,
+    segmentos: series.map((serie, i) => ({ clase: `is-serie-${i}`, valor: valorDe(serie, iso) })),
+  }));
   if (!kobo.total && !Object.keys(hoja.totalPorFecha).length) {
     return <RitmoSinSerie reports={reports} sinFecha={sinFecha} meta={meta} />;
   }
@@ -117,38 +128,43 @@ export function Ritmo({
           <RotuloDeTarjeta />
           <header className="mon-cadencia-cabecera">
             <strong>Efectivas {deOrigen} por día{segmento ? ` y ${nombreDeSegmento}` : ""}</strong>
+            {/* La decisión que apoya: si el ritmo de hoy alcanza para cerrar en la fecha. */}
+            {necesario != null && ventana && (alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza") ? (
+              <span className={`mon-cadencia-bajada${alCierre.estado === "no-alcanza" ? " is-alerta" : ""}`}>
+                {decimal(alCierre.actual)} por día; para cerrar el {fechaCorta(ventana.cierre)} hacen falta {decimal(necesario)}
+              </span>
+            ) : null}
           </header>
+          {/* Dos paneles con las mismas columnas, cada uno con su escala: arriba
+            * el acumulado contra la meta, abajo las efectivas por día contra el
+            * ritmo que hace falta para cerrar en la fecha (QA 2026-11-16). */}
+          <TrazadoDeBarras
+            sinFechas
+            tituloIzquierdo={meta ? "Acumulado contra la meta" : "Acumulado"}
+            columnas={columnasDelDia}
+            linea={{ valores: fechas.map((iso) => acumuladoAl(iso)), rotuloFinal: n(kobo.total) }}
+            referencia={meta ? { valor: meta, rotulo: `Meta ${n(meta)}` } : null}
+          />
           <TrazadoDeBarras
             tituloIzquierdo="Efectivas por día"
-            columnas={fechas.map((iso) => ({
-              fecha: iso,
-              total: kobo.porFecha[iso] ?? 0,
-              titulo: `${fechaCorta(iso)}: ${n(kobo.porFecha[iso] ?? 0)} efectivas, ${n(resumen.acumulado[iso] ?? 0)} acumuladas`,
-              segmentos: series.map((serie, i) => ({ clase: `is-serie-${i}`, valor: valorDe(serie, iso) })),
-            }))}
-            derecho={{
-              titulo: "Acumulado",
-              valores: fechas.map((iso) => resumen.acumulado[iso] ?? null),
-              referencia: meta ? { valor: meta, rotulo: `Meta ${n(meta)}` } : null,
-              rotuloFinal: meta ? `${n(kobo.total)} de ${n(meta)}` : `${n(kobo.total)} acumuladas`,
-            }}
+            columnas={columnasDelDia}
+            referencia={necesario ? { valor: necesario, rotulo: `Necesario al cierre: ${decimal(necesario)} por día`, clase: "is-necesario" } : null}
           />
-          {/* Leyenda de rótulos cortos, centrada en la tarjeta. El acumulado y la
-            * meta ya van rotulados en el gráfico: no se repiten aquí. */}
-          {series.length > 1 ? (
-            <ul className="mon-cadencia-leyenda">
-              {series.map((serie, i) => <li key={serie}><i className={`is-serie-${i}`} />{serie}</li>)}
-            </ul>
-          ) : null}
+          <ul className="mon-cadencia-leyenda">
+            {series.length > 1 ? series.map((serie, i) => <li key={serie}><i className={`is-serie-${i}`} />{serie}</li>) : null}
+            {meta ? <li><i className="is-meta" />Meta ({n(meta)})</li> : null}
+            {necesario ? <li><i className="is-necesario" />Necesario al cierre ({decimal(necesario)} por día)</li> : null}
+          </ul>
         </section>
 
-        <section className="mon-ctl-panel mon-cadencia-grafico is-hoja" aria-label="Llamados registrados en la hoja de barrido">
+        <section className="mon-ctl-panel mon-cadencia-grafico is-hoja" aria-label="Llamados por fecha del último intento">
           <header className="mon-cadencia-cabecera">
-            <strong>Llamados registrados en la hoja de barrido</strong>
+            {/* La hoja guarda un status por caso, el del último intento: cuenta casos, no cada llamada (como en Barrido). */}
+            <strong>Llamados por fecha del último intento</strong>
           </header>
           <TrazadoDeBarras
             bajo
-            tituloIzquierdo="Llamados por día"
+            tituloIzquierdo="Casos por día"
             banda={hojaSeDetiene ? { desde: fechas.findIndex((iso) => iso > hojaSeDetiene), rotulo: "Sin registro en la hoja", rotuloCorto: "Sin hoja" } : null}
             columnas={fechas.map((iso) => {
               const familias = hoja.porFecha[iso];
@@ -157,7 +173,7 @@ export function Ritmo({
                 fecha: iso,
                 total,
                 apagada: hojaSeDetiene != null && iso > hojaSeDetiene,
-                titulo: `${fechaCorta(iso)}: ${n(total)} llamados en la hoja`,
+                titulo: `${fechaCorta(iso)}: ${n(total)} ${total === 1 ? "caso" : "casos"} con su último intento ese día`,
                 segmentos: FAMILIAS_DE_LLAMADA.map((familia) => ({ clase: `is-${familia}`, valor: familias?.[familia] ?? 0 })),
               };
             })}

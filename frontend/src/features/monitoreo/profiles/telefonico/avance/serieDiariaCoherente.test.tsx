@@ -70,7 +70,9 @@ describe("la serie diaria de efectivas es una sola", () => {
     expect(entregas).toContain("sin actor");
 
     const ritmo = renderToStaticMarkup(<MemoryRouter><Ritmo reports={REPORTS} state={STATE} /></MemoryRouter>).replace(/<!-- -->/g, "");
-    expect(ritmo).toContain("30 de 100");
+    // El acumulado va en su propio panel: termina en 30, contra la meta de 100 en la misma escala.
+    expect(ritmo).toMatch(/mon-trazado-cifra is-final[^>]*>30</);
+    expect(ritmo).toContain('title="Meta 100"');
     expect(ritmo).not.toContain(">17<");
     expect(ritmo).toContain("sin actor");
   });

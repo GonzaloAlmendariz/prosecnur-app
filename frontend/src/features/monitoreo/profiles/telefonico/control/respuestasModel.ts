@@ -81,7 +81,12 @@ export type TramoDeDuracion = { etiqueta: string; casos: number; corto: boolean 
 
 export type Respuestas = {
   envios: EnvioEfectivo[];
+  /** Únicos por código: un envío por CodPulso. */
   unicas: number;
+  /** Efectivas: códigos únicos con caso en la base, los que cuentan para la meta. */
+  efectivas: number;
+  /** Códigos únicos sin caso en la base. */
+  fueraDeBase: number;
   /** Envíos de más: los que sobran sobre uno por CodPulso. */
   repetidos: number;
   /** CodPulso con más de un envío. */
@@ -112,6 +117,22 @@ function mediana(valores: number[]) {
   return orden.length % 2 ? orden[medio] : (orden[medio - 1] + orden[medio]) / 2;
 }
 
+/**
+ * El motor agrega a `comparacion_codpulso` las efectivas sin caso en la hoja,
+ * con Estado "Fuera de base". Esas filas no son casos: si entraran al conjunto
+ * de la hoja, el envío cruzaría "exacta" consigo mismo.
+ */
+export function filaFueraDeBase(fila: Fila) {
+  return texto(fila["Estado telefónico"] ?? fila["Estado telefonico"]) === "Fuera de base"
+    || texto(fila["Avance telefónico"] ?? fila["Avance telefonico"]) === "Sin registro en barrido";
+}
+
+function tramosConCasos(tramos: TramoDeDuracion[]) {
+  let fin = tramos.length;
+  while (fin > 1 && tramos[fin - 1].casos === 0) fin -= 1;
+  return tramos.slice(0, fin);
+}
+
 export function construirRespuestas({
   reports,
   segmento,
@@ -122,6 +143,7 @@ export function construirRespuestas({
 }): Respuestas {
   const comparacion = new Map<string, Fila>();
   filasDeBloque(reports, ["comparacion_codpulso", "campo_vs_plataforma_codpulso"]).forEach((fila) => {
+    if (filaFueraDeBase(fila)) return;
     const llave = clave(fila.CodPulso ?? fila.Caso);
     if (llave && !comparacion.has(llave)) comparacion.set(llave, fila);
   });
@@ -175,21 +197,25 @@ export function construirRespuestas({
   const conteos: Record<MarcaDeEnvio, number> = { corta: 0, repetida: 0, "no-cruza": 0 };
   envios.forEach((envio) => envio.marcas.forEach((marca) => { conteos[marca] += 1; }));
   const unicas = new Set(envios.map((envio) => clave(envio.codigo)).filter(Boolean)).size;
+  const efectivas = new Set(envios.filter((envio) => envio.cruza).map((envio) => clave(envio.codigoEnHoja || envio.codigo)).filter(Boolean)).size;
+  const fueraDeBase = new Set(envios.filter((envio) => !envio.cruza).map((envio) => clave(envio.codigo)).filter(Boolean)).size;
 
   return {
     envios,
     unicas,
+    efectivas,
+    fueraDeBase,
     repetidos: envios.length - unicas,
     casosRepetidos: [...veces.values()].filter((cuantas) => cuantas > 1).length,
     mediana: mediana(duraciones),
-    tramos: TRAMOS.map((tramo, i) => {
+    tramos: tramosConCasos(TRAMOS.map((tramo, i) => {
       const desde = i === 0 ? Number.NEGATIVE_INFINITY : TRAMOS[i - 1].hasta;
       return {
         etiqueta: tramo.etiqueta,
         casos: duraciones.filter((s) => s >= desde && s < tramo.hasta).length,
         corto: Boolean(tramo.corto),
       };
-    }),
+    })),
     conteos,
     /** Dato neutro: cuántas duraron más de 2 h. No es un problema ni se revisa. */
     largas: duraciones.filter((s) => s > DOS_HORAS).length,

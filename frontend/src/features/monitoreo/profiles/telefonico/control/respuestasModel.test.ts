@@ -90,4 +90,33 @@ describe("Control › Respuestas del telefónico", () => {
     });
     expect(otro.envios.map((e) => e.llave)).toEqual(["normalizada", "no-cruza"]);
   });
+
+  it("una fila que el motor agrega como fuera de base no es un caso de la hoja", () => {
+    // El motor suma a `comparacion_codpulso` las efectivas sin caso, con Estado
+    // «Fuera de base»: si contaran como hoja, cruzarían «exacta» consigo mismas.
+    const fuera = construirRespuestas({
+      reports: reportes({
+        control_tiempo_kobo: [envio("TEL3001", 900), envio("TEL3006", 900), envio("3569", 900)],
+        comparacion_codpulso: [
+          { CodPulso: "TEL3001", "Estado telefónico": "Efectivo" },
+          { CodPulso: "TEL3006", "Estado telefónico": "Fuera de base", "Avance telefónico": "Sin registro en barrido" },
+          { CodPulso: "TEL3569", "Estado telefónico": "Fuera de base", "Avance telefónico": "Sin registro en barrido" },
+        ],
+      }),
+      segmento: "Sede",
+    });
+    expect(fuera.envios.map((e) => e.llave)).toEqual(["exacta", "no-cruza", "no-cruza"]);
+    expect(fuera.envios.map((e) => e.cruza)).toEqual([true, false, false]);
+    expect(fuera.conteos["no-cruza"]).toBe(2);
+  });
+
+  it("no dibuja clases vacías al final del histograma; la de menos de 5 min queda siempre", () => {
+    const sinLargas = construirRespuestas({
+      reports: reportes({ control_tiempo_kobo: [envio("A1", 400), envio("A2", 1000), envio("A3", 1500)], comparacion_codpulso: [] }),
+      segmento: "Sede",
+    });
+    // «< 5 min» es el tramo que se controla: su cero se ve. Las del medio vacías se conservan.
+    expect(sinLargas.tramos.map((t) => t.etiqueta)).toEqual(["< 5 min", "5–10", "10–15", "15–20", "20–30"]);
+    expect(sinLargas.tramos.map((t) => t.casos)).toEqual([0, 1, 0, 1, 1]);
+  });
 });

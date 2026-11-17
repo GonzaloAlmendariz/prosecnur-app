@@ -167,6 +167,16 @@ describe("Control › Avisos del telefónico", () => {
     expect(sinPrefijoDeCodigo("Código: PDM1 y codigo:PDM2")).toBe("PDM1 y PDM2");
   });
 
+  it("rotula con «plataforma» el valor clave que el motor publica con «Kobo»", () => {
+    const { avisos } = construirAvisos(reportes([
+      fila("Alta", "Efectiva Kobo fuera de base", "Llave detectada: TEL3006.", { CodPulso: "TEL3006" }),
+      fila("Alta", "efectiva_kobo_sin_telefonica", "x", { CodPulso: "A1" }),
+    ]));
+    const titulos = avisos.map((aviso) => aviso.titulo);
+    expect(titulos).toContain("Envío fuera de la base");
+    expect(titulos.join(" ")).not.toMatch(/kobo/i);
+  });
+
   it("dos alertas de asignación del mismo dueño son un responsable", () => {
     const { avisos } = construirAvisos(reportes([
       fila("Media", "Responsable con casos por iniciar", "Ana tiene 4 casos por iniciar", { Responsable: "Ana" }),

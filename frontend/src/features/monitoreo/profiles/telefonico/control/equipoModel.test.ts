@@ -105,4 +105,41 @@ describe("Control › Equipo del telefónico", () => {
     });
     expect(equipo.operadores.map((op) => op.nombre)).toEqual(["Ines", "Diego", "Ana", "Julia"]);
   });
+
+  it("QA 2026-11-16: quien no barre su lista va primero, aunque otro tenga una efectiva sin envío", () => {
+    const fila = (Responsable: string, asignados: number, sinLlamar: number, hojaSinEnvio = 0) => ({
+      Responsable, "Casos asignados": asignados, Barridos: asignados - sinLlamar, "No barridos": sinLlamar, "Tel. efectiva sin efectiva Kobo": hojaSinEnvio,
+    });
+    const intentos = (Responsable: string, promedio: number) => ({ Responsable, "Casos reintentables": 10, "Promedio intentos": promedio });
+    const reports = reportes({
+      operacion_responsable: [
+        fila("Ines", 88, 15, 7), fila("Elena", 112, 24, 1), fila("Carla", 90, 72), fila("Diego", 113, 15), fila("Julia", 165, 29), fila("Felipe", 84, 3),
+      ],
+      reintentos_responsable: [
+        intentos("Ines", 3.5), intentos("Elena", 3.7), intentos("Carla", 4.0), intentos("Diego", 1.4), intentos("Julia", 3.9), intentos("Felipe", 8.0),
+      ],
+    });
+    const equipo = construirEquipo({ reports, reglas: [] });
+    // Carla: 80 % de su lista sin llamar frente a una mediana del equipo de 17 %.
+    expect(equipo.operadores.map((op) => op.nombre)).toEqual(["Carla", "Ines", "Elena", "Diego", "Felipe", "Julia"]);
+    expect(equipo.operadores[0].noBarre).toBe(true);
+    // Insistir mucho no es alerta: Felipe (8 intentos) no sube por eso.
+    expect(equipo.operadores.find((op) => op.nombre === "Felipe")?.noBarre).toBe(false);
+  });
+
+  it("los días sin actividad, frente al equipo, también cuentan como no barrer", () => {
+    const fila = (Responsable: string, sinLlamar: number) => ({ Responsable, "Casos asignados": 90, Barridos: 90 - sinLlamar, "No barridos": sinLlamar });
+    const reports = reportes({ operacion_responsable: [fila("Ana", 10), fila("Bruno", 12), fila("Carla", 11), fila("Diego", 9)] });
+    const equipo = construirEquipo({
+      reports,
+      reglas: [],
+      actividad: {
+        corte: "2026-11-16",
+        ultimaLlamada: new Map([["ana", "2026-11-16"], ["bruno", "2026-11-15"], ["carla", "2026-11-11"], ["diego", "2026-11-16"]]),
+      },
+    });
+    expect(equipo.operadores[0].nombre).toBe("Carla");
+    expect(equipo.operadores[0].diasSinActividad).toBe(5);
+    expect(equipo.operadores.find((op) => op.nombre === "Bruno")?.noBarre).toBe(false);
+  });
 });

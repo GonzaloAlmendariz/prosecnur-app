@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAcreditacionReports, MonitoreoProfile } from "../../../../../api/client";
 import {
+  rotuloDeDecision,
   SIN_RESPONSABLE,
   casosDeDiscrepancia,
   conflictosDeEnlace,
@@ -113,5 +114,14 @@ describe("Control › Discrepancias", () => {
     });
     expect(conflictos[1]).toMatchObject({ codigoEscrito: "TEL9999", escrito: null, motivo: "fuera-de-la-hoja" });
     expect(conflictosDeEnlace(null)).toEqual([]);
+  });
+});
+
+describe("decisión de un envío fuera de la base (QA 2026-11-16)", () => {
+  it("no se rotula «Cuenta mientras tanto»: sin caso no cuenta para la meta", () => {
+    expect(rotuloDeDecision({ sentido: "kobo_sin_hoja", decision: "pendiente", hojaDice: "Fuera de base" })).toBe("Sin caso, no cuenta");
+    expect(rotuloDeDecision({ sentido: "kobo_sin_hoja", decision: "pendiente", hojaDice: "Contactar después" })).toBe("Cuenta mientras tanto");
+    expect(rotuloDeDecision({ sentido: "kobo_sin_hoja", decision: "cuenta", hojaDice: "Fuera de base" })).toBe("Cuenta");
+    expect(rotuloDeDecision({ sentido: "hoja_sin_kobo", decision: "pendiente", hojaDice: "Efectiva" })).toBe("Va a Avisos");
   });
 });

@@ -95,8 +95,17 @@ describe("Avance › Cuotas del telefónico", () => {
   });
 
   it("la cadena no inventa pasos que el corte no trae", () => {
-    expect(cadenaDeLaCifra({ recibidas: null, encuesta: "", pasanFiltro: 424, criterios: "Intro/Consent: Yes", unicas: 423 })
+    expect(cadenaDeLaCifra({ recibidas: null, encuesta: "", pasanFiltro: 424, criterios: "Intro/Consent: Yes", efectivas: 423 })
       .map((paso) => paso.valor)).toEqual([424, 423]);
+  });
+
+  it("nombra cada paso con su palabra: válidos, únicos por código y efectivas (demo telefónico)", () => {
+    const pasos = cadenaDeLaCifra({ recibidas: null, encuesta: "", pasanFiltro: 229, criterios: "Consentimiento: Sí", unicos: 228, efectivas: 226 });
+    expect(pasos.map((paso) => [paso.nombre, paso.valor])).toEqual([
+      ["Envíos válidos", 229],
+      ["Únicos por código", 228],
+      ["Efectivas", 226],
+    ]);
   });
 });
 

@@ -106,7 +106,8 @@ export function entradaDeCuotasFaltante(
       encuesta: encuestas.map((encuesta) => encuesta.title || encuesta.label || "").filter(Boolean).join(" y "),
       pasanFiltro: tiempos.length || null,
       criterios: criterios || "Filtro de efectiva sin declarar",
-      unicas: modelo.total.efectivas,
+      unicos: new Set(tiempos.map((fila) => String(fila.CodPulso ?? "").trim().toUpperCase()).filter(Boolean)).size || null,
+      efectivas: modelo.total.efectivas,
     }),
   };
 }

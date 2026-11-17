@@ -88,7 +88,19 @@ export type ColumnaQueSeLee = {
  * dimensiones cuando la declara; si no, se busca por nombre. La llave va
  * primero, con su primera columna candidata.
  */
-export function columnasQueSeLeen(contrato: AcreditacionPhoneSourceContract, state: MonitoreoState | null | undefined): ColumnaQueSeLee[] {
+/**
+ * Variables de cuota que el contrato del universo lista por nombre (las de un
+ * barrido con sede, atención y trámite). No se dan por leídas: salen sólo si
+ * la fuente las declara; las que lee el corte llegan en `variablesDeCuota`.
+ */
+const CUOTAS_DEL_CONTRATO = new Set(["sede", "atencion", "tramite"]);
+
+export function columnasQueSeLeen(
+  contrato: AcreditacionPhoneSourceContract,
+  state: MonitoreoState | null | undefined,
+  /** Variables de cuota que trae el corte (las de `cuotas_variable` con meta), por su nombre. */
+  variablesDeCuota: readonly string[] = [],
+): ColumnaQueSeLee[] {
   const filas: ColumnaQueSeLee[] = [];
   const llave = state?.config?.monitoreo_profile?.key_rules;
   if (llave?.universe_fields?.length) {
@@ -103,7 +115,15 @@ export function columnasQueSeLeen(contrato: AcreditacionPhoneSourceContract, sta
     });
     slot.expected.forEach((dato) => {
       const declarada = dimensiones.get(dato.toLowerCase());
+      if (pieza === "Universo" && CUOTAS_DEL_CONTRATO.has(dato) && !declarada) return;
       filas.push({ pieza, dato, rotulo: rotuloDeDato(dato) ?? dato, columna: declarada ?? "", declarada: Boolean(declarada) });
+    });
+    if (pieza !== "Universo") return;
+    const yaLeidas = new Set(filas.filter((fila) => fila.pieza === "Universo").map((fila) => fila.columna.toLowerCase()).filter(Boolean));
+    variablesDeCuota.map((variable) => variable.trim()).filter(Boolean).forEach((variable) => {
+      if (yaLeidas.has(variable.toLowerCase())) return;
+      yaLeidas.add(variable.toLowerCase());
+      filas.push({ pieza, dato: `cuota:${variable}`, rotulo: `Cuota (${variable})`, columna: variable, declarada: true });
     });
   });
   return filas;

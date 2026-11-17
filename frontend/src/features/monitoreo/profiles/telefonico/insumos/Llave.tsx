@@ -25,6 +25,7 @@ import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "../control/controlTelefonico.css";
 import "./insumosTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { enviosValidos } from "../vocabularioDeEfectivas";
 
 
 function n(valor: number) {
@@ -119,7 +120,7 @@ export function LlaveYFiltros({
         </section>
 
         <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cruce con la base">
-          <strong>Cruce de las efectivas con la base</strong>
+          <strong>Cruce de los envíos válidos con la base</strong>
           {cruce.total ? (
             <div className="mon-llave-cruce">
               <ul className="mon-llave-pasos">
@@ -141,10 +142,10 @@ export function LlaveYFiltros({
               </div>
             </div>
           ) : (
-            <NotaDelModo tono="neutro">El corte no trae efectivas para cruzar.</NotaDelModo>
+            <NotaDelModo tono="neutro">El corte no trae envíos válidos para cruzar.</NotaDelModo>
           )}
           {cruce.total && !conRevision ? (
-            <NotaDelModo tono="exito">Todas las efectivas cruzan tal cual con la hoja.</NotaDelModo>
+            <NotaDelModo tono="exito">Todos los envíos válidos cruzan tal cual con la hoja.</NotaDelModo>
           ) : null}
         </section>
 
@@ -164,10 +165,10 @@ export function LlaveYFiltros({
         </section>
         <EquivalenciasDeNombres reports={reports} state={state} onStateChange={onStateChange} />
         <OrigenDeLaMuestra reports={reports} state={state} onStateChange={onStateChange} />
-        <section className="mon-ctl-panel mon-llave-envios" aria-label="Efectivas y su cruce" data-qa-geometry-capacity="owned">
+        <section className="mon-ctl-panel mon-llave-envios" aria-label="Envíos válidos y su cruce" data-qa-geometry-capacity="owned">
           <header className="mon-insumos-cabecera">
-            <strong>Efectivas y su cruce</strong>
-            <span>{envios.length ? `${n(envios.length)} envíos que pasan el filtro` : ""}</span>
+            <strong>Envíos válidos y su cruce</strong>
+            <span>{envios.length ? enviosValidos(envios.length, n) : ""}</span>
           </header>
           {envios.length ? (
             <div className="mon-llave-marco">
@@ -195,7 +196,7 @@ export function LlaveYFiltros({
               </table>
             </div>
           ) : (
-            <EstadoVacio icono={<ListChecks size={15} />} titulo="Sin efectivas en el corte." />
+            <EstadoVacio icono={<ListChecks size={15} />} titulo="Sin envíos válidos en el corte." />
           )}
         </section>
       </div>
@@ -221,9 +222,9 @@ export function LlaveYFiltros({
                 ))}
               </ul>
             ) : cruce.total ? (
-              <EstadoVacio icono={<CheckCircle2 size={15} />} titulo="Todas las efectivas cruzan tal cual con la hoja." />
+              <EstadoVacio icono={<CheckCircle2 size={15} />} titulo="Todos los envíos válidos cruzan tal cual con la hoja." />
             ) : (
-              <EstadoVacio icono={<ListChecks size={15} />} titulo="Sin efectivas, no hay cruces que revisar." />
+              <EstadoVacio icono={<ListChecks size={15} />} titulo="Sin envíos válidos, no hay cruces que revisar." />
             )}
           </section>
         </div>

@@ -89,9 +89,9 @@ export function Respuestas({
       </section>
 
       <div className="mon-respuestas-medio">
-        <section className="mon-ctl-panel mon-respuestas-duracion" aria-label="Duración de las efectivas">
+        <section className="mon-ctl-panel mon-respuestas-duracion" aria-label="Duración de los envíos válidos">
           <header className="mon-ctl-panel-cabecera">
-            <b>Duración de las {n(modelo.envios.length)} efectivas</b>
+            <b>Duración de {modelo.envios.length === 1 ? "1 envío válido" : `los ${n(modelo.envios.length)} envíos válidos`}</b>
             <span
               className="mon-respuestas-mediana"
               title={`Entre el inicio y el fin${modelo.largas ? `. ${n(modelo.largas)} ${modelo.largas === 1 ? "duró" : "duraron"} más de 2 h` : ""}`}
@@ -123,9 +123,9 @@ export function Respuestas({
         </section>
       </div>
 
-      <section className="mon-ctl-panel mon-respuestas-registro" aria-label="Registro de efectivas">
+      <section className="mon-ctl-panel mon-respuestas-registro" aria-label="Registro de envíos válidos">
         <div className="mon-respuestas-filtros">
-          <div className="mon-respuestas-chips" role="group" aria-label="Filtrar efectivas">
+          <div className="mon-respuestas-chips" role="group" aria-label="Filtrar envíos válidos">
             {CHIPS.map((chip) => (
               <button
                 key={chip.id}
@@ -188,7 +188,7 @@ export function Respuestas({
         </div>
         {/* Que marcar no excluye ya lo dice «Qué cuenta» (Aviso, no excluye): el pie sólo cuenta. */}
         <footer className="mon-respuestas-pie">
-          {n(visibles.length)} de {n(modelo.envios.length)} efectivas
+          {n(visibles.length)} de {n(modelo.envios.length)} envíos válidos
         </footer>
       </section>
     </div>

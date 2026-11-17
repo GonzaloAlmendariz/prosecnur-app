@@ -156,7 +156,7 @@ export function acreditacionQualityHeroTitle(activeAlerts: number, tone: Acredit
 }
 
 export function acreditacionQualityHeroCopy(activeAlerts: number, locations: number) {
-  if (!activeAlerts) return "El reporte canónico no trae señales reales de enlace, duración, asignación o conciliación Kobo-barrido.";
+  if (!activeAlerts) return "El reporte canónico no trae señales reales de enlace, duración, asignación o conciliación entre la plataforma y el barrido.";
   return locations
     ? "Las alertas separan señales de enlace, duración y conciliación para decidir qué debe pasar a supervisión."
     : "Las alertas están listas para revisión de calidad.";
@@ -410,8 +410,8 @@ function acreditacionQualityAlertTitle(type: string, detail: string, owner = "")
     if (minutes <= 2) return "Encuesta extremadamente corta";
     return "Encuesta muy corta";
   }
-  if (key.includes("diferencia") && key.includes("efectiv")) return "Diferencia de efectivas Kobo-barrido";
-  if (key.includes("efectivas plataforma") || key.includes("efectivas en plataforma")) return "Efectivas Kobo por conciliar";
+  if (key.includes("diferencia") && key.includes("efectiv")) return "Diferencia de efectivas entre la plataforma y el barrido";
+  if (key.includes("efectivas plataforma") || key.includes("efectivas en plataforma")) return "Efectivas de la plataforma por conciliar";
   if (key.includes("casos sin responsable")) return "Casos sin responsable";
   if (key.includes("responsable no barridos") && (ownerKey === "sin responsable" || detailKey.includes("sin responsable"))) return "Casos sin responsable por barrer";
   if (key.includes("responsable no barridos")) return "Responsable con casos por iniciar";
@@ -419,9 +419,10 @@ function acreditacionQualityAlertTitle(type: string, detail: string, owner = "")
   if (key.includes("llave no detectada")) return "No se reconoce el código de cruce del barrido";
   if (key.includes("llave faltante respuesta")) return "Respuestas sin código de cruce";
   if (key.includes("formato codpulso")) return "Sugerencia de formato CodPulso";
-  if (key.includes("efectiva sin cruce base")) return "Efectiva Kobo fuera de base";
-  if (key.includes("efectivo telefonico sin kobo")) return "Efectivo telefónico sin efectiva Kobo";
-  if (key.includes("efectiva kobo sin telefonica")) return "Efectiva Kobo sin efectiva telefónica";
+  // "Efectiva Kobo fuera de base" es el valor clave que publica el motor; se lee tal cual y se rotula aquí.
+  if (key.includes("efectiva sin cruce base") || (key.includes("efectiva") && key.includes("fuera de base"))) return "Envío fuera de la base";
+  if (key.includes("efectivo telefonico sin kobo")) return "Efectivo en la hoja sin efectiva en la plataforma";
+  if (key.includes("efectiva kobo sin telefonica")) return "Efectiva en la plataforma sin efectiva en la hoja";
   if (key.includes("efectivo telefonico sin plataforma")) return "Efectivo telefónico sin plataforma completa";
   if (key.includes("efectivo telefonico parcial plataforma")) return "Efectivo telefónico con plataforma parcial";
   if (key.includes("rechazo telefonico con respuesta")) return "Rechazo telefónico con respuesta de plataforma";
@@ -488,19 +489,19 @@ function acreditacionQualityAlertDetail(type: string, detail: string, owner = ""
   }
   if (key.includes("efectiva sin cruce base")) {
     const detectedKey = detail.match(/Llave detectada:\s*([^.]*)/i)?.[1]?.trim();
-    return `Kobo trae una respuesta completa, pero la llave detectada no aparece en la base${detectedKey ? ` (${detectedKey})` : ""}. No se invalida automáticamente: requiere revisar código, correo o nombre contra el universo.`;
+    return `La plataforma trae una respuesta completa, pero la llave detectada no aparece en la base${detectedKey ? ` (${detectedKey})` : ""}. No se invalida automáticamente: requiere revisar código, correo o nombre contra el universo.`;
   }
   if (key.includes("efectivo telefonico sin plataforma")) {
     return "El barrido marca el caso como efectivo, pero la plataforma no tiene una respuesta completa conciliada.";
   }
   if (key.includes("efectivo telefonico sin kobo")) {
-    return "El barrido marca el caso como efectivo, pero Kobo no tiene una efectiva conciliada para ese CodPulso.";
+    return "El barrido marca el caso como efectivo, pero la plataforma no tiene una efectiva conciliada para ese código.";
   }
   if (key.includes("efectiva kobo sin telefonica")) {
-    return "Kobo tiene una efectiva filtrada, pero el barrido no declara ese CodPulso como efectivo.";
+    return "La plataforma tiene una efectiva filtrada, pero el barrido no declara ese código como efectivo.";
   }
   if (key.includes("efectivo telefonico parcial plataforma")) {
-    return "El barrido marca el caso como efectivo, pero SurveyMonkey conserva una respuesta parcial.";
+    return "El barrido marca el caso como efectivo, pero la plataforma conserva una respuesta parcial.";
   }
   if (key.includes("rechazo telefonico con respuesta")) {
     return "El barrido registra rechazo telefónico, pero existe una respuesta en plataforma que debe revisarse.";

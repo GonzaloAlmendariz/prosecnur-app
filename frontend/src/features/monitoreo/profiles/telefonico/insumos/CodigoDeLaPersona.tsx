@@ -98,7 +98,7 @@ export function CodigoDeLaPersona({
           </p>
         ) : null}
         <p className="mon-codigo-persona-detalle">
-          Hoy cruzan {formatoConteo(cruce.cruzan)} de {formatoConteo(cruce.total)} efectivas.
+          Hoy cruzan {formatoConteo(cruce.cruzan)} de {formatoConteo(cruce.total)} envíos válidos.
           {envio.hecho ? " Pregunta guardada: el cruce se recalcula al Actualizar." : cambia && elegida ? " Al confirmar, el cruce se recalcula al Actualizar." : ""}
         </p>
         {envio.error ? <NotaDelModo tono="error" estado>{envio.error}</NotaDelModo> : null}

@@ -6,7 +6,8 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { resumenDeEquipo } from "../conteoDeEquipo";
 import { EquipoMatriz } from "./EquipoMatriz";
 import { FAMILIAS_DEL_CLIENTE, rotuloDeRegla } from "./familiasDelCliente";
-import { construirEquipo, familiasDe, statusDe, type Equipo as Modelo, type OperadorDeEquipo } from "./equipoModel";
+import { actividadDelEquipo, construirEquipo, familiasDe, statusDe, type Equipo as Modelo, type OperadorDeEquipo } from "./equipoModel";
+import { diaLocal } from "../avance/ritmoAlCierre";
 import { ChipDeSeveridad } from "./NoBarridos";
 import { UMBRALES_NO_BARRIDO, construirNoBarridos, diasLegibles, type OperadorNoBarrido } from "./noBarridosModel";
 import "./controlTelefonico.css";
@@ -27,6 +28,12 @@ function decimal(valor: number | null | undefined) {
   return valor == null ? "—" : valor.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+/** "hoy", "ayer", "hace 5 días". */
+function haceDias(dias: number | null) {
+  if (dias == null) return "—";
+  return dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${formatoConteo(dias)} días`;
+}
+
 const HOJA_SIN_ENVIO = "Efectivas en la hoja sin envío efectivo en la plataforma";
 const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
 
@@ -40,6 +47,7 @@ function TablaDeCarga({
   onElegir: (nombre: string) => void;
 }) {
   const maximo = Math.max(1, ...modelo.operadores.map((op) => op.asignados));
+  const conActividad = modelo.operadores.some((op) => op.diasSinActividad != null);
   return (
     <div className="mon-ctl-tabla-marco">
       <table className="mon-ctl-tabla">
@@ -49,6 +57,7 @@ function TablaDeCarga({
             <th scope="col" className="is-num">Asignados</th>
             <th scope="col">Llamados</th>
             <th scope="col" className="is-num">Sin llamar</th>
+            {conActividad ? <th scope="col" className="is-num" title="Días desde el último intento que registró en la hoja, al corte">Último intento</th> : null}
             <th scope="col" className="is-num">Efectivas hoja</th>
             <th scope="col" className="is-num">Efectivas plataforma</th>
             <th scope="col" className="is-num" title={HOJA_SIN_ENVIO}>Hoja sin envío</th>
@@ -66,7 +75,8 @@ function TablaDeCarga({
         <tbody>
           {modelo.operadores.map((op) => {
             const activo = op.nombre === elegido;
-            const altoSinLlamar = op.asignados > 0 && op.sinLlamar / op.asignados >= 0.6;
+            // No barre: mucho sin llamar o días sin intentos, frente al equipo (`marcarQuienNoBarre`).
+            const altoSinLlamar = op.noBarre;
             return (
               <tr key={op.nombre} className={activo ? "is-activo" : undefined} aria-current={activo ? "true" : undefined}>
                 <th scope="row"><button type="button" onClick={() => onElegir(op.nombre)}>{op.nombre}</button></th>
@@ -75,7 +85,13 @@ function TablaDeCarga({
                   <i aria-hidden="true"><b style={{ width: `${(op.llamados / maximo) * 100}%` }} /></i>
                   <span className="is-num">{n(op.llamados)}</span>
                 </td>
-                <td className={`is-num mon-equipo-sin-llamar${altoSinLlamar ? " is-alto" : ""}`}>{n(op.sinLlamar)}</td>
+                <td className={`is-num mon-equipo-sin-llamar${altoSinLlamar ? " is-alto" : ""}`}>
+                  {n(op.sinLlamar)}
+                  {altoSinLlamar ? <span className="pulso-sr-only">, no barre su lista</span> : null}
+                </td>
+                {conActividad ? (
+                  <td className={`is-num mon-equipo-ultimo${altoSinLlamar && (op.diasSinActividad ?? 0) >= 2 ? " mon-equipo-sin-llamar is-alto" : ""}`}>{haceDias(op.diasSinActividad)}</td>
+                ) : null}
                 <td className="is-num">{n(op.efectivasHoja)}</td>
                 <td className="is-num">{n(op.efectivasKobo)}</td>
                 <td className={`is-num${op.hojaSinEnvio ? " mon-equipo-brecha" : ""}`} title={op.hojaSinEnvio ? HOJA_SIN_ENVIO : undefined}>{n(op.hojaSinEnvio)}</td>
@@ -94,6 +110,7 @@ function TablaDeCarga({
               <td className="is-num">{n(modelo.sinAsignar.asignados)}</td>
               <td className="is-num">—</td>
               <td className="is-num">{n(modelo.sinAsignar.asignados)}</td>
+              {conActividad ? <td className="is-num">—</td> : null}
               <td className="is-num">0</td>
               <td className="is-num">{n(modelo.sinAsignar.efectivasKobo)}</td>
               <td className="is-num">—</td>
@@ -258,8 +275,13 @@ export function Equipo({
   state: MonitoreoState | null | undefined;
 }) {
   const reglas = state?.config?.operational_model?.state_rules;
-  const modelo = useMemo(() => construirEquipo({ reports, reglas: reglas ?? [] }), [reports, reglas]);
   const noBarridos = useMemo(() => construirNoBarridos(reports, state?.synced_at), [reports, state?.synced_at]);
+  // El último intento de cada operador (No barridos) entra al orden: quien lleva días sin llamar sube.
+  const actividad = useMemo(
+    () => (noBarridos.clave === "lista" ? actividadDelEquipo(noBarridos.operadores, diaLocal(state?.synced_at)) : null),
+    [noBarridos, state?.synced_at],
+  );
+  const modelo = useMemo(() => construirEquipo({ reports, reglas: reglas ?? [], actividad }), [reports, reglas, actividad]);
   const panel = usePanelDireccionable(PANEL_ESTADOS);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const elegido = modelo.operadores.find((op) => op.nombre === foco) ?? modelo.operadores[0] ?? null;

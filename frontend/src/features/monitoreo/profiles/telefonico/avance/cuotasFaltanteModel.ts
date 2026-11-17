@@ -15,6 +15,7 @@
  */
 
 import { avanceContraMetas } from "../../../core/avanceContraMetas";
+import { DETALLE_DE_EFECTIVAS, PASO_DE_EFECTIVAS } from "../vocabularioDeEfectivas";
 import { caracterEfectivo, estadoDeCuota, type CaracterDeCuota, type EstadoDeCuota } from "../../../core/caracterDeCuota";
 import { buildTelefonicoCumplimiento } from "../telefonicoGoalModel";
 import { parseAcreditacionDailyDate } from "./ritmoDiario";
@@ -299,25 +300,31 @@ export function llevaFaltanteDiario(modelo: CuotasFaltante): boolean {
 
 /**
  * «De dónde sale la cifra» con lo que viaja: envíos recibidos por la encuesta
- * (si la metadata del sync los cuenta), envíos que pasan el filtro de efectiva
- * (`control_tiempo_kobo`) y efectivas únicas que cuentan para la cuota.
+ * (si la metadata del sync los cuenta), envíos válidos (`control_tiempo_kobo`),
+ * únicos por código y, al final, las efectivas con caso que cuentan para la
+ * meta. Cada paso con su palabra de `vocabularioDeEfectivas`.
  */
 export function cadenaDeLaCifra({
   recibidas,
   encuesta,
   pasanFiltro,
   criterios,
-  unicas,
+  unicos = null,
+  efectivas,
 }: {
   recibidas: number | null;
   encuesta: string;
   pasanFiltro: number | null;
   criterios: string;
-  unicas: number;
+  /** Códigos distintos entre los envíos válidos. */
+  unicos?: number | null;
+  /** Las que cuentan para la meta: el total del modelo de cuotas. */
+  efectivas: number;
 }): CadenaDeLaCifra {
   const pasos: CadenaDeLaCifra = [];
-  if (recibidas != null && recibidas > 0) pasos.push({ nombre: "Recibidas en la plataforma", detalle: encuesta, valor: recibidas });
-  if (pasanFiltro != null && pasanFiltro > 0) pasos.push({ nombre: "Pasan el filtro de efectiva", detalle: criterios, valor: pasanFiltro });
-  pasos.push({ nombre: "Únicas por código", detalle: "Las que cuentan para la cuota", valor: unicas });
+  if (recibidas != null && recibidas > 0) pasos.push({ nombre: PASO_DE_EFECTIVAS.recibidos, detalle: encuesta, valor: recibidas });
+  if (pasanFiltro != null && pasanFiltro > 0) pasos.push({ nombre: PASO_DE_EFECTIVAS.validos, detalle: criterios, valor: pasanFiltro });
+  if (unicos != null && unicos > 0) pasos.push({ nombre: PASO_DE_EFECTIVAS.unicos, detalle: DETALLE_DE_EFECTIVAS.unicos, valor: unicos });
+  pasos.push({ nombre: PASO_DE_EFECTIVAS.efectivas, detalle: DETALLE_DE_EFECTIVAS.efectivas, valor: efectivas });
   return pasos;
 }

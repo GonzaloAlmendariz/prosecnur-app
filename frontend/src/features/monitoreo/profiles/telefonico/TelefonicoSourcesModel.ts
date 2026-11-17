@@ -262,9 +262,9 @@ export function buildAcreditacionPhoneSourceContract(
   };
   const platform: AcreditacionPhoneSourceSlot = {
     key: "plataforma",
-    // «Kobo» a secas nombraba el servicio; esto nombra el objeto y conserva
-    // dónde vive, que en telefónico el usuario sí necesita distinguir de la hoja.
-    label: "Encuesta en Kobo",
+    // Nombra el objeto y dónde vive sin suponer el servicio: la encuesta puede
+    // venir de varias plataformas (el chip del conector sí dice cuál).
+    label: "Encuesta en la plataforma",
     purpose: "Efectivas por CodPulso",
     expected: ["CodPulso", "consentimiento", "fecha", "respuesta"],
     sources: platformSources,
