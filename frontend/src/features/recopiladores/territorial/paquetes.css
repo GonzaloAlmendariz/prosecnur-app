@@ -22,6 +22,14 @@
 .rec-terr-paquetes-secundaria {
   background: var(--pulso-surface-2);
 }
+/* La lista de titulares toma el alto que deja el resto del panel y se desplaza dentro: el panel acaba al ras de la
+   columna de piezas sin hueco abajo. */
+/* El mínimo es bajo a propósito: si la lista empujara el panel más alto que la columna de piezas, el hueco pasaría a
+   "Hojas de ruteo y de consolidados". En una sola columna la lista va con alto propio. */
+.rec-terr-paquetes-secundaria .rec-terr-puntuales-lista { flex: 1 1 0; min-height: 96px; overflow-y: auto; }
+@media (max-width: 1100px) {
+  .rec-terr-paquetes-secundaria .rec-terr-puntuales-lista { flex: none; min-height: 0; max-height: 320px; }
+}
 
 .rec-terr-piezas {
   display: flex;

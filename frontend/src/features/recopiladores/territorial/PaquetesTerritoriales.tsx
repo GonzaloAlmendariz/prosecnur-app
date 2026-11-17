@@ -112,7 +112,15 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
   const pasos = pasosDeEntrega(config?.territorios.length ?? 0, salidas);
   const listo = listoParaEntregar(pasos);
   const corriendo = [genZip, genExcel, genPuntuales].some((g) => g.estado.fase === "en_curso");
-  const { filas, coincidencias } = useMemo(() => candidatasDeReemplazo(muestra?.blocks ?? [], busqueda, elegidas), [busqueda, elegidas, muestra]);
+  // Sin búsqueda, la lista trae todas las titulares (las elegidas primero) y llena el panel con su propio scroll, en
+  // vez de un panel con un hueco abajo (demo de Lima, 16/11/2026); con búsqueda, las que coinciden, como en Selección.
+  const { filas, coincidencias } = useMemo(() => {
+    const titulares = muestra?.blocks ?? [];
+    if (busqueda.trim()) return candidatasDeReemplazo(titulares, busqueda, elegidas);
+    const set = new Set(elegidas);
+    const fila = (b: (typeof titulares)[number]) => ({ id: b.id_manzana, codigo: codigoDeUmp(b), distrito: b.distrito, zona: b.zona, elegida: set.has(b.id_manzana) });
+    return { filas: [...titulares.filter((b) => set.has(b.id_manzana)), ...titulares.filter((b) => !set.has(b.id_manzana))].map(fila), coincidencias: 0 };
+  }, [busqueda, elegidas, muestra]);
   const paquete = conteosDelPaquete(muestra?.blocks ?? [], muestra?.replacement_blocks ?? []);
   const porDistrito = useMemo(() => conteosPorDistrito(muestra?.blocks ?? [], muestra?.replacement_blocks ?? []), [muestra]);
   // M14: las titulares por revisar (mismo criterio que Unidades y Selección) se sugieren primero, con su motivo.
@@ -283,7 +291,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
           ) : null}
           <PulsoInput type="search" size="sm" aria-label="Buscar titular" placeholder="Buscar UMP, distrito o zona" value={busqueda} disabled={!muestra || corriendo} onChange={(ev) => setBusqueda(ev.target.value)} />
           {filas.length ? (
-            <ul className="rec-terr-filas">
+            <ul className="rec-terr-filas rec-terr-puntuales-lista">
               {filas.map((f) => (
                 <li key={f.id} data-elegida={f.elegida ? "" : undefined}>
                   {/* La fila entera es la etiqueta del switch: un clic en ella lo activa, sin anidar controles. */}
