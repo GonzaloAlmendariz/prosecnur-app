@@ -89,6 +89,10 @@
 
 /* Cara 2: el mapa ocupa la cara entera, con una trama de calles en esqueleto y la manzana al centro. */
 .rec-maqueta-mapa { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-height: 220px; }
+/* El mapa real ocupa el alto que deja la Cara 1; la manzana va en el color del módulo, no en el de Hojas de ruta. */
+.rec-maqueta-mapa > .hr-mapa-manzana { flex: 1 1 auto; margin-top: var(--pulso-space-2); min-height: 0; }
+.rec-maqueta-mapa > .hr-mapa-manzana svg { flex: 1 1 auto; height: auto; min-height: 180px; border-radius: 8px; }
+.rec-maqueta-mapa .hr-mapa-manzana-esta { fill: var(--pulso-module-fieldkit); }
 .rec-maqueta-trama {
   position: relative;
   flex: 1 1 auto;

@@ -1,14 +1,23 @@
 // La ficha de una UMP en maqueta (Gonzalo, 2026-10-31): al abrir la hoja se ve cómo está
-// armada —sus partes y los datos de esa UMP— sin generar nada en el servidor. La vista
-// previa real (PNG con el mapa) se pide aparte, porque cuesta.
+// armada (sus partes y los datos de esa UMP) sin generar nada en el servidor. La vista
+// previa real (PNG) se pide aparte, porque cuesta. La Cara 2 dibuja el mapa real de la manzana
+// con la cartografía de Hojas de ruta (Gonzalo, 2026-11-16: "porque el mapa tiene que ser asi si
+// se peude msotrr una pquena elegante"); mientras se lee, o si la manzana no está, queda la trama.
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import { MapaManzana } from "../../hojasRuta/mapa/manzanas/MapaManzana";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
+import { useGeometriaDistrito } from "../../hojasRuta/mapa/territorio/useGeometriaDistrito";
+import "../../hojasRuta/mapa/manzanas/fichaManzana.css";
+import "../../hojasRuta/mapa/territorio/viasPrincipales.css";
 import "./maquetaFicha.css";
 
 const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"));
 
 export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
+  const { piezas, cargando } = useGeometriaDistrito(unidad.ubigeo || null);
+  // La UMP se cruza con la cartografía por su código de manzana (unit_id), no por zona y manzana sueltas.
+  const manzana = piezas?.manzanas.find((m) => m.id === unidad.unit_id) ?? null;
   const encuestas = unidad.rango_inicio !== null && unidad.rango_fin !== null ? `${unidad.rango_inicio} a ${unidad.rango_fin}` : "—";
   return (
     <div className="rec-maqueta" aria-label={`Estructura de la ficha de ${unidad.label}`}>
@@ -56,7 +65,11 @@ export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
         <section className="rec-maqueta-bloque rec-maqueta-mapa">
           <h4>Mapa de la manzana</h4>
           <p>La manzana {unidad.manzana || ""} con sus calles y las aledañas por si se agota.</p>
-          <span className="rec-maqueta-trama" aria-hidden><i /></span>
+          {manzana && piezas ? (
+            <MapaManzana manzana={manzana} vecinas={piezas.manzanas} vias={piezas.vias} />
+          ) : (
+            <span className="rec-maqueta-trama" aria-hidden aria-busy={cargando}><i /></span>
+          )}
         </section>
       </div>
     </div>

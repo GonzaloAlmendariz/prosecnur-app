@@ -34,7 +34,7 @@
   box-shadow: var(--pulso-shadow-soft);
 }
 /* El rótulo del escenario va arriba, como un rótulo de sección, no como una leyenda gris suelta abajo. */
-.rec-terr-ficha-escenario figcaption {
+.rec-terr-ficha-escenario > figcaption {
   order: -1;
   font-size: var(--pulso-type-caption-size);
   font-weight: 700;
