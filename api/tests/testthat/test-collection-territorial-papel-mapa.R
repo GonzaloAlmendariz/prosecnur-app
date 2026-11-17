@@ -20,6 +20,28 @@ test_that("los nombres van en castellano: artículos en minúscula salvo el que 
   expect_identical(.mtpm_nombre("AV. LOS PROCERES"), "Av. Los Proceres")
 })
 
+test_that("un código de vía conserva sus mayúsculas y su guion se dibuja como guion (Z25)", {
+  expect_identical(.hojas_ruta_title_case(c("PE-3S", "cu-698", "LM-120 NORTE", "SOCIO-CULTURAL")),
+                   c("PE-3S", "CU-698", "LM-120 Norte", "Socio-Cultural"))
+  expect_identical(.mtpm_nombre("CU-698"), "CU-698")
+  expect_identical(.hojas_ruta_ficha_nombre("PE-1N"), "PE-1N")
+  # En el device pdf() el "-" sale como signo menos (U+2212); el U+00AD es el guion de esa codificación.
+  expect_identical(.hojas_ruta_pdf_guion(c("PE-3S", "-5", "a - b")), c("PE\u00ad3S", "-5", "a - b"))
+})
+
+test_that("el recuadro toma la proporción del distrito: uno alargado se acorta, uno casi cuadrado usa todo el alto", {
+  expect_equal(.mtpm_alto_mapa(c(0, 0, 10000, 3000), 7.3, 5.9), 7.3 * 0.3)
+  expect_identical(.mtpm_alto_mapa(c(0, 0, 9000, 10000), 7.3, 5.9), 5.9)
+})
+
+test_that("dos rótulos girados que se montan en un recuadro apaisado no salen los dos", {
+  r <- list(list(name = "Avenida Humberto Vidal Unda", x = 0.30, y = 0.5, angle = 90, rank = 2L),
+            list(name = "Carretera Longitudinal", x = 0.305, y = 0.45, angle = 85, rank = 2L),
+            list(name = "Avenida Collasuyo", x = 0.80, y = 0.5, angle = 0, rank = 4L))
+  out <- .mtpm_sin_choques(r, 7.3, 2.2)
+  expect_identical(vapply(out, `[[`, "", "name"), c("Avenida Humberto Vidal Unda", "Avenida Collasuyo"))
+})
+
 test_that("el modelo dice qué falta y por qué: sin cartografía, sin vías o mapa completo", {
   sin <- collection_territorial_papel_mapa_modelo("CUSCO", list(ok = FALSE))
   expect_identical(sin$estado, "sin_cartografia")
@@ -103,6 +125,10 @@ test_that("proyecto de referencia: fichas de Lima y Cusco a dos caras con el map
   expect_match(cara2, "Avenida o vía principal", fixed = TRUE)
   expect_match(cara2, sprintf("vías %s.", fuente_vias), fixed = TRUE)
   expect_false(grepl("no trae vías|croquis", cara2))
+  # Z25: el distrito alargado deja el alto sobrante para observaciones; los códigos de vía sin signo menos.
+  expect_match(cara2, "Observaciones", fixed = TRUE)
+  expect_false(grepl("\u2212", cara2, fixed = TRUE))
+  expect_false(grepl("Observaciones", lima$paginas[[2]], fixed = TRUE))
 
   peri <- texto(id_de("periurbano"))
   expect_identical(peri$r$paginas, 1L)

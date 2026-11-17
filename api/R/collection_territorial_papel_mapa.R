@@ -86,6 +86,20 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
   f
 }
 
+# Caja del distrito en metros: el contorno propio o, si no lo hay, las manzanas.
+.mtpm_bbox <- function(geometria) {
+  anillos <- lapply(unlist(lapply(geometria$manzanas, `[[`, 5L), recursive = FALSE), .mtpm_matriz)
+  pts <- do.call(rbind, c(geometria$contorno, if (!length(geometria$contorno)) anillos))
+  c(min(pts[, 1]), min(pts[, 2]), max(pts[, 1]), max(pts[, 2]))
+}
+
+# Alto del recuadro (pulgadas) que pide la proporción del distrito con su margen, sin pasar del alto disponible:
+# un distrito alargado (Cusco) no deja media hoja en blanco dentro del marco; uno casi cuadrado usa todo el alto.
+.mtpm_alto_mapa <- function(bbox, w_in, h_max_in, pad = 0.03) {
+  sx <- max(bbox[[3]] - bbox[[1]], 1); sy <- max(bbox[[4]] - bbox[[2]], 1)
+  min(h_max_in, w_in * sy / sx)
+}
+
 # ¿Algún punto de la matriz cae en la vista (xmin, ymin, xmax, ymax)?
 .mtpm_en_vista <- function(m, vista) any(m[, 1] >= vista[[1]] & m[, 1] <= vista[[3]] & m[, 2] >= vista[[2]] & m[, 2] <= vista[[4]])
 
@@ -95,8 +109,7 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
 # Dibuja el mapa dentro del viewport ya abierto. Devuelve los rótulos de vías dibujados.
 .mtpm_dibujar_mapa <- function(geometria, w_in, h_in, tk) {
   anillos <- lapply(unlist(lapply(geometria$manzanas, `[[`, 5L), recursive = FALSE), .mtpm_matriz)
-  pts <- do.call(rbind, c(geometria$contorno, if (!length(geometria$contorno)) anillos))
-  bbox <- c(min(pts[, 1]), min(pts[, 2]), max(pts[, 1]), max(pts[, 2]))
+  bbox <- .mtpm_bbox(geometria)
   project <- .mtpm_proyeccion(bbox, w_in, h_in)
   vista <- attr(project, "vista")
   # Distritos vecinos en gris, para ubicar el borde; sólo los que asoman en el recuadro (los de toda la región
@@ -153,6 +166,7 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
   }, nombradas, mats)
   candidatas <- Filter(function(cn) length(cn$lines) > 0L, candidatas)
   rotulos <- .hojas_ruta_pdf_street_label_candidates_map(candidatas, project, max_labels = 90L, viewport_aspect = w_in / h_in)
+  rotulos <- .mtpm_sin_choques(rotulos, w_in, h_in)
   if (length(rotulos)) {
     .hojas_ruta_mapa_textos(vapply(rotulos, function(l) as.character(l$name), ""), vapply(rotulos, `[[`, 0, "x"), vapply(rotulos, `[[`, 0, "y"),
                             rot = vapply(rotulos, function(l) as.numeric(l$angle), 0),
@@ -160,6 +174,41 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
                             face = "bold", col = "#262626", halo_pt = 0.9)
   }
   invisible(rotulos)
+}
+
+# Esquinas (pulgadas) del rectángulo girado que ocupa un rótulo, con su halo y un respiro.
+.mtpm_caja_rotulo <- function(l, w_in, h_in, pad_in = 0.025) {
+  size <- if (l$rank <= 3L) 6.6 else 6.0
+  ancho <- nchar(as.character(l$name), type = "width") * size * 0.55 / 72 + 2 * pad_in
+  alto <- size * 1.15 / 72 + 2 * pad_in
+  a <- as.numeric(l$angle) * pi / 180
+  u <- c(cos(a), sin(a)); v <- c(-sin(a), cos(a))
+  cx <- l$x * w_in; cy <- l$y * h_in
+  rbind(c(cx, cy) + (-u * ancho - v * alto) / 2, c(cx, cy) + (u * ancho - v * alto) / 2,
+        c(cx, cy) + (u * ancho + v * alto) / 2, c(cx, cy) + (-u * ancho + v * alto) / 2)
+}
+
+# ¿Se tocan dos rectángulos girados? Ejes separadores: basta un eje donde las proyecciones no se cruzan.
+.mtpm_cajas_chocan <- function(a, b) {
+  for (m in list(a, b)) for (k in 1:2) {
+    e <- m[k + 1L, ] - m[k, ]; n <- c(-e[2], e[1])
+    pa <- a %*% n; pb <- b %*% n
+    if (max(pa) < min(pb) || max(pb) < min(pa)) return(FALSE)
+  }
+  TRUE
+}
+
+# El selector de Hojas mide las cajas en npc, y en un recuadro apaisado un rótulo girado ocupa en y más de lo
+# que calcula: con el marco ajustado al distrito se montaban nombres. Se revisa en pulgadas, en el orden de
+# prioridad del selector, y se descarta el que choca con uno ya aceptado.
+.mtpm_sin_choques <- function(rotulos, w_in, h_in) {
+  cajas <- list(); out <- list()
+  for (l in rotulos) {
+    caja <- .mtpm_caja_rotulo(l, w_in, h_in)
+    if (any(vapply(cajas, function(o) .mtpm_cajas_chocan(caja, o), logical(1)))) next
+    cajas[[length(cajas) + 1L]] <- caja; out[[length(out) + 1L]] <- l
+  }
+  out
 }
 
 # Leyenda de una línea bajo el mapa.
@@ -179,6 +228,18 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
   partes <- c(if (nzchar(modelo$fuente_manzanas)) sprintf("manzanas %s", modelo$fuente_manzanas),
               if (nzchar(modelo$fuente_vias) && modelo$vias > 0L) sprintf("vías %s", modelo$fuente_vias))
   if (length(partes)) .hojas_ruta_hd_txt_at(sprintf("Fuente: %s.", paste(partes, collapse = " y ")), x, y, 7, tk$soft)
+}
+
+# Área de observaciones con renglones en el alto que deja libre un distrito alargado. Si el espacio no alcanza
+# para tres renglones no se dibuja (el mapa ocupa casi toda la hoja).
+.mtpm_observaciones <- function(y_top, y_min, margen, ancho, tk, paso = 0.030) {
+  n <- floor((y_top - 0.020 - y_min) / paso)
+  if (n < 3L) return(invisible(0L))
+  .hojas_ruta_hd_txt_at("Observaciones", margen, y_top, 8, tk$ink)
+  ys <- y_top - 0.012 - seq_len(n) * paso
+  grid::grid.segments(x0 = margen, x1 = margen + ancho, y0 = ys, y1 = ys,
+                      gp = grid::gpar(col = tk$tbl_frame, lwd = 0.5))
+  invisible(n)
 }
 
 #' Dibuja la cara 2 de una ficha urbana en una página nueva del device abierto.
@@ -203,6 +264,9 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
     lineas <- .mtp_partir(modelo$causa, ancho - 0.040, 8.4)
     for (j in seq_along(lineas)) .hojas_ruta_hd_txt_at(lineas[[j]], margen + 0.020, y_top - 0.020 - (j - 1L) * 0.013, 8.4, tk$soft)
   } else {
+    # El recuadro toma la proporción del distrito; el alto que sobra pasa al área de observaciones, bajo la leyenda.
+    h_in <- .mtpm_alto_mapa(.mtpm_bbox(geometria), w_in, h_in)
+    h <- h_in / geo$page_h; y_bot <- y_top - h
     grid::pushViewport(grid::viewport(x = margen, y = y_bot, width = ancho, height = h, just = c("left", "bottom"), clip = "on"))
     grid::grid.rect(gp = grid::gpar(fill = "#fbfbfb", col = NA))
     .mtpm_dibujar_mapa(geometria, w_in, h_in, tk)
@@ -211,6 +275,7 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
                     gp = grid::gpar(fill = NA, col = tk$tbl_frame, lwd = 0.8))
     .mtpm_leyenda(modelo, margen, y_bot - 0.016, tk)
     if (nzchar(modelo$causa)) .hojas_ruta_hd_txt_at(modelo$causa, margen, y_bot - 0.032, 7, tk$soft)
+    .mtpm_observaciones(y_bot - if (nzchar(modelo$causa)) 0.056 else 0.044, 0.112, margen, ancho, tk)
   }
   .mtp_pie(ctx, "Hoja de conteo por cuotas, cara 2 de 2", paginas, tk, ty, geo)
   invisible(modelo)

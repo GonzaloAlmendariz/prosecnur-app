@@ -7110,7 +7110,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
 
 .hojas_ruta_title_case <- function(x) {
   x <- tolower(as.character(x %||% ""))
-  tools::toTitleCase(x)
+  .hojas_ruta_codigos_via(tools::toTitleCase(x))
 }
 
 .hojas_ruta_pdf_text <- function(label, x, y, w = NULL, h = NULL, align = "left",

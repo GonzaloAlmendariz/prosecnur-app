@@ -174,6 +174,7 @@
 .hojas_ruta_mapa_textos <- function(label, x, y, rot = 0, size = 6, face = "plain", col = "#111111",
                                     halo_pt = 0.8) {
   if (!length(label)) return(invisible(FALSE))
+  label <- .hojas_ruta_pdf_guion(label)  # "PE-3S" con guion, no con signo menos (Z25)
   n <- length(label)
   rep_n <- function(v) if (length(v) == 1L) rep(v, n) else v
   rot <- rep_n(rot); size <- rep_n(size); face <- rep_n(face); col <- rep_n(col)
