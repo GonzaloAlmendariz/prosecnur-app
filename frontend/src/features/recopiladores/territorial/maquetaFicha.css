@@ -3,7 +3,8 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--pulso-space-3);
-  align-items: start;
+  /* Las dos caras de la hoja tienen el mismo alto, como en el papel. */
+  align-items: stretch;
 }
 
 .rec-maqueta-cara {

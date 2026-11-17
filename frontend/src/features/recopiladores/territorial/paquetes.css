@@ -4,7 +4,8 @@
 .rec-terr-paquetes {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
-  align-items: start;
+  /* La columna de piezas y la de reemplazos puntuales terminan al ras. */
+  align-items: stretch;
   gap: var(--pulso-space-4);
 }
 @media (max-width: 1100px) {
@@ -16,6 +17,8 @@
   gap: var(--pulso-space-4);
   min-width: 0;
 }
+/* El último panel de la columna crece hasta el pie: la columna no deja un hueco bajo sí. */
+.rec-terr-paquetes-principal > :last-child { flex: 1 1 auto; }
 .rec-terr-paquetes-secundaria {
   background: var(--pulso-surface-2);
 }

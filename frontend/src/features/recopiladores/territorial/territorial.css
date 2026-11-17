@@ -222,7 +222,8 @@
 .rec-terr-tarjetas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  align-items: start;
+  /* Paneles hermanos en fila miden lo mismo (Gonzalo, 16/11: "por qué estos cuadros tienen alturas diferentes"). */
+  align-items: stretch;
   gap: var(--pulso-space-3);
 }
 
