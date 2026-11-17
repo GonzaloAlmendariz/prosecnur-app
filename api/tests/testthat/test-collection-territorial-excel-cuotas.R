@@ -236,3 +236,25 @@ test_that("por cuotas, lo que campo ya declaró (Estado y fechas) vuelve escrito
   expect_identical(e$estado_declarado, "En campo")
   expect_identical(e$fecha_salida, "2026-11-10")
 })
+
+test_that("zona con dos personas: Estado y fechas iguales en sus filas, una sola entrada al leer, y aviso si la segunda difiere", {
+  sid <- .mtxc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  n_ate <- collection_territorial_unidades(sid, "territorial.principal")$units[[1]]$n
+  collection_territorial_asignacion_put(sid, asignacion = list(
+    list(id_zona = "150103", codigo = "P844", parte = 40L), list(id_zona = "150103", codigo = "P930", parte = n_ate - 40L)),
+    estados = list(list(id_manzana = "150103", estado_declarado = "En campo", fecha_salida = "2026-11-10", fecha_entrega = "", conteos = list())))
+  x <- collection_territorial_asignacion_excel(sid)
+  path <- session_get(sid)$files[[x$file_id]]$path
+  t <- openxlsx::read.xlsx(path, sheet = "Asignación", startRow = 4, check.names = FALSE, sep.names = " ")
+  filas <- which(as.character(t[["Código de zona"]]) == "150103")
+  expect_identical(t$Estado[filas], c("En campo", "En campo"))
+  imp <- collection_territorial_asignacion_importar(sid, file_raw = readBin(path, "raw", file.info(path)$size))
+  expect_length(Filter(function(e) identical(e$id_manzana, "150103"), imp$estados), 1L)
+  expect_length(imp$problemas, 0L)
+  # Campo cambia el Estado sólo en la segunda fila: se avisa, no se pierde en silencio.
+  wb <- openxlsx::loadWorkbook(path)
+  openxlsx::writeData(wb, "Asignación", "Finalizada", startCol = match("Estado", names(t)), startRow = 4 + filas[[2]])
+  f <- tempfile(fileext = ".xlsx"); openxlsx::saveWorkbook(wb, f)
+  imp2 <- collection_territorial_asignacion_importar(sid, file_raw = readBin(f, "raw", file.info(f)$size))
+  expect_true(any(grepl("se leen de su primera fila", vapply(imp2$problemas, `[[`, "", "motivo"))))
+})

@@ -356,6 +356,15 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
         problemas[[length(problemas) + 1L]] <- list(fila = fila, id_manzana = id, valor = as.character(v), motivo = sprintf("El conteo del código %s no es un entero desde cero", k))
       } else cuenta[[k]] <- as.integer(num)
     }
+    # Zona con varias personas: Estado y fechas se leen de su primera fila. Si otra fila trae algo distinto, se avisa
+    # en vez de descartarlo en silencio (verificador, 17/11/2026).
+    if (repetida) {
+      prev <- estados[[id]] %||% list(estado_declarado = "", fecha_salida = "", fecha_entrega = "")
+      distinto <- (nzchar(est) && !identical(est, prev$estado_declarado) && !identical(est, "Pendiente")) ||
+        (!is.na(fs) && !identical(fs, prev$fecha_salida)) || (!is.na(fe) && !identical(fe, prev$fecha_entrega))
+      if (distinto) problemas[[length(problemas) + 1L]] <- list(fila = fila, id_manzana = id, valor = est,
+        motivo = "En una zona con varias personas, el Estado y las fechas se leen de su primera fila; esta fila no se lee")
+    }
     if (!repetida && (nzchar(est) || !is.na(fs) || !is.na(fe) || length(cuenta))) {
       estados[[id]] <- list(id_manzana = id, estado_declarado = est,
                             fecha_salida = if (is.na(fs)) "" else fs, fecha_entrega = if (is.na(fe)) "" else fe,
