@@ -74,6 +74,12 @@ export type FilaDeUmp = {
   ultimoCaso: string;
   /** Las celdas que faltan, en frase: «30 a 44 años». */
   faltantes: Array<{ texto: string; falta: number }>;
+  /**
+   * Lo que falta en la manzana en uso por celda de cuota, sexo y edad por separado ("Falta 1: hombre", "Falta 3:
+   * mujer", "Falta 1: 18 a 24 años"): el formato de las tarjetas de Faltante, el mismo de la tabla y de la ficha.
+   * Las celdas cruzadas del motor (`faltantes`, "mujer de 18 a 24 años") suman distinto y no van en la tarjeta.
+   */
+  faltaPorCelda: Array<{ texto: string; falta: number }>;
   bloque: TerritorialQuotaProgressBlock;
   /** Id de la titular (ADR 0149); vacío en cortes viejos. */
   umpId: string;
@@ -296,6 +302,7 @@ export function construirFaltante(reports: MonitoreoTerritorialDashboard | null 
       faltantes: deficitsEnUso.length
         ? deficitsEnUso.map((item) => ({ texto: textoDeDeficit(item), falta: Math.round(n(item.missing)) }))
         : celdas.filter((celda) => celda.falta > 0).map((celda) => ({ texto: celdaEnFrase(celda.clave), falta: celda.falta })),
+      faltaPorCelda: celdas.filter((celda) => celda.falta > 0).map((celda) => ({ texto: celdaEnFrase(celda.clave), falta: celda.falta })),
       bloque,
       umpId: uso?.umpId ?? umpId,
       uso,
@@ -349,6 +356,32 @@ export function saldoDeSubsanaciones(fila: Pick<FilaDeUmp, "ganancia" | "perdida
     fila.perdida > 0 ? `−${fmt(fila.perdida)}` : "",
   ].filter(Boolean);
   return partes.length ? partes.join(" ") : "—";
+}
+
+/** "el reemplazo" o "la titular": la manzana en uso de la UMP, para rotular su falta. */
+export function manzanaEnUsoEnFrase(fila: Pick<FilaDeUmp, "reemplazo">): string {
+  return fila.reemplazo ? "el reemplazo" : "la titular";
+}
+
+/**
+ * La falta de la UMP cuando suma casos de su otra manzana (ADR 0149 §4) y no coincide con la de la manzana en uso:
+ * "Falta 1 a la UMP" o, si con esos casos ya llega a la meta, "Manzana por decidir". `null` si las dos coinciden y
+ * basta con la falta de la manzana. Es la cifra de Recorrido ("Falta 1") y de la ficha ("Cuentan 7 de 8").
+ */
+export function faltaDeLaUmpAparte(fila: Pick<FilaDeUmp, "falta" | "faltaDeLaUmp" | "sumanDeLaOtra">): string | null {
+  if (fila.sumanDeLaOtra <= 0 || fila.falta <= 0 || fila.faltaDeLaUmp === fila.falta) return null;
+  return fila.faltaDeLaUmp > 0 ? `Falta ${fmt(fila.faltaDeLaUmp)} a la UMP` : "Manzana por decidir";
+}
+
+/**
+ * Si la columna "Cubre" dice lo mismo en todas las filas con falta (ninguna trae sugerencia), `{ conFalta }`: la
+ * columna se quita y la frase va una vez al pie. `null` si las filas dicen cosas distintas y la columna se queda.
+ */
+export function cubreComun(filas: readonly Pick<FilaDeUmp, "cubre" | "falta">[]): { conFalta: number } | null {
+  if (filas.some((fila) => fila.cubre?.tipo === "sugerencia")) return null;
+  const conFalta = filas.filter((fila) => fila.falta > 0);
+  const tipos = new Set(conFalta.map((fila) => fila.cubre?.tipo ?? "ninguno"));
+  return tipos.size > 1 ? null : { conFalta: conFalta.length };
 }
 
 /** «UMP 142, a 0.45 km», «Sin excedente compatible cerca» o «—». */

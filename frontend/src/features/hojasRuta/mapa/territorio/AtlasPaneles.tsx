@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, MapPinned, Plus, Inbox, Trash2 } from "../..
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { InspectorCabecera } from "../InspectorCabecera";
 import { proyectarLonLat } from "../lienzo/camara";
-import type { CiudadAtlas } from "./ciudades";
+import { textoDeProvincias, type CiudadAtlas } from "./ciudades";
 import { ciudadesDeDepartamento } from "./atlasFoco";
 import "./atlas.css";
 import { DistritoAtlasTarjeta, type DistritoAtlas } from "./DistritoAtlasTarjeta";
@@ -56,7 +56,7 @@ const fmtPi = (pi: number) => pi.toFixed(2);
 /** "Fija, 13 rutas", "Aleatoria, 11 rutas (π 0.45)", "No seleccionada (π 0.20)". */
 export function textoDeCondicion(d: CiudadDelDiseno): string {
   const rutas = `${fmt(d.rutas)} ${d.rutas === 1 ? "ruta" : "rutas"}`;
-  if (d.condicion === "fija") return d.provincias > 1 ? `Fijas (${d.provincias} provincias), ${rutas}` : `Fija, ${rutas}`;
+  if (d.condicion === "fija") return d.provincias > 1 ? `Fija, ${d.provincias} provincias, ${rutas}` : `Fija, ${rutas}`;
   if (d.condicion === "aleatoria") return `Aleatoria, ${rutas} (π ${fmtPi(d.pi)})`;
   return `No seleccionada (π ${fmtPi(d.pi)})`;
 }
@@ -68,7 +68,10 @@ export function AtlasEstructura(props: EstructuraProps) {
 
 /** Con el diseño calculado: cuántas ciudades se visitan y, por macrorregión, la condición de cada una. */
 function AtlasDelDiseno({ ciudades, confirmados, enfocada, onAbrir, diseno }: EstructuraProps & { diseno: DisenoDelAtlas }) {
-  const visitadas = diseno.conteo.fija + diseno.conteo.aleatoria;
+  // F5: las ciudades son entradas del mapa (Lima y Callao es una), y suman lo que suman los grupos de abajo; las
+  // provincias, la unidad del diseño, se dicen aparte.
+  const visitadas = diseno.ciudades.fija + diseno.ciudades.aleatoria;
+  const provincias = diseno.conteo.fija + diseno.conteo.aleatoria;
   const grupos = gruposPorMacrorregion(ciudades, diseno);
   return (
     <div className="hr-atlas-estructura">
@@ -76,8 +79,9 @@ function AtlasDelDiseno({ ciudades, confirmados, enfocada, onAbrir, diseno }: Es
         <small>Territorio del estudio</small>
         <h2>{fmt(visitadas)} {visitadas === 1 ? "ciudad visitada" : "ciudades visitadas"}</h2>
         <p>
+          {provincias > visitadas ? `${textoDeProvincias(provincias)}, ` : ""}
           {diseno.distritosConRuta != null
-            ? `${fmt(diseno.distritosConRuta)} distritos con ruta, de ${fmt(confirmados.length)} confirmados`
+            ? `${fmt(diseno.distritosConRuta)} distritos con ruta de ${fmt(confirmados.length)} confirmados`
             : `${fmt(confirmados.length)} distritos confirmados`}
         </p>
       </header>

@@ -10,7 +10,10 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt, fmtConSigno } from "../rotulos";
 import {
   construirFaltante,
+  cubreComun,
+  faltaDeLaUmpAparte,
   filtrarFilas,
+  manzanaEnUsoEnFrase,
   saldoDeSubsanaciones,
   textoDeQuienCubre,
   textoSinExcedente,
@@ -215,14 +218,7 @@ function PanelDePendientes({
               <strong>UMP {fila.ump}</strong>
               <span>{fila.distrito}, manzana {fila.manzana}, {fila.aplicador}</span>
             </div>
-            <div className="mon-falt-tarjeta-linea is-falta">
-              {fila.faltantes.map((item) => (
-                <EstadoChip key={item.texto} label={`Falta ${fmt(item.falta)}: ${item.texto}`} tone="warn" />
-              ))}
-              {fila.cubre?.tipo === "sugerencia" ? (
-                <EstadoChip label={`Sugerencia desde la ${textoDeQuienCubre(fila.cubre)}`} tone="info" />
-              ) : null}
-            </div>
+            <FaltaDeLaTarjeta fila={fila} />
             <div className="mon-falt-tarjeta-accion">
               {fila.ultimoCaso ? <small>Último caso el {fila.ultimoCaso}</small> : null}
               {fila.cubre?.tipo === "sugerencia" ? (
@@ -254,6 +250,34 @@ function PanelDePendientes({
   );
 }
 
+/**
+ * La falta de una tarjeta, celda por celda y con sexo y edad por separado, como la tabla. Si la UMP suma casos de su
+ * otra manzana (ADR 0149 §4), primero va la falta de la UMP (la de Recorrido y la ficha) y la de la manzana en uso
+ * queda debajo, rotulada.
+ */
+function FaltaDeLaTarjeta({ fila }: { fila: FilaDeUmp }) {
+  const deLaUmp = faltaDeLaUmpAparte(fila);
+  const sugerencia = fila.cubre?.tipo === "sugerencia"
+    ? <EstadoChip label={`Sugerencia desde la ${textoDeQuienCubre(fila.cubre)}`} tone="info" />
+    : null;
+  const celdas = fila.faltaPorCelda.map((item) => (
+    <EstadoChip key={item.texto} label={`Falta ${fmt(item.falta)}: ${item.texto}`} tone="warn" />
+  ));
+  if (!deLaUmp) return <div className="mon-falt-tarjeta-linea is-falta">{celdas}{sugerencia}</div>;
+  return (
+    <>
+      <div className="mon-falt-tarjeta-linea is-falta">
+        <EstadoChip label={deLaUmp} tone="warn" />
+        <span>{fmt(fila.sumanDeLaOtra)} {fila.sumanDeLaOtra === 1 ? "caso" : "casos"} de {fila.reemplazo ? "la titular" : "el reemplazo"} por decidir</span>
+        {sugerencia}
+      </div>
+      <div className="mon-falt-tarjeta-linea is-detalle">
+        <span>Falta en {manzanaEnUsoEnFrase(fila)}: {fmt(fila.falta)}</span>
+        {celdas}
+      </div>
+    </>
+  );
+}
 
 function MapaDeCalor({ modelo }: { modelo: ModeloFaltante }) {
   const columnas = modelo.columnasDeDistritos;
@@ -382,6 +406,9 @@ function TablaDeCuotas({
   onFoco: (ump: string) => void;
 }) {
   const conSaldo = hayAlgunSaldo(filas);
+  // Con la misma frase en todas las filas con falta ("Sin excedente"), la columna no informa fila por fila: se quita, y
+  // la frase queda una vez en el pie del panel de arriba ("Ninguna de las 52 UMP con celda pendiente tiene...").
+  const conCubre = cubreComun(filas) == null;
 
   if (!filas.length) {
     return (
@@ -402,7 +429,7 @@ function TablaDeCuotas({
             {columnas.map((columna) => <th key={columna.clave} scope="col" className="is-celda">{columna.rotulo}</th>)}
             <th scope="col" className="is-num">Falta</th>
             {conSaldo ? <th scope="col" className="is-num" title="Saldo de subsanaciones recibidas o cedidas">Saldo</th> : null}
-            <th scope="col" className="is-cubre" title="Quién cubre la falta">Cubre</th>
+            {conCubre ? <th scope="col" className="is-cubre" title="Quién cubre la falta">Cubre</th> : null}
           </tr>
         </thead>
         <tbody key={entrada} data-filas-entran={entrada > 0 ? "" : undefined}>
@@ -433,19 +460,35 @@ function TablaDeCuotas({
                     const celda = fila.celdas.find((item) => item.clave === columna.clave);
                     return <td key={columna.clave} className="is-celda">{celda ? <CeldaDeTabla celda={celda} /> : null}</td>;
                   })}
-                  <td className={`is-num${fila.falta > 0 ? " is-falta" : ""}`}>{fmt(fila.falta)}</td>
+                  <CeldaDeFalta fila={fila} />
                   {conSaldo ? <td className="is-num">{saldoDeSubsanaciones(fila)}</td> : null}
-                  <td className="is-cubre" title={fila.falta > 0 ? quienCubreCorto(fila.cubre).titulo : undefined}>
-                    {fila.cubre?.tipo === "sugerencia" ? (
-                      <span className="mon-falt-chip is-sugerencia">{textoDeQuienCubre(fila.cubre)}</span>
-                    ) : fila.falta > 0 ? quienCubreCorto(fila.cubre).texto : "—"}
-                  </td>
+                  {conCubre ? (
+                    <td className="is-cubre" title={fila.falta > 0 ? quienCubreCorto(fila.cubre).titulo : undefined}>
+                      {fila.cubre?.tipo === "sugerencia" ? (
+                        <span className="mon-falt-chip is-sugerencia">{textoDeQuienCubre(fila.cubre)}</span>
+                      ) : fila.falta > 0 ? quienCubreCorto(fila.cubre).texto : "—"}
+                    </td>
+                  ) : null}
                 </tr>
             );
           })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * La falta de la UMP, la misma de Recorrido y de la ficha. Si la UMP suma casos de su otra manzana, la falta de la
+ * manzana en uso va debajo, rotulada ("4 en el reemplazo").
+ */
+function CeldaDeFalta({ fila }: { fila: FilaDeUmp }) {
+  const aparte = faltaDeLaUmpAparte(fila) != null;
+  return (
+    <td className={`is-num${fila.faltaDeLaUmp > 0 ? " is-falta" : ""}${aparte ? " is-con-detalle" : ""}`}>
+      {fmt(fila.faltaDeLaUmp)}
+      {aparte ? <small>{fmt(fila.falta)} en {manzanaEnUsoEnFrase(fila)}</small> : null}
+    </td>
   );
 }
 

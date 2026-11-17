@@ -31,6 +31,9 @@ describe("Territorio: el diseño en el atlas", () => {
   it("cuenta por provincia y une Lima y Callao en su ciudad del atlas", () => {
     const d = disenoDelAtlas(estrato, indice, [{ n_used: 8 }, { n_used: 0 }, { n_used: 16 }]);
     expect(d?.conteo).toEqual({ fija: 2, aleatoria: 1, "no-seleccionada": 1 });
+    // F5: la leyenda y el encabezado cuentan ciudades del mapa; Lima y Callao es una (con dos provincias) y la suma
+    // de condiciones da las ciudades del mapa.
+    expect(d?.ciudades).toEqual({ fija: 1, aleatoria: 1, "no-seleccionada": 1 });
     expect(d?.porCiudad.get("lima")).toMatchObject({ condicion: "fija", rutas: 135, provincias: 2 });
     expect(d?.porCiudad.get("0218")).toMatchObject({ condicion: "aleatoria", pi: 0.6 });
     expect(d?.porCiudad.get("0201")?.condicion).toBe("no-seleccionada");

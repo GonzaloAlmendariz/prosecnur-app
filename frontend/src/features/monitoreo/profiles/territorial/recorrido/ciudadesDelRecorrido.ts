@@ -32,7 +32,15 @@ export type CiudadDelRecorrido = {
  * recibido y la suma de sus UMP. Un distrito fuera del índice va al grupo
  * "Otros distritos", al final.
  */
-export function ciudadesDelCampo(distritos: readonly DistritoDelCampo[], indice: readonly CiudadDelIndice[]): CiudadDelRecorrido[] {
+export function ciudadesDelCampo(
+  distritos: readonly DistritoDelCampo[],
+  indice: readonly CiudadDelIndice[],
+  /**
+   * El rótulo de cada provincia (código de 4 dígitos) como lo dice Avance por ciudad: "Chimbote (Santa)". Una ciudad
+   * de una sola provincia toma ese rótulo en el selector y en la lista; la de varias (Lima y Callao) conserva el suyo.
+   */
+  rotulosDeProvincia: ReadonlyMap<string, string> = new Map(),
+): CiudadDelRecorrido[] {
   const ciudadDe = new Map<string, CiudadDelIndice>();
   for (const ciudad of indice) for (const ubigeo of ciudad.ubigeos) ciudadDe.set(normalizeRouteBlockCode(ubigeo), ciudad);
   const porCodigo = new Map<string, CiudadDelRecorrido>();
@@ -49,6 +57,12 @@ export function ciudadesDelCampo(distritos: readonly DistritoDelCampo[], indice:
     actual.sinParte += distrito.sinParte;
     actual.total += distrito.total;
     porCodigo.set(codigo, actual);
+  }
+  for (const ciudad of porCodigo.values()) {
+    if (ciudad.codigo === CIUDAD_SIN_INDICE) continue;
+    const provincias = provinciasDe(ciudad);
+    const rotulo = provincias.size === 1 ? rotulosDeProvincia.get([...provincias][0]) : undefined;
+    if (rotulo) ciudad.nombre = rotulo;
   }
   return [...porCodigo.values()].sort((a, b) => Number(a.codigo === CIUDAD_SIN_INDICE) - Number(b.codigo === CIUDAD_SIN_INDICE)
     || b.total - a.total
@@ -71,15 +85,17 @@ export function ciudadVigente(ciudades: readonly CiudadDelRecorrido[], pedida: s
   return ciudades.find((ciudad) => ciudad.codigo === pedida) ?? ciudades[0];
 }
 
+function provinciasDe(ciudad: Pick<CiudadDelRecorrido, "distritos">): Set<string> {
+  return new Set(ciudad.distritos.map((distrito) => normalizeRouteBlockCode(distrito.ubigeo).slice(0, 4)).filter((codigo) => /^\d{4}$/.test(codigo)));
+}
+
 /**
- * Cuántas ciudades tiene el campo contadas como en Hojas de ruta y en Avance › Distritos, donde el estrato es la
- * provincia: Lima y Callao comparten un mapa (una fila) pero son dos provincias, y cuentan dos.
+ * Cuántas provincias tiene el campo (el estrato del diseño): Lima y Callao comparten una entrada del selector, una
+ * ciudad, pero son dos provincias. Con las ciudades, va en "225 UMP en 11 ciudades (12 provincias)", la regla de
+ * Hojas de ruta (`textoDeCiudades`).
  */
-export function cuantasCiudades(ciudades: readonly CiudadDelRecorrido[]): number {
-  return ciudades.reduce((total, ciudad) => {
-    const provincias = new Set(ciudad.distritos.map((distrito) => normalizeRouteBlockCode(distrito.ubigeo).slice(0, 4)).filter((codigo) => /^\d{4}$/.test(codigo)));
-    return total + Math.max(1, provincias.size);
-  }, 0);
+export function cuantasProvincias(ciudades: readonly CiudadDelRecorrido[]): number {
+  return ciudades.reduce((total, ciudad) => total + Math.max(1, provinciasDe(ciudad).size), 0);
 }
 
 /** "1 distrito", "12 distritos". */

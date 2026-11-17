@@ -121,6 +121,12 @@
   grid-column: 2;
 }
 
+/* Con la falta de la UMP aparte (suma casos de su otra manzana), la de la manzana en uso va en un tercer renglón y
+ * el sello y la acción abarcan los tres. */
+.mon-falt-tarjeta:has(> .is-detalle) > :is(.mon-ter-silueta, .mon-falt-tarjeta-accion) {
+  grid-row: 1 / span 3;
+}
+
 .mon-falt-tarjeta-accion {
   display: grid;
   grid-column: 3;
@@ -475,6 +481,11 @@
   padding-left: var(--pulso-space-4);
 }
 
+/* La última columna (Falta, sin la de "Cubre" cuando no informa) no queda pegada al borde. */
+.mon-falt-tabla :is(thead th, tbody td):last-child {
+  padding-right: var(--pulso-space-4);
+}
+
 .mon-falt-tabla tbody td,
 .mon-falt-tabla tbody th {
   padding: 7px 8px;
@@ -515,6 +526,14 @@
 .mon-falt-tabla td.is-falta {
   color: var(--pulso-module-monitoring);
   font-weight: var(--pulso-weight-bold);
+}
+
+/* La falta de la manzana en uso bajo la de la UMP ("4 en el reemplazo"), en tinta tenue. */
+.mon-falt-tabla td.is-con-detalle small {
+  display: block;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
 }
 
 .mon-falt-tabla td.is-cubre {

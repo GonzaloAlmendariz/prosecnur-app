@@ -4,7 +4,7 @@ import type { HojasRutaCiudadCondicion, HojasRutaEstratoMuestral, HojasRutaSampl
  * El diseño muestral en el atlas de Territorio (ADR 0131 §1b): qué ciudad entra fija, cuál salió aleatoria en su
  * macrorregión y cuál no se visita. Las cifras salen del último tamaño calculado en R (`estrato_muestral`); el
  * atlas agrupa algunas provincias en una sola ciudad (Lima y Callao), que toma la condición más fuerte y suma sus
- * rutas. Los conteos van por provincia, que es la unidad del diseño. Puro.
+ * rutas. `conteo` va por provincia, que es la unidad del diseño; `ciudades`, por entrada del mapa. Puro.
  */
 
 export type CondicionAtlas = "fija" | "aleatoria" | "no-seleccionada";
@@ -21,8 +21,13 @@ export type CiudadDelDiseno = {
 
 export type DisenoDelAtlas = {
   porCiudad: ReadonlyMap<string, CiudadDelDiseno>;
-  /** Provincias por condición. */
+  /** Provincias por condición (la unidad del diseño). */
   conteo: Record<CondicionAtlas, number>;
+  /**
+   * Ciudades del atlas por condición: una entrada del mapa cada una (Lima y Callao es una, con dos provincias). Es la
+   * cifra de la leyenda, del encabezado y de los grupos, para que sumen lo mismo que el mapa.
+   */
+  ciudades: Record<CondicionAtlas, number>;
   rutas: number;
   /** Distritos con al menos una ruta; null sin el reparto por distrito. */
   distritosConRuta: number | null;
@@ -54,9 +59,12 @@ export function disenoDelAtlas(
       provincias: previa.provincias + 1,
     } : { condicion, rutas: c.rutas, pi: c.pi_ciudad, macrorregion: c.macrorregion, provincias: 1 });
   }
+  const ciudadesPorCondicion: Record<CondicionAtlas, number> = { fija: 0, aleatoria: 0, "no-seleccionada": 0 };
+  for (const ciudad of porCiudad.values()) ciudadesPorCondicion[ciudad.condicion] += 1;
   return {
     porCiudad,
     conteo,
+    ciudades: ciudadesPorCondicion,
     rutas: estrato.ciudades.reduce((a, c) => a + c.rutas, 0),
     distritosConRuta: filas.length ? filas.filter((f) => f.n_used > 0).length : null,
   };

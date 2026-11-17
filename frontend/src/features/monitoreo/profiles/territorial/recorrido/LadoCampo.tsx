@@ -3,7 +3,8 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import { fmt } from "../rotulos";
 import type { ModeloUmps } from "../avance/umpsModel";
 import { ubigeoDeFila, type DistritoDelCampo } from "./modeloRecorrido";
-import { cuantasCiudades, textoDeDistritos, type CiudadDelRecorrido } from "./ciudadesDelRecorrido";
+import { cuantasProvincias, textoDeDistritos, type CiudadDelRecorrido } from "./ciudadesDelRecorrido";
+import { textoDeCiudades } from "../../../../hojasRuta/mapa/territorio/ciudades";
 
 /**
  * Conteo de UMP por estado: la misma fila en el campo y en el distrito. Las pendientes se parten como en el
@@ -141,7 +142,7 @@ export function LadoCampo({
   return (
     <>
       {ciudad && ciudades.length > 1 ? (
-        <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="UMP por ciudad" bajada={`${fmt(umps.conteos.todas)} UMP en ${fmt(cuantasCiudades(ciudades))} ciudades`}>
+        <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="UMP por ciudad" bajada={`${fmt(umps.conteos.todas)} UMP en ${textoDeCiudades(ciudades.length, cuantasProvincias(ciudades))}`}>
           <UmpPorDistrito
             etiqueta="UMP por ciudad"
             distritos={ciudades.map((item) => ({ ...item, ubigeo: item.codigo }))}

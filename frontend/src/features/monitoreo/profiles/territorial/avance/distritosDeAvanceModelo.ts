@@ -407,7 +407,7 @@ const provinciaDe = (ubigeo: string) => (/^\d{6}$/.test(ubigeo) ? ubigeo.slice(0
  * la ciudad como en Territorio y en Recorrido, con la provincia entre paréntesis si se llama distinto ("Chimbote
  * (Santa)").
  */
-function nombresDeProvincia(reports: MonitoreoTerritorialDashboard | null | undefined): Map<string, string> {
+export function nombresDeProvincia(reports: MonitoreoTerritorialDashboard | null | undefined): Map<string, string> {
   const nombres = new Map<string, string>();
   for (const manzana of [...(reports?.block_progress ?? []), ...(reports?.route_blocks ?? [])]) {
     const codigo = provinciaDe(texto(manzana?.ubigeo));

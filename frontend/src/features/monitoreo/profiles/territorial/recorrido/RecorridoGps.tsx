@@ -25,6 +25,7 @@ import { LadoDistrito } from "./LadoDistrito";
 import { MapaDelRecorrido } from "./MapaDelRecorrido";
 import { PANEL_TABLA_DE_UMP, TablaDeUmp } from "./TablaDeUmp";
 import { CIUDAD_SIN_INDICE, ciudadesDelCampo, ciudadVigente } from "./ciudadesDelRecorrido";
+import { nombresDeProvincia } from "../avance/distritosDeAvanceModelo";
 import { distritosDelCampo, focoDeNivel, nivelDesdeFoco, ubigeoDeFila, type NivelDelRecorrido } from "./modeloRecorrido";
 import { useAltosDelPanel } from "./useAltosDelPanel";
 import { indiceDeManzanas, type IndiceDeManzanas } from "../control/gpsJornadaModel";
@@ -87,7 +88,9 @@ export function RecorridoGps({
     [distritoActual, umps.filas],
   );
   // ---------- Ciudad (estudios de varias ciudades) ----------
-  const ciudades = useMemo(() => ciudadesDelCampo(distritos, CIUDADES), [distritos]);
+  // F4: el selector y la lista nombran cada ciudad como Avance por ciudad ("Chimbote (Santa)"); el mapa, corto.
+  const rotulosDeProvincia = useMemo(() => new Map([...nombresDeProvincia(validacion), ...nombresDeProvincia(avance)]), [avance, validacion]);
+  const ciudades = useMemo(() => ciudadesDelCampo(distritos, CIUDADES, rotulosDeProvincia), [distritos, rotulosDeProvincia]);
   const [ciudadPedida, escribirCiudad] = useCiudad();
   // Volver al campo desde un distrito de otra ciudad: el foco y la ciudad van en dos escrituras seguidas (cada
   // escritor parte de la dirección de su render); mientras llega la segunda, el campo ya muestra la ciudad de vuelta.

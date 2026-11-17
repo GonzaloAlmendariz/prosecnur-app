@@ -3,6 +3,7 @@ import indice from "../../ciudadesIndice.json";
 import { proyectarLonLat, type Caja } from "../lienzo/camara";
 import { cajaDe } from "../lienzo/piezas";
 import { nombreDistrito } from "../nombres";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 
 /**
  * Ciudades del atlas de Territorio (dirección A, paquete docs/qa/plan-territorio-por-regiones-2026-10-29.md).
@@ -44,6 +45,32 @@ export function rotuloDeCiudad(codigo: string, provincia: string, conProvincia =
   if (!ciudad) return prov || codigo;
   if (!conProvincia || !prov || sinTildes(prov) === sinTildes(ciudad)) return ciudad;
   return `${ciudad} (${prov})`;
+}
+
+/** La ciudad del atlas de una provincia (código de 4 dígitos): Lima y Callao dan "lima"; sin ciudad, la provincia. */
+export function ciudadDeProvincia(provincia: string): string {
+  const codigo = provincia.trim();
+  return CIUDADES.find((c) => c.ubigeos.some((u) => u.startsWith(codigo)))?.codigo ?? codigo;
+}
+
+/** Cuántas ciudades del atlas suman estas provincias: Lima y Callao son dos provincias y una ciudad. */
+export function ciudadesDeProvincias(provincias: Iterable<string>): number {
+  return new Set([...provincias].map(ciudadDeProvincia)).size;
+}
+
+/**
+ * La regla de conteo de ciudades de Hojas de ruta y Monitoreo: una ciudad es una entrada del mapa y de los selectores
+ * (Lima y Callao es una), y las provincias se dicen aparte sólo cuando son más: "11 ciudades (12 provincias)",
+ * "11 ciudades visitadas (12 provincias)", "3 ciudades".
+ */
+export function textoDeCiudades(ciudades: number, provincias: number, visitadas = false): string {
+  const base = `${formatoConteo(ciudades)} ${ciudades === 1 ? "ciudad" : "ciudades"}${visitadas ? (ciudades === 1 ? " visitada" : " visitadas") : ""}`;
+  return provincias > ciudades ? `${base} (${textoDeProvincias(provincias)})` : base;
+}
+
+/** "1 provincia", "12 provincias". */
+export function textoDeProvincias(provincias: number): string {
+  return `${formatoConteo(provincias)} ${provincias === 1 ? "provincia" : "provincias"}`;
 }
 
 /** Regiones que hay que pedir para ver estas ciudades (Lima y Callao: 15 y 07). */

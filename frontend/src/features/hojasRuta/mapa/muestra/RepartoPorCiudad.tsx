@@ -1,6 +1,7 @@
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { nombreDistrito } from "../nombres";
 import { CabeceraCiudad } from "../territorio/gruposPorCiudad";
+import { ciudadesDeProvincias, textoDeCiudades } from "../territorio/ciudades";
 import { MACRORREGIONES } from "./EstratoMuestral";
 import type { CiudadDelReparto, RepartoPorCiudad as Reparto } from "./repartoPorCiudadModelo";
 import "./repartoPorCiudad.css";
@@ -13,7 +14,8 @@ import "./repartoPorCiudad.css";
 const macro = (m: string) => MACRORREGIONES[m] ?? m;
 const rutas = (n: number) => `${formatoConteo(n)} ${n === 1 ? "ruta" : "rutas"}`;
 const sumaRutas = (cs: readonly CiudadDelReparto[]) => cs.reduce((a, c) => a + c.rutas, 0);
-const ciudades = (n: number) => `${formatoConteo(n)} ${n === 1 ? "ciudad" : "ciudades"}`;
+/** Las filas son provincias; el conteo va en ciudades del mapa (Lima y Callao es una) y dice las provincias si son más. */
+const ciudades = (cs: readonly { codigo: string }[]) => textoDeCiudades(ciudadesDeProvincias(cs.map((c) => c.codigo)), cs.length);
 
 function FilaCiudad({ ciudad, tope }: { ciudad: CiudadDelReparto; tope: number }) {
   const n = ciudad.distritos.length;
@@ -54,11 +56,11 @@ export function RepartoPorCiudad({ reparto }: { reparto: Reparto }) {
   const tope = Math.max(1, ...[...reparto.fijas, ...reparto.aleatorias].map((c) => c.rutas));
   return (
     <ul className="hr-muestra-reparto hr-reparto-ciudades" aria-label="Reparto por ciudad" data-qa-geometry-group="hojas-ruta/reparto-ciudades" data-qa-geometry-contract="intrinsic">
-      {reparto.fijas.length ? <CabeceraCiudad key="fijas" nombre="Ciudades fijas" resumen={`${ciudades(reparto.fijas.length)}, ${rutas(sumaRutas(reparto.fijas))}`} /> : null}
+      {reparto.fijas.length ? <CabeceraCiudad key="fijas" nombre="Ciudades fijas" resumen={`${ciudades(reparto.fijas)}, ${rutas(sumaRutas(reparto.fijas))}`} /> : null}
       {reparto.fijas.map((c) => <FilaCiudad key={c.codigo} ciudad={c} tope={tope} />)}
-      {reparto.aleatorias.length ? <CabeceraCiudad key="aleatorias" nombre="Ciudades aleatorias" resumen={`${ciudades(reparto.aleatorias.length)}, ${rutas(sumaRutas(reparto.aleatorias))}`} /> : null}
+      {reparto.aleatorias.length ? <CabeceraCiudad key="aleatorias" nombre="Ciudades aleatorias" resumen={`${ciudades(reparto.aleatorias)}, ${rutas(sumaRutas(reparto.aleatorias))}`} /> : null}
       {reparto.aleatorias.map((c) => <FilaCiudad key={c.codigo} ciudad={c} tope={tope} />)}
-      {reparto.noVisitadas.length ? <CabeceraCiudad key="no-visitadas" nombre="No seleccionadas" resumen={ciudades(reparto.noVisitadas.length)} /> : null}
+      {reparto.noVisitadas.length ? <CabeceraCiudad key="no-visitadas" nombre="No seleccionadas" resumen={ciudades(reparto.noVisitadas)} /> : null}
       {reparto.noVisitadas.map((c) => (
         <li key={c.codigo} className="hr-reparto-ciudad" data-condicion="no_sorteada" data-qa-geometry-member="">
           <div className="hr-muestra-rep-cab">

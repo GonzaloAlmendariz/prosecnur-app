@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { rotuloDeCiudad } from "../../../hojasRuta/mapa/territorio/ciudades";
+import { rotuloDeCiudad, textoDeCiudades } from "../../../hojasRuta/mapa/territorio/ciudades";
 import { atrasoPorDistrito, claveCortaDelUmbral, estaAtrasado, textoDelUmbral, umbralDeAtraso } from "./avance/atrasoDeAvance";
-import { construirFaltante, porUrgencia, textoSinExcedente } from "./avance/faltanteModel";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { construirFaltante, cubreComun, faltaDeLaUmpAparte, porUrgencia, textoSinExcedente } from "./avance/faltanteModel";
+import { FaltantePorUmp } from "./avance/FaltantePorUmp";
 import { CORTE_DE_CUOTAS } from "./avance/fixtures/corteDeCuotas";
 import { construirUmps, textoDeCuota } from "./avance/umpsModel";
-import { cuantasCiudades, type CiudadDelRecorrido } from "./recorrido/ciudadesDelRecorrido";
+import { ciudadesDelCampo, cuantasProvincias, type CiudadDelRecorrido } from "./recorrido/ciudadesDelRecorrido";
 import { distritosDelCampo, tonoDelDistrito, type DistritoDelCampo } from "./recorrido/modeloRecorrido";
 import { nombreDeDistrito } from "./rotulos";
 
@@ -34,12 +38,26 @@ describe("N4: una ciudad, un rótulo", () => {
       .toEqual(["Callería", "San Andrés", "San Sebastián", "Huánuco", "Jaén", "San Román"]);
   });
 
-  it("Recorrido cuenta Lima y Callao como dos ciudades aunque compartan un mapa", () => {
-    const distrito = (ubigeo: string): DistritoDelCampo => ({ ubigeo, nombre: ubigeo, completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 0, sinParte: 0, total: 1 });
+  const distrito = (ubigeo: string): DistritoDelCampo => ({ ubigeo, nombre: ubigeo, completas: 0, subsanadas: 0, pendientes: 1, sinIniciar: 0, sinParte: 0, total: 1 });
+
+  it("F5: Recorrido cuenta Lima y Callao como una ciudad de dos provincias, y la cuenta suma las entradas del selector", () => {
     const ciudad = (codigo: string, ubigeos: string[]): CiudadDelRecorrido => ({
       codigo, nombre: codigo, distritos: ubigeos.map(distrito), completas: 0, subsanadas: 0, pendientes: ubigeos.length, sinIniciar: 0, sinParte: 0, total: ubigeos.length,
     });
-    expect(cuantasCiudades([ciudad("lima", ["150101", "150132", "070101"]), ciudad("0218", ["021801"]), ciudad("0401", ["040101"])])).toBe(4);
+    const ciudades = [ciudad("lima", ["150101", "150132", "070101"]), ciudad("0218", ["021801"]), ciudad("0401", ["040101"])];
+    expect(cuantasProvincias(ciudades)).toBe(4);
+    expect(textoDeCiudades(ciudades.length, cuantasProvincias(ciudades))).toBe("3 ciudades (4 provincias)");
+  });
+
+  it("F4: el selector de Recorrido nombra la ciudad con su provincia, como Avance por ciudad; Lima y Callao, igual", () => {
+    const indice = [
+      { codigo: "lima", nombre: "Lima y Callao", ubigeos: ["150101", "070101"] },
+      { codigo: "0218", nombre: "Chimbote", ubigeos: ["021801"] },
+      { codigo: "0401", nombre: "Arequipa", ubigeos: ["040101"] },
+    ];
+    const rotulos = new Map([["0218", rotuloDeCiudad("0218", "SANTA", true)], ["0401", rotuloDeCiudad("0401", "AREQUIPA", true)], ["1501", "Lima"], ["0701", "Callao"]]);
+    const nombres = ciudadesDelCampo(["150101", "070101", "021801", "040101"].map(distrito), indice, rotulos).map((c) => c.nombre);
+    expect(nombres).toEqual(["Lima y Callao", "Arequipa", "Chimbote (Santa)"]);
   });
 });
 
@@ -102,6 +120,48 @@ describe("N7: una sola cifra de falta por UMP", () => {
     expect(fila.faltaDeLaUmp).toBe(Math.max(0, fila.meta - fila.logrado));
     const enLista = construirUmps(corte).filas.find((item) => item.ump === "143")!;
     expect(enLista.cuota).toBe(fila.faltaDeLaUmp > 0 ? `Falta ${fila.faltaDeLaUmp}` : "Manzana por decidir");
+  });
+
+  it("F3: Faltante usa en tarjeta y tabla la falta de la UMP y deja la de la manzana en uso como detalle rotulado", () => {
+    const cuota = CORTE_DE_CUOTAS.route_quota_progress!;
+    const ajustes = CORTE_DE_CUOTAS.operational_adjustments!;
+    const corte = {
+      ...CORTE_DE_CUOTAS,
+      route_quota_progress: {
+        ...cuota,
+        ump_groups: cuota.ump_groups!.map((grupo) => (grupo.ump === "143" ? { ...grupo, validas: 11, cuenta_fuera: true } : grupo)),
+      },
+      // El motor publica el déficit cruzado (sexo por edad); la tarjeta no lo usa.
+      operational_adjustments: { ...ajustes, deficits: (ajustes.deficits ?? []).map((item) => ({ ...item, sex: "Mujer" })) },
+    } as typeof CORTE_DE_CUOTAS;
+    const fila = construirFaltante(corte).filas.find((item) => item.ump === "143")!;
+    expect(fila.faltantes.map((item) => item.texto)).toContain("mujer de 30 a 44 años");
+    expect(fila.faltaPorCelda.map((item) => item.texto)).not.toContain("mujer de 30 a 44 años");
+    expect(fila.faltaPorCelda.every((item) => !item.texto.includes(" de "))).toBe(true);
+    const aparte = faltaDeLaUmpAparte(fila);
+    expect(aparte).toBe(fila.faltaDeLaUmp > 0 ? `Falta ${fila.faltaDeLaUmp} a la UMP` : "Manzana por decidir");
+    const html = renderToStaticMarkup(createElement(
+      MemoryRouter,
+      { initialEntries: ["/monitoreo?modo=territorial&seccion=avance&pestana=faltante"] },
+      createElement(FaltantePorUmp, { reports: corte }),
+    ));
+    expect(html).toContain(aparte!);
+    expect(html).toContain(`Falta en la titular: ${fila.falta}`);
+    expect(html).toContain(`${fila.falta} en la titular</small>`);
+    expect(html).not.toContain("mujer de 30 a 44 años");
+  });
+
+  it("F3: sin casos en la otra manzana la falta de la UMP no se repite aparte", () => {
+    expect(faltaDeLaUmpAparte({ falta: 4, faltaDeLaUmp: 4, sumanDeLaOtra: 0 })).toBeNull();
+    expect(faltaDeLaUmpAparte({ falta: 4, faltaDeLaUmp: 1, sumanDeLaOtra: 3 })).toBe("Falta 1 a la UMP");
+    expect(faltaDeLaUmpAparte({ falta: 4, faltaDeLaUmp: 0, sumanDeLaOtra: 5 })).toBe("Manzana por decidir");
+  });
+
+  it("F3: la columna Cubre se quita cuando todas las filas con falta dicen lo mismo", () => {
+    const sin = { tipo: "sin-excedente" } as const;
+    expect(cubreComun([{ cubre: sin, falta: 4 }, { cubre: sin, falta: 1 }, { cubre: null, falta: 0 }])).toEqual({ conFalta: 2 });
+    expect(cubreComun([{ cubre: sin, falta: 4 }, { cubre: { tipo: "sugerencia", ump: "25", km: 0.9, manzana: "0310" }, falta: 1 }])).toBeNull();
+    expect(cubreComun([{ cubre: sin, falta: 4 }, { cubre: null, falta: 1 }])).toBeNull();
   });
 
   it("sin casos en la otra manzana la cifra es la del motor", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HojasRutaTerritory } from "../../../../api/hojasRuta";
-import { ciudadAbiertaDeFoco, ciudadDeEntrada, ciudadDeUbigeo, ciudadesDelAtlas, ciudadesDelEstudio, radioCiudad, regionesDe } from "./ciudades";
+import { ciudadAbiertaDeFoco, ciudadDeEntrada, ciudadDeProvincia, ciudadDeUbigeo, ciudadesDeProvincias, ciudadesDelAtlas, ciudadesDelEstudio, radioCiudad, regionesDe, textoDeCiudades } from "./ciudades";
 
 const t = (ubigeo: string, poblacion: number, captacion: number | null = null) => ({ ubigeo, poblacion, viviendas: poblacion / 4, manzanas: 10, captacion }) as unknown as HojasRutaTerritory;
 
@@ -40,6 +40,16 @@ describe("ciudades del atlas", () => {
     expect(ciudadDeEntrada(null, ["0401", "lima"])).toBeNull();
     expect(ciudadDeEntrada(null, [])).toBeNull();
     expect(ciudadDeEntrada(null, ["9999"])).toBeNull();
+  });
+  it("F5: Lima y Callao son dos provincias y una ciudad, y el conteo lo dice sólo cuando difiere", () => {
+    expect(ciudadDeProvincia("1501")).toBe("lima");
+    expect(ciudadDeProvincia("0701")).toBe("lima");
+    expect(ciudadDeProvincia("0218")).toBe("0218");
+    expect(ciudadesDeProvincias(["1501", "0701", "0218", "0401"])).toBe(3);
+    expect(textoDeCiudades(11, 12)).toBe("11 ciudades (12 provincias)");
+    expect(textoDeCiudades(11, 12, true)).toBe("11 ciudades visitadas (12 provincias)");
+    expect(textoDeCiudades(3, 3)).toBe("3 ciudades");
+    expect(textoDeCiudades(1, 2)).toBe("1 ciudad (2 provincias)");
   });
   it("el área del círculo crece con la población", () => {
     expect(radioCiudad(10_000_000)).toBeGreaterThan(radioCiudad(100_000) * 3);

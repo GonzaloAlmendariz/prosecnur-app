@@ -9,6 +9,7 @@ import type { HojasRutaAlert, HojasRutaEstratoMuestral, HojasRutaIntegratedConfi
 import { nombreDistrito } from "../nombres";
 import { tonoCss } from "../lienzo/tonos";
 import { CabeceraCiudad, gruposPorCiudad } from "../territorio/gruposPorCiudad";
+import { ciudadesDeProvincias, textoDeCiudades } from "../territorio/ciudades";
 import { useLienzoHojasRuta } from "../store";
 import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import type { ResultadoTamano } from "./motorTamano";
@@ -58,7 +59,8 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
   const s = config.sample_size;
   const ruta = config.entrevistas_por_manzana;
   const estrato = estratoVigente(estratoServidor, estratoDe(s), config.sample_size_mode === "external_district");
-  const visitadas = estrato ? estrato.ciudades.filter((c) => c.condicion !== "no_sorteada" && c.rutas > 0).length : 0;
+  // Ciudades como entradas del mapa (Lima y Callao cuenta una), igual que Territorio y Recorrido (F5).
+  const visitadas = estrato ? ciudadesDeProvincias(estrato.ciudades.filter((c) => c.condicion !== "no_sorteada" && c.rutas > 0).map((c) => c.ciudad)) : 0;
   const peor = r.filas.length ? Math.max(...r.filas.map((f) => f.margen ?? 0)) : null;
   const excedidos = estrato ? 0 : r.filas.filter((f) => (f.margen ?? 0) > f.margenObjetivo + 1e-9).length;
   const avisos = avisosServidor.filter((a) => !AVISOS_YA_DICHOS.test(a.code) && !(estrato && AVISOS_DEL_DISTRITO.test(a.code)));
@@ -168,7 +170,9 @@ export function MuestraEstructura({ config, resultado: r, bloqueado, estratoServ
   // Con estrato provincia (y sin borrador) el reparto se lee por ciudad, que es el estrato.
   const estrato = muestraBorrador ? null : estratoVigente(estratoServidor, estratoDe(config.sample_size), porDistrito);
   const porCiudad = estrato ? repartoPorCiudad(r.filas, estrato, ruta) : null;
-  const visitadas = porCiudad ? porCiudad.fijas.length + porCiudad.aleatorias.length : 0;
+  // Las filas del reparto son provincias (el estrato); las ciudades, entradas del mapa: Lima y Callao es una (F5).
+  const provinciasVisitadas = porCiudad ? porCiudad.fijas.length + porCiudad.aleatorias.length : 0;
+  const visitadas = porCiudad ? ciudadesDeProvincias([...porCiudad.fijas, ...porCiudad.aleatorias].map((c) => c.codigo)) : 0;
 
   return (
     <>
@@ -177,7 +181,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado, estratoServ
           <h2>{porCiudad ? "Reparto por ciudad" : "Reparto por distrito"}</h2>
           <small>
             {porCiudad
-              ? `${fmt(visitadas)} ciudad${visitadas === 1 ? "" : "es"} visitada${visitadas === 1 ? "" : "s"}, ${fmt(porCiudad.distritosConRuta)} distrito${porCiudad.distritosConRuta === 1 ? "" : "s"} con ruta`
+              ? `${textoDeCiudades(visitadas, provinciasVisitadas, true)}, ${fmt(porCiudad.distritosConRuta)} distrito${porCiudad.distritosConRuta === 1 ? "" : "s"} con ruta`
               : `${fmt(r.filas.length)} distrito${r.filas.length === 1 ? "" : "s"}`}
           </small>
         </div>

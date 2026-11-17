@@ -19,7 +19,9 @@ export function cambiosSinAplicar(b: { rangos: unknown; cortes: unknown; muestra
  */
 export function resumenDiseno(config: HojasRutaIntegratedConfig, n: number | null, distritos: number): string {
   if (!distritos) return "Por definir";
-  const estrato = (ESTRATOS.find(([m]) => m === estratoDe(config.sample_size))?.[1] ?? "Por distrito").toLowerCase();
+  // Sólo la inicial baja: "por provincia, Lima en 5 áreas" (Lima es nombre propio).
+  const rotulo = ESTRATOS.find(([m]) => m === estratoDe(config.sample_size))?.[1] ?? "Por distrito";
+  const estrato = rotulo.charAt(0).toLowerCase() + rotulo.slice(1);
   return `${formatoConteo(n ?? config.n_objetivo)}, ${config.entrevistas_por_manzana} por ruta, ${estrato}`;
 }
 

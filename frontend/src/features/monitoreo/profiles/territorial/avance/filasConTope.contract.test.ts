@@ -29,6 +29,13 @@ describe("las filas no se estiran al alto de su tarjeta", () => {
     expect(motivos).toMatch(/grid-auto-rows:\s*minmax\(40px,\s*48px\)/);
     expect(motivos).not.toMatch(/1fr/);
     expect(motivos).toMatch(/align-content:\s*start/);
+    expect(motivos).not.toMatch(/flex:\s*1/);
+  });
+
+  it("Resumen: la tarjeta de motivos mide lo suyo y no estira la lista enmarcada (F10)", () => {
+    const tarjeta = reglas(hoja("resumen.css"), ".mon-res-izquierda > .mon-res-panel:last-child").join(";");
+    expect(tarjeta).toMatch(/flex:\s*0 0 auto/);
+    expect(tarjeta).not.toMatch(/flex:\s*1/);
   });
 
   it("Metas: la tabla de meta por distrito no se estira y sus filas miden 44 px", () => {
