@@ -189,17 +189,18 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           <div className="rec-tab-distritos" ref={reparto} style={{ "--rec-tab-columnas": String(columnasParejas(tablero.distritos.length)) } as CSSProperties}>
             {tablero.distritos.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} voc={voc} />)}
           </div>
-          {/* El pie del reparto: lo que falta asignar por distrito, al fondo del panel (que ya mide lo mismo que el
-              equipo). Cada uno lleva la cámara a su tarjeta. */}
+          {/* El pie del reparto: lo que falta asignar por distrito, bajo las tarjetas. Cada uno lleva la cámara a su
+              tarjeta. */}
           <FaltanPorAsignar distritos={tablero.distritos} voc={voc} irA={irADistrito} />
         </Panel>
         <Panel
+          className="rec-tab-equipo-panel"
           data-qa-geometry-member
           title={<><UsersRound size={16} aria-hidden /> Equipo</>}
           hint={`${conMayuscula(voc.piezas)} asignadas a cada persona. Elige a una para ver las suyas en el reparto.`}
         >
           {tablero.equipo.length ? (
-            <>
+            <div className="rec-tab-equipo-scroll">
               <ul className="rec-tab-equipo">
                 {(plegarSinCarga ? conCarga : tablero.equipo).map((p) => (
                   <Persona key={p.codigo} p={p} maximo={maximo} voc={voc} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />
@@ -216,7 +217,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
                   </ul>
                 </details>
               ) : null}
-            </>
+            </div>
           ) : (
             <p className="rec-terr-nota">Monitoreo todavía no publica la lista de encuestadores.</p>
           )}
