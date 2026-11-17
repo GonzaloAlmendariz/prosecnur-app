@@ -218,12 +218,16 @@ export function intensidadDeIntentos(promedio: number | null, referencia: number
 }
 
 /**
- * Orden de la lista de responsables: primero quien insiste menos que el equipo
- * (es a quien hay que pedirle que vuelva a llamar) y, dentro de cada grupo, quien
- * tiene más casos en cola. "Sin asignar" no entra: va aparte.
+ * Orden de la lista de responsables, por lo que el supervisor tiene que hacer
+ * primero: quien no barre su lista (casos sin llamar al doble o más de la
+ * mediana del equipo), después quien insiste menos que el equipo y, dentro de
+ * cada grupo, quien tiene más casos en cola. "Sin asignar" no entra: va aparte.
  */
 export function responsablesPorAlerta(responsables: readonly ResponsableDeCola[]): ResponsableDeCola[] {
-  const rango = (item: ResponsableDeCola) => (item.intensidad === "bajo" ? 0 : 1);
+  const equipo = responsables.filter((item) => !item.sinAsignar);
+  const medianaPorLlamar = mediana(equipo.map((item) => item.porLlamar)) ?? 0;
+  const noBarre = (item: ResponsableDeCola) => item.porLlamar > 0 && item.porLlamar >= Math.max(2 * medianaPorLlamar, medianaPorLlamar + 10);
+  const rango = (item: ResponsableDeCola) => (noBarre(item) ? 0 : item.intensidad === "bajo" ? 1 : 2);
   return [...responsables].sort((a, b) => rango(a) - rango(b) || b.enCola - a.enCola || a.nombre.localeCompare(b.nombre, "es"));
 }
 

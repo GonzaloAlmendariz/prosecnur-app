@@ -82,6 +82,17 @@ describe("Control › Insistencia del telefónico", () => {
       .toEqual(["VIEJO-POCO", "RECIENTE", "SIN-FECHA", "VIEJO"]);
   });
 
+  it("lista primero a quien no barre su lista aunque tenga pocos casos en cola", () => {
+    const base = { sinAsignar: false, yaEfectivas: 0, sinDato: 0 };
+    const lista = responsablesPorAlerta([
+      { ...base, nombre: "Normal", enCola: 50, promedio: 4, porLlamar: 10, intensidad: "en" },
+      { ...base, nombre: "Poco", enCola: 40, promedio: 1.2, porLlamar: 12, intensidad: "bajo" },
+      { ...base, nombre: "NoBarre", enCola: 9, promedio: 4, porLlamar: 72, intensidad: "en" },
+      { ...base, nombre: "Otro", enCola: 45, promedio: 3.8, porLlamar: 8, intensidad: "en" },
+    ]);
+    expect(lista.map((item) => item.nombre)).toEqual(["NoBarre", "Poco", "Normal", "Otro"]);
+  });
+
   it("lista primero a quien insiste menos que el equipo y después por casos en cola", () => {
     const lista = responsablesPorAlerta([
       { nombre: "Mucho", sinAsignar: false, enCola: 50, yaEfectivas: 0, promedio: 8, sinDato: 0, porLlamar: 0, intensidad: "sobre" },

@@ -38,9 +38,9 @@ export function ResponsablesDeCola({
         <b>Responsables</b>
         <span className="mon-cola-antetitulo">En cola</span>
       </header>
-      {/* La cifra en la tarjeta; la frase entera, en su tooltip. */}
+      {/* Lo que suma la columna y, aparte, los casos asignados que nadie llamó; la frase entera, en su tooltip. */}
       <p className="mon-cola-reparto" title={fraseDelReparto(reparto)}>
-        {formatoConteo(reparto.porLlamarAsignados)} por llamar
+        {formatoConteo(equipo.reduce((suma, item) => suma + item.enCola, 0))} en cola, {formatoConteo(reparto.porLlamarAsignados)} sin llamar
       </p>
       <ul className="mon-cola-responsables-lista">
         {equipo.map((item) => {
