@@ -15,7 +15,7 @@ import { cajaDeTarjeta, dibujarTarjetaEnCaja, estadoConCierre, estadoDeTarjeta, 
 import type { MemoriaDelLienzo } from "../lienzo/memoriaDelLienzo";
 import type { PincelDelLienzo } from "../lienzo/LienzoMonitoreo";
 import type { ManzanaDelRecorrido } from "./useCartografiaDelRecorrido";
-import { ALTO_APILADO, ALTO_EN_LINEA, SEPARACION_EN_LINEA, ubicarRotulosDelCampo } from "./rotulosDelCampo";
+import { ALTO_APILADO, ALTO_EN_LINEA, SEPARACION_EN_LINEA, ubicarRotulosDelCampo, type RotuloPorUbicar, type RotuloUbicado } from "./rotulosDelCampo";
 import { FRANJAS_DEL_RECORRIDO, franjasMedidas } from "./encuadreDelNivel";
 
 /**
@@ -46,10 +46,24 @@ export type RotuloDeDistrito = {
 };
 
 /**
+ * El último reparto de rótulos: cada repintado sin cambio de cámara ni de medida (el paso del puntero, por
+ * ejemplo) lo reusa en vez de recalcularlo.
+ */
+let ultimoReparto: { clave: string; ubicados: RotuloUbicado[] } | null = null;
+function ubicarConMemoria(rotulos: readonly RotuloPorUbicar[], ancho: number, zona: { arriba: number; abajo: number }): RotuloUbicado[] {
+  const clave = `${ancho.toFixed(1)}|${zona.arriba.toFixed(1)}|${zona.abajo.toFixed(1)}|${rotulos.map((r) => `${r.clave}:${r.x.toFixed(2)}:${r.y.toFixed(2)}:${r.anchoNombre.toFixed(1)}:${r.anchoPildora.toFixed(1)}:${r.prioridad ?? 0}`).join(";")}`;
+  if (ultimoReparto?.clave === clave) return ultimoReparto.ubicados;
+  const ubicados = ubicarRotulosDelCampo(rotulos, ancho, zona);
+  ultimoReparto = { clave, ubicados };
+  return ubicados;
+}
+
+/**
  * El nombre de cada distrito con su píldora de UMP cerradas, dentro de la
  * zona libre (bajo la miga y sobre la leyenda medida) y sin tocarse:
  * apilados sobre su distrito si caben todos; si no, en una línea y, el que
  * no cabe sobre su distrito, a un lado con una guía (`ubicarRotulosDelCampo`).
+ * El que no encuentra lugar libre queda como un punto del color de su estado.
  */
 export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: PincelDelLienzo, rotulos: readonly RotuloDeDistrito[]) {
   const { util, colores, sobre, registrar } = pincel;
@@ -61,13 +75,30 @@ export function dibujarRotulosDelCampo(ctx: CanvasRenderingContext2D, pincel: Pi
     const anchoNombre = ctx.measureText(rotulo.nombre).width + 8;
     ctx.font = `700 11px ${colores.fuente}`;
     const anchoPildora = ctx.measureText(rotulo.capsula).width + 18;
-    return { clave: rotulo.ubigeo, x, y, anchoNombre, anchoPildora };
+    return { clave: rotulo.ubigeo, x, y, anchoNombre, anchoPildora, prioridad: rotulo.conPendientes ? 1 : 0 };
   });
   const zona = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: h - franjasMedidas(h, util.libreAbajo).abajo };
-  const ubicados = ubicarRotulosDelCampo(porUbicar, w, zona);
+  const ubicados = ubicarConMemoria(porUbicar, w, zona);
+  // El distrito sin lugar para su rótulo queda como un punto del color de su estado, con su detalle al pasar el
+  // puntero y el clic que lo abre; va debajo de los rótulos.
+  ubicados.forEach((ubicado, indice) => {
+    if (ubicado.forma !== "oculto") return;
+    const rotulo = rotulos[indice];
+    const { x, y } = porUbicar[indice];
+    const clave = `d:${rotulo.ubigeo}`;
+    ctx.beginPath();
+    ctx.arc(x, y, sobre === clave ? 6.5 : 5, 0, Math.PI * 2);
+    ctx.fillStyle = rotulo.conPendientes ? colores.ump.pendiente : colores.ump.completa;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = sobre === clave ? colores.texto : colores.superficie;
+    ctx.stroke();
+    registrar({ clave, x, y, r: 10, rotulo: rotulo.detalle, accion: rotulo.entrar });
+  });
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   ubicados.forEach((ubicado, indice) => {
+    if (ubicado.forma === "oculto") return;
     const rotulo = rotulos[indice];
     const { anchoNombre, anchoPildora } = porUbicar[indice];
     const { caja } = ubicado;

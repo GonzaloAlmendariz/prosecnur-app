@@ -1,5 +1,5 @@
 import { finDeGuia } from "../../../../hojasRuta/mapa/lienzo/rotulosRescate";
-import { apilarRotulos, seTocanEnPantalla, type CajaEnPantalla } from "../lienzo/separar";
+import { seTocanEnPantalla, type CajaEnPantalla } from "../lienzo/separar";
 
 /**
  * Dónde va el rótulo de cada distrito en "Todo el campo": el nombre y su
@@ -18,6 +18,21 @@ import { apilarRotulos, seTocanEnPantalla, type CajaEnPantalla } from "../lienzo
  *    lado, con una guía fina hasta su punto (como `rescatarFichas` de Hojas
  *    de ruta, con dos condiciones más, abajo).
  * Ningún rótulo toca a otro (4 px de aire como mínimo) ni sale de la zona.
+ * Si un rótulo no encuentra lugar libre, no se dibuja (`forma: "oculto"`): el
+ * distrito sigue en la lista del lateral. Antes quedaba sobre su distrito
+ * encima de los vecinos.
+ *
+ * Con muchos distritos (Lima y Callao en un estudio nacional, unos 40) el
+ * campo no cabe apilado. Dos defectos medidos el 2026-11-17 en el demo
+ * nacional a 1440 x 1000: el apilado dejaba cinco rótulos en la misma fila,
+ * uno sobre otro ("LaSan MiguLimaSan Borja"), porque al bajar uno bajo otro la
+ * resta en coma flotante volvía a dar choque con el mismo y se agotaban las
+ * vueltas; y el rescate tardaba 24 s por cuadro, porque ordenaba la rejilla
+ * entera de la zona para cada rótulo y repetía todo por cada ancla. Ahora el
+ * apilado tolera esa diferencia y comprueba su resultado, la rejilla de
+ * desplazamientos se ordena una sola vez, a lo sumo `MAX_APARTADOS` rótulos se
+ * apartan con guía (primero los de distritos con pendientes) y las vueltas
+ * por anclas tienen tope.
  *
  * Una guía no cruza ningún otro rótulo y su punto (el ancla) queda a
  * `AIRE_DEL_ANCLA` px como mínimo de todo rótulo ajeno. A 1024 x 600 en
@@ -59,10 +74,23 @@ export const AIRE_DE_LA_GUIA = 2;
 const PASO_X = 8;
 const PASO_Y = 4;
 
-/** Un rótulo en pantalla: el punto de su distrito y los anchos medidos del nombre y de la píldora. */
-export type RotuloPorUbicar = { clave: string; x: number; y: number; anchoNombre: number; anchoPildora: number };
+/**
+ * Un rótulo en pantalla: el punto de su distrito y los anchos medidos del nombre y de la píldora.
+ * `prioridad`: al apartar rótulos de su distrito, primero los de mayor prioridad (distritos con pendientes).
+ */
+export type RotuloPorUbicar = { clave: string; x: number; y: number; anchoNombre: number; anchoPildora: number; prioridad?: number };
 
-export type FormaDeRotulo = "apilado" | "en-linea";
+/** Rótulos que se apartan de su distrito con guía, como máximo; los demás sin lugar quedan ocultos. */
+export const MAX_APARTADOS = 8;
+/** Vueltas por anclas pegadas, como máximo (cada una rehace el reparto en una línea y el rescate). */
+const MAX_VUELTAS = 8;
+/** Hasta dónde se busca lugar libre alrededor del distrito, en píxeles. */
+const BUSQUEDA_X = 240;
+const BUSQUEDA_Y = 180;
+/** Tolerancia de la coma flotante al comparar posiciones. */
+const EPSILON = 1e-6;
+
+export type FormaDeRotulo = "apilado" | "en-linea" | "oculto";
 
 export type RotuloUbicado = {
   clave: string;
@@ -85,24 +113,56 @@ function dentro(caja: CajaEnPantalla, ancho: number, zona: { arriba: number; aba
   return caja.x >= MARGEN_LATERAL && caja.x + caja.w <= ancho - MARGEN_LATERAL && caja.y >= zona.arriba && caja.y + caja.h <= zona.abajo;
 }
 
+/**
+ * Apila rótulos que se pisan, de arriba abajo: el de más abajo baja lo justo para quedar bajo el que lo tapa,
+ * con `aire` px entre los dos. Es `apilarRotulos` de `lienzo/separar.ts` con tolerancia: allí, bajar uno a
+ * `choca.y + separación` y volver a medir puede dar una separación 1e-13 menor y contarse como choque con el
+ * mismo vecino hasta agotar las vueltas, y el rótulo queda encima del siguiente.
+ */
+export function apilarSinChoque(cajas: ReadonlyArray<{ x: number; y: number; w: number; h: number }>, aire = AIRE_APILADO): Array<{ x: number; y: number }> {
+  const orden = cajas.map((caja, indice) => ({ ...caja, indice })).sort((a, b) => a.y - b.y || a.x - b.x);
+  const puestas: typeof orden = [];
+  for (const caja of orden) {
+    const actual = { ...caja };
+    for (let vuelta = 0; vuelta < puestas.length + 1; vuelta += 1) {
+      const choca = puestas.find((otra) => Math.abs(actual.x - otra.x) < (actual.w + otra.w) / 2 + aire - EPSILON
+        && Math.abs(actual.y - otra.y) < (actual.h + otra.h) / 2 + aire - EPSILON);
+      if (!choca) break;
+      actual.y = choca.y + (choca.h + actual.h) / 2 + aire;
+    }
+    puestas.push(actual);
+  }
+  const salida = cajas.map((caja) => ({ x: caja.x, y: caja.y }));
+  for (const caja of puestas) salida[caja.indice] = { x: caja.x, y: caja.y };
+  return salida;
+}
+
+/** ¿Algún par de cajas se pisa (sin aire)? */
+function hayChoque(cajas: readonly CajaEnPantalla[]): boolean {
+  for (let i = 0; i < cajas.length; i += 1) {
+    for (let j = 0; j < i; j += 1) if (seTocanEnPantalla(cajas[i], cajas[j], -EPSILON * 2)) return true;
+  }
+  return false;
+}
+
 export function ubicarRotulosDelCampo(rotulos: readonly RotuloPorUbicar[], ancho: number, zona: { arriba: number; abajo: number }): RotuloUbicado[] {
-  // 1. Apilados, como siempre, si todos caben.
-  const centros = apilarRotulos(rotulos.map((r) => ({ x: r.x, y: r.y + CENTRO_APILADO, w: anchoApilado(r), h: ALTO_APILADO })), AIRE_APILADO);
+  // 1. Apilados, como siempre, si todos caben enteros y sin pisarse.
+  const centros = apilarSinChoque(rotulos.map((r) => ({ x: r.x, y: r.y + CENTRO_APILADO, w: anchoApilado(r), h: ALTO_APILADO })), AIRE_APILADO);
   const apilados = rotulos.map((r, i): RotuloUbicado => {
     const w = anchoApilado(r);
     return { clave: r.clave, forma: "apilado", caja: { x: centros[i].x - w / 2, y: centros[i].y - ALTO_APILADO / 2, w, h: ALTO_APILADO }, guia: null };
   });
-  if (apilados.every((r) => dentro(r.caja, ancho, zona))) return apilados;
+  if (apilados.every((r) => dentro(r.caja, ancho, zona)) && !hayChoque(apilados.map((r) => r.caja))) return apilados;
 
   // 2 y 3. Si un rótulo sobre su distrito queda junto al punto de otro que se apartó del suyo (el ancla de su guía),
   // deja su distrito y se vuelve a ubicar todo. Cada vuelta aparta al menos un rótulo más de su distrito, así que
   // termina en tantas vueltas como distritos.
   const evitar = new Map<string, Array<{ x: number; y: number }>>();
   let vuelta = enLineaYRescate(rotulos, ancho, zona, evitar);
-  for (let intento = 0; intento < rotulos.length; intento += 1) {
+  for (let intento = 0; intento < Math.min(rotulos.length, MAX_VUELTAS); intento += 1) {
     let cambio = false;
     for (const apartado of rotulos) {
-      if (vuelta.sobreSuDistrito.has(apartado.clave)) continue;
+      if (vuelta.sobreSuDistrito.has(apartado.clave) || vuelta.ocultos.has(apartado.clave)) continue;
       for (const otro of vuelta.ubicados) {
         if (otro.clave === apartado.clave || !vuelta.sobreSuDistrito.has(otro.clave) || !anclaPegada(apartado.x, apartado.y, otro.caja)) continue;
         const lista = evitar.get(otro.clave) ?? [];
@@ -114,7 +174,14 @@ export function ubicarRotulosDelCampo(rotulos: readonly RotuloPorUbicar[], ancho
     if (!cambio) break;
     vuelta = enLineaYRescate(rotulos, ancho, zona, evitar);
   }
-  return vuelta.ubicados;
+  // Agotadas las vueltas, el apartado cuya ancla sigue pegada a un rótulo ajeno queda sin rótulo: un punto junto a
+  // un nombre que no es el suyo se lee como de ese distrito.
+  return vuelta.ubicados.map((ubicado) => {
+    if (!ubicado.guia) return ubicado;
+    const [x, y] = ubicado.guia.desde;
+    const pegada = vuelta.ubicados.some((otro) => otro !== ubicado && otro.forma !== "oculto" && anclaPegada(x, y, otro.caja));
+    return pegada ? { clave: ubicado.clave, forma: "oculto" as const, caja: { x, y, w: 0, h: 0 }, guia: null } : ubicado;
+  });
 }
 
 /** ¿El ancla en (x, y) queda a menos de `AIRE_DEL_ANCLA` px de la caja? */
@@ -152,7 +219,7 @@ function enLineaYRescate(
   ancho: number,
   zona: { arriba: number; abajo: number },
   evitar: ReadonlyMap<string, ReadonlyArray<{ x: number; y: number }>>,
-): { ubicados: RotuloUbicado[]; sobreSuDistrito: Set<string> } {
+): { ubicados: RotuloUbicado[]; sobreSuDistrito: Set<string>; ocultos: Set<string> } {
   // 2. En una línea, sobre su distrito, de arriba abajo, si queda libre (y lejos de las anclas que debe evitar).
   const orden = rotulos.map((r, indice) => ({ r, indice })).sort((a, b) => a.r.y - b.r.y || a.r.x - b.r.x);
   const salida: Array<RotuloUbicado | null> = rotulos.map(() => null);
@@ -175,29 +242,43 @@ function enLineaYRescate(
     }
   }
 
-  // 3. Los demás, al lugar libre más cercano, con su guía; ninguna guía cruza un rótulo y ningún ancla queda pegada a uno.
+  // 3. Los demás, al lugar libre más cercano, con su guía; ninguna guía cruza un rótulo y ningún ancla queda pegada
+  // a uno. Primero los de mayor prioridad, y a lo sumo `MAX_APARTADOS`: el resto queda sin rótulo, nunca encima de otro.
   const puntos = rotulos.map((r) => ({ x: r.x, y: r.y }));
-  for (const { r, indice } of faltan) {
+  const ocultos = new Set<string>();
+  const enOrden = [...faltan].sort((a, b) => (b.r.prioridad ?? 0) - (a.r.prioridad ?? 0) || a.r.y - b.r.y || a.r.x - b.r.x);
+  let apartados = 0;
+  for (const { r, indice } of enOrden) {
     const w = anchoEnLinea(r);
     const h = ALTO_EN_LINEA;
-    // Sin lugar para una guía limpia: el lugar libre más cercano a su distrito, sin guía; si tampoco, sobre él.
-    const ubicado = lugarLibre(r, w, h, puestas, puntos, ancho, zona, true)
-      ?? lugarLibre(r, w, h, puestas, puntos.filter((p) => p.x !== r.x || p.y !== r.y), ancho, zona, false)
-      ?? {
-        clave: r.clave,
-        forma: "en-linea" as const,
-        caja: {
-          x: Math.max(MARGEN_LATERAL, Math.min(r.x - w / 2, ancho - MARGEN_LATERAL - w)),
-          y: Math.max(zona.arriba, Math.min(r.y - h / 2, zona.abajo - h)),
-          w,
-          h,
-        },
-        guia: null,
-      };
+    // Sin lugar para una guía limpia: el lugar libre más cercano a su distrito, sin guía; si tampoco, sin rótulo.
+    const ubicado = apartados < MAX_APARTADOS
+      ? lugarLibre(r, w, h, puestas, puntos, ancho, zona, true)
+        ?? lugarLibre(r, w, h, puestas, puntos.filter((p) => p.x !== r.x || p.y !== r.y), ancho, zona, false)
+      : null;
+    if (!ubicado) {
+      ocultos.add(r.clave);
+      salida[indice] = { clave: r.clave, forma: "oculto", caja: { x: r.x, y: r.y, w: 0, h: 0 }, guia: null };
+      continue;
+    }
+    apartados += 1;
     puestas.push(ubicado);
     salida[indice] = ubicado;
   }
-  return { ubicados: salida.filter((r): r is RotuloUbicado => r != null), sobreSuDistrito };
+  return { ubicados: salida.filter((r): r is RotuloUbicado => r != null), sobreSuDistrito, ocultos };
+}
+
+/** Desplazamientos de la rejilla de búsqueda (pasos de 8 x 4 px), del más cercano al más lejano; se ordenan una vez. */
+let desplazamientos: ReadonlyArray<readonly [number, number]> | null = null;
+function rejillaDeBusqueda(): ReadonlyArray<readonly [number, number]> {
+  if (desplazamientos) return desplazamientos;
+  const lista: Array<[number, number, number]> = [];
+  for (let dy = -BUSQUEDA_Y; dy <= BUSQUEDA_Y; dy += PASO_Y) {
+    for (let dx = -BUSQUEDA_X; dx <= BUSQUEDA_X; dx += PASO_X) lista.push([dx, dy, dx * dx + dy * dy]);
+  }
+  lista.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+  desplazamientos = lista.map(([dx, dy]) => [dx, dy] as const);
+  return desplazamientos;
 }
 
 /**
@@ -217,12 +298,13 @@ function lugarLibre(
   const xMin = MARGEN_LATERAL + w / 2, xMax = ancho - MARGEN_LATERAL - w / 2;
   const yMin = zona.arriba + h / 2, yMax = zona.abajo - h / 2;
   if (xMin > xMax || yMin > yMax) return null;
-  const candidatos: Array<{ x: number; y: number; d: number }> = [];
-  for (let y = yMin; y <= yMax + 0.01; y += PASO_Y) {
-    for (let x = xMin; x <= xMax + 0.01; x += PASO_X) candidatos.push({ x, y, d: (x - r.x) ** 2 + (y - r.y) ** 2 });
-  }
-  candidatos.sort((a, b) => a.d - b.d);
-  for (const { x, y } of candidatos) {
+  // La rejilla parte del punto del distrito, acotado a la zona: el primer candidato es el lugar más cercano.
+  const x0 = Math.max(xMin, Math.min(r.x, xMax));
+  const y0 = Math.max(yMin, Math.min(r.y, yMax));
+  for (const [dx, dy] of rejillaDeBusqueda()) {
+    const x = x0 + dx;
+    const y = y0 + dy;
+    if (x < xMin - 0.01 || x > xMax + 0.01 || y < yMin - 0.01 || y > yMax + 0.01) continue;
     const caja = { x: x - w / 2, y: y - h / 2, w, h };
     if (puestas.some((otra) => seTocanEnPantalla(caja, otra.caja, AIRE_ENTRE_ROTULOS))) continue;
     // Ningún punto de distrito (tampoco el suyo) bajo el rótulo ni pegado a él.

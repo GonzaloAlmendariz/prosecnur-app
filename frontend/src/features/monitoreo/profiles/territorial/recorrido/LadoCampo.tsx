@@ -2,7 +2,8 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { fmt } from "../rotulos";
 import type { ModeloUmps } from "../avance/umpsModel";
-import type { DistritoDelCampo } from "./modeloRecorrido";
+import { ubigeoDeFila, type DistritoDelCampo } from "./modeloRecorrido";
+import { textoDeDistritos, type CiudadDelRecorrido } from "./ciudadesDelRecorrido";
 
 /**
  * Conteo de UMP por estado: la misma fila en el campo y en el distrito. Las pendientes se parten como en el
@@ -25,16 +26,19 @@ export function UmpPorDistrito({
   distritos,
   activo = null,
   sinContorno,
+  etiqueta = "UMP por distrito",
   onDistrito,
 }: {
   distritos: readonly DistritoDelCampo[];
   activo?: string | null;
+  /** Nombre accesible de la lista; la misma fila sirve para las ciudades. */
+  etiqueta?: string;
   /** Ubigeos que la cartografía de distritos no trae: se listan igual, con su nota. */
   sinContorno?: ReadonlySet<string>;
   onDistrito: (ubigeo: string) => void;
 }) {
   return (
-    <ul className="mon-rgps-distritos" aria-label="UMP por distrito">
+    <ul className="mon-rgps-distritos" aria-label={etiqueta}>
       {distritos.map((distrito) => (
         <li key={distrito.ubigeo}>
           <button
@@ -106,26 +110,52 @@ export function FilaDeUmpEnLista({
 /**
  * Lateral de todo el campo: los conteos, UMP por distrito, las UMP con celdas
  * de cuota pendientes y, si el proyecto declara el parte, las que no lo tienen.
+ * Con varias ciudades abre con UMP por ciudad y el resto se ciñe a la ciudad
+ * elegida: ningún total del estudio dentro de una ciudad.
  */
 export function LadoCampo({
   umps,
   distritos,
+  ciudades = [],
+  ciudad = null,
   sinContorno,
+  onCiudad,
   onDistrito,
   onUmp,
 }: {
   umps: ModeloUmps;
+  /** Los distritos que se miran: los de la ciudad elegida, o todos con una sola ciudad. */
   distritos: readonly DistritoDelCampo[];
+  ciudades?: readonly CiudadDelRecorrido[];
+  ciudad?: CiudadDelRecorrido | null;
   sinContorno?: ReadonlySet<string>;
+  onCiudad?: (codigo: string) => void;
   onDistrito: (ubigeo: string) => void;
   onUmp: (ump: string) => void;
 }) {
-  const pendientes = umps.filas.filter((fila) => fila.estado === "pendiente");
-  const sinParte = umps.filas.filter((fila) => fila.sinParte);
+  const propios = ciudad ? new Set(ciudad.distritos.map((distrito) => distrito.ubigeo)) : null;
+  const filas = propios ? umps.filas.filter((fila) => propios.has(ubigeoDeFila(fila))) : umps.filas;
+  const pendientes = filas.filter((fila) => fila.estado === "pendiente");
+  const sinParte = filas.filter((fila) => fila.sinParte);
+  const total = ciudad ? ciudad.total : umps.conteos.todas;
   return (
     <>
-      <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="Todo el campo" bajada={`${fmt(umps.conteos.todas)} UMP en ${fmt(distritos.length)} ${distritos.length === 1 ? "distrito" : "distritos"}`}>
-        <ConteosDeUmp completas={umps.conteos.completas} subsanadas={umps.conteos.subsanadas} pendientes={umps.conteos.pendientes} sinIniciar={umps.pendientesPorAvance.sinIniciar} />
+      {ciudad && ciudades.length > 1 ? (
+        <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="UMP por ciudad" bajada={`${fmt(umps.conteos.todas)} UMP en ${fmt(ciudades.length)} ciudades`}>
+          <UmpPorDistrito
+            etiqueta="UMP por ciudad"
+            distritos={ciudades.map((item) => ({ ...item, ubigeo: item.codigo }))}
+            activo={ciudad.codigo}
+            onDistrito={(codigo) => onCiudad?.(codigo)}
+          />
+        </BloqueDeMonitoreo>
+      ) : null}
+      <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={ciudad ? ciudad.nombre : "Todo el campo"} bajada={`${fmt(total)} UMP en ${textoDeDistritos(distritos.length, fmt)}`}>
+        {ciudad ? (
+          <ConteosDeUmp completas={ciudad.completas} subsanadas={ciudad.subsanadas} pendientes={ciudad.pendientes} sinIniciar={ciudad.sinIniciar} />
+        ) : (
+          <ConteosDeUmp completas={umps.conteos.completas} subsanadas={umps.conteos.subsanadas} pendientes={umps.conteos.pendientes} sinIniciar={umps.pendientesPorAvance.sinIniciar} />
+        )}
       </BloqueDeMonitoreo>
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="UMP por distrito">
         <UmpPorDistrito distritos={distritos} sinContorno={sinContorno} onDistrito={onDistrito} />

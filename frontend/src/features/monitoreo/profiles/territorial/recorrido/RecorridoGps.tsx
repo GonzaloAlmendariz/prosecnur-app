@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapPin, Table2, Target } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -6,6 +6,8 @@ import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { ErrorBlock } from "../../../../../components/States";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
+import { useCiudad } from "../../../../../lib/navegacion/useCiudad";
+import { CIUDADES, LIMA, regionesDe } from "../../../../hojasRuta/mapa/territorio/ciudades";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { normalizeRouteBlockCode } from "../../../routeCoverageModel";
 import { fmt } from "../rotulos";
@@ -21,6 +23,7 @@ import { LadoCampo } from "./LadoCampo";
 import { LadoDistrito } from "./LadoDistrito";
 import { MapaDelRecorrido } from "./MapaDelRecorrido";
 import { PANEL_TABLA_DE_UMP, TablaDeUmp } from "./TablaDeUmp";
+import { CIUDAD_SIN_INDICE, ciudadesDelCampo, ciudadVigente } from "./ciudadesDelRecorrido";
 import { distritosDelCampo, focoDeNivel, nivelDesdeFoco, ubigeoDeFila, type NivelDelRecorrido } from "./modeloRecorrido";
 import { useAltosDelPanel } from "./useAltosDelPanel";
 import { indiceDeManzanas, type IndiceDeManzanas } from "../control/gpsJornadaModel";
@@ -81,16 +84,44 @@ export function RecorridoGps({
     () => (distritoActual ? umps.filas.filter((item) => normalizeRouteBlockCode(ubigeoDeFila(item)) === normalizeRouteBlockCode(distritoActual.ubigeo)) : []),
     [distritoActual, umps.filas],
   );
-  const cartografia = useCartografiaDelRecorrido(ubigeo, umps.filas);
-  // Los distritos del campo que la cartografía de distritos no trae (fuera de Lima): sin geometría inventada.
+  // ---------- Ciudad (estudios de varias ciudades) ----------
+  const ciudades = useMemo(() => ciudadesDelCampo(distritos, CIUDADES), [distritos]);
+  const [ciudadPedida, escribirCiudad] = useCiudad();
+  // Volver al campo desde un distrito de otra ciudad: el foco y la ciudad van en dos escrituras seguidas (cada
+  // escritor parte de la dirección de su render); mientras llega la segunda, el campo ya muestra la ciudad de vuelta.
+  const [ciudadAlVolver, setCiudadAlVolver] = useState<string | null>(null);
+  const ciudad = ciudadVigente(ciudades, nivel.tipo === "campo" ? ciudadAlVolver ?? ciudadPedida : ciudadPedida, nivel.tipo === "campo" ? null : ubigeo);
+  useEffect(() => {
+    if (!ciudadAlVolver || nivel.tipo !== "campo") return;
+    if (ciudadPedida === ciudadAlVolver) setCiudadAlVolver(null);
+    else escribirCiudad(ciudadAlVolver);
+  }, [ciudadAlVolver, ciudadPedida, escribirCiudad, nivel.tipo]);
+  const distritosVistos = ciudad ? ciudad.distritos : distritos;
+  // Lima y Callao vienen con la app; las demás ciudades piden la huella urbana de su región.
+  const regiones = useMemo(() => regionesDe(ciudades.map((item) => item.codigo).filter((codigo) => codigo !== LIMA && codigo !== CIUDAD_SIN_INDICE)), [ciudades]);
+  const cartografia = useCartografiaDelRecorrido(ubigeo, umps.filas, regiones);
+  // Los distritos que ninguna cartografía de distritos trae: se listan sin geometría inventada. Mientras llegan
+  // los contornos de las regiones, ninguno se marca.
   const sinContorno = useMemo(() => {
+    if (cartografia.contornosCargando) return new Set<string>();
     const conContorno = new Set(cartografia.contornos.map((contorno) => normalizeRouteBlockCode(contorno.ubigeo)));
     return new Set(distritos.filter((distrito) => !conContorno.has(normalizeRouteBlockCode(distrito.ubigeo))).map((distrito) => distrito.ubigeo));
-  }, [cartografia.contornos, distritos]);
+  }, [cartografia.contornos, cartografia.contornosCargando, distritos]);
+  // Fuera de Lima y Callao el contorno del distrito es la huella urbana de sus manzanas: el pie lo dice.
+  const conHuellaUrbana = distritosVistos.some((distrito) => cartografia.deHuellaUrbana.has(normalizeRouteBlockCode(distrito.ubigeo)));
+  const ciudadSinMapa = Boolean(ciudad && !cartografia.contornosCargando && ciudad.distritos.every((distrito) => sinContorno.has(distrito.ubigeo)));
 
   const irANivel = useCallback((destino: NivelDelRecorrido) => {
+    if (destino.tipo === "campo" && ciudad && ciudad.codigo !== ciudadPedida) setCiudadAlVolver(ciudad.codigo);
     escribirFoco(focoDeNivel(destino), { panel: null });
-  }, [escribirFoco]);
+  }, [ciudad, ciudadPedida, escribirFoco]);
+  const irACiudad = useCallback((codigo: string) => {
+    if (nivel.tipo === "campo") escribirCiudad(codigo);
+    else {
+      setCiudadAlVolver(codigo);
+      escribirFoco(null, { panel: null });
+    }
+  }, [escribirCiudad, escribirFoco, nivel.tipo]);
   const irAUmp = useCallback((ump: string) => irANivel({ tipo: "ump", ump }), [irANivel]);
   const irADistrito = useCallback((destino: string) => irANivel({ tipo: "distrito", ubigeo: destino }), [irANivel]);
   const abrirAccion = useCallback((clave: ClaveDeAccion, umpId: string) => {
@@ -121,7 +152,7 @@ export function RecorridoGps({
   const readiness = !umps.filas.length
     ? "vacio:sin-cuota"
     : nivel.tipo === "campo"
-      ? "monitoreo-territorial-avance-recorrido"
+      ? cartografia.contornosCargando ? "false" : "monitoreo-territorial-avance-recorrido"
       : cartografia.cargando || (nivel.tipo === "ump" && (estadoDeCasos.tipo === "cargando" || estadoDeCasos.tipo === "sin-ump"))
         ? "false"
         : nivel.tipo === "ump" && estadoDeCasos.tipo === "error"
@@ -222,6 +253,13 @@ export function RecorridoGps({
           <div className="mon-rgps-marco" data-qa-geometry-capacity="owned">
             {nivel.tipo === "ump" && estadoDeCasos.tipo === "error" ? (
               <ErrorBlock label="No se pudieron traer los formularios de la UMP" detail={estadoDeCasos.mensaje} />
+            ) : nivel.tipo === "campo" && ciudad && ciudadSinMapa ? (
+              <EstadoVacio
+                tamano="normal"
+                icono={<MapPin size={18} />}
+                titulo={cartografia.contornosFallidos ? `No se pudieron cargar los distritos de ${ciudad.nombre}` : `Los distritos de ${ciudad.nombre} no tienen contorno en la cartografía`}
+                descripcion="Sus UMP siguen en la lista de la derecha y en la Tabla de UMP."
+              />
             ) : nivel.tipo === "distrito" && !cartografia.cargando && !cartografia.manzanas.size ? (
               <EstadoVacio
                 tamano="normal"
@@ -231,7 +269,10 @@ export function RecorridoGps({
             ) : (
               <MapaDelRecorrido
                 nivel={nivel}
-                distritos={distritos}
+                distritos={distritosVistos}
+                ciudades={ciudades}
+                ciudad={ciudad}
+                onCiudad={irACiudad}
                 distritoActual={distritoActual}
                 filas={nivel.tipo === "ump" && fila ? [fila] : filasDelDistrito}
                 cartografia={cartografia}
@@ -264,7 +305,7 @@ export function RecorridoGps({
             />
           ) : null}
           <footer className="mon-rgps-pie">
-            <span>Fuentes: distritos PlanMet, manzanas INEI 2017{enUmp ? " y GPS reportado en campo" : ""}</span>
+            <span>{conHuellaUrbana ? "Fuentes: huella urbana de los distritos, manzanas INEI 2017" : "Fuentes: distritos PlanMet, manzanas INEI 2017"}{enUmp ? " y GPS reportado en campo" : ""}</span>
             {cartografia.cargando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
             {cartografia.incompleta ? <EstadoChip label="Cartografía incompleta" tone="warn" /> : null}
             {conGps && conGps.total > conGps.conGps ? <EstadoChip label={`${fmt(conGps.total - conGps.conGps)} sin GPS`} tone="warn" /> : null}
@@ -310,7 +351,7 @@ export function RecorridoGps({
             onUmp={irAUmp}
           />
         ) : (
-          <LadoCampo umps={umps} distritos={distritos} sinContorno={sinContorno} onDistrito={irADistrito} onUmp={irAUmp} />
+          <LadoCampo umps={umps} distritos={distritosVistos} ciudades={ciudades} ciudad={ciudad} sinContorno={sinContorno} onCiudad={irACiudad} onDistrito={irADistrito} onUmp={irAUmp} />
         )}
       </aside>
 

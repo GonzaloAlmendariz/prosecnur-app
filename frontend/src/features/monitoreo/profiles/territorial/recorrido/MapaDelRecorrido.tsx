@@ -42,6 +42,7 @@ import {
   type NivelDelRecorrido,
 } from "./modeloRecorrido";
 import type { CartografiaDelRecorrido } from "./useCartografiaDelRecorrido";
+import { textoDeDistritos, type CiudadDelRecorrido } from "./ciudadesDelRecorrido";
 import { encuadreDelNivel, FRANJAS_DEL_RECORRIDO, franjasMedidas, PAD_DE_SEGUIR, PAD_DEL_NIVEL, siguienteVisita, type VisitaDeNivel } from "./encuadreDelNivel";
 import { useRecorrido, type CapaDeUmp } from "./store";
 
@@ -99,6 +100,9 @@ function colorDeCaso(colores: ColoresDelRecorrido, caso: CasoDeUmpConGps, capa: 
 export function MapaDelRecorrido({
   nivel,
   distritos,
+  ciudades = [],
+  ciudad = null,
+  onCiudad,
   distritoActual,
   filas,
   cartografia,
@@ -109,7 +113,12 @@ export function MapaDelRecorrido({
   alPintar,
 }: {
   nivel: NivelDelRecorrido;
+  /** Los distritos que se miran: los de la ciudad elegida, o todos con una sola ciudad. */
   distritos: readonly DistritoDelCampo[];
+  /** Las ciudades del campo; con dos o más, la miga elige la ciudad. */
+  ciudades?: readonly CiudadDelRecorrido[];
+  ciudad?: CiudadDelRecorrido | null;
+  onCiudad?: (codigo: string) => void;
   distritoActual: DistritoDelCampo | null;
   /** Las UMP del distrito abierto (o de la UMP abierta). */
   filas: readonly FilaDeUmpAvance[];
@@ -201,7 +210,10 @@ export function MapaDelRecorrido({
   const medidaQueVuela = medidaDeLaVisita.current.clave;
   const encuadre = useMemo((): EncuadreLienzo | null => {
     const franjas = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida?.abajo ?? FRANJAS_DEL_RECORRIDO.abajo };
-    if (nivel.tipo === "campo") return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: medidaQueVuela });
+    // Otra ciudad, o los contornos de su región que llegan después, piden volar de nuevo dentro del mismo campo.
+    if (nivel.tipo === "campo") {
+      return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: `${ciudad?.codigo ?? ""}:${contornosActivos.length}:${medidaQueVuela}` });
+    }
     if (nivel.tipo === "distrito") {
       if (acercado && acercado.visita === visita.visita) {
         return encuadreDelNivel({ visita, caja: acercado.caja, pad: PAD_DEL_NIVEL.acercado, franjas, detalle: acercado.clave });
@@ -227,7 +239,7 @@ export function MapaDelRecorrido({
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
-  }, [acercado, cajaDelCampo, contornoActual, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
+  }, [acercado, cajaDelCampo, ciudad?.codigo, contornoActual, contornosActivos.length, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
 
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
     if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;
@@ -337,11 +349,27 @@ export function MapaDelRecorrido({
   // ---------- Miga y leyenda ----------
   // En la capa Cuota, los casos sin edad o fuera de los grupos van en gris: la leyenda lo dice sólo si hay alguno.
   const sinGrupo = useMemo(() => Boolean(ump && hayCasosSinGrupoDeEdad(ump.deLaVista, ump.grupos)), [ump]);
+  const selectorDeCiudad = ciudad && ciudades.length > 1 ? (
+    <select
+      className="mon-rgps-miga-distrito"
+      aria-label="Ciudad"
+      value={ciudad.codigo}
+      onChange={(event) => onCiudad?.(event.currentTarget.value)}
+    >
+      {ciudades.map((item) => (
+        <option key={item.codigo} value={item.codigo}>{item.nombre}, {fmt(item.total)} UMP</option>
+      ))}
+    </select>
+  ) : null;
   const miga: ReactNode = nivel.tipo === "campo" ? (
-    <b>Todo el campo, {fmt(totalDeUmp)} UMP en {fmt(distritos.length)} {distritos.length === 1 ? "distrito" : "distritos"}</b>
+    selectorDeCiudad ? (
+      <nav className="mon-rgps-miga" aria-label="Nivel del mapa">{selectorDeCiudad}</nav>
+    ) : (
+      <b>Todo el campo, {fmt(totalDeUmp)} UMP en {textoDeDistritos(distritos.length, fmt)}</b>
+    )
   ) : (
     <nav className="mon-rgps-miga" aria-label="Nivel del mapa">
-      <button type="button" data-estilo-propio onClick={() => onNivel({ tipo: "campo" })}>Todo el campo</button>
+      <button type="button" data-estilo-propio onClick={() => onNivel({ tipo: "campo" })}>{ciudad && ciudades.length > 1 ? ciudad.nombre : "Todo el campo"}</button>
       <span aria-hidden="true">›</span>
       {nivel.tipo === "ump" && distritoActual ? (
         <>
@@ -419,7 +447,7 @@ export function MapaDelRecorrido({
   }, [deLaUmp]);
 
   const ariaLabel = nivel.tipo === "campo"
-    ? `Mapa del campo: ${fmt(distritos.length)} distritos con sus UMP`
+    ? `Mapa ${ciudad && ciudades.length > 1 ? `de ${ciudad.nombre}` : "del campo"}: ${textoDeDistritos(distritos.length, fmt)} con sus UMP`
     : nivel.tipo === "distrito"
       ? `Mapa de ${distritoActual?.nombre ?? "el distrito"}: ${fmt(enUso.length)} UMP numeradas por su estado`
       : `Mapa de la UMP ${ump?.ump ?? ""}: ${fmt(ump?.visibles.filter((caso) => caso.lat != null).length ?? 0)} formularios con GPS`;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { apilarRotulos, seTocanEnPantalla } from "../lienzo/separar";
 import { FRANJAS_DEL_RECORRIDO, franjasMedidas } from "./encuadreDelNivel";
-import { AIRE_DE_LA_GUIA, ALTO_APILADO, CENTRO_APILADO, anclaPegada, guiaCruzaCaja, ubicarRotulosDelCampo, type RotuloPorUbicar } from "./rotulosDelCampo";
+import { AIRE_DE_LA_GUIA, ALTO_APILADO, CENTRO_APILADO, MAX_APARTADOS, anclaPegada, apilarSinChoque, guiaCruzaCaja, ubicarRotulosDelCampo, type RotuloPorUbicar } from "./rotulosDelCampo";
+import { contornosDeCobertura } from "../../../../hojasRuta/mapa/lienzo/capas";
+import limaDistritos from "../../../../hojasRuta/limaDistrictCoverage.json";
 
 /** Anchos como los mide el lienzo: nombre en 13 px bold (más 8) y píldora en 11 px bold (más 18). */
 function rotulo(clave: string, x: number, y: number, nombre: string, pildora = "25 de 25 UMP"): RotuloPorUbicar {
@@ -154,5 +156,63 @@ describe("guías de Todo el campo (QA geo 7, G7-3)", () => {
     expect(guiaCruzaCaja(0, 15, 9, 15, caja, 2)).toBe(true);
     expect(anclaPegada(20, 21, caja)).toBe(true);
     expect(anclaPegada(20, 29, caja)).toBe(false);
+  });
+});
+
+// ---------- Lima y Callao en un estudio nacional (2026-11-17) ----------
+
+/** Los 50 distritos de Lima y Callao en pantalla, con la ciudad encuadrada en `ancho x alto` por `escala`. */
+function limaEnPantalla(ancho: number, alto: number, escala: number): RotuloPorUbicar[] {
+  const contornos = contornosDeCobertura(limaDistritos as Parameters<typeof contornosDeCobertura>[0]);
+  const x0 = Math.min(...contornos.map((c) => c.caja[0])), x1 = Math.max(...contornos.map((c) => c.caja[2]));
+  const y0 = Math.min(...contornos.map((c) => c.caja[1])), y1 = Math.max(...contornos.map((c) => c.caja[3]));
+  const s = Math.min(ancho / (x1 - x0), (alto - 120) / (y1 - y0)) * escala;
+  return contornos.map((c, i) => ({
+    ...rotulo(c.ubigeo, ancho / 2 + (c.rotulo[0] - (x0 + x1) / 2) * s, alto / 2 + ((y0 + y1) / 2 - c.rotulo[1]) * s, c.nombre, "2 de 13 UMP"),
+    prioridad: i % 3 ? 1 : 0,
+  }));
+}
+
+function choquesVisibles(ubicados: ReturnType<typeof ubicarRotulosDelCampo>, aire = 0): string[] {
+  const visibles = ubicados.filter((u) => u.forma !== "oculto");
+  const salida: string[] = [];
+  for (let i = 0; i < visibles.length; i += 1) {
+    for (let j = 0; j < i; j += 1) if (seTocanEnPantalla(visibles[i].caja, visibles[j].caja, aire)) salida.push(`${visibles[i].clave} pisa ${visibles[j].clave}`);
+  }
+  return salida;
+}
+
+describe("Todo el campo con los distritos de Lima y Callao (demo nacional)", () => {
+  it("apilados, ninguno pisa a otro aunque la resta en coma flotante dé una separación apenas menor", () => {
+    // Con `apilarRotulos` cinco rótulos quedaban en la misma fila ("LaSan MiguLimaSan Borja"): 387 pares a esta escala.
+    const lima = limaEnPantalla(948, 744, 0.45);
+    const centros = apilarSinChoque(lima.map((r) => ({ x: r.x, y: r.y + CENTRO_APILADO, w: Math.max(r.anchoNombre, r.anchoPildora), h: ALTO_APILADO })));
+    const cajas = centros.map((c, i) => {
+      const w = Math.max(lima[i].anchoNombre, lima[i].anchoPildora);
+      return { x: c.x - w / 2, y: c.y - ALTO_APILADO / 2, w, h: ALTO_APILADO };
+    });
+    let pares = 0;
+    for (let i = 0; i < cajas.length; i += 1) for (let j = 0; j < i; j += 1) if (seTocanEnPantalla(cajas[i], cajas[j], -1e-3)) pares += 1;
+    expect(pares).toBe(0);
+    const ubicados = ubicarRotulosDelCampo(lima, 948, { arriba: -5000, abajo: 5000 });
+    expect(ubicados.every((u) => u.forma === "apilado")).toBe(true);
+    expect(choquesVisibles(ubicados)).toEqual([]);
+  });
+
+  it.each([[948, 744], [612, 388]])("a %i x %i ningún rótulo visible pisa a otro ni sale de la zona, el que no cabe queda oculto y tarda menos de 2 s", (ancho, alto) => {
+    const lima = limaEnPantalla(ancho, alto, 0.9);
+    const zonaLima = { arriba: 60, abajo: alto - 70 };
+    const inicio = performance.now();
+    const ubicados = ubicarRotulosDelCampo(lima, ancho, zonaLima);
+    expect(performance.now() - inicio).toBeLessThan(2000);
+    expect(ubicados.map((u) => u.clave)).toEqual(lima.map((r) => r.clave));
+    expect(choquesVisibles(ubicados, 4)).toEqual([]);
+    expect(violaciones(ubicados.filter((u) => u.forma !== "oculto"))).toEqual([]);
+    for (const u of ubicados.filter((item) => item.forma !== "oculto")) {
+      expect(u.caja.y).toBeGreaterThanOrEqual(zonaLima.arriba);
+      expect(u.caja.y + u.caja.h).toBeLessThanOrEqual(zonaLima.abajo);
+    }
+    expect(ubicados.filter((u) => u.guia).length).toBeLessThanOrEqual(MAX_APARTADOS);
+    expect(ubicados.some((u) => u.forma === "oculto")).toBe(true);
   });
 });
