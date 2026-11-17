@@ -48,8 +48,11 @@ type Props = {
   hrefSinFoco: string;
   /** Respuesta y ocupación del estudio: «no alcanza» se mide en visitas, como en Selección. */
   supuestos?: SupuestosVisitas;
-  /** `unit_id` de cada titular asignada → «Nombre (código)», de la asignación guardada. */
-  encuestadorDe?: ReadonlyMap<string, string>;
+  /**
+   * `unit_id` de cada titular asignada → "Nombre (código)", de la asignación guardada. `null` mientras no se leyó:
+   * entonces no se cuenta "Sin encuestador" ni se escribe "Sin asignar" (un cero falso al abrir el proyecto).
+   */
+  encuestadorDe?: ReadonlyMap<string, string> | null;
 };
 
 const SIN_ENCUESTADOR: ReadonlyMap<string, string> = new Map();
@@ -95,14 +98,14 @@ const ANCHO_COLUMNAS_COMPLETAS = 920;
 /** Las que quedan en compacto: zona, manzana y la hoja de la UMP elegida están en el inspector. */
 const COMPACTAS: Record<string, number> = { ump: 84, encuestas: 96, viviendas: 84, encuestador: 160, observacion: 110 };
 
-function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolean, compactas = false): PulsoTableColumna<FilaTabla>[] {
+function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolean, compactas = false, asignacionLeida = true): PulsoTableColumna<FilaTabla>[] {
   const columnas: PulsoTableColumna<FilaTabla>[] = [
     { id: "ump", encabezado: "UMP", ancho: 110, celda: ({ u }) => <span className={`rec-terr-ump-codigo is-${u.role}`}>{u.label}</span> },
     { id: "zona", encabezado: "Zona", ancho: 90, celda: ({ u }) => u.zona || "—" },
     { id: "manzana", encabezado: "Manzana", ancho: 100, celda: ({ u }) => u.manzana || "—" },
     { id: "encuestas", encabezado: "Encuestas", ancho: 110, tipo: "cifra", celda: ({ u }) => (u.rango_inicio !== null && u.rango_fin !== null ? `${u.rango_inicio} a ${u.rango_fin}` : "—") },
     { id: "viviendas", encabezado: "Viviendas", ancho: 100, tipo: "cifra", celda: ({ u }) => fmt(u.viviendas) },
-    { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (u.role === "titular" ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>) : null) },
+    { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (u.role === "titular" && asignacionLeida ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>) : null) },
     { id: "observacion", encabezado: "Observación", ancho: 140, celda: ({ estado }) => {
       const obs = observacionDe(estado);
       return obs ? <span className="rec-terr-estado" data-estado={obs.tono}>{obs.motivo}</span> : null;
@@ -117,7 +120,9 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
   return compactas ? vistas.filter((c) => c.id in COMPACTAS).map((c) => ({ ...c, ancho: COMPACTAS[c.id] })) : vistas;
 }
 
-export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe = SIN_ENCUESTADOR }: Props) {
+export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe: encuestadorLeido = SIN_ENCUESTADOR }: Props) {
+  const asignacionLeida = encuestadorLeido !== null;
+  const encuestadorDe = encuestadorLeido ?? SIN_ENCUESTADOR;
   const [busqueda, setBusqueda] = useState("");
   const units = useMemo(() => unidades?.units ?? [], [unidades]);
   const grupos = useMemo(() => agruparUnidades(units, busqueda), [busqueda, units]);
@@ -129,7 +134,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
   const titularesPorDistrito = useMemo(() => new Map(revision.distritos.map((d) => [d.clave, d.titulares])), [revision]);
   const [anchoLista, medirLista] = useAnchoDe();
   const compactas = anchoLista !== null && anchoLista < ANCHO_COLUMNAS_COMPLETAS;
-  const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas), [hrefDeHoja, conObservacion, compactas]);
+  const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas, asignacionLeida), [hrefDeHoja, conObservacion, compactas, asignacionLeida]);
   // M7: el orden de la lista (todas las UMP, titular y sus reemplazos) para pasar de hoja en hoja.
   const orden = useMemo(() => agruparUnidades(units).flatMap((g) => [...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => u.unit_id)), [units]);
   const iFoco = foco ? orden.indexOf(foco) : -1;
@@ -178,7 +183,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
           className="rec-terr-opciones"
           aria-label="Qué UMP mostrar"
         >
-          {(o) => <span>{o.label} <b className="rec-terr-vista-cifra">{conteo[o.id].toLocaleString("es-PE")}</b></span>}
+          {(o) => <span>{o.label}{o.id === "sin-encuestador" && !asignacionLeida ? null : <> <b className="rec-terr-vista-cifra">{conteo[o.id].toLocaleString("es-PE")}</b></>}</span>}
         </GlidingRadioGroup>
         <PulsoSelect
           value={distrito}

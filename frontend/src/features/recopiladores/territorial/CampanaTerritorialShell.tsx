@@ -53,6 +53,9 @@ type Props = {
   cabecera?: ReactNode;
 };
 
+/** Esperas en ms antes de cada reintento de la lectura de la asignación. */
+const REINTENTOS_ASIGNACION = [1500, 3000, 6000] as const;
+
 export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const densidadChrome = useDensidadDelChrome();
   const location = useLocation();
@@ -65,16 +68,34 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const ss = hojas?.integrated_config.sample_size;
   const supuestos = useMemo(() => (ss ? { respuesta: ss.response_rate, ocupacion: ss.ocupacion ?? 1 } : undefined), [ss]);
   // El recorrido de la barra: rutas por revisar (Unidades) y titulares o zonas sin encuestador (Entrega).
+  // La lectura se distingue del cero: al abrir un proyecto la primera lectura podía fallar y la barra decía
+  // "Asignadas 0 de 100" con la asignación guardada (demo de Lima, 16/11/2026). Mientras no se lee no hay cifra,
+  // y una lectura fallida se reintenta tres veces antes de avisar.
   const [asignacion, setAsignacion] = useState<AsignacionTerritorial | null>(null);
+  const [lecturaAsignacion, setLecturaAsignacion] = useState<"leyendo" | "lista" | "fallo">("leyendo");
   useEffect(() => {
     let vigente = true;
-    if (!unidades) { setAsignacion(null); return; }
-    const leer = () => {
-      apiMaterialTerritorialAsignacion(campana.id).then((a) => { if (vigente) setAsignacion(a); }).catch(() => { if (vigente) setAsignacion(null); });
+    let espera: ReturnType<typeof setTimeout> | null = null;
+    if (!unidades) { setAsignacion(null); setLecturaAsignacion("leyendo"); return undefined; }
+    const leer = (intento = 0) => {
+      if (espera) { clearTimeout(espera); espera = null; }
+      apiMaterialTerritorialAsignacion(campana.id)
+        .then((a) => { if (vigente) { setAsignacion(a); setLecturaAsignacion("lista"); } })
+        .catch(() => {
+          if (!vigente) return;
+          if (intento < REINTENTOS_ASIGNACION.length) { espera = setTimeout(() => leer(intento + 1), REINTENTOS_ASIGNACION[intento]); return; }
+          setAsignacion(null);
+          setLecturaAsignacion("fallo");
+        });
     };
+    const releer = () => leer();
     leer();
-    window.addEventListener("pulso:material-asignacion-guardada", leer);
-    return () => { vigente = false; window.removeEventListener("pulso:material-asignacion-guardada", leer); };
+    window.addEventListener("pulso:material-asignacion-guardada", releer);
+    return () => {
+      vigente = false;
+      if (espera) clearTimeout(espera);
+      window.removeEventListener("pulso:material-asignacion-guardada", releer);
+    };
   }, [campana.id, unidades]);
   const distritos = useMemo(() => revisarUnidades(unidades?.units ?? [], supuestos).distritos, [unidades, supuestos]);
   const recorrido = recorridoTerritorial(unidades, distritos, asignacion);
@@ -132,7 +153,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           hrefDeReemplazo={(foco) => hrefDe("paquetes", PESTANAS_TERRITORIALES.paquetes[0], { foco })}
           hrefSinFoco={hrefDe("unidades", "lista")}
           supuestos={supuestos}
-          encuestadorDe={encuestadorDe}
+          encuestadorDe={lecturaAsignacion === "lista" ? encuestadorDe : null}
         />
       ) : null}
       {!cargando && seccion === "catalogo" ? (
@@ -213,7 +234,12 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
             busy: cargando,
           }]}
           slotDeEstado
-          estado={unidades && recorrido.total ? [{
+          estado={unidades && recorrido.total && lecturaAsignacion === "fallo" ? [{
+            id: "territorial-entrega",
+            label: "Asignación sin leer",
+            tone: "warn",
+            detail: "No se pudo leer la asignación de encuestadores; Actualizar la vuelve a pedir",
+          }] : unidades && recorrido.total && lecturaAsignacion === "lista" ? [{
             id: "territorial-entrega",
             label: `${unidades.kind === "cuotas" ? (unidades.fichas.length ? "Fichas asignadas" : "Zonas cubiertas") : "Asignadas"} ${recorrido.asignadas.toLocaleString("es-PE")} de ${recorrido.total.toLocaleString("es-PE")}`,
             tone: unidades.stale ? "danger" : recorrido.sinAsignar ? "warn" : "success",
