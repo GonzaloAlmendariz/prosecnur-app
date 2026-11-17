@@ -172,6 +172,11 @@
 .rec-terr-alcance-pista { display: block; height: 6px; border-radius: 3px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); overflow: hidden; }
 .rec-terr-alcance-pista > i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--pulso-module-fieldkit) 60%, var(--pulso-surface)); transform-origin: left center; }
 .rec-terr-alcance[data-alcanza="no"] .rec-terr-alcance-pista > i { background: var(--pulso-warn-accent); }
+/* La barra lleva su rótulo: qué compara y si alcanza (la barra sola no se entendía). */
+.rec-terr-alcance-medida { display: flex; flex-direction: column; gap: 4px; }
+.rec-terr-alcance-ley { display: flex; justify-content: space-between; gap: 8px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.rec-terr-alcance-ley b { font-weight: 600; color: var(--pulso-text); }
+.rec-terr-alcance[data-alcanza="no"] .rec-terr-alcance-ley b { color: var(--pulso-warn-fg); }
 .rec-terr-inspector-causa { margin: 0; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--pulso-text-soft); }
 
 @keyframes rec-terr-crece { from { transform: scaleX(0); } }

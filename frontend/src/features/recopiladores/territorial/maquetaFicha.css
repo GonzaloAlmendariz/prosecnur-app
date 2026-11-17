@@ -72,7 +72,7 @@
 
 .rec-maqueta-bloque dl {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--pulso-space-2);
   margin: 4px 0 0;
 }
@@ -87,9 +87,41 @@
   gap: var(--pulso-space-2);
 }
 
-.rec-maqueta-mapa {
-  min-height: 220px;
+/* Cara 2: el mapa ocupa la cara entera, con una trama de calles en esqueleto y la manzana al centro. */
+.rec-maqueta-mapa { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-height: 220px; }
+.rec-maqueta-trama {
+  position: relative;
+  flex: 1 1 auto;
+  margin-top: var(--pulso-space-2);
+  border-radius: 6px;
+  background-color: var(--pulso-surface-2);
+  background-image:
+    linear-gradient(var(--pulso-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pulso-border) 1px, transparent 1px);
+  background-size: 48px 40px;
 }
+.rec-maqueta-trama > i {
+  position: absolute;
+  inset: 38% 34%;
+  border: 2px solid var(--pulso-text-soft);
+  border-radius: 4px;
+  background: var(--pulso-surface);
+}
+
+/* A. Datos generales: tres cifras y, aparte, lo que se llena a mano (la etiqueta larga ya no se parte en tres). */
+.rec-maqueta-mano { display: flex; justify-content: space-between; gap: var(--pulso-space-2); margin-top: var(--pulso-space-2) !important; padding-top: 6px; border-top: 1px dashed var(--pulso-border); }
+.rec-maqueta-mano span { font-size: var(--pulso-type-micro-size); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--pulso-text-soft); }
+.rec-maqueta-mano i { font-style: italic; color: var(--pulso-text-soft); }
+
+/* B. Cuota: crece con la cara y dibuja su tabla en esqueleto (3 filas por 5 columnas). */
+.rec-maqueta-cuota { flex: 1 1 auto; display: flex; flex-direction: column; }
+.rec-maqueta-tabla { flex: 1 1 auto; display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); grid-auto-rows: minmax(18px, 1fr); gap: 3px; margin-top: var(--pulso-space-2); min-height: 66px; }
+.rec-maqueta-tabla > i { border-radius: 3px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.rec-maqueta-tabla > i:nth-child(-n + 5) { background: var(--pulso-surface-3); }
+
+/* C. La segunda pieza de la sección va en una línea propia, no en una columna que parte su título. */
+.rec-maqueta-sub { margin-top: 4px !important; }
+.rec-maqueta-sub b { font-weight: 650; color: var(--pulso-text); }
 
 @media (max-width: 900px) {
   .rec-maqueta { grid-template-columns: minmax(0, 1fr); }

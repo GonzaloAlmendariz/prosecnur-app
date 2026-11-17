@@ -30,22 +30,21 @@ export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
             <div><dt>Zona</dt><dd>{unidad.zona || "—"}</dd></div>
             <div><dt>Manzana</dt><dd>{unidad.manzana || "—"}</dd></div>
             <div><dt>Viviendas</dt><dd>{fmt(unidad.viviendas)}</dd></div>
-            <div><dt>Encuestador, supervisores, fechas</dt><dd className="is-mano">a mano</dd></div>
           </dl>
+          <p className="rec-maqueta-mano"><span>Encuestador, supervisores y fechas</span><i>se llenan a mano</i></p>
         </section>
-        <section className="rec-maqueta-bloque">
+        <section className="rec-maqueta-bloque rec-maqueta-cuota">
           <h4>B. Cuota de la hoja</h4>
           <p>Hombres y mujeres por rango de edad, con los totales que la ruta debe cumplir.</p>
+          {/* La tabla en esqueleto: filas por sexo y columnas por rango, como en el papel. */}
+          <span className="rec-maqueta-tabla" aria-hidden>
+            {Array.from({ length: 15 }, (_, i) => <i key={i} />)}
+          </span>
         </section>
-        <section className="rec-maqueta-bloque rec-maqueta-dos">
-          <div>
-            <h4>C. Selección de hogares</h4>
-            <p>Esquema del recorrido: la manzana, sus aledañas numeradas y la esquina de entrada.</p>
-          </div>
-          <div>
-            <h4>Esquina, sentido, hogar de inicio y salto</h4>
-            <p>Cómo se elige cada vivienda.</p>
-          </div>
+        <section className="rec-maqueta-bloque">
+          <h4>C. Selección de hogares</h4>
+          <p>Esquema del recorrido: la manzana, sus aledañas numeradas y la esquina de entrada.</p>
+          <p className="rec-maqueta-sub"><b>Esquina, sentido, hogar de inicio y salto:</b> cómo se elige cada vivienda.</p>
         </section>
         <section className="rec-maqueta-bloque">
           <h4>Procedimiento ante la no respuesta</h4>
@@ -57,6 +56,7 @@ export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
         <section className="rec-maqueta-bloque rec-maqueta-mapa">
           <h4>Mapa de la manzana</h4>
           <p>La manzana {unidad.manzana || ""} con sus calles y las aledañas por si se agota.</p>
+          <span className="rec-maqueta-trama" aria-hidden><i /></span>
         </section>
       </div>
     </div>

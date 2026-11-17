@@ -105,8 +105,14 @@ export function CifrasDeAlcance({ alcance }: { alcance: AlcanceDeUmp }) {
         <div><dd>{alcance.viviendas === null ? "sin dato" : alcance.viviendas.toLocaleString("es-PE")}</dd><dt>viviendas en la manzana</dt></div>
       </dl>
       {parte !== null ? (
-        <span className="rec-terr-alcance-pista" role="img" aria-label={`Viviendas frente a ${alcance.visitas !== null ? "visitas" : "encuestas"}: ${Math.round(parte * 100)} %`}>
-          <i style={{ transform: `scaleX(${parte})` }} />
+        <span className="rec-terr-alcance-medida">
+          <span className="rec-terr-alcance-ley">
+            <span>Viviendas frente a {alcance.visitas !== null ? "visitas" : "encuestas"}</span>
+            <b>{alcance.alcanza === false ? "no alcanzan" : "alcanzan"}</b>
+          </span>
+          <span className="rec-terr-alcance-pista" role="img" aria-label={`Viviendas frente a ${alcance.visitas !== null ? "visitas" : "encuestas"}: ${Math.round(parte * 100)} %`}>
+            <i style={{ transform: `scaleX(${parte})` }} />
+          </span>
         </span>
       ) : null}
     </div>
