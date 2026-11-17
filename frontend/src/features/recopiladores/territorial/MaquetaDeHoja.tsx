@@ -28,10 +28,14 @@ function Cabecera({ unidad, titulo }: { unidad: UnidadTerritorial; titulo: strin
   );
 }
 
+/** Dirección y nombre se escriben a mano y llevan más ancho, como en el papel. Ninguna columna baja del ancho de su
+ * palabra más larga: "Resultado" no se parte en "Res/ulta/do". */
+const ANCHAS = new Set(["Dirección", "Nombre"]);
+
 function FilasVacias({ columnas, filas }: { columnas: readonly string[]; filas: number }) {
   // Grilla y no <table>: es un dibujo de la hoja, no datos (ratchet tablasDelKit).
   return (
-    <div className="rec-maqueta-filas" style={{ gridTemplateColumns: `repeat(${columnas.length}, minmax(0, 1fr))` }} aria-hidden>
+    <div className="rec-maqueta-filas" style={{ gridTemplateColumns: columnas.map((c) => (ANCHAS.has(c) ? "minmax(min-content, 2.4fr)" : "minmax(min-content, 1fr)")).join(" ") }} aria-hidden>
       {columnas.map((c) => <b key={c}>{c}</b>)}
       {Array.from({ length: filas * columnas.length }, (_, i) => <i key={i} />)}
     </div>
@@ -42,7 +46,23 @@ function FilasVacias({ columnas, filas }: { columnas: readonly string[]; filas: 
  * `encuestador`: el nombre de la asignación (sale impreso); `null` sin encuestador (va a mano); `undefined` si no se
  * leyó la asignación (se describe la regla).
  */
-export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadTerritorial; caras: number; encuestador?: string | null }) {
+/**
+ * Las columnas de la hoja de ruteo en el orden del PDF (collection_territorial_papel.R ~294): las opcionales sólo si
+ * están activas y el criterio del estudio si existe. Rótulos cortos: es un dibujo de la hoja.
+ */
+export function columnasDeRuteo(extras: readonly string[], criterio = ""): string[] {
+  return [
+    "N°", ...(extras.includes("manzana") ? ["Mz."] : []), "Dirección", "N.º", "Resultado", "Nombre", "Edad", "Sexo",
+    ...(criterio.trim() ? [criterio.trim()] : []),
+    ...(extras.includes("cuestionario") ? ["N.º de encuesta"] : []),
+    ...(extras.includes("supervision") ? ["SUP."] : []),
+  ];
+}
+
+export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = ["supervision"], criterio = "" }: {
+  unidad: UnidadTerritorial; caras: number; encuestador?: string | null; extras?: readonly string[]; criterio?: string;
+}) {
+  const columnas = columnasDeRuteo(extras, criterio);
   return (
     <div className={`rec-maqueta rec-maqueta--hoja${caras === 2 ? " rec-maqueta--doble" : ""}`} aria-label={`Estructura de la hoja de ruteo de ${unidad.label}`}>
       <div className="rec-maqueta-cara">
@@ -60,7 +80,7 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadT
         </section>
         <section className="rec-maqueta-bloque">
           <h4>Una fila por vivienda visitada</h4>
-          <FilasVacias columnas={["Dirección", "N.º", "Código", "Nombre", "Edad", "Sexo"]} filas={12} />
+          <FilasVacias columnas={columnas} filas={12} />
         </section>
       </div>
       {/* A doble cara, la segunda sólo sigue la tabla, con lo justo arriba para no confundir la hoja (como el PDF,
@@ -71,7 +91,7 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadT
           <p className="rec-maqueta-sigue"><b>Hoja de ruteo, {unidad.label}</b>, cara 2 de 2</p>
           <section className="rec-maqueta-bloque">
             <h4>Sigue la tabla</h4>
-            <FilasVacias columnas={["Dirección", "N.º", "Código", "Nombre", "Edad", "Sexo"]} filas={16} />
+            <FilasVacias columnas={columnas} filas={16} />
           </section>
         </div>
       ) : null}
