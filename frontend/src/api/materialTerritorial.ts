@@ -477,6 +477,23 @@ export async function apiMaterialTerritorialAsignacion(campaignId: string): Prom
   );
 }
 
+/**
+ * El Estado que declaró campo en el Excel, por UMP (C7; es lo declarado, no el avance). Sólo las UMP con un Estado
+ * escrito: id_manzana → "Finalizada", "En campo"…
+ */
+export async function apiMaterialTerritorialEstadoDeclarado(campaignId: string): Promise<Map<string, string>> {
+  const qs = new URLSearchParams({ id: campaignId });
+  const crudo = await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/territorial/asignacion/estado?${qs.toString()}`, { headers: headers() }));
+  const out = new Map<string, string>();
+  for (const u of esRegistro(crudo) ? lista(crudo.unidades) : []) {
+    if (!esRegistro(u)) continue;
+    const id = texto(u.id_manzana);
+    const estado = texto(u.estado_declarado);
+    if (id && estado) out.set(id, estado);
+  }
+  return out;
+}
+
 export async function apiMaterialTerritorialGuardarAsignacion(
   campaignId: string,
   asignacion: { id_manzana: string; codigo: string }[],

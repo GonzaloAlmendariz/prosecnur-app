@@ -24,7 +24,8 @@ import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { CifrasDeAlcance } from "./InspectorUmp";
 import { alcanceDeUmp } from "./modeloAlcanceUmp";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
-import { MaquetaFicha } from "./MaquetaFicha";
+import { MaquetaFicha, parejaDeUnidad } from "./MaquetaFicha";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "./ficha.css";
 
 // Rótulo corto para que el segmentado quepa en el panel; el nombre completo va en el `title`.
@@ -74,7 +75,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
     if (!hojas) return;
     void prueba.ejecutar(async () => {
       const r = await apiHojasRutaRandomPdf(hojas.integrated_config, preferencia);
-      setAzar(`${r.distrito}, zona ${r.zona}, manzana ${r.manzana}`);
+      setAzar(`${r.distrito}, zona ${rotuloZona(r.zona)}, manzana ${r.manzana}`);
       return r;
     });
   };
@@ -87,7 +88,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
           {png ? (
             <img src={png} alt={`Ficha de ${unidad?.label ?? "la UMP"}`} />
           ) : unidad ? (
-            <MaquetaFicha unidad={unidad} />
+            <MaquetaFicha unidad={unidad} pareja={parejaDeUnidad(unidades.units, unidad)} />
           ) : null}
         </div>
         <figcaption>{unidad ? `${unidad.label}, ${png ? "ficha generada" : "estructura de la ficha"}` : ""}</figcaption>
@@ -107,7 +108,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
             onValueChange={(v) => { setElegida(v); setPng(null); }}
             options={unidades.units.map((u) => ({
               value: u.unit_id,
-              label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}`,
+              label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${rotuloZona(u.zona)}` : ""}`,
             }))}
           />
           <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />

@@ -15,6 +15,7 @@ import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
 import { alcanceDeUmp, type AlcanceDeUmp } from "./modeloAlcanceUmp";
 import type { EstadoUnidad } from "./revisionUnidades";
 import { HREF_REENVIO } from "./rutasTerritoriales";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "./unidades.css";
 
 type Props = {
@@ -63,7 +64,7 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
         <CifrasDeAlcance alcance={alcance} />
         {alcance.causa ? <p className="rec-terr-inspector-causa">{alcance.causa}</p> : null}
         <dl className="rec-terr-inspector-datos">
-          <dt>Zona y manzana</dt><dd>{[unidad.zona, unidad.manzana].filter(Boolean).join(", ") || "sin dato"}</dd>
+          <dt>Zona y manzana</dt><dd>{[unidad.zona ? rotuloZona(unidad.zona) : "", unidad.manzana].filter(Boolean).join(", ") || "sin dato"}</dd>
           <dt>Numeración</dt><dd>{numeracion}</dd>
           {unidad.role === "titular" ? <><dt>Encuestador</dt><dd>{encuestador ?? "Sin asignar"}</dd></> : null}
         </dl>
@@ -125,7 +126,7 @@ function TarjetaDeVecina({ unidad, supuestos, href }: { unidad: UnidadTerritoria
   return (
     <Link className="rec-terr-vecina" to={href} replace>
       <b>{unidad.label}</b>
-      <span>zona {unidad.zona || "sin dato"}, manzana {unidad.manzana || "sin dato"}</span>
+      <span>zona {unidad.zona ? rotuloZona(unidad.zona) : "sin dato"}, manzana {unidad.manzana || "sin dato"}</span>
       <span className="rec-terr-vecina-pie">
         {alcance.viviendas === null ? "sin dato de viviendas" : `${alcance.viviendas.toLocaleString("es-PE")} ${alcance.viviendas === 1 ? "vivienda" : "viviendas"}`}
         {alcance.alcanza === false ? <em>no alcanza</em> : null}

@@ -45,6 +45,7 @@ import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import "./ficha.css";
 import { Panel } from "../../../components/Panel";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 
 const ROTULO_MAX = 60;
 const CRITERIO_MAX = 40;
@@ -309,7 +310,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
             ariaLabel={`UMP de la ${p.titulo.toLocaleLowerCase("es-PE")}`}
             value={elegida || undefined}
             onValueChange={setElegida}
-            options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${u.zona}` : ""}` }))}
+            options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${rotuloZona(u.zona)}` : ""}` }))}
           />
           <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />
         </div>

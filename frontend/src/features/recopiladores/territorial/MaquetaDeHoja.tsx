@@ -6,6 +6,7 @@
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { MapaDeZona } from "./MapaDeZona";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "./maquetaFicha.css";
 import "./maquetaDeHoja.css";
 
@@ -17,7 +18,7 @@ function Cabecera({ unidad, titulo }: { unidad: UnidadTerritorial; titulo: strin
     <header className="rec-maqueta-cab">
       <span>
         <strong>{titulo}</strong>
-        <small>{nombreDistrito(unidad.distrito)}, zona {unidad.zona || "—"}, manzana {unidad.manzana || "—"}</small>
+        <small>{nombreDistrito(unidad.distrito)}, zona {unidad.zona ? rotuloZona(unidad.zona) : "—"}, manzana {unidad.manzana || "—"}</small>
       </span>
       <span className="rec-maqueta-codigo">
         <b>{unidad.label}</b>
@@ -112,7 +113,7 @@ export function MaquetaDeZona({ unidades, zona }: { unidades: readonly UnidadTer
         <header className="rec-maqueta-cab">
           <span>
             <strong>Hoja de zona</strong>
-            <small>{primera ? nombreDistrito(primera.distrito) : "Sin distrito"}, zona {zona || "sin código"}</small>
+            <small>{primera ? nombreDistrito(primera.distrito) : "Sin distrito"}, zona {zona ? rotuloZona(zona) : "sin código"}</small>
           </span>
           <span className="rec-maqueta-codigo">
             <b>{titulares.length} {titulares.length === 1 ? "ruta" : "rutas"}</b>

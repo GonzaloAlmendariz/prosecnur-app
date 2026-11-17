@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
-import { apiMaterialTerritorialAsignacion, type AsignacionTerritorial } from "../../../api/materialTerritorial";
+import { apiMaterialTerritorialAsignacion, apiMaterialTerritorialEstadoDeclarado, type AsignacionTerritorial } from "../../../api/materialTerritorial";
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { ChipDeEntrada } from "../campanas/ChipDeEntrada";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
@@ -73,6 +73,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   // y una lectura fallida se reintenta tres veces antes de avisar.
   const [asignacion, setAsignacion] = useState<AsignacionTerritorial | null>(null);
   const [lecturaAsignacion, setLecturaAsignacion] = useState<"leyendo" | "lista" | "fallo">("leyendo");
+  const [estadoDeCampo, setEstadoDeCampo] = useState<ReadonlyMap<string, string>>(() => new Map());
   useEffect(() => {
     let vigente = true;
     let espera: ReturnType<typeof setTimeout> | null = null;
@@ -80,7 +81,13 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
     const leer = (intento = 0) => {
       if (espera) { clearTimeout(espera); espera = null; }
       apiMaterialTerritorialAsignacion(campana.id)
-        .then((a) => { if (vigente) { setAsignacion(a); setLecturaAsignacion("lista"); } })
+        .then((a) => {
+          if (!vigente) return;
+          setAsignacion(a);
+          setLecturaAsignacion("lista");
+          // C7: el Estado que declaró campo viaja con la asignación guardada; si no se puede leer, la columna no sale.
+          apiMaterialTerritorialEstadoDeclarado(campana.id).then((m) => { if (vigente) setEstadoDeCampo(m); }).catch(() => { if (vigente) setEstadoDeCampo(new Map()); });
+        })
         .catch(() => {
           if (!vigente) return;
           if (intento < REINTENTOS_ASIGNACION.length) { espera = setTimeout(() => leer(intento + 1), REINTENTOS_ASIGNACION[intento]); return; }
@@ -154,6 +161,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           hrefSinFoco={hrefDe("unidades", "lista")}
           supuestos={supuestos}
           encuestadorDe={lecturaAsignacion === "lista" ? encuestadorDe : null}
+          estadoDeCampo={estadoDeCampo}
         />
       ) : null}
       {!cargando && seccion === "catalogo" ? (

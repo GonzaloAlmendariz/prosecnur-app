@@ -59,6 +59,7 @@ import { HojasDelPaquete } from "./HojasDeCampo";
 import "./paquetes.css";
 import { AvisoDesactualizada, HREF_REENVIO, VacioSinFuente } from "./UnidadesTerritoriales";
 import { MODULO_MATERIAL, archivoParaElKit, causaConPista } from "../entregas/modeloEntrega";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "../styles/entregas.css";
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(Number(n) || 0));
@@ -298,7 +299,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
                   <label className="rec-terr-fila-etiqueta">
                     <span>
                       <strong>{f.codigo}</strong>
-                      <small>{nombreDistrito(f.distrito)}, zona {f.zona}</small>
+                      <small>{nombreDistrito(f.distrito)}, zona {rotuloZona(f.zona)}</small>
                     </span>
                     <PulsoSwitch size="sm" ariaLabel={`${f.elegida ? "Quitar" : "Pedir reemplazos para"} ${f.codigo}`} checked={f.elegida} disabled={corriendo} onCheckedChange={() => setElegidas((l) => alternarId(l, f.id))} />
                   </label>

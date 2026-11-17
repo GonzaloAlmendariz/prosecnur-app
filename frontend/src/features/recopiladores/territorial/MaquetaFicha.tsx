@@ -8,13 +8,23 @@ import type { UnidadTerritorial } from "../../../api/materialTerritorial";
 import { MapaManzana } from "../../hojasRuta/mapa/manzanas/MapaManzana";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { useGeometriaDistrito } from "../../hojasRuta/mapa/territorio/useGeometriaDistrito";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "../../hojasRuta/mapa/manzanas/fichaManzana.css";
 import "../../hojasRuta/mapa/territorio/viasPrincipales.css";
 import "./maquetaFicha.css";
 
 const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"));
 
-export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
+/**
+ * La otra mitad de la pareja: el reemplazo de una titular o la titular de un reemplazo (QA de la demo de Lima,
+ * 17/11/2026: la ficha no mostraba el reemplazo que el guion de la demo promete). `null` si no hay.
+ */
+export function parejaDeUnidad(units: readonly UnidadTerritorial[], unidad: UnidadTerritorial): UnidadTerritorial | null {
+  if (unidad.role === "titular") return units.find((u) => u.role !== "titular" && u.titular_id === unidad.unit_id) ?? null;
+  return unidad.titular_id ? units.find((u) => u.unit_id === unidad.titular_id) ?? null : null;
+}
+
+export function MaquetaFicha({ unidad, pareja = null }: { unidad: UnidadTerritorial; pareja?: UnidadTerritorial | null }) {
   const { piezas, cargando } = useGeometriaDistrito(unidad.ubigeo || null);
   // La UMP se cruza con la cartografía por su código de manzana (unit_id), no por zona y manzana sueltas.
   const manzana = piezas?.manzanas.find((m) => m.id === unidad.unit_id) ?? null;
@@ -26,7 +36,7 @@ export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
         <header className="rec-maqueta-cab">
           <span>
             <strong>{unidad.role === "reemplazo" ? "Ficha de reemplazo" : "Ficha de trabajo de campo"}</strong>
-            <small>{nombreDistrito(unidad.distrito)}, zona {unidad.zona || "—"}, manzana {unidad.manzana || "—"}</small>
+            <small>{nombreDistrito(unidad.distrito)}, zona {unidad.zona ? rotuloZona(unidad.zona) : "—"}, manzana {unidad.manzana || "—"}</small>
           </span>
           <span className="rec-maqueta-codigo">
             <b>{unidad.label}</b>
@@ -36,9 +46,13 @@ export function MaquetaFicha({ unidad }: { unidad: UnidadTerritorial }) {
         <section className="rec-maqueta-bloque">
           <h4>A. Datos generales</h4>
           <dl>
-            <div><dt>Zona</dt><dd>{unidad.zona || "—"}</dd></div>
+            <div><dt>Zona</dt><dd>{unidad.zona ? rotuloZona(unidad.zona) : "—"}</dd></div>
             <div><dt>Manzana</dt><dd>{unidad.manzana || "—"}</dd></div>
             <div><dt>Viviendas</dt><dd>{fmt(unidad.viviendas)}</dd></div>
+            <div>
+              <dt>{unidad.role === "titular" ? "Reemplazo" : "Reemplaza a"}</dt>
+              <dd>{pareja ? `${pareja.label}${unidad.role === "titular" && pareja.manzana ? `, manzana ${pareja.manzana}` : ""}` : "sin reemplazo"}</dd>
+            </div>
           </dl>
           <p className="rec-maqueta-mano"><span>Encuestador, supervisores y fechas</span><i>se llenan a mano</i></p>
         </section>

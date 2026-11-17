@@ -435,6 +435,9 @@
   color: var(--pulso-text-soft);
 }
 
+/* C7: lo que declaró campo, en tono neutro (no es un aviso ni avance). */
+.rec-terr-estado-campo { font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }
+
 .rec-terr-estado {
   display: inline-block;
   padding: 1px 6px;

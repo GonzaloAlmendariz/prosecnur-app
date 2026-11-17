@@ -27,7 +27,7 @@ let root: Root;
 beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
-function pintar(encuestadorDe: ReadonlyMap<string, string> | null) {
+function pintar(encuestadorDe: ReadonlyMap<string, string> | null, estadoDeCampo?: ReadonlyMap<string, string>) {
   act(() => {
     root.render(
       <MemoryRouter>
@@ -40,6 +40,7 @@ function pintar(encuestadorDe: ReadonlyMap<string, string> | null) {
           hrefDeReemplazo={(f) => `/r/${f}`}
           hrefSinFoco="/"
           encuestadorDe={encuestadorDe}
+          estadoDeCampo={estadoDeCampo}
         />
       </MemoryRouter>,
     );
@@ -60,5 +61,11 @@ describe("Unidades con la asignación sin leer", () => {
     expect(texto).toContain("Ana Ramirez (P101)");
     expect(texto).toContain("Sin asignar");
     expect(texto).toMatch(/Sin encuestador\s*1/);
+  });
+  it("la columna Estado en campo sale sólo si campo declaró algún estado", () => {
+    expect(pintar(new Map())).not.toContain("Estado en campo");
+    const texto = pintar(new Map(), new Map([["150101001000050", "Finalizada"]]));
+    expect(texto).toContain("Estado en campo");
+    expect(texto).toContain("Finalizada");
   });
 });

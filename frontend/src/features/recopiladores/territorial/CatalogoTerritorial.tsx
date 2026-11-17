@@ -28,6 +28,7 @@ import { CodigosDeResultadoSolos, HojaDePapel } from "./HojasDeCampo";
 import { CatalogoEnCuotas } from "./CatalogoEnCuotas";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
+import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 
 
 
@@ -82,7 +83,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
         <div key={zona?.clave ?? "vacia"} className="rec-terr-ficha-lamina">
           {zona ? <MaquetaDeZona unidades={zona.units} zona={zona.zona} /> : null}
         </div>
-        <figcaption>{zona ? `${nombreDistrito(zona.distrito)}, zona ${zona.zona || "sin código"}, estructura de la hoja` : ""}</figcaption>
+        <figcaption>{zona ? `${nombreDistrito(zona.distrito)}, zona ${zona.zona ? rotuloZona(zona.zona) : "sin código"}, estructura de la hoja` : ""}</figcaption>
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-hoja-zona">
         <div>
@@ -103,7 +104,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             ariaLabel="Zona de la maqueta"
             value={elegida || undefined}
             onValueChange={setElegida}
-            options={zonas.map((z) => ({ value: z.clave, label: `${nombreDistrito(z.distrito)}, zona ${z.zona || "sin código"}` }))}
+            options={zonas.map((z) => ({ value: z.clave, label: `${nombreDistrito(z.distrito)}, zona ${z.zona ? rotuloZona(z.zona) : "sin código"}` }))}
           />
           <PastillaDePaso indice={indice} total={totalZonas} onIr={ir} cosa="zona" />
         </div>
