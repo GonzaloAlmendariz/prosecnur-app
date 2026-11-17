@@ -228,7 +228,9 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
               className="rec-section-selector"
               items={SECCIONES_TERRITORIALES.map((s) => {
                 const id = s.id as SeccionTerritorial;
-                const pendientes = id === "unidades" ? recorrido.porRevisar : id === "entrega" ? recorrido.sinAsignar : 0;
+                // Entrega sólo cuenta lo que falta asignar con la asignación ya leída: antes salía "225" en amarillo
+                // mientras llegaba, con las 225 asignadas (demo nacional, 17/11/2026).
+                const pendientes = id === "unidades" ? recorrido.porRevisar : id === "entrega" && lecturaAsignacion === "lista" ? recorrido.sinAsignar : 0;
                 const label = (unidades && s.labelsPorVariante?.[unidades.kind]) || s.label;
                 return { id, label, href: hrefDe(id, PESTANAS_TERRITORIALES[id][0]), pendientes };
               })}
