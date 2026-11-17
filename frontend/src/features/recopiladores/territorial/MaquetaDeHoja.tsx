@@ -58,7 +58,7 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador }: { unidad: UnidadT
         </section>
         <section className="rec-maqueta-bloque">
           <h4>Una fila por vivienda visitada</h4>
-          <FilasVacias columnas={["Dirección", "N.º", "Código", "Nombre", "Edad", "Sexo"]} filas={6} />
+          <FilasVacias columnas={["Dirección", "N.º", "Código", "Nombre", "Edad", "Sexo"]} filas={12} />
         </section>
       </div>
     </div>

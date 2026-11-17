@@ -24,14 +24,14 @@ import { PastillaDePaso } from "./PastillaDePaso";
 import { FichaPorUmp } from "./FichaPorUmp";
 import { MaquetaDeZona } from "./MaquetaDeHoja";
 import "./ficha.css";
-import { CodigosDeResultado, HojaDePapel } from "./HojasDeCampo";
+import { CodigosDeResultadoSolos, HojaDePapel } from "./HojasDeCampo";
 import { CatalogoEnCuotas } from "./CatalogoEnCuotas";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
 
 
 
-const PESTANAS_DE_CATALOGO = ["fichas", "zonas", "ruteo", "consolidados", "codigos"] as const;
+const PESTANAS_DE_CATALOGO = ["fichas", "zonas", "ruteo", "consolidados"] as const;
 export type PestanaDeCatalogo = (typeof PESTANAS_DE_CATALOGO)[number];
 
 export function esPestanaDeCatalogo(valor: string): valor is PestanaDeCatalogo {
@@ -144,17 +144,17 @@ export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas }: Pr
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
       <div className="rec-terr-tarjetas" data-qa-geometry-group={`material-campo/territorial/catalogo-${pestana}`} data-qa-geometry-contract="intrinsic">
-        {unidades.kind === "cuotas" && pestana !== "codigos" ? (
+        {unidades.kind === "cuotas" ? (
           <CatalogoEnCuotas
             pestana={pestana}
             unidades={unidades}
             hrefZonas={a("unidades", "lista")}
             hrefPaquetes={a("paquetes", "armado")}
-            hrefCodigos={a("catalogo", "codigos")}
           />
         ) : null}
+        {/* Por cuotas no hay hoja de ruteo, pero campo anota cada visita con los mismos códigos: van bajo el aviso. */}
+        {unidades.kind === "cuotas" && pestana === "ruteo" ? <CodigosDeResultadoSolos campaignId={campaignId} /> : null}
         {pestana === "zonas" && unidades.kind !== "cuotas" ? <HojaDeZona unidades={unidades} /> : null}
-        {pestana === "codigos" ? <CodigosDeResultado campaignId={campaignId} /> : null}
         {(pestana === "fichas" || pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && !unidades.units.length ? (
           <EstadoVacio icono={<FileText size={18} />} titulo="La muestra enviada no trae UMP" descripcion="Vuelve a enviarla desde Hojas de ruta." />
         ) : null}

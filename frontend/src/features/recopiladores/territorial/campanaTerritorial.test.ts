@@ -45,6 +45,11 @@ describe("la campaña territorial (ADR 0118)", () => {
     expect(resolverSeccionTerritorial("entrega", "traspaso")).toEqual({ seccion: "entrega", pestana: "plan" });
   });
 
+  it("la pestaña vieja de códigos abre la hoja de ruteo, donde viven ahora los códigos", () => {
+    expect(resolverSeccionTerritorial("catalogo", "codigos")).toEqual({ seccion: "catalogo", pestana: "ruteo" });
+    expect(resolverSeccionTerritorial("paquetes", "codigos")).toEqual({ seccion: "paquetes", pestana: "armado" });
+  });
+
   it("archivada no se abre", () => {
     const archivada = { ...CON_TERRITORIAL, campaigns: CON_TERRITORIAL.campaigns.map((c) => (c.tipo === "territorial" ? { ...c, archived: true } : c)) };
     expect(ir({ modo: "territorial", campana: "territorial.principal" }, archivada).vista).toBe("lista");

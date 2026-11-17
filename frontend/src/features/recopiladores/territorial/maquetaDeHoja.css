@@ -5,6 +5,11 @@
 .rec-maqueta--hoja { width: min(100%, 620px); }
 .rec-maqueta--zona { width: min(100%, 820px); }
 
+/* La tabla de la hoja de ruteo toma el alto que deja la cabecera: más filas en vez de una hoja en blanco abajo. */
+.rec-maqueta--hoja .rec-maqueta-cara > .rec-maqueta-bloque:last-child { flex: 1 1 auto; display: flex; flex-direction: column; }
+.rec-maqueta--hoja .rec-maqueta-cara > .rec-maqueta-bloque:last-child > .rec-maqueta-registro { flex: 1 1 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(22px, 1fr); }
+.rec-maqueta--hoja .rec-maqueta-cara > .rec-maqueta-bloque:last-child > .rec-maqueta-filas { flex: 1 1 auto; grid-template-rows: auto; grid-auto-rows: minmax(22px, 1fr); }
+
 .rec-maqueta-filas {
   display: grid;
   margin-top: var(--pulso-space-1);

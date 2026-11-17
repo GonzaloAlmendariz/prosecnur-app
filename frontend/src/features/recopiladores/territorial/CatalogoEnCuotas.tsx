@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 
 import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { Archive, FileText, Hash, Printer } from "../../../vendor/lucide-react";
+import { Archive, FileText, Printer } from "../../../vendor/lucide-react";
 import { nombreDeUnidad } from "./modeloCuotas";
 import "./catalogoEnCuotas.css";
 
@@ -30,10 +30,9 @@ type Props = {
   unidades: UnidadesTerritoriales;
   hrefZonas: string;
   hrefPaquetes: string;
-  hrefCodigos: string;
 };
 
-export function CatalogoEnCuotas({ pestana, unidades, hrefZonas, hrefPaquetes, hrefCodigos }: Props) {
+export function CatalogoEnCuotas({ pestana, unidades, hrefZonas, hrefPaquetes }: Props) {
   const filas = unidades.unidades_cuota;
   const nombres = filas.map(nombreDeUnidad).join(", ");
   const piezas = [
@@ -52,13 +51,6 @@ export function CatalogoEnCuotas({ pestana, unidades, hrefZonas, hrefPaquetes, h
         ? `${plural(filas.length, "hoja", "hojas")} para ${plural(unidades.fichas.length, "ficha", "fichas")}`
         : `${plural(filas.length, "hoja", "hojas")} en un solo PDF`,
       donde: "En Paquetes, de una vez",
-    },
-    {
-      href: hrefCodigos,
-      icono: <Hash size={16} aria-hidden />,
-      titulo: "Códigos de resultado",
-      detalle: "Los del estudio, para anotar cada visita",
-      donde: "En esta sección, Códigos",
     },
   ];
   return (

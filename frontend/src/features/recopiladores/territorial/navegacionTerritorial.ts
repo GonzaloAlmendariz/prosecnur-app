@@ -13,7 +13,7 @@ export const SECCIONES_TERRITORIALES = MODO?.sections ?? [];
 
 export const PESTANAS_TERRITORIALES: Readonly<Record<SeccionTerritorial, readonly string[]>> = {
   unidades: ["lista"],
-  catalogo: ["fichas", "zonas", "ruteo", "consolidados", "codigos"],
+  catalogo: ["fichas", "zonas", "ruteo", "consolidados"],
   paquetes: ["armado"],
   entrega: ["plan"],
 };
@@ -26,7 +26,9 @@ function esSeccion(valor: string): valor is SeccionTerritorial {
 export function resolverSeccionTerritorial(seccion: string | null | undefined, pestana: string | null | undefined): { seccion: SeccionTerritorial; pestana: string } {
   const s = (seccion ?? "").trim().toLowerCase();
   const sec: SeccionTerritorial = esSeccion(s) ? s : "unidades";
-  const p = (pestana ?? "").trim().toLowerCase();
+  // "codigos" fue pestaña propia hasta el 16/11/2026: ahora los códigos viven en la hoja de ruteo.
+  const crudo = (pestana ?? "").trim().toLowerCase();
+  const p = sec === "catalogo" && crudo === "codigos" ? "ruteo" : crudo;
   const pestanas = PESTANAS_TERRITORIALES[sec];
   return { seccion: sec, pestana: pestanas.includes(p) ? p : pestanas[0] };
 }

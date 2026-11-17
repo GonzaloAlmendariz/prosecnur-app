@@ -1,8 +1,14 @@
-// Territorial › Catálogo › Códigos / Hoja de ruteo / Hoja de consolidados, y las
+// Territorial › Catálogo › Hoja de ruteo (con los códigos de resultado) / Hoja de consolidados, y las
 // mismas hojas para todas las UMP en Paquetes (checklist-formatos-campo D1). Es el
 // juego de papel que campo ya usa: la app lo entrega con la cabecera llena y con los
 // códigos de resultado del estudio (`collection_territorial_formatos.R`,
 // `collection_territorial_papel.R`).
+//
+// Los códigos de resultado viven en la pestaña de la hoja de ruteo, donde campo los anota, y no en una
+// pestaña propia (Gonzalo, 2026-11-16: "los codigos de resula necesitan su propia pestaña? No deberian estanr
+// jnot con la hoja de recorrido y luego ser usada e consolidado?"). La hoja de consolidados cuenta las visitas
+// con esos mismos códigos y elige ahí las columnas de su registro. Las dos hojas comparten un solo
+// `useFormatos` por pestaña: dos lecturas separadas guardarían con revisiones distintas.
 //
 // Contrato de Superficie: cada pieza es una tarjeta con título (C1) que contiene su
 // propio vacío y su error (C3); el scroll es del panel de la sección (C4).
@@ -49,7 +55,7 @@ function mensaje(e: unknown, porDefecto: string): string {
 }
 
 /** Los códigos del estudio: se leen al entrar y se guardan con la revisión leída. */
-function useFormatos(campaignId: string) {
+export function useFormatos(campaignId: string) {
   const [formatos, setFormatos] = useState<FormatosTerritoriales | null>(null);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -77,6 +83,8 @@ function useFormatos(campaignId: string) {
   return { formatos, error, guardando, guardar };
 }
 
+type Formatos = ReturnType<typeof useFormatos>;
+
 type ConCampana = { campaignId: string; unidades: UnidadesTerritoriales };
 
 /**
@@ -95,8 +103,13 @@ function useEncuestadorDe(campaignId: string, unitId: string | null): string | n
   return encuestadoresPorUnidad(asignacion).get(unitId)?.join(", ") ?? null;
 }
 
-export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
-  const { formatos, error, guardando, guardar } = useFormatos(campaignId);
+/** Los códigos con su propia lectura: el catálogo por cuotas, que no tiene hoja de ruteo. */
+export function CodigosDeResultadoSolos({ campaignId }: { campaignId: string }) {
+  return <CodigosDeResultado f={useFormatos(campaignId)} />;
+}
+
+export function CodigosDeResultado({ f }: { f: Formatos }) {
+  const { formatos, error, guardando, guardar } = f;
   const [rotulos, setRotulos] = useState<Record<string, string>>({});
   const [con99, setCon99] = useState(true);
   const [criterio, setCriterio] = useState("");
@@ -109,7 +122,7 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
 
   if (!formatos) {
     return (
-      <article className="rec-terr-tarjeta" data-qa-geometry-member>
+      <article className="rec-terr-tarjeta rec-terr-codigos-tarjeta" data-qa-geometry-member>
         <h3><Hash size={15} aria-hidden /> Códigos de resultado</h3>
         {error ? <p className="rec-terr-error" role="alert">{error}</p> : <CargaDeBloque label="Leyendo los códigos…" />}
       </article>
@@ -125,11 +138,12 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
   const filas = delPlanner || formatos.codigos.some((c) => c.codigo === "99") ? formatos.codigos : [...formatos.codigos, { codigo: "99", rotulo: rotulos["99"] ?? "", grupo: "manzana" as const, editable: true }];
 
   return (
-    <article className="rec-terr-tarjeta" data-qa-geometry-member>
+    <article className="rec-terr-tarjeta rec-terr-codigos-tarjeta" data-qa-geometry-member>
       <h3><Hash size={15} aria-hidden /> Códigos de resultado</h3>
       <p className="rec-terr-nota">
-        El código con el que campo anota cada visita en la hoja de ruteo. Qué significa cada número es igual en todos los estudios (el 8
-        es la efectiva); los rótulos se ajustan al papel del estudio.{delPlanner ? " Vienen de lo que el estudio declaró en el Planner; al guardar quedan en Material, que es su dueño." : ""}
+        El código con el que campo anota cada visita en la hoja de ruteo; la hoja de consolidados cuenta las visitas por estos mismos
+        códigos. Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
+        estudio.{delPlanner ? " Vienen de lo que el estudio declaró en el Planner; al guardar quedan en Material, que es su dueño." : ""}
       </p>
       <div className="rec-terr-codigos-cuerpo">
       <div className="rec-terr-codigos-col">
@@ -153,7 +167,9 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
           </li>
         ))}
       </ul>
-      <div className="rec-terr-campo rec-terr-criterio">
+      </div>
+      <div className="rec-terr-codigos-col">
+      <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
         <span aria-hidden>Criterio de elegibilidad</span>
         <PulsoInput
           size="sm"
@@ -182,46 +198,6 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
         {error ? <span className="rec-terr-error" role="alert">{error}</span> : null}
       </div>
       </div>
-      {formatos.extras_ruteo_disponibles.length || formatos.extras_disponibles.length ? (
-      <div className="rec-terr-codigos-col rec-terr-codigos-columnas">
-      {formatos.extras_ruteo_disponibles.length ? (
-        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
-          <span aria-hidden>Columnas de la hoja de ruteo</span>
-          {formatos.extras_ruteo_disponibles.map((x) => (
-            <PulsoSwitch
-              key={x.id}
-              size="sm"
-              label={x.rotulo}
-              checked={formatos.extras_ruteo.includes(x.id)}
-              disabled={guardando}
-              onCheckedChange={(v) => void guardar({
-                extras_ruteo: v ? [...formatos.extras_ruteo, x.id] : formatos.extras_ruteo.filter((e) => e !== x.id),
-              })}
-            />
-          ))}
-          <small className="rec-terr-nota">Mz. y N.º de encuesta las usa la hoja de seguimiento de campo. Se guardan al elegir.</small>
-        </div>
-      ) : null}
-      {formatos.extras_disponibles.length ? (
-        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
-          <span aria-hidden>Columnas del registro de consolidados</span>
-          {formatos.extras_disponibles.map((x) => (
-            <PulsoSwitch
-              key={x.id}
-              size="sm"
-              label={x.rotulo}
-              checked={formatos.extras_consolidado.includes(x.id)}
-              disabled={guardando}
-              onCheckedChange={(v) => void guardar({
-                extras_consolidado: v ? [...formatos.extras_consolidado, x.id] : formatos.extras_consolidado.filter((e) => e !== x.id),
-              })}
-            />
-          ))}
-          <small className="rec-terr-nota">Las que usa el estudio, además de las fijas. Se guardan al elegir.</small>
-        </div>
-      ) : null}
-      </div>
-      ) : null}
       </div>
     </article>
   );
@@ -229,6 +205,33 @@ export function CodigosDeResultado({ campaignId }: { campaignId: string }) {
 
 /** Las hojas por UMP; la de conteo por zona vive en ZonasDeCuotas. */
 type PiezaPorUmp = Exclude<PiezaDePapel, "conteo">;
+
+/** Las columnas opcionales de una hoja: se guardan al elegir. */
+function ColumnasDeLaHoja({ pieza, f }: { pieza: PiezaPorUmp; f: Formatos }) {
+  const { formatos, guardando, guardar } = f;
+  if (!formatos) return null;
+  const ruteo = pieza === "ruteo";
+  const disponibles = ruteo ? formatos.extras_ruteo_disponibles : formatos.extras_disponibles;
+  const elegidas = ruteo ? formatos.extras_ruteo : formatos.extras_consolidado;
+  if (!disponibles.length) return null;
+  const cambio = (lista: string[]): CambioDeFormatos => (ruteo ? { extras_ruteo: lista } : { extras_consolidado: lista });
+  return (
+    <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
+      <span aria-hidden>{ruteo ? "Columnas de la hoja" : "Columnas del registro"}</span>
+      {disponibles.map((x) => (
+        <PulsoSwitch
+          key={x.id}
+          size="sm"
+          label={x.rotulo}
+          checked={elegidas.includes(x.id)}
+          disabled={guardando}
+          onCheckedChange={(v) => void guardar(cambio(v ? [...elegidas, x.id] : elegidas.filter((e) => e !== x.id)))}
+        />
+      ))}
+      <small className="rec-terr-nota">{ruteo ? "Mz. y N.º de encuesta las usa la hoja de seguimiento de campo." : "Las que usa el estudio, además de las fijas."}</small>
+    </div>
+  );
+}
 
 const PIEZAS: Record<PiezaPorUmp, { titulo: string; icono: typeof ListOrdered; texto: string }> = {
   ruteo: {
@@ -244,7 +247,8 @@ const PIEZAS: Record<PiezaPorUmp, { titulo: string; icono: typeof ListOrdered; t
 };
 
 export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { pieza: PiezaPorUmp }) {
-  const { formatos, error: errorFormatos, guardando, guardar } = useFormatos(campaignId);
+  const f = useFormatos(campaignId);
+  const { formatos, error: errorFormatos, guardando, guardar } = f;
   const [elegida, setElegida] = useState(unidades.units[0]?.unit_id ?? "");
   const p = PIEZAS[pieza];
   const Icono = p.icono;
@@ -263,6 +267,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   // Pasada de diseño (2 nov 2026): el esquema de Fichas —la hoja en maqueta a la izquierda y las
   // acciones al lado— en vez de una tarjeta delgada sobre 450 px vacíos.
   return (
+    <>
     <div className="rec-terr-ficha" data-qa-geometry-member>
       <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
         <div key={unidad?.unit_id ?? "vacia"} className="rec-terr-ficha-lamina">
@@ -292,6 +297,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
             {(o) => <span>{o[1]}</span>}
           </GlidingRadioGroup>
         ) : null}
+        <ColumnasDeLaHoja pieza={pieza} f={f} />
         <div className="rec-terr-campo">
           <span aria-hidden>UMP</span>
           <PulsoSelect
@@ -313,6 +319,8 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
         {errorFormatos ? <p className="rec-terr-error" role="alert">{errorFormatos}</p> : null}
       </aside>
     </div>
+    {pieza === "ruteo" ? <CodigosDeResultado f={f} /> : null}
+    </>
   );
 }
 

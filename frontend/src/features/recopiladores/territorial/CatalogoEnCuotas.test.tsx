@@ -9,7 +9,7 @@ import { UNIDADES_DECLARADAS } from "./unidadesDeclaradas.fixture";
 const unidades = normalizarUnidadesTerritoriales(UNIDADES_DECLARADAS);
 const render = (pestana: "fichas" | "zonas" | "ruteo" | "consolidados") => renderToStaticMarkup(
   <MemoryRouter>
-    <CatalogoEnCuotas pestana={pestana} unidades={unidades} hrefZonas="/z" hrefPaquetes="/p" hrefCodigos="/c" />
+    <CatalogoEnCuotas pestana={pestana} unidades={unidades} hrefZonas="/z" hrefPaquetes="/p" />
   </MemoryRouter>,
 );
 
@@ -24,7 +24,7 @@ describe("CatalogoEnCuotas", () => {
 
   it("lleva a las piezas que sí se imprimen en cuotas", () => {
     const html = render("zonas");
-    for (const t of ["Hoja de conteo", "Comas", "Hojas de conteo de todas", "1 hoja para 2 fichas", "Códigos de resultado"]) expect(html).toContain(t);
-    for (const href of ['href="/z"', 'href="/p"', 'href="/c"']) expect(html).toContain(href);
+    for (const t of ["Hoja de conteo", "Comas", "Hojas de conteo de todas", "1 hoja para 2 fichas"]) expect(html).toContain(t);
+    for (const href of ['href="/z"', 'href="/p"']) expect(html).toContain(href);
   });
 });
