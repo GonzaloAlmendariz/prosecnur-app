@@ -166,3 +166,22 @@ test_that("el equipo es el roster de Monitoreo; el del Planner sólo es respaldo
     list(codigo = "40000009", nombre = "X", rol = "encuestador", perfiles = list()))))
   expect_identical(.mtx_code(collection_territorial_asignacion_excel(sid)), "E_COLLECTION_TERRITORIAL_SIN_EQUIPO")
 })
+
+test_that("generar: lo que campo ya declaró (Estado y fechas) vuelve escrito, y subir el mismo archivo no lo borra", {
+  sid <- .mtx_sesion(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844")),
+                                        estados = list(list(id_manzana = T1, estado_declarado = "Finalizada",
+                                                            fecha_salida = "2026-11-10", fecha_entrega = "2026-11-12", conteos = list())))
+  g <- .mtx_generar(sid)
+  t <- openxlsx::read.xlsx(g$path, sheet = "Asignación", startRow = 4)
+  fila <- match(T1, as.character(t[["Código.de.manzana"]]))
+  expect_identical(t$Estado[[fila]], "Finalizada")
+  expect_identical(t[["Fecha.de.salida"]][[fila]], "10/11/2026")
+  expect_identical(t[["Fecha.de.retorno"]][[fila]], "12/11/2026")
+  expect_identical(t$Estado[[match(T2, as.character(t[["Código.de.manzana"]]))]], "Pendiente")
+  # Ida y vuelta: subir el archivo recién bajado conserva lo declarado.
+  r <- collection_territorial_asignacion_importar(sid, file_raw = readBin(g$path, "raw", file.info(g$path)$size), file_name = "x.xlsx")
+  e <- Filter(function(x) identical(x$id_manzana, T1), r$estados)[[1]]
+  expect_identical(e$estado_declarado, "Finalizada")
+  expect_identical(e$fecha_salida, "2026-11-10")
+})

@@ -90,6 +90,14 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
   codigo_de <- stats::setNames(vapply(explicita, `[[`, "", "codigo"), vapply(explicita, `[[`, "", "id_manzana"))
   label_de <- stats::setNames(vapply(ctx$unidades, `[[`, "", "label"), vapply(ctx$unidades, `[[`, "", "unit_id"))
   txt <- function(x) if (is.null(x) || is.na(x)) "" else as.character(x)
+  # C7: lo que campo ya declaró (Estado y fechas) vuelve escrito en el archivo. Antes salía todo "Pendiente" y sin
+  # fechas, y subir de nuevo un Excel recién bajado borraba lo declarado (demo de Lima, 17/11/2026: 71 estados).
+  declarado <- tryCatch(collection_territorial_estado_get(sid, ctx$hit$entry$id)$unidades, error = function(e) list())
+  declarado_de <- stats::setNames(declarado, vapply(declarado, function(d) as.character(d$id_manzana %||% ""), ""))
+  fecha_txt <- function(x) {
+    d <- suppressWarnings(as.Date(txt(x)))
+    if (is.na(d)) "" else format(d, "%d/%m/%Y")
+  }
 
   # Cada reemplazo debajo de su titular, como en el Excel operativo que campo ya usa.
   titulares <- Filter(function(u) identical(u$role, "titular"), ctx$unidades)
@@ -107,8 +115,11 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
       `Reemplaza a` = if (identical(u$role, "reemplazo") && !is.na(u$titular_id)) txt(unname(label_de[u$titular_id])) else "",
       Encuestas = if (!is.na(u$rango_inicio) && !is.na(u$rango_fin)) sprintf("%d a %d", u$rango_inicio, u$rango_fin) else "",
       Viviendas = if (is.na(u$viviendas)) NA_integer_ else u$viviendas,
-      Encuestador = if (is.na(enc)) "" else enc, `Fecha de salida` = "", `Fecha de retorno` = "",
-      Estado = "Pendiente", Observaciones = "",
+      Encuestador = if (is.na(enc)) "" else enc,
+      `Fecha de salida` = fecha_txt(declarado_de[[u$unit_id]]$fecha_salida),
+      `Fecha de retorno` = fecha_txt(declarado_de[[u$unit_id]]$fecha_entrega),
+      Estado = if (nzchar(txt(declarado_de[[u$unit_id]]$estado_declarado))) txt(declarado_de[[u$unit_id]]$estado_declarado) else "Pendiente",
+      Observaciones = "",
       check.names = FALSE, stringsAsFactors = FALSE
     )
   })
