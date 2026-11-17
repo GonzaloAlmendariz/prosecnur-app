@@ -7,7 +7,7 @@
 // bloque es una tarjeta con cabecera propia (C3) y las listas van completas, sin
 // «…y N más» (Sistema Pabellón).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { ChevronRight, MapPinned, UsersRound } from "../../../vendor/lucide-react";
@@ -50,7 +50,7 @@ function Distrito({ d, elegido, hrefDeUmp, voc }: { d: DistritoDelTablero; elegi
   const nombre = d.distrito === d.distrito.toLocaleUpperCase("es-PE") ? nombreDistrito(d.distrito) : d.distrito;
   const deElegido = elegido ? d.umps.filter((u) => u.codigo === elegido).length : 0;
   return (
-    <article className="rec-tab-distrito" data-atenuado={elegido && !deElegido ? "" : undefined}>
+    <article className="rec-tab-distrito" tabIndex={-1} data-distrito={d.distrito} data-atenuado={elegido && !deElegido ? "" : undefined}>
       <header>
         <h4>{nombre}</h4>
         <span className="rec-tab-distrito-cuenta">
@@ -104,10 +104,50 @@ type Props = {
   vocabulario?: VocabularioDelTablero;
 };
 
+/** Columnas para que las filas queden parejas, hasta 4 por fila: 6 → 3 + 3, 5 → 3 + 2, 4 → 4, 8 → 4 + 4. */
+export function columnasParejas(n: number): number {
+  if (n <= 0) return 1;
+  const filas = Math.ceil(n / 4);
+  return Math.ceil(n / filas);
+}
+
+/** Lo que falta asignar, por distrito (o sede o zona), con la cuenta; sin pendientes lo dice con la base. */
+function FaltanPorAsignar({ distritos, voc, irA }: { distritos: readonly DistritoDelTablero[]; voc: VocabularioDelTablero; irA: (distrito: string) => void }) {
+  const pendientes = distritos.map((d) => ({ d, faltan: d.total - d.asignadas })).filter((x) => x.faltan > 0);
+  const total = distritos.reduce((n, d) => n + d.total, 0);
+  if (!total) return null;
+  return (
+    <section className="rec-tab-faltan" aria-label="Faltan por asignar">
+      <h4>{pendientes.length ? "Faltan por asignar" : `Las ${miles(total)} ${voc.piezas} tienen encuestador`}</h4>
+      {pendientes.length ? (
+        <ul>
+          {pendientes.map(({ d, faltan }) => {
+            const nombre = d.distrito === d.distrito.toLocaleUpperCase("es-PE") ? nombreDistrito(d.distrito) : d.distrito;
+            return (
+              <li key={d.distrito}>
+                <button type="button" className="rec-tab-faltan-item" onClick={() => irA(d.distrito)}>
+                  <b>{nombre}</b>
+                  <span>{miles(faltan)} de {miles(d.total)} sin encuestador</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABULARIO_UMP }: Props) {
   // Elegir a una persona resalta sus UMP en el reparto; volver a elegirla lo quita.
   const [elegido, setElegido] = useState<string | null>(null);
   const reparto = useRef<HTMLDivElement>(null);
+  const irADistrito = (distrito: string) => {
+    const tarjeta = [...(reparto.current?.querySelectorAll<HTMLElement>("[data-distrito]") ?? [])].find((el) => el.dataset.distrito === distrito);
+    const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    tarjeta?.scrollIntoView({ block: "nearest", behavior: reducido ? "auto" : "smooth" });
+    tarjeta?.focus({ preventScroll: true });
+  };
   useEffect(() => {
     // La cámara va a la primera UMP de la persona elegida (a 1024 px el equipo queda debajo del reparto).
     if (!elegido) return;
@@ -141,13 +181,17 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
       />
       <div className="rec-tab-cuerpo">
         <Panel
+          className="rec-tab-reparto"
           data-qa-geometry-member
           title={<><MapPinned size={16} aria-hidden /> Reparto por {voc.grupo[0]}</>}
           hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen. ${voc.destino}`}
         >
-          <div className="rec-tab-distritos" ref={reparto}>
+          <div className="rec-tab-distritos" ref={reparto} style={{ "--rec-tab-columnas": String(columnasParejas(tablero.distritos.length)) } as CSSProperties}>
             {tablero.distritos.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} voc={voc} />)}
           </div>
+          {/* El pie del reparto: lo que falta asignar por distrito, al fondo del panel (que ya mide lo mismo que el
+              equipo). Cada uno lleva la cámara a su tarjeta. */}
+          <FaltanPorAsignar distritos={tablero.distritos} voc={voc} irA={irADistrito} />
         </Panel>
         <Panel
           data-qa-geometry-member
