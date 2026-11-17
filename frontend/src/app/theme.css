@@ -3292,7 +3292,7 @@ a { color: var(--pulso-primary); }
   }
 
   .pulso-phase-rail {
-    animation: pulso-phase-rail-in-kf var(--motion-dur-base) var(--motion-ease-out) both;
+    animation: pulso-phase-rail-in-kf var(--motion-dur-base) var(--motion-ease-out) backwards;
   }
 }
 

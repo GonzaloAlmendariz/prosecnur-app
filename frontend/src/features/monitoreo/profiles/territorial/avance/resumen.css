@@ -139,7 +139,7 @@
   stroke-linecap: round;
   /* M2: al montar el trazo se recorre desde vacío, junto con el porcentaje que cuenta; al cambiar de corte
      avanza desde donde estaba. */
-  animation: mon-res-anillo-llena calc(var(--motion-dur-slow) + var(--motion-dur-fast)) var(--motion-ease-out) backwards;
+  animation: mon-res-anillo-llena var(--motion-dur-slow) var(--motion-ease-out) backwards;
   transition: stroke-dashoffset var(--motion-dur-slow) var(--motion-ease-out);
 }
 

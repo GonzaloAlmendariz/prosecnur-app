@@ -21,6 +21,6 @@
 
 /* Entradas (loop de pulido, L2): las barras de viviendas crecen desde la izquierda; la línea de entrevistas ya está. */
 @media (prefers-reduced-motion: no-preference) {
-  .hr-rsel-barra > i { transform-origin: left center; animation: hr-crece-x 520ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 60ms; }
+  .hr-rsel-barra > i { transform-origin: left center; animation: hr-crece-x var(--motion-dur-slow) var(--motion-ease-out) backwards; }
   .hr-rsel-veredicto { animation: hr-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 }

@@ -89,5 +89,5 @@
   .hr-pcapa-filas > li:nth-child(3) { animation-delay: 60ms; }
   .hr-pcapa-pista > i,
   .hr-pcapa-barra > i,
-  .hr-vias-red > i { transform-origin: left center; animation: hr-crece-x 520ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 60ms; }
+  .hr-vias-red > i { transform-origin: left center; animation: hr-crece-x var(--motion-dur-slow) var(--motion-ease-out) backwards; }
 }

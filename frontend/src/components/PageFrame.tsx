@@ -108,7 +108,7 @@ export function PageFrame({
         { opacity: 0, transform: "translateY(8px) scale(0.997)" },
         { opacity: 1, transform: "translateY(0) scale(1)" },
       ],
-      { duration: 190, easing: PAGE_MOTION_EASE, fill: "both" },
+      { duration: 190, easing: PAGE_MOTION_EASE, fill: "backwards" },
     );
 
     const headerAnimation = headerRef.current?.animate(
@@ -116,7 +116,7 @@ export function PageFrame({
         { opacity: 0.74, transform: "translateY(-3px)" },
         { opacity: 1, transform: "translateY(0)" },
       ],
-      { duration: 150, easing: PAGE_MOTION_EASE, fill: "both" },
+      { duration: 150, easing: PAGE_MOTION_EASE, fill: "backwards" },
     );
 
     const toolbarAnimation = toolbarRef.current?.animate(
@@ -124,7 +124,7 @@ export function PageFrame({
         { opacity: 0.82, transform: "translateY(-2px)" },
         { opacity: 1, transform: "translateY(0)" },
       ],
-      { duration: 160, easing: PAGE_MOTION_EASE, fill: "both" },
+      { duration: 160, easing: PAGE_MOTION_EASE, fill: "backwards" },
     );
 
     return () => {

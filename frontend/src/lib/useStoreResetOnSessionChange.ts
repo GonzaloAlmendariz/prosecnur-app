@@ -5,6 +5,7 @@ import { useAnaliticaStore } from "../features/analitica/store";
 import { useDimensionesWizardStore } from "../features/analitica/dimensiones/store";
 import { usePlanStore } from "../features/graficos/store";
 import { clearHojasRutaWorkspaceSnapshot } from "../features/hojasRuta/configSnapshot";
+import { olvidarCifrasVistas } from "../components/CifraQueCuenta";
 
 // Listener global que se dispara cuando `client.ts` emite
 // `pulso:session-changed` (ocurre al abrir un .pulso distinto, o cuando
@@ -33,6 +34,8 @@ export function useStoreResetOnSessionChange() {
       useAnaliticaStore.setState({ hydrated: false, dirty: false });
       usePlanStore.setState({ hydrated: false, dirty: false });
       clearHojasRutaWorkspaceSnapshot();
+      // Las cifras que cuentan recuerdan su último valor por sesión: con otro proyecto, cuentan desde cero.
+      olvidarCifrasVistas();
     }
     window.addEventListener("pulso:session-changed", onSessionChanged);
     return () => {

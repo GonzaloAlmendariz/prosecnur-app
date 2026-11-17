@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { EncuadreLienzo, UtilLienzo } from "../../../../hojasRuta/mapa/lienzo/LienzoMapa";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { dibujarFondoDistrito } from "../../../../hojasRuta/mapa/territorio/dibujoVistaDistrito";
@@ -214,11 +214,18 @@ export function MapaDelRecorrido({
     medidaDeLaVisita.current = { visita: visita.visita, clave: claveDeMedida, cambios: medidaDeLaVisita.current.cambios + 1 };
   }
   const medidaQueVuela = medidaDeLaVisita.current.clave;
+  // Saltar de una ciudad a otra no vuela: volar mil kilómetros enseña medio segundo de mapa vacío. Dentro de la
+  // misma ciudad (contornos que llegan, medida que cambia) sí se vuela.
+  const codigoDeCiudad = ciudad?.codigo ?? "";
+  const ciudadDelEncuadre = useRef(codigoDeCiudad);
+  const saltaDeCiudad = ciudadDelEncuadre.current !== codigoDeCiudad;
+  useEffect(() => { ciudadDelEncuadre.current = codigoDeCiudad; }, [codigoDeCiudad]);
   const encuadre = useMemo((): EncuadreLienzo | null => {
     const franjas = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida?.abajo ?? FRANJAS_DEL_RECORRIDO.abajo };
     // Otra ciudad, o los contornos de su región que llegan después, piden volar de nuevo dentro del mismo campo.
     if (nivel.tipo === "campo") {
-      return encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: `${ciudad?.codigo ?? ""}:${contornosActivos.length}:${medidaQueVuela}` });
+      const delCampo = encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: `${ciudad?.codigo ?? ""}:${contornosActivos.length}:${medidaQueVuela}` });
+      return delCampo && saltaDeCiudad ? { ...delCampo, animar: false } : delCampo;
     }
     if (nivel.tipo === "distrito") {
       if (acercado && acercado.visita === visita.visita) {
@@ -245,7 +252,7 @@ export function MapaDelRecorrido({
       franjas,
       detalle: `${ump.claveDeVista}:${String(enVista.length)}:${ump.listo ? 1 : 0}:${ump.vuelta}`,
     });
-  }, [acercado, cajaDelCampo, ciudad?.codigo, contornoActual, contornosActivos.length, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
+  }, [acercado, cajaDelCampo, ciudad?.codigo, contornoActual, saltaDeCiudad, contornosActivos.length, deLaUmp, enUso, medida?.abajo, medidaQueVuela, nivel.tipo, piezas, ump, visita]);
 
   const limite = useMemo((): { caja: Caja; pad: number } | null => {
     if (nivel.tipo === "campo") return cajaDelCampo ? { caja: conMargen(cajaDelCampo, 3000), pad: 0.1 } : null;
