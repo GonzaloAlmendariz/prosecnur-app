@@ -278,7 +278,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
         <div key={unidad?.unit_id ?? "vacia"} className="rec-terr-ficha-lamina">
           {unidad ? (
             pieza === "ruteo"
-              ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} encuestador={quien} extras={formatos?.extras_ruteo ?? []} criterio={formatos?.columna_criterio ?? ""} />
+              ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} encuestador={quien} extras={formatos?.extras_ruteo} criterio={formatos?.columna_criterio ?? ""} />
               : <MaquetaDeConsolidados unidad={unidad} extras={formatos?.extras_consolidado ?? []} criterio={formatos?.columna_criterio ?? ""} codigos={formatos?.codigos} />
           ) : null}
         </div>

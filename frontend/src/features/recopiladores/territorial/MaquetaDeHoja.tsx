@@ -49,8 +49,8 @@ function FilasVacias({ columnas, filas, primera = [] }: { columnas: readonly str
   // Grilla y no <table>: es un dibujo de la hoja, no datos (ratchet tablasDelKit).
   const n = Math.max(filas, primera.length);
   return (
-    <div className="rec-maqueta-filas" style={{ gridTemplateColumns: columnas.map((c) => (ANCHAS.has(c) ? "minmax(min-content, 2.4fr)" : "minmax(min-content, 1fr)")).join(" ") }} aria-hidden>
-      {columnas.map((c) => <b key={c}>{c}</b>)}
+    <div className="rec-maqueta-filas" style={{ gridTemplateColumns: columnas.map((c, i) => (ANCHAS.has(c) && columnas.indexOf(c) === i ? "minmax(min-content, 2.4fr)" : "minmax(min-content, 1fr)")).join(" ") }} aria-hidden>
+      {columnas.map((c, i) => <b key={`${i}-${c}`}>{c}</b>)}
       {Array.from({ length: n * columnas.length }, (_, i) => {
         const fila = Math.floor(i / columnas.length);
         return i % columnas.length === 0 && fila < primera.length ? <i key={i} className="es-impreso">{primera[fila]}</i> : <i key={i} />;
