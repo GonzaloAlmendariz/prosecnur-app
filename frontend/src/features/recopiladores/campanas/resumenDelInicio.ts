@@ -8,6 +8,7 @@
 // enlace. Las archivadas no cuentan.
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
+import { enumerar } from "../../../lib/enumerar";
 import { campanasVisibles, cuentaDeCampanas, lineaDeEnvios, resumenDeTarjeta } from "./modeloRegistro";
 
 export type ResumenDelInicio = {
@@ -39,9 +40,13 @@ export function resumenDelInicio(campanas: readonly CampanaMaterial[] | undefine
   const correos = visibles.filter((c) => c.tipo === "correo").length;
   const deAulas = visibles.some((c) => c.tipo === "aulas");
   const territorial = visibles.some((c) => c.tipo === "territorial");
+  const telefonica = visibles.some((c) => c.tipo === "telefonica");
+  const supervisiones = visibles.filter((c) => c.tipo === "supervision").length;
   const partes = [
     ...(deAulas ? ["campo en aulas"] : []),
     ...(territorial ? ["campo territorial"] : []),
+    ...(telefonica ? ["campo telefónico"] : []),
+    ...(supervisiones ? [supervisiones === 1 ? "supervisión" : `${supervisiones} supervisiones`] : []),
     ...(correos ? [`${correos} ${correos === 1 ? "correo" : "correos"}`] : []),
   ];
   return {
@@ -56,7 +61,8 @@ export function resumenDelInicio(campanas: readonly CampanaMaterial[] | undefine
         label: aulas.r.avance.rotulo,
       }
       : { kind: "stat", value: String(visibles.length), label: visibles.length === 1 ? "campaña" : "campañas" },
-    sub: `${cuentaDeCampanas(visibles.length)}: ${partes.join(" y ")}`,
+    // Sin tipo que nombrar, la cuenta va sola: nunca "2 campañas:" con los dos puntos colgando.
+    sub: partes.length ? `${cuentaDeCampanas(visibles.length)}: ${enumerar(partes)}` : cuentaDeCampanas(visibles.length),
     facts: visibles.slice(0, MAX_HECHOS).map((c) => ({ label: c.name, value: avanceDe(c) })),
   };
 }

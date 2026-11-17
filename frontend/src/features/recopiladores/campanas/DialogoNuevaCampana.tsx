@@ -28,6 +28,7 @@ import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problema
 import { ContadorDeNombre } from "./ContadorDeNombre";
 import { origenDePreset } from "../correos/modeloCorreo";
 import { AvisoDeNombreRepetido } from "./AvisoDeNombreRepetido";
+import { criterioDeLote, nombreDeLote } from "../supervision/criterioDeLote";
 import { hrefDeCampana } from "./direccionDeCampanas";
 import { useFocoDeRetorno } from "./focoDeRetorno";
 import { NOMBRE_CAMPANA_AULAS, NOMBRE_CAMPANA_TELEFONICA, NOMBRE_CAMPANA_TERRITORIAL, NOMBRE_DE_ACREDITACION, QUE_ES_EL_TIPO, ROTULO_DE_FASE, ROTULO_DEL_TIPO, disponibilidadDe, fechaCorta } from "./modeloRegistro";
@@ -319,8 +320,8 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                       <label key={l.lote_id} className={`rec-nueva-plataforma${lote === l.lote_id ? " is-on" : ""}`}>
                         <input type="radio" name={`${ids}-lote`} value={l.lote_id} checked={lote === l.lote_id} onChange={() => elegirLote(l.lote_id)} />
                         <span>
-                          <b>{l.lote_id.replace(/^ronda-/, "Ronda ")}, {l.casos.toLocaleString("es-PE")} {l.casos === 1 ? "caso" : "casos"}</b>
-                          <small>{l.criterio}</small>
+                          <b>{nombreDeLote(l.lote_id)}, {l.casos.toLocaleString("es-PE")} {l.casos === 1 ? "caso" : "casos"}</b>
+                          <small>{criterioDeLote(l.criterio)}</small>
                         </span>
                       </label>
                     ))}

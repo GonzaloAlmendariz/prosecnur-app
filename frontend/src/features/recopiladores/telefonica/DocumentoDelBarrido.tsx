@@ -1,5 +1,5 @@
 // Telefónica › Barrido › Plantilla (revamp v5, ADR 0125 §4 y A2): en primer plano el
-// documento de los enumeradores y los cuatro pasos en orden, cada uno con su estado; las
+// documento de los operadores y los cuatro pasos en orden, cada uno con su estado; las
 // columnas y las reglas del documento van al costado, como segundo nivel.
 //
 // Los pasos 1, 2 y 4 se leen del backend (config y `barrido`); el 3 —pegar nombres y

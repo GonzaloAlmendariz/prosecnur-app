@@ -12,11 +12,11 @@ import { FileSpreadsheet } from "../../../vendor/lucide-react";
 const fmt = (n: number) => n.toLocaleString("es-PE");
 const plural = (n: number, uno: string, varios: string) => `${fmt(n)} ${n === 1 ? uno : varios}`;
 
-/** "1,401 casos: 1,001 de muestra repartidos entre 10 responsables y 400 de respaldo sin asignar". */
+/** "1,401 casos: 1,001 de muestra repartidos entre 10 operadores y 400 de respaldo sin asignar". */
 export function textoBaseDeBarrido(r: Extract<ResumenBaseDeBarrido, { disponible: true }>): string {
-  const reparto = r.responsables === 0 ? " sin responsable"
-    : r.responsables === 1 ? " asignados a 1 responsable"
-    : ` repartidos entre ${fmt(r.responsables)} responsables`;
+  const reparto = r.responsables === 0 ? " sin operador"
+    : r.responsables === 1 ? " asignados a 1 operador"
+    : ` repartidos entre ${fmt(r.responsables)} operadores`;
   const respaldo = r.respaldo > 0 ? ` y ${fmt(r.respaldo)} de respaldo sin asignar` : "";
   const fuera = r.respaldoFuera > 0 ? `. La campaña no usa reemplazo: ${fmt(r.respaldoFuera)} de respaldo quedan fuera` : "";
   return `${plural(r.casos, "caso", "casos")}: ${fmt(r.muestra)} de muestra${reparto}${respaldo}${fuera}`;

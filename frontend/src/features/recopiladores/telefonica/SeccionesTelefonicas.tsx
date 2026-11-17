@@ -103,8 +103,8 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
             <PulsoInput size="sm" type="number" min={0} aria-label="Casos de muestra" value={muestra} disabled={guardando} onChange={(e) => setMuestra(e.target.value)} />
           </div>
           <div className="rec-terr-campo">
-            <span aria-hidden>Casos de backup</span>
-            <PulsoInput size="sm" type="number" min={0} aria-label="Casos de backup" value={backup} disabled={guardando} onChange={(e) => setBackup(e.target.value)} />
+            <span aria-hidden>Casos de respaldo</span>
+            <PulsoInput size="sm" type="number" min={0} aria-label="Casos de respaldo" value={backup} disabled={guardando} onChange={(e) => setBackup(e.target.value)} />
           </div>
           <div className="rec-terr-campo">
             <span aria-hidden>Llave del caso</span>
@@ -116,8 +116,8 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
           <PulsoInput size="sm" aria-label="Estratos" placeholder="Por ejemplo: Periodo de Llegada, Sede" value={estratos} disabled={guardando} onChange={(e) => setEstratos(e.target.value)} />
         </div>
         <div className="rec-terr-campo">
-          <span aria-hidden>Responsables (separados por coma)</span>
-          <PulsoInput size="sm" aria-label="Responsables" placeholder="Sin lista: la columna queda libre" value={responsables} disabled={guardando} onChange={(e) => setResponsables(e.target.value)} />
+          <span aria-hidden>Operadores (separados por coma)</span>
+          <PulsoInput size="sm" aria-label="Operadores" placeholder="Sin lista: la columna queda libre" value={responsables} disabled={guardando} onChange={(e) => setResponsables(e.target.value)} />
           {config.responsables_del_padron ? <small className="rec-terr-nota">Del equipo de Monitoreo. Si escribes otra lista y la guardas, manda la tuya.</small> : null}
         </div>
         <div className="rec-tel-pie">
@@ -148,7 +148,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
         </div>
         <div className="rec-tel-ajuste">
         <span>Reemplazo</span>
-        <PulsoSwitch size="sm" label="Desde el backup" checked={config.reemplazo} disabled={guardando} onCheckedChange={(v) => void guardar({ reemplazo: v })} />
+        <PulsoSwitch size="sm" label="Desde el respaldo" checked={config.reemplazo} disabled={guardando} onCheckedChange={(v) => void guardar({ reemplazo: v })} />
         </div>
         <div className="rec-tel-ajuste">
         <span>Rótulo de la observación</span>
@@ -170,7 +170,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
         <Panel className="rec-tel-tarjeta" data-qa-geometry-member title={<><ShieldAlert size={16} aria-hidden /> Columnas sensibles</>}>
           <p className="rec-terr-nota">
             Una columna sensible, como el estatus legal, el documento o el correo, va marcada en rojo y no va al Sheets de los
-            enumeradores, donde de los datos personales sólo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
+            operadores, donde de los datos personales sólo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
           </p>
           {config.estratos.map((e) => (
             <PulsoSwitch
@@ -204,7 +204,7 @@ export function BarridoTelefonico({ datos, pestana, campaignId, hrefCasos }: { d
         <p className="rec-terr-nota">
           {config.status_propio
             ? "El catálogo propio del estudio."
-            : "El catálogo del barrido del RMS 2026, con su ortografía exacta. La clase es una propuesta todavía sin confirmar con ACNUR."}
+            : "El catálogo de estados por defecto. La clase de cada estado es una propuesta: se confirma con el cliente antes del campo."}
         </p>
         <PulsoTable columnas={COLUMNAS_STATUS} filas={config.status} idDeFila={(s) => s.codigo || s.status} ariaLabel="Status del barrido" densidad="compacta" altoMaximo={100000} />
       </Panel>
@@ -235,7 +235,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
             pasos={[
               {
                 id: "casos", titulo: "Casos declarados", hecho: casos > 0,
-                detalle: casos > 0 ? `${formatoConteo(config.muestra)} de muestra y ${formatoConteo(config.backup)} de backup` : "Se declaran en Casos.",
+                detalle: casos > 0 ? `${formatoConteo(config.muestra)} de muestra y ${formatoConteo(config.backup)} de respaldo` : "Se declaran en Casos.",
               },
               {
                 id: "documento", titulo: "Documento construido", hecho: config.barrido.construido,

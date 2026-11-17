@@ -16,6 +16,7 @@ import type {
 } from "../../../api/materialCampanas";
 import { NOMBRE_DE_PLATAFORMA } from "../correos/dialectos";
 import { enumerar } from "../../../lib/enumerar";
+import { criterioDeLote, nombreDeLote } from "../supervision/criterioDeLote";
 
 /** La única campaña de aulas mientras `collection_state` sea singular (ADR 0111 §6). */
 export const ID_CAMPANA_AULAS = "aulas.principal";
@@ -393,7 +394,7 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
       avance: null,
       cifras: [
         { valor: estado.muestra, rotulo: "muestra" },
-        { valor: estado.backup, rotulo: "backup" },
+        { valor: estado.backup, rotulo: "respaldo" },
       ],
       envios: [],
       hechos: [`Llave: ${estado.llave}`],
@@ -409,7 +410,7 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
       avance: null,
       cifras: [{ valor: estado.casos, rotulo: estado.casos === 1 ? "caso" : "casos" }],
       envios: [],
-      hechos: [`Lote ${estado.lote_id}${estado.criterio ? `, ${estado.criterio}` : ""}`],
+      hechos: [`${nombreDeLote(estado.lote_id)}${estado.criterio ? `, ${criterioDeLote(estado.criterio)}` : ""}`],
     };
   }
   return { estado: "No disponible", tono: "neutral", avance: null, hechos: [], cifras: [], envios: [] };

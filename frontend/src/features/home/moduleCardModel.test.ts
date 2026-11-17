@@ -345,6 +345,19 @@ describe("moduleCardModel", () => {
     ]);
   });
 
+  it("Material de campo del telefónico nombra sus dos campañas en vez de dejar los dos puntos colgando", () => {
+    const crudo = makeOverview() as unknown as { facts: Record<string, Record<string, unknown>> };
+    crudo.facts["material-campo"] = {
+      ...crudo.facts["material-campo"],
+      campaigns: [
+        { id: "telefonica.principal", tipo: "telefonica", name: "Barrido de usuarios 2026", archived: false, resumen: { muestra: 1001, backup: 400, casos: 1401, llave: "Código de usuario", configurada: true } },
+        { id: "supervision.ronda-1", tipo: "supervision", name: "Supervisión del lote 1", archived: false, resumen: { lote_id: "ronda-1", casos: 23, sin_lote: false, criterio: "10 % de 228 efectivas nuevas, por enumerador con mínimo 1" } },
+      ],
+    };
+    const card = view("material-campo", normalizeProjectOverview(crudo as unknown as ProjectOverview));
+    expect(card.sub).toBe("2 campañas: campo telefónico y supervisión");
+  });
+
   it("sin `campaigns` la tarjeta de Material de campo sigue como antes", () => {
     const card = view("material-campo", normalizeProjectOverview(makeOverview()));
     expect(card.facts.map((f) => f.label)).toContain("unidades en el plan");
