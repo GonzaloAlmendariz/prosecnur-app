@@ -5,6 +5,7 @@
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
+import { MapaDeZona } from "./MapaDeZona";
 import "./maquetaFicha.css";
 import "./maquetaDeHoja.css";
 
@@ -119,10 +120,7 @@ export function MaquetaDeZona({ unidades, zona }: { unidades: readonly UnidadTer
           </span>
         </header>
         <div className="rec-maqueta-zona">
-          <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona">
-            {titulares.map((u, i) => <span key={u.unit_id} className="rec-maqueta-pin">{i + 1}</span>)}
-            {reemplazos.map((u) => <span key={u.unit_id} className="rec-maqueta-pin is-reemplazo">R</span>)}
-          </section>
+          <MapaDeZona ubigeo={primera?.ubigeo ?? ""} zona={zona} titulares={titulares} reemplazos={reemplazos} />
           <section className="rec-maqueta-bloque">
             <h4>Rutas</h4>
             <ol className="rec-maqueta-rutas">

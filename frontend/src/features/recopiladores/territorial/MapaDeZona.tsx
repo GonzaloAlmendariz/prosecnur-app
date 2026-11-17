@@ -1,0 +1,78 @@
+// Catálogo › Hoja de zona: el mapa real de la zona censal en la maqueta, en vez de una cuadrícula con marcadores
+// (mismo criterio que la Cara 2 de la ficha; Gonzalo, 2026-11-16: "porque el mapa tiene que ser asi si se peude
+// msotrr una pquena elegante"). Las manzanas de la zona en gris, las titulares en el color del módulo con su número
+// de ruta y los reemplazos con borde punteado. La cartografía es la de Hojas de ruta (una lectura por distrito);
+// mientras se lee, o si la zona no está en ella, queda la trama con los marcadores.
+
+import { useMemo } from "react";
+
+import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import type { PiezaManzana } from "../../hojasRuta/mapa/lienzo/piezas";
+import { useGeometriaDistrito } from "../../hojasRuta/mapa/territorio/useGeometriaDistrito";
+
+const AIRE = 0.1;
+
+function trazo(anillos: readonly number[][]): string {
+  let d = "";
+  for (const r of anillos) {
+    for (let i = 0; i + 1 < r.length; i += 2) d += `${i === 0 ? "M" : "L"}${r[i]} ${r[i + 1]}`;
+    d += "Z";
+  }
+  return d;
+}
+
+/** Las piezas de la zona y de sus UMP, con la caja que las encuadra; `null` si ninguna UMP está en la cartografía. */
+export function encuadreDeZona(
+  manzanas: readonly PiezaManzana[],
+  titulares: readonly UnidadTerritorial[],
+  reemplazos: readonly UnidadTerritorial[],
+  zona: string,
+) {
+  const porId = new Map(manzanas.map((m) => [m.id, m]));
+  const tit = titulares.map((u, i) => ({ numero: i + 1, pieza: porId.get(u.unit_id) })).filter((x): x is { numero: number; pieza: PiezaManzana } => Boolean(x.pieza));
+  const ree = reemplazos.map((u) => porId.get(u.unit_id)).filter((m): m is PiezaManzana => Boolean(m));
+  if (!tit.length && !ree.length) return null;
+  const z = zona.trim();
+  const deLaZona = manzanas.filter((m) => m.zona.trim() === z);
+  const base = [...(deLaZona.length ? deLaZona : []), ...tit.map((t) => t.pieza), ...ree];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const m of base) {
+    x0 = Math.min(x0, m.caja[0]); y0 = Math.min(y0, m.caja[1]);
+    x1 = Math.max(x1, m.caja[2]); y1 = Math.max(y1, m.caja[3]);
+  }
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const caja: [number, number, number, number] = [x0 - w * AIRE, y0 - h * AIRE, x1 + w * AIRE, y1 + h * AIRE];
+  const usadas = new Set([...tit.map((t) => t.pieza.id), ...ree.map((m) => m.id)]);
+  return { caja, deLaZona: deLaZona.filter((m) => !usadas.has(m.id)), titulares: tit, reemplazos: ree };
+}
+
+export function MapaDeZona({ ubigeo, zona, titulares, reemplazos }: { ubigeo: string; zona: string; titulares: readonly UnidadTerritorial[]; reemplazos: readonly UnidadTerritorial[] }) {
+  const { piezas } = useGeometriaDistrito(ubigeo || null);
+  const vista = useMemo(() => (piezas ? encuadreDeZona(piezas.manzanas, titulares, reemplazos, zona) : null), [piezas, titulares, reemplazos, zona]);
+  if (!vista) {
+    return (
+      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona">
+        {titulares.map((u, i) => <span key={u.unit_id} className="rec-maqueta-pin">{i + 1}</span>)}
+        {reemplazos.map((u) => <span key={u.unit_id} className="rec-maqueta-pin is-reemplazo">R</span>)}
+      </section>
+    );
+  }
+  const [x0, y0, x1, y1] = vista.caja;
+  const radio = Math.max(x1 - x0, y1 - y0) * 0.022;
+  return (
+    <section className="rec-maqueta-bloque rec-maqueta-plano is-real" aria-label={`Mapa de la zona ${zona}`}>
+      <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} preserveAspectRatio="xMidYMid meet" role="presentation">
+        <path className="rec-mapa-zona-propias" d={vista.deLaZona.map((m) => trazo(m.anillos)).join("")} />
+        {vista.reemplazos.length ? <path className="rec-mapa-zona-reemplazo" d={vista.reemplazos.map((m) => trazo(m.anillos)).join("")} /> : null}
+        <path className="rec-mapa-zona-titular" d={vista.titulares.map((t) => trazo(t.pieza.anillos)).join("")} />
+        {vista.titulares.map((t) => (
+          <g key={t.pieza.id} className="rec-mapa-zona-numero">
+            {/* El número va en la esquina superior derecha de la manzana, no encima: así la manzana se ve entera. */}
+            <circle cx={t.pieza.caja[2] + radio * 0.6} cy={t.pieza.caja[1] - radio * 0.6} r={radio} />
+            <text x={t.pieza.caja[2] + radio * 0.6} y={t.pieza.caja[1] - radio * 0.6} fontSize={radio * 1.15} textAnchor="middle" dominantBaseline="central">{t.numero}</text>
+          </g>
+        ))}
+      </svg>
+    </section>
+  );
+}
