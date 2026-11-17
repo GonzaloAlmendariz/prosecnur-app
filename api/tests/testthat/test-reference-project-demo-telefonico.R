@@ -48,7 +48,8 @@ test_that("las direcciones de la demostración usan sólo los parámetros canón
   rutas <- sub("\\?.*$", "", direcciones)
   expect_true(all(rutas %in% c("/", "/calc-muestra", "/material-campo", "/monitoreo")))
   claves <- unlist(lapply(strsplit(sub("^[^?]*\\??", "", direcciones), "&", fixed = TRUE), function(p) sub("=.*$", "", p)))
-  expect_true(all(claves %in% c("modo", "seccion", "pestana", "panel", "foco")))
+  # `campana` es parámetro de alcance (ADR 0111 §4, `PARAM_CAMPANA` en direccion.ts), no una sexta dimensión.
+  expect_true(all(claves %in% c("modo", "seccion", "pestana", "panel", "foco", "campana")))
 })
 
 test_that("la Ficha declara un estudio telefónico diseñado en Cálculo y en etapa de campo", {
