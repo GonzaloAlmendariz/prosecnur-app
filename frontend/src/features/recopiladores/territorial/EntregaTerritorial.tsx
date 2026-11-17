@@ -21,6 +21,7 @@ import { BarraAsignacion, useAsignacionEquipo } from "./AsignacionEquipo";
 import "./asignacion.css";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
 import { Panel } from "../../../components/Panel";
+import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { TableroDeEntrega, VOCABULARIO_FICHAS } from "./TableroDeEntrega";
 import { armarTableroCuotas } from "./modeloTableroCuotas";
 import { armarTablero } from "./modeloTablero";
@@ -74,7 +75,10 @@ export function EntregaTerritorial({ unidades, hojas, onGuardarPlan, hrefDeUmp }
       {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} leyendo={!asignacion.datos && !asignacion.error} sinLectura={!asignacion.datos && Boolean(asignacion.error)} /> : null}
       {/* Vista faro (2 nov 2026): la entrega se lee como un tablero —cifras, reparto por distrito y equipo—
           y cada parte vive en su tarjeta con cabecera. */}
-      {!enCuotas && conFoto ? <TableroDeEntrega tablero={tablero} hrefDeUmp={hrefDeUmp} /> : null}
+      {/* Sin la asignación leída el tablero diría "0 de 25" y "Sin encuestador 150": mientras lee, lo dice; si la
+          lectura falla, el error ya va en el panel de asignación. */}
+      {!enCuotas && conFoto && asignacion.datos ? <TableroDeEntrega tablero={tablero} hrefDeUmp={hrefDeUmp} /> : null}
+      {!enCuotas && conFoto && !asignacion.datos && !asignacion.error ? <CargaDeBloque label="Leyendo la asignación guardada" /> : null}
       <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/territorial/entrega" data-qa-geometry-contract="intrinsic">
         {/* R15 del mapa de responsabilidades (2 nov 2026): en territorial no hay Sheets de por medio; Monitoreo
             consulta esta asignación guardada (asignacion-planificada) y la cruza con lo que llega del campo. */}

@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { MapPinned, UsersRound } from "../../../vendor/lucide-react";
+import { ChevronRight, MapPinned, UsersRound } from "../../../vendor/lucide-react";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { BarraDeAvance } from "../../../components/BarraDeAvance";
 import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
@@ -164,7 +164,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
               {/* Quien no tiene carga no empuja el resto de la Entrega: va plegado, con su cuenta, y se puede abrir. */}
               {plegarSinCarga ? (
                 <details className="rec-tab-sin-carga">
-                  <summary>{miles(sinCarga.length)} {sinCarga.length === 1 ? "persona" : "personas"} sin {voc.piezas} todavía</summary>
+                  <summary><ChevronRight size={14} aria-hidden className="rec-tab-sin-carga-icono" />{miles(sinCarga.length)} {sinCarga.length === 1 ? "persona" : "personas"} sin {voc.piezas} todavía</summary>
                   <ul className="rec-tab-equipo">
                     {sinCarga.map((p) => (
                       <Persona key={p.codigo} p={p} maximo={maximo} voc={voc} elegida={elegido === p.codigo} onElegir={() => setElegido((e) => (e === p.codigo ? null : p.codigo))} />

@@ -195,7 +195,14 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 
 /* Equipo: quienes aún no tienen carga, plegados al final con su cuenta. */
 .rec-tab-sin-carga { margin-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); padding-top: var(--pulso-space-2); }
-.rec-tab-sin-carga > summary { cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); transition: background-color 140ms ease; }
+.rec-tab-sin-carga > summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); transition: background-color 140ms ease; }
 .rec-tab-sin-carga > summary:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
 .rec-tab-sin-carga > summary:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) { .rec-tab-sin-carga > summary { transition: none; } }
+.rec-tab-sin-carga > summary::-webkit-details-marker { display: none; }
+.rec-tab-sin-carga-icono { flex: none; transition: transform 180ms ease; }
+.rec-tab-sin-carga[open] .rec-tab-sin-carga-icono { transform: rotate(90deg); }
+@keyframes rec-tab-sin-carga-entra { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-tab-sin-carga[open] > .rec-tab-equipo { animation: rec-tab-sin-carga-entra 200ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) { .rec-tab-sin-carga > summary, .rec-tab-sin-carga-icono { transition: none; } }
