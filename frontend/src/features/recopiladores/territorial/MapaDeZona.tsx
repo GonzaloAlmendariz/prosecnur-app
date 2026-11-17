@@ -1,7 +1,7 @@
 // Catálogo › Hoja de zona: el mapa real de la zona censal en la maqueta, en vez de una cuadrícula con marcadores
 // (mismo criterio que la Cara 2 de la ficha; Gonzalo, 2026-11-16: "porque el mapa tiene que ser asi si se peude
 // msotrr una pquena elegante"). Las manzanas de la zona en gris, las titulares en el color del módulo con su número
-// de ruta y los reemplazos con borde punteado. La cartografía es la de Hojas de ruta (una lectura por distrito);
+// de UMP y los reemplazos con borde punteado e insignia "R", como en el PDF. La cartografía es la de Hojas de ruta (una lectura por distrito);
 // mientras se lee, o si la zona no está en ella, queda la trama con los marcadores.
 
 import { useMemo } from "react";
@@ -29,12 +29,14 @@ export function encuadreDeZona(
   zona: string,
 ) {
   const porId = new Map(manzanas.map((m) => [m.id, m]));
-  const tit = titulares.map((u, i) => ({ numero: i + 1, pieza: porId.get(u.unit_id) })).filter((x): x is { numero: number; pieza: PiezaManzana } => Boolean(x.pieza));
-  const ree = reemplazos.map((u) => porId.get(u.unit_id)).filter((m): m is PiezaManzana => Boolean(m));
+  // La insignia dice lo mismo que el PDF (hojas_ruta_hoja_zona_pdf.R): el número de la UMP en la titular ("UMP 17" → "17")
+  // y "R" con el de su titular en el reemplazo ("R 17" → "R17").
+  const tit = titulares.map((u) => ({ insignia: u.label.replace(/^UMP\s*/i, ""), pieza: porId.get(u.unit_id) })).filter((x): x is { insignia: string; pieza: PiezaManzana } => Boolean(x.pieza));
+  const ree = reemplazos.map((u) => ({ insignia: u.label.replace(/^R\s*/i, "R"), pieza: porId.get(u.unit_id) })).filter((x): x is { insignia: string; pieza: PiezaManzana } => Boolean(x.pieza));
   if (!tit.length && !ree.length) return null;
   const z = zona.trim();
   const deLaZona = manzanas.filter((m) => m.zona.trim() === z);
-  const base = [...(deLaZona.length ? deLaZona : []), ...tit.map((t) => t.pieza), ...ree];
+  const base = [...deLaZona, ...tit.map((t) => t.pieza), ...ree.map((r) => r.pieza)];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const m of base) {
     x0 = Math.min(x0, m.caja[0]); y0 = Math.min(y0, m.caja[1]);
@@ -42,7 +44,7 @@ export function encuadreDeZona(
   }
   const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
   const caja: [number, number, number, number] = [x0 - w * AIRE, y0 - h * AIRE, x1 + w * AIRE, y1 + h * AIRE];
-  const usadas = new Set([...tit.map((t) => t.pieza.id), ...ree.map((m) => m.id)]);
+  const usadas = new Set([...tit.map((t) => t.pieza.id), ...ree.map((r) => r.pieza.id)]);
   return { caja, deLaZona: deLaZona.filter((m) => !usadas.has(m.id)), titulares: tit, reemplazos: ree };
 }
 
@@ -63,15 +65,19 @@ export function MapaDeZona({ ubigeo, zona, titulares, reemplazos }: { ubigeo: st
     <section className="rec-maqueta-bloque rec-maqueta-plano is-real" aria-label={`Mapa de la zona ${zona}`}>
       <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} preserveAspectRatio="xMidYMid meet" role="presentation">
         <path className="rec-mapa-zona-propias" d={vista.deLaZona.map((m) => trazo(m.anillos)).join("")} />
-        {vista.reemplazos.length ? <path className="rec-mapa-zona-reemplazo" d={vista.reemplazos.map((m) => trazo(m.anillos)).join("")} /> : null}
+        {vista.reemplazos.length ? <path className="rec-mapa-zona-reemplazo" d={vista.reemplazos.map((r) => trazo(r.pieza.anillos)).join("")} /> : null}
         <path className="rec-mapa-zona-titular" d={vista.titulares.map((t) => trazo(t.pieza.anillos)).join("")} />
-        {vista.titulares.map((t) => (
-          <g key={t.pieza.id} className="rec-mapa-zona-numero">
-            {/* El número va en la esquina superior derecha de la manzana, no encima: así la manzana se ve entera. */}
-            <circle cx={t.pieza.caja[2] + radio * 0.6} cy={t.pieza.caja[1] - radio * 0.6} r={radio} />
-            <text x={t.pieza.caja[2] + radio * 0.6} y={t.pieza.caja[1] - radio * 0.6} fontSize={radio * 1.15} textAnchor="middle" dominantBaseline="central">{t.numero}</text>
-          </g>
-        ))}
+        {[...vista.titulares.map((t) => ({ ...t, reemplazo: false })), ...vista.reemplazos.map((r) => ({ ...r, reemplazo: true }))].map((t) => {
+          // En la esquina superior derecha de la manzana, no encima: así la manzana se ve entera.
+          const cx = t.pieza.caja[2] + radio * 0.6, cy = t.pieza.caja[1] - radio * 0.6;
+          const r = t.insignia.length > 2 ? radio * 1.2 : radio;
+          return (
+            <g key={t.pieza.id} className={`rec-mapa-zona-insignia${t.reemplazo ? " is-reemplazo" : ""}`}>
+              <circle cx={cx} cy={cy} r={r} />
+              <text x={cx} y={cy} fontSize={radio * (t.insignia.length > 2 ? 0.95 : 1.15)} textAnchor="middle" dominantBaseline="central">{t.insignia}</text>
+            </g>
+          );
+        })}
       </svg>
     </section>
   );

@@ -103,8 +103,10 @@
 .rec-mapa-zona-propias { fill: var(--pulso-surface); stroke: var(--pulso-border-strong); stroke-width: 0.6; }
 .rec-mapa-zona-reemplazo { fill: var(--pulso-surface); stroke: var(--pulso-module-fieldkit); stroke-width: 1.4; stroke-dasharray: 3 2; }
 .rec-mapa-zona-titular { fill: var(--pulso-module-fieldkit); stroke: var(--pulso-surface); stroke-width: 1; }
-.rec-mapa-zona-numero circle { fill: var(--pulso-text); stroke: var(--pulso-surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.rec-mapa-zona-numero text { fill: var(--pulso-surface); font-weight: 700; font-family: inherit; }
+.rec-mapa-zona-insignia circle { fill: var(--pulso-text); stroke: var(--pulso-text); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.rec-mapa-zona-insignia text { fill: var(--pulso-surface); font-weight: 700; font-family: inherit; }
+.rec-mapa-zona-insignia.is-reemplazo circle { fill: var(--pulso-surface); }
+.rec-mapa-zona-insignia.is-reemplazo text { fill: var(--pulso-text); }
 .rec-maqueta-pin {
   display: grid;
   place-items: center;
