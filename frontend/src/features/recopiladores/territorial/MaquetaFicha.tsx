@@ -76,7 +76,7 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
           </dl>
           <p className="rec-maqueta-mano"><span>Encuestador, supervisores y fechas</span><i>se llenan a mano</i></p>
         </section>
-        <section className="rec-maqueta-bloque rec-maqueta-cuota">
+        <section className={`rec-maqueta-bloque rec-maqueta-cuota${cuota ? " con-cifras" : ""}`}>
           <h4>B. Cuota de la hoja</h4>
           <p>Hombres y mujeres por rango de edad, con los totales que la ruta debe cumplir.</p>
           {/* La cuota de esta hoja, la misma que imprime la ficha (por sexo y por edad); en esqueleto mientras se lee
@@ -87,10 +87,12 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
             </span>
           )}
         </section>
-        <section className="rec-maqueta-bloque">
+        <section className={`rec-maqueta-bloque rec-maqueta-seleccion${cuota ? " con-esquema" : ""}`}>
           <h4>C. Selección de hogares</h4>
           <p>Esquema del recorrido: la manzana, sus aledañas numeradas y la esquina de entrada.</p>
           <p className="rec-maqueta-sub"><b>Esquina, sentido, hogar de inicio y salto:</b> cómo se elige cada vivienda.</p>
+          {/* Con la cuota compacta, el alto que sobra es el recuadro del esquema, como en el papel. */}
+          {cuota ? <span className="rec-maqueta-esquema" aria-hidden><i /></span> : null}
         </section>
         <section className="rec-maqueta-bloque">
           <h4>Procedimiento ante la no respuesta</h4>
