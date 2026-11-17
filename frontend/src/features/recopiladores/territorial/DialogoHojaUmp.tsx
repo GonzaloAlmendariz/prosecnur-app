@@ -5,14 +5,15 @@
 // Territorial › Unidades; cerrar quita sólo el panel y deja la UMP resaltada.
 //
 // Abrir NO genera nada (Gonzalo, 2026-10-31): se ve la maqueta de la ficha con los
-// datos de la UMP; la vista previa real (PNG con el mapa) se pide con un botón.
+// datos de la UMP y el mapa real de la manzana. Sin vista previa en PNG aparte (Gonzalo,
+// 2026-11-16: la nota que la ofrecía "me parece incnesaria cuanod ya tineele boto de generar
+// abajo"): la hoja real es el PDF del pie.
 //
-// Contrato de Superficie: diálogo `lg` de alto fijo (C2): el cuerpo es dueño
-// de la maqueta, del vacío mientras se genera, del error y de la imagen, con su scroll (C4).
+// Contrato de Superficie: diálogo `lg` de alto fijo (C2): la maqueta llena el alto del cuerpo
+// y el cuerpo es dueño de su scroll (C4).
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { urlDelArchivo } from "../../../api/core";
 import { apiHojasRutaFichaUmp } from "../../../api/hojasRuta";
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
 import { Dialog } from "../../../components/Dialog";
@@ -21,7 +22,7 @@ import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
-import { ChevronLeft, ChevronRight, FileText, Loader2, Printer } from "../../../vendor/lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Printer } from "../../../vendor/lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { MaquetaFicha } from "./MaquetaFicha";
@@ -38,14 +39,6 @@ export function subtituloDeLaHoja(u: Pick<UnidadTerritorial, "distrito" | "zona"
     u.viviendas !== null ? `${u.viviendas.toLocaleString("es-PE")} ${u.viviendas === 1 ? "vivienda" : "viviendas"}` : "",
     motivo ?? "",
   ].filter(Boolean).join(", ");
-}
-
-/** `pdf`: la respuesta del motor cuando la vista previa salió en PDF; se entrega tal cual. */
-type Estado = { png: string | null; pdf: unknown; cargando: boolean; error: string };
-const INICIAL: Estado = { png: null, pdf: null, cargando: false, error: "" };
-
-function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
 }
 
 type Props = {
@@ -72,39 +65,16 @@ export function DialogoHojaUmp({ unidad, stale, hrefAnterior = null, hrefSiguien
     window.addEventListener("keydown", alPulsar);
     return () => window.removeEventListener("keydown", alPulsar);
   }, [abierto, hrefAnterior, hrefSiguiente, navigate]);
-  const [e, setE] = useState<Estado>(INICIAL);
   const id = unidad?.unit_id ?? null;
   const gen = useGeneracion({ titulo: "Hoja de ruta", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "la" });
   const generando = gen.estado.fase === "en_curso";
   const { cerrar } = gen;
-
-  // La vista previa real se genera sólo si se pide; cambiar de UMP vuelve a la maqueta y suelta el
-  // contenedor de la anterior (si seguía generando, sigue en la bandeja «Entregables»).
-  const [pedida, setPedida] = useState(false);
-  useEffect(() => { setPedida(false); cerrar(); }, [id, cerrar]);
-  useEffect(() => {
-    setE(INICIAL);
-    if (!abierto || !id || !pedida) return;
-    let vivo = true;
-    setE({ ...INICIAL, cargando: true });
-    apiHojasRutaFichaUmp(id, "png")
-      .then((r) => {
-        if (!vivo) return;
-        setE({ ...INICIAL, png: r.formato === "png" ? urlDelArchivo(r.file_id) : null, pdf: r.formato === "pdf" ? r : null });
-      })
-      .catch((err: unknown) => { if (vivo) setE({ ...INICIAL, error: mensaje(err, "No se pudo generar la hoja.") }); });
-    return () => { vivo = false; };
-  }, [abierto, id, pedida]);
+  // Cambiar de UMP suelta el contenedor de la anterior (si seguía generando, sigue en la bandeja "Entregables").
+  useEffect(() => { cerrar(); }, [id, cerrar]);
 
   const generarPdf = () => {
     if (!id) return;
-    const yaGenerado = e.pdf;
-    void gen.ejecutar(async () => {
-      if (yaGenerado) return yaGenerado;
-      const r = await apiHojasRutaFichaUmp(id, "pdf");
-      setE((s) => ({ ...s, pdf: r }));
-      return r;
-    }, { titulo: unidad ? `Hoja de ruta de ${unidad.label}` : "Hoja de ruta" });
+    void gen.ejecutar(() => apiHojasRutaFichaUmp(id, "pdf"), { titulo: unidad ? `Hoja de ruta de ${unidad.label}` : "Hoja de ruta" });
   };
 
   return (
@@ -128,7 +98,7 @@ export function DialogoHojaUmp({ unidad, stale, hrefAnterior = null, hrefSiguien
               ? <Link to={hrefSiguiente} title="Hoja siguiente (→)" aria-label="Hoja siguiente"><ChevronRight size={15} aria-hidden /></Link>
               : <span className="rec-terr-paso-apagado" aria-hidden><ChevronRight size={15} /></span>}
           </span>
-          <PulsoButton variant="primary" size="sm" disabled={!unidad || e.cargando || generando} onClick={generarPdf}>
+          <PulsoButton variant="primary" size="sm" disabled={!unidad || generando} onClick={generarPdf}>
             <Printer size={14} aria-hidden /> Generar el PDF
           </PulsoButton>
         </>
@@ -144,26 +114,7 @@ export function DialogoHojaUmp({ unidad, stale, hrefAnterior = null, hrefSiguien
       {unidad && stale ? (
         <p className="rec-terr-nota">La muestra cambió en Hojas de ruta desde el envío: la hoja se arma con la muestra vigente.</p>
       ) : null}
-      {unidad && !pedida ? (
-        <>
-          <MaquetaFicha unidad={unidad} />
-          <p className="rec-terr-nota rec-terr-hoja-real">
-            Esta es la estructura de la ficha.{" "}
-            <button type="button" className="rec-terr-hoja-generar" onClick={() => setPedida(true)}>Generar la vista previa real</button>
-            {" "}(tarda unos segundos por el mapa).
-          </p>
-        </>
-      ) : null}
-      {e.cargando ? (
-        <p className="rec-terr-nota rec-terr-generando"><Loader2 size={14} className="pulso-spin" aria-hidden /> Generando la hoja… tarda unos segundos por el mapa.</p>
-      ) : null}
-      {e.error ? <p className="rec-terr-error" role="alert">{e.error}</p> : null}
-      {e.png ? (
-        <img className="rec-terr-hoja-img" src={e.png} alt={`Hoja de ruta de ${unidad?.label ?? "la UMP"}`} />
-      ) : null}
-      {!e.png && e.pdf && !e.cargando ? (
-        <p className="rec-terr-nota">La vista previa salió en PDF: se entrega con "Generar el PDF".</p>
-      ) : null}
+      {unidad ? <MaquetaFicha unidad={unidad} /> : null}
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
     </Dialog>
   );

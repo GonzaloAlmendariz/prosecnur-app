@@ -273,20 +273,13 @@
   color: var(--pulso-text-soft);
 }
 
-.rec-terr-hoja-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
-}
-
 .rec-terr-hoja-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
 }
+/* La maqueta llena el alto del diálogo: las dos caras crecen y el mapa toma lo que sobra. */
+.rec-terr-hoja-cuerpo > .rec-maqueta { flex: 1 0 auto; }
 
 .rec-terr-cifras {
   display: grid;
@@ -473,17 +466,6 @@
 .rec-terr-hoja-pasos {
   margin-right: auto;
 }
-
-/* La vista previa real de la hoja se pide: no se genera al abrir. */
-.rec-terr-hoja-real { margin-top: var(--pulso-space-2); }
-.rec-terr-hoja-generar {
-  all: unset;
-  font-weight: 700;
-  color: var(--pulso-module-fieldkit);
-  cursor: pointer;
-  text-decoration: underline;
-}
-.rec-terr-hoja-generar:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 1px; border-radius: 3px; }
 
 /* Catálogo › Códigos de resultado (D1): el código en su ficha, el rótulo al lado. */
 .rec-terr-codigos {
