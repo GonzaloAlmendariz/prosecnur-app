@@ -73,3 +73,19 @@ describe("Control › Supervisión", () => {
     expect(pintar({ reports: reportes({}) })).toContain("actualiza para sortear");
   });
 });
+
+describe("motivo de un caso sin la columna Motivo", () => {
+  it("lo lee del Origen como el motor: analista es marcado, sospecha no es al azar", () => {
+    const modelo = construirSupervision(reportes({
+      supervision_resumen: [{ Indicador: "Base", Valor: "3" }, { Indicador: "Casos", Valor: "3" }],
+      supervision_casos: [
+        { N: 1, CodPulso: "A1", Origen: "sospecha" },
+        { N: 2, CodPulso: "A2", Origen: "analista" },
+        { N: 3, CodPulso: "A3", Origen: "sorteo" },
+      ],
+    }));
+    expect(modelo?.sorteados.map((caso) => [caso.motivo, caso.motivos])).toEqual([
+      ["sospecha", ["sospecha"]], ["marcado", ["marcado"]], ["aleatorio", ["aleatorio"]],
+    ]);
+  });
+});

@@ -1,13 +1,20 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Plus, X } from "../../../../../vendor/lucide-react";
-import { apiSupervisionNuevaRonda, type RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
+import {
+  apiSupervisionNuevaRonda,
+  apiSupervisionPreviaRonda,
+  type MarcadoDeSupervision,
+  type PreviaDeRonda,
+  type RondaDeSupervisionApi,
+  type SupervisadoEnRonda,
+} from "../../../../../api/monitoreoTelefonico";
 import type { MonitoreoState } from "../../../../../api/client";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { useDialogoDeRonda } from "./useDialogoDeRonda";
 import "../insumos/insumosTelefonico.css";
 import "./supervision.css";
-import { mensajeDeError, repartoPrevio, type CasoDeLaBase } from "./rondasModel";
+import { lineaDeMotivos, mensajeDeError, type CasoDeLaBase } from "./rondasModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 function n(valor: number) {
@@ -16,8 +23,9 @@ function n(valor: number) {
 
 /**
  * Diálogo «Nueva ronda»: cuántas efectivas nuevas hay desde la última ronda,
- * el porcentaje con el reparto por enumerador calculado en vivo, y casos
- * agregados a mano desde la base (los que ya salieron, deshabilitados).
+ * el porcentaje (30 % por defecto) y la vista previa del motor: cuántos casos
+ * entran por sospecha y cuántos al azar, con el reparto del azar por operador.
+ * Los casos agregados a mano entran como marcados.
  */
 export function DialogoNuevaRonda({
   numero,
@@ -34,21 +42,35 @@ export function DialogoNuevaRonda({
   nuevas: number | null;
   porcentajeInicial: number;
   onCerrar: () => void;
-  onHecha: (rondas: RondaDeSupervisionApi[], state: MonitoreoState) => void;
+  onHecha: (rondas: RondaDeSupervisionApi[], state: MonitoreoState | null, marcados: MarcadoDeSupervision[], supervisados: SupervisadoEnRonda[]) => void;
 }) {
   const [porcentaje, setPorcentaje] = useState(porcentajeInicial);
   const [busqueda, setBusqueda] = useState("");
   const [agregados, setAgregados] = useState<string[]>([]);
   const [envio, setEnvio] = useState<{ guardando: boolean; error: string }>({ guardando: false, error: "" });
+  const [vista, setVista] = useState<{ cargando: boolean; previa: PreviaDeRonda | null; error: string }>({ cargando: true, previa: null, error: "" });
 
   const disponibles = useMemo(() => base.filter((caso) => caso.ronda == null), [base]);
-  const porEnumerador = useMemo(() => {
-    const mapa = new Map<string, number>();
-    disponibles.forEach((caso) => mapa.set(caso.enumerador, (mapa.get(caso.enumerador) ?? 0) + 1));
-    return mapa;
-  }, [disponibles]);
-  const previa = repartoPrevio(porEnumerador, porcentaje);
-  const exacta = nuevas == null || nuevas === disponibles.length;
+  const porcentajeValido = porcentaje >= 1 && porcentaje <= 100;
+  const claveAgregados = agregados.join("|");
+  // La vista previa la calcula el motor con la misma selección que guardará.
+  useEffect(() => {
+    if (!porcentajeValido) return undefined;
+    const control = new AbortController();
+    setVista((actual) => ({ ...actual, cargando: true, error: "" }));
+    const espera = setTimeout(() => {
+      apiSupervisionPreviaRonda({ porcentaje, agregados: claveAgregados ? claveAgregados.split("|") : [] }, { signal: control.signal })
+        .then((previa) => setVista({ cargando: false, previa, error: "" }))
+        .catch((error: unknown) => {
+          if (!control.signal.aborted) setVista({ cargando: false, previa: null, error: mensajeDeError(error) });
+        });
+    }, 350);
+    return () => {
+      clearTimeout(espera);
+      control.abort();
+    };
+  }, [porcentaje, porcentajeValido, claveAgregados]);
+  const previa = vista.previa;
   const encontrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
     if (!termino) return [];
@@ -59,7 +81,7 @@ export function DialogoNuevaRonda({
     setEnvio({ guardando: true, error: "" });
     try {
       const resultado = await apiSupervisionNuevaRonda({ porcentaje, agregados });
-      onHecha(resultado.rondas, resultado.state);
+      onHecha(resultado.rondas, resultado.state, resultado.marcados, resultado.supervisados);
     } catch (error) {
       setEnvio({ guardando: false, error: mensajeDeError(error) });
     }
@@ -76,7 +98,7 @@ export function DialogoNuevaRonda({
         </header>
         <div className="mon-sup-dialogo-cuerpo">
           <p className="mon-sup-dialogo-dato">
-            <strong className="is-num">{n(nuevas ?? disponibles.length)}</strong> efectivas nuevas desde la última ronda.
+            <strong className="is-num">{n(previa?.universo ?? nuevas ?? disponibles.length)}</strong> efectivas nuevas desde la última ronda.
           </p>
           <label className="mon-sup-porcentaje">
             <span>Porcentaje a supervisar</span>
@@ -89,18 +111,26 @@ export function DialogoNuevaRonda({
             />
             <em>%</em>
           </label>
-          <p className="mon-sup-dialogo-dato">
-            Salen <strong className="is-num">{n(previa.casos + agregados.length)}</strong> casos
-            {agregados.length ? ` (${n(previa.casos)} del sorteo y ${n(agregados.length)} agregados)` : ""}, al menos uno por operador.
+          <p className="mon-sup-dialogo-dato" aria-live="polite" aria-busy={vista.cargando}>
+            {vista.cargando && !previa ? (
+              <span className="mon-sup-pendiente"><Loader2 size={13} className="pulso-spin" /> Calculando la ronda</span>
+            ) : previa ? (
+              <>
+                Salen <strong className="is-num">{n(previa.casos)}</strong> {previa.casos === 1 ? "caso" : "casos"}:{" "}
+                <span className="mon-sup-motivos-linea">{lineaDeMotivos(previa.porMotivo)}</span>
+                {previa.tamano > 0 && previa.casos - previa.porMotivo.aleatorio > previa.tamano
+                  ? `; los sospechosos superan los ${n(previa.tamano)} casos del ${n(previa.porcentaje)} % y entran todos`
+                  : ""}.
+              </>
+            ) : null}
           </p>
-          {exacta ? null : (
-            <NotaDelModo tono="neutro">Reparto aproximado: se calcula sobre las efectivas que nunca salieron; el motor lo fija al generar.</NotaDelModo>
-          )}
-          <ul className="mon-sup-dialogo-reparto" aria-label="Reparto por operador">
-            {previa.filas.map((fila) => (
+          {vista.error ? <NotaDelModo tono="error" estado>{vista.error}</NotaDelModo> : null}
+          {(previa?.avisos ?? []).map((aviso) => <NotaDelModo key={aviso} tono="aviso">{aviso}</NotaDelModo>)}
+          <ul className="mon-sup-dialogo-reparto" aria-label="Al azar por operador">
+            {(previa?.reparto ?? []).map((fila) => (
               <li key={fila.enumerador}>
                 <span>{fila.enumerador}{fila.minimo ? <em className="mon-sup-minimo">mínimo</em> : null}</span>
-                <span className="is-num">{n(fila.efectivas)} efectivas</span>
+                <span className="is-num" title="Efectivas nuevas del operador que no son sospechosas">{n(fila.efectivas)} sin sospecha</span>
                 <strong className="is-num">{n(fila.casos)}</strong>
               </li>
             ))}
@@ -141,7 +171,7 @@ export function DialogoNuevaRonda({
           <button
             type="button"
             className="mon-insumos-boton is-primario"
-            disabled={envio.guardando || porcentaje < 1 || porcentaje > 100}
+            disabled={envio.guardando || !porcentajeValido}
             onClick={() => { void generar(); }}
           >
             {envio.guardando ? <Loader2 size={14} className="pulso-spin" /> : null}

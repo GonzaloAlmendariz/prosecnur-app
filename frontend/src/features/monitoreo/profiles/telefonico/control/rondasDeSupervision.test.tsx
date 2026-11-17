@@ -17,7 +17,8 @@ vi.mock("react-dom", async (original) => ({ ...(await original<typeof import("re
 
 const RONDA = (numero: number, extra: Partial<FilaDeRonda> = {}): FilaDeRonda => ({
   numero, guardada: true, generadaEl: "2026-10-23T09:00:00", porcentaje: 20, semilla: 7, universo: 10, corte: "c",
-  sorteados: 2, agregados: 0, casos: 2, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "", ...extra,
+  sorteados: 2, agregados: 0, casos: 2, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "", seleccion: "sorteo",
+  porMotivo: { corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: 2 }, ...extra,
 });
 
 function lista(rondas: FilaDeRonda[]) {
@@ -57,6 +58,13 @@ describe("RondasDeSupervision", () => {
     expect(html).toMatch(/id="mon-sup-rondas-motivo"[^>]*>Sin efectivas nuevas desde la última ronda/);
     // Con nuevas, habilitado y sin motivo.
     expect(lista([RONDA(1)])).not.toMatch(/disabled=""[^>]*>(?:(?!<\/button>).)*Nueva ronda/);
+    // Sin nuevas pero con sospechosos o marcados pendientes (2026-11-17): habilitado, y lo dice.
+    const pendientes = renderToStaticMarkup(
+      <MemoryRouter><RondasDeSupervision rondas={[RONDA(1)]} actual={1} proxima={2} nuevas={0} pendientes
+        onElegir={() => {}} onNueva={() => {}} onPublicar={() => {}} onGuardada={() => {}} /></MemoryRouter>,
+    ).replace(/<!-- -->/g, "");
+    expect(pendientes).not.toMatch(/disabled=""[^>]*>(?:(?!<\/button>).)*Nueva ronda/);
+    expect(pendientes).toContain("Sin efectivas nuevas; quedan sospechosos sin supervisar");
   });
 
   it("los datos de la ronda van en piezas que se parten entre sí, no dentro", () => {
@@ -80,6 +88,18 @@ describe("RondasDeSupervision", () => {
     expect(lista([RONDA(1, { publicadaEn: "Ronda 1" })])).not.toContain("Leer resultados");
   });
 
+  it("una ronda dirigida dice cuántos entran por sospecha y al azar sobre las efectivas nuevas; la al azar queda igual", () => {
+    const dirigida = RONDA(2, {
+      seleccion: "dirigida", porcentaje: 30, universo: 0, casos: 39, sorteados: 0, agregados: 1,
+      porMotivo: { corta: 29, efectiva_sin_envio: 9, marcado: 1, sospecha: 0, aleatorio: 0 },
+    });
+    const html = lista([RONDA(1, { casos: 23, agregados: 1, porcentaje: 10, universo: 228 }), dirigida]);
+    expect(html).toContain("<span>39 por sospecha y 0 al azar</span><span>30 % de 0 efectivas nuevas</span>");
+    expect(html).not.toContain("39 casos (1 a mano)");
+    // La Ronda 1, al azar, conserva su texto.
+    expect(html).toContain("<span>23 casos (1 a mano)</span>");
+  });
+
   it("sin rondas explica de dónde sale la primera", () => {
     expect(lista([])).toContain("Todavía no hay rondas");
   });
@@ -92,15 +112,16 @@ describe("DialogoNuevaRonda", () => {
     { codigo: "P3", progres: "", enumerador: "Beto", categoria: "", fechaKobo: "", responseId: "", ronda: null },
   ];
 
-  it("pinta las nuevas, el porcentaje y el reparto previo; avisa cuando es aproximado", () => {
+  it("pinta las nuevas y el porcentaje, y mientras el motor calcula la vista previa lo dice", () => {
     const html = renderToStaticMarkup(
-      <DialogoNuevaRonda numero={2} base={base} nuevas={5} porcentajeInicial={50} onCerrar={() => {}} onHecha={() => {}} />,
+      <DialogoNuevaRonda numero={2} base={base} nuevas={5} porcentajeInicial={30} onCerrar={() => {}} onHecha={() => {}} />,
     ).replace(/<!-- -->/g, "");
     expect(html).toContain('role="dialog"');
     expect(html).toContain("Nueva ronda: Ronda 2");
     expect(html).toContain("efectivas nuevas desde la última ronda");
-    expect(html).toContain('value="50"');
-    expect(html).toContain("Reparto aproximado");
+    expect(html).toContain('value="30"');
+    expect(html).toContain("Calculando la ronda");
+    expect(html).not.toContain("Reparto aproximado");
     expect(html).toContain("Generar la Ronda 2");
   });
 });

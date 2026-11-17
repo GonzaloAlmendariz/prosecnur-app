@@ -21,6 +21,8 @@ import {
   SIN_RESPONSABLE,
 } from "./discrepanciasModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
+import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
+import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
 import "./discrepancias.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
@@ -248,6 +250,7 @@ function FichaDeDiscrepancia({
 }) {
   const [borrador, setBorrador] = useState<{ codigo: string; decision: DecisionDeDiscrepancia | ""; nota: string }>({ codigo: "", decision: "", nota: "" });
   const [envio, setEnvio] = useState<{ guardando: boolean; error: string; hecho: boolean }>({ guardando: false, error: "", hecho: false });
+  useMarcadosDeSupervision();
   if (!caso) {
     return (
       <aside className="mon-ctl-panel mon-dsc-ficha is-vacia" aria-label="Caso por revisar" data-qa-geometry-capacity="owned">
@@ -346,6 +349,10 @@ function FichaDeDiscrepancia({
         ) : (
           <NotaDelModo tono="neutro"><span title="Actualiza para decidir">El corte no trae su envío de la plataforma</span></NotaDelModo>
         )}
+      </section>
+      <section className="mon-dsc-ficha-bloque" aria-label="Supervisión">
+        <span className="mon-ctl-antetitulo">Supervisión</span>
+        <MarcarParaSupervisar codigo={caso.codigo} />
       </section>
       {state?.config ? null : <NotaDelModo tono="neutro">Sin configuración cargada.</NotaDelModo>}
     </aside>

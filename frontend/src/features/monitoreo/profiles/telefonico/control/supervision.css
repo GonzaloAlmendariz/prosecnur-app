@@ -621,3 +621,144 @@
 .mon-sup-casos-nota .mon-sup-enlace {
   margin-left: var(--pulso-space-2);
 }
+
+/* Supervisión dirigida (2026-11-17): por qué entró cada caso y los casos
+ * marcados para la próxima ronda. */
+.mon-sup-motivos-linea {
+  color: var(--pulso-text-soft);
+}
+
+.mon-sup-casos-motivos {
+  flex: none;
+  margin: 0 var(--pulso-space-4) var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-sup-motivo {
+  color: var(--pulso-text-soft);
+  white-space: nowrap;
+}
+
+.mon-sup-motivo.is-corta,
+.mon-sup-motivo.is-efectiva_sin_envio {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-sup-motivo.is-sospecha {
+  color: var(--pulso-warn-fg);
+}
+
+.mon-sup-motivo.is-marcado {
+  color: var(--pulso-brand-navy);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-sup-marcados {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mon-sup-marcados-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  max-height: 168px;
+  margin: 0;
+  padding: 0 var(--pulso-space-4) var(--pulso-space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mon-sup-marcados-lista li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.mon-sup-marcado-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mon-sup-marcado-texto small {
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-sup-marcados-lista .mon-sup-enlace {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.mon-sup-marcados-vacio {
+  margin: 0;
+  padding: 0 var(--pulso-space-4) var(--pulso-space-3);
+}
+
+/* La acción en la fila de Respuestas: un interruptor compacto. */
+.mon-sup-marcar.is-compacto {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mon-sup-marcar.is-compacto.is-marcado {
+  border-color: var(--pulso-brand-navy);
+  color: var(--pulso-brand-navy);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-sup-marcar.is-compacto:disabled {
+  cursor: progress;
+}
+
+/* En la ficha de Discrepancias: nota opcional y el botón. */
+.mon-sup-marcar-ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+}
+
+.mon-sup-marcar-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-sup-marcar-campo input {
+  width: 100%;
+  padding: 6px var(--pulso-space-2);
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+}
+
+.mon-sup-marcar-nota {
+  margin: 0;
+  color: var(--pulso-text-soft);
+}

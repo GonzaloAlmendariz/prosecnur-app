@@ -142,9 +142,12 @@ test_that("supervision_casos agrega los campos de la hoja sin quitar los previos
   expect_identical(unlist(b$supervision_casos$columns), c(
     "N", "CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID", "Resultado", "Status final",
     "Coincide", "Observación", "En hoja", "Supervisor", "Status barrido", "Status supervisión", "Intentos supervisión",
-    "Observaciones", "Controles", "Controles coinciden", "Coincide según", "Ronda", "Origen", "Resultado de"
+    "Observaciones", "Controles", "Controles coinciden", "Coincide según", "Ronda", "Origen", "Resultado de",
+    "Motivo", "Motivos"
   ))
   casos <- sup_df(b$supervision_casos)
+  # La Ronda 1 sin guardar es el sorteo de antes: todo al azar.
+  expect_true(all(casos$Motivo == "aleatorio"))
   uno <- casos[casos$CodPulso == "SUP-011", ]
   expect_identical(uno$`En hoja`, "Sí")
   expect_identical(uno$Supervisor, "Sup-01")

@@ -1,16 +1,17 @@
 /**
- * Rondas de supervisión (Control › Supervisión). Cada ronda sale de las
- * efectivas nuevas desde la anterior, con un porcentaje repartido por
- * enumerador (mínimo 1) más los casos que el analista agrega; queda guardada y
- * numerada, y se publica en su propia pestaña «Ronda N» de la hoja de
- * supervisión. Motor: `api/R/monitoreo_supervision_rondas.R`.
+ * Rondas de supervisión (Control › Supervisión). Cada ronda lleva a todos los
+ * sospechosos (cortas, efectivas sin envío y marcados por el analista) y
+ * sortea el resto hasta un porcentaje de las efectivas nuevas (30 % por
+ * defecto), por operador con mínimo 1; queda guardada y numerada. Motor:
+ * `api/R/monitoreo_supervision_rondas.R` y `monitoreo_supervision_dirigida.R`.
  *
  * Bloques: `supervision_rondas` (una fila por ronda), `supervision_base`
  * (las efectivas con la ronda que las eligió), `supervision_casos` y
  * `supervision_reparto` (con su `Ronda`), `supervision_resumen`.
  */
 import type { MonitoreoAcreditacionReports, MonitoreoSource } from "../../../../../api/client";
-import type { RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
+import { normalizarConteoPorMotivo, type ConteoPorMotivo, type MotivoDeSeleccion, type RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
+import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { filasDeBloque } from "../navegacion/bloques";
 import type { CasoSorteado, RepartoDeEnumerador } from "./supervisionModel";
 
@@ -30,7 +31,54 @@ export type FilaDeRonda = {
   /** Última lectura de su pestaña: `leida`, `pestana_borrada`, `sin_pestana` o "" si nunca se leyó. */
   lectura: string;
   leidaEl: string;
+  /** `dirigida`: sospechosos más azar. `sorteo`: guardada antes del 2026-11-17, sin buscar sospechosos. */
+  seleccion: "dirigida" | "sorteo";
+  porMotivo: ConteoPorMotivo;
 };
+
+/** Largo máximo de la nota de un marcado (`.MONITOREO_SUPERVISION_NOTA_MAX` en el motor). */
+export const NOTA_MAXIMA = 300;
+
+/** Porcentaje de las efectivas nuevas que la ronda llena por defecto (decisión de Gonzalo, 2026-11-17). */
+export const PORCENTAJE_POR_DEFECTO = 30;
+
+export const ROTULO_DE_MOTIVO: Record<MotivoDeSeleccion, string> = {
+  corta: "Corta",
+  efectiva_sin_envio: "Efectiva sin envío",
+  marcado: "Marcado por el analista",
+  sospecha: "Sospecha sin motivo registrado",
+  aleatorio: "Al azar",
+};
+
+export function motivoDe(valor: unknown): MotivoDeSeleccion {
+  const crudo = valor == null ? "" : String(valor).trim();
+  return crudo === "corta" || crudo === "efectiva_sin_envio" || crudo === "marcado" || crudo === "sospecha" ? crudo : "aleatorio";
+}
+
+function conConteo(cantidad: number, uno: string, varios: string) {
+  return `${formatoConteo(cantidad)} ${cantidad === 1 ? uno : varios}`;
+}
+
+/**
+ * "12 por sospecha (5 cortas, 4 sin envío, 3 marcados) y 30 al azar". Los tres
+ * motivos van siempre, también en cero: así se ve que se buscaron. Una ronda
+ * guardada antes de la selección dirigida no buscó sospechosos y no lo dice.
+ */
+export function lineaDeMotivos(conteo: ConteoPorMotivo, seleccion: FilaDeRonda["seleccion"] = "dirigida") {
+  const azar = `${formatoConteo(conteo.aleatorio)} al azar`;
+  if (seleccion !== "dirigida") {
+    return conteo.marcado ? `${azar} y ${conConteo(conteo.marcado, "agregado", "agregados")} por el analista` : azar;
+  }
+  const sospecha = conteo.corta + conteo.efectiva_sin_envio + conteo.marcado + conteo.sospecha;
+  const detalle = [
+    conConteo(conteo.corta, "corta", "cortas"),
+    `${formatoConteo(conteo.efectiva_sin_envio)} sin envío`,
+    conConteo(conteo.marcado, "marcado", "marcados"),
+    // Un sospechoso que perdió su motivo se nombra aparte, sólo si lo hay.
+    ...(conteo.sospecha ? [`${formatoConteo(conteo.sospecha)} sin motivo registrado`] : []),
+  ].join(", ");
+  return `${sospecha ? formatoConteo(sospecha) : "Ninguno"} por sospecha (${detalle}) y ${azar}`;
+}
 
 export type CasoDeLaBase = {
   codigo: string;
@@ -73,6 +121,13 @@ export function rondasDesdeBloques(reports: MonitoreoAcreditacionReports | null 
       publicadaEl: texto(fila["Publicada el"]),
       lectura: texto(fila.Lectura),
       leidaEl: texto(fila["Leída el"]),
+      seleccion: texto(fila["Selección"]) === "dirigida" ? "dirigida" as const : "sorteo" as const,
+      porMotivo: normalizarConteoPorMotivo({
+        corta: fila.Cortas, efectiva_sin_envio: fila["Sin envío"], marcado: fila.Marcados, sospecha: fila["Sospecha sin motivo"],
+        // Un corte anterior a estas columnas: lo sorteado es el azar y lo agregado, lo marcado.
+        aleatorio: fila["Al azar"] ?? fila.Sorteados,
+        ...(fila.Marcados == null ? { marcado: fila.Agregados } : {}),
+      }),
     }];
   }).sort((a, b) => a.numero - b.numero);
 }
@@ -96,6 +151,8 @@ export function rondasDesdeApi(rondas: readonly RondaDeSupervisionApi[]): FilaDe
       publicadaEl: ronda.publicada?.en ?? "",
       lectura: ronda.resultados?.estado ?? "",
       leidaEl: ronda.resultados?.leido_el ?? "",
+      seleccion: ronda.seleccion,
+      porMotivo: ronda.porMotivo,
     };
   });
 }
@@ -118,6 +175,8 @@ export function casosDeRondaApi(ronda: RondaDeSupervisionApi): CasoSorteado[] {
     controlesQueNoCoinciden: [],
     ronda: ronda.numero,
     origen: texto(caso.Origen),
+    motivo: motivoDe(caso.motivo_seleccion),
+    motivos: (Array.isArray(caso.motivos) ? caso.motivos : [caso.motivos]).map(motivoDe),
   }));
 }
 
@@ -129,6 +188,8 @@ export function repartoDeRondaApi(ronda: RondaDeSupervisionApi): RepartoDeEnumer
     casos: numero(fila.Casos) ?? 0,
     minimo: fila["Mínimo"] === true || /^(true|sí|si)$/i.test(texto(fila["Mínimo"])),
     ronda: ronda.numero,
+    porSospecha: numero(fila["Por sospecha"]) ?? 0,
+    alAzar: numero(fila["Al azar"]) ?? numero(fila.Casos) ?? 0,
   }));
 }
 
@@ -150,36 +211,27 @@ export function efectivasSinRonda(reports: MonitoreoAcreditacionReports | null |
 }
 
 /**
- * El reparto que saldría con un porcentaje: proporcional a las efectivas de
- * cada enumerador por mayor resto, al menos uno por enumerador y nunca más que
- * sus efectivas. Es el mismo criterio del motor (`.monitoreo_supervision_reparto`).
+ * El código como lo compara el motor (`.monitoreo_nombre_clave`): sin tildes,
+ * mayúsculas, espacios ni signos. "DSC-001" y "DSC001" son el mismo caso.
  */
-export function repartoPrevio(porEnumerador: ReadonlyMap<string, number>, porcentaje: number) {
-  const entradas = [...porEnumerador.entries()].filter(([, efectivas]) => efectivas > 0);
-  const total = entradas.reduce((suma, [, efectivas]) => suma + efectivas, 0);
-  const vacio = { casos: 0, filas: [] as Array<{ enumerador: string; efectivas: number; casos: number; minimo: boolean }> };
-  // Como el motor: `ceiling(universo * pct / 100)`, en el mismo orden de
-  // operaciones para que la coma flotante redondee igual; 0 % no sortea nada
-  // (la ronda queda sólo con los casos agregados a mano).
-  const declarados = porcentaje > 0 && total ? Math.ceil((total * porcentaje) / 100) : 0;
-  if (!declarados) return vacio;
-  const cuota = entradas.map(([enumerador, efectivas]) => ({ enumerador, efectivas, exacta: (efectivas / total) * Math.min(declarados, total) }));
-  const base = cuota.map((item) => ({ ...item, casos: Math.floor(item.exacta) }));
-  let resto = Math.min(declarados, total) - base.reduce((suma, item) => suma + item.casos, 0);
-  [...base]
-    .sort((a, b) => Math.round((b.exacta - b.casos) * 1e9) - Math.round((a.exacta - a.casos) * 1e9) || b.efectivas - a.efectivas || a.enumerador.localeCompare(b.enumerador, "es"))
-    .forEach((item) => {
-      if (resto > 0) {
-        item.casos += 1;
-        resto -= 1;
-      }
-    });
-  const filas = base.map((item) => {
-    const proporcional = item.casos;
-    const casos = Math.min(item.efectivas, Math.max(proporcional, 1));
-    return { enumerador: item.enumerador, efectivas: item.efectivas, casos, minimo: casos > proporcional };
-  }).sort((a, b) => b.efectivas - a.efectivas || a.enumerador.localeCompare(b.enumerador, "es"));
-  return { casos: filas.reduce((suma, item) => suma + item.casos, 0), filas };
+export function claveDeCodigo(codigo: string) {
+  return codigo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Sospechosos que la próxima ronda incluiría aunque no haya efectivas nuevas:
+ * las cortas sin ronda (lo cuenta el motor en `supervision_resumen`), las
+ * efectivas de la hoja sin envío que ninguna ronda llevó y los marcados. Solo
+ * decide si "Nueva ronda" se puede abrir; las cifras las da la vista previa.
+ */
+export function haySospechososPendientes(reports: MonitoreoAcreditacionReports | null | undefined, marcados: number) {
+  if (marcados > 0) return true;
+  const cortas = filasDeBloque(reports, ["supervision_resumen"]).find((item) => texto(item.Indicador) === "Cortas sin ronda");
+  if ((numero(cortas?.Valor) ?? 0) > 0) return true;
+  const clave = (valor: unknown) => claveDeCodigo(texto(valor));
+  const supervisados = new Set(filasDeBloque(reports, ["supervision_casos"]).filter((fila) => texto(fila.Ronda)).map((fila) => clave(fila.CodPulso)));
+  return filasDeBloque(reports, ["discrepancias_telefonicas"])
+    .some((fila) => texto(fila.Sentido) === "hoja_sin_kobo" && clave(fila.CodPulso) && !supervisados.has(clave(fila.CodPulso)));
 }
 
 /** Avisos de la hoja de supervisión (hoy: una ronda publicada cuya pestaña se borró). */
@@ -204,6 +256,10 @@ const MENSAJES: Record<string, string> = {
   E_MONITOREO_SUPERVISION_PESTANA_OCUPADA: "La hoja ya tiene una pestaña con el nombre de esta ronda; no se toca.",
   E_MONITOREO_SUPERVISION_PUBLICADA: "Esta ronda ya está publicada; no se reescribe.",
   E_MONITOREO_SUPERVISION_PREGUNTA: "Una de las preguntas elegidas no está en la encuesta.",
+  E_MONITOREO_SUPERVISION_MARCADO_CODIGO: "Falta el código del caso.",
+  E_MONITOREO_SUPERVISION_MARCADO_NOTA: `La nota pasa del máximo de ${NOTA_MAXIMA} caracteres.`,
+  E_MONITOREO_SUPERVISION_MARCADO_DESCONOCIDO: "Ese código no está en el corte: no es una efectiva de la plataforma ni un caso de la hoja.",
+  E_MONITOREO_SUPERVISION_MARCADO_AUSENTE: "Un caso marcado ya no está en el corte: quítalo de la lista de marcados.",
 };
 
 /**

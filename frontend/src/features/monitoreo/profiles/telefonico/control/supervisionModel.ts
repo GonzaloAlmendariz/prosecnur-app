@@ -9,10 +9,19 @@
  * de la hoja de supervisión, si está conectada.
  */
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
+import type { MotivoDeSeleccion } from "../../../../../api/monitoreoTelefonico";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { filasDeBloque } from "../navegacion/bloques";
+import { motivoDe } from "./rondasModel";
 
-export type RepartoDeEnumerador = { enumerador: string; efectivas: number; casos: number; minimo: boolean; ronda: number | null };
+/**
+ * Una fila de "Por operador". En una ronda dirigida `casos` son todos los de la
+ * ronda del operador, partidos en `porSospecha` y `alAzar`; `efectivas` son sus
+ * efectivas nuevas no sospechosas (la base del azar).
+ */
+export type RepartoDeEnumerador = {
+  enumerador: string; efectivas: number; casos: number; minimo: boolean; ronda: number | null; porSospecha: number; alAzar: number;
+};
 
 export type CasoSorteado = {
   n: number;
@@ -31,8 +40,12 @@ export type CasoSorteado = {
   /** Las preguntas de control que no coinciden con Kobo. */
   controlesQueNoCoinciden: string[];
   ronda: number | null;
-  /** «sorteo» o «analista» (agregado a mano). */
+  /** Quién lo eligió: "sorteo", "sospecha" o "analista". */
   origen: string;
+  /** Por qué entró: el primer motivo del caso (corta, efectiva sin envío, marcado o al azar). */
+  motivo: MotivoDeSeleccion;
+  /** Todos sus motivos, en ese orden. */
+  motivos: MotivoDeSeleccion[];
 };
 
 export type Supervision = {
@@ -56,6 +69,12 @@ function texto(valor: unknown) {
   return valor == null ? "" : String(valor).trim();
 }
 
+/** Como `.monitoreo_supervision_motivo_de_origen`: analista es marcado, sospecha sin detalle es sospecha. */
+function motivoDeOrigen(origen: unknown) {
+  const valor = texto(origen);
+  return valor === "analista" ? "marcado" : valor === "sospecha" ? "sospecha" : "aleatorio";
+}
+
 function entero(valor: unknown) {
   const n = Number(texto(valor));
   return Number.isFinite(n) ? n : 0;
@@ -75,6 +94,9 @@ export function construirSupervision(reports: MonitoreoAcreditacionReports | nul
     casos: entero(fila.Casos),
     minimo: verdadero(fila["Mínimo"]),
     ronda: texto(fila.Ronda) ? entero(fila.Ronda) : null,
+    // Un corte anterior a estas columnas: todo lo del reparto salió al azar.
+    porSospecha: entero(fila["Por sospecha"]),
+    alAzar: texto(fila["Al azar"]) ? entero(fila["Al azar"]) : entero(fila.Casos),
   }));
   const noCoinciden = new Map<string, string[]>();
   filasDeBloque(reports, ["supervision_controles"]).forEach((fila) => {
@@ -101,6 +123,9 @@ export function construirSupervision(reports: MonitoreoAcreditacionReports | nul
       controlesQueNoCoinciden: noCoinciden.get(texto(fila.CodPulso)) ?? [],
       ronda: texto(fila.Ronda) ? entero(fila.Ronda) : null,
       origen: texto(fila.Origen),
+      // Un corte anterior a la columna "Motivo": el motivo sale del Origen, como en el motor.
+      motivo: motivoDe(texto(fila.Motivo) || motivoDeOrigen(fila.Origen)),
+      motivos: (texto(fila.Motivos) || texto(fila.Motivo) || motivoDeOrigen(fila.Origen)).split("|").map(motivoDe),
     } satisfies CasoSorteado;
   });
   const base = entero(valor("Base"));

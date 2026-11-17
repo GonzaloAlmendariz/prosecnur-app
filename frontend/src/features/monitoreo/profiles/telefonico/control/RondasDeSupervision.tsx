@@ -24,8 +24,27 @@ function fecha(iso: string) {
   return Number.isNaN(t.getTime()) ? iso : t.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-/** Los datos de una ronda, en piezas que no se parten por dentro. */
+/** "30 %" o "12.5 %": el porcentaje declarado de la ronda. */
+function porcentajeDeRonda(valor: number) {
+  return Number.isInteger(valor) ? `${n(valor)} %` : pctConEspacio(valor);
+}
+
+/**
+ * Los datos de una ronda, en piezas que no se parten por dentro. Una ronda
+ * dirigida dice cuántos casos entraron por sospecha y cuántos al azar, y sobre
+ * cuántas efectivas nuevas se calculó el porcentaje; la al azar, como siempre.
+ */
 export function datosDeRonda(ronda: FilaDeRonda): string[] {
+  if (ronda.seleccion === "dirigida") {
+    const m = ronda.porMotivo;
+    const sospecha = m.corta + m.efectiva_sin_envio + m.marcado + m.sospecha;
+    return [
+      `${sospecha ? n(sospecha) : "Ninguno"} por sospecha y ${n(m.aleatorio)} al azar`,
+      ...(ronda.porcentaje != null ? [`${porcentajeDeRonda(ronda.porcentaje)} de ${n(ronda.universo)} efectivas nuevas`] : []),
+      ...(ronda.generadaEl ? [fecha(ronda.generadaEl)] : []),
+      ...(ronda.semilla != null ? [`semilla ${ronda.semilla}`] : []),
+    ];
+  }
   return [
     `${n(ronda.casos)} casos${ronda.agregados ? ` (${n(ronda.agregados)} a mano)` : ""}`,
     ronda.porcentaje != null ? `${pctConEspacio(ronda.porcentaje)} de ${n(ronda.universo)} únicos por código` : `de ${n(ronda.universo)} únicos por código`,
@@ -45,6 +64,7 @@ export function RondasDeSupervision({
   actual,
   proxima,
   nuevas,
+  pendientes = false,
   onElegir,
   onNueva,
   onGuardada,
@@ -55,11 +75,14 @@ export function RondasDeSupervision({
   actual: number | null;
   proxima: number;
   nuevas: number | null;
+  /** Hay sospechosos o marcados que ninguna ronda llevó: la siguiente se puede armar aunque no haya efectivas nuevas. */
+  pendientes?: boolean;
   onElegir: (numero: number) => void;
   onNueva: () => void;
   /** Ya no se usa: la base de supervisión la arma Material (ADR 0125 A3). */
   onPublicar?: (numero: number) => void;
-  onGuardada: (rondas: RondaDeSupervisionApi[], state: MonitoreoState) => void;
+  /** `state` null: el motor no lo rearmó y la vista lo pide detrás. */
+  onGuardada: (rondas: RondaDeSupervisionApi[], state: MonitoreoState | null) => void;
   /** Hay hoja de supervisión conectada: se pueden leer los resultados de sus pestañas. */
   hojaConectada?: boolean;
   /** Avisos de la hoja (una ronda publicada cuya pestaña se borró). */
@@ -70,9 +93,9 @@ export function RondasDeSupervision({
   const sinGuardar = rondas.find((ronda) => !ronda.guardada) ?? null;
   const publicadas = rondas.filter((ronda) => ronda.publicadaEn).length;
   const avisosVisibles = lectura.avisos ?? avisos;
-  // Sin efectivas nuevas no hay de dónde sortear: el motor responde
-  // E_MONITOREO_SUPERVISION_SIN_NUEVAS. El botón se apaga y dice por qué.
-  const sinNuevas = !sinGuardar && nuevas === 0 && rondas.some((ronda) => ronda.guardada);
+  // Sin efectivas nuevas ni sospechosos pendientes la ronda quedaría vacía: el
+  // motor responde E_MONITOREO_SUPERVISION_SIN_NUEVAS. El botón se apaga y dice por qué.
+  const sinNuevas = !sinGuardar && nuevas === 0 && !pendientes && rondas.some((ronda) => ronda.guardada);
   const motivoId = "mon-sup-rondas-motivo";
 
   const leerResultados = async () => {
@@ -95,7 +118,7 @@ export function RondasDeSupervision({
   const guardarTalCual = async () => {
     setEnvio({ guardando: true, error: "" });
     try {
-      const resultado = await apiSupervisionNuevaRonda({});
+      const resultado = await apiSupervisionNuevaRonda({ talCual: true });
       onGuardada(resultado.rondas, resultado.state);
       setEnvio({ guardando: false, error: "" });
     } catch (error) {
@@ -113,6 +136,7 @@ export function RondasDeSupervision({
           <span id={motivoId}>
             {sinNuevas
               ? "Sin efectivas nuevas desde la última ronda: la siguiente se habilita cuando entren más"
+              : nuevas === 0 && pendientes ? "Sin efectivas nuevas; quedan sospechosos sin supervisar"
               : nuevas != null ? `${n(nuevas)} efectivas nuevas desde la última` : ""}
           </span>
         </span>

@@ -15,6 +15,8 @@ import {
   type Respuestas as Modelo,
 } from "./respuestasModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
+import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
+import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 
@@ -67,6 +69,8 @@ export function Respuestas({
   const maximoTramo = Math.max(1, ...modelo.tramos.map((tramo) => tramo.casos));
   const maximoDuracion = Math.max(1, ...modelo.envios.map((envio) => Math.min(envio.segundos ?? 0, DOS_HORAS)));
   const hayRotulo = useHayRotulo();
+  // Los casos marcados para la próxima ronda de supervisión (se leen una vez).
+  const marcados = useMarcadosDeSupervision();
   const cuenta = (id: FiltroDeRespuestas) => (
     id === "todas" ? modelo.envios.length : id === "por-revisar" ? modelo.porRevisar : modelo.conteos[id as MarcaDeEnvio]
   );
@@ -155,6 +159,7 @@ export function Respuestas({
                 <th scope="col">La hoja dice</th>
                 <th scope="col">Responsable</th>
                 <th scope="col">Marca</th>
+                <th scope="col" title="Marcar para la próxima ronda de supervisión">Supervisión</th>
               </tr>
             </thead>
             <tbody>
@@ -180,6 +185,7 @@ export function Respuestas({
                       <span key={marca} className={`mon-respuestas-marca is-${marca}`}>{ETIQUETA_DE_MARCA[marca]}</span>
                     )) : <span className="mon-respuestas-marca is-efectiva">Efectiva</span>}
                   </td>
+                  <td>{envio.codigo && envio.codigo !== "Sin código" ? <MarcarParaSupervisar codigo={envio.codigo} compacto /> : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -189,6 +195,7 @@ export function Respuestas({
         {/* Que marcar no excluye ya lo dice «Qué cuenta» (Aviso, no excluye): el pie sólo cuenta. */}
         <footer className="mon-respuestas-pie">
           {n(visibles.length)} de {n(modelo.envios.length)} envíos válidos
+          {marcados.marcados.length ? `; ${n(marcados.marcados.length)} ${marcados.marcados.length === 1 ? "marcado" : "marcados"} para supervisar` : ""}
         </footer>
       </section>
     </div>

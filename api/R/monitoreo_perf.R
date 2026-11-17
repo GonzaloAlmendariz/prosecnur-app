@@ -227,6 +227,8 @@ monitoreo_perf_variables_cache_invalidate <- function(sid = NULL) {
   # Unidad 3.1: y los derivados del state payload (data anotada + config
   # normalizado), cuyo supuesto de frescura es el mismo de este archivo.
   monitoreo_state_derived_invalidate(sid)
+  # Y la base y los casos de la hoja que la supervisión guarda por corte.
+  monitoreo_supervision_corte_invalidate(sid)
   invisible(NULL)
 }
 

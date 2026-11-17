@@ -296,3 +296,32 @@ por la coordinación como decisión reversible. Cada dueño construye su lado co
 
 - Respuestas textuales de Gonzalo: notas de la coordinación, `definicion-material-monitoreo-por-tipo-2026-11-02.md`.
 - Checklist: `docs/qa/checklist-responsabilidades-modulos-2026-11-02.md` (R6, R7, R13, R14, R15, R16 y R17).
+
+## Enmienda 2026-11-17: supervisión dirigida (A3)
+
+Decisión de Gonzalo, 2026-11-17 (textual en lo esencial): "Que el 30 % aleatorio tenga garantizado seleccionar
+siempre a los sospechosos, los demás completamente aleatorio". Cambia cómo Monitoreo elige los casos del lote de A3;
+la forma del lote y lo que hace Material no cambian.
+
+- **Regla.** El tamaño de la ronda es el 30 % de las efectivas nuevas desde la ronda anterior, salvo que el analista
+  declare otro porcentaje. Entran siempre los sospechosos que ninguna ronda llevó:
+  - corta: envío efectivo de menos de 5 min;
+  - efectiva sin envío: la hoja dice Efectivo y la plataforma no tiene envío;
+  - marcado por el analista: los casos que guarda desde Respuestas o Discrepancias antes de lanzar la ronda.
+
+  El resto del tamaño se sortea al azar entre las efectivas nuevas que no son sospechosas, por operador y con mínimo
+  uno por operador. Si los sospechosos no caben en el tamaño, entran todos y la ronda crece. El código cruzado y la
+  alerta del operador no cuentan como sospecha. Motor: `api/R/monitoreo_supervision_dirigida.R`.
+- **Campos nuevos.**
+  - En cada ronda guardada, `seleccion`: `dirigida` o `sorteo` (las guardadas antes de esta enmienda).
+  - En cada caso, `motivo_seleccion` (`corta`, `efectiva_sin_envio`, `marcado` o `aleatorio`; el primero que aplica)
+    y `motivos` (todos los que aplican).
+  - `Origen` agrega el valor `sospecha` a `sorteo` y `analista`.
+  - Estado persistible `monitoreo_supervision_marcados`: lista de `{codigo, nota, marcado_en}` con los casos marcados
+    que todavía no entraron a una ronda. Viaja en el `.pulso`; el anonimizador vacía la nota.
+- **El lote ya no es una muestra aleatoria.** Desde esta enmienda, el lote que recibe Material junta a todos los
+  sospechosos con una parte al azar. Su `criterio` lo dice: cuántos casos entran por sospecha (por motivo) y cuántos
+  al azar.
+- **Estimación.** Una tasa de "Coincide" que junte casos de rondas dirigidas no estima la tasa de la población: los
+  sospechosos están sobrerrepresentados a propósito. Solo la parte al azar admite esa lectura. Cómo reportar la
+  tasa queda para revisión metodológica.

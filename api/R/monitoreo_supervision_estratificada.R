@@ -194,7 +194,8 @@
 .MONITOREO_SUPERVISION_CASOS_COLS <- c(
   "N", "CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID", "Resultado", "Status final",
   "Coincide", "Observación", "En hoja", "Supervisor", "Status barrido", "Status supervisión", "Intentos supervisión",
-  "Observaciones", "Controles", "Controles coinciden", "Coincide según", "Ronda", "Origen", "Resultado de"
+  "Observaciones", "Controles", "Controles coinciden", "Coincide según", "Ronda", "Origen", "Resultado de",
+  "Motivo", "Motivos"
 )
 
 .monitoreo_supervision_casos_vacio <- function() {
@@ -209,7 +210,8 @@
 }
 
 #' Base de la supervisión: una fila por CodPulso efectivo de Kobo, con su
-#' proGres, el enumerador (la persona) y la fecha de Kobo. Es el universo de
+#' proGres, el enumerador (la persona), la fecha de Kobo y `Corta` (algún envío
+#' del código duró menos de 5 min: monitoreo_supervision_dirigida.R). Es el universo de
 #' todas las rondas (monitoreo_supervision_rondas.R) y la del bloque
 #' `supervision_base`.
 #'
@@ -220,10 +222,13 @@
 .monitoreo_supervision_base <- function(efectivas, cfg = list(), progres = character(0), respuestas = NULL) {
   vacia <- data.frame(CodPulso = character(0), proGres = character(0), Enumerador = character(0),
                       `Categoría` = character(0), `Fecha Kobo` = character(0), `Response ID` = character(0),
-                      check.names = FALSE, stringsAsFactors = FALSE)
+                      Corta = logical(0), check.names = FALSE, stringsAsFactors = FALSE)
   if (!is.data.frame(efectivas) || !nrow(efectivas) || !"CodPulso" %in% names(efectivas)) return(vacia)
   base <- efectivas
   base$CodPulso <- .monitoreo_supervision_texto(base$CodPulso)
+  # Corta por código: basta un envío corto (antes de quedarse con el primero).
+  de <- function(nombre) if (nombre %in% names(base)) base[[nombre]] else rep("", nrow(base))
+  cortas <- unique(base$CodPulso[.monitoreo_supervision_es_corta(de("Estado duración"), de("Duración segundos"))])
   base <- base[nzchar(base$CodPulso) & !duplicated(base$CodPulso), , drop = FALSE]
   if (!nrow(base)) return(vacia)
   col <- function(nombre) if (nombre %in% names(base)) .monitoreo_supervision_texto(base[[nombre]]) else rep("", nrow(base))
@@ -240,7 +245,7 @@
   data.frame(
     CodPulso = base$CodPulso, proGres = .monitoreo_discrepancias_progres_de(base$CodPulso, progres),
     Enumerador = ifelse(nzchar(v), v, "Sin enumerador"), `Categoría` = col("Actor"),
-    `Fecha Kobo` = col("Fecha Kobo"), `Response ID` = col("Response ID"),
+    `Fecha Kobo` = col("Fecha Kobo"), `Response ID` = col("Response ID"), Corta = base$CodPulso %in% cortas,
     check.names = FALSE, stringsAsFactors = FALSE
   )
 }
@@ -287,11 +292,13 @@
   sorteo <- .monitoreo_supervision_sorteo(base, declarados, semilla)
   casos <- base[sorteo$elegidas, , drop = FALSE]
   casos$Origen <- rep("sorteo", nrow(casos))
+  casos$motivo_seleccion <- rep("aleatorio", nrow(casos))
+  casos$motivos <- rep("aleatorio", nrow(casos))
   list(
     numero = 1L, guardada = FALSE, generada_el = "", semilla = semilla, porcentaje = NA_real_,
     cantidad = declarados, universo = nrow(base), corte_anterior = "", corte = "",
     universo_claves = .monitoreo_nombre_clave(base$CodPulso), casos = casos, reparto = sorteo$reparto,
-    publicada = NULL
+    seleccion = "sorteo", publicada = NULL
   )
 }
 
@@ -387,9 +394,17 @@
       Ronda = rep(as.integer(ronda$numero), length(cod)),
       Origen = .monitoreo_supervision_texto(sel$Origen %||% rep("sorteo", length(cod))),
       `Resultado de` = campo("de"),
+      Motivo = .monitoreo_supervision_motivo_de_caso(sel),
+      Motivos = if ("motivos" %in% names(sel)) .monitoreo_supervision_texto(sel$motivos) else rep("", length(cod)),
       check.names = FALSE, stringsAsFactors = FALSE
     )
-    out <- out[order(out$Origen != "sorteo", out$Enumerador, out$CodPulso), .MONITOREO_SUPERVISION_CASOS_COLS, drop = FALSE]
+    out$Motivos[!nzchar(out$Motivos)] <- out$Motivo[!nzchar(out$Motivos)]
+    # Ronda dirigida: los sospechosos primero, por motivo. Las anteriores, como
+    # siempre: el sorteo primero y luego lo agregado a mano.
+    orden <- if (identical(ronda$seleccion, "dirigida")) {
+      order(match(out$Motivo, .MONITOREO_SUPERVISION_MOTIVOS), out$Enumerador, out$CodPulso)
+    } else order(out$Origen != "sorteo", out$Enumerador, out$CodPulso)
+    out <- out[orden, .MONITOREO_SUPERVISION_CASOS_COLS, drop = FALSE]
     out$N <- seq_len(nrow(out))
     out
   }
@@ -402,13 +417,15 @@
     rownames(controles_df) <- NULL
   }
   reparto_df <- do.call(rbind, lapply(rondas, function(r) {
-    rep_df <- r$reparto
-    if (!is.data.frame(rep_df) || !nrow(rep_df)) {
+    # En una ronda dirigida, todos sus casos por operador (monitoreo_supervision_dirigida.R).
+    rep_df <- .monitoreo_supervision_reparto_de_ronda(r)
+    if (!nrow(rep_df)) {
       return(data.frame(Enumerador = character(0), Efectivas = integer(0), Casos = integer(0), `Mínimo` = logical(0),
-                        Ronda = integer(0), check.names = FALSE, stringsAsFactors = FALSE))
+                        `Por sospecha` = integer(0), `Al azar` = integer(0), Ronda = integer(0),
+                        check.names = FALSE, stringsAsFactors = FALSE))
     }
     rep_df$Ronda <- rep(as.integer(r$numero), nrow(rep_df))
-    rep_df[, c("Enumerador", "Efectivas", "Casos", "Mínimo", "Ronda"), drop = FALSE]
+    rep_df[, c("Enumerador", "Efectivas", "Casos", "Mínimo", "Por sospecha", "Al azar", "Ronda"), drop = FALSE]
   }))
   rownames(reparto_df) <- NULL
   vistos <- unique(unlist(lapply(rondas, function(r) c(r$universo_claves, .monitoreo_nombre_clave(r$casos$CodPulso)))))
@@ -416,12 +433,14 @@
   sin_ronda <- if (length(guardadas)) sum(!claves_base %in% vistos) else 0L
   resumen <- data.frame(
     Indicador = c("Base", "Declarados", "Casos", "Semilla", "Hoja", "En hoja", "Controles",
-                  "Rondas", "Rondas guardadas", "Efectivas sin ronda"),
+                  "Rondas", "Rondas guardadas", "Efectivas sin ronda", "Cortas sin ronda"),
     Valor = c(as.character(nrow(base)), as.character(ultima$cantidad), as.character(nrow(casos)), as.character(ultima$semilla),
               if (conectada) "conectada" else "sin_hoja", as.character(sum(casos$`En hoja` == "Sí")),
               as.character(length(unique(c(names(hojas$controles), unlist(lapply(hojas_ronda, function(h) names(h$controles))))))),
               as.character(length(rondas)), as.character(length(guardadas)),
-              as.character(sin_ronda)),
+              as.character(sin_ronda),
+              # Sospechosas por duración que ninguna ronda llevó: la próxima las incluye.
+              as.character(sum(base$Corta & !claves_base %in% .monitoreo_supervision_ya_supervisados(guardadas)))),
     stringsAsFactors = FALSE
   )
   caso_ronda <- stats::setNames(

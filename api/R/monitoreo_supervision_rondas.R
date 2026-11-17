@@ -9,9 +9,11 @@
 #     llegadas desde la ronda N−1). Nunca se repite un caso. Se cuenta por
 #     llegada y no por la fecha de Kobo: una efectiva subida tarde con fecha
 #     anterior al corte también entra, en vez de quedar sin supervisar nunca.
-#   - Tamaño: un porcentaje del universo de la ronda, repartido por enumerador
-#     con mínimo 1 (P5, mismo sorteo que `.monitoreo_supervision_sorteo`), más
-#     los casos que el analista agrega a mano (Origen = "analista").
+#   - Tamaño: un porcentaje del universo de la ronda (30 % por defecto). Desde
+#     el 2026-11-17 la ronda lleva siempre a los sospechosos (cortas, efectivas
+#     sin envío y marcados por el analista) y sortea el resto por enumerador con
+#     mínimo 1: monitoreo_supervision_dirigida.R. Origen = "sospecha",
+#     "analista" o "sorteo"; `motivo_seleccion` y `motivos` dicen por qué.
 #   - La ronda queda guardada y numerada (Ronda 1, 2, 3…), con fecha, semilla,
 #     universo, porcentaje y casos, en la clave de sesión
 #     `monitoreo_supervision_rondas` (persistible: viaja en el .pulso). No se
@@ -30,11 +32,15 @@
 #   list(schema = "monitoreo_supervision_rondas_v1", rondas = list(<ronda>…))
 #   <ronda> = list(numero, generada_el, semilla, porcentaje, cantidad, universo,
 #                  corte_anterior, corte, universo_claves, casos, reparto,
-#                  publicada)
+#                  seleccion, publicada)
+#   `seleccion`: "dirigida" (sospechosos más sorteo) o "sorteo" (las rondas
+#   guardadas antes; sus casos sin `motivo_seleccion` se leen como
+#   "aleatorio", o "marcado" si el analista los agregó a mano).
 # =============================================================================
 
 .MONITOREO_SUPERVISION_RONDAS_SCHEMA <- "monitoreo_supervision_rondas_v1"
-.MONITOREO_SUPERVISION_CASO_COLS <- c("N", "CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID", "Origen")
+.MONITOREO_SUPERVISION_CASO_COLS <- c("N", "CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID", "Origen",
+                                      "motivo_seleccion", "motivos")
 
 .monitoreo_supervision_df <- function(x, cols) {
   if (is.data.frame(x)) df <- x
@@ -56,6 +62,10 @@
     if (is.na(numero) || numero < 1L) return(NULL)
     casos <- .monitoreo_supervision_df(r$casos, .MONITOREO_SUPERVISION_CASO_COLS)
     casos$N <- as.integer(casos$N)
+    # Ronda anterior a la selección dirigida: sin motivo, se lee del Origen.
+    casos$motivo_seleccion <- .monitoreo_supervision_motivo_de_caso(casos)
+    sin_lista <- !nzchar(.monitoreo_supervision_texto(casos$motivos))
+    casos$motivos[sin_lista] <- casos$motivo_seleccion[sin_lista]
     reparto <- .monitoreo_supervision_df(r$reparto, c("Enumerador", "Efectivas", "Casos", "Mínimo"))
     reparto$Efectivas <- as.integer(reparto$Efectivas)
     reparto$Casos <- as.integer(reparto$Casos)
@@ -72,6 +82,7 @@
       corte = .monitoreo_scalar(r$corte, ""),
       universo_claves = unique(.monitoreo_chr_vec(r$universo_claves)),
       casos = casos, reparto = reparto,
+      seleccion = if (identical(.monitoreo_scalar(r$seleccion, ""), "dirigida")) "dirigida" else "sorteo",
       publicada = if (is.list(r$publicada) && length(r$publicada)) list(
         en = .monitoreo_scalar(r$publicada$en, ""),
         spreadsheet_id = .monitoreo_scalar(r$publicada$spreadsheet_id, ""),
@@ -186,24 +197,35 @@
   .monitoreo_supervision_rondas_normalizar(((cfg %||% list())$monitoreo_profile %||% list())$supervision_rondas)
 }
 
-#' Bloque `supervision_rondas`, una fila por ronda.
+#' Bloque `supervision_rondas`, una fila por ronda. `Sorteados` y `Agregados`
+#' cuentan por Origen ("sorteo" y "analista"): en una ronda dirigida los casos
+#' con Origen "sospecha" no están en ninguna de las dos, así que
+#' `Sorteados + Agregados` no suma `Casos`. El desglose completo está en
+#' Cortas, Sin envío, Marcados, Sospecha sin motivo y Al azar.
 #' @noRd
 .monitoreo_supervision_rondas_df <- function(rondas) {
   if (!length(rondas)) {
     return(data.frame(Ronda = integer(0), Guardada = character(0), `Generada el` = character(0), Semilla = integer(0),
                       Porcentaje = numeric(0), Universo = integer(0), `Corte anterior` = character(0), Corte = character(0),
-                      Sorteados = integer(0), Agregados = integer(0), Casos = integer(0), `Publicada en` = character(0),
+                      Sorteados = integer(0), Agregados = integer(0), Casos = integer(0), `Selección` = character(0),
+                      Cortas = integer(0), `Sin envío` = integer(0), Marcados = integer(0), `Sospecha sin motivo` = integer(0),
+                      `Al azar` = integer(0),
+                      `Publicada en` = character(0),
                       `Publicada el` = character(0), Lectura = character(0), `Leída el` = character(0),
                       check.names = FALSE, stringsAsFactors = FALSE))
   }
   do.call(rbind, lapply(rondas, function(r) {
     origen <- .monitoreo_supervision_texto(r$casos$Origen)
+    conteo <- .monitoreo_supervision_conteo_motivos(r$casos)
     data.frame(
       Ronda = as.integer(r$numero), Guardada = if (isTRUE(r$guardada)) "Sí" else "No",
       `Generada el` = r$generada_el %||% "", Semilla = as.integer(r$semilla %||% NA_integer_),
       Porcentaje = as.numeric(r$porcentaje %||% NA_real_), Universo = as.integer(r$universo %||% 0L),
       `Corte anterior` = r$corte_anterior %||% "", Corte = r$corte %||% "",
       Sorteados = sum(origen == "sorteo"), Agregados = sum(origen == "analista"), Casos = length(origen),
+      `Selección` = if (identical(r$seleccion, "dirigida")) "dirigida" else "sorteo",
+      Cortas = conteo[["corta"]], `Sin envío` = conteo[["efectiva_sin_envio"]], Marcados = conteo[["marcado"]],
+      `Sospecha sin motivo` = conteo[["sospecha"]], `Al azar` = conteo[["aleatorio"]],
       `Publicada en` = if (is.list(r$publicada)) r$publicada$pestana else "",
       `Publicada el` = if (is.list(r$publicada)) r$publicada$en else "",
       Lectura = if (is.list(r$resultados)) r$resultados$estado else "",
@@ -248,16 +270,26 @@
 
 #' Arma la ronda siguiente (no la guarda).
 #'
-#' `base`: `.monitoreo_supervision_base`. `porcentaje`: 0–100, o NULL solo
-#' cuando no hay rondas guardadas (guarda la Ronda 1 de supervision_n tal
-#' cual). `agregados`: CodPulso o Response ID que el analista quiere.
+#' `base`: `.monitoreo_supervision_base` (con su bandera `Corta`). `porcentaje`:
+#' 0–100; NULL vale 30. `tal_cual`: sin rondas guardadas ni agregados, guarda
+#' la Ronda 1 sin guardar (el sorteo de supervision_n) idéntica; es el botón
+#' "Guardar la Ronda 1 tal cual" de los proyectos anteriores a las rondas. `agregados`: CodPulso
+#' o Response ID que el analista agrega en el diálogo. `externos`: los casos de
+#' la hoja que no son efectivas (`.monitoreo_supervision_externos`).
+#' `marcados`: los códigos de la lista de marcados. La selección es la de
+#' `.monitoreo_supervision_seleccion_dirigida`.
 #' @noRd
 .monitoreo_supervision_ronda_nueva <- function(base, guardadas, cfg = list(), porcentaje = NULL, agregados = character(0),
-                                               semilla = NULL, ahora = .monitoreo_now_iso()) {
+                                               semilla = NULL, ahora = .monitoreo_now_iso(), externos = NULL,
+                                               marcados = character(0), tal_cual = FALSE, externos_truncados = FALSE) {
   numero <- length(guardadas) + 1L
-  agregados <- unique(trimws(.monitoreo_chr_vec(agregados)))
-  agregados <- agregados[nzchar(agregados)]
-  if (is.null(porcentaje) && !length(guardadas) && !length(agregados)) {
+  limpiar <- function(x) {
+    x <- unique(trimws(.monitoreo_chr_vec(x)))
+    x[nzchar(x)]
+  }
+  agregados <- limpiar(agregados)
+  marcados <- limpiar(marcados)
+  if (isTRUE(tal_cual) && !length(guardadas) && !length(agregados)) {
     # Migración: la Ronda 1 sin guardar pasa a guardada, idéntica.
     virtual <- .monitoreo_supervision_ronda_virtual(base, cfg)
     if (!nrow(virtual$casos)) {
@@ -270,6 +302,7 @@
     virtual$casos <- cbind(N = seq_len(nrow(virtual$casos)), virtual$casos)
     return(virtual)
   }
+  if (is.null(porcentaje)) porcentaje <- .MONITOREO_SUPERVISION_PORCENTAJE_DEFECTO
   pct <- suppressWarnings(as.numeric(.monitoreo_scalar(porcentaje, NA)))
   if (is.na(pct) || pct < 0 || pct > 100) {
     stop_api(400, "E_MONITOREO_SUPERVISION_PORCENTAJE",
@@ -279,43 +312,15 @@
   universo <- .monitoreo_supervision_universo_nuevo(base, guardadas)
   n <- if (pct > 0 && nrow(universo)) as.integer(ceiling(nrow(universo) * pct / 100)) else 0L
   semilla <- .monitoreo_int(semilla, .monitoreo_int(cfg$supervision_seed, 20260514L) + numero - 1L)
-  sorteo <- .monitoreo_supervision_sorteo(universo, n, semilla)
-  casos <- universo[sorteo$elegidas, , drop = FALSE]
-  casos$Origen <- rep("sorteo", nrow(casos))
-
-  if (length(agregados)) {
-    claves <- .monitoreo_nombre_clave(base$CodPulso)
-    ids <- .monitoreo_supervision_texto(base[["Response ID"]])
-    pos <- vapply(agregados, function(a) {
-      i <- match(.monitoreo_nombre_clave(a), claves)
-      if (is.na(i)) i <- match(a, ids)
-      as.integer(i)
-    }, integer(1))
-    if (anyNA(pos)) {
-      stop_api(400, "E_MONITOREO_SUPERVISION_AGREGADO",
-               "Hay casos agregados que no son efectivas de Kobo: revisa el CodPulso o el Response ID.",
-               list(no_encontrados = as.list(agregados[is.na(pos)])))
-    }
-    ya <- unique(unlist(lapply(guardadas, function(r) .monitoreo_nombre_clave(r$casos$CodPulso))))
-    repetidos <- agregados[claves[pos] %in% ya]
-    if (length(repetidos)) {
-      stop_api(409, "E_MONITOREO_SUPERVISION_REPETIDO",
-               "Hay casos agregados que ya se supervisaron en una ronda anterior: nunca se repite un caso.",
-               list(repetidos = as.list(repetidos)))
-    }
-    extra <- base[pos[!claves[pos] %in% .monitoreo_nombre_clave(casos$CodPulso)], , drop = FALSE]
-    extra <- extra[!duplicated(extra$CodPulso), , drop = FALSE]
-    if (nrow(extra)) {
-      extra$Origen <- rep("analista", nrow(extra))
-      casos <- rbind(casos, extra)
-    }
-  }
+  seleccion <- .monitoreo_supervision_seleccion_dirigida(base, universo, guardadas, externos, agregados, marcados,
+                                                          n = n, semilla = semilla, sortear = pct > 0,
+                                                          externos_truncados = externos_truncados)
+  casos <- seleccion$casos
   if (!nrow(casos)) {
     stop_api(409, "E_MONITOREO_SUPERVISION_SIN_NUEVAS",
-             sprintf("No hay efectivas nuevas desde la Ronda %d ni casos agregados: la Ronda %d quedaría vacía.", numero - 1L, numero),
+             sprintf("No hay efectivas nuevas desde la Ronda %d ni casos sospechosos o marcados: la Ronda %d quedaría vacía.", numero - 1L, numero),
              list(universo = nrow(universo)))
   }
-  casos <- casos[order(casos$Origen != "sorteo", casos$Enumerador, casos$CodPulso), , drop = FALSE]
   casos <- cbind(N = seq_len(nrow(casos)), casos[, .MONITOREO_SUPERVISION_CASO_COLS[-1], drop = FALSE])
   rownames(casos) <- NULL
   anterior <- if (length(guardadas)) guardadas[[length(guardadas)]] else NULL
@@ -323,8 +328,10 @@
     numero = numero, guardada = TRUE, generada_el = ahora, semilla = semilla, porcentaje = pct, cantidad = n,
     universo = nrow(universo), corte_anterior = if (is.null(anterior)) "" else anterior$corte,
     corte = .monitoreo_supervision_fecha_max(universo[["Fecha Kobo"]]) %||% "",
-    universo_claves = .monitoreo_nombre_clave(universo$CodPulso), casos = casos, reparto = sorteo$reparto,
-    publicada = NULL
+    universo_claves = .monitoreo_nombre_clave(universo$CodPulso), casos = casos, reparto = seleccion$reparto,
+    seleccion = "dirigida", publicada = NULL,
+    # Solo de ida: el endpoint los devuelve y los quita antes de guardar la ronda.
+    avisos = seleccion$avisos
   )
 }
 
@@ -373,7 +380,7 @@
     N = as.integer(casos$N), Fecha = .monitoreo_supervision_texto(casos[["Fecha Kobo"]]),
     `COD.proGres` = .monitoreo_supervision_texto(casos$proGres), `Código PULSO` = .monitoreo_supervision_texto(casos$CodPulso),
     `Nombre del encuestador/a` = .monitoreo_supervision_texto(casos$Enumerador),
-    Origen = ifelse(casos$Origen == "analista", "Elegido por el analista", "Sorteo"),
+    Origen = unname(.MONITOREO_SUPERVISION_MOTIVO_ROTULO[.monitoreo_supervision_motivo_de_caso(casos)]),
     Nombre = nombre, Telefono_final = final, Tef1 = tel_n(1L), Tef2 = tel_n(2L), Tef3 = tel_n(3L),
     check.names = FALSE, stringsAsFactors = FALSE
   )
@@ -461,7 +468,10 @@
 # --- Endpoints --------------------------------------------------------------------
 
 # Data, config, fuentes y la base de la supervisión del corte actual. La base
-# sale del mismo bloque del reporte (`supervision_base`), sin rondas en el cfg.
+# y los casos de la hoja salen de los bloques del reporte (`supervision_base`,
+# `discrepancias_telefonicas`) sin rondas en el cfg, y se guardan por corte
+# (`.monitoreo_supervision_corte`): marcar un caso o pedir la vista previa no
+# rehace el reporte telefónico.
 .monitoreo_supervision_contexto <- function(sid) {
   s <- session_get(sid)
   sources <- monitoreo_normalize_sources(s$monitoreo_sources %||% list())
@@ -472,12 +482,9 @@
   }
   cfg <- derived$cfg
   cfg$monitoreo_profile$supervision_rondas <- NULL
-  bloques <- .monitoreo_report_phone_blocks(data, cfg$monitoreo_profile %||% list(), cfg)
-  base_bloque <- Filter(function(b) identical(b$id, "supervision_base"), bloques)
-  base <- .monitoreo_supervision_df(if (length(base_bloque)) base_bloque[[1]]$rows else list(),
-                                     c("CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID"))
-  list(s = s, sources = sources, data = data, cfg = cfg, base = base,
-       rondas = .monitoreo_supervision_rondas_normalizar(s[["monitoreo_supervision_rondas"]]))
+  corte <- .monitoreo_supervision_corte(sid, monitoreo_state_derived_key(s, sources), data, cfg, s = s, derived = derived)
+  list(s = s, sources = sources, data = data, cfg = cfg, base = corte$base, externos = corte$externos,
+       avisos = corte$avisos, truncado = isTRUE(corte$truncado), rondas = .monitoreo_supervision_rondas_normalizar(s[["monitoreo_supervision_rondas"]]))
 }
 
 .monitoreo_supervision_guardar_rondas <- function(sid, rondas) {
@@ -489,7 +496,13 @@
 # Ronda para el cliente: casos y reparto como filas.
 .monitoreo_supervision_ronda_payload <- function(r) {
   r$universo_claves <- NULL
-  r$casos <- .monitoreo_report_records(r$casos)
+  r$por_motivo <- as.list(.monitoreo_supervision_conteo_motivos(r$casos))
+  r$reparto <- .monitoreo_supervision_reparto_de_ronda(r)
+  r$casos <- lapply(.monitoreo_report_records(r$casos), function(caso) {
+    # `motivos` viaja como lista: "corta|marcado" → ["corta", "marcado"].
+    caso$motivos <- as.list(strsplit(.monitoreo_scalar(caso$motivos, ""), "|", fixed = TRUE)[[1]])
+    caso
+  })
   r$reparto <- .monitoreo_report_records(r$reparto)
   if (is.list(r$resultados)) r$resultados$filas <- .monitoreo_report_records(r$resultados$filas)
   r
@@ -506,13 +519,35 @@ mount_monitoreo_supervision_rondas <- function(pr) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
       ctx <- .monitoreo_supervision_contexto(sid)
+      marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
       ronda <- .monitoreo_supervision_ronda_nueva(
         ctx$base, ctx$rondas, ctx$cfg,
-        porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(), semilla = parsed$semilla
+        porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(), semilla = parsed$semilla,
+        externos = ctx$externos, marcados = .monitoreo_supervision_marcados_codigos(marcados),
+        tal_cual = .monitoreo_bool(parsed$tal_cual, FALSE), externos_truncados = ctx$truncado
       )
+      avisos <- c(ctx$avisos, ronda$avisos %||% character(0))
+      ronda$avisos <- NULL
       rondas <- .monitoreo_supervision_guardar_rondas(sid, c(ctx$rondas, list(ronda)))
+      # Los marcados que entraron (o que ya salieron en otra ronda) dejan la lista.
+      consumo <- .monitoreo_supervision_marcados_consumir(marcados, rondas)
+      if (length(consumo$consumidos)) .monitoreo_supervision_marcados_guardar(sid, consumo$quedan)
+      # Sin `state`: rearmar el reporte completo tardaba ~30 s con el diálogo en
+      # "Generando". El frente pide el estado detrás, con el scope que muestra.
       list(ok = TRUE, ronda = .monitoreo_supervision_ronda_payload(ronda),
-           rondas = lapply(rondas, .monitoreo_supervision_ronda_payload), state = .monitoreo_state_payload(sid))
+           rondas = lapply(rondas, .monitoreo_supervision_ronda_payload), marcados = consumo$quedan,
+           supervisados = .monitoreo_supervision_supervisados(rondas), avisos = as.list(avisos))
+    })) |>
+    # Vista previa del diálogo "Nueva ronda": la misma selección, sin guardar.
+    plumber::pr_post("/api/monitoreo/telefonico/supervision/ronda/previa", wrap_endpoint(function(req, res, ...) {
+      sid <- .monitoreo_session(req, res)
+      parsed <- .monitoreo_parse_body(req)
+      ctx <- .monitoreo_supervision_contexto(sid)
+      marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
+      list(ok = TRUE, previa = .monitoreo_supervision_previa(
+        ctx, porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(),
+        marcados = .monitoreo_supervision_marcados_codigos(marcados), semilla = parsed$semilla
+      ))
     })) |>
     # ADR 0125 A3 (coordinación, 2 nov 2026): la base de supervisión la arma
     # Material por lote, en su propio documento; Monitoreo ya no escribe «Ronda N».

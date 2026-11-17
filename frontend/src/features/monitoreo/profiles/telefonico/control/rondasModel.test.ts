@@ -1,20 +1,26 @@
 /**
- * Rondas de supervisión (T9): el reparto previo del diálogo «Nueva ronda», el
+ * Rondas de supervisión (T9): la línea de motivos de la selección dirigida, el
  * error en palabras y la lectura de los bloques y de la API.
  */
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../../../../api/core";
-import { normalizarRondasDeSupervision } from "../../../../../api/monitoreoTelefonico";
+import {
+  normalizarMarcadosDeSupervision,
+  normalizarPreviaDeRonda,
+  normalizarRondasDeSupervision,
+} from "../../../../../api/monitoreoTelefonico";
 import type { MonitoreoAcreditacionReports, MonitoreoSource } from "../../../../../api/client";
 import {
   baseDeSupervision,
   casosDeRondaApi,
   avisosDeSupervision,
+  claveDeCodigo,
   efectivasSinRonda,
+  haySospechososPendientes,
   hojaDeSupervision,
+  lineaDeMotivos,
   mensajeDeError,
   repartoDeRondaApi,
-  repartoPrevio,
   rondasDesdeApi,
   rondasDesdeBloques,
 } from "./rondasModel";
@@ -26,32 +32,59 @@ function reportes(bloques: Record<string, Array<Record<string, unknown>>>): Moni
   } as unknown as MonitoreoAcreditacionReports;
 }
 
-describe("repartoPrevio", () => {
-  it("reparte por mayor resto, con al menos uno por enumerador y nunca más que sus efectivas", () => {
-    const r = repartoPrevio(new Map([["Ana", 12], ["Beto", 6], ["Cira", 1], ["Dino", 0]]), 10);
-    // 10 % de 19 = 2 casos declarados: Ana 1,26 y Beto 0,63 se llevan uno cada uno; Cira sube por el mínimo.
-    expect(r.filas).toEqual([
-      { enumerador: "Ana", efectivas: 12, casos: 1, minimo: false },
-      { enumerador: "Beto", efectivas: 6, casos: 1, minimo: false },
-      { enumerador: "Cira", efectivas: 1, casos: 1, minimo: true },
-    ]);
-    expect(r.casos).toBe(3);
+describe("lineaDeMotivos", () => {
+  it("dice cuántos entran por sospecha, con los tres motivos, y cuántos al azar", () => {
+    expect(lineaDeMotivos({ corta: 5, efectiva_sin_envio: 4, marcado: 3, sospecha: 0, aleatorio: 30 })).toBe(
+      "12 por sospecha (5 cortas, 4 sin envío, 3 marcados) y 30 al azar",
+    );
+    expect(lineaDeMotivos({ corta: 1, efectiva_sin_envio: 0, marcado: 1, sospecha: 0, aleatorio: 1 })).toBe(
+      "2 por sospecha (1 corta, 0 sin envío, 1 marcado) y 1 al azar",
+    );
+    expect(lineaDeMotivos({ corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: 12 })).toBe(
+      "Ninguno por sospecha (0 cortas, 0 sin envío, 0 marcados) y 12 al azar",
+    );
+    // Un sospechoso que perdió su motivo cuenta como sospecha y se nombra aparte.
+    expect(lineaDeMotivos({ corta: 1, efectiva_sin_envio: 0, marcado: 0, sospecha: 2, aleatorio: 3 })).toBe(
+      "3 por sospecha (1 corta, 0 sin envío, 0 marcados, 2 sin motivo registrado) y 3 al azar",
+    );
   });
 
-  it("al 100 % sale cada efectiva y ninguna fila sube por el mínimo", () => {
-    const r = repartoPrevio(new Map([["Ana", 3], ["Beto", 2]]), 100);
-    expect(r.casos).toBe(5);
-    expect(r.filas.every((fila) => !fila.minimo && fila.casos === fila.efectivas)).toBe(true);
+  it("una ronda anterior a la selección dirigida no dice que buscó sospechosos", () => {
+    expect(lineaDeMotivos({ corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: 23 }, "sorteo")).toBe("23 al azar");
+    expect(lineaDeMotivos({ corta: 0, efectiva_sin_envio: 0, marcado: 2, sospecha: 0, aleatorio: 4 }, "sorteo")).toBe("4 al azar y 2 agregados por el analista");
+  });
+});
+
+describe("normalizadores de la supervisión dirigida", () => {
+  it("la vista previa tolera escalares en vector, faltantes y basura", () => {
+    const previa = normalizarPreviaDeRonda({
+      numero: [2], porcentaje: 30, universo: 40, tamano: 12, casos: 14,
+      por_motivo: { corta: 3, efectiva_sin_envio: [2], marcado: "1" },
+      reparto: [{ Enumerador: "Ana", Efectivas: 20, Casos: 4, "Mínimo": "TRUE" }, "basura"],
+      avisos: ["Tope de filas", null],
+    });
+    expect(previa).toEqual({
+      numero: 2, porcentaje: 30, universo: 40, tamano: 12, casos: 14,
+      porMotivo: { corta: 3, efectiva_sin_envio: 2, marcado: 1, sospecha: 0, aleatorio: 0 },
+      reparto: [{ enumerador: "Ana", efectivas: 20, casos: 4, minimo: true }],
+      avisos: ["Tope de filas"],
+    });
+    expect(normalizarPreviaDeRonda({})).toBeNull();
+    expect(normalizarPreviaDeRonda(null)).toBeNull();
   });
 
-  it("redondea hacia arriba como el motor (ceiling) y 0 % no sortea nada", () => {
-    // 10 % de 11 = 1,1: el motor pide 2 casos, no 1.
-    expect(repartoPrevio(new Map([["Ana", 6], ["Beto", 5]]), 10).casos).toBe(2);
-    expect(repartoPrevio(new Map([["Ana", 6], ["Beto", 5]]), 0)).toEqual({ casos: 0, filas: [] });
+  it("los marcados descartan entradas sin código", () => {
+    expect(normalizarMarcadosDeSupervision([
+      { codigo: ["TEL-1"], nota: "Duración rara", marcado_en: "2026-11-17T10:00:00Z" },
+      { codigo: "", nota: "x" },
+      "basura",
+    ])).toEqual([{ codigo: "TEL-1", nota: "Duración rara", marcadoEn: "2026-11-17T10:00:00Z" }]);
+    expect(normalizarMarcadosDeSupervision({})).toEqual([]);
   });
 
-  it("sin efectivas no reparte nada", () => {
-    expect(repartoPrevio(new Map(), 20)).toEqual({ casos: 0, filas: [] });
+  it("el código se compara en clave, como el motor", () => {
+    expect(claveDeCodigo("DSC-001")).toBe(claveDeCodigo("dsc 001"));
+    expect(claveDeCodigo("Peña-1")).toBe("pena1");
   });
 });
 
@@ -79,7 +112,7 @@ describe("lecturas", () => {
       { CodPulso: "P2", proGres: "", Enumerador: "", Ronda: "", Disponible: true },
       { CodPulso: "", Enumerador: "Beto" },
     ],
-    supervision_resumen: [{ Indicador: "Efectivas sin ronda", Valor: 4 }],
+    supervision_resumen: [{ Indicador: "Efectivas sin ronda", Valor: 4 }, { Indicador: "Cortas sin ronda", Valor: 0 }],
     supervision_avisos: [{ Ronda: 2, Aviso: 'La Ronda 2 se publicó en "Ronda 2", pero esa pestaña ya no está.' }],
   });
 
@@ -87,6 +120,9 @@ describe("lecturas", () => {
     const rondas = rondasDesdeBloques(R);
     expect(rondas.map((r) => [r.numero, r.guardada, r.porcentaje, r.publicadaEn])).toEqual([[1, false, null, ""], [2, true, 20, "Ronda 2"]]);
     expect(rondas[1].semilla).toBe(7);
+    // Un corte anterior a las columnas de motivo: lo sorteado es el azar y lo agregado, lo marcado.
+    expect(rondas[1].seleccion).toBe("sorteo");
+    expect(rondas[1].porMotivo).toEqual({ corta: 0, efectiva_sin_envio: 0, marcado: 1, sospecha: 0, aleatorio: 2 });
     expect([rondas[1].lectura, rondas[0].lectura]).toEqual(["pestana_borrada", ""]);
     expect(avisosDeSupervision(R)).toEqual([{ ronda: 2, aviso: 'La Ronda 2 se publicó en "Ronda 2", pero esa pestaña ya no está.' }]);
     expect(avisosDeSupervision(reportes({}))).toEqual([]);
@@ -101,10 +137,27 @@ describe("lecturas", () => {
     expect(efectivasSinRonda(reportes({}))).toBeNull();
   });
 
+  it("hay sospechosos pendientes si quedan cortas o sin envío sin ronda, o marcados", () => {
+    expect(haySospechososPendientes(R, 0)).toBe(false);
+    expect(haySospechososPendientes(R, 1)).toBe(true);
+    expect(haySospechososPendientes(reportes({ supervision_resumen: [{ Indicador: "Cortas sin ronda", Valor: "3" }] }), 0)).toBe(true);
+    const sinEnvio = (ronda: unknown) => reportes({
+      discrepancias_telefonicas: [{ Sentido: "hoja_sin_kobo", CodPulso: "DSC-001" }, { Sentido: "kobo_sin_hoja", CodPulso: "DSC-002" }],
+      supervision_casos: [{ CodPulso: "DSC001", Ronda: ronda }],
+    });
+    expect(haySospechososPendientes(sinEnvio(""), 0)).toBe(true);
+    // Ya salió en una ronda (cruzado en clave): no está pendiente.
+    expect(haySospechososPendientes(sinEnvio(1), 0)).toBe(false);
+  });
+
   it("la API se normaliza y se lee con la forma de los bloques", () => {
     const api = normalizarRondasDeSupervision([
       { numero: 3, generada_el: "2026-10-24", semilla: "11", porcentaje: 10, universo: 8, corte: "c3",
-        casos: [{ N: 1, CodPulso: "P9", Enumerador: "Ana", Origen: "sorteo" }, { N: 2, CodPulso: "P8", Enumerador: "Beto", Origen: "analista" }],
+        seleccion: ["dirigida"], por_motivo: { corta: 0, efectiva_sin_envio: 0, marcado: 1, aleatorio: 1 },
+        casos: [
+          { N: 1, CodPulso: "P8", Enumerador: "Beto", Origen: "analista", motivo_seleccion: "marcado", motivos: ["marcado"] },
+          { N: 2, CodPulso: "P9", Enumerador: "Ana", Origen: "sorteo", motivo_seleccion: "aleatorio", motivos: "aleatorio" },
+        ],
         reparto: [{ Enumerador: "Ana", Efectivas: 5, Casos: 1, "Mínimo": false }, { Enumerador: "Beto", Efectivas: 3, Casos: 1, "Mínimo": true }],
         publicada: {}, resultados: { estado: ["leida"], leido_el: "2026-10-24T09:00:00", pestana: "Ronda 3", filas: [] } },
       { numero: "NA" },
@@ -112,8 +165,12 @@ describe("lecturas", () => {
     ]);
     expect(api).toHaveLength(1);
     expect(api[0].publicada).toBeNull();
-    expect(rondasDesdeApi(api)[0]).toMatchObject({ numero: 3, guardada: true, semilla: 11, sorteados: 1, agregados: 1, casos: 2, lectura: "leida" });
-    expect(casosDeRondaApi(api[0]).map((c) => [c.codigo, c.origen, c.ronda])).toEqual([["P9", "sorteo", 3], ["P8", "analista", 3]]);
+    expect(rondasDesdeApi(api)[0]).toMatchObject({ numero: 3, guardada: true, semilla: 11, sorteados: 1, agregados: 1, casos: 2, lectura: "leida", seleccion: "dirigida" });
+    expect(rondasDesdeApi(api)[0].porMotivo).toEqual({ corta: 0, efectiva_sin_envio: 0, marcado: 1, sospecha: 0, aleatorio: 1 });
+    expect(casosDeRondaApi(api[0]).map((c) => [c.codigo, c.origen, c.ronda, c.motivo, c.motivos])).toEqual([
+      ["P8", "analista", 3, "marcado", ["marcado"]],
+      ["P9", "sorteo", 3, "aleatorio", ["aleatorio"]],
+    ]);
     expect(repartoDeRondaApi(api[0]).map((f) => f.minimo)).toEqual([false, true]);
   });
 

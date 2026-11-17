@@ -18,11 +18,15 @@
 
 .MONITOREO_SUPERVISION_CAMPANA_ORIGEN <- "telefonica.principal"
 
-#' Cómo se eligió un lote, en una línea que Material muestra tal cual.
+#' Cómo se eligió un lote, en una línea que Material muestra tal cual. Una
+#' ronda dirigida dice cuántos casos entraron por sospecha y cuántos al azar
+#' (`.monitoreo_supervision_linea_motivos`); una anterior, cuántos agregó el
+#' analista.
 #' @keywords internal
 .monitoreo_supervision_lote_criterio <- function(r) {
   casos <- r$casos
-  manuales <- if (is.data.frame(casos) && "Origen" %in% names(casos)) sum(casos$Origen %in% "analista") else 0L
+  conteo <- .monitoreo_supervision_conteo_motivos(casos)
+  manuales <- conteo[["marcado"]]
   sorteados <- (if (is.data.frame(casos)) nrow(casos) else 0L) - manuales
   base <- if (is.finite(r$porcentaje %||% NA_real_)) {
     sprintf("%s %% de %d efectivas nuevas, por enumerador con mínimo 1",
@@ -31,6 +35,7 @@
     sprintf("%d casos sorteados sobre %d efectivas, por enumerador con mínimo 1",
             as.integer(sorteados), as.integer(r$universo %||% 0L))
   }
+  if (identical(r$seleccion, "dirigida")) return(sprintf("%s: %s", base, .monitoreo_supervision_linea_motivos(conteo)))
   if (manuales > 0L) base <- sprintf("%s, más %d %s por el analista", base, as.integer(manuales),
                                     if (manuales == 1L) "agregado" else "agregados")
   base

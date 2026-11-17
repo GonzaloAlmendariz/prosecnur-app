@@ -24,7 +24,10 @@ test_that("Ronda 1: porcentaje del universo repartido por enumerador con mínimo
   expect_true(all(c("Op-01", "Op-02", "Op-03") %in% r1$casos$Enumerador))
   expect_identical(sum(r1$reparto$Casos), nrow(r1$casos))
   expect_true(all(r1$casos$Origen == "sorteo"))
-  expect_identical(names(r1$casos), c("N", "CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID", "Origen"))
+  expect_identical(names(r1$casos), c("N", "CodPulso", "proGres", "Enumerador", "Categoría", "Fecha Kobo", "Response ID", "Origen",
+                                      "motivo_seleccion", "motivos"))
+  expect_true(all(r1$casos$motivo_seleccion == "aleatorio"))
+  expect_identical(r1$seleccion, "dirigida")
   expect_identical(r1$corte, "2026-10-20")
   otra <- .monitoreo_supervision_ronda_nueva(base, list(), rnd_cfg(), porcentaje = 20, semilla = 7L, ahora = "x")
   expect_identical(otra$casos$CodPulso, r1$casos$CodPulso)
@@ -65,16 +68,19 @@ test_that("sin efectivas nuevas ni agregados la ronda no se arma; el porcentaje 
   err <- tryCatch(.monitoreo_supervision_ronda_nueva(rnd_base(), guardadas, rnd_cfg(), porcentaje = 10), api_error = function(e) e)
   expect_identical(err$code, "E_MONITOREO_SUPERVISION_SIN_NUEVAS")
   expect_equal(err$status, 409)
-  for (malo in list(NULL, -1, 120, "x")) {
+  # Sin porcentaje vale 30 %: tampoco hay nuevas.
+  err <- tryCatch(.monitoreo_supervision_ronda_nueva(rnd_base(), guardadas, rnd_cfg()), api_error = function(e) e)
+  expect_identical(err$code, "E_MONITOREO_SUPERVISION_SIN_NUEVAS")
+  for (malo in list(-1, 120, "x")) {
     err <- tryCatch(.monitoreo_supervision_ronda_nueva(rnd_base(), guardadas, rnd_cfg(), porcentaje = malo), api_error = function(e) e)
     expect_identical(err$code, "E_MONITOREO_SUPERVISION_PORCENTAJE")
   }
 })
 
-test_that("migración: sin rondas guardadas y sin porcentaje se guarda la Ronda 1 de supervision_n, idéntica", {
+test_that("migración: sin rondas guardadas y «tal cual» se guarda la Ronda 1 de supervision_n, idéntica", {
   base <- rnd_base()
   virtual <- .monitoreo_supervision_ronda_virtual(base, rnd_cfg())
-  r1 <- .monitoreo_supervision_ronda_nueva(base, list(), rnd_cfg())
+  r1 <- .monitoreo_supervision_ronda_nueva(base, list(), rnd_cfg(), tal_cual = TRUE)
   expect_identical(r1$casos$CodPulso, virtual$casos$CodPulso)
   expect_identical(r1$semilla, 20260514L)
   expect_identical(r1$cantidad, 6L)
@@ -100,7 +106,8 @@ test_that("los bloques reflejan todas las rondas guardadas con su número", {
   rondas <- do.call(rbind, lapply(b$supervision_rondas$rows, as.data.frame, check.names = FALSE))
   expect_identical(unlist(b$supervision_rondas$columns), c(
     "Ronda", "Guardada", "Generada el", "Semilla", "Porcentaje", "Universo", "Corte anterior", "Corte",
-    "Sorteados", "Agregados", "Casos", "Publicada en", "Publicada el", "Lectura", "Leída el"))
+    "Sorteados", "Agregados", "Casos", "Selección", "Cortas", "Sin envío", "Marcados", "Sospecha sin motivo", "Al azar",
+    "Publicada en", "Publicada el", "Lectura", "Leída el"))
   expect_identical(rondas$Ronda, c(1L, 2L))
   expect_identical(rondas$Guardada, c("Sí", "Sí"))
   expect_identical(rondas$Universo, c(20L, 10L))
@@ -156,7 +163,7 @@ test_that("las filas de la pestaña llevan las columnas de Supervisión_Ronda3 y
     "Responsable de la supervisión", "Status", "Status supervisión", "Intentos supervisión",
     "Observaciones re barrido", "Status final"))
   uno <- filas[filas$`Código PULSO` == "RND-020", ]
-  expect_identical(uno$Origen, "Elegido por el analista")
+  expect_identical(uno$Origen, "Marcado por el analista")
   expect_identical(uno$Nombre, "Hogar 20")
   expect_identical(uno$Telefono_final, "+51900000020")
   expect_identical(uno$`¿Cuántas personas viven en el hogar?`, "20")
@@ -255,7 +262,7 @@ test_that("acnur_pdm: Ronda 1 de 24 casos, 423 de avance; guardada sobrevive al 
 
   ctx <- .monitoreo_supervision_contexto(sid)
   expect_identical(nrow(ctx$base), 423L)
-  r1 <- .monitoreo_supervision_ronda_nueva(ctx$base, ctx$rondas, ctx$cfg)
+  r1 <- .monitoreo_supervision_ronda_nueva(ctx$base, ctx$rondas, ctx$cfg, tal_cual = TRUE)
   .monitoreo_supervision_guardar_rondas(sid, list(r1))
   despues <- bloques(sid)
   expect_length(despues$supervision_casos$rows, 24L)

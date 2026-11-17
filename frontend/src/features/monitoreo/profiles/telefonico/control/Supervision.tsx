@@ -1,12 +1,29 @@
 import { useMemo, useState } from "react";
-import { ClipboardCheck } from "../../../../../vendor/lucide-react";
+import { ClipboardCheck, Loader2, X } from "../../../../../vendor/lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import type { RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
+import { apiMonitoreoState } from "../../../../../api/monitoreo";
 import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
 import { DialogoNuevaRonda } from "./DialogoNuevaRonda";
 import { DialogoPublicarRonda } from "./DialogoPublicarRonda";
 import { RondasDeSupervision, PANEL_NUEVA_RONDA, PANEL_PUBLICAR_RONDA } from "./RondasDeSupervision";
-import { avisosDeSupervision, baseDeSupervision, casosDeRondaApi, efectivasSinRonda, repartoDeRondaApi, hojaDeSupervision, rondasDesdeApi, rondasDesdeBloques, type FilaDeRonda } from "./rondasModel";
+import {
+  avisosDeSupervision,
+  baseDeSupervision,
+  casosDeRondaApi,
+  claveDeCodigo,
+  efectivasSinRonda,
+  haySospechososPendientes,
+  hojaDeSupervision,
+  lineaDeMotivos,
+  PORCENTAJE_POR_DEFECTO,
+  repartoDeRondaApi,
+  rondasDesdeApi,
+  rondasDesdeBloques,
+  ROTULO_DE_MOTIVO,
+  type FilaDeRonda,
+} from "./rondasModel";
+import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
@@ -74,10 +91,24 @@ export function Supervision({
   const preguntas = (state?.source_metadata?.variables_by_source?.[koboId] ?? [])
     .filter((stat) => stat.name && !/^(_|\.|meta\/|formhub|__version__|start$|end$)/.test(stat.name))
     .map((stat) => ({ nombre: stat.name, etiqueta: stat.label && stat.label !== stat.name ? stat.label : "" }));
-  const hecha = (nuevas: RondaDeSupervisionApi[], estado: MonitoreoState) => {
+  const marcados = useMarcadosDeSupervision();
+  const [recarga, setRecarga] = useState<{ enCurso: boolean; error: string }>({ enCurso: false, error: "" });
+  const hecha = (nuevas: RondaDeSupervisionApi[], estado: MonitoreoState | null) => {
     setDesdeApi({ corte: reports.generated_at ?? "", rondas: nuevas });
     setElegida(nuevas.at(-1)?.numero ?? null);
-    onStateChange?.(estado);
+    if (estado) {
+      onStateChange?.(estado);
+      return;
+    }
+    // Guardar la ronda ya no rearma el reporte: se pide detrás, con el scope que
+    // muestra esta vista, y mientras tanto mandan las rondas que devolvió la API.
+    setRecarga({ enCurso: true, error: "" });
+    apiMonitoreoState({ includeReports: true, reportScope: reports.report_scope ?? "phone_summary", force: true })
+      .then((siguiente) => {
+        onStateChange?.(siguiente);
+        setRecarga({ enCurso: false, error: "" });
+      })
+      .catch(() => setRecarga({ enCurso: false, error: "La ronda quedó guardada, pero no se pudo actualizar el corte: actualiza para ver sus bloques." }));
   };
 
   if (!modelo || !modelo.base) {
@@ -99,7 +130,9 @@ export function Supervision({
   const rondasVisibles: FilaDeRonda[] = rondas.length || !modelo.casos ? rondas : [{
     numero: 1, guardada: false, generadaEl: "", porcentaje: modelo.porcentaje, semilla: Number(modelo.semilla) || null,
     universo: modelo.base, corte: "", sorteados: modelo.casos, agregados: 0, casos: modelo.casos, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "",
+    seleccion: "sorteo", porMotivo: { corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: modelo.casos },
   }];
+  const rondaActual = rondasVisibles.find((ronda) => ronda.numero === actual) ?? null;
   const hayRondas = modelo.reparto.some((fila) => fila.ronda != null) || modelo.sorteados.some((caso) => caso.ronda != null);
   const repartoDelCorte = hayRondas && actual != null ? modelo.reparto.filter((fila) => fila.ronda === actual) : modelo.reparto;
   const casosDelCorte = hayRondas && actual != null ? modelo.sorteados.filter((caso) => caso.ronda === actual) : modelo.sorteados;
@@ -114,6 +147,9 @@ export function Supervision({
   // Con un solo valor (el nombre de la encuesta en todas), la columna no distingue nada.
   const conCategoria = new Set(casosDeRonda.map((caso) => caso.categoria || "")).size > 1;
   const minimos = repartoVisible.filter((fila) => fila.minimo).length;
+  // Ronda dirigida: el panel reparte todos sus casos por operador (sospecha y azar), no solo el sorteo.
+  const dirigida = rondaActual?.seleccion === "dirigida";
+  const maximoCasos = Math.max(1, ...repartoVisible.map((fila) => fila.casos));
 
   return (
     <div className="mon-sup" data-qa-geometry-group="telefonico-control-supervision" data-qa-geometry-contract="intrinsic">
@@ -126,6 +162,7 @@ export function Supervision({
             actual={actual}
             proxima={proxima}
             nuevas={hayGuardadas ? efectivasSinRonda(reports) : null}
+            pendientes={haySospechososPendientes(reports, marcados.marcados.length)}
             onElegir={setElegida}
             onNueva={panelNueva.abrir}
             onPublicar={(numero) => { setElegida(numero); panelPublicar.abrir(); }}
@@ -133,10 +170,45 @@ export function Supervision({
             hojaConectada={Boolean(hoja)}
             avisos={avisosDeSupervision(reports).map((fila) => fila.aviso)}
           />
+        <section className="mon-ctl-panel mon-insumos-tarjeta mon-sup-marcados" aria-label="Marcados para la próxima ronda">
+          <header className="mon-ctl-panel-cabecera">
+            <b>Marcados para la próxima ronda</b>
+            <span className="is-num">{marcados.cargado ? n(marcados.marcados.length) : ""}</span>
+          </header>
+          {marcados.marcados.length ? (
+            <ul className="mon-sup-marcados-lista">
+              {marcados.marcados.map((marcado) => {
+                const quitando = marcados.enCurso.includes(claveDeCodigo(marcado.codigo));
+                return (
+                  <li key={marcado.codigo}>
+                    <span className="mon-sup-marcado-texto">
+                      <b>{marcado.codigo}</b>
+                      {marcado.nota ? <small title={marcado.nota}>{marcado.nota}</small> : null}
+                    </span>
+                    <button
+                      type="button"
+                      className="mon-sup-enlace"
+                      disabled={quitando}
+                      aria-label={`Quitar ${marcado.codigo} de la supervisión`}
+                      onClick={() => { void marcados.quitar(marcado.codigo); }}
+                    >
+                      {quitando ? <Loader2 size={12} className="pulso-spin" /> : <X size={12} />} Quitar
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mon-sup-pendiente mon-sup-marcados-vacio">
+              {marcados.cargado ? "Sin casos marcados. Se marcan desde la ficha del caso en Respuestas o en Discrepancias." : "Leyendo los marcados"}
+            </p>
+          )}
+          {marcados.error ? <NotaDelModo tono="error" estado>{marcados.error.texto}</NotaDelModo> : null}
+        </section>
         <section className="mon-ctl-panel mon-sup-reparto" aria-label="Por operador" data-qa-geometry-capacity="owned">
           <header className="mon-ctl-panel-cabecera">
             <b>Por operador</b>
-            <span>{n(repartoVisible.length)} con envíos</span>
+            <span>{n(repartoVisible.length)} {dirigida ? "con casos" : "con envíos"}</span>
           </header>
           {/* El aviso va dentro de su tarjeta, bajo el título (§2a-bis). */}
           {minimos ? (
@@ -149,10 +221,22 @@ export function Supervision({
           <div className="mon-sup-lista-cabeza" aria-hidden="true">
             <span>Operador</span>
             {/* La base del sorteo son los únicos por código de cada enumerador (la ronda lo declara). */}
-            <span>Únicos y <b>sorteados</b></span>
+            <span>{dirigida ? <>Por sospecha y <b>al azar</b></> : <>Únicos y <b>sorteados</b></>}</span>
           </div>
           <ul className="mon-sup-lista">
-            {repartoVisible.map((fila) => (
+            {dirigida ? repartoVisible.map((fila) => (
+              <li key={fila.enumerador}>
+                <span className="mon-sup-nombre">
+                  <span className="mon-sup-nombre-texto" title={fila.enumerador}>{operador(fila.enumerador)}</span>
+                  {fila.minimo ? <em className="mon-sup-minimo" title="El caso al azar existe por el mínimo de uno por operador">mínimo</em> : null}
+                </span>
+                <i className="mon-sup-barras" title={`${n(fila.casos)} ${fila.casos === 1 ? "caso" : "casos"} en la ronda: ${n(fila.porSospecha)} por sospecha y ${n(fila.alAzar)} al azar`}>
+                  <i className="is-efectivas" style={{ width: `${(fila.casos / maximoCasos) * 100}%` }} />
+                  <i className="is-casos" style={{ width: `${(fila.alAzar / maximoCasos) * 100}%` }} />
+                </i>
+                <span className="mon-sup-cifras is-num" aria-label={`${n(fila.porSospecha)} por sospecha, ${n(fila.alAzar)} al azar`}>{n(fila.porSospecha)} y <b>{n(fila.alAzar)}</b></span>
+              </li>
+            )) : repartoVisible.map((fila) => (
               <li key={fila.enumerador}>
                 <span className="mon-sup-nombre">
                   <span className="mon-sup-nombre-texto" title={fila.enumerador}>{operador(fila.enumerador)}</span>
@@ -186,6 +270,11 @@ export function Supervision({
           <b>Casos sorteados</b>
           <span title="Para volver a llamar">{actual != null ? `Ronda ${n(actual)}, ` : ""}{n(casosDeRonda.length)} {casosDeRonda.length === 1 ? "caso" : "casos"}</span>
         </header>
+        {rondaActual ? <p className="mon-sup-motivos-linea mon-sup-casos-motivos">{lineaDeMotivos(rondaActual.porMotivo, rondaActual.seleccion)}</p> : null}
+        {recarga.enCurso ? (
+          <p className="mon-sup-pendiente mon-sup-casos-motivos" aria-live="polite"><Loader2 size={12} className="pulso-spin" /> Actualizando el corte con la ronda nueva</p>
+        ) : null}
+        {recarga.error ? <NotaDelModo tono="aviso" className="mon-sup-casos-nota">{recarga.error}</NotaDelModo> : null}
         {modelo.hojaConectada ? null : (
           <NotaDelModo tono="neutro" className="mon-sup-casos-nota">
             <span title="El resultado de cada rellamada aparece cuando el proyecto la conecta">Sin hoja de supervisión</span>
@@ -200,6 +289,7 @@ export function Supervision({
                 <th scope="col" className="is-compacta">Código</th>
                 {conProgres ? <th scope="col" className="is-compacta">proGres</th> : null}
                 <th scope="col">Operador</th>
+                <th scope="col" className="is-compacta">Motivo</th>
                 {conCategoria ? <th scope="col" className="is-compacta">Categoría</th> : null}
                 <th scope="col" className="is-compacta">Envío</th>
                 <th scope="col">Resultado de la rellamada</th>
@@ -213,6 +303,12 @@ export function Supervision({
                   <th scope="row" className="is-compacta">{caso.codigo}</th>
                   {conProgres ? <td className="is-compacta">{caso.progres || "—"}</td> : null}
                   <td className="mon-sup-una-linea" title={caso.enumerador}>{operador(caso.enumerador)}</td>
+                  <td
+                    className={`mon-sup-motivo is-compacta is-${caso.motivo}`}
+                    title={caso.motivos.length > 1 ? caso.motivos.map((motivo) => ROTULO_DE_MOTIVO[motivo]).join("; ") : undefined}
+                  >
+                    {ROTULO_DE_MOTIVO[caso.motivo]}
+                  </td>
                   {conCategoria ? <td className="is-compacta">{caso.categoria || "—"}</td> : null}
                   <td className="is-compacta" title={caso.fechaKobo || undefined}>{fechaDeEnvio(caso.fechaKobo)}</td>
                   <td>
@@ -244,9 +340,9 @@ export function Supervision({
           numero={proxima}
           base={base}
           nuevas={hayGuardadas ? efectivasSinRonda(reports) : null}
-          porcentajeInicial={Math.max(1, Math.round(modelo.porcentaje ?? 10))}
+          porcentajeInicial={PORCENTAJE_POR_DEFECTO}
           onCerrar={panelNueva.cerrar}
-          onHecha={(nuevas, estado) => { hecha(nuevas, estado); panelNueva.cerrar(); }}
+          onHecha={(nuevas, estado, quedan, supervisados) => { panelNueva.cerrar(); marcados.reemplazar(quedan, supervisados); hecha(nuevas, estado); }}
         />
       ) : null}
       {panelPublicar.abierto && aPublicar != null ? (
