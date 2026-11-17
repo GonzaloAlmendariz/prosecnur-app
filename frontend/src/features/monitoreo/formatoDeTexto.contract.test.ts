@@ -84,7 +84,7 @@ const SNAPSHOT_TO_LOCALE: Record<string, number> = {
   "profiles/aulas/kpisDeAulas.ts": 2,
   "profiles/telefonico/avance/Ritmo.tsx": 1,
   "profiles/telefonico/control/Discrepancias.tsx": 1,
-  "profiles/telefonico/control/Equipo.tsx": 2,
+  "profiles/telefonico/control/Equipo.tsx": 1,
   "profiles/telefonico/formato.ts": 1,
   "profiles/territorial/TerritorialAdvanceWorkbench.tsx": 1,
   "profiles/territorial/TerritorialFieldOccurrencesWorkbench.tsx": 1,

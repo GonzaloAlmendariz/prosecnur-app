@@ -244,7 +244,7 @@ test_that("las completas sin llave legible se avisan, no se pierden en silencio 
   resp$`intro/Intro01`[1:2] <- ""
   b <- num_bloques(rms_escenario(bar = bar, resp = resp)$datos, rms_escenario(bar = bar, resp = resp)$cfg)
   aviso <- b$avisos_numerador$Detalle[b$avisos_numerador$Aviso == "Completas sin llave"]
-  expect_match(aviso, "^2 completas de Kobo sin llave legible")
+  expect_match(aviso, "^2 completas de la plataforma sin llave legible")
 })
 
 test_that("la fecha de un caso es la de su propia respuesta, no la más reciente de las que comparten llave", {
@@ -269,6 +269,6 @@ test_that("un envío duplicado cuenta una vez y se avisa; con la base hecha de r
   resp <- rbind(resp, resp[1, , drop = FALSE])
   b <- num_bloques(rms_escenario(bar = bar, resp = resp)$datos, rms_escenario(bar = bar, resp = resp)$cfg)
   expect_identical(sum(as.integer(b$avance_efectivo_dia$Efectivas)), nrow(resp) - 1L)
-  expect_match(b$avisos_numerador$Detalle[b$avisos_numerador$Aviso == "Respuestas repetidas"], "^1 completa de Kobo repite un caso")
+  expect_match(b$avisos_numerador$Detalle[b$avisos_numerador$Aviso == "Respuestas repetidas"], "^1 completa de la plataforma repite un caso")
   expect_identical(.monitoreo_telefonico_aviso_respuestas_repetidas(0L), "")
 })

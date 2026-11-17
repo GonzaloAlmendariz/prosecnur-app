@@ -6,6 +6,7 @@ import { origenDeEfectivas } from "./origenDeEfectivas";
 import { caracterDeclarado, estadoDeCuotaDesde } from "../../../core/caracterDeCuota";
 import { normalizeSourceMatch } from "../formato";
 import { cadenaDeLaCifra, construirCuotasFaltante, type CuotaDeEntrada } from "./cuotasFaltanteModel";
+import { ventanaDeCampo } from "./ritmoAlCierre";
 
 function numero(valor: unknown): number {
   const n = Number(String(valor ?? "").replace(/,/g, ""));
@@ -74,6 +75,7 @@ export function entradaDeCuotasFaltante(
       sinAsignar: sinAsignarDesdeBloque(filasDeBloque(reports, ["no_barridos_responsable"])),
     }),
     origen: origenDeEfectivas(filasDeCuota),
+    ventana: ventanaDeCampo(state?.config?.strategy_phases ?? [], state?.synced_at),
     avisos: avisosDelNumerador(reports),
     otrasConMeta: conMeta
       .filter((otra) => otra.variable !== segmento)

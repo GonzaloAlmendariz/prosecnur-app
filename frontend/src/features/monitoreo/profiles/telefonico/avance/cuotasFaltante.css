@@ -12,7 +12,7 @@
  * 1024 × 600 baja bajo la tabla y desplaza el documento. */
 
 .mon-tel-cuotas {
-  --mon-tel-cuotas-columnas: 196px 76px minmax(0, 1fr) 86px 64px 150px 64px 84px;
+  --mon-tel-cuotas-columnas: 156px 64px minmax(0, 1fr) 86px 64px 150px 64px 84px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: var(--pulso-space-3);
@@ -202,6 +202,7 @@
 /* La marca empieza bajo el rótulo «meta»: si sube hasta él, lo atraviesa. */
 .mon-tel-cuotas-barra-meta {
   top: 7px;
+  z-index: 1;
   width: 2px;
   height: 18px;
   background: var(--pulso-module-monitoring);
@@ -248,31 +249,60 @@
   white-space: nowrap;
 }
 
-.mon-tel-cuotas-acumulado {
-  display: block;
-  width: 150px;
-  height: 40px;
-  overflow: visible;
+/* La barra que no llega a lo esperado al corte, en el tono de aviso. */
+.mon-tel-cuotas-barra.is-atrasada .mon-tel-cuotas-barra-valor {
+  background: var(--pulso-warn-accent);
 }
 
-.mon-tel-cuotas-acumulado .is-area {
-  fill: var(--pulso-primary-soft);
+/* Lo esperado al corte: marca fina en el tono del texto, rotulada debajo. */
+.mon-tel-cuotas-barra-esperado {
+  top: 7px;
+  width: 2px;
+  height: 18px;
+  background: var(--pulso-text-soft);
 }
 
-.mon-tel-cuotas-acumulado .is-linea {
-  fill: none;
-  stroke: var(--pulso-brand-navy);
-  stroke-width: 1.6;
+.mon-tel-cuotas-barra em.is-esperado {
+  top: auto;
+  bottom: -9px;
+  color: var(--pulso-text-soft);
 }
 
-.mon-tel-cuotas-acumulado .is-meta {
-  stroke: var(--pulso-module-monitoring);
-  stroke-dasharray: 3 3;
-  stroke-width: 1;
+.mon-tel-cuotas-total-barra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.mon-tel-cuotas-acumulado .is-marca {
-  fill: var(--pulso-module-monitoring);
+.mon-tel-cuotas-total-barra .mon-tel-cuotas-rango {
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Ritmo al cierre: lo que falta por día arriba, lo que se lleva debajo. */
+.mon-tel-cuotas-ritmo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mon-tel-cuotas-ritmo b {
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-tel-cuotas-ritmo small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-tel-cuotas-ritmo.is-no-alcanza b {
+  color: var(--pulso-warn-fg);
+}
+
+.mon-tel-cuotas-ritmo.is-alcanza b,
+.mon-tel-cuotas-ritmo.is-cumple b {
+  color: var(--pulso-success-fg);
 }
 
 /* Faltante al cierre de cada día: ocupa el alto que la tabla deja libre. */
@@ -630,20 +660,17 @@
 
 @media (max-width: 1400px) {
   .mon-tel-cuotas {
-    --mon-tel-cuotas-columnas: 168px 64px minmax(0, 1fr) 80px 60px 120px 56px 72px;
+    --mon-tel-cuotas-columnas: 140px 60px minmax(0, 1fr) 80px 60px 144px 56px 72px;
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 
-  .mon-tel-cuotas-acumulado {
-    width: 120px;
-  }
 }
 
 /* 1024 × 600: la columna derecha baja bajo la tabla y desplaza el documento
  * (el dueño del scroll es `.mon-workbench-content`). */
 @media (max-width: 1180px) {
   .mon-tel-cuotas {
-    --mon-tel-cuotas-columnas: 140px 52px minmax(0, 1fr) 84px 64px 128px 60px 72px;
+    --mon-tel-cuotas-columnas: 140px 52px minmax(0, 1fr) 84px 64px 144px 60px 72px;
     grid-template-columns: minmax(0, 1fr);
     height: max-content;
     min-height: max-content;
@@ -672,9 +699,6 @@
     min-height: max-content;
   }
 
-  .mon-tel-cuotas-acumulado {
-    width: 128px;
-  }
 
   .mon-tel-cuotas-cuerpo > .mon-tel-cuotas-fila {
     flex: 0 0 auto;
@@ -705,18 +729,18 @@
  * pierde esa pista (no basta con dejarla en cero, la celda siguiente la
  * ocuparía). Va al final para ganar a las plantillas de cada ancho. */
 .mon-tel-cuotas.sin-cumplio {
-  --mon-tel-cuotas-columnas: 196px 76px minmax(0, 1fr) 86px 64px 150px 84px;
+  --mon-tel-cuotas-columnas: 156px 64px minmax(0, 1fr) 86px 64px 150px 84px;
 }
 
 @media (max-width: 1400px) {
   .mon-tel-cuotas.sin-cumplio {
-    --mon-tel-cuotas-columnas: 168px 64px minmax(0, 1fr) 80px 60px 120px 72px;
+    --mon-tel-cuotas-columnas: 140px 60px minmax(0, 1fr) 80px 60px 144px 72px;
   }
 }
 
 @media (max-width: 1180px) {
   .mon-tel-cuotas.sin-cumplio {
-    --mon-tel-cuotas-columnas: 140px 52px minmax(0, 1fr) 84px 64px 128px 72px;
+    --mon-tel-cuotas-columnas: 140px 52px minmax(0, 1fr) 84px 64px 144px 72px;
   }
 }
 

@@ -13,6 +13,7 @@ import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../
 import { filasDeBloque } from "../navegacion/bloques";
 import { buildTelefonicoStatusMatrix, type TelefonicoStatusMatrix } from "../telefonicoTeamModel";
 import { clasificadorDeStatus, type FamiliaDelCliente } from "./familiasDelCliente";
+import { intensidadDeIntentos, medianaDe, type IntensidadDeIntentos } from "../../../core/colaDeInsistenciaModel";
 
 type Fila = Record<string, unknown>;
 
@@ -42,14 +43,21 @@ export type OperadorDeEquipo = {
   sinLlamar: number;
   efectivasHoja: number;
   efectivasKobo: number;
-  /** Efectivas en Kobo cuyo caso la hoja no marca efectivo: entrevistó sin registrar. */
-  brecha: number;
+  /**
+   * Casos que la hoja marca efectivos y que no tienen envío efectivo en la
+   * plataforma: una efectiva declarada que no existe. Es la alerta más grave.
+   */
+  hojaSinEnvio: number;
+  /** Envíos efectivos en la plataforma cuyo caso la hoja no marca efectivo: la hoja está desactualizada. */
+  envioSinHoja: number;
   sinEfectiva: number;
   /** Sin efectiva sobre llamados. */
   pctSinEfectiva: number | null;
   reintentables: number | null;
   noContesta: number | null;
   promedioIntentos: number | null;
+  /** Intentos por caso frente a la mediana del equipo; "bajo" es la alerta (cierra casos sin insistir). */
+  intensidad: IntensidadDeIntentos | null;
 };
 
 export type FamiliasDeOperador = Array<{ familia: FamiliaDelCliente; casos: number }>;
@@ -59,6 +67,8 @@ export type StatusDeOperador = Array<{ status: string; casos: number; familia: F
 export type Equipo = {
   operadores: OperadorDeEquipo[];
   sinAsignar: { asignados: number; efectivasKobo: number } | null;
+  /** Mediana de intentos por caso del equipo: la referencia de "insiste menos". */
+  medianaIntentos: number | null;
   matriz: TelefonicoStatusMatrix;
   desvios: number;
   familiasPorOperador: Map<string, FamiliasDeOperador>;
@@ -89,6 +99,21 @@ function porPersona(filas: readonly Fila[]) {
     grupos.set(llave, grupo);
   });
   return grupos;
+}
+
+/**
+ * Orden de la tabla: arriba el operador que el supervisor tiene que llamar
+ * primero. Primero quien declara efectivas sin envío en la plataforma (de más
+ * a menos); luego quien insiste menos que el equipo, el de más casos asignados
+ * primero; luego quien tiene envíos sin marcar en la hoja; el resto por nombre.
+ */
+export function ordenarPorAlerta(operadores: OperadorDeEquipo[]) {
+  const rango = (op: OperadorDeEquipo) => (op.hojaSinEnvio > 0 ? 0 : op.intensidad === "bajo" ? 1 : op.envioSinHoja > 0 ? 2 : 3);
+  return operadores.sort((a, b) => rango(a) - rango(b)
+    || b.hojaSinEnvio - a.hojaSinEnvio
+    || (rango(a) === 1 ? b.asignados - a.asignados : 0)
+    || b.envioSinHoja - a.envioSinHoja
+    || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
 }
 
 export function contarDesvios(matriz: TelefonicoStatusMatrix) {
@@ -129,15 +154,19 @@ export function construirEquipo({
       sinLlamar: sumar(filas, ["No barridos"]) ?? 0,
       efectivasHoja: sumar(filas, ["Efectivas telefónicas", "Efectivas"]) ?? 0,
       efectivasKobo: sumar(filas, ["Efectivas Kobo", "Plataforma completa"]) ?? 0,
-      brecha: sumar(filas, ["Efectiva Kobo sin tel. efectiva", "Plataforma completa sin tel. efectiva"]) ?? 0,
+      hojaSinEnvio: sumar(filas, ["Tel. efectiva sin efectiva Kobo", "Tel. efectiva sin plataforma completa"]) ?? 0,
+      envioSinHoja: sumar(filas, ["Efectiva Kobo sin tel. efectiva", "Plataforma completa sin tel. efectiva"]) ?? 0,
       sinEfectiva,
       pctSinEfectiva: llamados > 0 ? (sinEfectiva / llamados) * 100 : null,
       reintentables,
       noContesta: sumar(intentos, ["No contesta"]),
       promedioIntentos: reintentables ? ponderado / reintentables : null,
+      intensidad: null,
     });
   });
-  operadores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+  const referencia = medianaDe(operadores.map((op) => op.promedioIntentos));
+  operadores.forEach((op) => { op.intensidad = intensidadDeIntentos(op.promedioIntentos, referencia); });
+  ordenarPorAlerta(operadores);
 
   const clasificar = clasificadorDeStatus(reglas);
   const familiasPorOperador = new Map<string, FamiliasDeOperador>();
@@ -162,7 +191,7 @@ export function construirEquipo({
   });
 
   const matriz = buildTelefonicoStatusMatrix(estatus);
-  return { operadores, sinAsignar, matriz, desvios: contarDesvios(matriz), familiasPorOperador, statusPorOperador };
+  return { operadores, sinAsignar, medianaIntentos: referencia, matriz, desvios: contarDesvios(matriz), familiasPorOperador, statusPorOperador };
 }
 
 export function familiasDe(equipo: Equipo, nombre: string): FamiliasDeOperador {

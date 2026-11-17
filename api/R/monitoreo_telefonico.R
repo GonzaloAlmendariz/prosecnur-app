@@ -801,7 +801,7 @@
   fuera_sin_sumar <- if (fuera_declarada && !suma_fuera) sum(efectivo_dia$`Fuera de la base`, na.rm = TRUE) else 0L
   nota_fuera_de_la_base <- if (fuera_sin_sumar > 0L) {
     con_hoja <- sort(unique(actors[!numerador_kobo_fila & .monitoreo_report_nonempty(actors)]))
-    sprintf("%d %s de Kobo sin caso en la base no se suman a Efectivas: %s %s la hoja porque ninguno de sus casos cruza con Kobo. Revisa sus llaves.",
+    sprintf("%d %s de la plataforma sin caso en la base no se suman a Efectivas: %s %s la hoja porque ninguno de sus casos cruza con la plataforma. Revisa sus llaves.",
             fuera_sin_sumar, if (fuera_sin_sumar == 1L) "completa" else "completas",
             paste(con_hoja, collapse = ", "), if (length(con_hoja) == 1L) "cuenta" else "cuentan")
   } else ""
@@ -1283,7 +1283,7 @@
     ),
     .monitoreo_report_block("estatus_telefonico", "Distribución por estatus", dist),
     .monitoreo_report_block("cuotas_variable", "Cuotas por variable", quotas, "Distribución de la base telefónica por variable de control."),
-    .monitoreo_report_block("avance_efectivo_variable_dia", "Avance efectivo por variable y día", quota_day, "Efectivas por variable de cuota y fecha: de Kobo si la plataforma trae respuestas; si no, «Completa» de la hoja con su fecha."),
+    .monitoreo_report_block("avance_efectivo_variable_dia", "Avance efectivo por variable y día", quota_day, "Efectivas por variable de cuota y fecha: de la plataforma si trae respuestas; si no, \"Completa\" de la hoja con su fecha."),
     .monitoreo_report_block("control_tiempo_kobo", "Control de tiempos Kobo", utils::head(duration_control, 500L), "Efectivas Kobo que pasan filtro y no son pruebas, clasificadas por duración."),
     .monitoreo_report_block("produccion_dia", "Producción por día", by_day),
     .monitoreo_report_block("avance_efectivo_dia", "Avance efectivo por día", efectivo_dia, nota_fuera_de_la_base),

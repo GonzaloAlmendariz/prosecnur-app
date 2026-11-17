@@ -134,8 +134,8 @@ export function porResponsable(casos: readonly CasoDeDiscrepancia[]): GrupoPorRe
 }
 
 const QUE_PASA: Record<SentidoDeDiscrepancia, string> = {
-  kobo_sin_hoja: 'Kobo tiene la efectiva y la hoja no la marca "Efectivo"',
-  hoja_sin_kobo: 'La hoja dice "Efectivo" y Kobo no tiene envío',
+  kobo_sin_hoja: 'La plataforma tiene la efectiva y la hoja no la marca "Efectivo"',
+  hoja_sin_kobo: 'La hoja dice "Efectivo" y la plataforma no tiene envío',
 };
 
 export function queDice(caso: Pick<CasoDeDiscrepancia, "sentido" | "hojaDice">) {
@@ -156,7 +156,7 @@ function celdaCsv(valor: string) {
 
 /** CSV con una fila por caso, para abrir en Excel o subir a la hoja del equipo. */
 export function csvParaElEquipo(casos: readonly CasoDeDiscrepancia[]) {
-  const cabecera = ["Responsable", "CodPulso", "proGres", "Qué pasa", "La hoja dice", "Fecha hoja", "Envío en Kobo", "Enumerador Kobo", "Decisión"];
+  const cabecera = ["Responsable", "Código", "proGres", "Discrepancia", "La hoja dice", "Fecha hoja", "Envío en la plataforma", "Enumerador en la plataforma", "Decisión"];
   const decision: Record<EstadoDeDecision, string> = { pendiente: "Cuenta mientras tanto", cuenta: "Cuenta", no_cuenta: "No cuenta" };
   const filas = casos.map((caso) => [
     caso.responsable, caso.codigo, caso.progres, QUE_PASA[caso.sentido], caso.hojaDice, caso.fechaHoja, caso.fechaKobo, caso.enumerador,
@@ -203,4 +203,77 @@ export function sugerenciasDeEquivalencia(
       return { kobo: enumerador, hoja: parecido };
     })
     .sort((a, b) => a.kobo.localeCompare(b.kobo, "es", { numeric: true }));
+}
+
+/** Lo que la hoja de barrido dice de un código: su status y su responsable. */
+export type CasoEnLaHoja = { status: string; responsable: string };
+
+/**
+ * Un envío de la plataforma que se abrió con el enlace de un caso y en el que
+ * se escribió el código de otro (bloque `conflicto_enlace_codpulso`). El motor
+ * no decide cuál vale: aquí se muestran los dos casos de la hoja para que lo
+ * decida el supervisor.
+ */
+export type ConflictoDeEnlace = {
+  codigoDelEnlace: string;
+  codigoEscrito: string;
+  fecha: string;
+  enumerador: string;
+  delEnlace: CasoEnLaHoja | null;
+  escrito: CasoEnLaHoja | null;
+  /** El código escrito es otro caso de la hoja, o no está en ella. */
+  motivo: "otro-caso" | "fuera-de-la-hoja";
+};
+
+/**
+ * Status y responsable por código, de los bloques que traen la hoja caso a
+ * caso: el cruce completo (`comparacion_codpulso`) y, si un corte no lo trae,
+ * la cola de insistencia y los no barridos.
+ */
+export function casosEnLaHoja(reports: MonitoreoAcreditacionReports | null | undefined): Map<string, CasoEnLaHoja> {
+  const casos = new Map<string, CasoEnLaHoja>();
+  const anotar = (codigo: string, caso: CasoEnLaHoja) => {
+    if (codigo && !casos.has(codigo)) casos.set(codigo, caso);
+  };
+  filasDeBloque(reports, ["comparacion_codpulso"]).forEach((fila) => anotar(texto(fila.CodPulso), {
+    status: texto(fila["Estado telefónico"] ?? fila["Estado telefonico"]),
+    responsable: texto(fila.Responsable),
+  }));
+  filasDeBloque(reports, ["cola_insistencia"]).forEach((fila) => anotar(texto(fila.CodPulso), {
+    status: texto(fila.Status),
+    responsable: texto(fila.Responsable),
+  }));
+  filasDeBloque(reports, ["no_barridos_casos"]).forEach((fila) => anotar(texto(fila.CodPulso), {
+    status: "No barrido",
+    responsable: texto(fila.Responsable),
+  }));
+  return casos;
+}
+
+export function conflictosDeEnlace(reports: MonitoreoAcreditacionReports | null | undefined): ConflictoDeEnlace[] {
+  const filas = filasDeBloque(reports, ["conflicto_enlace_codpulso"]);
+  if (!filas.length) return [];
+  const hoja = casosEnLaHoja(reports);
+  const enumeradores = new Map<string, string>();
+  filasDeBloque(reports, ["control_tiempo_kobo"]).forEach((fila) => {
+    const codigo = texto(fila.CodPulso);
+    if (codigo && !enumeradores.has(codigo)) enumeradores.set(codigo, texto(fila["Responsable plataforma"]));
+  });
+  return filas
+    .map((fila) => {
+      const codigoDelEnlace = texto(fila["Código del enlace"]);
+      const codigoEscrito = texto(fila["Código escrito"]);
+      const escrito = hoja.get(codigoEscrito) ?? null;
+      return {
+        codigoDelEnlace,
+        codigoEscrito,
+        fecha: texto(fila.Fecha),
+        enumerador: texto(fila.Responsable) || enumeradores.get(codigoEscrito) || enumeradores.get(codigoDelEnlace) || "",
+        delEnlace: hoja.get(codigoDelEnlace) ?? null,
+        escrito,
+        motivo: escrito ? "otro-caso" : "fuera-de-la-hoja",
+      } satisfies ConflictoDeEnlace;
+    })
+    .filter((item) => item.codigoDelEnlace || item.codigoEscrito)
+    .sort((a, b) => a.codigoDelEnlace.localeCompare(b.codigoDelEnlace, "es", { numeric: true }));
 }

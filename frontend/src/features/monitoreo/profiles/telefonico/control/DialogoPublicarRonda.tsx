@@ -63,7 +63,7 @@ export function DialogoPublicarRonda({
                 </span>
               </NotaDelModo>
               <fieldset className="mon-sup-preguntas">
-                <legend>Preguntas de control de Kobo que van como columnas</legend>
+                <legend>Preguntas de control de la plataforma que van como columnas</legend>
                 {preguntas.length ? preguntas.map((pregunta) => (
                   <label key={pregunta.nombre}>
                     {/* Interruptor, no casilla (Meta B, L26). */}

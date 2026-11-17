@@ -56,7 +56,7 @@ describe("la serie diaria de efectivas es una sola", () => {
     expect(resumen.acumulado["2026-08-05"]).toBe(30);
     expect(chipsDeRitmo(REPORTS, STATE)[0]).toBe("Pico de 16 el 04/08");
     expect(sinCategoria).toBe(1);
-    expect(notaSinCategoria(sinCategoria, segmento)).toBe("1 efectiva de Kobo sin actor no entra a la serie");
+    expect(notaSinCategoria(sinCategoria, segmento)).toBe("1 efectiva de la plataforma sin actor no entra a la serie");
 
     // La hoja del cliente que monta Avance › Entregas (`SalidasTelefonicas`), con su ritmo diario.
     const entregas = renderToStaticMarkup(
@@ -104,7 +104,7 @@ describe("la serie diaria de efectivas es una sola", () => {
     expect(sinCategoria).toBe(1);
     expect(efectivasPorDia(conSinDato)).toEqual([{ fecha: "2026-08-04", casos: 16 }]);
     expect(chipsDeRitmo(conSinDato, STATE)[0]).toBe("Pico de 16 el 04/08");
-    expect(notaDeLaSerie(conSinDato)).toBe('No entran a la serie: 1 efectiva de Kobo sin actor y 2 en "Sin dato", que no tiene cuota');
+    expect(notaDeLaSerie(conSinDato)).toBe('No entran a la serie: 1 efectiva de la plataforma sin actor y 2 en "Sin dato", que no tiene cuota');
     expect(notaDeValidasTelefonica(conSinDato)).toBe("16 con cuota, 2 en actor sin cuota y 1 sin actor");
   });
 

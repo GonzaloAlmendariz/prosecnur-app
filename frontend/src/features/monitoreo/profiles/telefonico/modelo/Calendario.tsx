@@ -190,7 +190,7 @@ export function Calendario({
                 <thead>
                   <tr>
                     <th scope="col">Día</th>
-                    <th scope="col">Efectivas de Kobo</th>
+                    <th scope="col">Efectivas de la plataforma</th>
                     <th scope="col" className="is-num">Acumulado</th>
                     <th scope="col" className="is-num">Llamados en la hoja</th>
                   </tr>
@@ -214,7 +214,7 @@ export function Calendario({
             // C3: el vacío es de esta tarjeta y dice por qué.
             <EstadoVacio
               icono={<CalendarClock size={15} />}
-              titulo="El corte no trae efectivas de Kobo con fecha ni llamados fechados en la hoja de barrido"
+              titulo="El corte no trae efectivas de la plataforma con fecha ni llamados fechados en la hoja de barrido"
               descripcion="Los días aparecen al actualizar con el campo en marcha."
             />
           )}
@@ -240,7 +240,7 @@ export function Calendario({
               </dl>
             </>
           ) : (
-            <p>Sin efectivas de Kobo fechadas en este corte: el ritmo se calcula cuando lleguen.</p>
+            <p>Sin efectivas de la plataforma fechadas en este corte: el ritmo se calcula cuando lleguen.</p>
           )}
         </section>
       </aside>

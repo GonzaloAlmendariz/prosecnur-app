@@ -45,13 +45,13 @@ function Selector({
   );
 }
 
-/** Barra de filtros de la cola: buscar, responsable, resultado, intentos, cuota, orden y efectivas en Kobo. */
+/** Barra de filtros de la cola: buscar, responsable, resultado, intentos, cuota, orden y efectivas en la plataforma. */
 export function FiltrosDeCola({
   responsables,
   resultados,
   cuotas,
   etiquetaCuota,
-  plataforma = "Kobo",
+  plataforma = "la plataforma",
 }: {
   responsables: readonly string[];
   resultados: readonly string[];
@@ -118,8 +118,8 @@ export function FiltrosDeCola({
           <input
             type="search"
             value={filtros.busqueda}
-            placeholder="Buscar CodPulso"
-            aria-label="Buscar CodPulso"
+            placeholder="Buscar código"
+            aria-label="Buscar código del caso"
             onChange={(event) => cambiar({ busqueda: event.target.value })}
           />
         </label>

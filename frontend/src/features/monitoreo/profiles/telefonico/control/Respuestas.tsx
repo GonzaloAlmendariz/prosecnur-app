@@ -140,14 +140,14 @@ export function Respuestas({
           </div>
           <label className="mon-cola-buscar mon-respuestas-buscar">
             <Search size={14} aria-hidden="true" />
-            <input type="search" value={busqueda} placeholder="Buscar CodPulso" aria-label="Buscar CodPulso" onChange={(event) => setBusqueda(event.target.value)} />
+            <input type="search" value={busqueda} placeholder="Buscar código" aria-label="Buscar código del caso" onChange={(event) => setBusqueda(event.target.value)} />
           </label>
         </div>
         <div className="mon-ctl-tabla-marco" data-scroll-reset="">
           <table className="mon-ctl-tabla mon-respuestas-tabla">
             <thead>
               <tr>
-                <th scope="col">CodPulso</th>
+                <th scope="col">Código</th>
                 <th scope="col">{segmento}</th>
                 <th scope="col">Envío</th>
                 <th scope="col">Duración</th>

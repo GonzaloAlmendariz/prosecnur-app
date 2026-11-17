@@ -171,7 +171,7 @@ export function TelefonicoPlatformGapPanel({
           <strong>{metric(gap.totales.efectivasTel)}</strong>
         </span>
         <span>
-          <em>Cruzadas por CodPulso</em>
+          <em>Cruzadas por código</em>
           <strong>{metric(gap.totales.conciliadas)}</strong>
         </span>
         <span className={gap.totales.plataformaSinTel > 0 ? "is-warn" : ""}>
@@ -245,7 +245,7 @@ export function TelefonicoReconciliationSummary({
       <span>
         <em>Cruzadas</em>
         <strong>{metric(cruzadas)}</strong>
-        <small>coinciden por CodPulso</small>
+        <small>coinciden por código</small>
       </span>
       <span className={pendientes > 0 ? "is-warn" : ""}>
         <em>Sin registrar</em>

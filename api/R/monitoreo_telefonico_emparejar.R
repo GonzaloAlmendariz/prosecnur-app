@@ -80,7 +80,7 @@
 .monitoreo_telefonico_aviso_llaves_repetidas <- function(repetidas) {
   if (!length(repetidas$casos) || repetidas$casos < 2L) return("")
   sprintf(
-    "%d casos de la base comparten llave (%d %s repetida%s, p. ej. %s): cada respuesta de Kobo se asigna a un solo caso y los demás quedan sin efectiva. Revisa la base.",
+    "%d casos de la base comparten llave (%d %s repetida%s, p. ej. %s): cada respuesta de la plataforma se asigna a un solo caso y los demás quedan sin efectiva. Revisa la base.",
     repetidas$casos, repetidas$llaves, if (repetidas$llaves == 1L) "llave" else "llaves",
     if (repetidas$llaves == 1L) "" else "s", paste(repetidas$ejemplos, collapse = ", ")
   )
@@ -90,13 +90,13 @@
 #' base» (`response_outside_phone_complete` exige una llave), así que antes se perdían en silencio.
 .monitoreo_telefonico_aviso_sin_llave <- function(n) {
   if (!length(n) || n < 1L) return("")
-  sprintf("%d %s de Kobo sin llave legible: no se pueden asignar a ningún caso ni se suman a Efectivas. Revisa el campo de código del formulario.",
+  sprintf("%d %s de la plataforma sin llave legible: no se pueden asignar a ningún caso ni se suman a Efectivas. Revisa el campo de código del formulario.",
           n, if (n == 1L) "completa" else "completas")
 }
 
-#' El aviso de completas de Kobo que repiten un caso que ya tiene su efectiva (un envío duplicado).
+#' El aviso de completas de la plataforma que repiten un caso que ya tiene su efectiva (un envío duplicado).
 .monitoreo_telefonico_aviso_respuestas_repetidas <- function(n) {
   if (!length(n) || n < 1L) return("")
-  sprintf("%d %s de Kobo %s un caso que ya tiene su efectiva: cada caso cuenta una vez. Revisa los envíos duplicados.",
+  sprintf("%d %s de la plataforma %s un caso que ya tiene su efectiva: cada caso cuenta una vez. Revisa los envíos duplicados.",
           n, if (n == 1L) "completa" else "completas", if (n == 1L) "repite" else "repiten")
 }

@@ -5,8 +5,10 @@ import { apiMonitoreoTelefonicoDecidirDiscrepancia, type DecisionDeDiscrepancia 
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
+import { ConflictosDeEnlace } from "./ConflictosDeEnlace";
 import {
   casosDeDiscrepancia,
+  conflictosDeEnlace,
   csvParaElEquipo,
   porResponsable,
   queDice,
@@ -62,11 +64,12 @@ export function Discrepancias({
   const perfil = state?.config?.monitoreo_profile;
   const vigentes = useMemo(() => casosDeDiscrepancia(reports, perfil), [reports, perfil]);
   const resumen = resumenDeDiscrepancias(vigentes);
+  const conflictos = useMemo(() => conflictosDeEnlace(reports), [reports]);
   const grupos = useMemo(() => porResponsable(vigentes), [vigentes]);
   const [responsable, setResponsable] = useState<string>(TODOS);
   const [aviso, setAviso] = useState<{ tono: "exito" | "error"; texto: string } | null>(null);
   const [foco, escribirFoco] = useFocoMonitoreo();
-  const csv = useEntrega("Discrepancias entre Kobo y la hoja", { formato: "csv", articulo: "las" });
+  const csv = useEntrega("Discrepancias entre la plataforma y la hoja", { formato: "csv", articulo: "las" });
   const visibles = responsable === TODOS ? grupos.flatMap((grupo) => grupo.casos) : grupos.find((grupo) => grupo.responsable === responsable)?.casos ?? [];
   const elegido = vigentes.find((caso) => caso.codigo === foco) ?? visibles[0] ?? null;
   const gruposParaAvisar = responsable === TODOS ? grupos : grupos.filter((grupo) => grupo.responsable === responsable);
@@ -82,16 +85,23 @@ export function Discrepancias({
   };
 
   if (!vigentes.length) {
-    return (
+    const vacio = (
       <section className="mon-ctl-panel is-vacio" aria-label="Discrepancias" data-qa-geometry-capacity="owned">
         {hayRotulo ? <header className="mon-ctl-panel-cabecera"><RotuloDePestana /></header> : null}
         <EstadoVacio
           tamano="normal"
           icono={<GitCompareArrows size={22} />}
-          titulo="Kobo y la hoja dicen lo mismo"
-          descripcion='Ninguna efectiva de Kobo sin "Efectivo" en la hoja ni "Efectivo" en la hoja sin envío de Kobo en este corte.'
+          titulo="La plataforma y la hoja dicen lo mismo"
+          descripcion='Ninguna efectiva de la plataforma sin "Efectivo" en la hoja ni "Efectivo" en la hoja sin envío en la plataforma en este corte.'
         />
       </section>
+    );
+    if (!conflictos.length) return vacio;
+    return (
+      <div className="mon-dsc-solo-enlace" data-qa-geometry-group="telefonico-control-discrepancias" data-qa-geometry-contract="intrinsic">
+        {vacio}
+        <ConflictosDeEnlace conflictos={conflictos} />
+      </div>
     );
   }
 
@@ -103,13 +113,14 @@ export function Discrepancias({
           {hayRotulo ? <header className="mon-tel-rotulo-de-tarjeta"><RotuloDePestana /></header> : null}
           <span
             className="mon-ctl-antetitulo"
-            title='Mientras no se decide, la efectiva de Kobo cuenta en el avance. "Efectivo" sin Kobo se sigue en Avisos.'
+            title='Mientras no se decide, la efectiva de la plataforma cuenta en el avance. "Efectivo" sin envío se sigue en Avisos.'
           >
             Cómo no coinciden
           </span>
           <dl className="mon-dsc-cifras">
-            <div><dt>Kobo efectiva, la hoja no dice "Efectivo"</dt><dd className="is-num">{n(resumen.koboSinHoja)}</dd></div>
-            <div><dt>La hoja dice "Efectivo", Kobo sin envío</dt><dd className="is-num">{n(resumen.hojaSinKobo)}</dd></div>
+            <div><dt>Efectiva en la plataforma, la hoja no dice "Efectivo"</dt><dd className="is-num">{n(resumen.koboSinHoja)}</dd></div>
+            <div><dt>La hoja dice "Efectivo", sin envío en la plataforma</dt><dd className="is-num">{n(resumen.hojaSinKobo)}</dd></div>
+            {conflictos.length ? <div><dt>Enlace con otro código escrito</dt><dd className="is-num">{n(conflictos.length)}</dd></div> : null}
           </dl>
         </section>
 
@@ -145,7 +156,7 @@ export function Discrepancias({
               type="button"
               className="mon-insumos-boton"
               disabled={!visibles.length || csv.enCurso}
-              onClick={() => { void csv.ejecutar(async () => archivoCsv(csvParaElEquipo(visibles), "discrepancias-kobo-hoja.csv")); }}
+              onClick={() => { void csv.ejecutar(async () => archivoCsv(csvParaElEquipo(visibles), "discrepancias-plataforma-hoja.csv")); }}
             >
               <Download size={14} /> Exportar CSV
             </button>
@@ -155,6 +166,7 @@ export function Discrepancias({
         </section>
       </div>
 
+      <div className="mon-dsc-centro-columna">
       <section className="mon-ctl-panel mon-dsc-centro" aria-label="Casos que no coinciden" data-qa-geometry-capacity="owned">
         <header className="mon-ctl-panel-cabecera">
           <b>{responsable === TODOS ? "Casos que no coinciden" : `Casos de ${responsable}`}</b>
@@ -173,13 +185,13 @@ export function Discrepancias({
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">CodPulso</th>
+                <th scope="col">Código</th>
                 <th scope="col">Hoja</th>
-                <th scope="col">Kobo</th>
+                <th scope="col">Plataforma</th>
                 {/* Responsable de la hoja y, debajo, el enumerador del envío en
                   * Kobo: en dos columnas, a 1280 las dos cabeceras se salían de
                   * su celda y los nombres quedaban en «Fabio In…». */}
-                <th scope="col" title="Responsable en la hoja y, debajo, enumerador del envío en Kobo">Responsable</th>
+                <th scope="col" title="Responsable en la hoja y, debajo, enumerador del envío en la plataforma">Responsable</th>
                 <th scope="col">Decisión</th>
               </tr>
             </thead>
@@ -197,12 +209,14 @@ export function Discrepancias({
                   <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.sentido === "hoja_sin_kobo" ? "Sin envío" : "Efectiva"}</td>
                   <td className="mon-dsc-quien">
                     <span className="mon-dsc-una-linea" title={caso.responsable}>{caso.responsable || "—"}</span>
-                    <small
-                      className={`mon-dsc-una-linea${caso.enumeradorDistinto ? " mon-dsc-distinto" : ""}`}
-                      title={caso.enumeradorDistinto ? `${caso.enumerador}, no es el responsable de la hoja ni tiene equivalencia confirmada en Llave y filtros` : caso.enumerador ? `Enumerador en Kobo: ${caso.enumerador}` : undefined}
-                    >
-                      Kobo: {caso.enumerador || "—"}
-                    </small>
+                    {caso.enumerador ? (
+                      <small
+                        className={`mon-dsc-una-linea${caso.enumeradorDistinto ? " mon-dsc-distinto" : ""}`}
+                        title={caso.enumeradorDistinto ? `${caso.enumerador}, no es el responsable de la hoja ni tiene equivalencia confirmada en Llave y filtros` : `Enumerador en la plataforma: ${caso.enumerador}`}
+                      >
+                        Enumerador: {caso.enumerador}
+                      </small>
+                    ) : null}
                   </td>
                   <td>
                     <span className={`mon-dsc-decision is-${caso.sentido === "hoja_sin_kobo" ? "avisos" : caso.decision}`}>
@@ -215,6 +229,8 @@ export function Discrepancias({
           </table>
         </div>
       </section>
+      <ConflictosDeEnlace conflictos={conflictos} />
+      </div>
 
       <FichaDeDiscrepancia caso={elegido} state={state} onStateChange={onStateChange} />
     </div>
@@ -272,8 +288,8 @@ function FichaDeDiscrepancia({
           <div><dt>Fecha</dt><dd>{caso.fechaHoja || "—"}</dd></div>
         </dl>
       </section>
-      <section className="mon-dsc-ficha-bloque" aria-label="Lo que dice Kobo">
-        <span className="mon-ctl-antetitulo">Kobo</span>
+      <section className="mon-dsc-ficha-bloque" aria-label="Lo que dice la plataforma">
+        <span className="mon-ctl-antetitulo">La plataforma</span>
         <dl>
           <div><dt>Envío</dt><dd>{caso.sentido === "hoja_sin_kobo" ? "Sin envío" : caso.fechaKobo || "Efectiva"}</dd></div>
           <div><dt>Enumerador</dt><dd className={caso.enumeradorDistinto ? "mon-dsc-distinto" : undefined}>{caso.enumerador || "—"}</dd></div>
@@ -325,10 +341,10 @@ function FichaDeDiscrepancia({
           </>
         ) : caso.sentido === "hoja_sin_kobo" ? (
           <NotaDelModo tono="aviso">
-            <span title="El caso sigue en Avisos hasta que llegue el Kobo o se corrija la hoja">Sin envío de Kobo que decidir</span>
+            <span title="El caso sigue en Avisos hasta que llegue su envío o se corrija la hoja">Sin envío que decidir</span>
           </NotaDelModo>
         ) : (
-          <NotaDelModo tono="neutro"><span title="Actualiza para decidir">El corte no trae su envío de Kobo</span></NotaDelModo>
+          <NotaDelModo tono="neutro"><span title="Actualiza para decidir">El corte no trae su envío de la plataforma</span></NotaDelModo>
         )}
       </section>
       {state?.config ? null : <NotaDelModo tono="neutro">Sin configuración cargada.</NotaDelModo>}

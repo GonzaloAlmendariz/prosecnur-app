@@ -89,7 +89,9 @@ export type CadenaDeLaCifra = Array<{ nombre: string; detalle: string; valor: nu
 
 export type CuotasFaltante = {
   segmento: string;
-  /** De dónde salen las efectivas (`origenDeEfectivas.ts`); sin dato, Kobo. */
+  /** Fechas del campo frente al corte (`ritmoAlCierre.ts`); `null` sin fechas declaradas. */
+  ventana?: import("./ritmoAlCierre").VentanaDeCampo | null;
+  /** De dónde salen las efectivas (`origenDeEfectivas.ts`); sin dato, la plataforma. */
   origen?: import("./origenDeEfectivas").OrigenDeEfectivas;
   /** Avisos del numerador con su causa (`avisos_numerador`). */
   avisos?: string[];
@@ -314,8 +316,8 @@ export function cadenaDeLaCifra({
   unicas: number;
 }): CadenaDeLaCifra {
   const pasos: CadenaDeLaCifra = [];
-  if (recibidas != null && recibidas > 0) pasos.push({ nombre: "Recibidas en Kobo", detalle: encuesta, valor: recibidas });
+  if (recibidas != null && recibidas > 0) pasos.push({ nombre: "Recibidas en la plataforma", detalle: encuesta, valor: recibidas });
   if (pasanFiltro != null && pasanFiltro > 0) pasos.push({ nombre: "Pasan el filtro de efectiva", detalle: criterios, valor: pasanFiltro });
-  pasos.push({ nombre: "Únicas por CodPulso", detalle: "Las que cuentan para la cuota", valor: unicas });
+  pasos.push({ nombre: "Únicas por código", detalle: "Las que cuentan para la cuota", valor: unicas });
   return pasos;
 }

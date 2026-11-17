@@ -84,7 +84,7 @@ export function Supervision({
           tamano="normal"
           icono={<ClipboardCheck size={22} />}
           titulo="Sin efectivas para sortear"
-          descripcion={modelo ? "El corte no trae efectivas de Kobo: la muestra de supervisión sale de ellas." : "El corte es anterior a la supervisión por enumerador; actualiza para sortear."}
+          descripcion={modelo ? "El corte no trae efectivas de la plataforma: la muestra de supervisión sale de ellas." : "El corte es anterior a la supervisión por enumerador; actualiza para sortear."}
         />
       </section>
     );
@@ -166,7 +166,7 @@ export function Supervision({
             <header className="mon-ctl-panel-cabecera"><b>Resultados de la rellamada</b></header>
               <dl className="mon-sup-sorteo">
                 {modelo.enHoja != null ? <div><dt>En la hoja</dt><dd className="is-num">{n(modelo.enHoja)} de {n(modelo.casos)}</dd></div> : null}
-              <div><dt>Coinciden con Kobo</dt><dd className="is-num">{n(modelo.resultados.coinciden)}</dd></div>
+              <div><dt>Coinciden con la plataforma</dt><dd className="is-num">{n(modelo.resultados.coinciden)}</dd></div>
                 <div><dt>No coinciden</dt><dd className="is-num">{n(modelo.resultados.noCoinciden)}</dd></div>
                 <div><dt>Sin rellamar todavía</dt><dd className="is-num">{n(modelo.resultados.sinResultado)}</dd></div>
               </dl>
@@ -190,7 +190,7 @@ export function Supervision({
             <thead>
               <tr>
                 <th scope="col" className="is-num is-compacta">N</th>
-                <th scope="col" className="is-compacta">CodPulso</th>
+                <th scope="col" className="is-compacta">Código</th>
                 {conProgres ? <th scope="col" className="is-compacta">proGres</th> : null}
                 <th scope="col">Enumerador</th>
                 <th scope="col" className="is-compacta">Categoría</th>

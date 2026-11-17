@@ -78,7 +78,7 @@ describe("Ritmo sin serie", () => {
     const hoja = estadosDeLaHoja(reportes({ estatus_telefonico: [{ Estatus: "No barrido", Casos: 800, "% del total telefónico": 1 }] }));
     expect(hoja).toEqual({ estados: [{ estado: "No barrido", casos: 800 }], filas: 800 });
     expect(motivoSinSerie(hoja, 0)).toBe(
-      'Las 800 filas de la hoja de barrido están en "No barrido" y ninguna tiene fecha de llamada. Kobo no trae efectivas en este corte.',
+      'Las 800 filas de la hoja de barrido están en "No barrido" y ninguna tiene fecha de llamada. La plataforma no trae efectivas en este corte.',
     );
   });
 
@@ -90,10 +90,10 @@ describe("Ritmo sin serie", () => {
     ] }));
     expect(hoja.estados.map((item) => item.estado)).toEqual(["No barrido", "No contesta"]);
     expect(motivoSinSerie(hoja, 3)).toBe(
-      "Ninguna de las 1,234 filas de la hoja de barrido tiene fecha de llamada. Kobo trae 3 efectivas sin fecha.",
+      "Ninguna de las 1,234 filas de la hoja de barrido tiene fecha de llamada. La plataforma trae 3 efectivas sin fecha.",
     );
     expect(motivoSinSerie({ estados: [], filas: 0 }, 1)).toBe(
-      "La hoja de barrido no trae filas en este corte. Kobo trae 1 efectiva sin fecha.",
+      "La hoja de barrido no trae filas en este corte. La plataforma trae 1 efectiva sin fecha.",
     );
   });
 });

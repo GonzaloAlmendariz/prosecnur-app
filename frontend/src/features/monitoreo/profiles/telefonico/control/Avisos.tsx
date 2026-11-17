@@ -163,7 +163,7 @@ export function Avisos({
             <table className="mon-ctl-tabla mon-avisos-por-revisar-tabla">
               <thead>
                 <tr>
-                  <th scope="col">CodPulso</th>
+                  <th scope="col">Código</th>
                   <th scope="col">Aviso</th>
                   <th scope="col">Responsable</th>
                   <th scope="col">Se corrige en</th>

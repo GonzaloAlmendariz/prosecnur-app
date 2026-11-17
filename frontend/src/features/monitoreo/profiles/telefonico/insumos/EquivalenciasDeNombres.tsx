@@ -49,7 +49,7 @@ export function EquivalenciasDeNombres({
   };
 
   return (
-    <section className="mon-ctl-panel mon-equivalencias" aria-label="Enumerador de Kobo y responsable de la hoja">
+    <section className="mon-ctl-panel mon-equivalencias" aria-label="Enumerador de la plataforma y responsable de la hoja">
       <header className="mon-insumos-cabecera">
         <strong>Enumerador y responsable</strong>
         <span>{filas.length ? `${formatoConteo(filas.length)} por confirmar o confirmados` : ""}</span>
@@ -70,7 +70,7 @@ export function EquivalenciasDeNombres({
         <table className="mon-ctl-tabla mon-equivalencias-tabla">
           <thead>
             <tr>
-              <th scope="col">Enumerador en Kobo</th>
+              <th scope="col">Enumerador en la plataforma</th>
               <th scope="col">Responsable en la hoja</th>
               <th scope="col">Estado</th>
             </tr>
@@ -107,8 +107,8 @@ export function EquivalenciasDeNombres({
         {filas.length
           ? "La misma persona escrita de dos formas. Discrepancias deja de marcarla como otra persona al confirmar."
           : mismoNombre > 0
-            ? `Los ${formatoConteo(mismoNombre)} enumeradores de Kobo se llaman igual en la hoja.`
-            : "Sin enumeradores de Kobo en este corte."}
+            ? `Los ${formatoConteo(mismoNombre)} enumeradores de la plataforma se llaman igual en la hoja.`
+            : "Sin enumeradores de la plataforma en este corte."}
       </NotaDelModo>
     </section>
   );

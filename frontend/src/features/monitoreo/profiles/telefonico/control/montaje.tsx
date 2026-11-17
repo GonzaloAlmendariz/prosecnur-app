@@ -62,7 +62,7 @@ export function RespuestasDelCorte({
   const textoDeCriterios = criterios.map((criterio) => `${criterio.label || criterio.variable}: ${criterio.value_label || criterio.values.join(" o ")}`);
 
   const cadena: PasoDeLaCadena[] = [
-    ...(recibidas ? [{ nombre: "Recibidas en Kobo", valor: recibidas, detalle: encuestas.map((e) => e.title || e.label || "").filter(Boolean).join(" y ") }] : []),
+    ...(recibidas ? [{ nombre: "Recibidas en la plataforma", valor: recibidas, detalle: encuestas.map((e) => e.title || e.label || "").filter(Boolean).join(" y ") }] : []),
     {
       nombre: "Pasan el filtro de efectiva",
       valor: modelo.envios.length,
@@ -72,13 +72,13 @@ export function RespuestasDelCorte({
     {
       nombre: "Efectivas",
       valor: modelo.unicas,
-      detalle: "Un envío por CodPulso",
+      detalle: "Un envío por código",
       merma: mermaDeRepetidos(modelo),
     },
   ];
   const reglas: ReglaQueCuenta[] = [
     ...textoDeCriterios.map((texto) => ({ texto, tipo: "filtro" as const })),
-    { texto: "Un envío por CodPulso", tipo: "regla" },
+    { texto: "Un envío por código", tipo: "regla" },
     { texto: "Menos de 5 min", tipo: "aviso" },
   ];
   return <Respuestas modelo={modelo} cadena={cadena} reglas={reglas} segmento={rotuloDelSegmento(segmento)} />;

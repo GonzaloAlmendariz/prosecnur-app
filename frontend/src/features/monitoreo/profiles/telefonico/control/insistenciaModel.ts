@@ -127,6 +127,6 @@ export function chipsDeInsistencia(reports: MonitoreoAcreditacionReports | null 
   const ya = estado.casos.filter((caso) => caso.efectivaKobo).length;
   return [
     `${formatoConteo(estado.casos.length)} casos por rellamar`,
-    ya === 0 ? "Ninguno ya efectivo en Kobo" : ya === 1 ? "1 ya es efectiva en Kobo" : `${formatoConteo(ya)} ya son efectivas en Kobo`,
+    ya === 0 ? "Ninguno ya efectivo en la plataforma" : ya === 1 ? "1 ya es efectiva en la plataforma" : `${formatoConteo(ya)} ya son efectivas en la plataforma`,
   ];
 }

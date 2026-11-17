@@ -15,6 +15,6 @@ export function origenDeEfectivas(filas: ReadonlyArray<Record<string, unknown>>)
 /** «de la hoja», «de Kobo y de la hoja»; vacío con Kobo, que es lo que la vista ya da por dicho. */
 export function sufijoDeOrigen(origen: OrigenDeEfectivas | null | undefined): string {
   if (origen === "hoja") return " de la hoja";
-  if (origen === "mixto") return " de Kobo y de la hoja";
+  if (origen === "mixto") return " de la plataforma y de la hoja";
   return "";
 }

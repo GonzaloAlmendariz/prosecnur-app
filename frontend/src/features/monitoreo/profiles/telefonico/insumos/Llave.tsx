@@ -153,7 +153,7 @@ export function LlaveYFiltros({
           <ul className="mon-llave-fuera">
             {prueba ? <li>{prueba}</li> : null}
             <li>
-              <span>Un envío por CodPulso</span>
+              <span>Un envío por código</span>
               {respuestas.repetidos ? (
                 <strong className="is-num" title={`${mermaDeRepetidos(respuestas)} ${respuestas.repetidos === 1 ? "queda fuera" : "quedan fuera"}`}>
                   −{n(respuestas.repetidos)}
@@ -174,7 +174,7 @@ export function LlaveYFiltros({
               <table className="mon-ctl-tabla mon-llave-tabla">
                 <thead>
                   <tr>
-                    <th scope="col">Código en Kobo</th>
+                    <th scope="col">Código en la plataforma</th>
                     <th scope="col">Cómo cruzó</th>
                     <th scope="col">Caso en la hoja</th>
                     <th scope="col">La hoja dice</th>

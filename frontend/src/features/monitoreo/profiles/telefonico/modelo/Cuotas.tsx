@@ -295,7 +295,7 @@ export function Cuotas({
 
         <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Qué cuenta para la meta">
           <header className="mon-ctl-panel-cabecera"><b>Qué cuenta para la meta</b></header>
-          <p>{filtro ? `Efectivas de Kobo con ${filtro}, una por CodPulso` : "Efectivas de Kobo, una por CodPulso"}</p>
+          <p>{filtro ? `Efectivas de la plataforma con ${filtro}, una por código` : "Efectivas de la plataforma, una por código"}</p>
           {filtro ? null : <p>Filtro de efectiva sin declarar</p>}
           <p title="No hay metas por enumerador">Metas por {nombreDeCategoria}</p>
         </section>
@@ -324,7 +324,7 @@ export function Cuotas({
               {calendario.nota ? <NotaDelModo tono="aviso">{calendario.nota}.</NotaDelModo> : null}
             </>
           ) : (
-            <EstadoVacio icono={<CalendarClock size={15} />} titulo="Ningún día con efectivas de Kobo todavía." />
+            <EstadoVacio icono={<CalendarClock size={15} />} titulo="Ningún día con efectivas de la plataforma todavía." />
           )}
           <button
             type="button"

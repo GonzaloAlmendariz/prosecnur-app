@@ -5,8 +5,10 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { fmt } from "../formato";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { FaltanteDiario } from "./FaltanteDiario";
-import type { CadenaDeLaCifra, CuotasFaltante as Modelo, FilaDeCuota, FilaReferencial, PuntoAcumulado } from "./cuotasFaltanteModel";
-import { llevaFaltanteDiario } from "./cuotasFaltanteModel";
+import type { CadenaDeLaCifra, CuotasFaltante as Modelo, FilaDeCuota, FilaReferencial } from "./cuotasFaltanteModel";
+import { fechaCorta, llevaFaltanteDiario } from "./cuotasFaltanteModel";
+import { BarraAlCierre, RitmoAlCierreCelda } from "./AvanceAlCierre";
+import { ritmoAlCierre, topeComun, type VentanaDeCampo } from "./ritmoAlCierre";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { PesasReferenciales } from "../../../core/PesasReferenciales";
 import { sufijoDeOrigen } from "./origenDeEfectivas";
@@ -37,55 +39,9 @@ function porcentaje(valor: number | null) {
   return pctConEspacio(valor);
 }
 
-/** Barra de efectivas con la marca de la meta, a la escala del mayor de los dos. */
-function BarraConMeta({ efectivas, meta, conRotulo }: { efectivas: number; meta: number | null; conRotulo: boolean }) {
-  const tope = Math.max(meta ?? 0, efectivas, 1) * 1.08;
-  return (
-    <span className="mon-tel-cuotas-barra" aria-hidden="true">
-      <i className="mon-tel-cuotas-barra-pista" />
-      <i className="mon-tel-cuotas-barra-valor" style={{ width: `${(efectivas / tope) * 100}%` }} />
-      {meta != null ? (
-        <>
-          <i className="mon-tel-cuotas-barra-meta" style={{ left: `${(meta / tope) * 100}%` }} />
-          {conRotulo ? <em style={{ left: `${(meta / tope) * 100}%` }}>meta</em> : null}
-        </>
-      ) : null}
-    </span>
-  );
-}
+type Escala = { tope: number; ventana: VentanaDeCampo | null; diasConEnvios: number | null };
 
-/** Acumulado diario frente a la meta (línea punteada), 150 × 40. */
-function Acumulado({ puntos, meta, nombre }: { puntos: PuntoAcumulado[]; meta: number | null; nombre: string }) {
-  if (puntos.length < 2) return <span className="mon-tel-cuotas-sin-serie">Sin serie diaria</span>;
-  const ancho = 150;
-  const alto = 40;
-  const ultimo = puntos.at(-1)?.valor ?? 0;
-  const tope = Math.max(meta ?? 0, ultimo, 1) * 1.12;
-  const xy = puntos.map((punto, i) => [
-    3 + (i * (ancho - 6)) / (puntos.length - 1),
-    alto - 3 - (punto.valor / tope) * (alto - 6),
-  ] as const);
-  const linea = `M${xy.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}`;
-  const area = `${linea} L${xy.at(-1)?.[0].toFixed(1)} ${alto - 3} L3 ${alto - 3} Z`;
-  const yMeta = meta != null ? alto - 3 - (meta / tope) * (alto - 6) : null;
-  const alcanza = meta != null ? puntos.findIndex((punto) => punto.valor >= meta) : -1;
-  const marca = xy[alcanza >= 0 ? alcanza : xy.length - 1];
-  return (
-    <svg
-      className="mon-tel-cuotas-acumulado"
-      viewBox={`0 0 ${ancho} ${alto}`}
-      role="img"
-      aria-label={`${nombre}: acumulado diario frente a la meta`}
-    >
-      <path className="is-area" d={area} />
-      {yMeta != null ? <line className="is-meta" x1="3" x2={ancho - 3} y1={yMeta} y2={yMeta} /> : null}
-      <path className="is-linea" d={linea} />
-      <circle className="is-marca" cx={marca[0]} cy={marca[1]} r="2.6" />
-    </svg>
-  );
-}
-
-function FilaDeLaTabla({ fila, conCumplio }: { fila: FilaDeCuota; conCumplio: boolean }) {
+function FilaDeLaTabla({ fila, conCumplio, escala }: { fila: FilaDeCuota; conCumplio: boolean; escala: Escala }) {
   return (
     <div className="mon-tel-cuotas-fila" role="row">
       <span role="rowheader" className="mon-tel-cuotas-categoria">
@@ -95,13 +51,18 @@ function FilaDeLaTabla({ fila, conCumplio }: { fila: FilaDeCuota; conCumplio: bo
       <span role="cell" className={`mon-tel-cuotas-faltan is-num${fila.faltan ? " is-falta" : fila.faltan === 0 ? " is-cumple" : ""}`}>
         {fila.faltan == null ? "—" : fmt(fila.faltan)}
       </span>
-      <span role="cell"><BarraConMeta efectivas={fila.efectivas} meta={fila.meta} conRotulo /></span>
+      <span role="cell"><BarraAlCierre pct={fila.pct} tope={escala.tope} ventana={escala.ventana} conRotulo /></span>
       <span role="cell" className="mon-tel-cuotas-sobre is-num">
         <b>{fmt(fila.efectivas)}</b>
         <span> / {fila.meta == null ? "—" : fmt(fila.meta)}</span>
       </span>
       <span role="cell" className={`mon-tel-cuotas-pct is-num${fila.estado === "cumple" ? " is-cumple" : ""}`}>{porcentaje(fila.pct)}</span>
-      <span role="cell"><Acumulado puntos={fila.acumulado} meta={fila.meta} nombre={fila.nombre} /></span>
+      <span role="cell">
+        <RitmoAlCierreCelda
+          ventana={escala.ventana}
+          ritmo={ritmoAlCierre({ efectivas: fila.efectivas, faltan: fila.faltan, diasConEnvios: escala.diasConEnvios, ventana: escala.ventana })}
+        />
+      </span>
       {conCumplio ? <span role="cell" className="is-num">{fila.cumplio ?? "—"}</span> : null}
       <span role="cell" className="is-num">{fmt(fila.sinLlamar)}</span>
     </div>
@@ -213,6 +174,12 @@ export function CuotasFaltante({
     ? `cumplida el ${total.cumplio}`
     : total.desde && total.hasta ? `del ${total.desde} al ${total.hasta}` : "sin serie diaria";
   const segmentoMinuscula = segmento.toLocaleLowerCase("es");
+  // Una sola escala para todas las filas y el total: la meta en el mismo punto.
+  const escala: Escala = {
+    tope: topeComun([...filas.map((fila) => fila.pct), total.pct]),
+    ventana: modelo.ventana ?? null,
+    diasConEnvios: modelo.ritmo?.dias ?? null,
+  };
   const selector = modelo.selector ?? null;
 
   return (
@@ -261,26 +228,34 @@ export function CuotasFaltante({
             <span role="columnheader">Efectivas{sufijoDeOrigen(modelo.origen)} y meta</span>
             <span role="columnheader" className="is-num">Efect. / meta</span>
             <span role="columnheader" className="is-num">%</span>
-            <span role="columnheader">Acumulado por día</span>
+            <span role="columnheader">{escala.ventana ? `Ritmo al ${fechaCorta(escala.ventana.cierre)}` : "Ritmo al cierre"}</span>
             {conCumplio ? <span role="columnheader" className="is-num">Cumplió</span> : null}
             <span role="columnheader" className="is-num">Sin llamar</span>
           </div>
           <div role="rowgroup" className="mon-tel-cuotas-cuerpo">
-            {filas.map((fila) => <FilaDeLaTabla key={fila.clave} fila={fila} conCumplio={conCumplio} />)}
+            {filas.map((fila) => <FilaDeLaTabla key={fila.clave} fila={fila} conCumplio={conCumplio} escala={escala} />)}
           </div>
           <div role="row" className="mon-tel-cuotas-fila is-total">
             <span role="rowheader"><b>Total</b></span>
             <span role="cell" className={`mon-tel-cuotas-faltan is-num${total.faltan ? " is-falta" : total.faltan === 0 ? " is-cumple" : ""}`}>
               {total.faltan == null ? "—" : fmt(total.faltan)}
             </span>
-            <span role="cell"><BarraConMeta efectivas={total.efectivas} meta={total.meta} conRotulo={false} /></span>
+            <span role="cell" className="mon-tel-cuotas-total-barra">
+              <BarraAlCierre pct={total.pct} tope={escala.tope} ventana={escala.ventana} conRotulo={false} />
+              {escala.ventana ? (
+                <small className="mon-tel-cuotas-rango">{`Campo del ${fechaCorta(escala.ventana.inicio)} al ${fechaCorta(escala.ventana.cierre)}`}</small>
+              ) : null}
+            </span>
             <span role="cell" className="mon-tel-cuotas-sobre is-num">
               <b>{fmt(total.efectivasDeMetas)}</b>
               <span> / {total.meta == null ? "—" : fmt(total.meta)}</span>
             </span>
             <span role="cell" className="mon-tel-cuotas-pct is-num is-total">{porcentaje(total.pct)}</span>
-            <span role="cell" className="mon-tel-cuotas-rango">
-              {total.desde && total.hasta ? `Del ${total.desde} al ${total.hasta}` : "—"}
+            <span role="cell">
+              <RitmoAlCierreCelda
+                ventana={escala.ventana}
+                ritmo={ritmoAlCierre({ efectivas: total.efectivasDeMetas, faltan: total.faltan, diasConEnvios: escala.diasConEnvios, ventana: escala.ventana })}
+              />
             </span>
             {conCumplio ? <span role="cell" className="is-num">{total.cumplio ?? "—"}</span> : null}
             <span role="cell" className="is-num"><b>{fmt(total.sinLlamar)}</b></span>

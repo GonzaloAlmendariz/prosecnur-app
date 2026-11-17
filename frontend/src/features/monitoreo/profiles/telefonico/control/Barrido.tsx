@@ -100,7 +100,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
             base={modelo.llamados}
             tramos={[{ clave: "efectiva", valor: modelo.efectivasHoja }]}
             nota={`${porcentaje(modelo.llamados ? (modelo.efectivasHoja / modelo.llamados) * 100 : null)} de los llamados`}
-            notaTitulo={`Kobo registra ${n(modelo.efectivasKobo)}`}
+            notaTitulo={`La plataforma registra ${n(modelo.efectivasKobo)}`}
           />
           <Tarjeta
             rotulo="Sin llamar"
@@ -135,7 +135,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
                   <th scope="col" className="is-num">Parcial</th>
                   <th scope="col" className="is-num">Rechazo</th>
                   <th scope="col" className="is-num">Sin llamar</th>
-                  <th scope="col" className="is-num">Efectivas Kobo</th>
+                  <th scope="col" className="is-num">Efectivas plataforma</th>
                 </tr>
               </thead>
               <tbody>

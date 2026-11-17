@@ -23,6 +23,13 @@ function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
 }
 
+function decimal(valor: number | null | undefined) {
+  return valor == null ? "—" : valor.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+const HOJA_SIN_ENVIO = "Efectivas en la hoja sin envío efectivo en la plataforma";
+const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
+
 function TablaDeCarga({
   modelo,
   elegido,
@@ -42,11 +49,18 @@ function TablaDeCarga({
             <th scope="col" className="is-num">Asignados</th>
             <th scope="col">Llamados</th>
             <th scope="col" className="is-num">Sin llamar</th>
-            <th scope="col" className="is-num">Efect. hoja</th>
-            <th scope="col" className="is-num">Efect. Kobo</th>
-            <th scope="col" className="is-num" title="Efectivas de Kobo cruzadas al caso que la hoja no marca efectivas">Brecha</th>
-            <th scope="col" className="is-num">Sin efectiva</th>
-            <th scope="col" className="is-num" title="Promedio de intentos entre sus casos que se pueden reintentar">Intentos por caso</th>
+            <th scope="col" className="is-num">Efectivas hoja</th>
+            <th scope="col" className="is-num">Efectivas plataforma</th>
+            <th scope="col" className="is-num" title={HOJA_SIN_ENVIO}>Hoja sin envío</th>
+            <th scope="col" className="is-num" title={ENVIO_SIN_HOJA}>Envío sin hoja</th>
+            <th scope="col" className="is-num" title="Llamados que no terminaron en efectiva">Sin efectiva</th>
+            <th
+              scope="col"
+              className="is-num"
+              title={`Promedio de intentos entre sus casos que se pueden reintentar${modelo.medianaIntentos == null ? "" : `; el equipo hace ${decimal(modelo.medianaIntentos)}`}`}
+            >
+              Intentos por caso
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -64,9 +78,13 @@ function TablaDeCarga({
                 <td className={`is-num mon-equipo-sin-llamar${altoSinLlamar ? " is-alto" : ""}`}>{n(op.sinLlamar)}</td>
                 <td className="is-num">{n(op.efectivasHoja)}</td>
                 <td className="is-num">{n(op.efectivasKobo)}</td>
-                <td className={`is-num${op.brecha ? " mon-equipo-brecha" : ""}`}>{op.brecha ? `+${n(op.brecha)}` : "0"}</td>
+                <td className={`is-num${op.hojaSinEnvio ? " mon-equipo-brecha" : ""}`} title={op.hojaSinEnvio ? HOJA_SIN_ENVIO : undefined}>{n(op.hojaSinEnvio)}</td>
+                <td className={`is-num${op.envioSinHoja ? " mon-equipo-desactualizada" : ""}`} title={op.envioSinHoja ? ENVIO_SIN_HOJA : undefined}>{n(op.envioSinHoja)}</td>
                 <td className="is-num">{pctConEspacio(op.pctSinEfectiva)}</td>
-                <td className="is-num">{op.promedioIntentos == null ? "—" : op.promedioIntentos.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+                <td className={`is-num${op.intensidad === "bajo" ? " mon-equipo-insiste-poco" : ""}`} title={op.intensidad === "bajo" ? "Insiste menos que el equipo" : undefined}>
+                  {decimal(op.promedioIntentos)}
+                  {op.intensidad === "bajo" ? <span className="pulso-sr-only">, insiste menos que el equipo</span> : null}
+                </td>
               </tr>
             );
           })}
@@ -78,6 +96,7 @@ function TablaDeCarga({
               <td className="is-num">{n(modelo.sinAsignar.asignados)}</td>
               <td className="is-num">0</td>
               <td className="is-num">{n(modelo.sinAsignar.efectivasKobo)}</td>
+              <td className="is-num">—</td>
               <td className="is-num">—</td>
               <td className="is-num">—</td>
               <td className="is-num">—</td>
@@ -154,7 +173,7 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
         <span className="mon-equipo-baldosa is-efectiva">
           <span className="mon-ctl-antetitulo">Efectivas</span>
           <b className="is-num">{n(operador.efectivasHoja)}</b>
-          <small>Kobo {n(operador.efectivasKobo)}</small>
+          <small title={`${n(operador.efectivasHoja)} en la hoja, ${n(operador.efectivasKobo)} en la plataforma`}>{n(operador.efectivasKobo)} en la plataforma</small>
         </span>
       </div>
       <SinBarrer sinBarrer={sinBarrer} disponible={sinBarrerDisponible} />
@@ -179,16 +198,25 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
           </dl>
         </section>
       ) : null}
-      <section className="mon-equipo-bloque" aria-label="Insistencia y registro">
+      <section className="mon-equipo-bloque" aria-label="Insistencia">
         <header className="mon-ctl-panel-cabecera mon-equipo-bloque-cabecera">
-          <b>Insistencia y registro</b>
+          <b>Insistencia</b>
         </header>
         <dl className="mon-equipo-datos">
           <div><dt>Casos que se pueden reintentar</dt><dd>{n(operador.reintentables)}</dd></div>
           <div><dt>No contesta</dt><dd>{n(operador.noContesta)}</dd></div>
-          <div><dt>Intentos por caso reintentable</dt><dd>{operador.promedioIntentos == null ? "—" : operador.promedioIntentos.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</dd></div>
+          <div className={operador.intensidad === "bajo" ? "is-alerta" : undefined}><dt>Intentos por caso reintentable</dt><dd>{decimal(operador.promedioIntentos)}</dd></div>
+          {modelo.medianaIntentos == null ? null : <div><dt>Mediana del equipo</dt><dd>{decimal(modelo.medianaIntentos)}</dd></div>}
           <div><dt>Sin efectiva entre los llamados</dt><dd>{pctConEspacio(operador.pctSinEfectiva)}</dd></div>
-          <div className={operador.brecha ? "is-alerta" : undefined}><dt>Efectivas en Kobo sin marcar en la hoja</dt><dd>{n(operador.brecha)}</dd></div>
+        </dl>
+      </section>
+      <section className="mon-equipo-bloque" aria-label="Hoja frente a la plataforma">
+        <header className="mon-ctl-panel-cabecera mon-equipo-bloque-cabecera">
+          <b>Hoja frente a la plataforma</b>
+        </header>
+        <dl className="mon-equipo-datos">
+          <div className={operador.hojaSinEnvio ? "is-alerta" : undefined}><dt>Efectivas en la hoja sin envío</dt><dd>{n(operador.hojaSinEnvio)}</dd></div>
+          <div className={operador.envioSinHoja ? "is-desactualizada" : undefined}><dt>Envíos sin marcar en la hoja</dt><dd>{n(operador.envioSinHoja)}</dd></div>
         </dl>
       </section>
       <section className="mon-equipo-bloque mon-equipo-status" aria-label="Status en la hoja">
@@ -218,7 +246,7 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
 
 /**
  * Control › Equipo: cómo rinde cada responsable. «Carga» con la producción y
- * la brecha frente a Kobo; «Estados por operador» con la matriz de desvíos.
+ * la diferencia con la plataforma en los dos sentidos, ordenada por alerta; "Estados por operador" con la matriz de desvíos.
  * A la derecha, la ficha del operador elegido (`foco`). Sin acciones: la
  * asignación se cambia en la hoja del equipo.
  */
@@ -254,7 +282,7 @@ export function Equipo({
         {panel.abierto ? (
           <EquipoMatriz matriz={modelo.matriz} elegido={elegido?.nombre ?? null} onElegir={(nombre) => escribirFoco(nombre)} />
         ) : (
-          // Qué es «Brecha» e «Intentos por caso» va en el tooltip de su columna, no en un pie «rótulo: comentario».
+          // Qué miden "Hoja sin envío", "Envío sin hoja" e "Intentos por caso" va en el tooltip de su columna.
           <TablaDeCarga modelo={modelo} elegido={elegido?.nombre ?? null} onElegir={(nombre) => escribirFoco(nombre)} />
         )}
       </section>

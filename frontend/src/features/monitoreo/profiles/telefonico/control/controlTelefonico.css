@@ -574,8 +574,21 @@
 }
 
 .mon-equipo-llamados {
-  min-width: 128px;
+  min-width: 112px;
   white-space: nowrap;
+}
+
+/* Diez columnas de cifras: la cabecera parte en dos líneas ("Hoja sin /
+ * envío") para que el ancho lo dicten los datos y "Intentos por caso" quepa
+ * a 1440 junto a la ficha. La fila de cabecera crece con ella. */
+.mon-equipo-tabla-panel .mon-ctl-tabla-marco,
+.mon-equipo-tabla-panel .mon-ctl-tabla {
+  --mon-ctl-cabecera-alto: 44px;
+}
+
+.mon-equipo-tabla-panel .mon-ctl-tabla thead th {
+  line-height: 1.25;
+  white-space: normal;
 }
 
 /* Las columnas extremas toman el margen de la cabecera de la tarjeta (16 px):
@@ -620,9 +633,17 @@
   font-weight: var(--pulso-weight-bold);
 }
 
-.mon-equipo-brecha {
+/* Las dos alertas del operador: declara efectivas sin envío en la plataforma
+ * o insiste menos que el equipo. La hoja desactualizada (envío sin marcar) es
+ * un aviso menor: mismo tono, sin negrita. */
+.mon-equipo-brecha,
+.mon-equipo-insiste-poco {
   color: var(--pulso-warn-fg);
   font-weight: var(--pulso-weight-bold);
+}
+
+.mon-equipo-desactualizada {
+  color: var(--pulso-warn-fg);
 }
 
 .mon-equipo-vistas {
@@ -917,6 +938,11 @@
 }
 
 .mon-equipo-datos div.is-alerta dd {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-equipo-datos div.is-desactualizada dd {
   color: var(--pulso-warn-fg);
 }
 

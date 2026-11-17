@@ -308,7 +308,7 @@ export function notaSinCategoria(
   const nombre = segmento.toLocaleLowerCase("es");
   const fmt = (n: number) => formatoConteo(n);
   const partes = [
-    sinCategoria ? `${fmt(sinCategoria)} ${sinCategoria === 1 ? "efectiva" : "efectivas"} de Kobo sin ${nombre}` : "",
+    sinCategoria ? `${fmt(sinCategoria)} ${sinCategoria === 1 ? "efectiva" : "efectivas"} de la plataforma sin ${nombre}` : "",
     ...fueraDeCuota.map((item) => `${fmt(item.casos)} en "${item.nombre}", que no tiene cuota`),
     sinFecha ? `${fmt(sinFecha)} sin fecha` : "",
   ].filter(Boolean);
@@ -369,8 +369,8 @@ export function motivoSinSerie(
   } else partes.push(`Ninguna de las ${n(hoja.filas)} filas de la hoja de barrido tiene fecha de llamada`);
   partes.push(
     efectivasSinFecha
-      ? `Kobo trae ${n(efectivasSinFecha)} ${efectivasSinFecha === 1 ? "efectiva" : "efectivas"} sin fecha`
-      : "Kobo no trae efectivas en este corte",
+      ? `La plataforma trae ${n(efectivasSinFecha)} ${efectivasSinFecha === 1 ? "efectiva" : "efectivas"} sin fecha`
+      : "La plataforma no trae efectivas en este corte",
   );
   return `${partes.join(". ")}.`;
 }

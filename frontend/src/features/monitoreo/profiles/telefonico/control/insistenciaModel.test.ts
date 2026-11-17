@@ -7,6 +7,7 @@ import {
   siglaDeCuota,
   escalaDeIntentos,
   filtrarCola,
+  responsablesPorAlerta,
   telefonosPorCaso,
 } from "../../../core/colaDeInsistenciaModel";
 import { casosDeCola, chipsDeInsistencia, estadoDeInsistencia, repartoDelEquipo, responsablesDeCola } from "./insistenciaModel";
@@ -61,12 +62,33 @@ describe("Control › Insistencia del telefónico", () => {
     expect(casos[0].origen).toBeNull();
   });
 
-  it("ordena por más intentos primero (P12 abierta, configurable)", () => {
+  it("pone primero lo urgente: el mismo día, el caso menos intentado; sin dato de intentos cuenta como cero", () => {
     const casos = casosDeCola(cola);
     const orden = filtrarCola(casos, { ...FILTROS_INICIALES, responsable: "Op-09" }).map((caso) => caso.intentos);
-    expect(orden).toEqual([3, 3, 2, 1, 1, null]);
+    expect(orden).toEqual([null, 1, 1, 2, 3, 3]);
     const porFecha = filtrarCola(casos, { ...FILTROS_INICIALES, orden: "resultado" }).map((caso) => caso.status);
     expect(porFecha[0]).toBe("Contactar después");
+  });
+
+  it("por defecto, el último intento más antiguo va primero aunque tenga más intentos que uno reciente", () => {
+    const casos = casosDeCola([
+      fila("RECIENTE", "Op-01", 1, "No contesta", { Fecha: "2026-07-10" }),
+      fila("VIEJO", "Op-01", 4, "No contesta", { Fecha: "2026-07-01" }),
+      fila("VIEJO-POCO", "Op-01", 1, "No contesta", { Fecha: "2026-07-01" }),
+      fila("SIN-FECHA", "Op-01", 1, "No contesta", { Fecha: "" }),
+    ]);
+    expect(filtrarCola(casos, FILTROS_INICIALES).map((caso) => caso.codigo)).toEqual(["VIEJO-POCO", "VIEJO", "RECIENTE", "SIN-FECHA"]);
+    expect(filtrarCola(casos, { ...FILTROS_INICIALES, orden: "menos-intentos" }).map((caso) => caso.codigo))
+      .toEqual(["VIEJO-POCO", "RECIENTE", "SIN-FECHA", "VIEJO"]);
+  });
+
+  it("lista primero a quien insiste menos que el equipo y después por casos en cola", () => {
+    const lista = responsablesPorAlerta([
+      { nombre: "Mucho", sinAsignar: false, enCola: 50, yaEfectivas: 0, promedio: 8, sinDato: 0, porLlamar: 0, intensidad: "sobre" },
+      { nombre: "Media", sinAsignar: false, enCola: 60, yaEfectivas: 0, promedio: 4, sinDato: 0, porLlamar: 0, intensidad: "en" },
+      { nombre: "Poco", sinAsignar: false, enCola: 20, yaEfectivas: 0, promedio: 1.2, sinDato: 0, porLlamar: 0, intensidad: "bajo" },
+    ]);
+    expect(lista.map((item) => item.nombre)).toEqual(["Poco", "Media", "Mucho"]);
   });
 
   it("oculta las efectivas en Kobo cuando se pide", () => {
@@ -102,7 +124,7 @@ describe("Control › Insistencia del telefónico", () => {
     expect(estadoDeInsistencia(null).clave).toBe("sin-hoja");
     expect(chipsDeInsistencia(reportes([{ id: "cola_insistencia", rows: cola }]))).toEqual([
       "7 casos por rellamar",
-      "1 ya es efectiva en Kobo",
+      "1 ya es efectiva en la plataforma",
     ]);
   });
 

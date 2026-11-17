@@ -31,7 +31,7 @@ describe("Control › Equipo del telefónico", () => {
     const equipo = construirEquipo({
       reports: reportes({
         operacion_responsable: [
-          { Actor: "Homologación", Responsable: "Op-01", "Casos asignados": 40, Barridos: 30, "No barridos": 10, "Efectivas telefónicas": 12, "Efectivas Kobo": 14, "Efectiva Kobo sin tel. efectiva": 2, "Sin efectiva": 18 },
+          { Actor: "Homologación", Responsable: "Op-01", "Casos asignados": 40, Barridos: 30, "No barridos": 10, "Efectivas telefónicas": 12, "Efectivas Kobo": 14, "Efectiva Kobo sin tel. efectiva": 2, "Tel. efectiva sin efectiva Kobo": 1, "Sin efectiva": 18 },
           { Actor: "Vinculación", Responsable: "Op-01", "Casos asignados": 6, Barridos: 6, "No barridos": 0, "Efectivas telefónicas": 3, "Efectivas Kobo": 3, "Efectiva Kobo sin tel. efectiva": 0, "Sin efectiva": 3 },
           { Actor: "Homologación", Responsable: "Sin responsable", "Casos asignados": 19, Barridos: 0, "No barridos": 19, "Efectivas Kobo": 0 },
         ],
@@ -43,9 +43,66 @@ describe("Control › Equipo del telefónico", () => {
       reglas: [],
     });
     expect(equipo.operadores).toHaveLength(1);
-    expect(equipo.operadores[0]).toMatchObject({ asignados: 46, llamados: 36, sinLlamar: 10, efectivasHoja: 15, efectivasKobo: 17, brecha: 2, sinEfectiva: 21, reintentables: 12, noContesta: 7 });
+    expect(equipo.operadores[0]).toMatchObject({ asignados: 46, llamados: 36, sinLlamar: 10, efectivasHoja: 15, efectivasKobo: 17, hojaSinEnvio: 1, envioSinHoja: 2, sinEfectiva: 21, reintentables: 12, noContesta: 7 });
     expect(equipo.operadores[0].pctSinEfectiva).toBeCloseTo(58.33, 1);
     expect(equipo.operadores[0].promedioIntentos).toBeCloseTo(3.5, 5);
     expect(equipo.sinAsignar).toEqual({ asignados: 19, efectivasKobo: 0 });
+  });
+
+  // Demo telefónico, 2026-11-16: Ines tenía 22 efectivas en la hoja y 15 en la
+  // plataforma y la vista decía «Brecha 0»; sólo contaba el otro sentido.
+  it("cuenta la diferencia con la plataforma en los dos sentidos", () => {
+    const equipo = construirEquipo({
+      reports: reportes({
+        operacion_responsable: [
+          { Responsable: "Ines", "Casos asignados": 88, Barridos: 73, "Efectivas telefónicas": 22, "Efectivas Kobo": 15, "Tel. efectiva sin efectiva Kobo": 7, "Efectiva Kobo sin tel. efectiva": 0 },
+          { Responsable: "Bruno", "Casos asignados": 90, Barridos: 80, "Efectivas telefónicas": 24, "Efectivas Kobo": 26, "Tel. efectiva sin efectiva Kobo": 0, "Efectiva Kobo sin tel. efectiva": 2 },
+        ],
+      }),
+      reglas: [],
+    });
+    const porNombre = new Map(equipo.operadores.map((op) => [op.nombre, op]));
+    expect(porNombre.get("Ines")).toMatchObject({ hojaSinEnvio: 7, envioSinHoja: 0 });
+    expect(porNombre.get("Bruno")).toMatchObject({ hojaSinEnvio: 0, envioSinHoja: 2 });
+  });
+
+  it("insistir menos que el equipo es la alerta; insistir más no lo es", () => {
+    const fila = (nombre: string, asignados: number) => ({ Responsable: nombre, "Casos asignados": asignados, Barridos: asignados });
+    const intentos = (nombre: string, promedio: number) => ({ Responsable: nombre, "Casos reintentables": 10, "Promedio intentos": promedio });
+    const equipo = construirEquipo({
+      reports: reportes({
+        operacion_responsable: [fila("Ana", 90), fila("Diego", 113), fila("Felipe", 84), fila("Julia", 165), fila("Hugo", 30)],
+        reintentos_responsable: [intentos("Ana", 3.5), intentos("Diego", 1.4), intentos("Felipe", 8), intentos("Julia", 3.9), intentos("Hugo", 1.2)],
+      }),
+      reglas: [],
+    });
+    const porNombre = new Map(equipo.operadores.map((op) => [op.nombre, op]));
+    expect(equipo.medianaIntentos).toBe(3.5);
+    expect(porNombre.get("Diego")?.intensidad).toBe("bajo");
+    expect(porNombre.get("Felipe")?.intensidad).toBe("sobre");
+    expect(porNombre.get("Julia")?.intensidad).toBe("en");
+    // Arriba quien insiste poco, el de más casos primero; el que insiste mucho no sube.
+    expect(equipo.operadores.map((op) => op.nombre)).toEqual(["Diego", "Hugo", "Ana", "Felipe", "Julia"]);
+  });
+
+  it("la efectiva declarada sin envío va antes que la insistencia baja", () => {
+    const equipo = construirEquipo({
+      reports: reportes({
+        operacion_responsable: [
+          { Responsable: "Ana", "Casos asignados": 90, "Tel. efectiva sin efectiva Kobo": 0, "Efectiva Kobo sin tel. efectiva": 3 },
+          { Responsable: "Diego", "Casos asignados": 113, "Tel. efectiva sin efectiva Kobo": 0 },
+          { Responsable: "Ines", "Casos asignados": 88, "Tel. efectiva sin efectiva Kobo": 7 },
+          { Responsable: "Julia", "Casos asignados": 165, "Tel. efectiva sin efectiva Kobo": 0 },
+        ],
+        reintentos_responsable: [
+          { Responsable: "Ana", "Casos reintentables": 10, "Promedio intentos": 3.6 },
+          { Responsable: "Diego", "Casos reintentables": 10, "Promedio intentos": 1.4 },
+          { Responsable: "Ines", "Casos reintentables": 10, "Promedio intentos": 3.5 },
+          { Responsable: "Julia", "Casos reintentables": 10, "Promedio intentos": 3.9 },
+        ],
+      }),
+      reglas: [],
+    });
+    expect(equipo.operadores.map((op) => op.nombre)).toEqual(["Ines", "Diego", "Ana", "Julia"]);
   });
 });

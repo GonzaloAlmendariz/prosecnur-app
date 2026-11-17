@@ -107,7 +107,7 @@ export function DialogoNuevaRonda({
           </ul>
           <label className="mon-sup-buscar">
             <span>Agregar casos a mano</span>
-            <input value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder="Buscar por CodPulso, proGres o enumerador" />
+            <input value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder="Buscar por código, proGres o enumerador" />
           </label>
           {encontrados.length ? (
             <ul className="mon-sup-dialogo-encontrados">

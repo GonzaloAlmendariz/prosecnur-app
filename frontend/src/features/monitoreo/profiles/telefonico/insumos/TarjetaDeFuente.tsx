@@ -39,7 +39,7 @@ export function AcreditacionPhoneSourceSlotCard({
     ? "define la base y las cuotas"
     : slot.key === "barrido"
       ? "define responsables y estados"
-      : "define avance y cruce CodPulso";
+      : "define avance y cruce por código";
   const rows = slot.sources.reduce((sum, source) => (
     sum + (slot.key === "plataforma" ? acreditacionSourceResponseCount(source) : sourceRowCount(source))
   ), 0) || rowFallback;

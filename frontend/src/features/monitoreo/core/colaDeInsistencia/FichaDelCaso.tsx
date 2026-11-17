@@ -26,10 +26,10 @@ export function FichaDelCaso({
   cerrable,
   onCerrar,
   panelProps,
-  plataforma = "Kobo",
+  plataforma,
   vacia = "Elige un caso de la cola.",
 }: {
-  /** Plataforma de las respuestas; Telefónico lee Kobo. */
+  /** Nombre de la plataforma si se conoce; sin él se dice "la plataforma" (puede ser Kobo o SurveyMonkey). */
   plataforma?: string;
   caso: CasoDeCola | null;
   /** Qué decir sin caso en la ficha. */
@@ -90,9 +90,9 @@ export function FichaDelCaso({
         </p>
       </section>
       <section className="mon-cola-ficha-bloque">
-        <span className="mon-cola-antetitulo">{`${plataforma} y tiempos`}</span>
+        <span className="mon-cola-antetitulo">{`${plataforma ?? "Plataforma"} y tiempos`}</span>
         <dl>
-          <Dato etiqueta={`Envío en ${plataforma}`} valor={caso.efectivaKobo ? "Efectiva" : "Sin efectiva"} />
+          <Dato etiqueta={`Envío en ${plataforma ?? "la plataforma"}`} valor={caso.efectivaKobo ? "Efectiva" : "Sin efectiva"} />
           <Dato
             etiqueta="Días sin registro"
             valor={dias == null ? "Sin fecha" : dias < 0 ? `fecha posterior al corte del ${corte}` : `${formatoConteo(dias)} al corte del ${corte}`}

@@ -63,7 +63,7 @@ export function Salvedades({
             tamano="normal"
             icono={<CheckCircle2 size={22} />}
             titulo="Sin efectivas con salvedad"
-            descripcion={`Las ${n(revisadas)} efectivas revisadas con los filtros activos se identifican en la hoja. Si alguna deja de cruzar, aparece aquí con su CodPulso, su responsable y lo que dice la hoja.`}
+            descripcion={`Las ${n(revisadas)} efectivas revisadas con los filtros activos se identifican en la hoja. Si alguna deja de cruzar, aparece aquí con su código, su responsable y lo que dice la hoja.`}
           />
         </section>
       </div>
@@ -79,10 +79,10 @@ export function Salvedades({
           <table className="mon-ctl-tabla mon-salvedades-tabla">
             <thead>
               <tr>
-                <th scope="col">CodPulso</th>
+                <th scope="col">Código</th>
                 <th scope="col">Envío</th>
                 <th scope="col">Responsable</th>
-                <th scope="col">Kobo</th>
+                <th scope="col">Plataforma</th>
                 <th scope="col">La hoja dice</th>
                 <th scope="col">Qué hacer</th>
               </tr>

@@ -120,10 +120,50 @@
   grid-column: 1 / -1;
 }
 
-.mon-dsc-centro {
+/* La columna central apila los casos que no coinciden y, si los hay, los
+ * envíos con el enlace de otro código. La tabla de casos cede alto y desplaza
+ * dentro; el grupo del enlace guarda su alto natural. */
+.mon-dsc-centro-columna {
   display: flex;
   flex-direction: column;
-  align-self: start;
+  gap: var(--pulso-space-3);
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mon-dsc-enlace {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mon-dsc-enlace-codigo {
+  display: block;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-dsc-enlace .mon-dsc-quien > small {
+  font-weight: var(--pulso-weight-regular);
+}
+
+.mon-dsc-tabla col.is-codigo-hoja { width: 150px; }
+.mon-dsc-tabla col.is-envio { width: 104px; }
+
+.mon-dsc-solo-enlace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.mon-dsc-centro {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-self: stretch;
   max-height: 100%;
   min-width: 0;
   min-height: 0;
@@ -195,7 +235,7 @@
 /* El código (con su proGres debajo), Kobo y la Decisión tienen ancho propio:
  * nunca se cortan. Hoja y Responsable (con su enumerador) se reparten el resto. */
 .mon-dsc-tabla col.is-codigo { width: 140px; }
-.mon-dsc-tabla col.is-kobo { width: 84px; }
+.mon-dsc-tabla col.is-kobo { width: 104px; }
 .mon-dsc-tabla col.is-decision { width: 172px; }
 
 .mon-dsc-progres,

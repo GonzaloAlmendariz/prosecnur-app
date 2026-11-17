@@ -1,5 +1,5 @@
 import type { ResponsableDeCola } from "../colaDeInsistenciaModel";
-import { fraseDelReparto, medianaDeIntentos } from "../colaDeInsistenciaModel";
+import { fraseDelReparto, medianaDeIntentos, responsablesPorAlerta } from "../colaDeInsistenciaModel";
 import { useFiltrosDeCola } from "../colaDeInsistenciaStore";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 
@@ -15,7 +15,8 @@ function decimal(valor: number) {
 
 /**
  * Lista de responsables de la cola: casos en cola y, en la barra, intentos por
- * caso frente a la mediana del equipo (la marca vertical). «Sin asignar» va
+ * caso frente a la mediana del equipo (la marca vertical). Arriba, quien insiste
+ * menos que el equipo, en el color de alerta. "Sin asignar" va
  * aparte y en gris: un caso sin responsable no es atraso de nadie.
  */
 export function ResponsablesDeCola({
@@ -26,7 +27,7 @@ export function ResponsablesDeCola({
   reparto: { porLlamarAsignados: number; repartidos: number | null; equipo: number };
 }) {
   const { filtros, cambiar } = useFiltrosDeCola();
-  const equipo = responsables.filter((item) => !item.sinAsignar);
+  const equipo = responsablesPorAlerta(responsables.filter((item) => !item.sinAsignar));
   const sinAsignar = responsables.find((item) => item.sinAsignar) ?? null;
   const mediana = medianaDeIntentos(responsables);
   const tope = Math.max(1, mediana ?? 0, ...equipo.map((item) => item.promedio ?? 0)) * 1.1;

@@ -392,8 +392,14 @@
   background: var(--pulso-warn-accent);
 }
 
-.mon-cola-responsable-barra i.is-sobre {
+/* La alerta es insistir menos que el equipo: esos casos se están cerrando
+ * antes de tiempo. Insistir más es lo esperado y va en el tono neutro. */
+.mon-cola-responsable-barra i.is-bajo {
   background: var(--pulso-warn-fg);
+}
+
+.mon-cola-responsable-barra i.is-sobre {
+  background: var(--pulso-text-soft);
 }
 
 .mon-cola-responsable-barra em {

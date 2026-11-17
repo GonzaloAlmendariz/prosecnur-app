@@ -3,6 +3,7 @@ import type { MonitoreoAcreditacionReports, MonitoreoProfile } from "../../../..
 import {
   SIN_RESPONSABLE,
   casosDeDiscrepancia,
+  conflictosDeEnlace,
   csvParaElEquipo,
   porResponsable,
   resumenDeDiscrepancias,
@@ -78,11 +79,39 @@ describe("Control › Discrepancias", () => {
     const grupos = porResponsable(casosDeDiscrepancia(CORTE, null));
     expect(grupos.map((grupo) => [grupo.responsable, grupo.casos.length])).toEqual([["Op-01", 2], ["Op-02", 1], [SIN_RESPONSABLE, 1]]);
     const texto = textoParaElEquipo(grupos);
-    expect(texto).toContain('Op-01 (2)\n- PDM1001, proGres XYZ-26-900001: Kobo tiene la efectiva y la hoja no la marca "Efectivo" (dice "No contesta")');
-    expect(texto).toContain('Op-02 (1)\n- PDM1114: La hoja dice "Efectivo" y Kobo no tiene envío');
+    expect(texto).toContain('Op-01 (2)\n- PDM1001, proGres XYZ-26-900001: La plataforma tiene la efectiva y la hoja no la marca "Efectivo" (dice "No contesta")');
+    expect(texto).toContain('Op-02 (1)\n- PDM1114: La hoja dice "Efectivo" y la plataforma no tiene envío');
     const csv = csvParaElEquipo(grupos.flatMap((grupo) => grupo.casos)).split("\n");
-    expect(csv[0]).toBe("Responsable,CodPulso,proGres,Qué pasa,La hoja dice,Fecha hoja,Envío en Kobo,Enumerador Kobo,Decisión");
+    expect(csv[0]).toBe("Responsable,Código,proGres,Discrepancia,La hoja dice,Fecha hoja,Envío en la plataforma,Enumerador en la plataforma,Decisión");
     expect(csv[1]).toContain("Cuenta mientras tanto");
     expect(csv.find((linea) => linea.includes("PDM1114"))).toContain("Va a Avisos");
+  });
+
+  // Demo telefónico: la plataforma trae TEL0164 escrito como TEL0153. Ninguna
+  // vista lo mostraba aunque el motor publica el bloque.
+  it("el enlace con otro código escrito trae lo que la hoja dice de los dos casos", () => {
+    const reportes = {
+      schema: "test", generated_at: "", reference_tabs: [],
+      sheets: [{ id: "monitoreo_telefonico", title: "Telefónico", blocks: [
+        { id: "conflicto_enlace_codpulso", title: "", columns: [], rows: [
+          { "Código del enlace": "TEL0167", "Código escrito": "TEL9999", Responsable: "", Fecha: "2026-11-14T22:45:31" },
+          { "Código del enlace": "TEL0164", "Código escrito": "TEL0153", Responsable: "", Fecha: "2026-11-10T16:50:18" },
+        ] },
+        { id: "comparacion_codpulso", title: "", columns: [], rows: [
+          { CodPulso: "TEL0164", Responsable: "Bruno", "Estado telefónico": "Efectiva" },
+          { CodPulso: "TEL0167", Responsable: "Bruno", "Estado telefónico": "Efectiva" },
+        ] },
+        { id: "cola_insistencia", title: "", columns: [], rows: [{ CodPulso: "TEL0153", Responsable: "Bruno", Status: "No contesta" }] },
+        { id: "control_tiempo_kobo", title: "", columns: [], rows: [{ CodPulso: "TEL0153", "Responsable plataforma": "t02" }] },
+      ] }],
+    } as unknown as MonitoreoAcreditacionReports;
+    const conflictos = conflictosDeEnlace(reportes);
+    expect(conflictos.map((item) => item.codigoDelEnlace)).toEqual(["TEL0164", "TEL0167"]);
+    expect(conflictos[0]).toMatchObject({
+      codigoEscrito: "TEL0153", enumerador: "t02", motivo: "otro-caso",
+      delEnlace: { status: "Efectiva", responsable: "Bruno" }, escrito: { status: "No contesta", responsable: "Bruno" },
+    });
+    expect(conflictos[1]).toMatchObject({ codigoEscrito: "TEL9999", escrito: null, motivo: "fuera-de-la-hoja" });
+    expect(conflictosDeEnlace(null)).toEqual([]);
   });
 });

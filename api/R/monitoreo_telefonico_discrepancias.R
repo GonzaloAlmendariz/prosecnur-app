@@ -357,11 +357,11 @@
       "discrepancias_telefonicas",
       "Discrepancias entre Kobo y la hoja de barrido",
       filas,
-      "Efectivas de Kobo que la hoja no marca «Efectivo» (cuentan mientras no se decida) y casos que la hoja marca «Efectivo» sin envío de Kobo (van a Avisos)."
+      "Efectivas de la plataforma que la hoja no marca \"Efectivo\" (cuentan mientras no se decida) y casos que la hoja marca \"Efectivo\" sin envío de la plataforma (van a Avisos)."
     ),
     .monitoreo_report_block(
       "equivalencias_nombres",
-      "Enumeradores de Kobo y responsables de la hoja",
+      "Enumeradores de la plataforma y responsables de la hoja",
       .monitoreo_equivalencias_df(enumeradores, .monitoreo_responsables_hoja(detalle), profile),
       "La misma persona escrita de dos formas. Las sugeridas ignoran tildes, mayúsculas, puntuación y el orden de las palabras; se confirman en Insumos › Llave y filtros."
     )

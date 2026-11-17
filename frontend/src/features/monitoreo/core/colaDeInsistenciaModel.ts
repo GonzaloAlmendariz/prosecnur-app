@@ -42,16 +42,23 @@ export type ResponsableDeCola = {
   sinDato: number;
   porLlamar: number;
   /** Intentos por caso frente a la mediana del equipo. */
-  intensidad: "sobre" | "en" | "bajo" | null;
+  intensidad: IntensidadDeIntentos | null;
 };
 
-export type OrdenDeCola = "intentos" | "resultado" | "fecha";
+export type IntensidadDeIntentos = "sobre" | "en" | "bajo";
 
-/** P12 sigue abierta: el orden por defecto es el del diseño y se puede cambiar. */
+export type OrdenDeCola = "prioridad" | "menos-intentos" | "resultado";
+
+/**
+ * La cola existe para decidir a quién volver a llamar. Lo urgente es el caso
+ * que lleva más tiempo sin intento y que menos se insistió; insistir muchas
+ * veces es lo esperado, no una alerta (Gonzalo, 2026-11-16). Por eso ningún
+ * orden pone primero los casos más intentados.
+ */
 export const ORDENES_DE_COLA: ReadonlyArray<{ id: OrdenDeCola; etiqueta: string }> = [
-  { id: "intentos", etiqueta: "Más intentos primero" },
+  { id: "prioridad", etiqueta: "Prioridad de rellamada" },
+  { id: "menos-intentos", etiqueta: "Menos intentos primero" },
   { id: "resultado", etiqueta: "Por último resultado" },
-  { id: "fecha", etiqueta: "Último intento más antiguo" },
 ];
 
 export type FiltroDeIntentos = "todos" | "1" | "2" | "3" | "4" | "5+" | "sin-dato";
@@ -83,7 +90,7 @@ export const FILTROS_INICIALES: FiltrosDeCola = {
   intentos: "todos",
   cuota: null,
   ocultarEfectivas: false,
-  orden: "intentos",
+  orden: "prioridad",
 };
 
 function normal(valor: string) {
@@ -112,22 +119,25 @@ export function filtrarCola(casos: readonly CasoDeCola[], filtros: FiltrosDeCola
 }
 
 export function ordenarCola(casos: readonly CasoDeCola[], orden: OrdenDeCola): CasoDeCola[] {
-  const intentos = (caso: CasoDeCola) => caso.intentos ?? -1;
+  // Sin dato de intentos se lee como cero: no consta que se haya insistido.
+  const intentos = (caso: CasoDeCola) => caso.intentos ?? 0;
   const porCodigo = (a: CasoDeCola, b: CasoDeCola) => a.codigo.localeCompare(b.codigo, "es", { numeric: true });
+  // Sin fecha va al final: no se sabe cuándo fue, no que sea lo más viejo.
+  const porFecha = (a: CasoDeCola, b: CasoDeCola) => {
+    if (a.fecha === b.fecha) return 0;
+    if (!a.fecha) return 1;
+    if (!b.fecha) return -1;
+    return a.fecha.localeCompare(b.fecha);
+  };
   return [...casos].sort((a, b) => {
     if (orden === "resultado") {
-      return a.status.localeCompare(b.status, "es") || intentos(b) - intentos(a) || porCodigo(a, b);
+      return a.status.localeCompare(b.status, "es") || porFecha(a, b) || intentos(a) - intentos(b) || porCodigo(a, b);
     }
-    if (orden === "fecha") {
-      // Sin fecha va al final: no se sabe cuándo fue, no que sea lo más viejo.
-      if (a.fecha !== b.fecha) {
-        if (!a.fecha) return 1;
-        if (!b.fecha) return -1;
-        return a.fecha.localeCompare(b.fecha);
-      }
-      return intentos(b) - intentos(a) || porCodigo(a, b);
+    if (orden === "menos-intentos") {
+      return intentos(a) - intentos(b) || porFecha(a, b) || porCodigo(a, b);
     }
-    return intentos(b) - intentos(a) || porCodigo(a, b);
+    // "prioridad": el último intento más antiguo primero y, el mismo día, el menos intentado.
+    return porFecha(a, b) || intentos(a) - intentos(b) || porCodigo(a, b);
   });
 }
 
@@ -187,14 +197,34 @@ function mediana(valores: number[]) {
  * contra el propio equipo, no contra un umbral absoluto.
  */
 export function conIntensidad(responsables: ReadonlyArray<Omit<ResponsableDeCola, "intensidad">>): ResponsableDeCola[] {
-  const referencia = mediana(responsables
-    .filter((item) => !item.sinAsignar && item.promedio != null)
-    .map((item) => item.promedio as number));
-  return responsables.map((item) => {
-    if (item.sinAsignar || item.promedio == null || referencia == null || referencia <= 0) return { ...item, intensidad: null };
-    const razon = item.promedio / referencia;
-    return { ...item, intensidad: razon >= 1.25 ? "sobre" : razon <= 0.75 ? "bajo" : "en" };
-  });
+  const referencia = medianaDe(responsables.filter((item) => !item.sinAsignar).map((item) => item.promedio));
+  return responsables.map((item) => ({ ...item, intensidad: item.sinAsignar ? null : intensidadDeIntentos(item.promedio, referencia) }));
+}
+
+/** Mediana de los valores con dato; `null` si ninguno lo tiene. */
+export function medianaDe(valores: ReadonlyArray<number | null>): number | null {
+  return mediana(valores.filter((valor): valor is number => valor != null));
+}
+
+/**
+ * Intentos por caso de una persona frente a la mediana del equipo: 25 % por
+ * debajo es "bajo" (la alerta: cierra casos sin insistir), 25 % por encima es
+ * "sobre" (lo esperado, no una alerta).
+ */
+export function intensidadDeIntentos(promedio: number | null, referencia: number | null): IntensidadDeIntentos | null {
+  if (promedio == null || referencia == null || referencia <= 0) return null;
+  const razon = promedio / referencia;
+  return razon >= 1.25 ? "sobre" : razon <= 0.75 ? "bajo" : "en";
+}
+
+/**
+ * Orden de la lista de responsables: primero quien insiste menos que el equipo
+ * (es a quien hay que pedirle que vuelva a llamar) y, dentro de cada grupo, quien
+ * tiene más casos en cola. "Sin asignar" no entra: va aparte.
+ */
+export function responsablesPorAlerta(responsables: readonly ResponsableDeCola[]): ResponsableDeCola[] {
+  const rango = (item: ResponsableDeCola) => (item.intensidad === "bajo" ? 0 : 1);
+  return [...responsables].sort((a, b) => rango(a) - rango(b) || b.enCola - a.enCola || a.nombre.localeCompare(b.nombre, "es"));
 }
 
 export function medianaDeIntentos(responsables: readonly ResponsableDeCola[]): number | null {

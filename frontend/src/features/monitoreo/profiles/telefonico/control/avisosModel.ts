@@ -325,7 +325,7 @@ export function avisosDeLosBloques(
       codigo: "duracion_menor_5min",
       destino: { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } },
       donde: "",
-      fuente: "Duración de los envíos de Kobo",
+      fuente: "Duración de los envíos de la plataforma",
       desglose: [],
       afectados: [...cortas].sort((a, b) => (a.segundos ?? 0) - (b.segundos ?? 0)).map((envio) => ({
         codigo: envio.codigo, responsable: envio.responsable, fecha: envio.fecha ?? "", nota: duracionLegible(envio.segundos),
@@ -337,14 +337,14 @@ export function avisosDeLosBloques(
     avisos.push({
       id: "codpulso-repetido-en-kobo",
       nivel: "media",
-      titulo: "CodPulso repetido en Kobo",
+      titulo: "Código repetido en la plataforma",
       detalle: `Más de un envío efectivo en ${repetidos.slice(0, 4).join(", ")}${repetidos.length > 4 ? " y otros" : ""}`,
       casos: repetidos.length,
       unidad: "casos",
       codigo: "codpulso_repetido",
       destino: { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } },
       donde: "",
-      fuente: "Duración de los envíos de Kobo",
+      fuente: "Duración de los envíos de la plataforma",
       desglose: [],
       afectados: respuestas.envios.filter((envio) => envio.marcas.includes("repetida")).map((envio) => ({
         codigo: envio.codigo, responsable: envio.responsable, fecha: envio.fecha ?? "", nota: duracionLegible(envio.segundos),
@@ -365,14 +365,14 @@ export function avisosDeLosBloques(
       id: "efectivo-sin-kobo",
       // Alta, como en el motor: la discrepancia se avisa rápido al equipo (P2).
       nivel: "alta",
-      titulo: 'La hoja dice "Efectivo" y Kobo no tiene envío',
-      detalle: "No cuentan en el avance hasta que llegue su envío de Kobo",
+      titulo: 'La hoja dice "Efectivo" y la plataforma no tiene envío',
+      detalle: "No cuentan en el avance hasta que llegue su envío",
       casos: efectivoSinKobo.length,
       unidad: "casos",
       codigo: "efectivo_sin_kobo",
       destino: { etiqueta: "Hoja del equipo", direccion: null },
       donde: "",
-      fuente: "Cruce de CodPulso entre la hoja y Kobo",
+      fuente: "Cruce por código entre la hoja y la plataforma",
       desglose: [...porResponsable.entries()]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
         .map(([etiqueta, valor]) => ({ etiqueta, valor })),
@@ -390,14 +390,14 @@ export function avisosDeLosBloques(
     avisos.push({
       id: "la-hoja-dejo-de-registrar",
       nivel: "alta",
-      titulo: 'Efectivas en Kobo cuyo caso sigue "No barrido"',
-      detalle: "Kobo registra la entrevista y la hoja de barrido no la marcó",
+      titulo: 'Efectivas en la plataforma cuyo caso sigue "No barrido"',
+      detalle: "La plataforma registra la entrevista y la hoja de barrido no la marcó",
       casos: sinRegistrar.length,
       unidad: "casos",
       codigo: "barrido_desfasado",
       destino: { etiqueta: "Discrepancias, en Control", direccion: { seccion: "control", pestana: "discrepancias" } },
       donde: "",
-      fuente: "Cruce de CodPulso entre Kobo y la hoja",
+      fuente: "Cruce por código entre la plataforma y la hoja",
       desglose: [],
       afectados: sinRegistrar.map((fila) => ({
         codigo: texto(fila.CodPulso), responsable: texto(fila.Responsable), fecha: texto(fila["Fecha Kobo"]), nota: texto(fila.Sede ?? fila.Actor),

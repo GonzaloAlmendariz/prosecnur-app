@@ -97,7 +97,7 @@ export function Ritmo({
   const rotulo = rotuloDelSegmento(segmento);
   // El origen lo publica cada fila de cuota (por actor); la serie lo confirma cuando no trae una sola de Kobo.
   const origenDeCuotas = origenDeEfectivas(filasDeBloque(reports, ["cuotas_variable", "cuotas_telefonicas", "cuotas_por_variable"]));
-  const deOrigen = kobo.origen === "hoja" || origenDeCuotas === "hoja" ? "de la hoja" : origenDeCuotas === "mixto" ? "de Kobo y de la hoja" : "de Kobo";
+  const deOrigen = kobo.origen === "hoja" || origenDeCuotas === "hoja" ? "de la hoja" : origenDeCuotas === "mixto" ? "de la plataforma y de la hoja" : "de la plataforma";
   // Un día sin efectivas de Kobo conserva el acumulado del día anterior (RMS
   // ficticio mostraba «—» el 15/10 y el 16/10 entre 1 y 36).
   const acumuladoAl = (iso: string) => {
@@ -224,7 +224,7 @@ export function Ritmo({
               <thead>
                 <tr>
                   <th scope="col">Día</th>
-                  <th scope="col" className="is-num">Kobo</th>
+                  <th scope="col" className="is-num">Plataforma</th>
                   <th scope="col" className="is-num">Acumulado</th>
                   <th scope="col" className="is-num">Hoja</th>
                 </tr>
