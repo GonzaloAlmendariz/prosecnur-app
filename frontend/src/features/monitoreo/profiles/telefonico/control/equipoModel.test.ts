@@ -142,4 +142,57 @@ describe("Control › Equipo del telefónico", () => {
     expect(equipo.operadores[0].diasSinActividad).toBe(5);
     expect(equipo.operadores.find((op) => op.nombre === "Bruno")?.noBarre).toBe(false);
   });
+
+  it("QA 2026-11-17: quien hace entrevistas cortas sube después de no barrer y de las efectivas sin envío", () => {
+    const fila = (Responsable: string, asignados: number, sinLlamar: number, hojaSinEnvio = 0) => ({
+      Responsable, "Casos asignados": asignados, Barridos: asignados - sinLlamar, "No barridos": sinLlamar, "Tel. efectiva sin efectiva Kobo": hojaSinEnvio,
+    });
+    const intentos = (Responsable: string, promedio: number) => ({ Responsable, "Casos reintentables": 10, "Promedio intentos": promedio });
+    const corta = (CodPulso: string, operador: string) => ({ CodPulso, "Responsable plataforma": operador, "Duración segundos": 120 });
+    const equipo = construirEquipo({
+      reports: reportes({
+        operacion_responsable: [fila("Carla", 90, 72), fila("Ines", 88, 15, 7), fila("Hugo", 125, 18), fila("Diego", 113, 15), fila("Ana", 90, 8)],
+        reintentos_responsable: [intentos("Carla", 4), intentos("Ines", 3.5), intentos("Hugo", 4), intentos("Diego", 1.4), intentos("Ana", 3.5)],
+        control_tiempo_kobo: [corta("A", "t08"), corta("B", "t08"), corta("C", "t08")],
+        equivalencias_nombres: [{ "Enumerador Kobo": "t08", "Responsable hoja": "Hugo", Estado: "confirmada" }],
+      }),
+      reglas: [],
+    });
+    expect(equipo.operadores.map((op) => op.nombre)).toEqual(["Carla", "Ines", "Hugo", "Diego", "Ana"]);
+    expect(equipo.operadores.find((op) => op.nombre === "Hugo")?.cortas).toBe(3);
+    expect(equipo.operadores.find((op) => op.nombre === "Ana")?.cortas).toBe(0);
+  });
+
+  it("sin duraciones en el corte no hay cifra de cortas", () => {
+    const equipo = construirEquipo({ reports: reportes({ operacion_responsable: [{ Responsable: "Ana", "Casos asignados": 10 }] }), reglas: [] });
+    expect(equipo.operadores[0].cortas).toBeNull();
+  });
+
+  it("QA 2026-11-17: los casos para volver a llamar son los de la cola, la misma cifra que el status Reintentable", () => {
+    const equipo = construirEquipo({
+      reports: reportes({
+        operacion_responsable: [{ Responsable: "Carla Mendoza", "Casos asignados": 90, Barridos: 18 }],
+        // El motor no cuenta los apagados como reintentables: 7.
+        reintentos_responsable: [{ Responsable: "Carla Mendoza", "Casos reintentables": 7, "No contesta": 5, "Promedio intentos": 4 }],
+        // La cola sigue el vocabulario del proyecto: 5 no contesta, 2 apagado y 2 contactar después.
+        cola_insistencia_responsables: [{ Responsable: "Carla Mendoza", "Casos en cola": 9, "Promedio intentos": 3.8 }],
+      }),
+      reglas: [],
+    });
+    const carla = equipo.operadores[0];
+    expect(carla.reintentables).toBe(9);
+    expect(carla.promedioIntentos).toBeCloseTo(3.8, 5);
+    expect(carla.noContesta).toBe(5);
+  });
+
+  it("un corte sin cola cae a los reintentos del motor", () => {
+    const equipo = construirEquipo({
+      reports: reportes({
+        operacion_responsable: [{ Responsable: "Carla", "Casos asignados": 90 }],
+        reintentos_responsable: [{ Responsable: "Carla", "Casos reintentables": 7, "Promedio intentos": 4 }],
+      }),
+      reglas: [],
+    });
+    expect(equipo.operadores[0].reintentables).toBe(7);
+  });
 });

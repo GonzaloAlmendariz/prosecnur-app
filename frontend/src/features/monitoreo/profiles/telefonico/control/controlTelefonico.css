@@ -365,10 +365,10 @@
   list-style: none;
 }
 
+/* Las filas van arriba, a su alto; el aire que sobra queda al pie de la tarjeta. */
 .mon-barrido-sin-llamar ul {
-  flex: 1 1 auto;
-  justify-content: space-evenly;
-  padding: 0 var(--pulso-space-4);
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) var(--pulso-space-4) var(--pulso-space-3);
 }
 
 .mon-barrido-sin-llamar li,
@@ -588,6 +588,7 @@
 
 .mon-equipo-tabla-panel .mon-ctl-tabla thead th {
   line-height: 1.25;
+  letter-spacing: 0.02em;
   white-space: normal;
 }
 
@@ -628,6 +629,19 @@
   background: var(--pulso-brand-navy);
 }
 
+/* Doce columnas con "Menos de 5 min": hasta 1600 la barra de llamados cede
+ * (la cifra se queda); a 1440 la tabla desplazaba 42 px a lo ancho y
+ * "Intentos por caso" quedaba cortada. */
+@media (max-width: 1600px) {
+  .mon-equipo-llamados {
+    min-width: 0;
+  }
+
+  .mon-equipo-llamados i {
+    display: none;
+  }
+}
+
 /* "hace 5 días" en una línea: partida, la fila crecía al doble que las demás. */
 .mon-equipo-ultimo {
   white-space: nowrap;
@@ -638,10 +652,11 @@
   font-weight: var(--pulso-weight-bold);
 }
 
-/* Las dos alertas del operador: declara efectivas sin envío en la plataforma
- * o insiste menos que el equipo. La hoja desactualizada (envío sin marcar) es
- * un aviso menor: mismo tono, sin negrita. */
+/* Las alertas del operador: declara efectivas sin envío en la plataforma,
+ * hace entrevistas cortas o insiste menos que el equipo. La hoja
+ * desactualizada (envío sin marcar) es un aviso menor: mismo tono, sin negrita. */
 .mon-equipo-brecha,
+.mon-equipo-cortas,
 .mon-equipo-insiste-poco {
   color: var(--pulso-warn-fg);
   font-weight: var(--pulso-weight-bold);
@@ -1026,9 +1041,10 @@
     display: none;
   }
 
+  /* 6 px y no 8: con doce columnas, a 1280 la tabla desplazaba 27 px. */
   .mon-equipo .mon-ctl-tabla th,
   .mon-equipo .mon-ctl-tabla td {
-    padding-inline: var(--pulso-space-2);
+    padding-inline: 6px;
   }
 }
 
@@ -1053,12 +1069,14 @@
 
 /* ---------- Respuestas ---------- */
 
+/* La columna es el dueño del scroll: llena el alto disponible y, si el
+ * registro no cabe con su mínimo, se desplaza entera (a 1366 la tabla quedaba
+ * en 85 px y dejaba ver dos filas). */
 .mon-respuestas {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
-  height: 100%;
-  min-height: 0;
+  min-height: 100%;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   line-height: 1.35;
@@ -1116,12 +1134,11 @@
   font-weight: var(--pulso-weight-bold);
 }
 
-/* El registro mide lo que piden sus filas (con un mínimo) y desplaza dentro
- * si no cabe; el alto que no pide lo usa la duración, que crece. Con pocas
- * efectivas por revisar la tarjeta no queda con un vacío al pie. */
+/* La duración y las reglas miden 224 px fijos; el alto que sobra es del
+ * registro, que es lo que se revisa. */
 .mon-respuestas-medio {
   display: grid;
-  flex: 1 0 224px;
+  flex: 0 0 224px;
   grid-template-columns: minmax(0, 1fr) 320px;
   align-items: start;
   gap: var(--pulso-space-3);
@@ -1195,14 +1212,15 @@
 
 .mon-respuestas-registro {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   flex-direction: column;
-  min-height: 160px;
+  min-height: 280px;
   overflow: hidden;
 }
 
 .mon-respuestas-registro .mon-ctl-tabla-marco {
-  flex: 0 1 auto;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .mon-respuestas-pie {
@@ -1429,14 +1447,15 @@
   overflow-y: auto;
 }
 
-/* Llega hasta el pie de la columna; con muchos avisos queda en su mínimo y
- * desplaza dentro con barra visible. */
+/* Llega hasta el pie de la columna y, con muchos casos, crece con ellos: la
+ * columna es el único dueño del scroll (el recuadro de 240 px se desplazaba
+ * dentro de ella). `clip` deja que la cabecera de la tabla se pegue arriba. */
 .mon-avisos-por-revisar {
   display: flex;
-  flex: 1 0 280px;
+  flex: 1 0 auto;
   flex-direction: column;
   min-height: 280px;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .mon-avisos-por-revisar-cabecera {
@@ -1463,11 +1482,7 @@
 }
 
 .mon-avisos-por-revisar-marco {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: scroll;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pulso-border-strong) transparent;
+  flex: none;
 }
 
 .mon-avisos-por-revisar-tabla thead th {
@@ -1853,7 +1868,6 @@
 
   .mon-avisos-por-revisar {
     flex: none;
-    height: 360px;
   }
 
   .mon-avisos-tabla th:nth-child(3) { width: 150px; }

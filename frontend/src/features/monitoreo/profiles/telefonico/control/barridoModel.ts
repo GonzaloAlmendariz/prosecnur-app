@@ -12,7 +12,7 @@
 
 import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
-import { clasificadorDeStatus, type FamiliaDelCliente } from "./familiasDelCliente";
+import { claveDeStatus, clasificadorDeStatus, type FamiliaDelCliente } from "./familiasDelCliente";
 
 type Fila = Record<string, unknown>;
 
@@ -69,7 +69,72 @@ export type Barrido = {
   otraFecha: number;
   porLlamarAsignados: number | null;
   sinAsignar: number | null;
+  /** Casos en cola sin contacto tras el objetivo de intentos, por categoría de cuota; `null` sin cola en el corte. */
+  sinContacto: SinContactoTrasIntentos | null;
 };
+
+export type SinContactoTrasIntentos = {
+  /** Intentos a partir de los cuales se cuenta: el objetivo del motor. */
+  umbral: number;
+  total: number;
+  porCategoria: Array<{ nombre: string; casos: number }>;
+};
+
+/** El objetivo de intentos del motor (`attempt_target` en `monitoreo_telefonico.R`), si el corte no lo publica. */
+export const INTENTOS_OBJETIVO = 4;
+
+/**
+ * Status sin contacto: los que la regla del proyecto deja seguir en cola sin
+ * haber hablado con nadie (`non_effective` que no cierra: "No contesta",
+ * "Apagado"). Sin regla, por su nombre.
+ */
+function esSinContacto(reglas: readonly MonitoreoStateRule[]) {
+  const porClave = new Map<string, boolean>();
+  [...reglas]
+    .sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999))
+    .forEach((regla) => (regla.outcome_values ?? []).forEach((valor) => {
+      const clave = claveDeStatus(valor);
+      if (clave && !porClave.has(clave)) porClave.set(clave, regla.final_state === "non_effective" && !regla.stop_contact);
+    }));
+  return (status: unknown) => {
+    const clave = claveDeStatus(status);
+    return porClave.get(clave) ?? /no contesta|no responde|apagad|buzon/.test(clave);
+  };
+}
+
+/**
+ * Casos de la cola de insistencia sin contacto que ya llevan el objetivo de
+ * intentos o más, por categoría de cuota. No es una regla de agotado (el
+ * proyecto no la tiene y decide el supervisor): es dónde insistir ya no está
+ * dando contacto. El umbral es el `Intentos objetivo` que publica el motor.
+ */
+export function sinContactoTrasIntentos(
+  reports: MonitoreoAcreditacionReports | null | undefined,
+  reglas: readonly MonitoreoStateRule[],
+): SinContactoTrasIntentos | null {
+  const hoja = reports?.sheets?.find((item) => item.id === "monitoreo_telefonico");
+  if (!hoja?.blocks.some((bloque) => String(bloque.id).toLowerCase() === "cola_insistencia")) return null;
+  const objetivo = filasDeBloque(reports, ["detalle_no_contesta"])
+    .map((fila) => numero(fila["Intentos objetivo"]))
+    .find((valor) => valor > 0);
+  const umbral = objetivo ?? INTENTOS_OBJETIVO;
+  const sinContacto = esSinContacto(reglas);
+  const porCategoria = new Map<string, number>();
+  let total = 0;
+  filasDeBloque(reports, ["cola_insistencia"]).forEach((fila) => {
+    if (numero(fila.Intentos) < umbral || !sinContacto(fila.Status)) return;
+    const nombre = texto(fila.Cuota) || "Sin categoría";
+    porCategoria.set(nombre, (porCategoria.get(nombre) ?? 0) + 1);
+    total += 1;
+  });
+  return {
+    umbral,
+    total,
+    porCategoria: [...porCategoria.entries()]
+      .map(([nombre, casos]) => ({ nombre, casos }))
+      .sort((a, b) => b.casos - a.casos || a.nombre.localeCompare(b.nombre, "es")),
+  };
+}
 
 function pct(parte: number, total: number) {
   return total > 0 ? (parte / total) * 100 : null;
@@ -224,5 +289,6 @@ export function construirBarrido({
     sinAsignar: noBarridos.length
       ? noBarridos.filter(esSinAsignar).reduce((s, fila) => s + numero(fila["No barridos"]), 0)
       : null,
+    sinContacto: sinContactoTrasIntentos(reports, reglas),
   };
 }

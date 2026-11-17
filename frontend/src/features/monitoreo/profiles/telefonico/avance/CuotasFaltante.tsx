@@ -8,7 +8,15 @@ import { FaltanteDiario } from "./FaltanteDiario";
 import type { CadenaDeLaCifra, CuotasFaltante as Modelo, FilaDeCuota, FilaReferencial } from "./cuotasFaltanteModel";
 import { fechaCorta, llevaFaltanteDiario } from "./cuotasFaltanteModel";
 import { BarraAlCierre, RitmoAlCierreCelda } from "./AvanceAlCierre";
-import { ritmoAlCierre, topeComun, type VentanaDeCampo } from "./ritmoAlCierre";
+import {
+  proyeccionAlCierre,
+  proyeccionTotalAlCierre,
+  ritmoAlCierre,
+  topeComun,
+  urgenciaDelRitmo,
+  type RitmoAlCierre,
+  type VentanaDeCampo,
+} from "./ritmoAlCierre";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { PesasReferenciales } from "../../../core/PesasReferenciales";
 import { sufijoDeOrigen } from "./origenDeEfectivas";
@@ -41,12 +49,16 @@ function porcentaje(valor: number | null) {
 
 type Escala = { tope: number; ventana: VentanaDeCampo | null; diasConEnvios: number | null };
 
-function FilaDeLaTabla({ fila, conCumplio, escala }: { fila: FilaDeCuota; conCumplio: boolean; escala: Escala }) {
+type FilaConRitmo = { fila: FilaDeCuota; ritmo: RitmoAlCierre; proyeccion: number | null };
+
+function FilaDeLaTabla({ fila, ritmo, proyeccion, conCumplio, escala }: FilaConRitmo & { conCumplio: boolean; escala: Escala }) {
+  // Atrasada: al ritmo actual no llega a su meta al cierre (`ritmoAlCierre`).
+  const atrasada = fila.estado === "en-curso" && ritmo.estado === "no-alcanza";
   return (
     <div className="mon-tel-cuotas-fila" role="row">
       <span role="rowheader" className="mon-tel-cuotas-categoria">
         <b>{fila.nombre}</b>
-        <EstadoChip label={ESTADO[fila.estado]} tone={TONO[fila.estado]} />
+        {atrasada ? <EstadoChip label="Atrasada" tone="danger" /> : <EstadoChip label={ESTADO[fila.estado]} tone={TONO[fila.estado]} />}
       </span>
       <span role="cell" className={`mon-tel-cuotas-faltan is-num${fila.faltan ? " is-falta" : fila.faltan === 0 ? " is-cumple" : ""}`}>
         {fila.faltan == null ? "—" : fmt(fila.faltan)}
@@ -58,10 +70,7 @@ function FilaDeLaTabla({ fila, conCumplio, escala }: { fila: FilaDeCuota; conCum
       </span>
       <span role="cell" className={`mon-tel-cuotas-pct is-num${fila.estado === "cumple" ? " is-cumple" : ""}`}>{porcentaje(fila.pct)}</span>
       <span role="cell">
-        <RitmoAlCierreCelda
-          ventana={escala.ventana}
-          ritmo={ritmoAlCierre({ efectivas: fila.efectivas, faltan: fila.faltan, diasConEnvios: escala.diasConEnvios, ventana: escala.ventana })}
-        />
+        <RitmoAlCierreCelda ventana={escala.ventana} ritmo={ritmo} proyeccion={proyeccion} />
       </span>
       {conCumplio ? <span role="cell" className="is-num">{fila.cumplio ?? "—"}</span> : null}
       <span role="cell" className="is-num">{fmt(fila.sinLlamar)}</span>
@@ -181,6 +190,17 @@ export function CuotasFaltante({
     diasConEnvios: modelo.ritmo?.dias ?? null,
   };
   const selector = modelo.selector ?? null;
+  // Las cuotas más atrasadas arriba: las que más lejos están del ritmo que
+  // necesitan; la cumplida, al final.
+  const conRitmo: FilaConRitmo[] = filas.map((fila) => {
+    const ritmo = ritmoAlCierre({ efectivas: fila.efectivas, faltan: fila.faltan, diasConEnvios: escala.diasConEnvios, ventana: escala.ventana });
+    return { fila, ritmo, proyeccion: proyeccionAlCierre(fila.efectivas, ritmo, escala.ventana) };
+  }).sort((a, b) => urgenciaDelRitmo(b.ritmo) - urgenciaDelRitmo(a.ritmo));
+  const hayAtrasadas = conRitmo.some(({ fila, ritmo }) => fila.estado === "en-curso" && ritmo.estado === "no-alcanza");
+  const ritmoTotal = ritmoAlCierre({ efectivas: total.efectivasDeMetas, faltan: total.faltan, diasConEnvios: escala.diasConEnvios, ventana: escala.ventana });
+  const proyeccionTotal = proyeccionAlCierre(total.efectivasDeMetas, ritmoTotal, escala.ventana) == null
+    ? null
+    : proyeccionTotalAlCierre(conRitmo.map(({ fila, ritmo, proyeccion }) => ({ meta: fila.meta, efectivas: fila.efectivas, ritmo, proyeccion })));
 
   return (
     <div
@@ -197,6 +217,9 @@ export function CuotasFaltante({
         <header className="mon-tel-cuotas-tabla-cabecera">
           {hayRotulo ? <RotuloDePestana /> : null}
           <b>Metas: cuánto falta por {segmentoMinuscula}</b>
+          {hayAtrasadas && escala.ventana ? (
+            <small className="mon-tel-cuotas-criterio">{`Atrasada: al ritmo actual no llega a su meta el ${fechaCorta(escala.ventana.cierre)}`}</small>
+          ) : null}
           {selector && onElegirVariable ? (
             <span className="mon-tel-cuotas-variable">
               <small id="mon-tel-cuotas-variable-rotulo">Metas por</small>
@@ -233,7 +256,7 @@ export function CuotasFaltante({
             <span role="columnheader" className="is-num">Sin llamar</span>
           </div>
           <div role="rowgroup" className="mon-tel-cuotas-cuerpo">
-            {filas.map((fila) => <FilaDeLaTabla key={fila.clave} fila={fila} conCumplio={conCumplio} escala={escala} />)}
+            {conRitmo.map((item) => <FilaDeLaTabla key={item.fila.clave} {...item} conCumplio={conCumplio} escala={escala} />)}
           </div>
           <div role="row" className="mon-tel-cuotas-fila is-total">
             <span role="rowheader"><b>Total</b></span>
@@ -252,10 +275,7 @@ export function CuotasFaltante({
             </span>
             <span role="cell" className="mon-tel-cuotas-pct is-num is-total">{porcentaje(total.pct)}</span>
             <span role="cell">
-              <RitmoAlCierreCelda
-                ventana={escala.ventana}
-                ritmo={ritmoAlCierre({ efectivas: total.efectivasDeMetas, faltan: total.faltan, diasConEnvios: escala.diasConEnvios, ventana: escala.ventana })}
-              />
+              <RitmoAlCierreCelda ventana={escala.ventana} ritmo={ritmoTotal} proyeccion={proyeccionTotal} />
             </span>
             {conCumplio ? <span role="cell" className="is-num">{total.cumplio ?? "—"}</span> : null}
             <span role="cell" className="is-num"><b>{fmt(total.sinLlamar)}</b></span>

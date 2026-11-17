@@ -111,6 +111,8 @@ export function Supervision({
   // proGres es una llave del proyecto (RMS), no del modo: la columna sólo
   // aparece si algún caso la trae.
   const conProgres = casosDeRonda.some((caso) => caso.progres);
+  // Con un solo valor (el nombre de la encuesta en todas), la columna no distingue nada.
+  const conCategoria = new Set(casosDeRonda.map((caso) => caso.categoria || "")).size > 1;
   const minimos = repartoVisible.filter((fila) => fila.minimo).length;
 
   return (
@@ -198,7 +200,7 @@ export function Supervision({
                 <th scope="col" className="is-compacta">Código</th>
                 {conProgres ? <th scope="col" className="is-compacta">proGres</th> : null}
                 <th scope="col">Operador</th>
-                <th scope="col" className="is-compacta">Categoría</th>
+                {conCategoria ? <th scope="col" className="is-compacta">Categoría</th> : null}
                 <th scope="col" className="is-compacta">Envío</th>
                 <th scope="col">Resultado de la rellamada</th>
                 <th scope="col" className="is-compacta">Controles</th>
@@ -211,7 +213,7 @@ export function Supervision({
                   <th scope="row" className="is-compacta">{caso.codigo}</th>
                   {conProgres ? <td className="is-compacta">{caso.progres || "—"}</td> : null}
                   <td className="mon-sup-una-linea" title={caso.enumerador}>{operador(caso.enumerador)}</td>
-                  <td className="is-compacta">{caso.categoria || "—"}</td>
+                  {conCategoria ? <td className="is-compacta">{caso.categoria || "—"}</td> : null}
                   <td className="is-compacta" title={caso.fechaKobo || undefined}>{fechaDeEnvio(caso.fechaKobo)}</td>
                   <td>
                     {modelo.hojaConectada ? (

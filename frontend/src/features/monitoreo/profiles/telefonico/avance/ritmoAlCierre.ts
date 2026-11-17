@@ -129,3 +129,46 @@ export function topeComun(porcentajes: ReadonlyArray<number | null>): number {
   const mayor = Math.max(100, ...porcentajes.filter((valor): valor is number => valor != null && Number.isFinite(valor)));
   return mayor * 1.06;
 }
+
+/**
+ * Efectivas al cierre si sigue el ritmo actual: las que hay más lo que se
+ * lleva por día por los días que quedan. Sin ritmo comparable (meta cumplida,
+ * campo cerrado o sin fechas), `null`.
+ */
+export function proyeccionAlCierre(efectivas: number, ritmo: RitmoAlCierre, ventana: VentanaDeCampo | null): number | null {
+  if ((ritmo.estado !== "alcanza" && ritmo.estado !== "no-alcanza") || !ventana) return null;
+  return Math.round(efectivas + ritmo.actual * ventana.diasRestantes);
+}
+
+/**
+ * Lo que se proyecta al cierre para el total, sumado por cuota sin compensar
+ * (como `faltanParaLasCuotas`): cada cuota aporta como mucho su meta, así lo
+ * que sobra en una no cubre lo que falta en otra. Una cuota cumplida aporta su
+ * meta. `null` si alguna cuota con meta no tiene proyección.
+ */
+export function proyeccionTotalAlCierre(
+  cuotas: ReadonlyArray<{ meta: number | null; efectivas: number; ritmo: RitmoAlCierre; proyeccion: number | null }>,
+): number | null {
+  let suma = 0;
+  for (const cuota of cuotas) {
+    if (cuota.meta == null) continue;
+    if (cuota.ritmo.estado === "cumplida") {
+      suma += cuota.meta;
+      continue;
+    }
+    if (cuota.proyeccion == null) return null;
+    suma += Math.min(cuota.meta, cuota.proyeccion);
+  }
+  return suma;
+}
+
+/**
+ * Urgencia de una cuota: cuántas veces el ritmo actual cabe en el necesario.
+ * Más alto, más atrasada; sin ritmo actual, la más urgente. Una cumplida va al
+ * final y una sin ritmo comparable, antes que ella.
+ */
+export function urgenciaDelRitmo(ritmo: RitmoAlCierre): number {
+  if (ritmo.estado === "cumplida") return Number.NEGATIVE_INFINITY;
+  if (ritmo.estado !== "alcanza" && ritmo.estado !== "no-alcanza") return -1;
+  return ritmo.actual > 0 ? ritmo.necesario / ritmo.actual : Number.POSITIVE_INFINITY;
+}

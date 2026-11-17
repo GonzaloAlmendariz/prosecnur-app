@@ -133,6 +133,68 @@ function tramosConCasos(tramos: TramoDeDuracion[]) {
   return tramos.slice(0, fin);
 }
 
+function segundosDelEnvio(fila: Fila) {
+  return numero(fila["Duración segundos"] ?? fila["Duracion segundos"]);
+}
+
+/**
+ * Corta: la regla de duración del motor (muy corto o corto) o, sin ella,
+ * menos de 5 min. Una larga no se marca. Una sola regla para el chip de
+ * Respuestas, su filtro y la columna de Equipo.
+ */
+export function esEnvioCorto(fila: Fila) {
+  const estadoDuracion = texto(fila["Estado duración"] ?? fila["Estado duracion"]).toLowerCase();
+  if (estadoDuracion === "muy_corto" || estadoDuracion === "corto") return true;
+  const segundos = segundosDelEnvio(fila);
+  return segundos != null && segundos < CINCO_MINUTOS;
+}
+
+function claveDeNombre(valor: unknown) {
+  return texto(valor).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/**
+ * Envíos cortos por operador. Quien hizo la entrevista es el usuario de la
+ * plataforma (`Responsable plataforma` de `control_tiempo_kobo`), no quien
+ * tiene el caso asignado en la hoja; se nombra como en la hoja cuando la
+ * equivalencia está confirmada (`equivalencias_nombres`: "t08" es Hugo
+ * Quispe) y tal cual si no. `null` si el corte no trae duraciones.
+ */
+export function cortasPorOperador(
+  reports: MonitoreoAcreditacionReports | null | undefined,
+): { porOperador: Map<string, { nombre: string; casos: number }>; total: number } | null {
+  const filas = filasDeBloque(reports, ["control_tiempo_kobo", "tiempos_kobo", "validacion_tiempos"]);
+  if (!filas.length) return null;
+  const equivalencias = new Map<string, string>();
+  filasDeBloque(reports, ["equivalencias_nombres"]).forEach((fila) => {
+    const hoja = texto(fila["Responsable hoja"]);
+    const estado = claveDeNombre(fila.Estado);
+    if (hoja && (estado === "confirmada" || estado === "")) equivalencias.set(claveDeNombre(fila["Enumerador Kobo"]), hoja);
+  });
+  const porOperador = new Map<string, { nombre: string; casos: number }>();
+  let total = 0;
+  filas.forEach((fila) => {
+    if (!esEnvioCorto(fila)) return;
+    total += 1;
+    const enumerador = texto(fila["Responsable plataforma"]);
+    const nombre = equivalencias.get(claveDeNombre(enumerador)) ?? (enumerador || "Sin operador");
+    const llave = claveDeNombre(nombre);
+    const previo = porOperador.get(llave);
+    porOperador.set(llave, { nombre, casos: (previo?.casos ?? 0) + 1 });
+  });
+  return { porOperador, total };
+}
+
+/**
+ * Quién concentra las cortas: el operador con más, si tiene al menos la mitad.
+ * Repartidas entre varios, ninguno es "el dueño" y no se nombra a nadie.
+ */
+export function duenoDeLasCortas(cortas: ReturnType<typeof cortasPorOperador>): { nombre: string; casos: number } | null {
+  if (!cortas?.total) return null;
+  const mayor = [...cortas.porOperador.values()].sort((a, b) => b.casos - a.casos)[0];
+  return mayor && mayor.casos * 2 >= cortas.total ? mayor : null;
+}
+
 export function construirRespuestas({
   reports,
   segmento,
@@ -169,13 +231,9 @@ export function construirRespuestas({
     const digitos = llave.replace(/\D/g, "");
     const normalizado = !exacto && digitos ? porDigitos.get(digitos) ?? undefined : undefined;
     const caso = exacto ?? normalizado;
-    const segundos = numero(fila["Duración segundos"] ?? fila["Duracion segundos"]);
+    const segundos = segundosDelEnvio(fila);
     const marcas: MarcaDeEnvio[] = [];
-    // Corta: la regla de duración del motor (muy corto o corto) o, sin ella,
-    // menos de 5 min. Una larga no se marca.
-    const estadoDuracion = texto(fila["Estado duración"] ?? fila["Estado duracion"]).toLowerCase();
-    const cortaPorRegla = estadoDuracion === "muy_corto" || estadoDuracion === "corto";
-    if (cortaPorRegla || (segundos != null && segundos < CINCO_MINUTOS)) marcas.push("corta");
+    if (esEnvioCorto(fila)) marcas.push("corta");
     if (llave && (veces.get(llave) ?? 0) > 1) marcas.push("repetida");
     if (!caso) marcas.push("no-cruza");
     return {

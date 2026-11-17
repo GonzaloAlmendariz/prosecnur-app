@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ritmoAlCierre, topeComun, ventanaDeCampo } from "./ritmoAlCierre";
+import { proyeccionAlCierre, proyeccionTotalAlCierre, ritmoAlCierre, topeComun, urgenciaDelRitmo, ventanaDeCampo } from "./ritmoAlCierre";
 
 // El demo telefónico: campo del 9 al 19 de noviembre, corte el 16 por la tarde.
 const FASES = [{ start_date: "2026-11-09", end_date: "2026-11-19" }];
@@ -51,5 +51,47 @@ describe("Avance › Cuotas: ritmo al cierre del campo", () => {
   it("la escala común deja la meta en el mismo punto y cabe la que la supera", () => {
     expect(topeComun([32, 104, null])).toBeCloseTo(110.24, 1);
     expect(topeComun([20, 40])).toBeCloseTo(106, 5);
+  });
+});
+
+describe("Avance › Cuotas: urgencia y proyección al cierre (QA 2026-11-17)", () => {
+  // El demo telefónico al 16/11: 7 días con envíos y 3 días hasta el 19/11.
+  const ventana = ventanaDeCampo(FASES, "2026-11-16");
+  const cuotas = [
+    { nombre: "Lima", efectivas: 82, meta: 143 },
+    { nombre: "Norte", efectivas: 44, meta: 90 },
+    { nombre: "Sur", efectivas: 32, meta: 67 },
+    { nombre: "Centro", efectivas: 52, meta: 50 },
+    { nombre: "Oriente", efectivas: 16, meta: 50 },
+  ].map((cuota) => {
+    const ritmo = ritmoAlCierre({ efectivas: cuota.efectivas, faltan: Math.max(0, cuota.meta - cuota.efectivas), diasConEnvios: 7, ventana });
+    return { ...cuota, ritmo, proyeccion: proyeccionAlCierre(cuota.efectivas, ritmo, ventana) };
+  });
+
+  it("ordena de la más atrasada a la cumplida", () => {
+    const orden = [...cuotas].sort((a, b) => urgenciaDelRitmo(b.ritmo) - urgenciaDelRitmo(a.ritmo)).map((cuota) => cuota.nombre);
+    expect(orden).toEqual(["Oriente", "Sur", "Norte", "Lima", "Centro"]);
+  });
+
+  it("al ritmo actual Lima llega a 117 de 143 y Oriente a 23 de 50", () => {
+    const porNombre = new Map(cuotas.map((cuota) => [cuota.nombre, cuota]));
+    expect(porNombre.get("Lima")?.proyeccion).toBe(117);
+    expect(porNombre.get("Oriente")?.proyeccion).toBe(23);
+    expect(porNombre.get("Centro")?.proyeccion).toBeNull();
+  });
+
+  it("el total suma por región sin compensar: lo que sobra en Centro no cubre a nadie", () => {
+    // 117 + 63 + 46 + 50 (Centro, a su meta) + 23.
+    expect(proyeccionTotalAlCierre(cuotas)).toBe(299);
+    // Compensando, Centro aportaría 52 + su ritmo: el total no puede pasar de la suma de metas cumplidas.
+    expect(proyeccionTotalAlCierre(cuotas)).toBeLessThan(cuotas.reduce((suma, cuota) => suma + (cuota.proyeccion ?? cuota.efectivas), 0));
+  });
+
+  it("sin ritmo actual la cuota es la más urgente; sin fechas del campo no hay proyección", () => {
+    const parada = ritmoAlCierre({ efectivas: 0, faltan: 10, diasConEnvios: 7, ventana });
+    expect(urgenciaDelRitmo(parada)).toBe(Number.POSITIVE_INFINITY);
+    const sinFechas = ritmoAlCierre({ efectivas: 10, faltan: 5, diasConEnvios: 7, ventana: null });
+    expect(proyeccionAlCierre(10, sinFechas, null)).toBeNull();
+    expect(proyeccionTotalAlCierre([{ meta: 15, efectivas: 10, ritmo: sinFechas, proyeccion: null }])).toBeNull();
   });
 });

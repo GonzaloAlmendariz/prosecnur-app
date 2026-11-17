@@ -13,7 +13,7 @@ import { filasDeBloque } from "./bloques";
 import { avanceContraMetas } from "../../../core/avanceContraMetas";
 import { chipsDeInsistencia } from "../control/insistenciaModel";
 import { contarDesvios } from "../control/equipoModel";
-import { construirRespuestas } from "../control/respuestasModel";
+import { construirRespuestas, cortasPorOperador, duenoDeLasCortas } from "../control/respuestasModel";
 import { construirAvisos } from "../control/avisosModel";
 import { buildTelefonicoStatusMatrix } from "../telefonicoTeamModel";
 
@@ -36,7 +36,11 @@ export type ResumenDelModoTelefonico = {
   meta: number | null;
   faltan: number | null;
   efectivas: number;
-  /** Casos en que Kobo y la hoja no dicen lo mismo (insignia de Control). */
+  /**
+   * Casos en que la plataforma y la hoja no dicen lo mismo: las filas de
+   * Control › Discrepancias (`discrepancias_telefonicas`). Es la insignia de
+   * Control y el chip de esa pestaña; la misma cifra en los dos sitios.
+   */
   porRevisar: number | null;
   /** De dónde salen las efectivas (`origenDeEfectivas.ts`). */
   origen?: OrigenDeEfectivas;
@@ -101,7 +105,9 @@ export function indicadoresDelModo(resumen: ResumenDelModoTelefonico): BarraDelM
  */
 export function insigniasDelModo(resumen: ResumenDelModoTelefonico): Partial<Record<"control" | "avance", MetricaDeSeccion>> {
   const insignias: Partial<Record<"control" | "avance", MetricaDeSeccion>> = {};
-  if (resumen.porRevisar != null && resumen.porRevisar > 0) insignias.control = fmt(resumen.porRevisar);
+  if (resumen.porRevisar != null && resumen.porRevisar > 0) {
+    insignias.control = { valor: fmt(resumen.porRevisar), lectura: casosQueNoCoinciden(resumen.porRevisar) };
+  }
   if (resumen.meta != null && resumen.meta > 0) {
     insignias.avance = {
       valor: `${fmt(Math.round((resumen.efectivas * 100) / resumen.meta))} %`,
@@ -128,14 +134,16 @@ export function useResumenDelModo(
     if (!reports) return ultimo.current;
     const filasDeCuota = filasDeBloque(reports, ["cuotas_variable", "cuotas_telefonicas", "cuotas_por_variable"]);
     const comparacion = filasDeBloque(reports, ["comparacion_codpulso", "campo_vs_plataforma_codpulso"]);
-    if (!filasDeCuota.length && !comparacion.length) return ultimo.current;
+    const discrepancias = discrepanciasDelCorte(reports);
+    if (!filasDeCuota.length && !comparacion.length && discrepancias == null) return ultimo.current;
     const cuotas = filasDeCuota.length ? leerCuotas(reports, elegida) : [];
     const nuevo = resumenDelModo({
       origen: origenDeEfectivas(filasDeCuota),
       elegida,
       cuotas,
       variables: filasDeCuota.map((fila) => ({ variable: fila.Variable, meta: fila.Meta })),
-      porRevisar: comparacion.length ? leerComparacion(comparacion).mismatch : ultimo.current?.porRevisar ?? null,
+      // Las filas de Discrepancias; un corte anterior a ese bloque cuenta las diferencias del cruce.
+      porRevisar: discrepancias ?? (comparacion.length ? leerComparacion(comparacion).mismatch : ultimo.current?.porRevisar ?? null),
     });
     const fusionado = cuotas.length || !ultimo.current
       ? nuevo
@@ -143,6 +151,18 @@ export function useResumenDelModo(
     ultimo.current = fusionado;
     return fusionado;
   }, [reports, leerCuotas, leerComparacion, elegida]);
+}
+
+/** "14 casos que no coinciden": la insignia de Control dicha entera. */
+export function casosQueNoCoinciden(casos: number) {
+  return `${fmt(casos)} ${casos === 1 ? "caso que no coincide" : "casos que no coinciden"}`;
+}
+
+/** Filas de `discrepancias_telefonicas`; `null` si el corte no trae el bloque. */
+export function discrepanciasDelCorte(reports: MonitoreoAcreditacionReports | null | undefined): number | null {
+  const hoja = reports?.sheets?.find((item) => item.id === "monitoreo_telefonico");
+  if (!hoja?.blocks.some((bloque) => String(bloque.id).toLowerCase() === "discrepancias_telefonicas")) return null;
+  return filasDeBloque(reports, ["discrepancias_telefonicas"]).length;
 }
 
 /** Chips de contexto de la cabecera de pestaña. */
@@ -160,6 +180,10 @@ export function chipsDeCabecera(
   if (clave === "control/barrido") return chipsDeBarrido(reports, state);
   if (clave === "control/equipo") return chipsDeEquipo(reports);
   if (clave === "control/respuestas") return chipsDeRespuestas(reports);
+  if (clave === "control/discrepancias") {
+    const casos = discrepanciasDelCorte(reports);
+    return casos ? [casosQueNoCoinciden(casos)] : [];
+  }
   if (clave === "control/avisos") return chipsDeAvisos(reports, state?.synced_at);
   if (clave === "avance/ritmo") return chipsDeRitmo(reports, state);
   if (clave === "insumos/llave") {
@@ -197,13 +221,16 @@ function chipsDeAvisos(reports: MonitoreoAcreditacionReports | null, corte?: str
   return [...chip(porNivel.alta, "alto", "altos"), ...chip(porNivel.media, "medio", "medios"), ...chip(porNivel.baja, "bajo", "bajos")];
 }
 
-/** Efectivas sobre envíos que pasan el filtro y cuántas duran menos de 5 min (las largas no son un problema). */
+/** Efectivas sobre envíos que pasan el filtro, cuántas duran menos de 5 min y quién las hizo (las largas no son un problema). */
 function chipsDeRespuestas(reports: MonitoreoAcreditacionReports | null): string[] {
   const modelo = construirRespuestas({ reports, segmento: "" });
   if (!modelo.envios.length) return [];
+  // Las cortas tienen dueño cuando uno solo hizo al menos la mitad: se nombra.
+  const dueno = modelo.conteos.corta ? duenoDeLasCortas(cortasPorOperador(reports)) : null;
   return [
     `${fmt(modelo.efectivas)} efectivas de ${fmt(modelo.unicas)} únicos por código`,
     ...(modelo.conteos.corta ? [`${fmt(modelo.conteos.corta)} duran menos de 5 min`] : []),
+    ...(dueno ? [`${fmt(dueno.casos)} de ${dueno.nombre}`] : []),
   ];
 }
 

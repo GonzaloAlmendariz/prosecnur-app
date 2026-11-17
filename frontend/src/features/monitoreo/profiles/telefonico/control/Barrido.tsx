@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
-import { PhoneCall, Target } from "../../../../../vendor/lucide-react";
+import { PhoneCall } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { FAMILIAS_DEL_CLIENTE, rotuloDeRegla } from "./familiasDelCliente";
-import type { Barrido as Modelo, FilaDeCategoria } from "./barridoModel";
+import { INTENTOS_OBJETIVO, type Barrido as Modelo, type FilaDeCategoria } from "./barridoModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
@@ -44,6 +44,38 @@ function Tarjeta({ rotulo, valor, base, tramos, nota, notaTitulo }: {
   );
 }
 
+/**
+ * Dónde insistir ya no da contacto: casos de la cola sin contacto con el
+ * objetivo de intentos o más, por categoría. Lo sin llamar ya está en la tabla.
+ */
+function SinContacto({ sinContacto }: { sinContacto: Modelo["sinContacto"] }) {
+  const titulo = `Sin contacto con ${n(sinContacto?.umbral ?? INTENTOS_OBJETIVO)} intentos o más`;
+  const maximo = Math.max(1, ...(sinContacto?.porCategoria ?? []).map((fila) => fila.casos));
+  return (
+    <section className="mon-ctl-panel mon-barrido-sin-llamar" aria-label={titulo}>
+      <header className="mon-ctl-panel-cabecera" title="Casos en cola que no contestan o están apagados en el último intento">
+        <b>{titulo}</b>
+        {sinContacto ? <span>{n(sinContacto.total)} {sinContacto.total === 1 ? "caso" : "casos"}</span> : null}
+      </header>
+      {!sinContacto ? (
+        <EstadoVacio icono={<PhoneCall size={15} />} titulo="El corte no trae la cola de insistencia: actualiza los datos." />
+      ) : sinContacto.porCategoria.length ? (
+        <ul>
+          {sinContacto.porCategoria.map((fila) => (
+            <li key={fila.nombre}>
+              <span>{fila.nombre}</span>
+              <i aria-hidden="true"><b style={{ width: `${(fila.casos / maximo) * 100}%` }} /></i>
+              <strong className="is-num">{n(fila.casos)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EstadoVacio icono={<PhoneCall size={15} />} titulo="Ningún caso en cola llega a ese número de intentos sin contacto." />
+      )}
+    </section>
+  );
+}
+
 function FilaDeLaMatriz({ fila, total = false }: { fila: FilaDeCategoria; total?: boolean }) {
   const Celda = total ? "th" : "td";
   return (
@@ -66,12 +98,11 @@ function FilaDeLaMatriz({ fila, total = false }: { fila: FilaDeCategoria; total?
 /**
  * Control › Barrido: cómo rinde la hoja. Embudo de cuatro tarjetas simétricas,
  * la base por categoría de cuota, los llamados por fecha del último intento,
- * lo que falta llamar y, a la derecha, los status del cliente con su regla.
+ * dónde insistir ya no da contacto y, a la derecha, los status del cliente con su regla.
  */
 export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string }) {
   const segmentoMinuscula = segmento.toLocaleLowerCase("es");
   const maximoFecha = Math.max(1, ...modelo.porFecha.map((item) => item.casos), modelo.otraFecha);
-  const maximoSinLlamar = Math.max(1, ...modelo.categorias.map((fila) => fila.sinLlamar));
   const hayRotulo = useHayRotulo();
   return (
     <div className="mon-barrido" data-qa-geometry-group="telefonico-control-barrido" data-qa-geometry-contract="intrinsic">
@@ -176,25 +207,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
               <EstadoVacio icono={<PhoneCall size={15} />} titulo="Ningún caso llamado todavía." />
             )}
           </section>
-          <section className="mon-ctl-panel mon-barrido-sin-llamar" aria-label="Sin llamar">
-            <header className="mon-ctl-panel-cabecera">
-              <b>Sin llamar</b>
-              <span>{n(modelo.sinLlamar)} del listado</span>
-            </header>
-            {modelo.categorias.length ? (
-            <ul>
-              {[...modelo.categorias].sort((a, b) => b.sinLlamar - a.sinLlamar).map((fila) => (
-                <li key={fila.nombre}>
-                  <span>{fila.nombre}</span>
-                  <i aria-hidden="true"><b style={{ width: `${(fila.sinLlamar / maximoSinLlamar) * 100}%` }} /></i>
-                  <strong className="is-num">{n(fila.sinLlamar)}</strong>
-                </li>
-              ))}
-            </ul>
-            ) : (
-              <EstadoVacio icono={<Target size={15} />} titulo="Sin eje de cuota, lo que falta llamar no se reparte por categoría." />
-            )}
-          </section>
+          <SinContacto sinContacto={modelo.sinContacto} />
         </div>
       </div>
 

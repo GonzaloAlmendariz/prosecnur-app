@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
-import { construirRespuestas, duracionLegible, filtrarEnvios, mermaDeRepetidos, rotuloDeRepetidas } from "./respuestasModel";
+import { construirRespuestas, cortasPorOperador, duenoDeLasCortas, duracionLegible, filtrarEnvios, mermaDeRepetidos, rotuloDeRepetidas } from "./respuestasModel";
+import { chipsDeCabecera } from "../navegacion/barraTelefonica";
 
 function reportes(bloques: Record<string, Array<Record<string, unknown>>>): MonitoreoAcreditacionReports {
   return {
@@ -118,5 +119,51 @@ describe("Control › Respuestas del telefónico", () => {
     // «< 5 min» es el tramo que se controla: su cero se ve. Las del medio vacías se conservan.
     expect(sinLargas.tramos.map((t) => t.etiqueta)).toEqual(["< 5 min", "5–10", "10–15", "15–20", "20–30"]);
     expect(sinLargas.tramos.map((t) => t.casos)).toEqual([0, 1, 0, 1, 1]);
+  });
+});
+
+describe("Control › Respuestas: las cortas tienen dueño (QA 2026-11-17)", () => {
+  const corta = (codigo: string, operador: string, segundos = 200) => ({ CodPulso: codigo, "Responsable plataforma": operador, "Duración segundos": segundos });
+  const equivalencias = [
+    { "Enumerador Kobo": "t08", "Responsable hoja": "Hugo Quispe", Estado: "confirmada" },
+    { "Enumerador Kobo": "t02", "Responsable hoja": "Bruno Salazar", Estado: "confirmada" },
+    { "Enumerador Kobo": "t05", "Responsable hoja": "Elena Vargas", Estado: "sugerida" },
+  ];
+
+  it("las cuenta por quien hizo el envío, con su nombre de la hoja si la equivalencia está confirmada", () => {
+    const cortas = cortasPorOperador(reportes({
+      control_tiempo_kobo: [corta("A", "t08"), corta("B", "t08"), corta("C", "t02"), corta("D", "t05"), corta("E", "t08", 900)],
+      equivalencias_nombres: equivalencias,
+    }));
+    expect(cortas?.total).toBe(4);
+    expect(cortas?.porOperador.get("hugo quispe")).toEqual({ nombre: "Hugo Quispe", casos: 2 });
+    // Sin equivalencia confirmada se nombra como en la plataforma.
+    expect(cortas?.porOperador.get("t05")).toEqual({ nombre: "t05", casos: 1 });
+    expect(cortasPorOperador(reportes({}))).toBeNull();
+  });
+
+  it("nombra al dueño sólo si hizo al menos la mitad", () => {
+    const concentradas = cortasPorOperador(reportes({
+      control_tiempo_kobo: [corta("A", "t08"), corta("B", "t08"), corta("C", "t08"), corta("D", "t02")],
+      equivalencias_nombres: equivalencias,
+    }));
+    expect(duenoDeLasCortas(concentradas)).toEqual({ nombre: "Hugo Quispe", casos: 3 });
+    const repartidas = cortasPorOperador(reportes({
+      control_tiempo_kobo: [corta("A", "t08"), corta("B", "t02"), corta("C", "t05")],
+      equivalencias_nombres: equivalencias,
+    }));
+    expect(duenoDeLasCortas(repartidas)).toBeNull();
+  });
+
+  it("el chip de la pestaña dice cuántas son del dueño", () => {
+    const reports = reportes({
+      control_tiempo_kobo: [corta("A", "t08"), corta("B", "t08"), { CodPulso: "C", "Responsable plataforma": "t02", "Duración segundos": 700 }],
+      equivalencias_nombres: equivalencias,
+    });
+    expect(chipsDeCabecera({ seccion: "control", pestana: "respuestas" }, null, reports)).toEqual([
+      "0 efectivas de 3 únicos por código",
+      "2 duran menos de 5 min",
+      "2 de Hugo Quispe",
+    ]);
   });
 });

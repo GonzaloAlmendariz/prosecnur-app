@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../../../api/client";
-import { construirBarrido, llamadosPorFecha } from "./barridoModel";
+import { construirBarrido, llamadosPorFecha, sinContactoTrasIntentos } from "./barridoModel";
 import { clasificadorDeStatus } from "./familiasDelCliente";
 
 function reportes(bloques: Record<string, Array<Record<string, unknown>>>): MonitoreoAcreditacionReports {
@@ -77,5 +77,42 @@ describe("Control › Barrido del telefónico", () => {
     expect(modelo.categorias[0]).toMatchObject({ nombre: "SJL", llamados: 158, sinLlamar: 456 });
     expect(modelo.status.map((grupo) => [grupo.familia, grupo.total])).toEqual([["efectiva", 222], ["parcial", 2], ["reintentable", 197]]);
     expect([modelo.porLlamarAsignados, modelo.sinAsignar]).toEqual([49, 1197]);
+  });
+});
+
+describe("Control › Barrido: sin contacto con el objetivo de intentos (QA 2026-11-17)", () => {
+  const caso = (Cuota: string, Status: string, Intentos: number) => ({ Cuota, Status, Intentos });
+  const reglas: MonitoreoStateRule[] = [
+    { id: "p", label: "", final_state: "pending", priority: 15, stop_contact: false, outcome_values: ["Contactar después", "Informante no disponible"] },
+    { id: "s", label: "Sin contacto", final_state: "non_effective", priority: 25, stop_contact: false, outcome_values: ["No contesta", "Apagado"] },
+  ];
+
+  it("cuenta por región los no contesta o apagados con 4 intentos o más, el objetivo que publica el motor", () => {
+    const resultado = sinContactoTrasIntentos(reportes({
+      cola_insistencia: [
+        caso("Lima", "No contesta", 4), caso("Lima", "Apagado", 7), caso("Lima", "No contesta", 3),
+        caso("Sur", "No contesta", 5), caso("Sur", "Contactar después", 6), caso("Sur", "Informante no disponible", 9),
+        caso("", "Apagado", 4),
+      ],
+      detalle_no_contesta: [{ "Intentos objetivo": 4 }],
+    }), reglas);
+    expect(resultado).toEqual({
+      umbral: 4,
+      total: 4,
+      porCategoria: [{ nombre: "Lima", casos: 2 }, { nombre: "Sin categoría", casos: 1 }, { nombre: "Sur", casos: 1 }],
+    });
+  });
+
+  it("sigue el objetivo del corte y, sin regla, ubica el status por su nombre", () => {
+    const resultado = sinContactoTrasIntentos(reportes({
+      cola_insistencia: [caso("Lima", "No contesta", 4), caso("Lima", "Apagado", 6), caso("Lima", "Contactar después", 8)],
+      detalle_no_contesta: [{ "Intentos objetivo": 6 }],
+    }), []);
+    expect(resultado).toEqual({ umbral: 6, total: 1, porCategoria: [{ nombre: "Lima", casos: 1 }] });
+  });
+
+  it("un corte sin cola no tiene cifra; una cola vacía da cero", () => {
+    expect(sinContactoTrasIntentos(reportes({}), reglas)).toBeNull();
+    expect(sinContactoTrasIntentos(reportes({ cola_insistencia: [] }), reglas)).toEqual({ umbral: 4, total: 0, porCategoria: [] });
   });
 });

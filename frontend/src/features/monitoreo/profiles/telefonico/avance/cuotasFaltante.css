@@ -61,6 +61,12 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* El criterio del chip "Atrasada", junto al título de la tabla. */
+.mon-tel-cuotas-criterio {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
 /* R5 paso 2: qué variable de cuota ver, a la derecha del título (sólo con metas en más de una). */
 .mon-tel-cuotas-variable {
   display: inline-flex;
@@ -110,6 +116,14 @@
   flex: 1 1 0;
   min-height: 88px;
   max-height: 112px;
+}
+
+/* En pantallas bajas (1366x768) la fila Total quedaba bajo el pliegue: las
+ * filas bajan a 64 px, lo justo para el ritmo en tres líneas. */
+@media (max-height: 820px) {
+  .mon-tel-cuotas-cuerpo > .mon-tel-cuotas-fila {
+    min-height: 64px;
+  }
 }
 
 .mon-tel-cuotas.has-diario .mon-tel-cuotas-cuerpo > .mon-tel-cuotas-fila {

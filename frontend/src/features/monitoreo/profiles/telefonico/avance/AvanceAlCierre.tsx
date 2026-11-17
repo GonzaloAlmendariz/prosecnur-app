@@ -1,5 +1,6 @@
 import type { RitmoAlCierre, VentanaDeCampo } from "./ritmoAlCierre";
 import { fechaCorta } from "./cuotasFaltanteModel";
+import { fmt } from "../formato";
 
 function decimal(valor: number) {
   return new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(valor);
@@ -43,7 +44,16 @@ export function BarraAlCierre({
 }
 
 /** Lo que falta por día hasta el cierre frente a lo que se lleva por día con envíos. */
-export function RitmoAlCierreCelda({ ritmo, ventana }: { ritmo: RitmoAlCierre; ventana: VentanaDeCampo | null }) {
+export function RitmoAlCierreCelda({
+  ritmo,
+  ventana,
+  proyeccion = null,
+}: {
+  ritmo: RitmoAlCierre;
+  ventana: VentanaDeCampo | null;
+  /** Efectivas al cierre si sigue el ritmo actual (`proyeccionAlCierre`). */
+  proyeccion?: number | null;
+}) {
   if (ritmo.estado === "cumplida") return <span className="mon-tel-cuotas-ritmo is-cumple"><b>Meta cumplida</b></span>;
   if (ritmo.estado === "cerrado") {
     return <span className="mon-tel-cuotas-ritmo"><b>Campo cerrado</b>{ventana ? <small>{`el ${fechaCorta(ventana.cierre)}`}</small> : null}</span>;
@@ -59,6 +69,7 @@ export function RitmoAlCierreCelda({ ritmo, ventana }: { ritmo: RitmoAlCierre; v
     >
       <b className="is-num">{`necesita ${decimal(ritmo.necesario)} por día`}</b>
       <small className="is-num">{`lleva ${decimal(ritmo.actual)} por día`}</small>
+      {proyeccion != null && ventana ? <small className="is-num">{`llega a ${fmt(proyeccion)} el ${fechaCorta(ventana.cierre)}`}</small> : null}
       <span className="pulso-sr-only">{alcanza ? ", alcanza" : ", no alcanza"}</span>
     </span>
   );

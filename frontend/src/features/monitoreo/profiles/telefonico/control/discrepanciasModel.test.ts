@@ -6,10 +6,12 @@ import {
   casosDeDiscrepancia,
   conflictosDeEnlace,
   csvParaElEquipo,
+  cuentaDeLaTabla,
   porResponsable,
   resumenDeDiscrepancias,
   textoParaElEquipo,
 } from "./discrepanciasModel";
+import { chipsDeCabecera, discrepanciasDelCorte, insigniasDelModo } from "../navegacion/barraTelefonica";
 
 function reportes(bloques: Record<string, Array<Record<string, unknown>>>): MonitoreoAcreditacionReports {
   return {
@@ -127,5 +129,22 @@ describe("decisión de un envío fuera de la base (QA 2026-11-16)", () => {
     expect(rotuloDeDecision({ sentido: "kobo_sin_hoja", decision: "pendiente", hojaDice: "Contactar después" })).toBe("Cuenta mientras tanto");
     expect(rotuloDeDecision({ sentido: "kobo_sin_hoja", decision: "cuenta", hojaDice: "Fuera de base" })).toBe("Cuenta");
     expect(rotuloDeDecision({ sentido: "hoja_sin_kobo", decision: "pendiente", hojaDice: "Efectiva" })).toBe("Va a Avisos");
+  });
+});
+
+describe("Control › Discrepancias: insignia, chip y tabla cuentan lo mismo (QA 2026-11-17)", () => {
+  it("la cabecera de la tabla dice sus filas y de qué se componen", () => {
+    expect(cuentaDeLaTabla({ koboSinHoja: 5, hojaSinKobo: 9, pendientes: 5, decididos: 0 })).toBe("14 casos: 5 por decidir y 9 van a Avisos");
+    expect(cuentaDeLaTabla({ koboSinHoja: 5, hojaSinKobo: 1, pendientes: 3, decididos: 2 })).toBe("6 casos: 3 por decidir, 2 decididos y 1 va a Avisos");
+    expect(cuentaDeLaTabla({ koboSinHoja: 1, hojaSinKobo: 0, pendientes: 1, decididos: 0 })).toBe("1 caso: 1 por decidir");
+  });
+
+  it("la insignia de Control y el chip de la pestaña son las filas de la tabla", () => {
+    const filas = casosDeDiscrepancia(CORTE, null);
+    expect(discrepanciasDelCorte(CORTE)).toBe(filas.length);
+    expect(chipsDeCabecera({ seccion: "control", pestana: "discrepancias" }, null, CORTE)).toEqual([`${filas.length} casos que no coinciden`]);
+    const insignia = insigniasDelModo({ ejeDeCuota: null, meta: null, faltan: null, efectivas: 0, porRevisar: filas.length }).control;
+    expect(insignia).toEqual({ valor: String(filas.length), lectura: `${filas.length} casos que no coinciden` });
+    expect(discrepanciasDelCorte(reportes({}))).toBeNull();
   });
 });

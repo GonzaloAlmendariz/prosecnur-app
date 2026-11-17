@@ -201,6 +201,22 @@ export function resumenDeDiscrepancias(casos: readonly CasoDeDiscrepancia[]): Re
   };
 }
 
+/**
+ * Lo que cuenta la cabecera de la tabla: sus filas, y de qué se compone cada
+ * parte ("14 casos: 5 por decidir y 9 van a Avisos"). La misma cifra que la
+ * insignia de Control y el chip de la pestaña.
+ */
+export function cuentaDeLaTabla(resumen: ResumenDeDiscrepancias) {
+  const casos = resumen.koboSinHoja + resumen.hojaSinKobo;
+  const partes = [
+    resumen.pendientes ? `${formatoConteo(resumen.pendientes)} por decidir` : "",
+    resumen.decididos ? `${formatoConteo(resumen.decididos)} ${resumen.decididos === 1 ? "decidido" : "decididos"}` : "",
+    resumen.hojaSinKobo ? `${formatoConteo(resumen.hojaSinKobo)} ${resumen.hojaSinKobo === 1 ? "va" : "van"} a Avisos` : "",
+  ].filter(Boolean);
+  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0] ?? "";
+  return `${formatoConteo(casos)} ${casos === 1 ? "caso" : "casos"}${lista ? `: ${lista}` : ""}`;
+}
+
 /** Sugerencias de equivalencia (P4): enumeradores de Kobo sin igual en la hoja, emparejados por parecido. */
 export function sugerenciasDeEquivalencia(
   enumeradores: readonly string[],

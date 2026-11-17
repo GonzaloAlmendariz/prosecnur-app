@@ -1,6 +1,9 @@
 /**
  * Control › Equipo del telefónico (ficha «Control, Equipo»): cómo rinde cada
- * responsable. Carga desde `operacion_responsable` y `reintentos_responsable`;
+ * responsable. Carga desde `operacion_responsable`; la insistencia, desde la
+ * cola (`cola_insistencia_responsables`, la misma de Control › Insistencia) y,
+ * en un corte sin cola, desde `reintentos_responsable`; las entrevistas
+ * cortas, desde `control_tiempo_kobo` (`cortasPorOperador`);
  * status por operador desde `estatus_responsable`, con la misma regla de
  * desvío que la vista anterior (`telefonicoTeamModel.ts`: 12 puntos sobre o
  * bajo la mediana, mínimo 10 casos).
@@ -14,6 +17,7 @@ import { filasDeBloque } from "../navegacion/bloques";
 import { buildTelefonicoStatusMatrix, type TelefonicoStatusMatrix } from "../telefonicoTeamModel";
 import { clasificadorDeStatus, type FamiliaDelCliente } from "./familiasDelCliente";
 import { intensidadDeIntentos, medianaDe, type IntensidadDeIntentos } from "../../../core/colaDeInsistenciaModel";
+import { cortasPorOperador } from "./respuestasModel";
 
 type Fila = Record<string, unknown>;
 
@@ -53,6 +57,13 @@ export type OperadorDeEquipo = {
   sinEfectiva: number;
   /** Sin efectiva sobre llamados. */
   pctSinEfectiva: number | null;
+  /**
+   * Envíos efectivos de menos de 5 min que hizo en la plataforma. Una
+   * entrevista tan corta puede estar mal hecha o inventada: sube en el orden.
+   * `null` si el corte no trae duraciones.
+   */
+  cortas: number | null;
+  /** Casos en la cola de insistencia (los mismos de Control › Insistencia). */
   reintentables: number | null;
   noContesta: number | null;
   promedioIntentos: number | null;
@@ -116,16 +127,20 @@ function porPersona(filas: readonly Fila[]) {
  * Orden de la tabla: arriba el operador que el supervisor tiene que llamar
  * primero. Primero quien no barre su lista (`noBarre`), el de más casos sin
  * llamar primero; luego quien declara efectivas sin envío en la plataforma (de
- * más a menos); luego quien insiste menos que el equipo, el de más casos
- * asignados primero; luego quien tiene envíos sin marcar en la hoja; el resto
- * por nombre. Insistir mucho no es alerta y no sube a nadie.
+ * más a menos); luego quien hace entrevistas cortas (de más a menos); luego
+ * quien insiste menos que el equipo, el de más casos asignados primero; luego
+ * quien tiene envíos sin marcar en la hoja; el resto por nombre. Insistir
+ * mucho no es alerta y no sube a nadie.
  */
 export function ordenarPorAlerta(operadores: OperadorDeEquipo[]) {
-  const rango = (op: OperadorDeEquipo) => (op.noBarre ? 0 : op.hojaSinEnvio > 0 ? 1 : op.intensidad === "bajo" ? 2 : op.envioSinHoja > 0 ? 3 : 4);
+  const rango = (op: OperadorDeEquipo) => (
+    op.noBarre ? 0 : op.hojaSinEnvio > 0 ? 1 : (op.cortas ?? 0) > 0 ? 2 : op.intensidad === "bajo" ? 3 : op.envioSinHoja > 0 ? 4 : 5
+  );
   return operadores.sort((a, b) => rango(a) - rango(b)
     || (rango(a) === 0 ? b.sinLlamar - a.sinLlamar || (b.diasSinActividad ?? 0) - (a.diasSinActividad ?? 0) : 0)
     || b.hojaSinEnvio - a.hojaSinEnvio
-    || (rango(a) === 2 ? b.asignados - a.asignados : 0)
+    || (rango(a) === 2 ? (b.cortas ?? 0) - (a.cortas ?? 0) : 0)
+    || (rango(a) === 3 ? b.asignados - a.asignados : 0)
     || b.envioSinHoja - a.envioSinHoja
     || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
 }
@@ -183,7 +198,16 @@ export function construirEquipo({
   actividad?: ActividadDelEquipo | null;
 }): Equipo {
   const operacion = porPersona(filasDeBloque(reports, ["operacion_responsable"]));
-  const reintentos = porPersona(filasDeBloque(reports, ["reintentos_responsable"]));
+  // Una sola definición de "casos para volver a llamar": la cola de
+  // Control › Insistencia, que sigue el vocabulario del proyecto. Sin cola en
+  // el corte, la de reintentos del motor (no cuenta los apagados).
+  const filasDeCola = filasDeBloque(reports, ["cola_insistencia_responsables"]);
+  const deLaCola = filasDeCola.length > 0;
+  const reintentos = porPersona(deLaCola
+    ? filasDeCola.map((fila) => ({ ...fila, "Casos reintentables": fila["Casos en cola"] }))
+    : filasDeBloque(reports, ["reintentos_responsable"]));
+  const noContestan = porPersona(filasDeBloque(reports, ["reintentos_responsable"]));
+  const cortas = cortasPorOperador(reports);
   const estatus = filasDeBloque(reports, ["estatus_responsable"]);
 
   const operadores: OperadorDeEquipo[] = [];
@@ -213,8 +237,9 @@ export function construirEquipo({
       envioSinHoja: sumar(filas, ["Efectiva Kobo sin tel. efectiva", "Plataforma completa sin tel. efectiva"]) ?? 0,
       sinEfectiva,
       pctSinEfectiva: llamados > 0 ? (sinEfectiva / llamados) * 100 : null,
+      cortas: cortas ? cortas.porOperador.get(llave)?.casos ?? 0 : null,
       reintentables,
-      noContesta: sumar(intentos, ["No contesta"]),
+      noContesta: sumar(noContestan.get(llave)?.filas ?? [], ["No contesta"]),
       promedioIntentos: reintentables ? ponderado / reintentables : null,
       intensidad: null,
       diasSinActividad: actividad?.ultimaLlamada.has(llave) ? diasEntre(actividad.ultimaLlamada.get(llave), actividad.corte) : null,

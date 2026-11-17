@@ -36,6 +36,7 @@ function haceDias(dias: number | null) {
 
 const HOJA_SIN_ENVIO = "Efectivas en la hoja sin envío efectivo en la plataforma";
 const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
+const CORTAS = "Envíos efectivos de menos de 5 min que hizo en la plataforma";
 
 function TablaDeCarga({
   modelo,
@@ -48,6 +49,7 @@ function TablaDeCarga({
 }) {
   const maximo = Math.max(1, ...modelo.operadores.map((op) => op.asignados));
   const conActividad = modelo.operadores.some((op) => op.diasSinActividad != null);
+  const conCortas = modelo.operadores.some((op) => op.cortas != null);
   return (
     <div className="mon-ctl-tabla-marco">
       <table className="mon-ctl-tabla">
@@ -62,11 +64,12 @@ function TablaDeCarga({
             <th scope="col" className="is-num">Efectivas plataforma</th>
             <th scope="col" className="is-num" title={HOJA_SIN_ENVIO}>Hoja sin envío</th>
             <th scope="col" className="is-num" title={ENVIO_SIN_HOJA}>Envío sin hoja</th>
+            {conCortas ? <th scope="col" className="is-num" title={CORTAS}>Menos de 5 min</th> : null}
             <th scope="col" className="is-num" title="Llamados que no terminaron en efectiva">Sin efectiva</th>
             <th
               scope="col"
               className="is-num"
-              title={`Promedio de intentos entre sus casos que se pueden reintentar${modelo.medianaIntentos == null ? "" : `; el equipo hace ${decimal(modelo.medianaIntentos)}`}`}
+              title={`Promedio de intentos entre sus casos en cola${modelo.medianaIntentos == null ? "" : `; el equipo hace ${decimal(modelo.medianaIntentos)}`}`}
             >
               Intentos por caso
             </th>
@@ -96,6 +99,12 @@ function TablaDeCarga({
                 <td className="is-num">{n(op.efectivasKobo)}</td>
                 <td className={`is-num${op.hojaSinEnvio ? " mon-equipo-brecha" : ""}`} title={op.hojaSinEnvio ? HOJA_SIN_ENVIO : undefined}>{n(op.hojaSinEnvio)}</td>
                 <td className={`is-num${op.envioSinHoja ? " mon-equipo-desactualizada" : ""}`} title={op.envioSinHoja ? ENVIO_SIN_HOJA : undefined}>{n(op.envioSinHoja)}</td>
+                {conCortas ? (
+                  <td className={`is-num${op.cortas ? " mon-equipo-cortas" : ""}`} title={op.cortas ? "Entrevistas cortas" : undefined}>
+                    {n(op.cortas)}
+                    {op.cortas ? <span className="pulso-sr-only">, entrevistas cortas</span> : null}
+                  </td>
+                ) : null}
                 <td className="is-num">{pctConEspacio(op.pctSinEfectiva)}</td>
                 <td className={`is-num${op.intensidad === "bajo" ? " mon-equipo-insiste-poco" : ""}`} title={op.intensidad === "bajo" ? "Insiste menos que el equipo" : undefined}>
                   {decimal(op.promedioIntentos)}
@@ -115,6 +124,7 @@ function TablaDeCarga({
               <td className="is-num">{n(modelo.sinAsignar.efectivasKobo)}</td>
               <td className="is-num">—</td>
               <td className="is-num">—</td>
+              {conCortas ? <td className="is-num">—</td> : null}
               <td className="is-num">—</td>
               <td className="is-num">—</td>
             </tr>
@@ -220,9 +230,9 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
           <b>Insistencia</b>
         </header>
         <dl className="mon-equipo-datos">
-          <div><dt>Casos que se pueden reintentar</dt><dd>{n(operador.reintentables)}</dd></div>
+          <div><dt>Casos en cola</dt><dd>{n(operador.reintentables)}</dd></div>
           <div><dt>No contesta</dt><dd>{n(operador.noContesta)}</dd></div>
-          <div className={operador.intensidad === "bajo" ? "is-alerta" : undefined}><dt>Intentos por caso reintentable</dt><dd>{decimal(operador.promedioIntentos)}</dd></div>
+          <div className={operador.intensidad === "bajo" ? "is-alerta" : undefined}><dt>Intentos por caso en cola</dt><dd>{decimal(operador.promedioIntentos)}</dd></div>
           {modelo.medianaIntentos == null ? null : <div><dt>Mediana del equipo</dt><dd>{decimal(modelo.medianaIntentos)}</dd></div>}
           <div><dt>Sin efectiva entre los llamados</dt><dd>{pctConEspacio(operador.pctSinEfectiva)}</dd></div>
         </dl>
