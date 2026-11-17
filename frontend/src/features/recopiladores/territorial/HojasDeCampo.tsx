@@ -148,7 +148,7 @@ export function CodigosDeResultado({ f }: { f: Formatos }) {
       <p className="rec-terr-nota">
         El código con el que campo anota cada visita en la hoja de ruteo; la hoja de consolidados cuenta las visitas por estos mismos
         códigos. Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
-        estudio.{delPlanner ? " Vienen de lo que el estudio declaró en el Planner; al guardar quedan en Material, que es su dueño." : ""}
+        estudio.{delPlanner ? " Vienen de lo que el estudio ya tenía declarado; al guardar quedan en Material, que es su dueño." : ""}
       </p>
       <div className="rec-terr-codigos-cuerpo">
       <div className="rec-terr-codigos-col">
