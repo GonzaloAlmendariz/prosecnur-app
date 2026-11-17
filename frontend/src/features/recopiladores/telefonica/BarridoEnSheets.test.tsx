@@ -50,7 +50,7 @@ describe("el estado del barrido que manda la config (revamp v5)", () => {
       </MemoryRouter>,
     );
     expect(html).toContain("Abrir el Sheets");
-    expect(html).toContain("1,240 casos y 300 de backup declarados");
+    expect(html).toContain("1,240 casos y 300 de respaldo declarados");
     expect(html).toContain("En el Sheets");
     expect(html).toContain("Ir a Insumos › Fuentes");
   });

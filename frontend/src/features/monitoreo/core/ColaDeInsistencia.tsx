@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../useMonitoreoDireccion";
-import { escalaDeIntentos, filtrarCola, type CasoDeCola, type ResponsableDeCola } from "./colaDeInsistenciaModel";
+import { escalaDeIntentos, filtrarCola, responsablesPorAlerta, ROTULO_DE_CAUSA, type CasoDeCola, type ResponsableDeCola } from "./colaDeInsistenciaModel";
 import { useFiltrosDeCola } from "./colaDeInsistenciaStore";
 import { FichaDelCaso } from "./colaDeInsistencia/FichaDelCaso";
 import { FiltrosDeCola } from "./colaDeInsistencia/FiltrosDeCola";
@@ -50,6 +50,12 @@ export function ColaDeInsistencia({
   antesDeLosFiltros?: ReactNode;
 }) {
   const filtros = useFiltrosDeCola((estado) => estado.filtros);
+  // A 1280 px o menos la lista de responsables se oculta: el selector dice la causa ("Carla Mendoza (no barre)").
+  const causasDeLaCola = useMemo(() => new Map(
+    responsablesPorAlerta(responsables.filter((item) => !item.sinAsignar))
+      .filter((item) => item.causa)
+      .map((item) => [item.nombre, ROTULO_DE_CAUSA[item.causa as NonNullable<typeof item.causa>]] as const),
+  ), [responsables]);
   const panel = usePanelDireccionable(PANEL_CASO);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const visibles = useMemo(() => filtrarCola(casos, filtros), [casos, filtros]);
@@ -61,6 +67,7 @@ export function ColaDeInsistencia({
   const titulo = filtros.responsable ? `Cola de ${filtros.responsable}` : "Cola";
   const filtrosDeCola = (
     <FiltrosDeCola
+      causas={causasDeLaCola}
       responsables={unicos(casos.map((caso) => caso.responsable))}
       resultados={unicos(casos.map((caso) => caso.status))}
       cuotas={unicos(casos.map((caso) => caso.cuota))}

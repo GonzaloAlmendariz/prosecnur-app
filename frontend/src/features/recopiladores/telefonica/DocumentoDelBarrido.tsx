@@ -53,7 +53,7 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
       hecho: barrido.construido,
     },
     {
-      titulo: casos ? `${fmt(config.muestra)} casos y ${fmt(config.backup)} de backup declarados` : "Casos declarados",
+      titulo: casos ? `${fmt(config.muestra)} casos y ${fmt(config.backup)} de respaldo declarados` : "Casos declarados",
       detalle: `Llave ${config.llave}, ${config.telefonos === 1 ? "un teléfono" : `${config.telefonos} teléfonos`} por caso`,
       hecho: casos > 0,
       accion: casos ? undefined : { texto: "Ir a Casos", href: hrefCasos },
@@ -72,7 +72,7 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
   return (
     <div className="rec-tel-barrido" data-qa-geometry-group="material-campo/telefonica/barrido" data-qa-geometry-contract="intrinsic">
       <section className="rec-tel-barrido-principal" aria-labelledby="rec-tel-doc-titulo" data-qa-geometry-member>
-        <h2 id="rec-tel-doc-titulo">Documento de los enumeradores</h2>
+        <h2 id="rec-tel-doc-titulo">Documento de los operadores</h2>
         {barrido.construido && barrido.url ? (
           <div className="rec-tel-doc">
             <span className="rec-tel-doc-icono" aria-hidden><FileSpreadsheet size={18} /></span>
