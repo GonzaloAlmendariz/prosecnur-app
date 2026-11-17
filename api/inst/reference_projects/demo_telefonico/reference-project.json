@@ -141,7 +141,7 @@
       },
       {
         "vista": "Material: supervisión del lote",
-        "direccion": "/material-campo?modo=supervision&seccion=entrega&pestana=base"
+        "direccion": "/material-campo?modo=supervision&campana=supervision.ronda-1&seccion=entrega&pestana=base"
       },
       {
         "vista": "Monitoreo: fuentes",

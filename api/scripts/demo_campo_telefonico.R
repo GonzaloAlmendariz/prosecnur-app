@@ -658,7 +658,7 @@ dt_direcciones <- function() {
     list(vista = "Material: configuración de la campaña telefónica", direccion = "/material-campo?modo=telefonica&seccion=casos&pestana=configuracion"),
     list(vista = "Material: plantilla del barrido", direccion = "/material-campo?modo=telefonica&seccion=barrido&pestana=plantilla"),
     list(vista = "Material: catálogo de Status", direccion = "/material-campo?modo=telefonica&seccion=barrido&pestana=status"),
-    list(vista = "Material: supervisión del lote", direccion = "/material-campo?modo=supervision&seccion=entrega&pestana=base"),
+    list(vista = "Material: supervisión del lote", direccion = "/material-campo?modo=supervision&campana=supervision.ronda-1&seccion=entrega&pestana=base"),
     list(vista = "Monitoreo: fuentes", direccion = "/monitoreo?modo=telefonico&seccion=insumos&pestana=fuentes"),
     list(vista = "Monitoreo: llave y filtros", direccion = "/monitoreo?modo=telefonico&seccion=insumos&pestana=llave"),
     list(vista = "Monitoreo: estados", direccion = "/monitoreo?modo=telefonico&seccion=insumos&pestana=estados"),
