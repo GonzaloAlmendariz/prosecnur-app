@@ -6,7 +6,7 @@
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FormatosTerritoriales } from "../../../api/materialTerritorial";
 import { CodigosDeResultado, type useFormatos } from "./HojasDeCampo";
@@ -64,5 +64,17 @@ describe("códigos de resultado bajo la hoja de ruteo", () => {
     act(() => root.render(<CodigosDeResultado f={f(BASE)} />));
     act(() => root.render(<CodigosDeResultado f={f({ ...BASE, rotulos: { ...BASE.rotulos, "2": "Desocupada" }, revision: 2 })} />));
     expect(rotulo2()?.value).toBe("Desocupada");
+  });
+
+  it("en cuotas, guardar no manda el criterio de elegibilidad (no se ofrece y no se toca el guardado)", () => {
+    const guardar = vi.fn(async () => true);
+    act(() => root.render(<CodigosDeResultado f={{ ...f({ ...BASE, columna_criterio: "Cursa estudios sup." }), guardar }} enCuotas />));
+    expect(host.querySelector('input[aria-label="Columna del criterio de elegibilidad"]')).toBeNull();
+    const input = rotulo2();
+    if (input) escribir(input, "Casa vacía");
+    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Guardar códigos");
+    act(() => { boton?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(guardar.mock.calls[0][0]).not.toHaveProperty("columna_criterio");
   });
 });

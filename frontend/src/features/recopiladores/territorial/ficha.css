@@ -164,6 +164,8 @@
 @media (max-width: 1100px) {
   .rec-terr-codigos-cuerpo { grid-template-columns: minmax(0, 1fr); }
 }
+/* En cuotas no hay criterio: la lista y el botón van en una columna, sin una segunda vacía. */
+.rec-terr-codigos-cuerpo.es-una-columna { grid-template-columns: minmax(0, 720px); }
 
 /* En el panel de la ficha la pastilla va a lo ancho, bajo el selector, con la posición al centro. */
 .rec-terr-ficha-panel .rec-terr-ficha-paso { align-self: stretch; }

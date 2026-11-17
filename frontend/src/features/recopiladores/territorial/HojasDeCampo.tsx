@@ -153,7 +153,7 @@ export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuo
         Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
         estudio.{delPlanner ? " Vienen de lo que el estudio ya tenía declarado; al guardar quedan en Material, que es su dueño." : ""}
       </p>
-      <div className="rec-terr-codigos-cuerpo">
+      <div className={`rec-terr-codigos-cuerpo${enCuotas ? " es-una-columna" : ""}`}>
       <div className="rec-terr-codigos-col">
       <ul className="rec-terr-codigos" aria-label="Códigos de resultado del estudio">
         {filas.map((c) => (
@@ -179,7 +179,7 @@ export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuo
       <div className="rec-terr-codigos-col">
       {/* El criterio sólo sale como columna en la hoja de ruteo y la de consolidados: en cuotas no hay dónde. */}
       {enCuotas ? null : (
-      <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
+        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
           <span aria-hidden>Criterio de elegibilidad</span>
           <PulsoInput
             size="sm"
@@ -201,7 +201,11 @@ export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuo
           variant="primary"
           size="sm"
           disabled={!sucio || vacio || guardando}
-          onClick={() => void guardar({ rotulos: Object.fromEntries(Object.entries(cambiados).filter(([, v]) => v.trim())), con_99: con99, columna_criterio: criterio.trim() })}
+          onClick={() => void guardar({
+            rotulos: Object.fromEntries(Object.entries(cambiados).filter(([, v]) => v.trim())), con_99: con99,
+            // En cuotas el criterio no se ofrece: no se manda, así no se toca el que ya estuviera guardado.
+            ...(enCuotas ? {} : { columna_criterio: criterio.trim() }),
+          })}
         >
           {guardando ? "Guardando…" : "Guardar códigos"}
         </PulsoButton>
