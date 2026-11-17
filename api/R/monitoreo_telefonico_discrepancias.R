@@ -355,7 +355,7 @@
   c(list(
     .monitoreo_report_block(
       "discrepancias_telefonicas",
-      "Discrepancias entre Kobo y la hoja de barrido",
+      "Discrepancias entre la plataforma y la hoja de barrido",
       filas,
       "Efectivas de la plataforma que la hoja no marca \"Efectivo\" (cuentan mientras no se decida) y casos que la hoja marca \"Efectivo\" sin envío de la plataforma (van a Avisos)."
     ),

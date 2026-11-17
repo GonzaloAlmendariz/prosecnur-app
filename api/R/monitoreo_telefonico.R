@@ -1284,7 +1284,7 @@
     .monitoreo_report_block("estatus_telefonico", "Distribución por estatus", dist),
     .monitoreo_report_block("cuotas_variable", "Cuotas por variable", quotas, "Distribución de la base telefónica por variable de control."),
     .monitoreo_report_block("avance_efectivo_variable_dia", "Avance efectivo por variable y día", quota_day, "Efectivas por variable de cuota y fecha: de la plataforma si trae respuestas; si no, \"Completa\" de la hoja con su fecha."),
-    .monitoreo_report_block("control_tiempo_kobo", "Control de tiempos Kobo", utils::head(duration_control, 500L), "Efectivas Kobo que pasan filtro y no son pruebas, clasificadas por duración."),
+    .monitoreo_report_block("control_tiempo_kobo", "Control de tiempos de la plataforma", utils::head(duration_control, 500L), "Efectivas de la plataforma que pasan el filtro y no son pruebas, clasificadas por duración."),
     .monitoreo_report_block("produccion_dia", "Producción por día", by_day),
     .monitoreo_report_block("avance_efectivo_dia", "Avance efectivo por día", efectivo_dia, nota_fuera_de_la_base),
     .monitoreo_report_block("avisos_numerador", "Avisos del numerador", avisos_numerador, "Lo que el conteo de efectivas no suma o asigna, con su causa."),
@@ -1303,7 +1303,7 @@
   blocks <- c(blocks, list(
     .monitoreo_report_block("avance_efectivo_actor_dia", "Avance efectivo por actor y día", actor_day),
     .monitoreo_report_block("operacion_responsable", "Operación por responsable", utils::head(by_resp_ops, 120L)),
-    .monitoreo_report_block("campo_vs_plataforma_responsable", "Barrido vs Kobo por responsable", utils::head(by_resp_ops[, intersect(names(by_resp_ops), c("Actor", "Responsable", "Casos asignados", "Barridos", "Efectivas telefónicas", "Efectivas Kobo", "Conciliadas por CodPulso", "Tel. efectiva sin efectiva Kobo", "Efectiva Kobo sin tel. efectiva", "Plataforma completa", "Conciliadas", "Tel. efectiva sin plataforma completa", "Plataforma completa sin tel. efectiva")), drop = FALSE], 120L))
+    .monitoreo_report_block("campo_vs_plataforma_responsable", "Barrido frente a la plataforma por responsable", utils::head(by_resp_ops[, intersect(names(by_resp_ops), c("Actor", "Responsable", "Casos asignados", "Barridos", "Efectivas telefónicas", "Efectivas Kobo", "Conciliadas por CodPulso", "Tel. efectiva sin efectiva Kobo", "Efectiva Kobo sin tel. efectiva", "Plataforma completa", "Conciliadas", "Tel. efectiva sin plataforma completa", "Plataforma completa sin tel. efectiva")), drop = FALSE], 120L))
   ))
   if (isTRUE(standalone_phone)) {
     blocks <- c(blocks, list(.monitoreo_report_block("comparacion_codpulso", "Comparación CodPulso: barrido vs Kobo", reconciliation_detail)))
@@ -1706,7 +1706,7 @@
       sprintf("%s de %s casos con estado telefónico.", swept, total),
       sprintf("%s segmentos de cuota con brecha.", quota_gaps),
       sprintf("%s responsables con carga telefónica visible.", assigned_responsibles),
-      sprintf("%s efectivas Kobo frente a %s efectivas telefónicas.", platform_effective, phone_effective),
+      sprintf("%s efectivas de la plataforma frente a %s efectivas telefónicas.", platform_effective, phone_effective),
       sprintf("%s diferencias agregadas entre teléfono y plataforma.", difference_total),
       sprintf("%s casos reintentables con menos intentos que el objetivo.", low_reattempts)
     ),
@@ -1732,7 +1732,7 @@
       "Priorizar segmentos que aún no alcanzan la meta configurada.",
       "Entrar al detalle de barrido, no barridos y estados telefónicos.",
       "Separar producción efectiva de plataforma de producción telefónica.",
-      "Comparar efectivas Kobo con efectivas por estado telefónico.",
+      "Comparar efectivas de la plataforma con efectivas por estado telefónico.",
       "Identificar casos no finales que necesitan más intentos."
     ),
     check.names = FALSE,
@@ -1798,7 +1798,7 @@
     .monitoreo_publication_phone_block_tag(
       reports,
       "campo_vs_plataforma_responsable",
-      "Barrido vs Kobo por responsable",
+      "Barrido frente a la plataforma por responsable",
       c("Actor", "Responsable", "Casos asignados", "Barridos", "Efectivas telefónicas", "Efectivas Kobo", "Conciliadas por CodPulso", "Tel. efectiva sin efectiva Kobo", "Efectiva Kobo sin tel. efectiva")
     ),
     .monitoreo_publication_phone_block_tag(
