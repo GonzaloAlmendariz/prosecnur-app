@@ -2,11 +2,14 @@ test_that("el catalogo de proyectos de referencia cubre las cuatro familias", {
   catalog <- reference_project_catalog()
   # `acrconta_mazo` es el segundo de la familia acreditacion y no la duplica:
   # aquel cubre monitoreo multiactor con Sheets, este el plan de mazo aprobado.
-  # `territorial_cuotas` es el único sintético: no deriva de un estudio real (checklist de zonas, Z13).
+  # `territorial_cuotas` es sintético: no deriva de un estudio real (checklist de zonas, Z13). Los tres `demo_*` son
+  # sintéticos de demostración del control de campo (checklist de proyectos demo de campo, 2026-11-16).
   expect_equal(catalog$slug,
-               c("acnur_pdm", "acnur_acg", "hsvg2026", "acrconta", "acrconta_mazo", "territorial_cuotas"))
+               c("acnur_pdm", "acnur_acg", "hsvg2026", "acrconta", "acrconta_mazo", "territorial_cuotas",
+                 "demo_lima", "demo_nacional", "demo_telefonico"))
   expect_equal(catalog$family,
-               c("telefonico", "territorial", "muestral", "acreditacion", "acreditacion", "territorial"))
+               c("telefonico", "territorial", "muestral", "acreditacion", "acreditacion", "territorial",
+                 "territorial", "territorial", "telefonico"))
   expect_true(all(catalog$canonical_order == seq_len(nrow(catalog))))
   # Cada fixture debe justificar su existencia: si no aporta algo que otro no
   # cubra, no vale el peso que ocupa en el repo.

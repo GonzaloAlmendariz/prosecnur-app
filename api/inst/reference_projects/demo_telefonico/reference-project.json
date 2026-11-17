@@ -1,0 +1,553 @@
+{
+  "schema": "prosecnur.reference_project_manifest.v1",
+  "reference_project_schema": "prosecnur.reference_project.v1",
+  "slug": "demo_telefonico",
+  "title": "Demo: encuesta telefónica con barrido (sintético)",
+  "family": "telefonico",
+  "aporta": "telefónico de punta a punta con barrido en curso y desvíos por operador, para demostración",
+  "description": "Encuesta telefónica sobre una base de contactos con muestra y respaldo seleccionados en Cálculo de muestra, campaña telefónica en Material con plantilla de barrido, y Monitoreo con barrido, insistencia, conciliación con la plataforma y desempeño por operador.",
+  "anonimizado": false,
+  "sintetico": true,
+  "generador": "api/scripts/demo_campo_telefonico.R",
+  "semilla": 20261109,
+  "project_sha256": "a3ae040df5ba654d9fcd840afa05b2443f46aa4f7e6a7d87ba5922ce26d0f141",
+  "cobertura": {
+    "diseno_estudio": false,
+    "calc_muestra": true,
+    "editor_xlsform": false,
+    "hojas_ruta": false,
+    "monitoreo": true,
+    "carga": false,
+    "validacion": false,
+    "codificacion": false,
+    "analitica": false,
+    "graficos": false,
+    "dashboard": false
+  },
+  "modulos_cubiertos": ["calc_muestra", "monitoreo"],
+  "canonical_flow": [
+    "ficha_del_estudio",
+    "calc_muestra_marco_disponible",
+    "material_campo_telefonica",
+    "material_campo_supervision",
+    "monitoreo_telefonico"
+  ],
+  "demo": {
+    "estudio": {
+      "nombre": "Encuesta telefónica de satisfacción de usuarios 2026",
+      "codigo": "DEMO-TEL",
+      "cliente": "Cliente de demostración"
+    },
+    "equipo": [
+      {
+        "codigo": "T01",
+        "nombre": "Ana Flores",
+        "region": "Lima",
+        "patron": "muy productiva"
+      },
+      {
+        "codigo": "T02",
+        "nombre": "Bruno Salazar",
+        "region": "Lima",
+        "patron": "regular, con dos efectivas de la plataforma sin actualizar en la hoja"
+      },
+      {
+        "codigo": "T03",
+        "nombre": "Carla Mendoza",
+        "region": "Lima",
+        "patron": "no barre su lista"
+      },
+      {
+        "codigo": "T04",
+        "nombre": "Diego Paredes",
+        "region": "Norte",
+        "patron": "cierra No contesta con uno o dos intentos"
+      },
+      {
+        "codigo": "T05",
+        "nombre": "Elena Vargas",
+        "region": "Norte",
+        "patron": "regular"
+      },
+      {
+        "codigo": "T06",
+        "nombre": "Felipe Rojas",
+        "region": "Sur",
+        "patron": "muchos intentos y pocas efectivas"
+      },
+      {
+        "codigo": "T07",
+        "nombre": "Gabriela Tapia",
+        "region": "Sur",
+        "patron": "regular"
+      },
+      {
+        "codigo": "T08",
+        "nombre": "Hugo Quispe",
+        "region": "Centro",
+        "patron": "el más productivo, con entrevistas muy cortas"
+      },
+      {
+        "codigo": "T09",
+        "nombre": "Julia Navarro",
+        "region": "Oriente",
+        "patron": "Oriente: números no válidos, libera respaldo"
+      },
+      {
+        "codigo": "T10",
+        "nombre": "Ines Cardenas",
+        "region": "Lima",
+        "patron": "declara efectivas que no llegaron a la plataforma"
+      },
+      {
+        "codigo": "S01",
+        "nombre": "Patricia Alvarado",
+        "region": "",
+        "patron": "supervisora; firma los envíos de prueba"
+      }
+    ],
+    "direcciones": [
+      {
+        "vista": "Ficha del estudio",
+        "direccion": "/?panel=estudio"
+      },
+      {
+        "vista": "Cálculo: archivo del marco",
+        "direccion": "/calc-muestra?modo=marco-disponible&seccion=marco&pestana=marco-archivo"
+      },
+      {
+        "vista": "Cálculo: estratos",
+        "direccion": "/calc-muestra?modo=marco-disponible&seccion=metodo&pestana=metodo-estratos"
+      },
+      {
+        "vista": "Cálculo: selección aleatoria",
+        "direccion": "/calc-muestra?modo=marco-disponible&seccion=seleccion&pestana=seleccion-sorteo"
+      },
+      {
+        "vista": "Cálculo: unidades seleccionadas",
+        "direccion": "/calc-muestra?modo=marco-disponible&seccion=seleccion&pestana=seleccion-unidades"
+      },
+      {
+        "vista": "Material: configuración de la campaña telefónica",
+        "direccion": "/material-campo?modo=telefonica&seccion=casos&pestana=configuracion"
+      },
+      {
+        "vista": "Material: plantilla del barrido",
+        "direccion": "/material-campo?modo=telefonica&seccion=barrido&pestana=plantilla"
+      },
+      {
+        "vista": "Material: catálogo de Status",
+        "direccion": "/material-campo?modo=telefonica&seccion=barrido&pestana=status"
+      },
+      {
+        "vista": "Material: supervisión del lote",
+        "direccion": "/material-campo?modo=supervision&seccion=entrega&pestana=base"
+      },
+      {
+        "vista": "Monitoreo: fuentes",
+        "direccion": "/monitoreo?modo=telefonico&seccion=insumos&pestana=fuentes"
+      },
+      {
+        "vista": "Monitoreo: llave y filtros",
+        "direccion": "/monitoreo?modo=telefonico&seccion=insumos&pestana=llave"
+      },
+      {
+        "vista": "Monitoreo: estados",
+        "direccion": "/monitoreo?modo=telefonico&seccion=insumos&pestana=estados"
+      },
+      {
+        "vista": "Monitoreo: cuotas y calendario",
+        "direccion": "/monitoreo?modo=telefonico&seccion=modelo&pestana=cuotas"
+      },
+      {
+        "vista": "Monitoreo: barrido",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=barrido"
+      },
+      {
+        "vista": "Monitoreo: insistencia",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=insistencia"
+      },
+      {
+        "vista": "Monitoreo: equipo",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=equipo"
+      },
+      {
+        "vista": "Monitoreo: discrepancias",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=discrepancias"
+      },
+      {
+        "vista": "Monitoreo: respuestas",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=respuestas"
+      },
+      {
+        "vista": "Monitoreo: supervisión",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=supervision"
+      },
+      {
+        "vista": "Monitoreo: avisos",
+        "direccion": "/monitoreo?modo=telefonico&seccion=control&pestana=avisos"
+      },
+      {
+        "vista": "Monitoreo: avance por cuota",
+        "direccion": "/monitoreo?modo=telefonico&seccion=avance&pestana=cuotas"
+      },
+      {
+        "vista": "Monitoreo: ritmo",
+        "direccion": "/monitoreo?modo=telefonico&seccion=avance&pestana=ritmo"
+      },
+      {
+        "vista": "Monitoreo: entregas",
+        "direccion": "/monitoreo?modo=telefonico&seccion=avance&pestana=entregas"
+      }
+    ]
+  },
+  "oraculo": {
+    "grano": "un caso del barrido (una fila por usuario de la muestra o del respaldo); efectiva = caso con una respuesta real y con consentimiento en la plataforma",
+    "corte": "2026-11-16",
+    "dia_de_campo": "7 de 10",
+    "calculo": {
+      "N": 4000,
+      "n_objetivo": 400,
+      "n_campo": 1001,
+      "respaldo": 400,
+      "por_region": [
+        {
+          "region": "Centro",
+          "N": 520,
+          "n": 50,
+          "n_campo": 125
+        },
+        {
+          "region": "Lima",
+          "N": 1520,
+          "n": 143,
+          "n_campo": 358
+        },
+        {
+          "region": "Norte",
+          "N": 960,
+          "n": 90,
+          "n_campo": 225
+        },
+        {
+          "region": "Oriente",
+          "N": 280,
+          "n": 50,
+          "n_campo": 125
+        },
+        {
+          "region": "Sur",
+          "N": 720,
+          "n": 67,
+          "n_campo": 168
+        }
+      ]
+    },
+    "barrido": {
+      "casos": 1401,
+      "titulares": 1001,
+      "respaldo": 400,
+      "barridos": 833,
+      "no_barridos": 568,
+      "no_barridos_sin_asignar": 360,
+      "no_barridos_asignados": 208,
+      "por_status": {
+        "Efectiva": 232,
+        "No contesta": 205,
+        "Apagado": 79,
+        "Contactar después": 81,
+        "Informante no disponible": 40,
+        "Rechazo": 76,
+        "Número incorrecto": 63,
+        "Fuera de servicio": 57,
+        "No barrido": 568
+      }
+    },
+    "plataforma": {
+      "envios": 236,
+      "pruebas": 3,
+      "sin_consentimiento": 4,
+      "validas": 229,
+      "fuera_de_base": 2,
+      "repetidas": 1,
+      "enlace_distinto": 2
+    },
+    "efectivas": {
+      "hoja": 232,
+      "plataforma_con_caso": 226,
+      "conciliadas": 223,
+      "diario": 228,
+      "hoja_sin_plataforma": 9,
+      "plataforma_sin_hoja": 3,
+      "meta": 400,
+      "avance_pct": 56.5
+    },
+    "cola_insistencia": 405,
+    "por_operador": [
+      {
+        "codigo": "T01",
+        "responsable": "Ana Flores",
+        "region": "Lima",
+        "asignados": 90,
+        "barridos": 82,
+        "no_barridos": 8,
+        "efectivas_hoja": 36,
+        "efectivas_plataforma": 35,
+        "conciliadas": 35,
+        "hoja_sin_plataforma": 1,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 14,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.79,
+        "en_cola": 32,
+        "reintentos_bajos": 12,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T02",
+        "responsable": "Bruno Salazar",
+        "region": "Lima",
+        "asignados": 90,
+        "barridos": 80,
+        "no_barridos": 10,
+        "efectivas_hoja": 24,
+        "efectivas_plataforma": 26,
+        "conciliadas": 24,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 2,
+        "no_contesta": 18,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.83,
+        "en_cola": 39,
+        "reintentos_bajos": 12,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T03",
+        "responsable": "Carla Mendoza",
+        "region": "Lima",
+        "asignados": 90,
+        "barridos": 18,
+        "no_barridos": 72,
+        "efectivas_hoja": 6,
+        "efectivas_plataforma": 6,
+        "conciliadas": 6,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 5,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.8,
+        "en_cola": 9,
+        "reintentos_bajos": 2,
+        "ultimo_dia": "2026-11-11"
+      },
+      {
+        "codigo": "T04",
+        "responsable": "Diego Paredes",
+        "region": "Norte",
+        "asignados": 113,
+        "barridos": 98,
+        "no_barridos": 15,
+        "efectivas_hoja": 20,
+        "efectivas_plataforma": 20,
+        "conciliadas": 20,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 38,
+        "no_contesta_bajo_4": 38,
+        "promedio_intentos_no_contesta": 1.13,
+        "en_cola": 58,
+        "reintentos_bajos": 45,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T05",
+        "responsable": "Elena Vargas",
+        "region": "Norte",
+        "asignados": 112,
+        "barridos": 88,
+        "no_barridos": 24,
+        "efectivas_hoja": 24,
+        "efectivas_plataforma": 24,
+        "conciliadas": 23,
+        "hoja_sin_plataforma": 1,
+        "plataforma_sin_hoja": 1,
+        "no_contesta": 22,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.55,
+        "en_cola": 45,
+        "reintentos_bajos": 13,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T06",
+        "responsable": "Felipe Rojas",
+        "region": "Sur",
+        "asignados": 84,
+        "barridos": 81,
+        "no_barridos": 3,
+        "efectivas_hoja": 10,
+        "efectivas_plataforma": 10,
+        "conciliadas": 10,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 30,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 8.8,
+        "en_cola": 58,
+        "reintentos_bajos": 0,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T07",
+        "responsable": "Gabriela Tapia",
+        "region": "Sur",
+        "asignados": 84,
+        "barridos": 70,
+        "no_barridos": 14,
+        "efectivas_hoja": 22,
+        "efectivas_plataforma": 22,
+        "conciliadas": 22,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 16,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.38,
+        "en_cola": 34,
+        "reintentos_bajos": 11,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T08",
+        "responsable": "Hugo Quispe",
+        "region": "Centro",
+        "asignados": 125,
+        "barridos": 107,
+        "no_barridos": 18,
+        "efectivas_hoja": 52,
+        "efectivas_plataforma": 52,
+        "conciliadas": 52,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 18,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.89,
+        "en_cola": 36,
+        "reintentos_bajos": 9,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T09",
+        "responsable": "Julia Navarro",
+        "region": "Oriente",
+        "asignados": 165,
+        "barridos": 136,
+        "no_barridos": 29,
+        "efectivas_hoja": 16,
+        "efectivas_plataforma": 16,
+        "conciliadas": 16,
+        "hoja_sin_plataforma": 0,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 28,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.64,
+        "en_cola": 59,
+        "reintentos_bajos": 14,
+        "ultimo_dia": "2026-11-16"
+      },
+      {
+        "codigo": "T10",
+        "responsable": "Ines Cardenas",
+        "region": "Lima",
+        "asignados": 88,
+        "barridos": 73,
+        "no_barridos": 15,
+        "efectivas_hoja": 22,
+        "efectivas_plataforma": 15,
+        "conciliadas": 15,
+        "hoja_sin_plataforma": 7,
+        "plataforma_sin_hoja": 0,
+        "no_contesta": 16,
+        "no_contesta_bajo_4": 0,
+        "promedio_intentos_no_contesta": 4.69,
+        "en_cola": 35,
+        "reintentos_bajos": 11,
+        "ultimo_dia": "2026-11-16"
+      }
+    ],
+    "por_region": [
+      {
+        "region": "Lima",
+        "meta": 143,
+        "efectivas": 82,
+        "avance_pct": 57.3,
+        "titulares": 358,
+        "respaldo": 80,
+        "respaldo_asignado": 0
+      },
+      {
+        "region": "Norte",
+        "meta": 90,
+        "efectivas": 44,
+        "avance_pct": 48.9,
+        "titulares": 225,
+        "respaldo": 80,
+        "respaldo_asignado": 0
+      },
+      {
+        "region": "Sur",
+        "meta": 67,
+        "efectivas": 32,
+        "avance_pct": 47.8,
+        "titulares": 168,
+        "respaldo": 80,
+        "respaldo_asignado": 0
+      },
+      {
+        "region": "Centro",
+        "meta": 50,
+        "efectivas": 52,
+        "avance_pct": 104,
+        "titulares": 125,
+        "respaldo": 80,
+        "respaldo_asignado": 0
+      },
+      {
+        "region": "Oriente",
+        "meta": 50,
+        "efectivas": 16,
+        "avance_pct": 32,
+        "titulares": 125,
+        "respaldo": 80,
+        "respaldo_asignado": 40
+      }
+    ],
+    "por_sexo": [
+      {
+        "sexo": "Hombre",
+        "efectivas": 115
+      },
+      {
+        "sexo": "Mujer",
+        "efectivas": 111
+      }
+    ],
+    "avisos_numerador": [
+      "Respuestas repetidas"
+    ],
+    "supervision": {
+      "ronda": 1,
+      "porcentaje": 10,
+      "universo": 228,
+      "casos": 23,
+      "lote": "ronda-1"
+    },
+    "material": {
+      "campana": "telefonica.principal",
+      "supervision": "supervision.ronda-1",
+      "muestra": 1001,
+      "respaldo": 400,
+      "plantilla_columnas": ["Cod pulso", "Código de usuario", "Origen", "Tanda", "Nombre", "Teléfono 1", "Teléfono 2", "Teléfono 3", "Región", "Sexo", "Grupo de edad", "Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Observación", "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"]
+    }
+  }
+}

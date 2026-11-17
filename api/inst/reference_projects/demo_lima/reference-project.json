@@ -1,0 +1,399 @@
+{
+  "schema": "prosecnur.reference_project_manifest.v1",
+  "reference_project_schema": "prosecnur.reference_project.v1",
+  "slug": "demo_lima",
+  "title": "Demo: territorial probabilístico, Lima Metropolitana (sintético)",
+  "family": "territorial",
+  "aporta": "territorial probabilístico de Lima de punta a punta con campo en curso, para demostración",
+  "description": "Encuesta de hogares en ocho distritos de Lima Metropolitana con selección aleatoria de manzanas por PPS por distrito, reemplazos pareados, envío a Material, asignación por encuestador y un campo a medio camino con GPS, reemplazos en uso y desvíos de control.",
+  "anonimizado": false,
+  "sintetico": true,
+  "generador": "api/scripts/demo_campo_territorial.R",
+  "semilla": 20261116,
+  "project_sha256": "c57528ad479cacc5cf200239644b035caeb420e1a45593087c4a7652ae5f46c3",
+  "cobertura": {
+    "diseno_estudio": false,
+    "calc_muestra": true,
+    "editor_xlsform": false,
+    "hojas_ruta": true,
+    "monitoreo": true,
+    "carga": false,
+    "validacion": false,
+    "codificacion": false,
+    "analitica": false,
+    "graficos": false,
+    "dashboard": false
+  },
+  "modulos_cubiertos": ["calc_muestra", "hojas_ruta", "monitoreo"],
+  "canonical_flow": [
+    "ficha_del_estudio",
+    "calculo_de_muestra",
+    "hojas_ruta_ump",
+    "envio",
+    "material_campo",
+    "monitoreo"
+  ],
+  "demo": {
+    "estudio": "Encuesta de opinión pública, Lima Metropolitana 2026",
+    "codigo": "DEMO-LIMA",
+    "direcciones": [
+      {
+        "vista": "Ficha del estudio",
+        "direccion": "/?panel=estudio",
+        "que_ver": "Nombre, código, cliente y objetivo; perfil territorial con selección aleatoria de UMP; etapa de campo y ventana."
+      },
+      {
+        "vista": "Cálculo de muestra, diseño de rutas",
+        "direccion": "/calc-muestra?modo=territorial-handoff&seccion=hojas-ruta",
+        "que_ver": "El estudio territorial entrega el diseño a Hojas de ruta."
+      },
+      {
+        "vista": "Hojas de ruta, territorio",
+        "direccion": "/hojas-ruta?seccion=territorio&foco=lima",
+        "que_ver": "Los ocho distritos sobre el mapa de Lima."
+      },
+      {
+        "vista": "Hojas de ruta, población",
+        "direccion": "/hojas-ruta?seccion=poblacion",
+        "que_ver": "Población por distrito, sexo y grupo de edad."
+      },
+      {
+        "vista": "Hojas de ruta, muestra",
+        "direccion": "/hojas-ruta?seccion=muestra",
+        "que_ver": "Tamaño, margen, DEFF, estrato y reparto de rutas."
+      },
+      {
+        "vista": "Hojas de ruta, manzanas",
+        "direccion": "/hojas-ruta?seccion=manzanas",
+        "que_ver": "Manzanas seleccionadas por PPS y el marco elegible con su mínimo de viviendas."
+      },
+      {
+        "vista": "Hojas de ruta, selección: titulares",
+        "direccion": "/hojas-ruta?seccion=seleccion&pestana=titulares",
+        "que_ver": "Titulares con su probabilidad de inclusión y la decisión de cobertura en la bitácora."
+      },
+      {
+        "vista": "Hojas de ruta, selección: reemplazos",
+        "direccion": "/hojas-ruta?seccion=seleccion&pestana=reemplazos",
+        "que_ver": "Un reemplazo pareado por titular, en su misma zona."
+      },
+      {
+        "vista": "Material de campo, unidades",
+        "direccion": "/material-campo?modo=territorial&campana=territorial.principal&seccion=unidades&pestana=lista",
+        "que_ver": "UMP enviadas con su encuestador; las que no tienen asignación y el Estado que declaró campo."
+      },
+      {
+        "vista": "Material de campo, plan de campo",
+        "direccion": "/material-campo?modo=territorial&campana=territorial.principal&seccion=entrega&pestana=plan",
+        "que_ver": "Plan de campo por encuestador."
+      },
+      {
+        "vista": "Monitoreo, avance: resumen",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=resumen",
+        "que_ver": "Válidas contra la meta y motivos de no validez."
+      },
+      {
+        "vista": "Monitoreo, avance: distritos",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=resumen&panel=distritos",
+        "que_ver": "Comas y San Juan de Lurigancho adelantados; Miraflores y Santiago de Surco atrasados."
+      },
+      {
+        "vista": "Monitoreo, avance: ritmo diario",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=resumen&panel=ritmo",
+        "que_ver": "Producción por jornada hasta el corte."
+      },
+      {
+        "vista": "Monitoreo, avance: faltante",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=faltante",
+        "que_ver": "Celdas sexo por edad bajo la meta (hombres de 18 a 24 años)."
+      },
+      {
+        "vista": "Monitoreo, avance: recorrido por GPS",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=recorrido",
+        "que_ver": "UMP completas, en curso y sin iniciar sobre el mapa."
+      },
+      {
+        "vista": "Monitoreo, recorrido por GPS en Miraflores",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=recorrido&foco=distrito:150122",
+        "que_ver": "Un distrito atrasado, con su UMP sustituida por el reemplazo."
+      },
+      {
+        "vista": "Monitoreo, control: bandeja",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=bandeja",
+        "que_ver": "Casos por revisar: GPS, duración, duplicados, sin consentimiento, menores y UMP no reconocida."
+      },
+      {
+        "vista": "Monitoreo, control: señales GPS",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=senales",
+        "que_ver": "GPS fuera de su manzana concentrado en dos encuestadores."
+      },
+      {
+        "vista": "Monitoreo, control: señales de duración",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=senales&panel=duracion",
+        "que_ver": "Un encuestador con entrevistas de menos de 5 minutos."
+      },
+      {
+        "vista": "Monitoreo, control: GPS de la jornada",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=recorrido",
+        "que_ver": "Puntos de cada encuestador agrupados por la UMP reportada."
+      },
+      {
+        "vista": "Monitoreo, control: equipo",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=equipo",
+        "que_ver": "Producción por encuestador."
+      },
+      {
+        "vista": "Monitoreo, control: ocurrencias",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=ocurrencias",
+        "que_ver": "Visitas sin entrevista por motivo (ausencia, rechazo, vivienda desocupada)."
+      },
+      {
+        "vista": "Monitoreo, control: ocurrencias por distrito",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=ocurrencias&panel=distritos",
+        "que_ver": "No respuesta por distrito y UMP iniciadas sin reporte."
+      },
+      {
+        "vista": "Monitoreo, control: reportes UMP",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=reportes",
+        "que_ver": "UMP sin reporte de visita."
+      },
+      {
+        "vista": "Monitoreo, control: conciliación",
+        "direccion": "/monitoreo?modo=territorial&seccion=control&pestana=conciliacion",
+        "que_ver": "Dos casos con una UMP que no está en la muestra."
+      },
+      {
+        "vista": "Monitoreo, modelo: metas y muestra",
+        "direccion": "/monitoreo?modo=territorial&seccion=modelo&pestana=metas",
+        "que_ver": "La muestra enviada que mide Monitoreo."
+      },
+      {
+        "vista": "Monitoreo, insumos: padrón",
+        "direccion": "/monitoreo?modo=territorial&seccion=insumos&pestana=padron",
+        "que_ver": "Encuestadores con su código."
+      },
+      {
+        "vista": "Hojas de ruta, selección: UMP con titular y reemplazo",
+        "direccion": "/hojas-ruta?seccion=seleccion&pestana=titulares&foco=150132130000050",
+        "que_ver": "La titular y su reemplazo pareado en el mapa."
+      },
+      {
+        "vista": "Monitoreo, UMP con casos en titular y reemplazo",
+        "direccion": "/monitoreo?modo=territorial&seccion=avance&pestana=recorrido&foco=61",
+        "que_ver": "Casos en la titular y en su reemplazo: consulta pendiente a coordinación (ADR 0149)."
+      },
+      {
+        "vista": "Material de campo, ficha de esa UMP",
+        "direccion": "/material-campo?modo=territorial&campana=territorial.principal&seccion=unidades&pestana=lista&panel=hoja&foco=150132130000050",
+        "que_ver": "Ficha de la UMP con su reemplazo."
+      }
+    ]
+  },
+  "oraculo": {
+    "grano": "formulario recibido; válido = con consentimiento, _uuid sin repetir, UMP de la muestra y 18 años a más",
+    "corte": {
+      "jornada": 8,
+      "de": 12,
+      "inicio": "2026-11-09"
+    },
+    "formularios": 517,
+    "por_motivo": {
+      "duplicado": 3,
+      "duracion_corta": 24,
+      "gps_fuera": 14,
+      "menor_de_edad": 2,
+      "reemplazo_declarada": 13,
+      "reemplazo_declarada+gps_fuera": 7,
+      "reemplazo_inferida": 12,
+      "regular": 424,
+      "sin_consentimiento": 9,
+      "titular_y_reemplazo": 7,
+      "ump_fuera_de_muestra": 2
+    },
+    "validas": 498,
+    "meta": 800,
+    "avance_pct": 62.2,
+    "titulares": 100,
+    "reemplazos": 100,
+    "ump": {
+      "completas": 48,
+      "en_curso": 23,
+      "sin_iniciar": 29,
+      "con_meta_de_casos": 48,
+      "faltan_por_sexo": 305,
+      "faltan_por_edad": 305,
+      "completas_por_unidad": {
+        "150101": 3,
+        "150103": 6,
+        "150110": 7,
+        "150122": 0,
+        "150132": 14,
+        "150135": 11,
+        "150140": 3,
+        "150142": 4
+      }
+    },
+    "por_unidad": [
+      {
+        "id": "150101",
+        "meta": 56,
+        "validas": 28,
+        "avance_pct": 50,
+        "ump": 7
+      },
+      {
+        "id": "150103",
+        "meta": 120,
+        "validas": 59,
+        "avance_pct": 49.2,
+        "ump": 15
+      },
+      {
+        "id": "150110",
+        "meta": 104,
+        "validas": 88,
+        "avance_pct": 84.6,
+        "ump": 13
+      },
+      {
+        "id": "150122",
+        "meta": 24,
+        "validas": 7,
+        "avance_pct": 29.2,
+        "ump": 3
+      },
+      {
+        "id": "150132",
+        "meta": 192,
+        "validas": 152,
+        "avance_pct": 79.2,
+        "ump": 24
+      },
+      {
+        "id": "150135",
+        "meta": 144,
+        "validas": 96,
+        "avance_pct": 66.7,
+        "ump": 18
+      },
+      {
+        "id": "150140",
+        "meta": 80,
+        "validas": 24,
+        "avance_pct": 30,
+        "ump": 10
+      },
+      {
+        "id": "150142",
+        "meta": 80,
+        "validas": 44,
+        "avance_pct": 55,
+        "ump": 10
+      }
+    ],
+    "reemplazos_en_uso": {
+      "declarados": 4,
+      "inferidos": 2,
+      "con_casos_en_titular_y_reemplazo": 1,
+      "ump": [
+        {
+          "titular": "150122003000290",
+          "hoja": "36",
+          "tipo": "declarada"
+        },
+        {
+          "titular": "150140007000330",
+          "hoja": "83",
+          "tipo": "declarada"
+        },
+        {
+          "titular": "150140004000350",
+          "hoja": "82",
+          "tipo": "inferida"
+        },
+        {
+          "titular": "150132130000050",
+          "hoja": "61",
+          "tipo": "ambas"
+        },
+        {
+          "titular": "15010304101008B",
+          "hoja": "18",
+          "tipo": "declarada"
+        },
+        {
+          "titular": "150101018000210",
+          "hoja": "4",
+          "tipo": "inferida"
+        }
+      ]
+    },
+    "gps_fuera_300m": {
+      "n": 21,
+      "por_encuestador": {
+        "P105": 14,
+        "P112": 7
+      }
+    },
+    "duplicados_uuid": {
+      "uuid": 3,
+      "formularios": 6
+    },
+    "sin_consentimiento": 9,
+    "menores_de_18": 2,
+    "ump_fuera_de_muestra": {
+      "n": 2,
+      "ump": [
+        "137"
+      ]
+    },
+    "duracion_menor_5_min": {
+      "n": 38,
+      "por_encuestador": {
+        "P101": 1,
+        "P103": 1,
+        "P104": 4,
+        "P106": 1,
+        "P108": 29,
+        "P110": 2
+      }
+    },
+    "ocurrencias": {
+      "reportes": 136,
+      "visitas_sin_entrevista": 348,
+      "por_motivo": {
+        "hogar_ausente": 165,
+        "rechazo": 94,
+        "vivienda_desocupada_o_inaccesible": 43,
+        "no_cumple_criterios": 23,
+        "encuesta_inconclusa": 23
+      }
+    },
+    "material": {
+      "campaign_id": "territorial.principal",
+      "asignadas": 98,
+      "sin_encuestador": 2,
+      "estados": 71,
+      "finalizada_en_curso": "150103012000080"
+    },
+    "equipo": {
+      "encuestadores": 14,
+      "por_unidad": {
+        "150101": 1,
+        "150103": 2,
+        "150110": 2,
+        "150122": 1,
+        "150132": 3,
+        "150135": 3,
+        "150140": 1,
+        "150142": 1
+      }
+    },
+    "envio": {
+      "n_titulares": 100,
+      "n_reemplazos": 100,
+      "n_entrevistas": 800,
+      "decision_cobertura_distritos": 2
+    }
+  }
+}

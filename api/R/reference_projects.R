@@ -136,6 +136,52 @@ REFERENCE_PROJECT_MODULOS <- c(
       ),
       aporta = "modo cuotas de punta a punta: sedes, fichas, tope por centro poblado y filtro de edad con oráculo de cifras",
       canonical_order = 6L
+    ),
+    # Proyectos de demostración del control de campo (checklist `checklist-proyectos-demo-campo-2026-11-16.md`):
+    # sintéticos, con semilla fija, pensados para abrirse rápido y recorrerse en una presentación. Cada uno cubre
+    # de la Ficha del estudio a Monitoreo con un campo en curso y desvíos a propósito para que el control tenga qué
+    # mostrar.
+    demo_lima = list(
+      slug = "demo_lima",
+      title = "Demo: territorial probabilístico, Lima Metropolitana (sintético)",
+      family = "territorial",
+      sintetico = TRUE,
+      generador = "api/scripts/demo_campo_territorial.R",
+      description = paste(
+        "Encuesta de hogares en ocho distritos de Lima Metropolitana con selección aleatoria de manzanas por PPS",
+        "por distrito, reemplazos pareados, envío a Material, asignación por encuestador y un campo a medio camino",
+        "con GPS, reemplazos en uso y desvíos de control."
+      ),
+      aporta = "territorial probabilístico de Lima de punta a punta con campo en curso, para demostración",
+      canonical_order = 7L
+    ),
+    demo_nacional = list(
+      slug = "demo_nacional",
+      title = "Demo: territorial probabilístico nacional urbano (sintético)",
+      family = "territorial",
+      sintetico = TRUE,
+      generador = "api/scripts/demo_campo_territorial.R",
+      description = paste(
+        "Encuesta urbana en las principales ciudades del país con la provincia como estrato, Lima en cinco áreas,",
+        "ciudades de inclusión forzosa y ciudades sorteadas por macrorregión, envío a Material y campo en curso",
+        "por ciudad."
+      ),
+      aporta = "territorial probabilístico multiciudad con estrato provincia y campo en curso, para demostración",
+      canonical_order = 8L
+    ),
+    demo_telefonico = list(
+      slug = "demo_telefonico",
+      title = "Demo: encuesta telefónica con barrido (sintético)",
+      family = "telefonico",
+      sintetico = TRUE,
+      generador = "api/scripts/demo_campo_telefonico.R",
+      description = paste(
+        "Encuesta telefónica sobre una base de contactos con muestra y respaldo seleccionados en Cálculo de",
+        "muestra, campaña telefónica en Material con plantilla de barrido, y Monitoreo con barrido, insistencia,",
+        "conciliación con la plataforma y desempeño por operador."
+      ),
+      aporta = "telefónico de punta a punta con barrido en curso y desvíos por operador, para demostración",
+      canonical_order = 9L
     )
   )
 }
