@@ -114,3 +114,15 @@ test_that("cálculo con marco disponible publica marco, titulares, reservas y es
   lima <- .project_overview_payload(sid_lima)$facts$calc
   expect_false(any(c("frame_n", "titulares_count", "reserves_count", "strata_count") %in% names(lima)))
 })
+
+test_that("el Home cuenta los distritos con ruta, no los territorios confirmados, cuando hay muestra", {
+  s <- list(
+    hojas_ruta_config = list(territorios = as.list(sprintf("15%04d", 1:10))),
+    hojas_ruta_workspace_outputs = list(sample = list(blocks = list(
+      list(ubigeo = "150101"), list(ubigeo = "150101"), list(ubigeo = "040101")
+    )))
+  )
+  expect_identical(.overview_hojas_facts(s)$districts_count, 2L)
+  s$hojas_ruta_workspace_outputs <- list()
+  expect_identical(.overview_hojas_facts(s)$districts_count, 10L)
+})

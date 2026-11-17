@@ -388,9 +388,15 @@
   sample <- outputs$sample %||% list()
   quota <- outputs$quota %||% list()
   runs <- s$hojas_ruta_runs %||% list()
+  # Con la muestra sorteada, los distritos son los que tienen ruta: en un estudio por provincia los territorios
+  # confirmados (164 en el demo nacional) no son los visitados (53).
+  ubigeos_con_ruta <- unique(unlist(lapply(sample$blocks %||% list(), function(b) {
+    if (is.list(b)) .diseno_scalar(b$ubigeo, "") else ""
+  }), use.names = FALSE))
+  ubigeos_con_ruta <- ubigeos_con_ruta[nzchar(ubigeos_con_ruta)]
   list(
     phase = .diseno_scalar(s$hojas_ruta_active_phase, ""),
-    districts_count = length(cfg$territorios %||% list()),
+    districts_count = if (length(ubigeos_con_ruta)) length(ubigeos_con_ruta) else length(cfg$territorios %||% list()),
     n_objetivo = as.integer(.diseno_num(cfg$n_objetivo, 0)),
     blocks_count = as.integer(.diseno_num(sample$n_blocks, 0)),
     replacement_blocks_count = as.integer(.diseno_num(sample$n_replacement_blocks, 0)),
