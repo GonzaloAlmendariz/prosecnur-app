@@ -186,3 +186,14 @@ test_that("una regla del formulario se nombra con la frase del catálogo, sin la
                    "¿Con quiénes vives? (p10) incluye \"Vivo solo/a\" y la cantidad de opciones marcadas en p10 es mayor que 1")
   expect_true(is.na(.vmcr_frase_texto(NULL)))
 })
+
+test_that("una regla de ítems opuestos dice qué preguntas chocan y en qué extremo", {
+  regla <- list(id = "RC_OP", tipo = "items_opuestos", variables = list("a", "b", "c"),
+                params = list(tramo = 1, no_cuentan = list("88"),
+                              escalas = list(a = list(min = 1, max = 4), b = list(min = 1, max = 4), c = list(min = 1, max = 7))))
+  df <- data.frame(a = c(4, 1, 4, 2), b = c(4, 1, 1, 4), c = c(7, 3, 88, 7))
+  # Fila 1: a con b y c arriba; fila 2: a con b abajo; fila 3: c es 88 y b no está arriba.
+  expect_identical(.vmcr_celdas_opuestos(regla, df, 1:3),
+                   c("a, b y c en el extremo alto", "a y b en el extremo bajo", "X"))
+  expect_null(.vmcr_celdas_opuestos(list(tipo = "condiciones"), df, 1:3))
+})

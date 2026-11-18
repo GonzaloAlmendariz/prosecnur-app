@@ -144,6 +144,30 @@
   paste0(toupper(substr(txt, 1, 1)), substr(txt, 2, nchar(txt)))
 }
 
+# "a y b", "a, b y c".
+.vmcr_enumerar <- function(x) {
+  if (length(x) <= 1L) return(paste(x, collapse = ""))
+  paste(paste(x[-length(x)], collapse = ", "), x[length(x)], sep = " y ")
+}
+
+# La celda de una regla de ítems de sentido opuesto (validacion_regla_opuestos.R):
+# qué preguntas chocan y en qué extremo, "p9_3 y p9_20 en el extremo alto",
+# medido con la misma función que marca la regla. NULL si la regla no es de
+# ese tipo o no se puede medir.
+.vmcr_celdas_opuestos <- function(regla, df, filas) {
+  if (is.null(regla) || !.regla_opuestos_es(regla)) return(NULL)
+  vars <- .regla_opuestos_vars(regla)
+  if (length(vars) < 2L || !all(vars %in% names(df))) return(NULL)
+  p <- .regla_opuestos_params(regla$params, vars)
+  if (anyNA(p$min) || anyNA(p$max) || is.na(p$tramo)) return(NULL)
+  med <- .regla_opuestos_medir(lapply(vars, function(v) df[[v]][filas]), p$min, p$max, p$tramo, p$no_cuentan)
+  vapply(seq_along(filas), function(j) {
+    chocan <- vars[-1L][as.logical(med$choca[j, ])]
+    if (!length(chocan) || is.na(med$extremo[j])) return(.VMCR_X)
+    sprintf("%s en el extremo %s", .vmcr_enumerar(c(vars[1L], chocan)), med$extremo[j])
+  }, character(1))
+}
+
 # Texto de una fecha que la lectura dejó vacía: el serial de Excel como fecha
 # (un año imposible se ve tal cual) o el texto recibido.
 .vmcr_fecha_ilegible <- function(crudo) {
@@ -311,8 +335,11 @@ validacion_matriz_revision <- function(m, ev, inst = NULL, crudos = NULL, identi
     cambia <- vapply(textos, function(t) length(unique(t)) > 1L, logical(1))
     # Con un solo caso nada "cambia": van sus preguntas, sin las que abren la regla.
     en_celda <- if (n_casos <= 1L) { sin_gate <- setdiff(pregs, rg$gate); if (length(sin_gate)) sin_gate else pregs } else pregs[cambia]
+    # Ítems de sentido opuesto: la celda dice qué preguntas chocan y en qué extremo.
+    opuestos <- .vmcr_celdas_opuestos(propias[[rg$id]], rg$df, rg$filas)
+    if (!is.null(opuestos)) en_celda <- character(0)
     fijas <- setdiff(pregs, en_celda)
-    comun <- if (length(fijas)) paste(sprintf("%s: %s", fijas, vapply(fijas, function(v) textos[[v]][1], character(1))), collapse = ", ") else NA_character_
+    comun <- if (is.null(opuestos) && length(fijas)) paste(sprintf("%s: %s", fijas, vapply(fijas, function(v) textos[[v]][1], character(1))), collapse = ", ") else NA_character_
     # Una regla del formulario se nombra con la frase del catálogo; una del
     # equipo, con el nombre que le puso el equipo.
     frase <- if (identical(rg$tipo, "formulario")) .vmcr_frase_texto(.vnr_entrada(narrativa, rg$id, rg$tabla)$frase) else NA_character_
@@ -324,7 +351,7 @@ validacion_matriz_revision <- function(m, ev, inst = NULL, crudos = NULL, identi
     por_caso <- list()
     for (j in seq_along(rg$filas)) {
       i <- rg$filas[j]; id <- rg$ids[j]
-      txt <- if (length(en_celda)) paste(vapply(en_celda, function(v) textos[[v]][j], character(1)), collapse = ", ") else .VMCR_X
+      txt <- if (!is.null(opuestos)) opuestos[j] else if (length(en_celda)) paste(vapply(en_celda, function(v) textos[[v]][j], character(1)), collapse = ", ") else .VMCR_X
       por_caso[[id]] <- unique(c(por_caso[[id]], txt))
       agregar_detalle(rg, i, encabezado, paste(sprintf("%s: %s", pregs, vapply(pregs, function(v) textos[[v]][j], character(1))), collapse = "\n"))
     }
