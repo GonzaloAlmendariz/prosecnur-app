@@ -46,6 +46,7 @@ export function PanelCaso({
   idHallazgo = null,
   conocido = null,
   casos,
+  rotuloDeLosCasos = "casos del hallazgo",
   pendientes,
   decisiones,
   baseNombre,
@@ -62,6 +63,8 @@ export function PanelCaso({
   conocido?: ContextoDeCaso | null;
   /** Los casos del hallazgo abierto, en su orden: las flechas los recorren. */
   casos: readonly string[];
+  /** Cómo se nombran esos casos en el recorrido: "casos del hallazgo" o, desde la lectura por caso, "casos de la tabla". */
+  rotuloDeLosCasos?: string;
   /** Si cada regla de la cola está por decidir, por su id. */
   pendientes: ReadonlyMap<string, boolean>;
   /** Las decisiones guardadas: la ficha dice lo que el caso ya tiene corregido. */
@@ -147,7 +150,7 @@ export function PanelCaso({
           <PulsoButton variant="icon" size="sm" aria-label="Caso anterior" disabled={!anterior} onClick={() => anterior && onIr(anterior)}>
             <ChevronLeft size={15} aria-hidden="true" />
           </PulsoButton>
-          <span>{formatoConteo(i + 1)} de {formatoConteo(casos.length)} casos del hallazgo</span>
+          <span>{formatoConteo(i + 1)} de {formatoConteo(casos.length)} {rotuloDeLosCasos}</span>
           <PulsoButton variant="icon" size="sm" aria-label="Caso siguiente" disabled={!siguiente} onClick={() => siguiente && onIr(siguiente)}>
             <ChevronRight size={15} aria-hidden="true" />
           </PulsoButton>

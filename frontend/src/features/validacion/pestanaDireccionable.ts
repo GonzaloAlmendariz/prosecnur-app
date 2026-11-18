@@ -34,6 +34,7 @@ import { esAliasDelDetalleDeRegla, resolverPestanaValidacion } from "./pestanaVa
 import { PANEL_CASO_VALIDACION, PANEL_REGLA_VALIDACION } from "./panelesValidacion";
 import { PARAM_PREGUNTA, PARAM_TIPO } from "./reglas/panel/usePanelRegla";
 import { useValidacionStore } from "./store";
+import { PARAM_POR } from "./hallazgos/vistaDeHallazgos";
 import type { ValidacionTabId } from "./types";
 
 /** Parámetro de Reglas con la familia elegida. */
@@ -106,6 +107,8 @@ export function searchDePestana(
   let siguiente = searchConNivel(search, "pestana", tab);
   siguiente = conNivel(siguiente, "foco", seleccion.foco ?? null);
   siguiente = conParametro(siguiente, PARAM_FAMILIA, tab === "reglas" ? seleccion.familia ?? null : null);
+  // La lectura por caso es de Hallazgos.
+  siguiente = conParametro(siguiente, PARAM_POR, null);
   return siguiente;
 }
 

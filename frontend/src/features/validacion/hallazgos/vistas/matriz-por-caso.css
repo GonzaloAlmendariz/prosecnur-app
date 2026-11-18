@@ -1,0 +1,238 @@
+/* Hallazgos por caso (MatrizPorCaso.tsx). Parte de la geometría de la tabla de
+   casos de un hallazgo (`.pulso-hz-tabla`, hallazgos.css): filas de 48 px,
+   encabezado en el tono bajo, el caso fijo a la izquierda. Aquí, una columna
+   por familia y el total fijo a la derecha. */
+
+.pulso-mc-lectura {
+  display: contents;
+}
+
+.pulso-mc .pulso-mc-familia {
+  order: 2;
+  inline-size: 240px;
+  max-inline-size: 100%;
+}
+
+.pulso-mc .pulso-hz-busca {
+  order: 2;
+  inline-size: 180px;
+}
+
+/* Caso, una columna por familia y el total. El ancho mínimo cuenta los huecos
+   de la rejilla y el margen de la fila: si no, las celdas se salen de ella. */
+.pulso-mc-tabla .pulso-hz-tabla-fila {
+  column-gap: var(--pulso-space-1);
+  grid-template-columns:
+    minmax(88px, 120px)
+    repeat(var(--pulso-mc-familias, 1), minmax(84px, 1fr))
+    48px;
+  min-inline-size: calc(
+    88px + var(--pulso-mc-familias, 1) * 84px + 48px
+    + (var(--pulso-mc-familias, 1) + 1) * var(--pulso-space-1)
+    + 2 * var(--pulso-space-5)
+  );
+}
+
+.pulso-mc-tabla .pulso-hz-tabla-vacia {
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+/* El caso y el total no se van con el desplazamiento horizontal. */
+.pulso-mc-tabla .pulso-hz-tabla-fila > :first-child,
+.pulso-mc-tabla .pulso-hz-tabla-fila > .pulso-mc-total {
+  position: sticky;
+  z-index: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  background: var(--pulso-hz-fondo-fila);
+}
+
+.pulso-mc-tabla .pulso-hz-tabla-fila > :first-child {
+  inset-inline-start: 0;
+  box-shadow:
+    calc(-1 * var(--pulso-space-5)) 0 0 0 var(--pulso-hz-fondo-fila),
+    var(--pulso-space-3) 0 0 0 var(--pulso-hz-fondo-fila);
+}
+
+/* El total ocupa también el margen derecho de la fila: fijo al borde del
+   desplazamiento, su cifra queda donde estaría sin desplazarse. */
+.pulso-mc-tabla .pulso-hz-tabla-fila > .pulso-mc-total {
+  inset-inline-end: 0;
+  justify-content: flex-end;
+  margin-inline-end: calc(-1 * var(--pulso-space-5));
+  padding-inline-end: var(--pulso-space-5);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  box-shadow: calc(-1 * var(--pulso-space-1)) 0 0 0 var(--pulso-hz-fondo-fila);
+}
+
+.pulso-mc-tabla[data-desborde="derecha"] .pulso-hz-tabla-fila > .pulso-mc-total,
+.pulso-mc-tabla[data-desborde="ambos"] .pulso-hz-tabla-fila > .pulso-mc-total {
+  box-shadow:
+    calc(-1 * var(--pulso-space-1)) 0 0 0 var(--pulso-hz-fondo-fila),
+    calc(-1 * var(--pulso-space-1) - 1px) 0 0 0 var(--pulso-border);
+}
+
+.pulso-mc-tabla .pulso-hz-tabla-cabecera > :first-child,
+.pulso-mc-tabla .pulso-hz-tabla-cabecera > .pulso-mc-total {
+  align-items: flex-end;
+}
+
+/* El nombre de la familia en hasta dos renglones, entero en el title. */
+.pulso-mc-tabla [data-col="familia"][role="columnheader"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  text-align: end;
+}
+
+/* Sin partir palabras: un nombre que no cabe en dos renglones cede con elipsis. */
+.pulso-mc-cabecera-nombre {
+  overflow-wrap: normal;
+  word-break: normal;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.pulso-mc-tabla [data-col="familia"][data-elegida] .pulso-mc-cabecera-nombre {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-mc-tabla [data-col="familia"][role="cell"] {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* La cifra de una celda: más intensa cuantas más reglas marcan al caso. */
+.pulso-mc-cifra {
+  min-inline-size: 36px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--pulso-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  cursor: pointer;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-mc-cifra[data-nivel="1"] {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 8%, var(--pulso-surface));
+}
+
+.pulso-mc-cifra[data-nivel="2"] {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 18%, var(--pulso-surface));
+}
+
+.pulso-mc-cifra[data-nivel="3"] {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 34%, var(--pulso-surface));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-mc-cifra:hover {
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-border-strong));
+}
+
+.pulso-mc-cifra[aria-pressed="true"] {
+  background: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-surface);
+}
+
+.pulso-mc-cifra:focus-visible,
+.pulso-mc-regla:focus-visible,
+.pulso-mc-otra:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* ---------- Inspector de la celda ---------- */
+
+.pulso-mc-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+}
+
+.pulso-mc-bloque-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-mc-bloque-cuenta {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-mc-reglas,
+.pulso-mc-otras {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-mc-regla,
+.pulso-mc-otra {
+  display: grid;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+  background: none;
+  color: var(--pulso-text);
+  font: inherit;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.pulso-mc-regla {
+  grid-template-columns: minmax(0, 1fr) auto 14px;
+}
+
+.pulso-mc-otra {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.pulso-mc-regla:hover,
+.pulso-mc-otra:hover {
+  background: var(--pulso-surface-2);
+}
+
+.pulso-mc-regla > svg {
+  color: var(--pulso-text-faint);
+}
+
+.pulso-mc-regla-nombre {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.pulso-mc-regla-casos {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pulso-mc-otra b {
+  font-variant-numeric: tabular-nums;
+}

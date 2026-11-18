@@ -25,6 +25,7 @@ import { ErrorBlock } from "../../../components/States";
 import { causaDelError, identificadorDelError } from "../../../components/errorPresentation";
 import { searchConPanel, usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
+import { conNivel } from "../../../lib/navegacion/direccion";
 import { normalizarSeguimiento, type ClaseDeHallazgo } from "../../../api/validacionAuditoria";
 import { PANEL_CASO_VALIDACION, PANEL_OPERATIVO_VALIDACION, PANEL_REGLA_VALIDACION } from "../panelesValidacion";
 import { searchDePestana, useSeleccionDeValidacion, usePestanaValidacion } from "../pestanaDireccionable";
@@ -55,6 +56,10 @@ import { DistribucionDelHallazgo } from "./vistas/DistribucionDelHallazgo";
 import { HallazgoCasiIguales } from "./vistas/HallazgoCasiIguales";
 import { SentidosDelSalto } from "./vistas/SentidosDelSalto";
 import { TablaDeCasos } from "./vistas/TablaDeCasos";
+import { MatrizPorCaso } from "./vistas/MatrizPorCaso";
+import { Segmentado } from "../reglas/panel/Segmentado";
+import { searchConVista, vistaDeLaDireccion, type VistaDeHallazgos } from "./vistaDeHallazgos";
+import { useHallazgosPorCaso } from "./useHallazgosPorCaso";
 import { useDistribucion } from "./useDistribucion";
 import { useHallazgos } from "./useHallazgos";
 import {
@@ -116,6 +121,9 @@ export function PestanaHallazgosMesa() {
   const h = useHallazgos({ foco: delAlias ? direccion?.foco ?? null : focoDelHallazgo, onElegir: elegirHallazgo });
   const avanceDeAuditoria = useFranjaDeAuditoria(h.auditando, h.auditoriaInicio, h.auditoriaAvance);
   const elegidoId = h.elegido?.id ?? null;
+  // La lectura: por regla (la cola) o por caso (la matriz), en la dirección (`por=caso`).
+  const vistaPedida = vistaDeLaDireccion(direccion?.extra);
+  const [reintentoPorCaso, setReintentoPorCaso] = useState(0);
   useEffect(() => {
     if (elegidoId && !panelCaso.abierto) setRecordado(elegidoId);
   }, [elegidoId, panelCaso.abierto]);
@@ -138,6 +146,10 @@ export function PestanaHallazgosMesa() {
   const data = h.data;
   const fase = h.lectura.fase === "error" ? { tipo: "error" as const, mensaje: h.lectura.mensaje } : faseDeHallazgos(data, h.cifras);
   const catalogoCompleto = h.catalogo ? h.catalogo.completo : h.catalogo;
+  const vistaPor: VistaDeHallazgos = fase.tipo === "con-hallazgos" ? vistaPedida : "regla";
+  const porCaso = useHallazgosPorCaso(h.baseNombre, vistaPor === "caso", h.catalogo?.completo.auditada_en ?? null, reintentoPorCaso);
+  const cambiarVista = (v: VistaDeHallazgos) => navigate({ pathname: location.pathname, search: searchConVista(location.search, v) });
+  const verHallazgoDeRegla = (id: string) => navigate({ pathname: location.pathname, search: searchConVista(conNivel(location.search, "foco", id), "regla") });
   const cabecera = cabeceraDeHallazgos({
     data,
     cifras: h.cifras,
@@ -394,7 +406,7 @@ export function PestanaHallazgosMesa() {
   const decisionALaVista = !!h.elegido && h.casos.fase === "lista";
   // Una cifra pulsada mientras se leen los casos espera a la Decisión (H11).
   const cifraEnEspera = useTratamientoEnEspera(elegidoId, decisionALaVista && !h.guardando && !h.auditando, opciones, elegirOpcion);
-  useAtajosDeHallazgos(fase.tipo === "con-hallazgos" && !panelCaso.abierto && !!h.elegido, (atajo) => {
+  useAtajosDeHallazgos(fase.tipo === "con-hallazgos" && vistaPedida === "regla" && !panelCaso.abierto && !!h.elegido, (atajo) => {
     if (atajo.tipo === "siguiente" && siguiente) elegirHallazgo(siguiente);
     if (atajo.tipo === "anterior" && anterior) elegirHallazgo(anterior);
     if (atajo.tipo !== "tratamiento" || h.guardando || h.auditando) return;
@@ -458,6 +470,15 @@ export function PestanaHallazgosMesa() {
     );
   } else if (!(superficieUnica && (sinAuditar || fase.tipo === "sin-plan" || h.auditando))) {
     accionesDeCabecera = (
+      <>
+      {fase.tipo === "con-hallazgos" ? (
+        <Segmentado<VistaDeHallazgos>
+          etiqueta="Lectura de los hallazgos"
+          valor={vistaPor}
+          opciones={[{ valor: "regla", rotulo: "Por regla" }, { valor: "caso", rotulo: "Por caso" }]}
+          onCambio={cambiarVista}
+        />
+      ) : null}
       <PulsoButton
         variant="secondary"
         disabled={fase.tipo === "cargando" || fase.tipo === "error" || h.auditando || !!causaAuditar}
@@ -467,6 +488,7 @@ export function PestanaHallazgosMesa() {
         <RefreshCw size={14} aria-hidden="true" />
         Volver a auditar
       </PulsoButton>
+      </>
     );
   }
   const cabeceraNodo = (
@@ -594,6 +616,40 @@ export function PestanaHallazgosMesa() {
   const enCola = new Set(h.elementos.map((e) => e.id));
   const estadoCentro = h.casos.fase === "error" ? "error" : h.casos.fase === "lista" ? "lista" : "cargando";
 
+  const panelDelCaso = (
+    <PanelCaso
+      abierto={panelCaso.abierto}
+      idCaso={casoAbierto}
+      idHallazgo={recordado ?? elegidoId}
+      conocido={conocido}
+      casos={casosDelPanel ?? casosDelHallazgo}
+      rotuloDeLosCasos={vistaPor === "caso" ? "casos de la tabla" : undefined}
+      pendientes={pendientes}
+      decisiones={data?.decision_draft ?? []}
+      baseNombre={h.baseNombre}
+      onIr={irACaso}
+      onCerrar={cerrarCaso}
+      onVerEnRespuestas={() => navigate(RESPUESTAS)}
+      onCorregida={() => void h.recargar({ silenciosa: true })}
+    />
+  );
+  if (vistaPor === "caso") {
+    return (
+      <>
+        <MesaDePestana grupo="validacion/hallazgos" columnas={2} cabecera={cabeceraNodo} avisos={avisosDeLaMesa}>
+          <MatrizPorCaso
+            lectura={porCaso}
+            ocupado={h.releyendo || h.auditando}
+            onReintentar={() => setReintentoPorCaso((n) => n + 1)}
+            onAbrirCaso={(id, lista) => abrirCaso(id, lista)}
+            onVerHallazgo={verHallazgoDeRegla}
+          />
+        </MesaDePestana>
+        {panelDelCaso}
+      </>
+    );
+  }
+
   return (
     <>
       <MesaDePestana grupo="validacion/hallazgos" columnas={3} cabecera={cabeceraNodo} avisos={avisosDeLaMesa}>
@@ -717,20 +773,7 @@ export function PestanaHallazgosMesa() {
           <DecisionVacia titulo="Sin hallazgo elegido" descripcion="Elige un hallazgo de la cola para decidir." />
         )}
       </MesaDePestana>
-      <PanelCaso
-        abierto={panelCaso.abierto}
-        idCaso={casoAbierto}
-        idHallazgo={recordado ?? elegidoId}
-        conocido={conocido}
-        casos={casosDelPanel ?? casosDelHallazgo}
-        pendientes={pendientes}
-        decisiones={data?.decision_draft ?? []}
-        baseNombre={h.baseNombre}
-        onIr={irACaso}
-        onCerrar={cerrarCaso}
-        onVerEnRespuestas={() => navigate(RESPUESTAS)}
-        onCorregida={() => void h.recargar({ silenciosa: true })}
-      />
+      {panelDelCaso}
     </>
   );
 }
