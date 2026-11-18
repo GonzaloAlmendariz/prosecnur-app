@@ -206,6 +206,7 @@
   line-height: 1.2;
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-press) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
@@ -240,6 +241,20 @@
 .pulso-select-trigger[data-state="open"] {
   border-color: var(--pulso-primary);
   box-shadow: none;
+}
+
+/* Con puntero, el contorno se afirma antes del clic. No aplica al campo con foco, abierto o con error: esos
+   estados ya tienen su borde. */
+@media (hover: hover) {
+  .pulso-input:hover:not(:disabled, :focus, [aria-invalid="true"]),
+  .pulso-select-trigger:hover:not(:disabled, [data-state="open"], [aria-invalid="true"]) {
+    border-color: color-mix(in srgb, var(--pulso-text-faint) 72%, var(--pulso-border-strong));
+  }
+}
+
+/* El disparador se pulsa como un botón: al presionarlo el fondo cede un tono. */
+.pulso-select-trigger:active:not(:disabled) {
+  background-color: var(--pulso-surface-2);
 }
 
 .pulso-input:disabled,
@@ -310,6 +325,12 @@
   display: inline-flex;
   flex: none;
   color: var(--pulso-text-soft);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* La flecha acompaña a la lista: gira al abrir y vuelve al cerrar. */
+.pulso-select-trigger[data-state="open"] .pulso-select-icon {
+  transform: rotate(180deg);
 }
 
 .pulso-select-content {
@@ -398,6 +419,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pulso-input,
   .pulso-select-trigger,
+  .pulso-select-icon,
   .pulso-switch-field.is-chip {
     transition: none;
   }
