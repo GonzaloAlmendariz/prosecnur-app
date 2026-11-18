@@ -4,6 +4,7 @@
 // la tabla de secciones y la trae a la vista, sin salir de «Resumen» (ítem 50).
 
 import { useEffect, useRef, useState } from "react";
+import { Tooltip } from "../../../components/Tooltip";
 import { duracion, marcasDeMinutos, rotuloMinutos, type FilaSeccion } from "./modeloResumen";
 
 /**
@@ -42,18 +43,22 @@ export function LineaTiempo({ filas, segundos, resaltada, onResaltar }: {
       <ol ref={barra} className="pulso-xf-res-tiempo-barra" data-qa-geometry-group="xlsform/resumen-recorrido" data-qa-geometry-contract="intrinsic">
         {tramos.map((f, i) => {
           const texto = `${f.rotulo}, ${duracion(f.segundos)}`;
+          const cabe = rotuloCabe(f.segundos / segundos, ancho, f.rotulo);
+          const tramo = (
+            <button
+              type="button"
+              className={`pulso-xf-res-tramo${f.pesada ? " is-pesada" : i % 2 ? " is-par" : ""}${resaltada === f.id ? " is-resaltado" : ""}`}
+              title={cabe ? texto : undefined}
+              aria-label={`${texto}. Ver su fila en la tabla de secciones`}
+              aria-pressed={resaltada === f.id}
+              onClick={() => onResaltar(f)}
+            >
+              {cabe ? <span>{f.rotulo}</span> : null}
+            </button>
+          );
           return (
             <li key={f.id} style={{ flexGrow: f.segundos }} data-qa-geometry-member="">
-              <button
-                type="button"
-                className={`pulso-xf-res-tramo${f.pesada ? " is-pesada" : i % 2 ? " is-par" : ""}${resaltada === f.id ? " is-resaltado" : ""}`}
-                title={texto}
-                aria-label={`${texto}. Ver su fila en la tabla de secciones`}
-                aria-pressed={resaltada === f.id}
-                onClick={() => onResaltar(f)}
-              >
-                {rotuloCabe(f.segundos / segundos, ancho, f.rotulo) ? <span>{f.rotulo}</span> : null}
-              </button>
+              {cabe ? tramo : <Tooltip texto={texto} lado="top">{tramo}</Tooltip>}
             </li>
           );
         })}

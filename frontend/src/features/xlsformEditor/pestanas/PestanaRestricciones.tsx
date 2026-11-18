@@ -158,7 +158,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
             ) : null}
           </PanelCard>
           {actual.estado === "con" && !actual.rota ? <ProbarRestriccion key={actual.node.rowIndex} node={actual.node} etiquetaDe={etq} opciones={catalogs.find((c) => c.listName === actual.node.typeInfo.listName)?.items ?? []} /> : null}
-          <div className="xfp-fila2" data-qa-geometry-group="xlsform/restricciones-fila" data-qa-geometry-contract="equal">
+          <div className="xfp-fila2" data-qa-geometry-group="xlsform/restricciones-fila" data-qa-geometry-contract="intrinsic">
             <PanelCard title="Depende de" meta={actual.usa.length ? `${actual.usa.length} pregunta${actual.usa.length === 1 ? "" : "s"}` : undefined} fill>
               {actual.usa.length ? (
                 <div className="xfp-toks">

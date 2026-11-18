@@ -218,7 +218,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
             </PanelCard>
           ) : null}
           <ProbarCalculo key={actual.node.rowIndex} node={actual.node} formula={formulaPrueba} usa={usaPrueba} structure={structure} opcionesDe={opcionesDe} />
-          <div className="xfp-fila2" data-qa-geometry-group="xlsform/calculos-fila" data-qa-geometry-contract="equal">
+          <div className="xfp-fila2" data-qa-geometry-group="xlsform/calculos-fila" data-qa-geometry-contract="intrinsic">
             <PanelCard title="Usa" meta={actual.usa.length ? `${actual.usa.length}` : undefined} fill>
               {actual.usa.length ? (
                 <div className="xfp-toks">

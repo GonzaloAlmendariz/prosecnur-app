@@ -311,3 +311,44 @@
  * el estándar de sidebar de la casa y el cuadrante no admite nada encima del
  * ícono. La readiness que el rail recibe se comunica por tooltip y `aria-label`
  * (ver ContextTabRail.tsx) y, visualmente, en el encabezado del workbench. */
+
+/* Alto de ventana corto (1024x600): el rail se compacta para que quepan todas las pestañas. Si aun así no caben, la
+ * lista se desplaza con la rueda sin barra y un fundido de 12 px en el borde inferior indica que hay más. El fundido
+ * se apaga al llegar al final y no existe cuando todo cabe (la línea de tiempo de scroll no está activa). */
+@property --pulso-rail-fade-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pulso-context-tab-fade-fin {
+  0%, 98% { --pulso-rail-fade-fin: 12px; }
+  100% { --pulso-rail-fade-fin: 0px; }
+}
+
+@media (max-height: 680px) {
+  .pulso-context-tab-rail {
+    --pulso-nav-item-height: 32px;
+    --pulso-chrome-commandbar-gap: 4px;
+  }
+
+  .pulso-context-tab-list {
+    -webkit-mask-image: linear-gradient(to bottom, var(--pulso-text) calc(100% - var(--pulso-rail-fade-fin)), transparent);
+    mask-image: linear-gradient(to bottom, var(--pulso-text) calc(100% - var(--pulso-rail-fade-fin)), transparent);
+    animation: pulso-context-tab-fade-fin linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+
+/* Segundo escalón (1024x600): 12 × 28 + 11 × 3 = 369 px caben en el alto útil del rail. El área pulsable no baja de 28 px. */
+@media (max-height: 620px) {
+  .pulso-context-tab-rail {
+    --pulso-nav-item-height: 28px;
+    --pulso-chrome-commandbar-gap: 3px;
+  }
+
+  .pulso-context-tab-icon {
+    width: 16px;
+    height: 16px;
+  }
+}

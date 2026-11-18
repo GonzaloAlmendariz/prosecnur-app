@@ -28,7 +28,7 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe }: { node: B
   const mensaje = mensajeCrudo === node.name ? "" : mensajeCrudo;
   const noEvaluable = filas.length > 0 && filas.every((f) => f.r === "no-evaluable" || f.r === "no-se-evalua");
   return (
-    <div className="xfp-fila2" data-qa-geometry-group="xlsform/probar-restriccion-fila" data-qa-geometry-contract="equal">
+    <div className="xfp-fila2" data-qa-geometry-group="xlsform/probar-restriccion-fila" data-qa-geometry-contract="intrinsic">
       <PanelCard title="Probar valores" meta={filas.length ? `${filas.length} casos` : undefined} flush fill>
         {causa ? (
           <p className="xfp-nota xfp-nota--pad">{textoCausaSinPrueba(causa)}</p>

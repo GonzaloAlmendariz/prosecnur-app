@@ -427,6 +427,17 @@
 /* Hasta 1520 px los rótulos de menor prioridad («Más vistas», «Nuevo
    formulario») se recogen. */
 @media (max-width: 1520px) {
+  /* El origen recoge su rótulo y su punto juntos: si no, quedaba un punto suelto junto al del estado de guardado. */
+  .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-status:has(> .pulso-xf-cmd-label--low) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-cmd-label--low {
     position: absolute;
     width: 1px;

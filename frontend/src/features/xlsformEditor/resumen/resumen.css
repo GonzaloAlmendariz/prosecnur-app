@@ -32,26 +32,40 @@
 
 .pulso-xf-res-tabla {
   table-layout: fixed;
+  /* Suma de columnas: Sección 164 + peso 64 + 64 + 76 + 60 + 56 + tipo 92 = 576 px. En la tarjeta de 1440 (584 px útiles)
+     cabe sin desplazamiento; en una más angosta la tabla se desplaza dentro de su marco, único dueño del scroll. */
+  min-width: 576px;
 }
 
 .pulso-xf-res-tabla th.is-seccion {
   width: auto;
+  min-width: 164px;
 }
 
 .pulso-xf-res-tabla .is-num {
-  width: 96px;
+  width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .pulso-xf-res-tabla .is-col-minutos {
-  width: 80px;
+  width: 56px;
+}
+
+.pulso-xf-res-tabla .is-col-obligatorias {
+  width: 76px;
+}
+
+.pulso-xf-res-tabla .is-col-condicion {
+  width: 60px;
 }
 
 .pulso-xf-res-tabla thead th.is-peso {
-  width: 128px;
+  width: 64px;
 }
 
 .pulso-xf-res-tabla thead th.is-tipo {
-  width: 136px;
+  width: 92px;
 }
 
 /* Los rótulos de las cifras parten en dos líneas antes que ensanchar la columna. */
@@ -64,7 +78,8 @@
 }
 
 .pulso-xf-res-tabla th.is-num .pulso-xf-res-orden {
-  padding-inline: 6px var(--pulso-space-2);
+  padding-inline: 4px;
+  flex-wrap: wrap;
   text-align: right;
   line-height: 1.25;
   white-space: normal;
@@ -82,6 +97,15 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
+}
+
+.pulso-xf-res-tabla .pulso-xf-res-seccion-texto > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pulso-xf-res-seccion-texto > small {
