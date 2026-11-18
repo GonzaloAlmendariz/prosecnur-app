@@ -1,0 +1,11 @@
+/* Un gráfico Plotly se funde al terminar de pintarse (17 nov 2026, llegada de datos). Mientras
+   data-audit-ready vale "false" el lienzo está a medio dibujar: ejes sin trazas, leyenda sin barras. El
+   atributo solo vale "false" en el primer pintado (después pasa a "true" o al error y no vuelve), así que un
+   cambio de datos de un gráfico ya pintado no parpadea. Solo opacidad: Plotly mide su contenedor igual. */
+.dash-plotly-chart {
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.dash-plotly-chart[data-audit-ready="false"] {
+  opacity: 0;
+}

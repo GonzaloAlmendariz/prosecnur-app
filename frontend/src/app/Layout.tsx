@@ -40,6 +40,7 @@ import { ModuleDockOverflow } from "./ModuleDockOverflow";
 import { repartirDock } from "./moduleDockModel";
 import { useCupoDelDock } from "./useCupoDelDock";
 import "./module-dock.css";
+import { ObservadorDeLlegadas } from "./ObservadorDeLlegadas";
 
 // Layout global de la app. El header muestra marca, navegación, proyecto
 // activo y errores de sesión solo cuando existen. El topbar local de etapas
@@ -669,6 +670,8 @@ export default function Layout() {
       {/* Host único del deck de toasts (ADR 0047). Sin Provider: quien emite
           importa `toast` de components/toasterStore. */}
       <Toaster />
+      {/* El contenido que reemplaza a una espera entra con un fundido breve (llegadaDeDatos.ts). */}
+      <ObservadorDeLlegadas />
     </ModuleNavigationRuntimeProvider>
   );
 }

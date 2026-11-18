@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./plotly-chart.css";
 
 // Wrapper minimalista sobre plotly.js-dist-min cargado lazy. Vive en
 // `lib/` (neutral) para que Dashboard y Validación lo compartan sin
@@ -116,6 +117,8 @@ export function PlotlyChart({
   // hasta que Plotly lo dibujó. Antes la marca de la vista decía «lista» al
   // montar y la captura salía con un recuadro en blanco. Un fallo de Plotly es
   // un estado terminal clasificado, no un `false` que cuelga el QA.
+  // Solo vale "false" hasta el primer pintado: plotly-chart.css funde el gráfico en ese paso y un cambio de datos
+  // posterior no vuelve a ocultarlo (no hay parpadeo).
   const [dibujado, setDibujado] = useState<"false" | "true" | "vacio:grafico-con-error">("false");
   // Último spec efectivamente aplicado con Plotly.react sobre este div.
   const lastSpecRef = useRef<{

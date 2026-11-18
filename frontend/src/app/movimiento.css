@@ -175,3 +175,15 @@
 @media (prefers-reduced-motion: reduce) {
   .pulso-page-frame-body[data-cambio-vista] { animation: none; }
 }
+
+/* =============================================================================
+   Llegada de datos (17 nov 2026)
+   =============================================================================
+   El contenido que reemplaza a una espera (bloque de carga, silueta, carga de módulo) entraba en seco.
+   llegadaDeDatos.ts, instalado una vez por Layout, marca con data-llega lo que llega en lugar de una espera
+   que estuvo a la vista al menos 200 ms, y retira la marca al terminar. Solo opacidad: no mueve el layout ni
+   hace del elemento el containing block de sus fixed, y al retirarse el atributo no queda nada retenido.
+   Con movimiento reducido la regla global de theme.css acorta la animación a 1 ms: el dato entra en seco. */
+[data-llega] {
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
+}
