@@ -2,7 +2,7 @@
 
 Estado: Aceptado
 
-Implementacion: Pendiente
+Implementacion: Backend implementado (2026-11-18); frontend pendiente
 
 Fecha: 2026-11-18
 
@@ -93,12 +93,13 @@ aviso dice dónde activarlo en Kobo. Cada fallo dice la causa y el arreglo, como
 Cuando el formulario se arma en Formularios de la app, el editor puede agregar el campo `t` oculto al marcar el
 formulario como encuesta por correo, para que el chequeo no dependa de recordarlo.
 
-### 5. Seguimiento guarda la encuesta con su plataforma
+### 5. Seguimiento toma la plataforma del enlace de la campaña
 
-`s$mail_seguimiento$encuestas[[campaign_id]]` pasa de un id numérico de SurveyMonkey a `list(plataforma, id)`. El id
-de Kobo es el uid del formulario (texto). Un valor guardado como número o texto numérico se lee como SurveyMonkey. La
-lista de opciones (`/api/recopiladores/mail-sync/options`) devuelve también los formularios desplegados de Kobo cuando
-la conexión Kobo está activa.
+La plataforma vive en un solo lugar, el enlace de la campaña (§1); Seguimiento no la repite.
+`s$mail_seguimiento$encuestas[[campaign_id]]` sigue guardando un id: un número de SurveyMonkey o el uid de un
+formulario de Kobo (empieza con "a"). En una campaña de Kobo vale el formulario elegido si es de Kobo y, si no, el de
+los enlaces, así un id viejo de SurveyMonkey no se lee contra Kobo. La lista de opciones
+(`/api/recopiladores/mail-sync/options`) devuelve también los formularios publicados de cada perfil de Kobo.
 
 ### 6. Monitoreo reconoce el clic en la encuesta de Kobo
 

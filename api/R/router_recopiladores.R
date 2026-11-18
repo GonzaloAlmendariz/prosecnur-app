@@ -468,7 +468,8 @@ mount_recopiladores <- function(pr) {
     plumber::pr_handle("PUT", "/api/recopiladores/mail-contacts/enlace", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_mail_enlace_put(session_header(req), campaign_id = body$campaign_id, url = body$url,
-                                 variable = body$variable)
+                                 variable = body$variable, plataforma = body$plataforma,
+                                 formulario = body$formulario, perfil = body$perfil)
     })) |>
     # Catálogo › Tipos (ADR 0109 E1a): los tipos de material y su miniatura,
     # compilada por el MISMO motor del PDF contra una unidad de prueba. Lectura

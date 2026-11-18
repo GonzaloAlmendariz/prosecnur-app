@@ -168,7 +168,8 @@ mailchimp_api_lists <- function(key) {
 .mc_token_of <- function(x, variable = .CMAIL_ENLACE_VARIABLE_DEFAULT) {
   x <- as.character(x %||% "")
   m <- regmatches(x, regexpr(sprintf("[?&]%s=[A-Za-z0-9_-]{4,}", variable), x))
-  if (!length(m)) return(NA_character_)
+  # Enlace de Kobo: el campo del formulario en `d[/<raíz>/<variable>]=` (ADR 0150).
+  if (!length(m)) return(.cmail_kobo_token_of(x, variable))
   sub(sprintf("^[?&]%s=", variable), "", m[[1]])
 }
 
@@ -213,17 +214,18 @@ mailchimp_api_lists <- function(key) {
 # salen como HTTP 4xx en el acto) y `.mc_sync_run` hace la red (SurveyMonkey y
 # Mailchimp) sin tocar la sesión, que el worker callr no tiene.
 
-.mc_sync_prepare <- function(sid, campaign_id = NULL, survey_id, list_id, tag = .MC_TAG_DEFAULT, dry_run = FALSE,
+.mc_sync_prepare <- function(sid, campaign_id = NULL, survey_id = NULL, list_id, tag = .MC_TAG_DEFAULT, dry_run = FALSE,
                              archive = FALSE, mc_key = TRUE) {
   session <- session_get(sid)
   ct <- .cmail_campaign_template_for_session(session, campaign_id)
-  survey_id <- trimws(as.character(survey_id %||% "")[1])
+  store <- .cmail_recipients_load(session, ct$campaign_id)
+  plataforma <- .cmail_enlace_plataforma_of(store)
+  kobo <- .cmail_enlace_kobo_of(store)
+  survey_id <- .mc_survey_id_of(survey_id, plataforma, kobo)
   list_id <- trimws(as.character(list_id %||% "")[1])
   tag <- trimws(as.character(tag %||% .MC_TAG_DEFAULT)[1]); if (is.na(tag) || !nzchar(tag)) tag <- .MC_TAG_DEFAULT
-  if (is.na(survey_id) || !nzchar(survey_id)) stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Elige la encuesta de SurveyMonkey.")
   if (!isTRUE(dry_run) && (is.na(list_id) || !nzchar(list_id))) stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Elige la audiencia de Mailchimp.")
 
-  store <- .cmail_recipients_load(session, ct$campaign_id)
   if (is.null(store)) {
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS",
              "Importa primero los destinatarios de la campaña: de ahí sale el enlace personal de cada uno.")
@@ -237,17 +239,39 @@ mailchimp_api_lists <- function(key) {
   list(
     campaign_id = ct$campaign_id, survey_id = survey_id, list_id = list_id, tag = tag, dry_run = isTRUE(dry_run),
     archive = isTRUE(archive) && !isTRUE(dry_run),
-    variable = variable,
+    variable = variable, plataforma = plataforma,
     index = ti$index, recipients = ti$recipients,
     # Segundo correo de cada persona (correo personal): se archiva con el primero.
     linked = .mc_linked_emails(store),
-    sm_token = .connections_token_require("surveymonkey", sid),
+    sm_token = if (identical(plataforma, "surveymonkey")) .connections_token_require("surveymonkey", sid),
+    kobo = if (identical(plataforma, "kobo")) .mc_kobo_input(sid, kobo),
     mc_key = if (!isTRUE(dry_run) && isTRUE(mc_key)) .connections_token_require("mailchimp", sid)
   )
 }
 
-.mc_sync_run <- function(input, report = function(...) invisible(NULL), activos = NULL) {
-  force(input)
+# Encuesta de la que se leen las respuestas: la pedida o, con Kobo, el
+# formulario con que se generaron los enlaces de la campaña.
+.mc_survey_id_of <- function(survey_id, plataforma, kobo = NULL) {
+  v <- trimws(as.character(survey_id %||% "")[1]); if (is.na(v)) v <- ""
+  if (identical(plataforma, "kobo")) {
+    if (!nzchar(v)) v <- as.character(kobo$formulario %||% "")[1]
+    if (is.na(v) || !nzchar(v)) stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Elige el formulario de Kobo.")
+    return(v)
+  }
+  if (!nzchar(v)) stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Elige la encuesta de SurveyMonkey.")
+  v
+}
+
+# Lo que el worker necesita para leer Kobo: token, servidor y raíz del XForm.
+.mc_kobo_input <- function(sid, kobo) {
+  conn <- .cmail_kobo_conexion(sid, kobo$perfil, kobo$base_url)
+  list(token = conn$token, base_url = conn$base_url, raiz = kobo$raiz %||% "")
+}
+
+#' Respuestas de SurveyMonkey en la tabla común de "quién respondió".
+#' @return data.frame(token, estado, fecha).
+#' @keywords internal
+.mc_respuestas_sm <- function(input, report = function(...) invisible(NULL)) {
   variable <- input$variable %||% .CMAIL_ENLACE_VARIABLE_DEFAULT
   report("surveymonkey", percent = 2, message = "Revisando la encuesta en SurveyMonkey...")
   verdict <- .mc_variable_verdict(variable, .mc_survey_variables(input$survey_id, input$sm_token))
@@ -255,24 +279,49 @@ mailchimp_api_lists <- function(key) {
   report("surveymonkey", percent = 5, message = "Leyendo las respuestas de SurveyMonkey...")
   responses <- tryCatch(sm_api_fetch_all_responses_bulk(input$survey_id, input$sm_token)$data,
                         error = function(e) stop_api(502, "E_MAILCHIMP_SYNC_SURVEYMONKEY", paste("No se pudieron leer las respuestas de SurveyMonkey:", conditionMessage(e))))
-  st <- vapply(responses, function(r) as.character(r$response_status %||% "")[1], "")
   known <- names(input$index)
-  tk <- vapply(responses, function(r) .mc_response_token(r$custom_variables, variable, known), "")
+  data.frame(
+    token = vapply(responses, function(r) .mc_response_token(r$custom_variables, variable, known), "", USE.NAMES = FALSE),
+    estado = vapply(responses, function(r) as.character(r$response_status %||% "")[1], "", USE.NAMES = FALSE),
+    fecha = vapply(responses, function(r) as.character(r$date_modified %||% r$date_created %||% "")[1], "", USE.NAMES = FALSE),
+    stringsAsFactors = FALSE
+  )
+}
+
+.mc_sync_run <- function(input, report = function(...) invisible(NULL), activos = NULL) {
+  force(input)
+  kobo <- identical(input$plataforma, "kobo")
+  tab <- if (kobo) .cmail_kobo_respuestas(input, report) else .mc_respuestas_sm(input, report)
+  st <- tab$estado
+  tk <- tab$token
   completed <- st == "completed"
   has_token <- !is.na(tk)
   in_campaign <- has_token & tk %in% names(input$index)
   emails <- unique(unname(input$index[tk[completed & in_campaign]]))
   # Hora de la primera respuesta completa de cada token (para la prueba de
   # horarios) y quién la dejó a medias sin completarla (no cuenta como respondió).
-  fechas <- vapply(responses, function(r) as.character(r$date_modified %||% r$date_created %||% "")[1], "")
+  fechas <- tab$fecha
   ok_t <- completed & in_campaign & nzchar(fechas)
-  times <- if (any(ok_t)) tapply(fechas[ok_t], tk[ok_t], min) else character(0)
+  # Se compara la hora, no el texto: con Kobo puede venir con zona local (`end`)
+  # o en UTC (`_submission_time`). Lo que no se lee como hora queda al final.
+  times <- if (any(ok_t)) {
+    f <- fechas[ok_t]; k <- tk[ok_t]
+    n <- vapply(f, function(x) as.numeric(.mc_parse_time(x)), 0, USE.NAMES = FALSE)
+    o <- order(k, is.na(n), n, f)
+    primero <- !duplicated(k[o])
+    stats::setNames(f[o][primero], k[o][primero])
+  } else character(0)
   partial_tokens <- setdiff(unique(tk[st == "partial" & in_campaign]), unique(tk[completed & in_campaign]))
 
   out <- list(
     ok = TRUE, campaign_id = input$campaign_id, survey_id = input$survey_id, list_id = input$list_id, tag = input$tag,
     recipients = input$recipients, recipients_with_token = length(input$index),
-    responses = length(responses), completed = sum(completed), partial = sum(st == "partial"),
+    plataforma = if (kobo) "kobo" else "surveymonkey",
+    # Kobo guarda solo envíos terminados: no hay parciales que contar (ADR 0150).
+    registra_parciales = !kobo,
+    responses = nrow(tab), completed = sum(completed), partial = sum(st == "partial"),
+    # Varias completas del mismo token cuentan una persona; se informan aparte.
+    repetidas = sum(completed & in_campaign) - length(unique(tk[completed & in_campaign])),
     without_token = sum(!has_token), from_other_campaign = sum(has_token & !in_campaign),
     respondents = length(emails), pending = length(input$index) - length(emails),
     tagged = 0L, not_in_audience = 0L, dry_run = isTRUE(input$dry_run),
@@ -301,7 +350,7 @@ mailchimp_api_lists <- function(key) {
 #' @param dry_run TRUE = solo marcar: cuenta y guarda quién respondió en los
 #'   contactos, sin tocar Mailchimp ni pedir su clave.
 #' @keywords internal
-collection_mail_mailchimp_sync <- function(sid, campaign_id = NULL, survey_id, list_id, tag = .MC_TAG_DEFAULT,
+collection_mail_mailchimp_sync <- function(sid, campaign_id = NULL, survey_id = NULL, list_id, tag = .MC_TAG_DEFAULT,
                                            dry_run = FALSE, archive = FALSE) {
   # Se evalúa antes: dentro de `.mc_sync_run` la promesa se forzaría dentro del
   # tryCatch de SurveyMonkey y un error de entrada saldría disfrazado de él.
@@ -382,7 +431,7 @@ collection_mail_mailchimp_sync_job <- function(sid, input_path, progress_path = 
 #' `POST /api/recopiladores/mail-sync`: valida en el acto y lanza el job.
 #' @return list(ok, job_id).
 #' @keywords internal
-collection_mail_mailchimp_sync_submit <- function(sid, campaign_id = NULL, survey_id, list_id,
+collection_mail_mailchimp_sync_submit <- function(sid, campaign_id = NULL, survey_id = NULL, list_id,
                                                   tag = .MC_TAG_DEFAULT, dry_run = FALSE, archive = FALSE) {
   input <- .mc_sync_prepare(sid, campaign_id, survey_id, list_id, tag, dry_run, archive = archive)
   .mc_job_submit(sid, "recopiladores.mail_sync", "collection_mail_mailchimp_sync_job", input,
@@ -434,21 +483,33 @@ collection_mail_mailchimp_sync_submit <- function(sid, campaign_id = NULL, surve
 #' variable con que la campaña genera los enlaces? Se pregunta antes de enviar.
 #' @return list(ok, campaign_id, survey_id, variable, variables_encuesta, coincide, mensaje).
 #' @keywords internal
-collection_mail_mailchimp_check <- function(sid, campaign_id = NULL, survey_id) {
+collection_mail_mailchimp_check <- function(sid, campaign_id = NULL, survey_id = NULL) {
   session <- session_get(sid)
   ct <- .cmail_campaign_template_for_session(session, campaign_id)
-  survey_id <- trimws(as.character(survey_id %||% "")[1])
-  if (is.na(survey_id) || !nzchar(survey_id)) stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Elige la encuesta de SurveyMonkey.")
-  variable <- .cmail_enlace_variable_of(.cmail_recipients_load(session, ct$campaign_id))
+  store <- .cmail_recipients_load(session, ct$campaign_id)
+  plataforma <- .cmail_enlace_plataforma_of(store)
+  kobo <- .cmail_enlace_kobo_of(store)
+  survey_id <- .mc_survey_id_of(survey_id, plataforma, kobo)
+  variable <- .cmail_enlace_variable_of(store)
+  if (identical(plataforma, "kobo")) {
+    k <- .mc_kobo_input(sid, kobo)
+    info <- tryCatch(.cmail_kobo_formulario(survey_id, k$token, k$base_url),
+                     error = .cmail_kobo_error("E_MAILCHIMP_SYNC_KOBO", 502, "No se pudo leer el formulario en Kobo:"))
+    verdict <- .cmail_kobo_veredicto(variable, info, k$raiz)
+    return(list(ok = TRUE, campaign_id = ct$campaign_id, survey_id = survey_id, plataforma = plataforma,
+                variable = variable, variables_encuesta = I(info$campos$nombre), anonimo = isTRUE(info$anonimo),
+                coincide = verdict$ok, mensaje = verdict$mensaje))
+  }
   survey_variables <- .mc_survey_variables(survey_id, .connections_token_require("surveymonkey", sid))
   verdict <- .mc_variable_verdict(variable, survey_variables)
-  list(ok = TRUE, campaign_id = ct$campaign_id, survey_id = survey_id, variable = variable,
+  list(ok = TRUE, campaign_id = ct$campaign_id, survey_id = survey_id, plataforma = plataforma, variable = variable,
        variables_encuesta = I(survey_variables), coincide = verdict$ok, mensaje = verdict$mensaje)
 }
 
-#' Lo que la UI necesita para elegir: encuestas de SurveyMonkey y audiencias de
+#' Lo que la UI necesita para elegir: encuestas de SurveyMonkey, formularios
+#' publicados de Kobo por perfil (`kobo = FALSE` los omite) y audiencias de
 #' Mailchimp, con el estado de cada conexión. @keywords internal
-collection_mail_mailchimp_options <- function(sid) {
+collection_mail_mailchimp_options <- function(sid, kobo = TRUE) {
   sm_state <- .connections_token_state("surveymonkey", sid)
   mc_state <- .connections_token_state("mailchimp", sid)
   surveys <- if (nzchar(sm_state$token)) tryCatch(sm_api_list_surveys(sm_state$token, per_page = 50L), error = function(e) NULL) else NULL
@@ -457,6 +518,7 @@ collection_mail_mailchimp_options <- function(sid) {
     ok = TRUE,
     surveymonkey = list(connected = nzchar(sm_state$token), error = nzchar(sm_state$token) && is.null(surveys),
                         surveys = lapply(surveys %||% list(), function(s) s[c("id", "title", "response_count")])),
+    kobo = if (isTRUE(kobo)) list(perfiles = .cmail_kobo_formularios(sid)) else NULL,
     mailchimp = list(connected = nzchar(mc_state$token), masked = mc_state$status$masked_token,
                      error = nzchar(mc_state$token) && is.null(audiences), audiences = audiences %||% list())
   )

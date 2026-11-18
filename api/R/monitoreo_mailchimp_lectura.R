@@ -25,13 +25,21 @@
 # los tokens que genera la app (10 letras o dígitos), en la variable que sea
 # (`t`, `id`…): así una `t` ajena del recopilador (`?t=1&id=<token>`) o otro
 # parámetro (`lang=es`) no se toma por la persona. Si no hay ninguno, vale la
-# `t` tal cual (enlaces importados con otra forma).
+# `t` tal cual (enlaces importados con otra forma). En un enlace de Kobo el
+# token va en `d[/<raíz>/<campo>]=`, con o sin codificar (ADR 0150), y el
+# nombre que cuenta es el del campo.
 .mcm_token <- function(texto) {
-  texto <- as.character(texto %||% "")
+  texto <- as.character(texto %||% "")[1L]
+  if (is.na(texto)) texto <- ""
   pares <- regmatches(texto, gregexpr("[?&][A-Za-z][A-Za-z0-9_]{0,29}=[A-Za-z0-9_-]+", texto))[[1L]]
-  if (!length(pares)) return("")
   nombres <- sub("^[?&]([^=]+)=.*$", "\\1", pares)
   valores <- sub("^[?&][^=]+=", "", pares)
+  kobo <- regmatches(texto, gregexpr("[?&]d(\\[|%5[Bb])[^=&]*(\\]|%5[Dd])=[A-Za-z0-9_-]+", texto))[[1L]]
+  if (length(kobo)) {
+    nombres <- c(nombres, sub("^.*(/|%2[Ff])([A-Za-z0-9_]+)(\\]|%5[Dd])=.*$", "\\2", kobo))
+    valores <- c(valores, sub("^[^=]+=", "", kobo))
+  }
+  if (!length(valores)) return("")
   propios <- valores[grepl("^[A-Za-z0-9]{10}$", valores)]
   if (length(propios)) return(propios[[1L]])
   if ("t" %in% nombres) valores[[match("t", nombres)]] else ""
@@ -48,10 +56,12 @@
 
 # Un clic cuenta como clic en la encuesta si el enlace es el campo de
 # combinación del enlace personal (Mailchimp lo registra como `*|HTML:ENLACE|*`)
-# o una URL de SurveyMonkey o con `?t=`; los demás enlaces del correo no.
+# o una URL de SurveyMonkey, de Kobo (Enketo) o con `?t=` o el campo de Kobo
+# `d[/…/…]=`; los demás enlaces del correo no.
 .mcm_clic_en_encuesta <- function(url) {
   url <- as.character(url %||% "")
-  grepl("^\\*\\|.*\\|\\*$", url) || grepl("surveymonkey|[?&]t=", url, ignore.case = TRUE)
+  grepl("^\\*\\|.*\\|\\*$", url) ||
+    grepl("surveymonkey|kobotoolbox|enketo|[?&]t=|[?&]d(\\[|%5b)", url, ignore.case = TRUE)
 }
 
 .mcm_chr <- function(x, default = "") {

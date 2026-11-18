@@ -12,7 +12,7 @@
 #
 # Configuración en `s$mail_seguimiento` (schema mail_seguimiento_v1, viaja en
 # el .pulso, sin correos): audiencia, etiqueta, archivar, minutos de
-# anticipación, encuesta de SurveyMonkey por campaña, y las secciones de la
+# anticipación, encuesta por campaña (SurveyMonkey o Kobo), y las secciones de la
 # prueba de horarios (collection_mail_prueba_horario.R) y del correo personal
 # (collection_mail_correo_personal.R). Los datos por persona (grupo, hora de
 # la completa, segundo correo) viven en el store de contactos de cada campaña.
@@ -66,12 +66,24 @@
   Filter(function(s) identical(s$kind, "recordatorio"), .cmail_sends_of(campaign))
 }
 
+# Encuesta de la campaña: la elegida en Seguimiento o la última leída. Con
+# Kobo (ADR 0150) la plataforma la fija el enlace de la campaña: vale el
+# formulario elegido si es de Kobo y, si no, el de los enlaces.
+.mseg_encuesta_de <- function(cfg, campaign_id, store) {
+  elegida <- .mseg_chr(cfg$encuestas[[campaign_id]])
+  kobo <- .cmail_enlace_kobo_of(store)
+  if (!is.null(kobo)) return(if (grepl(.CMAIL_KOBO_UID_RE, elegida)) elegida else .mseg_chr(kobo$formulario))
+  if (nzchar(elegida) && !grepl(.CMAIL_KOBO_UID_RE, elegida)) return(elegida)
+  .mseg_chr(store$lectura$survey_id %||% "")
+}
+
 # Resumen de una campaña para la vista (sin correos).
 .mseg_resumen_campana <- function(session, campaign, cfg) {
   store <- .cmail_recipients_load(session, campaign$campaign_id)
   base <- list(campaign_id = campaign$campaign_id, nombre = .mseg_chr(campaign$name), publico = .mseg_publico(campaign),
                recordatorios = lapply(.mseg_recordatorios(campaign), function(s) list(send_id = s$send_id, etiqueta = .mseg_chr(s$label))),
-               encuesta = .mseg_chr(cfg$encuestas[[campaign$campaign_id]] %||% (store$lectura$survey_id %||% "")),
+               encuesta = .mseg_encuesta_de(cfg, campaign$campaign_id, store),
+               plataforma = .cmail_enlace_plataforma_of(store),
                contactos = FALSE, personas = 0L, con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_,
                leido_en = "", archivados = FALSE, grupos = list(A = 0L, B = 0L),
                segundo_correo = list(personal = 0L, control = 0L, cargados = 0L, rechazados = 0L))
@@ -150,8 +162,9 @@ collection_mail_seguimiento_config <- function(sid, list_id = NULL, tag = NULL, 
     for (k in names(encuestas)) {
       if (!(k %in% ids)) stop_api(422, "E_COLLECTION_MAIL_SEGUIMIENTO_INPUT", sprintf("No hay una campaña de Mailchimp \"%s\".", k))
       v <- .mseg_chr(encuestas[[k]])
-      if (nzchar(v) && !grepl("^[0-9]{3,20}$", v)) {
-        stop_api(422, "E_COLLECTION_MAIL_SEGUIMIENTO_INPUT", "El id de la encuesta de SurveyMonkey es un número.")
+      if (nzchar(v) && !grepl("^[0-9]{3,20}$", v) && !grepl(.CMAIL_KOBO_UID_RE, v)) {
+        stop_api(422, "E_COLLECTION_MAIL_SEGUIMIENTO_INPUT",
+                 "El id de la encuesta de SurveyMonkey es un número; el de un formulario de Kobo empieza con \"a\".")
       }
       cfg$encuestas[[k]] <- if (nzchar(v)) v else NULL
     }
@@ -173,9 +186,9 @@ collection_mail_seguimiento_config <- function(sid, list_id = NULL, tag = NULL, 
   entradas <- list(); saltadas <- list()
   for (c in .mseg_campanas_mc(session)) {
     store <- .cmail_recipients_load(session, c$campaign_id)
-    survey <- .mseg_chr(cfg$encuestas[[c$campaign_id]] %||% (store$lectura$survey_id %||% ""))
+    survey <- .mseg_encuesta_de(cfg, c$campaign_id, store)
     motivo <- if (is.null(store)) "no tiene contactos"
-              else if (!nzchar(survey)) "falta elegir su encuesta de SurveyMonkey"
+              else if (!nzchar(survey)) "falta elegir su encuesta"
               else NULL
     if (is.null(motivo)) {
       inp <- tryCatch(.mc_sync_prepare(sid, c$campaign_id, survey, list_id, cfg$tag, archive = archivar, mc_key = FALSE),
@@ -187,7 +200,7 @@ collection_mail_seguimiento_config <- function(sid, list_id = NULL, tag = NULL, 
   }
   if (!length(entradas)) {
     stop_api(409, "E_COLLECTION_MAIL_SEGUIMIENTO_SIN_CAMPANAS",
-             "Ninguna campaña está lista: cada una necesita contactos con su enlace personal y su encuesta de SurveyMonkey.",
+             "Ninguna campaña está lista: cada una necesita contactos con su enlace personal y su encuesta en SurveyMonkey o Kobo.",
              details = list(saltadas = saltadas))
   }
   list(list_id = list_id, tag = cfg$tag, archive = archivar, campanas = entradas, saltadas = saltadas,

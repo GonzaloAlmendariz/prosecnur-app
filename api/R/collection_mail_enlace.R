@@ -61,7 +61,7 @@
 }
 
 # Normaliza y valida el enlace del recopilador. Devuelve list(url, aviso).
-.cmail_enlace_url_check <- function(url, variable = .CMAIL_ENLACE_VARIABLE_DEFAULT) {
+.cmail_enlace_url_check <- function(url, variable = .CMAIL_ENLACE_VARIABLE_DEFAULT, plataforma = "surveymonkey") {
   value <- .cmail_one(as.list(url %||% list(NA_character_)))
   bad <- function(msg) stop_api(422, "E_COLLECTION_MAIL_ENLACE_URL", msg)
   if (is.null(value) || !nzchar(trimws(value))) bad("Pega el enlace del recopilador (https://…).")
@@ -75,9 +75,12 @@
   if (grepl(sprintf("[?&]%s=", variable), value)) {
     bad(sprintf("El enlace ya trae la variable «%s»: pega el enlace del recopilador tal como lo da SurveyMonkey; la app agrega la de cada persona.", variable))
   }
+  if (grepl(.cmail_kobo_param_re(variable), value)) {
+    bad(sprintf("El enlace ya trae el campo \"%s\": pega el enlace del formulario tal como lo da Kobo; la app agrega el de cada persona.", variable))
+  }
   if (grepl(.CMAIL_EMAIL_LIKE_RE, value)) bad("El enlace no puede llevar una dirección de correo.")
-  aviso <- if (!grepl(.CMAIL_SM_COLLECTOR_RE, value, ignore.case = TRUE)) {
-    "Este enlace no es de SurveyMonkey: los enlaces se generaron, pero la app no podrá saber quién respondió. Para eso, usa el enlace del recopilador web de SurveyMonkey."
+  aviso <- if (identical(plataforma, "surveymonkey") && !grepl(.CMAIL_SM_COLLECTOR_RE, value, ignore.case = TRUE)) {
+    "Este enlace no es de SurveyMonkey ni de Kobo: los enlaces se generaron, pero la app no podrá saber quién respondió. Para eso, usa el enlace del recopilador web de SurveyMonkey o elige el formulario de Kobo."
   }
   list(url = value, aviso = aviso)
 }
@@ -93,10 +96,44 @@
   url %||% NA_character_
 }
 
-# `?<variable>=` o `&<variable>=` según la URL.
-.cmail_enlace_join <- function(url, token, variable = .CMAIL_ENLACE_VARIABLE_DEFAULT) {
+# Plataforma de la encuesta de la campaña (ADR 0150). Sin declarar es
+# SurveyMonkey: así quedan los enlaces generados antes de Kobo.
+.CMAIL_PLATAFORMAS <- c("surveymonkey", "kobo")
+.cmail_enlace_plataforma_of <- function(store) {
+  v <- .cmail_one(as.list((store$enlace %||% list())$plataforma %||% list(NA_character_)))
+  if (is.null(v) || is.na(v) || !v %in% .CMAIL_PLATAFORMAS) "surveymonkey" else v
+}
+
+# Formulario de Kobo de la campaña (formulario, raiz, perfil, base_url, nombre) o NULL.
+.cmail_enlace_kobo_of <- function(store) {
+  if (!identical(.cmail_enlace_plataforma_of(store), "kobo")) return(NULL)
+  (store$enlace %||% list())$kobo
+}
+
+# La plataforma pedida, o la que se deduce: Kobo si se eligió un formulario o
+# el enlace es de Enketo; si no, SurveyMonkey.
+.cmail_enlace_plataforma_check <- function(plataforma, url = NULL, formulario = NULL) {
+  v <- .cmail_one(as.list(plataforma %||% list(NA_character_)))
+  if (!is.null(v) && !is.na(v) && nzchar(trimws(v))) {
+    v <- tolower(trimws(v))
+    if (!v %in% .CMAIL_PLATAFORMAS) {
+      stop_api(422, "E_COLLECTION_MAIL_ENLACE_URL", "La encuesta va en SurveyMonkey o en Kobo.")
+    }
+    return(v)
+  }
+  f <- .cmail_one(as.list(formulario %||% list(NA_character_)))
+  if (!is.null(f) && !is.na(f) && nzchar(trimws(f))) return("kobo")
+  if (.cmail_kobo_es_enketo(.cmail_one(as.list(url %||% list(NA_character_))) %||% "")) return("kobo")
+  "surveymonkey"
+}
+
+# `?<variable>=` o `&<variable>=` según la URL; con `raiz` (Kobo), el campo del
+# formulario que Enketo llena desde la URL.
+.cmail_enlace_join <- function(url, token, variable = .CMAIL_ENLACE_VARIABLE_DEFAULT, raiz = NULL) {
   sep <- if (grepl("?", url, fixed = TRUE)) (if (grepl("[?&]$", url)) "" else "&") else "?"
-  paste0(url, sep, variable, "=", token)
+  raiz <- as.character(raiz %||% "")[1]
+  param <- if (!is.na(raiz) && nzchar(raiz)) .cmail_kobo_param(raiz, variable) else variable
+  paste0(url, sep, param, "=", token)
 }
 
 # `n` tokens nuevos, distintos entre sí y de `taken`. Fuente criptográfica
@@ -149,7 +186,10 @@
 #' @return list(store, generados, conservados, total, mapeado).
 #' @keywords internal
 .cmail_enlace_apply <- function(store, url, template = NULL, keep_mapped = character(0),
-                                variable = .cmail_enlace_variable_of(store)) {
+                                variable = .cmail_enlace_variable_of(store),
+                                plataforma = .cmail_enlace_plataforma_of(store),
+                                kobo = .cmail_enlace_kobo_of(store)) {
+  raiz <- if (identical(plataforma, "kobo")) kobo$raiz else NULL
   ck <- .cmail_contact_keys(store)
   tokens <- store$tokens %||% stats::setNames(character(0), character(0))
   people <- unique(ck$key[ck$valid])
@@ -159,10 +199,11 @@
   if (length(missing)) tokens[missing] <- fresh
   links <- rep("", nrow(store$rows))
   has <- ck$valid & ck$key %in% names(tokens)
-  links[has] <- vapply(unname(tokens[ck$key[has]]), function(t) .cmail_enlace_join(url, t, variable), "")
+  links[has] <- vapply(unname(tokens[ck$key[has]]), function(t) .cmail_enlace_join(url, t, variable, raiz), "")
   store$rows[[.CMAIL_ENLACE_COLUMN]] <- links
   store$tokens <- tokens
-  store$enlace <- list(url = url, variable = variable,
+  store$enlace <- list(url = url, variable = variable, plataforma = plataforma,
+                       kobo = if (identical(plataforma, "kobo")) kobo,
                        generado_en = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
   mapped <- character(0)
   if (!is.null(template)) {
@@ -192,25 +233,39 @@
 #' `PUT /api/recopiladores/mail-contacts/enlace`: declara el enlace del
 #' recopilador (y la variable de la encuesta) y genera los enlaces personales.
 #' Sin `variable`, conserva la que ya tenía la campaña (`t` la primera vez).
-#' @return list(ok, campaign_id, generados, conservados, total, campo, url, variable, aviso, mapeado).
+#' Con Kobo (ADR 0150), `formulario` (uid) y `perfil` eligen el formulario; sin
+#' ellos se busca por el enlace de Enketo entre los perfiles conectados.
+#' @return list(ok, campaign_id, generados, conservados, total, campo, url, variable, plataforma, formulario,
+#'   formulario_nombre, aviso, mapeado).
 #' @keywords internal
-collection_mail_enlace_put <- function(sid, campaign_id = NULL, url = NULL, variable = NULL) {
+collection_mail_enlace_put <- function(sid, campaign_id = NULL, url = NULL, variable = NULL,
+                                       plataforma = NULL, formulario = NULL, perfil = NULL) {
   .cmail_contactos_assert_local()
   session <- session_get(sid)
   ct <- .cmail_campaign_template_for_session(session, campaign_id)
   store <- .cmail_recipients_load(session, ct$campaign_id)
   variable <- if (is.null(variable)) .cmail_enlace_variable_of(store) else .cmail_enlace_variable_check(variable)
-  checked <- .cmail_enlace_url_check(url, variable)
+  plataforma <- .cmail_enlace_plataforma_check(plataforma, url, formulario)
   if (is.null(store)) {
     stop_api(409, "E_COLLECTION_MAIL_NO_RECIPIENTS", "Primero importa los contactos: el enlace es uno por persona.")
   }
-  res <- .cmail_enlace_apply(store, checked$url, ct$template, variable = variable)
+  kobo <- NULL
+  if (identical(plataforma, "kobo")) {
+    k <- .cmail_kobo_enlace(sid, url = .cmail_one(as.list(url %||% list(NA_character_))), formulario = formulario,
+                            perfil = perfil, variable = variable)
+    url <- k$url; kobo <- k$kobo
+  }
+  checked <- .cmail_enlace_url_check(url, variable, plataforma)
+  if (!is.null(kobo)) checked$aviso <- k$aviso
+  res <- .cmail_enlace_apply(store, checked$url, ct$template, variable = variable, plataforma = plataforma, kobo = kobo)
   .cmail_recipients_save(session, ct$campaign_id, res$store)
   .cmail_contactos_touch(sid)
   .cmc_drop_nulls_deep(list(
     ok = TRUE, campaign_id = ct$campaign_id,
     generados = as.integer(res$generados), conservados = as.integer(res$conservados),
     total = as.integer(res$total), campo = .CMAIL_ENLACE_COLUMN, label = .CMAIL_ENLACE_LABEL,
-    url = checked$url, variable = variable, aviso = checked$aviso, mapeado = I(res$mapeado)
+    url = checked$url, variable = variable, plataforma = plataforma,
+    formulario = kobo$formulario, formulario_nombre = kobo$nombre,
+    aviso = checked$aviso, mapeado = I(res$mapeado)
   ))
 }

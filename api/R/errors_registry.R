@@ -141,6 +141,9 @@ errores_registrados <- function() {
     "E_MAILCHIMP_TOKEN",                                     "collection_mail_mailchimp.R",       "400",
     "E_MAILCHIMP_API",                                       "collection_mail_mailchimp.R",       "502",
     "E_MAILCHIMP_SYNC_SURVEYMONKEY",                         "collection_mail_mailchimp.R",       "502",
+    # Material de campo › Correos con encuesta en Kobo (ADR 0150).
+    "E_MAILCHIMP_SYNC_KOBO",                                 "collection_mail_kobo.R",            "502",
+    "E_COLLECTION_MAIL_ENLACE_KOBO",                         "collection_mail_kobo.R",            "422,502",
     "E_MONITOREO_DESTINO_ES_BARRIDO",                        "monitoreo_destino_no_barrido.R",    "409",
     # Monitoreo › aulas › Carga de campo en Excel (ADR 0133, fase 5).
     "E_MONITOREO_CARGA_CAMPO_PARAMETROS",                    "monitoreo_aulas_carga_de_campo.R",  "422",
