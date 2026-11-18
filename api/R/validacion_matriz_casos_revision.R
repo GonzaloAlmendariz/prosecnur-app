@@ -144,17 +144,13 @@
   paste0(toupper(substr(txt, 1, 1)), substr(txt, 2, nchar(txt)))
 }
 
-# "a y b", "a, b y c".
-.vmcr_enumerar <- function(x) {
-  if (length(x) <= 1L) return(paste(x, collapse = ""))
-  paste(paste(x[-length(x)], collapse = ", "), x[length(x)], sep = " y ")
-}
-
 # La celda de una regla de ítems de sentido opuesto (validacion_regla_opuestos.R):
-# qué preguntas chocan y en qué extremo, "p9_3 y p9_20 en el extremo alto",
-# medido con la misma función que marca la regla. NULL si la regla no es de
-# ese tipo o no se puede medir.
-.vmcr_celdas_opuestos <- function(regla, df, filas) {
+# solo las preguntas que chocan, con lo que se marcó en cada una, una por
+# renglón ("p9_3: Siempre (4)", "p9_20: Siempre (4)"), que es lo que se compara
+# con la ficha. Se mide con la misma función que marca la regla. `valor_de(v,
+# i)` escribe el valor de la pregunta `v` en la fila `i`. NULL si la regla no
+# es de ese tipo o no se puede medir.
+.vmcr_celdas_opuestos <- function(regla, df, filas, valor_de) {
   if (is.null(regla) || !.regla_opuestos_es(regla)) return(NULL)
   vars <- .regla_opuestos_vars(regla)
   if (length(vars) < 2L || !all(vars %in% names(df))) return(NULL)
@@ -164,7 +160,8 @@
   vapply(seq_along(filas), function(j) {
     chocan <- vars[-1L][as.logical(med$choca[j, ])]
     if (!length(chocan) || is.na(med$extremo[j])) return(.VMCR_X)
-    sprintf("%s en el extremo %s", .vmcr_enumerar(c(vars[1L], chocan)), med$extremo[j])
+    v <- c(vars[1L], chocan)
+    paste(sprintf("%s: %s", v, vapply(v, function(x) valor_de(x, filas[j]), character(1))), collapse = "\n")
   }, character(1))
 }
 
@@ -336,7 +333,7 @@ validacion_matriz_revision <- function(m, ev, inst = NULL, crudos = NULL, identi
     # Con un solo caso nada "cambia": van sus preguntas, sin las que abren la regla.
     en_celda <- if (n_casos <= 1L) { sin_gate <- setdiff(pregs, rg$gate); if (length(sin_gate)) sin_gate else pregs } else pregs[cambia]
     # Ítems de sentido opuesto: la celda dice qué preguntas chocan y en qué extremo.
-    opuestos <- .vmcr_celdas_opuestos(propias[[rg$id]], rg$df, rg$filas)
+    opuestos <- .vmcr_celdas_opuestos(propias[[rg$id]], rg$df, rg$filas, function(v, i) valor(rg, v, i))
     if (!is.null(opuestos)) en_celda <- character(0)
     fijas <- setdiff(pregs, en_celda)
     comun <- if (is.null(opuestos) && length(fijas)) paste(sprintf("%s: %s", fijas, vapply(fijas, function(v) textos[[v]][1], character(1))), collapse = ", ") else NA_character_

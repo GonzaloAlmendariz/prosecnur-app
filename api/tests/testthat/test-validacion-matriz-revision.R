@@ -187,13 +187,15 @@ test_that("una regla del formulario se nombra con la frase del catálogo, sin la
   expect_true(is.na(.vmcr_frase_texto(NULL)))
 })
 
-test_that("una regla de ítems opuestos dice qué preguntas chocan y en qué extremo", {
+test_that("una regla de ítems opuestos muestra solo las preguntas que chocan, con lo marcado", {
   regla <- list(id = "RC_OP", tipo = "items_opuestos", variables = list("a", "b", "c"),
                 params = list(tramo = 1, no_cuentan = list("88"),
                               escalas = list(a = list(min = 1, max = 4), b = list(min = 1, max = 4), c = list(min = 1, max = 7))))
   df <- data.frame(a = c(4, 1, 4, 2), b = c(4, 1, 1, 4), c = c(7, 3, 88, 7))
-  # Fila 1: a con b y c arriba; fila 2: a con b abajo; fila 3: c es 88 y b no está arriba.
-  expect_identical(.vmcr_celdas_opuestos(regla, df, 1:3),
-                   c("a, b y c en el extremo alto", "a y b en el extremo bajo", "X"))
-  expect_null(.vmcr_celdas_opuestos(list(tipo = "condiciones"), df, 1:3))
+  valor_de <- function(v, i) as.character(df[[v]][i])
+  # Fila 1: a con b y c arriba; fila 2: a con b abajo (c no choca y no va);
+  # fila 3: c es 88 y b no está arriba.
+  expect_identical(.vmcr_celdas_opuestos(regla, df, 1:3, valor_de),
+                   c("a: 4\nb: 4\nc: 7", "a: 1\nb: 1", "X"))
+  expect_null(.vmcr_celdas_opuestos(list(tipo = "condiciones"), df, 1:3, valor_de))
 })
