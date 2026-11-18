@@ -127,7 +127,9 @@ export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etique
         ) : null}
         {sinTabla ? <EstadoVacio tamano="normal" icono={<Table2 size={20} />} titulo="Sin tabla cruzada" descripcion={sinTabla} /> : null}
         {tabla && preview ? (
+          // La clave es la pregunta: al cambiarla, la tabla nueva entra con el gesto `aparece` (`tablas.css`).
           <HojaDeCruces
+            key={tabla.variable}
             tabla={tabla}
             ponderado={preview.ponderado}
             cifras={cifras}

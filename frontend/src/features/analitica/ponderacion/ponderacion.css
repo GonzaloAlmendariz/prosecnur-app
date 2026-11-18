@@ -169,6 +169,11 @@
   padding: var(--pulso-space-5);
 }
 
+/* Sin metas que mostrar, la caja del estado va al centro del alto libre del panel; si no sobra alto, arriba. */
+.pond-panel-cuerpo--vacio > .pulso-estado-vacio {
+  margin-block: auto;
+}
+
 .pond-texto {
   margin: 0;
   color: var(--pulso-text-soft);

@@ -113,7 +113,7 @@ export function PanelMuestraPoblacion({ variables, comparacion, recalculando = f
       ocupado={recalculando}
     >
       {!pond.enabled ? (
-        <div className="pond-panel-cuerpo">
+        <div className="pond-panel-cuerpo pond-panel-cuerpo--vacio">
           <EstadoVacio
             tamano="normal"
             icono={<Scale size={20} />}
@@ -123,7 +123,7 @@ export function PanelMuestraPoblacion({ variables, comparacion, recalculando = f
           />
         </div>
       ) : porColumna ? (
-        <div className="pond-panel-cuerpo">
+        <div className="pond-panel-cuerpo pond-panel-cuerpo--vacio">
           <EstadoVacio
             tamano="normal"
             icono={<Scale size={20} />}

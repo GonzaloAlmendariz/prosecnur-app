@@ -118,7 +118,7 @@ export function VistaPreviaDeFrecuencias({ vista, elegida, etiquetaDe, causaDelV
           />
         ) : null}
         {tabla && preview ? (
-          // La clave es la pregunta: al cambiarla, la tabla nueva entra con un fundido corto (`tablas.css`).
+          // La clave es la pregunta: al cambiarla, la tabla nueva entra con el gesto `aparece` (`data-entra`).
           <HojaDeFrecuencias key={tabla.variable} tabla={tabla} ponderado={preview.ponderado} cifras={cifras} releyendo={vista.releyendo} />
         ) : null}
       </div>

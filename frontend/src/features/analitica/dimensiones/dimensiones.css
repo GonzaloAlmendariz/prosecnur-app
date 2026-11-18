@@ -482,6 +482,11 @@
   padding: var(--pulso-space-5);
 }
 
+/* En un panel alto las dos opciones van al centro del alto libre; si no sobra alto, arriba. */
+.pulso-panel-de-mesa-cuerpo > .dimensiones-opciones {
+  margin-block: auto;
+}
+
 .pulso-panel.dimensiones-opcion {
   display: flex;
   flex-direction: column;

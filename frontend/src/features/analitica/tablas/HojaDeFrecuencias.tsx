@@ -37,6 +37,7 @@ export function HojaDeFrecuencias({ tabla, ponderado, cifras = "ambos", releyend
       data-variable={tabla.variable}
       data-origen={tabla.variable_origen ?? undefined}
       data-forma={tabla.tipo}
+      data-entra="aparece"
       aria-busy={releyendo || undefined}
       data-releyendo={releyendo ? "" : undefined}
     >

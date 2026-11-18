@@ -287,21 +287,39 @@
   min-height: 0;
 }
 
-/* La columna derecha: los ajustes miden lo suyo (y se desplazan si no caben) y el archivo llega al pie. */
+/* La columna derecha no desplaza (C4, un solo dueño): los ajustes se quedan con
+   el alto libre y solo su cuerpo desplaza; el archivo mide lo suyo y queda
+   siempre a la vista al pie. */
 .tablas-lateral {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--pulso-space-5);
   min-width: 0;
   min-height: 0;
 }
 
-.tablas-lateral > .tablas-panel--ajustes {
-  flex: 0 1 auto;
+/* Quedan ajustes por debajo: el borde inferior del cuerpo se desvanece en 20 px
+   para que un título a medias se lea como "hay más" y no como un corte. Lo
+   lleva la línea de tiempo del scroll vertical, sin JS: sin desborde no hay
+   máscara; sin soporte todo queda como antes. */
+@property --tablas-ajustes-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
-.tablas-lateral > .tablas-panel--archivo {
-  flex: 1 0 auto;
+@keyframes tablas-quedan-ajustes {
+  from { --tablas-ajustes-fin: 20px; }
+  to { --tablas-ajustes-fin: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .tablas-lateral > .tablas-panel--ajustes .tablas-panel-cuerpo {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--tablas-ajustes-fin)), transparent);
+    animation: tablas-quedan-ajustes linear both;
+    animation-timeline: scroll(self block);
+  }
 }
 
 /* ---------- Preguntas ---------- */
@@ -580,16 +598,17 @@
   opacity: 0.55;
 }
 
-/* Al cambiar de pregunta la tabla nueva entra con un fundido corto; el
-   contenido no salta. */
+/* Al cambiar de pregunta la tabla nueva se remonta (`key` por pregunta) y entra
+   con el gesto `aparece` de app/movimiento.css: Frecuencias por `data-entra`,
+   sin el retardo escalonado que hereda del panel; Cruces, cuya hoja tiene su
+   marcado fijado por contrato, con los mismos keyframes desde aquí. Solo
+   opacidad: no toca las columnas fijas. */
 .tablas-vista > .tablas-grupo {
-  animation: tablas-fundido var(--motion-dur-press) var(--motion-ease-out);
+  --i: 0;
 }
 
-@keyframes tablas-fundido {
-  from {
-    opacity: 0;
-  }
+.cruces-vista > .cruces-hoja {
+  animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) backwards;
 }
 
 /* El distintivo de la tabla de una recodificación, junto al código de la
@@ -736,6 +755,7 @@
   min-width: 0;
 }
 
+/* Con la tabla nueva cada barra se llena desde la izquierda (`pulso-mov-llena`, solo transform). */
 .tablas-barra {
   display: block;
   width: var(--tablas-barra, 0%);
@@ -744,6 +764,8 @@
   height: 6px;
   border-radius: 3px;
   background: var(--pulso-data-seq-4);
+  transform-origin: left center;
+  animation: pulso-mov-llena var(--motion-dur-base) var(--motion-ease-out) backwards;
 }
 
 .tablas-total {
@@ -903,15 +925,35 @@
   line-height: 1.3;
 }
 
-/* El orden ocupa el ancho de la sección, en partes iguales. */
-.tablas-seccion .analitica-segmented {
+/* El orden ocupa el ancho de la sección: sus opciones en una fila de partes
+   iguales o, si no caben enteras, una debajo de otra; nunca dos y una. La base
+   de cada opción es negativa (cabe: se reparten la fila) o enorme (no cabe:
+   cada una toma su renglón) según el ancho que piden las tres: el rótulo más
+   largo ("Mayor a menor", 7.2em) más 8 px de aire a cada lado, para que en fila
+   ningún rótulo quede pegado al vecino. La elegida no cambia de peso, así su
+   rótulo mide lo mismo; la marcan el fondo y la sombra. */
+.pulso-analitica-frame .tablas-superficie .tablas-seccion .analitica-segmented,
+.tablas-superficie .tablas-seccion .analitica-segmented {
+  --tablas-orden-cabe: calc(3 * (7.4em + 2 * 8px));
   align-self: stretch;
   flex-wrap: wrap;
+  gap: 0;
+  padding: 2px;
+  font-size: var(--pulso-type-caption-size);
 }
 
-.tablas-seccion .analitica-segmented > button {
-  flex: 1 1 0;
-  min-width: max-content;
+.pulso-analitica-frame .tablas-superficie .tablas-seccion .analitica-segmented > button,
+.tablas-superficie .tablas-seccion .analitica-segmented > button {
+  flex: 1 1 calc((var(--tablas-orden-cabe) - 100%) * 999);
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.pulso-analitica-frame .tablas-superficie .tablas-seccion .analitica-segmented > button.is-on,
+.tablas-superficie .tablas-seccion .analitica-segmented > button.is-on {
+  font-weight: var(--pulso-weight-medium);
 }
 
 /* Interruptores en lista: el rótulo a la izquierda y el interruptor al final de la fila. */
@@ -1244,7 +1286,7 @@
     transition: none;
   }
 
-  .tablas-vista > .tablas-grupo {
+  .tablas-barra {
     animation: none;
   }
 }

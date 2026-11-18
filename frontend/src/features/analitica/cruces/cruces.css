@@ -17,6 +17,29 @@
   container-type: inline-size;
 }
 
+/* Quedan columnas a la derecha (C4): el borde derecho del cuerpo se desvanece
+   en 28 px mientras haya contenido por ver y se apaga al llegar al final. Lo
+   lleva la línea de tiempo del scroll a lo ancho, sin JS: sin desborde la línea
+   está inactiva y no hay máscara; sin soporte todo queda como antes. */
+@property --cruces-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes cruces-quedan-columnas {
+  from { --cruces-fin: 28px; }
+  to { --cruces-fin: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .tablas-superficie[data-tablas="cruces"] .tablas-panel--tabla .tablas-panel-cuerpo {
+    mask-image: linear-gradient(to right, black calc(100% - var(--cruces-fin)), transparent);
+    animation: cruces-quedan-columnas linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
 /* El vacío lleva aire propio cuando la pestaña es angosta y el contenedor mide lo que su contenido. */
 .cruces-vista:has(> .pulso-estado-vacio) {
   padding-block: var(--pulso-space-5);

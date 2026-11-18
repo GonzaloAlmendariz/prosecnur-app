@@ -958,7 +958,7 @@ label.analitica-control-card:active {
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
-  transition: border-color var(--anim-dur-short), background var(--anim-dur-short);
+  transition: border-color var(--motion-dur-fast), background var(--motion-dur-fast);
 }
 
 .analitica-orden-btn:hover:not(:disabled) {
@@ -1098,7 +1098,7 @@ label.analitica-control-card:active {
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
-  transition: border-color var(--anim-dur-short), background var(--anim-dur-short), color var(--anim-dur-short);
+  transition: border-color var(--motion-dur-fast), background var(--motion-dur-fast), color var(--motion-dur-fast);
 }
 
 .analitica-orden-move-btn:hover:not(:disabled) {
@@ -1181,7 +1181,7 @@ label.analitica-control-card:active {
   background: var(--pulso-surface);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--anim-dur-short), background var(--anim-dur-short), box-shadow var(--anim-dur-short);
+  transition: border-color var(--motion-dur-fast), background var(--motion-dur-fast), box-shadow var(--motion-dur-fast);
 }
 
 .analitica-orden-lista-card:hover {
@@ -1520,7 +1520,7 @@ label.analitica-control-card:active {
 }
 
 .pulso-data-review-options-chevron {
-  transition: transform 140ms ease;
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-data-review-options-toggle[aria-expanded="true"] .pulso-data-review-options-chevron {
