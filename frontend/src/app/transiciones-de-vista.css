@@ -16,9 +16,14 @@
  */
 
 /* La entrada CSS de la ruta (theme.css, `pulso-route-enter-kf`) no se suma a
-   la transición de vista: el desplazamiento quedaría dentro de la imagen nueva. */
+   la transición de vista: el desplazamiento quedaría dentro de la imagen nueva.
+   No se apaga con `animation: none`: al terminar la transición el atributo se
+   retira, la animación volvería a existir y la página entera se fundía una
+   segunda vez. Aquí la entrada nace ya terminada (adelanto mayor que su
+   duración); cuando el atributo se va sigue terminada y no se repite. */
 html[data-transicion-vista] .pulso-route-surface {
-  animation: none;
+  animation-duration: 1ms;
+  animation-delay: -90ms;
 }
 
 /* La barra superior es un grupo aparte: no participa del fundido de raíz y
