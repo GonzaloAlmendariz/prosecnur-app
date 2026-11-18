@@ -107,6 +107,7 @@ test_that("router de Recopiladores declara exactamente las rutas V1 (diecinueve 
     "/api/recopiladores/mail-contacts/perfil",
     "/api/recopiladores/mail-contacts/control",
     "/api/recopiladores/mail-contacts/enlace",
+    "/api/recopiladores/mail-contacts/kobo-forms",
     # «Mis secciones» del correo viven en el estudio y se importan de otro .pulso (ADR 0113).
     "/api/recopiladores/mail-sections",
     "/api/recopiladores/mail-sections/delete",

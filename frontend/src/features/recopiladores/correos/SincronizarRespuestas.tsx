@@ -1,7 +1,7 @@
 // «Quién ya respondió» en un recordatorio de Mailchimp (Envíos de la campaña).
 // Mailchimp no sabe quién terminó la encuesta: este bloque lee las respuestas
-// de SurveyMonkey, las cruza con los tokens de los destinatarios y etiqueta en
-// Mailchimp a quien respondió. El recordatorio va al segmento sin esa etiqueta.
+// de SurveyMonkey o del formulario de Kobo (ADR 0150), las cruza con los tokens
+// de los destinatarios y etiqueta en Mailchimp a quien respondió. El recordatorio va al segmento sin esa etiqueta.
 // Corre como job (1.2): se muestra el avance que publica el backend.
 //
 // Dos usos: suelto (tarjeta propia, con su audiencia y la guía manual) o como
@@ -60,7 +60,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
-      const o = await apiOpcionesDeSincronizacion();
+      const o = await apiOpcionesDeSincronizacion(campana);
       setPropias(o);
       if (o.mailchimp.audiences.length === 1) setAudiencia((a) => a || o.mailchimp.audiences[0].id);
     } catch (e) {
@@ -68,32 +68,36 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [campana]);
   const suelto = !incrustado;
   useEffect(() => { if (suelto) void cargar(); }, [cargar, suelto]);
   useEffect(() => { onEtiqueta?.(etiqueta.trim() || "Respondió"); }, [etiqueta, onEtiqueta]);
 
   const smConectado = !!(incrustado?.opciones ?? propias)?.surveymonkey.connected;
+  // Con Kobo la encuesta es el formulario con que se generaron los enlaces.
+  const deCampana = opciones?.campana && opciones.campana.campaign_id === campana ? opciones.campana : null;
+  const kobo = deCampana?.plataforma === "kobo";
+  const encuestaVigente = kobo ? deCampana?.formulario ?? "" : encuesta;
   useEffect(() => {
-    if (!encuesta || !smConectado) return;
+    if (!encuestaVigente || (!kobo && !smConectado)) return;
     let vigente = true;
-    apiRevisarVariable({ campaign_id: campana, survey_id: encuesta })
-      .then((r) => { if (vigente) setRevision({ encuesta, r }); })
+    apiRevisarVariable({ campaign_id: campana, survey_id: kobo ? "" : encuestaVigente })
+      .then((r) => { if (vigente) setRevision({ encuesta: encuestaVigente, r }); })
       // Sin veredicto no se afirma nada: la sincronización vuelve a revisar y dice la causa.
       .catch(() => { if (vigente) setRevision(null); });
     return () => { vigente = false; };
-  }, [campana, encuesta, smConectado]);
-  const revisionVigente = revision && revision.encuesta === encuesta ? revision.r : null;
+  }, [campana, encuestaVigente, kobo, smConectado]);
+  const revisionVigente = revision && revision.encuesta === encuestaVigente ? revision.r : null;
 
   const sincronizar = async () => {
     setAvance(null); setError(""); setResultado(null);
     try {
       const { job_id } = await apiSincronizarRespuestas({
-        campaign_id: campana, survey_id: encuesta, list_id: audiencia, tag: etiqueta.trim() || "Respondió", archivar,
+        campaign_id: campana, survey_id: encuestaVigente, list_id: audiencia, tag: etiqueta.trim() || "Respondió", archivar,
       });
       const r = normalizeResultado(await esperarTrabajo(job_id, setAvance));
       setResultado(r);
-      guardarEleccion(campana, { survey_id: encuesta, list_id: audiencia, tag: r.tag, archivar });
+      guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, archivar });
     } catch (e) {
       setError(mensajeDeError(e, "No se pudo actualizar."));
     } finally {
@@ -107,9 +111,10 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
   const listo = puedeActualizar({
     mailchimpListo: mcListo,
     surveymonkeyConectado: !!sm?.connected,
-    encuesta,
+    encuesta: encuestaVigente,
     audiencia,
     coincide: revisionVigente ? revisionVigente.coincide : null,
+    plataforma: kobo ? "kobo" : "surveymonkey",
   });
   const resumen = resultado ? resumenDeSincronizacion(resultado) : null;
   const Titulo = incrustado ? "h6" : "h5";
@@ -128,14 +133,14 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
         ) : null}
       </header>
       <p className="rec-sync-intro">
-        Trae de SurveyMonkey quién terminó la encuesta y le pone la etiqueta "{etiqueta || "Respondió"}" en Mailchimp.
+        Trae de {kobo ? "Kobo" : "SurveyMonkey"} quién terminó la encuesta y le pone la etiqueta "{etiqueta || "Respondió"}" en Mailchimp.
       </p>
 
       {cargando ? (
         <p className="rec-sync-estado"><Loader2 size={14} className="pulso-spin" aria-hidden /> Revisando las conexiones…</p>
       ) : null}
 
-      {!cargando && sm && !sm.connected ? (
+      {!cargando && !kobo && sm && !sm.connected ? (
         <p className="rec-mail-problema-linea" role="status">Falta la conexión con SurveyMonkey: agrégala en Configuración › Conexiones.</p>
       ) : null}
 
@@ -147,17 +152,24 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
 
       {!cargando && mcListo ? (
         <>
-          <label className="rec-env-campo">
-            <span className="rec-mail-campo-rotulo"><span>Encuesta de SurveyMonkey</span></span>
-            <select className="rec-mail-select" value={encuesta} disabled={trabajando} onChange={(e) => setEncuesta(e.target.value)}>
-              <option value="">Elige la encuesta</option>
-              {(sm?.surveys ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}{s.response_count != null ? ` (${s.response_count.toLocaleString("es-PE")} respuestas)` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          {kobo ? (
+            <p className="rec-env-campo rec-sync-formulario">
+              <span className="rec-mail-campo-rotulo"><span>Formulario de Kobo</span></span>
+              <span>{deCampana?.formulario_nombre || deCampana?.formulario || "Sin formulario: elígelo en Contactos › Enlace personal."}</span>
+            </p>
+          ) : (
+            <label className="rec-env-campo">
+              <span className="rec-mail-campo-rotulo"><span>Encuesta de SurveyMonkey</span></span>
+              <select className="rec-mail-select" value={encuesta} disabled={trabajando} onChange={(e) => setEncuesta(e.target.value)}>
+                <option value="">Elige la encuesta</option>
+                {(sm?.surveys ?? []).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}{s.response_count != null ? ` (${s.response_count.toLocaleString("es-PE")} respuestas)` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!incrustado ? (
             <label className="rec-env-campo">
               <span className="rec-mail-campo-rotulo"><span>Audiencia de Mailchimp</span></span>

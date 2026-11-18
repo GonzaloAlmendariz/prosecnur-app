@@ -25,6 +25,7 @@ import {
   totalesDelCruce,
   vacioDelPerfil,
   validarEnlace,
+  validarFormulario,
   validarVariable,
 } from "./modeloContactos";
 import { prellenarEnlace } from "./store";
@@ -32,6 +33,7 @@ import { prellenarEnlace } from "./store";
 const RESUMEN: ResumenDeContactos = {
   importados: 320, efectivos: 312, sin_correo: 3, correo_invalido: 2, repetidos: 3,
   con_enlace: 0, respondieron: null, a_medias: null, leido_en: null, enlace_url: null, enlace_variable: null,
+  enlace_plataforma: "surveymonkey", enlace_formulario: null, enlace_formulario_nombre: null,
 };
 
 const CARRERA: VariableDelPerfil = {
@@ -192,10 +194,19 @@ describe("enlace a la encuesta", () => {
   });
 
   it("el resultado dice cuántos, cuántos nuevos y cuántos se conservaron", () => {
-    expect(textoDelResultado({ generados: 5, conservados: 307, total: 312, campo: "enlace_encuesta", url: "", variable: "t", aviso: null, mapeado: [] }))
+    expect(textoDelResultado({ generados: 5, conservados: 307, total: 312, campo: "enlace_encuesta", url: "", variable: "t", aviso: null, mapeado: [], plataforma: "surveymonkey", formulario: null, formulario_nombre: null }))
       .toBe('Listo: 312 enlaces (5 nuevos, 307 conservados). Úsalos en el botón del correo con el campo "Enlace a la encuesta".');
-    expect(textoDelResultado({ generados: 1, conservados: 0, total: 1, campo: "enlace_encuesta", url: "", variable: "t", aviso: null, mapeado: [] }))
+    expect(textoDelResultado({ generados: 1, conservados: 0, total: 1, campo: "enlace_encuesta", url: "", variable: "t", aviso: null, mapeado: [], plataforma: "surveymonkey", formulario: null, formulario_nombre: null }))
       .toBe('Listo: 1 enlace (1 nuevo, 0 conservados). Úsalo en el botón del correo con el campo "Enlace a la encuesta".');
+  });
+
+  it("con Kobo el enlace es opcional, el formulario no, y el aviso de la variable habla de Kobo", () => {
+    expect(validarEnlace("", "kobo")).toEqual({ ok: true, url: "" });
+    expect(validarEnlace("", "surveymonkey")).toMatchObject({ ok: false });
+    expect(validarFormulario("", "kobo")).toBe("Elige el formulario de Kobo.");
+    expect(validarFormulario("aBBf", "kobo")).toBe("");
+    expect(validarFormulario("", "surveymonkey")).toBe("");
+    expect(validarVariable("1t", "kobo")).toMatchObject({ ok: false, motivo: expect.stringContaining("Kobo") });
   });
 
   it("la variable va como en SurveyMonkey; vacía vale t", () => {
@@ -210,7 +221,8 @@ describe("enlace a la encuesta", () => {
 
 describe("vacíos", () => {
   const perfil = (p: Partial<PerfilDeContactos>): PerfilDeContactos => ({
-    cargados: true, base: 312, control: ["carrera"], candidatas: [], variables: [], cruce: null, respuestas_leidas: false, enlace_url: null, enlace_variable: null, ...p,
+    cargados: true, base: 312, control: ["carrera"], candidatas: [], variables: [], cruce: null, respuestas_leidas: false, enlace_url: null, enlace_variable: null,
+    enlace_plataforma: "surveymonkey", enlace_formulario: null, enlace_formulario_nombre: null, ...p,
   });
 
   it("cada vacío tiene su causa", () => {
@@ -277,7 +289,9 @@ describe("faceta vigente", () => {
 
 describe("prellenado del enlace guardado", () => {
   const vacio = {
-    url: "", variable: "t", tocado: false, variableTocada: false, generando: false, resultado: null, error: "", errorEn: null,
+    url: "", variable: "t", tocado: false, variableTocada: false,
+    plataforma: "surveymonkey", formulario: "", perfil: "", plataformaTocada: false,
+    generando: false, resultado: null, error: "", errorEn: null,
   } as const;
   const guardado = { enlace_url: "https://es.surveymonkey.com/r/ABC", enlace_variable: "id" };
 
@@ -294,5 +308,30 @@ describe("prellenado del enlace guardado", () => {
     const escrita = { ...vacio, variable: "ref", variableTocada: true };
     expect(prellenarEnlace(escrita, guardado)).toEqual({ enlace: { ...escrita, url: guardado.enlace_url } });
     expect(prellenarEnlace({ ...vacio }, { enlace_url: null, enlace_variable: null })).toEqual({});
+  });
+
+  it("con Kobo trae la plataforma y el formulario, salvo que el usuario ya haya elegido", () => {
+    const kobo = { enlace_url: "https://ee-eu.kobotoolbox.org/single/x", enlace_variable: "t",
+      enlace_plataforma: "kobo" as const, enlace_formulario: "aBBf", enlace_formulario_nombre: "Egresados" };
+    expect(prellenarEnlace({ ...vacio }, kobo)).toEqual({
+      enlace: { ...vacio, url: kobo.enlace_url, plataforma: "kobo", formulario: "aBBf" },
+    });
+    const elegido = { ...vacio, plataforma: "surveymonkey" as const, plataformaTocada: true };
+    expect(prellenarEnlace(elegido, kobo)).toEqual({ enlace: { ...elegido, url: kobo.enlace_url } });
+  });
+});
+
+describe("plataforma del enlace en el store (ADR 0150)", () => {
+  it("pasar a Kobo sin haber escrito la variable vuelve a t; escrita, se respeta", async () => {
+    const { useContactosStore } = await import("./store");
+    const st = useContactosStore.getState();
+    useContactosStore.setState({ enlace: { ...st.enlace, variable: "id", variableTocada: false, plataforma: "surveymonkey" } });
+    useContactosStore.getState().setPlataformaDelEnlace("kobo");
+    expect(useContactosStore.getState().enlace).toMatchObject({ plataforma: "kobo", variable: "t", plataformaTocada: true });
+    useContactosStore.setState({ enlace: { ...useContactosStore.getState().enlace, variable: "ref", variableTocada: true, plataforma: "surveymonkey" } });
+    useContactosStore.getState().setPlataformaDelEnlace("kobo");
+    expect(useContactosStore.getState().enlace.variable).toBe("ref");
+    useContactosStore.getState().setFormularioDelEnlace("aBBf", "pulsoeu");
+    expect(useContactosStore.getState().enlace).toMatchObject({ formulario: "aBBf", perfil: "pulsoeu" });
   });
 });

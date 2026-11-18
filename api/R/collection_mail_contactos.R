@@ -162,7 +162,7 @@
 .cmail_no_store_resumen <- function() {
   list(importados = 0L, efectivos = 0L, sin_correo = 0L, correo_invalido = 0L, repetidos = 0L,
        con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, leido_en = NA_character_, enlace_url = NA_character_,
-       enlace_variable = NA_character_)
+       enlace_variable = NA_character_) |> c(.cmail_enlace_publico(NULL))
 }
 
 .cmail_contact_resumen <- function(store, fr) {
@@ -181,7 +181,7 @@
     # aún no se generaron.
     enlace_url = .cmail_enlace_url_of(store),
     enlace_variable = .cmail_enlace_variable_saved(store)
-  )
+  ) |> c(.cmail_enlace_publico(store))
 }
 
 # ---- lista ---------------------------------------------------------------------
@@ -332,7 +332,7 @@ collection_mail_contacts_perfil <- function(sid, campaign_id = NULL, filtros = N
     return(list(ok = TRUE, campaign_id = pick$campaign$campaign_id, cargados = FALSE, base = 0L,
                 control = as.list(.cmail_campaign_control(pick$campaign)), candidatas = list(), variables = list(),
                 cruce = NA, respuestas_leidas = FALSE, enlace_url = NA_character_,
-                enlace_variable = NA_character_))
+                enlace_variable = NA_character_) |> c(.cmail_enlace_publico(NULL)))
   }
   fr <- .cmail_contact_frame(store)
   mask <- .cmail_contact_filter_mask(store, filtros)
@@ -366,7 +366,7 @@ collection_mail_contacts_perfil <- function(sid, campaign_id = NULL, filtros = N
     respuestas_leidas = isTRUE(fr$leidas),
     enlace_url = .cmail_enlace_url_of(store),
     enlace_variable = .cmail_enlace_variable_saved(store)
-  )
+  ) |> c(.cmail_enlace_publico(store))
 }
 
 #' `PUT /api/recopiladores/mail-contacts/control`: guarda las variables de control.

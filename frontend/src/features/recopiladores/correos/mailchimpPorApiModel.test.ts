@@ -100,7 +100,7 @@ describe("rutas de Mailchimp por API", () => {
   it("revisar la variable pregunta por la encuesta y la campaña, sin cuerpo", async () => {
     fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ ok: true, variable: "t", variables_encuesta: "id", coincide: false, mensaje: 'La encuesta recibe la variable "id", no "t".' }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const r = await apiRevisarVariable({ campaign_id: "egresados", survey_id: "423872156" });
-    expect(r).toEqual({ variable: "t", variables_encuesta: ["id"], coincide: false, mensaje: 'La encuesta recibe la variable "id", no "t".' });
+    expect(r).toEqual({ plataforma: "surveymonkey", variable: "t", variables_encuesta: ["id"], coincide: false, mensaje: 'La encuesta recibe la variable "id", no "t".' });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(String(url)).toMatch(/\/mail-sync\/check\?survey_id=423872156&campaign_id=egresados$/);
     expect(init.body).toBeUndefined();
@@ -110,9 +110,9 @@ describe("rutas de Mailchimp por API", () => {
 describe("veredicto de la variable del token", () => {
   it("lee el vector de R en sus tres formas y nunca afirma coincidencia sin un true", () => {
     expect(normalizeRevisionDeVariable({ variable: "id", variables_encuesta: ["id", "t"], coincide: true, mensaje: " ok " }))
-      .toEqual({ variable: "id", variables_encuesta: ["id", "t"], coincide: true, mensaje: "ok" });
+      .toEqual({ plataforma: "surveymonkey", variable: "id", variables_encuesta: ["id", "t"], coincide: true, mensaje: "ok" });
     expect(normalizeRevisionDeVariable({ variables_encuesta: {}, coincide: "true" }))
-      .toEqual({ variable: "t", variables_encuesta: [], coincide: false, mensaje: "" });
+      .toEqual({ plataforma: "surveymonkey", variable: "t", variables_encuesta: [], coincide: false, mensaje: "" });
     expect(normalizeRevisionDeVariable(null).coincide).toBe(false);
   });
 });

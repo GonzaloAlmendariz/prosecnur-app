@@ -27,7 +27,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { CalendarClock, CheckCheck, Loader2, Mail, RefreshCw, Users } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, resumenDeActualizacion } from "./modeloSeguimiento";
+import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, necesitaSurveyMonkey, resumenDeActualizacion } from "./modeloSeguimiento";
 import { IrA, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { AvisoDeConexiones, Resultado, useConexiones } from "./piezas";
 import { useSeguimientoStore } from "./store";
@@ -74,7 +74,7 @@ export function QuienRespondio() {
         <header className="rec-seg-cabeza">
           <h3 id="rec-seg-campanas" className="rec-seg-titulo"><Users size={16} aria-hidden /> Campañas de Mailchimp</h3>
         </header>
-        <AvisoDeConexiones necesita={["mailchimp", "surveymonkey"]} />
+        <AvisoDeConexiones necesita={necesitaSurveyMonkey(estado.campanas) ? ["mailchimp", "surveymonkey"] : ["mailchimp"]} />
         <div className="rec-seg-fila">
           <PulsoField label="Audiencia de Mailchimp">
             <PulsoSelect
@@ -124,9 +124,14 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
     { id: "publico", encabezado: "Público", ancho: 200, celda: (c) => c.publico, valor: (c) => c.publico },
     {
       id: "encuesta",
-      encabezado: "Encuesta de SurveyMonkey",
+      encabezado: "Encuesta",
       ancho: 280,
-      celda: (c) => (
+      // Con Kobo, la del enlace personal de la campaña: se cambia en Contactos.
+      celda: (c) => (c.plataforma === "kobo" ? (
+        <span className="rec-seg-encuesta-kobo" title="Se cambia en Contactos › Enlace personal">
+          Kobo: {c.encuesta_nombre || c.encuesta || "sin formulario"}
+        </span>
+      ) : (
         <PulsoSelect
           size="sm"
           ariaLabel={`Encuesta de ${c.publico}`}
@@ -140,7 +145,7 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
           ]}
           onValueChange={(v) => onEncuesta(c.campaign_id, v === SIN_ENCUESTA ? "" : v)}
         />
-      ),
+      )),
     },
     {
       id: "enlace", encabezado: "Con enlace", ancho: 130, tipo: "cifra",
@@ -154,8 +159,9 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
     },
     {
       id: "a-medias", encabezado: "A medias", ancho: 100, tipo: "cifra",
-      celda: (c) => (c.a_medias == null ? "Sin leer" : formatoConteo(c.a_medias)),
-      valor: (c) => c.a_medias,
+      // Kobo guarda solo encuestas enviadas: no hay a medias que contar.
+      celda: (c) => (c.plataforma === "kobo" ? "No se registra" : c.a_medias == null ? "Sin leer" : formatoConteo(c.a_medias)),
+      valor: (c) => (c.plataforma === "kobo" ? null : c.a_medias),
     },
     {
       id: "leido", encabezado: "Última lectura", ancho: 170,

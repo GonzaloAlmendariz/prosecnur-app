@@ -1,17 +1,26 @@
-// Enlace personal a la encuesta (ADR 0112 §2): se pega el enlace del
-// recopilador de SurveyMonkey y la app arma uno propio para cada contacto
+// Enlace personal a la encuesta (ADR 0112 §2, ADR 0150): la encuesta está en
+// SurveyMonkey o en Kobo, y la app arma un enlace propio para cada contacto
 // efectivo. Generar de nuevo conserva el de quien ya lo tenía.
 //
-// Lo que identifica a cada persona viaja en una variable de la encuesta:
-// SurveyMonkey lo guarda solo si se llama igual que la variable declarada allí
-// (`t` por defecto; hay encuestas con `id`). Por eso el nombre se escribe aquí.
+// Lo que identifica a cada persona viaja en la encuesta: en SurveyMonkey, en una
+// variable personalizada (se guarda solo si se llama igual que la declarada allí;
+// `t` por defecto, hay encuestas con `id`); en Kobo, en un campo oculto del
+// formulario que el enlace llena. Por eso el nombre se escribe aquí.
 // La pantalla no usa jerga (ContactosVista.test.tsx › «sin jerga en pantalla»).
 
-import type { FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
+import {
+  apiMailContactosFormulariosKobo,
+  type PerfilDeKobo,
+  type PlataformaDelEnlace,
+} from "../../../../api/mailContactos";
+import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { CheckCircle2, Link2, Loader2 } from "../../../../vendor/lucide-react";
+import { opcionesDeFormularios } from "./modeloEnlaceKobo";
 import { textoDelResultado } from "./modeloContactos";
 import { useContactosStore } from "./store";
 
@@ -21,15 +30,45 @@ type Props = {
   onGenerar: () => void;
 };
 
+const PLATAFORMAS: readonly (readonly [PlataformaDelEnlace, string])[] = [
+  ["surveymonkey", "SurveyMonkey"],
+  ["kobo", "Kobo"],
+];
+
+type FormulariosDeKobo = { estado: "cargando" } | { estado: "error"; mensaje: string } | { estado: "listo"; perfiles: PerfilDeKobo[] };
+
+/** Los formularios publicados de Kobo, leídos solo cuando la encuesta está en Kobo. */
+function useFormulariosDeKobo(activo: boolean): FormulariosDeKobo | null {
+  const [formularios, setFormularios] = useState<FormulariosDeKobo | null>(null);
+  useEffect(() => {
+    if (!activo) return;
+    let vigente = true;
+    setFormularios({ estado: "cargando" });
+    apiMailContactosFormulariosKobo()
+      .then((perfiles) => { if (vigente) setFormularios({ estado: "listo", perfiles }); })
+      .catch((causa: unknown) => {
+        if (vigente) setFormularios({ estado: "error", mensaje: causa instanceof Error && causa.message ? causa.message : "No se pudieron leer los formularios de Kobo." });
+      });
+    return () => { vigente = false; };
+  }, [activo]);
+  return activo ? formularios : null;
+}
+
 export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
   const enlace = useContactosStore((s) => s.enlace);
   const setUrl = useContactosStore((s) => s.setUrlDelEnlace);
   const setVariable = useContactosStore((s) => s.setVariableDelEnlace);
+  const setPlataforma = useContactosStore((s) => s.setPlataformaDelEnlace);
+  const setFormulario = useContactosStore((s) => s.setFormularioDelEnlace);
+  const kobo = enlace.plataforma === "kobo";
+  const formularios = useFormulariosDeKobo(kobo);
+  const opciones = formularios?.estado === "listo" ? opcionesDeFormularios(formularios.perfiles, enlace.formulario) : null;
   const sinEfectivos = efectivos === 0;
   const enviar = (event: FormEvent) => {
     event.preventDefault();
     onGenerar();
   };
+  const describeVariable = enlace.errorEn === "variable" ? "rec-contactos-enlace-error rec-contactos-enlace-ayuda" : "rec-contactos-enlace-ayuda";
   return (
     <section
       className="rec-contactos-enlace"
@@ -42,24 +81,55 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
       </h2>
       <p className="rec-contactos-nota">Cada persona recibe su propio enlace; así se sabe quién respondió.</p>
       <form className="rec-contactos-enlace-form" onSubmit={enviar}>
+        <div className="rec-contactos-enlace-plataforma">
+          <span id="rec-contactos-enlace-plataforma" className="rec-contactos-etiqueta">Encuesta en</span>
+          <GlidingRadioGroup
+            value={enlace.plataforma}
+            options={PLATAFORMAS}
+            getOptionValue={(o) => o[0]}
+            onValueChange={setPlataforma}
+            className="rec-contactos-plataforma"
+            aria-labelledby="rec-contactos-enlace-plataforma"
+            getOptionProps={() => ({ disabled: enlace.generando })}
+          >
+            {(o) => <span>{o[1]}</span>}
+          </GlidingRadioGroup>
+        </div>
         <div className="rec-contactos-enlace-fila">
-          <label className="rec-contactos-enlace-campo rec-contactos-enlace-campo--url">
-            <span className="rec-contactos-etiqueta">Enlace del recopilador de SurveyMonkey</span>
-            <input
-              id="rec-contactos-enlace-url"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="https://es.surveymonkey.com/r/…"
-              value={enlace.url}
-              aria-invalid={enlace.errorEn === "url" ? true : undefined}
-              aria-describedby={enlace.errorEn === "url" ? "rec-contactos-enlace-error" : undefined}
-              onChange={(event) => setUrl(event.target.value)}
-            />
-          </label>
+          {kobo ? (
+            <div className="rec-contactos-enlace-campo rec-contactos-enlace-campo--url">
+              <span id="rec-contactos-enlace-formulario" className="rec-contactos-etiqueta">Formulario de Kobo</span>
+              <PulsoSelect
+                id="rec-contactos-enlace-formulario-select"
+                value={enlace.formulario || undefined}
+                placeholder={formularios?.estado === "cargando" ? "Leyendo los formularios de Kobo" : "Elige el formulario"}
+                disabled={enlace.generando || !opciones?.opciones.length}
+                invalid={enlace.errorEn === "formulario"}
+                describedBy={enlace.errorEn === "formulario" ? "rec-contactos-enlace-error" : undefined}
+                ariaLabel="Formulario de Kobo"
+                options={(opciones?.opciones ?? []).map((o) => ({ value: o.uid, label: o.rotulo }))}
+                onValueChange={(uid) => setFormulario(uid, opciones?.opciones.find((o) => o.uid === uid)?.perfil ?? "")}
+              />
+            </div>
+          ) : (
+            <label className="rec-contactos-enlace-campo rec-contactos-enlace-campo--url">
+              <span className="rec-contactos-etiqueta">Enlace del recopilador de SurveyMonkey</span>
+              <input
+                id="rec-contactos-enlace-url"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="https://es.surveymonkey.com/r/…"
+                value={enlace.url}
+                aria-invalid={enlace.errorEn === "url" ? true : undefined}
+                aria-describedby={enlace.errorEn === "url" ? "rec-contactos-enlace-error" : undefined}
+                onChange={(event) => setUrl(event.target.value)}
+              />
+            </label>
+          )}
           <label className="rec-contactos-enlace-campo rec-contactos-enlace-campo--variable">
-            <span className="rec-contactos-etiqueta">Variable</span>
+            <span className="rec-contactos-etiqueta">{kobo ? "Campo" : "Variable"}</span>
             <input
               id="rec-contactos-enlace-variable"
               type="text"
@@ -69,7 +139,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
               placeholder="t"
               value={enlace.variable}
               aria-invalid={enlace.errorEn === "variable" ? true : undefined}
-              aria-describedby={enlace.errorEn === "variable" ? "rec-contactos-enlace-error rec-contactos-enlace-ayuda" : "rec-contactos-enlace-ayuda"}
+              aria-describedby={describeVariable}
               onChange={(event) => setVariable(event.target.value)}
             />
           </label>
@@ -79,8 +149,12 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
           </PulsoButton>
         </div>
         <p id="rec-contactos-enlace-ayuda" className="rec-contactos-enlace-ayuda">
-          La variable se llama igual que en la encuesta de SurveyMonkey ("t" si no se cambió).
+          {kobo
+            ? `El formulario necesita un campo oculto (hidden) llamado "${enlace.variable.trim() || "t"}", fuera de grupos, y aceptar respuestas sin iniciar sesión.`
+            : 'La variable se llama igual que en la encuesta de SurveyMonkey ("t" si no se cambió).'}
         </p>
+        {kobo && opciones?.aviso ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
+        {kobo && formularios?.estado === "error" ? <p className="rec-contactos-error" role="alert">{formularios.mensaje}</p> : null}
       </form>
       {enlace.error ? (
         <p id="rec-contactos-enlace-error" className="rec-contactos-error" role="alert">{enlace.error}</p>

@@ -14,7 +14,7 @@ import {
   apiMailContactosPerfil,
   filtrosComoJson,
 } from "../../../../api/mailContactos";
-import { columnasFiltradas, cruceVigente, filtrosSin, validarEnlace, validarVariable } from "./modeloContactos";
+import { columnasFiltradas, cruceVigente, filtrosSin, validarEnlace, validarFormulario, validarVariable } from "./modeloContactos";
 import { useContactosStore } from "./store";
 
 export const POR_PAGINA = 50;
@@ -141,19 +141,27 @@ export function useContactos(campaignId: string | null): AccionesDeContactos {
     const st = s.getState();
     const id = st.campana;
     if (!id) return;
-    const validacion = validarEnlace(st.enlace.url);
+    const { plataforma, formulario, perfil } = st.enlace;
+    const faltaFormulario = validarFormulario(formulario, plataforma);
+    if (faltaFormulario) {
+      st.enlaceFallo(faltaFormulario, "formulario");
+      return;
+    }
+    const validacion = validarEnlace(st.enlace.url, plataforma);
     if (!validacion.ok) {
       st.enlaceFallo(validacion.motivo, "url");
       return;
     }
-    const variable = validarVariable(st.enlace.variable);
+    const variable = validarVariable(st.enlace.variable, plataforma);
     if (!variable.ok) {
       st.enlaceFallo(variable.motivo, "variable");
       return;
     }
     st.enlaceInicio();
     try {
-      const resultado = await apiMailContactosEnlace(id, validacion.url, variable.variable);
+      const resultado = await apiMailContactosEnlace(id, {
+        plataforma, url: validacion.url, variable: variable.variable, formulario, perfil,
+      });
       if (s.getState().campana === id) s.getState().enlaceListo(resultado);
     } catch (causa) {
       if (s.getState().campana === id) s.getState().enlaceFallo(mensajeDe(causa, "No se pudieron generar los enlaces."));

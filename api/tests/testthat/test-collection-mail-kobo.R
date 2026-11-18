@@ -205,7 +205,8 @@ test_that("quién respondió en Kobo: cruza el campo t, etiqueta en Mailchimp y 
     .connections_token_require = .mk_tokens,
     .connections_profile_base_url = function(...) "https://eu.kobotoolbox.org",
     .cmail_kobo_formulario = function(uid, token, base_url) { expect_identical(uid, .mk_raiz); .mk_info() },
-    kobo_api_fetch_all_asset_data = function(asset_uid, token, base_url, ...) filas,
+    # La forma real del cliente (medida el 2026-11-18): los envíos van en `results`.
+    kobo_api_fetch_all_asset_data = function(asset_uid, token, base_url, ...) list(ok = TRUE, count = length(filas), total = length(filas), results = filas),
     sm_api_fetch_all_responses_bulk = function(...) stop("no debe leer SurveyMonkey"),
     .mc_http = function(method, url, key, body = NULL) {
       if (.mc_fx_es_activos(url)) return(.mc_fx_activos(c("ana@ejemplo.org", "carlos@ejemplo.org", "luz@ejemplo.org")))
@@ -294,4 +295,41 @@ test_that("Monitoreo reconoce el clic y el token en un enlace de Kobo", {
   expect_true(.mcm_clic_en_encuesta(enc))
   expect_true(.mcm_clic_en_encuesta("https://kobo.miservidor.org/x/abc?d%5b%2fa1%2ft%5d=Ab3dE5gH7j"))
   expect_false(.mcm_clic_en_encuesta("https://pucp.edu.pe/aviso"))
+})
+
+test_that("la vista recibe la plataforma y el formulario de la campaña, sin tokens", {
+  k <- .mk_session_kobo(); sid <- k$sid; on.exit(session_delete(sid), add = TRUE)
+  local_mocked_bindings(
+    .connections_token_state = function(...) list(token = "", status = list(masked_token = "")),
+    .cmail_kobo_formularios = function(sid) stop("las opciones no deben listar Kobo")
+  )
+  cid <- .cmail_campaign_template_for_session(session_get(sid), NULL)$campaign_id
+  o <- collection_mail_mailchimp_options(sid, campaign_id = cid)
+  expect_identical(o$campana[c("enlace_plataforma", "enlace_formulario", "enlace_formulario_nombre")],
+                   list(enlace_plataforma = "kobo", enlace_formulario = .mk_raiz, enlace_formulario_nombre = "Encuesta de egresados"))
+  expect_null(collection_mail_mailchimp_options(sid)$campana)
+  store <- .cmail_recipients_load(session_get(sid), cid)
+  pub <- .cmail_enlace_publico(store)
+  expect_identical(pub$enlace_plataforma, "kobo")
+  expect_identical(.cmail_enlace_publico(NULL),
+                   list(enlace_plataforma = "surveymonkey", enlace_formulario = NA_character_, enlace_formulario_nombre = NA_character_))
+})
+
+test_that("con el formulario y sin perfil, se usa la conexión que lo lista", {
+  sid <- .cmail_fx_session(logos = FALSE); on.exit(session_delete(sid), add = TRUE)
+  .cmail_fx_import(sid, csv = .mk_csv())
+  pedido <- NULL
+  local_mocked_bindings(
+    .cmail_kobo_formularios = function(sid) list(
+      list(perfil = "acnur", base_url = "https://kobo.unhcr.org", formularios = list()),
+      list(perfil = "pulsoeu", base_url = "https://eu.kobotoolbox.org", formularios = list(list(uid = .mk_raiz, url = "u")))),
+    .connections_profile_base_url = function(provider, profile_id = NULL, base_url = NULL) base_url %||% "https://kobo.unhcr.org",
+    .connections_token_require = function(provider, sid = NULL, profile_id = NULL, base_url = NULL) {
+      pedido <<- list(perfil = profile_id, base_url = base_url); "kobo-token"
+    },
+    .cmail_kobo_formulario = function(uid, token, base_url) .mk_info()
+  )
+  e <- collection_mail_enlace_put(sid, formulario = .mk_raiz)
+  expect_identical(pedido, list(perfil = "pulsoeu", base_url = "https://eu.kobotoolbox.org"))
+  expect_identical(e$plataforma, "kobo")
 })

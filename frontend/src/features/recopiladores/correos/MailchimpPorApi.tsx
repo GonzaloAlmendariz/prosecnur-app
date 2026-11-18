@@ -70,7 +70,7 @@ export function MailchimpPorApi({ campana, envio, plantilla, porGuardar = false 
 
   useEffect(() => {
     let vivo = true;
-    apiOpcionesDeSincronizacion()
+    apiOpcionesDeSincronizacion(campana)
       .then((o) => {
         if (!vivo) return;
         setOpciones(o);
@@ -78,7 +78,7 @@ export function MailchimpPorApi({ campana, envio, plantilla, porGuardar = false 
       })
       .catch((e: unknown) => { if (vivo) setErrorConexion(mensajeDeError(e, "No se pudieron leer las conexiones.")); });
     return () => { vivo = false; };
-  }, []);
+  }, [campana]);
 
   // Un borrador es de un envío: al cambiar de envío, su resultado ya no aplica.
   useEffect(() => { setBorrador(null); setErrorBorrador(""); }, [envio.send_id]);

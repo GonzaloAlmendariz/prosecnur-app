@@ -2,7 +2,7 @@
 
 Estado: Aceptado
 
-Implementacion: Backend implementado (2026-11-18); frontend pendiente
+Implementacion: Implementado (2026-11-18, backend y frontend)
 
 Fecha: 2026-11-18
 
@@ -135,6 +135,10 @@ Con un formulario de prueba en la cuenta de Pulso del servidor EU ("Prueba enlac
 | `/x/<id>?d[/<uid>/t]=Ab3dE5gH7j`, corchetes sin codificar | El envío llegó con `t = "Ab3dE5gH7j"` |
 | `/single/<id>?d%5B%2F<uid>%2Ft%5D=Zx9yW8vU7t`, codificado | El envío llegó con `t = "Zx9yW8vU7t"` (el primer intento dio 502 del servidor; el reintento entró) |
 | Nombre del campo en la API de datos | `t`, sin prefijo de grupo, junto a `_submission_time` en UTC |
+
+Al conectar la interfaz, la prueba con el servidor real encontró dos cosas que los tests simulados no veían: el XForm
+(`/api/v2/assets/<uid>.xml`) responde 406 si se pide con `Accept: application/json`, y el cliente de datos de Kobo
+devuelve los envíos dentro de `results`. Las dos están corregidas y los tests simulan ahora la forma real.
 
 Falta ver un correo real de Mailchimp con el enlace combinado y su clic registrado. Como la app escribe el enlace
 codificado, el riesgo de que Mailchimp altere los corchetes desaparece; lo que queda por ver es que `.mcm_token`

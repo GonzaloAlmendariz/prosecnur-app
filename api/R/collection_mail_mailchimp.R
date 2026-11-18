@@ -506,10 +506,12 @@ collection_mail_mailchimp_check <- function(sid, campaign_id = NULL, survey_id =
        variables_encuesta = I(survey_variables), coincide = verdict$ok, mensaje = verdict$mensaje)
 }
 
-#' Lo que la UI necesita para elegir: encuestas de SurveyMonkey, formularios
-#' publicados de Kobo por perfil (`kobo = FALSE` los omite) y audiencias de
-#' Mailchimp, con el estado de cada conexión. @keywords internal
-collection_mail_mailchimp_options <- function(sid, kobo = TRUE) {
+#' Lo que la UI necesita para elegir: encuestas de SurveyMonkey y audiencias de
+#' Mailchimp, con el estado de cada conexión. Con `campaign_id`, también la
+#' encuesta de esa campaña (plataforma y, con Kobo, su formulario: ADR 0150).
+#' Los formularios de Kobo se listan aparte (`collection_mail_kobo_forms`),
+#' porque cuestan una consulta por perfil. @keywords internal
+collection_mail_mailchimp_options <- function(sid, campaign_id = NULL) {
   sm_state <- .connections_token_state("surveymonkey", sid)
   mc_state <- .connections_token_state("mailchimp", sid)
   surveys <- if (nzchar(sm_state$token)) tryCatch(sm_api_list_surveys(sm_state$token, per_page = 50L), error = function(e) NULL) else NULL
@@ -518,8 +520,17 @@ collection_mail_mailchimp_options <- function(sid, kobo = TRUE) {
     ok = TRUE,
     surveymonkey = list(connected = nzchar(sm_state$token), error = nzchar(sm_state$token) && is.null(surveys),
                         surveys = lapply(surveys %||% list(), function(s) s[c("id", "title", "response_count")])),
-    kobo = if (isTRUE(kobo)) list(perfiles = .cmail_kobo_formularios(sid)) else NULL,
+    campana = .mc_options_campana(sid, campaign_id),
     mailchimp = list(connected = nzchar(mc_state$token), masked = mc_state$status$masked_token,
                      error = nzchar(mc_state$token) && is.null(audiences), audiences = audiences %||% list())
   )
+}
+
+# Encuesta de la campaña pedida, o NULL sin campaña.
+.mc_options_campana <- function(sid, campaign_id) {
+  id <- trimws(as.character(campaign_id %||% "")[1])
+  if (is.na(id) || !nzchar(id)) return(NULL)
+  session <- session_get(sid)
+  ct <- .cmail_campaign_template_for_session(session, id)
+  c(list(campaign_id = ct$campaign_id), .cmail_enlace_publico(.cmail_recipients_load(session, ct$campaign_id)))
 }

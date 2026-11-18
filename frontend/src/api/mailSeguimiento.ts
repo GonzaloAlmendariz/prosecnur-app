@@ -62,8 +62,12 @@ export type CampanaSeguimiento = {
   nombre: string;
   publico: string;
   recordatorios: { send_id: string; etiqueta: string }[];
-  /** Id de la encuesta de SurveyMonkey; vacío si falta elegirla. */
+  /** Id de la encuesta (número de SurveyMonkey o uid de Kobo); vacío si falta elegirla. */
   encuesta: string;
+  /** Dónde está la encuesta; la fija el enlace personal de la campaña (ADR 0150). */
+  plataforma: "surveymonkey" | "kobo";
+  /** Con Kobo, el nombre del formulario de los enlaces. */
+  encuesta_nombre: string;
   contactos: boolean;
   personas: number;
   con_enlace: number;
@@ -147,6 +151,8 @@ function normalizeCampana(r: Record<string, unknown>): CampanaSeguimiento | null
       .map((x) => ({ send_id: str(x.send_id), etiqueta: str(x.etiqueta) }))
       .filter((x) => x.send_id),
     encuesta: str(r.encuesta).trim(),
+    plataforma: r.plataforma === "kobo" ? "kobo" : "surveymonkey",
+    encuesta_nombre: str(r.encuesta_nombre).trim(),
     contactos: bool(r.contactos),
     personas: num(r.personas),
     con_enlace: num(r.con_enlace),

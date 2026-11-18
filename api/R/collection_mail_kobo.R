@@ -176,9 +176,17 @@
        base_url = base, perfil = as.character(perfil %||% "")[1])
 }
 
+# El XForm pide su propio Accept: con el `application/json` del cliente
+# común Kobo responde 406 (medido el 2026-11-18 en el servidor EU).
+.cmail_kobo_xml_handle <- function(token) {
+  h <- .kobo_api_new_handle()
+  curl::handle_setheaders(h, "Authorization" = paste("Token", token), "Accept" = "application/xml, text/xml, */*")
+  h
+}
+
 .cmail_kobo_xml <- function(uid, token, base_url) {
   url <- sprintf("%s/api/v2/assets/%s.xml", .kobo_api_trim_base_url(base_url), uid)
-  res <- .kobo_api_fetch_with_retry(url, function() .kobo_api_auth_handle(token))
+  res <- .kobo_api_fetch_with_retry(url, function() .cmail_kobo_xml_handle(token))
   if (as.integer(res$status_code) >= 400L) return("")
   txt <- rawToChar(res$content); Encoding(txt) <- "UTF-8"
   txt
@@ -221,9 +229,10 @@
   verdict <- .cmail_kobo_veredicto(variable, info, k$raiz)
   if (!verdict$ok) stop_api(409, "E_COLLECTION_MAIL_SYNC_VARIABLE", verdict$mensaje)
   report("kobo", percent = 5, message = "Leyendo las respuestas de Kobo...")
-  filas <- tryCatch(kobo_api_fetch_all_asset_data(input$survey_id, k$token, k$base_url),
+  datos <- tryCatch(kobo_api_fetch_all_asset_data(input$survey_id, k$token, k$base_url),
                     error = .cmail_kobo_error("E_MAILCHIMP_SYNC_KOBO", 502, "No se pudieron leer las respuestas de Kobo:"))
-  .cmail_kobo_tabla(filas %||% list(), variable, names(input$index))
+  # El cliente devuelve list(ok, count, total, results): los envíos van en `results`.
+  .cmail_kobo_tabla(datos$results %||% list(), variable, names(input$index))
 }
 
 #' Formularios publicados de cada perfil de Kobo con token, para elegir.
@@ -284,6 +293,15 @@
     formulario <- hit$formulario; perfil <- hit$perfil; base_url <- hit$base_url
   }
   if (!grepl(.CMAIL_KOBO_UID_RE, formulario)) bad("El formulario de Kobo se identifica por su uid (empieza con \"a\").")
+  # Sin perfil: el de la conexión que lista ese formulario (hay varias cuentas
+  # de Kobo, cada una en su servidor, y el perfil por defecto puede ser otro).
+  if (!nzchar(perfil) && is.null(base_url)) {
+    for (p in .cmail_kobo_formularios(sid)) {
+      if (any(vapply(p$formularios, function(f) identical(f$uid, formulario), logical(1)))) {
+        perfil <- p$perfil; base_url <- p$base_url; break
+      }
+    }
+  }
   conn <- .cmail_kobo_conexion(sid, if (nzchar(perfil)) perfil else NULL, base_url)
   info <- tryCatch(.cmail_kobo_formulario(formulario, conn$token, conn$base_url),
                    error = .cmail_kobo_error("E_COLLECTION_MAIL_ENLACE_KOBO", 502, "No se pudo leer el formulario en Kobo:"))
@@ -295,4 +313,12 @@
                 nombre = info$nombre),
     aviso = if (verdict$ok) NULL else verdict$mensaje
   )
+}
+
+#' `GET /api/recopiladores/mail-contacts/kobo-forms`: formularios publicados de
+#' cada perfil de Kobo conectado, para elegir el de la campaña.
+#' @keywords internal
+collection_mail_kobo_forms <- function(sid) {
+  .cmail_contactos_assert_local()
+  list(ok = TRUE, perfiles = .cmail_kobo_formularios(sid))
 }

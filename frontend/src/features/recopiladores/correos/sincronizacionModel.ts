@@ -24,9 +24,11 @@ export function resumenDeSincronizacion(r: ResultadoDeSincronizacion): { titulo:
   if (r.not_in_audience) lineas.push(`${personas(r.not_in_audience)} ${uno(r.not_in_audience, "no está", "no están")} en esa audiencia de Mailchimp: ${uno(r.not_in_audience, "no se pudo", "no se pudieron")} etiquetar.`);
   if (r.inactive) lineas.push(`${personas(r.inactive)} que ${uno(r.inactive, "respondió ya no está activa", "respondieron ya no están activas")} en la audiencia: no se ${uno(r.inactive, "etiqueta ni se archiva", "etiquetan ni se archivan")}.`);
   // Personas, no respuestas: quien la dejó a medias y después la completó ya respondió.
+  if (r.repetidas) lineas.push(`${n(r.repetidas)} ${uno(r.repetidas, "respuesta repetida de una misma persona cuenta", "respuestas repetidas de una misma persona cuentan")} una sola vez.`);
   if (r.partial_people) lineas.push(`${personas(r.partial_people)} ${uno(r.partial_people, "dejó la encuesta a medias: sigue", "dejaron la encuesta a medias: siguen")} recibiendo recordatorios.`);
   if (r.from_other_campaign) lineas.push(`${n(r.from_other_campaign)} ${uno(r.from_other_campaign, "respuesta llegó", "respuestas llegaron")} por un enlace que no es de esta campaña.`);
   if (r.without_token) lineas.push(`${n(r.without_token)} ${uno(r.without_token, "respuesta entró", "respuestas entraron")} sin enlace personal y no se ${uno(r.without_token, "puede", "pueden")} atribuir.`);
+  if (!r.registra_parciales) lineas.push("Kobo guarda solo las encuestas enviadas: quien la dejó a medias no aparece y sigue recibiendo recordatorios.");
   return { titulo, lineas };
 }
 
@@ -34,7 +36,9 @@ export function resumenDeSincronizacion(r: ResultadoDeSincronizacion): { titulo:
  * «Actualizar quién respondió» se habilita con las conexiones, la encuesta y la
  * audiencia elegidas, salvo que la encuesta ya se sepa que no recibe la variable
  * de la campaña (`coincide === false`). Sin veredicto todavía no se bloquea: la
- * sincronización vuelve a revisar y dice la causa.
+ * sincronización vuelve a revisar y dice la causa. Con Kobo (ADR 0150) la
+ * encuesta es el formulario de los enlaces y no se pide SurveyMonkey: la
+ * conexión con Kobo la revisa el veredicto.
  */
 export function puedeActualizar(p: {
   mailchimpListo: boolean;
@@ -42,8 +46,10 @@ export function puedeActualizar(p: {
   encuesta: string;
   audiencia: string;
   coincide: boolean | null;
+  plataforma?: "surveymonkey" | "kobo";
 }): boolean {
-  return p.mailchimpListo && p.surveymonkeyConectado && !!p.encuesta && !!p.audiencia && p.coincide !== false;
+  const encuestaLista = p.plataforma === "kobo" ? !!p.encuesta : p.surveymonkeyConectado && !!p.encuesta;
+  return p.mailchimpListo && encuestaLista && !!p.audiencia && p.coincide !== false;
 }
 
 /** La condición del segmento que hay que elegir en Mailchimp, dicha como allá. */

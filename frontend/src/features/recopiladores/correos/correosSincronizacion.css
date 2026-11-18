@@ -249,3 +249,14 @@
   margin: 0;
   text-align: center;
 }
+
+/* Con Kobo (ADR 0150) la encuesta es el formulario de los enlaces: se lee, no se elige. */
+.rec-sync-formulario {
+  margin: 0;
+}
+
+.rec-sync-formulario > span:last-child {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  overflow-wrap: anywhere;
+}

@@ -143,6 +143,18 @@ describe("quién respondió", () => {
     expect(faltaParaActualizar({ ...estado, config: { ...estado.config, list_id: "" } }, true, true)).toBe("Elige la audiencia de Mailchimp.");
   });
 
+  it("SurveyMonkey hace falta solo si alguna campaña tiene ahí su encuesta", () => {
+    expect(faltaParaActualizar(estado, true, false)).toBe("Falta conectar SurveyMonkey.");
+    const soloKobo = normalizeEstadoSeguimiento({
+      config: { list_id: "abc" },
+      campanas: [{ campaign_id: "k", publico: "Egresados", contactos: true, personas: 3, con_enlace: 3,
+        encuesta: "aBBf", plataforma: "kobo", encuesta_nombre: "Egresados 2026" }],
+    });
+    expect(soloKobo.campanas[0]).toMatchObject({ plataforma: "kobo", encuesta_nombre: "Egresados 2026" });
+    expect(estado.campanas[0].plataforma).toBe("surveymonkey");
+    expect(faltaParaActualizar(soloKobo, true, false)).toBe("");
+  });
+
   it("resume el resultado por campaña, incluidas las saltadas", () => {
     const r = resumenDeActualizacion({
       campanas: [{ campaign_id: "e", ok: true, respondents: 1, tagged: 1, archived: 1, archived_second: 1, partial_people: 2, inactive: 0, error: "" }],

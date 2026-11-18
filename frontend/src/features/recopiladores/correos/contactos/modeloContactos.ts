@@ -16,6 +16,7 @@ import type {
   FilaDeContacto,
   FiltrosDeContactos,
   PerfilDeContactos,
+  PlataformaDelEnlace,
   ResumenDeContactos,
   VariableDelPerfil,
 } from "../../../../api/mailContactos";
@@ -372,9 +373,13 @@ export function paginas(perPage: number, total: number): number {
 
 export type ValidacionDeEnlace = { ok: true; url: string } | { ok: false; motivo: string };
 
-/** El enlace del recopilador: `https://` y una dirección que se pueda leer. */
-export function validarEnlace(crudo: string): ValidacionDeEnlace {
+/**
+ * El enlace del recopilador: `https://` y una dirección que se pueda leer. Con
+ * Kobo es opcional (vale el del formulario elegido) y vacío pasa.
+ */
+export function validarEnlace(crudo: string, plataforma: PlataformaDelEnlace = "surveymonkey"): ValidacionDeEnlace {
   const url = crudo.trim();
+  if (!url && plataforma === "kobo") return { ok: true, url: "" };
   if (!url) return { ok: false, motivo: "Pega el enlace del recopilador de SurveyMonkey." };
   if (!/^https:\/\//i.test(url)) return { ok: false, motivo: "El enlace tiene que empezar con https://. Cópialo tal como lo muestra SurveyMonkey." };
   try {
@@ -392,12 +397,22 @@ export type ValidacionDeVariable = { ok: true; variable: string } | { ok: false;
  * La variable personalizada de la encuesta en SurveyMonkey. Vacía vale `t`; la
  * forma es la misma que acepta el backend (letra inicial, letras, números o «_»).
  */
-export function validarVariable(cruda: string): ValidacionDeVariable {
+export function validarVariable(cruda: string, plataforma: PlataformaDelEnlace = "surveymonkey"): ValidacionDeVariable {
   const variable = cruda.trim() || "t";
   if (!/^[A-Za-z][A-Za-z0-9_]{0,29}$/.test(variable)) {
-    return { ok: false, motivo: 'Escribe la variable como en SurveyMonkey: empieza con una letra y lleva solo letras, números o "_" (por ejemplo "t" o "id").' };
+    return {
+      ok: false,
+      motivo: plataforma === "kobo"
+        ? 'Escribe el nombre del campo como en el formulario de Kobo: empieza con una letra y lleva solo letras, números o "_" (por ejemplo "t").'
+        : 'Escribe la variable como en SurveyMonkey: empieza con una letra y lleva solo letras, números o "_" (por ejemplo "t" o "id").',
+    };
   }
   return { ok: true, variable };
+}
+
+/** Con Kobo, el formulario de los enlaces tiene que estar elegido. */
+export function validarFormulario(formulario: string, plataforma: PlataformaDelEnlace): string {
+  return plataforma === "kobo" && !formulario.trim() ? "Elige el formulario de Kobo." : "";
 }
 
 /** «Listo: 312 enlaces (5 nuevos, 307 conservados). Úsalos en el botón…». */

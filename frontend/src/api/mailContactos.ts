@@ -7,7 +7,9 @@
 //   GET mail-contacts/perfil          tablero por variables de control
 //       ?campaign_id=&filtros=<JSON>&cruce=a,b
 //   PUT mail-contacts/control         {campaign_id, variables:[keys]} → {control}
-//   PUT mail-contacts/enlace          {campaign_id, url, variable} → {generados, conservados, total, campo, variable}
+//   PUT mail-contacts/enlace          {campaign_id, url, variable, plataforma, formulario?, perfil?}
+//                                     → {generados, conservados, total, campo, variable, plataforma, formulario}
+//   GET mail-contacts/kobo-forms      → {perfiles: [{perfil, alias, formularios: [{uid, nombre, url, envios}]}]}
 //
 // Vive aparte de `materialMail.ts` porque es un dominio propio: la lista ya no
 // es un insumo del correo sino una entidad que se mira por perfil.
@@ -67,7 +69,7 @@ export type ResumenDeContactos = {
   enlace_url: string | null;
   /** La variable de SurveyMonkey con que se generaron los enlaces; `null` si aún no. */
   enlace_variable: string | null;
-};
+} & EncuestaGuardada;
 
 export type PaginaDeContactos = {
   /** `false`: la campaña todavía no tiene lista (llega vacía y sin error). */
@@ -135,6 +137,36 @@ export type PerfilDeContactos = {
   enlace_url: string | null;
   /** La variable de SurveyMonkey con que se generaron los enlaces; `null` si aún no. */
   enlace_variable: string | null;
+} & EncuestaGuardada;
+
+/** Dónde está la encuesta de la campaña (ADR 0150); sin enlaces, SurveyMonkey. */
+export type PlataformaDelEnlace = "surveymonkey" | "kobo";
+
+/** Plataforma y, con Kobo, formulario con que se generaron los enlaces. */
+export type EncuestaGuardada = {
+  enlace_plataforma: PlataformaDelEnlace;
+  enlace_formulario: string | null;
+  enlace_formulario_nombre: string | null;
+};
+
+export type FormularioDeKobo = { uid: string; nombre: string; url: string; envios: number };
+export type PerfilDeKobo = {
+  perfil: string;
+  alias: string;
+  connected: boolean;
+  /** Hay token pero Kobo no respondió. */
+  error: boolean;
+  formularios: FormularioDeKobo[];
+};
+
+/** Lo que se pide al generar los enlaces. */
+export type PedidoDeEnlaces = {
+  plataforma: PlataformaDelEnlace;
+  url: string;
+  variable: string;
+  /** Con Kobo: uid del formulario y perfil de la conexión. */
+  formulario?: string;
+  perfil?: string;
 };
 
 export type EnlacesGenerados = {
@@ -150,6 +182,9 @@ export type EnlacesGenerados = {
   aviso: string | null;
   /** Dónde quedó mapeado el campo en la plantilla. */
   mapeado: string[];
+  plataforma: PlataformaDelEnlace;
+  formulario: string | null;
+  formulario_nombre: string | null;
 };
 
 // ---- Lectores defensivos ------------------------------------------------------
@@ -273,6 +308,7 @@ export function normalizarResumenDeContactos(valor: unknown): ResumenDeContactos
     leido_en: textoONulo(r.leido_en),
     enlace_url: textoONulo(r.enlace_url)?.trim() || null,
     enlace_variable: textoONulo(r.enlace_variable)?.trim() || null,
+    ...normalizarEncuestaGuardada(r),
   };
 }
 
@@ -396,12 +432,36 @@ export function normalizarPerfilDeContactos(valor: unknown): PerfilDeContactos {
     respuestas_leidas: booleanoONulo(r.respuestas_leidas) === true,
     enlace_url: textoONulo(r.enlace_url)?.trim() || null,
     enlace_variable: textoONulo(r.enlace_variable)?.trim() || null,
+    ...normalizarEncuestaGuardada(r),
   };
 }
 
 export function normalizarControl(valor: unknown): string[] {
   const r = esRegistro(valor) ? valor : {};
   return [...new Set(textos(r.control))];
+}
+
+const plataformaDe = (v: unknown): PlataformaDelEnlace => (v === "kobo" ? "kobo" : "surveymonkey");
+
+export function normalizarEncuestaGuardada(r: Registro): EncuestaGuardada {
+  return {
+    enlace_plataforma: plataformaDe(r.enlace_plataforma),
+    enlace_formulario: textoONulo(r.enlace_formulario)?.trim() || null,
+    enlace_formulario_nombre: textoONulo(r.enlace_formulario_nombre)?.trim() || null,
+  };
+}
+
+export function normalizarFormulariosDeKobo(valor: unknown): PerfilDeKobo[] {
+  const r = esRegistro(valor) ? valor : {};
+  return lista(r.perfiles).filter(esRegistro).map((p) => ({
+    perfil: texto(p.perfil),
+    alias: texto(p.alias).trim() || "Kobo",
+    connected: booleanoONulo(p.connected) === true,
+    error: booleanoONulo(p.error) === true,
+    formularios: lista(p.formularios).filter(esRegistro)
+      .map((f) => ({ uid: texto(f.uid).trim(), nombre: texto(f.nombre).trim(), url: texto(f.url).trim(), envios: entero(f.envios) }))
+      .filter((f) => f.uid),
+  }));
 }
 
 export function normalizarEnlacesGenerados(valor: unknown): EnlacesGenerados {
@@ -417,6 +477,9 @@ export function normalizarEnlacesGenerados(valor: unknown): EnlacesGenerados {
     variable: texto(r.variable).trim() || "t",
     aviso: textoONulo(r.aviso)?.trim() || null,
     mapeado: textos(r.mapeado),
+    plataforma: plataformaDe(r.plataforma),
+    formulario: textoONulo(r.formulario)?.trim() || null,
+    formulario_nombre: textoONulo(r.formulario_nombre)?.trim() || null,
   };
 }
 
@@ -497,7 +560,19 @@ export async function apiMailContactosControl(campaignId: string, variables: rea
   return normalizarControl(await handle<unknown>(res));
 }
 
-export async function apiMailContactosEnlace(campaignId: string, url: string, variable: string): Promise<EnlacesGenerados> {
-  const res = await apiFetch(`${BASE}/enlace`, json("PUT", { campaign_id: campaignId, url, variable }));
+export async function apiMailContactosEnlace(campaignId: string, pedido: PedidoDeEnlaces): Promise<EnlacesGenerados> {
+  const cuerpo: Record<string, string> = { campaign_id: campaignId, plataforma: pedido.plataforma, variable: pedido.variable };
+  if (pedido.url) cuerpo.url = pedido.url;
+  if (pedido.plataforma === "kobo") {
+    if (pedido.formulario) cuerpo.formulario = pedido.formulario;
+    if (pedido.perfil) cuerpo.perfil = pedido.perfil;
+  }
+  const res = await apiFetch(`${BASE}/enlace`, json("PUT", cuerpo));
   return normalizarEnlacesGenerados(await handle<unknown>(res));
+}
+
+/** Formularios publicados de cada perfil de Kobo conectado. */
+export async function apiMailContactosFormulariosKobo(): Promise<PerfilDeKobo[]> {
+  const res = await apiFetch(`${BASE}/kobo-forms`, { headers: headers() });
+  return normalizarFormulariosDeKobo(await handle<unknown>(res));
 }

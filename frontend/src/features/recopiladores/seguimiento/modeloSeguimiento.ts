@@ -122,6 +122,11 @@ export function faltaEnCampana(c: Pick<CampanaSeguimiento, "contactos" | "con_en
   return "";
 }
 
+/** ¿Alguna campaña lee sus respuestas de SurveyMonkey? Las de Kobo no lo necesitan. */
+export function necesitaSurveyMonkey(campanas: readonly Pick<CampanaSeguimiento, "plataforma">[]): boolean {
+  return campanas.some((c) => c.plataforma !== "kobo");
+}
+
 export function campanasListas(campanas: readonly CampanaSeguimiento[]): number {
   return campanas.filter((c) => !faltaEnCampana(c)).length;
 }
@@ -130,7 +135,8 @@ export function campanasListas(campanas: readonly CampanaSeguimiento[]): number 
 export function faltaParaActualizar(estado: EstadoSeguimiento | null, mailchimpListo: boolean, surveymonkeyListo: boolean): string {
   if (!estado) return "Cargando la configuración.";
   if (!mailchimpListo) return "Falta conectar Mailchimp.";
-  if (!surveymonkeyListo) return "Falta conectar SurveyMonkey.";
+  // SurveyMonkey hace falta solo si alguna campaña tiene ahí su encuesta (ADR 0150).
+  if (!surveymonkeyListo && necesitaSurveyMonkey(estado.campanas)) return "Falta conectar SurveyMonkey.";
   if (!estado.config.list_id) return "Elige la audiencia de Mailchimp.";
   if (!estado.campanas.length) return "El estudio no tiene campañas de Mailchimp.";
   if (!campanasListas(estado.campanas)) return "Ninguna campaña está lista: elige su encuesta y genera los enlaces en Contactos.";

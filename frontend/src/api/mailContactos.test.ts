@@ -4,6 +4,7 @@ import {
   apiMailContactos,
   apiMailContactosControl,
   apiMailContactosEnlace,
+  apiMailContactosFormulariosKobo,
   apiMailContactosPerfil,
   filtrosComoJson,
   normalizarEnlacesGenerados,
@@ -190,8 +191,8 @@ describe("normalizadores de contactos", () => {
   it("el resultado de generar enlaces completa el total si falta", () => {
     expect(normalizarEnlacesGenerados({ generados: 5, conservados: 307 })).toEqual({
       generados: 5, conservados: 307, total: 312, campo: "enlace_encuesta", url: "", aviso: null, mapeado: [],
-      // Sin variable declarada, el enlace usa `t` (la de siempre).
-      variable: "t",
+      // Sin variable declarada, el enlace usa `t` (la de siempre); sin plataforma, SurveyMonkey.
+      variable: "t", plataforma: "surveymonkey", formulario: null, formulario_nombre: null,
     });
     expect(normalizarEnlacesGenerados({
       ok: true, generados: 1, conservados: 0, total: 1, campo: "enlace_encuesta", label: "Enlace a la encuesta",
@@ -253,15 +254,39 @@ describe("llamadas", () => {
     expect(JSON.parse(String(init.body))).toEqual({ campaign_id: "egresados", variables: ["carrera", "sexo"] });
 
     responder({ generados: 5, conservados: 307, total: 312, campo: "enlace_encuesta", variable: "id" });
-    const enlaces = await apiMailContactosEnlace("egresados", "https://es.surveymonkey.com/r/ABC", "id");
+    const enlaces = await apiMailContactosEnlace("egresados", { plataforma: "surveymonkey", url: "https://es.surveymonkey.com/r/ABC", variable: "id" });
     expect(enlaces.total).toBe(312);
     expect(enlaces.variable).toBe("id");
     const [url, init2] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
     expect(url).toContain("/api/recopiladores/mail-contacts/enlace");
-    expect(JSON.parse(String(init2.body))).toEqual({ campaign_id: "egresados", url: "https://es.surveymonkey.com/r/ABC", variable: "id" });
+    expect(JSON.parse(String(init2.body))).toEqual({ campaign_id: "egresados", plataforma: "surveymonkey", url: "https://es.surveymonkey.com/r/ABC", variable: "id" });
+    expect(enlaces.plataforma).toBe("surveymonkey");
 
     // Sin variable en la respuesta (backend anterior) se lee `t`.
     responder({ generados: 1, conservados: 0, total: 1, campo: "enlace_encuesta" });
-    expect((await apiMailContactosEnlace("egresados", "https://es.surveymonkey.com/r/ABC", "t")).variable).toBe("t");
+    expect((await apiMailContactosEnlace("egresados", { plataforma: "surveymonkey", url: "https://es.surveymonkey.com/r/ABC", variable: "t" })).variable).toBe("t");
+
+    // Kobo (ADR 0150): sin enlace pegado, con formulario y perfil; la respuesta trae el formulario.
+    responder({ generados: 3, conservados: 0, total: 3, campo: "enlace_encuesta", variable: "t", plataforma: "kobo",
+      formulario: "aBBfSspncXMdGR9qZL8yPb", formulario_nombre: "Egresados 2026" });
+    const kobo = await apiMailContactosEnlace("egresados", { plataforma: "kobo", url: "", variable: "t", formulario: "aBBfSspncXMdGR9qZL8yPb", perfil: "pulsoeu" });
+    expect(JSON.parse(String((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body))).toEqual({
+      campaign_id: "egresados", plataforma: "kobo", variable: "t", formulario: "aBBfSspncXMdGR9qZL8yPb", perfil: "pulsoeu",
+    });
+    expect(kobo).toMatchObject({ plataforma: "kobo", formulario: "aBBfSspncXMdGR9qZL8yPb", formulario_nombre: "Egresados 2026" });
+  });
+
+  it("formularios de Kobo: por perfil, sin los que no traen uid", async () => {
+    responder({ perfiles: [
+      { perfil: "pulsoeu", alias: "PULSOEU", connected: true, error: false,
+        formularios: [{ uid: "aBBf", nombre: "Egresados", url: "https://ee-eu.kobotoolbox.org/single/x", envios: 2 }, { nombre: "sin uid" }] },
+      { perfil: "acnur", alias: "", connected: false, formularios: {} },
+    ] });
+    const perfiles = await apiMailContactosFormulariosKobo();
+    expect((fetchMock.mock.calls.at(-1) as [string])[0]).toContain("/api/recopiladores/mail-contacts/kobo-forms");
+    expect(perfiles).toEqual([
+      { perfil: "pulsoeu", alias: "PULSOEU", connected: true, error: false, formularios: [{ uid: "aBBf", nombre: "Egresados", url: "https://ee-eu.kobotoolbox.org/single/x", envios: 2 }] },
+      { perfil: "acnur", alias: "Kobo", connected: false, error: false, formularios: [] },
+    ]);
   });
 });

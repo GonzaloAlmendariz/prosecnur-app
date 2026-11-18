@@ -127,6 +127,15 @@
   "surveymonkey"
 }
 
+# Lo que la vista necesita saber de la encuesta de la campaña (sin tokens):
+# plataforma y, con Kobo, el formulario elegido.
+.cmail_enlace_publico <- function(store) {
+  kobo <- .cmail_enlace_kobo_of(store)
+  list(enlace_plataforma = .cmail_enlace_plataforma_of(store),
+       enlace_formulario = as.character(kobo$formulario %||% NA_character_)[1],
+       enlace_formulario_nombre = as.character(kobo$nombre %||% NA_character_)[1])
+}
+
 # `?<variable>=` o `&<variable>=` según la URL; con `raiz` (Kobo), el campo del
 # formulario que Enketo llena desde la URL.
 .cmail_enlace_join <- function(url, token, variable = .CMAIL_ENLACE_VARIABLE_DEFAULT, raiz = NULL) {

@@ -84,6 +84,7 @@
                recordatorios = lapply(.mseg_recordatorios(campaign), function(s) list(send_id = s$send_id, etiqueta = .mseg_chr(s$label))),
                encuesta = .mseg_encuesta_de(cfg, campaign$campaign_id, store),
                plataforma = .cmail_enlace_plataforma_of(store),
+               encuesta_nombre = as.character(.cmail_enlace_kobo_of(store)$nombre %||% "")[1],
                contactos = FALSE, personas = 0L, con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_,
                leido_en = "", archivados = FALSE, grupos = list(A = 0L, B = 0L),
                segundo_correo = list(personal = 0L, control = 0L, cargados = 0L, rechazados = 0L))

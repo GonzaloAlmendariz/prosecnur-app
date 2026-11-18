@@ -6,9 +6,22 @@
 
 import { apiFetch, handle, headers } from "./core";
 
+/** Dónde está la encuesta de la campaña (ADR 0150). */
+export type PlataformaDeEncuesta = "surveymonkey" | "kobo";
+
+/** La encuesta de una campaña: plataforma y, con Kobo, el formulario de los enlaces. */
+export type EncuestaDeCampana = {
+  campaign_id: string;
+  plataforma: PlataformaDeEncuesta;
+  formulario: string | null;
+  formulario_nombre: string | null;
+};
+
 export type OpcionesDeSincronizacion = {
   surveymonkey: { connected: boolean; error: boolean; surveys: { id: string; title: string; response_count: number | null }[] };
   mailchimp: { connected: boolean; masked: string; error: boolean; audiences: { id: string; name: string; member_count: number | null }[] };
+  /** Solo si se pidió con una campaña. */
+  campana: EncuestaDeCampana | null;
 };
 
 export type ResultadoDeSincronizacion = {
@@ -36,6 +49,11 @@ export type ResultadoDeSincronizacion = {
   archived_second: number;
   /** Quienes respondieron pero ya no están activos en la audiencia: ni se etiquetan ni se archivan. */
   inactive: number;
+  plataforma: PlataformaDeEncuesta;
+  /** Kobo guarda solo envíos terminados: `false` y no hay parciales que contar. */
+  registra_parciales: boolean;
+  /** Respuestas completas de más de una misma persona (cuentan una sola vez). */
+  repetidas: number;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -43,6 +61,18 @@ const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const plataforma = (v: unknown): PlataformaDeEncuesta => (v === "kobo" ? "kobo" : "surveymonkey");
+const strOrNull = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+export function normalizeEncuestaDeCampana(raw: unknown): EncuestaDeCampana | null {
+  if (!isRecord(raw) || !str(raw.campaign_id)) return null;
+  return {
+    campaign_id: str(raw.campaign_id),
+    plataforma: plataforma(raw.enlace_plataforma),
+    formulario: strOrNull(raw.enlace_formulario),
+    formulario_nombre: strOrNull(raw.enlace_formulario_nombre),
+  };
+}
 
 export function normalizeOpciones(raw: unknown): OpcionesDeSincronizacion {
   const r = isRecord(raw) ? raw : {};
@@ -62,6 +92,7 @@ export function normalizeOpciones(raw: unknown): OpcionesDeSincronizacion {
       audiences: list(mc.audiences).filter(isRecord).map((a) => ({ id: str(a.id), name: str(a.name), member_count: numOrNull(a.member_count) }))
         .filter((a) => a.id),
     },
+    campana: normalizeEncuestaDeCampana(r.campana),
   };
 }
 
@@ -87,11 +118,15 @@ export function normalizeResultado(raw: unknown): ResultadoDeSincronizacion {
     archived: num(r.archived),
     archived_second: num(r.archived_second),
     inactive: num(r.inactive),
+    plataforma: plataforma(r.plataforma),
+    registra_parciales: r.registra_parciales !== false,
+    repetidas: num(r.repetidas),
   };
 }
 
 /** ¿La encuesta recibe la variable con que la campaña genera los enlaces? */
 export type RevisionDeVariable = {
+  plataforma: PlataformaDeEncuesta;
   variable: string;
   variables_encuesta: string[];
   coincide: boolean;
@@ -106,6 +141,7 @@ export function normalizeRevisionDeVariable(raw: unknown): RevisionDeVariable {
     ? r.variables_encuesta
     : typeof r.variables_encuesta === "string" ? [r.variables_encuesta] : [];
   return {
+    plataforma: plataforma(r.plataforma),
     variable: str(r.variable).trim() || "t",
     variables_encuesta: variables.map(str).filter(Boolean),
     coincide: r.coincide === true,
@@ -115,12 +151,16 @@ export function normalizeRevisionDeVariable(raw: unknown): RevisionDeVariable {
 
 const BASE = "/api/recopiladores/mail-sync";
 
-export async function apiOpcionesDeSincronizacion(): Promise<OpcionesDeSincronizacion> {
-  return normalizeOpciones(await handle<unknown>(await apiFetch(`${BASE}/options`, { headers: headers() })));
+/** Con `campaignId`, la respuesta trae también la encuesta de esa campaña. */
+export async function apiOpcionesDeSincronizacion(campaignId?: string | null): Promise<OpcionesDeSincronizacion> {
+  const q = campaignId ? `?${new URLSearchParams({ campaign_id: campaignId }).toString()}` : "";
+  return normalizeOpciones(await handle<unknown>(await apiFetch(`${BASE}/options${q}`, { headers: headers() })));
 }
 
+/** Con Kobo, `survey_id` vacío revisa el formulario de los enlaces de la campaña. */
 export async function apiRevisarVariable(input: { campaign_id: string | null; survey_id: string }): Promise<RevisionDeVariable> {
-  const q = new URLSearchParams({ survey_id: input.survey_id });
+  const q = new URLSearchParams();
+  if (input.survey_id) q.set("survey_id", input.survey_id);
   if (input.campaign_id) q.set("campaign_id", input.campaign_id);
   return normalizeRevisionDeVariable(await handle<unknown>(await apiFetch(`${BASE}/check?${q.toString()}`, { headers: headers() })));
 }

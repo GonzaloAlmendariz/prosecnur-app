@@ -12,11 +12,13 @@
 import { create } from "zustand";
 
 import type {
+  EncuestaGuardada,
   EnlacesGenerados,
   FiltroDeEstado,
   FiltroDeRespuesta,
   PaginaDeContactos,
   PerfilDeContactos,
+  PlataformaDelEnlace,
   VariableDelPerfil,
 } from "../../../../api/mailContactos";
 import { alternarFiltro, filtrosDeControl, quitarFiltro, type Filtros } from "./modeloContactos";
@@ -33,12 +35,21 @@ export type EstadoDelEnlace = {
   tocado: boolean;
   /** Ídem para la variable: se prellena aparte, para no mandar `t` a una campaña en `id`. */
   variableTocada: boolean;
+  /** Dónde está la encuesta (ADR 0150): fija qué campos se piden. */
+  plataforma: PlataformaDelEnlace;
+  /** Con Kobo: uid del formulario elegido y perfil de la conexión que lo lista. */
+  formulario: string;
+  perfil: string;
+  /** El usuario ya eligió plataforma o formulario: el guardado no lo pisa. */
+  plataformaTocada: boolean;
   generando: boolean;
   resultado: EnlacesGenerados | null;
   error: string;
   /** El campo que causó el error, para marcar ese y no el otro; `null` si vino del servidor. */
-  errorEn: "url" | "variable" | null;
+  errorEn: CampoDelEnlace | null;
 };
+
+export type CampoDelEnlace = "url" | "variable" | "formulario";
 
 /**
  * La distribución de una variable filtrada, leída SIN su propio filtro: así su
@@ -109,25 +120,41 @@ export type EstadoContactos = {
   controlFallo: (mensaje: string) => void;
   setUrlDelEnlace: (url: string) => void;
   setVariableDelEnlace: (variable: string) => void;
+  setPlataformaDelEnlace: (plataforma: PlataformaDelEnlace) => void;
+  setFormularioDelEnlace: (formulario: string, perfil: string) => void;
   enlaceInicio: () => void;
   enlaceListo: (resultado: EnlacesGenerados) => void;
-  enlaceFallo: (mensaje: string, campo?: "url" | "variable") => void;
+  enlaceFallo: (mensaje: string, campo?: CampoDelEnlace) => void;
 };
 
 const ENLACE_INICIAL: EstadoDelEnlace = {
-  url: "", variable: "t", tocado: false, variableTocada: false, generando: false, resultado: null, error: "", errorEn: null,
+  url: "", variable: "t", tocado: false, variableTocada: false,
+  plataforma: "surveymonkey", formulario: "", perfil: "", plataformaTocada: false,
+  generando: false, resultado: null, error: "", errorEn: null,
 };
 
-// El enlace y la variable guardados prellenan cada uno su campo al recargar,
-// mientras nadie haya escrito en él.
+// El enlace, la variable, la plataforma y el formulario guardados prellenan su
+// campo al recargar, mientras nadie haya escrito o elegido en él.
 export function prellenarEnlace(
   enlace: EstadoDelEnlace,
-  guardado: { enlace_url: string | null; enlace_variable: string | null },
+  guardado: { enlace_url: string | null; enlace_variable: string | null } & Partial<EncuestaGuardada>,
 ): { enlace: EstadoDelEnlace } | Record<string, never> {
   const url = guardado.enlace_url && !enlace.tocado && !enlace.url ? guardado.enlace_url : null;
   const variable = guardado.enlace_variable && !enlace.variableTocada ? guardado.enlace_variable : null;
-  if (url === null && (variable === null || variable === enlace.variable)) return {};
-  return { enlace: { ...enlace, ...(url !== null ? { url } : {}), ...(variable !== null ? { variable } : {}) } };
+  const plataforma = guardado.enlace_url && guardado.enlace_plataforma && !enlace.plataformaTocada
+    && guardado.enlace_plataforma !== enlace.plataforma ? guardado.enlace_plataforma : null;
+  const formulario = guardado.enlace_formulario && !enlace.plataformaTocada
+    && guardado.enlace_formulario !== enlace.formulario ? guardado.enlace_formulario : null;
+  if (url === null && plataforma === null && formulario === null && (variable === null || variable === enlace.variable)) return {};
+  return {
+    enlace: {
+      ...enlace,
+      ...(url !== null ? { url } : {}),
+      ...(variable !== null ? { variable } : {}),
+      ...(plataforma !== null ? { plataforma } : {}),
+      ...(formulario !== null ? { formulario } : {}),
+    },
+  };
 }
 
 const INICIAL = {
@@ -203,6 +230,17 @@ export const useContactosStore = create<EstadoContactos>((set, get) => ({
   controlFallo: (controlError) => set({ guardandoControl: false, controlError }),
   setUrlDelEnlace: (url) => set((s) => ({ enlace: { ...s.enlace, url, tocado: true, error: "", errorEn: null } })),
   setVariableDelEnlace: (variable) => set((s) => ({ enlace: { ...s.enlace, variable, variableTocada: true, error: "", errorEn: null } })),
+  // La variable de SurveyMonkey ("id") no es el campo de Kobo: al pasar a Kobo
+  // sin haberla escrito, vuelve a "t".
+  setPlataformaDelEnlace: (plataforma) => set((s) => ({
+    enlace: {
+      ...s.enlace, plataforma, plataformaTocada: true, error: "", errorEn: null, resultado: null,
+      ...(plataforma === "kobo" && !s.enlace.variableTocada ? { variable: "t" } : {}),
+    },
+  })),
+  setFormularioDelEnlace: (formulario, perfil) => set((s) => ({
+    enlace: { ...s.enlace, formulario, perfil, plataformaTocada: true, error: "", errorEn: null },
+  })),
   enlaceInicio: () => set((s) => ({ enlace: { ...s.enlace, generando: true, error: "", errorEn: null, resultado: null } })),
   enlaceListo: (resultado) => set((s) => ({ enlace: { ...s.enlace, generando: false, resultado }, refresco: s.refresco + 1 })),
   enlaceFallo: (error, campo) => set((s) => ({ enlace: { ...s.enlace, generando: false, error, errorEn: campo ?? null } })),

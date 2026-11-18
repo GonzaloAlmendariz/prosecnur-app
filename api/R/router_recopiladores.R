@@ -353,8 +353,8 @@ mount_recopiladores <- function(pr) {
                                       path = body$path, section_ids = body$section_ids)
     })) |>
     # «Actualizar quién respondió»: SurveyMonkey → etiqueta en Mailchimp.
-    plumber::pr_get("/api/recopiladores/mail-sync/options", wrap_endpoint(function(req, res, ...) {
-      collection_mail_mailchimp_options(session_header(req))
+    plumber::pr_get("/api/recopiladores/mail-sync/options", wrap_endpoint(function(req, res, campaign_id = NULL, ...) {
+      collection_mail_mailchimp_options(session_header(req), campaign_id = campaign_id)
     })) |>
     # ¿La encuesta recibe la variable con que la campaña genera los enlaces?
     plumber::pr_get("/api/recopiladores/mail-sync/check", wrap_endpoint(function(req, res, campaign_id = NULL,
@@ -464,6 +464,10 @@ mount_recopiladores <- function(pr) {
       body <- .collection_parse_body(req)
       collection_mail_contacts_control_put(session_header(req), campaign_id = body$campaign_id,
                                            variables = body$variables)
+    })) |>
+    # Formularios de Kobo para el enlace personal (ADR 0150).
+    plumber::pr_get("/api/recopiladores/mail-contacts/kobo-forms", wrap_endpoint(function(req, res, ...) {
+      collection_mail_kobo_forms(session_header(req))
     })) |>
     plumber::pr_handle("PUT", "/api/recopiladores/mail-contacts/enlace", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

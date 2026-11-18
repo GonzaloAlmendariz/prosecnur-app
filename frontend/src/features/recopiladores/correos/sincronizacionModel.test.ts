@@ -100,3 +100,35 @@ describe("cuándo se puede actualizar quién respondió", () => {
     expect(puedeActualizar({ ...listo, audiencia: "", coincide: true })).toBe(false);
   });
 });
+
+describe("quién respondió con Kobo (ADR 0150)", () => {
+  it("dice que Kobo no registra a medias y cuenta las repetidas", () => {
+    const kobo = normalizeResultado({
+      recipients: 3, recipients_with_token: 3, responses: 4, completed: 4, partial: 0, without_token: 0,
+      from_other_campaign: 0, respondents: 2, pending: 1, tagged: 2, tag: "Respondió", plataforma: "kobo",
+      registra_parciales: false, repetidas: 1,
+    });
+    expect(kobo.plataforma).toBe("kobo");
+    expect(resumenDeSincronizacion(kobo).lineas).toEqual([
+      'En Mailchimp quedaron con la etiqueta "Respondió".',
+      "1 respuesta repetida de una misma persona cuenta una sola vez.",
+      "Kobo guarda solo las encuestas enviadas: quien la dejó a medias no aparece y sigue recibiendo recordatorios.",
+    ]);
+    // Un backend anterior no manda el campo: se lee como SurveyMonkey, con parciales.
+    expect(normalizeResultado({}).registra_parciales).toBe(true);
+  });
+
+  it("con Kobo no pide SurveyMonkey: basta el formulario de los enlaces", () => {
+    const comun = { mailchimpListo: true, audiencia: "abc", coincide: null };
+    expect(puedeActualizar({ ...comun, surveymonkeyConectado: false, encuesta: "aBBf", plataforma: "kobo" })).toBe(true);
+    expect(puedeActualizar({ ...comun, surveymonkeyConectado: false, encuesta: "", plataforma: "kobo" })).toBe(false);
+    expect(puedeActualizar({ ...comun, surveymonkeyConectado: false, encuesta: "123" })).toBe(false);
+    expect(puedeActualizar({ ...comun, surveymonkeyConectado: true, encuesta: "aBBf", plataforma: "kobo", coincide: false })).toBe(false);
+  });
+
+  it("las opciones traen la encuesta de la campaña pedida", () => {
+    const o = normalizeOpciones({ campana: { campaign_id: "c1", enlace_plataforma: "kobo", enlace_formulario: "aBBf", enlace_formulario_nombre: "Egresados" } });
+    expect(o.campana).toEqual({ campaign_id: "c1", plataforma: "kobo", formulario: "aBBf", formulario_nombre: "Egresados" });
+    expect(normalizeOpciones({}).campana).toBeNull();
+  });
+});
