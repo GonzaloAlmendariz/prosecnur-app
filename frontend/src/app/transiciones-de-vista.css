@@ -1,0 +1,203 @@
+/*
+ * Transiciones de vista entre módulos (View Transitions API).
+ *
+ * Solo los dos cambios de vista menos frecuentes de la app: abrir un módulo
+ * desde su tarjeta del Home (y recogerlo al volver) y cambiar de módulo desde
+ * el dock. Cambiar de sección o de pestaña no pasa por aquí: es de alta
+ * frecuencia y ya tiene su gesto propio (`data-cambio-vista`).
+ *
+ * `transicionDeVista.ts` pone el tipo en `html[data-transicion-vista]` solo
+ * mientras la transición corre; sin ese atributo, ninguna regla de esta hoja
+ * aplica y todo queda como antes.
+ *
+ * Movimiento reducido: no hace falta regla aquí. El util no arranca la
+ * transición cuando `prefers-reduced-motion: reduce` está activo, así que el
+ * atributo nunca aparece y el cambio de vista es inmediato.
+ */
+
+/* La entrada CSS de la ruta (theme.css, `pulso-route-enter-kf`) no se suma a
+   la transición de vista: el desplazamiento quedaría dentro de la imagen nueva. */
+html[data-transicion-vista] .pulso-route-surface {
+  animation: none;
+}
+
+/* La barra superior es un grupo aparte: no participa del fundido de raíz y
+   queda por encima del morph. */
+html[data-transicion-vista] .pulso-app-header {
+  view-transition-name: pulso-barra;
+}
+
+/* La superficie de la ruta es la caja de destino al abrir un módulo (estado
+   nuevo) y la caja de origen al volver al Home (estado viejo). En ambos casos
+   la superficie del Home contiene a la tarjeta, que lleva el mismo nombre: dos
+   elementos con el mismo nombre anulan la transición. Por eso el tipo cambia
+   dentro del callback, con el DOM nuevo ya escrito: "abre-modulo" pasa a
+   "abre-modulo-fin" (la superficie del módulo recibe el nombre recién ahí) y
+   "vuelve-home" pasa a "vuelve-home-fin" (la superficie del Home ya no lo
+   lleva). */
+html[data-transicion-vista="abre-modulo-fin"] .pulso-route-surface,
+html[data-transicion-vista="vuelve-home"] .pulso-route-surface {
+  view-transition-name: pulso-modulo;
+}
+
+/* Cada elemento del dock es su propio grupo, así se desliza a su sitio en vez
+   de fundirse dentro de la imagen de la barra. El nombre llega por
+   `--vt-dock` desde Layout.tsx (uno por módulo y "pulso-dock-agregar"); sin
+   la variable, `var()` no resuelve y el elemento queda sin nombre. Los
+   módulos recogidos en "Más módulos" viven en un popover y no se nombran. */
+html[data-transicion-vista] .pulso-module-dock-item > .pulso-module-tile {
+  view-transition-name: var(--vt-dock);
+  view-transition-class: pulso-dock;
+}
+
+html[data-transicion-vista] .pulso-module-dock-item > .pulso-module-tile-more {
+  view-transition-name: pulso-dock-mas;
+  view-transition-class: pulso-dock;
+}
+
+/* La píldora del módulo activo usa un nombre fijo en lugar del suyo: viaja y
+   cambia de tamaño. El que deja de estar activo reaparece en su sitio con
+   fundido y el que pasa a activo se desvanece. */
+html[data-transicion-vista] .pulso-module-dock-item > .pulso-module-tile.is-current {
+  view-transition-name: pulso-dock-activo;
+}
+
+/* Fundido de raíz: lo que no tiene nombre cambia rápido. */
+html[data-transicion-vista]::view-transition-old(root),
+html[data-transicion-vista]::view-transition-new(root) {
+  animation-duration: var(--motion-dur-fast);
+}
+
+/* Orden del árbol de la transición: la hoja del módulo, encima la barra y
+   encima los elementos del dock, que van dentro de la barra pero no en su
+   imagen. */
+html[data-transicion-vista]::view-transition-group(pulso-barra) {
+  z-index: 2;
+}
+
+html[data-transicion-vista]::view-transition-group(*.pulso-dock),
+html[data-transicion-vista]::view-transition-group(pulso-dock-activo) {
+  z-index: 3;
+  animation-duration: var(--motion-dur-base);
+  animation-timing-function: var(--motion-ease-out);
+}
+
+/* Tarjeta y página. La caja viaja (posición y tamaño) y su contenido se
+   recorta en vez de escalarse: con `object-fit: none` anclado arriba a la
+   izquierda, la tarjeta y la página se ven a su tamaño real mientras el
+   marco crece o se encoge. El comportamiento por defecto (ancho al 100 % y
+   alto proporcional) estiraba la tarjeta hasta el ancho de la página y
+   encogía la página hasta el ancho de la tarjeta. */
+html[data-transicion-vista]::view-transition-group(pulso-modulo) {
+  z-index: 1;
+  overflow: clip;
+  border-radius: var(--pulso-radius-card);
+  /* Una sola hoja que crece: fondo propio y elevación mientras viaja, para
+     que el Home de fondo no se lea a través del cruce. */
+  background-color: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-high);
+  animation-duration: var(--motion-dur-panel);
+  animation-timing-function: var(--motion-ease-drawer);
+}
+
+html[data-transicion-vista^="vuelve-home"]::view-transition-group(pulso-modulo) {
+  /* La salida es más corta que la entrada. */
+  animation-duration: var(--motion-dur-base);
+}
+
+html[data-transicion-vista]::view-transition-old(pulso-modulo),
+html[data-transicion-vista]::view-transition-new(pulso-modulo) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+
+/* Cruce de imágenes sin doble exposición: la vieja se va antes de que la
+   nueva aparezca, y entre ambas se ve el fondo de la hoja. Sin plus-lighter,
+   que aclara el cruce. Abrir: la tarjeta se va antes del 20 % y la página
+   llega entre el 10 % y el 45 %. Volver: la página se va antes del 35 % y la
+   tarjeta llega entre el 30 % y el 70 %. */
+html[data-transicion-vista]::view-transition-old(pulso-modulo),
+html[data-transicion-vista]::view-transition-new(pulso-modulo) {
+  mix-blend-mode: normal;
+  animation-timing-function: linear;
+}
+
+html[data-transicion-vista]::view-transition-old(pulso-modulo) {
+  animation-name: pulso-vt-abre-sale;
+}
+
+html[data-transicion-vista]::view-transition-new(pulso-modulo) {
+  animation-name: pulso-vt-abre-entra;
+}
+
+html[data-transicion-vista^="vuelve-home"]::view-transition-old(pulso-modulo) {
+  animation-name: pulso-vt-vuelve-sale;
+}
+
+html[data-transicion-vista^="vuelve-home"]::view-transition-new(pulso-modulo) {
+  animation-name: pulso-vt-vuelve-entra;
+}
+
+@keyframes pulso-vt-abre-sale {
+  0% {
+    opacity: 1;
+  }
+
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulso-vt-abre-entra {
+  0%,
+  10% {
+    opacity: 0;
+  }
+
+  45%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes pulso-vt-vuelve-sale {
+  0% {
+    opacity: 1;
+  }
+
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulso-vt-vuelve-entra {
+  0%,
+  30% {
+    opacity: 0;
+  }
+
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Píldora del dock: mismo recorte que la tarjeta, para que el ícono y el
+   nombre no se deformen cuando la píldora cambia de ancho. */
+html[data-transicion-vista]::view-transition-group(pulso-dock-activo) {
+  overflow: clip;
+  animation-duration: var(--motion-dur-base);
+  animation-timing-function: var(--motion-ease-out);
+}
+
+html[data-transicion-vista]::view-transition-old(pulso-dock-activo),
+html[data-transicion-vista]::view-transition-new(pulso-dock-activo) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left center;
+}

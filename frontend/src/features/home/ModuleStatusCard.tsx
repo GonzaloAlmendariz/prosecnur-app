@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState, type CSSProperties } from "react";
+import { forwardRef, useCallback, useRef, useState, type CSSProperties } from "react";
 import { accionVisible } from "./siguienteAccion";
 import { useImportEnCurso } from "./importEnCurso";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -6,6 +6,11 @@ import * as Popover from "@radix-ui/react-popover";
 import { ArrowRight, MoreHorizontal, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { homeModuleVars, type ProsecnurModuleMeta } from "../../lib/modules";
+import {
+  cambiarTipoDeTransicion,
+  conTransicionDeVista,
+  nombrarParaTransicion,
+} from "../../app/transicionDeVista";
 import type { ModuleCardView, ModuleCardViz } from "./moduleCardModel";
 import {
   MISSION_CONTROL_MENU_ITEMS,
@@ -155,12 +160,32 @@ export const ModuleStatusCard = forwardRef<
   // L31b: el import de plataforma que corre en Carga se ve en la tarjeta de Procesamiento.
   const importando = useImportEnCurso();
   const enCurso = module.slug === "procesamiento" ? importando : null;
+  // La raíz de la tarjeta: al abrir el módulo, su caja se abre hasta ser la página.
+  const tarjetaRef = useRef<HTMLDivElement | null>(null);
+  const unirRef = useCallback(
+    (nodo: HTMLDivElement | null) => {
+      tarjetaRef.current = nodo;
+      if (typeof ref === "function") ref(nodo);
+      else if (ref) ref.current = nodo;
+    },
+    [ref],
+  );
+
+  function abrirModulo() {
+    conTransicionDeVista("abre-modulo", () => navigate(view.action.route), {
+      // Estado viejo: solo la tarjeta lleva el nombre. La superficie del Home la
+      // contiene, así que no puede llevarlo a la vez.
+      antes: () => nombrarParaTransicion(tarjetaRef.current, "pulso-modulo"),
+      // Estado nuevo: la superficie del módulo recibe el nombre (regla CSS bajo "-fin").
+      despues: () => cambiarTipoDeTransicion("abre-modulo-fin"),
+    });
+  }
 
   function applyMenuEvent(event: MissionControlMenuEvent) {
     const transition = transitionMissionControlMenu(menuState, event);
     setMenuState(transition.state);
     if (transition.command?.type === "open") {
-      navigate(view.action.route);
+      abrirModulo();
     } else if (transition.command?.type === "view-progress") {
       setShowProgress(true);
     } else if (transition.command?.type === "remove") {
@@ -170,15 +195,16 @@ export const ModuleStatusCard = forwardRef<
 
   return (
     <div
-      ref={ref}
+      ref={unirRef}
       className={`home-mc-card is-${view.state}`}
+      data-tarjeta-modulo={module.slug}
       style={{ ...homeModuleVars(module), ["--i" as string]: index } as CSSProperties}
       title={view.summary || undefined}
     >
       <button
         type="button"
         className="home-mc-enter"
-        onClick={() => navigate(view.action.route)}
+        onClick={abrirModulo}
         aria-label={`${view.action.label}: ${module.title}`}
       >
         <span className="home-mc-head">

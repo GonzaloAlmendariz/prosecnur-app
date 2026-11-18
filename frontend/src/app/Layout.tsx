@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, Database, Plus } from "lucide-react";
 import * as Select from "@radix-ui/react-select";
 import { useSession } from "../lib/SessionContext";
@@ -41,6 +41,12 @@ import { repartirDock } from "./moduleDockModel";
 import { useCupoDelDock } from "./useCupoDelDock";
 import "./module-dock.css";
 import { ObservadorDeLlegadas } from "./ObservadorDeLlegadas";
+import {
+  cambiarTipoDeTransicion,
+  conTransicionDeVista,
+  esClicConModificador,
+  nombrarParaTransicion,
+} from "./transicionDeVista";
 
 // Layout global de la app. El header muestra marca, navegación, proyecto
 // activo y errores de sesión solo cuando existen. El topbar local de etapas
@@ -127,11 +133,33 @@ function useNavItems(): NavItem[] {
 
 function Brand() {
   // Linkea al home — el logo siempre devuelve al menú principal.
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Desde un módulo, la página se recoge en su tarjeta del Home.
+  function volverAlHome(evento: MouseEvent<HTMLAnchorElement>) {
+    if (esClicConModificador(evento) || location.pathname === "/") return;
+    evento.preventDefault();
+    const slug = PROSECNUR_PRIMARY_ACTIVE_MODULES.find(
+      (item) => item.to === activeModuleRoute(location.pathname),
+    )?.slug;
+    conTransicionDeVista("vuelve-home", () => navigate("/"), {
+      despues: () => {
+        // La superficie nueva (la del Home) ya no lleva el nombre: solo la tarjeta.
+        cambiarTipoDeTransicion("vuelve-home-fin");
+        if (!slug) return;
+        nombrarParaTransicion(
+          document.querySelector<HTMLElement>(`[data-tarjeta-modulo="${CSS.escape(slug)}"]`),
+          "pulso-modulo",
+        );
+      },
+    });
+  }
   return (
     <NavLink
       to="/"
       className="pulso-brand-link"
       title="Ir al menú principal"
+      onClick={volverAlHome}
     >
       <BrandMark />
       <span className="pulso-brand-wordmark">
@@ -213,6 +241,14 @@ export function ModuleSwitcher() {
   // los que no caben pasan a «Más módulos». Activo y «Agregar» nunca se recogen.
   const { cupo, geometria } = useCupoDelDock(navRef, `${active}|${candidatos.length}`);
   const { visibles: visibleItems, ocultos } = repartirDock(candidatos, active, cupo, geometria);
+  const navigate = useNavigate();
+
+  // La píldora activa se desliza al módulo nuevo (regla en transiciones-de-vista.css).
+  function cambiarModulo(evento: MouseEvent<HTMLAnchorElement>, destino: string) {
+    if (esClicConModificador(evento) || destino === active) return;
+    evento.preventDefault();
+    conTransicionDeVista("cambia-modulo", () => navigate(destino));
+  }
 
   return (
     <nav
@@ -232,7 +268,9 @@ export function ModuleSwitcher() {
                 to={item.to}
                 aria-current={isCurrent ? "page" : undefined}
                 aria-label={item.title}
-                style={moduleChromeVars(item)}
+                onClick={(evento) => cambiarModulo(evento, item.to)}
+                // Nombre propio de transición: al cambiar de módulo cada ícono se desliza a su sitio.
+                style={{ ...moduleChromeVars(item), ["--vt-dock" as string]: `pulso-dock-${item.slug}` } as CSSProperties}
                 className={[
                   "pulso-module-tile",
                   isCurrent ? "is-current" : "",
@@ -262,6 +300,7 @@ export function ModuleSwitcher() {
           <Link
             to={{ pathname: location.pathname, search: withAgregar(location.search) }}
             className="pulso-module-tile pulso-module-tile-add"
+            style={{ ["--vt-dock" as string]: "pulso-dock-agregar" } as CSSProperties}
             aria-label="Agregar módulo"
           >
             <span className="pulso-module-tile-icon" aria-hidden="true">
