@@ -1527,8 +1527,6 @@
   display: grid;
   gap: 3px;
   margin: 10px 0 2px;
-  padding-left: 10px;
-  border-left: 2px solid var(--cmv2-accent-border);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
   color: var(--pulso-text-muted);

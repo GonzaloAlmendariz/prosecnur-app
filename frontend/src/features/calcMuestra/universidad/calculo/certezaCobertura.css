@@ -56,12 +56,12 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
-.cmv2-certeza-tabla tr[data-estado="agotado"] td:first-child {
-  box-shadow: inset 3px 0 0 var(--pulso-danger-fg);
+.cmv2-certeza-tabla tr[data-estado="agotado"] td {
+  background: color-mix(in srgb, var(--pulso-danger-bg) 55%, var(--pulso-surface));
 }
 
-.cmv2-certeza-tabla tr[data-estado="corta"] td:first-child {
-  box-shadow: inset 3px 0 0 var(--pulso-warn-fg);
+.cmv2-certeza-tabla tr[data-estado="corta"] td {
+  background: color-mix(in srgb, var(--pulso-warn-bg) 45%, var(--pulso-surface));
 }
 
 .cmv2-certeza-cota {

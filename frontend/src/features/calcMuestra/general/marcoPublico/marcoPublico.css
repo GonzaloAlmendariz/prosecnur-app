@@ -95,17 +95,18 @@
 .cmmp-ctl { display: grid; gap: 4px; min-width: 170px; }
 .cmmp-ctl--ancho { flex: 1 1 200px; }
 .cmmp-ctl > small { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-bold); color: var(--pulso-text-faint); }
-.cmmp-celda-g { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 6px; align-items: center; padding-left: 6px; box-shadow: inset 3px 0 0 var(--pulso-border); }
-.cmmp-celda-g[data-libre="true"] { box-shadow: inset 3px 0 0 var(--pulso-warn-fg); }
+.cmmp-celda-g { --cmmp-tono: var(--pulso-border-strong); display: grid; grid-template-columns: 8px 48px minmax(0, 1fr); gap: 6px; align-items: center; }
+.cmmp-celda-g::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--cmmp-tono); }
+.cmmp-celda-g[data-libre="true"] { --cmmp-tono: var(--pulso-warn-accent); }
 .cmmp-celda-n { font-weight: var(--pulso-weight-bold); text-align: right; font-variant-numeric: tabular-nums; }
-.cmmp-celda-g[data-tono="0"] { box-shadow: inset 3px 0 0 var(--pulso-data-seq-4); }
-.cmmp-celda-g[data-tono="1"] { box-shadow: inset 3px 0 0 var(--pulso-mapa-tono-1); }
-.cmmp-celda-g[data-tono="2"] { box-shadow: inset 3px 0 0 var(--pulso-mapa-tono-0); }
-.cmmp-celda-g[data-tono="3"] { box-shadow: inset 3px 0 0 var(--pulso-mapa-tono-4); }
-.cmmp-celda-g[data-tono="4"] { box-shadow: inset 3px 0 0 var(--pulso-data-seq-2); }
-.cmmp-celda-g[data-tono="5"] { box-shadow: inset 3px 0 0 var(--pulso-mapa-tono-2); }
-.cmmp-celda-g[data-tono="6"] { box-shadow: inset 3px 0 0 var(--pulso-mapa-tono-3); }
-.cmmp-celda-g[data-tono="7"] { box-shadow: inset 3px 0 0 var(--pulso-mapa-tono-5); }
+.cmmp-celda-g[data-tono="0"] { --cmmp-tono: var(--pulso-data-seq-4); }
+.cmmp-celda-g[data-tono="1"] { --cmmp-tono: var(--pulso-mapa-tono-1); }
+.cmmp-celda-g[data-tono="2"] { --cmmp-tono: var(--pulso-mapa-tono-0); }
+.cmmp-celda-g[data-tono="3"] { --cmmp-tono: var(--pulso-mapa-tono-4); }
+.cmmp-celda-g[data-tono="4"] { --cmmp-tono: var(--pulso-data-seq-2); }
+.cmmp-celda-g[data-tono="5"] { --cmmp-tono: var(--pulso-mapa-tono-2); }
+.cmmp-celda-g[data-tono="6"] { --cmmp-tono: var(--pulso-mapa-tono-3); }
+.cmmp-celda-g[data-tono="7"] { --cmmp-tono: var(--pulso-mapa-tono-5); }
 .cmmp-grupos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .cmmp-grupos li { display: grid; grid-template-columns: 12px minmax(0, 1fr) 64px; gap: 6px 10px; align-items: center; }
 .cmmp-grupos li > i { width: 10px; height: 10px; border-radius: 3px; }

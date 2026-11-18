@@ -1,10 +1,7 @@
 /* La decisión de método es un Panel del kit (P2): antetítulo, título, nota y el sello como acción. */
-.cmv2-method-decision {
-  border-left: 3px solid var(--pulso-border);
-}
-
 .cmv2-method-decision.is-recommended {
-  border-left-color: var(--pulso-success-border);
+  border-color: var(--pulso-success-border);
+  background: color-mix(in srgb, var(--pulso-success-bg) 30%, var(--pulso-surface));
 }
 
 .cmv2-method-decision > .pulso-panel-header {

@@ -689,7 +689,7 @@
 }
 .cmv2-crit-range-row[data-active="true"] {
   background: color-mix(in srgb, var(--cmv2-accent-soft) 42%, var(--pulso-surface));
-  box-shadow: inset 2px 0 0 var(--cmv2-accent);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cmv2-crit-range-fac {
@@ -745,7 +745,7 @@
 }
 .cmv2-crit-exc-item[data-propio="true"] {
   background: color-mix(in srgb, var(--cmv2-accent-soft) 100%, transparent);
-  box-shadow: inset 2px 0 0 var(--cmv2-accent);
+  box-shadow: inset 0 0 0 1px var(--cmv2-accent-border);
 }
 /* Facultad · lo que aplica · procedencia · control: la procedencia y el control
    miden lo suyo y el set se queda con el resto, que es lo que varía. */
@@ -965,7 +965,6 @@
   border-color: color-mix(in srgb, var(--cmv2-accent) 24%, var(--cmv2-border));
   border-radius: 7px;
   background: color-mix(in srgb, var(--cmv2-accent-soft) 46%, var(--pulso-surface));
-  box-shadow: inset 2px 0 0 var(--cmv2-accent);
 }
 
 .cmv2-crit-section {
@@ -1193,7 +1192,7 @@
 }
 .cmv2-crit-minfac-row[data-active="true"] {
   background: color-mix(in srgb, var(--cmv2-accent-soft) 42%, var(--pulso-surface));
-  box-shadow: inset 2px 0 0 var(--cmv2-accent);
+  font-weight: var(--pulso-weight-semibold);
 }
 .cmv2-crit-minfac-fac {
   display: inline-flex;
@@ -1338,9 +1337,8 @@
 }
 
 .cmv2-crit-paso[data-active="true"] {
-  border-color: color-mix(in srgb, var(--cmv2-accent) 28%, var(--cmv2-border));
+  border-color: var(--cmv2-accent-border);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 42%, var(--pulso-surface));
-  box-shadow: inset 2px 0 0 var(--cmv2-accent);
 }
 .cmv2-crit-paso-rank {
   flex: none;
@@ -1588,7 +1586,6 @@
 }
 .cmv2-crit-tsf-row[data-decision="propia"] {
   background: color-mix(in srgb, var(--cmv2-accent-soft) 42%, var(--pulso-surface));
-  box-shadow: inset 2px 0 0 var(--cmv2-accent);
 }
 .cmv2-crit-tsf-tabla > :last-child { border-bottom: 0; }
 
@@ -1903,7 +1900,7 @@
   line-height: 1.45;
   color: var(--pulso-text-muted);
   background: color-mix(in srgb, var(--cmv2-border) 22%, transparent);
-  border-left: 3px solid var(--cmv2-border);
+  border: 1px solid var(--cmv2-border);
 }
 .cmv2-crit-recorte-medido strong {
   color: var(--pulso-text);
@@ -1913,13 +1910,13 @@
 .cmv2-crit-recorte-medido[data-estado="inerte"] {
   color: var(--pulso-warn-fg);
   background: color-mix(in srgb, var(--pulso-warn-bg) 68%, var(--pulso-surface));
-  border-left-color: var(--pulso-warn-accent);
+  border-color: var(--pulso-warn-border);
 }
 .cmv2-crit-recorte-medido[data-estado="inerte"] strong { color: var(--pulso-warn-fg); }
 .cmv2-crit-recorte-medido[data-estado="no-medible"] {
   color: var(--pulso-warn-fg);
   background: color-mix(in srgb, var(--pulso-warn-bg) 68%, var(--pulso-surface));
-  border-left-color: var(--pulso-warn-accent);
+  border-color: var(--pulso-warn-border);
 }
 .cmv2-crit-recorte-medido[data-estado="no-medible"] strong { color: var(--pulso-warn-fg); }
 

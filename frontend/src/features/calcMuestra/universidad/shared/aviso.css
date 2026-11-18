@@ -82,9 +82,8 @@
  * casi neutro y el texto vuelve al gris de la casa — antes el bloque entero
  * gritaba en crema saturado con título marrón. */
 .cmv2-aviso[data-tone="warn"] {
-  border-color: color-mix(in srgb, var(--pulso-warn-border) 55%, var(--pulso-border));
+  border-color: var(--pulso-warn-border);
   background: color-mix(in srgb, var(--pulso-warn-bg) 30%, var(--pulso-surface));
-  box-shadow: inset 3px 0 0 var(--pulso-warn-accent);
 }
 
 .cmv2-aviso[data-tone="warn"] .cmv2-aviso-icon {

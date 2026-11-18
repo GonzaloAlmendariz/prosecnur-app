@@ -8,8 +8,8 @@
   display: grid;
   gap: 3px;
   padding: 10px 12px;
-  border-left: 3px solid var(--pulso-success-border);
-  background: var(--pulso-surface-2);
+  border-radius: var(--pulso-radius);
+  background: color-mix(in srgb, var(--pulso-success-bg) 30%, var(--pulso-surface));
 }
 
 .cmv2-discount-narrative-intro span {

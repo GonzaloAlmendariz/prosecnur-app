@@ -230,9 +230,8 @@
 }
 
 .cmv2-efexp-aviso[data-tono="warn"] {
-  border-color: color-mix(in srgb, var(--pulso-warn-border) 55%, var(--pulso-border));
+  border-color: var(--pulso-warn-border);
   background: color-mix(in srgb, var(--pulso-warn-bg) 30%, var(--pulso-surface));
-  box-shadow: inset 3px 0 0 var(--pulso-warn-accent);
   color: var(--pulso-text);
 }
 

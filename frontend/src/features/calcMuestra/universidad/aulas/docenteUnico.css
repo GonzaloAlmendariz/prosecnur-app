@@ -3,8 +3,7 @@
   display: grid;
   gap: 7px;
   padding: 11px 13px;
-  border: 1px solid var(--cmv2-border);
-  border-left: 3px solid var(--cmv2-accent);
+  border: 1px solid var(--cmv2-accent-border);
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }

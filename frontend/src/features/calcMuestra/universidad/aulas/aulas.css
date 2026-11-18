@@ -690,8 +690,8 @@
   background: var(--cmv2-accent-soft);
 }
 
-.cmv2-aulas-tabla-main .cmv2-classroom-table tbody tr.is-selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--cmv2-accent-fg);
+.cmv2-aulas-tabla-main .cmv2-classroom-table tbody tr.is-selected td {
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* --- Panel ------------------------------------------------------------------- */
@@ -1280,7 +1280,7 @@
 }
 
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-alta {
-  box-shadow: inset 3px 0 0 var(--pulso-danger-fg);
+  border-color: var(--pulso-danger-border);
 }
 
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-alta small {
@@ -1288,7 +1288,7 @@
 }
 
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-media {
-  box-shadow: inset 3px 0 0 var(--pulso-warn-fg);
+  border-color: var(--pulso-warn-border);
 }
 
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-media small {
@@ -1297,7 +1297,8 @@
 
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-ok,
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-baja {
-  box-shadow: inset 3px 0 0 var(--pulso-success-fg);
+  border-color: var(--pulso-success-border);
+  background: color-mix(in srgb, var(--pulso-success-bg) 30%, var(--pulso-surface));
 }
 
 .cmv2-aulas-stack .cmv2-classroom-risk-list .is-ok small,
@@ -1344,7 +1345,7 @@
 .cmv2-aulas-stack .cmv2-classroom-quality-card.is-recommended {
   border-color: var(--cmv2-accent-border);
   box-shadow:
-    inset 3px 0 0 var(--cmv2-accent-fg),
+    inset 0 0 0 1px var(--cmv2-accent-fg),
     var(--cmv2-shadow-card);
 }
 
@@ -1352,11 +1353,11 @@
   color: var(--cmv2-accent-fg);
 }
 
-/* Recomendación del laboratorio (columna inspector): filo de acento cuando
+/* Recomendación del laboratorio (columna inspector): anillo de acento cuando
    hay recomendación real del motor. */
 .cmv2-aulas-stack .cmv2-classroom-reco-panel.is-ready {
   box-shadow:
-    inset 3px 0 0 var(--cmv2-accent-fg),
+    inset 0 0 0 1px var(--cmv2-accent-fg),
     var(--cmv2-shadow-card);
 }
 
@@ -1364,7 +1365,7 @@
 .cmv2-aulas-stack .cmv2-did-aulas-method[data-recomendado="true"] {
   border-color: color-mix(in srgb, var(--cmv2-accent) 42%, var(--pulso-border));
   box-shadow:
-    inset 3px 0 0 var(--cmv2-accent-fg),
+    inset 0 0 0 1px var(--cmv2-accent-fg),
     var(--cmv2-shadow-card);
 }
 

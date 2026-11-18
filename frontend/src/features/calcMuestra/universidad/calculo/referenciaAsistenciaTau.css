@@ -73,8 +73,12 @@
   display: grid;
   gap: 5px;
   min-width: 0;
+}
+
+/* Separador neutro entre tramos de la cadena, como el de la cabecera. */
+.cmv2-ref-tau-chain article + article {
   padding-left: 8px;
-  border-left: 2px solid var(--cmv2-accent-border, var(--pulso-primary-border));
+  border-left: 1px solid color-mix(in srgb, var(--cmv2-border, var(--pulso-border)) 72%, transparent);
 }
 
 .cmv2-ref-tau-chain article > div {
@@ -118,7 +122,8 @@
     grid-template-columns: 1fr;
   }
 
-  .cmv2-ref-tau-chain article {
+  .cmv2-ref-tau-chain article,
+  .cmv2-ref-tau-chain article + article {
     padding: 0 0 7px;
     border-bottom: 1px solid color-mix(in srgb, var(--cmv2-border, var(--pulso-border)) 72%, transparent);
     border-left: 0;

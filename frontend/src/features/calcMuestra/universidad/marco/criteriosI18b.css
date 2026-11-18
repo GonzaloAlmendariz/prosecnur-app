@@ -408,7 +408,8 @@
 
 .cmv2-i18b-cascade-steps > li[data-current-card="true"] {
   border-color: var(--cmv2-accent-border);
-  box-shadow: inset 3px 0 0 var(--cmv2-accent-fg);
+  background: color-mix(in srgb, var(--cmv2-accent-soft) 46%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--cmv2-accent-border);
 }
 
 .cmv2-i18b-cascade-steps > li > header > span {

@@ -77,10 +77,9 @@
   gap: 6px 10px;
   margin: 10px 0 0;
   padding: 9px 12px;
-  border: 1px solid var(--pulso-border);
+  border: 1px solid var(--module-accent-border, var(--pulso-primary-border));
   border-radius: 8px;
-  background: var(--pulso-surface-soft, var(--pulso-surface));
-  box-shadow: inset 3px 0 0 var(--module-accent, var(--pulso-primary));
+  background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 46%, var(--pulso-surface));
   font-size: var(--pulso-type-caption-size);
   line-height: 1.5;
   color: var(--pulso-text-soft);

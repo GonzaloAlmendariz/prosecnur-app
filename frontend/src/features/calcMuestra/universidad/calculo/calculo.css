@@ -73,7 +73,6 @@
   align-items: flex-start;
   padding: 10px 12px;
   border: 1px solid var(--pulso-danger-border);
-  border-left: 3px solid var(--pulso-danger-fg);
   border-radius: 10px;
   background: color-mix(in srgb, var(--pulso-danger-bg) 65%, transparent);
   font-size: var(--pulso-type-caption-size);
@@ -110,7 +109,6 @@
   align-items: flex-start;
   padding: 10px 12px;
   border: 1px solid var(--pulso-warn-border);
-  border-left: 3px solid var(--pulso-warn-fg);
   border-radius: 10px;
   background: color-mix(in srgb, var(--pulso-warn-bg) 65%, transparent);
   font-size: var(--pulso-type-caption-size);
