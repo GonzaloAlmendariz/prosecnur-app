@@ -42,6 +42,9 @@
 #   - moda_en_grupo        — el valor de una pregunta difiere del más frecuente
 #                            entre las encuestas de su grupo (otra pregunta);
 #                            reglas_custom_moda_grupo.R.
+#   - items_opuestos       — una pregunta de referencia y una o varias de
+#                            sentido opuesto en el mismo extremo de su escala;
+#                            validacion_regla_opuestos.R.
 
 .regla_tipos_soportados <- c(
   "no_nulo", "rango_num", "rango_fecha",
@@ -51,7 +54,7 @@
   "select_multiple_cardinality", "select_multiple_selection",
   "continuidad_secuencia", "cruce_identidad",
   "condiciones", "bateria", "comparar_fechas", "formato",
-  "combinacion_catalogo", "moda_en_grupo"
+  "combinacion_catalogo", "moda_en_grupo", "items_opuestos"
 )
 
 # Comparar con otra pregunta solo admite operadores de comparación: "está
@@ -91,6 +94,9 @@
   if (identical(tipo, "combinacion_catalogo")) .regla_catalogo_validar(r)
   # En "Valor distinto al habitual en su grupo" salen de grupo y valor.
   if (identical(tipo, "moda_en_grupo")) .regla_moda_validar(r)
+  # En "Ítems de sentido opuesto", antes del control genérico: con una sola
+  # pregunta dice que falta la opuesta (validacion_regla_opuestos.R).
+  if (identical(tipo, "items_opuestos")) .regla_opuestos_validar(r)
   vars <- if (tipo %in% c("condiciones", "combinacion_catalogo", "moda_en_grupo")) .regla_variables_efectivas(r)
           else unlist(r$variables %||% list())
   if (!length(vars) || any(!nzchar(vars))) {

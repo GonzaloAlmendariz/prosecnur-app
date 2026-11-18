@@ -18,6 +18,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import {
   Activity,
+  ArrowLeftRight,
   ArrowRight,
   Asterisk,
   BarChart3,
@@ -68,6 +69,7 @@ export const ICONO_DE_TIPO: Readonly<Record<TipoReglaPropia, LucideIcon>> = {
   formato: Type,
   combinacion_catalogo: Layers,
   moda_en_grupo: BarChart3,
+  items_opuestos: ArrowLeftRight,
   select_multiple_hierarchy: ListChecks,
   select_multiple_exclusive: X,
   select_multiple_cardinality: ListOrdered,

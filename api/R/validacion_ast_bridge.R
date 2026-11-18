@@ -236,6 +236,9 @@ bridge_regla_custom <- function(r) {
     # "Valor distinto del más frecuente en su grupo" (reglas_custom_moda_grupo.R).
     "moda_en_grupo" = .regla_moda_rule(params = params, gate = gate_ast, nombre = nombre,
                                        objetivo = objetivo, severidad = sev),
+    # "Ítems de sentido opuesto" (validacion_regla_opuestos.R).
+    "items_opuestos" = .regla_opuestos_rule(vars = vars, params = params, gate = gate_ast, nombre = nombre,
+                                            objetivo = objetivo, severidad = sev),
     stop(sprintf("bridge_regla_custom(): tipo '%s' no soportado.", tipo))
   )
 

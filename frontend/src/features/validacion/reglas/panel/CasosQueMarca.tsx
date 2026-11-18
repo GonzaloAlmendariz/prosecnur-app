@@ -40,10 +40,13 @@ import { candidatosEnTexto, causaEnTexto, textoDeLecturaDeCatalogo } from "../mo
 import type { LecturaDeCatalogo, ResumenDeCatalogo } from "../../../../api/catalogoUbigeo";
 import type { LecturaDeModa } from "../../../../api/modaDeGrupo";
 import { causaDeModa, textoDeLecturaDeModa } from "../modeloModa";
+import { normalizarResumenDeOpuestos, type ResumenDeOpuestos } from "../../../../api/itemsOpuestos";
+import { ejemploDeOpuestos, textoDeEjemploDeOpuestos } from "../modeloOpuestos";
 import "./camposDeFechas.css";
 import "./camposDeFormato.css";
 import "./camposDeCombinacion.css";
 import "./camposDeModa.css";
+import "./camposDeOpuestos.css";
 import type { ExploradorVariable } from "../../types";
 import { etiquetaDeOpcion, useOpcionesDeVariables } from "../campos/opcionesDeVariable";
 import { tieneOpciones } from "../campos/tipoDeFicha";
@@ -122,6 +125,32 @@ export function columnasDeEjemplos(ejemplos: readonly EjemploDePrueba[]): string
   return vistas.slice(0, MAX_COLUMNAS);
 }
 
+/**
+ * Lo que "Ítems de sentido opuesto" agrega a un ejemplo (`opuestos`: extremo y
+ * `choca_con`), si la prueba lo trae; `undefined` en los demás tipos.
+ */
+export function opuestosDelEjemplo(ej: EjemploDePrueba): ResumenDeOpuestos | undefined {
+  return normalizarResumenDeOpuestos((ej as EjemploDePrueba & { opuestos?: unknown }).opuestos);
+}
+
+/** Un caso de opuestos: el extremo resaltado y debajo la referencia con las opuestas que coinciden, cada una con el código de su respuesta. */
+function CasoDeOpuestos({ ej, resumen }: { ej: EjemploDePrueba; resumen: ResumenDeOpuestos }) {
+  const e = ejemploDeOpuestos(resumen, ej.valores);
+  return (
+    <span className="pulso-regla-opuestos-caso">
+      <b className="pulso-regla-falla pulso-regla-falla--texto">{e.extremo}</b>
+      <span className="pulso-regla-opuestos-caso-preguntas">
+        {e.preguntas.map((p, i) => (
+          <span key={p.variable}>
+            {i > 0 ? (i === e.preguntas.length - 1 ? " y " : ", ") : null}
+            <code data-referencia={p.referencia ? "" : undefined}>{p.variable}</code> ({p.valor ?? "vacía"})
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function TablaDeEjemplos({ prueba, variables }: { prueba: PruebaDeRegla; variables: readonly ExploradorVariable[] }) {
   const porNombre = new Map(variables.map((v) => [v.name, v]));
   // Una batería no cabe en columnas por pregunta: va su resumen por caso.
@@ -134,7 +163,9 @@ function TablaDeEjemplos({ prueba, variables }: { prueba: PruebaDeRegla; variabl
   const catalogo = prueba.ejemplos.some((ej) => ej.catalogo);
   // En el valor más frecuente por grupo, la causa nombra el valor, su grupo y el peso de la moda.
   const moda = prueba.ejemplos.some((ej) => ej.moda);
-  const columnas = bateria || fechas || formato || catalogo || moda ? [] : columnasDeEjemplos(prueba.ejemplos);
+  // En ítems de sentido opuesto, el extremo y las preguntas que coinciden en él (pueden ser más de tres).
+  const opuestos = prueba.ejemplos.some((ej) => opuestosDelEjemplo(ej));
+  const columnas = bateria || fechas || formato || catalogo || moda || opuestos ? [] : columnasDeEjemplos(prueba.ejemplos);
   const primeraDeLaBateria = bateria ? prueba.ejemplos.find((ej) => ej.bateria)?.valores[0]?.variable ?? null : null;
   const opcionesDeLaBateria = useOpcionesDeVariables(
     primeraDeLaBateria && tieneOpciones(porNombre.get(primeraDeLaBateria)?.tipo) ? [primeraDeLaBateria] : [],
@@ -233,6 +264,22 @@ function TablaDeEjemplos({ prueba, variables }: { prueba: PruebaDeRegla; variabl
       tipo: "texto" as const,
       celda: (ej: EjemploDePrueba) => (ej.moda ? <b className="pulso-regla-falla pulso-regla-falla--texto">{causaDeModa(ej.moda)}</b> : "Sin dato"),
       valor: (ej: EjemploDePrueba) => (ej.moda ? causaDeModa(ej.moda) : "Sin dato"),
+    });
+  }
+  if (opuestos) {
+    definicion.push({
+      id: "opuestos",
+      encabezado: "En el mismo extremo",
+      ancho: ANCHO_TABLA - ANCHO_CASO,
+      tipo: "texto" as const,
+      celda: (ej: EjemploDePrueba) => {
+        const resumen = opuestosDelEjemplo(ej);
+        return resumen ? <CasoDeOpuestos ej={ej} resumen={resumen} /> : "Sin dato";
+      },
+      valor: (ej: EjemploDePrueba) => {
+        const resumen = opuestosDelEjemplo(ej);
+        return resumen ? textoDeEjemploDeOpuestos(ejemploDeOpuestos(resumen, ej.valores)) : "Sin dato";
+      },
     });
   }
   return (

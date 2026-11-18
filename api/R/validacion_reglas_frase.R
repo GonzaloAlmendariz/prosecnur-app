@@ -516,6 +516,7 @@
              formato = "Formato de la respuesta",
              combinacion_catalogo = "Combinación fuera de catálogo",
              moda_en_grupo = "Valor distinto al habitual en su grupo",
+             items_opuestos = "Ítems de sentido opuesto",
              comparar_fechas = "Dos fechas u horas que deben cuadrar")
 )
 
@@ -656,6 +657,7 @@
     "formato" = c(.vrf_frase_formato(info, ctx), filtro),
     "combinacion_catalogo" = c(.vrf_frase_catalogo(info, ctx), filtro),
     "moda_en_grupo" = c(.vrf_frase_moda(info, ctx), filtro),
+    "items_opuestos" = c(.vrf_frase_opuestos(info, ctx), filtro),
     "rango_fecha" = , "comparar_fechas" = c(.vrf_frase_fechas(info, ctx), filtro),
     c(.vrf_t("Se marca cuando "), .vrf_cond(info$cuerpo, ctx), punto, filtro)
   )

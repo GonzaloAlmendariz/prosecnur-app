@@ -31,6 +31,10 @@
 #              las n_filas: calzan, incompletas, con error, con un nombre no
 #              reconocido, omitidas, sin datos y a investigar; y los textos no
 #              reconocidos más frecuentes por papel (`.regla_catalogo_lectura()`).
+#   opuestos   (solo "Ítems de sentido opuesto") el tramo y la escala de cada
+#              pregunta con que se midió (`.regla_opuestos_lectura()`); cada
+#              ejemplo lleva `opuestos` con el extremo de la referencia y las
+#              opuestas con las que choca.
 
 .probar_id <- "RC_PRUEBA"
 .probar_limite_ejemplos <- 20L
@@ -67,6 +71,8 @@
     combinacion_catalogo = stats::setNames(rep("revisada", length(vars)), vars),
     # El valor es lo revisado; el grupo es lo que lo compara.
     moda_en_grupo = stats::setNames(c("revisada", "comparada")[seq_along(vars)], vars),
+    # La referencia es lo revisado; las de sentido opuesto, lo que la compara.
+    items_opuestos = stats::setNames(c("revisada", rep("comparada", length(vars) - 1L)), vars),
     stats::setNames("revisada", vars[1])
   )
   extra <- setdiff(filtro, names(papel))
@@ -103,7 +109,8 @@
 .probar_respuesta <- function(base_nombre, regla, n_filas = 0L, n_base = 0L, n_casos = 0L,
                               evaluada = FALSE, estado = "sin_datos", motivo = NULL,
                               base_vacia = FALSE, ejemplos = list(), tiene_filtro = FALSE,
-                              lectura = NULL, formato = NULL, catalogo = NULL, moda = NULL) {
+                              lectura = NULL, formato = NULL, catalogo = NULL, moda = NULL,
+                              opuestos = NULL) {
   entero <- function(x) if (is.null(x)) NA_integer_ else as.integer(x)
   out <- list(
     ok = TRUE,
@@ -126,6 +133,7 @@
   if (!is.null(formato)) out$formato <- formato
   if (!is.null(catalogo)) out$catalogo <- catalogo
   if (!is.null(moda)) out$moda <- moda
+  if (!is.null(opuestos)) out$opuestos <- opuestos
   out
 }
 
@@ -248,12 +256,13 @@ reglas_custom_probar <- function(sid, base = NULL, regla) {
   formato <- if (.regla_formato_es(regla)) .regla_formato_lectura(ev$datos %||% principal, regla) else NULL
   catalogo <- if (.regla_catalogo_es(regla)) .regla_catalogo_lectura(ev$datos %||% principal, regla) else NULL
   moda <- if (.regla_moda_es(regla)) .regla_moda_lectura(ev$datos %||% principal, regla, etiquetas = as.list(.vrf_contexto(inst)$etiquetas)) else NULL
+  opuestos <- if (.regla_opuestos_es(regla)) .regla_opuestos_lectura(regla) else NULL
 
   .probar_respuesta(
     base_eff, regla, evaluada = TRUE, estado = "evaluada",
     n_filas = n_filas, n_base = n_base, n_casos = length(mapa$row_idx),
     ejemplos = ejemplos, tiene_filtro = tiene_filtro, lectura = lectura, formato = formato,
-    catalogo = catalogo, moda = moda
+    catalogo = catalogo, moda = moda, opuestos = opuestos
   )
 }
 
@@ -277,6 +286,7 @@ reglas_custom_probar <- function(sid, base = NULL, regla) {
   es_formato <- .regla_formato_es(regla)
   es_catalogo <- .regla_catalogo_es(regla)
   es_moda <- .regla_moda_es(regla)
+  es_opuestos <- .regla_opuestos_es(regla)
   # En valor más frecuente por grupo, el grupo entero se mide una vez.
   med_moda <- if (es_moda) .regla_moda_revisar_df(df, regla$params) else NULL
   lapply(seq_along(filas), function(k) {
@@ -307,6 +317,8 @@ reglas_custom_probar <- function(sid, base = NULL, regla) {
     if (es_catalogo) ejemplo <- .regla_catalogo_ejemplo(ejemplo, df, i, regla)
     # En valor más frecuente por grupo, la causa con la moda y su peso (reglas_custom_moda_grupo.R).
     if (es_moda) ejemplo$moda <- .regla_moda_resumen(med_moda, i, regla$params, etiquetas)
+    # En ítems de sentido opuesto, el extremo y con qué opuestas choca (validacion_regla_opuestos.R).
+    if (es_opuestos) ejemplo <- .regla_opuestos_ejemplo(ejemplo, df, i, regla)
     ejemplo
   })
 }

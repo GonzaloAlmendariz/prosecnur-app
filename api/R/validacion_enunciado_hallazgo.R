@@ -34,6 +34,9 @@
 #   formato       respuesta escrita con otro formato (dígitos, correo, patrón),
 #                 con lo que respondió y por qué no pasa
 #                 (validacion_regla_formato.R).
+#   items_opuestos  referencia y opuestas en el mismo extremo de su escala:
+#                 qué respondió en cada una y en qué extremo
+#                 (validacion_regla_opuestos.R). No depende del tipo de anomalía.
 #   contradiccion, valor_invalido, procedencia  sin más datos de la regla.
 # Sin tipo de anomalía no hay enunciado (null): no se inventa.
 
@@ -198,6 +201,7 @@
   if (!is.null(regla$formato)) return("formato")
   if (!is.null(regla$catalogo)) return("combinacion_catalogo")
   if (!is.null(regla$moda)) return("moda_en_grupo")
+  if (!is.null(regla$opuestos)) return("items_opuestos")
   a <- as.character(anomalia %||% NA_character_)[1]
   if (is.na(a) || !nzchar(a)) return(NA_character_)
   tipo <- as.character(regla$tipo_regla %||% "")[1]
@@ -372,6 +376,11 @@ validacion_enunciado_hallazgo <- function(anomalia, roles, caso,
       hecho <- m$hecho
       m$choque
     },
+    items_opuestos = {
+      o <- .regla_opuestos_enunciado(regla$opuestos, valores, regla, etiquetas_valor)
+      hecho <- o$hecho
+      o$choque
+    },
     ""
   )
   if (!nzchar(target) && !(sub %in% c("procedencia", "combinacion_catalogo", "moda_en_grupo"))) hecho <- ""
@@ -428,7 +437,8 @@ validacion_enunciado_hallazgo <- function(anomalia, roles, caso,
                 fechas = .regla_fechas_contexto(propia),
                 formato = .regla_formato_contexto(propia),
                 catalogo = .regla_catalogo_contexto(propia),
-                moda = .regla_moda_contexto(propia)))
+                moda = .regla_moda_contexto(propia),
+                opuestos = .regla_opuestos_contexto(propia)))
   }
   origen <- .vrc_origen(rule, ids_propias)
   familia <- .vrc_familia(rule, origen, propia = propia)
@@ -463,6 +473,7 @@ validacion_enunciado_hallazgo <- function(anomalia, roles, caso,
     fechas = .regla_fechas_contexto(propia),
     formato = .regla_formato_contexto(propia),
     catalogo = .regla_catalogo_contexto(propia),
-    moda = .regla_moda_contexto(propia)
+    moda = .regla_moda_contexto(propia),
+    opuestos = .regla_opuestos_contexto(propia)
   )
 }

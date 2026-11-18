@@ -32,6 +32,7 @@ import { booleano, enteroONulo, escalar, lista, numeroONulo, registro, texto } f
 import { normalizarCatalogoCompleto, type CatalogoCompleto, type OrigenDeRegla, type PiezaDelCatalogo } from "./validacionCatalogo";
 import { normalizarLecturaDeCatalogo, normalizarResumenDeCatalogo, type LecturaDeCatalogo, type ResumenDeCatalogo } from "./catalogoUbigeo";
 import { normalizarLecturaDeModa, normalizarResumenDeModa, type LecturaDeModa, type ResumenDeModa } from "./modaDeGrupo";
+import { normalizarLecturaDeOpuestos, normalizarResumenDeOpuestos, type LecturaDeOpuestos, type ResumenDeOpuestos } from "./itemsOpuestos";
 
 function encabezados(baseNombre?: string | null, extra: Record<string, string> = {}): Record<string, string> {
   const h = headers(extra);
@@ -839,6 +840,8 @@ export type EjemploDePrueba = {
   catalogo?: ResumenDeCatalogo;
   /** Solo en "Valor distinto del más frecuente en su grupo": estado y causa con la moda y su peso (modaDeGrupo.ts). */
   moda?: ResumenDeModa;
+  /** Solo en "Ítems de sentido opuesto": el extremo y las opuestas que chocan (itemsOpuestos.ts). */
+  opuestos?: ResumenDeOpuestos;
 };
 
 /** Estado de lectura de una fecha u hora en un caso. */
@@ -1027,6 +1030,8 @@ export type PruebaDeRegla = {
   catalogo?: LecturaDeCatalogo;
   /** Solo en "Valor distinto del más frecuente en su grupo". */
   moda?: LecturaDeModa;
+  /** Solo en "Ítems de sentido opuesto": el tramo y la escala de cada pregunta. */
+  opuestos?: LecturaDeOpuestos;
 };
 
 const PAPELES: readonly PapelEnLaPrueba[] = ["revisada", "comparada", "condicion", "filtro"];
@@ -1060,6 +1065,10 @@ export function normalizarPruebaDeRegla(value: unknown): PruebaDeRegla {
       const moda = normalizarLecturaDeModa(r.moda);
       return moda ? { moda } : {};
     })(),
+    ...(() => {
+      const opuestos = normalizarLecturaDeOpuestos(r.opuestos);
+      return opuestos ? { opuestos } : {};
+    })(),
     ejemplos: lista(r.ejemplos).map((ej) => ({
       ...conResumenDeBateria(ej.bateria),
       ...(() => {
@@ -1077,6 +1086,10 @@ export function normalizarPruebaDeRegla(value: unknown): PruebaDeRegla {
       ...(() => {
         const moda = normalizarResumenDeModa(ej.moda);
         return moda ? { moda } : {};
+      })(),
+      ...(() => {
+        const opuestos = normalizarResumenDeOpuestos(ej.opuestos);
+        return opuestos ? { opuestos } : {};
       })(),
       id_caso: textoONulo(ej.id_caso),
       valores: lista(ej.valores)

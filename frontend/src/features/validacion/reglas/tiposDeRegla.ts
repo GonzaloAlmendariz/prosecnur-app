@@ -174,6 +174,16 @@ export const TIPOS: TipoMeta[] = [
     grupo: "coherencia",
   },
   {
+    key: "items_opuestos",
+    label: "Ítems de sentido opuesto",
+    rotulo: "Ítems de sentido opuesto",
+    ejemploCorto: "De acuerdo con una afirmación y también con su contraria",
+    descripcion: "Se marca cuando una pregunta y otra de sentido contrario tienen las dos su respuesta en el mismo extremo de su escala.",
+    // La referencia y al menos una opuesta.
+    nVars: [2, 300],
+    grupo: "coherencia",
+  },
+  {
     key: "select_multiple_hierarchy",
     label: "Completar opciones asumidas",
     rotulo: "Opciones que van juntas",

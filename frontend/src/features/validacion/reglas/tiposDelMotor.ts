@@ -19,7 +19,8 @@ export type TipoReglaPropia =
   | "comparar_fechas"
   | "formato"
   | "combinacion_catalogo"
-  | "moda_en_grupo";
+  | "moda_en_grupo"
+  | "items_opuestos";
 
 /** "todas": se marca si se cumplen todas; "alguna": si se cumple al menos una. */
 export type ModoCondiciones = "todas" | "alguna";
@@ -60,6 +61,7 @@ const TIPOS_CONOCIDOS: readonly TipoReglaPropia[] = [
   "formato",
   "combinacion_catalogo",
   "moda_en_grupo",
+  "items_opuestos",
 ];
 
 export function esTipoReglaPropia(valor: unknown): valor is TipoReglaPropia {

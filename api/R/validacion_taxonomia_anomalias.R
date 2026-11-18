@@ -92,6 +92,7 @@ validacion_anomalias_catalogo <- function() {
   formato          = "valor_invalido",
   combinacion_catalogo = "valor_invalido",
   moda_en_grupo    = "contradiccion",
+  items_opuestos   = "contradiccion",
   continuidad_secuencia = "procedencia"
 )
 

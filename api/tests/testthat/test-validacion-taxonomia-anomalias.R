@@ -24,6 +24,8 @@ test_that("las reglas del instrumento se clasifican por su tipo", {
   expect_identical(validacion_anomalia_tipo("required"), "faltante")
   expect_identical(validacion_anomalia_tipo("constraint"), "valor_invalido")
   expect_identical(validacion_anomalia_tipo("calculate_check"), "contradiccion")
+  # Dos afirmaciones de sentido opuesto en el mismo extremo se contradicen.
+  expect_identical(validacion_anomalia_tipo("items_opuestos"), "contradiccion")
 })
 
 test_that("el sembrador manda sobre el tipo de regla", {

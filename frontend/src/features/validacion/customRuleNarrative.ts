@@ -19,6 +19,7 @@ import type { ReglaLike } from "./components/v2";
 import { descripcionDeFormato, modoDeFormato } from "./reglas/modeloFormato";
 import { papelesDeParams } from "./reglas/modeloCombinacion";
 import { APOYO_MIN_POR_DEFECTO, N_MIN_POR_DEFECTO, preguntasDeModa } from "./reglas/modeloModa";
+import { preguntasDeOpuestos, tramoDeOpuestos } from "./reglas/modeloOpuestos";
 import { PAPELES_DE_CATALOGO } from "../../api/catalogoUbigeo";
 import {
   ademasDeBateria,
@@ -65,6 +66,7 @@ const CUSTOM_TIPO_TO_AST: Record<TipoReglaPropia, string> = {
   formato: "pattern",
   combinacion_catalogo: "coherence",
   moda_en_grupo: "coherence",
+  items_opuestos: "coherence",
 };
 
 // Label humano del tipo — se usa también como `categoria_ux` y en el chip
@@ -88,6 +90,7 @@ export const CUSTOM_TIPO_LABEL: Record<TipoReglaPropia, string> = {
   formato: "Formato de la respuesta",
   combinacion_catalogo: "Combinación fuera de catálogo",
   moda_en_grupo: "Valor distinto al habitual en su grupo",
+  items_opuestos: "Ítems de sentido opuesto",
 };
 
 // Construye una descripción corta a partir de los parámetros — útil cuando
@@ -181,6 +184,10 @@ export function describeCustomParams(
     case "moda_en_grupo": {
       const piezas = fraseDeReglaPropia({ tipo, variables, params });
       return piezas ? fraseEnTexto(piezas) : "Se marca el caso cuya respuesta no coincide con el valor más común entre los casos de su grupo.";
+    }
+    case "items_opuestos": {
+      const piezas = fraseDeReglaPropia({ tipo, variables, params });
+      return piezas ? fraseEnTexto(piezas) : "Se marca cuando una pregunta y otra de sentido contrario tienen las dos su respuesta en el mismo extremo de su escala.";
     }
     default:
       return "";
@@ -566,6 +573,10 @@ export function fraseDeReglaPropia(regla: ReglaParaFrase, leer: LeerValor = leer
       f.texto(`. Solo se revisan los grupos de ${minimo} casos o más donde ese valor reúne al menos el ${apoyo} %.`);
       break;
     }
+    case "items_opuestos": {
+      if (!fraseDeOpuestos(f, regla, leer)) return null;
+      break;
+    }
     default:
       return null;
   }
@@ -639,6 +650,31 @@ function fraseDeBateria(f: Frase, regla: ReglaParaFrase, leer: LeerValor): boole
   tramo();
   f.texto(", están vacías");
   cierre();
+  return true;
+}
+
+/**
+ * "Ítems de sentido opuesto": la referencia, sus opuestas, qué cuenta como
+ * extremo y los códigos que no cuentan. Falso si la regla no está completa.
+ */
+function fraseDeOpuestos(f: Frase, regla: ReglaParaFrase, leer: LeerValor): boolean {
+  const { referencia, opuestas } = preguntasDeOpuestos(regla.variables);
+  if (!referencia || !opuestas.length) return false;
+  const p = regla.params;
+  f.pregunta(referencia).texto(opuestas.length === 1 ? " y " : " y alguna de ");
+  opuestas.forEach((v, i) => {
+    if (i > 0) f.texto(i === opuestas.length - 1 ? " o " : ", ");
+    f.pregunta(v);
+  });
+  // La misma frase que el catálogo del motor (.vrf_frase_opuestos, validacion_regla_opuestos.R).
+  f.texto(" están en el mismo extremo de su escala: las dos en el alto o las dos en el bajo.");
+  f.texto(tramoDeOpuestos(p.tramo) === 2 ? " Cuentan como extremo los dos valores de cada punta." : " Cuenta como extremo solo el valor de la punta.");
+  const noCuentan = paramList(p.no_cuentan);
+  if (noCuentan.length) {
+    const leidos = noCuentan.map((c) => leer(referencia, c));
+    const lista = leidos.length === 1 ? leidos[0] : `${leidos.slice(0, -1).join(", ")} y ${leidos[leidos.length - 1]}`;
+    f.texto(" ").valor(lista).texto(noCuentan.length === 1 ? " no cuenta como respuesta." : " no cuentan como respuesta.");
+  }
   return true;
 }
 

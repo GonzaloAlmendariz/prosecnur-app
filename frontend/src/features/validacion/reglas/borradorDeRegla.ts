@@ -43,6 +43,7 @@ import { validarFechas, variablesDeComparar } from "./modeloFechas";
 import { validarFormato } from "./modeloFormato";
 import { APOYO_MIN_POR_DEFECTO, N_MIN_POR_DEFECTO, preguntasDeModa, validarModa, variablesDeModa } from "./modeloModa";
 import { CATALOGO_POR_DEFECTO, papelesDeParams, validarCombinacion, variablesDeCombinacion } from "./modeloCombinacion";
+import { paramsDeArranqueDeOpuestos, paramsDeOpuestos, validarOpuestos, variablesEfectivasDeOpuestos } from "./modeloOpuestos";
 import { PAPELES_DE_CATALOGO } from "../../../api/catalogoUbigeo";
 import { conservarAlCambiarDeTipo } from "./cambioDeTipo";
 import { listaEnTexto, nombresDeLasPreguntas } from "./nombreDeRegla";
@@ -92,6 +93,8 @@ function paramsDeArranque(tipo: TipoReglaPropia | null, primera: string): Record
   if (tipo === "combinacion_catalogo") return { catalogo: CATALOGO_POR_DEFECTO, roles: {} };
   // Los umbrales arrancan escritos con los valores por defecto del motor.
   if (tipo === "moda_en_grupo") return { grupo: "", valor: "", apoyo_min: APOYO_MIN_POR_DEFECTO, n_min: N_MIN_POR_DEFECTO };
+  // Las escalas las calcula el editor cuando llegan las listas de opciones (CamposDeOpuestos).
+  if (tipo === "items_opuestos") return paramsDeArranqueDeOpuestos();
   if (tipo === "comparar_fechas") {
     return {
       unidad: "fecha",
@@ -177,7 +180,9 @@ export function reducirBorrador(b: Borrador, accion: AccionDeBorrador): Borrador
       if (recordado) return { ...base, tipo: nuevo, variables: recordado.variables, params: recordado.params, porTipo };
       const meta = metaDeTipo(nuevo);
       const [, max] = meta ? rangoDePreguntas(meta) : [1, 1];
-      const aparte = nuevo === "condiciones" || nuevo === "comparar_fechas" || nuevo === "combinacion_catalogo" || nuevo === "moda_en_grupo";
+      // En los opuestos, la primera pregunta pasa a ser la referencia; las opuestas se eligen aparte.
+      const aparte =
+        nuevo === "condiciones" || nuevo === "comparar_fechas" || nuevo === "combinacion_catalogo" || nuevo === "moda_en_grupo" || nuevo === "items_opuestos";
       // Las preguntas que el tipo nuevo admite se conservan, en su orden.
       const variables = nuevo === "condiciones" ? [] : b.variables.filter(Boolean).slice(0, aparte ? 1 : max);
       const params = paramsDeArranque(nuevo, nuevo === "condiciones" || nuevo === "comparar_fechas" ? b.variables[0] ?? "" : "");
@@ -222,6 +227,8 @@ export function variablesEfectivas(b: Borrador): string[] {
   if (b.tipo === "combinacion_catalogo") return variablesDeCombinacion(b.params);
   // El valor primero y el grupo después (reglas_custom_moda_grupo.R).
   if (b.tipo === "moda_en_grupo") return variablesDeModa(b.params);
+  // La referencia primero y luego las opuestas, sin repetidas (contrato de items_opuestos).
+  if (b.tipo === "items_opuestos") return variablesEfectivasDeOpuestos(b.variables);
   // Una fila de pregunta vacía no es una pregunta de la regla.
   return b.variables.every(Boolean) ? b.variables : b.variables.filter(Boolean);
 }
@@ -309,6 +316,9 @@ export function validarBorrador(b: Borrador): string {
   } else if (tipo === "moda_en_grupo") {
     const error = validarModa(params);
     if (error) return error;
+  } else if (tipo === "items_opuestos") {
+    const error = validarOpuestos(params, b.variables);
+    if (error) return error;
   } else {
     const [needed] = rangoDePreguntas(meta);
     if (b.variables.filter(Boolean).length < needed) return `Elige al menos ${needed} pregunta${needed === 1 ? "" : "s"}.`;
@@ -392,8 +402,9 @@ export function cuerpoAGuardar(
 ): ReglaPropiaAGuardar | null {
   const { tipo } = b;
   if (!tipo) return null;
-  const submitParams = normalizeParamsForSubmit(tipo, b.params, tipoDeVariable);
   const variables = variablesEfectivas(b);
+  // Los opuestos guardan solo las escalas de sus preguntas: una que se quitó no viaja.
+  const submitParams = tipo === "items_opuestos" ? paramsDeOpuestos(b.params, variables) : normalizeParamsForSubmit(tipo, b.params, tipoDeVariable);
   // El nombre es opcional: sin él, la regla se nombra por su tipo y sus
   // preguntas, que es lo que cualquiera escribiría a mano.
   const nombreFinal = nombreDelBorrador(b, inventario);

@@ -18,6 +18,7 @@ import type { TipoMeta } from "./tiposDeRegla";
 import { paramsDeComparar } from "./modeloFechas";
 import { paramsDeFormato } from "./modeloFormato";
 import { paramsDeModa } from "./modeloModa";
+import { paramsDeOpuestos } from "./modeloOpuestos";
 import { paramsDeCombinacion } from "./modeloCombinacion";
 import {
   esOperadorDeComparacion,
@@ -169,6 +170,7 @@ export function normalizeParamsForSubmit(
   if (tipo === "formato") return paramsDeFormato(params);
   if (tipo === "combinacion_catalogo") return paramsDeCombinacion(params);
   if (tipo === "moda_en_grupo") return paramsDeModa(params);
+  if (tipo === "items_opuestos") return paramsDeOpuestos(params);
   return params;
 }
 

@@ -1,0 +1,136 @@
+/* "Ítems de sentido opuesto": el rango de preguntas, los códigos que no cuentan y la escala de cada pregunta (CamposDeOpuestos.tsx). */
+
+/* La fila de la regla no fija tamaño de letra: el resumen y las escalas van al cuerpo del panel. */
+.pulso-regla-opuestos .pulso-regla-bateria-resumen,
+.pulso-regla-opuestos-rango-rotulo,
+.pulso-regla-opuestos-escalas {
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-regla-opuestos-rango {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: var(--pulso-space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.pulso-regla-opuestos-rango-rotulo {
+  color: var(--pulso-text-muted);
+  white-space: nowrap;
+}
+
+.pulso-regla-opuestos-no-cuentan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  column-gap: var(--pulso-space-4);
+}
+
+.pulso-regla-opuestos-nota {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-regla-opuestos-escalas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.pulso-regla-opuestos-escala {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--pulso-space-3);
+  align-items: baseline;
+  min-width: 0;
+  padding: var(--pulso-space-1) 0;
+}
+
+.pulso-regla-opuestos-escala + .pulso-regla-opuestos-escala {
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 60%, transparent);
+}
+
+.pulso-regla-opuestos-escala-pregunta {
+  display: flex;
+  gap: var(--pulso-space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.pulso-regla-opuestos-escala-pregunta code {
+  flex: none;
+}
+
+.pulso-regla-opuestos-escala-pregunta span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-regla-opuestos-escala-valor {
+  color: var(--pulso-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pulso-regla-opuestos-escala-causa {
+  display: inline-flex;
+  gap: var(--pulso-space-1);
+  align-items: baseline;
+  min-width: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.pulso-regla-opuestos-escala[data-sin-escala] .pulso-regla-opuestos-escala-causa {
+  color: var(--pulso-warn-fg);
+}
+
+.pulso-regla-opuestos-escala[data-sin-escala] .pulso-regla-opuestos-escala-causa svg {
+  flex: none;
+  align-self: center;
+}
+
+/* Un caso de "Casos que marca hoy": el extremo y las preguntas que coinciden en él. */
+.pulso-regla-opuestos-caso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pulso-regla-opuestos-caso-preguntas {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-regla-opuestos-caso-preguntas code[data-referencia] {
+  color: var(--pulso-text);
+  font-weight: 600;
+}
+
+/* Columna angosta: la escala baja bajo la pregunta y el botón del rango, a su propia línea. */
+@container (max-width: 620px) {
+  .pulso-regla-opuestos-escala {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pulso-space-1);
+  }
+
+  .pulso-regla-opuestos-rango {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pulso-regla-opuestos-rango > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
