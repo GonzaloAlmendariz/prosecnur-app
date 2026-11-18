@@ -105,10 +105,11 @@ export function AvanceCuotasPanel({
     <EnPortal>
       <div
         className="mon-cuotas-velo"
+        data-entra="aparece"
         {...panelProps}
         onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}
       >
-        <aside className="mon-cuotas-panel" role="dialog" aria-modal="true" aria-labelledby={`${ids}-t`}>
+        <aside className="mon-cuotas-panel" data-entra="lado" role="dialog" aria-modal="true" aria-labelledby={`${ids}-t`}>
           <header className="mon-cuotas-panel-cabeza">
             <div>
               <span className="mon-cuotas-versalita">Cuotas</span>

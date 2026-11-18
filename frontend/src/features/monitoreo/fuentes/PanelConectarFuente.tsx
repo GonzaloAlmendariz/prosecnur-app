@@ -98,6 +98,7 @@ export function PanelConectarFuente({
       {panel.abierto ? createPortal((
         <div
           className="fuentes-conectar-fondo"
+          data-entra="aparece"
           {...panel.props}
           // Cerrar al hacer click fuera, pero solo en el fondo: un click dentro
           // del panel que termine sobre el fondo por arrastre no debe descartar

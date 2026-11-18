@@ -294,7 +294,7 @@
 /* La lista desplaza con barra visible (también en macOS, donde la barra se
  * oculta sola) y un degradado al pie dice que sigue: un ítem cortado a media
  * línea sin esas dos señales se lee como el último. */
-/* La mediana del equipo, con la misma marca vertical que cruza cada barra. */
+/* La mediana del equipo; la marca vertical que cruza cada barra la explica el tooltip. */
 .mon-cola-mediana {
   display: flex;
   align-items: flex-start;
@@ -302,14 +302,6 @@
   margin: 0 var(--pulso-space-3) var(--pulso-space-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-}
-
-.mon-cola-mediana i {
-  flex: none;
-  width: 2px;
-  height: 10px;
-  margin-top: 0.2em;
-  background: var(--pulso-text-soft);
 }
 
 .mon-cola-responsables-lista {
@@ -383,6 +375,14 @@
 
 .mon-cola-responsable b {
   overflow-wrap: anywhere;
+}
+
+.mon-cola-responsable {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-cola-responsable:active {
+  transform: scale(var(--mov-press-tarjeta, 0.985));
 }
 
 .mon-cola-responsable:hover {
@@ -620,6 +620,10 @@
   cursor: default;
 }
 
+.mon-cola-tabla tbody tr {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 .mon-cola-tabla tbody tr:hover {
   background: var(--pulso-surface-2);
 }
@@ -748,13 +752,14 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  align-self: start;
+  align-self: stretch;
   min-height: 0;
   max-height: 100%;
   overflow-y: auto;
 }
 
 .mon-cola-ficha.is-vacia {
+  align-self: start;
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-4);
   color: var(--pulso-text-faint);
@@ -858,6 +863,7 @@
 }
 
 .mon-cola-ficha-pie {
+  margin-top: auto;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border-top: 1px solid var(--pulso-border);
   color: var(--pulso-text-faint);

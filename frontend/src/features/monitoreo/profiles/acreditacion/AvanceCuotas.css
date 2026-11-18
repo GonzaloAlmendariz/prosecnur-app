@@ -606,7 +606,6 @@
   display: flex;
   justify-content: flex-end;
   background: color-mix(in srgb, var(--pulso-text) 26%, transparent);
-  animation: mon-cuotas-velo 140ms ease-out;
 }
 
 .mon-cuotas-panel {
@@ -617,17 +616,6 @@
   border-left: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-high);
-  animation: mon-cuotas-entrada 180ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-@keyframes mon-cuotas-velo {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes mon-cuotas-entrada {
-  from { transform: translateX(24px); opacity: 0; }
-  to { transform: none; opacity: 1; }
 }
 
 .mon-cuotas-panel-cabeza {
@@ -828,11 +816,6 @@
 /* ---- Movimiento reducido ---- */
 
 @media (prefers-reduced-motion: reduce) {
-  .mon-cuotas-velo,
-  .mon-cuotas-panel {
-    animation: none;
-  }
-
   .mon-cuotas-anillo .es-relleno,
   .mon-cuotas-bullet-relleno {
     transition: none;

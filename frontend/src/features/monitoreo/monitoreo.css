@@ -9918,7 +9918,7 @@
 }
 
 .mon-territorial-map svg.is-lima-map g {
-  transition: opacity 160ms ease;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-territorial-map svg.is-lima-map text {
@@ -13409,7 +13409,7 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease, background 160ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out), background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-operational-suggestion .mon-operational-node {
@@ -19912,7 +19912,7 @@ button.mon-territorial-ump-audit-scrim {
   cursor: pointer;
   padding: 7px 9px;
   text-align: left;
-  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-quality-mode-tabs button:hover,
@@ -20399,7 +20399,7 @@ button.mon-territorial-ump-audit-scrim {
   cursor: pointer;
   padding: 8px 9px 8px 11px;
   text-align: left;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .mon-reconciliation-rule-list button.is-danger {
@@ -25247,7 +25247,7 @@ button.mon-territorial-ump-audit-scrim {
     0 24px 60px rgba(15, 23, 42, 0.18),
     0 4px 14px rgba(15, 23, 42, 0.08);
   transform-origin: var(--radix-popover-content-transform-origin);
-  animation: mon-territorial-popover-in 120ms var(--motion-ease-standard);
+  animation: mon-territorial-popover-in var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-territorial-select-options > button {

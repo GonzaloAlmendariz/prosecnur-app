@@ -1,4 +1,6 @@
 import { memo, useMemo, type CSSProperties } from "react";
+import { History } from "lucide-react";
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt, fmtConSigno } from "../rotulos";
 import { construirHistorial } from "./historialModel";
@@ -32,7 +34,7 @@ function HistorialTabImpl({
     >
       <BloqueDeMonitoreo
         marco="kit"
-        className="mon-ins-panel"
+        className={`mon-ins-panel${modelo.lecturas.length ? "" : " is-vacio"}`}
         aria-labelledby="mon-ins-lecturas"
         data-qa-geometry-member="lecturas"
         antetitulo={<RotuloDePestana />}
@@ -67,7 +69,7 @@ function HistorialTabImpl({
             </table>
           </div>
         ) : (
-          <p className="mon-ins-base">Todavía no hay lecturas registradas.</p>
+          <EstadoVacio icono={<History size={18} />} titulo="Todavía no hay lecturas registradas." />
         )}
       </BloqueDeMonitoreo>
 

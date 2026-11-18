@@ -56,7 +56,6 @@ export function ResponsablesDeCola({
       </p>
       {mediana != null ? (
         <p className="mon-cola-mediana" title={`${decimal(mediana)} intentos por caso: la marca vertical de cada barra`}>
-          <i aria-hidden="true" />
           Mediana del equipo: {decimal(mediana)}
         </p>
       ) : null}

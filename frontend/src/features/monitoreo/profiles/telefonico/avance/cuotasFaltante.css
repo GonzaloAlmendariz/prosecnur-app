@@ -31,8 +31,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .mon-tel-cuotas-tabla-panel,
@@ -138,8 +136,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

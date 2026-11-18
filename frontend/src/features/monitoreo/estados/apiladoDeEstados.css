@@ -71,7 +71,7 @@
   gap: 6px;
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-soft);
-  transition: opacity 120ms ease;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Un estado que ese día no registró nada baja, pero no se va: su ausencia es
@@ -186,7 +186,7 @@
   display: block;
   width: 100%;
   min-height: 4px;
-  transition: filter 120ms ease;
+  transition: filter var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* El día apuntado se queda en color y el resto baja: el contraste es lo que
@@ -205,7 +205,7 @@
 
 .mon-apilado-dia {
   border-radius: 3px;
-  transition: background 120ms ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-apilado-dia.is-foco {

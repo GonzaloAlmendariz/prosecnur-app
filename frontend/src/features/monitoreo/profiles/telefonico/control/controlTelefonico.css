@@ -7,8 +7,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .mon-ctl-panel {
@@ -140,13 +138,15 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 /* `:where` deja la especificidad en cero: una celda con tinte propio (la
  * matriz de Estados por operador) conserva su color. */
+:where(.mon-ctl-tabla tbody tr) > * {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 :where(.mon-ctl-tabla tbody tr:hover) > * {
   background-color: var(--pulso-surface-2);
 }
@@ -300,9 +300,28 @@
 .mon-barrido-pie {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pulso-space-3);
   min-height: 240px;
+}
+
+/* Columna derecha: Status del cliente y, debajo, Sin contacto. Desplaza dentro si no caben. */
+.mon-barrido-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.mon-barrido-lateral > * {
+  flex: none;
+}
+
+/* Sin contacto llega al pie de la columna: su vacío queda dentro de su marco. */
+.mon-barrido-lateral > .mon-barrido-sin-llamar {
+  flex: 1 1 auto;
 }
 
 .mon-barrido-fechas,
@@ -402,8 +421,6 @@
 .mon-barrido-status {
   display: flex;
   flex-direction: column;
-  align-self: start;
-  max-height: 100%;
   min-height: 0;
   overflow: hidden;
 }
@@ -486,16 +503,21 @@
     flex: none;
   }
 
+  /* Cifras, listado, status, sin contacto y, al final, llamados por fecha. */
   .mon-barrido-principal,
+  .mon-barrido-lateral {
+    display: contents;
+  }
+
+  .mon-barrido-pie {
+    order: 1;
+  }
+
   .mon-barrido-matriz,
   .mon-barrido-status,
   .mon-barrido-status-lista {
     min-height: auto;
     overflow: visible;
-  }
-
-  .mon-barrido-status {
-    max-height: none;
   }
 
   .mon-barrido-embudo {
@@ -535,6 +557,10 @@
 
 .mon-equipo-tabla-panel tbody tr {
   cursor: default;
+}
+
+.mon-equipo-tabla-panel tbody tr {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-equipo-tabla-panel tbody tr:hover {

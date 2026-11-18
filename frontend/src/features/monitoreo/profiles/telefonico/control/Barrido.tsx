@@ -207,47 +207,49 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
               <EstadoVacio icono={<PhoneCall size={15} />} titulo="Ningún caso llamado todavía." />
             )}
           </section>
-          <SinContacto sinContacto={modelo.sinContacto} />
         </div>
       </div>
 
-      <section className="mon-ctl-panel mon-barrido-status" aria-label="Status del cliente">
-        {/* La explicación va una sola vez, en el subtítulo (y entera en su tooltip). */}
-        <header className="mon-ctl-panel-cabecera" title="La hoja guarda un status por caso, el del último intento: no guarda cada llamada, su hora ni el número marcado.">
-          <b>Status del cliente</b>
-          <span>del último intento</span>
-        </header>
-        <div className="mon-barrido-status-lista">
-          {modelo.status.length ? null : (
-            <EstadoVacio icono={<PhoneCall size={15} />} titulo={`Ningún caso llamado: los ${n(modelo.sinLlamar)} del listado siguen sin barrer.`} />
-          )}
-          {modelo.status.map((grupo) => (
-            <div key={grupo.familia} className={`mon-barrido-familia is-${grupo.familia}`}>
-              <span className="mon-barrido-familia-titulo">
-                <i aria-hidden="true" />
-                <b>{ETIQUETA.get(grupo.familia)}</b>
-                <strong className="is-num">{n(grupo.total)}</strong>
-              </span>
-              <ul>
-                {grupo.items.map((item) => (
-                  <li key={item.status}>
-                    <span>
-                      {item.status}
-                      {item.conRegla ? null : <EstadoChip label="sin regla" tone="warn" detail="El vocabulario del proyecto no declara este status" />}
-                      {item.porRegla ? <em className="mon-ctl-por-regla">{rotuloDeRegla(grupo.familia)}</em> : null}
-                    </span>
-                    <i aria-hidden="true"><b style={{ width: `${(item.casos / modelo.maximoStatus) * 100}%` }} /></i>
-                    <strong className="is-num">{n(item.casos)}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <footer className="mon-barrido-status-pie">
-          <span className="mon-tel-chip">No barrido {n(modelo.sinLlamar)}</span>
-        </footer>
-      </section>
+      <div className="mon-barrido-lateral">
+        <section className="mon-ctl-panel mon-barrido-status" aria-label="Status del cliente">
+          {/* La explicación va una sola vez, en el subtítulo (y entera en su tooltip). */}
+          <header className="mon-ctl-panel-cabecera" title="La hoja guarda un status por caso, el del último intento: no guarda cada llamada, su hora ni el número marcado.">
+            <b>Status del cliente</b>
+            <span>del último intento</span>
+          </header>
+          <div className="mon-barrido-status-lista">
+            {modelo.status.length ? null : (
+              <EstadoVacio icono={<PhoneCall size={15} />} titulo={`Ningún caso llamado: los ${n(modelo.sinLlamar)} del listado siguen sin barrer.`} />
+            )}
+            {modelo.status.map((grupo) => (
+              <div key={grupo.familia} className={`mon-barrido-familia is-${grupo.familia}`}>
+                <span className="mon-barrido-familia-titulo">
+                  <i aria-hidden="true" />
+                  <b>{ETIQUETA.get(grupo.familia)}</b>
+                  <strong className="is-num">{n(grupo.total)}</strong>
+                </span>
+                <ul>
+                  {grupo.items.map((item) => (
+                    <li key={item.status}>
+                      <span>
+                        {item.status}
+                        {item.conRegla ? null : <EstadoChip label="sin regla" tone="warn" detail="El vocabulario del proyecto no declara este status" />}
+                        {item.porRegla ? <em className="mon-ctl-por-regla">{rotuloDeRegla(grupo.familia)}</em> : null}
+                      </span>
+                      <i aria-hidden="true"><b style={{ width: `${(item.casos / modelo.maximoStatus) * 100}%` }} /></i>
+                      <strong className="is-num">{n(item.casos)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <footer className="mon-barrido-status-pie">
+            <span className="mon-tel-chip">No barrido {n(modelo.sinLlamar)}</span>
+          </footer>
+        </section>
+        <SinContacto sinContacto={modelo.sinContacto} />
+      </div>
     </div>
   );
 }

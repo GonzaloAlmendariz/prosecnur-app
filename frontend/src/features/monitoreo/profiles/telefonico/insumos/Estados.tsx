@@ -125,21 +125,23 @@ export function Estados({
                       </div>
                     </td>
                     <td>
-                      <select
-                        className="mon-estados-familia"
-                        value={familia}
-                        onChange={(event) => {
-                          // El valor se lee antes de actualizar el borrador.
-                          const elegida = event.currentTarget.value as AcreditacionFamiliaLlamada;
-                          declaracion.asignar(fila.crudo, elegida);
-                        }}
-                        aria-label={`Familia de ${fila.crudo}`}
-                        style={{ borderLeftColor: declaracion.colorDe(familia) }}
-                      >
-                        {ACREDITACION_ORDEN_FAMILIAS.map((opcion) => (
-                          <option key={opcion} value={opcion}>{acreditacionEtiquetaDeFamilia(opcion)}</option>
-                        ))}
-                      </select>
+                      <div className="mon-estados-familia-campo">
+                        <span className="mon-estados-familia-muestra" aria-hidden="true" style={{ background: declaracion.colorDe(familia) }} />
+                        <select
+                          className="mon-estados-familia"
+                          value={familia}
+                          onChange={(event) => {
+                            // El valor se lee antes de actualizar el borrador.
+                            const elegida = event.currentTarget.value as AcreditacionFamiliaLlamada;
+                            declaracion.asignar(fila.crudo, elegida);
+                          }}
+                          aria-label={`Familia de ${fila.crudo}`}
+                        >
+                          {ACREDITACION_ORDEN_FAMILIAS.map((opcion) => (
+                            <option key={opcion} value={opcion}>{acreditacionEtiquetaDeFamilia(opcion)}</option>
+                          ))}
+                        </select>
+                      </div>
                     </td>
                     <td>
                       {fila.conRegla || fila.motor === "sin-llamar" ? (

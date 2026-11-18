@@ -167,9 +167,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
   line-height: 1.2;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -239,4 +237,17 @@ header:has(> .mon-tel-rotulo + :is(b, strong)) > .mon-tel-rotulo {
 /* Algunas cabeceras empujan su último hijo a la derecha; el rótulo solo, no. */
 header.mon-tel-cabecera-rotulo > .mon-tel-rotulo {
   margin-left: 0;
+}
+
+/* Rótulos en caja normal también donde el telefónico monta piezas compartidas con
+ * Acreditación (cola de insistencia, hoja de salidas, regla de filtro de efectiva):
+ * se acota al perfil para no tocar la otra vista. */
+.is-telefonico-profile .mon-cola-antetitulo,
+.is-telefonico-profile .mon-cola-tabla thead th,
+.is-telefonico-profile .mon-sal-hoja-tabla thead th,
+.is-telefonico-profile .mon-platform-rejection-rule > header span,
+.is-telefonico-profile .mon-platform-rule-row label > span,
+.is-telefonico-profile .mon-platform-rejection-rule > footer span {
+  letter-spacing: normal;
+  text-transform: none;
 }

@@ -82,7 +82,7 @@
   align-content: start;
   flex: 0 1 auto;
   min-height: 0;
-  max-height: 300px;
+  max-height: var(--mon-falt-alto, 300px);
   margin-right: calc(-1 * var(--pulso-space-2));
   padding-right: var(--pulso-space-2);
   overflow: auto;
@@ -91,9 +91,26 @@
   scrollbar-color: var(--pulso-border-strong) transparent;
 }
 
-/* El pie se desvanece sólo mientras queda algo abajo (`useQuedanMasAbajo`). */
-.mon-falt-tarjetas.quedan-mas {
-  mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent);
+/* El contenedor muestra tarjetas enteras (`--mon-falt-alto`, de `useAltoDeFilasEnteras`). El pie se
+ * desvanece en 20 px sólo mientras queda algo por ver: lo lleva la línea de tiempo del scroll vertical,
+ * sin JS; sin desborde la línea está inactiva y no hay máscara. */
+@property --mon-falt-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes mon-falt-quedan-tarjetas {
+  from { --mon-falt-fin: 20px; }
+  to { --mon-falt-fin: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .mon-falt-tarjetas {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--mon-falt-fin)), transparent);
+    animation: mon-falt-quedan-tarjetas linear both;
+    animation-timeline: scroll(self block);
+  }
 }
 
 /* Tarjeta de UMP (§2a-bis): contorno del distrito como sello a la izquierda,
@@ -229,8 +246,16 @@
   cursor: pointer;
 }
 
+.mon-falt-boton {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 .mon-falt-boton:hover {
   background: var(--pulso-surface-3);
+}
+
+.mon-falt-boton:active:not(:disabled) {
+  transform: scale(var(--mov-press, 0.97));
 }
 
 .mon-falt-boton.is-primario {
@@ -513,6 +538,10 @@
 
 .mon-falt-tabla tbody th.is-ump button svg {
   color: var(--pulso-text-faint);
+}
+
+.mon-falt-tabla tbody tr > * {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-falt-tabla tbody tr:hover > * {

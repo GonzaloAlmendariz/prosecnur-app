@@ -438,6 +438,7 @@
 }
 
 .mon-res-tabla-marco {
+  --mon-res-pie: 48px;
   flex: 1 1 auto;
   min-height: 0;
   margin: 0 calc(-1 * var(--pulso-space-4)) calc(-1 * var(--pulso-space-4));
@@ -446,9 +447,10 @@
   scrollbar-width: thin;
   scrollbar-color: var(--pulso-border-strong) transparent;
   /* Al soltar el scroll la fila que asoma queda entera entre la cabecera
-   * (36 px) y el pie «Total» pegajosos, como las demás tablas de la casa. */
+   * (36 px) y el pie "Total" pegajosos, como las demás tablas de la casa. El margen
+   * inferior mide el alto del pie, medido en el pie de dos líneas. */
   scroll-padding-top: 36px;
-  scroll-padding-bottom: 30px;
+  scroll-padding-bottom: var(--mon-res-pie);
   scroll-snap-type: y proximity;
 }
 

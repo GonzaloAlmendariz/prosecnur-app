@@ -117,20 +117,22 @@ export function DefinidorDeEstados({
                 ? <><CheckCircle2 size={12} /> Confirmado</>
                 : <>Detectado</>}
             </span>
-            <select
-              value={declaracion.familiaDe(estado.crudo, estado.familia)}
-              onChange={(event) => {
-                // Mismo motivo que en el selector de color: fuera del updater.
-                const elegida = event.currentTarget.value as AcreditacionFamiliaLlamada;
-                declaracion.asignar(estado.crudo, elegida);
-              }}
-              aria-label={`Familia de ${estado.crudo}`}
-              style={{ borderLeftColor: declaracion.colorDe(estado.familia) }}
-            >
-              {ACREDITACION_ORDEN_FAMILIAS.map((familia) => (
-                <option key={familia} value={familia}>{acreditacionEtiquetaDeFamilia(familia)}</option>
-              ))}
-            </select>
+            <div className="tel-estados-familia">
+              <span className="tel-estados-muestra" aria-hidden="true" style={{ background: declaracion.colorDe(estado.familia) }} />
+              <select
+                value={declaracion.familiaDe(estado.crudo, estado.familia)}
+                onChange={(event) => {
+                  // Mismo motivo que en el selector de color: fuera del updater.
+                  const elegida = event.currentTarget.value as AcreditacionFamiliaLlamada;
+                  declaracion.asignar(estado.crudo, elegida);
+                }}
+                aria-label={`Familia de ${estado.crudo}`}
+              >
+                {ACREDITACION_ORDEN_FAMILIAS.map((familia) => (
+                  <option key={familia} value={familia}>{acreditacionEtiquetaDeFamilia(familia)}</option>
+                ))}
+              </select>
+            </div>
           </article>
         ))}
       </section>

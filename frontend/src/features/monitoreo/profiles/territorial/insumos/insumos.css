@@ -22,6 +22,11 @@
   min-height: 0;
 }
 
+/* Sin lecturas el panel mide lo que su vacío, no el alto de la vista (C3). */
+.mon-ins-panel.is-vacio {
+  align-self: start;
+}
+
 /* El material sólo para el panel que no es un bloque del kit (P2: el `Panel` pone el suyo). */
 .mon-ins-panel:not(.mon-bloque) {
   padding: var(--pulso-space-4);

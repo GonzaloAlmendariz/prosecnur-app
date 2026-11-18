@@ -47,11 +47,13 @@ export function SuperficieFlotante({
   const contenido = (
     <div
       className={`mon-flotante-velo is-${tipo}`}
+      data-entra="aparece"
       data-pulso-panel={panelId}
       onMouseDown={(evento) => { if (evento.target === evento.currentTarget) onCerrar(); }}
     >
       <section
         className={`mon-flotante is-${tipo}`}
+        data-entra={tipo === "sideover" ? "lado" : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-titulo`}

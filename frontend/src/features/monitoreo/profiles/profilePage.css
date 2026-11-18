@@ -8260,7 +8260,7 @@
 }
 
 .mon-phone-quota-toggle svg {
-  transition: transform 140ms ease;
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .mon-phone-quota-toggle.is-open svg {

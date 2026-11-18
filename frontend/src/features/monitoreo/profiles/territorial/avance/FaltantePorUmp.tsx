@@ -34,7 +34,7 @@ import { useAsignacionPlanificada } from "./useAsignacionPlanificada";
 import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import { tonoDeCalor } from "./tonoDeCalor";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { useQuedanMasAbajo } from "../../../core/useQuedanMasAbajo";
+import { useAltoDeFilasEnteras } from "./altoDeFilasEnteras";
 import "./faltante.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
@@ -194,7 +194,7 @@ function PanelDePendientes({
   const completas = modelo.totalUmp - modelo.pendientes.length;
   // "Sin excedente compatible cerca" se dice una vez para todas, no en cada tarjeta.
   const sinExcedente = modelo.pendientes.filter((fila) => fila.cubre?.tipo === "sin-excedente").length;
-  const { ref: listaRef, quedan } = useQuedanMasAbajo<HTMLDivElement>(modelo.pendientes);
+  const listaRef = useAltoDeFilasEnteras<HTMLDivElement>(modelo.pendientes, 380);
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -210,7 +210,7 @@ function PanelDePendientes({
           : `${fmt(modelo.celdasFueraDeUso)} celdas más en manzanas sin usar`)
         : undefined}
     >
-      <div ref={listaRef} className={`mon-falt-tarjetas${quedan ? " quedan-mas" : ""}`} data-qa-geometry-group="territorial-faltante-tarjetas" data-qa-geometry-contract="intrinsic">
+      <div ref={listaRef} className="mon-falt-tarjetas" data-qa-geometry-group="territorial-faltante-tarjetas" data-qa-geometry-contract="intrinsic">
         {modelo.pendientes.map((fila) => (
           <article key={fila.ump} className={`mon-falt-tarjeta${fila.cubre?.tipo === "sugerencia" ? " is-con-sugerencia" : ""}`}>
             <SiluetaDeDistrito distrito={fila.distrito} tono="falta" />

@@ -89,7 +89,7 @@ export function FuenteDeConexion({
             </PulsoButton>
           ) : null}
           {onAdministrar ? (
-            <PulsoButton variant={fuente.discreta ? "ghost" : "secondary"} size="sm" onClick={onAdministrar}>
+            <PulsoButton variant="secondary" size="sm" onClick={onAdministrar}>
               <Settings2 size={14} aria-hidden="true" />Releer ficha o cambiar formulario
             </PulsoButton>
           ) : null}

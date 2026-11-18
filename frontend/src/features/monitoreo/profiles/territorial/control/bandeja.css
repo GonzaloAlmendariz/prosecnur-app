@@ -106,8 +106,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mon-ban-lista-filtros button {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 .mon-ban-lista-filtros button:hover {
   background: var(--pulso-surface-3);
+}
+
+.mon-ban-lista-filtros button:active {
+  transform: scale(var(--mov-press, 0.97));
 }
 
 .mon-ban-lista-filtros button[aria-pressed="true"] {
@@ -124,8 +132,10 @@
 
 .mon-ban-segmentado {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 2px;
   border: 1px solid var(--pulso-border);
   border-radius: 10px;
@@ -134,7 +144,9 @@
 
 .mon-ban-segmentado button {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
+  white-space: nowrap;
   gap: 6px;
   height: 28px;
   padding: 0 var(--pulso-space-3);
@@ -146,6 +158,41 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-ban-segmentado::-webkit-scrollbar {
+  display: none;
+}
+
+/* Quedan chips a la derecha (C4): el borde derecho se desvanece en 28 px mientras haya
+ * contenido por ver y se apaga al llegar al final. Lo lleva la línea de tiempo del scroll
+ * horizontal, sin JS: sin desborde la línea está inactiva y no hay máscara. */
+@property --mon-ban-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes mon-ban-quedan-chips {
+  from { --mon-ban-fin: 28px; }
+  to { --mon-ban-fin: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .mon-ban-segmentado {
+    mask-image: linear-gradient(to right, black calc(100% - var(--mon-ban-fin)), transparent);
+    animation: mon-ban-quedan-chips linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+.mon-ban-segmentado button:not(.is-active):hover {
+  color: var(--pulso-text);
+}
+
+.mon-ban-segmentado button:active {
+  transform: scale(var(--mov-press, 0.97));
 }
 
 .mon-ban-segmentado button.is-active {
@@ -339,6 +386,10 @@
  * hover y la fila elegida casi no se distinguían (QA 16/11). */
 .mon-ban-tabla tbody tr.is-abrible {
   cursor: pointer;
+}
+
+.mon-ban-tabla tbody tr.is-abrible > * {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .mon-ban-tabla tbody tr.is-abrible:hover > * {

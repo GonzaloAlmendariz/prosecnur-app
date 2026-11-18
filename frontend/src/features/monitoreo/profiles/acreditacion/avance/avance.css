@@ -133,7 +133,7 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
-  transition: box-shadow 120ms ease, transform 120ms ease, border-color 120ms ease;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .acr-av-boton:hover:not(:disabled) {

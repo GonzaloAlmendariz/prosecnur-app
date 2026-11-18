@@ -271,12 +271,26 @@
   background: var(--pulso-accent-steel);
 }
 
+/* El color de la familia va en una muestra redonda a la izquierda del selector. */
+.mon-estados-familia-campo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.mon-estados-familia-muestra {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
 .mon-estados-familia {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border-strong);
-  border-left-width: 4px;
   border-radius: 8px;
   background: var(--pulso-surface);
   color: var(--pulso-text);
@@ -351,8 +365,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .mon-llave-ejemplos dd {
@@ -937,8 +949,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mon-origen-lectura dd {

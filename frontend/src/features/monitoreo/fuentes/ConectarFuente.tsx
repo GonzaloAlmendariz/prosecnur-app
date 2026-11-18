@@ -518,6 +518,7 @@ export function ConectarFuente({
   return (
     <div
       className="fuentes-conectar"
+      data-entra="lado"
       role="dialog"
       aria-modal="true"
       aria-label={editando ? "Cambiar fuente" : "Conectar fuente"}

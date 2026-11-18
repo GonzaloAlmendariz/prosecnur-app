@@ -81,9 +81,7 @@
   font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.03em;
   text-align: right;
-  text-transform: uppercase;
 }
 
 .is-telefonico-profile .mon-phone-filter-quitar {
@@ -97,7 +95,7 @@
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
-  transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out), background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .is-telefonico-profile .mon-phone-filter-quitar:hover {
@@ -122,7 +120,7 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: 600;
   cursor: pointer;
-  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .is-telefonico-profile .mon-phone-filter-agregar:hover {
@@ -386,7 +384,7 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   padding: 5px 8px;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .is-telefonico-profile .mon-source-alias input:hover:not(:disabled) {

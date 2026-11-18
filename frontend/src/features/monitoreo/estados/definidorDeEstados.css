@@ -141,15 +141,27 @@
   color: var(--pulso-success-fg);
 }
 
-/* El borde izquierdo lleva el color de la familia elegida: es la
+/* La muestra redonda de la izquierda lleva el color de la familia elegida: es la
  * retroalimentación que conecta el selector con la paleta de arriba. */
+.tel-estados-familia {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tel-estados-muestra {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
 .tel-estados-fila select {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: var(--pulso-control-height-lg);
   padding: 0 10px;
   border: 1px solid var(--pulso-border-strong);
-  border-left-width: 4px;
-  border-left-style: solid;
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   font-size: var(--pulso-type-body-size);
