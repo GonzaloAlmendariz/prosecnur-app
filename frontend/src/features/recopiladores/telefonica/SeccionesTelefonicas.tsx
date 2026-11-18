@@ -17,6 +17,7 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { CheckCircle2, ClipboardList, ListChecks, Route, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
 import { formatoConteo } from "../../../lib/formatoNumero";
@@ -113,11 +114,11 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
         </div>
         <div className="rec-terr-campo">
           <span aria-hidden>Estratos (separados por coma)</span>
-          <PulsoInput size="sm" aria-label="Estratos" placeholder="Por ejemplo: Periodo de Llegada, Sede" value={estratos} disabled={guardando} onChange={(e) => setEstratos(e.target.value)} />
+          <PulsoTextarea size="sm" lineas={1} lineasMaximas={4} aria-label="Estratos" placeholder="Por ejemplo: Periodo de Llegada, Sede" value={estratos} disabled={guardando} onChange={(e) => setEstratos(e.target.value)} />
         </div>
         <div className="rec-terr-campo">
           <span aria-hidden>Operadores (separados por coma)</span>
-          <PulsoInput size="sm" aria-label="Operadores" placeholder="Sin lista: la columna queda libre" value={responsables} disabled={guardando} onChange={(e) => setResponsables(e.target.value)} />
+          <PulsoTextarea size="sm" lineas={2} lineasMaximas={5} aria-label="Operadores" placeholder="Sin lista: la columna queda libre" value={responsables} disabled={guardando} onChange={(e) => setResponsables(e.target.value)} />
           {config.responsables_del_padron ? <small className="rec-terr-nota">Del equipo de Monitoreo. Si escribes otra lista y la guardas, manda la tuya.</small> : null}
         </div>
         <div className="rec-tel-pie">

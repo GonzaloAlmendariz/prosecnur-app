@@ -285,6 +285,30 @@
   appearance: none;
 }
 
+/* ---------- PulsoTextarea ---------- */
+
+/* El campo de varias líneas es el mismo campo: borde, radio, foco y estados de
+   .pulso-input. Solo cambia el alto, que sigue al contenido entre las líneas
+   visibles y el tope (1lh por línea más el marco: relleno vertical y borde) y
+   después desplaza por dentro. Sin field-sizing manda el atributo rows. El
+   marco del tamaño chico deja una línea en los 28 px de un PulsoInput sm, para
+   que un campo de una línea junto a otro de varias mida lo mismo. */
+.pulso-input.pulso-textarea {
+  --pulso-textarea-marco: 16px;
+  height: auto;
+  min-height: calc(var(--pulso-textarea-lineas, 2) * 1lh + var(--pulso-textarea-marco));
+  max-height: calc(var(--pulso-textarea-tope, 6) * 1lh + var(--pulso-textarea-marco));
+  padding-block: calc((var(--pulso-textarea-marco) - 2px) / 2);
+  line-height: 1.45;
+  overflow-y: auto;
+  resize: none;
+  field-sizing: content;
+}
+
+.pulso-input.pulso-textarea.pulso-input--sm {
+  --pulso-textarea-marco: 10px;
+}
+
 /* ---------- PulsoSelect ---------- */
 
 .pulso-select-trigger {
