@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { CheckCircle2, Columns3, Database, LayoutDashboard } from "lucide-react";
 import {
@@ -247,7 +247,7 @@ export function DashboardCurationGate({ onDone }: { onDone: () => void }) {
                           <span>
                             <span className="dash-curation-var-main">
                               <strong>{v.label || v.name}</strong>
-                              <code>{v.name}</code>
+                              {v.label && v.label.trim() !== v.name.trim() && <code>{v.name}</code>}
                             </span>
                             {v.reason && <small>{v.reason}</small>}
                           </span>
@@ -274,7 +274,7 @@ export function DashboardCurationGate({ onDone }: { onDone: () => void }) {
             </div>
 
             <div className="dash-curation-meter" aria-hidden="true">
-              <span style={{ width: `${curationStats.percentReady}%` }} />
+              <span style={{ "--dash-curation-avance": curationStats.percentReady / 100 } as CSSProperties} />
             </div>
 
             <div className="dash-curation-stats" aria-label="Estado de selección">

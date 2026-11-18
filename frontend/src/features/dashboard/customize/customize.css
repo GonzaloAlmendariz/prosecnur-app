@@ -69,6 +69,27 @@
   padding: 20px;
 }
 
+/* Queda contenido por debajo: el borde inferior del cuerpo se desvanece en 20 px para que una fila a medias se lea como
+   "hay más" y no como un corte. Lo lleva la línea de tiempo del scroll, sin JS: sin desborde no hay máscara. */
+@property --dash-customize-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes dash-customize-quedan-filas {
+  from { --dash-customize-fin: 20px; }
+  to { --dash-customize-fin: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .dashboard-scope .dash-customize-body {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--dash-customize-fin)), transparent);
+    animation: dash-customize-quedan-filas linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+
 .dashboard-scope .dash-customize-panel {
   align-content: start;
   display: grid;
@@ -249,7 +270,6 @@
 .dashboard-scope .dash-customize-category-key small {
   color: var(--dash-texto-suave);
   font-size: 10px;
-  text-transform: uppercase;
 }
 
 .dashboard-scope .dash-customize-icon-field {
@@ -634,8 +654,6 @@
   color: var(--dash-texto-suave);
   font-size: 11px;
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
 }
 .dashboard-scope .dash-customize-logo-actions {
   display: flex;
@@ -1084,8 +1102,6 @@
   color: var(--dash-editor-accent);
   font-size: 10px;
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .dashboard-scope .dash-publish-saved-credential strong {
   color: var(--dash-text-strong);

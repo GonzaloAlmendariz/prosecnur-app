@@ -736,8 +736,6 @@
   font-size: 11px;
   font-weight: var(--pulso-weight-bold);
   color: var(--dash-texto-suave);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .dashboard-scope .dash-filtro-remove {
   appearance: none;
@@ -760,9 +758,7 @@
   display: inline-flex;
   font-size: 10.5px;
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.035em;
   margin-bottom: 4px;
-  text-transform: uppercase;
 }
 .dashboard-scope .dash-input,
 .dashboard-scope .dash-select {
@@ -1070,7 +1066,8 @@
 .dashboard-scope .dash-curation-aside {
   min-width: 0;
   position: sticky;
-  top: 12px;
+  /* Sticky mide desde el borde interior del relleno del contenedor (16 px): con 0 queda alineada al relleno. */
+  top: 0;
 }
 .dashboard-scope .dash-curation-panel {
   background:
@@ -1126,8 +1123,9 @@
   border-radius: inherit;
   display: block;
   height: 100%;
-  min-width: 7px;
-  transition: width var(--dash-dur-modal) var(--dash-ease-out);
+  transform: scaleX(max(var(--dash-curation-avance, 0), 0.02));
+  transform-origin: left;
+  transition: transform var(--motion-dur-base) var(--motion-ease-out);
 }
 .dashboard-scope .dash-curation-stats {
   display: grid;
@@ -1287,7 +1285,7 @@
 }
 .dashboard-scope .dash-source-segment:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.6;
 }
 .dashboard-scope .dash-source-segment-hints {
   color: var(--dash-texto-suave);
@@ -1325,7 +1323,6 @@
   color: var(--dash-texto-suave);
   font-size: 11px;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 .dashboard-scope .dash-source-upload-stack {
   display: grid;
@@ -1363,7 +1360,6 @@
   color: var(--dash-texto-suave);
   font-size: 11px;
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 .dashboard-scope .dash-source-upload-main {
   align-items: center;
@@ -2065,7 +2061,7 @@
   opacity: 0;
   pointer-events: none;
   position: absolute;
-  transition: opacity 140ms var(--dash-ease-out);
+  transition: opacity var(--dash-dur-hover) var(--dash-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2135,7 +2131,7 @@
     inset 0 1px 2px rgba(15, 23, 42, 0.12),
     0 1px 1px rgba(15, 23, 42, 0.04);
   transform: translateY(1px) scale(0.975) translateZ(0);
-  transition-duration: 90ms;
+  transition-duration: var(--dash-dur-press);
 }
 
 .dashboard-scope :is(
@@ -2172,7 +2168,7 @@
   .dash-iter-trigger
 ):active:not(:disabled)::after {
   opacity: 0.72;
-  transition-duration: 60ms;
+  transition-duration: var(--dash-dur-press);
 }
 
 /* Accesibilidad: respeta prefers-reduced-motion.
