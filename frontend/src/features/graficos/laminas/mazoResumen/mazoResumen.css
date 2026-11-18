@@ -358,8 +358,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   overflow-wrap: break-word;
 }
 

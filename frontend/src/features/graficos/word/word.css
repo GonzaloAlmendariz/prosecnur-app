@@ -31,6 +31,9 @@
 .pulso-f6-w-pagina { container-type: inline-size; }
 .pulso-f6-w-pagina .pulso-f6-vg-pagina-caja { width: 100%; }
 
+/* Sin página: el contenedor punteado de Láminas ocupa el área de la vista previa y centra el texto en ambos ejes. */
+.pulso-f6-w-pagina-vacia { aspect-ratio: 210 / 297; width: 100%; text-align: center; }
+
 .pulso-f6-w-prev-titulo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
 
 .pulso-f6-w-vinculo {

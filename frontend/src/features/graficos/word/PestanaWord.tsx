@@ -85,7 +85,7 @@ export default function PestanaWord() {
               <h3 className="pulso-f6-w-prev-titulo" id="f6-w-prev-titulo">Así queda</h3>
               {pagina
                 ? <div className="pulso-f6-w-pagina"><PaginaMaqueta pagina={pagina} tituloCorto={tituloCorto} /></div>
-                : <p className="pulso-f6-informe-ayuda">El informe todavía no tiene esta página.</p>}
+                : <div className="pulso-f6-lamina-fantasma pulso-f6-w-pagina-vacia" role="status"><p className="pulso-f6-informe-ayuda">El informe todavía no tiene esta página.</p></div>}
             </aside>
           </div>
         )}

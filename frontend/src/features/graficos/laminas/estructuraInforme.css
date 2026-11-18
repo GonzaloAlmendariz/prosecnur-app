@@ -65,9 +65,13 @@
 .pulso-f6-busca input {
   flex: 1;
   min-width: 0;
+  /* El campo global mide 28 de alto y su luz interior blanca cae sobre el borde de la caja (26 de contenido): sin
+     alto mínimo ni sombra el contorno queda continuo. */
+  min-height: 0;
   padding: 0;
   border: 0;
   outline: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -141,8 +145,6 @@
 .pulso-f6-nodo.is-bloque > .pulso-f6-nodo-cabeza .pulso-f6-nodo-titulo {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 

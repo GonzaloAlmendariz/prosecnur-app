@@ -68,9 +68,7 @@
   color: var(--pulso-module-processing);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.1em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .pulso-slide-library-title {
@@ -114,8 +112,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .pulso-slide-library-filters {
@@ -356,9 +352,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .pulso-slide-library-card-meta span {
@@ -505,8 +499,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pulso-slide-library-inspector-heading strong {
@@ -528,8 +520,6 @@
   color: var(--pulso-slide-library-family-accent);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pulso-slide-library-inspector-copy h3,

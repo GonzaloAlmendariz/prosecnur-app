@@ -41,7 +41,7 @@ export function MenuPlantillas({ actual, hayTerritorio, motivoSinTerritorio, gua
   };
   return (
     <nav className="pulso-plantillas-menu" aria-label="Plantillas de informe" data-qa-geometry-member>
-      <ListaPartes etiqueta="Plantillas de informe" grupos={grupos} actual={actual} onElegir={elegir} prefijoId="plantillas-menu" />
+      <ListaPartes etiqueta="Plantillas de informe" grupos={grupos} actual={actual} onElegir={elegir} prefijoId="plantillas-menu" detalleLineas={2} />
       <section className="pulso-plantillas-guardadas" aria-labelledby="plantillas-guardadas-titulo">
         <h3 id="plantillas-guardadas-titulo">Guardadas en este proyecto</h3>
         {guardadas.length === 0 ? (

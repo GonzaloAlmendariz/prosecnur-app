@@ -69,9 +69,7 @@
   color: var(--pulso-graficador-library-accent);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.1em;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .pulso-graficador-library-title {
@@ -120,8 +118,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .pulso-graficador-library-filters {
@@ -391,9 +387,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
   line-height: 1.2;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -556,8 +550,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pulso-graficador-library-inspector-heading strong {
@@ -576,8 +568,6 @@
   color: var(--pulso-graficador-library-accent);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pulso-graficador-library-inspector-copy h3,

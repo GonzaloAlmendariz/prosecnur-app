@@ -49,8 +49,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .pulso-f6-selector-cuerpo {
@@ -815,8 +813,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* R9-13 (contrato D1-D2): «Lámina de resumen» es un antetítulo y va en text-faint como las demás clases; el acento queda

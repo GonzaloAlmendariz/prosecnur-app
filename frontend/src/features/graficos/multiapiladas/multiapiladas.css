@@ -1,6 +1,6 @@
 /* G12 parte 2: editor de multiapiladas (maqueta aprobada 2026-10-13). Intrínseco: crece con sus temas. Sólo tokens. */
 .pulso-mapi-quecompara { display: flex; flex-direction: column; gap: var(--pulso-space-1); }
-.pulso-mapi-rotulo { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-faint); text-transform: uppercase; letter-spacing: .05em; }
+.pulso-mapi-rotulo { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-faint); }
 .pulso-mapi-desc { margin: 0; color: var(--pulso-text); }
 
 /* Explicación de la opción elegida: boceto de cómo sale el gráfico + qué es cada barra + ejemplo. */

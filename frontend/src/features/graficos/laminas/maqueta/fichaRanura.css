@@ -42,25 +42,25 @@
    se posa suave); 240 ms. Al montar no hay transición (no hay estado previo). */
 .pulso-ficha-barra {
   transition:
-    x 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    y 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    height 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    fill 200ms ease-out;
+    x var(--motion-dur-base) var(--motion-ease-out),
+    y var(--motion-dur-base) var(--motion-ease-out),
+    width var(--motion-dur-base) var(--motion-ease-out),
+    height var(--motion-dur-base) var(--motion-ease-out),
+    fill var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Ítem 9: el glifo de los demás tipos cambia con sus ajustes; sus piezas transitan igual que las barras (mismas curva y
    duración). Las que aparecen o se van lo hacen sin animación: no tienen estado previo. */
 .pulso-ficha-glifo :is(rect, circle) {
   transition:
-    x 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    y 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    height 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    cx 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    cy 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    r 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    fill 200ms ease-out;
+    x var(--motion-dur-base) var(--motion-ease-out),
+    y var(--motion-dur-base) var(--motion-ease-out),
+    width var(--motion-dur-base) var(--motion-ease-out),
+    height var(--motion-dur-base) var(--motion-ease-out),
+    cx var(--motion-dur-base) var(--motion-ease-out),
+    cy var(--motion-dur-base) var(--motion-ease-out),
+    r var(--motion-dur-base) var(--motion-ease-out),
+    fill var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

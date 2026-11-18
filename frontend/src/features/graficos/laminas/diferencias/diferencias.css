@@ -181,8 +181,6 @@
   padding: 0;
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 
@@ -343,7 +341,7 @@
   padding: var(--pulso-space-3);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface-2);
-  transition: opacity 180ms var(--motion-ease-out);
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Al cambiar la regla, la nota hace un fundido cruzado sin rebote (§3.5). */
@@ -505,7 +503,7 @@
 .pulso-sig-pares tr:hover .pulso-sig-capsula,
 .pulso-sig-pares tr:focus-visible .pulso-sig-capsula {
   box-shadow: 0 0 0 2px var(--pulso-module-processing);
-  transition: box-shadow 120ms var(--motion-ease-out);
+  transition: box-shadow var(--motion-dur-press) var(--motion-ease-out);
 }
 
 /* ---------- U4 · revisión del informe ---------- */

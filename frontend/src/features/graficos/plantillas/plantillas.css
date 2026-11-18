@@ -68,10 +68,8 @@
   margin: 0;
   padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-1);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-eyebrow-size);
+  font-size: 0.75rem;
   font-weight: var(--pulso-weight-semibold);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.06em;
 }
 
 .pulso-plantillas-guardadas > ul {

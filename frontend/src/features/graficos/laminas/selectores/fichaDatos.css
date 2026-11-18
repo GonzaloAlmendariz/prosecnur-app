@@ -15,8 +15,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .pulso-f6-datos-filas {

@@ -67,7 +67,7 @@
   font: inherit;
   font-size: var(--pulso-type-body-size);
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-cr-filtro:hover { color: var(--pulso-text); }
@@ -101,7 +101,7 @@
   background: var(--pulso-surface);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-muted);
-  transition: box-shadow 160ms ease;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-cr-buscar:focus-within { box-shadow: inset 0 0 0 1px var(--pulso-primary-border), 0 0 0 3px var(--pulso-primary-ring); }
@@ -279,7 +279,7 @@
 
 .pulso-cr-chevron {
   color: var(--pulso-text-muted);
-  transition: transform 180ms ease;
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-cr-fila.is-abierta .pulso-cr-chevron { transform: rotate(180deg); }
@@ -452,7 +452,7 @@
   font-size: var(--pulso-type-body-size);
   text-align: left;
   cursor: pointer;
-  transition: box-shadow 160ms ease, transform 120ms ease;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .pulso-cr-combo:hover { box-shadow: inset 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-low); }
@@ -491,7 +491,7 @@
   font: inherit;
   font-size: var(--pulso-type-body-size);
   cursor: pointer;
-  transition: box-shadow 160ms ease;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-cr-opcion:hover { box-shadow: inset 0 0 0 1px var(--pulso-border-strong); }
@@ -523,7 +523,7 @@
   color: var(--pulso-surface);
   cursor: pointer;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 12%, transparent);
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }@media (hover: hover) and (pointer: fine) {
   .pulso-cr-muestra:hover { transform: scale(1.08); }
 }
