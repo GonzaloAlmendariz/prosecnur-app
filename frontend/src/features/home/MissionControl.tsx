@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PROSECNUR_PRIMARY_ACTIVE_MODULES } from "../../lib/modules";
 import type { ProjectOverview } from "../../api/client";
 import { ModuleStatusCard } from "./ModuleStatusCard";
 import { HomeHero } from "./HomeHero";
 import { buildModuleCardView, type ProcState } from "./moduleCardModel";
 import type { DisposicionRejilla } from "./disposicionRejilla";
+import { consultarEntrada, identidadDelProyecto, registrarEntrada, type EntradaDelHome } from "./entradaDelHome";
+import "./home-movimiento.css";
 
 export type { ProcState } from "./moduleCardModel";
 
@@ -35,6 +37,25 @@ export function MissionControl({
     view: buildModuleCardView(module, overview, proc),
   }));
 
+  // H1: la primera vez que se monta el Home de este proyecto en la sesión, la pantalla se presenta; al volver, no.
+  // Un módulo que no estaba en la lista anterior (agregado con el Home a la vista) entra con su gesto (H6). Se
+  // compara por módulo y no por montaje: una tarjeta que cambia de fila se vuelve a montar sin ser nueva.
+  const proyecto = identidadDelProyecto(overview.project);
+  const [montaje, setMontaje] = useState<{ proyecto: string; entrada: EntradaDelHome }>(() => ({
+    proyecto,
+    entrada: consultarEntrada(proyecto),
+  }));
+  let entrada = montaje.entrada;
+  if (montaje.proyecto !== proyecto) {
+    entrada = consultarEntrada(proyecto);
+    setMontaje({ proyecto, entrada });
+  }
+  useEffect(() => {
+    registrarEntrada(proyecto);
+  }, [proyecto]);
+  const modulosPrevios = useRef<Set<string> | null>(null);
+  const previos = modulosPrevios.current ?? new Set(addedSlugs);
+
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevRects = useRef<Map<string, DOMRect>>(new Map());
   const addedKey = addedSlugs.join(",");
@@ -59,7 +80,7 @@ export function MissionControl({
         element.style.transition = "none";
         requestAnimationFrame(() => {
           element.style.transform = "";
-          element.style.transition = "transform 460ms cubic-bezier(0.32, 0.72, 0, 1)";
+          element.style.transition = "transform var(--motion-dur-slow) var(--motion-ease-drawer)";
           const clear = () => {
             element.style.transition = "";
             element.removeEventListener("transitionend", clear);
@@ -69,6 +90,7 @@ export function MissionControl({
       });
     }
     prevRects.current = nextRects;
+    modulosPrevios.current = new Set(addedKey ? addedKey.split(",") : []);
   }, [addedKey]);
 
   // Las filas se reparten entre las tarjetas en orden; la última puede llevar menos y repartir todo el ancho.
@@ -87,6 +109,7 @@ export function MissionControl({
       className="home-mission"
       aria-label="Estado del proyecto"
       data-audit-ready="home"
+      data-entrada={entrada}
       style={{ ["--home-filas" as string]: Math.max(1, filas.length) }}
     >
       {/* 5 nov 2026: la cabecera del estudio (nombre, meta y "desde tu última apertura") en la fila que antes
@@ -127,6 +150,9 @@ export function MissionControl({
                     view={view}
                     index={index}
                     onRequestRemove={onRemoveModule}
+                    proyecto={proyecto}
+                    entrada={entrada}
+                    nueva={entrada === "vuelta" && !previos.has(module.slug)}
                   />
                 );
               })}

@@ -923,8 +923,7 @@
     transform var(--motion-dur-base) var(--motion-ease-out),
     border-color var(--motion-dur-fast) ease,
     box-shadow var(--motion-dur-fast) ease;
-  animation: home-mc-in var(--motion-dur-base) var(--motion-ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 55ms);
+  /* La entrada (solo la primera vez que se abre el Home del proyecto) vive en home-movimiento.css. */
 }
 
 /* Piso de legibilidad, no altura de diseño: el alto real lo reparte
@@ -1421,7 +1420,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--home-mod-accent, var(--pulso-primary));
-  transition: width var(--motion-dur-base) var(--motion-ease-out);
+  /* Ancho completo; el avance es una escala (--avance) que anima home-movimiento.css. */
 }
 
 .home-mc-progress-copy {

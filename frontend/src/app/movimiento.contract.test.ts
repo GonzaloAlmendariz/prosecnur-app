@@ -45,7 +45,6 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/dashboard/tabs/DimensionesTab/foda.css": 2,
     "features/graficos/laminas/maqueta/fichaRanura.css": 2,
     "features/graficos/v2/styles/editor-v2.css": 2,
-    "features/home/home-v2.css": 1,
     "features/recopiladores/correos/correosBarra.css": 1,
     "features/recopiladores/correos/correosRecorte.css": 1,
     "features/recopiladores/correos/correosSincronizacion.css": 1,

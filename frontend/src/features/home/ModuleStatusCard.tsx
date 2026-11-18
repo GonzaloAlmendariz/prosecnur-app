@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useRef, useState, type CSSProperties } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { accionVisible } from "./siguienteAccion";
 import { useImportEnCurso } from "./importEnCurso";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -12,6 +12,10 @@ import {
   nombrarParaTransicion,
 } from "../../app/transicionDeVista";
 import { cifraRepiteInsignia, type ModuleCardView, type ModuleCardViz } from "./moduleCardModel";
+import { CifraQueCuenta } from "../../components/CifraQueCuenta";
+import { cifraPrincipal, claveDeCifra, partirFraccion } from "./cifraPrincipal";
+import { cifraCambio, registrarCifra, type EntradaDelHome } from "./entradaDelHome";
+import { useSalidaDeTarjeta } from "./useSalidaDeTarjeta";
 import {
   MISSION_CONTROL_MENU_ITEMS,
   transitionMissionControlMenu,
@@ -45,11 +49,14 @@ function PhaseView({
   total,
   labels,
   sub,
+  clave,
 }: {
   done: number;
   total: number;
   labels: string[];
   sub: string;
+  /** Nombre de la cifra en la sesión (`claveDeCifra`): cuenta desde 0 una sola vez. */
+  clave?: string;
 }) {
   return (
     <span className="home-mc-viz is-phases">
@@ -72,7 +79,7 @@ function PhaseView({
         </span>
       </span>
       <span className="home-mc-stat">
-        <strong>{done}/{total}</strong>
+        <strong><CifraQueCuenta valor={done} alMontar="cuenta" clave={clave} />/{total}</strong>
         <span className="home-mc-stat-label">fases</span>
       </span>
       <span className="home-mc-stat-sub">{sub}</span>
@@ -83,13 +90,16 @@ function PhaseView({
 function ProgressView({
   viz,
   sub,
+  clave,
 }: {
   viz: Extract<ModuleCardViz, { kind: "progress" }>;
   sub: string;
+  clave?: string;
 }) {
   const percent = viz.total > 0
     ? Math.min(100, Math.max(0, (viz.current / viz.total) * 100))
     : 0;
+  const fraccion = partirFraccion(viz.display);
   return (
     <span className="home-mc-viz is-progress">
       <span className="home-mc-stat-sub">{sub}</span>
@@ -102,10 +112,15 @@ function ProgressView({
           aria-valuemax={viz.total}
           aria-valuenow={Math.min(viz.current, viz.total)}
         >
-          <span className="home-mc-progress-fill" style={{ width: `${percent}%` }} />
+          {/* El avance va como escala (--avance, de 0 a 1), no como ancho: crece y cambia sin mover el layout. */}
+          <span className="home-mc-progress-fill" style={{ ["--avance" as string]: percent / 100 } as CSSProperties} />
         </span>
         <span className="home-mc-progress-copy">
-          <strong>{viz.display}</strong>
+          {fraccion ? (
+            <strong><CifraQueCuenta valor={fraccion.hechas} alMontar="cuenta" clave={clave} />{fraccion.resto}</strong>
+          ) : (
+            <CifraQueCuenta as="strong" valor={viz.display} alMontar="cuenta" clave={clave} />
+          )}
           <span>{viz.label}</span>
         </span>
       </span>
@@ -130,11 +145,13 @@ function StatView({
   label,
   sub,
   activityFirst,
+  clave,
 }: {
   value: string;
   label: string;
   sub: string;
   activityFirst: boolean;
+  clave?: string;
 }) {
   const isWord = /[a-zá-úñ]/i.test(value);
   // Una sola lectura primaria: la cifra manda y la frase de estado es su
@@ -146,7 +163,8 @@ function StatView({
   return (
     <span className={`home-mc-viz${activityFirst ? " is-activity" : ""}`}>
       <span className={`home-mc-stat${isWord ? " is-text" : ""}`}>
-        <strong>{value}</strong>
+        {/* Un valor sin cifra ("Sin diseño") se pinta tal cual: la cifra que cuenta solo mueve números. */}
+        <CifraQueCuenta as="strong" valor={value} alMontar="cuenta" clave={clave} />
         <span className="home-mc-stat-label">{label}</span>
       </span>
       {sub && <span className="home-mc-stat-sub">{sub}</span>}
@@ -161,8 +179,14 @@ export const ModuleStatusCard = forwardRef<
     view: ModuleCardView;
     index: number;
     onRequestRemove: (slug: string) => void;
+    /** Identidad del proyecto (`identidadDelProyecto`): nombra las cifras de la tarjeta en la sesión. */
+    proyecto?: string;
+    /** Cómo entra el Home: la pulsación de cifra cambiada solo ocurre al volver. */
+    entrada?: EntradaDelHome;
+    /** Recién agregada con el Home a la vista: entra aunque el Home no se esté presentando. */
+    nueva?: boolean;
   }
->(function ModuleStatusCard({ module, view, index, onRequestRemove }, ref) {
+>(function ModuleStatusCard({ module, view, index, onRequestRemove, proyecto, entrada, nueva = false }, ref) {
   const navigate = useNavigate();
   const Icon = module.icon;
   const cardTitle = module.cardTitle ?? module.shortLabel;
@@ -173,6 +197,29 @@ export const ModuleStatusCard = forwardRef<
   // L31b: el import de plataforma que corre en Carga se ve en la tarjeta de Procesamiento.
   const importando = useImportEnCurso();
   const enCurso = module.slug === "procesamiento" ? importando : null;
+  // H2/H4: la cifra principal cuenta con nombre propio en la sesión y, al volver, la tarjeta cuya cifra cambió da
+  // una pulsación. La consulta es pura (se puede repetir en el render); el registro va en el efecto.
+  const principal = cifraPrincipal(view);
+  const claveCifra = proyecto !== undefined && principal ? claveDeCifra(proyecto, module.slug, principal.campo) : undefined;
+  const [pulsa, setPulsa] = useState(
+    () => entrada === "vuelta" && claveCifra !== undefined && principal !== null && cifraCambio(claveCifra, principal.texto),
+  );
+  const textoPrincipal = principal?.texto;
+  // Mientras pulsa no se registra: si la tarjeta se vuelve a montar (cambia de fila al medir la rejilla), la
+  // pulsación sigue pendiente y vuelve a empezar en lugar de perderse.
+  useEffect(() => {
+    if (!pulsa && claveCifra !== undefined && textoPrincipal !== undefined) registrarCifra(claveCifra, textoPrincipal);
+  }, [claveCifra, textoPrincipal, pulsa]);
+  // H6: recién agregada entra con su gesto mientras dure; quitada, sale antes de avisar al padre.
+  const [entrando, setEntrando] = useState(nueva);
+  // Si el módulo vuelve a la lista (tiene trabajo), la tarjeta entra de nuevo en lugar de reaparecer de golpe.
+  const salida = useSalidaDeTarjeta(() => onRequestRemove(module.slug), () => setEntrando(true));
+  function alTerminarAnimacion(evento: AnimationEvent<HTMLDivElement>) {
+    if (evento.target !== evento.currentTarget) return;
+    if (evento.animationName === "home-mc-pulso") setPulsa(false);
+    else if (evento.animationName === "home-mc-in") setEntrando(false);
+    else salida.alTerminarAnimacion(evento);
+  }
   // La raíz de la tarjeta: al abrir el módulo, su caja se abre hasta ser la página.
   const tarjetaRef = useRef<HTMLDivElement | null>(null);
   const unirRef = useCallback(
@@ -202,7 +249,7 @@ export const ModuleStatusCard = forwardRef<
     } else if (transition.command?.type === "view-progress") {
       setShowProgress(true);
     } else if (transition.command?.type === "remove") {
-      onRequestRemove(transition.command.slug);
+      salida.iniciar();
     }
   }
 
@@ -211,6 +258,10 @@ export const ModuleStatusCard = forwardRef<
       ref={unirRef}
       className={`home-mc-card is-${view.state}`}
       data-tarjeta-modulo={module.slug}
+      data-nueva={entrando ? "" : undefined}
+      data-pulsa={pulsa ? "" : undefined}
+      data-saliendo={salida.saliendo ? "" : undefined}
+      onAnimationEnd={alTerminarAnimacion}
       style={{ ...homeModuleVars(module), ["--i" as string]: index } as CSSProperties}
       title={view.summary || undefined}
     >
@@ -252,9 +303,10 @@ export const ModuleStatusCard = forwardRef<
             total={view.viz.total}
             labels={view.viz.labels}
             sub={view.sub}
+            clave={claveCifra}
           />
         )}
-        {view.viz.kind === "progress" && <ProgressView viz={view.viz} sub={view.sub} />}
+        {view.viz.kind === "progress" && <ProgressView viz={view.viz} sub={view.sub} clave={claveCifra} />}
         {/* "No aplica" ya lo dice la insignia: el cuerpo deja sólo la causa. */}
         {cifraRepiteInsignia(view) ? (
           <span className="home-mc-viz is-activity">
@@ -266,6 +318,7 @@ export const ModuleStatusCard = forwardRef<
             label={view.viz.label}
             sub={view.sub}
             activityFirst={view.emphasis === "activity"}
+            clave={claveCifra}
           />
         )}
 
