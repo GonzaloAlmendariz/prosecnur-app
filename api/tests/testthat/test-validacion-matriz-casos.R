@@ -113,37 +113,25 @@ test_that("sin auditoría responde 409", {
   expect_identical(r$status, 409L)
 })
 
-test_that("el Excel de los hallazgos por caso trae las tres hojas con los mismos conteos", {
+test_that("sin la matriz de revisión el Excel trae los casos en sus tres hojas", {
+  # El libro por regla se prueba en test-validacion-matriz-revision.R; aquí, que
+  # sin ella no se cae y nombra cada caso como la pantalla.
   df <- data.frame(`_uuid` = NA_character_, p0 = c(101, 102, 103), check.names = FALSE)
   df$f_ob1 <- c(TRUE, FALSE, TRUE)
-  df$f_ob2 <- c(FALSE, FALSE, TRUE)
   df$f_sa1 <- c(FALSE, TRUE, TRUE)
-  m <- .validacion_matriz_casos_de_scope(.vmc_scope(df, c(OB_1 = "f_ob1", OB_2 = "f_ob2", SA_1 = "f_sa1")),
+  m <- .validacion_matriz_casos_de_scope(.vmc_scope(df, c(OB_1 = "f_ob1", SA_1 = "f_sa1")),
                                          .vmc_narrativa(), NA_character_)
   m$base_nombre <- "default"
   m$auditada_en <- "2026-11-17T10:00:00"
   path <- withr::local_tempfile(fileext = ".xlsx")
   validacion_matriz_casos_xlsx(m, path)
-  expect_identical(openxlsx::getSheetNames(path), c("Por familia", "Por regla", "Reglas"))
-
-  fam <- openxlsx::read.xlsx(path, "Por familia", colNames = FALSE, skipEmptyRows = FALSE)
-  expect_identical(fam[1, 1], "Hallazgos por caso")
+  expect_identical(openxlsx::getSheetNames(path), c("Por encuesta", "Detalle", "Reglas"))
+  h <- openxlsx::read.xlsx(path, "Por encuesta", colNames = FALSE, skipEmptyRows = FALSE)
   # "default" es la única base: no se nombra. La fecha va como se lee en Perú.
-  expect_identical(fam[2, 1], "Auditoría del 17/11/2026, 3 de 3 casos con algún hallazgo.")
-  expect_identical(unname(unlist(fam[4, ])), c("Caso", "Obligatorias", "Saltos", "Total"))
-  # Fila 3 (tres reglas) primero; el caso se nombra como en la pantalla.
-  expect_identical(fam[5, 1], "Fila 3")
-  expect_identical(as.numeric(fam[5, 2:4]), c(2, 1, 3))
-
-  reg <- openxlsx::read.xlsx(path, "Por regla", colNames = FALSE, skipEmptyRows = FALSE)
-  # La familia sobre sus reglas y la marca vale 1, para que Excel la sume.
-  expect_identical(reg[4, 2], "Obligatorias")
-  expect_identical(unname(unlist(reg[5, ])), c("Caso", "OB_1", "OB_2", "SA_1", "Total"))
-  expect_identical(as.numeric(reg[6, 2:5]), c(1, 1, 1, 3))
-
-  dic <- openxlsx::read.xlsx(path, "Reglas", startRow = 4)
-  expect_identical(names(dic), c("Familia", "Regla", "Casos.que.marca"))
-  expect_identical(nrow(dic), 3L)
+  expect_identical(h[2, 1], "Auditoría del 17/11/2026, 3 de 3 casos con algún hallazgo.")
+  expect_identical(h[5, 1], "Caso")
+  # En el orden de la base, con el rótulo de la pantalla.
+  expect_identical(h[7:9, 1], c("Fila 1", "Fila 2", "Fila 3"))
 })
 
 test_that("exportar por HTTP registra el Excel como entregable de Procesamiento", {
@@ -159,5 +147,11 @@ test_that("exportar por HTTP registra el Excel como entregable de Procesamiento"
   expect_match(r$body$filename, "Hallazgos_por_caso.*\\.xlsx$")
   meta <- get_file(sid, r$body$file_id)
   expect_true(file.exists(meta$path))
-  expect_identical(openxlsx::getSheetNames(meta$path), c("Por familia", "Por regla", "Reglas"))
+  expect_identical(openxlsx::getSheetNames(meta$path), c("Por encuesta", "Detalle", "Reglas"))
+  # Una columna por regla, con su tipo arriba.
+  h <- openxlsx::read.xlsx(meta$path, "Por encuesta", colNames = FALSE, skipEmptyRows = FALSE)
+  encabezados <- unname(unlist(h[5, ]))
+  expect_true(any(grepl("RC_001", encabezados)))
+  expect_true(any(grepl("RC_002", encabezados)))
+  expect_true("Casos a revisar" %in% unname(unlist(h[4, ])))
 })

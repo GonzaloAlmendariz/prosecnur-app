@@ -122,9 +122,9 @@ export async function apiHallazgosPorCaso(
 }
 
 /**
- * El Excel de los hallazgos por caso (hojas "Por familia", "Por regla" y
- * "Reglas"). Devuelve la respuesta de entregable tal cual: la lee el kit de
- * entregables (`archivoDesdeRespuesta`).
+ * El Excel de los hallazgos por caso para revisar las fichas (hojas "Por
+ * encuesta", "Detalle" y "Reglas"). Devuelve la respuesta de entregable tal
+ * cual: la lee el kit de entregables (`archivoDesdeRespuesta`).
  */
 export async function apiExportarHallazgosPorCaso(baseNombre?: string | null): Promise<unknown> {
   const h = headers();
