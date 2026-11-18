@@ -723,3 +723,35 @@
 .rec-seg-paso:not(.is-abierto):not(:last-child)::before {
   top: 32px;
 }
+
+/* Encuesta de una campaña de Kobo (ADR 0150 §5): se elige en Contactos, así que
+   aquí se lee, con la caja y la altura del selector de las filas de SurveyMonkey. */
+.rec-seg-encuesta-kobo {
+  align-items: center;
+  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--pulso-space-2);
+  height: var(--pulso-control-height-sm);
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 var(--pulso-space-2);
+}
+
+.rec-seg-encuesta-kobo-plataforma {
+  color: var(--pulso-text-muted);
+  flex-shrink: 0;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-seg-encuesta-kobo-nombre {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

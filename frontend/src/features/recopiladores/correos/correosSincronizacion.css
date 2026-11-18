@@ -255,8 +255,19 @@
   margin: 0;
 }
 
+/* El formulario se elige en Contactos: aquí se lee, en la caja del selector de
+   SurveyMonkey que ocupa este lugar, sin flecha porque no se cambia aquí. */
 .rec-sync-formulario > span:last-child {
+  align-items: center;
+  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  box-sizing: border-box;
   color: var(--pulso-text);
+  display: flex;
   font-size: var(--pulso-type-body-size);
+  line-height: 1.35;
+  min-height: var(--pulso-control-height-sm);
   overflow-wrap: anywhere;
+  padding: 4px var(--pulso-space-2);
 }

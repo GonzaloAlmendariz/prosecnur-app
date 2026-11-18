@@ -101,6 +101,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
               <span id="rec-contactos-enlace-formulario" className="rec-contactos-etiqueta">Formulario de Kobo</span>
               <PulsoSelect
                 id="rec-contactos-enlace-formulario-select"
+                size="sm"
                 value={enlace.formulario || undefined}
                 placeholder={formularios?.estado === "cargando" ? "Leyendo los formularios de Kobo" : "Elige el formulario"}
                 disabled={enlace.generando || !opciones?.opciones.length}

@@ -128,8 +128,12 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
       ancho: 280,
       // Con Kobo, la del enlace personal de la campaña: se cambia en Contactos.
       celda: (c) => (c.plataforma === "kobo" ? (
-        <span className="rec-seg-encuesta-kobo" title="Se cambia en Contactos › Enlace personal">
-          Kobo: {c.encuesta_nombre || c.encuesta || "sin formulario"}
+        <span
+          className="rec-seg-encuesta-kobo"
+          title={`${c.encuesta_nombre || c.encuesta || "Sin formulario"}. Se cambia en Contactos › Enlace personal`}
+        >
+          <span className="rec-seg-encuesta-kobo-plataforma">Kobo</span>
+          <span className="rec-seg-encuesta-kobo-nombre">{c.encuesta_nombre || c.encuesta || "Sin formulario"}</span>
         </span>
       ) : (
         <PulsoSelect
@@ -158,7 +162,7 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
       valor: (c) => c.respondieron,
     },
     {
-      id: "a-medias", encabezado: "A medias", ancho: 100, tipo: "cifra",
+      id: "a-medias", encabezado: "A medias", ancho: 130, tipo: "cifra",
       // Kobo guarda solo encuestas enviadas: no hay a medias que contar.
       celda: (c) => (c.plataforma === "kobo" ? "No se registra" : c.a_medias == null ? "Sin leer" : formatoConteo(c.a_medias)),
       valor: (c) => (c.plataforma === "kobo" ? null : c.a_medias),
