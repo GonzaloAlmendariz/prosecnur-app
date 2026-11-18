@@ -3,7 +3,7 @@ import { accionVisible } from "./siguienteAccion";
 import { useImportEnCurso } from "./importEnCurso";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
-import { ArrowRight, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChartColumn, Minus, MoreHorizontal, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { homeModuleVars, type ProsecnurModuleMeta } from "../../lib/modules";
 import {
@@ -11,13 +11,26 @@ import {
   conTransicionDeVista,
   nombrarParaTransicion,
 } from "../../app/transicionDeVista";
-import type { ModuleCardView, ModuleCardViz } from "./moduleCardModel";
+import { cifraRepiteInsignia, type ModuleCardView, type ModuleCardViz } from "./moduleCardModel";
 import {
   MISSION_CONTROL_MENU_ITEMS,
   transitionMissionControlMenu,
+  type MissionControlMenuAction,
   type MissionControlMenuEvent,
   type MissionControlMenuState,
 } from "./missionControlMenu";
+
+/** Un ícono por acción del menú "...". */
+const ICONO_DE_ACCION: Record<MissionControlMenuAction, typeof ArrowUpRight> = {
+  open: ArrowUpRight,
+  "view-progress": ChartColumn,
+  remove: Minus,
+};
+
+function IconoDeAccion({ accion }: { accion: MissionControlMenuAction }) {
+  const Icono = ICONO_DE_ACCION[accion];
+  return <Icono className="home-mc-menu-icono" size={14} aria-hidden="true" />;
+}
 
 export type {
   ModuleCardFact,
@@ -212,26 +225,25 @@ export const ModuleStatusCard = forwardRef<
             <span className="home-mc-badge" aria-hidden="true"><Icon size={17} /></span>
             <span className="home-mc-head-text">
               <strong>{cardTitle}</strong>
-              <span className="home-mc-tagline">{module.tagline}</span>
-            </span>
-          </span>
-          {/* Solo se muestra lo excepcional. "Al día" y "En curso" son el caso
-              normal de casi todas las tarjetas: repetidos ocho veces no dicen
-              nada y compiten con el nombre del módulo. El estado normal ya se
-              lee en la cifra y en la frase; el chip queda para lo que sí exige
-              una decisión: una alerta, o un módulo sin empezar. */}
-          {(view.alert || view.state === "pending") && (
-            <span className="home-mc-signals">
-              {view.alert ? (
-                <span className="home-mc-alert" title={`${view.statusLabel}: ${view.alert}`}>
-                  <TriangleAlert size={11} strokeWidth={2.6} aria-hidden="true" />
-                  {view.alert}
+              {/* Solo se muestra lo excepcional: una alerta o un módulo sin empezar. "Al día" y "En curso"
+                  repetidos en cada tarjeta no dicen nada. M1: la insignia va en la segunda línea, en el sitio de
+                  la descripción, para no quitarle ancho al nombre del módulo. */}
+              {view.alert || view.state === "pending" ? (
+                <span className="home-mc-signals">
+                  {view.alert ? (
+                    <span className="home-mc-alert" title={`${view.statusLabel}: ${view.alert}`}>
+                      <TriangleAlert size={11} strokeWidth={2.6} aria-hidden="true" />
+                      {view.alert}
+                    </span>
+                  ) : (
+                    <span className="home-mc-status is-pending">{view.statusLabel}</span>
+                  )}
                 </span>
               ) : (
-                <span className="home-mc-status is-pending">{view.statusLabel}</span>
+                <span className="home-mc-tagline">{module.tagline}</span>
               )}
             </span>
-          )}
+          </span>
         </span>
 
         {view.viz.kind === "phases" && (
@@ -243,7 +255,12 @@ export const ModuleStatusCard = forwardRef<
           />
         )}
         {view.viz.kind === "progress" && <ProgressView viz={view.viz} sub={view.sub} />}
-        {view.viz.kind === "stat" && (
+        {/* "No aplica" ya lo dice la insignia: el cuerpo deja sólo la causa. */}
+        {cifraRepiteInsignia(view) ? (
+          <span className="home-mc-viz is-activity">
+            <span className="home-mc-stat-sub">{view.sub}</span>
+          </span>
+        ) : view.viz.kind === "stat" && (
           <StatView
             value={view.viz.value}
             label={view.viz.label}
@@ -328,10 +345,13 @@ export const ModuleStatusCard = forwardRef<
           </button>
         </Popover.Trigger>
         <Popover.Portal>
+          {/* Se abre hacia el costado, fuera de su tarjeta, para no tapar la cifra; si no hay sitio, Radix lo
+              voltea al otro lado. */}
           <Popover.Content
             className="home-mc-menu-popover"
-            align="end"
-            sideOffset={6}
+            side="right"
+            align="start"
+            sideOffset={8}
             collisionPadding={12}
           >
             <div className="home-mc-menu-actions" role="menu" aria-label={`Opciones de ${cardTitle}`}>
@@ -344,6 +364,7 @@ export const ModuleStatusCard = forwardRef<
                   onClick={() => applyMenuEvent({ type: "select", action: item.action })}
                   key={item.action}
                 >
+                  <IconoDeAccion accion={item.action} />
                   {item.label}
                 </button>
               ))}

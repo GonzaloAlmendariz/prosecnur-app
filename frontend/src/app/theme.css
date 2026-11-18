@@ -1036,9 +1036,9 @@ a { color: var(--pulso-primary); }
 
 .pulso-project-indicator {
   position: relative;
-  flex: 0 1 400px;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: min(430px, 34vw);
+  max-width: calc(min(640px, 46vw) + 40px);
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -1112,7 +1112,7 @@ a { color: var(--pulso-primary); }
 
 .pulso-project-chip {
   width: fit-content;
-  max-width: 100%;
+  max-width: min(640px, 46vw, 100%);
   min-width: 0;
   min-height: 34px;
   display: inline-flex;
@@ -1300,11 +1300,9 @@ a { color: var(--pulso-primary); }
   align-items: center;
   gap: 7px;
   min-width: 0;
-  color: var(--pulso-text-faint);
-  font-size: 10.5px;
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-project-confirm-filetype {
@@ -1415,11 +1413,9 @@ a { color: var(--pulso-primary); }
 
 .pulso-project-confirm-path > span {
   grid-column: 1 / -1;
-  color: var(--pulso-text-faint);
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-project-confirm-path code {
@@ -2360,7 +2356,7 @@ a { color: var(--pulso-primary); }
   .pulso-project-indicator {
     flex: 1 1 220px;
     min-width: 180px;
-    max-width: min(300px, 30vw);
+    max-width: calc(min(640px, 46vw) + 40px);
     margin-left: auto;
     justify-content: flex-end;
   }

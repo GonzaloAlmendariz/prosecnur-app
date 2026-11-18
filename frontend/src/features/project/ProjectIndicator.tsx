@@ -17,6 +17,7 @@ import {
   Folder,
   Home,
 } from "lucide-react";
+import { Tooltip } from "../../components/Tooltip";
 import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/client";
 import { projectRelTime } from "./ProjectLifecycleDialog";
 import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
@@ -111,16 +112,18 @@ export default function ProjectIndicator({ project, onOpenProjectViewer, onReque
           )}
         </span>
       </button>
-      <button
-        type="button"
-        onClick={onRequestSelector}
-        title="Cambiar de proyecto"
-        aria-label="Cambiar de proyecto"
-        className="pulso-project-switch"
-        disabled={project.busy}
-      >
-        <Home size={13} strokeWidth={2.2} aria-hidden="true" />
-      </button>
+      {/* Botón de solo ícono: la ayuda va en el globo del kit, no en el `title` nativo. */}
+      <Tooltip texto="Cambiar de proyecto">
+        <button
+          type="button"
+          onClick={onRequestSelector}
+          aria-label="Cambiar de proyecto"
+          className="pulso-project-switch"
+          disabled={project.busy}
+        >
+          <Home size={13} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      </Tooltip>
     </div>
   );
 }

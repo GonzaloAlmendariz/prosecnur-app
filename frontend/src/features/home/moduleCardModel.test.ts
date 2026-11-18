@@ -10,6 +10,7 @@ import {
 } from "../../lib/modules";
 import {
   buildModuleCardView,
+  cifraRepiteInsignia,
   type ModuleCardView,
   type ProcState,
 } from "./moduleCardModel";
@@ -264,6 +265,13 @@ describe("moduleCardModel", () => {
     expect(hojas.statusLabel).toBe("No aplica");
     expect(hojas.alert).toBeNull();
     expect(hojas.facts).toEqual([]);
+    // "No aplica" se dice una vez: la insignia; el cuerpo deja sólo la causa.
+    expect(cifraRepiteInsignia(hojas)).toBe(true);
+  });
+
+  it("la cifra no se oculta cuando no repite la insignia", () => {
+    expect(cifraRepiteInsignia(view("monitoreo"))).toBe(false);
+    expect(cifraRepiteInsignia(view("hojas-ruta"))).toBe(false);
   });
 
   it("prioriza el avance accionable de Monitoreo y Procesamiento", () => {

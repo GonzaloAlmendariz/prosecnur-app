@@ -106,18 +106,21 @@ export default function FichaDelEstudio() {
 
         <fieldset className="estudio-ficha__grupo" disabled={!estado || guardando}>
           <legend className="estudio-ficha__titulo">Identificación</legend>
-          <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/identificacion">
+          {/* M1: Nombre y Objetivo son largos y ocupan la fila completa; Código y Cliente comparten fila. */}
+          <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/nombre">
             <PulsoField label="Nombre" error={nombreFalta ? "El nombre es obligatorio." : undefined}>
               <PulsoInput value={form.nombre} maxLength={160} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
             </PulsoField>
+          </PulsoFieldRow>
+          <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/codigo-cliente">
             <PulsoField label="Código" labelDetail="opcional">
               <PulsoInput value={form.codigo} maxLength={40} onChange={(e) => setForm({ ...form, codigo: e.target.value })} />
             </PulsoField>
-          </PulsoFieldRow>
-          <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/cliente">
             <PulsoField label="Cliente" labelDetail="opcional">
               <PulsoInput value={form.cliente} maxLength={160} onChange={(e) => setForm({ ...form, cliente: e.target.value })} />
             </PulsoField>
+          </PulsoFieldRow>
+          <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/objetivo">
             <PulsoField label="Objetivo, en una línea" labelDetail="opcional, no se publica">
               <PulsoInput value={form.objetivo} maxLength={240} onChange={(e) => setForm({ ...form, objetivo: e.target.value })} />
             </PulsoField>

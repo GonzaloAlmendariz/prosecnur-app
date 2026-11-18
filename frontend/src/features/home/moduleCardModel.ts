@@ -853,3 +853,12 @@ export function buildModuleCardView(
       };
   }
 }
+
+/**
+ * La cifra dice lo mismo que la insignia de la cabecera ("No aplica" en el chip y en el cuerpo). La insignia
+ * sale cuando la tarjeta está pendiente y sin alerta; si la cifra la repite, el cuerpo deja sólo la causa.
+ */
+export function cifraRepiteInsignia(view: ModuleCardView): boolean {
+  if (view.viz.kind !== "stat" || view.alert || view.state !== "pending") return false;
+  return view.viz.value.trim().toLowerCase() === view.statusLabel.trim().toLowerCase() && view.sub.trim() !== "";
+}

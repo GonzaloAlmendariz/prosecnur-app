@@ -3,17 +3,14 @@ import { PROSECNUR_PRIMARY_ACTIVE_MODULES } from "../../lib/modules";
 import type { ProjectOverview } from "../../api/client";
 import { ModuleStatusCard } from "./ModuleStatusCard";
 import { HomeHero } from "./HomeHero";
-import { buildModuleCardView, formatSavedAt, type ProcState } from "./moduleCardModel";
+import { buildModuleCardView, type ProcState } from "./moduleCardModel";
+import type { DisposicionRejilla } from "./disposicionRejilla";
 
 export type { ProcState } from "./moduleCardModel";
 
-// Columnas por cantidad de tarjetas, para que la última fila nunca quede
-// huérfana: 5-6 módulos reparten 3+3 o 3+2, y 7-8 reparten 4+4 o 4+3.
-function gridColumns(count: number): number {
-  if (count <= 2) return Math.max(1, count);
-  if (count <= 4) return count === 4 ? 4 : 3;
-  if (count <= 6) return 3;
-  return 4;
+/** Los módulos del proyecto que el Home muestra como tarjeta, en el orden del manifiesto. */
+export function modulosDelHome(addedSlugs: string[]) {
+  return PROSECNUR_PRIMARY_ACTIVE_MODULES.filter((module) => addedSlugs.includes(module.slug));
 }
 
 export function MissionControl({
@@ -22,6 +19,7 @@ export function MissionControl({
   addedSlugs,
   onRemoveModule,
   nombreOficial,
+  disposicion,
 }: {
   /** El nombre de la Ficha (`undefined` mientras se lee, `""` si no está declarado). */
   nombreOficial?: string;
@@ -29,10 +27,10 @@ export function MissionControl({
   proc: ProcState;
   addedSlugs: string[];
   onRemoveModule: (slug: string) => void;
+  /** Reparto en filas, medido por el Home (`useDisposicionRejilla`). */
+  disposicion: DisposicionRejilla;
 }) {
-  const cards = PROSECNUR_PRIMARY_ACTIVE_MODULES.filter((module) =>
-    addedSlugs.includes(module.slug),
-  ).map((module) => ({
+  const cards = modulosDelHome(addedSlugs).map((module) => ({
     module,
     view: buildModuleCardView(module, overview, proc),
   }));
@@ -73,52 +71,68 @@ export function MissionControl({
     prevRects.current = nextRects;
   }, [addedKey]);
 
-  const metaLine = [
-    overview.project.code,
-    overview.project.client,
-    overview.project.project_file,
-    formatSavedAt(overview.project.saved_at),
-  ].filter(Boolean);
+  // Las filas se reparten entre las tarjetas en orden; la última puede llevar menos y repartir todo el ancho.
+  const filas: Array<typeof cards> = [];
+  let desde = 0;
+  for (const enFila of disposicion.filas) {
+    filas.push(cards.slice(desde, desde + enFila));
+    desde += enFila;
+  }
+  if (desde < cards.length) filas.push(cards.slice(desde));
+  const columnas = disposicion.columnas;
+  let indice = 0;
 
   return (
     <section
       className="home-mission"
       aria-label="Estado del proyecto"
       data-audit-ready="home"
-      // Las columnas viven en la sección: la franja «desde tu última apertura»
-      // toma el mismo techo que la rejilla y no queda más ancha que las tarjetas.
-      style={{
-        ["--home-cols" as string]: gridColumns(cards.length),
-        ["--home-filas" as string]: Math.max(1, Math.ceil(cards.length / gridColumns(cards.length))),
-      }}
+      style={{ ["--home-filas" as string]: Math.max(1, filas.length) }}
     >
-      {/* 5 nov 2026: la cabecera del estudio (nombre, meta y «desde tu última apertura») en la fila que antes
+      {/* 5 nov 2026: la cabecera del estudio (nombre, meta y "desde tu última apertura") en la fila que antes
           ocupaba sólo la franja. El chip del topbar dice qué ARCHIVO está abierto; la cabecera, qué ESTUDIO. */}
       <HomeHero overview={overview} nombreOficial={nombreOficial} />
 
-      {/* Las columnas las decide la cantidad de módulos, no el ancho: con
-          `auto-fill` seis tarjetas caían como 4+2 y la fila huérfana se leía
-          rota. Por cantidad, seis quedan 3+3 y ocho 4+4. */}
+      {/* M1, 18 nov 2026: cada fila es su propio grupo `equal` (sus tarjetas comparten alto y ancho) y las filas
+          forman otro grupo `equal` entre sí. Una última fila con menos tarjetas reparte todo el ancho: se declara
+          aparte porque sus tarjetas son más anchas que las de arriba. */}
       <div
         className="home-mission-grid"
-        data-qa-geometry-group="home-module-cards"
+        data-qa-geometry-group="home-module-filas"
         data-qa-geometry-contract="equal"
-        style={{ ["--home-cols" as string]: gridColumns(cards.length) }}
+        data-filas={filas.length}
         data-density={cards.length <= 3 ? "spacious" : cards.length <= 6 ? "balanced" : "dense"}
       >
-        {cards.map(({ module, view }, index) => (
-          <ModuleStatusCard
-            key={module.slug}
-            ref={(element) => {
-              if (element) cardRefs.current.set(module.slug, element);
-              else cardRefs.current.delete(module.slug);
-            }}
-            module={module}
-            view={view}
-            index={index}
-            onRequestRemove={onRemoveModule}
-          />
-        ))}
+        {filas.map((fila, numero) => {
+          const repartida = fila.length !== columnas;
+          return (
+            <div
+              key={numero}
+              className={`home-mission-fila${repartida ? " is-repartida" : ""}`}
+              data-qa-geometry-group={repartida ? "home-module-cards-ultima" : "home-module-cards"}
+              data-qa-geometry-contract="equal"
+              style={{ ["--home-fila-cols" as string]: fila.length }}
+            >
+              {fila.map(({ module, view }) => {
+                const index = indice;
+                indice += 1;
+                return (
+                  <ModuleStatusCard
+                    key={module.slug}
+                    ref={(element) => {
+                      if (element) cardRefs.current.set(module.slug, element);
+                      else cardRefs.current.delete(module.slug);
+                    }}
+                    module={module}
+                    view={view}
+                    index={index}
+                    onRequestRemove={onRemoveModule}
+                  />
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

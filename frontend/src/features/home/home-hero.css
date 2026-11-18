@@ -1,10 +1,10 @@
-/* HomeHero — cabecera del estudio en el Home (5 nov 2026). Mismo techo y centrado que la grilla
-   (--home-ancho-col × --home-cols): cabecera y tarjetas alinean sus bordes. */
+/* HomeHero: cabecera del estudio en el Home (5 nov 2026). Mismo techo y centrado que la grilla
+   (--home-ancho-contenido): cabecera, tarjetas y pie alinean sus bordes. */
 
 .home-hero {
   box-sizing: border-box;
   width: 100%;
-  max-width: calc(var(--home-cols, 4) * var(--home-ancho-col, 400px));
+  max-width: var(--home-ancho-contenido, calc(var(--home-cols, 4) * var(--home-ancho-col, 400px)));
   margin-inline: auto;
   /* 6 nov 2026: el nombre arriba y, debajo, la línea de estado (aviso de nombre oficial + desde tu última
      apertura). En ventanas bajas vuelve a una fila (ver el @media del final). */
@@ -12,7 +12,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
-  padding: 4px 2px 6px;
+  padding: 4px 0 6px;
   animation: pulso-mov-sube var(--motion-dur-panel) var(--motion-ease-out) backwards;
 }
 
@@ -22,13 +22,12 @@
   gap: 4px;
 }
 
+/* Ceja en castellano normal, sin versalitas (M1). */
 .home-hero-ceja {
   margin: 0;
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-eyebrow-size);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .home-hero-nombre {
@@ -58,12 +57,12 @@
   align-items: center;
 }
 
+/* Filete vertical fino entre datos, como el pie de las tarjetas (M1: antes era un punto). */
 .home-hero-sep {
-  width: 3px;
-  height: 3px;
+  width: 1px;
+  height: 0.85em;
   margin-inline: 10px;
-  border-radius: 999px;
-  background: var(--pulso-text-faint);
+  background: var(--pulso-border-strong);
 }
 
 .home-hero-estado {

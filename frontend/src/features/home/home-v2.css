@@ -764,7 +764,23 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding-right: 4px;
+  /* Simétrico (antes sólo a la derecha): deja sitio al anillo de foco y mantiene la rejilla centrada sobre el
+     mismo eje que el pie. */
+  padding-inline: 4px;
+}
+
+/* M1: un solo ancho de contenido. La columna crece con la ventana (400 → 500 px) y el techo es columnas ×
+   columna; cabecera, rejilla y pie lo comparten, así sus bordes izquierdo y derecho coinciden. */
+.home-wrap[data-home-mode="mission"] {
+  --home-ancho-col: clamp(400px, 28vw, 500px);
+  --home-ancho-contenido: calc(var(--home-cols, 4) * var(--home-ancho-col));
+}
+
+.home-wrap[data-home-mode="mission"] .home-footer {
+  box-sizing: border-box;
+  /* 8 px: el relleno lateral de .home-suite, para que el pie no quede más ancho que la rejilla. */
+  max-width: min(calc(100% - 8px), var(--home-ancho-contenido));
+  margin-inline: auto;
 }
 
 /* Sin marco exterior: la identidad del proyecto vive como capa de contexto y
@@ -773,7 +789,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px 2px 6px;
+  padding: 4px 0 6px;
   /* Top-align con un margen superior chico (el resto del espacio queda abajo,
      como en cualquier dashboard). Antes se centraba en vertical, pero en
      pantallas altas eso dejaba demasiado margen ARRIBA; ahora el contenido
@@ -782,11 +798,11 @@
      pocos módulos, media pantalla vacía debajo del bloque se leía como que
      faltaba algo. Centrado, el aire se lee como margen. */
   flex: 1 1 auto;
-  /* `safe`: cuando las tarjetas no caben (1024×600), el desborde va abajo,
-     donde el scroll de .home-suite lo alcanza. Con `center` a secas se
-     repartía arriba y la primera fila quedaba cortada sin forma de llegar a
-     ella (L12; censo 2026-10-10, hallazgo 15d). */
-  justify-content: safe center;
+  /* M1: el sobrante se reparte 38 : 62 entre los dos separadores de abajo, así el bloque queda en el centro
+     óptico y no en el geométrico. Los separadores nacen en 0 y sólo crecen: cuando las tarjetas no caben
+     (1024×600) no empujan nada hacia arriba y el desborde va abajo, donde el scroll de .home-suite lo alcanza
+     (lo que antes garantizaba `safe center`; L12, censo 2026-10-10, hallazgo 15d). */
+  justify-content: flex-start;
   min-height: 0;
   width: 100%;
   /* Llena el ancho disponible (solo el padding base del layout como margen);
@@ -797,11 +813,25 @@
   /* 5 nov 2026 (Gonzalo: «que ocupe mejor el espacio»): la columna crece con la ventana (400 → 500 px) y la
      fila con el alto (hasta 330 px), repartido entre las filas que hay. A 1710×1107 la grilla pasaba de
      1200×478 (30 % de la ventana) a ~1500×700. El piso sigue siendo el de cada densidad. */
-  --home-ancho-col: clamp(400px, 28vw, 500px);
   /* 6 nov 2026: sin restas fijas sobre 100vh (no conocían el alto real de la cabecera ni del pie y a ~823 px
      de alto la grilla se pasaba y aparecía scroll). La grilla toma el espacio que queda (flex) y reparte sus
      filas en partes iguales (1fr), con techo por fila para que en pantallas altas no queden tarjetas vacías. */
   --home-fila-techo: 330px;
+  --home-gap: 14px;
+}
+
+.home-mission::before,
+.home-mission::after {
+  content: "";
+  flex: 38 1 0;
+  min-height: 0;
+  margin-bottom: -12px;
+}
+
+.home-mission::after {
+  flex-grow: 62;
+  margin-bottom: 0;
+  margin-top: -12px;
 }
 
 /* --- Métricas headline: banda única con divisores hairline ------------ */
@@ -817,52 +847,38 @@
 }
 
 /* --- Grid de tarjetas por módulo (adaptativo al número) -------------- */
-/* C2 — contrato `equal`: todas las tarjetas comparten alto y ancho pase lo que
-   pase con sus datos. El exceso pertenece a .home-suite, que es el dueño del
-   scroll; dentro de la tarjeta nada scrollea.
+/* C2 — contrato `equal`: las filas comparten alto y ancho, y dentro de cada fila las tarjetas también. El
+   exceso pertenece a .home-suite, que es el dueño del scroll; dentro de la tarjeta nada scrollea.
 
-   Las columnas vienen de `--home-cols` (cantidad de módulos), no de
-   `auto-fill` por ancho: con seis tarjetas el reparto por ancho daba 4+2 y la
-   fila huérfana se leía como un error de maquetación. Por cantidad, seis
-   quedan 3+3 y ocho quedan 4+4.
+   M1 (18 nov 2026): las columnas las elige `disponerRejilla` con el ancho medido y el alto de la ventana, para
+   que la última fila quede llena; si no puede, esa fila reparte todo el ancho entre sus tarjetas (5 = 3 + 2).
+   Antes las fijaba la cantidad y un @media por ancho las recortaba a 3: cuatro módulos a 1024 caían 3 + 1.
 
-   Las filas NO se estiran a `1fr`. Cuando lo hacían y la tarjeta topaba en su
-   `max-height`, el sobrante de cada fila se convertía en un hueco muerto ENTRE
-   filas — el defecto visible con seis módulos. Ahora la fila mide lo que mide
-   su contenido y el sobrante queda al pie, donde se lee como margen. */
+   Las filas crecen con el alto disponible hasta un techo por fila (`--home-fila-techo`), así en ventanas altas
+   no quedan tarjetas vacías; el sobrante va a los separadores de .home-mission. */
 .home-mission-grid {
   display: grid;
-  justify-content: stretch;
-  align-items: stretch;
-  align-content: start;
-  grid-template-columns: repeat(var(--home-cols, 4), minmax(0, 1fr));
-  /* Todas las filas al alto de la más alta: el grupo declara contrato «equal» y una
-     fila con el pie en dos renglones medía 2.7 px más que la otra (1024 px). */
-  /* Piso = el de la tarjeta (densidad): si de verdad no cabe (1024×600), la suite hace scroll; nunca se pisan. */
+  grid-template-columns: minmax(0, 1fr);
+  /* Piso = el de la tarjeta (densidad): si de verdad no cabe, la suite hace scroll; nunca se pisan. */
   grid-auto-rows: minmax(222px, 1fr);
-  gap: 14px;
+  align-content: start;
+  gap: var(--home-gap);
   width: 100%;
-  /* Ocupa lo que deja la cabecera dentro de .home-mission (flex columna) y no más que N filas de techo. */
-  flex: 1 1 auto;
+  /* Toma el alto antes que los separadores del centrado: primero llenar filas hasta su techo. */
+  flex: 10000 1 auto;
   min-height: 0;
-  max-height: calc(var(--home-filas, 2) * var(--home-fila-techo, 330px) + (var(--home-filas, 2) - 1) * 14px);
-  /* Techo por columna: con dos módulos, repartir todo el ancho daba tarjetas
-     de 715px con el contenido flotando en el medio. La tarjeta tiene un ancho
-     cómodo (~400) y de ahí no crece; el sobrante se vuelve margen centrado. */
-  max-width: calc(var(--home-cols, 4) * var(--home-ancho-col, 400px));
+  max-height: calc(var(--home-filas, 2) * var(--home-fila-techo, 330px) + (var(--home-filas, 2) - 1) * var(--home-gap));
+  max-width: var(--home-ancho-contenido, calc(var(--home-cols, 4) * var(--home-ancho-col, 400px)));
   margin-inline: auto;
 }
 
-@media (max-width: 1180px) {
-  .home-mission-grid {
-    grid-template-columns: repeat(min(var(--home-cols, 4), 3), minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .home-mission-grid {
-    grid-template-columns: repeat(min(var(--home-cols, 4), 2), minmax(0, 1fr));
-  }
+.home-mission-fila {
+  display: grid;
+  grid-template-columns: repeat(var(--home-fila-cols, 1), minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--home-gap);
+  min-width: 0;
+  min-height: 0;
 }
 
 /* Con la columna estrecha la descripción obliga al bloque de identidad a
@@ -871,16 +887,8 @@
    diálogo de "Agregar módulo". */
 .home-mission-grid[data-density="dense"] .home-mc-tagline { display: none; }
 
-/* Lo mismo cuando la tarjeta lleva chip de alerta: no queda ancho para la
-   descripción y se cortaba a media palabra ("Seguimiento del t…"). Entre
-   truncar y omitir, se omite: un texto cortado no informa y ensucia. */
-.home-mc-card:has(.home-mc-alert) .home-mc-tagline { display: none; }
-
-@media (max-width: 720px) {
-  .home-mission-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* La insignia (alerta o "No aplica") ocupa la línea de la descripción, que
+   esa tarjeta omite (ModuleStatusCard). */
 
 @keyframes home-mc-in {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -888,6 +896,8 @@
 }
 
 .home-mc-card {
+  /* El anillo de foco de la casa (--mov-foco) toma el tono del módulo. */
+  --module-accent: var(--home-mod-accent, var(--pulso-primary));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -927,13 +937,11 @@
 
 .home-mc-card:active { transform: scale(var(--mov-press-tarjeta, 0.985)); }
 
-/* El estado NO tiñe el marco. Pintar el borde completo de verde/ámbar hacía
-   que ocho tarjetas juntas se leyeran como un semáforo desordenado y competía
-   con el acento del módulo. El estado se lee en su chip; el marco se queda
-   neutro, como una tarjeta agrupada de macOS. */
-.home-mc-card.is-warning {
-  border-color: color-mix(in srgb, var(--pulso-warn-border) 55%, var(--pulso-border));
-}
+/* El estado NO tiñe el marco. Pintar el borde de verde/ámbar hacía que ocho
+   tarjetas juntas se leyeran como un semáforo desordenado y competía con el
+   acento del módulo. El estado se lee en su insignia ("N por revisar"); el
+   marco se queda neutro, como una tarjeta agrupada de macOS (M1: también se
+   quitó el ámbar que quedaba en `is-warning`). */
 
 .home-mc-enter {
   position: relative;
@@ -953,14 +961,13 @@
   cursor: pointer;
 }
 
+/* Un solo anillo, el de la casa, alrededor de la tarjeta (M1: antes se apilaban un inset y un contorno de 3 px). */
 .home-mc-enter:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 3px var(--home-mod-accent-soft, var(--pulso-primary-focus));
 }
 
-.home-mc-card:has(.home-mc-enter:focus-visible),
-.home-mc-card:has(.home-mc-kebab:focus-visible) {
-  outline: 3px solid var(--home-mod-accent, var(--pulso-primary));
+.home-mc-card:has(.home-mc-enter:focus-visible) {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
   outline-offset: 2px;
 }
 
@@ -991,7 +998,7 @@
    siempre en la línea del título y es el título el que cede con ellipsis. */
 .home-mc-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: 8px;
@@ -1000,8 +1007,15 @@
   /* Alto reservado: la tarjeta que oculta su descripción (porque lleva chip de
      alerta) quedaba 4px más baja que las hermanas y desplazaba todo su
      contenido respecto a la fila. El marco no puede depender de qué datos
-     tenga cada módulo. */
-  min-height: 32px;
+     tenga cada módulo. M1: reserva el nombre y las dos líneas de la
+     descripción, también en la tarjeta que la oculta por llevar alerta, así el
+     cuerpo empieza a la misma altura en toda la fila. */
+  min-height: calc(var(--pulso-type-subtitle-size) * 1.25 + 1px + var(--pulso-type-caption-size) * 2.6);
+}
+
+/* Sin descripción (densa o ventana baja), la segunda línea sigue reservada para la insignia. */
+.home-mission-grid[data-density="dense"] .home-mc-head {
+  min-height: max(28px, calc(var(--pulso-type-subtitle-size) * 1.25 + 23px));
 }
 
 /* Orden de prioridad en la cabecera: el chip conserva su tamaño natural (es
@@ -1010,7 +1024,7 @@
    descripción, que ya nace con ellipsis. */
 .home-mc-head-id {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex: 1 1 auto;
   gap: 10px;
   min-width: 0;
@@ -1069,16 +1083,17 @@
   line-height: 1.3;
 }
 
+/* M1: segunda línea de la cabecera, bajo el nombre. Ya no comparte la
+   primera línea con el nombre, que así nunca se trunca por la insignia. */
 .home-mc-signals {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   flex-wrap: nowrap;
   gap: 5px;
-  /* Tamaño natural: el chip no se encoge. `max-width` es solo la red de
-     seguridad para un texto de estado anormalmente largo. */
-  flex: 0 0 auto;
-  max-width: 55%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 2px;
 }
 
 .home-mc-kebab {
@@ -1100,7 +1115,7 @@
 }
 
 .home-mc-kebab:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
-.home-mc-kebab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.home-mc-kebab:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
 
 .home-mc-menu-popover {
   z-index: 74;
@@ -1111,6 +1126,40 @@
   background: var(--pulso-surface);
   color: var(--pulso-text);
   box-shadow: var(--pulso-shadow-popover);
+  /* Nace del botón que lo abre y vuelve a él al cerrarse (Radix mantiene el nodo durante la salida). */
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+.home-mc-menu-popover[data-state="open"] {
+  animation: home-mc-menu-abre var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.home-mc-menu-popover[data-state="closed"] {
+  animation: home-mc-menu-cierra var(--motion-dur-salida-menu, 110ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
+
+.home-mc-menu-popover:focus { outline: none; }
+
+@keyframes home-mc-menu-abre {
+  from { opacity: 0; transform: scale(0.97); }
+}
+
+@keyframes home-mc-menu-cierra {
+  to { opacity: 0; transform: scale(0.97); }
+}
+
+@keyframes home-mc-menu-funde {
+  from { opacity: 0; }
+}
+
+@keyframes home-mc-menu-se-va {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-mc-menu-popover[data-state="open"] { animation-name: home-mc-menu-funde; }
+  .home-mc-menu-popover[data-state="closed"] { animation-name: home-mc-menu-se-va; }
 }
 
 .home-mc-menu-actions {
@@ -1119,6 +1168,11 @@
 }
 
 .home-mc-menu-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
   min-height: 32px;
   border: 0;
   border-radius: 8px;
@@ -1142,6 +1196,15 @@
   color: var(--pulso-danger-fg);
 }
 
+.home-mc-menu-icono {
+  flex: none;
+  color: var(--pulso-text-soft);
+}
+
+.home-mc-menu-actions button.is-destructive .home-mc-menu-icono {
+  color: currentColor;
+}
+
 .home-mc-menu-progress {
   display: grid;
   gap: 3px;
@@ -1150,13 +1213,12 @@
   padding: 10px 8px 4px;
 }
 
+/* Rótulos en castellano normal, sin versalitas (M1). */
 .home-mc-menu-progress > span,
 .home-mc-menu-progress dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .home-mc-menu-progress > strong {
@@ -1252,14 +1314,15 @@
 }
 
 /* --- Indicador de dominio por módulo --------------------------------- */
-/* C3 — la capacidad no usada se reparte, no se acumula. Cuando la tarjeta se
-   estira para llenar la fila, el bloque de lectura se centra en el espacio
-   entre cabecera y pie en vez de dejar un hueco muerto en el medio. */
+/* C3 — M1: el cuerpo se ancla ARRIBA, justo bajo la cabecera y con la misma
+   separación en todas; la acción y el pie se anclan abajo. El interior libre
+   queda entre ambos, dentro del marco. Centrado, cada cifra caía a un alto
+   distinto según cuánto texto llevaba su tarjeta. */
 .home-mc-viz {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
   flex: 1;
   width: 100%;
@@ -1327,10 +1390,8 @@
 
 /* Cuando la cifra no dice nada útil, la frase toma el rol primario sin
    cambiar la estructura del bloque. */
-/* 5 nov 2026: centrada como las demás. Con flex-end (que en column-reverse es «arriba») estas tarjetas subían su
-   lectura mientras las vecinas la centraban, y con las filas más altas del Home la diferencia se leía como un
-   desnivel entre tarjetas de la misma fila. */
-.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: center; }
+/* M1: anclada arriba como las demás (en column-reverse, "arriba" es flex-end). */
+.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: flex-end; }
 .home-mc-viz.is-activity .home-mc-stat-sub {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -1600,10 +1661,8 @@
 .home-setup-kicker {
   margin: 0 0 2px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .home-setup-head h1 {
@@ -2960,9 +3019,13 @@
    descriptiva bajo el nombre del módulo, que ya lo identifica— y la fila baja su piso a 180 px: las dos filas
    entran sin scroll. */
 @media (max-height: 640px) {
-  .home-mission-grid { grid-auto-rows: minmax(180px, 1fr); gap: 10px; }
+  .home-mission { --home-gap: 10px; }
+  .home-mission-grid { grid-auto-rows: minmax(180px, 1fr); }
   .home-mission-grid[data-density] .home-mc-card { min-height: 0; }
   .home-mission-grid .home-mc-enter { gap: 6px; padding: 10px 14px 9px; }
   .home-mission-grid .home-mc-tagline { display: none; }
-  .home-mission-grid .home-mc-head { min-height: 26px; }
+  .home-mission-grid[data-density] .home-mc-head { min-height: max(28px, calc(var(--pulso-type-subtitle-size) * 1.25 + 23px)); }
+  /* Una sola fila: la fila mide lo que pide su contenido más un respiro, no todo el alto; el sobrante va a los
+     separadores del centro óptico. En ventanas altas las filas siguen creciendo (decisión del 5 nov). */
+  .home-mission-grid[data-filas="1"] { flex: 0 1 auto; grid-auto-rows: minmax(200px, auto); }
 }

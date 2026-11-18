@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useMemo, useRef } from "react";
 import { FileText, Power, Settings2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLayoutPreset } from "../../lib/layoutPreference";
@@ -9,7 +9,8 @@ import { useProjectModules } from "../project/ProjectModulesContext";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { PANEL_CONFIGURACION, PANEL_MODULOS } from "./panelesHome";
 import { PANEL_ESTUDIO } from "../estudio/panelEstudio";
-import { MissionControl, type ProcState } from "./MissionControl";
+import { MissionControl, modulosDelHome, type ProcState } from "./MissionControl";
+import { useDisposicionRejilla } from "./useDisposicionRejilla";
 import { ModuleCarousel } from "./ModuleCarousel";
 import { useNombreOficial } from "./useNombreOficial";
 import "./home-v2.css";
@@ -91,6 +92,10 @@ export default function HomePage() {
   const nombreOficial = useNombreOficial();
 
   const hasModules = addedSlugs.length > 0;
+  // El reparto en filas se mide sobre el contenedor de la rejilla. Las columnas se publican en `.home-wrap`
+  // para que cabecera, rejilla y pie compartan el mismo ancho de contenido.
+  const suiteRef = useRef<HTMLDivElement | null>(null);
+  const disposicion = useDisposicionRejilla(suiteRef, modulosDelHome(addedSlugs).length);
 
   const picker = useMemo(
     () => ({
@@ -109,8 +114,9 @@ export default function HomePage() {
     content = <div className="home-suite"><MissionControlSkeleton /></div>;
   } else if (hasModules && overview) {
     content = (
-      <div className="home-suite">
+      <div className="home-suite" ref={suiteRef}>
         <MissionControl
+          disposicion={disposicion}
           nombreOficial={nombreOficial}
           overview={overview}
           proc={proc}
@@ -135,7 +141,12 @@ export default function HomePage() {
   }
 
   return (
-    <div className="home-wrap" data-layout-preset={layoutPreset} data-home-mode={hasModules ? "mission" : "setup"}>
+    <div
+      className="home-wrap"
+      data-layout-preset={layoutPreset}
+      data-home-mode={hasModules ? "mission" : "setup"}
+      style={hasModules ? ({ ["--home-cols" as string]: disposicion.columnas } as CSSProperties) : undefined}
+    >
       {content}
 
       <HomeFooter
@@ -161,8 +172,12 @@ function MissionControlSkeleton() {
         ))}
       </div>
       <div className="home-mission-grid">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div className="home-mc-card is-skeleton" key={i} />
+        {[0, 1].map((fila) => (
+          <div className="home-mission-fila" key={fila} style={{ ["--home-fila-cols" as string]: 3 }}>
+            {[0, 1, 2].map((i) => (
+              <div className="home-mc-card is-skeleton" key={i} />
+            ))}
+          </div>
         ))}
       </div>
     </section>
