@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { X, Users, Sparkles, AlertTriangle } from "lucide-react";
 import { planMatrizPulsoForms } from "./matrizPulso";
 
@@ -191,12 +192,12 @@ export function MatrizPulsoDialog({
                     border: `1px solid ${checked ? "var(--pulso-accent, #2563eb)" : "transparent"}`,
                   }}
                 >
-                  <input
-                    type="checkbox"
+                  <PulsoSwitch
+                    size="sm"
                     checked={checked}
                     disabled={submitting}
-                    onChange={() => toggle(audience)}
-                    style={{ width: 16, height: 16, margin: 0, accentColor: "var(--pulso-accent, #2563eb)" }}
+                    onCheckedChange={() => toggle(audience)}
+                    ariaLabel={audience}
                   />
                   <span style={{ fontSize: 14, fontWeight: 500, color: "#0f172a" }}>{audience}</span>
                 </label>

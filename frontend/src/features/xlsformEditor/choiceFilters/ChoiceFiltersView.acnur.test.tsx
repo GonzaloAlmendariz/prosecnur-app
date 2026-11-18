@@ -23,7 +23,7 @@ describe("Filtros con el ACNUR", () => {
     const html = pintar("REF02", true);
     expect(html).toContain("Muestra siempre las mismas 3 opciones: las marcadas con kk en la columna REF02CO de la lista Country.");
     expect(html).toContain("Opciones que se muestran");
-    expect(html).toMatch(/type="checkbox"/);
+    expect(html).toMatch(/role="switch"/);
     expect(html).not.toContain("Expresión (choice_filter)");
     expect(html).not.toMatch(/respuestas? previas?/);
   });

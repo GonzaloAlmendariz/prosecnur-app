@@ -2,6 +2,7 @@
 // (o reescribe las opciones nombradas); el choice_filter de una columna no cambia. Reemplaza la «expresión combinada».
 
 import { useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
 import { Search } from "../../../vendor/lucide-react";
 import { opcionesVisibles, type AnalisisFiltro } from "./modeloFiltros";
@@ -49,7 +50,7 @@ export function ListaFija({ a, choices, editable, onMarcar }: Props) {
             return (
               <li key={o.codigo} data-opcion={o.codigo}>
                 <label className={on ? "is-on" : undefined} title={o.etiqueta}>
-                  <input type="checkbox" checked={on} disabled={!editable} onChange={() => onMarcar([o.codigo], !on)} />
+                  <PulsoSwitch size="sm" ariaLabel={o.etiqueta} checked={on} disabled={!editable} onCheckedChange={() => onMarcar([o.codigo], !on)} />
                   <code>{o.codigo}</code>
                   <span>{o.etiqueta}</span>
                 </label>

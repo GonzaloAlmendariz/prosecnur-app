@@ -2,6 +2,7 @@
 // que queda. Si la expresión no se puede evaluar, lo dice; nunca adivina.
 
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { opcionesVisibles, type AnalisisFiltro, type Entrada, type Respuestas } from "./modeloFiltros";
 
 type Props = {
@@ -27,10 +28,7 @@ function Control({ e, valor, onCambio, compacto }: { e: Entrada; valor: string |
         {rotulo}
         <div id={id} className="xcf-vista__multi" role="group" aria-label={e.etiqueta}>
           {e.respuestas.map((r) => (
-            <label key={r.codigo}>
-              <input type="checkbox" checked={vs.includes(r.codigo)} onChange={() => onCambio(vs.includes(r.codigo) ? vs.filter((v) => v !== r.codigo) : [...vs, r.codigo])} />
-              {r.etiqueta}
-            </label>
+            <PulsoSwitch key={r.codigo} size="sm" label={r.etiqueta} checked={vs.includes(r.codigo)} onCheckedChange={() => onCambio(vs.includes(r.codigo) ? vs.filter((v) => v !== r.codigo) : [...vs, r.codigo])} />
           ))}
         </div>
       </div>

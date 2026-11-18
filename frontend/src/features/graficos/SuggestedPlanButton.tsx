@@ -6,6 +6,7 @@
 // de "Datos que usará el informe", bajo la cabecera que tiene el botón.
 
 import { useEffect, useRef, useState } from "react";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { useLocation } from "react-router-dom";
 import { BarChart3, Check, Download, GitMerge, LayoutTemplate, Loader2, Map, RefreshCw, Wand2 } from "../../vendor/lucide-react";
 import {
@@ -454,13 +455,19 @@ export function SuggestedPlanButton() {
               </div>
 
               {propuesta !== null && (
-                <label className="pulso-f6-armar-otros">
-                  <input type="checkbox" checked={aceptarOtros} onChange={(e) => setAceptarOtros(e.target.checked)} />
-                  <span>
-                    Este plan propone {propuesta ? "agregar" : "quitar"} las láminas de "Otros" en el PowerPoint
-                    (hoy están {autoOtrosActual ? "puestas" : "quitadas"}). Aplicarlo también.
-                  </span>
-                </label>
+                <div className="pulso-f6-armar-otros">
+                  <PulsoSwitch
+                    size="sm"
+                    checked={aceptarOtros}
+                    onCheckedChange={setAceptarOtros}
+                    label={
+                      <>
+                        Este plan propone {propuesta ? "agregar" : "quitar"} las láminas de "Otros" en el PowerPoint
+                        (hoy están {autoOtrosActual ? "puestas" : "quitadas"}). Aplicarlo también.
+                      </>
+                    }
+                  />
+                </div>
               )}
 
               <div className="pulso-f6-armar-acciones">

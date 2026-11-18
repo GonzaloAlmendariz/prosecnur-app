@@ -15,6 +15,7 @@
 // =============================================================================
 
 import { useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Info } from "lucide-react";
 import { IconRequired } from "../../../lib/icons";
 import TechTerm from "../helpers/TechTerm";
@@ -164,10 +165,11 @@ export function BasicTab({
               node.required ? "is-on" : ""
             }`}
           >
-            <input
-              type="checkbox"
+            <PulsoSwitch
+              size="sm"
+              ariaLabel="Pregunta obligatoria"
               checked={node.required}
-              onChange={(event) => onRequiredChange(event.target.checked)}
+              onCheckedChange={onRequiredChange}
             />
             <span className="pulso-inspector-required-icon" aria-hidden="true">
               <IconRequired

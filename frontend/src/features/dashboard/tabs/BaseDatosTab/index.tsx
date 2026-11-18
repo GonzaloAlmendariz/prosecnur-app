@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { Book, Download, RotateCcw, Search, X } from "../../../../vendor/lucide-react";
 import {
   apiDashboardBaseDatosDescargar,
@@ -272,10 +273,11 @@ function SeccionItem({
     <div className="dash-base-seccion">
       <div className="dash-base-seccion-head">
         <label className="dash-base-seccion-check">
-          <input
-            type="checkbox"
+          <PulsoSwitch
+            size="sm"
+            ariaLabel={`Incluir la sección ${sec.label}`}
             checked={checked}
-            onChange={() => {
+            onCheckedChange={() => {
               const allNames = sec.variables.map((v) => v.name);
               const someChecked = allNames.some((n) => variables.includes(n));
               for (const n of allNames) {
@@ -299,10 +301,11 @@ function SeccionItem({
         <div className="dash-base-vars">
           {sec.variables.map((v) => (
             <label key={v.name} className="dash-base-var">
-              <input
-                type="checkbox"
+              <PulsoSwitch
+                size="sm"
+                ariaLabel={`Incluir ${v.label}`}
                 checked={variables.includes(v.name)}
-                onChange={() => onToggleVar(v.name)}
+                onCheckedChange={() => onToggleVar(v.name)}
               />
               <span>
                 {v.label}

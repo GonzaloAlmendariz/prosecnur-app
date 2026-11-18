@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { X } from "lucide-react";
 import {
   apiDashboardCategoriasVar,
@@ -146,15 +147,11 @@ export function FiltrosMultiRow({
           <div className="dash-filtros-title">
             Filtros
           </div>
-          <label className="dash-switch">
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(e) => onToggleEnabled(e.target.checked)}
-              aria-label="Activar filtros"
-            />
-            <span className="dash-switch-slider" />
-          </label>
+          <PulsoSwitch
+            checked={enabled}
+            onCheckedChange={onToggleEnabled}
+            ariaLabel="Activar filtros"
+          />
         </div>
       )}
 
@@ -240,24 +237,21 @@ export function FiltrosMultiRow({
                           </div>
                         ) : (
                           cats.map((c) => (
-                            <label
-                              key={c.value}
-                              className="dash-checkbox-item"
-                            >
-                              <input
-                                type="checkbox"
+                            <div key={c.value} className="dash-checkbox-item">
+                              <PulsoSwitch
+                                size="sm"
+                                label={c.label}
                                 checked={f.valoresSeleccionados.includes(c.value)}
-                                onChange={(e) => {
+                                onCheckedChange={(on) => {
                                   const set = new Set(f.valoresSeleccionados);
-                                  if (e.target.checked) set.add(c.value);
+                                  if (on) set.add(c.value);
                                   else set.delete(c.value);
                                   updateFila(f.uid, {
                                     valoresSeleccionados: Array.from(set),
                                   });
                                 }}
                               />
-                              {c.label}
-                            </label>
+                            </div>
                           ))
                         )}
                       </div>

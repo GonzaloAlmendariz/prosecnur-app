@@ -616,39 +616,6 @@
   border-top: 1px solid var(--pulso-border);
 }
 
-.pulso-slide-library-continue {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--pulso-space-2);
-  color: var(--pulso-text);
-  cursor: pointer;
-}
-
-.pulso-slide-library-continue input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--pulso-module-processing);
-}
-
-.pulso-slide-library-continue > span {
-  display: grid;
-  gap: var(--pulso-space-1);
-}
-
-.pulso-slide-library-continue strong {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  line-height: 1.15;
-}
-
-.pulso-slide-library-continue small {
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  line-height: 1.2;
-}
-
 .pulso-slide-library-insert {
   justify-content: center;
   gap: var(--pulso-space-2);

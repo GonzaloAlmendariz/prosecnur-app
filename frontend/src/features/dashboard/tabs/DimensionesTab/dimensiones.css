@@ -223,11 +223,14 @@
   text-transform: uppercase;
 }
 
-/* Checkbox row con label inline. */
+/* Fila con switch y etiqueta inline: la etiqueta larga envuelve en vez de salirse. */
+.dashboard-scope :is(.dash-dim-checkbox, .dash-switch-row) .pulso-switch-field {
+  flex: 1 1 auto;
+}
+
 .dashboard-scope .dash-dim-checkbox {
   align-items: center;
   color: var(--dash-texto);
-  cursor: pointer;
   display: inline-flex;
   font-size: 12px;
   gap: 8px;

@@ -9,6 +9,7 @@
 // =============================================================================
 
 import type { BuilderNode } from "../types";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import TechTerm from "../helpers/TechTerm";
 import { InspectorBlock, InspectorField } from "./InspectorPrimitives";
 
@@ -160,12 +161,11 @@ export function MoreTab({ node, onFieldChange }: MoreTabProps) {
 
           <InspectorBlock>
             <label className="pulso-inspector-toggle">
-              <input
-                type="checkbox"
+              <PulsoSwitch
+                size="sm"
+                ariaLabel="Solo lectura"
                 checked={Boolean((node as BuilderNode & { read_only?: string }).read_only)}
-                onChange={(event) =>
-                  onFieldChange("read_only", event.target.checked ? "yes" : "")
-                }
+                onCheckedChange={(on) => onFieldChange("read_only", on ? "yes" : "")}
               />
               <span>
                 <strong>Solo lectura <TechTerm t="read_only" /></strong>

@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { type DashboardRelacionCruce } from "../../../../api/client";
 import { useDashboardSecciones, useRelacionCross } from "../../useDashboardData";
 import { useDashboardStore } from "../../store";
@@ -314,14 +315,11 @@ function IterarCard({
       ) : (
         <h2 className="dash-cardbox-title">Iterar</h2>
       )}
-      <label className="dash-switch" aria-label="Activar iteración">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => onToggle(e.target.checked)}
-        />
-        <span className="dash-switch-slider"></span>
-      </label>
+      <PulsoSwitch
+        checked={enabled}
+        onCheckedChange={onToggle}
+        ariaLabel="Activar iteración"
+      />
     </div>
   );
 

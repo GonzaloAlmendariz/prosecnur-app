@@ -3,6 +3,7 @@
 // exportado sale en el contenedor de archivo del kit, en forma bloque bajo la cabecera (ADR 0133, fase 5).
 
 import { useId, useRef } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Check, Download, Loader2, Package, Upload } from "../../../vendor/lucide-react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -119,12 +120,13 @@ export function PlanPortatilContenido({ control }: { control: ControlCompartir }
                   className={`pulso-gv2-share-plan-row${base.blocking ? " is-blocked" : ""}${index === plan.bases.length - 1 ? " is-last" : ""}`}
                 >
                   <span>
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={checked}
                       disabled={base.blocking}
-                      onChange={(e) => control.elegirBase(base.base_name, e.target.checked)}
-                    />{" "}
+                      onCheckedChange={(on) => control.elegirBase(base.base_name, on)}
+                      ariaLabel={base.base_label || base.base_name}
+                    />
                     <strong className="pulso-gv2-share-cell-title">{base.base_label || base.base_name}</strong>
                     <small className="pulso-gv2-share-cell-muted">{base.base_name}</small>
                   </span>

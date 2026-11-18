@@ -5,6 +5,7 @@
 // tiene copiados sus valores).
 
 import * as Dialog from "@radix-ui/react-dialog";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { useEffect, useState, type FormEvent } from "react";
 import { idLineaNueva, type LineaVisualNueva } from "../../../api/graficosLineasVisuales";
 import { usePlanStore } from "../store";
@@ -126,9 +127,9 @@ export function DialogoLinea() {
               {edicion?.modo !== "duplicar" && (
                 <fieldset className="pulso-f6-lv-incluye">
                   <legend>Qué incluye</legend>
-                  <label><input type="checkbox" checked={colores} onChange={(e) => setColores(e.target.checked)} /> Colores <small>las paletas de las respuestas</small></label>
-                  <label><input type="checkbox" checked={graficos} onChange={(e) => setGraficos(e.target.checked)} /> Gráficos y portada <small>estilo de los gráficos, estilos guardados y plantilla</small></label>
-                  <label className="is-deshabilitado"><input type="checkbox" checked={false} disabled /> Logos y letra <small>se ajustan en sus piezas de Identidad; la línea guarda colores y gráficos</small></label>
+                  <PulsoSwitch size="sm" label="Colores" description="las paletas de las respuestas" checked={colores} onCheckedChange={setColores} />
+                  <PulsoSwitch size="sm" label="Gráficos y portada" description="estilo de los gráficos, estilos guardados y plantilla" checked={graficos} onCheckedChange={setGraficos} />
+                  <PulsoSwitch size="sm" label="Logos y letra" description="se ajustan en sus piezas de Identidad; la línea guarda colores y gráficos" checked={false} disabled onCheckedChange={() => undefined} />
                 </fieldset>
               )}
               {error ? <p className="pulso-f6-lv-dialogo-error" role="alert">{error}</p> : null}

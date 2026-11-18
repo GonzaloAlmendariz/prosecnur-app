@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
   Accessibility,
   BarChart3,
@@ -491,16 +492,13 @@ function SidebarSection({
           {helper && <p className="dash-dim-sidebar-section-help">{helper}</p>}
         </div>
         {toggle && (
-          <label className="dash-switch" title={toggle.ariaLabel}>
-            <input
-              type="checkbox"
-              checked={toggle.on}
-              disabled={disabled || (!toggle.on && !toggle.allowToggleOn)}
-              onChange={(e) => toggle.onChange(e.target.checked)}
-              aria-label={toggle.ariaLabel}
-            />
-            <span className="dash-switch-slider" />
-          </label>
+          <PulsoSwitch
+            checked={toggle.on}
+            disabled={disabled || (!toggle.on && !toggle.allowToggleOn)}
+            onCheckedChange={toggle.onChange}
+            ariaLabel={toggle.ariaLabel}
+            title={toggle.ariaLabel}
+          />
         )}
       </div>
       {children && <div className="dash-dim-sidebar-section-body">{children}</div>}
@@ -641,20 +639,13 @@ function PanelComparacion({
           <option key={v.name} value={v.name}>{v.label}</option>
         ))}
       </select>
-      <label className="dash-switch-row">
-        <span className="dash-switch-row-text">
-          Mostrar también el promedio total
-        </span>
-        <span className="dash-switch">
-          <input
-            type="checkbox"
-            checked={incluirTotal}
-            onChange={(e) => onIncluirTotal(e.target.checked)}
-            aria-label="Mostrar también el promedio total"
-          />
-          <span className="dash-switch-slider" />
-        </span>
-      </label>
+      <div className="dash-switch-row">
+        <PulsoSwitch
+          label="Mostrar también el promedio total"
+          checked={incluirTotal}
+          onCheckedChange={onIncluirTotal}
+        />
+      </div>
     </>
   );
 }

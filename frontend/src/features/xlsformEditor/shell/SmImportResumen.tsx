@@ -1,3 +1,5 @@
+import { useEffect, useId } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { AlertTriangle, Info } from "../../../vendor/lucide-react";
 import type { XlsformFormSource, XlsformFueraDelFormularioItem } from "../../../api/multiIntegrado";
 import { XlsformTransferNotice } from "./XlsformTransferNotice";
@@ -48,6 +50,10 @@ export function FinalImportReviewModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const confirmId = useId();
+  useEffect(() => {
+    document.getElementById(confirmId)?.focus();
+  }, [confirmId]);
   const totalRules = visualRuleCount + advancedRuleCount;
   const sinSaltos = totalRules === 0;
   const creara = sinSaltos
@@ -110,16 +116,16 @@ export function FinalImportReviewModal({
         translationProfile={translationProfile}
       />
       <XlsformTransferNotice />
-      <label className="pulso-xf-sm-review-check">
-        <input
-          type="checkbox"
-          autoFocus
+      <div className="pulso-xf-sm-review-check">
+        <PulsoSwitch
+          id={confirmId}
+          size="sm"
+          label="Revisé este resumen y quiero crear el borrador."
           checked={checked}
           disabled={submitting}
-          onChange={(event) => onCheckedChange(event.target.checked)}
+          onCheckedChange={onCheckedChange}
         />
-        <span>Revisé este resumen y quiero crear el borrador.</span>
-      </label>
+      </div>
       <footer className="pulso-xf-smi-acciones">
         <button type="button" onClick={onCancel} disabled={submitting}>
           Volver a revisar

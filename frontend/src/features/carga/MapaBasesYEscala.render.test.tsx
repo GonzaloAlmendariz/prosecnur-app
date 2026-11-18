@@ -89,6 +89,6 @@ describe("aplicar a otras con la misma escala", () => {
     expect(html).toContain("Ya armonizada");
     expect(html).toContain("Esta pregunta también se guarda.");
     expect(html).toContain("3 preguntas casan sólo en algunas de sus bases y quedan fuera");
-    expect((html.match(/checked=""/g) ?? []).length).toBe(1);
+    expect((html.match(/aria-checked="true"/g) ?? []).length).toBe(1);
   });
 });

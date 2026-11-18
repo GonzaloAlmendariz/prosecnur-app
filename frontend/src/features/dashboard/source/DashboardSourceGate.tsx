@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { EtapasDelTablero } from "./EtapasDelTablero";
 import { ChevronDown, ChevronRight, Database, FileSpreadsheet, FolderOpen, Layers, ListChecks, Loader2, RotateCcw, Upload, X } from "lucide-react";
 import {
@@ -405,14 +406,13 @@ function VariableRow({
 
   return (
     <li className={`dash-source-vars-row ${enabled ? "" : "is-off"}`}>
-      <label className="dash-source-vars-toggle" title={enabled ? "Incluir en dashboard" : "Excluida"}>
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => onToggle(e.target.checked)}
-        />
-        <span className="dash-source-vars-toggle-slider" />
-      </label>
+      <PulsoSwitch
+        size="sm"
+        checked={enabled}
+        onCheckedChange={onToggle}
+        ariaLabel={`Incluir ${v.name} en el dashboard`}
+        title={enabled ? "Incluir en dashboard" : "Excluida"}
+      />
       <div className="dash-source-vars-row-info">
         <code className="dash-source-vars-row-name">{v.name}</code>
         <span className="dash-source-vars-row-orig" title={v.label}>

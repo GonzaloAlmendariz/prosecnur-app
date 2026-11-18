@@ -848,8 +848,7 @@
   font-weight: var(--pulso-weight-medium);
 }
 
-.pulso-f6-lv-campo small,
-.pulso-f6-lv-incluye small {
+.pulso-f6-lv-campo small {
   color: var(--pulso-text-faint);
   font-weight: var(--pulso-weight-regular);
 }
@@ -899,23 +898,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-}
-
-/* R12-9: casilla, nombre y nota en tres pistas: el nombre («Gráficos y portada») mide lo suyo y no se parte; la nota
-   envuelve en lo que queda. */
-.pulso-f6-lv-incluye label {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: var(--pulso-space-2);
-}
-
-.pulso-f6-lv-incluye label > small {
-  min-width: 0;
-}
-
-.pulso-f6-lv-incluye label.is-deshabilitado {
-  color: var(--pulso-text-faint);
 }
 
 .pulso-f6-lv-dialogo-acciones {

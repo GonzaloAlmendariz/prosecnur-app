@@ -2,6 +2,7 @@
 // de los cuadrantes. Nombres de ejes, cortes y cuadrante destacado van como campos de la tarjeta (argsDatosGrafico).
 
 import { useId } from "react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { X } from "../../../../vendor/lucide-react";
 import { AyudaGlobo } from "../AyudaGlobo";
 import VariablePicker from "../../VariablePicker";
@@ -64,10 +65,9 @@ export function MatrizCuadrantes({ args, onCambio }: Props) {
           <fieldset key={eje} className="pulso-f6-dato is-apilado pulso-f6-brecha-corte">
             <legend className="pulso-f6-dato-rotulo">{eje === "x" ? "Respuestas que suman el eje horizontal" : "Respuestas que suman el eje vertical"}</legend>
             {escala.map((o) => (
-              <label key={o.codigo} className="pulso-f6-brecha-opcion">
-                <input type="checkbox" checked={marcadas.has(o.codigo)} onChange={(e) => onCambio(conCorte(args, eje, o.codigo, e.target.checked))} />
-                {o.etiqueta}
-              </label>
+              <div key={o.codigo} className="pulso-f6-brecha-opcion">
+                <PulsoSwitch size="sm" label={o.etiqueta} checked={marcadas.has(o.codigo)} onCheckedChange={(on) => onCambio(conCorte(args, eje, o.codigo, on))} />
+              </div>
             ))}
           </fieldset>
         );

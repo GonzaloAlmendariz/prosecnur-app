@@ -3,6 +3,7 @@
 // de la matriz de equivalencias; se arma con los temas por público (EditorTemasEquivalentes), que la matriz sugiere.
 
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { useId, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { Plus, X } from "../../../../vendor/lucide-react";
@@ -188,10 +189,9 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
         <fieldset className="pulso-f6-dato is-apilado pulso-f6-brecha-corte">
           <legend className="pulso-f6-dato-rotulo">Respuestas que suman el indicador</legend>
           {escala.map((o) => (
-            <label key={o.codigo} className="pulso-f6-brecha-opcion">
-              <input type="checkbox" checked={corte.has(o.codigo)} onChange={(e) => onCambio(conCorte(args, o.codigo, e.target.checked))} />
-              {o.etiqueta}
-            </label>
+            <div key={o.codigo} className="pulso-f6-brecha-opcion">
+              <PulsoSwitch size="sm" label={o.etiqueta} checked={corte.has(o.codigo)} onCheckedChange={(on) => onCambio(conCorte(args, o.codigo, on))} />
+            </div>
           ))}
         </fieldset>
       )}

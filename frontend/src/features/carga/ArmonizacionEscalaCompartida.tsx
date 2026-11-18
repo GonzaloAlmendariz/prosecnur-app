@@ -6,6 +6,7 @@
 // vive en `escalaCompartidaModel`; aquí sólo hay render y eventos.
 
 import { Copy } from "../../vendor/lucide-react";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import "./ArmonizacionEscalaCompartida.css";
 import { PulsoButton } from "../../components/PulsoButton";
 import { textoHayCompartidas, textoParciales, type CandidatoEscala } from "./escalaCompartidaModel";
@@ -56,19 +57,19 @@ export function EscalaCompartidaLista({
             {guardaOrigen ? " Esta pregunta también se guarda." : ""}
           </p>
         </div>
-        <label className="pulso-armon-compartida-todas">
-          <input type="checkbox" checked={todas} onChange={(e) => onTodas(e.currentTarget.checked)} />
-          Todas
-        </label>
+        <div className="pulso-armon-compartida-todas">
+          <PulsoSwitch size="sm" label="Todas" checked={todas} onCheckedChange={onTodas} />
+        </div>
       </div>
       <ul className="pulso-armon-compartida-lista">
         {candidatos.map((c) => (
           <li key={c.indice} className={elegidos.has(c.indice) ? "is-marcado" : undefined}>
             <label>
-              <input
-                type="checkbox"
+              <PulsoSwitch
+                size="sm"
+                ariaLabel={c.etiqueta || "Pregunta sin nombre"}
                 checked={elegidos.has(c.indice)}
-                onChange={(e) => onAlternar(c.indice, e.currentTarget.checked)}
+                onCheckedChange={(on) => onAlternar(c.indice, on)}
               />
               <span className="pulso-armon-compartida-texto">
                 <span className="pulso-armon-compartida-nombre">{c.etiqueta || "Pregunta sin nombre"}</span>

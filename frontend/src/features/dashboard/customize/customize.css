@@ -654,11 +654,11 @@
     linear-gradient(180deg, #fff, var(--dash-superficie-2));
   border: 1px solid color-mix(in srgb, var(--dash-borde) 78%, var(--dash-borde-fuerte));
   border-radius: 10px;
-  cursor: pointer;
   display: flex;
   font-size: 13px;
   font-weight: var(--pulso-weight-semibold);
   gap: 10px;
+  min-height: 44px;
   padding: 10px 14px;
   transition: border-color var(--dash-dur-hover) var(--dash-ease-out), background var(--dash-dur-hover) var(--dash-ease-out);
 }
@@ -669,23 +669,11 @@
   color: var(--dash-texto-suave);
   opacity: 0.7;
 }
-.dashboard-scope .dash-customize-tab-row input[type="checkbox"] {
-  cursor: pointer;
-  height: 16px;
-  margin: 0;
-  width: 16px;
-}
-.dashboard-scope .dash-customize-tab-row input[type="checkbox"]:checked {
-  border-color: var(--dash-primario);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--dash-primario) 92%, #477dff), var(--dash-primario));
-}
-.dashboard-scope .dash-customize-tab-row input[type="checkbox"]:disabled {
-  cursor: not-allowed;
-}
 .dashboard-scope .dash-customize-tab-name {
   flex: 1;
 }
 .dashboard-scope .dash-customize-tab-hint {
+  margin-left: auto;
   color: var(--dash-texto-suave);
   font-size: 11px;
   font-weight: var(--pulso-weight-semibold);

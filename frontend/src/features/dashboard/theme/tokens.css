@@ -40,10 +40,6 @@
    * theme.css, así que no puede depender de --pulso-*; si el maestro cambia,
    * actualizar aquí a mano. El borde deriva de --dash-borde-fuerte (equivalente
    * local de --pulso-border-strong). */
-  --dash-switch-track: linear-gradient(180deg, #eef2f7, #dfe6ef);
-  --dash-switch-track-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.72);
-  --dash-switch-border: color-mix(in srgb, var(--dash-borde-fuerte) 84%, #fff 16%);
-  --dash-switch-knob-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
 
   /* Chrome de edición del módulo Dashboard. Se mantiene separado del
    * primario del dashboard final, que pertenece al branding del cliente. */
@@ -715,61 +711,6 @@
   font-size: 13px;
   font-weight: var(--pulso-weight-heavy);
 }
-/* Pista al switch maestro 44×24 (`.pulso-switch`, theme.css), dicho con
- * tokens --dash-* porque el tablero también se sirve standalone. */
-.dashboard-scope .dash-switch {
-  position: relative;
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 24px;
-}
-.dashboard-scope .dash-switch input { opacity: 0; width: 0; height: 0; }
-.dashboard-scope .dash-switch-slider {
-  position: absolute;
-  cursor: pointer;
-  inset: 0;
-  background: var(--dash-switch-track);
-  border: 1px solid var(--dash-switch-border);
-  border-radius: 999px;
-  box-shadow: var(--dash-switch-track-shadow);
-  transition:
-    transform var(--dash-dur-press) var(--dash-ease-out),
-    background-color var(--dash-dur-hover) var(--dash-ease-out),
-    border-color var(--dash-dur-hover) var(--dash-ease-out),
-    box-shadow var(--dash-dur-hover) var(--dash-ease-out);
-}
-.dashboard-scope .dash-switch-slider::before {
-  content: "";
-  position: absolute;
-  height: 18px;
-  width: 18px;
-  left: 2px;
-  top: 2px;
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: var(--dash-switch-knob-shadow);
-  transition: transform var(--dash-dur-hover) var(--dash-ease-out);
-}
-.dashboard-scope .dash-switch input:checked + .dash-switch-slider {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--dash-primario) 88%, #fff 12%), var(--dash-primario));
-  border-color: color-mix(in srgb, var(--dash-primario) 84%, #fff 16%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 36, 87, 0.12);
-}
-.dashboard-scope .dash-switch input:checked + .dash-switch-slider::before {
-  transform: translateX(20px);
-}
-.dashboard-scope .dash-switch:active .dash-switch-slider {
-  transform: scale(var(--mov-press, 0.97));
-}
-.dashboard-scope .dash-switch input:focus-visible + .dash-switch-slider {
-  box-shadow: var(--dash-switch-track-shadow);
-  outline: var(--mov-foco);
-  outline-offset: 2px;
-}
-
 .dashboard-scope .dash-filtros-rows {
   display: flex;
   flex-direction: column;
@@ -920,6 +861,9 @@
   border: 1px solid var(--dash-borde);
   border-radius: 6px;
   background: var(--dash-superficie-2);
+}
+.dashboard-scope .dash-checkbox-item .pulso-switch-field {
+  flex: 1 1 auto;
 }
 .dashboard-scope .dash-checkbox-item {
   display: flex;
@@ -1842,7 +1786,7 @@
 .dashboard-scope .dash-curation-var.is-muted {
   background: var(--dash-superficie);
 }
-.dashboard-scope .dash-curation-var:has(input:not(:checked)) {
+.dashboard-scope .dash-curation-var:has([role="switch"][aria-checked="false"]) {
   color: var(--dash-texto-suave);
   background: color-mix(in srgb, var(--dash-superficie) 92%, var(--dash-superficie-2));
 }
@@ -2594,45 +2538,6 @@
 }
 .dashboard-scope .dash-source-vars-row.is-off {
   opacity: 0.55;
-}
-
-/* Toggle switch compacto para incluir/excluir. */
-.dashboard-scope .dash-source-vars-toggle {
-  cursor: pointer;
-  display: inline-block;
-  height: 18px;
-  position: relative;
-  width: 30px;
-}
-.dashboard-scope .dash-source-vars-toggle input {
-  opacity: 0;
-  position: absolute;
-}
-.dashboard-scope .dash-source-vars-toggle-slider {
-  background: var(--dash-borde);
-  border-radius: 999px;
-  display: block;
-  height: 18px;
-  position: relative;
-  transition: background var(--dash-dur-hover) var(--dash-ease-out);
-  width: 30px;
-}
-.dashboard-scope .dash-source-vars-toggle-slider::after {
-  background: #ffffff;
-  border-radius: 50%;
-  content: "";
-  height: 14px;
-  left: 2px;
-  position: absolute;
-  top: 2px;
-  transition: left var(--dash-dur-hover) var(--dash-ease-out);
-  width: 14px;
-}
-.dashboard-scope .dash-source-vars-toggle input:checked + .dash-source-vars-toggle-slider {
-  background: var(--dash-primario);
-}
-.dashboard-scope .dash-source-vars-toggle input:checked + .dash-source-vars-toggle-slider::after {
-  left: 14px;
 }
 
 .dashboard-scope .dash-source-vars-row-info {

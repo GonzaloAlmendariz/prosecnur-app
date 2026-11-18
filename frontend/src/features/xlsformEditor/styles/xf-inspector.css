@@ -222,6 +222,11 @@ input.pulso-xfi-mono.is-invalid {
   line-height: 1.4;
 }
 
+.pulso-inspector.pulso-xfi .pulso-inspector-toggle .pulso-switch {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
 .pulso-inspector.pulso-xfi .pulso-inspector-toggle strong .pulso-xf-tech {
   font-weight: var(--pulso-weight-medium);
 }

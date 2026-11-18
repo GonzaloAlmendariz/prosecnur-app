@@ -4,6 +4,7 @@
 // estudio (radar), las de dos a cuatro bases elegidas en orden (brecha) o las mediciones en el orden de Carga (serie).
 
 import { useId, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { ordenEfectivo, resumenOrdenSerie } from "../../carga/armonizacionModel";
 import { nombrePublico, type TemaPublicos } from "../multiapiladas/temasPublicos";
 import { TemasPorPublico } from "../multiapiladas/TemasPorPublico";
@@ -157,11 +158,14 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
         <fieldset className="pulso-teq-corte">
           <legend className="pulso-f6-dato-rotulo">Indicador: respuestas que suman</legend>
           {escala.map((o) => (
-            <label key={o.codigo} className="pulso-teq-opcion">
-              <input type="checkbox" checked={corte.includes(o.codigo)}
-                     onChange={(e) => onCambio({ corte: conCodigo(corte, o.codigo, e.target.checked, escala) })} />
-              {o.etiqueta}
-            </label>
+            <div key={o.codigo} className="pulso-teq-opcion">
+              <PulsoSwitch
+                size="sm"
+                label={o.etiqueta}
+                checked={corte.includes(o.codigo)}
+                onCheckedChange={(on) => onCambio({ corte: conCodigo(corte, o.codigo, on, escala) })}
+              />
+            </div>
           ))}
         </fieldset>
       )}

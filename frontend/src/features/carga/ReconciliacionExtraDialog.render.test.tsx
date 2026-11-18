@@ -51,8 +51,8 @@ test("avisa el dato personal con su causa y lo deja sin marcar", () => {
   const dialogo = document.querySelector<HTMLElement>("[role='dialog']");
   expect(dialogo?.textContent).toContain("Dato potencialmente personal identificado");
   expect(dialogo?.textContent).toContain("Parece DNI: 8 dígitos en el 100 % de los casos con dato.");
-  const casillas = [...document.querySelectorAll<HTMLInputElement>(".pulso-recon-check")];
-  expect(casillas.map((c) => [c.id, c.checked])).toEqual([
+  const casillas = [...document.querySelectorAll<HTMLElement>("[role='switch'].pulso-recon-check")];
+  expect(casillas.map((c) => [c.id, c.getAttribute("aria-checked") === "true"])).toEqual([
     ["pulso-recon-row-dni_entrevistador", false],
     ["pulso-recon-row-fecha", true],
   ]);

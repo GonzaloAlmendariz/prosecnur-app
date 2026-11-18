@@ -31,7 +31,7 @@ describe("FinalImportReviewModal", () => {
     expect(markup).toContain("borrador editable");
     expect(markup).toContain("no publica");
     expect(markup).toContain("no confirma");
-    expect(markup).toContain('autofocus=""');
+    expect(markup).toContain('role="switch"');
     expect(markup).not.toMatch(/aprobad[oa]/i);
   });
 });

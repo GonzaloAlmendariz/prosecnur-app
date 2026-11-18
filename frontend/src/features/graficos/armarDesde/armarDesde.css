@@ -13,7 +13,7 @@
   cursor: progress;
 }
 
-/* Propuesta del plan para «Otros»: casilla explícita, nunca un cambio silencioso del interruptor. */
+/* Propuesta del plan para "Otros": interruptor explícito, nunca un cambio silencioso del interruptor. */
 .pulso-f6-armar-otros {
   display: flex;
   align-items: flex-start;
@@ -27,9 +27,8 @@
   line-height: 1.4;
 }
 
-.pulso-f6-armar-otros input {
-  flex: none;
-  margin-top: 2px;
+.pulso-f6-armar-otros .pulso-switch-field {
+  flex: 1 1 auto;
 }
 
 /* En la barra común (Láminas y Vista general) el botón vive a la derecha: el popover se alinea a su borde derecho para

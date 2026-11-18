@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { CheckCircle2, Columns3, Database, LayoutDashboard } from "lucide-react";
 import {
   apiDashboardCurationGet,
@@ -212,11 +213,12 @@ export function DashboardCurationGate({ onDone }: { onDone: () => void }) {
               return (
                 <section key={section.nombre} className="dash-curation-section">
                   <label className="dash-curation-section-head">
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={sectionIncluded}
                       disabled={!sectionEligible}
-                      onChange={() => toggleSection(section.nombre)}
+                      onCheckedChange={() => toggleSection(section.nombre)}
+                      ariaLabel={`Incluir la sección ${section.nombre}`}
                     />
                     <span>
                       <strong>{section.nombre}</strong>
@@ -235,11 +237,12 @@ export function DashboardCurationGate({ onDone }: { onDone: () => void }) {
                             v.default_include ? "is-default" : "is-muted"
                           }`}
                         >
-                          <input
-                            type="checkbox"
+                          <PulsoSwitch
+                            size="sm"
                             checked={checked}
                             disabled={!sectionIncluded || !v.default_include}
-                            onChange={() => toggleVar(v.name, v.default_include)}
+                            onCheckedChange={() => toggleVar(v.name, v.default_include)}
+                            ariaLabel={`Incluir ${v.label || v.name}`}
                           />
                           <span>
                             <span className="dash-curation-var-main">

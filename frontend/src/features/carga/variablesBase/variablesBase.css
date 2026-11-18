@@ -760,11 +760,8 @@
   cursor: pointer;
 }
 
-.pulso-vb-anexar-lista input {
+.pulso-vb-anexar-lista .pulso-switch {
   flex: none;
-  inline-size: 16px;
-  block-size: 16px;
-  accent-color: var(--module-accent);
 }
 
 .pulso-vb-anexar-lista code {

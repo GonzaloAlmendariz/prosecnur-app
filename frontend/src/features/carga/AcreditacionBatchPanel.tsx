@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -291,15 +292,15 @@ export function AcreditacionBatchPanel({ sessionId, refreshToken = 0, onPromoted
       <footer className="pulso-acreditacion-batch-actions">
         <span id="acreditacion-batch-action-guidance"><ShieldCheck size={14} aria-hidden="true" /> {createReason}</span>
         {preview?.replacement_required ? (
-          <label>
-            <input
-              type="checkbox"
+          <div>
+            <PulsoSwitch
+              size="sm"
+              label="Reemplazar juntas las bases existentes"
               checked={confirmReplacement}
-              onChange={(event) => setConfirmReplacement(event.target.checked)}
+              onCheckedChange={setConfirmReplacement}
               disabled={busy}
             />
-            Reemplazar juntas las bases existentes
-          </label>
+          </div>
         ) : null}
         <button
           type="button"

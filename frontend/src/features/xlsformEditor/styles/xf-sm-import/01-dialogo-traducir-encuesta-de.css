@@ -106,12 +106,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  cursor: pointer;
-}
-
-.pulso-xf-smi-check input {
-  margin: 0;
-  accent-color: var(--pulso-module-editor);
 }
 
 .pulso-xf-smi-error {

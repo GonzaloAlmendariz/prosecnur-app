@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
   useEffect,
   useMemo,
@@ -645,17 +646,13 @@ export function SlidePicker({
                   </section>
 
                   <div className="pulso-slide-library-insert-panel" data-qa-geometry-member>
-                    <label className="pulso-slide-library-continue">
-                      <input
-                        type="checkbox"
-                        checked={insertAndContinue}
-                        onChange={(event) => setInsertAndContinue(event.target.checked)}
-                      />
-                      <span>
-                        <strong>Insertar y seguir</strong>
-                        <small>Mantiene esta biblioteca abierta.</small>
-                      </span>
-                    </label>
+                    <PulsoSwitch
+                      size="sm"
+                      label="Insertar y seguir"
+                      description="Mantiene esta biblioteca abierta."
+                      checked={insertAndContinue}
+                      onCheckedChange={setInsertAndContinue}
+                    />
                     <PulsoButton
                       variant="primary"
                       size="lg"

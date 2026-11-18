@@ -306,12 +306,6 @@
   transform: scale(var(--mov-press-tarjeta, 0.985));
 }
 
-.pulso-sm-collector-picks-grid input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--sm-decision-accent);
-}
-
 .pulso-sm-collector-picks-grid label.is-selected {
   border-color: color-mix(in srgb, var(--sm-decision-accent) 34%, var(--pulso-border));
   background: color-mix(in srgb, var(--sm-decision-accent-soft) 58%, #fff);
@@ -3075,10 +3069,6 @@
 
 .pulso-recon-check {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  accent-color: var(--pulso-primary);
-  cursor: pointer;
 }
 
 .pulso-recon-row-name {
@@ -4817,7 +4807,7 @@
 .pulso-sm-collector-option {
   min-width: 0;
   display: grid;
-  grid-template-columns: 15px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
   align-items: start;
   gap: 7px;
   padding: 7px 8px;
@@ -4826,13 +4816,6 @@
   background: #fff;
   color: var(--pulso-text);
   cursor: pointer;
-}
-
-.pulso-sm-collector-option input {
-  width: 14px;
-  height: 14px;
-  margin-top: 1px;
-  accent-color: var(--pulso-primary);
 }
 
 .pulso-sm-collector-option span {
@@ -4855,7 +4838,7 @@
   line-height: 1.25;
 }
 
-.pulso-sm-collector-option:has(input:checked) {
+.pulso-sm-collector-option:has([aria-checked="true"]) {
   border-color: var(--pulso-primary-border);
   background: var(--pulso-primary-soft);
 }

@@ -2,6 +2,7 @@
 // Sale de BasesPanel.tsx en L6 (2026-10-28) sin cambio de comportamiento; el stepper llega en el paso 4.
 
 import { StageStepper } from "../../../components/StageStepper";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { pasoVigente, pasosDelAsistente, type EstadoAsistente } from "./pasosAsistente";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BotonConfigurarCredenciales } from "../BotonConfigurarCredenciales";
@@ -454,11 +455,12 @@ function SmCollectorPicker({
           if (!collectorId) return null;
           return (
             <label key={collectorId} className="pulso-sm-collector-option">
-              <input
-                type="checkbox"
+              <PulsoSwitch
+                size="sm"
                 disabled={disabled}
                 checked={selectedSet.has(collectorId)}
-                onChange={(event) => onChange(smToggleCollectorId(value, collectorId, event.target.checked, orderedIds))}
+                onCheckedChange={(on) => onChange(smToggleCollectorId(value, collectorId, on, orderedIds))}
+                ariaLabel={smCollectorDisplayName(collector)}
               />
               <span>
                 <strong>{smCollectorDisplayName(collector)}</strong>
@@ -469,11 +471,12 @@ function SmCollectorPicker({
         })}
         {missingSelected.map((collectorId) => (
           <label key={collectorId} className="pulso-sm-collector-option is-manual">
-            <input
-              type="checkbox"
+            <PulsoSwitch
+              size="sm"
               disabled={disabled}
               checked
-              onChange={(event) => onChange(smToggleCollectorId(value, collectorId, event.target.checked, orderedIds))}
+              onCheckedChange={(on) => onChange(smToggleCollectorId(value, collectorId, on, orderedIds))}
+              ariaLabel={`Recopilador ${collectorId}`}
             />
             <span>
               <strong>Recopilador {collectorId}</strong>

@@ -91,11 +91,6 @@
   line-height: 1.45;
 }
 
-.pulso-xf-sm-review-check input {
-  margin-top: 2px;
-  accent-color: var(--pulso-module-editor);
-}
-
 @media (max-width: 720px) {
   .pulso-xf-sm-review-row {
     grid-template-columns: 1fr;

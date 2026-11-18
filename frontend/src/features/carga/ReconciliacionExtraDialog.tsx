@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { AlertTriangle, Check, Database, EyeOff, Info, Loader2 } from "../../vendor/lucide-react";
 import { Dialog } from "../../components/Dialog";
 import { PulsoButton } from "../../components/PulsoButton";
@@ -111,13 +112,14 @@ export function ReconciliacionExtraDialog({
               className={`pulso-recon-row${isEmpty ? " is-empty" : ""}${checked ? " is-checked" : ""}`}
             >
               <label className="pulso-recon-row-label" htmlFor={rowId}>
-                <input
+                <PulsoSwitch
                   id={rowId}
-                  type="checkbox"
+                  size="sm"
                   className="pulso-recon-check"
+                  ariaLabel={extra.name}
                   checked={checked}
                   disabled={saving}
-                  onChange={() =>
+                  onCheckedChange={() =>
                     setIncluidas((prev) => toggleIncluida(info.extra, prev, extra.name))
                   }
                 />

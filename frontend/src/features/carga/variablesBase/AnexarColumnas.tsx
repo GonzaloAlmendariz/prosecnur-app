@@ -6,6 +6,7 @@
 // El estado vive en `anexarColumnasModel`.
 
 import { useId, useReducer, useRef, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { apiUpload, uploadKindForDataFile } from "../../../api/client";
 import { apiAnexarColumnas, apiAnexarVista } from "../../../api/estudio";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -176,13 +177,13 @@ export function AnexarColumnas({ base, onAnexadas, onCerrar }: {
               const elegida = e.elegidas.includes(c.nombre);
               return (
                 <li key={c.nombre} data-ya={c.ya_en_la_base ? "" : undefined}>
-                  {/* Selección de una lista sobre la que se actúa: casilla, no interruptor (ajustesSonInterruptores). */}
                   <label>
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={elegida}
                       disabled={c.ya_en_la_base || ocupado}
-                      onChange={() => despachar({ tipo: "alternar", nombre: c.nombre })}
+                      onCheckedChange={() => despachar({ tipo: "alternar", nombre: c.nombre })}
+                      ariaLabel={`Anexar la columna ${c.nombre}`}
                     />
                     <code title={c.nombre}>{c.nombre}</code>
                   </label>

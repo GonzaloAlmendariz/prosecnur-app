@@ -1,6 +1,7 @@
 // Auditoría de decisiones de SurveyMonkey del asistente de fuentes independientes (sale de BasesPanel.tsx en L6).
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { AlertTriangle, Check, CheckCircle2, Loader2, RefreshCw, Search, SlidersHorizontal, X as XIcon } from "lucide-react";
 import { apiSurveyMonkeyMultibaseDecisionApply, apiSurveyMonkeyMultibaseDecisionPreview } from "../../../api/client";
 import type { EstudioBase, EstudioPayload, SurveyMonkeyDecisionAudit, SurveyMonkeyDecisionPolicy } from "../../../api/client";
@@ -612,11 +613,12 @@ export function SmDecisionSuite({
                     const stateLabel = smDecisionCollectorStateLabel(collector, isSelected);
                     return (
                       <label key={collector.id} className={`${isTest ? "is-excluded" : ""}${!isTest && isSelected ? " is-selected" : ""}${changedFromSaved ? " is-pending" : ""}`}>
-                        <input
-                          type="checkbox"
+                        <PulsoSwitch
+                          size="sm"
                           checked={isSelected}
                           disabled={disabled || !!busy || isTest}
-                          onChange={(event) => toggleCollector(collector.id, event.target.checked)}
+                          onCheckedChange={(on) => toggleCollector(collector.id, on)}
+                          ariaLabel={smCollectorFriendlyName(collector.label, collector.id)}
                         />
                         <span>
                           <b>{smCollectorFriendlyName(collector.label, collector.id)}</b>

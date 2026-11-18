@@ -62,17 +62,9 @@
   cursor: pointer;
 }
 
-.pulso-armon-compartida-lista input,
-.pulso-armon-compartida-todas input {
+.pulso-armon-compartida-lista .pulso-switch {
   flex: 0 0 auto;
-  margin: 2px 0 0;
-  accent-color: var(--module-accent);
-}
-
-.pulso-armon-compartida-lista input:focus-visible,
-.pulso-armon-compartida-todas input:focus-visible {
-  outline: var(--mov-foco, 2px solid var(--pulso-primary));
-  outline-offset: 2px;
+  margin-top: 1px;
 }
 
 .pulso-armon-compartida-texto {

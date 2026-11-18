@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { CheckCircle2, ExternalLink, Loader2, Rocket } from "lucide-react";
 import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -290,15 +291,15 @@ export function DashboardPublishDialog({ defaultTitle, lastDeploy, onClose }: Pr
               disabled={publishing}
             />
           </label>
-          <label className="dash-publish-check">
-            <input
-              type="checkbox"
+          <div className="dash-publish-check">
+            <PulsoSwitch
+              size="sm"
+              label="Crear como privado"
               checked={isPrivate}
-              onChange={(e) => setIsPrivate(e.target.checked)}
+              onCheckedChange={setIsPrivate}
               disabled={publishing}
             />
-            Crear como privado
-          </label>
+          </div>
         </div>
 
         {publishing && (

@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   apiDashboardDimIconosDefaults,
@@ -438,21 +439,21 @@ export function DashboardCustomizeDialog({
                   const enabledCount = DASHBOARD_PESTANAS.filter((item) => tabsEnabled[item.id]).length;
                   const isLastEnabled = enabled && enabledCount === 1;
                   return (
-                    <label
+                    <div
                       key={id}
                       className={`dash-customize-tab-row ${enabled ? "is-on" : "is-off"}`}
                     >
-                      <input
-                        type="checkbox"
+                      <PulsoSwitch
+                        size="sm"
+                        label={<span className="dash-customize-tab-name">{tab.label}</span>}
                         checked={enabled}
                         disabled={isLastEnabled}
-                        onChange={(e) => setTabEnabled(id, e.target.checked)}
+                        onCheckedChange={(on) => setTabEnabled(id, on)}
                       />
-                      <span className="dash-customize-tab-name">{tab.label}</span>
                       {isLastEnabled && (
                         <span className="dash-customize-tab-hint">Mínimo una activa</span>
                       )}
-                    </label>
+                    </div>
                   );
                 })}
               </div>
@@ -551,31 +552,31 @@ export function DashboardCustomizeDialog({
                   </div>
 
                   <div className="dash-customize-foda-toggles">
-                    <label className="dash-dim-checkbox">
-                      <input
-                        type="checkbox"
+                    <div className="dash-dim-checkbox">
+                      <PulsoSwitch
+                        size="sm"
+                        label="Usar iconos cuando la vista lo permita"
                         checked={fodaIconosEnabled}
-                        onChange={(e) => setFodaIconosEnabled(e.target.checked)}
+                        onCheckedChange={setFodaIconosEnabled}
                       />
-                      Usar iconos cuando la vista lo permita
-                    </label>
-                    <label className="dash-dim-checkbox">
-                      <input
-                        type="checkbox"
+                    </div>
+                    <div className="dash-dim-checkbox">
+                      <PulsoSwitch
+                        size="sm"
+                        label="Mostrar leyenda de iconos"
                         checked={fodaIconLegend}
                         disabled={!fodaIconosEnabled}
-                        onChange={(e) => setFodaIconLegend(e.target.checked)}
+                        onCheckedChange={setFodaIconLegend}
                       />
-                      Mostrar leyenda de iconos
-                    </label>
-                    <label className="dash-dim-checkbox">
-                      <input
-                        type="checkbox"
+                    </div>
+                    <div className="dash-dim-checkbox">
+                      <PulsoSwitch
+                        size="sm"
+                        label="Mostrar Total"
                         checked={fodaShowTotal}
-                        onChange={(e) => setFodaShowTotal(e.target.checked)}
+                        onCheckedChange={setFodaShowTotal}
                       />
-                      Mostrar Total
-                    </label>
+                    </div>
                   </div>
 
                   <div className="dash-customize-field-grid">
@@ -710,14 +711,14 @@ export function DashboardCustomizeDialog({
                   ]}
                   onChange={(v) => setRadarModo(v as "uno" | "facet" | "alternante")}
                 />
-                <label className="dash-dim-checkbox">
-                  <input
-                    type="checkbox"
+                <div className="dash-dim-checkbox">
+                  <PulsoSwitch
+                    size="sm"
+                    label="Animar entrada de mayor a menor"
                     checked={radarAnimado}
-                    onChange={(e) => setRadarAnimado(e.target.checked)}
+                    onCheckedChange={setRadarAnimado}
                   />
-                  Animar entrada de mayor a menor
-                </label>
+                </div>
                 <SliderField id="dash-radar-min" label="Mín" min={0} max={95} step={5} value={radarMin} onChange={setRadarMin} />
                 <SliderField id="dash-radar-max" label="Máx" min={Math.max(radarMin + 5, 50)} max={200} step={5} value={radarMax} onChange={setRadarMax} />
               </SettingBlock>

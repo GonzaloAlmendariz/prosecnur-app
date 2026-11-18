@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Check, Cloud, RefreshCw, ShieldCheck } from "../../../vendor/lucide-react";
 import type {
   SurveyMonkeyListItem,
@@ -166,14 +167,14 @@ export function SmConexionSection({
         </div>
 
         <div className="pulso-xf-smi-renglon is-secundario">
-          <label className="pulso-xf-smi-check">
-            <input
-              type="checkbox"
+          <div className="pulso-xf-smi-check">
+            <PulsoSwitch
+              size="sm"
+              label="Recordar en este equipo (cifrado)"
               checked={rememberToken}
-              onChange={(e) => onRememberToggle(e.target.checked)}
+              onCheckedChange={onRememberToggle}
             />
-            Recordar en este equipo (cifrado)
-          </label>
+          </div>
           {tokenUi.hasUsableToken ? (
             <span className="pulso-xf-smi-token-activo">
               {tokenState.active_profile_alias ? `Perfil ${tokenState.active_profile_alias}, ` : ""}
