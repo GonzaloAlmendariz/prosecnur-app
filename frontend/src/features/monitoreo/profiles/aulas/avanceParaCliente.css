@@ -110,14 +110,13 @@
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  border-left: 3px solid transparent;
   font-weight: 400;
   text-align: left;
 }
 
 /* Sólo se pinta la que NO ha cerrado su cuota: es lo que pide acción. */
 .mon-profile-page.is-aulas-flow .aulas-cliente-tabla tbody tr.es-abierta .aulas-cliente-nombre-celda {
-  border-left-color: var(--pulso-danger-fg);
+  background: color-mix(in srgb, var(--pulso-danger-fg) 9%, transparent);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-cliente-tabla tbody tr.es-en-foco {

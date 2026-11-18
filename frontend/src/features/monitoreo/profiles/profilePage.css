@@ -1659,7 +1659,7 @@
 }
 
 .mon-acr-model-list button.is-active {
-  box-shadow: inset 3px 0 0 var(--pulso-module-monitoring), 0 8px 20px rgba(190, 18, 60, 0.08);
+  box-shadow: inset 0 0 0 1px var(--pulso-module-monitoring), 0 8px 20px rgba(190, 18, 60, 0.08);
 }
 
 .mon-acr-model-list button:active {
@@ -2939,7 +2939,7 @@
 }
 
 .mon-acr-case-table tr.is-selected {
-  box-shadow: inset 3px 0 0 var(--acr-row-accent);
+  background: color-mix(in srgb, var(--acr-row-accent) 10%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-acr-case-table tbody tr:hover {
@@ -3943,7 +3943,7 @@
   border: 1px solid color-mix(in srgb, var(--channel-accent) 18%, var(--pulso-border));
   border-radius: 8px;
   background: color-mix(in srgb, var(--channel-soft) 74%, #fff);
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--channel-accent) 66%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--channel-accent) 66%, transparent);
   color: color-mix(in srgb, var(--channel-accent) 72%, var(--pulso-text));
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
@@ -6534,7 +6534,7 @@
 
 .mon-phone-filter-suggestions button.is-active {
   border-color: color-mix(in srgb, var(--pulso-success-fg) 48%, var(--pulso-border));
-  box-shadow: inset 3px 0 0 var(--pulso-success-fg);
+  box-shadow: inset 0 0 0 1px var(--pulso-success-fg);
 }
 
 .mon-phone-filter-suggestions button strong,
@@ -9311,7 +9311,7 @@
   display: grid;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--compare-case-accent) 20%, var(--pulso-border));
-  border-left: 4px solid var(--compare-case-accent);
+  border-color: color-mix(in srgb, var(--compare-case-accent) 60%, var(--pulso-border));
   border-radius: 10px;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--compare-case-accent) 5%, transparent), transparent 56%),
@@ -10588,7 +10588,7 @@
 
 .mon-acr-subsanacion-list button.is-active {
   border-color: color-mix(in srgb, var(--query-command-accent) 34%, var(--pulso-border));
-  box-shadow: inset 3px 0 0 var(--query-command-accent);
+  box-shadow: inset 0 0 0 1px var(--query-command-accent);
 }
 
 .mon-acr-subsanacion-list button strong,
@@ -11034,7 +11034,7 @@
   align-items: center;
   gap: 2px 6px;
   border: 1px solid color-mix(in srgb, var(--advance-dot) 18%, var(--pulso-border));
-  border-left: 3px solid var(--advance-dot);
+  border-color: color-mix(in srgb, var(--advance-dot) 60%, var(--pulso-border));
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.82);
   padding: 5px 7px;
@@ -11245,7 +11245,7 @@
   display: grid;
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--survey-actor-kpi) 22%, var(--pulso-border));
-  border-left: 3px solid var(--survey-actor-kpi);
+  border-color: color-mix(in srgb, var(--survey-actor-kpi) 60%, var(--pulso-border));
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.78);
   padding: 7px 9px;
@@ -11612,7 +11612,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--advance-mini-kpi) 22%, var(--pulso-border));
-  border-left: 2px solid var(--advance-mini-kpi);
+  border-color: color-mix(in srgb, var(--advance-mini-kpi) 60%, var(--pulso-border));
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.8);
   padding: 4px 6px;
@@ -11704,7 +11704,7 @@
   align-items: center;
   gap: 1px 6px;
   border-top-width: 1px;
-  border-left: 2px solid var(--advance-day-metric);
+  border-color: color-mix(in srgb, var(--advance-day-metric) 60%, var(--pulso-border));
   padding: 4px 7px;
 }
 
@@ -16725,7 +16725,7 @@ button.mon-acr-requirement-metric:active {
   align-content: start;
   gap: 3px 6px;
   border: 1px solid color-mix(in srgb, var(--storage-dot) 18%, var(--pulso-border));
-  border-left: 3px solid var(--storage-dot);
+  border-color: color-mix(in srgb, var(--storage-dot) 60%, var(--pulso-border));
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.82);
   padding: 8px;
@@ -16897,7 +16897,7 @@ button.mon-acr-requirement-metric:active {
   gap: 4px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--trend-metric-accent) 18%, var(--pulso-border));
-  border-left: 3px solid var(--trend-metric-accent);
+  border-color: color-mix(in srgb, var(--trend-metric-accent) 60%, var(--pulso-border));
   border-radius: 10px;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--trend-metric-accent) 8%, transparent), transparent 48%),
@@ -18050,15 +18050,7 @@ button.mon-acr-requirement-metric:active {
 }
 
 .mon-query-table tr.is-selected {
-  box-shadow: inset 3px 0 0 var(--row-accent);
-}
-
-.mon-query-table td:first-child {
-  border-left: 3px solid transparent;
-}
-
-.mon-query-table tr.is-selected td:first-child {
-  border-left-color: var(--row-accent);
+  background: color-mix(in srgb, var(--row-accent) 10%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-query-table button {

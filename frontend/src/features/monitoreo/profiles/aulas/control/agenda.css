@@ -332,16 +332,16 @@
   padding: 5px var(--pulso-space-2);
   overflow: hidden;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--aulas-ag-navy);
+  border-color: color-mix(in srgb, var(--aulas-ag-navy) 60%, var(--pulso-border));
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.25;
 }
 
-.aulas-ag-cita[data-estado="aplicada"] { border-left-color: var(--aulas-ag-ok); }
-.aulas-ag-cita[data-estado="sin-parte"] { border-left-color: var(--aulas-ag-aviso); }
-.aulas-ag-cita[data-estado="vencida"] { border-left-color: var(--aulas-ag-riesgo); }
+.aulas-ag-cita[data-estado="aplicada"] { border-color: var(--aulas-ag-ok); }
+.aulas-ag-cita[data-estado="sin-parte"] { border-color: var(--aulas-ag-aviso); }
+.aulas-ag-cita[data-estado="vencida"] { border-color: var(--aulas-ag-riesgo); }
 
 /* Hora y lugar comparten línea; si no caben, se recortan dentro de la tarjeta
    y nunca se salen de ella. */

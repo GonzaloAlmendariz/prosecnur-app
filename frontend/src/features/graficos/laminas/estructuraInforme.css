@@ -224,7 +224,7 @@
 
 .pulso-f6-lamina.is-activa {
   background: var(--module-accent-soft);
-  box-shadow: inset 2px 0 0 var(--module-accent);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-f6-lamina:focus-visible,

@@ -2754,7 +2754,7 @@
 .mon-field-occurrences-register-row.is-sin_conciliacion { --occurrence-register-row-color: var(--occurrence-review-color); }
 
 .mon-field-occurrences-register-row:not(.is-head) {
-  border-left: 3px solid color-mix(in srgb, var(--occurrence-register-row-color) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--occurrence-register-row-color) 72%, transparent);
 }
 
 .mon-field-occurrences-register-row:last-child {
@@ -3862,8 +3862,8 @@
   background: color-mix(in srgb, var(--pulso-surface-2) 78%, #fff);
 }
 
-.mon-territorial-ump-table tbody tr.is-selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--pulso-primary);
+.mon-territorial-ump-table tbody tr.is-selected td {
+  background: color-mix(in srgb, var(--pulso-primary) 10%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-table td strong,
@@ -5479,7 +5479,7 @@
 
 .mon-territorial-geo-case-row.is-selected {
   box-shadow:
-    inset 3px 0 0 var(--geo-row-color),
+    inset 0 0 0 1px var(--geo-row-color),
     0 8px 18px rgba(15, 23, 42, 0.055);
 }
 
@@ -5616,7 +5616,7 @@
 .mon-territorial-geo-case-row.is-focused-point {
   border-color: color-mix(in srgb, var(--geo-row-color) 56%, var(--pulso-border));
   box-shadow:
-    inset 3px 0 0 var(--geo-row-color),
+    inset 0 0 0 1px var(--geo-row-color),
     0 10px 22px color-mix(in srgb, var(--geo-row-color) 12%, transparent);
 }
 

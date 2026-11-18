@@ -43,7 +43,7 @@
   box-shadow: 0 8px 24px rgba(16, 21, 31, 0.16);
   padding: 6px 9px;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-module-monitoring);
+  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 60%, var(--pulso-border));
   border-radius: 6px;
   background: var(--pulso-surface-2);
   font-size: var(--pulso-type-body-size);

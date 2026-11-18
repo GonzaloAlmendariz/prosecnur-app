@@ -34,7 +34,7 @@
   padding: 6px 9px;
   border-radius: 8px;
   background: var(--pulso-surface-2);
-  border-left: 3px solid var(--pulso-border);
+  border: 1px solid transparent;
   min-width: 0;
 }
 .mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li b {
@@ -51,10 +51,10 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-vacio b { color: var(--pulso-text-faint); }
-.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-por_contactar { border-left-color: var(--pulso-accent-violet); }
-.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-en_gestion { border-left-color: var(--pulso-warn-fg); }
-.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-con_fecha { border-left-color: var(--pulso-primary); }
-.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-aplicado { border-left-color: var(--pulso-success-fg); }
+.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-por_contactar { border-color: var(--pulso-accent-violet); }
+.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-en_gestion { border-color: var(--pulso-warn-fg); }
+.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-con_fecha { border-color: var(--pulso-primary); }
+.mon-profile-page.is-aulas-flow .aulas-pedidos-escalera li.es-aplicado { border-color: var(--pulso-success-fg); }
 
 .mon-profile-page.is-aulas-flow .aulas-pedidos-lista {
   display: grid; gap: 5px; margin: 0; padding: 0; list-style: none;
@@ -180,12 +180,12 @@
   padding: 5px 9px;
   border-radius: 7px;
   background: var(--pulso-surface-3);
-  border-left: 3px solid var(--pulso-success-fg);
+  border: 1px solid var(--pulso-success-fg);
   font-size: var(--aulas-sec);
   color: var(--pulso-text-soft);
   line-height: 1.45;
 }
-.mon-profile-page.is-aulas-flow .aulas-acuse-marca.es-fallo { border-left-color: var(--pulso-danger-fg); }
+.mon-profile-page.is-aulas-flow .aulas-acuse-marca.es-fallo { border-color: var(--pulso-danger-fg); }
 .mon-profile-page.is-aulas-flow .aulas-acuse-marca b { color: var(--pulso-text); }
 .mon-profile-page.is-aulas-flow .aulas-acuse-marca button {
   border: 0; background: none; padding: 0;

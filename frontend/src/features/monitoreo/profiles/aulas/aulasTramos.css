@@ -84,8 +84,8 @@
 
 /* El tramo en curso se señala con un filete al costado, no con un relleno: el
  * fondo saturado tapa las cifras, que es el dato. */
-.mon-profile-page.is-aulas-flow .aulas-tramos-tabla tr.es-vigente td:first-child {
-  box-shadow: inset 2px 0 0 var(--pulso-accent-steel);
+.mon-profile-page.is-aulas-flow .aulas-tramos-tabla tr.es-vigente td {
+  background: color-mix(in srgb, var(--pulso-accent-steel) 10%, transparent);
 }
 .mon-profile-page.is-aulas-flow .aulas-tramos-marca {
   display: inline-block;

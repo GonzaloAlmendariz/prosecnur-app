@@ -413,24 +413,23 @@
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-left-width: 3px;
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   --xf-veredicto-fg: var(--pulso-text);
 }
 
 .pulso-xf-campana-veredicto.is-success {
-  border-left-color: var(--pulso-success-fg);
+  border-color: var(--pulso-success-fg);
   --xf-veredicto-fg: var(--pulso-success-fg);
 }
 
 .pulso-xf-campana-veredicto.is-warning {
-  border-left-color: var(--pulso-warn-fg);
+  border-color: var(--pulso-warn-fg);
   --xf-veredicto-fg: var(--pulso-warn-fg);
 }
 
 .pulso-xf-campana-veredicto.is-danger {
-  border-left-color: var(--pulso-danger-fg);
+  border-color: var(--pulso-danger-fg);
   --xf-veredicto-fg: var(--pulso-danger-fg);
 }
 

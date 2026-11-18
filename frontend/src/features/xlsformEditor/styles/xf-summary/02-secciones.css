@@ -254,7 +254,7 @@
   }
 
   .pulso-xf-res-tabla tbody tr.is-pesada > th.is-seccion {
-    box-shadow: inset 3px 0 0 var(--xf-res-acento);
+    background: color-mix(in srgb, var(--xf-res-acento) 10%, transparent);
   }
 }
 

@@ -55,17 +55,16 @@
   gap: 4px;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-border-strong);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface-2);
 }
 
 .mon-nb-cifra.is-grave {
-  border-left-color: var(--nb-grave);
+  border-color: var(--nb-grave);
 }
 
 .mon-nb-cifra.is-aviso {
-  border-left-color: var(--nb-aviso);
+  border-color: var(--nb-aviso);
 }
 
 .mon-nb .mon-nb-cifra strong {
@@ -119,16 +118,12 @@
   height: 34px;
 }
 
-.mon-nb-tabla tbody tr > :first-child {
-  border-left: 3px solid transparent;
+.mon-nb-tabla tbody tr.is-grave > * {
+  background: color-mix(in srgb, var(--nb-grave) 9%, transparent);
 }
 
-.mon-nb-tabla tbody tr.is-grave > :first-child {
-  border-left-color: var(--nb-grave);
-}
-
-.mon-nb-tabla tbody tr.is-aviso > :first-child {
-  border-left-color: var(--nb-aviso);
+.mon-nb-tabla tbody tr.is-aviso > * {
+  background: color-mix(in srgb, var(--nb-aviso) 9%, transparent);
 }
 
 .mon-nb-tabla tbody th > button {
@@ -190,15 +185,15 @@
   gap: var(--pulso-space-3);
   min-height: 0;
   padding: var(--pulso-space-4);
-  border-left: 3px solid var(--pulso-border-strong);
+  border: 1px solid var(--pulso-border);
 }
 
 .mon-nb-ficha.is-grave {
-  border-left-color: var(--nb-grave);
+  border-color: var(--nb-grave);
 }
 
 .mon-nb-ficha.is-aviso {
-  border-left-color: var(--nb-aviso);
+  border-color: var(--nb-aviso);
 }
 
 .mon-nb-ficha-cabecera {

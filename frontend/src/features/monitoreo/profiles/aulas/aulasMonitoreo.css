@@ -1171,7 +1171,7 @@
 .mon-profile-page.is-aulas-flow .aulas-cuota-aviso {
   margin: 0 0 var(--pulso-space-2, 8px);
   padding: var(--pulso-space-2, 8px) var(--pulso-space-3, 12px);
-  border-left: 2px solid var(--pulso-warn-fg);
+  border: 1px solid var(--pulso-warn-fg);
   border-radius: var(--pulso-radius-sm, 4px);
   background: var(--pulso-warn-bg, transparent);
   font-size: var(--aulas-txt);
@@ -1213,15 +1213,14 @@
   gap: 12px;
   padding: 7px 10px;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: rgba(255, 255, 255, 0.86);
 }
 
 /* La franja izquierda dice el desenlace sin leer nada. */
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-titular { border-left-color: var(--pulso-state-ready-fg); }
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-reemplazo { border-left-color: var(--pulso-state-partial-fg); }
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-abierta { border-left-color: var(--pulso-danger-fg, var(--pulso-resultado-rechazo)); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-titular { border-color: var(--pulso-state-ready-fg); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-reemplazo { border-color: var(--pulso-state-partial-fg); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-abierta { border-color: var(--pulso-danger-fg, var(--pulso-resultado-rechazo)); }
 
 /* El banco de extras. Las facultades son filtro Y resumen a la vez: la misma
    fila dice cuánto queda ahí y sirve para entrar. Dos superficies —una tabla de
@@ -1477,7 +1476,6 @@
   gap: 8px;
   padding: 9px 11px;
   border: 1px solid var(--pulso-border);
-  border-left-width: 3px;
   border-radius: var(--pulso-radius-card);
   background: rgba(255, 255, 255, 0.92);
 }
@@ -1487,7 +1485,7 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-control.es-correcto {
-  border-left-color: color-mix(in srgb, var(--pulso-resultado-efectiva) 55%, var(--pulso-border));
+  border-color: color-mix(in srgb, var(--pulso-resultado-efectiva) 55%, var(--pulso-border));
 }
 
 .mon-profile-page.is-aulas-flow .aulas-control.es-correcto svg {
@@ -1506,7 +1504,7 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-control.es-advertencia {
-  border-left-color: color-mix(in srgb, var(--pulso-resultado-parcial) 65%, var(--pulso-border));
+  border-color: color-mix(in srgb, var(--pulso-resultado-parcial) 65%, var(--pulso-border));
   background: color-mix(in srgb, var(--pulso-warn-bg) 32%, #fff);
 }
 
@@ -1515,7 +1513,7 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-control.es-revisar {
-  border-left-color: color-mix(in srgb, var(--pulso-resultado-rechazo) 60%, var(--pulso-border));
+  border-color: color-mix(in srgb, var(--pulso-resultado-rechazo) 60%, var(--pulso-border));
   background: color-mix(in srgb, var(--pulso-resultado-rechazo) 5%, #fff);
 }
 
@@ -1575,7 +1573,6 @@
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-left-width: 3px;
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
 }
@@ -1601,15 +1598,15 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-umbrales-celdas li.es-efectiva {
-  border-left-color: var(--pulso-success-fg);
+  border-color: var(--pulso-success-fg);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-umbrales-celdas li.es-parcial {
-  border-left-color: var(--pulso-warn-fg);
+  border-color: var(--pulso-warn-fg);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-umbrales-celdas li.es-fallo {
-  border-left-color: var(--pulso-danger-fg);
+  border-color: var(--pulso-danger-fg);
 }
 
 /* El embudo del parte: tres pasos que angostan. Misma reja que la
@@ -1922,7 +1919,7 @@
 .mon-profile-page.is-aulas-flow .aulas-fuentes-regla {
   margin: 0;
   padding: 8px 11px;
-  border-left: 3px solid color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
+  border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
   border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-module-monitoring) 5%, transparent);
   color: var(--pulso-text-soft);
@@ -2037,7 +2034,7 @@
 .mon-profile-page.is-aulas-flow .aulas-avance-sin-atribuir {
   margin: 4px 0 0;
   padding: 6px 9px;
-  border-left: 3px solid color-mix(in srgb, var(--pulso-warn-fg) 55%, var(--pulso-border));
+  border: 1px solid color-mix(in srgb, var(--pulso-warn-fg) 55%, var(--pulso-border));
   border-radius: var(--pulso-radius-chip);
   background: color-mix(in srgb, var(--pulso-warn-bg) 40%, transparent);
   color: var(--pulso-text);
@@ -3036,7 +3033,7 @@
  * seca— conservan el suyo y se ven a la vez. */
 .mon-profile-page.is-aulas-flow li.es-en-foco {
   background: color-mix(in srgb, var(--pulso-primary, #002457) 6%, transparent);
-  box-shadow: inset 2px 0 0 var(--pulso-primary, #002457);
+  font-weight: var(--pulso-weight-semibold);
   border-radius: 6px;
 }
 
@@ -3123,7 +3120,7 @@
   align-items: center;
   gap: 10px;
   padding: 5px 8px;
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
   border-radius: 6px;
   min-width: 0;
 }
@@ -3141,12 +3138,12 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-colchon-lista > li.es-riesgo {
-  border-left-color: var(--pulso-danger-fg);
+  border-color: var(--pulso-danger-fg);
   background: var(--pulso-surface-2);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-colchon-lista > li.es-cubierta {
-  border-left-color: var(--pulso-success-fg);
+  border-color: var(--pulso-success-fg);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-colchon-nombre {
@@ -3482,7 +3479,7 @@
   align-items: center;
   gap: 8px;
   padding: 3px 6px;
-  border-left: 3px solid var(--pulso-danger-fg);
+  border: 1px solid var(--pulso-danger-fg);
   border-radius: 4px;
   min-width: 0;
   font-size: var(--aulas-txt);
@@ -3693,7 +3690,7 @@
 
 .mon-profile-page.is-aulas-flow .aulas-anticipacion-sinbanco {
   margin: 0; font-size: var(--aulas-sec); color: var(--pulso-resultado-rechazo);
-  border-left: 2px solid var(--pulso-resultado-rechazo); padding-left: 8px;
+  padding-left: 8px;
 }
 .mon-profile-page.is-aulas-flow .aulas-anticipacion-lista li {
   /* Cada fila es su propia grilla, asi que la ultima columna NO puede ser
@@ -4289,14 +4286,14 @@
 .mon-profile-page.is-aulas-flow .aulas-banco-consumo-lista > li {
   display: grid; grid-template-columns: minmax(140px, 1fr) 108px 70px 104px;
   align-items: center; gap: 10px; padding: 3px 6px;
-  border-left: 3px solid transparent; border-radius: 6px; min-width: 0; font-size: var(--aulas-txt);
+  border: 1px solid transparent; border-radius: 6px; min-width: 0; font-size: var(--aulas-txt);
 }
 .mon-profile-page.is-aulas-flow .aulas-banco-consumo-cabecera {
   color: var(--pulso-text-faint); font-size: var(--aulas-min); letter-spacing: 0.04em; font-weight: 600;
 }
 .mon-profile-page.is-aulas-flow .aulas-banco-consumo-cabecera > span:nth-child(n + 2) { text-align: right; }
 .mon-profile-page.is-aulas-flow .aulas-banco-consumo-lista > li.es-seca {
-  border-left-color: var(--pulso-danger-fg); background: var(--pulso-surface-2);
+  border-color: var(--pulso-danger-fg); background: var(--pulso-surface-2);
 }
 .mon-profile-page.is-aulas-flow .aulas-banco-consumo-nombre { min-width: 0; overflow-wrap: anywhere; }
 .mon-profile-page.is-aulas-flow .aulas-banco-consumo-cifra,
@@ -5154,9 +5151,9 @@
 .mon-profile-page.is-aulas-flow .aulas-ficha-nota {
   margin: 0;
   padding: 7px 10px;
-  border-left: 2px solid color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
+  border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
   background: var(--pulso-surface-2);
-  border-radius: 0 8px 8px 0;
+  border-radius: 8px;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
 }

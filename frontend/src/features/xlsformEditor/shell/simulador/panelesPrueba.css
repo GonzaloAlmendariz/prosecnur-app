@@ -91,7 +91,7 @@
 
 /* Pregunta que impide finalizar o cuya respuesta incumple su regla. */
 .pulso-xfsim-card.is-pendiente,
-.pulso-xfsim-card.is-error { border-color: var(--pulso-warn-border); border-left-color: var(--pulso-warn-fg); }
+.pulso-xfsim-card.is-error { border-color: var(--pulso-warn-fg); }
 .pulso-xfsim-error { margin: 8px 0 0 21px; color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); line-height: 1.4; }
 
 /* La opción se lee alineada a la izquierda, como en el teléfono (el estilo global de botón la centraba). */

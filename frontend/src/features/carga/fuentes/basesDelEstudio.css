@@ -121,7 +121,7 @@
 .pulso-bde-version-resultado {
   align-items: flex-start;
   border-color: var(--pulso-border);
-  border-left: 3px solid var(--pulso-primary);
+  border-color: color-mix(in srgb, var(--pulso-primary) 60%, var(--pulso-border));
   background: var(--pulso-surface);
   color: var(--pulso-text);
 }

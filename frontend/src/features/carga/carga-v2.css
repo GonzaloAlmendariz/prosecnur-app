@@ -991,7 +991,7 @@
   background:
     linear-gradient(180deg, #fff, color-mix(in srgb, var(--platform-soft) 28%, #fff));
   box-shadow:
-    inset 3px 0 0 var(--platform-accent),
+    inset 0 0 0 1px var(--platform-accent),
     0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
@@ -2779,7 +2779,7 @@
 /* Procedencia Monitoreo: acento propio del módulo (carmín) para dejar claro
    que el instrumento fue detectado desde Monitoreo, no cargado a mano. */
 .pulso-carga-frame .pulso-kobo-detected.is-from-monitoreo {
-  border-left: 3px solid var(--pulso-module-monitoring);
+  border: 1px solid var(--pulso-module-monitoring);
   background: color-mix(in srgb, var(--pulso-module-monitoring) 5%, var(--pulso-surface, #fff));
 }
 .pulso-carga-frame .pulso-kobo-detected.is-from-monitoreo .pulso-kobo-detected-icon {
@@ -2829,14 +2829,14 @@
   align-items: center;
   padding: 14px 16px;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-module-monitoring);
+  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 60%, var(--pulso-border));
   border-radius: 14px;
   background: color-mix(in srgb, var(--pulso-module-monitoring) 5%, var(--pulso-surface));
   animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out) both;
 }
 
 .pulso-carga-frame .pulso-carga-handoff.is-warning {
-  border-left-color: var(--pulso-warn-border);
+  border-color: var(--pulso-warn-border);
   background: color-mix(in srgb, var(--pulso-warn-bg) 40%, var(--pulso-surface));
 }
 
@@ -4353,7 +4353,6 @@
 .pulso-sm-case-row {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 80%, transparent);
-  border-left: 3px solid transparent;
   border-radius: 9px;
   background: #fff;
   transition:
@@ -4363,12 +4362,12 @@
 }
 
 .pulso-sm-case-row.is-observed {
-  border-left-color: var(--pulso-warn-accent);
+  border-color: var(--pulso-warn-accent);
   background: color-mix(in srgb, var(--pulso-warn-bg) 16%, #fff);
 }
 
 .pulso-sm-case-row.is-included:not(.is-observed) {
-  border-left-color: var(--pulso-success-fg);
+  border-color: var(--pulso-success-fg);
   background: color-mix(in srgb, var(--pulso-success-bg) 16%, #fff);
 }
 
@@ -5540,19 +5539,18 @@
   gap: 11px;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-left-width: 3px;
   border-radius: 10px;
   background: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 .pulso-sm-independent-workbench .pulso-sm-workbook-import.is-workbook {
-  border-left-color: var(--pulso-module-processing);
+  border-color: var(--pulso-module-processing);
   background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--pulso-module-processing-soft) 12%, #fff 88%));
 }
 
 .pulso-sm-independent-workbench .pulso-sm-workbook-import.is-sav {
-  border-left-color: var(--pulso-warn-accent);
+  border-color: var(--pulso-warn-accent);
   background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--pulso-warn-bg) 18%, #fff 82%));
 }
 
@@ -6701,7 +6699,6 @@
 }
 
 .pulso-question-map-tile.is-calculate {
-  border-left-width: 4px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.28)),
     var(--pulso-surface);

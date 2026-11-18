@@ -117,12 +117,12 @@
   padding: 5px 8px;
   border-radius: 8px;
   background: var(--pulso-surface-2);
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
   min-width: 0;
 }
 /* Relegar no descalifica: el aviso va en el filo, no en el fondo. */
-.mon-profile-page.is-aulas-flow .aulas-eleccion-cola li.es-docente { border-left-color: var(--pulso-warn-fg); }
-.mon-profile-page.is-aulas-flow .aulas-eleccion-cola li.es-curso { border-left-color: var(--pulso-border-strong); }
+.mon-profile-page.is-aulas-flow .aulas-eleccion-cola li.es-docente { border-color: var(--pulso-warn-fg); }
+.mon-profile-page.is-aulas-flow .aulas-eleccion-cola li.es-curso { border-color: var(--pulso-border-strong); }
 
 .mon-profile-page.is-aulas-flow .aulas-eleccion-puesto {
   display: grid; place-items: center;

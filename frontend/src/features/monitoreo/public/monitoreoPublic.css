@@ -320,7 +320,7 @@
 .mon-public-section-rail button.is-active {
   border-color: color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
   background: color-mix(in srgb, var(--pulso-module-monitoring) 7%, var(--pulso-surface));
-  box-shadow: inset 3px 0 0 var(--pulso-module-monitoring), var(--pulso-shadow-low);
+  box-shadow: inset 0 0 0 1px var(--pulso-module-monitoring), var(--pulso-shadow-low);
 }
 
 .mon-public-section-rail button.is-active span,

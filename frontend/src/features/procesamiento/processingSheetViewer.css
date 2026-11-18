@@ -518,7 +518,6 @@
 
 .pulso-processing-sheet-table thead th.is-coded {
   background: color-mix(in srgb, var(--sheet-kind) 10%, #fff 90%);
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--sheet-kind) 74%, transparent);
 }
 
 .pulso-processing-sheet-table thead th.is-coded button em {
@@ -527,7 +526,6 @@
 
 .pulso-processing-sheet-table tbody td.is-coded {
   background: color-mix(in srgb, var(--sheet-kind) 7%, #fff 93%);
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--sheet-kind) 48%, transparent);
 }
 
 .pulso-processing-sheet-table tbody tr:nth-child(even) td.is-coded {
@@ -1011,7 +1009,6 @@
 .pulso-processing-sheet-table thead th.is-roster-col {
   background: color-mix(in srgb, var(--pulso-repeat-bg) 62%, transparent);
   box-shadow:
-    inset 3px 0 0 var(--pulso-repeat-accent),
     inset 0 -1px 0 color-mix(in srgb, var(--pulso-repeat-border) 76%, transparent);
 }
 
@@ -1019,7 +1016,6 @@
 .pulso-processing-sheet-table tbody td.is-roster-person,
 .pulso-processing-sheet-table tbody tr:nth-child(even) td.is-roster-person {
   background: var(--pulso-repeat-bg);
-  box-shadow: inset 3px 0 0 var(--pulso-repeat-accent);
   color: var(--pulso-repeat-fg);
   font-weight: var(--pulso-control-weight);
 }

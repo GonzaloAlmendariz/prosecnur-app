@@ -115,7 +115,7 @@
 .pulso-preg-opcion.is-activa { background: var(--module-accent-soft); }
 
 .pulso-preg-opcion[aria-selected="true"] {
-  box-shadow: inset 2px 0 0 var(--module-accent);
+  box-shadow: inset 0 0 0 1px var(--module-accent);
   font-weight: var(--pulso-weight-semibold);
 }
 

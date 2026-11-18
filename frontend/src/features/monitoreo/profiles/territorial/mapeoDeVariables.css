@@ -82,16 +82,15 @@
   padding: 12px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-left-width: 3px;
   border-radius: var(--pulso-radius-card);
 }
 
 .mapeo-var__item.is-ready {
-  border-left-color: var(--pulso-success-border);
+  border-color: var(--pulso-success-border);
 }
 
 .mapeo-var__item.is-warning {
-  border-left-color: var(--pulso-warn-border);
+  border-color: var(--pulso-warn-border);
 }
 
 .mapeo-var__item.is-dirty {
@@ -184,7 +183,6 @@
  * mostró la pista completamente en blanco y el instrumento la dio por buena—. */
 .mapeo-var__item.is-loading {
   min-height: 118px;
-  border-left-color: var(--pulso-border);
   background: var(--pulso-surface-2);
   opacity: 0.55;
 }

@@ -79,7 +79,7 @@
   gap: 0 9px;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--calidad-accent);
+  border-color: color-mix(in srgb, var(--calidad-accent) 60%, var(--pulso-border));
   border-radius: 10px;
   background: var(--pulso-surface-2);
   color: var(--calidad-accent);

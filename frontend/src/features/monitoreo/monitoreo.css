@@ -8904,8 +8904,8 @@
 }
 
 .mon-territorial-observation-table td:first-child {
+  background: color-mix(in srgb, var(--case-row-accent) 10%, transparent);
   box-shadow:
-    inset 3px 0 0 var(--case-row-accent),
     1px 0 0 color-mix(in srgb, var(--pulso-border) 76%, transparent);
 }
 
@@ -9357,8 +9357,8 @@
   padding: 22px 12px;
 }
 
-.mon-territorial-route-table tbody tr.is-selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--pulso-primary);
+.mon-territorial-route-table tbody tr.is-selected td {
+  background: color-mix(in srgb, var(--pulso-primary) 10%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-route-table td strong,
@@ -10435,7 +10435,7 @@
 .mon-territorial-audit-row.is-selected {
   z-index: 2;
   background: color-mix(in srgb, #ecfeff 68%, white);
-  box-shadow: inset 3px 0 0 #0e7490;
+  box-shadow: inset 0 0 0 1px #0e7490;
 }
 
 .mon-territorial-audit-row > span {
@@ -11613,7 +11613,7 @@
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--quota-soft) 34%, #fff), #fff 48%),
     #fff;
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--quota-accent) 78%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quota-accent) 78%, transparent);
   padding: 14px;
 }
 
@@ -12813,7 +12813,7 @@
 .mon-territorial-query-list p {
   display: grid;
   gap: 2px;
-  border-left: 3px solid var(--territorial-query-color, var(--pulso-border-strong));
+  border: 1px solid var(--territorial-query-color, var(--pulso-border-strong));
   border-radius: 6px;
   background: color-mix(in srgb, var(--pulso-surface-2) 74%, #fff);
   padding: 7px 8px;
@@ -15656,7 +15656,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--advance-day-kpi) 18%, var(--pulso-border));
-  border-left: 3px solid var(--advance-day-kpi);
+  border-color: color-mix(in srgb, var(--advance-day-kpi) 60%, var(--pulso-border));
   border-radius: 9px;
   background: color-mix(in srgb, #fff 86%, var(--pulso-surface-2));
   padding: 7px 8px;
@@ -22405,7 +22405,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-phone-status-legend span {
   border-color: color-mix(in srgb, var(--storage-dot) 28%, var(--pulso-border));
-  border-left-color: var(--storage-dot);
+  border-color: var(--storage-dot);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--storage-dot) 8%, #fff), rgba(255, 255, 255, 0.88)),
     var(--pulso-surface);
@@ -25359,9 +25359,9 @@ button.mon-territorial-ump-audit-scrim {
     linear-gradient(90deg, color-mix(in srgb, var(--pulso-primary-soft) 42%, #fff) 0%, #fff 74%);
 }
 
-.mon-territorial-route-table tbody tr.is-selected td:first-child {
+.mon-territorial-route-table tbody tr.is-selected td {
+  background: color-mix(in srgb, var(--pulso-primary) 10%, transparent); font-weight: var(--pulso-weight-semibold);
   box-shadow:
-    inset 4px 0 0 var(--pulso-primary),
     inset 0 1px 0 rgba(255, 255, 255, 0.68);
 }
 
@@ -32476,7 +32476,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-field-occurrences-detail-section > p {
   margin: 0;
-  border-left: 3px solid color-mix(in srgb, var(--occurrence-status-color) 42%, var(--pulso-border));
+  border: 1px solid color-mix(in srgb, var(--occurrence-status-color) 42%, var(--pulso-border));
   border-radius: 7px;
   background: #fff;
   padding: 8px 9px;

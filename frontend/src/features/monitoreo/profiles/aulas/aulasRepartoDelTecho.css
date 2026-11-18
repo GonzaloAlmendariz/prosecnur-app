@@ -29,12 +29,12 @@
   padding: 5px 8px;
   border-radius: 8px;
   background: var(--pulso-surface-2);
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
 }
 /* Solapar no descalifica —el aula sigue siendo la que más cierra— así que el
    aviso va en el filo y no en el fondo. */
-.mon-profile-page.is-aulas-flow .aulas-techo-lista li.es-docente { border-left-color: var(--pulso-warn-fg); }
-.mon-profile-page.is-aulas-flow .aulas-techo-lista li.es-curso { border-left-color: var(--pulso-border-strong); }
+.mon-profile-page.is-aulas-flow .aulas-techo-lista li.es-docente { border-color: var(--pulso-warn-fg); }
+.mon-profile-page.is-aulas-flow .aulas-techo-lista li.es-curso { border-color: var(--pulso-border-strong); }
 
 .mon-profile-page.is-aulas-flow .aulas-techo-puesto {
   display: grid; place-items: center;
@@ -186,12 +186,12 @@
   padding: 5px 9px;
   border-radius: 7px;
   background: var(--pulso-surface-3);
-  border-left: 3px solid var(--pulso-success-fg);
+  border: 1px solid var(--pulso-success-fg);
   font-size: var(--aulas-sec);
   color: var(--pulso-text-soft);
   line-height: 1.45;
 }
-.mon-profile-page.is-aulas-flow .aulas-techo-acuse.es-fallo { border-left-color: var(--pulso-danger-fg); }
+.mon-profile-page.is-aulas-flow .aulas-techo-acuse.es-fallo { border-color: var(--pulso-danger-fg); }
 .mon-profile-page.is-aulas-flow .aulas-techo-acuse b { color: var(--pulso-text); }
 .mon-profile-page.is-aulas-flow .aulas-techo-acuse button {
   border: 0; background: none; padding: 0;
@@ -238,7 +238,7 @@
    que quedó más al filo. Se distinguen sin gritar: el filo en el borde y la
    cifra en el tono del texto, porque no son un logro, son un colchón. */
 .mon-profile-page.is-aulas-flow .aulas-techo-lista li.es-holgura {
-  border-left-color: var(--pulso-primary-border);
+  border-color: var(--pulso-primary-border);
 }
 .mon-profile-page.is-aulas-flow .aulas-techo-aporte b.es-margen,
 .mon-profile-page.is-aulas-flow .aulas-techo-resto b.es-margen {

@@ -28,7 +28,7 @@
   margin: 0;
   padding: 8px 11px;
   border-radius: 9px;
-  border-left: 3px solid var(--pulso-warn-fg);
+  border: 1px solid var(--pulso-warn-fg);
   background: color-mix(in srgb, var(--pulso-warn-fg) 6%, transparent);
   font-size: var(--aulas-min);
   color: var(--pulso-text-soft);
@@ -49,15 +49,15 @@
 }
 /* El filo dice la circunstancia antes de leer nada, y son cuatro distintas, no
    cuatro grados de la misma. */
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-abierta { border-left: 3px solid var(--pulso-warn-fg); }
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-seca { border-left: 3px solid var(--pulso-danger-fg); }
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-corta { border-left: 3px solid var(--module-accent, var(--pulso-primary)); }
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-cerrada { border-left: 3px solid var(--pulso-success-fg); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-abierta { border: 1px solid var(--pulso-warn-fg); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-seca { border: 1px solid var(--pulso-danger-fg); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-corta { border: 1px solid var(--module-accent, var(--pulso-primary)); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-cerrada { border: 1px solid var(--pulso-success-fg); }
 /* La quinta circunstancia también lleva filo: sólo aparece al desplegar «ver
    todas», y ahí era la única fila sin marca izquierda mientras las otras cuatro
    la tenían. Neutro a propósito —no le ha pasado nada— pero presente, porque la
    ausencia de filo se leía como un fallo de pintado. */
-.mon-profile-page.is-aulas-flow .aulas-cadena.es-intacta { border-left: 3px solid var(--pulso-border); }
+.mon-profile-page.is-aulas-flow .aulas-cadena.es-intacta { border: 1px solid transparent; }
 
 /* La columna fija: por eso el código nunca se parte y las cadenas se comparan
    en vertical. */

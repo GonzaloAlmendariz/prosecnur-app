@@ -38,7 +38,7 @@
 /* El paso final no se distingue solo por el fondo: lleva el acento del módulo
    en el borde izquierdo, que es lo que se ve de reojo. */
 .mon-acr-embudo.is-avance .mon-acr-embudo-pasos li.is-oficial {
-  border-left: 3px solid var(--pulso-module-monitoring-border, var(--pulso-primary));
+  border: 1px solid var(--pulso-module-monitoring-border, var(--pulso-primary));
 }
 
 .mon-acr-embudo.is-avance .mon-acr-embudo-pasos li strong {

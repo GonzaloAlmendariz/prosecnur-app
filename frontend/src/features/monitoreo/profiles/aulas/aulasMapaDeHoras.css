@@ -248,7 +248,7 @@
 /* La familia del día que toca (quinta superficie): sello y atenuado. */
 .aulas-mapa-dia.es-el-que-toca {
   border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 40%, var(--pulso-border));
-  border-left: 4px solid var(--pulso-module-monitoring);
+  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 60%, var(--pulso-border));
 }
 .aulas-mapa-dia.es-pasado { opacity: 0.6; }
 

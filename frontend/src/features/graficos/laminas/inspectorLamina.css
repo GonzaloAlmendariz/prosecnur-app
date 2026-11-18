@@ -526,7 +526,6 @@ textarea.pulso-f6-input {
   padding: 0 0 0 var(--pulso-space-3);
   list-style: none;
   /* La lista cuelga del chip con un filete del mismo tono: el chip ya es la caja. */
-  border-left: 2px solid var(--pulso-warn-border);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-body-size);
   line-height: 1.4;

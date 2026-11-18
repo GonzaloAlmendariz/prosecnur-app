@@ -345,7 +345,6 @@
   width: 100%;
   padding: 7px var(--pulso-space-3);
   border: 0;
-  border-left: 3px solid transparent;
   border-top: 1px solid var(--pulso-surface-3);
   background: transparent;
   color: var(--pulso-text);
@@ -391,7 +390,7 @@
 }
 
 .mon-cola-responsable.is-activo {
-  border-left-color: var(--pulso-brand-navy);
+  font-weight: var(--pulso-weight-semibold);
   background: var(--pulso-surface-3);
 }
 
@@ -631,8 +630,8 @@
   background: var(--pulso-surface-3);
 }
 
-.mon-cola-tabla tbody tr.is-activo > th:first-child {
-  border-left: 3px solid var(--pulso-brand-navy);
+.mon-cola-tabla tbody tr.is-activo > th {
+  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-cola-intentos {

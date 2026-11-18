@@ -508,8 +508,8 @@
 
 /* «Etiqueta distinta»: el código tiene destino pero su etiqueta no es la de la
  * categoría. Texto, borde punteado y fondo, nunca sólo color. */
-.pulso-armon-tabla tr.is-etiqueta-distinta td:first-child {
-  box-shadow: inset 3px 0 0 var(--pulso-warn-fg);
+.pulso-armon-tabla tr.is-etiqueta-distinta td {
+  background: color-mix(in srgb, var(--pulso-warn-fg) 10%, transparent);
 }
 
 .pulso-armon-tabla tr.is-etiqueta-distinta select {

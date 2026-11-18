@@ -1811,16 +1811,16 @@
 
 .mon-outputs-workbench--ficha .mon-outputs-readiness {
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-state-unchecked-fg);
+  border-color: color-mix(in srgb, var(--pulso-state-unchecked-fg) 60%, var(--pulso-border));
   border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
 }
 
-.mon-outputs-workbench--ficha .mon-outputs-readiness.is-listo { border-left-color: var(--pulso-state-ready-fg); }
-.mon-outputs-workbench--ficha .mon-outputs-readiness.is-bloqueado { border-left-color: var(--pulso-state-blocked-fg); }
-.mon-outputs-workbench--ficha .mon-outputs-readiness.is-parcial { border-left-color: var(--pulso-state-partial-fg); }
-.mon-outputs-workbench--ficha .mon-outputs-readiness.is-sin-configurar { border-left-color: var(--pulso-state-unset-fg); }
+.mon-outputs-workbench--ficha .mon-outputs-readiness.is-listo { border-color: var(--pulso-state-ready-fg); }
+.mon-outputs-workbench--ficha .mon-outputs-readiness.is-bloqueado { border-color: var(--pulso-state-blocked-fg); }
+.mon-outputs-workbench--ficha .mon-outputs-readiness.is-parcial { border-color: var(--pulso-state-partial-fg); }
+.mon-outputs-workbench--ficha .mon-outputs-readiness.is-sin-configurar { border-color: var(--pulso-state-unset-fg); }
 
 .mon-outputs-workbench--ficha .mon-outputs-card {
   border-color: var(--pulso-border);

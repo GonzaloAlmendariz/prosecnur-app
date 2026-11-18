@@ -157,8 +157,8 @@
   background-color: var(--pulso-surface-3);
 }
 
-:where(.mon-ctl-tabla tbody tr.is-activo) > :first-child {
-  border-left: 3px solid var(--pulso-brand-navy);
+:where(.mon-ctl-tabla tbody tr.is-activo) > * {
+  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 /* Un botón dentro de una celda (el código, el operador, la causa) no impone
@@ -547,8 +547,8 @@
   background: var(--pulso-surface-3);
 }
 
-.mon-equipo-tabla-panel tbody tr.is-activo > th:first-child {
-  border-left: 3px solid var(--pulso-brand-navy);
+.mon-equipo-tabla-panel tbody tr.is-activo > th {
+  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-equipo-tabla-panel tbody th button {
@@ -1599,8 +1599,8 @@
   background: var(--pulso-info-bg);
 }
 
-.mon-avisos-tabla tbody tr.is-activo > th:first-child {
-  border-left: 3px solid var(--pulso-brand-navy);
+.mon-avisos-tabla tbody tr.is-activo > th {
+  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-avisos .mon-avisos-causa {
@@ -1978,8 +1978,8 @@
   background: var(--pulso-surface-3);
 }
 
-.mon-salvedades-tabla tbody tr.is-activo > th:first-child {
-  border-left: 3px solid var(--pulso-brand-navy);
+.mon-salvedades-tabla tbody tr.is-activo > th {
+  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent); font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-salvedades-codigo {

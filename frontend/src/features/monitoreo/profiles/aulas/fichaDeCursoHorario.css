@@ -115,7 +115,7 @@
 .aulas-ficha-nota {
   margin-top: 12px;
   padding: 10px 14px;
-  border-left: 3px solid var(--pulso-accent);
+  border: 1px solid var(--pulso-accent);
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-raised);
 }

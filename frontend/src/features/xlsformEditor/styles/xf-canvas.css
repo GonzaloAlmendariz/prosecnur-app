@@ -98,7 +98,6 @@
 
 .pulso-xlsform-frame .pulso-canvas-card.is-selected {
   border-color: color-mix(in srgb, var(--pulso-primary) 44%, var(--xls-border));
-  border-left-color: var(--pulso-primary);
   box-shadow:
     0 0 0 3px var(--pulso-primary-focus),
     0 12px 28px rgba(15, 23, 42, 0.09);

@@ -632,7 +632,7 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
    la marca — el estándar validado: color nuevo sin sacrificarlo. */
 .aulas-asigna-dia.es-el-que-toca {
   border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
-  border-left: 4px solid var(--pulso-module-monitoring);
+  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 60%, var(--pulso-border));
   border-radius: 10px;
   padding: 10px 12px;
   background: color-mix(in srgb, var(--pulso-module-monitoring) 4%, var(--pulso-surface));
@@ -957,7 +957,7 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
 
 /* B46, hermano de B43: en el calendario, la fila del día que toca lleva su
    sello y lo pasado se atenúa — la lectura de despliegue en la malla. */
-.aulas-carga-malla tbody tr.es-el-que-toca > th { box-shadow: inset 3px 0 0 var(--pulso-module-monitoring); }
+.aulas-carga-malla tbody tr.es-el-que-toca > th { background: color-mix(in srgb, var(--pulso-module-monitoring) 10%, transparent); }
 .aulas-carga-malla tbody tr.es-el-que-toca > th button { color: var(--pulso-module-monitoring); font-weight: 700; }
 .aulas-carga-toca {
   display: inline-block;
@@ -1237,7 +1237,6 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
 /* Lo accionable se marca con la barra del módulo, no con un color de alarma:
    no es un error, es lo único de esta lista que el usuario puede cerrar. */
 .aulas-asigna-solitarios li.es-accionable > strong {
-  border-left: 2px solid var(--pulso-module-monitoring);
   margin-left: -10px;
   padding-left: 8px;
   color: var(--pulso-module-monitoring);
@@ -1326,11 +1325,11 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
   gap: 2px 12px;
   padding: 8px 10px;
   border-radius: 8px;
-  border-left: 3px solid var(--pulso-border);
+  border: 1px solid transparent;
   background: var(--pulso-surface);
 }
-.aulas-dos-sheets li.is-conectado { border-left-color: var(--pulso-button-accent); }
-.aulas-dos-sheets li.is-pendiente { border-left-color: var(--pulso-warn-accent); }
+.aulas-dos-sheets li.is-conectado { border-color: var(--pulso-button-accent); }
+.aulas-dos-sheets li.is-pendiente { border-color: var(--pulso-warn-accent); }
 .aulas-dos-sheets-titulo { grid-area: titulo; font-size: var(--pulso-type-subtitle-size); font-weight: 620; }
 .aulas-dos-sheets-titulo a { color: inherit; }
 .aulas-dos-sheets-que { grid-area: que; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }

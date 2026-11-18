@@ -55,7 +55,7 @@
    la etiqueta del motor ya dice «El banco no alcanza». */
 .aulas-reserva-dirigida-celda[data-alcanza="no"] {
   border-color: var(--pulso-border-strong);
-  box-shadow: inset 3px 0 0 0 var(--pulso-module-monitoring);
+  box-shadow: inset 0 0 0 1px var(--pulso-module-monitoring);
 }
 
 .aulas-reserva-dirigida-celda-head {
@@ -126,7 +126,7 @@
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--pulso-warn-fg);
+  border-color: color-mix(in srgb, var(--pulso-warn-fg) 60%, var(--pulso-border));
   border-radius: var(--pulso-radius-chip, 6px);
   background: var(--pulso-surface);
 }

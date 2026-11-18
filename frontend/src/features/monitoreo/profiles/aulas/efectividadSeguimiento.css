@@ -162,7 +162,6 @@
   align-items: baseline;
   gap: 2px 8px;
   min-width: 0;
-  border-left: 3px solid transparent;
   font-weight: 400;
   text-align: left;
 }
@@ -173,7 +172,7 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-tau-tabla tbody tr.es-bajo .aulas-tau-nombre-celda {
-  border-left-color: var(--pulso-danger-fg);
+  background: color-mix(in srgb, var(--pulso-danger-fg) 9%, transparent);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-tau-tabla tbody tr.es-bajo {
@@ -181,7 +180,7 @@
 }
 
 .mon-profile-page.is-aulas-flow .aulas-tau-tabla tbody tr.es-sobre .aulas-tau-nombre-celda {
-  border-left-color: var(--pulso-success-fg);
+  background: color-mix(in srgb, var(--pulso-success-fg) 9%, transparent);
 }
 
 /* El foco cruza toda la sección y aquí se RESALTA, no filtra: filtrar

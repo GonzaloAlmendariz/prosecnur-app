@@ -256,8 +256,8 @@
 
 /* Sin regla: un borde lateral sólido y el chip de la columna del motor; la
  * fila no se tiñe entera. */
-.mon-estados-tabla tr.is-sin-regla > th:first-child {
-  border-left: 3px solid var(--pulso-warn-accent);
+.mon-estados-tabla tr.is-sin-regla > th {
+  background: color-mix(in srgb, var(--pulso-warn-accent) 9%, transparent);
 }
 
 .mon-estados-casos {

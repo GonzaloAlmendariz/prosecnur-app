@@ -85,7 +85,7 @@
 
 .registro-campo-item.is-activa {
   background: var(--pulso-module-monitoring-soft);
-  box-shadow: inset 2px 0 0 var(--pulso-module-monitoring);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Con `align-items: flex-start` los hijos toman su ancho intrinseco y NO se

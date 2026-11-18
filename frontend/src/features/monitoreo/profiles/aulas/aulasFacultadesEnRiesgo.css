@@ -31,10 +31,10 @@
   background: var(--pulso-surface-2);
   /* El riesgo en el borde y no en el fondo: el fondo de color convierte una
      lista de cuatro en una alarma y las dos no piden la misma urgencia. */
-  border-left: 3px solid var(--pulso-border);
+  border: 1px solid transparent;
 }
-.mon-profile-page.is-aulas-flow .aulas-riesgo-lista li.es-corta { border-left-color: var(--pulso-danger-fg); }
-.mon-profile-page.is-aulas-flow .aulas-riesgo-lista li.es-ciega { border-left-color: var(--pulso-warn-fg); }
+.mon-profile-page.is-aulas-flow .aulas-riesgo-lista li.es-corta { border-color: var(--pulso-danger-fg); }
+.mon-profile-page.is-aulas-flow .aulas-riesgo-lista li.es-ciega { border-color: var(--pulso-warn-fg); }
 .mon-profile-page.is-aulas-flow .aulas-riesgo-lista li.es-foco { outline: 1px solid var(--pulso-primary); }
 
 .mon-profile-page.is-aulas-flow .aulas-riesgo-marca {

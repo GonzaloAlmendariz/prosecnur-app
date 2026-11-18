@@ -11,7 +11,7 @@
   margin-top: 4px;
   padding: 11px 14px;
   border: 1px solid var(--pulso-border);
-  border-left: 3px solid var(--module-accent, var(--pulso-primary));
+  border-color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 60%, var(--pulso-border));
   border-radius: 10px;
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 5%, transparent);
 }
