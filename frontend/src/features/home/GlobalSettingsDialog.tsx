@@ -3,6 +3,7 @@ import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { useFocoDeVuelta } from "../../components/useFocoDeVuelta";
 import type { SettingsTab } from "./seccionesConfiguracion";
 import { createPortal } from "react-dom";
+import { BotonCerrar } from "../../components/BotonCerrar";
 import { GlidingTabList } from "../../components/GlidingTabList";
 import { Panel } from "../../components/Panel";
 import { EstadoChip } from "../../components/EstadoChip";
@@ -24,7 +25,6 @@ import {
   ServerCog,
   Settings2,
   Trash2,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -895,15 +895,13 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
               <h4>{activeSection.title}</h4>
               <p>{activeSection.description}</p>
             </div>
-            <button
+            <BotonCerrar
               ref={closeRef}
-              type="button"
               className="home-settings-close"
               onClick={onClose}
               aria-label="Cerrar ajustes"
-            >
-              <X size={16} />
-            </button>
+              atajo="Esc"
+            />
           </header>
 
         <div

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { MessageSquare } from "../../../../vendor/lucide-react";
 import { textoAbierto } from "./textoAbierto";
 import { fmt, pctPerfil } from "./kpisDeAulas";
@@ -61,17 +62,22 @@ export function AulasTextoAbierto({ bloque }: { bloque: unknown }) {
 
   return (
     <div className="aulas-abiertas" data-qa-geometry-capacity="owned" data-qa-geometry-member="true">
-      <div
+      <GlidingTabList
         className="aulas-abiertas-preguntas"
         role="tablist"
         aria-label="Preguntas abiertas"
-        data-gliding-opt-out="Este selector lo dicta el instrumento, no el recorrido del módulo: son tantas píldoras como preguntas abiertas tenga el formulario y la tira envuelve en varias filas (flex-wrap), así que un indicador deslizante tendría que saltar de renglón. La pregunta activa se señala con su propia píldora entintada en el tono de Monitoreo."
+        activeKey={q.variable}
+        onRovingKeyChange={(variable) => {
+          const destino = t.preguntas.findIndex((p) => p.variable === variable);
+          if (destino >= 0) setActiva(destino);
+        }}
       >
         {t.preguntas.map((p, i) => (
           <button
             key={p.variable}
             type="button"
             role="tab"
+            data-gliding-key={p.variable}
             aria-selected={p.variable === q.variable}
             className={p.variable === q.variable ? "is-activa" : undefined}
             onClick={() => setActiva(i)}
@@ -80,7 +86,7 @@ export function AulasTextoAbierto({ bloque }: { bloque: unknown }) {
             <small>{fmt(p.contestadas)}</small>
           </button>
         ))}
-      </div>
+      </GlidingTabList>
 
       <p className="aulas-cadenas-lectura">
         <strong>{fmt(q.contestadas)}</strong> contestaron esta pregunta y{" "}

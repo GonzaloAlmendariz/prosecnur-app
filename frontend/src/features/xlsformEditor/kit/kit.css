@@ -109,6 +109,13 @@
 .xfk-seg--md .xfk-seg__opt { height: 24px; }
 .xfk-seg--sm .xfk-seg__opt { height: 22px; font-size: var(--pulso-type-body-size); padding: 0 8px; }
 .xfk-seg__opt.is-on { background: var(--pulso-surface); color: var(--pulso-text); box-shadow: var(--pulso-shadow-low); }
+/* El fondo de la opción activa lo pinta el indicador del kit, que se desliza; selector compuesto para no empatar con theme.css. */
+.xfk-seg.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: transparent;
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
+}
+.xfk-seg.pulso-gliding-tab-list:has(.pulso-gliding-tab-indicator.is-visible) .xfk-seg__opt.is-on { background: transparent; box-shadow: none; }
 .xfk-seg__opt:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 .xfk-seg__count { color: var(--pulso-text-faint); }
 

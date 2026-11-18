@@ -1,6 +1,7 @@
 import { enumerar } from "../../../../lib/enumerar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SearchX } from "../../../../vendor/lucide-react";
+import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { createPortal } from "react-dom";
 
@@ -481,17 +482,24 @@ export function ContenidoDeReemplazo({
         ) : null}
       </header>
 
-      <nav
+      <GlidingTabList
+        as="nav"
         className="aulas-reemplazo-solapas"
         role="tablist"
         aria-label="De dónde sacar el reemplazo"
-        data-gliding-opt-out="Estas solapas separan DE DÓNDE sale el candidato —su cadena o la reserva adicional—, que es una decisión distinta con su propio recuento; no son el recorrido del módulo. Viven dentro de un popover que se abre sobre una fila, y el indicador deslizante del rail pediría un ancho estable que esta superficie no tiene."
+        activeKey={activo}
+        indicatorClassName="aulas-reemplazo-subrayado"
+        onRovingKeyChange={(id) => {
+          const destino = GRUPOS.find((g) => g.id === id);
+          if (destino) setGrupo(destino.id);
+        }}
       >
         {GRUPOS.map((g) => (
           <button
             key={g.id}
             type="button"
             role="tab"
+            data-gliding-key={g.id}
             aria-selected={activo === g.id}
             className={`aulas-reemplazo-solapa${activo === g.id ? " es-activa" : ""}`}
             onClick={() => setGrupo(g.id)}
@@ -504,7 +512,7 @@ export function ContenidoDeReemplazo({
             </span>
           </button>
         ))}
-      </nav>
+      </GlidingTabList>
 
       {duelo ? (
         <div className="aulas-reemplazo-duelo">

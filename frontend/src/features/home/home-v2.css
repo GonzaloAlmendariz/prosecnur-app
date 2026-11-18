@@ -2170,25 +2170,6 @@
   color: var(--pulso-text-soft);
 }
 
-.home-settings-close {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--pulso-border);
-  border-radius: 8px;
-  color: var(--pulso-text-soft);
-  background: var(--pulso-surface);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.home-settings-close:hover {
-  color: var(--pulso-primary);
-  border-color: var(--pulso-primary-border);
-  background: var(--pulso-primary-soft);
-}
-
 .home-settings-panel {
   display: flex;
   flex-direction: column;

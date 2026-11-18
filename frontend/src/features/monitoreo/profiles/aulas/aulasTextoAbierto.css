@@ -45,11 +45,22 @@
   white-space: nowrap;
 }
 
+/* La píldora activa la pinta el indicador del kit, que se desliza entre preguntas (también entre renglones). */
+.mon-profile-page.is-aulas-flow .aulas-abiertas-preguntas.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: color-mix(in srgb, var(--pulso-module-monitoring) 10%, var(--pulso-surface-2));
+  --pulso-gliding-indicator-border: color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
+  --pulso-gliding-indicator-shadow: none;
+  --pulso-gliding-active-color: var(--pulso-text);
+}
+
 .mon-profile-page.is-aulas-flow .aulas-abiertas-preguntas button.is-activa {
   border-color: color-mix(in srgb, var(--pulso-module-monitoring) 45%, var(--pulso-border));
-  background: color-mix(in srgb, var(--pulso-module-monitoring) 10%, var(--pulso-surface-2));
   color: var(--pulso-text);
   font-weight: 600;
+}
+
+.mon-profile-page.is-aulas-flow .aulas-abiertas-preguntas.pulso-gliding-tab-list:has(.pulso-gliding-tab-indicator.is-visible) button.is-activa {
+  border-color: transparent;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-abiertas-preguntas button small {

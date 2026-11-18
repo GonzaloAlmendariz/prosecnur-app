@@ -87,7 +87,7 @@ describe("salida de Configuración", () => {
   test("el foco vuelve al disparador al terminar de cerrar", () => {
     disparador.focus();
     pintar(true);
-    expect(document.activeElement?.className).toBe("home-settings-close");
+    expect(document.activeElement?.classList.contains("home-settings-close")).toBe(true);
     pintar(false);
     act(() => {
       dialogo()?.dispatchEvent(new Event("animationend", { bubbles: true }));
