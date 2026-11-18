@@ -423,15 +423,24 @@ validacion_caso_completo <- function(sid, base_nombre, id_caso) {
 .validacion_filas_de_casos <- function(casos_df, df, row_idx) {
   n <- nrow(casos_df)
   if (!is.data.frame(df) || !length(row_idx)) return(rep(NA_integer_, n))
-  col <- intersect(.limpieza_uuid_candidates(), intersect(names(casos_df), names(df)))[1]
-  if (!is.na(col)) {
-    llaves <- as.character(df[[col]][row_idx])
-    if (!anyDuplicated(llaves[!is.na(llaves)])) {
-      return(as.integer(row_idx[match(as.character(casos_df[[col]]), llaves)]))
-    }
+  por_posicion <- if (length(row_idx) == n) as.integer(row_idx) else rep(NA_integer_, n)
+  sin_valor <- function(x) { x <- as.character(x); x[!is.na(x) & !nzchar(trimws(x))] <- NA_character_; x }
+  # Como `.limpieza_ids_metodo_anterior()`: una columna candidata sin ningún
+  # valor (export de Kobo con los metadatos vacíos) no identifica y se salta.
+  # Un vacío nunca se cruza con otro: `match()` empareja NA con NA y llevaba
+  # todos los casos a la primera fila marcada.
+  for (col in intersect(.limpieza_uuid_candidates(), intersect(names(casos_df), names(df)))) {
+    llaves <- sin_valor(df[[col]][row_idx])
+    if (all(is.na(llaves))) next
+    if (anyDuplicated(llaves[!is.na(llaves)])) break
+    buscadas <- sin_valor(casos_df[[col]])
+    filas <- as.integer(row_idx[match(buscadas, llaves, incomparables = NA)])
+    # Los casos sin llave se ubican por posición, si la hay.
+    sin_llave <- is.na(buscadas)
+    filas[sin_llave] <- por_posicion[sin_llave]
+    return(filas)
   }
-  if (length(row_idx) == n) return(as.integer(row_idx))
-  rep(NA_integer_, n)
+  por_posicion
 }
 
 # Los rótulos de las preguntas de una regla que sus roles no traen (una regla

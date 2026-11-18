@@ -148,3 +148,21 @@ test_that("lo esperado se cruza por id de caso aunque las filas lleguen en otro 
   expect_identical(.validacion_filas_de_casos(data.frame(x = 1:2), df, c(2L, 4L)), c(2L, 4L))
   expect_identical(.validacion_filas_de_casos(data.frame(x = 1:3), df, c(2L, 4L)), rep(NA_integer_, 3))
 })
+
+test_that("una columna de identidad vacía no lleva todos los casos a la misma fila", {
+  # Base con forma de exportación de Kobo y los metadatos sin llenar (Ser
+  # Adolescente, 2026-11-17): `_uuid` existe pero no tiene valores. `match()`
+  # empareja NA con NA, y los 843 casos de una regla quedaban en la primera
+  # fila marcada: todos se llamaban "Fila 1" y mostraban sus valores.
+  df <- data.frame(`_uuid` = NA_character_, `_id` = NA, p0 = 1:4, check.names = FALSE)
+  casos <- df[c(2L, 4L), , drop = FALSE]
+  expect_identical(.validacion_filas_de_casos(casos, df, c(2L, 4L)), c(2L, 4L))
+  # Vacía como texto, igual.
+  df$`_uuid` <- ""
+  expect_identical(.validacion_filas_de_casos(df[c(2L, 4L), , drop = FALSE], df, c(2L, 4L)), c(2L, 4L))
+  # Llena solo en parte: los casos con llave se cruzan por ella y los que no
+  # la tienen, por posición (mismo largo, en el orden de las filas marcadas).
+  df$`_uuid` <- c("a", NA, "c", "d")
+  casos <- data.frame(`_uuid` = c(NA, "d"), check.names = FALSE)
+  expect_identical(.validacion_filas_de_casos(casos, df, c(2L, 4L)), c(2L, 4L))
+})
