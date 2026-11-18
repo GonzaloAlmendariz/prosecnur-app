@@ -8,6 +8,7 @@
 // Contrato de Superficie: C1 `material-campo/telefonica/barrido` (intrinsic); las columnas
 // son dueñas de su scroll (C3/C4).
 
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { apiMaterialTelefonicaBaseBarrido, apiMaterialTelefonicaPlantilla, type ConfigTelefonica } from "../../../api/materialTelefonica";
@@ -71,8 +72,9 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
 
   return (
     <div className="rec-tel-barrido" data-qa-geometry-group="material-campo/telefonica/barrido" data-qa-geometry-contract="intrinsic">
-      <section className="rec-tel-barrido-principal" aria-labelledby="rec-tel-doc-titulo" data-qa-geometry-member>
+      <section className="rec-tel-barrido-principal" aria-labelledby="rec-tel-doc-titulo" data-qa-geometry-member data-entra="sube">
         <h2 id="rec-tel-doc-titulo">Documento de los operadores</h2>
+        <div className="rec-tel-barrido-cuerpo">
         {barrido.construido && barrido.url ? (
           <div className="rec-tel-doc">
             <span className="rec-tel-doc-icono" aria-hidden><FileSpreadsheet size={18} /></span>
@@ -101,6 +103,8 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
             </li>
           ))}
         </ol>
+        </div>
+        <div className="rec-tel-barrido-pie">
         <div className="rec-tel-alterno">
           <span>Sin Sheets:</span>
           <AccionBaseDeBarrido resumen={resumenBase} enCurso={genBase.estado.fase === "en_curso"} onGenerar={generarBase} />
@@ -110,9 +114,10 @@ export function DocumentoDelBarrido({ config, campaignId, hrefCasos, hrefFuentes
         </div>
         <ContenedorEntregable estado={genBase.estado} forma="bloque" onCerrar={genBase.cerrar} />
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
+        </div>
       </section>
 
-      <aside className="rec-tel-barrido-lado" aria-label="Columnas de la plantilla" data-qa-geometry-member>
+      <aside className="rec-tel-barrido-lado" aria-label="Columnas de la plantilla" data-qa-geometry-member data-entra="sube" style={{ "--i": 1 } as CSSProperties}>
         <h3>Columnas <small>{fmt(identidad.length + cola.length)} en el Sheets</small></h3>
         <div className="rec-tel-barrido-lado-cuerpo" data-qa-geometry-capacity="owned">
           <div className="rec-tel-grupo">

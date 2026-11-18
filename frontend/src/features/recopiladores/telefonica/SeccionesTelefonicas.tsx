@@ -92,7 +92,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
 
   return (
     <>
-      <Panel className="rec-tel-tarjeta" data-qa-geometry-member title={<><ClipboardList size={16} aria-hidden /> Casos del barrido</>}>
+      <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><ClipboardList size={16} aria-hidden /> Casos del barrido</>}>
         <p className="rec-terr-nota">
           Cuántos casos entrega el cliente y cómo se identifican. Los nombres y teléfonos no pasan por la app: viven sólo en el archivo
           del operativo.
@@ -130,7 +130,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
         </div>
       </Panel>
 
-      <Panel className="rec-tel-tarjeta" data-qa-geometry-member title={<><Table2 size={16} aria-hidden /> Contacto</>}>
+      <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Table2 size={16} aria-hidden /> Contacto</>}>
         <p className="rec-terr-nota">Cómo se llama a cada caso. Se guarda al elegir.</p>
         <div className="rec-tel-ajuste">
         <span>Teléfonos por caso</span>
@@ -167,7 +167,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
       </Panel>
 
       {config.estratos.length ? (
-        <Panel className="rec-tel-tarjeta" data-qa-geometry-member title={<><ShieldAlert size={16} aria-hidden /> Columnas sensibles</>}>
+        <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><ShieldAlert size={16} aria-hidden /> Columnas sensibles</>}>
           <p className="rec-terr-nota">
             Una columna sensible, como el estatus legal, el documento o el correo, va marcada en rojo y no va al Sheets de los
             operadores, donde de los datos personales sólo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.

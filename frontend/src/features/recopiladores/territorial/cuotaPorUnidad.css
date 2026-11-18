@@ -31,7 +31,7 @@
   background: var(--pulso-surface);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   cursor: pointer;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .rec-cpu-tarjeta:hover { background: var(--pulso-surface-2); }
@@ -113,7 +113,7 @@
 .rec-cpu-matriz tfoot th { text-align: left; font-weight: 650; color: var(--pulso-text); white-space: nowrap; }
 .rec-cpu-matriz td { text-align: right; vertical-align: top; color: var(--pulso-text); }
 .rec-cpu-matriz td b { display: block; font-weight: 650; }
-.rec-cpu-matriz tbody tr { transition: background-color 140ms ease; }
+.rec-cpu-matriz tbody tr { transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .rec-cpu-matriz tbody tr:hover { background: var(--pulso-surface-2); }
 .rec-cpu-matriz tfoot th,
 .rec-cpu-matriz tfoot td { border-bottom: 0; color: var(--pulso-text-soft); font-weight: 600; }
@@ -148,7 +148,7 @@
   background: var(--pulso-surface-2);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   font-size: var(--pulso-type-caption-size);
-  transition: background-color 140ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .rec-cpu-ficha:hover { background: var(--pulso-surface); }

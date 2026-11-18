@@ -78,8 +78,6 @@
 .rec-terr-inspector-cabeza small {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 .rec-terr-inspector-cabeza h3 {
@@ -136,8 +134,6 @@
 .rec-terr-inspector-reemplazo small {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 /* Un reemplazo es una tarjeta-botón: lleva el foco a esa UMP. */

@@ -1,5 +1,8 @@
 .rec-page {
   --rec-accent: var(--pulso-primary);
+  /* Los interruptores encendidos llevan el verde del módulo, no el azul de la app. */
+  --pulso-switch-accent: var(--pulso-module-fieldkit);
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-fieldkit) 18%, transparent);
   color: var(--pulso-text);
 }
 
@@ -187,8 +190,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: .04em;
-  text-transform: uppercase;
 }
 
 .rec-table-scroll td strong,
@@ -229,4 +230,17 @@
 
 .rec-correo-pestanas > .rec-tab-panel[hidden] {
   display: none;
+}
+
+/* Banda de cifras (CifrasEnTarjeta) dentro del módulo. Un valor en palabras ("Sin construir") no compite con las
+   cifras: lleva el tamaño de título con peso semibold y conserva el color de su tono. */
+.rec-page .pulso-cifra-tarjeta .rec-cifra-estado {
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+/* Entre 900 y 1100 px las cuatro tarjetas van en una sola fila, compactas; por debajo de 900 se admite 2 por 2. */
+@media (min-width: 900px) and (max-width: 1100px) {
+  .rec-page .pulso-cifras-tarjeta { grid-template-columns: repeat(var(--pulso-cifras-columnas, 4), minmax(0, 1fr)); }
+  .rec-page .pulso-cifra-tarjeta { padding: var(--pulso-space-3); }
+  .rec-page .pulso-cifra-tarjeta dd { font-size: var(--pulso-type-title-size); }
 }

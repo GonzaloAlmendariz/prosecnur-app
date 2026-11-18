@@ -110,8 +110,6 @@
 .rec-tras-recibo dt {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 .rec-tras-recibo dd {
@@ -125,7 +123,5 @@
   margin: var(--pulso-space-4) 0 var(--pulso-space-2);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }

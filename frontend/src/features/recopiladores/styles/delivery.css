@@ -78,7 +78,7 @@
 .rec-receipt dt {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .rec-receipt dd {

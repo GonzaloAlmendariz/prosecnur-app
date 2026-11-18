@@ -314,7 +314,7 @@
 
 .rec-camp-fila.is-active {
   border-color: var(--module-accent-border, var(--pulso-module-fieldkit-border));
-  box-shadow: inset 3px 0 0 var(--module-accent, var(--pulso-module-fieldkit));
+  background: var(--pulso-module-fieldkit-soft);
 }
 
 .rec-camp-fila-textos {

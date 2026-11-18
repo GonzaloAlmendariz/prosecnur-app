@@ -18,6 +18,8 @@
   align-items: stretch;
 }
 .rec-tab-reparto { display: flex; flex-direction: column; }
+/* El margen inferior del panel sumaba 14 px a la fila: las dos tarjetas cierran a la misma altura sin él. */
+.rec-tab-cuerpo > .pulso-panel { margin-bottom: 0; }
 /* El reparto fija el alto de la fila y el equipo se desplaza dentro de ese alto. Antes las filas de tarjetas se
    estiraban hasta el largo del equipo y Ate o Comas quedaban con medio panel en blanco (QA de la demo de Lima,
    17/11/2026); en una fila las tarjetas siguen midiendo lo mismo entre sí. */
@@ -78,7 +80,7 @@
   --chip-tono: var(--pulso-text-faint);
   display: block;
   text-decoration: none;
-  transition: opacity 160ms ease, transform 160ms ease, background-color 140ms ease;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
   min-width: 34px;
   padding: 2px 6px;
   border: 1px dashed var(--pulso-border-strong);
@@ -103,7 +105,7 @@ a.rec-tab-ump:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
 a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 /* Con una persona elegida, sus UMP quedan al frente y el resto se atenúa. */
 .rec-tab-ump[data-elegida="no"] { opacity: 0.32; }
-.rec-tab-distrito { transition: opacity 180ms ease; }
+.rec-tab-distrito { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .rec-tab-distrito[data-atenuado] { opacity: 0.55; }
 @keyframes rec-tab-rebote { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -134,7 +136,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
   padding: var(--pulso-space-2) var(--pulso-space-2);
   border-radius: 10px;
   cursor: pointer;
-  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 .rec-tab-persona:hover { background: var(--pulso-surface-2); color: inherit; }
 .rec-tab-persona:active { transform: scale(var(--mov-press-tarjeta)); }
@@ -205,11 +207,11 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 
 /* Equipo: quienes aún no tienen carga, plegados al final con su cuenta. */
 .rec-tab-sin-carga { margin-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); padding-top: var(--pulso-space-2); }
-.rec-tab-sin-carga > summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); transition: background-color 140ms ease; }
+.rec-tab-sin-carga > summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .rec-tab-sin-carga > summary:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
 .rec-tab-sin-carga > summary:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
 .rec-tab-sin-carga > summary::-webkit-details-marker { display: none; }
-.rec-tab-sin-carga-icono { flex: none; transition: transform 180ms ease; }
+.rec-tab-sin-carga-icono { flex: none; transition: transform var(--motion-dur-fast) var(--motion-ease-out); }
 .rec-tab-sin-carga[open] .rec-tab-sin-carga-icono { transform: rotate(90deg); }
 @keyframes rec-tab-sin-carga-entra { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -234,7 +236,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text);
   cursor: pointer;
-  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 .rec-tab-faltan-item b { font-weight: 650; }
 .rec-tab-faltan-item span { color: var(--pulso-warn-fg); font-variant-numeric: tabular-nums; }

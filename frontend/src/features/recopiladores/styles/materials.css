@@ -59,8 +59,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: .07em;
-  text-transform: uppercase;
 }
 
 .rec-outline ol {

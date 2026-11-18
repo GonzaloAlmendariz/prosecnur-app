@@ -116,7 +116,7 @@
   border-radius: 999px;
   color: var(--pulso-text);
   cursor: pointer;
-  transition: background-color 140ms ease, transform 140ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 .rec-terr-ficha-paso a:hover,
 .rec-terr-ficha-paso button:hover:not(:disabled) { background: var(--pulso-surface); color: var(--pulso-module-fieldkit); }

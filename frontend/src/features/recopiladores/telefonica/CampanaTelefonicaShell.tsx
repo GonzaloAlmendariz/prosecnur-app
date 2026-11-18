@@ -79,7 +79,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
               { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: `llave "${config.llave}"` },
               {
                 id: "documento", rotulo: "Documento",
-                valor: config.barrido.conectado_en_monitoreo ? "Conectado" : config.barrido.construido ? "Construido" : "Sin construir",
+                valor: <span className="rec-cifra-estado">{config.barrido.conectado_en_monitoreo ? "Conectado" : config.barrido.construido ? "Construido" : "Sin construir"}</span>,
                 nota: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lo lee" : config.barrido.construido ? "falta conectarlo en Monitoreo" : "se arma en Barrido",
                 tono: config.barrido.conectado_en_monitoreo ? "listo" : "aviso",
               },

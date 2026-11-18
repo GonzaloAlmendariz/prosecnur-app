@@ -17,18 +17,35 @@
   gap: var(--pulso-space-4);
   min-width: 0;
 }
-/* El último panel de la columna crece hasta el pie: la columna no deja un hueco bajo sí. */
-.rec-terr-paquetes-principal > :last-child { flex: 1 1 auto; }
+/* Las tarjetas de la columna de piezas conservan su alto propio y se alinean arriba: no se estiran. */
+.rec-terr-paquetes-principal { align-self: start; }
 .rec-terr-paquetes-secundaria {
   background: var(--pulso-surface-2);
 }
-/* La lista de titulares toma el alto que deja el resto del panel y se desplaza dentro: el panel acaba al ras de la
-   columna de piezas sin hueco abajo. */
-/* El mínimo es bajo a propósito: si la lista empujara el panel más alto que la columna de piezas, el hueco pasaría a
-   "Hojas de ruteo y de consolidados". En una sola columna la lista va con alto propio. */
-.rec-terr-paquetes-secundaria .rec-terr-puntuales-lista { flex: 1 1 0; min-height: 96px; overflow-y: auto; }
+/* La pestaña ocupa el alto de la vista: la rejilla toma el alto restante y la tarjeta de reemplazos llega al pie. Su
+   lista crece con ella y se desplaza dentro; nunca baja de 168 px, y en ventanas bajas es la página la que desplaza. */
+.rec-terr-seccion--paquetes { min-height: 100%; }
+.rec-terr-seccion--paquetes > .rec-terr-paquetes { flex: 1 1 auto; min-height: 0; }
+.rec-terr-paquetes-secundaria .rec-terr-puntuales-lista { flex: 1 1 0; min-height: 168px; overflow-y: auto; }
 @media (max-width: 1100px) {
-  .rec-terr-paquetes-secundaria .rec-terr-puntuales-lista { flex: none; min-height: 0; max-height: 320px; }
+  .rec-terr-paquetes-secundaria .rec-terr-puntuales-lista { flex: none; min-height: 168px; max-height: 320px; }
+}
+/* El borde inferior de la lista se desvanece mientras quede contenido por ver y vuelve nítido al llegar al final. */
+@property --rec-puntuales-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes rec-puntuales-quedan {
+  from { --rec-puntuales-fin: 20px; }
+  to { --rec-puntuales-fin: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .rec-terr-paquetes-secundaria .rec-terr-puntuales-lista {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--rec-puntuales-fin)), transparent);
+    animation: rec-puntuales-quedan linear both;
+    animation-timeline: scroll(self block);
+  }
 }
 
 .rec-terr-piezas {
@@ -143,12 +160,12 @@
 .rec-terr-seccion > .pulso-cifras-tarjeta { margin-bottom: 0; }
 
 /* Reemplazos puntuales: hover en cada chip sugerida y la fila entera como botón; lo elegido con relleno y borde. */
-.rec-terr-sugeridas .rec-terr-chip { transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease; }
+.rec-terr-sugeridas .rec-terr-chip { transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out); }
 .rec-terr-sugeridas .rec-terr-chip:hover:not(:disabled) { background: var(--pulso-surface-2); border-color: var(--pulso-border-strong); color: var(--pulso-text); }
 .rec-terr-sugeridas .rec-terr-chip[aria-pressed="true"]:hover:not(:disabled) { background: var(--pulso-module-fieldkit-soft); border-color: var(--pulso-module-fieldkit); color: var(--pulso-module-fieldkit); }
 .rec-terr-sugeridas .rec-terr-chip:active:not(:disabled) { transform: scale(var(--mov-press)); }
 .rec-terr-paquetes .rec-terr-fila-etiqueta { display: contents; cursor: pointer; }
-.rec-terr-paquetes .rec-terr-filas li { box-shadow: inset 0 0 0 1px transparent; transition: background-color 140ms ease, box-shadow 140ms ease; }
+.rec-terr-paquetes .rec-terr-filas li { box-shadow: inset 0 0 0 1px transparent; transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out); }
 .rec-terr-paquetes .rec-terr-filas li[data-elegida] { background: var(--pulso-module-fieldkit-soft); box-shadow: inset 0 0 0 1px var(--pulso-module-fieldkit-border); }
 .rec-terr-paquetes .rec-terr-filas li[data-elegida]:hover { background: var(--pulso-module-fieldkit-soft); color: inherit; }
 @media (prefers-reduced-motion: reduce) {

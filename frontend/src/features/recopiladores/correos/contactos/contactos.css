@@ -201,8 +201,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .rec-contactos-cifra-valor {
@@ -529,7 +527,7 @@ button.rec-contactos-dist-fila:hover {
 
 button.rec-contactos-dist-fila.is-on {
   background: var(--pulso-module-fieldkit-soft);
-  box-shadow: inset 3px 0 0 var(--pulso-module-fieldkit);
+  box-shadow: inset 0 0 0 1px var(--pulso-module-fieldkit-border);
 }
 
 .rec-contactos-dist-fila .is-num {

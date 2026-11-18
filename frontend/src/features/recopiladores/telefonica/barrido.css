@@ -13,15 +13,37 @@
 .rec-tel-barrido-principal {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-3);
   min-width: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
 }
+/* La cabecera es la de "Columnas": mismo relleno, mismo filete, misma letra. */
 .rec-tel-barrido-principal h2 {
   margin: 0;
+  padding: var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
   font-size: var(--pulso-type-title-size);
   font-weight: var(--pulso-type-title-weight);
   color: var(--pulso-text);
 }
+/* Todo el cuerpo y el pie caen sobre la misma x que el título. */
+.rec-tel-barrido-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-4);
+}
+.rec-tel-barrido-pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+/* La plantilla vacía va en su propia línea y su texto arranca donde arranca "Sin Sheets:". */
+.rec-tel-alterno > .pulso-button--ghost { flex-basis: 100%; justify-content: flex-start; margin-inline-start: -10px; }
 .rec-tel-doc {
   display: flex;
   align-items: center;

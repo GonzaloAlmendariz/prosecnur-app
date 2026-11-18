@@ -94,10 +94,8 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: .07em;
   margin-top: 5px;
   padding-top: 13px;
-  text-transform: uppercase;
 }
 
 .rec-target-panel .rec-field-group-heading:first-of-type {
@@ -253,9 +251,7 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
   margin: 0 0 6px;
-  text-transform: uppercase;
 }
 
 .rec-prueba-historico ul {

@@ -164,7 +164,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
   };
 
   return (
-    <div className="rec-terr-seccion">
+    <div className="rec-terr-seccion rec-terr-seccion--paquetes">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
       {muestra && !muestraConCuotasRepartidas(muestra.blocks) ? (
         <div className="rec-terr-aviso" role="status">
