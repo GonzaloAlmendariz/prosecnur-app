@@ -72,6 +72,7 @@ export function TarjetaDeBase({
     <Panel
       noPadding
       className="pulso-bases-fila"
+      data-entra="sube"
       data-qa-geometry-member=""
       data-seleccionada={abierta ? "" : undefined}
       aria-label={base.etiqueta}

@@ -217,7 +217,7 @@
 .pulso-bases-relacion-detalle {
   flex: none;
   color: var(--pulso-text-soft);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .pulso-bases-relacion-descripcion {
@@ -318,6 +318,13 @@
   :root .pulso-carga-frame .pulso-carga-workbench--bases .pulso-carga-content--framed > .pulso-carga-scrollarea,
   .pulso-carga-content:not(.pulso-carga-content--framed):has(> .pulso-bases) {
     overflow-y: auto;
+  }
+
+  /* El área desplazable termina con aire: el inspector, apilado debajo, se
+     alcanza entero y no asoma cortado bajo el panel. */
+  :root .pulso-carga-frame .pulso-carga-workbench--bases .pulso-carga-content--framed > .pulso-carga-scrollarea,
+  .pulso-carga-content:not(.pulso-carga-content--framed):has(> .pulso-bases) {
+    padding-bottom: var(--pulso-space-4);
   }
 
   .pulso-bases {
@@ -1329,11 +1336,17 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
 /* ---------- C-09: con bases, los orígenes en una fila compacta ---------- */
 
 .pulso-bases-agregar-desde:not([data-grandes]) {
-  flex-direction: row;
-  flex-wrap: wrap;
+  /* El sitio de la siguiente base: ocupa el alto que sobra del panel (con
+     muchas bases la lista desborda y vuelve a su alto propio) y centra su
+     contenido en ambos ejes. */
+  flex: 1 1 auto;
+  flex-direction: column;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--pulso-space-2) var(--pulso-space-4);
+  justify-content: center;
+  gap: var(--pulso-space-3);
   padding: var(--pulso-space-3) var(--pulso-space-4);
+  text-align: center;
 }
 
 .pulso-bases-agregar-desde:not([data-grandes]) .pulso-bases-agregar-desde-titulo {
@@ -1342,8 +1355,18 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
 
 .pulso-bases-agregar-desde:not([data-grandes]) .pulso-bases-origenes-vista {
   display: flex;
-  flex: 1 1 360px;
+  flex: none;
   flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.pulso-bases-lista:has(> .pulso-bases-agregar-desde:not([data-grandes])) {
+  flex: 1 1 auto;
+}
+
+.pulso-bases-lista > .pulso-bases-coleccion {
+  flex: none;
 }
 
 /* El botón secundario del kit con su rótulo entero. */

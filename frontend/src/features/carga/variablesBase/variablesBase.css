@@ -787,3 +787,13 @@
     transition: none;
   }
 }
+
+/* Codificación de la base: aire antes del bloque y relleno al pie del cuerpo,
+   para que su último renglón se vea entero y no caiga sobre el borde. */
+.pulso-variables .pulso-mesa-pestana-pila > .pulso-panel-de-mesa.pulso-panel-de-mesa--codificada {
+  margin-top: var(--pulso-space-4);
+}
+
+.pulso-variables .pulso-panel-de-mesa--codificada > .pulso-panel-de-mesa-cuerpo {
+  padding-bottom: var(--pulso-space-4);
+}

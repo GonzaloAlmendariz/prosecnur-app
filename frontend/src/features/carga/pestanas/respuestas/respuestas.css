@@ -31,3 +31,21 @@
     flex: 1 1 auto;
   }
 }
+
+/* Cabeceras de columna: la pregunta cabe en dos líneas (el texto completo va
+   en el `title` de la celda) y cada columna mide 160 px como mínimo. La fila
+   de cabecera sigue fija: el sticky es del `th`, no de este texto. */
+.pulso-respuestas .pulso-processing-sheet-table thead tr:first-child th[data-columna] {
+  min-width: 160px;
+}
+
+.pulso-respuestas .pulso-processing-sheet-table thead tr:first-child th[data-columna] button > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  align-self: end;
+}

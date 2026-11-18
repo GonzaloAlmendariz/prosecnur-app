@@ -41,7 +41,6 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/calcMuestra/universidad/shared/graficos/graficos.css": 2,
     "features/calcMuestra/universidad/ui/ui.css": 1,
     "features/carga/carga-v2.css": 3,
-    "features/carga/plataforma/importador-plataforma.css": 1,
     "features/dashboard/tabs/DimensionesTab/dimensiones.css": 2,
     "features/dashboard/tabs/DimensionesTab/foda.css": 2,
     "features/dashboard/theme/tokens.css": 1,

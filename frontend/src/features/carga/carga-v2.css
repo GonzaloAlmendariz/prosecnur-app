@@ -2259,7 +2259,7 @@
   border-radius: 7px;
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 120ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .pulso-sav-review-close:hover { border-color: var(--pulso-border-strong); background: var(--pulso-surface-3); color: var(--pulso-text); }
@@ -2319,7 +2319,7 @@
   background: transparent;
   color: var(--pulso-text-muted);
   text-align: left;
-  transition: background-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 120ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .pulso-sav-review-files.is-paired button {
@@ -2379,12 +2379,12 @@
   border-radius: 7px;
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-sav-review-search:focus-within { border-color: var(--pulso-module-processing-border); box-shadow: 0 0 0 3px var(--pulso-module-processing-soft); }
 .pulso-sav-review-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--pulso-text); font-size: var(--pulso-type-body-size); }
 .pulso-sav-review-filters { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--pulso-border-soft); border-radius: 7px; background: var(--pulso-surface-3); }
-.pulso-sav-review-filters button { min-height: 26px; padding: 3px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease; }
+.pulso-sav-review-filters button { min-height: 26px; padding: 3px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out); }
 .pulso-sav-review-filters button:hover { color: var(--pulso-text); }
 .pulso-sav-review-filters button:active { transform: scale(var(--mov-press, 0.97)); }
 .pulso-sav-review-filters button.is-active { background: var(--pulso-surface); color: var(--pulso-module-processing); box-shadow: inset 0 0 0 1px var(--pulso-module-processing-border); }
@@ -2406,7 +2406,7 @@
   color: var(--pulso-text);
   text-align: left;
 }
-.pulso-sav-review-variable-list button { transition: background-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 120ms ease; }
+.pulso-sav-review-variable-list button { transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out); }
 .pulso-sav-review-variable-list button:hover { background: var(--pulso-surface-3); }
 .pulso-sav-review-variable-list button:active { transform: scale(var(--mov-press-tarjeta, 0.985)); }
 .pulso-sav-review-variable-list button.is-active {
