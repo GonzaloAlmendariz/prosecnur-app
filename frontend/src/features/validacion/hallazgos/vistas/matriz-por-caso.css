@@ -24,13 +24,26 @@
   column-gap: var(--pulso-space-1);
   grid-template-columns:
     minmax(88px, 120px)
-    repeat(var(--pulso-mc-familias, 1), minmax(84px, 1fr))
-    48px;
+    repeat(var(--pulso-mc-familias, 1), minmax(var(--pulso-mc-ancho-columna), 1fr))
+    var(--pulso-mc-ancho-total);
   min-inline-size: calc(
-    88px + var(--pulso-mc-familias, 1) * 84px + 48px
+    88px + var(--pulso-mc-familias, 1) * var(--pulso-mc-ancho-columna) + var(--pulso-mc-ancho-total)
     + (var(--pulso-mc-familias, 1) + 1) * var(--pulso-space-1)
     + 2 * var(--pulso-space-5)
   );
+}
+
+/* Una columna por familia, o por regla al elegir una familia: el nombre de una
+   regla es más largo y su columna, más ancha. */
+.pulso-mc-tabla {
+  --pulso-mc-ancho-columna: 84px;
+  --pulso-mc-ancho-total: 48px;
+}
+
+/* Con las columnas por regla el total es el de la familia y lo dice bajo el rótulo. */
+.pulso-mc-tabla[data-columnas="regla"] {
+  --pulso-mc-ancho-columna: 128px;
+  --pulso-mc-ancho-total: 88px;
 }
 
 .pulso-mc-tabla .pulso-hz-tabla-vacia {
@@ -100,8 +113,10 @@
   line-clamp: 2;
 }
 
-.pulso-mc-tabla [data-col="familia"][data-elegida] .pulso-mc-cabecera-nombre {
-  color: var(--module-accent, var(--pulso-primary));
+.pulso-mc-cabecera-familia-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .pulso-mc-tabla [data-col="familia"][role="cell"] {
@@ -235,4 +250,26 @@
 
 .pulso-mc-otra b {
   font-variant-numeric: tabular-nums;
+}
+
+/* La marca de una regla: el caso la tiene o no. */
+.pulso-mc-cifra--marca {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 32px;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-mc-cifra--marca[aria-pressed="true"] {
+  color: var(--pulso-surface);
+}
+
+.pulso-mc-reglas > li[data-elegida] > .pulso-mc-regla {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 10%, var(--pulso-surface));
+}
+
+/* El botón de Excel y el aviso de la entrega, que cuelga de él. */
+.pulso-mc-entrega {
+  position: relative;
+  display: inline-flex;
 }

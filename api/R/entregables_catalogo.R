@@ -108,6 +108,7 @@
   "data_normalizada|Base normalizada|pr|1|1",
   "validacion_report_html|Reporte de validación|pr|1|1",
   "plan_limpieza_export|Plan de limpieza|pr|1|1",
+  "validacion_hallazgos_por_caso|Hallazgos por caso|pr|1|1",
   "validacion_limpieza_base_limpia|Base limpia|pr|1|1",
   "validacion_limpieza_html|Revisión de limpieza|pr|1|1",
   "validacion_limpieza_excel|Decisiones de limpieza|pr|1|1",

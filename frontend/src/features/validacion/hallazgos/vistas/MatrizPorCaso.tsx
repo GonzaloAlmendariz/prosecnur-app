@@ -13,27 +13,30 @@
  * contenedor.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Inbox, RefreshCw, Search } from "../../../../vendor/lucide-react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, FileSpreadsheet, Inbox, RefreshCw, Search } from "../../../../vendor/lucide-react";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { ContenedorEntregable } from "../../../../components/entregables/ContenedorEntregable";
+import { useGeneracion } from "../../../../components/entregables/useGeneracion";
 import { ErrorBlock } from "../../../../components/States";
 import { causaDelError, identificadorDelError } from "../../../../components/errorPresentation";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import type { CasoPorFamilias, HallazgosPorCaso } from "../../../../api/validacionPorCaso";
+import { apiExportarHallazgosPorCaso, type CasoPorFamilias, type HallazgosPorCaso } from "../../../../api/validacionPorCaso";
 import type { LecturaPorCaso } from "../useHallazgosPorCaso";
 import { conteo } from "../modeloHallazgos";
 import { paginaDeCasos } from "./modeloTablaDeCasos";
-import { CASOS_POR_PAGINA_MATRIZ, filasDeLaMatriz, marcasEn, nombreDelCaso } from "./modeloMatrizPorCaso";
+import { CASOS_POR_PAGINA_MATRIZ, columnasDeLaMatriz, filasDeLaMatriz, marcasEn, nombreDelCaso, valorDeLaCelda, type ColumnaDeLaMatriz } from "./modeloMatrizPorCaso";
 import { useDesbordeHorizontal } from "./useDesbordeHorizontal";
 import "./matriz-por-caso.css";
 
 const TODAS = "__todas__";
 
-type Celda = { caso: string; familia: string };
+/** La celda elegida: el caso, la familia y, con las columnas por regla, la regla. */
+type Celda = { caso: string; familia: string; regla?: string };
 
 /** La intensidad de una celda: una regla, unas pocas o muchas. */
 function nivel(n: number): "1" | "2" | "3" {
@@ -44,12 +47,14 @@ function nivel(n: number): "1" | "2" | "3" {
 
 export function MatrizPorCaso({
   lectura,
+  baseNombre,
   ocupado,
   onReintentar,
   onAbrirCaso,
   onVerHallazgo,
 }: {
   lectura: LecturaPorCaso;
+  baseNombre: string | null;
   ocupado: boolean;
   onReintentar: () => void;
   /** Abre el caso completo; `lista` son los casos que se recorren desde su panel. */
@@ -62,6 +67,7 @@ export function MatrizPorCaso({
   const [busqueda, setBusqueda] = useState("");
   const [elegida, setElegida] = useState<Celda | null>(null);
   const [paginaPedida, setPaginaPedida] = useState(0);
+  const excel = useGeneracion({ titulo: "Hallazgos por caso", modulo: "Procesamiento", formato: "xlsx", articulo: "los" });
   // Otra auditoría: la familia elegida puede no existir y la celda tampoco.
   useEffect(() => {
     if (familia && datos && !datos.familias.some((f) => f.familia === familia)) setFamilia(null);
@@ -82,8 +88,10 @@ export function MatrizPorCaso({
   };
 
   const familias = datos?.familias ?? [];
+  // Sin familia elegida, una columna por familia; con una, una por cada regla de esa familia.
+  const columnas = useMemo(() => (datos ? columnasDeLaMatriz(datos, familia) : []), [datos, familia]);
   const plantilla = {
-    "--pulso-mc-familias": String(Math.max(1, familias.length)),
+    "--pulso-mc-familias": String(Math.max(1, columnas.length)),
   } as CSSProperties;
   const nCasos = datos ? datos.casos.length : null;
 
@@ -154,6 +162,7 @@ export function MatrizPorCaso({
           data-qa-geometry-group="validacion/hallazgos-por-caso"
           data-qa-geometry-contract="intrinsic"
           data-desborde={desborde === "ninguno" ? undefined : desborde}
+          data-columnas={familia ? "regla" : "familia"}
           ref={tablaRef}
           tabIndex={0}
         >
@@ -161,19 +170,27 @@ export function MatrizPorCaso({
             <span role="columnheader">
               <span className="pulso-hz-cabecera-rotulo">{datos.numeroEncuesta ? datos.numeroEncuesta.etiqueta ?? "N.º de encuesta" : "Caso"}</span>
             </span>
-            {familias.map((f) => (
+            {columnas.map((c) => (
               <span
-                key={f.familia}
+                key={c.clave}
                 role="columnheader"
                 data-col="familia"
-                data-elegida={familia === f.familia ? "" : undefined}
-                title={`${f.nombre}: ${conteo(f.nCasos, "caso", "casos")}, ${conteo(f.nReglas, "regla", "reglas")}`}
+                title={c.tipo === "familia"
+                  ? `${c.nombre}: ${conteo(c.nCasos, "caso", "casos")}, ${conteo(c.nReglas, "regla", "reglas")}`
+                  : `${c.nombre}: ${conteo(c.nCasos, "caso", "casos")}`}
               >
-                <span className="pulso-mc-cabecera-nombre">{f.nombre}</span>
-                <span className="pulso-hz-cabecera-detalle">{conteo(f.nCasos, "caso", "casos")}</span>
+                <span className="pulso-mc-cabecera-nombre">{c.nombre}</span>
+                <span className="pulso-hz-cabecera-detalle">{conteo(c.nCasos, "caso", "casos")}</span>
               </span>
             ))}
-            <span role="columnheader" className="pulso-mc-total">Total</span>
+            <span role="columnheader" className="pulso-mc-total">
+              {familia ? (
+                <span className="pulso-mc-cabecera-familia-total">
+                  <span className="pulso-hz-cabecera-rotulo">Total</span>
+                  <span className="pulso-hz-cabecera-detalle">en la familia</span>
+                </span>
+              ) : "Total"}
+            </span>
           </div>
           {filas.length === 0 ? (
             <div className="pulso-hz-tabla-fila pulso-hz-tabla-vacia" role="row">
@@ -184,10 +201,10 @@ export function MatrizPorCaso({
               key={c.id}
               caso={c}
               indice={pagina.desde + i + 2}
-              familias={familias.map((f) => f.familia)}
-              nombresDeFamilia={Object.fromEntries(familias.map((f) => [f.familia, f.nombre]))}
-              elegida={elegida?.caso === c.id ? elegida.familia : null}
-              onElegir={(f) => setElegida({ caso: c.id, familia: f })}
+              columnas={columnas}
+              total={familia ? marcasEn(c, familia) : c.total}
+              elegida={elegida?.caso === c.id ? elegida : null}
+              onElegir={(f, regla) => setElegida({ caso: c.id, familia: f, regla })}
               onAbrirCaso={() => onAbrirCaso(c.id, idsVisibles)}
             />
           ))}
@@ -219,6 +236,20 @@ export function MatrizPorCaso({
         etiquetaCuerpo="Hallazgos por caso"
         conteo={nCasos !== null ? conteo(nCasos, "caso", "casos") : undefined}
         ocupado={ocupado || lectura.fase === "cargando"}
+        acciones={datos && datos.casos.length ? (
+          <span className="pulso-mc-entrega">
+            <PulsoButton
+              variant="secondary"
+              size="sm"
+              disabled={excel.estado.fase === "en_curso" || ocupado}
+              onClick={() => void excel.ejecutar(() => apiExportarHallazgosPorCaso(baseNombre))}
+            >
+              <FileSpreadsheet size={14} aria-hidden="true" />
+              Exportar a Excel
+            </PulsoButton>
+            <ContenedorEntregable estado={excel.estado} forma="anclada" onCerrar={excel.cerrar} />
+          </span>
+        ) : undefined}
       >
         {/* Con la lectura publica la marca; sin casos o con su error, el vacío y su motivo; mientras lee, false. */}
         <div
@@ -232,6 +263,7 @@ export function MatrizPorCaso({
         datos={datos}
         caso={casoElegido}
         familia={elegida?.familia ?? null}
+        regla={elegida?.regla ?? null}
         onFamilia={(f) => elegida && setElegida({ caso: elegida.caso, familia: f })}
         onVerHallazgo={onVerHallazgo}
         onAbrirCaso={() => casoElegido && onAbrirCaso(casoElegido.id, idsVisibles)}
@@ -243,18 +275,19 @@ export function MatrizPorCaso({
 function FilaDelCaso({
   caso,
   indice,
-  familias,
-  nombresDeFamilia,
+  columnas,
+  total,
   elegida,
   onElegir,
   onAbrirCaso,
 }: {
   caso: CasoPorFamilias;
   indice: number;
-  familias: readonly string[];
-  nombresDeFamilia: Record<string, string>;
-  elegida: string | null;
-  onElegir: (familia: string) => void;
+  columnas: readonly ColumnaDeLaMatriz[];
+  /** El total de la fila: todas sus reglas o, con las columnas por regla, las de la familia. */
+  total: number;
+  elegida: Celda | null;
+  onElegir: (familia: string, regla?: string) => void;
   onAbrirCaso: () => void;
 }) {
   const nombre = nombreDelCaso(caso);
@@ -265,26 +298,38 @@ function FilaDelCaso({
           {nombre.texto}
         </button>
       </span>
-      {familias.map((f) => {
-        const n = marcasEn(caso, f);
+      {columnas.map((col) => {
+        const n = valorDeLaCelda(caso, col);
         return (
-          <span key={f} role="cell" data-col="familia">
-            {n > 0 ? (
+          <span key={col.clave} role="cell" data-col="familia">
+            {n > 0 && col.tipo === "familia" ? (
               <button
                 type="button"
                 className="pulso-mc-cifra"
                 data-nivel={nivel(n)}
-                aria-pressed={elegida === f}
-                aria-label={`${nombre.texto}, ${nombresDeFamilia[f] ?? f}: ${conteo(n, "regla", "reglas")}`}
-                onClick={() => onElegir(f)}
+                aria-pressed={elegida?.familia === col.familia}
+                aria-label={`${nombre.texto}, ${col.nombre}: ${conteo(n, "regla", "reglas")}`}
+                onClick={() => onElegir(col.familia)}
               >
                 {formatoConteo(n)}
+              </button>
+            ) : n > 0 ? (
+              <button
+                type="button"
+                className="pulso-mc-cifra pulso-mc-cifra--marca"
+                data-nivel="2"
+                aria-pressed={elegida?.regla === col.clave}
+                aria-label={`${nombre.texto}: lo marca ${col.nombre}`}
+                title={col.nombre}
+                onClick={() => onElegir(col.familia, col.clave)}
+              >
+                <Check size={14} aria-hidden="true" />
               </button>
             ) : null}
           </span>
         );
       })}
-      <span role="cell" className="pulso-mc-total">{formatoConteo(caso.total)}</span>
+      <span role="cell" className="pulso-mc-total">{formatoConteo(total)}</span>
     </div>
   );
 }
@@ -293,6 +338,7 @@ function DetalleDeLaCelda({
   datos,
   caso,
   familia,
+  regla,
   onFamilia,
   onVerHallazgo,
   onAbrirCaso,
@@ -300,6 +346,8 @@ function DetalleDeLaCelda({
   datos: HallazgosPorCaso | null;
   caso: CasoPorFamilias | null;
   familia: string | null;
+  /** La regla de la celda elegida, con las columnas por regla: se resalta en la lista. */
+  regla: string | null;
   onFamilia: (familia: string) => void;
   onVerHallazgo: (idRegla: string) => void;
   onAbrirCaso: () => void;
@@ -339,7 +387,7 @@ function DetalleDeLaCelda({
             {ids.map((id) => {
               const r = datos.reglas[id];
               return (
-                <li key={id}>
+                <li key={id} data-elegida={regla === id ? "" : undefined}>
                   <button type="button" className="pulso-mc-regla" onClick={() => onVerHallazgo(id)} title="Abrir el hallazgo de esta regla">
                     <span className="pulso-mc-regla-nombre">{r?.nombre ?? id}</span>
                     <span className="pulso-mc-regla-casos">{r ? conteo(r.nCasos, "caso", "casos") : null}</span>

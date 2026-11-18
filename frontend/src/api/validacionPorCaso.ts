@@ -1,7 +1,8 @@
 // validacionPorCaso.ts — los hallazgos por caso de la última auditoría.
 //
-//   GET /api/validacion/v2/hallazgos/por-caso   cada caso con las reglas que lo
-//                                               marcan, agrupadas por familia
+//   GET  /api/validacion/v2/hallazgos/por-caso       cada caso con las reglas que
+//                                                    lo marcan, agrupadas por familia
+//   POST /api/validacion/v2/hallazgos/por-caso/xlsx  lo mismo en Excel (entregable)
 //
 // Lo publica `validacion_matriz_casos.R`. Los ids de caso son los de la cola,
 // las decisiones y GET /caso. Plumber escribe una lista de uno como objeto
@@ -118,4 +119,17 @@ export async function apiHallazgosPorCaso(
     await apiFetch("/api/validacion/v2/hallazgos/por-caso", { headers: h, signal: opciones.signal }),
   );
   return normalizarHallazgosPorCaso(crudo);
+}
+
+/**
+ * El Excel de los hallazgos por caso (hojas "Por familia", "Por regla" y
+ * "Reglas"). Devuelve la respuesta de entregable tal cual: la lee el kit de
+ * entregables (`archivoDesdeRespuesta`).
+ */
+export async function apiExportarHallazgosPorCaso(baseNombre?: string | null): Promise<unknown> {
+  const h = headers();
+  if (baseNombre) h["X-Base-Nombre"] = baseNombre;
+  return handle<unknown>(
+    await apiFetch("/api/validacion/v2/hallazgos/por-caso/xlsx", { method: "POST", headers: h }),
+  );
 }

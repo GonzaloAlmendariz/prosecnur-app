@@ -180,5 +180,9 @@ mount_validacion_matriz_casos <- function(pr) {
     # GET [?base_nombre=]. De solo lectura.
     plumber::pr_get("/api/validacion/v2/hallazgos/por-caso", wrap_endpoint(function(req, res, ...) {
       validacion_matriz_casos(session_header(req), .get_base_nombre(req))
+    })) |>
+    # POST [?base_nombre=]: el mismo contenido en Excel (validacion_matriz_casos_xlsx.R).
+    plumber::pr_post("/api/validacion/v2/hallazgos/por-caso/xlsx", wrap_endpoint(function(req, res, ...) {
+      .validacion_matriz_casos_exportar(session_header(req), .get_base_nombre(req))
     }))
 }

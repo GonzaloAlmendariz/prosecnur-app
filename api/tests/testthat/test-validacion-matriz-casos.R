@@ -112,3 +112,52 @@ test_that("sin auditoría responde 409", {
                 query = "base_nombre=Personas")
   expect_identical(r$status, 409L)
 })
+
+test_that("el Excel de los hallazgos por caso trae las tres hojas con los mismos conteos", {
+  df <- data.frame(`_uuid` = NA_character_, p0 = c(101, 102, 103), check.names = FALSE)
+  df$f_ob1 <- c(TRUE, FALSE, TRUE)
+  df$f_ob2 <- c(FALSE, FALSE, TRUE)
+  df$f_sa1 <- c(FALSE, TRUE, TRUE)
+  m <- .validacion_matriz_casos_de_scope(.vmc_scope(df, c(OB_1 = "f_ob1", OB_2 = "f_ob2", SA_1 = "f_sa1")),
+                                         .vmc_narrativa(), NA_character_)
+  m$base_nombre <- "default"
+  m$auditada_en <- "2026-11-17T10:00:00"
+  path <- withr::local_tempfile(fileext = ".xlsx")
+  validacion_matriz_casos_xlsx(m, path)
+  expect_identical(openxlsx::getSheetNames(path), c("Por familia", "Por regla", "Reglas"))
+
+  fam <- openxlsx::read.xlsx(path, "Por familia", colNames = FALSE, skipEmptyRows = FALSE)
+  expect_identical(fam[1, 1], "Hallazgos por caso")
+  # "default" es la única base: no se nombra. La fecha va como se lee en Perú.
+  expect_identical(fam[2, 1], "Auditoría del 17/11/2026, 3 de 3 casos con algún hallazgo.")
+  expect_identical(unname(unlist(fam[4, ])), c("Caso", "Obligatorias", "Saltos", "Total"))
+  # Fila 3 (tres reglas) primero; el caso se nombra como en la pantalla.
+  expect_identical(fam[5, 1], "Fila 3")
+  expect_identical(as.numeric(fam[5, 2:4]), c(2, 1, 3))
+
+  reg <- openxlsx::read.xlsx(path, "Por regla", colNames = FALSE, skipEmptyRows = FALSE)
+  # La familia sobre sus reglas y la marca vale 1, para que Excel la sume.
+  expect_identical(reg[4, 2], "Obligatorias")
+  expect_identical(unname(unlist(reg[5, ])), c("Caso", "OB_1", "OB_2", "SA_1", "Total"))
+  expect_identical(as.numeric(reg[6, 2:5]), c(1, 1, 1, 3))
+
+  dic <- openxlsx::read.xlsx(path, "Reglas", startRow = 4)
+  expect_identical(names(dic), c("Familia", "Regla", "Casos.que.marca"))
+  expect_identical(nrow(dic), 3L)
+})
+
+test_that("exportar por HTTP registra el Excel como entregable de Procesamiento", {
+  dir <- withr::local_tempdir()
+  sid <- .m1_sesion(dir)
+  withr::defer(session_delete(sid))
+  validacion_scope_set(sid, "Personas", "reglas_custom", list(.m1_regla_edad(), .m1_regla_p4_p21()))
+  .m2_auditar(sid, "Personas")
+  r <- .m1_http(.m1_router_matriz(), sid, "POST", "/api/validacion/v2/hallazgos/por-caso/xlsx",
+                query = "base_nombre=Personas")
+  expect_identical(r$status, 200L)
+  expect_true(nzchar(r$body$file_id))
+  expect_match(r$body$filename, "Hallazgos_por_caso.*\\.xlsx$")
+  meta <- get_file(sid, r$body$file_id)
+  expect_true(file.exists(meta$path))
+  expect_identical(openxlsx::getSheetNames(meta$path), c("Por familia", "Por regla", "Reglas"))
+})

@@ -639,6 +639,7 @@ export function PestanaHallazgosMesa() {
         <MesaDePestana grupo="validacion/hallazgos" columnas={2} cabecera={cabeceraNodo} avisos={avisosDeLaMesa}>
           <MatrizPorCaso
             lectura={porCaso}
+            baseNombre={h.baseNombre}
             ocupado={h.releyendo || h.auditando}
             onReintentar={() => setReintentoPorCaso((n) => n + 1)}
             onAbrirCaso={(id, lista) => abrirCaso(id, lista)}
