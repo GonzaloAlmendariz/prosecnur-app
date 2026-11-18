@@ -38,7 +38,7 @@ export function ChromeOverflowMenu({
           tone="framed"
           size="sm"
           aria-label={`Más acciones (${total})`}
-          title={`Más acciones (${total})`}
+          ayuda={`Más acciones (${total})`}
         >
           <MoreHorizontal size={16} aria-hidden />
         </PulsoButton>

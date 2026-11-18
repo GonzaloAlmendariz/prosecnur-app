@@ -5,7 +5,7 @@ import "./kit-cerrar.css";
 
 export type BotonCerrarProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  "aria-label" | "children" | "type"
+  "aria-label" | "children" | "type" | "title"
 > & {
   /**
    * Nombre accesible obligatorio y con objeto: «Cerrar propuesta», «Cerrar
@@ -19,6 +19,12 @@ export type BotonCerrarProps = Omit<
    * chips densos. En los dos el área de impacto es de 32 px (`--pulso-close-hit`).
    */
   size?: "sm" | "md";
+  /**
+   * Tecla que también cierra, dibujada junto a la ayuda: "Esc" solo cuando la
+   * superficie de verdad cierra con Escape (Dialog, Sideover, Popover). Sin
+   * ella el globo muestra solo el nombre.
+   */
+  atajo?: string;
 };
 
 /**
@@ -36,9 +42,12 @@ export type BotonCerrarProps = Omit<
  * línea del título. Para quitar un elemento de una fila (no cerrar una
  * superficie) usa PulsoButton `icon` `tone="quiet"` `intent="remove"` con su
  * propio nombre («Quitar …»).
+ *
+ * Al pasar el mouse o llegar con el teclado muestra su nombre accesible en el
+ * globo del kit (`Tooltip`), nunca un `title=` nativo.
  */
 export const BotonCerrar = forwardRef<HTMLButtonElement, BotonCerrarProps>(function BotonCerrar(
-  { size = "md", className, ...props },
+  { size = "md", className, atajo, ...props },
   ref,
 ) {
   return (
@@ -48,6 +57,8 @@ export const BotonCerrar = forwardRef<HTMLButtonElement, BotonCerrarProps>(funct
       variant="icon"
       tone="quiet"
       size={size}
+      ayuda={props["aria-label"]}
+      atajo={atajo}
       className={["pulso-cerrar", `pulso-cerrar--${size}`, className].filter(Boolean).join(" ")}
     >
       <X aria-hidden="true" focusable="false" />

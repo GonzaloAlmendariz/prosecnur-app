@@ -1,0 +1,91 @@
+/* Globo de ayuda del kit (Tooltip.tsx, sobre Radix Tooltip).
+ *
+ * Superficie oscura neutra con texto claro: se lee sobre cualquier módulo y no
+ * compite con el acento. La app no tenía un par oscuro de superficie y texto,
+ * así que se derivan aquí de la tinta (--pulso-text) con un toque del navy de
+ * la marca; el texto es la superficie clara. Sin hex nuevos. */
+:root {
+  --pulso-tooltip-bg: color-mix(in srgb, var(--pulso-text) 90%, var(--pulso-brand-navy));
+  --pulso-tooltip-fg: var(--pulso-surface);
+  --pulso-tooltip-atajo-borde: color-mix(in srgb, var(--pulso-surface) 34%, transparent);
+  /* La salida del globo es más corta que la de un menú (110 ms): no hay nada que leer al irse. */
+  --motion-dur-salida-tooltip: 80ms;
+}
+
+/* Va al portal de Radix, en <body>: el envoltorio de Radix copia este z-index.
+ * Sobre la barra del marco (1000), los menús (1400) y los diálogos (1500), y
+ * también sobre un menú abierto dentro de un diálogo (modal + 10). */
+.pulso-tooltip {
+  z-index: calc(var(--pulso-z-modal) + 30);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  max-width: 260px;
+  padding: 5px var(--pulso-space-2);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-tooltip-bg);
+  box-shadow: var(--pulso-shadow-popover);
+  color: var(--pulso-tooltip-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+  pointer-events: none;
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  user-select: none;
+}
+
+.pulso-tooltip-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* La tecla: borde fino claro, misma letra y cifras de ancho fijo. */
+.pulso-tooltip-atajo {
+  flex: none;
+  padding: 0 var(--pulso-space-1);
+  border: 1px solid var(--pulso-tooltip-atajo-borde);
+  border-radius: calc(var(--pulso-control-radius) / 2);
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+/* Primer globo: aparece desde su disparador. El relevo entre vecinos
+ * (instant-open) no anima: ya hay un globo en pantalla y moverlo sería latencia. */
+.pulso-tooltip[data-state="delayed-open"] {
+  animation: pulso-tooltip-in var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.pulso-tooltip[data-state="closed"] {
+  animation: pulso-tooltip-out var(--motion-dur-salida-tooltip) var(--motion-ease-out) forwards;
+}
+
+@keyframes pulso-tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulso-tooltip-out {
+  to { opacity: 0; }
+}
+
+/* Movimiento reducido: sin escala; queda el fundido. */
+@media (prefers-reduced-motion: reduce) {
+  .pulso-tooltip[data-state="delayed-open"] {
+    animation-name: pulso-tooltip-aparece;
+  }
+}
+
+@keyframes pulso-tooltip-aparece {
+  from { opacity: 0; }
+}

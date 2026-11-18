@@ -218,7 +218,7 @@ export function ModuleCommandBar({
                 size="sm"
                 onClick={accion.onSelect}
                 disabled={accion.disabled || accion.busy}
-                title={accion.title ?? accion.label}
+                ayuda={accion.title ?? accion.label}
                 aria-label={accion.label}
               >
                 <Icono size={16} aria-hidden />

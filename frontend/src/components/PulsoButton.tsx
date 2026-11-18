@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowRight } from "../vendor/lucide-react";
+import { Tooltip } from "./Tooltip";
 import "./kit-buttons.css";
 import "./kit-boton-quieto.css";
 
@@ -22,7 +23,16 @@ export type PulsoButtonSize = "sm" | "md" | "accion" | "lg";
 type NativeButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   "aria-label"
->;
+> & {
+  /**
+   * Globo de ayuda del kit (`Tooltip`) en lugar del `title=` nativo. Sin
+   * `ayuda` el botón no se envuelve; con ella, un `title` que llegue se
+   * descarta para no repetir la misma ayuda dos veces.
+   */
+  ayuda?: string;
+  /** Atajo que se dibuja como tecla junto a la ayuda ("⌘Z", "Esc"). Solo con `ayuda`. */
+  atajo?: string;
+};
 
 type NavCapable = {
   /**
@@ -147,6 +157,8 @@ export const PulsoButton = forwardRef<HTMLButtonElement, PulsoButtonProps>(
       confirm: _confirm,
       intent: _intent,
       tone: _tone,
+      ayuda,
+      atajo,
       ...buttonProps
     } = rest as typeof rest & { nav?: boolean; confirm?: boolean; intent?: "remove"; tone?: "quiet" | "framed" };
     const nav = props.variant !== "icon" && props.variant !== "danger" && props.nav === true;
@@ -154,9 +166,13 @@ export const PulsoButton = forwardRef<HTMLButtonElement, PulsoButtonProps>(
     const intent = props.variant === "icon" ? props.intent : undefined;
     const tone = props.variant === "icon" ? props.tone : undefined;
 
-    return (
+    const conAyuda = Boolean(ayuda?.trim());
+    // Con ayuda, el `title` nativo se descarta: el globo ya la dice. Sin ella,
+    // el marcado queda idéntico al de siempre (mismo orden de atributos).
+    const nativas = conAyuda ? { ...buttonProps, title: undefined } : buttonProps;
+    const boton = (
       <button
-        {...buttonProps}
+        {...nativas}
         ref={ref}
         type={type}
         data-intent={intent}
@@ -165,6 +181,12 @@ export const PulsoButton = forwardRef<HTMLButtonElement, PulsoButtonProps>(
         {children}
         {nav ? <FlechaNav size={size} /> : null}
       </button>
+    );
+    if (!ayuda || !conAyuda) return boton;
+    return (
+      <Tooltip texto={ayuda} atajo={atajo}>
+        {boton}
+      </Tooltip>
     );
   },
 );

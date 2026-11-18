@@ -13,6 +13,7 @@ import { lazyWithReload } from "../lib/lazyWithReload";
 import { isPublicMode } from "../lib/runtime";
 import { useApplyLayoutPreset } from "../lib/layoutPreference";
 import { CargaDeModulo } from "../components/CargaDeModulo";
+import { ProveedorDeTooltips } from "../components/Tooltip";
 
 // Dashboard — code-split para no arrastrar plotly al bundle principal.
 // Su payload solo se carga cuando el usuario entra a /tablero. La ruta
@@ -109,6 +110,7 @@ export default function App() {
   if (isPublicMode()) {
     return (
       <AppErrorBoundary>
+        <ProveedorDeTooltips>
         <SessionProvider>
           <SessionLostBanner />
           <div className="pulso-public-shell">
@@ -123,12 +125,15 @@ export default function App() {
           </div>
         </SessionProvider>
         <LogsPanel />
+        </ProveedorDeTooltips>
       </AppErrorBoundary>
     );
   }
 
   return (
     <AppErrorBoundary>
+      {/* Un solo proveedor de globos de ayuda: comparte el retardo y el relevo entre vecinos. */}
+      <ProveedorDeTooltips>
       <SessionProvider>
         <ProjectShell>
           <SessionLostBanner />
@@ -176,6 +181,7 @@ export default function App() {
           del router/SessionProvider para que también esté disponible
           cuando la sesión está rota. */}
       <LogsPanel />
+      </ProveedorDeTooltips>
     </AppErrorBoundary>
   );
 }
