@@ -1,4 +1,4 @@
-import { Suspense, useCallback } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { lazyWithReload } from "../../lib/lazyWithReload";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
@@ -35,10 +35,15 @@ export function ConfiguracionHost() {
       { replace: true },
     );
   }, [location.pathname, location.search, navigate, seccion]);
-  if (!panel.abierto) return null;
+  // No se monta (ni se descarga su chunk) hasta la primera apertura; desde ahí
+  // queda montada y recibe `abierto`, para que al cerrarse corra la salida del
+  // diálogo y el foco vuelva a quien la abrió al terminar.
+  const [montada, setMontada] = useState(panel.abierto);
+  if (panel.abierto && !montada) setMontada(true);
+  if (!montada) return null;
   return (
     <Suspense fallback={null}>
-      <ConfiguracionDialogo onClose={cerrar} seccion={seccion} />
+      <ConfiguracionDialogo abierto={panel.abierto} onClose={cerrar} seccion={seccion} />
     </Suspense>
   );
 }

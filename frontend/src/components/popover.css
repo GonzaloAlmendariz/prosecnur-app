@@ -17,16 +17,17 @@
   font-size: 12px;
   line-height: 1.5;
   /* Entrada desde el trigger (transform-origin lo pone Popover.tsx). */
-  animation: pulso-popover-in 170ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: pulso-popover-in var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 :root:has(.pulso-overlay) .pulso-popover {
   z-index: calc(var(--pulso-z-modal, 1500) + 10);
 }
 
-/* Salida más rápida que la entrada; Popover.tsx mantiene el nodo ~110ms. */
+/* Salida más rápida que la entrada; Popover.tsx mantiene el nodo 110 ms, el
+   mismo valor que --motion-dur-salida-menu (kit-inputs.css). */
 .pulso-popover[data-state="closing"] {
-  animation: pulso-popover-out 110ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: pulso-popover-out var(--motion-dur-salida-menu, 110ms) var(--motion-ease-out) forwards;
   pointer-events: none;
 }
 
@@ -48,13 +49,21 @@
   }
 }
 
+/* Movimiento reducido: sin escala; queda el fundido de entrada y de salida. */
 @media (prefers-reduced-motion: reduce) {
   .pulso-popover {
-    animation: none;
+    animation-name: pulso-popover-aparece;
   }
 
   .pulso-popover[data-state="closing"] {
-    animation: none;
-    opacity: 0;
+    animation-name: pulso-popover-se-va;
   }
+}
+
+@keyframes pulso-popover-aparece {
+  from { opacity: 0; }
+}
+
+@keyframes pulso-popover-se-va {
+  to { opacity: 0; }
 }

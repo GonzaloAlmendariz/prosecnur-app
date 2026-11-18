@@ -355,6 +355,9 @@ function profileDetail(profile: ConnectionProfileState, isKobo: boolean): string
   return parts.join(", ");
 }
 
+/** Tope de la salida si animationend no llega: la animación dura 200 ms (home-v2.css). */
+const SALIDA_RESPALDO_MS = 320;
+
 export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionInicial }: GlobalSettingsDialogProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const [activeTab, setActiveTab] = useState<SettingsTab>("connections");
@@ -387,8 +390,26 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     [connections, hfSettings.token_configured],
   );
 
-  // Abierta por dirección desde otro módulo (L7), devuelve el foco a quien la abrió.
-  useFocoDeVuelta(open);
+  // Salida animada: al cerrarse, velo y diálogo siguen montados con
+  // data-state="closed" hasta que termina su animación (home-v2.css). El
+  // respaldo por tiempo cubre el caso en que animationend no llega (pestaña
+  // oculta, animación anulada), para que nunca quede un velo colgado.
+  const [saliendo, setSaliendo] = useState(false);
+  const [abiertoAntes, setAbiertoAntes] = useState(open);
+  if (open !== abiertoAntes) {
+    setAbiertoAntes(open);
+    setSaliendo(!open);
+  }
+
+  // Abierta por dirección desde otro módulo (L7), devuelve el foco a quien la
+  // abrió. Al terminar la salida y no al empezarla: mientras el diálogo sigue en
+  // el DOM, React le devuelve el foco a su botón cerrar al confirmar el render.
+  useFocoDeVuelta(open || saliendo);
+  useEffect(() => {
+    if (!saliendo) return;
+    const id = window.setTimeout(() => setSaliendo(false), SALIDA_RESPALDO_MS);
+    return () => window.clearTimeout(id);
+  }, [saliendo]);
 
   useEffect(() => {
     if (!open) return;
@@ -454,7 +475,8 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     if (open && seccionInicial) setActiveTab(seccionInicial);
   }, [open, seccionInicial]);
 
-  if (!open) return null;
+  if (!open && !saliendo) return null;
+  const estado = open ? "open" : "closed";
 
   function mergeConnection(next: ConnectionTokenState) {
     setConnections((current) => ({ ...current, [next.provider]: { ...current[next.provider], ...next } }));
@@ -820,8 +842,17 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
   // transform recortaría el backdrop fixed al área de la ruta.
   return createPortal(
     <>
-      <div className="home-settings-backdrop" onClick={onClose} aria-hidden="true" />
-      <section className="home-settings-dialog is-split" role="dialog" aria-modal="true" aria-labelledby="home-settings-title">
+      <div className="home-settings-backdrop" data-state={estado} onClick={open ? onClose : undefined} aria-hidden="true" />
+      <section
+        className="home-settings-dialog is-split"
+        data-state={estado}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="home-settings-title"
+        onAnimationEnd={(event) => {
+          if (!open && event.target === event.currentTarget) setSaliendo(false);
+        }}
+      >
         <aside className="home-settings-rail">
           <div className="home-settings-rail-brand">
             <span className="home-settings-icon" aria-hidden="true">

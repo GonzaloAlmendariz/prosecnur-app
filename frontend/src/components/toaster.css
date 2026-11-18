@@ -52,10 +52,39 @@
   }
 }
 
+/* Salida: Toaster.tsx mantiene la tarjeta con data-state="closed" hasta que
+ * esta animación termina (con un respaldo por tiempo). Baja 4 px, hacia donde
+ * entró, y dura bastante menos que la entrada. */
+.pulso-toast[data-state="closed"] {
+  animation: pulso-toast-sale var(--motion-dur-salida-aviso, 150ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes pulso-toast-sale {
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Movimiento reducido: sin desplazamiento; el aviso sólo se funde al llegar y
+ * al irse. */
 @media (prefers-reduced-motion: reduce) {
   .pulso-toast {
-    animation: none;
+    animation-name: pulso-toast-aparece;
   }
+
+  .pulso-toast[data-state="closed"] {
+    animation-name: pulso-toast-se-va;
+  }
+}
+
+@keyframes pulso-toast-aparece {
+  from { opacity: 0; }
+}
+
+@keyframes pulso-toast-se-va {
+  to { opacity: 0; }
 }
 
 .pulso-toast-icono {

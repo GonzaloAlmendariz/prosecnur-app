@@ -19,6 +19,9 @@ export function ChooserChrome({
   disabled?: boolean;
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Configuración no se monta hasta la primera apertura; desde ahí queda
+  // montada para que al cerrarse corra su salida.
+  const [settingsMontada, setSettingsMontada] = useState(false);
 
   const onQuit = useCallback(() => {
     void window.prosecnurApi?.confirmAppClose?.();
@@ -35,7 +38,10 @@ export function ChooserChrome({
         <button
           type="button"
           className="boot-footer-btn"
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => {
+            setSettingsMontada(true);
+            setSettingsOpen(true);
+          }}
           disabled={disabled}
         >
           <Settings2 size={13} aria-hidden="true" />
@@ -53,9 +59,9 @@ export function ChooserChrome({
           </button>
         )}
       </div>
-      {settingsOpen && (
+      {settingsMontada && (
         <Suspense fallback={null}>
-          <ChooserSettings onClose={() => setSettingsOpen(false)} />
+          <ChooserSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </Suspense>
       )}
     </footer>

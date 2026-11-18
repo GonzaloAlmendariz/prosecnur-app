@@ -2112,7 +2112,52 @@
   background: rgba(15, 23, 42, 0.34);
   backdrop-filter: blur(5px);
   z-index: 210;
-  animation: pulso-route-enter-kf var(--motion-dur-fast) var(--motion-ease-out) both;
+  /* El velo sólo se funde: no viene de ningún lugar, así que no se desplaza. */
+  animation: home-settings-velo-entra var(--motion-dur-fast) var(--motion-ease-out) both;
+}
+
+/* Salida de Configuración: GlobalSettingsDialog mantiene velo y diálogo
+   montados con data-state="closed" hasta que termina esta animación. Dura
+   cerca del 70 % de la entrada del diálogo (280 → 200) y baja 6 px con una
+   escala leve, de vuelta hacia donde entró. */
+.home-settings-backdrop[data-state="closed"] {
+  animation: home-settings-velo-sale var(--motion-dur-salida-panel, 200ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
+
+.home-settings-dialog[data-state="closed"] {
+  animation: home-settings-dialog-sale var(--motion-dur-salida-panel, 200ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes home-settings-velo-entra {
+  from { opacity: 0; }
+}
+
+@keyframes home-settings-velo-sale {
+  to { opacity: 0; }
+}
+
+@keyframes home-settings-dialog-sale {
+  to {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 6px)) scale(0.98);
+  }
+}
+
+/* Movimiento reducido: el diálogo entra y sale sólo con fundido. */
+@keyframes home-settings-dialog-funde {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-settings-dialog {
+    animation-name: home-settings-dialog-funde;
+  }
+
+  .home-settings-dialog[data-state="closed"] {
+    animation-name: home-settings-velo-sale;
+  }
 }
 
 .home-settings-eyebrow {

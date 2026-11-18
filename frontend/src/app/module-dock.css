@@ -79,6 +79,40 @@
   background: var(--pulso-surface);
   color: var(--pulso-text);
   box-shadow: var(--pulso-shadow-popover);
+  /* Se abre desde el botón "más" y vuelve a él al cerrarse (Radix mantiene el
+     nodo mientras corre la salida). */
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+.pulso-module-dock-more[data-state="open"] {
+  animation: pulso-dock-menu-abre var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-module-dock-more[data-state="closed"] {
+  animation: pulso-dock-menu-cierra var(--motion-dur-salida-menu, 110ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes pulso-dock-menu-abre {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes pulso-dock-menu-cierra {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes pulso-dock-menu-funde {
+  from { opacity: 0; }
+}
+
+@keyframes pulso-dock-menu-se-va {
+  to { opacity: 0; }
 }
 
 /* El foco cae en el contenido del popover al abrirlo con teclado: nada del anillo
@@ -138,5 +172,14 @@
 @media (prefers-reduced-motion: reduce) {
   .pulso-module-dock-more-link {
     transition: none;
+  }
+
+  /* Sin escala: el menú sólo se funde al abrir y al cerrar. */
+  .pulso-module-dock-more[data-state="open"] {
+    animation-name: pulso-dock-menu-funde;
+  }
+
+  .pulso-module-dock-more[data-state="closed"] {
+    animation-name: pulso-dock-menu-se-va;
   }
 }

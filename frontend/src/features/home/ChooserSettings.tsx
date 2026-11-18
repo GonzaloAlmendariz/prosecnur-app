@@ -9,10 +9,10 @@ import { GlobalSettingsDialog } from "./GlobalSettingsDialog";
 import { PULSO_FULL_NAME } from "./HomePage";
 import { RELEASE_NOTES } from "./releaseNotes";
 
-export default function ChooserSettings({ onClose }: { onClose: () => void }) {
+export default function ChooserSettings({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <GlobalSettingsDialog
-      open
+      open={open}
       notes={RELEASE_NOTES}
       pulsoName={PULSO_FULL_NAME}
       onClose={onClose}

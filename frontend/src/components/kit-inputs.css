@@ -5,6 +5,18 @@
    Las alturas del campo son locales al kit (36 md / 30 sm): la escala
    --pulso-control-height-* hoy es de botones y no se reinterpreta. */
 
+/* Salidas de lo que flota (contrato de movimiento F6, principio 4: la salida
+   dura cerca del 70 % de la entrada). Viven aquí y no en app/tokens.css porque
+   esa hoja está congelada; esta se carga con cualquier control del kit. Quien
+   las usa lleva el mismo valor de respaldo en el var(), así que el orden de
+   carga no las deja vacías.
+   - menu: popovers y menús que entran en --motion-dur-fast (160 → 110).
+   - aviso: los avisos del Toaster (150). */
+:root {
+  --motion-dur-salida-menu: 110ms;
+  --motion-dur-salida-aviso: 150ms;
+}
+
 /* ---------- PulsoSwitch ---------- */
 
 .pulso-switch:focus-visible {
@@ -312,6 +324,18 @@
   border-radius: 10px;
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-popover);
+  /* La lista se abre desde su disparador. Sólo entra: Radix Select 2.2 desmonta
+     el contenido en el mismo cuadro en que se cierra (no usa Presence), así que
+     una regla de salida con data-state="closed" no llegaría a pintarse. */
+  transform-origin: var(--radix-select-content-transform-origin);
+  animation: pulso-select-abre var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@keyframes pulso-select-abre {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 /* Capa: con un overlay del kit abierto (Dialog/Sideover, .pulso-overlay en
@@ -377,6 +401,14 @@
   .pulso-switch-field.is-chip {
     transition: none;
   }
+
+  .pulso-select-content {
+    animation-name: pulso-select-aparece;
+  }
+}
+
+@keyframes pulso-select-aparece {
+  from { opacity: 0; }
 }
 
 /* ---------- PulsoFieldRow ---------- */

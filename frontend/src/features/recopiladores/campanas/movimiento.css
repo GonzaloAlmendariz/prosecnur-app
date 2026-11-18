@@ -12,6 +12,17 @@
 @keyframes rec-menu-abre {
   from { opacity: 0; transform: scale(0.96); }
 }
+/* Y vuelve a él al cerrarse, más rápido de lo que entró (Radix mantiene el nodo mientras sale). */
+.rec-campana-menu[data-state="closed"] {
+  animation: rec-menu-cierra var(--motion-dur-salida-menu, 110ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes rec-menu-cierra {
+  to { opacity: 0; transform: scale(0.96); }
+}
+@keyframes rec-menu-se-va {
+  to { opacity: 0; }
+}
 
 /* La sección nueva entra con un fundido corto (el panel lleva `key` por sección). */
 .rec-tab-panel {
@@ -23,4 +34,7 @@
   .rec-tab-panel {
     animation-name: pulso-mov-aparece;
   }
+  .rec-campana-menu[data-state="closed"] {
+    animation-name: rec-menu-se-va;
   }
+}
