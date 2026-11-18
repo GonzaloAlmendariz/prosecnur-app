@@ -1,13 +1,13 @@
 # ADR 0150: "Quién respondió" también se lee desde Kobo
 
-Estado: Propuesto
+Estado: Aceptado
 
 Implementacion: Pendiente
 
 Fecha: 2026-11-18
 
-Fecha de decision: pendiente (Gonzalo pidió el diseño el 2026-11-18: "si se podría hacer de la misma forma en kobo con
-actualización de tag y todo")
+Fecha de decision: 2026-11-18 (Gonzalo pidió el diseño: "si se podría hacer de la misma forma en kobo con actualización
+de tag y todo"; y lo aprobó: "Aprobado, empieza")
 
 Extiende: [ADR 0110](0110-material-de-campo-se-conecta-y-escribe-correos-para-mailchimp.md) (correos para Mailchimp) y
 [ADR 0112](0112-los-contactos-de-una-campana-de-correo-viajan-en-el-pulso.md) (token del enlace personal y quién
@@ -46,13 +46,18 @@ enlace guardado sin `plataforma` es de SurveyMonkey, así que los `.pulso` exist
 Enketo llena un campo del formulario desde la URL con `d[/<raíz>/<campo>]=<valor>`. El enlace personal de Kobo es:
 
 ```
-https://ee.kobotoolbox.org/x/<id>?d[/<raíz>/t]=<token>
+https://ee-eu.kobotoolbox.org/x/<id>?d%5B%2F<uid>%2Ft%5D=<token>
 ```
 
 - El formulario necesita un campo `t` de tipo `hidden` (o el nombre que declare la campaña, como hoy con la variable de
   SurveyMonkey). El campo viaja en cada envío y aparece en la base.
-- `<raíz>` es el nodo raíz de la instancia del XForm desplegado. La app no lo adivina: lo lee del XForm del formulario
-  por la API de Kobo al elegir la encuesta y lo guarda en `store$enlace$raiz`.
+- `<raíz>` es el nodo raíz de la instancia del XForm, que en Kobo es el uid del formulario (comprobado). La app lo lee
+  del XForm (`/api/v2/assets/<uid>.xml`) al elegir la encuesta y lo guarda en `store$enlace$raiz`, para no depender de
+  esa convención.
+- La app escribe los corchetes y la barra ya codificados (`%5B`, `%2F`, `%5D`). Enketo los acepta igual (comprobado) y
+  así el enlace no depende de cómo los trate Mailchimp.
+- El formulario tiene que aceptar envíos sin iniciar sesión. Un formulario nuevo de Kobo pide usuario y contraseña, y
+  quien abre el correo no los tiene.
 - El token es el mismo de hoy: 10 caracteres `[A-Za-z0-9]`, de la persona y no del enlace. Cambiar de plataforma
   conserva los tokens y solo reescribe la columna `enlace_encuesta`.
 - Se recomienda el enlace "en línea, una vez por persona" (`/single/`) o el enlace en línea (`/x/`). El enlace sin
@@ -80,8 +85,10 @@ actual sin cambio de comportamiento.
 
 `collection_mail_mailchimp_check` hoy compara la variable con las variables personalizadas de SurveyMonkey. Para Kobo
 compara el nombre del campo con los campos del formulario desplegado y además revisa que sea `hidden` o de texto, que
-esté en la raíz (no dentro de un grupo ni de un repeat, porque la ruta del enlace cambiaría) y que la raíz del XForm
-coincida con la guardada en la campaña. Cada fallo dice la causa y el arreglo, como hoy.
+esté en la raíz (no dentro de un grupo ni de un repeat, porque la ruta del enlace cambiaría), que la raíz del XForm
+coincida con la guardada en la campaña y que el formulario acepte envíos sin iniciar sesión (permiso `add_submissions`
+de `AnonymousUser` en `/api/v2/assets/<uid>/permission-assignments/`). La app no cambia ese permiso por su cuenta: el
+aviso dice dónde activarlo en Kobo. Cada fallo dice la causa y el arreglo, como hoy.
 
 Cuando el formulario se arma en Formularios de la app, el editor puede agregar el campo `t` oculto al marcar el
 formulario como encuesta por correo, para que el chequeo no dependa de recordarlo.
@@ -115,13 +122,22 @@ reconociendo el token por su forma de 10 caracteres como ya hacen.
 - La hora de la completa en Kobo puede venir del dispositivo (`end`) y no del servidor. La prueba de horarios la usa
   igual, y el informe dice de dónde salió.
 
-## Lo que hay que comprobar antes de aceptar
+## Comprobación del 2026-11-18
 
-1. Con un formulario de prueba en el servidor Kobo del equipo: que `d[/<raíz>/t]=` llena el campo oculto en `/x/` y en
-   `/single/`, y cuál es la raíz real del XForm desplegado (el uid del formulario u otro nombre).
-2. Que Mailchimp conserva los corchetes del enlace al combinar el campo y al registrar el clic, o si conviene escribirlo
-   ya codificado.
-3. Que la API de Kobo devuelve el campo oculto en los envíos con el nombre esperado (sin prefijo de grupo).
+Con un formulario de prueba en la cuenta de Pulso del servidor EU ("Prueba enlace personal t (Prosecnur)", uid
+`aBBfSspncXMdGR9qZL8yPb`: un campo `hidden` llamado `t` y uno de texto):
+
+| Qué se probó | Resultado |
+|---|---|
+| Raíz del XForm (`/api/v2/assets/<uid>.xml`) | El uid del formulario; el `id` del XForm es otro (el `form_id`). Lo mismo en un formulario anterior de la cuenta |
+| Formulario recién publicado | Pide usuario y contraseña hasta dar `add_submissions` a `AnonymousUser` |
+| `/x/<id>?d[/<uid>/t]=Ab3dE5gH7j`, corchetes sin codificar | El envío llegó con `t = "Ab3dE5gH7j"` |
+| `/single/<id>?d%5B%2F<uid>%2Ft%5D=Zx9yW8vU7t`, codificado | El envío llegó con `t = "Zx9yW8vU7t"` (el primer intento dio 502 del servidor; el reintento entró) |
+| Nombre del campo en la API de datos | `t`, sin prefijo de grupo, junto a `_submission_time` en UTC |
+
+Falta ver un correo real de Mailchimp con el enlace combinado y su clic registrado. Como la app escribe el enlace
+codificado, el riesgo de que Mailchimp altere los corchetes desaparece; lo que queda por ver es que `.mcm_token`
+reconozca el token en la URL del clic.
 
 ## Implementación propuesta
 
