@@ -773,7 +773,10 @@
    columna; cabecera, rejilla y pie lo comparten, así sus bordes izquierdo y derecho coinciden. */
 .home-wrap[data-home-mode="mission"] {
   --home-ancho-col: clamp(400px, 28vw, 500px);
-  --home-ancho-contenido: calc(var(--home-cols, 4) * var(--home-ancho-col));
+  /* 19 nov 2026: piso del ancho de contenido. Con un solo módulo el techo era una columna (~500 px) y la
+     cabecera, la tarjeta y el pie quedaban en una franja angosta donde el nombre del estudio no cabía. */
+  --home-ancho-min: clamp(720px, 58vw, 980px);
+  --home-ancho-contenido: max(calc(var(--home-cols, 4) * var(--home-ancho-col)), var(--home-ancho-min));
 }
 
 .home-wrap[data-home-mode="mission"] .home-footer {
@@ -2933,7 +2936,7 @@
      medía el ancho entero y las tarjetas, 800 px (2026-11-02, sin Bitácora). */
   box-sizing: border-box;
   width: 100%;
-  max-width: calc(var(--home-cols, 4) * var(--home-ancho-col, 400px));
+  max-width: var(--home-ancho-contenido, calc(var(--home-cols, 4) * var(--home-ancho-col, 400px)));
   margin-inline: auto;
   display: flex;
   align-items: flex-start;
