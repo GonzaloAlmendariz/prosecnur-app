@@ -1,3 +1,4 @@
+import { memo, type HTMLAttributes, type Ref } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { sinMarcadores } from "../sugerenciasModulo";
 import type { PreguntaAbierta } from "../../../api/codificacion";
@@ -36,19 +37,19 @@ function bloqueDe(p: PreguntaAbierta) {
   return { tipo: tipoDeFicha(p.tipo), codigo: etiqueta ? p.parent : undefined, etiqueta: etiqueta || p.parent };
 }
 
+type CuerpoDeFilaProps = Pick<FilaUnidadProps, "unidad" | "seleccionada" | "tabulable" | "ocupada" | "reciente" | "onSeleccionar" | "onEmparejar"> & {
+  /** Lo que el asa toma del arrastre de la fila, en dos props sueltas: un objeto nuevo en cada pintada rompería el `memo`. */
+  activadorDelAsa: Ref<HTMLButtonElement>;
+  atributosDelAsa: HTMLAttributes<HTMLButtonElement>;
+};
+
 /**
- * Una unidad de la lista. Una pareja son dos bloques con el nodo de enlace en medio (a la izquierda la
- * pregunta que recibe los códigos, a la derecha la que aporta las respuestas); una abierta sin
- * pareja, un bloque a todo el ancho con el nodo punteado al final; una cerrada sin texto, su bloque a
- * la izquierda y el nodo punteado a continuación. A la derecha, en su columna, el estado.
- *
- * La fila se selecciona con su botón y se levanta con el asa (o arrastrándola con el puntero). El nodo
- * punteado es donde se suelta la otra pregunta, y al pulsarlo abre el selector para elegirla.
+ * Lo de dentro de la fila: sus dos lados, el estado, el nodo punteado y el asa. No depende de dónde está el
+ * puntero: con `memo` y props estables, mover un arrastre de una fila a otra no lo vuelve a pintar (la
+ * fila de fuera sí se actualiza, porque `useDroppable` la avisa en cada cambio de destino).
  */
-export function FilaUnidad({ unidad, seleccionada, tabulable, ocupada, reciente, papel, onSeleccionar, onEmparejar }: FilaUnidadProps) {
+const CuerpoDeFila = memo(function CuerpoDeFila({ unidad, seleccionada, tabulable, ocupada, reciente, onSeleccionar, onEmparejar, activadorDelAsa, atributosDelAsa }: CuerpoDeFilaProps) {
   const empareja = admiteEmparejar(unidad);
-  const arrastrable = useDraggable({ id: unidad.id, disabled: !empareja });
-  const destino = useDroppable({ id: unidad.id, disabled: !empareja });
   const forma = formaDeUnidad(unidad);
   const cifras = cifrasDeUnidad(unidad);
   // El avance y el tipo de una abierta ya codificada salen de sus respuestas (avanceStore.ts), lo mismo que
@@ -59,23 +60,7 @@ export function FilaUnidad({ unidad, seleccionada, tabulable, ocupada, reciente,
   const resultante = resultanteDeUnidad(unidad) ?? (dato?.grupos ? tipoResultanteActivo(unidad.principal, unidad.arquetipo, dato.grupos) : null);
 
   return (
-    <li
-      ref={(nodo) => {
-        arrastrable.setNodeRef(nodo);
-        destino.setNodeRef(nodo);
-      }}
-      {...(empareja ? arrastrable.listeners : undefined)}
-      className="pulso-preg-fila"
-      data-qa-geometry-member=""
-      data-unidad={unidad.id}
-      data-clase={unidad.clase}
-      data-forma={forma}
-      data-nodo={empareja ? "" : undefined}
-      data-seleccionada={seleccionada ? "" : undefined}
-      data-ocupada={ocupada ? "" : undefined}
-      data-arrastre={papel ?? undefined}
-      data-sobre={destino.isOver && papel !== null && papel !== "origen" && papel !== "fuera" ? "" : undefined}
-    >
+    <>
       <button
         type="button"
         className="pulso-preg-fila-boton"
@@ -139,8 +124,8 @@ export function FilaUnidad({ unidad, seleccionada, tabulable, ocupada, reciente,
       {empareja ? (
         <button
           type="button"
-          ref={arrastrable.setActivatorNodeRef}
-          {...arrastrable.attributes}
+          ref={activadorDelAsa}
+          {...atributosDelAsa}
           tabIndex={tabulable ? 0 : -1}
           className="pulso-preg-asa"
           aria-label={`Arrastrar ${unidad.id} sobre otra pregunta para emparejarlas`}
@@ -150,6 +135,55 @@ export function FilaUnidad({ unidad, seleccionada, tabulable, ocupada, reciente,
       ) : (
         <span className="pulso-preg-asa" data-quieta="" aria-hidden="true" />
       )}
+    </>
+  );
+});
+
+/**
+ * Una unidad de la lista. Una pareja son dos bloques con el nodo de enlace en medio (a la izquierda la
+ * pregunta que recibe los códigos, a la derecha la que aporta las respuestas); una abierta sin
+ * pareja, un bloque a todo el ancho con el nodo punteado al final; una cerrada sin texto, su bloque a
+ * la izquierda y el nodo punteado a continuación. A la derecha, en su columna, el estado.
+ *
+ * La fila se selecciona con su botón y se levanta con el asa (o arrastrándola con el puntero). El nodo
+ * punteado es donde se suelta la otra pregunta, y al pulsarlo abre el selector para elegirla.
+ */
+export const FilaUnidad = memo(function FilaUnidad({ unidad, seleccionada, tabulable, ocupada, reciente, papel, onSeleccionar, onEmparejar }: FilaUnidadProps) {
+  const empareja = admiteEmparejar(unidad);
+  const arrastrable = useDraggable({ id: unidad.id, disabled: !empareja });
+  const destino = useDroppable({ id: unidad.id, disabled: !empareja });
+  const forma = formaDeUnidad(unidad);
+
+  return (
+    <li
+      ref={(nodo) => {
+        arrastrable.setNodeRef(nodo);
+        destino.setNodeRef(nodo);
+      }}
+      {...(empareja ? arrastrable.listeners : undefined)}
+      className="pulso-preg-fila"
+      data-qa-geometry-member=""
+      data-unidad={unidad.id}
+      data-clase={unidad.clase}
+      data-forma={forma}
+      data-nodo={empareja ? "" : undefined}
+      data-seleccionada={seleccionada ? "" : undefined}
+      data-ocupada={ocupada ? "" : undefined}
+      data-arrastre={papel ?? undefined}
+      data-sobre={destino.isOver && papel !== null && papel !== "origen" && papel !== "fuera" ? "" : undefined}
+      data-recibio={reciente ? "" : undefined}
+    >
+      <CuerpoDeFila
+        unidad={unidad}
+        seleccionada={seleccionada}
+        tabulable={tabulable}
+        ocupada={ocupada}
+        reciente={reciente}
+        onSeleccionar={onSeleccionar}
+        onEmparejar={onEmparejar}
+        activadorDelAsa={arrastrable.setActivatorNodeRef}
+        atributosDelAsa={arrastrable.attributes}
+      />
     </li>
   );
-}
+});

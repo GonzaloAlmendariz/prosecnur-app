@@ -180,7 +180,8 @@
   transition:
     background-color var(--motion-dur-fast) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
-    opacity var(--motion-dur-fast) var(--motion-ease-out);
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-base) var(--motion-ease-resorte-suave);
 }
 
 @media (hover: hover) {
@@ -268,7 +269,10 @@
   transform: none;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-out),
-    opacity var(--motion-dur-fast) var(--motion-ease-out);
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Pareja: nodo redondo con el enlace. */
@@ -494,7 +498,7 @@
 
 .pulso-preg-fila[data-sobre] {
   background: color-mix(in srgb, var(--preg-acento) 8%, var(--pulso-surface));
-  box-shadow: inset 0 0 0 2px var(--preg-acento);
+  transform: scale(1.015);
 }
 
 .pulso-preg-fila[data-sobre] > .pulso-preg-lazo {
@@ -510,9 +514,8 @@
   padding: var(--pulso-space-2);
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
-  box-shadow:
-    0 0 0 1px var(--pulso-border-strong),
-    var(--pulso-shadow-high);
+  /* La sombra de elevación es el ::after de arrastreMovimiento.css, que aparece con el gesto de levantar. */
+  box-shadow: 0 0 0 1px var(--pulso-border-strong);
   cursor: grabbing;
 }
 
@@ -979,6 +982,10 @@
   .pulso-preg-fila,
   .pulso-preg-lazo {
     transition: none;
+  }
+
+  .pulso-preg-fila[data-sobre] {
+    transform: none;
   }
 
   .pulso-preg-lazo[data-reciente] {

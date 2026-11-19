@@ -300,7 +300,7 @@ button.pulso-ghost-nav {
   padding: 5px 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-press) var(--motion-ease-out), color var(--motion-dur-press) var(--motion-ease-out);
 }
 
 button.pulso-ghost-nav:hover:not(:disabled) {
@@ -487,10 +487,10 @@ button.pulso-ghost-nav:disabled {
 .pulso-codificacion-frame .pulso-codificacion-config-button {
   transition:
     transform var(--motion-dur-press) var(--motion-ease-out),
-    background var(--motion-dur-fast) ease,
-    border-color var(--motion-dur-fast) ease,
-    box-shadow var(--motion-dur-fast) ease,
-    color var(--motion-dur-fast) ease;
+    background var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-codificacion-frame .pulso-codificacion-config-button:active:not(:disabled) {
@@ -501,9 +501,9 @@ button.pulso-ghost-nav:disabled {
 .pulso-codificacion-frame .pulso-codificacion-matrix-focus-chip {
   transition:
     transform var(--motion-dur-press) var(--motion-ease-out),
-    background var(--motion-dur-fast) ease,
-    border-color var(--motion-dur-fast) ease,
-    color var(--motion-dur-fast) ease;
+    background var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-codificacion-frame .pulso-codificacion-matrix-focus-chip:active:not(:disabled) {
@@ -736,7 +736,7 @@ button.pulso-ghost-nav:disabled {
   border: 1px solid var(--pulso-border);
   border-radius: 8px;
   background: var(--pulso-surface);
-  transition: border-color var(--motion-dur-fast) ease, box-shadow var(--motion-dur-fast) ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-cv2-search:focus-within {
   border-color: var(--pulso-primary-border);
@@ -898,7 +898,7 @@ button.pulso-ghost-nav:disabled {
   border-radius: 10px;
   background: var(--pulso-surface);
   cursor: default;
-  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-cv2-grupo.is-existente {
   background: var(--pulso-surface-2);
@@ -929,10 +929,10 @@ button.pulso-ghost-nav:disabled {
   letter-spacing: 0;
   cursor: pointer;
   transition:
-    background var(--motion-dur-fast) ease,
-    border-color var(--motion-dur-fast) ease,
-    color var(--motion-dur-fast) ease,
-    box-shadow var(--motion-dur-fast) ease;
+    background var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-cv2-active-toggle:hover:not(:disabled),
 .pulso-cv2-active-toggle:focus-visible {
@@ -1078,7 +1078,7 @@ button.pulso-ghost-nav:disabled {
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
-  transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-cv2-chip-x:hover {
   background: var(--pulso-surface-3);
@@ -1119,7 +1119,7 @@ button.pulso-ghost-nav:disabled {
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text);
   cursor: pointer;
-  transition: background var(--motion-dur-fast) ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-cv2-sug:hover {
   background: color-mix(in srgb, var(--pulso-warn-bg) 78%, var(--pulso-warn-border));
@@ -1151,7 +1151,7 @@ button.pulso-ghost-nav:disabled {
   color: var(--pulso-text-soft);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--motion-dur-fast) ease, border-color var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .pulso-cv2-qa-btn:hover {
   border-color: var(--pulso-primary-border);
@@ -1164,7 +1164,7 @@ button.pulso-ghost-nav:disabled {
 }
 .pulso-cv2-qa-caret {
   opacity: 0.7;
-  transition: transform 120ms ease;
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
 }
 .pulso-cv2-qa-btn.is-open .pulso-cv2-qa-caret {
   transform: rotate(180deg);

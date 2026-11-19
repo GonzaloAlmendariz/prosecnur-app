@@ -16,6 +16,8 @@ export type PanelCodigosProps = {
   permiteVarios: boolean;
   /** Se está arrastrando un lote de respuestas. */
   arrastrando: boolean;
+  /** El código que acaba de recibir respuestas: su tarjeta hace un pulso corto. */
+  receptor?: string | null;
   /** Aviso de "ya marcada" de cada código para el lote elegido o arrastrado, por id de grupo. */
   avisos: ReadonlyMap<string, AvisoDelLote>;
   /** El número del código que se crearía. */
@@ -48,6 +50,7 @@ export function PanelCodigos({
   casosConTexto,
   permiteVarios,
   arrastrando,
+  receptor = null,
   avisos,
   siguiente,
   pendientesDeNuevo,
@@ -83,6 +86,7 @@ export function PanelCodigos({
                   tarjeta={tarjeta}
                   casosConTexto={casosConTexto}
                   esDestino={arrastrando}
+                  recibio={receptor === id}
                   aviso={avisos.get(id) ?? null}
                   esPrimero={i === 0}
                   esUltimo={i === tarjetas.length - 1}

@@ -15,6 +15,8 @@ export type GrupoCodificacionCardProps = {
   casosConTexto: number;
   /** Se está arrastrando un lote de respuestas: la tarjeta se ofrece como destino. */
   esDestino: boolean;
+  /** Acaba de recibir respuestas soltadas: hace un pulso corto, una sola vez. */
+  recibio?: boolean;
   /** Las personas del lote elegido o arrastrado que ya tenían marcada esta opción. */
   aviso?: AvisoDelLote | null;
   esPrimero: boolean;
@@ -46,6 +48,7 @@ export function GrupoCodificacionCard({
   tarjeta,
   casosConTexto,
   esDestino,
+  recibio = false,
   aviso,
   esPrimero,
   esUltimo,
@@ -87,6 +90,7 @@ export function GrupoCodificacionCard({
         data-destino={esDestino ? "" : undefined}
         data-sobre={esDestino && zona.isOver ? "" : undefined}
         data-vacio={vacia ? "" : undefined}
+        data-recibio={recibio ? "" : undefined}
       >
         <header className="pulso-cc-codigo-cab">
           {delFormulario || !editando ? (

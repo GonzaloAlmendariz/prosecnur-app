@@ -58,26 +58,25 @@
   min-height: calc(var(--pulso-space-9) * 2 + var(--pulso-space-4));
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border-radius: var(--pulso-radius-card, var(--pulso-radius));
+  /* Los pseudo-elementos del destino (punteado, anillo y pulso) se dibujan sobre la tarjeta: arrastreMovimiento.css. */
+  position: relative;
   transition:
     background-color var(--motion-dur-fast) var(--motion-ease-out),
     border-color var(--motion-dur-fast) var(--motion-ease-out),
-    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
-    transform var(--motion-dur-fast) var(--motion-ease-out);
+    transform var(--motion-dur-base) var(--motion-ease-resorte-suave);
 }
 
 /* Al levantar respuestas, cada tarjeta se ofrece como destino (punteado: ahí se suelta); la que está bajo
    el cursor se enciende con su color. */
 .pulso-cc-codigo.pulso-cv2-grupo[data-destino] {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--cv2-chip-accent, var(--cc-acento)) 46%, var(--pulso-border-strong));
+  /* El borde sólido cede a un punteado que se dibuja en el ::after (opacidad) para que el cambio sea un fundido. */
+  border-color: transparent;
 }
 
 .pulso-cc-codigo.pulso-cv2-grupo[data-sobre] {
-  border-style: solid;
   border-color: var(--cv2-chip-accent, var(--cc-acento));
   background: color-mix(in srgb, var(--cv2-chip-accent, var(--cc-acento)) 9%, var(--pulso-surface));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cv2-chip-accent, var(--cc-acento)) 16%, transparent);
-  transform: scale(1.02);
+  transform: scale(1.015);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -453,9 +452,8 @@
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
-  box-shadow:
-    0 0 0 1px var(--pulso-border-strong),
-    var(--pulso-shadow-high);
+  /* La sombra de elevación es el ::after de arrastreMovimiento.css, que aparece con el gesto de levantar. */
+  box-shadow: 0 0 0 1px var(--pulso-border-strong);
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);

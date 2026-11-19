@@ -7,8 +7,11 @@ import {
   type Announcements,
   type CollisionDetection,
   type Modifier,
+  type Over,
   type ScreenReaderInstructions,
 } from "@dnd-kit/core";
+import type { RectDelDestino } from "../animacionDeSoltado";
+import { destinoDeArrastre, type Unidad } from "./modeloUnidades";
 
 /**
  * Con el puntero, el destino es la fila que está bajo el cursor: las filas ocupan todo el ancho y medir
@@ -29,6 +32,12 @@ export const fantasmaJuntoAlCursor: Modifier = ({ activatorEvent, draggingNodeRe
     y: transform.y + puntero.clientY - draggingNodeRect.top + SEPARACION,
   };
 };
+
+/** El rectángulo de la fila sobre la que se soltó, solo si puede recibir a la levantada; si no, `null` y el fantasma vuelve a su fila. */
+export function rectDelDestinoValido(unidades: readonly Unidad[], levantada: Unidad | null, over: Over | null): RectDelDestino | null {
+  const destino = over ? unidades.find((u) => u.id === String(over.id)) : undefined;
+  return levantada && destino && destinoDeArrastre(levantada, destino) ? over?.rect ?? null : null;
+}
 
 export const instruccionesDeArrastre: ScreenReaderInstructions = {
   draggable:

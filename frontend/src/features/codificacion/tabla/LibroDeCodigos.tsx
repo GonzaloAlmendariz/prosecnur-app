@@ -13,7 +13,7 @@ import { cifrasDeTarjeta, type TarjetaDeCodigo } from "../codificar/modeloDeCodi
 import { TarjetaCodigoNuevo } from "../codificar/TarjetaCodigoNuevo";
 import { plegar } from "./tablaCodificarModelo";
 
-function RenglonDeCodigo({ tarjeta, casosConTexto, esDestino }: { tarjeta: TarjetaDeCodigo; casosConTexto: number; esDestino: boolean }) {
+function RenglonDeCodigo({ tarjeta, casosConTexto, esDestino, recibio }: { tarjeta: TarjetaDeCodigo; casosConTexto: number; esDestino: boolean; recibio: boolean }) {
   const zona = useDroppable({ id: zonaDeCodigo(tarjeta.grupo.id) });
   const cifras = cifrasDeTarjeta(tarjeta);
   const ejemplo = tarjeta.respuestas.filter((r) => r.enBase).slice(0, 3).map((r) => r.texto).join(", ");
@@ -28,6 +28,7 @@ function RenglonDeCodigo({ tarjeta, casosConTexto, esDestino }: { tarjeta: Tarje
       style={estilo}
       data-destino={esDestino ? "" : undefined}
       data-sobre={esDestino && zona.isOver ? "" : undefined}
+      data-recibio={recibio ? "" : undefined}
       data-qa-geometry-member=""
       aria-label={`Código ${tarjeta.codigo.rotulo}, ${formatoConteo(cifras.casos)} ${cifras.casos === 1 ? "caso" : "casos"}`}
     >
@@ -49,6 +50,7 @@ export function LibroDeCodigos({
   casosConTexto,
   sinCodigo,
   arrastrando,
+  receptor = null,
   siguiente,
   pendientesDeNuevo,
   herramientas,
@@ -61,6 +63,8 @@ export function LibroDeCodigos({
   /** Respuestas (casos) que todavía no tienen código: la misma definición que la cabecera. */
   sinCodigo: number;
   arrastrando: boolean;
+  /** El código que acaba de recibir respuestas: su renglón hace un pulso corto. */
+  receptor?: string | null;
   siguiente: string;
   pendientesDeNuevo: number | null;
   herramientas?: ReactNode;
@@ -109,7 +113,7 @@ export function LibroDeCodigos({
         {/* C1: un renglón por código; cada uno mide lo que su nombre y su ejemplo. */}
         <ul className="pulso-ct-libro-lista" data-qa-geometry-group="codificacion/libro-de-codigos" data-qa-geometry-contract="intrinsic">
           {visibles.map((t) => (
-            <RenglonDeCodigo key={t.grupo.id} tarjeta={t} casosConTexto={casosConTexto} esDestino={arrastrando} />
+            <RenglonDeCodigo key={t.grupo.id} tarjeta={t} casosConTexto={casosConTexto} esDestino={arrastrando} recibio={receptor === t.grupo.id} />
           ))}
         </ul>
         {q && visibles.length === 0 ? (

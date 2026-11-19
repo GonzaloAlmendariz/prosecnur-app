@@ -1,7 +1,8 @@
-import { useId, type KeyboardEvent } from "react";
+import { useCallback, useId, useMemo, useRef, type KeyboardEvent } from "react";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Inbox } from "../../../vendor/lucide-react";
+import "../arrastreMovimiento.css";
 import { FilaUnidad, type PapelEnArrastre } from "./FilaUnidad";
 import { destinoDeArrastre, type SeccionDeUnidades, type Unidad } from "./modeloUnidades";
 
@@ -38,6 +39,19 @@ export function ListaUnidades({
   secciones, hayUnidades, buscando, seleccion, ocupada, recienUnida, levantada, onSeleccionar, onEmparejar, onVerTodas,
 }: ListaUnidadesProps) {
   const idBase = useId();
+
+  // Las filas son `memo`: reciben funciones de identidad fija y, mientras se arrastra, su papel ya calculado.
+  // El papel se calcula una sola vez por levantada, no en cada cambio de destino.
+  const alSeleccionar = useRef(onSeleccionar);
+  alSeleccionar.current = onSeleccionar;
+  const alEmparejar = useRef(onEmparejar);
+  alEmparejar.current = onEmparejar;
+  const seleccionarFila = useCallback((id: string) => alSeleccionar.current(id), []);
+  const emparejarFila = useCallback((unidad: Unidad) => alEmparejar.current(unidad), []);
+  const papeles = useMemo(
+    () => (levantada ? new Map(secciones.flatMap((seccion) => seccion.unidades).map((u) => [u.id, papelDe(u, levantada)] as const)) : null),
+    [secciones, levantada],
+  );
 
   function alTeclear(evento: KeyboardEvent<HTMLDivElement>) {
     if (!TECLAS.includes(evento.key)) return;
@@ -102,9 +116,9 @@ export function ListaUnidades({
                   tabulable={tabulable === unidad.id}
                   ocupada={ocupada === unidad.id}
                   reciente={recienUnida === unidad.id}
-                  papel={papelDe(unidad, levantada)}
-                  onSeleccionar={onSeleccionar}
-                  onEmparejar={onEmparejar}
+                  papel={papeles?.get(unidad.id) ?? null}
+                  onSeleccionar={seleccionarFila}
+                  onEmparejar={emparejarFila}
                 />
               ))}
             </ul>

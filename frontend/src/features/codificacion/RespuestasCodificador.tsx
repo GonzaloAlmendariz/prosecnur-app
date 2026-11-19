@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { animacionDeSoltado } from "./animacionDeSoltado";
 import type { Grupo } from "../../api/client";
 import type { ModuloSugerible, PropuestaModulo } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
@@ -28,6 +27,8 @@ import { avanceDeCodificacion, cifrasDelAvance } from "./avanceDeCodificacion";
 import { useAvances } from "./avanceStore";
 import { ESTILO_DE_LA_CAPA_DEL_FANTASMA, anunciosDeRespuestas, fantasmaDentroDeLaVentana } from "./codificar/arrastreDeRespuestas";
 import { asignarVarias, crearCodigoCon, destinoDeSuelta, quitarUltimoCodigo, siguienteCodigo } from "./codificar/asignacionEnLote";
+import { useDestinoDelSoltado } from "./destinoDelSoltado";
+import { usePulsoDelReceptor } from "./usePulsoDelReceptor";
 import { CifrasDeCodificar } from "./codificar/CifrasDeCodificar";
 import type { MarcoDeCodificar } from "./codificar/marcoDeCodificar";
 import { respuestasConVariosCodigos } from "./codificar/tipoResultante";
@@ -58,6 +59,7 @@ import { useGruposDeCodificacion } from "./codificar/useGruposDeCodificacion";
 import "./codificar/codificar.css";
 import "./codificar/lista.css";
 import "./codificar/codigos.css";
+import "./arrastreMovimiento.css";
 import "./codificar/ventanas.css";
 import { clavesNoRespuesta, separarNoRespuestas } from "./noRespuestas";
 import "./noRespuestas.css";
@@ -180,6 +182,9 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
   const avisos = useMemo(() => avisosDelLote(codigos, respuestas ?? SIN_RESPUESTAS, enJuego), [codigos, respuestas, enJuego]);
 
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  // Dónde cayó el fantasma (para que viaje hacia allá al soltar) y qué código recibió, para su pulso.
+  const destinoDelSoltado = useDestinoDelSoltado();
+  const pulso = usePulsoDelReceptor();
   const rotuloDeCodigo = (grupoId: string) => codigos.find((c) => c.id === grupoId)?.rotulo ?? "";
   const anuncios = anunciosDeRespuestas(
     (zona) => {
@@ -341,7 +346,11 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     const levantadas = respuestasLevantadas(seleccion, claveDeArrastre(evento.active.id));
     const destino = destinoDeSuelta(evento.over?.id);
     setLote((l) => ({ levantadas: [], paraNuevo: destino?.tipo === "nuevo" ? levantadas : l.paraNuevo }));
-    if (destino?.tipo === "codigo") asignar(levantadas, destino.grupoId, "soltar");
+    destinoDelSoltado.recordar(destino ? evento.over?.rect ?? null : null);
+    if (destino?.tipo === "codigo") {
+      pulso.marcar(destino.grupoId);
+      asignar(levantadas, destino.grupoId, "soltar");
+    }
   }
 
   if (mesa.errorDeCarga) {
@@ -460,7 +469,10 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
         accessibility={{ announcements: anuncios }}
         onDragStart={alLevantar}
         onDragEnd={alSoltar}
-        onDragCancel={() => setLote((l) => ({ ...l, levantadas: [] }))}
+        onDragCancel={() => {
+          destinoDelSoltado.recordar(null);
+          setLote((l) => ({ ...l, levantadas: [] }));
+        }}
       >
         <PanelDeMesa
           zona="respuestas"
@@ -475,7 +487,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
             </span>
           }
         >
-          <div className="pulso-codificacion-respuestas pulso-cc-mesa" data-audit-ready="codificacion-codificar" data-vista={vista}>
+          <div className="pulso-codificacion-respuestas pulso-cc-mesa" data-audit-ready="codificacion-codificar" data-vista={vista} data-arrastrando={lote.levantadas.length > 0 ? "" : undefined}>
             {cabeceraDePregunta(grupos, avanceDeLaPregunta) ?? <div className="pulso-cc-avance-suelto">{avanceDeLaPregunta}</div>}
             <div className="pulso-sr-only" aria-live="polite" aria-atomic="true">
               {liveMsg}
@@ -619,6 +631,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
             casosConTexto={casosConTexto}
             sinCodigo={avanceCod.casos - avanceCod.casosConCodigo}
             arrastrando={lote.levantadas.length > 0}
+            receptor={pulso.receptor}
             siguiente={siguienteCodigo(grupos)}
             pendientesDeNuevo={lote.paraNuevo ? lote.paraNuevo.length : null}
             herramientas={herramientas}
@@ -634,6 +647,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
           casosConTexto={casosConTexto}
           permiteVarios={esSM}
           arrastrando={lote.levantadas.length > 0}
+          receptor={pulso.receptor}
           avisos={avisos}
           siguiente={siguienteCodigo(grupos)}
           pendientesDeNuevo={lote.paraNuevo ? lote.paraNuevo.length : null}
@@ -652,7 +666,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
       {/* El fantasma se porta a document.body: un ancestro con transform haría de bloque contenedor de su
           position: fixed y lo separaría del cursor. El portal conserva el contexto del arrastre. */}
       {createPortal(
-        <DragOverlay dropAnimation={animacionDeSoltado()} modifiers={[fantasmaDentroDeLaVentana]} style={ESTILO_DE_LA_CAPA_DEL_FANTASMA}>
+        <DragOverlay dropAnimation={destinoDelSoltado.animacion} modifiers={[fantasmaDentroDeLaVentana]} style={ESTILO_DE_LA_CAPA_DEL_FANTASMA}>
           {primeraLevantada ? <FantasmaRespuestas texto={textoDe(primeraLevantada)} cuantas={lote.levantadas.length} /> : null}
         </DragOverlay>,
         document.body,

@@ -188,7 +188,7 @@
   .pulso-cv2-modsug-chip,
   .pulso-cv2-modsug-banda-accion,
   .pulso-cv2-modsug-deshacer {
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-press) var(--motion-ease-out);
   }
 }
 

@@ -1,0 +1,161 @@
+/* Codificación, los arrastres de principio a fin: levantar, destino, confirmar el soltado.
+ *
+ * Dos arrastres con dnd-kit: una pregunta sobre otra (Preguntas) y respuestas sobre un código (Codificar). Esta
+ * hoja reúne el movimiento de los dos. Solo se animan `transform` y `opacity`: una sombra o un borde que
+ * cambia se dibuja en un pseudo-elemento y se anima su opacidad. Duraciones y curvas con tokens; el resorte
+ * solo gobierna `transform`. El soltado del fantasma (viaje al destino) vive en animacionDeSoltado.ts.
+ * Se carga después de preguntas.css y de codigos.css. Solo tokens --pulso-*, --motion-*. */
+
+/* ---------- Levantar ---------- */
+
+/* Mientras dura el arrastre el cursor es de mano cerrada en todo el módulo. La marca la ponen las raíces de
+   cada mesa (data-arrastrando) y se apaga sola al soltar: no se toca body. */
+.pulso-preg[data-arrastrando],
+.pulso-preg[data-arrastrando] *,
+.pulso-cc-mesa[data-arrastrando],
+.pulso-cc-mesa[data-arrastrando] *,
+.pulso-cc-codigos-cuerpo[data-arrastrando] *,
+.pulso-ct-libro[data-arrastrando] * {
+  cursor: grabbing;
+}
+
+/* El fantasma entra con un gesto de levantado: crece a 1.03 y su sombra de elevación aparece. Es el hijo del
+   DragOverlay: el transform del contenedor lo pone dnd-kit y no se toca. */
+@keyframes pulso-cod-levanta {
+  from { transform: scale(1); }
+  to { transform: scale(1.03); }
+}
+
+@keyframes pulso-cod-eleva {
+  from { opacity: 0; }
+}
+
+.pulso-preg-fantasma,
+.pulso-cc-fantasma {
+  position: relative;
+  animation: pulso-cod-levanta var(--motion-dur-press) var(--motion-ease-out) both;
+}
+
+.pulso-preg-fantasma::after,
+.pulso-cc-fantasma::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--pulso-shadow-high);
+  pointer-events: none;
+  animation: pulso-cod-eleva var(--motion-dur-press) var(--motion-ease-out) both;
+}
+
+/* ---------- Hacer sitio y destino: tarjetas de código ---------- */
+
+/* "Puedes soltar aquí": un punteado que se dibuja en el ::after y aparece con fundido. */
+.pulso-cc-codigo.pulso-cv2-grupo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--cv2-chip-accent, var(--cc-acento)) 46%, var(--pulso-border-strong));
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-cc-codigo.pulso-cv2-grupo[data-destino]::after {
+  opacity: 1;
+}
+
+/* La tarjeta bajo el cursor se enciende: anillo de acento (::before, opacidad) y su escala, de codigos.css. */
+.pulso-cc-codigo.pulso-cv2-grupo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cv2-chip-accent, var(--cc-acento)) 16%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.pulso-cc-codigo.pulso-cv2-grupo[data-sobre]::before {
+  opacity: 1;
+}
+
+.pulso-cc-codigo.pulso-cv2-grupo[data-sobre]::after {
+  opacity: 0;
+}
+
+/* ---------- Hacer sitio y destino: filas de Preguntas ---------- */
+
+/* El anillo de la fila destino es un ::before: aparece con la opacidad, junto con su escala (preguntas.css). */
+.pulso-preg-fila::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--preg-acento);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.pulso-preg-fila[data-sobre]::before {
+  opacity: 1;
+}
+
+/* ---------- Confirmar el soltado ---------- */
+
+/* La tarjeta (o el renglón, o la fila emparejada) que acaba de recibir hace un pulso: un anillo que crece un
+   3 % y se apaga, una sola vez. data-recibio lo pone y lo quita solo el estado efímero (usePulsoDelReceptor,
+   o el realce de la pareja nueva en Preguntas): sin el atributo no hay nada. */
+@keyframes pulso-cod-recibe {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.03); }
+}
+
+.pulso-cc-codigo.pulso-cv2-grupo[data-recibio]::before {
+  box-shadow: 0 0 0 2px var(--cv2-chip-accent, var(--cc-acento));
+  animation: pulso-cod-recibe var(--motion-dur-panel) var(--motion-ease-out) both;
+}
+
+.pulso-preg-fila[data-recibio]::before {
+  animation: pulso-cod-recibe var(--motion-dur-panel) var(--motion-ease-out) both;
+}
+
+.pulso-ct-libro-fila {
+  position: relative;
+}
+
+.pulso-ct-libro-fila::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--cv2-chip-accent, var(--module-accent));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pulso-ct-libro-fila[data-recibio]::before {
+  animation: pulso-cod-recibe var(--motion-dur-panel) var(--motion-ease-out) both;
+}
+
+/* ---------- Movimiento reducido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-preg-fantasma,
+  .pulso-cc-fantasma,
+  .pulso-preg-fantasma::after,
+  .pulso-cc-fantasma::after,
+  .pulso-cc-codigo.pulso-cv2-grupo[data-recibio]::before,
+  .pulso-preg-fila[data-recibio]::before,
+  .pulso-ct-libro-fila[data-recibio]::before {
+    animation: none;
+  }
+
+  .pulso-cc-codigo.pulso-cv2-grupo::after,
+  .pulso-cc-codigo.pulso-cv2-grupo::before,
+  .pulso-preg-fila::before {
+    transition: none;
+  }
+}

@@ -16,7 +16,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { animacionDeSoltado } from "./animacionDeSoltado";
+import { useDestinoDelSoltado } from "./destinoDelSoltado";
 import type { PreguntaAbierta } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
 import { PulsoButton } from "../../components/PulsoButton";
@@ -28,7 +28,7 @@ import { decisionDePregunta } from "./decisionCodificacion";
 import { GruposTrasDesemparejar } from "./GruposTrasDesemparejar";
 import { PairingDialog } from "./PairingDialog";
 import { RelationDialog } from "./RelationDialog";
-import { anunciosDeArrastre, colisionDePreguntas, fantasmaJuntoAlCursor, instruccionesDeArrastre } from "./preguntas/arrastre";
+import { anunciosDeArrastre, colisionDePreguntas, fantasmaJuntoAlCursor, instruccionesDeArrastre, rectDelDestinoValido } from "./preguntas/arrastre";
 import { BarraPreguntas } from "./preguntas/BarraPreguntas";
 import { CargaPreguntas } from "./preguntas/CargaPreguntas";
 import { DecisionNoCodificar } from "./preguntas/DecisionNoCodificar";
@@ -57,10 +57,8 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
   const { filtro: filtroElegido, consulta, seleccion, elegirFiltro, buscar, seleccionar } = useVistaPreguntas();
   const [levantadaId, setLevantadaId] = useState<string | null>(null);
 
-  const sensores = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor),
-  );
+  const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
+  const destinoDelSoltado = useDestinoDelSoltado();
 
   const { unidades } = mesa;
   const conteos = useMemo(() => contarFiltros(unidades), [unidades]);
@@ -117,6 +115,7 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
 
   function alSoltar(evento: DragEndEvent) {
     setLevantadaId(null);
+    destinoDelSoltado.recordar(rectDelDestinoValido(unidades, levantada, evento.over));
     if (evento.over) mesa.soltar(String(evento.active.id), String(evento.over.id));
   }
 
@@ -138,9 +137,9 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
       accessibility={{ announcements: anunciosDeArrastre, screenReaderInstructions: instruccionesDeArrastre }}
       onDragStart={alLevantar}
       onDragEnd={alSoltar}
-      onDragCancel={() => setLevantadaId(null)}
+      onDragCancel={() => { destinoDelSoltado.recordar(null); setLevantadaId(null); }}
     >
-      <div className="pulso-preg" data-audit-ready="codificacion-organizar" data-angosta={angosta ? "" : undefined}>
+      <div className="pulso-preg" data-audit-ready="codificacion-organizar" data-angosta={angosta ? "" : undefined} data-arrastrando={levantada ? "" : undefined}>
         {mesa.errorDeAccion ? (
           <div role="alert">
             <Alert
@@ -243,7 +242,7 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
           ruta) haría de bloque contenedor de su position: fixed y lo separaría del cursor. El portal
           conserva el contexto del arrastre. */}
       {createPortal(
-        <DragOverlay dropAnimation={animacionDeSoltado()} modifiers={[fantasmaJuntoAlCursor]}>
+        <DragOverlay dropAnimation={destinoDelSoltado.animacion} modifiers={[fantasmaJuntoAlCursor]}>
           {levantada ? <FantasmaArrastre pregunta={levantada.principal} /> : null}
         </DragOverlay>,
         document.body,
