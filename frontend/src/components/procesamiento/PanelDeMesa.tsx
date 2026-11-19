@@ -23,6 +23,7 @@ export function PanelDeMesa({
   ocupado = false,
   grupo,
   etiquetaCuerpo,
+  entra = "sube",
   children,
 }: {
   /** El papel del contenedor en la mesa ("cola", "decision", "familias"); nombra la clase y el orden de entrada. */
@@ -43,6 +44,8 @@ export function PanelDeMesa({
   grupo?: string;
   /** Nombre del cuerpo para el lector de pantalla; por defecto, el título si es texto. */
   etiquetaCuerpo?: string;
+  /** Cómo entra el contenedor: "sube" (el de siempre) o "lado" (un detalle junto a su lista). */
+  entra?: "sube" | "lado";
   children: ReactNode;
 }) {
   const nombre = etiquetaCuerpo ?? (typeof titulo === "string" ? titulo : undefined);
@@ -51,7 +54,7 @@ export function PanelDeMesa({
   return (
     <Panel
       noPadding
-      data-entra="sube"
+      data-entra={entra}
       className={`pulso-panel-de-mesa pulso-panel-de-mesa--${zona}`}
       title={(
         <>

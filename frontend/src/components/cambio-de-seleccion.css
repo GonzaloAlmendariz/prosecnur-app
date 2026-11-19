@@ -1,0 +1,29 @@
+/* =============================================================================
+   Cambio de selección en un inspector de la rejilla (18 nov 2026)
+   =============================================================================
+   El detalle junto a una lista se recorre con las flechas: al cambiar la selección su CUERPO hace un fundido
+   corto de solo opacidad, sin desplazamiento (un movimiento por cada paso marea). La cabecera no se anima y el
+   panel no se re-monta, así que conserva su estado y su scroll. useAlternaAlCambiar pone data-cambio="a" | "b"
+   y alterna con cada cambio: dos keyframes iguales con distinto nombre reinician la animación. En el primer
+   render no hay atributo. Para que el detalle aparezca desde el lado, ver data-entra="lado" en movimiento.css.
+   ============================================================================= */
+@keyframes pulso-cambio-sel-a {
+  from { opacity: 0; }
+}
+
+@keyframes pulso-cambio-sel-b {
+  from { opacity: 0; }
+}
+
+[data-cambio] {
+  animation-duration: var(--motion-dur-press);
+  animation-timing-function: var(--motion-ease-out);
+  animation-fill-mode: backwards;
+}
+
+[data-cambio="a"] { animation-name: pulso-cambio-sel-a; }
+[data-cambio="b"] { animation-name: pulso-cambio-sel-b; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cambio] { animation: none; }
+}

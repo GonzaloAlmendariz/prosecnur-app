@@ -18,6 +18,8 @@ import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { Sideover } from "../../../components/Sideover";
+import { useAlternaAlCambiar } from "../../../components/useAlternaAlCambiar";
+import "../../../components/cambio-de-seleccion.css";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import { textoPlano } from "../../../lib/textoPlano";
 import { Check, RotateCcw, Tags } from "../../../vendor/lucide-react";
@@ -115,7 +117,7 @@ function Distribucion({ variable, etiquetaDeOpcion }: { variable: DataReviewVari
 }
 
 /** El cuerpo del inspector: lo mismo en la columna de la mesa y en el lateral. */
-function CuerpoDelInspector(props: InspectorDeVariableProps & { variable: DataReviewVariable }) {
+function CuerpoDelInspector(props: InspectorDeVariableProps & { variable: DataReviewVariable; cambio?: "a" | "b" | null }) {
   const { variable } = props;
   const cobertura = describirCobertura(variable, props.repartida);
   const opciones = variable.opciones.map((o) => ({ ...o, etiqueta: props.etiquetaDeOpcion(o.code) }));
@@ -128,7 +130,7 @@ function CuerpoDelInspector(props: InspectorDeVariableProps & { variable: DataRe
   const conDato = Math.max(0, variable.n_non_missing ?? 0);
 
   return (
-    <div className="datos-inspector" data-qa-geometry-group="analitica/datos-inspector" data-qa-geometry-contract="intrinsic">
+    <div className="datos-inspector" data-cambio={props.cambio ?? undefined} data-qa-geometry-group="analitica/datos-inspector" data-qa-geometry-contract="intrinsic">
       <div className="datos-bloque">
         <label className="datos-rotulo" htmlFor="datos-etiqueta-variable">Etiqueta de la variable</label>
         <CampoDeEtiqueta
@@ -229,6 +231,8 @@ function TituloDelInspector({ variable, etiqueta }: { variable: DataReviewVariab
 
 export function InspectorDeVariable(props: InspectorDeVariableProps) {
   const { variable } = props;
+  // Al cambiar la variable elegida el cuerpo hace un fundido, sin remontar el panel (ni perder su scroll).
+  const cambio = useAlternaAlCambiar(variable?.name);
   const pie = <Pie {...props} />;
   if (!variable) {
     return (
@@ -248,10 +252,11 @@ export function InspectorDeVariable(props: InspectorDeVariableProps) {
       zona="inspector"
       titulo={<TituloDelInspector variable={variable} etiqueta={props.etiqueta} />}
       etiquetaCuerpo={`Etiquetas de ${variable.name}`}
+      entra="lado"
       acciones={<BotonCerrar onClick={props.onCerrar} aria-label="Cerrar el inspector" />}
       pie={pie}
     >
-      <CuerpoDelInspector {...props} variable={variable} />
+      <CuerpoDelInspector {...props} variable={variable} cambio={cambio} />
     </PanelDeMesa>
   );
 }

@@ -4,6 +4,8 @@ import { ConfirmarDesemparejar } from "./ConfirmarDesemparejar";
 import type { PreguntaAbierta } from "../../../api/codificacion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
+import { useAlternaAlCambiar } from "../../../components/useAlternaAlCambiar";
+import "../../../components/cambio-de-seleccion.css";
 import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { textoPlano } from "../../../lib/textoPlano";
@@ -84,6 +86,8 @@ export function InspectorUnidad({
   unidad, ocupada, incluir, onEmparejar, onCambiar, onDesemparejar, onElegirModo, onElegirOtros, onNoCodificar, enLateral = false,
 }: InspectorUnidadProps) {
   const [confirmando, setConfirmando] = useState(false);
+  // Al cambiar la unidad elegida el cuerpo hace un fundido (sin remontar el panel); en el lateral lo anima el kit.
+  const cambio = useAlternaAlCambiar(unidad?.id);
   if (!unidad) {
     // Sin filas en la vista no hay qué inspeccionar: el vacío va dentro del panel, sin caja propia.
     return (
@@ -140,7 +144,7 @@ export function InspectorUnidad({
   const cuerpo = (
     <>
       {/* C1: las secciones del inspector son independientes y miden lo suyo. */}
-      <div className="pulso-preg-insp-cuerpo" data-qa-geometry-group="codificacion/preguntas-inspector" data-qa-geometry-contract="intrinsic">
+      <div className="pulso-preg-insp-cuerpo" data-cambio={enLateral ? undefined : (cambio ?? undefined)} data-qa-geometry-group="codificacion/preguntas-inspector" data-qa-geometry-contract="intrinsic">
         {/* Lo primero es la decisión: si parece un identificador, se dice y se cierra en un clic. */}
         {identificador ? (
           <Alert
@@ -277,7 +281,7 @@ export function InspectorUnidad({
     );
   }
   return (
-    <Panel noPadding className="pulso-preg-inspector" aria-label="Pregunta seleccionada" aria-busy={ocupada || undefined}>
+    <Panel noPadding className="pulso-preg-inspector" aria-label="Pregunta seleccionada" aria-busy={ocupada || undefined} data-entra="lado">
       <header className="pulso-preg-insp-cab">
         {/* El título es la pregunta, como en el prototipo; debajo, qué clase de unidad es. */}
         <h3 className="pulso-preg-insp-titulo">{encabezado.titulo}</h3>
