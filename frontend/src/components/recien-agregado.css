@@ -1,0 +1,38 @@
+/* =============================================================================
+   Lo recién agregado se nota (19 nov 2026)
+   =============================================================================
+   Una fila que el usuario acaba de agregar a una lista entra con un gesto corto (opacidad y 4 px de subida) y un
+   realce del color del módulo que se apaga solo. useRecienAgregados pone data-recien-agregado en la fila nueva y
+   lo quita a los 600 ms o al siguiente cambio de la lista; sin el atributo no hay nada. Solo opacity y transform.
+   El realce es un ::after que no captura clics; si la fila ya usa ::after, el realce se omite en esa lista.
+   Para una fila cuyo radio no es el de su contenedor, definir --recien-agregado-radio en la fila.
+   ============================================================================= */
+@keyframes pulso-recien-agregado-entra {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes pulso-recien-agregado-realce {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+[data-recien-agregado] {
+  position: relative;
+  animation: pulso-recien-agregado-entra var(--motion-dur-base) var(--motion-ease-out) backwards;
+}
+
+[data-recien-agregado]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--recien-agregado-radio, inherit);
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: pulso-recien-agregado-realce var(--motion-dur-slow) var(--motion-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-recien-agregado] { animation: none; }
+  [data-recien-agregado]::after { animation: none; display: none; }
+}

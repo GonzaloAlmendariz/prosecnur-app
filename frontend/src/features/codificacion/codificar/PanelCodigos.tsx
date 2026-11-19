@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Grupo, RespuestaUnica } from "../../../api/codificacion";
+import { llevarALaVista, useRecienAgregados } from "../../../components/useRecienAgregados";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { Tags } from "../../../vendor/lucide-react";
 import { GrupoCodificacionCard } from "../GrupoCodificacionCard";
@@ -61,6 +62,7 @@ export function PanelCodigos({
   onQuitarRespuesta,
   onAgregarRespuesta,
 }: PanelCodigosProps) {
+  const recientes = useRecienAgregados(tarjetas.map((t) => t.grupo.id));
   return (
     <PanelDeMesa
       zona="codigos"
@@ -76,7 +78,7 @@ export function PanelCodigos({
           {tarjetas.map((tarjeta, i) => {
             const id = tarjeta.grupo.id;
             return (
-              <li key={id} data-qa-geometry-member="">
+              <li key={id} data-qa-geometry-member="" data-recien-agregado={recientes.has(id) ? "" : undefined} ref={recientes.has(id) ? llevarALaVista : undefined}>
                 <GrupoCodificacionCard
                   tarjeta={tarjeta}
                   casosConTexto={casosConTexto}

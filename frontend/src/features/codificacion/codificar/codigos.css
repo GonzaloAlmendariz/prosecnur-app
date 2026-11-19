@@ -31,6 +31,8 @@
 .pulso-cc-codigos-lista > li {
   display: flex;
   min-width: 0;
+  /* El realce de lo recién agregado sigue el radio de la tarjeta, no el de la celda. */
+  --recien-agregado-radio: var(--pulso-radius-card, var(--pulso-radius));
 }
 
 /* La tarjeta punteada ocupa su celda como cualquier código. */

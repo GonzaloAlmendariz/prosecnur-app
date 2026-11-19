@@ -12,6 +12,7 @@ import { PulsoSelect } from "../../components/PulsoSelect";
 import { SaveStatusIndicator, type SaveState } from "../../components/SaveStatusIndicator";
 import { Skeleton } from "../../components/Skeleton";
 import { ErrorBlock } from "../../components/States";
+import { llevarALaVista, useRecienAgregados } from "../../components/useRecienAgregados";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { AlertTriangle, ChevronDown, ChevronUp, Inbox, Plus, Trash2 } from "../../vendor/lucide-react";
 import type { AvanceDeCodificacion } from "./avanceDeCodificacion";
@@ -106,6 +107,8 @@ export function IntegerCodificador({ parent, onAvance }: Props) {
     }, ESPERA_DE_GUARDADO_MS);
   }
 
+  // La clave sigue a la lectura: mientras la pregunta carga no hay lista, y al llegar no cuenta como agregada.
+  const recientes = useRecienAgregados(grupos.map((g) => g.id), respuestas ? parent : null);
   const cobertura = useMemo(() => (respuestas ? coberturaDeRangos(grupos, respuestas) : null), [grupos, respuestas]);
   const avance = useMemo(() => (respuestas ? avanceDeRangos(grupos, respuestas) : null), [grupos, respuestas]);
   useEffect(() => {
@@ -199,6 +202,7 @@ export function IntegerCodificador({ parent, onAvance }: Props) {
           {grupos.map((g, i) => (
             <FilaDeRango
               key={g.id}
+              reciente={recientes.has(g.id)}
               grupo={g}
               posicion={i + 1}
               respuestas={respuestas}
@@ -234,7 +238,8 @@ export function IntegerCodificador({ parent, onAvance }: Props) {
   );
 }
 
-function FilaDeRango({ grupo, posicion, respuestas, esPrimero, esUltimo, onCambiar, onMover, onEliminar }: {
+function FilaDeRango({ reciente, grupo, posicion, respuestas, esPrimero, esUltimo, onCambiar, onMover, onEliminar }: {
+  reciente: boolean;
   grupo: Grupo;
   posicion: number;
   respuestas: readonly RespuestaUnica[];
@@ -256,7 +261,7 @@ function FilaDeRango({ grupo, posicion, respuestas, esPrimero, esUltimo, onCambi
   const fijar = (r: ReglaInteger) => onCambiar({ regla: r });
 
   return (
-    <li className="pulso-cn-rango" data-qa-geometry-member="" data-incompleto={incompleto ? "" : undefined}>
+    <li className="pulso-cn-rango" data-qa-geometry-member="" data-incompleto={incompleto ? "" : undefined} data-recien-agregado={reciente ? "" : undefined} ref={reciente ? llevarALaVista : undefined}>
       <span className="pulso-cn-orden" aria-label={`Posición ${posicion}`}>{posicion}</span>
       <PulsoInput
         size="sm"

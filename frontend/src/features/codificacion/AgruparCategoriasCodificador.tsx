@@ -19,6 +19,7 @@ import { PulsoButton } from "../../components/PulsoButton";
 import { Switch } from "../../components/Switch";
 import { SaveStatusIndicator, type SaveState } from "../../components/SaveStatusIndicator";
 import { ErrorBlock, LoadingBlock } from "../../components/States";
+import { llevarALaVista, useRecienAgregados } from "../../components/useRecienAgregados";
 import {
   borradorDesdeRespuesta,
   categoriaDeCodigo,
@@ -147,6 +148,9 @@ export function AgruparCategoriasCodificador({ parent, base }: { parent: string;
   const sucio = remoto.guardado
     ? JSON.stringify(specActual) !== JSON.stringify(remoto.guardado)
     : borrador.categorias.length > 0;
+
+  // La clave sigue a la lectura: al cargar la agrupación guardada sus categorías no cuentan como agregadas.
+  const recientes = useRecienAgregados(borrador.categorias.map((c) => c.id), datos ? parent : null);
 
   if (remoto.errorCarga) return <ErrorBlock label="No se pudo cargar la agrupación" detail={remoto.errorCarga} />;
   if (!datos) return <LoadingBlock variant="inline" label="Leyendo las categorías" />;
@@ -291,6 +295,7 @@ export function AgruparCategoriasCodificador({ parent, base }: { parent: string;
                   <CategoriaFila
                     key={c.id}
                     c={c}
+                    reciente={recientes.has(c.id)}
                     primera={i === 0}
                     ultima={i === borrador.categorias.length - 1}
                     abierta={abiertas.has(c.id)}
@@ -500,8 +505,9 @@ function VistaPrevia({ vp, target }: { vp: AgrupacionVistaPrevia; target: string
   );
 }
 
-function CategoriaFila({ c, primera, ultima, abierta, hayTexto, onAlternar, dispatch }: {
+function CategoriaFila({ c, reciente, primera, ultima, abierta, hayTexto, onAlternar, dispatch }: {
   c: CategoriaBorrador;
+  reciente: boolean;
   primera: boolean;
   ultima: boolean;
   abierta: boolean;
@@ -512,7 +518,7 @@ function CategoriaFila({ c, primera, ultima, abierta, hayTexto, onAlternar, disp
   const nombre = nombreCategoria(c);
   const panelId = `agrupar-avanzadas-${c.id}`;
   return (
-    <li className="pulso-agrupar-cat">
+    <li className="pulso-agrupar-cat" data-recien-agregado={reciente ? "" : undefined} ref={reciente ? llevarALaVista : undefined}>
       <div className="pulso-agrupar-cat-fila">
         <label className="pulso-agrupar-campo is-codigo">
           <span>Código</span>
