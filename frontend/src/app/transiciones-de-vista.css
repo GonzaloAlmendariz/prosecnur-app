@@ -209,8 +209,9 @@ html[data-transicion-vista]::view-transition-new(pulso-dock-activo) {
   object-position: left center;
 }
 
-/* Los dos rótulos de la píldora no coinciden: el que sale se funde en el primer 40 % del viaje y el que entra
-   aparece desde el 60 %. Misma duración y misma curva del grupo; la imagen no escala, solo cambia su opacidad.
+/* Los dos rótulos de la píldora no se leen a la vez: el que sale termina de fundirse al 55 % del viaje y el que
+   entra empieza al 45 %, así se cruzan diez puntos con los dos casi apagados y la píldora nunca queda vacía.
+   Misma duración y misma curva del grupo; la imagen no escala, solo cambia su opacidad.
    `linear` para que los porcentajes sean tiempo real. */
 html[data-transicion-vista]::view-transition-old(pulso-dock-activo) {
   animation-name: pulso-vt-dock-sale;
