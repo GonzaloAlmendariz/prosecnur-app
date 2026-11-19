@@ -4,6 +4,7 @@ import type { CifrasFacultad } from "./embudoCursosHorarioModel";
 import type { FacultadBloque, ResumenDecisionFacultad } from "./facultadDecisionModel";
 import "../shared/tablas.css";
 import "./panoramaCursosHorario.css";
+import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
 
 /**
  * Panorama de los criterios de curso-horario: las facultades y sus decisiones
@@ -129,7 +130,7 @@ export function PanoramaCursosHorario({
               {columnas.minimo ? <th scope="col">Mínimo</th> : null}
             </tr>
           </thead>
-          <tbody>
+          <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
             {filas.map(({ bloque, resumen, cifras }) => {
               const fac = bloque.fac;
               const abierta = facultadAbierta === bloque.excKey;

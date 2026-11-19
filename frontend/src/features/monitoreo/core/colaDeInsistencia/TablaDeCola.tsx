@@ -1,7 +1,7 @@
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { diasDesde, fechaDeCola, siglaDeCuota } from "../colaDeInsistenciaModel";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { alClicDeFilaQueReenvia } from "../filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
 
 export type ColumnasDeCola = {
   /** Rótulo de la columna de cuota que declara el estudio (Sede, Actor…). */

@@ -30,7 +30,7 @@ import { copiarTexto } from "../../../../../lib/portapapeles";
 import { archivoCsv } from "../../../../../components/entregables/archivoLocal";
 import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../entregas/useEntrega";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 const TODOS = "";
 

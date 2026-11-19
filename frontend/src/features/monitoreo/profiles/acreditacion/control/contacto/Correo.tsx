@@ -20,6 +20,7 @@ import "./contacto.css";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { AvisosDeTarjeta, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
+import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
 
 type PropsDeVista = {
   estado: MonitoreoMailchimpEstado;
@@ -85,7 +86,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
                   <th scope="col">Ritmo</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
                 {secuencia.filas.map((fila) => {
                   const activa = fila.publico.actor === elegido?.actor;
                   const ritmo = RITMO[fila.publico.ritmo];

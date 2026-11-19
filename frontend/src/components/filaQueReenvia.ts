@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 
-import "./filaQueReenvia.css";
+import "./fila-que-reenvia.css";
 
 /**
  * La fila entera es la acción (19 nov 2026, pedido de Gonzalo sobre Control › Equipo: "todo el bloque debería ser
@@ -9,7 +9,7 @@ import "./filaQueReenvia.css";
  * nombre respondía al clic. El `tbody` marcado con `data-filas-reenvian` reenvía el clic de cualquier punto de la
  * fila a ese botón; el botón sigue siendo el único control (teclado, nombre accesible, `aria-pressed`), así que no
  * hay dos acciones para lo mismo. El aspecto (cursor, hover de fila, foco en la fila, botón sin caja propia) vive en
- * `filaQueReenvia.css`.
+ * `fila-que-reenvia.css`.
  */
 
 /** Controles que atienden su propio clic: la fila no lo repite. */

@@ -37,6 +37,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { useAltoDeFilasEnteras } from "./altoDeFilasEnteras";
 import "./faltante.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 const FILTROS_DE_FALTANTE: readonly FiltroDeFaltante[] = ["pendientes", "subsanadas", "todas"];
 
@@ -432,7 +433,7 @@ function TablaDeCuotas({
             {conCubre ? <th scope="col" className="is-cubre" title="Quién cubre la falta">Cubre</th> : null}
           </tr>
         </thead>
-        <tbody key={entrada} data-filas-entran={entrada > 0 ? "" : undefined}>
+        <tbody key={entrada} data-filas-entran={entrada > 0 ? "" : undefined} data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
           {filas.map((fila, indice) => {
             const abierta = foco === fila.ump;
             return (

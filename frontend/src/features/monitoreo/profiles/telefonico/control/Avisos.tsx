@@ -8,7 +8,7 @@ import { casosPorRevisar, construirAvisos, porDestino, type Aviso, type NivelDeA
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 const NIVEL: Record<NivelDeAviso, string> = { alta: "Alta", media: "Media", baja: "Baja" };
 

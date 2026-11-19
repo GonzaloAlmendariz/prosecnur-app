@@ -41,6 +41,7 @@ import { TypeIcon } from "../kit";
 import { typeLabel } from "../parsing/parseType";
 import "../cuestionario/cuestionario.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { alClicDeFilaQueReenvia } from "../../../components/filaQueReenvia";
 
 export type VistaCuestionarioProps = {
   workbook: XlsformEditorWorkbook;
@@ -215,7 +216,7 @@ function Matriz({ bloque, marcarOpcionales: opcionales, fichas }: {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
             {bloque.filas.map((f) => (
               <tr key={f.nodo.rowIndex} className={f === filaAbierta ? "is-abierta" : undefined}>
                 <th scope="row">

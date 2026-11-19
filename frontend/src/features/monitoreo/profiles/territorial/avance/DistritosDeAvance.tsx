@@ -22,6 +22,7 @@ import {
 } from "./distritosDeAvanceModelo";
 import "./resumen.css";
 import "./distritosDeAvance.css";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /**
  * Avance › Resumen › Distritos. A la izquierda, el avance de cada distrito
@@ -118,7 +119,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
                 abrirDistrito={abrirDistrito}
               />
             )) : (
-              <tbody>
+              <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
                 {modelo.filas.map((fila, indice) => (
                   <FilaDeLaTabla key={fila.clave} fila={fila} indice={indice} umbral={umbral} onAbrir={abrirDistrito(fila)} />
                 ))}
@@ -176,7 +177,7 @@ function GrupoDeCiudad({ ciudad, indice, umbral, abierta, onAlternar, abrirDistr
   const distritos = ciudad.filas.length;
   const atrasada = estaAtrasado(ciudad.cuentan, ciudad.meta, umbral);
   return (
-    <tbody className={`mon-dis-ciudad-grupo${abierta ? " is-abierta" : ""}`}>
+    <tbody className={`mon-dis-ciudad-grupo${abierta ? " is-abierta" : ""}`} data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
       <tr className={`mon-dis-ciudad is-${ciudad.tono}${atrasada ? " is-atrasado" : ""}`}>
         <th scope="row">
           <button type="button" data-estilo-propio className="mon-dis-ciudad-boton" aria-expanded={abierta} onClick={onAlternar}>
@@ -214,7 +215,7 @@ function FilaDeLaTabla({ fila, indice, umbral, onAbrir, dentro = false }: { fila
     </span>
   );
   return (
-    <tr className={`is-${fila.tono}${dentro ? " is-dentro" : ""}${atrasado ? " is-atrasado" : ""}`}>
+    <tr data-clic-delegado="el tbody que la contiene reenvía el clic al botón del distrito" className={`is-${fila.tono}${dentro ? " is-dentro" : ""}${atrasado ? " is-atrasado" : ""}`}>
       <th scope="row">
         {onAbrir ? (
           <button type="button" data-estilo-propio className="mon-dis-distrito" onClick={onAbrir} aria-label={`${fila.nombre}, ver en Recorrido por GPS`} title="Ver en Recorrido por GPS">

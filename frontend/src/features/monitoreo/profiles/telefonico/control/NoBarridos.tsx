@@ -24,7 +24,7 @@ import "./controlTelefonico.css";
 import "./noBarridos.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { copiarTexto as copiarAlPortapapeles } from "../../../../../lib/portapapeles";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);

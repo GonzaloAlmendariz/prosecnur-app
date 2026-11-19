@@ -18,6 +18,7 @@ import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta"
 import { MarcoDesplazable } from "../../piezas/MarcoDesplazable";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import "../../paletaPublicos.css";
+import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
 
 /** El caso elegido es un panel direccionable: `panel=caso&foco=<response_id>`. */
 export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Caso por resolver", clase: "inspector" };
@@ -156,7 +157,7 @@ export function PorResolver({
                   <th scope="col">Estado</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
                 {cola.map((fila) => {
                   const activa = enPanel?.clave === fila.clave;
                   return (

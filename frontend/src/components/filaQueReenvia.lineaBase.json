@@ -1,0 +1,10 @@
+{
+  "features/monitoreo/profiles/aulas/AulasCargaDeCampo.tsx": {
+    "n": 1,
+    "motivo": "La malla de carga tiene un botón por franja en cada fila además del botón del día; las acciones pesan lo mismo y la fila no debe prometer un clic."
+  },
+  "features/xlsformEditor/resumen/TablaSecciones.tsx": {
+    "n": 1,
+    "motivo": "El botón de la primera celda despliega el detalle de la sección en línea (aria-expanded), una acción secundaria de la fila."
+  }
+}

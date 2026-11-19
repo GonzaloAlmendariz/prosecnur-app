@@ -12,6 +12,7 @@ import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import type { AcreditacionAdvanceCard } from "./tarjetasDeAvance";
 import "./avance.css";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /** El inspector del público es un panel direccionable: `panel=publico&foco=<público>`. */
 export const PANEL_PUBLICO: PanelDeclarado = { id: "publico", label: "Público", clase: "inspector" };
@@ -97,7 +98,7 @@ export function PorPublicoVista({
                   <th scope="col" className="acr-pub-col-ultimos">Últimos 14 días</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
                 {filas.map((tarjeta) => {
                   const activa = enInspector?.id === tarjeta.id;
                   return (

@@ -13,7 +13,7 @@ import type { ClaveDeAccion } from "../avance/manzanaEnUsoModelo";
 import { csvDeUmps, filtrarUmps, type FilaDeUmpAvance, type FiltroDeUmps, type ManzanaEnUsoDeFila, type ModeloUmps } from "../avance/umpsModel";
 import "../avance/umps.css";
 import "../avance/manzanaEnUso.css";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /** `panel=tabla`: la tabla completa de UMP, sobre el área del mapa. */
 export const PANEL_TABLA_DE_UMP: PanelDeclarado = { id: "tabla", label: "Tabla de UMP", clase: "inspector" };

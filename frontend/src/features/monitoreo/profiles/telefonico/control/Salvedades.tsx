@@ -4,7 +4,7 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /** Una efectiva de Kobo que no se pudo identificar, ya en palabras. */
 export type FilaDeSalvedad = {

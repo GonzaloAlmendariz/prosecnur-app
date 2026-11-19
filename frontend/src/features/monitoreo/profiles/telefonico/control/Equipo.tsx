@@ -14,7 +14,7 @@ import "./controlTelefonico.css";
 import "./noBarridos.css";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /** «Estados por operador» es una vista de la pestaña con dirección: `panel=estados`. */
 export const PANEL_ESTADOS: PanelDeclarado = { id: "estados", label: "Estados por operador", clase: "inspector" };

@@ -26,6 +26,7 @@ import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta"
 import { MarcoDesplazable } from "../../piezas/MarcoDesplazable";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import "../../paletaPublicos.css";
+import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
 
 /** Estados que van como columna en «Estado por público»; los demás aparecen si hay. */
 const COLUMNAS_FIJAS: readonly EstadoDePersona[] = ["efectiva", "sin-respuesta", "parcial", "rechazo"];
@@ -100,7 +101,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
                 {columnas.map((clave) => <th key={clave} scope="col" className="is-num">{ROTULO_DE_ESTADO[clave]}</th>)}
               </tr>
             </thead>
-            <tbody>
+            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
               {filas.map((fila) => {
                 const activa = fila.publico === publico;
                 return (

@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { clicDeFilaAbre } from "../../../core/filaQueReenvia";
+import { clicDeFilaAbre } from "../../../../../components/filaQueReenvia";
 import { CAUSA_SIN_MEDIR, SIN_MEDIR, partesDelAplicador, type CasoDeBandeja } from "./bandejaModel";
 
 // `clicDeFilaAbre` vive en core/filaQueReenvia.ts (lo comparten las tablas de Monitoreo); se reexporta para sus tests.

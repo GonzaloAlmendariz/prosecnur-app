@@ -11,6 +11,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { fmt } from "../rotulos";
 import { construirDuracion, type CasoCorto, type ModeloDuracion } from "./duracionModel";
 import "./duracion.css";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /**
  * Control › Señales › Duración (territorial.md §3.7): los tres estados de la duración con su base, el ritmo por
@@ -194,7 +195,7 @@ function CasosCortos({ casos, onAbrir }: { casos: CasoCorto[]; onAbrir: (caso: C
                 <th scope="col">GPS</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
               {casos.map((caso) => (
                 <tr key={caso.clave}>
                   <th scope="row">

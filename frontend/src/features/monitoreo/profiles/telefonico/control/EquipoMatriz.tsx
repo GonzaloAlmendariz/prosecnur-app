@@ -1,7 +1,7 @@
 import { pctConEspacio } from "../../../core/formatoComun";
 import type { TelefonicoStatusMatrix } from "../telefonicoTeamModel";
 import { formatoConteo, formatoDecimal } from "../../../../../lib/formatoNumero";
-import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
+import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 /**
  * Status por operador en porcentaje y casos, con la fila del equipo arriba.
