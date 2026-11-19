@@ -16,8 +16,6 @@ export type ValoresDePrueba = Record<string, string | string[]>;
 export type FiltroDePrueba = {
   fila: number;
   nombre: string;
-  /** Sección de la pregunta, para excluir las que se pintan en grilla. */
-  seccion: string;
   filtro: FiltroEvaluable;
 };
 
@@ -29,7 +27,7 @@ export function filtrosDePrueba(structure: BuilderStructure | null, choices: Xls
   for (const n of [...structure.outline].sort((a, b) => a.rowIndex - b.rowIndex)) {
     if (!n.name || !n.choiceFilter?.trim() || !esDestinoDeFiltro(n)) continue;
     const filtro = filtroParaEvaluar({ structure, choices }, n.rowIndex, porNombre);
-    if (filtro?.evaluable) out.push({ fila: n.rowIndex, nombre: n.name, seccion: n.sectionId, filtro });
+    if (filtro?.evaluable) out.push({ fila: n.rowIndex, nombre: n.name, filtro });
   }
   return out;
 }

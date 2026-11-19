@@ -11,9 +11,11 @@ import "./grillaPrueba.css";
 
 type Valor = string | string[];
 
-export function GrillaPrueba({ grilla, valores, onAnswer, lector, visible }: {
+export function GrillaPrueba({ grilla, valores, opcionesFiltradas, onAnswer, lector, visible }: {
   grilla: Grilla;
   valores: Record<string, Valor | undefined>;
+  /** Por fila de la pregunta, los códigos que deja ver su filtro de opciones; sin entrada, la fila ofrece todas. */
+  opcionesFiltradas?: ReadonlyMap<number, ReadonlySet<string>>;
   onAnswer: (name: string, value: Valor) => void;
   lector: LectorReferencias;
   visible: (node: BuilderNode) => boolean;
@@ -51,6 +53,9 @@ export function GrillaPrueba({ grilla, valores, onAnswer, lector, visible }: {
       encabezado: codigo(o, i),
       ancho: 64,
       celda: (n) => {
+        // La opción que el filtro de la fila oculta deja su celda vacía: la columna sigue, porque otras filas la usan.
+        const deLaFila = opcionesFiltradas?.get(n.rowIndex);
+        if (deLaFila && !deLaFila.has(o.name)) return <span className="pulso-xfsim-grilla-centro" data-pregunta-prueba={n.name} aria-hidden="true" />;
         const si = elegido(n, o.name);
         return (
           <span className="pulso-xfsim-grilla-centro" data-pregunta-prueba={n.name}>

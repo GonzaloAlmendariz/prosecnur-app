@@ -6,7 +6,7 @@ import { Segmented } from "../../kit";
 import { TituloLegible } from "../../kit/CuerpoPanelMarca";
 import { lecturaRequired } from "../../parsing/parseType";
 import type { BuilderNode, ChoiceItem } from "../../types";
-import { aparienciaActiva, esSeleccion } from "./modeloFicha";
+import { aparienciaActiva, tieneOpciones } from "./modeloFicha";
 
 /** Sólo una lista muy larga (un país, un distrito) se corta; el resto se ve entero. */
 const TOPE = 40;
@@ -19,10 +19,12 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
   const obligatoria = requiredRaw !== undefined ? lecturaRequired(requiredRaw) === "siempre" : node.required;
   const ops = choices.slice(0, TOPE);
   const resto = choices.length - ops.length;
-  const multiple = base === "select_multiple";
+  // La marca de cada opción dice cómo se responde: redonda (una), cuadrada (varias) o las dos rayas del asa (orden).
+  // En el impreso todas son la casilla del papel; en una de orden, ahí se escribe el puesto.
+  const marca = imp ? "xfh-vista__marca" : base === "rank" ? "xfh-vista__marca is-orden" : base === "select_multiple" ? "xfh-vista__marca is-cuad" : "xfh-vista__marca";
 
   let cuerpo = null;
-  if (esSeleccion(base)) {
+  if (tieneOpciones(base)) {
     if (!choices.length) cuerpo = <p className="xfh-vista__vacio">Sin opciones todavía.</p>;
     else if (!imp && (apa === "minimal" || apa === "autocomplete")) {
       cuerpo = <div className="xfh-vista__desplegable"><span>{apa === "autocomplete" ? "Busca una opción" : "Elige una opción"}</span><span aria-hidden="true">▾</span></div>;
@@ -33,7 +35,7 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
         <ul className={ops.length > 6 ? "xfh-vista__ops is-cols" : "xfh-vista__ops"}>
           {ops.map((o) => (
             <li key={o.rowIndex}>
-              <span className={multiple && !imp ? "xfh-vista__marca is-cuad" : "xfh-vista__marca"} aria-hidden="true" />
+              <span className={marca} aria-hidden="true" />
               {imp ? <code>{o.name}</code> : null}
               <span>{o.label || o.name}</span>
             </li>

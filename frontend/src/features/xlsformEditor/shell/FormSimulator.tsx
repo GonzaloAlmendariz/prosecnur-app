@@ -159,12 +159,8 @@ export function FormSimulator({
     [structure, choicesByList],
   );
 
-  // Filtros de opciones que se saben evaluar (las baterías en grilla quedan fuera: pintan su lista completa) y las
-  // opciones que cada uno deja ver con las respuestas actuales.
-  const filtros = useMemo(
-    () => filtrosDePrueba(structure, workbook.choices).filter((f) => !grillas.has(f.seccion)),
-    [structure, workbook, grillas],
-  );
+  // Filtros de opciones que se saben evaluar y las opciones que cada uno deja ver con las respuestas actuales.
+  const filtros = useMemo(() => filtrosDePrueba(structure, workbook.choices), [structure, workbook]);
   const opcionesFiltradas = useMemo(
     () => opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto),
     [filtros, workbook, contexto],
@@ -389,6 +385,7 @@ export function FormSimulator({
                 <GrillaPrueba
                   grilla={grillas.get(currentPage.id)!}
                   valores={answers}
+                  opcionesFiltradas={opcionesFiltradas}
                   onAnswer={setAnswer}
                   lector={lector}
                   visible={(node) => nodeState.get(node.rowIndex)?.visible ?? true}

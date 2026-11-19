@@ -61,3 +61,11 @@ test("la fila de filtro aplica: lee el que tiene o dice que muestra todas", () =
   // En un campo sin lista sigue sin aplicar.
   expect(ficha("edad")).toContain("Solo en preguntas con opciones");
 });
+
+test('"Así se ve" pinta las opciones de una pregunta de orden con su glifo', () => {
+  const html = ficha("orden_libre");
+  expect(html).toContain("xfh-vista__marca is-orden");
+  expect(html).toMatch(/xfh-vista__ops[^>]*>.*Mi facultad/s);
+  // Una de selección conserva el suyo.
+  expect(ficha("acude")).toContain("xfh-vista__marca is-cuad");
+});
