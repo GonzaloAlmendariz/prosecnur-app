@@ -154,17 +154,12 @@
 
 .mon-filtro-preg-opcion-nombre { min-width: 0; overflow-wrap: anywhere; }
 
-.mon-filtro-preg-opcion code {
+.mon-filtro-preg-opcion-codigo {
   flex: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
 }
 
-.mon-filtro-preg-vacio {
-  margin: 0;
-  padding: var(--pulso-space-3);
-  color: var(--pulso-text-soft);
-}
 
 /* --- Conteo por criterio ------------------------------------------------- */
 /* Misma anatomía que las celdas vecinas: rótulo arriba y cifra a la altura del control. */

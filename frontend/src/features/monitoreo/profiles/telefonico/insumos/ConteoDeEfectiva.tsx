@@ -4,11 +4,13 @@
 
 import type { ConteoDeEfectiva } from "../../../../../api/monitoreoEfectivaConteo";
 import type { EstadoConteoDeEfectiva } from "./useConteoDeEfectiva";
+import { pctPerfil } from "../../aulas/kpisDeAulas";
+import { formatoConteo } from "../../../../../lib/formatoNumero";
 
-const numero = new Intl.NumberFormat("es-PE");
+const numero = { format: formatoConteo };
 
 function porcentaje(parte: number, total: number): string {
-  return total > 0 ? `${((100 * parte) / total).toFixed(1)} %` : "";
+  return total > 0 ? pctPerfil((100 * parte) / total) : "";
 }
 
 function conteoVisible(estado: EstadoConteoDeEfectiva): ConteoDeEfectiva | null {

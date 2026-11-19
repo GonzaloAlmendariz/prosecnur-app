@@ -65,6 +65,12 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* Desplegable para ver una cuota a la vez: a la derecha de la cabecera del gráfico. */
+.mon-cadencia-foco {
+  margin-left: auto;
+  min-width: 190px;
+}
+
 /* Leyenda al pie del gráfico, centrada en la tarjeta: rótulos cortos. */
 .mon-cadencia-leyenda {
   display: flex;

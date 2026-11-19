@@ -1,4 +1,5 @@
 import { apiJobStatus, type JobSnapshot } from "../../../api/jobs";
+import { intentosDeEspera, intervaloDeEspera, MENSAJE_SIGUE_EN_CURSO } from "./esperaDelJob";
 import { normalizarProgresoDelJob, type ProgresoDelSync } from "./pasosDelSync";
 
 /**
@@ -24,8 +25,8 @@ export async function esperarJobDeSync(
   alAvanzar?: (progreso: ProgresoDelSync) => void,
   cancelado?: () => boolean,
 ): Promise<JobSnapshot<unknown>> {
-  for (let intento = 0; intento < 90; intento += 1) {
-    await new Promise((resolve) => globalThis.setTimeout(resolve, intento === 0 ? 350 : 1000));
+  for (let intento = 0; intento < intentosDeEspera(); intento += 1) {
+    await new Promise((resolve) => globalThis.setTimeout(resolve, intervaloDeEspera(intento)));
     if (cancelado?.()) throw new Error("La sincronización continúa en segundo plano.");
     const snapshot = await apiJobStatus<unknown>(jobId);
     if (cancelado?.()) throw new Error("La sincronización continúa en segundo plano.");
@@ -37,5 +38,5 @@ export async function esperarJobDeSync(
       throw new Error(mensajeDeError(snapshot.error) || "La sincronización terminó con error.");
     }
   }
-  throw new Error("La sincronización sigue en ejecución. Vuelve a actualizar la vista en unos segundos.");
+  throw new Error(MENSAJE_SIGUE_EN_CURSO);
 }

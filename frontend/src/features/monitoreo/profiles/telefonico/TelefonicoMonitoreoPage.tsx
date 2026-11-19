@@ -539,7 +539,9 @@ function phoneEffectiveFilterQuestionOptions(
     });
   };
 
-  variables.forEach((variable) => {
+  // Sólo preguntas de la plataforma: el filtro corre sobre sus respuestas y las columnas de las hojas (Origen, Status, Fecha) no existen ahí.
+  const dePlataforma = new Set(Object.entries(sourceMetadata?.variables_by_source ?? {}).filter(([id]) => !platformSourceIds.size || platformSourceIds.has(id)).flatMap(([, stats]) => unknownArray<Record<string, unknown>>(stats).map((stat) => normalizeSourceMatch(String(stat.name ?? "")))));
+  variables.filter((variable) => !dePlataforma.size || dePlataforma.has(normalizeSourceMatch(variable.name))).forEach((variable) => {
     addOption({
       value: variable.name,
       label: variable.label || variable.name,

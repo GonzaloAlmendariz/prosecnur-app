@@ -12,7 +12,9 @@
  * 1024 × 600 baja bajo la tabla y desplaza el documento. */
 
 .mon-tel-cuotas {
-  --mon-tel-cuotas-columnas: 156px 64px minmax(0, 1fr) 86px 64px 150px 64px 84px;
+  /* 19 nov 2026: la barra crecía con todo el ancho libre y las cifras quedaban apiñadas a la derecha. El
+   * sobrante se reparte entre el nombre, la barra y el ritmo, que es la columna con más texto. */
+  --mon-tel-cuotas-columnas: minmax(150px, 1fr) 64px minmax(180px, 1.6fr) 92px 68px minmax(190px, 1.1fr) 64px 84px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: var(--pulso-space-3);
@@ -670,7 +672,7 @@
 
 @media (max-width: 1400px) {
   .mon-tel-cuotas {
-    --mon-tel-cuotas-columnas: 140px 60px minmax(0, 1fr) 80px 60px 144px 56px 72px;
+    --mon-tel-cuotas-columnas: minmax(132px, 1fr) 60px minmax(140px, 1.4fr) 84px 60px minmax(170px, 1fr) 56px 72px;
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 
@@ -739,12 +741,12 @@
  * pierde esa pista (no basta con dejarla en cero, la celda siguiente la
  * ocuparía). Va al final para ganar a las plantillas de cada ancho. */
 .mon-tel-cuotas.sin-cumplio {
-  --mon-tel-cuotas-columnas: 156px 64px minmax(0, 1fr) 86px 64px 150px 84px;
+  --mon-tel-cuotas-columnas: minmax(150px, 1fr) 64px minmax(180px, 1.6fr) 92px 68px minmax(190px, 1.1fr) 84px;
 }
 
 @media (max-width: 1400px) {
   .mon-tel-cuotas.sin-cumplio {
-    --mon-tel-cuotas-columnas: 140px 60px minmax(0, 1fr) 80px 60px 144px 72px;
+    --mon-tel-cuotas-columnas: minmax(132px, 1fr) 60px minmax(140px, 1.4fr) 84px 60px minmax(170px, 1fr) 72px;
   }
 }
 

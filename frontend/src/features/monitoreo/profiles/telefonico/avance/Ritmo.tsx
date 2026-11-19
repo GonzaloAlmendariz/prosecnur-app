@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { rotuloDelSegmento } from "../segmentoDeCuotas";
 import { CalendarClock } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -9,6 +10,8 @@ import {
   fechaCorta,
   motivoSinSerie,
   formatosDeFecha,
+  ejeHastaElCierre,
+  metaDeCategoria,
   resumenDeRitmo,
   notaSinCategoria,
   serieDiariaDelCorte,
@@ -85,10 +88,17 @@ export function Ritmo({
   const avisos = useMemo(() => avisosDelNumerador(reports), [reports]);
   const hoja = useMemo(() => serieHoja(reports, reglas ?? []), [reports, reglas]);
   const fechasDeLaHoja = useMemo(() => formatosDeFecha(reports), [reports]);
-  const meta = metaDelProyecto(state);
-  const resumen = resumenDeRitmo(kobo, meta);
+  const metaDelEstudio = metaDelProyecto(state);
+  const resumen = resumenDeRitmo(kobo, metaDelEstudio);
+  // Una cuota a la vez (19 nov 2026): el gráfico de arriba muestra sólo esa categoría, con su meta y lo que
+  // necesita por día hasta el cierre. Vacío = todas.
+  const [foco, setFoco] = useState("");
+  const enFoco = foco && kobo.categorias.some((categoria) => categoria.nombre === foco) ? foco : "";
+  const meta = enFoco ? metaDeCategoria(reports, segmento, enFoco) : metaDelEstudio;
+  const efectivasDelDia = (iso: string) => (enFoco ? kobo.celdas[enFoco]?.[iso] ?? 0 : kobo.porFecha[iso] ?? 0);
+  const totalVisible = enFoco ? kobo.fechas.reduce((suma, iso) => suma + (kobo.celdas[enFoco]?.[iso] ?? 0), 0) : kobo.total;
 
-  const fechas = useMemo(
+  const fechasConDatos = useMemo(
     () => [...new Set([...kobo.fechas, ...Object.keys(hoja.totalPorFecha)])].sort(),
     [kobo.fechas, hoja.totalPorFecha],
   );
@@ -96,6 +106,8 @@ export function Ritmo({
   const series = kobo.categorias.length > SERIES
     ? [...conColor, "Otras"]
     : kobo.categorias.map((categoria) => categoria.nombre);
+  const seriesVisibles = enFoco ? [enFoco] : series;
+  const claseDeSerie = (serie: string) => `is-serie-${Math.max(0, series.indexOf(serie))}`;
   const valorDe = (serie: string, iso: string) => (
     serie === "Otras"
       ? kobo.categorias.slice(SERIES - 1).reduce((suma, categoria) => suma + (kobo.celdas[categoria.nombre]?.[iso] ?? 0), 0)
@@ -112,27 +124,39 @@ export function Ritmo({
   // ficticio mostraba «—» el 15/10 y el 16/10 entre 1 y 36).
   const acumuladoAl = (iso: string) => {
     const previos = Object.keys(resumen.acumulado).filter((dia) => dia <= iso).sort();
-    return previos.length ? resumen.acumulado[previos[previos.length - 1]] : null;
+    if (!previos.length) return null;
+    if (!enFoco) return resumen.acumulado[previos[previos.length - 1]];
+    return previos.reduce((suma, dia) => suma + (kobo.celdas[enFoco]?.[dia] ?? 0), 0);
   };
   const nombreDeSegmento = rotulo ? rotulo.toLocaleLowerCase("es") : "categoría";
   // Lo que falta repartido en los días que quedan hasta el cierre del campo (el mismo cálculo de Avance › Cuotas).
   const ventana = ventanaDeCampo(state?.config?.strategy_phases ?? [], state?.synced_at);
+  // El eje va del inicio al cierre del campo, sin saltar días; los días después del corte quedan atenuados.
+  const eje = useMemo(() => ejeHastaElCierre(fechasConDatos, ventana), [fechasConDatos, ventana?.inicio, ventana?.cierre, ventana?.corte]);
+  const fechas = eje.fechas;
+  const esFuturo = (iso: string) => eje.desdeFuturo >= 0 && fechas.indexOf(iso) >= eje.desdeFuturo;
+  const bandaFutura = eje.desdeFuturo >= 0 && ventana
+    ? { desde: eje.desdeFuturo, rotulo: `Quedan ${n(ventana.diasRestantes)} ${ventana.diasRestantes === 1 ? "día" : "días"} hasta el cierre`, rotuloCorto: "Por venir" }
+    : null;
   // Lo que falta es el total de Avance › Cuotas (suma por cuota, sin compensar).
   const totalDeCuotas = useMemo(
     () => (tarjetas ? entradaDeCuotasFaltante(reports, state, tarjetas(reports, elegida), elegida).modelo.total : null),
     [reports, state, tarjetas, elegida],
   );
-  const faltan = faltanParaLasCuotas({ cuotas: totalDeCuotas, meta, efectivas: kobo.total });
-  const alCierre = ritmoAlCierre({ efectivas: kobo.total, faltan, diasConEnvios: resumen.dias, ventana });
+  const faltan = enFoco
+    ? (meta != null ? Math.max(0, meta - totalVisible) : null)
+    : faltanParaLasCuotas({ cuotas: totalDeCuotas, meta, efectivas: kobo.total });
+  const alCierre = ritmoAlCierre({ efectivas: totalVisible, faltan, diasConEnvios: resumen.dias, ventana });
   const necesario = alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza" ? alCierre.necesario : null;
   const columnasDelDia = fechas.map((iso) => ({
     fecha: iso,
-    total: kobo.porFecha[iso] ?? 0,
-    titulo: `${fechaCorta(iso)}: ${n(kobo.porFecha[iso] ?? 0)} efectivas, ${n(acumuladoAl(iso) ?? 0)} acumuladas`,
-    segmentos: series.map((serie, i) => ({ clase: `is-serie-${i}`, valor: valorDe(serie, iso) })),
+    apagada: esFuturo(iso),
+    total: efectivasDelDia(iso),
+    titulo: `${fechaCorta(iso)}: ${n(efectivasDelDia(iso))} efectivas, ${n(acumuladoAl(iso) ?? 0)} acumuladas`,
+    segmentos: seriesVisibles.map((serie) => ({ clase: claseDeSerie(serie), valor: valorDe(serie, iso) })),
   }));
   if (!kobo.total && !Object.keys(hoja.totalPorFecha).length) {
-    return <RitmoSinSerie reports={reports} sinFecha={sinFecha} meta={meta} />;
+    return <RitmoSinSerie reports={reports} sinFecha={sinFecha} meta={metaDelEstudio} />;
   }
 
   return (
@@ -142,11 +166,22 @@ export function Ritmo({
           {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
           <RotuloDeTarjeta />
           <header className="mon-cadencia-cabecera">
-            <strong>Efectivas {deOrigen} por día{segmento ? ` y ${nombreDeSegmento}` : ""}</strong>
+            <strong>Efectivas {deOrigen} por día{enFoco ? `, ${enFoco}` : segmento ? ` y ${nombreDeSegmento}` : ""}</strong>
             {/* La decisión que apoya: si el ritmo de hoy alcanza para cerrar en la fecha. */}
             {necesario != null && ventana && (alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza") ? (
               <span className={`mon-cadencia-bajada${alCierre.estado === "no-alcanza" ? " is-alerta" : ""}`}>
                 {decimal(alCierre.actual)} por día; para cerrar el {fechaCorta(ventana.cierre)} hacen falta {decimal(necesario)}
+              </span>
+            ) : null}
+            {kobo.categorias.length > 1 ? (
+              <span className="mon-cadencia-foco">
+                <PulsoSelect
+                  size="sm"
+                  ariaLabel={`Ver una ${nombreDeSegmento}`}
+                  value={enFoco || "__todas"}
+                  onValueChange={(valor) => setFoco(valor === "__todas" ? "" : valor)}
+                  options={[{ value: "__todas", label: "Todas" }, ...kobo.categorias.map((categoria) => ({ value: categoria.nombre, label: categoria.nombre }))]}
+                />
               </span>
             ) : null}
           </header>
@@ -157,16 +192,18 @@ export function Ritmo({
             sinFechas
             tituloIzquierdo={meta ? "Acumulado contra la meta" : "Acumulado"}
             columnas={columnasDelDia}
-            linea={{ valores: fechas.map((iso) => acumuladoAl(iso)), rotuloFinal: n(kobo.total) }}
+            linea={{ valores: fechas.map((iso) => (esFuturo(iso) ? null : acumuladoAl(iso))), rotuloFinal: n(totalVisible) }}
+            banda={bandaFutura}
             referencia={meta ? { valor: meta, rotulo: `Meta ${n(meta)}` } : null}
           />
           <TrazadoDeBarras
             tituloIzquierdo="Efectivas por día"
             columnas={columnasDelDia}
+            banda={bandaFutura}
             referencia={necesario ? { valor: necesario, rotulo: `Necesario al cierre: ${decimal(necesario)} por día`, clase: "is-necesario" } : null}
           />
           <ul className="mon-cadencia-leyenda">
-            {series.length > 1 ? series.map((serie, i) => <li key={serie}><i className={`is-serie-${i}`} />{serie}</li>) : null}
+            {seriesVisibles.length > 1 ? seriesVisibles.map((serie) => <li key={serie}><i className={claseDeSerie(serie)} />{serie}</li>) : null}
             {meta ? <li><i className="is-meta" />Meta ({n(meta)})</li> : null}
             {necesario ? <li><i className="is-necesario" />Necesario al cierre ({decimal(necesario)} por día)</li> : null}
           </ul>
@@ -180,14 +217,14 @@ export function Ritmo({
           <TrazadoDeBarras
             bajo
             tituloIzquierdo="Casos por día"
-            banda={hojaSeDetiene ? { desde: fechas.findIndex((iso) => iso > hojaSeDetiene), rotulo: "Sin registro en la hoja", rotuloCorto: "Sin hoja" } : null}
+            banda={bandaFutura ?? (hojaSeDetiene ? { desde: fechas.findIndex((iso) => iso > hojaSeDetiene), rotulo: "Sin registro en la hoja", rotuloCorto: "Sin hoja" } : null)}
             columnas={fechas.map((iso) => {
               const familias = hoja.porFecha[iso];
               const total = hoja.totalPorFecha[iso] ?? 0;
               return {
                 fecha: iso,
                 total,
-                apagada: hojaSeDetiene != null && iso > hojaSeDetiene,
+                apagada: esFuturo(iso) || (hojaSeDetiene != null && iso > hojaSeDetiene),
                 titulo: `${fechaCorta(iso)}: ${n(total)} ${total === 1 ? "caso" : "casos"} con su último intento ese día`,
                 segmentos: FAMILIAS_DE_LLAMADA.map((familia) => ({ clase: `is-${familia}`, valor: familias?.[familia] ?? 0 })),
               };
@@ -261,10 +298,11 @@ export function Ritmo({
                 </tr>
               </thead>
               <tbody>
-                {fechas.map((iso) => (
+                {/* Sólo los días con datos: los que faltan hasta el cierre no tienen cifras que leer. */}
+                {fechasConDatos.map((iso) => (
                   <tr key={iso} className={resumen.pico?.fecha === iso ? "is-pico" : undefined}>
                     <th scope="row">{fechaCorta(iso)}</th>
-                    <td className="is-num">{n(kobo.porFecha[iso] ?? 0)}</td>
+                    <td className="is-num">{n(efectivasDelDia(iso))}</td>
                     <td className="is-num">{acumuladoAl(iso) != null ? n(acumuladoAl(iso) ?? 0) : "—"}</td>
                     {/* Sin registro de la hoja ese día, la raya (como en Calendario), no un cero. */}
                     <td className="is-num">{hoja.totalPorFecha[iso] ? n(hoja.totalPorFecha[iso]) : "—"}</td>

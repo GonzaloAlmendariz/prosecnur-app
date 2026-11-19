@@ -196,6 +196,7 @@ export function formatosDeFecha(reports: MonitoreoAcreditacionReports | null | u
     if (!iso) sumar("Llamados sin fecha", casos, true);
     else if (iso.slice(0, 4) !== anio) sumar(`Con año ${iso.slice(0, 4)} (fuera del periodo)`, casos, true);
     else if (/^\d{4}-/.test(columna)) sumar("Año, mes y día (2026-07-01)", casos, false);
+    else if (/^\d{1,2}-/.test(columna)) sumar("Con guion (17-11-2026)", casos, false);
     else if (/^\d\//.test(columna)) sumar("Día con un dígito (1/07/2026)", casos, false);
     else sumar("Día con dos dígitos (01/07/2026)", casos, false);
   });
@@ -377,4 +378,44 @@ export function motivoSinSerie(
 
 function n(valor: number) {
   return formatoConteo(valor);
+}
+
+const UN_DIA_MS = 86_400_000;
+const MAXIMO_DE_DIAS_DEL_EJE = 120;
+
+function isoMasDias(iso: string, dias: number): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + dias * UN_DIA_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * El eje de días de Ritmo con la ventana del campo (19 nov 2026): del primer día del campo (o del primer dato,
+ * si es anterior) al cierre (o al último dato, si es posterior), sin saltar días. Antes el eje terminaba en el
+ * último día con datos y la fecha de fin del estudio no se veía. `desdeFuturo` es el índice del primer día
+ * posterior al corte, o -1 si no hay días por delante. Sin ventana, el eje es el de los datos.
+ */
+export function ejeHastaElCierre(
+  fechas: readonly string[],
+  ventana: { inicio: string; cierre: string; corte: string } | null,
+): { fechas: string[]; desdeFuturo: number } {
+  const ordenadas = [...fechas].sort();
+  if (!ventana) return { fechas: ordenadas, desdeFuturo: -1 };
+  const desde = [ordenadas[0], ventana.inicio].filter(Boolean).sort()[0] as string;
+  const hasta = [ordenadas.at(-1), ventana.cierre].filter(Boolean).sort().at(-1) as string;
+  const dias = Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / UN_DIA_MS) + 1;
+  if (!Number.isFinite(dias) || dias <= 0 || dias > MAXIMO_DE_DIAS_DEL_EJE) return { fechas: ordenadas, desdeFuturo: -1 };
+  const eje = Array.from({ length: dias }, (_, i) => isoMasDias(desde, i));
+  return { fechas: eje, desdeFuturo: eje.findIndex((iso) => iso > ventana.corte) };
+}
+
+/**
+ * Meta de una categoría del eje (19 nov 2026), para ver Ritmo de una sola cuota: sale de la misma fila de
+ * cuota que lee Avance › Cuotas (`Variable` = eje, `Valor` = categoría). Sin fila o sin meta, null.
+ */
+export function metaDeCategoria(reports: MonitoreoAcreditacionReports | null | undefined, segmento: string, categoria: string): number | null {
+  const eje = segmento.toLocaleLowerCase("es");
+  const clave = claveDeValor(categoria);
+  const fila = filasDeBloque(reports, ["cuotas_variable", "cuotas_telefonicas", "cuotas_por_variable"])
+    .find((f) => texto(f.Variable).toLocaleLowerCase("es") === eje && claveDeValor(f.Valor ?? f["Categoría"] ?? f.Categoria) === clave);
+  const meta = fila ? numero(fila.Meta) : 0;
+  return meta > 0 ? meta : null;
 }

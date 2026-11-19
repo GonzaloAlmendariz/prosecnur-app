@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../../../api/client";
-import { construirBarrido, llamadosPorFecha, sinContactoTrasIntentos } from "./barridoModel";
+import { construirBarrido, fechaDeColumna, llamadosPorFecha, sinContactoTrasIntentos } from "./barridoModel";
 import { clasificadorDeStatus } from "./familiasDelCliente";
 
 function reportes(bloques: Record<string, Array<Record<string, unknown>>>): MonitoreoAcreditacionReports {
@@ -114,5 +114,14 @@ describe("Control › Barrido: sin contacto con el objetivo de intentos (QA 2026
   it("un corte sin cola no tiene cifra; una cola vacía da cero", () => {
     expect(sinContactoTrasIntentos(reportes({}), reglas)).toBeNull();
     expect(sinContactoTrasIntentos(reportes({ cola_insistencia: [] }), reglas)).toEqual({ umbral: 4, total: 0, porCategoria: [] });
+  });
+});
+
+describe("fechaDeColumna con guion", () => {
+  it("lee día, mes y año con guion igual que con barra; un año 20 queda en 2020 para que se avise", () => {
+    expect(fechaDeColumna("17-11-2026")).toBe("2026-11-17");
+    expect(fechaDeColumna("17-11-20")).toBe("2020-11-17");
+    expect(fechaDeColumna("16/11/26")).toBe("2026-11-16");
+    expect(fechaDeColumna("17-11-202")).toBeNull();
   });
 });

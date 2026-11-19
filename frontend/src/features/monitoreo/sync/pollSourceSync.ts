@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { intentosDeEspera, intervaloDeEspera, MENSAJE_SIGUE_EN_CURSO } from "./esperaDelJob";
 import { apiJobStatus, type JobProgress as JobProgressData } from "../../../api/jobs";
 import type { MonitoreoSyncResult } from "../../../api/monitoreo";
 
@@ -42,8 +43,8 @@ export async function waitForSourceSyncJob(
   onProgress?: (progress: SourceSyncProgressUpdate) => void,
   isCancelled?: () => boolean,
 ) {
-  for (let attempt = 0; attempt < 90; attempt += 1) {
-    await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 350 : 1000));
+  for (let attempt = 0; attempt < intentosDeEspera(); attempt += 1) {
+    await new Promise((resolve) => window.setTimeout(resolve, intervaloDeEspera(attempt)));
     // Corte de cancelación (unidad 1.5b): sin él, el poll seguía golpeando
     // /api/jobs hasta 90 s después de que el usuario saliera del módulo.
     if (isCancelled?.()) throw new Error("La sincronización continúa en segundo plano.");
@@ -57,7 +58,7 @@ export async function waitForSourceSyncJob(
       throw new Error(jobErrorMessage(snapshot.error) || "La sincronización terminó con error.");
     }
   }
-  throw new Error("La sincronización sigue en ejecución. Vuelve a actualizar la vista en unos segundos.");
+  throw new Error(MENSAJE_SIGUE_EN_CURSO);
 }
 
 // Amarra la espera del job al ciclo de vida del componente que la invoca:

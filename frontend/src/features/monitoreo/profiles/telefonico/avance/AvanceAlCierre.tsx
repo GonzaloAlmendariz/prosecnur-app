@@ -67,9 +67,9 @@ export function RitmoAlCierreCelda({
       className={`mon-tel-cuotas-ritmo${alcanza ? " is-alcanza" : " is-no-alcanza"}`}
       title={ventana ? `Lo que falta entre los ${ventana.diasRestantes} días que quedan hasta el ${fechaCorta(ventana.cierre)}` : undefined}
     >
-      <b className="is-num">{`necesita ${decimal(ritmo.necesario)} por día`}</b>
-      <small className="is-num">{`lleva ${decimal(ritmo.actual)} por día`}</small>
-      {proyeccion != null && ventana ? <small className="is-num">{`llega a ${fmt(proyeccion)} el ${fechaCorta(ventana.cierre)}`}</small> : null}
+      {/* Dos líneas y no tres (19 nov 2026): la fecha del cierre ya va en el encabezado de la columna. */}
+      <b>{`Necesita ${decimal(ritmo.necesario)} por día`}</b>
+      <small>{`lleva ${decimal(ritmo.actual)}${proyeccion != null && ventana ? `, llega a ${fmt(proyeccion)}` : " por día"}`}</small>
       <span className="pulso-sr-only">{alcanza ? ", alcanza" : ", no alcanza"}</span>
     </span>
   );

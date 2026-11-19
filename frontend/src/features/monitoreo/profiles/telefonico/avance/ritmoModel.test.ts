@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../../../api/client";
-import { efectivasPorDia, estadosDeLaHoja, formatosDeFecha, motivoSinSerie, resumenDeRitmo, serieHoja, serieKobo } from "./ritmoModel";
+import { efectivasPorDia, ejeHastaElCierre, metaDeCategoria, estadosDeLaHoja, formatosDeFecha, motivoSinSerie, resumenDeRitmo, serieHoja, serieKobo } from "./ritmoModel";
 
 function reportes(bloques: Record<string, Array<Record<string, unknown>>>): MonitoreoAcreditacionReports {
   return {
@@ -115,5 +115,42 @@ describe("serieKobo: el origen de la serie por variable (checklist de cuotas 1b)
       avance_efectivo_variable_dia: [{ Variable: "Actor", Valor: "Vinculación", Fecha: "2026-08-04", "Efectivas Kobo": 4, Efectivas: 4 }],
     }), "Actor");
     expect(serie.origen).toBe("kobo");
+  });
+});
+
+describe("ejeHastaElCierre", () => {
+  const ventana = { inicio: "2026-11-14", cierre: "2026-11-23", corte: "2026-11-19" };
+
+  it("llega hasta la fecha de cierre sin saltar días y marca desde dónde son días por delante", () => {
+    const { fechas, desdeFuturo } = ejeHastaElCierre(["2026-11-14", "2026-11-15", "2026-11-17", "2026-11-19"], ventana);
+    expect(fechas[0]).toBe("2026-11-14");
+    expect(fechas.at(-1)).toBe("2026-11-23");
+    expect(fechas).toHaveLength(10);
+    expect(fechas).toContain("2026-11-16");
+    expect(fechas[desdeFuturo]).toBe("2026-11-20");
+  });
+
+  it("un dato fuera de la ventana alarga el eje en vez de perderse", () => {
+    const { fechas } = ejeHastaElCierre(["2026-11-12", "2026-11-25"], ventana);
+    expect(fechas[0]).toBe("2026-11-12");
+    expect(fechas.at(-1)).toBe("2026-11-25");
+  });
+
+  it("sin ventana el eje es el de los datos", () => {
+    expect(ejeHastaElCierre(["2026-11-15", "2026-11-14"], null)).toEqual({ fechas: ["2026-11-14", "2026-11-15"], desdeFuturo: -1 });
+  });
+});
+
+describe("metaDeCategoria", () => {
+  it("lee la meta de la cuota del eje y devuelve null si no hay fila o meta", () => {
+    const r = reportes({ cuotas_variable: [
+      { Variable: "EDP", Valor: "Chorrillos", Meta: 58 },
+      { Variable: "EDP", Valor: "Pueblo Libre", Meta: "" },
+      { Variable: "Sexo", Valor: "Chorrillos", Meta: 9 },
+    ] });
+    expect(metaDeCategoria(r, "EDP", "Chorrillos")).toBe(58);
+    expect(metaDeCategoria(r, "edp", "chorrillos")).toBe(58);
+    expect(metaDeCategoria(r, "EDP", "Pueblo Libre")).toBeNull();
+    expect(metaDeCategoria(r, "EDP", "Lima")).toBeNull();
   });
 });

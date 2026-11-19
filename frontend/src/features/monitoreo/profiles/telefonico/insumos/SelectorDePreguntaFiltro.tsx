@@ -10,6 +10,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Search } from "../../../../../vendor/lucide-react";
 import { agruparPorSeccion, ubicarPregunta, type PreguntaDeFiltro } from "./preguntasPorSeccion";
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import "./selectorDePreguntaFiltro.css";
 
 export type SelectorDePreguntaFiltroProps = {
@@ -163,7 +164,7 @@ export function SelectorDePreguntaFiltro({ opciones, valor, onElegir, disabled =
       </button>
 
       {abierto && estilo && createPortal(
-        <div ref={popover} className="mon-filtro-preg-popover" style={estilo} role="dialog" aria-label="Elegir la pregunta del criterio">
+        <div ref={popover} className="mon-filtro-preg-popover" style={estilo}>
           <label className="mon-filtro-preg-busqueda">
             <Search size={14} aria-hidden="true" />
             <input
@@ -184,7 +185,7 @@ export function SelectorDePreguntaFiltro({ opciones, valor, onElegir, disabled =
             />
           </label>
           {planas.length === 0 ? (
-            <p className="mon-filtro-preg-vacio" role="status">Ninguna pregunta contiene "{consulta.trim()}".</p>
+            <EstadoVacio icono={<Search size={14} />} titulo={`Ninguna pregunta contiene "${consulta.trim()}"`} />
           ) : (
             <ul ref={lista} id={listaId} className="mon-filtro-preg-lista" role="listbox" aria-label="Preguntas del formulario">
               {bloques.map((bloque, numero) => (
@@ -209,7 +210,7 @@ export function SelectorDePreguntaFiltro({ opciones, valor, onElegir, disabled =
                           onClick={() => elegir(pregunta.value)}
                         >
                           <span className="mon-filtro-preg-opcion-nombre">{pregunta.etiqueta || pregunta.nombre}</span>
-                          {pregunta.etiqueta ? <code>{pregunta.nombre}</code> : null}
+                          {pregunta.etiqueta ? <span className="mon-filtro-preg-opcion-codigo">{pregunta.nombre}</span> : null}
                         </li>
                       );
                     })}
