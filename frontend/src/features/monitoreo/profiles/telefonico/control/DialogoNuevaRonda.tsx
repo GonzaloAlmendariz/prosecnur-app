@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useModalPropio } from "../../../../../components/salidaDeModal";
 import { Loader2, Plus, X } from "../../../../../vendor/lucide-react";
 import {
   apiSupervisionNuevaRonda,
@@ -88,10 +89,16 @@ export function DialogoNuevaRonda({
   };
 
   const raiz = useDialogoDeRonda<HTMLElement>(onCerrar);
+  // Nace del control que lo abrió y sale con animación, como el diálogo del kit (W13).
+  const modal = useModalPropio<HTMLDivElement, HTMLElement>();
+  const refPanel = useCallback((nodo: HTMLElement | null) => {
+    raiz.current = nodo;
+    modal.panel.current = nodo;
+  }, [raiz, modal.panel]);
 
   return createPortal((
-    <div className="mon-sup-dialogo-fondo" onMouseDown={(event) => { if (event.target === event.currentTarget) onCerrar(); }}>
-      <section ref={raiz} tabIndex={-1} className="mon-sup-dialogo" role="dialog" aria-modal="true" aria-labelledby="mon-sup-nueva-titulo">
+    <div ref={modal.raiz} data-modal-propio="fondo" className="mon-sup-dialogo-fondo" onMouseDown={(event) => { if (event.target === event.currentTarget) onCerrar(); }}>
+      <section ref={refPanel} data-modal-propio="panel" tabIndex={-1} className="mon-sup-dialogo" role="dialog" aria-modal="true" aria-labelledby="mon-sup-nueva-titulo">
         <header>
           <h2 id="mon-sup-nueva-titulo">Nueva ronda: Ronda {n(numero)}</h2>
           <button type="button" className="mon-sup-cerrar" aria-label="Cerrar" onClick={onCerrar}><X size={16} /></button>

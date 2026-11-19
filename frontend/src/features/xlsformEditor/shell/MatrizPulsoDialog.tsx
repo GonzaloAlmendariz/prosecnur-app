@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { X, Users, Sparkles, AlertTriangle } from "lucide-react";
+import { useModalPropio } from "../../../components/salidaDeModal";
 import { planMatrizPulsoForms } from "./matrizPulso";
 
 // Diálogo del importador de "Matriz PULSO IAC-CINDA". El backend detectó que el
@@ -26,6 +27,8 @@ export function MatrizPulsoDialog({
   onConfirm: (selected: string[]) => void;
 }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set(audiences));
+  // Nace del control que lo abrió, devuelve el foco ahí y sale con animación, como el diálogo del kit (W13).
+  const modal = useModalPropio<HTMLDivElement, HTMLDivElement>();
 
   // Cerrar con Escape (salvo mientras se generan formularios).
   useEffect(() => {
@@ -58,6 +61,8 @@ export function MatrizPulsoDialog({
 
   return (
     <div
+      ref={modal.raiz}
+      data-modal-propio="fondo"
       role="dialog"
       aria-modal="true"
       aria-labelledby="matriz-pulso-title"
@@ -75,6 +80,8 @@ export function MatrizPulsoDialog({
       }}
     >
       <div
+        ref={modal.panel}
+        data-modal-propio="panel"
         style={{
           width: "min(560px, 100%)",
           maxHeight: "90vh",

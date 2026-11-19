@@ -1,0 +1,82 @@
+/* Modales propios con la conducta del Dialog del kit (W13). Mismas duraciones, curvas y escala que kit-dialog.css.
+   `data-modal-propio="fondo"` marca el velo; `data-modal-propio="panel"` marca lo que escala desde el control que
+   abrió el modal (origen escrito por useModalPropio). `data-saliendo` lo lleva el fantasma de salida o el modal que
+   retiene su montaje mientras sale. Solo transform y opacity. */
+
+[data-modal-propio="fondo"] {
+  animation: pulso-modal-propio-fondo-in var(--motion-dur-base) var(--motion-ease-out);
+}
+
+/* Con velo, el velo lleva la opacidad y el panel solo escala: no se multiplican. */
+[data-modal-propio="fondo"] [data-modal-propio="panel"] {
+  transform-origin: var(--pulso-origen-x, 50%) var(--pulso-origen-y, 50%);
+  animation: pulso-modal-propio-escala-in var(--motion-dur-base) var(--motion-ease-out);
+}
+
+/* Un dialog nativo no tiene velo propio: su ::backdrop aparece con él y el panel lleva escala y opacidad. */
+dialog[data-modal-propio="panel"] {
+  transform-origin: var(--pulso-origen-x, 50%) var(--pulso-origen-y, 50%);
+}
+
+dialog[data-modal-propio="panel"][open] {
+  animation: pulso-modal-propio-in var(--motion-dur-base) var(--motion-ease-out);
+}
+
+dialog[data-modal-propio="panel"][open]::backdrop {
+  animation: pulso-modal-propio-fondo-in var(--motion-dur-base) var(--motion-ease-out);
+}
+
+[data-modal-propio="fondo"][data-saliendo] {
+  pointer-events: none;
+  animation: pulso-modal-propio-fondo-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+[data-modal-propio="fondo"][data-saliendo] [data-modal-propio="panel"] {
+  animation: pulso-modal-propio-escala-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+/* Copia de un dialog nativo que ya se cerró: velo propio con el mismo tono que su ::backdrop. */
+.pulso-modal-propio-fantasma {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pulso-z-modal);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--pulso-text) 35%, transparent);
+}
+
+@keyframes pulso-modal-propio-fondo-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pulso-modal-propio-fondo-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes pulso-modal-propio-escala-in {
+  from { transform: scale(0.96); }
+  to { transform: none; }
+}
+
+@keyframes pulso-modal-propio-escala-out {
+  from { transform: none; }
+  to { transform: scale(0.96); }
+}
+
+@keyframes pulso-modal-propio-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-modal-propio],
+  [data-modal-propio] [data-modal-propio],
+  [data-modal-propio][data-saliendo],
+  [data-modal-propio][data-saliendo] [data-modal-propio],
+  dialog[data-modal-propio][open],
+  dialog[data-modal-propio][open]::backdrop {
+    animation: none;
+  }
+}

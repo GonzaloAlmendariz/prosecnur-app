@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { copiarTexto } from "../../lib/portapapeles";
+import { useModalPropio } from "../../components/salidaDeModal";
 import { MotivosSinGuardar } from "./MotivosSinGuardar";
 import { projectRelTime } from "./tiempoRelativo";
 import type { MotivoSinGuardar } from "./modeloMotivosSinGuardar";
@@ -79,6 +80,8 @@ export default function ProjectLifecycleDialog({
   onContinueWithoutSave: () => void;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  // Nace del control que lo abrió, devuelve el foco ahí y sale con animación, como el diálogo del kit (W13).
+  const modal = useModalPropio<HTMLDivElement, HTMLElement>();
   const [copiedPath, setCopiedPath] = useState(false);
   const isAppExit = intent === "appExit";
 
@@ -140,6 +143,8 @@ export default function ProjectLifecycleDialog({
 
   return (
     <div
+      ref={modal.raiz}
+      data-modal-propio="fondo"
       className="pulso-project-confirm-scrim"
       role="dialog"
       aria-modal="true"
@@ -149,6 +154,8 @@ export default function ProjectLifecycleDialog({
       }}
     >
       <section
+        ref={modal.panel}
+        data-modal-propio="panel"
         className={`pulso-project-confirm ${dirty ? "is-dirty" : "is-saved"}`}
         onClick={(event) => event.stopPropagation()}
       >

@@ -1,0 +1,28 @@
+/* Salida del panel "Conectar fuente" (W13): se retira con el velo en fundido y el panel desplazándose y desvaneciéndose,
+   como el sideover del kit (kit-dialog.css). Solo transform y opacity; con movimiento reducido no se retiene. */
+
+.fuentes-conectar-fondo[data-saliendo] {
+  pointer-events: none;
+  animation: fuentes-conectar-fondo-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+.fuentes-conectar-fondo[data-saliendo] .fuentes-conectar {
+  animation: fuentes-conectar-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes fuentes-conectar-fondo-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fuentes-conectar-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(var(--pulso-space-6)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuentes-conectar-fondo[data-saliendo],
+  .fuentes-conectar-fondo[data-saliendo] .fuentes-conectar {
+    animation: none;
+  }
+}

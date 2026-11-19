@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import {
   apiMonitoreoTerritorialManzanaEnUso,
@@ -7,6 +7,7 @@ import {
   type TerritorialOpcionDeManzana,
 } from "../../../../../api/client";
 import type { PanelDeclarado } from "../../../../../lib/navegacion/paneles";
+import { useModalPropio } from "../../../../../components/salidaDeModal";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import {
   BOTON_DE_ACCION,
@@ -53,7 +54,10 @@ export function DialogoDeManzanaEnUso({
   onCerrar: () => void;
   onHecho: () => Promise<void> | void;
 }) {
-  const dialogo = useRef<HTMLDialogElement | null>(null);
+  // Nace del control que lo abrió y sale con animación, como el diálogo del kit (W13). Nativo: el origen se escribe
+  // después de showModal, que es cuando el dialog tiene caja.
+  const modal = useModalPropio<HTMLDialogElement, HTMLDialogElement>({ forma: "dialogo", nativo: true });
+  const dialogo = modal.raiz;
   const tituloId = useId();
   const [paso, setPaso] = useState<Paso>({ tipo: "editando" });
   const [eleccion, setEleccion] = useState<EleccionDeManzana>({ motivo: "", decision: "" });
@@ -61,6 +65,7 @@ export function DialogoDeManzanaEnUso({
   useEffect(() => {
     const nodo = dialogo.current;
     if (nodo && !nodo.open && typeof nodo.showModal === "function") nodo.showModal();
+    modal.seguirOrigen();
     return () => {
       if (nodo?.open) nodo.close();
     };
@@ -83,7 +88,7 @@ export function DialogoDeManzanaEnUso({
   };
 
   return (
-    <dialog ref={dialogo} className="mon-dlg mon-mzu-dlg" aria-labelledby={tituloId} onClose={onCerrar} {...panel}>
+    <dialog ref={dialogo} data-modal-propio="panel" className="mon-dlg mon-mzu-dlg" aria-labelledby={tituloId} onClose={onCerrar} {...panel}>
       <form method="dialog" className="mon-dlg-cuerpo" onSubmit={(event) => { event.preventDefault(); void enviar(); }}>
         <header className="mon-dlg-cabecera mon-mzu-cabecera">
           <ArrowRightLeft size={18} aria-hidden="true" />

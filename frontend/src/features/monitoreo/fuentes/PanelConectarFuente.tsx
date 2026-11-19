@@ -8,7 +8,7 @@
 // Vive aparte de `ConectarFuente.tsx` para que ese archivo no sepa nada de
 // enrutamiento: recibe `onCerrar` y ya.
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -16,10 +16,12 @@ import { Plus } from "../../../vendor/lucide-react";
 import type { MonitoreoActorUnit, MonitoreoSource, MonitoreoState } from "../../../api/client";
 import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
+import { useSalidaRetenida } from "../../../components/salidaDeModal";
 import { ConectarFuente } from "./ConectarFuente";
 import { actorEnFoco, fuenteEnFoco } from "./abrirConectarFuente";
 import type { PapelDeFuente } from "./guionDeConexion";
 import "./conectarFuente.css";
+import "./conectarFuenteSalida.css";
 
 // La declaración vive en el manifiesto —que es lo que recorre el QA visual— y
 // aquí solo se consume, para que no haya dos copias que se desincronicen.
@@ -46,6 +48,30 @@ export function PanelConectarFuente({
   onStateChange?: (state: MonitoreoState) => void;
 }) {
   const panel = usePanelDireccionable(PANEL);
+  // El panel sigue montado mientras dura su salida y devuelve el foco al control que lo abrió (W13).
+  const { montado, saliendo } = useSalidaRetenida(panel.abierto);
+  const disparador = useRef<HTMLElement | null>(null);
+  const estabaAbierto = useRef(false);
+  if (panel.abierto && !estabaAbierto.current) {
+    // Se lee al pasar a abierto, durante el render: los autoFocus del panel todavía no se montaron y el foco sigue en
+    // el control que lo abrió.
+    estabaAbierto.current = true;
+    const activo = typeof document === "undefined" ? null : document.activeElement;
+    disparador.current = activo instanceof HTMLElement && activo !== document.body ? activo : null;
+  }
+  const abiertoAntes = useRef(panel.abierto);
+  useEffect(() => {
+    const seCerro = abiertoAntes.current && !panel.abierto;
+    abiertoAntes.current = panel.abierto;
+    if (!seCerro) return;
+    estabaAbierto.current = false;
+    const destino = disparador.current;
+    disparador.current = null;
+    const actual = document.activeElement;
+    if (destino?.isConnected && (!actual || actual === document.body || actual.closest(".fuentes-conectar-fondo"))) {
+      destino.focus();
+    }
+  }, [panel.abierto]);
   const location = useLocation();
   const navigate = useNavigate();
   // `?foco=` trae el actor sobre el que se pulsó en Universo, para que el panel
@@ -95,11 +121,13 @@ export function PanelConectarFuente({
         * atrapado en la altura de la franja —una cajita a media pantalla— en
         * vez de cubrirla. Es la misma trampa que ya documentó el z-index del
         * toolbar. Un overlay pertenece al `body`. */}
-      {panel.abierto ? createPortal((
+      {montado ? createPortal((
         <div
           className="fuentes-conectar-fondo"
           data-entra="aparece"
-          {...panel.props}
+          data-saliendo={saliendo ? "" : undefined}
+          aria-hidden={saliendo ? true : undefined}
+          {...(saliendo ? {} : panel.props)}
           // Cerrar al hacer click fuera, pero solo en el fondo: un click dentro
           // del panel que termine sobre el fondo por arrastre no debe descartar
           // lo que se lleva escrito.
