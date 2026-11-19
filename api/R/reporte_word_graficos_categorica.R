@@ -67,12 +67,16 @@
   # U5 (revisión v7.23, ítem 1): «0%» con casos se escribe «<1%», como en la lámina (lamina_cifra_menor_uno.R).
   et <- .lam_cifras_menor_uno(espec$cifras, .espec_casos(espec))
   col_in <- .word_escala_columna(.word_rotulo_in(l, .word_barras_pt()), l)
-  esc <- .word_barras_escala(p, et, base = if (isTRUE(espec$escala_completa) || pista || con_eje) 100 else max(p), col_in = col_in)
+  # Con riel, la cifra que no cabe a su derecha dentro del riel entra a la barra y no estira el eje (reporte_word_barras_cifra_riel.R).
+  dentro <- if (pista) .word_barras_cifra_dentro(p, et, col_in) else rep(FALSE, length(p))
+  esc <- .word_barras_escala(p[!dentro], et[!dentro], base = if (isTRUE(espec$escala_completa) || pista || con_eje) 100 else max(p), col_in = col_in)
   d <- data.frame(l = l, p = p, pd = ifelse(p <= 0, 100 * .BARRAS_PISO_CERO, p), y = ps$y, col = col, et = et, negrita = isTRUE(espec$realce) & seq_along(p) == mx, stringsAsFactors = FALSE)   # 0 % con casos: astilla visible (piso del graficador)
+  cp <- .word_barras_cifra_pos(p, dentro, col, navy, esc); d$x_et <- cp$x; d$hj_et <- cp$hjust; d$col_et <- cp$colour
   g <- ggplot2::ggplot(d) +
     (if (pista) ggplot2::geom_rect(ggplot2::aes(xmin = 0, xmax = 100, ymin = .data$y - 0.32, ymax = .data$y + 0.32), fill = .lam_barras_pista_color())) +
     ggplot2::geom_rect(ggplot2::aes(xmin = 0, xmax = .data$pd, ymin = .data$y - 0.32, ymax = .data$y + 0.32, fill = .data$col)) + ggplot2::scale_fill_identity() +
-    ggplot2::geom_text(ggplot2::aes(x = .data$p + esc * 0.015, y = .data$y, label = .data$et), hjust = 0, size = .word_pt(9, "cifra"), fontface = .word_cara("cifras"), colour = navy, family = "Arial") +
+    ggplot2::geom_text(ggplot2::aes(x = .data$x_et, y = .data$y, label = .data$et, hjust = .data$hj_et, colour = .data$col_et), size = .word_pt(9, "cifra"), fontface = .word_cara("cifras"), family = "Arial") +
+    ggplot2::scale_colour_identity() +
     ggplot2::geom_text(ggplot2::aes(x = -esc * 0.02, y = .data$y, label = .data$l, fontface = .word_cara("categorias", .data$negrita)), hjust = 1, size = .word_pt(9, "rotulo"),
                        colour = navy, family = "Arial", lineheight = 0.9) +
     # Rótulo corto: la columna común del capítulo, como las escalas (reporte_word_eje_comun.R).

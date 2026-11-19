@@ -32,10 +32,15 @@
 }
 
 #' La pregunta encima de una tarjeta: en una línea, en negrita
+#'
+#' La caja mide una línea (0.3 in); si el texto no cabe a 11 pt, baja de medio en medio punto hasta 9 pt (CCSS v7.34,
+#' "Presencia de cada persona en la crianza": la segunda línea quedaba tapada por la tarjeta).
 #' @keywords internal
 .lam_mapa_pregunta <- function(lz, texto, x, y, w) {
   if (is.null(texto) || !nzchar(texto)) return(invisible(lz))
-  .lam_txt(lz, texto, x - 0.1, y, w + 0.2, 0.3, 11, .std_color("azul"), bold = TRUE, nombre = "mapa:pregunta")
+  pt <- 11
+  while (pt > 9 && .lam_ancho_tinta(texto, pt, TRUE) > w) pt <- pt - 0.5
+  .lam_txt(lz, texto, x - 0.1, y, w + 0.2, 0.3, pt, .std_color("azul"), bold = TRUE, nombre = "mapa:pregunta")
 }
 
 #' ¿La leyenda va en dos filas? Cuando los bloques de clase no tienen al menos 0.5 in con los extras en la misma fila

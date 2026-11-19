@@ -1767,7 +1767,8 @@
            via_overrides = TRUE,
            choices = list(
              list(value = "linea", label = "Línea", hint = "Una línea fina sube desde la base hasta su rótulo, por el borde de la barra."),
-             list(value = "triangulo", label = "Triángulo", hint = "Un triángulo bajo el eje con el rótulo a su lado.")),
+             list(value = "triangulo", label = "Triángulo", hint = "Un triángulo bajo el eje con el rótulo a su lado."),
+             list(value = "ninguna", label = "Solo el rótulo", hint = "El texto de la mediana sobre su barra, sin línea ni triángulo.")),
            descripcion = "Cómo se marca la mediana en el histograma de una barra por valor."),
       list(name = "mostrar_resumen_grupos_subtitulo", label = "Resumen de grupos en subtítulo", tipo_input = "bool", grupo = "valores",
            default = FALSE,

@@ -80,31 +80,59 @@
     (if (cf$con_casos) ggplot2::geom_text(data = dc, ggplot2::aes(x = .data$k, y = .data$v + mx * 0.03, label = .data$casos), vjust = 0,
                        size = .word_pt(7, "rotulo"), colour = tenue, family = "Arial")) +
     ggplot2::geom_text(ggplot2::aes(x = .data$k, y = -mx * 0.07, label = .data$rot), size = .word_pt(8.5, "rotulo"), colour = navy, family = "Arial") +
-    .word_hist_mediana(espec, k, v, mx, T$coral) +
-    ggplot2::scale_y_continuous(limits = c(-mx * 0.22, mx * (if (.word_hist_linea(espec)) 1.3 else 1.16)), expand = c(0, 0)) +
     ggplot2::scale_x_continuous(expand = c(0.01, 0)) + .word_tema()
-  attr(g, "alto") <- 2.5 - 0.22; g          # el recetario la inserta a 2.5 in con el pie (recetario_word.R:357)
+  alto <- 2.5 - 0.22                        # el recetario la inserta a 2.5 in con el pie (recetario_word.R:357)
+  geo <- .word_hist_franja(v, mx, ifelse(nzchar(cf$pct), mx * (if (cf$con_casos) 0.11 else 0.04), NA_real_), alto)
+  g <- g + .word_hist_mediana(espec, k, v, mx, T$coral, geo) +
+    ggplot2::scale_y_continuous(limits = c(-mx * 0.22, geo$y_top), expand = c(0, 0))
+  attr(g, "alto") <- alto; g
 }
 
-#' ¿La mediana del histograma del Word va como línea? (defecto; `marca_mediana = "triangulo"` la pide como antes)
+#' Franja del rótulo de la mediana del histograma del Word: por encima de la cifra más alta, medida en pulgadas
+#'
+#' CCSS 2026, Word v7.33 (edad, mediana 21 en la barra más alta): la línea bajaba hasta `v + 0.13·max`, dentro de la cifra
+#' «26%», y el rótulo quedaba pegado a ella. Como la lámina (`.LAM_HIST_ROTULO_MED`), el rótulo va en su propia franja,
+#' sobre la cifra más alta, y la línea termina sobre la cifra de su barra. Las alturas de texto se pasan a unidades del eje
+#' con el alto de la figura; el tope del eje se despeja para que la franja quepa.
+#' @param off Separación de cada cifra sobre su barra (unidades del eje; `NA` si la barra no lleva cifra).
+#' @return `list(u, tope_cifra, y_rotulo, alto_rotulo, aire, y_top)` en unidades del eje.
 #' @keywords internal
-.word_hist_linea <- function(espec) !identical(.lam_hist_marca(espec$marca_mediana), "triangulo")
+.word_hist_franja <- function(v, mx, off, alto) {
+  hp <- alto - (6 + 4) / 72                                         # margen vertical de .word_tema()
+  in_cifra <- .word_pt(8.5, "cifra") * ggplot2::.pt / 72
+  in_rotulo <- .word_pt(9, "cifra") * ggplot2::.pt / 72
+  aire_in <- 0.06
+  a <- max(v + ifelse(is.na(off), 0, off), na.rm = TRUE)            # punto de partida de la cifra más alta
+  c_in <- (in_cifra + 2 * aire_in + in_rotulo + 0.02) / hp
+  y_top <- max(mx * 1.16, (a + mx * 0.22) / max(0.2, 1 - c_in) - mx * 0.22)
+  u <- (y_top + mx * 0.22) / hp                                     # unidades del eje por pulgada
+  tope <- ifelse(is.na(off), v, v + off + in_cifra * u)
+  list(u = u, tope_cifra = tope, y_rotulo = max(tope) + 2 * aire_in * u, alto_rotulo = in_rotulo * u, aire = aire_in * u, y_top = y_top)
+}
 
 #' Capas de la mediana del histograma del Word: la línea fina rotulada o el triángulo
+#'
+#' El rótulo va en la franja de `.word_hist_franja()`, sobre todas las cifras. La línea baja desde el rótulo hasta un aire
+#' sobre la cifra de la barra de la mediana (si es la más alta, no hay línea: el rótulo queda justo encima de su cifra);
+#' entre dos valores, por el hueco hasta la base. Con el triángulo, el rótulo
+#' va en la misma franja, alineado a la derecha.
 #' @keywords internal
-.word_hist_mediana <- function(espec, k, v, mx, coral) {
+.word_hist_mediana <- function(espec, k, v, mx, coral, geo) {
   xm <- espec$x_mediana + 1; texto <- .word_texto_mediana(espec)
-  if (!.word_hist_linea(espec)) {
+  if (identical(.lam_hist_marca(espec$marca_mediana), "triangulo")) {
     return(list(ggplot2::annotate("point", x = xm, y = -mx * 0.17, shape = 17, size = 2.6, colour = coral),
-                ggplot2::annotate("text", x = max(k) + 0.5, y = mx * 1.12, label = texto, hjust = 1, size = .word_pt(9, "cifra"),
+                ggplot2::annotate("text", x = max(k) + 0.5, y = geo$y_rotulo, label = texto, hjust = 1, vjust = 0, size = .word_pt(9, "cifra"),
                                   fontface = "bold", colour = coral, family = "Arial")))
   }
-  # La línea sale bajo el rótulo y llega a la cifra de la barra de la mediana; entre dos valores, baja por el hueco a la base.
   centro <- abs(k - xm) < 0.25
-  y_fin <- if (any(centro)) v[which(centro)[1]] + mx * 0.13 else 0
+  y_fin <- if (any(centro)) geo$tope_cifra[which(centro)[1]] + geo$aire else 0
+  y_ini <- geo$y_rotulo - geo$aire * 0.5
   hj <- if (xm <= 1.5) 0 else if (xm >= max(k) - 0.5) 1 else 0.5
-  list(ggplot2::annotate("segment", x = xm, xend = xm, y = mx * 1.2, yend = y_fin, colour = coral, linewidth = 0.35),
-       ggplot2::annotate("text", x = xm, y = mx * 1.22, label = texto, hjust = hj, vjust = 0, size = .word_pt(9, "cifra"),
+  # Una línea de menos de 0.1 in es un rasguño: el rótulo, centrado sobre la cifra, ya dice cuál es la barra. Con
+  # `marca_mediana = "ninguna"` tampoco hay línea: queda solo el rótulo.
+  linea <- !identical(.lam_hist_marca(espec$marca_mediana), "ninguna") && y_ini - y_fin >= 0.1 * geo$u
+  list(if (linea) ggplot2::annotate("segment", x = xm, xend = xm, y = y_ini, yend = y_fin, colour = coral, linewidth = 0.35),
+       ggplot2::annotate("text", x = xm, y = geo$y_rotulo, label = texto, hjust = hj, vjust = 0, size = .word_pt(9, "cifra"),
                          fontface = "bold", colour = coral, family = "Arial"))
 }
 

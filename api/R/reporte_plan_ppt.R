@@ -3180,7 +3180,7 @@ reporte_ppt_plan <- function(
     .base_auto_from_element(primero[[1]], sufijo_auto = sufijo_auto, formato = formato)
   }
 
-  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), data_sources, source = tryCatch(.element_source(el), error = function(e) NULL))
+  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), data_sources, source = tryCatch(.element_source(el), error = function(e) NULL))
   .base_auto_from_element_impl <- function(el, sufijo_auto = NULL, formato = "Base: %s") {
     if (is.null(el) || !inherits(el, "ppt_element")) return(NULL)
 

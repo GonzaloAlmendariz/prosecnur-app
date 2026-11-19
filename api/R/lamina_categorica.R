@@ -69,8 +69,10 @@
     # La caja de la cifra suma sus márgenes internos (0.1 in por lado) a la columna: con 0.12 de holgura «60% (12)» se partía
     # en dos líneas (CCSS 2026, B3). La columna, que decide el largo de las barras, no cambia. B8: si no cabe a la derecha
     # dentro del área, entra a la barra con contraste (lamina_referencia_barra.R).
+    # Con riel, el tope es el fin del riel: la cifra que no cabe dentro de él entra a la barra (CCSS v7.33, «Mi madre» 96%).
+    x_tope <- if (pista && escala > 0) x + wlab + 0.12 + wbar / escala + .LAM_CIFRA_MARGEN_CAJA / 2 else x + w + .LAM_CIFRA_MARGEN_CAJA
     .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
-                     x_tope = x + w + .LAM_CIFRA_MARGEN_CAJA, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
+                     x_tope = x_tope, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
                      bold = st$cifra_bold %||% TRUE, nombre = "cifra")
     yy <- yy + fila
   }

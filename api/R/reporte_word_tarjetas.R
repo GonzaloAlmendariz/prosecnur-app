@@ -15,17 +15,22 @@
 .WORD_TARJETAS_SEP_FILA <- 0.1
 
 #' Corta un texto en líneas que caben en `w` pulgadas (por palabras, con la tinta real de Arial)
+#'
+#' Corta exactamente como cuenta la tarjeta (`.lam_lineas_tinta(s, w × 1.05 + 0.22)`, lamina_tarjetas_diferencias.R):
+#' mismo ancho útil (`w × 1.05`) y misma suma de palabras y espacios. Con una regla más estrecha el Word partía un título
+#' en tres líneas que la tarjeta había medido en dos y pisaba el «Total»; con una más ancha (la de antes, 0.2 in más y
+#' midiendo la frase entera) dejaba en una línea, pasada del borde, un título que la tarjeta había medido en dos (CCSS
+#' v7.34, «Otras herramientas de IA generativa: todos los días»). Una palabra más ancha que la caja va sola en su línea.
 #' @keywords internal
 .word_tarjetas_envolver <- function(s, w, size, bold = FALSE) {
-  # La misma regla con que la tarjeta cuenta sus líneas (`w × 1.05 + 0.22`, lamina_tarjetas_diferencias.R): con una más
-  # estrecha el Word partía un título en tres líneas que la tarjeta había medido en dos y pisaba el «Total».
-  util <- w * .TARJETA_TINTA_TITULO + 0.2
+  util <- w * .TARJETA_TINTA_TITULO
   pal <- strsplit(trimws(as.character(s)), "\\s+")[[1]]; pal <- pal[nzchar(pal)]
   if (!length(pal)) return("")
-  lineas <- character(0); cur <- pal[1]
+  a <- .lam_ancho_tinta(pal, size, bold); esp <- .lam_ancho_tinta(" ", size, bold)
+  lineas <- character(0); cur <- pal[1]; ancho <- a[1]
   for (k in seq_along(pal)[-1]) {
-    cand <- paste(cur, pal[k])
-    if (.lam_ancho_tinta(cand, size, bold) <= util) cur <- cand else { lineas <- c(lineas, cur); cur <- pal[k] }
+    if (a[k] <= util && ancho + esp + a[k] <= util) { cur <- paste(cur, pal[k]); ancho <- ancho + esp + a[k] }
+    else { lineas <- c(lineas, cur); cur <- pal[k]; ancho <- a[k] }
   }
   c(lineas, cur)
 }

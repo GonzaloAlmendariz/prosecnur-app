@@ -23,5 +23,5 @@
   p <- ifelse(is.finite(p), p, 0)
   w <- vapply(as.character(cifras), function(x) if (is.na(x) || !nzchar(x)) 0 else .word_texto_in(x, pt), 0) + aire_in
   frac <- pmax(0.2, 1 - 0.015 - w / B)
-  max(base, max(p / frac), 1e-6)
+  max(base, p / frac, 1e-6)   # sin barras (todas las cifras dentro del riel) queda la base, sin warning de max()
 }

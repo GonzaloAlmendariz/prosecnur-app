@@ -24,11 +24,14 @@
 .LAM_HIST_ROTULO_MED <- 0.3 # alto de la franja del rótulo de la mediana (in)
 .LAM_HIST_AIRE <- 0.05      # entre el tope de la barra y su cifra (in)
 
-#' Marca de la mediana declarada: «linea» (defecto) o «triangulo»
+#' Marca de la mediana declarada: «linea» (defecto), «triangulo» o «ninguna»
+#'
+#' «ninguna» (revisión del coordinador de CCSS v7.34, 19-11-2026: la marca coral «se sigue viendo mal»): solo el rótulo
+#' «Mediana: N años» sobre la barra de la mediana, sin línea, sin triángulo y con su valor del eje como los demás.
 #' @keywords internal
 .lam_hist_marca <- function(x) {
   x <- tolower(as.character(x %||% "linea")[1])
-  if (is.na(x) || !x %in% c("linea", "triangulo")) "linea" else x
+  if (is.na(x) || !x %in% c("linea", "triangulo", "ninguna")) "linea" else x
 }
 
 #' Parte la cifra de una barra en porcentaje (principal) y casos (secundaria)
@@ -85,7 +88,7 @@
         tope_cifra[k] <- yb - hk
       }
     }
-    es_med <- med && centro[k]
+    es_med <- med && centro[k] && !identical(marca, "ninguna")   # «ninguna»: el valor del eje como los demás
     .lam_caja(lz, xk + wcol / 2 - 0.004, yb, 0.008, 0.06, .std_color("filete"), nombre = "histograma:marca")
     .lam_txt(lz, espec$rotulos[k], xk, y_eje - 0.02, wcol, 0.28, 11, if (es_med) coral else suave, bold = es_med, align = "center",
              nombre = "histograma:valor")
@@ -96,7 +99,7 @@
     # corre por el hueco hasta la base.
     y_ini <- y0 + .LAM_HIST_ROTULO_MED + 0.02
     y_fin <- if (any(centro)) tope_cifra[which(centro)[1]] - 0.03 else yb
-    if (y_fin > y_ini) .lam_linea(lz, xm, y_ini, xm, y_fin, coral, pt = 0.75, nombre = "histograma:mediana")
+    if (y_fin > y_ini && !identical(marca, "ninguna")) .lam_linea(lz, xm, y_ini, xm, y_fin, coral, pt = 0.75, nombre = "histograma:mediana")
     wt <- .lam_ancho_tinta(texto_med, 12, TRUE) + 0.3
     xt <- min(max(x, xm - wt / 2), x + w - wt)
     .lam_txt(lz, texto_med, xt, y0, wt, .LAM_HIST_ROTULO_MED, 12, coral, bold = TRUE, align = "center", nombre = "histograma:texto_mediana")
