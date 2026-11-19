@@ -18,7 +18,7 @@ import { EditorIntencion } from "./EditorIntencion";
 import { DetalleFiltro } from "./DetalleFiltro";
 import { frasesDeFiltros } from "./fraseFiltro";
 import { ListaFiltros } from "./ListaFiltros";
-import { analizarTodos, esPreguntaDeSeleccion, mapaPorNombre, tituloDePregunta } from "./modeloFiltros";
+import { analizarTodos, esDestinoDeFiltro, esPreguntaDeSeleccion, mapaPorNombre, tituloDePregunta } from "./modeloFiltros";
 import { NuevoFiltro } from "./NuevoFiltro";
 import type { PreguntaDestino } from "./NuevoFiltroDialogo";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
@@ -71,7 +71,9 @@ export function ChoiceFiltersView({
     const elegible = (n: (typeof seleccion)[number]): PreguntaElegible => ({
       name: n.name, titulo: tituloDePregunta(n, porNombre), baseType: n.typeInfo.base, tieneFiltro: conFiltro.has(n.name),
     });
-    const destinos: PreguntaDestino[] = seleccion.map((n) => ({ ...elegible(n), fila: n.rowIndex, lista: n.typeInfo.listName, tipoFiltro: conFiltro.get(n.name) ?? null }));
+    // Reciben filtro las de selección y las de orden; de pregunta previa sólo sirven las de selección.
+    const destinos: PreguntaDestino[] = (structure?.outline ?? []).filter(esDestinoDeFiltro)
+      .map((n) => ({ ...elegible(n), fila: n.rowIndex, lista: n.typeInfo.listName, tipoFiltro: conFiltro.get(n.name) ?? null }));
     const candidatasDe = (name: string): PreguntaElegible[] => {
       const fila = porNombre.get(name)?.rowIndex ?? Infinity;
       return seleccion.filter((n) => n.rowIndex < fila).map(elegible);

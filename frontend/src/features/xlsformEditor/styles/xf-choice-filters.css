@@ -444,6 +444,8 @@
 .xcf-vista__opciones li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--pulso-surface); font-size: var(--pulso-type-body-size); }
 .xcf-vista__glifo { width: 12px; height: 12px; border: 1.5px solid var(--pulso-border-strong); border-radius: 50%; flex: none; }
 .xcf-vista__glifo.is-cuadro { border-radius: 3px; }
+/* Pregunta de orden: dos rayas, el asa con que se arrastra cada opción. */
+.xcf-vista__glifo.is-orden { height: 6px; border-width: 1.5px 0; border-radius: 0; }
 .xcf-vista__vacia { padding: 12px; border: 1px dashed var(--pulso-danger-border); border-radius: 8px; background: var(--pulso-danger-bg); color: var(--pulso-danger-fg); font-size: var(--pulso-type-body-size); }
 .xcf-vista__sin { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 

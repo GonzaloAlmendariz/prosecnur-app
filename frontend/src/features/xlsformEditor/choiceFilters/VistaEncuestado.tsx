@@ -48,7 +48,7 @@ function Control({ e, valor, onCambio, compacto }: { e: Entrada; valor: string |
 export function VistaEncuestado({ a, choices, respuestas, onRespuesta, destello }: Props) {
   const visibles = opcionesVisibles(a, choices, respuestas);
   const compacto = a.entradas.length > 3;
-  const multiple = a.baseType === "select_multiple";
+  const glifo = a.baseType === "select_multiple" ? "xcf-vista__glifo is-cuadro" : a.baseType === "rank" ? "xcf-vista__glifo is-orden" : "xcf-vista__glifo";
   // A3 (2026-11-07): antes de responder la pregunta de la que depende, la lista vacía no es un error.
   const sinResponder = a.entradas.length > 0 && a.entradas.every((e) => {
     const v = respuestas[e.nombre];
@@ -75,7 +75,7 @@ export function VistaEncuestado({ a, choices, respuestas, onRespuesta, destello 
             {visibles?.length ? (
               <ul className="xcf-vista__opciones" aria-live="polite">
                 {a.opciones.filter((o) => visibles.includes(o.codigo)).map((o) => (
-                  <li key={o.codigo}><span className={multiple ? "xcf-vista__glifo is-cuadro" : "xcf-vista__glifo"} aria-hidden="true" />{o.etiqueta}</li>
+                  <li key={o.codigo}><span className={glifo} aria-hidden="true" />{o.etiqueta}</li>
                 ))}
               </ul>
             ) : sinResponder ? (

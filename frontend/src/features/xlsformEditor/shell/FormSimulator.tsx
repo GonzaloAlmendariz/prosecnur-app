@@ -47,6 +47,7 @@ import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
+import { filtrosDePrueba, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
@@ -158,6 +159,17 @@ export function FormSimulator({
     [structure, choicesByList],
   );
 
+  // Filtros de opciones que se saben evaluar (las baterías en grilla quedan fuera: pintan su lista completa) y las
+  // opciones que cada uno deja ver con las respuestas actuales.
+  const filtros = useMemo(
+    () => filtrosDePrueba(structure, workbook.choices).filter((f) => !grillas.has(f.seccion)),
+    [structure, workbook, grillas],
+  );
+  const opcionesFiltradas = useMemo(
+    () => opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto),
+    [filtros, workbook, contexto],
+  );
+
   // Páginas: una por sección con contenido renderizable (root incluido).
   const pages = useMemo<SimPage[]>(() => {
     if (!structure) return [];
@@ -262,8 +274,10 @@ export function FormSimulator({
 
   const setAnswer = useCallback((name: string, value: SimValue) => {
     if (!name) return;
-    setAnswers((prev) => ({ ...prev, [name]: value }));
-  }, []);
+    // Una opción que su filtro deja de mostrar deja de estar marcada, como en la plataforma.
+    setAnswers((prev) => podarRespuestas(filtros, workbook.choices, { ...prev, [name]: value },
+      (respuestas) => calcularValores(structure?.outline ?? [], respuestas, semilla)));
+  }, [filtros, workbook, structure, semilla]);
 
   const reset = useCallback(() => {
     setAnswers({});
@@ -386,6 +400,7 @@ export function FormSimulator({
                   state={nodeState.get(node.rowIndex) ?? ALWAYS_VISIBLE}
                   value={answers[node.name]}
                   choicesByList={choicesByList}
+                  opcionesFiltradas={opcionesFiltradas.get(node.rowIndex)}
                   onAnswer={setAnswer}
                   onEdit={handleEdit}
                   lector={lector}
@@ -450,6 +465,7 @@ function QuestionSlot({
   state,
   value,
   choicesByList,
+  opcionesFiltradas,
   onAnswer,
   onEdit,
   lector,
@@ -461,6 +477,8 @@ function QuestionSlot({
   state: VisState;
   value: SimValue | undefined;
   choicesByList: Map<string, ChoiceItem[]>;
+  /** Códigos que deja ver el filtro de opciones de la pregunta; sin valor, se muestra toda la lista. */
+  opcionesFiltradas?: ReadonlySet<string>;
   onAnswer: (name: string, value: SimValue) => void;
   onEdit?: (rowIndex: number) => void;
   lector: LectorReferencias;
@@ -530,6 +548,7 @@ function QuestionSlot({
             value={value}
             disabled={!visible}
             choicesByList={choicesByList}
+            opcionesFiltradas={opcionesFiltradas}
             onAnswer={onAnswer}
             lector={lector}
             invalido={Boolean(error) || marcarPendiente}
@@ -554,6 +573,7 @@ function QuestionControl({
   value,
   disabled,
   choicesByList,
+  opcionesFiltradas,
   onAnswer,
   lector,
   invalido,
@@ -562,6 +582,7 @@ function QuestionControl({
   value: SimValue | undefined;
   disabled: boolean;
   choicesByList: Map<string, ChoiceItem[]>;
+  opcionesFiltradas?: ReadonlySet<string>;
   onAnswer: (name: string, value: SimValue) => void;
   lector: LectorReferencias;
   invalido: boolean;
@@ -573,11 +594,19 @@ function QuestionControl({
   if (node.kind === "note") return null;
 
   if (base === "select_one" || base === "select_multiple") {
-    const items = choicesByList.get(node.typeInfo.listName) ?? [];
-    if (!items.length) {
+    const todas = choicesByList.get(node.typeInfo.listName) ?? [];
+    if (!todas.length) {
       return (
         <div className="pulso-xfsim-options-empty">
           Sin opciones en la lista <TechTerm t={node.typeInfo.listName || "choices"} />
+        </div>
+      );
+    }
+    const items = opcionesFiltradas ? todas.filter((item) => opcionesFiltradas.has(item.name)) : todas;
+    if (!items.length) {
+      return (
+        <div className="pulso-xfsim-options-empty">
+          Sus opciones dependen de respuestas anteriores; con las actuales no queda ninguna.
         </div>
       );
     }
@@ -662,11 +691,19 @@ function QuestionControl({
   }
 
   if (base === "rank") {
-    const items = choicesByList.get(node.typeInfo.listName) ?? [];
-    if (!items.length) {
+    const todas = choicesByList.get(node.typeInfo.listName) ?? [];
+    if (!todas.length) {
       return (
         <div className="pulso-xfsim-options-empty">
           Sin opciones en la lista <TechTerm t={node.typeInfo.listName || "choices"} />
+        </div>
+      );
+    }
+    const items = opcionesFiltradas ? todas.filter((item) => opcionesFiltradas.has(item.name)) : todas;
+    if (!items.length) {
+      return (
+        <div className="pulso-xfsim-options-empty">
+          Sus opciones dependen de respuestas anteriores; con las actuales no queda ninguna.
         </div>
       );
     }

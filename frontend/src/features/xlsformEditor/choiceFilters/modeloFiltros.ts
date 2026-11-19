@@ -102,6 +102,14 @@ export function esPreguntaDeSeleccion(n: BuilderNode): boolean {
   return n.kind === "question" && !!n.typeInfo.listName && !n.typeInfo.listName.includes("${") && /^select_(one|multiple)$/.test(n.typeInfo.base);
 }
 
+/**
+ * Preguntas que pueden filtrar sus opciones: las de selección y las de orden (`rank`). Una de orden no sirve como
+ * pregunta de la que depende otro filtro: su respuesta es la lista entera reordenada.
+ */
+export function esDestinoDeFiltro(n: BuilderNode): boolean {
+  return esPreguntaDeSeleccion(n) || (n.kind === "question" && n.typeInfo.base === "rank" && !!n.typeInfo.listName && !n.typeInfo.listName.includes("${"));
+}
+
 // ── Hoja choices ────────────────────────────────────────────────────────────
 
 function indiceEtiqueta(columnas: readonly string[]): number {
@@ -448,6 +456,28 @@ function entradaDe(nombre: string, porNombre: ReadonlyMap<string, BuilderNode>, 
   };
 }
 
+/** Lo que hace falta para evaluar un filtro contra unas respuestas: sus opciones, su árbol y si se sabe evaluar. */
+function baseDeEvaluacion(nodo: BuilderNode, expresion: string, choices: XlsformEditorSheet, porNombre: ReadonlyMap<string, BuilderNode>) {
+  const rota = esRellenoDeFilaRota(nodo, expresion);
+  const opciones = opcionesDe(choices, nodo.typeInfo.listName?.trim() ?? "", (x) => porNombre.get(x)?.label);
+  const ast = rota ? null : arbolDe(expresion);
+  return { rota, opciones, ast, evaluable: !!ast && soportada(ast) && opciones.length > 0 };
+}
+
+export type FiltroEvaluable = Pick<AnalisisFiltro, "expresion" | "opciones" | "evaluable">;
+
+/**
+ * El filtro de una fila listo para `opcionesVisibles`, sin el diagnóstico (que recorre combinaciones de respuestas y
+ * es caro). Lo usa "Probar", que evalúa todos los filtros en cada respuesta. null si la fila no tiene choice_filter.
+ */
+export function filtroParaEvaluar({ structure, choices }: EntradaModelo, fila: number, porNombre: ReadonlyMap<string, BuilderNode> = mapaPorNombre(structure)): FiltroEvaluable | null {
+  const nodo = structure?.byRow.get(fila);
+  const expresion = nodo?.choiceFilter?.trim() ?? "";
+  if (!nodo || !expresion) return null;
+  const { opciones, evaluable } = baseDeEvaluacion(nodo, expresion, choices, porNombre);
+  return { expresion, opciones, evaluable };
+}
+
 /** Analiza el filtro de una pregunta. null si la fila no tiene choice_filter. */
 export function analizarFiltro({ structure, choices }: EntradaModelo, fila: number): AnalisisFiltro | null {
   const nodo = structure?.byRow.get(fila);
@@ -455,15 +485,12 @@ export function analizarFiltro({ structure, choices }: EntradaModelo, fila: numb
   if (!structure || !nodo || !expresion) return null;
   const porNombre = mapaPorNombre(structure);
   const lista = nodo.typeInfo.listName?.trim() ?? "";
-  const rota = esRellenoDeFilaRota(nodo, expresion);
+  const { rota, opciones, ast, evaluable } = baseDeEvaluacion(nodo, expresion, choices, porNombre);
   const forma = tipoDe(expresion, rota);
-  const opciones = opcionesDe(choices, lista, (x) => porNombre.get(x)?.label);
-  const ast = rota ? null : arbolDe(expresion);
   const columnas = ast ? [...columnasDe(ast)].filter((c) => c !== "name") : [];
   const nombresEntrada = ast ? [...refsDe(ast)] : [];
   const entradas = nombresEntrada.map((n) => entradaDe(n, porNombre, choices));
   const porEntrada = new Map(entradas.map((e) => [e.nombre, e]));
-  const evaluable = !!ast && soportada(ast) && opciones.length > 0;
 
   const diagnosticos: Diagnostico[] = [];
   if (rota) diagnosticos.push({ clase: "rota" });
