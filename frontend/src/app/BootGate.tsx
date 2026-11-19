@@ -789,7 +789,7 @@ export default function BootGate({ loadSuite }: BootGateProps) {
     rememberBootProject(path);
     setActiveProjectPath(path);
     setPhase("warming");
-    despacharTiempo({ tipo: "iniciar", ahoraMs: Date.now() });
+    despacharTiempo({ tipo: "continuar", ahoraMs: Date.now() });
     setDeadlineReached(false);
     setBackgroundWarmup(false);
     setBackendProgress(null);
@@ -891,6 +891,7 @@ export default function BootGate({ loadSuite }: BootGateProps) {
   const openProject = useCallback(async (pathOpt?: string | null, opts?: { preserveRoute?: boolean }) => {
     setError("");
     setPhase("opening");
+    despacharTiempo({ tipo: "iniciar", ahoraMs: Date.now() });
     try {
       let chosenPath = pathOpt?.trim() || "";
       if (!chosenPath) {
@@ -1100,7 +1101,8 @@ export default function BootGate({ loadSuite }: BootGateProps) {
   const progressPercent = isProgressPhase
     ? Math.max(1, displayProgressPercent, targetProgressPercent)
     : rawWarmupPercent;
-  const ahoraMs = useAhora(isProgressPhase);
+  // El reloj también corre mientras se abre el archivo: la pantalla de carga ya se muestra en esa fase.
+  const ahoraMs = useAhora(isProgressPhase || ((phase === "opening" || phase === "initializing") && tiempo.inicioMs != null));
   const transcurridoMs = tiempo.inicioMs === null ? 0 : Math.max(0, ahoraMs - tiempo.inicioMs);
   const displayWarmupSteps = warmupDisplaySteps({
     projectPath: activeProjectPath,

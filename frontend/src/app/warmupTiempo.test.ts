@@ -102,6 +102,14 @@ describe("tiempoWarmupReducer", () => {
     expect(b).toEqual({ inicioMs: 100, estimacion: SIN_ESTIMACION, inicios: {} });
   });
 
+  test("continuar conserva el inicio que fijó la apertura y arranca el reloj si nadie lo hizo", () => {
+    const abierto = tiempoWarmupReducer(TIEMPO_WARMUP_INICIAL, { tipo: "iniciar", ahoraMs: 100 });
+    const enWarmup = tiempoWarmupReducer(abierto, { tipo: "continuar", ahoraMs: 40_100 });
+    expect(enWarmup.inicioMs).toBe(100);
+    const directo = tiempoWarmupReducer(TIEMPO_WARMUP_INICIAL, { tipo: "continuar", ahoraMs: 500 });
+    expect(directo.inicioMs).toBe(500);
+  });
+
   test("una fase guarda sólo su primer inicio", () => {
     let s = tiempoWarmupReducer(TIEMPO_WARMUP_INICIAL, { tipo: "fase", id: "f", ahoraMs: 10 });
     s = tiempoWarmupReducer(s, { tipo: "fase", id: "f", ahoraMs: 99 });

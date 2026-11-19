@@ -149,6 +149,8 @@ export type TiempoWarmup = {
 
 export type AccionTiempoWarmup =
   | { tipo: "iniciar"; ahoraMs: number }
+  /** Arranca el reloj si no corre (la apertura del `.pulso` lo arranca antes que el warmup). */
+  | { tipo: "continuar"; ahoraMs: number }
   | { tipo: "estimar"; estimacion: WarmupEstimacion }
   | { tipo: "fase"; id: string; ahoraMs: number }
   | { tipo: "reiniciar" };
@@ -163,6 +165,10 @@ export function tiempoWarmupReducer(estado: TiempoWarmup, accion: AccionTiempoWa
   switch (accion.tipo) {
     case "iniciar":
       return { inicioMs: accion.ahoraMs, estimacion: SIN_ESTIMACION, inicios: {} };
+    case "continuar":
+      // 19 nov 2026: abrir el archivo puede tomar decenas de segundos y el reloj se quedaba en 0:00 hasta que
+      // empezaba el warmup. La apertura arranca el reloj con "iniciar" y el warmup sigue con el mismo inicio.
+      return estado.inicioMs == null ? { inicioMs: accion.ahoraMs, estimacion: SIN_ESTIMACION, inicios: {} } : { ...estado, inicios: {} };
     case "estimar":
       // Una estimación vacía no pisa una que ya se tenía (el plan llega antes
       // que el arranque del job y ambos la publican).
