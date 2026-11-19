@@ -106,6 +106,8 @@
   border-radius: calc(var(--pulso-radius) / 2);
   box-shadow: var(--pulso-shadow-med);
   overflow: hidden;
+  /* La capa anterior del fundido cruzado va detrás de la imagen (z-index -1) sin salir de la hoja. */
+  isolation: isolate;
 }
 
 .pulso-f6-hoja img {
@@ -124,9 +126,34 @@
   }
 }
 
+/* Fundido cruzado al repintar la misma lámina (ImagenConFundido.tsx): la nueva carga invisible sobre la anterior, entra
+   con un fundido y la anterior se desmonta al terminar. Entre láminas distintas reemplaza en seco. Solo opacity. */
+.pulso-f6-hoja img[data-capa="anterior"] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: none;
+}
+
+.pulso-f6-hoja img[data-capa="espera"] {
+  opacity: 0;
+  transition: none;
+}
+
+.pulso-f6-hoja img[data-capa="seco"] {
+  transition: none;
+}
+
+.pulso-f6-hoja img[data-capa="entra"] {
+  transition: none;
+  animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pulso-f6-hoja img {
+  .pulso-f6-hoja img,
+  .pulso-f6-hoja img[data-capa="entra"] {
     transition: none;
+    animation: none;
   }
 }
 

@@ -14,6 +14,7 @@ import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import { varianteDe } from "../selectores/tiposLamina";
 import { disposicionDe } from "../disposicion/modeloDisposicion";
 import { dibujoDeMiniatura, type VistaMiniatura } from "./vistaMiniatura";
+import { ImagenConFundido } from "../ImagenConFundido";
 
 function Composicion({ slide }: { slide: Slide }) {
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
@@ -45,7 +46,8 @@ export function ContenidoMiniatura({ vista, src, slide, lamina }: Props) {
   switch (dibujo) {
     case "imagen":
     case "imagen_actualizando":
-      return <img src={src ?? undefined} alt="" draggable={false} className={dibujo === "imagen_actualizando" ? "is-actualizando" : undefined} />;
+      // Al terminar de generarse, la imagen nueva entra con fundido sobre la que había (ImagenConFundido).
+      return src ? <ImagenConFundido src={src} clave={lamina.id} alt="" className={dibujo === "imagen_actualizando" ? "is-actualizando" : undefined} /> : null;
     case "composicion":
       return <Respaldo lamina={lamina} />;
     case "retirado":

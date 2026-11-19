@@ -96,6 +96,8 @@
   height: 54px;
   background: var(--pulso-surface-2);
   overflow: hidden;
+  /* La capa anterior del fundido cruzado va detrás de la imagen (z-index -1) sin salir de la miniatura. */
+  isolation: isolate;
   /* La activa (outline) sigue a ←/→ y cambia en seco (M26); sólo transform para el :active global (M4). */
   transition: transform var(--motion-dur-press) var(--motion-ease-out);
 }
@@ -153,6 +155,7 @@
     opacity: 0;
   }
 }
+
 
 .pulso-f6-miniatura-ficha {
   display: grid;
@@ -258,6 +261,40 @@
 .pulso-f6-miniatura img.is-sin-datos,
 .pulso-f6-miniatura-fantasma img.is-sin-datos {
   opacity: 0.6;
+}
+
+/* Al terminar de generarse de nuevo, la imagen entra con fundido sobre la que había (ImagenConFundido.tsx). Va después
+   de .is-actualizando para que la que espera su carga quede invisible aunque llegue atenuada. */
+.pulso-f6-miniatura img[data-capa="anterior"],
+.pulso-f6-miniatura-fantasma img[data-capa="anterior"] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: none;
+}
+
+.pulso-f6-miniatura img[data-capa="espera"],
+.pulso-f6-miniatura-fantasma img[data-capa="espera"] {
+  opacity: 0;
+  transition: none;
+}
+
+.pulso-f6-miniatura img[data-capa="seco"],
+.pulso-f6-miniatura-fantasma img[data-capa="seco"] {
+  transition: none;
+}
+
+.pulso-f6-miniatura img[data-capa="entra"],
+.pulso-f6-miniatura-fantasma img[data-capa="entra"] {
+  transition: none;
+  animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-miniatura img[data-capa="entra"],
+  .pulso-f6-miniatura-fantasma img[data-capa="entra"] {
+    animation: none;
+  }
 }
 
 .pulso-f6-miniatura-esqueleto {

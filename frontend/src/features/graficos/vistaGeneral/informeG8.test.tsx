@@ -26,7 +26,7 @@ const tarjeta = {
 
 const pintarTarjeta = (estado: EstadoTarjeta) => renderToStaticMarkup(createElement(TarjetaLamina, {
   tarjeta, estado, fuera: false, slide: undefined, nombresGraficos: ["Barras apiladas"], seleccionada: false,
-  itinerante: true, arrastrada: false, soltar: null, manejadores,
+  itinerante: true, arrastrada: false, soltar: null, reciente: false, manejadores,
 }));
 
 describe("Informe G8: estado de la tarjeta", () => {

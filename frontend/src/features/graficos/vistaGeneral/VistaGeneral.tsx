@@ -52,6 +52,8 @@ import { contarFiguras } from "./paginasWord";
 import { pasaFiltro } from "./estadoTarjetas";
 import { fijarFantasmaNativo, retirarFantasmaNativo } from "./fantasmaNativo";
 import { useFlipTarjetas } from "./useFlipTarjetas";
+import { conservaMarcaEnHueco } from "./hacerSitio";
+import { useLaminasRecienAgregadas } from "../laminas/useLaminasRecienAgregadas";
 import { useVistaGeneralUi } from "./vistaGeneralStore";
 import "../laminas/movimiento.css";
 import "../laminas/laminasWorkbench.css";
@@ -104,7 +106,8 @@ export default function VistaGeneral() {
   const itinerante = focoId ?? ids[0] ?? null;
 
   const cuerpoRef = useRef<HTMLDivElement>(null);
-  useFlipTarjetas(cuerpoRef, firma);
+  const { recordar: recordarPosiciones } = useFlipTarjetas(cuerpoRef, firma);
+  const recientes = useLaminasRecienAgregadas(ids);
 
   // Lo último de cada valor para los manejadores estables (las tarjetas son `memo`: no se re-crean por render).
   const vivo = useRef({ ids, filas, slides, seleccion, location, itinerante });
@@ -319,6 +322,8 @@ export default function VistaGeneral() {
       if (!a) return;
       e.preventDefault();
       e.stopPropagation();
+      // G6: el recorrido del FLIP parte de donde se ven las tarjetas, con las vecinas de la marca todavía apartadas.
+      recordarPosiciones();
       ui.setArrastre(null);
       if (!m) return;
       const { ids: orden, filas: actuales } = vivo.current;
@@ -332,7 +337,7 @@ export default function VistaGeneral() {
       ui.anunciar(`Capítulo${fila ? ` "${fila.titulo}"` : ""} movido${numero ? `: ahora es el ${numero}` : ""}.`);
     },
     onFinArrastre: () => { retirarFantasmaNativo(); useVistaGeneralUi.getState().setArrastre(null); },
-  }), [abrir, aplicar, duplicar, escribirFoco, pedirEliminar, reordenar, select]);
+  }), [abrir, aplicar, duplicar, escribirFoco, pedirEliminar, recordarPosiciones, reordenar, select]);
 
   const onArrastrarCapitulo = useCallback((filaId: string, e: DragEvent<HTMLElement>) => {
     useVistaGeneralUi.getState().setArrastre({ clase: "capitulo", filaId });
@@ -383,8 +388,13 @@ export default function VistaGeneral() {
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "move";
+    // G6: en el hueco que abrieron las vecinas de la marca, la marca se queda (ver `conservaMarcaEnHueco`).
+    const m = ui.marca;
+    const marcada = m?.clase === "tarjeta" ? tarjetaEl(m.id) : null;
+    if (marcada && marcada.closest<HTMLElement>("[data-vg-fila]")?.dataset.vgFila === filaId
+      && conservaMarcaEnHueco(marcada.getBoundingClientRect(), e.clientX, e.clientY)) return;
     ui.setMarca({ clase: "fin-fila", filaId });
-  }, []);
+  }, [tarjetaEl]);
 
   // Por lámina, estable entre renders mientras no cambien el plan ni el registro (las tarjetas son `memo`).
   const nombresGraficos = useMemo(() => new Map(filas.flatMap((f) => f.tarjetas).map((t) => [
@@ -499,6 +509,7 @@ export default function VistaGeneral() {
                     itinerante={t.lamina.id === itinerante}
                     arrastrada={arrastradas.has(t.lamina.id)}
                     soltar={marca?.clase === "tarjeta" && marca.id === t.lamina.id ? marca.lado : null}
+                    reciente={recientes.has(t.lamina.id)}
                     manejadores={manejadores}
                   />
                 ))}

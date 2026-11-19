@@ -14,8 +14,7 @@ export const DURACION_VUELTA_MS = 160;
 export const DURACION_ASENTAR_MS = 220;
 export const CURVA_ASENTAR = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-/** Entrada y destello de lo recién llegado a la Vista general (useFlipTarjetas). */
-export const DURACION_ENTRADA_MS = 420;
+/** Destello de la tarjeta que llega a su sitio en la Vista general (useFlipTarjetas). */
 export const DURACION_DESTELLO_MS = 900;
 export const DURACION_DESTELLO_REDUCIDO_MS = 600;
 export const DURACION_FUNDIDO_REDUCIDO_MS = 120;

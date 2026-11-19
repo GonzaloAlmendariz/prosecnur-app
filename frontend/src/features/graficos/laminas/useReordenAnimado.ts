@@ -7,6 +7,10 @@
 // `offsetTop`: las filas de la Estructura tienen sangrías y viven en nodos que se pliegan, y así no cambia si la página
 // o la lista se desplazan entre dos renders. Sólo se anima un reorden puro: si aparecen o desaparecen filas (plegar un
 // nodo, buscar) las demás se corren solas y no se anima nada.
+//
+// Solo se miden las filas que están en `orden`: las de un nodo que se está plegando siguen montadas mientras salen y no
+// cuentan. `version` pide medir de nuevo sin que cambie el orden: la Estructura la sube cuando termina de plegar un nodo,
+// y las filas de debajo suben deslizándose al hueco que dejó en vez de saltar.
 
 import { useLayoutEffect, useRef, type MutableRefObject, type RefObject } from "react";
 import { CURVA_ASENTAR, DURACION_ASENTAR_MS, movimientoReducido } from "../arrastre/movimientoArrastre";
@@ -16,12 +20,14 @@ type Opciones = {
   referencia?: RefObject<HTMLElement | null>;
   /** La fila que acaba de aterrizar con el fantasma del arrastre: no se anima dos veces. Se lee y se vacía. */
   omitir?: MutableRefObject<string | null>;
+  /** Cambiarla vuelve a medir y anima lo que se haya corrido aunque el orden sea el mismo. */
+  version?: number;
 };
 
-function medir(items: Map<string, HTMLElement>, referencia: HTMLElement | null | undefined): Map<string, number> {
+function medir(items: Map<string, HTMLElement>, orden: ReadonlySet<string>, referencia: HTMLElement | null | undefined): Map<string, number> {
   const base = referencia ? referencia.getBoundingClientRect().top - referencia.scrollTop : 0;
   const m = new Map<string, number>();
-  items.forEach((el, clave) => m.set(clave, el.getBoundingClientRect().top - base));
+  items.forEach((el, clave) => { if (orden.has(clave)) m.set(clave, el.getBoundingClientRect().top - base); });
   return m;
 }
 
@@ -30,9 +36,9 @@ const mismasClaves = (a: Map<string, number>, b: Map<string, number>) => a.size 
 export function useReordenAnimado(items: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[], opciones: Opciones = {}): void {
   const antes = useRef(new Map<string, number>());
   const firma = orden.join("\u0001");
-  const { referencia, omitir } = opciones;
+  const { referencia, omitir, version } = opciones;
   useLayoutEffect(() => {
-    const ahora = medir(items.current, referencia?.current);
+    const ahora = medir(items.current, new Set(firma.split("\u0001")), referencia?.current);
     const aterrizada = omitir?.current ?? null;
     if (omitir) omitir.current = null;
     if (!movimientoReducido() && mismasClaves(antes.current, ahora)) {
@@ -46,5 +52,5 @@ export function useReordenAnimado(items: MutableRefObject<Map<string, HTMLElemen
       });
     }
     antes.current = ahora;
-  }, [firma, items, referencia, omitir]);
+  }, [firma, version, items, referencia, omitir]);
 }

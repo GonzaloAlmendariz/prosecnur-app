@@ -4,7 +4,7 @@
 // Cada fila se reordena arrastrando su asa, o con espacio y flechas sobre ella (ordenArrastre.ts, useOrdenLaminas.ts);
 // las flechas Subir/Bajar de la barra de acciones y Alt+↑/↓ siguen como alternativa de un paso.
 
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
@@ -14,6 +14,7 @@ import { FantasmaArrastre } from "../arrastre/FantasmaArrastre";
 import { TRANSICION_ORDENABLE } from "../arrastre/movimientoArrastre";
 import { useFantasma } from "../arrastre/useFantasma";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
+import { alTerminarLaSalida, ATRIBUTOS_INERTES, useSalidaRetenida } from "../../../components/salidaDeModal";
 import { PulsoButton } from "../../../components/PulsoButton";
 import {
   contarLaminas,
@@ -29,6 +30,7 @@ import { AsaLamina } from "./AsaLamina";
 import { idsVisiblesEstructura } from "./ordenArrastre";
 import { nombreParaMover, useOrdenLaminas } from "./useOrdenLaminas";
 import { useReordenAnimado } from "./useReordenAnimado";
+import { useLaminasRecienAgregadas } from "./useLaminasRecienAgregadas";
 import { ContenidoFilaLamina, FantasmaFilaLamina, puntoDeEstado, type MarcaValidacion } from "./FilaLaminaContenido";
 import "./estructuraInforme.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -82,7 +84,12 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
   const registrarFila = useCallback((id: string, el: HTMLElement | null) => {
     if (el) filas.current.set(id, el); else filas.current.delete(id);
   }, []);
-  useReordenAnimado(filas, visibles, { referencia: cuerpoRef, omitir: aterrizada });
+  // Al terminar de plegarse un nodo se mide de nuevo: las filas de debajo suben deslizándose al hueco que dejó.
+  const [plegados, setPlegados] = useState(0);
+  const alPlegarse = useCallback(() => setPlegados((n) => n + 1), []);
+  useReordenAnimado(filas, visibles, { referencia: cuerpoRef, omitir: aterrizada, version: plegados });
+  const idsLaminas = useMemo(() => estructura.laminas.map((l) => l.id), [estructura]);
+  const recientes = useLaminasRecienAgregadas(idsLaminas);
   const enMano = fantasma.activo ? estructura.laminas.find((l) => l.id === fantasma.activo) : undefined;
 
   const fila = (l: LaminaEnEstructura, sangria: 0 | 1 | 2) => (
@@ -91,6 +98,7 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
       registrar={registrarFila}
       lamina={l}
       activa={l.posicion === posicionActiva}
+      reciente={recientes.has(l.id)}
       sangria={sangria}
       resumen={resumenes[l.id]}
       validacion={validacion[l.id]}
@@ -147,6 +155,7 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
                     nodo={nodo}
                     abierto={buscando || !cerrados[nodo.id]}
                     onAlternar={() => alternarNodo(nodo.id)}
+                    onPlegado={alPlegarse}
                     fila={fila}
                   />
                 ))}
@@ -170,13 +179,27 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
   );
 }
 
-function NodoArbol({ nodo, abierto, onAlternar, fila }: {
+/**
+ * Al plegar, los hijos no se cortan: salen como un bloque (fundido y 4 px hacia arriba, `data-saliendo`), inertes, y se
+ * desmontan al terminar su propia animación; entonces `onPlegado` avisa para que las filas de debajo suban deslizándose.
+ * Con movimiento reducido se desmontan de golpe.
+ */
+function NodoArbol({ nodo, abierto, onAlternar, onPlegado, fila }: {
   nodo: NodoEstructura;
   abierto: boolean;
   onAlternar: () => void;
+  onPlegado: () => void;
   fila: (l: LaminaEnEstructura, sangria: 0 | 1 | 2) => JSX.Element;
 }) {
   const idHijos = `pulso-f6-nodo-${nodo.id}`;
+  const { montado, saliendo, terminar } = useSalidaRetenida(abierto);
+  const saliaAntes = useRef(false);
+  // En layout y no en un efecto: el aviso re-mide antes de pintar y las filas de debajo no asoman un cuadro en su sitio
+  // nuevo antes de deslizarse.
+  useLayoutEffect(() => {
+    if (saliaAntes.current && !montado) onPlegado();
+    saliaAntes.current = saliendo;
+  }, [montado, saliendo, onPlegado]);
   return (
     <li className={`pulso-f6-nodo is-${nodo.clase}${abierto ? " is-abierto" : ""}`}>
       <button
@@ -191,8 +214,15 @@ function NodoArbol({ nodo, abierto, onAlternar, fila }: {
         <span className="pulso-f6-nodo-titulo">{nodo.titulo}</span>
         <span className="pulso-f6-nodo-cuenta" aria-label={`${contarLaminas(nodo)} láminas`}>{contarLaminas(nodo)}</span>
       </button>
-      {abierto && (
-        <div id={idHijos} className="pulso-f6-nodo-hijos">
+      {montado && (
+        <div
+          id={idHijos}
+          className="pulso-f6-nodo-hijos"
+          data-saliendo={saliendo ? "" : undefined}
+          aria-hidden={saliendo || undefined}
+          onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}
+          {...(saliendo ? ATRIBUTOS_INERTES : SIN_ATRIBUTOS)}
+        >
           {/* Filas de lámina: marco fijo de 52 px (C2), sea cual sea el título. */}
           <ul className="pulso-f6-filas" data-qa-geometry-group="graficos/f6-estructura-filas" data-qa-geometry-contract="equal">
             {nodo.clase === "bloque"
@@ -222,10 +252,13 @@ function NodoArbol({ nodo, abierto, onAlternar, fila }: {
   );
 }
 
-function FilaLamina({ lamina, registrar, activa, sangria, resumen, validacion, onSeleccionar }: {
+function FilaLamina({ lamina, registrar, activa, reciente, sangria, resumen, validacion, onSeleccionar }: {
   lamina: LaminaEnEstructura;
   registrar: (id: string, el: HTMLElement | null) => void;
   activa: boolean;
+  /** Recién agregada o duplicada: el botón de la fila entra con el gesto común (el `li` usa ::before y ::after para la
+   *  marca de destino, que chocarían con el realce). */
+  reciente: boolean;
   sangria: 0 | 1 | 2;
   resumen: ResumenLamina | undefined;
   validacion: MarcaValidacion | undefined;
@@ -253,6 +286,7 @@ function FilaLamina({ lamina, registrar, activa, sangria, resumen, validacion, o
         aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo.replace(/[.\s]+$/, "")}. ${detalleCompleto}${detalle.conTipo ? `. ${lamina.tipoLabel}` : ""}. ${punto.texto}`}
         title={`${lamina.titulo}\n${detalleCompleto}`}
         data-foco-lamina={lamina.posicion}
+        data-recien-agregado={reciente ? "" : undefined}
         onClick={() => onSeleccionar(lamina.posicion)}
       >
         <ContenidoFilaLamina lamina={lamina} resumen={resumen} punto={punto} />
@@ -260,6 +294,8 @@ function FilaLamina({ lamina, registrar, activa, sangria, resumen, validacion, o
     </li>
   );
 }
+
+const SIN_ATRIBUTOS: Record<string, string> = {};
 
 /** La sangría con que se pinta una lámina: 0 en un bloque, 1 en un capítulo y 2 en un subcapítulo. */
 function sangriaDe(nodos: readonly NodoEstructura[], id: string): 0 | 1 | 2 {

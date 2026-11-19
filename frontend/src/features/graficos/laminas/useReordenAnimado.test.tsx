@@ -24,6 +24,20 @@ function Lista({ orden }: { orden: string[] }) {
   );
 }
 
+/** Una lista con filas que siguen montadas mientras salen (`saliendo`) sin estar en el orden, como al plegar un nodo. */
+function ListaConSalida({ orden, saliendo, version }: { orden: string[]; saliendo: string[]; version: number }) {
+  const items = useRef(new Map<string, HTMLElement>());
+  useReordenAnimado(items, orden, { version });
+  const todas = [...orden.slice(0, 1), ...saliendo, ...orden.slice(1)];
+  return (
+    <ul>
+      {todas.map((id) => (
+        <li key={id} data-id={id} ref={(el) => { if (el) items.current.set(id, el); else items.current.delete(id); }}>{id}</li>
+      ))}
+    </ul>
+  );
+}
+
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   animar = vi.fn();
@@ -65,6 +79,17 @@ describe("reorden animado", () => {
     act(() => root.render(<Lista orden={["a", "b", "c"]} />));
     act(() => root.render(<Lista orden={["a", "c"]} />));
     expect(animar).not.toHaveBeenCalled();
+  });
+
+  // G8 de la oleada de movimiento (2026-11-19). Mata: que las filas de debajo de un nodo plegado salten al hueco cuando
+  // los hijos terminan de salir, o que las filas que salen cuenten como parte del orden.
+  it("las filas que salen no cuentan; al subir la versión, las de debajo suben deslizándose al hueco", () => {
+    act(() => root.render(<ListaConSalida orden={["a", "b", "c"]} saliendo={[]} version={0} />));
+    act(() => root.render(<ListaConSalida orden={["a", "c"]} saliendo={["b"]} version={0} />));
+    expect(animar).not.toHaveBeenCalled();
+    act(() => root.render(<ListaConSalida orden={["a", "c"]} saliendo={[]} version={1} />));
+    expect(idsAnimados()).toEqual(["c"]);
+    expect(animar.mock.calls[0]![0][0]).toEqual({ transform: "translateY(50px)" });
   });
 
   it("con movimiento reducido salta sin animar", () => {

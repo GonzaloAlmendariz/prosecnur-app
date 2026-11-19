@@ -42,6 +42,7 @@ import type { VistaPreviaLamina } from "./usePreviewLamina";
 import { useLaminasUi, type ZoomVisor } from "./laminasStore";
 import { useMiniaturasLoteStore } from "./miniaturas/miniaturasStore";
 import { srcDelVisor, useImagenCacheada } from "./miniaturas/imagenCacheada";
+import { ImagenConFundido } from "./ImagenConFundido";
 import { RanurasSobreLamina } from "./RanurasSobreLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { ATRIBUTO_LIENZO } from "./selectores/focoAlCerrar";
@@ -330,10 +331,11 @@ export function VisorLamina({
       >
         <figure ref={hojaRef} className="pulso-f6-hoja" aria-busy={presentacion.actualizando || undefined} data-hoja={src ? "imagen" : "maqueta"}>
           {src ? (
-            <img
+            // Al repintar la misma lámina, la imagen nueva entra con fundido sobre la anterior (ImagenConFundido).
+            <ImagenConFundido
               src={src}
+              clave={`${lamina.id}:${parteActiva}`}
               alt={`Lámina ${lamina.posicion}: ${lamina.titulo}${nPartes > 1 ? `, parte ${parteActiva} de ${nPartes}` : ""}`}
-              draggable={false}
             />
           ) : (
             <MaquetaLamina slide={slide} lamina={lamina} ranuraActiva={ranuraActiva} onRanura={onRanura} onCambiar={onCambiarGrafico} onTexto={onTexto}

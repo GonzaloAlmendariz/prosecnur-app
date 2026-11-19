@@ -35,12 +35,14 @@ type Props = {
   itinerante: boolean;
   arrastrada: boolean;
   soltar: "antes" | "despues" | null;
+  /** Recién agregada o duplicada: entra con el gesto común (useLaminasRecienAgregadas). */
+  reciente: boolean;
   manejadores: ManejadoresTarjeta;
 };
 
 const ROL: Record<TarjetaVistaGeneral["rol"], string> = { separador: "Capítulo", subcapitulo: "Subcapítulo", lamina: "" };
 
-function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, seleccionada, itinerante, arrastrada, soltar, manejadores }: Props) {
+function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, seleccionada, itinerante, arrastrada, soltar, reciente, manejadores }: Props) {
   const { lamina, rol, numero } = tarjeta;
   const detalleGraficos = lamina.ranuras === 0
     ? ""
@@ -65,6 +67,7 @@ function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, sel
       className={clases}
       data-vg-tarjeta={lamina.id}
       data-qa-geometry-member
+      data-recien-agregado={reciente ? "" : undefined}
       draggable
       onClick={(e) => manejadores.onClic(lamina.id, e)}
       onDoubleClick={() => manejadores.onAbrir(lamina.id)}

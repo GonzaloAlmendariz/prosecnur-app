@@ -28,6 +28,7 @@ import { rotuloEstado, vistaDeMiniatura } from "./miniaturas/vistaMiniatura";
 import { useMiniaturasLote } from "./miniaturas/useMiniaturasLote";
 import { AsaLamina } from "./AsaLamina";
 import { nombreParaMover, useOrdenLaminas } from "./useOrdenLaminas";
+import { useLaminasRecienAgregadas } from "./useLaminasRecienAgregadas";
 import "./tiraMiniaturas.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
@@ -62,6 +63,7 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
   const enMano = fantasma.activo ? estructura.laminas.find((l) => l.id === fantasma.activo) : undefined;
   const vistaEnMano = enMano ? vistaDeMiniatura(entradas[enMano.id], miniaturas[enMano.id]) : null;
   const ids = useMemo(() => grupos.flatMap((g) => g.laminas.map((l) => l.id)), [grupos]);
+  const recientes = useLaminasRecienAgregadas(ids);
   anuncio.current = siguienteAnuncio(anuncio.current, vigente, entradas);
 
   useEffect(() => {
@@ -117,6 +119,7 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
                       title={vista === "error" && entrada?.error ? entrada.error : parcial ? `${parcial}${motivo}` : undefined}
                       data-miniatura={l.posicion}
                       data-miniatura-estado={entrada?.estado ?? "sin_lote"}
+                      data-recien-agregado={recientes.has(l.id) ? "" : undefined}
                       onClick={() => onIr(l.posicion)}
                     >
                       <ContenidoMiniatura vista={vista} src={src} slide={porId.get(l.id)} lamina={l} />

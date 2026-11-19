@@ -173,6 +173,8 @@ export type PlanStore = {
    */
   aplicarPlanSugerido: (entrada: PlanSugeridoAplicable) => void;
   hydrated: boolean;
+  /** Cuántas veces se hidrató el plan (carga inicial, cambio de base o de alcance): lo que llega así no es "recién agregado". */
+  hidrataciones: number;
   /**
    * La carga de la config reintenta con backoff (hasta 15 s) y hasta ahora lo
    * hacía en silencio: el editor se pintaba vacío y no había forma de
@@ -566,6 +568,7 @@ export const usePlanStore = create<PlanStore>((set) => ({
   )),
   aplicarPlanSugerido: (entrada) => set((state) => dirty(state, cambiosDePlanSugerido(state, entrada))),
   hydrated: false,
+  hidrataciones: 0,
   hydrationRetrying: false,
   setHydrationRetrying: (retrying) => set({ hydrationRetrying: retrying }),
   configDefaults: null,
@@ -611,7 +614,7 @@ export const usePlanStore = create<PlanStore>((set) => ({
     });
   },
 
-  hydrate: (cfg) => { agrupadorDelPlan.cortar(); set({
+  hydrate: (cfg) => { agrupadorDelPlan.cortar(); set((state) => ({
     plan: cfg.plan ?? { slides: [] },
     presets: cfg.presets ?? {},
     wPresets: normalizeWordPresets(cfg.w_presets),
@@ -630,13 +633,14 @@ export const usePlanStore = create<PlanStore>((set) => ({
     canvasViewport: cfg.canvas_viewport ?? DEFAULT_CANVAS_VIEWPORT,
     autoOtrosSlides: cfg.auto_otros_slides === true,
     hydrated: true,
+    hidrataciones: state.hidrataciones + 1,
     hydrationRetrying: false,
     dirty: false,
     // El hydrate viene del backend (autosave inicial o import). No
     // historizamos el estado pre-hidratación porque era placeholder vacío.
     past: [],
     future: [],
-  }); },
+  })); },
 
   markClean: () => set({ dirty: false }),
 

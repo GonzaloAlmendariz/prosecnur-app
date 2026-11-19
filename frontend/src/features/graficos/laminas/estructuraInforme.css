@@ -178,6 +178,22 @@
   }
 }
 
+/* Al plegarlo salen por el mismo camino y se desmontan al terminar (NodoArbol); las filas de debajo suben deslizándose
+   con transform (useReordenAnimado), tampoco aquí se anima la altura. */
+.pulso-f6-nodo-hijos[data-saliendo] {
+  animation: pulso-f6-nodo-hijos-sale var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes pulso-f6-nodo-hijos-sale {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-nodo-hijos[data-saliendo] {
+    animation: none;
+  }
+}
+
 .pulso-f6-nodo.is-capitulo > .pulso-f6-nodo-hijos {
   margin-left: var(--pulso-space-3);
   padding-left: var(--pulso-space-1);

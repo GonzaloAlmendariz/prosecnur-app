@@ -17,6 +17,8 @@
   --pulso-f6-vg-pie: 18px;
   --pulso-f6-vg-pad: 7px;
   --pulso-f6-vg-hueco: 5px;
+  /* G6: lo que se apartan las dos tarjetas a los lados de la marca de destino mientras se arrastra (hacerSitio.ts). */
+  --pulso-f6-vg-aparta: var(--pulso-space-2);
   --pulso-f6-vg-caja-alto: calc(var(--pulso-f6-vg-cabeza) + var(--pulso-f6-vg-alto) + var(--pulso-f6-vg-pie) + 2 * var(--pulso-f6-vg-hueco) + 2 * var(--pulso-f6-vg-pad) + 2px);
   position: relative;
   display: flex;
@@ -443,6 +445,54 @@
 .pulso-f6-vg-tarjeta::before { left: calc(-1 * var(--pulso-space-2)); }
 .pulso-f6-vg-tarjeta::after { right: calc(-1 * var(--pulso-space-2)); }
 
+/* G6: mientras se arrastra, las dos tarjetas a los lados de la marca se apartan para abrir el hueco donde caerá la
+   lámina; el plan no cambia hasta soltar. Solo transform, con la curva de la casa. La línea se corre al revés que su
+   tarjeta, con la misma duración y curva, y se queda en el centro del hueco. La arrastrada no se aparta. Sin gesto con
+   movimiento reducido. */
+@media (prefers-reduced-motion: no-preference) {
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta {
+    transition:
+      opacity var(--motion-dur-fast) var(--motion-ease-out),
+      transform var(--motion-dur-base) var(--motion-ease-out),
+      box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+      border-color var(--motion-dur-fast) var(--motion-ease-out);
+  }
+
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta::before,
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta::after {
+    transition:
+      opacity var(--motion-dur-press) var(--motion-ease-out),
+      transform var(--motion-dur-base) var(--motion-ease-out);
+  }
+
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta.is-soltar-antes:not(.is-arrastrada),
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta.is-soltar-despues:not(.is-arrastrada) + .pulso-f6-vg-tarjeta:not(.is-arrastrada) {
+    transform: translateX(var(--pulso-f6-vg-aparta));
+  }
+
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta.is-soltar-despues:not(.is-arrastrada),
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta:not(.is-arrastrada):has(+ .pulso-f6-vg-tarjeta.is-soltar-antes:not(.is-arrastrada)) {
+    transform: translateX(calc(-1 * var(--pulso-f6-vg-aparta)));
+  }
+
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta.is-soltar-antes:not(.is-arrastrada)::before {
+    transform: translateX(calc(-1 * var(--pulso-f6-vg-aparta)));
+  }
+
+  .pulso-f6-vg-cuerpo.is-arrastrando .pulso-f6-vg-tarjeta.is-soltar-despues:not(.is-arrastrada)::after {
+    transform: translateX(var(--pulso-f6-vg-aparta));
+  }
+}
+
+/* La tarjeta recién agregada o duplicada entra con el gesto común (components/recien-agregado.css). Su realce es el
+   ::after, que aquí es también la marca de destino: se le devuelve la caja entera de la tarjeta mientras dura. */
+.pulso-f6-vg-filas .pulso-f6-vg-tarjeta[data-recien-agregado]::after {
+  inset: 0;
+  width: auto;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--module-accent) 12%, transparent);
+}
+
 .pulso-f6-vg-pie {
   display: flex;
   align-items: center;
@@ -560,6 +610,23 @@
   from { opacity: 0; transform: translate(-50%, -50%) scale(var(--motion-scale-entrada)); }
 }
 
+/* Al cerrar, Radix deja velo y tarjeta con data-state="closed" hasta que termina esta animación y entonces los retira. */
+.pulso-f6-vg-confirmar-velo[data-state="closed"] {
+  animation: pulso-f6-vg-velo-sale var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+.pulso-f6-vg-confirmar[data-state="closed"] {
+  animation: pulso-f6-vg-sale var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes pulso-f6-vg-velo-sale {
+  to { opacity: 0; }
+}
+
+@keyframes pulso-f6-vg-sale {
+  to { opacity: 0; transform: translate(-50%, -50%) scale(var(--motion-scale-entrada)); }
+}
+
 /* Movimiento reducido: sin escalas ni elevaciones; los cambios de estado quedan como fundidos cortos. El desplazamiento
    del cuerpo sigue funcionando igual. */
 @media (prefers-reduced-motion: reduce) {
@@ -576,6 +643,11 @@
 
   .pulso-f6-vg-confirmar {
     animation-name: pulso-mov-aparece;
+  }
+
+  .pulso-f6-vg-confirmar-velo[data-state="closed"],
+  .pulso-f6-vg-confirmar[data-state="closed"] {
+    animation: none;
   }
 }
 
@@ -981,6 +1053,15 @@
   from { opacity: 0; transform: translate(-50%, 8px); }
 }
 
+/* Al vaciar la selección se retira por donde entró: baja 8 px con un fundido y se desmonta al terminar (BarraSeleccion). */
+.pulso-f6-vg-selbar[data-saliendo] {
+  animation: pulso-f6-vg-selbar-baja var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes pulso-f6-vg-selbar-baja {
+  to { opacity: 0; transform: translate(-50%, 8px); }
+}
+
 .pulso-f6-vg-selbar-n {
   color: var(--pulso-text-soft);
   white-space: nowrap;
@@ -1016,7 +1097,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulso-f6-vg-selbar {
+  .pulso-f6-vg-selbar,
+  .pulso-f6-vg-selbar[data-saliendo] {
     animation-name: none;
   }
 }
