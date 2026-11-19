@@ -27,6 +27,17 @@ export function rotuloDelSegmento(nombre: string) {
   return limpio ? rotuloDeVariable(limpio) : "";
 }
 
+/**
+ * El rótulo dentro de una frase ("Avance por edp" salía en el PDF): minúscula salvo las siglas, que se quedan
+ * como vienen ("EDP", "UMP"). "Tipo de espacio" pasa a "tipo de espacio".
+ */
+export function rotuloEnFrase(rotulo: string): string {
+  return String(rotulo ?? "")
+    .split(/(\s+)/)
+    .map((palabra) => (/^[A-ZÁÉÍÓÚÑ0-9]{2,}$/.test(palabra) ? palabra : palabra.toLocaleLowerCase("es")))
+    .join("");
+}
+
 /** La variable de cuota que el corte declara, tal como viaja en los bloques. */
 export function nombreDelSegmento(
   variablesDeLasFilas: ReadonlyArray<string>,

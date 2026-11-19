@@ -9,6 +9,7 @@ import { INTENTOS_OBJETIVO, type Barrido as Modelo, type FilaDeCategoria } from 
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { rotuloEnFrase } from "../segmentoDeCuotas";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
@@ -101,7 +102,7 @@ function FilaDeLaMatriz({ fila, total = false }: { fila: FilaDeCategoria; total?
  * dónde insistir ya no da contacto y, a la derecha, los status del cliente con su regla.
  */
 export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string }) {
-  const segmentoMinuscula = segmento.toLocaleLowerCase("es");
+  const segmentoMinuscula = rotuloEnFrase(segmento);
   const maximoFecha = Math.max(1, ...modelo.porFecha.map((item) => item.casos), modelo.otraFecha);
   const hayRotulo = useHayRotulo();
   return (

@@ -21,6 +21,15 @@
 # cerrada de Status es el resultado de una llamada.
 .mtav_sin_contacto <- c("no barrido", "nobarrido", "sin status", "sin estatus", "")
 
+# El rótulo del grupo dentro de una frase: minúscula salvo las siglas ("Avance
+# diario por EDP", no "por edp"; "Periodo de llegada" pasa a "periodo de llegada").
+.mtav_en_frase <- function(rotulo) {
+  partes <- strsplit(as.character(rotulo %||% ""), " ", fixed = TRUE)[[1]]
+  sigla <- grepl("^[[:upper:][:digit:]]{2,}$", partes)
+  partes[!sigla] <- tolower(partes[!sigla])
+  paste(partes, collapse = " ")
+}
+
 .mtav_grupos <- function(facts) {
   rows <- facts$quota_rows %||% data.frame()
   vacio <- data.frame(grupo = character(), previstas = numeric(), validas = numeric(),
@@ -229,7 +238,7 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
   fila_kpis(kpis, w_principal = if (con_meta) 0.250 else NA_real_)
 
   if (hay_grupos) {
-    pulso_pdf_rotulo_seccion(m, 0.600, paste("Encuestas válidas por", tolower(rotulo_grupo)),
+    pulso_pdf_rotulo_seccion(m, 0.600, paste("Encuestas válidas por", .mtav_en_frase(rotulo_grupo)),
                              tokens = tk, ty = ty)
     cols <- if (con_meta) list(
       grupo = m + 0.008, previstas = m + 0.300, validas = m + 0.400,
@@ -276,7 +285,7 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
     if (sin_grupo > 0) {
       tx(sprintf("* Incluye %s %s sin %s identificado en la base telefónica.",
                  .acav_n(sin_grupo), if (sin_grupo == 1) "encuesta válida" else "encuestas válidas",
-                 tolower(rotulo_grupo)),
+                 .mtav_en_frase(rotulo_grupo)),
          m, fy - 0.022, size = ty$caption, col = tk$soft)
     }
   }
@@ -313,7 +322,7 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
 
   # --- Avance diario de cada grupo -------------------------------------------
   for (h in seq_along(hojas_paneles)) {
-    nueva(paste("Avance diario por", tolower(rotulo_grupo)),
+    nueva(paste("Avance diario por", .mtav_en_frase(rotulo_grupo)),
           if (length(hojas_paneles) > 1L) sprintf("%d de %d", h, length(hojas_paneles)) else "")
     idx <- hojas_paneles[[h]]
     columnas <- rejilla$columnas
@@ -373,7 +382,7 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
     x_der <- if (hay_resultados) m + 0.585 else right
     if (hay_grupos && isTRUE(facts$has_category_coverage)) {
       x1 <- x_der - (if (hay_resultados) 0.035 else 0)
-      pulso_pdf_rotulo_seccion(m, 0.600, paste("Registros contactados por", tolower(rotulo_grupo)), tokens = tk, ty = ty)
+      pulso_pdf_rotulo_seccion(m, 0.600, paste("Registros contactados por", .mtav_en_frase(rotulo_grupo)), tokens = tk, ty = ty)
       cols <- list(grupo = m + 0.008, registros = m + 0.215, barra0 = m + 0.240,
                    barra1 = x1 - 0.200, pct = x1 - 0.188, no = x1 - 0.008)
       hy <- 0.530; hh <- 0.040
@@ -433,7 +442,7 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
   # --- Encuestas válidas por día ---------------------------------------------
   for (b in seq_along(hojas_tabla)) {
     ultima <- b == length(hojas_tabla)
-    nueva(if (hay_paneles) paste("Encuestas válidas por día y", tolower(rotulo_grupo)) else "Encuestas válidas por día",
+    nueva(if (hay_paneles) paste("Encuestas válidas por día y", .mtav_en_frase(rotulo_grupo)) else "Encuestas válidas por día",
           if (length(hojas_tabla) > 1L) sprintf("%d de %d", b, length(hojas_tabla)) else "")
     nombres <- colnames(matriz)
     n_g <- length(nombres)
@@ -478,7 +487,7 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
       notas <- c(
         if (nzchar(marca)) sprintf("* Incluye %s %s sin %s identificado en la base telefónica.",
                                    .acav_n(sin_grupo), if (sin_grupo == 1) "encuesta válida" else "encuestas válidas",
-                                   tolower(rotulo_grupo)),
+                                   .mtav_en_frase(rotulo_grupo)),
         if (ultimo_en_curso) paste0(if (nzchar(marca)) "** " else "* ", "Día en curso: encuestas registradas hasta las ", corte$hora, ".")
       )
       for (k in seq_along(notas)) tx(notas[[k]], m, ry - 0.022 - (k - 1L) * 0.022, size = ty$caption, col = tk$soft)

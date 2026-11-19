@@ -25,6 +25,7 @@ import { enumerar } from "../../../../../lib/enumerar";
 import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import "../control/controlTelefonico.css";
 import "./cuotasFaltante.css";
+import { rotuloEnFrase } from "../segmentoDeCuotas";
 
 const ESTADO: Record<FilaDeCuota["estado"], string> = {
   cumple: "Cumple",
@@ -182,7 +183,7 @@ export function CuotasFaltante({
   const notaTotal = total.cumplio
     ? `cumplida el ${total.cumplio}`
     : total.desde && total.hasta ? `del ${total.desde} al ${total.hasta}` : "sin serie diaria";
-  const segmentoMinuscula = segmento.toLocaleLowerCase("es");
+  const segmentoMinuscula = rotuloEnFrase(segmento);
   // Una sola escala para todas las filas y el total: la meta en el mismo punto.
   const escala: Escala = {
     tope: topeComun([...filas.map((fila) => fila.pct), total.pct]),
@@ -230,7 +231,7 @@ export function CuotasFaltante({
                 onValueChange={(variable) => onElegirVariable(variable === selector.porDefecto ? null : variable)}
                 className="mon-tel-cuotas-variable-opciones"
                 aria-labelledby="mon-tel-cuotas-variable-rotulo"
-                getOptionProps={(opcion) => ({ title: `${opcion.metas} ${opcion.metas === 1 ? "meta" : "metas"} por ${opcion.rotulo.toLocaleLowerCase("es")}` })}
+                getOptionProps={(opcion) => ({ title: `${opcion.metas} ${opcion.metas === 1 ? "meta" : "metas"} por ${rotuloEnFrase(opcion.rotulo)}` })}
               >
                 {(opcion) => <span>{opcion.rotulo}</span>}
               </GlidingRadioGroup>

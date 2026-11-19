@@ -4,7 +4,7 @@ import { HojaDelCliente, RitmoDeLaHoja, type TablaDelCliente } from "../../../sa
 import { SalidasDeMonitoreo } from "../../../salidas/estandar/SalidasDeMonitoreo";
 import type { MonitoreoOutputsWorkbenchProps } from "../../../salidas/MonitoreoOutputsWorkbench";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { rotuloDelSegmento } from "../segmentoDeCuotas";
+import { rotuloDelSegmento, rotuloEnFrase } from "../segmentoDeCuotas";
 import type { CuotasFaltante } from "./cuotasFaltanteModel";
 
 function n(valor: number | null | undefined) {
@@ -52,7 +52,7 @@ export function SalidasTelefonicas({ motor, modelo, corte, dias }: {
         <HojaDelCliente
           encabezado="Monitoreo telefónico"
           corte={corte}
-          titulo={`Avance por ${segmento.toLocaleLowerCase("es")}`}
+          titulo={`Avance por ${rotuloEnFrase(segmento)}`}
           tabla={tablaTelefonicaDelCliente(modelo)}
           vacio="El corte no trae cuotas para mostrar."
         >

@@ -33,6 +33,15 @@ export function claveDeStatus(valor: unknown): string {
     .trim();
 }
 
+/**
+ * Status que el motor cuenta como "no barrido" (`no_barrido_mask` en `monitoreo_telefonico.R`): el caso no se
+ * llamó. "Sin status" es la celda vacía de la hoja; antes caía en Reintentable y en los llamados por fecha
+ * (ACNUR EDP, 19 nov 2026: 522 casos sin llamar contados como llamados "sin fecha").
+ */
+export function esStatusSinLlamar(clave: string): boolean {
+  return clave === "no barrido" || clave === "nobarrido" || clave === "sin status" || clave.includes("por barrer");
+}
+
 function familiaDeRegla(regla: MonitoreoStateRule): FamiliaDelCliente | null {
   // «Cierra el contacto» vuelve terminal lo que cierra sin ser efectiva (el
   // rechazo de Medios de Vida se rotula Terminal a propósito). Una efectiva que
@@ -52,7 +61,7 @@ function familiaDeRegla(regla: MonitoreoStateRule): FamiliaDelCliente | null {
 
 /** Ubicación por nombre cuando no hay regla; se marca «sin regla». */
 function familiaPorNombre(clave: string): FamiliaDelCliente {
-  if (clave === "no barrido" || clave.includes("por barrer")) return "sin-llamar";
+  if (esStatusSinLlamar(clave)) return "sin-llamar";
   if (/(^| )(no|sin) (efectiv|benefici|elegib)/.test(clave)) return "terminal";
   if (clave.includes("efectiv") || clave.includes("complet")) return "efectiva";
   if (clave.includes("parcial")) return "parcial";
@@ -100,7 +109,7 @@ export function clasificadorDeStatus(reglas: readonly MonitoreoStateRule[]) {
     });
   return (status: string): ClasificacionDeStatus => {
     const clave = claveDeStatus(status);
-    if (clave === "no barrido") return { familia: "sin-llamar", conRegla: true, porRegla: false };
+    if (esStatusSinLlamar(clave)) return { familia: "sin-llamar", conRegla: true, porRegla: false };
     const declarada = porClave.get(clave);
     const porNombre = familiaPorNombre(clave);
     // Sólo cuenta como «por regla» cuando el nombre la ubicaba en una familia de

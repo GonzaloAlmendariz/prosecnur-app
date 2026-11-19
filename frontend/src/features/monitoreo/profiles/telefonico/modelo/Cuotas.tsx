@@ -15,6 +15,7 @@ import "../control/controlTelefonico.css";
 import "../insumos/insumosTelefonico.css";
 import "./modeloTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { rotuloEnFrase } from "../segmentoDeCuotas";
 
 /** La sub-vista Calendario de Modelo › Cuotas y calendario (`panel=calendario`, ver direccionTelefonica.ts). */
 export const PANEL_CALENDARIO: PanelDeclarado = { id: "calendario", label: "Calendario", clase: "inspector" };
@@ -130,7 +131,7 @@ export function Cuotas({
   const totalUniverso = deMeta.reduce((suma, fila) => suma + fila.universe, 0);
   const totalMeta = deMeta.reduce((suma, fila) => suma + (fila.meta ?? 0), 0);
   const maximoSobre = Math.max(0.01, ...proporcion.map((fila) => Math.max(fila.sobreUniverso ?? 0, fila.proporcional != null && fila.universe ? fila.proporcional / fila.universe : 0)));
-  const nombreDeCategoria = etiquetaDeVariable.toLocaleLowerCase("es");
+  const nombreDeCategoria = rotuloEnFrase(etiquetaDeVariable);
   // El motor sólo publica el universo de la variable guardada: sin guardarla y
   // sin universo en ninguna categoría, el cero es «todavía no calculado».
   const universoPendiente = Boolean(variable && !variableGuardada && proporcion.length && proporcion.every((fila) => fila.universe <= 0));

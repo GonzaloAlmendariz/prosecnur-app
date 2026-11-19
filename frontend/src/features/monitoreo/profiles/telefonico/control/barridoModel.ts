@@ -12,7 +12,7 @@
 
 import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
-import { claveDeStatus, clasificadorDeStatus, type FamiliaDelCliente } from "./familiasDelCliente";
+import { claveDeStatus, clasificadorDeStatus, esStatusSinLlamar, type FamiliaDelCliente } from "./familiasDelCliente";
 
 type Fila = Record<string, unknown>;
 
@@ -146,7 +146,8 @@ export function fechaDeColumna(columna: string): string | null {
   if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
   // Día, mes y año con barra o con guion: "17/11/2026", "16/11/26", "17-11-20". Antes el guion no se
   // reconocía y esos llamados caían en "sin fecha", mezclados con los vacíos (19 nov 2026).
-  const dma = columna.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/);
+  // El separador repetido ("17//11/2026") es un tipeo de la hoja con la fecha completa.
+  const dma = columna.match(/^(\d{1,2})[/-]+(\d{1,2})[/-]+(\d{2}|\d{4})$/);
   if (dma) {
     const anio = dma[3].length === 2 ? `20${dma[3]}` : dma[3];
     return `${anio}-${dma[2].padStart(2, "0")}-${dma[1].padStart(2, "0")}`;
@@ -170,7 +171,7 @@ export function llamadosPorFecha(filas: readonly Fila[]): {
   const otras = new Map<string, number>();
   let otra = 0;
   filas.forEach((fila) => {
-    if (normal(fila.Estado) === "no barrido") return;
+    if (esStatusSinLlamar(claveDeStatus(fila.Estado))) return;
     Object.entries(fila).forEach(([columna, valor]) => {
       if (columna === "Estado" || columna === "Total" || columna.startsWith("_")) return;
       const casos = numero(valor);

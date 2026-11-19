@@ -5,7 +5,7 @@ import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../.
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { nombreDelSegmento, rotuloDelSegmento } from "../segmentoDeCuotas";
+import { nombreDelSegmento, rotuloDelSegmento, rotuloEnFrase } from "../segmentoDeCuotas";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import {
   UMBRALES_NO_BARRIDO,
@@ -117,7 +117,7 @@ function FichaDelOperador({ operador, corte, segmento }: { operador: OperadorNoB
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">{`Caso y ${segmento.toLocaleLowerCase("es")}`}</th>
+              <th scope="col">{`Caso y ${rotuloEnFrase(segmento)}`}</th>
               <th scope="col" className="is-num">Desde</th>
               <th scope="col" className="is-num">Días</th>
             </tr>

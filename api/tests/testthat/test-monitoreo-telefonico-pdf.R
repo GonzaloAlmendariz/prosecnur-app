@@ -683,3 +683,10 @@ test_that("runner telefónico genera PDF cliente de avance y cuotas", {
     expect_false(grepl(forbidden, report_text, ignore.case = TRUE, perl = TRUE))
   }
 })
+
+test_that("el rótulo del grupo en una frase conserva las siglas (Avance por EDP, 19 nov 2026)", {
+  en_frase <- prosecnurapp:::.mtav_en_frase
+  expect_identical(en_frase("EDP"), "EDP")
+  expect_identical(en_frase("Periodo de llegada"), "periodo de llegada")
+  expect_identical(en_frase("Tipo EDP"), "tipo EDP")
+})

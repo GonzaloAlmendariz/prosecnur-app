@@ -125,3 +125,23 @@ describe("fechaDeColumna con guion", () => {
     expect(fechaDeColumna("17-11-202")).toBeNull();
   });
 });
+
+describe("Llamados por fecha sin los casos sin llamar (ACNUR EDP, 19 nov 2026)", () => {
+  it("\"Sin status\" es un caso sin llamar, como en el motor: no entra a la fecha ni a \"otra o sin fecha\"", () => {
+    const { porFecha, otraFecha, otras } = llamadosPorFecha([
+      { Estado: "Sin status", "19/11/2026": 6, "Sin fecha": 516, Total: 522 },
+      { Estado: "No barrido", "Sin fecha": 61, Total: 61 },
+      { Estado: "Efectivo", "18/11/2026": 44, "17//11/2026": 1, "18-11-20": 5, "Sin fecha": 0, Total: 50 },
+      { Estado: "No contesta", "18/11/2026": 10, "Sin fecha": 1, Total: 11 },
+    ]);
+    expect(porFecha).toEqual([{ fecha: "17/11", casos: 1 }, { fecha: "18/11", casos: 54 }]);
+    expect(otraFecha).toBe(6);
+    expect(otras).toEqual([{ etiqueta: "18/11/2020", casos: 5 }, { etiqueta: "Sin fecha", casos: 1 }]);
+  });
+
+  it("\"Sin status\" no se lista como reintentable", () => {
+    const clasificar = clasificadorDeStatus([]);
+    expect(clasificar("Sin status").familia).toBe("sin-llamar");
+    expect(clasificar("No contesta").familia).toBe("reintentable");
+  });
+});

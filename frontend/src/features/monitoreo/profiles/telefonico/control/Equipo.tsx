@@ -65,6 +65,9 @@ function TablaDeCarga({
   const maximo = Math.max(1, ...modelo.operadores.map((op) => op.asignados));
   const conActividad = modelo.operadores.some((op) => op.diasSinActividad != null);
   const conCortas = modelo.operadores.some((op) => op.cortas != null);
+  // Sin regla de contacto ninguna fila tiene tasa: dos columnas de guiones no dicen nada. La causa queda en la
+  // ficha del operador, bloque Contacto.
+  const conContacto = modelo.operadores.some((op) => op.contacto != null);
   return (
     <div className="mon-ctl-tabla-marco">
       <table className="mon-ctl-tabla">
@@ -79,14 +82,18 @@ function TablaDeCarga({
             <th scope="col" className="is-num" title={HOJA_SIN_ENVIO}>Hoja sin envío</th>
             <th scope="col" className="is-num" title={ENVIO_SIN_HOJA}>Envío sin hoja</th>
             {conCortas ? <th scope="col" className="is-num" title={CORTAS}>Menos de 5 min</th> : null}
-            <th
-              scope="col"
-              className="is-num"
-              title={`${CONTACTO}${modelo.medianaContacto == null ? "" : `; el equipo, ${pctConEspacio(modelo.medianaContacto)}`}`}
-            >
-              Contacto
-            </th>
-            <th scope="col" className="is-num" title="Efectivas sobre los llamados con contacto">{"Efectivas\u00a0/ contacto"}</th>
+            {conContacto ? (
+              <>
+                <th
+                  scope="col"
+                  className="is-num"
+                  title={`${CONTACTO}${modelo.medianaContacto == null ? "" : `; el equipo, ${pctConEspacio(modelo.medianaContacto)}`}`}
+                >
+                  Contacto
+                </th>
+                <th scope="col" className="is-num" title="Efectivas sobre los llamados con contacto">{"Efectivas\u00a0/ contacto"}</th>
+              </>
+            ) : null}
             <th
               scope="col"
               className="is-num"
@@ -125,11 +132,15 @@ function TablaDeCarga({
                     {op.cortas ? <span className="pulso-sr-only">, entrevistas cortas</span> : null}
                   </td>
                 ) : null}
-                <td className={`is-num${op.contacto?.senal === "bajo" ? " mon-equipo-contacto-bajo" : ""}`} title={tituloDeContacto(op, modelo)}>
-                  {pctConEspacio(op.contacto?.tasa ?? null)}
-                  {op.contacto?.senal === "bajo" ? <span className="pulso-sr-only">, contacto bajo la mediana del equipo</span> : null}
-                </td>
-                <td className="is-num">{pctConEspacio(op.contacto?.efectivasPorContacto ?? null)}</td>
+                {conContacto ? (
+                  <>
+                    <td className={`is-num${op.contacto?.senal === "bajo" ? " mon-equipo-contacto-bajo" : ""}`} title={tituloDeContacto(op, modelo)}>
+                      {pctConEspacio(op.contacto?.tasa ?? null)}
+                      {op.contacto?.senal === "bajo" ? <span className="pulso-sr-only">, contacto bajo la mediana del equipo</span> : null}
+                    </td>
+                    <td className="is-num">{pctConEspacio(op.contacto?.efectivasPorContacto ?? null)}</td>
+                  </>
+                ) : null}
                 <td className={`is-num${op.intensidad === "bajo" ? " mon-equipo-insiste-poco" : ""}`} title={op.intensidad === "bajo" ? "Insiste menos que el equipo" : undefined}>
                   {decimal(op.promedioIntentos)}
                   {op.intensidad === "bajo" ? <span className="pulso-sr-only">, insiste menos que el equipo</span> : null}
@@ -149,8 +160,7 @@ function TablaDeCarga({
               {/* Sin responsable la hoja no marca efectivas: todo envío efectivo de estos casos es un envío sin hoja. */}
               <td className={`is-num${modelo.sinAsignar.efectivasKobo ? " mon-equipo-desactualizada" : ""}`} title={ENVIO_SIN_HOJA}>{n(modelo.sinAsignar.efectivasKobo)}</td>
               {conCortas ? <td className="is-num">—</td> : null}
-              <td className="is-num">—</td>
-              <td className="is-num">—</td>
+              {conContacto ? <><td className="is-num">—</td><td className="is-num">—</td></> : null}
               <td className="is-num">—</td>
             </tr>
           ) : null}

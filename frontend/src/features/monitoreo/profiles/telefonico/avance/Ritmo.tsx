@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
-import { rotuloDelSegmento } from "../segmentoDeCuotas";
+import { rotuloDelSegmento, rotuloEnFrase } from "../segmentoDeCuotas";
 import { CalendarClock } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
@@ -128,7 +128,7 @@ export function Ritmo({
     if (!enFoco) return resumen.acumulado[previos[previos.length - 1]];
     return previos.reduce((suma, dia) => suma + (kobo.celdas[enFoco]?.[dia] ?? 0), 0);
   };
-  const nombreDeSegmento = rotulo ? rotulo.toLocaleLowerCase("es") : "categoría";
+  const nombreDeSegmento = rotulo ? rotuloEnFrase(rotulo) : "categoría";
   // Lo que falta repartido en los días que quedan hasta el cierre del campo (el mismo cálculo de Avance › Cuotas).
   const ventana = ventanaDeCampo(state?.config?.strategy_phases ?? [], state?.synced_at);
   // El eje va del inicio al cierre del campo, sin saltar días; los días después del corte quedan atenuados.
