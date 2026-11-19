@@ -11,11 +11,11 @@
 .cmmp-pasos { padding: var(--pulso-space-3) var(--pulso-space-5); border-radius: var(--pulso-radius-panel); background: var(--pulso-surface); box-shadow: inset 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low); }
 .cmmp-pasos ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; gap: var(--pulso-space-3); }
 .cmmp-pasos li { display: flex; align-items: center; gap: var(--pulso-space-3); min-width: 0; }
-.cmmp-pasos button { display: inline-flex; flex: none; align-items: center; gap: 10px; padding: 4px 6px; border: 0; border-radius: 999px; background: none; font: inherit; color: var(--pulso-text-soft); cursor: pointer; transition: background-color .15s, color .15s; }
+.cmmp-pasos button { display: inline-flex; flex: none; align-items: center; gap: 10px; padding: 4px 6px; border: 0; border-radius: 999px; background: none; font: inherit; color: var(--pulso-text-soft); cursor: pointer; transition: background-color var(--motion-dur-fast), color var(--motion-dur-fast); }
 .cmmp-pasos button:hover:not(:disabled) { background: var(--pulso-surface-2); color: var(--pulso-text); }
 .cmmp-pasos button:focus-visible { outline: var(--mov-foco); }
 .cmmp-pasos button:disabled { cursor: default; }
-.cmmp-paso-circulo { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--pulso-border-strong); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; transition: background-color .2s, box-shadow .2s, color .2s; }
+.cmmp-paso-circulo { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--pulso-border-strong); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; transition: background-color var(--motion-dur-base), box-shadow var(--motion-dur-base), color var(--motion-dur-base); }
 .cmmp-paso-rotulo { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); white-space: nowrap; }
 .cmmp-paso-linea { flex: 1; height: 2px; border-radius: 1px; background: var(--pulso-border); }
 .cmmp-pasos li[data-estado="hecho"] .cmmp-paso-circulo { background: var(--module-accent); box-shadow: none; color: var(--pulso-surface); }
@@ -112,7 +112,7 @@
 .cmmp-grupos li > i { width: 10px; height: 10px; border-radius: 3px; }
 .cmmp-grupos li > em { font-style: normal; font-weight: var(--pulso-weight-bold); text-align: right; font-variant-numeric: tabular-nums; }
 .cmmp-grupo-barra { grid-column: 2 / -1; display: block; height: 4px; border-radius: 2px; background: var(--pulso-surface-3); overflow: hidden; }
-.cmmp-grupo-barra > span { display: block; width: 100%; height: 100%; border-radius: 2px; transform-origin: left center; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.cmmp-grupo-barra > span { display: block; width: 100%; height: 100%; border-radius: 2px; transform-origin: left center; transition: transform var(--motion-dur-slow) var(--motion-ease-out); }
 .cmmp-grupos i[data-tono="0"], .cmmp-grupo-barra > span[data-tono="0"], .cmmp-opcion-grupo i[data-tono="0"] { background: var(--pulso-data-seq-4); }
 .cmmp-grupos i[data-tono="1"], .cmmp-grupo-barra > span[data-tono="1"], .cmmp-opcion-grupo i[data-tono="1"] { background: var(--pulso-mapa-tono-1); }
 .cmmp-grupos i[data-tono="2"], .cmmp-grupo-barra > span[data-tono="2"], .cmmp-opcion-grupo i[data-tono="2"] { background: var(--pulso-mapa-tono-0); }

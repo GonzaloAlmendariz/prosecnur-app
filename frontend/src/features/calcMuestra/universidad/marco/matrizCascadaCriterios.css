@@ -224,7 +224,7 @@
  * que codifique un valor se anima con `transform` (ADR 0057, patrón 12).
  */
 .cmv2-mtz-tabla td[data-recalculado="true"] {
-  animation: cmv2-mtz-recalculado 950ms ease-out both;
+  animation: cmv2-mtz-recalculado 950ms var(--motion-ease-out) both;
 }
 @keyframes cmv2-mtz-recalculado {
   0%   { background-color: color-mix(in srgb, var(--cmv2-accent) 30%, transparent); }

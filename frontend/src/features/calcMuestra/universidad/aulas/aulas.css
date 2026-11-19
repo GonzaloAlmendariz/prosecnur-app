@@ -380,8 +380,8 @@
    fondo transicionan en vez de saltar en seco. */
 .cmv2-aulas-stack .cmv2-uni-cifra {
   transition:
-    border-color 200ms ease,
-    background 200ms ease;
+    border-color var(--motion-dur-base) var(--motion-ease-out),
+    background var(--motion-dur-base) var(--motion-ease-out);
 }
 
 /* Focus ring consistente en controles numéricos y selects del laboratorio:
@@ -390,8 +390,8 @@
 .cmv2-aulas-stack .cmv2-compact-field input,
 .cmv2-aulas-stack .cmv2-compact-field select {
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Los parámetros del sorteo son intrínsecos (C1 `intrinsic`): cada campo mide
@@ -504,23 +504,23 @@
   /* PanelAvanzado: el body entra con slide-down + fade al abrir (details no
      anima height nativo; animar el contenido al montar es el camino limpio). */
   .cmv2-aulas-stack .cmv2-uni-avanzado[open] > .cmv2-uni-avanzado-body {
-    animation: cmv2-aulas-desplegar 200ms var(--cmv2-ease-out, ease-out) both;
+    animation: cmv2-aulas-desplegar var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   /* Callout de recomendación del motor: fade + scale(0.97). */
   .cmv2-aulas-stack .cmv2-classroom-reco-panel {
-    animation: pulso-mov-escala 200ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-escala var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   /* --- Simulación: n_eff crece una vez; histograma π MC en cascada ----------- */
   .cmv2-aulas-neff-track i {
     transform-origin: left center;
-    animation: cmv2-aulas-crecer-x 450ms var(--cmv2-ease-out, ease-out) both;
+    animation: cmv2-aulas-crecer-x var(--motion-dur-slow) var(--motion-ease-out) both;
   }
 
   .cmv2-aulas-histo-bin i {
     transform-origin: bottom center;
-    animation: cmv2-aulas-crecer-y 300ms var(--cmv2-ease-out, ease-out) both;
+    animation: cmv2-aulas-crecer-y var(--motion-dur-panel) var(--motion-ease-out) both;
   }
 
   .cmv2-aulas-histo-bin:nth-child(2) i { animation-delay: 15ms; }
@@ -534,13 +534,13 @@
          crecen dentro (scaleX, stagger por fila). Las filas de la TABLA no se
          animan a propósito: lista larga = ruido. -------------------------------- */
   .cmv2-aulas-stack .cmv2-profile-track .cmv2-aulas-tol-banda {
-    animation: pulso-mov-aparece 250ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-aulas-stack .cmv2-profile-track .is-frame,
   .cmv2-aulas-stack .cmv2-profile-track .is-selected {
     transform-origin: left center;
-    animation: cmv2-aulas-crecer-x 350ms var(--cmv2-ease-out, ease-out) both;
+    animation: cmv2-aulas-crecer-x var(--motion-dur-panel) var(--motion-ease-out) both;
     animation-delay: min(90ms, calc(var(--cmv2-aulas-fila, 0) * 20ms));
   }
 
@@ -560,7 +560,7 @@
 
   /* --- Reemplazos: olas M1 → M9 encendidas de izquierda a derecha ------------- */
   .cmv2-aulas-olas .cmv2-uni-flujo > * {
-    animation: pulso-mov-aparece 220ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-aulas-olas .cmv2-uni-flujo > *:nth-child(2) { animation-delay: 20ms; }
@@ -606,7 +606,7 @@
   font-weight: var(--pulso-weight-bold);
   line-height: 1;
   cursor: pointer;
-  transition: border-color 150ms var(--cmv2-ease-out, ease-out), background-color 150ms var(--cmv2-ease-out, ease-out);
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-did-chain-toggle em {
@@ -671,7 +671,7 @@
 }
 
 .cmv2-aulas-tabla-main .cmv2-classroom-table tbody tr.is-clickable td {
-  transition: background 150ms var(--cmv2-ease-out, ease-out);
+  transition: background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -714,7 +714,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .cmv2-aulas-inspector {
-    animation: cmv2-aulas-inspector-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: cmv2-aulas-inspector-in var(--motion-dur-base) cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 }
 
@@ -793,8 +793,8 @@
   color: var(--pulso-text-muted);
   cursor: pointer;
   transition:
-    border-color 150ms var(--cmv2-ease-out, ease-out),
-    background 150ms var(--cmv2-ease-out, ease-out);
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -926,8 +926,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 150ms var(--cmv2-ease-out, ease-out),
-    background 150ms var(--cmv2-ease-out, ease-out);
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    background var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-aulas-inspector-eslabon:disabled {
@@ -1045,7 +1045,7 @@
 /* --- Entrada de pestaña: un solo fade + translateY en el contenedor ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .cmv2-aulas-stack {
-    animation: pulso-mov-aparece 180ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
   }
 }
 
@@ -1422,8 +1422,8 @@
 
   .cmv2-did-chain-toggle {
     transition:
-      border-color 150ms var(--cmv2-ease-out, ease-out),
-      background-color 150ms var(--cmv2-ease-out, ease-out),
+      border-color var(--motion-dur-fast) var(--motion-ease-out),
+      background-color var(--motion-dur-fast) var(--motion-ease-out),
       transform var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
   }
 }

@@ -279,7 +279,7 @@
   background: var(--cmv2-surface);
   color: var(--pulso-text);
   text-decoration: none;
-  transition: border-color 160ms var(--cmv2-ease-out, ease), background-color 160ms var(--cmv2-ease-out, ease);
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -689,7 +689,7 @@
   color: var(--cmg-texto-2);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
-  transition: background-color 160ms var(--cmv2-ease-out, ease), color 160ms var(--cmv2-ease-out, ease);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmg-reparto-escala-opcion input:checked + span {

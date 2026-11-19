@@ -7,7 +7,7 @@
 .cmv2-titulares-editor[data-fijada] .cmv2-titulares-valor { font-weight: var(--pulso-weight-semibold); }
 .cmv2-titulares-pin { color: var(--pulso-accent-amber); flex: none; }
 
-.cmv2-titulares-stepper { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 120ms ease; }
+.cmv2-titulares-stepper { display: inline-flex; gap: 2px; opacity: 0; transition: opacity var(--motion-dur-press) var(--motion-ease-out); }
 .cmv2-titulares-editor:hover .cmv2-titulares-stepper,
 .cmv2-titulares-editor:focus-within .cmv2-titulares-stepper { opacity: 1; }
 @media (hover: none) { .cmv2-titulares-stepper { opacity: 1; } }

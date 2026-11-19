@@ -45,7 +45,7 @@
   font: inherit;
   font-variant-numeric: tabular-nums;
   /* El borde es una sombra interior: el campo se lee como cifra y gana su línea al pasar o al enfocar. */
-  transition: box-shadow var(--motion-dur-fast) ease, background-color var(--motion-dur-fast) ease;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .cmg-campo-meta {
   inline-size: 100%;
@@ -311,7 +311,7 @@
   inline-size: max(2px, calc(var(--cmg-necesaria, 0) * 100%));
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-data-seq-4);
-  transition: inline-size var(--motion-dur-panel) ease;
+  transition: inline-size var(--motion-dur-panel) var(--motion-ease-out);
 }
 .cmg-insp-barra-marca {
   position: absolute;

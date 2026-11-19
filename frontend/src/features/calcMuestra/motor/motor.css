@@ -319,6 +319,68 @@
   }
 }
 
+/* Los cuatro indicadores del resultado, todos sin cifra (19 nov 2026, M2-1): una sola celda a ancho completo con
+ * los cuatro rótulos, el estado dicho una vez y la nota una vez. Con cifras la tira queda de ocho celdas pares. La
+ * fila de esta celda no se iguala a la de arriba: es una sola línea de texto, no una cifra con rótulo. */
+.rec-resumen:has(> .rec-resumen-item[data-agrupada]) {
+  grid-auto-rows: auto;
+}
+
+.rec-resumen-item[data-agrupada] {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.rec-resumen-item[data-agrupada] .rec-resumen-item-copy {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-self: center;
+  column-gap: var(--cmv2-space-3);
+  row-gap: 0;
+}
+
+.rec-resumen-item[data-agrupada] .rec-resumen-item-copy > small {
+  margin-bottom: 0;
+}
+
+.rec-resumen-item[data-agrupada] strong {
+  line-height: 1.25;
+}
+
+/* Alto de ventana de 700 px o menos (M2-2): dos filas de cuatro, cada celda con el rótulo y la cifra en una
+ * línea y sin nota, para devolver alto al contenido. Va después de la regla de 720 px para ganarle. */
+@media (max-height: 700px) {
+  .rec-resumen,
+  .rec-resumen[class] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: auto;
+  }
+
+  .rec-resumen-item {
+    padding: 3px 10px;
+  }
+
+  .rec-resumen-item-copy {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-self: center;
+    column-gap: var(--cmv2-space-2);
+    row-gap: 0;
+  }
+
+  .rec-resumen-item-copy > small {
+    margin-bottom: 0;
+  }
+
+  .rec-resumen-item[data-agrupada] {
+    grid-column: 1 / -1;
+  }
+}
+
 /* De qué está hecha la cifra de aulas: "165 fórmula + 8 certeza + 1 operativa".
  *
  * Va entre el número y la nota de procedencia, y no la reemplaza: la nota dice

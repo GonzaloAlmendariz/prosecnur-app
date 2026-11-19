@@ -179,8 +179,8 @@
 
 .cmv2-calc-objetivo .cmv2-number-cell input {
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Piso roto: el propio input avisa (tinte warn) además del pill y el pie. */
@@ -205,11 +205,11 @@
 /* El pill combina el swap (filter/opacity) con la transición de tono warn. */
 .cmv2-calc-piso.cmv2-uni-swap {
   transition:
-    filter 180ms ease,
-    opacity 180ms ease,
-    color 150ms ease,
-    border-color 150ms ease,
-    background-color 150ms ease;
+    filter var(--motion-dur-fast) var(--motion-ease-out),
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-calc-piso[data-roto] {
@@ -345,9 +345,9 @@
   color: var(--cmv2-accent);
   cursor: help;
   transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    transform var(--motion-dur-press, 120ms) var(--cmv2-ease-out, ease-out);
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-press, 120ms) var(--motion-ease-out);
 }
 
 .cmv2-calc-porque:active {
@@ -550,7 +550,7 @@
   /* Propuestas · cascada de etapas del flujo n fórmula → aulas. Las etapas son
      los hijos impares del flujo (los pares son aristas, que solo funden). */
   .cmv2-calc-stagger .cmv2-uni-flujo > .cmv2-uni-flujo-etapa {
-    animation: pulso-mov-aparece 220ms var(--cmv2-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-calc-stagger .cmv2-uni-flujo > .cmv2-uni-flujo-etapa:nth-child(3) {
@@ -566,7 +566,7 @@
   }
 
   .cmv2-calc-stagger .cmv2-uni-flujo > .cmv2-uni-flujo-arista {
-    animation: pulso-mov-aparece 200ms ease-out both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-calc-stagger .cmv2-uni-flujo > .cmv2-uni-flujo-arista:nth-child(2) {
@@ -583,30 +583,30 @@
 
   /* Propuestas · shake sutil una sola vez al intentar un n bajo el piso. */
   .cmv2-calc-objetivo .cmv2-target-input[data-shake] {
-    animation: cmv2-calc-shake 250ms var(--cmv2-ease-out, ease-out);
+    animation: cmv2-calc-shake var(--motion-dur-base) var(--motion-ease-out);
   }
 
   /* Supuestos · draw-in de curvas SVG al montar (pathLength normalizado a 1). */
   .cmv2-calc-svg-draw {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: cmv2-calc-trazo 500ms var(--cmv2-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: cmv2-calc-trazo var(--motion-dur-slow) var(--motion-ease-out) both;
   }
 
   /* Área ±z, marcas y puntos aparecen cuando la curva ya está trazada. */
   .cmv2-calc-svg-revela {
-    animation: pulso-mov-aparece 260ms ease-out 240ms both;
+    animation: pulso-mov-aparece var(--motion-dur-panel) var(--motion-ease-out) 240ms both;
   }
 
   .cmv2-calc-svg-punto-movil {
-    animation: pulso-mov-aparece 200ms ease-out 360ms both;
-    transition: transform 200ms var(--cmv2-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) 360ms both;
+    transition: transform var(--motion-dur-base) var(--motion-ease-out);
   }
 
   /* Supuestos · el aviso "desactualizado" entra con slide-down+fade; su salida
      es por unmount (instantánea: siempre más rápida que la entrada). */
   .cmv2-calc-aviso {
-    animation: cmv2-calc-aviso-in 200ms var(--cmv2-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: cmv2-calc-aviso-in var(--motion-dur-base) var(--motion-ease-out) both;
   }
 }
 
@@ -1004,7 +1004,7 @@
   font-weight: var(--pulso-weight-medium);
   color: var(--pulso-text-muted);
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Estado seleccionado unificado del módulo (mismo lenguaje que .cmv2-crit-seg:

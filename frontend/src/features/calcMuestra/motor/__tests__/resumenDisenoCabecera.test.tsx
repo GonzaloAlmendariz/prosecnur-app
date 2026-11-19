@@ -107,21 +107,37 @@ describe("cabecera Diseño vigente: un solo panel", () => {
 });
 
 describe("una sola rejilla de celdas pares", () => {
-  it("las ocho cifras, con valor o sin él, son celdas del mismo grupo equal", () => {
+  it("sin resultado las cuatro celdas pendientes son una sola, y las del marco siguen pares", () => {
     const html = montar();
     const grupo = html.match(/<div class="rec-resumen"[^>]*>/)?.[0] ?? "";
     expect(grupo).toContain('data-qa-geometry-contract="equal"');
-    expect(html.match(/<div class="rec-resumen-item"/g)?.length).toBe(8);
-    expect(html.match(/data-qa-geometry-member/g)?.length).toBe(8);
+    // Cuatro del marco, con cifra, más la celda agrupada del resultado.
+    expect(html.match(/<div class="rec-resumen-item"/g)?.length).toBe(5);
+    expect(html.match(/data-agrupada="true"/g)?.length).toBe(1);
+    expect(html.match(/data-qa-geometry-member/g)?.length).toBe(4);
+    for (const rotulo of ["Muestra objetivo", "Sobremuestra operativa", "Se dimensiona con", "Aulas que pide el cálculo"]) {
+      expect(html).not.toContain(`<small>${rotulo}</small>`);
+      expect(html).toContain(rotulo);
+    }
+    // La celda agrupada lleva un rótulo propio; los cuatro nombres van en su título, no encadenados con comas.
+    expect(html).toContain("<small>Resultado del cálculo</small>");
+    expect(html).not.toContain("<small>Muestra objetivo, ");
   });
 
-  it('un indicador sin cifra dice "Por calcular" en su celda, sin jerga del motor', () => {
+  it('el estado pendiente se dice una sola vez, sin jerga del motor', () => {
     const html = montar();
-    expect(html.match(/>Por calcular</g)?.length).toBe(4);
+    expect(html.match(/>Por calcular</g)?.length).toBe(1);
+    expect(html.match(/Se calcula en Cálculo/g)?.length).toBeLessThanOrEqual(2); // el span y el title de la celda
     expect(html).not.toContain("Sin cifra todavía");
     expect(html).not.toContain("P1, Universidad");
     expect(html).not.toContain(", R,");
     expect(html).toContain("Se calcula en Cálculo");
+  });
+
+  it("la celda agrupada ocupa el ancho completo y la tira baja a una sola línea a 700 px de alto", () => {
+    const limpio = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(limpio).toMatch(/\.rec-resumen-item\[data-agrupada\]\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+    expect(limpio).toMatch(/@media \(max-height: 700px\)[\s\S]*\.rec-resumen-item-copy\s*\{[^}]*flex-direction:\s*row/);
   });
 });
 

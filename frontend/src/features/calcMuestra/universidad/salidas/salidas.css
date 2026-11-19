@@ -91,7 +91,7 @@
    stagger de la fila de CifraMotor. Solo transform/opacity, ease-out. */
 @media (prefers-reduced-motion: no-preference) {
   .cmv2-sal-panel .cmv2-uni-flujo > * {
-    animation: pulso-mov-aparece 220ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-sal-panel .cmv2-uni-flujo > :nth-child(2) { animation-delay: 12ms; }
@@ -106,7 +106,7 @@
   /* Mismos tiempos que .cmv2-uni-stagger (ui/ui.css); CifraFila no expone
      className, por eso el selector estructural. */
   .cmv2-sal-panel .cmv2-uni-cifra-fila > * {
-    animation: pulso-mov-aparece 230ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-sal-panel .cmv2-uni-cifra-fila > :nth-child(2) { animation-delay: 25ms; }
@@ -117,7 +117,7 @@
   /* Tablas de Resultados: fade simple, sin stagger por fila (son largas).
      Las tablas del Pase a Monitoreo quedan sin animación a propósito. */
   .cmv2-sal-stack .cmv2-university-results .cmv2-table-wrap {
-    animation: pulso-mov-aparece 200ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 }
 
@@ -364,8 +364,8 @@
   cursor: pointer;
   color: var(--pulso-text-muted);
   transition:
-    color 150ms var(--cmv2-ease-in-out, ease-in-out),
-    transform 160ms var(--cmv2-ease-out, ease-out);
+    color var(--motion-dur-fast) var(--cmv2-ease-in-out, ease-in-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-segmented.cmv2-sal-pii-segment > button.is-active {
@@ -482,9 +482,9 @@
   padding: 3px 12px;
   font-weight: var(--pulso-weight-bold);
   transition:
-    color 150ms var(--cmv2-ease-in-out, ease-in-out),
-    background-color 150ms var(--cmv2-ease-in-out, ease-in-out),
-    transform 160ms var(--cmv2-ease-out, ease-out);
+    color var(--motion-dur-fast) var(--cmv2-ease-in-out, ease-in-out),
+    background-color var(--motion-dur-fast) var(--cmv2-ease-in-out, ease-in-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -588,9 +588,9 @@
   background: color-mix(in srgb, var(--pulso-border) 16%, transparent);
   color: var(--pulso-text-muted);
   transition:
-    background-color 150ms var(--motion-ease-out),
-    border-color 150ms var(--motion-ease-out),
-    color 150ms var(--motion-ease-out);
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-sal-destino.is-on .cmv2-sal-destino-icon {
@@ -718,9 +718,9 @@
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 160ms var(--cmv2-ease-out, ease-out),
-    background-color 160ms var(--cmv2-ease-out, ease-out),
-    transform 160ms var(--cmv2-ease-out, ease-out);
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -751,7 +751,7 @@
   border: 1.5px solid var(--cmv2-border-strong);
   border-radius: 4px;
   background: transparent;
-  transition: background 160ms ease-out, border-color 160ms ease-out;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-sal-historial-lista button[data-activa] .cmv2-sal-historial-check {

@@ -242,10 +242,10 @@
 /* --- Motion ---------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   .cmv2-muestra-flow-node {
-    animation: pulso-mov-sube 260ms var(--cmv2-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: pulso-mov-sube var(--motion-dur-panel) var(--motion-ease-out) both;
   }
   .cmv2-muestra-flow-link {
-    animation: pulso-mov-aparece 260ms var(--cmv2-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 180ms both;
+    animation: pulso-mov-aparece var(--motion-dur-panel) var(--motion-ease-out) 180ms both;
   }
 }
 

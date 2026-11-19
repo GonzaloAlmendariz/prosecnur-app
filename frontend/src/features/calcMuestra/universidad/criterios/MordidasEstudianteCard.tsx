@@ -7,6 +7,7 @@
  */
 import { Panel } from "../../../../components/Panel";
 import { fmtInt } from "../../sharedCore";
+import { escalaBarra } from "../shared/graficos/escalaBarra";
 import { mordidasEstudiante } from "./mordidasEstudianteModel";
 import "./mordidasEstudiante.css";
 
@@ -41,7 +42,7 @@ export function MordidasEstudianteCard({
               ) : null}
             </span>
             <span className="cmv2-mordidas-track" data-capa={m.capa}>
-              <i style={{ width: `${Math.max(1.5, (m.fuera / maxFuera) * 100)}%` }} />
+              <i style={escalaBarra(Math.max(0.015, m.fuera / maxFuera))} />
             </span>
             <b className="cmv2-mordidas-cifra">
               −{fmtInt(m.fuera)} <small>({m.pctFuera.toFixed(1)} %)</small>

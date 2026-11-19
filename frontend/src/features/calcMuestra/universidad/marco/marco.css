@@ -199,7 +199,7 @@
   width: 72%;
   border-radius: 5px 5px 0 0;
   background: var(--cmv2-accent);
-  transition: height var(--motion-dur-fast, 120ms) ease;
+  transition: height var(--motion-dur-fast, 120ms) var(--motion-ease-out);
 }
 
 /* Bandas por grupo de tamaño: mezcla del acento con pesos distintos por grupo.
@@ -292,7 +292,7 @@
    atenúan vía data-atenuada). Solo en punteros finos con hover real. */
 @media (hover: hover) and (pointer: fine) {
   .cmv2-marco-histo-legend span {
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color var(--motion-dur-press) var(--motion-ease-out), color var(--motion-dur-press) var(--motion-ease-out);
   }
 
   .cmv2-marco-histo-legend span:hover {
@@ -301,7 +301,7 @@
   }
 
   .cmv2-marco-histo-bin {
-    transition: opacity 150ms ease;
+    transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
   }
 
   .cmv2-marco-histo[data-resalta] .cmv2-marco-histo-bin[data-atenuada="true"] {
@@ -363,11 +363,11 @@
      apenas funden en opacidad para no ver flechas "volando". El orden DOM es
      fijo: etapa(1) arista(2) etapa(3) arista(4) etapa(5). */
   .cmv2-marco-flujo-stagger .cmv2-uni-flujo > .cmv2-uni-flujo-etapa {
-    animation: pulso-mov-aparece 230ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-marco-flujo-stagger .cmv2-uni-flujo > .cmv2-uni-flujo-arista {
-    animation: pulso-mov-aparece 180ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
   }
 
   .cmv2-marco-flujo-stagger .cmv2-uni-flujo > :nth-child(2) { animation-delay: 60ms; }
@@ -379,7 +379,7 @@
      (opt-in con .cmv2-marco-grow para no re-animar el drill de carreras). */
   .cmv2-marco-grow .cmv2-native-bar-row > div > i {
     transform-origin: left center;
-    animation: cmv2-marco-grow-x 400ms var(--cmv2-ease-out, ease-out) both;
+    animation: cmv2-marco-grow-x var(--motion-dur-slow) var(--motion-ease-out) both;
   }
 
   .cmv2-marco-grow .cmv2-native-bar-row:nth-child(2) > div > i { animation-delay: 30ms; }
@@ -392,25 +392,25 @@
 
   /* Población: el drill de carreras cambia seguido → solo fade corto. */
   .cmv2-marco-drill-swap {
-    animation: pulso-mov-aparece 150ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
   }
 
   /* Aulas: columnas del histograma suben desde la base, escalonadas 20ms
      (el índice llega como --marco-histo-i desde el componente). */
   .cmv2-marco-histo-col i {
     transform-origin: bottom center;
-    animation: cmv2-marco-grow-y 350ms var(--cmv2-ease-out, ease-out) both;
+    animation: cmv2-marco-grow-y var(--motion-dur-panel) var(--motion-ease-out) both;
     animation-delay: calc(var(--marco-histo-i, 0) * 20ms);
   }
 
   /* Aulas: la línea del mínimo entra al final, funde y se dibuja hacia abajo. */
   .cmv2-marco-histo-minline {
-    animation: pulso-mov-aparece 200ms var(--cmv2-ease-out, ease-out) 300ms both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) 300ms both;
   }
 
   .cmv2-marco-histo-minline i {
     transform-origin: top center;
-    animation: cmv2-marco-grow-y 260ms var(--cmv2-ease-out, ease-out) 300ms both;
+    animation: cmv2-marco-grow-y var(--motion-dur-panel) var(--motion-ease-out) 300ms both;
   }
 
   /* Consistencia: el gauge llena su barra una sola vez al entrar; los cambios
@@ -423,11 +423,11 @@
 
   /* Consistencia: micro-entrada del estado vacío (una sola base). */
   .cmv2-marco-vacio .pulso-empty-state {
-    animation: pulso-mov-aparece 220ms var(--cmv2-ease-out, ease-out) both;
+    animation: pulso-mov-aparece var(--motion-dur-base) var(--motion-ease-out) both;
   }
 
   .cmv2-marco-vacio .pulso-empty-state-icon {
-    animation: pulso-mov-escala 260ms var(--cmv2-ease-out, ease-out) 80ms both;
+    animation: pulso-mov-escala var(--motion-dur-panel) var(--motion-ease-out) 80ms both;
   }
 }
 
@@ -613,7 +613,7 @@
   transition:
     background var(--motion-dur-fast) var(--motion-ease-standard),
     box-shadow var(--motion-dur-fast) var(--motion-ease-standard),
-    transform 160ms ease-out;
+    transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-marco-stack .cmv2-native-bar-row.is-interactive:active {
@@ -1428,7 +1428,7 @@
   background: none;
   text-align: left;
   cursor: pointer;
-  transition: background 120ms ease;
+  transition: background var(--motion-dur-press) var(--motion-ease-out);
 }
 .cmv2-chfp-bloque-head:hover {
   background: color-mix(in srgb, var(--cmv2-accent) 5%, transparent);
@@ -1869,7 +1869,7 @@
   border: 1px solid var(--cmv2-border);
   border-radius: var(--pulso-radius-card);
   background: var(--cmv2-surface);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition: border-color var(--motion-dur-press) var(--motion-ease-out), box-shadow var(--motion-dur-press) var(--motion-ease-out);
 }
 .cmv2-explorador-card[data-active] {
   border-color: var(--cmv2-accent);
@@ -2110,7 +2110,7 @@
   stroke-width: 1.25;
   transform-box: fill-box;
   transform-origin: center;
-  animation: cmv2-boxplot-in 260ms ease-out both;
+  animation: cmv2-boxplot-in var(--motion-dur-panel) var(--motion-ease-out) both;
 }
 .cmv2-boxplot-mediana {
   stroke: var(--cmv2-accent-fg, var(--cmv2-accent));

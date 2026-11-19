@@ -35,7 +35,6 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  transition: width 320ms var(--cmv2-ease-out, ease);
 }
 .cmv2-graf-tasa[data-tono="asistencia"] .cmv2-graf-tasa-track > span {
   background: color-mix(in srgb, var(--cmv2-accent) 70%, transparent);
@@ -152,7 +151,7 @@
 .cmv2-graf-comp-track > span {
   box-sizing: border-box;
   border-right: 1.5px solid var(--cmv2-surface);
-  transition: width 320ms var(--cmv2-ease-out, ease);
+  transition: width var(--motion-dur-panel) var(--motion-ease-out);
 }
 .cmv2-graf-comp-track > span:last-child { border-right: none; }
 .cmv2-graf-comp [data-tono="a"] { --cmv2-graf-tono: color-mix(in srgb, var(--cmv2-accent) 78%, transparent); }
@@ -174,7 +173,7 @@
     0 1px 2px rgb(0 0 0 / 6%),
     0 8px 24px -6px rgb(0 0 0 / 18%);
   pointer-events: none;
-  transition: opacity 90ms var(--cmv2-ease-out, ease);
+  transition: opacity 90ms var(--motion-ease-out);
 }
 .cmv2-graf-tip-titulo {
   display: flex;

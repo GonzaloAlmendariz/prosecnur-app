@@ -115,7 +115,7 @@ export function MarcoPoblacionTab({
         data-qa-geometry-member
       >
         {flujo?.marcoViejo ? (
-          <AvisoModulo tone="info" title="Reconstruye el marco para ver cuánto recorta cada criterio" compact>
+          <AvisoModulo tone="info" title="Reconstruye el marco para ver cuánto recorta cada criterio">
             <p>El marco guardado no trae cuántos estudiantes deja fuera cada criterio.</p>
           </AvisoModulo>
         ) : null}

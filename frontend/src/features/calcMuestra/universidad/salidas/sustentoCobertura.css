@@ -5,18 +5,20 @@
    listo, pendiente por trabajo, y externo —que no se resuelve trabajando acá y
    por eso no se pinta como si faltara poco. */
 .cmv2-sustento-resumen { max-width: 760px; margin: 0 0 var(--pulso-space-2); font-size: var(--pulso-type-caption-size); line-height: 1.5; }
-.cmv2-sustento-lista { display: grid; gap: 2px; margin: 0 0 var(--pulso-space-2); padding: 0; list-style: none; }
+.cmv2-sustento-lista { display: grid; grid-auto-rows: 1fr; gap: 2px; margin: 0 0 var(--pulso-space-2); padding: 0; list-style: none; }
 .cmv2-sustento-lista li {
-  display: grid; grid-template-columns: 18px minmax(0, 22ch) 1fr; align-items: baseline;
-  gap: 8px; padding: 3px 6px; border-radius: var(--pulso-radius-chip);
+  display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); align-items: center;
+  gap: 12px; padding: 4px 8px; border-radius: var(--pulso-radius-chip);
 }
 .cmv2-sustento-lista li[data-estado="listo"] .cmv2-sustento-marca { color: var(--pulso-success-fg); }
 .cmv2-sustento-lista li[data-estado="pendiente"] { background: var(--pulso-surface-2); }
 .cmv2-sustento-lista li[data-estado="pendiente"] .cmv2-sustento-marca { color: var(--pulso-text-faint); }
 .cmv2-sustento-lista li[data-estado="externo"] { background: var(--pulso-warn-bg); }
 .cmv2-sustento-lista li[data-estado="externo"] .cmv2-sustento-marca { color: var(--pulso-warn-fg); }
-.cmv2-sustento-marca { display: inline-flex; align-items: center; }
-.cmv2-sustento-titulo { min-width: 0; }
+.cmv2-sustento-marca { display: inline-flex; flex: none; align-items: center; }
+/* El título en una sola línea y en el tamaño de subtítulo del sistema; el nombre completo va en el title de la fila. */
+.cmv2-sustento-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--pulso-type-subtitle-size); }
+.cmv2-sustento-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmv2-sustento-detalle { min-width: 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
 .cmv2-sustento-nota { display: inline-flex; align-items: center; gap: 5px; max-width: 760px; color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); }
 

@@ -38,7 +38,7 @@
   gap: var(--cmv2-space-3);
   padding: var(--cmv2-space-3);
   background: var(--cmv2-surface);
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-fuente-fila + .cmv2-fuente-fila {

@@ -85,7 +85,7 @@
   color: var(--pulso-text);
   font-variant-numeric: tabular-nums;
   font-weight: var(--pulso-weight-semibold);
-  transition: color 180ms ease;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* El movimiento explica un cambio; quien lo desactiva no pierde información. */

@@ -19,6 +19,7 @@ import {
   type RelatoBalance,
   type RelatoBalanceVariable,
 } from "../relatoModel";
+import { escalaBarra } from "../../../shared/graficos/escalaBarra";
 import { RelatoCifra } from "./relatoPartes";
 
 /** Tope de categorías dibujadas por variable; el resto se declara en cifra. */
@@ -51,13 +52,13 @@ function BarrasVariable({
                 <span className="cmv2-relato-balance-pista" aria-hidden="true">
                   <span
                     className="cmv2-relato-balance-marco"
-                    style={{ width: `${Math.round(categoria.marcoPct * 100)}%` }}
+                    style={escalaBarra(Math.round(categoria.marcoPct * 100) / 100)}
                   />
                 </span>
                 <span className="cmv2-relato-balance-pista" aria-hidden="true">
                   <span
                     className="cmv2-relato-balance-muestra"
-                    style={{ width: `${Math.round(muestraParcialPct * 100)}%` }}
+                    style={escalaBarra(Math.round(muestraParcialPct * 100) / 100)}
                   />
                 </span>
               </span>

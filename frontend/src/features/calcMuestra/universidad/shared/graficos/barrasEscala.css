@@ -1,0 +1,39 @@
+/* Barras de proporción con transform (M2, 19 nov 2026).
+   Cada barra llena su carril (`width: 100%`) y se recorta con scaleX(var(--p)) desde el borde izquierdo: el
+   carril conserva su radio y su overflow, así que el extremo redondeado no se deforma de forma visible. Al
+   montar corre el gesto canónico `pulso-mov-llena`; un cambio de dato anima el transform con la misma curva.
+   La variable --p la entrega `escalaBarra()`. */
+:is(
+  .cmv2-selcmp-track > span,
+  .cmv2-embcmp-track > span,
+  .cmv2-graf-tasa-track > span:not(.cmv2-graf-tasa-cierto),
+  .cmv2-mordidas-track > i,
+  .cmv2-hist-fila-barra,
+  .cmv2-perfil-facultad-track > span,
+  .cmv2-relato-barra-valor,
+  .cmv2-relato-balance-marco,
+  .cmv2-relato-balance-muestra
+) {
+  width: 100%;
+  transform: scaleX(var(--p, 0));
+  transform-origin: left center;
+  transition: transform var(--motion-dur-slow) var(--motion-ease-out);
+  animation: pulso-mov-llena var(--motion-dur-slow) var(--motion-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .cmv2-selcmp-track > span,
+    .cmv2-embcmp-track > span,
+    .cmv2-graf-tasa-track > span:not(.cmv2-graf-tasa-cierto),
+    .cmv2-mordidas-track > i,
+    .cmv2-hist-fila-barra,
+    .cmv2-perfil-facultad-track > span,
+    .cmv2-relato-barra-valor,
+    .cmv2-relato-balance-marco,
+    .cmv2-relato-balance-muestra
+  ) {
+    transition: none;
+    animation: none;
+  }
+}

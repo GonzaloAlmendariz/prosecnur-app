@@ -4,7 +4,7 @@
 .cmg-actor-estado { display: inline-flex; align-items: baseline; gap: 6px; color: var(--pulso-text); text-decoration: none; }
 .cmg-actor-estado strong { font-variant-numeric: tabular-nums; }
 .cmg-actor-estado small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
-.cmg-actor-estado svg { align-self: center; color: var(--pulso-text-faint); transition: transform .15s; }
+.cmg-actor-estado svg { align-self: center; color: var(--pulso-text-faint); transition: transform var(--motion-dur-fast); }
 .cmg-actor-estado:hover svg { transform: translateX(2px); color: var(--module-accent); }
 .cmg-sin-dato { color: var(--pulso-text-faint); font-weight: var(--pulso-weight-semibold); }
 .cmg-th-nota { margin-left: 2px; font-size: var(--pulso-type-micro-size); color: var(--pulso-text-faint); }

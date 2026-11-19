@@ -44,11 +44,11 @@ export function SustentoCoberturaCard({
       <ol className="cmv2-sustento-lista">
         {secciones.map((s) => (
           <li key={s.id} data-estado={s.disponible ? "listo" : s.origen === "externo" ? "externo" : "pendiente"}>
-            <span className="cmv2-sustento-marca" aria-hidden="true">
-              {s.disponible ? <Check size={13} /> : s.origen === "externo" ? <ExternalLink size={13} /> : <Circle size={13} />}
-            </span>
-            <span className="cmv2-sustento-titulo">
-              <b>{s.numero}.</b> {s.titulo}
+            <span className="cmv2-sustento-titulo" title={`${s.numero}. ${s.titulo}`}>
+              <span className="cmv2-sustento-marca" aria-hidden="true">
+                {s.disponible ? <Check size={13} /> : s.origen === "externo" ? <ExternalLink size={13} /> : <Circle size={13} />}
+              </span>
+              <span className="cmv2-sustento-nombre"><b>{s.numero}.</b> {s.titulo}</span>
             </span>
             {/* De dónde sale, en lenguaje llano (el campo literal va en title,
                 para quien lo mantenga), y el motivo cuando falta: un «no

@@ -89,7 +89,6 @@
   height: 100%;
   border-radius: 3px;
   background: color-mix(in srgb, var(--cmv2-accent) 72%, transparent);
-  transition: width 320ms var(--cmv2-ease-out, ease);
 }
 
 .cmv2-perfil-facultad-n,

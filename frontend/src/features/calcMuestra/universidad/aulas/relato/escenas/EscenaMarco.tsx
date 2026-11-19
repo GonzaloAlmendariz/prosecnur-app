@@ -6,6 +6,7 @@
  */
 import type { CSSProperties } from "react";
 import { fmtInt } from "../../../../sharedCore";
+import { escalaBarra } from "../../../shared/graficos/escalaBarra";
 import type { AulasNavigate } from "../../aulasSurfaceState";
 import type { RelatoEscenaMarco } from "../relatoModel";
 import { RelatoCifra, RelatoHuecos } from "./relatoPartes";
@@ -39,7 +40,7 @@ export function EscenaMarco({
               <span className="cmv2-relato-barra-pista" aria-hidden="true">
                 <span
                   className="cmv2-relato-barra-valor"
-                  style={{ width: `${Math.max(2, Math.round((item.elegibles / maxElegibles) * 100))}%` }}
+                  style={escalaBarra(Math.max(2, Math.round((item.elegibles / maxElegibles) * 100)) / 100)}
                 />
               </span>
               <span className="cmv2-relato-barra-cifra">{fmtInt(item.elegibles)}</span>

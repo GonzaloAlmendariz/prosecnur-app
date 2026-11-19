@@ -32,6 +32,7 @@ import {
   ComposicionCriterio,
   componerCriterio,
 } from "../shared/graficos/PrimitivasGrafico";
+import { escalaBarra } from "../shared/graficos/escalaBarra";
 import { tip, useTooltipGrafico } from "../shared/graficos/TooltipGrafico";
 import { asistenciaEsAcotada } from "./asistenciaAcotada";
 import type {
@@ -216,7 +217,7 @@ function FilaPerfil({
           tono: heredada ? "heredada" : "asistencia",
         })}
       >
-        <span className="cmv2-hist-fila-barra" style={{ width: `${ancho}%` }} />
+        <span className="cmv2-hist-fila-barra" style={escalaBarra(ancho / 100)} />
         {referencia !== null ? (
           <span className="cmv2-hist-fila-ref" style={{ left: `${Math.min(100, referencia * 100)}%` }} />
         ) : null}

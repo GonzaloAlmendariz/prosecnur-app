@@ -194,7 +194,7 @@
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--cmv2-accent) 55%, transparent),
     color-mix(in srgb, var(--cmv2-accent) 82%, transparent));
-  transition: width 320ms var(--cmv2-ease-out, ease);
+  transition: width var(--motion-dur-panel) var(--motion-ease-out);
 }
 
 .cmv2-hist-paso[data-tono="meta"] .cmv2-hist-paso-fill {
@@ -398,10 +398,9 @@
 
 .cmv2-hist-fila-barra {
   position: absolute;
-  inset: 3px auto 3px 0;
+  inset: 3px 0;
   border-radius: 2px;
   background: color-mix(in srgb, var(--cmv2-accent) 72%, transparent);
-  transition: width 320ms var(--cmv2-ease-out, ease);
 }
 
 /* Una facultad que hereda la cifra global lo dice con texto, no con textura: la
@@ -635,7 +634,7 @@
   background: color-mix(in srgb, var(--pulso-text-muted) 8%, transparent);
 }
 
-.cmv2-hist-apilado-track span { transition: width 320ms var(--cmv2-ease-out, ease); }
+.cmv2-hist-apilado-track span { transition: width var(--motion-dur-panel) var(--motion-ease-out); }
 .cmv2-hist-apilado-track span[data-tipo="efectiva"] { background: var(--pulso-success-fg); }
 .cmv2-hist-apilado-track span[data-tipo="rechazo"] { background: var(--pulso-warn-fg); }
 .cmv2-hist-apilado-track span[data-tipo="ausencia"] {
@@ -688,7 +687,7 @@
   font-weight: 500;
   color: var(--pulso-text-muted);
   cursor: pointer;
-  transition: background 160ms var(--cmv2-ease-out, ease), color 160ms var(--cmv2-ease-out, ease);
+  transition: background var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-hist-conmutador button:hover { color: var(--pulso-text); }

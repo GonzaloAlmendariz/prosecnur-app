@@ -900,7 +900,7 @@
   border: 1px solid var(--cmv2-border);
   border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
-  transition: border-color 140ms ease-out, background-color 140ms ease-out, transform 140ms ease-out;
+  transition: border-color var(--motion-dur-press) var(--motion-ease-out), background-color var(--motion-dur-press) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 @media (hover: hover) {

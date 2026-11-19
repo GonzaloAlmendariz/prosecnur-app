@@ -18,7 +18,7 @@
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
   user-select: none;
-  transition: background-color var(--motion-dur-fast, 120ms) var(--cmv2-ease-out, ease-out);
+  transition: background-color var(--motion-dur-fast, 120ms) var(--motion-ease-out);
 }
 
 .cmv2-uni-explica > summary::-webkit-details-marker { display: none; }
@@ -48,7 +48,7 @@
   flex: none;
   margin-left: auto;
   color: var(--pulso-text-muted);
-  transition: transform 200ms var(--cmv2-ease-in-out, ease-in-out);
+  transition: transform var(--motion-dur-base) var(--cmv2-ease-in-out, ease-in-out);
 }
 
 .cmv2-uni-explica[open] .cmv2-uni-explica-chevron { transform: rotate(180deg); }

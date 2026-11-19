@@ -158,7 +158,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--cmv2-accent);
-  transition: width var(--motion-dur-slow) var(--motion-ease-out);
 }
 
 .cmv2-relato-barra.is-foco .cmv2-relato-barra-valor {
@@ -734,7 +733,6 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  transition: width var(--motion-dur-base) var(--motion-ease-out);
 }
 
 .cmv2-relato-balance-marco {

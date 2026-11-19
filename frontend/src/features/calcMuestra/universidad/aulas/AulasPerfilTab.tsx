@@ -29,6 +29,7 @@ import {
   pct,
   type ComposicionDatos,
 } from "../shared/graficos/PrimitivasGrafico";
+import { escalaBarra } from "../shared/graficos/escalaBarra";
 import { tip, useTooltipGrafico } from "../shared/graficos/TooltipGrafico";
 import { PerfilSexoBloque } from "./PerfilSexoBloque";
 import { construirPerfilSexo } from "./perfilSexoModel";
@@ -211,7 +212,7 @@ Aulas y estudiantes elegibles no van juntos: una facultad puede tener pocas aula
                   ],
                 })}
               >
-                <span style={{ width: `${(fila.n / maxAulas) * 100}%` }} />
+                <span style={escalaBarra(maxAulas > 0 ? fila.n / maxAulas : 0)} />
               </span>
               <span className="cmv2-perfil-facultad-n">{fmtInt(fila.n)}</span>
               <span className="cmv2-perfil-facultad-eleg">{fmtInt(fila.elegibles)}</span>

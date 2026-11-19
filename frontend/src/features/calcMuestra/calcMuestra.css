@@ -2181,7 +2181,7 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-bold);
   cursor: pointer;
-  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  transition: color var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-press) var(--motion-ease-out), background var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .cmv2-busy-cancel:hover:not(:disabled) {
@@ -2221,7 +2221,7 @@
   color: currentColor;
   opacity: 0.6;
   cursor: pointer;
-  transition: opacity 0.12s ease, background 0.12s ease;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out), background var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .cmv2-msg-dismiss:hover {
@@ -3290,7 +3290,7 @@
   content: "";
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms var(--motion-ease-out);
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -4023,7 +4023,7 @@
   box-shadow: var(--cmv2-shadow-card);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-out),
-    border-color var(--motion-dur-fast) ease,
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
@@ -4165,7 +4165,7 @@
     opacity: 1;
     visibility: visible;
     transition:
-      opacity 140ms var(--motion-ease-out),
+      opacity var(--motion-dur-press) var(--motion-ease-out),
       visibility 0s;
   }
 }

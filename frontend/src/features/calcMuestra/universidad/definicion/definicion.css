@@ -24,7 +24,7 @@
 /* Los campos del formulario transicionan borde y anillo de foco (el ring en sí
    lo da calcMuestra.css; aquí solo se suaviza la entrada/salida del foco). */
 .cmv2-defi-var-card select {
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* Subtítulo bajo el select de un rol dual-hoja (condicion_curso): aclara que la
@@ -48,7 +48,7 @@
   color: var(--cmv2-accent-fg);
   cursor: help;
   border-bottom: 1px dotted var(--cmv2-accent-border);
-  transition: color 150ms ease, border-color 150ms ease;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -104,16 +104,16 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-defi-status.cmv2-uni-swap {
   transition:
-    filter 180ms ease,
-    opacity 180ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    filter var(--motion-dur-fast) var(--motion-ease-out),
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .cmv2-defi-status[data-tone="ok"] {
@@ -146,9 +146,9 @@
   border-radius: 14px;
   background: var(--cmv2-surface);
   transition:
-    border-color var(--motion-dur-fast, 150ms) ease,
-    box-shadow var(--motion-dur-fast, 150ms) var(--cmv2-ease-out, ease-out),
-    opacity var(--motion-dur-fast, 150ms) ease;
+    border-color var(--motion-dur-fast, 150ms) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast, 150ms) var(--motion-ease-out),
+    opacity var(--motion-dur-fast, 150ms) var(--motion-ease-out);
 }
 
 .cmv2-defi-upload-card.is-done {
@@ -239,10 +239,10 @@
   text-align: center;
   cursor: pointer;
   transition:
-    border-color var(--motion-dur-fast, 150ms) ease,
-    background var(--motion-dur-fast, 150ms) ease,
-    color var(--motion-dur-fast, 150ms) ease,
-    transform var(--motion-dur-press, 120ms) var(--cmv2-ease-out, ease-out);
+    border-color var(--motion-dur-fast, 150ms) var(--motion-ease-out),
+    background var(--motion-dur-fast, 150ms) var(--motion-ease-out),
+    color var(--motion-dur-fast, 150ms) var(--motion-ease-out),
+    transform var(--motion-dur-press, 120ms) var(--motion-ease-out);
 }
 
 /* El dashed vive también en reposo (presencia de "aquí se suelta el archivo");
@@ -256,8 +256,8 @@
   opacity: 0.45;
   transform: scale(0.985);
   transition:
-    opacity var(--motion-dur-base, 200ms) var(--cmv2-ease-out, ease-out),
-    transform var(--motion-dur-base, 200ms) var(--cmv2-ease-out, ease-out);
+    opacity var(--motion-dur-base, 200ms) var(--motion-ease-out),
+    transform var(--motion-dur-base, 200ms) var(--motion-ease-out);
   pointer-events: none;
 }
 
@@ -315,7 +315,7 @@
   border: 1px solid color-mix(in srgb, var(--cmv2-accent-border) 55%, transparent);
   background: var(--cmv2-accent-soft);
   color: var(--cmv2-accent-fg);
-  transition: transform var(--motion-dur-fast, 150ms) var(--cmv2-ease-out, ease-out);
+  transition: transform var(--motion-dur-fast, 150ms) var(--motion-ease-out);
 }
 
 .cmv2-defi-dropzone.is-disabled .cmv2-defi-dropzone-icon {
@@ -480,7 +480,7 @@
 /* Micro-confirmación al elegir columna: un solo pulso success que se disuelve. */
 @media (prefers-reduced-motion: no-preference) {
   .cmv2-defi-var-card[data-flash="true"] {
-    animation: cmv2-defi-flash-success 300ms var(--cmv2-ease-out, ease-out);
+    animation: cmv2-defi-flash-success var(--motion-dur-panel) var(--motion-ease-out);
   }
 }
 
@@ -609,7 +609,7 @@
   background: none;
   color: var(--pulso-text-muted);
   cursor: help;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -693,7 +693,7 @@
   font-weight: var(--pulso-weight-semibold);
   color: var(--cmv2-accent-fg);
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -719,7 +719,7 @@
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-muted);
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -886,7 +886,7 @@
   font-weight: var(--pulso-weight-semibold);
   color: var(--cmv2-accent-fg);
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {

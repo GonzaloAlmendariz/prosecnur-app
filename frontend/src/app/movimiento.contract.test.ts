@@ -27,18 +27,17 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     // los segmentados de Carga/estrategia/plataforma/fuente de Analítica se expanden como un solo gesto
     // (flex-basis + etiqueta) y rehacerlos exige rediseñar el control, y el nodo del mapa de lógica es SVG.
     "app/theme.css": 7,
+    // 2026-11-19: ocho barras de Cálculo de muestra pasan a transform (escalaBarra + barrasEscala.css): salen
+    // perfilMuestra, relato, mordidasEstudiante, embudoComparado y seleccionComparada; historicoEstudio 3 → 2 y
+    // graficos 2 → 1. Las que quedan son barras apiladas, el rango de dos extremos y el histograma, con su
+    // motivo en features/calcMuestra/barrasSinLayout.contract.test.ts.
     "features/calcMuestra/calcMuestra.css": 3,
     "features/calcMuestra/didactica/didactica.css": 1,
     "features/calcMuestra/motor/pestanas/cobertura.css": 1,
-    "features/calcMuestra/universidad/aulas/perfilMuestra.css": 1,
-    "features/calcMuestra/universidad/aulas/relato/relato.css": 2,
     "features/calcMuestra/universidad/criterios/criterios.css": 1,
-    "features/calcMuestra/universidad/criterios/mordidasEstudiante.css": 1,
-    "features/calcMuestra/universidad/definicion/historicoEstudio.css": 3,
+    "features/calcMuestra/universidad/definicion/historicoEstudio.css": 2,
     "features/calcMuestra/universidad/marco/marco.css": 1,
-    "features/calcMuestra/universidad/salidas/embudoComparado.css": 1,
-    "features/calcMuestra/universidad/salidas/seleccionComparada.css": 1,
-    "features/calcMuestra/universidad/shared/graficos/graficos.css": 2,
+    "features/calcMuestra/universidad/shared/graficos/graficos.css": 1,
     "features/calcMuestra/universidad/ui/ui.css": 1,
     "features/carga/carga-v2.css": 3,
     "features/dashboard/tabs/DimensionesTab/dimensiones.css": 2,

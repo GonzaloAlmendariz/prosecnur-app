@@ -3,7 +3,7 @@
  * del universo, la estimación viva de elegibles y las metas operativas del
  * diseño. Vive en el toolbar del módulo, no dentro de una pestaña.
  */
-import { esIndicadorVacio } from "./indicadoresVacios";
+import { agruparPendientes, esIndicadorVacio } from "./indicadoresVacios";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { AlertTriangle, BookOpenCheck, ChevronRight, ClipboardCheck, RotateCcw, School, ShieldCheck, Sigma, Target, Users } from "lucide-react";
 import {
@@ -110,6 +110,8 @@ export function causaDelResultado(
 type SummaryMetric = {
   label: string;
   value: number | null;
+  /** Indicadores del mismo grupo que están todos sin cifra se dibujan como una sola celda. */
+  grupo?: string;
   /** Valor de texto para el KPI que declara el método, no una cantidad. */
   texto?: string;
   /** De qué está hecha la cifra, cuando la cifra es una suma de decisiones. */
@@ -402,6 +404,9 @@ export function ResumenDiseno({
     : notaEscenario ? `${resultNote}; ${notaEscenario}` : resultNote;
   const alertaResultado = resultadoPorRehacer || Boolean(vigor.discrepa && vigor.delSorteo);
   const vacioResultado = resultadoPorRehacer ? "Por recalcular" : "Por calcular";
+  // Sólo se agrupan los "Por calcular": un resultado por recalcular conserva su celda por indicador, con la causa
+  // dicha una vez en la cabecera.
+  const grupoResultado = resultadoPorRehacer ? undefined : "resultado";
   const vacioMarco = marcoPorRehacer ? "Por recalcular" : "Por calcular";
 
   const metrics: SummaryMetric[] = [
@@ -451,6 +456,7 @@ export function ResumenDiseno({
     },
     {
       label: "Muestra objetivo",
+      grupo: grupoResultado,
       value: muestraObjetivo,
       note: notaResultado,
       icon: <Target size={16} aria-hidden="true" />,
@@ -459,6 +465,7 @@ export function ResumenDiseno({
     },
     {
       label: "Sobremuestra operativa",
+      grupo: grupoResultado,
       value: sobremuestraOperativa,
       note: notaResultado,
       icon: <ShieldCheck size={16} aria-hidden="true" />,
@@ -467,6 +474,7 @@ export function ResumenDiseno({
     },
     {
       label: "Se dimensiona con",
+      grupo: grupoResultado,
       value: null,
       texto: metodoDimensionado ?? undefined,
       note: metodoDimensionado ? "Alumnos por CH × efectividad" : notaResultado,
@@ -487,6 +495,7 @@ export function ResumenDiseno({
       // la diferencia ES información —son los tres adicionales—, pero con el
       // mismo rótulo se leen como una contradicción y no como un dato.
       label: "Aulas que pide el cálculo",
+      grupo: grupoResultado,
       value: aulasTitulares,
       // Sólo cuando hay algo que separar: con todo por fórmula, "165 fórmula"
       // repite el número de arriba y no dice nada.
@@ -565,7 +574,32 @@ export function ResumenDiseno({
         data-qa-geometry-group="calc-muestra/resumen-diseno"
         data-qa-geometry-contract="equal"
       >
-        {metrics.map((metric) => {
+        {agruparPendientes(metrics).map((celda) => {
+          if (celda.tipo === "pendientes") {
+            // Los cuatro del resultado sin calcular: un solo estado, dicho una vez, bajo un rótulo propio. Los nombres
+            // de los cuatro indicadores quedan en el título de la celda, no encadenados en el rótulo.
+            const estados = new Set(celda.indicadores.map((m) => m.vacio ?? "Por calcular"));
+            const notas = [...new Set(celda.indicadores.map((m) => m.note).filter(Boolean))];
+            const cubre = new Intl.ListFormat("es", { type: "conjunction" }).format(celda.indicadores.map((m) => m.label));
+            return (
+              <div
+                className="rec-resumen-item"
+                data-estado="vacio"
+                data-agrupada="true"
+                data-alerta={celda.indicadores.some((m) => m.alerta) ? "true" : undefined}
+                title={cubre}
+                key={celda.grupo}
+              >
+                <span className="rec-resumen-item-icon" aria-hidden="true">{celda.indicadores[0].icon}</span>
+                <span className="rec-resumen-item-copy">
+                  <small>Resultado del cálculo</small>
+                  <strong>{estados.size === 1 ? [...estados][0] : "Por calcular"}</strong>
+                  {notas.length ? <span>{notas.join("; ")}</span> : null}
+                </span>
+              </div>
+            );
+          }
+          const metric = celda.indicador;
           const vacio = esIndicadorVacio(metric);
           return (
             <div

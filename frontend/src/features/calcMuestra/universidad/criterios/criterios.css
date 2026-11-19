@@ -23,7 +23,7 @@
   border: 1px solid var(--cmv2-border);
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color var(--motion-dur-base) var(--motion-ease-out), background var(--motion-dur-base) var(--motion-ease-out);
 }
 .cmv2-crit-apply[data-attention="true"] {
   border-color: color-mix(in srgb, var(--cmv2-accent) 40%, var(--pulso-border));

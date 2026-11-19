@@ -14,7 +14,7 @@
 
 .cmv2-distelig-fila {
   display: grid;
-  grid-template-columns: 235px minmax(0, 1fr);
+  grid-template-columns: minmax(260px, 22%) minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   min-width: 0;
@@ -31,12 +31,13 @@
   white-space: nowrap;
 }
 
-/* El nombre de la facultad puede elidirse (está entero en su title); el conteo
- * de aulas es dato y no se recorta: "148 aulas" salía como "148 aula". */
+/* El nombre de la facultad envuelve en vez de recortarse (M2-7): es un dato operativo y "Karina Y Elena DE LA
+ * Jimen…" no decía cuál era. El conteo de aulas tampoco se recorta: "148 aulas" salía como "148 aula". */
 .cmv2-distelig-nombre-texto {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
 }
 
 .cmv2-distelig-nombre small {

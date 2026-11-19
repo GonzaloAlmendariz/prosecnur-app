@@ -17,6 +17,7 @@ import type {
   CalcMuestraAulasSelection,
   CalcMuestraReferenciaAsistencia,
 } from "../../../../api/calcMuestra";
+import { escalaBarra } from "../shared/graficos/escalaBarra";
 import { tip, tipAria, useTooltipGrafico } from "../shared/graficos/TooltipGrafico";
 import { seleccionComparada } from "./seleccionComparadaModel";
 import "./seleccionComparada.css";
@@ -41,8 +42,8 @@ export function SeleccionComparadaCard({
     1,
     ...comp.filas.flatMap((f) => [f.esperadasNuevas ?? 0, f.efectivasRef ?? 0]),
   );
-  const pct = (v: number | null): string =>
-    v == null || v <= 0 ? "0%" : `${Math.max(2, (v / escala) * 100)}%`;
+  const fraccion = (v: number | null): number =>
+    v == null || v <= 0 ? 0 : Math.max(0.02, v / escala);
   const etiquetaRef = periodo || "estudio anterior";
   const conRef = comp.totales.efectivasRef != null;
 
@@ -101,10 +102,10 @@ export function SeleccionComparadaCard({
                     return (
                       <span className="cmv2-selcmp-tracks" {...tip(datosTip)} aria-label={tipAria(datosTip)}>
                         <span className="cmv2-selcmp-track" data-serie="hoy">
-                          <span style={{ width: pct(f.esperadasNuevas) }} />
+                          <span style={escalaBarra(fraccion(f.esperadasNuevas))} />
                         </span>
                         <span className="cmv2-selcmp-track" data-serie="antes">
-                          <span style={{ width: pct(f.efectivasRef) }} />
+                          <span style={escalaBarra(fraccion(f.efectivasRef))} />
                         </span>
                       </span>
                     );

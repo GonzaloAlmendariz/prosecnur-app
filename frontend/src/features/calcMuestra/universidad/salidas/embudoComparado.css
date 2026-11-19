@@ -81,7 +81,6 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  transition: width 320ms var(--cmv2-ease-out, ease);
 }
 
 .cmv2-embcmp-track[data-serie="hoy"] > span { background: var(--pulso-success-fg); }

@@ -15,6 +15,7 @@
  */
 import { Fragment } from "react";
 import { fmtInt } from "../../../sharedCore";
+import { escalaBarra } from "./escalaBarra";
 import { tip } from "./TooltipGrafico";
 import "./graficos.css";
 
@@ -88,7 +89,7 @@ export function BarraTasa({
         {detalle ? <em>{detalle}</em> : null}
       </span>
       <span className="cmv2-graf-tasa-track">
-        <span style={{ width: `${ancho}%` }} />
+        <span style={escalaBarra(ancho / 100)} />
         {hayIntervalo ? (
           <span className="cmv2-graf-tasa-cierto" style={{ width: `${anchoCierto}%` }} />
         ) : null}

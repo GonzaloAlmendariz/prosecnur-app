@@ -13,6 +13,7 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { fmtInt } from "../../sharedCore";
+import { escalaBarra } from "../shared/graficos/escalaBarra";
 import { tip, tipAria, useTooltipGrafico } from "../shared/graficos/TooltipGrafico";
 import { pasoComparado, pasosComparables, pasosDelEmbudo } from "./embudoComparadoModel";
 import type { FichaFacultad } from "../criterios/fichaFacultadModel";
@@ -134,14 +135,14 @@ export function EmbudoComparadoFacultades({
               <span className="cmv2-embcmp-tracks" {...tip(datosTip)}>
                 <span className="cmv2-embcmp-track" data-serie="hoy">
                   {f.hoy != null ? (
-                    <span style={{ width: `${ancho(f.hoy)}%` }} />
+                    <span style={escalaBarra(ancho(f.hoy) / 100)} />
                   ) : (
                     <i>sin medir</i>
                   )}
                 </span>
                 <span className="cmv2-embcmp-track" data-serie="antes">
                   {f.antes != null ? (
-                    <span style={{ width: `${ancho(f.antes)}%` }} />
+                    <span style={escalaBarra(ancho(f.antes) / 100)} />
                   ) : (
                     <i>sin referencia</i>
                   )}
