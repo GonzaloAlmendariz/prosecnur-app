@@ -41,6 +41,8 @@ export function SugerenciasModuloBanda({ datos, mapa, grupos, ultima, onConfirma
   return (
     <section
       className="pulso-cv2-modsug-banda"
+      // C11: la banda entra subiendo con un fundido (app/movimiento.css), no de golpe.
+      data-entra="sube"
       aria-labelledby="pulso-cv2-modsug-banda-titulo"
       data-qa-geometry-group="codificacion/sugerencias"
       data-qa-geometry-contract="intrinsic"

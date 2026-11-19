@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
+import { useRecienAgregados } from "../../../components/useRecienAgregados";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { InsigniaCodigo } from "../tabla/InsigniaCodigo";
 import type { FilaDeRespuesta } from "./modeloDeCodificar";
@@ -51,6 +52,8 @@ export const FilaRespuesta = memo(function FilaRespuesta({
 }: FilaRespuestaProps) {
   const arrastre = useDraggable({ id: idDeArrastre(fila.clave) });
   const conExtra = extra !== null && extra !== undefined && extra !== false;
+  // El código recién asignado a la fila entra con el gesto corto (C10); la fila que se monta no anima los que trae.
+  const codigosRecientes = useRecienAgregados(fila.codigos.map((c) => c.id), fila.clave);
 
   return (
     <li
@@ -101,6 +104,7 @@ export const FilaRespuesta = memo(function FilaRespuesta({
               codigo={codigo}
               respuesta={fila.texto}
               enfocable={tabulable}
+              recienAgregada={codigosRecientes.has(codigo.id)}
               onQuitar={() => onQuitar(fila.clave, codigo.id)}
             />
           ))}

@@ -152,3 +152,12 @@ describe("un solo vocabulario de movimiento", () => {
     }
   });
 });
+
+describe("la tarjeta de código no cambia de alto al activarse el destino (C2)", () => {
+  test("los ejemplos y el aviso del lote comparten un hueco fijo de dos renglones, uno encima del otro", () => {
+    expect(reglaDe(codigos, ".pulso-cc-codigo-texto")).toMatch(/min-height:\s*calc\(var\(--pulso-type-caption-size\) \* 1\.4 \* 2\)/);
+    expect(reglaDe(codigos, ".pulso-cc-codigo-texto > *")).toMatch(/grid-area:\s*1 \/ 1/);
+    expect(reglaDe(codigos, ".pulso-cc-codigo-texto[data-con-aviso] > .pulso-cc-codigo-ejemplos")).toMatch(/opacity:\s*0/);
+    expect(codigos).toMatch(/\.pulso-cc-codigo-marcada \{[^}]*-webkit-line-clamp:\s*2/);
+  });
+});

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { Grupo, RespuestaUnica } from "../../../api/codificacion";
 import { llevarALaVista, useRecienAgregados } from "../../../components/useRecienAgregados";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
@@ -6,6 +6,7 @@ import { Tags } from "../../../vendor/lucide-react";
 import { GrupoCodificacionCard } from "../GrupoCodificacionCard";
 import { respuestasParecidas, type AvisoDelLote, type TarjetaDeCodigo } from "./modeloDeCodificar";
 import { TarjetaCodigoNuevo } from "./TarjetaCodigoNuevo";
+import { useDeslizarTarjetas } from "./useDeslizarTarjetas";
 
 export type PanelCodigosProps = {
   tarjetas: readonly TarjetaDeCodigo[];
@@ -65,7 +66,14 @@ export function PanelCodigos({
   onQuitarRespuesta,
   onAgregarRespuesta,
 }: PanelCodigosProps) {
-  const recientes = useRecienAgregados(tarjetas.map((t) => t.grupo.id));
+  const ids = tarjetas.map((t) => t.grupo.id);
+  const recientes = useRecienAgregados(ids);
+  // Subir, bajar y quitar un código deslizan las tarjetas (useDeslizarTarjetas): la foto de antes se toma en el gesto.
+  const lista = useRef<HTMLUListElement>(null);
+  const fotografiar = useDeslizarTarjetas(lista, ids);
+  const fotografiarConTecla = (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") fotografiar();
+  };
   return (
     <PanelDeMesa
       zona="codigos"
@@ -77,11 +85,18 @@ export function PanelCodigos({
     >
       <div className="pulso-cc-codigos-cuerpo" data-arrastrando={arrastrando ? "" : undefined}>
         {/* C1: las tarjetas de un renglón comparten el alto; una que muestra sus respuestas crece sola. */}
-        <ul className="pulso-cc-codigos-lista pulso-codificacion-grupos-list" data-qa-geometry-group="codificacion/codigos-tarjetas" data-qa-geometry-contract="intrinsic">
+        <ul
+          ref={lista}
+          className="pulso-cc-codigos-lista pulso-codificacion-grupos-list"
+          data-qa-geometry-group="codificacion/codigos-tarjetas"
+          data-qa-geometry-contract="intrinsic"
+          onPointerDownCapture={fotografiar}
+          onKeyDownCapture={fotografiarConTecla}
+        >
           {tarjetas.map((tarjeta, i) => {
             const id = tarjeta.grupo.id;
             return (
-              <li key={id} data-qa-geometry-member="" data-recien-agregado={recientes.has(id) ? "" : undefined} ref={recientes.has(id) ? llevarALaVista : undefined}>
+              <li key={id} data-codigo-id={id} data-qa-geometry-member="" data-recien-agregado={recientes.has(id) ? "" : undefined} ref={recientes.has(id) ? llevarALaVista : undefined}>
                 <GrupoCodificacionCard
                   tarjeta={tarjeta}
                   casosConTexto={casosConTexto}

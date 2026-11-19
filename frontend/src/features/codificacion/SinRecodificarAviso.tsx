@@ -23,39 +23,42 @@ export function SinRecodificarAviso({ variables }: { variables: readonly CodifSi
   if (!filas.length) return null;
 
   return (
-    <Alert kind={pendientes.length ? "warn" : "info"}>
-      <div className="pulso-sinrecod" data-testid="codificacion-sin-recodificar">
-        {pendientes.length ? (
-          <>
-            <strong>
-              {pendientes.length === 1
-                ? "1 pregunta marcada sigue sin decidir"
-                : `${pendientes.length} preguntas marcadas siguen sin decidir`}
-            </strong>
-            <p>Se entregan tal como vienen. Codifícalas o registra por qué no se codifican.</p>
-            <ul className="pulso-sinrecod-lista">
-              {pendientes.map((v) => (
-                <FilaPendiente key={v.parent} v={v} onDecidida={(motivo) => setDecididas((d) => ({ ...d, [v.parent]: motivo }))} />
-              ))}
-            </ul>
-          </>
-        ) : (
-          <strong>Todas las preguntas marcadas tienen una decisión.</strong>
-        )}
-        {yaDecididas.length ? (
-          <details className="pulso-sinrecod-decididas">
-            <summary>
-              {yaDecididas.length === 1 ? "1 se entrega sin recodificar por decisión" : `${yaDecididas.length} se entregan sin recodificar por decisión`}
-            </summary>
-            <ul>
-              {yaDecididas.map((v) => (
-                <li key={v.parent}><code>{v.parent}</code> — {v.motivo}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-      </div>
-    </Alert>
+    // C11: el aviso entra subiendo con un fundido (app/movimiento.css); el Alert del kit no recibe atributos.
+    <div data-entra="sube">
+      <Alert kind={pendientes.length ? "warn" : "info"}>
+        <div className="pulso-sinrecod" data-testid="codificacion-sin-recodificar">
+          {pendientes.length ? (
+            <>
+              <strong>
+                {pendientes.length === 1
+                  ? "1 pregunta marcada sigue sin decidir"
+                  : `${pendientes.length} preguntas marcadas siguen sin decidir`}
+              </strong>
+              <p>Se entregan tal como vienen. Codifícalas o registra por qué no se codifican.</p>
+              <ul className="pulso-sinrecod-lista">
+                {pendientes.map((v) => (
+                  <FilaPendiente key={v.parent} v={v} onDecidida={(motivo) => setDecididas((d) => ({ ...d, [v.parent]: motivo }))} />
+                ))}
+              </ul>
+            </>
+          ) : (
+            <strong>Todas las preguntas marcadas tienen una decisión.</strong>
+          )}
+          {yaDecididas.length ? (
+            <details className="pulso-sinrecod-decididas">
+              <summary>
+                {yaDecididas.length === 1 ? "1 se entrega sin recodificar por decisión" : `${yaDecididas.length} se entregan sin recodificar por decisión`}
+              </summary>
+              <ul>
+                {yaDecididas.map((v) => (
+                  <li key={v.parent}><code>{v.parent}</code>: {v.motivo}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      </Alert>
+    </div>
   );
 }
 

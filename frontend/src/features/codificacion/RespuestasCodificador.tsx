@@ -346,11 +346,18 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     const levantadas = respuestasLevantadas(seleccion, claveDeArrastre(evento.active.id));
     const destino = destinoDeSuelta(evento.over?.id);
     setLote((l) => ({ levantadas: [], paraNuevo: destino?.tipo === "nuevo" ? levantadas : l.paraNuevo }));
-    destinoDelSoltado.recordar(destino ? evento.over?.rect ?? null : null);
-    if (destino?.tipo === "codigo") {
-      pulso.marcar(destino.grupoId);
-      asignar(levantadas, destino.grupoId, "soltar");
-    }
+    // Sobre un código, asignar y el pulso esperan a que el fantasma llegue: con "Por codificar" la fila sale de
+    // la lista al asignarse y, sin ella, el soltado no se animaría (destinoDelSoltado.ts).
+    const grupoId = destino?.tipo === "codigo" ? destino.grupoId : null;
+    destinoDelSoltado.recordar(
+      destino ? evento.over?.rect ?? null : null,
+      grupoId
+        ? () => {
+            pulso.marcar(grupoId);
+            asignar(levantadas, grupoId, "soltar");
+          }
+        : undefined,
+    );
   }
 
   if (mesa.errorDeCarga) {

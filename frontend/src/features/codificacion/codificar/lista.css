@@ -256,6 +256,37 @@
     var(--pulso-shadow-high);
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
+  /* Entra subiendo con un fundido corto; al retirarse baja y se funde (C9). */
+  transition:
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(var(--pulso-space-2));
+  }
+}
+
+.pulso-cc-seleccion[data-saliendo] {
+  pointer-events: none;
+  animation: pulso-cc-seleccion-sale var(--motion-dur-press) var(--motion-ease-out) forwards;
+}
+
+@keyframes pulso-cc-seleccion-sale {
+  to {
+    opacity: 0;
+    transform: translateY(var(--pulso-space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-cc-seleccion {
+    transition: none;
+  }
+
+  .pulso-cc-seleccion[data-saliendo] {
+    animation: none;
+  }
 }
 
 .pulso-cc-seleccion-n {

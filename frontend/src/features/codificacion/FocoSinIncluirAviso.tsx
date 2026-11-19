@@ -61,6 +61,7 @@ export function FocoSinIncluirAviso({ resolucion, incluyendo, error, onIncluir, 
   return (
     <div
       className="pulso-cv2-foco-aviso"
+      data-entra="sube"
       data-audit-ready="codificacion-codificar"
       data-qa-geometry-group="codificacion/foco-sin-incluir"
       data-qa-geometry-contract="intrinsic"

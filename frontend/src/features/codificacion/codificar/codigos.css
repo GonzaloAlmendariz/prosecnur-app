@@ -21,6 +21,8 @@
 .pulso-cc-codigos-lista {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  /* La copia del código quitado se funde en su celda de antes, en posición absoluta (useDeslizarTarjetas). */
+  position: relative;
   align-items: stretch;
   gap: var(--pulso-space-3);
   margin: 0;
@@ -128,6 +130,21 @@
   }
 }
 
+/* El hueco de los ejemplos y del aviso del lote: dos renglones fijos, uno encima del otro. Al aparecer el aviso
+   los ejemplos se funden y el aviso entra en su lugar, sin que la tarjeta cambie de alto (C2). */
+.pulso-cc-codigo-texto {
+  display: grid;
+  min-height: calc(var(--pulso-type-caption-size) * 1.4 * 2);
+}
+
+.pulso-cc-codigo-texto > * {
+  grid-area: 1 / 1;
+}
+
+.pulso-cc-codigo-texto[data-con-aviso] > .pulso-cc-codigo-ejemplos {
+  opacity: 0;
+}
+
 /* Ejemplos de lo que lleva: dos renglones (plan 5.3, pasada a fondo); todos van en el `title`. */
 .pulso-cc-codigo-ejemplos {
   display: -webkit-box;
@@ -138,18 +155,36 @@
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-cc-codigo-sin {
   color: var(--pulso-text-faint);
 }
 
-/* Cuántos casos del lote ya tenían marcada la opción del código: frase entera, en su renglón. */
+/* Cuántos casos del lote ya tenían marcada la opción del código: ocupa el hueco de los ejemplos, hasta dos
+   renglones (el detalle va en el `title`). */
 .pulso-cc-codigo-marcada {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
-  line-height: 1.35;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-cc-codigo-ejemplos,
+  .pulso-cc-codigo-marcada {
+    transition: none;
+  }
 }
 
 /* El número del código en una tesela con el color del grupo. */

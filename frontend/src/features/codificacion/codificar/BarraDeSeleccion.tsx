@@ -1,6 +1,7 @@
-import { forwardRef } from "react";
+import { forwardRef, useLayoutEffect, useRef } from "react";
 import type { MarcaPrevia } from "../../../api/codificacion";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { alTerminarLaSalida } from "../../../components/salidaDeModal";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { X } from "../../../vendor/lucide-react";
 import type { CodigoTabla } from "../tabla/tablaCodificarModelo";
@@ -24,6 +25,10 @@ export type BarraDeSeleccionProps = {
   onSoltar: () => void;
   /** El foco vuelve a la lista de respuestas. */
   onSalir: () => void;
+  /** La barra se está retirando (copia inerte del último estado, ListaRespuestas): baja y se funde. */
+  saliendo?: boolean;
+  /** Termina la salida: se llama al acabar su animación. */
+  onSalida?: () => void;
 };
 
 /**
@@ -31,11 +36,24 @@ export type BarraDeSeleccionProps = {
  * Flota sobre el pie de la lista y no empuja las filas.
  */
 export const BarraDeSeleccion = forwardRef<AsignarACodigoRef, BarraDeSeleccionProps>(function BarraDeSeleccion(
-  { seleccionadas, conCodigo, cifras, aviso, codigos, comunes, marcas, veces, onAsignar, onCrear, onQuitar, onSoltar, onSalir },
+  { seleccionadas, conCodigo, cifras, aviso, codigos, comunes, marcas, veces, onAsignar, onCrear, onQuitar, onSoltar, onSalir, saliendo = false, onSalida },
   ref,
 ) {
+  // Mientras sale, nada de lo que contiene recibe foco ni clic (React 18 no conoce el atributo `inert`).
+  const raiz = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    raiz.current?.toggleAttribute("inert", saliendo);
+  }, [saliendo]);
   return (
-    <div className="pulso-cc-seleccion" role="toolbar" aria-label="Respuestas seleccionadas">
+    <div
+      ref={raiz}
+      className="pulso-cc-seleccion"
+      role={saliendo ? undefined : "toolbar"}
+      aria-label={saliendo ? undefined : "Respuestas seleccionadas"}
+      aria-hidden={saliendo ? true : undefined}
+      data-saliendo={saliendo ? "" : undefined}
+      onAnimationEnd={saliendo && onSalida ? alTerminarLaSalida(onSalida) : undefined}
+    >
       <span className="pulso-cc-seleccion-n" role="status">
         <strong>{formatoConteo(seleccionadas)}</strong> {seleccionadas === 1 ? "seleccionada" : "seleccionadas"}
       </span>

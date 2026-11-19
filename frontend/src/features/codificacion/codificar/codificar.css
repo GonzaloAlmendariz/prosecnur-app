@@ -577,6 +577,40 @@
   color: var(--pulso-warn-fg);
 }
 
+/* El valor que cambia (asignar, quitar, deshacer) baja a su sitio con un fundido corto. Dos keyframes iguales,
+   uno por fase (useAlternaAlCambiar), para repetir el gesto sin volver a montar la cifra (C10). */
+.pulso-cc-cifra-valor {
+  display: inline-block;
+}
+
+@keyframes pulso-cc-cifra-cambia-a {
+  from {
+    opacity: 0.35;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes pulso-cc-cifra-cambia-b {
+  from {
+    opacity: 0.35;
+    transform: translateY(-3px);
+  }
+}
+
+.pulso-cc-cifra-valor[data-fase="a"] {
+  animation: pulso-cc-cifra-cambia-a var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.pulso-cc-cifra-valor[data-fase="b"] {
+  animation: pulso-cc-cifra-cambia-b var(--motion-dur-base) var(--motion-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-cc-cifra-valor[data-fase] {
+    animation: none;
+  }
+}
+
 .pulso-cc-giro {
   transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }

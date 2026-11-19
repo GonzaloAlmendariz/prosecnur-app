@@ -82,6 +82,7 @@ export function AplicarOmitidasAviso({ omitidas, textosSinCodigo, incompletos = 
       ref={seccionRef}
       id={ID_AVISO_APLICAR}
       className="pulso-codif-omitidas"
+      data-entra="sube"
       aria-label="Preguntas y textos que no se aplicaron"
       data-testid="codificacion-aplicar-omitidas"
       // C1: sus bloques (revisión incompleta, preguntas, textos) son secciones independientes.

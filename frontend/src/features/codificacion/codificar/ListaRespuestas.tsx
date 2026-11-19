@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { RespuestaUnica } from "../../../api/codificacion";
 import { PULSO_TABLE_UMBRAL_VIRTUAL } from "../../../components/PulsoTable";
+import { useSalidaRetenida } from "../../../components/salidaDeModal";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { conModificador } from "../../../lib/teclado";
 import type { CodigoTabla } from "../tabla/tablaCodificarModelo";
 import type { AsignarACodigoRef } from "./AsignarACodigo";
-import { BarraDeSeleccion } from "./BarraDeSeleccion";
+import { BarraDeSeleccion, type BarraDeSeleccionProps } from "./BarraDeSeleccion";
 import { FilaRespuesta } from "./FilaRespuesta";
 import { marcasDelLote, type FilaDeRespuesta } from "./modeloDeCodificar";
 import {
@@ -262,6 +263,39 @@ export function ListaRespuestas({
     return filasElegidas[0].codigos.filter((c) => filasElegidas.every((f) => f.codigos.some((x) => x.id === c.id)));
   }, [filasElegidas]);
   const hayBarra = seleccion.claves.length > 0 && levantadas.length === 0;
+  // Al soltar la selección (o al levantar respuestas) la barra no desaparece en seco: una copia inerte de su
+  // último estado baja y se funde (C9). Con movimiento reducido no se retiene.
+  const salidaDeBarra = useSalidaRetenida(hayBarra);
+  const ultimaBarra = useRef<ReactElement<BarraDeSeleccionProps> | null>(null);
+
+  const barraViva = hayBarra ? (
+    <BarraDeSeleccion
+      ref={barra}
+      seleccionadas={seleccion.claves.length}
+      conCodigo={filasElegidas.filter((f) => f.codigos.length > 0).length}
+      cifras={cifras}
+      aviso={aviso}
+      codigos={codigos}
+      comunes={comunes}
+      marcas={lote.marcas}
+      veces={lote.veces}
+      onAsignar={(grupoId) => asignar(grupoId, false)}
+      onCrear={(nombre) => {
+        enfocarPendiente.current = true;
+        onCrear(seleccion.claves, nombre);
+      }}
+      onQuitar={() => onQuitarUltimo(seleccion.claves)}
+      onSoltar={() => onSeleccion(soltarSeleccion(seleccion))}
+      onSalir={() => {
+        enfocarPendiente.current = true;
+        onSeleccion({ ...seleccion });
+      }}
+    />
+  ) : null;
+  // La copia de la salida es la barra del último render en que estuvo viva.
+  useLayoutEffect(() => {
+    if (barraViva) ultimaBarra.current = barraViva;
+  });
 
   useEffect(() => {
     if (!abrirTrasElegir.current || !hayBarra) return;
@@ -322,30 +356,9 @@ export function ListaRespuestas({
         </ul>
       </div>
 
-      {hayBarra ? (
-        <BarraDeSeleccion
-          ref={barra}
-          seleccionadas={seleccion.claves.length}
-          conCodigo={filasElegidas.filter((f) => f.codigos.length > 0).length}
-          cifras={cifras}
-          aviso={aviso}
-          codigos={codigos}
-          comunes={comunes}
-          marcas={lote.marcas}
-          veces={lote.veces}
-          onAsignar={(grupoId) => asignar(grupoId, false)}
-          onCrear={(nombre) => {
-            enfocarPendiente.current = true;
-            onCrear(seleccion.claves, nombre);
-          }}
-          onQuitar={() => onQuitarUltimo(seleccion.claves)}
-          onSoltar={() => onSeleccion(soltarSeleccion(seleccion))}
-          onSalir={() => {
-            enfocarPendiente.current = true;
-            onSeleccion({ ...seleccion });
-          }}
-        />
-      ) : null}
+      {barraViva ?? (salidaDeBarra.saliendo && ultimaBarra.current
+        ? cloneElement(ultimaBarra.current, { ref: null, saliendo: true, onSalida: salidaDeBarra.terminar } as Partial<BarraDeSeleccionProps>)
+        : null)}
 
       <AyudaDeTeclas id={ayudaId} permiteVarios={permiteVarios} />
     </div>

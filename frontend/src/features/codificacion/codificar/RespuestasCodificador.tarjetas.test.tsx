@@ -308,6 +308,42 @@ describe("Codificar en tarjetas: la fila de una respuesta", () => {
   });
 });
 
+describe("Codificar en tarjetas: la barra de selección sale con gesto (C9)", () => {
+  test("al soltar la selección la barra se retira como copia inerte de su último estado y se va al terminar", async () => {
+    await montar("select_one");
+    clic("menos colas");
+    clic("mejor trato", { shiftKey: true });
+    const viva = host.querySelector<HTMLElement>('[role="toolbar"][aria-label="Respuestas seleccionadas"]');
+    expect(viva?.textContent).toContain("2 seleccionadas");
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Soltar la selección"]')?.click());
+    const saliendo = host.querySelector<HTMLElement>(".pulso-cc-seleccion[data-saliendo]");
+    expect(saliendo).not.toBeNull();
+    expect(saliendo?.getAttribute("aria-hidden")).toBe("true");
+    expect(saliendo?.hasAttribute("inert")).toBe(true);
+    expect(saliendo?.textContent).toContain("2 seleccionadas");
+    expect(host.querySelector('[role="toolbar"][aria-label="Respuestas seleccionadas"]')).toBeNull();
+    act(() => {
+      saliendo?.dispatchEvent(new Event("animationend", { bubbles: true }));
+    });
+    expect(host.querySelector(".pulso-cc-seleccion")).toBeNull();
+  });
+});
+
+describe("Codificar en tarjetas: lo que cambia al asignar se nota (C10)", () => {
+  test("el código recién asignado entra con el gesto de recién agregado y la cifra de casos con código repite su gesto", async () => {
+    await montar("select_one");
+    expect(host.querySelector(".pulso-ct-insignia[data-recien-agregado]")).toBeNull();
+    expect(host.querySelector(".pulso-cc-cifra-valor[data-fase]")).toBeNull();
+    soltar("menos colas", "codigo:ex_1");
+    const insignia = boton("menos colas").closest("li")?.querySelector(".pulso-ct-insignia");
+    expect(insignia?.hasAttribute("data-recien-agregado")).toBe(true);
+    const fase = host.querySelector(".pulso-cc-cifra-valor[data-fase]")?.getAttribute("data-fase");
+    expect(fase).toBe("a");
+    soltar("mejor trato", "codigo:ex_1");
+    expect(host.querySelector(".pulso-cc-cifra-valor[data-fase]")?.getAttribute("data-fase")).toBe("b");
+  });
+});
+
 describe("Codificar en tarjetas: tarjetas de código", () => {
   test("una tarjeta sin respuestas: tesela con el número, nombre, casos, barra en cero y su tecla; sin chip de origen", async () => {
     await montar("select_one");
@@ -362,6 +398,11 @@ describe("Codificar en tarjetas: tarjetas de código", () => {
     act(() => dnd.props?.onDragStart?.({ active: activo } as never));
     const tarjeta = host.querySelector('article[aria-label^="Código 1. Trato del personal"]');
     expect(tarjeta?.querySelector(".pulso-cc-codigo-marcada")?.textContent).toBe("3 de 4 casos ya tenían marcada esta opción");
+    // C2: el aviso ocupa el hueco de los ejemplos (mismo contenedor, ejemplos ocultos al lector), no un renglón más.
+    const hueco = tarjeta?.querySelector(".pulso-cc-codigo-texto");
+    expect(hueco?.hasAttribute("data-con-aviso")).toBe(true);
+    expect(hueco?.querySelector(".pulso-cc-codigo-marcada")).not.toBeNull();
+    expect(hueco?.querySelector(".pulso-cc-codigo-ejemplos")?.getAttribute("aria-hidden")).toBe("true");
   });
 });
 

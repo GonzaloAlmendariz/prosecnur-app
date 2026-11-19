@@ -4,7 +4,7 @@ import { defaultDropAnimation, defaultDropAnimationSideEffects, type DropAnimati
 // en JS, no por variables CSS: por eso van literales. 160 ms es `--motion-dur-fast`, 220 ms es `--motion-dur-base`
 // y la curva es `--motion-ease-out` (cubic-bezier(0.23, 1, 0.32, 1)); si cambian esos tokens, se cambian aquí.
 const DURACION_DE_SOLTADO_MS = 160;
-const DURACION_HACIA_EL_DESTINO_MS = 220;
+export const DURACION_HACIA_EL_DESTINO_MS = 220;
 const CURVA_DE_SOLTADO = "cubic-bezier(0.23, 1, 0.32, 1)";
 /** El fantasma sale levantado a 1.03 (arrastreMovimiento.css) y llega a 0.6: el contenedor se encoge lo que falta. */
 const ESCALA_AL_LLEGAR = 0.6 / 1.03;

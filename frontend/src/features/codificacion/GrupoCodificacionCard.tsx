@@ -129,21 +129,24 @@ export function GrupoCodificacionCard({
           <span />
         </span>
 
-        <p className="pulso-cc-codigo-ejemplos" title={ejemplos.length ? enumerar(ejemplos) : undefined}>
-          {ejemplos.length ? ejemplos.join(", ") : <span className="pulso-cc-codigo-sin">Sin respuestas</span>}
-        </p>
+        {/* Los ejemplos y el aviso del lote comparten un hueco de dos renglones: al levantar o elegir respuestas
+            el aviso reemplaza a los ejemplos con un fundido y la tarjeta no cambia de alto (codigos.css). */}
+        <div className="pulso-cc-codigo-texto" data-con-aviso={aviso ? "" : undefined}>
+          <p className="pulso-cc-codigo-ejemplos" title={ejemplos.length ? enumerar(ejemplos) : undefined} aria-hidden={aviso ? true : undefined}>
+            {ejemplos.length ? ejemplos.join(", ") : <span className="pulso-cc-codigo-sin">Sin respuestas</span>}
+          </p>
+          {aviso ? (
+            <p className={`pulso-cc-codigo-marcada${aviso.todas ? " is-todas" : ""}`} title={aviso.detalle}>
+              {aviso.frase}
+            </p>
+          ) : null}
+        </div>
 
         {cifras.fueraDeLaBase > 0 ? (
           <p className="pulso-cc-codigo-fuera">
             {cifras.fueraDeLaBase === 1
               ? "1 texto guardado no está en la base actual"
               : `${formatoConteo(cifras.fueraDeLaBase)} textos guardados no están en la base actual`}
-          </p>
-        ) : null}
-
-        {aviso ? (
-          <p className={`pulso-cc-codigo-marcada${aviso.todas ? " is-todas" : ""}`} title={aviso.detalle}>
-            {aviso.frase}
           </p>
         ) : null}
 
