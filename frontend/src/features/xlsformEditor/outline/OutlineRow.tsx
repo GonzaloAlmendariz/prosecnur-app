@@ -13,6 +13,7 @@
 // =============================================================================
 
 import { memo, useMemo } from "react";
+import { llevarALaVista } from "../../../components/useRecienAgregados";
 import { AsaArrastre } from "./AsaArrastre";
 import type { BuilderNode } from "../types";
 import { stripMarkdown } from "../helpers/markdown";
@@ -47,6 +48,8 @@ export type OutlineRowProps = {
   onInsertar?: AbrirInsertar;
   /** Nombre de la pieza cuando la arma un experimento («Escenario de la viñeta 2»): en vez de su texto con referencias. */
   tituloFijo?: string;
+  /** La pieza acaba de agregarse: entra con el gesto corto del kit y se lleva a la vista. */
+  recienAgregada?: boolean;
 };
 
 export const OutlineRow = memo(function OutlineRow({
@@ -60,6 +63,7 @@ export const OutlineRow = memo(function OutlineRow({
   onElegir,
   onInsertar,
   tituloFijo,
+  recienAgregada,
 }: OutlineRowProps) {
   const reglas = useContextoReglas();
   const requiredRaw = reglas?.requiredRaw(node.rowIndex);
@@ -76,6 +80,8 @@ export const OutlineRow = memo(function OutlineRow({
         className={`pulso-outline-row xfe-fila${active ? " is-active" : ""}`}
         data-outline-row={node.rowIndex}
         data-depth={node.depth}
+        data-recien-agregado={recienAgregada ? "" : undefined}
+        ref={recienAgregada ? llevarALaVista : undefined}
       >
         <AsaArrastre id={node.rowIndex} arrastrable={arrastrable} titulo="Arrastra para mover (Alt+↑ / Alt+↓)" etiqueta="Arrastra para mover" />
 

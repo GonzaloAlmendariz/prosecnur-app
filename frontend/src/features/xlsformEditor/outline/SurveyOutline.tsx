@@ -63,6 +63,7 @@ import type { LimiteSeccion } from "./SeccionEstructura";
 import { clavePlegado, estadoDe, useEstructuraStore } from "./storeEstructura";
 import { itemsInsertar } from "./tiposInsertables";
 import { useFlip } from "./useFlip";
+import { useRecienEnEstructura } from "./useRecienEnEstructura";
 import "./estructura.css";
 
 /** Clave del plegado de un sorteo: el código de su primer cálculo, que no cambia al mover o insertar filas. */
@@ -140,6 +141,7 @@ export function SurveyOutline({
   useLayoutEffect(() => abrirFormulario(formularioId), [abrirFormulario, formularioId]);
   const reglas = useContextoReglas();
   const flip = useFlip(scrollRef);
+  const recienAgregadas = useRecienEnEstructura(structure, formularioId);
 
   // ---------------------------------------------------------------------------
   // Árbol, filtro y líneas visibles
@@ -547,9 +549,10 @@ export function SurveyOutline({
             onAbrirPares,
             rotuloSorteo,
             tituloFijo,
+            recienAgregadas,
           }
         : null,
-    [structure, selectedRow, enRecorrido, arrastre, filtrando, plegada, avisosPorFila, limiteSeccion, onElegir, onPlegar, hayInsertar, abrirInsertar, onAbrirPares, rotuloSorteo, tituloFijo],
+    [structure, selectedRow, enRecorrido, arrastre, filtrando, plegada, avisosPorFila, limiteSeccion, onElegir, onPlegar, hayInsertar, abrirInsertar, onAbrirPares, rotuloSorteo, tituloFijo, recienAgregadas],
   );
 
   const itemsMenu = useMemo(

@@ -2,10 +2,11 @@
 // Se guarda al salir del campo o con Enter; Escape devuelve el valor guardado. Sin chips de borrador ni botones
 // «Aplicar» por fila, que recargaban la tabla del panel anterior (catalogs/SortableChoiceRow.tsx).
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GripVertical, Trash2 } from "../../../vendor/lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { llevarALaVista } from "../../../components/useRecienAgregados";
 import type { ChoiceItem } from "../types";
 
 type Props = {
@@ -18,9 +19,11 @@ type Props = {
   /** Campo que toma el foco al montar o al cambiar: la etiqueta de una opción nueva o el asa tras moverla. */
   enfocar?: "etiqueta" | "asa" | null;
   onEnfocado?: () => void;
+  /** La opción acaba de agregarse: entra con el gesto corto del kit y se lleva a la vista. */
+  recienAgregada?: boolean;
 };
 
-export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla, enfocar, onEnfocado }: Props) {
+export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla, enfocar, onEnfocado, recienAgregada }: Props) {
   const asa = useRef<HTMLButtonElement | null>(null);
   const campoEtiqueta = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -49,10 +52,16 @@ export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla,
     e.preventDefault();
     onMoverTecla(e.key === "ArrowUp" ? -1 : 1);
   };
+  // La referencia es estable mientras la marca no cambie: así llevarALaVista corre una vez por marca y no en cada render.
+  const referencia = useCallback((nodo: HTMLDivElement | null) => {
+    setNodeRef(nodo);
+    if (recienAgregada) llevarALaVista(nodo);
+  }, [setNodeRef, recienAgregada]);
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
 
   return (
-    <div ref={setNodeRef} style={style} className={isDragging ? "xfo-fila is-arrastre" : "xfo-fila"} data-qa-geometry-member>
+    <div ref={referencia} style={style}
+      className={isDragging ? "xfo-fila is-arrastre" : "xfo-fila"} data-qa-geometry-member data-recien-agregado={recienAgregada ? "" : undefined}>
       <button type="button" ref={asa} className="xfo-fila__asa" {...attributes} {...listeners} onKeyDown={teclaAsa}
         aria-label={`Mover la opción ${posicion}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Arrastra o usa ↑ y ↓ para moverla">
         <GripVertical size={14} aria-hidden="true" />

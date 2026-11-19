@@ -11,6 +11,7 @@
 // =============================================================================
 
 import { useId, type ReactNode } from "react";
+import { llevarALaVista } from "../../../components/useRecienAgregados";
 import { AsaArrastre } from "./AsaArrastre";
 import type { BuilderNode } from "../types";
 import { TypeIcon } from "../kit/TypeIcon";
@@ -44,6 +45,8 @@ export type SeccionEstructuraProps = {
   onInsertar?: AbrirInsertar;
   /** Nombre de la sección cuando la arma un experimento y no tiene rótulo («Página de la lista»). */
   tituloFijo?: string;
+  /** La sección acaba de agregarse: su cabecera entra con el gesto corto del kit. */
+  recienAgregada?: boolean;
   children: ReactNode;
 };
 
@@ -62,6 +65,7 @@ export function SeccionEstructura({
   onPlegar,
   onInsertar,
   tituloFijo,
+  recienAgregada,
   children,
 }: SeccionEstructuraProps) {
   const idHijos = useId();
@@ -81,6 +85,8 @@ export function SeccionEstructura({
           className={`pulso-outline-row xfe-sec-cab pulso-outline-row--${node.kind}${active ? " is-active" : ""}`}
           data-outline-row={node.rowIndex}
           data-depth={node.depth}
+          data-recien-agregado={recienAgregada ? "" : undefined}
+          ref={recienAgregada ? llevarALaVista : undefined}
         >
           <AsaArrastre
             id={node.rowIndex}

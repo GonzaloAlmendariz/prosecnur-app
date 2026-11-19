@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Plus, Search, Trash2 } from "../../../vendor/lucide-react";
+import { useRecienAgregados } from "../../../components/useRecienAgregados";
 import type { CatalogSummary } from "../types";
 import { OpcionFila } from "./OpcionFila";
 import { origenDeLista, textoOrigen, type OrigenLista } from "./opcionesModel";
@@ -36,6 +37,9 @@ export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuit
   const [codigo, setCodigo] = useState(lista.listName);
   const [busca, setBusca] = useState("");
   useEffect(() => { setCodigo(lista.listName); setBusca(""); }, [lista.listName]);
+  // La identidad es la fila del workbook: la opción nueva nace al final de su lista y no corre a las demás; renombrar
+  // o reordenar conserva el conjunto. La clave es la lista abierta: pasar a otra no cuenta como agregar.
+  const recientes = useRecienAgregados(lista.items.map((i) => String(i.rowIndex)), lista.listName);
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const visibles = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -100,7 +104,7 @@ export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuit
             <SortableContext items={visibles.map((i) => i.rowIndex)} strategy={verticalListSortingStrategy}>
               <div className="xfo-tabla__cuerpo" data-qa-geometry-group="xlsform/opciones-filas" data-qa-geometry-contract="intrinsic">
                 {visibles.map((op) => (
-                  <OpcionFila key={op.rowIndex} opcion={op} posicion={lista.items.indexOf(op) + 1}
+                  <OpcionFila key={op.rowIndex} opcion={op} recienAgregada={recientes.has(String(op.rowIndex))} posicion={lista.items.indexOf(op) + 1}
                     onCambio={(v) => onCambio(op.rowIndex, v)} onQuitar={() => onQuitar(op.rowIndex)}
                     onMoverTecla={onMoverTecla ? (d) => onMoverTecla(op.rowIndex, d) : undefined}
                     enfocar={enfocar?.rowIndex === op.rowIndex ? enfocar.campo : null} onEnfocado={onEnfocado} />

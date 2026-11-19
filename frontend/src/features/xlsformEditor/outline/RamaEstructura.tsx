@@ -30,6 +30,8 @@ export type ValorEstructura = {
   rotuloSorteo?: (fila: number, n: number) => string;
   /** Nombre de una pieza que arma un experimento (C11): «Tabla del par 3», «Escenario de la viñeta 2». */
   tituloFijo?: (fila: number) => string | undefined;
+  /** Códigos de las piezas recién agregadas (useRecienEnEstructura). */
+  recienAgregadas?: ReadonlySet<string>;
 };
 
 export const ContextoEstructura = createContext<ValorEstructura | null>(null);
@@ -75,6 +77,7 @@ export function RamaEstructura({
                 onElegir={c.onElegir}
                 onInsertar={c.onInsertar}
                 tituloFijo={c.tituloFijo?.(fila)}
+                recienAgregada={c.recienAgregadas?.has(h.nodo.name)}
               />
             </Fragment>
           );
@@ -143,6 +146,7 @@ export function RamaEstructura({
               onPlegar={c.onPlegar}
               onInsertar={c.onInsertar}
               tituloFijo={c.tituloFijo?.(fila)}
+              recienAgregada={c.recienAgregadas?.has(h.nodo.name)}
             >
               {abierta ? (
                 h.hijos.length || hueco?.contenedor === fila ? (
