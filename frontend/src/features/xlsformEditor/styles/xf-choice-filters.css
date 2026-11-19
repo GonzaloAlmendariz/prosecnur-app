@@ -368,6 +368,11 @@
 .xcf-casillas code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text-faint); }
 .xcf-casillas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xcf-casillas li.is-resaltada { background: var(--pulso-warn-bg); border-radius: 6px; }
+/* Lista corta: una columna y el rótulo entero, sin puntos suspensivos. */
+.xcf-casillas.is-una { grid-template-columns: minmax(0, 1fr); }
+.xcf-casillas.is-una label { grid-template-columns: auto minmax(2em, max-content) minmax(0, 1fr); align-items: start; }
+.xcf-casillas.is-una label > span { white-space: normal; overflow-wrap: anywhere; }
+.xcf-matriz__cuenta { flex: none; white-space: nowrap; }
 .xcf-codigo {
   margin: 0;
   padding: 8px 10px;
@@ -438,7 +443,10 @@
 .xcf-vista__controles.is-compacto .xcf-vista__rot code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xcf-vista__rot { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 .xcf-vista__rot span { color: var(--pulso-text-soft); }
-.xcf-vista__multi { display: flex; flex-direction: column; gap: 2px; max-height: 140px; overflow-y: auto; font-size: var(--pulso-type-body-size); }
+.xcf-vista__multi { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-x: hidden; overflow-y: auto; font-size: var(--pulso-type-body-size); }
+/* Las respuestas se leen enteras: el rótulo baja de línea en vez de salirse de la caja (el kit lo deja en una línea). */
+.xcf-vista__multi .pulso-switch-field { align-items: flex-start; max-width: 100%; }
+.xcf-vista__multi .pulso-switch-field-label { white-space: normal; overflow-wrap: anywhere; }
 .xcf-vista__pregunta { font-weight: var(--pulso-weight-semibold); line-height: 1.35; }
 .xcf-vista__opciones { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
 .xcf-vista__opciones li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--pulso-surface); font-size: var(--pulso-type-body-size); }

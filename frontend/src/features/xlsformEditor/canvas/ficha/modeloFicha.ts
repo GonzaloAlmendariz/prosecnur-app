@@ -8,6 +8,8 @@ import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, rowToRecord } from "..
 import type { BuilderNode, BuilderStructure, XlsformEditorSheet } from "../../types";
 
 export const esSeleccion = (base: string) => base === "select_one" || base === "select_multiple";
+/** Preguntas que responden con las opciones de una lista: las de selección y la de orden (`rank`). */
+export const tieneOpciones = (base: string) => esSeleccion(base) || base === "rank";
 export const esBloque = (node: Pick<BuilderNode, "kind">) => node.kind === "section" || node.kind === "repeat";
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -505,7 +505,8 @@ export function analizarFiltro({ structure, choices }: EntradaModelo, fila: numb
     if (nunca.length) {
       let arreglo: { columna: string; cambios: { de: string; a: string }[] } | null = null;
       const c = forma.cascada;
-      if (c && c.forma !== "incluye") {
+      // Con `name` por columna (marcadas en otra pregunta) no hay códigos que corregir: serían los de la opción.
+      if (c && c.forma !== "incluye" && c.columna !== "name") {
         const iC = choices.columns.indexOf(c.columna);
         const madre = porEntrada.get(c.madre);
         const codigosMadre = new Set(madre?.respuestas?.map((r) => r.codigo) ?? []);

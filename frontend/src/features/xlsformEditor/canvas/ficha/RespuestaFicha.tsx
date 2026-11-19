@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Search } from "../../../../vendor/lucide-react";
 import { Sello, tipoPregunta } from "../../kit";
 import type { BuilderNode, CatalogSummary, ChoiceItem } from "../../types";
-import { esSeleccion, plural } from "./modeloFicha";
+import { plural, tieneOpciones } from "./modeloFicha";
 import { BotonIr, EnlaceIr } from "./piezasFicha";
 import { textoPreguntaPlano } from "../../helpers/markdownPregunta";
 
@@ -29,7 +29,7 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
   const base = node.typeInfo.base;
   const [eligiendo, setEligiendo] = useState(false);
   const [todas, setTodas] = useState(false);
-  if (!esSeleccion(base)) return <RespuestaCampo base={base} />;
+  if (!tieneOpciones(base)) return <RespuestaCampo base={base} />;
 
   const lista = node.typeInfo.listName;
   const conOpciones = catalogs.filter((c) => c.items.length > 0);

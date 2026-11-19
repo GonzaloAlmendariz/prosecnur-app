@@ -79,7 +79,7 @@ export function VistaEncuestado({ a, choices, respuestas, onRespuesta, destello 
                 ))}
               </ul>
             ) : sinResponder ? (
-              <p className="xcf-nota" aria-live="polite">Elige una respuesta arriba para ver las opciones.</p>
+              <p className="xcf-nota" aria-live="polite">{a.entradas.every((e) => e.respuestas) ? "Elige una respuesta arriba para ver las opciones." : "Escribe un valor arriba para ver las opciones."}</p>
             ) : <div className="xcf-vista__vacia" aria-live="polite">La pregunta se muestra sin opciones.</div>}
             <div className="xcf-nota">{visibles?.length ?? 0} de {a.opciones.length} opciones</div>
           </>

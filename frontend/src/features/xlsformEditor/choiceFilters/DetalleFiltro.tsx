@@ -14,9 +14,10 @@ import { stripMarkdown } from "../helpers/markdown";
 import type { FraseFiltro } from "./fraseFiltro";
 import { ChipEstado } from "./ListaFiltros";
 import { ListaFija } from "./ListaFija";
+import { ListaMarcadas } from "./ListaMarcadas";
 import { MatrizCascada } from "./MatrizCascada";
 import { MatrizPorOpcion } from "./MatrizPorOpcion";
-import { nombreDeTipo, respuestasIniciales, type AnalisisFiltro, type Diagnostico, type Respuestas } from "./modeloFiltros";
+import { esMarcadasAntes, nombreDeTipo, respuestasIniciales, type AnalisisFiltro, type Diagnostico, type Respuestas } from "./modeloFiltros";
 import { OpcionesDeExpresion } from "./OpcionesDeExpresion";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
 import { VistaEncuestado } from "./VistaEncuestado";
@@ -117,6 +118,10 @@ export function DetalleFiltro({ id, a, frase, workbook, porNombre, candidatas, o
         </div>
       );
     }
+    // Repite lo marcado en otra pregunta: no hay columna que editar, sólo las opciones que se muestran siempre.
+    if (esMarcadasAntes(a) && a.cascada && workbook) {
+      return <ListaMarcadas a={a} editable={editable} onFija={(cod) => escribir(alternarFijaCascada(workbook, a.fila, a.cascada!, cod))} />;
+    }
     if (a.tipo === "cascada" && a.cascada && workbook) {
       const madre = respuestas[a.cascada.madre];
       return <MatrizCascada a={a} choices={choices} actual={Array.isArray(madre) ? madre : madre ? [madre] : []} resaltadas={resaltadas} editable={editable}
@@ -179,7 +184,7 @@ export function DetalleFiltro({ id, a, frase, workbook, porNombre, candidatas, o
             return (
               <li key={i} className={grave ? "xcf-diag is-grave" : "xcf-diag"}>
                 <span className="xcf-diag__icono" aria-hidden="true">!</span>
-                <span className="xcf-diag__texto">{t.titulo}<span className="xcf-diag__sub">{t.sub}</span></span>
+                <span className="xcf-diag__texto"><span className="xcf-diag__titulo">{t.titulo}</span><span className="xcf-diag__sub">{t.sub}</span></span>
                 {t.arreglo && editable ? <PulsoButton variant="secondary" size="sm" onClick={t.arreglo.aplicar}>{t.arreglo.texto}</PulsoButton> : null}
                 {t.ver ? <PulsoButton variant="ghost" size="sm" onClick={() => verCaso(d)}>Ver el caso</PulsoButton> : null}
               </li>

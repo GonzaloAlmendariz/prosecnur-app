@@ -13,7 +13,7 @@ import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
 import type { BuilderNode, BuilderStructure } from "../../types";
 import { FilaRegla } from "./FilaRegla";
 import { ObligatoriaSegun } from "./ObligatoriaSegun";
-import { DESTINO_REGLA, esSeleccion, focoParaPestana, type ClaveReglaFicha } from "./modeloFicha";
+import { DESTINO_REGLA, focoParaPestana, tieneOpciones, type ClaveReglaFicha } from "./modeloFicha";
 import { BotonIr, CodigoXlsform, Lectura } from "./piezasFicha";
 
 export type FilaVisible = "oblig" | "cond" | "regla" | "calc" | "filtro" | "repite";
@@ -195,7 +195,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
         </FilaRegla>,
       );
     } else if (k === "filtro") {
-      const aplica = esSeleccion(node.typeInfo.base);
+      const aplica = tieneOpciones(node.typeInfo.base);
       const lect = m.filtro ? leer("choice_filter", m.filtro.raw) : null;
       const lista = lect?.lista || m.filtro?.lista || node.typeInfo.listName;
       out.push(

@@ -26,8 +26,14 @@ function conColumna(hoja: XlsformEditorSheet, columna: string): XlsformEditorShe
   return { ...hoja, columns: [...hoja.columns, columna], rows: hoja.rows.map((r) => [...r, ""]) };
 }
 
+/** Columnas que identifican o rotulan a la opción. */
+const esColumnaDeIdentidad = (columna: string) => columna === "name" || columna === "list_name" || columna.startsWith("label");
+
 /** Cambia la celda `columna` de todas las filas de la lista cuyo código está en `nuevo` (función del valor actual). */
 function editarCeldas(wb: XlsformEditorWorkbook, lista: string, columna: string, nuevo: (codigo: string, actual: string) => string | null): XlsformEditorWorkbook {
+  // El código, la lista y el rótulo identifican a la opción: un filtro los lee, nunca los escribe. Un filtro de
+  // "Marcadas en otra pregunta" tiene `name` por columna, y escribir ahí borraba o duplicaba códigos.
+  if (esColumnaDeIdentidad(columna)) return wb;
   const choices = conColumna(wb.choices, columna);
   const iL = choices.columns.indexOf("list_name");
   const iN = choices.columns.indexOf("name");
