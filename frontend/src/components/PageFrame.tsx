@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 import type { ModuleCommandBar, ModuleCommandBarProps } from "./ModuleCommandBar";
-import { useCambioDeVista } from "./useCambioDeVista";
+import { useCambioDeVistaConDireccion } from "./useCambioDeVista";
 
 /**
  * Un elemento que ES una `ModuleCommandBar`, no «cualquier nodo». Sin esto el
@@ -75,8 +75,10 @@ export function PageFrame({
   const headerRef = useRef<HTMLElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
-  // Entrada breve del cuerpo al cambiar de sección o pestaña (useCambioDeVista; CSS en app/movimiento.css).
-  const cambioDeVista = useCambioDeVista();
+  // Entrada breve del cuerpo al cambiar de sección o pestaña, desde el lado hacia el que se navegó
+  // (useCambioDeVista; CSS en app/movimiento.css).
+  const cambioDeVista = useCambioDeVistaConDireccion();
+  const cambioDeVistaPrevioRef = useRef(cambioDeVista);
   const previousResetKeyRef = useRef(resetScrollKey);
   const resolvedScrollOwner = scrollOwner ?? (bodyMode === "fill" ? "panels" : "page");
   const classes = [
@@ -103,13 +105,23 @@ export function PageFrame({
       return;
     }
 
-    const bodyAnimation = body.animate(
-      [
-        { opacity: 0, transform: "translateY(8px) scale(0.997)" },
-        { opacity: 1, transform: "translateY(0) scale(1)" },
-      ],
-      { duration: 190, easing: PAGE_MOTION_EASE, fill: "backwards" },
-    );
+    // Si la clave cambió porque cambió la sección o la pestaña, el cuerpo ya entra con la hoja
+    // (data-cambio-vista, con su dirección). Una animación de script se compone encima de la de CSS y taparía
+    // de qué lado se navegó: el cuerpo no se anima dos veces. Cubre también la página que deriva su clave un
+    // render más tarde: la animación de la hoja ya corre.
+    const vistaYaEntra =
+      cambioDeVistaPrevioRef.current !== cambioDeVista ||
+      (typeof body.getAnimations === "function" &&
+        body.getAnimations().some((a) => "animationName" in a && String(a.animationName).startsWith("pulso-mov-vista")));
+    const bodyAnimation = vistaYaEntra
+      ? undefined
+      : body.animate(
+          [
+            { opacity: 0, transform: "translateY(8px) scale(0.997)" },
+            { opacity: 1, transform: "translateY(0) scale(1)" },
+          ],
+          { duration: 190, easing: PAGE_MOTION_EASE, fill: "backwards" },
+        );
 
     const headerAnimation = headerRef.current?.animate(
       [
@@ -128,11 +140,32 @@ export function PageFrame({
     );
 
     return () => {
-      bodyAnimation.cancel();
+      bodyAnimation?.cancel();
       headerAnimation?.cancel();
       toolbarAnimation?.cancel();
     };
   }, [resetScrollKey]);
+
+  // Después del efecto de arriba: guarda el cambio de vista de este commit para comparar en el siguiente.
+  useLayoutEffect(() => {
+    cambioDeVistaPrevioRef.current = cambioDeVista;
+  });
+
+  // Eje y sentido van en la raíz del documento y no en el cuerpo: es un dato de la navegación, no de este
+  // marco, y así el marcado del cuerpo no cambia con la dirección (las huellas de caracterización no lo ven).
+  // Se escribe antes de pintar, junto con la fase nueva, para que la hoja lo lea al arrancar la animación.
+  useLayoutEffect(() => {
+    if (!cambioDeVista) return;
+    const raiz = document.documentElement;
+    raiz.setAttribute("data-cambio-vista-eje", cambioDeVista.eje);
+    if (cambioDeVista.sentido) raiz.setAttribute("data-cambio-vista-dir", cambioDeVista.sentido);
+    else raiz.removeAttribute("data-cambio-vista-dir");
+    // Al desmontar o al cambiar de vista no queda nada pegado en la raíz.
+    return () => {
+      raiz.removeAttribute("data-cambio-vista-eje");
+      raiz.removeAttribute("data-cambio-vista-dir");
+    };
+  }, [cambioDeVista]);
 
   return (
     <section className={classes} data-audit-ready={auditReady === false ? "false" : auditReady || undefined}>
@@ -169,7 +202,7 @@ export function PageFrame({
       <div
         ref={bodyRef}
         className={`pulso-page-frame-body pulso-page-frame-body--${bodyMode}`}
-        data-cambio-vista={cambioDeVista ?? undefined}
+        data-cambio-vista={cambioDeVista?.fase}
       >
         {children}
       </div>

@@ -148,26 +148,38 @@
 }
 
 /* =============================================================================
-   Cambio de sección o pestaña (6 nov 2026)
+   Cambio de sección o pestaña (6 nov 2026; con dirección desde el 18 nov 2026)
    =============================================================================
    La ruta ya entra con `.pulso-route-surface`; la sección y la pestaña viven en la query y no re-montan nada,
    así que el contenido saltaba. PageFrame marca su cuerpo con data-cambio-vista="a"|"b" (useCambioDeVista),
    que alterna en cada cambio: dos keyframes iguales con distinto nombre reinician la entrada sin re-montar la
-   vista. Sólo el cuerpo: la barra de pestañas queda quieta. Breve (--motion-dur-fast) y sutil (4 px). */
+   vista. Sólo el cuerpo: la barra de pestañas queda quieta. Breve (--motion-dur-fast).
+   El cuerpo entra desde el lado hacia el que se navegó (lib/navegacion/ordenDeVista.ts): la sección siguiente
+   desde la derecha y la anterior desde la izquierda; la pestaña de más abajo en el rail desde abajo y la de más
+   arriba desde arriba. Eje y sentido son atributos de :root, fuera del marcado del cuerpo. Sin dirección conocida, el gesto de siempre (4 px hacia arriba). El desplazamiento llega
+   por variables y lo fijan las reglas de atributo: un solo par de keyframes sirve a todos los casos. */
 @keyframes pulso-mov-vista-a {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translate(var(--mov-vista-dx), var(--mov-vista-dy)); }
 }
 
 @keyframes pulso-mov-vista-b {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translate(var(--mov-vista-dx), var(--mov-vista-dy)); }
 }
 
 .pulso-page-frame-body[data-cambio-vista] {
+  /* Gesto sin dirección; el eje y el sentido de la navegación llegan como atributos de la raíz (PageFrame). */
+  --mov-vista-dx: 0px;
+  --mov-vista-dy: 4px;
   animation-duration: var(--motion-dur-fast);
   animation-timing-function: var(--motion-ease-out);
   /* backwards, no both: un transform retenido haría del cuerpo el containing block de sus fixed. */
   animation-fill-mode: backwards;
 }
+
+:root[data-cambio-vista-eje="seccion"][data-cambio-vista-dir="adelante"] .pulso-page-frame-body[data-cambio-vista] { --mov-vista-dx: 10px; --mov-vista-dy: 0px; }
+:root[data-cambio-vista-eje="seccion"][data-cambio-vista-dir="atras"] .pulso-page-frame-body[data-cambio-vista] { --mov-vista-dx: -10px; --mov-vista-dy: 0px; }
+:root[data-cambio-vista-eje="pestana"][data-cambio-vista-dir="adelante"] .pulso-page-frame-body[data-cambio-vista] { --mov-vista-dy: 8px; }
+:root[data-cambio-vista-eje="pestana"][data-cambio-vista-dir="atras"] .pulso-page-frame-body[data-cambio-vista] { --mov-vista-dy: -8px; }
 
 .pulso-page-frame-body[data-cambio-vista="a"] { animation-name: pulso-mov-vista-a; }
 .pulso-page-frame-body[data-cambio-vista="b"] { animation-name: pulso-mov-vista-b; }
