@@ -1,0 +1,20 @@
+/* Salida de las dos ventanas con velo del perfil de aulas, reemplazo y refuerzo (W18). Quien las monta las quita de
+   golpe: useModalPropio deja una copia inerte del velo con data-saliendo, que hace la salida y se retira sola. Es lo
+   inverso de la entrada del velo (un fundido); el panel se va con él. Solo opacity; apagada con movimiento reducido. */
+
+.aulas-reemplazo-fondo[data-saliendo],
+.aulas-refuerzo-fondo[data-saliendo] {
+  animation: aulas-ventana-velo-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes aulas-ventana-velo-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aulas-reemplazo-fondo[data-saliendo],
+  .aulas-refuerzo-fondo[data-saliendo] {
+    animation: none;
+  }
+}

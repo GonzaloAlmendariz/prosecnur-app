@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { SearchX } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { createPortal } from "react-dom";
+import { useModalPropio } from "../../../../components/salidaDeModal";
 
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { ChipDato, ChipHora, ChipLugar } from "./AulasSistemaPabellon";
@@ -14,6 +15,7 @@ import { facultadCorta } from "./facultadEnPalabras";
 import { pronosticoDelAula } from "./pronosticoDelAula";
 import { planDeRefuerzo, refuerzosDeFacultad, type CandidatoDeRefuerzo } from "./refuerzosDeFacultad";
 import "./aulasPopoverRefuerzo.css";
+import "./aulasSalidaDeVentanas.css";
 
 /**
  * **Dónde se aplican los refuerzos (C).** El popover que faltaba.
@@ -56,6 +58,8 @@ export function AulasPopoverRefuerzo({ facultad, filas, deuda, cuota, deficit, p
   onCerrar: () => void;
 }): ReactNode {
   const caja = useRef<HTMLDivElement | null>(null);
+  // Quien lo monta lo desmonta de golpe: al irse deja una copia inerte del velo que hace la salida (aulasSalidaDeVentanas.css).
+  const modal = useModalPropio<HTMLDivElement, HTMLDivElement>();
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
@@ -73,7 +77,7 @@ export function AulasPopoverRefuerzo({ facultad, filas, deuda, cuota, deficit, p
   }, [onCerrar]);
 
   return createPortal(
-    <div className="aulas-refuerzo-fondo" role="presentation">
+    <div ref={modal.raiz} className="aulas-refuerzo-fondo" role="presentation">
       <div
         className="aulas-refuerzo-popover"
         data-pulso-panel="aulas-refuerzo"

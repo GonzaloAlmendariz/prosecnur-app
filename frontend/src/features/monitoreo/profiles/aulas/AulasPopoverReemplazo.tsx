@@ -1,9 +1,10 @@
 import { enumerar } from "../../../../lib/enumerar";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { SearchX } from "../../../../vendor/lucide-react";
 import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { createPortal } from "react-dom";
+import { useModalPropio } from "../../../../components/salidaDeModal";
 
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { ChipDato, ChipHora, ChipLugar } from "./AulasSistemaPabellon";
@@ -18,6 +19,7 @@ import { composicionDelAula } from "./composicionDelAula";
 import { pronosticoDelAula } from "./pronosticoDelAula";
 import { facultadCorta } from "./facultadEnPalabras";
 import { fmt, pctPerfil } from "./kpisDeAulas";
+import "./aulasSalidaDeVentanas.css";
 
 /**
  * A quién ir cuando un aula no sale.
@@ -646,14 +648,26 @@ export function AulasPopoverReemplazo({
   if (!abierto || typeof document === "undefined") return null;
 
   return createPortal(
+    <VentanaDeReemplazo {...resto} onCerrar={onCerrar} innerRef={(el) => { caja.current = el; }} />,
+    document.body,
+  );
+}
+
+/**
+ * El velo y su contenido, aparte del portal para que su desmontaje, sea porque `abierto` pasa a falso o porque quien
+ * lo monta lo quita, deje la copia inerte que hace la salida (aulasSalidaDeVentanas.css).
+ */
+function VentanaDeReemplazo(props: ComponentProps<typeof ContenidoDeReemplazo>) {
+  const modal = useModalPropio<HTMLDivElement, HTMLDivElement>();
+  return (
     <div
+      ref={modal.raiz}
       className="aulas-reemplazo-fondo"
       role="dialog"
       aria-modal="true"
-      aria-label={`Reemplazar ${resto.caido.operational_code || resto.caido.classroom_id}`}
+      aria-label={`Reemplazar ${props.caido.operational_code || props.caido.classroom_id}`}
     >
-      <ContenidoDeReemplazo {...resto} onCerrar={onCerrar} innerRef={(el) => { caja.current = el; }} />
-    </div>,
-    document.body,
+      <ContenidoDeReemplazo {...props} />
+    </div>
   );
 }

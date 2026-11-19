@@ -1,0 +1,28 @@
+/* Salida del panel "Configurar cuota" (W18): quien lo monta lo quita de golpe, así que useModalPropio deja una copia
+   inerte del velo con data-saliendo. El velo se funde y el panel se retira hacia su borde, lo inverso de su entrada
+   (data-entra="lado"). Solo transform y opacity; apagada con movimiento reducido. */
+
+.mon-cuotas-velo[data-saliendo] {
+  animation: mon-cuotas-velo-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+.mon-cuotas-velo[data-saliendo] .mon-cuotas-panel {
+  animation: mon-cuotas-panel-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes mon-cuotas-velo-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes mon-cuotas-panel-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(var(--pulso-space-6)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-cuotas-velo[data-saliendo],
+  .mon-cuotas-velo[data-saliendo] .mon-cuotas-panel {
+    animation: none;
+  }
+}

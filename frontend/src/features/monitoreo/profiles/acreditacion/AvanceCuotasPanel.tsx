@@ -5,12 +5,14 @@ import type { MonitoreoCuota, MonitoreoCuotaPublico } from "../../../../api/moni
 import { Alert } from "../../../../components/Alert";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { useModalPropio } from "../../../../components/salidaDeModal";
 import type { PanelDeclarado } from "../../../../lib/navegacion/paneles";
 import { Eye, Loader2, Target, Trash2, Wand2, X } from "../../../../vendor/lucide-react";
 import { SelectorDeSubvistas } from "../../core/selectorDeSubvistas/SelectorDeSubvistas";
 import { claveDeSeguida } from "./seguidas";
 import { AvanceCuotasEditorMetas } from "./AvanceCuotasEditorMetas";
 import "./cuotasPanelUso.css";
+import "./avanceCuotasSalida.css";
 import {
   type AccionBorrador,
   type BorradorCuota,
@@ -83,6 +85,8 @@ export function AvanceCuotasPanel({
   const yaSeguida = Boolean(borrador.actor && borrador.variable && seguidas?.has(claveDeSeguida(borrador.actor, borrador.variable)));
   const ids = useId();
   const primero = useRef<HTMLSelectElement | null>(null);
+  // Quien lo monta lo desmonta de golpe: al irse deja una copia inerte del velo que hace la salida (avanceCuotasSalida.css).
+  const modal = useModalPropio<HTMLDivElement, HTMLElement>();
   const ocupado = proponiendo || guardando;
   const publico = publicos.find((p) => p.actor === borrador.actor);
   const variables = publico?.variables ?? [];
@@ -104,6 +108,7 @@ export function AvanceCuotasPanel({
   return (
     <EnPortal>
       <div
+        ref={modal.raiz}
         className="mon-cuotas-velo"
         data-entra="aparece"
         {...panelProps}
