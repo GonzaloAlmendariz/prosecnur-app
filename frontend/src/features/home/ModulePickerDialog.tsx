@@ -9,10 +9,14 @@ export type { ModulePicker };
 // indicadores viven en el home, no aquí.
 export function ModulePickerDialog({
   picker,
+  abierto = true,
   onClose,
+  onSalida,
 }: {
   picker: ModulePicker;
+  abierto?: boolean;
   onClose: () => void;
+  onSalida?: () => void;
 }) {
   const addedCount = MODULES.filter((module) => picker.isAdded(module.slug)).length;
 
@@ -21,9 +25,13 @@ export function ModulePickerDialog({
       className="home-picker-overlay is-cinema"
       role="dialog"
       aria-modal="true"
+      data-state={abierto ? "open" : "closed"}
       aria-label="Módulos del proyecto"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (abierto && event.target === event.currentTarget) onClose();
+      }}
+      onAnimationEnd={(event) => {
+        if (!abierto && event.target === event.currentTarget) onSalida?.();
       }}
     >
       <div className="home-picker-bar">

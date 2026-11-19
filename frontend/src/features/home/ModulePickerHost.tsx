@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useProjectModules } from "../project/ProjectModulesContext";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
@@ -20,6 +20,13 @@ import { ModulePickerDialog } from "./ModulePickerDialog";
 //
 // Como panel direccionable es `?panel=modulos` (quinto nivel de la gramática).
 // `?agregar=1` sigue funcionando como alias de lectura.
+/** Tope de la salida si animationend no llega: la animación dura 200 ms (home-movimiento.css). */
+export const SALIDA_PICKER_RESPALDO_MS = 320;
+
+function movimientoReducido(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function ModulePickerHost() {
   const { addedSlugs, addModule } = useProjectModules();
   const panel = usePanelDireccionable(PANEL_MODULOS);
@@ -33,6 +40,20 @@ export function ModulePickerHost() {
     [addedSlugs, addModule],
   );
 
+  // Salida animada: al cerrarse sigue montado con data-state="closed" hasta animationend; el respaldo por
+  // tiempo evita un velo colgado si esa animación no corre. Con movimiento reducido se cierra de inmediato.
+  const [saliendo, setSaliendo] = useState(false);
+  const [abiertoAntes, setAbiertoAntes] = useState(open);
+  if (open !== abiertoAntes) {
+    setAbiertoAntes(open);
+    setSaliendo(!open && !movimientoReducido());
+  }
+  useEffect(() => {
+    if (!saliendo) return;
+    const id = window.setTimeout(() => setSaliendo(false), SALIDA_PICKER_RESPALDO_MS);
+    return () => window.clearTimeout(id);
+  }, [saliendo]);
+
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
@@ -42,10 +63,15 @@ export function ModulePickerHost() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, close]);
 
-  if (!open) return null;
+  if (!open && !saliendo) return null;
   return createPortal(
     <div {...panel.props}>
-      <ModulePickerDialog picker={picker} onClose={close} />
+      <ModulePickerDialog
+        picker={picker}
+        abierto={open}
+        onClose={close}
+        onSalida={() => setSaliendo(false)}
+      />
     </div>,
     document.body,
   );

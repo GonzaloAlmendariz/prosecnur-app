@@ -231,3 +231,16 @@
     animation-name: home-confirm-velo-sale;
   }
 }
+
+/* --- Salida de "Agregar módulo" ---------------------------------------------------------------------------------- */
+/* ModulePickerHost mantiene el diálogo montado con data-state="closed" hasta animationend. La entrada no escala ni
+   se desplaza, así que la salida tampoco: velo y caja se funden juntos, en menos tiempo que la entrada. Con
+   movimiento reducido el anfitrión lo cierra de inmediato. */
+@keyframes home-picker-sale {
+  to { opacity: 0; }
+}
+
+.home-picker-overlay[data-state="closed"] {
+  animation: home-picker-sale var(--motion-dur-salida-panel, 200ms) var(--motion-ease-out) forwards;
+  pointer-events: none;
+}
