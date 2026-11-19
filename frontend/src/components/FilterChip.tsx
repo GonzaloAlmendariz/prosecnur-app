@@ -46,7 +46,7 @@ export function FilterChip({
         background: active ? "var(--pulso-primary)" : "transparent",
         color: active ? "white" : "var(--pulso-text)",
         cursor: "pointer",
-        transition: "background 140ms ease, border-color 140ms ease, color 140ms ease",
+        transition: "background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out)",
         boxShadow: active ? "0 2px 8px rgba(0, 36, 87, 0.14)" : "none",
       }}
       onMouseEnter={(e) => {

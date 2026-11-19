@@ -21,7 +21,14 @@
   color: var(--pulso-text);
   transition:
     background-color var(--motion-dur-fast) var(--motion-ease-out),
-    border-color var(--motion-dur-fast) var(--motion-ease-out);
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    scale var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* Un chip recién montado (filtro añadido) entra desde casi su tamaño y transparente. */
+@starting-style {
+  .pulso-chip-seleccion { opacity: 0; scale: 0.96; }
 }
 
 .pulso-chip-seleccion:hover:not(.is-deshabilitado) {

@@ -308,7 +308,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
                       <span className="pulso-phase-pill-text">{displayLabel}</span>
                       {metric ? (
                         <em className={`pulso-phase-pill-metric${metric.base ? " has-base" : ""}`}>
-                          <CifraQueCuenta className="mon-pill-metric-valor" valor={metric.valor} alMontar="quieta" />
+                          <CifraQueCuenta className="mon-pill-metric-valor" valor={metric.valor} alMontar="quieta" clave={`monitoreo:secciones:${item.key}:metrica`} />
                           {metric.base ? <span className="mon-pill-metric-base">{baseDeLaPildora(metric.base)}</span> : null}
                         </em>
                       ) : null}

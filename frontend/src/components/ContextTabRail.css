@@ -366,6 +366,9 @@
 
 .pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator {
   display: block;
+  /* La pestaña mide su ancho propio aunque la lista (rail de Monitoreo a 1440, 38 px contra 40) sea más angosta:
+     el indicador copia ese ancho en vez de recortarse al de la lista. */
+  max-width: none;
 }
 
 .pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator.is-motion-ready {

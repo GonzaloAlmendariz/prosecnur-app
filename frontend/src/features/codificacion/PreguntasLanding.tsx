@@ -16,6 +16,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { animacionDeSoltado } from "./animacionDeSoltado";
 import type { PreguntaAbierta } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
 import { PulsoButton } from "../../components/PulsoButton";
@@ -228,7 +229,7 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
           ruta) haría de bloque contenedor de su position: fixed y lo separaría del cursor. El portal
           conserva el contexto del arrastre. */}
       {createPortal(
-        <DragOverlay dropAnimation={null} modifiers={[fantasmaJuntoAlCursor]}>
+        <DragOverlay dropAnimation={animacionDeSoltado()} modifiers={[fantasmaJuntoAlCursor]}>
           {levantada ? <FantasmaArrastre pregunta={levantada.principal} /> : null}
         </DragOverlay>,
         document.body,

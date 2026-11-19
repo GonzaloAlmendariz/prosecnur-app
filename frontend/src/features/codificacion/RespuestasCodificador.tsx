@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { animacionDeSoltado } from "./animacionDeSoltado";
 import type { Grupo } from "../../api/client";
 import type { ModuloSugerible, PropuestaModulo } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
@@ -651,7 +652,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
       {/* El fantasma se porta a document.body: un ancestro con transform haría de bloque contenedor de su
           position: fixed y lo separaría del cursor. El portal conserva el contexto del arrastre. */}
       {createPortal(
-        <DragOverlay dropAnimation={null} modifiers={[fantasmaDentroDeLaVentana]} style={ESTILO_DE_LA_CAPA_DEL_FANTASMA}>
+        <DragOverlay dropAnimation={animacionDeSoltado()} modifiers={[fantasmaDentroDeLaVentana]} style={ESTILO_DE_LA_CAPA_DEL_FANTASMA}>
           {primeraLevantada ? <FantasmaRespuestas texto={textoDe(primeraLevantada)} cuantas={lote.levantadas.length} /> : null}
         </DragOverlay>,
         document.body,

@@ -13,6 +13,18 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
+  transition:
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    scale var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* Un chip recién montado entra desde casi su tamaño y transparente. */
+@starting-style {
+  .pulso-chip-controles { opacity: 0; scale: 0.96; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-chip-controles { transition: none; }
 }
 
 .pulso-chip-control {
