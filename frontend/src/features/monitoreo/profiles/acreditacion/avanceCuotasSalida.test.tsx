@@ -98,9 +98,11 @@ describe("AvanceCuotasPanel, salida", () => {
     expect(cierres).toBe(1);
   });
 
-  test("el clic sobre el velo cierra", () => {
+  test("el clic sobre el velo cierra y no deja que el mousedown se lleve el foco devuelto al botón que abrió", () => {
     act(() => root.render(<Anfitrion />));
-    act(() => { velos()[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); });
+    const evento = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    act(() => { velos()[0].dispatchEvent(evento); });
     expect(cierres).toBe(1);
+    expect(evento.defaultPrevented).toBe(true);
   });
 });

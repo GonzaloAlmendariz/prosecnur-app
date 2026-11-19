@@ -112,7 +112,13 @@ export function AvanceCuotasPanel({
         className="mon-cuotas-velo"
         data-entra="aparece"
         {...panelProps}
-        onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}
+        // Sin preventDefault, la acción por defecto del mousedown enfoca el body después de que el cierre devolvió el
+        // foco al botón que abrió el panel (useModalPropio).
+        onMouseDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          e.preventDefault();
+          onCerrar();
+        }}
       >
         <aside className="mon-cuotas-panel" data-entra="lado" role="dialog" aria-modal="true" aria-labelledby={`${ids}-t`}>
           <header className="mon-cuotas-panel-cabeza">
