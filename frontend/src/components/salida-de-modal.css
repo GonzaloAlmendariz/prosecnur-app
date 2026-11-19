@@ -26,8 +26,8 @@ dialog[data-modal-propio="panel"][open]::backdrop {
   animation: pulso-modal-propio-fondo-in var(--motion-dur-base) var(--motion-ease-out);
 }
 
+/* El velo de la salida absorbe los clics (sus hijos son inertes): un segundo clic sobre la X no cae en lo de debajo. */
 [data-modal-propio="fondo"][data-saliendo] {
-  pointer-events: none;
   animation: pulso-modal-propio-fondo-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
 }
 

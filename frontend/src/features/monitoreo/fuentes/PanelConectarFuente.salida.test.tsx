@@ -75,6 +75,31 @@ describe("PanelConectarFuente, salida", () => {
     expect(document.querySelector(".fuentes-conectar-fondo")).toBeNull();
   });
 
+  test("mientras sale, su contenido es inerte, el velo no es inerte y un clic en el velo no vuelve a cerrar", () => {
+    montar();
+    const boton = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Conectar fuente")) as HTMLButtonElement;
+    act(() => { boton.focus(); boton.click(); });
+    act(() => ir("/monitoreo?modo=telefonico"));
+    const velo = document.querySelector(".fuentes-conectar-fondo[data-saliendo]") as HTMLElement;
+    expect(velo.hasAttribute("inert")).toBe(false);
+    expect(velo.querySelector(".fuentes-conectar")?.closest("[inert]")).not.toBeNull();
+    expect((velo.children[0] as HTMLElement).hasAttribute("inert")).toBe(true);
+    act(() => { velo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); });
+    expect(document.querySelector(".fuentes-conectar-fondo[data-saliendo]")).not.toBeNull();
+  });
+
+  test("al terminar la animación del velo se retira antes del respaldo, y la de un hijo no", () => {
+    montar();
+    const boton = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Conectar fuente")) as HTMLButtonElement;
+    act(() => { boton.focus(); boton.click(); });
+    act(() => ir("/monitoreo?modo=telefonico"));
+    const velo = document.querySelector(".fuentes-conectar-fondo[data-saliendo]") as HTMLElement;
+    act(() => { velo.querySelector(".fuentes-conectar")?.dispatchEvent(new Event("animationend", { bubbles: true })); });
+    expect(document.querySelector(".fuentes-conectar-fondo")).not.toBeNull();
+    act(() => { velo.dispatchEvent(new Event("animationend", { bubbles: true })); });
+    expect(document.querySelector(".fuentes-conectar-fondo")).toBeNull();
+  });
+
   test("Escape cierra y deja la salida en marcha", () => {
     montar();
     const boton = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Conectar fuente")) as HTMLButtonElement;

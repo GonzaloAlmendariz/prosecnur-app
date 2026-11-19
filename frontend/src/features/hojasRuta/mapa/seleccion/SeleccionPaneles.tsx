@@ -12,7 +12,7 @@ import { ChevronUp, ChevronDown, X, ListChecks, Inbox, Search } from "../../../.
 import { InspectorCabecera } from "../InspectorCabecera";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { Panel } from "../../../../components/Panel";
-import { useSalidaRetenida } from "../../../../components/salidaDeModal";
+import { ATRIBUTOS_INERTES, alTerminarLaSalida, useSalidaRetenida } from "../../../../components/salidaDeModal";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import type { QuotaPlan, SelectedBlock } from "../../../../api/hojasRuta";
@@ -361,7 +361,7 @@ type CajonProps = { titulares: readonly SelectedBlock[]; reemplazos: readonly Se
 export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECTOR }: CajonProps) {
   const { cajon: cajonAbierto, setCajon, umpEnfocada, setUmpEnfocada } = useSeleccionDireccion();
   // Al cerrar, el cajón sigue montado lo que dura su salida: conserva la pestaña que mostraba para no vaciarse al irse.
-  const { montado, saliendo } = useSalidaRetenida(cajonAbierto !== null);
+  const { montado, saliendo, terminar } = useSalidaRetenida(cajonAbierto !== null);
   const ultimaPestana = useRef(cajonAbierto);
   if (cajonAbierto) ultimaPestana.current = cajonAbierto;
   const cajon = cajonAbierto ?? ultimaPestana.current;
@@ -373,6 +373,8 @@ export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECT
       data-entra="sube"
       data-saliendo={saliendo ? "" : undefined}
       aria-hidden={saliendo ? true : undefined}
+      onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}
+      {...(saliendo ? ATRIBUTOS_INERTES : {})}
       aria-label="Tablas de la selección"
       title="Tablas de la selección"
       actions={

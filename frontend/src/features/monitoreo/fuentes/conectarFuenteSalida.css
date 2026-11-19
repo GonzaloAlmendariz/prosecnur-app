@@ -1,8 +1,8 @@
 /* Salida del panel "Conectar fuente" (W13): se retira con el velo en fundido y el panel desplazándose y desvaneciéndose,
    como el sideover del kit (kit-dialog.css). Solo transform y opacity; con movimiento reducido no se retiene. */
 
+/* El velo absorbe los clics de la salida; su contenido es inerte (PanelConectarFuente). */
 .fuentes-conectar-fondo[data-saliendo] {
-  pointer-events: none;
   animation: fuentes-conectar-fondo-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
 }
 

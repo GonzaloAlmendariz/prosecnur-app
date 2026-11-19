@@ -16,7 +16,7 @@ import { Plus } from "../../../vendor/lucide-react";
 import type { MonitoreoActorUnit, MonitoreoSource, MonitoreoState } from "../../../api/client";
 import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
-import { useSalidaRetenida } from "../../../components/salidaDeModal";
+import { alTerminarLaSalida, useHijosInertesAlSalir, useSalidaRetenida } from "../../../components/salidaDeModal";
 import { ConectarFuente } from "./ConectarFuente";
 import { actorEnFoco, fuenteEnFoco } from "./abrirConectarFuente";
 import type { PapelDeFuente } from "./guionDeConexion";
@@ -49,7 +49,10 @@ export function PanelConectarFuente({
 }) {
   const panel = usePanelDireccionable(PANEL);
   // El panel sigue montado mientras dura su salida y devuelve el foco al control que lo abrió (W13).
-  const { montado, saliendo } = useSalidaRetenida(panel.abierto);
+  const { montado, saliendo, terminar } = useSalidaRetenida(panel.abierto);
+  // Mientras sale, el velo absorbe el clic (un segundo clic sobre la X no cae debajo) y el panel es inerte.
+  const fondo = useRef<HTMLDivElement | null>(null);
+  useHijosInertesAlSalir(fondo, saliendo);
   const disparador = useRef<HTMLElement | null>(null);
   const estabaAbierto = useRef(false);
   if (panel.abierto && !estabaAbierto.current) {
@@ -123,8 +126,10 @@ export function PanelConectarFuente({
         * toolbar. Un overlay pertenece al `body`. */}
       {montado ? createPortal((
         <div
+          ref={fondo}
           className="fuentes-conectar-fondo"
           data-entra="aparece"
+          onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}
           data-saliendo={saliendo ? "" : undefined}
           aria-hidden={saliendo ? true : undefined}
           {...(saliendo ? {} : panel.props)}
@@ -132,7 +137,7 @@ export function PanelConectarFuente({
           // del panel que termine sobre el fondo por arrastre no debe descartar
           // lo que se lleva escrito.
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) cerrar();
+            if (!saliendo && event.target === event.currentTarget) cerrar();
           }}
         >
           <ConectarFuente

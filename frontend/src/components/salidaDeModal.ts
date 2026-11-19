@@ -12,7 +12,7 @@
  *
  * Solo `transform` y `opacity`; con movimiento reducido no hay fantasma ni retención.
  */
-import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { instalarOrigenDeApertura, seguirOrigenDeApertura } from "./origenDeApertura";
 import "./salida-de-modal.css";
 
@@ -53,7 +53,11 @@ function copiarCampos(origen: HTMLElement, copia: HTMLElement) {
   });
 }
 
-/** Deja la copia sin identidad: ni id, ni rol, ni dirección de panel, ni foco; el QA y el lector no la ven. */
+/**
+ * Deja la copia sin identidad (ni id, ni rol, ni dirección de panel) y sin interacción. La raíz NO es inerte: un nodo
+ * inerte no recibe el puntero y el clic caería en el control de debajo; así el velo absorbe los clics de la salida.
+ * Lo inerte son sus hijos directos: ni el foco programático ni el tabulador entran, y un clic sobre ellos cae en el velo.
+ */
 function volverInerte(copia: HTMLElement) {
   const nodos = [copia, ...Array.from(copia.querySelectorAll<HTMLElement>("*"))];
   for (const nodo of nodos) {
@@ -65,9 +69,11 @@ function volverInerte(copia: HTMLElement) {
     nodo.removeAttribute("data-qa-geometry-group");
     nodo.removeAttribute("autofocus");
   }
+  copia.removeAttribute("tabindex");
+  copia.removeAttribute("inert");
   copia.setAttribute("aria-hidden", "true");
-  copia.setAttribute("inert", "");
   copia.setAttribute("data-saliendo", "");
+  for (const hijo of Array.from(copia.children)) hijo.setAttribute("inert", "");
 }
 
 /**
@@ -183,12 +189,23 @@ export function useModalPropio<R extends HTMLElement = HTMLElement, P extends HT
   return { raiz, panel, seguirOrigen: () => seguir.current() };
 }
 
+/** Atributo `inert` para un nodo de React que sale (el tipo de JSX de React 18 no lo declara). */
+export const ATRIBUTOS_INERTES: Record<string, string> = { inert: "" };
+
+/** `onAnimationEnd` que corta la retención solo cuando termina la animación del propio nodo, no la de un hijo. */
+export function alTerminarLaSalida(terminar: () => void) {
+  return (evento: { target: EventTarget; currentTarget: EventTarget }) => {
+    if (evento.target === evento.currentTarget) terminar();
+  };
+}
+
 /**
  * Retiene el montaje mientras dura la salida de un modal que controla su propio `abierto` (patrón de
  * `FichaDelEstudioHost`): `montado` es verdadero abierto o saliendo; `saliendo` pide la animación de salida. Con
- * movimiento reducido no retiene.
+ * movimiento reducido no retiene. `terminar` corta la retención (se llama desde `alTerminarLaSalida` en el nodo que
+ * sale); el temporizador queda como respaldo por si la animación no llega a correr.
  */
-export function useSalidaRetenida(abierto: boolean): { montado: boolean; saliendo: boolean } {
+export function useSalidaRetenida(abierto: boolean): { montado: boolean; saliendo: boolean; terminar: () => void } {
   const [saliendo, setSaliendo] = useState(false);
   const [abiertoAntes, setAbiertoAntes] = useState(abierto);
   if (abierto !== abiertoAntes) {
@@ -201,5 +218,18 @@ export function useSalidaRetenida(abierto: boolean): { montado: boolean; saliend
     const id = window.setTimeout(() => setSaliendo(false), SALIDA_MODAL_RESPALDO_MS);
     return () => window.clearTimeout(id);
   }, [saliendo]);
-  return { montado: abierto || saliendo, saliendo: !abierto && saliendo };
+  const terminar = useCallback(() => setSaliendo(false), []);
+  return { montado: abierto || saliendo, saliendo: !abierto && saliendo, terminar };
+}
+
+/**
+ * Pone `inert` en los hijos directos del nodo mientras `saliendo`: el nodo (el velo) sigue recibiendo el puntero y
+ * absorbe el clic, pero nada de lo que contiene recibe foco ni clic.
+ */
+export function useHijosInertesAlSalir(nodo: RefObject<HTMLElement | null>, saliendo: boolean) {
+  useLayoutEffect(() => {
+    const raiz = nodo.current;
+    if (!raiz) return;
+    for (const hijo of Array.from(raiz.children)) hijo.toggleAttribute("inert", saliendo);
+  }, [nodo, saliendo]);
 }

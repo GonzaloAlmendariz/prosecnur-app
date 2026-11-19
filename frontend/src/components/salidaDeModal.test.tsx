@@ -3,7 +3,7 @@
  * Modales propios con la conducta del kit (W13): origen de apertura, foco de vuelta, fantasma de salida y retención
  * del montaje mientras sale.
  */
-import { act, useState } from "react";
+import { act, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { olvidarOrigen } from "./origenDeApertura";
@@ -11,6 +11,8 @@ import {
   SALIDA_MODAL_RESPALDO_MS,
   crearFantasmaDeSalida,
   useModalPropio,
+  alTerminarLaSalida,
+  useHijosInertesAlSalir,
   useSalidaRetenida,
   type FormaDeFantasma,
 } from "./salidaDeModal";
@@ -102,7 +104,11 @@ describe("useModalPropio", () => {
     const fantasma = fantasmas[0] as HTMLElement;
     expect(fantasma.textContent).toContain("Título del modal");
     expect(fantasma.getAttribute("aria-hidden")).toBe("true");
-    expect(fantasma.hasAttribute("inert")).toBe(true);
+    // El velo absorbe el clic: la raíz no es inerte, sus hijos directos sí.
+    expect(fantasma.hasAttribute("inert")).toBe(false);
+    expect(fantasma.hasAttribute("tabindex")).toBe(false);
+    expect(fantasma.children.length).toBeGreaterThan(0);
+    for (const hijo of Array.from(fantasma.children)) expect(hijo.hasAttribute("inert")).toBe(true);
     expect(fantasma.querySelector("[id], [role], [data-pulso-panel]")).toBeNull();
     expect(fantasma.hasAttribute("role")).toBe(false);
     act(() => { vi.advanceTimersByTime(SALIDA_MODAL_RESPALDO_MS + 10); });
@@ -196,6 +202,9 @@ describe("crearFantasmaDeSalida", () => {
     expect(fantasma?.querySelector("textarea")?.textContent).toBe("motivo escrito");
     expect(fantasma?.querySelector("[data-pulso-panel]")).toBeNull();
     expect(fantasma?.querySelector("[data-modal-propio='panel']")?.className).toBe("mon-dlg");
+    expect(fantasma?.hasAttribute("inert")).toBe(false);
+    expect(fantasma?.getAttribute("aria-hidden")).toBe("true");
+    expect(fantasma?.querySelector("[data-modal-propio='panel']")?.hasAttribute("inert")).toBe(true);
   });
 });
 
@@ -219,6 +228,48 @@ describe("useSalidaRetenida", () => {
     act(() => root.render(<Retenido abierto={false} />));
     act(() => root.render(<Retenido abierto />));
     expect(document.getElementById("retenido")?.hasAttribute("data-saliendo")).toBe(false);
+  });
+
+  test("terminar() lo desmonta antes del respaldo", () => {
+    let terminarSalida: () => void = () => undefined;
+    function ConTerminar({ abierto }: { abierto: boolean }) {
+      const { montado, terminar } = useSalidaRetenida(abierto);
+      terminarSalida = terminar;
+      return montado ? <p id="retenido">contenido</p> : null;
+    }
+    act(() => root.render(<ConTerminar abierto />));
+    act(() => root.render(<ConTerminar abierto={false} />));
+    expect(document.getElementById("retenido")).not.toBeNull();
+    act(() => { vi.advanceTimersByTime(SALIDA_MODAL_RESPALDO_MS / 4); terminarSalida(); });
+    expect(document.getElementById("retenido")).toBeNull();
+  });
+
+  test("el animationend de un hijo no corta la retención; el del propio nodo sí", () => {
+    function ConAnimacion({ abierto }: { abierto: boolean }) {
+      const { montado, saliendo, terminar } = useSalidaRetenida(abierto);
+      return montado ? (
+        <div id="nodo" onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}><span id="hijo" /></div>
+      ) : null;
+    }
+    act(() => root.render(<ConAnimacion abierto />));
+    act(() => root.render(<ConAnimacion abierto={false} />));
+    act(() => { document.getElementById("hijo")?.dispatchEvent(new Event("animationend", { bubbles: true })); });
+    expect(document.getElementById("nodo")).not.toBeNull();
+    act(() => { document.getElementById("nodo")?.dispatchEvent(new Event("animationend", { bubbles: true })); });
+    expect(document.getElementById("nodo")).toBeNull();
+  });
+
+  test("useHijosInertesAlSalir pone inert en los hijos del velo, no en el velo", () => {
+    function Velo({ saliendo }: { saliendo: boolean }) {
+      const ref = useRef<HTMLDivElement | null>(null);
+      useHijosInertesAlSalir(ref, saliendo);
+      return <div id="velo" ref={ref}><section id="caja" /></div>;
+    }
+    act(() => root.render(<Velo saliendo={false} />));
+    expect(document.getElementById("caja")?.hasAttribute("inert")).toBe(false);
+    act(() => root.render(<Velo saliendo />));
+    expect(document.getElementById("caja")?.hasAttribute("inert")).toBe(true);
+    expect(document.getElementById("velo")?.hasAttribute("inert")).toBe(false);
   });
 
   test("con movimiento reducido se retira en seco", () => {
