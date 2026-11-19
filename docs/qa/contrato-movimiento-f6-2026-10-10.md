@@ -29,7 +29,9 @@ globales de `frontend/src/app/theme.css`. Fase 1 = sólo lectura; este documento
 4. **Duraciones de UI < 300 ms**: presión 100–160, popovers 125–200, menús 150–250, paneles 200–300. **La salida es más
    rápida que la entrada** (≈70 %).
 5. **Nunca desde `scale(0)`**: entradas desde `scale(.96–.97)` + `opacity 0`. Popovers con `transform-origin` en su
-   disparador; sólo los modales centrados escalan desde el centro.
+   disparador. Los modales centrados del kit también nacen de su disparador cuando lo hay (18 nov 2026:
+   `components/origenDeApertura.ts` recuerda el control accionado en los últimos 700 ms y el diálogo escala hacia él,
+   con el origen acotado al 40 % fuera de su caja); abiertos sin interacción reciente, escalan desde el centro.
 6. **Sólo `transform` y `opacity`** (y `filter` breve para el crossfade). No se animan `width`, `height`, `padding`,
    `grid-template-columns` ni `top/left`.
 7. **Transiciones CSS (interrumpibles) para lo que se dispara rápido**; `@keyframes` sólo para lo que corre solo (spinner,

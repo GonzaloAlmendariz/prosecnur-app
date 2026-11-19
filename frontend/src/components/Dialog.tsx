@@ -39,7 +39,15 @@ import {
   type PanelDeclarado,
 } from "../lib/navegacion/paneles";
 import { CabeceraPanel } from "./CabeceraPanel";
+import {
+  aplicarOrigenDeApertura,
+  instalarOrigenDeApertura,
+  seguirOrigenDeApertura,
+} from "./origenDeApertura";
 import "./kit-dialog.css";
+
+// El diálogo nace del control que lo abrió: la escucha del origen se instala una vez, al importar la primitiva.
+instalarOrigenDeApertura();
 
 // ---------------------------------------------------------------------------
 // Tipos públicos
@@ -356,6 +364,29 @@ function OverlayRender({
   );
 
   const esDialogo = variante.tipo === "dialogo";
+
+  // Origen de apertura (W8): el modal centrado escala desde el disparador y se recoge hacia él. Se escribe al montarse
+  // el contenido y, si un cierre en curso se revierte, al volver a abrirse. El sideover no lo usa. Radix puede volver a
+  // llamar la ref con el mismo nodo durante el cierre: ahí no se toca, para que la salida conserve el origen.
+  const contenido = useRef<HTMLDivElement | null>(null);
+  const dejarDeSeguir = useRef<() => void>(() => undefined);
+  const conOrigen = useRef(esDialogo);
+  conOrigen.current = esDialogo;
+  const refContenido = useCallback((nodo: HTMLDivElement | null) => {
+    if (!nodo || nodo === contenido.current) return;
+    contenido.current = nodo;
+    dejarDeSeguir.current();
+    dejarDeSeguir.current = conOrigen.current ? seguirOrigenDeApertura(nodo) : () => undefined;
+  }, []);
+  useLayoutEffect(() => () => dejarDeSeguir.current(), []);
+  const abiertoAntes = useRef(open && listo);
+  useLayoutEffect(() => {
+    const abierto = open && listo;
+    const reabre = abierto && !abiertoAntes.current;
+    abiertoAntes.current = abierto;
+    if (reabre && contenido.current && esDialogo) aplicarOrigenDeApertura(contenido.current);
+  }, [open, listo, esDialogo]);
+
   const raiz = esDialogo ? "pulso-dialog" : "pulso-sideover";
   const pistaPorDefecto = dismissible ? (
     <>
@@ -375,6 +406,7 @@ function OverlayRender({
         <RadixDialog.Overlay className="pulso-dialog-overlay" />
         <RadixDialog.Content
           {...panelProps}
+          ref={refContenido}
           className={unirClases(
             "pulso-overlay",
             raiz,

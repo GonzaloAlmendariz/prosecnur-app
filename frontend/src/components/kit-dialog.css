@@ -55,7 +55,10 @@
   max-height: calc(100dvh - var(--pulso-space-9));
   border-radius: var(--pulso-radius-panel);
   overflow: clip;
-  transform-origin: center;
+  /* W8: el modal nace del control que lo abrió y se recoge hacia él. Dialog.tsx escribe las dos variables (px,
+     relativas a la caja final) sólo si hubo una interacción reciente; sin ellas escala desde el centro, como antes. La
+     salida conserva las variables mientras dura, así que vuelve al mismo punto. */
+  transform-origin: var(--pulso-origen-x, 50%) var(--pulso-origen-y, 50%);
 }
 
 .pulso-dialog--sm {
