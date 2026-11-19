@@ -1,13 +1,14 @@
-// Lista de filtros (E5, variante A): código en columna de ancho fijo, pregunta legible, la frase del motor en dos
-// líneas como máximo, la forma y el estado. Elegir fija el `foco` de la dirección.
+// Lista de filtros (rediseño 2026-11-19): buscador y dos grupos, "Por revisar" y "Sin problemas". Cada filtro dice
+// la pregunta, de qué depende en una línea, su forma, cuántos avisos tiene y su código. Elegir fija el `foco`.
 
-import { useEffect, useRef } from "react";
-import type { FraseFiltro } from "./fraseFiltro";
+import { useEffect, useRef, useState } from "react";
+import { Search } from "../../../vendor/lucide-react";
 import { EstadoChip } from "../../../components/EstadoChip";
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
 import { nombreDeTipo, type AnalisisFiltro, type ClaseEstado, type Estado } from "./modeloFiltros";
+import { segunDe } from "./modeloZona";
 
-/** P6 de la pasada de formato: el estado del filtro es el `EstadoChip` del kit (punto de tono, mayúscula inicial). */
+/** El estado del filtro es el `EstadoChip` del kit (punto de tono, mayúscula inicial). */
 const TONO_DEL_ESTADO: Record<ClaseEstado, ChromeStatusTone> = {
   ok: "success",
   nunca: "warn",
@@ -20,53 +21,74 @@ export function ChipEstado({ estado }: { estado: Estado }) {
   return <EstadoChip label={estado.texto} tone={TONO_DEL_ESTADO[estado.clase]} />;
 }
 
+/** En la lista basta el número de avisos; el detalle dice cuáles son. */
+function ChipAvisos({ f }: { f: AnalisisFiltro }) {
+  if (f.estado.clase === "ok") return null;
+  const n = f.diagnosticos.length;
+  return <EstadoChip label={n ? `${n} ${n === 1 ? "aviso" : "avisos"}` : f.estado.texto} tone={TONO_DEL_ESTADO[f.estado.clase]} />;
+}
+
 type Props = {
   filtros: readonly AnalisisFiltro[];
-  frases: ReadonlyMap<number, FraseFiltro>;
   actual: number;
   idDetalle: string;
   onElegir: (pregunta: string) => void;
 };
 
-export function ListaFiltros({ filtros, frases, actual, idDetalle, onElegir }: Props) {
-  const porRevisar = filtros.filter((f) => f.estado.clase !== "ok").length;
+export function ListaFiltros({ filtros, actual, idDetalle, onElegir }: Props) {
+  const [busca, setBusca] = useState("");
   const raiz = useRef<HTMLElement>(null);
   // Un enlace con `foco` abre con el filtro elegido a la vista en la lista.
   useEffect(() => {
     raiz.current?.querySelector(".xcf-item.is-elegido")?.scrollIntoView?.({ block: "nearest" });
   }, [actual]);
+  const q = busca.trim().toLowerCase();
+  const visibles = q ? filtros.filter((f) => `${f.pregunta} ${f.etiqueta} ${nombreDeTipo(f)}`.toLowerCase().includes(q)) : filtros;
+  const porRevisar = visibles.filter((f) => f.estado.clase !== "ok");
+  const enOrden = visibles.filter((f) => f.estado.clase === "ok");
+
+  const fila = (f: AnalisisFiltro) => {
+    const elegido = f.fila === actual;
+    return (
+      <li key={f.fila}>
+        <button
+          type="button"
+          className={elegido ? "xcf-item is-elegido" : "xcf-item"}
+          aria-current={elegido ? "true" : undefined}
+          aria-controls={idDetalle}
+          onClick={() => onElegir(f.pregunta)}
+        >
+          <span className="xcf-item__titulo" title={f.etiqueta}>{f.etiqueta}</span>
+          <span className="xcf-item__segun">{segunDe(f)}</span>
+          <span className="xcf-item__r3">
+            <span className="xcf-chip">{nombreDeTipo(f)}</span>
+            <ChipAvisos f={f} />
+            <code className="xcf-item__codigo" title={f.pregunta}>{f.pregunta}</code>
+          </span>
+        </button>
+      </li>
+    );
+  };
+  const grupo = (titulo: string, fs: readonly AnalisisFiltro[]) => (fs.length ? (
+    <>
+      <li className="xcf-lista__grupo">{titulo} <b>{fs.length}</b></li>
+      {fs.map(fila)}
+    </>
+  ) : null);
+
   return (
     <nav ref={raiz} className="xcf-lista" aria-labelledby="xcf-lista-titulo" data-qa-geometry-member="" data-qa-geometry-capacity="owned" data-qa-scroll-owner="filtros-lista">
-      <h3 id="xcf-lista-titulo" className="xcf-lista__cab">
-        <span>Filtros <b>{filtros.length}</b></span>
-        <span>{porRevisar ? `${porRevisar} por revisar` : "Todo en orden"}</span>
-      </h3>
+      <h3 id="xcf-lista-titulo" className="xcf-oculto">Filtros del formulario</h3>
+      <div className="xcf-lista__cabeza">
+        <label className="xcf-busca xcf-lista__busca">
+          <Search size={13} aria-hidden="true" />
+          <input value={busca} placeholder="Buscar pregunta o forma" aria-label="Buscar filtro" onChange={(e) => setBusca(e.target.value)} />
+        </label>
+      </div>
       <ul>
-        {filtros.map((f) => {
-          const elegido = f.fila === actual;
-          const frase = frases.get(f.fila);
-          return (
-            <li key={f.fila}>
-              <button
-                type="button"
-                className={elegido ? "xcf-item is-elegido" : "xcf-item"}
-                aria-current={elegido ? "true" : undefined}
-                aria-controls={idDetalle}
-                onClick={() => onElegir(f.pregunta)}
-              >
-                <span className="xcf-item__r1">
-                  <code className="xcf-item__codigo" title={f.pregunta}>{f.pregunta}</code>
-                  <span className="xcf-item__titulo" title={f.etiqueta}>{f.etiqueta}</span>
-                </span>
-                {frase ? <span className="xcf-item__frase" title={frase.texto}>{frase.texto}</span> : null}
-                <span className="xcf-item__r3">
-                  <span className="xcf-chip">{nombreDeTipo(f)}</span>
-                  <ChipEstado estado={f.estado} />
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {grupo("Por revisar", porRevisar)}
+        {grupo("Sin problemas", enOrden)}
+        {!visibles.length ? <li className="xcf-nota xcf-lista__grupo">Ningún filtro coincide.</li> : null}
       </ul>
     </nav>
   );

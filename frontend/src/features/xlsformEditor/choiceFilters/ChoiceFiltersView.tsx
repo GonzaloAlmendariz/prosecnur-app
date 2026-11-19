@@ -1,8 +1,9 @@
 // =============================================================================
 // choiceFilters/ChoiceFiltersView.tsx — pestaña «Filtros de opciones»
 // =============================================================================
-// Variante A «Lista y detalle» (E5, 2026-10-20, aprobada por Gonzalo). A la izquierda la lista de filtros con su forma
-// y su estado; a la derecha el detalle del elegido: diagnóstico, una matriz editable y «Qué ve el encuestado». El
+// Variante A «Lista y detalle» (E5, 2026-10-20), rediseñada el 2026-11-19 sobre una maqueta aprobada por Gonzalo. A la
+// izquierda la lista de filtros en dos grupos; a la derecha el detalle del elegido: de qué depende, sus avisos y la
+// zona «Qué ve el encuestado», donde se eligen las respuestas y se editan las opciones que quedan. El
 // filtro elegido es el `foco` de la dirección y «Nuevo filtro» es el panel `nuevo-filtro`. Toda la lógica vive en
 // modelos puros: modeloFiltros (diagnóstico y vista previa), escrituraFiltros y porOpcion (escritura), fraseFiltro
 // (la frase del motor). Un clic nunca saca de la pestaña: la única salida es «Editar en Constructor».
@@ -24,6 +25,7 @@ import type { PreguntaDestino } from "./NuevoFiltroDialogo";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
 import "../kit/riel.css";
 import "../styles/xf-choice-filters.css";
+import "../styles/xf-filtros-zona.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
 const ID_DETALLE = "xf-xcf-detalle";
@@ -40,6 +42,8 @@ export type ChoiceFiltersViewProps = {
   onSeleccionar: (name: string) => void;
   /** La única salida al Constructor: «Editar en Constructor» del detalle. */
   onEditar?: (rowIndex: number) => void;
+  /** «Abrir en Probar»: la prueba del formulario con la pregunta del filtro a la vista. */
+  onProbar?: (pregunta: string) => void;
   /** Con el workbook la pestaña crea y edita filtros; sin él sólo los explica. */
   workbook?: XlsformEditorWorkbook | null;
   /** Se conserva por compatibilidad: las opciones salen de la hoja choices. */
@@ -55,6 +59,7 @@ export function ChoiceFiltersView({
   seleccionada,
   onSeleccionar,
   onEditar,
+  onProbar,
   workbook = null,
   onWorkbookChange,
 }: ChoiceFiltersViewProps) {
@@ -93,6 +98,7 @@ export function ChoiceFiltersView({
   const ready = model !== null;
   const filtros = model?.filtros ?? [];
   const actual = filtros.find((f) => f.pregunta === seleccionada) ?? filtros[0] ?? null;
+  const porRevisar = filtros.filter((f) => f.estado.clase !== "ok").length;
   const focoPerdido = Boolean(seleccionada && actual && actual.pregunta !== seleccionada);
   const escribir = (wb: XlsformEditorWorkbook) => onWorkbookChange?.(wb);
 
@@ -101,7 +107,10 @@ export function ChoiceFiltersView({
       <header className="pulso-xcf-header xcf-cab">
         <div className="xcf-cab__titulo">
           <strong>Filtros de opciones</strong>
-          <span>{filtros.length === 1 ? "1 pregunta filtra sus opciones" : `${filtros.length} preguntas filtran sus opciones`}</span>
+          <span>
+            {filtros.length === 1 ? "1 pregunta filtra sus opciones" : `${filtros.length} preguntas filtran sus opciones`}
+            {porRevisar ? `, ${porRevisar} por revisar` : ""}
+          </span>
         </div>
         {puedeEditar && model && workbook ? (
           <NuevoFiltro preguntas={model.destinos} candidatasDe={model.candidatasDe} numericasDe={model.numericasDe} workbook={workbook} onAbrir={(n) => { setEditando(null); onSeleccionar(n); }}
@@ -118,7 +127,7 @@ export function ChoiceFiltersView({
         />
       ) : (
         <div className="xcf-gestion" data-qa-geometry-group="xlsform/filtros-gestion" data-qa-geometry-contract="intrinsic">
-          <ListaFiltros filtros={filtros} frases={model!.frases} actual={actual.fila} idDetalle={ID_DETALLE}
+          <ListaFiltros filtros={filtros} actual={actual.fila} idDetalle={ID_DETALLE}
             onElegir={(n) => { setEditando(null); onSeleccionar(n); }} />
           <DetalleFiltro
             key={actual.fila}
@@ -131,6 +140,7 @@ export function ChoiceFiltersView({
             onWorkbook={puedeEditar ? escribir : null}
             onEditarFiltro={puedeEditar && editando !== actual.fila ? () => setEditando(actual.fila) : null}
             onEditar={onEditar}
+            onProbar={onProbar}
             aviso={focoPerdido ? <p className="xcf-aviso" role="status">No hay un filtro en <code>{seleccionada}</code>. Se muestra el primero de la lista.</p> : null}
             editor={editando === actual.fila && workbook ? (
               <EditorIntencion analisis={actual} workbook={workbook} candidatas={model!.candidatasDe(actual.pregunta)} numericas={model!.numericasDe(actual.pregunta)}

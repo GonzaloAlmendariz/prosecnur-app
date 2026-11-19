@@ -21,9 +21,11 @@ const pintar = (seleccionada: string, editable = false) =>
 describe("Filtros con el ACNUR", () => {
   it('REF02: subconjunto fijo editable como lista, sin "respuestas previas"', () => {
     const html = pintar("REF02", true);
-    expect(html).toContain("Muestra siempre las mismas 3 opciones: las marcadas con kk en la columna REF02CO de la lista Country.");
-    expect(html).toContain("Opciones que se muestran");
-    expect(html).toMatch(/role="switch"/);
+    // Las tres marcadas con kk son las que ve el encuestado, en toda entrevista, y cada opción se muestra u oculta ahí.
+    expect(html).toContain("Siempre las mismas opciones");
+    expect(html).toContain("Ninguna respuesta");
+    expect(html).toMatch(/<b>3<\/b> de 4/);
+    expect(html).toMatch(/role="switch"[^>]*aria-label="[^"]+ se muestra"/);
     expect(html).not.toContain("Expresión (choice_filter)");
     expect(html).not.toMatch(/respuestas? previas?/);
   });

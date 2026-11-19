@@ -13,7 +13,7 @@
 // =============================================================================
 
 import { esMetadato } from "../kit/tiposPregunta";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   Check,
@@ -57,6 +57,8 @@ export type FormSimulatorProps = {
   structure: BuilderStructure | null;
   /** «Editar en Constructor» del lápiz de cada pregunta: la única salida al Constructor. */
   onEditRow?: (rowIndex: number) => void;
+  /** Pregunta que se abre a la vista (el `foco` de la dirección, como lo pide «Abrir en Probar» de Filtros). */
+  pregunta?: string | null;
 };
 
 // -----------------------------------------------------------------------------
@@ -127,6 +129,7 @@ export function FormSimulator({
   workbook,
   structure,
   onEditRow,
+  pregunta = null,
 }: FormSimulatorProps) {
   const [answers, setAnswers] = useState<Record<string, SimValue>>({});
   // El sorteo de `once(random())` vale lo que dura la prueba; «Reiniciar» pide otra semilla.
@@ -295,6 +298,21 @@ export function FormSimulator({
     const i = visiblePages.findIndex((page) => page.nodes.some((node) => node.name === name));
     if (i >= 0) setPageIdx(i);
   };
+  // «Abrir en Probar» llega con la pregunta en el `foco`: se abre su página una vez. Si una condición la oculta,
+  // la prueba arranca desde el inicio.
+  const preguntaAbierta = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pregunta || preguntaAbierta.current === pregunta) return;
+    preguntaAbierta.current = pregunta;
+    const i = pages.findIndex((page) => page.nodes.some((node) => node.name === pregunta));
+    const visible = i >= 0 ? visiblePages.indexOf(pages[i]!) : -1;
+    if (visible < 0) return;
+    setPageIdx(visible);
+    // Con la página montada, la tarjeta de la pregunta queda a la vista.
+    window.requestAnimationFrame(() => {
+      hoja.current?.ownerDocument.querySelector<HTMLElement>(`[data-pregunta-prueba="${CSS.escape(pregunta)}"]`)?.scrollIntoView({ block: "center" });
+    });
+  }, [pregunta, pages, visiblePages]);
 
   // `${x}` se lee con la respuesta ya dada (la etiqueta de la opción) o, si aún no la hay, «[Etiqueta corta]».
   const nodoDe = useMemo(() => new Map((structure?.outline ?? []).map((n) => [n.name, n])), [structure]);

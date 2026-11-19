@@ -95,6 +95,6 @@ test("la vista previa de una pregunta de orden lista sus opciones con el glifo d
     </MemoryRouter>,
   );
   expect(html).toContain("Qué ve el encuestado");
-  expect(html).toContain("xcf-vista__glifo is-orden");
-  expect(html).not.toMatch(/class="xcf-vista__glifo"/);
+  expect(html).toContain("xfz-glifo is-orden");
+  expect(html).not.toMatch(/class="xfz-glifo"/);
 });

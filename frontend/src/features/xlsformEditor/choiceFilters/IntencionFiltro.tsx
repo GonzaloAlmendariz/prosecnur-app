@@ -4,19 +4,20 @@
 
 import { useRef, type KeyboardEvent } from "react";
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
-import { X } from "../../../vendor/lucide-react";
+import { ArrowRight, X } from "../../../vendor/lucide-react";
 import { columnaSugerida } from "./cascada";
 import { leerComparacion, type FormaIntento, type Intento, type OperadorComparacion } from "./escrituraFiltros";
 import type { AnalisisFiltro } from "./modeloFiltros";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
 
-export const INTENCIONES: { forma: FormaIntento; titulo: string; detalle: string }[] = [
-  { forma: "cascada", titulo: "Cascada", detalle: "Opciones por respuesta de otra pregunta." },
-  { forma: "marcado", titulo: "Marcadas en otra pregunta", detalle: "Las dos preguntas usan la misma lista." },
-  { forma: "comparacion", titulo: "Comparación numérica", detalle: "Columna de la lista frente a una respuesta numérica." },
-  { forma: "opcion", titulo: "Por opción", detalle: "Una pregunta habilita cada opción." },
-  { forma: "fijo", titulo: "Subconjunto fijo", detalle: "Las mismas opciones en toda entrevista." },
-  { forma: "expresion", titulo: "Expresión", detalle: "choice_filter escrito a mano." },
+/** Cada forma con un ejemplo de lo que hace: de qué respuesta parte y qué opciones deja (maqueta del 2026-11-19). */
+export const INTENCIONES: { forma: FormaIntento; titulo: string; detalle: string; ejemplo: [string, string] }[] = [
+  { forma: "cascada", titulo: "Cascada", detalle: "Opciones según la respuesta de otra pregunta.", ejemplo: ["Departamento", "Sus provincias"] },
+  { forma: "marcado", titulo: "Marcadas en otra pregunta", detalle: "Repite solo lo que se marcó antes. Las dos preguntas usan la misma lista.", ejemplo: ["Medios que usa", "El principal, o su orden"] },
+  { forma: "comparacion", titulo: "Comparación numérica", detalle: "Opciones según un número respondido.", ejemplo: ["Edad 35", "Programas desde 18"] },
+  { forma: "opcion", titulo: "Por opción", detalle: "Una pregunta habilita cada opción.", ejemplo: ["Trabaja, estudia", "Apoyos que le tocan"] },
+  { forma: "fijo", titulo: "Subconjunto fijo", detalle: "Las mismas opciones en toda entrevista.", ejemplo: ["Lista de países", "Los más frecuentes"] },
+  { forma: "expresion", titulo: "Expresión", detalle: "choice_filter escrito a mano, para lo que no cabe en las otras formas.", ejemplo: ["Una condición", "Las que la cumplen"] },
 ];
 
 /** El intento con que arranca cada forma: lo que ya tiene el filtro si es de esa forma, o un punto de partida. */
@@ -70,6 +71,9 @@ export function TarjetasIntencion({ valor, onCambio, columnas = 4 }: { valor: Fo
           >
             <b>{x.titulo}</b>
             <span>{x.detalle}</span>
+            <span className="xcf-intencion__ej" aria-label={`Por ejemplo: ${x.ejemplo[0]}, y luego ${x.ejemplo[1]}`}>
+              <em>{x.ejemplo[0]}</em><ArrowRight size={13} aria-hidden="true" /><em>{x.ejemplo[1]}</em>
+            </span>
           </button>
         );
       })}

@@ -2886,6 +2886,7 @@ export default function XlsformEditorPage() {
                 seleccionada={pestanaEditor.foco}
                 onSeleccionar={fijarFocoEnSitio}
                 onEditar={irAFila}
+                onProbar={(n) => pestanaEditor.irConFoco("probar", n)}
                 workbook={workbook}
                 catalogs={catalogs}
                 onWorkbookChange={(next) => { dispatch({ type: "SET", workbook: next }); cerrarExportXlsform(); }}
@@ -2895,6 +2896,7 @@ export default function XlsformEditorPage() {
               <FormSimulator
                 workbook={workbook}
                 structure={structure}
+                pregunta={pestanaEditor.foco}
                 onEditRow={irAFila}
               />
             )}

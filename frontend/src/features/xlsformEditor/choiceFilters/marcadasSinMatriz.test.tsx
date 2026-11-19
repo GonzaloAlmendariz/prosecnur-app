@@ -55,7 +55,10 @@ test("ningún control del detalle cambia los códigos de la lista", () => {
   montar((w) => cambios.push(w));
   const detalle = host.querySelector("[role='region'][aria-label='Filtro de acude_orden']")!;
   expect(detalle).toBeTruthy();
-  for (const control of detalle.querySelectorAll<HTMLElement>(".xcf-detalle__centro button, .xcf-detalle__centro [role='switch']")) {
+  const controles = detalle.querySelectorAll<HTMLElement>(".xfz-zona button, .xfz-zona [role='switch']");
+  // Que haya controles que pulsar: sin ellos la prueba pasaría por ausencia.
+  expect(controles.length).toBeGreaterThan(3);
+  for (const control of controles) {
     act(() => { control.click(); });
   }
   const iN = wb.choices.columns.indexOf("name");
@@ -67,7 +70,7 @@ test("ningún control del detalle cambia los códigos de la lista", () => {
 test('"Se muestra siempre" suma la opción al filtro sin tocar la lista', () => {
   const onWorkbookChange = vi.fn();
   montar(onWorkbookChange);
-  const interruptor = host.querySelector<HTMLElement>(".xcf-detalle__centro [data-opcion='2'] [role='switch']");
+  const interruptor = host.querySelector<HTMLElement>(".xfz-op[data-opcion='2'] [role='switch'][aria-label$='se muestra siempre']");
   expect(interruptor).toBeTruthy();
   act(() => { interruptor!.click(); });
   expect(onWorkbookChange).toHaveBeenCalledTimes(1);

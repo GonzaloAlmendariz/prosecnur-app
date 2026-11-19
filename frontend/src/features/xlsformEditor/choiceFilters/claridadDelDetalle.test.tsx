@@ -1,6 +1,6 @@
 // Lectura del detalle de un filtro. Mata: el título de un aviso partido en un renglón por cada trozo ("Con", la
-// respuesta en negrita y el resto), las respuestas de la pregunta anterior cortadas en la vista previa, y el
-// "elige una respuesta" cuando la pregunta anterior pide escribir un número.
+// respuesta en negrita y el resto), las respuestas de la pregunta anterior cortadas a lo ancho, y el "elige una
+// respuesta" cuando la pregunta anterior pide escribir un número.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,14 +45,22 @@ test("el título de un aviso va entero en un solo elemento", () => {
 
 test("con una pregunta anterior numérica, la vista previa pide escribir un valor", () => {
   const html = pintar("programa");
-  expect(html).toContain("Escribe un valor arriba para ver las opciones.");
-  expect(html).not.toContain("Elige una respuesta arriba");
+  expect(html).toMatch(/Escribe un valor en (&quot;|")Si responde(&quot;|") para ver las opciones\./);
+  expect(html).not.toContain("Elige una respuesta");
 });
 
 test("las respuestas de la pregunta anterior bajan de línea en vez de salirse de la caja", () => {
   const dir = path.dirname(fileURLToPath(import.meta.url));
-  const css = fs.readFileSync(path.join(dir, "../styles/xf-choice-filters.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const css = fs.readFileSync(path.join(dir, "../styles/xf-filtros-zona.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const regla = (sel: string) => css.match(new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^{}]*)\\}`))?.[1] ?? "";
-  expect(regla(".xcf-vista__multi .pulso-switch-field-label")).toMatch(/white-space:\s*normal/);
-  expect(regla(".xcf-vista__multi")).toMatch(/overflow-x:\s*hidden/);
+  expect(regla(".xfz-resp")).toMatch(/white-space:\s*normal/);
+  expect(regla(".xfz-resp__t")).toMatch(/overflow-wrap:\s*anywhere/);
+});
+
+test("el buscador de la lista queda arriba mientras la lista se desplaza", () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const css = fs.readFileSync(path.join(dir, "../styles/xf-filtros-zona.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regla = (sel: string) => css.match(new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^{}]*)\\}`))?.[1] ?? "";
+  expect(regla(".xcf-lista__cabeza")).toMatch(/position:\s*sticky/);
+  expect(regla(".xcf-lista__cabeza")).toMatch(/top:\s*0/);
 });

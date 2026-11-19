@@ -81,7 +81,6 @@
     "features/xlsformEditor/canvas/previewInputs.tsx": 1,
     "features/xlsformEditor/catalogs/CatalogWorkspace.tsx": 1,
     "features/xlsformEditor/catalogs/SortableChoiceRow.tsx": 1,
-    "features/xlsformEditor/choiceFilters/OpcionesDeExpresion.tsx": 1,
     "features/xlsformEditor/impreso/DetallesDocumento.tsx": 1,
     "features/xlsformEditor/inspector/CatalogChip.tsx": 1,
     "features/xlsformEditor/inspector/InspectorPrimitives.tsx": 1,

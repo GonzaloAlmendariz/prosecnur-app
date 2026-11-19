@@ -1,0 +1,123 @@
+/* =============================================================================
+ * xf-filtros-zona.css — rediseño de «Filtros de opciones» (maqueta aprobada el 2026-11-19)
+ * =============================================================================
+ * Lista con grupos, cabecera de relación (de qué depende y qué filtra) y la zona «Qué ve el encuestado»: a la
+ * izquierda las respuestas, a la derecha las opciones que quedan. Sólo tokens --pulso-* y el acento del módulo
+ * (--xcf-acento, definido en xf-choice-filters.css). Movimiento: color y opacidad, sin layout. Prefijo: .xfz-*.
+ * ========================================================================= */
+
+/* ── Lista ────────────────────────────────────────────────────────────────── */
+/* La lista y el detalle contienen sus textos ocultos para lector (.xcf-oculto, absolutos): sin esto escapan del
+   scroll y estiran la pestaña. */
+.xcf-lista, .xcf-detalle, .xfz-op { position: relative; }
+/* El buscador queda arriba mientras la lista se desplaza; el filtro elegido no se esconde debajo. */
+.xcf-lista__cabeza { position: sticky; top: 0; z-index: 1; padding: 8px 8px 4px; background: color-mix(in srgb, var(--pulso-text) 1.5%, var(--pulso-surface)); }
+.xcf-lista .xcf-lista__busca { display: flex; }
+.xcf-lista .xcf-item { scroll-margin-top: 48px; }
+.xcf-lista__grupo { padding: 10px 10px 4px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); list-style: none; }
+.xcf-lista__grupo b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.xcf-item__segun { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xcf-item__r3 { align-items: center; }
+.xcf-item__r3 .xcf-item__codigo { margin-left: auto; color: var(--pulso-text-faint); }
+
+/* ── Cabecera del detalle ─────────────────────────────────────────────────── */
+.xfz-rel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.xfz-rel__madres { display: grid; gap: 8px; min-width: 0; }
+.xfz-rel__tarjeta { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 14px; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface); }
+.xfz-rel__tarjeta.is-destino { border-color: var(--xcf-acento-borde); background: var(--xcf-acento-suave); }
+.xfz-rel__tarjeta.is-sin { border-style: dashed; }
+.xfz-rel__rot { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfz-rel__tit { font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); line-height: 1.3; overflow-wrap: anywhere; }
+.xfz-rel__sub { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
+.xfz-rel__flecha { display: grid; place-items: center; color: var(--pulso-text-faint); }
+
+/* ── Zona ─────────────────────────────────────────────────────────────────── */
+.xfz-zona { display: flex; flex-direction: column; gap: 10px; }
+.xfz-zona__cab { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.xfz-zona__cab h3 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); }
+.xfz-zona__cuerpo { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); align-items: start; gap: 14px; }
+.xfz-zona__cuerpo.is-matriz { grid-template-columns: minmax(0, 1fr); }
+.xfz-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface); }
+.xfz-col__cab { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 24px; }
+.xfz-col__tit { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
+.xfz-col__sub { display: flex; flex-direction: column; gap: 6px; }
+.xfz-cuenta { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xfz-cuenta b { color: var(--xcf-acento); font-weight: var(--pulso-weight-semibold); }
+.xfz-herr { display: flex; align-items: center; gap: 8px; }
+.xfz-herr .xcf-busca { flex: 1 1 auto; }
+.xfz-frase { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.xfz-expr { display: block; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--pulso-text) 5%, var(--pulso-surface)); overflow-wrap: anywhere; }
+
+/* Glifo del tipo de respuesta: redondo (una), cuadrado (varias), dos rayas (orden). */
+.xfz-glifo { display: inline-block; width: 12px; height: 12px; flex: none; border: 1.5px solid var(--pulso-border-strong); border-radius: 50%; transition: border-color var(--xcf-t) ease, opacity var(--xcf-t) ease; }
+.xfz-glifo.is-varias { border-radius: 3px; }
+.xfz-glifo.is-orden { height: 6px; border-width: 1.5px 0; border-radius: 0; }
+
+/* Si responde */
+.xfz-preg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.xfz-preg + .xfz-preg { padding-top: 10px; border-top: 1px solid var(--pulso-border); }
+.xfz-preg__t { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); line-height: 1.35; overflow-wrap: anywhere; }
+.xfz-preg__t code { color: var(--pulso-text-faint); }
+.xfz-resps { display: flex; flex-direction: column; gap: 4px; border-radius: 8px; transition: background-color var(--xcf-t) ease; }
+.xfz-resps.is-destello { background: var(--pulso-warn-bg); }
+.xfz-resp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 0; max-width: none; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); box-shadow: none; font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-regular); line-height: 1.35; white-space: normal; color: var(--pulso-text); text-align: left; cursor: pointer; transform: none !important; transition: background-color var(--xcf-t) ease, border-color var(--xcf-t) ease; }
+.xfz-resp:hover { border-color: var(--pulso-border-strong); }
+.xfz-resp:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+.xfz-resp.is-on { border-color: var(--xcf-acento-borde); background: var(--xcf-acento-suave); font-weight: var(--pulso-weight-semibold); }
+.xfz-resp__t { min-width: 0; overflow-wrap: anywhere; }
+.xfz-resp__marca { width: 14px; height: 14px; border: 1.5px solid var(--pulso-border-strong); border-radius: 50%; transition: border-color var(--xcf-t) ease, background-color var(--xcf-t) ease; }
+.xfz-resp__marca.is-cuadro { border-radius: 4px; }
+.xfz-resp.is-on .xfz-resp__marca { border-color: var(--xcf-acento); background: radial-gradient(circle, var(--xcf-acento) 0 42%, transparent 46%); }
+.xfz-resp.is-on .xfz-resp__marca.is-cuadro { background: var(--xcf-acento); }
+.xfz-resp__n { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-regular); color: var(--pulso-text-muted); white-space: nowrap; }
+.xfz-resp.is-vacia .xfz-resp__n { color: var(--pulso-danger-fg); }
+.xfz-numero { display: grid; grid-template-columns: minmax(6em, 9em) minmax(0, 1fr); align-items: center; gap: 10px; }
+.xfz-numero input[type="range"] { width: 100%; accent-color: var(--xcf-acento); }
+.xfz-atajos { display: flex; flex-wrap: wrap; gap: 6px; }
+.xfz-atajo { min-height: 0; max-width: none; padding: 3px 10px; border: 1px solid var(--pulso-border); border-radius: 999px; background: var(--pulso-surface); box-shadow: none; font: inherit; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); cursor: pointer; transform: none !important; transition: background-color var(--xcf-t) ease, border-color var(--xcf-t) ease; }
+.xfz-atajo.is-on { border-color: var(--xcf-acento-borde); background: var(--xcf-acento-suave); color: var(--pulso-text); }
+.xfz-atajo:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+
+/* Ve estas opciones: opción, nota, control y "Siempre", en columnas que se alinean con la cabecera. */
+.xfz-ops__cab,
+.xfz-op { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, auto) 150px 58px; align-items: center; gap: 10px; }
+.xfz-ops__cab.is-opcion, .xfz-ops.is-opcion .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 minmax(0, 1.4fr) 58px; }
+.xfz-ops__cab.is-numero, .xfz-ops.is-numero .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 150px; }
+.xfz-ops__cab.is-marcadas, .xfz-ops.is-marcadas .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 0 58px; }
+.xfz-ops__cab.is-fijo, .xfz-ops.is-fijo .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 90px; }
+.xfz-ops__cab.is-ninguno, .xfz-ops.is-ninguno .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 0; }
+.xfz-ops__cab { padding: 0 10px 2px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfz-ops__cab span:nth-child(n+4) { text-align: center; }
+.xfz-ops__cab.is-opcion span:nth-child(4) { text-align: left; }
+.xfz-ops { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.xfz-op { padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; font-size: var(--pulso-type-body-size); transition: background-color var(--xcf-t) ease, border-color var(--xcf-t) ease; }
+.xfz-op.is-ve { border-color: var(--xcf-acento-borde); background: var(--xcf-acento-suave); }
+.xfz-op.is-ve .xfz-glifo { border-color: var(--xcf-acento); }
+.xfz-op.is-nove .xfz-op__t { color: var(--pulso-text-muted); }
+.xfz-op.is-nove .xfz-glifo { border-style: dashed; opacity: 0.6; }
+.xfz-op.is-resaltada { background: var(--pulso-warn-bg); border-color: var(--pulso-warn-border); }
+.xfz-op__ve { display: grid; place-items: center; }
+.xfz-op__t { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.xfz-op.is-ve .xfz-op__t { font-weight: var(--pulso-weight-semibold); }
+.xfz-op__t code { margin-left: 4px; font-weight: var(--pulso-weight-regular); color: var(--pulso-text-faint); }
+.xfz-op__nota { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xfz-op__ctl, .xfz-op__siempre { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.xfz-ops.is-opcion .xfz-op__ctl { justify-content: flex-start; }
+.xfz-numero__op { width: 100%; text-align: center; }
+.xfz-cuando { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.xfz-cond { display: inline-flex; align-items: center; gap: 4px; min-height: 0; max-width: 100%; padding: 2px 9px; border: 1px solid var(--pulso-border-strong); border-radius: 999px; background: var(--pulso-surface); box-shadow: none; font: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-regular); color: var(--pulso-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transform: none !important; transition: background-color var(--xcf-t) ease, border-color var(--xcf-t) ease, color var(--xcf-t) ease; }
+.xfz-cond:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+.xfz-cond:disabled { cursor: default; }
+.xfz-cond.is-mas { border-style: dashed; border-color: var(--pulso-border); color: var(--pulso-text-muted); }
+.xfz-cond.is-cumple { border-color: var(--xcf-acento); background: var(--xcf-acento); color: var(--pulso-surface); }
+
+/* ── Tarjetas de forma del asistente: un ejemplo de lo que hace cada una ─── */
+.xcf-intencion__ej { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; margin-top: 4px; color: var(--pulso-text-faint); }
+.xcf-intencion__ej em { white-space: nowrap; font-style: normal; padding: 1px 8px; border: 1px solid var(--pulso-border); border-radius: 999px; background: var(--pulso-surface); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+@media (max-width: 1100px) {
+  .xfz-zona__cuerpo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xfz-glifo, .xfz-resps, .xfz-resp, .xfz-resp__marca, .xfz-atajo, .xfz-op, .xfz-cond { transition: none; }
+}
