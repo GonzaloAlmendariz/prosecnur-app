@@ -53,6 +53,46 @@ export function computeGlidingIndicatorGeometry(
   };
 }
 
+/** Caja de layout de la pestaña activa: sus `offset*` y si su `offsetParent` es la lista. */
+export type CajaDePestanaVertical = {
+  offsetLeft: number;
+  offsetTop: number;
+  offsetWidth: number;
+  offsetHeight: number;
+  mismoContenedor: boolean;
+};
+
+export type MedicionVertical = { geometry: GlidingIndicatorGeometry; listo: boolean };
+
+const TOLERANCIA_VERTICAL_PX = 1;
+
+/**
+ * Indicador de un rail vertical. La geometría sale de la caja de layout (`offset*` contra la lista), que no cambia con
+ * el scroll interno del rail ni con un transform (la pestaña presionada, el chrome que entra escalado). El rect visible,
+ * ya llevado a píxeles de layout de la lista, sólo confirma: `listo` exige tamaño real en las dos medidas, que la
+ * pestaña cuelgue de la lista y que ambos centros coincidan a 1 px. El CSS del rail sólo deja la pestaña activa sin
+ * fondo con `listo`; sin él la pestaña pinta el suyo, como si no hubiera indicador.
+ */
+export function medirIndicadorVertical(
+  caja: CajaDePestanaVertical,
+  rect: GlidingIndicatorGeometry,
+): MedicionVertical {
+  const geometry = {
+    x: caja.offsetLeft,
+    y: caja.offsetTop,
+    width: caja.offsetWidth,
+    height: caja.offsetHeight,
+  };
+  const conTamano = geometry.width > 0 && geometry.height > 0 && rect.width > 0 && rect.height > 0;
+  // Centros y no esquinas: la pestaña presionada se escala desde su centro y sigue en su sitio.
+  const centrado = Math.abs(rect.x + rect.width / 2 - (geometry.x + geometry.width / 2)) <= TOLERANCIA_VERTICAL_PX
+    && Math.abs(rect.y + rect.height / 2 - (geometry.y + geometry.height / 2)) <= TOLERANCIA_VERTICAL_PX;
+  // El tamaño visible puede diferir por ese escalado (un 3 %), no por otra caja.
+  const proporcionado = Math.abs(rect.width - geometry.width) <= Math.max(TOLERANCIA_VERTICAL_PX, geometry.width * 0.06)
+    && Math.abs(rect.height - geometry.height) <= Math.max(TOLERANCIA_VERTICAL_PX, geometry.height * 0.06);
+  return { geometry, listo: caja.mismoContenedor && conTamano && centrado && proporcionado };
+}
+
 export type GlidingTabListProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   as?: "div" | "nav";
   activeKey: string | number | null | undefined;
@@ -220,7 +260,10 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
     const [visible, setVisible] = useState(false);
     const [canAnimate, setCanAnimate] = useState(false);
     const [instant, setInstant] = useState(false);
+    const [indicadorListo, setIndicadorListo] = useState(false);
+    const indicadorListoRef = useRef(false);
     const geometryRef = useRef<GlidingIndicatorGeometry | null>(null);
+    const vertical = orientation === "vertical";
     const snapOnLayoutChangeRef = useRef(snapOnLayoutChange);
     snapOnLayoutChangeRef.current = snapOnLayoutChange;
     const rovingMode: GlidingNavigationMode | null =
@@ -248,8 +291,62 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         return findActiveGlidingItem(items, activeKey);
       };
 
+      const marcarMedido = () => {
+        if (hasMeasuredRef.current) return;
+        hasMeasuredRef.current = true;
+        enableMotionFrame = window.requestAnimationFrame(() => {
+          motionReadyRef.current = true;
+          setCanAnimate(true);
+        });
+      };
+
+      const fijarListo = (listo: boolean) => {
+        indicadorListoRef.current = listo;
+        setIndicadorListo(listo);
+      };
+
+      // Rail vertical: caja de layout más confirmación visible, y el seguro `data-indicador-listo` en el mismo render
+      // que la geometría. Un cambio de layout (rail compacto, insignia) mueve el indicador en seco; sólo el cambio de
+      // selección desliza, y sólo por transform (el CSS del rail no anima tamaño).
+      const measureVertical = (fromLayout: boolean) => {
+        const activeItem = findActiveItem();
+        if (!activeItem) {
+          fijarListo(false);
+          setVisible(false);
+          return;
+        }
+        const { geometry: nextGeometry, listo } = medirIndicadorVertical(
+          {
+            offsetLeft: activeItem.offsetLeft,
+            offsetTop: activeItem.offsetTop,
+            offsetWidth: activeItem.offsetWidth,
+            offsetHeight: activeItem.offsetHeight,
+            mismoContenedor: activeItem.offsetParent === root,
+          },
+          computeGlidingIndicatorGeometry(root.getBoundingClientRect(), activeItem.getBoundingClientRect(), root),
+        );
+        const estabaListo = indicadorListoRef.current;
+        if (fromLayout && estabaListo === listo && geometryRef.current && geometryEquals(geometryRef.current, nextGeometry)) {
+          return;
+        }
+        // Al quedar listo por primera vez (montaje, rail que aparece) el indicador aparece ya en su sitio.
+        // Sin medición válida no se toca `instant`: todo queda como antes del seguro.
+        if (listo) setInstant(fromLayout || !estabaListo);
+        geometryRef.current = nextGeometry;
+        const nextRadius = getComputedStyle(activeItem).borderRadius || "0px";
+        setGeometry((current) => geometryEquals(current, nextGeometry) ? current : nextGeometry);
+        setIndicatorRadius((current) => current === nextRadius ? current : nextRadius);
+        fijarListo(listo);
+        setVisible(listo);
+        marcarMedido();
+      };
+
       const measure = (fromLayout = false) => {
         measureFrame = 0;
+        if (vertical) {
+          measureVertical(fromLayout);
+          return;
+        }
         const activeItem = findActiveItem();
         if (!activeItem) {
           setVisible(false);
@@ -282,14 +379,7 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         // Codificación, medido: indicador `is-visible` con w=0 h=0 y el item en
         // 42×42 con fondo transparente y color blanco.
         setVisible(nextGeometry.width > 0 && nextGeometry.height > 0);
-
-        if (!hasMeasuredRef.current) {
-          hasMeasuredRef.current = true;
-          enableMotionFrame = window.requestAnimationFrame(() => {
-            motionReadyRef.current = true;
-            setCanAnimate(true);
-          });
-        }
+        marcarMedido();
       };
 
       const scheduleMeasure = () => {
@@ -297,7 +387,9 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         measureFrame = 0;
         // Con `snapOnLayoutChange`, los observadores miden en el acto y React
         // pinta en el mismo cuadro (los observadores corren antes de pintar).
-        if (snapOnLayoutChangeRef.current) {
+        // El rail vertical también: un cuadro con la pestaña en su caja nueva y
+        // el indicador en la vieja es justo lo que el seguro quiere evitar.
+        if (snapOnLayoutChangeRef.current || vertical) {
           flushSync(() => measure(true));
           return;
         }
@@ -350,6 +442,7 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         mutationObserver?.disconnect();
         window.removeEventListener("resize", scheduleMeasure);
       };
+    // `orientation` no cambia durante la vida de una lista: no entra en las dependencias.
     }, [activeKey, itemSelector]);
 
     const findRovingItems = () => {
@@ -426,6 +519,7 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         className={["pulso-gliding-tab-list", className].filter(Boolean).join(" ")}
         data-gliding-mode={mode}
         data-gliding-orientation={orientation}
+        data-indicador-listo={vertical && indicadorListo ? "" : undefined}
         aria-orientation={rootProps.role === "tablist" ? orientation : undefined}
         onKeyDown={handleKeyDown}
       >

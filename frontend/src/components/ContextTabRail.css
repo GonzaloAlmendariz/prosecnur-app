@@ -352,3 +352,28 @@
     height: 16px;
   }
 }
+
+/* Indicador deslizante del rail vertical.
+ * Sin `data-indicador-listo` rige el kit (theme.css): la pestaña activa pinta su propio fondo y el indicador está
+ * oculto. GlidingTabList pone el atributo solo cuando su última medición tiene tamaño real y cae sobre la pestaña
+ * activa; con él, el indicador se muestra, la activa queda transparente (conserva el color de su contenido) y el
+ * indicador se desliza solo por transform. La especificidad supera a las reglas verticales de theme.css. */
+.pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo]
+  [data-gliding-key][aria-selected="true"]:not([data-nav-item]:hover) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator {
+  display: block;
+}
+
+.pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator.is-motion-ready {
+  transition: transform var(--motion-dur-base) var(--motion-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator.is-motion-ready {
+    transition: none;
+  }
+}
