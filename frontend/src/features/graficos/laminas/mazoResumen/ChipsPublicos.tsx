@@ -9,6 +9,7 @@ import { ChipControl, CLASE_CHIP_CON_CONTROLES } from "../../../../components/Ch
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { GripVertical } from "../../../../vendor/lucide-react";
 import { nombrePublico } from "../gruposPadron/modeloPadron";
+import { TRANSICION_ORDENABLE } from "../../arrastre/movimientoArrastre";
 import { anunciosArrastre, instruccionesArrastre } from "./anunciosArrastre";
 import { publicoEnFrase } from "./modeloMazo";
 import { useArrastreMazo } from "./useArrastreMazo";
@@ -23,7 +24,7 @@ type Props = {
 const nombreDe = (b: string) => nombrePublico(publicoEnFrase(b));
 
 function Chip({ base, entra, unico, ordenable, onPublico }: { base: string; entra: boolean; unico: boolean; ordenable: boolean; onPublico: (b: string) => void }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: base, disabled: !ordenable });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: base, disabled: !ordenable, transition: TRANSICION_ORDENABLE });
   const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
   const nombre = nombreDe(base);
   return (

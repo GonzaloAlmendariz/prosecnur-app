@@ -12,6 +12,10 @@ import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
 import { CSS } from "@dnd-kit/utilities";
 import { RotateCw } from "../../../vendor/lucide-react";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { FantasmaArrastre } from "../arrastre/FantasmaArrastre";
+import { TRANSICION_ORDENABLE } from "../arrastre/movimientoArrastre";
+import { useFantasma } from "../arrastre/useFantasma";
+import { FantasmaMiniatura } from "./FantasmaMiniatura";
 import { usePlanStore } from "../store";
 import type { EstructuraInforme, LaminaEnEstructura } from "./modeloEstructura";
 import { useLaminasUi } from "./laminasStore";
@@ -53,7 +57,10 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
   // Un anuncio por lote, no por lámina; recuerda el último lote para decir cómo terminó (anuncioTira.ts).
   const vigente = useMiniaturasLoteStore((s) => s.vigente);
   const anuncio = useRef(ANUNCIO_INICIAL);
-  const orden = useOrdenLaminas(estructura.laminas);
+  const fantasma = useFantasma();
+  const orden = useOrdenLaminas(estructura.laminas, { alEmpezar: fantasma.alEmpezar, alTerminar: (_id, cambio) => fantasma.alTerminar(cambio) });
+  const enMano = fantasma.activo ? estructura.laminas.find((l) => l.id === fantasma.activo) : undefined;
+  const vistaEnMano = enMano ? vistaDeMiniatura(entradas[enMano.id], miniaturas[enMano.id]) : null;
   const ids = useMemo(() => grupos.flatMap((g) => g.laminas.map((l) => l.id)), [grupos]);
   anuncio.current = siguienteAnuncio(anuncio.current, vigente, entradas);
 
@@ -139,6 +146,11 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
         ))}
       </nav>
       </SortableContext>
+      <FantasmaArrastre dropAnimation={fantasma.dropAnimation} forma="miniatura">
+        {enMano && vistaEnMano ? (
+          <FantasmaMiniatura lamina={enMano} vista={vistaEnMano.vista} src={vistaEnMano.src} slide={porId.get(enMano.id)} activa={enMano.posicion === posicionActiva} />
+        ) : null}
+      </FantasmaArrastre>
       </DndContext>
     </>
   );
@@ -146,7 +158,7 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
 
 /** Una miniatura ordenable: el `li` se desplaza (sólo transform) y el asa es lo único que inicia el arrastre. */
 function ItemTira({ lamina, children }: { lamina: LaminaEnEstructura; children: ReactNode }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, index, activeIndex, overIndex } = useSortable({ id: lamina.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, index, activeIndex, overIndex } = useSortable({ id: lamina.id, transition: TRANSICION_ORDENABLE });
   const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
   // R5-7: las vecinas no se corren por debajo de las cabeceras de grupo; la de destino marca dónde entra.
   const lado = ladoInsercion(index, activeIndex, overIndex);

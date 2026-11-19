@@ -36,6 +36,7 @@ import {
 } from "./ordenCategorias";
 import { MODOS_FIJOS, ordenVisible, type ModoFijo } from "./ordenVisible";
 import { useReordenAnimado } from "./useReordenAnimado";
+import { ladoInsercion } from "./indicadorInsercion";
 import { useCategoriasGrafico } from "./useCategoriasGrafico";
 import { rotuloVisible } from "./rotuloCortoDeLista";
 import { useRotulosCortos } from "./useRotulosCortos";
@@ -219,9 +220,12 @@ function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, 
   const etiqueta = new Map(datos.categorias.map((c) => [c.codigo, rotuloVisible(cortos, c.etiqueta).texto]));
   const sinRespuestas = categoriasSinRespuestas(datos);
   const items = useRef(new Map<string, HTMLLIElement>());
+  const cajaLista = useRef<HTMLOListElement>(null);
   const [arrastrado, setArrastrado] = useState<number | null>(null);
+  // La fila bajo el puntero: ahí entra la categoría tomada, antes o después según venga de abajo o de arriba.
+  const [destino, setDestino] = useState<number | null>(null);
   const [anuncio, setAnuncio] = useState("");
-  useReordenAnimado(items, lista);
+  useReordenAnimado(items, lista, { referencia: cajaLista });
 
   // `enfocar`: «item» devuelve el foco a la categoría (Alt+↑/↓); «subir»/«bajar» lo deja en ese botón de la fila movida
   // (o en el opuesto si quedó disabled en el borde, `botonTrasMover`): un disabled tiraba el foco a BODY.
@@ -249,31 +253,34 @@ function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, 
     e.preventDefault();
     if (arrastrado !== null) moverA(arrastrado, i, null);
     setArrastrado(null);
+    setDestino(null);
   };
 
   return (
     <>
       {invertido && <span className="pulso-f6-dato-ayuda" role="note">Se muestra invertida, tal como se dibuja.</span>}
-      <ol className={`pulso-f6-orden-lista${vista ? " is-vista" : ""}`} aria-label="Orden de las categorías" aria-describedby={ayudaId}
+      <ol ref={cajaLista} className={`pulso-f6-orden-lista${vista ? " is-vista" : ""}`} aria-label="Orden de las categorías" aria-describedby={ayudaId}
+        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDestino(null); }}
         data-qa-geometry-group="graficos/f6-orden-lista" data-qa-geometry-contract="intrinsic">
         {lista.map((codigo, i) => {
           const texto = etiqueta.get(codigo) ?? codigo;
           const larga = completa.get(codigo);
           const vacia = sinRespuestas.has(codigo);
           const pct = pctDe(cifras?.detalle ?? null, [larga, texto, codigo]);
+          const lado = arrastrado === null ? null : ladoInsercion(i, arrastrado, destino ?? -1);
           return (
             <li
               key={codigo}
               ref={(el) => { if (el) items.current.set(codigo, el); else items.current.delete(codigo); }}
-              className={`pulso-f6-orden-item${arrastrado === i ? " is-arrastrado" : ""}${vacia ? " is-sin-respuestas" : ""}`}
+              className={`pulso-f6-orden-item${arrastrado === i ? " is-arrastrado" : ""}${lado ? ` is-destino-${lado}` : ""}${vacia ? " is-sin-respuestas" : ""}`}
               tabIndex={0}
               draggable
               aria-label={`${i + 1}. ${texto}${vacia ? `. ${NO_SE_DIBUJA}` : ""}`}
               onKeyDown={onTecla(i)}
               onDragStart={(e) => { setArrastrado(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", codigo); }}
-              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (destino !== i) setDestino(i); }}
               onDrop={onDrop(i)}
-              onDragEnd={() => setArrastrado(null)}
+              onDragEnd={() => { setArrastrado(null); setDestino(null); }}
             >
               <GripVertical size={14} aria-hidden="true" className="pulso-f6-orden-asa" />
               <span className="pulso-f6-orden-posicion" aria-hidden="true">{i + 1}</span>

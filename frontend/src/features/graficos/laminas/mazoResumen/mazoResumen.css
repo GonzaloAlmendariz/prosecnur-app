@@ -56,6 +56,11 @@
   border-color: var(--module-accent-border);
 }
 
+/* El borde del chip pasa a su tono de módulo al activarse con una transición corta (solo color: no mueve nada). */
+.pulso-f6-mazo-publico {
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 /* R12-9: el asa es el último control del chip y ocupa su alto entero (28): se monta sobre la holgura y el borde del
    extremo derecho, y su círculo coincide con la curva de la píldora (radios concéntricos de ChipConControles). */
 .pulso-chip-control.pulso-f6-mazo-asa-chip {
@@ -71,16 +76,30 @@
   cursor: grabbing;
 }
 
-/* Lo que se arrastra va por encima de sus vecinos y se nota tomado. */
+/* Lo que se arrastra va por encima de sus vecinos y se nota tomado. Las tarjetas las lleva el fantasma
+   (FantasmaArrastre.tsx) y su original queda como hueco atenuado; el chip sigue moviendo su propio nodo. */
 .pulso-f6-mazo-publico.is-arrastrando,
 .pulso-f6-mazo-tarjetas > li.is-arrastrando {
   position: relative;
   z-index: 2;
+  cursor: grabbing;
 }
 
-.pulso-f6-mazo-publico.is-arrastrando,
-.pulso-f6-mazo-tarjetas > li.is-arrastrando .pulso-f6-mazo-tarjeta.pulso-panel {
+.pulso-f6-mazo-publico.is-arrastrando {
   box-shadow: var(--pulso-shadow-med);
+}
+
+.pulso-f6-mazo-tarjetas > li.is-arrastrando .pulso-f6-mazo-tarjeta.pulso-panel {
+  opacity: 0.35;
+}
+
+/* Movimiento reducido: las vecinas saltan a su lugar. La transición la escribe dnd-kit en línea; por eso hace falta
+   !important para anularla (igual que en ordenLaminas.css). */
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-mazo-publico,
+  .pulso-f6-mazo-tarjetas > li {
+    transition: none !important;
+  }
 }
 
 /* El asa: arrastre con puntero o con espacio y flechas. Por encima del `::after` de la tarjeta. */
@@ -441,7 +460,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .pulso-f6-mazo-tarjeta.pulso-panel {
     transition: transform var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out),
-      box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+      box-shadow var(--motion-dur-fast) var(--motion-ease-out), opacity var(--motion-dur-press) var(--motion-ease-out);
   }
 
   .pulso-f6-mazo-tarjeta.pulso-panel:has(.pulso-f6-mazo-elegir:active) {

@@ -5,6 +5,10 @@ import type { CSSProperties } from "react";
 import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { FantasmaArrastre } from "../../arrastre/FantasmaArrastre";
+import { TRANSICION_ORDENABLE } from "../../arrastre/movimientoArrastre";
+import { useFantasma } from "../../arrastre/useFantasma";
+import { FantasmaTarjetaMazo } from "./FantasmaTarjetaMazo";
 import { anunciosArrastre, instruccionesArrastre } from "./anunciosArrastre";
 import { AsaMazo } from "./AsaMazo";
 import { moverA, type PropuestaMazo } from "./modeloMazo";
@@ -33,7 +37,7 @@ type PropsItem = Omit<Props, "propuestas" | "elegidas" | "editando" | "miniatura
 };
 
 function ItemOrdenable({ numero, propuesta: p, elegida, editando, miniatura, scope, idLateral, onAlternar, onEditar }: PropsItem) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: p.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: p.id, transition: TRANSICION_ORDENABLE });
   const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
   return (
     <li ref={setNodeRef} style={estilo} className={isDragging ? "is-arrastrando" : undefined} data-qa-geometry-member>
@@ -55,19 +59,23 @@ function ItemOrdenable({ numero, propuesta: p, elegida, editando, miniatura, sco
 
 export function ListaTarjetasMazo({ propuestas, elegidas, editando, miniaturas, onOrdenar, ...resto }: Props) {
   const { sensores, alEmpezar, alTerminar } = useArrastreMazo();
+  const fantasma = useFantasma();
   const ids = propuestas.map((p) => p.id);
   const nombre = (id: string) => propuestas.find((p) => p.id === id)?.nombre ?? id;
   const soltar = ({ active, over }: DragEndEvent) => {
     alTerminar();
-    if (over && active.id !== over.id) onOrdenar(moverA(ids, String(active.id), String(over.id)));
+    const cambio = !!over && active.id !== over.id;
+    if (cambio) onOrdenar(moverA(ids, String(active.id), String(over.id)));
+    fantasma.alTerminar(cambio);
   };
+  const enMano = fantasma.activo ? propuestas.findIndex((p) => p.id === fantasma.activo) : -1;
   return (
     <DndContext
       sensors={sensores}
       collisionDetection={closestCenter}
-      onDragStart={alEmpezar}
+      onDragStart={(e) => { alEmpezar(); fantasma.alEmpezar(e); }}
       onDragEnd={soltar}
-      onDragCancel={alTerminar}
+      onDragCancel={() => { alTerminar(); fantasma.alTerminar(false); }}
       accessibility={{ announcements: anunciosArrastre({ que: "la lámina", ids, nombre }), screenReaderInstructions: instruccionesArrastre("la lámina") }}
     >
       <SortableContext items={ids} strategy={rectSortingStrategy}>
@@ -83,6 +91,12 @@ export function ListaTarjetasMazo({ propuestas, elegidas, editando, miniaturas, 
           ))}
         </ul>
       </SortableContext>
+      <FantasmaArrastre dropAnimation={fantasma.dropAnimation} forma="tarjeta">
+        {enMano >= 0 ? (
+          <FantasmaTarjetaMazo numero={enMano + 1} propuesta={propuestas[enMano]} elegida={!!elegidas[propuestas[enMano].id]}
+            miniatura={miniaturas[propuestas[enMano].id] ?? null} />
+        ) : null}
+      </FantasmaArrastre>
     </DndContext>
   );
 }

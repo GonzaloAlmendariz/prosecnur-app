@@ -1,0 +1,18 @@
+/* El clon fuera de pantalla que el navegador usa de imagen del arrastre (fantasmaNativo.ts). Es un `.pulso-f6-vg` aparte
+   para heredar las variables de la tarjeta; sin transiciones ni hover, porque el navegador toma una sola captura. */
+.pulso-f6-vg.pulso-f6-vg-fantasma-nativo {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  display: block;
+  flex: none;
+  overflow: visible;
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  pointer-events: none;
+}
+
+.pulso-f6-vg-fantasma-nativo > * {
+  margin: 0;
+  transition: none;
+}

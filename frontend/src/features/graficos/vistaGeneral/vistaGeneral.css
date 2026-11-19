@@ -170,9 +170,10 @@
   opacity: 0.5;
 }
 
-/* Dónde caería el capítulo: una línea del acento sobre el borde de arriba o de abajo. */
-.pulso-f6-vg-fila.is-soltar-antes::before,
-.pulso-f6-vg-fila.is-soltar-despues::after {
+/* Dónde caería el capítulo: una línea del acento sobre el borde de arriba o de abajo. Los pseudo-elementos existen
+   siempre y se funden con opacidad: la línea aparece y se retira con un fundido corto, no en seco. */
+.pulso-f6-vg-fila::before,
+.pulso-f6-vg-fila::after {
   content: "";
   position: absolute;
   left: var(--pulso-space-2);
@@ -181,10 +182,17 @@
   border-radius: 2px;
   background: var(--module-accent);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 
-.pulso-f6-vg-fila.is-soltar-antes::before { top: calc(-1 * var(--pulso-space-2)); }
-.pulso-f6-vg-fila.is-soltar-despues::after { bottom: calc(-1 * var(--pulso-space-2)); }
+.pulso-f6-vg-fila.is-soltar-antes::before,
+.pulso-f6-vg-fila.is-soltar-despues::after {
+  opacity: 1;
+}
+
+.pulso-f6-vg-fila::before { top: calc(-1 * var(--pulso-space-2)); }
+.pulso-f6-vg-fila::after { bottom: calc(-1 * var(--pulso-space-2)); }
 
 .pulso-f6-vg-fila-cabeza {
   display: flex;
@@ -261,6 +269,15 @@
   width: 3px;
   border-radius: 2px;
   background: var(--module-accent);
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
+}
+
+/* Entra con un fundido; al retirarse la clase el pseudo-elemento deja de existir (ocupa lugar en la fila), así que la
+   salida es inmediata. */
+@starting-style {
+  .pulso-f6-vg-tarjetas.is-soltar-fin::after {
+    opacity: 0;
+  }
 }
 
 .pulso-f6-vg-tarjeta {
@@ -296,7 +313,7 @@
   .pulso-f6-vg-tarjeta:hover {
     border-color: var(--pulso-border-strong);
     box-shadow: var(--pulso-shadow-low);
-    transform: translateY(-2px);
+    transform: translateY(var(--mov-hover-lift));
   }
 }
 
@@ -402,9 +419,10 @@
   line-height: 1.5;
 }
 
-/* Dónde caería la lámina: una línea vertical del acento a un lado de la tarjeta. */
-.pulso-f6-vg-tarjeta.is-soltar-antes::before,
-.pulso-f6-vg-tarjeta.is-soltar-despues::after {
+/* Dónde caería la lámina: una línea vertical del acento a un lado de la tarjeta. Los pseudo-elementos existen siempre
+   y se funden con opacidad (aparece y se retira con un fundido corto). */
+.pulso-f6-vg-tarjeta::before,
+.pulso-f6-vg-tarjeta::after {
   content: "";
   position: absolute;
   top: 0;
@@ -413,10 +431,17 @@
   border-radius: 2px;
   background: var(--module-accent);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 
-.pulso-f6-vg-tarjeta.is-soltar-antes::before { left: calc(-1 * var(--pulso-space-2)); }
-.pulso-f6-vg-tarjeta.is-soltar-despues::after { right: calc(-1 * var(--pulso-space-2)); }
+.pulso-f6-vg-tarjeta.is-soltar-antes::before,
+.pulso-f6-vg-tarjeta.is-soltar-despues::after {
+  opacity: 1;
+}
+
+.pulso-f6-vg-tarjeta::before { left: calc(-1 * var(--pulso-space-2)); }
+.pulso-f6-vg-tarjeta::after { right: calc(-1 * var(--pulso-space-2)); }
 
 .pulso-f6-vg-pie {
   display: flex;
@@ -916,7 +941,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pulso-f6-vg-fila-cuerpo,
-  .pulso-f6-vg-plegar svg {
+  .pulso-f6-vg-plegar svg,
+  .pulso-f6-vg-fila::before,
+  .pulso-f6-vg-fila::after,
+  .pulso-f6-vg-tarjeta::before,
+  .pulso-f6-vg-tarjeta::after,
+  .pulso-f6-vg-tarjetas.is-soltar-fin::after {
     transition: none;
   }
 }

@@ -3,7 +3,7 @@
 // cancela el arrastre sin cerrar paneles. Soltar escribe el orden con `moveSlideTo`, en un solo paso deshacible.
 
 import { useMemo } from "react";
-import { closestCenter, type DragEndEvent } from "@dnd-kit/core";
+import { closestCenter, type DragCancelEvent, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { agrupadorDelPlan } from "../historialAgrupado";
 import { usePlanStore } from "../store";
 import { anunciosArrastre, instruccionesArrastre } from "./mazoResumen/anunciosArrastre";
@@ -15,8 +15,15 @@ import { aplicarArrastre } from "./ordenArrastre";
 export const nombreParaMover = (l: Pick<LaminaEnEstructura, "posicion" | "titulo">) =>
   `lámina ${l.posicion}: ${l.titulo.replace(/[.\s]+$/, "")}`;
 
+type Fantasma = {
+  /** Se tomó una lámina: el fantasma dibuja su réplica. */
+  alEmpezar: (e: DragStartEvent) => void;
+  /** Se soltó (o se canceló): `cambio` dice si el orden quedó distinto, que decide cómo aterriza el fantasma. */
+  alTerminar: (id: string, cambio: boolean) => void;
+};
+
 /** Props del `DndContext`: se esparcen tal cual. `laminas` es el plan entero en su orden (`estructura.laminas`). */
-export function useOrdenLaminas(laminas: readonly LaminaEnEstructura[]) {
+export function useOrdenLaminas(laminas: readonly LaminaEnEstructura[], fantasma?: Fantasma) {
   const { sensores, alEmpezar, alTerminar } = useArrastreMazo();
   const ids = useMemo(() => laminas.map((l) => l.id), [laminas]);
   const porId = useMemo(() => new Map(laminas.map((l) => [l.id, l])), [laminas]);
@@ -26,14 +33,15 @@ export function useOrdenLaminas(laminas: readonly LaminaEnEstructura[]) {
   };
   const soltar = ({ active, over }: DragEndEvent) => {
     alTerminar();
-    aplicarArrastre(usePlanStore.getState(), ids, String(active.id), over ? String(over.id) : null, agrupadorDelPlan.cortar);
+    const cambio = aplicarArrastre(usePlanStore.getState(), ids, String(active.id), over ? String(over.id) : null, agrupadorDelPlan.cortar);
+    fantasma?.alTerminar(String(active.id), cambio);
   };
   return {
     sensors: sensores,
     collisionDetection: closestCenter,
-    onDragStart: alEmpezar,
+    onDragStart: (e: DragStartEvent) => { alEmpezar(); fantasma?.alEmpezar(e); },
     onDragEnd: soltar,
-    onDragCancel: alTerminar,
+    onDragCancel: ({ active }: DragCancelEvent) => { alTerminar(); fantasma?.alTerminar(String(active.id), false); },
     accessibility: {
       // El lugar se cuenta en el plan entero (coincide con el número de la fila), aunque haya nodos plegados.
       announcements: anunciosArrastre({ que: "la lámina", ids, nombre }),

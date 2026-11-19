@@ -1,0 +1,71 @@
+/* El fantasma de las listas ordenables de Gráficos (FantasmaArrastre.tsx). El contenedor del DragOverlay lleva el
+   transform que le pone dnd-kit: nunca se anima. El gesto vive en el hijo `.pulso-f6-fantasma`: sube a 1.03 y gana
+   sombra al tomarlo (la sombra va en un pseudo-elemento con opacidad, no se anima box-shadow) y las devuelve al
+   aterrizar (`.is-aterrizando` lo pone la animación de soltado en el contenedor). */
+
+.pulso-f6-fantasma {
+  --pulso-f6-fantasma-radio: var(--pulso-radius);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--pulso-f6-fantasma-radio);
+  background: var(--pulso-surface);
+  cursor: grabbing;
+  transform: scale(1.03);
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.pulso-f6-fantasma.is-miniatura {
+  --pulso-f6-fantasma-radio: calc(var(--pulso-radius) / 2);
+}
+
+.pulso-f6-fantasma.is-tarjeta {
+  --pulso-f6-fantasma-radio: var(--pulso-radius-card);
+}
+
+.pulso-f6-fantasma::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--pulso-shadow-med);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
+}
+
+@starting-style {
+  .pulso-f6-fantasma {
+    transform: none;
+  }
+
+  .pulso-f6-fantasma::before {
+    opacity: 0;
+  }
+}
+
+.is-aterrizando > .pulso-f6-fantasma {
+  transform: none;
+  transition-duration: var(--motion-dur-base);
+}
+
+.is-aterrizando > .pulso-f6-fantasma::before {
+  opacity: 0;
+  transition-duration: var(--motion-dur-base);
+}
+
+/* La réplica llena su caja: lo de dentro no recibe puntero y conserva su propia geometría. */
+.pulso-f6-fantasma > * {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-fantasma,
+  .pulso-f6-fantasma::before {
+    transform: none;
+    transition: none;
+  }
+}

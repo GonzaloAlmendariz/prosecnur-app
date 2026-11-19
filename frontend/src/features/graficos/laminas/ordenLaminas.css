@@ -89,63 +89,73 @@
   }
 }
 
-/* Lo que se arrastra va por encima de sus vecinas y se nota tomado. */
+/* Lo que se toma lo lleva el fantasma (FantasmaArrastre.tsx); el original queda en su sitio como un hueco atenuado. La
+   opacidad entra con transición en el contenido (no en el `li`: al soltar, dnd-kit fija opacity 0 en el `li` mientras el
+   fantasma aterriza y la devuelve al terminar; así no hay un destello al volver). Cursor de agarre mientras dura. */
 .pulso-f6-fila-ordenable.is-arrastrando,
 .pulso-f6-tira-item.is-arrastrando {
   z-index: 2;
+  cursor: grabbing;
 }
 
-.pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina {
-  background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-med);
-}
-
+.pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina,
 .pulso-f6-tira-item.is-arrastrando > .pulso-f6-miniatura {
-  box-shadow: var(--pulso-shadow-med);
+  opacity: 0.35;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 
 /* R5-7: las vecinas no se desplazan (indicadorInsercion.ts); la fila de destino marca con una línea del acento dónde
    entra la lámina: arriba o abajo en la Estructura, a la izquierda o a la derecha en la tira. La línea va encima, sin
-   cambiar el marco de la fila (C2). */
-.pulso-f6-fila-ordenable.is-destino-antes::before,
-.pulso-f6-fila-ordenable.is-destino-despues::after,
-.pulso-f6-tira-item.is-destino-antes::before,
-.pulso-f6-tira-item.is-destino-despues::after {
+   cambiar el marco de la fila (C2). Los pseudo-elementos existen siempre y se funden con opacidad (la línea también se
+   retira con fundido). */
+.pulso-f6-fila-ordenable::before,
+.pulso-f6-fila-ordenable::after,
+.pulso-f6-tira-item::before,
+.pulso-f6-tira-item::after {
   content: "";
   position: absolute;
   z-index: 3;
   border-radius: 1px;
   background: var(--module-accent);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 
 .pulso-f6-fila-ordenable.is-destino-antes::before,
-.pulso-f6-fila-ordenable.is-destino-despues::after {
+.pulso-f6-fila-ordenable.is-destino-despues::after,
+.pulso-f6-tira-item.is-destino-antes::before,
+.pulso-f6-tira-item.is-destino-despues::after {
+  opacity: 1;
+}
+
+.pulso-f6-fila-ordenable::before,
+.pulso-f6-fila-ordenable::after {
   left: var(--pulso-space-1);
   right: var(--pulso-space-1);
   height: 2px;
 }
 
-.pulso-f6-fila-ordenable.is-destino-antes::before {
+.pulso-f6-fila-ordenable::before {
   top: -1px;
 }
 
-.pulso-f6-fila-ordenable.is-destino-despues::after {
+.pulso-f6-fila-ordenable::after {
   bottom: -1px;
 }
 
-.pulso-f6-tira-item.is-destino-antes::before,
-.pulso-f6-tira-item.is-destino-despues::after {
+.pulso-f6-tira-item::before,
+.pulso-f6-tira-item::after {
   top: 0;
   bottom: 0;
   width: 2px;
 }
 
-.pulso-f6-tira-item.is-destino-antes::before {
+.pulso-f6-tira-item::before {
   left: calc(-1 * var(--pulso-space-1) - 1px);
 }
 
-.pulso-f6-tira-item.is-destino-despues::after {
+.pulso-f6-tira-item::after {
   right: calc(-1 * var(--pulso-space-1) - 1px);
 }
 
@@ -154,7 +164,13 @@
 @media (prefers-reduced-motion: reduce) {
   .pulso-f6-fila-ordenable,
   .pulso-f6-tira-item,
-  .pulso-f6-asa-lamina {
+  .pulso-f6-asa-lamina,
+  .pulso-f6-fila-ordenable::before,
+  .pulso-f6-fila-ordenable::after,
+  .pulso-f6-tira-item::before,
+  .pulso-f6-tira-item::after,
+  .pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina,
+  .pulso-f6-tira-item.is-arrastrando > .pulso-f6-miniatura {
     transition: none !important;
   }
 }

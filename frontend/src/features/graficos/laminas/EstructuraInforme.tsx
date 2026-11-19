@@ -4,15 +4,17 @@
 // Cada fila se reordena arrastrando su asa, o con espacio y flechas sobre ella (ordenArrastre.ts, useOrdenLaminas.ts);
 // las flechas Subir/Bajar de la barra de acciones y Alt+↑/↓ siguen como alternativa de un paso.
 
-import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronRight, Presentation, Search, SearchX } from "../../../vendor/lucide-react";
+import { FantasmaArrastre } from "../arrastre/FantasmaArrastre";
+import { TRANSICION_ORDENABLE } from "../arrastre/movimientoArrastre";
+import { useFantasma } from "../arrastre/useFantasma";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { IconoTipo } from "../iconos/IconoTipo";
 import {
   contarLaminas,
   detalleDeFila,
@@ -21,17 +23,18 @@ import {
   type LaminaEnEstructura,
   type NodoEstructura,
 } from "./modeloEstructura";
-import { ETIQUETA_ESTADO } from "./estadoLamina";
 import { useLaminasUi, type ResumenLamina } from "./laminasStore";
 import { ID_BUSQUEDA_ESTRUCTURA } from "./useAtajosLaminas";
 import { AsaLamina } from "./AsaLamina";
 import { idsVisiblesEstructura } from "./ordenArrastre";
 import { nombreParaMover, useOrdenLaminas } from "./useOrdenLaminas";
+import { useReordenAnimado } from "./useReordenAnimado";
+import { ContenidoFilaLamina, FantasmaFilaLamina, puntoDeEstado, type MarcaValidacion } from "./FilaLaminaContenido";
 import "./estructuraInforme.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
-export type MarcaValidacion = "error" | "warning";
+export type { MarcaValidacion };
 
 type Props = {
   /** Cierra el lateral (la X de la cabecera). Ausente, no hay X: el lienzo vacío no tiene a quién ceder el ancho. */
@@ -66,12 +69,26 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
   const plegables = useMemo(() => estructura.nodos.map((n) => n.id), [estructura]);
   const todoCerrado = plegables.length > 0 && plegables.every((id) => cerrados[id]);
   const buscando = consulta.trim() !== "";
-  const orden = useOrdenLaminas(estructura.laminas);
+  const fantasma = useFantasma();
+  const aterrizada = useRef<string | null>(null);
+  const orden = useOrdenLaminas(estructura.laminas, {
+    alEmpezar: fantasma.alEmpezar,
+    alTerminar: (id, cambio) => { aterrizada.current = cambio ? id : null; fantasma.alTerminar(cambio); },
+  });
   const visibles = useMemo(() => idsVisiblesEstructura(nodos, (id) => buscando || !cerrados[id]), [nodos, buscando, cerrados]);
+  // Al soltar (o al mover con Alt y flechas) las filas afectadas se deslizan a su lugar; la que aterrizó con el
+  // fantasma no se anima dos veces.
+  const filas = useRef(new Map<string, HTMLElement>());
+  const registrarFila = useCallback((id: string, el: HTMLElement | null) => {
+    if (el) filas.current.set(id, el); else filas.current.delete(id);
+  }, []);
+  useReordenAnimado(filas, visibles, { referencia: cuerpoRef, omitir: aterrizada });
+  const enMano = fantasma.activo ? estructura.laminas.find((l) => l.id === fantasma.activo) : undefined;
 
   const fila = (l: LaminaEnEstructura, sangria: 0 | 1 | 2) => (
     <FilaLamina
       key={l.id}
+      registrar={registrarFila}
       lamina={l}
       activa={l.posicion === posicionActiva}
       sangria={sangria}
@@ -135,6 +152,17 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
                 ))}
               </ul>
             </SortableContext>
+            <FantasmaArrastre dropAnimation={fantasma.dropAnimation} forma="fila">
+              {enMano ? (
+                <FantasmaFilaLamina
+                  lamina={enMano}
+                  activa={enMano.posicion === posicionActiva}
+                  sangria={sangriaDe(nodos, enMano.id)}
+                  resumen={resumenes[enMano.id]}
+                  validacion={validacion[enMano.id]}
+                />
+              ) : null}
+            </FantasmaArrastre>
           </DndContext>
         )}
       </nav>
@@ -194,8 +222,9 @@ function NodoArbol({ nodo, abierto, onAlternar, fila }: {
   );
 }
 
-function FilaLamina({ lamina, activa, sangria, resumen, validacion, onSeleccionar }: {
+function FilaLamina({ lamina, registrar, activa, sangria, resumen, validacion, onSeleccionar }: {
   lamina: LaminaEnEstructura;
+  registrar: (id: string, el: HTMLElement | null) => void;
   activa: boolean;
   sangria: 0 | 1 | 2;
   resumen: ResumenLamina | undefined;
@@ -205,13 +234,13 @@ function FilaLamina({ lamina, activa, sangria, resumen, validacion, onSelecciona
   const punto = puntoDeEstado(resumen, validacion);
   const detalle = detalleDeFila(lamina);
   const detalleCompleto = `${detalle.texto}${detalle.mas > 0 ? ` y ${formatoConteo(detalle.mas)} más` : ""}`;
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, index, activeIndex, overIndex } = useSortable({ id: lamina.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, index, activeIndex, overIndex } = useSortable({ id: lamina.id, transition: TRANSICION_ORDENABLE });
   const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
   // R5-7: las vecinas no se corren; la fila de destino marca dónde entra la lámina.
   const lado = ladoInsercion(index, activeIndex, overIndex);
   return (
     <li
-      ref={setNodeRef}
+      ref={(el) => { setNodeRef(el); registrar(lamina.id, el); }}
       style={estilo}
       className={`pulso-f6-fila-ordenable is-sangria-${sangria}${isDragging ? " is-arrastrando" : ""}${lado ? ` is-destino-${lado}` : ""}`}
       data-qa-geometry-member
@@ -226,33 +255,18 @@ function FilaLamina({ lamina, activa, sangria, resumen, validacion, onSelecciona
         data-foco-lamina={lamina.posicion}
         onClick={() => onSeleccionar(lamina.posicion)}
       >
-        <span className="pulso-f6-lamina-pos" aria-hidden="true">{lamina.posicion}</span>
-        {/* Hallazgo 5: el tipo de composición va en el ícono (su title); el subtítulo es de la pregunta. */}
-        <span className="pulso-f6-lamina-tipo" title={lamina.tipoLabel}>
-          <IconoTipo clase="lamina" tipo={lamina.tipo} size={20} />
-        </span>
-        <span className="pulso-f6-lamina-texto">
-          <span className="pulso-f6-lamina-titulo">{lamina.titulo}</span>
-          {/* X2 H3: la pregunta y "y N más" corren en el mismo renglón y bajan a un segundo si no caben; el conteo no
-              reserva ancho fijo. El texto entero queda en el title de la fila. */}
-          <span className="pulso-f6-lamina-detalle">
-            <span className="pulso-f6-lamina-pregunta">{detalle.texto}</span>
-            {detalle.mas > 0 && <span className="pulso-f6-lamina-mas">{` y ${formatoConteo(detalle.mas)} más`}</span>}
-          </span>
-        </span>
-        {resumen && resumen.partes > 1 && (
-          <span className="pulso-f6-lamina-partes" aria-hidden="true">×{resumen.partes}</span>
-        )}
-        <span className={`pulso-f6-punto is-${punto.clase}`} title={punto.texto} aria-hidden="true" />
+        <ContenidoFilaLamina lamina={lamina} resumen={resumen} punto={punto} />
       </button>
     </li>
   );
 }
 
-function puntoDeEstado(resumen: ResumenLamina | undefined, validacion: MarcaValidacion | undefined): { clase: string; texto: string } {
-  if (validacion === "error") return { clase: "error", texto: "Tiene un problema que bloquea exportar" };
-  if (resumen?.estado === "ruta_anterior") return { clase: "ruta-anterior", texto: "Sale como imagen" };
-  if (validacion === "warning" || (resumen && resumen.avisos > 0)) return { clase: "aviso", texto: "Tiene avisos" };
-  if (resumen?.estado) return { clase: resumen.estado === "sin_grafico" ? "sin-grafico" : "nativa", texto: ETIQUETA_ESTADO[resumen.estado] };
-  return { clase: "sin-ver", texto: "Estado por conocer: se sabe al generar su vista" };
+/** La sangría con que se pinta una lámina: 0 en un bloque, 1 en un capítulo y 2 en un subcapítulo. */
+function sangriaDe(nodos: readonly NodoEstructura[], id: string): 0 | 1 | 2 {
+  for (const n of nodos) {
+    if (n.clase === "bloque") { if (n.laminas.some((l) => l.id === id)) return 0; continue; }
+    if (n.separador.id === id || n.laminas.some((l) => l.id === id)) return 1;
+    if (n.subcapitulos.some((c) => c.separador.id === id || c.laminas.some((l) => l.id === id))) return 2;
+  }
+  return 0;
 }

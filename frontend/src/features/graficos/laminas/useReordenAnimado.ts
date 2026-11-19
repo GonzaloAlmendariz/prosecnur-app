@@ -1,28 +1,50 @@
-// Las filas de una lista que cambia de orden se deslizan a su lugar (ítem 3 de la oleada del inspector, 2026-11-08): al
-// pasar el cursor por otro modo de «Orden», cada categoría viaja de donde estaba a donde la pone ese modo, con transform
-// (Web Animations; ninguna transición de layout). Con movimiento reducido, salta sin animar.
+// Las filas de una lista que cambia de orden se deslizan a su lugar (ítem 3 de la oleada del inspector, 2026-11-08): cada
+// fila viaja de donde estaba a donde la deja el orden nuevo, con transform (Web Animations; ninguna transición de
+// layout) y con la duración y la curva de todo reordenamiento de Gráficos (arrastre/movimientoArrastre.ts). Con
+// movimiento reducido, salta sin animar.
+//
+// La posición se mide con `getBoundingClientRect` contra la caja de la lista (más su desplazamiento propio), no con
+// `offsetTop`: las filas de la Estructura tienen sangrías y viven en nodos que se pliegan, y así no cambia si la página
+// o la lista se desplazan entre dos renders. Sólo se anima un reorden puro: si aparecen o desaparecen filas (plegar un
+// nodo, buscar) las demás se corren solas y no se anima nada.
 
-import { useLayoutEffect, useRef, type MutableRefObject } from "react";
+import { useLayoutEffect, useRef, type MutableRefObject, type RefObject } from "react";
+import { CURVA_ASENTAR, DURACION_ASENTAR_MS, movimientoReducido } from "../arrastre/movimientoArrastre";
 
-const DURACION_MS = 180;
+type Opciones = {
+  /** La caja que contiene las filas: las posiciones se miden contra ella. Sin ella, contra el documento. */
+  referencia?: RefObject<HTMLElement | null>;
+  /** La fila que acaba de aterrizar con el fantasma del arrastre: no se anima dos veces. Se lee y se vacía. */
+  omitir?: MutableRefObject<string | null>;
+};
 
-export function useReordenAnimado(items: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[]): void {
+function medir(items: Map<string, HTMLElement>, referencia: HTMLElement | null | undefined): Map<string, number> {
+  const base = referencia ? referencia.getBoundingClientRect().top - referencia.scrollTop : 0;
+  const m = new Map<string, number>();
+  items.forEach((el, clave) => m.set(clave, el.getBoundingClientRect().top - base));
+  return m;
+}
+
+const mismasClaves = (a: Map<string, number>, b: Map<string, number>) => a.size === b.size && [...a.keys()].every((k) => b.has(k));
+
+export function useReordenAnimado(items: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[], opciones: Opciones = {}): void {
   const antes = useRef(new Map<string, number>());
   const firma = orden.join("\u0001");
+  const { referencia, omitir } = opciones;
   useLayoutEffect(() => {
-    const ahora = new Map<string, number>();
-    items.current.forEach((el, clave) => ahora.set(clave, el.offsetTop));
-    const reducido = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!reducido) {
+    const ahora = medir(items.current, referencia?.current);
+    const aterrizada = omitir?.current ?? null;
+    if (omitir) omitir.current = null;
+    if (!movimientoReducido() && mismasClaves(antes.current, ahora)) {
       items.current.forEach((el, clave) => {
         const desde = antes.current.get(clave);
         const hasta = ahora.get(clave);
-        if (desde === undefined || hasta === undefined || desde === hasta || typeof el.animate !== "function") return;
+        if (clave === aterrizada || desde === undefined || hasta === undefined || Math.abs(desde - hasta) < 0.5 || typeof el.animate !== "function") return;
         el.animate([{ transform: `translateY(${desde - hasta}px)` }, { transform: "translateY(0)" }], {
-          duration: DURACION_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          duration: DURACION_ASENTAR_MS, easing: CURVA_ASENTAR,
         });
       });
     }
     antes.current = ahora;
-  }, [firma, items]);
+  }, [firma, items, referencia, omitir]);
 }

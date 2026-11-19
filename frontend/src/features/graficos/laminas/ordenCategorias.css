@@ -81,6 +81,42 @@
   opacity: 0.5;
 }
 
+/* Dónde entra la categoría tomada: una línea del acento sobre el borde de la fila bajo el puntero, antes si viene de
+   abajo y después si viene de arriba (lo que hace `moverA` al soltar). Los dos pseudo-elementos existen siempre y se
+   funden con opacidad: así la línea también se retira con fundido. No cambia el marco de la fila (C2). */
+.pulso-f6-orden-item {
+  position: relative;
+}
+
+.pulso-f6-orden-item::before,
+.pulso-f6-orden-item::after {
+  content: "";
+  position: absolute;
+  left: var(--pulso-space-1);
+  right: var(--pulso-space-1);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--module-accent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.pulso-f6-orden-item::before { top: calc(-1 * var(--pulso-space-1) / 2 - 1px); }
+.pulso-f6-orden-item::after { bottom: calc(-1 * var(--pulso-space-1) / 2 - 1px); }
+
+.pulso-f6-orden-item.is-destino-antes::before,
+.pulso-f6-orden-item.is-destino-despues::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-orden-item::before,
+  .pulso-f6-orden-item::after {
+    transition: none;
+  }
+}
+
 .pulso-f6-orden-asa {
   color: var(--pulso-text-faint);
 }

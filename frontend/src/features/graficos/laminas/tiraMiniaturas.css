@@ -88,19 +88,34 @@
   list-style: none;
 }
 
-.pulso-f6-miniatura {
+.pulso-f6-miniatura,
+.pulso-f6-miniatura-fantasma {
   position: relative;
   display: block;
   width: 96px;
   height: 54px;
+  background: var(--pulso-surface-2);
+  overflow: hidden;
+  /* La activa (outline) sigue a ←/→ y cambia en seco (M26); sólo transform para el :active global (M4). */
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+/* Marco de la miniatura. La réplica del fantasma lo repite sin el padding (un div no lo trae): así no cuenta como caja
+   propia aparte (cajasPropias.contract.test.ts). */
+.pulso-f6-miniatura {
   padding: 0;
   border: 1px solid var(--pulso-border);
   border-radius: calc(var(--pulso-radius) / 2);
-  background: var(--pulso-surface-2);
-  overflow: hidden;
+}
+
+.pulso-f6-miniatura-fantasma {
+  border: 1px solid var(--pulso-border);
+  border-radius: calc(var(--pulso-radius) / 2);
+}
+
+/* La mano solo en la miniatura real: la réplica del fantasma (FantasmaMiniatura.tsx) no promete acción. */
+.pulso-f6-miniatura {
   cursor: pointer;
-  /* La activa (outline) sigue a ←/→ y cambia en seco (M26); sólo transform para el :active global (M4). */
-  transition: transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -112,7 +127,8 @@
   }
 }
 
-.pulso-f6-miniatura.is-activa {
+.pulso-f6-miniatura.is-activa,
+.pulso-f6-miniatura-fantasma.is-activa {
   outline: 2px solid var(--module-accent);
   outline-offset: 1px;
 }
@@ -122,7 +138,8 @@
   outline-offset: var(--pulso-nav-focus-offset);
 }
 
-.pulso-f6-miniatura img {
+.pulso-f6-miniatura img,
+.pulso-f6-miniatura-fantasma img {
   display: block;
   width: 100%;
   height: 100%;
@@ -176,7 +193,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pulso-f6-miniatura.is-activa .pulso-f6-miniatura-num {
+.pulso-f6-miniatura.is-activa .pulso-f6-miniatura-num,
+.pulso-f6-miniatura-fantasma.is-activa .pulso-f6-miniatura-num {
   color: var(--module-accent);
   font-weight: var(--pulso-weight-semibold);
 }
@@ -212,7 +230,8 @@
   word-break: normal;
 }
 
-.pulso-f6-miniatura.is-activa .pulso-f6-miniatura-respaldo-texto {
+.pulso-f6-miniatura.is-activa .pulso-f6-miniatura-respaldo-texto,
+.pulso-f6-miniatura-fantasma.is-activa .pulso-f6-miniatura-respaldo-texto {
   color: var(--pulso-text);
 }
 
@@ -231,11 +250,13 @@
 }
 
 /* Toda variante llena la misma caja 16:9 (C2): esqueleto, composición, marca y aviso no la estiran. */
-.pulso-f6-miniatura img.is-actualizando {
+.pulso-f6-miniatura img.is-actualizando,
+.pulso-f6-miniatura-fantasma img.is-actualizando {
   opacity: 0.55;
 }
 
-.pulso-f6-miniatura img.is-sin-datos {
+.pulso-f6-miniatura img.is-sin-datos,
+.pulso-f6-miniatura-fantasma img.is-sin-datos {
   opacity: 0.6;
 }
 
@@ -262,7 +283,8 @@
   width: 45%;
 }
 
-.pulso-f6-miniatura .pulso-f6-miniatura-composicion {
+.pulso-f6-miniatura .pulso-f6-miniatura-composicion,
+.pulso-f6-miniatura-fantasma .pulso-f6-miniatura-composicion {
   display: block;
   width: 100%;
   height: 100%;
@@ -318,7 +340,8 @@
   white-space: normal;
 }
 
-.pulso-f6-miniatura.is-error {
+.pulso-f6-miniatura.is-error,
+.pulso-f6-miniatura-fantasma.is-error {
   border-color: var(--pulso-danger-border);
   background: var(--pulso-danger-bg);
 }
@@ -354,7 +377,8 @@
     transition: border-color var(--motion-dur-hover) var(--motion-ease-out);
   }
 
-  .pulso-f6-miniatura img {
+  .pulso-f6-miniatura img,
+  .pulso-f6-miniatura-fantasma img {
     transition: none;
   }
 }

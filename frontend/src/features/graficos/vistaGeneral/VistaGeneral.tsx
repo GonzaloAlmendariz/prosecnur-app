@@ -50,6 +50,7 @@ import { BarraSeleccion } from "./BarraSeleccion";
 import { VistaWordInforme, useArmadoWord } from "./VistaWordInforme";
 import { contarFiguras } from "./paginasWord";
 import { pasaFiltro } from "./estadoTarjetas";
+import { fijarFantasmaNativo, retirarFantasmaNativo } from "./fantasmaNativo";
 import { useFlipTarjetas } from "./useFlipTarjetas";
 import { useVistaGeneralUi } from "./vistaGeneralStore";
 import "../laminas/movimiento.css";
@@ -301,6 +302,7 @@ export default function VistaGeneral() {
       ui.setArrastre({ clase: "laminas", ids: objetivo });
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", objetivo.join(","));
+      fijarFantasmaNativo(e, e.currentTarget);
     },
     onSobre: (id: string, e: DragEvent<HTMLElement>) => {
       const ui = useVistaGeneralUi.getState();
@@ -329,13 +331,15 @@ export default function VistaGeneral() {
       const numero = fila ? filasDe(nuevos).find((f) => f.ids[0] === fila.ids[0])?.numero : null;
       ui.anunciar(`Capítulo${fila ? ` "${fila.titulo}"` : ""} movido${numero ? `: ahora es el ${numero}` : ""}.`);
     },
-    onFinArrastre: () => useVistaGeneralUi.getState().setArrastre(null),
+    onFinArrastre: () => { retirarFantasmaNativo(); useVistaGeneralUi.getState().setArrastre(null); },
   }), [abrir, aplicar, duplicar, escribirFoco, pedirEliminar, reordenar, select]);
 
   const onArrastrarCapitulo = useCallback((filaId: string, e: DragEvent<HTMLElement>) => {
     useVistaGeneralUi.getState().setArrastre({ clase: "capitulo", filaId });
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", filaId);
+    // El fantasma es la cabecera del capítulo entera, no el ícono del asa.
+    fijarFantasmaNativo(e, e.currentTarget.closest<HTMLElement>(".pulso-f6-vg-fila-cabeza"));
   }, []);
 
   const onSobreFila = useCallback((filaId: string, e: DragEvent<HTMLElement>) => {

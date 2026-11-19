@@ -113,7 +113,8 @@
 
 /* Superficies anchas: el :active global (scale .97) desalinearía la fila; el feedback es el fondo (M5). */
 .pulso-f6-nodo-cabeza,
-.pulso-f6-lamina {
+.pulso-f6-lamina,
+.pulso-f6-lamina-fantasma {
   transition: none; /* anula la transición global de button: la selección cambia en seco */
 }
 
@@ -198,7 +199,8 @@
 }
 
 /* Fila de lámina: marco fijo de 52 px pase lo que pase con el título (C2): título en un renglón y pregunta en dos. */
-.pulso-f6-lamina {
+.pulso-f6-lamina,
+.pulso-f6-lamina-fantasma {
   display: grid;
   grid-template-columns: 20px 28px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -212,6 +214,10 @@
   background: transparent;
   color: var(--pulso-text);
   text-align: left;
+}
+
+/* La mano solo en la fila real: la réplica del fantasma (FilaLaminaContenido.tsx) no promete acción. */
+.pulso-f6-lamina {
   cursor: pointer;
 }
 
@@ -224,7 +230,8 @@
   }
 }
 
-.pulso-f6-lamina.is-activa {
+.pulso-f6-lamina.is-activa,
+.pulso-f6-lamina-fantasma.is-activa {
   background: var(--module-accent-soft);
   font-weight: var(--pulso-weight-semibold);
 }
@@ -250,7 +257,8 @@
   color: var(--pulso-text-faint);
 }
 
-.pulso-f6-lamina.is-activa .pulso-f6-lamina-tipo {
+.pulso-f6-lamina.is-activa .pulso-f6-lamina-tipo,
+.pulso-f6-lamina-fantasma.is-activa .pulso-f6-lamina-tipo {
   color: var(--module-accent);
 }
 
@@ -295,7 +303,8 @@
   color: var(--pulso-text-soft);
 }
 
-.pulso-f6-lamina:not(:has(.pulso-f6-lamina-partes)) {
+.pulso-f6-lamina:not(:has(.pulso-f6-lamina-partes)),
+.pulso-f6-lamina-fantasma:not(:has(.pulso-f6-lamina-partes)) {
   grid-template-columns: 20px 28px minmax(0, 1fr) auto;
 }
 
@@ -313,7 +322,8 @@
 .pulso-f6-punto.is-sin-grafico { background: var(--pulso-border-strong); }
 .pulso-f6-punto.is-sin-ver { border: 1.5px solid var(--pulso-border-strong); background: transparent; }
 
-.pulso-f6-lamina.is-sangria-2 {
+.pulso-f6-lamina.is-sangria-2,
+.pulso-f6-lamina-fantasma.is-sangria-2 {
   padding-left: var(--pulso-space-2);
 }
 
