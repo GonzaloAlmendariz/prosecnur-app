@@ -12,6 +12,7 @@ import { ChevronUp, ChevronDown, X, ListChecks, Inbox, Search } from "../../../.
 import { InspectorCabecera } from "../InspectorCabecera";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { Panel } from "../../../../components/Panel";
+import { useSalidaRetenida } from "../../../../components/salidaDeModal";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import type { QuotaPlan, SelectedBlock } from "../../../../api/hojasRuta";
@@ -30,6 +31,7 @@ type LectorNse = (bloque: SelectedBlock) => NseDeBloque;
 
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../components/EstadoChip";
+import "./cajonSalida.css";
 /**
  * Selección en la página del lienzo (U9). La estructura son las rutas por
  * distrito con "por revisar"; el inspector es la ficha de la UMP enfocada con
@@ -357,13 +359,20 @@ const COLUMNAS_CUOTA: PulsoTableColumna<Celda & { _i: number }>[] = [
 type CajonProps = { titulares: readonly SelectedBlock[]; reemplazos: readonly SelectedBlock[]; cuotas: QuotaPlan | null; nseDe?: LectorNse };
 
 export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECTOR }: CajonProps) {
-  const { cajon, setCajon, umpEnfocada, setUmpEnfocada } = useSeleccionDireccion();
-  if (!cajon) return null;
+  const { cajon: cajonAbierto, setCajon, umpEnfocada, setUmpEnfocada } = useSeleccionDireccion();
+  // Al cerrar, el cajón sigue montado lo que dura su salida: conserva la pestaña que mostraba para no vaciarse al irse.
+  const { montado, saliendo } = useSalidaRetenida(cajonAbierto !== null);
+  const ultimaPestana = useRef(cajonAbierto);
+  if (cajonAbierto) ultimaPestana.current = cajonAbierto;
+  const cajon = cajonAbierto ?? ultimaPestana.current;
+  if (!montado || !cajon) return null;
   const titularDe = new Map(reemplazos.map((r) => [r.id_manzana, r.titular_id_manzana ?? null]));
   return (
     <Panel
       className="hr-sel-cajon"
       data-entra="sube"
+      data-saliendo={saliendo ? "" : undefined}
+      aria-hidden={saliendo ? true : undefined}
       aria-label="Tablas de la selección"
       title="Tablas de la selección"
       actions={

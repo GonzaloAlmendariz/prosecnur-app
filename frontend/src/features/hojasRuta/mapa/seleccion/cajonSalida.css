@@ -1,0 +1,15 @@
+/* Salida del cajón "Tablas de la selección": el inverso de su entrada. Baja unos píxeles y se desvanece mientras
+   useSalidaRetenida lo mantiene montado. Solo transform y opacity; con movimiento reducido no se retiene. */
+.pulso-panel.hr-sel-cajon[data-saliendo] {
+  pointer-events: none;
+  animation: hr-cajon-out var(--motion-dur-fast) var(--motion-ease-out) forwards;
+}
+
+@keyframes hr-cajon-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(var(--pulso-space-4)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-panel.hr-sel-cajon[data-saliendo] { animation: none; }
+}
