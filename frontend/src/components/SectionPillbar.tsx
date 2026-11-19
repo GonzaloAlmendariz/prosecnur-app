@@ -26,6 +26,7 @@
 
 import { Link } from "react-router-dom";
 
+import { CifraQueCuenta } from "./CifraQueCuenta";
 import { GlidingTabList } from "./GlidingTabList";
 import type { ProsecnurModuleSlug } from "../lib/modules";
 import "./chrome.css";
@@ -145,9 +146,15 @@ export function SectionPillbar({
                     </span>
                   </span>
                   {pendientes ? (
-                    <span className="pulso-phase-pill-badge" data-estado="pendiente" aria-hidden="true">
-                      {pendientes.toLocaleString("es-PE")}
-                    </span>
+                    <CifraQueCuenta
+                      className="pulso-phase-pill-badge"
+                      data-estado="pendiente"
+                      aria-hidden="true"
+                      valor={pendientes}
+                      formato={(n) => n.toLocaleString("es-PE")}
+                      alMontar="quieta"
+                      clave={`${modulo}:secciones:${item.id}:pendientes`}
+                    />
                   ) : item.desactualizada ? (
                     <span className="pulso-phase-pill-badge" data-estado="desactualizada" aria-hidden="true" />
                   ) : item.lista ? (

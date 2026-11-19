@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { CifraQueCuenta, partirCifra } from "../../components/CifraQueCuenta";
 import "./cifrasPestana.css";
 
 // Cifras de una pestaña de Analítica (P-M1 de la ronda de pulido).
@@ -29,6 +30,23 @@ export interface CifraPestana {
   titulo?: string;
 }
 
+/**
+ * El valor cuenta cuando cambia sólo si es un número o un texto con cifra que se reescribe idéntico
+ * ("1,283", "62 %"); lo demás (enlaces, "007", "3 de 4") se pinta como llegó.
+ */
+function textoQueCuenta(valor: ReactNode): number | string | null {
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+  if (typeof valor !== "string") return null;
+  const partes = partirCifra(valor);
+  if (!partes) return null;
+  const cifra = new Intl.NumberFormat("es-PE", {
+    minimumFractionDigits: partes.decimales,
+    maximumFractionDigits: partes.decimales,
+    useGrouping: partes.agrupa,
+  }).format(partes.valor);
+  return `${partes.antes}${cifra}${partes.despues}` === valor ? valor : null;
+}
+
 export function CifrasPestana({
   cifras,
   ariaLabel,
@@ -47,7 +65,9 @@ export function CifrasPestana({
       data-qa-geometry-group="analitica/cifras"
       data-qa-geometry-contract="intrinsic"
     >
-      {cifras.map((cifra) => (
+      {cifras.map((cifra) => {
+        const contable = textoQueCuenta(cifra.valor);
+        return (
         <span
           key={cifra.clave ?? cifra.etiqueta}
           className="analitica-cifra"
@@ -55,9 +75,20 @@ export function CifrasPestana({
           title={cifra.titulo}
         >
           <span className="analitica-cifra-etiqueta">{cifra.etiqueta}</span>
-          <strong className="analitica-cifra-valor">{cifra.valor}</strong>
+          {contable === null ? (
+            <strong className="analitica-cifra-valor">{cifra.valor}</strong>
+          ) : (
+            <CifraQueCuenta
+              as="strong"
+              className="analitica-cifra-valor"
+              valor={contable}
+              alMontar="quieta"
+              clave={`cifras-pestana:${ariaLabel}:${cifra.clave ?? cifra.etiqueta}`}
+            />
+          )}
         </span>
-      ))}
+        );
+      })}
     </div>
   );
 }

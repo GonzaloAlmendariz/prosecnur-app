@@ -9,6 +9,7 @@ import { NavLink, useLocation } from "react-router-dom";
 
 import { apiV2Limpieza } from "../../../api/validacion";
 import { normalizarCierre } from "../../../api/validacionCierre";
+import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
 import { useSession } from "../../../lib/SessionContext";
 import { LayoutGrid } from "../../../vendor/lucide-react";
 import { casosQueCuentan, type CasosQueCuentan } from "./casosQueCuentanModel";
@@ -67,10 +68,10 @@ function useCasosQueCuentan(habilitado: boolean): Lectura {
 export function CasosQueCuentanEnBanda({ visible }: { visible: boolean }) {
   const lectura = useCasosQueCuentan(visible);
   if (!visible || lectura.fase !== "lista" || !lectura.casos) return null;
-  const { cuentanTexto, deRecibidos, cola, detalle } = lectura.casos;
+  const { deRecibidos, cola, detalle } = lectura.casos;
   return (
     <span className="pulso-banda-casos" role="status" title={detalle} aria-label={detalle} data-banda-casos="lista">
-      <b aria-hidden="true">{cuentanTexto}</b>
+      <CifraQueCuenta as="b" aria-hidden="true" valor={lectura.casos.cuentan} alMontar="quieta" clave="procesamiento:banda:casos-que-cuentan" />
       <span className="pulso-banda-casos-de" aria-hidden="true">{deRecibidos}</span>
       <span className="pulso-banda-casos-resto" aria-hidden="true">{cola}</span>
     </span>

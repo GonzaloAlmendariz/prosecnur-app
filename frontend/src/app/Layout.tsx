@@ -21,6 +21,7 @@ import { Toaster } from "../components/Toaster";
 import { TonoDePortales } from "../components/TonoDePortales";
 import { usePuenteNavegacion } from "../lib/navegacion/usePuenteNavegacion";
 import ModuleWarmupBoundary, { RouteLoadingFallback } from "./ModuleWarmupBoundary";
+import { CifraQueCuenta } from "../components/CifraQueCuenta";
 import { SectionPillbar } from "../components/SectionPillbar";
 import { ModuleCommandBar } from "../components/ModuleCommandBar";
 import { BandejaEntregables } from "../components/entregables/BandejaEntregables";
@@ -509,7 +510,7 @@ function SiblingWorkbenchSelector({
       >
         <div className="pulso-sibling-switcher-top">
           <span>Base activa</span>
-          <strong>{done}/{steps.length}</strong>
+          <strong><CifraQueCuenta valor={done} alMontar="quieta" clave="procesamiento:base-activa:etapas-listas:cabecera" />/{steps.length}</strong>
         </div>
         <Select.Trigger
           className="pulso-sibling-trigger"
@@ -523,7 +524,7 @@ function SiblingWorkbenchSelector({
           <span className="pulso-sibling-trigger-copy">
             <strong>{activeBaseLabel}</strong>
           </span>
-          <span className="pulso-sibling-trigger-progress" aria-hidden="true">{done}/{steps.length}</span>
+          <span className="pulso-sibling-trigger-progress" aria-hidden="true"><CifraQueCuenta valor={done} alMontar="quieta" clave="procesamiento:base-activa:etapas-listas:selector" />/{steps.length}</span>
           <Select.Icon asChild>
             <ChevronDown size={14} aria-hidden="true" />
           </Select.Icon>
