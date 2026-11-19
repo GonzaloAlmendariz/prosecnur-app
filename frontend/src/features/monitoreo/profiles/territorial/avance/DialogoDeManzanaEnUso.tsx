@@ -59,6 +59,11 @@ export function DialogoDeManzanaEnUso({
   const modal = useModalPropio<HTMLDialogElement, HTMLDialogElement>({ forma: "dialogo", nativo: true });
   const dialogo = modal.raiz;
   const tituloId = useId();
+  // El `close` llega en una tarea aparte: si la limpieza simulada de StrictMode cerró el dialog y el efecto ya lo volvió
+  // a abrir, el evento no es un cierre de verdad. Un cierre real (Escape, botón, form method="dialog") lo deja cerrado.
+  const alCerrarElNativo = () => {
+    if (!dialogo.current?.open) onCerrar();
+  };
   const [paso, setPaso] = useState<Paso>({ tipo: "editando" });
   const [eleccion, setEleccion] = useState<EleccionDeManzana>({ motivo: "", decision: "" });
 
@@ -88,7 +93,7 @@ export function DialogoDeManzanaEnUso({
   };
 
   return (
-    <dialog ref={dialogo} data-modal-propio="panel" className="mon-dlg mon-mzu-dlg" aria-labelledby={tituloId} onClose={onCerrar} {...panel}>
+    <dialog ref={dialogo} data-modal-propio="panel" className="mon-dlg mon-mzu-dlg" aria-labelledby={tituloId} onClose={alCerrarElNativo} {...panel}>
       <form method="dialog" className="mon-dlg-cuerpo" onSubmit={(event) => { event.preventDefault(); void enviar(); }}>
         <header className="mon-dlg-cabecera mon-mzu-cabecera">
           <ArrowRightLeft size={18} aria-hidden="true" />

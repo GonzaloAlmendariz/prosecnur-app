@@ -96,6 +96,16 @@ describe.each([
     expect(dialogo?.hasAttribute("open")).toBe(true);
   });
 
+  test("un evento close con el dialog abierto (cierre y reapertura de StrictMode) no lo cierra; uno con el dialog cerrado sí", () => {
+    act(() => root.render(<Anfitrion cual={cual} />));
+    abrir();
+    const dialogo = document.querySelector("dialog") as HTMLDialogElement;
+    act(() => { dialogo.dispatchEvent(new Event("close")); });
+    expect(document.querySelector("dialog")).not.toBeNull();
+    act(() => { dialogo.close(); });
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
   test("al cerrar deja un fantasma con lo tecleado y se retira solo", () => {
     act(() => root.render(<Anfitrion cual={cual} />));
     abrir();
