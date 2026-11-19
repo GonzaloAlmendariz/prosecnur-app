@@ -9,7 +9,7 @@
 // abre en el Sideover del kit al elegir una fila, como en Codificación ›
 // Preguntas: la lista es el único dueño del desplazamiento.
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { DataReviewVariable } from "../../../api/analitica";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -233,11 +233,14 @@ export function InspectorDeVariable(props: InspectorDeVariableProps) {
   const { variable } = props;
   // Al cambiar la variable elegida el cuerpo hace un fundido, sin remontar el panel (ni perder su scroll).
   const cambio = useAlternaAlCambiar(variable?.name);
+  // El gesto de entrada se decide una vez, al montar: cambiarlo al pasar de "con selección" a vacío (y al revés)
+  // cambia el nombre de la animación del panel y la reinicia, que se veía como un parpadeo.
+  const [entra] = useState<"lado" | "sube">(() => (variable ? "lado" : "sube"));
   const pie = <Pie {...props} />;
   if (!variable) {
     return (
-      <PanelDeMesa zona="inspector" titulo="Etiquetas de la variable" pie={pie}>
-        <div className="datos-inspector">
+      <PanelDeMesa zona="inspector" titulo="Etiquetas de la variable" pie={pie} entra={entra}>
+        <div className="datos-inspector" data-cambio={cambio ?? undefined}>
           <EstadoVacio
             icono={<Tags size={16} />}
             titulo="Elige una variable"
@@ -252,7 +255,7 @@ export function InspectorDeVariable(props: InspectorDeVariableProps) {
       zona="inspector"
       titulo={<TituloDelInspector variable={variable} etiqueta={props.etiqueta} />}
       etiquetaCuerpo={`Etiquetas de ${variable.name}`}
-      entra="lado"
+      entra={entra}
       acciones={<BotonCerrar onClick={props.onCerrar} aria-label="Cerrar el inspector" />}
       pie={pie}
     >

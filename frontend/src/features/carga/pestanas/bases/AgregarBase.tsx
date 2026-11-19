@@ -90,7 +90,12 @@ export function AgregarBase(props: AgregarBaseProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const cerrar = () => navigate({ pathname: location.pathname, search: searchSinPanelNiFoco(location.search) }, { replace: true });
-  const pedido = origenDeLaDireccion(location.search);
+  // Al cerrar, la dirección pierde el panel y el origen; el diálogo sigue 200 ms en pantalla mientras sale. Se
+  // retiene la última dirección abierta para que su cuerpo, su pie y su alto no cambien durante la salida.
+  const retenida = useRef(location.search);
+  if (panel.abierto) retenida.current = location.search;
+  const busqueda = retenida.current;
+  const pedido = origenDeLaDireccion(busqueda);
   const enOrigen = pedido === null;
   // El paso "Origen" es una lista fija: el diálogo abraza su contenido. "Datos"
   // desde archivos es un formulario fijo (nombre y dos archivos): también. Los
@@ -100,7 +105,7 @@ export function AgregarBase(props: AgregarBaseProps) {
   // Donde "Crear la base" se monta en el pie (C-05): el pie es del diálogo.
   const [destinoAccion, setDestinoAccion] = useState<HTMLElement | null>(null);
   useAltoAnimado(".pulso-dialog.pulso-bases-agregar", pedido ?? "origen", panel.abierto);
-  const volver = () => navigate({ pathname: location.pathname, search: searchConAgregarBase(location.search, null) }, { replace: true });
+  const volver = () => navigate({ pathname: location.pathname, search: searchConAgregarBase(busqueda, null) }, { replace: true });
   return (
     <Dialog
       open={panel.abierto}
@@ -120,7 +125,9 @@ export function AgregarBase(props: AgregarBaseProps) {
         </>
       )}
     >
-      {panel.abierto ? <Recorrido {...props} onCerrar={cerrar} destinoAccion={destinoAccion} /> : null}
+      {/* Sin condición: la primitiva solo monta el cuerpo mientras el diálogo está abierto o saliendo, y así
+          conserva su último contenido hasta desmontarse. */}
+      <Recorrido {...props} busqueda={busqueda} onCerrar={cerrar} destinoAccion={destinoAccion} />
     </Dialog>
   );
 }
@@ -142,19 +149,20 @@ function Recorrido({
   onEntradasPrevistas,
   hayFormularioDeSesion,
   errorDeCarga,
+  busqueda,
   onCerrar,
   destinoAccion,
-}: AgregarBaseProps & { onCerrar: () => void; destinoAccion: HTMLElement | null }) {
+}: AgregarBaseProps & { busqueda: string; onCerrar: () => void; destinoAccion: HTMLElement | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   // Con una base el recorrido no ofrece "Formulario publicado": no se pide el catálogo.
   const publicados = useFormulariosPublicados(varias);
   const opciones = origenesDeAlta({ varias, estrategia, hayPublicados: publicados.formularios.length > 0 });
-  const pedido = origenDeLaDireccion(location.search);
+  const pedido = origenDeLaDireccion(busqueda);
   // Un origen que esta relación no ofrece (un enlace viejo) vuelve al primer paso.
   const origen = pedido && opciones.some((o) => o.id === pedido) ? pedido : null;
   const ir = (siguiente: OrigenDeAlta | null) =>
-    navigate({ pathname: location.pathname, search: searchConAgregarBase(location.search, siguiente) }, { replace: true });
+    navigate({ pathname: location.pathname, search: searchConAgregarBase(busqueda, siguiente) }, { replace: true });
 
   // Solo al cambiar de origen: `onOrigen` es una función nueva en cada render de la página.
   const avisarOrigen = useRef(onOrigen);

@@ -26,6 +26,8 @@ import { toast } from "../../../components/toasterStore";
 import { PROCESAMIENTO_PESTANAS } from "../../../lib/navegacion/catalogos/procesamiento";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
+import { useAlternaAlCambiar } from "../../../components/useAlternaAlCambiar";
+import "../../../components/cambio-de-seleccion.css";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { useOptionalProjectShell } from "../../project/ProjectShell";
 import { usePlanStore } from "../store";
@@ -128,6 +130,8 @@ export default function PestanaPlantillas() {
   const [intento, setIntento] = useState(0);
   const [filtro, setFiltro] = useState<FiltroPreguntas>("todas");
   const [busqueda, setBusqueda] = useState("");
+  // Al elegir otro "Mostrar" la lista funde su cuerpo; escribir en el buscador no lo dispara (un fundido por tecla parpadea).
+  const cambioDeFiltro = useAlternaAlCambiar(filtro);
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set());
   const [creando, setCreando] = useState(false);
   const [errorCrear, setErrorCrear] = useState("");
@@ -444,7 +448,7 @@ export default function PestanaPlantillas() {
                     opciones={FILTROS.map((f) => ({ clave: f.clave, rotulo: f.rotulo }))}
                   />
                 </div>
-                <ol className="pulso-plantillas-secciones" data-qa-geometry-group="graficos/plantillas-secciones" data-qa-geometry-contract="intrinsic">
+                <ol className="pulso-plantillas-secciones" data-cambio={cambioDeFiltro ?? undefined} data-qa-geometry-group="graficos/plantillas-secciones" data-qa-geometry-contract="intrinsic">
                   {secciones.map((s) => {
                     const visibles = preguntasVisibles(s, filtro, busqueda);
                     if ((filtro !== "todas" || busqueda.trim()) && visibles.length === 0) return null;

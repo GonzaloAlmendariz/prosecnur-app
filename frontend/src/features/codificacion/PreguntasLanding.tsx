@@ -4,7 +4,7 @@
 // inspector de la unidad seleccionada. Este archivo solo compone: las piezas, el modelo y la hoja viven
 // en `preguntas/`. Emparejar se hace arrastrando una suelta sobre otra o con "Emparejar con" del inspector.
 
-import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   DndContext,
@@ -20,6 +20,8 @@ import { animacionDeSoltado } from "./animacionDeSoltado";
 import type { PreguntaAbierta } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
 import { PulsoButton } from "../../components/PulsoButton";
+import { useAlternaAlCambiar } from "../../components/useAlternaAlCambiar";
+import "../../components/cambio-de-seleccion.css";
 import { ErrorBlock } from "../../components/States";
 import { Switch } from "../../components/Switch";
 import { decisionDePregunta } from "./decisionCodificacion";
@@ -72,6 +74,18 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
 
   const cargadas = mesa.preguntas !== null;
   useSeleccionVisible({ cargadas, filtro, consulta, unidades, secciones, seleccion, seleccionar });
+
+  // Al cambiar el filtro (no al teclear en el buscador) la lista funde su cuerpo sin remontarse: el contenedor que se
+  // desplaza es el mismo y vuelve arriba, como cuando se remontaba.
+  const cambioDeFiltro = useAlternaAlCambiar(filtro);
+  const cuerpoDeLista = useRef<HTMLDivElement>(null);
+  const filtroPrevio = useRef(filtro);
+  useLayoutEffect(() => {
+    if (filtroPrevio.current === filtro) return;
+    filtroPrevio.current = filtro;
+    const desplazable = cuerpoDeLista.current?.querySelector<HTMLElement>(".pulso-preg-unidades");
+    if (desplazable) desplazable.scrollTop = 0;
+  }, [filtro]);
 
   const cabecera = <CabeceraDePreguntas unidades={unidades} cargadas={mesa.preguntas !== null} baseActual={baseActual} />;
 
@@ -149,8 +163,8 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
             etiquetaCuerpo="Preguntas del formulario"
           >
             <BarraPreguntas filtro={filtro} conteos={conteos} consulta={consulta} onFiltro={elegirFiltro} onBuscar={buscar} />
-            {/* Al cambiar de filtro la lista entra con un fundido corto (H30). */}
-            <div key={filtro} className="pulso-preg-fundido" data-clic-delegado="observa el clic del botón de cada fila para abrir el detalle en pantallas angostas" onClick={alElegirFila}>
+            {/* Al cambiar de filtro el cuerpo de la lista hace un fundido corto (H30), sin remontarse. */}
+            <div ref={cuerpoDeLista} className="pulso-preg-fundido" data-cambio={cambioDeFiltro ?? undefined} data-clic-delegado="observa el clic del botón de cada fila para abrir el detalle en pantallas angostas" onClick={alElegirFila}>
               <ListaUnidades
                 secciones={secciones}
                 hayUnidades={unidades.length > 0}

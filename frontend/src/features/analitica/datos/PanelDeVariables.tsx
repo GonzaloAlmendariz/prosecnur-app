@@ -16,6 +16,8 @@ import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
+import { useAlternaAlCambiar } from "../../../components/useAlternaAlCambiar";
+import "../../../components/cambio-de-seleccion.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { textoPlano } from "../../../lib/textoPlano";
 import { ClipboardList, Eye, EyeOff, LayoutGrid, PencilLine, RefreshCw, Search } from "../../../vendor/lucide-react";
@@ -61,6 +63,8 @@ const FILTROS: readonly { id: FiltroDeVariables; rotulo: string; icono: typeof L
 
 export function PanelDeVariables(props: PanelDeVariablesProps) {
   const { grupos, filtro, consulta, estadoDe, etiquetaDe } = props;
+  // Al cambiar el filtro discreto la tabla funde su cuerpo; escribir en el buscador no lo dispara.
+  const cambioDeFiltro = useAlternaAlCambiar(filtro);
   const estados = grupos.flatMap((g) => g.variables.map((v) => estadoDe(v, g)));
   const conteos = conteosDeFiltro(estados);
   const visibles = grupos
@@ -163,7 +167,7 @@ export function PanelDeVariables(props: PanelDeVariablesProps) {
         />
       ) : null}
       {visibles.length > 0 ? (
-        <div ref={tabla} className="datos-tabla" role="table" aria-label="Variables de la base">
+        <div ref={tabla} className="datos-tabla" data-cambio={cambioDeFiltro ?? undefined} role="table" aria-label="Variables de la base">
           <div role="rowgroup" className="datos-tabla-cabecera">
             <div role="row" className="datos-fila datos-fila--cabecera">
               <span role="columnheader">Entra</span>

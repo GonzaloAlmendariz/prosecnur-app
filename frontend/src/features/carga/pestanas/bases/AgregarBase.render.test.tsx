@@ -3,8 +3,8 @@
 // avisos de la página, detrás del velo del diálogo: el usuario no veía nada.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { MemoryRouter, useNavigate } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { AgregarBase, type AgregarBaseProps } from "./AgregarBase";
 
@@ -50,5 +50,42 @@ describe("AgregarBase", () => {
   test("sin error no dibuja el aviso", () => {
     pintar("");
     expect(document.querySelector("[role='dialog']")?.textContent).not.toContain("No se pudo completar la carga");
+  });
+
+  test("al cerrarse conserva su último contenido mientras corre la animación de salida", () => {
+    // happy-dom no anima: se declara una animación distinta al abrir y al cerrar para que la primitiva espere el fin de la salida.
+    const real = window.getComputedStyle.bind(window);
+    const espia = vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element, pseudo?: string | null) => {
+      const estilo = real(el, pseudo);
+      if (el instanceof HTMLElement && el.getAttribute("role") === "dialog") {
+        return new Proxy(estilo, { get: (t, k) => (k === "animationName" ? (el.getAttribute("data-state") === "closed" ? "salida" : "entra") : Reflect.get(t, k)) });
+      }
+      return estilo;
+    });
+    let cerrar: () => void = () => undefined;
+    function Cierre() {
+      const navigate = useNavigate();
+      cerrar = () => navigate("/carga", { replace: true });
+      return null;
+    }
+    try {
+      act(() => {
+        root.render(
+          <MemoryRouter initialEntries={["/carga?panel=agregar-base&foco=archivos"]}>
+            <Cierre />
+            <AgregarBase {...props("")} />
+          </MemoryRouter>,
+        );
+      });
+      expect(document.querySelector("[role='dialog']")?.textContent).toContain("Tarjetas de subida");
+      act(() => cerrar());
+      // La dirección ya no trae panel ni origen, pero el diálogo sigue en pantalla con el cuerpo de antes.
+      const saliendo = document.querySelector("[role='dialog']");
+      expect(saliendo).not.toBeNull();
+      expect(saliendo?.textContent).toContain("Tarjetas de subida");
+      expect(saliendo?.textContent).not.toContain("Origen de la base");
+    } finally {
+      espia.mockRestore();
+    }
   });
 });

@@ -1,6 +1,8 @@
 import type { CollectionMaterialBlock } from "../../../api/recopiladores";
 import type { MaterialPreviewZone } from "../../../api/materialPreview";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { useAlternaAlCambiar } from "../../../components/useAlternaAlCambiar";
+import "../../../components/cambio-de-seleccion.css";
 import { ArrowDown, ArrowUp, Layers, Trash2 } from "../../../vendor/lucide-react";
 import { PropRow } from "../../xlsformEditor/kit";
 import { rotuloDeBloque } from "../bloquesDeMaterial";
@@ -41,6 +43,9 @@ export function InspectorDeBloque({
   onQuitar,
   panelProps,
 }: Props) {
+  // El cuerpo funde al cambiar el bloque elegido (o su cara). La clave es la identidad, nunca el contenido: editar
+  // un ajuste no la mueve, así que escribir no dispara el fundido y el panel no se remonta (foco y scroll quedan).
+  const cambio = useAlternaAlCambiar(block ? `${pageId}:${block.block_id}` : null);
   if (!block) {
     return (
       <aside className="rec-ed-columna rec-ed-inspector" aria-label="Bloque elegido" {...panelProps}>
@@ -53,7 +58,7 @@ export function InspectorDeBloque({
   const movible = zona?.reorderable === true;
   const quitable = puedeQuitar(block);
   return (
-    <aside className="rec-ed-columna rec-ed-inspector" aria-label={`Bloque elegido: ${rotulo}`} {...panelProps}>
+    <aside className="rec-ed-columna rec-ed-inspector" aria-label={`Bloque elegido: ${rotulo}`} data-entra="lado" {...panelProps}>
       <header className="rec-ed-columna-cabecera">
         <span className="rec-ed-sobre">Bloque</span>
         <strong>{rotulo}</strong>
@@ -61,7 +66,7 @@ export function InspectorDeBloque({
           {origen.llenaLaUnidad ? "Lo llena cada unidad" : "Igual en todas las fichas"}
         </span>
       </header>
-      <div className="rec-ed-cuerpo">
+      <div className="rec-ed-cuerpo" data-cambio={cambio ?? undefined}>
         {notas.problemas.length || notas.noDibujado || notas.avisos.length ? (
           <ul className="rec-ed-notas">
             {notas.problemas.map((texto) => <li key={`p-${texto}`} className="is-problema" role="alert">{texto}</li>)}

@@ -42,23 +42,13 @@
   min-height: 0;
 }
 
-/* Al cambiar de filtro la lista entra con un fundido corto (120 ms); solo opacidad, nada se desplaza. */
+/* Al cambiar de filtro la lista funde su cuerpo (data-cambio, de components/cambio-de-seleccion.css): solo opacidad. */
 .pulso-preg-fundido {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  animation: pulso-preg-funde var(--motion-dur-press) var(--motion-ease-out) both;
-}
-
-@keyframes pulso-preg-funde {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 /* Ventana angosta (bajo 1100 px, `useVentanaAngosta`): la mesa deja solo la lista, que llega al pie y es la
@@ -989,10 +979,6 @@
   .pulso-preg-fila,
   .pulso-preg-lazo {
     transition: none;
-  }
-
-  .pulso-preg-fundido {
-    animation: none;
   }
 
   .pulso-preg-lazo[data-reciente] {
