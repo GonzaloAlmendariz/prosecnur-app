@@ -301,6 +301,9 @@ import { caracterDeCuotas, phoneQuotaGoalHasActor, phoneQuotaGoalTotal, phoneQuo
 import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptValue, phoneDurationAlertThreshold, phoneDurationAlertDisplayDetail, phoneAlertCaseCount, phoneContractReadyCount, acreditacionPhoneAlertSignalRows } from "../../core/alertasTelefonicasComunes";
 import { useSubvistaEnFoco } from "../../core/subvistaEnFoco";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
+import { SelectorDePreguntaFiltro } from "./insumos/SelectorDePreguntaFiltro";
+import { useConteoDeEfectiva } from "./insumos/useConteoDeEfectiva";
+import { CeldaConteoDeCriterio, ResumenConteoDeEfectiva } from "./insumos/ConteoDeEfectiva";
 const VISTAS_DE_SUPERVISION = ["tiempo", "muestra", "prioridad"] as const;
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 export { TELEFONICO_VISIBLE_PHONE_TABS, TELEFONICO_VISIBLE_ADVANCE_TABS } from "./telefonicoBase";
@@ -522,7 +525,7 @@ function phoneEffectiveFilterQuestionOptions(
     if (!value) return;
     const key = normalizeSourceMatch(value);
     if (!key || value.startsWith(".") || key.startsWith(".") || key.includes("snapshot") || key.includes("prosecnur")) return;
-    if (value.startsWith("_") || key.includes("attachment") || key.includes("version") || key.includes("uuid") || key.includes("submission") || key.includes("integration")) return;
+    if (value.startsWith("_") || key.startsWith("dim_") || key.includes("attachment") || key.includes("version") || key.includes("uuid") || key.includes("submission") || key.includes("integration")) return;
     const choices = uniqueDisplayValues(unknownArray<unknown>(input.choices)).slice(0, 40);
     if (!choices.length) return;
     const existing = options.get(key);
@@ -560,8 +563,7 @@ function phoneEffectiveFilterQuestionOptions(
   });
 
   return Array.from(options.values())
-    .sort((a, b) => phoneEffectiveFilterQuestionScore(a) - phoneEffectiveFilterQuestionScore(b) || a.value.localeCompare(b.value, "es"))
-    .slice(0, 160);
+    .slice(0, 160); // En el orden de las columnas, que es el del formulario; el selector agrupa por sección.
 }
 
 function phoneEffectiveFilterAnswerOptions(
@@ -930,7 +932,7 @@ function AcreditacionCanonicalModelWorkbench({
   const savePhoneQuotaPatch = useCallback((patch: Partial<MonitoreoConfig>) => {
     if (!state?.config) return;
     const nextConfig = { ...state.config, ...patch };
-    setQuotaStatus({ tone: "info", message: "Guardando cuotas telefónicas..." });
+    setQuotaStatus({ tone: "info", message: "Guardando las cuotas." });
     void apiMonitoreoConfig(nextConfig)
       .then((result) => {
         onStateChange?.(result.state);
@@ -2295,7 +2297,7 @@ function AcreditacionPhoneQuotaEditor({
     });
   };
 
-  const patchGoals = (goals: MonitoreoGoal[]) => {
+  const patchGoals = (goals: MonitoreoGoal[], objetivo?: number | null) => {
     const nextControlVars = activeVariable && !draft.control_vars.includes(activeVariable)
       ? [...draft.control_vars, activeVariable]
       : draft.control_vars;
@@ -2303,7 +2305,7 @@ function AcreditacionPhoneQuotaEditor({
     onPatchConfig({
       goals,
       control_vars: nextControlVars,
-      objetivo_total: nextTotal > 0 ? nextTotal : draft.objetivo_total,
+      objetivo_total: objetivo !== undefined ? objetivo : nextTotal > 0 ? nextTotal : draft.objetivo_total,
     });
   };
   const updateMeta = (value: string, meta: number, keepZero = false) => {
@@ -2314,14 +2316,14 @@ function AcreditacionPhoneQuotaEditor({
   // al confirmar. Ver metasPendientes.ts.
   const metaGuardada = (value: string) => rows.find((row) => row.value === value)?.meta ?? 0;
   const metasCambiadas = metasQueCambian(metasPendientes, metaGuardada);
-  const confirmarMetas = () => {
+  const confirmarMetas = (objetivo?: number | null) => {
     if (!activeVariable || !metasCambiadas.length) return;
     patchGoals(aplicarMetasPendientes(
       draft.goals,
       metasPendientes,
       metaGuardada,
       (goals, value, meta) => phoneQuotaUpsertGoal(goals, activeVariable, value, meta, true),
-    ));
+    ), objetivo);
     setMetasPendientes({});
   };
   const descartarMetas = () => setMetasPendientes({});
@@ -8964,7 +8966,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
   const opcionDe = (variable: string) => (
     options.find((option) => normalizeSourceMatch(option.value) === normalizeSourceMatch(variable)) ?? null
   );
-  const likelyFilterOptions = options.filter((option) => phoneEffectiveFilterQuestionScore(option) <= 2);
+  const likelyFilterOptions = options.filter((option) => phoneEffectiveFilterQuestionScore(option) <= 2).sort((a, b) => phoneEffectiveFilterQuestionScore(a) - phoneEffectiveFilterQuestionScore(b));
   // Las candidatas solo tienen sentido mientras no hay nada declarado: con un
   // criterio puesto, proponer «la pregunta que probablemente sea» compite con lo
   // que el usuario ya decidió.
@@ -8980,6 +8982,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
       value_label: item.value.trim(),
     }));
   const configured = criterios.length > 0;
+  const conteo = useConteoDeEfectiva(criterios.map(({ variable, values }) => ({ variable, values })), platformSources.length > 0, String(state?.synced_at ?? ""));
 
   useEffect(() => {
     setBorrador(criteriosGuardados.map((criterio) => ({ variable: criterio.variable, value: criterio.values[0] ?? "" })));
@@ -9057,29 +9060,15 @@ function AcreditacionPhoneEffectiveFilterEditor({
           const option = opcionDe(item.variable);
           const valueOptions = phoneEffectiveFilterAnswerOptions(options, item.variable, item.value);
           return (
-            <article key={indice} className="mon-platform-rule-row mon-platform-rule-row--filter">
+            <article key={indice} className="mon-platform-rule-row mon-platform-rule-row--filter has-conteo">
               <i className="mon-phone-filter-conjuncion" aria-hidden="true">{indice === 0 ? "Cuenta si" : "y"}</i>
               <label>
                 <span>Pregunta de selección única</span>
-                <select
-                  value={item.variable}
-                  onChange={(event) => {
-                    const variable = event.target.value;
-                    const elegida = options.find((candidata) => candidata.value === variable);
-                    const value = elegida?.choices.some((choice) => normalizeSourceMatch(choice) === normalizeSourceMatch(item.value))
-                      ? item.value
-                      : preferredPhoneEffectiveValue(elegida?.choices ?? []);
-                    cambiarCriterio(indice, { variable, value });
-                  }}
-                  disabled={saving}
-                >
-                  <option value="">Seleccionar pregunta</option>
-                  {options.map((candidata) => (
-                    <option key={candidata.value} value={candidata.value} title={phoneEffectiveFilterLabel(candidata)}>
-                      {compactSelectLabel(phoneEffectiveFilterLabel(candidata))}
-                    </option>
-                  ))}
-                </select>
+                <SelectorDePreguntaFiltro opciones={options} valor={item.variable} disabled={saving} ariaLabel={`Pregunta de la condición ${indice + 1}`} onElegir={(variable) => {
+                  const elegida = options.find((candidata) => candidata.value === variable);
+                  const value = elegida?.choices.some((choice) => normalizeSourceMatch(choice) === normalizeSourceMatch(item.value)) ? item.value : preferredPhoneEffectiveValue(elegida?.choices ?? []);
+                  cambiarCriterio(indice, { variable, value });
+                }} />
               </label>
               <label>
                 <span>Valor que cuenta</span>
@@ -9093,6 +9082,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
                   )) : <option value={item.value}>{item.value || "Sin valores"}</option>}
                 </select>
               </label>
+              <CeldaConteoDeCriterio estado={conteo} indice={borrador.slice(0, indice).filter((b) => b.variable.trim() && b.value.trim()).length} completo={Boolean(item.variable.trim() && item.value.trim())} />
               <button
                 type="button"
                 className="mon-phone-filter-quitar"
@@ -9116,7 +9106,7 @@ function AcreditacionPhoneEffectiveFilterEditor({
         </button>
       </div>
       <footer>
-        <span>{fmt(options.length)} preguntas con valores</span>
+        <ResumenConteoDeEfectiva estado={conteo} respaldo={`${fmt(options.length)} preguntas con valores`} />
         <span>{platformSources.length ? `${fmt(platformSources.length)} fuente${platformSources.length === 1 ? "" : "s"} de la plataforma` : "Sin plataforma"}</span>
       </footer>
       {status ? <span className={`mon-acr-model-action-status is-${status.tone}`}>{status.message}</span> : null}

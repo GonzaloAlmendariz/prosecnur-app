@@ -78,11 +78,13 @@ export function Cuotas({
   onMeta: (categoria: string, meta: number) => void;
   cambiadas: number;
   etiquetaConfirmar: string;
-  onConfirmar: () => void;
+  /** Confirma las metas pendientes; si el objetivo total también cambió, llega aquí para guardarse junto. */
+  onConfirmar: (objetivo?: number | null) => void;
   onDescartar: () => void;
   onQuitar: (categoria: string) => void;
   onAgregar: (categoria: string) => void;
   objetivoTotal: number | null;
+  /** Guarda el objetivo total cuando es lo único que cambió. Se llama al confirmar, nunca al teclear. */
   onObjetivoTotal: (valor: number | null) => void;
   /** «Intro/Consent: Yes», o vacío si no hay filtro de efectiva. */
   filtro: string;
@@ -93,6 +95,27 @@ export function Cuotas({
   onCaracter?: (categoria: string, caracter: CaracterDeCuota) => void;
 }) {
   const [nueva, setNueva] = useState("");
+  // 19 nov 2026: el objetivo total guardaba con cada tecla (600 eran tres guardados: 6, 60 y 600) y cada
+  // guardado recargaba el corte; el campo no dejaba escribir y las metas parpadeaban. Ahora es un borrador
+  // que se confirma o se descarta en la misma barra que las metas. `null` = sin editar.
+  const [objetivoTexto, setObjetivoTexto] = useState<string | null>(null);
+  const objetivoBorrador = objetivoTexto == null ? objetivoTotal : objetivoDesdeTexto(objetivoTexto);
+  const objetivoCambiado = objetivoTexto != null && objetivoBorrador !== objetivoTotal;
+  const guardando = estado?.tono === "info";
+  const hayPendientes = cambiadas > 0 || objetivoCambiado;
+  const confirmar = () => {
+    if (cambiadas > 0) onConfirmar(objetivoCambiado ? objetivoBorrador : undefined);
+    else if (objetivoCambiado) onObjetivoTotal(objetivoBorrador);
+    setObjetivoTexto(null);
+  };
+  const descartar = () => {
+    onDescartar();
+    setObjetivoTexto(null);
+  };
+  const avisoPendiente = [
+    cambiadas ? (cambiadas === 1 ? "1 meta ajustada" : `${n(cambiadas)} metas ajustadas`) : "",
+    objetivoCambiado ? `objetivo total de ${objetivoTotal == null ? "sin definir" : n(objetivoTotal)} a ${objetivoBorrador == null ? "sin definir" : n(objetivoBorrador)}` : "",
+  ].filter(Boolean).join(" y ");
   const panelCalendario = usePanelDireccionable(PANEL_CALENDARIO);
   const conPendientes = useMemo(
     () => filas.map((fila) => {
@@ -102,7 +125,7 @@ export function Cuotas({
     [filas, pendientes, caracteres],
   );
   const proporcion = useMemo(() => metasConProporcion(conPendientes), [conPendientes]);
-  const validaciones = validarMetas({ filas: proporcion, variable: etiquetaDeVariable, objetivoTotal });
+  const validaciones = validarMetas({ filas: proporcion, variable: etiquetaDeVariable, objetivoTotal: objetivoBorrador });
   const deMeta = conPendientes.filter((fila) => fila.caracter === "meta");
   const totalUniverso = deMeta.reduce((suma, fila) => suma + fila.universe, 0);
   const totalMeta = deMeta.reduce((suma, fila) => suma + (fila.meta ?? 0), 0);
@@ -158,17 +181,26 @@ export function Cuotas({
                 size="sm"
                 numeric
                 inputMode="numeric"
-                value={objetivoTotal ?? ""}
-                onChange={(event) => onObjetivoTotal(objetivoDesdeTexto(event.currentTarget.value))}
+                value={objetivoTexto ?? (objetivoTotal ?? "")}
+                onChange={(event) => setObjetivoTexto(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && hayPendientes && !guardando) confirmar();
+                  if (event.key === "Escape") setObjetivoTexto(null);
+                }}
+                disabled={guardando}
                 aria-label="Objetivo total"
               />
             </label>
           </header>
-          {cambiadas ? (
+          {guardando ? (
+            <div className="mon-metas-confirmar is-guardando" role="status">
+              <span>{estado?.texto} El corte se recalcula con las nuevas metas; puede tardar unos segundos.</span>
+            </div>
+          ) : hayPendientes ? (
             <div className="mon-metas-confirmar" role="status">
-              <span>{cambiadas === 1 ? "1 meta ajustada sin confirmar" : `${n(cambiadas)} metas ajustadas sin confirmar`}</span>
-              <button type="button" className="mon-insumos-boton" onClick={onDescartar}>Descartar</button>
-              <button type="button" className="mon-insumos-boton is-primario" onClick={onConfirmar}>{etiquetaConfirmar}</button>
+              <span>{`${avisoPendiente.charAt(0).toLocaleUpperCase("es")}${avisoPendiente.slice(1)}, sin confirmar`}</span>
+              <button type="button" className="mon-insumos-boton" onClick={descartar}>Descartar</button>
+              <button type="button" className="mon-insumos-boton is-primario" onClick={confirmar}>{cambiadas ? etiquetaConfirmar : "Confirmar objetivo"}</button>
             </div>
           ) : null}
           {universoPendiente ? (
@@ -272,7 +304,7 @@ export function Cuotas({
               <button type="submit" className="mon-insumos-boton" disabled={!nueva.trim()}><Plus size={13} /> Agregar</button>
             </form>
           </footer>
-          {estado ? (
+          {estado && !guardando ? (
             <NotaDelModo className="mon-metas-estado" estado tono={estado.tono === "error" ? "error" : estado.tono === "success" ? "exito" : "info"}>
               {estado.texto}
             </NotaDelModo>

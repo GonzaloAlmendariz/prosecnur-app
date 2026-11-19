@@ -133,3 +133,51 @@
   }
   mask
 }
+
+#' Cuántas respuestas deja cada criterio del filtro de efectiva (19 nov 2026).
+#'
+#' La pantalla que define el filtro no decía qué efecto tenía: se guardaba
+#' "Intro/Consent = Yes y Intro/testreal = real" sin saber si quedaban 240 o 12.
+#' Aquí se cuenta sobre las respuestas de plataforma del corte, sin las marcadas
+#' como prueba (la misma base que usa `.monitoreo_report_effective_filter_mask`):
+#'
+#' - `base`: respuestas de plataforma que no son prueba.
+#' - por criterio, `cumplen` (las que cumplen ese criterio solo) y `quedan`
+#'   (las que cumplen ese y todos los anteriores, que es lo que el Y produce).
+#' - `efectivas`: las que quedan después del último criterio.
+#'
+#' Los criterios llegan del borrador de la pantalla, no del perfil guardado,
+#' para que el conteo acompañe la edición antes de guardar.
+monitoreo_efectiva_conteo <- function(data, profile = list(), filtros = list()) {
+  vacio <- list(base = 0L, efectivas = 0L, criterios = list())
+  if (is.null(data) || !is.data.frame(data) || !nrow(data)) return(vacio)
+  if (".source_role" %in% names(data)) {
+    es_respuesta <- tolower(trimws(as.character(data$.source_role))) == "respuestas"
+    es_respuesta[is.na(es_respuesta)] <- FALSE
+    data <- data[es_respuesta, , drop = FALSE]
+  }
+  if (!nrow(data)) return(vacio)
+  profile <- monitoreo_normalize_profile(profile)
+  no_prueba <- !.monitoreo_report_platform_test_mask(data, profile)
+  no_prueba[is.na(no_prueba)] <- FALSE
+  base <- data[no_prueba, , drop = FALSE]
+  criterios <- .monitoreo_effective_criteria(list(filters = filtros))
+  if (!nrow(base)) {
+    vacio$criterios <- lapply(criterios, function(c) list(variable = c$variable, values = c$values, cumplen = 0L, quedan = 0L, columna = ""))
+    return(vacio)
+  }
+  acumulada <- rep(TRUE, nrow(base))
+  salida <- lapply(criterios, function(criterio) {
+    propia <- .monitoreo_effective_criteria_mask(base, list(criterio))
+    propia[is.na(propia)] <- FALSE
+    acumulada <<- acumulada & propia
+    list(
+      variable = criterio$variable,
+      values = criterio$values,
+      cumplen = as.integer(sum(propia)),
+      quedan = as.integer(sum(acumulada)),
+      columna = .monitoreo_report_filter_column(base, criterio$variable)
+    )
+  })
+  list(base = as.integer(nrow(base)), efectivas = as.integer(sum(acumulada)), criterios = salida)
+}

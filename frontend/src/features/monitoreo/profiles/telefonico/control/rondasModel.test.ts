@@ -23,6 +23,7 @@ import {
   repartoDeRondaApi,
   rondasDesdeApi,
   rondasDesdeBloques,
+  textoHojaSinResultados,
 } from "./rondasModel";
 
 function reportes(bloques: Record<string, Array<Record<string, unknown>>>): MonitoreoAcreditacionReports {
@@ -182,5 +183,15 @@ describe("lecturas", () => {
     ] as unknown as MonitoreoSource[];
     expect(hojaDeSupervision(fuentes)?.id).toBe("c");
     expect(hojaDeSupervision([])).toBeNull();
+  });
+});
+
+describe("textoHojaSinResultados", () => {
+  it("con la hoja conectada y vacía dice qué falta según la ronda, nunca que no hay hoja", () => {
+    expect(textoHojaSinResultados(null)).toContain("Guarda la ronda y publícala");
+    expect(textoHojaSinResultados({ guardada: false, publicadaEn: "" })).toContain("Guarda la ronda y publícala");
+    expect(textoHojaSinResultados({ guardada: true, publicadaEn: "" })).toContain("Publica la ronda");
+    expect(textoHojaSinResultados({ guardada: true, publicadaEn: "2026-11-19T17:00:00Z" })).toContain("Ronda publicada");
+    for (const ronda of [null, { guardada: true, publicadaEn: "" }]) expect(textoHojaSinResultados(ronda)).not.toContain("Sin hoja");
   });
 });

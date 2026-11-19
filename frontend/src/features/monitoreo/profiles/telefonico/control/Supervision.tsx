@@ -21,6 +21,7 @@ import {
   rondasDesdeApi,
   rondasDesdeBloques,
   ROTULO_DE_MOTIVO,
+  textoHojaSinResultados,
   type FilaDeRonda,
 } from "./rondasModel";
 import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
@@ -275,7 +276,14 @@ export function Supervision({
           <p className="mon-sup-pendiente mon-sup-casos-motivos" aria-live="polite"><Loader2 size={12} className="pulso-spin" /> Actualizando el corte con la ronda nueva</p>
         ) : null}
         {recarga.error ? <NotaDelModo tono="aviso" className="mon-sup-casos-nota">{recarga.error}</NotaDelModo> : null}
-        {modelo.hojaConectada ? null : (
+        {/* 19 nov 2026: el corte dice "conectada" sólo cuando la hoja ya trae filas. Una hoja recién conectada
+          * está vacía hasta que se publica la ronda en ella; decir "Sin hoja" y mandar a conectarla otra vez
+          * confundía. Sin fuente con papel de supervisión, falta conectarla; con fuente y sin filas, falta publicar. */}
+        {modelo.hojaConectada ? null : hoja ? (
+          <NotaDelModo tono="neutro" className="mon-sup-casos-nota">
+            <span>{textoHojaSinResultados(rondaActual)}</span>
+          </NotaDelModo>
+        ) : (
           <NotaDelModo tono="neutro" className="mon-sup-casos-nota">
             <span title="El resultado de cada rellamada aparece cuando el proyecto la conecta">Sin hoja de supervisión</span>
             {onIrAFuentes ? <button type="button" className="mon-sup-enlace" onClick={onIrAFuentes}>Conectar la hoja en Fuentes</button> : null}

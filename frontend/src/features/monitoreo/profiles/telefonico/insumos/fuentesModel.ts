@@ -60,7 +60,8 @@ export function filasDeFuentes(fuentes: readonly MonitoreoSource[], contrato: Ac
         id: fuente.id,
         nombre: nombreDeFuente(fuente),
         etiqueta: fuente.label,
-        papel: unirPapeles(papeles.get(fuente.id) ?? []),
+        // La hoja de supervisión no es pieza del contrato de avance; su papel lo declara la fuente.
+        papel: unirPapeles([...(papeles.get(fuente.id) ?? []), ...(fuente.role === "supervision" ? ["Supervisión"] : [])]),
         servicio: servicioDeFuente(fuente),
         detalle: esHoja
           ? [pestana ? `pestaña ${pestana}` : "", rango ? `rango ${rango.replace(/^[^!]*!/, "")}` : ""].filter(Boolean).join(", ")

@@ -1,0 +1,215 @@
+/* Selector de pregunta del filtro de efectiva y conteo por criterio (19 nov 2026). Solo tokens `--pulso-*`.
+   El disparador copia la geometría del select vecino ("Valor que cuenta"): 34 px, radio 8, texto en negrita. */
+
+.mon-filtro-preg-disparador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 8px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-subtitle-size);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-filtro-preg-disparador:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pulso-module-monitoring) 40%, var(--pulso-border));
+}
+
+.mon-filtro-preg-disparador:focus-visible,
+.mon-filtro-preg-disparador[aria-expanded="true"] {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.mon-filtro-preg-disparador:disabled { cursor: default; opacity: 0.6; }
+
+.mon-filtro-preg-disparador > svg { flex: none; color: var(--pulso-text-soft); }
+
+.mon-filtro-preg-elegida {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mon-filtro-preg-seccion {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-medium, 500);
+}
+
+.mon-filtro-preg-nombre,
+.mon-filtro-preg-placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-filtro-preg-nombre { font-weight: var(--pulso-weight-bold); }
+
+.mon-filtro-preg-placeholder { color: var(--pulso-text-soft); }
+
+.mon-filtro-preg-popover {
+  position: fixed;
+  z-index: var(--pulso-z-flyout);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  overflow: hidden;
+}
+
+.mon-filtro-preg-busqueda {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  flex: none;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+}
+
+.mon-filtro-preg-busqueda input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  outline: none;
+}
+
+/* C4: la lista es el único dueño de scroll del popover. */
+.mon-filtro-preg-lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--pulso-space-1) var(--pulso-space-1) var(--pulso-space-2);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mon-filtro-preg-bloque ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* El título de sección se queda pegado arriba mientras se recorren sus preguntas. */
+.mon-filtro-preg-bloque-titulo {
+  position: sticky;
+  top: calc(-1 * var(--pulso-space-1));
+  z-index: 1;
+  display: block;
+  padding: var(--pulso-space-2) var(--pulso-space-2) 4px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-filtro-preg-bloque + .mon-filtro-preg-bloque .mon-filtro-preg-bloque-titulo {
+  border-top: 1px solid var(--pulso-border);
+  margin-top: 4px;
+}
+
+.mon-filtro-preg-opcion {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  padding: 6px var(--pulso-space-2) 6px var(--pulso-space-3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mon-filtro-preg-opcion.is-activa { background: var(--pulso-surface-2); }
+
+.mon-filtro-preg-opcion[aria-selected="true"] {
+  color: var(--pulso-module-monitoring);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-filtro-preg-opcion-nombre { min-width: 0; overflow-wrap: anywhere; }
+
+.mon-filtro-preg-opcion code {
+  flex: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+}
+
+.mon-filtro-preg-vacio {
+  margin: 0;
+  padding: var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+}
+
+/* --- Conteo por criterio ------------------------------------------------- */
+/* Misma anatomía que las celdas vecinas: rótulo arriba y cifra a la altura del control. */
+.is-telefonico-profile .mon-phone-filter-criterios .mon-platform-rule-row--filter.has-conteo {
+  grid-template-columns: 56px minmax(200px, 1.2fr) minmax(150px, 0.8fr) minmax(120px, auto) 30px;
+}
+
+.mon-filtro-conteo {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mon-filtro-conteo > strong {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 34px;
+  line-height: 34px;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-filtro-conteo > strong em {
+  color: var(--pulso-text-soft);
+  font-style: normal;
+  font-weight: var(--pulso-weight-medium, 500);
+}
+
+.mon-filtro-conteo.is-cero > strong { color: var(--pulso-danger-fg); }
+
+.mon-filtro-conteo.is-pendiente > strong { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-medium, 500); }
+
+@media (max-width: 1100px) {
+  .is-telefonico-profile .mon-phone-filter-criterios .mon-platform-rule-row--filter.has-conteo {
+    grid-template-columns: 44px minmax(0, 1fr) 30px;
+  }
+
+  .is-telefonico-profile .mon-phone-filter-criterios .mon-platform-rule-row--filter.has-conteo > .mon-filtro-conteo {
+    grid-column: 2 / 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-filtro-preg-disparador { transition: none; }
+}

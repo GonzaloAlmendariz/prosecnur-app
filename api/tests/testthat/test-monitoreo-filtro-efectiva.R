@@ -133,3 +133,45 @@ test_that("la máscara del reporte aplica los dos criterios y el filtro de prueb
     c(TRUE, FALSE, FALSE, FALSE)
   )
 })
+
+test_that("el conteo de efectiva dice cuántas cumplen cada criterio y cuántas quedan con el Y", {
+  data <- data.frame(
+    .source_role = c(rep("respuestas", 6), "barrido"),
+    `Intro/Consent` = c("Yes", "Yes", "Yes", "No", "Yes", "Yes", "Yes"),
+    `Intro/testreal` = c("real", "real", "test", "real", "test", "real", "real"),
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  profile <- list(
+    family = "telefonico",
+    platform_test_filter = list(enabled = TRUE, variable = "Intro/testreal", real_values = list("real"))
+  )
+  filtros <- list(
+    list(variable = "Intro/Consent", values = list("Yes")),
+    list(variable = "Intro/testreal", values = list("real"))
+  )
+  conteo <- monitoreo_efectiva_conteo(data, profile, filtros)
+  # Base: 6 respuestas (el barrido no cuenta) menos 2 marcadas como prueba.
+  expect_equal(conteo$base, 4L)
+  expect_equal(conteo$criterios[[1]]$cumplen, 3L)
+  expect_equal(conteo$criterios[[1]]$quedan, 3L)
+  expect_equal(conteo$criterios[[2]]$cumplen, 4L)
+  expect_equal(conteo$criterios[[2]]$quedan, 3L)
+  expect_equal(conteo$efectivas, 3L)
+})
+
+test_that("un criterio cuya columna no existe deja cero y lo dice", {
+  data <- data.frame(.source_role = "respuestas", P1 = c("Sí", "No"), stringsAsFactors = FALSE)
+  conteo <- monitoreo_efectiva_conteo(data, list(family = "telefonico"), list(list(variable = "NoExiste", values = list("Sí"))))
+  expect_equal(conteo$base, 2L)
+  expect_equal(conteo$criterios[[1]]$quedan, 0L)
+  expect_identical(conteo$criterios[[1]]$columna, "")
+  expect_equal(conteo$efectivas, 0L)
+})
+
+test_that("sin criterios todas las respuestas de la base cuentan", {
+  data <- data.frame(.source_role = "respuestas", P1 = c("Sí", "No"), stringsAsFactors = FALSE)
+  conteo <- monitoreo_efectiva_conteo(data, list(family = "telefonico"), list())
+  expect_equal(conteo$efectivas, 2L)
+  expect_length(conteo$criterios, 0L)
+})

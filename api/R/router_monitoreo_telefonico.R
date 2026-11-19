@@ -61,8 +61,30 @@
   meta
 }
 
+# Conteo del filtro de efectiva con los criterios del borrador: base del corte
+# (respuestas de plataforma sin pruebas) y lo que deja cada criterio.
+.monitoreo_telefonico_efectiva_conteo_from_session <- function(sid, filtros = list()) {
+  s <- session_get(sid)
+  snapshot <- monitoreo_client_snapshot_with_carga_universe(s$monitoreo_snapshot %||% NULL, s)
+  if (is.null(snapshot) || !is.data.frame(snapshot$data) || !nrow(snapshot$data)) {
+    stop_api(409, "E_NO_MONITOREO_DATA", "Sincroniza datos antes de contar las efectivas.")
+  }
+  cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), snapshot$data)
+  monitoreo_efectiva_conteo(snapshot$data, cfg$monitoreo_profile %||% list(), filtros)
+}
+
 mount_monitoreo_telefonico <- function(pr) {
   pr |>
+    # GET: sólo lee. Un POST bajo /api/monitoreo invalida la caché del estado en el cliente.
+    plumber::pr_get("/api/monitoreo/telefonico/efectiva/conteo", wrap_endpoint(function(req, res, filters = "[]", ...) {
+      sid <- .monitoreo_session(req, res)
+      filtros <- tryCatch(
+        jsonlite::fromJSON(.monitoreo_scalar(filters, "[]"), simplifyVector = FALSE),
+        error = function(e) stop_api(400, "E_BAD_REQUEST", "`filters` debe ser una lista de criterios en JSON.")
+      )
+      if (!is.list(filtros)) stop_api(400, "E_BAD_REQUEST", "`filters` debe ser una lista de criterios.")
+      .monitoreo_telefonico_efectiva_conteo_from_session(sid, filtros)
+    })) |>
     plumber::pr_post("/api/monitoreo/telefonico/report/pdf", wrap_endpoint(function(req, res, ...) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)

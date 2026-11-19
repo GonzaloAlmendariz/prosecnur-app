@@ -131,6 +131,13 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* Mientras se guarda: la misma franja en tono informativo, en el sitio donde se confirmó. */
+.mon-metas-confirmar.is-guardando {
+  border-bottom-color: var(--pulso-info-border, var(--pulso-border));
+  background: var(--pulso-info-bg, var(--pulso-surface-2));
+  color: var(--pulso-info-fg, var(--pulso-text));
+}
+
 .mon-metas-marco {
   flex: 0 1 auto;
   min-height: 120px;

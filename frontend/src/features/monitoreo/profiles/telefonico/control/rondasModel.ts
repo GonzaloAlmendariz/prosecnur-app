@@ -273,3 +273,10 @@ export function mensajeDeError(error: unknown) {
   if (sinClave && !/^E_[A-Z_]+$/.test(sinClave)) return sinClave;
   return MENSAJES[codigo] ?? "No se pudo completar la acción.";
 }
+
+/** La hoja de supervisión está conectada pero no trae filas: qué falta según el punto de la ronda. */
+export function textoHojaSinResultados(ronda: Pick<FilaDeRonda, "guardada" | "publicadaEn"> | null | undefined): string {
+  if (!ronda || !ronda.guardada) return "Hoja de supervisión conectada, sin resultados todavía. Guarda la ronda y publícala para escribir sus casos en la hoja.";
+  if (!ronda.publicadaEn) return "Hoja de supervisión conectada, sin resultados todavía. Publica la ronda para escribir sus casos en la hoja.";
+  return "Ronda publicada en la hoja de supervisión. Los resultados aparecen al actualizar el corte cuando el equipo registre las rellamadas.";
+}
