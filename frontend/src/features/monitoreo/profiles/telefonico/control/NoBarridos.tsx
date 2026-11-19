@@ -24,6 +24,7 @@ import "./controlTelefonico.css";
 import "./noBarridos.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { copiarTexto as copiarAlPortapapeles } from "../../../../../lib/portapapeles";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
@@ -239,7 +240,7 @@ export function NoBarridos({
                   <th scope="col">Estado</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
                 {modelo.operadores.map((op) => {
                   const activo = op.nombre === elegido?.nombre;
                   return (

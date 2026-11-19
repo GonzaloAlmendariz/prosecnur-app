@@ -30,6 +30,7 @@ import { copiarTexto } from "../../../../../lib/portapapeles";
 import { archivoCsv } from "../../../../../components/entregables/archivoLocal";
 import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../entregas/useEntrega";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 const TODOS = "";
 
@@ -194,7 +195,7 @@ export function Discrepancias({
                 <th scope="col">Decisión</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
               {visibles.map((caso) => (
                 <tr key={`${caso.sentido}-${caso.codigo}`} className={caso.codigo === elegido?.codigo ? "is-activo" : undefined} aria-current={caso.codigo === elegido?.codigo ? "true" : undefined}>
                   <th scope="row">

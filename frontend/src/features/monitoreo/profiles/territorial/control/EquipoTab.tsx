@@ -13,6 +13,7 @@ import { useAsignacionPlanificada } from "../avance/useAsignacionPlanificada";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./equipo.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador con
@@ -106,7 +107,7 @@ function EquipoTabImpl({
                 <th scope="col">Último</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
               {modelo.filas.map((fila) => {
                 const distritos = rotuloDeDistritos(fila.distritos);
                 return (

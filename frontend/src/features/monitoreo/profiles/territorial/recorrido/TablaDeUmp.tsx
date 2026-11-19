@@ -13,6 +13,7 @@ import type { ClaveDeAccion } from "../avance/manzanaEnUsoModelo";
 import { csvDeUmps, filtrarUmps, type FilaDeUmpAvance, type FiltroDeUmps, type ManzanaEnUsoDeFila, type ModeloUmps } from "../avance/umpsModel";
 import "../avance/umps.css";
 import "../avance/manzanaEnUso.css";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 /** `panel=tabla`: la tabla completa de UMP, sobre el área del mapa. */
 export const PANEL_TABLA_DE_UMP: PanelDeclarado = { id: "tabla", label: "Tabla de UMP", clase: "inspector" };
@@ -124,7 +125,7 @@ export function TablaDeUmp({
               {conCoordinacion ? <th scope="col" className="is-coordinacion">Coordinación</th> : null}
             </tr>
           </thead>
-          <tbody>
+          <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
             {filas.length ? filas.map((fila) => (
               <tr key={fila.ump} className={`is-${fila.estado}`}>
                 <th scope="row">

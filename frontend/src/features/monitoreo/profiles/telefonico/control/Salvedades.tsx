@@ -4,6 +4,7 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 /** Una efectiva de Kobo que no se pudo identificar, ya en palabras. */
 export type FilaDeSalvedad = {
@@ -87,7 +88,7 @@ export function Salvedades({
                 <th scope="col">Qué hacer</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
               {visibles.map((fila) => {
                 const activa = fila.id === elegida;
                 return (

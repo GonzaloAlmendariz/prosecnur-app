@@ -1,6 +1,7 @@
 import { pctConEspacio } from "../../../core/formatoComun";
 import type { TelefonicoStatusMatrix } from "../telefonicoTeamModel";
 import { formatoConteo, formatoDecimal } from "../../../../../lib/formatoNumero";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 /**
  * Status por operador en porcentaje y casos, con la fila del equipo arriba.
@@ -28,7 +29,7 @@ export function EquipoMatriz({
               {matriz.estados.map((estado) => <th key={estado} scope="col" className="is-num">{estado}</th>)}
             </tr>
           </thead>
-          <tbody>
+          <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
             <tr className="is-equipo">
               <th scope="row">Equipo</th>
               <td className="is-num">{formatoConteo(matriz.total)}</td>

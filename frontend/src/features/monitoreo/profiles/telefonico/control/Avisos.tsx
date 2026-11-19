@@ -8,6 +8,7 @@ import { casosPorRevisar, construirAvisos, porDestino, type Aviso, type NivelDeA
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 const NIVEL: Record<NivelDeAviso, string> = { alta: "Alta", media: "Media", baja: "Baja" };
 
@@ -80,7 +81,7 @@ export function Avisos({
                 <th scope="col">Se corrige en</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
               {modelo.avisos.map((aviso) => {
                 const activo = aviso.id === elegido?.id;
                 return (

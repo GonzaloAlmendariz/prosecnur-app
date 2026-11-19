@@ -1,24 +1,9 @@
 import type { MouseEvent } from "react";
+import { clicDeFilaAbre } from "../../../core/filaQueReenvia";
 import { CAUSA_SIN_MEDIR, SIN_MEDIR, partesDelAplicador, type CasoDeBandeja } from "./bandejaModel";
 
-/** Controles que atienden su propio clic: la fila no lo repite. */
-const CONTROLES = "button, a, input, select, textarea, label, summary, [role='button']";
-
-/**
- * ¿El clic en la fila abre el caso? No cuando cae en un control (el botón del código ya lo atiende: abriría y
- * cerraría en el mismo clic) ni cuando termina una selección de texto dentro de la fila.
- */
-export function clicDeFilaAbre({ objetivo, fila, seleccion }: { objetivo: EventTarget | null; fila: Element; seleccion: Selection | null }): boolean {
-  if (objetivo instanceof Element) {
-    const control = objetivo.closest(CONTROLES);
-    if (control && fila.contains(control)) return false;
-  }
-  if (seleccion && !seleccion.isCollapsed && seleccion.toString().trim() !== "") {
-    const nodo = seleccion.anchorNode;
-    if (nodo && fila.contains(nodo)) return false;
-  }
-  return true;
-}
+// `clicDeFilaAbre` vive en core/filaQueReenvia.ts (lo comparten las tablas de Monitoreo); se reexporta para sus tests.
+export { clicDeFilaAbre };
 
 /**
  * El encuestador en una línea: el código siempre y el nombre solo si cabe entero (N6). El nombre va en su propia

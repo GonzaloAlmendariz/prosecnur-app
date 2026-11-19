@@ -68,7 +68,6 @@
     "features/monitoreo/profiles/aulas/AulasSerieDeRendimiento.tsx": 4,
     "features/monitoreo/profiles/aulas/AulasSexoYDescartes.tsx": 2,
     "features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 1,
-    "features/monitoreo/profiles/telefonico/control/Avisos.tsx": 1,
     "features/monitoreo/profiles/territorial/TerritorialQuotaConsistencyPanel.tsx": 1,
     "features/recopiladores/correos/CapaDeEdicion.tsx": 2,
     "features/recopiladores/correos/CorreosEditor.tsx": 1,

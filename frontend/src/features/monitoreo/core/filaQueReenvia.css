@@ -1,0 +1,40 @@
+/* La fila entera es la acción (19 nov 2026). Ver filaQueReenvia.ts.
+   Solo las filas que tienen botón en su primera celda: una fila de total o "Sin asignar" no promete nada.
+   El botón deja de tener caja propia: si la fila es la acción, la fila es el botón. La fila elegida conserva el
+   fondo que le da cada tabla; el hover va con :where() para no taparlo. */
+
+tbody[data-filas-reenvian] > tr:has(> th[scope="row"] > button) {
+  cursor: pointer;
+}
+
+:where(tbody[data-filas-reenvian] > tr:has(> th[scope="row"] > button)) > * {
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+:where(tbody[data-filas-reenvian] > tr:has(> th[scope="row"] > button):hover) > * {
+  background-color: var(--pulso-surface-2);
+}
+
+/* Sin borde, fondo ni sombra propios, también en hover y elegido (pisa las reglas de cada tabla). */
+table > tbody[data-filas-reenvian] > tr > th[scope="row"] > button,
+table > tbody[data-filas-reenvian] > tr > th[scope="row"] > button:hover,
+table > tbody[data-filas-reenvian] > tr > th[scope="row"] > button[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* La presión la hace la fila, no el texto. */
+table > tbody[data-filas-reenvian] > tr > th[scope="row"] > button:active {
+  transform: none;
+}
+
+/* El foco del teclado se dibuja en la fila entera: un solo anillo. */
+table > tbody[data-filas-reenvian] > tr > th[scope="row"] > button:focus-visible {
+  outline: none;
+}
+
+tbody[data-filas-reenvian] > tr:has(> th[scope="row"] > button:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}

@@ -14,6 +14,7 @@ import "./controlTelefonico.css";
 import "./noBarridos.css";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { alClicDeFilaQueReenvia } from "../../../core/filaQueReenvia";
 
 /** «Estados por operador» es una vista de la pestaña con dirección: `panel=estados`. */
 export const PANEL_ESTADOS: PanelDeclarado = { id: "estados", label: "Estados por operador", clase: "inspector" };
@@ -95,7 +96,7 @@ function TablaDeCarga({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
           {modelo.operadores.map((op) => {
             const activo = op.nombre === elegido;
             // No barre: mucho sin llamar o días sin intentos, frente al equipo (`marcarQuienNoBarre`).

@@ -1,6 +1,7 @@
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { diasDesde, fechaDeCola, siglaDeCuota } from "../colaDeInsistenciaModel";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { alClicDeFilaQueReenvia } from "../filaQueReenvia";
 
 export type ColumnasDeCola = {
   /** Rótulo de la columna de cuota que declara el estudio (Sede, Actor…). */
@@ -71,7 +72,7 @@ export function TablaDeCola({
             <th scope="col">{columnas.plataforma ?? "Plataforma"}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
           {casos.map((caso) => {
             const activo = caso.codigo === elegido;
             return (
