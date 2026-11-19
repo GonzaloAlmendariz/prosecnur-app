@@ -208,3 +208,40 @@ html[data-transicion-vista]::view-transition-new(pulso-dock-activo) {
   object-fit: none;
   object-position: left center;
 }
+
+/* Los dos rótulos de la píldora no coinciden: el que sale se funde en el primer 40 % del viaje y el que entra
+   aparece desde el 60 %. Misma duración y misma curva del grupo; la imagen no escala, solo cambia su opacidad.
+   `linear` para que los porcentajes sean tiempo real. */
+html[data-transicion-vista]::view-transition-old(pulso-dock-activo) {
+  animation-name: pulso-vt-dock-sale;
+  animation-timing-function: linear;
+  mix-blend-mode: normal;
+}
+
+html[data-transicion-vista]::view-transition-new(pulso-dock-activo) {
+  animation-name: pulso-vt-dock-entra;
+  animation-timing-function: linear;
+  mix-blend-mode: normal;
+}
+
+@keyframes pulso-vt-dock-sale {
+  0% {
+    opacity: 1;
+  }
+
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulso-vt-dock-entra {
+  0%,
+  45% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}

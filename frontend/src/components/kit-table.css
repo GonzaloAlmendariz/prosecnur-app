@@ -123,6 +123,7 @@
     left: 0;
     z-index: 2;
     display: block;
+    box-sizing: border-box;
     height: 6px;
     margin-bottom: -6px;
     border-top: 1px solid var(--pulso-border-strong, var(--pulso-border));

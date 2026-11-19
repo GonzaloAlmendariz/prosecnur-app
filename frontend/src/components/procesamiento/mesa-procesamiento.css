@@ -430,6 +430,45 @@
   outline-offset: -2px;
 }
 
+/* Profundidad al desplazar (18 nov 2026). La cabecera es hermana del cuerpo que desplaza, así que `scroll(nearest)`
+   no la alcanza: el cuerpo publica su línea de tiempo con nombre y el panel (ancestro común) la expone con
+   `timeline-scope`. Bajo la cabecera, un pseudo-elemento con la sombra anima solo su opacidad en los primeros
+   24 px de desplazamiento. Un cuerpo que no desplaza no tiene línea de tiempo activa y el pseudo-elemento queda
+   en su opacidad de base, 0. Sin soporte, la cabecera queda como antes. */
+@keyframes pulso-panel-sombra-cabecera {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@supports (animation-timeline: scroll()) and (timeline-scope: --x) {
+  .pulso-panel.pulso-panel-de-mesa {
+    timeline-scope: --pulso-mesa-desplazamiento;
+  }
+
+  .pulso-panel-de-mesa-cuerpo {
+    scroll-timeline: --pulso-mesa-desplazamiento block;
+  }
+
+  .pulso-panel-de-mesa > .pulso-panel-header {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pulso-panel-de-mesa > .pulso-panel-header::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 6px;
+    background: linear-gradient(color-mix(in srgb, var(--pulso-text) 10%, transparent), transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: pulso-panel-sombra-cabecera linear both;
+    animation-timeline: --pulso-mesa-desplazamiento;
+    animation-range: 0px 24px;
+  }
+}
+
 /* El pie, en un tono más bajo: la acción principal a todo el ancho, de 36 px. */
 .pulso-panel-de-mesa-pie {
   display: flex;

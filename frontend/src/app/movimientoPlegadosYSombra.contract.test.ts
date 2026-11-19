@@ -64,3 +64,41 @@ describe("W7: plegados con movimiento", () => {
     expect(soporte).toMatch(/prefers-reduced-motion:\s*reduce\)\s*\{[^}]*transition:\s*none/);
   });
 });
+
+describe("W11: sombra con línea de tiempo con nombre en el panel de mesa y rótulos del dock sin solape", () => {
+  const mesa = quitar(fs.readFileSync(path.join(AQUI, "../components/procesamiento/mesa-procesamiento.css"), "utf8"));
+  const vistas = quitar(fs.readFileSync(path.join(AQUI, "transiciones-de-vista.css"), "utf8"));
+  const soporte = bloque(mesa, "@supports (animation-timeline: scroll()) and (timeline-scope: --x)");
+
+  test("la sombra de tabla cuenta su borde dentro de los 6 px (sin 1 px de desplazamiento en reposo)", () => {
+    const antes = bloque(tabla, "@supports (animation-timeline: scroll())");
+    expect(antes).toMatch(/box-sizing:\s*border-box/);
+  });
+  test("el cuerpo publica la línea de tiempo y el panel la expone", () => {
+    expect(soporte).toMatch(/timeline-scope:\s*--pulso-mesa-desplazamiento/);
+    expect(soporte).toMatch(/scroll-timeline:\s*--pulso-mesa-desplazamiento block/);
+    expect(soporte).toMatch(/animation-timeline:\s*--pulso-mesa-desplazamiento/);
+    expect(soporte).toMatch(/animation-range:\s*0px 24px/);
+  });
+  test("la sombra vive en un pseudo-elemento, sin box-shadow, y no estorba al puntero", () => {
+    expect(soporte).toMatch(/\.pulso-panel-header::after/);
+    expect(soporte).toMatch(/pointer-events:\s*none/);
+    expect(soporte).not.toMatch(/box-shadow/);
+    const kf = bloque(mesa, "@keyframes pulso-panel-sombra-cabecera");
+    expect(kf).toMatch(/opacity/);
+    expect(kf).not.toMatch(/transform|box-shadow/);
+  });
+  test("fuera del @supports no hay línea de tiempo con nombre", () => {
+    expect(mesa.replace(soporte, "")).not.toMatch(/animation-timeline|scroll-timeline|timeline-scope/);
+  });
+  test("el rótulo saliente de la píldora termina antes de que entre el nuevo", () => {
+    const sale = bloque(vistas, "@keyframes pulso-vt-dock-sale");
+    const entra = bloque(vistas, "@keyframes pulso-vt-dock-entra");
+    // El viejo termina al 55 % y el nuevo empieza al 45 %: se cruzan diez puntos con los dos por debajo de 0.2, así
+    // nunca se leen dos rótulos a la vez ni la píldora desaparece del todo a mitad del viaje.
+    expect(sale).toMatch(/55%,\s*100%\s*\{\s*opacity:\s*0/);
+    expect(entra).toMatch(/0%,\s*45%\s*\{\s*opacity:\s*0/);
+    expect(vistas).toMatch(/view-transition-old\(pulso-dock-activo\)\s*\{[^}]*pulso-vt-dock-sale/);
+    expect(vistas).toMatch(/view-transition-new\(pulso-dock-activo\)\s*\{[^}]*pulso-vt-dock-entra/);
+  });
+});
