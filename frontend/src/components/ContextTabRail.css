@@ -369,7 +369,8 @@
 }
 
 .pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator.is-motion-ready {
-  transition: transform var(--motion-dur-base) var(--motion-ease-out);
+  /* Llega con un resorte (1.5 % de sobreimpulso, movimiento.css); solo transform. */
+  transition: transform var(--motion-dur-panel) var(--motion-ease-resorte, var(--motion-ease-out));
 }
 
 @media (prefers-reduced-motion: reduce) {

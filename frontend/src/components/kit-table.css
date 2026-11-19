@@ -103,3 +103,34 @@
 .pulso-table tbody tr {
   scroll-snap-align: start;
 }
+
+/* Profundidad al desplazar (18 nov 2026). La cabecera pegada no lleva sombra en reposo; en cuanto el cuerpo
+   corre por debajo, gana un filete y una sombra corta. La sombra no va en los `th` (su `overflow: hidden`,
+   necesario para la elipsis, la recortaría): vive en un pseudo-elemento pegado al contenedor que desplaza,
+   a 32 px (el alto de la cabecera), sin ocupar flujo. Lo que se anima es su opacidad, ligada al scroll del
+   contenedor: no depende del tiempo y se conserva con movimiento reducido. Sin soporte de líneas de tiempo
+   de scroll, el pseudo-elemento no se pinta y la tabla queda como antes. */
+@keyframes pulso-table-sombra-cabecera {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .pulso-table-scroll::before {
+    content: "";
+    position: sticky;
+    top: 32px;
+    left: 0;
+    z-index: 2;
+    display: block;
+    height: 6px;
+    margin-bottom: -6px;
+    border-top: 1px solid var(--pulso-border-strong, var(--pulso-border));
+    background: linear-gradient(color-mix(in srgb, var(--pulso-text) 10%, transparent), transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: pulso-table-sombra-cabecera linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0px 24px;
+  }
+}

@@ -56,6 +56,13 @@
   transform: translateX(13px);
 }
 
+/* La perilla llega con un resorte: solo cambia la curva y la duración de su transform (la regla base está en
+   theme.css). Con movimiento reducido rige la regla global de theme.css. */
+.pulso-switch .pulso-switch-thumb {
+  transition-duration: var(--motion-dur-base);
+  transition-timing-function: var(--motion-ease-resorte, var(--motion-ease-out));
+}
+
 /* Etiqueta visible al lado (nunca dentro). */
 .pulso-switch-field {
   display: inline-flex;
@@ -373,12 +380,14 @@
      el contenido en el mismo cuadro en que se cierra (no usa Presence), así que
      una regla de salida con data-state="closed" no llegaría a pintarse. */
   transform-origin: var(--radix-select-content-transform-origin);
-  animation: pulso-select-abre var(--motion-dur-fast) var(--motion-ease-out);
+  /* Dos animaciones: la opacidad conserva su curva y solo la escala usa el resorte. */
+  animation:
+    pulso-select-aparece var(--motion-dur-fast) var(--motion-ease-out),
+    pulso-select-abre var(--motion-dur-fast) var(--motion-ease-resorte-suave, var(--motion-ease-out));
 }
 
 @keyframes pulso-select-abre {
   from {
-    opacity: 0;
     transform: scale(0.97);
   }
 }
@@ -444,6 +453,7 @@
   .pulso-input,
   .pulso-select-trigger,
   .pulso-select-icon,
+  .pulso-switch .pulso-switch-thumb,
   .pulso-switch-field.is-chip {
     transition: none;
   }

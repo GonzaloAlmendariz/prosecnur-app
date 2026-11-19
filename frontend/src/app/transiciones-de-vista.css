@@ -196,7 +196,9 @@ html[data-transicion-vista^="vuelve-home"]::view-transition-new(pulso-modulo) {
 html[data-transicion-vista]::view-transition-group(pulso-dock-activo) {
   overflow: clip;
   animation-duration: var(--motion-dur-base);
-  animation-timing-function: var(--motion-ease-out);
+  /* Resorte: el grupo anima posición y tamaño en una sola animación, así que el sobreimpulso alcanza también al
+     ancho de la píldora (hasta 1.5 % del recorrido). */
+  animation-timing-function: var(--motion-ease-resorte, var(--motion-ease-out));
 }
 
 html[data-transicion-vista]::view-transition-old(pulso-dock-activo),

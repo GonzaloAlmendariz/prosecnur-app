@@ -38,16 +38,17 @@
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-popover);
-  animation: pulso-toast-entra var(--motion-dur-panel) var(--motion-ease-out);
+  /* Dos animaciones: la opacidad conserva su curva y solo el desplazamiento usa el resorte. */
+  animation:
+    pulso-toast-aparece var(--motion-dur-panel) var(--motion-ease-out),
+    pulso-toast-entra var(--motion-dur-panel) var(--motion-ease-resorte-suave, var(--motion-ease-out));
 }
 
 @keyframes pulso-toast-entra {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

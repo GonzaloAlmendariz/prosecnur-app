@@ -173,7 +173,10 @@ describe("CSS del rail: la pestaña activa sólo se vuelve transparente con el a
 
   test("en vertical el indicador se desliza sólo por transform y sin transición con movimiento reducido", () => {
     const css = sinComentarios(readFileSync(path.join(SRC, "components", "ContextTabRail.css"), "utf8"));
-    expect(css).toMatch(/is-motion-ready[^{]*\{\s*transition: transform var\(--motion-dur-base\) var\(--motion-ease-out\);/);
+    // La regla transiciona una sola propiedad, transform, con tokens de duración y de curva (hoy el resorte, con su
+    // respaldo); lo que se fija es eso, no qué token en particular.
+    const regla = css.match(/\[data-indicador-listo\][^{]*is-motion-ready[^{]*\{\s*transition:([^;]+);/)?.[1]?.trim() ?? "";
+    expect(regla).toMatch(/^transform var\(--motion-dur-[a-z]+\) var\(--motion-ease-[a-z-]+(?:, var\(--motion-ease-[a-z-]+\))?\)$/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\[data-indicador-listo\][^{]*is-motion-ready[^{]*\{\s*transition: none;/);
   });
 });

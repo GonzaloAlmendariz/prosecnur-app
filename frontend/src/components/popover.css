@@ -17,7 +17,10 @@
   font-size: 12px;
   line-height: 1.5;
   /* Entrada desde el trigger (transform-origin lo pone Popover.tsx). */
-  animation: pulso-popover-in var(--motion-dur-fast) var(--motion-ease-out);
+  /* Dos animaciones: la opacidad conserva su curva y solo la escala usa el resorte. */
+  animation:
+    pulso-popover-aparece var(--motion-dur-fast) var(--motion-ease-out),
+    pulso-popover-in var(--motion-dur-fast) var(--motion-ease-resorte-suave, var(--motion-ease-out));
 }
 
 :root:has(.pulso-overlay) .pulso-popover {
@@ -33,11 +36,9 @@
 
 @keyframes pulso-popover-in {
   from {
-    opacity: 0;
     transform: scale(0.97);
   }
   to {
-    opacity: 1;
     transform: scale(1);
   }
 }

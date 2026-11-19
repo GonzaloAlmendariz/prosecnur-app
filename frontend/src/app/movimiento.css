@@ -199,3 +199,56 @@
 [data-llega] {
   animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
 }
+
+/* =============================================================================
+   Plegados que abren con movimiento (18 nov 2026)
+   =============================================================================
+   Los <details> nativos abrían y cerraban en seco. El contenido plegado se funde y sube 4 px al abrir y se
+   funde al cerrar; el alto salta (animarlo exige JS o interpolate-size y arrastraría el layout). Solo opacidad
+   y transform, más content-visibility para que el cierre espere al fundido. Excluidos los dos que ya animan su
+   propio contenido (evitan el doble fundido): .cmv2-uni-avanzado (cmv2-aulas-desplegar) y .rec-tab-sin-carga
+   (rec-tab-sin-carga-entra). Sin soporte de ::details-content queda como antes. */
+@supports selector(::details-content) {
+  details:not(.cmv2-uni-avanzado, .rec-tab-sin-carga)::details-content {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity var(--motion-dur-fast) var(--motion-ease-out),
+      transform var(--motion-dur-fast) var(--motion-ease-out),
+      content-visibility var(--motion-dur-fast) allow-discrete;
+  }
+
+  details[open]:not(.cmv2-uni-avanzado, .rec-tab-sin-carga)::details-content {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details:not(.cmv2-uni-avanzado, .rec-tab-sin-carga)::details-content { transition: none; }
+  }
+}
+
+/* =============================================================================
+   Resortes (18 nov 2026)
+   =============================================================================
+   Dos curvas para lo que llega a su sitio: una respuesta al escalón de un sistema de segundo orden
+   subamortiguado, x(t) = 1 - e^(-ζωt)(cos(ω_d t) + ζ/√(1-ζ²)·sin(ω_d t)), con ω elegido para que la envolvente
+   valga 0.001 en t = 1, 24 a 30 puntos con el del pico, 4 decimales y el último exactamente en 1.
+   Generadas con un script de Node de cálculo puro (ζ = 0.80 y ζ = 0.90), que además mide el sobreimpulso de la
+   lista emitida: resorte 1.52 %, resorte-suave 0.15 %.
+   - --motion-ease-resorte: lo que llega tras un recorrido (indicador del rail, perilla del interruptor, píldora
+     activa del dock).
+   - --motion-ease-resorte-suave: lo que aparece (menús, popovers, avisos).
+   Solo se aplican a `transform`: nunca a width, height ni a un color. Sin soporte de linear() valen la curva de
+   salida de siempre. Con movimiento reducido las hojas que las usan ya apagan la transición o la animación. */
+:root {
+  --motion-ease-resorte: var(--motion-ease-out);
+  --motion-ease-resorte-suave: var(--motion-ease-out);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --motion-ease-resorte: linear(0, 0.0459 3.57%, 0.1534 7.14%, 0.2882 10.71%, 0.4275 14.29%, 0.5579 17.86%, 0.6719 21.43%, 0.7667 25%, 0.8422 28.57%, 0.8999 32.14%, 0.9424 35.71%, 0.9722 39.29%, 0.9921 42.86%, 1.0045 46.43%, 1.0114 50%, 1.0145 53.57%, 1.0152 56.46%, 1.0151 57.14%, 1.0142 60.71%, 1.0125 64.29%, 1.0104 67.86%, 1.0083 71.43%, 1.0064 75%, 1.0047 78.57%, 1.0033 82.14%, 1.0022 85.71%, 1.0014 89.29%, 1.0008 92.86%, 1.0004 96.43%, 1);
+    --motion-ease-resorte-suave: linear(0, 0.0518 4.17%, 0.1677 8.33%, 0.3065 12.5%, 0.4442 16.67%, 0.5684 20.83%, 0.674 25%, 0.76 29.17%, 0.8275 33.33%, 0.8791 37.5%, 0.9175 41.67%, 0.9454 45.83%, 0.9651 50%, 0.9787 54.17%, 0.9879 58.33%, 0.9938 62.5%, 0.9975 66.67%, 0.9997 70.83%, 1.0008 75%, 1.0014 79.17%, 1.0015 83.33%, 1.0015 83.83%, 1.0015 87.5%, 1.0013 91.67%, 1.0011 95.83%, 1);
+  }
+}
