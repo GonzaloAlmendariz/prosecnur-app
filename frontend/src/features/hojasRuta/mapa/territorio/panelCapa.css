@@ -71,7 +71,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hr-pcapa-fila { transition: background-color 120ms ease; }
+  .hr-pcapa-fila { transition: background-color var(--motion-dur-press) var(--motion-ease-out); }
 }
 .hr-atlas-tarjeta { padding-bottom: 14px; border-bottom: 1px solid var(--pulso-border); }
 
@@ -82,8 +82,8 @@
 @keyframes hr-crece-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes hr-crece-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  .hr-pcapa { animation: hr-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .hr-pcapa-filas > li { animation: hr-entra 260ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 90ms; }
+  .hr-pcapa { animation: hr-entra var(--motion-dur-panel) var(--motion-ease-out) both; }
+  .hr-pcapa-filas > li { animation: hr-entra var(--motion-dur-base) var(--motion-ease-out) both; animation-delay: 90ms; }
   .hr-pcapa-filas > li:nth-child(1) { animation-delay: 0ms; }
   .hr-pcapa-filas > li:nth-child(2) { animation-delay: 30ms; }
   .hr-pcapa-filas > li:nth-child(3) { animation-delay: 60ms; }

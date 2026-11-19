@@ -356,7 +356,7 @@ function MarcoTerritorial({ meta, territorios, ciudad = null }: { meta: Territor
   return (
     <section className="hr-muestra-grupo" aria-label="Marco territorial">
       <h3>Marco territorial</h3>
-      <dl className="hr-mapa-filas">
+      <dl className="hr-mapa-filas hr-mapa-filas--rotulada">
         <div><dt>{filas.rotuloCobertura}</dt><dd>{filas.cobertura}</dd></div>
         <div><dt>Manzanas</dt><dd>{meta.year ? `INEI ${meta.year}` : "—"}</dd></div>
         <div><dt>Cartografía</dt><dd>{(clave ? deLaVista : delPaquete ? `Lima y Callao: ${delPaquete}; las demás ciudades, INEI ${meta.year || 2017}` : "") || "—"}</dd></div>

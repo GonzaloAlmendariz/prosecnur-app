@@ -11,9 +11,9 @@
 .hr-sel-rutas .hr-ruta-desliza .hr-ruta-alternar { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; gap: 2px; width: auto; height: 22px; padding: 0 4px 0 7px; border-radius: 999px; background: var(--pulso-surface); box-shadow: inset 0 0 0 1px var(--pulso-border); color: var(--pulso-text-soft); font-size: var(--pulso-type-micro-size); font-weight: 700; font-variant-numeric: tabular-nums; }
 .hr-sel-rutas .hr-ruta-desliza .hr-ruta-alternar:hover { background: var(--pulso-surface-2); color: var(--pulso-text); box-shadow: inset 0 0 0 1px var(--pulso-border-strong, var(--pulso-border)); }
 .hr-sel-rutas .hr-ruta-desliza .hr-ruta-alternar:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 1px; }
-.hr-ruta-alternar > svg { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hr-ruta-alternar > svg { transition: transform var(--motion-dur-panel) var(--motion-ease-out); }
 .hr-ruta-desliza[data-lado="reemplazos"] .hr-ruta-alternar > svg { transform: rotate(180deg); }
-.hr-ruta-alternar-cuenta { transition: opacity 180ms ease; }
+.hr-ruta-alternar-cuenta { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .hr-ruta-desliza[data-lado="reemplazos"] .hr-ruta-alternar-cuenta { opacity: 0.55; }
 
 /* Los reemplazos: tarjetas pequeñas en la misma fila, sobre un fondo apenas distinto que dice "esto está detrás". */
@@ -39,6 +39,11 @@
    title y en el nombre accesible). Medido en la QA del loop (L15): "Zona 001, 3 reemplazos" se cortaba en 65 px. */
 .hr-ruta-desliza { container-type: inline-size; }
 .hr-sel-corto { display: none; }
+/* Con 270 px de columna (1440 y 1366) la zona y el conteo de reemplazos pedían 5 px más y se cortaban a media palabra:
+   los puntos repiten el conteo que el texto ya dice, así que ceden su lugar a la zona. */
+@container (max-width: 300px) {
+  .hr-ruta-desliza .hr-sel-pips { display: none; }
+}
 @container (max-width: 230px) {
   .hr-ruta-desliza .hr-sel-largo { display: none; }
   .hr-ruta-desliza .hr-sel-corto { display: inline; }

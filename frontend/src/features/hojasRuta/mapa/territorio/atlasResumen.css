@@ -11,6 +11,6 @@
 .hr-atlas-capt-fila[data-baja] .hr-pcapa-num b { color: var(--pulso-warn-fg); }
 .hr-atlas-capt-pista > em { position: absolute; top: -3px; bottom: -3px; width: 1px; border-left: 1px dashed var(--pulso-text-soft); }
 @media (prefers-reduced-motion: no-preference) {
-  .hr-atlas-capt-fila { transition: background-color 120ms ease; }
+  .hr-atlas-capt-fila { transition: background-color var(--motion-dur-press) var(--motion-ease-out); }
   .hr-atlas-capt-pista > i { transform-origin: left center; animation: hr-crece-x var(--motion-dur-slow) var(--motion-ease-out) backwards; }
 }

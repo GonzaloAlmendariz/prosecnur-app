@@ -108,7 +108,7 @@ export function SeleccionEstructura({ grupos, total, observadas, confirmados = [
                       <strong><span className="hr-sel-largo">Manzana</span><span className="hr-sel-corto" aria-hidden="true">Mz</span> {rotuloManzana(f.id, f.zona)}</strong>
                       <small>
                         <span className="hr-sel-pips" aria-hidden="true">{Array.from({ length: Math.min(f.reemplazos, 6) }, (_, i) => <i key={i} />)}</span>
-                        Zona {rotuloZona(f.zona)}, {f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}
+                        <span className="hr-sel-zona" title={`Zona ${rotuloZona(f.zona)}, ${f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}`}>Zona {rotuloZona(f.zona)}, {f.reemplazos === 1 ? "1 reemplazo" : `${f.reemplazos} reemplazos`}</span>
                       </small>
                     </span>
                     <span className="hr-sel-cifra"><b>{fmt(f.viviendas)}</b><small>viviendas</small></span>
@@ -363,6 +363,7 @@ export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECT
   return (
     <Panel
       className="hr-sel-cajon"
+      data-entra="sube"
       aria-label="Tablas de la selección"
       title="Tablas de la selección"
       actions={

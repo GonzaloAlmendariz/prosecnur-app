@@ -11,7 +11,7 @@
    fuera de alcance: "scroll-unreachable" del QA). */
 .hr-ajustes-medio { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .hr-ajustes-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-right: 1px solid var(--pulso-border); overflow: auto; }
-.hr-ajustes-nav-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; font: inherit; text-align: left; cursor: pointer; transition: background 0.18s ease; }
+.hr-ajustes-nav-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; font: inherit; text-align: left; cursor: pointer; transition: background var(--motion-dur-fast) var(--motion-ease-out); }
 .hr-ajustes-nav-item span { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
 .hr-ajustes-nav-item small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
 .hr-ajustes-nav-item:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
@@ -21,7 +21,7 @@
 .hr-ajustes-nada { margin: 6px 10px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
 
 .hr-ajustes-cuerpo { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; overflow: auto; }
-.hr-ajustes-cuerpo > * { animation: hr-ajustes-aparecer 0.32s ease-out both; }
+.hr-ajustes-cuerpo > * { animation: hr-ajustes-aparecer var(--motion-dur-panel) var(--motion-ease-out) both; }
 .hr-ajustes-cuerpo > *:nth-child(2) { animation-delay: 30ms; }
 .hr-ajustes-cuerpo > *:nth-child(3) { animation-delay: 60ms; }
 .hr-ajustes-cuerpo > *:nth-child(4) { animation-delay: 90ms; }
@@ -53,7 +53,7 @@
 }
 
 /* Botón "Diseño" de la barra (BotonDiseno.tsx, maqueta lámina 0). */
-.hr-boton-diseno { display: inline-flex; align-items: center; gap: 10px; height: var(--pulso-chrome-control-h, 38px); padding: 0 6px 0 12px; border: 1px solid color-mix(in srgb, var(--pulso-module-routes) 35%, transparent); border-radius: 10px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font: inherit; cursor: pointer; transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease; }
+.hr-boton-diseno { display: inline-flex; align-items: center; gap: 10px; height: var(--pulso-chrome-control-h, 38px); padding: 0 6px 0 12px; border: 1px solid color-mix(in srgb, var(--pulso-module-routes) 35%, transparent); border-radius: 10px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font: inherit; cursor: pointer; transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out); }
 .hr-boton-diseno:hover { background: var(--pulso-surface); color: var(--pulso-module-routes); box-shadow: 0 2px 10px color-mix(in srgb, var(--pulso-module-routes) 18%, transparent); }
 .hr-boton-diseno:active { transform: scale(var(--mov-press, 0.97)); }
 .hr-boton-diseno:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 2px; }
@@ -65,13 +65,16 @@
 .hr-boton-diseno-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--pulso-module-routes); }
 
 /* Acceso contextual (AccesoAjustes.tsx): lo que queda en la sección cuando su configuración se muda. */
-.hr-acceso-ajustes { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 10px; background: var(--pulso-surface-2); }
-.hr-acceso-ajustes-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hr-acceso-ajustes { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; padding: 11px 12px; border: 0; border-radius: 10px; background: var(--pulso-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out); }
+.hr-acceso-ajustes-texto { display: flex; flex-direction: column; gap: 1px; flex: 1 1 0; min-width: 0; white-space: normal; }
 .hr-acceso-ajustes-texto small { font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .hr-acceso-ajustes-texto b { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
-.hr-acceso-ajustes-boton { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border: 0; border-radius: 7px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font: inherit; font-size: var(--pulso-type-caption-size); font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; }
-.hr-acceso-ajustes-boton:hover { background: color-mix(in srgb, var(--pulso-module-routes) 16%, var(--pulso-surface)); color: var(--pulso-module-routes); }
-.hr-acceso-ajustes-boton:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 2px; }
+.hr-acceso-ajustes-rotulo { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border-radius: 7px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-caption-size); font-weight: 600; transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
+.hr-acceso-ajustes:hover { background: color-mix(in srgb, var(--pulso-module-routes) 8%, var(--pulso-surface-2)); }
+.hr-acceso-ajustes:hover .hr-acceso-ajustes-rotulo { background: color-mix(in srgb, var(--pulso-module-routes) 16%, var(--pulso-surface)); }
+.hr-acceso-ajustes:active { transform: scale(var(--mov-press-tarjeta)); }
+.hr-acceso-ajustes:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .hr-acceso-ajustes:active { transform: none; } }
 
 /* Bloques del interior de un grupo (GrupoTamano y los que siguen): abiertos, densos, con su título. */
 .hr-ajustes-grupo-cuerpo { display: flex; flex-direction: column; gap: 10px; }

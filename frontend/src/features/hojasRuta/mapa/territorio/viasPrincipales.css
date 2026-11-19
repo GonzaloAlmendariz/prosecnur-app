@@ -26,5 +26,5 @@
 .hr-via-muestra[data-rango="1"] { height: 4px; border-radius: 2px; }
 .hr-lienzo-leyenda i.hr-via-muestra[data-rango="1"] { height: 4px; border-radius: 2px; }
 @media (prefers-reduced-motion: no-preference) {
-  .hr-vias-fila, .hr-vias-mas { transition: background-color 120ms ease; }
+  .hr-vias-fila, .hr-vias-mas { transition: background-color var(--motion-dur-press) var(--motion-ease-out); }
 }
