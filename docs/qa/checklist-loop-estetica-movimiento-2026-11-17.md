@@ -96,7 +96,7 @@ Criterio: cada arrastre se siente continuo de principio a fin, ningún elemento 
 
 ### Loop de arrastres de Procesamiento (19/11, noche, sin consultas, tick cada 25 minutos)
 
-Pedido de Gonzalo: "sigue merjoanod sin detenete". Misma vara que la tabla anterior.
+Pedido de Gonzalo: "sigue merjoanod sin detenete". Misma vara que la tabla anterior. Cerrado el 20/11 a las 00:20 por el propio loop: no queda nada medible ni defecto abierto dentro de Codificación y Gráficos; lo que sigue sin ver tiene su causa escrita.
 
 | # | Mejora | Dónde vive | Estado | Qué falta o cómo se comprobó |
 |---|---|---|---|---|
@@ -110,8 +110,8 @@ Pedido de Gonzalo: "sigue merjoanod sin detenete". Misma vara que la tabla anter
 | P8 | Al soltar sobre un código asomaba la barra de selección 260 ms | `codificacion/RespuestasCodificador.tsx` | ☑ | Commit `857fde213`. Medido: 0 cuadros de barra en 600 ms; la asignación ocurre al llegar el fantasma |
 | P9 | Fluidez con volumen (lista grande de respuestas, muchas láminas) | Codificar, Vista general | ☑ | Medido. Codificar con 73 respuestas: mediana 16.7 ms, máximo 18.7, ninguno sobre 34. Vista general con 21 láminas: mediana 16.7, un cuadro de 35.2 ms en unos 790 al cambiar la marca, sin tareas largas |
 | P10 | Barrido del código de lo que aparece en seco | `codificacion/`, `graficos/` | ☑ | Hecho con un script sobre las hojas; salieron P11 y P12. Descartados: Compartir (componente sin montar), aviso de la paleta (cambia al pasar el cursor) |
-| P11 | Menú "Conjunto" y panel de "Elegir cifra" entran con gesto | `multibaseReportMenu.css`, `cierreHallazgos.css` | ◐ | Commit `39bdaac8e`. Solo por test: ningún proyecto de prueba tiene bases independientes ni un cierre con cifras |
-| P12 | Avisos que aparecen por una acción entran con gesto | Palabras, Agrupar, selectores de tipo, biblioteca de líneas | ☑ | Commit `39bdaac8e`. Medidos el aviso de cambio de tipo y el de guardado de Palabras; la banda de líneas y el error de Agrupar, solo por test |
+| P11 | Menú "Conjunto" y panel de "Elegir cifra" entran con gesto | `multibaseReportMenu.css`, `cierreHallazgos.css` | ◐ | Commit `39bdaac8e`. Solo por test. El menú exige bases independientes y la UI no deja pasar a ese modo un estudio que ya tiene varias bases (Carga, "Relación entre las bases", queda fijada; `CargaTopologyModel.ts`, `strategyLocked`); ningún proyecto de referencia carga así. Ningún proyecto de prueba tiene un cierre con cifras para "Elegir cifra" |
+| P12 | Avisos que aparecen por una acción entran con gesto | Palabras, Agrupar, selectores de tipo, biblioteca de líneas | ☑ | Commit `39bdaac8e`. Medidos el aviso de cambio de tipo, el guardado de Palabras y la banda de la biblioteca de líneas (sube 6 px en unos 220 ms); solo por test el error de Agrupar |
 | P13 | El vacío de Láminas y la página vacía de Word se aplastaban | `laminas/estructuraInforme.css`, `FilaLaminaContenido.tsx` | ☑ | Commit `39bdaac8e`. Regresión de `fd2ea7fd8` (clase repetida). Medido a 1440x1000 y 1024x600 |
 | P14 | Al terminar Aplicar, la sección de Codificación se rehacía entera | `codificacion/useCodifSource.ts` | ☑ | Commit `484536c61`. Medido: 0 desmontajes hasta 20 s después del fin del trabajo |
 | P15 | Los seis arrastres a 1024x600 y con movimiento reducido | `graficos/arrastre/acotarFantasma.ts`, `preguntas/arrastre.ts`, `estructuraInforme.css` | ☑ | Commit `0d50fb219`. Con movimiento reducido, los seis sin gesto. A 1024x600 el fantasma salía de la ventana en Preguntas, Estructura y mazo, y la Estructura saltaba una fila al soltar: corregido y remedido. La tira de miniaturas no se muestra bajo 1120 px de contenedor (decisión de diseño) |
