@@ -357,6 +357,36 @@ QA independiente del 2026-11-20 sobre una copia congelada de la versión 15, con
 | V16 | Menor | Recorridos | Vista del expositor con la lámina vacía en el paso 0 de la construcción por partes | Corregido en la versión 16 según el escritor |
 | V17 | Menor | Lector | Texto doble en el primer cuadro al filtrar, por el cruce de filas | Corregido en la versión 16 según el escritor |
 
+## Hallazgos de la sexta QA (versión 16 del prototipo)
+
+QA independiente del 2026-11-20 sobre una copia congelada de la versión 16, con gestos reales de ratón y teclado en Diseño, Empezar y Publicar completos, 258 láminas presentadas en los cuatro estudios y los tres estilos, y la barra superior en cinco anchos. Veredicto: aprobado con pendientes. Por zona: Diseño, Empezar, Publicar y la barra superior, listas para mostrar; Datos, lista desde 1024; Lector, aprobado con pendientes; Recorridos, no lista por W1 y W2. Ningún gesto de Diseño dejó bloques montados y todo volvió con deshacer salvo W7. Un solo error de consola (W8). Cifras coherentes entre tablero, lámina, miniatura, pie y Publicación. No corrió `ui-quick-check` ni recorrió Vistas, Imagen de la página, la impresión a PDF ni Grabar paso. Capturas en la carpeta de continuidad, `qa/qa-v16/`.
+
+| # | Gravedad | Zona | Hallazgo | Estado |
+|---|---|---|---|---|
+| W1 | Grave | Recorridos | En la maqueta "Cifra grande" el signo de porcentaje sale cortado por el borde derecho, en los cuatro estudios y los tres estilos | Pendiente, va en la versión 17 |
+| W2 | Grave | Recorridos | Anotaciones: al arrastrar la llamada queda encima del texto del corchete; y al cambiar el filtro de la lámina la llamada sigue a su fila pero su texto no cambia (dice 46 % con la barra en 44 %) | Pendiente, va en la versión 17 |
+| W3 | Medio | Recorridos | "Mapa con hallazgo" titula "Casos por distrito" y pone al lado una cifra de otra pregunta | Pendiente, va en la versión 17 |
+| W4 | Medio | Recorridos | Láminas con 30 a 50 % en blanco cuando el gráfico tiene pocas barras o es una tabla | Pendiente, va en la versión 17 |
+| W5 | Medio | Recorridos | Avisos de autor dentro de la lámina presentada: "Sin declarar en la Ficha del estudio" tres veces, "Sin imagen", ficha con la palabra "Logo" | Pendiente, va en la versión 17 |
+| W6 | Medio | Recorridos | Rótulos del mapa montados dentro de la lámina (en el lector no) | Pendiente, va en la versión 17 |
+| W7 | Medio | Diseño | Ajustar un campo arrastrando su rótulo no entra al historial: Deshacer no lo revierte | Pendiente, va en la versión 17 |
+| W8 | Medio | Lector | Enter o Espacio sobre un área del mapa con foco da error y no hace nada | Pendiente, va en la versión 17 |
+| W9 | Medio | Lector | Queda vocabulario del motor en la nota "Fuera del gráfico" de la dispersión y en el detalle de mapas ("base insuficiente (27 casos), 27 casos") | Pendiente, va en la versión 17 |
+| W10 | Medio | Lector y Recorridos | Con un filtro, dos de tres cifras clave quedan en guion y la lámina que las usa queda sin cifra principal (consecuencia de la regla P11) | Pendiente, va en la versión 17 |
+| W11 | Medio | Diseño | Soltar una variable en un estante cambia el alto del bloque sin avisar y el inspector muestra un tamaño distinto al de la barra del lienzo | Pendiente, va en la versión 17 |
+| W12 | Medio | Datos, Empezar y Publicación | A 390 se desarman: tabla con una letra por línea, palabras partidas, marcos de equipo montados | Pendiente, va en la versión 17 |
+| W13 | Menor | Diseño | La barra de selección múltiple se monta sobre el bloque de arriba y no lleva íconos; las medidas de separación se parten en dos líneas | Pendiente, va en la versión 17 |
+| W14 | Menor | Datos y Publicación | Tres cajas vacías bajo la barra de filtros de muestra; vacío grande en Agrupaciones y Publicados con pocos elementos | Pendiente, va en la versión 17 |
+| W15 | Menor | Diseño | A 1024x600 quedan unos 190 px de lienzo bajo las barras | Pendiente, va en la versión 17 |
+| W16 | Menor | Publicación | Textos coloquiales ("Lo que viaja y lo que no"), etapa en minúscula en el mensaje de cancelación, "El enlace anterior sigue igual" en una primera publicación | Pendiente, va en la versión 17 |
+| W17 | Menor | Diseño | Leyenda del mapa desbordada en "Casos por sede" tras armar automáticamente el telefónico | Pendiente, va en la versión 17 |
+| W18 | Menor | Recorridos | Portada con el dato de ponderación y 40 % vacío arriba; lámina ilegible al presentar a 390; miniatura "Siguiente" ilegible en la vista del expositor | Pendiente, va en la versión 17 |
+| W19 | Menor | Lector | El tema oscuro no cambia el marco ni las barras | Pendiente, va en la versión 17 |
+| W20 | Menor | Diseño | Tras soltar un bloque lejos el lienzo no se desplaza hasta él; las flechas no mueven una selección múltiple | Pendiente, va en la versión 17 |
+| W21 | Menor | Recorridos | Una lámina con 15 filas y texto muy pequeño | Pendiente, va en la versión 17 |
+
+Estado de la quinta QA según esta: V1, V3, V7, V8, V10, V11, V14, V16 y V17 corregidos; V9 corregido en el editor; V2, V4, V5, V6, V12, V13 y V15 parciales (ver W9, W6, W4, W5, W13 y W19).
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Dónde quedó |
