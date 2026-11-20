@@ -52,6 +52,18 @@
 # visible de menor n mayor que 0. Una celda en 0 no la dispara ni es candidata.
 # Se repite hasta que ningún grupo quede con una sola suprimida con casos, para
 # que la celda tampoco se despeje cruzando fila y columna.
+# Cuándo se aplica (enmienda P11 y P12 del ADR 0151 §7,
+# `.tablero_complementaria_aplica`):
+#   frecuencia sin corte                 no: la opción de 1 a suprimir-1 queda
+#                                        suprimida y las demás se publican
+#   frecuencia con uno o dos cortes      sí, salvo la de una variable declarada
+#                                        como filtro con un solo corte de otra
+#                                        variable y `cruzar_dos` TRUE (cada
+#                                        celda ya es la base de un estado)
+#   cruce                                sí, salvo sin corte entre dos variables
+#                                        declaradas como filtro y `cruzar_dos` TRUE
+# Límite aceptado: sin corte, un caso de una opción suprimida puede despejarse
+# restando el 0 publicado de una categoría de un filtro.
 #
 # Las funciones de distribución y de relación del Dashboard actual no se usan
 # aquí (ADR 0151 §6); el test del resolver lo comprueba sobre este archivo.
@@ -274,6 +286,39 @@
 
 # --- Mínimo de casos -------------------------------------------------------------
 
+# Filtros declarados del documento (`documento$cortes`) como vector de variables
+# y bandera de cruce doble. `NULL` (la consulta suelta del editor) no declara
+# ninguno.
+.tablero_filtros_normalizar <- function(filtros) {
+  list(variables = as.character(unlist(filtros$variables %||% list(), use.names = FALSE)),
+       cruzar_dos = isTRUE(filtros$cruzar_dos))
+}
+
+#' ¿Lleva supresión complementaria esta tabla? (ADR 0151 §7, enmienda P11 y P12)
+#'
+#' Tabla de verdad de la cabecera del archivo. Sin complementaria solo quedan
+#' los casos en que ninguna celda puede despejarse de otro estado publicado:
+#' la frecuencia sin corte, la frecuencia de un filtro declarado cuyas celdas
+#' son la base de otro estado (un corte de otra variable con `cruzar_dos`) y el
+#' cruce sin corte entre dos filtros declarados con `cruzar_dos`.
+#' @param var Variable de la tabla.
+#' @param corte Corte ya normalizado (lista de pares; vacía sin corte).
+#' @param filtros `list(variables, cruzar_dos)` o `NULL`.
+#' @param segmento Variable de segmento en un cruce; `NULL` en una frecuencia.
+#' @return `TRUE` si se aplica la complementaria.
+#' @keywords internal
+.tablero_complementaria_aplica <- function(var, corte, filtros, segmento = NULL) {
+  filtros <- .tablero_filtros_normalizar(filtros)
+  n_corte <- length(corte %||% list())
+  declarada <- function(v) !is.null(v) && v %in% filtros$variables
+  if (is.null(segmento)) {
+    if (n_corte == 0L) return(FALSE)
+    otra <- n_corte == 1L && !identical(corte[[1]]$variable, var)
+    return(!(declarada(var) && filtros$cruzar_dos && otra))
+  }
+  !(n_corte == 0L && declarada(var) && declarada(segmento) && filtros$cruzar_dos)
+}
+
 .tablero_minimo_normalizar <- function(minimo) {
   if (is.null(minimo)) return(TABLERO_MINIMO_DEFECTO)
   .tablero_norm_minimo(minimo)
@@ -368,7 +413,7 @@
 }
 
 # Frecuencia (una opción) o múltiple: `freq_table_spss(casos = TRUE)`.
-.tablero_medida_frecuencia <- function(fuente, data, var, multiple, minimo) {
+.tablero_medida_frecuencia <- function(fuente, data, var, multiple, minimo, complementaria = TRUE) {
   det <- .freq_deteccion_variable(data, var, fuente$survey, NULL, fuente$orders_list)
   es_sm <- identical(det$tipo, "sm")
   if (multiple && !es_sm) {
@@ -392,7 +437,7 @@
   etiquetas <- cuerpo$etiqueta
   codigos <- .frecuencias_preview_codigos(etiquetas, var, fuente$data, fuente$orders_list)
   n <- cuerpo$n_casos
-  grupos <- if (multiple) list() else list(list(idx = seq_along(n), total = base))
+  grupos <- if (multiple || !complementaria) list() else list(list(idx = seq_along(n), total = base))
   estado <- .tablero_aplicar_minimo(n, base, minimo, grupos)
   if (length(cuerpo$fusionadas)) {
     avisos[[length(avisos) + 1L]] <- list(
@@ -479,7 +524,7 @@
 
 # Cruce: una variable partida por un segmento, porcentaje por columna, sobre la
 # fuente de Cruces.
-.tablero_medida_cruce <- function(fuente, corte, var, segmento, minimo) {
+.tablero_medida_cruce <- function(fuente, corte, var, segmento, minimo, complementaria = TRUE) {
   if (is.null(segmento)) {
     .tablero_consulta_error("El cruce necesita la variable de segmento en 'cruce'.", variable = var)
   }
@@ -558,7 +603,7 @@
     list(idx = idx, total = sum(n[idx]))
   })
   # En una múltiple las celdas de una columna no suman su base: solo las filas.
-  grupos <- if (multiple) idx_fila else c(idx_col, idx_fila)
+  grupos <- if (!complementaria) list() else if (multiple) idx_fila else c(idx_col, idx_fila)
   estado <- .tablero_aplicar_minimo(n, den, minimo, grupos)
   excluidas <- intersect(fc$excluidas, as.character(e$codes))
   if (length(excluidas)) {
@@ -588,10 +633,15 @@
 #' @param consulta Consulta del bloque (se normaliza con `.tablero_norm_consulta()`).
 #' @param corte Hasta dos pares `list(variable, codigo)`, por código.
 #' @param minimo Umbrales `list(suprimir, insuficiente)`.
+#' @param filtros Filtros declarados del documento, `list(variables,
+#'   cruzar_dos)` (`documento$cortes`); deciden si va la supresión
+#'   complementaria (`.tablero_complementaria_aplica`). `NULL` no declara
+#'   ninguno.
 #' @return Resultado con la forma descrita en la cabecera del archivo.
 #' @keywords internal
 .tablero_resolver_consulta <- function(fuente, consulta, corte = NULL,
-                                       minimo = list(suprimir = 5L, insuficiente = 30L)) {
+                                       minimo = list(suprimir = 5L, insuficiente = 30L),
+                                       filtros = NULL) {
   consulta <- .tablero_norm_consulta(consulta)
   if (is.null(consulta)) {
     .tablero_consulta_error("La consulta está vacía.")
@@ -605,11 +655,15 @@
 
   medida <- consulta$medida
   if (identical(medida, "cruce")) {
-    res <- .tablero_medida_cruce(fuente, corte, .tablero_una_variable(consulta), consulta$cruce, minimo)
+    var <- .tablero_una_variable(consulta)
+    res <- .tablero_medida_cruce(fuente, corte, var, consulta$cruce, minimo,
+                                 complementaria = .tablero_complementaria_aplica(var, corte, filtros, consulta$cruce %||% ""))
   } else {
     data <- .tablero_filtrar(fuente$data, corte)
     res <- switch(medida,
-      frecuencia = .tablero_medida_frecuencia(fuente, data, .tablero_una_variable(consulta), FALSE, minimo),
+      frecuencia = .tablero_medida_frecuencia(
+        fuente, data, .tablero_una_variable(consulta), FALSE, minimo,
+        complementaria = .tablero_complementaria_aplica(.tablero_una_variable(consulta), corte, filtros)),
       multiple = .tablero_medida_frecuencia(fuente, data, .tablero_una_variable(consulta), TRUE, minimo),
       media = .tablero_medida_media(fuente, data, .tablero_una_variable(consulta), minimo),
       conteo = .tablero_medida_conteo(fuente, data, consulta, minimo)
@@ -657,7 +711,7 @@
       next
     }
     corte_b <- if (isFALSE(consulta$cortes)) NULL else corte
-    out[[id]] <- .tablero_resolver_consulta(fuente, consulta, corte_b, minimo)
+    out[[id]] <- .tablero_resolver_consulta(fuente, consulta, corte_b, minimo, filtros = cortes_declarados)
   }
   out
 }

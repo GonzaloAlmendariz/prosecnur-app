@@ -440,7 +440,7 @@ test_that("un 0 no dispara la complementaria y no es candidato", {
                    c("suprimida", "base_insuficiente", "publicable"))
 })
 
-test_that("supresión complementaria en frecuencia y en cruce, con ceros publicados (acnur_acg)", {
+test_that("sin filtro la frecuencia solo suprime la opción chica; el cruce sigue estricto (acnur_acg)", {
   sid <- .tr_abrir("acnur_acg")
   fuente <- .tablero_fuente(sid)
   # M4_employment: el código 98 tiene 4 casos y es la única celda de 1 a 4.
@@ -450,11 +450,15 @@ test_that("supresión complementaria en frecuencia y en cruce, con ceros publica
   x <- .tr_expect_minimo(p$res, p$ref)
   visibles <- conteo[names(conteo) != "98"]
   menor <- names(visibles)[which.min(visibles)]
-  expect_identical(sort(x$a$codigo[x$a$estado == "suprimida"]), sort(c("98", menor)))
-  expect_gt(p$res$base - sum(x$a$n, na.rm = TRUE), as.integer(conteo[["98"]]))
+  # Sin corte no hay complementaria (ADR 0151 §7, enmienda P11): la opción de
+  # menor n queda publicable y el 98 se despeja del total, que es lo aceptado.
+  expect_identical(x$a$codigo[x$a$estado == "suprimida"], "98")
+  expect_identical(x$a$estado[x$a$codigo == menor], "publicable")
+  expect_identical(p$res$base - sum(x$a$n, na.rm = TRUE), as.integer(conteo[["98"]]))
 
-  # Cruce por distrito: el 98 tiene 0 casos en varios distritos; esos ceros se
-  # publican y ninguna fila ni columna queda con una sola suprimida con casos.
+  # Cruce por distrito sin corte: la complementaria se aplica como siempre. El 98
+  # tiene 0 casos en varios distritos; esos ceros se publican y ninguna fila ni
+  # columna queda con una sola suprimida con casos.
   c2 <- .tr_par(fuente, list(medida = "cruce", variables = list("M4_employment"), cruce = "M5_district"))
   y <- .tr_expect_minimo(c2$res, c2$ref)
   ceros <- y$r$n == 0L
@@ -463,6 +467,158 @@ test_that("supresión complementaria en frecuencia y en cruce, con ceros publica
   sup_con_casos <- y$a$estado == "suprimida" & y$r$n > 0L
   expect_false(any(tapply(sup_con_casos, y$a$segmento, sum) == 1L))
   expect_false(any(tapply(sup_con_casos, y$a$codigo, sum) == 1L))
+})
+
+test_that("con un filtro de distrito la frecuencia sigue con complementaria en cada distrito (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  filtros <- list(variables = list("M5_district"), cruzar_dos = FALSE)
+  consulta <- list(medida = "frecuencia", variables = list("M4_employment"))
+  distritos <- sort(unique(as.character(fuente$data$M5_district)))
+  expect_gt(length(distritos), 3L)
+  for (w in distritos) {
+    corte <- list(list(variable = "M5_district", codigo = w))
+    res <- .tablero_resolver_consulta(fuente, consulta, corte, filtros = filtros)
+    ref <- .tablero_resolver_consulta(fuente, consulta, corte, minimo = list(suprimir = 1L, insuficiente = 1L))
+    x <- .tr_expect_minimo(res, ref)
+    sup_con_casos <- x$a$estado == "suprimida" & x$r$n > 0L
+    expect_false(sum(sup_con_casos) == 1L, info = w)
+  }
+})
+
+test_that("una celda suprimida en la frecuencia con corte W = w también lo está en el cruce sin corte (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  cruce <- .tr_celdas(.tablero_resolver_consulta(fuente,
+    list(medida = "cruce", variables = list("M4_employment"), cruce = "M5_district")))
+  distritos <- sort(unique(as.character(fuente$data$M5_district)))
+  suprimidas <- 0L
+  for (w in distritos) {
+    fr <- .tr_celdas(.tablero_resolver_consulta(fuente,
+      list(medida = "frecuencia", variables = list("M4_employment")),
+      corte = list(list(variable = "M5_district", codigo = w))))
+    for (cod in fr$codigo[fr$estado == "suprimida"]) {
+      en_cruce <- cruce$estado[cruce$segmento == w & cruce$codigo == cod]
+      expect_identical(en_cruce, "suprimida", info = paste(w, cod))
+      suprimidas <- suprimidas + 1L
+    }
+  }
+  expect_gt(suprimidas, 0L)
+})
+
+test_that("tabla de verdad de la complementaria (ADR 0151 §7, enmienda P11 y P12)", {
+  dos <- list(variables = list("V", "W"), cruzar_dos = TRUE)
+  uno <- list(variables = list("V", "W"), cruzar_dos = FALSE)
+  corte_w <- list(list(variable = "W", codigo = "1"))
+  corte_v <- list(list(variable = "V", codigo = "1"))
+  corte_dos <- list(list(variable = "W", codigo = "1"), list(variable = "V", codigo = "1"))
+  # Frecuencia sin corte: nunca, declarada o no.
+  expect_false(.tablero_complementaria_aplica("Q", list(), NULL))
+  expect_false(.tablero_complementaria_aplica("V", list(), dos))
+  # Frecuencia de una declarada con corte de otra variable.
+  expect_false(.tablero_complementaria_aplica("V", corte_w, dos))
+  expect_true(.tablero_complementaria_aplica("V", corte_w, uno))
+  expect_true(.tablero_complementaria_aplica("V", corte_v, dos))
+  expect_true(.tablero_complementaria_aplica("V", corte_dos, dos))
+  # No declarada: con corte, siempre.
+  expect_true(.tablero_complementaria_aplica("Q", corte_w, dos))
+  expect_true(.tablero_complementaria_aplica("Q", corte_w, NULL))
+  # Cruce: estricto salvo dos declaradas sin corte con cruzar_dos.
+  expect_false(.tablero_complementaria_aplica("V", list(), dos, segmento = "W"))
+  expect_true(.tablero_complementaria_aplica("V", corte_w, dos, segmento = "W"))
+  expect_true(.tablero_complementaria_aplica("V", list(), uno, segmento = "W"))
+  expect_true(.tablero_complementaria_aplica("Q", list(), dos, segmento = "W"))
+  expect_true(.tablero_complementaria_aplica("Q", list(), NULL, segmento = "W"))
+})
+
+test_that("la frecuencia de un filtro declarado con corte de otro filtro y cruzar_dos no lleva complementaria (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  # E2_sex en sjm: códigos 1, 2 y 3 con 114, 108 y 2 casos.
+  bloques <- .tablero_normalizar(list(paginas = list(list(id = "p1", bloques = list(
+    list(id = "sexo", tipo = "barras", posicion = list(col = 0L, fila = 0L, ancho = 6L, alto = 2L),
+         consulta = list(medida = "frecuencia", variables = list("E2_sex")))
+  )))))$paginas[[1]]$bloques
+  corte <- list(list(variable = "M5_district", codigo = "sjm"))
+  estados <- function(cruzar_dos) {
+    declarados <- list(variables = list("M5_district", "E2_sex"), cruzar_dos = cruzar_dos)
+    x <- .tr_celdas(.tablero_resolver_bloques(fuente, bloques, declarados, corte = corte)$sexo)
+    stats::setNames(x$estado, x$codigo)
+  }
+  ref <- .tr_celdas(.tablero_resolver_consulta(fuente, bloques[[1]]$consulta, corte,
+                                               minimo = list(suprimir = 1L, insuficiente = 1L)))
+  expect_identical(ref$n, c(114L, 108L, 2L))
+  # Con cruzar_dos cada celda es la base del estado (sjm, sexo): solo se suprime la de 2.
+  expect_identical(unname(estados(TRUE)), c("publicable", "publicable", "suprimida"))
+  # Sin cruzar_dos la de 2 arrastra a la visible de menor n.
+  expect_identical(unname(estados(FALSE)), c("publicable", "suprimida", "suprimida"))
+})
+
+test_that("casos límite de la frecuencia sin corte (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  consulta <- list(medida = "frecuencia", variables = list("M4_employment"))
+  # Subconjunto de filas con el mismo filtro que usa el corte (conserva atributos).
+  con_data <- function(filas) {
+    f <- fuente
+    f$data$.tr_sel <- ifelse(seq_len(nrow(fuente$data)) %in% filas, "1", "0")
+    f$data <- .tablero_filtrar(f$data, list(list(variable = ".tr_sel", codigo = "1")))
+    f
+  }
+  emp <- as.character(fuente$data$M4_employment)
+  minimo <- list(suprimir = 5L, insuficiente = 30L)
+
+  # Base 0 y todas las opciones en 0: nada se publica.
+  cero <- .tablero_resolver_consulta(con_data(integer(0)), consulta)
+  expect_true(is.na(cero$base))
+  expect_true(all(vapply(cero$celdas, `[[`, "", "estado") == "suprimida"))
+  expect_identical(.tablero_aplicar_minimo(c(0L, 0L, 0L), 0L, minimo), rep("suprimida", 3L))
+
+  # Una sola opción de 1 a 4 con base menor que 5: todo suprimido.
+  tres <- .tr_celdas(.tablero_resolver_consulta(con_data(which(emp == "2")[1:3]), consulta))
+  expect_true(all(tres$estado == "suprimida"))
+  expect_true(all(is.na(tres$n)))
+
+  # Base de 5 a 29 con una opción de 1 a 4, sin corte: solo esa se suprime y
+  # las demás salen con su n, sin porcentaje.
+  filas <- c(which(emp == "1")[1:12], which(emp == "4")[1:6], which(emp == "98")[1:2])
+  p <- .tr_par(con_data(filas), consulta)
+  x <- .tr_expect_minimo(p$res, p$ref)
+  expect_identical(p$res$base, 20L)
+  expect_identical(x$a$codigo[x$a$estado == "suprimida"], "98")
+  expect_true(all(x$a$estado[x$a$codigo != "98"] == "base_insuficiente"))
+  expect_identical(p$res$base - sum(x$a$n, na.rm = TRUE), 2L)
+
+  # La múltiple no cambia: nunca tuvo complementaria, con o sin corte.
+  for (corte in list(NULL, list(list(variable = "M5_district", codigo = "ate")))) {
+    m <- .tr_par(fuente, list(medida = "multiple", variables = list("D1_information")), corte)
+    y <- .tr_expect_minimo(m$res, m$ref)
+    expect_true(all(y$a$estado != "suprimida" | (y$r$n >= 1L & y$r$n < 5L) | y$r$denominador < 5L))
+  }
+})
+
+test_that("límite aceptado: sin corte, el caso de una opción suprimida se despeja con el 0 de un filtro binario", {
+  # Límite aceptado en el ADR 0151 §7, enmienda P11. Q con opciones a, b y c;
+  # W binario declarado como filtro. a tiene 1 caso, todo en W = 2.
+  minimo <- list(suprimir = 5L, insuficiente = 30L)
+  filtros <- list(variables = list("W"), cruzar_dos = FALSE)
+  estado_de <- function(n, corte) {
+    grupos <- if (.tablero_complementaria_aplica("Q", corte, filtros)) list(list(idx = seq_along(n), total = sum(n))) else list()
+    .tablero_aplicar_minimo(n, sum(n), minimo, grupos)
+  }
+  total <- c(a = 1L, b = 60L, c = 70L)
+  w1 <- c(a = 0L, b = 30L, c = 40L)
+  w2 <- total - w1
+  e_total <- estado_de(total, list())
+  e_w1 <- estado_de(w1, list(list(variable = "W", codigo = "1")))
+  e_w2 <- estado_de(w2, list(list(variable = "W", codigo = "2")))
+  expect_identical(e_total, c("suprimida", "publicable", "publicable"))
+  expect_identical(e_w1, rep("publicable", 3L))
+  expect_identical(e_w2, c("suprimida", "suprimida", "publicable"))
+  # Con lo publicado: a en el total es la base menos las visibles, y a en W = 1 es 0.
+  a_total <- sum(total) - sum(total[e_total != "suprimida"])
+  a_w2 <- a_total - w1[["a"]]
+  expect_identical(a_w2, w2[["a"]])
 })
 
 test_that("la supresión complementaria se repite hasta que ningún grupo queda con una sola suprimida", {

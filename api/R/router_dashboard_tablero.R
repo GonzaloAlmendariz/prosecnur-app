@@ -87,7 +87,8 @@ mount_dashboard_tablero <- function(pr) {
         fuente <- .tablero_fuente(sid)
         for (id in names(entrada$consultas)) {
           out$consultas[[id]] <- .tablero_resolver_consulta(fuente, entrada$consultas[[id]], entrada$corte,
-                                                            documento$minimo_casos)
+                                                            documento$minimo_casos,
+                                                            filtros = documento$cortes)
         }
       }
       out

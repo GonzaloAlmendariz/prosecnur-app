@@ -105,6 +105,30 @@ no calcula ninguna cifra. Las funciones propias del Dashboard actual (`.dashboar
 - Hay supresión complementaria en preguntas de una opción y en las filas y columnas de un cruce: si queda una sola
   opción suprimida, se suprime además la visible con menos casos, para que no se pueda despejar restando del total. Un
   cero no la dispara. En una pregunta múltiple no aplica, porque sus opciones no suman la base.
+- Enmienda del 2026-11-20 (decisiones P11 y P12 de Gonzalo: "Estricta solo con filtro" y "Sin complementaria en
+  filtros"). La viñeta anterior rigió hasta esa fecha; desde entonces la supresión complementaria se aplica así:
+  - Sin filtro del lector, una pregunta de una opción no lleva supresión complementaria. La opción con 1 a 4 casos no
+    se publica y se rotula "Menos de 5 casos"; como la base y las demás opciones se publican, su conteo se deduce
+    restando, y se acepta. En ese punto esta enmienda reemplaza a la decisión P3 ("con menos de 5 la cifra no se
+    publica"): la cifra no se imprime, pero se puede deducir.
+  - Con uno o dos filtros del lector, y en todo cruce aunque no haya filtro, la supresión complementaria se aplica como
+    antes. Un cruce cuenta como filtrado porque cada columna es el mismo subgrupo que el filtro por esa categoría, y una
+    celda tiene el mismo estado por los dos caminos.
+  - La frecuencia de una variable declarada como filtro no lleva supresión complementaria cuando el tamaño de cada
+    categoría ya se publica como base de otro estado del paquete: sin filtro, y con un filtro de otra variable si el
+    tablero permite cruzar dos. Un cruce entre dos variables declaradas como filtro, sin filtro activo y con dos filtros
+    permitidos, tampoco la lleva. En los demás casos se aplica.
+  - Límite aceptado: si una opción tiene de 1 a 4 casos en el total y con un filtro todos sus casos caen en una sola
+    categoría, su conteo exacto en esa categoría se deduce del total, porque las demás publican 0. Ejemplo: una opción
+    con 1 caso en el total, un filtro Sexo donde Hombre publica 0; en Mujer la opción queda oculta, pero vale 1 - 0 = 1.
+    La regla con filtro protege las celdas que son chicas dentro del subgrupo, no las opciones que ya son chicas en el
+    total. La URL no listada (P4) no es control de acceso, así que este límite queda escrito.
+  - Un filtro fijo de bloque o de página cuenta como filtro para esta regla y entra en el tope de dos variables. Un
+    bloque que no responde a los filtros muestra el total del estudio y lo dice cuando hay un filtro activo.
+  - Deuda abierta, fuera de esta decisión: una categoría de filtro con 1 a 4 casos, o los casos con el filtro vacío, se
+    despejan por diferencia entre estados (total menos las categorías publicadas). Ninguna supresión dentro de una tabla
+    lo evita. Hasta que el armado del paquete lo audite, el editor avisa de esas categorías y el visor publicado no
+    muestra el número de casos de cada categoría en la barra de filtros.
 - Lo que no se publica no viaja en el paquete.
 - Un cruce del tablero parte de la misma base que Cruces de Analítica, con sus exclusiones de filas y su grano.
 
