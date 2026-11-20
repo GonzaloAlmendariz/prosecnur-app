@@ -389,6 +389,30 @@ QA independiente del 2026-11-20 sobre una copia congelada de la versión 16, con
 
 Estado de la quinta QA según esta: V1, V3, V7, V8, V10, V11, V14, V16 y V17 corregidos; V9 corregido en el editor; V2, V4, V5, V6, V12, V13 y V15 parciales (ver W9, W6, W4, W5, W13 y W19).
 
+## Hallazgos de la séptima QA (versión 17 del prototipo)
+
+QA independiente del 2026-11-20 sobre una copia congelada de la versión 17: W1 a W21 uno por uno, 276 láminas presentadas en los cuatro estudios y los tres estilos, y lo que ninguna QA había recorrido (vistas guardadas, imagen de la página y del bloque, tableta y teléfono, Grabar paso, impresión a PDF). Veredicto: aprobado con pendientes, sin hallazgos graves. Por zona: Diseño, Empezar, Publicación y barra superior, listas; Datos, lista desde 1024; Vista previa, lista con pendientes; Recorridos, casi lista, pendiente de X1, X2 y X3. Recomendación de la QA: una ronda corta sobre esos tres puntos antes de pedir el OK, o mostrarlo ya declarándolos. Sin errores de consola en recorridos de usuario; sin vocabulario del motor en la Vista previa; cifras coherentes entre tablero, imagen exportada y Publicación con un filtro. Armó recorridos desde cero y presentó paso a paso solo en el territorial; la impresión se probó con la emulación del navegador de pruebas, no con el diálogo del sistema; W11 y W20 quedaron sin verificar. Capturas en la carpeta de continuidad, `qa/qa-v17/`.
+
+| # | Gravedad | Zona | Hallazgo | Estado |
+|---|---|---|---|---|
+| X1 | Medio | Recorridos | Al imprimir a PDF, la lámina de mapa del territorial y del telefónico sale con la lista de distritos montada sobre el pie | Pendiente, va en la versión 18 |
+| X2 | Medio | Recorridos | 34 de 276 láminas presentadas (12 %) tienen más de 30 % en blanco: gráficos de pocas barras y radares pegados a la izquierda; peor en Acreditación (17 de 34) | Pendiente, va en la versión 18 |
+| X3 | Medio | Recorridos | Una llamada recién creada cae sobre las barras de la fila de abajo y muestra "Comentario" como texto de relleno | Pendiente, va en la versión 18 |
+| X4 | Medio | Recorridos | Con un filtro, "Cifra grande" se presenta con un guion y una frase técnica; "Tres cifras" queda con una sola | Pendiente, va en la versión 18 |
+| X5 | Medio | Recorridos | En un recorrido en blanco, las maquetas Gráfico, Comparación y Mapa arrancan con el mismo mapa | Pendiente, va en la versión 18 |
+| X6 | Menor | Recorridos | La miniatura de la portada en estilo oscuro parte el número de casos en dos líneas | Pendiente, va en la versión 18 |
+| X7 | Menor | Lector | En la imagen exportada de la página, la leyenda de una escala pisa la primera fila y se conserva el resaltado del momento | Pendiente, va en la versión 18 |
+| X8 | Menor | Lector | Vistas guardadas: el nombre se repite en el campo y debajo; sin portapapeles el aviso muestra la dirección entera | Pendiente, va en la versión 18 |
+| X9 | Menor | Diseño | Las cifras de "Cifras clave" no comparten línea base cuando sus rótulos ocupan distinto número de líneas | Pendiente, va en la versión 18 |
+| X10 | Menor | Diseño, Datos y Recorridos | A 390 los avisos usan tamaños de letra distintos, Recorridos deja una tarjeta vacía y "8 láminas" se parte | Pendiente, va en la versión 18 |
+| X11 | Menor | Lector | El aviso "Lámina 1 grabada" tapa los botones Vistas e Imagen de la página | Pendiente, va en la versión 18 |
+| X12 | Menor | Publicación | Publicados vacío ocupa menos de la mitad del ancho | Pendiente, va en la versión 18 |
+| X13 | Menor | Recorridos | Portada de Territorio titulada "Encuesta ...: territorio"; ficha técnica de cierre con texto de unos 8 px; lámina de cifras con la mitad inferior libre | Pendiente, va en la versión 18 |
+| X14 | Menor | Recorridos | La última lámina no tiene cierre; el primer paso de una construcción por partes es solo el título | Pendiente, va en la versión 18 |
+| X15 | Menor | Recorridos | Abrir una presentación sobre otra ya abierta deja el reloj del expositor dando errores (no reproducible con gestos normales) | Pendiente, va en la versión 18 |
+
+Estado de la sexta QA según esta: W1, W2, W3, W5, W6, W7, W8, W9, W12, W13, W15, W16 y W18 corregidos; W4, W10, W14, W19 y W21 parciales; W11 y W20 sin verificar; W17 no reproducido en pantalla.
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Dónde quedó |
