@@ -240,6 +240,29 @@ Contrato de Superficie según la QA: C2 y C3 no conformes en Territorio; C4 conf
 
 Mejoras que no son defectos, para versiones siguientes: guías y alineación visibles al arrastrar; acercar y restablecer el mapa; vista previa de la animación dentro del inspector; biblioteca de bloques con vista previa viva; presentación con notas y orden editable.
 
+## Hallazgos de la segunda QA (versión 9 del prototipo)
+
+QA independiente del 2026-11-20 sobre el estudio territorial completo a 1440 y muestreo a 1280, 1024 y 390, más el presencial a 1280. No recorrió Acreditación ni el telefónico. Veredicto: no lista. La vista previa, la galería de tipos, los estantes y los recorridos ya se sienten una herramienta seria; fallan la geometría de algunos bloques, tres cifras y el ancho de 1024. Todos van en la versión 10.
+
+| # | Gravedad | Hallazgo | Estado |
+|---|---|---|---|
+| R1 | Grave | Con el filtro Sexo, la cifra "Recuerda mensajes de solidaridad" dice "Menos de 5 casos" con base de 640 casos. Hipótesis del lead, sin confirmar: una tercera opción con 1 a 4 casos activa la supresión complementaria y oculta la opción "Sí"; el texto es falso para esa opción. Es el mismo problema del pendiente P11, ahora sobre una cifra principal | En la versión 10; se pidió la causa exacta y cuántas cifras afecta |
+| R2 | Grave | Un bloque de barras recién creado corta sus filas y una pisa el texto de la base | En la versión 10 |
+| R3 | Grave | La plantilla Panorama del territorial carga con bloques de 708 px de alto para tres líneas y ocho columnas vacías | En la versión 10 |
+| R4 | Grave | A 1024x600, "Recorridos" y "Publicación" quedan tapados por otros botones de la barra | En la versión 10 |
+| R5 | Grave | "Colores por lista" a 1024: controles montados y título partido letra por letra | En la versión 10 |
+| R6 | Medio | Las combinaciones de filtros se cuentan distinto en Datos, Filtros (608, 162 y 247), en Mínimo de casos (253, 19 y 25) y en Publicación (1,392) | En la versión 10 |
+| R7 | Medio | Tras aplicar una paleta, la lista en edición sigue mostrando los colores anteriores | En la versión 10 |
+| R8 | Medio | Después de publicar, "Publicados" sigue en 0 | En la versión 10 |
+| R9 | Medio | En una presentación con dos filtros, la cifra dice 33 casos y el mapa "Total: 29 casos", sin explicación | En la versión 10 |
+| R10 | Medio | Con Vista previa encendida, "Recorridos" muestra el lector y no el editor | En la versión 10 |
+| R11 | Medio | Un estante rechaza un segmento con un mensaje duplicado | En la versión 10 |
+| R12 | Menor | Una alineación sin efecto ocupa un paso de deshacer; el editor a 390 px se desmorona | En la versión 10 |
+
+Lo que falta frente a Tableau o Power BI, por valor para el analista, según la QA: filtrar con un clic en el gráfico por defecto (entra en la versión 10); tipografía en Formato; gráficos de líneas, áreas, dispersión y combinados; ocultar los estantes que no aplican (entra en la versión 10); renombrar una opción desde la leyenda; ordenar desde el propio gráfico; miniatura por paso en los recorridos. La QA encontró la galería de tipos mejor resuelta que la de Tableau y el editor de colores al nivel de Power BI.
+
+Contrato de Superficie según la QA: C2 no conforme en Panorama; C4 no conforme a 1024; Recorridos sin grupos de geometría declarados (C1); mapas conformes.
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Dónde quedó |
