@@ -34,9 +34,9 @@ Indicaciones del 2026-11-20 en la ronda de preguntas, textuales:
 |---|---|---|
 | D1 | Descubrimiento: inventario del Dashboard actual, de la publicación actual y de los destinos posibles | Hecho el 2026-11-20: tres reportes recibidos y volcados abajo |
 | D2 | Documento de diseño: modelo del tablero, catálogo de bloques, interacción, animación, publicación | Hecho el 2026-11-20: `docs/qa/diseno-dashboard-2026-11-20.md`, versión 2, revisado contra los ADR vigentes y corregido |
-| D3 | Prototipo navegable con datos de un proyecto de referencia | Pendiente. Lo aprueba Gonzalo; mientras no lo apruebe se mejora en cada vuelta, sin esperar |
-| D4 | Contrato congelado y ADR | Pendiente |
-| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Pendiente |
+| D3 | Prototipo navegable con datos de un proyecto de referencia | Versión 1 publicada el 2026-11-20 (enlace en "Versiones del prototipo"); versión 2 en curso. Lo aprueba Gonzalo; mientras no lo apruebe se mejora en cada vuelta |
+| D4 | Contrato congelado y ADR | Hecho: ADR 0151, aceptado |
+| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Modelo y resolución de consultas en construcción |
 | D6 | Editor: lienzo de arrastrar y soltar | Pendiente. Depende de D3 aprobado |
 | D7 | Bloques y animación | Pendiente. Depende de D3 aprobado |
 | D8 | Visor publicado y paquete de publicación | Pendiente |
@@ -194,7 +194,11 @@ Dos puntos que condicionan el diseño:
 
 ## Versiones del prototipo
 
-Ninguna todavía.
+Enlace (privado, el mismo para todas las versiones): https://claude.ai/artifact/P9sRp24siNwdfy4odE3zek. Fuente en `tmp/revamp-dashboard/` (no versionado), con copia en la carpeta común de artefactos.
+
+| Versión | Fecha | Qué trae | Qué falta |
+|---|---|---|---|
+| 1 | 2026-11-20 | Tres pantallas con datos reales de `acnur_acg` calculados con las funciones de Analítica. Diseño: plantillas (Panorama, Preguntas, Comparaciones, Perfil de la muestra), biblioteca de 23 variables y 12 bloques, rejilla de 12 columnas con mover, redimensionar, soltar una variable para crear su bloque o usarla como cruce, selección múltiple, teclado, deshacer, menú "Cambiar a" e inspector de cuatro grupos. Vista previa: cortes por Sexo, Nivel educativo y Distrito con barras y cifras que pasan del valor anterior al nuevo, clic en una barra que fija el corte, "Base insuficiente" real, tabla, pantalla completa, presentación, claro y oscuro, teléfono. Publicación: contenido del paquete calculado (260 combinaciones de corte, 82.4 kB de datos), efecto del mínimo de casos, enlace público o carpeta, lista de tableros publicados con retiro | Un solo estudio. Sin mapas. Sin supresión complementaria por celda. Sin Ranking, Comparar con, Imagen ni descarga de imagen. Rótulos largos cortados con puntos suspensivos y espacio vacío sobre el contenido en Hallazgo y Ficha técnica (visto por el lead en las capturas `2-diseno-seleccion-1440.png` y `3-vista-corte-mujer-1440.png`). Sin QA independiente todavía |
 
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
