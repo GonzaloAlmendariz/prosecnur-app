@@ -241,74 +241,67 @@
   if (e$dif >= 0) e$tarde else e$temprana
 }
 
-#' Gráfico de efectos: una fila por comparación, la diferencia con su intervalo
-#' sobre un eje centrado en cero, y a la derecha las tasas, la diferencia, el
-#' cambio relativo, p y p ajustado. Punto lleno: p ajustado menor que 0.05.
-#' @param filas list(list(etiqueta, sub, dif, li, ls, tasas, rel, p, p_holm)).
+#' Mancuernas: una fila por comparación con las dos tasas sobre una escala de porcentaje, cada
+#' punto del color de su hora y la hora con su tasa escrita al lado en ese color. La última
+#' columna da la diferencia con su intervalo del 95 % y el p ajustado (verde si es menor que 0.05).
+#' @param filas list(list(etiqueta, sub, nombre_t, nombre_d, pct_t, pct_d, dif, li, ls, p_holm)).
 #' @keywords internal
-.mmed_pdf_forest <- function(filas, x, y, w, tk, ty, cabeza = "Recordatorio",
-                             izq = "más alta la temprana", der = "más alta la tarde", fila_h = 0.030) {
-  cw <- c(0.22, 0.25, 0.21, 0.19, 0.13) * w
+.mmed_pdf_forest <- function(filas, x, y, w, tk, ty, cabeza = "Recordatorio", fila_h = 0.030, ...) {
+  cw <- c(0.22, 0.26, 0.17, 0.17, 0.18) * w
   xs <- x + c(0, cumsum(cw))
   .mmed_pdf_banda(x, y, w, 0.022, tk)
-  cabs <- c(cabeza, "Diferencia en puntos (IC 95 %)", "Tasas a 24 horas", "Diferencia", "p")
+  cabs <- c(cabeza, "Tasa a 24 horas", "Más temprana", "Más tarde", "Diferencia (IC 95 %)")
   for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
   yy <- y - 0.022
-  # La escala sigue a la mayoría de los intervalos: uno muy ancho (un público chico) se corta en el
-  # borde y su rango completo queda en la columna Diferencia.
-  bordes <- abs(unlist(lapply(filas, function(f) c(f$li, f$ls, f$dif))))
-  bordes <- bordes[is.finite(bordes)]
-  lim <- if (length(bordes)) min(max(bordes), 3 * stats::median(bordes)) else 1
-  if (!is.finite(lim) || lim <= 0) lim <- 1
-  ticks <- pretty(c(-lim, lim), n = 4); lim <- max(abs(ticks))
-  p0 <- xs[2] + 0.012; p1 <- xs[3] - 0.012
-  sx <- function(v) p0 + (v + lim) / (2 * lim) * (p1 - p0)
+  tasas <- unlist(lapply(filas, function(f) c(f$pct_t, f$pct_d)))
+  tope <- max(tasas, na.rm = TRUE); if (!is.finite(tope) || tope <= 0) tope <- 1
+  ticks <- pretty(c(0, tope), n = 3); tope <- max(ticks)
+  p0 <- xs[2] + 0.010; p1 <- xs[3] - 0.014
+  sx <- function(v) p0 + v / tope * (p1 - p0)
   y_top <- yy
+  for (t in ticks) grid::grid.lines(x = .mph_u(rep(sx(t), 2)), y = .mph_u(c(y_top, y_top - fila_h * length(filas))),
+                                    gp = grid::gpar(col = tk$rule, lwd = 0.4))
   for (k in seq_along(filas)) {
     f <- filas[[k]]; yc <- yy - fila_h / 2
-    if (k %% 2L == 0L) grid::grid.rect(x = .mph_u(x), y = .mph_u(yy), width = .mph_u(w), height = .mph_u(fila_h), just = c("left", "top"),
-                                       gp = grid::gpar(fill = NA, col = NA))
-    .mph_pdf_txt(f$etiqueta, xs[1] + 0.006, yc + 0.006, ty$code, tk$ink, "bold")
+    .mph_pdf_txt(f$etiqueta, xs[1] + 0.006, yc + (if (nzchar(f$sub %||% "")) 0.006 else 0), ty$code, tk$ink, "bold")
     if (nzchar(f$sub %||% "")) .mph_pdf_txt(f$sub, xs[1] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
+    if (!is.na(f$pct_t %||% NA) && !is.na(f$pct_d %||% NA)) {
+      grid::grid.lines(x = .mph_u(c(sx(f$pct_t), sx(f$pct_d))), y = .mph_u(c(yc, yc)), gp = grid::gpar(col = tk$tbl_frame, lwd = 2))
+      grid::grid.points(x = .mph_u(sx(f$pct_t)), y = .mph_u(yc), pch = 19, size = grid::unit(5.5, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$A))
+      grid::grid.points(x = .mph_u(sx(f$pct_d)), y = .mph_u(yc), pch = 19, size = grid::unit(5.5, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$B))
+    }
+    for (g in 1:2) {
+      nom <- if (g == 1) f$nombre_t else f$nombre_d
+      pct <- if (g == 1) f$pct_t else f$pct_d
+      col <- if (g == 1) .MPH_PDF_COL$A else .MPH_PDF_COL$B
+      .mph_pdf_txt(.mmed_pct_txt(pct), xs[2 + g] + 0.006, yc + 0.006, ty$code, col, "bold")
+      .mph_pdf_txt(nom, xs[2 + g] + 0.006, yc - 0.006, ty$eyebrow + 0.4, col)
+    }
     lleno <- !is.na(f$p_holm %||% NA) && f$p_holm < 0.05
-    if (!is.na(f$li %||% NA) && !is.na(f$ls %||% NA)) {
-      grid::grid.lines(x = .mph_u(c(sx(max(-lim, f$li)), sx(min(lim, f$ls)))), y = .mph_u(c(yc, yc)),
-                       gp = grid::gpar(col = tk$navy, lwd = 1.4))
-    }
-    if (!is.na(f$dif %||% NA) && abs(f$dif) <= lim) {
-      grid::grid.points(x = .mph_u(sx(f$dif)), y = .mph_u(yc), pch = 21, size = grid::unit(5.5, "pt"),
-                        gp = grid::gpar(col = tk$navy, fill = if (lleno) tk$navy else "white", lwd = 1.4))
-    } else if (!is.na(f$dif %||% NA)) {
-      # Fuera de escala: un triángulo en el borde apunta hacia la diferencia.
-      lado <- sign(f$dif); xe <- sx(lado * lim); dx <- 0.007 * lado
-      grid::grid.polygon(x = .mph_u(c(xe, xe - dx, xe - dx)), y = .mph_u(c(yc, yc + 0.005, yc - 0.005)),
-                         gp = grid::gpar(fill = if (lleno) tk$navy else "white", col = tk$navy, lwd = 1.2))
-    }
-    .mph_pdf_txt(f$tasas %||% "", xs[3] + 0.006, yc + 0.006, ty$eyebrow + 1, tk$ink)
-    if (nzchar(f$tasas_sub %||% "")) .mph_pdf_txt(f$tasas_sub, xs[3] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
-    .mph_pdf_txt(.mmed_signo(f$dif), xs[4] + 0.006, yc + 0.006, ty$code, tk$ink, if (lleno) "bold" else "plain")
-    .mph_pdf_txt(sprintf("%s a %s", .mmed_signo(f$li), .mmed_signo(f$ls)), xs[4] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
-    .mph_pdf_txt(if (is.na(f$p %||% NA)) "" else .mmed_p_corto(f$p), xs[5] + 0.006, yc + 0.006, ty$code, tk$ink)
-    .mph_pdf_txt(if (is.na(f$p_holm %||% NA)) "" else sprintf("ajustado %s", .mmed_p_corto(f$p_holm)), xs[5] + 0.006, yc - 0.006,
+    .mph_pdf_txt(sprintf("%s (%s a %s)", .mmed_signo(f$dif), .mmed_signo(f$li), .mmed_signo(f$ls)), xs[5] + 0.006, yc + 0.006, ty$eyebrow + 1, tk$ink)
+    .mph_pdf_txt(if (is.na(f$p_holm %||% NA)) "" else sprintf("p ajustado %s", .mmed_p_corto(f$p_holm)), xs[5] + 0.006, yc - 0.006,
                  ty$eyebrow + 0.4, if (lleno) .MPH_PDF_COL$gana else tk$soft, if (lleno) "bold" else "plain")
     yy <- yy - fila_h
   }
-  # Eje: el cero, las marcas y hacia dónde apunta cada lado.
-  grid::grid.lines(x = .mph_u(rep(sx(0), 2)), y = .mph_u(c(y_top, yy)), gp = grid::gpar(col = tk$soft, lwd = 0.6, lty = 2))
   grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(c(yy, yy)), gp = grid::gpar(col = tk$rule, lwd = 0.4))
-  for (t in ticks) .mph_pdf_txt(if (t == 0) "0" else .mmed_signo(t, if (lim < 2) 1 else 0), sx(t), yy - 0.008, ty$eyebrow, tk$soft, just = c("center", "center"))
-  .mph_pdf_txt(izq, p0, yy - 0.020, ty$eyebrow, tk$soft, just = c("left", "center"))
-  .mph_pdf_txt(der, p1, yy - 0.020, ty$eyebrow, tk$soft, just = c("right", "center"))
-  yy - 0.030
+  for (t in ticks) .mph_pdf_txt(sprintf("%s %%", formatC(t, format = "fg")), sx(t), yy - 0.008, ty$eyebrow, tk$soft, just = c("center", "center"))
+  yy - 0.022
 }
 
-# Filas del gráfico de efectos para los recordatorios.
+# Filas del gráfico para los recordatorios.
 .mmed_pdf_filas_efectos <- function(ef) {
   lapply(ef, function(e) list(
-    etiqueta = sprintf("%s, %s", e$etiqueta, e$dia), sub = sprintf("%s y %s", e$temprana, e$tarde),
-    dif = e$dif, li = e$li, ls = e$ls, rel = e$relativo, p = e$p, p_holm = e$p_holm,
-    tasas = sprintf("%s y %s", .mmed_pct_txt(e$pct_temprana), .mmed_pct_txt(e$pct_tarde)),
-    tasas_sub = sprintf("%s; %s", .mmed_k_de_n(e$x_temprana, e$n_temprana), .mmed_k_de_n(e$x_tarde, e$n_tarde))))
+    etiqueta = sprintf("%s, %s", e$etiqueta, e$dia), sub = "", nombre_t = e$temprana, nombre_d = e$tarde,
+    pct_t = e$pct_temprana, pct_d = e$pct_tarde, dif = e$dif, li = e$li, ls = e$ls, p_holm = e$p_holm))
+}
+
+# Filas del gráfico para pares de franjas (combinados o por público).
+.mmed_pdf_filas_franjas <- function(fr, por_publico = FALSE) {
+  lapply(fr, function(f) list(
+    etiqueta = if (por_publico) f$publico else .mmed_mayuscula(.mmed_franja_par_txt(f)),
+    sub = if (por_publico) sprintf("%s (%s)", .mmed_franja_par_txt(f), .mmed_lista(f$recordatorios)) else .mmed_lista(f$recordatorios),
+    nombre_t = f$franja_temprana, nombre_d = f$franja_tarde,
+    pct_t = f$pct_temprana, pct_d = f$pct_tarde, dif = f$dif, li = f$li, ls = f$ls, p_holm = f$p_holm))
 }
 
 # Rendimiento: barras de la tasa a 24 horas por recordatorio y su tabla.
@@ -328,7 +321,8 @@
       .mph_pdf_txt(.mmed_pct_txt(tasas[i]), cx, y0 + hh + 0.008, ty$eyebrow + 1, tk$ink, "bold", c("center", "center"))
     }
     .mph_pdf_txt(r$etiqueta, cx, y0 - 0.010, ty$eyebrow + 1, tk$ink, "bold", c("center", "center"))
-    .mph_pdf_txt(sprintf("%s %s", r$dia, sub("^[a-záéíóúñ]+ ", "", r$fecha)), cx, y0 - 0.021, ty$eyebrow, tk$soft, just = c("center", "center"))
+    t0 <- as.POSIXlt(as.POSIXct(r$envio %||% "", format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), tz = .MMED_TZ)
+    .mph_pdf_txt(if (is.na(t0)) "" else sprintf("%d/%d", t0$mday, t0$mon + 1L), cx, y0 - 0.021, ty$eyebrow, tk$soft, just = c("center", "center"))
   }
   yy <- y0 - 0.036
   cw <- c(0.16, 0.18, 0.16, 0.20, 0.14, 0.16) * w
@@ -343,7 +337,7 @@
     .mph_pdf_txt(.mmed_n_txt(r$destinatarios), xs[2] + 0.006, yc, ty$code, tk$ink)
     .mph_pdf_txt(.mmed_n_txt(r$completas_24), xs[3] + 0.006, yc, ty$code, tk$ink)
     .mph_pdf_txt(sprintf("%s%s", .mmed_pct_txt(r$tasa_24), if (isTRUE(r$completa_24)) "" else " (en curso)"), xs[4] + 0.006, yc, ty$code, tk$ink)
-    .mph_pdf_txt(if (is.na(r$cambio_relativo %||% NA)) "" else sprintf("%s %%", .mmed_signo(r$cambio_relativo, 0)), xs[5] + 0.006, yc, ty$code, tk$ink)
+    .mph_pdf_txt(if (is.na(r$cambio_relativo %||% NA) || !isTRUE(r$completa_24)) "" else sprintf("%s %%", .mmed_signo(r$cambio_relativo, 0)), xs[5] + 0.006, yc, ty$code, tk$ink)
     .mph_pdf_txt(sprintf("%s (%s)", .mmed_n_txt(r$atribuidas), .mmed_pct_txt(r$parte_atribuidas, 0)), xs[6] + 0.006, yc, ty$code, tk$ink)
     yy <- yy - 0.020
     grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(c(yy, yy)), gp = grid::gpar(col = tk$rule, lwd = 0.4))
@@ -390,8 +384,6 @@
   for (i in 1:24) {
     xi <- x0 + (i - 1) * bw
     grid::grid.rect(x = .mph_u(xi + bw * 0.12), y = .mph_u(y0), width = .mph_u(bw * 0.76), height = .mph_u(sy(ph[i]) - y0),
-                    just = c("left", "bottom"), gp = grid::gpar(fill = .MPH_PDF_COL$A_suave, col = NA))
-    grid::grid.rect(x = .mph_u(xi + bw * 0.12), y = .mph_u(y0), width = .mph_u(bw * 0.76), height = .mph_u(sy(lab[i]) - y0),
                     just = c("left", "bottom"), gp = grid::gpar(fill = .MPH_PDF_COL$A, col = NA))
     if ((i - 1) %% 3 == 0) {
       hh <- i - 1
@@ -399,6 +391,10 @@
       .mph_pdf_txt(txt, xi + bw / 2, y0 - 0.010, ty$eyebrow, tk$soft, just = c("center", "center"))
     }
   }
+  # Rótulo de los triángulos, en el gráfico mismo.
+  grid::grid.polygon(x = .mph_u(c(x1 - 0.105, x1 - 0.095, x1 - 0.100)), y = .mph_u(c(y + 0.016, y + 0.016, y + 0.007)),
+                     gp = grid::gpar(fill = .MPH_PDF_COL$B, col = NA))
+  .mph_pdf_txt("hora de envío", x1 - 0.090, y + 0.012, ty$eyebrow + 0.6, tk$soft)
   for (he in unlist(hdd$horas_de_envio)) {
     xe <- x0 + he * bw
     grid::grid.polygon(x = .mph_u(c(xe - 0.005, xe + 0.005, xe)), y = .mph_u(c(y1 + 0.010, y1 + 0.010, y1 + 0.001)),
@@ -442,61 +438,38 @@
   seccion <- function(titulo, alto) { cabe(alto); y <<- .mmed_pdf_titulo_s(titulo, m, y, tk, ty) }
 
   # 1. Portada: cifras, efecto de la hora en cada recordatorio y conclusiones.
-  # Entradilla: el hallazgo principal en prosa y la base, sin cajas de cifras.
+  # Resumen: una línea por análisis; después, cómo leer los gráficos.
   if (length(concl)) {
-    y <- .mph_pdf_parrafo(concl[[1]], m, y - 0.004, W, ty$body + 1.5, tk$ink, line_h = (ty$body + 1.5) * 1.45 / (11.69 * 72)) - 0.010
+    y <- .mmed_pdf_titulo("Resumen", m, y, W, tk, ty)
+    for (t in concl) {
+      grid::grid.circle(x = .mph_u(m + 0.004), y = .mph_u(y - 0.005), r = grid::unit(1.8, "pt"), gp = grid::gpar(fill = tk$navy, col = NA))
+      y <- .mph_pdf_parrafo(t, m + 0.016, y, W - 0.016, ty$body + 0.5, tk$ink) - 0.007
+    }
+    y <- y - 0.020
   }
-  base <- c(sprintf("%d %s comparados", length(ef), if (length(ef) == 1L) "recordatorio" else "recordatorios"),
-            sprintf("%s completas con enlace personal hasta el corte", .mmed_n_txt(res$atribucion$completas)))
-  y <- .mph_pdf_parrafo(paste0(paste(base, collapse = "; "), "."), m, y, W, ty$caption, tk$soft) - 0.028
   if (length(ef)) {
     y <- .mmed_pdf_titulo_s("Efecto de la hora en cada recordatorio, a las 24 horas", m, y, tk, ty)
     y <- .mmed_pdf_forest(.mmed_pdf_filas_efectos(ef), m, y, W, tk, ty)
-    y <- .mph_pdf_parrafo(paste(
-      "Tasa: completas sobre destinatarios en las 24 horas siguientes al envío de cada correo.",
-      "Diferencia: tasa de la hora más tarde menos la de la más temprana, en puntos porcentuales; debajo, su intervalo de confianza del 95 %.",
-      "Punto lleno: p ajustado por Holm menor que 0.05."), m, y, W, ty$eyebrow + 0.6, tk$soft) - 0.022
+    y <- y - 0.018
   }
   # Franjas combinadas: cortas, van en la portada si caben.
   franjas <- an$franjas %||% list()
   if (length(franjas)) {
     seccion("Franjas horarias, combinando recordatorios", 0.12 + 0.030 * length(franjas))
-    filas <- lapply(franjas, function(f) list(
-      etiqueta = .mmed_mayuscula(.mmed_franja_par_txt(f)), sub = .mmed_lista(f$recordatorios),
-      dif = f$dif, li = f$li, ls = f$ls, rel = NA_real_, p = f$p, p_holm = f$p_holm,
-      tasas = sprintf("%s y %s", .mmed_pct_txt(f$pct_temprana), .mmed_pct_txt(f$pct_tarde)),
-      tasas_sub = sprintf("%s; %s", .mmed_k_de_n(f$x_temprana, f$n_temprana), .mmed_k_de_n(f$x_tarde, f$n_tarde))))
-    y <- .mmed_pdf_forest(filas, m, y, W, tk, ty, cabeza = "Franjas", izq = "más alta la temprana", der = "más alta la tarde") - 0.018
-  }
-  pintar_conclusiones <- function() {
-    y <<- .mmed_pdf_titulo_s("Conclusiones", m, y, tk, ty)
-    for (t in concl[-1]) {
-      cabe(.mph_pdf_alto_parrafo(t, W - 0.02, ty$code) + 0.008)
-      grid::grid.circle(x = .mph_u(m + 0.006), y = .mph_u(y - 0.004), r = grid::unit(1.6, "pt"), gp = grid::gpar(fill = tk$navy, col = NA))
-      y <<- .mph_pdf_parrafo(t, m + 0.018, y, W - 0.02, ty$code, tk$ink) - 0.008
-    }
-    y <<- y - 0.018
-  }
-  if (length(concl) > 1L) {
-    alto <- 0.04 + sum(vapply(concl[-1], function(t) .mph_pdf_alto_parrafo(t, W - 0.02, ty$code) + 0.008, 0))
-    if (y - alto < piso) y <- nueva()
-    pintar_conclusiones()
+    filas <- .mmed_pdf_filas_franjas(franjas)
+    y <- .mmed_pdf_forest(filas, m, y, W, tk, ty, cabeza = "Franjas") - 0.018
   }
 
   # 2. Públicos y rendimiento.
   fp <- an$franjas_publico %||% list()
   if (length(fp)) {
     seccion("Franjas horarias por público", 0.10 + 0.030 * min(length(fp), 6L))
-    filas <- lapply(fp, function(f) list(
-      etiqueta = f$publico, sub = sprintf("%s (%s)", .mmed_franja_par_txt(f), .mmed_lista(f$recordatorios)),
-      dif = f$dif, li = f$li, ls = f$ls, rel = NA_real_, p = f$p, p_holm = f$p_holm,
-      tasas = sprintf("%s y %s", .mmed_pct_txt(f$pct_temprana), .mmed_pct_txt(f$pct_tarde)),
-      tasas_sub = sprintf("%s; %s", .mmed_k_de_n(f$x_temprana, f$n_temprana), .mmed_k_de_n(f$x_tarde, f$n_tarde))))
+    filas <- .mmed_pdf_filas_franjas(fp, por_publico = TRUE)
     # Si no cabe entera, se parte en páginas: cada tramo lleva su cabecera y su eje.
     while (length(filas)) {
       caben <- max(1L, floor((y - piso - 0.08) / 0.030))
       tramo <- filas[seq_len(min(caben, length(filas)))]
-      y <- .mmed_pdf_forest(tramo, m, y, W, tk, ty, cabeza = "Público", izq = "más alta la temprana", der = "más alta la tarde") - 0.018
+      y <- .mmed_pdf_forest(tramo, m, y, W, tk, ty, cabeza = "Público") - 0.018
       filas <- filas[-seq_len(length(tramo))]
       if (length(filas)) y <- nueva()
     }
@@ -505,26 +478,9 @@
   if (length(ren)) {
     seccion("Rendimiento por recordatorio", 0.20 + 0.020 * length(ren))
     y <- .mmed_pdf_rendimiento(ren, m, y - 0.006, W, tk, ty)
-    y <- .mph_pdf_parrafo(paste(
-      "Tasa a 24 horas sobre todos los destinatarios del recordatorio, dentro o fuera de la prueba de horarios.",
-      "Cambio: frente a la tasa del recordatorio anterior. Atribuidas: completas cuyo último clic fue en un correo del recordatorio, y su parte del total atribuido.",
-      "Barra clara: todavía no pasan 24 horas."), m, y - 0.008, W, ty$eyebrow + 0.6, tk$soft) - 0.022
+    y <- y - 0.024
   }
 
-  # 3. Hora de cada recordatorio y una tarjeta por recordatorio.
-  if (length(recs)) {
-    y <- nueva()
-    y <- .mmed_pdf_titulo_s("Hora de cada recordatorio", m, y, tk, ty)
-    y <- .mmed_pdf_linea_horas(recs, m, y - 0.016, W, tk, ty) - 0.010
-    .mph_pdf_txt("Azul, hora 1; terracota, hora 2. Borde verde: la hora con mayor tasa a 24 horas, con p ajustado por Holm menor que 0.05.",
-                 m, y, ty$eyebrow + 0.6, tk$soft)
-    y <- y - 0.034
-    y <- .mmed_pdf_cabeza("Recordatorios", "", m, y, W, tk, ty)
-    for (r in recs) {
-      cabe(.mmed_pdf_alto_tarjeta(r) + 0.014)
-      y <- .mmed_pdf_tarjeta(r, m, y, W, tk, ty) - 0.016
-    }
-  }
 
   # 3. Prueba de canal.
   if (isTRUE(canal$hay)) {
@@ -616,29 +572,22 @@
   if (isTRUE(hdd$total > 0)) {
     cabe(0.22)
     y <- .mmed_pdf_titulo_s("Completas por hora del día", m, y, tk, ty)
-    .mph_pdf_txt(sprintf("%s completas con enlace personal hasta el corte. Azul oscuro, de lunes a viernes; claro, sábado y domingo. Los triángulos marcan las horas de envío.",
-                         .mmed_n_txt(hdd$total)), m, y, ty$eyebrow + 0.6, tk$soft)
+    .mph_pdf_txt(sprintf("%s completas hasta el corte", .mmed_n_txt(hdd$total)), m, y, ty$caption, tk$soft)
     .mmed_pdf_hora_del_dia(hdd, m, y - 0.014, W, 0.150, tk, ty)
     y <- y - 0.190
   }
 
   # 6. Método.
   notas <- list(
-    c("Tasa de completas", "Completas sobre destinatarios del correo de esa hora, en las 24 horas (o 2 horas) siguientes al envío de su campaña. 2.04 % es 2 completas de cada 100 destinatarios."),
-    c("Destinatarios", "Quienes figuran en el reporte de envío de Mailchimp, sin quienes ya habían completado antes del envío ni quien recibió las dos horas de un mismo recordatorio."),
-    c("Diferencia y cambio relativo", "Diferencia en puntos porcentuales entre dos tasas: 2.57 % contra 2.04 % son 0.53 puntos. El cambio relativo compara las tasas: 2.57 sobre 2.04 es un 26 % más."),
-    c("Intervalo de confianza", "Rango de diferencias compatibles con los datos al 95 % (Newcombe). Si incluye el cero, los datos no descartan que las dos horas rindan igual."),
-    c("Valor p", "Probabilidad de ver una diferencia así o mayor si las dos horas rindieran igual. Cochran-Mantel-Haenszel con cada público como estrato; con un solo público, prueba exacta de Fisher."),
-    c("Valor p ajustado", "Holm, sobre todas las comparaciones de la misma tabla: con varias pruebas a la vez, algún p menor que 0.05 aparece por azar. El ajustado corrige eso."),
-    c("Franjas combinadas", "Mañana antes de las 12, mediodía de 12 a 3 p. m., tarde de 3 a 7 p. m. y noche desde las 7. Diferencia de Mantel-Haenszel con cada recordatorio y público como estrato. Las mismas personas reciben varios recordatorios: el intervalo combinado es aproximado."),
-    c("Diferencia mínima detectable", "La diferencia que cada comparación podía detectar con 80 % de potencia y 5 % de significación, dados sus destinatarios y su tasa."),
-    c("Completa", "Respuesta completa en SurveyMonkey con el enlace personal, contada una vez, a la hora en que se completó."),
-    c("Atribución", "Cada completa se asigna al último clic de la persona en el enlace de la encuesta, en cualquiera de sus correos; sin clic registrado, a la última campaña que recibió. Las aperturas no se usan."),
-    c("Prueba de canal", "Compara a todo el grupo asignado al correo personal con el control, haya recibido o no el correo personal, desde el primer envío a esa dirección."),
-    c("Ventana de 24 horas", "Con recordatorios cercanos, una ventana más larga se mezclaría con el envío siguiente. Mediana: horas desde el envío hasta completar. Con clic: destinatarios que abrieron el enlace desde ese correo."))
+    c("Tasa", "Completas sobre destinatarios, en las 24 horas siguientes al envío de su correo."),
+    c("Destinatarios", "Reporte de envío de Mailchimp, sin quienes ya habían completado."),
+    c("Diferencia", "En puntos porcentuales, con su intervalo de confianza del 95 %."),
+    c("p ajustado", "Holm sobre todas las comparaciones de la tabla; corrige el azar de hacer varias pruebas."),
+    c("Franjas", "Mañana, mediodía (12 a 3 p. m.), tarde (3 a 7 p. m.) y noche; cada recordatorio y público como estrato."),
+    c("Atribuidas", "Completas cuyo último clic fue en un correo de ese recordatorio."))
   colw <- (W - 0.05) / 2
   alto_nota <- function(n) .mph_pdf_alto_parrafo(n[[2]], colw - 0.01, ty$caption) + 0.026
-  izq <- notas[c(1, 3, 5, 7, 9, 11)]; der <- notas[c(2, 4, 6, 8, 10, 12)]
+  izq <- notas[c(1, 3, 5)]; der <- notas[c(2, 4, 6)]
   caja_h <- max(sum(vapply(izq, alto_nota, 0)), sum(vapply(der, alto_nota, 0))) + 0.05
   cabe(caja_h)
   y <- .mmed_pdf_titulo("Método", m, y, W, tk, ty)

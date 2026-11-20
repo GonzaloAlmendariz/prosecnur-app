@@ -192,8 +192,8 @@ test_that("conclusiones: dicen quién ganó con sus cifras y no inventan una ven
   r <- .mmed_recordatorio(rec, v, corte = t_utc("2026-11-20 12:00:00"))
   txt <- .mmed_conclusiones(list(r))
   # La evidencia va en cifras: diferencia, intervalo, p y p ajustado; sin rótulos verbales.
-  expect_true(any(grepl("a favor de 8:00 p. m. (IC 95 %:", txt, fixed = TRUE)))
-  expect_true(any(grepl("p ajustado", txt, fixed = TRUE)))
+  # Una línea corta por análisis, con la cifra; sin rótulos verbales.
+  expect_true(any(grepl("^Hora: en 1 de 1 recordatorios la diferencia se mantiene .* en el R3, 8:00 p. m. supera a 9:30 a. m. por [0-9.]+ puntos \\(rango probable de", txt)))
   expect_false(any(grepl("diferencia clara|puede ser azar|no es concluyente", txt)))
   expect_false(any(grepl("·|—", txt)))
   expect_length(.mmed_conclusiones(list()), 0)
@@ -256,16 +256,15 @@ test_that("estado sin medición configurada responde vacío en vez de E_INTERNAL
   expect_equal(st$resumen$campanas_leidas, 0L)
 })
 
-test_that("conclusión de grupos cruzados: la diferencia es la misma cifra de la tabla (dif_pp)", {
+test_that("conclusión de la hora: la diferencia es la misma cifra de la tabla (dif_pp)", {
   v <- medicion_datos()
   rec <- list(ronda = 4L, etiqueta = "R4", cruce = TRUE,
               brazos = list(list(nombre = "", campanas = "cmA1"), list(nombre = "", campanas = "cmB1")))
   r <- .mmed_recordatorio(rec, v, corte = t_utc("2026-11-20 12:00:00"))
-  tot <- r$ventanas$h24$total
-  esperado <- formatC(abs(tot$dif_pp), format = "f", digits = 2)
-  linea <- grep("grupos cruzados", .mmed_conclusiones(list(r)), value = TRUE)
+  esperado <- formatC(abs(r$ventanas$h24$total$dif_pp), format = "f", digits = 2)
+  linea <- grep("^Hora:", .mmed_conclusiones(list(r)), value = TRUE)
   expect_length(linea, 1L)
-  expect_true(grepl(paste0(", ", esperado, " puntos a favor de"), linea, fixed = TRUE))
+  expect_true(grepl(paste0("por ", esperado, " puntos"), linea, fixed = TRUE))
 })
 
 test_that("las completas de la portada se cuentan hasta el corte, igual que la hora del día", {
@@ -331,7 +330,7 @@ test_that("informe: el PDF sale registrado como entregable y es un PDF de varias
     txt <- paste(pdftools::pdf_text(pdf), collapse = "\n")
     expect_gte(pdftools::pdf_info(pdf)$pages, 2L)
     expect_match(txt, "Pruebas de envío de los recordatorios", fixed = TRUE)
-    expect_match(txt, "Conclusiones", fixed = TRUE)
+    expect_match(txt, "Efecto de la hora en cada recordatorio", fixed = TRUE)
   }
 })
 

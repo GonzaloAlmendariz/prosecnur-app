@@ -179,7 +179,6 @@
 #' último clic (o, sin clic, última campaña recibida) es de la ronda.
 #' @keywords internal
 .mmed_rendimiento <- function(cfg_recs, datos, atribucion, corte, ventana_h = 24) {
-  if (!length(cfg_recs)) return(list())
   corte <- as.POSIXct(corte, tz = "UTC")
   rondas <- list()
   for (r in cfg_recs) {
@@ -188,6 +187,18 @@
     rondas[[k]] <- list(ronda = r$ronda, etiquetas = unique(c(rondas[[k]]$etiquetas, as.character(r$etiqueta))),
                         campanas = unique(c(rondas[[k]]$campanas, camps)))
   }
+  # Todas las campañas leídas cuyo título nombra su recordatorio ("R6 Profesores"): el rendimiento
+  # cubre también los recordatorios que no fueron prueba de horarios.
+  env <- datos$envios
+  if (NROW(env)) {
+    rt <- .mmed_ronda_de_titulo(env$titulo)
+    for (et in unique(stats::na.omit(rt))) {
+      k <- sub("^R", "", et)
+      rondas[[k]] <- list(ronda = suppressWarnings(as.integer(k)), etiquetas = unique(c(rondas[[k]]$etiquetas, et)),
+                          campanas = unique(c(rondas[[k]]$campanas, env$campana[rt %in% et])))
+    }
+  }
+  if (!length(rondas)) return(list())
   total_atrib <- sum(!is.na(atribucion$campana) & atribucion$fin <= corte)
   out <- lapply(rondas, function(g) {
     d <- .mmed_destinatarios_brazo(g$campanas, datos)
@@ -199,7 +210,7 @@
     k24 <- sum(!is.na(h) & h <= ventana_h & fin <= corte)
     atrib <- sum(atribucion$campana %in% g$campanas & atribucion$fin <= corte)
     t0 <- min(d$t0)
-    list(ronda = g$ronda, etiqueta = if (length(g$etiquetas) == 1L) g$etiquetas else sprintf("R%s", g$ronda),
+    list(ronda = g$ronda, etiqueta = if (!is.na(g$ronda %||% NA)) sprintf("R%s", g$ronda) else g$etiquetas[1],
          fecha = .mmed_fecha_txt(t0), dia = .mmed_dia_semana(t0), envio = format(t0, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
          destinatarios = nrow(d), completas_24 = k24, tasa_24 = .prueba_pct(k24, nrow(d)),
          completa_24 = (as.numeric(corte) - as.numeric(max(d$t0))) / 3600 >= ventana_h,
