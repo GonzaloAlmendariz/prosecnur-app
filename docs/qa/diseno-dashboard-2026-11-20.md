@@ -1,6 +1,6 @@
 # Diseño del nuevo módulo Dashboard
 
-Versión 2, 2026-11-20 (incorpora la revisión contra los ADR vigentes). Documento de trabajo del loop de reforma; el estado y los pendientes viven en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`. Lo que aquí se decide queda como revisable por Gonzalo hasta que exista el ADR (etapa D4).
+Versión 3, 2026-11-20 (incorpora la revisión contra los ADR vigentes y las decisiones de Gonzalo de la ronda de preguntas, que están en el checklist). Documento de trabajo del loop de reforma; el estado y los pendientes viven en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`. Lo que aquí se decide queda como revisable por Gonzalo hasta que exista el ADR (etapa D4).
 
 ## 1. Qué cambia
 
@@ -59,17 +59,16 @@ El motor resuelve una consulta en un resultado con forma fija: valores, base de 
 |---|---|---|---|
 | Cifras | Cifra destacada | Un número grande con su rótulo, su base y, si se pide, la diferencia contra el total o contra otro corte | `KpiCard` |
 | Cifras | Fila de cifras | De dos a seis cifras destacadas alineadas | Nuevo |
-| Cifras | Medidor | Un indicador de 0 a 100 sobre su escala de semáforo | `shared/semaforo.ts` |
 | Distribuciones | Barras | Frecuencias de una pregunta de una opción | `PreguntaRow` |
 | Distribuciones | Múltiple | Porcentaje de personas por opción en una pregunta múltiple | `PreguntaRow` |
 | Distribuciones | Escala | Barras apiladas de una o varias preguntas de escala, con el punto medio alineado | Nuevo |
 | Distribuciones | Ranking | Las n opciones más altas, ordenadas | Nuevo |
 | Comparaciones | Cruce | Una pregunta partida por un segmento, en barras agrupadas o apiladas | Pestaña Relación |
 | Comparaciones | Mapa de calor | Segmentos por preguntas o por dimensiones, coloreado por la escala de semáforo | `HeatmapView` |
-| Comparaciones | Radar | Dimensiones de un indicador, con uno o varios segmentos superpuestos | `RadarPlot` |
-| Indicadores | Dimensión con sus componentes | Un indicador y los ejes que lo forman | `IndicadorAssembly` |
-| Indicadores | FODA | Ítems por puntaje y dispersión, en cuadrantes | `FodaView` |
-| Indicadores | Matriz por unidad | Una fila por unidad (sede, facultad, oficina) y una columna por eje | `MatrizUnidadesView` |
+| Comparaciones | Radar | Varias preguntas de la misma escala, con uno o varios segmentos superpuestos | `RadarPlot` |
+| Territorio | Mapa de cobertura | Departamentos, provincias o distritos coloreados por casos logrados o por avance contra la meta | Nuevo |
+| Territorio | Mapa de resultado | Las mismas áreas coloreadas por un resultado (un porcentaje o una media), con el mínimo de casos aplicado por área | Nuevo |
+| Territorio | Áreas ordenadas | La lista de áreas con su barra, enlazada al mapa: pasar el puntero por una resalta la otra | Nuevo |
 | Texto | Título, párrafo, separador | Texto del analista | Nuevo |
 | Texto | Hallazgo | Una frase del analista con cifras enlazadas a una consulta: si cambia el corte, cambia la cifra dentro de la frase | Nuevo |
 | Texto | Imagen | Logo, foto o diagrama | Logos del encabezado |
@@ -79,7 +78,35 @@ El motor resuelve una consulta en un resultado con forma fija: valores, base de 
 | Controles | Corte | El filtro que ve el lector: fichas, segmentado o desplegable | `FiltrosMultiRow` |
 | Controles | Comparar con | Un interruptor que superpone el total o un segundo corte en los bloques que lo admiten | Nuevo |
 
+**Fuera de esta etapa: dimensiones e indicadores.** Los bloques Dimensión con sus componentes, FODA, Matriz por unidad y Medidor no entran por ahora: ese tema tendrá un rediseño propio en toda la app (indicación 14 del checklist). La pestaña Dimensiones actual no se toca.
+
+**Mapas.** El nivel más fino que se publica es el distrito. Un mapa nunca dibuja manzanas, puntos ni recorridos: R entrega una cifra por área y el paquete lleva solo los polígonos de las áreas que el estudio cubre. Un área con menos de 5 casos se dibuja sin dato. El mapa se dibuja en SVG propio, con la misma animación de cambio de corte que las barras.
+
 Todo bloque de datos muestra su base sin que se la pidan ("Base: 421 casos") y tiene tres acciones para el lector: ver como tabla, descargar como imagen y pantalla completa.
+
+## 3b. Tipos de vista
+
+Las páginas de un tablero nuevo no repiten los nombres de las pestañas de hoy. Una plantilla propone páginas según el tipo de estudio, y el analista las renombra, quita o suma.
+
+| Página | Qué reúne | Estudios donde aplica |
+|---|---|---|
+| Panorama | Las cifras clave del estudio, los hallazgos escritos por el analista y la ficha técnica | Todos |
+| Perfil de la muestra | Quiénes respondieron: las variables de caracterización y la muestra lograda contra la prevista | Todos |
+| Preguntas | El cuestionario por sección, con el bloque que corresponde a cada pregunta | Todos |
+| Comparaciones | Una pregunta partida por un segmento, y mapas de calor de segmentos por preguntas | Todos; en Acreditación, la comparación entre públicos |
+| Territorio | Mapas de cobertura y de resultado hasta distrito, con las áreas ordenadas al lado | Territorial y presencial focalizado |
+| Evolución | La misma pregunta en varias mediciones | Estudios con serie (Acreditación 2021 a 2026, olas) |
+
+Los nombres son una propuesta para el prototipo; los cierra Gonzalo al verlo.
+
+Tipos de estudio que el tablero tiene que mostrar bien, cada uno con su proyecto de prueba:
+
+| Tipo | Proyecto de prueba | Lo propio de ese tipo |
+|---|---|---|
+| Acreditación | `acrconta` (referencia) | Varios públicos con preguntas equivalentes y serie de años |
+| Presencial focalizado | Estudio GIZ, fuera del repo, solo cifras agregadas | Comparación entre municipalidades y servicios; 1,631 casos en el tablero actual |
+| Telefónico | `acnur_pdm` (referencia) | Hogar y miembros del hogar |
+| Territorial | `acnur_acg` (referencia) | Cobertura geográfica; es la prioridad por los mapas |
 
 ## 4. Editor
 
@@ -168,11 +195,11 @@ La carpeta funciona abierta en local, entregada como zip o subida a un destino. 
 
 **Qué se calcula al publicar.** R resuelve cada consulta de cada página para: sin corte, cada categoría de cada corte declarado y, si el analista permitió cruzar dos, cada par. Medido sobre los proyectos de referencia, un corte a la vez son entre 112 y 358 estados y dos cruzados entre 5,958 y 63,252; por eso los cortes se declaran y el cruce de dos es optativo. El diálogo de publicación muestra cuántos estados y cuánto peso tendrá el paquete antes de generarlo.
 
-**Mínimo de casos.** Se aplica en R al generar el paquete, no en el visor: una celda suprimida no viaja. Umbrales configurables por tablero (propuesta: menos de 5 no se publica, de 5 a 29 se publica el conteo y no el porcentaje), con supresión complementaria para que no se pueda despejar por resta.
+**Mínimo de casos.** Se aplica en R al generar el paquete, no en el visor: una celda suprimida no viaja. Umbrales decididos por Gonzalo y configurables por tablero: menos de 5 no se publica, de 5 a 29 se publica el conteo y no el porcentaje, con supresión complementaria para que no se pueda despejar por resta.
 
 **Datos personales.** El paquete solo contiene agregados. No viaja la base, ni el `.pulso`, ni identificadores. El detector de datos personales corre sobre el paquete antes de permitir la subida, también desde el botón (hoy solo corre en el script manual).
 
-**Destinos.** Tres adaptadores, en este orden: guardar la carpeta o el zip (siempre disponible, sin cuenta); Cloudflare Workers con archivos estáticos (candidata principal); Netlify (respaldo, de otro proveedor). Hugging Face con Space estático queda como opción si se prefiere conservar esa cuenta. Los tokens siguen fuera del `.pulso` y no cruzan a React (ADR 0005 y 0049). Volver a publicar reemplaza el contenido en la misma URL.
+**Destinos.** Dos adaptadores: guardar la carpeta o el zip (siempre disponible, sin cuenta) y un enlace público. Gonzalo pidió para el enlace el destino que se vea más profesional, con un enlace formal a nombre de la organización, y tableros que viven uno o dos meses y luego se reemplazan. Candidata: Cloudflare Workers con archivos estáticos, donde cada tablero queda como `nombre-del-tablero.<subdominio de la cuenta>.workers.dev` y el subdominio de la cuenta se elige una vez; falta comprobar que el nombre de la organización esté libre. Respaldo: Hugging Face con Space estático, donde la cuenta actual ya da ese prefijo en el enlace. El módulo lleva una lista de tableros publicados con su fecha y una acción para retirarlos. El acceso es por enlace no listado. Los tokens siguen fuera del `.pulso` y no cruzan a React (ADR 0005 y 0049). Volver a publicar reemplaza el contenido en la misma URL.
 
 **Lo que esto cambia de las decisiones vigentes.** El ADR 0007 describe el tablero publicado como la app en modo público con una lista de rutas permitidas, y el 0056 describe cómo se publica. El paquete estático mantiene lo esencial (artefacto derivado y de solo lectura) y deja de necesitar el backend público para el Dashboard. Va en un ADR nuevo (D4) que enmienda el 0007 y supera al 0056 solo en la parte de Dashboard.
 

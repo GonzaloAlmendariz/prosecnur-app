@@ -18,6 +18,16 @@ Pedido textual: "Reformemos por completo y llevemos al siguiente nivel el Módul
 | 8 | Prototipo navegable aprobado por Gonzalo antes de construir (respuesta del 2026-11-20) | `tmp/revamp-dashboard/` más artefacto publicado en privado | Pendiente. Etapa D3 |
 | 9 | "Si no apruebo el prototipo, tú sigue mejorándolo loop tras loop hasta que te dé el OK, peina nuevas funciones, nuevas animaciones, pero no te detengas esperando" | El mismo prototipo, versión tras versión; registro en "Versiones del prototipo" | Vigente desde que exista la primera versión |
 
+Indicaciones del 2026-11-20 en la ronda de preguntas, textuales:
+
+| # | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| 10 | "Hay varios estudios y todos deberían poder mostrarse de forma profesional, Acreditación, encuestas presenciales focalizadas (GIZ), telefónico (ACNUR), y territorial (acnur_acg)" | Plantillas y bloques del tablero; el prototipo se prueba con un proyecto de cada tipo | Pendiente. Entra desde la versión 2 del prototipo |
+| 11 | Sobre el territorial: "es fundamental porque tenemos que desarrollar todo un mecanismo profesional de mostrar mapas de cobertura, no mostrar las manzanas encuestadas pero sí mostrar información geográfica elegante" | Familia de bloques de mapa (diseño, sección 3). Nivel máximo de detalle: distrito (respuesta suya) | Pendiente. Inventario de geometrías en curso |
+| 12 | Destino de publicación: "Aquel que se vea más profesional, que permita animaciones elegantes y un dominio no perfecto pero que sí tenga un enlace formal como pulsopucp. Además los dashboards pueden quedarse uno o dos meses y luego ser reemplazados si hace falta más espacio" | Adaptador de publicación y lista de tableros publicados con su fecha y su retiro (D8, D9) | Pendiente |
+| 13 | Estudio presencial focalizado de referencia: `~/Documents/Pulso/01_Estudios/2025_GIZ_Estudio_Institucional`, publicado hoy en `https://pulsopucp-resultados-de-la-encuesta-de-satisfaccion.hf.space` | Fuera del repo. Se lee en su sitio y solo se usan cifras agregadas | Pendiente. Inventario en curso |
+| 14 | Sobre las pestañas actuales: "No cubrir dimensiones todavía porque va a tener un mayor rebrand en toda la app, más bien pensemos en otros nombres quizás para las pestañas actuales más sofisticados, mejores pestañas, otros tipos de vistas" | Diseño, secciones 3 y 4: los bloques de dimensiones quedan fuera por ahora; se proponen nombres y tipos de vista nuevos | Pendiente. Propuesta en la versión 2 del prototipo |
+
 ## Recorrido
 
 | Etapa | Qué entrega | Estado |
@@ -169,9 +179,24 @@ Ninguna todavía.
 
 Ninguna todavía.
 
+## Decisiones de Gonzalo (2026-11-20, ronda de preguntas)
+
+| # | Tema | Decisión |
+|---|---|---|
+| P1 | Definición de las cifras del tablero nuevo | Las de Analítica: con peso, regla de códigos especiales y base de personas en las múltiples |
+| P2 | Base de datos consultable | Sale del tablero publicado; queda en el editor de la app |
+| P3 | Mínimo de casos | 5 y 30: con menos de 5 la cifra no se publica; de 5 a 29 se publica el conteo y el porcentaje se reemplaza por "Base insuficiente" |
+| P4 | Acceso al tablero publicado | URL no listada, como hoy |
+| P5 | Destino | El que dé un enlace formal con el nombre de la organización y permita reemplazar tableros a los uno o dos meses (indicación 12). Lectura del lead: Cloudflare con el subdominio de cuenta a ese nombre, sujeto a que esté disponible; Hugging Face ya da ese prefijo en la cuenta actual y queda como respaldo |
+| P6 | Estudios del prototipo | Los cuatro tipos (indicación 10), con el territorial como prioridad por los mapas |
+| P7 | ADR y motor | ADR aceptado y motor construido de noche, con commits en main por archivo y sin push |
+| P8 | Equipo despierto | Sí, mientras corra el loop |
+| P9 | Nivel geográfico de los mapas | Hasta distrito. Nunca manzanas ni puntos |
+| P10 | Pestañas actuales | Dimensiones no se cubre todavía (indicación 14). No se borra nada |
+
 ## Pendientes de Gonzalo
 
-Ninguno frena el prototipo. Mientras no haya respuesta rige lo que dice la columna "Mientras tanto".
+Las cinco decisiones de abajo quedaron respondidas el 2026-11-20 (tabla anterior). Queda una sola pendiente: la cuenta y el token del destino cuando el loop llegue a publicar afuera (D9).
 
 | # | Qué decide | Opciones | Mientras tanto |
 |---|---|---|---|
