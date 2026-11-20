@@ -2707,7 +2707,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
     path      = dest_path,
     size      = as.integer(file.info(dest_path)$size),
     saved_at  = now_iso,
-    contactos_campanas = length(contactos),
+    contactos_campanas = sum(vapply(contactos, function(x) nzchar(as.character(x$campaign_id %||% "")), NA)),
     # `I()` para que jsonlite no des-encaje una sola referencia a escalar: el
     # contrato con la UI es «array siempre».
     refs_perdidas = I(unique(refs_perdidas))

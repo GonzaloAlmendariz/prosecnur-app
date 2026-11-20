@@ -37,8 +37,12 @@
 
 .mph_u <- function(v) grid::unit(v, "npc")
 
+# El dispositivo pdf() dibuja el guion ASCII como signo menos ("Cochran−Mantel"): entre
+# letras va el guion blando de Latin-1, que se dibuja como guion. Las cifras conservan el menos.
+.mph_guion <- function(x) gsub("(?<=\\p{L})-(?=\\p{L})", "\u00ad", x, perl = TRUE)
+
 .mph_pdf_txt <- function(label, x, y, size, col, face = "plain", just = c("left", "center")) {
-  grid::grid.text(label, x = .mph_u(x), y = .mph_u(y), just = just,
+  grid::grid.text(.mph_guion(label), x = .mph_u(x), y = .mph_u(y), just = just,
                   gp = grid::gpar(fontsize = size, fontface = face, col = col))
 }
 
@@ -56,15 +60,24 @@
 # Línea de texto envuelta al ancho; devuelve la y siguiente.
 .mph_pdf_parrafo <- function(texto, x, y, w, fontsize, col, fontface = "plain", line_h = NULL) {
   if (!nzchar(texto %||% "")) return(y)
+  texto <- .mph_guion(texto)
   line_h <- line_h %||% (fontsize * 1.42 / (11.69 * 72))
-  lines <- .form_pdf_wrap_fit(texto, w, fontsize = fontsize, fontface = fontface)
+  lines <- .mph_pdf_lineas(texto, w, fontsize, fontface)
   .form_pdf_text(texto, x = x, y = y, w = w, fontsize = fontsize, fontface = fontface, col = col,
                  line_h = line_h, lines = lines)
   y - length(lines) * line_h
 }
 
 .mph_pdf_alto_parrafo <- function(texto, w, fontsize, fontface = "plain") {
-  length(.form_pdf_wrap_fit(texto, w, fontsize = fontsize, fontface = fontface)) * fontsize * 1.42 / (11.69 * 72)
+  length(.mph_pdf_lineas(texto, w, fontsize, fontface)) * fontsize * 1.42 / (11.69 * 72)
+}
+
+# Partición al ancho que respeta el espacio duro de los miles ("2 269"): la limpieza
+# común lo vuelve espacio normal, así que viaja como punto medio, que en Helvetica
+# mide lo mismo que el espacio, y se devuelve a espacio ya partida la línea.
+.mph_pdf_lineas <- function(texto, w, fontsize, fontface = "plain") {
+  lineas <- .form_pdf_wrap_fit(gsub("\u00a0", "\u00b7", texto, fixed = TRUE), w, fontsize = fontsize, fontface = fontface)
+  gsub("\u00b7", " ", lineas, fixed = TRUE)
 }
 
 # Píldora con texto; devuelve el ancho usado.
