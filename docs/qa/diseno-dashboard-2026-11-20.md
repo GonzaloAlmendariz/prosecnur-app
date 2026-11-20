@@ -163,6 +163,28 @@ Pedido de Gonzalo al ver el prototipo (2026-11-20): el editor tiene que ofrecer 
 
 Lo que no se copia de esas herramientas: los campos calculados con fórmulas libres. Toda cifra del tablero la calcula R con las funciones de Analítica; lo que el analista define en el tablero son agrupaciones y selecciones declaradas, no fórmulas.
 
+## 4c. Presentaciones dinámicas
+
+Visión de Gonzalo (2026-11-20): "Quiero revolucionar la forma como Pulso presenta sus resultados, PPT y Word está bien, pero quiero que un dashboard y presentaciones dinámicas sean el futuro". El tablero deja de ser un anexo del informe y pasa a ser, junto con la presentación dinámica, el entregable principal. PPT y Word siguen existiendo como formatos de salida.
+
+Una presentación dinámica es un segundo tipo de documento del módulo, hecho con los mismos bloques y los mismos resultados que el tablero:
+
+| Pieza | Qué es |
+|---|---|
+| Lámina | Una pantalla con uno o varios bloques y un titular escrito por el analista. Usa la misma rejilla y el mismo inspector que una página del tablero |
+| Paso | Un estado de la lámina: qué bloque está en foco, qué corte está activo, qué opción se resalta. Pasar de un paso al siguiente anima el cambio (las barras van de un valor a otro, el mapa cambia de color, una cifra cuenta), así que el expositor muestra el hallazgo en lugar de leerlo |
+| Guion | El orden de láminas y pasos, con notas del expositor que el público no ve |
+| Exploración | En cualquier lámina el expositor puede salir del guion, aplicar otro corte para responder una pregunta de la sala y volver al paso donde estaba |
+| Lectura sin expositor | La misma presentación se recorre sola desplazándose, con el texto de cada paso a la vista, para quien la abre después por el enlace |
+
+Reglas que hereda del tablero: cada cifra la calcula R con las funciones de Analítica y lleva su base; el mínimo de casos se aplica igual; se publica como paquete en el mismo enlace o carpeta, sin base ni servidor.
+
+Relación con lo que ya existe:
+
+- Las láminas del informe que hoy arma Gráficos (el plan de láminas y el mazo) son el punto de partida natural: una presentación dinámica puede nacer del mismo plan, con cada lámina convertida en bloque vivo. Cómo se conectan los dos módulos es una decisión abierta, que necesita su propio ADR.
+- La presentación se puede exportar a PDF o a PPT como copia fija para quien la necesite en ese formato. La copia fija se genera desde la dinámica, no al revés.
+- El modo "Presentar" del prototipo (recorrer bloques con teclado, con zoom de foco) es la semilla; le faltan los pasos, el guion, las notas y la lectura sin expositor.
+
 ## 5. Experiencia del lector
 
 - **Cortes.** El lector filtra con los cortes que el analista declaró: uno a la vez por defecto y hasta dos cruzados si el analista lo permite. Los cortes viven en una barra fija de la página o en un bloque Corte.
