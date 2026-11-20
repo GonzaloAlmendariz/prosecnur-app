@@ -1,4 +1,4 @@
-// Correo > Seguimiento pintado con payloads de ejemplo del contrato: las tres
+// Correo > Seguimiento pintado con payloads de ejemplo del contrato: las cuatro
 // pestañas con cero, pocas y varias campañas; C1 declarado en el markup; los
 // pasos de la prueba con su estado; las cifras con su base; la promesa de que
 // la app no envía; y ninguna palabra del motor en pantalla.
@@ -12,6 +12,7 @@ import type { StateCreator } from "zustand";
 
 import { normalizeOpciones } from "../../../api/mailchimpSync";
 import { normalizeEstadoSeguimiento, normalizeResultadosDeHorario, type EstadoSeguimiento } from "../../../api/mailSeguimiento";
+import { normalizeEstadoMedicion, normalizeResultadosMedicion, type EstadoMedicion, type ResultadosMedicion } from "../../../api/mailMedicion";
 import { jergaVisibleEn } from "../../../lib/qa/textoVisible";
 
 // El render en servidor lee el estado inicial del store; se le da el actual.
@@ -30,7 +31,12 @@ const { PruebaDeHorarios } = await import("./PruebaDeHorarios");
 const { CorreoPersonal } = await import("./CorreoPersonal");
 const { TarjetaDeRonda } = await import("./ResultadosDeHorarios");
 const { SeguimientoShell } = await import("./SeguimientoShell");
+const { FlujoDeRespuesta } = await import("./FlujoDeRespuesta");
+const { AVISO_DESCRIPTIVO } = await import("./ResultadosDeFlujo");
 const { useSeguimientoStore } = await import("./store");
+const { useMedicionStore } = await import("./storeMedicion");
+const { CabeceraDeSeguimiento } = await import("./CabeceraDeSeguimiento");
+const { Clock } = await import("../../../vendor/lucide-react");
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 
@@ -77,7 +83,82 @@ function pintar(nodo: React.ReactNode, e: EstadoSeguimiento | null) {
 const html = (ronda: Parameters<typeof TarjetaDeRonda>[0]["ronda"]) => renderToStaticMarkup(<MemoryRouter><TarjetaDeRonda ronda={ronda} /></MemoryRouter>);
 const texto = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
-beforeEach(() => useSeguimientoStore.getState().reset());
+beforeEach(() => {
+  useSeguimientoStore.getState().reset();
+  useMedicionStore.getState().reset();
+});
+
+// ---- Medición de envíos (contrato-medicion-envios.md) ----
+
+function catalogo(n: number) {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `mc${n - i}`, titulo: `R${(i % 3) + 1} Egresados ${n - i}`, enviado: `2026-11-${String(17 - (i % 10)).padStart(2, "0")}T14:30:00Z`,
+    fecha: "lunes 16 de noviembre", hora: i % 2 ? "8:00 p. m." : "9:30 a. m.", enviados: 9074, leida: i < 3, destinatarios: i < 3 ? 9050 : 0,
+    clics: i < 3 ? 412 : 0, ronda: `R${(i % 3) + 1}`,
+  }));
+}
+
+function medicion(n: number, extra: Record<string, unknown> = {}): EstadoMedicion {
+  return normalizeEstadoMedicion({
+    catalogo: catalogo(n),
+    series: n ? [
+      { id: "s1", nombre: "Institucional", campanas: ["mc1", "mc2"], via: "institucional", publico: "" },
+      { id: "s2", nombre: "Personal", campanas: ["mc3"], via: "personal", publico: "" },
+    ] : [],
+    recordatorios: n ? [{ ronda: 3, etiqueta: "R3", brazos: [{ nombre: "", campanas: ["mc1"] }, { nombre: "Noche", campanas: ["mc2"] }], cruce: true }] : [],
+    canal: { desde: "", campanas: [] },
+    encuestas: [], variable: "token", dominios: [], corte: "", leido_en: n ? "2026-11-18T15:00:00Z" : "", importado: null,
+    resumen: { personas_importadas: 0, personas_en_prueba: 0, brazo_personal: 0, brazo_control: 0, campanas_leidas: Math.min(n, 3), completas: n ? 784 : 0, referidas: n ? 3 : 0, por_leer: 0 },
+    ...extra,
+  });
+}
+
+const fila = (xA: number, nA: number, xB: number, nB: number, veredicto = "A") => ({
+  nA, xA, pctA: (100 * xA) / nA, nB, xB, pctB: (100 * xB) / nB, dif_pp: (100 * xA) / nA - (100 * xB) / nB, dif_li: 0.1, dif_ls: 0.9, veredicto, pocos_casos: false,
+});
+
+function serieRes(id: string, nombre: string, k24: number, n: number) {
+  return {
+    id, nombre, campanas: ["mc1"], envios: 2, via: "", publico: "", n, k: k24, pct: (100 * k24) / n, k2: Math.round(k24 / 3), pct2: (100 * Math.round(k24 / 3)) / n,
+    k24, pct24: (100 * k24) / n, con_clic: 700, pct_clic: (100 * 700) / n, sin_clic: 84, mediana_h: 3.5, en_2h_de_las_completas: 33,
+    curva: Array.from({ length: 73 }, (_, h) => ({ horas: h, pct: Math.min(h, 24) * ((100 * k24) / n / 24) })),
+    hora_del_dia: Array.from({ length: 24 }, (_, h) => (h === 9 ? 120 : h % 4)), dia_semana: [1, 2, 3, 4, 5, 6, 7], horas_envio: ["9:30 a. m."],
+  };
+}
+
+function resultados(series: number): ResultadosMedicion {
+  return normalizeResultadosMedicion({
+    corte: "", corte_txt: "miércoles 18 de noviembre, 10:00 a. m.",
+    recordatorios: [{
+      ronda: 3, etiqueta: "R3", comparable: true, brazoA: "9:30 a. m.", brazoB: "Noche", horaA: "9:30 a. m.", horaB: "8:00 p. m.",
+      fecha: "lunes 16 de noviembre", dia: "lunes",
+      ventanas: {
+        h2: { horas: 2, completa: true, total: fila(120, 9000, 80, 9050), publicos: [], metodo: "fisher", metodo_txt: "prueba exacta de Fisher", or: 1.51, or_favor: "9:30 a. m.", p: 0.004, p_txt: "p = 0.004", ganador: "9:30 a. m." },
+        h24: {
+          horas: 24, completa: false, total: fila(400, 9000, 300, 9050), publicos: [{ publico: "Egresados", ...fila(300, 6000, 200, 6050) }, { publico: "Docentes", ...fila(100, 3000, 100, 3000, "empate") }],
+          metodo: "cmh", metodo_txt: "Cochran-Mantel-Haenszel por público", or: 1.36, or_favor: "9:30 a. m.", p: 0.0001, p_txt: "p < 0.001", ganador: "9:30 a. m.",
+        },
+      },
+      curva: [], excluidos: [{ publico: "Administrativos", motivo: "solo recibió en el brazo Noche" }],
+      campanas: [[], []], descartados: { en_ambos: 3, fuera_de_la_prueba: 0, completas_previas: 12 }, horas_alcanzadas: 18.5, cruce: true,
+    }],
+    series: Array.from({ length: series }, (_, i) => serieRes(`s${i + 1}`, i ? `Serie ${i + 1}` : "Institucional", 784 - 100 * i, 18648)),
+    comparaciones: series > 1 ? [{ a: "Institucional", b: "Serie 2", dif_pp: 0.54, or: 1.14, or_favor: "Institucional", p: 0.03, p_txt: "p = 0.03" }] : [],
+    canal: {
+      hay: true, desde: "2026-11-13T12:30:00Z", desde_txt: "viernes 13 de noviembre, 7:30 a. m.", dias: 4.5,
+      total: fila(96, 800, 16, 200), publicos: [{ publico: "Egresados", ...fila(60, 500, 10, 125) }, { publico: "Docentes", ...fila(36, 300, 6, 75) }],
+      metodo: "cmh", metodo_txt: "Cochran-Mantel-Haenszel por público", or: 1.57, or_favor: "Correo personal", p: 0.03, p_txt: "p = 0.03",
+      via_personal: { institucional: 50, personal: 40, sin_clic: 6, total: 96, pct_institucional: 52.1, pct_personal: 41.7, pct_sin_clic: 6.2 },
+      via_control: { institucional: 14, personal: 0, sin_clic: 2, total: 16, pct_institucional: 87.5, pct_personal: 0, pct_sin_clic: 12.5 },
+      completas_previas: 5,
+    },
+    hora_del_dia: {}, atribucion: {}, dominios: [], conclusiones: [],
+  });
+}
+
+function conMedicion(m: EstadoMedicion | null, r: ResultadosMedicion | null = null) {
+  useMedicionStore.setState({ estado: m, carga: m ? "lista" : "cargando", resultados: r, error: "", errorResultados: "" });
+}
 
 describe("Quién respondió", () => {
   it("sin campañas, un vacío dentro de su tarjeta que dice la causa y adónde ir", () => {
@@ -155,6 +236,42 @@ describe("Prueba de horarios", () => {
     expect(html).toMatch(/aria-expanded="true"[^>]*>Cerrar/);
   });
 
+  it("con resultados de la medición, el paso 6 se abre con campañas por recordatorio y una tarjeta por recordatorio", () => {
+    conMedicion(medicion(4), resultados(1));
+    const html = pintar(<PruebaDeHorarios />, estado(2));
+    const t = texto(html);
+    expect(t).toContain("Informe de pruebas (PDF)");
+    expect(t).toContain("Campañas por recordatorio");
+    expect(t).toContain("Tomar del plan");
+    expect(t).toContain("Agregar recordatorio");
+    expect(t).toContain("Grupos cruzados");
+    expect(html).toContain('value="R3"');
+    expect(html).toContain('value="Noche"');
+    expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios/recordatorios"');
+    expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios/brazos" data-qa-geometry-contract="equal"');
+    // La tarjeta: 24 horas en grande con su base, 2 horas secundaria, diferencia, razón de odds, p y método.
+    expect(t).toContain("R3, lunes 16 de noviembre");
+    expect(t).toContain("9:30 a. m. frente a 8:00 p. m., lunes");
+    expect(t).toContain("Todavía no pasan 24 horas desde el envío.");
+    expect(html).toMatch(/rec-seg-veredicto is-tendencia is-grande">Va ganando 9:30 a\. m\./);
+    expect(t).toContain("4.44 %");
+    expect(t).toContain("400 de 9,000 a 24 horas");
+    expect(t).toContain("A 2 horas: 1.33 % (120 de 9,000)");
+    expect(t).toContain("Noche");
+    expect(t).toContain("Diferencia: +1.13 pp, Razón de odds 1.36 a favor de 9:30 a. m., p < 0.001.");
+    expect(t).toContain("Método: Cochran-Mantel-Haenszel por público.");
+    expect(html).toContain("<summary>Por público (2)</summary>");
+    expect(t).toContain("Fuera de la comparación: Administrativos (solo recibió en el brazo Noche).");
+    expect(t).toContain("Personas que no cuentan: 3 en los dos brazos, 12 ya habían completado.");
+  });
+
+  it("el paso de asignación ofrece importar una asignación hecha fuera", () => {
+    useSeguimientoStore.setState({ pasosAbiertos: { asignacion: true } });
+    conMedicion(medicion(0));
+    const t = texto(pintar(<PruebaDeHorarios />, estado(2)));
+    expect(t).toContain("Importar asignación");
+  });
+
   it("sin campañas, el primer paso lo dice con su causa y adónde ir", () => {
     const html = pintar(<PruebaDeHorarios />, estado(0));
     const t = texto(html);
@@ -214,7 +331,7 @@ describe("Correo personal", () => {
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/correo-personal/acciones"');
     expect(t).toContain("Cargar en Mailchimp");
     expect(t).toContain("Los correos que Mailchimp rechaza no se reintentan.");
-    expect(t).toContain("Efecto del correo personal");
+    expect(t).toContain("Resultado");
     if (n === 3) expect(t).toContain("Sin columnas con correos");
   });
 
@@ -226,27 +343,160 @@ describe("Correo personal", () => {
     expect(html).toContain("pestana=contactos");
   });
 
-  it("80 % por defecto y el efecto pide primero la asignación", () => {
+  it("80 % por defecto, sin la medición todavía no hay resultado", () => {
     const html = pintar(<CorreoPersonal />, estado(1));
     expect(html).toContain('value="80"');
     expect(texto(html)).toContain("Asigna primero al azar.");
+    expect(texto(html)).not.toContain("Primer envío al correo personal");
+  });
+
+  it("el resultado de la prueba de canal: 80 contra 20 con su base, por público y por dónde entraron", () => {
+    conMedicion(medicion(3), resultados(1));
+    const html = pintar(<CorreoPersonal />, estado(1));
+    const t = texto(html);
+    expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/correo-personal/resultado"');
+    expect(t).toContain("Primer envío al correo personal");
+    expect(t).toContain("Campañas cuyos clics cuentan");
+    expect(t).toContain("12.0 %");
+    expect(t).toContain("96 de 800");
+    expect(t).toContain("16 de 200");
+    expect(t).toContain("+4.00 pp");
+    expect(t).toContain("Razón de odds 1.57 a favor de Correo personal, p = 0.03.");
+    expect(t).toContain("Método: Cochran-Mantel-Haenszel por público.");
+    expect(t).toContain("Por público (2)");
+    expect(t).toContain("Por dónde entraron las completas del grupo con correo personal");
+    expect(t).toContain("Correo institucional: 50 (52.1 %)");
+    expect(t).toContain("Sin clic: 6 (6.20 %)");
+    expect(t).toContain("Informe de pruebas (PDF)");
+    expect(t).toContain("Importar asignación");
+    expect(html).toContain('aria-pressed="false"');
+  });
+
+  it("sin brazos de canal, el resultado lo dice con su causa", () => {
+    const r = { ...resultados(1), canal: { hay: false as const, motivo: "Ninguna persona tiene brazo de la prueba de canal." } };
+    conMedicion(medicion(3), r);
+    const t = texto(pintar(<CorreoPersonal />, estado(1)));
+    expect(t).toContain("Todavía no hay prueba de canal que medir");
+    expect(t).toContain("Ninguna persona tiene brazo de la prueba de canal.");
+  });
+});
+
+describe("Flujo de respuesta", () => {
+  it("sin audiencia, el vacío dice la causa y lleva a Quién respondió", () => {
+    conMedicion(medicion(0));
+    const html = pintar(<FlujoDeRespuesta />, estado(0));
+    const t = texto(html);
+    expect(t).toContain("Falta la audiencia de Mailchimp");
+    expect(t).toContain("Elige la audiencia en Quién respondió.");
+    expect(html).toContain("pestana=respondieron");
+    expect(t).toContain("Todavía no hay series");
+    expect(t).toContain("Todavía no hay resultados");
+    for (const g of ["campanas", "series", "resultados"]) {
+      expect(html).toContain(`data-qa-geometry-group="material-campo/correo/seguimiento/flujo/${g}"`);
+    }
+    // El vacío vive dentro de su caja (C3).
+    expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(3);
+    // Sin audiencia no se puede leer; sin campañas elegidas no se agrupa.
+    expect(html).toMatch(/disabled=""[^>]*title="Elige la audiencia en Quién respondió\."|title="Elige la audiencia en Quién respondió\."[^>]*disabled=""/);
+  });
+
+  it("con audiencia y sin catálogo, pide leer las campañas de Mailchimp", () => {
+    conMedicion(medicion(0));
+    const t = texto(pintar(<FlujoDeRespuesta />, estado(2)));
+    expect(t).toContain("Todavía no se leen las campañas");
+    expect(t).toContain('Lee las campañas de Mailchimp con "Leer envíos y completas".');
+    expect(t).toContain("Todavía no se lee Mailchimp.");
+  });
+
+  it("mientras lee, una carga y no un vacío", () => {
+    conMedicion(null);
+    expect(texto(pintar(<FlujoDeRespuesta />, estado(2)))).toContain("Leyendo la medición de envíos");
+  });
+
+  it.each([1, 12])("con %i campañas: la tabla con su Switch, las diez más recientes y lo leído", (n) => {
+    conMedicion(medicion(n), resultados(1));
+    useMedicionStore.setState({ elegidas: ["mc1"] });
+    const html = pintar(<FlujoDeRespuesta />, estado(2));
+    const t = texto(html);
+    expect(t).toContain("Campañas enviadas");
+    expect(t).toContain("Leer envíos y completas");
+    expect(t).toContain("Destinatarios leídos");
+    if (n > 3) expect(t).toContain("Sin leer");
+    expect(html).toContain('aria-label="Elegir R1 Egresados ');
+    expect(html.match(/role="switch"/g)?.length).toBe(Math.min(n, 10));
+    expect(t).toContain(`1 elegida de ${n}.`);
+    if (n > 10) expect(t).toContain("Ver todas (12)");
+    else expect(t).not.toContain("Ver todas");
+    expect(t).toContain("Ajustes de la lectura");
+    expect(t).toContain("Informe de pruebas (PDF)");
+    expect(t).toContain("Por dirección");
+    expect(t).toContain("Por hora de envío");
+    expect(t).toContain("Nueva serie con las campañas elegidas");
+    expect(html).toContain('value="Institucional"');
+  });
+
+  it("los resultados por serie: tasas a 24 y 2 horas con su base, mediana, clic, curvas y horas del día", () => {
+    conMedicion(medicion(4), resultados(2));
+    const html = pintar(<FlujoDeRespuesta />, estado(2));
+    const t = texto(html);
+    expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/flujo/resultados/series" data-qa-geometry-contract="equal"');
+    expect(html.match(/class="rec-med-serie"/g)?.length).toBe(2);
+    expect(t).toContain("18,648 destinatarios en 2 envíos (9:30 a. m.)");
+    expect(t).toContain("A 24 horas 4.20 % 784 de 18,648");
+    expect(t).toContain("A 2 horas 1.40 % 261 de 18,648");
+    expect(t).toContain("Mediana hasta completar 3.5 h 784 completas");
+    expect(t).toContain("Con clic 3.75 % 700 de 18,648");
+    expect(t).toContain("Corte: miércoles 18 de noviembre, 10:00 a. m.");
+    expect(t).toContain("Completas acumuladas desde el envío");
+    expect(html.match(/class="rec-med-curva"/g)?.length).toBe(2);
+    expect(t).toContain("Completas por hora del día");
+    expect(html).toContain("más a las 9 h (120)");
+    expect(t).toContain("Comparación descriptiva");
+    expect(t).toContain(AVISO_DESCRIPTIVO);
+    expect(t).toContain("1.14 a favor de Institucional");
+    // La paleta de las series sale de los tokens de datos.
+    expect(html).toContain("var(--pulso-data-brazo-a)");
+    expect(html).not.toMatch(/#[0-9a-f]{6}/i);
+  });
+
+  it("con una sola serie no hay comparación", () => {
+    conMedicion(medicion(4), resultados(1));
+    const t = texto(pintar(<FlujoDeRespuesta />, estado(2)));
+    expect(t).not.toContain("Comparación descriptiva");
+  });
+
+  it("los ajustes de la lectura se abren a pedido con corte, encuestas y variable", () => {
+    conMedicion(medicion(4, { encuestas: ["512345678", "512345679"] }));
+    useMedicionStore.setState({ ajustesAbiertos: true });
+    const html = pintar(<FlujoDeRespuesta />, estado(2));
+    const t = texto(html);
+    expect(html).toMatch(/aria-expanded="true"[^>]*>.*Ajustes de la lectura/);
+    expect(t).toContain("Corte");
+    expect(t).toContain("Vacío: ahora.");
+    expect(html).toContain('value="512345678, 512345679"');
+    expect(t).toContain("Variable del enlace");
+    expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/flujo/ajustes"');
   });
 });
 
 describe("la sección entera", () => {
-  it("publica su readiness, el rail de tres pestañas y el correo personal como opcional", () => {
+  it("publica su readiness, el rail de cuatro pestañas y el correo personal como opcional", () => {
     const html = pintar(<SeguimientoShell pestana="horarios" />, estado(1));
     expect(html).toContain('data-audit-ready="material-campo/correo/seguimiento/horarios"');
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios"');
     // El rail es de íconos: el nombre de cada pestaña va en su nombre accesible.
     expect(html).toMatch(/role="tab"[^>]*aria-label="Quién respondió/);
+    expect(html.match(/role="tab"/g)?.length).toBe(4);
+    // Flujo de respuesta va antes de la prueba de horarios.
+    expect(html.indexOf('aria-label="Flujo de respuesta')).toBeLessThan(html.indexOf('aria-label="Prueba de horarios'));
     // El correo personal va en el grupo "Opcional" del rail, sin texto de relleno.
     expect(html).toMatch(/data-rail-grupo="Opcional"[^]*aria-label="Correo personal"/);
     expect(html).toContain('aria-selected="true"');
     expect(texto(html)).toContain("Seguimiento");
   });
 
-  it.each(["respondieron", "horarios", "correo-personal"] as const)("%s: título visible y cuatro cifras pares", (pestana) => {
+  it.each(["respondieron", "flujo", "horarios", "correo-personal"] as const)("%s: título visible y cuatro cifras pares", (pestana) => {
+    conMedicion(medicion(5), resultados(2));
     const html = pintar(<SeguimientoShell pestana={pestana} />, estado(5));
     expect(html).toMatch(/<h2>[^<]+<\/h2>/);
     expect(html).toContain(`data-qa-geometry-group="material-campo/correo/seguimiento/${pestana}/cifras" data-qa-geometry-contract="equal"`);
@@ -258,6 +508,15 @@ describe("la sección entera", () => {
     // c2 y c3 leídas: 800 + 1,200 = 2,000 respondieron de 1,980 + 2,970 = 4,950 con enlace.
     expect(t).toContain("2,000 de 4,950");
     expect(t).toContain("en 2 de 3 campañas leídas");
+  });
+
+  it("Flujo de respuesta espera también la medición para declararse lista", () => {
+    conMedicion(null);
+    const sin = pintar(<SeguimientoShell pestana="flujo" />, estado(1));
+    expect(sin).not.toContain('data-audit-ready="material-campo/correo/seguimiento/flujo"');
+    conMedicion(medicion(2));
+    const con = pintar(<SeguimientoShell pestana="flujo" />, estado(1));
+    expect(con).toContain('data-audit-ready="material-campo/correo/seguimiento/flujo"');
   });
 
   it("sin el estado todavía, no se declara lista", () => {
@@ -274,5 +533,37 @@ describe("sin jerga en pantalla", () => {
   it.each(archivos)("%s", (archivo) => {
     const fuente = fs.readFileSync(path.join(aqui, archivo), "utf8");
     expect(jergaVisibleEn(fuente, ["token", "payload", "endpoint", "backend", "job", "sorteo aleatorio", "cmh", "sorteo"])).toEqual([]);
+  });
+});
+
+describe("cabecera con una asignación importada", () => {
+  const importada = { personas_importadas: 45120, personas_en_prueba: 44800, brazo_personal: 9074, brazo_control: 2269 };
+  // Sin nada asignado en la app: ni asignación de grupos ni brazos de correo personal.
+  const sinAsignarEnApp = (): EstadoSeguimiento => {
+    const e = estado(3, { sorteado_en: "" });
+    return { ...e, campanas: e.campanas.map((c) => ({ ...c, segundo_correo: { ...c.segundo_correo, personal: 0, control: 0, cargados: 0, rechazados: 0 } })) };
+  };
+  const cabecera = (pestana: "horarios" | "correo-personal") =>
+    texto(pintar(<CabeceraDeSeguimiento pestana={pestana} titulo="T" detalle="D" icono={Clock} />, sinAsignarEnApp()));
+
+  it("Prueba de horarios cuenta a quienes la asignación importada deja en la prueba", () => {
+    conMedicion(medicion(3, { resumen: { ...importada, campanas_leidas: 3, completas: 784, referidas: 3, por_leer: 0 } }));
+    const t = cabecera("horarios");
+    expect(t).toContain("44,800");
+    expect(t).toContain("asignación importada");
+    expect(t).not.toContain("Sin asignar");
+  });
+
+  it("Correo personal muestra los brazos importados y no inventa una carga pendiente", () => {
+    conMedicion(medicion(3, { resumen: { ...importada, campanas_leidas: 3, completas: 784, referidas: 3, por_leer: 0 } }));
+    const t = cabecera("correo-personal");
+    expect(t).toContain("9,074");
+    expect(t).toContain("2,269");
+    expect(t).not.toContain("de 9,074");
+  });
+
+  it("sin asignación en la app ni importada, sigue diciendo Sin asignar", () => {
+    conMedicion(medicion(3));
+    expect(cabecera("horarios")).toContain("Sin asignar");
   });
 });

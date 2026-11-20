@@ -1,6 +1,7 @@
 // Material de campo > Correo > Seguimiento: operaciones del estudio entero sobre
-// todas sus campañas de Mailchimp (una por público). Tres pestañas en el rail de
-// la casa: Quién respondió, Prueba de horarios y Correo personal (opcional).
+// todas sus campañas de Mailchimp (una por público). Cuatro pestañas en el rail de
+// la casa: Quién respondió, Flujo de respuesta, Prueba de horarios y Correo
+// personal (opcional).
 // Mismo cromo que la campaña telefónica: secciones del modo en la SectionPillbar
 // y el rail de pestañas.
 //
@@ -21,16 +22,19 @@ import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { useDensidadDelChrome } from "../useDensidadDelChrome";
 import { CabeceraDeSeguimiento } from "./CabeceraDeSeguimiento";
 import { CorreoPersonal } from "./CorreoPersonal";
+import { FlujoDeRespuesta } from "./FlujoDeRespuesta";
 import { SECCION_SEGUIMIENTO, type PestanaDeSeguimiento } from "./navegacionSeguimiento";
 import { PruebaDeHorarios } from "./PruebaDeHorarios";
 import { QuienRespondio } from "./QuienRespondio";
 import { useSeguimientoStore } from "./store";
+import { useMedicionStore } from "./storeMedicion";
 import "../styles/recopiladores-shell.css";
 import "../campanas/campanas.css";
 import "../correos/correosSincronizacion.css";
 // Los colores de grupo A y B (tokens --pulso-data-brazo-*) viven en tokens-datos.css, que se importa donde se usa.
 import "../../../app/tokens-datos.css";
 import "./seguimiento.css";
+import "./medicion.css";
 
 const MODO_CORREO = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos?.find((m) => m.id === "correo");
 const SECCION = MODO_CORREO?.sections.find((s) => s.id === SECCION_SEGUIMIENTO);
@@ -45,6 +49,7 @@ const RAIL: readonly ContextTabRailItem<PestanaDeSeguimiento>[] = (SECCION?.tabs
 
 const COPIA: Record<PestanaDeSeguimiento, { title: string; lead: string }> = {
   respondieron: { title: "Quién respondió", lead: "Encuestas completas por campaña de Mailchimp." },
+  flujo: { title: "Flujo de respuesta", lead: "Completas por hora desde cada envío, por serie de campañas." },
   horarios: { title: "Prueba de horarios", lead: "Grupo A contra grupo B, con recordatorios a horas distintas." },
   "correo-personal": { title: "Correo personal", lead: "Un segundo correo para una parte de quienes no responden." },
 };
@@ -55,6 +60,7 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
   const navigate = useNavigate();
   const carga = useSeguimientoStore((s) => s.carga);
   const error = useSeguimientoStore((s) => s.error);
+  const cargaMedicion = useMedicionStore((s) => s.carga);
 
   useEffect(() => {
     const st = useSeguimientoStore.getState();
@@ -73,7 +79,9 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
   ), [location.pathname, location.search]);
 
   const copia = COPIA[pestana];
-  const listo = carga === "lista" || carga === "error";
+  // Flujo de respuesta vive de la medición de envíos: se declara lista cuando también la leyó.
+  const listo = (carga === "lista" || carga === "error")
+    && (pestana !== "flujo" || cargaMedicion === "lista" || cargaMedicion === "error");
 
   return (
     <PageFrame
@@ -161,6 +169,7 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
               icono={RAIL.find((t) => t.key === pestana)?.icon ?? Activity}
             />
             {pestana === "respondieron" ? <QuienRespondio /> : null}
+            {pestana === "flujo" ? <FlujoDeRespuesta /> : null}
             {pestana === "horarios" ? <PruebaDeHorarios /> : null}
             {pestana === "correo-personal" ? <CorreoPersonal /> : null}
           </section>

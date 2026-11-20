@@ -28,6 +28,7 @@ import {
   Table2,
   Shuffle,
   Target,
+  TrendingUp,
   Users,
   type LucideIcon,
 } from "../vendor/lucide-react";
@@ -739,7 +740,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
           },
           {
             // Operaciones del estudio entero sobre todas sus campañas de Mailchimp a la vez
-            // (una por público): quién respondió, la prueba de horarios A/B y el correo personal.
+            // (una por público): quién respondió, el flujo de respuesta, la prueba de horarios A/B y el correo personal.
             // No es de una campaña: su dirección no lleva `campana`.
             id: "seguimiento",
             label: "Seguimiento",
@@ -748,6 +749,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "respondieron", label: "Quién respondió", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
+              // Flujo de respuesta: por dónde y cuándo responden después de cada envío (medición de envíos, 20 nov 2026).
+              { id: "flujo", label: "Flujo de respuesta", icon: TrendingUp, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo", layoutPolicy: "viewport" },
               { id: "horarios", label: "Prueba de horarios", icon: Clock, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=horarios", layoutPolicy: "viewport" },
               { id: "correo-personal", label: "Correo personal", icon: Contact, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=correo-personal", layoutPolicy: "viewport" },
             ],

@@ -28,3 +28,8 @@ export function IrA({ href, children }: { href: string; children: ReactNode }) {
     </PulsoButtonEnlace>
   );
 }
+
+/** Otra pestaña de Seguimiento, con la dirección canónica. */
+export function hrefDeSeguimiento(pestana: string): string {
+  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", seccion: "seguimiento", pestana })}`;
+}

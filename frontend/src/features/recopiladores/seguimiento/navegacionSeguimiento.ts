@@ -5,7 +5,7 @@
 export const SECCION_SEGUIMIENTO = "seguimiento";
 
 /** El orden es el del manifiesto (`lib/modules.ts`); la primera es el aterrizaje. */
-export const PESTANAS_DE_SEGUIMIENTO = ["respondieron", "horarios", "correo-personal"] as const;
+export const PESTANAS_DE_SEGUIMIENTO = ["respondieron", "flujo", "horarios", "correo-personal"] as const;
 export type PestanaDeSeguimiento = (typeof PESTANAS_DE_SEGUIMIENTO)[number];
 
 export function esPestanaDeSeguimiento(valor: string): valor is PestanaDeSeguimiento {

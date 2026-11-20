@@ -345,6 +345,7 @@ describe("manifiesto primario de navegación", () => {
             to: "/material-campo?modo=correo&seccion=seguimiento",
             tabs: [
               "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron",
+              "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo",
               "/material-campo?modo=correo&seccion=seguimiento&pestana=horarios",
               "/material-campo?modo=correo&seccion=seguimiento&pestana=correo-personal",
             ],

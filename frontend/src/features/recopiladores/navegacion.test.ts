@@ -120,7 +120,7 @@ describe("contrato con el manifiesto de módulos", () => {
     const correo = modulo?.modos?.find((m) => m.id === "correo");
     expect(correo?.sections.map((s) => [s.id, (s.tabs ?? []).map((t) => t.id)])).toEqual([
       ["correo", ["editor", "contactos"]],
-      ["seguimiento", ["respondieron", "horarios", "correo-personal"]],
+      ["seguimiento", ["respondieron", "flujo", "horarios", "correo-personal"]],
     ]);
     // Los resolvedores aceptan exactamente las mismas pestañas.
     expect(correo?.sections[0]?.tabs?.map((t) => t.id)).toEqual([...PESTANAS_DEL_CORREO]);

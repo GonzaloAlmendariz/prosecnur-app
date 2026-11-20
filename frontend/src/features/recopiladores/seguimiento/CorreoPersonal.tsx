@@ -2,24 +2,23 @@
 // quienes no responden. Por campaña se elige la columna con el correo personal;
 // una asignación al azar con semilla (80 % por defecto) decide quién lo recibe y
 // quién queda de control; "Cargar en Mailchimp" sube el correo personal de los asignados
-// (job; los rechazados no se reintentan). El efecto se lee desde el primer envío
-// al correo personal, 80 contra 20, por público.
+// (job; los rechazados no se reintentan). El resultado es la prueba de canal de
+// la medición de envíos, desde el primer envío al correo personal, 80 contra 20,
+// por público (`ResultadoDeCanal`). La asignación también se puede importar.
 //
 // Contrato de Superficie: tarjeta de campañas a ancho completo, un par de
-// tarjetas iguales (`.../correo-personal/acciones`, equal) y la tarjeta del efecto.
+// tarjetas iguales (`.../correo-personal/acciones`, equal) y la del resultado.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   apiCargarCorreoPersonal,
-  apiEfectoCorreoPersonal,
   apiGuardarCorreoPersonal,
   apiSortearCorreoPersonal,
   normalizeCargaCorreoPersonal,
   type CambioDeCorreoPersonal,
   type CampanaCorreoPersonal,
   type CargaCorreoPersonal,
-  type EfectoCorreoPersonal,
 } from "../../../api/mailSeguimiento";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
@@ -29,15 +28,18 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { LoadingBlock } from "../../../components/States";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { BarChart3, CalendarClock, Contact, Loader2, Shuffle, Upload } from "../../../vendor/lucide-react";
+import { Contact, Loader2, Shuffle, Upload } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { motivoDeFallo } from "../correos/mailchimpPorApiModel";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { aProgramado, fechaHoraLegible, formatoPct, formatoPuntos, semillaDeHoy } from "./modeloSeguimiento";
+import { fechaHoraLegible, semillaDeHoy } from "./modeloSeguimiento";
+import { BarraDeMedicion } from "./BarraDeMedicion";
 import { IrA, hrefDeContactos } from "./enlacesDeSeguimiento";
+import { ImportarAsignacion } from "./ImportarAsignacion";
 import { AvisoDeConexiones, Chip, Confirmar, Resultado, useConexiones } from "./piezas";
-import { TablaDeComparacion } from "./TablaDeComparacion";
+import { ResultadoDeCanal } from "./ResultadoDeCanal";
 import { useSeguimientoStore } from "./store";
+import { cargarMedicion, useMedicionStore } from "./storeMedicion";
 import { useOperacion } from "./useOperacion";
 
 const SIN_COLUMNA = "__sin_columna__";
@@ -48,7 +50,8 @@ export function CorreoPersonal() {
   const carga = useSeguimientoStore((s) => s.carga);
   const guardado = useOperacion<void>();
   const [proporcion, setProporcion] = useState<string | null>(null);
-  const [desde, setDesde] = useState<string | null>(null);
+  const leidas = useMedicionStore((s) => (s.estado?.resumen.campanas_leidas ?? 0) > 0);
+  useEffect(() => { cargarMedicion(); }, []);
   if (!estado) return carga === "error" ? null : <LoadingBlock label="Leyendo el correo personal" />;
   const cp = estado.correo_personal;
   const porId = new Map(estado.campanas.map((c) => [c.campaign_id, c]));
@@ -62,13 +65,6 @@ export function CorreoPersonal() {
   const guardarProporcion = () => {
     if (!pctValida || Number(pct) === Math.round(cp.proporcion * 100)) { setProporcion(null); return; }
     void guardar({ proporcion: Number(pct) / 100 }).then(() => setProporcion(null));
-  };
-  const valorDesde = desde ?? cp.desde;
-  const guardarDesde = () => {
-    if (desde === null) return;
-    const v = aProgramado(desde);
-    if ((desde && !v) || v === cp.desde) { setDesde(null); return; }
-    void guardar({ desde: v }).then(() => setDesde(null));
   };
 
   const columnas: PulsoTableColumna<CampanaCorreoPersonal>[] = [
@@ -109,6 +105,7 @@ export function CorreoPersonal() {
 
   return (
     <>
+      <BarraDeMedicion informe={leidas} />
       <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp">
         <header className="rec-seg-cabeza">
           <h3 id="rec-seg-cp" className="rec-seg-titulo"><Contact size={16} aria-hidden /> Correo personal</h3>
@@ -142,15 +139,6 @@ export function CorreoPersonal() {
               onKeyDown={(e) => { if (e.key === "Enter") guardarProporcion(); }}
             />
           </PulsoField>
-          <PulsoField label="Primer envío al correo personal">
-            <PulsoInput
-              type="datetime-local"
-              value={valorDesde}
-              disabled={guardado.corriendo}
-              onChange={(e) => setDesde(e.target.value)}
-              onBlur={guardarDesde}
-            />
-          </PulsoField>
         </PulsoFieldRow>
         {guardado.error ? <p className="rec-seg-error" role="alert">{guardado.error}</p> : null}
       </section>
@@ -160,7 +148,7 @@ export function CorreoPersonal() {
         <CargaCorreoPersonalTarjeta />
       </div>
 
-      <EfectoTarjeta />
+      <ResultadoDeCanal />
     </>
   );
 }
@@ -227,6 +215,7 @@ function SorteoCorreoPersonal() {
           })}
         />
       ) : null}
+      <ImportarAsignacion conBrazos />
     </section>
   );
 }
@@ -248,7 +237,7 @@ function CargaCorreoPersonalTarjeta() {
   }, "No se pudieron cargar los correos personales.");
 
   return (
-    <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp-carga">
+    <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp-carga" data-qa-geometry-group="material-campo/correo/seguimiento/correo-personal/carga" data-qa-geometry-contract="intrinsic">
       <header className="rec-seg-cabeza">
         <h3 id="rec-seg-cp-carga" className="rec-seg-titulo"><Upload size={16} aria-hidden /> Carga en Mailchimp</h3>
         {cp.cargado_en ? <Chip tono="hecho">Hecho</Chip> : null}
@@ -272,73 +261,6 @@ function CargaCorreoPersonalTarjeta() {
           }))}
         />
       ) : cp.cargado_en ? <p className="rec-seg-nota">Cargados el {fechaHoraLegible(cp.cargado_en)}.</p> : null}
-    </section>
-  );
-}
-
-function EfectoTarjeta() {
-  const estado = useSeguimientoStore((s) => s.estado);
-  const op = useOperacion<EfectoCorreoPersonal>();
-  if (!estado) return null;
-  const cp = estado.correo_personal;
-  const falta = !cp.sorteado_en ? "Asigna primero al azar." : !cp.desde ? "Indica el primer envío al correo personal." : "";
-  const e = op.resultado;
-  const t = e?.total ?? null;
-
-  return (
-    <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp-efecto">
-      <header className="rec-seg-cabeza">
-        <h3 id="rec-seg-cp-efecto" className="rec-seg-titulo"><BarChart3 size={16} aria-hidden /> Efecto del correo personal</h3>
-        {cp.desde ? <Chip><CalendarClock size={12} aria-hidden /> Desde {fechaHoraLegible(cp.desde)}</Chip> : null}
-      </header>
-      <span className="rec-seg-acciones">
-        <PulsoButton variant="secondary" size="sm" disabled={Boolean(falta) || op.corriendo} title={falta || undefined} onClick={() => void op.correr(() => apiEfectoCorreoPersonal(), "No se pudo leer el efecto.")}>
-          {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <BarChart3 size={14} aria-hidden />} Leer el efecto
-        </PulsoButton>
-      </span>
-      {falta ? <p className="rec-seg-nota">{falta}</p> : null}
-      {op.error ? <p className="rec-seg-error" role="alert">{op.error}</p> : null}
-      {e && t && t.xA + t.xB > 0 ? (
-        <>
-          <dl className="rec-seg-ab">
-            <div className="rec-seg-brazo is-a">
-              <dt>Correo personal</dt>
-              <dd>{formatoPct(t.pctA)}</dd>
-              <small>{formatoConteo(t.xA)} de {formatoConteo(t.nA)}</small>
-            </div>
-            <div className="rec-seg-brazo is-b">
-              <dt>Control</dt>
-              <dd>{formatoPct(t.pctB)}</dd>
-              <small>{formatoConteo(t.xB)} de {formatoConteo(t.nB)}</small>
-            </div>
-            <div>
-              <dt>Diferencia</dt>
-              <dd>{formatoPuntos(t.dif_pp)}</dd>
-              <small>{e.cmh?.p_txt ?? ""}</small>
-            </div>
-          </dl>
-          {e.lectura ? <p className="rec-seg-lectura">{e.lectura}</p> : null}
-          <TablaDeComparacion
-            ariaLabel="Efecto del correo personal por público"
-            filas={e.publicos}
-            total={t}
-            nombreA="Correo personal"
-            nombreB="Control"
-            rotuloDiferencia="Diferencia, personal menos control"
-          />
-          {e.rechazados ? (
-            <p className="rec-seg-nota">
-              {formatoConteo(e.rechazados)} {e.rechazados === 1 ? "correo rechazado sigue" : "correos rechazados siguen"} en el grupo del correo personal.
-            </p>
-          ) : null}
-        </>
-      ) : e ? (
-        <EstadoVacio
-          icono={<BarChart3 size={18} />}
-          titulo="Todavía no hay completas que medir"
-          descripcion={e.lectura || "Nadie de la medición completó la encuesta desde el primer envío al correo personal."}
-        />
-      ) : null}
     </section>
   );
 }

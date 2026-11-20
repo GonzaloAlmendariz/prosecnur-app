@@ -1,7 +1,9 @@
 // Seguimiento > Prueba de horarios: seis pasos en el orden en que se hacen, cada
 // uno con su estado (hecho, sigue, pendiente) para que quien llega a mitad sepa
 // dónde va. 1 públicos y horario de oficina, 2 asignación al azar, 3 etiquetas en Mailchimp,
-// 4 plan de recordatorios, 5 borradores por grupo, 6 resultados.
+// 4 plan de recordatorios, 5 borradores por grupo, 6 resultados (campañas por
+// recordatorio y una tarjeta por recordatorio, de la medición de envíos). La
+// asignación también se puede importar si se hizo fuera de la app.
 //
 // La app no envía ni programa: crea borradores y la hora se pone en Mailchimp.
 // Contrato de Superficie: `.../horarios/pasos` (intrinsic), un paso por fila.
@@ -10,7 +12,6 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import {
   apiEtiquetarGrupos,
-  apiResultadosDeHorario,
   apiGuardarHorario,
   apiLeerEnvios,
   apiSortearHorario,
@@ -46,31 +47,24 @@ import {
 import { IrA } from "./enlacesDeSeguimiento";
 import { pasoAbierto, faltaDelPaso, resumenDelPaso } from "./modeloTablero";
 import { AvisoDeConexiones, Confirmar, Resultado, useConexiones } from "./piezas";
+import { BarraDeMedicion } from "./BarraDeMedicion";
+import { ImportarAsignacion } from "./ImportarAsignacion";
+import { MedicionDeHorarios } from "./MedicionDeHorarios";
 import { PlanDeRecordatorios } from "./PlanDeRecordatorios";
-import { ResultadosDeHorarios } from "./ResultadosDeHorarios";
 import { useSeguimientoStore } from "./store";
+import { cargarMedicion, useMedicionStore } from "./storeMedicion";
 import { useOperacion } from "./useOperacion";
 
 export function PruebaDeHorarios() {
   const estado = useSeguimientoStore((s) => s.estado);
   const carga = useSeguimientoStore((s) => s.carga);
   const pedidos = useSeguimientoStore((s) => s.pasosAbiertos);
-  const hayResultados = useSeguimientoStore((s) => Boolean(s.resultados?.rondas.length));
+  const hayResultados = useMedicionStore((s) => Boolean(s.resultados?.recordatorios.length));
+  const leidas = useMedicionStore((s) => (s.estado?.resumen.campanas_leidas ?? 0) > 0);
   const [remitente, setRemitente] = useState<Remitente>(leerRemitente);
-  // Los resultados se leen al entrar a la pestaña, no al abrir el paso 6: la cabecera los
-  // muestra y el paso 6 se abre solo cuando hay datos (si se leyeran al abrirlo, nunca se abriría).
-  const sorteado = Boolean(estado?.horario.sorteado_en);
-  const pedidoHorizonte = useSeguimientoStore((s) => s.horizonte);
-  const horizonte = pedidoHorizonte ?? estado?.horario.horizonte_h ?? 24;
-  useEffect(() => {
-    if (!sorteado) return undefined;
-    let vigente = true;
-    apiResultadosDeHorario(horizonte)
-      .then((res) => { if (vigente) useSeguimientoStore.getState().setResultados(res); })
-      // Sin lectura la cabecera dice "Sin resultados" y el paso 6 muestra el error al abrirlo.
-      .catch(() => undefined);
-    return () => { vigente = false; };
-  }, [horizonte, sorteado]);
+  // La medición se lee al entrar a la pestaña, no al abrir el paso 6: la cabecera la
+  // muestra y el paso 6 se abre solo cuando hay datos (si se leyera al abrirlo, nunca se abriría).
+  useEffect(() => { cargarMedicion(); }, []);
   if (!estado) return carga === "error" ? null : <LoadingBlock label="Leyendo la prueba de horarios" />;
   const pasos = pasosDeLaPrueba(estado.horario);
   const contenido: Record<PasoDeLaPrueba["id"], ReactNode> = {
@@ -79,12 +73,13 @@ export function PruebaDeHorarios() {
     etiquetas: <PasoEtiquetas />,
     plan: <PlanDeRecordatorios remitente={remitente} />,
     borradores: <PasoBorradores remitente={remitente} onRemitente={setRemitente} />,
-    resultados: <ResultadosDeHorarios />,
+    resultados: <MedicionDeHorarios />,
   };
 
   return (
     <>
       <AvisoDeConexiones necesita={["mailchimp"]} />
+      <BarraDeMedicion informe={leidas} />
       <ol
         className="rec-seg-pasos"
         aria-label="Pasos de la prueba de horarios"
@@ -322,6 +317,7 @@ function PasoSorteo() {
           }))}
         />
       ) : null}
+      <ImportarAsignacion />
     </>
   );
 }
