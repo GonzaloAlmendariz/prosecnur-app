@@ -16,12 +16,28 @@
 
 .MMED_PDF_SERIES <- c("#002457", "#b7791f", "#0f766e", "#7c3aed", "#be123c", "#5f6b7a")
 
-.mmed_pdf_fmt_or <- function(v) {
-  if (is.null(v$or) || is.na(v$or)) return("")
-  sprintf("%s a favor de %s", formatC(v$or, format = "f", digits = 2), v$or_favor)
+.mmed_pdf_dif <- function(f) if (is.na(f$dif_pp %||% NA)) "" else sprintf("%+.2f puntos", f$dif_pp)
+
+# El valor p en palabras: "Diferencia clara (p = 0.001)" o "Puede ser azar (p = 0.44)".
+.mmed_pdf_lectura_p <- function(v, mayuscula = TRUE) {
+  p <- suppressWarnings(as.numeric(v$p %||% NA))
+  txt <- if (is.na(p)) "sin prueba" else if (p < 0.05) "diferencia clara" else "puede ser azar"
+  if (mayuscula) txt <- paste0(toupper(substr(txt, 1, 1)), substring(txt, 2))
+  if (nzchar(v$p_txt %||% "")) sprintf("%s (%s)", txt, v$p_txt) else txt
 }
 
-.mmed_pdf_dif <- function(f) if (is.na(f$dif_pp %||% NA)) "" else sprintf("%+.2f puntos", f$dif_pp)
+# Distancia entre dos porcentajes, sin signo: "0.53 puntos".
+.mmed_pdf_puntos <- function(dif) if (is.na(dif %||% NA)) "" else sprintf("%s puntos", formatC(abs(dif), format = "f", digits = 2))
+
+# Resultado de una comparación en palabras: quién respondió más y por cuánto.
+.mmed_pdf_resultado <- function(v, nombreA, nombreB) {
+  f <- v$total
+  if (nzchar(v$ganador %||% "")) {
+    otro <- if (identical(v$ganador, nombreA)) nombreB else nombreA
+    return(list(titulo = sprintf("Mejor %s", v$ganador), detalle = sprintf("%s más que %s", .mmed_pdf_puntos(f$dif_pp), otro)))
+  }
+  list(titulo = "Sin diferencia clara", detalle = sprintf("Diferencia de %s", .mmed_pdf_puntos(f$dif_pp)))
+}
 
 # Encabezado de bloque: franja navy y título.
 .mmed_pdf_cabeza <- function(titulo, sub, x, y, w, tk, ty) {
@@ -59,7 +75,7 @@
   cw <- c(0.28, 0.24, 0.24, 0.24) * w
   xs <- x + c(0, cumsum(cw))
   .mph_pdf_rect(x, y, w, 0.020, fill = tk$tbl_header, r = 0.003)
-  cabs <- c("Público, 24 horas", r$brazoA, r$brazoB, "Diferencia (IC 95 %)")
+  cabs <- c("Público, 24 horas", r$brazoA, r$brazoB, "Diferencia en puntos")
   for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, y - 0.010, ty$eyebrow + 0.6, tk$navy, "bold")
   yy <- y - 0.020
   for (k in seq_along(filas)) {
@@ -74,7 +90,7 @@
       .mph_pdf_txt(sprintf("%s (%s)", .mmed_pct_txt(f[[paste0("pct", g)]]), .mmed_k_de_n(f[[paste0("x", g)]], f[[paste0("n", g)]])),
                    xs[i] + 0.006, yc, ty$eyebrow + 1, .MPH_PDF_COL[[g]], face)
     }
-    dif <- if (is.na(f$dif_pp)) "" else sprintf("%+.2f (%+.2f a %+.2f)", f$dif_pp, f$dif_li, f$dif_ls)
+    dif <- if (is.na(f$dif_pp)) "" else sprintf("%+.2f (de %+.2f a %+.2f)", f$dif_pp, f$dif_li, f$dif_ls)
     .mph_pdf_txt(dif, xs[4] + 0.006, yc, ty$eyebrow + 1, tk$ink, face)
     yy <- yy - fila_h
     grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(yy), gp = grid::gpar(col = tk$rule, lwd = 0.4))
@@ -148,12 +164,14 @@
   .mmed_pdf_brazo(r$brazoA, v24$total, v2$total, "A", xs[1], yb, cw[1], identical(v24$ganador, r$brazoA), tk, ty)
   .mmed_pdf_brazo(r$brazoB, v24$total, v2$total, "B", xs[2], yb, cw[2], identical(v24$ganador, r$brazoB), tk, ty)
   xc <- xs[3]
-  .mph_pdf_txt("Diferencia a 24 horas", xc, yb, ty$caption, tk$soft)
-  .mph_pdf_txt(.mmed_pdf_dif(v24$total), xc, yb - 0.018, ty$body + 1, tk$ink, "bold")
-  .mph_pdf_txt(sprintf("Razón de odds %s", .mmed_pdf_fmt_or(v24)), xc, yb - 0.036, ty$caption, tk$ink)
-  .mph_pdf_txt(v24$p_txt, xc, yb - 0.051, ty$caption, tk$ink, "bold")
-  .mph_pdf_txt(sprintf("%s.", paste0(toupper(substr(v24$metodo_txt, 1, 1)), substring(v24$metodo_txt, 2))), xc, yb - 0.064, ty$eyebrow + 0.6, tk$soft)
-  .mph_pdf_txt(sprintf("A 2 horas: %s, %s", .mmed_pdf_dif(v2$total), v2$p_txt), xc, yb - 0.078, ty$eyebrow + 0.6, tk$soft)
+  res24 <- .mmed_pdf_resultado(v24, r$brazoA, r$brazoB)
+  .mph_pdf_txt("Resultado a 24 horas", xc, yb, ty$caption, tk$soft)
+  .mph_pdf_txt(res24$titulo, xc, yb - 0.018, ty$body + 1, if (nzchar(v24$ganador %||% "")) .MPH_PDF_COL$gana else tk$ink, "bold")
+  .mph_pdf_txt(res24$detalle, xc, yb - 0.036, ty$caption, tk$ink)
+  .mph_pdf_txt(.mmed_pdf_lectura_p(v24), xc, yb - 0.051, ty$caption, tk$ink)
+  # En dos renglones: en una sola línea invade el eje de la curva vecina.
+  .mph_pdf_txt(sprintf("A 2 horas: %s,", .mmed_pdf_puntos(v2$total$dif_pp)), xc, yb - 0.068, ty$eyebrow + 0.6, tk$soft)
+  .mph_pdf_txt(.mmed_pdf_lectura_p(v2, FALSE), xc, yb - 0.080, ty$eyebrow + 0.6, tk$soft)
   .mph_pdf_txt("Completas acumuladas, primeras 24 horas", xs[4], yb, ty$eyebrow + 0.6, tk$navy, "bold")
   hs <- vapply(r$curva, function(c) as.numeric(c$horas), 0)
   .mmed_pdf_curvas(hs, list(vapply(r$curva, function(c) as.numeric(c$pctA %||% NA), 0), vapply(r$curva, function(c) as.numeric(c$pctB %||% NA), 0)),
@@ -207,10 +225,10 @@
 
 # Tabla resumen a 24 horas.
 .mmed_pdf_tabla_resumen <- function(recs, x, y, w, tk, ty, fila_h = 0.024) {
-  cw <- c(0.17, 0.20, 0.20, 0.13, 0.18, 0.12) * w
+  cw <- c(0.17, 0.20, 0.20, 0.31, 0.12) * w
   xs <- x + c(0, cumsum(cw))
   .mph_pdf_rect(x, y, w, 0.022, fill = tk$tbl_header, r = 0.003)
-  cabs <- c("Recordatorio", "Brazo A", "Brazo B", "Diferencia", "Razón de odds", "Valor p")
+  cabs <- c("Recordatorio", "Hora 1", "Hora 2", "Resultado", "Valor p")
   for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
   yy <- y - 0.022
   for (r in recs) {
@@ -224,11 +242,12 @@
                    .MPH_PDF_COL[[g]], if (identical(v$ganador, nombre)) "bold" else "plain")
       .mph_pdf_txt(.mmed_k_de_n(f[[paste0("x", g)]], f[[paste0("n", g)]]), xs[i] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
     }
-    .mph_pdf_txt(.mmed_pdf_dif(f), xs[4] + 0.006, yc, ty$code, tk$ink)
-    .mph_pdf_txt(if (is.na(v$or %||% NA)) "" else formatC(v$or, format = "f", digits = 2), xs[5] + 0.006, yc + 0.005, ty$code, tk$ink)
-    .mph_pdf_txt(if (nzchar(v$or_favor %||% "")) sprintf("a favor de %s", v$or_favor) else "", xs[5] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
-    .mph_pdf_txt(sub("^p ", "", sub("^p = ", "", v$p_txt)), xs[6] + 0.006, yc, ty$code, if (nzchar(v$ganador)) .MPH_PDF_COL$gana else tk$ink,
+    res <- .mmed_pdf_resultado(v, r$brazoA, r$brazoB)
+    .mph_pdf_txt(res$titulo, xs[4] + 0.006, yc + 0.005, ty$code, if (nzchar(v$ganador)) .MPH_PDF_COL$gana else tk$ink,
                  if (nzchar(v$ganador)) "bold" else "plain")
+    .mph_pdf_txt(res$detalle, xs[4] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
+    .mph_pdf_txt(sub("^p ", "", sub("^p = ", "", v$p_txt)), xs[5] + 0.006, yc + 0.005, ty$code, tk$ink)
+    .mph_pdf_txt(if (is.na(v$p %||% NA)) "" else if (v$p < 0.05) "clara" else "puede ser azar", xs[5] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
     yy <- yy - fila_h
     grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(yy), gp = grid::gpar(col = tk$rule, lwd = 0.4))
   }
@@ -318,25 +337,22 @@
   series <- Filter(function(s) s$n > 0, res$series)
   concl <- unlist(res$conclusiones)
 
-  # 1. Resumen.
+  # 1. Portada: las respuestas primero (cuántos recordatorios tuvieron una hora mejor, el canal y la base),
+  # la tabla de resultados en palabras y las conclusiones. El gráfico de horas va donde quepa.
+  n_mejor <- sum(vapply(recs, function(r) nzchar(r$ventanas$h24$ganador %||% ""), NA))
   kpis <- list(
-    list(as.character(length(recs)), if (length(recs) == 1L) "recordatorio comparado" else "recordatorios comparados"),
-    list(.mmed_n_txt(res$atribucion$completas), "completas con enlace personal"),
-    list(.mmed_pct_txt(if (res$atribucion$completas) 100 * res$atribucion$por_clic / res$atribucion$completas else NA, 0),
-         "de las completas con un clic registrado"),
-    list(if (isTRUE(canal$hay)) sub(" %$", " puntos", .mmed_pct_txt(canal$total$pctA - canal$total$pctB, 2)) else "",
-         if (isTRUE(canal$hay)) "diferencia de la prueba de canal" else "sin prueba de canal"))
-  kw <- (W - 3 * 0.014) / 4; kh <- 0.062
+    list(sprintf("%d de %d", n_mejor, length(recs)),
+         if (length(recs) == 1L) "recordatorio con una hora claramente mejor" else "recordatorios con una hora claramente mejor"),
+    if (isTRUE(canal$hay)) {
+      list(sprintf("%s%s", if ((canal$total$dif_pp %||% 0) >= 0) "+" else "\u2212", .mmed_pdf_puntos(canal$total$dif_pp)),
+           sprintf("con correo personal; %s", .mmed_pdf_lectura_p(canal, FALSE)))
+    } else list("Sin prueba", "de canal"),
+    list(.mmed_n_txt(res$atribucion$completas), "completas medidas hasta el corte"))
+  kw <- (W - 2 * 0.014) / 3; kh <- 0.062
   for (i in seq_along(kpis)) .mph_pdf_kpi(m + (i - 1) * (kw + 0.014), y, kw, kh, kpis[[i]][[1]], kpis[[i]][[2]], tk, ty)
   y <- y - kh - 0.030
   if (length(recs)) {
-    y <- .mph_pdf_seccion("Hora de cada brazo en cada recordatorio", m, y, tk, ty)
-    y <- .mmed_pdf_linea_horas(recs, m, y - 0.016, W, tk, ty)
-    y <- y - 0.010
-    .mph_pdf_txt("Azul, brazo A; ocre, brazo B. Un borde verde marca la hora con más completas a 24 horas (p < 0.05).",
-                 m, y, ty$eyebrow + 0.6, tk$soft)
-    y <- y - 0.032
-    y <- .mph_pdf_seccion("Completas en las primeras 24 horas de cada envío", m, y, tk, ty)
+    y <- .mph_pdf_seccion("Resultado de cada recordatorio a las 24 horas", m, y, tk, ty)
     y <- .mmed_pdf_tabla_resumen(recs, m, y, W, tk, ty) - 0.026
   }
   concl_en_portada <- FALSE
@@ -349,13 +365,25 @@
         y <- .mph_pdf_parrafo(t, m + 0.018, y, W - 0.02, ty$code, tk$ink) - 0.008
       }
       concl_en_portada <- TRUE
+      y <- y - 0.018
     }
   }
+  alto_horas <- 0.090 + 0.026 * length(recs)
+  linea_horas <- function() {
+    y <<- .mph_pdf_seccion("Hora de cada recordatorio", m, y, tk, ty)
+    y <<- .mmed_pdf_linea_horas(recs, m, y - 0.016, W, tk, ty) - 0.010
+    .mph_pdf_txt("Azul, hora 1; ocre, hora 2. El borde verde marca la hora que respondió claramente más a las 24 horas.",
+                 m, y, ty$eyebrow + 0.6, tk$soft)
+    y <<- y - 0.034
+  }
+  horas_hechas <- FALSE
+  if (length(recs) && y - alto_horas >= piso) { linea_horas(); horas_hechas <- TRUE }
 
   # 2. Tarjetas por recordatorio.
   if (length(recs)) {
     y <- nueva()
-    y <- .mmed_pdf_cabeza("Cada recordatorio", "Por brazo, las completas en las primeras 24 y 2 horas desde la hora real de envío de su campaña.", m, y, W, tk, ty)
+    if (!horas_hechas) linea_horas()
+    y <- .mmed_pdf_cabeza("Cada recordatorio", "Por hora de envío, el porcentaje que completó en las primeras 24 y 2 horas, contadas desde que salió su campaña.", m, y, W, tk, ty)
     for (r in recs) {
       cabe(.mmed_pdf_alto_tarjeta(r) + 0.014)
       y <- .mmed_pdf_tarjeta(r, m, y, W, tk, ty) - 0.016
@@ -378,10 +406,10 @@
       .mph_pdf_txt(sprintf("%s completaron", .mmed_k_de_n(f[[paste0("x", g)]], f[[paste0("n", g)]])), x, y - 0.056, ty$caption, tk$soft)
     }
     xc <- m + 0.012 + 2 * colw
-    .mph_pdf_txt("Diferencia", xc, y, ty$caption, tk$soft)
-    .mph_pdf_txt(.mmed_pdf_dif(f), xc, y - 0.017, ty$body + 1, tk$ink, "bold")
-    .mph_pdf_txt(sprintf("Razón de odds %s", .mmed_pdf_fmt_or(canal)), xc, y - 0.034, ty$caption, tk$ink)
-    .mph_pdf_txt(sprintf("%s, %s", canal$p_txt, canal$metodo_txt), xc, y - 0.049, ty$caption, tk$ink)
+    .mph_pdf_txt("Resultado", xc, y, ty$caption, tk$soft)
+    .mph_pdf_txt(sprintf("Con correo personal, %s %s", .mmed_pdf_puntos(f$dif_pp), if ((f$dif_pp %||% 0) >= 0) "más" else "menos"),
+                 xc, y - 0.017, ty$body, tk$ink, "bold")
+    .mph_pdf_txt(.mmed_pdf_lectura_p(canal), xc, y - 0.034, ty$caption, tk$ink)
     y <- y - 0.082
     # Por público.
     cw <- c(0.30, 0.26, 0.26, 0.18) * W; xs <- m + c(0, cumsum(cw))
@@ -418,11 +446,11 @@
   # 4. Flujo de respuesta.
   if (length(series)) {
     cabe(0.27 + 0.024 * length(series) + 0.20)
-    y <- .mmed_pdf_cabeza("Flujo de respuesta", "Cada serie reúne envíos; una completa cuenta para el envío del último clic antes de completar.", m, y, W, tk, ty)
+    y <- .mmed_pdf_cabeza("Flujo de respuesta", "Cuántos completaron después de cada grupo de campañas y qué tan rápido lo hicieron.", m, y, W, tk, ty)
     cols <- rep(.MMED_PDF_SERIES, length.out = length(series))
     cw <- c(0.26, 0.11, 0.15, 0.15, 0.11, 0.11, 0.11) * W; xs <- m + c(0, cumsum(cw))
     .mph_pdf_rect(m, y, W, 0.022, fill = tk$tbl_header, r = 0.003)
-    cabs <- c("Serie", "Envíos", "En 24 horas", "En 2 horas", "Con clic", "Mediana", "Completas")
+    cabs <- c("Serie", "Recibieron", "En 24 horas", "En 2 horas", "Hicieron clic", "Tiempo típico", "Completas")
     for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
     y <- y - 0.022
     for (i in seq_along(series)) {
@@ -438,7 +466,7 @@
       y <- y - 0.024
       grid::grid.lines(x = .mph_u(c(m, m + W)), y = .mph_u(y), gp = grid::gpar(col = tk$rule, lwd = 0.4))
     }
-    y <- .mph_pdf_parrafo("Envíos: personas que recibieron cada campaña de la serie sin haber completado antes. Con clic: envíos en los que la persona hizo clic en el enlace de la encuesta. Mediana: horas desde el envío hasta completar.",
+    y <- .mph_pdf_parrafo("Recibieron: personas que recibieron alguna campaña de la serie y aún no habían completado. Hicieron clic: de ellas, cuántas abrieron el enlace de la encuesta desde ese correo. Tiempo típico: la mitad de quienes completaron lo hizo antes de ese tiempo, contado desde el envío. Cada completa cuenta para el correo del último clic antes de completar.",
                           m, y - 0.010, W, ty$eyebrow + 0.6, tk$soft) - 0.022
     .mph_pdf_txt("Completas acumuladas desde el envío", m, y, ty$caption, tk$navy, "bold")
     y <- .mmed_pdf_leyenda(vapply(series, function(s) s$nombre, ""), cols, m, y - 0.016, tk, ty)
@@ -471,15 +499,17 @@
     y <- y - 0.016
   }
   notas <- list(
-    c("Destinatarios", "Quienes figuran en el reporte de envío de Mailchimp de las campañas de cada brazo, sin quienes ya habían completado antes del envío. Quien recibió en los dos brazos de un recordatorio queda fuera de esa comparación."),
+    c("Porcentaje que completó", "De cada 100 personas que recibieron el correo de esa hora, cuántas completaron la encuesta en las primeras 24 horas (o 2 horas), contadas desde que salió su campaña."),
+    c("Quiénes cuentan", "Quienes figuran en el reporte de envío de Mailchimp. No cuentan quienes ya habían completado antes del envío ni quien recibió las dos horas de un mismo recordatorio."),
+    c("Puntos", "La distancia entre dos porcentajes: 2.57 % contra 2.04 % es una diferencia de 0.53 puntos. En las tablas por público, el rango entre paréntesis es donde probablemente está la diferencia real (intervalo del 95 %)."),
+    c("Diferencia clara o puede ser azar", "Clara si el valor p es menor que 0.05: una diferencia así rara vez aparece por casualidad. Se calcula con la prueba de Cochran-Mantel-Haenszel, que compara dentro de cada público; con un solo público, con la prueba exacta de Fisher."),
     c("Completa", "Respuesta completa en SurveyMonkey con el enlace personal (el id de las bases), contada una vez, a la hora en que se completó."),
-    c("Ventanas", "2 y 24 horas desde la hora real de envío de la campaña de cada persona. Con recordatorios día por medio, una ventana más larga del envío de la noche alcanzaría el recordatorio siguiente."),
-    c("Comparación", "Cochran-Mantel-Haenszel con cada público como estrato; con un solo público, prueba exacta de Fisher. La razón de odds se informa a favor del brazo con más completas. Cada diferencia lleva su intervalo del 95 % (Newcombe)."),
-    c("Atribución", "Una completa se asigna al último clic de la persona en el enlace de la encuesta, en cualquiera de sus correos, hasta un minuto después de completar. Sin clic, a la última campaña que recibió. Las aperturas no se usan."),
-    c("Prueba de canal", "Intención de tratar: cuenta a todo el grupo asignado, haya o no recibido el correo personal, desde el primer envío a esa dirección."))
+    c("Por dónde entró", "Cada completa se asigna al último clic de la persona en el enlace de la encuesta, en cualquiera de sus correos. Sin clic registrado, a la última campaña que recibió. Las aperturas no se usan."),
+    c("Prueba de canal", "Compara a todo el grupo asignado al correo personal contra el control, haya recibido o no el correo personal, desde el primer envío a esa dirección."),
+    c("Por qué 24 horas", "Los recordatorios salieron día por medio: una ventana más larga del envío de la noche alcanzaría el recordatorio siguiente."))
   colw <- (W - 0.05) / 2
   alto_nota <- function(n) .mph_pdf_alto_parrafo(n[[2]], colw - 0.01, ty$caption) + 0.026
-  izq <- notas[c(1, 3, 5)]; der <- notas[c(2, 4, 6)]
+  izq <- notas[c(1, 3, 5, 7)]; der <- notas[c(2, 4, 6, 8)]
   caja_h <- max(sum(vapply(izq, alto_nota, 0)), sum(vapply(der, alto_nota, 0))) + 0.05
   cabe(caja_h)
   .mph_pdf_rect(m, y, W, caja_h, fill = tk$canvas, col = tk$tbl_frame)

@@ -105,7 +105,7 @@ test_that("recordatorio: un público con un solo brazo queda excluido con su mot
               brazos = list(list(nombre = "Mañana", campanas = c("cmA1", "cmA2")), list(nombre = "Noche", campanas = "cmB1")))
   r <- .mmed_recordatorio(rec, v, corte = t_utc("2026-11-20 12:00:00"))
   expect_equal(vapply(r$excluidos, function(e) e$publico, ""), "Profesores")
-  expect_match(r$excluidos[[1]]$motivo, "solo recibió en el brazo Mañana")
+  expect_match(r$excluidos[[1]]$motivo, "solo recibió uno de los dos correos (Mañana)", fixed = TRUE)
   expect_equal(r$ventanas$h24$metodo, "fisher")
 })
 
@@ -274,9 +274,9 @@ test_that("las completas de la portada se cuentan hasta el corte, igual que la h
   expect_equal(res$atribucion$completas, res$hora_del_dia$total)
 })
 
-test_that("los miles llevan espacio duro para que el ajuste de línea no los parta", {
-  expect_identical(.mmed_n_txt(2269), "2 269")
-  expect_identical(.mmed_k_de_n(41, 2269), "41 de 2 269")
+test_that("los miles llevan coma, como en pantalla", {
+  expect_identical(.mmed_n_txt(2269), "2,269")
+  expect_identical(.mmed_k_de_n(41, 2269), "41 de 2,269")
 })
 
 # Contrato de artefactos del informe (patrón expect_report_artifacts_registered): la medición

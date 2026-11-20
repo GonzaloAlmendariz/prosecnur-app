@@ -87,8 +87,8 @@
 
 .mmed_pct_txt <- function(x, digitos = 2) if (is.null(x) || is.na(x)) "" else sprintf("%s %%", formatC(x, format = "f", digits = digitos))
 
-# Espacio duro como separador de miles: el ajuste de línea no parte "2 269" en dos renglones.
-.mmed_n_txt <- function(x) formatC(as.numeric(x), format = "d", big.mark = "\u00a0")
+# Miles con coma, como la pantalla y el resto de la app ("9,074"; decisión de Gonzalo, 20/11).
+.mmed_n_txt <- function(x) formatC(as.numeric(x), format = "d", big.mark = ",")
 
 .mmed_k_de_n <- function(k, n) sprintf("%s de %s", .mmed_n_txt(k), .mmed_n_txt(n))
 
@@ -195,7 +195,7 @@
   # Un público con un solo brazo no entra a la comparación.
   con_ambos <- publicos[vapply(publicos, function(pu) all(c("A", "B") %in% d$brazo[d$publico == pu]), TRUE)]
   excluidos <- lapply(setdiff(publicos, con_ambos), function(pu) list(
-    publico = pu, motivo = sprintf("solo recibió en el brazo %s", nombres[match(unique(d$brazo[d$publico == pu])[1], c("A", "B"))])))
+    publico = pu, motivo = sprintf("solo recibió uno de los dos correos (%s)", nombres[match(unique(d$brazo[d$publico == pu])[1], c("A", "B"))])))
   dc <- d[d$publico %in% con_ambos, , drop = FALSE]
   medir <- function(h) {
     y <- !is.na(dc$horas) & dc$horas <= h
@@ -482,12 +482,12 @@
     perdedor <- if (identical(v$ganador, r$brazoA)) r$brazoB else r$brazoA
     pg <- if (identical(v$ganador, r$brazoA)) v$total$pctA else v$total$pctB
     pp <- if (identical(v$ganador, r$brazoA)) v$total$pctB else v$total$pctA
-    out <- c(out, sprintf("En el %s (%s) las %s superaron a las %s en las primeras 24 horas: %s contra %s (%s).",
+    out <- c(out, sprintf("En el %s (%s) las %s superaron a las %s: completó el %s contra el %s en las primeras 24 horas (diferencia clara, %s).",
                           r$etiqueta, r$dia, v$ganador, perdedor, .mmed_pct_txt(pg), .mmed_pct_txt(pp), v$p_txt))
   }
   if (length(emp)) {
-    labs <- vapply(emp, function(r) sprintf("%s (%s, %s contra %s, %s)", r$etiqueta, r$dia, r$brazoA, r$brazoB, v24(r)$p_txt), "")
-    out <- c(out, sprintf("Sin diferencia clara a 24 horas en %s.", .mmed_lista(labs)))
+    labs <- vapply(emp, function(r) r$etiqueta, "")
+    out <- c(out, sprintf("En %s ninguna de las dos horas fue claramente mejor a las 24 horas.", .mmed_lista(labs)))
   }
   # La misma franja gana con los grupos cruzados.
   if (length(gan) >= 2L) {
@@ -503,15 +503,16 @@
   cruzados <- Filter(function(r) isTRUE(r$cruce), comp)
   for (r in cruzados) {
     v <- v24(r)
-    out <- c(out, sprintf("Con los grupos cruzados (%s), la diferencia fue de %s puntos (%s): %s.", r$etiqueta,
-                          formatC(abs(v$total$dif_pp), format = "f", digits = 2), v$p_txt,
-                          if (nzchar(v$ganador)) "la hora pesa más que el grupo" else "la ventaja anterior no se sostiene con otro grupo"))
+    out <- c(out, sprintf("En el %s los grupos cambiaron de hora respecto del recordatorio anterior (grupos cruzados): la diferencia fue de %s puntos y %s (%s), %s.",
+                          r$etiqueta, formatC(abs(v$total$dif_pp), format = "f", digits = 2),
+                          if (nzchar(v$ganador)) "es clara" else "puede ser azar", v$p_txt,
+                          if (nzchar(v$ganador)) "así que pesa la hora y no el grupo" else "así que la ventaja anterior no se repitió con el otro grupo"))
   }
   # Ventaja temprana: la ventana de 2 horas favorece a un brazo y la de 24 no.
   for (r in comp) {
     v2 <- r$ventanas$h2
     if (nzchar(v2$ganador %||% "") && !nzchar(v24(r)$ganador %||% "")) {
-      out <- c(out, sprintf("En el %s las %s responden antes (%s en 2 horas, %s), pero a las 24 horas la diferencia desaparece.",
+      out <- c(out, sprintf("En el %s las %s respondieron antes (%s en las primeras 2 horas, %s), pero a las 24 horas ya no hubo diferencia clara.",
                             r$etiqueta, v2$ganador,
                             .mmed_pct_txt(if (identical(v2$ganador, r$brazoA)) v2$total$pctA else v2$total$pctB), v2$p_txt))
     }
@@ -521,8 +522,8 @@
     lect <- if (!is.na(canal$p) && canal$p < 0.05) {
       if (identical(canal$or_favor, "Correo personal")) "escribir también al correo personal suma completas"
       else "el control respondió más"
-    } else "la diferencia todavía no es concluyente"
-    out <- c(out, sprintf("Prueba de canal: quienes reciben también en su correo personal completaron %s (%s) y el control %s (%s); %s (%s).",
+    } else "la diferencia todavía puede ser azar"
+    out <- c(out, sprintf("Prueba de canal: con el correo personal completó el %s (%s) y en el control el %s (%s); %s (%s).",
                           .mmed_pct_txt(t$pctA), .mmed_k_de_n(t$xA, t$nA), .mmed_pct_txt(t$pctB), .mmed_k_de_n(t$xB, t$nB),
                           lect, canal$p_txt))
     vp <- canal$via_personal
