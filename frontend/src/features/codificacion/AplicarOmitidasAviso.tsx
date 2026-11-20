@@ -3,6 +3,7 @@ import { useInRouterContext } from "react-router-dom";
 import { BotonCodificar } from "./SinRecodificarAviso";
 import { DejarEnOtroBoton } from "./DejarEnOtroBoton";
 import { AlertTriangle, Tags } from "../../vendor/lucide-react";
+import { useEntraUnaVez } from "../../components/useEntraUnaVez";
 import type { CodifOmitida, CodifTextosSinCodigo } from "../../api/codificacion";
 import "./AplicarOmitidasAviso.css";
 
@@ -68,6 +69,8 @@ export function AplicarOmitidasAviso({ omitidas, textosSinCodigo, incompletos = 
   const tituloRef = useRef<HTMLElement>(null);
   const hayAlgo = omitidas.length > 0 || textosSinCodigo.length > 0 || incompletos.length > 0;
   const conRouter = useInRouterContext();
+  // Entra con gesto la primera vez que dice esto: al rehacerse el panel cuando termina el trabajo, no repite la entrada.
+  const entra = useEntraUnaVez(`aplicar-omitidas:${JSON.stringify([omitidas, textosSinCodigo, incompletos])}`, "sube");
 
   useEffect(() => {
     if (!enfocar || !hayAlgo) return;
@@ -82,7 +85,7 @@ export function AplicarOmitidasAviso({ omitidas, textosSinCodigo, incompletos = 
       ref={seccionRef}
       id={ID_AVISO_APLICAR}
       className="pulso-codif-omitidas"
-      data-entra="sube"
+      data-entra={entra}
       aria-label="Preguntas y textos que no se aplicaron"
       data-testid="codificacion-aplicar-omitidas"
       // C1: sus bloques (revisión incompleta, preguntas, textos) son secciones independientes.

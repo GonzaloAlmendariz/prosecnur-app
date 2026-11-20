@@ -8,6 +8,7 @@ import { useInRouterContext, useNavigate } from "react-router-dom";
 import { apiCodifNoCategorizar, type CodifSinRecodificar } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
 import { PulsoButton } from "../../components/PulsoButton";
+import { useEntraUnaVez } from "../../components/useEntraUnaVez";
 import { formatoConteoDe } from "../../lib/formatoNumero";
 import { textoPlano } from "../../lib/textoPlano";
 import { urlCodificarPregunta } from "./codificarDireccion";
@@ -20,11 +21,13 @@ export function SinRecodificarAviso({ variables }: { variables: readonly CodifSi
   const filas = variables.map((v) => (decididas[v.parent] ? { ...v, deliberado: true, motivo: decididas[v.parent] } : v));
   const pendientes = filas.filter((v) => !v.deliberado);
   const yaDecididas = filas.filter((v) => v.deliberado);
+  // Entra con gesto la primera vez que lista estas preguntas: al rehacerse el panel, no repite la entrada.
+  const entra = useEntraUnaVez(`sin-recodificar:${variables.map((v) => v.parent).join("\u0001")}`, "sube");
   if (!filas.length) return null;
 
   return (
     // C11: el aviso entra subiendo con un fundido (app/movimiento.css); el Alert del kit no recibe atributos.
-    <div data-entra="sube">
+    <div data-entra={entra}>
       <Alert kind={pendientes.length ? "warn" : "info"}>
         <div className="pulso-sinrecod" data-testid="codificacion-sin-recodificar">
           {pendientes.length ? (
