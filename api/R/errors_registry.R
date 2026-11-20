@@ -1230,6 +1230,7 @@ errores_registrados <- function() {
     "E_TABLERO_MEDIDA",                                      "dashboard_tablero_modelo.R",        "400",
     "E_TABLERO_MINIMO",                                      "dashboard_tablero_modelo.R",        "400",
     "E_TABLERO_PAQUETE_DESTINO",                             "dashboard_tablero_paquete.R",       "409",
+    "E_TABLERO_PAQUETE_FALLO",                               "dashboard_tablero_publicar.R",      "500",
     "E_TABLERO_PAQUETE_LISTA",                               "dashboard_tablero_paquete.R",       "422",
     "E_TABLERO_PAQUETE_PII",                                 "dashboard_tablero_paquete.R",       "422",
     "E_TABLERO_PAQUETE_TEXTO",                               "dashboard_tablero_paquete.R",       "409",

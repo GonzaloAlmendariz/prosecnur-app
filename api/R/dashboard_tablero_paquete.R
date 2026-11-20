@@ -186,6 +186,30 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   invisible(TRUE)
 }
 
+# --- Filas fuera del instrumento -----------------------------------------------------
+
+# Una fila sin código es un valor que no está en la lista de opciones del
+# instrumento: Frecuencias lo tabula con el valor tal cual como rótulo
+# (`.frecuencias_preview_codigos` no le encuentra código). Puede ser texto
+# escrito por una persona, así que en el paquete viaja sin rótulo, y el aviso
+# `fila_sin_codigo` viaja sin la lista de esos valores. Las opciones de un
+# "Otro" recodificado en Codificación sí tienen código y rótulo del
+# instrumento adaptado: esas viajan.
+.tablero_paquete_sanear <- function(resultados) {
+  lapply(resultados, function(r) {
+    if (is.null(r)) return(r)
+    r$celdas <- lapply(r$celdas, function(c) {
+      if (is.na(c$codigo %||% NA_character_)) c$etiqueta <- NA_character_
+      c
+    })
+    r$avisos <- lapply(r$avisos, function(a) {
+      if (identical(a$codigo, "fila_sin_codigo")) a$etiquetas <- NULL
+      a
+    })
+    r
+  })
+}
+
 # --- Clasificación de un estado --------------------------------------------------------
 
 # completo: al menos una celda publicable; base_insuficiente: ninguna publicable
@@ -320,7 +344,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' siempre al final.
 #' @return El índice escrito (lista).
 #' @keywords internal
-.tablero_paquete_armar <- function(sid, destino) {
+.tablero_paquete_armar <- function(sid, destino, progreso = NULL) {
+  avanzar <- if (is.function(progreso)) progreso else function(...) invisible(NULL)
   documento <- .tablero_leer(session_get(sid))
   if (!length(documento$paginas)) {
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
@@ -330,6 +355,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       "La carpeta de destino ya tiene archivos: el paquete se arma en una carpeta vacía.")
   }
   fuente <- .tablero_fuente(sid)
+  avanzar("base", percent = 10, message = "Base preparada")
   .tablero_paquete_exigir_variables(fuente, documento)
   categorias <- .tablero_paquete_categorias(fuente, documento)
   n_estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
@@ -356,6 +382,12 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
   clases <- character(length(estados))
   por_estado <- vector("list", length(estados))
+  total_archivos <- sum(vapply(documento$paginas, function(p) {
+    con <- Filter(function(b) !is.null(b$consulta), p$bloques)
+    if (any(vapply(con, function(b) !isFALSE(b$consulta$cortes), logical(1)))) length(estados)
+    else if (length(con)) 1L else 0L
+  }, numeric(1)))
+  hechos <- 0L
   for (p in documento$paginas) {
     con_consulta <- Filter(function(b) !is.null(b$consulta), p$bloques)
     responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con_consulta)
@@ -363,7 +395,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       corte <- estados[[i]]
       bloques <- if (length(corte)) responden else con_consulta
       if (length(corte) && !length(bloques)) next
-      res <- .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos)
+      res <- .tablero_paquete_sanear(
+        .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos))
+      hechos <- hechos + 1L
+      avanzar("estados", current = hechos, total = total_archivos,
+              message = sprintf("Calculando estados: %d de %d", hechos, total_archivos))
       ruta <- file.path("datos", .tablero_paquete_segmento(p$id), .tablero_paquete_nombre_estado(corte))
       .tablero_paquete_json(list(
         pagina = p$id, corte = corte,
@@ -406,7 +442,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   )
   .tablero_paquete_json(indice, file.path(destino, "indice.json"))
 
+  avanzar("lista", percent = 90, message = "Verificando la lista de lo que puede viajar")
   .tablero_paquete_verificar_lista(destino)
+  avanzar("datos_personales", percent = 94, message = "Revisando datos personales")
   .tablero_paquete_exigir_sin_pii(destino)
   terminado <- TRUE
   indice

@@ -11,6 +11,8 @@
 #   PUT  /api/dashboard/tablero           guarda {documento, expected_revision}; 409 si la revisión no es la vigente
 #   POST /api/dashboard/tablero/resolver  {bloques?, consultas?, corte?}: resultados por id
 #   GET  /api/dashboard/tablero/fuente    base, casos, peso y variables con sus cortes
+#   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
+#   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 
 .tablero_parse_body <- function(req) {
   body_raw <- req$postBody %||% (if (!is.null(req$bodyRaw)) rawToChar(req$bodyRaw) else "{}")
@@ -89,6 +91,18 @@ mount_dashboard_tablero <- function(pr) {
         }
       }
       out
+    })) |>
+
+    # Lanza el armado en segundo plano; el estado se consulta en /api/jobs/<job_id>.
+    plumber::pr_post("/api/dashboard/tablero/paquete",
+                     wrap_endpoint(function(req, res, ...) {
+      .tablero_publicar_lanzar(session_header(req))
+    })) |>
+
+    # Síncrona: cuenta estados y estima peso y tiempo, no escribe nada.
+    plumber::pr_get("/api/dashboard/tablero/paquete/resumen",
+                    wrap_endpoint(function(req, res, ...) {
+      c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req)))
     })) |>
 
     plumber::pr_get("/api/dashboard/tablero/fuente",

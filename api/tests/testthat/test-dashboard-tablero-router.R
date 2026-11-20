@@ -225,12 +225,62 @@ test_that("los resultados en caché no viajan en el .pulso ni marcan el proyecto
   expect_false(any(grepl("celdas", names(unlist(state$dashboard_tablero, recursive = TRUE)), fixed = TRUE)))
 })
 
+# --- Paquete ----------------------------------------------------------------------
+
+test_that("POST paquete lanza el job con el formato de los demás y rechaza un tablero sin páginas", {
+  sid <- .tt_abrir()
+  captura <- new.env()
+  local_mocked_bindings(job_submit = function(sid, kind, func, args = list(), result_filename = NULL,
+                                              on_complete = NULL, on_cleanup = NULL, ...) {
+    captura$kind <- kind
+    captura$func <- func
+    captura$args <- args
+    captura$result_filename <- result_filename
+    captura$on_cleanup <- on_cleanup
+    "job-tablero"
+  })
+  vacio <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete")
+  expect_identical(vacio$status, 409L)
+  expect_identical(vacio$json$error$code, "E_TABLERO_PAQUETE_VACIO")
+  expect_null(captura$kind)
+
+  .tt_guardar(sid, 0L)
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete")
+  expect_identical(r$status, 200L)
+  expect_identical(r$json, list(ok = TRUE, job_id = "job-tablero", kind = "dashboard.tablero_paquete"))
+  expect_identical(attr(captura$func, "prosecnur_job_function_name"), "tablero_paquete_job_runner")
+  expect_true(file.exists(captura$args$state_path))
+  expect_match(captura$result_filename, "\\.zip$")
+  expect_match(captura$result_filename, "Resultados", fixed = TRUE)
+  # El snapshot de la sesión se borra en cualquier final.
+  captura$on_cleanup(list())
+  expect_false(file.exists(captura$args$state_path))
+})
+
+test_that("GET paquete/resumen cuenta estados y estima sin escribir nada", {
+  sid <- .tt_abrir()
+  .tt_guardar(sid, 0L, .tt_documento(cruzar_dos = TRUE))
+  antes <- length(session_get(sid)$files %||% list())
+  r <- .tt_llamar(sid, "GET", "/api/dashboard/tablero/paquete/resumen")
+  expect_identical(r$status, 200L)
+  expect_identical(r$json$paginas, 1L)
+  expect_identical(r$json$bloques, 3L)
+  # M5_district (6) y E2_sex (3), cruzados: 1 + 9 + 18.
+  expect_identical(r$json$estados, 28L)
+  expect_false(r$json$pasa_tope)
+  expect_identical(r$json$archivos_de_datos, 28L)
+  expect_identical(r$json$peso_estimado_bytes, as.integer(round(28 * 6.2 * 1024)))
+  expect_equal(r$json$segundos_estimados, round(2 + 28 * 0.086, 1))
+  expect_identical(length(session_get(sid)$files %||% list()), antes)
+})
+
 # --- Modo público -------------------------------------------------------------------
 
 test_that("las rutas del tablero no entran al modo público y se montan fuera de esa rama", {
   withr::local_envvar(PULSO_PUBLIC_MODE = "1")
   for (r in c("GET /api/dashboard/tablero", "PUT /api/dashboard/tablero",
-              "POST /api/dashboard/tablero/resolver", "GET /api/dashboard/tablero/fuente")) {
+              "POST /api/dashboard/tablero/resolver", "GET /api/dashboard/tablero/fuente",
+              "POST /api/dashboard/tablero/paquete", "GET /api/dashboard/tablero/paquete/resumen")) {
     partes <- strsplit(r, " ", fixed = TRUE)[[1]]
     expect_false(public_request_allowed(partes[[1]], partes[[2]]), info = r)
   }
