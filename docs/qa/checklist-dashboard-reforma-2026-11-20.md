@@ -36,7 +36,7 @@ Indicaciones del 2026-11-20 en la ronda de preguntas, textuales:
 | D2 | Documento de diseño: modelo del tablero, catálogo de bloques, interacción, animación, publicación | Hecho el 2026-11-20: `docs/qa/diseno-dashboard-2026-11-20.md`, versión 2, revisado contra los ADR vigentes y corregido |
 | D3 | Prototipo navegable con datos de un proyecto de referencia | Versión 1 publicada el 2026-11-20 (enlace en "Versiones del prototipo"); versión 2 en curso. Lo aprueba Gonzalo; mientras no lo apruebe se mejora en cada vuelta |
 | D4 | Contrato congelado y ADR | Hecho: ADR 0151, aceptado |
-| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Modelo y resolución de consultas en construcción |
+| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Primera parte hecha y verificada el 2026-11-20: modelo del documento y resolución de consultas (frecuencia, múltiple, media, conteo, cruce) con las funciones de Analítica y el mínimo de casos; gate del área con 1653 tests en verde. Faltan rutas, caché de resultados, validar el corte contra los cortes declarados y una prueba con base hija |
 | D6 | Editor: lienzo de arrastrar y soltar | Pendiente. Depende de D3 aprobado |
 | D7 | Bloques y animación | Pendiente. Depende de D3 aprobado |
 | D8 | Visor publicado y paquete de publicación | Pendiente |
@@ -202,7 +202,13 @@ Enlace (privado, el mismo para todas las versiones): https://claude.ai/artifact/
 
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
-Ninguna todavía.
+| # | Decisión | Por qué | Dónde quedó |
+|---|---|---|---|
+| L1 | El umbral de 30 casos se aplica a la base del porcentaje y no a cada opción. El de 5 se aplica a la base y a las opciones con 1 a 4 casos. Una opción con 0 casos se publica como 0 | La decisión P3 fijó 5 y 30 sin decir sobre qué número. La revisión metodológica mostró que aplicarlo a cada opción quitaba porcentajes estimables (26 de 560 perdía su 4.6 %) y que suprimir los ceros arrastraba cifras reales | ADR 0151, sección 7 |
+| L2 | Un cruce del tablero usa la misma base que Cruces de Analítica, con sus exclusiones | Sin eso, el mismo par de variables daba 56.3 % sobre 538 en Cruces y 54.2 % sobre 640 en el tablero | ADR 0151, sección 7 |
+| L3 | El tablero nuevo no usa Plotly; los bloques se dibujan con HTML, CSS y SVG propios | Permite las transiciones entre cortes y un visor de menos de 300 kB | ADR 0151, sección 11 |
+| L4 | Rejilla de 12 columnas y no lienzo libre | El tablero publicado tiene que reacomodarse en tableta y teléfono | Diseño, sección 2 |
+| L5 | El código nuevo vive dentro del módulo (`features/dashboard/tablero/`, `dashboard_tablero_*.R`) | Un solo dueño de módulo y un retiro limpio del código viejo | ADR 0151, sección 8 |
 
 ## Decisiones de Gonzalo (2026-11-20, ronda de preguntas)
 

@@ -37,7 +37,8 @@
 # deje la lista desfasada de la copia en `calc_muestra_referencia_asistencia`.
 PULSO_CAPACIDADES <- c(planner = "planner/v1",
                        estudios_anteriores = "calc_muestra_estudios_anteriores/v1",
-                       hojas_ruta_cuotas_dimensiones = "hojas_ruta_cuotas_dimensiones/v1") # ADR 0147 §12
+                       hojas_ruta_cuotas_dimensiones = "hojas_ruta_cuotas_dimensiones/v1", # ADR 0147 §12
+                       dashboard_tablero = "tablero/v1") # ADR 0151 §3
 
 # Lo que ESTA app entiende. Función y no constante a secas para que un test
 # pueda simular una app que no conoce el Planner.
@@ -57,6 +58,7 @@ PULSO_VERSION_PLANNER <- "0.9.7"
     requiere$estudios_anteriores <- unname(PULSO_CAPACIDADES[["estudios_anteriores"]])
   }
   if (hojas_ruta_runs_declaran_dimensiones(s)) requiere$hojas_ruta_cuotas_dimensiones <- unname(PULSO_CAPACIDADES[["hojas_ruta_cuotas_dimensiones"]])
+  if (.tablero_tiene_paginas(s)) requiere$dashboard_tablero <- unname(PULSO_CAPACIDADES[["dashboard_tablero"]])
   requiere
 }
 

@@ -365,6 +365,7 @@ session_schema <- function() {
     "dashboard_source",            "literal", "persistible",    "dashboard_source.R", "session_set", "",
     "dashboard_config",            "literal", "persistible",    "router_dashboard.R", "session_set", "",
     "dashboard_curacion",          "literal", "persistible",    "dashboard_curacion.R", "session_set", "",
+    "dashboard_tablero",           "literal", "persistible",    "dashboard_tablero_modelo.R", "session_set", "ADR 0151 §2: documento del tablero (schema tablero/v1, revision); lo escribe .tablero_guardar con expected_revision",
     "dashboard_rp_inst",           "literal", "cache_stripped", "dashboard_source.R", "session_set", "re-derivada en el warmup (o lazy en su primer uso); al load solo en modo público",
     "dashboard_rp_data",           "literal", "cache_stripped", "dashboard_source.R", "session_set", "re-derivada en el warmup (o lazy en su primer uso); al load solo en modo público",
     "dashboard_dim_ctx",           "literal", "cache_stripped", "dashboard_dimensiones.R", "session_set", "contiene closures que no sobreviven deserialización en otro proceso",

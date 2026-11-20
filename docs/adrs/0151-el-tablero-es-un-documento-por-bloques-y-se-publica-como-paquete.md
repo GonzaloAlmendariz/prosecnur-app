@@ -94,10 +94,18 @@ no calcula ninguna cifra. Las funciones propias del Dashboard actual (`.dashboar
 
 - El lector filtra con los cortes que el analista declaró en el tablero: uno a la vez y, si el analista lo permite, dos
   cruzados.
-- El mínimo de casos se aplica en R. Con menos de 5 casos la celda no se publica ni viaja. De 5 a 29 se publica el conteo
-  y el porcentaje se reemplaza por "Base insuficiente". Los umbrales son del tablero, con esos valores por defecto.
-- Hay supresión complementaria: si en una fila o columna queda una sola celda suprimida, se suprime otra, para que no se
-  pueda despejar restando del total.
+- El mínimo de casos se aplica en R, sobre casos sin ponderar, con dos umbrales del tablero (5 y 30 por defecto). "Base"
+  es el denominador del porcentaje: la base de la tabla, la columna del segmento en un cruce, las personas con al menos
+  una marca en una pregunta múltiple y los casos válidos en una media.
+  - Base menor que 5: no se publica nada de esa tabla o segmento.
+  - Base de 5 a 29: se publican los conteos y no los porcentajes ni la media. El bloque dice "Base insuficiente".
+  - Una opción con 1 a 4 casos no se publica, con cualquier base.
+  - Una opción con 0 casos se publica como 0.
+- Hay supresión complementaria en preguntas de una opción y en las filas y columnas de un cruce: si queda una sola
+  opción suprimida, se suprime además la visible con menos casos, para que no se pueda despejar restando del total. Un
+  cero no la dispara. En una pregunta múltiple no aplica, porque sus opciones no suman la base.
+- Lo que no se publica no viaja en el paquete.
+- Un cruce del tablero parte de la misma base que Cruces de Analítica, con sus exclusiones de filas y su grano.
 
 ### 8. Nombres y rutas
 

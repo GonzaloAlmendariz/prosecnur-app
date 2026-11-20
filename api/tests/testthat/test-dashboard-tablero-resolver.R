@@ -1,0 +1,509 @@
+# Resolver de consultas del tablero (ADR 0151, secciones 6 y 7).
+#
+# Lo que fija este archivo:
+#   1. PARIDAD: cada porcentaje del tablero es el que publica Analítica para la
+#      misma variable (vista previa de Frecuencias, el camino del archivo) y cada
+#      n sin ponderar es el conteo de casos de la celda.
+#   2. El corte filtra por código antes de calcular y una variable de corte que
+#      no existe es un error, no un filtro ignorado.
+#   3. Mínimo de casos: ninguna celda con menos de `suprimir` casos viaja con su
+#      n o su valor, y la supresión complementaria impide despejarla del total.
+
+source("setup-load-all.R")
+
+# --- Ayudas ----------------------------------------------------------------------
+
+.tr_ruta_pulso <- function(...) {
+  ruta <- system.file(..., package = "prosecnurapp")
+  if (!nzchar(ruta)) ruta <- testthat::test_path("..", "..", "inst", ...)
+  ruta
+}
+
+.tr_abrir <- function(slug, envir = parent.frame()) {
+  pulso <- .tr_ruta_pulso("reference_projects", slug, paste0(slug, ".pulso"))
+  testthat::skip_if_not(file.exists(pulso), paste("sin el proyecto", slug))
+  copia <- withr::local_tempdir(.local_envir = envir)
+  file.copy(pulso, file.path(copia, "ref.pulso"))
+  ld <- suppressMessages(load_pulso(file.path(copia, "ref.pulso")))
+  withr::defer(session_delete(ld$session_id), envir = envir)
+  ld$session_id
+}
+
+.tr_configurar <- function(sid, cambiar) {
+  .analitica_config_set(sid, cambiar(.analitica_config_get(sid)))
+  invisible(sid)
+}
+
+.tr_codigo <- function(expr) {
+  e <- tryCatch({ force(expr); NULL }, api_error = function(e) e)
+  if (is.null(e)) return(NA_character_)
+  e$code
+}
+
+# Celdas como data.frame, para leer y comparar.
+.tr_celdas <- function(res) {
+  if (!length(res$celdas)) return(data.frame())
+  do.call(rbind, lapply(res$celdas, function(c) data.frame(
+    codigo = c$codigo, etiqueta = c$etiqueta, segmento = c$segmento_codigo,
+    valor = c$valor, n = c$n, denominador = c$denominador, estado = c$estado,
+    stringsAsFactors = FALSE)))
+}
+
+# Conteo de referencia SIN ponderar de una opción, con peso > 0. Usa la función
+# de conteo de Cruces con una columna de peso inexistente (peso 1), no
+# freq_table_spss: es un camino distinto del que usa el resolver para n.
+.tr_n_referencia <- function(data, var, codigo, multiple) {
+  con_peso <- .peso_vec(data) > 0
+  as.integer(contar_por_opcion(data, var, codes = codigo, tp = if (multiple) "sm" else "so",
+                               mask = con_peso, weight_col = ".tr_sin_columna_de_peso"))
+}
+
+# Paridad celda por celda contra la vista previa de Frecuencias de Analítica.
+# `minimo` en 1/1: toda celda con al menos un caso queda publicable.
+.tr_paridad <- function(sid, variables, multiples = character(0)) {
+  fuente <- .tablero_fuente(sid)
+  prev <- analitica_frecuencias_preview(sid, variables = variables, limite = 500L)
+  comparadas <- 0L
+  for (v in variables) {
+    tabla <- Filter(function(t) identical(t$variable, v), prev$tablas)
+    expect_length(tabla, 1L)
+    tabla <- tabla[[1]]
+    multiple <- v %in% multiples
+    expect_identical(tabla$tipo, if (multiple) "multiple" else "unica")
+    res <- .tablero_resolver_consulta(
+      fuente, list(medida = if (multiple) "multiple" else "frecuencia", variables = list(v)),
+      minimo = list(suprimir = 1L, insuficiente = 1L)
+    )
+    expect_identical(res$ponderado, isTRUE(prev$ponderado), info = v)
+    expect_identical(res$base, as.integer(tabla$base$n), info = v)
+    celdas <- .tr_celdas(res)
+    expect_identical(nrow(celdas), length(tabla$filas), info = v)
+    for (f in tabla$filas) {
+      expect_false(is.na(f$codigo), info = paste(v, f$etiqueta))
+      fila <- celdas[!is.na(celdas$codigo) & celdas$codigo == f$codigo, , drop = FALSE]
+      expect_identical(nrow(fila), 1L, info = paste(v, f$codigo))
+      n_ref <- .tr_n_referencia(fuente$data, v, f$codigo, multiple)
+      # Con mínimo 1/1 toda celda es publicable, también la que tiene 0 casos.
+      expect_identical(fila$estado, "publicable", info = paste(v, f$codigo))
+      expect_identical(fila$valor, f$pct, info = paste(v, f$codigo))
+      expect_identical(fila$n, n_ref, info = paste(v, f$codigo))
+      expect_identical(fila$denominador, as.integer(tabla$base$n), info = paste(v, f$codigo))
+      comparadas <- comparadas + 1L
+    }
+  }
+  comparadas
+}
+
+# --- Fuente ------------------------------------------------------------------------
+
+test_that("sin base analítica la fuente responde 409 E_TABLERO_SIN_BASE", {
+  sid <- session_create()
+  withr::defer(session_delete(sid))
+  e <- tryCatch(.tablero_fuente(sid), api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$status, 409)
+  expect_identical(e$code, "E_TABLERO_SIN_BASE")
+})
+
+test_that("la fuente es la base analítica activa, la misma de la vista previa de Frecuencias", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  prev <- analitica_frecuencias_preview(sid, variables = "E2_sex")
+  expect_identical(fuente$base, prev$base$nombre)
+  expect_identical(nrow(fuente$data), as.integer(prev$casos$cuentan))
+  expect_false(fuente$ponderado)
+  expect_null(fuente$peso)
+})
+
+# --- Paridad con Analítica ----------------------------------------------------------
+
+test_that("paridad sin ponderar: cuatro de una opción y una múltiple (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  n <- .tr_paridad(sid, c("E2_sex", "M3_edu", "M4_employment", "A1_leg", "D1_information"),
+                   multiples = "D1_information")
+  expect_gt(n, 20L)
+  # La múltiple va sobre personas: la base son quienes marcaron algo, no las menciones.
+  fuente <- .tablero_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, list(medida = "multiple", variables = list("D1_information")),
+                                    minimo = list(suprimir = 1L, insuficiente = 1L))
+  celdas <- .tr_celdas(res)
+  expect_lt(res$base, sum(celdas$n, na.rm = TRUE))
+  expect_gt(sum(celdas$valor, na.rm = TRUE), 1)
+})
+
+test_that("paridad ponderada: el tablero pondera igual que Analítica (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  .tr_configurar(sid, function(cfg) {
+    cfg$ponderacion <- list(enabled = TRUE, modo = "columna", peso_columna = "E1_age")
+    cfg$codebook$codigos_solo_si_presentes <- list(98L, 99L)
+    cfg
+  })
+  fuente <- .tablero_fuente(sid)
+  expect_true(fuente$ponderado)
+  expect_identical(fuente$peso, "peso")
+  n <- .tr_paridad(sid, c("E2_sex", "M3_edu", "M4_employment", "D1_information"),
+                   multiples = "D1_information")
+  expect_gt(n, 15L)
+  # Con peso el porcentaje deja de ser n / base: es la cifra ponderada.
+  res <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("M3_edu")),
+                                    minimo = list(suprimir = 1L, insuficiente = 1L))
+  celdas <- .tr_celdas(res)
+  expect_false(isTRUE(all.equal(celdas$valor, celdas$n / res$base)))
+})
+
+test_that("paridad en un segundo estudio: tres de una opción (acrconta)", {
+  sid <- .tr_abrir("acrconta")
+  n <- .tr_paridad(sid, c("p6", "p7", "p9"))
+  expect_gt(n, 8L)
+})
+
+test_that("la media es el promedio que publica Analítica para la numérica", {
+  sid <- .tr_abrir("acnur_acg")
+  .tr_configurar(sid, function(cfg) {
+    cfg$frecuencias$numericas_override <- list("E1_age")
+    cfg
+  })
+  prev <- analitica_frecuencias_preview(sid, variables = "E1_age")
+  tabla <- prev$tablas[[1]]
+  esperado <- Filter(function(r) identical(r$estadistico, "Promedio"), tabla$resumen)[[1]]$valor
+  res <- .tablero_resolver_consulta(.tablero_fuente(sid), list(medida = "media", variables = list("E1_age")))
+  celda <- res$celdas[[1]]
+  expect_identical(res$escala, "media")
+  expect_identical(celda$valor, esperado)
+  expect_identical(celda$n, as.integer(tabla$base$n))
+  expect_identical(celda$estado, "publicable")
+})
+
+# Compara el cruce del tablero con la vista previa de Cruces, columna por
+# columna y fila por fila, incluido el orden de las filas.
+.tr_paridad_cruce <- function(sid, var, segmento) {
+  prev <- analitica_cruces_preview(sid, variables = var, cruces = segmento)
+  expect_length(prev$tablas, 1L)
+  tabla <- prev$tablas[[1]]
+  bloque <- Filter(function(cz) identical(cz$variable, segmento), tabla$cruces)[[1]]
+  res <- .tablero_resolver_consulta(.tablero_fuente(sid),
+    list(medida = "cruce", variables = list(var), cruce = segmento),
+    minimo = list(suprimir = 1L, insuficiente = 1L))
+  celdas <- .tr_celdas(res)
+  expect_identical(res$orden_filas, paste0("cruces_", prev$opciones$orden))
+  expect_identical(res$base, if (tabla$base$n >= 1L) as.integer(tabla$base$n) else NA_integer_)
+  comparadas <- 0L
+  for (col in bloque$columnas) {
+    en_col <- celdas[celdas$segmento == col$codigo, , drop = FALSE]
+    expect_identical(en_col$codigo, vapply(tabla$filas, `[[`, "", "codigo"), info = col$codigo)
+    for (ce in col$celdas) {
+      fila <- en_col[en_col$codigo == ce$fila, , drop = FALSE]
+      expect_identical(nrow(fila), 1L)
+      if (col$base_n == 0L) {
+        expect_identical(fila$estado, "suprimida")
+        next
+      }
+      expect_identical(fila$denominador, as.integer(col$base_n), info = paste(col$codigo, ce$fila))
+      expect_identical(fila$valor, ce$pct, info = paste(col$codigo, ce$fila))
+      comparadas <- comparadas + 1L
+    }
+  }
+  list(comparadas = comparadas, res = res, prev = prev)
+}
+
+test_that("el cruce es la tabla de Cruces: misma base por columna, mismo porcentaje y mismo orden", {
+  sid <- .tr_abrir("acnur_acg")
+  .tr_configurar(sid, function(cfg) {
+    cfg$cruces$cruces_vars <- list(list(name = "E2_sex"))
+    cfg
+  })
+  p <- .tr_paridad_cruce(sid, "M3_edu", "E2_sex")
+  expect_gt(p$comparadas, 6L)
+  # El n de cada celda es el conteo sin ponderar de la base de Cruces.
+  d <- .tablero_fuente(sid)$data
+  for (ce in p$res$celdas) {
+    expect_identical(ce$n, as.integer(sum(as.character(d$E2_sex) == ce$segmento_codigo &
+                                            as.character(d$M3_edu) == ce$codigo, na.rm = TRUE)))
+  }
+})
+
+test_that("con una exclusión configurada en Cruces, el cruce del tablero la aplica igual (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  .tr_configurar(sid, function(cfg) {
+    cfg$cruces$cruces_vars <- list(list(name = "M5_district", excluidas = list("ate")), list(name = "E2_sex"))
+    cfg
+  })
+  # La exclusión de "ate" quita filas de toda la base: la columna 1 de sexo baja de 640 a 538.
+  p <- .tr_paridad_cruce(sid, "M4_employment", "E2_sex")
+  expect_gt(p$comparadas, 10L)
+  col1 <- Filter(function(c) c$segmento_codigo == "1" && c$codigo == "1", p$res$celdas)[[1]]
+  expect_identical(col1$denominador, 538L)
+  expect_identical(p$res$base, as.integer(p$prev$tablas[[1]]$base$n))
+  # Con el segmento excluido, su columna queda vacía, suprimida y avisada.
+  q <- .tr_paridad_cruce(sid, "M4_employment", "M5_district")
+  ate <- Filter(function(c) c$segmento_codigo == "ate", q$res$celdas)
+  expect_true(all(vapply(ate, function(c) c$estado == "suprimida", logical(1))))
+  expect_true("columnas_excluidas" %in% vapply(q$res$avisos, `[[`, "", "codigo"))
+})
+
+# --- Corte -------------------------------------------------------------------------
+
+test_that("un corte filtra por código antes de calcular y cambia la base", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  consulta <- list(medida = "frecuencia", variables = list("M3_edu"))
+  todo <- .tablero_resolver_consulta(fuente, consulta)
+  ate <- .tablero_resolver_consulta(fuente, consulta, corte = list(list(variable = "M5_district", codigo = "ate")))
+  d <- fuente$data
+  en_ate <- as.character(d$M5_district) == "ate"
+  expect_identical(todo$base, 1283L)
+  expect_identical(ate$base, as.integer(sum(en_ate & !is.na(d$M3_edu))))
+  expect_lt(ate$base, todo$base)
+  expect_identical(ate$corte, list(list(variable = "M5_district", codigo = "ate")))
+  celdas <- .tr_celdas(ate)
+  pub <- celdas[celdas$estado == "publicable", ]
+  expect_gt(nrow(pub), 0L)
+  for (i in seq_len(nrow(pub))) {
+    n_ref <- sum(en_ate & as.character(d$M3_edu) == pub$codigo[[i]], na.rm = TRUE)
+    expect_identical(pub$n[[i]], as.integer(n_ref))
+    expect_equal(pub$valor[[i]], n_ref / ate$base, tolerance = 1e-12)
+  }
+  # Dos cortes cruzados se aplican juntos.
+  dos <- .tablero_resolver_consulta(fuente, consulta, corte = list(
+    list(variable = "M5_district", codigo = "ate"), list(variable = "E2_sex", codigo = "1")))
+  expect_identical(dos$base, as.integer(sum(en_ate & as.character(d$E2_sex) == "1" & !is.na(d$M3_edu))))
+})
+
+test_that("una variable de corte que no existe es un error con código, no un filtro ignorado", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  consulta <- list(medida = "frecuencia", variables = list("M3_edu"))
+  e <- tryCatch(.tablero_resolver_consulta(fuente, consulta, corte = list(list(variable = "no_existe", codigo = "1"))),
+                api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$variable, "no_existe")
+  # Una categoría que la variable no tiene, tres cortes o la misma variable dos veces, también.
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, consulta,
+    corte = list(list(variable = "M5_district", codigo = "lima")))), "E_TABLERO_CORTE")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, consulta, corte = list(
+    list(variable = "M5_district", codigo = "ate"), list(variable = "E2_sex", codigo = "1"),
+    list(variable = "M3_edu", codigo = "1")))), "E_TABLERO_CORTE")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, consulta, corte = list(
+    list(variable = "E2_sex", codigo = "1"), list(variable = "E2_sex", codigo = "2")))), "E_TABLERO_CORTE")
+  # Una múltiple no sirve como corte.
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, consulta,
+    corte = list(list(variable = "D1_information", codigo = "1")))), "E_TABLERO_CORTE")
+})
+
+test_that("variables y medidas que no calzan fallan con su código", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "frecuencia", variables = list("no_existe")))), "E_TABLERO_VARIABLE")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "frecuencia", variables = list("D1_information")))), "E_TABLERO_CONSULTA")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "multiple", variables = list("E2_sex")))), "E_TABLERO_CONSULTA")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "frecuencia", variables = list("E2_sex", "M3_edu")))), "E_TABLERO_CONSULTA")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "cruce", variables = list("M3_edu")))), "E_TABLERO_CONSULTA")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "cruce", variables = list("M3_edu"), cruce = "no_existe"))), "E_TABLERO_VARIABLE")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
+    list(medida = "indicador", variables = list("M3_edu")))), "E_TABLERO_MEDIDA")
+})
+
+# --- Mínimo de casos ------------------------------------------------------------------
+
+# Regla del mínimo celda por celda. `ref` es la misma consulta con mínimo 1/1,
+# que deja ver el n, la base y el valor de todas las celdas. La base de una celda
+# es su denominador: la tabla, la columna del segmento o las personas con marca.
+.tr_expect_minimo <- function(res, ref, minimo = list(suprimir = 5L, insuficiente = 30L)) {
+  a <- .tr_celdas(res)
+  r <- .tr_celdas(ref)
+  expect_identical(nrow(a), nrow(r))
+  expect_identical(a$codigo, r$codigo)
+  for (i in seq_len(nrow(a))) {
+    base <- r$denominador[[i]]
+    n <- r$n[[i]]
+    que <- paste(a$codigo[[i]], a$segmento[[i]], "n =", n, "base =", base)
+    if (a$estado[[i]] == "suprimida") {
+      expect_true(is.na(a$n[[i]]) && is.na(a$valor[[i]]) && is.na(a$denominador[[i]]), info = que)
+    }
+    if (is.na(base) || base < minimo$suprimir) {
+      expect_identical(a$estado[[i]], "suprimida", info = que)
+    } else if (n >= 1L && n < minimo$suprimir) {
+      expect_identical(a$estado[[i]], "suprimida", info = que)
+    } else if (a$estado[[i]] == "suprimida") {
+      # Solo la supresión complementaria suprime una celda de 5 o más, y nunca un 0.
+      expect_gt(n, 0L)
+    } else if (base < minimo$insuficiente) {
+      expect_identical(a$estado[[i]], "base_insuficiente", info = que)
+      expect_identical(a$n[[i]], n, info = que)
+      expect_true(is.na(a$valor[[i]]), info = que)
+    } else {
+      expect_identical(a$estado[[i]], "publicable", info = que)
+      expect_identical(a$n[[i]], n, info = que)
+      expect_identical(a$valor[[i]], r$valor[[i]], info = que)
+    }
+  }
+  invisible(list(a = a, r = r))
+}
+
+.tr_par <- function(fuente, consulta, corte = NULL) {
+  list(res = .tablero_resolver_consulta(fuente, consulta, corte),
+       ref = .tablero_resolver_consulta(fuente, consulta, corte, minimo = list(suprimir = 1L, insuficiente = 1L)))
+}
+
+test_that("una celda de 5 a 29 casos sobre una base grande es publicable con su porcentaje (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  # A1_leg, código 1: 19 de 1,283.
+  p <- .tr_par(fuente, list(medida = "frecuencia", variables = list("A1_leg")))
+  x <- .tr_expect_minimo(p$res, p$ref)
+  uno <- x$a[x$a$codigo == "1", ]
+  expect_true(uno$n >= 5L && uno$n < 30L)
+  expect_identical(p$res$base, 1283L)
+  expect_identical(uno$estado, "publicable")
+  expect_false(is.na(uno$valor))
+  # D1_information, opción 3: 26 de 560 personas, publicable (4.6 %).
+  m <- .tr_par(fuente, list(medida = "multiple", variables = list("D1_information")))
+  y <- .tr_expect_minimo(m$res, m$ref)
+  tres <- y$a[y$a$codigo == "3", ]
+  expect_identical(c(tres$n, tres$denominador), c(26L, 560L))
+  expect_identical(tres$estado, "publicable")
+  expect_equal(tres$valor, 26 / 560, tolerance = 1e-12)
+  expect_false(m$res$proporciones_suman_uno)
+  expect_true("multiple_no_suma_uno" %in% vapply(m$res$avisos, `[[`, "", "codigo"))
+  expect_true(p$res$proporciones_suman_uno)
+})
+
+test_that("con una base de 5 a 29 salen los conteos y ningún porcentaje (acrconta)", {
+  sid <- .tr_abrir("acrconta")
+  fuente <- .tablero_fuente(sid)
+  corte <- list(list(variable = "p5", codigo = "1"), list(variable = "p10_1", codigo = "4"))
+  p <- .tr_par(fuente, list(medida = "frecuencia", variables = list("p6")), corte)
+  expect_true(p$res$base >= 5L && p$res$base < 30L)
+  x <- .tr_expect_minimo(p$res, p$ref)
+  expect_true(all(is.na(x$a$valor)))
+  expect_true(all(x$a$estado %in% c("base_insuficiente", "suprimida")))
+  expect_true(any(x$a$estado == "base_insuficiente" & !is.na(x$a$n)))
+  # El conteo de esa misma base no tiene "base insuficiente": se publica.
+  k <- .tablero_resolver_consulta(fuente, list(medida = "conteo", variables = list()), corte)
+  expect_identical(k$celdas[[1]]$estado, "publicable")
+  expect_identical(k$celdas[[1]]$n, p$res$base)
+  expect_identical(k$celdas[[1]]$valor, as.numeric(p$res$base))
+})
+
+test_that("con una base de menos de 5 no sale nada de la tabla (acrconta)", {
+  sid <- .tr_abrir("acrconta")
+  fuente <- .tablero_fuente(sid)
+  corte <- list(list(variable = "p5", codigo = "2"), list(variable = "p10_1", codigo = "5"))
+  p <- .tr_par(fuente, list(medida = "frecuencia", variables = list("p6")), corte)
+  expect_true(p$ref$base >= 1L && p$ref$base < 5L)
+  expect_true(is.na(p$res$base))
+  x <- .tr_expect_minimo(p$res, p$ref)
+  expect_true(all(x$a$estado == "suprimida"))
+  expect_true(all(is.na(x$a$n) & is.na(x$a$valor) & is.na(x$a$denominador)))
+  k <- .tablero_resolver_consulta(fuente, list(medida = "conteo", variables = list()), corte)
+  expect_identical(k$celdas[[1]]$estado, "suprimida")
+  expect_true(is.na(k$celdas[[1]]$n))
+})
+
+test_that("un 0 se publica y la celda de 1 a 4 arrastra a la visible de menor n mayor que 0 (acrconta)", {
+  sid <- .tr_abrir("acrconta")
+  fuente <- .tablero_fuente(sid)
+  # p10_1 con p5 = 2: códigos 1 a 5 con 6, 0, 43, 13 y 2 casos.
+  p <- .tr_par(fuente, list(medida = "frecuencia", variables = list("p10_1")),
+               list(list(variable = "p5", codigo = "2")))
+  x <- .tr_expect_minimo(p$res, p$ref)
+  expect_identical(x$r$n, c(6L, 0L, 43L, 13L, 2L))
+  expect_identical(p$res$base, 64L)
+  expect_identical(x$a$estado, c("suprimida", "publicable", "publicable", "publicable", "suprimida"))
+  cero <- x$a[x$a$codigo == "2", ]
+  expect_identical(c(cero$n, cero$valor), c(0, 0))
+  expect_identical(x$a$estado[x$a$codigo == "1"], "suprimida")   # arrastrada: la de menor n > 0
+  expect_identical(x$a$estado[x$a$codigo == "5"], "suprimida")   # 2 casos
+})
+
+test_that("un 0 no dispara la complementaria y no es candidato", {
+  minimo <- list(suprimir = 5L, insuficiente = 30L)
+  g <- function(k, total) list(list(idx = seq_len(k), total = total))
+  # Solo ceros y celdas grandes: nada se suprime.
+  expect_identical(.tablero_aplicar_minimo(c(0L, 40L, 50L), 90L, minimo, g(3, 90L)),
+                   rep("publicable", 3L))
+  # Una celda de 3 con un 0 al lado: el arrastre salta el 0 y va a la de 40.
+  expect_identical(.tablero_aplicar_minimo(c(3L, 0L, 40L, 50L), 93L, minimo, g(4, 93L)),
+                   c("suprimida", "publicable", "suprimida", "publicable"))
+  # Base de 5 a 29: el 0 sale como base insuficiente, no suprimido.
+  expect_identical(.tablero_aplicar_minimo(c(0L, 12L), 12L, minimo, g(2, 12L)),
+                   c("base_insuficiente", "base_insuficiente"))
+  # Media: la base son los casos válidos.
+  expect_identical(.tablero_estado_celdas(c(4L, 12L, 40L), c(4L, 12L, 40L), minimo),
+                   c("suprimida", "base_insuficiente", "publicable"))
+})
+
+test_that("supresión complementaria en frecuencia y en cruce, con ceros publicados (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  # M4_employment: el código 98 tiene 4 casos y es la única celda de 1 a 4.
+  conteo <- table(as.character(fuente$data$M4_employment))
+  expect_identical(names(conteo)[conteo < 5], "98")
+  p <- .tr_par(fuente, list(medida = "frecuencia", variables = list("M4_employment")))
+  x <- .tr_expect_minimo(p$res, p$ref)
+  visibles <- conteo[names(conteo) != "98"]
+  menor <- names(visibles)[which.min(visibles)]
+  expect_identical(sort(x$a$codigo[x$a$estado == "suprimida"]), sort(c("98", menor)))
+  expect_gt(p$res$base - sum(x$a$n, na.rm = TRUE), as.integer(conteo[["98"]]))
+
+  # Cruce por distrito: el 98 tiene 0 casos en varios distritos; esos ceros se
+  # publican y ninguna fila ni columna queda con una sola suprimida con casos.
+  c2 <- .tr_par(fuente, list(medida = "cruce", variables = list("M4_employment"), cruce = "M5_district"))
+  y <- .tr_expect_minimo(c2$res, c2$ref)
+  ceros <- y$r$n == 0L
+  expect_true(any(ceros))
+  expect_true(all(y$a$estado[ceros] == "publicable" & y$a$n[ceros] == 0L & y$a$valor[ceros] == 0))
+  sup_con_casos <- y$a$estado == "suprimida" & y$r$n > 0L
+  expect_false(any(tapply(sup_con_casos, y$a$segmento, sum) == 1L))
+  expect_false(any(tapply(sup_con_casos, y$a$codigo, sum) == 1L))
+})
+
+test_that("la supresión complementaria se repite hasta que ningún grupo queda con una sola suprimida", {
+  minimo <- list(suprimir = 5L, insuficiente = 30L)
+  # Cruce 2x2 por columnas: [3, 50 / 40, 60]. Suprimir 3 obliga a suprimir en su
+  # fila y en su columna, y eso obliga a cerrar la otra esquina.
+  n <- c(3L, 40L, 50L, 60L)                        # columna 1: celdas 1-2; columna 2: celdas 3-4
+  base <- c(43L, 43L, 110L, 110L)
+  grupos <- list(list(idx = c(1, 2), total = 43L), list(idx = c(3, 4), total = 110L),
+                 list(idx = c(1, 3), total = 53L), list(idx = c(2, 4), total = 100L))
+  expect_identical(.tablero_aplicar_minimo(n, base, minimo, grupos), rep("suprimida", 4L))
+})
+
+# --- Bloques -------------------------------------------------------------------------
+
+test_that("resolver bloques devuelve un resultado por id y NULL para un bloque sin consulta", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  doc <- .tablero_normalizar(list(paginas = list(list(id = "p1", nombre = "Resumen", bloques = list(
+    list(id = "texto1", tipo = "texto", posicion = list(col = 0L, fila = 0L, ancho = 12L, alto = 1L)),
+    list(id = "sexo", tipo = "barras", posicion = list(col = 0L, fila = 1L, ancho = 6L, alto = 2L),
+         consulta = list(medida = "frecuencia", variables = list("E2_sex"))),
+    list(id = "total", tipo = "cifra", posicion = list(col = 6L, fila = 1L, ancho = 6L, alto = 2L),
+         consulta = list(medida = "conteo", variables = list(), cortes = FALSE))
+  )))))
+  corte <- list(list(variable = "M5_district", codigo = "ate"))
+  res <- .tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, corte = corte)
+  expect_identical(names(res), c("texto1", "sexo", "total"))
+  expect_null(res$texto1)
+  expect_identical(res$sexo$corte, corte)
+  expect_identical(res$sexo$base, as.integer(sum(as.character(fuente$data$M5_district) == "ate")))
+  # El bloque que no responde a los cortes ignora el corte de la página.
+  expect_identical(res$total$corte, list())
+  expect_identical(res$total$base, 1283L)
+})
+
+test_that("el resolver no usa las funciones de distribución del Dashboard actual (ADR 0151 §6)", {
+  dir_r <- testthat::test_path("..", "..", "R")
+  skip_if_not(dir.exists(dir_r), "fuentes api/R no disponibles")
+  archivos <- list.files(dir_r, pattern = "^dashboard_tablero_.*\\.R$", full.names = TRUE)
+  expect_gte(length(archivos), 2L)
+  texto <- unlist(lapply(archivos, readLines, warn = FALSE))
+  expect_false(any(grepl("dashboard_dist_so|dashboard_dist_sm|dashboard_relacion_one_cross", texto)))
+})
