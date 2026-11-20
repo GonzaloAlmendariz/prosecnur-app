@@ -293,11 +293,11 @@
 #' columna da la diferencia con su intervalo del 95 % y el p ajustado (verde si es menor que 0.05).
 #' @param filas list(list(etiqueta, sub, nombre_t, nombre_d, pct_t, pct_d, dif, li, ls, p_holm)).
 #' @keywords internal
-.mmed_pdf_forest <- function(filas, x, y, w, tk, ty, cabeza = "Recordatorio", fila_h = 0.030, ...) {
-  cw <- c(0.22, 0.26, 0.17, 0.17, 0.18) * w
+.mmed_pdf_forest <- function(filas, x, y, w, tk, ty, cabeza = "Recordatorio", fila_h = 0.030, unidad = "Hora", ...) {
+  cw <- c(0.21, 0.22, 0.19, 0.19, 0.19) * w
   xs <- x + c(0, cumsum(cw))
   .mmed_pdf_banda(x, y, w, 0.022, tk)
-  cabs <- c(cabeza, "Tasa a 24 horas", "Más temprana", "Más tarde", "Diferencia (IC 95 %)")
+  cabs <- c(cabeza, "Completaron en 24 horas", sprintf("%s más temprana", unidad), sprintf("%s más tarde", unidad), "Diferencia (IC 95 %)")
   for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
   yy <- y - 0.022
   tasas <- unlist(lapply(filas, function(f) c(f$pct_t, f$pct_d)))
@@ -317,12 +317,14 @@
       grid::grid.points(x = .mph_u(sx(f$pct_t)), y = .mph_u(yc), pch = 19, size = grid::unit(5.5, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$A))
       grid::grid.points(x = .mph_u(sx(f$pct_d)), y = .mph_u(yc), pch = 19, size = grid::unit(5.5, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$B))
     }
+    # Cada porcentaje con su hora y el conteo del que sale: "10:00 a. m.: 4.20 %", "783 de 18,638 completaron".
     for (g in 1:2) {
       nom <- if (g == 1) f$nombre_t else f$nombre_d
       pct <- if (g == 1) f$pct_t else f$pct_d
+      k <- if (g == 1) f$x_t else f$x_d; n <- if (g == 1) f$n_t else f$n_d
       col <- if (g == 1) .MPH_PDF_COL$A else .MPH_PDF_COL$B
-      .mph_pdf_txt(.mmed_pct_txt(pct), xs[2 + g] + 0.006, yc + 0.006, ty$code, col, "bold")
-      .mph_pdf_txt(nom, xs[2 + g] + 0.006, yc - 0.006, ty$eyebrow + 0.4, col)
+      .mph_pdf_txt(sprintf("%s: %s", nom, .mmed_pct_txt(pct)), xs[2 + g] + 0.006, yc + 0.006, ty$code, col, "bold")
+      if (!is.null(k) && !is.null(n)) .mph_pdf_txt(sprintf("%s completaron", .mmed_k_de_n(k, n)), xs[2 + g] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
     }
     lleno <- !is.na(f$p_holm %||% NA) && f$p_holm < 0.05
     .mph_pdf_txt(sprintf("%s (%s a %s)", .mmed_signo(f$dif), .mmed_signo(f$li), .mmed_signo(f$ls)), xs[5] + 0.006, yc + 0.006, ty$eyebrow + 1, tk$ink)
@@ -339,7 +341,8 @@
 .mmed_pdf_filas_efectos <- function(ef) {
   lapply(ef, function(e) list(
     etiqueta = sprintf("%s, %s", e$etiqueta, e$dia), sub = "", nombre_t = e$temprana, nombre_d = e$tarde,
-    pct_t = e$pct_temprana, pct_d = e$pct_tarde, dif = e$dif, li = e$li, ls = e$ls, p_holm = e$p_holm))
+    pct_t = e$pct_temprana, pct_d = e$pct_tarde, x_t = e$x_temprana, n_t = e$n_temprana, x_d = e$x_tarde, n_d = e$n_tarde,
+    dif = e$dif, li = e$li, ls = e$ls, p_holm = e$p_holm))
 }
 
 # Filas del gráfico para pares de franjas (combinados o por público).
@@ -348,7 +351,8 @@
     etiqueta = if (por_publico) f$publico else .mmed_mayuscula(.mmed_franja_par_txt(f)),
     sub = if (por_publico) sprintf("%s (%s)", .mmed_franja_par_txt(f), .mmed_lista(f$recordatorios)) else .mmed_lista(f$recordatorios),
     nombre_t = f$franja_temprana, nombre_d = f$franja_tarde,
-    pct_t = f$pct_temprana, pct_d = f$pct_tarde, dif = f$dif, li = f$li, ls = f$ls, p_holm = f$p_holm))
+    pct_t = f$pct_temprana, pct_d = f$pct_tarde, x_t = f$x_temprana, n_t = f$n_temprana, x_d = f$x_tarde, n_d = f$n_tarde,
+    dif = f$dif, li = f$li, ls = f$ls, p_holm = f$p_holm))
 }
 
 # Rendimiento: barras de la tasa a 24 horas por recordatorio y su tabla.
@@ -375,7 +379,7 @@
   cw <- c(0.16, 0.18, 0.16, 0.20, 0.14, 0.16) * w
   xs <- x + c(0, cumsum(cw))
   .mmed_pdf_banda(x, yy, w, 0.022, tk)
-  cabs <- c("Recordatorio", "Destinatarios", "Completas a 24 h", "Tasa a 24 horas", "Cambio", "Atribuidas")
+  cabs <- c("Recordatorio", "Destinatarios", "Completaron en 24 h", "Porcentaje", "Cambio", "Atribuidas")
   for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, yy - 0.011, ty$caption, tk$navy, "bold")
   yy <- yy - 0.022
   for (r in ren) {
@@ -498,7 +502,7 @@
   if (length(franjas)) {
     seccion("Franjas horarias, combinando recordatorios", 0.12 + 0.030 * length(franjas))
     filas <- .mmed_pdf_filas_franjas(franjas)
-    y <- .mmed_pdf_forest(filas, m, y, W, tk, ty, cabeza = "Franjas") - 0.018
+    y <- .mmed_pdf_forest(filas, m, y, W, tk, ty, cabeza = "Franjas", unidad = "Franja") - 0.018
   }
 
   # 2. Públicos y rendimiento.
@@ -510,7 +514,7 @@
     while (length(filas)) {
       caben <- max(1L, floor((y - piso - 0.08) / 0.030))
       tramo <- filas[seq_len(min(caben, length(filas)))]
-      y <- .mmed_pdf_forest(tramo, m, y, W, tk, ty, cabeza = "Público") - 0.018
+      y <- .mmed_pdf_forest(tramo, m, y, W, tk, ty, cabeza = "Público", unidad = "Franja") - 0.018
       filas <- filas[-seq_len(length(tramo))]
       if (length(filas)) y <- nueva()
     }
