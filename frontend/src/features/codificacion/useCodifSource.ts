@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   apiCodifSourceGet,
   apiCodifSourceSet,
@@ -30,8 +30,13 @@ export function useCodifSource(): {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // `loading` es solo la primera lectura. Un refresco (al terminar un trabajo, al cambiar la sesión) relee sin
+  // desmontar: CodificacionPage cambia todo el panel por el bloque de carga mientras `loading`, y cada refresco lo
+  // rehacía entero (los avisos de Aplicar desaparecían 266 ms y volvían, P14 del loop del 19/11). Si la base activa
+  // cambia de verdad, el panel se rehace por su `key`.
+  const leidoUnaVez = useRef(false);
   const refresh = useCallback(async () => {
-    setLoading(true);
+    if (!leidoUnaVez.current) setLoading(true);
     try {
       const [s, estudio] = await Promise.all([
         apiCodifSourceGet(),
@@ -40,6 +45,7 @@ export function useCodifSource(): {
       setState(s);
       setLabels(buildCodifSourceLabels(estudio));
       setError("");
+      leidoUnaVez.current = true;
     } catch (e) {
       setError((e as Error).message);
     } finally {

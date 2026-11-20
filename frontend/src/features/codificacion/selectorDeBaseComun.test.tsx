@@ -75,6 +75,30 @@ describe("Codificación recarga su estado cuando el selector común cambia la ba
     expect(api.apiCodifSourceSet).not.toHaveBeenCalled();
   });
 
+  // P14 del loop (19/11): cada refresco ponía `loading` y la página cambiaba todo el panel por el bloque de carga; al
+  // terminar un trabajo de Aplicar los avisos desaparecían 266 ms y volvían a montarse.
+  test("un refresco tras la primera lectura relee sin pasar por `loading`", async () => {
+    let soltar: (v: unknown) => void = () => undefined;
+    api.apiCodifSourceGet
+      .mockResolvedValueOnce({ active: "docentes", options: ["docentes", "egresados"] })
+      .mockImplementationOnce(() => new Promise((r) => { soltar = r; }));
+    await act(async () => {
+      raiz.render(<Sonda />);
+    });
+    const cargando = () => contenedor.querySelector("output")?.getAttribute("data-cargando");
+    expect(cargando()).toBe("false");
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent("pulso:session-changed"));
+    });
+    expect(api.apiCodifSourceGet).toHaveBeenCalledTimes(2);
+    expect(cargando()).toBe("false");
+    await act(async () => {
+      soltar({ active: "docentes", options: ["docentes", "egresados"] });
+    });
+    expect(cargando()).toBe("false");
+    expect(activa()).toBe("docentes");
+  });
+
   test("sin el evento, la base activa de la página no cambia", async () => {
     api.apiCodifSourceGet.mockResolvedValue({ active: "docentes", options: ["docentes", "egresados"] });
     await act(async () => {
