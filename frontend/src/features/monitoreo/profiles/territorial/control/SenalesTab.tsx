@@ -4,11 +4,9 @@ import { Activity } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { fmt, rotuloDeAplicador } from "../rotulos";
+import { fmt } from "../rotulos";
 import { construirSenales, CORTES_POR_DEFECTO, type CortesDeDuracion, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
-import { CalidadDeDuracion } from "../../../core/calidadDuracion/CalidadDeDuracion";
 import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
-import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./senales.css";
@@ -16,22 +14,16 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
 /**
  * Control › Calidad (antes Señales; territorial.md §3.7 y checklist-calidad-duracion-2026-11-19): la distancia del
- * GPS a la manzana y la duración del formulario, en tramos con su base y su mediana, las señales por encuestador o
- * por distrito y, debajo, las entrevistas de menos del umbral del estudio, caso por caso, y las apartadas.
- * La dirección sigue siendo `pestana=senales`.
+ * GPS a la manzana y la duración del formulario, en tramos con su base y su mediana, y las señales por encuestador o
+ * por distrito, con los cortes de duración del estudio. Las entrevistas cortas caso por caso y las apartadas están
+ * en su sub-vista Duración (`DuracionTab.tsx`). La dirección sigue siendo `pestana=senales`.
  */
 function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | null }) {
-  // El encuestador como lo nombra el resto del perfil: "P108, Nombre" (el motor lo publica con punto medio).
-  const calidad = useMemo(() => {
-    const crudo = construirCalidadDuracion(reports?.calidad_duracion);
-    const conRotulo = <T extends { responsable: string }>(fila: T): T => ({ ...fila, responsable: rotuloDeAplicador(fila.responsable) });
-    return { ...crudo, responsables: crudo.responsables.map(conRotulo), casosCortos: crudo.casosCortos.map(conRotulo), casosApartados: crudo.casosApartados.map(conRotulo) };
-  }, [reports]);
+  const calidad = useMemo(() => construirCalidadDuracion(reports?.calidad_duracion), [reports]);
   const cortes = useMemo<CortesDeDuracion>(() => (calidad.publicado
     ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
     : CORTES_POR_DEFECTO), [calidad]);
   const modelo = useMemo(() => construirSenales(reports, cortes), [reports, cortes]);
-  const [, escribirFoco] = useFocoMonitoreo();
 
   if (!modelo.disponible) {
     return (
@@ -77,13 +69,6 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
         />
       </div>
       <MatrizPorDistrito modelo={modelo} />
-      <CalidadDeDuracion
-        modelo={calidad}
-        rotuloResponsable="Encuestador"
-        conDistribucion={false}
-        // La ficha del caso vive en la Bandeja (`panel=caso&foco=<código>`).
-        onAbrirCaso={(caso) => escribirFoco(caso.caso || caso.responseId, { seccion: "control", pestana: "bandeja", panel: "caso" })}
-      />
     </section>
   );
 }

@@ -68,7 +68,7 @@ describe("Control › Equipo", () => {
     expect(p198.senales).toEqual([
       { tipo: "gps-lejos", rotulo: "GPS a más de 300 m", casos: 1 },
       { tipo: "sin-gps", rotulo: "Sin GPS", casos: 1 },
-      { tipo: "corta", rotulo: "Duración de 2 a 5 min", casos: 1 },
+      { tipo: "corta", rotulo: "Duración corta", casos: 1 },
     ]);
     expect(p198.umpsConSenal).toEqual([{ ump: "145", casos: 2 }, { ump: "12", casos: 1 }]);
   });

@@ -99,7 +99,8 @@ const MOTIVOS: Record<string, string> = {
   gps_revision: "GPS entre 150 y 300 m",
   gps_sin_gps: "Sin GPS",
   gps_sin_cruce: "GPS sin cruce con la ruta",
-  duracion_corta: "Duración de 2 a 5 min",
+  // El umbral lo declara el estudio (5 min sin declarar): el rótulo no fija la cifra. La muy corta sí es fija.
+  duracion_corta: "Duración corta",
   duracion_muy_corta: "Duración menor a 2 min",
 };
 

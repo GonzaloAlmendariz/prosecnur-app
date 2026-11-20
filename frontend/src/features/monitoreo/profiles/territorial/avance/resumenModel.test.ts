@@ -31,7 +31,7 @@ describe("Avance › Resumen", () => {
       { clave: "gps_lejos", rotulo: "GPS a más de 300 m", casos: 2 },
       { clave: "gps_sin_gps", rotulo: "Sin GPS", casos: 1 },
     ]);
-    expect(rotuloDeMotivo("duracion_corta")).toBe("Duración de 2 a 5 min");
+    expect(rotuloDeMotivo("duracion_corta")).toBe("Duración corta");
   });
 
   it("sin las respuestas una a una no inventa el desglose", () => {

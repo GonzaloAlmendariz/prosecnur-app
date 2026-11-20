@@ -303,6 +303,11 @@ function MarcaDeEscala({ minutos: valor, tope, clase, rotulo, lado }: {
   );
 }
 
+/** Las apartadas por formulario abierto, también para la vista de Duración territorial. */
+export function ApartadasDeDuracion({ modelo, rotuloResponsable }: { modelo: ModeloCalidadDuracion; rotuloResponsable: string }) {
+  return <Apartadas modelo={modelo} rotulo={rotuloResponsable} apartar={corteEnTexto(modelo.apartarSegundos)} />;
+}
+
 function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion; rotulo: string; apartar: string }) {
   const casos = modelo.casosApartados;
   return (

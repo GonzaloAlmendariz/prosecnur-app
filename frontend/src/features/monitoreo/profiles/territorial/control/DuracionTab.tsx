@@ -10,6 +10,10 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { fmt } from "../rotulos";
 import { construirDuracion, type CasoCorto, type ModeloDuracion } from "./duracionModel";
+import { CORTES_POR_DEFECTO, type CortesDeDuracion } from "./senalesModel";
+import { ApartadasDeDuracion } from "../../../core/calidadDuracion/CalidadDeDuracion";
+import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
+import { rotuloDeAplicador } from "../rotulos";
 import "./duracion.css";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
@@ -19,7 +23,15 @@ import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia
  * (`duracionModel.ts`). La pestaña crece a su contenido: el único dueño del desplazamiento es el área de trabajo.
  */
 function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | null }) {
-  const modelo = useMemo(() => construirDuracion(reports), [reports]);
+  // Los cortes del estudio y las apartadas salen del motor (`calidad_duracion_*`, checklist-calidad-duracion-2026-11-19).
+  const calidad = useMemo(() => {
+    const crudo = construirCalidadDuracion(reports?.calidad_duracion);
+    return { ...crudo, casosApartados: crudo.casosApartados.map((caso) => ({ ...caso, responsable: rotuloDeAplicador(caso.responsable) })) };
+  }, [reports]);
+  const cortes = useMemo<CortesDeDuracion>(() => (calidad.publicado
+    ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
+    : CORTES_POR_DEFECTO), [calidad]);
+  const modelo = useMemo(() => construirDuracion(reports, cortes), [reports, cortes]);
   const [, escribirFoco] = useFocoMonitoreo();
 
   if (!modelo.disponible) {
@@ -52,8 +64,9 @@ function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard |
       {modelo.conDuracion ? (
         <>
           <PorDia modelo={modelo} />
-          <CasosCortos casos={modelo.casos} onAbrir={abrirCaso} />
+          <CasosCortos casos={modelo.casos} onAbrir={abrirCaso} umbral={corteEnTexto(cortes.umbral)} />
           <PorEncuestador modelo={modelo} />
+          {calidad.publicado ? <ApartadasDeDuracion modelo={calidad} rotuloResponsable="Encuestador" /> : null}
         </>
       ) : null}
     </section>
@@ -66,6 +79,7 @@ function Cuentas({ modelo }: { modelo: ModeloDuracion }) {
       {fmt(modelo.conDuracion)} con duración
       {modelo.mediana != null ? <span className="mon-ter-cuenta">Mediana {formatoDecimal(modelo.mediana, 1)} min</span> : null}
       {modelo.sinDuracion ? <span className="mon-ter-cuenta" title="Cuentan pero no traen duración">{fmt(modelo.sinDuracion)} sin duración</span> : null}
+      {modelo.apartadas ? <span className="mon-ter-cuenta" title="Formulario abierto: no se juzgan y no entran en la mediana">{fmt(modelo.apartadas)} {modelo.apartadas === 1 ? "apartada" : "apartadas"}</span> : null}
       {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no válidas: no entran a las señales">{fmt(modelo.fuera)} no cuentan</span> : null}
     </>
   );
@@ -169,7 +183,7 @@ function PorDia({ modelo }: { modelo: ModeloDuracion }) {
   );
 }
 
-function CasosCortos({ casos, onAbrir }: { casos: CasoCorto[]; onAbrir: (caso: CasoCorto) => void }) {
+function CasosCortos({ casos, onAbrir, umbral }: { casos: CasoCorto[]; onAbrir: (caso: CasoCorto) => void; umbral: string }) {
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -222,7 +236,7 @@ function CasosCortos({ casos, onAbrir }: { casos: CasoCorto[]; onAbrir: (caso: C
           </table>
         </div>
       ) : (
-        <p className="mon-dur-base" data-qa-geometry-empty="legitimo">Ningún caso de menos de 5 min en el corte.</p>
+        <p className="mon-dur-base" data-qa-geometry-empty="legitimo">{`Ningún caso de menos de ${umbral} en el corte.`}</p>
       )}
     </BloqueDeMonitoreo>
   );

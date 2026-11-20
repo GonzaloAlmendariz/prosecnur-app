@@ -159,7 +159,7 @@ describe("Control › Bandeja: una cifra, una base", () => {
     expect(modelo.casos.map((item) => [item.responseId, item.motivo])).toEqual([["r1", "gps-lejos"], ["r3", "gps-sin-cruce"], ["r2", "muy-corta"]]);
     expect(modelo.filtros.reduce((suma, filtro) => suma + filtro.casos, 0)).toBe(3);
     // El inspector enseña todos los motivos del caso, el principal primero.
-    expect(modelo.casos[0].senales).toEqual(["GPS a más de 300 m", "Duración de 2 a 5 min"]);
+    expect(modelo.casos[0].senales).toEqual(["GPS a más de 300 m", "Duración corta"]);
     expect(modelo.casos[2].senales).toEqual(["Duración menor a 2 min"]);
   });
 

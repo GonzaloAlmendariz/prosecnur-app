@@ -129,3 +129,27 @@ describe("Control › Señales › Duración", () => {
     expect(estadoDe(-30)).toBe("muy-corta");
   });
 });
+
+describe("Duración con los cortes del estudio", () => {
+  it("clasifica con el umbral declarado y aparta el formulario abierto de estados, casos y mediana", () => {
+    const reports = {
+      response_audit: [
+        fila({ response_id: "a", duration_seconds: 200 }),
+        fila({ response_id: "b", duration_seconds: 400 }),
+        fila({ response_id: "c", duration_seconds: 900 }),
+        fila({ response_id: "d", duration_seconds: 20 * 3600 }),
+      ],
+    } as unknown as MonitoreoTerritorialDashboard;
+    const modelo = construirDuracion(reports, { umbral: 420, muyCorta: 120, apartar: 7200 });
+    expect(modelo.apartadas).toBe(1);
+    expect(modelo.conDuracion).toBe(3);
+    expect(modelo.sinDuracion).toBe(0);
+    expect(modelo.mediana).toBeCloseTo(400 / 60, 5);
+    expect(modelo.categorias.map((c) => [c.rotulo, c.regla, c.casos])).toEqual([
+      ["Normal", "7 min o más", 1],
+      ["Corta", "2 a 7 min", 2],
+      ["Muy corta", "Menos de 2 min", 0],
+    ]);
+    expect(modelo.casos.map((caso) => caso.segundos)).toEqual([200, 400]);
+  });
+});

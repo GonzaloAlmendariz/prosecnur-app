@@ -129,9 +129,9 @@ describe("reproducción", () => {
 
 describe("motivo de observación del caso", () => {
   it("nombra el GPS con su base y deja los demás al rótulo común", () => {
-    const comun = (clave: string) => (clave === "duracion_corta" ? "Duración de 2 a 5 min" : "Otro motivo");
+    const comun = (clave: string) => (clave === "duracion_corta" ? "Duración corta" : "Otro motivo");
     expect(fraseDeObservacion(["gps_lejos"], comun)).toBe("En observación: GPS a más de 300 m de su manzana");
-    expect(fraseDeObservacion(["gps_revision", "duracion_corta"], comun)).toBe("En observación: GPS de 150 a 300 m de su manzana y Duración de 2 a 5 min");
+    expect(fraseDeObservacion(["gps_revision", "duracion_corta"], comun)).toBe("En observación: GPS de 150 a 300 m de su manzana y Duración corta");
     expect(fraseDeObservacion(["gps_sin_gps"], comun)).toBe("En observación: Sin GPS");
     expect(fraseDeObservacion([], comun)).toBe("");
   });

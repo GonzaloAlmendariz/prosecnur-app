@@ -1,10 +1,7 @@
 import type { MonitoreoTerritorialDashboard, TerritorialResponseAuditRow } from "../../../../../api/client";
 import { pctConEspacio } from "../../../core/formatoComun";
-import {
-  TERRITORIAL_DURATION_SHORT_SECONDS,
-  TERRITORIAL_DURATION_VERY_SHORT_SECONDS,
-  territorialDurationOperationalStatusFromSeconds,
-} from "../../../territorialDuration";
+import { territorialDurationOperationalStatusFromSeconds } from "../../../territorialDuration";
+import { CORTES_POR_DEFECTO, type CortesDeDuracion } from "./senalesModel";
 import { diaYMes, fmt, nombreDeDistrito, numeroDeUmp, rotuloDeAplicador } from "../rotulos";
 import { envioEnLima } from "./horaDeEnvio";
 
@@ -68,6 +65,10 @@ export type ModeloDuracion = {
   conDuracion: number;
   /** Cuentan pero no traen duración. */
   sinDuracion: number;
+  /** Más del máximo del estudio (formulario abierto): fuera de estados, casos y medianas. */
+  apartadas: number;
+  /** Los cortes del estudio con que se clasificó. */
+  cortes: CortesDeDuracion;
   /** Filas del corte que no cuentan: fuera de la base. */
   fuera: number;
   /** Mediana en minutos. */
@@ -106,11 +107,14 @@ function minutos(segundos: number): string {
   return fmt(segundos / 60);
 }
 
-const REGLA: Record<EstadoDeDuracion, string> = {
-  normal: `${minutos(TERRITORIAL_DURATION_SHORT_SECONDS)} min o más`,
-  corta: `${minutos(TERRITORIAL_DURATION_VERY_SHORT_SECONDS)} a ${minutos(TERRITORIAL_DURATION_SHORT_SECONDS)} min`,
-  "muy-corta": `Menos de ${minutos(TERRITORIAL_DURATION_VERY_SHORT_SECONDS)} min`,
-};
+/** La regla de cada estado con los cortes del estudio (checklist-calidad-duracion-2026-11-19). */
+function reglaDe(cortes: CortesDeDuracion): Record<EstadoDeDuracion, string> {
+  return {
+    normal: `${minutos(cortes.umbral)} min o más`,
+    corta: `${minutos(cortes.muyCorta)} a ${minutos(cortes.umbral)} min`,
+    "muy-corta": `Menos de ${minutos(cortes.muyCorta)} min`,
+  };
+}
 
 const ROTULO_DE_GPS: Record<string, string> = {
   geo_ok: "En su manzana",
@@ -132,8 +136,9 @@ export function segundosDe(fila: Pick<TerritorialResponseAuditRow, "duration_sec
   return fila.duration_seconds != null && Number.isFinite(valor) ? valor : null;
 }
 
-export function estadoDe(segundos: number): EstadoDeDuracion {
+export function estadoDe(segundos: number, cortes?: CortesDeDuracion): EstadoDeDuracion {
   if (segundos < 0) return "muy-corta";
+  if (cortes) return segundos < cortes.muyCorta ? "muy-corta" : segundos < cortes.umbral ? "corta" : "normal";
   const estado = territorialDurationOperationalStatusFromSeconds(segundos);
   return estado === "muy_corto" ? "muy-corta" : estado === "corto" ? "corta" : "normal";
 }
@@ -182,15 +187,22 @@ function aplicadorDe(fila: TerritorialResponseAuditRow): string {
 
 type Medida = { fila: TerritorialResponseAuditRow; segundos: number; estado: EstadoDeDuracion; fecha: string; hora: string };
 
-export function construirDuracion(reports: MonitoreoTerritorialDashboard | null | undefined): ModeloDuracion {
+export function construirDuracion(
+  reports: MonitoreoTerritorialDashboard | null | undefined,
+  cortes: CortesDeDuracion = CORTES_POR_DEFECTO,
+): ModeloDuracion {
+  const REGLA = reglaDe(cortes);
   const filas = Array.isArray(reports?.response_audit) ? reports.response_audit : [];
   const base = filas.filter(cuentaEnDuracion);
-  const medidas: Medida[] = base.flatMap((fila) => {
+  const todas: Medida[] = base.flatMap((fila) => {
     const segundos = segundosDe(fila);
     if (segundos == null) return [];
     const envio = envioEnLima(fila);
-    return [{ fila, segundos, estado: estadoDe(segundos), fecha: envio.fechaIso, hora: envio.hora }];
+    return [{ fila, segundos, estado: estadoDe(segundos, cortes), fecha: envio.fechaIso, hora: envio.hora }];
   });
+  // Las apartadas (formulario abierto, más del máximo del estudio) no se juzgan ni entran en estados ni medianas.
+  const medidas = todas.filter((medida) => medida.segundos <= cortes.apartar);
+  const apartadas = todas.length - medidas.length;
   const conDuracion = medidas.length;
 
   const categorias: CategoriaDeDuracion[] = (["normal", "corta", "muy-corta"] as const).map((clave) => {
@@ -280,7 +292,9 @@ export function construirDuracion(reports: MonitoreoTerritorialDashboard | null 
     disponible: filas.length > 0,
     base: base.length,
     conDuracion,
-    sinDuracion: base.length - conDuracion,
+    apartadas,
+    cortes,
+    sinDuracion: base.length - conDuracion - apartadas,
     fuera: filas.length - base.length,
     mediana: centro == null ? null : centro / 60,
     categorias,

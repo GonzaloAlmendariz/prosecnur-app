@@ -25,7 +25,7 @@ import { textoDeMinutos } from "../lienzo/carrilesDeHorario";
  * un caso entra en todos los suyos.
  *
  * Regla de Gonzalo para el control de tiempo: se revisan las encuestas CORTAS
- * (menos de 5 min, y las de menos de 2 aparte). Una larga no es un problema:
+ * (menos del umbral del estudio, 5 min sin declarar, y las de menos de 2 aparte). Una larga no es un problema:
  * si llegara un caso de duración que no es corto, no entra a la bandeja ni a
  * sus conteos.
  */
@@ -38,7 +38,8 @@ export const ROTULO_DE_MOTIVO: Record<MotivoDeBandeja, string> = {
   "sin-gps": "Sin GPS",
   "gps-sin-cruce": "GPS sin cruce con la ruta",
   "muy-corta": "Duración menor a 2 min",
-  corta: "Duración de 2 a 5 min",
+  // El umbral lo declara el estudio (5 min sin declarar): el rótulo no fija la cifra. La muy corta sí es fija.
+  corta: "Duración corta",
   ump: "UMP iniciada incompleta",
   registro: "Registro por revisar",
 };
