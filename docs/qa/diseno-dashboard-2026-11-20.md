@@ -140,6 +140,29 @@ Los controles siguen el kit: booleanos con Switch, opciones cortas en segmentado
 
 **Empezar.** Un tablero nuevo no empieza vacío. Ofrece plantillas que se llenan con el estudio abierto: Resumen por secciones del cuestionario, Indicadores y dimensiones, Comparación entre segmentos, y En blanco. Las tres primeras reproducen lo que hoy hacen las pestañas Resumen, Dimensiones y Relación.
 
+## 4b. Edición profesional
+
+Pedido de Gonzalo al ver el prototipo (2026-11-20): el editor tiene que ofrecer lo que ofrecen Tableau o Power BI para editar con detalle, empezando por las paletas de colores por lista de opciones. El inspector de las versiones 1 a 3 cubre lo básico; esto es lo que falta, por orden de entrada.
+
+| Capacidad | Qué permite | Referencia |
+|---|---|---|
+| Colores por lista de opciones | Un editor de paletas del tablero: a cada lista del cuestionario (satisfacción, acuerdo, sí o no, servicio) se le asigna un color por opción, y ese color vale en todos los bloques. Paletas sugeridas (secuencial, divergente, categórica), color propio por código, extracción desde un logo, aviso de contraste insuficiente y de colores que se confunden con daltonismo | Las paletas por lista del módulo actual (`paletas_listas`), el formato de colores de datos de Power BI |
+| Estantes de variables | Además de soltar una variable sobre el bloque, el inspector muestra los papeles del bloque como casillas donde soltar: Pregunta, Color, Columnas, Filas, Detalle del puntero y Filtro del bloque | La tarjeta de marcas y los estantes de Tableau |
+| Formato del bloque | Título y subtítulo con tamaño, peso y alineación; fondo, borde, sombra y relleno; rótulos de datos (posición, decimales, con o sin signo de porcentaje, conteo junto al porcentaje); ejes y cuadrícula; leyenda (posición y orden); ancho de las barras | El panel de formato de Power BI |
+| Agrupar y ordenar opciones | Unir opciones en una sola para el tablero ("De acuerdo" y "Totalmente de acuerdo"; las opciones con pocos casos en "Otros"), mostrar solo las n primeras, orden manual arrastrando. La cifra del grupo la calcula R | Los grupos de Tableau; resuelve el pendiente P11 |
+| Formato condicional | Color según el valor: semáforo por umbrales, escala continua, resaltar el máximo y el mínimo, flecha o color según la diferencia con el total | El formato condicional de Power BI |
+| Líneas de referencia | Una línea con el total del estudio, con una meta escrita por el analista o con el valor de otro corte | Las líneas de referencia de Tableau |
+| Filtros en tres niveles | Filtro del bloque, de la página y del tablero, visibles en un panel; cada corte del lector elige su forma (fichas, segmentado, desplegable) | El panel de filtros de Power BI |
+| Interacciones entre bloques | Elegir, bloque por bloque, a cuáles filtra o resalta un clic y a cuáles no | Editar interacciones de Power BI |
+| Detalle del puntero a medida | Elegir qué muestra el detalle de una barra o un distrito: base, total, diferencia y hasta una mini gráfica | Las descripciones emergentes de página de Power BI |
+| Profundizar | De departamento a provincia a distrito en un mapa, y de sección a pregunta en un resumen | El desglose de niveles de ambos |
+| Orden y alineación | Alinear y distribuir, igualar tamaños, agrupar bloques, bloquear, traer al frente, guías visibles, medidas exactas en el inspector, copiar el formato de un bloque a otros | El panel de selección y la brocha de formato |
+| Temas y plantillas propias | Guardar el tema del tablero (colores, tipografía, radios, densidad) y reutilizarlo en otro estudio; guardar un tablero como plantilla | Los temas de Power BI |
+| Vistas guardadas | Guardar una combinación de página y corte con nombre, para abrirla desde un botón o un enlace | Los marcadores de Power BI |
+| Más bloques | Tabla y matriz con formato condicional, líneas para series, dispersión de dos indicadores, cifra con su evolución | El catálogo de visuales |
+
+Lo que no se copia de esas herramientas: los campos calculados con fórmulas libres. Toda cifra del tablero la calcula R con las funciones de Analítica; lo que el analista define en el tablero son agrupaciones y selecciones declaradas, no fórmulas.
+
 ## 5. Experiencia del lector
 
 - **Cortes.** El lector filtra con los cortes que el analista declaró: uno a la vez por defecto y hasta dos cruzados si el analista lo permite. Los cortes viven en una barra fija de la página o en un bloque Corte.

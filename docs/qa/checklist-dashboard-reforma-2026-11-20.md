@@ -27,6 +27,7 @@ Indicaciones del 2026-11-20 en la ronda de preguntas, textuales:
 | 12 | Destino de publicación: "Aquel que se vea más profesional, que permita animaciones elegantes y un dominio no perfecto pero que sí tenga un enlace formal como pulsopucp. Además los dashboards pueden quedarse uno o dos meses y luego ser reemplazados si hace falta más espacio" | Adaptador de publicación y lista de tableros publicados con su fecha y su retiro (D8, D9) | Pendiente |
 | 13 | Estudio presencial focalizado de referencia: `~/Documents/Pulso/01_Estudios/2025_GIZ_Estudio_Institucional`, publicado hoy en `https://pulsopucp-resultados-de-la-encuesta-de-satisfaccion.hf.space` | Fuera del repo. Se lee en su sitio y solo se usan cifras agregadas | Pendiente. Inventario en curso |
 | 14 | Sobre las pestañas actuales: "No cubrir dimensiones todavía porque va a tener un mayor rebrand en toda la app, más bien pensemos en otros nombres quizás para las pestañas actuales más sofisticados, mejores pestañas, otros tipos de vistas" | Diseño, secciones 3 y 4: los bloques de dimensiones quedan fuera por ahora; se proponen nombres y tipos de vista nuevos | Pendiente. Propuesta en la versión 2 del prototipo |
+| 15 | Al ver el prototipo: "¿Pero no debería tener funcionalidades como Tableau o Power BI, para editar de forma más sofisticada cosas como paletas de colores para listas, etc.?" | Diseño, sección 4b "Edición profesional": 14 capacidades por orden de entrada, empezando por los colores por lista de opciones | Pendiente. Entra desde la versión 4 del prototipo |
 
 ## Recorrido
 
