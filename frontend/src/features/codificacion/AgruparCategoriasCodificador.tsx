@@ -220,7 +220,7 @@ export function AgruparCategoriasCodificador({ parent, base }: { parent: string;
       </div>
 
       {remoto.errorGuardar && (
-        <div className="pulso-agrupar-aviso is-error" role="alert">
+        <div className="pulso-agrupar-aviso is-error" role="alert" data-entra="sube">
           <AlertTriangle size={14} aria-hidden="true" />
           <span>{remoto.errorGuardar.mensaje}</span>
           {remoto.errorGuardar.sugerido && (

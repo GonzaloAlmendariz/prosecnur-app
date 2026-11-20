@@ -169,10 +169,10 @@ export function PalabrasBarra({ estado, despachar, onGuardar }: BarraProps) {
         </div>
       )}
       {estado.guardado.fase === "error" && (
-        <p className="pulso-cv2-pal-aviso is-error" role="alert">{estado.guardado.mensaje}</p>
+        <p className="pulso-cv2-pal-aviso is-error" role="alert" data-entra="sube">{estado.guardado.mensaje}</p>
       )}
       {estado.guardado.fase === "ok" && (
-        <p className="pulso-cv2-pal-aviso is-ok" role="status">Guardado. El módulo sugerido se recalcula con estas palabras.</p>
+        <p className="pulso-cv2-pal-aviso is-ok" role="status" data-entra="sube">Guardado. El módulo sugerido se recalcula con estas palabras.</p>
       )}
     </div>
   );

@@ -161,3 +161,14 @@ describe("la tarjeta de código no cambia de alto al activarse el destino (C2)",
     expect(codigos).toMatch(/\.pulso-cc-codigo-marcada \{[^}]*-webkit-line-clamp:\s*2/);
   });
 });
+
+// P12 del loop (19/11): los avisos que aparecen por una acción del usuario entran con gesto, no en seco.
+describe("avisos de Codificación que aparecen por una acción", () => {
+  test.each([
+    ["PalabrasPanel.tsx", /className="pulso-cv2-pal-aviso is-error"[^>]*data-entra="sube"/],
+    ["PalabrasPanel.tsx", /className="pulso-cv2-pal-aviso is-ok"[^>]*data-entra="sube"/],
+    ["AgruparCategoriasCodificador.tsx", /className="pulso-agrupar-aviso is-error"[^>]*data-entra="sube"/],
+  ])("%s lleva data-entra en su aviso", (archivo, patron) => {
+    expect(leer(archivo)).toMatch(patron);
+  });
+});

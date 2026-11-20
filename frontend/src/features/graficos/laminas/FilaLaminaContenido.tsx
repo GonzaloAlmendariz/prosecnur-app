@@ -59,7 +59,7 @@ export function FantasmaFilaLamina({ lamina, activa, sangria, resumen, validacio
   validacion: MarcaValidacion | undefined;
 }) {
   return (
-    <div className={`pulso-f6-lamina-fantasma is-sangria-${sangria}${activa ? " is-activa" : ""}`}>
+    <div className={`pulso-f6-lamina-replica is-sangria-${sangria}${activa ? " is-activa" : ""}`}>
       <ContenidoFilaLamina lamina={lamina} resumen={resumen} punto={puntoDeEstado(resumen, validacion)} />
     </div>
   );

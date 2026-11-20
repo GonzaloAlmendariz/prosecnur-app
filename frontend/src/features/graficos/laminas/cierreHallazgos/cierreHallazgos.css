@@ -260,3 +260,24 @@
 .pulso-f6-elegir-cifra-estado.is-aviso {
   color: var(--pulso-warn-fg);
 }
+
+/* El panel de "Elegir cifra" se abre en el flujo, bajo su disparador: entra como un bloque, con fundido y 4 px hacia
+   abajo, sin animar la altura (igual que los hijos de un nodo de la Estructura). Se desmonta al cerrar. */
+.pulso-f6-elegir-cifra-panel {
+  transition:
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@starting-style {
+  .pulso-f6-elegir-cifra-panel {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-elegir-cifra-panel {
+    transition: none;
+  }
+}

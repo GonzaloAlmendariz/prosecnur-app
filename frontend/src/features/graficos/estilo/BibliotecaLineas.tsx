@@ -98,7 +98,7 @@ export function BibliotecaLineas() {
   return (
     <div className="pulso-f6-lv" data-qa-geometry-group="graficos/f6-lv-grupos" data-qa-geometry-contract="intrinsic">
       {propiaAplicada && cambios > 0 && (
-        <div className="pulso-f6-lv-banda" role="status">
+        <div className="pulso-f6-lv-banda" role="status" data-entra="sube">
           <span>Cambiaste {cambios === 1 ? "un valor" : `${cambios} valores`} de "{propiaAplicada.titulo_humano}".</span>
           <span className="pulso-f6-lv-banda-acciones">
             <PulsoButton variant="primary" size="sm" onClick={() => void guardar(propiaAplicada.id, lineaDesdePlan(plan, {

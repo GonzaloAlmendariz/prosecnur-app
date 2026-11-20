@@ -58,7 +58,7 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
       </dl>
       <div className="pulso-f6-selector-pie">
         {motivo && (
-          <div className="pulso-f6-aviso-cambio" role="status">
+          <div className="pulso-f6-aviso-cambio" role="status" data-entra="sube">
             <strong><AlertTriangle size={14} aria-hidden="true" /> {motivo}</strong>
           </div>
         )}

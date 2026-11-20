@@ -78,3 +78,31 @@ describe("Estructura con movimiento reducido", () => {
     expect(reducido).toMatch(/\.pulso-f6-nodo-hijos\[data-saliendo\]\s*\{\s*animation:\s*none;/);
   });
 });
+
+// P11 y P12 del loop (19/11): paneles emergentes y avisos de Gráficos que aparecían en seco.
+describe("paneles y avisos de Gráficos que aparecen por una acción", () => {
+  it("el menú de reportes del conjunto y el panel de elegir cifra entran con fundido", () => {
+    const menu = sinComentarios(leer("multibaseReportMenu.css"));
+    expect(menu).toMatch(/@starting-style\s*\{\s*\.pulso-multibase-reports > \.pulso-multibase-reports-popover\s*\{\s*opacity:\s*0;/);
+    const cifra = sinComentarios(leer("laminas/cierreHallazgos/cierreHallazgos.css"));
+    expect(cifra).toMatch(/@starting-style\s*\{\s*\.pulso-f6-elegir-cifra-panel\s*\{\s*opacity:\s*0;/);
+  });
+
+  it.each([
+    ["laminas/selectores/AvisoCambio.tsx", /className="pulso-f6-aviso-cambio" id=\{id\}[^>]*data-entra="sube"/],
+    ["laminas/selectores/DetalleTipoGrafico.tsx", /className="pulso-f6-aviso-cambio" role="status" data-entra="sube"/],
+    ["estilo/BibliotecaLineas.tsx", /className="pulso-f6-lv-banda" role="status" data-entra="sube"/],
+  ])("%s lleva data-entra en su aviso", (archivo, patron) => {
+    expect(leer(archivo)).toMatch(patron);
+  });
+});
+
+// P13 del loop (19/11): la réplica de la fila en el fantasma de la Estructura usaba `pulso-f6-lamina-fantasma`, la
+// clase del marco 16:9 del informe vacío (Láminas y la página vacía de Word). Sus reglas de fila (52 px de alto, cinco
+// columnas) aplastaban ese marco y el título del vacío caía en una columna de una letra.
+describe("la réplica de la fila no comparte clase con el marco del informe vacío", () => {
+  it("la Estructura no define reglas para pulso-f6-lamina-fantasma", () => {
+    expect(sinComentarios(leer("laminas/estructuraInforme.css"))).not.toMatch(/\.pulso-f6-lamina-fantasma(?![-\w])/);
+    expect(leer("laminas/FilaLaminaContenido.tsx")).toMatch(/className=\{`pulso-f6-lamina-replica /);
+  });
+});

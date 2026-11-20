@@ -18,7 +18,7 @@ type Props = {
 export function AvisoCambio({ id, sobrantes, textos, confirmando, nombreGrafico, nombreSlot, nombreCampo }: Props) {
   if (!sobrantes.length && !textos.length) return null;
   return (
-    <div className="pulso-f6-aviso-cambio" id={id} role={confirmando ? "alert" : undefined}>
+    <div className="pulso-f6-aviso-cambio" id={id} role={confirmando ? "alert" : undefined} data-entra="sube">
       <strong>
         <AlertTriangle size={14} aria-hidden="true" />{" "}
         {confirmando ? "Confirma el cambio: esto no pasa a la lámina nueva" : "Al cambiar, esto no pasa a la lámina nueva"}

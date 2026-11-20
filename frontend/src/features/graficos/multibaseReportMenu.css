@@ -5,3 +5,34 @@
 .pulso-processing-phase-row:has(.pulso-multibase-reports > .pulso-entregable) {
   z-index: var(--pulso-z-flyout);
 }
+
+/* El menú nace de su disparador (arriba a la derecha) con fundido y escala corta, como Más y Exportar en Láminas
+   (barraLaminas.css). Sin el desenfoque de fondo de theme.css: con un fondo casi opaco no se ve, y fundir un elemento
+   con backdrop-filter parpadeaba en el popover de Exportar. Se desmonta al cerrar, así que la salida es seca. */
+.pulso-multibase-reports > .pulso-multibase-reports-popover {
+  transform-origin: top right;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@starting-style {
+  .pulso-multibase-reports > .pulso-multibase-reports-popover {
+    opacity: 0;
+    transform: scale(var(--motion-scale-entrada));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-multibase-reports > .pulso-multibase-reports-popover {
+    transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+  }
+
+  @starting-style {
+    .pulso-multibase-reports > .pulso-multibase-reports-popover {
+      transform: none;
+    }
+  }
+}
