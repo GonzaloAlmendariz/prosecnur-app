@@ -167,23 +167,29 @@ Lo que no se copia de esas herramientas: los campos calculados con fórmulas lib
 
 Visión de Gonzalo (2026-11-20): "Quiero revolucionar la forma como Pulso presenta sus resultados, PPT y Word está bien, pero quiero que un dashboard y presentaciones dinámicas sean el futuro". El tablero deja de ser un anexo del informe y pasa a ser, junto con la presentación dinámica, el entregable principal. PPT y Word siguen existiendo como formatos de salida.
 
-Una presentación dinámica es un segundo tipo de documento del módulo, hecho con los mismos bloques y los mismos resultados que el tablero:
+Precisión de Gonzalo, el mismo día: "Pero que a su vez haga eso sin dejar de ser un dashboard". La presentación no es otro documento ni otro producto: es el mismo tablero, que además se puede presentar. Hay un solo documento, con sus páginas, sus bloques y sus cortes, y siempre se puede explorar como tablero. La presentación es una capa encima:
 
 | Pieza | Qué es |
 |---|---|
-| Lámina | Una pantalla con uno o varios bloques y un titular escrito por el analista. Usa la misma rejilla y el mismo inspector que una página del tablero |
-| Paso | Un estado de la lámina: qué bloque está en foco, qué corte está activo, qué opción se resalta. Pasar de un paso al siguiente anima el cambio (las barras van de un valor a otro, el mapa cambia de color, una cifra cuenta), así que el expositor muestra el hallazgo en lugar de leerlo |
-| Guion | El orden de láminas y pasos, con notas del expositor que el público no ve |
-| Exploración | En cualquier lámina el expositor puede salir del guion, aplicar otro corte para responder una pregunta de la sala y volver al paso donde estaba |
-| Lectura sin expositor | La misma presentación se recorre sola desplazándose, con el texto de cada paso a la vista, para quien la abre después por el enlace |
+| Recorrido | Una secuencia de pasos guardada dentro del tablero. Un tablero puede tener varios (para la gerencia, para el equipo técnico) o ninguno |
+| Paso | Un estado del tablero tal como ya existe: en qué página está, qué bloque tiene el foco, qué corte está activo, qué opción se resalta, más un titular y una nota del expositor. No crea bloques ni cifras propias |
+| Presentar | Recorre los pasos a pantalla completa. Pasar de un paso al siguiente anima el cambio (las barras van de un valor a otro, el mapa cambia de color, una cifra cuenta), así que el expositor muestra el hallazgo en lugar de leerlo |
+| Volver al tablero | En cualquier paso el expositor sale del recorrido y queda en el tablero, en esa misma página y con ese mismo corte, para responder una pregunta de la sala; después retoma donde estaba |
+| Lectura sin expositor | Quien abre el enlace ve el tablero, y si hay un recorrido puede seguirlo desplazándose, con el titular de cada paso a la vista, o ignorarlo y explorar |
+
+Consecuencias de que sea un solo documento:
+
+- Se arma una sola vez. Cambiar un bloque, un color o un corte cambia el tablero y todos sus recorridos.
+- Un recorrido se graba usando el tablero: el analista navega, deja el estado como lo quiere mostrar y lo guarda como paso.
+- Se publica un solo paquete y un solo enlace. El lector decide si explora o sigue el recorrido.
 
 Reglas que hereda del tablero: cada cifra la calcula R con las funciones de Analítica y lleva su base; el mínimo de casos se aplica igual; se publica como paquete en el mismo enlace o carpeta, sin base ni servidor.
 
 Relación con lo que ya existe:
 
-- Las láminas del informe que hoy arma Gráficos (el plan de láminas y el mazo) son el punto de partida natural: una presentación dinámica puede nacer del mismo plan, con cada lámina convertida en bloque vivo. Cómo se conectan los dos módulos es una decisión abierta, que necesita su propio ADR.
+- Las láminas del informe que hoy arma Gráficos (el plan de láminas y el mazo) son el punto de partida natural: un recorrido puede nacer del mismo plan, con cada lámina convertida en un paso sobre bloques vivos del tablero. Cómo se conectan los dos módulos es una decisión abierta, que necesita su propio ADR.
 - La presentación se puede exportar a PDF o a PPT como copia fija para quien la necesite en ese formato. La copia fija se genera desde la dinámica, no al revés.
-- El modo "Presentar" del prototipo (recorrer bloques con teclado, con zoom de foco) es la semilla; le faltan los pasos, el guion, las notas y la lectura sin expositor.
+- El modo "Presentar" del prototipo (recorrer bloques con teclado, con zoom de foco) es la semilla; le faltan los pasos guardados, los recorridos, las notas y la lectura sin expositor.
 
 ## 5. Experiencia del lector
 
