@@ -116,6 +116,8 @@ Pedido de Gonzalo: "sigue merjoanod sin detenete". Misma vara que la tabla anter
 | P14 | Al terminar Aplicar, la sección de Codificación se rehacía entera | `codificacion/useCodifSource.ts` | ☑ | Commit `484536c61`. Medido: 0 desmontajes hasta 20 s después del fin del trabajo |
 | P15 | Los seis arrastres a 1024x600 y con movimiento reducido | `graficos/arrastre/acotarFantasma.ts`, `preguntas/arrastre.ts`, `estructuraInforme.css` | ☑ | Commit `0d50fb219`. Con movimiento reducido, los seis sin gesto. A 1024x600 el fantasma salía de la ventana en Preguntas, Estructura y mazo, y la Estructura saltaba una fila al soltar: corregido y remedido. La tira de miniaturas no se muestra bajo 1120 px de contenedor (decisión de diseño) |
 | P16 | La barra flotante de selección de la Vista general tapaba destinos al arrastrar | `vistaGeneral/vistaGeneral.css` | ☑ | Commit `3f4d9174b`. Se funde (unos 120 ms) y no recibe el puntero mientras se arrastra; medido a 1024x600, normal y reducido |
+| P17 | Mover con teclado en Estructura, Vista general, mazo, orden de categorías, Preguntas y Codificar | `laminas/useAtajosLaminas.ts`, `LaminasWorkbench.tsx`, `preguntas/arrastre.ts` | ☑ | Commit `c5b3e5b66`. Las seis superficies pasan (desliza, foco, orden, anuncio en español). Corregido: Alt+flechas movía la lámina activa y no la enfocada, sin anunciar; Preguntas anunciaba ruido a cada flecha. Remedido |
+| P18 | Al tomar el asa o mover con Alt, las demás láminas de la Estructura se corren 4 px durante 4 cuadros | Estructura | ☐ | En diagnóstico; no se ve en captura |
 
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
