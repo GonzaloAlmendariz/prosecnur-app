@@ -39,7 +39,7 @@
 .mmed_rango_txt <- function(li, ls) {
   if (is.na(li %||% NA) || is.na(ls %||% NA)) return("")
   r <- sprintf("%s a %s", .mmed_signo(li), .mmed_signo(ls))
-  if (li <= 0 && ls >= 0) sprintf("su rango probable incluye el cero (%s)", r) else sprintf("rango probable de %s", r)
+  if (li <= 0 && ls >= 0) sprintf("Su rango probable incluye el cero (%s)", r) else sprintf("rango probable de %s", r)
 }
 
 #' Conclusiones de la medición: una línea corta por análisis, con la cifra y su rango probable (IC 95 %).
@@ -54,29 +54,36 @@
       alta <- if (e$dif >= 0) e$tarde else e$temprana
       baja <- if (e$dif >= 0) e$temprana else e$tarde
       li <- if (e$dif >= 0) e$li else -e$ls; ls <- if (e$dif >= 0) e$ls else -e$li
-      sprintf("en el %s, %s supera a %s por %s puntos (%s)", e$etiqueta, alta, baja, .mmed_num(abs(e$dif)), .mmed_rango_txt(li, ls))
+      sprintf("En el %s, %s supera a %s por %s puntos (%s)", e$etiqueta, alta, baja, .mmed_num(abs(e$dif)), .mmed_rango_txt(li, ls))
     }, "")
     out <- c(out, if (length(ok)) {
-      sprintf("Hora: en %d de %d recordatorios la diferencia se mantiene al corregir por hacer varias pruebas: %s.",
-              length(ok), length(ef), paste(detalle, collapse = "; "))
+      sprintf("Hora: en %d de %d recordatorios la diferencia se mantiene al corregir por hacer varias pruebas. %s.",
+              length(ok), length(ef), paste(detalle, collapse = ". "))
     } else {
       sprintf("Hora: en ninguno de los %d recordatorios la diferencia se mantiene al corregir por hacer varias pruebas.", length(ef))
     })
   }
   for (f in analisis$franjas %||% list()) {
     if (length(f$recordatorios) < 2L) next
-    out <- c(out, sprintf("Franjas: sumando %s, la %s frente a la %s da %s puntos; %s.", .mmed_lista(f$recordatorios),
+    out <- c(out, sprintf("Franjas: sumando %s, la %s frente a la %s da %s puntos. %s.", .mmed_lista(f$recordatorios),
                           f$franja_tarde, f$franja_temprana, .mmed_signo(f$dif), .mmed_rango_txt(f$li, f$ls)))
   }
   ren <- Filter(function(r) isTRUE(r$completa_24), analisis$rendimiento %||% list())
   if (length(ren) >= 2L) {
     a <- ren[[1]]; z <- ren[[length(ren)]]
-    out <- c(out, sprintf("Rendimiento: la tasa a 24 horas baja de %s en el %s a %s en el %s.",
-                          .mmed_pct_txt(a$tasa_24), a$etiqueta, .mmed_pct_txt(z$tasa_24), z$etiqueta))
+    cam <- vapply(ren, function(r) r$cambio_relativo %||% NA_real_, 0)
+    k <- if (any(!is.na(cam))) which.min(cam) else NA_integer_
+    out <- c(out, sprintf("Rendimiento: la tasa a 24 horas baja de %s en el %s a %s en el %s.%s",
+                          .mmed_pct_txt(a$tasa_24), a$etiqueta, .mmed_pct_txt(z$tasa_24), z$etiqueta,
+                          if (is.na(k)) "" else sprintf(" La mayor caída es del %s al %s (%s %%).", ren[[k - 1L]]$etiqueta, ren[[k]]$etiqueta, .mmed_signo(cam[k], 0))))
   }
   if (!is.null(canal) && isTRUE(canal$hay)) {
     t <- canal$total
-    out <- c(out, sprintf("Canal: con correo personal, %s puntos frente al control; %s.", .mmed_signo(t$dif_pp), .mmed_rango_txt(t$dif_li, t$dif_ls)))
+    vp <- canal$via_personal
+    out <- c(out, sprintf("Correo personal: %s frente a %s en el control, %s puntos. %s.%s",
+                          .mmed_pct_txt(t$pctA), .mmed_pct_txt(t$pctB), .mmed_signo(t$dif_pp), .mmed_rango_txt(t$dif_li, t$dif_ls),
+                          if (isTRUE(vp$total > 0)) sprintf(" De quienes lo recibieron y completaron, el %s lo hizo desde el correo institucional.",
+                                                            .mmed_pct_txt(vp$pct_institucional, 0)) else ""))
   }
   s <- Filter(function(x) x$n > 0, series)
   if (length(s) >= 2L) {

@@ -43,6 +43,53 @@
 
 .mmed_pdf_titulo_s <- function(titulo, x, y, tk, ty) .mmed_pdf_titulo(titulo, x, y, 1 - 2 * x, tk, ty)
 
+#' Pruebas del informe: una fila por prueba, en el orden de las secciones, con qué compara y su
+#' alcance. Se arma con lo que haya en la medición, así que sirve para cualquier campaña.
+#' @keywords internal
+.mmed_pdf_pruebas <- function(res, x, y, w, tk, ty) {
+  an <- res$analisis %||% list(); ef <- an$efectos %||% list()
+  rondas <- function(et) {
+    r <- unique(sub(" .*$", "", et)); if (!length(r)) return("")
+    if (length(r) == 1L) r else sprintf("%s y %s", r[1], r[length(r)])
+  }
+  filas <- list()
+  if (length(ef)) {
+    n <- sum(vapply(ef, function(e) as.numeric(e$n_temprana + e$n_tarde), 0))
+    filas[[length(filas) + 1L]] <- c("Hora de envío", "Dos horas de envío en un mismo recordatorio. Cada persona, asignada al azar, recibe una de las dos.",
+      sprintf("%d %s entre %s, con %s destinatarios.", length(ef), if (length(ef) == 1L) "comparación" else "comparaciones",
+              rondas(vapply(ef, function(e) e$etiqueta, "")), .mmed_n_txt(n)))
+  }
+  fr <- an$franjas %||% list()
+  if (length(fr)) filas[[length(filas) + 1L]] <- c("Franjas horarias", "Mañana, mediodía, tarde y noche, sumando los recordatorios que las enfrentan. También por público.",
+    sprintf("%d %s de franjas.", length(fr), if (length(fr) == 1L) "par" else "pares"))
+  ren <- an$rendimiento %||% list()
+  if (length(ren)) filas[[length(filas) + 1L]] <- c("Rendimiento", "Tasa de completas de cada recordatorio y su cambio frente al anterior.",
+    sprintf("%d recordatorios, entre %s.", length(ren), rondas(vapply(ren, function(r) r$etiqueta, ""))))
+  cn <- res$canal
+  if (isTRUE(cn$hay)) filas[[length(filas) + 1L]] <- c("Correo personal", "Correo personal además del institucional, frente a un control que solo recibe en el institucional.",
+    sprintf("Desde el %s, con %s y %s personas.", sub(",.*$", "", cn$desde_txt), .mmed_n_txt(cn$total$nA), .mmed_n_txt(cn$total$nB)))
+  se <- Filter(function(z) z$n > 0, res$series %||% list())
+  if (length(se)) filas[[length(filas) + 1L]] <- c("Flujo de respuesta", sprintf("Cómo responden las series %s desde su envío.", .mmed_lista(vapply(se, function(z) z$nombre, ""))),
+    sprintf("%s destinatarios.", .mmed_n_txt(sum(vapply(se, function(z) as.numeric(z$n), 0)))))
+  hd <- res$hora_del_dia
+  if (isTRUE(hd$total > 0)) filas[[length(filas) + 1L]] <- c("Hora del día", "Hora a la que se completó la encuesta.",
+    sprintf("%s completas.", .mmed_n_txt(hd$total)))
+  cw <- c(0.20, 0.47, 0.33) * w; xs <- x + c(0, cumsum(cw))
+  .mmed_pdf_banda(x, y, w, 0.022, tk)
+  for (i in 1:3) .mph_pdf_txt(c("Prueba", "Comparación", "Alcance")[i], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
+  yy <- y - 0.022 - 0.008
+  for (f in filas) {
+    h <- max(vapply(2:3, function(i) .mph_pdf_alto_parrafo(f[i], cw[i] - 0.014, ty$code), 0), 0.014)
+    .mph_pdf_txt(f[1], xs[1] + 0.006, yy - 0.006, ty$code, tk$ink, "bold")
+    .mph_pdf_parrafo(f[2], xs[2] + 0.006, yy, cw[2] - 0.014, ty$code, tk$ink)
+    .mph_pdf_parrafo(f[3], xs[3] + 0.006, yy, cw[3] - 0.014, ty$code, tk$ink)
+    yy <- yy - h - 0.008
+    grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(c(yy + 0.003, yy + 0.003)), gp = grid::gpar(col = tk$rule, lwd = 0.4))
+    yy <- yy - 0.006
+  }
+  yy
+}
+
 # Encabezado de tabla: filete arriba y abajo, sin banda de color.
 .mmed_pdf_banda <- function(x, y, w, h, tk) {
   grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(c(y, y)), gp = grid::gpar(col = tk$ink, lwd = 0.8))
@@ -438,15 +485,9 @@
   seccion <- function(titulo, alto) { cabe(alto); y <<- .mmed_pdf_titulo_s(titulo, m, y, tk, ty) }
 
   # 1. Portada: cifras, efecto de la hora en cada recordatorio y conclusiones.
-  # Resumen: una línea por análisis; después, cómo leer los gráficos.
-  if (length(concl)) {
-    y <- .mmed_pdf_titulo("Resumen", m, y, W, tk, ty)
-    for (t in concl) {
-      grid::grid.circle(x = .mph_u(m + 0.004), y = .mph_u(y - 0.005), r = grid::unit(1.8, "pt"), gp = grid::gpar(fill = tk$navy, col = NA))
-      y <- .mph_pdf_parrafo(t, m + 0.016, y, W - 0.016, ty$body + 0.5, tk$ink) - 0.007
-    }
-    y <- y - 0.020
-  }
+  # Portada: qué pruebas trae el informe, en el orden de sus secciones.
+  y <- .mmed_pdf_titulo("Pruebas del informe", m, y, W, tk, ty)
+  y <- .mmed_pdf_pruebas(res, m, y, W, tk, ty) - 0.026
   if (length(ef)) {
     y <- .mmed_pdf_titulo_s("Efecto de la hora en cada recordatorio, a las 24 horas", m, y, tk, ty)
     y <- .mmed_pdf_forest(.mmed_pdf_filas_efectos(ef), m, y, W, tk, ty)
@@ -577,14 +618,26 @@
     y <- y - 0.190
   }
 
+  # Conclusiones, al cierre.
+  if (length(concl)) {
+    alto <- 0.05 + sum(vapply(concl, function(t) .mph_pdf_alto_parrafo(t, W - 0.016, ty$body + 0.5) + 0.008, 0))
+    cabe(alto)
+    y <- .mmed_pdf_titulo("Conclusiones", m, y, W, tk, ty)
+    for (t in concl) {
+      grid::grid.circle(x = .mph_u(m + 0.004), y = .mph_u(y - 0.005), r = grid::unit(1.8, "pt"), gp = grid::gpar(fill = tk$navy, col = NA))
+      y <- .mph_pdf_parrafo(t, m + 0.016, y, W - 0.016, ty$body + 0.5, tk$ink) - 0.008
+    }
+    y <- y - 0.024
+  }
+
   # 6. Método.
   notas <- list(
-    c("Tasa", "Completas sobre destinatarios, en las 24 horas siguientes al envío de su correo."),
-    c("Destinatarios", "Reporte de envío de Mailchimp, sin quienes ya habían completado."),
-    c("Diferencia", "En puntos porcentuales, con su intervalo de confianza del 95 %."),
-    c("p ajustado", "Holm sobre todas las comparaciones de la tabla; corrige el azar de hacer varias pruebas."),
-    c("Franjas", "Mañana, mediodía (12 a 3 p. m.), tarde (3 a 7 p. m.) y noche; cada recordatorio y público como estrato."),
-    c("Atribuidas", "Completas cuyo último clic fue en un correo de ese recordatorio."))
+    c("Tasa", "Es el porcentaje de destinatarios que completó la encuesta en las 24 horas siguientes al envío de su correo."),
+    c("Destinatarios", "Son las personas que figuran en el reporte de envío de Mailchimp. No se cuentan quienes ya habían completado antes de ese envío."),
+    c("Diferencia", "Se mide en puntos porcentuales. El intervalo de confianza del 95 % muestra el rango en el que probablemente está la diferencia real."),
+    c("p ajustado", "Cuando se hacen muchas comparaciones, alguna puede salir significativa por casualidad. El ajuste de Holm corrige eso, así que una diferencia con p ajustado menor que 0.05 es más confiable."),
+    c("Franjas", "Mañana es antes de las 12, mediodía de 12 a 3 p. m., tarde de 3 a 7 p. m. y noche desde las 7. Al sumar recordatorios, cada uno se compara dentro de sí mismo y por público."),
+    c("Atribuidas", "Son las completas cuyo último clic en el enlace de la encuesta fue en un correo de ese recordatorio."))
   colw <- (W - 0.05) / 2
   alto_nota <- function(n) .mph_pdf_alto_parrafo(n[[2]], colw - 0.01, ty$caption) + 0.026
   izq <- notas[c(1, 3, 5)]; der <- notas[c(2, 4, 6)]

@@ -193,7 +193,7 @@ test_that("conclusiones: dicen quién ganó con sus cifras y no inventan una ven
   txt <- .mmed_conclusiones(list(r))
   # La evidencia va en cifras: diferencia, intervalo, p y p ajustado; sin rótulos verbales.
   # Una línea corta por análisis, con la cifra; sin rótulos verbales.
-  expect_true(any(grepl("^Hora: en 1 de 1 recordatorios la diferencia se mantiene .* en el R3, 8:00 p. m. supera a 9:30 a. m. por [0-9.]+ puntos \\(rango probable de", txt)))
+  expect_true(any(grepl("^Hora: en 1 de 1 recordatorios la diferencia se mantiene .* En el R3, 8:00 p. m. supera a 9:30 a. m. por [0-9.]+ puntos \\(rango probable de", txt)))
   expect_false(any(grepl("diferencia clara|puede ser azar|no es concluyente", txt)))
   expect_false(any(grepl("·|—", txt)))
   expect_length(.mmed_conclusiones(list()), 0)
