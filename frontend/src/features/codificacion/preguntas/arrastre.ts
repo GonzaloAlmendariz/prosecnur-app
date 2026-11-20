@@ -41,10 +41,22 @@ export const instruccionesDeArrastre: ScreenReaderInstructions = {
     "Para levantar la pregunta pulsa Espacio. Muévela con las flechas hasta otra pregunta suelta y pulsa Espacio para soltarla. Con Escape se cancela.",
 };
 
+// El último destino anunciado durante este arrastre. Con el teclado la pregunta pasa por su propia fila y por huecos
+// entre filas a cada flecha: anunciar todo eso ("E1_age está sobre E1_age", "no está sobre ninguna pregunta" en cada
+// paso) era ruido (P17 del loop del 19/11). Se anuncia solo cuando cambia el destino real.
+let ultimoDestino: string | null = null;
+
 export const anunciosDeArrastre: Announcements = {
-  onDragStart: ({ active }) => `Pregunta ${active.id} levantada.`,
-  onDragOver: ({ active, over }) =>
-    over ? `${active.id} está sobre ${over.id}.` : `${active.id} no está sobre ninguna pregunta.`,
+  onDragStart: ({ active }) => {
+    ultimoDestino = null;
+    return `Pregunta ${active.id} levantada.`;
+  },
+  onDragOver: ({ active, over }) => {
+    const destino = over && over.id !== active.id ? String(over.id) : null;
+    if (destino === ultimoDestino) return undefined;
+    ultimoDestino = destino;
+    return destino ? `${active.id} está sobre ${destino}.` : `${active.id} ya no está sobre ninguna pregunta.`;
+  },
   onDragEnd: ({ active, over }) =>
     over && over.id !== active.id ? `${active.id} se soltó sobre ${over.id}.` : `${active.id} se soltó sin emparejar.`,
   onDragCancel: ({ active }) => `Se canceló el arrastre de ${active.id}.`,

@@ -128,6 +128,27 @@ export function enfocarBusquedaEstructura(intentos = 30): void {
   if (intentos > 0) requestAnimationFrame(() => enfocarBusquedaEstructura(intentos - 1));
 }
 
+/**
+ * La posición de la lámina cuya fila de la Estructura tiene el foco (el botón de la fila o su asa), o `null`. Alt+↑/↓
+ * mueve esa lámina y no la activa: con el foco en otra fila, movía la del visor y el foco quedaba en una que no se
+ * movía (P17 del loop del 19/11).
+ */
+export function posicionEnfocadaEnEstructura(doc: Document): number | null {
+  const activo = doc.activeElement;
+  if (!(activo instanceof Element)) return null;
+  const fila = activo.closest("[data-foco-lamina]") ?? activo.closest(".pulso-f6-fila-ordenable")?.querySelector("[data-foco-lamina]");
+  const n = Number(fila?.getAttribute("data-foco-lamina"));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** Lo que oye el lector de pantalla al mover una lámina con Alt+↑/↓ (antes no se anunciaba el movimiento). */
+export function anuncioDeMovimiento(desde: number, dir: "up" | "down", total: number): string {
+  const hasta = dir === "up" ? desde - 1 : desde + 1;
+  if (hasta < 1) return "La lámina ya está en el primer lugar.";
+  if (hasta > total) return "La lámina ya está en el último lugar.";
+  return `Lámina movida al lugar ${hasta} de ${total}.`;
+}
+
 /** Monta los atajos de Láminas mientras viva el componente. Lee siempre las acciones vigentes (ref, sin re-suscribir). */
 export function useAtajosLaminas(acciones: AccionesAtajos): void {
   const vigente = useRef(acciones);

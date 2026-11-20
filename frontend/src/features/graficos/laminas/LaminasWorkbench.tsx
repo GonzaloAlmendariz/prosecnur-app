@@ -4,7 +4,7 @@
 // seleccionada; se refleja en `usePlanStore.select` para que el Editor anterior abra en la misma lámina.
 
 import { Presentation } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../../../lib/SessionContext";
 import { useAvisosPlanSesion } from "../avisosPlan";
@@ -38,7 +38,7 @@ import { clasesLaminasVacia, esLateral, lateralVisible, resolverLateral, type La
 import { useAnchoCompacto, useSideoverModal } from "./useSideoverModal";
 import { useReencajeLienzo } from "./useReencajeLienzo";
 import { AccionesLamina } from "./AccionesLamina";
-import { enfocarBusquedaEstructura, useAtajosLaminas } from "./useAtajosLaminas";
+import { anuncioDeMovimiento, enfocarBusquedaEstructura, posicionEnfocadaEnEstructura, useAtajosLaminas } from "./useAtajosLaminas";
 import { useAtajosVisor } from "./atajosVisor";
 import { cuantasSinTitulo, siguienteSinTitulo, useTituloLienzo } from "./modeloTituloLienzo";
 import { camposTextoDe } from "./ZonasTextoLamina";
@@ -309,13 +309,22 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
     siguienteSinTitulo: irSiguienteSinTitulo,
   });
 
+  const [anuncioMover, setAnuncioMover] = useState("");
   // J/K, Alt+↑/↓ y «/» (C21). Consumen la tecla antes de que la vea `useShortcutsV2`: ver useAtajosLaminas.ts.
   useAtajosLaminas({
     activo: !panelSelector,
     posicion: posicionSeleccionada,
     total,
     onIr: irA,
-    onMover: (dir) => { if (slide) moveSlide(slide.id, dir); },
+    onMover: (dir) => {
+      // La lámina de la fila enfocada en la Estructura; si el foco no está en una fila, la activa.
+      const enfocada = posicionEnfocadaEnEstructura(document);
+      const objetivo = (enfocada !== null ? slides[enfocada - 1] : undefined) ?? slide;
+      if (!objetivo) return;
+      const desde = slides.findIndex((s) => s.id === objetivo.id) + 1;
+      moveSlide(objetivo.id, dir);
+      setAnuncioMover(anuncioDeMovimiento(desde, dir, slides.length));
+    },
     onBuscar: () => {
       // Sobre lo que se ve (C1): con Avisos abierto la Estructura recordada está oculta y hay que reabrirla.
       if (visible !== "estructura" && lamina) ponerLateral("estructura");
@@ -372,6 +381,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
 
   return (
     <div className="pulso-f6-laminas-host" ref={hostRef}>
+    <span className="pulso-sr-only" role="status" aria-live="polite">{anuncioMover}</span>
     <div
       className={`pulso-f6-laminas${visible === "inspector" ? " is-inspector-abierto" : ""}${visible === "estructura" ? "" : " is-sin-estructura"}${visible === "inspector" ? "" : " is-sin-inspector"}`}
       data-qa-surface="graficos/f6-laminas"
