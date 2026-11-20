@@ -140,35 +140,28 @@ Los controles siguen el kit: booleanos con Switch, opciones cortas en segmentado
 
 **Empezar.** Un tablero nuevo no empieza vacío. Ofrece plantillas que se llenan con el estudio abierto: Resumen por secciones del cuestionario, Indicadores y dimensiones, Comparación entre segmentos, y En blanco. Las tres primeras reproducen lo que hoy hacen las pestañas Resumen, Dimensiones y Relación.
 
-## 4a. Secciones y pestañas del tablero
+## 4a. Secciones y pestañas del módulo
 
-Pedido de Gonzalo al ver la barra del prototipo (2026-11-20): el tablero tiene secciones que el analista crea, y dentro de cada sección, pestañas; con libertad para ordenarlo de la mejor forma. Hasta la versión 4 el tablero tenía una sola fila de páginas.
+Como todo módulo de Prosecnur, Dashboard tiene secciones y, dentro de cada sección, pestañas. Gonzalo dio libertad para definirlas como convenga en este módulo (2026-11-20). El tablero como documento no cambia: sigue siendo un conjunto de páginas con bloques.
 
-**Estructura del documento.** Tablero, secciones, pestañas, bloques. Una sección agrupa pestañas de un mismo tema; una pestaña es una rejilla de bloques. Un tablero corto puede tener una sola sección, y entonces su fila no se dibuja.
+Las secciones siguen el orden en que se trabaja un tablero, igual que Procesamiento va de Carga a Gráficos:
 
-```
-Tablero
-  Sección      Panorama        Resultados                          Territorio      Ficha técnica
-  Pestaña      (una sola)      Trato, Tiempo, Información, ...     Cobertura, Resultados por distrito
-```
-
-**La barra, reordenada.** Hoy el centro de la barra lo ocupan Diseño, Vista previa y Publicación, que son formas de trabajar del analista y no partes del tablero. El centro pasa a ser del tablero:
-
-| Lugar | Qué va | Por qué |
+| Sección | Para qué | Pestañas |
 |---|---|---|
-| Izquierda | Título del tablero | Como hoy |
-| Centro, primera fila | Las secciones del tablero, con su botón para crear una | Es la navegación que verá el lector; el analista la edita donde el lector la usa |
-| Segunda fila | Las pestañas de la sección activa, con su botón para crear una | Mismo criterio |
-| Derecha | Un interruptor Editar o Ver, deshacer y rehacer, los anchos de pantalla y el botón Publicar | Editar y Ver son dos estados de la misma pantalla. Publicar es una acción que abre su panel, no un lugar al que se navega |
+| Datos | Decidir qué entra al tablero y con qué reglas, antes de dibujar nada | Variables (qué preguntas se incluyen y con qué rótulo), Cortes (qué variables puede usar el lector como filtro y si se cruzan dos), Agrupaciones (opciones unidas, "Otros" para las chicas) y Mínimo de casos |
+| Diseño | Armar el tablero | Las páginas del tablero, que el analista crea, renombra y reordena |
+| Recorridos | Preparar cómo se presenta (sección 4c) | Un recorrido por pestaña, con sus pasos |
+| Publicación | Sacar el tablero | Paquete (qué se publica, peso, destino) y Publicados (tableros en línea, con su fecha y su retiro) |
 
-- Secciones y pestañas se crean, se renombran con doble clic, se reordenan arrastrando y se mueven entre sí: una pestaña se arrastra a otra sección, y una sección se arrastra con todas sus pestañas.
-- Cada sección puede llevar ícono y cada pestaña, un contador de bloques mientras se edita.
-- Soltar una sección del cuestionario sobre la fila de secciones crea una sección del tablero con una pestaña por grupo de preguntas.
-- En Ver, la barra es exactamente la del tablero publicado: desaparecen los controles de edición y quedan secciones, pestañas, cortes y Presentar.
-- En teléfono, las secciones pasan a un menú y las pestañas a una fila que se desliza.
-- Los recorridos (sección 4c) guardan en cada paso la sección y la pestaña, además del bloque y el corte.
+Lo que no es sección:
 
-**En la dirección.** `seccion` y `pestana` nombran la sección y la pestaña del tablero por su identificador estable; Editar o Ver y el panel de publicación van en `panel`. Esto reemplaza lo que decía la sección 10 sobre Diseño, Vista previa y Publicación como secciones del módulo, y lo recoge una enmienda del ADR 0151.
+- **Ver como lector** es un interruptor a la derecha de la barra, disponible en Diseño y en Recorridos. Muestra la misma pantalla sin controles de edición, con Presentar. Reemplaza a la sección "Vista previa" del prototipo: ver el resultado no es otro lugar, es otro estado de lo que se está editando.
+- **Colores por lista y tema** son paneles de Diseño, porque afectan a todas las páginas a la vez y se quieren a mano mientras se arma.
+- **Biblioteca e inspector** son paneles de Diseño.
+
+Por qué Datos va primero y aparte: hoy esas decisiones están repartidas (la curación en una compuerta al entrar, los cortes en el inspector del tablero, el mínimo de casos en Publicación). Son decisiones sobre las cifras, no sobre el aspecto, y condicionan todo lo demás: sin cortes declarados no hay filtros que dibujar, y una agrupación cambia qué barras existen.
+
+En la dirección: `seccion` es una de las cuatro; `pestana` nombra la pestaña de esa sección (en Diseño, una página del tablero por su identificador estable; en Recorridos, un recorrido); los paneles van en `panel` y el bloque seleccionado en `foco`. Esto reemplaza lo que dice la sección 10 sobre Diseño, Vista previa y Publicación.
 
 ## 4b. Edición profesional
 
