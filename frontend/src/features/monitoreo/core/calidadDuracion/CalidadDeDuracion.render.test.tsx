@@ -1,0 +1,61 @@
+/**
+ * Control › Calidad, la duración (checklist-calidad-duracion-2026-11-19): lo que pinta con los bloques del motor, la
+ * ficha del caso al lado, el vacío propio y el umbral de 1 min de acrconta, donde "De ellas, menos de 1 min" repetía
+ * la primera tarjeta.
+ */
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+
+import { CalidadDeDuracion } from "./CalidadDeDuracion";
+import { construirCalidadDuracion, type ModeloCalidadDuracion } from "./calidadDuracionModelo";
+
+function modelo(cambios: Partial<ModeloCalidadDuracion> = {}): ModeloCalidadDuracion {
+  return {
+    ...construirCalidadDuracion([]),
+    publicado: true, efectivas: 10, conDuracion: 9, sinDuracion: 1, normales: 6, cortas: 1, muyCortas: 1, menosDelUmbral: 2,
+    apartadas: 1, umbralSegundos: 300, muyCortaSegundos: 120, apartarSegundos: 7200, medianaMinutos: 12.4, p25Minutos: 9, p75Minutos: 14,
+    distribucion: [{ desde: 0, hasta: 1, casos: 1, clase: "muy_corta" }, { desde: 12, hasta: 13, casos: 4, clase: "normal" }],
+    responsables: [{ responsable: "t08", conDuracion: 5, menosDelUmbral: 2, muyCortas: 1, porcentaje: 40, medianaMinutos: 4.3, apartadas: 0 }],
+    casosCortos: [
+      { caso: "TEL0825", responsable: "t08", fecha: "2026-11-09", segundos: 78, clase: "muy_corta", responseId: "r1" },
+      { caso: "TEL0862", responsable: "t08", fecha: "2026-11-10", segundos: 156, clase: "corta", responseId: "r2" },
+    ],
+    casosApartados: [{ caso: "1042", responsable: "Sin responsable", fecha: "2026-06-04", segundos: 67500, clase: "apartada", responseId: "r9" }],
+    ...cambios,
+  };
+}
+
+const pintar = (m: ModeloCalidadDuracion) => renderToStaticMarkup(
+  <MemoryRouter initialEntries={["/monitoreo?modo=telefonico&seccion=control&pestana=calidad"]}>
+    <CalidadDeDuracion modelo={m} rotuloResponsable="Operador" />
+  </MemoryRouter>,
+);
+
+describe("CalidadDeDuracion", () => {
+  it("pinta las cortas con su base, la ficha del primer caso, la distribución y las apartadas", () => {
+    const html = pintar(modelo());
+    expect(html).toContain("Entrevistas de menos de 5 min");
+    expect(html).toContain("Sobre 9 efectivas con duración, 1 sin duración");
+    expect(html).toContain("De ellas, menos de 2 min");
+    expect(html).toContain("Ficha del caso TEL0825");
+    expect(html).toContain("Le faltan para 5 min");
+    expect(html).toContain("Distribución de la duración");
+    expect(html).toContain("18 h 45 min");
+    expect(html).toContain('data-clic-delegado');
+  });
+
+  it("con un umbral de 1 min no repite la tarjeta de muy corta", () => {
+    const html = pintar(modelo({ umbralSegundos: 60, muyCortaSegundos: 60, cortas: 0, muyCortas: 0, menosDelUmbral: 0, casosCortos: [] }));
+    expect(html).toContain("Entrevistas de menos de 1 min");
+    expect(html).not.toContain("De ellas, menos de");
+    expect(html).toContain("Ninguna efectiva dura menos de 1 min.");
+    expect(html).not.toContain("Caso por caso");
+  });
+
+  it("sin bloques del motor tiene su propio vacío", () => {
+    const html = pintar(construirCalidadDuracion(undefined));
+    expect(html).toContain("Sin efectivas en el corte");
+    expect(html).toContain('data-qa-geometry-empty="legitimo"');
+  });
+});

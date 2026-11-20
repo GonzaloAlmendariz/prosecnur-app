@@ -36,7 +36,7 @@ export type ReglaQueCuenta = { texto: string; tipo: "filtro" | "regla" | "aviso"
 const CHIPS: ReadonlyArray<{ id: FiltroDeRespuestas; etiqueta: string }> = [
   { id: "por-revisar", etiqueta: "Por revisar" },
   { id: "todas", etiqueta: "Todas" },
-  { id: "corta", etiqueta: "Menos de 5 min" },
+  { id: "corta", etiqueta: "Cortas" },
   { id: "repetida", etiqueta: "Repetidas" },
   { id: "no-cruza", etiqueta: "No cruzan" },
 ];

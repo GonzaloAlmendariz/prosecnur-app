@@ -1,5 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
+import { UmbralDeDuracion } from "../../../core/calidadDuracion/UmbralDeDuracion";
+import "../../../core/calidadDuracion/calidad-duracion.css";
 import { CheckCircle2, ListChecks } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
@@ -162,6 +164,10 @@ export function LlaveYFiltros({
               ) : null}
             </li>
           </ul>
+        </section>
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Entrevista corta">
+          <div className="mon-insumos-fila"><strong>Entrevista corta</strong></div>
+          <UmbralDeDuracion config={state?.config} ambito="estudio" onStateChange={onStateChange} />
         </section>
         <EquivalenciasDeNombres reports={reports} state={state} onStateChange={onStateChange} />
         <OrigenDeLaMuestra reports={reports} state={state} onStateChange={onStateChange} />

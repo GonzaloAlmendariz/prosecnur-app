@@ -3431,7 +3431,7 @@ monitoreo_territorial_default_config <- function(data = NULL) {
     valid_statuses = list("submitted_via_web", "submitted_via_kobocollect", "submitted_via_enketo", "submitted"),
     district_crosswalk = monitoreo_territorial_default_crosswalk(),
     geo_thresholds_m = list(cerca = 150, revision = 300),
-    min_duration_seconds = 60,
+    min_duration_seconds = 300,
     max_duration_seconds = 7200,
     high_age_review = 95,
     count_review_in_official_progress = FALSE,
@@ -3699,7 +3699,10 @@ monitoreo_territorial_normalize_config <- function(config = list(), data = NULL,
     valid_statuses = active_mapping$valid_statuses,
     district_crosswalk = unname(lapply(seq_len(nrow(cw)), function(i) as.list(cw[i, intersect(c("kobo_code", "kobo_label", "ubigeo", "distrito"), names(cw)), drop = FALSE]))),
     geo_thresholds_m = list(cerca = as.numeric(cerca), revision = as.numeric(revision)),
-    min_duration_seconds = max(0, .monitoreo_num(config$min_duration_seconds, defaults$min_duration_seconds)),
+    # Hasta 2026-11 el mínimo territorial no lo leía ningún cálculo y se guardaba con su defecto (60 s): solo vale
+    # si el estudio lo declaró. Sin declarar rige el umbral por defecto (5 min). checklist-calidad-duracion-2026-11-19.
+    min_duration_seconds = if (isTRUE(config$duracion_umbral_declarado)) max(0, .monitoreo_num(config$min_duration_seconds, defaults$min_duration_seconds)) else defaults$min_duration_seconds,
+    duracion_umbral_declarado = isTRUE(config$duracion_umbral_declarado),
     max_duration_seconds = max(0, .monitoreo_num(config$max_duration_seconds, defaults$max_duration_seconds)),
     high_age_review = max(0, .monitoreo_num(config$high_age_review, defaults$high_age_review)),
     count_review_in_official_progress = .monitoreo_bool(config$count_review_in_official_progress, defaults$count_review_in_official_progress),
@@ -3740,7 +3743,7 @@ monitoreo_default_config <- function(data = NULL) {
     strategy_phases = list(),
     operational_model = .monitoreo_operational_model(list(), cols = cols),
     objetivo_total = NA_integer_,
-    min_duration_seconds = 60,
+    min_duration_seconds = 300,
     max_duration_seconds = 7200,
     supervision_n = 20,
     supervision_seed = 20260514,
@@ -7729,17 +7732,15 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
   list(type = "missing", label = "")
 }
 
-.MONITOREO_TERRITORIAL_DURATION_VERY_SHORT_SECONDS <- 120
-.MONITOREO_TERRITORIAL_DURATION_SHORT_SECONDS <- 300
-
 .monitoreo_territorial_duration_status <- function(duration, tcfg) {
   out <- rep("sin_dato", length(duration))
   ok <- is.finite(duration)
   max_duration <- .monitoreo_num(tcfg$max_duration_seconds, 7200)
   if (!is.finite(max_duration) || max_duration <= 0) max_duration <- 7200
+  cortes <- .monitoreo_calidad_duracion_cortes(tcfg) # umbral del estudio y muy corta de 2 min
   out[ok] <- "esperada"
-  out[ok & duration < .MONITOREO_TERRITORIAL_DURATION_SHORT_SECONDS] <- "corta"
-  out[ok & duration < .MONITOREO_TERRITORIAL_DURATION_VERY_SHORT_SECONDS] <- "muy_corta"
+  out[ok & duration < cortes$umbral] <- "corta"
+  out[ok & duration < cortes$muy_corta] <- "muy_corta"
   out[ok & duration > max_duration] <- "larga"
   out[ok & duration > max(max_duration * 3, 12 * 3600)] <- "extrema"
   out
@@ -14733,9 +14734,16 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     phase = .monitoreo_scalar(context$phase, tcfg$active_route_phase)
   )
 
+  # Control › Calidad: la base de Señales (efectiva y válida), con los cortes del estudio. monitoreo_calidad_duracion.R
+  calidad_base <- (audit$advance_valid %||% rep(TRUE, nrow(audit))) %in% TRUE & !((audit$source_effective %||% rep(TRUE, nrow(audit))) %in% FALSE)
+  calidad_duracion <- .monitoreo_calidad_duracion_blocks(
+    audit$duration_seconds[calidad_base], audit$responsible_display[calidad_base], audit$pulso_code[calidad_base],
+    audit$submission_date[calidad_base], audit$response_id[calidad_base], .monitoreo_calidad_duracion_cortes(tcfg)
+  )
   out <- list(
     schema = "monitoreo_territorial_dashboard_v1",
     report_scope = report_scope,
+    calidad_duracion = calidad_duracion,
     generated_at = .monitoreo_now_iso(),
     active_route_phase = .monitoreo_scalar(context$phase, tcfg$active_route_phase),
     phase_note = .monitoreo_scalar(context$phase_note, if (identical(.monitoreo_scalar(context$phase, tcfg$active_route_phase), "pilot")) "Piloto operativo activo; campo queda como referencia." else ""),

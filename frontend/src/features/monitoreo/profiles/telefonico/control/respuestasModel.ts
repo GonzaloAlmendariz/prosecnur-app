@@ -43,7 +43,8 @@ export const CINCO_MINUTOS = 300;
 export type MarcaDeEnvio = "corta" | "repetida" | "no-cruza";
 
 export const ETIQUETA_DE_MARCA: Record<MarcaDeEnvio, string> = {
-  corta: "Menos de 5 min",
+  // El umbral lo declara el estudio (Insumos › Llave y filtros, 5 min sin declarar): el rótulo no fija la cifra.
+  corta: "Corta",
   repetida: "Repetida",
   "no-cruza": "No cruza",
 };
@@ -138,13 +139,15 @@ function segundosDelEnvio(fila: Fila) {
 }
 
 /**
- * Corta: la regla de duración del motor (muy corto o corto) o, sin ella,
- * menos de 5 min. Una larga no se marca. Una sola regla para el chip de
- * Respuestas, su filtro y la columna de Equipo.
+ * Corta: la regla de duración del motor (muy corto o corto, con el umbral del
+ * estudio) o, en un corte sin esa regla, menos de 5 min. Una larga no se marca.
+ * Una sola regla para el chip de Respuestas, su filtro y la columna de Equipo.
  */
 export function esEnvioCorto(fila: Fila) {
   const estadoDuracion = texto(fila["Estado duración"] ?? fila["Estado duracion"]).toLowerCase();
   if (estadoDuracion === "muy_corto" || estadoDuracion === "corto") return true;
+  // Si el motor la clasificó, su umbral manda: con 3 min declarados, una de 4 min es normal.
+  if (estadoDuracion) return false;
   const segundos = segundosDelEnvio(fila);
   return segundos != null && segundos < CINCO_MINUTOS;
 }

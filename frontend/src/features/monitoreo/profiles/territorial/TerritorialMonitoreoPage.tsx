@@ -1047,6 +1047,7 @@ export function renderPestana(
           version={String(options.state?.synced_at ?? "")}
           onEditarMapeo={() => options.irA?.({ seccion: "insumos", pestana: "mapeo", panel: "editar" })}
           onEditarFiltro={() => options.irA?.({ seccion: "insumos", pestana: "mapeo", panel: "filtro" })}
+          onStateChange={options.onStateChange}
         />
       );
     }

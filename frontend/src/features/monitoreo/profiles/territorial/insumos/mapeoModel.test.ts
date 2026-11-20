@@ -19,7 +19,8 @@ const STATE = {
   config: {
     territorial: {
       geo_thresholds_m: { cerca: 150, revision: 300 },
-      min_duration_seconds: 60,
+      min_duration_seconds: 420,
+      duracion_umbral_declarado: true,
       max_duration_seconds: 7200,
       high_age_review: 95,
       district_crosswalk: [
@@ -51,12 +52,13 @@ describe("Insumos › Mapeo y filtro", () => {
   });
 
   it("los umbrales en sus unidades y los distritos con su ubigeo", () => {
-    // W12: los cortes de duración son los del motor (2 y 5 min), los mismos de Señales; no `min_duration_seconds`.
+    // La corta llega al umbral que declaró el estudio (`min_duration_seconds`, el mismo que lee el motor); la muy
+    // corta es fija en 2 min (checklist-calidad-duracion-2026-11-19).
     expect(modelo.umbrales.map((u) => [u.rotulo, u.valor])).toEqual([
       ["GPS cerca de su manzana hasta", "150 m"],
       ["GPS en revisión hasta", "300 m"],
       ["Duración muy corta", "Menos de 2 min"],
-      ["Duración corta", "2 a 5 min"],
+      ["Duración corta", "2 a 7 min"],
       ["Duración larga desde", "120 min"],
       ["Edad a revisar desde", "95 años"],
     ]);

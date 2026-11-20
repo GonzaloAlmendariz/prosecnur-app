@@ -87,7 +87,7 @@ export function RespuestasDelCorte({
     ...textoDeCriterios.map((texto) => ({ texto, tipo: "filtro" as const })),
     { texto: DETALLE_DE_EFECTIVAS.unicos, tipo: "regla" },
     { texto: "Con caso en la base", tipo: "regla" },
-    { texto: "Menos de 5 min", tipo: "aviso" },
+    { texto: "Cortas, bajo el umbral del estudio", tipo: "aviso" },
   ];
   return <Respuestas modelo={modelo} cadena={cadena} reglas={reglas} segmento={rotuloDelSegmento(segmento)} />;
 }

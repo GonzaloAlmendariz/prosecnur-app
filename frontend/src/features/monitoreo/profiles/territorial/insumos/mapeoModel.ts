@@ -139,10 +139,10 @@ export function construirMapeo(
   const umbrales = territorial ? [
     { rotulo: "GPS cerca de su manzana hasta", valor: `${fmt(territorial.geo_thresholds_m?.cerca)} m` },
     { rotulo: "GPS en revisión hasta", valor: `${fmt(territorial.geo_thresholds_m?.revision)} m` },
-    // Los cortes de la Bandeja y de Señales son los del motor (2 y 5 min). `min_duration_seconds` de la config
-    // territorial no lo lee ningún cálculo del modo: mostrarlo como umbral contradecía a Señales (W12).
+    // El umbral de entrevista corta lo declara el estudio (se edita encima de esta lista; 5 min sin declarar) y la
+    // muy corta es fija en 2 min (checklist-calidad-duracion-2026-11-19).
     { rotulo: "Duración muy corta", valor: `Menos de ${fmt(TERRITORIAL_DURATION_VERY_SHORT_SECONDS / 60)} min` },
-    { rotulo: "Duración corta", valor: `${fmt(TERRITORIAL_DURATION_VERY_SHORT_SECONDS / 60)} a ${fmt(TERRITORIAL_DURATION_SHORT_SECONDS / 60)} min` },
+    { rotulo: "Duración corta", valor: `${fmt(TERRITORIAL_DURATION_VERY_SHORT_SECONDS / 60)} a ${fmt((n(territorial.min_duration_seconds) ?? TERRITORIAL_DURATION_SHORT_SECONDS) / 60)} min` },
     // Regla de Gonzalo: el control de tiempo revisa las cortas; el umbral de las
     // largas es un dato, no una alerta.
     { rotulo: "Duración larga desde", valor: segundosEnTexto(n(territorial.max_duration_seconds)), ayuda: "Es un dato, no una alerta: la Bandeja sólo revisa las cortas" },

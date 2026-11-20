@@ -4,24 +4,38 @@ import { Activity } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { fmt } from "../rotulos";
-import { construirSenales, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
+import { fmt, rotuloDeAplicador } from "../rotulos";
+import { construirSenales, CORTES_POR_DEFECTO, type CortesDeDuracion, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
+import { CalidadDeDuracion } from "../../../core/calidadDuracion/CalidadDeDuracion";
+import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
+import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./senales.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
 /**
- * Control › Señales (territorial.md §3.7): la distancia del GPS a la manzana y
- * la duración del formulario, en tramos con su base y su mediana, y las
- * señales por encuestador (a quién revisar primero) o por distrito.
+ * Control › Calidad (antes Señales; territorial.md §3.7 y checklist-calidad-duracion-2026-11-19): la distancia del
+ * GPS a la manzana y la duración del formulario, en tramos con su base y su mediana, las señales por encuestador o
+ * por distrito y, debajo, las entrevistas de menos del umbral del estudio, caso por caso, y las apartadas.
+ * La dirección sigue siendo `pestana=senales`.
  */
 function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | null }) {
-  const modelo = useMemo(() => construirSenales(reports), [reports]);
+  // El encuestador como lo nombra el resto del perfil: "P108, Nombre" (el motor lo publica con punto medio).
+  const calidad = useMemo(() => {
+    const crudo = construirCalidadDuracion(reports?.calidad_duracion);
+    const conRotulo = <T extends { responsable: string }>(fila: T): T => ({ ...fila, responsable: rotuloDeAplicador(fila.responsable) });
+    return { ...crudo, responsables: crudo.responsables.map(conRotulo), casosCortos: crudo.casosCortos.map(conRotulo), casosApartados: crudo.casosApartados.map(conRotulo) };
+  }, [reports]);
+  const cortes = useMemo<CortesDeDuracion>(() => (calidad.publicado
+    ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
+    : CORTES_POR_DEFECTO), [calidad]);
+  const modelo = useMemo(() => construirSenales(reports, cortes), [reports, cortes]);
+  const [, escribirFoco] = useFocoMonitoreo();
 
   if (!modelo.disponible) {
     return (
-      <section className="mon-sen mon-sen--vacio" data-audit-ready="vacio:sin-respuestas" aria-label="Señales">
+      <section className="mon-sen mon-sen--vacio" data-audit-ready="vacio:sin-respuestas" aria-label="Calidad">
         <div className="mon-sen-panel">
           <RotuloDePestana />
           <EstadoVacio
@@ -38,7 +52,7 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
   return (
     <section
       className="mon-sen"
-      aria-label="Señales"
+      aria-label="Calidad"
       data-audit-ready="monitoreo-territorial-control-senales"
       data-qa-geometry-group="territorial-senales"
       data-qa-geometry-contract="intrinsic"
@@ -56,13 +70,20 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
         <PanelDeHistograma
           id="duracion"
           titulo="Duración del formulario"
-          base={`${fmt(modelo.duracion.base)} que cuentan con duración`}
-          criterio="Se revisan las de menos de 5 min"
+          base={`${fmt(modelo.duracion.base)} con duración de hasta ${corteEnTexto(cortes.apartar)}`}
+          criterio={`Se revisan las de menos de ${corteEnTexto(cortes.umbral)}`}
           mediana={modelo.duracion.mediana != null ? `Mediana ${formatoDecimal(modelo.duracion.mediana, 1)} min` : "Sin mediana"}
           histograma={modelo.duracion}
         />
       </div>
       <MatrizPorDistrito modelo={modelo} />
+      <CalidadDeDuracion
+        modelo={calidad}
+        rotuloResponsable="Encuestador"
+        conDistribucion={false}
+        // La ficha del caso vive en la Bandeja (`panel=caso&foco=<código>`).
+        onAbrirCaso={(caso) => escribirFoco(caso.caso || caso.responseId, { seccion: "control", pestana: "bandeja", panel: "caso" })}
+      />
     </section>
   );
 }
@@ -117,9 +138,16 @@ const COLUMNAS: Array<[keyof FilaDeSenales, string]> = [
   ["mas300", "Más de 300 m"],
   ["sinGps", "Sin GPS"],
   ["sinCruce", "GPS sin cruce"],
-  ["corta", "2 a 5 min"],
-  ["muyCorta", "Menos de 2 min"],
+  ["corta", "corta"],
+  ["muyCorta", "muyCorta"],
 ];
+
+/** Las dos columnas de duración se rotulan con los cortes del estudio. */
+function rotuloDeColumna(clave: keyof FilaDeSenales, rotulo: string, cortes: CortesDeDuracion): string {
+  if (clave === "corta") return `${corteEnTexto(cortes.muyCorta)} a ${corteEnTexto(cortes.umbral)}`;
+  if (clave === "muyCorta") return `Menos de ${corteEnTexto(cortes.muyCorta)}`;
+  return rotulo;
+}
 
 type Corte = "encuestador" | "distrito";
 const CORTES: readonly Corte[] = ["encuestador", "distrito"];
@@ -176,7 +204,7 @@ function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSena
           <thead>
             <tr>
               <th scope="col">{porEncuestador ? "Encuestador" : "Distrito"}</th>
-              {columnas.map(([clave, rotulo]) => <th key={clave} scope="col" className="is-num">{rotulo}</th>)}
+              {columnas.map(([clave, rotulo]) => <th key={clave} scope="col" className="is-num">{rotuloDeColumna(clave, rotulo, modelo.cortes)}</th>)}
             </tr>
           </thead>
           <tbody>

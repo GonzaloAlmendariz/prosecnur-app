@@ -83,6 +83,8 @@ const TABLA: readonly Entrada[] = [
   // dirección vieja `panel=tiempos` se lee como la pestaña.
   entrada("control", "respuestas", null, { seccion: "consultas", pestana: "plataforma" }, "Efectivas"),
   entrada("control", "respuestas", "salvedades", { seccion: "consultas", pestana: "subsanacion" }, "Salvedades"),
+  // Calidad toma la vista interna de la vieja «Validación de tiempo» (checklist-calidad-duracion-2026-11-19).
+  entrada("control", "calidad", null, { seccion: "telefonico", pestana: "tiempos" }),
   entrada("control", "supervision", null, { seccion: "telefonico", pestana: "supervision" }),
   entrada("control", "avisos", null, { seccion: "telefonico", pestana: "alertas" }),
   entrada("avance", "cuotas", null, { seccion: "avance", pestana: "actores" }),
@@ -100,7 +102,6 @@ const INTERNAS_OCULTAS: Record<string, VistaInterna> = {
   "consultas/base": { seccion: "consultas", pestana: "plataforma" },
   "telefonico/consultados": { seccion: "consultas", pestana: "plataforma" },
   "telefonico/dia": { seccion: "avance", pestana: "resumen" },
-  "telefonico/tiempos": { seccion: "consultas", pestana: "plataforma" },
   "avance/encuestas": { seccion: "avance", pestana: "actores" },
   "avance/detalle": { seccion: "avance", pestana: "actores" },
 };

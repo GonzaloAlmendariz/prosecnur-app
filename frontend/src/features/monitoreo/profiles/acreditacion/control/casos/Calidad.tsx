@@ -15,6 +15,10 @@ import "./personas.css";
 import "./calidad.css";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
+import { CalidadDeDuracion } from "../../../../core/calidadDuracion/CalidadDeDuracion";
+import { construirCalidadDuracion } from "../../../../core/calidadDuracion/calidadDuracionModelo";
+import { bloquesDeLaHojaTelefonica } from "../../../../core/calidadDuracion/bloquesDeDuracion";
+import "../../../../core/calidadDuracion/calidad-duracion.css";
 
 const SIN_RESPUESTAS: never[] = [];
 
@@ -78,7 +82,14 @@ export function CalidadVista({ duraciones, minimo, maximo, senales, union = "uni
           ) : <VacioDeBloque icono={<CheckCircle2 size={15} />} titulo={`Ninguna respuesta dura menos de ${duracionLegible(minimo)}.`} descripcion="El umbral se edita en Insumos › Reglas." />}
         </div>
       </section>
-      <section className="acr-av-panel acr-ps-respondieron" aria-label="Señales de consistencia" data-qa-geometry-capacity="owned">
+      <SenalesDeConsistencia senales={senales} />
+    </div>
+  );
+}
+
+function SenalesDeConsistencia({ senales }: { senales: AcreditacionQualityAlertItem[] }) {
+  return (
+            <section className="acr-av-panel acr-ps-respondieron" aria-label="Señales de consistencia" data-qa-geometry-capacity="owned">
         <header className="acr-av-panel-cabecera"><h3>Señales de consistencia</h3></header>
         {senales.length ? (
           <ul className="acr-cl-senales" data-qa-geometry-capacity="owned">
@@ -96,7 +107,6 @@ export function CalidadVista({ duraciones, minimo, maximo, senales, union = "uni
           </ul>
         ) : <VacioDeBloque icono={<CheckCircle2 size={15} />} titulo="Sin señales de consistencia en este corte." />}
       </section>
-    </div>
   );
 }
 
@@ -122,5 +132,16 @@ export function Calidad({ reports, state }: { reports: MonitoreoAcreditacionRepo
     () => buildAcreditacionPhoneRealAlertModel({ alertRows: filasDeHoja(reports, "alertas", ["alertas"]) }).activeAlerts,
     [reports],
   );
+  // Con los bloques de duración del motor (checklist-calidad-duracion-2026-11-19) la duración va con sus cortes,
+  // por responsable, caso por caso, distribución y apartadas; sin ellos queda la lista de fuera de rango.
+  const duracion = useMemo(() => construirCalidadDuracion(bloquesDeLaHojaTelefonica(reports)), [reports]);
+  if (duracion.publicado) {
+    return (
+      <div className="mon-cdur" data-qa-geometry-group="acreditacion-control-calidad" data-qa-geometry-contract="intrinsic">
+        <CalidadDeDuracion modelo={duracion} rotuloResponsable="Responsable" />
+        <SenalesDeConsistencia senales={senales} />
+      </div>
+    );
+  }
   return <CalidadVista duraciones={duraciones} minimo={minimo} maximo={maximo} senales={senales} union={union} />;
 }

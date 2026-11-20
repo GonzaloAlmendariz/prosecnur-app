@@ -167,6 +167,7 @@ export const MONITOREO_PESTANAS = {
       pestana("telefonico", "control", "equipo", "Equipo", "Cómo rinde cada responsable", ContactRound),
       pestana("telefonico", "control", "discrepancias", "Discrepancias", "Si Kobo y la hoja dicen lo mismo", GitCompareArrows),
       pestana("telefonico", "control", "respuestas", "Respuestas", "Qué envío es efectiva", ListChecks),
+      pestana("telefonico", "control", "calidad", "Calidad", "Si hay entrevistas demasiado cortas", ShieldAlert),
       pestana("telefonico", "control", "supervision", "Supervisión", "Qué efectivas se vuelven a llamar", ClipboardCheck),
       pestana("telefonico", "control", "avisos", "Avisos", "Qué hay que corregir", ShieldAlert),
     ],
@@ -197,7 +198,8 @@ export const MONITOREO_PESTANAS = {
     ],
     control: [
       pestana("territorial", "control", "bandeja", "Bandeja", "Qué reviso hoy y qué decido", ListChecks),
-      pestana("territorial", "control", "senales", "Señales", "Si la calidad es pareja", MapPin),
+      // Antes «Señales»; la dirección sigue siendo `senales` (checklist-calidad-duracion-2026-11-19).
+      pestana("territorial", "control", "senales", "Calidad", "Si hay respuestas sospechosas", MapPin),
       pestana("territorial", "control", "recorrido", "GPS de la jornada", "Puntos GPS de cada encuestador, agrupados por la UMP reportada", Route),
       pestana("territorial", "control", "equipo", "Equipo", "Quién produce cuánto", Users),
       pestana("territorial", "control", "ocurrencias", "Ocurrencias", "Por qué no se logra la entrevista", ClipboardCheck, "condicional"),

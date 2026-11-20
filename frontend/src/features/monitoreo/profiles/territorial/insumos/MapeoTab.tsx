@@ -1,4 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
+import { UmbralDeDuracion } from "../../../core/calidadDuracion/UmbralDeDuracion";
+import "../../../core/calidadDuracion/calidad-duracion.css";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import {
@@ -29,12 +31,14 @@ function MapeoTabImpl({
   version,
   onEditarMapeo,
   onEditarFiltro,
+  onStateChange,
 }: {
   reports: MonitoreoTerritorialDashboard | null;
   state: MonitoreoState | null;
   version: string;
   onEditarMapeo: () => void;
   onEditarFiltro: () => void;
+  onStateChange?: (state: MonitoreoState) => void;
 }) {
   const [lectura, setLectura] = useState<Lectura>({ tipo: "cargando" });
   useEffect(() => {
@@ -127,6 +131,7 @@ function MapeoTabImpl({
           )}
         </BloqueDeMonitoreo>
         <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-umbrales" titulo="Umbrales de la Bandeja" tituloId="mon-ins-umbrales">
+          <UmbralDeDuracion config={state?.config} ambito="territorial" onStateChange={onStateChange} />
           <dl className="mon-ins-cifras">
             {modelo.umbrales.map((umbral) => <div key={umbral.rotulo} title={umbral.ayuda}><dt>{umbral.rotulo}</dt><dd>{umbral.valor}</dd></div>)}
           </dl>

@@ -85,6 +85,7 @@ import { Insistencia } from "./control/Insistencia";
 import { BarridoDeLaHoja, RespuestasDelCorte } from "./control/montaje";
 import { Equipo } from "./control/Equipo";
 import { Avisos } from "./control/Avisos";
+import { Calidad as CalidadTelefonica } from "./control/Calidad";
 import { Estados } from "./insumos/Estados";
 import { LlaveYFiltros } from "./insumos/Llave";
 import { Fuentes } from "./insumos/Fuentes";
@@ -16486,6 +16487,9 @@ function renderAcreditacionView(
   }
   if (view === "telefonico" && (options.activePhoneTab === "resumen" || options.activePhoneTab === "no-barridos") && isTelefonicoMonitoreoState(options.state)) {
     return <BarridoDeLaHoja reports={reports} state={options.state} cuotas={phoneQuotaCardsForDashboard(reports)} vista={options.activePhoneTab} />; // Control › Barrido (T5) y su sub-vista No barridos.
+  }
+  if (view === "telefonico" && options.activePhoneTab === "tiempos" && isTelefonicoMonitoreoState(options.state)) {
+    return <CalidadTelefonica reports={reports} />; // Control › Calidad (checklist-calidad-duracion-2026-11-19).
   }
   if (view === "telefonico" && options.activePhoneTab === "alertas" && isTelefonicoMonitoreoState(options.state)) {
     return <Avisos reports={reports} corte={options.state?.synced_at} onIrA={(seccion, pestana) => { const vista = vistaDeDestino(seccion, pestana); if (vista) options.onNavigateLocalTab?.(vista.seccion, vista.pestana as AcreditacionLocalTabKey); }} />; // Control › Avisos (T6).

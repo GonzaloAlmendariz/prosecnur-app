@@ -99,3 +99,24 @@ describe("Control › Señales", () => {
     expect(conLejos.encuestadores[2]).toMatchObject({ casos: 1, enManzana: 1, corta: 1 });
   });
 });
+
+describe("construirSenales con los cortes del estudio", () => {
+  it("las apartadas salen de la escala y de la mediana, y el umbral entra como tramo", () => {
+    const reports = {
+      response_audit: [
+        fila("ATE", "geo_ok", 10, 200),
+        fila("ATE", "geo_ok", 10, 400),
+        fila("ATE", "geo_ok", 10, 900),
+        fila("ATE", "geo_ok", 10, 20 * 3600), // formulario abierto 20 h
+      ],
+    } as unknown as MonitoreoTerritorialDashboard;
+    const m = construirSenales(reports, { umbral: 420, muyCorta: 120, apartar: 7200 });
+    expect(m.duracion.base).toBe(3);
+    expect(m.duracion.mediana).toBeCloseTo(400 / 60, 5);
+    expect(m.duracion.tramos.map((tramo) => tramo.desde)).toContain(7);
+    expect(m.duracion.tramos.some((tramo) => tramo.desde >= 120)).toBe(false);
+    expect(m.duracion.tramos.find((tramo) => tramo.desde === 5)?.marca).toBe("corta");
+    expect(m.duracion.tramos.find((tramo) => tramo.desde === 7)?.marca).toBeUndefined();
+    expect(m.cortes.umbral).toBe(420);
+  });
+});

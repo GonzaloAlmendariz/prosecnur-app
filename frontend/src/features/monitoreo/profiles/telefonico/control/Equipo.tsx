@@ -37,7 +37,7 @@ function haceDias(dias: number | null) {
 
 const HOJA_SIN_ENVIO = "Efectivas en la hoja sin envío efectivo en la plataforma";
 const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
-const CORTAS = "Envíos efectivos de menos de 5 min que hizo en la plataforma";
+const CORTAS = "Envíos efectivos de menos del umbral del estudio que hizo en la plataforma; el detalle está en Control › Calidad";
 const CONTACTO = "Llamados en que se habló con la persona: efectiva, rechazo, volver a llamar o informante no disponible";
 
 /** Por qué un operador no tiene tasa de contacto. */
@@ -81,7 +81,7 @@ function TablaDeCarga({
             <th scope="col" className="is-num">Efectivas hoja</th>
             <th scope="col" className="is-num" title={HOJA_SIN_ENVIO}>Hoja sin envío</th>
             <th scope="col" className="is-num" title={ENVIO_SIN_HOJA}>Envío sin hoja</th>
-            {conCortas ? <th scope="col" className="is-num" title={CORTAS}>Menos de 5 min</th> : null}
+            {conCortas ? <th scope="col" className="is-num" title={CORTAS}>Cortas</th> : null}
             {conContacto ? (
               <>
                 <th

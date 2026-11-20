@@ -47,10 +47,28 @@ export type ModeloSenales = {
   sinDistrito: number;
   /** Casos del corte que no cuentan (sin consentimiento o no válidos): fuera de las señales. */
   fuera: number;
+  /** Los cortes de duración con que se armaron el histograma y las columnas de la matriz. */
+  cortes: CortesDeDuracion;
 };
 
 const CORTES_DE_DISTANCIA = [0, 25, 50, 100, 150, 200, 300, 500, 1000, 2000];
 const CORTES_DE_DURACION_MIN = [0, 2, 5, 10, 15, 20, 30, 45, 60, 120];
+
+/** Cortes de duración del estudio (los publica el motor en `calidad_duracion_resumen`), en segundos. */
+export type CortesDeDuracion = { umbral: number; muyCorta: number; apartar: number };
+export const CORTES_POR_DEFECTO: CortesDeDuracion = {
+  umbral: TERRITORIAL_DURATION_SHORT_SECONDS,
+  muyCorta: TERRITORIAL_DURATION_VERY_SHORT_SECONDS,
+  apartar: 7200,
+};
+
+/** Los tramos fijos con el umbral y la muy corta del estudio dentro, hasta el corte de las apartadas. */
+function tramosDeDuracion(cortes: CortesDeDuracion): number[] {
+  const tope = cortes.apartar / 60;
+  return [...new Set([...CORTES_DE_DURACION_MIN, cortes.muyCorta / 60, cortes.umbral / 60])]
+    .filter((corte) => corte < tope)
+    .sort((a, b) => a - b);
+}
 
 function mediana(valores: number[]): number | null {
   if (!valores.length) return null;
@@ -115,7 +133,10 @@ function filaVacia(distrito: string): FilaDeSenales {
   return { distrito, casos: 0, enManzana: 0, hasta150: 0, de150a300: 0, mas300: 0, sinGps: 0, sinCruce: 0, corta: 0, muyCorta: 0 };
 }
 
-export function construirSenales(reports: MonitoreoTerritorialDashboard | null | undefined): ModeloSenales {
+export function construirSenales(
+  reports: MonitoreoTerritorialDashboard | null | undefined,
+  cortes: CortesDeDuracion = CORTES_POR_DEFECTO,
+): ModeloSenales {
   const filas = Array.isArray(reports?.response_audit) ? reports.response_audit : [];
   // Una sola base para toda la pestaña, la del motor: cuenta si es efectiva y
   // válida (`advance_valid & source_effective`, monitoreo_engine.R; nulo cuenta).
@@ -126,7 +147,8 @@ export function construirSenales(reports: MonitoreoTerritorialDashboard | null |
   const distancias = base.map(distanciaDe).filter((valor): valor is number => valor != null);
   const duraciones = base
     .map((fila) => Number(fila.duration_seconds))
-    .filter((segundos) => Number.isFinite(segundos) && segundos > 0)
+    // Las apartadas (formulario abierto, más del máximo del estudio) no entran en la escala ni en la mediana.
+    .filter((segundos) => Number.isFinite(segundos) && segundos > 0 && segundos <= cortes.apartar)
     .map((segundos) => segundos / 60);
 
   const porDistrito = new Map<string, FilaDeSenales>();
@@ -163,13 +185,14 @@ export function construirSenales(reports: MonitoreoTerritorialDashboard | null |
   return {
     disponible: filas.length > 0,
     distancia: histograma(distancias, CORTES_DE_DISTANCIA, "m", (desde) => (desde >= 300 ? "lejos" : desde >= 150 ? "revision" : undefined)),
-    duracion: histograma(duraciones, CORTES_DE_DURACION_MIN, "min", (desde) => (
-      desde < TERRITORIAL_DURATION_VERY_SHORT_SECONDS / 60 ? "muy-corta" : desde < TERRITORIAL_DURATION_SHORT_SECONDS / 60 ? "corta" : undefined
+    duracion: histograma(duraciones, tramosDeDuracion(cortes), "min", (desde) => (
+      desde < cortes.muyCorta / 60 ? "muy-corta" : desde < cortes.umbral / 60 ? "corta" : undefined
     )),
     distritos,
     encuestadores,
     total,
     sinDistrito,
     fuera,
+    cortes,
   };
 }

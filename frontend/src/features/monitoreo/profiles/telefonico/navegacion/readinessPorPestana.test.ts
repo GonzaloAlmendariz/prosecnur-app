@@ -17,15 +17,15 @@ describe("readiness por pestaña del telefónico", () => {
     pestanasDeSeccion(seccion).map((pestana) => ({ seccion, pestana, interna: vistaPrincipal(seccion, pestana) })),
   );
 
-  it("las 14 pestañas publican 14 marcas distintas, con su dirección pública", () => {
-    expect(vistas).toHaveLength(14);
+  it("las 15 pestañas publican 15 marcas distintas, con su dirección pública", () => {
+    expect(vistas).toHaveLength(15);
     const marcas = vistas.map(({ seccion, pestana, interna }) => {
       expect(interna).not.toBeNull();
       const marca = readinessDeTelefonico(interna!.seccion, interna!.pestana);
       expect(marca).toBe(`monitoreo-telefonico-${seccion}-${pestana}`);
       return marca;
     });
-    expect(new Set(marcas).size).toBe(14);
+    expect(new Set(marcas).size).toBe(15);
   });
 
   it("el aterrizaje publica la marca de Avance › Cuotas", () => {

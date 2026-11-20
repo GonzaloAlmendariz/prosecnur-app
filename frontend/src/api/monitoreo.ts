@@ -638,6 +638,8 @@ export type MonitoreoTerritorialConfig = {
   district_crosswalk: Array<{ kobo_code: string; kobo_label: string; ubigeo: string; distrito: string }>;
   geo_thresholds_m: { cerca: number; revision: number };
   min_duration_seconds: number;
+  /** El estudio declaró su umbral de entrevista corta; sin declarar rige el de 5 min. */
+  duracion_umbral_declarado?: boolean;
   max_duration_seconds: number;
   high_age_review: number;
   count_review_in_official_progress: boolean;
@@ -4417,6 +4419,8 @@ export type TerritorialQuotaProgressPayload = {
 };
 
 export type MonitoreoTerritorialDashboard = {
+  /** Control › Calidad: los bloques `calidad_duracion_*` del motor (monitoreo_calidad_duracion.R). */
+  calidad_duracion?: MonitoreoReportBlock[];
   schema: string;
   /** ADR 0125 A1: con envío por cuotas, el avance por zona y celda (lo normaliza avance/porZonaModelo.ts). */
   cuotas?: unknown;

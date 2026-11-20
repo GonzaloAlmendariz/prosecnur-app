@@ -1,0 +1,397 @@
+/* Control › Calidad, la duración (checklist-calidad-duracion-2026-11-19). Bloques apilados a su altura: el área de
+ * trabajo es el único dueño del desplazamiento. Material de la vista de duración territorial (`duracion.css`). */
+
+.mon-cdur {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-cdur-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-cdur-base,
+.mon-cdur-pie {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-cdur-pie {
+  padding: var(--pulso-space-2) var(--pulso-space-4) 0;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-cdur-cifras.is-tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mon-cdur-cifras > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface-2);
+  min-width: 0;
+}
+
+.mon-cdur-cifra-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-cdur-cifra-rotulo i,
+.mon-cdur-leyenda span::before {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--pulso-brand-navy);
+}
+
+.mon-cdur-cifras .is-corta .mon-cdur-cifra-rotulo i,
+.mon-cdur-leyenda .is-corta::before {
+  background: var(--pulso-warn-accent);
+}
+
+.mon-cdur-cifras .is-muy-corta .mon-cdur-cifra-rotulo i,
+.mon-cdur-leyenda .is-muy-corta::before {
+  background: var(--pulso-danger-fg);
+}
+
+.mon-cdur-cifras .is-apartada .mon-cdur-cifra-rotulo i {
+  background: var(--pulso-surface-3);
+  border: 1px solid var(--pulso-border);
+}
+
+.mon-cdur-cifra-valor {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cdur-cifra-valor b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-kpi-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.1;
+}
+
+.mon-cdur-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-leyenda span::before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* Caso por caso: la tabla y, a su lado, la ficha del caso elegido. */
+.mon-cdur-casos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-4);
+  align-items: start;
+}
+
+.mon-cdur-casos.con-ficha {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+}
+
+.mon-cdur-tabla-marco {
+  margin: 0 calc(-1 * var(--pulso-space-4)) calc(-1 * var(--pulso-space-4));
+}
+
+.mon-cdur-casos.con-ficha .mon-cdur-tabla-marco {
+  margin-right: 0;
+}
+
+.mon-cdur-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cdur-tabla thead th {
+  padding: 8px;
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mon-cdur-tabla tbody :is(th, td) {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--pulso-surface-3);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-regular);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.mon-cdur-tabla :is(th, td):first-child {
+  padding-left: var(--pulso-space-4);
+}
+
+.mon-cdur-tabla :is(th, td):last-child {
+  padding-right: var(--pulso-space-4);
+}
+
+.mon-cdur-tabla .is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mon-cdur-tabla .is-fecha {
+  white-space: nowrap;
+}
+
+.mon-cdur-tabla td.is-corta {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-cdur-tabla td.is-muy-corta {
+  color: var(--pulso-danger-fg);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-cdur-casos tbody tr.is-activa :is(th, td) {
+  background: var(--pulso-surface-2);
+}
+
+@media (hover: hover) {
+  .mon-cdur-casos tbody tr:hover :is(th, td) {
+    background: var(--pulso-surface-2);
+  }
+
+  .mon-cdur-caso:hover {
+    border-color: var(--pulso-brand-navy);
+  }
+}
+
+.mon-cdur-caso {
+  padding: 2px 6px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-brand-navy);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  cursor: pointer;
+}
+
+.mon-cdur-caso:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.mon-cdur-ficha {
+  position: sticky;
+  top: var(--pulso-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface-2);
+  min-width: 0;
+}
+
+.mon-cdur-ficha header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.mon-cdur-ficha h4 {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.mon-cdur-ficha dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+}
+
+.mon-cdur-ficha dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mon-cdur-ficha dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-ficha dd {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mon-cdur-ficha dd.is-id {
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Distribución: una barra por tramo, en la escala de las efectivas de hasta el máximo. */
+.mon-cdur-histograma {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 140px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.mon-cdur-histograma > li {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  height: 100%;
+  min-width: 0;
+}
+
+.mon-cdur-barra {
+  display: block;
+  width: 100%;
+  height: var(--alto);
+  min-height: 1px;
+  border-radius: 3px 3px 0 0;
+  background: var(--pulso-brand-navy);
+}
+
+.mon-cdur-histograma .is-corta .mon-cdur-barra {
+  background: var(--pulso-warn-accent);
+}
+
+.mon-cdur-histograma .is-muy-corta .mon-cdur-barra {
+  background: var(--pulso-danger-fg);
+}
+
+.mon-cdur-eje {
+  display: flex;
+  justify-content: space-between;
+  margin: calc(-1 * var(--pulso-space-2)) 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1365px) {
+  .mon-cdur-cifras:not(.is-tres) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mon-cdur-tabla :is(thead th, tbody th, tbody td) {
+    padding-inline: 6px;
+  }
+
+  .mon-cdur-casos.con-ficha {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 240px);
+  }
+}
+
+@media (max-width: 1100px) {
+  .mon-cdur-casos.con-ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mon-cdur-casos.con-ficha .mon-cdur-tabla-marco {
+    margin-right: calc(-1 * var(--pulso-space-4));
+  }
+
+  .mon-cdur-ficha {
+    position: static;
+  }
+}
+
+/* Insumos: el umbral de entrevista corta del estudio. */
+.mon-cdur-umbral {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.mon-cdur-umbral label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-cdur-umbral input {
+  width: 72px;
+  padding: 4px 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mon-cdur-umbral input[aria-invalid="true"] {
+  border-color: var(--pulso-danger-fg);
+}
+
+.mon-cdur-umbral-ayuda,
+.mon-cdur-umbral-estado {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-umbral-estado.is-error {
+  color: var(--pulso-danger-fg);
+}

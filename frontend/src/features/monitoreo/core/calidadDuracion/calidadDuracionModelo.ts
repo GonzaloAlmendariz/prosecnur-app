@@ -1,0 +1,157 @@
+/**
+ * Control › Calidad: la duración de las entrevistas (checklist-calidad-duracion-2026-11-19).
+ *
+ * Lee los cinco bloques `calidad_duracion_*` que publica el motor
+ * (`api/R/monitoreo_calidad_duracion.R`) sobre todas las efectivas con los cortes del estudio:
+ * corta bajo el umbral (5 min por defecto), muy corta bajo 2 min y apartada sobre el máximo.
+ * Las cifras salen del motor; aquí solo se normalizan.
+ */
+import type { MonitoreoReportBlock } from "../../../../api/monitoreo";
+
+export type ClaseDeDuracion = "muy_corta" | "corta" | "normal" | "apartada";
+
+export type CasoDeDuracion = {
+  caso: string;
+  responsable: string;
+  fecha: string;
+  segundos: number;
+  clase: ClaseDeDuracion;
+  responseId: string;
+};
+
+export type ResponsableDeDuracion = {
+  responsable: string;
+  conDuracion: number;
+  menosDelUmbral: number;
+  muyCortas: number;
+  porcentaje: number;
+  medianaMinutos: number | null;
+  apartadas: number;
+};
+
+export type BarraDeDuracion = { desde: number; hasta: number; casos: number; clase: ClaseDeDuracion };
+
+export type ModeloCalidadDuracion = {
+  /** El motor publicó los bloques en este corte. */
+  publicado: boolean;
+  efectivas: number;
+  conDuracion: number;
+  sinDuracion: number;
+  normales: number;
+  cortas: number;
+  muyCortas: number;
+  /** Cortas y muy cortas juntas: lo que está bajo el umbral. */
+  menosDelUmbral: number;
+  apartadas: number;
+  umbralSegundos: number;
+  muyCortaSegundos: number;
+  apartarSegundos: number;
+  medianaMinutos: number | null;
+  p25Minutos: number | null;
+  p75Minutos: number | null;
+  distribucion: BarraDeDuracion[];
+  responsables: ResponsableDeDuracion[];
+  casosCortos: CasoDeDuracion[];
+  casosApartados: CasoDeDuracion[];
+  notaCortos: string;
+  notaApartados: string;
+};
+
+type Fila = Record<string, unknown>;
+
+function numero(valor: unknown): number | null {
+  if (valor === null || valor === undefined || valor === "") return null;
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+const entero = (valor: unknown) => numero(valor) ?? 0;
+const texto = (valor: unknown) => (valor === null || valor === undefined ? "" : String(valor).trim());
+
+function clase(valor: unknown): ClaseDeDuracion {
+  const c = texto(valor);
+  return c === "muy_corta" || c === "corta" || c === "apartada" ? c : "normal";
+}
+
+function caso(fila: Fila): CasoDeDuracion {
+  return {
+    caso: texto(fila.Caso),
+    responsable: texto(fila.Responsable),
+    fecha: texto(fila.Fecha),
+    segundos: entero(fila["Duración segundos"]),
+    clase: clase(fila.Clase),
+    responseId: texto(fila["Response ID"]),
+  };
+}
+
+export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[] | null | undefined): ModeloCalidadDuracion {
+  const porId = new Map((bloques ?? []).map((bloque) => [bloque.id, bloque]));
+  const filas = (id: string) => (porId.get(id)?.rows ?? []) as Fila[];
+  const resumen = filas("calidad_duracion_resumen")[0] ?? {};
+  const cortas = entero(resumen.Cortas);
+  const muyCortas = entero(resumen["Muy cortas"]);
+  return {
+    publicado: porId.has("calidad_duracion_resumen"),
+    efectivas: entero(resumen.Efectivas),
+    conDuracion: entero(resumen["Con duración"]),
+    sinDuracion: entero(resumen["Sin duración"]),
+    normales: entero(resumen.Normales),
+    cortas,
+    muyCortas,
+    menosDelUmbral: cortas + muyCortas,
+    apartadas: entero(resumen.Apartadas),
+    umbralSegundos: numero(resumen["Umbral segundos"]) ?? 300,
+    muyCortaSegundos: numero(resumen["Muy corta segundos"]) ?? 120,
+    apartarSegundos: numero(resumen["Apartar desde segundos"]) ?? 7200,
+    medianaMinutos: numero(resumen["Mediana minutos"]),
+    p25Minutos: numero(resumen["P25 minutos"]),
+    p75Minutos: numero(resumen["P75 minutos"]),
+    distribucion: filas("calidad_duracion_distribucion").map((fila) => ({
+      desde: entero(fila["Desde minutos"]),
+      hasta: entero(fila["Hasta minutos"]),
+      casos: entero(fila.Casos),
+      clase: clase(fila.Clase),
+    })),
+    responsables: filas("calidad_duracion_responsable").map((fila) => ({
+      responsable: texto(fila.Responsable),
+      conDuracion: entero(fila["Con duración"]),
+      menosDelUmbral: entero(fila["Menos del umbral"]),
+      muyCortas: entero(fila["Muy cortas"]),
+      porcentaje: entero(fila["% menos del umbral"]),
+      medianaMinutos: numero(fila["Mediana minutos"]),
+      apartadas: entero(fila.Apartadas),
+    })),
+    casosCortos: filas("calidad_duracion_cortas").map(caso),
+    casosApartados: filas("calidad_duracion_apartadas").map(caso),
+    notaCortos: texto(porId.get("calidad_duracion_cortas")?.note),
+    notaApartados: texto(porId.get("calidad_duracion_apartadas")?.note),
+  };
+}
+
+/** "4 min 05 s", "1 h 12 min": la duración de un caso, para leerla. */
+export function duracionDeCaso(segundos: number): string {
+  const s = Math.max(0, Math.round(segundos));
+  if (s >= 3600) {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return m ? `${h} h ${m} min` : `${h} h`;
+  }
+  const m = Math.floor(s / 60);
+  const resto = s % 60;
+  if (!m) return `${resto} s`;
+  return resto ? `${m} min ${String(resto).padStart(2, "0")} s` : `${m} min`;
+}
+
+/** Un corte en segundos dicho como se declara: "5 min", "2 h", "90 s". */
+export function corteEnTexto(segundos: number): string {
+  if (segundos >= 3600 && segundos % 3600 === 0) return `${segundos / 3600} h`;
+  if (segundos >= 60 && segundos % 60 === 0) return `${segundos / 60} min`;
+  return duracionDeCaso(segundos);
+}
+
+export const ROTULO_DE_CLASE: Record<ClaseDeDuracion, string> = {
+  muy_corta: "Muy corta",
+  corta: "Corta",
+  normal: "Normal",
+  apartada: "Apartada",
+};

@@ -213,7 +213,7 @@ describe("manifiesto de navegación", () => {
 
     expect(
       pestanasDisponiblesDeSeccion(clave).map((nodo) => nodo.direccion.pestana),
-    ).toEqual(["barrido", "insistencia", "equipo", "discrepancias", "respuestas", "supervision", "avisos"]);
+    ).toEqual(["barrido", "insistencia", "equipo", "discrepancias", "respuestas", "calidad", "supervision", "avisos"]);
 
     try {
       registrarPestanasDeSeccion(
@@ -247,7 +247,7 @@ describe("manifiesto de navegación", () => {
 
     expect(
       pestanasDisponiblesDeSeccion(clave).map((nodo) => nodo.direccion.pestana),
-    ).toEqual(["barrido", "insistencia", "equipo", "discrepancias", "respuestas", "supervision", "avisos"]);
+    ).toEqual(["barrido", "insistencia", "equipo", "discrepancias", "respuestas", "calidad", "supervision", "avisos"]);
   });
 
   it("Hojas de ruta por cuotas no tiene Manzanas y entrega en «seleccion», sin pestañas (ADR 0125 §2)", () => {

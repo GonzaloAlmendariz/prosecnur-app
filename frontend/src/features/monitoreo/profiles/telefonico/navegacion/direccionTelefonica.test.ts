@@ -43,7 +43,8 @@ describe("dirección pública del telefónico", () => {
   it("lee las direcciones viejas como alias y devuelve la forma pública", () => {
     const casos: Array<[ReturnType<typeof pedida>, string]> = [
       [pedida("telefonico", "incidencia"), "control/insistencia"],
-      [pedida("telefonico", "tiempos"), "control/respuestas"],
+      // La vieja «Validación de tiempo» llega a Control › Calidad, que la sucede (checklist-calidad-duracion-2026-11-19).
+      [pedida("telefonico", "tiempos"), "control/calidad"],
       [pedida("control", "respuestas", "tiempos"), "control/respuestas"],
       [pedida("consultas", "cruces"), "control/discrepancias"],
       [pedida("consultas", "subsanacion"), "control/respuestas/salvedades"],
@@ -88,7 +89,7 @@ describe("dirección pública del telefónico", () => {
     const rail = pestanasDelRail("control", (seccion) => (seccion === "telefonico"
       ? [{ key: "incidencia", label: "Sin efectiva", detail: "x", icon: MONITOREO_PESTANAS.telefonico.control[0].icon, badge: "324", estado: "parcial" }]
       : []));
-    expect(rail.map((tab) => tab.key)).toEqual(["barrido", "insistencia", "equipo", "discrepancias", "respuestas", "supervision", "avisos"]);
+    expect(rail.map((tab) => tab.key)).toEqual(["barrido", "insistencia", "equipo", "discrepancias", "respuestas", "calidad", "supervision", "avisos"]);
     const insistencia = rail.find((tab) => tab.key === "insistencia");
     expect(insistencia?.label).toBe("Insistencia");
     expect(insistencia?.badge).toBe("324");
