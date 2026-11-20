@@ -43,7 +43,7 @@ Indicaciones del 2026-11-20 en la ronda de preguntas, textuales:
 | D2 | Documento de diseño: modelo del tablero, catálogo de bloques, interacción, animación, publicación | Hecho el 2026-11-20: `docs/qa/diseno-dashboard-2026-11-20.md`, versión 2, revisado contra los ADR vigentes y corregido |
 | D3 | Prototipo navegable con datos de proyectos de referencia | Versión 3 publicada el 2026-11-20 (enlace en "Versiones del prototipo"), con las correcciones de la primera QA; falta la segunda QA. Lo aprueba Gonzalo; mientras no lo apruebe se mejora en cada vuelta |
 | D4 | Contrato congelado y ADR | Hecho: ADR 0151, aceptado |
-| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Primera parte hecha y verificada el 2026-11-20: modelo del documento y resolución de consultas (frecuencia, múltiple, media, conteo, cruce) con las funciones de Analítica y el mínimo de casos; gate del área con 1653 tests en verde. Faltan rutas, caché de resultados, validar el corte contra los cortes declarados y una prueba con base hija |
+| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Hecho y verificado el 2026-11-20 en dos partes: modelo del documento, resolución de consultas con las funciones de Analítica y mínimo de casos; rutas `/api/dashboard/tablero` (leer, guardar con revisión, resolver, fuente), filtros declarados, caché de resultados en memoria y prueba con base hija. Gate del área con 2,032 tests en verde. Abierto: la caché de una sesión borrada se limpia en la siguiente escritura y no al instante |
 | D6 | Editor: lienzo de arrastrar y soltar | Pendiente. Depende de D3 aprobado |
 | D7 | Bloques y animación | Pendiente. Depende de D3 aprobado |
 | D8 | Visor publicado y paquete de publicación | Pendiente |

@@ -79,8 +79,9 @@ y todo lo referido a dimensiones e indicadores queda fuera de esta decisión: te
 
 ### 5. Qué se guarda y qué es caché
 
-Se guarda el documento. Los resultados ya resueltos de los bloques son derivables: van como caché de sesión, entran al
-censo como `cache_stripped` y `.pulso_strip_caches` los deja fuera del archivo.
+Se guarda el documento. Los resultados ya resueltos de los bloques son derivables y no forman parte del estado de la
+sesión: viven en memoria, por sesión, fuera de lo que se escribe en `state.rds`, así que no llegan al `.pulso` ni marcan
+el proyecto como modificado. Se invalidan al guardar el documento y cuando cambia la base analítica.
 
 ### 6. Una cifra, una función
 

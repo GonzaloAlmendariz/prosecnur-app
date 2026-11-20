@@ -1,0 +1,100 @@
+# =============================================================================
+# Endpoints HTTP del tablero del Dashboard (ADR 0151 §8)
+# =============================================================================
+#
+# Router delgado: valida la entrada, llama al motor (dashboard_tablero_modelo.R,
+# dashboard_tablero_resolver.R, dashboard_tablero_cache.R) y serializa. Se monta
+# solo fuera del modo público: el tablero se edita en la app y se publica como
+# paquete, no por estas rutas.
+#
+#   GET  /api/dashboard/tablero           documento normalizado con su revisión
+#   PUT  /api/dashboard/tablero           guarda {documento, expected_revision}; 409 si la revisión no es la vigente
+#   POST /api/dashboard/tablero/resolver  {bloques?, consultas?, corte?}: resultados por id
+#   GET  /api/dashboard/tablero/fuente    base, casos, peso y variables con sus cortes
+
+.tablero_parse_body <- function(req) {
+  body_raw <- req$postBody %||% (if (!is.null(req$bodyRaw)) rawToChar(req$bodyRaw) else "{}")
+  if (!nzchar(trimws(body_raw))) return(list())
+  out <- tryCatch(
+    jsonlite::fromJSON(body_raw, simplifyVector = FALSE),
+    error = function(e) stop_api(400, "E_TABLERO_JSON", "El cuerpo de la petición no es JSON válido.")
+  )
+  if (!.tablero_es_objeto(out)) {
+    stop_api(400, "E_TABLERO_JSON", "El cuerpo de la petición debe ser un objeto JSON.")
+  }
+  out
+}
+
+.tablero_body_campos <- function(body, admitidos) {
+  ajenas <- setdiff(names(body), admitidos)
+  if (length(ajenas)) {
+    stop_api(400, "E_BAD_REQUEST",
+             sprintf("El pedido trae un campo que esta ruta no reconoce: '%s'.", ajenas[[1]]),
+             details = list(campo = ajenas[[1]], admitidos = as.list(admitidos)))
+  }
+  invisible(body)
+}
+
+# Cuerpo de POST /resolver:
+#   bloques    ids de bloque del documento guardado (corte con los cortes declarados, con caché)
+#   consultas  objeto id -> consulta suelta del editor (cualquier corte válido de la base, sin caché)
+#   corte      hasta dos pares {variable, codigo}
+.tablero_resolver_entrada <- function(body) {
+  .tablero_body_campos(body, c("bloques", "consultas", "corte"))
+  bloques <- body$bloques
+  if (!is.null(bloques)) {
+    es_id <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+    if (!is.list(bloques) || !is.null(names(bloques)) || !all(vapply(bloques, es_id, logical(1)))) {
+      stop_api(400, "E_BAD_REQUEST", "'bloques' debe ser una lista de ids de bloque.", details = list(campo = "bloques"))
+    }
+    bloques <- vapply(bloques, as.character, character(1))
+  }
+  consultas <- body$consultas
+  if (!is.null(consultas) && (!.tablero_es_objeto(consultas))) {
+    stop_api(400, "E_BAD_REQUEST", "'consultas' debe ser un objeto de id a consulta.", details = list(campo = "consultas"))
+  }
+  list(bloques = bloques, consultas = consultas %||% list(), corte = body$corte)
+}
+
+mount_dashboard_tablero <- function(pr) {
+  pr |>
+    # Lectura pura: no escribe la clave ni marca el proyecto.
+    plumber::pr_get("/api/dashboard/tablero",
+                    wrap_endpoint(function(req, res, ...) {
+      list(ok = TRUE, documento = .tablero_leer(session_get(session_header(req))))
+    })) |>
+
+    plumber::pr_put("/api/dashboard/tablero",
+                    wrap_endpoint(function(req, res, ...) {
+      sid <- session_header(req)
+      body <- .tablero_parse_body(req)
+      .tablero_body_campos(body, c("documento", "expected_revision"))
+      list(ok = TRUE, documento = .tablero_guardar(sid, body$documento, body$expected_revision))
+    })) |>
+
+    plumber::pr_post("/api/dashboard/tablero/resolver",
+                     wrap_endpoint(function(req, res, ...) {
+      sid <- session_header(req)
+      entrada <- .tablero_resolver_entrada(.tablero_parse_body(req))
+      documento <- .tablero_leer(session_get(sid))
+      out <- list(ok = TRUE, revision = documento$revision, resultados = list(), consultas = list())
+      if (!is.null(entrada$bloques) || !length(entrada$consultas)) {
+        out$resultados <- .tablero_resolver_documento(sid, entrada$bloques, entrada$corte)$resultados
+      }
+      if (length(entrada$consultas)) {
+        fuente <- .tablero_fuente(sid)
+        for (id in names(entrada$consultas)) {
+          out$consultas[[id]] <- .tablero_resolver_consulta(fuente, entrada$consultas[[id]], entrada$corte,
+                                                            documento$minimo_casos)
+        }
+      }
+      out
+    })) |>
+
+    plumber::pr_get("/api/dashboard/tablero/fuente",
+                    wrap_endpoint(function(req, res, ...) {
+      sid <- session_header(req)
+      documento <- .tablero_leer(session_get(sid))
+      c(list(ok = TRUE), .tablero_fuente_resumen(.tablero_fuente(sid), documento$minimo_casos))
+    }))
+}

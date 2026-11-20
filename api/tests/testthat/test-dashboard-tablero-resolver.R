@@ -481,7 +481,7 @@ test_that("la supresión complementaria se repite hasta que ningún grupo queda 
 test_that("resolver bloques devuelve un resultado por id y NULL para un bloque sin consulta", {
   sid <- .tr_abrir("acnur_acg")
   fuente <- .tablero_fuente(sid)
-  doc <- .tablero_normalizar(list(paginas = list(list(id = "p1", nombre = "Resumen", bloques = list(
+  doc <- .tablero_normalizar(list(cortes = list(variables = list("M5_district")), paginas = list(list(id = "p1", nombre = "Resumen", bloques = list(
     list(id = "texto1", tipo = "texto", posicion = list(col = 0L, fila = 0L, ancho = 12L, alto = 1L)),
     list(id = "sexo", tipo = "barras", posicion = list(col = 0L, fila = 1L, ancho = 6L, alto = 2L),
          consulta = list(medida = "frecuencia", variables = list("E2_sex"))),
@@ -489,7 +489,7 @@ test_that("resolver bloques devuelve un resultado por id y NULL para un bloque s
          consulta = list(medida = "conteo", variables = list(), cortes = FALSE))
   )))))
   corte <- list(list(variable = "M5_district", codigo = "ate"))
-  res <- .tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, corte = corte)
+  res <- .tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, doc$cortes, corte = corte)
   expect_identical(names(res), c("texto1", "sexo", "total"))
   expect_null(res$texto1)
   expect_identical(res$sexo$corte, corte)
@@ -497,6 +497,86 @@ test_that("resolver bloques devuelve un resultado por id y NULL para un bloque s
   # El bloque que no responde a los cortes ignora el corte de la página.
   expect_identical(res$total$corte, list())
   expect_identical(res$total$base, 1283L)
+})
+
+test_that("los bloques solo aceptan los cortes declarados; la consulta suelta acepta cualquier corte válido", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  bloques <- .tablero_normalizar(list(paginas = list(list(id = "p1", bloques = list(
+    list(id = "edu", tipo = "barras", posicion = list(col = 0L, fila = 0L, ancho = 6L, alto = 2L),
+         consulta = list(medida = "frecuencia", variables = list("M3_edu")))
+  )))))$paginas[[1]]$bloques
+  declarados <- list(variables = list("M5_district", "E2_sex"), cruzar_dos = FALSE)
+  distrito <- list(variable = "M5_district", codigo = "ate")
+  sexo <- list(variable = "E2_sex", codigo = "1")
+  empleo <- list(variable = "M4_employment", codigo = "1")
+
+  # Una variable válida en la base, pero no declarada: el lector no la puede usar.
+  e <- tryCatch(.tablero_resolver_bloques(fuente, bloques, declarados, corte = list(empleo)),
+                api_error = function(e) e)
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$variable, "M4_employment")
+  # Dos cortes con un documento que no permite cruzarlos.
+  expect_identical(.tr_codigo(.tablero_resolver_bloques(fuente, bloques, declarados, corte = list(distrito, sexo))),
+                   "E_TABLERO_CORTE")
+  # Declarados y permitidos, pasan.
+  ok <- .tablero_resolver_bloques(fuente, bloques, modifyList(declarados, list(cruzar_dos = TRUE)),
+                                  corte = list(distrito, sexo))
+  expect_identical(length(ok$edu$corte), 2L)
+  expect_identical(.tablero_resolver_bloques(fuente, bloques, declarados, corte = list(distrito))$edu$corte,
+                   list(distrito))
+  # La consulta suelta del editor no mira los cortes declarados.
+  suelta <- .tablero_resolver_consulta(fuente, bloques[[1]]$consulta, corte = list(empleo))
+  expect_identical(suelta$corte, list(empleo))
+})
+
+test_that("un cruce sin variables configuradas en Cruces lo avisa y no inventa exclusiones (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  .tr_configurar(sid, function(cfg) {
+    cfg$cruces$cruces_vars <- list()
+    cfg
+  })
+  fuente <- .tablero_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("M3_edu"), cruce = "E2_sex"),
+                                    minimo = list(suprimir = 1L, insuficiente = 1L))
+  avisos <- vapply(res$avisos, `[[`, "", "codigo")
+  expect_true("sin_configuracion_de_cruces" %in% avisos)
+  expect_false("columnas_excluidas" %in% avisos)
+  # Toda la base entra: la suma de las bases por columna es la de quienes respondieron.
+  den <- unique(vapply(Filter(function(c) c$codigo == "1", res$celdas), function(c) c$denominador, integer(1)))
+  d <- fuente$data
+  expect_identical(sum(den), as.integer(sum(!is.na(d$M3_edu) & !is.na(d$E2_sex))))
+  # Con Cruces configurado, el aviso no aparece.
+  .tr_configurar(sid, function(cfg) {
+    cfg$cruces$cruces_vars <- list(list(name = "E2_sex"))
+    cfg
+  })
+  res2 <- .tablero_resolver_consulta(.tablero_fuente(sid),
+    list(medida = "cruce", variables = list("M3_edu"), cruce = "E2_sex"))
+  expect_false("sin_configuracion_de_cruces" %in% vapply(res2$avisos, `[[`, "", "codigo"))
+})
+
+test_that("base hija de repeats: frecuencia y cruce iguales a la vista previa con el mismo grano (acnur_pdm)", {
+  sid <- .tr_abrir("acnur_pdm")
+  hija <- "rep_servicios"
+  expect_true(hija %in% names(session_get(sid)$estudio$bases))
+  estudio_active_base_set(sid, hija)
+  fuente <- .tablero_fuente(sid)
+  expect_identical(fuente$base, hija)
+  # Frecuencias desglosa por servicio en la hija: se compara la tabla del archivo.
+  # (`current_label`, el rótulo del servicio, es texto sin códigos: no entra a la paridad por código.)
+  n <- .tr_paridad(sid, c("srv_claridad__svc01", "srv_seguridad__svc02", "srv_satisfaccion__svc03"))
+  expect_gt(n, 5L)
+  # Cruce por una variable de la hija y por una de la madre (grano registro en ambos).
+  .tr_configurar(sid, function(cfg) {
+    cfg$cruces$cruces_vars <- list(list(name = "transport"), list(name = "srv_satisfaccion"))
+    cfg
+  })
+  for (seg in c("srv_satisfaccion", "transport")) {
+    p <- .tr_paridad_cruce(sid, "srv_seguridad", seg)
+    expect_identical(p$prev$tablas[[1]]$grano, "registro", info = seg)
+    expect_gt(p$comparadas, 1L)
+  }
 })
 
 test_that("el resolver no usa las funciones de distribución del Dashboard actual (ADR 0151 §6)", {

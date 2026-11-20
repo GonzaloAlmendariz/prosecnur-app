@@ -186,6 +186,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_cobertura_categorias(pr)   # ADR 0140: categorías de una variable por base, para el universo
     pr <- mount_graficos_rotulos(pr)   # ADR 0141: ranking y guardado de los rótulos cortos del mazo
     pr <- mount_dashboard(pr)
+    pr <- mount_dashboard_tablero(pr)   # ADR 0151: tablero por bloques; fuera del modo público
   }
 
   # Modo público (deploy web): filtro de whitelist para que solo pasen

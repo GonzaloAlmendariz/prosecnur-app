@@ -118,23 +118,36 @@
   if (!is.null(fuente$cache[[clave]])) return(fuente$cache[[clave]])
   sid <- fuente$sid
   p <- .analitica_cruces_preparar(sid, modo = "estandar")
-  if (!is.null(p$vacio) || !fuente$base %in% names(p$data_sources)) {
+  sin_configuracion <- !is.null(p$vacio) || !fuente$base %in% names(p$data_sources)
+  if (sin_configuracion) {
     p <- .analitica_cruces_preparar(sid, cruces = segmento, modo = "estandar")
   }
   if (!is.null(p$vacio) || !fuente$base %in% names(p$data_sources)) {
+    columnas <- unique(c(names(fuente$data), unlist(lapply(.load_rp_sources(sid)$data_sources, names))))
+    if (!segmento %in% columnas) {
+      stop_api(400, "E_TABLERO_VARIABLE",
+               sprintf("La variable de segmento '%s' no está en la base analítica.", segmento),
+               details = list(variable = segmento, base = fuente$base))
+    }
     .tablero_consulta_error(
       sprintf("'%s' no sirve como segmento: Cruces solo parte por variables de selección única o múltiple.", segmento),
       variable = segmento)
   }
   data <- p$data_sources[[fuente$base]]
   inst <- p$inst_sources[[fuente$base]]
-  if (!segmento %in% .analitica_categoricas(inst)) {
+  if (!segmento %in% names(data)) {
+    stop_api(400, "E_TABLERO_VARIABLE",
+             sprintf("La variable de segmento '%s' no está en la base analítica.", segmento),
+             details = list(variable = segmento, base = fuente$base))
+  }
+  if (!segmento %in% c(p$cruces_val, .analitica_categoricas(inst))) {
     .tablero_consulta_error(
       sprintf("'%s' no sirve como segmento: Cruces solo parte por variables de selección única o múltiple.", segmento),
       variable = segmento)
   }
   out <- list(
     data = data,
+    sin_configuracion = sin_configuracion,
     ctx = .cruces_contexto_instrumento(inst),
     repeat_design = p$repeat_design_by_base[[fuente$base]],
     cruzar_configurado = p$cruces_val[p$cruces_val %in% names(data)],
@@ -153,10 +166,9 @@
   stop_api(400, "E_TABLERO_CORTE", mensaje, details = list(...))
 }
 
-# Valida el corte contra la base: hasta dos pares variable y código, variables
-# distintas, cada variable una columna de respuesta única y cada código una
-# categoría que la variable conoce (instrumento o dato). Nada se ignora.
-.tablero_corte_normalizar <- function(fuente, corte) {
+# Forma del corte, sin mirar la base: hasta dos pares variable y código, con
+# variables distintas. Devuelve la lista de pares como texto.
+.tablero_corte_forma <- function(corte) {
   if (is.null(corte) || !length(corte)) return(list())
   if (.tablero_es_objeto(corte) && !is.null(corte$variable)) corte <- list(corte)
   if (!is.list(corte) || !is.null(names(corte))) {
@@ -165,13 +177,54 @@
   if (length(corte) > 2L) {
     .tablero_corte_error("El tablero admite como máximo dos cortes cruzados.", recibidos = length(corte))
   }
-  data <- fuente$data
   out <- lapply(corte, function(p) {
     var <- if (is.list(p) && is.character(p$variable) && length(p$variable) == 1L) trimws(p$variable) else ""
     cod <- if (is.list(p) && length(p$codigo) == 1L && !is.na(p$codigo)) trimws(as.character(p$codigo)) else ""
     if (!nzchar(var) || !nzchar(cod)) {
       .tablero_corte_error("Cada corte necesita la variable y el código de la categoría.")
     }
+    list(variable = var, codigo = cod)
+  })
+  vars <- vapply(out, `[[`, "", "variable")
+  if (anyDuplicated(vars)) {
+    .tablero_corte_error("Los dos cortes usan la misma variable.", variable = vars[duplicated(vars)][[1]])
+  }
+  out
+}
+
+#' Exige que el corte use los cortes que el documento declara (ADR 0151 §7)
+#'
+#' Lo usa la resolución de los bloques del tablero, que es lo que ve el lector:
+#' cada variable del corte tiene que estar entre `cortes$variables` y un segundo
+#' corte exige `cortes$cruzar_dos`. La consulta suelta del editor
+#' (`.tablero_resolver_consulta`) no pasa por aquí.
+#' @keywords internal
+.tablero_corte_declarado <- function(cortes_declarados, corte) {
+  corte <- .tablero_corte_forma(corte)
+  if (!length(corte)) return(corte)
+  declaradas <- as.character(unlist(cortes_declarados$variables %||% list()))
+  for (p in corte) {
+    if (!p$variable %in% declaradas) {
+      .tablero_corte_error(
+        sprintf("'%s' no está entre los cortes que declara el tablero.", p$variable),
+        variable = p$variable, declarados = as.list(declaradas))
+    }
+  }
+  if (length(corte) == 2L && !isTRUE(cortes_declarados$cruzar_dos)) {
+    .tablero_corte_error("El tablero no permite cruzar dos cortes.", variables = lapply(corte, `[[`, "variable"))
+  }
+  corte
+}
+
+# Valida el corte contra la base: cada variable una columna de respuesta única y
+# cada código una categoría que la variable conoce (instrumento o dato). Nada se
+# ignora.
+.tablero_corte_normalizar <- function(fuente, corte) {
+  corte <- .tablero_corte_forma(corte)
+  data <- fuente$data
+  lapply(corte, function(p) {
+    var <- p$variable
+    cod <- p$codigo
     if (!var %in% names(data)) {
       .tablero_corte_error(sprintf("La variable de corte '%s' no está en la base analítica.", var), variable = var)
     }
@@ -187,13 +240,8 @@
       .tablero_corte_error(sprintf("La categoría '%s' no existe en la variable de corte '%s'.", cod, var),
                            variable = var, codigo = cod)
     }
-    list(variable = var, codigo = cod)
+    p
   })
-  vars <- vapply(out, `[[`, "", "variable")
-  if (anyDuplicated(vars)) {
-    .tablero_corte_error("Los dos cortes usan la misma variable.", variable = vars[duplicated(vars)][[1]])
-  }
-  out
 }
 
 # Filas de la base que cumplen el corte. Conserva los atributos de columna
@@ -438,12 +486,14 @@
   if (identical(segmento, var)) {
     .tablero_consulta_error("La variable y su segmento no pueden ser la misma.", variable = var)
   }
-  if (!segmento %in% names(fuente$data)) {
+  # Variable y segmento se buscan en la base de Cruces: en una base hija de
+  # repeats trae además las variables de la madre (`.cruces_adjuntar_madre`).
+  fc <- .tablero_fuente_cruces(fuente, segmento)
+  if (!segmento %in% names(fc$data)) {
     stop_api(400, "E_TABLERO_VARIABLE",
              sprintf("La variable de segmento '%s' no está en la base analítica.", segmento),
              details = list(variable = segmento, base = fuente$base))
   }
-  fc <- .tablero_fuente_cruces(fuente, segmento)
   data <- .tablero_filtrar(fc$data, corte)
   if (!.has_var_or_dummies(data, var)) {
     stop_api(400, "E_TABLERO_VARIABLE",
@@ -469,6 +519,11 @@
     avisos[[1]] <- list(
       codigo = "multiple_no_suma_uno",
       mensaje = sprintf("En '%s' una persona puede marcar varias opciones: las proporciones de cada columna no suman 1.", var))
+  }
+  if (isTRUE(fc$sin_configuracion)) {
+    avisos[[length(avisos) + 1L]] <- list(
+      codigo = "sin_configuracion_de_cruces",
+      mensaje = "Cruces no tiene variables de cruce configuradas para esta base: el cruce se calcula sin exclusiones de categorías.")
   }
   out <- list(base = base, avisos = avisos, celdas = list(), multiple = multiple, orden = fc$orden)
   if (isTRUE(tb$sin_datos)) return(out)
@@ -543,7 +598,10 @@
   }
   minimo <- .tablero_minimo_normalizar(minimo)
   corte <- .tablero_corte_normalizar(fuente, corte)
-  for (v in consulta$variables) .tablero_exigir_variable(fuente, v)
+  # El cruce busca sus variables en la base de Cruces (ver `.tablero_medida_cruce`).
+  if (!identical(consulta$medida, "cruce")) {
+    for (v in consulta$variables) .tablero_exigir_variable(fuente, v)
+  }
 
   medida <- consulta$medida
   if (identical(medida, "cruce")) {
@@ -579,13 +637,17 @@
 
 #' Resuelve los bloques de una página
 #'
-#' Un bloque sin consulta (texto, imagen) devuelve `NULL`. Un bloque cuya
-#' consulta declara `cortes = FALSE` se resuelve sin el corte.
+#' Es lo que ve el lector, así que el corte tiene que estar entre los cortes
+#' declarados del documento (`.tablero_corte_declarado`). Un bloque sin
+#' consulta (texto, imagen) devuelve `NULL`. Un bloque cuya consulta declara
+#' `cortes = FALSE` se resuelve sin el corte.
 #' @param bloques Lista de bloques (forma de `.tablero_normalizar()`).
+#' @param cortes_declarados `documento$cortes`: `list(variables, cruzar_dos)`.
 #' @return Lista con nombres: un resultado por id de bloque.
 #' @keywords internal
-.tablero_resolver_bloques <- function(fuente, bloques, corte = NULL,
+.tablero_resolver_bloques <- function(fuente, bloques, cortes_declarados, corte = NULL,
                                       minimo = list(suprimir = 5L, insuficiente = 30L)) {
+  corte <- .tablero_corte_declarado(cortes_declarados, corte)
   out <- list()
   for (b in bloques) {
     id <- .tablero_id(b$id, "un bloque")
@@ -598,4 +660,65 @@
     out[[id]] <- .tablero_resolver_consulta(fuente, consulta, corte_b, minimo)
   }
   out
+}
+
+# --- Resumen de la fuente (GET /api/dashboard/tablero/fuente) ----------------------
+
+# Tipo de una variable para el editor: unica, multiple, numerica u otra.
+.tablero_tipo_variable <- function(fuente, var, tipo_xls) {
+  if (grepl("^select_multiple", tipo_xls)) return("multiple")
+  if (grepl("^select_one", tipo_xls)) return("unica")
+  if (tipo_xls %in% c("integer", "decimal", "range")) return("numerica")
+  "otra"
+}
+
+#' Qué base usa el tablero y qué variables ofrece
+#'
+#' Base activa, casos, si hay peso, cada variable del instrumento presente en la
+#' base con su tipo y su lista de opciones (por código) y, para las de respuesta
+#' única, sus categorías con casos sin ponderar (peso > 0), marcando las que no
+#' llegan a `suprimir`. Esas son las que sirven como corte.
+#' @keywords internal
+.tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO) {
+  data <- fuente$data
+  sv <- fuente$survey
+  con_peso <- .peso_vec(data) > 0
+  nombres <- as.character(sv$name %||% character(0))
+  tipos <- as.character(sv$type %||% character(0))
+  etiquetas <- as.character(sv$label %||% rep(NA_character_, length(nombres)))
+  variables <- list()
+  for (i in seq_along(nombres)) {
+    v <- nombres[[i]]
+    if (is.na(v) || !nzchar(v) || !.has_var_or_dummies(data, v)) next
+    tipo <- .tablero_tipo_variable(fuente, v, tipos[[i]])
+    if (identical(tipo, "otra")) next
+    entrada <- .freq_orders_entry(fuente$orders_list, v)
+    opciones <- if (is.null(entrada)) list() else lapply(seq_along(entrada$names), function(k) {
+      list(codigo = as.character(entrada$names[[k]]), etiqueta = as.character(entrada$labels[[k]]))
+    })
+    corte <- identical(tipo, "unica") && v %in% names(data)
+    categorias <- list()
+    if (corte) {
+      valores <- as.character(data[[v]])
+      codigos <- unique(c(vapply(opciones, `[[`, "", "codigo"),
+                          sort(unique(valores[!is.na(valores) & nzchar(valores) & valores != "NA"]))))
+      rotulos <- stats::setNames(vapply(opciones, `[[`, "", "etiqueta"), vapply(opciones, `[[`, "", "codigo"))
+      categorias <- lapply(codigos, function(cod) {
+        n <- as.integer(sum(con_peso & !is.na(valores) & valores == cod))
+        list(codigo = cod, etiqueta = if (cod %in% names(rotulos)) unname(rotulos[[cod]]) else NA_character_,
+             n = n, menos_del_minimo = n < minimo$suprimir)
+      })
+    }
+    variables[[length(variables) + 1L]] <- list(
+      variable = v, etiqueta = if (is.na(etiquetas[[i]])) v else etiquetas[[i]], tipo = tipo,
+      opciones = opciones, sirve_como_corte = corte, categorias = categorias)
+  }
+  list(
+    base = fuente$base,
+    bases = fuente$bases,
+    casos = list(cuentan = nrow(data), con_peso = as.integer(sum(con_peso))),
+    ponderado = isTRUE(fuente$ponderado),
+    variables = variables,
+    avisos = fuente$avisos
+  )
 }

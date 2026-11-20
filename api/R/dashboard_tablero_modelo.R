@@ -23,7 +23,7 @@
 # Leer no escribe ni marca el proyecto. Escribir (`.tablero_guardar`) compara la
 # revisión, la sube en uno y guarda con `session_set`, que marca el proyecto
 # como modificado. Los resultados ya resueltos de los bloques NO viven aquí: son
-# caché derivable (ADR 0151 §5) y se agregan con la etapa del router.
+# caché derivable (ADR 0151 §5) y viven en dashboard_tablero_cache.R.
 
 TABLERO_SCHEMA <- "tablero/v1"
 TABLERO_COLUMNAS <- 12L
@@ -360,5 +360,6 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   limpio <- .tablero_normalizar(documento)
   limpio$revision <- actual$revision + 1L
   session_set(sid, "dashboard_tablero", limpio)
+  .tablero_cache_invalidar(sid)   # dashboard_tablero_cache.R
   limpio
 }

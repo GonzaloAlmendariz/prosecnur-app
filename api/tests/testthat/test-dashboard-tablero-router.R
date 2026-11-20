@@ -1,0 +1,242 @@
+# Rutas del tablero (/api/dashboard/tablero, ADR 0151 §8) y caché de resultados (§5).
+#
+# Se invoca cada endpoint en proceso, como lo monta Plumber (`mount_dashboard_tablero`
+# sobre `plumber::pr()`), con el cuerpo crudo y la cabecera de sesión: así pasa por
+# `wrap_endpoint`, que es quien convierte un `stop_api` en status y código.
+
+source("setup-load-all.R")
+
+.tt_ruta_pulso <- function(...) {
+  ruta <- system.file(..., package = "prosecnurapp")
+  if (!nzchar(ruta)) ruta <- testthat::test_path("..", "..", "inst", ...)
+  ruta
+}
+
+.tt_abrir <- function(slug = "acnur_acg", envir = parent.frame()) {
+  pulso <- .tt_ruta_pulso("reference_projects", slug, paste0(slug, ".pulso"))
+  testthat::skip_if_not(file.exists(pulso), paste("sin el proyecto", slug))
+  copia <- withr::local_tempdir(.local_envir = envir)
+  file.copy(pulso, file.path(copia, "ref.pulso"))
+  ld <- suppressMessages(load_pulso(file.path(copia, "ref.pulso")))
+  withr::defer(session_delete(ld$session_id), envir = envir)
+  ld$session_id
+}
+
+.tt_llamar <- function(sid, verbo, path, body = NULL, crudo = NULL) {
+  pr <- mount_dashboard_tablero(plumber::pr())
+  endpoints <- unlist(pr$endpoints, recursive = FALSE)
+  hit <- which(vapply(endpoints, function(e) identical(e$path, path) && verbo %in% e$verbs, logical(1)))
+  expect_length(hit, 1L)
+  req <- new.env(parent = emptyenv())
+  req$HTTP_X_PULSO_SESSION <- sid
+  if (!is.null(crudo)) req$postBody <- crudo
+  if (!is.null(body)) req$postBody <- as.character(jsonlite::toJSON(body, auto_unbox = TRUE, null = "null"))
+  res <- new.env(parent = emptyenv())
+  res$status <- 200L
+  res$setHeader <- function(...) invisible(NULL)
+  out <- endpoints[[hit]]$getFunc()(req, res)
+  list(status = as.integer(res$status), json = out)
+}
+
+.tt_documento <- function(cruzar_dos = FALSE) {
+  list(
+    identidad = list(titulo = "Resultados"),
+    cortes = list(variables = list("M5_district", "E2_sex"), cruzar_dos = cruzar_dos),
+    paginas = list(list(id = "p1", nombre = "Resumen", bloques = list(
+      list(id = "titulo", tipo = "texto", posicion = list(col = 0L, fila = 0L, ancho = 12L, alto = 1L)),
+      list(id = "edu", tipo = "barras", posicion = list(col = 0L, fila = 1L, ancho = 6L, alto = 2L),
+           consulta = list(medida = "frecuencia", variables = list("M3_edu"))),
+      list(id = "empleo", tipo = "barras", posicion = list(col = 6L, fila = 1L, ancho = 6L, alto = 2L),
+           consulta = list(medida = "frecuencia", variables = list("M4_employment")))
+    )))
+  )
+}
+
+.tt_guardar <- function(sid, revision = 0L, documento = .tt_documento()) {
+  .tt_llamar(sid, "PUT", "/api/dashboard/tablero", list(documento = documento, expected_revision = revision))
+}
+
+# --- Documento ----------------------------------------------------------------------
+
+test_that("GET devuelve el documento normalizado y PUT guarda con la revisión vigente o responde 409", {
+  sid <- .tt_abrir()
+  g <- .tt_llamar(sid, "GET", "/api/dashboard/tablero")
+  expect_identical(g$status, 200L)
+  expect_identical(g$json$documento$revision, 0L)
+  expect_identical(g$json$documento$schema, "tablero/v1")
+  expect_false(isTRUE(session_get(sid)$project_dirty))
+
+  p <- .tt_guardar(sid, 0L)
+  expect_identical(p$status, 200L)
+  expect_identical(p$json$documento$revision, 1L)
+  expect_identical(.tt_llamar(sid, "GET", "/api/dashboard/tablero")$json$documento$revision, 1L)
+  expect_true(isTRUE(session_get(sid)$project_dirty))
+
+  viejo <- .tt_guardar(sid, 0L)
+  expect_identical(viejo$status, 409L)
+  expect_identical(viejo$json$error$code, "E_TABLERO_REVISION")
+  expect_identical(viejo$json$error$details$current_revision, 1L)
+
+  malo <- .tt_llamar(sid, "PUT", "/api/dashboard/tablero", crudo = "{no es json")
+  expect_identical(malo$status, 400L)
+  expect_identical(malo$json$error$code, "E_TABLERO_JSON")
+  ajeno <- .tt_llamar(sid, "PUT", "/api/dashboard/tablero", list(documento = .tt_documento(), revision = 1L))
+  expect_identical(ajeno$json$error$code, "E_BAD_REQUEST")
+  tipo <- .tt_documento()
+  tipo$paginas[[1]]$bloques[[2]]$tipo <- "medidor"
+  expect_identical(.tt_guardar(sid, 1L, tipo)$json$error$code, "E_TABLERO_TIPO_BLOQUE")
+})
+
+# --- Resolver -----------------------------------------------------------------------
+
+test_that("POST resolver devuelve resultados por id y exige los cortes declarados", {
+  sid <- .tt_abrir()
+  .tt_guardar(sid, 0L)
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver",
+                  list(bloques = list("edu", "titulo"), corte = list(list(variable = "M5_district", codigo = "ate"))))
+  expect_identical(r$status, 200L)
+  expect_identical(names(r$json$resultados), c("edu", "titulo"))
+  expect_null(r$json$resultados$titulo)
+  expect_identical(r$json$resultados$edu$medida, "frecuencia")
+  expect_identical(r$json$resultados$edu$corte, list(list(variable = "M5_district", codigo = "ate")))
+  expect_identical(r$json$revision, 1L)
+
+  # Sin ids: todos los bloques del documento.
+  todos <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list())
+  expect_identical(names(todos$json$resultados), c("titulo", "edu", "empleo"))
+
+  no_declarado <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver",
+                             list(bloques = list("edu"), corte = list(list(variable = "M4_employment", codigo = "1"))))
+  expect_identical(no_declarado$status, 400L)
+  expect_identical(no_declarado$json$error$code, "E_TABLERO_CORTE")
+  dos <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("edu"), corte = list(
+    list(variable = "M5_district", codigo = "ate"), list(variable = "E2_sex", codigo = "1"))))
+  expect_identical(dos$json$error$code, "E_TABLERO_CORTE")
+  desconocido <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("no_existe")))
+  expect_identical(desconocido$status, 404L)
+  expect_identical(desconocido$json$error$code, "E_TABLERO_BLOQUE")
+
+  # La consulta suelta del editor previsualiza con cualquier corte válido de la base.
+  suelta <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(
+    consultas = list(previa = list(medida = "frecuencia", variables = list("M3_edu"))),
+    corte = list(list(variable = "M4_employment", codigo = "1"))))
+  expect_identical(suelta$status, 200L)
+  expect_identical(suelta$json$consultas$previa$corte, list(list(variable = "M4_employment", codigo = "1")))
+  expect_identical(.tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver",
+                              list(otra = 1L))$json$error$code, "E_BAD_REQUEST")
+})
+
+test_that("GET fuente: base, casos, peso, variables con opciones y cortes con casos", {
+  sid <- .tt_abrir()
+  f <- .tt_llamar(sid, "GET", "/api/dashboard/tablero/fuente")
+  expect_identical(f$status, 200L)
+  expect_identical(f$json$casos$cuentan, 1283L)
+  expect_false(f$json$ponderado)
+  vars <- stats::setNames(f$json$variables, vapply(f$json$variables, `[[`, "", "variable"))
+  expect_identical(vars$D1_information$tipo, "multiple")
+  expect_false(vars$D1_information$sirve_como_corte)
+  expect_identical(vars$E1_age$tipo, "numerica")
+  sexo <- vars$E2_sex
+  expect_true(sexo$sirve_como_corte)
+  expect_identical(vapply(sexo$opciones, `[[`, "", "codigo"), c("1", "2", "3"))
+  cats <- stats::setNames(sexo$categorias, vapply(sexo$categorias, `[[`, "", "codigo"))
+  d <- .tablero_fuente(sid)$data
+  expect_identical(cats[["1"]]$n, as.integer(sum(as.character(d$E2_sex) == "1", na.rm = TRUE)))
+  expect_identical(cats[["3"]]$n, 2L)
+  expect_true(cats[["3"]]$menos_del_minimo)
+  expect_false(cats[["1"]]$menos_del_minimo)
+})
+
+test_that("sin base analítica, resolver y fuente responden 409 E_TABLERO_SIN_BASE", {
+  sid <- session_create()
+  withr::defer(session_delete(sid))
+  f <- .tt_llamar(sid, "GET", "/api/dashboard/tablero/fuente")
+  expect_identical(f$status, 409L)
+  expect_identical(f$json$error$code, "E_TABLERO_SIN_BASE")
+})
+
+# --- Caché --------------------------------------------------------------------------
+
+.tt_contador <- function(envir = parent.frame()) {
+  cuenta <- new.env()
+  cuenta$n <- 0L
+  original <- .tablero_resolver_consulta
+  testthat::local_mocked_bindings(.tablero_resolver_consulta = function(...) {
+    cuenta$n <- cuenta$n + 1L
+    original(...)
+  }, .env = envir)
+  cuenta
+}
+
+test_that("la caché: una resolución idéntica no recalcula, guardar y cambiar la base invalidan", {
+  sid <- .tt_abrir()
+  .tt_guardar(sid, 0L)
+  cuenta <- .tt_contador()
+  corte <- list(list(variable = "M5_district", codigo = "ate"))
+  a <- .tablero_resolver_documento(sid, c("edu", "empleo"), corte)
+  expect_identical(cuenta$n, 2L)
+  b <- .tablero_resolver_documento(sid, c("edu", "empleo"), corte)
+  expect_identical(cuenta$n, 2L)
+  expect_identical(b, a)
+  # Otro corte es otra entrada; el bloque ya resuelto con el primero sigue en caché.
+  .tablero_resolver_documento(sid, "edu", list(list(variable = "M5_district", codigo = "smp")))
+  expect_identical(cuenta$n, 3L)
+  .tablero_resolver_documento(sid, "edu", corte)
+  expect_identical(cuenta$n, 3L)
+
+  # Guardar el documento invalida.
+  .tt_guardar(sid, 1L)
+  expect_null(.tablero_cache_estado[[sid]])
+  .tablero_resolver_documento(sid, "edu", corte)
+  expect_identical(cuenta$n, 4L)
+
+  # Cambiar la base analítica (aquí, la ponderación de Analítica) invalida.
+  cfg <- .analitica_config_get(sid)
+  cfg$ponderacion <- list(enabled = TRUE, modo = "columna", peso_columna = "E1_age")
+  .analitica_config_set(sid, cfg)
+  c2 <- .tablero_resolver_documento(sid, "edu", corte)
+  expect_identical(cuenta$n, 5L)
+  expect_true(c2$resultados$edu$ponderado)
+  .tablero_resolver_documento(sid, "edu", corte)
+  expect_identical(cuenta$n, 5L)
+})
+
+test_that("los resultados en caché no viajan en el .pulso ni marcan el proyecto", {
+  sid <- .tt_abrir()
+  .tt_guardar(sid, 0L)
+  s <- session_get(sid)
+  s$project_dirty <- FALSE
+  .session_env[[sid]] <- s
+  .tablero_resolver_documento(sid, NULL, NULL)
+  expect_false(is.null(.tablero_cache_estado[[sid]]))
+  expect_false(isTRUE(session_get(sid)$project_dirty))
+
+  dir <- withr::local_tempdir()
+  ruta <- file.path(dir, "con-cache.pulso")
+  build_pulso(sid, ruta, project_name = "con-cache")
+  x <- withr::local_tempdir()
+  zip::unzip(ruta, files = "state.rds", exdir = x)
+  state <- readRDS(file.path(x, "state.rds"))
+  expect_identical(state$dashboard_tablero$revision, 1L)
+  expect_false(any(grepl("tablero_cache", names(state))))
+  # Ningún resultado resuelto (con sus celdas) quedó dentro del estado.
+  # Ninguna clave nueva del estado lleva resultados: las del tablero son solo el documento.
+  expect_identical(grep("tablero", names(state), value = TRUE), "dashboard_tablero")
+  expect_false(any(grepl("celdas", names(unlist(state$dashboard_tablero, recursive = TRUE)), fixed = TRUE)))
+})
+
+# --- Modo público -------------------------------------------------------------------
+
+test_that("las rutas del tablero no entran al modo público y se montan fuera de esa rama", {
+  withr::local_envvar(PULSO_PUBLIC_MODE = "1")
+  for (r in c("GET /api/dashboard/tablero", "PUT /api/dashboard/tablero",
+              "POST /api/dashboard/tablero/resolver", "GET /api/dashboard/tablero/fuente")) {
+    partes <- strsplit(r, " ", fixed = TRUE)[[1]]
+    expect_false(public_request_allowed(partes[[1]], partes[[2]]), info = r)
+  }
+  fuente <- readLines(testthat::test_path("..", "..", "R", "plumber_app.R"), warn = FALSE)
+  inicio <- grep("if (is_public_mode())", fuente, fixed = TRUE)[[1]]
+  fin <- inicio + grep("^\\s*\\} else \\{", fuente[inicio:length(fuente)])[[1]] - 1L
+  expect_false(any(grepl("mount_dashboard_tablero", fuente[inicio:fin], fixed = TRUE)))
+  expect_true(any(grepl("mount_dashboard_tablero(pr)", fuente[(fin + 1L):length(fuente)], fixed = TRUE)))
+})
