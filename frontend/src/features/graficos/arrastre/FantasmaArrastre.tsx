@@ -7,6 +7,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DragOverlay, type DropAnimation } from "@dnd-kit/core";
+import { fantasmaAcotadoALaVentana } from "./acotarFantasma";
 import "./fantasmaArrastre.css";
 
 type Props = {
@@ -17,12 +18,15 @@ type Props = {
   children: ReactNode;
 };
 
+/** El fantasma no sale de la ventana (acotarFantasma.ts). */
+const MODIFICADORES = [fantasmaAcotadoALaVentana];
+
 export function FantasmaArrastre({ dropAnimation, forma, children }: Props) {
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
   if (!montado) return null;
   return createPortal(
-    <DragOverlay dropAnimation={dropAnimation} zIndex={1600}>
+    <DragOverlay dropAnimation={dropAnimation} zIndex={1600} modifiers={MODIFICADORES}>
       {children ? <div className={`pulso-f6-fantasma is-${forma}`} aria-hidden="true">{children}</div> : null}
     </DragOverlay>,
     document.body,

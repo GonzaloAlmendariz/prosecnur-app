@@ -82,6 +82,9 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Sin anclaje de scroll: al soltar un arrastre el navegador corría la lista una fila (scrollTop 220 a 158) para
+     sostener un ancla y la fila movida quedaba fuera de la marca y cortada (P15 del loop del 19/11). */
+  overflow-anchor: none;
   padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-6);
 }
 

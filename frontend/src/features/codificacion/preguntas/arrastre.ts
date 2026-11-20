@@ -1,6 +1,7 @@
 // Cómo se comporta el arrastre de Preguntas con @dnd-kit: con qué choca la pregunta levantada, dónde va
 // su fantasma y qué se le dice a un lector de pantalla.
 
+import { ESTILO_DE_LA_CAPA_DEL_FANTASMA, fantasmaDentroDeLaVentana } from "../codificar/arrastreDeRespuestas";
 import {
   pointerWithin,
   rectIntersection,
@@ -20,18 +21,14 @@ import { destinoDeArrastre, type Unidad } from "./modeloUnidades";
 export const colisionDePreguntas: CollisionDetection = (args) =>
   args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
 
-const SEPARACION = 12;
-
-/** El fantasma va junto al cursor, no en la esquina de la fila de la que salió. */
-export const fantasmaJuntoAlCursor: Modifier = ({ activatorEvent, draggingNodeRect, transform }) => {
-  if (!draggingNodeRect || !activatorEvent || !("clientX" in activatorEvent)) return transform;
-  const puntero = activatorEvent as MouseEvent;
-  return {
-    ...transform,
-    x: transform.x + puntero.clientX - draggingNodeRect.left + SEPARACION,
-    y: transform.y + puntero.clientY - draggingNodeRect.top + SEPARACION,
-  };
-};
+/**
+ * El fantasma va junto al cursor y nunca sale de la ventana: el mismo modificador de las respuestas de Codificar
+ * (abajo a la derecha del cursor y, cerca del borde, al otro lado). Antes solo sumaba 12 px al cursor y, cerca del
+ * borde derecho, salía 225 px de la ventana (P15 del loop del 19/11). La capa del fantasma mide lo que el fantasma
+ * (ESTILO_DE_LA_CAPA_DEL_FANTASMA en el DragOverlay), no lo que la fila arrastrada.
+ */
+export const fantasmaJuntoAlCursor: Modifier = fantasmaDentroDeLaVentana;
+export { ESTILO_DE_LA_CAPA_DEL_FANTASMA };
 
 /** El rectángulo de la fila sobre la que se soltó, solo si puede recibir a la levantada; si no, `null` y el fantasma vuelve a su fila. */
 export function rectDelDestinoValido(unidades: readonly Unidad[], levantada: Unidad | null, over: Over | null): RectDelDestino | null {

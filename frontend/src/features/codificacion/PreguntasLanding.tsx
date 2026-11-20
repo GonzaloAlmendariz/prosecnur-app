@@ -28,7 +28,7 @@ import { decisionDePregunta } from "./decisionCodificacion";
 import { GruposTrasDesemparejar } from "./GruposTrasDesemparejar";
 import { PairingDialog } from "./PairingDialog";
 import { RelationDialog } from "./RelationDialog";
-import { anunciosDeArrastre, colisionDePreguntas, fantasmaJuntoAlCursor, instruccionesDeArrastre, rectDelDestinoValido } from "./preguntas/arrastre";
+import { anunciosDeArrastre, colisionDePreguntas, ESTILO_DE_LA_CAPA_DEL_FANTASMA, fantasmaJuntoAlCursor, instruccionesDeArrastre, rectDelDestinoValido } from "./preguntas/arrastre";
 import { BarraPreguntas } from "./preguntas/BarraPreguntas";
 import { CargaPreguntas } from "./preguntas/CargaPreguntas";
 import { DecisionNoCodificar } from "./preguntas/DecisionNoCodificar";
@@ -243,7 +243,7 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
           ruta) haría de bloque contenedor de su position: fixed y lo separaría del cursor. El portal
           conserva el contexto del arrastre. */}
       {createPortal(
-        <DragOverlay dropAnimation={destinoDelSoltado.animacion} modifiers={[fantasmaJuntoAlCursor]}>
+        <DragOverlay dropAnimation={destinoDelSoltado.animacion} modifiers={[fantasmaJuntoAlCursor]} style={ESTILO_DE_LA_CAPA_DEL_FANTASMA}>
           {levantada ? <FantasmaArrastre pregunta={levantada.principal} /> : null}
         </DragOverlay>,
         document.body,
