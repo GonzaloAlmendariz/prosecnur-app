@@ -189,6 +189,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Ni la entrada (transición y @starting-style) ni la salida: los hijos aparecen y se van en seco. */
+  .pulso-f6-nodo-hijos {
+    transition: none;
+  }
+
   .pulso-f6-nodo-hijos[data-saliendo] {
     animation: none;
   }

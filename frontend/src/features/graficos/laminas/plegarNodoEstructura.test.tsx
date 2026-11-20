@@ -68,3 +68,53 @@ describe("plegar un nodo de la Estructura", () => {
     expect(hijos()).toBeNull();
   });
 });
+
+// Mata (QA del 19/11): al plegar un capítulo, las cabeceras de los nodos de debajo saltaban en un cuadro mientras sus
+// filas se deslizaban, y quedaban un instante encima de ellas. Al desplegar, lo mismo al revés.
+describe("plegar un capítulo con otro debajo", () => {
+  const dos = construirEstructura([
+    s("d", "p_slide_seccion", "Perfil"),
+    s("e", "p_slide_1_grafico", "Edad"),
+    s("f", "p_slide_1_grafico", "Sexo"),
+    s("g", "p_slide_seccion", "Opinión"),
+    s("h", "p_slide_1_grafico", "Confianza"),
+  ]);
+  const animadas: Element[] = [];
+
+  beforeEach(() => {
+    animadas.length = 0;
+    // Cada elemento mide según su lugar en el documento: si los hijos del primer capítulo se desmontan, lo de debajo sube.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = Array.from(document.body.querySelectorAll("*")).indexOf(this) * 10;
+      return { top, left: 0, width: 200, height: 10, right: 200, bottom: top + 10, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = function (this: Element) {
+      animadas.push(this);
+      return { onfinish: null, oncancel: null };
+    };
+    act(() => root.render(createElement(EstructuraInforme, {
+      onCerrar: () => undefined, estructura: dos, posicionActiva: 1, onSeleccionar: () => undefined, validacion: {},
+    })));
+  });
+  afterEach(() => { delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate; });
+
+  const cabezas = () => Array.from(host.querySelectorAll<HTMLButtonElement>(".pulso-f6-nodo-cabeza"));
+
+  it("al terminar de plegar el primero, la cabecera del segundo sube deslizándose con sus filas", () => {
+    const [primera, segunda] = cabezas();
+    act(() => primera!.click());
+    const salen = host.querySelector<HTMLElement>(".pulso-f6-nodo-hijos[data-saliendo]")!;
+    animadas.length = 0;
+    fin(salen);
+    expect(animadas).toContain(segunda);
+  });
+
+  it("al desplegarlo, la cabecera del segundo baja deslizándose mientras entran los hijos", () => {
+    const [primera, segunda] = cabezas();
+    act(() => primera!.click());
+    fin(host.querySelector<HTMLElement>(".pulso-f6-nodo-hijos[data-saliendo]")!);
+    animadas.length = 0;
+    act(() => primera!.click());
+    expect(animadas).toContain(segunda);
+  });
+});

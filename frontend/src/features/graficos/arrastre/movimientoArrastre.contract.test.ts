@@ -67,3 +67,14 @@ describe("cada lista de dnd-kit monta su fantasma y deja un hueco atenuado", () 
     expect(css).not.toMatch(/transition:[^;]*(?:box-shadow|width|height|top|left)/);
   });
 });
+
+// QA del 19/11: con movimiento reducido, al desplegar un nodo de la Estructura los hijos seguían entrando con fundido
+// (la transición y el @starting-style no se anulaban; solo la salida).
+describe("Estructura con movimiento reducido", () => {
+  it("los hijos de un nodo no entran ni salen con animación", () => {
+    const css = sinComentarios(leer("laminas/estructuraInforme.css"));
+    const reducido = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reducido).toMatch(/\.pulso-f6-nodo-hijos\s*\{\s*transition:\s*none;/);
+    expect(reducido).toMatch(/\.pulso-f6-nodo-hijos\[data-saliendo\]\s*\{\s*animation:\s*none;/);
+  });
+});

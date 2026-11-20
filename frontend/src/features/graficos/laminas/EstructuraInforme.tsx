@@ -87,7 +87,13 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
   // Al terminar de plegarse un nodo se mide de nuevo: las filas de debajo suben deslizándose al hueco que dejó.
   const [plegados, setPlegados] = useState(0);
   const alPlegarse = useCallback(() => setPlegados((n) => n + 1), []);
-  useReordenAnimado(filas, visibles, { referencia: cuerpoRef, omitir: aterrizada, version: plegados });
+  // Se deslizan también las cabeceras de capítulo y de subcapítulo a la vista: si no, al plegar o desplegar un nodo
+  // saltaban en un cuadro mientras sus filas se deslizaban, y quedaban un instante encima de ellas.
+  const animadas = useMemo(
+    () => [...nodos.map((n) => claveDeCabeza(n.id)), ...cabezasDeSubcapitulo(nodos, (id) => buscando || !cerrados[id]), ...visibles],
+    [nodos, buscando, cerrados, visibles],
+  );
+  useReordenAnimado(filas, animadas, { referencia: cuerpoRef, omitir: aterrizada, version: plegados, intersectar: !buscando });
   const idsLaminas = useMemo(() => estructura.laminas.map((l) => l.id), [estructura]);
   const recientes = useLaminasRecienAgregadas(idsLaminas);
   const enMano = fantasma.activo ? estructura.laminas.find((l) => l.id === fantasma.activo) : undefined;
@@ -153,6 +159,7 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
                   <NodoArbol
                     key={nodo.id}
                     nodo={nodo}
+                    registrar={registrarFila}
                     abierto={buscando || !cerrados[nodo.id]}
                     onAlternar={() => alternarNodo(nodo.id)}
                     onPlegado={alPlegarse}
@@ -184,8 +191,19 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
  * desmontan al terminar su propia animación; entonces `onPlegado` avisa para que las filas de debajo suban deslizándose.
  * Con movimiento reducido se desmontan de golpe.
  */
-function NodoArbol({ nodo, abierto, onAlternar, onPlegado, fila }: {
+/** Clave de la cabecera de un nodo o de un subcapítulo entre las filas que se deslizan (no choca con un id de lámina). */
+function claveDeCabeza(id: string): string {
+  return `cabeza:${id}`;
+}
+
+/** Las cabeceras de subcapítulo a la vista: las de los nodos abiertos. */
+function cabezasDeSubcapitulo(nodos: readonly NodoEstructura[], abierto: (id: string) => boolean): string[] {
+  return nodos.flatMap((n) => (n.clase === "capitulo" && abierto(n.id) ? n.subcapitulos.map((s) => claveDeCabeza(s.id)) : []));
+}
+
+function NodoArbol({ nodo, registrar, abierto, onAlternar, onPlegado, fila }: {
   nodo: NodoEstructura;
+  registrar: (id: string, el: HTMLElement | null) => void;
   abierto: boolean;
   onAlternar: () => void;
   onPlegado: () => void;
@@ -203,6 +221,7 @@ function NodoArbol({ nodo, abierto, onAlternar, onPlegado, fila }: {
   return (
     <li className={`pulso-f6-nodo is-${nodo.clase}${abierto ? " is-abierto" : ""}`}>
       <button
+        ref={(el) => registrar(claveDeCabeza(nodo.id), el)}
         type="button"
         className="pulso-f6-nodo-cabeza"
         aria-expanded={abierto}
@@ -233,7 +252,7 @@ function NodoArbol({ nodo, abierto, onAlternar, onPlegado, fila }: {
             <ul className="pulso-f6-filas" data-qa-geometry-group="graficos/f6-estructura-subcapitulos" data-qa-geometry-contract="intrinsic">
               {nodo.subcapitulos.map((s) => (
                 <li key={s.id} className="pulso-f6-sub">
-                  <div className="pulso-f6-sub-cabeza">
+                  <div ref={(el) => registrar(claveDeCabeza(s.id), el)} className="pulso-f6-sub-cabeza">
                     <span className="pulso-f6-num">{s.numero}</span>
                     <span className="pulso-f6-nodo-titulo">{s.titulo}</span>
                     <span className="pulso-f6-nodo-cuenta">{1 + s.laminas.length}</span>

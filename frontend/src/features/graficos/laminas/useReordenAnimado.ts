@@ -8,6 +8,8 @@
 // o la lista se desplazan entre dos renders. Sólo se anima un reorden puro: si aparecen o desaparecen filas (plegar un
 // nodo, buscar) las demás se corren solas y no se anima nada.
 //
+// Con `intersectar`, sí se anima lo que sigue a la vista cuando aparecen o desaparecen filas (desplegar un nodo).
+//
 // Solo se miden las filas que están en `orden`: las de un nodo que se está plegando siguen montadas mientras salen y no
 // cuentan. `version` pide medir de nuevo sin que cambie el orden: la Estructura la sube cuando termina de plegar un nodo,
 // y las filas de debajo suben deslizándose al hueco que dejó en vez de saltar.
@@ -22,6 +24,11 @@ type Opciones = {
   omitir?: MutableRefObject<string | null>;
   /** Cambiarla vuelve a medir y anima lo que se haya corrido aunque el orden sea el mismo. */
   version?: number;
+  /**
+   * Anima también cuando aparecen o desaparecen filas: las que estaban antes y siguen se deslizan a su sitio nuevo. La
+   * Estructura lo usa al desplegar un nodo (las de debajo bajan mientras entran los hijos); no al buscar.
+   */
+  intersectar?: boolean;
 };
 
 function medir(items: Map<string, HTMLElement>, orden: ReadonlySet<string>, referencia: HTMLElement | null | undefined): Map<string, number> {
@@ -36,12 +43,12 @@ const mismasClaves = (a: Map<string, number>, b: Map<string, number>) => a.size 
 export function useReordenAnimado(items: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[], opciones: Opciones = {}): void {
   const antes = useRef(new Map<string, number>());
   const firma = orden.join("\u0001");
-  const { referencia, omitir, version } = opciones;
+  const { referencia, omitir, version, intersectar = false } = opciones;
   useLayoutEffect(() => {
     const ahora = medir(items.current, new Set(firma.split("\u0001")), referencia?.current);
     const aterrizada = omitir?.current ?? null;
     if (omitir) omitir.current = null;
-    if (!movimientoReducido() && mismasClaves(antes.current, ahora)) {
+    if (!movimientoReducido() && (intersectar || mismasClaves(antes.current, ahora))) {
       items.current.forEach((el, clave) => {
         const desde = antes.current.get(clave);
         const hasta = ahora.get(clave);
@@ -52,5 +59,5 @@ export function useReordenAnimado(items: MutableRefObject<Map<string, HTMLElemen
       });
     }
     antes.current = ahora;
-  }, [firma, version, items, referencia, omitir]);
+  }, [firma, version, items, referencia, omitir, intersectar]);
 }

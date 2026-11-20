@@ -23,9 +23,13 @@ type Props = {
 
 const nombreDe = (b: string) => nombrePublico(publicoEnFrase(b));
 
+/** La del borde del chip al activarse (mazoResumen.css); el movimiento reducido la anula allí con `!important`. */
+const TRANSICION_DEL_BORDE = "border-color var(--motion-dur-fast) var(--motion-ease-out)";
+
 function Chip({ base, entra, unico, ordenable, onPublico }: { base: string; entra: boolean; unico: boolean; ordenable: boolean; onPublico: (b: string) => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: base, disabled: !ordenable, transition: TRANSICION_ORDENABLE });
-  const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
+  // El `transition` en línea del ordenable pisaba el del borde de mazoResumen.css (el borde cambiaba en seco): se suman.
+  const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition: [transition, TRANSICION_DEL_BORDE].filter(Boolean).join(", ") };
   const nombre = nombreDe(base);
   return (
     <li ref={setNodeRef} style={estilo}
