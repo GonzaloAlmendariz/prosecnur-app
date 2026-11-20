@@ -51,6 +51,11 @@ describe("PreguntasLanding compone la lista de unidades y el inspector", () => {
     expect(fuente.split("\n").length).toBeLessThan(300);
     expect(fuente).not.toMatch(/useDraggable|useDroppable/);
   });
+
+  test("lo que abre el soltado espera a que el fantasma llegue: el diálogo no tapa el aterrizaje (P6 del loop)", () => {
+    expect(fuente).toMatch(/destinoDelSoltado\.recordar\([^;]*\(\) => mesa\.soltar\(origen, destino\)/);
+    expect(fuente).not.toMatch(/if \(evento\.over\) mesa\.soltar/);
+  });
 });
 
 describe("incluir en codificación y la decisión de no codificar", () => {

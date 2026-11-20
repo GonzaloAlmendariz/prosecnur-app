@@ -115,8 +115,9 @@ export function PreguntasLanding({ baseActual }: { baseActual?: ReactNode } = {}
 
   function alSoltar(evento: DragEndEvent) {
     setLevantadaId(null);
-    destinoDelSoltado.recordar(rectDelDestinoValido(unidades, levantada, evento.over));
-    if (evento.over) mesa.soltar(String(evento.active.id), String(evento.over.id));
+    // El diálogo que abre el soltado espera a que llegue el fantasma: si no, tapaba el aterrizaje (destinoDelSoltado.ts).
+    const [origen, destino] = [String(evento.active.id), evento.over ? String(evento.over.id) : null];
+    destinoDelSoltado.recordar(rectDelDestinoValido(unidades, levantada, evento.over), destino ? () => mesa.soltar(origen, destino) : undefined);
   }
 
   /** Con ventana angosta, elegir una fila (clic o Intro, no las flechas) abre su detalle en el lateral. */
