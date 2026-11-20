@@ -248,17 +248,27 @@
   overflow-wrap: anywhere;
 }
 
+/* Rótulo y valor en la misma fila: la ficha entera, con su acción, cabe a 600 px de alto. */
 .mon-cdur-ficha dl {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px var(--pulso-space-3);
   margin: 0;
 }
 
 .mon-cdur-ficha dl > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: contents;
+}
+
+.mon-cdur-ficha dd {
+  text-align: right;
+}
+
+/* Un valor que es una frase o un ID va debajo de su rótulo, a todo el ancho. */
+.mon-cdur-ficha dd.is-largo {
+  grid-column: 1 / -1;
+  margin-top: -4px;
+  text-align: left;
 }
 
 .mon-cdur-ficha dt {
@@ -278,7 +288,50 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-/* Distribución: una barra por tramo, en la escala de las efectivas de hasta el máximo. */
+/* Distribución: una barra por tramo, en la escala de las efectivas de hasta el máximo. Encima, el umbral del
+ * estudio y la mediana como líneas con su rótulo. */
+.mon-cdur-escala {
+  position: relative;
+  padding-top: 22px;
+}
+
+.mon-cdur-marca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--pulso-text-soft);
+  pointer-events: none;
+}
+
+.mon-cdur-marca > span {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-cdur-marca.is-izquierda > span {
+  right: 4px;
+  left: auto;
+}
+
+.mon-cdur-marca.is-umbral {
+  border-left-color: var(--pulso-warn-accent);
+}
+
+.mon-cdur-marca.is-umbral > span {
+  color: var(--pulso-warn-fg);
+}
+
+.mon-cdur-ficha-accion {
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+}
+
 .mon-cdur-histograma {
   display: flex;
   align-items: flex-end;
@@ -325,10 +378,6 @@
 }
 
 @media (max-width: 1365px) {
-  .mon-cdur-cifras:not(.is-tres) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .mon-cdur-tabla :is(thead th, tbody th, tbody td) {
     padding-inline: 6px;
   }
@@ -339,6 +388,21 @@
 }
 
 @media (max-width: 1100px) {
+  .mon-cdur-cifras > li {
+    padding: var(--pulso-space-2) var(--pulso-space-3);
+  }
+
+  .mon-cdur-casos.con-ficha {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 210px);
+  }
+}
+
+/* Solo bajo 900 px la ficha cae debajo y las cifras van de a dos. */
+@media (max-width: 900px) {
+  .mon-cdur-cifras:not(.is-tres) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .mon-cdur-casos.con-ficha {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -394,4 +458,12 @@
 
 .mon-cdur-umbral-estado.is-error {
   color: var(--pulso-danger-fg);
+}
+
+/* En pantallas bajas la ficha pegada al borde superior dejaba su acción fuera de alcance (1024x600): va en su
+ * lugar, al lado del primer caso. */
+@media (max-height: 700px) {
+  .mon-cdur-ficha {
+    position: static;
+  }
 }

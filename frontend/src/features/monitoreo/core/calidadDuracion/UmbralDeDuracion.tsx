@@ -55,7 +55,7 @@ export function UmbralDeDuracion({
       onSubmit={(evento) => { evento.preventDefault(); void guardar(); }}
     >
       <label>
-        <span>Entrevista corta: menos de</span>
+        <span>Menos de</span>
         <input
           type="number"
           inputMode="decimal"
@@ -63,6 +63,7 @@ export function UmbralDeDuracion({
           max={120}
           step={0.5}
           value={minutos}
+          aria-label="Umbral en minutos"
           aria-invalid={!valido}
           onChange={(evento) => { setEstado(null); setMinutos(evento.target.value); }}
         />

@@ -43,6 +43,17 @@ describe("CalidadDeDuracion", () => {
     expect(html).toContain("Distribución de la duración");
     expect(html).toContain("18 h 45 min");
     expect(html).toContain('data-clic-delegado');
+    expect(html).toContain("5 min, umbral");
+    expect(html).toContain("Mediana 12.4 min");
+  });
+
+  it("la ficha lleva la acción que le da el perfil", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <CalidadDeDuracion modelo={modelo()} rotuloResponsable="Operador" accionDelCaso={(caso) => <button type="button">{`Marcar ${caso.caso}`}</button>} />
+      </MemoryRouter>,
+    );
+    expect(html).toContain("Marcar TEL0825");
   });
 
   it("con un umbral de 1 min no repite la tarjeta de muy corta", () => {

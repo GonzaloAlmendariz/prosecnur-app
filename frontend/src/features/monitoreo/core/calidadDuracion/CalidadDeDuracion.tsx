@@ -36,6 +36,7 @@ export function CalidadDeDuracion({
   antetitulo,
   onAbrirCaso,
   conDistribucion = true,
+  accionDelCaso,
 }: {
   modelo: ModeloCalidadDuracion;
   /** "Encuestador" en territorial, "Operador" en telefónico, "Responsable" en acreditación. */
@@ -44,6 +45,8 @@ export function CalidadDeDuracion({
   onAbrirCaso?: (caso: CasoDeDuracion) => void;
   /** Territorial ya pinta la distribución junto a la del GPS, con estos mismos cortes. */
   conDistribucion?: boolean;
+  /** Lo que el perfil deja hacer con un caso desde su ficha (telefónico: marcarlo para la supervisión). */
+  accionDelCaso?: (caso: CasoDeDuracion) => ReactNode;
 }) {
   const umbral = corteEnTexto(modelo.umbralSegundos);
   const muyCorta = corteEnTexto(modelo.muyCortaSegundos);
@@ -90,7 +93,7 @@ export function CalidadDeDuracion({
           <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva dura menos de ${umbral}.`}</p>
         )}
       </BloqueDeMonitoreo>
-      {modelo.menosDelUmbral ? <CasosCortos modelo={modelo} rotulo={rotuloResponsable} umbral={umbral} onAbrirCaso={onAbrirCaso} /> : null}
+      {modelo.menosDelUmbral ? <CasosCortos modelo={modelo} rotulo={rotuloResponsable} umbral={umbral} onAbrirCaso={onAbrirCaso} accionDelCaso={accionDelCaso} /> : null}
       {conDistribucion ? <Distribucion modelo={modelo} umbral={umbral} muyCorta={muyCorta} apartar={apartar} /> : null}
       <Apartadas modelo={modelo} rotulo={rotuloResponsable} apartar={apartar} />
     </>
@@ -139,8 +142,9 @@ function PorResponsable({ modelo, rotulo, umbral }: { modelo: ModeloCalidadDurac
   );
 }
 
-function CasosCortos({ modelo, rotulo, umbral, onAbrirCaso }: {
+function CasosCortos({ modelo, rotulo, umbral, onAbrirCaso, accionDelCaso }: {
   modelo: ModeloCalidadDuracion; rotulo: string; umbral: string; onAbrirCaso?: (caso: CasoDeDuracion) => void;
+  accionDelCaso?: (caso: CasoDeDuracion) => ReactNode;
 }) {
   const [foco, escribirFoco] = useFocoMonitoreo();
   const casos = modelo.casosCortos;
@@ -197,13 +201,15 @@ function CasosCortos({ modelo, rotulo, umbral, onAbrirCaso }: {
             </tbody>
           </table>
         </div>
-        {elegido ? <FichaDelCaso caso={elegido} modelo={modelo} rotulo={rotulo} umbral={umbral} /> : null}
+        {elegido ? <FichaDelCaso caso={elegido} modelo={modelo} rotulo={rotulo} umbral={umbral} accion={accionDelCaso?.(elegido)} /> : null}
       </div>
     </BloqueDeMonitoreo>
   );
 }
 
-function FichaDelCaso({ caso, modelo, rotulo, umbral }: { caso: CasoDeDuracion; modelo: ModeloCalidadDuracion; rotulo: string; umbral: string }) {
+function FichaDelCaso({ caso, modelo, rotulo, umbral, accion }: {
+  caso: CasoDeDuracion; modelo: ModeloCalidadDuracion; rotulo: string; umbral: string; accion?: ReactNode;
+}) {
   const delMismo = modelo.responsables.find((fila) => fila.responsable === caso.responsable);
   const faltan = Math.max(0, modelo.umbralSegundos - caso.segundos);
   return (
@@ -220,11 +226,12 @@ function FichaDelCaso({ caso, modelo, rotulo, umbral }: { caso: CasoDeDuracion; 
         {delMismo ? (
           <div>
             <dt>{`Del mismo ${rotulo.toLowerCase()}`}</dt>
-            <dd>{`${fmt(delMismo.menosDelUmbral)} de ${fmt(delMismo.conDuracion)} bajo ${umbral}, mediana ${minutos(delMismo.medianaMinutos)}`}</dd>
+            <dd className="is-largo">{`${fmt(delMismo.menosDelUmbral)} de ${fmt(delMismo.conDuracion)} bajo ${umbral}, mediana ${minutos(delMismo.medianaMinutos)}`}</dd>
           </div>
         ) : null}
-        {caso.responseId ? <div><dt>ID de la respuesta</dt><dd className="is-id">{caso.responseId}</dd></div> : null}
+        {caso.responseId ? <div><dt>ID de la respuesta</dt><dd className="is-id is-largo">{caso.responseId}</dd></div> : null}
       </dl>
+      {accion ? <div className="mon-cdur-ficha-accion">{accion}</div> : null}
     </aside>
   );
 }
@@ -232,6 +239,7 @@ function FichaDelCaso({ caso, modelo, rotulo, umbral }: { caso: CasoDeDuracion; 
 function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCalidadDuracion; umbral: string; muyCorta: string; apartar: string }) {
   const enEscala = modelo.conDuracion - modelo.apartadas;
   const maximo = Math.max(1, ...modelo.distribucion.map((barra) => barra.casos));
+  const tope = modelo.distribucion.length ? modelo.distribucion[modelo.distribucion.length - 1].hasta : 0;
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -240,7 +248,7 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
       data-qa-geometry-member="distribucion"
       titulo="Distribución de la duración"
       tituloId="mon-cdur-distribucion"
-      bajada={`${fmt(enEscala)} efectivas de hasta ${apartar}, mediana ${minutos(modelo.medianaMinutos)}, la mitad central entre ${minutos(modelo.p25Minutos)} y ${minutos(modelo.p75Minutos)}`}
+      bajada={`${fmt(enEscala)} efectivas de hasta ${apartar}, la mitad central entre ${minutos(modelo.p25Minutos)} y ${minutos(modelo.p75Minutos)}`}
       acciones={(
         <span className="mon-cdur-leyenda" aria-hidden="true">
           <span className="is-muy-corta">{`Menos de ${muyCorta}`}</span>
@@ -250,6 +258,7 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
       )}
     >
       {modelo.distribucion.length ? (
+        <div className="mon-cdur-escala">
         <ol className="mon-cdur-histograma" aria-label="Efectivas por tramo de duración">
           {modelo.distribucion.map((barra) => (
             <li
@@ -263,6 +272,9 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
             </li>
           ))}
         </ol>
+        <MarcaDeEscala minutos={modelo.umbralSegundos / 60} tope={tope} clase="is-umbral" rotulo={`${umbral}, umbral`} lado="izquierda" />
+        {modelo.medianaMinutos != null ? <MarcaDeEscala minutos={modelo.medianaMinutos} tope={tope} clase="is-mediana" rotulo={`Mediana ${minutos(modelo.medianaMinutos)}`} lado="derecha" /> : null}
+        </div>
       ) : (
         <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva dura ${apartar} o menos.`}</p>
       )}
@@ -273,6 +285,21 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
         </p>
       ) : null}
     </BloqueDeMonitoreo>
+  );
+}
+
+/** Una línea vertical sobre la escala del histograma, con su rótulo arriba (umbral del estudio y mediana). */
+function MarcaDeEscala({ minutos: valor, tope, clase, rotulo, lado }: {
+  minutos: number; tope: number; clase: string; rotulo: string; lado: "izquierda" | "derecha";
+}) {
+  if (!(tope > 0) || valor < 0 || valor > tope) return null;
+  const posicion = (valor / tope) * 100;
+  // El umbral rotula a su izquierda y la mediana a su derecha, para no pisarse; cerca del borde, hacia dentro.
+  const aLaIzquierda = posicion > 80 || (lado === "izquierda" && posicion > 20);
+  return (
+    <span className={`mon-cdur-marca ${clase}${aLaIzquierda ? " is-izquierda" : ""}`} style={{ left: `${posicion}%` }} aria-hidden="true">
+      <span>{rotulo}</span>
+    </span>
   );
 }
 
