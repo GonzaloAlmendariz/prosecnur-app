@@ -244,7 +244,7 @@ El módulo se sigue llamando Dashboard (slug `dashboard`, ruta `/tablero`). "Tab
 - `frontend/src/visor-tablero/`: el visor. No es parte de la app: tiene su propia configuración de compilación (`frontend/vite.visor.config.ts`), sale a `api/inst/visor/` y no importa nada de `src/api`, `src/lib` ni `src/components`. Comparte con el editor solo los componentes de bloque y el modelo. Una segunda entrada dentro de la compilación actual no sirve: esa compilación vacía `api/inst/www` y reparte el código en trozos comunes. El visor compilado no se versiona, se suma a `make build` y al CI, y viaja en el instalador con el paquete R; su peso se mide en cada compilación contra la meta de 300 kB.
 - `api/R/dashboard_tablero_modelo.R`, `dashboard_tablero_resolver.R`, `dashboard_tablero_paquete.R`, `router_dashboard_tablero.R`: modelo y validación, resolución de consultas (llamando a las funciones de Analítica), generación del paquete, rutas bajo `/api/dashboard/tablero/*` en la rama no pública de `plumber_app.R`.
 
-Sin comprobar todavía: que los scripts de `desktop/` y `packaging/` copian `api/inst/` completo, de modo que `api/inst/visor/` entre al instalador sin cambios.
+El instalador de escritorio copia la carpeta `api/` completa como recurso (`desktop/package.json`, `extraResources`, de `../api` a `Internals/api`, sin `tests`, `outputs` ni `man`), así que `api/inst/visor/` entra sin cambios en el empaquetado.
 
 ## 12. Lo que el ADR tiene que decidir
 

@@ -97,7 +97,7 @@ Reporte de solo lectura del 2026-11-20 sobre `router_dashboard.R`, `dashboard_*.
 |---|---|---|
 | H1 | El botón de publicar no corre el detector de datos personales; solo lo corre el script manual | `grep -n detectar_pii api/R/dashboard_publish*.R api/R/router_dashboard.R` no devuelve nada; la única llamada de publicación está en `api/scripts/publicacion_preparar.R:56` |
 | H2 | El código cita "ADR 0122 §9" como origen de la lista de claves permitidas y de la marca `publicacion/v1`, pero esa sección trata de que el modo público no expone el Planner. Ningún ADR contiene esa decisión | Lectura de `docs/adrs/0122*.md` líneas 390 a 399 |
-| H3 | `.dashboard_publish_copy_public_runtime` (`dashboard_publish.R`, ~83) no tiene llamadores | Reporte del agente; sin comprobar por el lead |
+| H3 | `.dashboard_publish_copy_public_runtime` (`dashboard_publish.R`, ~83) no tiene llamadores | Comprobado: `grep -rn` en `api/R`, `api/tests`, `launcher` y `deploy` devuelve solo su definición |
 
 **Lo que exige ADR antes de implementar.**
 
@@ -146,7 +146,7 @@ Además, Dimensiones lee la base de Analítica (`s$rp_dim`, `s$rp_inst`) y las o
 | # | Hallazgo | Cómo se comprobó |
 |---|---|---|
 | H4 | La descarga de la base (`.dashboard_base_datos_descargar`, `dashboard_base_datos.R` ~267) no revisa si la variable pedida está habilitada; `.dashboard_base_datos_data` (~191) sí lo revisa | Lectura del lead. El reporte decía que esto era una fuga en el tablero público; no lo es: `POST base-datos/descargar` no está en `PUBLIC_MODE_WHITELIST` (`forbid_mutations.R`, 21 a 55). Afecta solo a la app local |
-| H5 | La base publicada conserva `_uuid` entre las columnas estructurales | Reporte del agente sobre `.publicacion_columnas_base`; sin comprobar por el lead |
+| H5 | La base publicada conserva `_uuid`, `_submission__uuid`, `KEY` y `PARENT_KEY` entre las columnas estructurales | Comprobado: `.PUBLICACION_COLUMNAS_ESTRUCTURALES` en `dashboard_publish_permitido.R` (~108) y su uso en `.publicacion_columnas_base` |
 | H6 | Con las variables visibles, el 100 % de las filas es único: 1,283 de 1,283 en `acnur_acg` y 172 de 172 en `acrconta`. El tablero publicado sirve esas filas por páginas (`POST base-datos/data` sí está en la lista permitida) | Medido por el agente (`uniq.R` en el scratchpad de la sesión) |
 
 ## Geometrías y mapas disponibles (D1, ampliación)
