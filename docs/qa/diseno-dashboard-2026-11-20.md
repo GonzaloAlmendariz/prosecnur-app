@@ -140,6 +140,36 @@ Los controles siguen el kit: booleanos con Switch, opciones cortas en segmentado
 
 **Empezar.** Un tablero nuevo no empieza vacío. Ofrece plantillas que se llenan con el estudio abierto: Resumen por secciones del cuestionario, Indicadores y dimensiones, Comparación entre segmentos, y En blanco. Las tres primeras reproducen lo que hoy hacen las pestañas Resumen, Dimensiones y Relación.
 
+## 4a. Secciones y pestañas del tablero
+
+Pedido de Gonzalo al ver la barra del prototipo (2026-11-20): el tablero tiene secciones que el analista crea, y dentro de cada sección, pestañas; con libertad para ordenarlo de la mejor forma. Hasta la versión 4 el tablero tenía una sola fila de páginas.
+
+**Estructura del documento.** Tablero, secciones, pestañas, bloques. Una sección agrupa pestañas de un mismo tema; una pestaña es una rejilla de bloques. Un tablero corto puede tener una sola sección, y entonces su fila no se dibuja.
+
+```
+Tablero
+  Sección      Panorama        Resultados                          Territorio      Ficha técnica
+  Pestaña      (una sola)      Trato, Tiempo, Información, ...     Cobertura, Resultados por distrito
+```
+
+**La barra, reordenada.** Hoy el centro de la barra lo ocupan Diseño, Vista previa y Publicación, que son formas de trabajar del analista y no partes del tablero. El centro pasa a ser del tablero:
+
+| Lugar | Qué va | Por qué |
+|---|---|---|
+| Izquierda | Título del tablero | Como hoy |
+| Centro, primera fila | Las secciones del tablero, con su botón para crear una | Es la navegación que verá el lector; el analista la edita donde el lector la usa |
+| Segunda fila | Las pestañas de la sección activa, con su botón para crear una | Mismo criterio |
+| Derecha | Un interruptor Editar o Ver, deshacer y rehacer, los anchos de pantalla y el botón Publicar | Editar y Ver son dos estados de la misma pantalla. Publicar es una acción que abre su panel, no un lugar al que se navega |
+
+- Secciones y pestañas se crean, se renombran con doble clic, se reordenan arrastrando y se mueven entre sí: una pestaña se arrastra a otra sección, y una sección se arrastra con todas sus pestañas.
+- Cada sección puede llevar ícono y cada pestaña, un contador de bloques mientras se edita.
+- Soltar una sección del cuestionario sobre la fila de secciones crea una sección del tablero con una pestaña por grupo de preguntas.
+- En Ver, la barra es exactamente la del tablero publicado: desaparecen los controles de edición y quedan secciones, pestañas, cortes y Presentar.
+- En teléfono, las secciones pasan a un menú y las pestañas a una fila que se desliza.
+- Los recorridos (sección 4c) guardan en cada paso la sección y la pestaña, además del bloque y el corte.
+
+**En la dirección.** `seccion` y `pestana` nombran la sección y la pestaña del tablero por su identificador estable; Editar o Ver y el panel de publicación van en `panel`. Esto reemplaza lo que decía la sección 10 sobre Diseño, Vista previa y Publicación como secciones del módulo, y lo recoge una enmienda del ADR 0151.
+
 ## 4b. Edición profesional
 
 Pedido de Gonzalo al ver el prototipo (2026-11-20): el editor tiene que ofrecer lo que ofrecen Tableau o Power BI para editar con detalle, empezando por las paletas de colores por lista de opciones. El inspector de las versiones 1 a 3 cubre lo básico; esto es lo que falta, por orden de entrada.

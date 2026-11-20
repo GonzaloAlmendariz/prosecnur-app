@@ -197,6 +197,15 @@ actuales y los Spaces ya publicados. Retirarlas es una decisión posterior.
 - El peso del visor compilado se compara con el tope en la compilación.
 - `rg "dashboard_dist_so|dashboard_dist_sm|dashboard_relacion_one_cross" api/R/dashboard_tablero_*.R` no devuelve nada.
 
+## Enmienda del 2026-11-20: secciones y pestañas del tablero
+
+Gonzalo pidió, al ver el prototipo, que el tablero tenga secciones que el analista crea y pestañas dentro de cada una. Cambia dos puntos de la decisión:
+
+- **Sección 1.** El documento tiene tres niveles bajo el tablero: secciones, pestañas y bloques. Una sección agrupa pestañas; una pestaña es una rejilla de bloques. Donde este ADR dice "páginas", se lee "pestañas dentro de secciones".
+- **Sección 9.** Las secciones del módulo dejan de ser Diseño, Vista previa y Publicación. `seccion` y `pestana` nombran la sección y la pestaña del tablero por su identificador estable, resueltos contra el documento. Editar o Ver es un estado de la misma pantalla y Publicación es un panel; los dos se declaran como paneles.
+
+El modelo ya commiteado (`api/R/dashboard_tablero_modelo.R`) guarda una lista plana de páginas. Pasa a secciones con pestañas antes de que exista ningún tablero guardado, así que no hay proyectos que convertir y el schema sigue siendo `tablero/v1`.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
