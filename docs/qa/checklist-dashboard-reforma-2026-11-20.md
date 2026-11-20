@@ -86,7 +86,7 @@ Reporte de solo lectura del 2026-11-20 sobre `router_dashboard.R`, `dashboard_*.
 
 - `@dnd-kit` (core, sortable, utilities, accessibility), usado en 36 archivos. El patrón de arrastre de la casa: sensores de puntero (4 px) y teclado con Escape protegido (`graficos/laminas/mazoResumen/useArrastreMazo.ts`), fantasma propio (`graficos/arrastre/FantasmaArrastre`) y reorden animado medido por layout (`useReordenAnimado.ts`).
 - `motion` 12 está en `package.json` y no tiene ningún import en `frontend/src` (comprobado con `grep -rlE "from ['\"]motion" frontend/src`, sin resultados).
-- `frontend/src/lib/lienzo/` (`rejilla`, `camara`, `seleccion`, ADR 0047) existe y lo usa el mapa de Hojas de ruta. El reporte decía que no tenía consumidores; el `grep` muestra diez archivos de `features/hojasRuta/mapa/` que lo importan.
+- `frontend/src/lib/lienzo/` (`rejilla`, `camara`, `seleccion`, ADR 0047) existe y no tiene consumidores: ningún archivo fuera de esa carpeta importa de `lib/lienzo/` (`grep -rnE "from ['\"][^'\"]*lib/lienzo/" frontend/src`, sin resultados). Una versión anterior de esta nota decía lo contrario por un `grep` mal hecho, que contó los imports de la carpeta propia del mapa de Hojas de ruta (`features/hojasRuta/mapa/lienzo/`), que es otra.
 - `plotly.js-dist-min`, `@tanstack/react-table`, `@tanstack/react-virtual`, `html-to-image`. No hay `react-grid-layout`, `echarts` ni `d3`.
 
 **Contratos que la reforma toca.** Front: `cajasPropias.contract.test.ts`, `formatoDelModulo.contract.test.ts`, `pestanaDashboard.test.ts`, `publicModeSinRouter.contract.test.tsx`, `dashboardSavedTokenBoundary.contract.test.ts`, el catálogo `lib/navegacion/catalogos/dashboard.ts` y `data-audit-ready="dashboard"`. R: `test-http-contract-dashboard.R`, `test-engine-dashboard*.R`, `test-dashboard-publish-{permitido,space,http,fuente}.R`, `test-project-pulso-dashboard-config.R`, `test-public-artifacts.R`. Ningún archivo del módulo está congelado a crecimiento.
@@ -148,6 +148,27 @@ Además, Dimensiones lee la base de Analítica (`s$rp_dim`, `s$rp_inst`) y las o
 | H4 | La descarga de la base (`.dashboard_base_datos_descargar`, `dashboard_base_datos.R` ~267) no revisa si la variable pedida está habilitada; `.dashboard_base_datos_data` (~191) sí lo revisa | Lectura del lead. El reporte decía que esto era una fuga en el tablero público; no lo es: `POST base-datos/descargar` no está en `PUBLIC_MODE_WHITELIST` (`forbid_mutations.R`, 21 a 55). Afecta solo a la app local |
 | H5 | La base publicada conserva `_uuid` entre las columnas estructurales | Reporte del agente sobre `.publicacion_columnas_base`; sin comprobar por el lead |
 | H6 | Con las variables visibles, el 100 % de las filas es único: 1,283 de 1,283 en `acnur_acg` y 172 de 172 en `acrconta`. El tablero publicado sirve esas filas por páginas (`POST base-datos/data` sí está en la lista permitida) | Medido por el agente (`uniq.R` en el scratchpad de la sesión) |
+
+## Geometrías y mapas disponibles (D1, ampliación)
+
+Reporte de solo lectura del 2026-11-20. Comprobado por el lead: `api/inst/cartografia/` con sus tres archivos y sus pesos, y los 19 archivos de `api/inst/hojas_ruta/contornos/`. Lo demás está sin comprobar.
+
+| Nivel | Fuente | Cobertura | Peso | Procedencia |
+|---|---|---|---|---|
+| Departamento | `api/inst/cartografia/peru_departamentos.geojson` | Los 25 | 127 kB | Natural Earth, dominio público, anotada en `LEEME.md` |
+| Departamento y provincia | `frontend/src/features/hojasRuta/limitesPeru.json` | 25 departamentos y 196 provincias | 1.3 MB | IGN vía OCHA, CC BY 3.0 IGO |
+| Distrito | `api/inst/hojas_ruta/cartografia/lima_district_coverage.json` | 50 distritos de Lima Metropolitana y Callao | 975 kB | IMP PlanMet 2040; sin licencia anotada |
+| Distrito | `api/inst/hojas_ruta/contornos/<dd>.json.gz` | 164 distritos en 19 departamentos | 500 kB comprimido en total; Lima 194 kB | Construidos por `build_contornos_por_region.R` |
+| Distrito (huella urbana, no límite administrativo) | `frontend/src/features/hojasRuta/ciudadesDistrictCoverage.json` | 114 ciudades | 392 kB | Unión de manzanas INEI 2017 |
+| Nombres de distrito, sin geometría | `api/inst/catalogos/ubigeo_peru.csv.gz` | Los 1.890 distritos | 18 kB | INEI |
+
+- **No existe geometría de los 1.890 distritos del país.** Hay distritos para 164 áreas urbanas; faltan seis departamentos enteros en `contornos/` (01, 03, 09, 17, 18, 19). Se buscó con `find` de geojson, topojson, gpkg, shp y rds en el repo.
+- La app dibuja sus mapas en canvas propio, sin librería de mapas (`features/hojasRuta/mapa/lienzo/LienzoMapa.tsx`), con una proyección plana con origen en Lima (`proyectarLonLat`, `lienzo/camara.ts` del mapa, ~141).
+- Monitoreo territorial ya produce una salida agregada por distrito: `district_progress` con ubigeo, distrito, meta, total, válidas, avance y brecha (`.monitoreo_territorial_advance_progress`, `api/R/monitoreo_engine.R`, ~7803). El reporte público de Monitoreo deja pasar solo esos campos.
+- En R existe un mapa de distribución que une por ubigeo o por nombre (`p_mapa_distribucion`, `api/R/graficos_mapa_distribucion_carto.R`) y un graficador de cobertura (`api/R/graficador_mapa_cobertura.R`).
+- De los proyectos de referencia, `demo_lima` trae 8 distritos de Lima con meta, válidas y avance por ubigeo; `territorial_cuotas`, 3 distritos de Lima y la sede Cusco; `demo_nacional`, 12 ciudades a nivel de provincia. El manifiesto de `acnur_acg` no dice si su base tiene ubigeo.
+
+Consecuencia para el diseño: el mapa del tablero funciona hoy con departamentos y provincias de todo el país y con distritos de las áreas urbanas ya cubiertas. Un estudio con distritos fuera de esa cobertura necesita una fuente nueva de límites distritales, que habría que elegir con su licencia.
 
 ## Destinos de publicación sin repositorio (D1)
 
