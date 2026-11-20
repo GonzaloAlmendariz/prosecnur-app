@@ -90,6 +90,51 @@
   yy
 }
 
+#' Cómo se lee el informe, con un recordatorio real: de dónde sale el porcentaje (recibieron,
+#' completaron, porcentaje) y una fila de ejemplo del gráfico con su diferencia marcada.
+#' @keywords internal
+.mmed_pdf_explicacion <- function(e, x, y, w, tk, ty) {
+  y <- .mmed_pdf_titulo("Cómo se lee el informe", x, y, w, tk, ty)
+  flecha <- function(x0, x1, yy) grid::grid.lines(x = .mph_u(c(x0, x1)), y = .mph_u(c(yy, yy)),
+    arrow = grid::arrow(length = grid::unit(5, "pt"), type = "closed"), gp = grid::gpar(col = tk$soft, fill = tk$soft, lwd = 0.8))
+  # 1. De dónde sale el porcentaje.
+  yy <- y - 0.016
+  bloques <- list(
+    list(.mmed_n_txt(e$n_temprana), sprintf("recibieron el correo de las %s", e$temprana), tk$ink),
+    list(.mmed_n_txt(e$x_temprana), "completaron la encuesta en 24 horas", tk$ink),
+    list(.mmed_pct_txt(e$pct_temprana), "es el porcentaje que muestra el gráfico", .MPH_PDF_COL$A))
+  bw <- w / 3
+  for (i in seq_along(bloques)) {
+    bx <- x + (i - 1) * bw
+    .mph_pdf_txt(bloques[[i]][[1]], bx, yy, ty$body + 9, bloques[[i]][[3]], "bold")
+    .mph_pdf_txt(bloques[[i]][[2]], bx, yy - 0.024, ty$caption, tk$soft)
+    if (i < 3) flecha(bx + bw * 0.62, bx + bw * 0.90, yy)
+  }
+  # 2. Una fila del gráfico: las dos horas del recordatorio y su diferencia.
+  yr <- yy - 0.075
+  x0 <- x + 0.02; x1 <- x + w * 0.62
+  tope <- max(e$pct_temprana, e$pct_tarde) * 1.6
+  sx <- function(v) x0 + v / tope * (x1 - x0)
+  grid::grid.lines(x = .mph_u(c(x0, x1)), y = .mph_u(c(yr, yr)), gp = grid::gpar(col = tk$rule, lwd = 0.6))
+  grid::grid.lines(x = .mph_u(c(sx(e$pct_temprana), sx(e$pct_tarde))), y = .mph_u(c(yr, yr)), gp = grid::gpar(col = tk$tbl_frame, lwd = 2))
+  grid::grid.points(x = .mph_u(sx(e$pct_temprana)), y = .mph_u(yr), pch = 19, size = grid::unit(7, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$A))
+  grid::grid.points(x = .mph_u(sx(e$pct_tarde)), y = .mph_u(yr), pch = 19, size = grid::unit(7, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$B))
+  izq <- e$pct_temprana <= e$pct_tarde
+  .mph_pdf_txt(sprintf("%s: %s", e$temprana, .mmed_pct_txt(e$pct_temprana)), sx(e$pct_temprana), yr + 0.016, ty$caption,
+               .MPH_PDF_COL$A, "bold", c(if (izq) "right" else "left", "center"))
+  .mph_pdf_txt(sprintf("%s: %s", e$tarde, .mmed_pct_txt(e$pct_tarde)), sx(e$pct_tarde), yr + 0.016, ty$caption,
+               .MPH_PDF_COL$B, "bold", c(if (izq) "left" else "right", "center"))
+  # La diferencia, marcada bajo los dos puntos.
+  a <- min(sx(e$pct_temprana), sx(e$pct_tarde)); b <- max(sx(e$pct_temprana), sx(e$pct_tarde)); yb <- yr - 0.014
+  grid::grid.lines(x = .mph_u(c(a, a, b, b)), y = .mph_u(c(yb + 0.004, yb, yb, yb + 0.004)), gp = grid::gpar(col = tk$ink, lwd = 0.7))
+  .mph_pdf_txt(sprintf("%s puntos de diferencia", .mmed_num(abs(e$dif))), (a + b) / 2, yb - 0.011, ty$caption, tk$ink, just = c("center", "center"))
+  .mph_pdf_txt(sprintf("%s: cada fila del gráfico compara", e$etiqueta), x1 + 0.04, yr + 0.018, ty$caption, tk$soft)
+  .mph_pdf_txt("las dos horas de un recordatorio.", x1 + 0.04, yr + 0.005, ty$caption, tk$soft)
+  .mph_pdf_txt("La última columna da la diferencia, su rango", x1 + 0.04, yr - 0.012, ty$caption, tk$soft)
+  .mph_pdf_txt("probable y el p ajustado, en verde si es menor que 0.05.", x1 + 0.04, yr - 0.025, ty$caption, tk$soft)
+  yr - 0.045
+}
+
 # Encabezado de tabla: filete arriba y abajo, sin banda de color.
 .mmed_pdf_banda <- function(x, y, w, h, tk) {
   grid::grid.lines(x = .mph_u(c(x, x + w)), y = .mph_u(c(y, y)), gp = grid::gpar(col = tk$ink, lwd = 0.8))
@@ -317,14 +362,13 @@
       grid::grid.points(x = .mph_u(sx(f$pct_t)), y = .mph_u(yc), pch = 19, size = grid::unit(5.5, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$A))
       grid::grid.points(x = .mph_u(sx(f$pct_d)), y = .mph_u(yc), pch = 19, size = grid::unit(5.5, "pt"), gp = grid::gpar(col = .MPH_PDF_COL$B))
     }
-    # Cada porcentaje con su hora y el conteo del que sale: "10:00 a. m.: 4.20 %", "783 de 18,638 completaron".
+    # Cada porcentaje con su hora: "10:00 a. m.: 4.20 %". De dónde sale lo explica el gráfico de la portada.
     for (g in 1:2) {
       nom <- if (g == 1) f$nombre_t else f$nombre_d
       pct <- if (g == 1) f$pct_t else f$pct_d
       k <- if (g == 1) f$x_t else f$x_d; n <- if (g == 1) f$n_t else f$n_d
       col <- if (g == 1) .MPH_PDF_COL$A else .MPH_PDF_COL$B
-      .mph_pdf_txt(sprintf("%s: %s", nom, .mmed_pct_txt(pct)), xs[2 + g] + 0.006, yc + 0.006, ty$code, col, "bold")
-      if (!is.null(k) && !is.null(n)) .mph_pdf_txt(sprintf("%s completaron", .mmed_k_de_n(k, n)), xs[2 + g] + 0.006, yc - 0.006, ty$eyebrow + 0.4, tk$soft)
+      .mph_pdf_txt(sprintf("%s: %s", nom, .mmed_pct_txt(pct)), xs[2 + g] + 0.006, yc, ty$code, col, "bold")
     }
     lleno <- !is.na(f$p_holm %||% NA) && f$p_holm < 0.05
     .mph_pdf_txt(sprintf("%s (%s a %s)", .mmed_signo(f$dif), .mmed_signo(f$li), .mmed_signo(f$ls)), xs[5] + 0.006, yc + 0.006, ty$eyebrow + 1, tk$ink)
@@ -493,6 +537,9 @@
   y <- .mmed_pdf_titulo("Pruebas del informe", m, y, W, tk, ty)
   y <- .mmed_pdf_pruebas(res, m, y, W, tk, ty) - 0.026
   if (length(ef)) {
+    # Ejemplo: el recordatorio con p ajustado más bajo, que es el que el lector buscará primero.
+    ejemplo <- ef[[which.min(vapply(ef, function(e) e$p_holm %||% 1, 0))]]
+    y <- .mmed_pdf_explicacion(ejemplo, m, y, W, tk, ty) - 0.010
     y <- .mmed_pdf_titulo_s("Efecto de la hora en cada recordatorio, a las 24 horas", m, y, tk, ty)
     y <- .mmed_pdf_forest(.mmed_pdf_filas_efectos(ef), m, y, W, tk, ty)
     y <- y - 0.018
