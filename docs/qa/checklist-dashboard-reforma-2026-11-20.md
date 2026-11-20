@@ -202,7 +202,7 @@ Dos puntos que condicionan el diseño:
 
 ## Versiones del prototipo
 
-Enlace (privado, el mismo para todas las versiones): https://claude.ai/artifact/P9sRp24siNwdfy4odE3zek. Fuente en `tmp/revamp-dashboard/` (no versionado), con copia en la carpeta común de artefactos.
+Enlace (privado): versiones 1 a 10 en https://claude.ai/artifact/P9sRp24siNwdfy4odE3zek; desde la versión 11 en https://claude.ai/artifact/2MoXQmWupwNPfrxxyKrYyo (otra cuenta). Fuente en `tmp/revamp-dashboard/` (no versionado), con copia en la carpeta común de artefactos.
 
 | Versión | Fecha | Qué trae | Qué falta |
 |---|---|---|---|
@@ -216,6 +216,7 @@ Enlace (privado, el mismo para todas las versiones): https://claude.ai/artifact/
 | 8 | 2026-11-20 | La app resuelve sola el contraste del rótulo y la separación de colores al aplicar una paleta; fuera la lista de avisos, "Corregir" y las cifras de contraste; la simulación de visión pasó a un menú "Vista". Tipo de gráfico: galería con miniaturas de los datos reales al soltar una pregunta, con el recomendado primero y los no disponibles con su causa; "Tipo de gráfico" como primer control del inspector, botón en el encabezado del bloque y tecla T; cifra destacada con su control "Cifra". Títulos con rótulo corto y enunciado al pasar el puntero; acción "Acomodar". Formato del bloque en seis secciones plegables con buscador, restablecer por sección y copiar y pegar formato | Visto por el lead en `9-galeria-vista-previa-1440.png`: la galería y el control del inspector están al nivel pedido. Defectos: la galería se abre sobre el centro del tablero y tapa bloques; al cambiar de tipo hay un fundido y las barras no se reacomodan; "Promedio" no está calculado en ningún estudio. Faltan agrupaciones con "Otros", recorridos completos, formato condicional, alineación, temas y mapas con dos filtros. Sin QA independiente |
 | 9 | 2026-11-20 | Agrupaciones (opciones chicas en "Otros", calculadas en R en el total y en cada filtro, con el mínimo aplicado después de agrupar; suma desfavorable de las escalas; nombre editable, orden y las n primeras). Recorridos completos: Grabar paso (tecla G) desde cualquier estado, titular y nota del expositor, presentación a pantalla completa con el bloque en foco, "Explorar el tablero" y volver al paso, lectura por desplazamiento en Vista previa. Galería de tipos anclada al lado del bloque; barras que se reacomodan al cambiar de tipo. Color por valor y línea de referencia. Barra de alineación, guías y posición exacta. Temas: tres de partida, guardar y aplicar a otro estudio. Mapa con dos filtros en el estudio territorial | Visto por el lead en `13-recorrido-presentando-1440.png`: el recorrido se presenta sobre el mismo tablero, con el bloque en foco y la barra de pasos. La agrupación NO resolvió el pendiente P11 (ver "Pendientes de Gonzalo"). Unir opciones a mano no está calculado. Los datos pesan 1.1 MB y la página 2.4 MB. Segunda QA independiente en curso |
 | 10 | 2026-11-20 | Solo correcciones de la segunda QA. Una opción oculta por la supresión complementaria se rotula "Oculta para proteger otra opción" y ya no "Menos de 5 casos"; los bloques se miden al crearse y al cambiar de tipo; las plantillas cargan acomodadas; por debajo de 1,180 px las herramientas de la barra se pliegan en un menú y las cuatro secciones quedan alcanzables; "Colores por lista" apila sus zonas en pantallas angostas; una sola cuenta de combinaciones de filtros en Datos y en Publicación; la lista en edición se repinta al aplicar una paleta; el contador de Publicados se actualiza; cambiar de sección apaga Vista previa; el clic en una barra o un distrito filtra por defecto; los estantes que el bloque no admite se ocultan; aviso de ancho mínimo a 390 px | Visto por el lead en `18-v10-protegida-1440.png`: con el filtro Sexo en Hombre, dos de las cuatro cifras clave aparecen como "Oculta para proteger otra opción" con base de 640 casos. Parcial según el escritor: el pie de cada bloque con su base bajo dos filtros (R9), el clic en segmentos de barras apiladas (R11) y parte del lenguaje. Abierto: Datos, Filtros publica el conteo de cada categoría de un filtro aunque la pregunta oculte esa misma cifra. Sin tercera QA |
+| 11 | 2026-11-20 | Publicada en un enlace nuevo, https://claude.ai/artifact/2MoXQmWupwNPfrxxyKrYyo, porque la cuenta de esta sesión no puede escribir en el artefacto anterior. Regla nueva del mínimo (P11 y P12): sin filtro ya no se oculta ninguna opción grande (ocultas solo por protección en el total: territorial de 3 a 0, Acreditación de 34 a 0, telefónico de 9 a 0, presencial de 1 a 0; con un filtro 50, 219, 35 y 89; con dos 237, 337, 48 y 362); la barra de filtros de la Vista previa no muestra casos por categoría. Correcciones de la tercera QA: rótulos curados y distinguidos por sección, una sola causa para cifra, Hallazgo y detalle, cifra "Oculta" con su causa debajo, leyenda de estados, radar con tope de alto, una página por sección, opciones sin "(NO LEER)", editor alcanzable a 390, ficha del lector sin avisos de autor. Cada bloque dice en su pie a qué filtro no responde; clic en segmentos de cruce, mapa de calor, líneas y dispersión filtra. Segunda tanda de edición: tipografía en Formato, filtros de bloque, página y tablero con forma por filtro, bloques de líneas y de dispersión, ordenar desde el encabezado del bloque. El nombre de carpeta del cliente salió de los datos | Visto por el lead en `19-v11-hallazgo-dos-filtros-1440.png` y `19-v11-series-acnur_acg-1440.png`: barra de filtros, cifra oculta con causa, líneas y dispersión bien resueltas; `grep` del nombre del cliente vacío. Defecto visto: la barra de filtros fija deja asomar contenido por encima al desplazarse. Parcial según el escritor: S15, S17 (interruptores de agrupar), S18 (barra de pasos); fuera S20. La exención de las variables filtro supone dos filtros permitidos y no se recalcula si el analista los apaga. Ningún estudio tiene olas: las líneas recorren un filtro ordenado o la escala. Sin cuarta QA |
 
 ## Hallazgos de la QA de la versión 2 del prototipo
 
@@ -270,27 +271,27 @@ QA independiente del 2026-11-20 con Acreditación y telefónico en profundidad a
 
 | # | Gravedad | Hallazgo | Estado |
 |---|---|---|---|
-| S1 | Grave | Telefónico: dos preguntas distintas con el mismo rótulo y rayadas sin causa en una escala; rótulos repetidos en Datos (también en Acreditación) | Pendiente |
-| S2 | Grave | El Hallazgo dice "Con este filtro la cifra no se publica: tiene menos de 5 casos" con base de 67, y en el telefónico incluso sin filtro | Pendiente (visto por el lead) |
-| S3 | Medio | "Oculta para proteger otra opción" se corta en el borde de la cifra clave | Pendiente |
-| S4 | Medio | Acreditación: radar de unos 1,150 px de alto con rótulos de 40 px | Pendiente |
-| S5 | Medio | Mapas de calor: celdas protegidas y de base insuficiente con dos marcas sin leyenda | Pendiente |
-| S6 | Medio | Barras apiladas y cruces rayados sin texto de causa | Pendiente |
-| S7 | Medio | Títulos de pregunta truncos ("Cómo se enteró del Espacio de Protección de") y marcador crudo `${sede_ppl}` en la biblioteca | Pendiente |
-| S8 | Medio | Nombres de página por rango que se leen como frase rota ("Datos del estudiante a Misión y propósitos") | Pendiente |
-| S9 | Medio | Presencial: opciones con "(NO LEER)" en el gráfico, números de distrito sin leyenda y el nombre de carpeta del proyecto en la barra | Pendiente; el nombre de carpeta es del cliente y está en los datos del artefacto publicado (comprobado por el lead) |
-| S10 | Medio | A 390 el editor no deja llegar a Datos, Recorridos ni Publicación | Pendiente |
-| S11 | Medio | Empezar a 390: tarjetas cortadas | Pendiente |
-| S12 | Medio | Colores por lista: listas con el mismo nombre que solo cambian en mayúsculas; "Todo el tablero" tapado en Alcance | Pendiente |
-| S13 | Medio | La Ficha técnica del lector trae un aviso para quien edita y no dice que la base es la del estudio con un filtro activo | Pendiente |
-| S14 | Menor | Leyenda con mayúsculas mezcladas y segmento gris separado de su barra | Pendiente |
-| S15 | Menor | Bloques estirados a la altura del vecino con 150 a 350 px en blanco | Pendiente |
-| S16 | Menor | Datos unidos por comas, "27 consultas distintas", Género con 3 categorías y 2 declaradas | Pendiente |
-| S17 | Menor | Interruptores de agrupar que no cambian nada; filas "No calculado para este estudio" | Pendiente |
-| S18 | Menor | La barra de pasos tapa la última fila al presentar; todos los pasos se titulan "Panorama" | Pendiente |
-| S19 | Menor | "7 Casos / 7 casos" repetido; títulos largos cortados en la barra | Pendiente |
+| S1 | Grave | Telefónico: dos preguntas distintas con el mismo rótulo y rayadas sin causa en una escala; rótulos repetidos en Datos (también en Acreditación) | Corregido en la versión 11 según el escritor |
+| S2 | Grave | El Hallazgo dice "Con este filtro la cifra no se publica: tiene menos de 5 casos" con base de 67, y en el telefónico incluso sin filtro | Corregido en la versión 11 (visto por el lead) |
+| S3 | Medio | "Oculta para proteger otra opción" se corta en el borde de la cifra clave | Corregido en la versión 11 (visto por el lead) |
+| S4 | Medio | Acreditación: radar de unos 1,150 px de alto con rótulos de 40 px | Corregido en la versión 11 según el escritor |
+| S5 | Medio | Mapas de calor: celdas protegidas y de base insuficiente con dos marcas sin leyenda | Corregido en la versión 11 según el escritor |
+| S6 | Medio | Barras apiladas y cruces rayados sin texto de causa | Corregido en la versión 11 según el escritor |
+| S7 | Medio | Títulos de pregunta truncos ("Cómo se enteró del Espacio de Protección de") y marcador crudo `${sede_ppl}` en la biblioteca | Corregido en la versión 11 según el escritor |
+| S8 | Medio | Nombres de página por rango que se leen como frase rota ("Datos del estudiante a Misión y propósitos") | Corregido en la versión 11 según el escritor |
+| S9 | Medio | Presencial: opciones con "(NO LEER)" en el gráfico, números de distrito sin leyenda y el nombre de carpeta del proyecto en la barra | Corregido en la versión 11 según el escritor |
+| S10 | Medio | A 390 el editor no deja llegar a Datos, Recorridos ni Publicación | Corregido en la versión 11 según el escritor |
+| S11 | Medio | Empezar a 390: tarjetas cortadas | Corregido en la versión 11 según el escritor |
+| S12 | Medio | Colores por lista: listas con el mismo nombre que solo cambian en mayúsculas; "Todo el tablero" tapado en Alcance | Corregido en la versión 11 según el escritor |
+| S13 | Medio | La Ficha técnica del lector trae un aviso para quien edita y no dice que la base es la del estudio con un filtro activo | Corregido en la versión 11 según el escritor |
+| S14 | Menor | Leyenda con mayúsculas mezcladas y segmento gris separado de su barra | Corregido en la versión 11 según el escritor |
+| S15 | Menor | Bloques estirados a la altura del vecino con 150 a 350 px en blanco | Parcial en la versión 11 |
+| S16 | Menor | Datos unidos por comas, "27 consultas distintas", Género con 3 categorías y 2 declaradas | Corregido en la versión 11 según el escritor |
+| S17 | Menor | Interruptores de agrupar que no cambian nada; filas "No calculado para este estudio" | Parcial en la versión 11 |
+| S18 | Menor | La barra de pasos tapa la última fila al presentar; todos los pasos se titulan "Panorama" | Parcial en la versión 11 |
+| S19 | Menor | "7 Casos / 7 casos" repetido; títulos largos cortados en la barra | Corregido en la versión 11 según el escritor |
 | S20 | Menor | Bloque nuevo de 227 px de ancho; columna Casos cortada en la tabla | Pendiente |
-| S21 | Menor | Descripciones de estudio cortadas sin puntos suspensivos en Empezar | Pendiente |
+| S21 | Menor | Descripciones de estudio cortadas sin puntos suspensivos en Empezar | Corregido en la versión 11 según el escritor |
 
 Estado de la segunda QA según esta: R1 parcial (S2); R2, R4, R6, R7, R8 y R10 conformes; R3 conforme en el telefónico; R5 conforme a 1024; R9 parcial (el mapa ignora el filtro Sede aunque el encabezado lo muestre, y la Ficha técnica sigue en el total); R11 no hecho (los segmentos apilados no filtran al clic); R12 parcial (S10, S11).
 
