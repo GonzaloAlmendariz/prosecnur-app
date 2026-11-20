@@ -513,6 +513,7 @@ collection_mail_medicion_estado <- function(sid) {
   desde <- .mph_programado_time(.mseg_chr(m$canal$desde))
   canal <- if (!is.na(desde)) .mmed_canal(datos, at, desde, corte) else list(hay = FALSE, motivo = "Falta la fecha del primer envío al correo personal.")
   hdd <- .mmed_hora_del_dia(datos, desde = NULL, corte = corte)
+  analisis <- .mmed_analisis(recs, m$recordatorios %||% list(), datos, at, corte)
   comparaciones <- if (length(series) >= 2L) {
     lapply(seq_len(length(series) - 1L), function(i) .mmed_comparar_series(series[[i]], series[[length(series)]]))
   } else list()
@@ -527,7 +528,8 @@ collection_mail_medicion_estado <- function(sid) {
            sin_envio = sum(ac$tipo == "sin_envio"))
     }),
     dominios = I(attr(datos, "dominios") %||% character(0)),
-    conclusiones = I(.mmed_conclusiones(recs, canal, series, hdd))
+    analisis = analisis,
+    conclusiones = I(.mmed_conclusiones(recs, canal, series, hdd, analisis))
   )
 }
 

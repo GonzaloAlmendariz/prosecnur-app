@@ -191,7 +191,10 @@ test_that("conclusiones: dicen quién ganó con sus cifras y no inventan una ven
                                                           list(nombre = "", campanas = c("cmB1", "cmB2"))))
   r <- .mmed_recordatorio(rec, v, corte = t_utc("2026-11-20 12:00:00"))
   txt <- .mmed_conclusiones(list(r))
-  expect_true(any(grepl("las 8:00 p. m. superaron a las 9:30 a. m.", txt, fixed = TRUE)))
+  # La evidencia va en cifras: diferencia, intervalo, p y p ajustado; sin rótulos verbales.
+  expect_true(any(grepl("a favor de 8:00 p. m. (IC 95 %:", txt, fixed = TRUE)))
+  expect_true(any(grepl("p ajustado", txt, fixed = TRUE)))
+  expect_false(any(grepl("diferencia clara|puede ser azar|no es concluyente", txt)))
   expect_false(any(grepl("·|—", txt)))
   expect_length(.mmed_conclusiones(list()), 0)
 })
@@ -262,7 +265,7 @@ test_that("conclusión de grupos cruzados: la diferencia es la misma cifra de la
   esperado <- formatC(abs(tot$dif_pp), format = "f", digits = 2)
   linea <- grep("grupos cruzados", .mmed_conclusiones(list(r)), value = TRUE)
   expect_length(linea, 1L)
-  expect_true(grepl(paste0("fue de ", esperado, " puntos"), linea, fixed = TRUE))
+  expect_true(grepl(paste0(", ", esperado, " puntos a favor de"), linea, fixed = TRUE))
 })
 
 test_that("las completas de la portada se cuentan hasta el corte, igual que la hora del día", {
@@ -330,4 +333,78 @@ test_that("informe: el PDF sale registrado como entregable y es un PDF de varias
     expect_match(txt, "Pruebas de envío de los recordatorios", fixed = TRUE)
     expect_match(txt, "Conclusiones", fixed = TRUE)
   }
+})
+
+
+# ---- análisis: efectos, franjas, rendimiento y diferencia mínima detectable -------------------------
+
+.mmed_fx_rec <- function(etiqueta, ronda, a, b, cruce = FALSE) {
+  list(ronda = ronda, etiqueta = etiqueta, cruce = cruce,
+       brazos = list(list(nombre = "", campanas = a), list(nombre = "", campanas = b)))
+}
+
+test_that("efectos: tarde menos temprana, con intervalo y relativo, sin importar el orden de los brazos", {
+  v <- medicion_datos(); corte <- t_utc("2026-11-20 12:00:00")
+  r1 <- .mmed_recordatorio(.mmed_fx_rec("R3", 3L, c("cmA1", "cmA2"), c("cmB1", "cmB2")), v, corte)
+  r2 <- .mmed_recordatorio(.mmed_fx_rec("R3", 3L, c("cmB1", "cmB2"), c("cmA1", "cmA2")), v, corte)
+  e1 <- .mmed_efectos(list(r1))[[1]]; e2 <- .mmed_efectos(list(r2))[[1]]
+  # La noche (8:00 p. m.) respondió el doble que la mañana: diferencia positiva en los dos órdenes.
+  expect_equal(e1$temprana, "9:30 a. m."); expect_equal(e1$tarde, "8:00 p. m.")
+  expect_gt(e1$dif, 0); expect_equal(e1$dif, e2$dif); expect_equal(e1$li, e2$li); expect_equal(e1$ls, e2$ls)
+  expect_true(e1$li <= e1$dif && e1$dif <= e1$ls)
+  expect_equal(e1$dif, round(e1$pct_tarde - e1$pct_temprana, 2), tolerance = 0.02)
+  expect_equal(e1$relativo, 100 * ((e1$x_tarde / e1$n_tarde) / (e1$x_temprana / e1$n_temprana) - 1))
+  expect_gt(e1$dmd, 0)
+})
+
+test_that("efectos: el p ajustado es el de Holm sobre los recordatorios comparados", {
+  v <- medicion_datos(); corte <- t_utc("2026-11-20 12:00:00")
+  recs <- list(.mmed_recordatorio(.mmed_fx_rec("R3", 3L, c("cmA1", "cmA2"), c("cmB1", "cmB2")), v, corte),
+               .mmed_recordatorio(.mmed_fx_rec("R4", 4L, "cmA1", "cmB1"), v, corte))
+  ef <- .mmed_efectos(recs)
+  p <- vapply(ef, function(e) e$p, 0)
+  expect_equal(vapply(ef, function(e) e$p_holm, 0), stats::p.adjust(p, "holm"))
+})
+
+test_that("diferencia de Mantel-Haenszel: con un estrato es la diferencia simple; combina estratos entre la menor y la mayor", {
+  uno <- .mmed_mh_diferencia(data.frame(xA = 10, nA = 100, xB = 20, nB = 100))
+  expect_equal(uno$dif, 10)
+  dos <- .mmed_mh_diferencia(data.frame(xA = c(10, 5), nA = c(100, 100), xB = c(20, 25), nB = c(100, 100)))
+  expect_true(dos$dif > 10 && dos$dif < 20)
+  expect_true(dos$li < dos$dif && dos$dif < dos$ls)
+})
+
+test_that("franjas combinadas: junta los recordatorios del mismo par de franjas y ajusta por Holm", {
+  v <- medicion_datos(); corte <- t_utc("2026-11-20 12:00:00")
+  recs <- list(.mmed_recordatorio(.mmed_fx_rec("R3", 3L, c("cmA1", "cmA2"), c("cmB1", "cmB2")), v, corte),
+               .mmed_recordatorio(.mmed_fx_rec("R4", 4L, "cmA1", "cmB1"), v, corte))
+  f <- .mmed_franjas_combinadas(recs)
+  expect_length(f, 1L)
+  expect_equal(c(f[[1]]$franja_temprana, f[[1]]$franja_tarde), c("mañana", "noche"))
+  expect_equal(as.character(f[[1]]$recordatorios), c("R3", "R4"))
+  expect_gt(f[[1]]$dif, 0)
+  expect_equal(f[[1]]$p_holm, f[[1]]$p)
+  # Por público: una fila por público con los dos brazos.
+  fp <- .mmed_franjas_combinadas(recs, por_publico = TRUE)
+  expect_setequal(vapply(fp, function(x) x$publico, ""), c("Estudiantes", "Profesores"))
+  # Dos horas de la misma franja no forman par.
+  expect_null(.mmed_par_franjas("mañana", "mañana"))
+})
+
+test_that("rendimiento: destinatarios, completas a 24 horas y tasa por ronda, en orden de envío", {
+  v <- medicion_datos(); corte <- t_utc("2026-11-20 12:00:00")
+  cfg <- list(.mmed_fx_rec("R3", 3L, c("cmA1", "cmA2"), c("cmB1", "cmB2")), .mmed_fx_rec("R4", 4L, "cmP1", character(0)))
+  at <- .mmed_atribuir(v)
+  ren <- .mmed_rendimiento(cfg, v, at, corte)
+  expect_equal(vapply(ren, function(r) r$etiqueta, ""), c("R3", "R4"))
+  r3 <- ren[[1]]
+  expect_equal(r3$tasa_24, .prueba_pct(r3$completas_24, r3$destinatarios))
+  expect_equal(r3$destinatarios, 400L - 3L)    # 400 personas menos las 3 que completaron antes del envío
+  expect_true(is.na(r3$cambio_relativo))
+  expect_false(is.na(ren[[2]]$cambio_relativo))
+})
+
+test_that("diferencia mínima detectable: baja al crecer la base", {
+  expect_gt(.mmed_dmd(10, 500, 10, 500), .mmed_dmd(100, 5000, 100, 5000))
+  expect_true(is.na(.mmed_dmd(0, 0, 1, 10)))
 })

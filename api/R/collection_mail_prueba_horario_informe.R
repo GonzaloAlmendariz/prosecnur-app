@@ -39,7 +39,11 @@
 
 # El dispositivo pdf() dibuja el guion ASCII como signo menos ("Cochran−Mantel"): entre
 # letras va el guion blando de Latin-1, que se dibuja como guion. Las cifras conservan el menos.
-.mph_guion <- function(x) gsub("(?<=\\p{L})-(?=\\p{L})", "\u00ad", x, perl = TRUE)
+.mph_guion <- function(x) {
+  # El signo menos (U+2212) no existe en Latin-1: va como guion ASCII, que el dispositivo dibuja como menos.
+  x <- gsub("\u2212", "-", x, fixed = TRUE)
+  gsub("(?<=\\p{L})-(?=\\p{L})", "\u00ad", x, perl = TRUE)
+}
 
 .mph_pdf_txt <- function(label, x, y, size, col, face = "plain", just = c("left", "center")) {
   grid::grid.text(.mph_guion(label), x = .mph_u(x), y = .mph_u(y), just = just,
