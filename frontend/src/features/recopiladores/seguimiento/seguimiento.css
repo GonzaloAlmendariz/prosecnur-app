@@ -452,7 +452,7 @@
   min-width: 0;
 }
 
-/* Brazos A y B (grupo A y grupo B; correo personal y control): navy y ocre, los del informe PDF. */
+/* Brazos A y B (grupo A y grupo B; correo personal y control): navy y terracota, los del informe PDF. */
 .rec-seg-brazo.is-a {
   --rec-seg-brazo: var(--pulso-data-brazo-a);
   --rec-seg-brazo-suave: var(--pulso-data-brazo-a-suave);
@@ -638,7 +638,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* La marca del grupo al inicio de la celda: un punto navy para A, ocre para B. */
+/* La marca del grupo al inicio de la celda: un punto navy para A, terracota para B. */
 .rec-seg-marca {
   border-radius: 999px;
   flex: none;

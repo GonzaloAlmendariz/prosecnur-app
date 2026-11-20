@@ -495,7 +495,7 @@
     for (f in unique(franja)) {
       i <- which(franja == f)
       if (length(i) >= 2L) {
-        out <- c(out, sprintf("La %s ganó en %s: la ventaja se repite en recordatorios distintos.", f,
+        out <- c(out, sprintf("La %s ganó en %s.", f,
                               .mmed_lista(vapply(gan[i], function(r) r$etiqueta, ""))))
       }
     }
@@ -506,7 +506,7 @@
     out <- c(out, sprintf("En el %s los grupos cambiaron de hora respecto del recordatorio anterior (grupos cruzados): la diferencia fue de %s puntos y %s (%s), %s.",
                           r$etiqueta, formatC(abs(v$total$dif_pp), format = "f", digits = 2),
                           if (nzchar(v$ganador)) "es clara" else "puede ser azar", v$p_txt,
-                          if (nzchar(v$ganador)) "así que pesa la hora y no el grupo" else "así que la ventaja anterior no se repitió con el otro grupo"))
+                          if (nzchar(v$ganador)) "así que la ventaja de la hora se mantuvo con el otro grupo" else "así que la ventaja anterior no se repitió con el otro grupo"))
   }
   # Ventaja temprana: la ventana de 2 horas favorece a un brazo y la de 24 no.
   for (r in comp) {

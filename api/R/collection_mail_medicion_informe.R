@@ -14,7 +14,7 @@
 # Las cifras salen sólo de `.mmed_resultados()`.
 # =============================================================================
 
-.MMED_PDF_SERIES <- c("#002457", "#b7791f", "#0f766e", "#7c3aed", "#be123c", "#5f6b7a")
+.MMED_PDF_SERIES <- c("#002457", "#c2553b", "#0f766e", "#7c3aed", "#be123c", "#5f6b7a")
 
 .mmed_pdf_dif <- function(f) if (is.na(f$dif_pp %||% NA)) "" else sprintf("%+.2f puntos", f$dif_pp)
 
@@ -372,7 +372,7 @@
   linea_horas <- function() {
     y <<- .mph_pdf_seccion("Hora de cada recordatorio", m, y, tk, ty)
     y <<- .mmed_pdf_linea_horas(recs, m, y - 0.016, W, tk, ty) - 0.010
-    .mph_pdf_txt("Azul, hora 1; ocre, hora 2. El borde verde marca la hora que respondió claramente más a las 24 horas.",
+    .mph_pdf_txt("Azul, hora 1; terracota, hora 2. El borde verde marca la hora que respondió claramente más a las 24 horas.",
                  m, y, ty$eyebrow + 0.6, tk$soft)
     y <<- y - 0.034
   }
@@ -383,7 +383,7 @@
   if (length(recs)) {
     y <- nueva()
     if (!horas_hechas) linea_horas()
-    y <- .mmed_pdf_cabeza("Cada recordatorio", "Por hora de envío, el porcentaje que completó en las primeras 24 y 2 horas, contadas desde que salió su campaña.", m, y, W, tk, ty)
+    y <- .mmed_pdf_cabeza("Recordatorios", "", m, y, W, tk, ty)
     for (r in recs) {
       cabe(.mmed_pdf_alto_tarjeta(r) + 0.014)
       y <- .mmed_pdf_tarjeta(r, m, y, W, tk, ty) - 0.016
@@ -394,8 +394,8 @@
   if (isTRUE(canal$hay)) {
     cabe(0.42)
     y <- .mmed_pdf_cabeza("Prueba de canal: correo personal",
-                          sprintf("Desde el primer envío al correo personal (%s). El grupo con correo personal recibe además en el institucional; el control, solo en el institucional.",
-                                  canal$desde_txt), m, y, W, tk, ty)
+                          sprintf("Desde el primer envío al correo personal: %s.",
+                                  sub("\\.$", "", canal$desde_txt)), m, y, W, tk, ty)
     f <- canal$total
     colw <- (W - 0.04) / 3
     for (k in 1:2) {
@@ -430,7 +430,7 @@
     y <- y - 0.030
     vp <- canal$via_personal
     if (vp$total > 0) {
-      y <- .mph_pdf_seccion("Por dónde entraron las completas", m, y, tk, ty)
+      y <- .mph_pdf_seccion("Completas por dirección del último clic", m, y, tk, ty)
       partes <- function(v) list(list(n = v$institucional, rotulo = "Correo institucional", color = .MPH_PDF_COL$A),
                                  list(n = v$personal, rotulo = "Correo personal", color = .MPH_PDF_COL$B),
                                  list(n = v$sin_clic, rotulo = "Sin clic registrado", color = tk$soft))
@@ -438,19 +438,18 @@
       y <- .mmed_pdf_barra_partes(sprintf("Grupo con correo personal (%s completas)", .mmed_n_txt(vp$total)), partes(vp), m, y, W, tk, ty,
                                   leyenda = !(vc$total > 0)) - 0.016
       if (vc$total > 0) y <- .mmed_pdf_barra_partes(sprintf("Control (%s completas)", .mmed_n_txt(vc$total)), partes(vc), m, y, W, tk, ty) - 0.006
-      y <- .mph_pdf_parrafo("Cada completa se asigna a la dirección del último clic en el enlace de la encuesta antes de completar.",
-                            m, y, W, ty$caption, tk$soft) - 0.020
+      y <- y - 0.020
     }
   }
 
   # 4. Flujo de respuesta.
   if (length(series)) {
     cabe(0.27 + 0.024 * length(series) + 0.20)
-    y <- .mmed_pdf_cabeza("Flujo de respuesta", "Cuántos completaron después de cada grupo de campañas y qué tan rápido lo hicieron.", m, y, W, tk, ty)
+    y <- .mmed_pdf_cabeza("Flujo de respuesta", "", m, y, W, tk, ty)
     cols <- rep(.MMED_PDF_SERIES, length.out = length(series))
     cw <- c(0.26, 0.11, 0.15, 0.15, 0.11, 0.11, 0.11) * W; xs <- m + c(0, cumsum(cw))
     .mph_pdf_rect(m, y, W, 0.022, fill = tk$tbl_header, r = 0.003)
-    cabs <- c("Serie", "Recibieron", "En 24 horas", "En 2 horas", "Hicieron clic", "Tiempo típico", "Completas")
+    cabs <- c("Serie", "Destinatarios", "En 24 horas", "En 2 horas", "Con clic", "Mediana", "Completas")
     for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
     y <- y - 0.022
     for (i in seq_along(series)) {
@@ -466,8 +465,7 @@
       y <- y - 0.024
       grid::grid.lines(x = .mph_u(c(m, m + W)), y = .mph_u(y), gp = grid::gpar(col = tk$rule, lwd = 0.4))
     }
-    y <- .mph_pdf_parrafo("Recibieron: personas que recibieron alguna campaña de la serie y aún no habían completado. Hicieron clic: de ellas, cuántas abrieron el enlace de la encuesta desde ese correo. Tiempo típico: la mitad de quienes completaron lo hizo antes de ese tiempo, contado desde el envío. Cada completa cuenta para el correo del último clic antes de completar.",
-                          m, y - 0.010, W, ty$eyebrow + 0.6, tk$soft) - 0.022
+    y <- y - 0.032
     .mph_pdf_txt("Completas acumuladas desde el envío", m, y, ty$caption, tk$navy, "bold")
     y <- .mmed_pdf_leyenda(vapply(series, function(s) s$nombre, ""), cols, m, y - 0.016, tk, ty)
     hs <- vapply(series[[1]]$curva, function(c) as.numeric(c$horas), 0)
@@ -499,21 +497,23 @@
     y <- y - 0.016
   }
   notas <- list(
-    c("Porcentaje que completó", "De cada 100 personas que recibieron el correo de esa hora, cuántas completaron la encuesta en las primeras 24 horas (o 2 horas), contadas desde que salió su campaña."),
-    c("Quiénes cuentan", "Quienes figuran en el reporte de envío de Mailchimp. No cuentan quienes ya habían completado antes del envío ni quien recibió las dos horas de un mismo recordatorio."),
-    c("Puntos", "La distancia entre dos porcentajes: 2.57 % contra 2.04 % es una diferencia de 0.53 puntos. En las tablas por público, el rango entre paréntesis es donde probablemente está la diferencia real (intervalo del 95 %)."),
-    c("Diferencia clara o puede ser azar", "Clara si el valor p es menor que 0.05: una diferencia así rara vez aparece por casualidad. Se calcula con la prueba de Cochran-Mantel-Haenszel, que compara dentro de cada público; con un solo público, con la prueba exacta de Fisher."),
+    c("Tasa de completas", "De cada 100 destinatarios del correo de esa hora, cuántos completaron la encuesta en las primeras 24 horas (o 2 horas) desde que salió su campaña."),
+    c("Destinatarios", "Quienes figuran en el reporte de envío de Mailchimp, sin quienes ya habían completado antes del envío ni quien recibió las dos horas de un mismo recordatorio."),
+    c("Puntos porcentuales", "Distancia entre dos tasas: 2.57 % contra 2.04 % es una diferencia de 0.53 puntos. En las tablas por público, el rango entre paréntesis es el intervalo de confianza del 95 %."),
+    c("Valor p", "Menor que 0.05 se lee como diferencia clara; desde 0.05, puede ser azar. Prueba de Cochran-Mantel-Haenszel por público; con un solo público, prueba exacta de Fisher."),
     c("Completa", "Respuesta completa en SurveyMonkey con el enlace personal (el id de las bases), contada una vez, a la hora en que se completó."),
-    c("Por dónde entró", "Cada completa se asigna al último clic de la persona en el enlace de la encuesta, en cualquiera de sus correos. Sin clic registrado, a la última campaña que recibió. Las aperturas no se usan."),
-    c("Prueba de canal", "Compara a todo el grupo asignado al correo personal contra el control, haya recibido o no el correo personal, desde el primer envío a esa dirección."),
-    c("Por qué 24 horas", "Los recordatorios salieron día por medio: una ventana más larga del envío de la noche alcanzaría el recordatorio siguiente."))
+    c("Atribución", "Cada completa se asigna al último clic de la persona en el enlace de la encuesta, en cualquiera de sus correos; sin clic registrado, a la última campaña que recibió. Las aperturas no se usan."),
+    c("Prueba de canal", "Compara a todo el grupo asignado al correo personal con el control, haya recibido o no el correo personal, desde el primer envío a esa dirección."),
+    c("Ventana de 24 horas", "Los recordatorios salieron día por medio: una ventana más larga del envío de la noche alcanzaría el recordatorio siguiente."),
+    c("Mediana", "Horas desde el envío hasta completar: la mitad de las completas llegó antes de ese tiempo."),
+    c("Con clic", "Destinatarios que abrieron el enlace de la encuesta desde ese correo."))
   colw <- (W - 0.05) / 2
   alto_nota <- function(n) .mph_pdf_alto_parrafo(n[[2]], colw - 0.01, ty$caption) + 0.026
-  izq <- notas[c(1, 3, 5, 7)]; der <- notas[c(2, 4, 6, 8)]
+  izq <- notas[c(1, 3, 5, 7, 9)]; der <- notas[c(2, 4, 6, 8, 10)]
   caja_h <- max(sum(vapply(izq, alto_nota, 0)), sum(vapply(der, alto_nota, 0))) + 0.05
   cabe(caja_h)
   .mph_pdf_rect(m, y, W, caja_h, fill = tk$canvas, col = tk$tbl_frame)
-  .mph_pdf_txt("Cómo se midió", m + 0.02, y - 0.022, ty$body, tk$navy, "bold")
+  .mph_pdf_txt("Método", m + 0.02, y - 0.022, ty$body, tk$navy, "bold")
   for (lado in 1:2) {
     yy <- y - 0.046
     for (n in list(izq, der)[[lado]]) {

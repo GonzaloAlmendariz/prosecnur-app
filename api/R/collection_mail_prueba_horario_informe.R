@@ -15,7 +15,7 @@
 # Las cifras salen sólo de `collection_mail_prueba_horario_resultados()`.
 # =============================================================================
 
-.MPH_PDF_COL <- list(A = "#002457", B = "#b7791f", A_suave = "#dfe6f1", B_suave = "#f5e9d3",
+.MPH_PDF_COL <- list(A = "#002457", B = "#c2553b", A_suave = "#dfe6f1", B_suave = "#f6e7e3",
                      gana = "#0f766e", gana_suave = "#dcefe9", empate = "#5f6b7a", empate_suave = "#eceff3")
 
 .mph_pdf_estudio <- function(s) {
