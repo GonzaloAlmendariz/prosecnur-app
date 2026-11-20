@@ -332,6 +332,30 @@ Estado de la tercera QA según esta: S2, S3, S4, S6, S7, S9 a S14, S16, S18, S19
 
 Lo que más acercaría el editor a Tableau o Power BI según la QA: resaltado cruzado entre bloques al hacer clic; dispersión y líneas con rótulos sin colisiones y detalle del puntero completo; panel de formato con posición en píxeles y validación; miniaturas reales en Empezar, Recorridos y Temas; barra de filtros del lector compacta y opaca. Dos funciones nuevas sugeridas: duplicar una página con otro filtro fijo y comparar contra el total dentro del mismo bloque.
 
+## Hallazgos de la quinta QA (versión 15 del prototipo)
+
+QA independiente del 2026-11-20 sobre una copia congelada de la versión 15, con Recorridos, la barra superior y el lector como prioridad; los cuatro estudios a 1440 y muestreo en los demás anchos. La quinta QA anterior (sobre la versión 12) se perdió al reiniciarse la app y no dejó reporte. Veredicto: aprobado con pendientes, todavía no listo para mostrar como respuesta cerrada. Responde a "maquetas profesionales" y a "Recorridos como presentación" (láminas 16:9 con tres estilos, énfasis, expositor, PDF); no del todo a "clics que filtran" ni a "sofisticación". Sin errores de consola ni desbordes; cero candados con uno y dos filtros; cifras coherentes entre tablero, lámina y pie. No ejercitó los gestos del lienzo de Diseño (arrastre, guías, redimensionar, Acomodar) ni las pestañas Filtros, Agrupaciones y Publicados. Capturas en la carpeta de continuidad, `qa/qa-v15/`.
+
+| # | Gravedad | Zona | Hallazgo | Estado |
+|---|---|---|---|---|
+| V1 | Grave | Recorridos | Dentro de una lámina de recorrido el clic en un gráfico todavía filtra (aparece la ficha del filtro y cambia la cifra); en el lector solo resalta | Pendiente, va en la versión 16 |
+| V2 | Grave | Lector | Con un filtro, cifras con base de 67 o 641 casos dicen "Oculta" con la causa "Protege otra opción con menos de 5 casos": es la regla vigente (P11), pero el vocabulario y el aviso son del motor | Pendiente, va en la versión 16 |
+| V3 | Medio | Recorridos | La portada y las tarjetas de recorridos listos ponen el tablero entero reducido y desvaído, cortado en el borde | Pendiente, va en la versión 16 |
+| V4 | Medio | Lector y Recorridos | Rótulos de distrito montados sobre los polígonos y entre sí en el mapa de una lámina | Pendiente, va en la versión 16 |
+| V5 | Medio | Recorridos | Láminas de gráfico y texto, cifra y cita con un tercio o la mitad inferior en blanco | Pendiente, va en la versión 16 |
+| V6 | Medio | Lector | Notas técnicas a la vista en láminas y lector ("Oculta: protege a otra opción", "solo conteos") | Pendiente, va en la versión 16 |
+| V7 | Medio | Lector | Las barras de conteo con base de 5 a 29 se siguen leyendo como proporción aunque su escala sea el mayor conteo | Pendiente, va en la versión 16 |
+| V8 | Medio | Barra superior | El título del tablero se corta en la barra superior a 1280, 1024 y 390 | Pendiente, va en la versión 16 |
+| V9 | Medio | Recorridos | Editor de recorridos y presentación a 390: controles cortados y lámina diminuta | Pendiente, va en la versión 16 |
+| V10 | Medio | Recorridos | Transición entre láminas que comparten pregunta: en los primeros 100 ms se superponen títulos y barras, sin transformación | Pendiente, va en la versión 16 |
+| V11 | Medio | Datos | Datos, Mínimo de casos: miniatura del ejemplo recortada, vacío debajo y panel de reglas como bloque largo de texto | Pendiente, va en la versión 16 |
+| V12 | Menor | Recorridos | La galería tiene 13 maquetas; "Texto" se ve vacía en su miniatura; cifra grande, hallazgo y cita casi iguales | Pendiente, va en la versión 16 |
+| V13 | Menor | Diseño | El control de zoom y la barra flotante del bloque se montan sobre contenido | Pendiente, va en la versión 16 |
+| V14 | Menor | Recorridos | Titular truncado en el panel de la lámina; marcador "Texto de apoyo" visible en la portada | Pendiente, va en la versión 16 |
+| V15 | Menor | Lector | Tema oscuro del lector como tarjeta dentro de un marco claro | Pendiente, va en la versión 16 |
+| V16 | Menor | Recorridos | Vista del expositor con la lámina vacía en el paso 0 de la construcción por partes | Pendiente, va en la versión 16 |
+| V17 | Menor | Lector | Texto doble en el primer cuadro al filtrar, por el cruce de filas | Pendiente, va en la versión 16 |
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Dónde quedó |
