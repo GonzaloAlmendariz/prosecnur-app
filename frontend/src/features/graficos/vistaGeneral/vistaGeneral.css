@@ -1062,6 +1062,17 @@
   to { opacity: 0; transform: translate(-50%, 8px); }
 }
 
+/* Mientras se arrastra, la barra se aparta: flotaba sobre el pie de la lista y tapaba destinos (a 1024x600, unos 40 px
+   de la última fila). Se funde sin moverse y no recibe el puntero; vuelve al soltar (P16 del loop del 19/11). */
+.pulso-f6-vg:has(.pulso-f6-vg-cuerpo.is-arrastrando) .pulso-f6-vg-selbar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pulso-f6-vg-selbar {
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 .pulso-f6-vg-selbar-n {
   color: var(--pulso-text-soft);
   white-space: nowrap;

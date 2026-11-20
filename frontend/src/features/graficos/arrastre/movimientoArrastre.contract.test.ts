@@ -106,3 +106,12 @@ describe("la réplica de la fila no comparte clase con el marco del informe vac�
     expect(leer("laminas/FilaLaminaContenido.tsx")).toMatch(/className=\{`pulso-f6-lamina-replica /);
   });
 });
+
+// P16 del loop (19/11): la barra flotante de selección de la Vista general tapaba destinos mientras se arrastraba.
+describe("la barra de selección de la Vista general se aparta durante el arrastre", () => {
+  it("con el cuerpo en is-arrastrando la barra se funde y no recibe el puntero", () => {
+    const css = sinComentarios(leer("vistaGeneral/vistaGeneral.css"));
+    expect(css).toMatch(/\.pulso-f6-vg:has\(\.pulso-f6-vg-cuerpo\.is-arrastrando\) \.pulso-f6-vg-selbar \{\s*opacity: 0;\s*pointer-events: none;/);
+    expect(css).toMatch(/\.pulso-f6-vg-selbar \{\s*transition: opacity var\(--motion-dur-fast\)/);
+  });
+});
