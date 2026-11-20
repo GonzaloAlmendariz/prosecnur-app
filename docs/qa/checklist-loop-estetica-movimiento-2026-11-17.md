@@ -94,6 +94,27 @@ Criterio: cada arrastre se siente continuo de principio a fin, ningún elemento 
 | M1 | Medición en la app de cada arrastre (fases y tiempos de cuadro) | QA independiente | ☑ | 19/11, primera ronda: 46 puntos pasan, 3 fallan (soltar con "Por codificar", tarjeta que crece 39 px, foco de "Configurar cuota" al cerrar con el velo), 8 sin poder ejercer. Segunda ronda (14 puntos): 10 pasan, 3 parciales con partes sin ver y 1 falla (G9, corregida y remedida). Con movimiento reducido todo va sin gesto; arrastre de 2 s con mediana de cuadro 16.7 ms y ninguno sobre 34 ms. Tercera ronda (7 puntos): 4 defectos (insignia que arrancaba corrida, cabeceras que saltaban al plegar, entrada con movimiento reducido, borde del chip en seco), corregidos y remedidos en la cuarta sin ningún FAIL |
 | F1 | "Configurar cuota" de Monitoreo acreditación devuelve el foco al cerrar con clic en el velo | `monitoreo/profiles/acreditacion/AvanceCuotasPanel.tsx` | ☑ | Commit `028c1d66e`. Causa: el clic en el velo movía el foco al `body` después de que el modal lo devolviera. Medido en Modelo > Cuotas: con velo, Escape y X el foco vuelve a "Nueva cuota" a 50 ms. En Avance, acrconta solo ofrece "Definir cuota en Modelo" |
 
+### Loop de arrastres de Procesamiento (19/11, noche, sin consultas, tick cada 25 minutos)
+
+Pedido de Gonzalo: "sigue merjoanod sin detenete". Misma vara que la tabla anterior.
+
+| # | Mejora | Dónde vive | Estado | Qué falta o cómo se comprobó |
+|---|---|---|---|---|
+| P1 | La barra de selección de Codificar recibe el segundo clic mientras sale | `codificar/BarraDeSeleccion.tsx`, `lista.css` | ☑ | Commit `857fde213`. Medido: el clic cae en la barra que sale, sus hijos van inertes, la selección queda en 0 |
+| P2 | Estructura a 1024x600 "tapada por el lienzo" | `laminas/laminasWorkbench.css` | ☑ | Sin cambio: no es defecto. Con la Estructura cerrada su columna mide 0 px y va oculta; la caja de 12 px medida era un elemento invisible |
+| P3 | Los avisos de Aplicar repetían su entrada al rehacerse el panel | `components/useEntraUnaVez.ts`, avisos de Aplicar | ☑ | Commit `c9d96934e`. Medido: una sola entrada. Solo por test el aviso de sin recodificar (el panel actual no lo monta) |
+| P4 | En la Estructura, soltar en la misma posición tardaba 298 ms | `arrastre/movimientoArrastre.ts` | ☑ | Sin cambio. Con carga baja: vuelta 192 ms, aterrizaje con cambio 275 ms; los 298 no se reprodujeron |
+| P5 | La marca de "Orden de las categorías" al soltar | `laminas/OrdenCategoriasGrafico.tsx` | ☑ | Medido: se retira con fundido en unos 110 ms |
+| P6 | En Preguntas, el diálogo de emparejar tapaba el aterrizaje del fantasma | `codificacion/PreguntasLanding.tsx` | ☑ | Commit `7de8b7254`. Medido: el diálogo se monta después del último cuadro del fantasma |
+| P7 | Pulso al recibir en la fila de Preguntas y en el libro de códigos | `preguntas/`, `tabla/LibroDeCodigos.tsx` | ☐ | Sin ver en la app todavía |
+| P8 | Al soltar sobre un código asomaba la barra de selección 260 ms | `codificacion/RespuestasCodificador.tsx` | ☑ | Commit `857fde213`. Medido: 0 cuadros de barra en 600 ms; la asignación ocurre al llegar el fantasma |
+| P9 | Fluidez con volumen (lista grande de respuestas, muchas láminas) | Codificar, Vista general | ☐ | Sin medir |
+| P10 | Barrido del código de lo que aparece en seco | `codificacion/`, `graficos/` | ☑ | Hecho con un script sobre las hojas; salieron P11 y P12. Descartados: Compartir (componente sin montar), aviso de la paleta (cambia al pasar el cursor) |
+| P11 | Menú "Conjunto" y panel de "Elegir cifra" entran con gesto | `multibaseReportMenu.css`, `cierreHallazgos.css` | ◐ | Commit `39bdaac8e`. Solo por test: ningún proyecto de prueba tiene bases independientes ni un cierre con cifras |
+| P12 | Avisos que aparecen por una acción entran con gesto | Palabras, Agrupar, selectores de tipo, biblioteca de líneas | ☑ | Commit `39bdaac8e`. Medidos el aviso de cambio de tipo y el de guardado de Palabras; la banda de líneas y el error de Agrupar, solo por test |
+| P13 | El vacío de Láminas y la página vacía de Word se aplastaban | `laminas/estructuraInforme.css`, `FilaLaminaContenido.tsx` | ☑ | Commit `39bdaac8e`. Regresión de `fd2ea7fd8` (clase repetida). Medido a 1440x1000 y 1024x600 |
+| P14 | Al terminar Aplicar, la sección de Codificación se rehacía entera | `codificacion/useCodifSource.ts` | ☑ | Commit `484536c61`. Medido: 0 desmontajes hasta 20 s después del fin del trabajo |
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Cómo se revierte |
