@@ -1,0 +1,413 @@
+# Paquete de publicación del tablero (ADR 0151, sección 10; mínimo de casos, §7).
+#
+# `.tablero_paquete_armar(sid, destino)` escribe una carpeta que funciona sin
+# servidor:
+#
+#   indice.json                    lista de archivos con su tamaño y el resumen
+#   tablero.json                   el documento normalizado, con su schema
+#   datos/<pagina>/todos.json      resultados sin filtro (todos los bloques con consulta)
+#   datos/<pagina>/<var>=<cod>.json                     un filtro declarado
+#   datos/<pagina>/<var1>=<cod1>+<var2>=<cod2>.json     dos filtros, si el documento lo permite
+#   recursos/                      vacía por ahora (logos y polígonos llegan después)
+#   index.html, visor.js, ...      el visor compilado, solo si existe en el paquete instalado
+#
+# Los nombres salen de ids de página, nombres de variable y códigos; un carácter
+# fuera de [A-Za-z0-9_-] se escribe como "~" más su código hexadecimal, así que
+# el nombre es estable y no lleva texto libre. Cada archivo de datos declara
+# además su página y su corte: el visor no tiene que leer el nombre.
+#
+# Los resultados son los de `.tablero_resolver_bloques` para ese estado, con el
+# mínimo de casos ya aplicado: una celda suprimida viaja sin valor ni n.
+#
+# Al final, SIEMPRE y en este orden, corren dos comprobaciones sobre la carpeta
+# escrita: la lista cerrada (`.tablero_paquete_verificar_lista`) y el detector
+# de datos personales (`.tablero_paquete_detectar_pii`). Si cualquiera falla,
+# la carpeta se borra y la función falla con su código. No hay opción para
+# saltárselas.
+
+TABLERO_PAQUETE_SCHEMA <- "paquete/v1"
+
+# Tope de estados de filtro (sin filtro + uno + pares). Medido el 2026-11-20 en
+# acnur_acg con una página de tres bloques (frecuencia, múltiple y cruce): cinco
+# filtros cruzados dan 231 estados en 20 s, 0.086 s y 6.2 kB por estado y
+# página, más unos 2 s de preparar la base. Con 1,000 estados una página son
+# unos 90 s y 6 MB; más que eso ya no es un tablero que se revise a mano.
+TABLERO_PAQUETE_MAX_ESTADOS <- 1000L
+
+# --- Lista cerrada (ADR 0151 §10) ----------------------------------------------------
+
+# Claves que pueden aparecer en un JSON del paquete.
+TABLERO_PAQUETE_CLAVES <- c(
+  # documento (tablero.json)
+  "schema", "revision", "identidad", "titulo", "subtitulo", "tema", "cortes", "variables",
+  "cruzar_dos", "minimo_casos", "suprimir", "insuficiente", "paginas", "id", "nombre", "icono",
+  "bloques", "tipo", "posicion", "col", "fila", "ancho", "alto", "consulta", "medida", "cruce",
+  "aspecto", "interaccion", "animacion",
+  # archivos de datos
+  "pagina", "corte", "resultados", "bloque", "resultado", "variable", "codigo",
+  # resultado de una consulta
+  "ponderado", "escala", "orden_filas", "proporciones_suman_uno", "base", "avisos", "celdas",
+  "etiqueta", "segmento_codigo", "segmento_etiqueta", "valor", "n", "denominador", "estado",
+  "mensaje", "etiquetas", "casos", "codigos",
+  # indice.json
+  "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
+  "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos",
+  "archivo", "clase"
+)
+
+# Contenedores libres del documento: sus claves las pone el analista (tema,
+# aspecto, interacción, animación). No se enumeran, pero tampoco pueden llevar
+# un nombre de columna estructural.
+.TABLERO_PAQUETE_CONTENEDORES_LIBRES <- c("tema", "aspecto", "interaccion", "animacion")
+
+# Nombres de columnas estructurales y de casos que nunca viajan como clave.
+TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
+  "_uuid", "uuid", "KEY", "key", "_id", "_index", "_parent_index", "_parent_table_name",
+  "_submission_time", "_submitted_by", "_validation_status", "_status", "_notes", "_tags",
+  "instanceID", "meta/instanceID", "deviceid", "subscriberid", "simserial", "phonenumber",
+  "username", "start", "end", "today", "datos_base", "filas", "data", "respuestas"
+)
+
+# --- Datos personales ------------------------------------------------------------------
+
+# Mismos patrones que `pulso_detectar_pii` (pulso_anonimizar_proyecto.R). Allí
+# se aplican a un .pulso (descomprime `state.rds` y `files/`); aquí, a todos los
+# valores de texto de los JSON del paquete. Una fecha compacta aaaammdd no es un
+# documento (`.pulso_pii_solo_fechas_compactas`, el mismo criterio).
+.TABLERO_PAQUETE_PII_PATRONES <- list(
+  correo = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+  celular_pe = "(?<![0-9])9[0-9]{8}(?![0-9])",
+  dni_pe = "(?<![0-9])[0-9]{8}(?![0-9])"
+)
+
+# --- Primitivas ------------------------------------------------------------------------
+
+.tablero_paquete_json <- function(x, path) {
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  txt <- jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
+  writeLines(enc2utf8(as.character(txt)), path, useBytes = TRUE)
+  invisible(path)
+}
+
+.tablero_paquete_leer <- function(path) {
+  jsonlite::fromJSON(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+                     simplifyVector = FALSE)
+}
+
+# Segmento de nombre de archivo estable: letras, dígitos, "_" y "-" tal cual;
+# cualquier otro carácter como "~" y su código hexadecimal en UTF-8.
+.tablero_paquete_segmento <- function(x) {
+  bytes <- as.integer(charToRaw(enc2utf8(as.character(x))))
+  partes <- vapply(bytes, function(b) {
+    ch <- rawToChar(as.raw(b))
+    if (b < 128L && grepl("^[A-Za-z0-9_-]$", ch)) ch else sprintf("~%02X", b)
+  }, character(1))
+  paste(partes, collapse = "")
+}
+
+.tablero_paquete_nombre_estado <- function(corte) {
+  if (!length(corte)) return("todos.json")
+  paste0(paste(vapply(corte, function(p) {
+    paste0(.tablero_paquete_segmento(p$variable), "=", .tablero_paquete_segmento(p$codigo))
+  }, character(1)), collapse = "+"), ".json")
+}
+
+.tablero_paquete_error <- function(status, code, mensaje, ...) {
+  stop_api(status, code, mensaje, details = list(...))
+}
+
+# --- Estados de filtro -----------------------------------------------------------------
+
+# Categorías de cada filtro declarado: las del instrumento y las observadas en
+# la base (`.tablero_fuente_resumen`). Un filtro declarado que no sirve como
+# corte es un error, no se salta.
+.tablero_paquete_categorias <- function(fuente, documento) {
+  resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
+  por_var <- stats::setNames(resumen$variables, vapply(resumen$variables, `[[`, "", "variable"))
+  declaradas <- as.character(unlist(documento$cortes$variables))
+  out <- list()
+  for (v in declaradas) {
+    info <- por_var[[v]]
+    if (is.null(info) || !isTRUE(info$sirve_como_corte)) {
+      .tablero_paquete_error(400, "E_TABLERO_CORTE",
+        sprintf("El filtro declarado '%s' no es una variable de respuesta única de la base analítica.", v),
+        variable = v)
+    }
+    out[[v]] <- vapply(info$categorias, `[[`, "", "codigo")
+  }
+  out
+}
+
+#' Estados de filtro del paquete: sin filtro, cada categoría de cada filtro y,
+#' si el documento lo permite, cada par de categorías de dos filtros distintos.
+#' @keywords internal
+.tablero_paquete_estados <- function(categorias, cruzar_dos) {
+  estados <- list(list())
+  vars <- names(categorias)
+  for (v in vars) for (cod in categorias[[v]]) estados[[length(estados) + 1L]] <- list(list(variable = v, codigo = cod))
+  if (isTRUE(cruzar_dos) && length(vars) >= 2L) {
+    pares <- utils::combn(vars, 2L, simplify = FALSE)
+    for (par in pares) {
+      for (c1 in categorias[[par[[1]]]]) for (c2 in categorias[[par[[2]]]]) {
+        estados[[length(estados) + 1L]] <- list(list(variable = par[[1]], codigo = c1),
+                                               list(variable = par[[2]], codigo = c2))
+      }
+    }
+  }
+  estados
+}
+
+#' Número de estados sin construirlos (para el tope).
+#' @keywords internal
+.tablero_paquete_contar_estados <- function(categorias, cruzar_dos) {
+  k <- vapply(categorias, length, integer(1))
+  total <- 1 + sum(k)
+  if (isTRUE(cruzar_dos) && length(k) >= 2L) total <- total + sum(utils::combn(k, 2L, prod))
+  as.integer(total)
+}
+
+# Ningún bloque puede tabular una variable de texto abierto: sus "opciones"
+# serían las respuestas escritas por las personas.
+.tablero_paquete_exigir_variables <- function(fuente, documento) {
+  sv <- fuente$survey
+  tipos <- stats::setNames(as.character(sv$type), as.character(sv$name))
+  for (p in documento$paginas) for (b in p$bloques) {
+    if (is.null(b$consulta)) next
+    vars <- c(as.character(unlist(b$consulta$variables)), b$consulta$cruce)
+    for (v in vars) {
+      t <- if (v %in% names(tipos)) tipos[[v]] else NA_character_
+      if (is.na(t) || identical(.tablero_tipo_variable(fuente, v, t), "otra")) {
+        .tablero_paquete_error(409, "E_TABLERO_PAQUETE_TEXTO",
+          sprintf("El bloque '%s' usa '%s', que no es una pregunta de opciones ni numérica: no se publica.", b$id, v),
+          bloque = b$id, variable = v)
+      }
+    }
+  }
+  invisible(TRUE)
+}
+
+# --- Clasificación de un estado --------------------------------------------------------
+
+# completo: al menos una celda publicable; base_insuficiente: ninguna publicable
+# y alguna con base insuficiente; sin_publicar: todas suprimidas (o sin celdas).
+.tablero_paquete_clase <- function(resultados) {
+  estados <- unlist(lapply(resultados, function(r) vapply(r$celdas, `[[`, "", "estado")))
+  if (any(estados == "publicable")) return("completo")
+  if (any(estados == "base_insuficiente")) return("base_insuficiente")
+  "sin_publicar"
+}
+
+# --- Verificación de la lista cerrada ---------------------------------------------------
+
+.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE) {
+  if (!is.list(x)) return(invisible(TRUE))
+  nms <- names(x)
+  if (!is.null(nms)) {
+    for (k in nms) {
+      if (k %in% TABLERO_PAQUETE_CLAVES_PROHIBIDAS || (!libre && !k %in% TABLERO_PAQUETE_CLAVES)) {
+        .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
+          sprintf("El paquete trae la clave '%s' en '%s', que no está en la lista de lo que puede viajar.", k, ruta),
+          archivo = ruta, clave = k)
+      }
+      .tablero_paquete_claves_json(x[[k]], ruta, libre || k %in% .TABLERO_PAQUETE_CONTENEDORES_LIBRES)
+    }
+  } else {
+    for (el in x) .tablero_paquete_claves_json(el, ruta, libre)
+  }
+  invisible(TRUE)
+}
+
+#' Comprueba que la carpeta solo tenga lo que el índice declara y que cada JSON
+#' solo use claves de `TABLERO_PAQUETE_CLAVES`
+#' @keywords internal
+.tablero_paquete_verificar_lista <- function(destino) {
+  indice_path <- file.path(destino, "indice.json")
+  if (!file.exists(indice_path)) {
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA", "El paquete no tiene indice.json.",
+                           archivo = "indice.json", clave = NA_character_)
+  }
+  indice <- .tablero_paquete_leer(indice_path)
+  esperados <- c("indice.json", vapply(indice$archivos, function(a) as.character(a$ruta), character(1)))
+  presentes <- list.files(destino, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+  extra <- setdiff(presentes, esperados)
+  if (length(extra)) {
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
+      sprintf("El paquete trae el archivo '%s', que no está en la lista de lo que puede viajar.", extra[[1]]),
+      archivo = extra[[1]], clave = NA_character_)
+  }
+  faltan <- setdiff(esperados, presentes)
+  if (length(faltan)) {
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
+      sprintf("El índice declara '%s', que no está en la carpeta.", faltan[[1]]),
+      archivo = faltan[[1]], clave = NA_character_)
+  }
+  carpetas <- list.dirs(destino, recursive = TRUE, full.names = FALSE)
+  carpetas <- carpetas[nzchar(carpetas)]
+  vacias_permitidas <- as.character(unlist(indice$carpetas))
+  raiz_de_archivos <- unique(dirname(presentes))
+  ajenas <- setdiff(carpetas, c(vacias_permitidas, raiz_de_archivos, "datos"))
+  if (length(ajenas)) {
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
+      sprintf("El paquete trae la carpeta '%s', que no está en la lista de lo que puede viajar.", ajenas[[1]]),
+      archivo = ajenas[[1]], clave = NA_character_)
+  }
+  # Los archivos del visor son código compilado: se comprueban por nombre arriba,
+  # no por claves.
+  visor <- vapply(Filter(function(a) identical(a$clase, "visor"), indice$archivos), `[[`, "", "ruta")
+  for (f in setdiff(presentes[grepl("\\.json$", presentes)], visor)) {
+    .tablero_paquete_claves_json(.tablero_paquete_leer(file.path(destino, f)), f)
+  }
+  invisible(TRUE)
+}
+
+# --- Detector de datos personales -------------------------------------------------------
+
+.tablero_paquete_textos <- function(x) {
+  if (is.character(x)) return(x[!is.na(x)])
+  if (is.list(x)) return(c(names(x), unlist(lapply(x, .tablero_paquete_textos), use.names = FALSE)))
+  character(0)
+}
+
+#' Busca correos, celulares y documentos de identidad en todos los valores (y
+#' claves) de texto de los JSON del paquete. Devuelve un data.frame de hallazgos.
+#' @keywords internal
+.tablero_paquete_detectar_pii <- function(destino) {
+  hallazgos <- list()
+  for (f in list.files(destino, pattern = "\\.json$", recursive = TRUE)) {
+    v <- unique(.tablero_paquete_textos(.tablero_paquete_leer(file.path(destino, f))))
+    v <- v[nzchar(v)]
+    if (!length(v)) next
+    for (tipo in names(.TABLERO_PAQUETE_PII_PATRONES)) {
+      hits <- grepl(.TABLERO_PAQUETE_PII_PATRONES[[tipo]], v, perl = TRUE)
+      if (tipo == "dni_pe") hits <- hits & !.pulso_pii_solo_fechas_compactas(v)
+      if (any(hits)) {
+        hallazgos[[length(hallazgos) + 1L]] <- data.frame(archivo = f, tipo = tipo, n = sum(hits),
+                                                          stringsAsFactors = FALSE)
+      }
+    }
+  }
+  if (!length(hallazgos)) return(data.frame(archivo = character(), tipo = character(), n = integer()))
+  do.call(rbind, hallazgos)
+}
+
+.tablero_paquete_exigir_sin_pii <- function(destino) {
+  h <- .tablero_paquete_detectar_pii(destino)
+  if (nrow(h)) {
+    # El detalle nombra archivo y tipo, nunca el valor encontrado.
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_PII",
+      sprintf("El paquete no se entrega: '%s' trae un dato que parece personal (%s).", h$archivo[[1]], h$tipo[[1]]),
+      hallazgos = lapply(seq_len(nrow(h)), function(i) list(archivo = h$archivo[[i]], tipo = h$tipo[[i]], n = h$n[[i]])))
+  }
+  invisible(TRUE)
+}
+
+# --- Visor -------------------------------------------------------------------------------
+
+.tablero_paquete_visor_origen <- function() {
+  dir <- system.file("visor", package = "prosecnurapp")
+  if (!nzchar(dir) || !dir.exists(dir)) return(NULL)
+  archivos <- list.files(dir, recursive = TRUE, all.files = FALSE)
+  if (!length(archivos)) return(NULL)
+  list(dir = dir, archivos = archivos)
+}
+
+# --- Armado -------------------------------------------------------------------------------
+
+#' Arma el paquete de publicación del tablero de la sesión en `destino`
+#'
+#' `destino` tiene que no existir o estar vacía. Si algo falla, la carpeta se
+#' borra. Las comprobaciones de lista cerrada y de datos personales corren
+#' siempre al final.
+#' @return El índice escrito (lista).
+#' @keywords internal
+.tablero_paquete_armar <- function(sid, destino) {
+  documento <- .tablero_leer(session_get(sid))
+  if (!length(documento$paginas)) {
+    .tablero_paquete_error(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
+  }
+  if (dir.exists(destino) && length(list.files(destino, all.files = TRUE, no.. = TRUE))) {
+    .tablero_paquete_error(409, "E_TABLERO_PAQUETE_DESTINO",
+      "La carpeta de destino ya tiene archivos: el paquete se arma en una carpeta vacía.")
+  }
+  fuente <- .tablero_fuente(sid)
+  .tablero_paquete_exigir_variables(fuente, documento)
+  categorias <- .tablero_paquete_categorias(fuente, documento)
+  n_estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
+  if (n_estados > TABLERO_PAQUETE_MAX_ESTADOS) {
+    .tablero_paquete_error(409, "E_TABLERO_PAQUETE_TOPE",
+      sprintf("El paquete tendría %d estados de filtro y el tope es %d. Quita la combinación de dos filtros o declara menos filtros.",
+              n_estados, TABLERO_PAQUETE_MAX_ESTADOS),
+      estados = n_estados, tope = TABLERO_PAQUETE_MAX_ESTADOS)
+  }
+
+  dir.create(destino, recursive = TRUE, showWarnings = FALSE)
+  terminado <- FALSE
+  # Cualquier fallo de aquí en adelante (incluidas las dos comprobaciones) borra la carpeta.
+  on.exit(if (!terminado) unlink(destino, recursive = TRUE, force = TRUE), add = TRUE)
+
+  archivos <- list()
+  registrar <- function(ruta, clase) {
+    archivos[[length(archivos) + 1L]] <<- list(ruta = ruta, clase = clase,
+                                               bytes = as.integer(file.size(file.path(destino, ruta))))
+  }
+  .tablero_paquete_json(documento, file.path(destino, "tablero.json"))
+  registrar("tablero.json", "documento")
+
+  estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
+  clases <- character(length(estados))
+  por_estado <- vector("list", length(estados))
+  for (p in documento$paginas) {
+    con_consulta <- Filter(function(b) !is.null(b$consulta), p$bloques)
+    responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con_consulta)
+    for (i in seq_along(estados)) {
+      corte <- estados[[i]]
+      bloques <- if (length(corte)) responden else con_consulta
+      if (length(corte) && !length(bloques)) next
+      res <- .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos)
+      ruta <- file.path("datos", .tablero_paquete_segmento(p$id), .tablero_paquete_nombre_estado(corte))
+      .tablero_paquete_json(list(
+        pagina = p$id, corte = corte,
+        resultados = lapply(names(res), function(id) list(bloque = id, resultado = res[[id]]))
+      ), file.path(destino, ruta))
+      registrar(ruta, "datos")
+      por_estado[[i]] <- c(por_estado[[i]], res)
+    }
+  }
+  clases <- vapply(por_estado, .tablero_paquete_clase, character(1))
+
+  dir.create(file.path(destino, "recursos"), showWarnings = FALSE)
+  visor <- .tablero_paquete_visor_origen()
+  if (!is.null(visor)) {
+    for (f in visor$archivos) {
+      dir.create(dirname(file.path(destino, f)), recursive = TRUE, showWarnings = FALSE)
+      file.copy(file.path(visor$dir, f), file.path(destino, f))
+      registrar(f, "visor")
+    }
+  }
+
+  indice <- list(
+    schema = TABLERO_PAQUETE_SCHEMA,
+    generado = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+    visor = !is.null(visor),
+    resumen = list(
+      paginas = length(documento$paginas),
+      bloques = sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1))),
+      filtros = documento$cortes,
+      estados = length(estados),
+      completos = sum(clases == "completo"),
+      base_insuficiente = sum(clases == "base_insuficiente"),
+      sin_publicar = sum(clases == "sin_publicar")
+    ),
+    carpetas = list("recursos"),
+    recursos = list(),
+    archivos = archivos,
+    # Sin contar indice.json, que no puede declarar su propio tamaño.
+    peso_total_bytes = sum(vapply(archivos, `[[`, integer(1), "bytes"))
+  )
+  .tablero_paquete_json(indice, file.path(destino, "indice.json"))
+
+  .tablero_paquete_verificar_lista(destino)
+  .tablero_paquete_exigir_sin_pii(destino)
+  terminado <- TRUE
+  indice
+}
