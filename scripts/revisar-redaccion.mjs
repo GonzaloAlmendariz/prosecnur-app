@@ -34,6 +34,7 @@ export const REGLAS = [
   // paráfrasis de lo que hace la superficie: se nombra el objeto con un sustantivo ("Reglas por revisar",
   // "Decisión", "Cambios"). Las preguntas reales al usuario ("¿Qué base quieres usar?") llevan signo de apertura.
   { id: 'rotulo-que', patron: /["'`>]\s*Qu[eé] [a-záéíóúñ]+(?: [a-záéíóúñ]+){0,6}\s*["'`<]/u, soloCadenas: true, mensaje: 'Rótulo que empieza con "Qué …": nombrar el objeto con un sustantivo.' },
+  { id: 'rotulo-ver-como', patron: /["'`>]\s*Ver como [a-záéíóúñ]+/u, soloCadenas: true, mensaje: 'Rótulo "Ver como …": es la paráfrasis de lo que hace. Usar el nombre del objeto, por ejemplo "Vista previa".' },
   { id: 'cliche', patron: /\bno es (?:solo |sólo )?(?:un|una|el|la) [^.,;]{3,40}[,;:] (?:es|sino)\b/iu, mensaje: 'Fórmula "no es X, es Y".' },
   { id: 'plataforma-supuesta', patron: /\b(?:reportad[oa]s?|registrad[oa]s?) en Kobo\b/iu, soloCadenas: true, mensaje: 'No suponer la plataforma: "plataforma" o "reportado en campo".' },
   { id: 'concordancia', patron: /["'`>]\s*1 (?:aulas|encuestas|respuestas|casos|filas|bases|preguntas|secciones|unidades)\b/iu, mensaje: 'Concordancia de número con 1.' },

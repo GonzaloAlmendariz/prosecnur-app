@@ -155,7 +155,7 @@ Las secciones siguen el orden en que se trabaja un tablero, igual que Procesamie
 
 Lo que no es sección:
 
-- **Ver como lector** es un interruptor a la derecha de la barra, disponible en Diseño y en Recorridos. Muestra la misma pantalla sin controles de edición, con Presentar. Reemplaza a la sección "Vista previa" del prototipo: ver el resultado no es otro lugar, es otro estado de lo que se está editando.
+- **Vista previa** es un interruptor a la derecha de la barra, disponible en Diseño y en Recorridos. Muestra la misma pantalla sin controles de edición, con Presentar. Conserva su nombre; lo que cambia es que deja de ser una sección, porque ver el resultado es otro estado de lo que se está editando y no otro lugar.
 - **Colores por lista y tema** son paneles de Diseño, porque afectan a todas las páginas a la vez y se quieren a mano mientras se arma.
 - **Biblioteca e inspector** son paneles de Diseño.
 

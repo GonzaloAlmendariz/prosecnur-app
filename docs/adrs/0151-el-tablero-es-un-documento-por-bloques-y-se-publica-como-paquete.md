@@ -203,7 +203,7 @@ Gonzalo dio libertad para definir las secciones y pestañas del módulo como con
 
 - Las secciones del módulo son Datos, Diseño, Recorridos y Publicación, en el orden en que se trabaja un tablero.
 - Pestañas: en Datos, Variables, Cortes, Agrupaciones y Mínimo de casos; en Diseño, las páginas del tablero; en Recorridos, un recorrido por pestaña; en Publicación, Paquete y Publicados.
-- Ver como lector es un estado de Diseño y de Recorridos, no una sección. Colores por lista, tema, biblioteca e inspector son paneles de Diseño.
+- Vista previa es un estado de Diseño y de Recorridos, no una sección. Colores por lista, tema, biblioteca e inspector son paneles de Diseño.
 - Las pestañas de Diseño y de Recorridos se resuelven contra el documento por su identificador estable; las de Datos y Publicación son un catálogo cerrado.
 
 ## Notas
