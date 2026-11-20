@@ -1,7 +1,7 @@
-import { forwardRef, useLayoutEffect, useRef } from "react";
+import { forwardRef, useRef } from "react";
 import type { MarcaPrevia } from "../../../api/codificacion";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { alTerminarLaSalida } from "../../../components/salidaDeModal";
+import { alTerminarLaSalida, useHijosInertesAlSalir } from "../../../components/salidaDeModal";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { X } from "../../../vendor/lucide-react";
 import type { CodigoTabla } from "../tabla/tablaCodificarModelo";
@@ -39,11 +39,10 @@ export const BarraDeSeleccion = forwardRef<AsignarACodigoRef, BarraDeSeleccionPr
   { seleccionadas, conCodigo, cifras, aviso, codigos, comunes, marcas, veces, onAsignar, onCrear, onQuitar, onSoltar, onSalir, saliendo = false, onSalida },
   ref,
 ) {
-  // Mientras sale, nada de lo que contiene recibe foco ni clic (React 18 no conoce el atributo `inert`).
+  // Mientras sale, nada de lo que contiene recibe foco ni clic, pero la barra sí recibe el puntero: un segundo clic
+  // sobre ella no atraviesa a la lista de debajo (igual que la barra de la Vista general de Gráficos).
   const raiz = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    raiz.current?.toggleAttribute("inert", saliendo);
-  }, [saliendo]);
+  useHijosInertesAlSalir(raiz, saliendo);
   return (
     <div
       ref={raiz}

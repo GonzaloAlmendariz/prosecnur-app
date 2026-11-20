@@ -154,6 +154,25 @@ function soltar(levantada: string, zona: string | null) {
   act(() => dnd.props?.onDragEnd?.(fin as never));
 }
 
+describe("Codificar en tarjetas: soltar con viaje del fantasma (P8 del loop)", () => {
+  test("mientras el fantasma viaja al código no asoma la barra de selección; al llegar, se asigna", async () => {
+    await montar("select_one");
+    vi.useFakeTimers();
+    try {
+      const activo = { id: "respuesta:menos colas" };
+      const rect = { top: 0, left: 0, width: 200, height: 120, bottom: 120, right: 200 };
+      act(() => dnd.props?.onDragStart?.({ active: activo } as never));
+      act(() => dnd.props?.onDragEnd?.({ active: activo, over: { id: "codigo:ex_1", rect } } as never));
+      expect(host.querySelector(".pulso-cc-seleccion")).toBeNull();
+      act(() => { vi.runAllTimers(); });
+      expect(host.querySelector(".pulso-cc-seleccion")).toBeNull();
+      expect(boton("menos colas").closest("li")?.querySelector("[data-insignia-id]")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("Codificar en tarjetas: soltar respuestas en un código", () => {
   test("en una pregunta que admite un solo código, soltar mueve la respuesta y no la suma", async () => {
     await montar("select_one");
@@ -319,7 +338,10 @@ describe("Codificar en tarjetas: la barra de selección sale con gesto (C9)", ()
     const saliendo = host.querySelector<HTMLElement>(".pulso-cc-seleccion[data-saliendo]");
     expect(saliendo).not.toBeNull();
     expect(saliendo?.getAttribute("aria-hidden")).toBe("true");
-    expect(saliendo?.hasAttribute("inert")).toBe(true);
+    // La barra absorbe el puntero (un segundo clic no cae en la lista); lo inerte es lo que contiene.
+    expect(saliendo?.hasAttribute("inert")).toBe(false);
+    expect(Array.from(saliendo?.children ?? []).every((hijo) => hijo.hasAttribute("inert"))).toBe(true);
+    expect(saliendo?.children.length).toBeGreaterThan(0);
     expect(saliendo?.textContent).toContain("2 seleccionadas");
     expect(host.querySelector('[role="toolbar"][aria-label="Respuestas seleccionadas"]')).toBeNull();
     act(() => {

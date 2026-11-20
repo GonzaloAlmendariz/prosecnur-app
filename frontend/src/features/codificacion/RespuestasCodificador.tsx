@@ -349,6 +349,8 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     // Sobre un código, asignar y el pulso esperan a que el fantasma llegue: con "Por codificar" la fila sale de
     // la lista al asignarse y, sin ella, el soltado no se animaría (destinoDelSoltado.ts).
     const grupoId = destino?.tipo === "codigo" ? destino.grupoId : null;
+    // La selección se suelta ya: si esperara a la asignación, la barra asomaba los 220 ms del viaje (P8 del loop).
+    if (grupoId) setSeleccion((s) => soltarSeleccion(s));
     destinoDelSoltado.recordar(
       destino ? evento.over?.rect ?? null : null,
       grupoId
