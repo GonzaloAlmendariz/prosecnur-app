@@ -264,6 +264,36 @@ Lo que falta frente a Tableau o Power BI, por valor para el analista, según la 
 
 Contrato de Superficie según la QA: C2 no conforme en Panorama; C4 no conforme a 1024; Recorridos sin grupos de geometría declarados (C1); mapas conformes.
 
+## Hallazgos de la tercera QA (versión 10 del prototipo)
+
+QA independiente del 2026-11-20 con Acreditación y telefónico en profundidad a 1440 y muestreo a 1280, 1024 y 390; territorial y presencial en una pasada de lectura. Veredicto: no lista. Geometría base sin desbordes ni errores de consola; fallan contenidos que ninguna métrica ve. No recorrió en detalle estantes, formato, alineación ni temas. Capturas en la carpeta de continuidad, `qa/qa-v10/`. El lead comprobó S2 y R9 en `F-acnur_pdm-panorama-p-dos-1440.png`, y S9 con `grep` sobre los datos del prototipo. Todos van en la versión 11.
+
+| # | Gravedad | Hallazgo | Estado |
+|---|---|---|---|
+| S1 | Grave | Telefónico: dos preguntas distintas con el mismo rótulo y rayadas sin causa en una escala; rótulos repetidos en Datos (también en Acreditación) | Pendiente |
+| S2 | Grave | El Hallazgo dice "Con este filtro la cifra no se publica: tiene menos de 5 casos" con base de 67, y en el telefónico incluso sin filtro | Pendiente (visto por el lead) |
+| S3 | Medio | "Oculta para proteger otra opción" se corta en el borde de la cifra clave | Pendiente |
+| S4 | Medio | Acreditación: radar de unos 1,150 px de alto con rótulos de 40 px | Pendiente |
+| S5 | Medio | Mapas de calor: celdas protegidas y de base insuficiente con dos marcas sin leyenda | Pendiente |
+| S6 | Medio | Barras apiladas y cruces rayados sin texto de causa | Pendiente |
+| S7 | Medio | Títulos de pregunta truncos ("Cómo se enteró del Espacio de Protección de") y marcador crudo `${sede_ppl}` en la biblioteca | Pendiente |
+| S8 | Medio | Nombres de página por rango que se leen como frase rota ("Datos del estudiante a Misión y propósitos") | Pendiente |
+| S9 | Medio | Presencial: opciones con "(NO LEER)" en el gráfico, números de distrito sin leyenda y el nombre de carpeta del proyecto en la barra | Pendiente; el nombre de carpeta es del cliente y está en los datos del artefacto publicado (comprobado por el lead) |
+| S10 | Medio | A 390 el editor no deja llegar a Datos, Recorridos ni Publicación | Pendiente |
+| S11 | Medio | Empezar a 390: tarjetas cortadas | Pendiente |
+| S12 | Medio | Colores por lista: listas con el mismo nombre que solo cambian en mayúsculas; "Todo el tablero" tapado en Alcance | Pendiente |
+| S13 | Medio | La Ficha técnica del lector trae un aviso para quien edita y no dice que la base es la del estudio con un filtro activo | Pendiente |
+| S14 | Menor | Leyenda con mayúsculas mezcladas y segmento gris separado de su barra | Pendiente |
+| S15 | Menor | Bloques estirados a la altura del vecino con 150 a 350 px en blanco | Pendiente |
+| S16 | Menor | Datos unidos por comas, "27 consultas distintas", Género con 3 categorías y 2 declaradas | Pendiente |
+| S17 | Menor | Interruptores de agrupar que no cambian nada; filas "No calculado para este estudio" | Pendiente |
+| S18 | Menor | La barra de pasos tapa la última fila al presentar; todos los pasos se titulan "Panorama" | Pendiente |
+| S19 | Menor | "7 Casos / 7 casos" repetido; títulos largos cortados en la barra | Pendiente |
+| S20 | Menor | Bloque nuevo de 227 px de ancho; columna Casos cortada en la tabla | Pendiente |
+| S21 | Menor | Descripciones de estudio cortadas sin puntos suspensivos en Empezar | Pendiente |
+
+Estado de la segunda QA según esta: R1 parcial (S2); R2, R4, R6, R7, R8 y R10 conformes; R3 conforme en el telefónico; R5 conforme a 1024; R9 parcial (el mapa ignora el filtro Sede aunque el encabezado lo muestre, y la Ficha técnica sigue en el total); R11 no hecho (los segmentos apilados no filtran al clic); R12 parcial (S10, S11).
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Dónde quedó |
