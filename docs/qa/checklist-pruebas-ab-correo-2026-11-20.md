@@ -80,14 +80,24 @@ Rama 3. Sólo Gonzalo da este checklist por terminado. Parte de lo construido el
   y carga en Mailchimp. Queda fuera de esta unidad: la tabla de Correo personal (ya commiteada) esconde "Rechazados"
   tras scroll horizontal a 1024.
 
-## Decisiones pendientes de Gonzalo (20/11)
+## Decisiones de Gonzalo (20/11)
 
 | Decisión | Opciones | Estado |
 |---|---|---|
-| Tarjeta vieja "Efecto del correo personal" | aceptar su reemplazo por el bloque "Resultado" (ya hecho en el código) o volver a ponerla | bloqueado: pregunta hecha |
-| `ResultadosDeHorarios.tsx` sin uso en la vista | borrarlo (y mover `TarjetaDeRonda` del test) o conservarlo. Solo lo importa `SeguimientoVista.test.tsx` | bloqueado: borrado con doble confirmación |
-| "Ajustes de la lectura" enlazable | declarar el panel en `PANELES_POR_MODULO` y abrirlo con `usePanelDireccionable`, o dejarlo con estado del store | bloqueado: pregunta hecha |
-| Formato de miles | coma "9,074" en pantalla y PDF (el backend usa coma en 196 lugares, espacio en 13) o espacio "9 074" en ambos | bloqueado: pregunta hecha |
+| Tarjeta vieja "Efecto del correo personal" | aceptar su reemplazo por el bloque "Resultado" o volver a ponerla | decidido: se deja el reemplazo |
+| `ResultadosDeHorarios.tsx` sin uso en la vista | borrarlo o conservarlo. Solo lo importaba `SeguimientoVista.test.tsx` | hecho: borrado a pedido de Gonzalo, con su test y `resultados`/`horizonte` del store (fbbb2fd3c) |
+| "Ajustes de la lectura" enlazable | declarar el panel en `PANELES_POR_MODULO` o dejarlo con estado del store | hecho: `?panel=ajustes-lectura` (fbbb2fd3c) |
+| Formato de miles | coma "9,074" o espacio "9 074" en pantalla y PDF | hecho: coma en los dos (1340ef964) |
+
+## Informe en lenguaje llano (20/11, pedido de Gonzalo: "más fácil de entender")
+
+Hecho en 1340ef964 y leído entero sobre el render real (7 páginas). La portada responde primero: "3 de 7"
+recordatorios con una hora claramente mejor, el canal ("+0.52 puntos con correo personal; puede ser azar"), la base
+(7,738 completas hasta el corte), una tabla con el resultado en palabras y las conclusiones. El valor p se lee como
+"diferencia clara" o "puede ser azar"; la razón de odds y el nombre de la prueba salen del cuerpo y quedan en "Cómo
+se midió", que explica puntos, valor p, quiénes cuentan y por qué 24 horas. Las conclusiones, que también ve la
+pantalla, quedaron en frases cortas (los recordatorios sin diferencia en una sola línea; los grupos cruzados
+explicados). Pendiente: test HTTP del router de la medición.
 
 ## Traspaso (2026-11-20, para continuar desde otra cuenta o sesión)
 
