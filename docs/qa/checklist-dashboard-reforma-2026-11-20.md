@@ -295,6 +295,37 @@ QA independiente del 2026-11-20 con Acreditación y telefónico en profundidad a
 
 Estado de la segunda QA según esta: R1 parcial (S2); R2, R4, R6, R7, R8 y R10 conformes; R3 conforme en el telefónico; R5 conforme a 1024; R9 parcial (el mapa ignora el filtro Sede aunque el encabezado lo muestre, y la Ficha técnica sigue en el total); R11 no hecho (los segmentos apilados no filtran al clic); R12 parcial (S10, S11).
 
+## Hallazgos de la cuarta QA (versión 11 del prototipo)
+
+QA independiente del 2026-11-20 sobre los cuatro estudios a 1440 y muestreo a 1710, 1366, 1280, 1024 y 390, con lo nuevo de la versión 11 en detalle. Veredicto: no lista para mostrar. Sin errores de consola ni desbordes; tipografía, filtros en tres niveles, líneas, dispersión, ordenar, alineación y temas funcionan. El nombre del cliente no aparece en ninguna de las 21 vistas recorridas. No recorrió "Explorar el tablero", el arrastre con guías, el teclado completo ni el tema oscuro a fondo. Capturas en la carpeta de continuidad, `qa/qa-v11/`. Todos van en la versión 12.
+
+| # | Gravedad | Hallazgo | Estado |
+|---|---|---|---|
+| T1 | Medio | La barra de filtros fija de la Vista previa es translúcida y deja ver los bloques que pasan por debajo, en todos los anchos | Pendiente |
+| T2 | Medio | Títulos de bloque repetidos en una misma página en Acreditación y presencial, y tres entradas iguales en la biblioteca (S1 sigue parcial) | Pendiente |
+| T3 | Medio | El mapa ignora el filtro fijo de la página: cifras con 222 casos y mapa que dice "Suman 1,283 casos", sin decirlo en su pie | Pendiente |
+| T4 | Medio | La dispersión acepta una tercera pregunta y la ignora sin avisar | Pendiente |
+| T5 | Medio | Dispersión: rótulos sin halo que no se sabe de qué punto son, puntos sin nombre y causa de exclusión difícil de leer | Pendiente |
+| T6 | Medio | Líneas con una sola escala une con una línea las opciones de respuesta, que no son un eje continuo; el pie habla de "olas" | Pendiente |
+| T7 | Medio | Formato: buscar un ajuste sin resultados deja el panel en blanco; el campo queda cortado al desplazarse | Pendiente |
+| T8 | Medio | Acreditación: la página "Docentes" abre con un bloque de recursos e infraestructura | Pendiente |
+| T9 | Medio | Mapa de calor: números grises de base sin explicar y encabezado "Total" 8 px más abajo que los demás | Pendiente |
+| T10 | Menor | Ordenar: el inspector y el encabezado ofrecen opciones distintas; "Otros" queda en medio en el orden alfabético; sin orden de menor a mayor | Pendiente |
+| T11 | Menor | Formato condicional acepta umbrales solapados y una meta de 250 % | Pendiente |
+| T12 | Menor | Interruptores de agrupar que no cambian nada (S17 sigue) | Pendiente |
+| T13 | Menor | Bloques estirados con 60 a 130 px en blanco (S15 sigue parcial) | Pendiente |
+| T14 | Menor | Tabla en bloque angosto con la columna Porcentaje cortada (S20 sigue) | Pendiente |
+| T15 | Menor | Los segmentos de cruce y las celdas del mapa de calor filtran con clic pero no con teclado | Pendiente |
+| T16 | Menor | Tipografía: Ctrl+Z no deshace con el foco en un deslizador, "Aplicar a la página" sin confirmación, estilos de selección distintos entre controles | Pendiente |
+| T17 | Medio | Vista previa a 1024x600: cabecera y filtros ocupan 340 de 600 px | Pendiente |
+| T18 | Menor | Los pies de líneas, dispersión y mapa de calor no dicen el filtro que sí aplican | Pendiente |
+| T19 | Menor | Controles con aspecto de formulario: posición en cuatro casillas, barra de alineación sin rótulos, pasos de recorrido sin miniatura, nombres cortados en la biblioteca de bloques, plantillas con siluetas | Pendiente |
+| T20 | Menor | Listas de colores nombradas "X a Y", Publicación con media pantalla vacía, rótulo corto cortado en Datos, temas con nombres duplicados | Pendiente |
+
+Estado de la tercera QA según esta: S2, S3, S4, S6, S7, S9 a S14, S16, S18, S19 y S21 conformes; S1 parcial (T2); S5 parcial (T9); S8 conforme en páginas (T20 en listas de colores); S15 parcial (T13); S17 no conforme (T12); S20 pendiente (T14). R9 conforme salvo el filtro fijo de página (T3); R11 conforme con clic, sin teclado (T15).
+
+Lo que más acercaría el editor a Tableau o Power BI según la QA: resaltado cruzado entre bloques al hacer clic; dispersión y líneas con rótulos sin colisiones y detalle del puntero completo; panel de formato con posición en píxeles y validación; miniaturas reales en Empezar, Recorridos y Temas; barra de filtros del lector compacta y opaca. Dos funciones nuevas sugeridas: duplicar una página con otro filtro fijo y comparar contra el total dentro del mismo bloque.
+
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
 | # | Decisión | Por qué | Dónde quedó |
