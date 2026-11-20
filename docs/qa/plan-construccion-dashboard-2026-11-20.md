@@ -349,6 +349,8 @@ QA independiente en los cinco viewports, con los cuatro estudios, accesibilidad 
 | 4 | Mapa con dos filtros (área más dos filtros, tres variables) | (a) El mapa responde a un filtro más su variable territorial. (b) Se mantiene como en el prototipo, con una enmienda del §7 que cuente el área como un filtro más | (a) se pierde lo que se vio en `17-mapa-dos-filtros`. (b) hacen falta revisión metodológica y más estados en el paquete |
 | 5 | Enmienda del ADR 0151 | Aprobar o no: documento `v1` ampliado sin subir el schema; parámetros de alcance `filtro` y `vista`; inspector y biblioteca como zonas fijas; superficie publicada fuera del kit; datos del paquete legibles desde el disco | Sin ella no arranca E0 |
 
+Respuestas de Gonzalo del 2026-11-20: decisión 1, opción (a); decisión 2, opción (a), ya autorizada en la indicación 23; decisión 3, opción (b), con Recorridos; decisión 4, opción (a), un filtro en mapas; decisión 5, se procede con la enmienda.
+
 Sigue pendiente de antes la cuenta del destino público (D9), que no hace falta para la primera versión.
 
 ## 7. Estimación

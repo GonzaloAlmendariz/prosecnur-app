@@ -441,6 +441,9 @@ Estado de la sexta QA según esta: W1, W2, W3, W5, W6, W7, W8, W9, W12, W13, W15
 | P10 | Pestañas actuales | Dimensiones no se cubre todavía (indicación 14). No se borra nada |
 | P11 | Opciones con 1 a 4 casos (supresión complementaria), respondida el 2026-11-20 a las ~11:00 | "Estricta solo con filtro": en el total del estudio se publican las opciones grandes y la de 1 a 4 casos dice "Menos de 5 casos", aceptando que se deduce restando; con un filtro activo rige la regla anterior. Pasa por revisión metodológica antes de cambiar el ADR 0151, el motor y el prototipo |
 | P12 | Preguntas que también son filtro, respondida el 2026-11-20 a las ~11:00 | "Sin complementaria en filtros": a una pregunta que es variable de filtro declarada no se le aplica la supresión complementaria, porque sus tamaños ya salen en la base de cada bloque filtrado ("Hombre 640"). La opción de 1 a 4 casos sigue oculta |
+| C1 | Convivencia con el Dashboard actual durante la construcción (2026-11-20, ~17:10) | "Abre en el actual": el módulo sigue abriendo en el Dashboard de hoy, rotulado "Tablero anterior"; las secciones nuevas aparecen al lado desde la primera etapa |
+| C2 | Alcance de la primera versión utilizable | "Sí, con Recorridos": tablero, mapas, publicación como carpeta y Recorridos |
+| C3 | Mapa con dos filtros | "Un filtro en mapas": el mapa responde a un filtro a la vez; con dos filtros activos dice a cuál responde |
 | P13 | Opciones sin cifra que se deducen por su suma (dos que suman 2, 8 o 6), respondida el 2026-11-20 a las ~15:30 | "Dejarlo así": queda como límite aceptado y escrito en el ADR 0151, sección 7. No se oculta ninguna opción más |
 
 ## Pendientes de Gonzalo
