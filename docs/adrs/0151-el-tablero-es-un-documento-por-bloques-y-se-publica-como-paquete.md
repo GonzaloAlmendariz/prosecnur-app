@@ -125,6 +125,13 @@ no calcula ninguna cifra. Las funciones propias del Dashboard actual (`.dashboar
     total. La URL no listada (P4) no es control de acceso, así que este límite queda escrito.
   - Un filtro fijo de bloque o de página cuenta como filtro para esta regla y entra en el tope de dos variables. Un
     bloque que no responde a los filtros muestra el total del estudio y lo dice cuando hay un filtro activo.
+  - El umbral de 30 casos protege la estabilidad de la estimación, no la confidencialidad. Con una base de 5 a 29,
+    ningún largo, área ni color se calcula como conteo sobre base: las barras van en una escala de casos común al
+    bloque y sin pista que represente la base, y las escalas apiladas y los cruces muestran los conteos como números.
+  - Pendiente de decisión (P13): dos opciones ocultas cuya suma admite un solo reparto se despejan exactas (dos de
+    menos de 5 que suman 2 u 8; una de menos de 5 y una oculta para protegerla que suman 6). Medido en el prototipo, en
+    estados con filtro: 56 en Acreditación, 4 en el territorial, 9 en el telefónico y 7 en el presencial. Mientras no
+    se decida, rige la regla sin ese caso.
   - Deuda abierta, fuera de esta decisión: una categoría de filtro con 1 a 4 casos, o los casos con el filtro vacío, se
     despejan por diferencia entre estados (total menos las categorías publicadas). Ninguna supresión dentro de una tabla
     lo evita. Hasta que el armado del paquete lo audite, el editor avisa de esas categorías y el visor publicado no
