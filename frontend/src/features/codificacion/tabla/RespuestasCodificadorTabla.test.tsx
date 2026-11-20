@@ -162,6 +162,19 @@ describe("RespuestasCodificador: conmutador de vista", () => {
 });
 
 describe("RespuestasCodificador: codificar en la tabla", () => {
+  // P7 del loop (19/11): en la tabla, asignar con Enter no daba gesto ni a la insignia ni al libro de códigos; el
+  // pulso del libro solo lo marcaba el soltado de un arrastre, que la tabla no tiene.
+  test("lo asignado con Enter entra con gesto en la fila y el código que recibe hace su pulso en el libro", async () => {
+    await montar("select_one");
+    act(() => radio("Tabla").click());
+    expect(host.querySelector(".pulso-ct-insignia[data-recien-agregado]")).toBeNull();
+    expect(host.querySelector("[data-recibio]")).toBeNull();
+    escribir("2");
+    tecla("Enter");
+    expect(host.querySelector(".pulso-ct-fila .pulso-ct-insignia[data-recien-agregado]")).not.toBeNull();
+    expect(host.querySelector(".pulso-ct-libro-fila[data-recibio]")).not.toBeNull();
+  });
+
   test("lo asignado con Enter llega al guardado de siempre", async () => {
     await montar("select_one");
     act(() => radio("Tabla").click());

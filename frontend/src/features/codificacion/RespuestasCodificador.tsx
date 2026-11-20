@@ -223,6 +223,8 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     const paso = `${nombreDelLote(claves)} ${claves.length === 1 ? "asignada" : "asignadas"} al código ${rotulo}`;
     const resultado = mesa.cambiar((gs) => asignarVarias(gs, claves, grupoId, esSM), paso);
     anunciar(`${paso}.`);
+    // El código que recibe hace su pulso por cualquier camino: soltar, Enter en la tabla o la barra (P7 del loop).
+    pulso.marcar(grupoId);
     // El aviso del prototipo tras asignar en tarjetas, con "Deshacer" (Cmd o Ctrl y Z hace lo mismo). En la
     // tabla, donde se asigna fila tras fila con Enter, no se avisa cada vez.
     if (despues !== "quedarse") {
@@ -354,10 +356,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     destinoDelSoltado.recordar(
       destino ? evento.over?.rect ?? null : null,
       grupoId
-        ? () => {
-            pulso.marcar(grupoId);
-            asignar(levantadas, grupoId, "soltar");
-          }
+        ? () => asignar(levantadas, grupoId, "soltar")
         : undefined,
     );
   }

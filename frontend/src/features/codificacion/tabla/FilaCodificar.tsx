@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { useRecienAgregados } from "../../../components/useRecienAgregados";
 import { InsigniaCodigo } from "./InsigniaCodigo";
 import type { FilaTabla } from "./tablaCodificarModelo";
 import "./tablaCodificar.css";
@@ -35,6 +36,8 @@ export const FilaCodificar = memo(function FilaCodificar({
   onQuitar,
   alMontar,
 }: FilaCodificarProps) {
+  // El código recién asignado entra con el gesto de recién agregado, como en la vista de tarjetas (P7 del loop).
+  const recientes = useRecienAgregados(fila.codigos.map((c) => c.id), fila.clave);
   return (
     <div
       ref={alMontar}
@@ -90,6 +93,7 @@ export const FilaCodificar = memo(function FilaCodificar({
               codigo={codigo}
               respuesta={fila.texto}
               enfocable={activa}
+              recienAgregada={recientes.has(codigo.id)}
               onQuitar={() => onQuitar(fila.clave, codigo.id)}
             />
           ))}
