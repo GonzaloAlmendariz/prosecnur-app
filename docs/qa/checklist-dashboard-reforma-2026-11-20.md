@@ -215,6 +215,7 @@ Enlace (privado, el mismo para todas las versiones): https://claude.ai/artifact/
 | 7 | 2026-11-20 | Pulido de "Colores por lista": el selector de color se abre alineado con su muestra y vela la zona que tapa; "Alcance" sin texto partido; biblioteca en filas compactas, con 14 paletas a la vista a 1440x1000 y la aplicada marcada. Estantes de variables en el inspector: Pregunta o Preguntas, Color, Columnas, Filas, Detalle y Filtro del bloque, con fichas removibles, arrastre desde la biblioteca y causa escrita en cada casilla que no admite la variable; soltar un filtro en Color convierte el bloque en cruce; el filtro del bloque se combina con el de la página | Visto por el lead en `10-estantes-color-1440.png`: los estantes funcionan y se ven al nivel del editor de colores. Defectos: el título del bloque usa el enunciado completo y ocupa cuatro líneas; tras convertir un bloque queda media rejilla vacía. Faltan panel de formato, agrupaciones con "Otros", formato condicional, alineación, temas, recorridos completos y mapas con dos filtros. Sin QA independiente |
 | 8 | 2026-11-20 | La app resuelve sola el contraste del rótulo y la separación de colores al aplicar una paleta; fuera la lista de avisos, "Corregir" y las cifras de contraste; la simulación de visión pasó a un menú "Vista". Tipo de gráfico: galería con miniaturas de los datos reales al soltar una pregunta, con el recomendado primero y los no disponibles con su causa; "Tipo de gráfico" como primer control del inspector, botón en el encabezado del bloque y tecla T; cifra destacada con su control "Cifra". Títulos con rótulo corto y enunciado al pasar el puntero; acción "Acomodar". Formato del bloque en seis secciones plegables con buscador, restablecer por sección y copiar y pegar formato | Visto por el lead en `9-galeria-vista-previa-1440.png`: la galería y el control del inspector están al nivel pedido. Defectos: la galería se abre sobre el centro del tablero y tapa bloques; al cambiar de tipo hay un fundido y las barras no se reacomodan; "Promedio" no está calculado en ningún estudio. Faltan agrupaciones con "Otros", recorridos completos, formato condicional, alineación, temas y mapas con dos filtros. Sin QA independiente |
 | 9 | 2026-11-20 | Agrupaciones (opciones chicas en "Otros", calculadas en R en el total y en cada filtro, con el mínimo aplicado después de agrupar; suma desfavorable de las escalas; nombre editable, orden y las n primeras). Recorridos completos: Grabar paso (tecla G) desde cualquier estado, titular y nota del expositor, presentación a pantalla completa con el bloque en foco, "Explorar el tablero" y volver al paso, lectura por desplazamiento en Vista previa. Galería de tipos anclada al lado del bloque; barras que se reacomodan al cambiar de tipo. Color por valor y línea de referencia. Barra de alineación, guías y posición exacta. Temas: tres de partida, guardar y aplicar a otro estudio. Mapa con dos filtros en el estudio territorial | Visto por el lead en `13-recorrido-presentando-1440.png`: el recorrido se presenta sobre el mismo tablero, con el bloque en foco y la barra de pasos. La agrupación NO resolvió el pendiente P11 (ver "Pendientes de Gonzalo"). Unir opciones a mano no está calculado. Los datos pesan 1.1 MB y la página 2.4 MB. Segunda QA independiente en curso |
+| 10 | 2026-11-20 | Solo correcciones de la segunda QA. Una opción oculta por la supresión complementaria se rotula "Oculta para proteger otra opción" y ya no "Menos de 5 casos"; los bloques se miden al crearse y al cambiar de tipo; las plantillas cargan acomodadas; por debajo de 1,180 px las herramientas de la barra se pliegan en un menú y las cuatro secciones quedan alcanzables; "Colores por lista" apila sus zonas en pantallas angostas; una sola cuenta de combinaciones de filtros en Datos y en Publicación; la lista en edición se repinta al aplicar una paleta; el contador de Publicados se actualiza; cambiar de sección apaga Vista previa; el clic en una barra o un distrito filtra por defecto; los estantes que el bloque no admite se ocultan; aviso de ancho mínimo a 390 px | Visto por el lead en `18-v10-protegida-1440.png`: con el filtro Sexo en Hombre, dos de las cuatro cifras clave aparecen como "Oculta para proteger otra opción" con base de 640 casos. Parcial según el escritor: el pie de cada bloque con su base bajo dos filtros (R9), el clic en segmentos de barras apiladas (R11) y parte del lenguaje. Abierto: Datos, Filtros publica el conteo de cada categoría de un filtro aunque la pregunta oculte esa misma cifra. Sin tercera QA |
 
 ## Hallazgos de la QA de la versión 2 del prototipo
 
@@ -246,18 +247,18 @@ QA independiente del 2026-11-20 sobre el estudio territorial completo a 1440 y m
 
 | # | Gravedad | Hallazgo | Estado |
 |---|---|---|---|
-| R1 | Grave | Con el filtro Sexo, la cifra "Recuerda mensajes de solidaridad" dice "Menos de 5 casos" con base de 640 casos. Hipótesis del lead, sin confirmar: una tercera opción con 1 a 4 casos activa la supresión complementaria y oculta la opción "Sí"; el texto es falso para esa opción. Es el mismo problema del pendiente P11, ahora sobre una cifra principal | En la versión 10; se pidió la causa exacta y cuántas cifras afecta |
-| R2 | Grave | Un bloque de barras recién creado corta sus filas y una pisa el texto de la base | En la versión 10 |
-| R3 | Grave | La plantilla Panorama del territorial carga con bloques de 708 px de alto para tres líneas y ocho columnas vacías | En la versión 10 |
-| R4 | Grave | A 1024x600, "Recorridos" y "Publicación" quedan tapados por otros botones de la barra | En la versión 10 |
-| R5 | Grave | "Colores por lista" a 1024: controles montados y título partido letra por letra | En la versión 10 |
-| R6 | Medio | Las combinaciones de filtros se cuentan distinto en Datos, Filtros (608, 162 y 247), en Mínimo de casos (253, 19 y 25) y en Publicación (1,392) | En la versión 10 |
-| R7 | Medio | Tras aplicar una paleta, la lista en edición sigue mostrando los colores anteriores | En la versión 10 |
-| R8 | Medio | Después de publicar, "Publicados" sigue en 0 | En la versión 10 |
-| R9 | Medio | En una presentación con dos filtros, la cifra dice 33 casos y el mapa "Total: 29 casos", sin explicación | En la versión 10 |
-| R10 | Medio | Con Vista previa encendida, "Recorridos" muestra el lector y no el editor | En la versión 10 |
-| R11 | Medio | Un estante rechaza un segmento con un mensaje duplicado | En la versión 10 |
-| R12 | Menor | Una alineación sin efecto ocupa un paso de deshacer; el editor a 390 px se desmorona | En la versión 10 |
+| R1 | Grave | Con el filtro Sexo, la cifra "Recuerda mensajes de solidaridad" dice "Menos de 5 casos" con base de 640 casos. Hipótesis del lead, sin confirmar: una tercera opción con 1 a 4 casos activa la supresión complementaria y oculta la opción "Sí"; el texto es falso para esa opción. Es el mismo problema del pendiente P11, ahora sobre una cifra principal | Causa confirmada en la versión 10: es la supresión complementaria; el texto se corrigió. La regla sigue vigente y depende del pendiente P11 |
+| R2 | Grave | Un bloque de barras recién creado corta sus filas y una pisa el texto de la base | Corregido en la versión 10 según el escritor |
+| R3 | Grave | La plantilla Panorama del territorial carga con bloques de 708 px de alto para tres líneas y ocho columnas vacías | Corregido en la versión 10 según el escritor |
+| R4 | Grave | A 1024x600, "Recorridos" y "Publicación" quedan tapados por otros botones de la barra | Corregido en la versión 10 según el escritor |
+| R5 | Grave | "Colores por lista" a 1024: controles montados y título partido letra por letra | Corregido en la versión 10 según el escritor |
+| R6 | Medio | Las combinaciones de filtros se cuentan distinto en Datos, Filtros (608, 162 y 247), en Mínimo de casos (253, 19 y 25) y en Publicación (1,392) | Corregido en la versión 10 según el escritor |
+| R7 | Medio | Tras aplicar una paleta, la lista en edición sigue mostrando los colores anteriores | Corregido en la versión 10 según el escritor |
+| R8 | Medio | Después de publicar, "Publicados" sigue en 0 | Corregido en la versión 10 según el escritor |
+| R9 | Medio | En una presentación con dos filtros, la cifra dice 33 casos y el mapa "Total: 29 casos", sin explicación | Parcial en la versión 10 |
+| R10 | Medio | Con Vista previa encendida, "Recorridos" muestra el lector y no el editor | Corregido en la versión 10 según el escritor |
+| R11 | Medio | Un estante rechaza un segmento con un mensaje duplicado | Corregido en la versión 10 según el escritor |
+| R12 | Menor | Una alineación sin efecto ocupa un paso de deshacer; el editor a 390 px se desmorona | Corregido en la versión 10 según el escritor |
 
 Lo que falta frente a Tableau o Power BI, por valor para el analista, según la QA: filtrar con un clic en el gráfico por defecto (entra en la versión 10); tipografía en Formato; gráficos de líneas, áreas, dispersión y combinados; ocultar los estantes que no aplican (entra en la versión 10); renombrar una opción desde la leyenda; ordenar desde el propio gráfico; miniatura por paso en los recorridos. La QA encontró la galería de tipos mejor resuelta que la de Tableau y el editor de colores al nivel de Power BI.
 
@@ -294,6 +295,17 @@ Las cinco decisiones de abajo quedaron respondidas el 2026-11-20 (tabla anterior
 
 - La cuenta y el token del destino cuando el loop llegue a publicar afuera (D9).
 - **P11, opciones con muy pocos casos.** La regla del mínimo oculta una opción con 1 a 4 casos y, para que no se despeje restando, oculta además la opción visible más chica. Caso medido en el estudio presencial, pregunta Sexo: una opción con cerca del 30 % de los casos, otra con cerca del 70 %, una tercera con 2 casos y una cuarta con ninguno. La regla oculta la de 2 casos y, con ella, la del 30 %: el gráfico queda con una sola barra. Agrupar en "Otros" (versión 9 del prototipo) no lo arregla: "Otros" reúne los mismos 2 casos, sigue por debajo de 5 y vuelve a arrastrar a la opción grande. En los cuatro estudios ninguna pregunta nominal junta 5 casos en "Otros". La segunda QA encontró el mismo efecto sobre cifras principales con un filtro activo (hallazgo R1). Opciones: (a) mantener la regla; (b) publicar las opciones grandes y marcar la chica como "Menos de 5 casos", aceptando que restando del total se deduce cuántos casos tiene; (c) la opción b solo en el total del estudio, y la regla estricta cuando hay un filtro activo, que es donde un grupo chico puede señalar a personas concretas. Mientras no decida rige (a). Las cifras exactas del caso están en la carpeta de continuidad del loop.
+
+  Cuántas opciones quedan ocultas por esta regla en el prototipo, sin contar las que de verdad tienen menos de 5 casos (medido en la versión 10):
+
+  | Estudio | En el total | Con un filtro | Con dos filtros |
+  |---|---|---|---|
+  | Territorial | 3 | 53 | 237 |
+  | Acreditación | 34 | 219 | 337 |
+  | Telefónico | 9 | 35 | 48 |
+  | Presencial | 1 | 89 | 362 |
+
+  En el territorial, con el filtro Sexo, caen dos de las cuatro cifras clave de la página principal, cada una con una base de 640 casos.
 
 | # | Qué decide | Opciones | Mientras tanto |
 |---|---|---|---|
