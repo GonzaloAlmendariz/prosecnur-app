@@ -1,0 +1,182 @@
+# Checklist: reforma del módulo Dashboard
+
+Versión del 2026-11-20. Loop indefinido abierto por Gonzalo; solo él lo da por terminado.
+
+Pedido textual: "Reformemos por completo y llevemos al siguiente nivel el Módulo de dashboard, me gustaría una plataforma súper intuitiva, de drag and drop con edición profesional y sofisticada que permita mostrar resultados de forma sofisticada, animada. Normalmente usábamos Hugging Face Spaces pero si hay recurso mejor que nos permita publicar sin subir todo un repo (que la app ahora hace muchísimas más cosas que hacer dashboard) bienvenido. Tenemos que diseñar todos los nuevos mecanismos que va a tener para que pueda mostrar información de forma sistemática, elegante, animada, eficiente."
+
+## Indicaciones
+
+| # | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| 1 | Reforma completa del módulo Dashboard | `frontend/src/features/dashboard/`, `api/R/dashboard_*.R`, `router_dashboard.R` | Pendiente. Etapa D1 en curso (inventario) |
+| 2 | Plataforma muy intuitiva | Editor nuevo del módulo (por diseñar en D2) | Pendiente |
+| 3 | Arrastrar y soltar | Lienzo del editor (por diseñar en D2) | Pendiente |
+| 4 | Edición profesional y sofisticada | Inspector, temas y controles del editor (D2) | Pendiente |
+| 5 | Resultados mostrados de forma sofisticada y animada | Catálogo de bloques y sistema de animación (D2) | Pendiente |
+| 6 | Publicar sin subir todo el repo | Hoy: `api/R/dashboard_publish*.R` sube `api/`, `frontend/`, `launcher/` y un Dockerfile a un Space de Hugging Face. Alternativa por decidir en D2 | Pendiente. Investigación de destinos en D1 |
+| 7 | Mecanismos nuevos para mostrar información de forma sistemática, elegante, animada y eficiente | Documento de diseño y ADR (D2, D4) | Pendiente |
+| 8 | Prototipo navegable aprobado por Gonzalo antes de construir (respuesta del 2026-11-20) | `tmp/revamp-dashboard/` más artefacto publicado en privado | Pendiente. Etapa D3 |
+| 9 | "Si no apruebo el prototipo, tú sigue mejorándolo loop tras loop hasta que te dé el OK, peina nuevas funciones, nuevas animaciones, pero no te detengas esperando" | El mismo prototipo, versión tras versión; registro en "Versiones del prototipo" | Vigente desde que exista la primera versión |
+
+## Recorrido
+
+| Etapa | Qué entrega | Estado |
+|---|---|---|
+| D1 | Descubrimiento: inventario del Dashboard actual, de la publicación actual y de los destinos posibles | Hecho el 2026-11-20: tres reportes recibidos y volcados abajo |
+| D2 | Documento de diseño: modelo del tablero, catálogo de bloques, interacción, animación, publicación | Hecho el 2026-11-20: `docs/qa/diseno-dashboard-2026-11-20.md`, versión 2, revisado contra los ADR vigentes y corregido |
+| D3 | Prototipo navegable con datos de un proyecto de referencia | Pendiente. Lo aprueba Gonzalo; mientras no lo apruebe se mejora en cada vuelta, sin esperar |
+| D4 | Contrato congelado y ADR | Pendiente |
+| D5 | Motor: modelo del tablero y cómputo de bloques en el backend | Pendiente |
+| D6 | Editor: lienzo de arrastrar y soltar | Pendiente. Depende de D3 aprobado |
+| D7 | Bloques y animación | Pendiente. Depende de D3 aprobado |
+| D8 | Visor publicado y paquete de publicación | Pendiente |
+| D9 | Publicación al destino elegido | Pendiente. Publicar afuera exige la cuenta y el visto bueno de Gonzalo |
+| D10 | Paso de los tableros existentes al modelo nuevo y retiro de las pestañas viejas | Pendiente. El borrado exige confirmación de Gonzalo |
+| D11 | QA en la matriz de viewports, rendimiento y accesibilidad | Pendiente |
+
+## Lo que se sabe del estado actual
+
+Comprobado el 2026-11-20 leyendo el árbol (`wc -l`, `ls`, `deploy/README.md`, ADR 0007):
+
+- El módulo tiene cuatro pestañas fijas (Resumen, Dimensiones, Relación, Base de datos) y cuatro paneles (personalizar, paletas, publicar, fuente). No hay lienzo ni bloques: la composición está escrita en el código.
+- Frontend: unas 21.000 líneas en `frontend/src/features/dashboard/`. Los archivos más grandes son `tabs/DimensionesTab/index.tsx` (3.471), `theme/tokens.css` (2.603), `customize/DashboardCustomizeDialog.tsx` (1.319) y `store.ts` (1.110). Gráficos con Plotly, cargado aparte del bundle principal.
+- Backend: unas 7.100 líneas entre `dashboard_*.R`, `router_dashboard.R` e `interactivo_dashboard.R`.
+- Publicación: el tablero publicado es la app entera en modo público. Se sube a un Space de Hugging Face con Docker (R, Plumber y el frontend compilado) más un `.pulso` preparado y podado (ADR 0122). La primera construcción tarda de 10 a 15 minutos según `deploy/README.md`.
+- ADR 0007 exige que el tablero publicado sea de solo lectura y que un cambio de ese modelo lleve ADR nuevo.
+
+## Inventario del módulo actual (D1)
+
+Reporte de solo lectura del 2026-11-20 sobre `router_dashboard.R`, `dashboard_*.R`, `store.ts`, `useDashboardData.ts` y `deploy/`. No se corrieron tests ni se midió un `.pulso` preparado real.
+
+**Cómo calcula.** Cada interacción del lector (filtrar, cambiar de sección, paginar la base) es una llamada al backend con los filtros en el cuerpo. No hay un endpoint por bloque: hay uno por pestaña o por vista.
+
+| Qué pide el lector | Endpoint | Cuándo se llama |
+|---|---|---|
+| Resumen de una sección | `POST resumen/seccion` (`.dashboard_resumen_payload`) | Por sección y por filtro |
+| Indicadores de cabecera | `POST resumen/kpis` (`.dashboard_resumen_kpis`) | Por filtro |
+| Relación entre variables | `POST relacion/cross` (`.dashboard_relacion_payload`) | Por interacción |
+| Dimensiones, FODA, matriz de unidades | `POST dimensiones/payload`, `foda`, `matriz_unidades` | Por interacción |
+| Base de datos | `POST base-datos/data` | Por página, búsqueda u orden |
+| Manifiesto, secciones, catálogos, configuración | `GET manifest`, `secciones`, `config`, `dimensiones/catalogo` | Una vez |
+
+**Dónde se guarda.** Todo en `state.rds` del `.pulso`:
+
+| Qué | Clave |
+|---|---|
+| Marca, logos, color, paleta, pestañas, semáforo, radar, barras, FODA, matriz, íconos, última publicación | `s$dashboard_config` (tipo `DashboardConfig` en `frontend/src/api/dashboard.ts`, ~378) |
+| Curación (secciones y variables excluidas) | `s$dashboard_curacion` |
+| Fuente (XLSForm y data) | `s$dashboard_source` |
+| Cachés que no viajan en el `.pulso` | `dashboard_rp_inst`, `dashboard_rp_data`, `dashboard_dim_ctx` |
+
+**Componentes.** Ninguno funciona hoy como bloque autónomo. `KpiCard`, `PreguntaRow`, `MatrizUnidadesView` e `IndicadorAssembly` están en archivo propio pero leen la configuración directo del store. `FodaView`, `HeatmapView`, `BarrasPlot` y `RadarPlot` son funciones internas de `tabs/DimensionesTab/index.tsx` (3.471 líneas). Relación y Base de datos son un solo archivo cada una. El semáforo (`shared/semaforo.ts`) sí es puro.
+
+**Publicación actual, medida.** `.space_rutas_permitidas` sube 6.700 archivos y 77.1 MB (medido con `git ls-files` y `stat`: `frontend/src` 43.8; `api/R` 24.3; `api/inst` 7.5), sin contar el `.pulso`. En el destino corre la app completa en modo público y todos los visitantes comparten una sola sesión.
+
+**Lo que ya está instalado y sirve para el editor.**
+
+- `@dnd-kit` (core, sortable, utilities, accessibility), usado en 36 archivos. El patrón de arrastre de la casa: sensores de puntero (4 px) y teclado con Escape protegido (`graficos/laminas/mazoResumen/useArrastreMazo.ts`), fantasma propio (`graficos/arrastre/FantasmaArrastre`) y reorden animado medido por layout (`useReordenAnimado.ts`).
+- `motion` 12 está en `package.json` y no tiene ningún import en `frontend/src` (comprobado con `grep -rlE "from ['\"]motion" frontend/src`, sin resultados).
+- `frontend/src/lib/lienzo/` (`rejilla`, `camara`, `seleccion`, ADR 0047) existe y lo usa el mapa de Hojas de ruta. El reporte decía que no tenía consumidores; el `grep` muestra diez archivos de `features/hojasRuta/mapa/` que lo importan.
+- `plotly.js-dist-min`, `@tanstack/react-table`, `@tanstack/react-virtual`, `html-to-image`. No hay `react-grid-layout`, `echarts` ni `d3`.
+
+**Contratos que la reforma toca.** Front: `cajasPropias.contract.test.ts`, `formatoDelModulo.contract.test.ts`, `pestanaDashboard.test.ts`, `publicModeSinRouter.contract.test.tsx`, `dashboardSavedTokenBoundary.contract.test.ts`, el catálogo `lib/navegacion/catalogos/dashboard.ts` y `data-audit-ready="dashboard"`. R: `test-http-contract-dashboard.R`, `test-engine-dashboard*.R`, `test-dashboard-publish-{permitido,space,http,fuente}.R`, `test-project-pulso-dashboard-config.R`, `test-public-artifacts.R`. Ningún archivo del módulo está congelado a crecimiento.
+
+**Hallazgos que no dependen de la reforma.**
+
+| # | Hallazgo | Cómo se comprobó |
+|---|---|---|
+| H1 | El botón de publicar no corre el detector de datos personales; solo lo corre el script manual | `grep -n detectar_pii api/R/dashboard_publish*.R api/R/router_dashboard.R` no devuelve nada; la única llamada de publicación está en `api/scripts/publicacion_preparar.R:56` |
+| H2 | El código cita "ADR 0122 §9" como origen de la lista de claves permitidas y de la marca `publicacion/v1`, pero esa sección trata de que el modo público no expone el Planner. Ningún ADR contiene esa decisión | Lectura de `docs/adrs/0122*.md` líneas 390 a 399 |
+| H3 | `.dashboard_publish_copy_public_runtime` (`dashboard_publish.R`, ~83) no tiene llamadores | Reporte del agente; sin comprobar por el lead |
+
+**Lo que exige ADR antes de implementar.**
+
+- La forma nueva de `dashboard_config` (tablero por bloques) necesita schema, versión y paso de los `.pulso` existentes.
+- La poda de la base publicada (`.publicacion_columnas_base`) decide por las columnas que nombra la configuración: si la forma cambia, la base publicada puede perder columnas sin avisar.
+- Un tablero publicado sin R en el destino cambia lo que dicen los ADR 0007 y 0056, y tiene que definir qué cálculo viaja ya hecho.
+
+## Cifras del tablero y viabilidad de publicar sin R (D1)
+
+Revisión metodológica de solo lectura del 2026-11-20, con mediciones en consola sobre `acnur_acg` y `acrconta`. Ningún proyecto de referencia trae fuente de Dashboard, así que se midió usando la base analítica activa como fuente.
+
+**Veredicto: publicar un paquete con datos ya calculados es viable con condiciones.**
+
+| # | Condición | Estado |
+|---|---|---|
+| C1 | El analista declara los cortes del tablero: un corte a la vez y como máximo dos cruzados | Entra al diseño (D2) |
+| C2 | R calcula cada cifra con una sola función; el navegador solo la pinta | Entra al diseño (D2) |
+| C3 | Antes de fijar el formato de los datos se resuelven las dobles definiciones de abajo | Bloqueado: decide Gonzalo (ver Pendientes) |
+| C4 | Dimensiones tiene que viajar en la publicación; hoy `rp_dim` no está en `.PUBLICACION_CLAVES_DASHBOARD` (`dashboard_publish_permitido.R`, ~25) | Leído en el código, sin medir. Entra a D5 |
+| C5 | La Base de datos sale del tablero publicado | Bloqueado: decide Gonzalo (ver Pendientes) |
+| C6 | Mínimo de casos aplicado en R antes de publicar una celda | Entra al diseño (D2); los umbrales los decide Gonzalo |
+
+**Por qué hace falta declarar los cortes (medido).**
+
+| Proyecto | Variables de filtro | Categorías | Estados que permite hoy la interfaz (6 filtros con subconjuntos) | Un filtro, una categoría | Dos filtros, una categoría cada uno |
+|---|---|---|---|---|---|
+| acnur_acg | 24 | 112 | 2.3e15 | 112 | 5,958 |
+| acrconta | 84 | 358 | 7.4e16 | 358 | 63,252 |
+
+**Cifras con más de una definición dentro del mismo tablero.**
+
+| Cifra | Definición A | Definición B |
+|---|---|---|
+| Frecuencias de una opción | Resumen (`.dashboard_dist_so`, `dashboard_resumen.R` ~17): sin peso, con los códigos 98 y 99 dentro del 100 % | Analítica (`freq_table_spss`): con peso y con la regla de códigos especiales |
+| Porcentaje de una pregunta múltiple | Resumen: sobre personas | Relación (`.dashboard_relacion_one_cross`, `dashboard_relacion.R` ~190): sobre menciones |
+| Media de una dimensión | Mapa de calor y radar (`.dim_build_payload`): ponderada si existe `peso` | FODA y matriz por unidad: sin peso |
+| Indicador general | Mapa de calor: columna `idx_*` o promedio por fila | Matriz: promedio de las medias ya redondeadas de los ejes |
+| Total de casos del Resumen | `n_total` es el número de filas de la base filtrada | No es el denominador de cada fila, que son las respuestas no vacías de esa variable |
+
+Además, Dimensiones lee la base de Analítica (`s$rp_dim`, `s$rp_inst`) y las otras tres pestañas leen la fuente propia del Dashboard: son dos bases dentro del mismo tablero. En Relación, los códigos que no están en la lista de opciones se descartan sin aviso (`dashboard_relacion.R`, 93 a 100), y un filtro sobre una variable que no existe en la base se ignora sin aviso.
+
+**Mínimo de casos.** No existe ninguno (se buscó en `dashboard_*.R` y en el frontend del módulo). Con un filtro de una categoría hay celdas con menos de 5 casos: 6 de 98 en `acnur_acg` y 71 de 332 en `acrconta`. Con dos filtros: 914 de 4,052 y 19,598 de 38,850.
+
+**Base de datos.**
+
+| # | Hallazgo | Cómo se comprobó |
+|---|---|---|
+| H4 | La descarga de la base (`.dashboard_base_datos_descargar`, `dashboard_base_datos.R` ~267) no revisa si la variable pedida está habilitada; `.dashboard_base_datos_data` (~191) sí lo revisa | Lectura del lead. El reporte decía que esto era una fuga en el tablero público; no lo es: `POST base-datos/descargar` no está en `PUBLIC_MODE_WHITELIST` (`forbid_mutations.R`, 21 a 55). Afecta solo a la app local |
+| H5 | La base publicada conserva `_uuid` entre las columnas estructurales | Reporte del agente sobre `.publicacion_columnas_base`; sin comprobar por el lead |
+| H6 | Con las variables visibles, el 100 % de las filas es único: 1,283 de 1,283 en `acnur_acg` y 172 de 172 en `acrconta`. El tablero publicado sirve esas filas por páginas (`POST base-datos/data` sí está en la lista permitida) | Medido por el agente (`uniq.R` en el scratchpad de la sesión) |
+
+## Destinos de publicación sin repositorio (D1)
+
+Investigación del 2026-11-20 sobre documentación oficial de cada proveedor. "Sin confirmar" marca lo que la documentación oficial no dejó verificar. El caso evaluado es un paquete estático por tablero (un `index.html`, un visor y archivos JSON con datos ya calculados, de 1 a 20 MB) subido desde la app con un token guardado en la máquina.
+
+| Destino | Subida solo con HTTP y token | Plan gratuito | Control de acceso | Observación |
+|---|---|---|---|---|
+| Cloudflare Workers con Static Assets | Sí, flujo documentado completo en tres llamadas (sesión de subida con manifiesto, subida por lotes, publicación del script) | 20.000 archivos por versión, 25 MiB por archivo, 100 Workers por cuenta; las peticiones de archivos estáticos no se cobran | Cloudflare Access; plan gratuito sin confirmar | El algoritmo de hash del manifiesto solo aparece como ejemplo: hay que probarlo con un tablero de prueba antes de construir |
+| Netlify | Sí, una sola llamada con un zip | 300 créditos al mes; cada publicación a producción cuesta 15, unos 20 al mes; 100 publicaciones por día | Contraseña compartida solo en el plan Pro | El más simple desde R con curl |
+| Cloudflare Pages, subida directa | Sí, pero el paso previo de subida no está documentado (lo hace su herramienta de línea de comandos) | 20.000 archivos, 25 MiB por archivo, 100 proyectos | Access documentado solo para vistas previas | La guía oficial favorece Workers, sin fecha de retiro de Pages |
+| Hugging Face Spaces estático | Sí, creación del Space y subida de archivos por API, sin Docker ni git | Gratis; límites por archivo sin confirmar | Público, o privado que nadie de fuera puede ver; ocultar el código exige plan de pago; no hay contraseña | Sin cabeceras propias; noindex solo por etiqueta en el HTML |
+| Cloudflare R2 | Sí, API compatible con S3 (firma pesada desde R) | 10 GB, salida gratis | Ninguno propio | No sirve `index.html` por sí solo sin un Worker (sin confirmar) |
+| GitHub Pages | Parcial, exige un repositorio por tablero | 1 GB por sitio | Páginas privadas de pago (sin confirmar) | Su documentación dice que no es para uso de negocio |
+| Vercel | Sí, archivos en línea o por hash | 100 publicaciones por día, 200 proyectos | Contraseña de pago (sin confirmar) | Uso comercial del plan gratuito sin confirmar |
+| Firebase Hosting | Sí, pero con cuenta de servicio y token de corta vida | 360 MB de transferencia por día | Ninguno propio | El flujo más pesado |
+
+Lectura del lead: la candidata principal es Cloudflare Workers con Static Assets y el respaldo es Netlify, que es de otro proveedor. Hugging Face estático queda como tercera vía porque conserva la cuenta que ya se usa. La decisión se cierra en D2, cuando lleguen el inventario del módulo y la revisión metodológica.
+
+Dos puntos que condicionan el diseño:
+
+- En casi todos los planes gratuitos el tablero queda detrás de una URL sin control de acceso. Una URL no listada se puede reenviar: no es confidencialidad. El diseño tiene que decir qué nivel de acceso necesita un tablero de cliente y con qué mecanismo se da.
+- El paquete debe ser independiente del destino: una carpeta que se pueda abrir en local, entregar como zip o subir a cualquiera de los destinos. El destino es un adaptador de subida, no parte del tablero.
+
+## Versiones del prototipo
+
+Ninguna todavía.
+
+## Decisiones tomadas en el loop (para revisión de Gonzalo)
+
+Ninguna todavía.
+
+## Pendientes de Gonzalo
+
+Ninguno frena el prototipo. Mientras no haya respuesta rige lo que dice la columna "Mientras tanto".
+
+| # | Qué decide | Opciones | Mientras tanto |
+|---|---|---|---|
+| P1 | Con qué definición se publican las frecuencias y las medias del tablero | (a) Las de Analítica: con peso, regla de códigos especiales y base de personas en las múltiples. Las cifras del tablero pasan a coincidir con tablas e informes, y cambian respecto de lo que el tablero muestra hoy. (b) Las actuales del Dashboard, sin peso | El diseño asume (a), que es la regla de la casa (una cifra, una función). No se cambia ninguna cifra del módulo actual |
+| P2 | Si la Base de datos consultable sigue dentro del tablero publicado | (a) Sale del tablero publicado y, si el cliente la pide, se entrega aparte sin identificadores. (b) Se queda, con la condición de que ninguna combinación de variables publicadas tenga menos de 5 casos | El prototipo la muestra solo en el editor, no en la vista publicada |
+| P3 | Mínimo de casos para publicar una cifra filtrada | Propuesta de la revisión: con menos de 5 casos no se publica la celda; entre 5 y 29 se publica el conteo y el porcentaje se reemplaza por "base insuficiente" | El prototipo usa esos dos umbrales como valores configurables |
+| P4 | Nivel de acceso de un tablero de cliente | (a) URL no listada, como hoy. (b) Contraseña o acceso restringido, que en casi todos los destinos es de pago o exige configuración aparte | El diseño deja el destino como adaptador y el paquete siempre se puede guardar como carpeta |
+| P5 | Cuenta del destino de publicación (D9) | Cloudflare (candidata principal), Netlify (respaldo) o seguir en Hugging Face con un Space estático | Nada se publica afuera sin esta decisión |

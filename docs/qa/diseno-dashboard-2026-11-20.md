@@ -1,0 +1,245 @@
+# Diseño del nuevo módulo Dashboard
+
+Versión 2, 2026-11-20 (incorpora la revisión contra los ADR vigentes). Documento de trabajo del loop de reforma; el estado y los pendientes viven en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`. Lo que aquí se decide queda como revisable por Gonzalo hasta que exista el ADR (etapa D4).
+
+## 1. Qué cambia
+
+| Hoy | Después |
+|---|---|
+| Cuatro pestañas fijas escritas en el código | Un tablero que el analista arma: páginas con bloques sobre una rejilla |
+| Se personaliza con un diálogo de ocho secciones | Se edita sobre el tablero mismo, con un inspector al lado |
+| Cada clic del lector es una consulta a R | El tablero publicado trae sus cifras ya calculadas |
+| Publicar sube la app entera (6.700 archivos, 77.1 MB) y levanta R en el destino | Publicar sube un paquete del tablero: una carpeta que también se abre en local o se entrega como zip |
+| Gráficos con Plotly, sin transiciones entre estados | Bloques dibujados con HTML y SVG propios, animados al entrar y al cambiar de filtro |
+| Cifras con definiciones propias del Dashboard | Cada cifra sale de la misma función que Analítica, con su base a la vista |
+
+## 2. Modelo del tablero
+
+Un tablero es un documento. Se guarda en el `.pulso` bajo una clave nueva, `dashboard_tablero`, con schema y versión propios (`tablero/v1`). La clave actual `dashboard_config` no se toca ni se borra: un proyecto viejo se abre igual, y su tablero nuevo nace de una plantilla (sección 9).
+
+```
+Tablero
+  identidad     título, subtítulo, logos, ficha técnica
+  tema          paleta, tipografía, densidad, radio, fondo, modo claro u oscuro
+  cortes        variables que el lector puede usar como filtro (declaradas por el analista)
+  páginas[]
+    Página      nombre, ícono, bloques[]
+      Bloque    id, tipo, posición, consulta, aspecto, interacción, animación
+```
+
+**Contrato del `.pulso` para la clave nueva.** Sigue el patrón del Planner (ADR 0122, secciones 6 y 7):
+
+- La clave se censa en `api/R/session_schema.R` como persistible, con su dueño, en el mismo commit que la crea.
+- El documento lleva `revision` entera; cada escritura manda `expected_revision` y recibe un 409 con código propio si otra escritura llegó antes.
+- Un `.pulso` con tablero declara `requiere = {dashboard_tablero: "tablero/v1"}` en su manifiesto (`api/R/pulso_version_minima.R`), para que una versión anterior de la app no lo abra y lo guarde encima.
+- Editar el tablero marca el proyecto como modificado. Abrir un proyecto no lo marca: crear el tablero desde una plantilla es un acto del analista y recién ahí se escribe la clave.
+- Los resultados ya resueltos de los bloques son derivables: van como caché de sesión y `.pulso_strip_caches` los deja fuera del archivo.
+- El editor guarda por lotes: los cambios se acumulan en el cliente, con su historial de deshacer, y se escriben con una pausa corta, no una escritura por cada arrastre.
+
+**Rejilla.** Cada página es una rejilla de 12 columnas con filas de altura fija. Un bloque ocupa columnas y filas enteras (`col`, `fila`, `ancho`, `alto`) y los bloques se compactan hacia arriba: no quedan huecos sueltos ni bloques montados. Se elige rejilla y no lienzo libre porque el tablero publicado tiene que reacomodarse en tableta y teléfono, y una posición libre en píxeles no se reacomoda. En pantallas angostas la rejilla pasa a 6 columnas y luego a 1, en orden de lectura (fila, luego columna); el analista puede corregir ese orden por página.
+
+**Consulta.** Lo que un bloque muestra se declara, no se programa:
+
+```
+consulta
+  medida        frecuencia | múltiple | media | indicador | cruce | foda | matriz | conteo
+  variables     una o más variables del estudio (por nombre, nunca por rótulo)
+  cruce         variable de segmento, opcional
+  base          qué casos cuentan (todos, respondieron la pregunta, un subconjunto fijo)
+  cortes        si el bloque responde a los filtros de la página, y a cuáles
+```
+
+El motor resuelve una consulta en un resultado con forma fija: valores, base de cada valor sin ponderar, denominador, si se ponderó, y el estado de publicación de cada celda (publicable, base insuficiente, suprimida). El bloque pinta ese resultado y nada más. Ninguna cifra se calcula en el navegador.
+
+**Un solo componente, dos orígenes de datos.** El editor y el tablero publicado usan los mismos componentes de bloque. Lo que cambia es de dónde vienen los resultados: en la app, de R en vivo (`POST /api/dashboard/bloques/resolver` con una lista de consultas y el corte activo); en el tablero publicado, de archivos JSON que R escribió al publicar. Esa frontera es una interfaz (`OrigenDeResultados`) con dos implementaciones.
+
+## 3. Catálogo de bloques
+
+| Familia | Bloque | Qué muestra | De dónde sale hoy |
+|---|---|---|---|
+| Cifras | Cifra destacada | Un número grande con su rótulo, su base y, si se pide, la diferencia contra el total o contra otro corte | `KpiCard` |
+| Cifras | Fila de cifras | De dos a seis cifras destacadas alineadas | Nuevo |
+| Cifras | Medidor | Un indicador de 0 a 100 sobre su escala de semáforo | `shared/semaforo.ts` |
+| Distribuciones | Barras | Frecuencias de una pregunta de una opción | `PreguntaRow` |
+| Distribuciones | Múltiple | Porcentaje de personas por opción en una pregunta múltiple | `PreguntaRow` |
+| Distribuciones | Escala | Barras apiladas de una o varias preguntas de escala, con el punto medio alineado | Nuevo |
+| Distribuciones | Ranking | Las n opciones más altas, ordenadas | Nuevo |
+| Comparaciones | Cruce | Una pregunta partida por un segmento, en barras agrupadas o apiladas | Pestaña Relación |
+| Comparaciones | Mapa de calor | Segmentos por preguntas o por dimensiones, coloreado por la escala de semáforo | `HeatmapView` |
+| Comparaciones | Radar | Dimensiones de un indicador, con uno o varios segmentos superpuestos | `RadarPlot` |
+| Indicadores | Dimensión con sus componentes | Un indicador y los ejes que lo forman | `IndicadorAssembly` |
+| Indicadores | FODA | Ítems por puntaje y dispersión, en cuadrantes | `FodaView` |
+| Indicadores | Matriz por unidad | Una fila por unidad (sede, facultad, oficina) y una columna por eje | `MatrizUnidadesView` |
+| Texto | Título, párrafo, separador | Texto del analista | Nuevo |
+| Texto | Hallazgo | Una frase del analista con cifras enlazadas a una consulta: si cambia el corte, cambia la cifra dentro de la frase | Nuevo |
+| Texto | Imagen | Logo, foto o diagrama | Logos del encabezado |
+| Datos | Tabla de resultados | Los mismos valores de un bloque, en tabla, con su base | Nuevo |
+| Datos | Ficha técnica | Tamaño de muestra, fechas de campo, universo y margen de error, leídos de la Ficha del estudio y de Cálculo de muestra | Nuevo |
+| Datos | Base consultable | Filas de la base con búsqueda y orden | Pestaña Base de datos. Solo en la app mientras no se decida P2 |
+| Controles | Corte | El filtro que ve el lector: fichas, segmentado o desplegable | `FiltrosMultiRow` |
+| Controles | Comparar con | Un interruptor que superpone el total o un segundo corte en los bloques que lo admiten | Nuevo |
+
+Todo bloque de datos muestra su base sin que se la pidan ("Base: 421 casos") y tiene tres acciones para el lector: ver como tabla, descargar como imagen y pantalla completa.
+
+## 4. Editor
+
+Tres zonas con el tablero al centro. Encima, la barra del módulo con las secciones; debajo de ella, las páginas del tablero como pestañas.
+
+**Biblioteca (izquierda).** Dos listas: Variables y Bloques.
+
+- Variables es el cuestionario del estudio, por sección, con el color de su tipo de pregunta (los mismos tokens `--tipo-*` de Formularios). Arrastrar una variable al tablero crea el bloque que le corresponde: una opción crea Barras, múltiple crea Múltiple, escala crea Escala, numérica crea Cifra destacada con su media. Es el camino principal: el analista piensa en preguntas, no en tipos de gráfico.
+- Arrastrar una variable sobre un bloque que ya existe ofrece dos zonas: reemplazar la pregunta o usarla como cruce.
+- Bloques es el catálogo de la sección 3, para lo que no nace de una variable (texto, ficha técnica, controles).
+- Soltar una sección entera del cuestionario crea una página con sus preguntas ya acomodadas.
+
+**Tablero (centro).** Es el tablero real, con datos reales, no una maqueta.
+
+- Arrastre con el patrón de la casa (`@dnd-kit`, sensores de puntero y teclado, fantasma propio). Mientras se arrastra, la rejilla se dibuja, el hueco de destino se abre y los vecinos ceden su lugar con una animación medida por layout.
+- Redimensionar desde los bordes y las esquinas, con saltos de columna y de fila y el tamaño en vivo ("6 × 4").
+- Selección múltiple con arrastre de marco o Mayús y clic; mover, alinear, duplicar y borrar en grupo.
+- Teclado: flechas mueven, Mayús y flechas redimensionan, Alt y arrastre duplica, Supr borra, Cmd Z y Mayús Cmd Z deshacen y rehacen, Cmd D duplica, Cmd K abre el buscador de variables y bloques.
+- Menú del bloque: cambiar a otro bloque compatible con la misma consulta (de Barras a Ranking, de Cruce a Mapa de calor) sin perder la configuración, duplicar, mover a otra página, borrar.
+- Vista por ancho: escritorio, tableta y teléfono, para revisar y corregir el reacomodo.
+- Historial de deshacer por sesión de edición; el guardado sigue la regla del proyecto (`project_dirty`).
+
+**Inspector (derecha).** Cambia según lo seleccionado: tablero, página o bloque. Cuatro grupos para un bloque:
+
+- Datos: pregunta, cruce, base, orden de las opciones, opciones ocultas, cuántos decimales.
+- Aspecto: título y nota, orientación, colores (paleta del tema o por lista de opciones), rótulos de valor, leyenda.
+- Interacción: si responde a los cortes de la página, si al hacer clic en una barra filtra a los demás, si admite "Comparar con".
+- Animación: entrada y transición, con vista previa al cambiar el control.
+
+Los controles siguen el kit: booleanos con Switch, opciones cortas en segmentado, números con deslizador y valor a la vista. Ningún cambio necesita un botón de aplicar: se ve en el tablero al instante.
+
+**Empezar.** Un tablero nuevo no empieza vacío. Ofrece plantillas que se llenan con el estudio abierto: Resumen por secciones del cuestionario, Indicadores y dimensiones, Comparación entre segmentos, y En blanco. Las tres primeras reproducen lo que hoy hacen las pestañas Resumen, Dimensiones y Relación.
+
+## 5. Experiencia del lector
+
+- **Cortes.** El lector filtra con los cortes que el analista declaró: uno a la vez por defecto y hasta dos cruzados si el analista lo permite. Los cortes viven en una barra fija de la página o en un bloque Corte.
+- **Filtro por clic.** Si el analista lo activa, un clic en una barra de un bloque fija ese valor como corte para los demás bloques de la página. Solo se ofrece sobre variables declaradas como corte.
+- **Base insuficiente.** Una cifra con pocos casos no desaparece en silencio: el bloque muestra "Base insuficiente" con el número de casos, o "Sin datos para este corte".
+- **Presentación.** Un modo de pantalla completa que recorre los bloques de una página uno por uno, con teclado, para exponer resultados en una reunión.
+- **Enlace a una vista.** La página y el corte activos van en la dirección, así que un lector puede compartir exactamente lo que está viendo.
+- **Descargas.** Cada bloque como imagen o como tabla; la página entera como PDF queda para una etapa posterior.
+- **Claro y oscuro**, y tipografía que escala con el ancho.
+
+## 6. Animación
+
+La animación explica un cambio: de dónde viene un bloque, qué cifra cambió, a dónde fue una barra. No decora.
+
+| Momento | Qué se mueve | Duración |
+|---|---|---|
+| Entrada de una página | Los bloques aparecen escalonados en orden de lectura (opacidad y 8 px de desplazamiento) | 240 ms por bloque, 40 ms entre uno y otro, tope de 600 ms en total |
+| Primera pintura de un bloque | Las barras crecen desde el eje; las cifras cuentan hasta su valor con dígitos de ancho fijo | 400 ms |
+| Cambio de corte | Las barras pasan del valor anterior al nuevo sin volver a cero; las cifras cuentan desde el valor anterior; el rótulo de base cambia con un fundido | 300 ms |
+| Cambio de orden | Las barras se reacomodan a su nueva posición | 300 ms |
+| Cambio de página | Fundido cruzado con 12 px de desplazamiento en el sentido de la navegación | 200 ms |
+| Arrastre en el editor | Fantasma que sigue al puntero, hueco que se abre, vecinos que ceden | 180 ms |
+| Pasar el puntero | La barra se resalta y las demás se atenúan; el detalle aparece junto al puntero | 120 ms |
+| Modo presentación | El bloque en foco crece y el resto se atenúa | 300 ms |
+
+Reglas:
+
+- Curvas y duraciones salen de los tokens de movimiento de la casa (los que vigilan `frontend/src/app/movimiento.contract.test.ts` y `resortes.contract.test.ts`), no de valores sueltos.
+- Con `prefers-reduced-motion` no hay desplazamientos ni conteos: los valores cambian con un fundido corto.
+- Un reacomodo se mide por layout (`offsetTop`), no con `getBoundingClientRect`, que incluye la animación en curso.
+- Una cifra que cambia de corte nunca pasa por cero: el lector tiene que poder leer si subió o bajó.
+- La librería es `motion`, que ya está instalada y sin uso.
+
+**Plotly sale del tablero nuevo.** Las barras, las escalas, el mapa de calor y las cifras se dibujan con HTML y CSS; el radar y el FODA, con SVG. Así las transiciones de la tabla son posibles (Plotly redibuja el gráfico entero), el texto es texto real y accesible, y el visor publicado pesa una fracción. Meta del visor: menos de 300 kB comprimido, contra los varios MB de Plotly. El módulo actual sigue usando Plotly hasta su retiro.
+
+## 7. Tema
+
+El tema es del tablero, no del módulo: paleta (las sugeridas de la casa o una propia a partir de un color), tipografía, densidad (cómoda o compacta), radio de las tarjetas, fondo y modo claro u oscuro. Las paletas por lista de opciones que ya existen (`paletas_listas`) se conservan: "Muy satisfecho" tiene el mismo color en todos los bloques. La escala de semáforo actual pasa a ser parte del tema. El editor de la app conserva el tono del módulo (`--pulso-module-dashboard`); el tema solo pinta el tablero.
+
+## 8. Publicación
+
+**El paquete.** Publicar produce una carpeta:
+
+```
+index.html
+visor.js, visor.css      el visor, igual para todos los tableros
+tablero.json             el modelo: páginas, bloques, tema, cortes
+datos/                   un archivo por página y corte, con los resultados ya calculados
+recursos/                logos e imágenes
+```
+
+La carpeta funciona abierta en local, entregada como zip o subida a un destino. El destino es un adaptador de subida y no cambia el paquete.
+
+**Qué se calcula al publicar.** R resuelve cada consulta de cada página para: sin corte, cada categoría de cada corte declarado y, si el analista permitió cruzar dos, cada par. Medido sobre los proyectos de referencia, un corte a la vez son entre 112 y 358 estados y dos cruzados entre 5,958 y 63,252; por eso los cortes se declaran y el cruce de dos es optativo. El diálogo de publicación muestra cuántos estados y cuánto peso tendrá el paquete antes de generarlo.
+
+**Mínimo de casos.** Se aplica en R al generar el paquete, no en el visor: una celda suprimida no viaja. Umbrales configurables por tablero (propuesta: menos de 5 no se publica, de 5 a 29 se publica el conteo y no el porcentaje), con supresión complementaria para que no se pueda despejar por resta.
+
+**Datos personales.** El paquete solo contiene agregados. No viaja la base, ni el `.pulso`, ni identificadores. El detector de datos personales corre sobre el paquete antes de permitir la subida, también desde el botón (hoy solo corre en el script manual).
+
+**Destinos.** Tres adaptadores, en este orden: guardar la carpeta o el zip (siempre disponible, sin cuenta); Cloudflare Workers con archivos estáticos (candidata principal); Netlify (respaldo, de otro proveedor). Hugging Face con Space estático queda como opción si se prefiere conservar esa cuenta. Los tokens siguen fuera del `.pulso` y no cruzan a React (ADR 0005 y 0049). Volver a publicar reemplaza el contenido en la misma URL.
+
+**Lo que esto cambia de las decisiones vigentes.** El ADR 0007 describe el tablero publicado como la app en modo público con una lista de rutas permitidas, y el 0056 describe cómo se publica. El paquete estático mantiene lo esencial (artefacto derivado y de solo lectura) y deja de necesitar el backend público para el Dashboard. Va en un ADR nuevo (D4) que enmienda el 0007 y supera al 0056 solo en la parte de Dashboard.
+
+- El backend público no desaparece: el reporte público de Monitoreo (`GET /api/monitoreo/public-report`, `MonitoreoPublicReportPage`) lo sigue usando. Del modo público solo se retiran las rutas del Dashboard, y recién en D10, cuando ya no convivan las pestañas actuales.
+- La lista de lo que puede viajar pasa a ser la lista del paquete y queda escrita en el ADR. Hoy el código la atribuye a una sección de ADR que no la contiene. El test de paridad actual (`test-dashboard-publish-permitido.R`) cambia de naturaleza: comprueba que el paquete no contiene nada fuera de la lista.
+- Los destinos nuevos amplían las fronteras de confianza del ADR 0049, hoy escrito para Hugging Face: dónde vive cada token, cómo llega a R sin pasar por React y qué se registra.
+- El detector de datos personales sobre el paquete es requisito para subir, no una opción.
+
+## 9. Paso desde el módulo actual
+
+- Al abrir un proyecto sin `dashboard_tablero`, el módulo ofrece crear el tablero desde las plantillas, que leen la curación, las paletas, los logos y el semáforo de `dashboard_config`. No hay conversión silenciosa.
+- Las cuatro pestañas actuales conviven con el módulo nuevo hasta que Gonzalo confirme su retiro (D10).
+- Los Spaces ya publicados siguen funcionando: son copias independientes.
+
+## 10. Navegación
+
+| Dimensión | En el módulo nuevo |
+|---|---|
+| Módulo | Dashboard, `/tablero` |
+| Sección | Diseño, Vista previa, Publicación |
+| Pestaña | Las páginas del tablero |
+| Panel | Inspector, biblioteca, tema, diálogo de publicación |
+| Foco | El bloque seleccionado |
+
+Ejemplo: `/tablero?seccion=diseno&pestana=p3&panel=inspector&foco=b12`.
+
+- Una página se nombra en la dirección por su identificador estable (`p3`), nunca por su nombre, que el analista puede cambiar.
+- Las pestañas del módulo son hoy un catálogo cerrado (`frontend/src/lib/navegacion/catalogos/dashboard.ts`) y ningún módulo tiene pestañas definidas por el usuario. El ADR decide cómo se declara una pestaña dinámica y qué pasa cuando la dirección nombra una página que ya no existe: se abre la primera página y se dice que la pedida no está.
+- El manifiesto del módulo (`frontend/src/lib/modules.ts`, ~954) declara hoy una sola sección. Cambiarlo obliga a actualizar en el mismo commit los tests de contrato de navegación (`auditReadyRoutes`, `uiQuickCheckNavigation`, el del manifiesto).
+- Inspector, biblioteca, tema y publicación se declaran como paneles y se abren con `usePanelDireccionable`.
+- El tablero publicado no pasa por el enrutador de la app: el visor trae su propio lector de página y corte en la dirección.
+- La excepción de chrome que el manifiesto concede hoy al Dashboard se escribió para el tablero publicado. El editor nuevo usa el chrome uniforme de la app; la excepción queda solo para lo que pinta el tema del tablero.
+
+## 11. Estructura del código
+
+El módulo se sigue llamando Dashboard (slug `dashboard`, ruta `/tablero`). "Tablero" es el nombre del documento que el módulo edita y publica. El código nuevo vive dentro del módulo, no en una carpeta hermana, para que haya un solo dueño y el retiro del código viejo (D10) sea borrar subcarpetas.
+
+- `frontend/src/features/dashboard/tablero/modelo/`: tipos del tablero, validación y operaciones puras (mover, redimensionar, compactar), con tests.
+- `frontend/src/lib/lienzo/`: la matemática de rejilla de bloques se suma aquí, junto a `rejilla.ts`.
+- `frontend/src/features/dashboard/tablero/bloques/`: un archivo por bloque, sin acceso al store; reciben resultado y aspecto por props.
+- `frontend/src/features/dashboard/tablero/editor/`: biblioteca, tablero editable, inspector, historial.
+- `frontend/src/visor-tablero/`: el visor. No es parte de la app: tiene su propia configuración de compilación (`frontend/vite.visor.config.ts`), sale a `api/inst/visor/` y no importa nada de `src/api`, `src/lib` ni `src/components`. Comparte con el editor solo los componentes de bloque y el modelo. Una segunda entrada dentro de la compilación actual no sirve: esa compilación vacía `api/inst/www` y reparte el código en trozos comunes. El visor compilado no se versiona, se suma a `make build` y al CI, y viaja en el instalador con el paquete R; su peso se mide en cada compilación contra la meta de 300 kB.
+- `api/R/dashboard_tablero_modelo.R`, `dashboard_tablero_resolver.R`, `dashboard_tablero_paquete.R`, `router_dashboard_tablero.R`: modelo y validación, resolución de consultas (llamando a las funciones de Analítica), generación del paquete, rutas bajo `/api/dashboard/tablero/*` en la rama no pública de `plumber_app.R`.
+
+Sin comprobar todavía: que los scripts de `desktop/` y `packaging/` copian `api/inst/` completo, de modo que `api/inst/visor/` entre al instalador sin cambios.
+
+## 12. Lo que el ADR tiene que decidir
+
+1. Alcance y relación con los ADR 0007, 0056, 0049 y 0122: qué enmienda y qué deja vigente (Monitoreo público).
+2. Clave `dashboard_tablero`, schema `tablero/v1`, dueño, `revision` y conflicto 409, entrada en `session_schema.R`.
+3. Candado de versión: `requiere` en el manifiesto y qué ve una app anterior.
+4. Convivencia con `dashboard_config`: congelada, leída por las plantillas, y hasta cuándo.
+5. Qué se guarda y qué es caché.
+6. Nombres: módulo, carpetas, archivos R, rutas de API y registro en `plumber_app.R`.
+7. Navegación: secciones nuevas, pestañas por identificador estable, foco, panel y dirección que nombra una página inexistente.
+8. Lista de lo que viaja en el paquete, mínimo de casos con supresión complementaria y detector de datos personales obligatorio.
+9. Estructura y versión del paquete; el visor lee versiones anteriores.
+10. Visor: compilación separada, ubicación, restricción de imports, tope de peso, efecto en Makefile, CI e instalador.
+11. Destinos y credenciales: adaptadores, orden y dónde vive cada token.
+12. Qué se retira del modo público y cuándo.
+13. Cifras: definiciones de Analítica, ponderación y base declarada por celda (pendiente P1).
+
+## 13. Riesgos
+
+| Riesgo | Cómo se atiende |
+|---|---|
+| Dibujar los gráficos sin Plotly cuesta más de lo previsto en el radar y el FODA | Se construyen primero las barras y las cifras, que cubren la mayor parte del uso; radar y FODA pueden salir en una segunda tanda |
+| Las cifras del tablero cambian al adoptar las definiciones de Analítica | Pendiente P1 del checklist; el paquete declara en cada cifra si está ponderada y cuál es su base |
+| El número de estados crece con dos cortes cruzados | El diálogo de publicación lo muestra antes de generar y el cruce de dos es optativo |
+| El hash del manifiesto de Cloudflare solo está documentado como ejemplo | Prueba con un tablero de ensayo antes de construir el adaptador; guardar como carpeta no depende de ningún proveedor |
