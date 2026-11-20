@@ -342,6 +342,34 @@ describe("Codificar en tarjetas: lo que cambia al asignar se nota (C10)", () => 
     soltar("mejor trato", "codigo:ex_1");
     expect(host.querySelector(".pulso-cc-cifra-valor[data-fase]")?.getAttribute("data-fase")).toBe("b");
   });
+
+  test("el código quitado de una respuesta sale con fundido en una copia inerte de su insignia", async () => {
+    const animaciones: { nodo: Element; cuadros: Keyframe[] }[] = [];
+    const prototipo = HTMLElement.prototype as unknown as { animate?: unknown };
+    const animarAntes = prototipo.animate;
+    prototipo.animate = function (this: Element, cuadros: Keyframe[]) {
+      animaciones.push({ nodo: this, cuadros });
+      return { onfinish: null, oncancel: null };
+    };
+    try {
+      await montar("select_one");
+      soltar("menos colas", "codigo:ex_1");
+      const fila = boton("menos colas").closest("li")!;
+      expect(fila.querySelector("[data-insignia-id]")).not.toBeNull();
+      const quitar = fila.querySelector<HTMLButtonElement>('button[aria-label^="Quitar el código"]')!;
+      act(() => quitar.click());
+      const copia = fila.querySelector<HTMLElement>("[data-codigo-saliendo]");
+      expect(copia).not.toBeNull();
+      expect(copia?.getAttribute("aria-hidden")).toBe("true");
+      expect(copia?.hasAttribute("inert")).toBe(true);
+      expect(copia?.hasAttribute("data-insignia-id")).toBe(false);
+      expect(fila.querySelector("[data-insignia-id]")).toBeNull();
+      expect(animaciones.find((a) => a.nodo === copia)?.cuadros.at(-1)).toMatchObject({ opacity: 0 });
+    } finally {
+      if (animarAntes === undefined) delete prototipo.animate;
+      else prototipo.animate = animarAntes;
+    }
+  });
 });
 
 describe("Codificar en tarjetas: tarjetas de código", () => {

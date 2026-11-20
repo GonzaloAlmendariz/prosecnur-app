@@ -51,7 +51,7 @@ export function planDeDeslizamiento(antes: ReadonlyMap<string, Caja>, despues: R
   return { quitados, desplazamientos, curva: quitados.length ? CURVA_CERRAR : CURVA_CRUZAR };
 }
 
-function movimientoReducido(): boolean {
+export function movimientoReducido(): boolean {
   return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
@@ -65,7 +65,7 @@ function celdas(lista: HTMLElement): Map<string, HTMLElement> {
 }
 
 /** Cajas relativas a la lista: no cambian si la página o el panel se desplazan entre la foto y el cambio. */
-function medir(lista: HTMLElement, nodos: Map<string, HTMLElement>): Map<string, Caja> {
+export function medir(lista: HTMLElement, nodos: Map<string, HTMLElement>): Map<string, Caja> {
   const base = lista.getBoundingClientRect();
   const m = new Map<string, Caja>();
   nodos.forEach((el, id) => {
@@ -75,10 +75,13 @@ function medir(lista: HTMLElement, nodos: Map<string, HTMLElement>): Map<string,
   return m;
 }
 
-/** La copia inerte del código quitado: se funde en su celda de antes, por debajo de las tarjetas que se deslizan. */
-function fundirCopia(lista: HTMLElement, nodo: HTMLElement, caja: Caja): void {
+/**
+ * La copia inerte del código quitado: se funde en su celda de antes, por debajo de las tarjetas que se deslizan.
+ * `contenedor` debe tener `position: relative`; `atributo` es el que identifica la celda y no se copia.
+ */
+export function fundirCopia(contenedor: HTMLElement, nodo: HTMLElement, caja: Caja, atributo: string = ATRIBUTO_DEL_CODIGO): void {
   const copia = nodo.cloneNode(true) as HTMLElement;
-  copia.removeAttribute(ATRIBUTO_DEL_CODIGO);
+  copia.removeAttribute(atributo);
   copia.removeAttribute("data-qa-geometry-member");
   copia.removeAttribute("data-recien-agregado");
   copia.setAttribute("aria-hidden", "true");
@@ -92,7 +95,7 @@ function fundirCopia(lista: HTMLElement, nodo: HTMLElement, caja: Caja): void {
     height: `${caja.alto}px`,
     pointerEvents: "none",
   });
-  lista.insertBefore(copia, lista.firstChild);
+  contenedor.insertBefore(copia, contenedor.firstChild);
   if (typeof copia.animate !== "function") {
     copia.remove();
     return;

@@ -18,7 +18,11 @@ export type InsigniaCodigoProps = {
 /** Un código ya asignado a la respuesta: número, nombre y el botón que lo quita. */
 export function InsigniaCodigo({ codigo, respuesta, onQuitar, enfocable, recienAgregada = false }: InsigniaCodigoProps) {
   return (
-    <span className={`${CLASE_CHIP_CON_CONTROLES} pulso-ct-insignia`} data-recien-agregado={recienAgregada ? "" : undefined}>
+    <span
+      className={`${CLASE_CHIP_CON_CONTROLES} pulso-ct-insignia`}
+      data-insignia-id={codigo.id}
+      data-recien-agregado={recienAgregada ? "" : undefined}
+    >
       <RotuloCodigo codigo={codigo} />
       <ChipControl
         aria-label={`Quitar el código ${codigo.rotulo} de "${respuesta}"`}

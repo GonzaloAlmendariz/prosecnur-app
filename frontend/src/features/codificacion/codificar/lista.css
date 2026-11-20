@@ -60,6 +60,8 @@
 /* Una respuesta: asa, texto, sus códigos y sus veces en el primer renglón. El texto se queda al menos con
    un tercio del ancho; si los códigos no caben a su lado, parten en renglones dentro de su columna. */
 .pulso-cc-fila.pulso-cv2-resp-row {
+  /* La copia de la insignia que sale se posiciona sobre la fila (useSalidaDeInsignias). */
+  position: relative;
   display: grid;
   grid-template-columns: var(--pulso-space-5) minmax(min(10rem, 35%), 1fr) minmax(0, max-content) auto;
   column-gap: var(--pulso-space-2);

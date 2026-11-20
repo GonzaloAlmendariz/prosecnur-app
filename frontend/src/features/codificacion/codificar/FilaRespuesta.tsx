@@ -1,10 +1,11 @@
-import { memo, type ReactNode } from "react";
+import { memo, useRef, type ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { useRecienAgregados } from "../../../components/useRecienAgregados";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { InsigniaCodigo } from "../tabla/InsigniaCodigo";
 import type { FilaDeRespuesta } from "./modeloDeCodificar";
 import { modoDeClic, type ModoDeSeleccion } from "./seleccionRespuestas";
+import { useSalidaDeInsignias } from "./useSalidaDeInsignias";
 
 /** Id de arrastre de una respuesta. */
 export function idDeArrastre(clave: string): string {
@@ -53,12 +54,17 @@ export const FilaRespuesta = memo(function FilaRespuesta({
   const arrastre = useDraggable({ id: idDeArrastre(fila.clave) });
   const conExtra = extra !== null && extra !== undefined && extra !== false;
   // El código recién asignado a la fila entra con el gesto corto (C10); la fila que se monta no anima los que trae.
-  const codigosRecientes = useRecienAgregados(fila.codigos.map((c) => c.id), fila.clave);
+  const idsDeCodigos = fila.codigos.map((c) => c.id);
+  const codigosRecientes = useRecienAgregados(idsDeCodigos, fila.clave);
+  // El código que se quita sale con fundido y los demás cierran el hueco (C10), venga de la X, la barra o el teclado.
+  const nodoDeLaFila = useRef<HTMLLIElement | null>(null);
+  useSalidaDeInsignias(nodoDeLaFila, idsDeCodigos);
 
   return (
     <li
       ref={(nodo) => {
         arrastre.setNodeRef(nodo);
+        nodoDeLaFila.current = nodo;
         alMontar?.(nodo);
       }}
       {...arrastre.listeners}
