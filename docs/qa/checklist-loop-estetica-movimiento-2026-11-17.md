@@ -115,7 +115,7 @@ Pedido de Gonzalo: "sigue merjoanod sin detenete". Misma vara que la tabla anter
 | P13 | El vacío de Láminas y la página vacía de Word se aplastaban | `laminas/estructuraInforme.css`, `FilaLaminaContenido.tsx` | ☑ | Commit `39bdaac8e`. Regresión de `fd2ea7fd8` (clase repetida). Medido a 1440x1000 y 1024x600 |
 | P14 | Al terminar Aplicar, la sección de Codificación se rehacía entera | `codificacion/useCodifSource.ts` | ☑ | Commit `484536c61`. Medido: 0 desmontajes hasta 20 s después del fin del trabajo |
 | P15 | Los seis arrastres a 1024x600 y con movimiento reducido | `graficos/arrastre/acotarFantasma.ts`, `preguntas/arrastre.ts`, `estructuraInforme.css` | ☑ | Commit `0d50fb219`. Con movimiento reducido, los seis sin gesto. A 1024x600 el fantasma salía de la ventana en Preguntas, Estructura y mazo, y la Estructura saltaba una fila al soltar: corregido y remedido. La tira de miniaturas no se muestra bajo 1120 px de contenedor (decisión de diseño) |
-| P16 | A 1024x600 la barra flotante de selección de la Vista general tapa unos 40 px del pie de la lista | `vistaGeneral/` | ☐ | Hallazgo del QA de P15, sin tocar |
+| P16 | La barra flotante de selección de la Vista general tapaba destinos al arrastrar | `vistaGeneral/vistaGeneral.css` | ☑ | Commit `3f4d9174b`. Se funde (unos 120 ms) y no recibe el puntero mientras se arrastra; medido a 1024x600, normal y reducido |
 
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 
