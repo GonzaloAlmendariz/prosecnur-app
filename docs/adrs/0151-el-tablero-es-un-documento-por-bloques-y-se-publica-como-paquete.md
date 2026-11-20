@@ -1,0 +1,201 @@
+# ADR 0151: El tablero es un documento por bloques y se publica como paquete
+
+Estado: Aceptado
+
+Implementacion: No iniciada
+
+Fecha: 2026-11-20
+
+Fecha de decision: 2026-11-20 (Gonzalo pidió la reforma: "Reformemos por completo y llevemos al siguiente nivel el
+Módulo de dashboard, me gustaría una plataforma súper intuitiva, de drag and drop con edición profesional y sofisticada
+que permita mostrar resultados de forma sofisticada, animada"; y sobre la publicación: "si hay recurso mejor que nos
+permita publicar sin subir todo un repo [...] bienvenido". Respondió una ronda de preguntas con opciones y autorizó:
+"Sí, ADR aceptado y motor")
+
+Enmienda: [ADR 0007](0007-integraciones-salientes-dashboard-publicable.md) (cómo es el tablero publicado).
+
+Extiende: [ADR 0049](0049-fronteras-confianza-electron-credenciales-hf.md) (credenciales de destinos de publicación) y
+[ADR 0122](0122-el-planner-define-el-estudio-y-fija-los-modos.md) secciones 6 y 7 (clave con schema, revisión y candado de versión).
+
+## Contexto
+
+El módulo Dashboard tiene cuatro pestañas fijas (Resumen, Dimensiones, Relación, Base de datos) cuya composición está
+escrita en el código. El analista las personaliza con un diálogo, pero no puede decidir qué se muestra, en qué orden ni
+con qué forma.
+
+Tres hechos medidos el 2026-11-20 (detalle en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`):
+
+1. **Publicar sube la app entera.** El tablero publicado es Prosecnur en modo público, con R y Plumber corriendo en un
+   Space de Hugging Face. La subida son 6.700 archivos y 77.1 MB sin contar el proyecto, y la primera construcción tarda
+   de 10 a 15 minutos. Cada interacción del lector es una consulta al backend.
+2. **El tablero tiene cifras con más de una definición.** Las frecuencias del Resumen van sin peso y con los códigos 98
+   y 99 dentro del 100 %, mientras Analítica pondera y aplica la regla de códigos especiales. Una pregunta múltiple se
+   calcula sobre personas en Resumen y sobre menciones en Relación.
+3. **No hay mínimo de casos y la base se publica fila por fila.** Con un solo filtro aparecen celdas con menos de 5 casos
+   (71 de 332 en un proyecto de referencia), y con las variables visibles el 100 % de las filas de la base es único.
+
+Alternativas consideradas para la publicación:
+
+- **Seguir con la app en modo público**, en un servicio más rápido. Conserva los filtros libres, pero mantiene un backend
+  público que mantener y la subida del repo, que es lo que se pidió dejar.
+- **Enviar la base al navegador y calcular ahí.** Elimina el backend, pero obliga a reescribir en JavaScript el cálculo
+  de Analítica (peso, códigos especiales, bases), que es justo la doble definición que se quiere cerrar, y publica
+  microdatos.
+- **Publicar cifras ya calculadas** para los cortes que el analista declare. Es la que se adopta. Su costo es que el
+  lector ya no puede combinar filtros arbitrarios: con los seis filtros libres de hoy habría que calcular del orden de
+  10^15 combinaciones.
+
+## Decision
+
+### 1. El tablero es un documento
+
+El módulo se sigue llamando Dashboard (slug `dashboard`, ruta `/tablero`). "Tablero" nombra el documento que el módulo
+edita y publica: identidad, tema, cortes declarados y páginas con bloques sobre una rejilla de 12 columnas. Un bloque
+es su posición, una consulta declarativa, su aspecto, su interacción y su animación. La forma completa está en
+`docs/qa/diseno-dashboard-2026-11-20.md`.
+
+### 2. Clave, schema y revisión
+
+- El documento se guarda en la clave `dashboard_tablero` del estado, con `schema = "tablero/v1"` y `revision` entera.
+- La clave se censa en `api/R/session_schema.R` como persistible, con su dueño, en el commit que la crea.
+- Cada escritura manda `expected_revision`. Si no coincide con la revisión guardada, la respuesta es 409 con código
+  `E_TABLERO_REVISION` y la revisión vigente en `details`, como hace el Planner (`api/R/planner_modelo.R`).
+- El editor guarda por lotes: acumula los cambios en el cliente, con su historial de deshacer, y escribe con una pausa
+  corta. Un arrastre no es una escritura.
+- Toda escritura marca el proyecto como modificado. Abrir un proyecto no escribe la clave ni lo marca.
+
+### 3. Candado de versión
+
+Un `.pulso` cuyo estado trae `dashboard_tablero` declara `requiere = {dashboard_tablero: "tablero/v1"}` en su manifiesto.
+La capacidad se suma a `PULSO_CAPACIDADES` y a `.pulso_requiere_de` (`api/R/pulso_version_minima.R`). Una versión de la
+app que no la conoce no abre el proyecto, en lugar de abrirlo y guardarlo sin el tablero.
+
+### 4. Convivencia con la configuración actual
+
+`dashboard_config`, `dashboard_curacion` y `dashboard_source` no cambian de forma ni se borran. Las cuatro pestañas
+actuales siguen funcionando con ellas. Un tablero nuevo nace de una plantilla que lee de esas claves (curación, paletas
+por lista, logos) y no las escribe. Crear el tablero desde una plantilla es un acto del analista. La pestaña Dimensiones
+y todo lo referido a dimensiones e indicadores queda fuera de esta decisión: tendrá un rediseño propio en toda la app.
+
+### 5. Qué se guarda y qué es caché
+
+Se guarda el documento. Los resultados ya resueltos de los bloques son derivables: van como caché de sesión, entran al
+censo como `cache_stripped` y `.pulso_strip_caches` los deja fuera del archivo.
+
+### 6. Una cifra, una función
+
+El motor resuelve cada consulta con las funciones de Analítica: con peso cuando el estudio lo tiene, con la regla de
+códigos especiales y con base de personas en las preguntas múltiples. El resultado de una consulta trae, por celda, el
+valor, la base sin ponderar, el denominador, si se ponderó y su estado de publicación. El navegador pinta resultados y
+no calcula ninguna cifra. Las funciones propias del Dashboard actual (`.dashboard_dist_so`, `.dashboard_dist_sm`,
+`.dashboard_relacion_one_cross`) no se usan en el tablero nuevo.
+
+### 7. Cortes declarados y mínimo de casos
+
+- El lector filtra con los cortes que el analista declaró en el tablero: uno a la vez y, si el analista lo permite, dos
+  cruzados.
+- El mínimo de casos se aplica en R. Con menos de 5 casos la celda no se publica ni viaja. De 5 a 29 se publica el conteo
+  y el porcentaje se reemplaza por "Base insuficiente". Los umbrales son del tablero, con esos valores por defecto.
+- Hay supresión complementaria: si en una fila o columna queda una sola celda suprimida, se suprime otra, para que no se
+  pueda despejar restando del total.
+
+### 8. Nombres y rutas
+
+- Frontend: `frontend/src/features/dashboard/tablero/` con `modelo/`, `bloques/` y `editor/`.
+- Backend: `api/R/dashboard_tablero_modelo.R`, `dashboard_tablero_resolver.R`, `dashboard_tablero_paquete.R` y
+  `router_dashboard_tablero.R`, con rutas bajo `/api/dashboard/tablero/*` montadas en la rama no pública de
+  `plumber_app.R`.
+- Los archivos `dashboard_*.R` y las carpetas `features/dashboard/tabs/` existentes no crecen con esta funcionalidad.
+
+### 9. Navegación
+
+- Secciones del módulo: Diseño, Vista previa y Publicación.
+- Las páginas del tablero son las pestañas. La dirección nombra una página por su identificador estable
+  (`pestana=p3`), nunca por su nombre. Es el primer caso de pestañas definidas por el usuario: el catálogo del módulo
+  declara que sus pestañas se resuelven contra el documento en tiempo de ejecución.
+- Una dirección que nombra una página que ya no existe abre la primera página y lo dice en pantalla.
+- Inspector, biblioteca, tema y publicación son paneles declarados y se abren con `usePanelDireccionable`. El bloque
+  seleccionado va en `foco`.
+- El tablero publicado no usa el enrutador de la app: el visor lee la página y el corte de su propia dirección.
+
+### 10. El paquete
+
+Publicar produce una carpeta que funciona abierta en local, entregada como zip o subida a un destino:
+
+```
+index.html
+visor.js, visor.css      el visor, igual para todos los tableros
+tablero.json             el documento, con su schema
+datos/                   resultados ya calculados, por página y corte
+recursos/                logos, imágenes y los polígonos de las áreas que el estudio cubre
+```
+
+Lista cerrada de lo que puede viajar: el documento del tablero, resultados agregados que pasaron el mínimo de casos,
+etiquetas de preguntas y opciones, la identidad del estudio que el analista puso en el tablero, logos e imágenes, y
+polígonos hasta nivel de distrito. No viaja la base, ni el `.pulso`, ni identificadores de caso, ni manzanas, ni puntos.
+La Base de datos consultable no forma parte del tablero publicado.
+
+El detector de datos personales corre sobre la carpeta antes de entregarla o subirla. Si encuentra algo, no hay paquete.
+
+`tablero.json` lleva su schema, y el visor lee los schemas anteriores al suyo.
+
+### 11. El visor
+
+El visor es un programa aparte de la app: vive en `frontend/src/visor-tablero/`, se compila con su propia configuración
+(`frontend/vite.visor.config.ts`) a `api/inst/visor/` y no importa nada de `src/api`, `src/lib` ni `src/components`.
+Comparte con el editor los componentes de bloque y el modelo. Los bloques se dibujan con HTML, CSS y SVG propios; el
+tablero nuevo no usa Plotly. El visor compilado no se versiona, se construye en `make build` y en el CI, y tiene un
+tope de 300 kB comprimido que se mide en cada compilación.
+
+### 12. Destinos y credenciales
+
+El paquete no depende del destino. Hay dos salidas: guardar la carpeta o el zip, que no necesita cuenta, y publicar un
+enlace público por un adaptador de subida. El acceso al tablero publicado es por enlace no listado. Cada adaptador
+cumple las fronteras del ADR 0049: el token se guarda fuera del `.pulso`, llega a R sin pasar por React y no se escribe
+en ningún registro. El módulo lleva la lista de tableros publicados con su fecha y permite retirarlos.
+
+### 13. Modo público
+
+El backend público sigue existiendo: el reporte público de Monitoreo lo usa. Las rutas del Dashboard en
+`PUBLIC_MODE_WHITELIST` y la rama del Dashboard en `PublicArtifactApp` se mantienen mientras existan las pestañas
+actuales y los Spaces ya publicados. Retirarlas es una decisión posterior.
+
+## Consecuencias
+
+- El analista compone el tablero y lo que publica es un conjunto de archivos sin servidor: se publica en segundos, no se
+  duerme y se puede entregar sin ningún servicio.
+- Las cifras del tablero pasan a coincidir con las tablas y los informes. Para un mismo estudio, el tablero nuevo puede
+  mostrar cifras distintas de las que muestra el Dashboard actual, porque este no pondera.
+- El lector pierde los filtros libres: solo tiene los cortes que el analista declaró. Dos cortes cruzados multiplican los
+  archivos del paquete (entre 5,958 y 63,252 pares en los proyectos medidos), así que el cruce es optativo y la
+  publicación muestra su tamaño antes de generarse.
+- Aparece una segunda compilación de frontend y una carpeta más dentro del instalador.
+- Mientras conviven las dos versiones del módulo hay dos formas de publicar un tablero.
+- Los mapas hasta distrito dependen de la geometría que la app ya tiene: departamentos y provincias de todo el país y
+  distritos de 164 áreas urbanas. Un estudio con distritos fuera de esa cobertura necesita una fuente nueva.
+
+## Cumplimiento
+
+- `test-session-schema.R` falla si `dashboard_tablero` no está censada, y un test de `pulso_version_minima` comprueba
+  que un proyecto con tablero declara la capacidad y que una app que no la conoce lo rechaza.
+- El test del modelo cubre el 409 por revisión vieja.
+- El test del resolver compara, sobre un proyecto de referencia, cada frecuencia y cada porcentaje con la salida de la
+  función de Analítica para la misma variable. El test del mínimo de casos se entrega con el caso que lo pone en rojo:
+  al quitar el control, una celda con menos de 5 casos aparece en el resultado y el test falla.
+- El test del paquete recorre la carpeta generada y falla si hay un archivo o una clave fuera de la lista cerrada de la
+  sección 10, o si el detector de datos personales no corrió.
+- Un contrato de frontend falla si un archivo de `frontend/src/visor-tablero/` importa de `src/api`, `src/lib` o
+  `src/components`, y otro si un componente de `tablero/bloques/` importa un store.
+- El peso del visor compilado se compara con el tope en la compilación.
+- `rg "dashboard_dist_so|dashboard_dist_sm|dashboard_relacion_one_cross" api/R/dashboard_tablero_*.R` no devuelve nada.
+
+## Notas
+
+- Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
+- El código de publicación actual cita "ADR 0122 §9" como origen de la lista de claves permitidas y de la marca
+  `publicacion/v1`. Esa sección trata de que el modo público no expone el Planner. La lista de lo que viaja en el
+  tablero nuevo es la de la sección 10 de este ADR.
+- El botón de publicar actual no corre el detector de datos personales; solo lo corre `api/scripts/publicacion_preparar.R`.
+  Se corrige junto con la publicación del paquete.
+- La construcción del editor y de los bloques dentro de la app espera la aprobación del prototipo por Gonzalo. El motor
+  (secciones 2, 3, 5, 6 y 7) no depende de esa aprobación.

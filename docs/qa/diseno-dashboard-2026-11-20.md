@@ -201,7 +201,7 @@ La carpeta funciona abierta en local, entregada como zip o subida a un destino. 
 
 **Destinos.** Dos adaptadores: guardar la carpeta o el zip (siempre disponible, sin cuenta) y un enlace público. Gonzalo pidió para el enlace el destino que se vea más profesional, con un enlace formal a nombre de la organización, y tableros que viven uno o dos meses y luego se reemplazan. Candidata: Cloudflare Workers con archivos estáticos, donde cada tablero queda como `nombre-del-tablero.<subdominio de la cuenta>.workers.dev` y el subdominio de la cuenta se elige una vez; falta comprobar que el nombre de la organización esté libre. Respaldo: Hugging Face con Space estático, donde la cuenta actual ya da ese prefijo en el enlace. El módulo lleva una lista de tableros publicados con su fecha y una acción para retirarlos. El acceso es por enlace no listado. Los tokens siguen fuera del `.pulso` y no cruzan a React (ADR 0005 y 0049). Volver a publicar reemplaza el contenido en la misma URL.
 
-**Lo que esto cambia de las decisiones vigentes.** El ADR 0007 describe el tablero publicado como la app en modo público con una lista de rutas permitidas, y el 0056 describe cómo se publica. El paquete estático mantiene lo esencial (artefacto derivado y de solo lectura) y deja de necesitar el backend público para el Dashboard. Va en un ADR nuevo (D4) que enmienda el 0007 y supera al 0056 solo en la parte de Dashboard.
+**Lo que esto cambia de las decisiones vigentes.** El ADR 0007 describe el tablero publicado como la app en modo público con una lista de rutas permitidas, y `deploy/README.md` describe cómo se sube. El paquete estático mantiene lo esencial (artefacto derivado y de solo lectura) y deja de necesitar el backend público para el Dashboard. Va en el ADR 0151, que enmienda el 0007.
 
 - El backend público no desaparece: el reporte público de Monitoreo (`GET /api/monitoreo/public-report`, `MonitoreoPublicReportPage`) lo sigue usando. Del modo público solo se retiran las rutas del Dashboard, y recién en D10, cuando ya no convivan las pestañas actuales.
 - La lista de lo que puede viajar pasa a ser la lista del paquete y queda escrita en el ADR. Hoy el código la atribuye a una sección de ADR que no la contiene. El test de paridad actual (`test-dashboard-publish-permitido.R`) cambia de naturaleza: comprueba que el paquete no contiene nada fuera de la lista.
@@ -248,7 +248,7 @@ Sin comprobar todavía: que los scripts de `desktop/` y `packaging/` copian `api
 
 ## 12. Lo que el ADR tiene que decidir
 
-1. Alcance y relación con los ADR 0007, 0056, 0049 y 0122: qué enmienda y qué deja vigente (Monitoreo público).
+1. Alcance y relación con los ADR 0007, 0049 y 0122: qué enmienda y qué deja vigente (Monitoreo público).
 2. Clave `dashboard_tablero`, schema `tablero/v1`, dueño, `revision` y conflicto 409, entrada en `session_schema.R`.
 3. Candado de versión: `requiere` en el manifiesto y qué ve una app anterior.
 4. Convivencia con `dashboard_config`: congelada, leída por las plantillas, y hasta cuándo.

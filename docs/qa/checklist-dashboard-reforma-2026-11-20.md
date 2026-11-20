@@ -103,7 +103,7 @@ Reporte de solo lectura del 2026-11-20 sobre `router_dashboard.R`, `dashboard_*.
 
 - La forma nueva de `dashboard_config` (tablero por bloques) necesita schema, versión y paso de los `.pulso` existentes.
 - La poda de la base publicada (`.publicacion_columnas_base`) decide por las columnas que nombra la configuración: si la forma cambia, la base publicada puede perder columnas sin avisar.
-- Un tablero publicado sin R en el destino cambia lo que dicen los ADR 0007 y 0056, y tiene que definir qué cálculo viaja ya hecho.
+- Un tablero publicado sin R en el destino cambia lo que dice el ADR 0007 y tiene que definir qué cálculo viaja ya hecho. El ADR 0056 no aplica: trata de cómo se publican las versiones de la app, no del tablero (comprobado leyendo su cabecera y buscando "dashboard" y "space" en su texto, sin resultados; dos reportes de agentes lo citaban por error).
 
 ## Cifras del tablero y viabilidad de publicar sin R (D1)
 
