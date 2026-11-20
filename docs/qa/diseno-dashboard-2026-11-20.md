@@ -104,7 +104,7 @@ Tipos de estudio que el tablero tiene que mostrar bien, cada uno con su proyecto
 | Tipo | Proyecto de prueba | Lo propio de ese tipo |
 |---|---|---|
 | Acreditación | `acrconta` (referencia) | Varios públicos con preguntas equivalentes y serie de años |
-| Presencial focalizado | Estudio GIZ, fuera del repo, solo cifras agregadas | Comparación entre municipalidades y servicios; 1,631 casos en el tablero actual |
+| Presencial focalizado | Un estudio de cliente, fuera del repo, solo cifras agregadas | Comparación entre municipalidades y servicios |
 | Telefónico | `acnur_pdm` (referencia) | Hogar y miembros del hogar |
 | Territorial | `acnur_acg` (referencia) | Cobertura geográfica; es la prioridad por los mapas |
 
