@@ -3,9 +3,8 @@
 // layout) y con la duración y la curva de todo reordenamiento de Gráficos (arrastre/movimientoArrastre.ts). Con
 // movimiento reducido, salta sin animar.
 //
-// La posición se mide con `getBoundingClientRect` contra la caja de la lista (más su desplazamiento propio), no con
-// `offsetTop`: las filas de la Estructura tienen sangrías y viven en nodos que se pliegan, y así no cambia si la página
-// o la lista se desplazan entre dos renders. Sólo se anima un reorden puro: si aparecen o desaparecen filas (plegar un
+// La posición se mide por layout (offsetTop por la cadena de offsetParent, altoDeLayout) contra la de la lista: no
+// cambia si la página o la lista se desplazan entre dos renders ni incluye transforms en curso (una entrada, otro FLIP). Sólo se anima un reorden puro: si aparecen o desaparecen filas (plegar un
 // nodo, buscar) las demás se corren solas y no se anima nada.
 //
 // Con `intersectar`, sí se anima lo que sigue a la vista cuando aparecen o desaparecen filas (desplegar un nodo).
@@ -31,10 +30,27 @@ type Opciones = {
   intersectar?: boolean;
 };
 
+/**
+ * Alto de layout de un nodo: la suma de `offsetTop` por su cadena de `offsetParent`. No incluye transforms (ni los
+ * suyos ni los de sus ancestros) ni el desplazamiento de la lista. Medir con `getBoundingClientRect` metía en la línea
+ * base la entrada de 4 px de los hijos de un nodo (`.pulso-f6-nodo-hijos`) y, al primer reorden, todas las filas se
+ * animaban 4 px sin haberse movido (P18 del loop del 19/11); también metía el FLIP en curso de otra fila.
+ */
+export function altoDeLayout(el: HTMLElement): number {
+  let y = 0;
+  let nodo: HTMLElement | null = el;
+  while (nodo) {
+    y += nodo.offsetTop;
+    const padre: Element | null = nodo.offsetParent;
+    nodo = padre instanceof HTMLElement ? padre : null;
+  }
+  return y;
+}
+
 function medir(items: Map<string, HTMLElement>, orden: ReadonlySet<string>, referencia: HTMLElement | null | undefined): Map<string, number> {
-  const base = referencia ? referencia.getBoundingClientRect().top - referencia.scrollTop : 0;
+  const base = referencia ? altoDeLayout(referencia) : 0;
   const m = new Map<string, number>();
-  items.forEach((el, clave) => { if (orden.has(clave)) m.set(clave, el.getBoundingClientRect().top - base); });
+  items.forEach((el, clave) => { if (orden.has(clave)) m.set(clave, altoDeLayout(el) - base); });
   return m;
 }
 

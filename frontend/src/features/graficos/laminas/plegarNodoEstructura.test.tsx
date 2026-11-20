@@ -80,14 +80,19 @@ describe("plegar un capítulo con otro debajo", () => {
     s("h", "p_slide_1_grafico", "Confianza"),
   ]);
   const animadas: Element[] = [];
+  const originales: [string, PropertyDescriptor | undefined][] = [];
 
   beforeEach(() => {
     animadas.length = 0;
     // Cada elemento mide según su lugar en el documento: si los hijos del primer capítulo se desmontan, lo de debajo sube.
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const top = Array.from(document.body.querySelectorAll("*")).indexOf(this) * 10;
-      return { top, left: 0, width: 200, height: 10, right: 200, bottom: top + 10, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
-    });
+    // Layout por offsetTop (lo que mide useReordenAnimado); happy-dom no calcula layout.
+    for (const [nombre, leer] of [
+      ["offsetTop", function (this: HTMLElement) { return Array.from(document.body.querySelectorAll("*")).indexOf(this) * 10; }],
+      ["offsetParent", () => null],
+    ] as const) {
+      originales.push([nombre, Object.getOwnPropertyDescriptor(HTMLElement.prototype, nombre)]);
+      Object.defineProperty(HTMLElement.prototype, nombre, { configurable: true, get: leer });
+    }
     (HTMLElement.prototype as unknown as { animate: unknown }).animate = function (this: Element) {
       animadas.push(this);
       return { onfinish: null, oncancel: null };
@@ -96,7 +101,14 @@ describe("plegar un capítulo con otro debajo", () => {
       onCerrar: () => undefined, estructura: dos, posicionActiva: 1, onSeleccionar: () => undefined, validacion: {},
     })));
   });
-  afterEach(() => { delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate; });
+  afterEach(() => {
+    delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
+    for (const [nombre, d] of originales.reverse()) {
+      if (d) Object.defineProperty(HTMLElement.prototype, nombre, d);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[nombre];
+    }
+    originales.length = 0;
+  });
 
   const cabezas = () => Array.from(host.querySelectorAll<HTMLButtonElement>(".pulso-f6-nodo-cabeza"));
 

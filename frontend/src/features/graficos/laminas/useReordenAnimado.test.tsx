@@ -38,25 +38,53 @@ function ListaConSalida({ orden, saliendo, version }: { orden: string[]; saliend
   );
 }
 
+const originales: [string, PropertyDescriptor | undefined][] = [];
+function definirLayout(top: (el: HTMLElement) => number) {
+  for (const [nombre, leer] of [["offsetTop", function (this: HTMLElement) { return top(this); }], ["offsetParent", () => null]] as const) {
+    originales.push([nombre, Object.getOwnPropertyDescriptor(HTMLElement.prototype, nombre)]);
+    Object.defineProperty(HTMLElement.prototype, nombre, { configurable: true, get: leer });
+  }
+}
+function restaurarLayout() {
+  for (const [nombre, d] of originales.reverse()) {
+    if (d) Object.defineProperty(HTMLElement.prototype, nombre, d);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[nombre];
+  }
+  originales.length = 0;
+}
+
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   animar = vi.fn();
-  // Cada fila mide 50 px por su lugar en el DOM.
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    const i = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
-    return { top: i * 50, left: 0, right: 0, bottom: 0, width: 0, height: 50, x: 0, y: i * 50, toJSON: () => ({}) };
-  });
+  // Cada fila mide 50 px por su lugar en el DOM (layout: offsetTop; happy-dom no calcula layout).
+  definirLayout((el) => (el.parentElement ? [...el.parentElement.children].indexOf(el) : 0) * 50);
   HTMLElement.prototype.animate = animar as unknown as typeof HTMLElement.prototype.animate;
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
   omitir.current = null;
 });
-afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); });
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); restaurarLayout(); });
 
 const idsAnimados = () => animar.mock.contexts.map((el) => (el as HTMLElement).dataset.id);
 
 describe("reorden animado", () => {
+  // P18 del loop (19/11): la línea base se medía con getBoundingClientRect mientras un contenedor hacía su entrada de
+  // -4 px; al primer reorden todas las filas se animaban 4 px sin haberse movido.
+  it("una transform en curso al medir la línea base no anima filas que no se movieron", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const i = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
+      return { top: i * 50 - 4, left: 0, right: 0, bottom: 0, width: 0, height: 50, x: 0, y: i * 50 - 4, toJSON: () => ({}) };
+    });
+    act(() => root.render(<ListaConSalida orden={["a", "b", "c"]} saliendo={[]} version={1} />));
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      const i = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
+      return { top: i * 50, left: 0, right: 0, bottom: 0, width: 0, height: 50, x: 0, y: i * 50, toJSON: () => ({}) };
+    });
+    act(() => root.render(<ListaConSalida orden={["a", "b", "c"]} saliendo={[]} version={2} />));
+    expect(animar).not.toHaveBeenCalled();
+  });
+
   it("intercambiar dos filas anima ambas, con la duración y la curva compartidas", () => {
     act(() => root.render(<Lista orden={["a", "b", "c"]} />));
     expect(animar).not.toHaveBeenCalled();
