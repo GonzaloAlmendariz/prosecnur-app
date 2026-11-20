@@ -2,7 +2,7 @@
 // Correo personal). Lo duro vive en el backend, scopeado por la sesión del
 // proyecto: el catálogo leído, las series, los recordatorios, el canal y los
 // resultados. Aquí está la última lectura de eso y lo efímero de la vista: qué
-// campañas están elegidas para armar series y si los ajustes están a la vista.
+// campañas están elegidas para armar series (los ajustes se abren por la dirección).
 
 import { create } from "zustand";
 
@@ -26,7 +26,6 @@ export type EstadoDeMedicion = {
   errorResultados: string;
   /** Campañas del catálogo elegidas para armar series (estado de la vista). */
   elegidas: string[];
-  ajustesAbiertos: boolean;
 
   cargar: (opciones?: { silencioso?: boolean }) => Promise<void>;
   cargarResultados: () => Promise<void>;
@@ -35,7 +34,6 @@ export type EstadoDeMedicion = {
   guardar: (cambio: CambioDeMedicion) => Promise<boolean>;
   alternarElegida: (id: string, elegida: boolean) => void;
   setElegidas: (ids: string[]) => void;
-  setAjustesAbiertos: (abiertos: boolean) => void;
   reset: () => void;
 };
 
@@ -47,7 +45,6 @@ const INICIAL = {
   leyendoResultados: false,
   errorResultados: "",
   elegidas: [] as string[],
-  ajustesAbiertos: false,
 };
 
 export const useMedicionStore = create<EstadoDeMedicion>((set, get) => ({
@@ -94,7 +91,6 @@ export const useMedicionStore = create<EstadoDeMedicion>((set, get) => ({
 
   setElegidas: (ids) => set({ elegidas: [...new Set(ids)] }),
 
-  setAjustesAbiertos: (ajustesAbiertos) => set({ ajustesAbiertos }),
 
   reset: () => set({ ...INICIAL, elegidas: [] }),
 }));

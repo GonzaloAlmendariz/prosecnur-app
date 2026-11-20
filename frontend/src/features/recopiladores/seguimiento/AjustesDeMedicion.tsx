@@ -1,7 +1,8 @@
 // Ajustes de la lectura: el corte (hasta cuándo se cuentan las completas; vacío
 // es ahora), las encuestas de SurveyMonkey de donde salen las completas y la
 // variable del enlace que identifica a cada persona. Plegados bajo un botón de
-// la barra; abrirlos es estado de la vista. Cada campo se guarda al salir de él.
+// la barra; abrirlos es `?panel=ajustes-lectura`, así que la vista abierta se
+// puede enlazar. Cada campo se guarda al salir de él.
 //
 // Contrato de Superficie: `.../flujo/ajustes` (PulsoFieldRow, equal).
 
@@ -10,8 +11,10 @@ import { useState } from "react";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
+import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { SlidersHorizontal } from "../../../vendor/lucide-react";
 import { aProgramado } from "./modeloSeguimiento";
+import { PANEL_AJUSTES_LECTURA } from "./navegacionSeguimiento";
 import { useMedicionStore } from "./storeMedicion";
 
 const ID_AJUSTES = "rec-med-ajustes";
@@ -22,14 +25,14 @@ export function leerEncuestas(texto: string): string[] {
 }
 
 export function BotonAjustes() {
-  const abiertos = useMedicionStore((s) => s.ajustesAbiertos);
+  const panel = usePanelDireccionable(PANEL_AJUSTES_LECTURA);
   return (
     <PulsoButton
       variant="ghost"
       size="sm"
-      aria-expanded={abiertos}
+      aria-expanded={panel.abierto}
       aria-controls={ID_AJUSTES}
-      onClick={() => useMedicionStore.getState().setAjustesAbiertos(!abiertos)}
+      onClick={panel.alternar}
     >
       <SlidersHorizontal size={14} aria-hidden /> Ajustes de la lectura
     </PulsoButton>
@@ -37,12 +40,12 @@ export function BotonAjustes() {
 }
 
 export function AjustesDeMedicion() {
-  const abiertos = useMedicionStore((s) => s.ajustesAbiertos);
+  const panel = usePanelDireccionable(PANEL_AJUSTES_LECTURA);
   const estado = useMedicionStore((s) => s.estado);
   const [corte, setCorte] = useState<string | null>(null);
   const [encuestas, setEncuestas] = useState<string | null>(null);
   const [variable, setVariable] = useState<string | null>(null);
-  if (!abiertos || !estado) return null;
+  if (!panel.abierto || !estado) return null;
 
   const guardar = useMedicionStore.getState().guardar;
   const valorCorte = corte ?? estado.corte;
@@ -69,7 +72,7 @@ export function AjustesDeMedicion() {
   };
 
   return (
-    <div id={ID_AJUSTES} className="rec-seg-tarjeta rec-med-ajustes" role="group" aria-label="Ajustes de la lectura">
+    <div id={ID_AJUSTES} className="rec-seg-tarjeta rec-med-ajustes" role="group" aria-label="Ajustes de la lectura" {...panel.props}>
       <PulsoFieldRow geometryGroup="material-campo/correo/seguimiento/flujo/ajustes" ariaLabel="Ajustes de la lectura" role="group">
         <PulsoField label="Corte" hint="Vacío: ahora." error={corteValido ? undefined : "Fecha y hora completas."}>
           <PulsoInput type="datetime-local" value={valorCorte} onChange={(e) => setCorte(e.target.value)} onBlur={guardarCorte} />

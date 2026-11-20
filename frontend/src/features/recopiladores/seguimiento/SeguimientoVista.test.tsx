@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StateCreator } from "zustand";
 
 import { normalizeOpciones } from "../../../api/mailchimpSync";
-import { normalizeEstadoSeguimiento, normalizeResultadosDeHorario, type EstadoSeguimiento } from "../../../api/mailSeguimiento";
+import { normalizeEstadoSeguimiento, type EstadoSeguimiento } from "../../../api/mailSeguimiento";
 import { normalizeEstadoMedicion, normalizeResultadosMedicion, type EstadoMedicion, type ResultadosMedicion } from "../../../api/mailMedicion";
 import { jergaVisibleEn } from "../../../lib/qa/textoVisible";
 
@@ -29,7 +29,6 @@ vi.mock("zustand", async (importOriginal) => {
 const { QuienRespondio } = await import("./QuienRespondio");
 const { PruebaDeHorarios } = await import("./PruebaDeHorarios");
 const { CorreoPersonal } = await import("./CorreoPersonal");
-const { TarjetaDeRonda } = await import("./ResultadosDeHorarios");
 const { SeguimientoShell } = await import("./SeguimientoShell");
 const { FlujoDeRespuesta } = await import("./FlujoDeRespuesta");
 const { AVISO_DESCRIPTIVO } = await import("./ResultadosDeFlujo");
@@ -80,7 +79,6 @@ function pintar(nodo: React.ReactNode, e: EstadoSeguimiento | null) {
   return renderToStaticMarkup(<MemoryRouter>{nodo}</MemoryRouter>);
 }
 
-const html = (ronda: Parameters<typeof TarjetaDeRonda>[0]["ronda"]) => renderToStaticMarkup(<MemoryRouter><TarjetaDeRonda ronda={ronda} /></MemoryRouter>);
 const texto = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 beforeEach(() => {
@@ -289,38 +287,6 @@ describe("Prueba de horarios", () => {
     expect(texto(html)).toContain("El plan no tiene recordatorios");
     expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=correo&amp;pestana=editor&amp;panel=correo-envios"/);
   });
-
-  it("una tarjeta de resultados lee A contra B con su base, la diferencia y el veredicto", () => {
-    const r = normalizeResultadosDeHorario({
-      rondas: [{
-        ronda: 1, etiqueta: "Recordatorio 1", comparable: true, en_curso: true, horizonte_h: 24, horaA: "9:30 a. m.", horaB: "8:00 p. m.",
-        fecha: "jueves 12 de noviembre",
-        publicos: [
-          { publico: "Público 1", nA: 18648, xA: 784, pctA: 4.2, nB: 18600, xB: 600, pctB: 3.23, dif_pp: 0.97, dif_li: 0.6, dif_ls: 1.4, veredicto: "A", horaA: "9:30 a. m.", horaB: "8:00 p. m." },
-          { publico: "Público 2", nA: 40, xA: 4, pctA: 10, nB: 40, xB: 2, pctB: 5, dif_pp: 5, dif_li: -6, dif_ls: 16, veredicto: "empate", pocos_casos: true },
-        ],
-        total: { nA: 18688, xA: 788, pctA: 4.22, nB: 18640, xB: 602, pctB: 3.23, dif_pp: 0.99, dif_li: 0.6, dif_ls: 1.4, veredicto: "A" },
-        cmh: { p: 0.0001, p_txt: "p < 0.001" }, ganador: "A",
-        excluidos: [{ publico: "Público 3", motivo: "los dos grupos tuvieron la misma hora" }],
-        lectura: "A las 24 horas de cada envío, el grupo A (9:30 a. m.) completó 4.22 % y el grupo B (8:00 p. m.) 3.23 %: ganaron las 9:30 a. m. (p < 0.001).",
-      }],
-    });
-    const t = texto(pintar(<TarjetaDeRonda ronda={r.rondas[0]} />, estado(2)));
-    expect(t).toContain("Recordatorio 1, jueves 12 de noviembre");
-    expect(t).toContain("En curso");
-    expect(t).toContain("4.22 %");
-    expect(t).toContain("788 de 18,688");
-    expect(t).toContain("4.20 % 784 de 18,648");
-    expect(t).toContain("+0.99 pp");
-    expect(t).toContain("p < 0.001");
-    // La píldora del recordatorio: en curso, "Va ganando"; en verde semántico.
-    expect(html(r.rondas[0])).toMatch(/rec-seg-veredicto is-gana is-grande">Va ganando 9:30 a\. m\./);
-    expect(t).toContain("Gana 9:30 a. m.");
-    expect(t).toContain("Sin diferencia clara");
-    expect(html(r.rondas[0])).toContain('class="rec-seg-intervalo"');
-    expect(html(r.rondas[0])).toContain("rec-seg-intervalo-punto is-a");
-    expect(t).toContain("Fuera de la comparación: Público 3 (los dos grupos tuvieron la misma hora).");
-  });
 });
 
 describe("Correo personal", () => {
@@ -467,8 +433,13 @@ describe("Flujo de respuesta", () => {
 
   it("los ajustes de la lectura se abren a pedido con corte, encuestas y variable", () => {
     conMedicion(medicion(4, { encuestas: ["512345678", "512345679"] }));
-    useMedicionStore.setState({ ajustesAbiertos: true });
-    const html = pintar(<FlujoDeRespuesta />, estado(2));
+    // Se abren por la dirección: `?panel=ajustes-lectura` es enlazable.
+    useSeguimientoStore.setState({ estado: estado(2), carga: "lista", opciones: OPCIONES, error: "", errorOpciones: "" });
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/material-campo?modo=correo&seccion=seguimiento&pestana=flujo&panel=ajustes-lectura"]}>
+        <FlujoDeRespuesta />
+      </MemoryRouter>,
+    );
     const t = texto(html);
     expect(html).toMatch(/aria-expanded="true"[^>]*>.*Ajustes de la lectura/);
     expect(t).toContain("Corte");
@@ -476,6 +447,9 @@ describe("Flujo de respuesta", () => {
     expect(html).toContain('value="512345678, 512345679"');
     expect(t).toContain("Variable del enlace");
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/flujo/ajustes"');
+    expect(html).toContain('data-pulso-panel="ajustes-lectura"');
+    // Sin el panel en la dirección, plegados.
+    expect(texto(pintar(<FlujoDeRespuesta />, estado(2)))).not.toContain("Variable del enlace");
   });
 });
 

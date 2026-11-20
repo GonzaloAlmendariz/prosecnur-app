@@ -37,6 +37,7 @@ import { PANELES_CODIFICACION } from "../../features/codificacion/panelesCodific
 import { PANELES_DASHBOARD } from "../../features/dashboard/panelesDashboard";
 import { PANELES_CORREOS } from "../../features/recopiladores/correos/panelesCorreos";
 import { PANEL_REHACER_PLAN } from "../../features/recopiladores/resembrado";
+import { PANEL_AJUSTES_LECTURA } from "../../features/recopiladores/seguimiento/navegacionSeguimiento";
 import { PANELES_CAMPANAS } from "../../features/recopiladores/campanas/panelesCampanas";
 import { PANEL_EDITOR_BLOQUE } from "../../features/recopiladores/editor/panelesEditor";
 import { PANELES_TERRITORIAL } from "../../features/recopiladores/territorial/panelesTerritorial";
@@ -258,6 +259,8 @@ export const PANELES_POR_MODULO: Readonly<
     PANEL_CONTACTOS_VARIABLES,
     PANEL_REHACER_PLAN,
     PANEL_EDITOR_BLOQUE,
+    // Correo › Seguimiento › Flujo de respuesta: `?panel=ajustes-lectura`, corte, encuestas y variable del enlace.
+    PANEL_AJUSTES_LECTURA,
     // Territorial › Unidades (ADR 0118 §4): `?panel=hoja&foco=<id_manzana>`, la hoja de la UMP en grande.
     ...PANELES_TERRITORIAL,
   ],
