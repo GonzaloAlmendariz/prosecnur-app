@@ -14,6 +14,8 @@
 #                 formas {variable: fichas | segmentado | desplegable}
 #   minimo_casos  suprimir (5) e insuficiente (30), umbrales del mínimo de casos
 #   agrupaciones  {variable: [{id, etiqueta, codigos[]}]}; `_otros` reservado
+#   escalas       {confirmadas: [list_name], descartadas: [list_name]}: listas de
+#                 opciones que el analista confirmó (o descartó) como escala
 #   territorio    {variable, nivel, ambitos[{codigo, ubigeo}]} o null
 #   paginas[]     id estable, nombre, icono, filtro {variable, codigo} o null y bloques[]
 #     bloque      id estable, tipo, posicion (rejilla de 12 columnas), consulta,
@@ -59,7 +61,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 .TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
-                               "recorridos")
+                               "recorridos", "escalas")
 .TABLERO_CLAVES_PAGINA <- c("id", "nombre", "icono", "filtro", "bloques")
 .TABLERO_CLAVES_BLOQUE <- c("id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion")
 .TABLERO_CLAVES_POSICION <- c("col", "fila", "ancho", "alto")
@@ -339,6 +341,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
        cortes = list(variables = list(), cruzar_dos = FALSE, formas = .tablero_objeto_vacio()),
        minimo_casos = TABLERO_MINIMO_DEFECTO,
        agrupaciones = .tablero_objeto_vacio(),
+       escalas = list(confirmadas = list(), descartadas = list()),
        territorio = NULL,
        paginas = list(),
        vistas = list(),
@@ -386,6 +389,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
        cortes = cortes,
        minimo_casos = .tablero_norm_minimo(x$minimo_casos),
        agrupaciones = .tablero_norm_agrupaciones(x$agrupaciones),
+       escalas = .tablero_norm_escalas(x$escalas),
        territorio = .tablero_norm_territorio(x$territorio),
        paginas = paginas,
        vistas = .tablero_norm_vistas(x$vistas, paginas, cortes),

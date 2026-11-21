@@ -277,6 +277,7 @@ test_that("debajo del primer nivel de rotulos, formas y agrupaciones rige la lis
 
 .tp_doc_e3 <- function() {
   d <- .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = TRUE)
+  d$escalas <- list(confirmadas = list("likert"))
   d$agrupaciones <- list(
     A7_trust = list(list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5"))),
     M4_employment = list(list(id = "_otros", etiqueta = "Otros", codigos = list("98", "99"))))

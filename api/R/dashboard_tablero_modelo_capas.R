@@ -285,6 +285,48 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
   x
 }
 
+# --- Escalas confirmadas -------------------------------------------------------------
+
+#' Escalas que el analista confirmó o descartó: `{confirmadas: [list_name], descartadas: [list_name]}`
+#'
+#' La detección de Analítica solo propone; lo que el tablero trata como escala
+#' (promedio, extremos favorable y desfavorable) es lo confirmado aquí, por el
+#' `list_name` de la lista de opciones. Ausente o null es las dos listas vacías.
+#' Que cada lista exista en el instrumento se comprueba al calcular.
+#' @keywords internal
+.tablero_norm_escalas <- function(x) {
+  x <- .tablero_nulo(x)
+  if (is.null(x)) return(list(confirmadas = list(), descartadas = list()))
+  if (!.tablero_es_objeto(x)) {
+    .tablero_falla("E_TABLERO_INVALIDO", "'escalas' debe ser un objeto con las listas confirmadas y descartadas.",
+                   campo = "escalas")
+  }
+  .tablero_exigir_claves(x, c("confirmadas", "descartadas"), "Las escalas")
+  nombres <- function(v, campo) {
+    v <- .tablero_arreglo(v, campo)
+    ok <- vapply(v, function(e) .tablero_es_texto1(e) && nzchar(trimws(e)) && nchar(trimws(e)) <= 64L, logical(1))
+    if (!all(ok)) {
+      .tablero_falla("E_TABLERO_INVALIDO", sprintf("'%s' debe ser una lista de nombres de listas de opciones.", campo),
+                     campo = campo)
+    }
+    out <- trimws(vapply(v, as.character, character(1)))
+    if (anyDuplicated(out)) {
+      .tablero_falla("E_TABLERO_INVALIDO", sprintf("'%s' repite la lista '%s'.", campo, out[duplicated(out)][[1]]),
+                     campo = campo, lista = out[duplicated(out)][[1]])
+    }
+    out
+  }
+  conf <- nombres(x$confirmadas, "escalas.confirmadas")
+  desc <- nombres(x$descartadas, "escalas.descartadas")
+  ambas <- intersect(conf, desc)
+  if (length(ambas)) {
+    .tablero_falla("E_TABLERO_INVALIDO",
+      sprintf("La lista '%s' está a la vez confirmada y descartada como escala.", ambas[[1]]),
+      campo = "escalas", lista = ambas[[1]])
+  }
+  list(confirmadas = as.list(conf), descartadas = as.list(desc))
+}
+
 # --- Territorio --------------------------------------------------------------------
 
 #' Variable territorial del estudio: `{variable, nivel, ambitos[{codigo, ubigeo}]}`

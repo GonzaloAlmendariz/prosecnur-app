@@ -189,6 +189,12 @@
   clave <- paste0("final:", digest::digest(list(consulta$medida, var, consulta$cruce, .tablero_ee_clave_corte(corte),
                                                 minimo, filtros, grupos_decl, entran, is.null(universo)), algo = "xxhash64"))
   if (memo && !is.null(memoria[[clave]])) return(memoria[[clave]])
+  # La red de la pregunta con su auditoría de despeje (dashboard_tablero_auditoria.R).
+  desde_red <- .tablero_red_resolver(fuente, consulta, var, corte, minimo, filtros, universo, grupos_decl)
+  if (!is.null(desde_red)) {
+    if (memo) assign(clave, desde_red, envir = memoria)
+    return(desde_red)
+  }
   segmento <- if (identical(consulta$medida, "cruce")) consulta$cruce else NULL
   aplica <- .tablero_complementaria_aplica(var, corte, filtros, segmento)
   declaradas <- .tablero_filtros_normalizar(filtros)$variables
@@ -318,6 +324,16 @@
     .tablero_celdas(cr$codigos, cr$etiquetas, cr$pct, cr$n, cr$base, fin$estado)
   }
   res$grupos_finales <- fin$grupos
+  if (isTRUE(fin$cerrado)) res <- .tablero_ee_cerrar(res, var)
+  res
+}
+
+# Estado que la auditoría no pudo dejar sin despejes: no se publica (falla cerrado).
+.tablero_ee_cerrar <- function(res, var) {
+  res$base <- NA_integer_
+  res$avisos[[length(res$avisos) + 1L]] <- list(
+    codigo = "dos_variables_no_se_publica",
+    mensaje = sprintf("La cifra de '%s' no se publica con esta combinación de filtros y segmento: la comprobación de despeje no pudo dejarla sin cifras que se calculen restando.", var))
   res
 }
 
@@ -370,6 +386,7 @@
 #' @keywords internal
 .tablero_proteger_media <- function(fuente, consulta, var, res, corte, minimo, filtros) {
   fin <- .tablero_estado_final(fuente, consulta, var, corte, minimo, filtros, NULL)
+  if (isTRUE(fin$cerrado)) return(.tablero_ee_cerrar(res, var))
   if (!length(fin$estado) || !length(res$celdas)) return(res)
   estado <- fin$estado[[1]]
   if (identical(estado, res$celdas[[1]]$estado)) return(res)

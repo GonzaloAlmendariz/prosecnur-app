@@ -62,6 +62,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   "partes", "clave",
   # agrupaciones, promedio y comparación con el total (etapa E3)
   "grupos", "total", "valor_total", "diferencia", "base_tabla",
+  # escalas confirmadas (dashboard_tablero_modelo_capas.R)
+  "escalas", "confirmadas", "descartadas",
   # indice.json
   "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
   "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos", "categorias",
@@ -489,7 +491,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   }
   # Topes de partes de cada bloque (dashboard_tablero_resolver.R).
   .tablero_exigir_calculable_documento(documento)
-  fuente <- .tablero_fuente(sid)
+  # Con lo que el documento declara: escalas confirmadas y segmentos de sus cruces.
+  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
   avanzar("base", percent = 10, message = "Base preparada")
   .tablero_paquete_exigir_variables(fuente, documento)
   # Un cruce que se publica con filtro exige que Cruces no quite filas de la base.

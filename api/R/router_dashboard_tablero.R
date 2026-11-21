@@ -106,7 +106,7 @@ mount_dashboard_tablero <- function(pr) {
         out$resultados <- .tablero_resolver_documento(sid, entrada$bloques, entrada$corte)$resultados
       }
       if (length(entrada$consultas)) {
-        fuente <- .tablero_fuente(sid)
+        fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
         for (id in names(entrada$consultas)) {
           out$consultas[[id]] <- .tablero_resolver_consulta(fuente, entrada$consultas[[id]], entrada$corte,
                                                             documento$minimo_casos,
@@ -141,6 +141,6 @@ mount_dashboard_tablero <- function(pr) {
                     wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       documento <- .tablero_leer(session_get(sid))
-      c(list(ok = TRUE), .tablero_fuente_resumen(.tablero_fuente(sid), documento$minimo_casos))
+      c(list(ok = TRUE), .tablero_fuente_resumen(.tablero_fuente(sid), documento$minimo_casos, documento$escalas))
     }))
 }

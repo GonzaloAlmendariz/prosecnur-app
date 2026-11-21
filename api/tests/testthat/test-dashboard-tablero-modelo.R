@@ -363,7 +363,7 @@ test_that("el documento completo del fixture entra y sale igual (lo lee también
   # Usa todos los campos de primer nivel y todos los de un paso.
   expect_setequal(names(fx), c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
-                               "recorridos"))
+                               "recorridos", "escalas"))
   expect_length(fx$paginas, 2L)
   bloques <- unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "tipo")))
   expect_gte(length(unique(bloques)), 6L)
@@ -574,4 +574,28 @@ test_that("un .pulso con tablero lo declara, lo devuelve entero y una app que no
   ld2 <- suppressMessages(load_pulso(ruta))
   withr::defer(session_delete(ld2$session_id))
   expect_true(isTRUE(.pulso_version_de_sesion(ld2$session_id)$bloqueado))
+})
+
+test_that("las escalas confirmadas se validan, se normalizan igual en dos pasadas y viajan por el documento", {
+  doc <- .tm_documento()
+  vacio <- .tablero_normalizar(doc)
+  expect_identical(vacio$escalas, list(confirmadas = list(), descartadas = list()))
+  doc$escalas <- list(confirmadas = list("likert", " sex "), descartadas = list("employment_status"))
+  una <- .tablero_normalizar(doc)
+  expect_identical(una$escalas, list(confirmadas = list("likert", "sex"), descartadas = list("employment_status")))
+  expect_identical(.tablero_normalizar(una), una)
+  # Ida y vuelta por JSON, como la del .pulso y las rutas.
+  json <- jsonlite::fromJSON(as.character(jsonlite::toJSON(una, auto_unbox = TRUE, null = "null")), simplifyVector = FALSE)
+  expect_identical(.tablero_normalizar(json)$escalas, una$escalas)
+  # null es vacío.
+  doc$escalas <- NULL
+  expect_identical(.tablero_normalizar(doc)$escalas, list(confirmadas = list(), descartadas = list()))
+  for (malo in list(list(confirmadas = list("likert", "likert")),
+                    list(confirmadas = list("likert"), descartadas = list("likert")),
+                    list(confirmadas = list(""), descartadas = list()),
+                    list(confirmadas = list("likert"), otra = list()),
+                    "likert")) {
+    doc$escalas <- malo
+    expect_identical(.tm_error(.tablero_normalizar(doc))$code, "E_TABLERO_INVALIDO")
+  }
 })

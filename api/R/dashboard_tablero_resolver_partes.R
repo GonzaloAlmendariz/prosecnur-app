@@ -192,7 +192,7 @@ TABLERO_MAX_PARTES <- 12L
       res$avisos[[length(res$avisos) + 1L]] <- list(
         codigo = "sin_su_propio_filtro",
         mensaje = sprintf("La cifra de '%s' se calcula sin el filtro de esa misma pregunta.", p$variable),
-        variables = list(p$variable), filtro = p, base = res$base)
+        variables = list(p$variable), filtro = p, corte = pc$corte, base = res$base)
     }
     list(clave = pz$clave, resultado = res)
   })

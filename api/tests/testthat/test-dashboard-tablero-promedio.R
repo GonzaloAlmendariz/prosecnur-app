@@ -11,6 +11,13 @@
 
 source("setup-load-all.R")
 
+# Fuente con las escalas que el analista confirmó (documento$escalas, decisión 2).
+.t_fuente <- function(sid, confirmadas = list("likert", "employment_status")) {
+  f <- .tablero_fuente(sid)
+  f$escalas <- list(confirmadas = confirmadas, descartadas = list())
+  f
+}
+
 # Categorías de un filtro, por otro camino que el motor: las del instrumento y las de la base.
 .t_categorias <- function(fuente, var) {
   v <- as.character(fuente$data[[var]])
@@ -53,7 +60,7 @@ source("setup-load-all.R")
 
 test_that("el promedio de una escala coincide con el cálculo de referencia, sin peso y con peso (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   for (var in c("A7_trust", "A1_leg")) {
     res <- .tpr_promedio(fuente, var)
     ref <- .tpr_referencia(fuente$data, var, as.character(1:5))
@@ -91,7 +98,7 @@ test_that("el promedio de una escala coincide con el cálculo de referencia, sin
 test_that("los códigos especiales de Analítica no entran; uno sin configurar que parece especial falla (acnur_acg)", {
   sid <- .tpr_abrir()
   # M4_employment: 1 a 4, 98 y 99. Sin códigos especiales configurados, 98 y 99 parecen especiales.
-  e <- .tpr_error(.tpr_promedio(.tablero_fuente(sid), "M4_employment"))
+  e <- .tpr_error(.tpr_promedio(.t_fuente(sid), "M4_employment"))
   expect_s3_class(e, "api_error")
   expect_identical(e$code, "E_TABLERO_MEDIDA")
   expect_setequal(unlist(e$details$codigos), c("98", "99"))
@@ -100,7 +107,7 @@ test_that("los códigos especiales de Analítica no entran; uno sin configurar q
   cfg <- .analitica_config_get(sid)
   cfg$codebook$codigos_solo_si_presentes <- list(98L, 99L)
   .analitica_config_set(sid, cfg)
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   expect_setequal(as.character(fuente$codigos_especiales), c("98", "99"))
   res <- .tpr_promedio(fuente, "M4_employment")
   ref <- .tpr_referencia(fuente$data, "M4_employment", as.character(1:4))
@@ -113,7 +120,7 @@ test_that("los códigos especiales de Analítica no entran; uno sin configurar q
 
 test_that("una escala con código no numérico lo deja fuera y lo avisa; una pregunta que no es de una opción falla", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   f <- fuente
   f$cache <- new.env(parent = emptyenv()); f$memoria <- NULL
   f$data$A7_trust <- as.character(f$data$A7_trust)
@@ -142,7 +149,7 @@ test_that("una escala con código no numérico lo deja fuera y lo avisa; una pre
 
 test_that("base del promedio: menos de 5 nada, de 5 a 29 su n sin valor (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   # E2_sex = 3 tiene 2 casos.
   r <- .tpr_promedio(fuente, "A7_trust", corte = list(list(variable = "E2_sex", codigo = "3")))
   expect_true(is.na(r$base))
@@ -163,7 +170,7 @@ test_that("base del promedio: menos de 5 nada, de 5 a 29 su n sin valor (acnur_a
 
 test_that("con dos o más opciones ocultas, si una entra al promedio, el promedio no se publica (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   x <- as.character(fuente$data$A7_trust)
   # Sin filtro, una sola oculta (la tabla ya la despeja, P11): se publica.
   f <- .tpr_con_filas(fuente, c(which(x == "1")[1:3], which(x == "2")[1:20], which(x == "3")[1:20], which(x == "4")[1:10]))
@@ -205,7 +212,7 @@ test_that("con dos o más opciones ocultas, si una entra al promedio, el promedi
 
 test_that("el promedio por segmento es el de cada columna del cruce, con su base (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   r <- .tpr_promedio(fuente, "A1_leg", cruce = "M3_edu", minimo = list(suprimir = 1L, insuficiente = 1L))
   expect_identical(r$orden_filas, paste0("cruces_", .tablero_fuente_cruces(fuente, "M3_edu")$orden))
   segs <- vapply(r$celdas, `[[`, "", "segmento_codigo")
@@ -220,7 +227,7 @@ test_that("el promedio por segmento es el de cada columna del cruce, con su base
 
 test_that("un ítem de una fila de cifras con promedio se resuelve como la cifra suelta (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   res <- .tablero_resolver_consulta(fuente, list(medida = "conteo", items = list(
     list(id = "i_casos", medida = "conteo"),
     list(id = "i_confianza", medida = "promedio", variables = list("A7_trust")))))
@@ -247,13 +254,13 @@ test_that("un ítem de una fila de cifras con promedio se resuelve como la cifra
 
 test_that("la salvaguarda de no respuesta usa el detector único: No recuerda, 9 No sabe y 0 Prefiero no responder (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   # D2_activity: 1 Sí, 2 No, 3 No recuerda. Aunque su lista se declare ordinal, sin el 3
   # configurado como especial el promedio falla.
   sv <- as.data.frame(fuente$survey)
   lista_d2 <- as.character(sv$list_name[match("D2_activity", sv$name)])
   fd <- fuente
-  fd$ordinal_lists <- c(fuente$ordinal_lists, lista_d2)
+  fd$escalas$confirmadas <- c(fuente$escalas$confirmadas, list(lista_d2))
   e <- .tpr_error(.tpr_promedio(fd, "D2_activity"))
   expect_s3_class(e, "api_error")
   expect_identical(e$code, "E_TABLERO_MEDIDA")
@@ -276,7 +283,7 @@ test_that("la salvaguarda de no respuesta usa el detector único: No recuerda, 9
 
 test_that("una escala de promedios en varias preguntas dice media arriba y en cada parte (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   y <- .tablero_resolver_consulta(fuente, list(medida = "promedio", variables = list("A1_leg", "A7_trust")))
   expect_identical(y$escala, "media")
   for (p in y$partes) expect_identical(p$resultado$escala, "media")
@@ -284,26 +291,29 @@ test_that("una escala de promedios en varias preguntas dice media arriba y en ca
 
 # --- Decisiones del dueño -----------------------------------------------------------------------
 
-test_that("solo en escalas: una lista que no es ordinal en Analítica no tiene promedio (acnur_acg)", {
+test_that("el promedio solo va en escalas confirmadas: lo detectado por Analítica no basta (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
-  for (v in c("E2_sex", "M3_edu")) {
-    e <- .tpr_error(.tpr_promedio(fuente, v))
-    expect_s3_class(e, "api_error")
-    expect_identical(e$code, "E_TABLERO_MEDIDA", info = v)
-    expect_false(e$details$lista %in% fuente$ordinal_lists, info = v)
-    expect_match(e$message, "escala", info = v)
-  }
-  # Declarada no ordinal en Analítica, la escala likert deja de tener promedio.
-  cfg <- .analitica_config_get(sid)
-  cfg$listas_ordinales <- list(likert = FALSE)
-  .analitica_config_set(sid, cfg)
-  expect_identical(.tpr_error(.tpr_promedio(.tablero_fuente(sid), "A7_trust"))$code, "E_TABLERO_MEDIDA")
+  fuente <- .t_fuente(sid, confirmadas = list("likert"))
+  # employment_status y whynotconsent: Analítica las detecta como escala, nadie las confirmó.
+  expect_true(all(c("employment_status", "whynotconsent") %in% fuente$ordinal_lists))
+  e <- .tpr_error(.tpr_promedio(fuente, "M4_employment"))
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_MEDIDA")
+  expect_identical(e$details$lista, "employment_status")
+  expect_match(e$message, "confirmada")
+  sv <- as.data.frame(fuente$survey)
+  v_why <- as.character(sv$name[which(as.character(sv$list_name) == "whynotconsent")[1]])
+  expect_identical(.tpr_error(.tpr_promedio(fuente, v_why))$code, "E_TABLERO_MEDIDA")
+  for (v in c("E2_sex", "M3_edu")) expect_identical(.tpr_error(.tpr_promedio(fuente, v))$code, "E_TABLERO_MEDIDA", info = v)
+  # likert confirmada sí; sin confirmar, ya no.
+  expect_identical(.tpr_promedio(fuente, "A7_trust")$celdas[[1]]$estado, "publicable")
+  sin <- .tablero_fuente(sid)
+  expect_identical(.tpr_error(.tpr_promedio(sin, "A7_trust"))$code, "E_TABLERO_MEDIDA")
 })
 
 test_that("un promedio oculto con filtro no se despeja del total menos las demás categorías (acnur_acg)", {
   sid <- .tpr_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   fil <- list(variables = list("E2_sex", "M5_district", "M3_edu"), cruzar_dos = TRUE)
   for (v in c("A7_trust", "A1_leg")) {
     total <- .tpr_promedio(fuente, v, filtros = fil)$celdas[[1]]

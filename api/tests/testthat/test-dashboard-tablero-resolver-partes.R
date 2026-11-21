@@ -192,6 +192,7 @@ test_that("la cifra de la misma pregunta que el filtro se calcula sin ese filtro
 test_that("los ítems fallan con su causa: código, medida, variables y consulta del bloque (acnur_acg)", {
   sid <- .tp2_abrir("acnur_acg")
   fuente <- .tablero_fuente(sid)
+  fuente$escalas <- list(confirmadas = list("likert"))   # el promedio exige la escala confirmada
   fila <- function(items, ...) .tablero_resolver_consulta(fuente, c(list(medida = "conteo", items = items), list(...)))
   # Un código que E2_sex no tiene no se descarta en silencio.
   e <- .tp2_error(fila(list(list(id = "i1", medida = "frecuencia", variables = list("E2_sex"), codigo = "favorable"))))
@@ -306,4 +307,41 @@ test_that("una parte sin su propio filtro dice el corte aplicado, el filtro quit
   expect_identical(p$corte, list())
   expect_identical(Filter(function(a) identical(a$codigo, "sin_su_propio_filtro"), p$avisos)[[1]]$base, 1283L)
   expect_identical(r$partes[[2]]$resultado$corte, list(sexo))
+})
+
+test_that("con dos filtros, la parte sin su propio filtro dice qué corte sí quedó y su base (G1, acnur_acg)", {
+  sid <- .tp2_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  items <- list(list(id = "i_mujeres", medida = "frecuencia", variables = list("E2_sex"), codigo = "2"))
+  smp <- list(variable = "M5_district", codigo = "smp")
+  r <- .tablero_resolver_consulta(fuente, list(medida = "conteo", items = items),
+                                  corte = list(list(variable = "E2_sex", codigo = "1"), smp))
+  p <- r$partes[[1]]$resultado
+  aviso <- Filter(function(a) identical(a$codigo, "sin_su_propio_filtro"), p$avisos)[[1]]
+  expect_identical(aviso$filtro, list(variable = "E2_sex", codigo = "1"))
+  expect_identical(aviso$corte, list(smp))
+  expect_identical(aviso$corte, p$corte)
+  expect_identical(aviso$base, as.integer(sum(as.character(fuente$data$M5_district) == "smp")))
+  expect_lt(aviso$base, 1283L)
+})
+
+test_that("Mujer en San Martín de Porres (un filtro, 222 casos) sale con su base y nunca como base suprimida (QA, acnur_acg)", {
+  sid <- .tp2_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  items <- list(list(id = "i_casos", medida = "conteo"),
+                list(id = "i_mujeres", medida = "frecuencia", variables = list("E2_sex"), codigo = "2"))
+  smp <- list(list(variable = "M5_district", codigo = "smp"))
+  for (cd in c(TRUE, FALSE)) for (vars in list(list("M5_district", "E2_sex"), list("M5_district", "E2_sex", "M3_edu"))) {
+    info <- paste("cruzar_dos", cd, "filtros", length(vars))
+    r <- .tablero_resolver_consulta(fuente, list(medida = "conteo", items = items), smp,
+                                    filtros = list(variables = vars, cruzar_dos = cd))
+    p <- r$partes[[2]]$resultado
+    expect_identical(p$base, 222L, info = info)
+    avisos <- vapply(p$avisos, `[[`, "", "codigo")
+    expect_false("base_suprimida" %in% avisos, info = info)
+    expect_false("dos_variables_no_se_publica" %in% avisos, info = info)
+    mujer <- Filter(function(c) identical(c$codigo, "2"), p$celdas)
+    expect_length(mujer, 1L)
+    expect_identical(mujer[[1]]$estado, "publicable", info = info)
+  }
 })

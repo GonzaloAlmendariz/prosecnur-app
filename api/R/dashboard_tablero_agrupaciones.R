@@ -67,6 +67,7 @@
 #' @keywords internal
 .tablero_grupos_exigir_codigos <- function(fuente, var, grupos) {
   if (!length(grupos)) return(invisible(TRUE))
+  .tablero_grupos_exigir_escala(fuente, var, grupos)
   if (!.has_var_or_dummies(fuente$data, var)) {
     .tablero_grupos_error(
       sprintf("Las agrupaciones nombran la pregunta '%s', que no está en la base analítica.", var),
@@ -82,6 +83,28 @@
         variable = var, agrupacion = g$id, codigo = faltan[[1]], codigos_inexistentes = as.list(faltan),
         conocidos = as.list(conocidos))
     }
+  }
+  invisible(TRUE)
+}
+
+# Ids reservados para los extremos de una escala.
+TABLERO_AGRUPACION_EXTREMOS <- c("favorable", "desfavorable")
+
+#' Un extremo favorable o desfavorable exige que la lista sea una escala confirmada
+#'
+#' Los ids `favorable` y `desfavorable` son los extremos de una escala; los
+#' demás grupos ("Otros", uniones) no la exigen. La confirmación vive en
+#' `documento$escalas` (`.tablero_escala_confirmada`, dashboard_tablero_promedio.R).
+#' @keywords internal
+.tablero_grupos_exigir_escala <- function(fuente, var, grupos) {
+  extremos <- intersect(vapply(grupos, `[[`, "", "id"), TABLERO_AGRUPACION_EXTREMOS)
+  if (!length(extremos)) return(invisible(TRUE))
+  lista <- .tablero_lista_de(fuente, var)
+  if (!.tablero_escala_confirmada(fuente, lista)) {
+    .tablero_grupos_error(
+      sprintf("La agrupación '%s' de '%s' es un extremo de escala, y la lista '%s' no está confirmada como escala en Datos.",
+              extremos[[1]], var, if (is.na(lista)) "" else lista),
+      variable = var, agrupacion = extremos[[1]], lista = lista)
   }
   invisible(TRUE)
 }

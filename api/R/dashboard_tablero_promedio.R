@@ -5,9 +5,9 @@
 # cuyas opciones son números (una escala de 1 a 5, de 0 a 10). No es la `media`
 # de una pregunta numérica, que sigue en `.tablero_medida_media`.
 #
-# Dónde. Solo en una pregunta cuya lista de opciones está entre las listas
-# ordinales de Analítica (`fuente$ordinal_lists`: las declaradas y, sin declarar,
-# las que Analítica detecta). Si no, E_TABLERO_MEDIDA (decisión C del dueño).
+# Dónde. Solo en una pregunta cuya lista de opciones el analista confirmó como
+# escala en Datos (`documento$escalas$confirmadas`, decisión 2 del dueño; la
+# detección de Analítica solo la propone). Si no, E_TABLERO_MEDIDA.
 #
 # Qué entra. Las opciones de la pregunta (instrumento y base) con código
 # numérico que NO están entre los códigos especiales que Analítica tiene
@@ -121,10 +121,23 @@
   list(n = n_s, valor = valor, estado = est, protege = protege)
 }
 
-#' ¿La lista de opciones es una escala ordinal de Analítica? (decisión C)
+#' ¿La lista de opciones es una escala confirmada por el analista? (decisión 2)
+#'
+#' `fuente$escalas` es `documento$escalas`, que pone quien resuelve con el
+#' documento (`.tablero_resolver_bloques`, la ruta de la consulta suelta). Sin
+#' documento no hay nada confirmado.
 #' @keywords internal
-.tablero_admite_promedio <- function(fuente, lista) {
-  !is.na(lista) && nzchar(lista) && lista %in% as.character(fuente$ordinal_lists %||% character(0))
+.tablero_escala_confirmada <- function(fuente, lista) {
+  !is.na(lista) && nzchar(lista) && lista %in% as.character(unlist(fuente$escalas$confirmadas %||% list()))
+}
+
+.tablero_admite_promedio <- function(fuente, lista) .tablero_escala_confirmada(fuente, lista)
+
+# `list_name` de la lista de opciones de una variable, o NA.
+.tablero_lista_de <- function(fuente, var) {
+  sv <- fuente$survey
+  l <- as.character(sv$list_name %||% character(0))[match(var, as.character(sv$name %||% character(0)))]
+  if (length(l) != 1L || is.na(l) || !nzchar(l)) NA_character_ else l
 }
 
 .tablero_promedio_exigir_escala <- function(fuente, var) {
@@ -135,14 +148,14 @@
       sprintf("'%s' no es una pregunta de una opción: el promedio de escala se calcula sobre sus códigos (para una pregunta numérica usa la medida 'media').", var),
       variable = var, medida = "promedio", tipo = if (is.na(tipo)) NA_character_ else tipo)
   }
-  # Solo en escalas (decisión C del dueño): la lista tiene que ser ordinal en Analítica.
-  lista <- as.character(sv$list_name %||% character(0))[match(var, as.character(sv$name %||% character(0)))]
-  if (!.tablero_admite_promedio(fuente, lista)) {
+  # Solo en escalas que el analista confirmó en Datos (decisión 2 del dueño).
+  lista <- .tablero_lista_de(fuente, var)
+  if (!.tablero_escala_confirmada(fuente, lista)) {
     .tablero_promedio_error(
-      sprintf("'%s' no es una escala: su lista de opciones ('%s') no está entre las listas ordinales de Analítica. El promedio solo se calcula en escalas ordenadas; declárala ordinal en Analítica si lo es.",
+      sprintf("'%s' no es una escala confirmada: su lista de opciones ('%s') no está confirmada como escala en Datos. El promedio solo se calcula en escalas confirmadas.",
               var, if (is.na(lista)) "" else lista),
       variable = var, medida = "promedio", lista = lista,
-      listas_ordinales = as.list(fuente$ordinal_lists %||% character(0)))
+      escalas_confirmadas = as.list(as.character(unlist(fuente$escalas$confirmadas %||% list()))))
   }
   invisible(TRUE)
 }
@@ -189,6 +202,12 @@
     avisos[[length(avisos) + 1L]] <- list(
       codigo = "promedio_con_opcion_oculta",
       mensaje = sprintf("El promedio de '%s' no se publica en este estado: con su base y las cifras publicadas se podría calcular una opción o un promedio que no se publica.", var))
+  }
+  if (isTRUE(fin$cerrado)) {
+    avisos[[length(avisos) + 1L]] <- list(codigo = "dos_variables_no_se_publica",
+      mensaje = sprintf("El promedio de '%s' no se publica con esta combinación de filtros y segmento: la comprobación de despeje no pudo dejarlo sin cifras que se calculen restando.", var))
+    return(list(base = NA_integer_, base_tabla = t$base, avisos = avisos, orden = t$orden, codigos = as.list(cods$entran),
+                celdas = list()))
   }
   protegido <- any(vapply(celdas, `[[`, logical(1), "protege"))
   base <- if (is.null(segmento)) {

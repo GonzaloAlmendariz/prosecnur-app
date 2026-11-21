@@ -942,11 +942,20 @@ test_that("el resumen de la fuente trae sección, lista, ordinal y contexto por 
   expect_identical(v$A1_leg$lista, "likert")
   expect_identical(v$E2_sex$lista, "sex")
   expect_identical(v$E1_age$lista, NA_character_)
-  # Ordinal: las listas ordinales efectivas de Analítica (aquí, detectadas: likert sí, sex no).
+  # Detectada: lo que propone Analítica (likert sí, sex no). Confirmada y ordinal: lo del documento (nada todavía).
+  expect_identical(v$A1_leg$escala_detectada, TRUE)
+  expect_identical(v$E2_sex$escala_detectada, FALSE)
+  expect_identical(v$M4_employment$escala_detectada, TRUE)
+  expect_identical(v$A1_leg$escala_confirmada, FALSE)
+  expect_identical(v$A1_leg$ordinal, FALSE)
+  expect_false(v$A1_leg$admite_promedio)
+  # Con likert confirmada en el documento: ordinal y promedio solo ahí.
+  v <- por_var(.tablero_fuente_resumen(fuente, escalas = list(confirmadas = list("likert"), descartadas = list())))
+  expect_identical(v$A1_leg$escala_confirmada, TRUE)
   expect_identical(v$A1_leg$ordinal, TRUE)
-  expect_identical(v$E2_sex$ordinal, FALSE)
   expect_true(v$A1_leg$admite_promedio)
-  expect_false(v$E2_sex$admite_promedio)
+  expect_identical(v$M4_employment$ordinal, FALSE)
+  expect_false(v$M4_employment$admite_promedio)
   expect_false(v$D1_information$admite_promedio)   # múltiple
   # Contexto: la nota que abre una batería (preguntas seguidas con la misma lista en un grupo).
   expect_identical(v$A1_leg$contexto, as.character(sv$label[which(sv$name == "note_blocka")]))
@@ -957,10 +966,9 @@ test_that("el resumen de la fuente trae sección, lista, ordinal y contexto por 
   # Lo declarado en Analítica manda sobre lo detectado.
   .tr_configurar(sid, function(cfg) { cfg$listas_ordinales <- list(likert = FALSE, sex = TRUE); cfg })
   v <- por_var(.tablero_fuente_resumen(.tablero_fuente(sid)))
-  expect_identical(v$A1_leg$ordinal, FALSE)
-  expect_false(v$A1_leg$admite_promedio)
-  expect_identical(v$E2_sex$ordinal, TRUE)
-  expect_identical(v$M3_edu$ordinal, FALSE)
+  expect_identical(v$A1_leg$escala_detectada, FALSE)
+  expect_identical(v$E2_sex$escala_detectada, TRUE)
+  expect_identical(v$M3_edu$escala_detectada, FALSE)
 })
 
 # --- Ninguna fila depende de si tiene casos (ADR 0151 §7) ----------------------------------
@@ -1167,9 +1175,10 @@ test_that("las familias de estados se guardan por sesión y se descartan con la 
   expect_identical(f2$memoria, f1$memoria)
   .tablero_resolver_consulta(f2, list(medida = "frecuencia", variables = list("A7_trust")),
                              list(list(variable = "M5_district", codigo = "sjl")), filtros = fil)
-  expect_true(all(grepl("^(universo|final|familia):", ls(f2$memoria))))
+  expect_true(all(grepl("^(universo|final|familia|red):", ls(f2$memoria))))
   # La familia del filtro se calculó una vez: el segundo estado no agrega otra.
-  expect_identical(sum(grepl("^familia:", ls(f2$memoria))), sum(grepl("^familia:", guardadas)))
+  expect_gt(sum(grepl("^red:", guardadas)), 0L)
+  expect_identical(sum(grepl("^red:", ls(f2$memoria))), sum(grepl("^red:", guardadas)))
   # Guardar el documento la vacía.
   .tablero_cache_invalidar(sid)
   expect_length(ls(.tablero_fuente(sid)$memoria), 0L)
@@ -1179,4 +1188,110 @@ test_that("las familias de estados se guardan por sesión y se descartan con la 
                              list(list(variable = "M5_district", codigo = "ate")), filtros = fil)
   .tr_configurar(sid, function(cfg) { cfg$listas_ordinales <- list(likert = FALSE); cfg })
   expect_false(identical(.tablero_fuente(sid)$memoria, f3$memoria))
+})
+
+# --- Decisión 1: una sola red y auditoría de despeje ---------------------------------------------
+
+# Auditoría independiente (el método del revisor, scratchpad/rm/k3.R): con todo lo
+# publicado como ecuaciones (celdas visibles, bases, ejes que suman al padre, grupos
+# y promedio) cuenta las celdas ocultas con casos que quedan determinadas.
+.tr_auditar <- function(fuente, v, fil, ag = NULL) {
+  F <- unlist(fil$variables)
+  cats <- lapply(stats::setNames(F, F), function(x) .t_categorias(fuente, x))
+  estados <- list(list())
+  for (x in F) for (k in cats[[x]]) estados[[length(estados) + 1]] <- list(list(variable = x, codigo = k))
+  for (i in 1:(length(F) - 1)) for (j in (i + 1):length(F)) for (a in cats[[F[i]]]) for (b in cats[[F[j]]])
+    estados[[length(estados) + 1]] <- list(list(variable = F[i], codigo = a), list(variable = F[j], codigo = b))
+  key <- function(s) if (!length(s)) "" else paste(sort(vapply(s, function(p) paste0(p$variable, "=", p$codigo), "")), collapse = "&")
+  res <- lapply(estados, function(s) .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list(v)), s,
+                                                                filtros = fil, agrupaciones = ag))
+  codes <- unique(unlist(lapply(res, function(r) vapply(r$celdas, `[[`, "", "codigo"))))
+  codes <- codes[!is.na(codes)]
+  K <- vapply(estados, key, "")
+  vn <- as.vector(outer(codes, K, function(c, k) paste0("n|", c, "|", k))); vb <- paste0("b|", K)
+  todas <- c(vn, vb); idx <- stats::setNames(seq_along(todas), todas)
+  known <- rep(NA_real_, length(todas)); truth <- rep(NA_real_, length(todas))
+  for (si in seq_along(estados)) {
+    d <- .tablero_filtrar(fuente$data, estados[[si]]); x <- as.character(d[[v]])
+    for (c in codes) truth[idx[paste0("n|", c, "|", K[si])]] <- sum(x == c, na.rm = TRUE)
+    r <- res[[si]]
+    if (!is.na(r$base)) known[idx[paste0("b|", K[si])]] <- r$base
+    for (cl in r$celdas) if (!is.na(cl$codigo) && cl$estado != "suprimida") known[idx[paste0("n|", cl$codigo, "|", K[si])]] <- cl$n
+  }
+  eqs <- list()
+  for (si in seq_along(estados)) { co <- numeric(length(todas) + 1); co[idx[paste0("n|", codes, "|", K[si])]] <- 1
+    co[idx[paste0("b|", K[si])]] <- -1; eqs[[length(eqs) + 1]] <- co }
+  for (si in seq_along(estados)) { s <- estados[[si]]; if (length(s) >= 2) next
+    for (ax in F) { if (ax %in% vapply(s, `[[`, "", "variable")) next
+      hijos <- vapply(cats[[ax]], function(k) key(c(s, list(list(variable = ax, codigo = k)))), "")
+      if (!all(hijos %in% K)) next
+      for (c in c(codes, "B")) { co <- numeric(length(todas) + 1)
+        if (c == "B") { co[idx[paste0("b|", hijos)]] <- 1; co[idx[paste0("b|", K[si])]] <- -1 } else {
+          co[idx[paste0("n|", c, "|", hijos)]] <- 1; co[idx[paste0("n|", c, "|", K[si])]] <- -1 }
+        eqs[[length(eqs) + 1]] <- co } } }
+  for (si in seq_along(estados)) for (g in res[[si]]$grupos %||% list()) if (g$estado != "suprimida") {
+    co <- numeric(length(todas) + 1); co[idx[paste0("n|", unlist(g$codigos), "|", K[si])]] <- 1; co[length(co)] <- g$n
+    eqs[[length(eqs) + 1]] <- co }
+  M <- do.call(rbind, eqs)
+  unk <- which(is.na(known))
+  A <- M[, unk, drop = FALSE]
+  rA <- qr(A, tol = 1e-9)$rank
+  det <- vapply(seq_along(unk), function(j) { e <- numeric(length(unk)); e[j] <- 1; qr(rbind(A, e), tol = 1e-9)$rank == rA }, TRUE)
+  cel <- unk[det & grepl("^n\\|", todas[unk]) & truth[unk] > 0]
+  if (!length(cel)) return(character(0))
+  paste0(todas[cel], "=", truth[cel])
+}
+
+test_that("con dos filtros cruzados ninguna celda oculta queda determinada (auditoría, acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("E2_sex", "M5_district", "M3_edu"), cruzar_dos = TRUE)
+  # Los casos del revisor: A2_leg_inv en (Primaria, SMP), B4_dist_inv 2, B2_inter 4 y A5_soc 5 en (Hombre, Primaria).
+  determinadas <- unlist(lapply(c("A2_leg_inv", "B4_dist_inv", "B2_inter", "A5_soc"), function(v) {
+    x <- .tr_auditar(fuente, v, fil)
+    if (length(x)) paste(v, x) else character(0)
+  }))
+  expect_identical(determinadas, character(0))
+})
+
+test_that("la frecuencia con dos filtros y el cruce con un filtro dan el mismo estado por celda (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("E2_sex", "M5_district", "M3_edu"), cruzar_dos = TRUE)
+  distintas <- character(0)
+  for (v in c("A1_leg", "A2_leg_inv", "B2_inter")) for (k in c("1", "2", "3")) {
+    m3 <- list(variable = "M3_edu", codigo = k)
+    cr <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list(v), cruce = "E2_sex"), list(m3), filtros = fil)
+    for (s in c("1", "2")) {
+      fr <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list(v)),
+                                       list(list(variable = "E2_sex", codigo = s), m3), filtros = fil)
+      col <- Filter(function(c) identical(c$segmento_codigo, s), cr$celdas)
+      if (!length(fr$celdas) || !length(col)) next
+      a <- vapply(fr$celdas, `[[`, "", "estado"); b <- vapply(col, `[[`, "", "estado")
+      if (!identical(a, b)) distintas <- c(distintas, paste(v, s, k))
+    }
+  }
+  expect_identical(distintas, character(0))
+  # El caso del revisor: A1_leg 4, Hombre, M3_edu = 1. El cruce no publica lo que la frecuencia oculta.
+  fr <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A1_leg")),
+                                   list(list(variable = "E2_sex", codigo = "1"), list(variable = "M3_edu", codigo = "1")), filtros = fil)
+  cr <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("A1_leg"), cruce = "E2_sex"),
+                                   list(list(variable = "M3_edu", codigo = "1")), filtros = fil)
+  e_fr <- Filter(function(c) c$codigo == "4", fr$celdas)[[1]]$estado
+  e_cr <- Filter(function(c) c$codigo == "4" && identical(c$segmento_codigo, "1"), cr$celdas)[[1]]$estado
+  expect_identical(e_fr, e_cr)
+})
+
+test_that("si la auditoría no converge, el estado de dos filtros no se publica y lo dice (falla cerrado)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("E2_sex", "M3_edu"), cruzar_dos = TRUE)
+  # Una auditoría que siempre encuentra una celda determinada.
+  testthat::local_mocked_bindings(.tablero_red_auditar = function(red, minimo) 1L)
+  r <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust")),
+                                  list(list(variable = "E2_sex", codigo = "1"), list(variable = "M3_edu", codigo = "2")),
+                                  filtros = fil)
+  expect_length(r$celdas, 0L)
+  expect_true(is.na(r$base))
+  expect_true("dos_variables_no_se_publica" %in% vapply(r$avisos, `[[`, "", "codigo"))
 })

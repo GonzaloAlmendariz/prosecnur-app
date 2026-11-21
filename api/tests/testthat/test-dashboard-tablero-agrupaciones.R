@@ -12,6 +12,13 @@
 
 source("setup-load-all.R")
 
+# Fuente con las escalas que el analista confirmó (documento$escalas, decisión 2).
+.t_fuente <- function(sid, confirmadas = list("likert", "employment_status")) {
+  f <- .tablero_fuente(sid)
+  f$escalas <- list(confirmadas = confirmadas, descartadas = list())
+  f
+}
+
 # Categorías de un filtro, por otro camino que el motor: las del instrumento y las de la base.
 .t_categorias <- function(fuente, var) {
   v <- as.character(fuente$data[[var]])
@@ -56,7 +63,7 @@ source("setup-load-all.R")
 
 test_that("cada grupo es la suma de sus filas de freq_table_spss: n por otro camino y valor de la vista previa (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   ag <- .tg_agrupaciones(
     A7_trust = list(.tg_grupo("favorable", c("4", "5")), .tg_grupo("desfavorable", c("1", "2"))),
     M4_employment = list(.tg_grupo("trabaja", c("1", "2")), .tg_grupo("_otros", c("98", "99"))))
@@ -89,7 +96,7 @@ test_that("cada grupo es la suma de sus filas de freq_table_spss: n por otro cam
 
 test_that("un código del instrumento sin casos en el estado vale 0 en el grupo (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   ag <- .tg_agrupaciones(M4_employment = list(.tg_grupo("_otros", c("98", "99"))))
   ate <- list(list(variable = "M5_district", codigo = "ate"))
   res <- .tg_frecuencia(fuente, "M4_employment", ag, corte = ate, minimo = list(suprimir = 1L, insuficiente = 1L))
@@ -102,7 +109,7 @@ test_that("un código del instrumento sin casos en el estado vale 0 en el grupo 
 
 test_that("el mínimo se aplica después de agrupar: dos opciones ocultas que suman 5 o más se publican como grupo", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   emp <- as.character(fuente$data$M4_employment)
   filas <- c(which(emp == "1")[1:40], which(emp == "2")[1:30], which(emp == "98")[1:3], which(emp == "99")[1:3])
   f <- .tg_con_filas(fuente, filas)
@@ -130,7 +137,7 @@ test_that("el mínimo se aplica después de agrupar: dos opciones ocultas que su
 
 test_that("con base menor que suprimir no viaja ningún grupo, igual que las celdas (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   # E2_sex = 3 tiene 2 casos: el corte deja la base en 2.
   res <- .tg_frecuencia(fuente, "M3_edu", .tg_agrupaciones(M3_edu = list(.tg_grupo("alta", c("2", "3")))),
                         corte = list(list(variable = "E2_sex", codigo = "3")))
@@ -144,7 +151,7 @@ test_that("con base menor que suprimir no viaja ningún grupo, igual que las cel
 
 test_that("un grupo que despejaría una opción oculta no se publica; tampoco si la deja sola en el resto", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   emp <- as.character(fuente$data$M4_employment)
   # 1 x 40, 2 x 30, 3 x 2, 98 x 3, 99 x 3: tres opciones ocultas (3, 98 y 99).
   filas <- c(which(emp == "1")[1:40], which(emp == "2")[1:30], which(emp == "3")[1:2],
@@ -173,7 +180,7 @@ test_that("un grupo que despejaría una opción oculta no se publica; tampoco si
 
 test_that("sin filtro, con una sola opción oculta en la tabla, el grupo se publica: la tabla ya la despejaba (P11)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   # En el total, 98 tiene 4 casos y es la única opción oculta de M4_employment.
   ag <- .tg_agrupaciones(M4_employment = list(.tg_grupo("trabaja_98", c("1", "98"))))
   res <- .tg_frecuencia(fuente, "M4_employment", ag)
@@ -208,7 +215,7 @@ test_that("la regla de despeje se repite hasta que ninguna parte queda con una s
 
 test_that("un grupo que cita un código que la pregunta no tiene falla con E_TABLERO_CONSULTA y la causa (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   ag <- .tg_agrupaciones(A7_trust = list(.tg_grupo("favorable", c("4", "5")), .tg_grupo("raro", c("1", "77"))))
   e <- .tg_error(.tg_frecuencia(fuente, "A7_trust", ag))
   expect_s3_class(e, "api_error")
@@ -230,7 +237,7 @@ test_that("un grupo que cita un código que la pregunta no tiene falla con E_TAB
 
 test_that("en una múltiple y en un cruce las agrupaciones no se calculan y se avisa (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   ag <- .tg_agrupaciones(D1_information = list(.tg_grupo("x", c("1", "2"))),
                          M4_employment = list(.tg_grupo("trabaja", c("1", "2"))))
   m <- .tablero_resolver_consulta(fuente, list(medida = "multiple", variables = list("D1_information")),
@@ -254,7 +261,7 @@ test_that("en una múltiple y en un cruce las agrupaciones no se calculan y se a
 
 test_that("el ítem de una fila de cifras con el código de una agrupación se resuelve: el fixture del contrato (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   fx <- jsonlite::fromJSON(testthat::test_path("fixtures", "tablero", "documento-v1-completo.json"),
                            simplifyVector = FALSE)
   doc <- .tablero_normalizar(fx)
@@ -275,7 +282,7 @@ test_that("el ítem de una fila de cifras con el código de una agrupación se r
 
 test_that("los grupos son los mismos en todo estado, en el orden del documento (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   ag <- .tg_agrupaciones(M4_employment = list(.tg_grupo("_otros", c("98", "99")), .tg_grupo("trabaja", c("1", "2"))))
   fil <- list(variables = list("M5_district"), cruzar_dos = FALSE)
   ids <- function(r) vapply(r$grupos, `[[`, "", "codigo")
@@ -297,7 +304,7 @@ test_that("los grupos son los mismos en todo estado, en el orden del documento (
 
 test_that("un grupo con un valor de la base fuera del instrumento suma su fila sin código, nunca 0 (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   g <- fuente
   g$cache <- new.env(parent = emptyenv()); g$memoria <- NULL   # otra base: no comparte la caché de filas del total
   x <- as.character(g$data$A7_trust); x[1:40] <- "7"; g$data$A7_trust <- x
@@ -316,7 +323,7 @@ test_that("un grupo con un valor de la base fuera del instrumento suma su fila s
 
 test_that("un grupo cuya suma solo admite un reparto de sus ocultas no se publica: 98 y 99 con Otros = 8", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   emp <- as.character(fuente$data$M4_employment)
   filas <- c(which(emp == "1")[1:40], which(emp == "2")[1:30], which(emp == "98")[1:4], which(emp == "99")[1:4])
   f <- .tg_con_filas(fuente, filas)
@@ -336,7 +343,7 @@ test_that("un grupo cuya suma solo admite un reparto de sus ocultas no se public
 
 test_that("un grupo oculto con filtro no se despeja como total menos las demás categorías (acnur_acg)", {
   sid <- .tg_abrir()
-  fuente <- .tablero_fuente(sid)
+  fuente <- .t_fuente(sid)
   fil <- list(variables = list("E2_sex", "M5_district", "M3_edu"), cruzar_dos = TRUE)
   ext <- list(.tg_grupo("favorable", c("4", "5")), .tg_grupo("desfavorable", c("1", "2")))
   fugas <- character(0)
@@ -355,4 +362,21 @@ test_that("un grupo oculto con filtro no se despeja como total menos las demás 
     }
   }
   expect_identical(fugas, character(0))
+})
+
+test_that("un extremo de escala exige la lista confirmada; Otros y las uniones no (decisión 2, acnur_acg)", {
+  sid <- .tg_abrir()
+  sin <- .tablero_fuente(sid)
+  ext <- .tg_agrupaciones(A7_trust = list(.tg_grupo("favorable", c("4", "5"))))
+  e <- .tg_error(.tg_frecuencia(sin, "A7_trust", ext))
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CONSULTA")
+  expect_identical(e$details$agrupacion, "favorable")
+  expect_identical(e$details$lista, "likert")
+  # Al publicar también.
+  expect_identical(.tg_error(.tablero_agrupaciones_validar(sin, ext))$code, "E_TABLERO_CONSULTA")
+  # Confirmada, se calcula; "Otros" no la necesita.
+  expect_identical(.tg_frecuencia(.t_fuente(sid), "A7_trust", ext)$grupos[[1]]$codigo, "favorable")
+  otros <- .tg_agrupaciones(M4_employment = list(.tg_grupo("_otros", c("98", "99"))))
+  expect_identical(.tg_frecuencia(sin, "M4_employment", otros)$grupos[[1]]$codigo, "_otros")
 })

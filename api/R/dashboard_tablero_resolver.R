@@ -965,7 +965,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   # Protección entre estados (dashboard_tablero_entre_estados.R): con un filtro
   # declarado, el estado de cada celda sale de la tabla de todas sus categorías.
-  if (length(corte) && medida %in% c("frecuencia", "multiple", "cruce")) {
+  # El cruce también sin filtro: cada columna es un estado de la red de su pregunta.
+  if ((length(corte) && medida %in% c("frecuencia", "multiple")) || identical(medida, "cruce")) {
     res <- .tablero_proteger_resultado(fuente, consulta, var, res, corte, minimo, filtros, universo,
                                        .tablero_grupos_de(agrupaciones, var))
   }
@@ -985,12 +986,15 @@ TABLERO_TOPE_VARIABLES <- 2L
   } else list(grupos = NULL, avisos = list())
   grupos <- g$grupos
   avisos <- c(avisos, g$avisos)
-  # Base menor que `suprimir`: ninguna celda, ni la lista de opciones con casos.
+  # Base menor que `suprimir`: ninguna celda, ni la lista de opciones con casos. Un
+  # estado cerrado por la auditoría (`dos_variables_no_se_publica`) tampoco publica
+  # nada, pero su causa no es la base: no lleva el aviso de base suprimida.
+  cerrado <- any(vapply(avisos, function(a) identical(a$codigo, "dos_variables_no_se_publica"), logical(1)))
   if (is.na(base) || base < minimo$suprimir) {
     celdas <- list()
     if (!is.null(grupos)) grupos <- list()
     avisos <- Filter(function(a) !identical(a$codigo, "grupo_protege_opcion"), avisos)
-    avisos[[length(avisos) + 1L]] <- list(codigo = "base_suprimida",
+    if (!cerrado) avisos[[length(avisos) + 1L]] <- list(codigo = "base_suprimida",
       mensaje = sprintf("La base tiene menos de %d casos: no se publica ninguna cifra ni qué opciones tienen respuestas.",
                         minimo$suprimir))
   }
@@ -1017,6 +1021,24 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   if (isTRUE(res$base_oculta)) out$base <- NA_integer_
   out
+}
+
+#' Fuente con lo que el documento declara para el cálculo
+#'
+#' `escalas`: las listas confirmadas como escala. `segmentos`: por variable, los
+#' segmentos con que el documento la cruza (la protección entre estados arma una
+#' sola tabla con ellos y los filtros declarados).
+#' @keywords internal
+.tablero_fuente_con_documento <- function(fuente, documento) {
+  fuente$escalas <- documento$escalas
+  segs <- list()
+  for (p in documento$paginas) for (b in p$bloques) {
+    q <- b$consulta
+    if (is.null(q) || is.null(q$cruce) || !q$medida %in% c("cruce", "promedio")) next
+    for (v in unlist(q$variables)) segs[[v]] <- unique(c(segs[[v]], q$cruce))
+  }
+  fuente$segmentos <- segs
+  fuente
 }
 
 # Filtro fijo de la página de cada bloque: el de `pagina` o, sin ella, el de la
@@ -1049,6 +1071,9 @@ TABLERO_TOPE_VARIABLES <- 2L
 .tablero_resolver_bloques <- function(fuente, bloques, cortes_declarados, corte = NULL,
                                       minimo = list(suprimir = 5L, insuficiente = 30L), pagina = NULL,
                                       documento = NULL) {
+  # Escalas confirmadas y segmentos de los cruces del documento (promedio, extremos y
+  # protección entre estados las leen de la fuente).
+  if (!is.null(documento)) fuente <- .tablero_fuente_con_documento(fuente, documento)
   for (b in bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(.tablero_norm_consulta(b$consulta), b$id)
   corte <- .tablero_corte_declarado(cortes_declarados, corte)
   out <- list()
@@ -1090,17 +1115,20 @@ TABLERO_TOPE_VARIABLES <- 2L
 #'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo.
 #' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
 #' - `lista`: el `list_name` de sus opciones, o NA.
-#' - `ordinal`: si la lista está entre las listas ordinales efectivas de
-#'   Analítica (las declaradas en `listas_ordinales` y, sin declarar, las que
-#'   Analítica detecta), `fuente$ordinal_lists`. NA sin lista.
-#' - `admite_promedio`: pregunta de una opción con lista ordinal (decisión C).
+#' - `escala_detectada`: si la lista está entre las listas ordinales efectivas
+#'   de Analítica (declaradas o detectadas), `fuente$ordinal_lists`. Es una
+#'   propuesta. NA sin lista.
+#' - `escala_confirmada` y `ordinal`: si el analista confirmó la lista como
+#'   escala (`documento$escalas$confirmadas`, decisión 2 del dueño). NA sin lista.
+#' - `admite_promedio`: pregunta de una opción con la lista confirmada.
 #' - `bateria`: cuántas preguntas de opciones seguidas, con la misma lista y en
 #'   el mismo grupo, forman la racha de esta pregunta (1 si va sola). Tres o
 #'   más es como se ve una escala.
 #' - `contexto`: el texto de la nota que abre una batería (dos o más preguntas
 #'   seguidas con la misma lista dentro del mismo grupo), o NA.
 #' @keywords internal
-.tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO) {
+.tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO, escalas = NULL) {
+  if (!is.null(escalas)) fuente$escalas <- escalas
   data <- fuente$data
   sv <- fuente$survey
   con_peso <- .peso_vec(data) > 0
@@ -1182,8 +1210,11 @@ TABLERO_TOPE_VARIABLES <- 2L
       seccion_raiz = raiz_de[[i]],
       bateria = bateria[[i]],
       lista = lista,
-      # Las listas ordinales efectivas de Analítica (declaradas o detectadas).
-      ordinal = if (is.na(lista)) NA else lista %in% as.character(fuente$ordinal_lists %||% character(0)),
+      # Lo que propone Analítica (sus listas ordinales efectivas) y lo que confirmó el
+      # analista en Datos (`documento$escalas`); `ordinal` es lo confirmado.
+      escala_detectada = if (is.na(lista)) NA else lista %in% as.character(fuente$ordinal_lists %||% character(0)),
+      escala_confirmada = if (is.na(lista)) NA else .tablero_escala_confirmada(fuente, lista),
+      ordinal = if (is.na(lista)) NA else .tablero_escala_confirmada(fuente, lista),
       admite_promedio = identical(tipo, "unica") && .tablero_admite_promedio(fuente, lista),
       contexto = if (en_bateria[[i]] && !is.na(contexto_de[[i]]) && nzchar(contexto_de[[i]])) contexto_de[[i]] else NA_character_)
   }

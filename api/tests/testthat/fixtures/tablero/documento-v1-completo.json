@@ -35,6 +35,7 @@
       { "id": "_otros", "etiqueta": "Otros", "codigos": ["98", "99"] }
     ]
   },
+  "escalas": { "confirmadas": ["likert"], "descartadas": ["employment_status"] },
   "territorio": {
     "variable": "M5_district",
     "nivel": "distrito",
