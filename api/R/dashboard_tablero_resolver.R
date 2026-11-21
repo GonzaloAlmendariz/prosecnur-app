@@ -33,7 +33,8 @@
 #   media y conteo), base, avisos y celdas. Cada celda: codigo, etiqueta,
 #   segmento_codigo y segmento_etiqueta (solo en el cruce; NA en las demás),
 #   valor, n (casos sin ponderar de la celda), denominador (la base de su
-#   porcentaje) y estado.
+#   porcentaje) y estado. Con varias variables o con ítems el resultado trae
+#   además `partes`, una por variable o ítem (dashboard_tablero_resolver_partes.R).
 #
 # Mínimo de casos (sección 7). Todo n es sin ponderar y cuenta solo casos con
 # peso > 0. La BASE es el denominador del porcentaje: la de la tabla en una
@@ -397,11 +398,12 @@
 
 # --- Lo que el documento guarda y todavía no se calcula ---------------------------
 #
-# El documento admite filtro fijo de página y de bloque, ítems de una fila de
-# cifras, comparar con el total y la medida `promedio` (plan del Dashboard,
-# etapa E0). Su cálculo llega en la etapa E3. Hasta entonces, una consulta o una
-# página que los trae FALLA: calcularla sin ellos daría una cifra sobre otra
-# base.
+# El documento admite filtro fijo de página y de bloque, comparar con el total y
+# la medida `promedio` (plan del Dashboard, etapa E0). Su cálculo llega en la
+# etapa E3. Hasta entonces, una consulta o una página que los trae FALLA:
+# calcularla sin ellos daría una cifra sobre otra base. Los ítems de una fila de
+# cifras se calculan desde la etapa E2 (dashboard_tablero_resolver_partes.R),
+# salvo el que pide `promedio`.
 
 #' Falla si la consulta (ya normalizada) trae algo que todavía no se calcula
 #' @keywords internal
@@ -410,12 +412,11 @@
     stop_api(400, "E_TABLERO_MEDIDA", "La medida 'promedio' todavía no se calcula en el tablero.",
              details = list(bloque = bloque, medida = "promedio"))
   }
-  pendientes <- c(filtro = !is.null(consulta$filtro), items = length(consulta$items) > 0L,
-                  comparar_total = isTRUE(consulta$comparar_total))
+  .tablero_exigir_partes_calculables(consulta, bloque)   # dashboard_tablero_resolver_partes.R
+  pendientes <- c(filtro = !is.null(consulta$filtro), comparar_total = isTRUE(consulta$comparar_total))
   if (any(pendientes)) {
     campo <- names(pendientes)[pendientes][[1]]
-    rotulo <- c(filtro = "El filtro fijo del bloque", items = "La fila de cifras con ítems",
-                comparar_total = "La comparación con el total")[[campo]]
+    rotulo <- c(filtro = "El filtro fijo del bloque", comparar_total = "La comparación con el total")[[campo]]
     .tablero_consulta_error(sprintf("%s todavía no se calcula en el tablero.", rotulo), bloque = bloque, campo = campo)
   }
   invisible(TRUE)
@@ -775,6 +776,10 @@
   .tablero_exigir_consulta_calculable(consulta)
   minimo <- .tablero_minimo_normalizar(minimo)
   corte <- .tablero_corte_normalizar(fuente, corte)
+  # Varias variables o ítems: una parte por cada una (dashboard_tablero_resolver_partes.R).
+  if (.tablero_consulta_con_partes(consulta)) {
+    return(.tablero_resolver_partes(fuente, consulta, corte, minimo, filtros))
+  }
   # El cruce busca sus variables en la base de Cruces (ver `.tablero_medida_cruce`).
   if (!identical(consulta$medida, "cruce")) {
     for (v in consulta$variables) .tablero_exigir_variable(fuente, v)

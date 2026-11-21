@@ -300,8 +300,9 @@ test_that("variables y medidas que no calzan fallan con su código", {
     list(medida = "frecuencia", variables = list("D1_information")))), "E_TABLERO_CONSULTA")
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
     list(medida = "multiple", variables = list("E2_sex")))), "E_TABLERO_CONSULTA")
+  # Dos variables ya no fallan: van por partes (test-dashboard-tablero-resolver-partes.R).
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
-    list(medida = "frecuencia", variables = list("E2_sex", "M3_edu")))), "E_TABLERO_CONSULTA")
+    list(medida = "frecuencia", variables = list()))), "E_TABLERO_CONSULTA")
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
     list(medida = "cruce", variables = list("M3_edu")))), "E_TABLERO_CONSULTA")
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente,
@@ -746,7 +747,7 @@ test_that("el resolver no usa las funciones de distribución del Dashboard actua
 
 # --- Lo que el documento guarda y el resolver todavía no calcula (plan E0, E3) -----------
 
-test_that("filtro fijo, ítems, comparar con el total y promedio fallan con su código, nunca con la base sin filtrar (acnur_acg)", {
+test_that("filtro fijo, comparar con el total y promedio fallan con su código, nunca con la base sin filtrar (acnur_acg)", {
   sid <- .tr_abrir("acnur_acg")
   fuente <- .tablero_fuente(sid)
   base <- list(medida = "frecuencia", variables = list("A7_trust"))
@@ -759,8 +760,11 @@ test_that("filtro fijo, ítems, comparar con el total y promedio fallan con su c
   expect_match(e$message, "todavía no se calcula")
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, c(base, list(comparar_total = TRUE)))),
                    "E_TABLERO_CONSULTA")
+  # Los ítems se calculan desde E2, salvo el que pide promedio.
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, list(medida = "conteo", items = list(
-    list(id = "i1", medida = "conteo"))))), "E_TABLERO_CONSULTA")
+    list(id = "i1", medida = "conteo"))))), NA_character_)
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, list(medida = "conteo", items = list(
+    list(id = "i1", medida = "promedio", variables = list("A7_trust")))))), "E_TABLERO_MEDIDA")
   e <- tryCatch(.tablero_resolver_consulta(fuente, list(medida = "promedio", variables = list("A7_trust"))),
                 error = function(e) e)
   expect_s3_class(e, "api_error")

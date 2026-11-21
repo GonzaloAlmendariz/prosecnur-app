@@ -345,3 +345,53 @@ test_that("POST /resolver de un documento guardado con filtro de página falla: 
   # Sin pedir bloques (todos), igual.
   expect_identical(.tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list())$status, 400L)
 })
+
+# --- Partes (etapa E2) ----------------------------------------------------------------------
+
+test_that("POST /resolver con fila de cifras y escala devuelve partes por ítem y por pregunta; el tope es 400", {
+  sid <- .tt_abrir()
+  doc <- .tt_documento()
+  doc$paginas[[1]]$bloques[[4]] <- list(id = "cifras", tipo = "fila_cifras",
+    posicion = list(col = 0L, fila = 3L, ancho = 12L, alto = 2L),
+    consulta = list(medida = "conteo", items = list(
+      list(id = "i_casos", medida = "conteo", variables = list(), codigo = NULL),
+      list(id = "i_mujeres", medida = "frecuencia", variables = list("E2_sex"), codigo = "2"))))
+  doc$paginas[[1]]$bloques[[5]] <- list(id = "escala", tipo = "escala",
+    posicion = list(col = 0L, fila = 5L, ancho = 12L, alto = 3L),
+    consulta = list(medida = "frecuencia", variables = list("A1_leg", "A7_trust")))
+  expect_identical(.tt_guardar(sid, 0L, doc)$status, 200L)
+  corte <- list(list(variable = "E2_sex", codigo = "2"))
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("cifras", "escala"), corte = corte))
+  expect_identical(r$status, 200L)
+  # El cuerpo que escribe la ruta, leído como lo lee el navegador.
+  json <- jsonlite::fromJSON(.tablero_cuerpo_json(r$json), simplifyVector = FALSE)
+  cifras <- json$resultados$cifras
+  expect_identical(vapply(cifras$partes, `[[`, "", "clave"), c("i_casos", "i_mujeres"))
+  expect_identical(cifras$celdas, list())
+  expect_null(cifras$base)
+  expect_identical(cifras$orden_filas, "consulta")
+  mujeres <- cifras$partes[[2]]$resultado
+  # La cifra de E2_sex no se parte por E2_sex: va sin filtro y lo avisa.
+  expect_identical(mujeres$corte, list())
+  expect_true("sin_su_propio_filtro" %in% vapply(mujeres$avisos, `[[`, "", "codigo"))
+  expect_identical(cifras$partes[[1]]$resultado$corte, corte)
+  escala <- json$resultados$escala
+  expect_identical(vapply(escala$partes, `[[`, "", "clave"), c("A1_leg", "A7_trust"))
+  for (pt in escala$partes) expect_identical(pt$resultado$corte, corte)
+  # Un bloque de una sola pregunta no lleva la clave `partes`.
+  edu <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("edu")))
+  expect_false("partes" %in% names(jsonlite::fromJSON(.tablero_cuerpo_json(edu$json), simplifyVector = FALSE)$resultados$edu))
+
+  # La consulta suelta del editor también va por partes, y el tope responde 400 con su código.
+  suelta <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(
+    consultas = list(previa = list(medida = "frecuencia", variables = list("A1_leg", "A2_leg_inv")))))
+  expect_identical(suelta$status, 200L)
+  expect_length(suelta$json$consultas$previa$partes, 2L)
+  items <- lapply(seq_len(TABLERO_MAX_ITEMS + 1L), function(i)
+    list(id = paste0("i", i), medida = "conteo", variables = list(), codigo = NULL))
+  tope <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(
+    consultas = list(previa = list(medida = "conteo", items = items))))
+  expect_identical(tope$status, 400L)
+  expect_identical(tope$json$error$code, "E_TABLERO_CONSULTA")
+  expect_identical(tope$json$error$details$tope, TABLERO_MAX_ITEMS)
+})

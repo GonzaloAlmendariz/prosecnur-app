@@ -58,6 +58,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   "ponderado", "escala", "orden_filas", "proporciones_suman_uno", "base", "avisos", "celdas",
   "etiqueta", "segmento_codigo", "segmento_etiqueta", "valor", "n", "denominador", "estado",
   "mensaje", "etiquetas", "casos", "codigos",
+  # resultado con partes (dashboard_tablero_resolver_partes.R)
+  "partes", "clave",
   # indice.json
   "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
   "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos", "categorias",
@@ -262,27 +264,43 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # `fila_sin_codigo` viaja sin la lista de esos valores. Las opciones de un
 # "Otro" recodificado en Codificación sí tienen código y rótulo del
 # instrumento adaptado: esas viajan.
+# Un resultado con partes (dashboard_tablero_resolver_partes.R) se sanea parte
+# por parte: cada una es un resultado completo con sus celdas y sus avisos.
 .tablero_paquete_sanear <- function(resultados) {
-  lapply(resultados, function(r) {
-    if (is.null(r)) return(r)
-    r$celdas <- lapply(r$celdas, function(c) {
-      if (is.na(c$codigo %||% NA_character_)) c$etiqueta <- NA_character_
-      c
-    })
-    r$avisos <- lapply(r$avisos, function(a) {
-      if (identical(a$codigo, "fila_sin_codigo")) a$etiquetas <- NULL
-      a
-    })
-    r
+  lapply(resultados, .tablero_paquete_sanear_resultado)
+}
+
+.tablero_paquete_sanear_resultado <- function(r) {
+  if (is.null(r)) return(r)
+  r$celdas <- lapply(r$celdas, function(c) {
+    if (is.na(c$codigo %||% NA_character_)) c$etiqueta <- NA_character_
+    c
   })
+  r$avisos <- lapply(r$avisos, function(a) {
+    if (identical(a$codigo, "fila_sin_codigo")) a$etiquetas <- NULL
+    a
+  })
+  if (!is.null(r$partes)) {
+    r$partes <- lapply(r$partes, function(p) {
+      p$resultado <- .tablero_paquete_sanear_resultado(p$resultado)
+      p
+    })
+  }
+  r
 }
 
 # --- Clasificación de un estado --------------------------------------------------------
 
 # completo: al menos una celda publicable; base_insuficiente: ninguna publicable
 # y alguna con base insuficiente; sin_publicar: todas suprimidas (o sin celdas).
+# Las celdas de un resultado con partes están en sus partes.
+.tablero_paquete_estados_celdas <- function(r) {
+  c(vapply(r$celdas %||% list(), `[[`, "", "estado"),
+    unlist(lapply(r$partes %||% list(), function(p) .tablero_paquete_estados_celdas(p$resultado))))
+}
+
 .tablero_paquete_clase <- function(resultados) {
-  estados <- unlist(lapply(resultados, function(r) vapply(r$celdas, `[[`, "", "estado")))
+  estados <- unlist(lapply(resultados, .tablero_paquete_estados_celdas))
   if (any(estados == "publicable")) return("completo")
   if (any(estados == "base_insuficiente")) return("base_insuficiente")
   "sin_publicar"

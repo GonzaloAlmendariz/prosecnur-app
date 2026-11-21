@@ -273,12 +273,17 @@ test_that("debajo del primer nivel de rotulos, formas y agrupaciones rige la lis
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
 })
 
-test_that("un documento con filtro fijo, ítems o promedio no se publica mientras no se calculen", {
+test_that("un documento con filtro fijo, comparar con el total o promedio no se publica mientras no se calculen", {
   sid <- .tp_abrir()
   casos <- list(
     filtro = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$filtro <- list(variable = "E2_sex", codigo = "2"); d },
     pagina = function(d) { d$paginas[[2]]$filtro <- list(variable = "E2_sex", codigo = "2"); d },
-    items = function(d) { d$paginas[[2]]$bloques[[2]]$consulta$items <- list(list(id = "i1", medida = "conteo")); d },
+    # Los ítems se calculan desde E2; el que pide promedio, todavía no.
+    item_promedio = function(d) {
+      d$paginas[[2]]$bloques[[2]]$consulta$items <- list(
+        list(id = "i1", medida = "promedio", variables = list("A7_trust"), codigo = NULL))
+      d
+    },
     total = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$comparar_total <- TRUE; d },
     promedio = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$medida <- "promedio"; d }
   )
@@ -290,6 +295,81 @@ test_that("un documento con filtro fijo, ítems o promedio no se publica mientra
     expect_true(codigo %in% c("E_TABLERO_CONSULTA", "E_TABLERO_MEDIDA"), info = k)
     expect_false(dir.exists(destino), info = k)
   }
+})
+
+# --- Partes (fila de cifras y varias preguntas, etapa E2) ---------------------------------
+
+.tp_doc_partes <- function() list(
+  cortes = list(variables = list("E2_sex"), cruzar_dos = FALSE),
+  paginas = list(list(id = "p1", nombre = "Cifras", bloques = list(
+    .tp_bloque("cifras", 0L, list(medida = "conteo", items = list(
+      list(id = "i_casos", medida = "conteo", variables = list(), codigo = NULL),
+      list(id = "i_trust", medida = "frecuencia", variables = list("A7_trust"), codigo = "1"))), tipo = "fila_cifras"),
+    # E6_impact tiene opciones de 2 a 4 casos: celdas suprimidas dentro de una parte.
+    .tp_bloque("escala", 4L, list(medida = "frecuencia", variables = list("A1_leg", "A7_trust", "E6_impact")),
+               tipo = "escala")))))
+
+test_that("fila de cifras y escala se publican: cada parte es la del resolver en vivo y la clase lee las partes (acnur_acg)", {
+  sid <- .tp_abrir()
+  p <- .tp_armar(sid, .tp_doc_partes())
+  fuente <- .tablero_fuente(sid)
+  doc <- .tablero_leer(session_get(sid))
+  datos <- grep("^datos/", vapply(p$indice$archivos, `[[`, "", "ruta"), value = TRUE)
+  expect_length(datos, 4L)
+  suprimidas <- 0L
+  for (f in datos) {
+    x <- .tablero_paquete_leer(file.path(p$destino, f))
+    corte <- lapply(x$corte, function(c) list(variable = c$variable, codigo = c$codigo))
+    vivo <- .tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, doc$cortes, corte, doc$minimo_casos)
+    esperado <- .tp_ida_vuelta(lapply(names(vivo), function(id) list(bloque = id, resultado = vivo[[id]])))
+    expect_identical(x$resultados, esperado, info = f)
+    for (r in x$resultados) {
+      expect_length(r$resultado$celdas, 0L)
+      expect_gt(length(r$resultado$partes), 0L)
+      for (pt in r$resultado$partes) for (c in pt$resultado$celdas) {
+        if (identical(c$estado, "suprimida")) {
+          suprimidas <- suprimidas + 1L
+          expect_null(c$valor); expect_null(c$n); expect_null(c$denominador)
+        }
+        if (identical(c$estado, "base_insuficiente")) expect_null(c$valor)
+      }
+    }
+  }
+  expect_gt(suprimidas, 0L)
+  # E2_sex = 3 tiene 2 casos: es el único estado sin cifras. Los otros tres
+  # publican en sus partes, aunque arriba ningún resultado traiga celdas.
+  expect_identical(p$indice$resumen$completos, 3L)
+  expect_identical(p$indice$resumen$sin_publicar, 1L)
+})
+
+test_that("el saneado recorre las partes: ninguna fila sin código viaja con su rótulo dentro de una parte", {
+  celda <- function(codigo, etiqueta, estado = "publicable") list(
+    codigo = codigo, etiqueta = etiqueta, segmento_codigo = NA_character_, segmento_etiqueta = NA_character_,
+    valor = 0.5, n = 10L, denominador = 20L, estado = estado)
+  hoja <- list(medida = "frecuencia", avisos = list(list(codigo = "fila_sin_codigo", mensaje = "x",
+                                                         etiquetas = list("Juan Pérez, mi vecino"))),
+               celdas = list(celda("1", "Sí"), celda(NA_character_, "Juan Pérez, mi vecino")))
+  contenedor <- list(medida = "frecuencia", avisos = list(), celdas = list(),
+                     partes = list(list(clave = "p6", resultado = hoja),
+                                   list(clave = "p7", resultado = list(medida = "frecuencia", avisos = list(), celdas = list(),
+                                                                       partes = list(list(clave = "x", resultado = hoja))))))
+  s <- .tablero_paquete_sanear(list(b1 = contenedor))$b1
+  for (r in list(s$partes[[1]]$resultado, s$partes[[2]]$resultado$partes[[1]]$resultado)) {
+    expect_identical(r$celdas[[1]]$etiqueta, "Sí")
+    expect_true(is.na(r$celdas[[2]]$etiqueta))
+    expect_null(r$avisos[[1]]$etiquetas)
+  }
+  expect_false(grepl("Juan", paste(unlist(s), collapse = " ")))
+  # Sin partes, el resultado no gana la clave.
+  expect_false("partes" %in% names(.tablero_paquete_sanear(list(b = hoja))$b))
+})
+
+test_that("la clase de un estado lee las celdas de las partes", {
+  parte <- function(estado) list(clave = "v", resultado = list(celdas = list(list(estado = estado))))
+  cont <- function(...) list(celdas = list(), partes = list(...))
+  expect_identical(.tablero_paquete_clase(list(a = cont(parte("suprimida"), parte("publicable")))), "completo")
+  expect_identical(.tablero_paquete_clase(list(a = cont(parte("base_insuficiente")))), "base_insuficiente")
+  expect_identical(.tablero_paquete_clase(list(a = cont(parte("suprimida")), b = NULL)), "sin_publicar")
 })
 
 test_that("el control de texto abierto mira ítems, filtro del bloque y filtro de la página", {
