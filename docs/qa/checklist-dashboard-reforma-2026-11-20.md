@@ -57,6 +57,25 @@ Indicaciones del 2026-11-20 en la ronda de preguntas, textuales:
 | D10 | Paso de los tableros existentes al modelo nuevo y retiro de las pestañas viejas | Pendiente. El borrado exige confirmación de Gonzalo |
 | D11 | QA en la matriz de viewports, rendimiento y accesibilidad | Pendiente |
 
+## Construcción en la app
+
+Plan por etapas en `docs/qa/plan-construccion-dashboard-2026-11-20.md`. Cada etapa: contrato congelado, escritores con archivos disjuntos, revisión independiente, verificación y commit. Cada pantalla se compara con su captura del prototipo aprobado.
+
+| Etapa | Qué entrega | Estado |
+|---|---|---|
+| E0 | Formato del documento del tablero fijado en el motor y en la app | Hecho y verificado el 2026-11-20. El documento admite todo lo del prototipo aprobado; un campo desconocido hace fallar el guardado; lo que aún no se calcula (promedio, filtro fijo, comparar con el total) responde que todavía no se calcula; un cruce no admite dos filtros; la nota del expositor y las preguntas excluidas no viajan al paquete. Pruebas: 2,941 del motor y 81 de la app en verde. Queda una prueba ajena de la sección Carga que se pasa de tiempo con la máquina cargada, y 3 errores de tipos en archivos de otra sesión |
+| E1 | Abrir el módulo, una página con cifras y barras reales, un filtro, guardar | En curso |
+| E2 | Arrastrar, redimensionar, biblioteca, tipos de gráfico | Pendiente |
+| E3 | Sección Datos, filtros fijos, agrupaciones, promedio, comparar con el total | Pendiente |
+| E4 | Gráficos de comparación, textos y movimiento | Pendiente |
+| E5 | Resaltado, vistas guardadas, colores por lista, temas | Pendiente |
+| E6 | Mapas | Pendiente |
+| E7 | Recorridos | Pendiente |
+| E8 | Publicación y tablero publicado | Pendiente (el armado del paquete en el motor ya existe) |
+| E9 | Revisión final en todos los tamaños de pantalla | Pendiente |
+
+Pendientes anotados para etapas siguientes: el logo del Dashboard actual es una imagen incrustada sin identificador y hay que registrarlo como archivo del proyecto; el anonimizador de proyectos no recorre los textos del tablero; con dos filtros activos, una página con un cruce debe pedir ese gráfico con un solo filtro y decirlo.
+
 ## Lo que se sabe del estado actual
 
 Comprobado el 2026-11-20 leyendo el árbol (`wc -l`, `ls`, `deploy/README.md`, ADR 0007):
