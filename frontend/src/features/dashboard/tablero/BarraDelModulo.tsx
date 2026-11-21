@@ -29,8 +29,10 @@ export type BarraDelModuloProps = {
    */
   titulo: string | null;
   estadoDeGuardado: EstadoDeGuardado;
-  /** Diseño con un tablero que tiene páginas: ofrece deshacer, la biblioteca y la Vista previa. */
+  /** Diseño con un tablero que tiene páginas: ofrece la biblioteca y la Vista previa. */
   enDiseno: boolean;
+  /** Deshacer y rehacer a la vista (Diseño y Datos, que editan el documento). */
+  conHistorial: boolean;
   vistaPrevia: boolean;
   onVistaPrevia: (previa: boolean) => void;
   onGuardarDeNuevo: () => void;
@@ -80,7 +82,7 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
               </span>
             ) : null}
           </span>
-          {props.enDiseno ? (
+          {props.conHistorial ? (
             <span className="tablero-barra-historial" role="group" aria-label="Historial">
               <PulsoButton
                 variant="icon"

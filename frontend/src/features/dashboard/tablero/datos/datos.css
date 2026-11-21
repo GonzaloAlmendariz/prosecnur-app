@@ -1,0 +1,333 @@
+/*
+ * Sección Datos del tablero (etapa E3). Cajas con `components/Panel` (contrato
+ * `cajasPropias`): ningún selector de aquí dibuja caja. Tokens `--pulso-*` y letra
+ * por rol.
+ */
+
+.tablero-datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  width: 100%;
+  min-width: 0;
+  padding-bottom: var(--pulso-space-6);
+}
+
+.tablero-datos-cuerpo,
+.tablero-datos-filtros,
+.tablero-datos-agrupaciones,
+.tablero-datos-minimo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.tablero-datos-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: var(--pulso-space-4);
+}
+
+.tablero-datos-panel {
+  min-width: 0;
+}
+
+.tablero-datos-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-cuenta {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-datos-buscador {
+  max-width: 420px;
+  margin-bottom: var(--pulso-space-3);
+}
+
+.tablero-datos-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--pulso-space-1) 0;
+  white-space: normal;
+}
+
+.tablero-datos-enunciado {
+  color: var(--pulso-text);
+}
+
+.tablero-datos-marcas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-tipo {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-datos-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-datos-rotulo {
+  width: 100%;
+}
+
+.tablero-datos-nota,
+.tablero-datos-parrafo,
+.tablero-datos-causa {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tablero-datos-parrafo {
+  color: var(--pulso-text);
+  max-width: 96ch;
+}
+
+.tablero-datos-parrafo + .tablero-datos-parrafo {
+  margin-top: var(--pulso-space-2);
+}
+
+.tablero-datos-causa {
+  color: var(--pulso-danger-fg);
+}
+
+.tablero-datos-barra {
+  min-width: 0;
+}
+
+.tablero-datos-lista,
+.tablero-datos-declarados,
+.tablero-datos-categorias,
+.tablero-datos-opciones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-datos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-datos-declarados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-datos-filtro-declarado + .tablero-datos-filtro-declarado {
+  padding-top: var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-datos-filtro-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-filtro-nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tablero-datos-filtro-nombre small,
+.tablero-datos-extremos-textos small,
+.tablero-datos-grupo small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-filtro-acciones {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-datos-categorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  margin-top: var(--pulso-space-2);
+}
+
+.tablero-datos-categoria {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-1) 0;
+  border-bottom: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tablero-datos-categoria-casos {
+  flex: 0 0 auto;
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-datos-categoria.is-chica {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-datos-categoria.is-chica .tablero-datos-categoria-casos {
+  font-weight: var(--pulso-type-body-weight);
+}
+
+.tablero-datos-pie {
+  margin-top: var(--pulso-space-4);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-datos-extremos + .tablero-datos-extremos {
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-datos-extremos-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-datos-extremos-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tablero-datos-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  margin-top: var(--pulso-space-2);
+}
+
+/* Qué opciones suma cada extremo, por color de lado; las del centro y las de no responde quedan fuera. */
+.tablero-datos-opcion {
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-opcion[data-lado="favorable"] {
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-text);
+}
+
+.tablero-datos-opcion[data-lado="desfavorable"] {
+  background: color-mix(in srgb, var(--pulso-data-seq-1) 22%, transparent);
+  color: var(--pulso-text);
+}
+
+.tablero-datos-uniones {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-4);
+}
+
+@media (max-width: 1100px) {
+  .tablero-datos-uniones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tablero-datos-grupo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-grupo > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tablero-datos-nueva {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-datos-nueva > .tablero-datos-lista {
+  width: 100%;
+}
+
+.tablero-datos-rango {
+  display: inline-block;
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-datos-rango[data-tono="media"] {
+  background: var(--pulso-warn-bg);
+}
+
+.tablero-datos-rango[data-tono="grande"] {
+  background: var(--pulso-success-bg);
+}
+
+.tablero-datos-minimo > .tablero-datos-panel .tablero-datos-nota {
+  margin-top: var(--pulso-space-3);
+}
+
+/* Texto de ejemplo entero, en varias líneas si hace falta: es un dato del estudio, no se recorta. */
+.tablero-datos-celda-larga {
+  display: block;
+  padding: var(--pulso-space-1) 0;
+  white-space: normal;
+}
+
+.tablero-datos-extremos-textos strong {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Los enunciados largos de las listas de Datos parten línea dentro de su panel en vez de salirse de él. */
+.tablero-datos-lista .pulso-switch-field {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.tablero-datos-lista .pulso-switch-field-label {
+  white-space: normal;
+}

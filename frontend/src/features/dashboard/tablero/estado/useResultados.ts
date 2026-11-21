@@ -25,6 +25,7 @@ import { apiTableroResolver, type PedidoResolver } from "../../../../api/dashboa
 import type { CargaDeBloque, FiltroActivo } from "../modelo/contratoVista";
 import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
 import type { Consulta, Filtro, Pagina, RespuestaResolver, Resultado, Tablero, Territorio } from "../modelo/tipos";
+import { resolverConTope } from "./resolverConTope";
 
 /** Qué pedir para una página: por id lo guardado tal cual, como consulta suelta lo demás. */
 export type PedidoDePagina = {
@@ -152,7 +153,11 @@ export function useResultados(
   filtro: FiltroActivo,
   territorio: Territorio | null = null,
   resolver: (pedido: PedidoResolver) => Promise<RespuestaResolver> = apiTableroResolver,
+  /** Nombre de una pregunta para el lector (el aviso de un bloque pedido sin el segundo filtro lo usa). */
+  rotulo: (variable: string) => string = (v) => v,
 ): ResultadosDePagina {
+  const rotuloRef = useRef(rotulo);
+  rotuloRef.current = rotulo;
   const revision = guardado?.revision ?? 0;
   const pedido = useMemo(() => (pagina ? pedidoDePagina(pagina, guardado) : null), [pagina, guardado]);
   const cortes = useMemo(() => (pagina ? cortesDePagina(pagina, filtro, territorio) : {}), [pagina, filtro, territorio]);
@@ -169,13 +174,15 @@ export function useResultados(
     if (!pedidos.length) return;
     let vigente = true;
     for (const falta of pedidos) {
-      resolver(falta)
-        .then((respuesta) => {
-          const porId = resultadosDeRespuesta(respuesta);
-          for (const [id, resultado] of Object.entries(porId)) {
+      // Un E_TABLERO_CORTE no rompe la página: el bloque que pasa el tope va sin el segundo filtro (resolverConTope).
+      resolverConTope(resolver, falta, (v) => rotuloRef.current(v))
+        .then(({ resultados, errores: fallidos }) => {
+          for (const [id, resultado] of Object.entries(resultados)) {
             guardarEnCache(claveDeResultado(id, pedido, revision, cortes[id] ?? []), resultado);
           }
-          if (vigente) setVersion((v) => v + 1);
+          if (!vigente) return;
+          if (Object.keys(fallidos).length) setErrores((previos) => ({ ...previos, ...fallidos }));
+          setVersion((v) => v + 1);
         })
         .catch((error: unknown) => {
           if (!vigente) return;

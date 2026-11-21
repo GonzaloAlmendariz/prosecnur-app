@@ -382,7 +382,8 @@
   .tablero-zonas:has(> .tablero-zona-inspector),
   .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca),
   .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca):has(> .tablero-zona-inspector) {
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 264px);
+    /* El inspector conserva un ancho en que su título no se parte palabra por palabra. */
+    grid-template-columns: minmax(0, 1fr) minmax(272px, 296px);
   }
 
   .tablero-zonas[data-biblioteca="abierta"]:not(:has(> .tablero-zona-inspector)) {

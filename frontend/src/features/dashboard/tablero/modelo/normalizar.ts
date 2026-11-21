@@ -1113,7 +1113,8 @@ function normCelda(x: unknown, avisos: Aviso[]): Celda {
     denominador: conCasos ? numeroONulo(o.denominador) : null,
     estado,
     estado_crudo: conocido === null ? crudo ?? "" : null,
-    valor_total: publicable ? numeroONulo(o.valor_total) : null,
+    // El total del estudio es publicable por sí mismo: R lo manda aunque la celda filtrada no se publique (S2).
+    valor_total: numeroONulo(o.valor_total),
     diferencia: publicable ? numeroONulo(o.diferencia) : null,
     ...(o.codigos !== undefined ? { codigos: listaDeTextos(o.codigos) } : {}),
   };

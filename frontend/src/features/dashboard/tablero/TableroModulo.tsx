@@ -23,6 +23,7 @@ import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { LayoutTemplate, RotateCcw } from "../../../vendor/lucide-react";
 import type { ClavePlantilla } from "../../../api/dashboardTablero";
 import { barraDelModulo } from "./BarraDelModulo";
+import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
 import { Empezar } from "./editor/Empezar";
 import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
@@ -50,13 +51,12 @@ function filtroAdmitido(tablero: Tablero | null, pedido: readonly Filtro[]): rea
   return tablero.cortes.cruzar_dos ? declarados.slice(0, 2) : declarados.slice(0, 1);
 }
 
-const ROTULO_EN_CONSTRUCCION: Record<Exclude<SeccionTableroId, "diseno">, string> = {
-  datos: "Datos está en construcción",
+const ROTULO_EN_CONSTRUCCION: Record<Exclude<SeccionTableroId, "diseno" | "datos">, string> = {
   recorridos: "Recorridos está en construcción",
   publicacion: "Publicación está en construcción",
 };
 
-function SeccionEnConstruccion({ seccion, onIrADiseno }: { seccion: Exclude<SeccionTableroId, "diseno">; onIrADiseno: () => void }) {
+function SeccionEnConstruccion({ seccion, onIrADiseno }: { seccion: Exclude<SeccionTableroId, "diseno" | "datos">; onIrADiseno: () => void }) {
   return (
     <div className="tablero-construccion">
       <EmptyState
@@ -124,7 +124,14 @@ export default function TableroModulo() {
     () => (vistaPrevia ? filtroAdmitido(documento, alcance.filtro) : SIN_FILTRO),
     [vistaPrevia, documento, alcance.filtro],
   );
-  const { cargas, calculando } = useResultados(seccion === "diseno" ? pagina : null, guardado, filtro, documento?.territorio ?? null);
+  const { cargas, calculando } = useResultados(
+    seccion === "diseno" ? pagina : null,
+    guardado,
+    filtro,
+    documento?.territorio ?? null,
+    undefined,
+    (v) => documento?.rotulos[v] ?? fuente?.variables.find((x) => x.variable === v)?.etiqueta ?? v,
+  );
   const { columnas, movimientoReducido } = useAnchoDelTablero();
 
   // La última página de Diseño: volver desde otra sección la abre (SeccionesDelTablero).
@@ -167,7 +174,9 @@ export default function TableroModulo() {
     carga === "error" ||
     (carga === "listo" &&
       creando === null &&
-      (seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando)));
+      (seccion === "datos"
+        ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"
+        : seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando)));
 
   const notices = estadoDeGuardado === "conflicto" ? (
     <Alert
@@ -193,7 +202,18 @@ export default function TableroModulo() {
   ) : null;
 
   let cuerpo;
-  if (seccion !== "diseno") {
+  if (seccion === "datos" && carga === "listo" && documento) {
+    cuerpo = (
+      <SeccionDatos
+        tablero={documento}
+        fuente={fuente}
+        cargandoFuente={cargaDeFuente === "cargando" || cargaDeFuente === "inicial"}
+        errorDeFuente={errorDeFuente}
+        pestana={pestanaDatos(pestana)}
+        onPestana={(id) => irA("pestana", id, { replace: true })}
+      />
+    );
+  } else if (seccion !== "diseno" && seccion !== "datos") {
     cuerpo = <SeccionEnConstruccion seccion={seccion} onIrADiseno={() => irA("seccion", "diseno")} />;
   } else if (carga === "inicial" || carga === "cargando") {
     cuerpo = <LoadingBlock label="Abriendo el tablero" />;
@@ -265,9 +285,10 @@ export default function TableroModulo() {
       auditReady={listo ? "tablero" : false}
       chrome={barraDelModulo({
         // Sin páginas todavía es un tablero nuevo: la barra no muestra estado de guardado.
-        titulo: documento && documento.paginas.length ? documento.identidad.titulo : null,
+        titulo: documento && (documento.paginas.length || seccion === "datos") ? documento.identidad.titulo : null,
         estadoDeGuardado,
         enDiseno: seccion === "diseno" && pagina !== null,
+        conHistorial: (seccion === "diseno" && pagina !== null) || (seccion === "datos" && documento !== null),
         vistaPrevia,
         onVistaPrevia: alcance.ponerVistaPrevia,
         onGuardarDeNuevo: () => void useTableroStore.getState().guardarAhora(),

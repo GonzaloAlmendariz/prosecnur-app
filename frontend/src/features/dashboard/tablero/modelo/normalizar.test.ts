@@ -590,7 +590,9 @@ describe("normalizarResultado", () => {
       ],
     });
     expect(r?.celdas[0]).toMatchObject({ valor: null, n: null, denominador: null, estado: "suprimida" });
-    expect(r?.celdas[1]).toMatchObject({ valor: null, n: 12, valor_total: null, diferencia: null });
+    // El total del estudio es publicable por sí mismo (revisión metodológica, S2): se conserva aunque la celda
+    // filtrada no lo sea. La diferencia sí cae, porque necesita las dos cifras.
+    expect(r?.celdas[1]).toMatchObject({ valor: null, n: 12, valor_total: 0.4, diferencia: null });
   });
 
   it("un estado de celda desconocido queda en error explícito, sin cifra y con aviso", () => {

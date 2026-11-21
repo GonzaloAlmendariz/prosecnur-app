@@ -17,7 +17,19 @@
 
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { acomodar, filasOcupadas, ordenDeLectura } from "./rejilla";
-import { TABLERO_COLUMNAS, type Bloque, type Consulta, type Filtro, type Pagina, type Posicion, type Tablero, type TipoBloque } from "./tipos";
+import {
+  TABLERO_COLUMNAS,
+  type Agrupacion,
+  type Bloque,
+  type Consulta,
+  type Filtro,
+  type FormaDeCorte,
+  type OpcionDeVariable,
+  type Pagina,
+  type Posicion,
+  type Tablero,
+  type TipoBloque,
+} from "./tipos";
 
 const COLS = TABLERO_COLUMNAS;
 /** Largo máximo de los textos que R guarda (`.tablero_texto`). */
@@ -513,4 +525,142 @@ export function renombrarTablero(t: Tablero, titulo: string): Tablero {
   const limpio = titulo.replace(/\s+/g, " ").trim().slice(0, LARGO_TITULO_TABLERO);
   if (limpio === t.identidad.titulo) return t;
   return { ...t, identidad: { ...t.identidad, titulo: limpio } };
+}
+
+// --- Datos del tablero (sección Datos, etapa E3) ----------------------------------------
+
+/** Largo máximo de un rótulo y de la etiqueta de una agrupación (`.tablero_texto_requerido`). */
+export const LARGO_ROTULO = 200;
+export const LARGO_ETIQUETA_GRUPO = 120;
+/** Id reservado de la agrupación "Otros" (`TABLERO_AGRUPACION_OTROS` en R). */
+export const ID_OTROS = "_otros";
+
+const limpiar = (texto: string, largo: number) => texto.replace(/\s+/g, " ").trim().slice(0, largo);
+
+/** Saca una pregunta del tablero (o la devuelve). Una pregunta excluida no se ofrece en la biblioteca. */
+export function excluirPregunta(t: Tablero, variable: string, excluida: boolean): Tablero {
+  const ya = t.excluidas.includes(variable);
+  if (ya === excluida) return t;
+  return { ...t, excluidas: excluida ? [...t.excluidas, variable] : t.excluidas.filter((v) => v !== variable) };
+}
+
+/** Rótulo corto de una pregunta en el tablero. Vacío lo quita: el tablero usa el enunciado. */
+export function rotularPregunta(t: Tablero, variable: string, texto: string): Tablero {
+  const limpio = limpiar(texto, LARGO_ROTULO);
+  if ((t.rotulos[variable] ?? "") === limpio) return t;
+  const rotulos = { ...t.rotulos };
+  if (limpio) rotulos[variable] = limpio;
+  else delete rotulos[variable];
+  return { ...t, rotulos };
+}
+
+/** Declara una pregunta como filtro del lector, al final de la barra, o deja de serlo (con su forma). */
+export function declararFiltro(t: Tablero, variable: string, declarado: boolean): Tablero {
+  const ya = t.cortes.variables.includes(variable);
+  if (ya === declarado) return t;
+  if (declarado) return { ...t, cortes: { ...t.cortes, variables: [...t.cortes.variables, variable] } };
+  const formas = { ...t.cortes.formas };
+  delete formas[variable];
+  return { ...t, cortes: { ...t.cortes, variables: t.cortes.variables.filter((v) => v !== variable), formas } };
+}
+
+/** Cambia el lugar de un filtro en la barra del lector: -1 lo sube, +1 lo baja. */
+export function moverFiltro(t: Tablero, variable: string, delta: number): Tablero {
+  const lista = [...t.cortes.variables];
+  const i = lista.indexOf(variable);
+  const j = i + Math.sign(delta);
+  if (i < 0 || j < 0 || j >= lista.length) return t;
+  [lista[i], lista[j]] = [lista[j], lista[i]];
+  return { ...t, cortes: { ...t.cortes, variables: lista } };
+}
+
+/** Cómo ve el lector un filtro declarado: fichas, segmentado o desplegable. */
+export function formaDeFiltro(t: Tablero, variable: string, forma: FormaDeCorte): Tablero {
+  if (!t.cortes.variables.includes(variable) || t.cortes.formas[variable] === forma) return t;
+  return { ...t, cortes: { ...t.cortes, formas: { ...t.cortes.formas, [variable]: forma } } };
+}
+
+/** Si el lector puede usar dos filtros a la vez. */
+export function combinarDosFiltros(t: Tablero, combinar: boolean): Tablero {
+  if (t.cortes.cruzar_dos === combinar) return t;
+  return { ...t, cortes: { ...t.cortes, cruzar_dos: combinar } };
+}
+
+/**
+ * Problemas de las agrupaciones de una pregunta, en llano, contra sus opciones reales
+ * (por código). Vacío si se pueden guardar. Son las reglas de R más la que impide
+ * agrupar un código que la pregunta no tiene (`E_TABLERO_CONSULTA` en el motor).
+ */
+export function problemasDeAgrupaciones(grupos: readonly Agrupacion[], opciones: readonly OpcionDeVariable[]): string[] {
+  const problemas: string[] = [];
+  const etiqueta = new Map(opciones.map((o) => [o.codigo, o.etiqueta]));
+  const vistos = new Map<string, string>();
+  const ids = new Set<string>();
+  for (const g of grupos) {
+    const nombre = g.etiqueta.trim() || "Una agrupación";
+    if (!g.etiqueta.trim()) problemas.push("Cada agrupación necesita un nombre.");
+    if (ids.has(g.id)) problemas.push(`${nombre} repite el identificador de otra agrupación.`);
+    ids.add(g.id);
+    if (!g.codigos.length) problemas.push(`${nombre} no suma ninguna opción.`);
+    for (const c of g.codigos) {
+      if (!etiqueta.has(c)) problemas.push(`${nombre} suma el código ${c}, que la pregunta no tiene.`);
+      const otro = vistos.get(c);
+      if (otro !== undefined) problemas.push(`La opción ${etiqueta.get(c) ?? c} está en ${otro} y en ${nombre}: una opción va en una sola agrupación.`);
+      vistos.set(c, nombre);
+    }
+  }
+  return [...new Set(problemas)];
+}
+
+/**
+ * Pone las agrupaciones de una pregunta. Una lista vacía las quita. Si hay problemas
+ * (`problemasDeAgrupaciones`) no cambia nada: la pantalla los muestra antes.
+ */
+export function ponerAgrupaciones(t: Tablero, variable: string, grupos: readonly Agrupacion[], opciones: readonly OpcionDeVariable[]): Tablero {
+  if (problemasDeAgrupaciones(grupos, opciones).length) return t;
+  const agrupaciones = { ...t.agrupaciones };
+  if (grupos.length) {
+    agrupaciones[variable] = grupos.map((g) => ({ id: g.id, etiqueta: limpiar(g.etiqueta, LARGO_ETIQUETA_GRUPO), codigos: [...g.codigos] }));
+  } else {
+    delete agrupaciones[variable];
+  }
+  if (JSON.stringify(agrupaciones[variable] ?? null) === JSON.stringify(t.agrupaciones[variable] ?? null)) return t;
+  return { ...t, agrupaciones };
+}
+
+const minusculaInicial = (s: string) => (s ? s.charAt(0).toLocaleLowerCase("es") + s.slice(1) : s);
+
+/**
+ * Extremos favorable y desfavorable de una escala, por código: la racha más larga de
+ * códigos enteros seguidos (los de no sabe o no responde, como 98 y 99, quedan
+ * fuera), de 3 a 7 puntos. Con cuatro o más puntos, los dos de cada punta; con tres, uno. El nombre
+ * junta las etiquetas: "De acuerdo o totalmente de acuerdo". `null` si no hay escala.
+ */
+export function extremosDeEscala(opciones: readonly OpcionDeVariable[]): { favorable: Agrupacion; desfavorable: Agrupacion } | null {
+  const enteros = opciones
+    .filter((o) => /^-?\d+$/.test(o.codigo))
+    .map((o) => ({ ...o, n: Number(o.codigo) }))
+    .sort((a, b) => a.n - b.n);
+  let mejor: typeof enteros = [];
+  let actual: typeof enteros = [];
+  for (const o of enteros) {
+    actual = actual.length && o.n === actual[actual.length - 1].n + 1 ? [...actual, o] : [o];
+    if (actual.length > mejor.length) mejor = actual;
+  }
+  // Una escala tiene de 3 a 7 puntos; una racha más larga es una lista numerada (motivos, lugares), no una escala.
+  if (mejor.length < 3 || mejor.length > 7) return null;
+  const k = mejor.length >= 4 ? 2 : 1;
+  const bajos = mejor.slice(0, k);
+  const altos = mejor.slice(-k);
+  const nombre = (xs: typeof mejor) => (xs.length === 1 ? xs[0].etiqueta : `${xs[0].etiqueta} o ${minusculaInicial(xs[1].etiqueta)}`);
+  return {
+    favorable: { id: "favorable", etiqueta: limpiar(nombre(altos), LARGO_ETIQUETA_GRUPO), codigos: altos.map((o) => o.codigo) },
+    desfavorable: { id: "desfavorable", etiqueta: limpiar(nombre(bajos.length === 2 ? [bajos[1], bajos[0]] : bajos), LARGO_ETIQUETA_GRUPO), codigos: bajos.map((o) => o.codigo) },
+  };
+}
+
+/** Agrupaciones de la pregunta con los extremos puestos o quitados; conserva las demás. */
+export function conExtremos(actuales: readonly Agrupacion[], extremos: { favorable: Agrupacion; desfavorable: Agrupacion } | null, poner: boolean): Agrupacion[] {
+  const otras = actuales.filter((g) => g.id !== "favorable" && g.id !== "desfavorable");
+  return poner && extremos ? [...otras, extremos.desfavorable, extremos.favorable] : otras;
 }

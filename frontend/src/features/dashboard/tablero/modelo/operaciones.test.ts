@@ -10,7 +10,18 @@ import {
   borrarBloques,
   borrarPagina,
   cambiarTipo,
+  combinarDosFiltros,
+  conExtremos,
+  declararFiltro,
   duplicarBloques,
+  excluirPregunta,
+  extremosDeEscala,
+  formaDeFiltro,
+  ID_OTROS,
+  moverFiltro,
+  ponerAgrupaciones,
+  problemasDeAgrupaciones,
+  rotularPregunta,
   duplicarPagina,
   ErrorDeOperacion,
   fijarPosiciones,
@@ -368,3 +379,71 @@ function pasoVacio(id: string): Tablero["recorridos"][number]["pasos"][number] {
     saltar_sin_cifra: false,
   };
 }
+
+describe("datos del tablero (sección Datos)", () => {
+  const opcionesEscala = [
+    { codigo: "1", etiqueta: "Totalmente en desacuerdo" },
+    { codigo: "2", etiqueta: "En desacuerdo" },
+    { codigo: "3", etiqueta: "Ni de acuerdo ni en desacuerdo" },
+    { codigo: "4", etiqueta: "De acuerdo" },
+    { codigo: "5", etiqueta: "Totalmente de acuerdo" },
+    { codigo: "98", etiqueta: "No sabe" },
+    { codigo: "99", etiqueta: "Prefiere no responder" },
+  ];
+
+  it("excluir e incluir una pregunta; repetir no cambia el documento", () => {
+    const t = excluirPregunta(tablero(), "v_a", true);
+    expect(t.excluidas).toEqual(["v_a"]);
+    expect(excluirPregunta(t, "v_a", true)).toBe(t);
+    expect(excluirPregunta(t, "v_a", false).excluidas).toEqual([]);
+  });
+
+  it("el rótulo vacío se quita y el tablero vuelve al enunciado", () => {
+    const t = rotularPregunta(tablero(), "sexo", "  Sexo  ");
+    expect(t.rotulos).toEqual({ sexo: "Sexo" });
+    expect(rotularPregunta(t, "sexo", " ").rotulos).toEqual({});
+  });
+
+  it("declarar, ordenar y dar forma a los filtros; al quitarlo se va su forma", () => {
+    let t = declararFiltro(tablero(), "sexo", true);
+    t = declararFiltro(t, "edu", true);
+    t = formaDeFiltro(t, "edu", "desplegable");
+    t = moverFiltro(t, "edu", -1);
+    expect(t.cortes.variables).toEqual(["edu", "sexo"]);
+    expect(moverFiltro(t, "edu", -1)).toBe(t);
+    t = declararFiltro(t, "edu", false);
+    expect(t.cortes).toMatchObject({ variables: ["sexo"], formas: {} });
+    // R rechaza la forma de un filtro no declarado.
+    expect(formaDeFiltro(t, "edu", "fichas")).toBe(t);
+    valeParaR(t);
+    expect(combinarDosFiltros(t, true).cortes.cruzar_dos).toBe(true);
+  });
+
+  it("los extremos de una escala salen por código y dejan fuera 98 y 99", () => {
+    const e = extremosDeEscala(opcionesEscala);
+    expect(e?.favorable).toEqual({ id: "favorable", etiqueta: "De acuerdo o totalmente de acuerdo", codigos: ["4", "5"] });
+    expect(e?.desfavorable).toEqual({ id: "desfavorable", etiqueta: "En desacuerdo o totalmente en desacuerdo", codigos: ["1", "2"] });
+    expect(extremosDeEscala([{ codigo: "1", etiqueta: "Sí" }, { codigo: "2", etiqueta: "No" }])).toBeNull();
+  });
+
+  it("una agrupación que solapa otra o cita un código que no existe no se guarda y dice por qué", () => {
+    const otros = { id: ID_OTROS, etiqueta: "Otros", codigos: ["98", "99"] };
+    const mala = { id: "u-1", etiqueta: "No responde", codigos: ["99", "77"] };
+    const problemas = problemasDeAgrupaciones([otros, mala], opcionesEscala);
+    expect(problemas.some((p) => p.includes("código 77"))).toBe(true);
+    expect(problemas.some((p) => p.includes("está en Otros y en No responde"))).toBe(true);
+    const t0 = tablero();
+    expect(ponerAgrupaciones(t0, "A7", [otros, mala], opcionesEscala)).toBe(t0);
+  });
+
+  it("poner extremos conserva Otros; quitarlos deja solo Otros; una lista vacía borra la pregunta", () => {
+    const otros = { id: ID_OTROS, etiqueta: "Otros", codigos: ["98", "99"] };
+    const con = conExtremos([otros], extremosDeEscala(opcionesEscala), true);
+    let t = ponerAgrupaciones(tablero(), "A7", con, opcionesEscala);
+    expect(t.agrupaciones.A7.map((g) => g.id)).toEqual([ID_OTROS, "desfavorable", "favorable"]);
+    valeParaR(t);
+    t = ponerAgrupaciones(t, "A7", conExtremos(t.agrupaciones.A7, null, false), opcionesEscala);
+    expect(t.agrupaciones.A7.map((g) => g.id)).toEqual([ID_OTROS]);
+    expect(ponerAgrupaciones(t, "A7", [], opcionesEscala).agrupaciones).toEqual({});
+  });
+});
