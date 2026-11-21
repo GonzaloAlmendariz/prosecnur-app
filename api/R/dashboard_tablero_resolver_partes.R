@@ -21,15 +21,22 @@
 #
 # Una parte cuya variable es también la de un filtro activo se calcula sin ese
 # filtro (el resto del corte se conserva) y lo avisa con `sin_su_propio_filtro`:
-# partir una pregunta por una de sus propias opciones da 100 % y 0 %. El corte
-# que se aplicó es el `corte` de la parte.
+# partir una pregunta por una de sus propias opciones da 100 % y 0 %. Vale para
+# el filtro del lector y para los fijos. El corte que se aplicó es el `corte` de
+# la parte; el aviso trae el filtro quitado (`filtro`) y la base usada (`base`).
 #
 # Ítem de una fila de cifras: `{id, medida, variables, codigo}`. Una cifra es de
 # una sola pregunta (el conteo de la base, de ninguna) y no tiene segmento, así
 # que la medida `cruce` no sirve. `codigo` elige la celda de una frecuencia o una
-# múltiple; tiene que ser una opción de la variable (instrumento o dato) y si no
-# lo es falla. La parte trae todas las celdas: elegir la del código es
-# seleccionar, no calcular (plan, fila 12).
+# múltiple; tiene que ser una opción de la variable (instrumento o dato) o, en
+# una frecuencia, el id de una agrupación declarada de esa variable, y si no lo
+# es falla. La parte trae todas las celdas (y sus `grupos`): elegir la del
+# código es seleccionar, no calcular (plan, fila 12). Un ítem con `promedio` es
+# la cifra del promedio de su escala (dashboard_tablero_promedio.R).
+#
+# Filtro fijo y comparación con el total: el corte que llega es el efectivo
+# (fijos y lector), y cada parte se compara con su total si el bloque pide
+# `comparar_total`.
 
 #' ¿La consulta (normalizada) se resuelve por partes?
 #' @keywords internal
@@ -45,8 +52,7 @@
 TABLERO_MAX_ITEMS <- 6L
 TABLERO_MAX_PARTES <- 12L
 
-#' Falla si las partes de la consulta pasan el tope o si algún ítem pide una
-#' medida que todavía no se calcula
+#' Falla si las partes de la consulta pasan el tope
 #'
 #' La llama `.tablero_exigir_consulta_calculable`, que revisa el documento
 #' antes de resolver o de publicar.
@@ -64,20 +70,14 @@ TABLERO_MAX_PARTES <- 12L
       sprintf("Un bloque admite hasta %d preguntas y este trae %d.", TABLERO_MAX_PARTES, n_vars),
       bloque = bloque, campo = "variables", recibidos = n_vars, tope = TABLERO_MAX_PARTES)
   }
-  for (it in items) {
-    if (identical(it$medida, "promedio")) {
-      stop_api(400, "E_TABLERO_MEDIDA",
-               sprintf("La medida 'promedio' del ítem '%s' todavía no se calcula en el tablero.", it$id),
-               details = list(bloque = bloque, item = it$id, medida = "promedio"))
-    }
-  }
   invisible(TRUE)
 }
 
 # Consulta de una variable con la forma de `.tablero_norm_consulta`, para que la
 # parte y la cifra suelta compartan la caché de filas del total.
-.tablero_parte_consulta <- function(medida, variables, cruce = NULL) {
-  .tablero_norm_consulta(list(medida = medida, variables = variables, cruce = cruce))
+.tablero_parte_consulta <- function(medida, variables, cruce = NULL, comparar_total = FALSE) {
+  .tablero_norm_consulta(list(medida = medida, variables = variables, cruce = cruce,
+                              comparar_total = isTRUE(comparar_total)))
 }
 
 # Opciones que conoce una variable: las del instrumento y los valores de la base
@@ -91,7 +91,7 @@ TABLERO_MAX_PARTES <- 12L
   unique(c(if (!is.null(entrada)) as.character(entrada$names), observados))
 }
 
-.tablero_partes_de_items <- function(fuente, consulta) {
+.tablero_partes_de_items <- function(fuente, consulta, agrupaciones = NULL) {
   if (length(consulta$variables) || !is.null(consulta$cruce)) {
     .tablero_consulta_error(
       "Una fila de cifras toma sus preguntas de los ítems: la consulta del bloque no lleva variables ni segmento.",
@@ -117,26 +117,36 @@ TABLERO_MAX_PARTES <- 12L
       }
       var <- it$variables[[1]]
       .tablero_exigir_variable(fuente, var)
-      if (!it$codigo %in% .tablero_parte_codigos_conocidos(fuente, var)) {
+      ids_grupos <- vapply(.tablero_grupos_de(agrupaciones, var), `[[`, "", "id")   # dashboard_tablero_agrupaciones.R
+      if (it$codigo %in% ids_grupos && identical(it$medida, "multiple")) {
         .tablero_consulta_error(
-          sprintf("El ítem '%s' elige la opción '%s', que '%s' no tiene en el instrumento ni en la base.", it$id, it$codigo, var),
+          sprintf("El ítem '%s' elige la agrupación '%s' de una pregunta de respuesta múltiple: una persona marca varias opciones y la suma no se calcula.",
+                  it$id, it$codigo),
           item = it$id, variable = var, codigo = it$codigo)
       }
+      if (!it$codigo %in% c(.tablero_parte_codigos_conocidos(fuente, var), ids_grupos)) {
+        .tablero_consulta_error(
+          sprintf("El ítem '%s' elige la opción '%s', que '%s' no tiene en el instrumento, en la base ni en sus agrupaciones.",
+                  it$id, it$codigo, var),
+          item = it$id, variable = var, codigo = it$codigo, agrupaciones = as.list(ids_grupos))
+      }
     }
-    list(clave = it$id, consulta = .tablero_parte_consulta(it$medida, it$variables))
+    list(clave = it$id, consulta = .tablero_parte_consulta(it$medida, it$variables,
+                                                           comparar_total = consulta$comparar_total))
   })
 }
 
 .tablero_partes_de_variables <- function(consulta) {
   lapply(consulta$variables, function(v) {
-    list(clave = v, consulta = .tablero_parte_consulta(consulta$medida, list(v), consulta$cruce))
+    list(clave = v, consulta = .tablero_parte_consulta(consulta$medida, list(v), consulta$cruce,
+                                                       comparar_total = consulta$comparar_total))
   })
 }
 
 # Corte de una parte: sin el par de su propia variable.
 .tablero_parte_corte <- function(corte, variables) {
   propia <- vapply(corte, function(p) p$variable %in% unlist(variables), logical(1))
-  list(corte = corte[!propia], quitadas = vapply(corte[propia], `[[`, "", "variable"))
+  list(corte = corte[!propia], quitadas = vapply(corte[propia], `[[`, "", "variable"), pares_quitados = corte[propia])
 }
 
 # Aviso si las preguntas de una consulta categórica no comparten su lista de
@@ -164,23 +174,25 @@ TABLERO_MAX_PARTES <- 12L
 #' @param corte Corte ya normalizado contra la base.
 #' @param minimo Umbrales ya normalizados.
 #' @param filtros Filtros declarados del documento o `NULL`.
+#' @param agrupaciones `documento$agrupaciones` o `NULL`.
 #' @return Resultado con `partes`, con la forma de la cabecera del archivo.
 #' @keywords internal
-.tablero_resolver_partes <- function(fuente, consulta, corte, minimo, filtros) {
+.tablero_resolver_partes <- function(fuente, consulta, corte, minimo, filtros, agrupaciones = NULL) {
   hay_items <- length(consulta$items) > 0L
-  piezas <- if (hay_items) .tablero_partes_de_items(fuente, consulta) else .tablero_partes_de_variables(consulta)
-  # Como la cifra suelta: el cruce busca sus variables en la base de Cruces.
-  if (!identical(consulta$medida, "cruce")) {
-    for (pz in piezas) for (v in pz$consulta$variables) .tablero_exigir_variable(fuente, v)
+  piezas <- if (hay_items) .tablero_partes_de_items(fuente, consulta, agrupaciones) else .tablero_partes_de_variables(consulta)
+  # Como la cifra suelta: el cruce (y el promedio por segmento) busca sus variables en la base de Cruces.
+  for (pz in piezas) {
+    if (!is.null(pz$consulta$cruce) && pz$consulta$medida %in% c("cruce", "promedio")) next
+    for (v in pz$consulta$variables) .tablero_exigir_variable(fuente, v)
   }
   partes <- lapply(piezas, function(pz) {
     pc <- .tablero_parte_corte(corte, pz$consulta$variables)
-    res <- .tablero_calcular_consulta(fuente, pz$consulta, pc$corte, minimo, filtros)
-    for (v in pc$quitadas) {
+    res <- .tablero_calcular_comparando(fuente, pz$consulta, pc$corte, minimo, filtros, agrupaciones)
+    for (p in pc$pares_quitados) {
       res$avisos[[length(res$avisos) + 1L]] <- list(
         codigo = "sin_su_propio_filtro",
-        mensaje = sprintf("La cifra de '%s' se calcula sin el filtro de esa misma pregunta.", v),
-        variables = list(v))
+        mensaje = sprintf("La cifra de '%s' se calcula sin el filtro de esa misma pregunta.", p$variable),
+        variables = list(p$variable), filtro = p, base = res$base)
     }
     list(clave = pz$clave, resultado = res)
   })
@@ -193,7 +205,7 @@ TABLERO_MAX_PARTES <- 12L
     cruce = consulta$cruce %||% NA_character_,
     corte = corte,
     ponderado = isTRUE(fuente$ponderado),
-    escala = switch(consulta$medida, media = "media", conteo = "conteo", "proporcion"),
+    escala = switch(consulta$medida, media = "media", promedio = "media", conteo = "conteo", "proporcion"),
     orden_filas = "consulta",
     proporciones_suman_uno = NA,
     base = NA_integer_,

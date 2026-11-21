@@ -73,6 +73,7 @@
 #' @keywords internal
 .tablero_cache_invalidar <- function(sid) {
   if (exists(sid, envir = .tablero_cache_estado, inherits = FALSE)) rm(list = sid, envir = .tablero_cache_estado)
+  .tablero_ee_memoria_invalidar(sid)   # familias de estados (dashboard_tablero_entre_estados.R)
   invisible(NULL)
 }
 
@@ -100,7 +101,6 @@
 #' @keywords internal
 .tablero_resolver_documento <- function(sid, ids = NULL, corte = NULL) {
   documento <- .tablero_leer(session_get(sid))
-  # Un filtro fijo de página aún no se calcula: sin este control la cifra saldría sin filtrar.
   .tablero_exigir_calculable_documento(documento)
   if (is.null(ids)) {
     ids <- unlist(lapply(documento$paginas, function(p) vapply(p$bloques, `[[`, "", "id")), use.names = FALSE)
@@ -118,7 +118,9 @@
   faltan <- ids[!claves %in% names(entradas)]
   if (length(faltan)) {
     fuente <- .tablero_fuente(sid)
-    nuevos <- .tablero_resolver_bloques(fuente, bloques[faltan], documento$cortes, corte, minimo)
+    # El documento da el filtro fijo de la página de cada bloque y las agrupaciones.
+    nuevos <- .tablero_resolver_bloques(fuente, bloques[faltan], documento$cortes, corte, minimo,
+                                        documento = documento)
     nuevas <- stats::setNames(lapply(faltan, function(id) nuevos[[id]]), claves[faltan])
     # La firma se toma después de preparar la fuente, que pudo poblar la caché de Analítica.
     firma <- .tablero_cache_firma(sid)

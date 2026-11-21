@@ -210,10 +210,8 @@ test_that("los ítems fallan con su causa: código, medida, variables y consulta
   expect_identical(e$code, "E_TABLERO_CONSULTA")
   e <- .tp2_error(fila(list(list(id = "i1", medida = "frecuencia", variables = list(), codigo = NULL))))
   expect_identical(e$code, "E_TABLERO_CONSULTA")
-  # Promedio todavía no se calcula, tampoco dentro de un ítem.
-  e <- .tp2_error(fila(list(list(id = "i1", medida = "promedio", variables = list("A7_trust"), codigo = NULL))))
-  expect_identical(e$code, "E_TABLERO_MEDIDA")
-  expect_identical(e$details$item, "i1")
+  # Desde la etapa E3 el promedio de un ítem se calcula (test-dashboard-tablero-promedio.R).
+  expect_null(.tp2_error(fila(list(list(id = "i1", medida = "promedio", variables = list("A7_trust"), codigo = NULL)))))
   # Con ítems, la consulta del bloque no lleva variables propias: se ignorarían.
   e <- .tp2_error(fila(.tp2_items()[1], variables = list("E2_sex")))
   expect_identical(e$code, "E_TABLERO_CONSULTA")
@@ -238,13 +236,10 @@ test_that("por bloques: fila de cifras y escala con el filtro del lector, y el f
   # sale sin complementaria (P12), igual que la cifra suelta con los mismos filtros.
   .tp2_expect_partes_sueltas(fuente, out$escala, "frecuencia", corte = corte, filtros = doc$cortes)
   expect_false(.tablero_complementaria_aplica("E2_sex", corte, doc$cortes))
-  # El documento con ítems ya se calcula.
+  # El documento con ítems ya se calcula, también con un ítem de promedio (etapa E3).
   expect_silent(.tablero_exigir_calculable_documento(doc))
-  # Un ítem con promedio, todavía no.
-  doc$paginas[[1]]$bloques[[1]]$consulta$items[[2]]$medida <- "promedio"
-  e <- .tp2_error(.tablero_exigir_calculable_documento(doc))
-  expect_identical(e$code, "E_TABLERO_MEDIDA")
-  expect_identical(e$details$bloque, "cifras")
+  doc$paginas[[1]]$bloques[[1]]$consulta$items[[4]]$medida <- "promedio"
+  expect_silent(.tablero_exigir_calculable_documento(doc))
 })
 
 test_that("el fixture del contrato con sus ítems y su dona normaliza y su fila de cifras se valida", {
@@ -287,4 +282,28 @@ test_that("tope de partes: 6 cifras en una fila y 12 preguntas en un bloque; má
   e <- .tp2_error(.tablero_exigir_calculable_documento(doc))
   expect_identical(e$code, "E_TABLERO_CONSULTA")
   expect_identical(e$details$bloque, "b1")
+})
+
+# --- Cambios tras la revisión metodológica ---------------------------------------------------
+
+test_that("una parte sin su propio filtro dice el corte aplicado, el filtro quitado y la base usada (acnur_acg)", {
+  sid <- .tp2_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  items <- list(list(id = "i_mujeres", medida = "frecuencia", variables = list("E2_sex"), codigo = "2"),
+                list(id = "i_casos", medida = "conteo", variables = list()))
+  sexo <- list(variable = "E2_sex", codigo = "1")
+  # Filtro del lector sobre la pregunta de la parte.
+  r <- .tablero_resolver_consulta(fuente, list(medida = "conteo", items = items), corte = list(sexo))
+  p <- r$partes[[1]]$resultado
+  expect_identical(p$corte, list())
+  aviso <- Filter(function(a) identical(a$codigo, "sin_su_propio_filtro"), p$avisos)[[1]]
+  expect_identical(aviso$filtro, sexo)
+  expect_identical(aviso$base, 1283L)
+  expect_identical(aviso$base, p$base)
+  # Filtro fijo del bloque sobre esa pregunta: igual, y la otra parte sí lo lleva.
+  r <- .tablero_resolver_consulta(fuente, list(medida = "conteo", items = items, filtro = sexo))
+  p <- r$partes[[1]]$resultado
+  expect_identical(p$corte, list())
+  expect_identical(Filter(function(a) identical(a$codigo, "sin_su_propio_filtro"), p$avisos)[[1]]$base, 1283L)
+  expect_identical(r$partes[[2]]$resultado$corte, list(sexo))
 })

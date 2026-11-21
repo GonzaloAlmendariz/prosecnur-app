@@ -332,18 +332,37 @@ test_that("POST /plantilla devuelve un documento válido sin guardarlo; una clav
   expect_identical(extra$status, 400L)
 })
 
-test_that("POST /resolver de un documento guardado con filtro de página falla: no publica la cifra sin filtrar", {
+test_that("POST /resolver de un documento guardado con filtro de página publica la cifra filtrada (etapa E3)", {
   sid <- .tt_abrir()
   doc <- .tt_documento()
   doc$paginas[[1]]$filtro <- list(variable = "M3_edu", codigo = "3")
+  doc$agrupaciones <- list(M4_employment = list(list(id = "_otros", etiqueta = "Otros", codigos = list("98", "99"))))
+  doc$paginas[[1]]$bloques[[3]]$consulta$comparar_total <- TRUE
   expect_identical(.tt_guardar(sid, 0L, doc)$status, 200L)
-  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("edu")))
-  expect_identical(r$status, 400L)
-  expect_identical(r$json$error$code, "E_TABLERO_CONSULTA")
-  expect_match(r$json$error$message, "todavía no se calcula")
-  expect_identical(r$json$error$details$pagina, "p1")
-  # Sin pedir bloques (todos), igual.
-  expect_identical(.tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list())$status, 400L)
+  fuente <- .tablero_fuente(sid)
+  n_edu3 <- as.integer(sum(as.character(fuente$data$M3_edu) == "3"))
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("edu", "empleo")))
+  expect_identical(r$status, 200L)
+  json <- jsonlite::fromJSON(.tablero_cuerpo_json(r$json), simplifyVector = FALSE)
+  expect_identical(json$resultados$empleo$base, n_edu3)
+  expect_identical(json$resultados$empleo$corte, list(list(variable = "M3_edu", codigo = "3")))
+  # Agrupaciones y comparación con el total viajan por la ruta.
+  expect_identical(json$resultados$empleo$grupos[[1]]$codigo, "_otros")
+  expect_identical(json$resultados$empleo$total$base, 1283L)
+  expect_true("valor_total" %in% names(json$resultados$empleo$celdas[[1]]))
+  # La consulta suelta del editor también recibe las agrupaciones del documento.
+  suelta <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(
+    consultas = list(previa = list(medida = "conteo", items = list(
+      list(id = "i_otros", medida = "frecuencia", variables = list("M4_employment"), codigo = "_otros"))))))
+  expect_identical(suelta$status, 200L)
+  expect_identical(suelta$json$consultas$previa$partes[[1]]$resultado$grupos[[1]]$codigo, "_otros")
+  # Con dos filtros del lector la cifra sumaría tres variables con el de la página: 400 con su código.
+  .tt_guardar(sid, 1L, modifyList(doc, list(cortes = list(variables = list("M5_district", "E2_sex"), cruzar_dos = TRUE))))
+  tres <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("edu"), corte = list(
+    list(variable = "M5_district", codigo = "ate"), list(variable = "E2_sex", codigo = "1"))))
+  expect_identical(tres$status, 400L)
+  expect_identical(tres$json$error$code, "E_TABLERO_CORTE")
+  expect_identical(tres$json$error$details$tope, 2L)
 })
 
 # --- Partes (etapa E2) ----------------------------------------------------------------------

@@ -60,6 +60,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   "mensaje", "etiquetas", "casos", "codigos",
   # resultado con partes (dashboard_tablero_resolver_partes.R)
   "partes", "clave",
+  # agrupaciones, promedio y comparación con el total (etapa E3)
+  "grupos", "total", "valor_total", "diferencia", "base_tabla",
   # indice.json
   "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
   "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos", "categorias",
@@ -243,16 +245,48 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   invisible(TRUE)
 }
 
+# Un cruce que se publica con algún filtro (del lector, si el documento declara
+# filtros y el bloque responde, o fijo de su página o de su bloque) necesita que
+# la base de Cruces tenga las mismas filas que la analítica
+# (`.tablero_exigir_cruces_mismas_filas`). Si no, el paquete no se arma.
+.tablero_paquete_exigir_cruces <- function(fuente, documento) {
+  hay_filtros <- length(documento$cortes$variables %||% list()) > 0L
+  for (p in documento$paginas) for (b in p$bloques) {
+    q <- b$consulta
+    if (is.null(q) || !identical(q$medida, "cruce") || is.null(q$cruce)) next
+    fijos <- Filter(Negate(is.null), list(p$filtro, q$filtro))
+    con_filtro <- length(fijos) > 0L || (hay_filtros && !isFALSE(q$cortes))
+    if (!con_filtro) next
+    fc <- .tablero_fuente_cruces(fuente, q$cruce)
+    e <- tryCatch(.tablero_exigir_cruces_mismas_filas(fuente, fc, q$cruce, list(list(variable = "", codigo = ""))),
+                  api_error = function(e) e)
+    if (inherits(e, "api_error")) {
+      .tablero_paquete_error(400, "E_TABLERO_CORTE",
+        sprintf("El bloque '%s' no se publica. %s", b$id, e$message),
+        bloque = b$id, pagina = p$id, segmento = q$cruce,
+        casos_cruces = e$details$casos_cruces, casos_analitica = e$details$casos_analitica)
+    }
+  }
+  invisible(TRUE)
+}
+
 # Bloques que se calculan en un estado: sin filtro, todos los que tienen
-# consulta; con filtro, los que responden a los filtros; con dos filtros, además
-# sin los cruces, que admiten un solo filtro (regla C3). El visor sabe por el
-# documento qué bloque no responde a qué estado.
+# consulta; con filtro, los que responden a los filtros y no pasan el tope de
+# dos variables entre el filtro fijo de la página, el del bloque, los del estado
+# y el segmento de un cruce o de un promedio por segmento (`TABLERO_TOPE_VARIABLES`;
+# el segmento cuenta aparte: un cruce admite un solo filtro, regla C3). Un filtro
+# del estado sobre la variable de un filtro fijo no suma: rige el fijo. El visor sabe por el documento qué
+# bloque no responde a qué estado.
 .tablero_paquete_bloques_del_estado <- function(pagina, corte) {
   con <- Filter(function(b) !is.null(b$consulta), pagina$bloques)
   if (!length(corte)) return(con)
   responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con)
-  if (length(corte) >= 2L) responden <- Filter(function(b) !identical(b$consulta$medida, "cruce"), responden)
-  responden
+  Filter(function(b) {
+    q <- b$consulta
+    segmento <- if (q$medida %in% c("cruce", "promedio")) q$cruce else NULL
+    filtros <- unique(c(pagina$filtro$variable, q$filtro$variable, vapply(corte, `[[`, "", "variable")))
+    length(filtros) + length(segmento) <= TABLERO_TOPE_VARIABLES
+  }, responden)
 }
 
 # --- Filas fuera del instrumento -----------------------------------------------------
@@ -265,7 +299,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # "Otro" recodificado en Codificación sí tienen código y rótulo del
 # instrumento adaptado: esas viajan.
 # Un resultado con partes (dashboard_tablero_resolver_partes.R) se sanea parte
-# por parte: cada una es un resultado completo con sus celdas y sus avisos.
+# por parte: cada una es un resultado completo con sus celdas y sus avisos. El
+# total de comparación (`total`) es otro resultado y se sanea igual. Los grupos
+# siempre tienen código (el id de la agrupación) y su rótulo es el del documento.
 .tablero_paquete_sanear <- function(resultados) {
   lapply(resultados, .tablero_paquete_sanear_resultado)
 }
@@ -286,6 +322,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       p
     })
   }
+  if (!is.null(r$total)) r$total <- .tablero_paquete_sanear_resultado(r$total)
   r
 }
 
@@ -293,9 +330,12 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 # completo: al menos una celda publicable; base_insuficiente: ninguna publicable
 # y alguna con base insuficiente; sin_publicar: todas suprimidas (o sin celdas).
-# Las celdas de un resultado con partes están en sus partes.
+# Las celdas de un resultado con partes están en sus partes; los grupos de las
+# agrupaciones cuentan como celdas. El total de comparación no cuenta: es la
+# cifra de otro estado (el que no tiene filtro).
 .tablero_paquete_estados_celdas <- function(r) {
   c(vapply(r$celdas %||% list(), `[[`, "", "estado"),
+    vapply(r$grupos %||% list(), `[[`, "", "estado"),
     unlist(lapply(r$partes %||% list(), function(p) .tablero_paquete_estados_celdas(p$resultado))))
 }
 
@@ -447,11 +487,15 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_DESTINO",
       "La carpeta de destino ya tiene archivos: el paquete se arma en una carpeta vacía.")
   }
-  # Filtros fijos, ítems, total y promedio todavía no se calculan: no se publican.
-  .tablero_exigir_calculable_documento(documento)   # dashboard_tablero_resolver.R
+  # Topes de partes de cada bloque (dashboard_tablero_resolver.R).
+  .tablero_exigir_calculable_documento(documento)
   fuente <- .tablero_fuente(sid)
   avanzar("base", percent = 10, message = "Base preparada")
   .tablero_paquete_exigir_variables(fuente, documento)
+  # Un cruce que se publica con filtro exige que Cruces no quite filas de la base.
+  .tablero_paquete_exigir_cruces(fuente, documento)
+  # Cada código de cada agrupación existe en su pregunta, se use o no en un bloque.
+  .tablero_agrupaciones_validar(fuente, documento$agrupaciones)   # dashboard_tablero_agrupaciones.R
   categorias <- .tablero_paquete_categorias(fuente, documento)
   n_estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
   if (n_estados > TABLERO_PAQUETE_MAX_ESTADOS) {
@@ -489,7 +533,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       bloques <- .tablero_paquete_bloques_del_estado(p, corte)
       if (length(corte) && !length(bloques)) next
       res <- .tablero_paquete_sanear(
-        .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos, pagina = p))
+        .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos, pagina = p,
+                                  documento = documento))
       hechos <- hechos + 1L
       avanzar("estados", current = hechos, total = total_archivos,
               message = sprintf("Calculando estados: %d de %d", hechos, total_archivos))

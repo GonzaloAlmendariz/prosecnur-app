@@ -588,9 +588,19 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
   for (b in bloques) {
     q <- b$consulta
     if (is.null(q)) next
-    vars <- c(filtro_pagina$variable, q$filtro$variable, q$cruce)
+    # Los dos filtros fijos sobre la misma pregunta: o repiten la categoría o se contradicen.
+    if (!is.null(filtro_pagina) && !is.null(q$filtro) && identical(filtro_pagina$variable, q$filtro$variable) &&
+        !identical(filtro_pagina$codigo, q$filtro$codigo)) {
+      .tablero_falla("E_TABLERO_CORTE",
+        sprintf("El filtro del bloque '%s' y el de su página usan '%s' con categorías distintas.",
+                b$id, q$filtro$variable),
+        list(pagina = pagina, bloque = b$id), variable = q$filtro$variable,
+        codigos = list(filtro_pagina$codigo, q$filtro$codigo))
+    }
+    # El segmento cuenta aparte del filtro, como en el resolver (`.tablero_corte_efectivo`).
+    vars <- c(unique(c(filtro_pagina$variable, q$filtro$variable)), q$cruce)
     if (length(vars) > 2L) {
-      .tablero_falla("E_TABLERO_CONSULTA",
+      .tablero_falla("E_TABLERO_CORTE",
         sprintf("El bloque '%s' suma %d variables entre el filtro de la página, su filtro y el segmento del cruce; el tope es 2.",
                 b$id, length(vars)),
         list(pagina = pagina, bloque = b$id), variables = as.list(vars))

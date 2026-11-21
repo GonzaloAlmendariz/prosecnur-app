@@ -273,28 +273,93 @@ test_that("debajo del primer nivel de rotulos, formas y agrupaciones rige la lis
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
 })
 
-test_that("un documento con filtro fijo, comparar con el total o promedio no se publica mientras no se calculen", {
+# --- Agrupaciones, promedio, filtro fijo y total (etapa E3) ---------------------------------
+
+.tp_doc_e3 <- function() {
+  d <- .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = TRUE)
+  d$agrupaciones <- list(
+    A7_trust = list(list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5"))),
+    M4_employment = list(list(id = "_otros", etiqueta = "Otros", codigos = list("98", "99"))))
+  d$paginas[[1]]$bloques[[1]]$consulta <- list(medida = "frecuencia", variables = list("A7_trust"),
+                                               filtro = list(variable = "M3_edu", codigo = "3"), comparar_total = TRUE)
+  d$paginas[[1]]$bloques[[2]]$consulta$comparar_total <- TRUE
+  d$paginas[[1]]$bloques[[3]] <- .tp_bloque("prom", 8L, list(medida = "conteo", items = list(
+    list(id = "i_prom", medida = "promedio", variables = list("A1_leg")),
+    list(id = "i_fav", medida = "frecuencia", variables = list("A7_trust"), codigo = "favorable"))), tipo = "fila_cifras")
+  d$paginas[[2]]$filtro <- list(variable = "M3_edu", codigo = "3")
+  d
+}
+
+test_that("agrupaciones, promedio, filtro fijo y total se publican: cada estado es el del resolver en vivo (acnur_acg)", {
   sid <- .tp_abrir()
-  casos <- list(
-    filtro = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$filtro <- list(variable = "E2_sex", codigo = "2"); d },
-    pagina = function(d) { d$paginas[[2]]$filtro <- list(variable = "E2_sex", codigo = "2"); d },
-    # Los ítems se calculan desde E2; el que pide promedio, todavía no.
-    item_promedio = function(d) {
-      d$paginas[[2]]$bloques[[2]]$consulta$items <- list(
-        list(id = "i1", medida = "promedio", variables = list("A7_trust"), codigo = NULL))
-      d
-    },
-    total = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$comparar_total <- TRUE; d },
-    promedio = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$medida <- "promedio"; d }
-  )
-  for (k in names(casos)) {
-    rev <- .tablero_leer(session_get(sid))$revision
-    .tablero_guardar(sid, casos[[k]](.tp_doc_acg()), rev)
-    destino <- file.path(withr::local_tempdir(), "paquete")
-    codigo <- .tp_codigo(.tablero_paquete_armar(sid, destino))
-    expect_true(codigo %in% c("E_TABLERO_CONSULTA", "E_TABLERO_MEDIDA"), info = k)
-    expect_false(dir.exists(destino), info = k)
+  p <- .tp_armar(sid, .tp_doc_e3())
+  doc <- .tablero_leer(session_get(sid))
+  fuente <- .tablero_fuente(sid)
+  # La lista cerrada pasó con las formas nuevas (grupos, total, valor_total, diferencia).
+  todos <- .tablero_paquete_leer(file.path(p$destino, "datos", "p1", "todos.json"))
+  por_bloque <- stats::setNames(lapply(todos$resultados, `[[`, "resultado"), vapply(todos$resultados, `[[`, "", "bloque"))
+  expect_false(is.null(por_bloque$edu$total))
+  expect_true("valor_total" %in% names(por_bloque$edu$celdas[[1]]))
+  expect_false(is.null(por_bloque$empleo$grupos))
+  expect_identical(por_bloque$empleo$grupos[[1]]$codigo, "_otros")
+  # Estados: el resolver en vivo con el documento guardado y la página de cada bloque.
+  for (corte in list(list(), list(list(variable = "M5_district", codigo = "ate")),
+                     list(list(variable = "E2_sex", codigo = "1")))) {
+    for (pg in doc$paginas) {
+      ruta <- file.path(p$destino, "datos", pg$id, .tablero_paquete_nombre_estado(corte))
+      bloques <- .tablero_paquete_bloques_del_estado(pg, corte)
+      if (!length(bloques)) next
+      archivo <- .tablero_paquete_leer(ruta)
+      vivo <- .tablero_paquete_sanear(.tablero_resolver_bloques(fuente, bloques, doc$cortes, corte, doc$minimo_casos,
+                                                                 pagina = pg, documento = doc))
+      expect_identical(.tp_ida_vuelta(vivo), stats::setNames(lapply(archivo$resultados, `[[`, "resultado"),
+                                                             vapply(archivo$resultados, `[[`, "", "bloque")),
+                       info = paste(pg$id, .tablero_paquete_nombre_estado(corte)))
+    }
   }
+  # Página fija en M3_edu = 3 y cruce por E2_sex: el fijo ya es el único filtro que admite el cruce (C3), así que
+  # el cruce solo viaja sin filtro del lector; el bloque de conteo no responde y el que no es cruce sí.
+  pg2 <- doc$paginas[[2]]
+  ids <- function(corte) vapply(.tablero_paquete_bloques_del_estado(pg2, corte), `[[`, "", "id")
+  expect_true("cruce" %in% ids(list()))
+  expect_false("cruce" %in% ids(list(list(variable = "E2_sex", codigo = "1"))))
+  expect_false("cruce" %in% ids(list(list(variable = "M5_district", codigo = "ate"))))
+  expect_false(file.exists(file.path(p$destino, "datos", "p2", "M5_district=ate.json")))
+})
+
+test_that("al publicar, una agrupación con un código que la pregunta no tiene falla y no deja la carpeta", {
+  sid <- .tp_abrir()
+  doc <- .tp_doc_acg()
+  doc$agrupaciones <- list(M3_edu = list(list(id = "x", etiqueta = "X", codigos = list("1", "9"))))
+  rev <- .tablero_leer(session_get(sid))$revision
+  .tablero_guardar(sid, doc, rev)
+  destino <- file.path(withr::local_tempdir(), "paquete")
+  e <- tryCatch(.tablero_paquete_armar(sid, destino), api_error = function(e) e)
+  expect_identical(e$code, "E_TABLERO_CONSULTA")
+  expect_identical(e$details$codigo, "9")
+  expect_false(dir.exists(destino))
+})
+
+test_that("la lista cerrada, la clase y el saneado cubren grupos y total (discriminante)", {
+  celda <- function(codigo, estado, etiqueta = "x") list(codigo = codigo, etiqueta = etiqueta, estado = estado,
+                                                        valor = NA_real_, valor_total = 0.5, diferencia = NA_real_)
+  r <- list(celdas = list(celda("1", "suprimida")), grupos = list(c(celda("g", "publicable"), list(codigos = list("1")))),
+            total = list(celdas = list(celda(NA_character_, "publicable", "Respuesta escrita")), avisos = list()),
+            avisos = list())
+  expect_silent(.tablero_paquete_claves_json(list(resultado = r), "datos/p1/todos.json"))
+  # Una clave nueva dentro de un grupo no viaja.
+  r_mal <- r
+  r_mal$grupos[[1]]$respuesta <- "x"
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(list(resultado = r_mal), "datos/p1/todos.json")),
+                   "E_TABLERO_PAQUETE_LISTA")
+  # Los grupos cuentan para la clase; el total de comparación, no.
+  expect_identical(.tablero_paquete_clase(list(b = r)), "completo")
+  solo_total <- r
+  solo_total$grupos <- list()
+  expect_identical(.tablero_paquete_clase(list(b = solo_total)), "sin_publicar")
+  # El saneado recorre el total: una fila sin código no viaja con su rótulo.
+  s <- .tablero_paquete_sanear_resultado(r)
+  expect_true(is.na(s$total$celdas[[1]]$etiqueta))
 })
 
 # --- Partes (fila de cifras y varias preguntas, etapa E2) ---------------------------------
@@ -547,4 +612,20 @@ test_that("acrconta: el paquete con un filtro coincide con el resolver en vivo",
     expect_identical(x$resultados, .tp_ida_vuelta(lapply(names(vivo), function(id) list(bloque = id, resultado = vivo[[id]]))),
                      info = f)
   }
+})
+
+test_that("con exclusiones de Cruces, un cruce con filtro no se publica y el armado lo dice (acnur_acg)", {
+  sid <- .tp_abrir()
+  cfg <- .analitica_config_get(sid)
+  cfg$cruces$cruces_vars <- list(list(name = "E2_sex", excluidas = list("3")))
+  .analitica_config_set(sid, cfg)
+  rev <- .tablero_leer(session_get(sid))$revision
+  .tablero_guardar(sid, .tp_doc_acg(), rev)
+  destino <- file.path(withr::local_tempdir(), "paquete")
+  e <- tryCatch(.tablero_paquete_armar(sid, destino), api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$bloque, "cruce")
+  expect_identical(e$details$casos_cruces, 1281L)
+  expect_false(dir.exists(destino))
 })

@@ -447,9 +447,22 @@ test_that("un bloque no suma más de dos variables entre filtro de página, filt
   expect_silent(.tablero_normalizar(doc))   # filtro de página + segmento del cruce: dos
   doc$paginas[[2]]$bloques[[1]]$consulta$filtro <- list(variable = "M3_edu", codigo = "3")
   e <- .tm_error(.tablero_normalizar(doc))
-  expect_identical(e$code, "E_TABLERO_CONSULTA")
+  # El mismo código que al calcular (`.tablero_corte_efectivo`).
+  expect_identical(e$code, "E_TABLERO_CORTE")
   expect_identical(e$details$bloque, "b4")
   expect_setequal(unlist(e$details$variables), c("M5_district", "M3_edu", "E2_sex"))
+})
+
+test_that("el filtro del bloque y el de su página sobre la misma pregunta: repetir pasa, contradecirse falla", {
+  doc <- .tm_documento()
+  doc$paginas[[2]]$filtro <- list(variable = "M3_edu", codigo = "3")
+  doc$paginas[[2]]$bloques[[1]]$consulta$filtro <- list(variable = "M3_edu", codigo = "3")
+  expect_silent(.tablero_normalizar(doc))   # una sola variable, aunque esté dos veces
+  doc$paginas[[2]]$bloques[[1]]$consulta$filtro <- list(variable = "M3_edu", codigo = "1")
+  e <- .tm_error(.tablero_normalizar(doc))
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$variable, "M3_edu")
+  expect_identical(e$details$bloque, "b4")
 })
 
 test_that("un bloque sin aspecto, interacción ni animación y un documento sin tema salen iguales en dos pasadas", {

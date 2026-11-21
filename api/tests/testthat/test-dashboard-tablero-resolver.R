@@ -11,6 +11,12 @@
 
 source("setup-load-all.R")
 
+# Categorías de un filtro, por otro camino que el motor: las del instrumento y las de la base.
+.t_categorias <- function(fuente, var) {
+  v <- as.character(fuente$data[[var]])
+  unique(c(as.character(fuente$orders_list[[var]]$names), sort(unique(v[!is.na(v) & nzchar(v)]))))
+}
+
 # --- Ayudas ----------------------------------------------------------------------
 
 .tr_ruta_pulso <- function(...) {
@@ -562,6 +568,7 @@ test_that("casos límite de la frecuencia sin corte (acnur_acg)", {
   # Subconjunto de filas con el mismo filtro que usa el corte (conserva atributos).
   con_data <- function(filas) {
     f <- fuente
+    f$cache <- new.env(parent = emptyenv()); f$memoria <- NULL
     f$data$.tr_sel <- ifelse(seq_len(nrow(fuente$data)) %in% filas, "1", "0")
     f$data <- .tablero_filtrar(f$data, list(list(variable = ".tr_sel", codigo = "1")))
     f
@@ -745,43 +752,153 @@ test_that("el resolver no usa las funciones de distribución del Dashboard actua
   expect_false(any(grepl("dashboard_dist_so|dashboard_dist_sm|dashboard_relacion_one_cross", texto)))
 })
 
-# --- Lo que el documento guarda y el resolver todavía no calcula (plan E0, E3) -----------
+# --- Filtro fijo, tope de variables y comparación con el total (plan E3) --------------------
 
-test_that("filtro fijo, comparar con el total y promedio fallan con su código, nunca con la base sin filtrar (acnur_acg)", {
+.tr_bloque <- function(id, fila, consulta, tipo = "barras") {
+  list(id = id, tipo = tipo, posicion = list(col = 0L, fila = fila, ancho = 6L, alto = 2L), consulta = consulta)
+}
+
+test_that("el filtro fijo del bloque filtra por código como un corte y entra al resultado (acnur_acg)", {
   sid <- .tr_abrir("acnur_acg")
   fuente <- .tablero_fuente(sid)
   base <- list(medida = "frecuencia", variables = list("A7_trust"))
-  # Hoy la consulta con filtro fijo devolvía la base sin filtrar (1283): ese es el rojo.
-  e <- tryCatch(.tablero_resolver_consulta(fuente, c(base, list(filtro = list(variable = "M3_edu", codigo = "3")))),
-                api_error = function(e) e)
-  expect_s3_class(e, "api_error")
-  expect_identical(e$code, "E_TABLERO_CONSULTA")
-  expect_identical(e$details$campo, "filtro")
-  expect_match(e$message, "todavía no se calcula")
-  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, c(base, list(comparar_total = TRUE)))),
-                   "E_TABLERO_CONSULTA")
-  # Los ítems se calculan desde E2, salvo el que pide promedio.
-  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, list(medida = "conteo", items = list(
-    list(id = "i1", medida = "conteo"))))), NA_character_)
-  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, list(medida = "conteo", items = list(
-    list(id = "i1", medida = "promedio", variables = list("A7_trust")))))), "E_TABLERO_MEDIDA")
-  e <- tryCatch(.tablero_resolver_consulta(fuente, list(medida = "promedio", variables = list("A7_trust"))),
-                error = function(e) e)
-  expect_s3_class(e, "api_error")
-  expect_identical(e$code, "E_TABLERO_MEDIDA")
-  # comparar_total = FALSE e ítems vacíos no son campos pendientes.
-  expect_identical(.tablero_resolver_consulta(fuente, c(base, list(comparar_total = FALSE, items = list())))$base, 1283L)
+  par <- list(variable = "M3_edu", codigo = "3")
+  # Antes de la etapa E3 esta consulta fallaba; sin filtrar daría la base de 1283.
+  fijo <- .tablero_resolver_consulta(fuente, c(base, list(filtro = par)))
+  expect_identical(fijo$base, as.integer(sum(as.character(fuente$data$M3_edu) == "3")))
+  expect_identical(fijo$corte, list(par))
+  # Mismas celdas que la consulta suelta con ese corte del lector: el fijo cuenta como filtro.
+  suelta <- .tablero_resolver_consulta(fuente, base, corte = list(par))
+  expect_identical(fijo$celdas, suelta$celdas)
+  # Un fijo y uno del lector: los dos se aplican, el fijo primero.
+  distrito <- list(variable = "M5_district", codigo = "ate")
+  dos <- .tablero_resolver_consulta(fuente, c(base, list(filtro = par)), corte = list(distrito))
+  expect_identical(dos$corte, list(par, distrito))
+  d <- fuente$data
+  expect_identical(dos$base, as.integer(sum(as.character(d$M3_edu) == "3" & as.character(d$M5_district) == "ate")))
+})
 
-  # Por bloques: la página con filtro fijo tampoco se calcula.
-  doc <- .tablero_normalizar(list(paginas = list(list(id = "p1", filtro = list(variable = "M3_edu", codigo = "3"),
-    bloques = list(list(id = "b1", tipo = "barras", posicion = list(col = 0L, fila = 0L, ancho = 6L, alto = 2L),
-                        consulta = base))))))
-  e <- tryCatch(.tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, doc$cortes, pagina = doc$paginas[[1]]),
+test_that("el filtro fijo de la página se aplica por bloques, también desde el documento guardado (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  doc <- .tablero_normalizar(list(cortes = list(variables = list("M5_district")), paginas = list(
+    list(id = "p1", filtro = list(variable = "E2_sex", codigo = "2"), bloques = list(
+      .tr_bloque("b1", 0L, list(medida = "frecuencia", variables = list("A7_trust"))),
+      .tr_bloque("b2", 2L, list(medida = "conteo", variables = list(), cortes = FALSE), tipo = "cifra"))),
+    list(id = "p2", bloques = list(.tr_bloque("b3", 0L, list(medida = "frecuencia", variables = list("A7_trust"))))))))
+  mujeres <- list(variable = "E2_sex", codigo = "2")
+  n_mujeres <- as.integer(sum(as.character(fuente$data$E2_sex) == "2"))
+  res <- .tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, doc$cortes, pagina = doc$paginas[[1]])
+  expect_identical(res$b1$corte, list(mujeres))
+  expect_identical(res$b1$base, n_mujeres)
+  # Un bloque que no responde al lector sigue con el filtro fijo de su página.
+  expect_identical(res$b2$base, n_mujeres)
+  # Con el corte del lector, los dos.
+  ate <- list(variable = "M5_district", codigo = "ate")
+  con <- .tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, doc$cortes, corte = list(ate), pagina = doc$paginas[[1]])
+  expect_identical(con$b1$corte, list(mujeres, ate))
+  expect_identical(con$b2$corte, list(mujeres))
+  # Desde el documento guardado (la caché no pasa la página): cada bloque lleva el de la suya.
+  .tablero_guardar(sid, doc, 0L)
+  vivo <- .tablero_resolver_documento(sid)$resultados
+  expect_identical(vivo$b1$base, n_mujeres)
+  expect_identical(vivo$b3$base, 1283L)
+})
+
+test_that("un filtro del lector sobre la variable de un fijo no se aplica y se avisa; dos fijos que se contradicen fallan", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  q <- list(medida = "frecuencia", variables = list("A7_trust"), filtro = list(variable = "E2_sex", codigo = "2"))
+  r <- .tablero_resolver_consulta(fuente, q, corte = list(list(variable = "E2_sex", codigo = "1")))
+  expect_identical(r$corte, list(list(variable = "E2_sex", codigo = "2")))
+  expect_true("filtro_fijo_prevalece" %in% vapply(r$avisos, `[[`, "", "codigo"))
+  # El mismo código: nada que avisar.
+  r <- .tablero_resolver_consulta(fuente, q, corte = list(list(variable = "E2_sex", codigo = "2")))
+  expect_false("filtro_fijo_prevalece" %in% vapply(r$avisos, `[[`, "", "codigo"))
+  e <- tryCatch(.tablero_resolver_consulta(fuente, q, filtro_pagina = list(variable = "E2_sex", codigo = "1")),
                 api_error = function(e) e)
-  expect_s3_class(e, "api_error")
-  expect_identical(e$code, "E_TABLERO_CONSULTA")
-  expect_identical(e$details$pagina, "p1")
-  expect_identical(.tr_codigo(.tablero_exigir_calculable_documento(doc)), "E_TABLERO_CONSULTA")
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$variable, "E2_sex")
+  # Un fijo con una categoría que la variable no tiene falla, no filtra a cero.
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, modifyList(q, list(filtro = list(variable = "E2_sex", codigo = "9"))))),
+                   "E_TABLERO_CORTE")
+})
+
+test_that("tope de dos variables por cifra: filtros fijos, del lector y segmento del cruce cuentan (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  ate <- list(variable = "M5_district", codigo = "ate")
+  hombre <- list(variable = "E2_sex", codigo = "1")
+  edu <- list(variable = "M3_edu", codigo = "3")
+  frec <- list(medida = "frecuencia", variables = list("A7_trust"))
+  # Un fijo y dos del lector: tres variables.
+  e <- tryCatch(.tablero_resolver_consulta(fuente, c(frec, list(filtro = edu)), corte = list(ate, hombre)),
+                api_error = function(e) e)
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$tope, 2L)
+  expect_setequal(unlist(e$details$variables), c("M3_edu", "M5_district", "E2_sex"))
+  # Un cruce con un fijo de página y un filtro del lector: segmento más dos filtros.
+  cruce <- list(medida = "cruce", variables = list("M4_employment"), cruce = "A1_leg")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, cruce, corte = list(ate), filtro_pagina = edu)),
+                   "E_TABLERO_CORTE")
+  expect_identical(length(.tablero_resolver_consulta(fuente, cruce, filtro_pagina = edu)$corte), 1L)
+  # El promedio por segmento también cuenta su segmento.
+  prom <- list(medida = "promedio", variables = list("A7_trust"), cruce = "M3_edu")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, prom, corte = list(ate, hombre))), "E_TABLERO_CORTE")
+})
+
+test_that("un filtro fijo de una variable no declarada lleva supresión complementaria aunque la tabla sea de un filtro (P12)", {
+  declarados <- list(variables = list("M5_district", "E2_sex"), cruzar_dos = TRUE)
+  # Con un filtro declarado de otra variable, la frecuencia de E2_sex queda exenta (cada celda es base de otro estado).
+  expect_false(.tablero_complementaria_aplica("E2_sex", list(list(variable = "M5_district", codigo = "ate")), declarados))
+  # Con un fijo de M3_edu, que no es filtro declarado, ninguna celda es base de otro estado: va la complementaria.
+  expect_true(.tablero_complementaria_aplica("E2_sex", list(list(variable = "M3_edu", codigo = "3")), declarados))
+})
+
+test_that("comparar con el total trae la cifra sin filtro y la diferencia en cada celda (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("M5_district", "E2_sex"), cruzar_dos = FALSE)
+  q <- list(medida = "frecuencia", variables = list("M4_employment"), comparar_total = TRUE)
+  ate <- list(list(variable = "M5_district", codigo = "ate"))
+  r <- .tablero_resolver_consulta(fuente, q, ate, filtros = fil)
+  total <- .tablero_resolver_consulta(fuente, modifyList(q, list(comparar_total = FALSE)), filtros = fil)
+  # El total es el resultado sin ningún filtro, con sus propias reglas del mínimo.
+  expect_identical(r$total$celdas, total$celdas)
+  expect_identical(r$total$base, total$base)
+  expect_identical(r$total$corte, list())
+  expect_null(r$total$total)
+  vt <- stats::setNames(lapply(total$celdas, function(c) if (identical(c$estado, "publicable")) c$valor else NA_real_),
+                        vapply(total$celdas, `[[`, "", "codigo"))
+  vistos <- c(con = 0L, sin = 0L)
+  for (c in r$celdas) {
+    expect_identical(c$valor_total, vt[[c$codigo]], info = c$codigo)
+    if (identical(c$estado, "publicable") && !is.na(vt[[c$codigo]])) {
+      expect_equal(c$diferencia, c$valor - vt[[c$codigo]], tolerance = 1e-12)
+      vistos[["con"]] <- vistos[["con"]] + 1L
+    } else {
+      expect_true(is.na(c$diferencia), info = c$codigo)
+      vistos[["sin"]] <- vistos[["sin"]] + 1L
+    }
+  }
+  # 98 tiene 4 casos en el total: allí no se publica, así que no hay diferencia.
+  expect_true(all(vistos > 0L))
+  # Sin filtro el total es la misma cifra: diferencia 0 donde se publica.
+  s <- .tablero_resolver_consulta(fuente, q, filtros = fil)
+  pub <- Filter(function(c) identical(c$estado, "publicable"), s$celdas)
+  expect_true(all(vapply(pub, `[[`, 0, "diferencia") == 0))
+  # Un cruce compara celda por celda, por código y segmento.
+  cr <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("M3_edu"), cruce = "E2_sex",
+                                                comparar_total = TRUE), ate, filtros = fil)
+  ct <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("M3_edu"), cruce = "E2_sex"), filtros = fil)
+  clave <- function(c) paste(c$codigo, c$segmento_codigo)
+  vct <- stats::setNames(lapply(ct$celdas, function(c) if (identical(c$estado, "publicable")) c$valor else NA_real_),
+                         vapply(ct$celdas, clave, ""))
+  for (c in cr$celdas) expect_identical(c$valor_total, vct[[clave(c)]], info = clave(c))
+  # Sin comparar_total no viajan las claves nuevas.
+  sin <- .tablero_resolver_consulta(fuente, modifyList(q, list(comparar_total = FALSE)), ate, filtros = fil)
+  expect_null(sin$total)
+  expect_false("valor_total" %in% names(sin$celdas[[1]]))
 })
 
 test_that("un cruce no admite dos filtros: segmento más dos filtros son tres variables (C3, acnur_acg)", {
@@ -825,20 +942,25 @@ test_that("el resumen de la fuente trae sección, lista, ordinal y contexto por 
   expect_identical(v$A1_leg$lista, "likert")
   expect_identical(v$E2_sex$lista, "sex")
   expect_identical(v$E1_age$lista, NA_character_)
-  # Ordinal: sin declarar en Analítica no se sabe sin leer rótulos.
-  expect_identical(v$A1_leg$ordinal, NA)
+  # Ordinal: las listas ordinales efectivas de Analítica (aquí, detectadas: likert sí, sex no).
+  expect_identical(v$A1_leg$ordinal, TRUE)
+  expect_identical(v$E2_sex$ordinal, FALSE)
+  expect_true(v$A1_leg$admite_promedio)
+  expect_false(v$E2_sex$admite_promedio)
+  expect_false(v$D1_information$admite_promedio)   # múltiple
   # Contexto: la nota que abre una batería (preguntas seguidas con la misma lista en un grupo).
   expect_identical(v$A1_leg$contexto, as.character(sv$label[which(sv$name == "note_blocka")]))
   expect_identical(v$A7_trust$contexto, v$A1_leg$contexto)
   expect_identical(v$M5_district$contexto, NA_character_)   # no es batería
   expect_identical(v$E6_impact$contexto, NA_character_)     # likert sola en su grupo
 
-  # Declarada en Analítica, la escala ordenada sale tal cual.
-  .tr_configurar(sid, function(cfg) { cfg$listas_ordinales <- list(likert = TRUE, sex = FALSE); cfg })
+  # Lo declarado en Analítica manda sobre lo detectado.
+  .tr_configurar(sid, function(cfg) { cfg$listas_ordinales <- list(likert = FALSE, sex = TRUE); cfg })
   v <- por_var(.tablero_fuente_resumen(.tablero_fuente(sid)))
-  expect_identical(v$A1_leg$ordinal, TRUE)
-  expect_identical(v$E2_sex$ordinal, FALSE)
-  expect_identical(v$M3_edu$ordinal, NA)
+  expect_identical(v$A1_leg$ordinal, FALSE)
+  expect_false(v$A1_leg$admite_promedio)
+  expect_identical(v$E2_sex$ordinal, TRUE)
+  expect_identical(v$M3_edu$ordinal, FALSE)
 })
 
 # --- Ninguna fila depende de si tiene casos (ADR 0151 §7) ----------------------------------
@@ -895,4 +1017,166 @@ test_that("la sección raíz es el grupo de primer nivel, aunque la pregunta est
   expect_identical(v$p2$seccion_raiz, list(id = "modulo_a", etiqueta = "Módulo A"))
   expect_identical(v$p1$seccion_raiz, list(id = "modulo_a", etiqueta = "Módulo A"))
   expect_null(v$p3$seccion_raiz)
+})
+
+# --- Cambios tras la revisión metodológica ---------------------------------------------------
+
+test_that("una fila sin código no se compara con el total y se avisa (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  g <- fuente
+  g$cache <- new.env(parent = emptyenv()); g$memoria <- NULL   # otra base: no comparte la caché de filas del total
+  x <- as.character(g$data$A7_trust); x[1:40] <- "7"; g$data$A7_trust <- x
+  r <- .tablero_resolver_consulta(g, list(medida = "frecuencia", variables = list("A7_trust"), comparar_total = TRUE),
+                                  corte = list(list(variable = "M5_district", codigo = "ate")))
+  fila <- Filter(function(c) is.na(c$codigo), r$celdas)
+  expect_length(fila, 1L)
+  expect_true(is.na(fila[[1]]$valor_total))
+  expect_true("fila_sin_comparacion" %in% vapply(r$avisos, `[[`, "", "codigo"))
+  # Sin filas sin código, no hay aviso.
+  r <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), comparar_total = TRUE),
+                                  corte = list(list(variable = "M5_district", codigo = "ate")))
+  expect_false("fila_sin_comparacion" %in% vapply(r$avisos, `[[`, "", "codigo"))
+})
+
+# --- Protección entre estados (decisión A del dueño) -----------------------------------------
+
+# Celdas ocultas con filtro que se despejan como el padre menos sus hermanas: para
+# cada fila con el padre publicado, exactamente una hermana oculta.
+.tr_despejables <- function(padre, hermanas) {
+  clave <- function(c) paste(c$codigo %||% "", c$segmento_codigo %||% "")
+  por <- function(r) stats::setNames(r$celdas, vapply(r$celdas, clave, ""))
+  p <- por(padre); hs <- lapply(hermanas, por)
+  if (any(vapply(hermanas, function(h) !length(h$celdas), logical(1)))) return(character(0))
+  out <- character(0)
+  for (k in names(p)) {
+    if (identical(p[[k]]$estado, "suprimida")) next
+    est <- vapply(hs, function(h) if (is.null(h[[k]])) NA_character_ else h[[k]]$estado, "")
+    n <- vapply(hs, function(h) if (is.null(h[[k]])) NA_integer_ else h[[k]]$n %||% NA_integer_, 1L)
+    if (anyNA(est)) next
+    # Las celdas en 0 se publican: una oculta con casos y el resto visible es la fuga.
+    if (sum(est == "suprimida") == 1L) out <- c(out, k)
+  }
+  out
+}
+
+test_that("una cifra oculta con filtro no se despeja como total menos las demás categorías (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("E2_sex", "M5_district", "M3_edu"), cruzar_dos = TRUE)
+  q <- function(v) list(medida = "frecuencia", variables = list(v))
+  fr <- function(v, corte = NULL) .tablero_resolver_consulta(fuente, q(v), corte, filtros = fil)
+  # El caso del revisor: A2_leg_inv = 1 tiene 12 en el total; con M3_edu, 1, 5 y 6.
+  tot <- fr("A2_leg_inv")
+  hermanas <- lapply(c("1", "2", "3"), function(k) fr("A2_leg_inv", list(list(variable = "M3_edu", codigo = k))))
+  expect_length(.tr_despejables(tot, hermanas), 0L)
+  est1 <- vapply(hermanas, function(h) Filter(function(c) c$codigo == "1", h$celdas)[[1]]$estado, "")
+  expect_gte(sum(est1 == "suprimida"), 2L)
+  # El barrido: once preguntas por dos filtros declarados.
+  vars <- c("A1_leg", "A2_leg_inv", "A3_int", "A7_trust", "B1_coex", "B4_dist_inv", "C1_negative", "D2_activity",
+            "E6_impact", "M4_employment")
+  fugas <- character(0)
+  for (v in vars) {
+    t0 <- fr(v)
+    for (fv in c("M5_district", "M3_edu")) {
+      hs <- lapply(.t_categorias(fuente, fv), function(k) fr(v, list(list(variable = fv, codigo = k))))
+      fugas <- c(fugas, paste(v, fv, .tr_despejables(t0, hs)))
+    }
+  }
+  fugas <- fugas[!grepl(" $", fugas)]
+  expect_identical(fugas, character(0))
+  # Con dos filtros: el estado de un filtro menos las demás categorías del otro.
+  for (v in c("A2_leg_inv", "M4_employment")) {
+    for (d in c("ate", "sjl")) {
+      padre <- fr(v, list(list(variable = "M5_district", codigo = d)))
+      hs <- lapply(.t_categorias(fuente, "E2_sex"), function(k)
+        fr(v, list(list(variable = "M5_district", codigo = d), list(variable = "E2_sex", codigo = k))))
+      expect_length(.tr_despejables(padre, hs), 0L)
+    }
+  }
+})
+
+test_that("la frecuencia con filtro y el cruce pregunta por filtro dan el mismo estado por celda (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("E2_sex", "M5_district", "M3_edu"), cruzar_dos = TRUE)
+  cr <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("A2_leg_inv"), cruce = "M3_edu"),
+                                   filtros = fil)
+  for (k in c("1", "2", "3")) {
+    r <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A2_leg_inv")),
+                                    list(list(variable = "M3_edu", codigo = k)), filtros = fil)
+    col <- Filter(function(c) identical(c$segmento_codigo, k), cr$celdas)
+    expect_identical(vapply(r$celdas, `[[`, "", "estado"), vapply(col, `[[`, "", "estado"), info = k)
+  }
+})
+
+# --- Segunda revisión: media, exclusiones de Cruces y memoria por sesión ------------------------
+
+test_that("la media de una numérica oculta con filtro no se despeja como total menos las demás categorías (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("E2_sex", "M5_district"), cruzar_dos = FALSE)
+  q <- list(medida = "media", variables = list("E1_age"))
+  total <- .tablero_resolver_consulta(fuente, q, filtros = fil)
+  expect_identical(total$celdas[[1]]$estado, "publicable")
+  # E2_sex = 3 tiene 2 casos: su media no se publica, y tampoco puede salir de total menos Hombre menos Mujer.
+  est <- vapply(c("1", "2", "3"), function(k) {
+    r <- .tablero_resolver_consulta(fuente, q, list(list(variable = "E2_sex", codigo = k)), filtros = fil)
+    if (length(r$celdas)) r$celdas[[1]]$estado else "suprimida"
+  }, "")
+  expect_identical(est[["3"]], "suprimida")
+  expect_gte(sum(est == "suprimida"), 2L)
+  otra <- names(est)[est == "suprimida" & names(est) != "3"][1]
+  r1 <- .tablero_resolver_consulta(fuente, q, list(list(variable = "E2_sex", codigo = otra)), filtros = fil)
+  expect_true("media_protege_otro_estado" %in% vapply(r1$avisos, `[[`, "", "codigo"))
+  # Sin filtro declarado no hay familia: la media se publica como antes.
+  expect_identical(.tablero_resolver_consulta(fuente, q, list(list(variable = "E2_sex", codigo = "1")))$celdas[[1]]$estado,
+                   "publicable")
+})
+
+test_that("si Cruces quita casos de la base, el cruce no se publica con filtro y lo dice (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  .tr_configurar(sid, function(cfg) {
+    cfg$cruces$cruces_vars <- list(list(name = "E2_sex", excluidas = list("3")))
+    cfg
+  })
+  fuente <- .tablero_fuente(sid)
+  q <- list(medida = "cruce", variables = list("M3_edu"), cruce = "E2_sex")
+  # Sin filtro el cruce se publica, con su aviso de columnas excluidas.
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, q)), NA_character_)
+  e <- tryCatch(.tablero_resolver_consulta(fuente, q, list(list(variable = "M5_district", codigo = "ate"))),
+                api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  expect_identical(e$details$casos_analitica, 1283L)
+  expect_identical(e$details$casos_cruces, 1281L)
+  expect_identical(e$details$segmento, "E2_sex")
+})
+
+test_that("las familias de estados se guardan por sesión y se descartan con la firma o al guardar (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fil <- list(variables = list("M5_district"), cruzar_dos = FALSE)
+  f1 <- .tablero_fuente(sid)
+  expect_true(is.environment(f1$memoria))
+  .tablero_resolver_consulta(f1, list(medida = "frecuencia", variables = list("A7_trust")),
+                             list(list(variable = "M5_district", codigo = "ate")), filtros = fil)
+  guardadas <- ls(f1$memoria)
+  expect_gt(length(guardadas), 0L)
+  # El pedido siguiente (otra fuente, otra categoría del mismo filtro) usa la misma memoria.
+  f2 <- .tablero_fuente(sid)
+  expect_identical(f2$memoria, f1$memoria)
+  .tablero_resolver_consulta(f2, list(medida = "frecuencia", variables = list("A7_trust")),
+                             list(list(variable = "M5_district", codigo = "sjl")), filtros = fil)
+  expect_true(all(grepl("^(universo|final|familia):", ls(f2$memoria))))
+  # La familia del filtro se calculó una vez: el segundo estado no agrega otra.
+  expect_identical(sum(grepl("^familia:", ls(f2$memoria))), sum(grepl("^familia:", guardadas)))
+  # Guardar el documento la vacía.
+  .tablero_cache_invalidar(sid)
+  expect_length(ls(.tablero_fuente(sid)$memoria), 0L)
+  # Cambiar la configuración de Analítica cambia la firma: memoria nueva.
+  f3 <- .tablero_fuente(sid)
+  .tablero_resolver_consulta(f3, list(medida = "frecuencia", variables = list("A7_trust")),
+                             list(list(variable = "M5_district", codigo = "ate")), filtros = fil)
+  .tr_configurar(sid, function(cfg) { cfg$listas_ordinales <- list(likert = FALSE); cfg })
+  expect_false(identical(.tablero_fuente(sid)$memoria, f3$memoria))
 })

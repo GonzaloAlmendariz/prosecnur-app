@@ -35,6 +35,15 @@
 #   valor, n (casos sin ponderar de la celda), denominador (la base de su
 #   porcentaje) y estado. Con varias variables o con ítems el resultado trae
 #   además `partes`, una por variable o ítem (dashboard_tablero_resolver_partes.R).
+#   Formas aditivas de la etapa E3:
+#   - `grupos`: celdas de las agrupaciones declaradas de la variable, en una
+#     frecuencia (dashboard_tablero_agrupaciones.R);
+#   - medida `promedio`: una celda "promedio" por tabla y `codigos`, los que
+#     entran (dashboard_tablero_promedio.R);
+#   - `comparar_total`: `total` (el resultado sin ningún filtro) y, en cada
+#     celda y grupo, `valor_total` y `diferencia`;
+#   - `corte` es el corte efectivo: filtro fijo de la página, del bloque y del
+#     lector (`.tablero_corte_efectivo`).
 #
 # Mínimo de casos (sección 7). Todo n es sin ponderar y cuenta solo casos con
 # peso > 0. La BASE es el denominador del porcentaje: la de la tabla en una
@@ -59,8 +68,9 @@
 #                                        suprimida y las demás se publican
 #   frecuencia con uno o dos cortes      sí, salvo la de una variable declarada
 #                                        como filtro con un solo corte de otra
-#                                        variable y `cruzar_dos` TRUE (cada
-#                                        celda ya es la base de un estado)
+#                                        variable declarada y `cruzar_dos` TRUE
+#                                        (cada celda ya es la base de un estado).
+#                                        Un filtro fijo cuenta como corte.
 #   cruce                                sí, salvo sin corte entre dos variables
 #                                        declaradas como filtro y `cruzar_dos` TRUE
 # Límite aceptado: sin corte, un caso de una opción suprimida puede despejarse
@@ -117,7 +127,14 @@
     ponderado = !is.null(peso),
     peso = peso,
     avisos = avisos,
-    cache = new.env(parent = emptyenv())
+    # Listas ordinales efectivas de Analítica (las declaradas y, sin declarar, las
+    # que Analítica detecta): solo en ellas se calcula el promedio de escala.
+    ordinal_lists = as.character(unlist(args$ordinal_lists %||% character(0))),
+    cache = new.env(parent = emptyenv()),
+    # Familias de estados y filas del total, por sesión y firma de la base
+    # (dashboard_tablero_entre_estados.R). Se toma al final: preparar la fuente
+    # pudo poblar la caché de Analítica, que entra en la firma.
+    memoria = .tablero_ee_memoria_sesion(sid)
   )
 }
 
@@ -171,6 +188,27 @@
   )
   assign(clave, out, envir = fuente$cache)
   out
+}
+
+#' Con filtro, el cruce exige que la base de Cruces tenga las mismas filas que la analítica
+#'
+#' La protección entre estados calcula sobre la base analítica (la de
+#' Frecuencias). Si Cruces quita filas (exclusiones de categorías de cruce, que
+#' sacan casos de toda la base), sus columnas no suman lo que publica la
+#' frecuencia con el mismo filtro y la protección no vale: el cruce no se publica
+#' con filtro.
+#' @keywords internal
+.tablero_exigir_cruces_mismas_filas <- function(fuente, fc, segmento, corte) {
+  if (!length(corte)) return(invisible(TRUE))
+  n_a <- nrow(fuente$data); n_c <- nrow(fc$data)
+  if (!identical(as.integer(n_a), as.integer(n_c))) {
+    .tablero_corte_error(
+      sprintf("El cruce por '%s' no se publica con filtro: Cruces trabaja sobre %d casos y la base analítica tiene %d (las exclusiones de categorías de Cruces quitan casos de toda la base), así que sus cifras con filtro no se protegen contra las de Frecuencias.",
+              segmento, as.integer(n_c), as.integer(n_a)),
+      segmento = segmento, casos_cruces = as.integer(n_c), casos_analitica = as.integer(n_a),
+      excluidas = as.list(fc$excluidas), variables = lapply(corte, `[[`, "variable"))
+  }
+  invisible(TRUE)
 }
 
 # --- Corte -----------------------------------------------------------------------
@@ -314,7 +352,9 @@
   declarada <- function(v) !is.null(v) && v %in% filtros$variables
   if (is.null(segmento)) {
     if (n_corte == 0L) return(FALSE)
-    otra <- n_corte == 1L && !identical(corte[[1]]$variable, var)
+    # El corte tiene que ser de otro filtro declarado: con un filtro fijo de una
+    # variable no declarada, ninguna celda es la base de otro estado publicado.
+    otra <- n_corte == 1L && !identical(corte[[1]]$variable, var) && declarada(corte[[1]]$variable)
     return(!(declarada(var) && filtros$cruzar_dos && otra))
   }
   !(n_corte == 0L && declarada(var) && declarada(segmento) && filtros$cruzar_dos)
@@ -396,50 +436,135 @@
   stop_api(400, "E_TABLERO_CONSULTA", mensaje, details = list(...))
 }
 
-# --- Lo que el documento guarda y todavía no se calcula ---------------------------
+# --- Lo que el documento guarda y el motor no calcula ------------------------------
 #
-# El documento admite filtro fijo de página y de bloque, comparar con el total y
-# la medida `promedio` (plan del Dashboard, etapa E0). Su cálculo llega en la
-# etapa E3. Hasta entonces, una consulta o una página que los trae FALLA:
-# calcularla sin ellos daría una cifra sobre otra base. Los ítems de una fila de
-# cifras se calculan desde la etapa E2 (dashboard_tablero_resolver_partes.R),
-# salvo el que pide `promedio`.
+# Desde la etapa E3 se calculan el filtro fijo de página y de bloque, la
+# comparación con el total, el promedio y las agrupaciones. Lo que queda aquí es
+# el tope de partes de un bloque (dashboard_tablero_resolver_partes.R), que se
+# revisa antes de resolver o de publicar para fallar sin calcular nada.
 
-#' Falla si la consulta (ya normalizada) trae algo que todavía no se calcula
+#' Falla si la consulta (ya normalizada) pasa un tope del tablero
 #' @keywords internal
 .tablero_exigir_consulta_calculable <- function(consulta, bloque = NA_character_) {
-  if (identical(consulta$medida, "promedio")) {
-    stop_api(400, "E_TABLERO_MEDIDA", "La medida 'promedio' todavía no se calcula en el tablero.",
-             details = list(bloque = bloque, medida = "promedio"))
-  }
   .tablero_exigir_partes_calculables(consulta, bloque)   # dashboard_tablero_resolver_partes.R
-  pendientes <- c(filtro = !is.null(consulta$filtro), comparar_total = isTRUE(consulta$comparar_total))
-  if (any(pendientes)) {
-    campo <- names(pendientes)[pendientes][[1]]
-    rotulo <- c(filtro = "El filtro fijo del bloque", comparar_total = "La comparación con el total")[[campo]]
-    .tablero_consulta_error(sprintf("%s todavía no se calcula en el tablero.", rotulo), bloque = bloque, campo = campo)
-  }
   invisible(TRUE)
 }
 
-#' Falla si la página trae un filtro fijo, que todavía no se calcula
-#' @keywords internal
-.tablero_exigir_pagina_calculable <- function(pagina) {
-  if (!is.null(pagina) && !is.null(pagina$filtro)) {
-    .tablero_consulta_error("El filtro fijo de la página todavía no se calcula en el tablero.",
-                            pagina = pagina$id, campo = "filtro")
-  }
-  invisible(TRUE)
-}
-
-#' Falla si alguna página o bloque del documento trae algo que todavía no se calcula
+#' Falla si algún bloque del documento pasa un tope del tablero
 #' @keywords internal
 .tablero_exigir_calculable_documento <- function(documento) {
   for (p in documento$paginas) {
-    .tablero_exigir_pagina_calculable(p)
     for (b in p$bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(b$consulta, b$id)
   }
   invisible(TRUE)
+}
+
+# --- Filtro fijo, tope de variables y comparación con el total ----------------------
+#
+# Corte efectivo de una cifra (ADR 0151 §7, enmienda del 2026-11-20): el filtro
+# fijo de la página, el del bloque y el del lector, en ese orden. Los fijos
+# cuentan como filtro para la supresión complementaria y para el tope.
+#   - Dos fijos sobre la misma variable con códigos distintos se contradicen:
+#     E_TABLERO_CORTE (el guardado ya lo impide; aquí se vuelve a mirar).
+#   - Un filtro del lector sobre la variable de un fijo no se aplica: rige el
+#     fijo y el resultado lo avisa (`filtro_fijo_prevalece`).
+#   - Tope: entre los filtros y el segmento de un cruce, a lo más dos variables.
+#     Un cruce con dos filtros (tres variables) falla con E_TABLERO_CORTE. El
+#     segmento cuenta aparte: un cruce admite un solo filtro, también si ese
+#     filtro es de la variable del segmento (regla C3).
+TABLERO_TOPE_VARIABLES <- 2L
+
+#' Corte efectivo de una cifra y sus avisos
+#' @param fijos Pares de los filtros fijos (página, bloque), ya validados.
+#' @param lector Corte del lector, ya validado.
+#' @param segmento Variable de segmento del cruce o `NULL`.
+#' @return `list(corte, avisos)`.
+#' @keywords internal
+.tablero_corte_efectivo <- function(fijos, lector, segmento = NULL, bloque = NA_character_) {
+  fijos <- fijos %||% list()
+  vars_f <- vapply(fijos, `[[`, "", "variable")
+  cods_f <- vapply(fijos, `[[`, "", "codigo")
+  for (v in unique(vars_f[duplicated(vars_f)])) {
+    if (length(unique(cods_f[vars_f == v])) > 1L) {
+      .tablero_corte_error(
+        sprintf("El filtro de la página y el del bloque usan '%s' con categorías distintas.", v),
+        bloque = bloque, variable = v, codigos = as.list(unique(cods_f[vars_f == v])))
+    }
+  }
+  fijos <- fijos[!duplicated(vars_f)]
+  vars_f <- vars_f[!duplicated(vars_f)]
+  avisos <- list()
+  pisa <- vapply(lector %||% list(), function(p) p$variable %in% vars_f, logical(1))
+  for (p in (lector %||% list())[pisa]) {
+    fijo <- fijos[[match(p$variable, vars_f)]]
+    if (!identical(fijo$codigo, p$codigo)) {
+      avisos[[length(avisos) + 1L]] <- list(
+        codigo = "filtro_fijo_prevalece",
+        mensaje = sprintf("Esta cifra tiene un filtro fijo en '%s' y no responde al filtro del lector en esa pregunta.",
+                          p$variable),
+        variables = list(p$variable))
+    }
+  }
+  corte <- c(fijos, (lector %||% list())[!pisa])
+  # El segmento cuenta aparte: un cruce admite un solo filtro aunque sea de su misma variable (C3).
+  vars <- c(unique(vapply(corte, `[[`, "", "variable")), segmento)
+  if (length(vars) > TABLERO_TOPE_VARIABLES) {
+    .tablero_corte_error(
+      sprintf("La cifra suma %d variables entre filtros y segmento del cruce; el tope es %d.",
+              length(vars), TABLERO_TOPE_VARIABLES),
+      bloque = bloque, variables = as.list(vars), tope = TABLERO_TOPE_VARIABLES)
+  }
+  list(corte = corte, avisos = avisos)
+}
+
+# Clave de una celda para compararla con la del total: código y segmento. Una
+# celda sin código (valor fuera del instrumento) no se compara.
+.tablero_clave_celda <- function(c) {
+  if (is.na(c$codigo %||% NA_character_)) return(NA_character_)
+  paste0(c$codigo, "\001", c$segmento_codigo %||% NA_character_)
+}
+
+.tablero_comparar_celdas <- function(celdas, celdas_total) {
+  claves_t <- vapply(celdas_total, .tablero_clave_celda, character(1))
+  valores_t <- vapply(celdas_total, function(c) if (identical(c$estado, "publicable")) as.numeric(c$valor) else NA_real_,
+                      numeric(1))
+  lapply(celdas, function(c) {
+    k <- .tablero_clave_celda(c)
+    vt <- if (is.na(k) || !k %in% claves_t) NA_real_ else valores_t[[match(k, claves_t)]]
+    c$valor_total <- vt
+    c$diferencia <- if (is.na(vt) || is.na(c$valor %||% NA_real_)) NA_real_ else as.numeric(c$valor) - vt
+    c
+  })
+}
+
+#' Agrega al resultado la cifra del total y la diferencia, celda por celda
+#'
+#' `total` es el resultado de la misma consulta sin ningún filtro (ni fijo ni
+#' del lector): la cifra del estudio, con sus propias reglas del mínimo. Cada
+#' celda y cada grupo reciben `valor_total` (el valor del total si allí es
+#' publicable) y `diferencia` (valor menos valor_total, si los dos se publican).
+#' @keywords internal
+.tablero_comparar_con_total <- function(res, total) {
+  total$total <- NULL
+  res$celdas <- .tablero_comparar_celdas(res$celdas, total$celdas)
+  sin_codigo <- sum(vapply(res$celdas, function(c) is.na(c$codigo %||% NA_character_), logical(1)))
+  if (sin_codigo) {
+    res$avisos[[length(res$avisos) + 1L]] <- list(
+      codigo = "fila_sin_comparacion",
+      mensaje = sprintf("%d fila(s) sin código del instrumento no se comparan con el total: se reconocen por código y estas no lo tienen.",
+                        sin_codigo))
+  }
+  if (!is.null(res$grupos)) res$grupos <- .tablero_comparar_celdas(res$grupos, total$grupos %||% list())
+  res$total <- total
+  res
+}
+
+# Resultado de una consulta de una variable, con la comparación si la pide.
+.tablero_calcular_comparando <- function(fuente, consulta, corte, minimo, filtros, agrupaciones = NULL) {
+  res <- .tablero_calcular_consulta(fuente, consulta, corte, minimo, filtros, agrupaciones)
+  if (!isTRUE(consulta$comparar_total)) return(res)
+  total <- if (length(corte)) .tablero_calcular_consulta(fuente, consulta, list(), minimo, filtros, agrupaciones) else res
+  .tablero_comparar_con_total(res, total)
 }
 
 .tablero_una_variable <- function(consulta) {
@@ -477,7 +602,7 @@
     codigo = "multiple_no_suma_uno",
     mensaje = sprintf("En '%s' una persona puede marcar varias opciones: las proporciones se calculan sobre quienes marcaron al menos una y no suman 1.", var)
   )) else list()
-  if (!nrow(tab)) return(list(base = 0L, celdas = list(), avisos = avisos))
+  if (!nrow(tab)) return(list(base = 0L, celdas = list(), avisos = avisos, crudo = list(n = integer(0))))
   # El Total es siempre la última fila que agrega freq_table_spss (no se busca por rótulo).
   i_total <- nrow(tab)
   base <- as.integer(tab$n_casos[[i_total]])
@@ -508,8 +633,11 @@
                         sum(is.na(codigos)), var),
       etiquetas = as.list(etiquetas[is.na(codigos)]))
   }
+  # `crudo`: las filas sin enmascarar, para agrupaciones y promedio. No sale del resolver.
   list(base = base, avisos = avisos,
-       celdas = .tablero_celdas(codigos, etiquetas, pct, n, base, estado))
+       celdas = .tablero_celdas(codigos, etiquetas, pct, n, base, estado),
+       crudo = list(codigos = codigos, etiquetas = etiquetas, n = as.integer(n), pct = as.numeric(pct),
+                    estado = estado, base = base))
 }
 
 # --- Filas estables entre estados (ADR 0151 §7) ------------------------------------
@@ -541,8 +669,9 @@
 # caché de la fuente: el paquete pide la misma consulta en cada estado.
 .tablero_universo <- function(fuente, consulta, minimo, filtros) {
   clave <- paste0("universo:", digest::digest(list(consulta, minimo), algo = "xxhash64"))
-  memo <- is.environment(fuente$cache)
-  if (memo && !is.null(fuente$cache[[clave]])) return(fuente$cache[[clave]])
+  memoria <- .tablero_ee_memoria(fuente)   # dashboard_tablero_entre_estados.R
+  memo <- is.environment(memoria)
+  if (memo && !is.null(memoria[[clave]])) return(memoria[[clave]])
   total <- .tablero_calcular_consulta(fuente, consulta, list(), minimo, filtros)
   celdas <- total$celdas
   cod <- vapply(celdas, function(c) as.character(c$codigo %||% NA_character_), character(1))
@@ -553,7 +682,7 @@
   col <- !duplicated(seg)
   out <- list(codigo = cod[fila], etiqueta = eti[fila],
               columnas = list(codigo = seg[col & !is.na(seg)], etiqueta = seg_eti[col & !is.na(seg)]))
-  if (memo) fuente$cache[[clave]] <- out
+  if (memo) assign(clave, out, envir = memoria)
   out
 }
 
@@ -594,7 +723,7 @@
   }
   base <- as.integer(tabn$valor[[i_casos]])
   estado <- .tablero_estado_celdas(base, base, minimo)
-  list(base = base, avisos = list(),
+  list(base = base, avisos = list(), valor_crudo = as.numeric(tabn$valor[[i_media]]),
        celdas = .tablero_celdas("media", "Promedio", as.numeric(tabn$valor[[i_media]]), base, base, estado))
 }
 
@@ -646,6 +775,7 @@
              sprintf("La variable de segmento '%s' no está en la base analítica.", segmento),
              details = list(variable = segmento, base = fuente$base))
   }
+  .tablero_exigir_cruces_mismas_filas(fuente, fc, segmento, corte)
   data <- .tablero_filtrar(fc$data, corte)
   if (!.has_var_or_dummies(data, var)) {
     stop_api(400, "E_TABLERO_VARIABLE",
@@ -749,6 +879,9 @@
       casos = fuera)
   }
   out$celdas <- .tablero_celdas(cod, eti, pct, n, den, estado, segmento_codigo = seg_cod, segmento_etiqueta = seg_eti)
+  out$crudo <- list(codigos = cod, etiquetas = eti, n = as.integer(n), pct = as.numeric(pct), estado = estado,
+                    denominador = den, segmento_codigo = seg_cod, segmento_etiqueta = seg_eti,
+                    columnas = list(codigo = col_cod, etiqueta = col_eti))
   out
 }
 
@@ -758,46 +891,63 @@
 #'
 #' @param fuente Salida de `.tablero_fuente()`.
 #' @param consulta Consulta del bloque (se normaliza con `.tablero_norm_consulta()`).
-#' @param corte Hasta dos pares `list(variable, codigo)`, por código.
+#' @param corte Filtro del lector: hasta dos pares `list(variable, codigo)`, por
+#'   código.
 #' @param minimo Umbrales `list(suprimir, insuficiente)`.
 #' @param filtros Filtros declarados del documento, `list(variables,
 #'   cruzar_dos)` (`documento$cortes`); deciden si va la supresión
 #'   complementaria (`.tablero_complementaria_aplica`). `NULL` no declara
 #'   ninguno.
+#' @param agrupaciones `documento$agrupaciones` (dashboard_tablero_agrupaciones.R);
+#'   `NULL` no declara ninguna.
+#' @param filtro_pagina Filtro fijo de la página del bloque, `list(variable,
+#'   codigo)` o `NULL`. El filtro fijo del bloque viaja en `consulta$filtro`.
+#' @param bloque Id del bloque, para los mensajes.
 #' @return Resultado con la forma descrita en la cabecera del archivo.
 #' @keywords internal
 .tablero_resolver_consulta <- function(fuente, consulta, corte = NULL,
                                        minimo = list(suprimir = 5L, insuficiente = 30L),
-                                       filtros = NULL) {
+                                       filtros = NULL, agrupaciones = NULL, filtro_pagina = NULL,
+                                       bloque = NA_character_) {
   consulta <- .tablero_norm_consulta(consulta)
   if (is.null(consulta)) {
     .tablero_consulta_error("La consulta está vacía.")
   }
-  .tablero_exigir_consulta_calculable(consulta)
+  .tablero_exigir_consulta_calculable(consulta, bloque)
   minimo <- .tablero_minimo_normalizar(minimo)
-  corte <- .tablero_corte_normalizar(fuente, corte)
+  lector <- .tablero_corte_normalizar(fuente, corte)
+  fijos <- lapply(Filter(Negate(is.null), list(filtro_pagina, consulta$filtro)),
+                  function(p) .tablero_corte_normalizar(fuente, list(p))[[1]])
+  segmento <- if (consulta$medida %in% c("cruce", "promedio")) consulta$cruce else NULL
+  efectivo <- .tablero_corte_efectivo(fijos, lector, segmento, bloque)
+  corte <- efectivo$corte
   # Varias variables o ítems: una parte por cada una (dashboard_tablero_resolver_partes.R).
-  if (.tablero_consulta_con_partes(consulta)) {
-    return(.tablero_resolver_partes(fuente, consulta, corte, minimo, filtros))
+  res <- if (.tablero_consulta_con_partes(consulta)) {
+    .tablero_resolver_partes(fuente, consulta, corte, minimo, filtros, agrupaciones)
+  } else {
+    # El cruce busca sus variables en la base de Cruces (ver `.tablero_medida_cruce`).
+    if (is.null(segmento)) {
+      for (v in consulta$variables) .tablero_exigir_variable(fuente, v)
+    }
+    .tablero_calcular_comparando(fuente, consulta, corte, minimo, filtros, agrupaciones)
   }
-  # El cruce busca sus variables en la base de Cruces (ver `.tablero_medida_cruce`).
-  if (!identical(consulta$medida, "cruce")) {
-    for (v in consulta$variables) .tablero_exigir_variable(fuente, v)
-  }
-  .tablero_calcular_consulta(fuente, consulta, corte, minimo, filtros)
+  res$avisos <- c(res$avisos, efectivo$avisos)
+  res
 }
 
-# Núcleo de `.tablero_resolver_consulta`: consulta, corte y mínimo ya
+# Núcleo de `.tablero_resolver_consulta`: consulta, corte (efectivo) y mínimo ya
 # normalizados y validados. Lo usa también `.tablero_universo` para el resultado
 # sin filtro, que no es una resolución pedida.
-.tablero_calcular_consulta <- function(fuente, consulta, corte, minimo, filtros) {
+.tablero_calcular_consulta <- function(fuente, consulta, corte, minimo, filtros, agrupaciones = NULL) {
   medida <- consulta$medida
   # Con un filtro, las filas son las del resultado sin filtro (filas estables, ADR 0151 §7).
   universo <- if (length(corte) && medida %in% c("frecuencia", "multiple", "cruce")) {
     .tablero_universo(fuente, consulta, minimo, filtros)
   } else NULL
-  if (identical(medida, "cruce")) {
-    var <- .tablero_una_variable(consulta)
+  var <- if (identical(medida, "conteo")) NULL else .tablero_una_variable(consulta)
+  if (identical(medida, "promedio")) {
+    res <- .tablero_medida_promedio(fuente, consulta, corte, minimo, filtros)   # dashboard_tablero_promedio.R
+  } else if (identical(medida, "cruce")) {
     res <- .tablero_medida_cruce(fuente, corte, var, consulta$cruce, minimo,
                                  complementaria = .tablero_complementaria_aplica(var, corte, filtros, consulta$cruce %||% ""),
                                  universo = universo)
@@ -805,30 +955,46 @@
     data <- .tablero_filtrar(fuente$data, corte)
     res <- switch(medida,
       frecuencia = .tablero_medida_frecuencia(
-        fuente, data, .tablero_una_variable(consulta), FALSE, minimo,
-        complementaria = .tablero_complementaria_aplica(.tablero_una_variable(consulta), corte, filtros),
+        fuente, data, var, FALSE, minimo,
+        complementaria = .tablero_complementaria_aplica(var, corte, filtros),
         universo = universo),
-      multiple = .tablero_medida_frecuencia(fuente, data, .tablero_una_variable(consulta), TRUE, minimo,
-                                            universo = universo),
-      media = .tablero_medida_media(fuente, data, .tablero_una_variable(consulta), minimo),
+      multiple = .tablero_medida_frecuencia(fuente, data, var, TRUE, minimo, universo = universo),
+      media = .tablero_medida_media(fuente, data, var, minimo),
       conteo = .tablero_medida_conteo(fuente, data, consulta, minimo)
     )
   }
-  escala <- switch(medida, media = "media", conteo = "conteo", "proporcion")
+  # Protección entre estados (dashboard_tablero_entre_estados.R): con un filtro
+  # declarado, el estado de cada celda sale de la tabla de todas sus categorías.
+  if (length(corte) && medida %in% c("frecuencia", "multiple", "cruce")) {
+    res <- .tablero_proteger_resultado(fuente, consulta, var, res, corte, minimo, filtros, universo,
+                                       .tablero_grupos_de(agrupaciones, var))
+  }
+  if (length(corte) && identical(medida, "media")) {
+    res <- .tablero_proteger_media(fuente, consulta, var, res, corte, minimo, filtros)
+  }
+  escala <- switch(medida, media = "media", promedio = "media", conteo = "conteo", "proporcion")
   suman_uno <- switch(medida,
     frecuencia = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
-  orden <- if (identical(medida, "cruce")) paste0("cruces_", res$orden) else "cuestionario"
+  orden <- if (!is.null(consulta$cruce) && medida %in% c("cruce", "promedio")) paste0("cruces_", res$orden) else "cuestionario"
   base <- as.integer(res$base)
   avisos <- res$avisos
   celdas <- res$celdas
+  # Agrupaciones declaradas de la variable (dashboard_tablero_agrupaciones.R).
+  g <- if (medida %in% c("frecuencia", "multiple", "cruce")) {
+    .tablero_grupos_resolver(fuente, medida, var, res, minimo, agrupaciones)
+  } else list(grupos = NULL, avisos = list())
+  grupos <- g$grupos
+  avisos <- c(avisos, g$avisos)
   # Base menor que `suprimir`: ninguna celda, ni la lista de opciones con casos.
   if (is.na(base) || base < minimo$suprimir) {
     celdas <- list()
+    if (!is.null(grupos)) grupos <- list()
+    avisos <- Filter(function(a) !identical(a$codigo, "grupo_protege_opcion"), avisos)
     avisos[[length(avisos) + 1L]] <- list(codigo = "base_suprimida",
       mensaje = sprintf("La base tiene menos de %d casos: no se publica ninguna cifra ni qué opciones tienen respuestas.",
                         minimo$suprimir))
   }
-  list(
+  out <- list(
     medida = medida,
     variables = consulta$variables,
     cruce = consulta$cruce %||% NA_character_,
@@ -841,6 +1007,26 @@
     avisos = avisos,
     celdas = celdas
   )
+  if (!is.null(grupos)) out$grupos <- grupos
+  if (!is.null(res$codigos)) out$codigos <- res$codigos
+  # Promedio (dashboard_tablero_promedio.R): la base de la tabla va aparte y la del
+  # promedio se oculta si el promedio se oculta para no despejar una opción.
+  if (!is.null(res$base_tabla)) {
+    bt <- as.integer(res$base_tabla)
+    out$base_tabla <- if (is.na(bt) || bt < minimo$suprimir) NA_integer_ else bt
+  }
+  if (isTRUE(res$base_oculta)) out$base <- NA_integer_
+  out
+}
+
+# Filtro fijo de la página de cada bloque: el de `pagina` o, sin ella, el de la
+# página del documento que contiene el bloque.
+.tablero_filtro_pagina_de <- function(id, pagina, documento) {
+  if (!is.null(pagina)) return(pagina$filtro)
+  for (p in documento$paginas %||% list()) {
+    if (id %in% vapply(p$bloques, `[[`, "", "id")) return(p$filtro)
+  }
+  NULL
 }
 
 #' Resuelve los bloques de una página
@@ -848,16 +1034,21 @@
 #' Es lo que ve el lector, así que el corte tiene que estar entre los cortes
 #' declarados del documento (`.tablero_corte_declarado`). Un bloque sin
 #' consulta (texto, imagen) devuelve `NULL`. Un bloque cuya consulta declara
-#' `cortes = FALSE` se resuelve sin el corte.
+#' `cortes = FALSE` se resuelve sin el corte del lector, pero con sus filtros
+#' fijos.
 #' @param bloques Lista de bloques (forma de `.tablero_normalizar()`).
 #' @param cortes_declarados `documento$cortes`: `list(variables, cruzar_dos)`.
-#' @param pagina Página de los bloques (forma de `.tablero_normalizar()`); con
-#'   filtro fijo falla, porque todavía no se calcula. `NULL` no la revisa.
+#' @param pagina Página de los bloques (forma de `.tablero_normalizar()`): da el
+#'   filtro fijo de página. Sin ella, se busca la página de cada bloque en
+#'   `documento`.
+#' @param documento Documento normalizado: da las agrupaciones y, sin `pagina`,
+#'   la página de cada bloque. `NULL` no declara agrupaciones ni filtros de
+#'   página.
 #' @return Lista con nombres: un resultado por id de bloque.
 #' @keywords internal
 .tablero_resolver_bloques <- function(fuente, bloques, cortes_declarados, corte = NULL,
-                                      minimo = list(suprimir = 5L, insuficiente = 30L), pagina = NULL) {
-  .tablero_exigir_pagina_calculable(pagina)
+                                      minimo = list(suprimir = 5L, insuficiente = 30L), pagina = NULL,
+                                      documento = NULL) {
   for (b in bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(.tablero_norm_consulta(b$consulta), b$id)
   corte <- .tablero_corte_declarado(cortes_declarados, corte)
   out <- list()
@@ -869,7 +1060,10 @@
       next
     }
     corte_b <- if (isFALSE(consulta$cortes)) NULL else corte
-    out[[id]] <- .tablero_resolver_consulta(fuente, consulta, corte_b, minimo, filtros = cortes_declarados)
+    out[[id]] <- .tablero_resolver_consulta(fuente, consulta, corte_b, minimo, filtros = cortes_declarados,
+                                            agrupaciones = documento$agrupaciones,
+                                            filtro_pagina = .tablero_filtro_pagina_de(id, pagina, documento),
+                                            bloque = id)
   }
   out
 }
@@ -896,9 +1090,10 @@
 #'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo.
 #' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
 #' - `lista`: el `list_name` de sus opciones, o NA.
-#' - `ordinal`: si la lista es una escala ordenada, según lo declarado en
-#'   Analítica (`listas_ordinales`). Sin declarar es NA: la detección automática
-#'   de Analítica lee los rótulos y aquí no se usa.
+#' - `ordinal`: si la lista está entre las listas ordinales efectivas de
+#'   Analítica (las declaradas en `listas_ordinales` y, sin declarar, las que
+#'   Analítica detecta), `fuente$ordinal_lists`. NA sin lista.
+#' - `admite_promedio`: pregunta de una opción con lista ordinal (decisión C).
 #' - `bateria`: cuántas preguntas de opciones seguidas, con la misma lista y en
 #'   el mismo grupo, forman la racha de esta pregunta (1 si va sola). Tres o
 #'   más es como se ve una escala.
@@ -914,8 +1109,6 @@
   etiquetas <- as.character(sv$label %||% rep(NA_character_, length(nombres)))
   listas <- as.character(sv$list_name %||% rep(NA_character_, length(nombres)))
   listas[!nzchar(listas)] <- NA_character_
-  declaradas <- if (is.null(fuente$sid)) stats::setNames(logical(0), character(0)) else
-    .orden_categorias_ordinales_from_cfg(.analitica_cfg_with_effective_source(fuente$sid, .analitica_get_config(fuente$sid)))
   # Un recorrido del cuestionario: grupo que contiene cada fila, la nota más
   # reciente del grupo y la batería (fila de inicio) a la que pertenece.
   seccion_de <- vector("list", length(nombres))
@@ -989,7 +1182,9 @@
       seccion_raiz = raiz_de[[i]],
       bateria = bateria[[i]],
       lista = lista,
-      ordinal = if (!is.na(lista) && lista %in% names(declaradas)) unname(declaradas[[lista]]) else NA,
+      # Las listas ordinales efectivas de Analítica (declaradas o detectadas).
+      ordinal = if (is.na(lista)) NA else lista %in% as.character(fuente$ordinal_lists %||% character(0)),
+      admite_promedio = identical(tipo, "unica") && .tablero_admite_promedio(fuente, lista),
       contexto = if (en_bateria[[i]] && !is.na(contexto_de[[i]]) && nzchar(contexto_de[[i]])) contexto_de[[i]] else NA_character_)
   }
   list(
