@@ -217,6 +217,123 @@ describe("Inspector", () => {
   });
 });
 
+describe("correcciones del QA de E2", () => {
+  it("M4: con Tabla o Escala la lista de preguntas muestra el enunciado, nunca el nombre interno", () => {
+    preparar();
+    const doc = documento();
+    doc.paginas[0].bloques.push({ ...bloqueDePrueba("tabla", { variables: ["A1_leg", "A7_trust"] }, {}, "b_tab"), posicion: { col: 0, fila: 4, ancho: 6, alto: 6 } });
+    useTableroStore.setState({ documento: doc });
+    useSeleccionStore.getState().seleccionar("b_tab");
+    act(() => root.render(<Zona Componente="inspector" />));
+    const lista = host.querySelector("[aria-label='Preguntas del bloque']")?.textContent ?? "";
+    expect(lista).toContain("La mayoría de las personas refugiadas suelen huir");
+    expect(texto()).not.toContain("A1_leg");
+    expect(texto()).not.toContain("A7_trust");
+  });
+
+  it("M4: cambiar a un tipo de varias preguntas guarda el enunciado en el bloque, para el visor", () => {
+    const doc = documento();
+    const sig = documentoConTipo(doc, sexo, "tabla", "unica", { E2_sex: "¿Cuál es su sexo?" });
+    const b = sig.paginas[0].bloques[0];
+    expect(b.aspecto.enunciados).toEqual({ E2_sex: "¿Cuál es su sexo?" });
+  });
+
+  it("C1: las secciones del inspector y sus campos declaran su geometría", () => {
+    preparar();
+    act(() => root.render(<Zona Componente="inspector" />));
+    const cuerpo = host.querySelector(".tablero-insp-cuerpo");
+    expect(cuerpo?.getAttribute("data-qa-geometry-contract")).toBe("intrinsic");
+    for (const sec of host.querySelectorAll(".tablero-insp-sec-cuerpo")) {
+      expect(sec.getAttribute("data-qa-geometry-group")).toMatch(/^tablero\/inspector\//);
+      expect(sec.getAttribute("data-qa-geometry-contract")).toBe("intrinsic");
+    }
+  });
+
+  it("la pestaña Formato se abre desde fuera del inspector", async () => {
+    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => root.render(<Zona Componente="inspector" />));
+    expect(host.querySelector("[role='tab'][aria-selected='true']")?.textContent).toBe("Datos");
+    act(() => abrirPestanaDelInspector("formato"));
+    expect(host.querySelector("[role='tab'][aria-selected='true']")?.textContent).toBe("Formato");
+    expect(texto()).toContain("Decimales");
+    act(() => usePestanaDelInspector.getState().reiniciar());
+  });
+
+  it("la galería separa los tipos que no sirven, con su causa, en una lista que no se elige", () => {
+    preparar();
+    const doc = documento();
+    doc.paginas[0].bloques.push({ ...bloqueDePrueba("multiple", { medida: "multiple", variables: ["D1_information"] }, {}, "b_mul"), posicion: { col: 0, fila: 4, ancho: 4, alto: 8 } });
+    useTableroStore.setState({ documento: doc });
+    useSeleccionStore.getState().seleccionar("b_mul");
+    act(() => root.render(<Zona Componente="inspector" />));
+    const apagadas = host.querySelector("[aria-label='Tipos que no sirven para esta pregunta']");
+    expect(apagadas?.textContent).toContain("Las opciones suman más de 100 %");
+    expect(apagadas?.querySelector("button")).toBeNull();
+    expect([...host.querySelectorAll(".tablero-galeria-tipo")].every((t) => !t.textContent?.includes("Dona"))).toBe(true);
+  });
+});
+
+describe("inspector de E3: formato, color por valor, estantes y lo que el motor ya calcula", () => {
+  const conAgrupaciones = () => {
+    preparar();
+    const doc = documento();
+    doc.agrupaciones = { E2_sex: [{ id: "una", etiqueta: "Una de las dos", codigos: ["1", "2"] }] };
+    doc.paginas[0].bloques.push({ ...bloqueDePrueba("cifra", { variables: ["E2_sex"] }, { titulo: "Sexo" }, "b_cifra"), posicion: { col: 6, fila: 0, ancho: 3, alto: 3 } });
+    useTableroStore.setState({ documento: doc });
+  };
+  const bloque = (id: string) => useTableroStore.getState().documento?.paginas[0].bloques.find((b) => b.id === id);
+
+  it("Formato: orden, opciones que se muestran, etiquetas y línea de referencia en las barras", async () => {
+    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => abrirPestanaDelInspector("formato"));
+    act(() => root.render(<Zona Componente="inspector" />));
+    for (const r of ["Decimales", "Orden", "Opciones que se muestran", "Etiquetas de valor", "Línea de referencia", "Color por valor"]) expect(texto()).toContain(r);
+    act(() => [...host.querySelectorAll<HTMLButtonElement>("[role='radio']")].find((b) => b.textContent === "Mayor a menor")?.click());
+    expect(bloque("b_sexo")?.aspecto.orden).toBe("mayor");
+    const ref = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.closest(".pulso-switch-field, label, div")?.textContent?.includes("Línea de referencia"));
+    act(() => ref?.click());
+    expect(bloque("b_sexo")?.aspecto.formato).toMatchObject({ referencia: { valor: 0.5 } });
+    act(() => usePestanaDelInspector.getState().reiniciar());
+  });
+
+  it("Color por valor: guarda umbrales en proporción y avisa si bajo no queda por debajo de alto", async () => {
+    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => abrirPestanaDelInspector("formato"));
+    act(() => root.render(<Zona Componente="inspector" />));
+    const sw = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.getAttribute("aria-checked") === "false" && b.closest("section")?.textContent?.includes("Pinta cada cifra"));
+    act(() => sw?.click());
+    expect(bloque("b_sexo")?.aspecto.formato).toMatchObject({ condicional: { bajo_hasta: 0.2, alto_desde: 0.75 } });
+    expect(texto()).toContain("Bajo, hasta");
+    act(() => usePestanaDelInspector.getState().reiniciar());
+  });
+
+  it("Estantes: filtro fijo del bloque sin su propia pregunta, con su categoría", () => {
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => root.render(<Zona Componente="inspector" />));
+    expect(texto()).toContain("Segmento y filtro");
+    expect(texto()).toContain("Filtro del bloque");
+    expect(texto()).toContain("Sin filtro fijo");
+  });
+
+  it("Comparar con el total escribe la consulta; la cifra ofrece agrupaciones y el promedio", () => {
+    conAgrupaciones();
+    useSeleccionStore.getState().seleccionar("b_cifra");
+    act(() => root.render(<Zona Componente="inspector" />));
+    const comparar = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.closest("section")?.textContent?.includes("Comparar con el total") && b.getAttribute("aria-checked") === "false");
+    act(() => comparar?.click());
+    expect(bloque("b_cifra")?.consulta?.comparar_total).toBe(true);
+    expect(texto()).toContain("Cifra");
+    expect(texto()).not.toContain("Todavía no se calcula");
+  });
+});
+
 describe("piezas puras", () => {
   it("una pregunta de escala crea una Escala; una numérica, una Cifra con su promedio", () => {
     const doc = documento();

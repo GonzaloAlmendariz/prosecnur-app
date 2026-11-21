@@ -5,8 +5,10 @@
  *
  * Cada opción es el bloque mismo en ese tipo, pintado en miniatura con el
  * resultado que R ya devolvió para el bloque: no pide nada nuevo ni calcula.
- * Los tipos que no sirven para la pregunta se muestran apagados con su causa
- * (`modelo/compatibles.ts`). Solo se ofrecen los tipos que ya tienen vista.
+ * Las opciones van en una rejilla de hasta cuatro columnas, como en el
+ * prototipo. Los tipos que no sirven para la pregunta van debajo, en una lista
+ * que no se puede elegir, con su causa (`modelo/compatibles.ts`). Solo se
+ * ofrecen los tipos que ya tienen vista.
  *
  * La tarjeta entera es el botón (TarjetaAccionable); la elegida lleva
  * `aria-pressed`. La miniatura es decorativa: el nombre del tipo es el nombre
@@ -49,35 +51,40 @@ function Miniatura({ bloque, tipo, carga, contexto, perfil }: Omit<GaleriaTiposP
 
 export default function GaleriaTipos({ bloque, carga, contexto, perfil, alElegir }: GaleriaTiposProps) {
   const opciones = opcionesDeGaleria(perfil);
+  const disponibles = opciones.filter((o) => o.causa === null);
+  const apagadas = opciones.filter((o) => o.causa !== null);
   return (
-    <ul className="tablero-galeria" data-qa-geometry-group={`tablero/galeria/${bloque.id}`} data-qa-geometry-contract="equal">
-      {opciones.map((o) => {
-        const elegido = o.tipo === bloque.tipo;
-        return (
-          <TarjetaAccionable
-            key={o.tipo}
-            as="li"
-            seleccionada={elegido}
-            deshabilitada={o.causa !== null}
-            className={`tablero-galeria-tipo${o.causa ? " is-apagado" : ""}`}
-            data-qa-geometry-member
-          >
-            {o.causa ? (
-              <div className="tablero-galeria-vista is-vacia" aria-hidden="true">
-                <MiniaturaDeTipo tipo={o.tipo} />
-              </div>
-            ) : (
+    <div className="tablero-galeria-marco">
+      <ul className="tablero-galeria" data-qa-geometry-group={`tablero/galeria/${bloque.id}`} data-qa-geometry-contract="equal">
+        {disponibles.map((o) => {
+          const elegido = o.tipo === bloque.tipo;
+          return (
+            <TarjetaAccionable key={o.tipo} as="li" seleccionada={elegido} className="tablero-galeria-tipo" data-qa-geometry-member>
               <Miniatura bloque={bloque} tipo={o.tipo} carga={carga} contexto={contexto} perfil={perfil} />
-            )}
-            <span className="tablero-galeria-pie">
-              <AccionPrincipal onClick={() => alElegir(o.tipo)} aria-pressed={elegido} disabled={o.causa !== null} title={o.causa ?? undefined}>
-                {CATALOGO[o.tipo].nombre}
-              </AccionPrincipal>
-              {o.causa ? <small>{o.causa}</small> : null}
-            </span>
-          </TarjetaAccionable>
-        );
-      })}
-    </ul>
+              <span className="tablero-galeria-pie">
+                <AccionPrincipal onClick={() => alElegir(o.tipo)} aria-pressed={elegido}>
+                  {CATALOGO[o.tipo].nombre}
+                </AccionPrincipal>
+              </span>
+            </TarjetaAccionable>
+          );
+        })}
+      </ul>
+      {apagadas.length ? (
+        <ul className="tablero-galeria-apagadas" aria-label="Tipos que no sirven para esta pregunta">
+          {apagadas.map((o) => (
+            <li key={o.tipo}>
+              <span className="tablero-galeria-apagada-vista" aria-hidden="true">
+                <MiniaturaDeTipo tipo={o.tipo} />
+              </span>
+              <span className="tablero-galeria-apagada-texto">
+                <b>{CATALOGO[o.tipo].nombre}</b>
+                <small>{o.causa}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

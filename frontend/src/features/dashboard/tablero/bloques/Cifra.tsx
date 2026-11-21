@@ -8,20 +8,36 @@
  * - base insuficiente: el conteo ("15 de 22 casos"), nunca el porcentaje;
  * - sin cifra: un guion, "Sin cifra con este filtro" y la causa.
  *
+ * Etapa E3: la celda puede ser una agrupación de R ("favorable", por su id),
+ * la medida puede ser un promedio (con su base en `denominador`), y con
+ * `comparar_total` y un filtro se escribe la diferencia que calculó R.
+ *
  * No calcula nada: escribe `valor`, `n` y `denominador` con `modelo/formato.ts`.
  */
 
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import { leerFormato } from "../modelo/formatoBloque";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
-import { BloqueMarco, codigoDelAspecto, enteroDelAspecto, segunCarga, tituloDelBloque } from "./BloqueMarco";
-import { causaDeCelda, causaDelResultado, notaDeConteo, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
-import { EstadoVacio, GuionSinCifra } from "./estados";
+import { BloqueMarco, codigoDelAspecto, segunCarga, tituloDelBloque } from "./BloqueMarco";
+import {
+  CAUSA_PROMEDIO_PROTEGIDO,
+  causaDeCelda,
+  causaDelResultado,
+  conAviso,
+  notaDeConteo,
+  situacionDelResultado,
+  textoDeBase,
+  tituloSinCifra,
+} from "./causas";
+import { CifraSuelta } from "./CifraSuelta";
+import { EstadoVacio } from "./estados";
+import { comparaConTotal } from "./marcas/MarcaTotal";
 
-/** Celda de un resultado por código. Elegir no es calcular: sin código, la de más casos. */
+/** Celda de un resultado por código, entre las opciones y las agrupaciones. Elegir no es calcular: sin código, la de más casos. */
 export function celdaPorCodigo(r: Resultado, codigo: string | null): Celda | undefined {
-  if (r.medida === "conteo" || r.medida === "media") return r.celdas[0];
-  if (codigo !== null) return r.celdas.find((c) => c.codigo === codigo);
+  if (r.medida === "conteo" || r.medida === "media" || r.medida === "promedio") return r.celdas[0];
+  if (codigo !== null) return r.celdas.find((c) => c.codigo === codigo) ?? r.grupos.find((g) => g.codigo === codigo);
   return r.celdas.filter((c) => c.n !== null).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))[0];
 }
 
@@ -32,8 +48,15 @@ export function celdaDeLaCifra(bloque: Bloque, r: Resultado): Celda | undefined 
 
 const comparable = (t: string) => t.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+/** "Promedio, de 1 a 5": la escala que entró, con los códigos que R dice que usó. */
+export function rotuloDePromedio(r: Resultado): string {
+  const nums = r.codigos.map(Number).filter((x) => Number.isFinite(x));
+  return nums.length >= 2 ? `Promedio, de ${Math.min(...nums)} a ${Math.max(...nums)}` : "Promedio";
+}
+
 /** Rótulo bajo la cifra: la opción elegida, salvo que repita el título del bloque. */
 export function rotuloDeLaCifra(celda: Celda | undefined, r: Resultado, titulo: string): string | null {
+  if (r.medida === "promedio") return rotuloDePromedio(r);
   if (!celda || r.base === null || !celda.etiqueta) return null;
   return comparable(celda.etiqueta) === comparable(titulo) ? null : celda.etiqueta;
 }
@@ -43,17 +66,24 @@ export type VistaDeCifra =
   | { tipo: "conteo"; n: string; de: string; base: string }
   | { tipo: "sin"; titulo: string; causa: string };
 
+const esPromedio = (r: Resultado) => r.medida === "media" || r.medida === "promedio";
+
 /** Qué se escribe para una celda: la cifra, su conteo (base insuficiente) o su ausencia con la causa. */
 export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): VistaDeCifra {
   if (celda && celda.estado === "publicable" && celda.valor !== null) {
     if (r.medida === "conteo") return { tipo: "cifra", texto: formatoEntero(celda.valor), proporcion: null, base: "" };
-    if (r.medida === "media") {
-      return { tipo: "cifra", texto: formatoDecimal(celda.valor, decimales), proporcion: null, base: `Base: ${formatoCasos(r.base)} con respuesta` };
+    if (esPromedio(r)) {
+      // La base de un promedio son los casos con respuesta que entran (`denominador` de la celda, contrato E3).
+      const base = r.medida === "promedio" ? celda.denominador : r.base;
+      return { tipo: "cifra", texto: formatoDecimal(celda.valor, decimales), proporcion: null, base: `Base: ${formatoCasos(base)} con respuesta` };
     }
     return { tipo: "cifra", texto: formatoPorcentaje(celda.valor, decimales), proporcion: celda.valor, base: textoDeBase(r) };
   }
+  if (r.medida === "promedio" && conAviso(r, "promedio_con_opcion_oculta")) {
+    return { tipo: "sin", titulo: tituloSinCifra(r), causa: CAUSA_PROMEDIO_PROTEGIDO };
+  }
   if (celda && celda.estado === "base_insuficiente" && celda.n !== null) {
-    if (r.medida === "media") {
+    if (esPromedio(r)) {
       return {
         tipo: "sin",
         titulo: tituloSinCifra(r),
@@ -66,51 +96,39 @@ export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: 
   return { tipo: "sin", titulo: tituloSinCifra(r), causa };
 }
 
-function vistaDeLaCifra(bloque: Bloque, r: Resultado, contexto: ContextoDeBloque): VistaDeCifra {
-  return vistaDeCelda(celdaDeLaCifra(bloque, r), r, enteroDelAspecto(bloque.aspecto, "decimales", 1, 0, 3), contexto);
+/** Decimales de la cifra: los del formato o, en un promedio sin formato propio, dos. */
+export function decimalesDeLaCifra(bloque: Bloque, r: Resultado | null, medida?: string): number {
+  const propio = leerFormato(bloque.aspecto);
+  const declarado = bloque.aspecto.decimales !== undefined || (typeof bloque.aspecto.formato === "object" && bloque.aspecto.formato !== null && !Array.isArray(bloque.aspecto.formato) && "decimales" in bloque.aspecto.formato);
+  return !declarado && (medida === "promedio" || medida === "media" || (r && esPromedio(r))) ? 2 : propio.decimales;
 }
 
 export function Cifra({ bloque, carga, contexto }: BloqueProps) {
+  const formato = leerFormato(bloque.aspecto);
+  const r = carga.estado === "listo" ? carga.resultado : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto}>
-      {segunCarga(carga, (r) => {
-        if (!r) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-        const vista = vistaDeLaCifra(bloque, r, contexto);
-        const celda = celdaDeLaCifra(bloque, r);
-        // Sin base publicada no se nombra la opción: el estado vale para la pregunta entera. Si el rótulo dice lo
-        // mismo que el título ("Casos" y "Casos"), se escribe una sola vez.
-        const rotulo = rotuloDeLaCifra(celda, r, tituloDelBloque(bloque, contexto.rotulos));
-        return (
-          <div className="tb-cifra" data-estado={vista.tipo}>
-            {vista.tipo === "cifra" ? (
-              <b className="tb-cifra-num">{vista.texto}</b>
-            ) : vista.tipo === "conteo" ? (
-              <b className="tb-cifra-num is-conteo">
-                {vista.n}
-                <small> {vista.de}</small>
-              </b>
-            ) : (
-              <span className="tb-cifra-num is-sin">
-                <GuionSinCifra />
-              </span>
-            )}
-            {vista.tipo === "cifra" && vista.proporcion !== null ? (
-              <span className="tb-cifra-mini" aria-hidden="true">
-                <i style={{ width: `${Math.max(0, Math.min(100, vista.proporcion * 100))}%` }} />
-              </span>
-            ) : null}
-            {rotulo ? <span className="tb-cifra-rot">{rotulo}</span> : null}
-            {vista.tipo === "sin" ? (
-              <>
-                <span className="tb-cifra-base">{vista.titulo}</span>
-                <span className="tb-cifra-causa">{vista.causa}</span>
-              </>
-            ) : vista.base ? (
-              <span className="tb-cifra-base">{vista.base}</span>
-            ) : null}
-          </div>
-        );
-      })}
+    <BloqueMarco bloque={bloque} contexto={contexto} avisos={r?.avisos}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
+          const celda = celdaDeLaCifra(bloque, res);
+          // Sin base publicada no se nombra la opción: el estado vale para la pregunta entera. Si el rótulo dice lo
+          // mismo que el título ("Casos" y "Casos"), se escribe una sola vez.
+          return (
+            <CifraSuelta
+              celda={celda}
+              r={res}
+              decimales={decimalesDeLaCifra(bloque, res)}
+              contexto={contexto}
+              rotulo={rotuloDeLaCifra(celda, res, tituloDelBloque(bloque, contexto.rotulos))}
+              comparar={comparaConTotal(!!bloque.consulta?.comparar_total, res.corte)}
+              formato={formato}
+            />
+          );
+        },
+        bloque,
+      )}
     </BloqueMarco>
   );
 }

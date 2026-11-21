@@ -351,6 +351,8 @@ export type Celda = {
   /** Con `comparar_total` (ampliación). */
   valor_total: number | null;
   diferencia: number | null;
+  /** Solo en una celda de grupo (E3): los códigos de las opciones que suma. */
+  codigos?: string[];
 };
 
 export type Resultado = {
@@ -370,6 +372,12 @@ export type Resultado = {
   celdas: Celda[];
   /** Una parte por variable o por cifra (ampliación, filas 10 y 11). */
   partes: ParteDeResultado[];
+  /** Agrupaciones de la pregunta ya sumadas por R (E3): "Otros", uniones y extremos. Vacío si no tiene. */
+  grupos: Celda[];
+  /** Con `comparar_total`: la misma consulta sin ningún filtro (E3). `null` si no se pidió. */
+  total: Resultado | null;
+  /** En un promedio, los códigos que entraron (E3). Vacío en las demás medidas. */
+  codigos: string[];
 };
 
 export type ParteDeResultado = {

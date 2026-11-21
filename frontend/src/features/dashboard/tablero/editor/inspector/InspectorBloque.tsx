@@ -4,7 +4,7 @@
  * `22-v14-maq-inspector-bloque-datos`). Interacción y Animación llegan en E5.
  */
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import { Palette, Table } from "../../../../../vendor/lucide-react";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
@@ -13,8 +13,9 @@ import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { GrupoAspecto } from "./GrupoAspecto";
 import { GrupoDatos } from "./GrupoDatos";
+import { usePestanaDelInspector, type PestanaDelInspector } from "./usePestanaDelInspector";
 
-type Grupo = "datos" | "formato";
+type Grupo = PestanaDelInspector;
 const GRUPOS: { clave: Grupo; nombre: string; Icono: typeof Table }[] = [
   { clave: "datos", nombre: "Datos", Icono: Table },
   { clave: "formato", nombre: "Formato", Icono: Palette },
@@ -30,7 +31,8 @@ export type InspectorBloqueProps = {
 
 export function InspectorBloque(props: InspectorBloqueProps) {
   const { bloque, tablero } = props;
-  const [grupo, setGrupo] = useState<Grupo>("datos");
+  const grupo = usePestanaDelInspector((s) => s.pestana);
+  const setGrupo = usePestanaDelInspector((s) => s.abrir);
   const id = useId();
   const c = CATALOGO[bloque.tipo];
   const titulo = tituloDelBloque(bloque, tablero.rotulos);

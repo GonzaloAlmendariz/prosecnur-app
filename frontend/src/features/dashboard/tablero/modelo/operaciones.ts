@@ -47,16 +47,20 @@ export function idsDelTablero(t: Pick<Tablero, "paginas">): Set<string> {
   return ids;
 }
 
-/** Id con el patrón que R acepta (`^[A-Za-z0-9_-]{1,64}$`) y que no está en `usados`. */
+/**
+ * Id con el patrón que R acepta (`^[A-Za-z0-9_-]{1,64}$`) y que no está en `usados`.
+ * Sin guion bajo ni mayúsculas: el id de una página viaja en `pestana` y la dirección
+ * los normaliza (`p_x` vuelve como `p-x`); así llega igual que se escribió.
+ */
 export function idNuevo(prefijo: "b" | "p", usados: ReadonlySet<string>, azar: Azar = Math.random): string {
   for (let intento = 0; intento < 20; intento += 1) {
-    const id = `${prefijo}_${Math.floor(azar() * 36 ** 6).toString(36).padStart(6, "0")}`;
+    const id = `${prefijo}-${Math.floor(azar() * 36 ** 6).toString(36).padStart(6, "0")}`;
     if (!usados.has(id)) return id;
   }
   // Un azar que se repite (en tests, por ejemplo) no deja la operación sin id.
   let n = usados.size + 1;
-  while (usados.has(`${prefijo}_${n}`)) n += 1;
-  return `${prefijo}_${n}`;
+  while (usados.has(`${prefijo}-${n}`)) n += 1;
+  return `${prefijo}-${n}`;
 }
 
 // --- Lecturas ---------------------------------------------------------------------

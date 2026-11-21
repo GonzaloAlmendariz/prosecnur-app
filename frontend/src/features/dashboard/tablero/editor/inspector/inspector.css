@@ -228,3 +228,36 @@
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-muted);
 }
+
+.tablero-insp-segmentado.is-envolvente {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Muestra de los tres tramos del color por valor, con los mismos tokens que usa la superficie publicada. */
+.tablero-insp-tramos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--pulso-space-3);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-insp-tramos > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tablero-insp-tramos > li > i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.tablero-insp-tramos > li[data-tono="bajo"] > i { background: var(--pulso-danger-solid); }
+.tablero-insp-tramos > li[data-tono="medio"] > i { background: var(--pulso-warn-accent); }
+.tablero-insp-tramos > li[data-tono="alto"] > i { background: var(--pulso-success-fg); }

@@ -46,3 +46,46 @@ export function itemNuevo(items: readonly ItemDeCifra[], v: VariableDeFuente | n
   if (v.tipo === "numerica") return { id, medida: "media", variables: [v.variable], codigo: null };
   return { id, medida: v.tipo === "multiple" ? "multiple" : "frecuencia", variables: [v.variable], codigo: v.opciones[0]?.codigo ?? null };
 }
+
+// --- Estantes: filtro fijo y segmento del bloque (etapa E3) ------------------------
+
+/** Tope del motor: variables distintas entre filtros (fijos y del lector) y el segmento (contrato E3, D9). */
+export const TOPE_DE_FILTROS_Y_SEGMENTO = 2;
+
+export const CAUSA_TOPE_FILTROS = "Una cifra admite hasta dos preguntas entre filtros y segmento.";
+export const CAUSA_PROPIA = "Un bloque no se filtra por su propia pregunta.";
+export const CAUSA_PAGINA = "La página ya filtra por esta pregunta.";
+
+/** Variables que ya ocupan el tope del bloque: el filtro fijo de la página, el del bloque y el segmento. */
+export function ocupadasDelBloque(b: Bloque, filtroDePagina: { variable: string } | null, sin: "filtro" | "segmento" | null = null): Set<string> {
+  const vars = new Set<string>();
+  if (filtroDePagina) vars.add(filtroDePagina.variable);
+  if (b.consulta?.filtro && sin !== "filtro") vars.add(b.consulta.filtro.variable);
+  if (b.consulta?.cruce && sin !== "segmento") vars.add(b.consulta.cruce);
+  return vars;
+}
+
+/**
+ * ¿Una pregunta puede ser el filtro fijo del bloque? Con la causa cuando no.
+ * Se mide sin contar el filtro fijo actual del bloque, que es el que se reemplaza.
+ */
+export function filtroFijoPosible(b: Bloque, filtroDePagina: { variable: string } | null, variable: string): { ok: boolean; causa: string | null } {
+  if (b.consulta?.variables.includes(variable)) return { ok: false, causa: CAUSA_PROPIA };
+  if (filtroDePagina?.variable === variable) return { ok: false, causa: CAUSA_PAGINA };
+  const ocupadas = ocupadasDelBloque(b, filtroDePagina, "filtro");
+  ocupadas.add(variable);
+  return ocupadas.size > TOPE_DE_FILTROS_Y_SEGMENTO ? { ok: false, causa: CAUSA_TOPE_FILTROS } : { ok: true, causa: null };
+}
+
+/** ¿Una pregunta puede ser el segmento del bloque? */
+export function segmentoPosible(b: Bloque, filtroDePagina: { variable: string } | null, variable: string): { ok: boolean; causa: string | null } {
+  if (b.consulta?.variables.includes(variable)) return { ok: false, causa: "El segmento no puede ser la misma pregunta del bloque." };
+  const ocupadas = ocupadasDelBloque(b, filtroDePagina, "segmento");
+  ocupadas.add(variable);
+  return ocupadas.size > TOPE_DE_FILTROS_Y_SEGMENTO ? { ok: false, causa: CAUSA_TOPE_FILTROS } : { ok: true, causa: null };
+}
+
+/** Preguntas que sirven para filtrar o segmentar: las que la fuente trae con sus categorías. */
+export function preguntasConCategorias(variables: readonly VariableDeFuente[]): VariableDeFuente[] {
+  return variables.filter((v) => v.categorias.length > 0 && (v.tipo === "unica" || v.tipo === "escala"));
+}

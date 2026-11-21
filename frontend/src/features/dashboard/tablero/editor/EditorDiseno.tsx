@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+import { BotonCerrar } from "../../../../components/BotonCerrar";
 
 import { useSeleccionStore } from "../estado/useSeleccionStore";
 import type { CargaDeBloque } from "../modelo/contratoVista";
@@ -45,9 +47,46 @@ export type EditorDisenoProps = {
  * prototipo aprobado: la biblioteca a la izquierda (se abre desde la barra), el lienzo
  * al centro y el inspector a la derecha. En Vista previa queda la página del lector.
  */
+/** Ancho desde el que la biblioteca deja de ser columna y se abre como cajón sobre el lienzo. */
+const CONSULTA_COMPACTA = "(max-width: 1279px)";
+
+function useCompacto(): boolean {
+  const [compacto, setCompacto] = useState(() => typeof window !== "undefined" && (window.matchMedia?.(CONSULTA_COMPACTA).matches ?? false));
+  useEffect(() => {
+    const consulta = window.matchMedia?.(CONSULTA_COMPACTA);
+    if (!consulta) return undefined;
+    const alCambiar = () => setCompacto(consulta.matches);
+    consulta.addEventListener?.("change", alCambiar);
+    return () => consulta.removeEventListener?.("change", alCambiar);
+  }, []);
+  return compacto;
+}
+
 export function EditorDiseno(props: EditorDisenoProps) {
   const { tablero, pagina, fuente, retirada, onPagina, vistaPrevia } = props;
   const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
+  const compacto = useCompacto();
+  const cajon = compacto && bibliotecaAbierta && !vistaPrevia;
+  const cerrarBiblioteca = () => useSeleccionStore.getState().alternarBiblioteca(false);
+  const zonas = useRef<HTMLDivElement | null>(null);
+  // El cajón empieza donde empiezan las zonas en pantalla y llega hasta abajo: cabe en el alto disponible.
+  const [arribaDelCajon, setArribaDelCajon] = useState(0);
+  useLayoutEffect(() => {
+    if (cajon && zonas.current) setArribaDelCajon(Math.max(12, Math.round(zonas.current.getBoundingClientRect().top)));
+  }, [cajon]);
+
+  // Cajón abierto en escritorio compacto: Esc lo cierra (antes que los atajos del lienzo).
+  useEffect(() => {
+    if (!cajon) return undefined;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      useSeleccionStore.getState().alternarBiblioteca(false);
+    };
+    document.addEventListener("keydown", alTeclear, true);
+    return () => document.removeEventListener("keydown", alTeclear, true);
+  }, [cajon]);
   const variasPaginas = tablero.paginas.length > 1;
   const panel = {
     id: ID_PANEL_PAGINA,
@@ -70,9 +109,23 @@ export function EditorDiseno(props: EditorDisenoProps) {
           {props.children}
         </div>
       ) : (
-        <div className="tablero-zonas" data-biblioteca={bibliotecaAbierta ? "abierta" : "cerrada"}>
+        <div
+          ref={zonas}
+          className="tablero-zonas"
+          data-biblioteca={bibliotecaAbierta ? "abierta" : "cerrada"}
+          style={cajon ? ({ "--tablero-cajon-arriba": `${arribaDelCajon}px` } as CSSProperties) : undefined}
+        >
+          {cajon ? (
+            // Tocar fuera del cajón lo cierra. Fuera del orden del Tab: con el teclado se cierra con Esc o con su botón.
+            <button type="button" className="tablero-cajon-velo" aria-label="Cerrar biblioteca" tabIndex={-1} onClick={cerrarBiblioteca} />
+          ) : null}
           {bibliotecaAbierta ? (
-            <aside className="tablero-zona tablero-zona-biblioteca" aria-label="Biblioteca">
+            <aside className={`tablero-zona tablero-zona-biblioteca${cajon ? " is-cajon" : ""}`} aria-label="Biblioteca">
+              {cajon ? (
+                <div className="tablero-cajon-cabecera">
+                  <BotonCerrar aria-label="Cerrar biblioteca" onClick={cerrarBiblioteca} />
+                </div>
+              ) : null}
               <Biblioteca tablero={tablero} pagina={pagina} fuente={fuente} />
             </aside>
           ) : null}

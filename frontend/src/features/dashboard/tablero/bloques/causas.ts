@@ -17,7 +17,7 @@
  */
 
 import { formatoCasos } from "../modelo/formato";
-import type { Celda, MinimoCasos, Resultado } from "../modelo/tipos";
+import type { Aviso, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
 
 /** Cómo se dibuja un resultado entero. */
 export type Situacion =
@@ -107,4 +107,37 @@ export function textoDeBase(r: Resultado | null): string {
   if (!r || r.base === null) return "";
   const sufijo = r.medida === "multiple" ? " que marcaron alguna opción" : "";
   return `Base: ${formatoCasos(r.base)}${sufijo}`;
+}
+
+// --- Avisos del motor de E3, redactados desde su código ----------------------------
+// Los mensajes de R nombran variables por su nombre interno: aquí se escriben
+// desde `codigo`, sin nombres internos y sin vocabulario del motor.
+
+/** Nota al pie que corresponde a un aviso, o `null` si el aviso no se dice en el pie. */
+export function notaDeAviso(a: Aviso): string | null {
+  switch (a.codigo) {
+    case "filtro_fijo_prevalece":
+      return "Esta cifra tiene un filtro fijo y no responde al filtro del lector sobre la misma pregunta.";
+    case "agrupaciones_no_calculadas":
+      return "Las opciones agrupadas no se calculan en una pregunta de varias opciones ni en un cruce: se muestran por separado.";
+    case "grupo_protege_opcion":
+      return "Una agrupación no se muestra porque permitiría deducir una opción sin cifra.";
+    case "promedio_sin_no_numericos":
+      return "Las opciones sin código numérico no entran al promedio.";
+    default:
+      return null;
+  }
+}
+
+/** Notas al pie de los avisos de un resultado, sin repetir. */
+export function notasDeAvisos(avisos: readonly Aviso[]): string[] {
+  return [...new Set(avisos.map(notaDeAviso).filter((x): x is string => x !== null))];
+}
+
+/** Causa de un promedio que no se publica para no despejar una opción oculta. */
+export const CAUSA_PROMEDIO_PROTEGIDO = "El promedio no se publica: con él y su base se podría calcular una opción sin cifra.";
+
+/** ¿El resultado trae el aviso? */
+export function conAviso(r: Resultado | null, codigo: string): boolean {
+  return !!r && r.avisos.some((a) => a.codigo === codigo);
 }

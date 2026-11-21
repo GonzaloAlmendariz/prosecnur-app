@@ -165,7 +165,7 @@
 .tb-barra.is-fijado { background: var(--tb-acento-suave); }
 .tb-barra.is-fijado .tb-barra-rot,
 .tb-barra.is-resaltado .tb-barra-rot { font-weight: var(--pulso-weight-bold); }
-.tb-barra-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; hyphens: auto; }
+.tb-barra-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; hyphens: manual; }
 .tb-barra.is-sin-cifra .tb-barra-rot { color: var(--tb-texto-suave); }
 .tb-barra-pista { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--tb-pista); min-width: 0; }
 .tb-barra-relleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--tb-barra); transform-origin: left center; }
@@ -284,6 +284,42 @@
 .tb-tabla tfoot td { font-weight: var(--pulso-weight-bold); border-bottom: 0; box-shadow: inset 0 1px 0 var(--tb-borde-fuerte); }
 .tb-tabla th:first-child,
 .tb-tabla td:first-child { padding-left: 0; }
+
+/* ------------------------------------------------------------------ marcas y formato (E3) */
+/* Color por valor: tres tramos con tokens de estado; el documento solo guarda los umbrales. */
+:where(.tb-tablero, .tb-pagina, .tb-filtros) {
+  --tb-tono-bajo: var(--pulso-danger-solid);
+  --tb-tono-medio: var(--pulso-warn-accent);
+  --tb-tono-alto: var(--pulso-success-fg);
+}
+.tb-barra-relleno[data-tono="bajo"], .tb-cifra-mini > i[data-tono="bajo"] { background: var(--tb-tono-bajo); }
+.tb-barra-relleno[data-tono="medio"], .tb-cifra-mini > i[data-tono="medio"] { background: var(--tb-tono-medio); }
+.tb-barra-relleno[data-tono="alto"], .tb-cifra-mini > i[data-tono="alto"] { background: var(--tb-tono-alto); }
+.tb-cifra-num[data-tono="bajo"] { color: var(--tb-tono-bajo); }
+.tb-cifra-num[data-tono="alto"] { color: var(--tb-tono-alto); }
+/* Línea de referencia: un trazo vertical que cruza la pista. */
+.tb-referencia { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed var(--tb-texto-suave); transform: translateX(-1px); pointer-events: none; }
+.tb-cifra-mini { overflow: visible; }
+.tb-cifra-mini > .tb-referencia { top: -4px; bottom: -4px; }
+/* Marca del total del estudio: una muesca oscura sobre la pista. */
+.tb-marca-total { position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 1px; background: var(--tb-texto); transform: translateX(-1.5px); pointer-events: none; }
+.tb-barra-valor { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.tb-barra-dif { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave); }
+/* Agrupaciones de resumen debajo de las opciones. */
+.tb-barras-separador { grid-column: 1 / -1; height: 0; margin: 4px 0; border-top: 1px solid var(--tb-borde); list-style: none; }
+.tb-barra.is-grupo .tb-barra-rot { font-weight: var(--pulso-weight-bold); }
+.tb-cifra-linea { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.tb-cifra-dif { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
+.tb-escala-cab-total { display: flex; justify-content: flex-end; margin: -4px 0 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
+.tb-escala-cab-total > span { max-width: 9em; text-align: right; }
+.tb-escala.con-total { grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr) minmax(48px, auto); }
+.tb-escala.con-total .tb-escala-fila.sin-rot > .tb-escala-pista { grid-column: 1 / 3; }
+.tb-escala-total { text-align: right; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); white-space: nowrap; }
+.tb-escala-total.is-conteo, .tb-escala-total.is-sin { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); font-size: var(--pulso-type-caption-size); }
+.tb-dona-ley > li.is-grupo { padding-top: 6px; border-top: 1px solid var(--tb-borde); }
+.tb-dona-ley > li.is-grupo > i { background: var(--tb-texto-suave); }
+.tb-dona-ley > li.is-grupo .tb-dona-ley-rot { font-weight: var(--pulso-weight-bold); }
+.tb-tabla tr.is-grupo th, .tb-tabla tr.is-grupo td { font-weight: var(--pulso-weight-bold); background: var(--tb-hover); }
 
 /* ------------------------------------------------------------------ barra de filtros */
 /* Una sola conducta en todos los anchos: la barra queda fija arriba del dueño del scroll al desplazar la página,

@@ -43,6 +43,11 @@ export function textoCasosDelEstudio(cuentan: number): string {
   return `${formatoConteoDe(cuentan, "caso")} en el estudio`;
 }
 
+/** Una sola línea, sin hueco antes de la coma: "1,283 casos en el estudio, 597 casos con el filtro". */
+export function textoDeCasos(cuentan: number, conFiltro: number | null): string {
+  return conFiltro === null ? textoCasosDelEstudio(cuentan) : `${textoCasosDelEstudio(cuentan)}, ${textoCasosDelFiltro(conFiltro)}`;
+}
+
 /** "640 con el filtro": solo cuando la página trae los casos del filtro. */
 export function textoCasosDelFiltro(n: number): string {
   return `${formatoConteoDe(n, "caso")} con el filtro`;
@@ -61,8 +66,7 @@ export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null }: Ca
       {fuente ? (
         <span className="tablero-lector-casos">
           <Users size={14} aria-hidden="true" />
-          <span>{textoCasosDelEstudio(fuente.casos.cuentan)}</span>
-          {casosConFiltro !== null ? <span className="tablero-lector-casos-filtro">{`, ${textoCasosDelFiltro(casosConFiltro)}`}</span> : null}
+          <span>{textoDeCasos(fuente.casos.cuentan, casosConFiltro)}</span>
         </span>
       ) : null}
     </header>

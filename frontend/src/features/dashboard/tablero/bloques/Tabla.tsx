@@ -16,9 +16,11 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
-import { BloqueMarco, enteroDelAspecto, segunCarga } from "./BloqueMarco";
+import { leerFormato } from "../modelo/formatoBloque";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio } from "./estados";
+import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 
 /** Texto de la columna de porcentaje para una celda. */
@@ -42,8 +44,11 @@ function TablaDeUnaPregunta({ r, decimales, contexto }: { r: Resultado; decimale
           </tr>
         </thead>
         <tbody>
-          {r.celdas.map((c, i) => (
-            <tr key={`${c.codigo ?? "x"}-${i}`} className={c.estado === "publicable" ? undefined : "is-sin-cifra"}>
+          {[...filasConGrupos(r).opciones, ...filasConGrupos(r).resumen].map((c, i) => (
+            <tr
+              key={`${c.codigo ?? "x"}-${i}`}
+              className={[c.estado === "publicable" ? "" : "is-sin-cifra", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
+            >
               <th scope="row">{c.etiqueta || "Sin rótulo"}</th>
               <td className="is-num">{c.n !== null ? formatoEntero(c.n) : ""}</td>
               <td className="is-num">{porcentajeDeCelda(c, r, decimales, contexto)}</td>
@@ -120,7 +125,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
 }
 
 export function Tabla({ bloque, carga, contexto }: BloqueProps) {
-  const decimales = enteroDelAspecto(bloque.aspecto, "decimales", 1, 0, 3);
+  const decimales = leerFormato(bloque.aspecto).decimales;
   const r = carga.estado === "listo" ? carga.resultado : null;
   const lectura = r ? partesDe(bloque, r) : null;
   const pie =
@@ -132,7 +137,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
         )
       : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie}>
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
       {segunCarga(carga, (res) => {
         if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
         if (lectura.estado === "sin_partes") {
@@ -142,7 +147,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
         const una = lectura.partes[0].resultado;
         if (situacionDelResultado(una) === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(una)} causa={causaDelResultado(una, contexto.minimo)} />;
         return <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} />;
-      })}
+      }, bloque)}
     </BloqueMarco>
   );
 }

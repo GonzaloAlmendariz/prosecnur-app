@@ -70,3 +70,23 @@ export function anchoDeDibujo(proporcion: number | null | undefined, maximo: num
   if (!finito(proporcion) || !finito(maximo) || maximo <= 0) return 0;
   return Math.max(0, Math.min(100, (proporcion / maximo) * 100));
 }
+
+/** Signo de una diferencia ya calculada por R: "+", "−" o nada en cero. */
+function signo(d: number): string {
+  return d > 0 ? "+" : d < 0 ? "−" : "";
+}
+
+/**
+ * Diferencia con el total que R escribió en la celda (`diferencia`), en la
+ * unidad de su escala: puntos en una proporción ("+6.9 puntos"), la unidad de
+ * la escala en un promedio ("+0.12") y casos en un conteo ("+12 casos").
+ */
+export function formatoDiferencia(d: number | null | undefined, escala: "proporcion" | "media" | "conteo", decimales = 1): string {
+  if (!finito(d)) return "";
+  if (escala === "proporcion") {
+    const texto = formatoDecimal(Math.abs(d) * 100, decimales);
+    return `${signo(d)}${texto} ${texto === formatoDecimal(1, decimales) ? "punto" : "puntos"}`;
+  }
+  if (escala === "media") return `${signo(d)}${formatoDecimal(Math.abs(d), 2)}`;
+  return `${signo(d)}${formatoCasos(Math.abs(d))}`;
+}

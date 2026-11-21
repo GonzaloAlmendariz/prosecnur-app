@@ -9,6 +9,9 @@
  *   proporción; la leyenda da el número de casos de cada opción (ADR 0151 §7);
  * - sin cifra: el bloque entero lo dice con su causa.
  *
+ * "Otros" ocupa el arco de las opciones que reúne; los extremos van en la
+ * leyenda, aparte (`grupos.ts`).
+ *
  * El texto del centro es HTML sobre el dibujo, no texto de SVG: así sigue la
  * letra por rol de la superficie. No calcula nada.
  */
@@ -17,7 +20,8 @@ import type { CSSProperties } from "react";
 import type { BloqueProps } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
-import { BloqueMarco, enteroDelAspecto, segunCarga } from "./BloqueMarco";
+import { leerFormato } from "../modelo/formatoBloque";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import {
   avisoDeConteos,
   causaCortaDeFila,
@@ -28,6 +32,7 @@ import {
   tituloSinCifra,
 } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { TONOS_CATEGORICOS, tonoCategorico } from "./partes";
 
 const RADIO = 40;
@@ -38,7 +43,7 @@ const tono = (i: number) => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(i)]
 /** Arcos del anillo: inicio y largo en porcentaje del contorno, solo de las opciones con cifra mayor que cero. */
 export function arcosDeLaDona(r: Resultado): { celda: Celda; i: number; desde: number; largo: number }[] {
   let acumulado = 0;
-  return r.celdas.flatMap((celda, i) => {
+  return filasConGrupos(r).opciones.flatMap((celda, i) => {
     if (celda.estado !== "publicable" || celda.valor === null || celda.valor <= 0) return [];
     const largo = Math.min(100 - acumulado, celda.valor * 100);
     const arco = { celda, i, desde: acumulado, largo };
@@ -51,10 +56,10 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
   const aviso = r && situacion === "conteos" ? avisoDeConteos(r) : null;
-  const decimales = enteroDelAspecto(bloque.aspecto, "decimales", 1, 0, 3);
+  const decimales = leerFormato(bloque.aspecto).decimales;
   const variable = bloque.consulta?.variables[0] ?? null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos}>
       {segunCarga(carga, (res) => {
         if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
@@ -96,7 +101,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
               </div>
             ) : null}
             <ul className="tb-dona-ley" aria-label="Opciones">
-              {res.celdas.map((c, i) => {
+              {[...filasConGrupos(res).opciones, ...filasConGrupos(res).resumen].map((c, i) => {
                 const vacia = c.estado === "suprimida" || c.estado === "error";
                 const valor = vacia
                   ? causaCortaDeFila(c, res, contexto.minimo)
@@ -104,7 +109,11 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     ? formatoCasos(c.n)
                     : formatoPorcentaje(c.valor, decimales);
                 return (
-                  <li key={`${c.codigo ?? "x"}-${i}`} className={vacia ? "is-sin-cifra" : undefined} style={tono(i)}>
+                  <li
+                    key={`${c.codigo ?? "x"}-${i}`}
+                    className={[vacia ? "is-sin-cifra" : "", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
+                    style={tono(i)}
+                  >
                     <i aria-hidden="true" />
                     <span className="tb-dona-ley-rot">{c.etiqueta || "Sin rótulo"}</span>
                     <b className={situacion === "conteos" || vacia ? "is-conteo" : undefined}>{valor}</b>
@@ -115,7 +124,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
             <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
           </div>
         );
-      })}
+      }, bloque)}
     </BloqueMarco>
   );
 }

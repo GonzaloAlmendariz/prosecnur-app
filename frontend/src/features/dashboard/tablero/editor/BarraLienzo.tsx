@@ -14,7 +14,7 @@ import { useRef } from "react";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { nombreDeAtajo } from "../../../../lib/teclado";
-import { Copy, FileText, Layers, MoreHorizontal, Pencil, Square, Trash2 } from "../../../../vendor/lucide-react";
+import { Copy, FileText, Layers, MoreHorizontal, Palette, Pencil, Square, Trash2 } from "../../../../vendor/lucide-react";
 import { CATALOGO } from "../modelo/catalogo";
 import { ALINEACIONES, type Alineacion } from "../modelo/operaciones";
 import type { Bloque, Pagina } from "../modelo/tipos";
@@ -26,13 +26,14 @@ export type BarraLienzoProps = {
   seleccion: readonly Bloque[];
   titulo: (b: Bloque) => string;
   alEditarTitulo: (id: string) => void;
+  alFormato: () => void;
   alDuplicar: () => void;
   alBorrar: () => void;
   alAlinear: (a: Alineacion) => void;
   alMenu: (lugar: DOMRect) => void;
 };
 
-export function BarraLienzo({ pagina, seleccion, titulo, alEditarTitulo, alDuplicar, alBorrar, alAlinear, alMenu }: BarraLienzoProps) {
+export function BarraLienzo({ pagina, seleccion, titulo, alEditarTitulo, alFormato, alDuplicar, alBorrar, alAlinear, alMenu }: BarraLienzoProps) {
   const mas = useRef<HTMLButtonElement | null>(null);
   const solo = seleccion.length === 1 ? seleccion[0] : null;
   const acciones = (
@@ -59,6 +60,9 @@ export function BarraLienzo({ pagina, seleccion, titulo, alEditarTitulo, alDupli
         <span className="tablero-barra-lienzo-sep" aria-hidden="true" />
         <PulsoButton variant="icon" size="sm" aria-label="Editar título" ayuda="Editar título" atajo="Enter" onClick={() => alEditarTitulo(solo.id)}>
           <Pencil size={15} aria-hidden="true" />
+        </PulsoButton>
+        <PulsoButton variant="icon" size="sm" aria-label="Formato" ayuda="Formato" onClick={alFormato}>
+          <Palette size={15} aria-hidden="true" />
         </PulsoButton>
         {acciones}
         <PulsoButton

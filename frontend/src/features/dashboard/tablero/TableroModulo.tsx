@@ -139,8 +139,11 @@ export default function TableroModulo() {
   useEffect(() => {
     if (focoLeido.current || !pagina || seccion !== "diseno") return;
     focoLeido.current = true;
-    if (foco && pagina.bloques.some((b) => b.id === foco)) useSeleccionStore.getState().seleccionar(foco);
-  }, [pagina, seccion, foco]);
+    if (!foco) return;
+    // Manda la página: un bloque de otra página en `foco` se suelta en vez de abrir otra página.
+    if (pagina.bloques.some((b) => b.id === foco)) useSeleccionStore.getState().seleccionar(foco);
+    else alcance.ponerFoco(null);
+  }, [pagina, seccion, foco, alcance]);
   const ponerFoco = alcance.ponerFoco;
   useEffect(() => {
     if (!focoLeido.current || seccion !== "diseno" || vistaPrevia) return;
@@ -176,11 +179,11 @@ export default function TableroModulo() {
         </PulsoButton>
       )}
     >
-      <strong>El tablero cambió.</strong> Se guardó otra versión desde que lo abriste; lo que cambiaste aquí no se guardó.
+      <strong>El tablero cambió.</strong> Otra ventana aplicó otra versión desde que lo abriste; lo que cambiaste aquí no se aplicó.
     </Alert>
   ) : estadoDeGuardado === "error" && errorDeGuardado && pagina ? (
     <Alert kind="error">
-      <strong>No se pudo guardar.</strong> {errorDeGuardado}
+      <strong>No se pudieron aplicar los cambios.</strong> {errorDeGuardado}
     </Alert>
   ) : seccion === "diseno" && pagina && avisosDePlantilla.length ? (
     // Lo que la plantilla no pudo armar, en las palabras de R. Se ve junto al tablero recién armado.

@@ -265,14 +265,28 @@
   font-size: var(--pulso-type-body-size);
 }
 
-/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. */
+/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. Al bajar por el lienzo no se van: quedan
+   pegadas arriba del dueño del scroll (el cuerpo de la página), con fondo sólido, junto con la barra del lienzo. */
+.tablero-diseno {
+  --tablero-alto-pestanas: 44px;
+}
+
+.tablero-diseno[data-vista="edicion"] .tablero-paginas {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--pulso-bg);
+}
+
 .tablero-paginas {
   display: flex;
   align-items: flex-end;
   gap: var(--pulso-space-2);
   min-width: 0;
-  min-height: 40px;
+  /* Alto fijo: la barra del lienzo se pega justo debajo (`--tablero-alto-pestanas`). */
+  height: var(--tablero-alto-pestanas);
   border-bottom: 1px solid var(--pulso-border);
+  box-sizing: border-box;
 }
 
 .tablero-pestanas {
@@ -375,15 +389,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tablero-zonas > .tablero-zona-biblioteca {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 5;
-    width: min(280px, 60%);
+  /* Cajón: cabe en el alto de la ventana, con su propio scroll de punta a punta, y se cierra con su botón,
+     con Esc o tocando el velo. */
+  .tablero-zonas > .tablero-zona-biblioteca.is-cajon {
+    position: fixed;
+    top: var(--tablero-cajon-arriba, 12px);
+    bottom: var(--pulso-space-3);
+    left: var(--pulso-space-3);
+    z-index: 41;
+    display: flex;
+    flex-direction: column;
+    width: min(300px, 80vw);
+    /* El scroll es del cuerpo de la biblioteca (su hoja): aquí solo se le da todo el alto del cajón. */
+    --tablero-alto-zona: none;
+    overflow: hidden;
     border-radius: var(--pulso-radius-panel);
     background: var(--pulso-surface);
-    box-shadow: var(--pulso-shadow-med);
+    box-shadow: var(--pulso-shadow-high);
   }
 
   .tablero-zonas > .tablero-zona-lienzo {
@@ -398,7 +420,32 @@
 .tablero-zona-biblioteca,
 .tablero-zona-inspector {
   position: sticky;
-  top: var(--pulso-space-3);
+  top: calc(var(--tablero-alto-pestanas) + var(--pulso-space-3));
+  --tablero-alto-zona: calc(100dvh - 200px);
+}
+
+.tablero-cajon-velo {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  cursor: default;
+  z-index: 40;
+  background: color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-zona-biblioteca.is-cajon > .tablero-bib {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tablero-cajon-cabecera {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--pulso-space-2) var(--pulso-space-2) 0;
+  background: var(--pulso-surface);
 }
 
 /* --- Lienzo ------------------------------------------------------------------- */
@@ -410,13 +457,18 @@
 }
 
 .tablero-barra-lienzo {
+  position: sticky;
+  top: var(--tablero-alto-pestanas);
+  z-index: 5;
+  border-radius: var(--pulso-radius-panel) var(--pulso-radius-panel) 0 0;
+  background: var(--pulso-surface);
   display: flex;
   align-items: center;
   gap: var(--pulso-space-1);
   min-width: 0;
   min-height: 44px;
   padding: var(--pulso-space-1) var(--pulso-space-4);
-  border-bottom: 1px solid var(--pulso-border);
+  box-shadow: inset 0 -1px 0 var(--pulso-border);
 }
 
 .tablero-barra-lienzo-sel {
@@ -459,6 +511,13 @@
   touch-action: none;
 }
 
+.tablero-lienzo-vacio {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1 / span 6;
+  place-items: center;
+}
+
 .tablero-lienzo-rejilla {
   position: relative;
   display: grid;
@@ -479,6 +538,8 @@
 
 .tablero-celda {
   position: relative;
+  /* Al llevar un bloque a la vista, no queda debajo de las pestañas ni de la barra del lienzo, que están pegadas. */
+  scroll-margin-top: calc(var(--tablero-alto-pestanas) + 60px);
   display: flex;
   min-width: 0;
   border-radius: var(--tb-radio);

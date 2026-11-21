@@ -28,3 +28,19 @@ describe("modelo del inspector", () => {
     expect(itemNuevo([], fuente.get("edad")!)).toMatchObject({ medida: "media", codigo: null });
   });
 });
+
+describe("estantes: filtro fijo y segmento con el tope de dos", async () => {
+  const { filtroFijoPosible, segmentoPosible, CAUSA_PAGINA, CAUSA_PROPIA, CAUSA_TOPE_FILTROS } = await import("./modeloInspector");
+  const b = bloqueDePrueba("barras", { variables: ["A1"] });
+  it("no por su propia pregunta ni por la de la página", () => {
+    expect(filtroFijoPosible(b, null, "A1")).toEqual({ ok: false, causa: CAUSA_PROPIA });
+    expect(filtroFijoPosible(b, { variable: "E2" }, "E2")).toEqual({ ok: false, causa: CAUSA_PAGINA });
+    expect(filtroFijoPosible(b, { variable: "E2" }, "M3")).toEqual({ ok: true, causa: null });
+  });
+  it("hasta dos preguntas entre filtros fijos y segmento; el filtro actual del bloque se reemplaza", () => {
+    const cruce = bloqueDePrueba("cruce", { medida: "cruce", variables: ["A1"], cruce: "M3", filtro: { variable: "E2", codigo: "1" } });
+    expect(filtroFijoPosible(cruce, null, "M5")).toEqual({ ok: true, causa: null });
+    expect(filtroFijoPosible(cruce, { variable: "E2" }, "M5")).toEqual({ ok: false, causa: CAUSA_TOPE_FILTROS });
+    expect(segmentoPosible(cruce, { variable: "M5" }, "E1")).toEqual({ ok: false, causa: CAUSA_TOPE_FILTROS });
+  });
+});

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { parsearDireccion } from "../../../../lib/navegacion/direccion";
 import { tableroVacio } from "../modelo/normalizar";
+import { agregarPagina } from "../modelo/operaciones";
 import type { Pagina } from "../modelo/tipos";
 import { resolverPagina } from "./pestanasTablero";
 
@@ -22,5 +24,19 @@ describe("resolverPagina", () => {
 
   it("un tablero sin páginas no abre ninguna ni marca retiro", () => {
     expect(resolverPagina(tableroVacio(), "p1")).toEqual({ pagina: null, retirada: false });
+  });
+});
+
+describe("ids de página que pasan por la dirección (QA de E2, G1)", () => {
+  const pestanaDe = (id: string) => parsearDireccion("/tablero", `?seccion=diseno&pestana=${encodeURIComponent(id)}`)?.pestana ?? null;
+
+  it("una página nueva se abre después de escribir su id en la dirección", () => {
+    const { documento, id } = agregarPagina({ ...tableroVacio(), paginas: [pagina("p1")] });
+    expect(resolverPagina(documento, pestanaDe(id))).toEqual({ pagina: documento.paginas[1], retirada: false });
+  });
+
+  it("un documento guardado con guion bajo o mayúsculas en el id también abre", () => {
+    const t = { ...tableroVacio(), paginas: [pagina("p1"), pagina("p_Panorama_2")] };
+    expect(resolverPagina(t, pestanaDe("p_Panorama_2")).pagina?.id).toBe("p_Panorama_2");
   });
 });

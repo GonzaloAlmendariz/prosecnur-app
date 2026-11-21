@@ -14,7 +14,9 @@ import { CATALOGO } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { esEnunciado, tituloDePregunta } from "../modelo/rotulos";
-import type { Bloque, ObjetoLibre, Resultado, Tablero } from "../modelo/tipos";
+import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero } from "../modelo/tipos";
+import { notasDeAvisos } from "./causas";
+import { enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoVacio } from "./estados";
 
 // --- Lecturas del aspecto ---------------------------------------------------------
@@ -47,6 +49,8 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: Tablero["rotulo
   if (propio && !esEnunciado(propio)) return { titulo: propio, completo: null };
   if (propio) return tituloDePregunta(variable, propio, rotulos);
   if (variable) return { titulo: rotulos[variable] ?? variable, completo: null };
+  // Una fila reúne varias cifras: su título de partida no es el de la primera ("Casos").
+  if (bloque.tipo === "fila_cifras") return { titulo: "Cifras clave", completo: null };
   if (bloque.consulta?.medida === "conteo") return { titulo: "Casos", completo: null };
   return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
 }
@@ -63,9 +67,9 @@ export function codigoDelAspecto(bloque: Bloque): string | null {
   return null;
 }
 
-/** Nombre del filtro que ve el lector: el rótulo corto de la variable o su nombre. */
-export function rotuloDeVariable(contexto: ContextoDeBloque, variable: string): string {
-  return contexto.rotulos[variable] ?? variable;
+/** Nombre del filtro que ve el lector: el rótulo corto del documento, o `null` (el nombre interno no se muestra). */
+export function rotuloDeVariable(contexto: ContextoDeBloque, variable: string): string | null {
+  return contexto.rotulos[variable] ?? null;
 }
 
 /** Qué filtro aplica el bloque con el contexto de su página. */
@@ -82,18 +86,20 @@ export type BloqueMarcoProps = {
   aviso?: string | null;
   /** Base y notas del pie, ya escritas. */
   pie?: string | null;
+  /** Avisos del resultado: los que se dicen al pie se redactan desde su código (`causas.notasDeAvisos`). */
+  avisos?: readonly Aviso[];
   children: ReactNode;
 };
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const { titulo, completo } = tituloCompletoDelBloque(bloque, contexto.rotulos);
   const subtitulo = textoDelAspecto(bloque.aspecto, "subtitulo");
   const corte = corteDesdeContexto(bloque, contexto);
   // La ficha aparece solo cuando el bloque no sigue el filtro del lector: muestra el total del estudio.
   const ficha = corte.aplica.length === 0 && corte.ignorados.some((f) => f.causa === "no_responde") ? "Total del estudio" : null;
-  const nota = notaDeFiltros(corte, (v) => rotuloDeVariable(contexto, v));
-  const textoPie = [pie, nota].filter((x): x is string => !!x).map((x) => x.replace(/\.$/, "")).join(". ");
+  const nota = notaDeFiltros(corte, (v) => rotuloDeVariable(contexto, v) ?? enunciadoGuardado(bloque, v));
+  const textoPie = [pie, nota, ...notasDeAvisos(avisos ?? [])].filter((x): x is string => !!x).map((x) => x.replace(/\.$/, "")).join(". ");
   return (
     <article className="tb-bloque" data-tipo={bloque.tipo} aria-labelledby={idTitulo}>
       <header className="tb-bloque-cab">
@@ -121,10 +127,33 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, children }: BloqueMa
 }
 
 /**
- * Cuerpo según la carga: la espera y el error se dibujan dentro del marco; con
- * el resultado listo, `listo` dibuja el contenido.
+ * ¿El bloque todavía no tiene qué pedir a R? Un bloque de datos sin consulta,
+ * sin preguntas ni cifras (un conteo de casos no lleva pregunta y sí tiene qué pedir).
  */
-export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | null) => ReactNode): ReactNode {
+export function sinPregunta(bloque: Bloque): boolean {
+  if (!CATALOGO[bloque.tipo].conConsulta) return false;
+  const c = bloque.consulta;
+  if (!c) return true;
+  if (bloque.tipo === "fila_cifras") return c.items.length === 0;
+  return c.variables.length === 0 && c.items.length === 0 && c.medida !== "conteo";
+}
+
+/** Lo que dice un bloque sin pregunta: qué falta y dónde se elige, en su propio marco (C3). */
+export function EstadoSinPregunta({ bloque }: { bloque: Bloque }) {
+  return bloque.tipo === "fila_cifras" ? (
+    <EstadoVacio titulo="Sin cifras" detalle="Añade de dos a seis cifras desde el panel." />
+  ) : (
+    <EstadoVacio titulo="Sin pregunta" detalle="Elige la pregunta en el panel." />
+  );
+}
+
+/**
+ * Cuerpo según la carga: la espera y el error se dibujan dentro del marco; con
+ * el resultado listo, `listo` dibuja el contenido. Con `bloque`, un bloque sin
+ * pregunta dice qué falta en lugar de quedarse en la espera.
+ */
+export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | null) => ReactNode, bloque?: Bloque): ReactNode {
+  if (bloque && sinPregunta(bloque)) return <EstadoSinPregunta bloque={bloque} />;
   if (carga.estado === "cargando") return <EstadoCargando />;
   if (carga.estado === "error") return <EstadoError mensaje={carga.mensaje} />;
   return listo(carga.resultado);

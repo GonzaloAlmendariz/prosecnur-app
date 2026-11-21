@@ -9,12 +9,17 @@ import type { EstadoDeGuardado } from "./estado/useTableroStore";
 import { SeccionesDelTablero } from "./navegacion/SeccionesDelTablero";
 import { TituloDelTablero } from "./navegacion/TituloDelTablero";
 
-const GUARDADO: Record<EstadoDeGuardado, { texto: string; icono: LucideIcon }> = {
-  guardado: { texto: "Guardado", icono: Check },
-  pendiente: { texto: "Cambios sin guardar", icono: Clock },
-  guardando: { texto: "Guardando", icono: RefreshCw },
+/**
+ * Estado del tablero en la sesión del proyecto (QA de E2, M3). No dice "guardado": eso lo dice el chip del
+ * proyecto sobre el archivo .pulso, y las dos cosas pueden diferir (un cambio aplicado al tablero sigue sin
+ * guardarse en el archivo hasta que se guarda el proyecto).
+ */
+export const ESTADO_DEL_TABLERO: Record<EstadoDeGuardado, { texto: string; icono: LucideIcon }> = {
+  guardado: { texto: "Cambios aplicados", icono: Check },
+  pendiente: { texto: "Cambios sin aplicar", icono: Clock },
+  guardando: { texto: "Aplicando cambios", icono: RefreshCw },
   conflicto: { texto: "El tablero cambió", icono: TriangleAlert },
-  error: { texto: "No se pudo guardar", icono: CircleAlert },
+  error: { texto: "No se pudieron aplicar los cambios", icono: CircleAlert },
 };
 
 export type BarraDelModuloProps = {
@@ -46,11 +51,11 @@ export type BarraDelModuloProps = {
  * banda en su `chrome`.
  */
 export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElement {
-  const estado = GUARDADO[props.estadoDeGuardado];
+  const estado = ESTADO_DEL_TABLERO[props.estadoDeGuardado];
   const Icono = estado.icono;
   const editando = props.enDiseno && !props.vistaPrevia;
   const acciones: ChromeAction[] = props.estadoDeGuardado === "error"
-    ? [{ id: "guardar-de-nuevo", label: "Guardar de nuevo", icon: RefreshCw, rank: 1, kind: "secondary", onSelect: props.onGuardarDeNuevo }]
+    ? [{ id: "guardar-de-nuevo", label: "Aplicar de nuevo", icon: RefreshCw, rank: 1, kind: "secondary", onSelect: props.onGuardarDeNuevo }]
     : [];
   return (
     <ModuleCommandBar

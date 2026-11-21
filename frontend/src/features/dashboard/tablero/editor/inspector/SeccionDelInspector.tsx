@@ -17,7 +17,13 @@ export function SeccionDelInspector({ titulo, resumen, abierta = true, children 
         <span className="tablero-insp-sec-tit">{titulo}</span>
         {resumen && !on ? <span className="tablero-insp-sec-res">{resumen}</span> : null}
       </button>
-      <div className="tablero-insp-sec-cuerpo" id={id} hidden={!on}>
+      <div
+        className="tablero-insp-sec-cuerpo"
+        id={id}
+        hidden={!on}
+        data-qa-geometry-group={`tablero/inspector/${titulo}`}
+        data-qa-geometry-contract="intrinsic"
+      >
         {children}
       </div>
     </section>

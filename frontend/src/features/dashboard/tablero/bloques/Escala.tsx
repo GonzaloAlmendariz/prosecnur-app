@@ -22,6 +22,7 @@ import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { ID_OTROS } from "./grupos";
 import { NOTA_SIN_SU_FILTRO, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
 /** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
@@ -39,9 +40,22 @@ function estiloDeTono(i: number, k: number): CSSProperties {
 
 const claro = (i: number, k: number) => tonoOrdinal(i, k) <= 2;
 
-type FilaProps = { nombre: string | null; r: Resultado; contexto: ContextoDeBloque; opciones: number };
+type FilaProps = { nombre: string | null; r: Resultado; contexto: ContextoDeBloque; opciones: number; columna: string | null };
 
-function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda }: FilaProps) {
+/** Valor de la columna de resumen (un extremo de R) en una fila: su porcentaje, sus casos o la causa corta. */
+function ValorDeResumen({ r, codigo, contexto }: { r: Resultado; codigo: string; contexto: ContextoDeBloque }) {
+  const g = r.grupos.find((x) => x.codigo === codigo);
+  if (!g) return <span className="tb-escala-total" />;
+  if (g.estado === "publicable" && g.valor !== null) return <b className="tb-escala-total">{formatoPorcentaje(g.valor, 0)}</b>;
+  if (g.estado === "base_insuficiente" && g.n !== null) return <span className="tb-escala-total is-conteo">{formatoCasos(g.n)}</span>;
+  return (
+    <span className="tb-escala-total is-sin" title={causaCortaDeFila(g, r, contexto.minimo)}>
+      {causaCortaDeFila(g, r, contexto.minimo)}
+    </span>
+  );
+}
+
+function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna }: FilaProps) {
   // Cada fila reparte los tonos entre sus propias opciones: con la misma lista coincide con la leyenda.
   const opciones = r.celdas.length || deLaLeyenda;
   const situacion = situacionDelResultado(r);
@@ -88,6 +102,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda }: FilaProps)
         </span>
       ) : null}
       {pista()}
+      {columna ? <ValorDeResumen r={r} codigo={columna} contexto={contexto} /> : null}
     </li>
   );
 }
@@ -138,6 +153,8 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
   const leyenda = [otraLista ? "Las preguntas no comparten opciones: cada fila usa las suyas." : null, leyendaDeHuecos]
     .filter(Boolean)
     .join(" ");
+  // Columna de resumen: el primer extremo que R calculó para estas preguntas (por ejemplo, "De acuerdo"), por su id.
+  const extremo = partes.flatMap((p) => p.resultado.grupos.filter((g) => g.codigo !== ID_OTROS))[0] ?? null;
   return (
     <>
       <ul className="tb-escala-ley" aria-label="Opciones" hidden={otraLista}>
@@ -148,7 +165,12 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
           </li>
         ))}
       </ul>
-      <ol className="tb-escala" data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="equal">
+      {extremo ? (
+        <p className="tb-escala-cab-total">
+          <span>{extremo.etiqueta}</span>
+        </p>
+      ) : null}
+      <ol className={`tb-escala${extremo ? " con-total" : ""}`} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="equal">
         {partes.map((p) => (
           <FilaDeEscala
             key={p.clave}
@@ -156,6 +178,7 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
             r={p.resultado}
             contexto={contexto}
             opciones={opciones.length}
+            columna={extremo?.codigo ?? null}
           />
         ))}
       </ol>
@@ -169,9 +192,16 @@ export function Escala({ bloque, carga, contexto }: BloqueProps) {
   const lectura = r ? partesDe(bloque, r) : null;
   const datos = lectura?.estado === "partes" ? resumen(lectura.partes, contexto) : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={datos?.aviso ?? null} pie={datos?.pie ?? null}>
+    <BloqueMarco
+      bloque={bloque}
+      contexto={contexto}
+      aviso={datos?.aviso ?? null}
+      pie={datos?.pie ?? null}
+      avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}
+    >
       {segunCarga(carga, (res) =>
         res ? <CuerpoDeEscala bloque={bloque} r={res} contexto={contexto} /> : <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />,
+        bloque,
       )}
     </BloqueMarco>
   );

@@ -34,6 +34,11 @@ describe("hoja de los bloques", () => {
     expect(r).toMatch(/grid-auto-rows:\s*min-content/);
   });
 
+  it("no parte palabras con guion en bloques estrechos (QA E2, m7)", () => {
+    expect(hoja).not.toMatch(/hyphens:\s*auto/);
+    expect(regla(".tb-barra-rot")).toMatch(/hyphens:\s*manual/);
+  });
+
   it("el título se recorta a dos líneas", () => {
     expect(regla(".tb-bloque-titulo")).toMatch(/-webkit-line-clamp:\s*2/);
   });

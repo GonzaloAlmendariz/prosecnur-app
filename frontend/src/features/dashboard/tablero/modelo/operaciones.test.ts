@@ -90,14 +90,14 @@ const azarFijo = (...valores: number[]) => {
 
 describe("ids nuevos", () => {
   it("siguen el patrón de R y no repiten los usados", () => {
-    const id = idNuevo("b", new Set(["b_000000"]), azarFijo(0, 0.5));
-    expect(id).toMatch(/^b_[a-z0-9]{6}$/);
-    expect(id).not.toBe("b_000000");
+    const id = idNuevo("b", new Set(["b-000000"]), azarFijo(0, 0.5));
+    expect(id).toMatch(/^b-[a-z0-9]{6}$/);
+    expect(id).not.toBe("b-000000");
   });
 
   it("un azar que siempre repite no deja la operación sin id", () => {
-    const usados = new Set(["b_000000", "b_3"]);
-    expect(idNuevo("b", usados, () => 0)).toBe("b_4");
+    const usados = new Set(["b-000000", "b-3"]);
+    expect(idNuevo("b", usados, () => 0)).toBe("b-4");
   });
 });
 
@@ -202,9 +202,11 @@ describe("alinear", () => {
   });
 
   it("repartir pone la selección en una fila de 12 columnas", () => {
-    const t = alinearBloques(tablero(), "p1", ["a", "d"], "repartir");
-    expect(pos(t, "a")).toMatchObject({ col: 0, fila: 0, ancho: 6 });
-    expect(pos(t, "d")).toMatchObject({ col: 6, fila: 0, ancho: 6 });
+    const t0 = actualizarBloque(tablero(), "d", { posicion: { col: 0, fila: 6, ancho: 6, alto: 9 } });
+    const t = alinearBloques(t0, "p1", ["a", "d"], "repartir");
+    // Reparte el ancho y además iguala el alto al mayor (QA de E2, m4).
+    expect(pos(t, "a")).toMatchObject({ col: 0, fila: 0, ancho: 6, alto: 9 });
+    expect(pos(t, "d")).toMatchObject({ col: 6, fila: 0, ancho: 6, alto: 9 });
     expect(sinSolapes(t)).toBe(true);
   });
 });

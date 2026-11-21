@@ -1,0 +1,94 @@
+/**
+ * Una cifra con su número, su barra fina, su rótulo, su base y, si aplica, la
+ * diferencia con el total del estudio y la línea de referencia. La usan la
+ * Cifra destacada y cada cifra de la Fila de cifras: las dos se dibujan igual.
+ *
+ * Toda cifra visible declara su base. La diferencia es la que escribió R
+ * (`diferencia`); si no la trae, se dice por qué y no se dibuja.
+ */
+
+import type { ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoDecimal, formatoDiferencia, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import { tonoCondicional, type FormatoDeBloque } from "../modelo/formatoBloque";
+import type { Celda, Resultado } from "../modelo/tipos";
+import { vistaDeCelda } from "./Cifra";
+import { GuionSinCifra } from "./estados";
+import { LineaReferencia } from "./marcas/LineaReferencia";
+
+export type CifraSueltaProps = {
+  celda: Celda | undefined;
+  r: Resultado;
+  decimales: number;
+  contexto: ContextoDeBloque;
+  rotulo: string | null;
+  /** Se pidió comparar con el total y hay un filtro. */
+  comparar: boolean;
+  formato: FormatoDeBloque;
+  /** Nota propia de la cifra (por ejemplo, que se calculó sin su propio filtro). */
+  nota?: string | null;
+  /** En la fila de cifras el rótulo se recorta a dos líneas y queda entero en `title`. */
+  enFila?: boolean;
+};
+
+export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false }: CifraSueltaProps) {
+  const vista = vistaDeCelda(celda, r, decimales, contexto);
+  const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || r.medida === "media" ? "media" : "proporcion";
+  const publicada = vista.tipo === "cifra" && celda !== undefined;
+  const dif = comparar && publicada && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, escala, decimales) : "";
+  const sinTotal = comparar && publicada && celda.diferencia === null;
+  const tono = vista.tipo === "cifra" ? tonoCondicional(celda?.valor ?? null, formato.condicional) : null;
+  const total =
+    publicada && comparar && celda.valor_total !== null
+      ? escala === "proporcion"
+        ? formatoPorcentaje(celda.valor_total, decimales)
+        : escala === "media"
+          ? formatoDecimal(celda.valor_total, 2)
+          : formatoEntero(celda.valor_total)
+      : null;
+  return (
+    <div className="tb-cifra" data-estado={vista.tipo} data-qa-geometry-member={enFila ? "" : undefined}>
+      {vista.tipo === "cifra" ? (
+        <span className="tb-cifra-linea">
+          <b className="tb-cifra-num" data-tono={tono ?? undefined}>
+            {vista.texto}
+          </b>
+          {dif ? <span className="tb-cifra-dif">{`${dif} frente al total`}</span> : null}
+        </span>
+      ) : vista.tipo === "conteo" ? (
+        <b className="tb-cifra-num is-conteo">
+          {vista.n}
+          <small> {vista.de}</small>
+        </b>
+      ) : (
+        <span className="tb-cifra-num is-sin">
+          <GuionSinCifra />
+        </span>
+      )}
+      {vista.tipo === "cifra" && vista.proporcion !== null ? (
+        <span className="tb-cifra-mini" aria-hidden="true">
+          <i data-tono={tono ?? undefined} style={{ width: `${Math.max(0, Math.min(100, vista.proporcion * 100))}%` }} />
+          {formato.referencia ? <LineaReferencia izquierda={formato.referencia.valor * 100} /> : null}
+        </span>
+      ) : null}
+      {rotulo ? (
+        <span className="tb-cifra-rot" title={enFila ? rotulo : undefined}>
+          {rotulo}
+        </span>
+      ) : null}
+      {vista.tipo === "sin" ? (
+        <>
+          <span className="tb-cifra-base">{vista.titulo}</span>
+          <span className="tb-cifra-causa">{vista.causa}</span>
+        </>
+      ) : vista.base ? (
+        <span className="tb-cifra-base">
+          {[vista.base, total ? `Total del estudio: ${total}` : "", sinTotal ? "Sin comparación: el total del estudio no se publica" : ""].filter(Boolean).join(". ")}
+        </span>
+      ) : null}
+      {publicada && formato.referencia && vista.proporcion !== null ? (
+        <span className="tb-cifra-nota">{`La línea marca ${formato.referencia.rotulo || "la referencia"}: ${formatoPorcentaje(formato.referencia.valor, decimales)}`}</span>
+      ) : null}
+      {nota ? <span className="tb-cifra-nota">{nota}</span> : null}
+    </div>
+  );
+}

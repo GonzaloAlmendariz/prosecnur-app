@@ -67,8 +67,19 @@ function textoAnidado(aspecto: ObjetoLibre, clave: string, subclave: string): st
  * documento, el enunciado que el editor guardó en el bloque al añadirla
  * (`aspecto.enunciados`) o, sin ninguno, el nombre de la variable.
  */
-export function nombreDePregunta(bloque: Bloque, variable: string, rotulos: Readonly<Record<string, string>>): string {
-  return rotulos[variable] ?? textoAnidado(bloque.aspecto, "enunciados", variable) ?? variable;
+export function nombreDePregunta(
+  bloque: Bloque,
+  variable: string,
+  rotulos: Readonly<Record<string, string>>,
+  /** Enunciado de la fuente, en el editor: así el nombre interno no se ve aunque el bloque no lo guarde. */
+  enunciadoDeFuente?: (variable: string) => string | undefined,
+): string {
+  return rotulos[variable] ?? textoAnidado(bloque.aspecto, "enunciados", variable) ?? enunciadoDeFuente?.(variable) ?? variable;
+}
+
+/** Enunciado que el editor guardó en el bloque para una pregunta (`aspecto.enunciados`), o `null`. */
+export function enunciadoGuardado(bloque: Bloque, variable: string): string | null {
+  return textoAnidado(bloque.aspecto, "enunciados", variable);
 }
 
 /** Rótulo propio de una cifra de la fila (`aspecto.rotulos_items[id]`), si el analista lo escribió. */

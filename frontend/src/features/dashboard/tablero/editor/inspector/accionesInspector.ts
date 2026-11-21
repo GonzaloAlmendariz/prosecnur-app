@@ -35,14 +35,30 @@ export function ponerAspecto(b: Bloque, clave: string, valor: ValorJson | undefi
 }
 
 /** Documento con el bloque en otro tipo, sin perder lo elegido (`adaptarAlTipo`), en un solo paso de deshacer. */
-export function documentoConTipo(doc: Tablero, b: Bloque, tipo: TipoBloque, pregunta: TipoPregunta | null): Tablero {
+/**
+ * Documento con el bloque en otro tipo, sin perder lo elegido (`adaptarAlTipo`), en un solo paso de deshacer.
+ * Con `enunciados`, el bloque guarda el enunciado de cada una de sus preguntas (`aspecto.enunciados`): un bloque
+ * de varias preguntas nombra sus filas con él, también en el visor, que no tiene la fuente.
+ */
+export function documentoConTipo(
+  doc: Tablero,
+  b: Bloque,
+  tipo: TipoBloque,
+  pregunta: TipoPregunta | null,
+  enunciados: Readonly<Record<string, string>> = {},
+): Tablero {
   const adaptado = adaptarAlTipo(b, tipo, pregunta);
-  return cambiarTipo(actualizarBloque(doc, b.id, { consulta: adaptado.consulta }), b.id, tipo);
+  const previos = b.aspecto.enunciados;
+  const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
+  const nuevos: Record<string, string> = {};
+  for (const v of adaptado.consulta?.variables ?? []) if (enunciados[v] && base[v] === undefined) nuevos[v] = enunciados[v];
+  const aspecto = Object.keys(nuevos).length ? { ...b.aspecto, enunciados: { ...base, ...nuevos } } : b.aspecto;
+  return cambiarTipo(actualizarBloque(doc, b.id, { consulta: adaptado.consulta, aspecto }), b.id, tipo);
 }
 
-export function cambiarTipoDelBloque(b: Bloque, tipo: TipoBloque, pregunta: TipoPregunta | null) {
+export function cambiarTipoDelBloque(b: Bloque, tipo: TipoBloque, pregunta: TipoPregunta | null, enunciados: Readonly<Record<string, string>> = {}) {
   const doc = documento();
-  if (doc && b.tipo !== tipo) editar(documentoConTipo(doc, b, tipo, pregunta));
+  if (doc && b.tipo !== tipo) editar(documentoConTipo(doc, b, tipo, pregunta, enunciados));
 }
 
 export function titularTablero(titulo: string) {

@@ -134,5 +134,8 @@ function resultadoNormal(codigo: string, etiqueta: string) {
     avisos: [],
     celdas: [{ codigo, etiqueta, segmento_codigo: null, segmento_etiqueta: null, valor: 1, n: 100, denominador: 100, estado: "publicable" as const, estado_crudo: null, valor_total: null, diferencia: null }],
     partes: [],
+    grupos: [],
+    total: null,
+    codigos: [],
   };
 }

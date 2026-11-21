@@ -32,7 +32,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
         </span>
         <strong className="tablero-insp-cab-tit">{tablero.identidad.titulo || "Tablero sin título"}</strong>
       </header>
-      <div className="tablero-insp-cuerpo">
+      <div className="tablero-insp-cuerpo" data-qa-geometry-group="tablero/inspector/tablero" data-qa-geometry-contract="intrinsic">
         <SeccionDelInspector titulo="Tablero">
           <CampoDeTexto rotulo="Título" valor={tablero.identidad.titulo} alCambiar={titularTablero} />
           <CampoDeTexto rotulo="Subtítulo" valor={tablero.identidad.subtitulo} alCambiar={subtitularTablero} />

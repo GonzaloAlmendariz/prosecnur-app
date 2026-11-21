@@ -33,10 +33,13 @@ describe("casos del filtro en la cabecera del lector", () => {
 });
 
 describe("textos de la cabecera", async () => {
-  const { textoCasosDelEstudio, textoCasosDelFiltro } = await import("./VistaPrevia");
+  const { textoCasosDelEstudio, textoCasosDelFiltro, textoDeCasos } = await import("./VistaPrevia");
   it("el contador del estudio se nombra como tal y concuerda en número", () => {
     expect(textoCasosDelEstudio(1283)).toBe("1,283 casos en el estudio");
     expect(textoCasosDelEstudio(1)).toBe("1 caso en el estudio");
     expect(textoCasosDelFiltro(640)).toBe("640 casos con el filtro");
+    // QA E2, m6: sin espacio antes de la coma.
+    expect(textoDeCasos(1283, 597)).toBe("1,283 casos en el estudio, 597 casos con el filtro");
+    expect(textoDeCasos(1283, null)).toBe("1,283 casos en el estudio");
   });
 });

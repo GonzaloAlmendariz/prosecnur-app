@@ -61,7 +61,7 @@ describe("qué filtro pide cada bloque", () => {
     // El del lector sobre la misma variable que el fijo de la página no cuenta dos veces; Sexo queda fuera por el tope.
     expect(c.ignorados).toEqual([{ ...sexo, causa: "tope" }]);
     expect(notaDeFiltros(c, rotulo)).toBe(
-      "Filtro fijo del bloque por Ciclo, cuenta para el mínimo de casos. Filtro fijo de la página por Nivel educativo, cuenta para el mínimo de casos. No responde al filtro Sexo: una cifra admite hasta dos filtros",
+      "Con el filtro fijo del bloque en Ciclo. Con el filtro fijo de la página en Nivel educativo. No responde al filtro Sexo: una cifra admite hasta dos filtros",
     );
   });
 
@@ -89,5 +89,14 @@ describe("qué filtro pide cada bloque", () => {
   it("clave estable del corte", () => {
     expect(claveDeCorte([])).toBe("");
     expect(claveDeCorte([sexo, edu])).toBe("sexo=1+edu=2");
+  });
+});
+
+describe("la nota de filtros nunca muestra el nombre interno (QA E3)", () => {
+  it("sin rótulo del documento no nombra la pregunta", () => {
+    const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "2" }, items: [], comparar_total: false }, aspecto: {}, interaccion: {}, animacion: {} };
+    const nota = notaDeFiltros(corteDelBloque(b, null, []), () => null);
+    expect(nota).toBe("Con el filtro fijo del bloque");
+    expect(nota).not.toContain("E2_sex");
   });
 });

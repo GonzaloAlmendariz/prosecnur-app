@@ -13,6 +13,7 @@ import {
   Copy,
   LayoutGrid,
   MoveHorizontal,
+  Palette,
   Pencil,
   Trash2,
 } from "../../../../vendor/lucide-react";
@@ -43,13 +44,15 @@ export type MenuBloqueProps = {
   bloques: readonly Bloque[];
   alCerrar: (devolverFoco: boolean) => void;
   alEditarTitulo: (id: string) => void;
+  /** Abre la pestaña Formato del inspector del bloque. */
+  alFormato: () => void;
   alCambiarTipo: (id: string, tipo: Bloque["tipo"]) => void;
   alAlinear: (accion: Alineacion) => void;
   alDuplicar: () => void;
   alBorrar: () => void;
 };
 
-export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alCambiarTipo, alAlinear, alDuplicar, alBorrar }: MenuBloqueProps) {
+export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alFormato, alCambiarTipo, alAlinear, alDuplicar, alBorrar }: MenuBloqueProps) {
   const solo = bloques.length === 1 ? bloques[0] : null;
   const grupos: GrupoDeMenu[] = [];
   if (solo) {
@@ -71,7 +74,13 @@ export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alCambiar
         }],
       });
     }
-    grupos.push({ id: "titulo", opciones: [{ id: "titulo", texto: "Editar título", icono: Pencil, atajo: "Doble clic", alElegir: () => alEditarTitulo(solo.id) }] });
+    grupos.push({
+      id: "titulo",
+      opciones: [
+        { id: "titulo", texto: "Editar título", icono: Pencil, atajo: "Doble clic", alElegir: () => alEditarTitulo(solo.id) },
+        { id: "formato", texto: "Formato", icono: Palette, alElegir: alFormato },
+      ],
+    });
   } else {
     grupos.push({
       id: "alinear",

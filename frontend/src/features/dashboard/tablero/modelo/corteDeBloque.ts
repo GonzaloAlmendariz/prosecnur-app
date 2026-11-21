@@ -141,12 +141,16 @@ export function codigoElegido(filtroLector: FiltroActivo, variable: string): str
 
 /**
  * Lo que el pie del bloque dice sobre los filtros, o `null` si no hay nada que
- * decir. `rotulo` da el nombre del filtro que ve el lector (`rotulos` del documento).
+ * decir. `rotulo` da el nombre del filtro que ve el lector (`rotulos` del
+ * documento) o `null` si no tiene uno: entonces la nota no nombra la pregunta,
+ * porque el nombre interno de la variable nunca se muestra.
  */
-export function notaDeFiltros(corte: CorteDelBloque, rotulo: (variable: string) => string): string | null {
+export function notaDeFiltros(corte: CorteDelBloque, rotulo: (variable: string) => string | null): string | null {
   const partes: string[] = [];
   for (const f of corte.fijos) {
-    partes.push(`Filtro fijo ${f.nivel === "pagina" ? "de la página" : "del bloque"} por ${rotulo(f.variable)}, cuenta para el mínimo de casos`);
+    const nombre = rotulo(f.variable);
+    const donde = f.nivel === "pagina" ? "de la página" : "del bloque";
+    partes.push(nombre ? `Con el filtro fijo ${donde} en ${nombre}` : `Con el filtro fijo ${donde}`);
   }
   const noResponde = corte.ignorados.filter((f) => f.causa === "no_responde");
   const tope = corte.ignorados.filter((f) => f.causa === "tope");
@@ -160,7 +164,9 @@ export function notaDeFiltros(corte: CorteDelBloque, rotulo: (variable: string) 
   return partes.length ? partes.join(". ") : null;
 }
 
-function listaDeFiltros(nombres: string[]): string {
-  if (nombres.length === 1) return `al filtro ${nombres[0]}`;
-  return `a los filtros ${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
+function listaDeFiltros(nombres: (string | null)[]): string {
+  const conNombre = nombres.filter((n): n is string => !!n);
+  if (conNombre.length !== nombres.length) return nombres.length === 1 ? "a ese filtro" : "a esos filtros";
+  if (conNombre.length === 1) return `al filtro ${conNombre[0]}`;
+  return `a los filtros ${conNombre.slice(0, -1).join(", ")} y ${conNombre[conNombre.length - 1]}`;
 }

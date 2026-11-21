@@ -1115,6 +1115,7 @@ function normCelda(x: unknown, avisos: Aviso[]): Celda {
     estado_crudo: conocido === null ? crudo ?? "" : null,
     valor_total: publicable ? numeroONulo(o.valor_total) : null,
     diferencia: publicable ? numeroONulo(o.diferencia) : null,
+    ...(o.codigos !== undefined ? { codigos: listaDeTextos(o.codigos) } : {}),
   };
 }
 
@@ -1160,6 +1161,10 @@ export function normalizarResultado(x: unknown): Resultado | null {
     avisos,
     celdas,
     partes,
+    // E3: aditivos; un resultado de E2 no los trae y se leen vacíos.
+    grupos: lista(o.grupos, "grupos", forma).map((c) => normCelda(c, avisos)),
+    total: esNulo(o.total) ? null : normalizarResultado(o.total),
+    codigos: listaDeTextos(o.codigos),
   };
 }
 

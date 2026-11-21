@@ -14,10 +14,13 @@
  * página (`PageFrame`); el lienzo crece con sus bloques y deja aire al final.
  */
 
-import { DndContext, DragOverlay, MeasuringStrategy } from "@dnd-kit/core";
+import { DndContext, DragOverlay, MeasuringStrategy, type Modifier } from "@dnd-kit/core";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { Panel } from "../../../../components/Panel";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { EmptyState } from "../../../../components/States";
+import { LayoutGrid, PanelLeft } from "../../../../vendor/lucide-react";
 import { esMac } from "../../../../lib/teclado";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 import { componenteDe } from "../bloques/registro";
@@ -37,6 +40,7 @@ import {
   titularBloque,
 } from "./accionesDelEditor";
 import { useAtajosDelLienzo, type AccionDeTeclado } from "./atajos";
+import { abrirPestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { BarraLienzo } from "./BarraLienzo";
 import { BloqueEditable } from "./BloqueEditable";
 import { altoDeRejilla, filasMedidas, pasosDeRejilla, type Pasos, type Rect } from "./geometriaLienzo";
@@ -67,7 +71,9 @@ export type LienzoProps = {
 export function Lienzo({ tablero, pagina, cargas, movimientoReducido }: LienzoProps) {
   const seleccion = useSeleccionStore((s) => s.ids);
   const rejilla = useRef<HTMLDivElement | null>(null);
+  /** Lienzo entero (barra y área): ahí valen Supr, flechas y Cmd o Ctrl D. */
   const lienzo = useRef<HTMLDivElement | null>(null);
+  const area = useRef<HTMLDivElement | null>(null);
   const nodos = useRef(new Map<string, HTMLElement>());
   const [ancho, setAncho] = useState(0);
   const [menu, setMenu] = useState<{ lugar: { x: number; y: number } | DOMRect } | null>(null);
@@ -254,23 +260,49 @@ export function Lienzo({ tablero, pagina, cargas, movimientoReducido }: LienzoPr
     }),
     [pagina.bloques, tituloDe],
   );
+  // El fantasma no sube por encima de la barra del lienzo (QA de E2, m9): su borde superior se queda bajo ella.
+  const bajoLaBarra = useMemo<Modifier>(
+    () => ({ transform, draggingNodeRect }) => {
+      const barra = lienzo.current?.querySelector(".tablero-barra-lienzo");
+      if (!barra || !draggingNodeRect) return transform;
+      const limite = barra.getBoundingClientRect().bottom;
+      const arriba = draggingNodeRect.top + transform.y;
+      return arriba < limite ? { ...transform, y: transform.y + (limite - arriba) } : transform;
+    },
+    [],
+  );
+  const modificadores = useMemo(() => [bajoLaBarra], [bajoLaBarra]);
+
+  // Un bloque recién agregado (biblioteca, duplicar) queda a la vista (QA de E2, m1). La selección la pone quien lo crea.
+  const idsPrevios = useRef<Set<string> | null>(null);
+  useLayoutEffect(() => {
+    const actuales = new Set(pagina.bloques.map((b) => b.id));
+    const previos = idsPrevios.current;
+    idsPrevios.current = actuales;
+    if (!previos) return;
+    const nuevo = pagina.bloques.find((b) => !previos.has(b.id) && useSeleccionStore.getState().ids.includes(b.id));
+    if (nuevo) nodos.current.get(nuevo.id)?.scrollIntoView?.({ block: "nearest", behavior: movimientoReducido ? "auto" : "smooth" });
+  }, [pagina.bloques, movimientoReducido]);
+
   const bloqueEditado = editando ? porId.get(editando) ?? null : null;
   const tomado = arrastre.arrastre ? pagina.bloques.find((b) => b.id === arrastre.arrastre?.principal) ?? null : null;
   const Fantasma = tomado ? componenteDe(tomado.tipo) : null;
 
   return (
+    <div ref={lienzo} className="tablero-lienzo-marco">
     <Panel noPadding className="tablero-lienzo" aria-label={`Lienzo de ${pagina.nombre || "la página"}`}>
       <BarraLienzo
         pagina={pagina}
         seleccion={seleccionados}
         titulo={tituloDe}
         alEditarTitulo={setEditando}
+        alFormato={() => abrirPestanaDelInspector("formato")}
         alDuplicar={() => alAccion({ tipo: "duplicar" })}
         alBorrar={() => borrarSeleccion(pagina.id)}
         alAlinear={(a) => alinearSeleccion(pagina.id, a)}
         alMenu={(lugar) => setMenu({ lugar })}
       />
-      <div ref={lienzo} className="tablero-lienzo-area" {...marcoSel.propsDelArea}>
+      <div ref={area} className="tablero-lienzo-area" {...marcoSel.propsDelArea}>
         <DndContext
           sensors={arrastre.sensores}
           accessibility={anuncios}
@@ -322,6 +354,22 @@ export function Lienzo({ tablero, pagina, cargas, movimientoReducido }: LienzoPr
                   />
                 );
               })}
+              {pagina.bloques.length === 0 ? (
+                // C3: la página sin bloques tiene su vacío dentro del lienzo, con la acción que lo llena.
+                <div className="tablero-lienzo-vacio">
+                  <EmptyState
+                    icon={<LayoutGrid size={22} aria-hidden="true" />}
+                    title="Página sin bloques"
+                    hint="Los bloques se añaden desde la biblioteca: una pregunta o un tipo de bloque."
+                    cta={(
+                      <PulsoButton variant="secondary" size="sm" onClick={() => useSeleccionStore.getState().alternarBiblioteca(true)}>
+                        <PanelLeft size={14} aria-hidden="true" />
+                        Abrir la biblioteca
+                      </PulsoButton>
+                    )}
+                  />
+                </div>
+              ) : null}
               {bloqueEditado ? (
                 <div
                   className="tablero-celda-titulo"
@@ -345,7 +393,7 @@ export function Lienzo({ tablero, pagina, cargas, movimientoReducido }: LienzoPr
               <MarcoSeleccion marco={marcoSel.marco} />
             </div>
           </div>
-          <DragOverlay dropAnimation={movimientoReducido ? null : undefined} zIndex={1600}>
+          <DragOverlay dropAnimation={movimientoReducido ? null : undefined} zIndex={1600} modifiers={modificadores}>
             {tomado && Fantasma ? (
               <div className="tb-pagina tablero-fantasma" aria-hidden="true">
                 <Fantasma bloque={tomado} carga={cargas[tomado.id] ?? CARGANDO} contexto={contexto} resaltado={null} />
@@ -366,6 +414,7 @@ export function Lienzo({ tablero, pagina, cargas, movimientoReducido }: LienzoPr
             if (devolver) enfocarTras.current = seleccionados[0]?.id ?? null;
           }}
           alEditarTitulo={setEditando}
+          alFormato={() => abrirPestanaDelInspector("formato")}
           alCambiarTipo={cambiarTipoDe}
           alAlinear={(a) => alinearSeleccion(pagina.id, a)}
           alDuplicar={() => alAccion({ tipo: "duplicar" })}
@@ -373,5 +422,6 @@ export function Lienzo({ tablero, pagina, cargas, movimientoReducido }: LienzoPr
         />
       ) : null}
     </Panel>
+    </div>
   );
 }

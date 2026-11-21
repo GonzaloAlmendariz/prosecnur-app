@@ -183,8 +183,9 @@ describe("Fila de cifras", () => {
     expect(cifras[1].querySelector(".tb-cifra-nota")?.textContent).toBe("Total del estudio: el filtro activo es de esta misma pregunta");
     expect(texto()).not.toContain("sin_su_propio_filtro");
     expect(texto()).not.toContain("E2_sex");
-    // El promedio todavía no se calcula: su estado y su causa, sin cifra.
-    expect(cifras[2].textContent).toContain("Todavía no se calcula");
+    // E3: el promedio ya se calcula; si R no trae su parte, la cifra lo dice sin dibujar nada.
+    expect(cifras[2].textContent).not.toContain("Todavía no se calcula");
+    expect(cifras[2].textContent).toContain("El resultado no trae esta cifra.");
     expect(cifras[2].querySelector("b.tb-cifra-num")).toBeNull();
     expect(host.querySelector(".tb-cifras")?.getAttribute("data-qa-geometry-contract")).toBe("equal");
   });
@@ -256,6 +257,26 @@ describe("Tabla", () => {
     expect(filas[0].children[5].textContent).toBe(`51.4${E}%`);
     expect(filas[1].children[2].textContent).toBe("Sin porcentaje");
     expect(filas[2].querySelector(".is-causa")?.textContent).toBe("Este filtro tiene menos de 5 casos.");
+  });
+});
+
+describe("bloques sin pregunta (QA E2, m2 y m3)", () => {
+  it("una fila de cifras vacía dice qué hacer en su propio bloque y no se queda en la espera", () => {
+    const vacia = { ...bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items: [] }), consulta: null };
+    pintar(FilaCifras, vacia, { estado: "cargando" });
+    expect(texto()).toContain("Añade de dos a seis cifras desde el panel.");
+    expect(host.querySelector("[aria-busy='true']")).toBeNull();
+  });
+
+  it("una fila sin título se llama Cifras clave aunque su primera cifra sea Casos", () => {
+    const fila = bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items: [{ id: "i1", medida: "conteo", variables: [], codigo: null }] });
+    pintar(FilaCifras, fila, { estado: "cargando" });
+    expect(host.querySelector("h3")?.textContent).toBe("Cifras clave");
+  });
+
+  it("una dona sin pregunta dice dónde se elige", () => {
+    pintar(Dona, { ...donaB, consulta: null }, { estado: "cargando" });
+    expect(texto()).toContain("Elige la pregunta en el panel.");
   });
 });
 
