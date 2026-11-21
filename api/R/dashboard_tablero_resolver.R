@@ -459,7 +459,8 @@
 }
 
 # Frecuencia (una opción) o múltiple: `freq_table_spss(casos = TRUE)`.
-.tablero_medida_frecuencia <- function(fuente, data, var, multiple, minimo, complementaria = TRUE) {
+.tablero_medida_frecuencia <- function(fuente, data, var, multiple, minimo, complementaria = TRUE,
+                                       universo = NULL) {
   det <- .freq_deteccion_variable(data, var, fuente$survey, NULL, fuente$orders_list)
   es_sm <- identical(det$tipo, "sm")
   if (multiple && !es_sm) {
@@ -483,6 +484,14 @@
   etiquetas <- cuerpo$etiqueta
   codigos <- .frecuencias_preview_codigos(etiquetas, var, fuente$data, fuente$orders_list)
   n <- cuerpo$n_casos
+  pct <- cuerpo$pct
+  if (!is.null(universo)) {
+    filas <- .tablero_alinear_filas(universo, codigos, etiquetas)
+    codigos <- filas$codigo
+    etiquetas <- filas$etiqueta
+    n <- ifelse(is.na(filas$i), 0L, n[filas$i])
+    pct <- ifelse(is.na(filas$i), 0, pct[filas$i])
+  }
   grupos <- if (multiple || !complementaria) list() else list(list(idx = seq_along(n), total = base))
   estado <- .tablero_aplicar_minimo(n, base, minimo, grupos)
   if (length(cuerpo$fusionadas)) {
@@ -499,7 +508,52 @@
       etiquetas = as.list(etiquetas[is.na(codigos)]))
   }
   list(base = base, avisos = avisos,
-       celdas = .tablero_celdas(codigos, etiquetas, cuerpo$pct, n, base, estado))
+       celdas = .tablero_celdas(codigos, etiquetas, pct, n, base, estado))
+}
+
+# --- Filas estables entre estados (ADR 0151 §7) ------------------------------------
+#
+# Qué filas trae un resultado no puede depender de qué opciones tienen casos en
+# ese estado: con un filtro de pocos casos, la lista de filas diría qué
+# respondieron esas personas aunque ninguna cifra se publique. Con un filtro,
+# las filas (y en un cruce, las columnas) son las del resultado sin filtro de
+# la misma consulta, en su orden; una fila que en el estado no tiene casos va
+# con 0 y su estado lo decide el mínimo. Una base menor que `suprimir` no
+# publica ninguna celda (`.tablero_resolver_consulta`).
+
+# Posiciones de las filas del universo en las filas del estado. Una fila se
+# reconoce por su código; una fila sin código (valor fuera del instrumento) por
+# el valor tal cual, que es como la nombra Frecuencias. Las filas del estado que
+# el universo no trae van al final.
+.tablero_alinear_filas <- function(universo, codigos, etiquetas) {
+  clave <- function(cod, eti) ifelse(is.na(cod), paste0("\001", eti), cod)
+  k_est <- clave(codigos, etiquetas)
+  k_uni <- clave(universo$codigo, universo$etiqueta)
+  i <- match(k_uni, k_est)
+  sobran <- setdiff(seq_along(k_est), i)
+  list(codigo = c(as.character(universo$codigo), codigos[sobran]),
+       etiqueta = c(as.character(universo$etiqueta), etiquetas[sobran]),
+       i = c(i, sobran))
+}
+
+# Filas (y columnas de un cruce) del resultado sin filtro de la consulta, en la
+# caché de la fuente: el paquete pide la misma consulta en cada estado.
+.tablero_universo <- function(fuente, consulta, minimo, filtros) {
+  clave <- paste0("universo:", digest::digest(list(consulta, minimo), algo = "xxhash64"))
+  memo <- is.environment(fuente$cache)
+  if (memo && !is.null(fuente$cache[[clave]])) return(fuente$cache[[clave]])
+  total <- .tablero_calcular_consulta(fuente, consulta, list(), minimo, filtros)
+  celdas <- total$celdas
+  cod <- vapply(celdas, function(c) as.character(c$codigo %||% NA_character_), character(1))
+  eti <- vapply(celdas, function(c) as.character(c$etiqueta %||% NA_character_), character(1))
+  seg <- vapply(celdas, function(c) as.character(c$segmento_codigo %||% NA_character_), character(1))
+  seg_eti <- vapply(celdas, function(c) as.character(c$segmento_etiqueta %||% NA_character_), character(1))
+  fila <- !duplicated(paste0(cod, "\001", eti))
+  col <- !duplicated(seg)
+  out <- list(codigo = cod[fila], etiqueta = eti[fila],
+              columnas = list(codigo = seg[col & !is.na(seg)], etiqueta = seg_eti[col & !is.na(seg)]))
+  if (memo) fuente$cache[[clave]] <- out
+  out
 }
 
 # Filas de la tabla con los rótulos que escribe el archivo de Frecuencias
@@ -570,7 +624,7 @@
 
 # Cruce: una variable partida por un segmento, porcentaje por columna, sobre la
 # fuente de Cruces.
-.tablero_medida_cruce <- function(fuente, corte, var, segmento, minimo, complementaria = TRUE) {
+.tablero_medida_cruce <- function(fuente, corte, var, segmento, minimo, complementaria = TRUE, universo = NULL) {
   if (is.null(segmento)) {
     .tablero_consulta_error("El cruce necesita la variable de segmento en 'cruce'.", variable = var)
   }
@@ -629,24 +683,44 @@
     .tablero_consulta_error(sprintf("El segmento '%s' no tiene categorías en el instrumento ni en la base.", segmento),
                             variable = segmento)
   }
-  filas <- seq_along(tb$codes_row)
-  cols <- seq_along(e$codes)
+  # Filas y columnas: las del estado o, con un filtro, las del cruce sin filtro (filas estables).
+  if (is.null(universo)) {
+    fila_cod <- as.character(tb$codes_row); fila_eti <- as.character(tb$opciones)
+    col_cod <- as.character(e$codes); col_eti <- as.character(e$labels)
+  } else {
+    filas_u <- .tablero_alinear_filas(universo, as.character(tb$codes_row), as.character(tb$opciones))
+    fila_cod <- filas_u$codigo; fila_eti <- filas_u$etiqueta
+    sobran <- setdiff(as.character(e$codes), universo$columnas$codigo)
+    col_cod <- c(universo$columnas$codigo, sobran)
+    col_eti <- c(universo$columnas$etiqueta, as.character(e$labels)[match(sobran, as.character(e$codes))])
+  }
+  i_fila <- match(fila_cod, as.character(tb$codes_row))
+  filas <- seq_along(fila_cod)
+  cols <- seq_along(col_cod)
   con_peso <- get_pesos(tdata, "peso") > 0
   v_estr <- as.character(tdata[[segmento]])
   claves <- if (identical(e$clave, "codigo")) e$codes else e$labels
   n <- integer(0); pct <- numeric(0); den <- integer(0)
   cod <- character(0); eti <- character(0); seg_cod <- character(0); seg_eti <- character(0)
-  for (j in cols) {
-    mask_s <- !is.na(v_estr) & v_estr == claves[[j]]
-    n_j <- contar_por_opcion(data = tdata, var = var, codes = tb$codes_row, tp = tb$tp,
-                             mask = mask_s & con_peso, weight_col = col_sin_peso)
+  for (jj in cols) {
+    j <- match(col_cod[[jj]], as.character(e$codes))
+    if (is.na(j)) {
+      # Columna sin casos en este estado: base 0, todas sus celdas suprimidas por el mínimo.
+      n_j <- rep(0L, length(filas)); p_j <- rep(0, length(filas)); d_j <- 0L
+    } else {
+      mask_s <- !is.na(v_estr) & v_estr == claves[[j]]
+      n_j <- contar_por_opcion(data = tdata, var = var, codes = fila_cod, tp = tb$tp,
+                               mask = mask_s & con_peso, weight_col = col_sin_peso)
+      p_j <- ifelse(is.na(i_fila), 0, as.numeric(e$pct[, j])[i_fila])
+      d_j <- as.integer(e$casos[[j]])
+    }
     n <- c(n, as.integer(n_j))
-    pct <- c(pct, as.numeric(e$pct[, j]))
-    den <- c(den, rep(as.integer(e$casos[[j]]), length(filas)))
-    cod <- c(cod, as.character(tb$codes_row))
-    eti <- c(eti, as.character(tb$opciones))
-    seg_cod <- c(seg_cod, rep(as.character(e$codes[[j]]), length(filas)))
-    seg_eti <- c(seg_eti, rep(as.character(e$labels[[j]]), length(filas)))
+    pct <- c(pct, p_j)
+    den <- c(den, rep(d_j, length(filas)))
+    cod <- c(cod, fila_cod)
+    eti <- c(eti, fila_eti)
+    seg_cod <- c(seg_cod, rep(col_cod[[jj]], length(filas)))
+    seg_eti <- c(seg_eti, rep(col_eti[[jj]], length(filas)))
   }
   k <- length(filas)
   idx_col <- lapply(cols, function(j) list(idx = (j - 1L) * k + filas, total = as.integer(e$casos[[j]])))
@@ -705,19 +779,32 @@
   if (!identical(consulta$medida, "cruce")) {
     for (v in consulta$variables) .tablero_exigir_variable(fuente, v)
   }
+  .tablero_calcular_consulta(fuente, consulta, corte, minimo, filtros)
+}
 
+# Núcleo de `.tablero_resolver_consulta`: consulta, corte y mínimo ya
+# normalizados y validados. Lo usa también `.tablero_universo` para el resultado
+# sin filtro, que no es una resolución pedida.
+.tablero_calcular_consulta <- function(fuente, consulta, corte, minimo, filtros) {
   medida <- consulta$medida
+  # Con un filtro, las filas son las del resultado sin filtro (filas estables, ADR 0151 §7).
+  universo <- if (length(corte) && medida %in% c("frecuencia", "multiple", "cruce")) {
+    .tablero_universo(fuente, consulta, minimo, filtros)
+  } else NULL
   if (identical(medida, "cruce")) {
     var <- .tablero_una_variable(consulta)
     res <- .tablero_medida_cruce(fuente, corte, var, consulta$cruce, minimo,
-                                 complementaria = .tablero_complementaria_aplica(var, corte, filtros, consulta$cruce %||% ""))
+                                 complementaria = .tablero_complementaria_aplica(var, corte, filtros, consulta$cruce %||% ""),
+                                 universo = universo)
   } else {
     data <- .tablero_filtrar(fuente$data, corte)
     res <- switch(medida,
       frecuencia = .tablero_medida_frecuencia(
         fuente, data, .tablero_una_variable(consulta), FALSE, minimo,
-        complementaria = .tablero_complementaria_aplica(.tablero_una_variable(consulta), corte, filtros)),
-      multiple = .tablero_medida_frecuencia(fuente, data, .tablero_una_variable(consulta), TRUE, minimo),
+        complementaria = .tablero_complementaria_aplica(.tablero_una_variable(consulta), corte, filtros),
+        universo = universo),
+      multiple = .tablero_medida_frecuencia(fuente, data, .tablero_una_variable(consulta), TRUE, minimo,
+                                            universo = universo),
       media = .tablero_medida_media(fuente, data, .tablero_una_variable(consulta), minimo),
       conteo = .tablero_medida_conteo(fuente, data, consulta, minimo)
     )
@@ -727,6 +814,15 @@
     frecuencia = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
   orden <- if (identical(medida, "cruce")) paste0("cruces_", res$orden) else "cuestionario"
   base <- as.integer(res$base)
+  avisos <- res$avisos
+  celdas <- res$celdas
+  # Base menor que `suprimir`: ninguna celda, ni la lista de opciones con casos.
+  if (is.na(base) || base < minimo$suprimir) {
+    celdas <- list()
+    avisos[[length(avisos) + 1L]] <- list(codigo = "base_suprimida",
+      mensaje = sprintf("La base tiene menos de %d casos: no se publica ninguna cifra ni qué opciones tienen respuestas.",
+                        minimo$suprimir))
+  }
   list(
     medida = medida,
     variables = consulta$variables,
@@ -737,8 +833,8 @@
     orden_filas = orden,
     proporciones_suman_uno = suman_uno,
     base = if (is.na(base) || base < minimo$suprimir) NA_integer_ else base,
-    avisos = res$avisos,
-    celdas = res$celdas
+    avisos = avisos,
+    celdas = celdas
   )
 }
 
@@ -789,6 +885,20 @@
 #' base con su tipo y su lista de opciones (por código) y, para las de respuesta
 #' única, sus categorías con casos sin ponderar (peso > 0), marcando las que no
 #' llegan a `suprimir`. Esas son las que sirven como corte.
+#'
+#' Además, por la estructura del instrumento y sin leer rótulos:
+#' - `seccion`: el grupo (`begin_group` o `begin_repeat`) más cercano que la
+#'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo.
+#' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
+#' - `lista`: el `list_name` de sus opciones, o NA.
+#' - `ordinal`: si la lista es una escala ordenada, según lo declarado en
+#'   Analítica (`listas_ordinales`). Sin declarar es NA: la detección automática
+#'   de Analítica lee los rótulos y aquí no se usa.
+#' - `bateria`: cuántas preguntas de opciones seguidas, con la misma lista y en
+#'   el mismo grupo, forman la racha de esta pregunta (1 si va sola). Tres o
+#'   más es como se ve una escala.
+#' - `contexto`: el texto de la nota que abre una batería (dos o más preguntas
+#'   seguidas con la misma lista dentro del mismo grupo), o NA.
 #' @keywords internal
 .tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO) {
   data <- fuente$data
@@ -797,6 +907,52 @@
   nombres <- as.character(sv$name %||% character(0))
   tipos <- as.character(sv$type %||% character(0))
   etiquetas <- as.character(sv$label %||% rep(NA_character_, length(nombres)))
+  listas <- as.character(sv$list_name %||% rep(NA_character_, length(nombres)))
+  listas[!nzchar(listas)] <- NA_character_
+  declaradas <- if (is.null(fuente$sid)) stats::setNames(logical(0), character(0)) else
+    .orden_categorias_ordinales_from_cfg(.analitica_cfg_with_effective_source(fuente$sid, .analitica_get_config(fuente$sid)))
+  # Un recorrido del cuestionario: grupo que contiene cada fila, la nota más
+  # reciente del grupo y la batería (fila de inicio) a la que pertenece.
+  seccion_de <- vector("list", length(nombres))
+  raiz_de <- vector("list", length(nombres))
+  contexto_de <- rep(NA_character_, length(nombres))
+  pila <- list()
+  nota <- NA_character_
+  for (i in seq_along(nombres)) {
+    t <- tipos[[i]]
+    if (is.na(t)) next
+    if (t %in% c("begin_group", "begin_repeat")) {
+      pila[[length(pila) + 1L]] <- list(id = nombres[[i]], etiqueta = etiquetas[[i]])
+      nota <- NA_character_
+      next
+    }
+    if (t %in% c("end_group", "end_repeat")) {
+      if (length(pila)) pila[[length(pila)]] <- NULL
+      nota <- NA_character_
+      next
+    }
+    if (identical(t, "note")) { nota <- etiquetas[[i]]; next }
+    if (length(pila)) {
+      seccion_de[i] <- list(pila[[length(pila)]])
+      raiz_de[i] <- list(pila[[1]])
+    }
+    contexto_de[[i]] <- nota
+  }
+  # Batería: preguntas de opciones seguidas (sin otras preguntas entre ellas) con la misma lista y el mismo grupo.
+  # Cuentan las preguntas que se muestran; un cálculo o un metadato entre dos no corta la batería.
+  preguntas <- which(!is.na(tipos) & grepl("^(select_|integer|decimal|range|text|date|time|geopoint)", tipos))
+  # `bateria` es el largo de la racha a la que pertenece cada pregunta (1 si va sola).
+  bateria <- rep(1L, length(nombres))
+  sigue <- function(a, b) grepl("^select_", tipos[[a]]) && grepl("^select_", tipos[[b]]) && !is.na(listas[[a]]) &&
+    identical(listas[[a]], listas[[b]]) && identical(seccion_de[[a]]$id, seccion_de[[b]]$id)
+  j <- 1L
+  while (j <= length(preguntas)) {
+    fin <- j
+    while (fin < length(preguntas) && sigue(preguntas[[fin]], preguntas[[fin + 1L]])) fin <- fin + 1L
+    bateria[preguntas[j:fin]] <- as.integer(fin - j + 1L)
+    j <- fin + 1L
+  }
+  en_bateria <- bateria >= 2L
   variables <- list()
   for (i in seq_along(nombres)) {
     v <- nombres[[i]]
@@ -820,9 +976,16 @@
              n = n, menos_del_minimo = n < minimo$suprimir)
       })
     }
+    lista <- listas[[i]]
     variables[[length(variables) + 1L]] <- list(
       variable = v, etiqueta = if (is.na(etiquetas[[i]])) v else etiquetas[[i]], tipo = tipo,
-      opciones = opciones, sirve_como_corte = corte, categorias = categorias)
+      opciones = opciones, sirve_como_corte = corte, categorias = categorias,
+      seccion = seccion_de[[i]],
+      seccion_raiz = raiz_de[[i]],
+      bateria = bateria[[i]],
+      lista = lista,
+      ordinal = if (!is.na(lista) && lista %in% names(declaradas)) unname(declaradas[[lista]]) else NA,
+      contexto = if (en_bateria[[i]] && !is.na(contexto_de[[i]]) && nzchar(contexto_de[[i]])) contexto_de[[i]] else NA_character_)
   }
   list(
     base = fuente$base,

@@ -60,7 +60,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   "mensaje", "etiquetas", "casos", "codigos",
   # indice.json
   "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
-  "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos",
+  "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos", "categorias",
   "archivo", "clase"
 )
 
@@ -162,6 +162,25 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     out[[v]] <- vapply(info$categorias, `[[`, "", "codigo")
   }
   out
+}
+
+#' Cada filtro declarado para el visor: el enunciado de su pregunta (el del
+#' instrumento) y sus categorías, por código y con el rótulo
+#' del instrumento (NA si el código no está en la lista de opciones: es un valor
+#' de la base y no viaja). Sin número de casos. Son los mismos códigos que los
+#' estados del paquete.
+#' @keywords internal
+.tablero_paquete_rotulos_filtros <- function(fuente, documento, categorias) {
+  resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
+  por_var <- stats::setNames(resumen$variables, vapply(resumen$variables, `[[`, "", "variable"))
+  lapply(names(categorias), function(v) {
+    rotulos <- stats::setNames(vapply(por_var[[v]]$opciones, `[[`, "", "etiqueta"),
+                               vapply(por_var[[v]]$opciones, `[[`, "", "codigo"))
+    list(variable = v, etiqueta = .tablero_enunciado(fuente, v),   # dashboard_tablero_plantillas.R
+         categorias = lapply(categorias[[v]], function(cod) {
+      list(codigo = cod, etiqueta = if (cod %in% names(rotulos)) unname(rotulos[[cod]]) else NA_character_)
+    }))
+  })
 }
 
 #' Estados de filtro del paquete: sin filtro, cada categoría de cada filtro y,
@@ -485,6 +504,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       paginas = length(documento$paginas),
       bloques = sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1))),
       filtros = documento$cortes,
+      categorias = .tablero_paquete_rotulos_filtros(fuente, documento, categorias),
       estados = length(estados),
       completos = sum(clases == "completo"),
       base_insuficiente = sum(clases == "base_insuficiente"),

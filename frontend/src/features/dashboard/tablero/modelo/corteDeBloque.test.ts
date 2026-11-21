@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { claveDeCorte, codigoElegido, corteDelBloque, fijosDe, notaDeFiltros, respondeAlLector, segmentoDe } from "./corteDeBloque";
+import type { Bloque, Consulta, Filtro, TipoBloque } from "./tipos";
+
+function consulta(c: Partial<Consulta> = {}): Consulta {
+  return { medida: "frecuencia", variables: ["P1"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, ...c };
+}
+function bloque(tipo: TipoBloque, c: Partial<Consulta> | null = {}): Bloque {
+  return {
+    id: "b1",
+    tipo,
+    posicion: { col: 0, fila: 0, ancho: 4, alto: 4 },
+    consulta: c === null ? null : consulta(c),
+    aspecto: {},
+    interaccion: {},
+    animacion: {},
+  };
+}
+const sexo: Filtro = { variable: "sexo", codigo: "1" };
+const edu: Filtro = { variable: "edu", codigo: "2" };
+const rotulo = (v: string) => ({ sexo: "Sexo", edu: "Nivel educativo", ciclo: "Ciclo" })[v] ?? v;
+
+describe("qué filtro pide cada bloque", () => {
+  it("sin filtro del lector no pide ninguno", () => {
+    const c = corteDelBloque(bloque("barras"), null, []);
+    expect(c.aplica).toEqual([]);
+    expect(c.ignorados).toEqual([]);
+    expect(notaDeFiltros(c, rotulo)).toBeNull();
+  });
+
+  it("aplica hasta dos filtros del lector", () => {
+    expect(corteDelBloque(bloque("barras"), null, [sexo, edu]).aplica).toEqual([sexo, edu]);
+  });
+
+  it("un bloque con consulta.cortes = false no responde y lo dice", () => {
+    const b = bloque("barras", { cortes: false });
+    expect(respondeAlLector(b)).toBe(false);
+    const c = corteDelBloque(b, null, [sexo]);
+    expect(c.aplica).toEqual([]);
+    expect(c.ignorados).toEqual([{ ...sexo, causa: "no_responde" }]);
+    expect(notaDeFiltros(c, rotulo)).toBe("No responde al filtro Sexo: muestra el total del estudio");
+    expect(notaDeFiltros(corteDelBloque(b, null, [sexo, edu]), rotulo)).toBe(
+      "No responde a los filtros Sexo y Nivel educativo: muestra el total del estudio",
+    );
+  });
+
+  it("un filtro sobre la variable del propio bloque no lo parte: muestra el total y marca la categoría", () => {
+    const c = corteDelBloque(bloque("barras", { variables: ["sexo"] }), null, [sexo, edu]);
+    expect(c.aplica).toEqual([edu]);
+    expect(c.propios).toEqual([sexo]);
+    expect(c.ignorados).toEqual([]);
+    expect(codigoElegido([sexo, edu], "sexo")).toBe("1");
+    expect(codigoElegido([edu], "sexo")).toBeNull();
+  });
+
+  it("los fijos van primero, cuentan para el tope y el pie los nombra", () => {
+    const b = bloque("barras", { filtro: { variable: "ciclo", codigo: "5" } });
+    const c = corteDelBloque(b, { filtro: { variable: "edu", codigo: "3" } }, [sexo, edu]);
+    expect(c.aplica).toEqual([{ variable: "ciclo", codigo: "5" }, { variable: "edu", codigo: "3" }]);
+    expect(c.fijos.map((f) => f.nivel)).toEqual(["bloque", "pagina"]);
+    // El del lector sobre la misma variable que el fijo de la página no cuenta dos veces; Sexo queda fuera por el tope.
+    expect(c.ignorados).toEqual([{ ...sexo, causa: "tope" }]);
+    expect(notaDeFiltros(c, rotulo)).toBe(
+      "Filtro fijo del bloque por Ciclo, cuenta para el mínimo de casos. Filtro fijo de la página por Nivel educativo, cuenta para el mínimo de casos. No responde al filtro Sexo: una cifra admite hasta dos filtros",
+    );
+  });
+
+  it("un fijo sobre una variable propia no se aplica", () => {
+    expect(fijosDe(bloque("barras", { variables: ["edu"] }), { filtro: edu })).toEqual([]);
+  });
+
+  it("un cruce admite un solo filtro: con dos serían tres variables", () => {
+    const b = bloque("cruce", { medida: "cruce", cruce: "edad" });
+    expect(segmentoDe(b)).toBe("edad");
+    const c = corteDelBloque(b, null, [sexo, edu]);
+    expect(c.aplica).toEqual([sexo]);
+    expect(c.ignorados).toEqual([{ ...edu, causa: "tope" }]);
+    expect(notaDeFiltros(c, rotulo)).toBe("No responde al filtro Nivel educativo: con su segmento serían tres variables, que no se calculan");
+    // El filtro sobre el segmento no parte el cruce.
+    expect(corteDelBloque(b, null, [{ variable: "edad", codigo: "1" }]).propios).toHaveLength(1);
+  });
+
+  it("los bloques sin datos no piden filtros", () => {
+    const c = corteDelBloque(bloque("texto", null), null, [sexo]);
+    expect(c.aplica).toEqual([]);
+    expect(notaDeFiltros(c, rotulo)).toBeNull();
+  });
+
+  it("clave estable del corte", () => {
+    expect(claveDeCorte([])).toBe("");
+    expect(claveDeCorte([sexo, edu])).toBe("sexo=1+edu=2");
+  });
+});

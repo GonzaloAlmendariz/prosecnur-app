@@ -54,6 +54,13 @@ export type ContextoDeBloque = {
   modo: ModoDeVista;
   /** `prefers-reduced-motion` ya resuelto por quien monta la vista. */
   movimientoReducido: boolean;
+  /**
+   * Filtro fijo de la página del bloque (E1, carril B). Con él y con `territorio`
+   * el bloque sabe qué filtro aplica y cuál ignora (`modelo/corteDeBloque.ts`).
+   * Opcionales para no romper a quien ya arma el contexto a mano.
+   */
+  filtroDePagina?: Filtro | null;
+  territorio?: Tablero["territorio"];
 };
 
 export type BloqueProps = {
@@ -85,7 +92,9 @@ export type PaginaRenderProps = {
 };
 
 /** El contexto de un bloque a partir de las props de su página. */
-export function contextoDeBloque(p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido">): ContextoDeBloque {
+export function contextoDeBloque(
+  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido"> & { pagina?: Pagina },
+): ContextoDeBloque {
   return {
     rotulos: p.tablero.rotulos,
     paletas: p.tablero.paletas,
@@ -94,5 +103,7 @@ export function contextoDeBloque(p: Pick<PaginaRenderProps, "tablero" | "filtro"
     filtro: p.filtro,
     modo: p.modo,
     movimientoReducido: p.movimientoReducido,
+    filtroDePagina: p.pagina?.filtro ?? null,
+    territorio: p.tablero.territorio,
   };
 }

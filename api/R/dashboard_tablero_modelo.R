@@ -79,7 +79,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 }
 
 .tablero_objeto_libre <- function(x, campo, contexto = list()) {
-  if (is.null(x)) return(list())
+  if (is.null(x)) return(.tablero_objeto_vacio())   # ausente es {}, igual que vacío: idempotente
   if (!.tablero_es_objeto(x)) {
     do.call(.tablero_invalido, c(list("E_TABLERO_INVALIDO",
       sprintf("El campo '%s' debe ser un objeto.", campo), campo = campo), contexto))

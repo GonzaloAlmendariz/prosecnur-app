@@ -1211,13 +1211,18 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
       ignoradas.push(nombre);
       return [];
     }
-    const ordinal = logico(vo.ordinal);
+    const ordinal = logicoONulo(vo.ordinal);
+    const seccionDe = (crudo: unknown) => {
+      const o = esObjeto(desenvolver(crudo)) ? (desenvolver(crudo) as Crudo) : null;
+      const id = o ? textoONulo(o.id) : null;
+      return o && id ? { id, etiqueta: textoODefecto(o.etiqueta, id) } : null;
+    };
     return [
       {
         variable: nombre,
         etiqueta: textoODefecto(vo.etiqueta, nombre),
         // Una de una opción con lista ordenada es una escala (fila 31 del plan).
-        tipo: tipo === "unica" && ordinal ? "escala" : tipo,
+        tipo: tipo === "unica" && ordinal === true ? "escala" : tipo,
         opciones: lista(vo.opciones, "opciones", forma).flatMap((op) => {
           const oo = objeto(op, "opcion", forma);
           const codigo = textoONulo(oo.codigo);
@@ -1225,10 +1230,12 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
         }),
         sirve_como_corte: logico(vo.sirve_como_corte),
         categorias: lista(vo.categorias, "categorias", forma).map(normCategoria),
-        seccion: textoONulo(vo.seccion),
+        seccion: seccionDe(vo.seccion),
+        seccion_raiz: seccionDe(vo.seccion_raiz),
         lista: textoONulo(vo.lista),
         ordinal,
         contexto: textoONulo(vo.contexto),
+        bateria: Math.max(1, Math.round(numero(vo.bateria, 1))),
       },
     ];
   });
@@ -1302,6 +1309,17 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
       completos: numero(r.completos),
       base_insuficiente: numero(r.base_insuficiente),
       sin_publicar: numero(r.sin_publicar),
+      categorias: lista(r.categorias, "categorias", forma).flatMap((c) => {
+        const co = objeto(c, "categorias", forma);
+        const variable = textoONulo(co.variable);
+        if (variable === null) return [];
+        const cats = lista(co.categorias, "categorias", forma).flatMap((k) => {
+          const ko = objeto(k, "categoria", forma);
+          const codigo = textoONulo(ko.codigo);
+          return codigo === null ? [] : [{ codigo, etiqueta: textoONulo(ko.etiqueta) }];
+        });
+        return [{ variable, etiqueta: textoONulo(co.etiqueta), categorias: cats }];
+      }),
     },
     carpetas: listaDeTextos(o.carpetas),
     recursos: listaDeTextos(o.recursos),

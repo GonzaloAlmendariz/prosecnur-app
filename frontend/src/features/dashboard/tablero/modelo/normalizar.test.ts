@@ -634,7 +634,7 @@ describe("normalizarFuente", () => {
       ponderado: false,
       variables: [
         { variable: "sexo", etiqueta: "Sexo", tipo: "unica", opciones: [{ codigo: "1", etiqueta: "Hombre" }], sirve_como_corte: true, categorias: [{ codigo: "1", etiqueta: "Hombre", n: 200, menos_del_minimo: false }, { codigo: "9", etiqueta: null, n: 2, menos_del_minimo: true }] },
-        { variable: "p1", etiqueta: "Satisfacción", tipo: "unica", ordinal: true, lista: "acuerdo", seccion: "Servicios", opciones: [], sirve_como_corte: true, categorias: [] },
+        { variable: "p1", etiqueta: "Satisfacción", tipo: "unica", ordinal: true, lista: "acuerdo", seccion: { id: "s2", etiqueta: "Servicios" }, seccion_raiz: { id: "s1", etiqueta: "Atención" }, bateria: 3, opciones: [], sirve_como_corte: true, categorias: [] },
         { variable: "fecha", etiqueta: "Fecha", tipo: "fecha", opciones: [], sirve_como_corte: false, categorias: [] },
       ],
       avisos: [],
@@ -642,7 +642,9 @@ describe("normalizarFuente", () => {
     expect(f.casos).toEqual({ cuentan: 420, con_peso: 418 });
     expect(f.variables.map((v) => v.variable)).toEqual(["sexo", "p1"]);
     expect(f.variables[0].categorias[1]).toEqual({ codigo: "9", etiqueta: null, n: 2, menos_del_minimo: true });
-    expect(f.variables[1]).toMatchObject({ tipo: "escala", ordinal: true, lista: "acuerdo", seccion: "Servicios", contexto: null });
+    expect(f.variables[1]).toMatchObject({ tipo: "escala", ordinal: true, lista: "acuerdo", seccion: { id: "s2", etiqueta: "Servicios" }, seccion_raiz: { id: "s1", etiqueta: "Atención" }, contexto: null, bateria: 3 });
+    // `ordinal: null` (la lista no lo declara) no vuelve escala a la pregunta, y `seccion: null` queda null.
+    expect(f.variables[0]).toMatchObject({ tipo: "unica", ordinal: null, seccion: null, seccion_raiz: null, bateria: 1 });
     expect(f.avisos).toEqual([expect.objectContaining({ codigo: "tipo_desconocido", etiquetas: ["fecha"] })]);
   });
 });
@@ -666,10 +668,20 @@ describe("paquete", () => {
   it("índice y archivo de datos", () => {
     const indice = normalizarIndiceDelPaquete({
       schema: "paquete/v1", generado: "2026-11-20T12:00:00Z", visor: false,
-      resumen: { paginas: 1, bloques: 2, filtros: { variables: [], cruzar_dos: false }, estados: 1, completos: 1, base_insuficiente: 0, sin_publicar: 0 },
+      resumen: {
+        paginas: 1, bloques: 2, filtros: { variables: ["sexo"], cruzar_dos: false }, estados: 1, completos: 1, base_insuficiente: 0, sin_publicar: 0,
+        categorias: [
+          { variable: "sexo", etiqueta: "¿Cuál es su sexo?", categorias: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "9", etiqueta: null }] },
+          { variable: "edad", categorias: [] },
+        ],
+      },
       carpetas: ["recursos"], recursos: [], archivos: [{ ruta: "tablero.json", clase: "documento", bytes: 1200 }], peso_total_bytes: 1200,
     });
     expect(indice.archivos).toEqual([{ ruta: "tablero.json", clase: "documento", bytes: 1200 }]);
+    expect(indice.resumen.categorias).toEqual([
+      { variable: "sexo", etiqueta: "¿Cuál es su sexo?", categorias: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "9", etiqueta: null }] },
+      { variable: "edad", etiqueta: null, categorias: [] },
+    ]);
     expect(() => normalizarIndiceDelPaquete({ schema: "paquete/v2" })).toThrow(ErrorDeTablero);
     const estado = normalizarEstadoDelPaquete({ pagina: "p1", corte: [], resultados: [{ bloque: "b1", resultado: RESULTADO_R }, { bloque: "b2", resultado: {} }] });
     expect(estado.resultados.b1?.base).toBe(412);

@@ -401,6 +401,9 @@ export type CategoriaDeCorte = {
   menos_del_minimo: boolean;
 };
 
+/** Sección del cuestionario de una pregunta, por su id (`GET /fuente`, etapa E1). */
+export type SeccionDeFuente = { id: string; etiqueta: string };
+
 export type VariableDeFuente = {
   variable: string;
   etiqueta: string;
@@ -408,11 +411,16 @@ export type VariableDeFuente = {
   opciones: OpcionDeVariable[];
   sirve_como_corte: boolean;
   categorias: CategoriaDeCorte[];
-  /** Ampliación (fila 31); `null` mientras R no la entregue. */
-  seccion: string | null;
+  /** El grupo más cercano que contiene la pregunta (fila 31). `null`: fuera de todo grupo. */
+  seccion: SeccionDeFuente | null;
+  /** El grupo de primer nivel que la contiene: la sección del cuestionario. `null`: fuera de todo grupo. */
+  seccion_raiz: SeccionDeFuente | null;
   lista: string | null;
-  ordinal: boolean;
+  /** `null`: la lista no declara si es ordenada. */
+  ordinal: boolean | null;
   contexto: string | null;
+  /** Largo de la racha de preguntas seguidas con la misma lista en su grupo; 1 si va sola. */
+  bateria: number;
 };
 
 /** Respuesta de `GET /api/dashboard/tablero/fuente`. */
@@ -452,6 +460,13 @@ export type ArchivoDelPaquete = {
   bytes: number;
 };
 
+export type CategoriasDeFiltro = {
+  variable: string;
+  /** Enunciado de la pregunta del filtro; `null` si el instrumento no lo trae. */
+  etiqueta: string | null;
+  categorias: { codigo: string; etiqueta: string | null }[];
+};
+
 /** `indice.json` del paquete armado. */
 export type IndiceDelPaquete = {
   schema: typeof PAQUETE_SCHEMA;
@@ -465,6 +480,8 @@ export type IndiceDelPaquete = {
     completos: number;
     base_insuficiente: number;
     sin_publicar: number;
+    /** Categorías de cada filtro declarado, para la barra de filtros del visor (sin su número de casos). */
+    categorias: CategoriasDeFiltro[];
   };
   carpetas: string[];
   recursos: string[];

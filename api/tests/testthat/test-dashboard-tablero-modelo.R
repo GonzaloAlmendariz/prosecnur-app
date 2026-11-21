@@ -452,6 +452,22 @@ test_that("un bloque no suma más de dos variables entre filtro de página, filt
   expect_setequal(unlist(e$details$variables), c("M5_district", "M3_edu", "E2_sex"))
 })
 
+test_that("un bloque sin aspecto, interacción ni animación y un documento sin tema salen iguales en dos pasadas", {
+  doc <- .tm_documento()
+  doc$tema <- NULL
+  doc$paginas[[1]]$bloques[[1]][c("aspecto", "interaccion", "animacion")] <- NULL
+  una <- .tablero_normalizar(doc)
+  expect_identical(.tablero_normalizar(una), una)
+  vacio <- stats::setNames(list(), character(0))
+  expect_identical(una$tema, vacio)
+  expect_identical(una$paginas[[1]]$bloques[[1]]$aspecto, vacio)
+  expect_identical(una$paginas[[1]]$bloques[[1]]$interaccion, vacio)
+  expect_identical(una$paginas[[1]]$bloques[[1]]$animacion, vacio)
+  # Y se escriben como objeto, no como arreglo.
+  expect_match(.tablero_cuerpo_json(una), '"tema":{}', fixed = TRUE)
+  expect_match(.tablero_cuerpo_json(una), '"interaccion":{}', fixed = TRUE)
+})
+
 # --- Lectura y escritura -------------------------------------------------------------
 
 test_that("guardar exige la revisión vigente, la sube y responde 409 con la vigente", {

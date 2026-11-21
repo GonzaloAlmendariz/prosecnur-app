@@ -10,18 +10,22 @@ import {
   ClipboardList,
   Clock,
   Contact,
+  Database,
   DatabaseZap,
   FileSpreadsheet,
   FileText,
   Link2,
   LayoutGrid,
   Layers,
+  LayoutTemplate,
   Mail,
   ListChecks,
   ListOrdered,
   MapPinned,
+  Package,
   PhoneCall,
   PlugZap,
+  Presentation,
   Route,
   Search,
   ShieldAlert,
@@ -55,7 +59,7 @@ import {
   CALC_MUESTRA_UNIVERSIDAD_PESTANAS,
 } from "./navegacion/catalogos/calcMuestra";
 import { PROCESAMIENTO_PESTANAS } from "./navegacion/catalogos/procesamiento";
-import { DASHBOARD_PESTANAS } from "./navegacion/catalogos/dashboard";
+import { DASHBOARD_PESTANAS, SECCION_DASHBOARD_ANTERIOR } from "./navegacion/catalogos/dashboard";
 import { EDITOR_FORMULARIOS_PESTANAS } from "./navegacion/catalogos/editorFormularios";
 
 export type ProsecnurModuleSlug =
@@ -96,6 +100,13 @@ export type ProsecnurModuleSectionMeta = ProsecnurNavigationLeafMeta & {
    * dirección (`seccion=`) no cambia; sólo lo que se lee en la píldora.
    */
   labelsPorVariante?: Readonly<Record<string, string>>;
+  /**
+   * Las pestañas de la sección no son un catálogo: las crea el usuario y se
+   * resuelven contra el documento en tiempo de ejecución (`pestana=<id estable>`).
+   * Es el caso de las páginas de Diseño y los recorridos del tablero (ADR 0151 §9).
+   * Una sección así declara `tabs: []` y el manifiesto no enumera pestañas suyas.
+   */
+  pestanasDelDocumento?: true;
 };
 
 /**
@@ -954,14 +965,49 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     tone: MODULE_TONES.dashboard,
     to: "/tablero",
     landingKind: "section",
+    // La primera sección es el Dashboard actual y es donde aterriza el módulo
+    // (decisión C1: sigue abriendo ahí mientras se construye el tablero nuevo).
+    // Las cuatro siguientes son el tablero nuevo (ADR 0151, enmienda de secciones).
     sections: [
       {
-        id: "dashboard",
-        label: "Dashboard",
+        id: SECCION_DASHBOARD_ANTERIOR,
+        label: "Tablero anterior",
         icon: IconDashboard,
         to: "/tablero",
         layoutPolicy: "viewport",
         tabs: DASHBOARD_PESTANAS,
+      },
+      {
+        id: "datos",
+        label: "Datos",
+        icon: Database,
+        to: "/tablero?seccion=datos",
+        layoutPolicy: "viewport",
+      },
+      {
+        id: "diseno",
+        label: "Diseño",
+        icon: LayoutTemplate,
+        to: "/tablero?seccion=diseno",
+        layoutPolicy: "viewport",
+        tabs: [],
+        pestanasDelDocumento: true,
+      },
+      {
+        id: "recorridos",
+        label: "Recorridos",
+        icon: Presentation,
+        to: "/tablero?seccion=recorridos",
+        layoutPolicy: "viewport",
+        tabs: [],
+        pestanasDelDocumento: true,
+      },
+      {
+        id: "publicacion",
+        label: "Publicación",
+        icon: Package,
+        to: "/tablero?seccion=publicacion",
+        layoutPolicy: "viewport",
       },
     ],
   },

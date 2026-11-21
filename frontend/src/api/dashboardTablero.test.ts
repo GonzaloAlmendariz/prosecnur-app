@@ -7,6 +7,7 @@ import {
   apiTableroLeer,
   apiTableroPaqueteLanzar,
   apiTableroPaqueteResumen,
+  apiTableroPlantilla,
   apiTableroResolver,
 } from "./dashboardTablero";
 import { ApiError, SESSION_KEY } from "./core";
@@ -153,6 +154,26 @@ describe("apiTableroResolver", () => {
     responde({ ok: true, revision: 0, resultados: [], consultas: [] });
     await apiTableroResolver();
     expect(pedido().cuerpo).toEqual({});
+  });
+});
+
+describe("apiTableroPlantilla", () => {
+  it("pide la plantilla por su clave y devuelve el documento armado, sin guardarlo", async () => {
+    responde({
+      ok: true,
+      documento: { ...DOC_R, revision: 0 },
+      avisos: [{ codigo: "pocas_barras", mensaje: "Solo 1 pregunta de una opción tiene de 2 a 8 opciones con casos." }, { codigo: "x" }],
+    });
+    const { documento: t, avisos } = await apiTableroPlantilla("panorama");
+    const p = pedido();
+    expect(p.url).toBe("/api/dashboard/tablero/plantilla");
+    expect(p.init.method).toBe("POST");
+    expect(p.cuerpo).toEqual({ clave: "panorama" });
+    expect(t.paginas[0].id).toBe("p1");
+    expect(avisos, "un aviso sin mensaje no se inventa").toEqual([
+      { codigo: "pocas_barras", mensaje: "Solo 1 pregunta de una opción tiene de 2 a 8 opciones con casos." },
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

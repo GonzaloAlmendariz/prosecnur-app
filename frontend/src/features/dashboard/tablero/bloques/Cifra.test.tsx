@@ -1,0 +1,138 @@
+// @vitest-environment happy-dom
+/**
+ * Cifra destacada en los tres estados de una celda (ADR 0151 §7), con cifras de
+ * los paquetes reales de acnur_acg y acrconta.
+ */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { CargaDeBloque } from "../modelo/contratoVista";
+import { ESPACIO_PORCENTAJE as E } from "../modelo/formato";
+import { Cifra } from "./Cifra";
+import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+const sexoHombre = [{ variable: "E2_sex", codigo: "1" }];
+const solidaridad = bloqueDePrueba("cifra", { variables: ["D1_messages"] }, { titulo: "Recuerda mensajes de solidaridad", codigo: "1" });
+
+function pintar(bloque = solidaridad, carga: CargaDeBloque, filtro = contextoDePrueba().filtro) {
+  act(() => root.render(<Cifra bloque={bloque} carga={carga} contexto={contextoDePrueba(filtro)} resaltado={null} />));
+  return host;
+}
+const texto = () => host.textContent ?? "";
+
+describe("Cifra", () => {
+  it("publicable: la cifra de R, su barra fina y la base", () => {
+    const r = resultadoDePrueba("frecuencia", 1283, [
+      ["1", "Sí", 0.436477007014809, 560, "publicable"],
+      ["2", "No", 0.55962587685113, 718, "publicable"],
+      ["99", "No responde", 0.00389711613406079, 5, "publicable"],
+    ]);
+    pintar(solidaridad, { estado: "listo", resultado: r });
+    expect(host.querySelector(".tb-cifra-num")?.textContent).toBe(`43.6${E}%`);
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Sí");
+    expect(texto()).toContain("Base: 1,283 casos");
+    expect(host.querySelector<HTMLElement>(".tb-cifra-mini > i")?.style.width).toBe("43.6477007014809%");
+    expect(host.querySelector("h3")?.textContent).toBe("Recuerda mensajes de solidaridad");
+    expect(host.querySelector("article")?.getAttribute("aria-labelledby")).toBe(host.querySelector("h3")?.id);
+  });
+
+  it("base insuficiente: el conteo de la opción, nunca su porcentaje", () => {
+    const mision = bloqueDePrueba("cifra", { variables: ["p7"] }, { titulo: "Conoce la misión y los propósitos", codigo: "1" });
+    const r = resultadoDePrueba(
+      "frecuencia",
+      22,
+      [
+        ["1", "Sí", null, 15, "base_insuficiente"],
+        ["2", "No", null, 7, "base_insuficiente"],
+      ],
+      [{ variable: "p6", codigo: "1" }],
+    );
+    pintar(mision, { estado: "listo", resultado: r }, [{ variable: "p6", codigo: "1" }]);
+    expect(host.querySelector(".tb-cifra-num")?.textContent).toBe("15 de 22 casos");
+    expect(texto()).toContain("Conteo, sin porcentaje: menos de 30 casos");
+    expect(texto()).not.toContain("%");
+    expect(host.querySelector(".tb-cifra-mini")).toBeNull();
+  });
+
+  it("sin cifra con filtro: guion, el estado y la causa en llano", () => {
+    const r = resultadoDePrueba(
+      "frecuencia",
+      640,
+      [
+        ["1", "Sí", null, null, "suprimida"],
+        ["2", "No", 0.595, 381, "publicable"],
+        ["99", "No responde", null, null, "suprimida"],
+      ],
+      sexoHombre,
+    );
+    pintar(solidaridad, { estado: "listo", resultado: r }, sexoHombre);
+    expect(host.querySelector(".tb-guion")).not.toBeNull();
+    expect(host.querySelector(".tb-cifra-num")?.textContent).toBe("");
+    expect(texto()).toContain("Sin cifra con este filtro");
+    expect(texto()).toContain("Una respuesta tiene menos de 5 casos y no se publican cifras que permitan deducirla.");
+    expect(texto()).not.toMatch(/oculta|suprimid|proteg/i);
+  });
+
+  it("sin cifra porque el filtro entero tiene menos de 5 casos", () => {
+    // Base menor que el mínimo: el motor no manda filas (aviso base_suprimida), así no se ve qué opciones tienen casos.
+    const r = resultadoDePrueba("frecuencia", null, [], [{ variable: "E2_sex", codigo: "3" }]);
+    pintar(solidaridad, { estado: "listo", resultado: r }, [{ variable: "E2_sex", codigo: "3" }]);
+    expect(texto()).toContain("Sin cifra con este filtro");
+    expect(texto()).toContain("Este filtro tiene menos de 5 casos.");
+    expect(host.querySelector(".tb-cifra-rot")).toBeNull();
+  });
+
+  it("sin filtro, una opción sin cifra tiene menos de 5 casos (no hay supresión complementaria)", () => {
+    const r = resultadoDePrueba("frecuencia", 1283, [
+      ["1", "Sí", null, null, "suprimida"],
+      ["2", "No", 0.99, 1279, "publicable"],
+    ]);
+    pintar(solidaridad, { estado: "listo", resultado: r });
+    expect(texto()).toContain("Sin cifra");
+    expect(texto()).not.toContain("con este filtro");
+    expect(texto()).toContain("Esta respuesta tiene menos de 5 casos.");
+  });
+
+  it("conteo de casos: el número con su rótulo debajo y sin base", () => {
+    const casos = bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" });
+    const r = resultadoDePrueba("conteo", 1283, [["casos", "Casos", 1283, 1283, "publicable", null]]);
+    pintar(casos, { estado: "listo", resultado: r });
+    expect(host.querySelector(".tb-cifra-num")?.textContent).toBe("1,283");
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Casos");
+    expect(texto()).not.toContain("Base");
+  });
+
+  it("el título es el rótulo corto, nunca el nombre del tipo; el enunciado queda al pasar el puntero", () => {
+    const r = resultadoDePrueba("frecuencia", 1283, [["1", "Sí", 0.0288, 37, "publicable"]]);
+    pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1" }), { estado: "listo", resultado: r });
+    const h3 = host.querySelector("h3");
+    expect(h3?.textContent).toBe("Sabe qué es ACNUR");
+    expect(h3?.getAttribute("title")).toBe("¿Sabe qué es ACNUR?");
+    pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { codigo: "1" }), { estado: "listo", resultado: r });
+    expect(host.querySelector("h3")?.textContent).not.toBe("Cifra destacada");
+    pintar(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }), { estado: "listo", resultado: r });
+    expect(host.querySelector("h3")?.textContent).toBe("Casos");
+  });
+
+  it("espera y error dentro del marco", () => {
+    pintar(solidaridad, { estado: "cargando" });
+    expect(host.querySelector("[aria-busy='true']")).not.toBeNull();
+    expect(host.querySelector("h3")?.textContent).toBe("Recuerda mensajes de solidaridad");
+    pintar(solidaridad, { estado: "error", mensaje: "El paquete no trae el archivo datos/p1/todos.json." });
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("El paquete no trae el archivo");
+  });
+});

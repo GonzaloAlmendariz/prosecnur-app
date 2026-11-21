@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
+import type { Bloque, CategoriasDeFiltro, Pagina, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+import { rotuloDelFiltro } from "../features/dashboard/tablero/vista/BarraFiltros";
+import { ArchivoAusente, desdeSegmento, filtroDeRuta, filtrosDeLaBarra, origenDelPaquete, rutaDeEstado, segmento, type LectorDeArchivos } from "./origenPaquete";
+
+const consulta = (variables: string[], cortes = true) => ({ medida: "frecuencia" as const, variables, cruce: null, cortes, filtro: null, items: [], comparar_total: false });
+const bloque = (id: string, variables: string[], cortes = true): Bloque => ({
+  id,
+  tipo: "barras",
+  posicion: { col: 0, fila: 0, ancho: 4, alto: 4 },
+  consulta: consulta(variables, cortes),
+  aspecto: {},
+  interaccion: {},
+  animacion: {},
+});
+const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [bloque("edu", ["M3_edu"]), bloque("emp", ["M4"], false), bloque("sexo", ["E2_sex"])] };
+const tablero: Tablero = { ...tableroVacio(), rotulos: { E2_sex: "Sexo" }, cortes: { variables: ["E2_sex", "M3_edu"], cruzar_dos: true, formas: { E2_sex: "segmentado" } }, paginas: [pagina] };
+
+const resultado = (codigo: string, etiqueta: string, corte: { variable: string; codigo: string }[] = []) => ({
+  medida: "frecuencia",
+  variables: ["x"],
+  cruce: null,
+  corte,
+  ponderado: false,
+  escala: "proporcion",
+  orden_filas: "cuestionario",
+  proporciones_suman_uno: true,
+  base: 100,
+  avisos: [],
+  celdas: [{ codigo, etiqueta, segmento_codigo: null, segmento_etiqueta: null, valor: 1, n: 100, denominador: 100, estado: "publicable" }],
+});
+
+describe("nombres de archivo del paquete, iguales a los de R", () => {
+  it("segmento: letras, dígitos, guion y guion bajo tal cual; lo demás como ~ y su byte en hexadecimal", () => {
+    expect(segmento("E2_sex")).toBe("E2_sex");
+    expect(segmento("Han aumentado")).toBe("Han~20aumentado");
+    expect(segmento("año")).toBe("a~C3~B1o");
+    expect(desdeSegmento("a~C3~B1o")).toBe("año");
+  });
+
+  it("ruta de un estado: sin filtro, uno y dos en el orden de los filtros declarados", () => {
+    expect(rutaDeEstado("p1", [], ["E2_sex"])).toBe("datos/p1/todos.json");
+    expect(rutaDeEstado("p1", [{ variable: "E2_sex", codigo: "1" }], ["E2_sex"])).toBe("datos/p1/E2_sex=1.json");
+    expect(rutaDeEstado("p1", [{ variable: "M3_edu", codigo: "2" }, { variable: "E2_sex", codigo: "1" }], ["E2_sex", "M3_edu"])).toBe(
+      "datos/p1/E2_sex=1+M3_edu=2.json",
+    );
+    expect(filtroDeRuta("datos/p1/M5_district=ate.json")).toEqual({ pagina: "p1", filtro: { variable: "M5_district", codigo: "ate" } });
+    expect(filtroDeRuta("datos/p1/E2_sex=1+M3_edu=2.json")).toBeNull();
+  });
+});
+
+describe("origen del paquete", () => {
+  it("cada bloque lee el estado que pide: el que no responde y el de la propia variable leen todos.json", async () => {
+    const leidos: string[] = [];
+    const archivos: Record<string, unknown> = {
+      "datos/p1/todos.json": { pagina: "p1", corte: [], resultados: [{ bloque: "emp", resultado: resultado("t", "Total") }, { bloque: "sexo", resultado: resultado("1", "Hombre") }] },
+      "datos/p1/E2_sex=1.json": { pagina: "p1", corte: [{ variable: "E2_sex", codigo: "1" }], resultados: [{ bloque: "edu", resultado: resultado("2", "Secundaria", [{ variable: "E2_sex", codigo: "1" }]) }] },
+    };
+    const leer: LectorDeArchivos = async (ruta) => {
+      leidos.push(ruta);
+      if (!(ruta in archivos)) throw new ArchivoAusente(ruta);
+      return archivos[ruta];
+    };
+    const r = await origenDelPaquete(leer, tablero).resultadosDePagina(pagina, [{ variable: "E2_sex", codigo: "1" }]);
+    expect(r.edu?.corte).toEqual([{ variable: "E2_sex", codigo: "1" }]);
+    expect(r.emp?.celdas[0].etiqueta).toBe("Total");
+    expect(r.sexo?.celdas[0].etiqueta).toBe("Hombre");
+    expect([...new Set(leidos)].sort()).toEqual(["datos/p1/E2_sex=1.json", "datos/p1/todos.json"]);
+  });
+
+  it("un estado que el paquete no trae llega como error, con la ruta", async () => {
+    const leer: LectorDeArchivos = async (ruta) => {
+      throw new ArchivoAusente(ruta);
+    };
+    await expect(origenDelPaquete(leer, tablero).resultadosDePagina(pagina, [])).rejects.toThrow("El paquete no trae el archivo datos/p1/todos.json.");
+  });
+
+  it("filtros de la barra: códigos de los archivos y etiquetas de un bloque sin filtro, emparejadas por código", () => {
+    const indice = {
+      schema: "paquete/v1" as const,
+      generado: "",
+      visor: false,
+      resumen: { paginas: 1, bloques: 3, filtros: { variables: ["E2_sex", "M3_edu"], cruzar_dos: true }, estados: 3, completos: 3, base_insuficiente: 0, sin_publicar: 0, categorias: [] as CategoriasDeFiltro[] },
+      carpetas: [],
+      recursos: [],
+      archivos: ["tablero.json", "datos/p1/todos.json", "datos/p1/E2_sex=1.json", "datos/p1/E2_sex=2.json", "datos/p1/M3_edu=1.json", "datos/p1/E2_sex=1+M3_edu=1.json"].map((ruta) => ({ ruta, clase: "datos", bytes: 1 })),
+      peso_total_bytes: 1,
+    };
+    const sinFiltro = { sexo: null, edu: null, emp: null } as Record<string, null>;
+    const conSexo = { ...sinFiltro, sexo: resultadoNormal("1", "Hombre") };
+    const barra = filtrosDeLaBarra({ tablero, indice }, conSexo, pagina);
+    expect(barra[0]).toEqual({ variable: "E2_sex", rotulo: "Sexo", forma: "segmentado", categorias: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "2" }] });
+    expect(barra[1].categorias).toEqual([{ codigo: "1", etiqueta: "1" }]);
+
+    // Con las categorías publicadas en el índice, mandan ellas (orden y etiqueta); null se completa con el bloque.
+    const conIndice = {
+      ...indice,
+      resumen: {
+        ...indice.resumen,
+        categorias: [
+          { variable: "E2_sex", etiqueta: "¿Cuál es su sexo?", categorias: [{ codigo: "2", etiqueta: "Mujer" }, { codigo: "1", etiqueta: null }, { codigo: "3", etiqueta: "Otros" }] },
+          { variable: "M3_edu", etiqueta: "¿Cuál es el nivel educativo más alto que ha completado?", categorias: [{ codigo: "1", etiqueta: "Primaria o menos" }] },
+        ],
+      },
+    };
+    const barra2 = filtrosDeLaBarra({ tablero, indice: conIndice }, conSexo, pagina);
+    expect(barra2[0].categorias).toEqual([{ codigo: "2", etiqueta: "Mujer" }, { codigo: "1", etiqueta: "Hombre" }, { codigo: "3", etiqueta: "Otros" }]);
+    expect(barra2[1].categorias).toEqual([{ codigo: "1", etiqueta: "Primaria o menos" }]);
+    // El enunciado publicado es el del filtro: el rótulo del documento manda a la vista, el enunciado va al puntero.
+    expect(barra2[0]).toMatchObject({ rotulo: "Sexo", enunciado: "¿Cuál es su sexo?" });
+    // Sin rótulo en el documento, la barra recibe el enunciado y lo recorta (modelo/rotulos.ts).
+    expect(barra2[1]).toMatchObject({ rotulo: "¿Cuál es el nivel educativo más alto que ha completado?", enunciado: "¿Cuál es el nivel educativo más alto que ha completado?" });
+    expect(rotuloDelFiltro(barra2[1])).toEqual({ corto: "Nivel educativo más alto", completo: "¿Cuál es el nivel educativo más alto que ha completado?" });
+
+    // Con etiqueta null, el respaldo es el título de un bloque de esa misma pregunta.
+    const paginaConTitulo: Pagina = { ...pagina, bloques: pagina.bloques.map((b) => (b.id === "edu" ? { ...b, aspecto: { titulo: "¿Qué estudios tiene?" } } : b)) };
+    const sinEtiqueta = { ...conIndice, resumen: { ...conIndice.resumen, categorias: conIndice.resumen.categorias.map((c) => ({ ...c, etiqueta: null })) } };
+    expect(filtrosDeLaBarra({ tablero, indice: sinEtiqueta }, conSexo, paginaConTitulo)[1].enunciado).toBe("¿Qué estudios tiene?");
+  });
+});
+
+function resultadoNormal(codigo: string, etiqueta: string) {
+  return {
+    medida: "frecuencia" as const,
+    variables: ["E2_sex"],
+    cruce: null,
+    corte: [],
+    ponderado: false,
+    escala: "proporcion" as const,
+    orden_filas: "cuestionario",
+    proporciones_suman_uno: true,
+    base: 100,
+    avisos: [],
+    celdas: [{ codigo, etiqueta, segmento_codigo: null, segmento_etiqueta: null, valor: 1, n: 100, denominador: 100, estado: "publicable" as const, estado_crudo: null, valor_total: null, diferencia: null }],
+    partes: [],
+  };
+}

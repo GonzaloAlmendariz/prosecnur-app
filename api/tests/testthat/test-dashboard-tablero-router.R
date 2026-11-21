@@ -306,3 +306,42 @@ test_that("todas las rutas del tablero usan su serializador: un NULL sale como n
     expect_identical(as.character(out$body), '{"a":null,"b":{},"c":[]}', info = e$path)
   }
 })
+
+# --- Plantillas y filtro de página (etapa E1) -----------------------------------------------
+
+test_that("POST /plantilla devuelve un documento válido sin guardarlo; una clave desconocida es 400", {
+  sid <- .tt_abrir()
+  p <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/plantilla", list(clave = "panorama"))
+  expect_identical(p$status, 200L)
+  expect_true(isTRUE(p$json$ok))
+  doc <- p$json$documento
+  expect_identical(.tablero_normalizar(doc), doc)
+  expect_identical(doc$paginas[[1]]$id, "panorama")
+  expect_true(is.list(p$json$avisos))
+  # No guarda ni marca el proyecto.
+  expect_null(session_get(sid)$dashboard_tablero)
+  expect_false(isTRUE(session_get(sid)$project_dirty))
+  # La revisión del documento es la vigente: con ella se guarda.
+  g <- .tt_guardar(sid, doc$revision, doc)
+  expect_identical(g$status, 200L)
+
+  malo <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/plantilla", list(clave = "informe"))
+  expect_identical(malo$status, 400L)
+  expect_identical(malo$json$error$code, "E_TABLERO_PLANTILLA")
+  extra <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/plantilla", list(clave = "blanco", guardar = TRUE))
+  expect_identical(extra$status, 400L)
+})
+
+test_that("POST /resolver de un documento guardado con filtro de página falla: no publica la cifra sin filtrar", {
+  sid <- .tt_abrir()
+  doc <- .tt_documento()
+  doc$paginas[[1]]$filtro <- list(variable = "M3_edu", codigo = "3")
+  expect_identical(.tt_guardar(sid, 0L, doc)$status, 200L)
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list(bloques = list("edu")))
+  expect_identical(r$status, 400L)
+  expect_identical(r$json$error$code, "E_TABLERO_CONSULTA")
+  expect_match(r$json$error$message, "todavía no se calcula")
+  expect_identical(r$json$error$details$pagina, "p1")
+  # Sin pedir bloques (todos), igual.
+  expect_identical(.tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", list())$status, 400L)
+})

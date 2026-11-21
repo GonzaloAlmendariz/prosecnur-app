@@ -7,6 +7,7 @@
 //   GET  /api/dashboard/tablero/fuente           base, casos, peso y variables
 //   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 //   POST /api/dashboard/tablero/paquete          lanza el job; el progreso se lee en /api/jobs/<job_id>
+//   POST /api/dashboard/tablero/plantilla        {clave}: el documento armado, sin guardarlo (etapa E1)
 //
 // No se reexporta desde el barrel `client.ts`. Los normalizadores viven en
 // `features/dashboard/tablero/modelo/normalizar.ts` porque el visor publicado no
@@ -159,6 +160,42 @@ export async function apiTableroResolver(pedido: PedidoResolver = {}): Promise<R
     ),
   );
 }
+
+/** Plantillas con que se empieza un tablero (etapa E1 del plan). */
+export const PLANTILLAS_TABLERO = ["panorama", "blanco"] as const;
+export type ClavePlantilla = (typeof PLANTILLAS_TABLERO)[number];
+
+/** Lo que devuelve una plantilla: el documento armado y los avisos de lo que no pudo armar. */
+export type PlantillaArmada = {
+  /** Con `revision` = la vigente de la sesión, que es la que se manda como `expected_revision`. */
+  documento: Tablero;
+  /** En lenguaje llano, para mostrar junto al tablero (`sin_barras`, `pocas_barras`, `sin_filtros`). */
+  avisos: { codigo: string; mensaje: string }[];
+};
+
+/**
+ * Arma un tablero con una plantilla, calculada en R con las preguntas del estudio.
+ * No lo guarda ni marca el proyecto: quien llama lo guarda con `apiTableroGuardar`,
+ * que es el acto del analista (ADR 0151 §4). Una clave desconocida es 400
+ * `E_TABLERO_PLANTILLA`; un estudio sin base preparada, 409 `E_TABLERO_SIN_BASE`.
+ */
+export async function apiTableroPlantilla(clave: string): Promise<PlantillaArmada> {
+  const body = await handle<unknown>(
+    await apiFetch(`${RUTA}/plantilla`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ clave }),
+    }),
+  );
+  const crudos = esObjeto(body) && Array.isArray(body.avisos) ? body.avisos : [];
+  const avisos = crudos.flatMap((a) => {
+    if (!esObjeto(a) || typeof a.mensaje !== "string" || !a.mensaje.trim()) return [];
+    return [{ codigo: typeof a.codigo === "string" ? a.codigo : "aviso", mensaje: a.mensaje }];
+  });
+  return { documento: documentoDe(body), avisos };
+}
+
+export const E_TABLERO_SIN_BASE = "E_TABLERO_SIN_BASE";
 
 /** Base que usa el tablero y variables que ofrece, con sus categorías de filtro. */
 export async function apiTableroFuente(): Promise<FuenteDelTablero> {

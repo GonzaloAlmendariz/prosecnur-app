@@ -255,6 +255,7 @@ Gonzalo aprobó el prototipo ("El prototipo tiene mi aprobación") y decidió c�
 - **Candado de versión** (precisa la sección 3). La capacidad se exige desde la primera vez que el tablero se guarda (`revision` de 1 o más), tenga o no páginas, porque Datos se configura antes de crear una página.
 - **Lo que no viaja.** La nota del expositor de un paso y la lista de preguntas excluidas se retiran al armar el paquete. Dentro de paletas, rótulos, formas y agrupaciones solo el primer nivel es libre (nombres de lista, de pregunta o de código); debajo rige la lista cerrada.
 - **Deuda.** El anonimizador de proyectos no recorre todavía los textos libres del tablero (títulos, rótulos, titulares, notas). Se cierra antes de versionar un proyecto de referencia con tablero.
+- **Filas de una tabla.** Qué filas y columnas trae una tabla no depende de los casos del estado: con un filtro son las de la tabla sin filtro, y una base menor que 5 no trae ninguna. Si un estado listara solo las opciones con casos, se sabría qué respondió un grupo de menos de 5 personas aunque no se publique ninguna cifra.
 - **Clic en un gráfico.** En el tablero publicado un clic resalta la categoría en los demás bloques y no filtra, salvo que el analista lo cambie para un bloque. Se filtra desde la barra de filtros.
 
 ## Notas

@@ -1,0 +1,239 @@
+// =============================================================================
+// TableroModulo: las secciones del tablero nuevo (ADR 0151; plan de construcción,
+// etapa E1). Lo monta `DashboardRuta` con `lazyWithReload` cuando la dirección
+// nombra Datos, Diseño, Recorridos o Publicación; la sección "Tablero anterior"
+// sigue siendo `DashboardPage` (decisión C1).
+//
+// Diseño muestra Empezar mientras el tablero no tiene páginas y, después, la
+// página activa con las cifras que R calcula. Vista previa es un estado de Diseño
+// (`vista=previa`) con la barra de filtros. Datos, Recorridos y Publicación llegan
+// en sus etapas y por ahora dicen que están en construcción.
+// =============================================================================
+
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { Alert } from "../../../components/Alert";
+import { PageFrame } from "../../../components/PageFrame";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
+import { esSeccionTablero, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
+import { useSeccion } from "../../../lib/navegacion/useDireccion";
+import { LayoutTemplate, RotateCcw } from "../../../vendor/lucide-react";
+import type { ClavePlantilla } from "../../../api/dashboardTablero";
+import { barraDelModulo } from "./BarraDelModulo";
+import { Empezar } from "./editor/Empezar";
+import { EditorDiseno } from "./editor/EditorDiseno";
+import { useLectorStore } from "./estado/useLectorStore";
+import { olvidarResultados, useResultados } from "./estado/useResultados";
+import { useTableroStore } from "./estado/useTableroStore";
+import { CabeceraDelLector, VistaPrevia } from "./lector/VistaPrevia";
+import type { Filtro, Tablero } from "./modelo/tipos";
+import { resolverPagina } from "./navegacion/pestanasTablero";
+import { useAlcanceTablero } from "./navegacion/useAlcanceTablero";
+import { useAnchoDelTablero } from "./navegacion/useAnchoDelTablero";
+import { PaginaRender } from "./vista/PaginaRender";
+import "../../../app/tokens-datos.css";
+import "./bloques/bloques.css";
+import "./tablero.css";
+
+const SIN_FILTRO: readonly Filtro[] = [];
+
+/** El filtro de la dirección que el tablero admite: variables declaradas y, sin `cruzar_dos`, una sola. */
+function filtroAdmitido(tablero: Tablero | null, pedido: readonly Filtro[]): readonly Filtro[] {
+  if (!tablero || !pedido.length) return SIN_FILTRO;
+  const declarados = pedido.filter((f) => tablero.cortes.variables.includes(f.variable));
+  return tablero.cortes.cruzar_dos ? declarados.slice(0, 2) : declarados.slice(0, 1);
+}
+
+const ROTULO_EN_CONSTRUCCION: Record<Exclude<SeccionTableroId, "diseno">, string> = {
+  datos: "Datos está en construcción",
+  recorridos: "Recorridos está en construcción",
+  publicacion: "Publicación está en construcción",
+};
+
+function SeccionEnConstruccion({ seccion, onIrADiseno }: { seccion: Exclude<SeccionTableroId, "diseno">; onIrADiseno: () => void }) {
+  return (
+    <div className="tablero-construccion">
+      <EmptyState
+        icon={<LayoutTemplate size={22} aria-hidden="true" />}
+        title={ROTULO_EN_CONSTRUCCION[seccion]}
+        hint="Por ahora el tablero se arma en Diseño."
+        cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir a Diseño</PulsoButton>}
+      />
+    </div>
+  );
+}
+
+export default function TableroModulo() {
+  const { seccion: seccionPedida, pestana, irA } = useSeccion("dashboard");
+  const seccion: SeccionTableroId = esSeccionTablero(seccionPedida) ? seccionPedida : "diseno";
+  const alcance = useAlcanceTablero();
+  const [creando, setCreando] = useState<ClavePlantilla | null>(null);
+
+  const carga = useTableroStore((s) => s.carga);
+  const errorDeCarga = useTableroStore((s) => s.errorDeCarga);
+  const documento = useTableroStore((s) => s.documento);
+  const guardado = useTableroStore((s) => s.guardado);
+  const estadoDeGuardado = useTableroStore((s) => s.estadoDeGuardado);
+  const errorDeGuardado = useTableroStore((s) => s.errorDeGuardado);
+  const fuente = useTableroStore((s) => s.fuente);
+  const cargaDeFuente = useTableroStore((s) => s.cargaDeFuente);
+  const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
+  const sinBase = useTableroStore((s) => s.sinBase);
+  const avisosDePlantilla = useTableroStore((s) => s.avisosDePlantilla);
+  const navigate = useNavigate();
+
+  // Primera lectura, y otra vez si cambia el proyecto o la sesión: el estado anterior no vale.
+  useEffect(() => {
+    const leer = () => {
+      const s = useTableroStore.getState();
+      if (s.carga === "inicial") void s.cargar();
+      if (s.cargaDeFuente === "inicial") void s.cargarFuente();
+    };
+    leer();
+    const alCambiarDeSesion = () => {
+      useTableroStore.getState().reiniciar();
+      useLectorStore.getState().reiniciar();
+      olvidarResultados();
+      leer();
+    };
+    window.addEventListener("pulso:session-changed", alCambiarDeSesion);
+    return () => {
+      window.removeEventListener("pulso:session-changed", alCambiarDeSesion);
+      // Lo pendiente se escribe al salir del módulo, sin esperar la pausa.
+      void useTableroStore.getState().guardarAhora();
+    };
+  }, []);
+
+  const { pagina, retirada } = useMemo(
+    () => (documento ? resolverPagina(documento, pestana) : { pagina: null, retirada: false }),
+    [documento, pestana],
+  );
+  const vistaPrevia = seccion === "diseno" && alcance.vistaPrevia && pagina !== null;
+  const filtro = useMemo(
+    () => (vistaPrevia ? filtroAdmitido(documento, alcance.filtro) : SIN_FILTRO),
+    [vistaPrevia, documento, alcance.filtro],
+  );
+  const { cargas, calculando } = useResultados(seccion === "diseno" ? pagina : null, guardado, filtro, documento?.territorio ?? null);
+  const { columnas, movimientoReducido } = useAnchoDelTablero();
+  const resaltado = useLectorStore((s) => s.resaltado);
+  const resaltar = useLectorStore((s) => s.resaltar);
+
+  const elegirPlantilla = async (clave: ClavePlantilla) => {
+    setCreando(clave);
+    const primera = await useTableroStore.getState().crearDesdePlantilla(clave);
+    setCreando(null);
+    if (primera) irA("pestana", primera, { replace: true });
+  };
+
+  const enEmpezar = seccion === "diseno" && carga === "listo" && documento !== null && documento.paginas.length === 0;
+  // Mientras R arma y guarda una plantilla, Empezar ya no es el estado final: sin esto la vista
+  // seguía marcada como lista entre el clic y la página nueva, y el QA capturaba los bloques cargando.
+  const listo =
+    carga === "error" ||
+    (carga === "listo" &&
+      creando === null &&
+      (seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando)));
+
+  const notices = estadoDeGuardado === "conflicto" ? (
+    <Alert
+      kind="warn"
+      acciones={(
+        <PulsoButton variant="secondary" size="sm" onClick={() => void useTableroStore.getState().volverACargar()}>
+          <RotateCcw size={14} aria-hidden="true" />
+          Volver a cargar
+        </PulsoButton>
+      )}
+    >
+      <strong>El tablero cambió.</strong> Se guardó otra versión desde que lo abriste; lo que cambiaste aquí no se guardó.
+    </Alert>
+  ) : estadoDeGuardado === "error" && errorDeGuardado && pagina ? (
+    <Alert kind="error">
+      <strong>No se pudo guardar.</strong> {errorDeGuardado}
+    </Alert>
+  ) : seccion === "diseno" && pagina && avisosDePlantilla.length ? (
+    // Lo que la plantilla no pudo armar, en las palabras de R. Se ve junto al tablero recién armado.
+    <Alert kind="info">
+      {avisosDePlantilla.map((m) => <span key={m} className="tablero-aviso-plantilla">{m}</span>)}
+    </Alert>
+  ) : null;
+
+  let cuerpo;
+  if (seccion !== "diseno") {
+    cuerpo = <SeccionEnConstruccion seccion={seccion} onIrADiseno={() => irA("seccion", "diseno")} />;
+  } else if (carga === "inicial" || carga === "cargando") {
+    cuerpo = <LoadingBlock label="Abriendo el tablero" />;
+  } else if (carga === "error" || !documento) {
+    cuerpo = (
+      <ErrorBlock
+        label="No se pudo abrir el tablero"
+        causa={errorDeCarga ?? "No se pudo leer el tablero."}
+        acciones={<PulsoButton variant="secondary" size="sm" onClick={() => void useTableroStore.getState().cargar()}>Reintentar</PulsoButton>}
+      />
+    );
+  } else if (enEmpezar || !pagina) {
+    cuerpo = (
+      <Empezar
+        fuente={fuente}
+        cargandoFuente={cargaDeFuente === "cargando" || cargaDeFuente === "inicial"}
+        errorDeFuente={errorDeFuente}
+        sinBase={sinBase}
+        onPrepararBase={() => navigate("/analitica")}
+        creando={creando}
+        errorAlCrear={creando === null ? errorDeGuardado : null}
+        onElegir={(clave) => void elegirPlantilla(clave)}
+      />
+    );
+  } else {
+    cuerpo = (
+      <EditorDiseno
+        tablero={documento}
+        pagina={pagina}
+        retirada={retirada}
+        onPagina={(id) => irA("pestana", id)}
+        cabecera={vistaPrevia ? <CabeceraDelLector tablero={documento} fuente={fuente} /> : null}
+        sobreLaPagina={vistaPrevia ? (
+          <VistaPrevia tablero={documento} fuente={fuente} filtro={filtro} onFiltro={alcance.ponerFiltro} />
+        ) : null}
+      >
+        <PaginaRender
+          tablero={documento}
+          pagina={pagina}
+          cargas={cargas}
+          filtro={filtro}
+          columnas={columnas}
+          modo={vistaPrevia ? "lector" : "editor"}
+          movimientoReducido={movimientoReducido}
+          resaltado={resaltado}
+          alResaltar={resaltar}
+          alCambiarFiltro={alcance.ponerFiltro}
+        />
+      </EditorDiseno>
+    );
+  }
+
+  return (
+    <PageFrame
+      title="Dashboard"
+      headerMode="sr-only"
+      layout="canvas"
+      scrollOwner="page"
+      className="tablero-modulo"
+      resetScrollKey={`${seccion}/${pagina?.id ?? ""}`}
+      auditReady={listo ? "tablero" : false}
+      chrome={barraDelModulo({
+        // Sin páginas todavía es un tablero nuevo: la barra no muestra estado de guardado.
+        titulo: documento && documento.paginas.length ? documento.identidad.titulo : null,
+        estadoDeGuardado,
+        conVistaPrevia: seccion === "diseno" && pagina !== null,
+        vistaPrevia,
+        onVistaPrevia: alcance.ponerVistaPrevia,
+        onGuardarDeNuevo: () => void useTableroStore.getState().guardarAhora(),
+      })}
+      notices={notices}
+    >
+      {cuerpo}
+    </PageFrame>
+  );
+}

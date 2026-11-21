@@ -1,6 +1,6 @@
 import "./theme/tokens.css";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Eye,
   EyeOff,
@@ -69,6 +69,7 @@ export default function DashboardPage({
   paletas: paletasProp,
   publicar: publicarProp,
   fuente: fuenteProp,
+  secciones: seccionesProp,
 }: {
   publicMode?: boolean;
   /**
@@ -90,6 +91,11 @@ export default function DashboardPage({
   publicar?: ControlDePanel;
   /** La fuente del tablero, «Datos» (`?panel=fuente`): reemplaza el tablero mientras está abierta. */
   fuente?: ControlDePanel;
+  /**
+   * Las secciones del módulo (Tablero anterior y las cuatro del tablero nuevo, decisión C1). Las da
+   * `DashboardRuta`, dentro del Router; la publicación no las recibe y no las muestra.
+   */
+  secciones?: ReactNode;
 } = {}) {
   // Modo público (deploy a HF/Fly): backend real, pero UI sin shell admin.
   // Misma desactivación de autosave (el .pulso del server es read-only;
@@ -220,6 +226,7 @@ export default function DashboardPage({
           <ModuleCommandBar
             modulo="dashboard"
             ariaLabel="Edición del dashboard"
+            secciones={seccionesProp}
             className="dash-admin-toolbar dash-editor-commandbar"
             contexto={
               // Sin `last_deploy` la zona quedaba vacía y toda la banda pesaba a

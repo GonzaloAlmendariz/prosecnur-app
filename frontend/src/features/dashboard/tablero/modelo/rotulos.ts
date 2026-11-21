@@ -1,0 +1,88 @@
+/**
+ * Rótulo corto de una pregunta, para el título de un bloque y el nombre de un
+ * filtro (prototipo aprobado, `TB.rotuloCorto`). Manda el rótulo que puso el
+ * analista (`rotulos[variable]`); este recorte es el de partida cuando no hay.
+ *
+ * Quita los signos de pregunta y exclamación, la cláusula de entrada ("En
+ * comparación con el año pasado,", "Si respondió sí:"), la fórmula
+ * interrogativa ("¿Cuál es el", "¿En qué", "¿Cree que") y corta antes del
+ * primer verbo o "que" que abre una subordinada. Deja hasta cuatro palabras,
+ * corta en frontera de palabra y nunca termina en preposición, artículo ni
+ * conjunción. El enunciado completo va en el título al pasar el puntero.
+ *
+ * Archivo puro: sin React, sin `src/lib`, `src/api` ni `src/components`.
+ */
+
+export const PALABRAS_DEL_ROTULO = 4;
+
+const SIGNOS = /[¿?¡!"\u201C\u201D\u00AB\u00BB]/g;
+/** Palabras con las que un rótulo no puede terminar. */
+const COLGANTES = new Set([
+  "a", "al", "ante", "con", "de", "del", "desde", "e", "el", "en", "entre", "hacia", "hasta", "la", "las", "lo", "los",
+  "mi", "mis", "ni", "o", "para", "por", "que", "según", "sin", "sobre", "su", "sus", "tu", "tus", "u", "un", "una", "unos", "unas", "y",
+  "ese", "esa", "esos", "esas", "este", "esta", "estos", "estas",
+]);
+/** Fórmula interrogativa o de opinión al inicio. */
+const ENTRADA =
+  /^(?:(?:en|de|con|a|por|para)\s+)?(?:qu[eé]|cu[aá]l(?:es)?|c[oó]mo|d[oó]nde|cu[aá]ndo|cu[aá]nt[oa]s?|qui[eé]n(?:es)?)(?=\s|$)\s*(?:(?:es|son|fue|era|describe|considera|cree)(?=\s|$)\s*(?:mejor\s+)?)?/i;
+const OPINION = /^(?:usted\s+)?(?:cree|considera|piensa|dir[ií]a|sabe|recuerda|siente)\s+que\s+/i;
+const ARTICULO = /^(?:el|la|los|las|su|sus|un|una|lo)\s+/i;
+/** Palabras que abren una subordinada o son el verbo de la pregunta: el rótulo termina antes. */
+const CORTE = new Set([
+  "que", "cuando", "donde", "porque", "si", "vive", "viven", "tiene", "tienen", "ha", "han", "es", "son", "está", "están",
+  "fue", "fueron", "completó", "trabaja", "realiza", "cuenta", "cuentan", "puede", "pueden", "debe", "suelen", "suele",
+]);
+
+function capitalizar(t: string): string {
+  return t ? t.charAt(0).toLocaleUpperCase("es") + t.slice(1) : t;
+}
+
+function sinColgantes(palabras: string[]): string[] {
+  const out = [...palabras];
+  while (out.length > 1 && COLGANTES.has(out[out.length - 1].toLocaleLowerCase("es"))) out.pop();
+  return out;
+}
+
+/** ¿El texto parece un enunciado de pregunta y no un rótulo? */
+export function esEnunciado(texto: string): boolean {
+  const t = texto.trim();
+  return /[¿?]/.test(t) || t.split(/\s+/).length > 6;
+}
+
+/** Rótulo corto de un enunciado. Un texto que ya es corto queda igual. */
+export function rotuloCorto(enunciado: string, maximo = PALABRAS_DEL_ROTULO): string {
+  const limpio = enunciado.replace(/\s+/g, " ").trim();
+  if (!limpio) return "";
+  if (!esEnunciado(limpio)) return limpio;
+  let t = limpio.replace(SIGNOS, "").trim();
+  // Cláusula de entrada: lo que va antes de la primera coma o dos puntos, si después queda una pregunta.
+  const m = /^[^,:]{3,60}[,:]\s*(.+)$/.exec(t);
+  if (m && m[1].split(" ").length >= 2) t = m[1];
+  t = t.replace(ENTRADA, "").replace(OPINION, "").replace(ARTICULO, "").trim();
+  const palabras = t.split(" ").filter(Boolean);
+  // "Sabe qué es ACNUR": tras un interrogativo el verbo es parte de la pregunta y no corta.
+  const interrogativo = /^(?:qu[eé]|cu[aá]l(?:es)?|c[oó]mo|d[oó]nde|qui[eé]n(?:es)?)$/i;
+  const corte = palabras.findIndex(
+    (p, i) => i > 0 && CORTE.has(p.toLocaleLowerCase("es").replace(/[.,;:]$/, "")) && !interrogativo.test(palabras[i - 1]),
+  );
+  const hasta = palabras.slice(0, corte > 0 ? corte : palabras.length).slice(0, maximo).map((p) => p.replace(/[.,;:]$/, ""));
+  const final = sinColgantes(hasta);
+  return capitalizar(final.join(" ") || limpio.split(" ").slice(0, maximo).join(" "));
+}
+
+/**
+ * Rótulo de una pregunta: el corto del documento, o el recorte del enunciado.
+ * Devuelve también el enunciado completo cuando el rótulo lo acorta.
+ */
+export function rotuloDePregunta(
+  variable: string | null,
+  enunciado: string | null,
+  rotulos: Readonly<Record<string, string>>,
+): { rotulo: string; completo: string | null } {
+  const propio = variable ? rotulos[variable] : undefined;
+  const texto = enunciado?.trim() || "";
+  if (propio) return { rotulo: propio, completo: texto && texto !== propio ? texto : null };
+  if (!texto) return { rotulo: variable ?? "", completo: null };
+  const corto = rotuloCorto(texto);
+  return { rotulo: corto, completo: corto !== texto ? texto : null };
+}

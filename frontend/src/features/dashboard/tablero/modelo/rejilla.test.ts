@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { acomodar, altoEnPixeles, choca, columnasPorAncho, filasOcupadas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
+
+const b = (id: string, col: number, fila: number, ancho: number, alto: number): ConPosicion => ({ id, posicion: { col, fila, ancho, alto } });
+const pos = (xs: ConPosicion[]) => Object.fromEntries(xs.map((x) => [x.id, [x.posicion.col, x.posicion.fila, x.posicion.ancho, x.posicion.alto]]));
+const sinSolapes = (xs: ConPosicion[]) =>
+  xs.every((x, i) => xs.every((y, j) => i === j || !choca(x.posicion, y.posicion)));
+
+describe("rejilla de 12 columnas", () => {
+  it("choca solo si comparten una celda (los bordes que se tocan no chocan)", () => {
+    expect(choca({ col: 0, fila: 0, ancho: 4, alto: 2 }, { col: 3, fila: 1, ancho: 2, alto: 2 })).toBe(true);
+    expect(choca({ col: 0, fila: 0, ancho: 4, alto: 2 }, { col: 4, fila: 0, ancho: 2, alto: 2 })).toBe(false);
+    expect(choca({ col: 0, fila: 0, ancho: 4, alto: 2 }, { col: 0, fila: 2, ancho: 4, alto: 2 })).toBe(false);
+  });
+
+  it("acomodar compacta hacia arriba y no deja solapes", () => {
+    const r = acomodar([b("a", 0, 3, 6, 2), b("b", 6, 5, 6, 2), b("c", 0, 9, 12, 1)]);
+    expect(pos(r)).toEqual({ a: [0, 0, 6, 2], b: [6, 0, 6, 2], c: [0, 2, 12, 1] });
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("el bloque movido gana el empate y el vecino cede su lugar", () => {
+    const r = acomodar([b("a", 0, 0, 6, 2), b("m", 0, 0, 6, 2)], "m");
+    expect(pos(r)).toEqual({ m: [0, 0, 6, 2], a: [0, 2, 6, 2] });
+  });
+
+  it("acomodar recorta un ancho mayor que la rejilla y conserva el orden de entrada", () => {
+    const r = acomodar([b("z", 10, 0, 20, 1), b("y", 0, 4, 3, 1)]);
+    expect(r.map((x) => x.id)).toEqual(["z", "y"]);
+    expect(pos(r).z).toEqual([0, 0, 12, 1]);
+  });
+
+  it("no muta lo que recibe", () => {
+    const entrada = [b("a", 0, 5, 4, 2)];
+    acomodar(entrada);
+    expect(entrada[0].posicion.fila).toBe(5);
+  });
+
+  it("filas ocupadas y alto en píxeles", () => {
+    expect(filasOcupadas([b("a", 0, 0, 3, 3), b("b", 0, 3, 6, 9)])).toBe(12);
+    expect(filasOcupadas([])).toBe(0);
+    expect(altoEnPixeles(1)).toBe(36);
+    expect(altoEnPixeles(3)).toBe(3 * 36 + 2 * 12);
+  });
+});
+
+describe("reflujo a 6 y a 1 columna", () => {
+  const pagina = [b("c1", 0, 0, 3, 3), b("c2", 3, 0, 3, 3), b("c3", 6, 0, 3, 3), b("c4", 9, 0, 3, 3), b("ancho", 0, 3, 8, 6), b("chico", 8, 3, 4, 4)];
+
+  it("en 12 columnas no cambia nada", () => {
+    expect(pos(reflujo(pagina, 12))).toEqual(pos(pagina));
+  });
+
+  it("en 6: dos cifras por fila, un bloque ancho ocupa las 6, en orden de lectura y sin solapes", () => {
+    const r = reflujo(pagina, 6);
+    expect(pos(r)).toEqual({
+      c1: [0, 0, 3, 3],
+      c2: [3, 0, 3, 3],
+      c3: [0, 3, 3, 3],
+      c4: [3, 3, 3, 3],
+      ancho: [0, 6, 6, 6],
+      chico: [0, 12, 3, 4],
+    });
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("en 1: una columna, en orden de lectura, con el alto mínimo del tipo", () => {
+    const r = reflujo(pagina, 1, (x) => (x.id === "chico" ? 6 : 1));
+    expect(ordenDeLectura(r).map((x) => x.id)).toEqual(["c1", "c2", "c3", "c4", "ancho", "chico"]);
+    expect(r.every((x) => x.posicion.col === 0 && x.posicion.ancho === 1)).toBe(true);
+    expect(pos(r).chico[3]).toBe(6);
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("columnas por ancho: teléfono, tableta y escritorio", () => {
+    expect(columnasPorAncho(390)).toBe(1);
+    expect(columnasPorAncho(700)).toBe(6);
+    expect(columnasPorAncho(1280)).toBe(12);
+  });
+});

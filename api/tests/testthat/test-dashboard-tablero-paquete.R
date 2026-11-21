@@ -70,6 +70,10 @@ source("setup-load-all.R")
 # --- Estructura -------------------------------------------------------------------------
 
 test_that("con un filtro: tablero, índice, un archivo por página y estado, recursos y sin visor", {
+  # Sin visor compilado, declarado: `api/inst/visor/` lo escribe el build del
+  # frontend (vite.visor.config.ts) en el árbol compartido y no puede decidir
+  # este test. El caso con visor está en su propio test, más abajo.
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
   sid <- .tp_abrir()
   p <- .tp_armar(sid, .tp_doc_acg())
   presentes <- sort(list.files(p$destino, recursive = TRUE))
@@ -304,6 +308,54 @@ test_that("el control de texto abierto mira ítems, filtro del bloque y filtro d
     expect_identical(e$code, "E_TABLERO_PAQUETE_TEXTO")
     expect_identical(e$details$variable, "nota_abierta")
   }
+})
+
+test_that("ningún estado deja ver qué opciones tienen casos: sus códigos son los del total o ninguno (acnur_acg)", {
+  sid <- .tp_abrir()
+  doc <- .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = FALSE)
+  doc$paginas[[1]]$bloques[[4]] <- list(id = "actividad", tipo = "barras",
+    posicion = list(col = 0L, fila = 2L, ancho = 4L, alto = 2L),
+    consulta = list(medida = "frecuencia", variables = list("D2_activity")))
+  p <- .tp_armar(sid, doc)
+  claves <- function(r) sort(vapply(r$celdas, function(c) paste0(c$codigo %||% "", "@", c$segmento_codigo %||% ""), ""))
+  for (pg in c("p1", "p2")) {
+    total <- .tablero_paquete_leer(file.path(p$destino, "datos", pg, "todos.json"))
+    ref <- stats::setNames(lapply(total$resultados, function(x) claves(x$resultado)),
+                           vapply(total$resultados, `[[`, "", "bloque"))
+    for (f in list.files(file.path(p$destino, "datos", pg), full.names = TRUE)) {
+      x <- .tablero_paquete_leer(f)
+      for (r in x$resultados) {
+        k <- claves(r$resultado)
+        expect_true(!length(k) || identical(k, ref[[r$bloque]]), info = paste(basename(f), r$bloque))
+      }
+    }
+  }
+  # E2_sex = 3 tiene 2 casos: su archivo no trae celdas, y lo dice.
+  sexo3 <- .tablero_paquete_leer(file.path(p$destino, "datos", "p1", "E2_sex=3.json"))
+  for (r in sexo3$resultados) {
+    expect_length(r$resultado$celdas, 0L)
+    expect_true("base_suprimida" %in% vapply(r$resultado$avisos, `[[`, "", "codigo"), info = r$bloque)
+  }
+})
+
+test_that("el índice trae las categorías de cada filtro declarado por código y rótulo, sin casos", {
+  sid <- .tp_abrir()
+  p <- .tp_armar(sid, .tp_doc_acg(filtros = list("M5_district", "E2_sex")))
+  ix <- .tablero_paquete_leer(file.path(p$destino, "indice.json"))
+  filtros <- ix$resumen$categorias
+  expect_identical(vapply(filtros, `[[`, "", "variable"), c("M5_district", "E2_sex"))
+  # Cada filtro trae el enunciado de su pregunta, tal como viene del instrumento.
+  sv <- as.data.frame(.tablero_fuente(sid)$survey)
+  expect_identical(names(filtros[[2]]), c("variable", "etiqueta", "categorias"))
+  expect_identical(vapply(filtros, `[[`, "", "etiqueta"),
+                   as.character(sv$label[match(c("M5_district", "E2_sex"), sv$name)]))
+  sexo <- filtros[[2]]$categorias
+  expect_identical(vapply(sexo, `[[`, "", "codigo"), c("1", "2", "3"))
+  expect_identical(vapply(sexo, `[[`, "", "etiqueta"), c("Hombre", "Mujer", "Otro"))
+  expect_true(all(vapply(sexo, function(c) identical(sort(names(c)), c("codigo", "etiqueta")), logical(1))))
+  # Los mismos códigos que los estados del paquete.
+  expect_identical(vapply(filtros[[1]]$categorias, `[[`, "", "codigo"),
+                   .tablero_paquete_categorias(.tablero_fuente(sid), .tablero_leer(session_get(sid)))[["M5_district"]])
 })
 
 test_that("el detector encuentra un correo o un documento inyectado en un valor (discriminante)", {

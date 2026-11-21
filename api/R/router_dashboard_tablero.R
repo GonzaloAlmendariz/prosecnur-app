@@ -13,6 +13,8 @@
 #   GET  /api/dashboard/tablero/fuente    base, casos, peso y variables con sus cortes
 #   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
+#   POST /api/dashboard/tablero/plantilla {clave}: documento de una plantilla, SIN guardarlo
+#                                         (dashboard_tablero_plantillas.R)
 #
 # Todas las rutas usan `.tablero_serializer()`: como el de la API, pero un NULL
 # de R sale como `null` y no como `{}`. Así un null del documento (un filtro
@@ -124,6 +126,14 @@ mount_dashboard_tablero <- function(pr) {
     plumber::pr_get("/api/dashboard/tablero/paquete/resumen", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req)))
+    })) |>
+
+    # No escribe la clave ni marca el proyecto: el analista guarda con el PUT.
+    plumber::pr_post("/api/dashboard/tablero/plantilla", serializer = .tablero_serializer(),
+                     wrap_endpoint(function(req, res, ...) {
+      body <- .tablero_parse_body(req)
+      .tablero_body_campos(body, "clave")
+      c(list(ok = TRUE), .tablero_plantilla(session_header(req), body$clave))
     })) |>
 
     plumber::pr_get("/api/dashboard/tablero/fuente", serializer = .tablero_serializer(),

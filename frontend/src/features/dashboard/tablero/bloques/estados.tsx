@@ -1,0 +1,81 @@
+/**
+ * Estados del cuerpo de un bloque: sin cifra, conteos (base insuficiente),
+ * espera, error y vacío. Todos viven dentro del marco del bloque (C3): el marco
+ * no cambia de tamaño porque una cifra no se publique.
+ *
+ * Sin candados, sin rayados y sin la palabra "oculta": donde iría la cifra va
+ * un guion sobrio, debajo el título del estado y la causa en lenguaje llano
+ * (`causas.ts`). La superficie publicada no importa el kit de la app
+ * (`shared/EmptyState`): sus estados son estos, con prefijo `tb-`.
+ */
+
+import type { ReactNode } from "react";
+
+/** Guion en el lugar de una cifra que no se publica. Es un trazo, no un carácter: no se lee en voz alta. */
+export function GuionSinCifra({ grande = false }: { grande?: boolean }) {
+  return <span className={`tb-guion${grande ? " is-grande" : ""}`} aria-hidden="true" />;
+}
+
+/** El bloque entero no tiene cifra con este filtro. */
+export function EstadoSinCifra({ titulo, causa }: { titulo: string; causa: string }) {
+  return (
+    <div className="tb-estado tb-estado-sin-cifra">
+      <GuionSinCifra grande />
+      <b className="tb-estado-titulo">{titulo}</b>
+      <span className="tb-estado-causa">{causa}</span>
+    </div>
+  );
+}
+
+/** Espera de un bloque: estática (nada gira ni late), con su texto para lectores de pantalla. */
+export function EstadoCargando() {
+  return (
+    <div className="tb-estado tb-estado-espera" aria-busy="true">
+      <span className="tb-estado-espera-linea" aria-hidden="true" />
+      <span className="tb-estado-espera-linea is-corta" aria-hidden="true" />
+      <span className="tb-solo-lector">Cargando cifras</span>
+    </div>
+  );
+}
+
+/** El bloque no pudo traer su resultado. `mensaje` dice la causa. */
+export function EstadoError({ mensaje }: { mensaje: string }) {
+  return (
+    <div className="tb-estado tb-estado-error" role="alert">
+      <b className="tb-estado-titulo">No se pudieron cargar las cifras</b>
+      <span className="tb-estado-causa">{mensaje}</span>
+    </div>
+  );
+}
+
+/** Bloque sin contenido que mostrar. */
+export function EstadoVacio({ titulo, detalle }: { titulo: string; detalle?: string }) {
+  return (
+    <div className="tb-estado tb-estado-vacio">
+      <b className="tb-estado-titulo">{titulo}</b>
+      {detalle ? <span className="tb-estado-causa">{detalle}</span> : null}
+    </div>
+  );
+}
+
+/** Aviso de base insuficiente junto al título: "22 casos: se muestran conteos, sin porcentajes". */
+export function AvisoDeConteos({ children }: { children: ReactNode }) {
+  return <span className="tb-aviso-conteos">{children}</span>;
+}
+
+/** Hilera de puntos: un punto por caso. Dibuja un conteo sin compararlo con la base (ADR 0151 §7). */
+export function HileraDePuntos({ n }: { n: number }) {
+  const k = Math.max(0, Math.min(200, Math.round(n)));
+  return (
+    <span className="tb-puntos" aria-hidden="true">
+      {Array.from({ length: k }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  );
+}
+
+/** Línea discreta al pie del cuerpo con lo que las filas sin cifra no dicen por sí solas. */
+export function LeyendaDeEstados({ texto }: { texto: string | null }) {
+  return texto ? <p className="tb-leyenda-estados">{texto}</p> : null;
+}

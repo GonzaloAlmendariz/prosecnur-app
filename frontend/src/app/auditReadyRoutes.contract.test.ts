@@ -409,6 +409,18 @@ describe("audit-ready route root contract", () => {
     );
   });
 
+  test("el tablero nuevo publica `tablero` en el PageFrame y espera al documento y a las cifras (ADR 0151, E1)", () => {
+    // Las cuatro secciones del tablero nuevo comparten la marca. Mientras se lee el documento o R calcula
+    // las cifras de la página vale `false`, nunca se borra; un error de lectura también es un estado final.
+    const ruta = "features/dashboard/tablero/TableroModulo.tsx";
+    const { tag } = pageFunctionRoot(ruta, "PageFrame");
+    const valor = readinessValue(tag, "auditReady", "Tablero");
+    expectSemanticReadiness(valor, "Tablero", "tablero");
+    expect(compactExpression(valor)).toBe('listo?"tablero":false');
+    expect(compactConstInitializer(ruta, "listo")).toContain("!calculando");
+    expect(compactConstInitializer(ruta, "listo"), "armar una plantilla no es un estado final").toContain("creando===null");
+  });
+
   test("Analítica publishes section readiness in every settled state, empty included", () => {
     // Regresión: la marca solo existía en el pane de Orden de categorías, así que
     // un proyecto que aterrizaba en Analítica sin esa pestaña dejaba la ruta sin

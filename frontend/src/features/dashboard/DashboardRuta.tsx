@@ -13,17 +13,41 @@
 // condicionalmente, y sincronizar store y URL en los dos sentidos es la clase
 // de bucle que preferimos no tener. Así hay una sola fuente por montaje: la
 // URL en admin, el store en la publicación.
+//
+// Desde la etapa E1 del tablero nuevo (ADR 0151), la ruta tiene dos ramas: si la
+// sección es Datos, Diseño, Recorridos o Publicación monta `TableroModulo`, cargado
+// aparte con `lazyWithReload` para que el Dashboard actual no lo arrastre; si no,
+// monta `DashboardPage` como siempre (decisión C1: el módulo sigue abriendo ahí).
 // =============================================================================
 
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 
+import { LoadingBlock } from "../../components/States";
+import { lazyWithReload } from "../../lib/lazyWithReload";
+import { esSeccionTablero } from "../../lib/navegacion/catalogos/dashboard";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { useSeccion } from "../../lib/navegacion/useDireccion";
 import { PANEL_FUENTE, PANEL_PALETAS, PANEL_PERSONALIZAR, PANEL_PUBLICAR } from "./panelesDashboard";
 import { resolverPestanaDashboard } from "./pestanaDashboard";
 import DashboardPage from "./DashboardPage";
+import { SeccionesDelTablero } from "./tablero/navegacion/SeccionesDelTablero";
+
+const TableroModulo = lazyWithReload(() => import("./tablero/TableroModulo"), "dashboard-tablero");
 
 export default function DashboardRuta() {
+  const { seccion } = useSeccion("dashboard");
+  if (esSeccionTablero(seccion)) {
+    return (
+      <Suspense fallback={<LoadingBlock label="Abriendo el tablero" />}>
+        <TableroModulo />
+      </Suspense>
+    );
+  }
+  return <DashboardAnterior />;
+}
+
+/** La sección "Tablero anterior": el Dashboard actual, con sus pestañas y paneles en la dirección. */
+function DashboardAnterior() {
   const { pestana, irA } = useSeccion("dashboard");
   const activa = useMemo(() => resolverPestanaDashboard(pestana), [pestana]);
   // El editor de personalización también vive en la URL (`?panel=personalizar`), por el mismo motivo: aquí sí
@@ -41,6 +65,7 @@ export default function DashboardRuta() {
       paletas={paletas}
       publicar={publicar}
       fuente={fuente}
+      secciones={<SeccionesDelTablero />}
     />
   );
 }

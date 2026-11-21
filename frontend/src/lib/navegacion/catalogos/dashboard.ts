@@ -54,3 +54,19 @@ export const DASHBOARD_PESTANAS = [
 ] as const;
 
 export const DEFAULT_DASHBOARD_PESTANA_ID = DASHBOARD_PESTANAS[0].id;
+
+/**
+ * Secciones del módulo (plan de construcción del Dashboard, sección 3.4; ADR 0151,
+ * enmienda de secciones). La primera es el Dashboard actual, que conserva el id
+ * `dashboard` para que sus direcciones sigan abriendo lo mismo y que el módulo siga
+ * aterrizando ahí mientras se construye el tablero nuevo (decisión C1 de Gonzalo).
+ * Las otras cuatro son el tablero nuevo.
+ */
+export const SECCION_DASHBOARD_ANTERIOR = "dashboard";
+
+export const SECCIONES_TABLERO = ["datos", "diseno", "recorridos", "publicacion"] as const;
+export type SeccionTableroId = (typeof SECCIONES_TABLERO)[number];
+
+export function esSeccionTablero(id: string | null | undefined): id is SeccionTableroId {
+  return typeof id === "string" && (SECCIONES_TABLERO as readonly string[]).includes(id);
+}

@@ -1,0 +1,199 @@
+/**
+ * Estado del tablero en el editor (plan de construcción, sección 3.5).
+ *
+ * El documento duro vive en R (`dashboard_tablero`, scopeado por la sesión). Aquí
+ * vive la copia que se edita, la revisión que R guardó por última vez y el estado
+ * del guardado, que es lo que la barra del módulo muestra. Cada cambio pasa por el
+ * guardado por lotes (`guardadoPorLotes.ts`): nada de mutaciones optimistas que no
+ * se puedan reconciliar, porque lo que se pinta como guardado es lo que R devolvió.
+ *
+ * El historial de deshacer llega en la etapa E2 (`historial.ts`).
+ */
+
+import { create, type StoreApi, type UseBoundStore } from "zustand";
+
+import {
+  apiTableroFuente,
+  apiTableroGuardar,
+  apiTableroLeer,
+  apiTableroPlantilla,
+  type PlantillaArmada,
+} from "../../../../api/dashboardTablero";
+import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
+import { crearGuardadoPorLotes, type GuardadoPorLotes } from "./guardadoPorLotes";
+
+/** Lo que dice la barra: guardado, con cambios por guardar, guardando, conflicto o error. */
+export type EstadoDeGuardado = "guardado" | "pendiente" | "guardando" | "conflicto" | "error";
+
+export type TableroState = {
+  carga: "inicial" | "cargando" | "listo" | "error";
+  /** Causa de un fallo de lectura, en lenguaje llano. */
+  errorDeCarga: string | null;
+  /** La copia que se edita. */
+  documento: Tablero | null;
+  /** Lo último que R guardó: decide qué bloques se resuelven con la caché de R. */
+  guardado: Tablero | null;
+  estadoDeGuardado: EstadoDeGuardado;
+  /** Causa del último fallo de escritura que no es un conflicto. */
+  errorDeGuardado: string | null;
+  /** El tablero que se armó con una plantilla, mientras R lo guarda por primera vez. */
+  creando: boolean;
+  /** Base y preguntas con que calcula el tablero (Empezar, rótulos y categorías de los filtros). */
+  fuente: FuenteDelTablero | null;
+  cargaDeFuente: "inicial" | "cargando" | "listo" | "error";
+  /** Causa de que no haya fuente (sin base analítica, por ejemplo), dicha por R. */
+  errorDeFuente: string | null;
+  /** El estudio no tiene base analítica preparada (409 `E_TABLERO_SIN_BASE`): tiene su propio estado. */
+  sinBase: boolean;
+  /** Lo que la plantilla no pudo armar, dicho por R en llano. Se muestra junto al tablero recién armado. */
+  avisosDePlantilla: string[];
+  cargarFuente: () => Promise<void>;
+  cargar: () => Promise<void>;
+  /** Reemplaza el documento y programa su guardado. */
+  editar: (siguiente: Tablero) => void;
+  /** Arma el tablero con una plantilla y lo guarda de inmediato. Devuelve el id de la primera página. */
+  crearDesdePlantilla: (clave: string) => Promise<string | null>;
+  guardarAhora: () => Promise<void>;
+  /** Tras un conflicto: descarta lo no guardado y lee lo que hay en R. */
+  volverACargar: () => Promise<void>;
+  /** Proyecto o sesión nuevos: el estado anterior no vale. */
+  reiniciar: () => void;
+};
+
+export type DependenciasDelTablero = {
+  leer: () => Promise<Tablero>;
+  guardar: (documento: Tablero, expectedRevision: number) => Promise<Tablero>;
+  plantilla: (clave: string) => Promise<PlantillaArmada>;
+  fuente: () => Promise<FuenteDelTablero>;
+  pausaMs?: number;
+};
+
+function causa(error: unknown, defecto: string): string {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return defecto;
+}
+
+const INICIAL = {
+  carga: "inicial" as const,
+  errorDeCarga: null,
+  documento: null,
+  guardado: null,
+  estadoDeGuardado: "guardado" as const,
+  errorDeGuardado: null,
+  creando: false,
+  fuente: null,
+  cargaDeFuente: "inicial" as const,
+  errorDeFuente: null,
+  sinBase: false,
+  avisosDePlantilla: [] as string[],
+};
+
+const esSinBase = (error: unknown) =>
+  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "E_TABLERO_SIN_BASE";
+
+export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<StoreApi<TableroState>> {
+  return create<TableroState>((set, get) => {
+    // Un guardado por documento cargado: se rearma al cargar y al volver a cargar.
+    let guardado: GuardadoPorLotes | null = null;
+
+    const armarGuardado = (revision: number): GuardadoPorLotes => {
+      guardado?.detener();
+      guardado = crearGuardadoPorLotes(
+        deps.guardar,
+        {
+          alEmpezar: () => set({ estadoDeGuardado: "guardando", errorDeGuardado: null }),
+          alGuardar: (respuesta, enviado) =>
+            set((s) => ({
+              guardado: respuesta,
+              // Si nadie editó durante la escritura, la copia pasa a ser la guardada; si no, conserva
+              // lo nuevo con la revisión que R acaba de dar.
+              documento: s.documento === enviado ? respuesta : s.documento ? { ...s.documento, revision: respuesta.revision } : respuesta,
+              estadoDeGuardado: s.documento === enviado ? "guardado" : "pendiente",
+            })),
+          alConflicto: () => set({ estadoDeGuardado: "conflicto" }),
+          alError: (error) =>
+            set({ estadoDeGuardado: "error", errorDeGuardado: causa(error, "No se pudo guardar el tablero.") }),
+        },
+        { revision, pausaMs: deps.pausaMs },
+      );
+      return guardado;
+    };
+
+    const leer = async () => {
+      set({ carga: "cargando", errorDeCarga: null });
+      try {
+        const documento = await deps.leer();
+        armarGuardado(documento.revision);
+        set({ carga: "listo", documento, guardado: documento, estadoDeGuardado: "guardado", errorDeGuardado: null });
+      } catch (error) {
+        set({ carga: "error", errorDeCarga: causa(error, "No se pudo leer el tablero.") });
+      }
+    };
+
+    return {
+      ...INICIAL,
+      cargar: leer,
+      async cargarFuente() {
+        set({ cargaDeFuente: "cargando", errorDeFuente: null });
+        try {
+          set({ fuente: await deps.fuente(), cargaDeFuente: "listo" });
+        } catch (error) {
+          set({ cargaDeFuente: "error", errorDeFuente: causa(error, "No se pudo leer la base del tablero."), sinBase: esSinBase(error) });
+        }
+      },
+      editar(siguiente) {
+        if (get().estadoDeGuardado === "conflicto") return;
+        set({ documento: siguiente, estadoDeGuardado: "pendiente" });
+        (guardado ?? armarGuardado(get().guardado?.revision ?? 0)).programar(siguiente);
+      },
+      async crearDesdePlantilla(clave) {
+        set({ creando: true, errorDeGuardado: null });
+        try {
+          const { documento: armado, avisos } = await deps.plantilla(clave);
+          // R devuelve la revisión vigente de la sesión: es la que se manda como expected_revision.
+          set({ estadoDeGuardado: "guardando" });
+          const respuesta = await deps.guardar(armado, armado.revision);
+          armarGuardado(respuesta.revision);
+          set({
+            documento: respuesta,
+            guardado: respuesta,
+            estadoDeGuardado: "guardado",
+            creando: false,
+            carga: "listo",
+            avisosDePlantilla: avisos.map((a) => a.mensaje),
+          });
+          return respuesta.paginas[0]?.id ?? null;
+        } catch (error) {
+          const conflicto = typeof error === "object" && error !== null && (error as { code?: unknown }).code === "E_TABLERO_REVISION";
+          set({
+            creando: false,
+            estadoDeGuardado: conflicto ? "conflicto" : "error",
+            errorDeGuardado: conflicto ? null : causa(error, "No se pudo armar el tablero."),
+            sinBase: get().sinBase || esSinBase(error),
+          });
+          return null;
+        }
+      },
+      async guardarAhora() {
+        await guardado?.guardarAhora();
+      },
+      async volverACargar() {
+        guardado?.detener();
+        guardado = null;
+        await leer();
+      },
+      reiniciar() {
+        guardado?.detener();
+        guardado = null;
+        set({ ...INICIAL });
+      },
+    };
+  });
+}
+
+export const useTableroStore = crearTableroStore({
+  leer: apiTableroLeer,
+  guardar: apiTableroGuardar,
+  plantilla: apiTableroPlantilla,
+  fuente: apiTableroFuente,
+});

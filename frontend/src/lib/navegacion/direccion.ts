@@ -81,6 +81,23 @@ export const PARAM_CIUDAD = "ciudad";
  */
 export const PARAM_DISTRITO = "distrito";
 
+/**
+ * Params de ALCANCE del tablero del Dashboard (plan de construcción, sección 3.4),
+ * como `ciudad`: no son una sexta dimensión.
+ * - `vista=previa`: Diseño o Recorridos vistos como los verá el lector. Es un
+ *   estado de la sección, no una sección (ADR 0151, enmienda de secciones).
+ * - `filtro=variable:codigo[,variable:codigo]`: el filtro activo del lector, hasta
+ *   dos pares de variables distintas (ADR 0151 §7). Cada parte va codificada con
+ *   `encodeURIComponent`, así que un código con `:` o `,` no rompe el par.
+ * En Monitoreo, `vista` es un alias heredado de la sección; aquí no lo es, porque
+ * los alias se resuelven por módulo.
+ */
+export const PARAM_VISTA_TABLERO = "vista";
+export const VISTA_PREVIA_TABLERO = "previa";
+export const PARAM_FILTRO_TABLERO = "filtro";
+
+export type FiltroDeDireccion = { variable: string; codigo: string };
+
 const PARAMS_CANONICOS: readonly string[] = [
   ...Object.values(PARAMS_DIRECCION),
 ];
@@ -447,6 +464,66 @@ export function conDistrito(search: string, valor: string | null): string {
   else params.delete(PARAM_DISTRITO);
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+function paramsDe(search: string): URLSearchParams {
+  return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+}
+
+function conParams(params: URLSearchParams): string {
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+/** ¿El `search` pide la Vista previa del tablero? */
+export function leerVistaPreviaTablero(search: string): boolean {
+  return paramsDe(search).get(PARAM_VISTA_TABLERO) === VISTA_PREVIA_TABLERO;
+}
+
+/** El `search` con la Vista previa puesta o quitada. Es el único escritor de `vista` en el tablero. */
+export function conVistaPreviaTablero(search: string, previa: boolean): string {
+  const params = paramsDe(search);
+  if (previa) params.set(PARAM_VISTA_TABLERO, VISTA_PREVIA_TABLERO);
+  else params.delete(PARAM_VISTA_TABLERO);
+  return conParams(params);
+}
+
+/**
+ * El filtro del lector que pide el `search`. Lo que no se puede leer (un par sin
+ * código, una variable repetida, un tercer par) no se adivina: se descarta, y el
+ * tablero abre con lo que sí se entiende.
+ */
+export function leerFiltroTablero(search: string): FiltroDeDireccion[] {
+  const crudo = paramsDe(search).get(PARAM_FILTRO_TABLERO) ?? "";
+  const salida: FiltroDeDireccion[] = [];
+  for (const parte of crudo.split(",")) {
+    const corte = parte.indexOf(":");
+    if (corte <= 0) continue;
+    let variable = "";
+    let codigo = "";
+    try {
+      variable = decodeURIComponent(parte.slice(0, corte)).trim();
+      codigo = decodeURIComponent(parte.slice(corte + 1)).trim();
+    } catch {
+      continue;
+    }
+    if (!variable || !codigo || salida.some((f) => f.variable === variable)) continue;
+    salida.push({ variable, codigo });
+    if (salida.length === 2) break;
+  }
+  return salida;
+}
+
+/** El `search` con el filtro del lector reescrito (vacío lo quita). Es el único escritor de `filtro`. */
+export function conFiltroTablero(search: string, filtro: readonly FiltroDeDireccion[]): string {
+  const params = paramsDe(search);
+  const valor = filtro
+    .slice(0, 2)
+    .map((f) => `${encodeURIComponent(f.variable)}:${encodeURIComponent(f.codigo)}`)
+    .join(",");
+  if (valor) params.set(PARAM_FILTRO_TABLERO, valor);
+  else params.delete(PARAM_FILTRO_TABLERO);
+  return conParams(params);
 }
 
 /** El param de proyecto y sus alias históricos. */

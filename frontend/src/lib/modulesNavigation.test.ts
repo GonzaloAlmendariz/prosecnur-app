@@ -89,11 +89,17 @@ const EXPECTED_PRIMARY_NAVIGATION: Record<
       { id: "graficos", label: "Gráficos", to: "/graficos", layoutPolicy: "viewport" },
     ],
   },
+  // ADR 0151, etapa E1 (2026-11-20): el módulo sigue aterrizando en el Dashboard actual, que se rotula
+  // "Tablero anterior" (decisión C1), y suma las cuatro secciones del tablero nuevo.
   dashboard: {
     landingKind: "section",
     to: "/tablero",
     sections: [
-      { id: "dashboard", label: "Dashboard", to: "/tablero", layoutPolicy: "viewport" },
+      { id: "dashboard", label: "Tablero anterior", to: "/tablero", layoutPolicy: "viewport" },
+      { id: "datos", label: "Datos", to: "/tablero?seccion=datos", layoutPolicy: "viewport" },
+      { id: "diseno", label: "Diseño", to: "/tablero?seccion=diseno", layoutPolicy: "viewport" },
+      { id: "recorridos", label: "Recorridos", to: "/tablero?seccion=recorridos", layoutPolicy: "viewport" },
+      { id: "publicacion", label: "Publicación", to: "/tablero?seccion=publicacion", layoutPolicy: "viewport" },
     ],
   },
 };
@@ -467,6 +473,16 @@ describe("manifiesto primario de navegación", () => {
     expect(dashboard?.sections.find((item) => item.id === "dashboard")?.tabs).toBe(
       DASHBOARD_PESTANAS,
     );
+    // Diseño y Recorridos resuelven sus pestañas contra el documento (ADR 0151 §9): ningún catálogo.
+    for (const id of ["diseno", "recorridos"]) {
+      const seccion = dashboard?.sections.find((item) => item.id === id);
+      expect(seccion?.pestanasDelDocumento, id).toBe(true);
+      expect(seccion?.tabs, id).toEqual([]);
+    }
+    expect(dashboard?.sections.filter((item) => item.pestanasDelDocumento).map((item) => item.id)).toEqual([
+      "diseno",
+      "recorridos",
+    ]);
   });
 
   it("no tiene utilidades globales tras el retiro de Enciclopedia", () => {

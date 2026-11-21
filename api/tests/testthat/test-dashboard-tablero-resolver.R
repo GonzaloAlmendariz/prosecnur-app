@@ -399,12 +399,12 @@ test_that("con una base de menos de 5 no sale nada de la tabla (acrconta)", {
   p <- .tr_par(fuente, list(medida = "frecuencia", variables = list("p6")), corte)
   expect_true(p$ref$base >= 1L && p$ref$base < 5L)
   expect_true(is.na(p$res$base))
-  x <- .tr_expect_minimo(p$res, p$ref)
-  expect_true(all(x$a$estado == "suprimida"))
-  expect_true(all(is.na(x$a$n) & is.na(x$a$valor) & is.na(x$a$denominador)))
+  # Ninguna celda: ni cifras ni la lista de opciones que tienen casos (ADR 0151 §7).
+  expect_length(p$res$celdas, 0L)
+  expect_true("base_suprimida" %in% vapply(p$res$avisos, `[[`, "", "codigo"))
   k <- .tablero_resolver_consulta(fuente, list(medida = "conteo", variables = list()), corte)
-  expect_identical(k$celdas[[1]]$estado, "suprimida")
-  expect_true(is.na(k$celdas[[1]]$n))
+  expect_length(k$celdas, 0L)
+  expect_true(is.na(k$base))
 })
 
 test_that("un 0 se publica y la celda de 1 a 4 arrastra a la visible de menor n mayor que 0 (acrconta)", {
@@ -792,4 +792,103 @@ test_that("un cruce no admite dos filtros: segmento más dos filtros son tres va
   # Con un filtro sí.
   uno <- .tablero_resolver_consulta(fuente, cruce, corte = list(list(variable = "M5_district", codigo = "ate")))
   expect_identical(length(uno$corte), 1L)
+})
+
+# --- Resumen de la fuente: sección, lista, escala ordenada y contexto (etapa E1) ---------
+
+test_that("el resumen de la fuente trae sección, lista, ordinal y contexto por estructura (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  sv <- as.data.frame(fuente$survey)
+  por_var <- function(r) stats::setNames(r$variables, vapply(r$variables, `[[`, "", "variable"))
+  v <- por_var(.tablero_fuente_resumen(fuente))
+  # Lo que ya traía sigue igual.
+  expect_true(all(c("variable", "etiqueta", "tipo", "opciones", "sirve_como_corte", "categorias") %in% names(v$A1_leg)))
+  # Sección: el grupo del instrumento que la contiene, por su nombre.
+  expect_identical(v$A1_leg$seccion$id, "A")
+  expect_identical(v$A1_leg$seccion$etiqueta, as.character(sv$label[which(sv$type == "begin_group" & sv$name == "A")]))
+  expect_identical(v$M5_district$seccion$id, "Core")
+  expect_null(v$consent$seccion)   # fuera de todo grupo
+  # Sección raíz: el grupo de primer nivel. En acnur_acg todos son de primer nivel.
+  expect_identical(v$A1_leg$seccion_raiz, v$A1_leg$seccion)
+  expect_null(v$consent$seccion_raiz)
+  # Largo de la batería: preguntas de opciones seguidas con la misma lista en el mismo grupo.
+  expect_identical(v$A1_leg$bateria, 7L)
+  expect_identical(v$C1_negative$bateria, 2L)
+  expect_identical(v$M5_district$bateria, 1L)
+  expect_identical(v$E6_impact$bateria, 1L)
+  # Lista de opciones.
+  expect_identical(v$A1_leg$lista, "likert")
+  expect_identical(v$E2_sex$lista, "sex")
+  expect_identical(v$E1_age$lista, NA_character_)
+  # Ordinal: sin declarar en Analítica no se sabe sin leer rótulos.
+  expect_identical(v$A1_leg$ordinal, NA)
+  # Contexto: la nota que abre una batería (preguntas seguidas con la misma lista en un grupo).
+  expect_identical(v$A1_leg$contexto, as.character(sv$label[which(sv$name == "note_blocka")]))
+  expect_identical(v$A7_trust$contexto, v$A1_leg$contexto)
+  expect_identical(v$M5_district$contexto, NA_character_)   # no es batería
+  expect_identical(v$E6_impact$contexto, NA_character_)     # likert sola en su grupo
+
+  # Declarada en Analítica, la escala ordenada sale tal cual.
+  .tr_configurar(sid, function(cfg) { cfg$listas_ordinales <- list(likert = TRUE, sex = FALSE); cfg })
+  v <- por_var(.tablero_fuente_resumen(.tablero_fuente(sid)))
+  expect_identical(v$A1_leg$ordinal, TRUE)
+  expect_identical(v$E2_sex$ordinal, FALSE)
+  expect_identical(v$M3_edu$ordinal, NA)
+})
+
+# --- Ninguna fila depende de si tiene casos (ADR 0151 §7) ----------------------------------
+
+test_that("con base menor que suprimir no viaja ninguna celda; con base, las filas son las del total (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  fil <- list(variables = list("M5_district", "E2_sex"), cruzar_dos = FALSE)
+  claves <- function(r) vapply(r$celdas, function(c) paste0(c$codigo, "@", c$segmento_codigo), "")
+  consultas <- list(
+    list(medida = "frecuencia", variables = list("D2_activity")),
+    list(medida = "frecuencia", variables = list("M4_employment")),
+    list(medida = "multiple", variables = list("D1_information")),
+    list(medida = "cruce", variables = list("D2_activity"), cruce = "M3_edu"),
+    list(medida = "media", variables = list("E1_age")),
+    list(medida = "conteo", variables = list()))
+  # E2_sex = 3 tiene 2 casos.
+  tres <- list(list(variable = "E2_sex", codigo = "3"))
+  for (q in consultas) {
+    r <- .tablero_resolver_consulta(fuente, q, tres, filtros = fil)
+    expect_true(is.na(r$base))
+    expect_length(r$celdas, 0L)
+    expect_true("base_suprimida" %in% vapply(r$avisos, `[[`, "", "codigo"), info = q$medida)
+  }
+  # Con base: mismas filas y en el mismo orden que sin filtro, también las que no tienen casos.
+  for (q in consultas[1:4]) {
+    total <- .tablero_resolver_consulta(fuente, q, NULL, filtros = fil)
+    for (cod in c("ate", "sjm")) {
+      r <- .tablero_resolver_consulta(fuente, q, list(list(variable = "M5_district", codigo = cod)), filtros = fil)
+      expect_identical(claves(r), claves(total), info = paste(q$medida, unlist(q$variables), cod))
+    }
+  }
+  # El 98 de empleo no tiene casos en Ate: se publica como 0, no desaparece.
+  ate <- .tablero_resolver_consulta(fuente, consultas[[2]], list(list(variable = "M5_district", codigo = "ate")), filtros = fil)
+  c98 <- Filter(function(c) identical(c$codigo, "98"), ate$celdas)[[1]]
+  expect_identical(c98$estado, "publicable")
+  expect_identical(c98$n, 0L)
+  expect_identical(c98$valor, 0)
+})
+
+test_that("la sección raíz es el grupo de primer nivel, aunque la pregunta esté en un grupo interno", {
+  fuente <- list(
+    sid = NULL,
+    data = data.frame(p1 = c("1", "2"), p2 = c("1", "1"), p3 = c("2", "1"), stringsAsFactors = FALSE),
+    survey = data.frame(
+      type = c("begin_group", "select_one si", "begin_group", "select_one si", "end_group", "end_group", "select_one si"),
+      name = c("modulo_a", "p1", "bloque_a1", "p2", NA, NA, "p3"),
+      label = c("Módulo A", "Pregunta 1", "Bloque A1", "Pregunta 2", NA, NA, "Pregunta 3"),
+      list_name = c(NA, "si", NA, "si", NA, NA, "si"), stringsAsFactors = FALSE),
+    orders_list = list())
+  r <- .tablero_fuente_resumen(fuente)
+  v <- stats::setNames(r$variables, vapply(r$variables, `[[`, "", "variable"))
+  expect_identical(v$p2$seccion, list(id = "bloque_a1", etiqueta = "Bloque A1"))
+  expect_identical(v$p2$seccion_raiz, list(id = "modulo_a", etiqueta = "Módulo A"))
+  expect_identical(v$p1$seccion_raiz, list(id = "modulo_a", etiqueta = "Módulo A"))
+  expect_null(v$p3$seccion_raiz)
 })
