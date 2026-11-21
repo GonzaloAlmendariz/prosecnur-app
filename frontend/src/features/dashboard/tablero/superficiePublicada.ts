@@ -1,0 +1,57 @@
+/**
+ * Superficie publicada del tablero (ADR 0151 §11, riesgo R1 del plan de construcción).
+ *
+ * Los bloques, la vista y el visor viajan en el paquete publicado y no pueden
+ * importar `src/components`, `src/lib`, `src/api` ni un store. Lo vigila
+ * `tablero/contratos/superficiePublicadaSinApp.contract.test.ts`, y que ningún
+ * bloque ni la vista lean un store, `tablero/contratos/bloquesSinStore.contract.test.ts`.
+ * Esos dos contratos leen esta misma lista y compensan la exención.
+ *
+ * Por eso esta superficie queda fuera de dos contratos del kit que exigen justo esas primitivas:
+ *
+ * - `components/tablasDelKit.contract.test.ts`: la tabla de un bloque no es `PulsoTable`. La
+ *   exención no es libre: solo los archivos de `TABLAS_DE_LA_SUPERFICIE` pueden escribir `<table>`.
+ * - `features/dashboard/cajasPropias.contract.test.ts`: un bloque con marco no es `components/Panel`.
+ *
+ * No necesitan exención, y por eso siguen rigiendo aquí:
+ *
+ * - `formatoDelModulo`. P3 (sin punto medio como separador) rige igual. P4 prohíbe
+ *   `toLocaleString` sin opciones: las cifras de la superficie pasan por el formateador
+ *   puro `tablero/modelo/formato.ts`, con sus opciones. P5 prohíbe clases
+ *   `dash-*-vacio`, `-empty`, `-cargando` o `-loading` fuera de las declaradas: los estados
+ *   de los bloques (`bloques/estados.tsx`) usan el prefijo `tb-`. Dentro de la superficie,
+ *   los mensajes de P4 y P5 nombran esas dos salidas y no `lib/formatoNumero` ni
+ *   `shared/EmptyState`, que la superficie no puede importar.
+ * - `estadosDelKit`: vigila el nombre viejo de la variante de `EmptyState`, que esta
+ *   superficie no importa.
+ *
+ * El editor sí usa el kit: la exención es solo para estas carpetas. Rutas
+ * relativas a `frontend/src`, terminadas en barra.
+ */
+
+export const SUPERFICIE_PUBLICADA = [
+  "features/dashboard/tablero/bloques/",
+  "features/dashboard/tablero/vista/",
+  "visor-tablero/",
+] as const;
+
+/**
+ * Archivos de la superficie que pueden escribir `<table>` (el bloque Tabla del plan,
+ * sección 3.1). Uno nuevo se suma aquí con su motivo.
+ */
+export const TABLAS_DE_LA_SUPERFICIE = ["features/dashboard/tablero/bloques/Tabla.tsx"] as const;
+
+function normalizarRuta(rutaDesdeSrc: string): string {
+  return rutaDesdeSrc.split("\\").join("/").replace(/^\.\//, "");
+}
+
+/** ¿El archivo (ruta relativa a `frontend/src`, con `/`) es de la superficie publicada? */
+export function esDeLaSuperficiePublicada(rutaDesdeSrc: string): boolean {
+  const ruta = normalizarRuta(rutaDesdeSrc);
+  return SUPERFICIE_PUBLICADA.some((carpeta) => ruta.startsWith(carpeta));
+}
+
+/** ¿El archivo puede escribir `<table>` sin `PulsoTable`? */
+export function puedeEscribirTabla(rutaDesdeSrc: string): boolean {
+  return (TABLAS_DE_LA_SUPERFICIE as readonly string[]).includes(normalizarRuta(rutaDesdeSrc));
+}

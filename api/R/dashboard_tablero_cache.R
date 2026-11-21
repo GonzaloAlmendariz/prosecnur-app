@@ -100,6 +100,8 @@
 #' @keywords internal
 .tablero_resolver_documento <- function(sid, ids = NULL, corte = NULL) {
   documento <- .tablero_leer(session_get(sid))
+  # Un filtro fijo de página aún no se calcula: sin este control la cifra saldría sin filtrar.
+  .tablero_exigir_calculable_documento(documento)
   if (is.null(ids)) {
     ids <- unlist(lapply(documento$paginas, function(p) vapply(p$bloques, `[[`, "", "id")), use.names = FALSE)
   }

@@ -395,6 +395,52 @@
   stop_api(400, "E_TABLERO_CONSULTA", mensaje, details = list(...))
 }
 
+# --- Lo que el documento guarda y todavía no se calcula ---------------------------
+#
+# El documento admite filtro fijo de página y de bloque, ítems de una fila de
+# cifras, comparar con el total y la medida `promedio` (plan del Dashboard,
+# etapa E0). Su cálculo llega en la etapa E3. Hasta entonces, una consulta o una
+# página que los trae FALLA: calcularla sin ellos daría una cifra sobre otra
+# base.
+
+#' Falla si la consulta (ya normalizada) trae algo que todavía no se calcula
+#' @keywords internal
+.tablero_exigir_consulta_calculable <- function(consulta, bloque = NA_character_) {
+  if (identical(consulta$medida, "promedio")) {
+    stop_api(400, "E_TABLERO_MEDIDA", "La medida 'promedio' todavía no se calcula en el tablero.",
+             details = list(bloque = bloque, medida = "promedio"))
+  }
+  pendientes <- c(filtro = !is.null(consulta$filtro), items = length(consulta$items) > 0L,
+                  comparar_total = isTRUE(consulta$comparar_total))
+  if (any(pendientes)) {
+    campo <- names(pendientes)[pendientes][[1]]
+    rotulo <- c(filtro = "El filtro fijo del bloque", items = "La fila de cifras con ítems",
+                comparar_total = "La comparación con el total")[[campo]]
+    .tablero_consulta_error(sprintf("%s todavía no se calcula en el tablero.", rotulo), bloque = bloque, campo = campo)
+  }
+  invisible(TRUE)
+}
+
+#' Falla si la página trae un filtro fijo, que todavía no se calcula
+#' @keywords internal
+.tablero_exigir_pagina_calculable <- function(pagina) {
+  if (!is.null(pagina) && !is.null(pagina$filtro)) {
+    .tablero_consulta_error("El filtro fijo de la página todavía no se calcula en el tablero.",
+                            pagina = pagina$id, campo = "filtro")
+  }
+  invisible(TRUE)
+}
+
+#' Falla si alguna página o bloque del documento trae algo que todavía no se calcula
+#' @keywords internal
+.tablero_exigir_calculable_documento <- function(documento) {
+  for (p in documento$paginas) {
+    .tablero_exigir_pagina_calculable(p)
+    for (b in p$bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(b$consulta, b$id)
+  }
+  invisible(TRUE)
+}
+
 .tablero_una_variable <- function(consulta) {
   if (length(consulta$variables) != 1L) {
     .tablero_consulta_error(sprintf("La medida '%s' se calcula sobre una sola variable.", consulta$medida),
@@ -531,6 +577,12 @@
   if (identical(segmento, var)) {
     .tablero_consulta_error("La variable y su segmento no pueden ser la misma.", variable = var)
   }
+  # Un cruce admite un solo filtro: el segmento más dos filtros serían tres
+  # variables (regla C3 del plan del Dashboard).
+  if (length(corte) >= 2L) {
+    .tablero_corte_error("Un cruce admite un solo filtro: su segmento y dos filtros serían tres variables.",
+                         variable = var, segmento = segmento, variables = lapply(corte, `[[`, "variable"))
+  }
   # Variable y segmento se buscan en la base de Cruces: en una base hija de
   # repeats trae además las variables de la madre (`.cruces_adjuntar_madre`).
   fc <- .tablero_fuente_cruces(fuente, segmento)
@@ -646,6 +698,7 @@
   if (is.null(consulta)) {
     .tablero_consulta_error("La consulta está vacía.")
   }
+  .tablero_exigir_consulta_calculable(consulta)
   minimo <- .tablero_minimo_normalizar(minimo)
   corte <- .tablero_corte_normalizar(fuente, corte)
   # El cruce busca sus variables en la base de Cruces (ver `.tablero_medida_cruce`).
@@ -697,10 +750,14 @@
 #' `cortes = FALSE` se resuelve sin el corte.
 #' @param bloques Lista de bloques (forma de `.tablero_normalizar()`).
 #' @param cortes_declarados `documento$cortes`: `list(variables, cruzar_dos)`.
+#' @param pagina Página de los bloques (forma de `.tablero_normalizar()`); con
+#'   filtro fijo falla, porque todavía no se calcula. `NULL` no la revisa.
 #' @return Lista con nombres: un resultado por id de bloque.
 #' @keywords internal
 .tablero_resolver_bloques <- function(fuente, bloques, cortes_declarados, corte = NULL,
-                                      minimo = list(suprimir = 5L, insuficiente = 30L)) {
+                                      minimo = list(suprimir = 5L, insuficiente = 30L), pagina = NULL) {
+  .tablero_exigir_pagina_calculable(pagina)
+  for (b in bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(.tablero_norm_consulta(b$consulta), b$id)
   corte <- .tablero_corte_declarado(cortes_declarados, corte)
   out <- list()
   for (b in bloques) {

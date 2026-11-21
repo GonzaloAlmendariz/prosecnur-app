@@ -4,10 +4,12 @@
 # servidor:
 #
 #   indice.json                    lista de archivos con su tamaño y el resumen
-#   tablero.json                   el documento normalizado, con su schema
+#   tablero.json                   el documento normalizado, con su schema, sin la nota
+#                                  del expositor ni las preguntas excluidas
 #   datos/<pagina>/todos.json      resultados sin filtro (todos los bloques con consulta)
 #   datos/<pagina>/<var>=<cod>.json                     un filtro declarado
 #   datos/<pagina>/<var1>=<cod1>+<var2>=<cod2>.json     dos filtros, si el documento lo permite
+#                                                       (sin los cruces, que admiten un filtro)
 #   recursos/                      vacía por ahora (logos y polígonos llegan después)
 #   index.html, visor.js, ...      el visor compilado, solo si existe en el paquete instalado
 #
@@ -43,6 +45,13 @@ TABLERO_PAQUETE_CLAVES <- c(
   "cruzar_dos", "minimo_casos", "suprimir", "insuficiente", "paginas", "id", "nombre", "icono",
   "bloques", "tipo", "posicion", "col", "fila", "ancho", "alto", "consulta", "medida", "cruce",
   "aspecto", "interaccion", "animacion",
+  # documento ampliado (dashboard_tablero_modelo_capas.R)
+  "logos", "alt", "paletas", "rotulos", "formas", "agrupaciones", "territorio", "nivel",
+  "ambitos", "ubigeo", "filtro", "items", "comparar_total", "vistas", "recorridos", "estilo", "patron",
+  "logo", "estudio", "fecha", "numero", "margen", "pasos", "maqueta", "foco", "foco_b", "item",
+  "filtro_a", "filtro_b", "comparar", "titular", "apoyo", "nota", "puntos", "alinear", "enfasis",
+  "anotaciones", "ancla", "ancla_fin", "lado", "dx", "dy", "construir", "transicion", "duracion", "tramo",
+  "imagen", "imagen_alt", "division", "mapa_modo", "saltar_sin_cifra",
   # archivos de datos
   "pagina", "corte", "resultados", "bloque", "resultado", "variable", "codigo",
   # resultado de una consulta
@@ -56,9 +65,26 @@ TABLERO_PAQUETE_CLAVES <- c(
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
-# aspecto, interacción, animación). No se enumeran, pero tampoco pueden llevar
-# un nombre de columna estructural.
+# aspecto, interacción, animación) en cualquier nivel. No se enumeran, pero
+# tampoco pueden llevar un nombre de columna estructural.
 .TABLERO_PAQUETE_CONTENEDORES_LIBRES <- c("tema", "aspecto", "interaccion", "animacion")
+
+# Contenedores con claves del estudio: solo sus primeros niveles son libres
+# (variables en rótulos, formas y agrupaciones; lista y código en paletas).
+# Debajo vuelve a regir la lista cerrada.
+.TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES <- c(paletas = 2L, rotulos = 1L, formas = 1L, agrupaciones = 1L)
+
+# Lo que el documento guarda y no viaja al paquete publicado: la nota del
+# expositor de cada paso (material interno del analista; la nota de una
+# anotación sí se ve en la lámina) y la lista de preguntas excluidas.
+.tablero_paquete_documento_publico <- function(documento) {
+  documento["excluidas"] <- NULL
+  documento$recorridos <- lapply(documento$recorridos, function(r) {
+    r$pasos <- lapply(r$pasos, function(p) { p["nota"] <- NULL; p })
+    r
+  })
+  documento
+}
 
 # Nombres de columnas estructurales y de casos que nunca viajan como clave.
 TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
@@ -166,24 +192,46 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   as.integer(total)
 }
 
-# Ningún bloque puede tabular una variable de texto abierto: sus "opciones"
-# serían las respuestas escritas por las personas.
+# Ningún bloque ni página puede tabular o filtrar por una variable de texto
+# abierto: sus "opciones" serían las respuestas escritas por las personas. Se
+# miran las variables de la consulta, su segmento, sus ítems, su filtro fijo y el
+# filtro fijo de la página.
 .tablero_paquete_exigir_variables <- function(fuente, documento) {
   sv <- fuente$survey
   tipos <- stats::setNames(as.character(sv$type), as.character(sv$name))
-  for (p in documento$paginas) for (b in p$bloques) {
-    if (is.null(b$consulta)) next
-    vars <- c(as.character(unlist(b$consulta$variables)), b$consulta$cruce)
+  exigir <- function(vars, donde, ...) {
     for (v in vars) {
       t <- if (v %in% names(tipos)) tipos[[v]] else NA_character_
       if (is.na(t) || identical(.tablero_tipo_variable(fuente, v, t), "otra")) {
         .tablero_paquete_error(409, "E_TABLERO_PAQUETE_TEXTO",
-          sprintf("El bloque '%s' usa '%s', que no es una pregunta de opciones ni numérica: no se publica.", b$id, v),
-          bloque = b$id, variable = v)
+          sprintf("%s usa '%s', que no es una pregunta de opciones ni numérica: no se publica.", donde, v),
+          variable = v, ...)
       }
     }
   }
+  for (p in documento$paginas) {
+    if (!is.null(p$filtro)) exigir(p$filtro$variable, sprintf("El filtro de la página '%s'", p$id), pagina = p$id)
+    for (b in p$bloques) {
+      q <- b$consulta
+      if (is.null(q)) next
+      vars <- c(as.character(unlist(q$variables)), q$cruce,
+                as.character(unlist(lapply(q$items, `[[`, "variables"))), q$filtro$variable)
+      exigir(unique(vars), sprintf("El bloque '%s'", b$id), bloque = b$id)
+    }
+  }
   invisible(TRUE)
+}
+
+# Bloques que se calculan en un estado: sin filtro, todos los que tienen
+# consulta; con filtro, los que responden a los filtros; con dos filtros, además
+# sin los cruces, que admiten un solo filtro (regla C3). El visor sabe por el
+# documento qué bloque no responde a qué estado.
+.tablero_paquete_bloques_del_estado <- function(pagina, corte) {
+  con <- Filter(function(b) !is.null(b$consulta), pagina$bloques)
+  if (!length(corte)) return(con)
+  responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con)
+  if (length(corte) >= 2L) responden <- Filter(function(b) !identical(b$consulta$medida, "cruce"), responden)
+  responden
 }
 
 # --- Filas fuera del instrumento -----------------------------------------------------
@@ -223,20 +271,28 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 # --- Verificación de la lista cerrada ---------------------------------------------------
 
-.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE) {
+# `libre`: dentro de un contenedor libre (todo nivel). `niveles`: cuántos
+# niveles de claves del estudio quedan abiertos debajo de un contenedor de claves.
+.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE, niveles = 0L) {
   if (!is.list(x)) return(invisible(TRUE))
   nms <- names(x)
   if (!is.null(nms)) {
     for (k in nms) {
-      if (k %in% TABLERO_PAQUETE_CLAVES_PROHIBIDAS || (!libre && !k %in% TABLERO_PAQUETE_CLAVES)) {
+      abierta <- libre || niveles > 0L
+      if (k %in% TABLERO_PAQUETE_CLAVES_PROHIBIDAS || (!abierta && !k %in% TABLERO_PAQUETE_CLAVES)) {
         .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
           sprintf("El paquete trae la clave '%s' en '%s', que no está en la lista de lo que puede viajar.", k, ruta),
           archivo = ruta, clave = k)
       }
-      .tablero_paquete_claves_json(x[[k]], ruta, libre || k %in% .TABLERO_PAQUETE_CONTENEDORES_LIBRES)
+      hijo_niveles <- if (niveles > 0L) niveles - 1L
+                      else if (!libre && k %in% names(.TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES))
+                        .TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES[[k]]
+                      else 0L
+      hijo_libre <- libre || (niveles == 0L && k %in% .TABLERO_PAQUETE_CONTENEDORES_LIBRES)
+      .tablero_paquete_claves_json(x[[k]], ruta, hijo_libre, hijo_niveles)
     }
   } else {
-    for (el in x) .tablero_paquete_claves_json(el, ruta, libre)
+    for (el in x) .tablero_paquete_claves_json(el, ruta, libre, niveles)
   }
   invisible(TRUE)
 }
@@ -354,6 +410,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_DESTINO",
       "La carpeta de destino ya tiene archivos: el paquete se arma en una carpeta vacía.")
   }
+  # Filtros fijos, ítems, total y promedio todavía no se calculan: no se publican.
+  .tablero_exigir_calculable_documento(documento)   # dashboard_tablero_resolver.R
   fuente <- .tablero_fuente(sid)
   avanzar("base", percent = 10, message = "Base preparada")
   .tablero_paquete_exigir_variables(fuente, documento)
@@ -376,27 +434,25 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     archivos[[length(archivos) + 1L]] <<- list(ruta = ruta, clase = clase,
                                                bytes = as.integer(file.size(file.path(destino, ruta))))
   }
-  .tablero_paquete_json(documento, file.path(destino, "tablero.json"))
+  .tablero_paquete_json(.tablero_paquete_documento_publico(documento), file.path(destino, "tablero.json"))
   registrar("tablero.json", "documento")
 
   estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
   clases <- character(length(estados))
   por_estado <- vector("list", length(estados))
   total_archivos <- sum(vapply(documento$paginas, function(p) {
-    con <- Filter(function(b) !is.null(b$consulta), p$bloques)
-    if (any(vapply(con, function(b) !isFALSE(b$consulta$cortes), logical(1)))) length(estados)
-    else if (length(con)) 1L else 0L
+    sum(vapply(estados, function(corte) {
+      !length(corte) || length(.tablero_paquete_bloques_del_estado(p, corte)) > 0L
+    }, logical(1)))
   }, numeric(1)))
   hechos <- 0L
   for (p in documento$paginas) {
-    con_consulta <- Filter(function(b) !is.null(b$consulta), p$bloques)
-    responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con_consulta)
     for (i in seq_along(estados)) {
       corte <- estados[[i]]
-      bloques <- if (length(corte)) responden else con_consulta
+      bloques <- .tablero_paquete_bloques_del_estado(p, corte)
       if (length(corte) && !length(bloques)) next
       res <- .tablero_paquete_sanear(
-        .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos))
+        .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos, pagina = p))
       hechos <- hechos + 1L
       avanzar("estados", current = hechos, total = total_archivos,
               message = sprintf("Calculando estados: %d de %d", hechos, total_archivos))

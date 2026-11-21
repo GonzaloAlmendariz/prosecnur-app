@@ -290,3 +290,19 @@ test_that("las rutas del tablero no entran al modo público y se montan fuera de
   expect_false(any(grepl("mount_dashboard_tablero", fuente[inicio:fin], fixed = TRUE)))
   expect_true(any(grepl("mount_dashboard_tablero(pr)", fuente[(fin + 1L):length(fuente)], fixed = TRUE)))
 })
+
+test_that("todas las rutas del tablero usan su serializador: un NULL sale como null y no como {}", {
+  pr <- mount_dashboard_tablero(plumber::pr())
+  endpoints <- unlist(pr$endpoints, recursive = FALSE)
+  rutas <- Filter(function(e) startsWith(e$path, "/api/dashboard/tablero"), endpoints)
+  expect_gte(length(rutas), 6L)
+  for (e in rutas) {
+    expect_true(is.function(e$serializer), info = e$path)
+    res <- new.env(parent = emptyenv())
+    res$setHeader <- function(...) invisible(NULL)
+    res$toResponse <- function() list(body = res$body)
+    out <- e$serializer(list(a = NULL, b = stats::setNames(list(), character(0)), c = list()), list(), res,
+                        function(req, res, err) stop(err))
+    expect_identical(as.character(out$body), '{"a":null,"b":{},"c":[]}', info = e$path)
+  }
+})

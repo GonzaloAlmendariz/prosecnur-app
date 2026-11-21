@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { cajasDeLaHoja } from "../../test/cajasPropias";
+import { esDeLaSuperficiePublicada } from "./tablero/superficiePublicada";
 
 /**
  * **P2 de la pasada de formato del Dashboard — un bloque con marco es un `Panel`** (4 nov 2026).
@@ -12,6 +13,8 @@ import { cajasDeLaHoja } from "../../test/cajasPropias";
  * porque su caja tenía el borde en una regla y el relleno en otra, y el detector sólo ve las que traen los tres juntos.
  * El resto es el tablero publicado (`tabs/`, `theme/tokens.css`), con el tema que ve el cliente, y las tarjetas de
  * opción del editor: se quedan (`docs/qa/formato-dashboard-2026-11-04.md`).
+ * La superficie publicada del tablero nuevo (`tablero/superficiePublicada.ts`, ADR 0151 §11) no puede importar
+ * `components/Panel` y queda fuera del conteo; las hojas del editor del tablero siguen dentro.
  */
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +28,8 @@ function hojas(dir: string): string[] {
 }
 
 const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
+const SRC = path.resolve(aqui, "../..");
+const publicada = (f: string) => esDeLaSuperficiePublicada(path.relative(SRC, f).split(path.sep).join("/"));
 
 
 /** Foto del 4 nov 2026. Sólo baja. */
@@ -43,6 +48,7 @@ const SNAPSHOT: Record<string, number> = {
 describe("cajas propias del Dashboard (P2)", () => {
   const conteo: Record<string, number> = {};
   for (const f of hojas(aqui)) {
+    if (publicada(f)) continue;
     const n = cajasDeLaHoja(readFileSync(f, "utf8"));
     if (n > 0) conteo[rel(f)] = n;
   }
@@ -60,6 +66,13 @@ describe("cajas propias del Dashboard (P2)", () => {
       .filter(([f, n]) => (conteo[f] ?? 0) < n)
       .map(([f, n]) => `${f}: ${n} → ${conteo[f] ?? 0}`);
     expect(viejos).toEqual([]);
+  });
+
+  it("la exención cubre la superficie publicada y no el editor", () => {
+    expect(publicada(path.join(aqui, "tablero/bloques/bloques.css"))).toBe(true);
+    expect(publicada(path.join(aqui, "tablero/vista/vista.css"))).toBe(true);
+    expect(publicada(path.join(aqui, "tablero/tablero.css"))).toBe(false);
+    expect(publicada(path.join(aqui, "tablero/editor/editor.css"))).toBe(false);
   });
 
   it("el detector reconoce una caja", () => {

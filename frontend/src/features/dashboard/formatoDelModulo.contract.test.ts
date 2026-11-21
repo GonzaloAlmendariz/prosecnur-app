@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { esDeLaSuperficiePublicada } from "./tablero/superficiePublicada";
 
 /**
  * **Pasada de formato de Dashboard (4 nov 2026), con meta 0.**
@@ -32,6 +33,8 @@ function archivos(dir: string, ext: RegExp): string[] {
 }
 
 const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
+/** La superficie publicada no puede importar `lib/` ni `shared/`: su mensaje nombra sus propias salidas. */
+const dePublicada = (hallazgo: string) => esDeLaSuperficiePublicada(`features/dashboard/${hallazgo.split(":")[0]}`);
 
 function lineas(fuente: string): string[] {
   return fuente
@@ -66,12 +69,17 @@ describe("formato de Dashboard", () => {
 
   it("P4: ninguna cifra se formatea con toLocaleString suelto", () => {
     const sueltos = hallazgos(/\.tsx?$/, (l) => (FECHA_DECLARADA.test(l) ? [] : todas(A_MANO)(l)));
-    expect(sueltos, "Usa lib/formatoNumero.").toEqual([]);
+    expect(sueltos.filter((h) => !dePublicada(h)), "Usa lib/formatoNumero.").toEqual([]);
+    expect(sueltos.filter(dePublicada), "En la superficie publicada, usa tablero/modelo/formato.ts.").toEqual([]);
   });
 
   it("P5: ningún vacío ni carga con receta propia fuera de los declarados", () => {
     const propias = hallazgos(/\.(tsx|ts|css)$/, (l) => todas(RECETA)(l).filter((c) => !DECLARADAS.test(c)));
-    expect(propias, "Usa shared/EmptyState, el vacío del tablero.").toEqual([]);
+    expect(propias.filter((h) => !dePublicada(h)), "Usa shared/EmptyState, el vacío del tablero.").toEqual([]);
+    expect(
+      propias.filter(dePublicada),
+      "En la superficie publicada, el vacío y la espera van en bloques/estados.tsx, con prefijo tb-.",
+    ).toEqual([]);
   });
 
   it("los detectores reconocen lo que prohíben (no son guards que no guardan)", () => {

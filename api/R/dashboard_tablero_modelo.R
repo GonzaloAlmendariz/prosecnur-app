@@ -4,21 +4,35 @@
 #
 #   schema        "tablero/v1"
 #   revision      entero; cada escritura manda `expected_revision` (409 si no coincide)
-#   identidad     titulo, subtitulo
+#   identidad     titulo, subtitulo, logos[{id, alt}]
 #   tema          objeto libre; solo se validan los tipos (valores escalares)
-#   cortes        variables (por nombre) que el lector puede usar como filtro y
-#                 `cruzar_dos` (si permite dos cortes cruzados)
+#   paletas       {lista: {codigo: "#RRGGBB"}}
+#   rotulos       {variable: texto}
+#   excluidas     [variable]
+#   cortes        variables (por nombre) que el lector puede usar como filtro,
+#                 `cruzar_dos` (si permite dos cortes cruzados) y
+#                 formas {variable: fichas | segmentado | desplegable}
 #   minimo_casos  suprimir (5) e insuficiente (30), umbrales del mínimo de casos
-#   paginas[]     id estable, nombre, icono y bloques[]
+#   agrupaciones  {variable: [{id, etiqueta, codigos[]}]}; `_otros` reservado
+#   territorio    {variable, nivel, ambitos[{codigo, ubigeo}]} o null
+#   paginas[]     id estable, nombre, icono, filtro {variable, codigo} o null y bloques[]
 #     bloque      id estable, tipo, posicion (rejilla de 12 columnas), consulta,
-#                 aspecto, interaccion y animacion (objetos libres)
+#                 aspecto (incluye `formato`), interaccion y animacion (objetos libres)
+#       consulta  medida, variables, cruce, cortes, filtro {variable, codigo} o null,
+#                 items[{id, medida, variables, codigo}], comparar_total
+#   vistas[]      id, nombre, pagina, filtro[]
+#   recorridos[]  id, nombre, estilo, patron, pasos[]
+#
+# Las capas que no son páginas ni bloques se validan en
+# dashboard_tablero_modelo_capas.R.
 #
 # Posición en la rejilla: `col` y `fila` empiezan en 0; `ancho` y `alto` son
 # enteros >= 1 y `col + ancho <= 12`. Dos bloques de una misma página no pueden
 # ocupar la misma celda.
 #
-# Nada se descarta en silencio: un tipo de bloque, una medida o una clave de la
-# consulta que el modelo no conoce FALLAN con su código E_TABLERO_*.
+# Nada se descarta en silencio: un tipo de bloque, una medida o un campo del
+# documento, de una página, de un bloque o de su consulta que el modelo no
+# conoce FALLAN con su código E_TABLERO_*.
 #
 # Leer no escribe ni marca el proyecto. Escribir (`.tablero_guardar`) compara la
 # revisión, la sube en uno y guarda con `session_set`, que marca el proyecto
@@ -32,14 +46,23 @@ TABLERO_COLUMNAS <- 12L
 # fuera hasta el rediseño de dimensiones (ADR 0151 §4).
 TABLERO_TIPOS_BLOQUE <- c("cifra", "fila_cifras", "barras", "multiple", "escala", "ranking",
                           "cruce", "mapa_calor", "radar", "texto", "hallazgo", "imagen",
-                          "tabla", "ficha_tecnica", "corte", "comparar")
+                          "tabla", "ficha_tecnica", "corte", "comparar",
+                          "dona", "lineas", "dispersion", "mapa_cobertura", "mapa_resultado", "areas")
 
-# Medidas que el resolver sabe calcular (dashboard_tablero_resolver.R).
-TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce")
+# Medidas que admite el documento. `promedio` se calcula desde la etapa E3 del
+# plan; hasta entonces el documento la guarda pero el resolver
+# (dashboard_tablero_resolver.R) no la calcula.
+TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "promedio")
 
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
-.TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes")
+.TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total")
+.TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
+                               "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
+                               "recorridos")
+.TABLERO_CLAVES_PAGINA <- c("id", "nombre", "icono", "filtro", "bloques")
+.TABLERO_CLAVES_BLOQUE <- c("id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion")
+.TABLERO_CLAVES_POSICION <- c("col", "fila", "ancho", "alto")
 .TABLERO_ID_REGEX <- "^[A-Za-z0-9_-]{1,64}$"
 
 # --- Primitivas ----------------------------------------------------------------
@@ -48,7 +71,9 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   stop_api(400, code, mensaje, details = list(...))
 }
 
-# Un objeto JSON llega como lista con nombres; un objeto vacío, como lista vacía.
+# Un objeto JSON llega como lista con nombres; un objeto vacío, como lista vacía
+# (con o sin nombres). La forma canónica de un objeto vacío es la lista con
+# nombres vacía (`.tablero_objeto_vacio()`), que jsonlite escribe como {}.
 .tablero_es_objeto <- function(x) {
   is.list(x) && (length(x) == 0L || (!is.null(names(x)) && all(nzchar(names(x)))))
 }
@@ -59,7 +84,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
     do.call(.tablero_invalido, c(list("E_TABLERO_INVALIDO",
       sprintf("El campo '%s' debe ser un objeto.", campo), campo = campo), contexto))
   }
-  if (!length(x)) list() else x
+  if (!length(x)) .tablero_objeto_vacio() else x   # se escribe como {} y no como []
 }
 
 .tablero_texto <- function(x, max_chars) .bit_texto(x %||% "", max_chars)
@@ -105,17 +130,19 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_identidad <- function(x) {
   x <- .tablero_objeto_libre(x, "identidad")
-  ajenas <- setdiff(names(x), c("titulo", "subtitulo"))
+  ajenas <- setdiff(names(x), c("titulo", "subtitulo", "logos"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("La identidad del tablero trae un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
   }
-  list(titulo = .tablero_texto(x$titulo, 200L), subtitulo = .tablero_texto(x$subtitulo, 300L))
+  list(titulo = .tablero_texto(x$titulo, 200L), subtitulo = .tablero_texto(x$subtitulo, 300L),
+       logos = .tablero_norm_logos(x$logos))   # dashboard_tablero_modelo_capas.R
 }
 
 # Tema: objeto libre cuyos valores son escalares (texto, número, lógico) o nulos.
 .tablero_norm_tema <- function(x) {
   x <- .tablero_objeto_libre(x, "tema")
+  x <- .tablero_nulos_en(x, names(x))   # un valor null llega como {} (dashboard_tablero_modelo_capas.R)
   for (k in names(x)) {
     v <- x[[k]]
     escalar <- is.null(v) || ((is.character(v) || is.numeric(v) || is.logical(v)) && length(v) == 1L)
@@ -129,7 +156,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_cortes <- function(x) {
   x <- .tablero_objeto_libre(x, "cortes")
-  ajenas <- setdiff(names(x), c("variables", "cruzar_dos"))
+  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("Los cortes del tablero traen un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
@@ -137,8 +164,10 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   if (!is.null(x$cruzar_dos) && !(is.logical(x$cruzar_dos) && length(x$cruzar_dos) == 1L && !is.na(x$cruzar_dos))) {
     .tablero_invalido("E_TABLERO_INVALIDO", "'cruzar_dos' debe ser verdadero o falso.", campo = "cruzar_dos")
   }
-  list(variables = .tablero_nombres_variable(x$variables, "cortes.variables"),
-       cruzar_dos = isTRUE(x$cruzar_dos))
+  variables <- .tablero_nombres_variable(x$variables, "cortes.variables")
+  list(variables = variables,
+       cruzar_dos = isTRUE(x$cruzar_dos),
+       formas = .tablero_norm_formas(x$formas, variables))
 }
 
 .tablero_norm_minimo <- function(x) {
@@ -170,6 +199,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 #' Normaliza y valida la consulta de un bloque. `NULL` es un bloque sin consulta.
 #' @keywords internal
 .tablero_norm_consulta <- function(x, bloque = NA_character_) {
+  x <- .tablero_nulo(x)   # una consulta null llega como {} (dashboard_tablero_modelo_capas.R)
   if (is.null(x)) return(NULL)
   if (!.tablero_es_objeto(x) || !length(x)) {
     .tablero_invalido("E_TABLERO_CONSULTA", "La consulta del bloque debe ser un objeto con su medida.",
@@ -187,17 +217,25 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
       sprintf("La medida '%s' no existe en el tablero.", if (is.na(medida)) "" else medida),
       bloque = bloque, medida = medida, admitidas = as.list(TABLERO_MEDIDAS))
   }
-  cruce <- x$cruce
+  cruce <- .tablero_nulo(x$cruce)
   if (!is.null(cruce) && !(is.character(cruce) && length(cruce) == 1L && !is.na(cruce) && nzchar(trimws(cruce)))) {
     .tablero_invalido("E_TABLERO_CONSULTA", "'cruce' debe ser el nombre de una variable.", bloque = bloque)
   }
-  if (!is.null(x$cortes) && !(is.logical(x$cortes) && length(x$cortes) == 1L && !is.na(x$cortes))) {
-    .tablero_invalido("E_TABLERO_CONSULTA", "'cortes' de la consulta debe ser verdadero o falso.", bloque = bloque)
+  for (k in c("cortes", "comparar_total")) {
+    v <- x[[k]]
+    if (!is.null(v) && !(is.logical(v) && length(v) == 1L && !is.na(v))) {
+      .tablero_invalido("E_TABLERO_CONSULTA", sprintf("'%s' de la consulta debe ser verdadero o falso.", k),
+                        bloque = bloque, campo = k)
+    }
   }
   list(medida = medida,
        variables = .tablero_nombres_variable(x$variables, "variables", list(bloque = bloque)),
        cruce = if (is.null(cruce)) NULL else trimws(cruce),
-       cortes = if (is.null(x$cortes)) TRUE else isTRUE(x$cortes))
+       cortes = if (is.null(x$cortes)) TRUE else isTRUE(x$cortes),
+       # dashboard_tablero_modelo_capas.R
+       filtro = .tablero_norm_par(x$filtro, "consulta.filtro", list(bloque = bloque)),
+       items = .tablero_norm_items(x$items, bloque),
+       comparar_total = isTRUE(x$comparar_total))
 }
 
 .tablero_norm_bloque <- function(x, pagina) {
@@ -205,6 +243,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
     .tablero_invalido("E_TABLERO_INVALIDO", "Cada bloque debe ser un objeto.", pagina = pagina)
   }
   id <- .tablero_id(x$id, "un bloque", list(pagina = pagina))
+  .tablero_exigir_claves(x, .TABLERO_CLAVES_BLOQUE, "El bloque", list(pagina = pagina, bloque = id))
   tipo <- if (is.character(x$tipo) && length(x$tipo) == 1L) x$tipo else NA_character_
   if (is.na(tipo) || !tipo %in% TABLERO_TIPOS_BLOQUE) {
     .tablero_invalido("E_TABLERO_TIPO_BLOQUE",
@@ -215,6 +254,8 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   if (!.tablero_es_objeto(pos) || !length(pos)) {
     .tablero_invalido("E_TABLERO_POSICION", "El bloque no tiene posición en la rejilla.", bloque = id)
   }
+  .tablero_exigir_claves(pos, .TABLERO_CLAVES_POSICION, "La posición del bloque", list(bloque = id),
+                         code = "E_TABLERO_POSICION")
   posicion <- list(col = .tablero_entero(pos$col, "col", 0L, id),
                    fila = .tablero_entero(pos$fila, "fila", 0L, id),
                    ancho = .tablero_entero(pos$ancho, "ancho", 1L, id),
@@ -259,14 +300,17 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
     .tablero_invalido("E_TABLERO_INVALIDO", "Cada página debe ser un objeto.")
   }
   id <- .tablero_id(x$id, "una página")
+  .tablero_exigir_claves(x, .TABLERO_CLAVES_PAGINA, "La página", list(pagina = id))
   crudos <- x$bloques %||% list()
   if (!is.list(crudos) || !is.null(names(crudos))) {
     .tablero_invalido("E_TABLERO_INVALIDO", "Los bloques de una página deben ser una lista.", pagina = id)
   }
   bloques <- lapply(crudos, .tablero_norm_bloque, pagina = id)
   .tablero_validar_solapes(bloques, id)
+  filtro <- .tablero_norm_par(x$filtro, "filtro", list(pagina = id))   # dashboard_tablero_modelo_capas.R
+  .tablero_exigir_tope_variables(bloques, filtro, id)
   list(id = id, nombre = .tablero_texto(x$nombre, 120L), icono = .tablero_texto(x$icono, 60L),
-       bloques = bloques)
+       filtro = filtro, bloques = bloques)
 }
 
 .tablero_validar_ids <- function(paginas) {
@@ -287,11 +331,18 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_vacio <- function() {
   list(schema = TABLERO_SCHEMA, revision = 0L,
-       identidad = list(titulo = "", subtitulo = ""),
-       tema = list(),
-       cortes = list(variables = list(), cruzar_dos = FALSE),
+       identidad = list(titulo = "", subtitulo = "", logos = list()),
+       tema = .tablero_objeto_vacio(),
+       paletas = .tablero_objeto_vacio(),
+       rotulos = .tablero_objeto_vacio(),
+       excluidas = list(),
+       cortes = list(variables = list(), cruzar_dos = FALSE, formas = .tablero_objeto_vacio()),
        minimo_casos = TABLERO_MINIMO_DEFECTO,
-       paginas = list())
+       agrupaciones = .tablero_objeto_vacio(),
+       territorio = NULL,
+       paginas = list(),
+       vistas = list(),
+       recorridos = list())
 }
 
 #' Forma canónica del tablero, validada. `NULL` es el tablero vacío en la revisión 0.
@@ -311,7 +362,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
       sprintf("Esta versión de la app lee tableros '%s' y el documento es '%s'.", TABLERO_SCHEMA, as.character(schema)[1]),
       schema = as.character(schema)[1])
   }
-  ajenas <- setdiff(names(x), c("schema", "revision", "identidad", "tema", "cortes", "minimo_casos", "paginas"))
+  ajenas <- setdiff(names(x), .TABLERO_CLAVES_DOCUMENTO)
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("El tablero trae un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
@@ -322,26 +373,41 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   }
   paginas <- lapply(crudas, .tablero_norm_pagina)
   .tablero_validar_ids(paginas)
+  cortes <- .tablero_norm_cortes(x$cortes)
+  identidad <- .tablero_norm_identidad(x$identidad)
+  # Las capas que no son páginas ni bloques: dashboard_tablero_modelo_capas.R.
   list(schema = TABLERO_SCHEMA,
        revision = calc_int(x$revision, 0L, min = 0L),
-       identidad = .tablero_norm_identidad(x$identidad),
+       identidad = identidad,
        tema = .tablero_norm_tema(x$tema),
-       cortes = .tablero_norm_cortes(x$cortes),
+       paletas = .tablero_norm_paletas(x$paletas),
+       rotulos = .tablero_norm_rotulos(x$rotulos),
+       excluidas = .tablero_norm_excluidas(x$excluidas),
+       cortes = cortes,
        minimo_casos = .tablero_norm_minimo(x$minimo_casos),
-       paginas = paginas)
+       agrupaciones = .tablero_norm_agrupaciones(x$agrupaciones),
+       territorio = .tablero_norm_territorio(x$territorio),
+       paginas = paginas,
+       vistas = .tablero_norm_vistas(x$vistas, paginas, cortes),
+       recorridos = .tablero_norm_recorridos(x$recorridos, paginas, cortes, identidad$logos))
 }
 
 #' Tablero de la sesión. No escribe ni marca el proyecto.
 #' @keywords internal
 .tablero_leer <- function(s) .tablero_normalizar(s[["dashboard_tablero"]] %||% NULL)
 
-#' ¿La sesión trae un tablero con al menos una página? Lo usa el candado de
-#' versión (`.pulso_requiere_de`). Lectura ligera, sin validar: guardar un
-#' proyecto no debe fallar porque el documento guardado sea de otra forma.
+#' ¿La sesión trae un tablero guardado (revisión 1 o más)? Lo usa el candado de
+#' versión (`.pulso_requiere_de`, ADR 0151 §3). No basta con mirar las páginas:
+#' Datos (rótulos, excluidas, agrupaciones, filtros, territorio) se configura
+#' antes de crear la primera, y una versión que no conoce el tablero lo
+#' perdería al guardar. Lectura ligera, sin validar: guardar un proyecto no debe
+#' fallar porque el documento guardado sea de otra forma.
 #' @keywords internal
-.tablero_tiene_paginas <- function(s) {
+.tablero_exige_capacidad <- function(s) {
   t <- s[["dashboard_tablero"]]
-  is.list(t) && is.list(t$paginas) && length(t$paginas) >= 1L
+  if (!is.list(t)) return(FALSE)
+  rev <- suppressWarnings(as.integer(t$revision %||% NA)[1])
+  isTRUE(!is.na(rev) && rev >= 1L)
 }
 
 #' Guarda el tablero. Exige la revisión vigente, la sube en uno y marca el

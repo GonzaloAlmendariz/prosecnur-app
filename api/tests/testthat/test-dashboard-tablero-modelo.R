@@ -59,8 +59,15 @@ test_that("NULL es el tablero vacío en la revisión 0", {
   expect_identical(t$revision, 0L)
   expect_identical(t$paginas, list())
   expect_identical(t$minimo_casos, list(suprimir = 5L, insuficiente = 30L))
-  expect_identical(t$cortes, list(variables = list(), cruzar_dos = FALSE))
-  expect_identical(t$identidad, list(titulo = "", subtitulo = ""))
+  vacio <- stats::setNames(list(), character(0))
+  expect_identical(t$cortes, list(variables = list(), cruzar_dos = FALSE, formas = vacio))
+  expect_identical(t$identidad, list(titulo = "", subtitulo = "", logos = list()))
+  expect_identical(t[c("paletas", "rotulos", "agrupaciones")], list(paletas = vacio, rotulos = vacio, agrupaciones = vacio))
+  expect_identical(t[c("excluidas", "vistas", "recorridos")], list(excluidas = list(), vistas = list(), recorridos = list()))
+  expect_true("territorio" %in% names(t))
+  expect_null(t$territorio)
+  # Los objetos vacíos viajan como objeto JSON, no como arreglo.
+  expect_match(as.character(jsonlite::toJSON(t, auto_unbox = TRUE, null = "null")), '"paletas":\\{\\}')
 })
 
 test_that("la normalización es idempotente y la ida y vuelta por JSON no pierde nada", {
@@ -116,7 +123,7 @@ test_that("un tipo de bloque desconocido o fuera de esta etapa falla, no se desc
 })
 
 test_that("una medida desconocida falla con E_TABLERO_MEDIDA y una clave de consulta ajena con E_TABLERO_CONSULTA", {
-  for (medida in c("indicador", "foda", "promedio", "")) {
+  for (medida in c("indicador", "foda", "Promedio", "")) {
     doc <- .tm_documento()
     doc$paginas[[1]]$bloques[[1]]$consulta$medida <- medida
     expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_MEDIDA", info = medida)
@@ -178,6 +185,273 @@ test_that("el mínimo de casos y el tema se validan con su código", {
   expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_INVALIDO")
 })
 
+# --- Forma ampliada del documento (plan del Dashboard, etapa E0) ----------------------
+
+.tm_error <- function(expr) {
+  tryCatch({ force(expr); NULL }, api_error = function(e) e)
+}
+
+.tm_fixture_ruta <- function() testthat::test_path("fixtures", "tablero", "documento-v1-completo.json")
+
+.tm_fixture <- function() {
+  jsonlite::fromJSON(paste(readLines(.tm_fixture_ruta(), warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+                     simplifyVector = FALSE)
+}
+
+# Paso con valores de partida; un argumento con NULL deja ese campo en null.
+.tm_paso <- function(id, ...) {
+  p <- list(id = id, maqueta = "grafico", pagina = "p1", foco = "b1")
+  cambios <- list(...)
+  for (k in names(cambios)) p[k] <- list(cambios[[k]])
+  p
+}
+
+test_that("un campo que el bloque, su posición o la página no conocen falla, no se descarta", {
+  doc <- .tm_documento()
+  doc$paginas[[1]]$bloques[[1]]$formato <- list(decimales = 1L)
+  e <- .tm_error(.tablero_normalizar(doc))
+  expect_identical(e$code, "E_TABLERO_INVALIDO")
+  expect_identical(e$details$campo, "formato")
+  expect_identical(e$details$bloque, "b1")
+
+  doc <- .tm_documento()
+  doc$paginas[[1]]$slug <- "resumen"
+  e <- .tm_error(.tablero_normalizar(doc))
+  expect_identical(e$code, "E_TABLERO_INVALIDO")
+  expect_identical(e$details$campo, "slug")
+  expect_identical(e$details$pagina, "p1")
+
+  doc <- .tm_documento()
+  doc$paginas[[1]]$bloques[[1]]$posicion$w <- 6L
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_POSICION")
+})
+
+test_that("el filtro fijo de la página se conserva por código y uno mal formado falla", {
+  doc <- .tm_documento()
+  doc$paginas[[2]]$filtro <- list(variable = "M3_edu", codigo = 3L)
+  t <- .tablero_normalizar(doc)
+  expect_identical(t$paginas[[2]]$filtro, list(variable = "M3_edu", codigo = "3"))
+  expect_null(t$paginas[[1]]$filtro)
+  expect_true("filtro" %in% names(t$paginas[[1]]))
+  malos <- list(list(variable = "M3_edu"), list(codigo = "3"), list("M3_edu", "3"),
+                list(variable = "M3_edu", codigo = "3", y = list(variable = "E2_sex", codigo = "1")),
+                list(variable = "", codigo = "3"), "M3_edu:3")
+  for (m in malos) {
+    doc <- .tm_documento()
+    doc$paginas[[2]]$filtro <- m
+    e <- .tm_error(.tablero_normalizar(doc))
+    expect_identical(e$code, "E_TABLERO_CORTE", info = deparse(m))
+    expect_identical(e$details$pagina, "p2", info = deparse(m))
+  }
+})
+
+test_that("una vista apunta a una página que existe y a filtros declarados", {
+  vista <- list(id = "v1", nombre = "Mujeres", pagina = "p2",
+                filtro = list(list(variable = "E2_sex", codigo = "2")))
+  t <- .tablero_normalizar(.tm_documento(vistas = list(vista)))
+  expect_identical(t$vistas[[1]], vista)
+
+  vista$pagina <- "p9"
+  e <- .tm_error(.tablero_normalizar(.tm_documento(vistas = list(vista))))
+  expect_identical(e$code, "E_TABLERO_INVALIDO")
+  expect_identical(e$details$vista, "v1")
+  expect_identical(e$details$pagina, "p9")
+
+  vista$pagina <- "p2"
+  vista$filtro <- list(list(variable = "M3_edu", codigo = "1"))   # M3_edu no es un filtro declarado
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(vistas = list(vista)))), "E_TABLERO_CORTE")
+  vista$filtro <- list()
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(vistas = list(vista, vista)))), "E_TABLERO_ID_DUPLICADO")
+  vista$extra <- TRUE
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(vistas = list(vista)))), "E_TABLERO_INVALIDO")
+})
+
+test_that("un paso de recorrido apunta a una página, un bloque y un ítem que existen", {
+  rec <- function(...) list(list(id = "r1", nombre = "Gerencia", estilo = "editorial", pasos = list(...)))
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1"))))
+  expect_identical(t$recorridos[[1]]$pasos[[1]]$foco, "b1")
+  expect_identical(t$recorridos[[1]]$patron$logo, "arriba")
+
+  e <- .tm_error(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", foco = NULL), .tm_paso("s2", foco = "b99")))))
+  expect_identical(e$code, "E_TABLERO_INVALIDO")
+  expect_identical(e$details$paso, "s2")
+  expect_identical(e$details$bloque, "b99")
+
+  # El bloque existe pero en otra página.
+  e <- .tm_error(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", foco = "b4")))))
+  expect_identical(e$code, "E_TABLERO_INVALIDO")
+  expect_identical(e$details$bloque, "b4")
+
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", pagina = "p9"))))),
+                   "E_TABLERO_INVALIDO")
+  # El ítem se nombra por su id; b1 no tiene ítems.
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", item = "i1"))))),
+                   "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(
+    .tm_paso("s1", filtro = list(list(variable = "M3_edu", codigo = "1"))))))), "E_TABLERO_CORTE")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", maqueta = "diapositiva"))))),
+                   "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", paginaId = "p1"))))),
+                   "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1"), .tm_paso("s1"))))),
+                   "E_TABLERO_ID_DUPLICADO")
+})
+
+test_that("las agrupaciones son por código, con ids únicos y sin un código en dos grupos", {
+  grupos <- function(...) list(A7_trust = list(...))
+  fav <- list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5"))
+  t <- .tablero_normalizar(.tm_documento(agrupaciones = grupos(fav, list(id = "_otros", etiqueta = "Otros", codigos = list("3")))))
+  expect_identical(t$agrupaciones$A7_trust[[1]], fav)
+
+  e <- .tm_error(.tablero_normalizar(.tm_documento(agrupaciones = grupos(fav, fav))))
+  expect_identical(e$code, "E_TABLERO_ID_DUPLICADO")
+  expect_identical(e$details$variable, "A7_trust")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(agrupaciones = grupos(
+    fav, list(id = "medio", etiqueta = "Medio", codigos = list("3", "4")))))), "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(agrupaciones = grupos(
+    list(id = "_resto", etiqueta = "Resto", codigos = list("1")))))), "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(agrupaciones = grupos(
+    list(id = "vacio", etiqueta = "Vacío", codigos = list()))))), "E_TABLERO_INVALIDO")
+})
+
+test_that("rótulos, paletas, formas de filtro y territorio se validan con su código", {
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(rotulos = list(A7_trust = "")))), "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(paletas = list(sex = list(`1` = "azul")))) ),
+                   "E_TABLERO_INVALIDO")
+  doc <- .tm_documento()
+  doc$cortes$formas <- list(M3_edu = "fichas")   # M3_edu no es un filtro declarado
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_INVALIDO")
+  doc$cortes$formas <- list(E2_sex = "botones")
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_INVALIDO")
+  terr <- list(variable = "M5_district", nivel = "distrito", ambitos = list(list(codigo = "ate", ubigeo = "1501")))
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(territorio = terr))), "E_TABLERO_INVALIDO")
+  terr$ambitos <- list(list(codigo = "ate", ubigeo = "150103"), list(codigo = "ate", ubigeo = "150108"))
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(territorio = terr))), "E_TABLERO_ID_DUPLICADO")
+})
+
+test_that("tipos de bloque nuevos, medida promedio y la consulta con filtro, ítems y total se admiten", {
+  doc <- .tm_documento()
+  for (tipo in c("dona", "lineas", "dispersion", "mapa_cobertura", "mapa_resultado", "areas")) {
+    doc$paginas[[1]]$bloques[[1]]$tipo <- tipo
+    expect_identical(.tablero_normalizar(doc)$paginas[[1]]$bloques[[1]]$tipo, tipo)
+  }
+  doc <- .tm_documento()
+  doc$paginas[[1]]$bloques[[1]]$consulta <- list(
+    medida = "promedio", variables = list("A7_trust"), filtro = list(variable = "M3_edu", codigo = "3"),
+    comparar_total = TRUE)
+  q <- .tablero_normalizar(doc)$paginas[[1]]$bloques[[1]]$consulta
+  expect_identical(q$medida, "promedio")
+  expect_identical(q$filtro, list(variable = "M3_edu", codigo = "3"))
+  expect_true(q$comparar_total)
+  expect_identical(q$items, list())
+
+  doc$paginas[[1]]$bloques[[1]]$consulta <- list(medida = "conteo", items = list(
+    list(id = "i1", medida = "frecuencia", variables = list("E2_sex"), codigo = "2"),
+    list(id = "i1", medida = "conteo")))
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_ID_DUPLICADO")
+  doc$paginas[[1]]$bloques[[1]]$consulta$items[[2]] <- list(id = "i2", medida = "indicador")
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_MEDIDA")
+  doc$paginas[[1]]$bloques[[1]]$consulta$items[[2]] <- list(id = "i2", medida = "conteo", rotulo = "Casos")
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_CONSULTA")
+})
+
+test_that("el documento completo del fixture entra y sale igual (lo lee también el frontend)", {
+  fx <- .tm_fixture()
+  t <- .tablero_normalizar(fx)
+  expect_identical(t, fx)
+  expect_identical(.tablero_normalizar(t), t)
+  # Usa todos los campos de primer nivel y todos los de un paso.
+  expect_setequal(names(fx), c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
+                               "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
+                               "recorridos"))
+  expect_length(fx$paginas, 2L)
+  bloques <- unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "tipo")))
+  expect_gte(length(unique(bloques)), 6L)
+  expect_length(fx$vistas, 1L)
+  expect_length(fx$recorridos[[1]]$pasos, 3L)
+  expect_true(any(vapply(fx$paginas, function(p) !is.null(p$filtro), logical(1))))
+  consultas <- Filter(Negate(is.null), unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "consulta")),
+                                              recursive = FALSE))
+  expect_true(any(vapply(consultas, function(q) !is.null(q$filtro), logical(1))))
+  expect_true(any(vapply(consultas, function(q) length(q$items) > 0L, logical(1))))
+  expect_true(any(vapply(consultas, function(q) isTRUE(q$comparar_total), logical(1))))
+  expect_gte(length(fx$identidad$logos), 1L)
+  expect_gte(length(fx$territorio$ambitos), 1L)
+})
+
+# Cuerpo de la respuesta con EL serializador de la API (`.api_serializer()`), que
+# escribe cada NULL de R como {}.
+.tm_cable <- function(val) {
+  res <- local({
+    self <- new.env(parent = emptyenv())
+    self$setHeader <- function(...) invisible(NULL)
+    self$toResponse <- function() list(body = self$body)
+    self
+  })
+  out <- .api_serializer()(val, list(), res, function(req, res, err) stop(err))
+  cuerpo <- if (is.raw(out$body)) rawToChar(out$body) else as.character(out$body)
+  jsonlite::fromJSON(cuerpo, simplifyVector = FALSE)
+}
+
+test_that("el GET de las rutas del tablero escribe null como null; su forma exacta queda en un golden", {
+  t <- .tablero_normalizar(.tm_fixture())
+  cuerpo <- .tablero_cuerpo_json(list(ok = TRUE, documento = t))
+  # Golden para el frontend: la forma EXACTA en que el GET devuelve el fixture.
+  writeLines(cuerpo, testthat::test_path("fixtures", "tablero", "documento-v1-completo.get.json"), useBytes = TRUE)
+  expect_match(cuerpo, '"fondo":null', fixed = TRUE)
+  expect_match(cuerpo, '"referencia":null', fixed = TRUE)
+  expect_match(cuerpo, '"territorio":{"variable"', fixed = TRUE)
+  vuelta <- jsonlite::fromJSON(cuerpo, simplifyVector = FALSE)$documento
+  expect_identical(.tablero_normalizar(vuelta), t)
+  # Un null dentro de un contenedor libre vuelve como null, no como {}.
+  formato <- vuelta$paginas[[1]]$bloques[[2]]$aspecto$formato
+  expect_true("referencia" %in% names(formato))
+  expect_null(formato$referencia)
+  expect_true("fondo" %in% names(vuelta$tema))
+  expect_null(vuelta$tema$fondo)
+})
+
+test_that("un cliente con el serializador general ({} por null) sigue pudiendo guardar: un {} en un campo opcional es null", {
+  t <- .tablero_normalizar(.tm_fixture())
+  # Los nulos dentro de un contenedor libre no tienen lectura tolerante (vuelven como {}).
+  t$paginas[[1]]$bloques[[2]]$aspecto$formato["referencia"] <- NULL
+  cable <- .tm_cable(t)
+  # El serializador escribe los null como {}; el modelo los vuelve a leer como null.
+  expect_identical(cable$paginas[[1]]$filtro, stats::setNames(list(), character(0)))
+  expect_identical(.tablero_normalizar(cable), t)
+  vacio <- .tablero_normalizar(NULL)
+  expect_identical(.tablero_normalizar(.tm_cable(vacio)), vacio)
+  # Un bloque de texto: la consulta {} es un bloque sin consulta.
+  doc <- .tm_documento()
+  doc$paginas[[1]]$bloques[[3]]$consulta <- stats::setNames(list(), character(0))
+  expect_null(.tablero_normalizar(doc)$paginas[[1]]$bloques[[3]]$consulta)
+  # Dentro de una lista de filtros, un {} no es un filtro: falla.
+  vista <- list(id = "v1", nombre = "V", pagina = "p1", filtro = list(stats::setNames(list(), character(0))))
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(vistas = list(vista)))), "E_TABLERO_CORTE")
+})
+
+test_that("la imagen de un paso es uno de los logos del documento", {
+  logo <- "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13"
+  rec <- list(list(id = "r1", nombre = "R", pasos = list(.tm_paso("s1", maqueta = "imagen", imagen = logo))))
+  doc <- .tm_documento(recorridos = rec)
+  e <- .tm_error(.tablero_normalizar(doc))
+  expect_identical(e$code, "E_TABLERO_INVALIDO")
+  expect_identical(e$details$imagen, logo)
+  doc$identidad$logos <- list(list(id = logo, alt = "Logo"))
+  expect_identical(.tablero_normalizar(doc)$recorridos[[1]]$pasos[[1]]$imagen, logo)
+})
+
+test_that("un bloque no suma más de dos variables entre filtro de página, filtro de bloque y segmento", {
+  doc <- .tm_documento()
+  doc$paginas[[2]]$filtro <- list(variable = "M5_district", codigo = "ate")
+  expect_silent(.tablero_normalizar(doc))   # filtro de página + segmento del cruce: dos
+  doc$paginas[[2]]$bloques[[1]]$consulta$filtro <- list(variable = "M3_edu", codigo = "3")
+  e <- .tm_error(.tablero_normalizar(doc))
+  expect_identical(e$code, "E_TABLERO_CONSULTA")
+  expect_identical(e$details$bloque, "b4")
+  expect_setequal(unlist(e$details$variables), c("M5_district", "M3_edu", "E2_sex"))
+})
+
 # --- Lectura y escritura -------------------------------------------------------------
 
 test_that("guardar exige la revisión vigente, la sube y responde 409 con la vigente", {
@@ -230,17 +504,22 @@ test_that("guardar marca el proyecto como modificado y leer no", {
 
 # --- Candado de versión (ADR 0151 §3) -------------------------------------------------
 
-test_that("la capacidad dashboard_tablero se exige solo con un tablero con páginas", {
+test_that("la capacidad dashboard_tablero se exige con cualquier tablero guardado (revisión 1 o más)", {
   expect_identical(unname(PULSO_CAPACIDADES[["dashboard_tablero"]]), "tablero/v1")
   sid <- .tm_sesion_con_proyecto()
   expect_null(.pulso_requiere_de(session_get(sid))$dashboard_tablero)
 
-  vacio <- .tablero_vacio()
-  .tablero_guardar(sid, vacio, 0L)
-  expect_null(.pulso_requiere_de(session_get(sid))$dashboard_tablero)
+  # Datos se configura antes de crear una página: rótulos y agrupaciones sin páginas.
+  datos <- list(rotulos = list(A7_trust = "Confianza"),
+                agrupaciones = list(A7_trust = list(list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5")))))
+  .tablero_guardar(sid, datos, 0L)
+  expect_identical(.pulso_requiere_de(session_get(sid))$dashboard_tablero, "tablero/v1")
 
   .tablero_guardar(sid, .tm_documento(), 1L)
   expect_identical(.pulso_requiere_de(session_get(sid))$dashboard_tablero, "tablero/v1")
+  # Una sesión con la clave escrita a mano en la revisión 0 no la exige.
+  s <- session_get(sid); s$dashboard_tablero$revision <- 0L; .session_env[[sid]] <- s
+  expect_null(.pulso_requiere_de(session_get(sid))$dashboard_tablero)
 })
 
 test_that("un .pulso con tablero lo declara, lo devuelve entero y una app que no lo conoce lo abre con candado", {

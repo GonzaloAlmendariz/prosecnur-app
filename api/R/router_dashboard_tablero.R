@@ -13,6 +13,11 @@
 #   GET  /api/dashboard/tablero/fuente    base, casos, peso y variables con sus cortes
 #   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
+#
+# Todas las rutas usan `.tablero_serializer()`: como el de la API, pero un NULL
+# de R sale como `null` y no como `{}`. Así un null del documento (un filtro
+# ausente, un valor nulo dentro de `aspecto`) vuelve igual por el PUT. El
+# serializador general de plumber_app.R no cambia.
 
 .tablero_parse_body <- function(req) {
   body_raw <- req$postBody %||% (if (!is.null(req$bodyRaw)) rawToChar(req$bodyRaw) else "{}")
@@ -58,15 +63,30 @@
   list(bloques = bloques, consultas = consultas %||% list(), corte = body$corte)
 }
 
+#' Serializador de las rutas del tablero: NA y NULL salen como null; un objeto
+#' vacío, como {}; una lista vacía, como [].
+#' @keywords internal
+.tablero_serializer <- function() plumber::serializer_unboxed_json(na = "null", null = "null")
+
+#' Cuerpo JSON que escriben las rutas del tablero para `x` (el mismo serializador)
+#' @keywords internal
+.tablero_cuerpo_json <- function(x) {
+  res <- new.env(parent = emptyenv())
+  res$setHeader <- function(...) invisible(NULL)
+  res$toResponse <- function() list(body = res$body)
+  out <- .tablero_serializer()(x, list(), res, function(req, res, err) stop(err))
+  if (is.raw(out$body)) rawToChar(out$body) else as.character(out$body)
+}
+
 mount_dashboard_tablero <- function(pr) {
   pr |>
     # Lectura pura: no escribe la clave ni marca el proyecto.
-    plumber::pr_get("/api/dashboard/tablero",
+    plumber::pr_get("/api/dashboard/tablero", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       list(ok = TRUE, documento = .tablero_leer(session_get(session_header(req))))
     })) |>
 
-    plumber::pr_put("/api/dashboard/tablero",
+    plumber::pr_put("/api/dashboard/tablero", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       body <- .tablero_parse_body(req)
@@ -74,7 +94,7 @@ mount_dashboard_tablero <- function(pr) {
       list(ok = TRUE, documento = .tablero_guardar(sid, body$documento, body$expected_revision))
     })) |>
 
-    plumber::pr_post("/api/dashboard/tablero/resolver",
+    plumber::pr_post("/api/dashboard/tablero/resolver", serializer = .tablero_serializer(),
                      wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       entrada <- .tablero_resolver_entrada(.tablero_parse_body(req))
@@ -95,18 +115,18 @@ mount_dashboard_tablero <- function(pr) {
     })) |>
 
     # Lanza el armado en segundo plano; el estado se consulta en /api/jobs/<job_id>.
-    plumber::pr_post("/api/dashboard/tablero/paquete",
+    plumber::pr_post("/api/dashboard/tablero/paquete", serializer = .tablero_serializer(),
                      wrap_endpoint(function(req, res, ...) {
       .tablero_publicar_lanzar(session_header(req))
     })) |>
 
     # Síncrona: cuenta estados y estima peso y tiempo, no escribe nada.
-    plumber::pr_get("/api/dashboard/tablero/paquete/resumen",
+    plumber::pr_get("/api/dashboard/tablero/paquete/resumen", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req)))
     })) |>
 
-    plumber::pr_get("/api/dashboard/tablero/fuente",
+    plumber::pr_get("/api/dashboard/tablero/fuente", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       documento <- .tablero_leer(session_get(sid))

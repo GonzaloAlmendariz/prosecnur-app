@@ -122,12 +122,16 @@ test_that("con dos filtros, cada resultado del paquete es el del resolver en viv
   fuente <- .tablero_fuente(sid)
   doc <- .tablero_leer(session_get(sid))
   datos <- grep("^datos/", vapply(ix$archivos, `[[`, "", "ruta"), value = TRUE)
-  expect_identical(length(datos), 2L * 28L)
+  # p1 lleva los 28 estados. En p2 el único bloque que responde a filtros es un
+  # cruce, que admite un solo filtro (C3): sus 18 estados de dos filtros no viajan.
+  expect_identical(length(datos), 28L + 10L)
+  expect_false(any(grepl("^datos/p2/.*\\+", datos)))
   for (f in datos) {
     x <- .tablero_paquete_leer(file.path(p$destino, f))
     pagina <- Filter(function(pg) identical(pg$id, x$pagina), doc$paginas)[[1]]
     corte <- lapply(x$corte, function(c) list(variable = c$variable, codigo = c$codigo))
-    bloques <- Filter(function(b) !is.null(b$consulta) && (!length(corte) || !isFALSE(b$consulta$cortes)),
+    bloques <- Filter(function(b) !is.null(b$consulta) && (!length(corte) || !isFALSE(b$consulta$cortes)) &&
+                        !(length(corte) == 2L && identical(b$consulta$medida, "cruce")),
                       pagina$bloques)
     vivo <- .tablero_resolver_bloques(fuente, bloques, doc$cortes, corte, doc$minimo_casos)
     esperado <- .tp_ida_vuelta(lapply(names(vivo), function(id) list(bloque = id, resultado = vivo[[id]])))
@@ -213,6 +217,94 @@ test_that("la lista cerrada falla con un archivo, una carpeta o una clave de má
 })
 
 # --- Datos personales ------------------------------------------------------------------------
+
+test_that("el documento completo (vistas, recorridos, agrupaciones, territorio) cabe en la lista cerrada", {
+  fx <- jsonlite::fromJSON(paste(readLines(testthat::test_path("fixtures", "tablero", "documento-v1-completo.json"),
+                                           warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+                           simplifyVector = FALSE)
+  # Lo que viaja es el documento público (sin nota del expositor ni excluidas).
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+  fx <- .tablero_paquete_documento_publico(fx)
+  expect_silent(.tablero_paquete_claves_json(fx, "tablero.json"))
+  # Los contenedores con claves del estudio (variables, listas, códigos) no aflojan la prohibición.
+  fx$rotulos$start <- "Inicio de la entrevista"
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+  fx$rotulos$start <- NULL
+  fx$recorridos[[1]]$pasos[[1]]$respuestas <- list()
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+})
+
+test_that("la nota del expositor y las preguntas excluidas no viajan; la nota de una anotación sí", {
+  sid <- .tp_abrir()
+  doc <- .tp_doc_acg()
+  doc$excluidas <- list("whynotconsent")
+  doc$recorridos <- list(list(id = "r1", nombre = "Gerencia", pasos = list(list(
+    id = "s1", maqueta = "grafico", pagina = "p1", foco = "edu", nota = "Interno: revisar con el cliente",
+    anotaciones = list(list(id = "a1", tipo = "llamada", ancla = "3", nota = "La más alta"))))))
+  p <- .tp_armar(sid, doc)
+  t <- .tablero_paquete_leer(file.path(p$destino, "tablero.json"))
+  expect_false("excluidas" %in% names(t))
+  paso <- t$recorridos[[1]]$pasos[[1]]
+  expect_false("nota" %in% names(paso))
+  expect_identical(paso$anotaciones[[1]]$nota, "La más alta")
+  texto <- paste(readLines(file.path(p$destino, "tablero.json"), warn = FALSE), collapse = "")
+  expect_false(grepl("Interno: revisar", texto, fixed = TRUE))
+  expect_false(grepl("whynotconsent", texto, fixed = TRUE))
+})
+
+test_that("debajo del primer nivel de rotulos, formas y agrupaciones rige la lista cerrada", {
+  fx <- jsonlite::fromJSON(paste(readLines(testthat::test_path("fixtures", "tablero", "documento-v1-completo.json"),
+                                           warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+                           simplifyVector = FALSE)
+  fx <- .tablero_paquete_documento_publico(fx)
+  expect_silent(.tablero_paquete_claves_json(fx, "tablero.json"))
+  fx$agrupaciones$A7_trust[[1]]$respuesta_abierta <- "x"
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+  fx$agrupaciones$A7_trust[[1]]$respuesta_abierta <- NULL
+  fx$cortes$formas$E2_sex <- list(clave_ajena = "x")
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+  fx$cortes$formas$E2_sex <- "segmentado"
+  # En paletas son libres la lista y el código; debajo, nada.
+  fx$paletas$sex$`1` <- list(color = "#2F6DB5")
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+})
+
+test_that("un documento con filtro fijo, ítems o promedio no se publica mientras no se calculen", {
+  sid <- .tp_abrir()
+  casos <- list(
+    filtro = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$filtro <- list(variable = "E2_sex", codigo = "2"); d },
+    pagina = function(d) { d$paginas[[2]]$filtro <- list(variable = "E2_sex", codigo = "2"); d },
+    items = function(d) { d$paginas[[2]]$bloques[[2]]$consulta$items <- list(list(id = "i1", medida = "conteo")); d },
+    total = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$comparar_total <- TRUE; d },
+    promedio = function(d) { d$paginas[[1]]$bloques[[1]]$consulta$medida <- "promedio"; d }
+  )
+  for (k in names(casos)) {
+    rev <- .tablero_leer(session_get(sid))$revision
+    .tablero_guardar(sid, casos[[k]](.tp_doc_acg()), rev)
+    destino <- file.path(withr::local_tempdir(), "paquete")
+    codigo <- .tp_codigo(.tablero_paquete_armar(sid, destino))
+    expect_true(codigo %in% c("E_TABLERO_CONSULTA", "E_TABLERO_MEDIDA"), info = k)
+    expect_false(dir.exists(destino), info = k)
+  }
+})
+
+test_that("el control de texto abierto mira ítems, filtro del bloque y filtro de la página", {
+  fuente <- list(survey = data.frame(type = c("select_one sex", "integer", "text"),
+                                     name = c("E2_sex", "E1_age", "nota_abierta"), stringsAsFactors = FALSE))
+  doc <- .tablero_normalizar(list(paginas = list(list(id = "p1", bloques = list(
+    .tp_bloque("b1", 0L, list(medida = "frecuencia", variables = list("E2_sex"))))))))
+  expect_silent(.tablero_paquete_exigir_variables(fuente, doc))
+  item <- doc; item$paginas[[1]]$bloques[[1]]$consulta$items <- list(
+    list(id = "i1", medida = "frecuencia", variables = list("nota_abierta"), codigo = NULL))
+  filtro <- doc; filtro$paginas[[1]]$bloques[[1]]$consulta$filtro <- list(variable = "nota_abierta", codigo = "x")
+  pagina <- doc; pagina$paginas[[1]]$filtro <- list(variable = "nota_abierta", codigo = "x")
+  for (d in list(item, filtro, pagina)) {
+    e <- tryCatch(.tablero_paquete_exigir_variables(fuente, d), api_error = function(e) e)
+    expect_s3_class(e, "api_error")
+    expect_identical(e$code, "E_TABLERO_PAQUETE_TEXTO")
+    expect_identical(e$details$variable, "nota_abierta")
+  }
+})
 
 test_that("el detector encuentra un correo o un documento inyectado en un valor (discriminante)", {
   sid <- .tp_abrir()

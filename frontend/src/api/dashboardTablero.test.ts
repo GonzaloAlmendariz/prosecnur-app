@@ -1,0 +1,187 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ConflictoDeRevision,
+  esErrorAlGuardar,
+  apiTableroFuente,
+  apiTableroGuardar,
+  apiTableroLeer,
+  apiTableroPaqueteLanzar,
+  apiTableroPaqueteResumen,
+  apiTableroResolver,
+} from "./dashboardTablero";
+import { ApiError, SESSION_KEY } from "./core";
+import { ErrorDeTablero, tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
+import type { Tablero } from "../features/dashboard/tablero/modelo/tipos";
+
+const fetchMock = vi.hoisted(() => vi.fn<(input: string, init?: RequestInit) => Promise<Response>>());
+
+vi.mock("./core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./core")>()),
+  apiFetch: fetchMock,
+  headers: (extra: Record<string, string> = {}) => extra,
+}));
+
+function responde(body: unknown, status = 200, cabeceras: Record<string, string> = {}) {
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status, headers: cabeceras }));
+}
+
+function pedido(i = 0): { url: string; init: RequestInit; cuerpo: Record<string, unknown> | null } {
+  const [url, init = {}] = fetchMock.mock.calls[i];
+  return { url, init, cuerpo: typeof init.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null };
+}
+
+const almacen = new Map<string, string>();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  almacen.clear();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => almacen.get(k) ?? null,
+    setItem: (k: string, v: string) => { almacen.set(k, v); },
+    removeItem: (k: string) => { almacen.delete(k); },
+  });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const DOC_R = {
+  schema: "tablero/v1",
+  revision: 2,
+  identidad: { titulo: "Tablero", subtitulo: "" },
+  tema: [],
+  cortes: { variables: ["sexo"], cruzar_dos: false },
+  minimo_casos: { suprimir: 5, insuficiente: 30 },
+  paginas: [
+    {
+      id: "p1", nombre: "Inicio", icono: "",
+      bloques: [{ id: "b1", tipo: "barras", posicion: { col: 0, fila: 0, ancho: 4, alto: 6 }, consulta: { medida: "frecuencia", variables: ["p1"], cruce: {}, cortes: true }, aspecto: [], interaccion: [], animacion: [] }],
+    },
+  ],
+};
+
+describe("apiTableroLeer", () => {
+  it("lee el documento de R y lo deja en forma canónica", async () => {
+    responde({ ok: true, documento: DOC_R });
+    const t = await apiTableroLeer();
+    expect(pedido().url).toBe("/api/dashboard/tablero");
+    expect(t.revision).toBe(2);
+    expect(t.paginas[0].bloques[0].consulta?.cruce).toBeNull();
+    expect(t.vistas).toEqual([]);
+  });
+});
+
+describe("apiTableroGuardar", () => {
+  const documento: Tablero = { ...tableroVacio(), revision: 2, cortes: { variables: ["sexo"], cruzar_dos: false, formas: {} } };
+
+  it("manda el documento validado con expected_revision y devuelve el guardado", async () => {
+    responde({ ok: true, documento: { ...DOC_R, revision: 3 } });
+    const t = await apiTableroGuardar(documento, 2);
+    const p = pedido();
+    expect(p.url).toBe("/api/dashboard/tablero");
+    expect(p.init.method).toBe("PUT");
+    expect(p.cuerpo?.expected_revision).toBe(2);
+    expect((p.cuerpo?.documento as Tablero).schema).toBe("tablero/v1");
+    expect(t.revision).toBe(3);
+  });
+
+  it("el 409 E_TABLERO_REVISION es un ConflictoDeRevision con la revisión vigente", async () => {
+    responde({
+      error: {
+        code: "E_TABLERO_REVISION",
+        message: "El tablero cambió desde que lo abriste. Vuelve a cargarlo antes de guardar.",
+        details: { expected_revision: 2, current_revision: 5 },
+      },
+    }, 409);
+    const e = await apiTableroGuardar(documento, 2).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ConflictoDeRevision);
+    expect(e).toBeInstanceOf(ApiError);
+    const c = e as ConflictoDeRevision;
+    expect(c.code).toBe("E_TABLERO_REVISION");
+    expect(c.current_revision).toBe(5);
+    expect(c.expected_revision).toBe(2);
+    expect(esErrorAlGuardar(e)).toBe(true);
+  });
+
+  it("el 409 de revisión pasa por el manejo de sesión de handle(): adopta X-Pulso-Session", async () => {
+    localStorage.setItem(SESSION_KEY, "sid-viejo");
+    responde(
+      { error: { code: "E_TABLERO_REVISION", message: "Cambió.", details: { expected_revision: 2, current_revision: 5 } } },
+      409,
+      { "X-Pulso-Session": "sid-nuevo" },
+    );
+    await expect(apiTableroGuardar(documento, 2)).rejects.toBeInstanceOf(ConflictoDeRevision);
+    expect(localStorage.getItem(SESSION_KEY)).toBe("sid-nuevo");
+  });
+
+  it("otro 409 sigue como ApiError y no como conflicto de revisión", async () => {
+    responde({ error: { code: "E_TABLERO_SIN_BASE", message: "Sin base.", details: {} } }, 409);
+    const e = await apiTableroGuardar(documento, 2).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e).not.toBeInstanceOf(ConflictoDeRevision);
+    expect((e as ApiError).code).toBe("E_TABLERO_SIN_BASE");
+  });
+
+  it("un documento inválido falla antes de llegar a la red", async () => {
+    const malo = { ...documento, cortes: { variables: ["sexo"], cruzar_dos: false, formas: { edad: "fichas" as const } } };
+    const e = await apiTableroGuardar(malo, 2).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErrorDeTablero);
+    expect(e).not.toBeInstanceOf(ApiError);
+    expect(esErrorAlGuardar(e)).toBe(true);
+    expect(esErrorAlGuardar(new TypeError("Failed to fetch"))).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("apiTableroResolver", () => {
+  it("manda solo lo pedido y normaliza resultados y consultas", async () => {
+    responde({
+      ok: true, revision: 3,
+      resultados: { b1: { medida: "frecuencia", variables: ["p1"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base: null, avisos: [], celdas: [] }, b2: {} },
+      consultas: [],
+    });
+    const r = await apiTableroResolver({ bloques: ["b1", "b2"], corte: [{ variable: "sexo", codigo: "2" }] });
+    const p = pedido();
+    expect(p.url).toBe("/api/dashboard/tablero/resolver");
+    expect(p.init.method).toBe("POST");
+    expect(p.cuerpo).toEqual({ bloques: ["b1", "b2"], corte: [{ variable: "sexo", codigo: "2" }] });
+    expect(r.resultados.b1?.base).toBeNull();
+    expect(r.resultados.b2).toBeNull();
+    expect(r.consultas).toEqual({});
+  });
+
+  it("sin pedido manda un objeto vacío", async () => {
+    responde({ ok: true, revision: 0, resultados: [], consultas: [] });
+    await apiTableroResolver();
+    expect(pedido().cuerpo).toEqual({});
+  });
+});
+
+describe("fuente y paquete", () => {
+  it("fuente", async () => {
+    responde({ ok: true, base: "principal", bases: ["principal"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, variables: [], avisos: [] });
+    const f = await apiTableroFuente();
+    expect(pedido().url).toBe("/api/dashboard/tablero/fuente");
+    expect(f.casos.cuentan).toBe(10);
+  });
+
+  it("resumen del paquete", async () => {
+    responde({ ok: true, paginas: 1, bloques: 1, filtros: { variables: [], cruzar_dos: false }, estados: 1, tope: 1000, pasa_tope: false, archivos_de_datos: 1, peso_estimado_bytes: 6349, segundos_estimados: 2.1 });
+    const r = await apiTableroPaqueteResumen();
+    expect(pedido().url).toBe("/api/dashboard/tablero/paquete/resumen");
+    expect(r.pasa_tope).toBe(false);
+  });
+
+  it("lanzar el paquete devuelve el trabajo", async () => {
+    responde({ ok: true, job_id: "j9", kind: "dashboard.tablero_paquete" });
+    const j = await apiTableroPaqueteLanzar();
+    expect(pedido().url).toBe("/api/dashboard/tablero/paquete");
+    expect(pedido().init.method).toBe("POST");
+    expect(j).toEqual({ job_id: "j9", kind: "dashboard.tablero_paquete" });
+  });
+
+  it("un 409 del paquete vacío llega como ApiError con su código", async () => {
+    responde({ error: { code: "E_TABLERO_PAQUETE_VACIO", message: "El tablero no tiene páginas: no hay nada que publicar." } }, 409);
+    const e = await apiTableroPaqueteLanzar().catch((x: unknown) => x);
+    expect((e as ApiError).code).toBe("E_TABLERO_PAQUETE_VACIO");
+  });
+});

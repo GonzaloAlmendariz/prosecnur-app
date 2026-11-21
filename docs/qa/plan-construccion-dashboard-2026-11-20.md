@@ -392,3 +392,35 @@ Sin recorridos (decisión 3), también E7.
 - El bloqueo de lectura desde el disco en el navegador de Electron y en los navegadores del cliente (R2).
 - El peso real de React con `motion` y los bloques en el visor.
 - Que `quality.yml` corra el `pnpm build` tal cual o con argumentos que dejen fuera `build:visor`.
+
+## 9. Contratos transversales por etapa
+
+De la revisión de contratos de la etapa E0 (2026-11-20). Dice con qué contrato del repo choca cada etapa y cómo se resuelve.
+
+| Contrato | Choque previsto | Etapas | Qué hacer |
+|---|---|---|---|
+| `tablasDelKit` | Tablas del editor (Datos, Publicados) | E1, E3, E8 | Superficie: eximida, con lista de archivos que pueden tener `<table>`. Editor: cumplir con `PulsoTable` |
+| `cajasPropias` | Hojas del editor (`tablero.css`, `editor/`, `datos/`, `recorridos/`, `publicacion/`) | E1 a E8 | Cumplir con `Panel`. Superficie eximida |
+| `formatoDelModulo` | Regla P5 con clases `dash-*-vacio`; P4 con `toLocaleString` | E1, E4 | Cumplir: prefijo `tb-` y formateador puro con opciones. Enmendar los dos mensajes |
+| `estadosDelKit` | Ninguno | | Cumplir |
+| `letraPorRol` | `features/dashboard` está en `MODULOS`; los SVG en unidades de `viewBox` (radar, mapa, dispersión) | E1, E4, E6 | Cumplir con `var(--pulso-type-*)`, que el visor carga con `tipografia.css`. Excepciones con motivo para el texto de SVG. Enmendar para sumar `visor-tablero` con meta 0 |
+| `pisoTipografico` | Miniaturas de lámina y marcos de dispositivo | E7, E8 | Cumplir o declarar excepción con motivo |
+| `movimiento` | Entrada escalonada, redimensionar en vivo, barras que crecen, transiciones de lámina | E2, E4, E7 | Cumplir: `transform` y `opacity`, retardo de 90 ms o menos, o movimiento desde `motion` en línea |
+| `microinteracciones`, `anilloUnicoDeFoco` | El visor no carga `theme.css` ni su anillo global | E1, E8 | Un solo anillo en la hoja del visor; si la cuenta, excepción declarada |
+| `tokensDefinidos` | Hueco: da por definido un `--pulso-*` que solo vive en `theme.css`, que el visor no carga | E1 | Contrato nuevo: la CSS de la superficie solo usa tokens de `tokens.css`, `tokens-datos.css`, `movimiento.css` y `tipografia.css` |
+| `dialogsDelKit` | Detalle del puntero, vista del expositor y desplegable del visor sin `Dialog` | E5, E7, E8 | Evitar `role="dialog"` (rol `tooltip`, Fullscreen API) o declarar una sola primitiva de la superficie en `PRIMITIVA` |
+| `tooltipDelKit` | Solo mira `components/` | | Sin cambio |
+| `inputsDelKit` | Casillas en filtros e inspector | E1, E3, E5 | Cumplir: superficie sin casillas, editor con `PulsoSwitch` y `PulsoFieldRow` |
+| `indicadorDelKit` | Forma "segmentado" de `BarraFiltros` | E1, E3 | Clase propia o declararla |
+| `GlidingTabList`, `TabSemanticsAudit` | Pestañas de página en el visor y la vista | E1, E8 | Superficie: `data-gliding-opt-out` con motivo. Tablist solo con más de una pestaña |
+| `teclado` | `usePresentacion` y atajos del visor sin `lib/teclado` | E2, E7 | Editor: `lib/teclado`. Superficie: un helper puro en `modelo/`, con `metaKey` y `ctrlKey` en la misma línea y sin "⌘" |
+| `toaster` | Aviso de "imagen exportada" en el visor | E5 | Sin región viva de avisos propia |
+| `chunksSinCiclos` | `api-client` importa `modelo/` por valor | E1, E8 | Cumplir: `modelo/` sin chunk con nombre que importe la app. Mantener el test "modelo puro" |
+| `lectoresDeDireccion` | `useAlcanceTablero` con `useSearchParams` en `tablero/navegacion/` queda marcado | E1 | Ubicar el lector de `vista` y `filtro` en `lib/navegacion/` (su dueño) o extender `useDireccion`. `direccionVisor.ts` sin `useSearchParams` |
+| `panelesDeclarados`, `aliasLegacyNoSeEscribe`, `direccionesRenombradasNoSeEscriben` | `panelesTablero` | E1 | Cumplir. Inspector y biblioteca como zonas, según la enmienda |
+| `modulesNavigation`, `uiQuickCheckNavigation`, `manifiesto.test`, `catalogos.test` | `tabs: []` y `pestanasDelDocumento` | E1 | Enmendar en el mismo commit (carril A), con `--ir dashboard/diseno` |
+| `auditReadyRoutes`, `readinessQueSeDeclara`, `readinessAnidada` | `data-audit-ready="tablero"` | E1, E9 | Declarar la marca en el contrato de QA |
+| `descargasContrato`, `entregablesRatchet` | Paquete registrado como entregable | E8 | Cumplir con el kit de entregables |
+| `tarjetaAccionable`, `cssConcatenable`, `comillasRectas`, `ModuleChrome` | Tarjetas de plantilla y galería, `BarraDelModulo` | E1, E2 | Cumplir |
+| `publicModeSinRouter` | Ninguno: `PublicArtifactApp` no cambia | | Sin cambio |
+| Gate del área | `AREA=dashboard` no corre `src/api/dashboardTablero.test.ts` | Todas | Sumarlo a mano en los gates del plan |

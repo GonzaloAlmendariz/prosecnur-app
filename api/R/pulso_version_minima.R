@@ -58,7 +58,7 @@ PULSO_VERSION_PLANNER <- "0.9.7"
     requiere$estudios_anteriores <- unname(PULSO_CAPACIDADES[["estudios_anteriores"]])
   }
   if (hojas_ruta_runs_declaran_dimensiones(s)) requiere$hojas_ruta_cuotas_dimensiones <- unname(PULSO_CAPACIDADES[["hojas_ruta_cuotas_dimensiones"]])
-  if (.tablero_tiene_paginas(s)) requiere$dashboard_tablero <- unname(PULSO_CAPACIDADES[["dashboard_tablero"]])
+  if (.tablero_exige_capacidad(s)) requiere$dashboard_tablero <- unname(PULSO_CAPACIDADES[["dashboard_tablero"]])
   requiere
 }
 

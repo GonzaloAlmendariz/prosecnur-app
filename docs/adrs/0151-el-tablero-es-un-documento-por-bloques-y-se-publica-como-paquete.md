@@ -2,7 +2,7 @@
 
 Estado: Aceptado
 
-Implementacion: No iniciada
+Implementacion: En curso (motor hecho; interfaz por etapas según el plan de construcción)
 
 Fecha: 2026-11-20
 
@@ -237,6 +237,25 @@ Gonzalo dio libertad para definir las secciones y pestañas del módulo como con
 - Pestañas: en Datos, Variables, Cortes, Agrupaciones y Mínimo de casos; en Diseño, las páginas del tablero; en Recorridos, un recorrido por pestaña; en Publicación, Paquete y Publicados.
 - Vista previa es un estado de Diseño y de Recorridos, no una sección. Colores por lista, tema, biblioteca e inspector son paneles de Diseño.
 - Las pestañas de Diseño y de Recorridos se resuelven contra el documento por su identificador estable; las de Datos y Publicación son un catálogo cerrado.
+
+## Enmienda del 2026-11-20: documento ampliado para el prototipo aprobado
+
+Gonzalo aprobó el prototipo ("El prototipo tiene mi aprobación") y decidió cómo se construye: el módulo sigue abriendo en el Dashboard actual, rotulado "Tablero anterior", con las secciones nuevas al lado; la primera versión utilizable incluye Recorridos; el mapa responde a un filtro a la vez. El detalle por etapa está en `docs/qa/plan-construccion-dashboard-2026-11-20.md`.
+
+- **Schema.** `tablero/v1` no salió en ninguna versión de la app, así que se amplía sin subir a `v2`. Se congela antes del próximo corte; desde entonces, un cambio de forma pide `tablero/v2`, lectura de `v1` y una capacidad nueva en el candado de versión.
+- **Forma del documento** (amplía la sección 1). Se suman: `identidad.logos`; `paletas` por lista de opciones; `rotulos` y `excluidas` por pregunta; `cortes.formas` (fichas, segmentado o desplegable por filtro); `agrupaciones` por pregunta, declaradas por código y calculadas en R antes del mínimo de casos; `territorio` (variable, nivel y ámbitos); filtro fijo de página y de bloque; consulta con varias cifras (`items`) y con comparación contra el total; medida `promedio`; tipos de bloque `dona`, `lineas`, `dispersion`, `mapa_cobertura`, `mapa_resultado` y `areas`; `vistas` guardadas; y `recorridos` con sus pasos. Un campo que el modelo no conoce hace fallar el guardado: nada se descarta en silencio.
+- **Agrupar y sumar por código.** Los extremos favorable y desfavorable de una escala, "Otros" y las uniones de opciones se guardan como listas de códigos. Una plantilla puede proponerlos leyendo los rótulos, pero lo que se guarda y se calcula es el código.
+- **Mínimo de casos** (amplía la sección 7). Un filtro fijo de página o de bloque cuenta como filtro. El tope es de dos variables de filtro por cifra, y el segmento de un cruce cuenta: un cruce no admite dos filtros, y un mapa responde a su variable territorial más un filtro. El tope se comprueba al guardar el documento y otra vez al calcular. El promedio de una escala se calcula sobre los casos con respuesta sustantiva, no se publica con menos de 30 casos y, con un filtro activo, tampoco cuando alguna opción de ese estado quedó sin cifra. La diferencia con el total la escribe R en la celda; el navegador no resta.
+- **Navegación** (reemplaza, en lo que toca al inspector y a la biblioteca, lo que decían la sección 9 y la enmienda anterior). El módulo conserva su ruta. Su primera sección es la actual, con sus pestañas; le siguen Datos, Diseño, Recorridos y Publicación. Las pestañas de Diseño y de Recorridos salen del documento (páginas y recorridos por identificador estable). Se declaran dos parámetros de alcance propios del tablero: `vista=previa` y `filtro=variable:codigo`. La biblioteca y el inspector de Diseño son zonas fijas de la pantalla, no paneles direccionables.
+- **Superficie publicada** (amplía la sección 11). Los componentes de bloque y de vista que comparten la app y el visor no importan el kit de la app ni sus utilidades: viajan al visor y tienen que pesar poco. Las carpetas que forman esa superficie se declaran en una lista que leen los contratos del kit; fuera de esa lista los contratos rigen igual.
+- **Paquete** (amplía la sección 10). Las claves nuevas del documento entran en la lista cerrada. Los datos se escriben también en una forma que el visor puede leer cuando el paquete se abre desde el disco, sin servidor. Los polígonos de las áreas del estudio viajan como recurso del paquete.
+- **Forma congelada.** La forma exacta es la que validan `.tablero_normalizar` (R) y `tablero/modelo/tipos.ts` (frontend) sobre el mismo documento de prueba, `api/tests/testthat/fixtures/tablero/documento-v1-completo.json`. Precisiones frente al prototipo: las claves de un paso de recorrido van en minúsculas con guion bajo (`pagina`, `filtro_a`, `filtro_b`, `foco_b`, `mapa_modo`, `saltar_sin_cifra`, más `puntos`, `alinear` e `imagen_alt`); el recorrido tiene un solo `patron`, con valores de partida; un logo es `{id, alt}`, donde `id` es el identificador de un archivo del proyecto, y la imagen de un paso es uno de esos identificadores; un ámbito territorial es `{codigo, ubigeo}`, con ubigeo de 2, 4 o 6 dígitos según el nivel; `_otros` es un identificador reservado de agrupación; un color lleva 6 u 8 dígitos hexadecimales.
+- **Lo que se guarda y aún no se calcula.** El documento admite el promedio, las cifras por ítem, los filtros fijos y la comparación con el total antes de que el motor los calcule. Mientras tanto, pedir esa cifra o armar el paquete falla con un mensaje que dice que todavía no se calcula; nunca devuelve una cifra con la base equivocada.
+- **Nulos.** Un valor nulo viaja como `null`. Las rutas del tablero lo escriben así, y la lectura tolera un objeto vacío en un campo opcional.
+- **Candado de versión** (precisa la sección 3). La capacidad se exige desde la primera vez que el tablero se guarda (`revision` de 1 o más), tenga o no páginas, porque Datos se configura antes de crear una página.
+- **Lo que no viaja.** La nota del expositor de un paso y la lista de preguntas excluidas se retiran al armar el paquete. Dentro de paletas, rótulos, formas y agrupaciones solo el primer nivel es libre (nombres de lista, de pregunta o de código); debajo rige la lista cerrada.
+- **Deuda.** El anonimizador de proyectos no recorre todavía los textos libres del tablero (títulos, rótulos, titulares, notas). Se cierra antes de versionar un proyecto de referencia con tablero.
+- **Clic en un gráfico.** En el tablero publicado un clic resalta la categoría en los demás bloques y no filtra, salvo que el analista lo cambie para un bloque. Se filtra desde la barra de filtros.
 
 ## Notas
 

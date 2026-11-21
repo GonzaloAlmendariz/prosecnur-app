@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
+import { esDeLaSuperficiePublicada, puedeEscribirTabla } from "../features/dashboard/tablero/superficiePublicada";
 
 /**
  * **L28 — una tabla nueva usa components/PulsoTable.**
@@ -14,6 +15,10 @@ import { describe, expect, test } from "vitest";
  * Subir un conteo o abrir un archivo nuevo con `<table` falla; al migrar una a
  * PulsoTable se baja su conteo aquí (y si llega a cero, se borra la entrada).
  * Foto del 2026-10-28: 83 archivos, 106 tablas.
+ *
+ * La superficie publicada del tablero (`features/dashboard/tablero/superficiePublicada.ts`,
+ * ADR 0151 §11) viaja al visor y no puede importar PulsoTable: dentro de ella solo
+ * los archivos de `TABLAS_DE_LA_SUPERFICIE` quedan fuera; cualquier otro sigue contando.
  *
  * Monitoreo queda fuera mientras lo trabaja su sesión. Las tablas de Cálculo
  * con la gramática `cmv2-tabla` (contrato V9) están en la foto: si PulsoTable
@@ -122,6 +127,7 @@ function conteoActual(): Record<string, number> {
   for (const ruta of archivos(SRC)) {
     const archivo = path.relative(SRC, ruta).split(path.sep).join("/");
     if (archivo === PRIMITIVA || FUERA_DE_ALCANCE.some((prefijo) => archivo.startsWith(prefijo))) continue;
+    if (esDeLaSuperficiePublicada(archivo) && puedeEscribirTabla(archivo)) continue;
     const n = (sinComentarios(fs.readFileSync(ruta, "utf8")).match(/<table[\s>]/g) ?? []).length;
     if (n > 0) conteo[archivo] = n;
   }
@@ -133,6 +139,15 @@ describe("tablas del kit · L28", () => {
 
   test("el barrido encuentra las tablas de la foto: si su filtro deja de casar, no puede quedar verde", () => {
     expect(Object.keys(actual).length).toBeGreaterThan(50);
+  });
+
+  test("la exención de la superficie publicada no alcanza al editor ni al resto del Dashboard", () => {
+    expect(esDeLaSuperficiePublicada("features/dashboard/tablero/bloques/Tabla.tsx")).toBe(true);
+    expect(esDeLaSuperficiePublicada("visor-tablero/VisorApp.tsx")).toBe(true);
+    expect(esDeLaSuperficiePublicada("features/dashboard/tablero/editor/Lienzo.tsx")).toBe(false);
+    expect(esDeLaSuperficiePublicada("features/dashboard/tabs/RelacionTab/index.tsx")).toBe(false);
+    expect(puedeEscribirTabla("features/dashboard/tablero/bloques/Tabla.tsx")).toBe(true);
+    expect(puedeEscribirTabla("features/dashboard/tablero/bloques/Cruce.tsx")).toBe(false);
   });
 
   test("ningún archivo suma tablas a mano ni aparece uno nuevo", () => {

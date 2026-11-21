@@ -743,3 +743,53 @@ test_that("el resolver no usa las funciones de distribución del Dashboard actua
   texto <- unlist(lapply(archivos, readLines, warn = FALSE))
   expect_false(any(grepl("dashboard_dist_so|dashboard_dist_sm|dashboard_relacion_one_cross", texto)))
 })
+
+# --- Lo que el documento guarda y el resolver todavía no calcula (plan E0, E3) -----------
+
+test_that("filtro fijo, ítems, comparar con el total y promedio fallan con su código, nunca con la base sin filtrar (acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  base <- list(medida = "frecuencia", variables = list("A7_trust"))
+  # Hoy la consulta con filtro fijo devolvía la base sin filtrar (1283): ese es el rojo.
+  e <- tryCatch(.tablero_resolver_consulta(fuente, c(base, list(filtro = list(variable = "M3_edu", codigo = "3")))),
+                api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CONSULTA")
+  expect_identical(e$details$campo, "filtro")
+  expect_match(e$message, "todavía no se calcula")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, c(base, list(comparar_total = TRUE)))),
+                   "E_TABLERO_CONSULTA")
+  expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, list(medida = "conteo", items = list(
+    list(id = "i1", medida = "conteo"))))), "E_TABLERO_CONSULTA")
+  e <- tryCatch(.tablero_resolver_consulta(fuente, list(medida = "promedio", variables = list("A7_trust"))),
+                error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_MEDIDA")
+  # comparar_total = FALSE e ítems vacíos no son campos pendientes.
+  expect_identical(.tablero_resolver_consulta(fuente, c(base, list(comparar_total = FALSE, items = list())))$base, 1283L)
+
+  # Por bloques: la página con filtro fijo tampoco se calcula.
+  doc <- .tablero_normalizar(list(paginas = list(list(id = "p1", filtro = list(variable = "M3_edu", codigo = "3"),
+    bloques = list(list(id = "b1", tipo = "barras", posicion = list(col = 0L, fila = 0L, ancho = 6L, alto = 2L),
+                        consulta = base))))))
+  e <- tryCatch(.tablero_resolver_bloques(fuente, doc$paginas[[1]]$bloques, doc$cortes, pagina = doc$paginas[[1]]),
+                api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CONSULTA")
+  expect_identical(e$details$pagina, "p1")
+  expect_identical(.tr_codigo(.tablero_exigir_calculable_documento(doc)), "E_TABLERO_CONSULTA")
+})
+
+test_that("un cruce no admite dos filtros: segmento más dos filtros son tres variables (C3, acnur_acg)", {
+  sid <- .tr_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  cruce <- list(medida = "cruce", variables = list("M4_employment"), cruce = "M3_edu")
+  e <- tryCatch(.tablero_resolver_consulta(fuente, cruce, corte = list(
+    list(variable = "M5_district", codigo = "ate"), list(variable = "E2_sex", codigo = "1"))),
+    api_error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$code, "E_TABLERO_CORTE")
+  # Con un filtro sí.
+  uno <- .tablero_resolver_consulta(fuente, cruce, corte = list(list(variable = "M5_district", codigo = "ate")))
+  expect_identical(length(uno$corte), 1L)
+})

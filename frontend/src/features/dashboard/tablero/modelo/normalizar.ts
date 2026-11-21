@@ -1,0 +1,1332 @@
+/**
+ * Normalizadores del tablero: documento, resultado, fuente y paquete (ADR 0151).
+ *
+ * Dos trabajos distintos, en el mismo archivo porque la app y el visor los comparten:
+ *
+ * 1. **Leer lo que manda R.** El serializador general de la API
+ *    (`serializer_unboxed_json(na = "null")`) escribe un `NULL` de R como `{}`; las
+ *    rutas del tablero ya mandan `null` (golden `documento-v1-completo.get.json`).
+ *    Este lector acepta las dos formas. Una lista vacía puede llegar como `[]`
+ *    también donde se esperaba un objeto, y un `NA` llega como `null`. Un escalar puede llegar envuelto en
+ *    un arreglo de largo 1 si pasó por otro serializador. Aquí todo eso se lleva a
+ *    la forma de `tipos.ts`.
+ * 2. **Validar el documento con las reglas de R** (`.tablero_normalizar`,
+ *    `api/R/dashboard_tablero_modelo.R` y `dashboard_tablero_modelo_capas.R`):
+ *    mismos códigos `E_TABLERO_*`, mismas listas cerradas de claves y de valores
+ *    (`normalizar.test.ts` las compara con R en los dos sentidos), mismas reglas de
+ *    rejilla, identificadores y referencias. Nada se descarta en silencio: un campo,
+ *    un tipo de bloque o una medida que el modelo no conoce lanza `ErrorDeTablero`.
+ *
+ * **Lectura tolerante; quien valida el guardado es R.** La regla que no se puede
+ * romper es la de un solo sentido: lo que R acepta, este normalizador lo lee (por
+ * eso un `{}` o un `[]` vale null en todo campo que R lee como null, también en
+ * el tema). Lo contrario no se garantiza: aquí se aceptan algunas formas que R
+ * rechaza, y como `apiTableroGuardar` manda siempre la forma canónica que sale de
+ * aquí, R recibe un documento que sí acepta. Las tolerancias que quedan, a propósito:
+ * - un escalar envuelto en un arreglo de uno (`["x"]`) se lee como `"x"`, también
+ *   en identificadores y valores de catálogo;
+ * - `paginas: {}`, `bloques: {}` y las demás listas vacías escritas como objeto se
+ *   leen como la lista vacía;
+ * - un texto libre que llega como número o sí/no se lee como texto (`true`, no
+ *   `TRUE`), y uno que llega como lista se lee vacío (R toma su primer elemento);
+ * - `trim()` quita también el espacio duro, que `trimws` de R conserva.
+ *
+ * **Nulos dentro de los contenedores libres** (`aspecto`, `interaccion`, `animacion`
+ * y el `formato` que va dentro de `aspecto`). Las rutas del tablero devuelven un
+ * `null` guardado ahí como `null` (el golden lleva `aspecto.formato.referencia: null`
+ * y `normalizar.test.ts` exige que vuelva igual), así que el editor puede escribirlo.
+ * Un `{}` que llega ahí no se puede distinguir de un objeto vacío de verdad y se
+ * conserva tal cual: solo aparecería si una ruta volviera al serializador general.
+ * Si eso pasa, el golden se pone rojo, y la regla pasa a ser no escribir `null` en
+ * un contenedor libre sino borrar la clave.
+ *
+ * En un resultado, una celda con un estado que esta versión no conoce no se
+ * descarta ni se pinta: queda en `estado: "error"`, sin cifra, con un aviso.
+ * Una celda que no es `publicable` nunca conserva su valor, aunque llegue con uno.
+ *
+ * Archivo puro: no importa React, `src/lib`, `src/api` ni `src/components`.
+ */
+
+import {
+  ESCALAS,
+  ESTADOS_CELDA,
+  ESTILOS_RECORRIDO,
+  FORMAS_DE_CORTE,
+  MAQUETAS,
+  MEDIDAS,
+  NIVELES_TERRITORIO,
+  PAQUETE_SCHEMA,
+  TABLERO_COLUMNAS,
+  TABLERO_SCHEMA,
+  TIPOS_BLOQUE,
+  TIPOS_ANOTACION,
+  TIPOS_PREGUNTA,
+  TRANSICIONES,
+  type Agrupacion,
+  type Ambito,
+  type Anotacion,
+  type ArchivoDelPaquete,
+  type Aviso,
+  type Bloque,
+  type CategoriaDeCorte,
+  type Celda,
+  type Consulta,
+  type Cortes,
+  type Escala,
+  type EstadoCelda,
+  type EstadoDelPaquete,
+  type Filtro,
+  type FormaDeCorte,
+  type FuenteDelTablero,
+  type Identidad,
+  type IndiceDelPaquete,
+  type ItemDeCifra,
+  type Logo,
+  type Medida,
+  type MinimoCasos,
+  type NivelTerritorio,
+  type ObjetoLibre,
+  type Pagina,
+  type PaqueteLanzado,
+  type ParteDeResultado,
+  type Paso,
+  type PatronDeLamina,
+  type Posicion,
+  type Recorrido,
+  type RespuestaResolver,
+  type Resultado,
+  type ResultadosPorBloque,
+  type ResumenDelPaquete,
+  type Tablero,
+  type Territorio,
+  type TipoBloque,
+  type TipoPregunta,
+  type ValorDeTema,
+  type ValorJson,
+  type VariableDeFuente,
+  type Vista,
+} from "./tipos";
+
+// --- Error ---------------------------------------------------------------------
+
+/**
+ * Documento o respuesta que no cumple el modelo. `code` es el mismo `E_TABLERO_*`
+ * que devolvería R para el documento; `forma_invalida` marca una respuesta de R
+ * (resultado, fuente, paquete) que no tiene la forma esperada.
+ */
+export class ErrorDeTablero extends Error {
+  readonly code: string;
+  readonly campo: string | null;
+  constructor(code: string, mensaje: string, campo: string | null = null) {
+    super(mensaje);
+    this.name = "ErrorDeTablero";
+    this.code = code;
+    this.campo = campo;
+  }
+}
+
+const invalido = (mensaje: string, campo: string | null = null): never => {
+  throw new ErrorDeTablero("E_TABLERO_INVALIDO", mensaje, campo);
+};
+const forma = (mensaje: string, campo: string | null = null): never => {
+  throw new ErrorDeTablero("forma_invalida", mensaje, campo);
+};
+
+// --- Primitivas de lectura ---------------------------------------------------------
+
+type Crudo = Record<string, unknown>;
+
+function esObjeto(x: unknown): x is Crudo {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+/** Un arreglo de largo 1 es su único elemento. */
+function desenvolver(x: unknown): unknown {
+  return Array.isArray(x) && x.length === 1 ? x[0] : x;
+}
+
+/** `undefined`, `null` (NA), `{}` (NULL de R) o `[]`. */
+function esNulo(x: unknown): boolean {
+  if (x === undefined || x === null) return true;
+  if (Array.isArray(x)) return x.length === 0;
+  return esObjeto(x) && Object.keys(x).length === 0;
+}
+
+/** Objeto JSON; `[]` y `{}` son el objeto vacío (R manda `list()` como `[]`). */
+function objeto(x: unknown, campo: string, lanzar: (m: string, c: string) => never = invalido): Crudo {
+  if (x === undefined || x === null) return {};
+  if (Array.isArray(x) && x.length === 0) return {};
+  if (!esObjeto(x)) return lanzar(`El campo '${campo}' debe ser un objeto.`, campo);
+  return x;
+}
+
+/** Lista JSON; un valor suelto es una lista de uno; `{}` y `null` son la lista vacía. */
+function lista(x: unknown, campo: string, lanzar: (m: string, c: string) => never = invalido): unknown[] {
+  if (esNulo(x)) return [];
+  if (Array.isArray(x)) return x;
+  if (esObjeto(x)) return lanzar(`El campo '${campo}' debe ser una lista.`, campo);
+  return [x];
+}
+
+function rechazarAjenas(x: Crudo, admitidas: readonly string[], que: string, code = "E_TABLERO_INVALIDO"): void {
+  const ajena = Object.keys(x).find((k) => !admitidas.includes(k));
+  if (ajena !== undefined) {
+    throw new ErrorDeTablero(code, `${que} trae un campo que no se conoce: '${ajena}'.`, ajena);
+  }
+}
+
+/** Caracteres de control que `.bit_texto` quita (api/R/bitacora_modelo.R): 1 a 8, 11, 12, 14 a 31 y 127. */
+function esControl(caracter: string): boolean {
+  const c = caracter.charCodeAt(0);
+  return (c >= 1 && c <= 8) || c === 11 || c === 12 || (c >= 14 && c <= 31) || c === 127;
+}
+
+/** Texto libre como `.tablero_texto`: sin caracteres de control, sin espacios en los bordes y con tope. */
+function textoLibre(x: unknown, max: number): string {
+  const v = desenvolver(x);
+  if (v === undefined || v === null || esNulo(v)) return "";
+  const s = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
+  const limpio = Array.from(s).filter((c) => !esControl(c)).join("").trim();
+  return Array.from(limpio).slice(0, max).join("");
+}
+
+/** Texto de una respuesta de R; `NA` y `NULL` dan `null`. */
+function textoONulo(x: unknown): string | null {
+  const v = desenvolver(x);
+  if (typeof v === "string") return v;
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  if (typeof v === "boolean") return String(v);
+  return null;
+}
+
+function textoODefecto(x: unknown, defecto = ""): string {
+  return textoONulo(x) ?? defecto;
+}
+
+function numeroONulo(x: unknown): number | null {
+  const v = desenvolver(x);
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
+  return null;
+}
+
+function numero(x: unknown, defecto = 0): number {
+  return numeroONulo(x) ?? defecto;
+}
+
+function logicoONulo(x: unknown): boolean | null {
+  const v = desenvolver(x);
+  return typeof v === "boolean" ? v : null;
+}
+
+function logico(x: unknown, defecto = false): boolean {
+  return logicoONulo(x) ?? defecto;
+}
+
+function listaDeTextos(x: unknown): string[] {
+  return lista(x, "lista", forma).flatMap((v) => {
+    const t = textoONulo(v);
+    return t === null ? [] : [t];
+  });
+}
+
+function deCatalogo<T extends string>(catalogo: readonly T[], x: unknown): T | null {
+  const v = desenvolver(x);
+  return typeof v === "string" && (catalogo as readonly string[]).includes(v) ? (v as T) : null;
+}
+
+/** Valor JSON cualquiera, copiado. Rechaza lo que no es JSON (números no finitos). */
+function valorJson(x: unknown, campo: string): ValorJson {
+  if (x === null || typeof x === "string" || typeof x === "boolean") return x;
+  if (typeof x === "number") {
+    if (!Number.isFinite(x)) return invalido(`El campo '${campo}' trae un número que no es finito.`, campo);
+    return x;
+  }
+  if (Array.isArray(x)) return x.map((v, i) => valorJson(v, `${campo}[${i}]`));
+  if (esObjeto(x)) {
+    const out: { [clave: string]: ValorJson } = {};
+    for (const [k, v] of Object.entries(x)) out[k] = valorJson(v, `${campo}.${k}`);
+    return out;
+  }
+  return invalido(`El campo '${campo}' trae un valor que no es JSON.`, campo);
+}
+
+function objetoLibre(x: unknown, campo: string): ObjetoLibre {
+  const o = objeto(x, campo);
+  const out: ObjetoLibre = {};
+  for (const [k, v] of Object.entries(o)) out[k] = valorJson(v, `${campo}.${k}`);
+  return out;
+}
+
+// --- Documento: primitivas con las reglas de R ---------------------------------------
+
+const ID_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
+
+function id(x: unknown, que: string): string {
+  const v = desenvolver(x);
+  const s = typeof v === "string" ? v : "";
+  if (!ID_REGEX.test(s)) {
+    return invalido(
+      `El identificador de ${que} falta o no es válido: usa letras, números, guion o guion bajo (hasta 64).`,
+      "id",
+    );
+  }
+  return s;
+}
+
+function nombreDeVariable(x: unknown): string | null {
+  const v = desenvolver(x);
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+}
+
+/** `.tablero_nombres_variable`: lista de nombres, sin repetir. */
+function nombresDeVariable(x: unknown, campo: string): string[] {
+  if (x === undefined || x === null) return [];
+  const crudos = typeof x === "string" ? [x] : Array.isArray(x) ? x : null;
+  if (crudos === null) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'${campo}' debe ser una lista de nombres de variable.`, campo);
+  }
+  const out = crudos.map((v) => {
+    const n = typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+    if (n === null) {
+      throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'${campo}' debe ser una lista de nombres de variable.`, campo);
+    }
+    return n;
+  });
+  const repetida = out.find((v, i) => out.indexOf(v) !== i);
+  if (repetida !== undefined) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'${campo}' repite una variable.`, campo);
+  }
+  return out;
+}
+
+function enteroDePosicion(x: unknown, campo: string, minimo: number): number {
+  const v = desenvolver(x);
+  if (typeof v !== "number" || !Number.isInteger(v) || v < minimo) {
+    throw new ErrorDeTablero(
+      "E_TABLERO_POSICION",
+      `La posición del bloque tiene '${campo}' inválido: debe ser un entero mayor o igual a ${minimo}.`,
+      campo,
+    );
+  }
+  return v;
+}
+
+/** Un filtro `{variable, codigo}` (`.tablero_norm_par`); el código se lee como texto, como en R. */
+function filtro(x: unknown, campo: string): Filtro {
+  const mal = (): never => {
+    throw new ErrorDeTablero("E_TABLERO_CORTE", `'${campo}' debe ser un filtro con su variable y el código de la categoría.`, campo);
+  };
+  const v = desenvolver(x);
+  if (!esObjeto(v) || !Object.keys(v).length) return mal();
+  rechazarAjenas(v, ["variable", "codigo"], `El filtro '${campo}'`, "E_TABLERO_CORTE");
+  const variable = nombreDeVariable(v.variable);
+  const cod = desenvolver(v.codigo);
+  const codigo = typeof cod === "string" || (typeof cod === "number" && Number.isFinite(cod)) ? String(cod).trim() : "";
+  if (variable === null || codigo === "") return mal();
+  return { variable, codigo };
+}
+
+function filtroONulo(x: unknown, campo: string): Filtro | null {
+  return esNulo(x) ? null : filtro(x, campo);
+}
+
+/** Hasta dos filtros con variables distintas (`.tablero_corte_forma`). */
+function filtros(x: unknown, campo: string): Filtro[] {
+  // Como `.tablero_arreglo`: un filtro suelto donde va la lista no se acepta.
+  if (esObjeto(x) && Object.keys(x).length) return invalido(`'${campo}' debe ser una lista.`, campo);
+  const crudos = lista(x, campo);
+  if (crudos.length > 2) {
+    throw new ErrorDeTablero("E_TABLERO_CORTE", "El tablero admite como máximo dos cortes cruzados.", campo);
+  }
+  const out = crudos.map((f, i) => filtro(f, `${campo}[${i}]`));
+  if (out.length === 2 && out[0].variable === out[1].variable) {
+    throw new ErrorDeTablero("E_TABLERO_CORTE", "Los dos cortes usan la misma variable.", campo);
+  }
+  return out;
+}
+
+// --- Documento: partes ---------------------------------------------------------------
+
+const CLAVES_TABLERO = [
+  "schema",
+  "revision",
+  "identidad",
+  "tema",
+  "paletas",
+  "rotulos",
+  "excluidas",
+  "cortes",
+  "minimo_casos",
+  "agrupaciones",
+  "territorio",
+  "paginas",
+  "vistas",
+  "recorridos",
+] as const;
+const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "logos"] as const;
+const CLAVES_LOGO = ["id", "alt"] as const;
+const CLAVES_CORTES = ["variables", "cruzar_dos", "formas"] as const;
+const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
+const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques"] as const;
+const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
+const CLAVES_POSICION = ["col", "fila", "ancho", "alto"] as const;
+const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total"] as const;
+const CLAVES_ITEM = ["id", "medida", "variables", "codigo"] as const;
+const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
+const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
+const CLAVES_AMBITO = ["codigo", "ubigeo"] as const;
+const CLAVES_VISTA = ["id", "nombre", "pagina", "filtro"] as const;
+const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "patron", "pasos"] as const;
+const CLAVES_PATRON = ["logo", "estudio", "fecha", "numero", "margen"] as const;
+const CLAVES_ANOTACION = ["id", "tipo", "ancla", "ancla_fin", "lado", "nota", "dx", "dy"] as const;
+const CLAVES_PASO = [
+  "id",
+  "maqueta",
+  "pagina",
+  "foco",
+  "foco_b",
+  "item",
+  "filtro",
+  "filtro_a",
+  "filtro_b",
+  "comparar",
+  "titular",
+  "apoyo",
+  "nota",
+  "puntos",
+  "alinear",
+  "enfasis",
+  "anotaciones",
+  "construir",
+  "transicion",
+  "duracion",
+  "tramo",
+  "imagen",
+  "imagen_alt",
+  "division",
+  "mapa_modo",
+  "saltar_sin_cifra",
+] as const;
+
+/**
+ * Listas cerradas de claves, por parte del documento. Las compara con R
+ * `normalizar.test.ts` (`.TABLERO_CLAVES_*` y las listas de cada `.tablero_norm_*`).
+ */
+export const CLAVES_DEL_MODELO = {
+  documento: CLAVES_TABLERO,
+  identidad: CLAVES_IDENTIDAD,
+  logo: CLAVES_LOGO,
+  cortes: CLAVES_CORTES,
+  minimo: CLAVES_MINIMO,
+  pagina: CLAVES_PAGINA,
+  bloque: CLAVES_BLOQUE,
+  posicion: CLAVES_POSICION,
+  consulta: CLAVES_CONSULTA,
+  item: CLAVES_ITEM,
+  filtro: ["variable", "codigo"],
+  agrupacion: CLAVES_AGRUPACION,
+  territorio: CLAVES_TERRITORIO,
+  ambito: CLAVES_AMBITO,
+  vista: CLAVES_VISTA,
+  recorrido: CLAVES_RECORRIDO,
+  patron: CLAVES_PATRON,
+  anotacion: CLAVES_ANOTACION,
+  paso: CLAVES_PASO,
+} as const satisfies Record<string, readonly string[]>;
+
+export const MINIMO_DEFECTO: MinimoCasos = { suprimir: 5, insuficiente: 30 };
+export const PATRON_DEFECTO: PatronDeLamina = { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" };
+/** Id reservado del grupo "Otros" (`TABLERO_AGRUPACION_OTROS`). */
+export const AGRUPACION_OTROS = "_otros";
+const DIGITOS_UBIGEO: Record<NivelTerritorio, number> = { departamento: 2, provincia: 4, distrito: 6 };
+const COLOR_REGEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+
+function repetidos(ids: readonly string[]): string[] {
+  return ids.filter((v, i) => ids.indexOf(v) !== i);
+}
+
+function exigirUnicos(ids: readonly string[], que: string): void {
+  if (repetidos(ids).length) throw new ErrorDeTablero("E_TABLERO_ID_DUPLICADO", `Dos ${que} tienen el mismo identificador.`);
+}
+
+/** `.tablero_opcion`: un valor de una lista cerrada, o `null` si se permite. */
+function opcion<T extends string>(catalogo: readonly T[], x: unknown, campo: string, nulo: boolean): T | null {
+  const v = desenvolver(x);
+  if (esNulo(v) && nulo) return null;
+  const valida = deCatalogo(catalogo, v);
+  if (valida === null) {
+    return invalido(`'${campo}' tiene un valor que no se conoce: '${typeof v === "string" ? v : ""}'.`, campo);
+  }
+  return valida;
+}
+
+function opcionRequerida<T extends string>(catalogo: readonly T[], x: unknown, campo: string): T {
+  return opcion(catalogo, x, campo, false) as T;
+}
+
+function logicoDocumento(x: unknown, campo: string, defecto: boolean): boolean {
+  const v = desenvolver(x);
+  if (esNulo(v)) return defecto;
+  if (typeof v !== "boolean") return invalido(`'${campo}' debe ser verdadero o falso.`, campo);
+  return v;
+}
+
+/** `.tablero_entero_libre`: entero en un rango, o `null`. */
+function enteroEnRango(x: unknown, campo: string, minimo: number, maximo: number): number | null {
+  const v = desenvolver(x);
+  if (esNulo(v)) return null;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < minimo || v > maximo) {
+    return invalido(`'${campo}' debe ser un entero entre ${minimo} y ${maximo}.`, campo);
+  }
+  return v;
+}
+
+/** `.tablero_texto_requerido`. */
+function textoRequerido(x: unknown, campo: string, max: number): string {
+  const v = desenvolver(x);
+  const t = typeof v === "string" ? textoLibre(v, max) : "";
+  if (t === "") return invalido(`'${campo}' no puede quedar vacío.`, campo);
+  return t;
+}
+
+/** Código de una opción: texto o número, sin espacios en los bordes y no vacío. */
+function codigoDeOpcion(x: unknown): string | null {
+  const v = desenvolver(x);
+  const t = typeof v === "string" || (typeof v === "number" && Number.isFinite(v)) ? String(v).trim() : "";
+  return t === "" ? null : t;
+}
+
+function idONulo(x: unknown, que: string): string | null {
+  return esNulo(x) ? null : id(x, que);
+}
+
+/** Filtros de una vista o de un paso: forma más cortes declarados (`.tablero_corte_declarado`). */
+function filtrosDeclarados(x: unknown, campo: string, cortes: Cortes): Filtro[] {
+  const out = filtros(x, campo);
+  for (const f of out) {
+    if (!cortes.variables.includes(f.variable)) {
+      throw new ErrorDeTablero("E_TABLERO_CORTE", `'${f.variable}' no está entre los cortes que declara el tablero.`, campo);
+    }
+  }
+  if (out.length === 2 && !cortes.cruzar_dos) {
+    throw new ErrorDeTablero("E_TABLERO_CORTE", "El tablero no permite cruzar dos cortes.", campo);
+  }
+  return out;
+}
+
+function normIdentidad(x: unknown): Identidad {
+  const o = objeto(x, "identidad");
+  rechazarAjenas(o, CLAVES_IDENTIDAD, "La identidad del tablero");
+  const logos = lista(o.logos, "identidad.logos").map((l): Logo => {
+    if (!esObjeto(l) || !Object.keys(l).length) return invalido("Cada logo debe ser un objeto con su id.", "identidad.logos");
+    rechazarAjenas(l, CLAVES_LOGO, "Un logo");
+    return { id: id(l.id, "un logo"), alt: textoLibre(l.alt, 200) };
+  });
+  exigirUnicos(
+    logos.map((l) => l.id),
+    "logos",
+  );
+  return { titulo: textoLibre(o.titulo, 200), subtitulo: textoLibre(o.subtitulo, 300), logos };
+}
+
+function normTema(x: unknown): Record<string, ValorDeTema> {
+  const o = objeto(x, "tema");
+  const out: Record<string, ValorDeTema> = {};
+  for (const [k, crudo] of Object.entries(o)) {
+    // `.tablero_nulos_en`: un valor nulo del tema llega como `{}` o `[]` y se lee como null.
+    const v = esNulo(crudo) ? null : desenvolver(crudo);
+    const escalar = v === null || typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v));
+    if (!escalar) return invalido(`El valor '${k}' del tema debe ser un texto, un número o un sí/no.`, k);
+    out[k] = v;
+  }
+  return out;
+}
+
+/** `.tablero_norm_paletas`: `{lista: {codigo: "#RRGGBB"}}`. */
+function normPaletas(x: unknown): Record<string, Record<string, string>> {
+  const o = objeto(x, "paletas");
+  const out: Record<string, Record<string, string>> = {};
+  for (const [listaDeOpciones, colores] of Object.entries(o)) {
+    const c = objeto(colores, "paletas");
+    const porCodigo: Record<string, string> = {};
+    for (const [codigo, color] of Object.entries(c)) {
+      const v = desenvolver(color);
+      if (typeof v !== "string" || !COLOR_REGEX.test(v)) {
+        return invalido(`El color del código '${codigo}' en la lista '${listaDeOpciones}' debe escribirse como #RRGGBB.`, "paletas");
+      }
+      porCodigo[codigo] = v;
+    }
+    out[listaDeOpciones] = porCodigo;
+  }
+  return out;
+}
+
+function normRotulos(x: unknown): Record<string, string> {
+  const o = objeto(x, "rotulos");
+  const out: Record<string, string> = {};
+  for (const [variable, rotulo] of Object.entries(o)) out[variable] = textoRequerido(rotulo, "rotulos", 200);
+  return out;
+}
+
+function normCortes(x: unknown): Cortes {
+  const o = objeto(x, "cortes");
+  rechazarAjenas(o, CLAVES_CORTES, "Los cortes del tablero");
+  const cruzar = desenvolver(o.cruzar_dos);
+  if (cruzar !== undefined && cruzar !== null && typeof cruzar !== "boolean") {
+    return invalido("'cruzar_dos' debe ser verdadero o falso.", "cruzar_dos");
+  }
+  const variables = nombresDeVariable(o.variables, "cortes.variables");
+  const formas: Record<string, FormaDeCorte> = {};
+  for (const [variable, f] of Object.entries(objeto(o.formas, "cortes.formas"))) {
+    if (!variables.includes(variable)) {
+      return invalido(`'cortes.formas' da forma a '${variable}', que no es un filtro declarado.`, "cortes.formas");
+    }
+    formas[variable] = opcionRequerida(FORMAS_DE_CORTE, f, "cortes.formas");
+  }
+  return { variables, cruzar_dos: cruzar === true, formas };
+}
+
+function normMinimo(x: unknown): MinimoCasos {
+  const o = objeto(x, "minimo_casos");
+  rechazarAjenas(o, CLAVES_MINIMO, "El mínimo de casos", "E_TABLERO_MINIMO");
+  const entero = (crudo: unknown, defecto: number, campo: string): number => {
+    const v = desenvolver(crudo);
+    if (v === undefined || v === null) return defecto;
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 1) {
+      throw new ErrorDeTablero("E_TABLERO_MINIMO", `'${campo}' del mínimo de casos debe ser un entero mayor o igual a 1.`, campo);
+    }
+    return v;
+  };
+  const suprimir = entero(o.suprimir, MINIMO_DEFECTO.suprimir, "suprimir");
+  const insuficiente = entero(o.insuficiente, MINIMO_DEFECTO.insuficiente, "insuficiente");
+  if (insuficiente < suprimir) {
+    throw new ErrorDeTablero("E_TABLERO_MINIMO", "El umbral de base insuficiente no puede ser menor que el de supresión.");
+  }
+  return { suprimir, insuficiente };
+}
+
+/** `.tablero_norm_agrupaciones`. */
+function normAgrupaciones(x: unknown): Record<string, Agrupacion[]> {
+  const o = objeto(x, "agrupaciones");
+  const out: Record<string, Agrupacion[]> = {};
+  for (const [variable, grupos] of Object.entries(o)) {
+    const deVariable = lista(grupos, "agrupaciones").map((g): Agrupacion => {
+      if (!esObjeto(g) || !Object.keys(g).length) {
+        return invalido("Cada agrupación debe ser un objeto con id, etiqueta y códigos.", "agrupaciones");
+      }
+      rechazarAjenas(g, CLAVES_AGRUPACION, "Una agrupación");
+      const gid = id(g.id, "una agrupación");
+      if (gid.startsWith("_") && gid !== AGRUPACION_OTROS) {
+        return invalido(`El id '${gid}' empieza con guion bajo, que está reservado para '${AGRUPACION_OTROS}'.`, "agrupaciones");
+      }
+      const crudos = lista(g.codigos, "codigos");
+      const codigos = crudos.map(codigoDeOpcion);
+      if (!codigos.length || codigos.some((c) => c === null)) {
+        return invalido(`La agrupación '${gid}' necesita la lista de códigos que suma.`, "codigos");
+      }
+      const limpios = codigos as string[];
+      if (repetidos(limpios).length) return invalido(`La agrupación '${gid}' repite un código.`, "codigos");
+      return { id: gid, etiqueta: textoRequerido(g.etiqueta, "etiqueta", 120), codigos: limpios };
+    });
+    exigirUnicos(
+      deVariable.map((g) => g.id),
+      "agrupaciones de la variable",
+    );
+    const todos = deVariable.flatMap((g) => g.codigos);
+    const repetido = repetidos(todos)[0];
+    if (repetido !== undefined) return invalido(`El código '${repetido}' de '${variable}' está en dos agrupaciones.`, "agrupaciones");
+    out[variable] = deVariable;
+  }
+  return out;
+}
+
+/** `.tablero_norm_territorio`. `null` es un estudio sin variable territorial. */
+function normTerritorio(x: unknown): Territorio | null {
+  if (x === undefined || x === null) return null;
+  if (!esObjeto(x) || !Object.keys(x).length) {
+    // `{}` es el NULL de R al leer; en un documento escrito a mano también vale como sin territorio.
+    if (esNulo(x)) return null;
+    return invalido("'territorio' debe ser un objeto con variable, nivel y áreas.", "territorio");
+  }
+  rechazarAjenas(x, CLAVES_TERRITORIO, "El territorio");
+  const variable = nombreDeVariable(x.variable);
+  if (variable === null) return invalido("El territorio necesita su variable.", "territorio.variable");
+  const nivel = opcionRequerida(NIVELES_TERRITORIO, x.nivel, "territorio.nivel");
+  const digitos = DIGITOS_UBIGEO[nivel];
+  const ambitos = lista(x.ambitos, "territorio.ambitos").map((a): Ambito => {
+    if (!esObjeto(a) || !Object.keys(a).length) {
+      return invalido("Cada área del territorio debe ser un objeto con código y ubigeo.", "territorio.ambitos");
+    }
+    rechazarAjenas(a, CLAVES_AMBITO, "Un área del territorio");
+    const par = filtro({ variable, codigo: a.codigo }, "territorio.ambitos");
+    const u = desenvolver(a.ubigeo);
+    const ubigeo = typeof u === "string" ? u : "";
+    if (!new RegExp(`^[0-9]{${digitos}}$`).test(ubigeo)) {
+      return invalido(`El ubigeo del área '${par.codigo}' debe tener ${digitos} dígitos para el nivel ${nivel}.`, "territorio.ambitos");
+    }
+    return { codigo: par.codigo, ubigeo };
+  });
+  exigirUnicos(
+    ambitos.map((a) => a.codigo),
+    "áreas del territorio",
+  );
+  exigirUnicos(
+    ambitos.map((a) => a.ubigeo),
+    "áreas del territorio",
+  );
+  return { variable, nivel, ambitos };
+}
+
+function normItem(x: unknown, bloque: string): ItemDeCifra {
+  if (!esObjeto(x) || !Object.keys(x).length) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", "Cada ítem de la consulta debe ser un objeto con su id y su medida.", "items");
+  }
+  rechazarAjenas(x, CLAVES_ITEM, "Un ítem de la consulta", "E_TABLERO_CONSULTA");
+  const iid = id(x.id, "un ítem");
+  const medida = deCatalogo(MEDIDAS, x.medida);
+  if (medida === null) {
+    throw new ErrorDeTablero("E_TABLERO_MEDIDA", `La medida '${textoODefecto(desenvolver(x.medida))}' del ítem '${iid}' no existe en el tablero.`, "medida");
+  }
+  let codigo: string | null = null;
+  if (!esNulo(x.codigo)) {
+    codigo = codigoDeOpcion(x.codigo);
+    if (codigo === null) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `El código del ítem '${iid}' debe ser un texto.`, "codigo");
+  }
+  return { id: iid, medida, variables: nombresDeVariable(x.variables, "variables"), codigo };
+}
+
+/** `.tablero_norm_consulta`. `null` (o `{}`, el NULL de R) es un bloque sin consulta. */
+export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
+  if (esNulo(x)) return null;
+  if (!esObjeto(x)) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", "La consulta del bloque debe ser un objeto con su medida.");
+  }
+  const ajena = Object.keys(x).find((k) => !(CLAVES_CONSULTA as readonly string[]).includes(k));
+  if (ajena !== undefined) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", `La consulta trae un campo que el tablero todavía no calcula: '${ajena}'.`, ajena);
+  }
+  const medida = deCatalogo(MEDIDAS, x.medida);
+  if (medida === null) {
+    throw new ErrorDeTablero("E_TABLERO_MEDIDA", `La medida '${textoODefecto(desenvolver(x.medida))}' no existe en el tablero.`, "medida");
+  }
+  let cruce: string | null = null;
+  if (!esNulo(x.cruce)) {
+    cruce = nombreDeVariable(x.cruce);
+    if (cruce === null) throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'cruce' debe ser el nombre de una variable.", "cruce");
+  }
+  const logicoDeConsulta = (k: "cortes" | "comparar_total"): boolean | null => {
+    const v = desenvolver(x[k]);
+    if (v === undefined || v === null) return null;
+    if (typeof v !== "boolean") throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'${k}' de la consulta debe ser verdadero o falso.`, k);
+    return v;
+  };
+  const cortes = logicoDeConsulta("cortes");
+  const comparar = logicoDeConsulta("comparar_total");
+  const items = lista(x.items, "items").map((it) => normItem(it, bloque));
+  exigirUnicos(
+    items.map((it) => it.id),
+    "ítems del bloque",
+  );
+  return {
+    medida,
+    variables: nombresDeVariable(x.variables, "variables"),
+    cruce,
+    cortes: cortes ?? true,
+    filtro: filtroONulo(x.filtro, "consulta.filtro"),
+    items,
+    comparar_total: comparar === true,
+  };
+}
+
+function normPosicion(x: unknown, bloque: string): Posicion {
+  if (esNulo(x) || !esObjeto(x)) {
+    throw new ErrorDeTablero("E_TABLERO_POSICION", "El bloque no tiene posición en la rejilla.", bloque);
+  }
+  rechazarAjenas(x, CLAVES_POSICION, "La posición del bloque", "E_TABLERO_POSICION");
+  const posicion: Posicion = {
+    col: enteroDePosicion(x.col, "col", 0),
+    fila: enteroDePosicion(x.fila, "fila", 0),
+    ancho: enteroDePosicion(x.ancho, "ancho", 1),
+    alto: enteroDePosicion(x.alto, "alto", 1),
+  };
+  if (posicion.col + posicion.ancho > TABLERO_COLUMNAS) {
+    throw new ErrorDeTablero(
+      "E_TABLERO_POSICION",
+      `El bloque se sale de la rejilla: columna ${posicion.col} más ancho ${posicion.ancho} pasa de ${TABLERO_COLUMNAS} columnas.`,
+      bloque,
+    );
+  }
+  return posicion;
+}
+
+function normBloque(x: unknown): Bloque {
+  if (!esObjeto(x) || !Object.keys(x).length) return invalido("Cada bloque debe ser un objeto.");
+  const bid = id(x.id, "un bloque");
+  rechazarAjenas(x, CLAVES_BLOQUE, "El bloque");
+  const tipo = deCatalogo(TIPOS_BLOQUE, x.tipo);
+  if (tipo === null) {
+    throw new ErrorDeTablero("E_TABLERO_TIPO_BLOQUE", `El tipo de bloque '${textoODefecto(desenvolver(x.tipo))}' no existe en el tablero.`, "tipo");
+  }
+  return {
+    id: bid,
+    tipo,
+    posicion: normPosicion(x.posicion, bid),
+    consulta: normalizarConsulta(x.consulta, bid),
+    aspecto: objetoLibre(x.aspecto, "aspecto"),
+    interaccion: objetoLibre(x.interaccion, "interaccion"),
+    animacion: objetoLibre(x.animacion, "animacion"),
+  };
+}
+
+/** Dos rectángulos de la rejilla se montan si comparten al menos una celda. */
+export function seMontan(a: Posicion, b: Posicion): boolean {
+  return a.col < b.col + b.ancho && b.col < a.col + a.ancho && a.fila < b.fila + b.alto && b.fila < a.fila + a.alto;
+}
+
+function validarSolapes(bloques: readonly Bloque[]): void {
+  for (let i = 0; i < bloques.length - 1; i += 1) {
+    for (let j = i + 1; j < bloques.length; j += 1) {
+      if (seMontan(bloques[i].posicion, bloques[j].posicion)) {
+        throw new ErrorDeTablero("E_TABLERO_SOLAPE", `Los bloques '${bloques[i].id}' y '${bloques[j].id}' ocupan la misma parte de la página.`);
+      }
+    }
+  }
+}
+
+function normPagina(x: unknown): Pagina {
+  if (!esObjeto(x) || !Object.keys(x).length) return invalido("Cada página debe ser un objeto.");
+  const pid = id(x.id, "una página");
+  rechazarAjenas(x, CLAVES_PAGINA, "La página");
+  const bloques = lista(x.bloques, "bloques").map(normBloque);
+  validarSolapes(bloques);
+  return {
+    id: pid,
+    nombre: textoLibre(x.nombre, 120),
+    icono: textoLibre(x.icono, 60),
+    filtro: filtroONulo(x.filtro, "filtro"),
+    bloques,
+  };
+}
+
+function exigirPagina(pagina: string | null, idsPaginas: readonly string[]): void {
+  if (pagina !== null && !idsPaginas.includes(pagina)) invalido(`La página '${pagina}' no existe en el tablero.`, "pagina");
+}
+
+/** `.tablero_norm_vistas`. */
+function normVistas(x: unknown, paginas: readonly Pagina[], cortes: Cortes): Vista[] {
+  const idsPaginas = paginas.map((p) => p.id);
+  const vistas = lista(x, "vistas").map((v): Vista => {
+    if (!esObjeto(v) || !Object.keys(v).length) {
+      return invalido("Cada vista debe ser un objeto con id, nombre, página y filtros.", "vistas");
+    }
+    rechazarAjenas(v, CLAVES_VISTA, "Una vista");
+    const vid = id(v.id, "una vista");
+    const pagina = id(v.pagina, "la página de la vista");
+    exigirPagina(pagina, idsPaginas);
+    return { id: vid, nombre: textoLibre(v.nombre, 120), pagina, filtro: filtrosDeclarados(v.filtro, "filtro", cortes) };
+  });
+  exigirUnicos(
+    vistas.map((v) => v.id),
+    "vistas",
+  );
+  return vistas;
+}
+
+function normPatron(x: unknown): PatronDeLamina {
+  if (x === undefined || x === null) return { ...PATRON_DEFECTO };
+  const o = objeto(x, "patron");
+  rechazarAjenas(o, CLAVES_PATRON, "El patrón de lámina");
+  const d = PATRON_DEFECTO;
+  return {
+    logo: opcionRequerida(["arriba", "abajo", "ninguno"] as const, o.logo ?? d.logo, "patron.logo"),
+    estudio: logicoDocumento(o.estudio, "patron.estudio", d.estudio),
+    fecha: logicoDocumento(o.fecha, "patron.fecha", d.fecha),
+    numero: logicoDocumento(o.numero, "patron.numero", d.numero),
+    margen: opcionRequerida(["normal", "amplio"] as const, o.margen ?? d.margen, "patron.margen"),
+  };
+}
+
+/** `a$dx %||% 0L`: solo la ausencia toma 0; un `{}` no es un entero. */
+function desplazamiento(x: unknown, campo: string): number {
+  if (x === undefined || x === null) return 0;
+  if (esNulo(x)) return invalido(`'${campo}' debe ser un entero entre -5000 y 5000.`, campo);
+  return enteroEnRango(x, campo, -5000, 5000) ?? 0;
+}
+
+function normAnotacion(x: unknown): Anotacion {
+  if (!esObjeto(x) || !Object.keys(x).length) {
+    return invalido("Cada anotación debe ser un objeto con su id, tipo y ancla.", "anotaciones");
+  }
+  rechazarAjenas(x, CLAVES_ANOTACION, "Una anotación");
+  const aid = id(x.id, "una anotación");
+  const a = desenvolver(x.ancla);
+  const ancla = typeof a === "string" ? a.trim() : "";
+  if (ancla === "") return invalido("La anotación necesita el código de la opción donde se ancla.", "ancla");
+  let anclaFin: string | null = null;
+  if (!esNulo(x.ancla_fin)) {
+    const f = desenvolver(x.ancla_fin);
+    anclaFin = typeof f === "string" ? f.trim() : "";
+    if (anclaFin === "") return invalido("'ancla_fin' debe ser el código de una opción.", "ancla_fin");
+  }
+  return {
+    id: aid,
+    tipo: opcionRequerida(TIPOS_ANOTACION, x.tipo, "anotaciones.tipo"),
+    ancla,
+    ancla_fin: anclaFin,
+    lado: opcion(["a", "b"] as const, x.lado, "anotaciones.lado", true),
+    nota: textoLibre(x.nota, 300),
+    dx: desplazamiento(x.dx, "dx"),
+    dy: desplazamiento(x.dy, "dy"),
+  };
+}
+
+type IndiceDeBloques = Map<string, { pagina: string; items: string[] }>;
+
+function exigirBloqueDePaso(bloque: string | null, pagina: string | null, indice: IndiceDeBloques): void {
+  if (bloque === null) return;
+  const info = indice.get(bloque);
+  if (!info) {
+    invalido(`El bloque '${bloque}' no existe en el tablero.`, "foco");
+    return;
+  }
+  if (pagina !== null && info.pagina !== pagina) {
+    invalido(`El bloque '${bloque}' está en la página '${info.pagina}', no en '${pagina}'.`, "foco");
+  }
+}
+
+/** `.tablero_norm_paso`: forma de la lámina y sus referencias al documento. */
+function normPaso(x: unknown, indice: IndiceDeBloques, idsPaginas: readonly string[], cortes: Cortes): Paso {
+  if (!esObjeto(x) || !Object.keys(x).length) {
+    return invalido("Cada paso del recorrido debe ser un objeto con su id y su maqueta.", "pasos");
+  }
+  const sid = id(x.id, "un paso");
+  rechazarAjenas(x, CLAVES_PASO, "Un paso del recorrido");
+  const pagina = idONulo(x.pagina, "la página del paso");
+  exigirPagina(pagina, idsPaginas);
+  const foco = idONulo(x.foco, "el bloque del paso");
+  const focoB = idONulo(x.foco_b, "el segundo bloque del paso");
+  exigirBloqueDePaso(foco, pagina, indice);
+  exigirBloqueDePaso(focoB, pagina, indice);
+  const item = idONulo(x.item, "el ítem del paso");
+  if (item !== null && (foco === null || !(indice.get(foco)?.items ?? []).includes(item))) {
+    invalido(`El ítem '${item}' no es una cifra del bloque '${foco ?? ""}'.`, "item");
+  }
+  let tramo: [number, number] | null = null;
+  if (!esNulo(x.tramo)) {
+    const t = lista(x.tramo, "tramo");
+    const desde = t.length === 2 ? enteroEnRango(t[0], "tramo", 0, 10000) : null;
+    const hasta = t.length === 2 ? enteroEnRango(t[1], "tramo", 1, 10000) : null;
+    if (desde === null || hasta === null || hasta <= desde) {
+      return invalido("'tramo' debe ser [desde, hasta], con hasta mayor que desde.", "tramo");
+    }
+    tramo = [desde, hasta];
+  }
+  let division: number | null = null;
+  if (!esNulo(x.division)) {
+    const d = desenvolver(x.division);
+    if (typeof d !== "number" || !Number.isFinite(d) || d < 0.3 || d > 0.75) {
+      return invalido("'division' debe ser una proporción entre 0.3 y 0.75.", "division");
+    }
+    division = d;
+  }
+  let enfasis: string | null = null;
+  if (!esNulo(x.enfasis)) {
+    const e = desenvolver(x.enfasis);
+    enfasis = typeof e === "string" ? e.trim() : "";
+    if (enfasis === "") return invalido("'enfasis' debe ser el código de una opción.", "enfasis");
+  }
+  const puntos = lista(x.puntos, "puntos").map((p) => {
+    if (typeof p !== "string") return invalido("'puntos' debe ser una lista de textos.", "puntos");
+    return textoLibre(p, 300);
+  });
+  const anotaciones = lista(x.anotaciones, "anotaciones").map(normAnotacion);
+  exigirUnicos(
+    anotaciones.map((a) => a.id),
+    "anotaciones del paso",
+  );
+  const construir = desenvolver(x.construir);
+  if (!esNulo(construir) && typeof construir !== "boolean") invalido("'construir' debe ser verdadero o falso.", "construir");
+  return {
+    id: sid,
+    maqueta: opcionRequerida(MAQUETAS, x.maqueta, "maqueta"),
+    pagina,
+    foco,
+    foco_b: focoB,
+    item,
+    filtro: filtrosDeclarados(x.filtro, "filtro", cortes),
+    filtro_a: filtrosDeclarados(x.filtro_a, "filtro_a", cortes),
+    filtro_b: filtrosDeclarados(x.filtro_b, "filtro_b", cortes),
+    comparar: opcion(["filtros", "graficos"] as const, x.comparar, "comparar", true),
+    titular: textoLibre(x.titular, 300),
+    apoyo: textoLibre(x.apoyo, 1000),
+    nota: textoLibre(x.nota, 4000),
+    puntos,
+    alinear: opcion(["izquierda", "centro"] as const, x.alinear, "alinear", true),
+    enfasis,
+    anotaciones,
+    construir: typeof construir === "boolean" ? construir : null,
+    transicion: opcion(TRANSICIONES, x.transicion, "transicion", true),
+    duracion: enteroEnRango(x.duracion, "duracion", 2, 120),
+    tramo,
+    imagen: idONulo(x.imagen, "la imagen del paso"),
+    imagen_alt: textoLibre(x.imagen_alt, 300),
+    division,
+    mapa_modo: opcion(["coropleta", "burbujas"] as const, x.mapa_modo, "mapa_modo", true),
+    saltar_sin_cifra: logicoDocumento(x.saltar_sin_cifra, "saltar_sin_cifra", false),
+  };
+}
+
+/** `.tablero_norm_recorridos`. */
+function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes): Recorrido[] {
+  const idsPaginas = paginas.map((p) => p.id);
+  const indice: IndiceDeBloques = new Map();
+  for (const p of paginas) {
+    for (const b of p.bloques) indice.set(b.id, { pagina: p.id, items: (b.consulta?.items ?? []).map((it) => it.id) });
+  }
+  const recorridos = lista(x, "recorridos").map((r): Recorrido => {
+    if (!esObjeto(r) || !Object.keys(r).length) {
+      return invalido("Cada recorrido debe ser un objeto con su id y sus pasos.", "recorridos");
+    }
+    const rid = id(r.id, "un recorrido");
+    rechazarAjenas(r, CLAVES_RECORRIDO, "Un recorrido");
+    const pasos = lista(r.pasos, "pasos").map((p) => normPaso(p, indice, idsPaginas, cortes));
+    exigirUnicos(
+      pasos.map((p) => p.id),
+      "pasos del recorrido",
+    );
+    return {
+      id: rid,
+      nombre: textoLibre(r.nombre, 120),
+      estilo: opcionRequerida(ESTILOS_RECORRIDO, r.estilo ?? "editorial", "estilo"),
+      patron: normPatron(r.patron),
+      pasos,
+    };
+  });
+  exigirUnicos(
+    recorridos.map((r) => r.id),
+    "recorridos",
+  );
+  return recorridos;
+}
+
+/**
+ * Forma canónica del tablero, validada como `.tablero_normalizar`. `null` o
+ * `undefined` es el tablero vacío en la revisión 0. Un documento sin `schema`
+ * se lee como `tablero/v1`; uno con otro schema falla. Idempotente.
+ */
+export function normalizarTablero(x: unknown): Tablero {
+  if (x === undefined || x === null) return tableroVacio();
+  if (!esObjeto(x)) return invalido("El tablero debe ser un objeto.");
+  const schema = desenvolver(x.schema) ?? TABLERO_SCHEMA;
+  if (schema !== TABLERO_SCHEMA) {
+    return invalido(`Esta versión de la app lee tableros '${TABLERO_SCHEMA}' y el documento es '${String(schema)}'.`, "schema");
+  }
+  rechazarAjenas(x, CLAVES_TABLERO, "El tablero");
+  const paginas = lista(x.paginas, "paginas").map(normPagina);
+  exigirUnicos(
+    paginas.map((p) => p.id),
+    "páginas del tablero",
+  );
+  exigirUnicos(
+    paginas.flatMap((p) => p.bloques.map((b) => b.id)),
+    "bloques del tablero",
+  );
+  const cortes = normCortes(x.cortes);
+  const revisionCruda = numeroONulo(x.revision);
+  return {
+    schema: TABLERO_SCHEMA,
+    // `calc_int(x$revision, 0L, min = 0L)`: una revisión inválida se lee como 0.
+    revision: revisionCruda !== null && Number.isInteger(revisionCruda) && revisionCruda >= 0 ? revisionCruda : 0,
+    identidad: normIdentidad(x.identidad),
+    tema: normTema(x.tema),
+    paletas: normPaletas(x.paletas),
+    rotulos: normRotulos(x.rotulos),
+    excluidas: nombresDeVariable(x.excluidas, "excluidas"),
+    cortes,
+    minimo_casos: normMinimo(x.minimo_casos),
+    agrupaciones: normAgrupaciones(x.agrupaciones),
+    territorio: normTerritorio(x.territorio),
+    paginas,
+    vistas: normVistas(x.vistas, paginas, cortes),
+    recorridos: normRecorridos(x.recorridos, paginas, cortes),
+  };
+}
+
+export function tableroVacio(): Tablero {
+  return {
+    schema: TABLERO_SCHEMA,
+    revision: 0,
+    identidad: { titulo: "", subtitulo: "", logos: [] },
+    tema: {},
+    paletas: {},
+    rotulos: {},
+    excluidas: [],
+    cortes: { variables: [], cruzar_dos: false, formas: {} },
+    minimo_casos: { ...MINIMO_DEFECTO },
+    agrupaciones: {},
+    territorio: null,
+    paginas: [],
+    vistas: [],
+    recorridos: [],
+  };
+}
+
+// --- Resultado ------------------------------------------------------------------------
+
+function normAviso(x: unknown): Aviso {
+  const o = objeto(x, "aviso", forma);
+  return {
+    codigo: textoODefecto(o.codigo, "aviso"),
+    mensaje: textoODefecto(o.mensaje),
+    etiquetas: listaDeTextos(o.etiquetas),
+    codigos: listaDeTextos(o.codigos),
+    casos: numeroONulo(o.casos),
+  };
+}
+
+function normCelda(x: unknown, avisos: Aviso[]): Celda {
+  const o = objeto(x, "celda", forma);
+  const crudo = textoONulo(o.estado);
+  const conocido = deCatalogo(ESTADOS_CELDA, crudo);
+  const estado: EstadoCelda = conocido ?? "error";
+  if (conocido === null) {
+    avisos.push({
+      codigo: "estado_desconocido",
+      mensaje: `Una celda trae el estado "${crudo ?? ""}", que esta versión de la app no conoce: su cifra no se muestra.`,
+      etiquetas: [textoODefecto(o.etiqueta)],
+      codigos: [],
+      casos: null,
+    });
+  }
+  // Fail-closed, como `.tablero_celdas`: solo una celda publicable lleva valor;
+  // una suprimida (o desconocida) no lleva n ni denominador.
+  const conCasos = estado === "publicable" || estado === "base_insuficiente";
+  const publicable = estado === "publicable";
+  return {
+    codigo: textoONulo(o.codigo),
+    etiqueta: textoODefecto(o.etiqueta),
+    segmento_codigo: textoONulo(o.segmento_codigo),
+    segmento_etiqueta: textoONulo(o.segmento_etiqueta),
+    valor: publicable ? numeroONulo(o.valor) : null,
+    n: conCasos ? numeroONulo(o.n) : null,
+    denominador: conCasos ? numeroONulo(o.denominador) : null,
+    estado,
+    estado_crudo: conocido === null ? crudo ?? "" : null,
+    valor_total: publicable ? numeroONulo(o.valor_total) : null,
+    diferencia: publicable ? numeroONulo(o.diferencia) : null,
+  };
+}
+
+/** Filtros de una respuesta de R, sin las reglas del documento. */
+function corteLeido(x: unknown): Filtro[] {
+  const crudos = esObjeto(x) && "variable" in x ? [x] : lista(x, "corte", forma);
+  return crudos.flatMap((f) => {
+    const o = objeto(f, "corte", forma);
+    const variable = textoONulo(o.variable);
+    const codigo = textoONulo(o.codigo);
+    return variable === null || codigo === null ? [] : [{ variable, codigo }];
+  });
+}
+
+/**
+ * Resultado de una consulta tal como lo escribe `.tablero_resolver_consulta`.
+ * `null` o `{}` (el NULL de R de un bloque sin consulta) da `null`.
+ */
+export function normalizarResultado(x: unknown): Resultado | null {
+  if (esNulo(x)) return null;
+  const o = objeto(x, "resultado", forma);
+  const medida: Medida | null = deCatalogo(MEDIDAS, o.medida);
+  if (medida === null) return forma(`El resultado trae la medida '${textoODefecto(desenvolver(o.medida))}', que esta versión no conoce.`, "medida");
+  const escala: Escala | null = deCatalogo(ESCALAS, o.escala);
+  if (escala === null) return forma(`El resultado trae la escala '${textoODefecto(desenvolver(o.escala))}', que esta versión no conoce.`, "escala");
+  const avisos = lista(o.avisos, "avisos", forma).map(normAviso);
+  const celdas = lista(o.celdas, "celdas", forma).map((c) => normCelda(c, avisos));
+  const partes = lista(o.partes, "partes", forma).flatMap((p): ParteDeResultado[] => {
+    const po = objeto(p, "parte", forma);
+    const resultado = normalizarResultado(po.resultado);
+    return resultado === null ? [] : [{ clave: textoODefecto(po.clave), resultado }];
+  });
+  return {
+    medida,
+    variables: listaDeTextos(o.variables),
+    cruce: textoONulo(o.cruce),
+    corte: corteLeido(o.corte),
+    ponderado: logico(o.ponderado),
+    escala,
+    orden_filas: textoODefecto(o.orden_filas, "cuestionario"),
+    proporciones_suman_uno: logicoONulo(o.proporciones_suman_uno),
+    base: numeroONulo(o.base),
+    avisos,
+    celdas,
+    partes,
+  };
+}
+
+function resultadosPorId(x: unknown): ResultadosPorBloque {
+  const o = objeto(x, "resultados", forma);
+  const out: ResultadosPorBloque = {};
+  for (const [k, v] of Object.entries(o)) out[k] = normalizarResultado(v);
+  return out;
+}
+
+/** Respuesta de `POST /api/dashboard/tablero/resolver`. */
+export function normalizarRespuestaResolver(x: unknown): RespuestaResolver {
+  const o = objeto(x, "respuesta", forma);
+  const consultas: Record<string, Resultado> = {};
+  for (const [k, v] of Object.entries(objeto(o.consultas, "consultas", forma))) {
+    const r = normalizarResultado(v);
+    if (r === null) return forma(`La consulta '${k}' volvió sin resultado.`, "consultas");
+    consultas[k] = r;
+  }
+  return { revision: numero(o.revision), resultados: resultadosPorId(o.resultados), consultas };
+}
+
+// --- Fuente ---------------------------------------------------------------------------
+
+function normCategoria(x: unknown): CategoriaDeCorte {
+  const o = objeto(x, "categoria", forma);
+  return {
+    codigo: textoODefecto(o.codigo),
+    etiqueta: textoONulo(o.etiqueta),
+    n: numero(o.n),
+    menos_del_minimo: logico(o.menos_del_minimo),
+  };
+}
+
+/**
+ * Respuesta de `GET /api/dashboard/tablero/fuente`. Una variable con un tipo que
+ * esta versión no conoce no se ofrece y queda nombrada en un aviso.
+ */
+export function normalizarFuente(x: unknown): FuenteDelTablero {
+  const o = objeto(x, "fuente", forma);
+  const avisos = lista(o.avisos, "avisos", forma).map(normAviso);
+  const ignoradas: string[] = [];
+  const variables = lista(o.variables, "variables", forma).flatMap((v): VariableDeFuente[] => {
+    const vo = objeto(v, "variable", forma);
+    const nombre = textoONulo(vo.variable);
+    if (nombre === null) return [];
+    const tipo: TipoPregunta | null = deCatalogo(TIPOS_PREGUNTA, vo.tipo);
+    if (tipo === null) {
+      ignoradas.push(nombre);
+      return [];
+    }
+    const ordinal = logico(vo.ordinal);
+    return [
+      {
+        variable: nombre,
+        etiqueta: textoODefecto(vo.etiqueta, nombre),
+        // Una de una opción con lista ordenada es una escala (fila 31 del plan).
+        tipo: tipo === "unica" && ordinal ? "escala" : tipo,
+        opciones: lista(vo.opciones, "opciones", forma).flatMap((op) => {
+          const oo = objeto(op, "opcion", forma);
+          const codigo = textoONulo(oo.codigo);
+          return codigo === null ? [] : [{ codigo, etiqueta: textoODefecto(oo.etiqueta, codigo) }];
+        }),
+        sirve_como_corte: logico(vo.sirve_como_corte),
+        categorias: lista(vo.categorias, "categorias", forma).map(normCategoria),
+        seccion: textoONulo(vo.seccion),
+        lista: textoONulo(vo.lista),
+        ordinal,
+        contexto: textoONulo(vo.contexto),
+      },
+    ];
+  });
+  if (ignoradas.length) {
+    avisos.push({
+      codigo: "tipo_desconocido",
+      mensaje: `${ignoradas.length === 1 ? "1 pregunta tiene" : `${ignoradas.length} preguntas tienen`} un tipo que esta versión de la app no conoce y no se ofrece en el tablero.`,
+      etiquetas: ignoradas,
+      codigos: [],
+      casos: null,
+    });
+  }
+  const casos = objeto(o.casos, "casos", forma);
+  return {
+    base: textoODefecto(o.base),
+    bases: listaDeTextos(o.bases),
+    casos: { cuentan: numero(casos.cuentan), con_peso: numero(casos.con_peso) },
+    ponderado: logico(o.ponderado),
+    variables,
+    avisos,
+  };
+}
+
+// --- Paquete --------------------------------------------------------------------------
+
+function filtrosDelResumen(x: unknown): { variables: string[]; cruzar_dos: boolean } {
+  const o = objeto(x, "filtros", forma);
+  return { variables: listaDeTextos(o.variables), cruzar_dos: logico(o.cruzar_dos) };
+}
+
+/** Respuesta de `GET /api/dashboard/tablero/paquete/resumen`. */
+export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
+  const o = objeto(x, "resumen", forma);
+  return {
+    paginas: numero(o.paginas),
+    bloques: numero(o.bloques),
+    filtros: filtrosDelResumen(o.filtros),
+    estados: numero(o.estados),
+    tope: numero(o.tope),
+    pasa_tope: logico(o.pasa_tope),
+    archivos_de_datos: numero(o.archivos_de_datos),
+    peso_estimado_bytes: numero(o.peso_estimado_bytes),
+    segundos_estimados: numero(o.segundos_estimados),
+  };
+}
+
+/** Respuesta de `POST /api/dashboard/tablero/paquete`. */
+export function normalizarPaqueteLanzado(x: unknown): PaqueteLanzado {
+  const o = objeto(x, "paquete", forma);
+  const jobId = textoONulo(o.job_id);
+  if (jobId === null || jobId === "") return forma("El armado del paquete no devolvió su trabajo.", "job_id");
+  return { job_id: jobId, kind: textoODefecto(o.kind) };
+}
+
+/** `indice.json` del paquete. */
+export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
+  const o = objeto(x, "indice", forma);
+  if (desenvolver(o.schema) !== PAQUETE_SCHEMA) {
+    return forma(`El paquete es '${textoODefecto(desenvolver(o.schema))}' y este visor lee '${PAQUETE_SCHEMA}'.`, "schema");
+  }
+  const r = objeto(o.resumen, "resumen", forma);
+  return {
+    schema: PAQUETE_SCHEMA,
+    generado: textoODefecto(o.generado),
+    visor: logico(o.visor),
+    resumen: {
+      paginas: numero(r.paginas),
+      bloques: numero(r.bloques),
+      filtros: filtrosDelResumen(r.filtros),
+      estados: numero(r.estados),
+      completos: numero(r.completos),
+      base_insuficiente: numero(r.base_insuficiente),
+      sin_publicar: numero(r.sin_publicar),
+    },
+    carpetas: listaDeTextos(o.carpetas),
+    recursos: listaDeTextos(o.recursos),
+    archivos: lista(o.archivos, "archivos", forma).map((a): ArchivoDelPaquete => {
+      const ao = objeto(a, "archivo", forma);
+      return { ruta: textoODefecto(ao.ruta), clase: textoODefecto(ao.clase), bytes: numero(ao.bytes) };
+    }),
+    peso_total_bytes: numero(o.peso_total_bytes),
+  };
+}
+
+/** Un archivo `datos/<pagina>/<estado>.json`: `{pagina, corte, resultados: [{bloque, resultado}]}`. */
+export function normalizarEstadoDelPaquete(x: unknown): EstadoDelPaquete {
+  const o = objeto(x, "estado", forma);
+  const resultados: ResultadosPorBloque = {};
+  for (const item of lista(o.resultados, "resultados", forma)) {
+    const io = objeto(item, "resultado", forma);
+    const bloque = textoONulo(io.bloque);
+    if (bloque === null) return forma("Un resultado del paquete no dice de qué bloque es.", "bloque");
+    resultados[bloque] = normalizarResultado(io.resultado);
+  }
+  return { pagina: textoODefecto(o.pagina), corte: corteLeido(o.corte), resultados };
+}
+
+/** Lo que no es `TipoBloque` no es un tipo de bloque. */
+export function esTipoBloque(x: unknown): x is TipoBloque {
+  return typeof x === "string" && (TIPOS_BLOQUE as readonly string[]).includes(x);
+}
