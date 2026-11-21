@@ -59,7 +59,7 @@ import {
   CALC_MUESTRA_UNIVERSIDAD_PESTANAS,
 } from "./navegacion/catalogos/calcMuestra";
 import { PROCESAMIENTO_PESTANAS } from "./navegacion/catalogos/procesamiento";
-import { DASHBOARD_PESTANAS, SECCION_DASHBOARD_ANTERIOR } from "./navegacion/catalogos/dashboard";
+import { DASHBOARD_PESTANAS, SECCION_DASHBOARD_ANTERIOR, TABLERO_PESTANAS_DATOS } from "./navegacion/catalogos/dashboard";
 import { EDITOR_FORMULARIOS_PESTANAS } from "./navegacion/catalogos/editorFormularios";
 
 export type ProsecnurModuleSlug =
@@ -983,6 +983,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         icon: Database,
         to: "/tablero?seccion=datos",
         layoutPolicy: "viewport",
+        tabs: TABLERO_PESTANAS_DATOS,
       },
       {
         id: "diseno",

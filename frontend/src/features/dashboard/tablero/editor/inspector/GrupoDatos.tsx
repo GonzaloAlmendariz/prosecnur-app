@@ -16,7 +16,7 @@ import { X } from "../../../../../vendor/lucide-react";
 import { nombreDePregunta } from "../../bloques/partes";
 import { rotuloDeItem } from "../../bloques/FilaCifras";
 import { CATALOGO } from "../../modelo/catalogo";
-import { medidaPara, preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
+import { admitePromedio, medidaPara, preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, ItemDeCifra, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
@@ -161,7 +161,7 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
                       // Una múltiple no suma agrupaciones (contrato E3, D4) ni tiene promedio.
                       ...(v.tipo === "multiple" ? [] : (tablero.agrupaciones[v.variable] ?? []).map((g) => ({ value: g.id, label: g.etiqueta }))),
                       ...v.opciones.map((o) => ({ value: o.codigo, label: o.etiqueta || o.codigo })),
-                      ...(v.tipo === "unica" || v.tipo === "escala" ? [{ value: PROMEDIO, label: "Promedio" }] : []),
+                      ...(admitePromedio(v) ? [{ value: PROMEDIO, label: "Promedio" }] : []),
                     ]}
                     onValueChange={(valor) =>
                       escribir(
@@ -207,7 +207,7 @@ function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "blo
   const v = c?.variables[0] ? fuente.get(c.variables[0]) : undefined;
   if (!c || !v || !v.opciones.length || c.medida === "media" || c.medida === "conteo") return null;
   const grupos = tablero.agrupaciones[v.variable] ?? [];
-  const conPromedio = v.tipo === "unica" || v.tipo === "escala";
+  const conPromedio = admitePromedio(v);
   const actual = c.medida === "promedio" ? PROMEDIO : typeof bloque.aspecto.codigo === "string" ? bloque.aspecto.codigo : LA_MAYOR;
   const elegir = (valor: string) => {
     if (valor === PROMEDIO) return parcharBloque(bloque.id, { consulta: { ...c, medida: "promedio" }, aspecto: conAspecto(bloque.aspecto, "codigo", null) });

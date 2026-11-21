@@ -7,8 +7,14 @@
  * Las pestañas son reales (tablist y tabpanel) y viven en la dirección (`pestana=`).
  */
 
+import { useEffect } from "react";
+
 import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { conModificador, esMac } from "../../../../lib/teclado";
+import { escribeTexto } from "../editor/atajos";
+import { useTableroStore } from "../estado/useTableroStore";
 import { ErrorBlock, LoadingBlock } from "../../../../components/States";
+import { TABLERO_PESTANAS_DATOS, type TableroDatosPestanaId } from "../../../../lib/navegacion/catalogos/dashboard";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { PestanaAgrupaciones } from "./PestanaAgrupaciones";
 import { PestanaFiltros } from "./PestanaFiltros";
@@ -16,16 +22,11 @@ import { PestanaMinimo } from "./PestanaMinimo";
 import { PestanaPreguntas } from "./PestanaPreguntas";
 import "./datos.css";
 
-export const PESTANAS_DATOS = [
-  { id: "preguntas", nombre: "Preguntas" },
-  { id: "filtros", nombre: "Filtros" },
-  { id: "agrupaciones", nombre: "Agrupaciones" },
-  { id: "minimo", nombre: "Mínimo de casos" },
-] as const;
-export type PestanaDatos = (typeof PESTANAS_DATOS)[number]["id"];
+/** Las pestañas salen del manifiesto de navegación (`TABLERO_PESTANAS_DATOS`): un solo catálogo. */
+export type PestanaDatos = TableroDatosPestanaId;
 
 export function pestanaDatos(pedida: string | null | undefined): PestanaDatos {
-  return PESTANAS_DATOS.find((p) => p.id === pedida)?.id ?? "preguntas";
+  return TABLERO_PESTANAS_DATOS.find((p) => p.id === pedida)?.id ?? "preguntas";
 }
 
 export type SeccionDatosProps = {
@@ -39,7 +40,33 @@ export type SeccionDatosProps = {
 
 const ID_PANEL = "tablero-datos-panel";
 
+/**
+ * Cmd o Ctrl Z deshace y Mayús Cmd o Ctrl Z (o Ctrl Y en Windows) rehace mientras Datos está abierta. En un
+ * campo de texto el atajo es del campo.
+ */
+function useDeshacerConTeclado(): void {
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.altKey) return;
+      const objetivo = e.target instanceof Element ? e.target : null;
+      // Un modal abierto encima atiende su propio teclado.
+      if (escribeTexto(objetivo) || objetivo?.closest("[aria-modal='true']")) return;
+      const mac = esMac();
+      if (!conModificador(e, mac)) return;
+      const tecla = e.key.toLowerCase();
+      const rehacer = (tecla === "z" && e.shiftKey) || (tecla === "y" && !mac);
+      if (tecla !== "z" && !rehacer) return;
+      e.preventDefault();
+      if (rehacer) useTableroStore.getState().rehacer();
+      else useTableroStore.getState().deshacer();
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, []);
+}
+
 export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, pestana, onPestana }: SeccionDatosProps) {
+  useDeshacerConTeclado();
   let cuerpo;
   if (cargandoFuente) cuerpo = <LoadingBlock label="Leyendo las preguntas del estudio" />;
   else if (!fuente) cuerpo = <ErrorBlock label="No se pudieron leer las preguntas del estudio" causa={errorDeFuente ?? "El estudio no tiene base preparada."} />;
@@ -51,7 +78,7 @@ export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, p
     <div className="tablero-datos">
       <div className="tablero-paginas tablero-datos-pestanas">
         <GlidingTabList className="tablero-pestanas" role="tablist" aria-label="Datos del tablero" activeKey={pestana} onRovingKeyChange={(k) => onPestana(pestanaDatos(k))}>
-          {PESTANAS_DATOS.map((p) => (
+          {TABLERO_PESTANAS_DATOS.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -64,7 +91,7 @@ export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, p
               className={`tablero-pestana${p.id === pestana ? " is-activa" : ""}`}
               onClick={() => onPestana(p.id)}
             >
-              {p.nombre}
+              {p.label}
             </button>
           ))}
         </GlidingTabList>

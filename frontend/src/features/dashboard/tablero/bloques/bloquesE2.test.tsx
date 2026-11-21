@@ -180,7 +180,7 @@ describe("Fila de cifras", () => {
     expect(cifras[0].querySelector(".tb-cifra-rot")?.textContent).toBe("Casos");
     expect(cifras[1].querySelector(".tb-cifra-num")?.textContent).toBe(`50.0${E}%`);
     expect(cifras[1].querySelector(".tb-cifra-rot")?.textContent).toBe("Sexo: Mujer");
-    expect(cifras[1].querySelector(".tb-cifra-nota")?.textContent).toBe("Total del estudio: el filtro activo es de esta misma pregunta");
+    expect(cifras[1].querySelector(".tb-cifra-nota")?.textContent).toBe("Sin el filtro de Sexo: total del estudio (1,283 casos)");
     expect(texto()).not.toContain("sin_su_propio_filtro");
     expect(texto()).not.toContain("E2_sex");
     // E3: el promedio ya se calcula; si R no trae su parte, la cifra lo dice sin dibujar nada.

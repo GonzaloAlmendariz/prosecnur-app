@@ -131,7 +131,7 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("monitoreo/telefonico/consultas/subsanacion")).toBeNull();
   });
 
-  it("expone las 32 pestañas de Muestra, 29 de Procesamiento y 4 de Dashboard", () => {
+  it("expone las 32 pestañas de Muestra, 29 de Procesamiento y 8 de Dashboard", () => {
     const muestra = nodosDe("calc-muestra").filter(
       (nodo) =>
         nodo.nivel === "pestana"
@@ -184,7 +184,11 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("procesamiento/graficos/identidad")).not.toBeNull();
     expect(nodoPorClave("procesamiento/graficos/reglas")).not.toBeNull();
     expect(nodoPorClave("procesamiento/graficos/vista-general")).toBeNull();
-    expect(dashboard).toHaveLength(4);
+    // Etapa E3 del tablero nuevo (2026-11-21): Datos declara sus cuatro pestañas. 4 → 8.
+    expect(dashboard).toHaveLength(8);
+    for (const p of ["preguntas", "filtros", "agrupaciones", "minimo"]) {
+      expect(nodoPorClave(`dashboard/datos/${p}`)?.direccion).toMatchObject({ seccion: "datos", pestana: p });
+    }
   });
 
   it("no deja ninguna pestaña prometiendo una URL que no existe", () => {

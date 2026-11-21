@@ -121,9 +121,19 @@ export function notaDeAviso(a: Aviso): string | null {
     case "agrupaciones_no_calculadas":
       return "Las opciones agrupadas no se calculan en una pregunta de varias opciones ni en un cruce: se muestran por separado.";
     case "grupo_protege_opcion":
+      // También cubre la decisión D del contrato: un grupo cuya suma solo admite un reparto de sus opciones ocultas.
       return "Una agrupación no se muestra porque permitiría deducir una opción sin cifra.";
     case "promedio_sin_no_numericos":
       return "Las opciones sin código numérico no entran al promedio.";
+    case "sin_segundo_filtro": {
+      // Lo escribe la app (`estado/resolverConTope.ts`) con el rótulo del filtro en `etiquetas`.
+      const rotulo = a.etiquetas[0]?.trim();
+      return rotulo
+        ? `Esta cifra no aplica el filtro de ${rotulo}: con él sumaría más de dos preguntas entre filtros y cruce.`
+        : "Esta cifra no aplica uno de los filtros: con él sumaría más de dos preguntas entre filtros y cruce.";
+    }
+    case "fila_sin_comparacion":
+      return "Las opciones sin código propio no se comparan con el total del estudio.";
     default:
       return null;
   }

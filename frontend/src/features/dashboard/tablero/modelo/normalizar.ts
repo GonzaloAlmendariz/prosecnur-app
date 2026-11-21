@@ -1082,7 +1082,18 @@ function normAviso(x: unknown): Aviso {
     etiquetas: listaDeTextos(o.etiquetas),
     codigos: listaDeTextos(o.codigos),
     casos: numeroONulo(o.casos),
+    ...(o.variables !== undefined ? { variables: listaDeTextos(o.variables) } : {}),
+    ...(o.filtro !== undefined ? { filtro: filtroDeAviso(o.filtro) } : {}),
+    ...(o.base !== undefined ? { base: numeroONulo(o.base) } : {}),
   };
+}
+
+/** Filtro que un aviso dice haber quitado (`sin_su_propio_filtro`), o `null` si no trae uno legible. */
+function filtroDeAviso(x: unknown): Filtro | null {
+  const o = esObjeto(desenvolver(x)) ? (desenvolver(x) as Crudo) : null;
+  const variable = o ? textoONulo(o.variable) : null;
+  const codigo = o ? textoONulo(o.codigo) : null;
+  return variable && codigo ? { variable, codigo } : null;
 }
 
 function normCelda(x: unknown, avisos: Aviso[]): Celda {
@@ -1242,6 +1253,7 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
         ordinal,
         contexto: textoONulo(vo.contexto),
         bateria: Math.max(1, Math.round(numero(vo.bateria, 1))),
+        ...(vo.admite_promedio !== undefined ? { admite_promedio: logico(vo.admite_promedio) } : {}),
       },
     ];
   });

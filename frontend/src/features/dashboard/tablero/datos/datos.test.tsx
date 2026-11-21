@@ -84,6 +84,20 @@ describe("sección Datos", () => {
     expect(useTableroStore.getState().historial.atras).toHaveLength(1);
   });
 
+  it("Cmd o Ctrl Z deshace y Mayús Cmd o Ctrl Z rehace dentro de Datos, salvo en un campo de texto", () => {
+    act(() => root.render(<Seccion pestana="preguntas" />));
+    act(() => interruptor("Situación laboral")?.click());
+    const tecla = (extra: KeyboardEventInit, objetivo: EventTarget = document.body) =>
+      act(() => { objetivo.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, ...extra })); });
+    const campo = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+    tecla({}, campo);
+    expect(useTableroStore.getState().documento?.excluidas).toEqual(["M4"]);
+    tecla({});
+    expect(useTableroStore.getState().documento?.excluidas).toEqual([]);
+    tecla({ shiftKey: true });
+    expect(useTableroStore.getState().documento?.excluidas).toEqual(["M4"]);
+  });
+
   it("declarar un filtro lo agrega a la barra y avisa la categoría con menos de 5 casos", () => {
     act(() => root.render(<Seccion pestana="filtros" />));
     act(() => interruptor("¿Cuál es su sexo?")?.click());

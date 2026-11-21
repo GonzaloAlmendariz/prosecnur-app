@@ -331,6 +331,10 @@ export type Aviso = {
   etiquetas: string[];
   codigos: string[];
   casos: number | null;
+  /** E3 (aditivos, solo cuando el aviso los trae): variables que nombra, filtro quitado y base usada (`sin_su_propio_filtro`). */
+  variables?: string[];
+  filtro?: Filtro | null;
+  base?: number | null;
 };
 
 export type Celda = {
@@ -429,6 +433,8 @@ export type VariableDeFuente = {
   contexto: string | null;
   /** Largo de la racha de preguntas seguidas con la misma lista en su grupo; 1 si va sola. */
   bateria: number;
+  /** El motor calcula su promedio: una opción con lista ordinal (E3, decisión C). Ausente en fuentes anteriores. */
+  admite_promedio?: boolean;
 };
 
 /** Respuesta de `GET /api/dashboard/tablero/fuente`. */

@@ -20,7 +20,8 @@ import { celdaPorCodigo, decimalesDeLaCifra, rotuloDePromedio } from "./Cifra";
 import { CifraSuelta } from "./CifraSuelta";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoVacio, GuionSinCifra } from "./estados";
-import { NOTA_SIN_SU_FILTRO, nombreDePregunta, partesDe, rotuloPropioDeItem, sinSuFiltro } from "./partes";
+import { filtroQuitado, nombreDePregunta, nombreVisible, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
+import { formatoCasos } from "../modelo/formato";
 
 /** Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. */
 export function rotuloDeItem(
@@ -67,7 +68,7 @@ function CifraDeFila({ bloque, item, r, contexto, formato }: CifraDeFilaProps) {
       rotulo={rotulo}
       comparar={comparaConTotal(!!bloque.consulta?.comparar_total, r.corte)}
       formato={formato}
-      nota={sinSuFiltro(r) ? NOTA_SIN_SU_FILTRO : null}
+      nota={notaSinSuFiltro(r, nombreVisible(bloque, filtroQuitado(r) ?? item.variables[0] ?? "", contexto.rotulos), formatoCasos)}
       enFila
     />
   );

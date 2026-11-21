@@ -309,7 +309,7 @@ Capturas: las familias `22-v14-rec-*`, `22-v14-rec2-*`, `22-v16-rec-*`, `22-v17-
 
 ### E8. Publicación y visor completo
 
-Entrega: Publicación > Paquete (qué viaja, cuánto pesa, revisión previa, progreso por etapas, resultado con la carpeta o el zip registrado como entregable) y Publicados local. El visor lee el paquete abierto desde el disco y servido, mide su peso en cada compilación y entra en `make build` y en el CI.
+Entrega: Publicación > Paquete (qué viaja, cuánto pesa, revisión previa, progreso por etapas, resultado con la carpeta o el zip registrado como entregable) y Publicados local. También el panel "Efecto en el estudio" de Datos > Mínimo de casos (combinaciones completas, solo con conteos y sin publicar), que sale del mismo resumen del paquete; en E3 la pestaña no lo muestra. El visor lee el paquete abierto desde el disco y servido, mide su peso en cada compilación y entra en `make build` y en el CI.
 
 | Carril | Archivos |
 |---|---|

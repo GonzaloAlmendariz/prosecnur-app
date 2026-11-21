@@ -628,6 +628,9 @@ export function ponerAgrupaciones(t: Tablero, variable: string, grupos: readonly
   return { ...t, agrupaciones };
 }
 
+/** Rótulos de no respuesta: no son un punto de la escala aunque su código siga la racha. */
+const NO_SUSTANTIVA = /^(no sabe|no responde|no contesta|prefiere no|prefiero no|no aplica|ns\b|nr\b|ns\/nr)/i;
+
 const minusculaInicial = (s: string) => (s ? s.charAt(0).toLocaleLowerCase("es") + s.slice(1) : s);
 
 /**
@@ -638,7 +641,8 @@ const minusculaInicial = (s: string) => (s ? s.charAt(0).toLocaleLowerCase("es")
  */
 export function extremosDeEscala(opciones: readonly OpcionDeVariable[]): { favorable: Agrupacion; desfavorable: Agrupacion } | null {
   const enteros = opciones
-    .filter((o) => /^-?\d+$/.test(o.codigo))
+    // Solo puntos sustantivos: "No sabe", "No responde", "Prefiere no responder" o "No aplica" no son parte de la escala.
+    .filter((o) => /^-?\d+$/.test(o.codigo) && !NO_SUSTANTIVA.test(o.etiqueta.trim()))
     .map((o) => ({ ...o, n: Number(o.codigo) }))
     .sort((a, b) => a.n - b.n);
   let mejor: typeof enteros = [];

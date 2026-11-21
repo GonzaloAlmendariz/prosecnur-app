@@ -41,8 +41,13 @@
 
 .tablero-galeria-pie .pulso-tarjeta-accionable__principal,
 .tablero-galeria-pie .pulso-tarjeta-accionable__principal[aria-pressed="true"] {
+  /* El nombre parte línea entre palabras y, si una palabra no cabe en la tarjeta, dentro de ella: nunca se recorta. */
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   white-space: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  hyphens: manual;
   background: none;
   box-shadow: none;
   text-align: left;
@@ -77,6 +82,7 @@
 }
 
 .tablero-galeria-pie {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;

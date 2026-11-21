@@ -23,7 +23,7 @@ const fuente: FuenteDelTablero = {
     }),
     variable({
       variable: "edu", etiqueta: "Nivel educativo", sirve_como_corte: true, seccion_raiz: { id: "g1", etiqueta: "Datos Generales" },
-      categorias: [{ codigo: "1", etiqueta: "Primaria o menos", n: 22, menos_del_minimo: false }],
+      categorias: [{ codigo: "1", etiqueta: "Primaria o menos", n: 22, menos_del_minimo: false }, { codigo: "2", etiqueta: "Secundaria", n: 597, menos_del_minimo: false }],
     }),
     variable({ variable: "A7", etiqueta: "Huyen por violencia", tipo: "escala", ordinal: true, lista: "acuerdo", opciones: escala, seccion_raiz: { id: "g2", etiqueta: "Actitudes" } }),
     variable({ variable: "A8", etiqueta: "Vienen por economía", tipo: "escala", ordinal: true, lista: "acuerdo", opciones: escala, seccion_raiz: { id: "g2", etiqueta: "Actitudes" } }),
@@ -49,10 +49,30 @@ describe("lecturas de la sección Datos", () => {
     expect(e[0].extremos.favorable.codigos).toEqual(["4", "5"]);
   });
 
+  it("una pregunta marcada como escala que no tiene de 3 a 7 puntos sustantivos seguidos no se lista", () => {
+    const numerada = Array.from({ length: 13 }, (_, i) => ({ codigo: String(i + 1), etiqueta: `Motivo ${i + 1}` }));
+    const conNoSabe = [{ codigo: "1", etiqueta: "Sí" }, { codigo: "2", etiqueta: "No" }, { codigo: "3", etiqueta: "No sabe" }];
+    const f: FuenteDelTablero = {
+      ...fuente,
+      variables: [
+        variable({ variable: "R1", tipo: "escala", ordinal: true, lista: "motivos", opciones: numerada }),
+        variable({ variable: "R2", tipo: "escala", ordinal: true, lista: "sino", opciones: conNoSabe }),
+      ],
+    };
+    expect(escalasConExtremos(f)).toEqual([]);
+  });
+
   it("las opciones ocultas son las suprimidas del total", () => {
     const r = { celdas: [{ codigo: "1", estado: "publicable", segmento_codigo: null }, { codigo: "98", estado: "suprimida", segmento_codigo: null }] } as unknown as Resultado;
     expect(opcionesOcultas(r)).toEqual(["98"]);
     expect(opcionesOcultas(null)).toEqual([]);
+  });
+
+  it("una pregunta con una sola categoría con casos no sirve de ejemplo", () => {
+    const consentimiento = variable({ variable: "C0", etiqueta: "¿Acepta?", sirve_como_corte: true, categorias: [{ codigo: "1", etiqueta: "Sí", n: 1283, menos_del_minimo: false }] });
+    const t = { ...tableroVacio() };
+    const e = ejemplosDelMinimo({ ...fuente, variables: [consentimiento] }, t, { suprimir: 5, insuficiente: 30 });
+    expect(e.grande).toBeNull();
   });
 
   it("los ejemplos del mínimo salen de categorías reales de los filtros", () => {

@@ -112,3 +112,12 @@ describe("preguntas que se suman a un bloque de varias", async () => {
     expect(TOPE_DE_CIFRAS).toBe(6);
   });
 });
+
+describe("promedio solo donde el motor lo admite (E3, decisión C)", async () => {
+  const { admitePromedio } = await import("./compatibles");
+  it("solo con admite_promedio verdadero; sin el campo, no", () => {
+    expect(admitePromedio({ admite_promedio: true })).toBe(true);
+    expect(admitePromedio({ admite_promedio: false })).toBe(false);
+    expect(admitePromedio({})).toBe(false);
+  });
+});

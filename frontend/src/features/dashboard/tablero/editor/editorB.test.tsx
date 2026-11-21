@@ -334,6 +334,18 @@ describe("inspector de E3: formato, color por valor, estantes y lo que el motor 
   });
 });
 
+describe("cierre de E3: la fuente decide la escala y el promedio", () => {
+  it("una pregunta con lista ordinal llega como escala y la biblioteca crea una Escala", async () => {
+    const { normalizarFuente } = await import("../modelo/normalizar");
+    const f = normalizarFuente({
+      base: "b", bases: ["b"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
+      variables: [{ variable: "A7", etiqueta: "Confía", tipo: "unica", ordinal: true, admite_promedio: true, opciones: [], categorias: [], sirve_como_corte: false, bateria: 1 }],
+    });
+    expect(f.variables[0]).toMatchObject({ tipo: "escala", admite_promedio: true });
+    expect(bloqueParaPregunta(documento(), f.variables[0]).tipo).toBe("escala");
+  });
+});
+
 describe("piezas puras", () => {
   it("una pregunta de escala crea una Escala; una numérica, una Cifra con su promedio", () => {
     const doc = documento();

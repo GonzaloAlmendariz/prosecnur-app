@@ -9,7 +9,7 @@ import {
   CALC_MUESTRA_UNIVERSIDAD_PESTANAS,
   TOTAL_PESTANAS_CALC_MUESTRA_UNIVERSIDAD,
 } from "./calcMuestra";
-import { DASHBOARD_PESTANAS } from "./dashboard";
+import { DASHBOARD_PESTANAS, TABLERO_PESTANAS_DATOS } from "./dashboard";
 import {
   PROCESAMIENTO_PESTANAS,
   TOTAL_PESTANAS_PROCESAMIENTO,
@@ -323,6 +323,7 @@ describe("catálogos canónicos de pestañas", () => {
       );
     }
     expect(dashboard?.sections[0]?.tabs).toBe(DASHBOARD_PESTANAS);
+    expect(dashboard?.sections.find((item) => item.id === "datos")?.tabs).toBe(TABLERO_PESTANAS_DATOS);
     expect(CARGA_WORKSPACE_TABS).toBe(PROCESAMIENTO_PESTANAS.carga);
     expect(CLASSROOM_LAB_TABS).toBe(CALC_MUESTRA_UNIVERSIDAD_PESTANAS.aulas);
     expect(DEFAULT_TABS_ENABLED).toEqual({

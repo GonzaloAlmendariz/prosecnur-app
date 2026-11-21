@@ -1,8 +1,11 @@
 import {
   Database,
+  Filter,
   GitBranch,
   Layers,
   LayoutDashboard,
+  ListChecks,
+  ShieldCheck,
   type LucideIcon,
 } from "../../../vendor/lucide-react";
 
@@ -63,6 +66,33 @@ export const DEFAULT_DASHBOARD_PESTANA_ID = DASHBOARD_PESTANAS[0].id;
  * Las otras cuatro son el tablero nuevo.
  */
 export const SECCION_DASHBOARD_ANTERIOR = "dashboard";
+
+export type TableroDatosPestanaId = "preguntas" | "filtros" | "agrupaciones" | "minimo";
+
+export type PestanaDatosTablero<Key extends TableroDatosPestanaId = TableroDatosPestanaId> = {
+  readonly id: Key;
+  readonly key: Key;
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly to: string;
+  readonly layoutPolicy: "viewport";
+  readonly direccionPublicada: true;
+};
+
+function pestanaDatos<const Key extends TableroDatosPestanaId>(key: Key, label: string, icon: LucideIcon): PestanaDatosTablero<Key> {
+  return { id: key, key, label, icon, to: `/tablero?seccion=datos&pestana=${key}`, layoutPolicy: "viewport", direccionPublicada: true };
+}
+
+/**
+ * Pestañas de la sección Datos del tablero nuevo (plan de construcción, sección 3.4;
+ * etapa E3): catálogo cerrado. Las monta `tablero/datos/SeccionDatos`.
+ */
+export const TABLERO_PESTANAS_DATOS = [
+  pestanaDatos("preguntas", "Preguntas", ListChecks),
+  pestanaDatos("filtros", "Filtros", Filter),
+  pestanaDatos("agrupaciones", "Agrupaciones", Layers),
+  pestanaDatos("minimo", "Mínimo de casos", ShieldCheck),
+] as const;
 
 export const SECCIONES_TABLERO = ["datos", "diseno", "recorridos", "publicacion"] as const;
 export type SeccionTableroId = (typeof SECCIONES_TABLERO)[number];

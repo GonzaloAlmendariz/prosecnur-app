@@ -1,7 +1,8 @@
 /**
  * Datos > Preguntas (prototipo, captura `22-v14-maq-despues-datos-variables`): las
- * preguntas del estudio por sección, con un buscador; cada una se incluye o se saca
- * del tablero y puede llevar un rótulo corto, que es el nombre que ve el lector.
+ * preguntas del estudio por sección, con un buscador y la tira de sus respuestas en
+ * todo el estudio; cada una se incluye o se saca del tablero y puede llevar un rótulo
+ * corto, que es el nombre que ve el lector.
  */
 
 import { useMemo, useState } from "react";
@@ -11,12 +12,13 @@ import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { EmptyState } from "../../../../components/States";
-import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { Filter, ListChecks, SearchX } from "../../../../vendor/lucide-react";
 import { excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { NOMBRE_TIPO, preguntasPorSeccion } from "./modeloDatos";
+import { TiraDeRespuestas } from "./TiraDeRespuestas";
+import { useFrecuencias } from "./useFrecuencias";
 
 type Fila = { v: VariableDeFuente; seccion: string };
 
@@ -58,6 +60,9 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
   const grupos = useMemo(() => preguntasPorSeccion(fuente, tablero, busqueda), [fuente, tablero, busqueda]);
   const filas: Fila[] = useMemo(() => grupos.flatMap((g) => g.preguntas.map((v) => ({ v, seccion: g.seccion }))), [grupos]);
   const incluidas = fuente.variables.filter((v) => !tablero.excluidas.includes(v.variable)).length;
+  // Distribución de cada pregunta de una opción en todo el estudio, tal como la publica R (un solo pedido).
+  const conLista = useMemo(() => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0).map((v) => v.variable), [fuente]);
+  const frecuencias = useFrecuencias(conLista);
 
   const columnas: PulsoTableColumna<Fila>[] = [
     {
@@ -75,13 +80,14 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     {
       id: "pregunta",
       encabezado: "Pregunta",
-      ancho: 340,
+      ancho: 360,
       valor: ({ v }) => v.etiqueta,
       celda: ({ v }) => (
         <span className="tablero-datos-pregunta">
           <span className="tablero-datos-enunciado">{v.etiqueta}</span>
           <span className="tablero-datos-marcas">
             <span className="tablero-datos-tipo">{NOMBRE_TIPO[v.tipo]}</span>
+            <span>{v.seccion_raiz?.etiqueta ?? "Sin sección"}</span>
             {tablero.cortes.variables.includes(v.variable) ? (
               <span className="tablero-datos-filtro">
                 <Filter size={12} aria-hidden="true" />
@@ -92,19 +98,23 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
         </span>
       ),
     },
-    { id: "seccion", encabezado: "Sección", ancho: 150, valor: (f) => f.seccion, celda: (f) => f.seccion },
     {
-      id: "opciones",
-      encabezado: "Opciones",
-      ancho: 100,
-      tipo: "cifra",
-      valor: ({ v }) => v.opciones.length,
-      celda: ({ v }) => (v.opciones.length ? formatoConteoDe(v.opciones.length, "opción", "opciones") : "Sin lista"),
+      id: "respuestas",
+      encabezado: "Respuestas en el estudio",
+      ancho: 240,
+      celda: ({ v }) => (
+        <TiraDeRespuestas
+          pregunta={v}
+          estado={frecuencias.estado === "listo" ? "listo" : frecuencias.estado}
+          resultado={frecuencias.estado === "listo" ? frecuencias.resultados[v.variable] ?? null : null}
+          suprimir={tablero.minimo_casos.suprimir}
+        />
+      ),
     },
     {
       id: "rotulo",
       encabezado: "Rótulo en el tablero",
-      ancho: 260,
+      ancho: 250,
       celda: ({ v }) => <CampoDeRotulo v={v} valor={tablero.rotulos[v.variable] ?? ""} />,
     },
   ];

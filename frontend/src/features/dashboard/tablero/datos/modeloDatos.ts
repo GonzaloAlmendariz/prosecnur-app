@@ -106,7 +106,8 @@ export function ejemplosDelMinimo(
 ): { chica: EjemploDelMinimo | null; media: EjemploDelMinimo | null; grande: EjemploDelMinimo | null } {
   const orden = [
     ...tablero.cortes.variables.map((v) => fuente.variables.find((x) => x.variable === v)).filter((v): v is VariableDeFuente => !!v),
-    ...filtrosCandidatos(fuente),
+    // De las candidatas, solo las que el lector podría usar: dos o más categorías con casos.
+    ...filtrosCandidatos(fuente).filter((v) => v.categorias.filter((c) => !c.menos_del_minimo).length >= 2),
   ];
   const buscar = (cumple: (c: CategoriaDeCorte) => boolean): EjemploDelMinimo | null => {
     for (const v of orden) {

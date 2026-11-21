@@ -193,3 +193,12 @@ export function preguntasQueSeSuman(
       (!primera || (v.tipo === primera.tipo && (primera.lista === null || v.lista === primera.lista))),
   );
 }
+
+/**
+ * ¿Se puede pedir el promedio de la pregunta? Solo si la fuente lo dice
+ * (`admite_promedio`, contrato E3, decisión C: una opción con lista ordinal).
+ * Sin el campo, no: el motor fallaría con `E_TABLERO_MEDIDA`.
+ */
+export function admitePromedio(v: Pick<VariableDeFuente, "admite_promedio">): boolean {
+  return v.admite_promedio === true;
+}

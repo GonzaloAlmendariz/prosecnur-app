@@ -23,7 +23,7 @@ import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { ID_OTROS } from "./grupos";
-import { NOTA_SIN_SU_FILTRO, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
+import { filtroQuitado, nombreVisible, notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
 /** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
 const ANCHO_CON_CIFRA = 7;
@@ -40,7 +40,7 @@ function estiloDeTono(i: number, k: number): CSSProperties {
 
 const claro = (i: number, k: number) => tonoOrdinal(i, k) <= 2;
 
-type FilaProps = { nombre: string | null; r: Resultado; contexto: ContextoDeBloque; opciones: number; columna: string | null };
+type FilaProps = { nombre: string | null; r: Resultado; contexto: ContextoDeBloque; opciones: number; columna: string | null; bloque: Bloque; clave: string };
 
 /** Valor de la columna de resumen (un extremo de R) en una fila: su porcentaje, sus casos o la causa corta. */
 function ValorDeResumen({ r, codigo, contexto }: { r: Resultado; codigo: string; contexto: ContextoDeBloque }) {
@@ -55,7 +55,7 @@ function ValorDeResumen({ r, codigo, contexto }: { r: Resultado; codigo: string;
   );
 }
 
-function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna }: FilaProps) {
+function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, bloque, clave }: FilaProps) {
   // Cada fila reparte los tonos entre sus propias opciones: con la misma lista coincide con la leyenda.
   const opciones = r.celdas.length || deLaLeyenda;
   const situacion = situacionDelResultado(r);
@@ -98,7 +98,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna }: F
       {nombre ? (
         <span className="tb-escala-rot" title={nombre}>
           {nombre}
-          {sinSuFiltro(r) ? <small className="tb-escala-nota">{NOTA_SIN_SU_FILTRO}</small> : null}
+          {sinSuFiltro(r) ? <small className="tb-escala-nota">{notaSinSuFiltro(r, nombreVisible(bloque, filtroQuitado(r) ?? clave, contexto.rotulos), formatoCasos)}</small> : null}
         </span>
       ) : null}
       {pista()}
@@ -179,6 +179,8 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
             contexto={contexto}
             opciones={opciones.length}
             columna={extremo?.codigo ?? null}
+            bloque={bloque}
+            clave={p.clave}
           />
         ))}
       </ol>

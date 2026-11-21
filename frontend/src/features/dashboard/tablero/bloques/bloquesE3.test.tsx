@@ -209,3 +209,71 @@ describe("diferencia en la unidad de su escala", () => {
     expect(formatoDiferencia(null, "conteo")).toBe("");
   });
 });
+
+describe("cierre de E3: avisos nuevos en todos los bloques y nota sin su propio filtro", () => {
+  const segundo = { codigo: "sin_segundo_filtro", mensaje: "x", etiquetas: ["Nivel educativo"], codigos: ["3"], casos: null };
+  const conSegundo = (medida: "frecuencia" | "promedio" = "frecuencia") =>
+    resultado({
+      medida,
+      escala: medida === "promedio" ? "media" : "proporcion",
+      proporciones_suman_uno: medida === "promedio" ? null : true,
+      avisos: [segundo],
+      codigos: medida === "promedio" ? ["1", "5"] : [],
+      celdas: medida === "promedio" ? [celda("promedio", "Promedio", 3.1, 1283, "publicable", 1283)] : [celda("1", "Sí", 0.6, 770, "publicable", 1283), celda("2", "No", 0.4, 513, "publicable", 1283)],
+    });
+  const frase = "Esta cifra no aplica el filtro de Nivel educativo: con él sumaría más de dos preguntas entre filtros y cruce.";
+
+  it("el aviso sin_segundo_filtro se dice al pie de Barras, Cifra, Dona, Escala y Tabla", async () => {
+    const { Dona } = await import("./Dona");
+    const { Escala } = await import("./Escala");
+    for (const [C, b, r] of [
+      [Barras, bloqueDePrueba("barras", { variables: ["A7_trust"] }), conSegundo()],
+      [Cifra, bloqueDePrueba("cifra", { variables: ["A7_trust"] }, { titulo: "Confía" }), conSegundo()],
+      [Dona, bloqueDePrueba("dona", { variables: ["A7_trust"] }), conSegundo()],
+      [Escala, bloqueDePrueba("escala", { variables: ["A7_trust"] }), conSegundo()],
+      [Tabla, bloqueDePrueba("tabla", { variables: ["A7_trust"] }), conSegundo()],
+    ] as const) {
+      pintar(C, b, r);
+      expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain(frase);
+    }
+  });
+
+  it("y al pie de la Fila de cifras, que junta los avisos de sus partes", () => {
+    const items = [{ id: "i_p", medida: "promedio" as const, variables: ["A7_trust"], codigo: null }];
+    const r = resultado({ medida: "conteo", variables: [], escala: "conteo", base: null, celdas: [], partes: [{ clave: "i_p", resultado: { ...JSON.parse(JSON.stringify(conSegundo("promedio"))), avisos: [segundo] } }] });
+    pintar(FilaCifras, bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items }), r);
+    expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain(frase);
+  });
+
+  it("fila_sin_comparacion se redacta en llano", () => {
+    expect(notasDeAvisos([{ codigo: "fila_sin_comparacion", mensaje: "x", etiquetas: [], codigos: [], casos: 2 }])).toEqual([
+      "Las opciones sin código propio no se comparan con el total del estudio.",
+    ]);
+  });
+
+  it("una parte sin su propio filtro dice la pregunta y la base que trae su aviso, leyendo la parte", () => {
+    const items = [{ id: "i_m", medida: "frecuencia" as const, variables: ["E2_sex"], codigo: "2" }];
+    const parte = {
+      medida: "frecuencia", variables: ["E2_sex"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base: 1283,
+      avisos: [{ codigo: "sin_su_propio_filtro", mensaje: "x", variables: ["E2_sex"], filtro: { variable: "E2_sex", codigo: "2" }, base: 1283 }],
+      celdas: [celda("2", "Mujer", 0.4996, 641, "publicable", 1283)],
+    };
+    const r = resultado({ medida: "conteo", variables: [], escala: "conteo", base: null, celdas: [], corte: mujer, partes: [{ clave: "i_m", resultado: parte }] });
+    act(() => root.render(<FilaCifras bloque={bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items })} carga={{ estado: "listo", resultado: r }} contexto={contextoDePrueba(mujer, { E2_sex: "Sexo" })} resaltado={null} />));
+    expect(texto()).toContain("Sin el filtro de Sexo: total del estudio (1,283 casos)");
+    // Sin rótulo ni enunciado guardado, el nombre interno no se ve.
+    act(() => root.render(<FilaCifras bloque={bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items })} carga={{ estado: "listo", resultado: r }} contexto={contextoDePrueba(mujer, {})} resaltado={null} />));
+    expect(texto()).toContain("Sin el filtro de esta pregunta: total del estudio (1,283 casos)");
+    expect(host.querySelector(".tb-cifra-nota")?.textContent).not.toContain("E2_sex");
+  });
+
+  it("la base del promedio es su base de casos válidos, nunca base_tabla", () => {
+    const r = resultado({
+      medida: "promedio", escala: "media", proporciones_suman_uno: null, base: 1270, base_tabla: 1283, codigos: ["1", "5"],
+      celdas: [celda("promedio", "Promedio", 3.2, 1270, "publicable", 1270)],
+    });
+    pintar(Cifra, bloqueDePrueba("cifra", { medida: "promedio", variables: ["A7_trust"] }, { titulo: "Confianza" }), r);
+    expect(texto()).toContain("Base: 1,270 casos con respuesta");
+    expect(texto()).not.toContain("1,283");
+  });
+});
