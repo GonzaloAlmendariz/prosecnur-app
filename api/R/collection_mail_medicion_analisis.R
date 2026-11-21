@@ -192,6 +192,8 @@
   env <- datos$envios
   if (NROW(env)) {
     rt <- .mmed_ronda_de_titulo(env$titulo)
+    # El primer correo se nombra "invitación" y no lleva número: va como su propio envío.
+    rt[is.na(rt) & grepl("invitaci", env$titulo, ignore.case = TRUE)] <- "Invitación"
     for (et in unique(stats::na.omit(rt))) {
       k <- sub("^R", "", et)
       rondas[[k]] <- list(ronda = suppressWarnings(as.integer(k)), etiquetas = unique(c(rondas[[k]]$etiquetas, et)),
@@ -225,6 +227,26 @@
   unname(out)
 }
 
+#' Completas por día (hora de Lima) desde el primer envío hasta el corte, con los envíos de cada día.
+#' Sirve con o sin pruebas: muestra el efecto de cada correo en el tiempo.
+#' @keywords internal
+.mmed_completas_por_dia <- function(datos, corte) {
+  env <- datos$envios
+  if (!NROW(env) || all(is.na(env$enviado))) return(list())
+  corte <- as.POSIXct(corte, tz = "UTC")
+  dia <- function(t) as.Date(format(t, "%Y-%m-%d", tz = .MMED_TZ))
+  d0 <- dia(min(env$enviado, na.rm = TRUE)); d1 <- dia(corte)
+  if (is.na(d0) || is.na(d1) || d1 < d0) return(list())
+  dias <- seq(d0, d1, by = "day")
+  fin <- datos$completas$fin; fin <- fin[!is.na(fin) & fin <= corte]
+  n <- tabulate(match(dia(fin), dias), nbins = length(dias))
+  et <- .mmed_ronda_de_titulo(env$titulo)
+  et[is.na(et) & grepl("invitaci", env$titulo, ignore.case = TRUE)] <- "Invitación"
+  envios <- lapply(dias, function(d) sort(unique(stats::na.omit(et[dia(env$enviado) == d]))))
+  lapply(seq_along(dias), function(i) list(dia = format(dias[i]), completas = n[i], acumuladas = sum(n[seq_len(i)]),
+                                           envios = I(envios[[i]])))
+}
+
 #' Todo el análisis, para el informe y la pantalla.
 #' @keywords internal
 .mmed_analisis <- function(recs, cfg_recs, datos, atribucion, corte) {
@@ -233,6 +255,7 @@
     efectos_2h = .mmed_efectos(recs, "h2"),
     franjas = .mmed_franjas_combinadas(recs, "h24"),
     franjas_publico = .mmed_franjas_combinadas(recs, "h24", por_publico = TRUE),
-    rendimiento = .mmed_rendimiento(cfg_recs, datos, atribucion, corte)
+    rendimiento = .mmed_rendimiento(cfg_recs, datos, atribucion, corte),
+    por_dia = .mmed_completas_por_dia(datos, corte)
   )
 }

@@ -63,8 +63,11 @@
   if (length(fr)) filas[[length(filas) + 1L]] <- c("Franjas horarias", "Mañana, mediodía, tarde y noche, sumando los recordatorios que las enfrentan. También por público.",
     sprintf("%d %s de franjas.", length(fr), if (length(fr) == 1L) "par" else "pares"))
   ren <- an$rendimiento %||% list()
-  if (length(ren)) filas[[length(filas) + 1L]] <- c("Rendimiento", "Tasa de completas de cada recordatorio y su cambio frente al anterior.",
-    sprintf("%d recordatorios, entre %s.", length(ren), rondas(vapply(ren, function(r) r$etiqueta, ""))))
+  if (length(ren)) filas[[length(filas) + 1L]] <- c("Rendimiento por envío", "Tasa de completas de cada envío, de la invitación al último recordatorio, y su cambio frente al anterior.",
+    sprintf("%d envíos, entre %s.", length(ren), rondas(vapply(ren, function(r) r$etiqueta, ""))))
+  pd <- an$por_dia %||% list()
+  if (length(pd) >= 2L) filas[[length(filas) + 1L]] <- c("Completas por día", "Completas de cada día, con los días en que salió un correo marcados.",
+    sprintf("%d días, desde el %s.", length(pd), { d <- as.Date(pd[[1]]$dia); sprintf("%d/%d", as.integer(format(d, "%d")), as.integer(format(d, "%m"))) }))
   cn <- res$canal
   if (isTRUE(cn$hay)) filas[[length(filas) + 1L]] <- c("Correo personal", "Correo personal además del institucional, frente a un control que solo recibe en el institucional.",
     sprintf("Desde el %s, con %s y %s personas.", sub(",.*$", "", cn$desde_txt), .mmed_n_txt(cn$total$nA), .mmed_n_txt(cn$total$nB)))
@@ -76,7 +79,7 @@
     sprintf("%s completas.", .mmed_n_txt(hd$total)))
   cw <- c(0.20, 0.47, 0.33) * w; xs <- x + c(0, cumsum(cw))
   .mmed_pdf_banda(x, y, w, 0.022, tk)
-  for (i in 1:3) .mph_pdf_txt(c("Prueba", "Comparación", "Alcance")[i], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
+  for (i in 1:3) .mph_pdf_txt(c("Sección", "Medida", "Alcance")[i], xs[i] + 0.006, y - 0.011, ty$caption, tk$navy, "bold")
   yy <- y - 0.022 - 0.008
   for (f in filas) {
     h <- max(vapply(2:3, function(i) .mph_pdf_alto_parrafo(f[i], cw[i] - 0.014, ty$code), 0), 0.014)
@@ -93,10 +96,25 @@
 #' Cómo se lee el informe, con un recordatorio real: de dónde sale el porcentaje (recibieron,
 #' completaron, porcentaje) y una fila de ejemplo del gráfico con su diferencia marcada.
 #' @keywords internal
-.mmed_pdf_explicacion <- function(e, x, y, w, tk, ty) {
+.mmed_pdf_explicacion <- function(e, x, y, w, tk, ty, envio = NULL) {
   y <- .mmed_pdf_titulo("Cómo se lee el informe", x, y, w, tk, ty)
   flecha <- function(x0, x1, yy) grid::grid.lines(x = .mph_u(c(x0, x1)), y = .mph_u(c(yy, yy)),
     arrow = grid::arrow(length = grid::unit(5, "pt"), type = "closed"), gp = grid::gpar(col = tk$soft, fill = tk$soft, lwd = 0.8))
+  if (is.null(e)) {
+    # Sin prueba de horario: el porcentaje de un envío, del rendimiento.
+    yy <- y - 0.016; bw <- w / 3
+    bloques <- list(
+      list(.mmed_n_txt(envio$destinatarios), sprintf("recibieron el correo %s", if (identical(envio$etiqueta, "Invitación")) "de invitación" else sprintf("del %s", envio$etiqueta)), tk$ink),
+      list(.mmed_n_txt(envio$completas_24), "completaron la encuesta en 24 horas", tk$ink),
+      list(.mmed_pct_txt(envio$tasa_24), "es el porcentaje de ese envío", .MPH_PDF_COL$A))
+    for (i in seq_along(bloques)) {
+      bx <- x + (i - 1) * bw
+      .mph_pdf_txt(bloques[[i]][[1]], bx, yy, ty$body + 9, bloques[[i]][[3]], "bold")
+      .mph_pdf_txt(bloques[[i]][[2]], bx, yy - 0.024, ty$caption, tk$soft)
+      if (i < 3) flecha(bx + bw * 0.62, bx + bw * 0.90, yy)
+    }
+    return(yy - 0.050)
+  }
   # 1. De dónde sale el porcentaje.
   yy <- y - 0.016
   bloques <- list(
@@ -133,6 +151,37 @@
   .mph_pdf_txt("La última columna da la diferencia, su rango", x1 + 0.04, yr - 0.012, ty$caption, tk$soft)
   .mph_pdf_txt("probable y el p ajustado, en verde si es menor que 0.05.", x1 + 0.04, yr - 0.025, ty$caption, tk$soft)
   yr - 0.045
+}
+
+# Completas por día, con un triángulo y el nombre del envío sobre cada día en que salió un correo.
+.mmed_pdf_por_dia <- function(pd, x, y, w, tk, ty, h = 0.130) {
+  n <- vapply(pd, function(d) as.numeric(d$completas), 0)
+  ymax <- max(1, max(n)) * 1.15
+  x0 <- x + 0.05; x1 <- x + w; y0 <- y - h; y1 <- y - 0.024
+  bw <- (x1 - x0) / length(pd)
+  sy <- function(v) y0 + v / ymax * (y1 - y0)
+  for (v in pretty(c(0, ymax), n = 3)) if (v <= ymax) {
+    grid::grid.lines(x = .mph_u(c(x0, x1)), y = .mph_u(rep(sy(v), 2)), gp = grid::gpar(col = tk$rule, lwd = 0.4))
+    .mph_pdf_txt(.mmed_n_txt(v), x0 - 0.006, sy(v), ty$eyebrow, tk$soft, just = c("right", "center"))
+  }
+  paso <- max(1L, ceiling(length(pd) / 12))
+  for (i in seq_along(pd)) {
+    xi <- x0 + (i - 1) * bw
+    grid::grid.rect(x = .mph_u(xi + bw * 0.12), y = .mph_u(y0), width = .mph_u(bw * 0.76), height = .mph_u(sy(n[i]) - y0),
+                    just = c("left", "bottom"), gp = grid::gpar(fill = .MPH_PDF_COL$A, col = NA))
+    env <- unlist(pd[[i]]$envios)
+    if (length(env)) {
+      xc <- xi + bw / 2
+      grid::grid.polygon(x = .mph_u(c(xc - 0.005, xc + 0.005, xc)), y = .mph_u(c(y1 + 0.010, y1 + 0.010, y1 + 0.001)),
+                         gp = grid::gpar(fill = .MPH_PDF_COL$B, col = NA))
+      .mph_pdf_txt(paste(sub("Invitación", "Inv.", env), collapse = " "), xc, y1 + 0.018, ty$eyebrow, .MPH_PDF_COL$B, "bold", c("center", "center"))
+    }
+    if ((i - 1) %% paso == 0) {
+      d <- as.Date(pd[[i]]$dia)
+      .mph_pdf_txt(sprintf("%d/%d", as.integer(format(d, "%d")), as.integer(format(d, "%m"))), xi + bw / 2, y0 - 0.010, ty$eyebrow, tk$soft, just = c("center", "center"))
+    }
+  }
+  y0 - 0.020
 }
 
 # Encabezado de tabla: filete arriba y abajo, sin banda de color.
@@ -423,7 +472,7 @@
   cw <- c(0.16, 0.18, 0.16, 0.20, 0.14, 0.16) * w
   xs <- x + c(0, cumsum(cw))
   .mmed_pdf_banda(x, yy, w, 0.022, tk)
-  cabs <- c("Recordatorio", "Destinatarios", "Completaron en 24 h", "Porcentaje", "Cambio", "Atribuidas")
+  cabs <- c("Envío", "Destinatarios", "Completaron en 24 h", "Porcentaje", "Cambio", "Atribuidas")
   for (i in seq_along(cabs)) .mph_pdf_txt(cabs[[i]], xs[i] + 0.006, yy - 0.011, ty$caption, tk$navy, "bold")
   yy <- yy - 0.022
   for (r in ren) {
@@ -509,10 +558,13 @@
   on.exit(grDevices::dev.off(), add = TRUE)
   pagina <- 0L
   sub <- paste(c(if (nzchar(meta$estudio %||% "")) meta$estudio, sprintf("Datos al %s", res$corte_txt)), collapse = ". ")
+  # Con prueba de horario o de canal es un informe de pruebas; sin ellas, del rendimiento de los envíos.
+  con_pruebas <- length(res$analisis$efectos %||% list()) > 0 || isTRUE(res$canal$hay)
+  titulo_informe <- if (con_pruebas) "Pruebas de envío de los recordatorios" else "Rendimiento de los envíos por correo"
   nueva <- function() {
     grid::grid.newpage()
     pagina <<- pagina + 1L
-    pulso_pdf_header("Pruebas de envío de los recordatorios", sub, tokens = tk, ty = ty, geo = geo,
+    pulso_pdf_header(titulo_informe, sub, tokens = tk, ty = ty, geo = geo,
                      y_titulo = 0.970, y_subtitulo = 0.943, y_regla = 0.920)
     pulso_pdf_footer(pagina, periodo, tokens = tk, ty = ty, geo = geo)
     geo$y_top - 0.004
@@ -534,9 +586,17 @@
 
   # 1. Portada: cifras, efecto de la hora en cada recordatorio y conclusiones.
   # Portada: qué pruebas trae el informe, en el orden de sus secciones.
-  y <- .mmed_pdf_titulo("Pruebas del informe", m, y, W, tk, ty)
+  y <- .mmed_pdf_titulo("Contenido del informe", m, y, W, tk, ty)
   y <- .mmed_pdf_pruebas(res, m, y, W, tk, ty) - 0.026
+  ren_ok <- Filter(function(r) isTRUE(r$completa_24), an$rendimiento %||% list())
+  if (!length(ef) && length(ren_ok)) {
+    cabe(0.10)
+    # Sin prueba de horario: cómo sale el porcentaje de un envío, con el primero que cumplió 24 horas.
+    y <- .mmed_pdf_explicacion(NULL, m, y, W, tk, ty, envio = ren_ok[[1]]) - 0.010
+  }
   if (length(ef)) {
+    # El gráfico de lectura y el de efectos van juntos: si no caben, pasan a la página siguiente.
+    cabe(0.17 + 0.09 + 0.030 * length(ef))
     # Ejemplo: el recordatorio con p ajustado más bajo, que es el que el lector buscará primero.
     ejemplo <- ef[[which.min(vapply(ef, function(e) e$p_holm %||% 1, 0))]]
     y <- .mmed_pdf_explicacion(ejemplo, m, y, W, tk, ty) - 0.010
@@ -568,9 +628,14 @@
   }
   ren <- an$rendimiento %||% list()
   if (length(ren)) {
-    seccion("Rendimiento por recordatorio", 0.20 + 0.020 * length(ren))
+    seccion("Rendimiento por envío", 0.20 + 0.020 * length(ren))
     y <- .mmed_pdf_rendimiento(ren, m, y - 0.006, W, tk, ty)
     y <- y - 0.024
+  }
+  pd <- an$por_dia %||% list()
+  if (length(pd) >= 2L) {
+    seccion("Completas por día", 0.20)
+    y <- .mmed_pdf_por_dia(pd, m, y, W, tk, ty) - 0.024
   }
 
 
@@ -688,10 +753,12 @@
     c("Diferencia", "Se mide en puntos porcentuales. El intervalo de confianza del 95 % muestra el rango en el que probablemente está la diferencia real."),
     c("p ajustado", "Cuando se hacen muchas comparaciones, alguna puede salir significativa por casualidad. El ajuste de Holm corrige eso, así que una diferencia con p ajustado menor que 0.05 es más confiable."),
     c("Franjas", "Mañana es antes de las 12, mediodía de 12 a 3 p. m., tarde de 3 a 7 p. m. y noche desde las 7. Al sumar recordatorios, cada uno se compara dentro de sí mismo y por público."),
-    c("Atribuidas", "Son las completas cuyo último clic en el enlace de la encuesta fue en un correo de ese recordatorio."))
+    c("Atribuidas", "Son las completas cuyo último clic en el enlace de la encuesta fue en un correo de ese envío."))
+  # Sin pruebas, solo lo que el informe muestra: tasa, destinatarios y atribuidas.
+  if (!con_pruebas) notas <- notas[c(1, 2, 6)]
   colw <- (W - 0.05) / 2
   alto_nota <- function(n) .mph_pdf_alto_parrafo(n[[2]], colw - 0.01, ty$caption) + 0.026
-  izq <- notas[c(1, 3, 5)]; der <- notas[c(2, 4, 6)]
+  izq <- notas[seq(1, length(notas), by = 2)]; der <- notas[seq(2, length(notas), by = 2)]
   caja_h <- max(sum(vapply(izq, alto_nota, 0)), sum(vapply(der, alto_nota, 0))) + 0.05
   cabe(caja_h)
   y <- .mmed_pdf_titulo("Método", m, y, W, tk, ty)
@@ -711,10 +778,10 @@
 collection_mail_medicion_informe <- function(sid, ahora = Sys.time()) {
   res <- collection_mail_medicion_resultados(sid, ahora = ahora)
   hay <- any(vapply(res$recordatorios, function(r) isTRUE(r$comparable), NA)) || isTRUE(res$canal$hay) ||
-    any(vapply(res$series, function(s) s$n > 0, NA))
+    any(vapply(res$series, function(s) s$n > 0, NA)) || length(res$analisis$rendimiento %||% list()) > 0
   if (!hay) {
     stop_api(409, "E_MAIL_MEDICION_SIN_DATOS",
-             "Todavía no hay qué informar: lee los envíos y arma una serie, un recordatorio con sus dos brazos o la prueba de canal.")
+             "Todavía no hay qué informar: lee los envíos y sus completas.")
   }
   s <- session_get(sid)
   path <- file.path(s$dir, "downloads", paste0(uuid::UUIDgenerate(), "_pruebas_de_envio.pdf"))

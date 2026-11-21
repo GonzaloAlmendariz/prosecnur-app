@@ -407,3 +407,35 @@ test_that("diferencia mínima detectable: baja al crecer la base", {
   expect_gt(.mmed_dmd(10, 500, 10, 500), .mmed_dmd(100, 5000, 100, 5000))
   expect_true(is.na(.mmed_dmd(0, 0, 1, 10)))
 })
+
+test_that("rendimiento sin pruebas: la invitación entra como su propio envío, antes de los recordatorios", {
+  v <- medicion_datos(); corte <- t_utc("2026-11-20 12:00:00")
+  v$envios$titulo[v$envios$campana == "cmP1"] <- "Egresados, invitación"
+  v$envios$enviado[v$envios$campana == "cmP1"] <- t_utc("2026-11-08 20:00:00")
+  ren <- .mmed_rendimiento(list(), v, .mmed_atribuir(v), corte)
+  expect_equal(vapply(ren, function(r) r$etiqueta, ""), c("Invitación", "R3"))
+  expect_true(is.na(ren[[1]]$cambio_relativo))
+})
+
+test_that("completas por día: un día por fecha desde el primer envío, con los envíos de cada día", {
+  v <- medicion_datos(); corte <- t_utc("2026-11-12 12:00:00")
+  pd <- .mmed_completas_por_dia(v, corte)
+  expect_equal(pd[[1]]$dia, "2026-11-09")
+  expect_equal(sum(vapply(pd, function(d) d$completas, 0)), sum(v$completas$fin >= t_utc("2026-11-09 05:00:00") & v$completas$fin <= corte))
+  expect_true("R3" %in% unlist(pd[[1]]$envios))
+  expect_equal(pd[[length(pd)]]$acumuladas, sum(vapply(pd, function(d) d$completas, 0)))
+})
+
+test_that("informe sin pruebas: con solo envíos y completas leídos, sale el PDF de rendimiento", {
+  sid <- .cmail_fx_session(logos = FALSE); on.exit(session_delete(sid), add = TRUE)
+  .mmed_fx_sembrar(sid)
+  m <- .mmed_cfg(.mseg_get(sid)); m$recordatorios <- list(); .mmed_put_cfg(sid, m)
+  res <- collection_mail_medicion_informe(sid)
+  expect_true(isTRUE(res$ok))
+  pdf <- list.files(file.path(session_get(sid)$dir, "downloads"), pattern = "pruebas_de_envio\\.pdf$", full.names = TRUE)
+  if (requireNamespace("pdftools", quietly = TRUE)) {
+    txt <- paste(pdftools::pdf_text(pdf), collapse = "\n")
+    expect_match(txt, "Rendimiento de los envíos por correo", fixed = TRUE)
+    expect_false(grepl("p ajustado", txt, fixed = TRUE))
+  }
+})

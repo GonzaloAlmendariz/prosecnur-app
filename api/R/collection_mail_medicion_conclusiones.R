@@ -73,9 +73,21 @@
     a <- ren[[1]]; z <- ren[[length(ren)]]
     cam <- vapply(ren, function(r) r$cambio_relativo %||% NA_real_, 0)
     k <- if (any(!is.na(cam))) which.min(cam) else NA_integer_
-    out <- c(out, sprintf("Rendimiento: la tasa a 24 horas baja de %s en el %s a %s en el %s.%s",
-                          .mmed_pct_txt(a$tasa_24), a$etiqueta, .mmed_pct_txt(z$tasa_24), z$etiqueta,
-                          if (is.na(k)) "" else sprintf(" La mayor caída es del %s al %s (%s %%).", ren[[k - 1L]]$etiqueta, ren[[k]]$etiqueta, .mmed_signo(cam[k], 0))))
+    inv <- function(r) identical(r$etiqueta, "Invitación")
+    nom <- function(r) if (inv(r)) "la invitación" else sprintf("el %s", r$etiqueta)
+    desde_ <- function(r) if (inv(r)) "de la invitación" else sprintf("del %s", r$etiqueta)
+    hasta_ <- function(r) if (inv(r)) "a la invitación" else sprintf("al %s", r$etiqueta)
+    out <- c(out, sprintf("Rendimiento: la tasa a 24 horas va de %s en %s a %s en %s.%s",
+                          .mmed_pct_txt(a$tasa_24), nom(a), .mmed_pct_txt(z$tasa_24), nom(z),
+                          if (is.na(k)) "" else sprintf(" La mayor caída es %s %s (%s\u00a0%%).", desde_(ren[[k - 1L]]), hasta_(ren[[k]]), .mmed_signo(cam[k], 0))))
+  }
+  pd <- analisis$por_dia %||% list()
+  if (length(pd)) {
+    n <- vapply(pd, function(d) as.numeric(d$completas), 0)
+    k <- which.max(n); env <- unlist(pd[[k]]$envios)
+    out <- c(out, sprintf("Completas por día: el día con más completas fue el %s, con %s%s.",
+                          { d <- as.Date(pd[[k]]$dia); sprintf("%d/%d", as.integer(format(d, "%d")), as.integer(format(d, "%m"))) }, .mmed_n_txt(n[k]),
+                          if (length(env)) sprintf(", cuando salió %s", if (identical(env[1], "Invitación")) "la invitación" else sprintf("el %s", .mmed_lista(env))) else ""))
   }
   if (!is.null(canal) && isTRUE(canal$hay)) {
     t <- canal$total
