@@ -1,7 +1,8 @@
 /**
  * Qué componente dibuja cada tipo de bloque.
  *
- * E1 dibuja Cifra y Barras (barras, múltiple y ranking). Un tipo sin componente
+ * E1 dibuja Cifra y Barras (barras, múltiple y ranking); E2 suma Escala, Fila
+ * de cifras, Dona y Tabla. Un tipo sin componente
  * todavía se dibuja con su marco y un estado vacío que lo dice
  * (`BloqueSinVista`), para que la página conserve su geometría (C2) en el editor
  * y en el visor.
@@ -15,12 +16,20 @@ import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
 import { BloqueSinVista } from "./BloqueMarco";
 import { Cifra } from "./Cifra";
+import { Dona } from "./Dona";
+import { Escala } from "./Escala";
+import { FilaCifras } from "./FilaCifras";
+import { Tabla } from "./Tabla";
 
 export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>> = {
   cifra: Cifra,
   barras: Barras,
   multiple: Barras,
   ranking: Barras,
+  escala: Escala,
+  fila_cifras: FilaCifras,
+  dona: Dona,
+  tabla: Tabla,
 };
 
 /** Componente del tipo; los que aún no tienen vista se dibujan con su marco y un aviso. */

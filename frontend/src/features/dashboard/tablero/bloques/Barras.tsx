@@ -14,7 +14,6 @@
  * menor lo ya publicado y deja fuera lo que no tiene cifra ni casos.
  */
 
-import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { codigoElegido } from "../modelo/corteDeBloque";
 import { anchoDeDibujo, formatoCasos, formatoPorcentaje } from "../modelo/formato";
@@ -110,7 +109,6 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
         return (
           <>
             <ol className={`tb-barras${ranking ? " is-ranking" : ""}${situacion === "conteos" ? " is-conteo" : ""}`} data-filas={filas.length}
-              style={{ "--tb-filas": filas.length } as CSSProperties}
               data-qa-geometry-group={`barras-${bloque.id}`}
               data-qa-geometry-contract="intrinsic"
             >

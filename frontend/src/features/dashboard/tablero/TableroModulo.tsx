@@ -4,13 +4,14 @@
 // nombra Datos, Diseño, Recorridos o Publicación; la sección "Tablero anterior"
 // sigue siendo `DashboardPage` (decisión C1).
 //
-// Diseño muestra Empezar mientras el tablero no tiene páginas y, después, la
-// página activa con las cifras que R calcula. Vista previa es un estado de Diseño
-// (`vista=previa`) con la barra de filtros. Datos, Recorridos y Publicación llegan
-// en sus etapas y por ahora dicen que están en construcción.
+// Diseño muestra Empezar mientras el tablero no tiene páginas y, después, el
+// editor (etapa E2): pestañas de página, biblioteca, lienzo e inspector. Vista
+// previa es un estado de Diseño (`vista=previa`) con la barra de filtros y la
+// página del lector. Datos, Recorridos y Publicación llegan en sus etapas y por
+// ahora dicen que están en construcción.
 // =============================================================================
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Alert } from "../../../components/Alert";
@@ -24,9 +25,12 @@ import type { ClavePlantilla } from "../../../api/dashboardTablero";
 import { barraDelModulo } from "./BarraDelModulo";
 import { Empezar } from "./editor/Empezar";
 import { EditorDiseno } from "./editor/EditorDiseno";
+import { titularTablero } from "./editor/accionesDelEditor";
 import { useLectorStore } from "./estado/useLectorStore";
+import { useSeleccionStore } from "./estado/useSeleccionStore";
 import { olvidarResultados, useResultados } from "./estado/useResultados";
 import { useTableroStore } from "./estado/useTableroStore";
+import { casosDelFiltro } from "./lector/casosDelLector";
 import { CabeceraDelLector, VistaPrevia } from "./lector/VistaPrevia";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
@@ -66,7 +70,7 @@ function SeccionEnConstruccion({ seccion, onIrADiseno }: { seccion: Exclude<Secc
 }
 
 export default function TableroModulo() {
-  const { seccion: seccionPedida, pestana, irA } = useSeccion("dashboard");
+  const { seccion: seccionPedida, pestana, foco, irA } = useSeccion("dashboard");
   const seccion: SeccionTableroId = esSeccionTablero(seccionPedida) ? seccionPedida : "diseno";
   const alcance = useAlcanceTablero();
   const [creando, setCreando] = useState<ClavePlantilla | null>(null);
@@ -82,6 +86,10 @@ export default function TableroModulo() {
   const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
   const sinBase = useTableroStore((s) => s.sinBase);
   const avisosDePlantilla = useTableroStore((s) => s.avisosDePlantilla);
+  const puedeDeshacer = useTableroStore((s) => s.historial.atras.length > 0);
+  const puedeRehacer = useTableroStore((s) => s.historial.adelante.length > 0);
+  const seleccion = useSeleccionStore((s) => s.ids);
+  const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
   const navigate = useNavigate();
 
   // Primera lectura, y otra vez si cambia el proyecto o la sesión: el estado anterior no vale.
@@ -95,6 +103,7 @@ export default function TableroModulo() {
     const alCambiarDeSesion = () => {
       useTableroStore.getState().reiniciar();
       useLectorStore.getState().reiniciar();
+      useSeleccionStore.getState().reiniciar();
       olvidarResultados();
       leer();
     };
@@ -117,6 +126,27 @@ export default function TableroModulo() {
   );
   const { cargas, calculando } = useResultados(seccion === "diseno" ? pagina : null, guardado, filtro, documento?.territorio ?? null);
   const { columnas, movimientoReducido } = useAnchoDelTablero();
+
+  // La última página de Diseño: volver desde otra sección la abre (SeccionesDelTablero).
+  useEffect(() => {
+    if (seccion === "diseno" && pagina) useSeleccionStore.getState().recordarPagina(pagina.id);
+  }, [seccion, pagina]);
+
+  // `foco` de la dirección: un enlace abre el bloque seleccionado, y seleccionar uno lo escribe (con replace).
+  const focoLeido = useRef(false);
+  const focoVigente = useRef(foco);
+  focoVigente.current = foco;
+  useEffect(() => {
+    if (focoLeido.current || !pagina || seccion !== "diseno") return;
+    focoLeido.current = true;
+    if (foco && pagina.bloques.some((b) => b.id === foco)) useSeleccionStore.getState().seleccionar(foco);
+  }, [pagina, seccion, foco]);
+  const ponerFoco = alcance.ponerFoco;
+  useEffect(() => {
+    if (!focoLeido.current || seccion !== "diseno" || vistaPrevia) return;
+    const id = seleccion.length === 1 ? seleccion[0] : null;
+    if (id !== focoVigente.current) ponerFoco(id);
+  }, [seleccion, seccion, vistaPrevia, ponerFoco]);
   const resaltado = useLectorStore((s) => s.resaltado);
   const resaltar = useLectorStore((s) => s.resaltar);
 
@@ -190,25 +220,33 @@ export default function TableroModulo() {
       <EditorDiseno
         tablero={documento}
         pagina={pagina}
+        fuente={fuente}
         retirada={retirada}
         onPagina={(id) => irA("pestana", id)}
-        cabecera={vistaPrevia ? <CabeceraDelLector tablero={documento} fuente={fuente} /> : null}
+        cargas={cargas}
+        movimientoReducido={movimientoReducido}
+        vistaPrevia={vistaPrevia}
+        cabecera={vistaPrevia ? (
+          <CabeceraDelLector tablero={documento} fuente={fuente} casosConFiltro={casosDelFiltro(pagina, cargas, filtro)} />
+        ) : null}
         sobreLaPagina={vistaPrevia ? (
           <VistaPrevia tablero={documento} fuente={fuente} filtro={filtro} onFiltro={alcance.ponerFiltro} />
         ) : null}
       >
-        <PaginaRender
-          tablero={documento}
-          pagina={pagina}
-          cargas={cargas}
-          filtro={filtro}
-          columnas={columnas}
-          modo={vistaPrevia ? "lector" : "editor"}
-          movimientoReducido={movimientoReducido}
-          resaltado={resaltado}
-          alResaltar={resaltar}
-          alCambiarFiltro={alcance.ponerFiltro}
-        />
+        {vistaPrevia ? (
+          <PaginaRender
+            tablero={documento}
+            pagina={pagina}
+            cargas={cargas}
+            filtro={filtro}
+            columnas={columnas}
+            modo="lector"
+            movimientoReducido={movimientoReducido}
+            resaltado={resaltado}
+            alResaltar={resaltar}
+            alCambiarFiltro={alcance.ponerFiltro}
+          />
+        ) : null}
       </EditorDiseno>
     );
   }
@@ -226,10 +264,17 @@ export default function TableroModulo() {
         // Sin páginas todavía es un tablero nuevo: la barra no muestra estado de guardado.
         titulo: documento && documento.paginas.length ? documento.identidad.titulo : null,
         estadoDeGuardado,
-        conVistaPrevia: seccion === "diseno" && pagina !== null,
+        enDiseno: seccion === "diseno" && pagina !== null,
         vistaPrevia,
         onVistaPrevia: alcance.ponerVistaPrevia,
         onGuardarDeNuevo: () => void useTableroStore.getState().guardarAhora(),
+        onTitulo: titularTablero,
+        puedeDeshacer,
+        puedeRehacer,
+        onDeshacer: () => useTableroStore.getState().deshacer(),
+        onRehacer: () => useTableroStore.getState().rehacer(),
+        bibliotecaAbierta,
+        onBiblioteca: () => useSeleccionStore.getState().alternarBiblioteca(),
       })}
       notices={notices}
     >

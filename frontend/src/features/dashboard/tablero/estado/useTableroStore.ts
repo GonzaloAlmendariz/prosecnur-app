@@ -7,7 +7,9 @@
  * guardado por lotes (`guardadoPorLotes.ts`): nada de mutaciones optimistas que no
  * se puedan reconciliar, porque lo que se pinta como guardado es lo que R devolvió.
  *
- * El historial de deshacer llega en la etapa E2 (`historial.ts`).
+ * Desde la etapa E2, cada edición deja un paso en el historial de deshacer
+ * (`historial.ts`, 80 pasos). Deshacer y rehacer también pasan por el guardado por
+ * lotes: lo que se ve es lo que se escribe.
  */
 
 import { create, type StoreApi, type UseBoundStore } from "zustand";
@@ -21,6 +23,7 @@ import {
 } from "../../../../api/dashboardTablero";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { crearGuardadoPorLotes, type GuardadoPorLotes } from "./guardadoPorLotes";
+import { deshacer as pasoAtras, historialVacio, registrar, rehacer as pasoAdelante, type Historial } from "./historial";
 
 /** Lo que dice la barra: guardado, con cambios por guardar, guardando, conflicto o error. */
 export type EstadoDeGuardado = "guardado" | "pendiente" | "guardando" | "conflicto" | "error";
@@ -47,10 +50,21 @@ export type TableroState = {
   sinBase: boolean;
   /** Lo que la plantilla no pudo armar, dicho por R en llano. Se muestra junto al tablero recién armado. */
   avisosDePlantilla: string[];
+  /** Pasos de deshacer y rehacer del documento abierto. Se vacía al cargar otro. */
+  historial: Historial<Tablero>;
   cargarFuente: () => Promise<void>;
   cargar: () => Promise<void>;
-  /** Reemplaza el documento y programa su guardado. */
-  editar: (siguiente: Tablero) => void;
+  /**
+   * Reemplaza el documento y programa su guardado. Deja un paso de deshacer salvo con
+   * `{ historial: false }`. Un documento idéntico (misma referencia) no hace nada: las
+   * operaciones de `modelo/operaciones.ts` devuelven el mismo si nada cambió.
+   */
+  editar: (siguiente: Tablero, opciones?: { historial?: boolean }) => void;
+  deshacer: () => void;
+  rehacer: () => void;
+  /** Mientras dura un arrastre o una edición en sitio no se escribe. */
+  pausarGuardado: () => void;
+  reanudarGuardado: () => void;
   /** Arma el tablero con una plantilla y lo guarda de inmediato. Devuelve el id de la primera página. */
   crearDesdePlantilla: (clave: string) => Promise<string | null>;
   guardarAhora: () => Promise<void>;
@@ -86,6 +100,7 @@ const INICIAL = {
   errorDeFuente: null,
   sinBase: false,
   avisosDePlantilla: [] as string[],
+  historial: historialVacio<Tablero>(),
 };
 
 const esSinBase = (error: unknown) =>
@@ -124,10 +139,21 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
       try {
         const documento = await deps.leer();
         armarGuardado(documento.revision);
-        set({ carga: "listo", documento, guardado: documento, estadoDeGuardado: "guardado", errorDeGuardado: null });
+        set({ carga: "listo", documento, guardado: documento, estadoDeGuardado: "guardado", errorDeGuardado: null, historial: historialVacio() });
       } catch (error) {
         set({ carga: "error", errorDeCarga: causa(error, "No se pudo leer el tablero.") });
       }
+    };
+
+    /** Deshacer o rehacer: el paso trae su contenido, con la revisión vigente (la decide R). */
+    const restaurar = (paso: (h: Historial<Tablero>, actual: Tablero) => { historial: Historial<Tablero>; estado: Tablero } | null) => {
+      const { documento, historial, estadoDeGuardado } = get();
+      if (!documento || estadoDeGuardado === "conflicto") return;
+      const r = paso(historial, documento);
+      if (!r) return;
+      const siguiente = { ...r.estado, revision: documento.revision };
+      set({ documento: siguiente, historial: r.historial, estadoDeGuardado: "pendiente" });
+      (guardado ?? armarGuardado(get().guardado?.revision ?? 0)).programar(siguiente);
     };
 
     return {
@@ -141,10 +167,27 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
           set({ cargaDeFuente: "error", errorDeFuente: causa(error, "No se pudo leer la base del tablero."), sinBase: esSinBase(error) });
         }
       },
-      editar(siguiente) {
-        if (get().estadoDeGuardado === "conflicto") return;
-        set({ documento: siguiente, estadoDeGuardado: "pendiente" });
+      editar(siguiente, opciones) {
+        const { documento, estadoDeGuardado, historial } = get();
+        if (estadoDeGuardado === "conflicto" || siguiente === documento) return;
+        set({
+          documento: siguiente,
+          estadoDeGuardado: "pendiente",
+          historial: documento && opciones?.historial !== false ? registrar(historial, documento) : historial,
+        });
         (guardado ?? armarGuardado(get().guardado?.revision ?? 0)).programar(siguiente);
+      },
+      deshacer() {
+        restaurar(pasoAtras);
+      },
+      rehacer() {
+        restaurar(pasoAdelante);
+      },
+      pausarGuardado() {
+        guardado?.pausar();
+      },
+      reanudarGuardado() {
+        guardado?.reanudar();
       },
       async crearDesdePlantilla(clave) {
         set({ creando: true, errorDeGuardado: null });
@@ -161,6 +204,7 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
             creando: false,
             carga: "listo",
             avisosDePlantilla: avisos.map((a) => a.mensaje),
+            historial: historialVacio(),
           });
           return respuesta.paginas[0]?.id ?? null;
         } catch (error) {

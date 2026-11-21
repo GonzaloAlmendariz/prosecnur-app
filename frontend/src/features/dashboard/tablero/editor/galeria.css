@@ -1,0 +1,97 @@
+/* Galería de tipos de gráfico (prototipo aprobado: 22-v18-maq-hab-galeria y 22-v14-maq-inspector-bloque-datos).
+ * Tarjetas pares (C2) en una rejilla de dos columnas; la miniatura es el bloque real a escala, sin su cabecera ni
+ * su pie, y no recibe el puntero. La tarjeta es TarjetaAccionable: esta hoja no dibuja cajas propias. */
+
+.tablero-galeria {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+
+.tablero-galeria-tipo.pulso-tarjeta-accionable {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tablero-galeria-tipo.is-seleccionada {
+  box-shadow: inset 0 0 0 2px var(--pulso-primary);
+}
+
+.tablero-galeria-vista {
+  position: relative;
+  display: block;
+  height: 76px;
+  overflow: hidden;
+  background: var(--pulso-surface-2);
+  border-bottom: 1px solid var(--pulso-border);
+  pointer-events: none;
+}
+
+/* Tipo que no sirve: su forma de muestra, apagada, en lugar del bloque con datos. */
+.tablero-galeria-vista.is-vacia {
+  display: grid;
+  place-items: center;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.tablero-galeria-pie .pulso-tarjeta-accionable__principal,
+.tablero-galeria-pie .pulso-tarjeta-accionable__principal[aria-pressed="true"] {
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+/* El bloque se dibuja a 360 px de ancho y se reduce a la tarjeta. */
+.tablero-galeria-lienzo {
+  position: absolute;
+  max-width: none;
+  left: 0;
+  top: 0;
+  display: flex;
+  width: 360px;
+  height: 250px;
+  transform: scale(0.36);
+  transform-origin: 0 0;
+}
+
+.tablero-galeria-lienzo > .tb-bloque {
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.tablero-galeria-lienzo .tb-bloque-cab,
+.tablero-galeria-lienzo .tb-bloque-pie,
+.tablero-galeria-lienzo .tb-leyenda-estados {
+  display: none;
+}
+
+.tablero-galeria-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px 8px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.tablero-galeria-pie small {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.3;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-galeria-tipo.is-apagado .tablero-galeria-pie {
+  color: var(--pulso-text-muted);
+}

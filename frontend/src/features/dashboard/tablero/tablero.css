@@ -30,8 +30,10 @@
 
 .tablero-barra-textos {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  min-width: 0;
+  /* El título no se recorta antes de tiempo: la celda del contexto se mide por su contenido más corto. */
+  min-width: min(11rem, 30vw);
 }
 
 .tablero-barra-titulo {
@@ -43,10 +45,68 @@
   white-space: nowrap;
 }
 
-/* Sin nombre declarado: un vacío, no un título. */
+/* Sin título: un vacío accionable, no un relleno gris. */
 .tablero-barra-titulo.is-vacio {
   color: var(--pulso-text-muted);
-  font-weight: var(--pulso-type-body-weight);
+}
+
+/* El título editable se ve como texto, no como campo: el lápiz y el fondo aparecen al pasar o con el foco. */
+.tablero-barra-titulo.is-editable {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  max-width: 100%;
+  margin: -2px calc(-1 * var(--pulso-space-1));
+  padding: 2px var(--pulso-space-1);
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.tablero-barra-titulo.is-editable:hover,
+.tablero-barra-titulo.is-editable:focus-visible {
+  background: var(--pulso-surface-2);
+}
+
+.tablero-barra-titulo-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-barra-titulo-lapiz {
+  flex: 0 0 auto;
+  color: var(--pulso-text-muted);
+  opacity: 0;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-barra-titulo.is-editable:hover .tablero-barra-titulo-lapiz,
+.tablero-barra-titulo.is-editable:focus-visible .tablero-barra-titulo-lapiz,
+.tablero-barra-titulo.is-editable.is-vacio .tablero-barra-titulo-lapiz {
+  opacity: 1;
+}
+
+.tablero-barra-titulo-campo {
+  width: min(32ch, 100%);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  line-height: 1.3;
+}
+
+.tablero-barra-historial,
+.tablero-barra-herramientas {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-barra-herramientas {
+  gap: var(--pulso-space-3);
 }
 
 .tablero-barra-guardado {
@@ -193,45 +253,8 @@
   flex-direction: column;
   gap: var(--pulso-space-4);
   width: 100%;
-}
-
-.tablero-diseno-paginas {
-  display: flex;
-  align-items: flex-end;
-  min-height: 36px;
-  border-bottom: 1px solid var(--pulso-border);
-}
-
-.tablero-diseno-pestanas {
-  display: flex;
-  gap: var(--pulso-space-2);
-  min-width: 0;
-  overflow-x: auto;
-}
-
-.tablero-diseno-pestana {
-  padding: var(--pulso-space-2) var(--pulso-space-3);
-  border: 0;
-  background: none;
-  color: var(--pulso-text-muted);
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-type-subtitle-weight);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.tablero-diseno-pestana.is-activa {
-  color: var(--pulso-text);
-  box-shadow: inset 0 -2px 0 var(--module-accent, var(--pulso-primary));
-}
-
-.tablero-diseno-nombre {
-  margin: 0;
-  padding: var(--pulso-space-2) 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-type-subtitle-weight);
+  /* Aire al final del scroll: el último bloque no queda al ras del borde (QA de E1, hallazgo 8). */
+  padding-bottom: var(--pulso-space-6);
 }
 
 .tablero-diseno-aviso,
@@ -240,6 +263,503 @@
   margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-body-size);
+}
+
+/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. */
+.tablero-paginas {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  min-height: 40px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-pestanas {
+  display: flex;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tablero-pestana,
+.tablero-pagina-sola {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  background: none;
+  color: var(--pulso-text-muted);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
+}
+
+.tablero-pestana {
+  cursor: pointer;
+}
+
+.tablero-pestana.is-activa,
+.tablero-pagina-sola {
+  color: var(--pulso-text);
+  box-shadow: inset 0 -2px 0 var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-pestana-cuenta {
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-pestana:not(.is-activa) .tablero-pestana-cuenta {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-pestana-campo {
+  width: 18ch;
+}
+
+.tablero-paginas-acciones {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  padding-bottom: var(--pulso-space-1);
+}
+
+/* Zonas de trabajo: biblioteca (carril B), lienzo e inspector (carril B). Un solo dueño de scroll, la página:
+   las zonas laterales quedan pegadas arriba mientras se baja por el lienzo. */
+.tablero-zonas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.tablero-zonas:has(> .tablero-zona-inspector) {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+}
+
+.tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+}
+
+.tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca):has(> .tablero-zona-inspector) {
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 300px);
+}
+
+.tablero-zona {
+  min-width: 0;
+}
+
+/* Escritorio compacto: la biblioteca se abre sobre el lienzo, como en el prototipo a 1024, en vez de quitarle
+   una columna; el inspector se angosta. El lienzo conserva su ancho útil. */
+@media (max-width: 1279px) {
+  .tablero-zonas {
+    position: relative;
+  }
+
+  .tablero-zonas:has(> .tablero-zona-inspector),
+  .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca),
+  .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca):has(> .tablero-zona-inspector) {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 264px);
+  }
+
+  .tablero-zonas[data-biblioteca="abierta"]:not(:has(> .tablero-zona-inspector)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tablero-zonas > .tablero-zona-biblioteca {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: min(280px, 60%);
+    border-radius: var(--pulso-radius-panel);
+    background: var(--pulso-surface);
+    box-shadow: var(--pulso-shadow-med);
+  }
+
+  .tablero-zonas > .tablero-zona-lienzo {
+    grid-column: 1;
+  }
+
+  .tablero-zonas > .tablero-zona-inspector {
+    grid-column: 2;
+  }
+}
+
+.tablero-zona-biblioteca,
+.tablero-zona-inspector {
+  position: sticky;
+  top: var(--pulso-space-3);
+}
+
+/* --- Lienzo ------------------------------------------------------------------- */
+
+.tablero-lienzo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tablero-barra-lienzo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--pulso-space-1) var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-barra-lienzo-sel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-barra-lienzo-sel > strong {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-barra-lienzo-sel > small {
+  flex: 0 0 auto;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tablero-barra-lienzo-sep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--pulso-space-1);
+  background: var(--pulso-border);
+}
+
+.tablero-lienzo-area {
+  position: relative;
+  min-width: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-6);
+  background: var(--pulso-bg);
+  touch-action: none;
+}
+
+.tablero-lienzo-rejilla {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* Como en la vista del lector: cada fila mide al menos lo declarado y crece si el contenido lo pide. */
+  grid-auto-rows: minmax(var(--tb-fila), auto);
+  gap: var(--tb-separacion);
+}
+
+/* Columnas a la vista solo durante un gesto, como en el prototipo. */
+.tablero-lienzo-rejilla.is-arrastrando {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--pulso-primary-soft) 0 var(--tablero-col),
+    transparent var(--tablero-col) var(--tablero-paso)
+  );
+}
+
+.tablero-celda {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: var(--tb-radio);
+  outline: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.tablero-celda-contenido {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.tablero-celda-contenido > .tb-bloque {
+  flex: 1 1 auto;
+}
+
+/* Mientras se escribe el título en sitio, el dibujado no asoma bajo el campo. */
+.tablero-celda.is-editando-titulo .tb-bloque-titulo {
+  visibility: hidden;
+}
+
+/* Marco de selección y de foco: fuera del bloque, sin moverlo ni taparlo. */
+.tablero-celda::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--tb-radio) + 3px);
+  pointer-events: none;
+}
+
+.tablero-celda:hover::after {
+  border-color: var(--pulso-border-strong);
+}
+
+.tablero-celda.is-seleccionada::after,
+.tablero-celda:focus-visible::after {
+  border-color: var(--module-accent, var(--pulso-primary));
+}
+
+/* El tomado queda como hueco atenuado donde caería; el fantasma sigue al puntero. */
+.tablero-celda.is-origen {
+  opacity: 0.35;
+}
+
+.tablero-celda.is-origen::after {
+  border-style: dashed;
+  border-color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-celda.is-en-grupo {
+  opacity: 0.6;
+}
+
+.tablero-asa {
+  position: absolute;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--module-accent, var(--pulso-primary));
+  border-radius: 3px;
+  background: var(--pulso-surface);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.tablero-asa[data-asa="n"],
+.tablero-asa[data-asa="s"] {
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 6px;
+}
+
+.tablero-asa[data-asa="e"],
+.tablero-asa[data-asa="w"] {
+  top: calc(50% - 12px);
+  width: 6px;
+  height: 24px;
+}
+
+.tablero-asa[data-asa="n"] { top: -6px; cursor: ns-resize; }
+.tablero-asa[data-asa="s"] { bottom: -6px; cursor: ns-resize; }
+.tablero-asa[data-asa="e"] { right: -6px; cursor: ew-resize; }
+.tablero-asa[data-asa="w"] { left: -6px; cursor: ew-resize; }
+.tablero-asa[data-asa="ne"] { top: -8px; right: -8px; cursor: nesw-resize; }
+.tablero-asa[data-asa="sw"] { bottom: -8px; left: -8px; cursor: nesw-resize; }
+.tablero-asa[data-asa="nw"] { top: -8px; left: -8px; cursor: nwse-resize; }
+.tablero-asa[data-asa="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
+
+.tablero-celda-medida {
+  position: absolute;
+  right: var(--pulso-space-3);
+  bottom: var(--pulso-space-3);
+  z-index: 2;
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-text);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Título en sitio: el campo se pone sobre la cabecera del bloque, con su misma letra. */
+.tablero-celda-titulo {
+  z-index: 3;
+  align-self: start;
+  padding: 9px 12px 0;
+}
+
+.tablero-celda-titulo > .tablero-texto-en-sitio {
+  width: 100%;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-guias {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tablero-guia {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-guia.is-x {
+  bottom: 0;
+  width: 1px;
+}
+
+.tablero-guia.is-y {
+  right: 0;
+  height: 1px;
+}
+
+.tablero-marco-seleccion {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  border: 1px solid var(--module-accent, var(--pulso-primary));
+  background: var(--pulso-primary-soft);
+  pointer-events: none;
+}
+
+/* Fantasma del arrastre: la réplica del bloque, levantada. Solo transform y opacidad. */
+.tablero-fantasma {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--tb-radio);
+  box-shadow: var(--pulso-shadow-med);
+  cursor: grabbing;
+  transform: scale(1.02);
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tablero-fantasma > .tb-bloque {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@starting-style {
+  .tablero-fantasma {
+    transform: none;
+  }
+}
+
+.tablero-fantasma-grupo {
+  position: absolute;
+  top: calc(-1 * var(--pulso-space-3));
+  right: var(--pulso-space-3);
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-fantasma {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* --- Menú contextual (material del popover del kit) ------------------------------ */
+
+.tablero-menu {
+  min-width: 232px;
+  padding: var(--pulso-space-1);
+}
+
+.tablero-menu-grupo {
+  display: flex;
+  flex-direction: column;
+}
+
+.tablero-menu-grupo + .tablero-menu-grupo {
+  margin-top: var(--pulso-space-1);
+  padding-top: var(--pulso-space-1);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-menu-rotulo {
+  padding: var(--pulso-space-1) var(--pulso-space-3) 2px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-menu-opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--pulso-space-3);
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: none;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tablero-menu-opcion:hover:not(:disabled),
+.tablero-menu-opcion:focus-visible {
+  background: var(--pulso-surface-2);
+}
+
+.tablero-menu-opcion:disabled {
+  color: var(--pulso-text-muted);
+  cursor: not-allowed;
+}
+
+.tablero-menu-opcion.is-peligro:not(:disabled) {
+  color: var(--pulso-danger-fg);
+}
+
+.tablero-menu-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-menu-sin-icono {
+  width: 15px;
+}
+
+.tablero-menu-atajo {
+  color: var(--pulso-text-muted);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+/* --- Texto en sitio ---------------------------------------------------------------- */
+
+.tablero-texto-en-sitio {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 2px var(--pulso-space-1);
+  border: 1px solid var(--module-accent, var(--pulso-primary));
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--pulso-primary-ring);
 }
 
 /* --- Vista previa ------------------------------------------------------------ */

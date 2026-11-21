@@ -1,0 +1,118 @@
+/**
+ * Partes de un resultado: una por pregunta (Escala, Tabla) o una por cifra
+ * (Fila de cifras), tal como las escribe R en
+ * `api/R/dashboard_tablero_resolver_partes.R` (etapa E2).
+ *
+ * Forma: con partes, el resultado de arriba no trae cifras (`celdas` vacío,
+ * `base` nula) y cada parte es el resultado de su pregunta suelta, con su
+ * base, sus celdas y sus avisos. Un bloque de una sola pregunta llega sin
+ * partes y con sus celdas arriba: aquí se lee como una sola parte.
+ *
+ * Si el bloque pide partes (varias preguntas o cifras) y el resultado no las
+ * trae, la versión de R que respondió todavía no las calcula: el bloque lo
+ * dice en lugar de dibujar algo incompleto.
+ *
+ * Archivo puro: sin React. No calcula cifras.
+ */
+
+import type { Bloque, ObjetoLibre, ParteDeResultado, Resultado } from "../modelo/tipos";
+
+/** Aviso de R: la parte es de la misma pregunta que un filtro activo y se calculó sin ese filtro. */
+export const AVISO_SIN_SU_FILTRO = "sin_su_propio_filtro";
+
+/** Aviso de R en el contenedor: las preguntas no comparten lista de opciones. */
+export const AVISO_OTRA_LISTA = "partes_con_otra_lista";
+
+/** Nota junto a una cifra calculada sin el filtro de su propia pregunta (aviso `sin_su_propio_filtro`). */
+export const NOTA_SIN_SU_FILTRO = "Total del estudio: el filtro activo es de esta misma pregunta";
+
+/** ¿Las preguntas del contenedor tienen listas de opciones distintas? */
+export function conOtraLista(r: Resultado): boolean {
+  return r.avisos.some((a) => a.codigo === AVISO_OTRA_LISTA);
+}
+
+/** ¿El bloque necesita partes para dibujarse? */
+export function pidePartes(bloque: Bloque): boolean {
+  const c = bloque.consulta;
+  return !!c && (c.items.length > 0 || c.variables.length > 1);
+}
+
+export type LecturaDePartes =
+  | { estado: "partes"; partes: ParteDeResultado[] }
+  /** El bloque pide partes y R no las trajo. */
+  | { estado: "sin_partes" };
+
+/** Partes del resultado, o una sola con el resultado entero cuando el bloque es de una pregunta. */
+export function partesDe(bloque: Bloque, r: Resultado): LecturaDePartes {
+  if (r.partes.length) return { estado: "partes", partes: r.partes };
+  if (pidePartes(bloque)) return { estado: "sin_partes" };
+  return { estado: "partes", partes: [{ clave: bloque.consulta?.variables[0] ?? r.variables[0] ?? "", resultado: r }] };
+}
+
+/** La parte se calculó sin el filtro de su propia pregunta. */
+export function sinSuFiltro(r: Resultado): boolean {
+  return r.avisos.some((a) => a.codigo === AVISO_SIN_SU_FILTRO);
+}
+
+/** Texto del objeto libre `aspecto[clave][subclave]`, o `null`. */
+function textoAnidado(aspecto: ObjetoLibre, clave: string, subclave: string): string | null {
+  const o = aspecto[clave];
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const v = o[subclave];
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+/**
+ * Nombre de una pregunta dentro de un bloque de varias: el rótulo del
+ * documento, el enunciado que el editor guardó en el bloque al añadirla
+ * (`aspecto.enunciados`) o, sin ninguno, el nombre de la variable.
+ */
+export function nombreDePregunta(bloque: Bloque, variable: string, rotulos: Readonly<Record<string, string>>): string {
+  return rotulos[variable] ?? textoAnidado(bloque.aspecto, "enunciados", variable) ?? variable;
+}
+
+/** Rótulo propio de una cifra de la fila (`aspecto.rotulos_items[id]`), si el analista lo escribió. */
+export function rotuloPropioDeItem(bloque: Bloque, id: string): string | null {
+  return textoAnidado(bloque.aspecto, "rotulos_items", id);
+}
+
+/** "Base: 1,283 casos" o "Base: de 560 a 1,283 casos" cuando las partes tienen bases distintas. */
+export function baseDePartes(bases: readonly number[], formatoCasos: (n: number) => string, formatoEntero: (n: number) => string): string {
+  if (!bases.length) return "";
+  const min = Math.min(...bases);
+  const max = Math.max(...bases);
+  return min === max ? `Base: ${formatoCasos(min)}` : `Base: de ${formatoEntero(min)} a ${formatoCasos(max)}`;
+}
+
+/** Escalones de la secuencia de datos (`tokens-datos.css`), escritos enteros para que el contrato de tokens los vea. */
+export const TONOS_SECUENCIA = [
+  "var(--pulso-data-seq-0)",
+  "var(--pulso-data-seq-1)",
+  "var(--pulso-data-seq-2)",
+  "var(--pulso-data-seq-3)",
+  "var(--pulso-data-seq-4)",
+  "var(--pulso-data-seq-5)",
+] as const;
+
+/** Tonos categóricos (paleta muted de Paul Tol, apta para daltonismo; `tokens-datos.css`). */
+export const TONOS_CATEGORICOS = [
+  "var(--pulso-mapa-tono-0)",
+  "var(--pulso-mapa-tono-1)",
+  "var(--pulso-mapa-tono-2)",
+  "var(--pulso-mapa-tono-3)",
+  "var(--pulso-mapa-tono-4)",
+  "var(--pulso-mapa-tono-5)",
+  "var(--pulso-mapa-tono-6)",
+  "var(--pulso-mapa-tono-7)",
+] as const;
+
+/** Tono de una opción en una escala ordenada: escalones 1 a 5 de la secuencia de datos, repartidos. */
+export function tonoOrdinal(i: number, k: number): number {
+  if (k <= 1) return 4;
+  return Math.round(1 + (i * 4) / (k - 1));
+}
+
+/** Tono categórico de una opción (dona): ocho tonos que se repiten. */
+export function tonoCategorico(i: number): number {
+  return ((i % 8) + 8) % 8;
+}

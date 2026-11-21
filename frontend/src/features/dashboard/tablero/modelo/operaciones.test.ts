@@ -1,0 +1,368 @@
+import { describe, expect, it } from "vitest";
+
+import { normalizarTablero, tableroVacio } from "./normalizar";
+import {
+  actualizarBloque,
+  agregarBloque,
+  agregarPagina,
+  alinearBloques,
+  bloqueNuevo,
+  borrarBloques,
+  borrarPagina,
+  cambiarTipo,
+  duplicarBloques,
+  duplicarPagina,
+  ErrorDeOperacion,
+  fijarPosiciones,
+  idNuevo,
+  moverBloques,
+  moverConTeclado,
+  previaDeMovimiento,
+  previaDeTamano,
+  redimensionarBloque,
+  redimensionarConTeclado,
+  renombrarPagina,
+  renombrarTablero,
+} from "./operaciones";
+import { choca } from "./rejilla";
+import type { Bloque, Consulta, Pagina, Posicion, Tablero, TipoBloque } from "./tipos";
+
+const consulta = (variable: string): Consulta => ({
+  medida: "frecuencia",
+  variables: [variable],
+  cruce: null,
+  cortes: true,
+  filtro: null,
+  items: [],
+  comparar_total: false,
+});
+
+const bloque = (id: string, posicion: Posicion, tipo: TipoBloque = "barras"): Bloque => ({
+  id,
+  tipo,
+  posicion,
+  consulta: tipo === "texto" ? null : consulta(`v_${id}`),
+  aspecto: { titulo: `Bloque ${id}` },
+  interaccion: {},
+  animacion: {},
+});
+
+const pagina = (id: string, bloques: Bloque[]): Pagina => ({ id, nombre: id.toUpperCase(), icono: "", filtro: null, bloques });
+
+/**
+ * Página p1, 12 columnas:
+ *   fila 0-5:  a (0..3)  b (4..7)  c (8..11)
+ *   fila 6-11: d (0..5)
+ */
+function tablero(): Tablero {
+  return {
+    ...tableroVacio(),
+    paginas: [
+      pagina("p1", [
+        bloque("a", { col: 0, fila: 0, ancho: 4, alto: 6 }),
+        bloque("b", { col: 4, fila: 0, ancho: 4, alto: 6 }),
+        bloque("c", { col: 8, fila: 0, ancho: 4, alto: 6 }),
+        bloque("d", { col: 0, fila: 6, ancho: 6, alto: 6 }),
+      ]),
+      pagina("p2", [bloque("e", { col: 0, fila: 0, ancho: 12, alto: 3 }, "fila_cifras")]),
+    ],
+  };
+}
+
+const pos = (t: Tablero, id: string): Posicion => {
+  for (const p of t.paginas) for (const b of p.bloques) if (b.id === id) return b.posicion;
+  throw new Error(`sin ${id}`);
+};
+
+function sinSolapes(t: Tablero): boolean {
+  return t.paginas.every((p) =>
+    p.bloques.every((x, i) => p.bloques.every((y, j) => i === j || !choca(x.posicion, y.posicion))),
+  );
+}
+
+/** R lo rechazaría si no: el resultado pasa por el mismo normalizador que el documento guardado. */
+const valeParaR = (t: Tablero) => expect(() => normalizarTablero(JSON.parse(JSON.stringify(t)))).not.toThrow();
+
+const azarFijo = (...valores: number[]) => {
+  let i = 0;
+  return () => valores[i++ % valores.length];
+};
+
+describe("ids nuevos", () => {
+  it("siguen el patrón de R y no repiten los usados", () => {
+    const id = idNuevo("b", new Set(["b_000000"]), azarFijo(0, 0.5));
+    expect(id).toMatch(/^b_[a-z0-9]{6}$/);
+    expect(id).not.toBe("b_000000");
+  });
+
+  it("un azar que siempre repite no deja la operación sin id", () => {
+    const usados = new Set(["b_000000", "b_3"]);
+    expect(idNuevo("b", usados, () => 0)).toBe("b_4");
+  });
+});
+
+describe("mover", () => {
+  it("llevar a sobre b: a gana el empate y b baja lo justo", () => {
+    const t = moverBloques(tablero(), "p1", ["a"], "a", { col: 4, fila: 0 });
+    expect(pos(t, "a")).toEqual({ col: 4, fila: 0, ancho: 4, alto: 6 });
+    expect(pos(t, "b").fila).toBe(6);
+    expect(sinSolapes(t)).toBe(true);
+    valeParaR(t);
+  });
+
+  it("no muta el documento que recibe", () => {
+    const original = tablero();
+    const copia = JSON.stringify(original);
+    moverBloques(original, "p1", ["a"], "a", { col: 4, fila: 3 });
+    expect(JSON.stringify(original)).toBe(copia);
+  });
+
+  it("un grupo se mueve junto y no sale de las 12 columnas", () => {
+    const previa = previaDeMovimiento(tablero().paginas[0].bloques, ["a", "b"], "a", { col: 9, fila: 0 });
+    const a = previa.find((b) => b.id === "a")!.posicion;
+    const b = previa.find((x) => x.id === "b")!.posicion;
+    // b termina en la columna 12: a solo pudo correrse 4.
+    expect(a.col).toBe(4);
+    expect(b.col).toBe(8);
+    expect(b.col + b.ancho).toBe(12);
+  });
+
+  it("flecha a la derecha corre una columna; en el borde no cambia nada", () => {
+    const t = moverConTeclado(tablero(), "p1", ["d"], 1, 0);
+    expect(pos(t, "d").col).toBe(1);
+    const t0 = tablero();
+    expect(moverConTeclado(t0, "p1", ["c"], 1, 0)).toBe(t0);
+  });
+
+  it("flecha abajo salta por debajo del vecino que comparte columnas", () => {
+    const t0: Tablero = {
+      ...tablero(),
+      paginas: [pagina("p1", [bloque("a", { col: 0, fila: 0, ancho: 6, alto: 6 }), bloque("d", { col: 0, fila: 6, ancho: 6, alto: 4 })])],
+    };
+    const t = moverConTeclado(t0, "p1", ["a"], 0, 1);
+    expect(pos(t, "d").fila).toBe(0);
+    expect(pos(t, "a").fila).toBe(4);
+    expect(sinSolapes(t)).toBe(true);
+  });
+
+  it("un movimiento que la rejilla deshace devuelve el mismo documento", () => {
+    // a bajaría, pero d no puede subir (b ocupa sus columnas 4 y 5) y a vuelve a su hueco.
+    const t0 = tablero();
+    expect(moverConTeclado(t0, "p1", ["a"], 0, 1)).toBe(t0);
+  });
+
+  it("flecha arriba sobre el primero de la columna no hace nada", () => {
+    const t0 = tablero();
+    expect(moverConTeclado(t0, "p1", ["a"], 0, -1)).toBe(t0);
+  });
+});
+
+describe("redimensionar", () => {
+  it("el asa derecha crece en columnas y empuja al vecino", () => {
+    const t = redimensionarBloque(tablero(), "p1", "a", "e", 2, 0);
+    expect(pos(t, "a").ancho).toBe(6);
+    expect(sinSolapes(t)).toBe(true);
+    valeParaR(t);
+  });
+
+  it("no baja de los mínimos del tipo (barras: 3 x 3)", () => {
+    const previa = previaDeTamano(tablero().paginas[0].bloques, "a", "se", -10, -10);
+    expect(previa.find((b) => b.id === "a")!.posicion).toEqual({ col: 0, fila: 0, ancho: 3, alto: 3 });
+  });
+
+  it("el asa izquierda mueve la columna y conserva el borde derecho", () => {
+    const previa = previaDeTamano(tablero().paginas[0].bloques, "b", "w", -2, 0);
+    expect(previa.find((x) => x.id === "b")!.posicion).toMatchObject({ col: 2, ancho: 6 });
+  });
+
+  it("Mayús y flechas: una columna más desde el borde derecho, sin pasar de 12", () => {
+    const t = redimensionarConTeclado(tablero(), "p1", "d", 1, 0);
+    expect(pos(t, "d").ancho).toBe(7);
+    const tope = redimensionarConTeclado(tablero(), "p1", "c", 1, 0);
+    expect(pos(tope, "c").ancho).toBe(4);
+  });
+
+  it("fijarPosiciones escribe lo que dejó un arrastre", () => {
+    const previa = previaDeTamano(tablero().paginas[0].bloques, "d", "s", 0, 2);
+    const t = fijarPosiciones(tablero(), "p1", previa, "d");
+    expect(pos(t, "d").alto).toBe(8);
+  });
+});
+
+describe("alinear", () => {
+  it("igualar el alto deja a todos con el mayor", () => {
+    const t0 = actualizarBloque(tablero(), "b", { posicion: { col: 4, fila: 0, ancho: 4, alto: 4 } });
+    const t = alinearBloques(t0, "p1", ["a", "b"], "alto");
+    expect(pos(t, "b").alto).toBe(6);
+  });
+
+  it("una alineación que no mueve nada devuelve el mismo documento", () => {
+    const t0 = tablero();
+    expect(alinearBloques(t0, "p1", ["a", "b"], "arriba")).toBe(t0);
+  });
+
+  it("repartir pone la selección en una fila de 12 columnas", () => {
+    const t = alinearBloques(tablero(), "p1", ["a", "d"], "repartir");
+    expect(pos(t, "a")).toMatchObject({ col: 0, fila: 0, ancho: 6 });
+    expect(pos(t, "d")).toMatchObject({ col: 6, fila: 0, ancho: 6 });
+    expect(sinSolapes(t)).toBe(true);
+  });
+});
+
+describe("crear, duplicar y borrar bloques", () => {
+  it("bloqueNuevo toma el tamaño del catálogo y un id libre; agregarBloque lo pone al final", () => {
+    const t0 = tablero();
+    const nuevo = bloqueNuevo(t0, "dona", consulta("sexo"), azarFijo(0.1));
+    expect(nuevo.posicion).toMatchObject({ ancho: 4, alto: 6 });
+    const t = agregarBloque(t0, "p1", nuevo);
+    expect(pos(t, nuevo.id)).toEqual({ col: 0, fila: 12, ancho: 4, alto: 6 });
+    valeParaR(t);
+  });
+
+  it("agregarBloque con posición: entra ahí y los vecinos ceden", () => {
+    const t0 = tablero();
+    const nuevo = bloqueNuevo(t0, "cifra");
+    const t = agregarBloque(t0, "p1", nuevo, { col: 0, fila: 0 });
+    expect(pos(t, nuevo.id)).toMatchObject({ col: 0, fila: 0 });
+    expect(pos(t, "a").fila).toBeGreaterThan(0);
+    expect(sinSolapes(t)).toBe(true);
+  });
+
+  it("un tipo sin consulta no guarda la que se le pasa", () => {
+    expect(bloqueNuevo(tablero(), "texto", consulta("x")).consulta).toBeNull();
+  });
+
+  it("un id repetido es un error de quien llama", () => {
+    expect(() => agregarBloque(tablero(), "p1", bloque("a", { col: 0, fila: 0, ancho: 4, alto: 4 }))).toThrow(ErrorDeOperacion);
+  });
+
+  it("duplicar deja cada copia debajo de su original, con ids nuevos y sin compartir objetos", () => {
+    const t0 = tablero();
+    const { documento, ids } = duplicarBloques(t0, "p1", ["b"], azarFijo(0.3));
+    expect(ids).toHaveLength(1);
+    const copia = documento.paginas[0].bloques.find((x) => x.id === ids[0])!;
+    expect(copia.posicion.fila).toBeGreaterThanOrEqual(6);
+    expect(copia.aspecto).toEqual(t0.paginas[0].bloques[1].aspecto);
+    expect(copia.aspecto).not.toBe(t0.paginas[0].bloques[1].aspecto);
+    expect(sinSolapes(documento)).toBe(true);
+    valeParaR(documento);
+  });
+
+  it("borrar quita los bloques y las láminas que los mostraban", () => {
+    const t0: Tablero = {
+      ...tablero(),
+      recorridos: [{
+        id: "r1",
+        nombre: "R",
+        estilo: "editorial",
+        patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" },
+        pasos: [
+          { ...pasoVacio("s1"), pagina: "p1", foco: "a" },
+          { ...pasoVacio("s2"), pagina: "p1", foco: "b" },
+        ],
+      }],
+    };
+    const t = borrarBloques(t0, "p1", ["a"]);
+    expect(t.paginas[0].bloques.map((b) => b.id)).toEqual(["b", "c", "d"]);
+    expect(t.recorridos[0].pasos.map((p) => p.id)).toEqual(["s2"]);
+    // d sube al hueco que dejó a.
+    expect(pos(t, "d").fila).toBe(6);
+  });
+});
+
+describe("cambiar un bloque", () => {
+  it("actualizarBloque cambia el aspecto sin tocar la geometría", () => {
+    const t = actualizarBloque(tablero(), "a", { aspecto: { titulo: "Nuevo" } });
+    expect(t.paginas[0].bloques[0].aspecto).toEqual({ titulo: "Nuevo" });
+    expect(pos(t, "a")).toEqual(pos(tablero(), "a"));
+  });
+
+  it("actualizarBloque busca el bloque en cualquier página", () => {
+    const t = actualizarBloque(tablero(), "e", { aspecto: { titulo: "Cifras" } });
+    expect(t.paginas[1].bloques[0].aspecto.titulo).toBe("Cifras");
+  });
+
+  it("cambiarTipo conserva la consulta y crece hasta el tamaño del tipo nuevo", () => {
+    const t = cambiarTipo(tablero(), "a", "escala");
+    const b = t.paginas[0].bloques.find((x) => x.id === "a")!;
+    expect(b.tipo).toBe("escala");
+    expect(b.consulta).toEqual(consulta("v_a"));
+    expect(b.posicion.ancho).toBe(8);
+    expect(sinSolapes(t)).toBe(true);
+    valeParaR(t);
+  });
+
+  it("cambiarTipo a un tipo sin consulta la deja en null", () => {
+    const t = cambiarTipo(tablero(), "a", "texto");
+    expect(t.paginas[0].bloques.find((x) => x.id === "a")!.consulta).toBeNull();
+  });
+});
+
+describe("páginas y título", () => {
+  it("agregarPagina usa un nombre que no se repite", () => {
+    const { documento, id } = agregarPagina(tablero(), undefined, azarFijo(0.7));
+    expect(documento.paginas.at(-1)).toMatchObject({ id, nombre: "Página 3", bloques: [] });
+    valeParaR(documento);
+  });
+
+  it("renombrar con un nombre vacío no cambia nada", () => {
+    const t0 = tablero();
+    expect(renombrarPagina(t0, "p1", "   ")).toBe(t0);
+    expect(renombrarPagina(t0, "p1", "  Panorama   general ").paginas[0].nombre).toBe("Panorama general");
+  });
+
+  it("duplicar con otra categoría deja la copia después del original, con su filtro fijo", () => {
+    const { documento, id } = duplicarPagina(tablero(), "p1", { nombre: "P1, Mujer", filtro: { variable: "sexo", codigo: "2" } }, azarFijo(0.11, 0.22, 0.33, 0.44, 0.55));
+    expect(documento.paginas.map((p) => p.id)).toEqual(["p1", id, "p2"]);
+    const copia = documento.paginas[1];
+    expect(copia.filtro).toEqual({ variable: "sexo", codigo: "2" });
+    expect(copia.bloques.map((b) => b.id)).not.toContain("a");
+    valeParaR(documento);
+  });
+
+  it("borrar una página abre la anterior y se lleva sus vistas; la última no se borra", () => {
+    const t0: Tablero = { ...tablero(), vistas: [{ id: "v1", nombre: "V", pagina: "p2", filtro: [] }] };
+    const { documento, abierta } = borrarPagina(t0, "p2");
+    expect(abierta).toBe("p1");
+    expect(documento.vistas).toEqual([]);
+    const sola = { ...tablero(), paginas: [tablero().paginas[0]] };
+    expect(borrarPagina(sola, "p1").documento).toBe(sola);
+  });
+
+  it("el título del tablero se limpia de espacios y puede quedar vacío", () => {
+    const t = renombrarTablero(tablero(), "  Encuesta   territorial ");
+    expect(t.identidad.titulo).toBe("Encuesta territorial");
+    expect(renombrarTablero(t, "").identidad.titulo).toBe("");
+  });
+});
+
+function pasoVacio(id: string): Tablero["recorridos"][number]["pasos"][number] {
+  return {
+    id,
+    maqueta: "grafico",
+    pagina: null,
+    foco: null,
+    foco_b: null,
+    item: null,
+    filtro: [],
+    filtro_a: [],
+    filtro_b: [],
+    comparar: null,
+    titular: "",
+    apoyo: "",
+    nota: "",
+    puntos: [],
+    alinear: null,
+    enfasis: null,
+    anotaciones: [],
+    construir: null,
+    transicion: null,
+    duracion: null,
+    tramo: null,
+    imagen: null,
+    imagen_alt: "",
+    division: null,
+    mapa_modo: null,
+    saltar_sin_cifra: false,
+  };
+}

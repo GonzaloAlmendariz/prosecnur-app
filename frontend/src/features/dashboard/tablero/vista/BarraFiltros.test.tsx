@@ -138,6 +138,21 @@ describe("BarraFiltros", () => {
     expect(rotuloDelFiltro(sexo)).toEqual({ corto: "Sexo", completo: null });
   });
 
+  it("dos filtros de preguntas distintas no comparten rótulo (QA E1, hallazgo 4)", () => {
+    const enunciado = (resto: string) => ({
+      rotulo: `La mayoría de las personas ${resto}`,
+      forma: "segmentado" as const,
+      categorias: [{ codigo: "1", etiqueta: "De acuerdo" }],
+    });
+    const huyen: FiltroDeLaBarra = { variable: "A1", ...enunciado("refugiadas suelen huir de la violencia o la persecución") };
+    const llegan: FiltroDeLaBarra = { variable: "A2", ...enunciado("que llegan como refugiadas lo hacen por razones económicas") };
+    expect(rotuloDelFiltro(huyen).corto).toBe(rotuloDelFiltro(llegan).corto);
+    act(() => root.render(<BarraFiltros filtros={[huyen, llegan, sexo]} activo={[]} cruzarDos={false} alCambiar={() => undefined} />));
+    const rotulos = [...host.querySelectorAll(".tb-filtro-rot")].map((r) => r.firstChild?.textContent ?? "");
+    expect(new Set(rotulos).size).toBe(3);
+    expect(rotulos[2]).toBe("Sexo");
+  });
+
   it("una sola fila: desde el primer control que no cabe, el resto pasa a Más filtros", () => {
     const anchos = [
       { variable: "a", ancho: 300 },

@@ -107,21 +107,38 @@ describe("Cifra", () => {
     expect(texto()).toContain("Esta respuesta tiene menos de 5 casos.");
   });
 
-  it("conteo de casos: el número con su rótulo debajo y sin base", () => {
+  it("conteo de casos: el número sin base; si el rótulo repite el título va una sola vez (QA E1, hallazgo 2)", () => {
     const casos = bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" });
     const r = resultadoDePrueba("conteo", 1283, [["casos", "Casos", 1283, 1283, "publicable", null]]);
     pintar(casos, { estado: "listo", resultado: r });
     expect(host.querySelector(".tb-cifra-num")?.textContent).toBe("1,283");
-    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Casos");
+    expect(host.querySelector("h3")?.textContent).toBe("Casos");
+    expect(host.querySelector(".tb-cifra-rot")).toBeNull();
+    expect(texto().match(/Casos/g)?.length).toBe(1);
     expect(texto()).not.toContain("Base");
+    // Con otro título, el rótulo de la celda sí se escribe.
+    pintar(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Personas encuestadas" }), { estado: "listo", resultado: r });
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Casos");
   });
 
-  it("el título es el rótulo corto, nunca el nombre del tipo; el enunciado queda al pasar el puntero", () => {
+  it("el título es el rótulo del documento o el enunciado completo, nunca el nombre del tipo ni un recorte (QA E1, hallazgo 4)", () => {
     const r = resultadoDePrueba("frecuencia", 1283, [["1", "Sí", 0.0288, 37, "publicable"]]);
     pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1" }), { estado: "listo", resultado: r });
     const h3 = host.querySelector("h3");
-    expect(h3?.textContent).toBe("Sabe qué es ACNUR");
+    expect(h3?.textContent).toBe("¿Sabe qué es ACNUR?");
     expect(h3?.getAttribute("title")).toBe("¿Sabe qué es ACNUR?");
+    act(() =>
+      root.render(
+        <Cifra
+          bloque={bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1" })}
+          carga={{ estado: "listo", resultado: r }}
+          contexto={contextoDePrueba([], { E5_unhcr: "Conoce ACNUR" })}
+          resaltado={null}
+        />,
+      ),
+    );
+    expect(host.querySelector("h3")?.textContent).toBe("Conoce ACNUR");
+    expect(host.querySelector("h3")?.getAttribute("title")).toBe("¿Sabe qué es ACNUR?");
     pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { codigo: "1" }), { estado: "listo", resultado: r });
     expect(host.querySelector("h3")?.textContent).not.toBe("Cifra destacada");
     pintar(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }), { estado: "listo", resultado: r });

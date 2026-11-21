@@ -1,0 +1,65 @@
+/**
+ * Bloques de la biblioteca, por familia (prototipo aprobado,
+ * `22-v14-maq-despues-biblioteca-bloques`). Solo los tipos que el estudio
+ * ofrece y que ya tienen vista. La tarjeta entera es el botón "Añadir": crea
+ * el bloque vacío al final de la página y la pregunta se elige en el inspector.
+ */
+
+import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { SearchX } from "../../../../../vendor/lucide-react";
+import { tieneVista } from "../../bloques/registro";
+import type { TipoBloque } from "../../modelo/tipos";
+import { MiniaturaDeTipo } from "./MiniaturaDeTipo";
+import { gruposDeBloques } from "./modeloBiblioteca";
+
+export type BibliotecaBloquesProps = {
+  conTerritorio: boolean;
+  busqueda: string;
+  alAnadir: (tipo: TipoBloque) => void;
+  alBorrarBusqueda: () => void;
+  alBuscarEnPreguntas: () => void;
+};
+
+export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnPreguntas }: BibliotecaBloquesProps) {
+  const grupos = gruposDeBloques(conTerritorio, tieneVista, busqueda);
+  if (!grupos.length) {
+    return (
+      <EstadoVacio
+        icono={<SearchX size={18} />}
+        titulo={`Ningún bloque coincide con "${busqueda.trim()}"`}
+        accion={
+          <span className="tablero-bib-vacio-acciones">
+            <PulsoButton size="sm" variant="secondary" onClick={alBorrarBusqueda}>Borrar búsqueda</PulsoButton>
+            <PulsoButton size="sm" variant="ghost" onClick={alBuscarEnPreguntas}>Buscar en Preguntas</PulsoButton>
+          </span>
+        }
+      />
+    );
+  }
+  return (
+    <div className="tablero-bib-grupos">
+      {grupos.map((g) => (
+        <section key={g.familia} className="tablero-bib-grupo" aria-label={g.familia}>
+          <h4 className="tablero-bib-grupo-tit">{g.familia}</h4>
+          <ul className="tablero-bib-tipos" data-qa-geometry-group={`tablero/biblioteca/bloques/${g.familia}`} data-qa-geometry-contract="equal">
+            {g.tipos.map((e) => (
+              <TarjetaAccionable key={e.tipo} as="li" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
+                <span className="tablero-bib-tipo-vista" aria-hidden="true">
+                  <MiniaturaDeTipo tipo={e.tipo} />
+                </span>
+                <span className="tablero-bib-tipo-pie">
+                  <AccionPrincipal onClick={() => alAnadir(e.tipo)} aria-label={`Añadir ${e.nombre}`}>
+                    {e.nombre}
+                  </AccionPrincipal>
+                  <small>{`${e.ancho} × ${e.alto}`}</small>
+                </span>
+              </TarjetaAccionable>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

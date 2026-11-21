@@ -1,0 +1,512 @@
+/**
+ * Operaciones del documento en el editor (plan de construcción, sección 3.1; etapa E2).
+ *
+ * Cada función recibe el tablero y devuelve uno nuevo: no muta lo que recibe y no
+ * toca la revisión (la pone el guardado). Después de mover, redimensionar, agregar o
+ * cambiar de tipo, la página se acomoda sin solapes (`rejilla.acomodar`), porque R
+ * rechaza dos bloques en la misma celda (`E_TABLERO_SOLAPE`).
+ *
+ * Las previas (`previaDeMovimiento`, `previaDeTamano`) son lo mismo sin el documento:
+ * el lienzo las usa en cada cuadro de un arrastre y escribe el resultado solo al soltar.
+ *
+ * API para la biblioteca y el inspector (carril B): `bloqueNuevo`, `agregarBloque`,
+ * `actualizarBloque` y `cambiarTipo`.
+ *
+ * Archivo puro: sin React, sin `src/lib`, `src/api` ni `src/components`.
+ */
+
+import { CATALOGO, tamanoPermitido } from "./catalogo";
+import { acomodar, filasOcupadas, ordenDeLectura } from "./rejilla";
+import { TABLERO_COLUMNAS, type Bloque, type Consulta, type Filtro, type Pagina, type Posicion, type Tablero, type TipoBloque } from "./tipos";
+
+const COLS = TABLERO_COLUMNAS;
+/** Largo máximo de los textos que R guarda (`.tablero_texto`). */
+export const LARGO_NOMBRE_PAGINA = 120;
+export const LARGO_TITULO_TABLERO = 200;
+
+/** Una operación pedida sobre algo que no existe: es un error de quien llama, no del analista. */
+export class ErrorDeOperacion extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = "ErrorDeOperacion";
+  }
+}
+
+/** Fuente de azar para los ids nuevos; los tests pasan una fija. */
+export type Azar = () => number;
+
+// --- Ids --------------------------------------------------------------------------
+
+/** Ids de páginas y bloques del tablero. Un id nuevo no repite ninguno. */
+export function idsDelTablero(t: Pick<Tablero, "paginas">): Set<string> {
+  const ids = new Set<string>();
+  for (const p of t.paginas) {
+    ids.add(p.id);
+    for (const b of p.bloques) ids.add(b.id);
+  }
+  return ids;
+}
+
+/** Id con el patrón que R acepta (`^[A-Za-z0-9_-]{1,64}$`) y que no está en `usados`. */
+export function idNuevo(prefijo: "b" | "p", usados: ReadonlySet<string>, azar: Azar = Math.random): string {
+  for (let intento = 0; intento < 20; intento += 1) {
+    const id = `${prefijo}_${Math.floor(azar() * 36 ** 6).toString(36).padStart(6, "0")}`;
+    if (!usados.has(id)) return id;
+  }
+  // Un azar que se repite (en tests, por ejemplo) no deja la operación sin id.
+  let n = usados.size + 1;
+  while (usados.has(`${prefijo}_${n}`)) n += 1;
+  return `${prefijo}_${n}`;
+}
+
+// --- Lecturas ---------------------------------------------------------------------
+
+export function paginaPorId(t: Pick<Tablero, "paginas">, paginaId: string): Pagina {
+  const p = t.paginas.find((x) => x.id === paginaId);
+  if (!p) throw new ErrorDeOperacion(`La página '${paginaId}' no está en el tablero.`);
+  return p;
+}
+
+/** La página de un bloque, buscada en todo el tablero. */
+export function paginaDelBloque(t: Pick<Tablero, "paginas">, bloqueId: string): Pagina {
+  const p = t.paginas.find((x) => x.bloques.some((b) => b.id === bloqueId));
+  if (!p) throw new ErrorDeOperacion(`El bloque '${bloqueId}' no está en el tablero.`);
+  return p;
+}
+
+function conPagina(t: Tablero, paginaId: string, cambiar: (p: Pagina) => Pagina): Tablero {
+  paginaPorId(t, paginaId);
+  return { ...t, paginas: t.paginas.map((p) => (p.id === paginaId ? cambiar(p) : p)) };
+}
+
+function conBloques(t: Tablero, paginaId: string, cambiar: (bloques: Bloque[]) => Bloque[]): Tablero {
+  return conPagina(t, paginaId, (p) => ({ ...p, bloques: cambiar(p.bloques) }));
+}
+
+/**
+ * Como `conBloques`, pero si ninguna posición cambió devuelve el mismo tablero: un
+ * movimiento que la rejilla deshace (el bloque vuelve a subir al hueco) no ocupa un
+ * paso de deshacer ni una escritura.
+ */
+function conPosicionesDe(t: Tablero, paginaId: string, cambiar: (bloques: Bloque[]) => Bloque[]): Tablero {
+  const antes = paginaPorId(t, paginaId).bloques;
+  const despues = cambiar(antes);
+  return posicionesIguales(antes, despues) ? t : conPagina(t, paginaId, (p) => ({ ...p, bloques: despues }));
+}
+
+const conPosicion = (b: Bloque, posicion: Posicion): Bloque => ({ ...b, posicion });
+
+const mismaPosicion = (a: Posicion, b: Posicion) => a.col === b.col && a.fila === b.fila && a.ancho === b.ancho && a.alto === b.alto;
+
+/** ¿Cambió alguna posición? Un arrastre que vuelve a su sitio no ocupa un paso de deshacer. */
+export function posicionesIguales(a: readonly Bloque[], b: readonly Bloque[]): boolean {
+  if (a.length !== b.length) return false;
+  const porId = new Map(b.map((x) => [x.id, x.posicion]));
+  return a.every((x) => {
+    const otra = porId.get(x.id);
+    return otra !== undefined && mismaPosicion(x.posicion, otra);
+  });
+}
+
+// --- Mover ------------------------------------------------------------------------
+
+/**
+ * Desplazamiento que el grupo admite sin salirse de las 12 columnas ni subir de la
+ * fila 0: todos los seleccionados se mueven lo mismo.
+ */
+function deltaDelGrupo(grupo: readonly Bloque[], dc: number, df: number): { dc: number; df: number } {
+  if (!grupo.length) return { dc: 0, df: 0 };
+  const minCol = Math.min(...grupo.map((b) => b.posicion.col));
+  const maxFin = Math.max(...grupo.map((b) => b.posicion.col + b.posicion.ancho));
+  const minFila = Math.min(...grupo.map((b) => b.posicion.fila));
+  return {
+    dc: Math.max(-minCol, Math.min(COLS - maxFin, Math.round(dc))),
+    df: Math.max(-minFila, Math.round(df)),
+  };
+}
+
+/**
+ * Cómo queda la página si el bloque `principal` (y con él el resto de `ids`) se lleva
+ * a `destino`. El principal gana los empates: el vecino al que se le pasa por encima
+ * baja lo justo.
+ */
+export function previaDeMovimiento(
+  bloques: readonly Bloque[],
+  ids: readonly string[],
+  principal: string,
+  destino: { col: number; fila: number },
+): Bloque[] {
+  const p = bloques.find((b) => b.id === principal);
+  if (!p) return bloques.slice();
+  const seleccion = new Set([...ids, principal]);
+  const grupo = bloques.filter((b) => seleccion.has(b.id));
+  const { dc, df } = deltaDelGrupo(grupo, destino.col - p.posicion.col, destino.fila - p.posicion.fila);
+  const lista = bloques.map((b) =>
+    seleccion.has(b.id) ? conPosicion(b, { ...b.posicion, col: b.posicion.col + dc, fila: b.posicion.fila + df }) : b,
+  );
+  return acomodar(lista, principal, COLS);
+}
+
+export function moverBloques(
+  t: Tablero,
+  paginaId: string,
+  ids: readonly string[],
+  principal: string,
+  destino: { col: number; fila: number },
+): Tablero {
+  return conPosicionesDe(t, paginaId, (bloques) => previaDeMovimiento(bloques, ids, principal, destino));
+}
+
+/**
+ * Flechas del teclado (prototipo, `moverTeclado`). En horizontal, una columna. En
+ * vertical, un bloque solo salta por encima o por debajo del vecino que comparte
+ * columnas; un grupo baja su alto mayor o sube una fila.
+ */
+export function moverConTeclado(t: Tablero, paginaId: string, ids: readonly string[], dx: number, dy: number): Tablero {
+  const pagina = paginaPorId(t, paginaId);
+  const sel = pagina.bloques.filter((b) => ids.includes(b.id));
+  if (!sel.length || (!dx && !dy)) return t;
+  const primero = ordenDeLectura(sel)[0];
+  if (dx) {
+    const { dc } = deltaDelGrupo(sel, dx, 0);
+    if (!dc) return t;
+    return moverBloques(t, paginaId, ids, primero.id, { col: primero.posicion.col + dc, fila: primero.posicion.fila });
+  }
+  if (sel.length > 1) {
+    const paso = dy > 0 ? Math.max(...sel.map((b) => b.posicion.alto)) : -1;
+    const { df } = deltaDelGrupo(sel, 0, paso);
+    if (!df) return t;
+    return moverBloques(t, paginaId, ids, primero.id, { col: primero.posicion.col, fila: primero.posicion.fila + df });
+  }
+  const b = primero.posicion;
+  const comparteColumnas = (o: Bloque) => o.id !== primero.id && o.posicion.col < b.col + b.ancho && b.col < o.posicion.col + o.posicion.ancho;
+  const vecinos = pagina.bloques.filter(comparteColumnas);
+  if (dy > 0) {
+    const abajo = vecinos.filter((o) => o.posicion.fila >= b.fila + b.alto).sort((x, y) => x.posicion.fila - y.posicion.fila)[0];
+    if (!abajo) return t;
+    return moverBloques(t, paginaId, ids, primero.id, { col: b.col, fila: abajo.posicion.fila + 1 });
+  }
+  const arriba = vecinos.filter((o) => o.posicion.fila + o.posicion.alto <= b.fila).sort((x, y) => y.posicion.fila - x.posicion.fila)[0];
+  if (!arriba) return t;
+  return moverBloques(t, paginaId, ids, primero.id, { col: b.col, fila: arriba.posicion.fila });
+}
+
+// --- Redimensionar ------------------------------------------------------------------
+
+/** Asa del bloque: lados (n, s, e, w) y esquinas. */
+export const ASAS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
+export type Asa = (typeof ASAS)[number];
+
+/**
+ * Posición del bloque tras tirar del asa `dc` columnas y `df` filas, dentro de los
+ * mínimos de su tipo y de las 12 columnas (prototipo, `moverAsa`).
+ */
+export function tamanoConAsa(bloque: Bloque, asa: Asa, dc: number, df: number): Posicion {
+  const s = bloque.posicion;
+  const c = CATALOGO[bloque.tipo];
+  let { col, fila, ancho, alto } = s;
+  const dcol = Math.round(dc);
+  const dfil = Math.round(df);
+  if (asa.includes("e")) ancho = Math.max(c.minAncho, Math.min(COLS - col, s.ancho + dcol));
+  if (asa.includes("w")) {
+    const nc = Math.max(0, Math.min(s.col + s.ancho - c.minAncho, s.col + dcol));
+    ancho = s.ancho + (s.col - nc);
+    col = nc;
+  }
+  if (asa.includes("s")) alto = Math.max(c.minAlto, s.alto + dfil);
+  if (asa.includes("n")) {
+    const nf = Math.max(0, Math.min(s.fila + s.alto - c.minAlto, s.fila + dfil));
+    alto = s.alto + (s.fila - nf);
+    fila = nf;
+  }
+  return { col, fila, ancho, alto };
+}
+
+export function previaDeTamano(bloques: readonly Bloque[], id: string, asa: Asa, dc: number, df: number): Bloque[] {
+  const b = bloques.find((x) => x.id === id);
+  if (!b) return bloques.slice();
+  const posicion = tamanoConAsa(b, asa, dc, df);
+  return acomodar(bloques.map((x) => (x.id === id ? conPosicion(x, posicion) : x)), id, COLS);
+}
+
+export function redimensionarBloque(t: Tablero, paginaId: string, id: string, asa: Asa, dc: number, df: number): Tablero {
+  return conPosicionesDe(t, paginaId, (bloques) => previaDeTamano(bloques, id, asa, dc, df));
+}
+
+/** Mayús y flechas: una columna o una fila más o menos, desde el borde derecho o el inferior. */
+export function redimensionarConTeclado(t: Tablero, paginaId: string, id: string, dw: number, dh: number): Tablero {
+  const pagina = paginaPorId(t, paginaId);
+  const b = pagina.bloques.find((x) => x.id === id);
+  if (!b) return t;
+  const antes = b.posicion;
+  const siguiente = tamanoConAsa(b, dw ? "e" : "s", dw, dh);
+  if (mismaPosicion(antes, siguiente)) return t;
+  return conPosicionesDe(t, paginaId, (bloques) => acomodar(bloques.map((x) => (x.id === id ? conPosicion(x, siguiente) : x)), id, COLS));
+}
+
+/** Las posiciones que dejó un arrastre, tal cual (ya vienen acomodadas). */
+export function fijarPosiciones(t: Tablero, paginaId: string, bloques: readonly Bloque[], movido: string | null = null): Tablero {
+  const porId = new Map(bloques.map((b) => [b.id, b.posicion]));
+  return conPosicionesDe(t, paginaId, (actuales) =>
+    acomodar(actuales.map((b) => { const p = porId.get(b.id); return p ? conPosicion(b, p) : b; }), movido, COLS),
+  );
+}
+
+// --- Alinear (selección múltiple) ----------------------------------------------------
+
+export const ALINEACIONES = ["izquierda", "arriba", "ancho", "alto", "repartir"] as const;
+export type Alineacion = (typeof ALINEACIONES)[number];
+
+/**
+ * Orden y alineación de la selección (prototipo, `alineacion.js`). Los elegidos
+ * quedan donde se pidió; los demás bajan lo justo para no solaparse.
+ */
+export function alinearBloques(t: Tablero, paginaId: string, ids: readonly string[], accion: Alineacion): Tablero {
+  const pagina = paginaPorId(t, paginaId);
+  const sel = ordenDeLectura(pagina.bloques.filter((b) => ids.includes(b.id)));
+  if (sel.length < 2) return t;
+  const minCol = Math.min(...sel.map((b) => b.posicion.col));
+  const minFila = Math.min(...sel.map((b) => b.posicion.fila));
+  const maxAncho = Math.max(...sel.map((b) => b.posicion.ancho));
+  const maxAlto = Math.max(...sel.map((b) => b.posicion.alto));
+  const nuevas = new Map<string, Posicion>();
+  if (accion === "repartir") {
+    const base = Math.floor(COLS / sel.length);
+    let resto = COLS - base * sel.length;
+    let col = 0;
+    for (const b of sel) {
+      const ancho = Math.max(CATALOGO[b.tipo].minAncho, base + (resto > 0 ? 1 : 0));
+      resto -= 1;
+      nuevas.set(b.id, { col: Math.min(col, COLS - ancho), fila: minFila, ancho, alto: maxAlto });
+      col += ancho;
+    }
+  } else {
+    for (const b of sel) {
+      const p = { ...b.posicion };
+      if (accion === "izquierda") p.col = minCol;
+      if (accion === "arriba") p.fila = minFila;
+      if (accion === "ancho") p.ancho = Math.min(COLS - p.col, maxAncho);
+      if (accion === "alto") p.alto = maxAlto;
+      nuevas.set(b.id, p);
+    }
+  }
+  const lista = pagina.bloques.map((b) => { const p = nuevas.get(b.id); return p ? conPosicion(b, p) : b; });
+  const acomodados = acomodar(lista, sel[0].id, COLS);
+  if (posicionesIguales(acomodados, pagina.bloques)) return t;
+  return conBloques(t, paginaId, () => acomodados);
+}
+
+// --- Crear, duplicar, borrar ----------------------------------------------------------
+
+/**
+ * Un bloque nuevo del tipo, con el tamaño de partida del catálogo y un id que el
+ * tablero no usa. Sin posición elegida: `agregarBloque` lo pone al final de la página.
+ */
+export function bloqueNuevo(t: Pick<Tablero, "paginas">, tipo: TipoBloque, consulta: Consulta | null = null, azar: Azar = Math.random): Bloque {
+  const c = CATALOGO[tipo];
+  return {
+    id: idNuevo("b", idsDelTablero(t), azar),
+    tipo,
+    posicion: { col: 0, fila: 0, ancho: c.ancho, alto: c.alto },
+    consulta: c.conConsulta ? consulta : null,
+    aspecto: {},
+    interaccion: {},
+    animacion: {},
+  };
+}
+
+/**
+ * Agrega un bloque a una página. Sin `posicion`, va al final, en la columna 0; con
+ * ella, entra ahí y los vecinos ceden. El tamaño se ajusta a los mínimos del tipo.
+ * El id del bloque no puede repetir otro del tablero (usa `bloqueNuevo`).
+ */
+export function agregarBloque(t: Tablero, paginaId: string, bloque: Bloque, posicion?: Partial<Posicion>): Tablero {
+  if (idsDelTablero(t).has(bloque.id)) throw new ErrorDeOperacion(`El id '${bloque.id}' ya está en el tablero.`);
+  const pagina = paginaPorId(t, paginaId);
+  const tam = tamanoPermitido(bloque.tipo, posicion?.ancho ?? bloque.posicion.ancho, posicion?.alto ?? bloque.posicion.alto);
+  const lugar: Posicion = {
+    col: Math.max(0, Math.min(COLS - tam.ancho, Math.round(posicion?.col ?? 0))),
+    fila: Math.max(0, Math.round(posicion?.fila ?? filasOcupadas(pagina.bloques))),
+    ...tam,
+  };
+  return conBloques(t, paginaId, (bloques) => acomodar([...bloques, conPosicion(bloque, lugar)], bloque.id, COLS));
+}
+
+/** Copia de los bloques, debajo de cada original. Devuelve los ids nuevos en el mismo orden. */
+export function duplicarBloques(
+  t: Tablero,
+  paginaId: string,
+  ids: readonly string[],
+  azar: Azar = Math.random,
+): { documento: Tablero; ids: string[] } {
+  const pagina = paginaPorId(t, paginaId);
+  const sel = ordenDeLectura(pagina.bloques.filter((b) => ids.includes(b.id)));
+  if (!sel.length) return { documento: t, ids: [] };
+  const usados = idsDelTablero(t);
+  const copias = sel.map((b) => {
+    const id = idNuevo("b", usados, azar);
+    usados.add(id);
+    return { ...structuredCloneBloque(b), id, posicion: { ...b.posicion, fila: b.posicion.fila + b.posicion.alto } };
+  });
+  const documento = conBloques(t, paginaId, (bloques) => acomodar([...bloques, ...copias], copias[0].id, COLS));
+  return { documento, ids: copias.map((c) => c.id) };
+}
+
+/** Copia profunda de un bloque: lo que cuelga de él (aspecto, consulta) no se comparte con el original. */
+function structuredCloneBloque(b: Bloque): Bloque {
+  return JSON.parse(JSON.stringify(b)) as Bloque;
+}
+
+/**
+ * Quita bloques de una página. Las láminas de los recorridos que los mostraban se
+ * quitan también: R rechaza una lámina que apunta a un bloque que no existe.
+ */
+export function borrarBloques(t: Tablero, paginaId: string, ids: readonly string[]): Tablero {
+  const quitar = new Set(ids);
+  const pagina = paginaPorId(t, paginaId);
+  if (!pagina.bloques.some((b) => quitar.has(b.id))) return t;
+  const sinBloques = conBloques(t, paginaId, (bloques) => acomodar(bloques.filter((b) => !quitar.has(b.id)), null, COLS));
+  return {
+    ...sinBloques,
+    recorridos: t.recorridos.map((r) => ({
+      ...r,
+      pasos: r.pasos.filter((p) => !(p.foco && quitar.has(p.foco)) && !(p.foco_b && quitar.has(p.foco_b))),
+    })),
+  };
+}
+
+// --- Cambiar un bloque ----------------------------------------------------------------
+
+export type ParcheDeBloque = Partial<Omit<Bloque, "id">>;
+
+/**
+ * Cambia campos de un bloque, donde esté. Si el parche trae posición o tipo, el
+ * tamaño se ajusta a los mínimos del tipo y la página se acomoda.
+ */
+export function actualizarBloque(t: Tablero, bloqueId: string, parche: ParcheDeBloque): Tablero {
+  const pagina = paginaDelBloque(t, bloqueId);
+  const cambiaGeometria = parche.posicion !== undefined || parche.tipo !== undefined;
+  return conBloques(t, pagina.id, (bloques) => {
+    const lista = bloques.map((b) => {
+      if (b.id !== bloqueId) return b;
+      const siguiente: Bloque = { ...b, ...parche, id: b.id };
+      if (!cambiaGeometria) return siguiente;
+      const tam = tamanoPermitido(siguiente.tipo, siguiente.posicion.ancho, siguiente.posicion.alto);
+      return conPosicion(siguiente, {
+        col: Math.max(0, Math.min(COLS - tam.ancho, Math.round(siguiente.posicion.col))),
+        fila: Math.max(0, Math.round(siguiente.posicion.fila)),
+        ...tam,
+      });
+    });
+    return cambiaGeometria ? acomodar(lista, bloqueId, COLS) : lista;
+  });
+}
+
+/**
+ * Cambia el tipo del bloque conservando su consulta (prototipo, `cambiarA`). Crece
+ * hasta el ancho de partida y el alto mínimo del tipo nuevo. Un tipo sin consulta
+ * (texto, imagen) la deja en `null`. Qué cambios tienen sentido lo decide
+ * `modelo/compatibles.ts`; aquí no se valida.
+ */
+export function cambiarTipo(t: Tablero, bloqueId: string, tipo: TipoBloque): Tablero {
+  const pagina = paginaDelBloque(t, bloqueId);
+  const b = pagina.bloques.find((x) => x.id === bloqueId);
+  if (!b || b.tipo === tipo) return t;
+  const c = CATALOGO[tipo];
+  return actualizarBloque(t, bloqueId, {
+    tipo,
+    consulta: c.conConsulta ? b.consulta : null,
+    posicion: { ...b.posicion, ancho: Math.max(b.posicion.ancho, c.ancho), alto: Math.max(b.posicion.alto, c.minAlto) },
+  });
+}
+
+// --- Páginas ------------------------------------------------------------------------
+
+function nombreLimpio(nombre: string): string {
+  return nombre.replace(/\s+/g, " ").trim().slice(0, LARGO_NOMBRE_PAGINA);
+}
+
+/** Nombre de partida que no repite otro: "Página 2", "Página 3". */
+export function nombreDePaginaNueva(t: Pick<Tablero, "paginas">): string {
+  const usados = new Set(t.paginas.map((p) => p.nombre));
+  let n = t.paginas.length + 1;
+  while (usados.has(`Página ${n}`)) n += 1;
+  return `Página ${n}`;
+}
+
+/** Página vacía al final del tablero. */
+export function agregarPagina(t: Tablero, nombre?: string, azar: Azar = Math.random): { documento: Tablero; id: string } {
+  const id = idNuevo("p", idsDelTablero(t), azar);
+  const pagina: Pagina = { id, nombre: nombreLimpio(nombre ?? "") || nombreDePaginaNueva(t), icono: "", filtro: null, bloques: [] };
+  return { documento: { ...t, paginas: [...t.paginas, pagina] }, id };
+}
+
+/** Un nombre vacío no se guarda: la página conserva el que tenía. */
+export function renombrarPagina(t: Tablero, paginaId: string, nombre: string): Tablero {
+  const limpio = nombreLimpio(nombre);
+  const p = paginaPorId(t, paginaId);
+  if (!limpio || limpio === p.nombre) return t;
+  return conPagina(t, paginaId, (x) => ({ ...x, nombre: limpio }));
+}
+
+/**
+ * Copia de la página, justo después de ella, con bloques de ids nuevos. Con
+ * `filtro`, la copia muestra solo esa categoría (filtro fijo de página, fila 6 del
+ * plan); el nombre de partida lo dice.
+ */
+export function duplicarPagina(
+  t: Tablero,
+  paginaId: string,
+  opciones: { nombre?: string; filtro?: Filtro | null } = {},
+  azar: Azar = Math.random,
+): { documento: Tablero; id: string } {
+  const original = paginaPorId(t, paginaId);
+  const usados = idsDelTablero(t);
+  const id = idNuevo("p", usados, azar);
+  usados.add(id);
+  const bloques = original.bloques.map((b) => {
+    const bid = idNuevo("b", usados, azar);
+    usados.add(bid);
+    return { ...structuredCloneBloque(b), id: bid };
+  });
+  const copia: Pagina = {
+    ...original,
+    id,
+    nombre: nombreLimpio(opciones.nombre ?? `${original.nombre} (copia)`) || nombreDePaginaNueva(t),
+    filtro: opciones.filtro !== undefined ? opciones.filtro : original.filtro,
+    bloques,
+  };
+  const i = t.paginas.findIndex((p) => p.id === paginaId);
+  const paginas = [...t.paginas.slice(0, i + 1), copia, ...t.paginas.slice(i + 1)];
+  return { documento: { ...t, paginas }, id };
+}
+
+/**
+ * Quita una página. La última no se borra (el tablero sin páginas vuelve a Empezar,
+ * y eso es otra decisión). Las vistas guardadas y las láminas que la usaban se van
+ * con ella. Devuelve la página que queda abierta: la anterior, o la siguiente si
+ * era la primera.
+ */
+export function borrarPagina(t: Tablero, paginaId: string): { documento: Tablero; abierta: string } {
+  const i = t.paginas.findIndex((p) => p.id === paginaId);
+  if (i < 0) throw new ErrorDeOperacion(`La página '${paginaId}' no está en el tablero.`);
+  if (t.paginas.length < 2) return { documento: t, abierta: paginaId };
+  const paginas = t.paginas.filter((p) => p.id !== paginaId);
+  const abierta = paginas[Math.max(0, i - 1)].id;
+  return {
+    documento: {
+      ...t,
+      paginas,
+      vistas: t.vistas.filter((v) => v.pagina !== paginaId),
+      recorridos: t.recorridos.map((r) => ({ ...r, pasos: r.pasos.filter((p) => p.pagina !== paginaId) })),
+    },
+    abierta,
+  };
+}
+
+/** Título del tablero (`identidad.titulo`). Vacío vale: el tablero queda sin título. */
+export function renombrarTablero(t: Tablero, titulo: string): Tablero {
+  const limpio = titulo.replace(/\s+/g, " ").trim().slice(0, LARGO_TITULO_TABLERO);
+  if (limpio === t.identidad.titulo) return t;
+  return { ...t, identidad: { ...t.identidad, titulo: limpio } };
+}

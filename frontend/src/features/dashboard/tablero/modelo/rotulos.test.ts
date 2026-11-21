@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esEnunciado, rotuloCorto, rotuloDePregunta } from "./rotulos";
+import { esEnunciado, rotuloCorto, rotuloDePregunta, rotulosSinRepetir, tituloDePregunta } from "./rotulos";
 
 describe("rótulo corto de una pregunta", () => {
   it("enunciados reales de acnur_acg y acrconta", () => {
@@ -40,5 +40,42 @@ describe("rótulo corto de una pregunta", () => {
     expect(rotuloDePregunta("M5", "¿En qué distrito vive actualmente?", {})).toEqual({ rotulo: "Distrito", completo: "¿En qué distrito vive actualmente?" });
     expect(rotuloDePregunta("p5", "Género", {})).toEqual({ rotulo: "Género", completo: null });
     expect(rotuloDePregunta("p9", null, {})).toEqual({ rotulo: "p9", completo: null });
+  });
+});
+
+describe("títulos y rótulos sin repetidos (QA E1, hallazgo 4)", () => {
+  const huyen = "La mayoría de las personas refugiadas suelen huir de la violencia o la persecución";
+  const llegan = "La mayoría de las personas que llegan como refugiadas lo hacen por razones económicas";
+
+  it("el recorte por palabras da el mismo rótulo a dos preguntas distintas: por eso no titula bloques", () => {
+    expect(rotuloCorto(huyen)).toBe(rotuloCorto(llegan));
+  });
+
+  it("el título de un bloque es el rótulo del documento o el enunciado completo", () => {
+    expect(tituloDePregunta("A1", huyen, {})).toEqual({ titulo: huyen, completo: null });
+    expect(tituloDePregunta("A1", huyen, { A1: "Huyen por violencia" })).toEqual({ titulo: "Huyen por violencia", completo: huyen });
+    expect(tituloDePregunta("A1", huyen, {}).titulo).not.toBe(tituloDePregunta("A2", llegan, {}).titulo);
+  });
+
+  it("dos filtros no comparten rótulo: los repetidos se alargan hasta distinguirse", () => {
+    const r = rotulosSinRepetir([
+      { clave: "A1", enunciado: huyen },
+      { clave: "A2", enunciado: llegan },
+      { clave: "E2_sex", enunciado: "¿Cuál es su sexo?" },
+    ]);
+    expect(r.get("E2_sex")).toBe("Sexo");
+    expect(r.get("A1")).not.toBe(r.get("A2"));
+    expect(r.get("A1")?.startsWith("Mayoría de las personas")).toBe(true);
+    for (const v of r.values()) expect(["de", "la", "las", "y", "que"]).not.toContain(v.split(" ").pop()?.toLowerCase());
+  });
+
+  it("el rótulo del analista no se alarga y dos enunciados idénticos se distinguen por la variable", () => {
+    const r = rotulosSinRepetir([
+      { clave: "p1", propio: "Sexo", enunciado: "¿Cuál es su sexo?" },
+      { clave: "p2", enunciado: "¿Cuál es su sexo?" },
+      { clave: "p3", enunciado: "¿Cuál es su sexo?" },
+    ]);
+    expect(r.get("p1")).toBe("Sexo (p1)");
+    expect(r.get("p2")).not.toBe(r.get("p3"));
   });
 });

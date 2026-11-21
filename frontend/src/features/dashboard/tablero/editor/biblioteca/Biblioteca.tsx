@@ -1,0 +1,114 @@
+/**
+ * Biblioteca del editor de Diseño: preguntas del estudio y bloques del
+ * catálogo, con buscador (prototipo aprobado, `editor.js`, `biblioteca`).
+ *
+ * Props: `ZonaDelEditorProps` de `EditorDiseno` (carril A), que la monta dentro
+ * de su `<aside aria-label="Biblioteca">`:
+ * - `tablero`: el documento abierto;
+ * - `pagina`: la página donde se añade. Lo elegido va al final de esa página,
+ *   queda seleccionado y el inspector lo muestra;
+ * - `fuente`: las preguntas del estudio (`null` mientras se lee).
+ *
+ * Escribe con `useTableroStore.editar` y `useSeleccionStore.seleccionar`
+ * (`accionesBiblioteca.ts`). Pestañas reales (tablist y tabpanel) con
+ * `GlidingTabList`. La búsqueda vale para las dos pestañas y se conserva al
+ * cambiar desde el estado vacío ("Buscar en Bloques").
+ */
+
+import { useId, useState } from "react";
+import { Panel } from "../../../../../components/Panel";
+import { GlidingTabList } from "../../../../../components/GlidingTabList";
+import { LoadingBlock } from "../../../../../components/States";
+import { PulsoInput } from "../../../../../components/PulsoInput";
+import { Search } from "../../../../../vendor/lucide-react";
+import { tieneVista } from "../../bloques/registro";
+import { useTableroStore } from "../../estado/useTableroStore";
+import { tiposDisponibles } from "../../modelo/catalogo";
+import { anadirBloque, anadirPregunta } from "./accionesBiblioteca";
+import { BibliotecaBloques } from "./BibliotecaBloques";
+import { BibliotecaPreguntas } from "./BibliotecaPreguntas";
+import { totalDePreguntas } from "./modeloBiblioteca";
+import type { ZonaDelEditorProps } from "../EditorDiseno";
+import "./biblioteca.css";
+
+export type PestanaDeBiblioteca = "preguntas" | "bloques";
+
+export type BibliotecaProps = ZonaDelEditorProps;
+
+export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: BibliotecaProps) {
+  const pagina = paginaAbierta.id;
+  const cargaDeFuente = useTableroStore((s) => s.cargaDeFuente);
+  const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
+  const [pestana, setPestana] = useState<PestanaDeBiblioteca>("preguntas");
+  const [busqueda, setBusqueda] = useState("");
+  const id = useId();
+  const conTerritorio = documento.territorio !== null;
+  const nPreguntas = fuente ? totalDePreguntas(fuente.variables, documento.excluidas) : 0;
+  const nBloques = tiposDisponibles(conTerritorio).filter(tieneVista).length;
+  const pestanas: { clave: PestanaDeBiblioteca; nombre: string; n: number | null }[] = [
+    { clave: "preguntas", nombre: "Preguntas", n: fuente ? nPreguntas : null },
+    { clave: "bloques", nombre: "Bloques", n: nBloques },
+  ];
+  const idPanel = `${id}-panel`;
+  return (
+    <Panel noPadding className="tablero-bib">
+      <div className="tablero-bib-cab">
+        <GlidingTabList className="tablero-bib-pestanas" role="tablist" aria-label="Biblioteca" activeKey={pestana} onRovingKeyChange={(k) => setPestana(k as PestanaDeBiblioteca)}>
+          {pestanas.map((p) => (
+            <button
+              key={p.clave}
+              type="button"
+              role="tab"
+              id={`${id}-${p.clave}`}
+              data-gliding-key={p.clave}
+              aria-selected={pestana === p.clave}
+              aria-controls={idPanel}
+              tabIndex={pestana === p.clave ? 0 : -1}
+              className={`tablero-bib-pestana${pestana === p.clave ? " is-activa" : ""}`}
+              onClick={() => setPestana(p.clave)}
+            >
+              {p.nombre}
+              {p.n !== null ? <small>{p.n}</small> : null}
+            </button>
+          ))}
+        </GlidingTabList>
+        <label className="tablero-bib-buscar">
+          <Search size={15} aria-hidden="true" />
+          <PulsoInput
+            type="search"
+            size="sm"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder={pestana === "preguntas" ? "Buscar pregunta o sección" : "Buscar bloque"}
+            aria-label="Buscar en la biblioteca"
+            autoComplete="off"
+          />
+        </label>
+      </div>
+      <div className="tablero-bib-cuerpo" id={idPanel} role="tabpanel" aria-labelledby={`${id}-${pestana}`} data-qa-geometry-capacity="owned">
+        {pestana === "bloques" ? (
+          <BibliotecaBloques
+            conTerritorio={conTerritorio}
+            busqueda={busqueda}
+            alAnadir={(tipo) => anadirBloque(pagina, tipo)}
+            alBorrarBusqueda={() => setBusqueda("")}
+            alBuscarEnPreguntas={() => setPestana("preguntas")}
+          />
+        ) : fuente ? (
+          <BibliotecaPreguntas
+            tablero={documento}
+            variables={fuente.variables}
+            busqueda={busqueda}
+            alAnadir={(v) => anadirPregunta(pagina, v)}
+            alBorrarBusqueda={() => setBusqueda("")}
+            alBuscarEnBloques={() => setPestana("bloques")}
+          />
+        ) : cargaDeFuente === "error" ? (
+          <p className="tablero-bib-nota" role="status">{errorDeFuente ?? "No se pudo leer la base del tablero."}</p>
+        ) : (
+          <LoadingBlock label="Leyendo las preguntas" variant="inline" />
+        )}
+      </div>
+    </Panel>
+  );
+}

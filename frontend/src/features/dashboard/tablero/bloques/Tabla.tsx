@@ -1,0 +1,148 @@
+/**
+ * Tabla: las cifras de R en filas y columnas (prototipo aprobado, `bloques.js`,
+ * `tabla`). Es el único archivo de la superficie que escribe `<table>`
+ * (`superficiePublicada.ts`, `TABLAS_DE_LA_SUPERFICIE`).
+ *
+ * - Una pregunta (resultado de siempre): una fila por opción con casos y
+ *   porcentaje, y la base al pie.
+ * - Varias preguntas (contenedor con partes): una fila por pregunta, la base
+ *   de cada una y una columna por opción. Cada parte se lee por su cuenta.
+ *
+ * En cada celda: el porcentaje si es publicable; "Sin porcentaje" si la base
+ * no llega al mínimo (los casos sí se escriben); "Sin cifra" o "Menos de 5
+ * casos" si no se publica. No calcula nada.
+ */
+
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
+import { BloqueMarco, enteroDelAspecto, segunCarga } from "./BloqueMarco";
+import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
+import { EstadoSinCifra, EstadoVacio } from "./estados";
+import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
+
+/** Texto de la columna de porcentaje para una celda. */
+export function porcentajeDeCelda(c: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): string {
+  if (!c) return "";
+  if (c.estado === "publicable" && c.valor !== null) return formatoPorcentaje(c.valor, decimales);
+  if (c.estado === "base_insuficiente") return "Sin porcentaje";
+  return causaCortaDeFila(c, r, contexto.minimo);
+}
+
+function TablaDeUnaPregunta({ r, decimales, contexto }: { r: Resultado; decimales: number; contexto: ContextoDeBloque }) {
+  const multiple = r.medida === "multiple";
+  return (
+    <div className="tb-tabla-marco">
+      <table className="tb-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Opción</th>
+            <th scope="col" className="is-num">Casos</th>
+            <th scope="col" className="is-num">Porcentaje</th>
+          </tr>
+        </thead>
+        <tbody>
+          {r.celdas.map((c, i) => (
+            <tr key={`${c.codigo ?? "x"}-${i}`} className={c.estado === "publicable" ? undefined : "is-sin-cifra"}>
+              <th scope="row">{c.etiqueta || "Sin rótulo"}</th>
+              <td className="is-num">{c.n !== null ? formatoEntero(c.n) : ""}</td>
+              <td className="is-num">{porcentajeDeCelda(c, r, decimales, contexto)}</td>
+            </tr>
+          ))}
+        </tbody>
+        {r.base !== null ? (
+          <tfoot>
+            <tr>
+              <th scope="row">{multiple ? "Base, marcaron alguna opción" : "Base"}</th>
+              <td className="is-num">{formatoEntero(r.base)}</td>
+              <td />
+            </tr>
+          </tfoot>
+        ) : null}
+      </table>
+    </div>
+  );
+}
+
+function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque; partes: ParteDeResultado[]; decimales: number; contexto: ContextoDeBloque }) {
+  // Columnas: las opciones en el orden en que aparecen, por código; una pregunta con otra lista suma las suyas.
+  const columnas: { codigo: string | null; etiqueta: string }[] = [];
+  for (const p of partes) {
+    for (const c of p.resultado.celdas) {
+      if (!columnas.some((x) => x.codigo === c.codigo && x.etiqueta === c.etiqueta)) columnas.push({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo" });
+    }
+  }
+  return (
+    <div className="tb-tabla-marco">
+      <table className="tb-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Pregunta</th>
+            <th scope="col" className="is-num">Base</th>
+            {columnas.map((c, i) => (
+              <th key={`${c.codigo ?? "x"}-${i}`} scope="col" className="is-num">
+                {c.etiqueta}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {partes.map((p) => {
+            const r = p.resultado;
+            const sin = situacionDelResultado(r) === "sin_cifra";
+            return (
+              <tr key={p.clave}>
+                <th scope="row">{nombreDePregunta(bloque, p.clave, contexto.rotulos)}</th>
+                <td className="is-num">{r.base !== null ? formatoEntero(r.base) : ""}</td>
+                {sin ? (
+                  <td className="is-causa" colSpan={columnas.length}>
+                    {causaDelResultado(r, contexto.minimo)}
+                  </td>
+                ) : (
+                  columnas.map((col, i) => (
+                    <td key={`${col.codigo ?? "x"}-${i}`} className="is-num">
+                      {porcentajeDeCelda(
+                        r.celdas.find((c) => c.codigo === col.codigo && (c.etiqueta || "Sin rótulo") === col.etiqueta),
+                        r,
+                        decimales,
+                        contexto,
+                      )}
+                    </td>
+                  ))
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Tabla({ bloque, carga, contexto }: BloqueProps) {
+  const decimales = enteroDelAspecto(bloque.aspecto, "decimales", 1, 0, 3);
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const lectura = r ? partesDe(bloque, r) : null;
+  const pie =
+    lectura?.estado === "partes" && lectura.partes.length > 1
+      ? baseDePartes(
+          lectura.partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
+          formatoCasos,
+          formatoEntero,
+        )
+      : null;
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie}>
+      {segunCarga(carga, (res) => {
+        if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
+        if (lectura.estado === "sin_partes") {
+          return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+        }
+        if (lectura.partes.length > 1) return <TablaDePartes bloque={bloque} partes={lectura.partes} decimales={decimales} contexto={contexto} />;
+        const una = lectura.partes[0].resultado;
+        if (situacionDelResultado(una) === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(una)} causa={causaDelResultado(una, contexto.minimo)} />;
+        return <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} />;
+      })}
+    </BloqueMarco>
+  );
+}

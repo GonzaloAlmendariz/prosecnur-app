@@ -30,11 +30,30 @@ export function filtrosDeLaBarra(tablero: Tablero, fuente: FuenteDelTablero | nu
   });
 }
 
+export type CabeceraDelLectorProps = Pick<VistaPreviaProps, "tablero" | "fuente"> & {
+  /**
+   * Casos del filtro activo si la página ya los trae (`casosDelFiltro`, en `casosDelLector.ts`). `null` o
+   * ausente: sin filtro, o ningún bloque los trae; la cabecera no los calcula.
+   */
+  casosConFiltro?: number | null;
+};
+
+/** "1,283 casos en el estudio": el contador no cambia con el filtro y lo dice (QA E1, hallazgo 7). */
+export function textoCasosDelEstudio(cuentan: number): string {
+  return `${formatoConteoDe(cuentan, "caso")} en el estudio`;
+}
+
+/** "640 con el filtro": solo cuando la página trae los casos del filtro. */
+export function textoCasosDelFiltro(n: number): string {
+  return `${formatoConteoDe(n, "caso")} con el filtro`;
+}
+
 /**
  * Lo que ve el lector arriba de la página, como en el prototipo aprobado: el nombre del estudio (si está
- * declarado) y los casos del estudio, que no cambian con el filtro; la base de cada cifra la dice su bloque.
+ * declarado) y los casos del estudio, rotulados como tales porque no cambian con el filtro; con un filtro
+ * activo, los casos del filtro si la página ya los trae. La base de cada cifra la dice su bloque.
  */
-export function CabeceraDelLector({ tablero, fuente }: Pick<VistaPreviaProps, "tablero" | "fuente">) {
+export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null }: CabeceraDelLectorProps) {
   const titulo = tablero.identidad.titulo.trim();
   return (
     <header className="tablero-lector-cabecera">
@@ -42,7 +61,8 @@ export function CabeceraDelLector({ tablero, fuente }: Pick<VistaPreviaProps, "t
       {fuente ? (
         <span className="tablero-lector-casos">
           <Users size={14} aria-hidden="true" />
-          {formatoConteoDe(fuente.casos.cuentan, "caso")}
+          <span>{textoCasosDelEstudio(fuente.casos.cuentan)}</span>
+          {casosConFiltro !== null ? <span className="tablero-lector-casos-filtro">{`, ${textoCasosDelFiltro(casosConFiltro)}`}</span> : null}
         </span>
       ) : null}
     </header>

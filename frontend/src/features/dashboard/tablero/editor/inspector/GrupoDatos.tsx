@@ -1,0 +1,217 @@
+/**
+ * Grupo Datos del inspector de un bloque (prototipo aprobado,
+ * `22-v14-maq-inspector-bloque-datos`): tipo de gráfico, preguntas del bloque,
+ * la opción de una cifra y si el bloque responde a los filtros del lector.
+ *
+ * Los selectores dicen "Elegir..." y los botones "Añadir" o "Quitar": la
+ * pregunta se elige, no se arrastra. Un bloque de varias preguntas no pasa
+ * del tope del motor (`TOPE_DE_PREGUNTAS`, `TOPE_DE_CIFRAS`).
+ */
+
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { PulsoField } from "../../../../../components/PulsoField";
+import { PulsoSelect, type PulsoSelectOption } from "../../../../../components/PulsoSelect";
+import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
+import { X } from "../../../../../vendor/lucide-react";
+import { nombreDePregunta } from "../../bloques/partes";
+import { rotuloDeItem } from "../../bloques/FilaCifras";
+import { CATALOGO } from "../../modelo/catalogo";
+import { preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
+import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
+import type { Bloque, ItemDeCifra, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
+import { cambiarTipoDelBloque, conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
+import { consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque } from "./modeloInspector";
+import { SeccionDelInspector } from "./SeccionDelInspector";
+import { TipoDeGrafico } from "./TipoDeGrafico";
+
+export type GrupoDatosProps = {
+  bloque: Bloque;
+  tablero: Tablero;
+  fuente: ReadonlyMap<string, VariableDeFuente>;
+  carga: CargaDeBloque;
+  contexto: ContextoDeBloque;
+};
+
+const CASOS = "__casos";
+const LA_MAYOR = "__mayor";
+
+function opcionesDePreguntas(vs: readonly VariableDeFuente[], tablero: Tablero): PulsoSelectOption[] {
+  return vs.map((v) => ({ value: v.variable, label: rotuloEnBiblioteca(v, tablero.rotulos), textValue: v.etiqueta }));
+}
+
+function enunciadosCon(b: Bloque, v: VariableDeFuente) {
+  const previos = b.aspecto.enunciados;
+  const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
+  return conAspecto(b.aspecto, "enunciados", { ...base, [v.variable]: v.etiqueta });
+}
+
+function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente">) {
+  const acepta = CATALOGO[bloque.tipo].acepta;
+  const candidatas = [...fuente.values()].filter((v) => acepta.includes(v.tipo) && !tablero.excluidas.includes(v.variable));
+  const actual = bloque.consulta?.variables[0];
+  return (
+    <PulsoField label="Pregunta" hint={candidatas.length ? undefined : "El estudio no tiene preguntas que este bloque sepa mostrar."}>
+      <PulsoSelect
+        size="sm"
+        value={actual && fuente.has(actual) ? actual : undefined}
+        placeholder="Elegir una pregunta"
+        options={opcionesDePreguntas(candidatas, tablero)}
+        disabled={!candidatas.length}
+        onValueChange={(nombre) => {
+          const v = fuente.get(nombre);
+          if (!v) return;
+          parcharBloque(bloque.id, { consulta: consultaConPregunta(bloque, v), aspecto: conAspecto(bloque.aspecto, "titulo", v.etiqueta) });
+        }}
+      />
+    </PulsoField>
+  );
+}
+
+function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente" | "contexto">) {
+  const vars = bloque.consulta?.variables ?? [];
+  const primera = vars.length ? (fuente.get(vars[0]) ?? null) : null;
+  const candidatas = preguntasQueSeSuman(primera, [...fuente.values()], vars, tablero.excluidas);
+  const lleno = vars.length >= TOPE_DE_PREGUNTAS;
+  const quitar = (nombre: string) => {
+    if (!bloque.consulta) return;
+    parcharBloque(bloque.id, { consulta: { ...bloque.consulta, variables: vars.filter((x) => x !== nombre) } });
+  };
+  return (
+    <>
+      <ul className="tablero-insp-lista" aria-label="Preguntas del bloque">
+        {vars.map((nombre) => (
+          <li key={nombre}>
+            <span title={fuente.get(nombre)?.etiqueta}>{nombreDePregunta(bloque, nombre, contexto.rotulos)}</span>
+            <PulsoButton variant="icon" size="sm" aria-label={`Quitar ${nombreDePregunta(bloque, nombre, contexto.rotulos)}`} disabled={vars.length <= 1} onClick={() => quitar(nombre)}>
+              <X size={13} aria-hidden="true" />
+            </PulsoButton>
+          </li>
+        ))}
+      </ul>
+      <PulsoField
+        label="Añadir pregunta"
+        hint={lleno ? `Un bloque admite hasta ${TOPE_DE_PREGUNTAS} preguntas.` : candidatas.length ? "Del mismo tipo y con las mismas opciones." : "No quedan preguntas con las mismas opciones."}
+      >
+        <PulsoSelect
+          size="sm"
+          value={undefined}
+          placeholder="Elegir una pregunta"
+          options={opcionesDePreguntas(candidatas, tablero)}
+          disabled={lleno || !candidatas.length}
+          onValueChange={(nombre) => {
+            const v = fuente.get(nombre);
+            if (!v) return;
+            const consulta = bloque.consulta ? { ...bloque.consulta, variables: [...vars, nombre] } : consultaConPregunta(bloque, v);
+            parcharBloque(bloque.id, { consulta, aspecto: enunciadosCon(bloque, v) });
+          }}
+        />
+      </PulsoField>
+    </>
+  );
+}
+
+function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatosProps) {
+  const items = bloque.consulta?.items ?? [];
+  const lleno = items.length >= TOPE_DE_CIFRAS;
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const candidatas = [...fuente.values()].filter((v) => !tablero.excluidas.includes(v.variable));
+  const escribir = (siguientes: ItemDeCifra[], aspecto = bloque.aspecto) => {
+    const consulta = bloque.consulta ?? { medida: "conteo" as const, variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false };
+    parcharBloque(bloque.id, { consulta: { ...consulta, medida: "conteo", variables: [], items: siguientes }, aspecto });
+  };
+  return (
+    <>
+      <ul className="tablero-insp-lista is-cifras" aria-label="Cifras del bloque">
+        {items.map((it) => {
+          const v = it.variables[0] ? fuente.get(it.variables[0]) : undefined;
+          const parte = r?.partes.find((p) => p.clave === it.id)?.resultado ?? null;
+          const rotulo = rotuloDeItem(bloque, it, parte, contexto.rotulos);
+          return (
+            <li key={it.id}>
+              <span>{rotulo}</span>
+              <PulsoButton variant="icon" size="sm" aria-label={`Quitar ${rotulo}`} onClick={() => escribir(items.filter((x) => x.id !== it.id))}>
+                <X size={13} aria-hidden="true" />
+              </PulsoButton>
+              {v && v.opciones.length && (it.medida === "frecuencia" || it.medida === "multiple") ? (
+                <span className="tablero-insp-lista-sub">
+                  <PulsoSelect
+                    size="sm"
+                    ariaLabel={`Opción de ${rotulo}`}
+                    value={it.codigo ?? undefined}
+                    placeholder="Elegir una opción"
+                    options={v.opciones.map((o) => ({ value: o.codigo, label: o.etiqueta || o.codigo }))}
+                    onValueChange={(codigo) => escribir(items.map((x) => (x.id === it.id ? { ...x, codigo } : x)))}
+                  />
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <PulsoField label="Añadir cifra" hint={lleno ? `Una fila admite hasta ${TOPE_DE_CIFRAS} cifras.` : undefined}>
+        <PulsoSelect
+          size="sm"
+          value={undefined}
+          placeholder="Elegir una pregunta"
+          disabled={lleno}
+          options={[{ value: CASOS, label: "Casos del estudio" }, ...opcionesDePreguntas(candidatas, tablero)]}
+          onValueChange={(nombre) => {
+            const v = nombre === CASOS ? null : (fuente.get(nombre) ?? null);
+            escribir([...items, itemNuevo(items, v)], v ? enunciadosCon(bloque, v) : bloque.aspecto);
+          }}
+        />
+      </PulsoField>
+    </>
+  );
+}
+
+function OpcionDeLaCifra({ bloque, fuente }: Pick<GrupoDatosProps, "bloque" | "fuente">) {
+  const v = bloque.consulta?.variables[0] ? fuente.get(bloque.consulta.variables[0]) : undefined;
+  if (!v || !v.opciones.length || bloque.consulta?.medida === "media" || bloque.consulta?.medida === "conteo") return null;
+  const actual = typeof bloque.aspecto.codigo === "string" ? bloque.aspecto.codigo : LA_MAYOR;
+  return (
+    <PulsoField label="Opción" hint="La cifra es el porcentaje de esta opción.">
+      <PulsoSelect
+        size="sm"
+        value={actual}
+        options={[{ value: LA_MAYOR, label: "La de más casos" }, ...v.opciones.map((o) => ({ value: o.codigo, label: o.etiqueta || o.codigo }))]}
+        onValueChange={(codigo) => ponerAspecto(bloque, "codigo", codigo === LA_MAYOR ? null : codigo)}
+      />
+    </PulsoField>
+  );
+}
+
+export function GrupoDatos(props: GrupoDatosProps) {
+  const { bloque, tablero, fuente, carga, contexto } = props;
+  const perfil = perfilDelBloque(bloque, fuente, tablero.territorio);
+  const c = CATALOGO[bloque.tipo];
+  const vars = bloque.consulta?.variables ?? [];
+  const resumenPreguntas =
+    bloque.tipo === "fila_cifras"
+      ? `${bloque.consulta?.items.length ?? 0} de ${TOPE_DE_CIFRAS}`
+      : vars.length
+        ? `${nombreDePregunta(bloque, vars[0], contexto.rotulos)}${vars.length > 1 ? ` y ${vars.length - 1} más` : ""}`
+        : "Sin pregunta";
+  if (!c.conConsulta) return <p className="tablero-insp-nota">Este bloque no lleva cifras.</p>;
+  return (
+    <div className="tablero-insp-grupo">
+      <TipoDeGrafico bloque={bloque} carga={carga} contexto={contexto} perfil={perfil} alElegir={(t) => cambiarTipoDelBloque(bloque, t, perfil?.tipo ?? null)} />
+      <SeccionDelInspector titulo={bloque.tipo === "fila_cifras" ? "Cifras" : "Preguntas"} resumen={resumenPreguntas}>
+        {bloque.tipo === "fila_cifras" ? <CifrasDeLaFila {...props} /> : esDeVarias(bloque) ? <PreguntasVarias {...props} /> : <PreguntaUnica {...props} />}
+        {bloque.tipo === "cifra" ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} /> : null}
+      </SeccionDelInspector>
+      {bloque.consulta ? (
+        <SeccionDelInspector titulo="Lector" resumen={bloque.consulta.cortes ? "Responde a los filtros" : "Total del estudio"}>
+          <PulsoSwitch
+            size="sm"
+            label="Responde a los filtros"
+            description={bloque.consulta.cortes ? undefined : "Muestra siempre el total del estudio."}
+            checked={bloque.consulta.cortes}
+            onCheckedChange={(si) => bloque.consulta && parcharBloque(bloque.id, { consulta: { ...bloque.consulta, cortes: si } })}
+          />
+        </SeccionDelInspector>
+      ) : null}
+    </div>
+  );
+}

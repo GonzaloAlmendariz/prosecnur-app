@@ -1,10 +1,13 @@
 import { ModuleCommandBar, type ChromeAction } from "../../../components/ModuleCommandBar";
 import type { ModuleCommandBarElement } from "../../../components/PageFrame";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { IconDashboard } from "../../../lib/icons";
-import { Check, CircleAlert, Clock, RefreshCw, TriangleAlert, type LucideIcon } from "../../../vendor/lucide-react";
+import { nombreDeAtajo } from "../../../lib/teclado";
+import { Check, CircleAlert, Clock, PanelLeft, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import type { EstadoDeGuardado } from "./estado/useTableroStore";
 import { SeccionesDelTablero } from "./navegacion/SeccionesDelTablero";
+import { TituloDelTablero } from "./navegacion/TituloDelTablero";
 
 const GUARDADO: Record<EstadoDeGuardado, { texto: string; icono: LucideIcon }> = {
   guardado: { texto: "Guardado", icono: Check },
@@ -17,26 +20,35 @@ const GUARDADO: Record<EstadoDeGuardado, { texto: string; icono: LucideIcon }> =
 export type BarraDelModuloProps = {
   /**
    * Título del tablero (`identidad.titulo`, el nombre del estudio que pone la plantilla), o `null` si todavía
-   * no hay tablero. `""`: el estudio no declara su nombre; la barra lo dice con un texto de vacío propio.
+   * no hay tablero. `""`: sin título; la barra dice "Tablero sin título" y deja escribirlo.
    */
   titulo: string | null;
   estadoDeGuardado: EstadoDeGuardado;
-  /** Diseño con un tablero que tiene páginas: ofrece la Vista previa. */
-  conVistaPrevia: boolean;
+  /** Diseño con un tablero que tiene páginas: ofrece deshacer, la biblioteca y la Vista previa. */
+  enDiseno: boolean;
   vistaPrevia: boolean;
   onVistaPrevia: (previa: boolean) => void;
   onGuardarDeNuevo: () => void;
+  onTitulo: (titulo: string) => void;
+  puedeDeshacer: boolean;
+  puedeRehacer: boolean;
+  onDeshacer: () => void;
+  onRehacer: () => void;
+  bibliotecaAbierta: boolean;
+  onBiblioteca: () => void;
 };
 
 /**
- * Barra del tablero nuevo, como en el prototipo aprobado: el documento a la izquierda
- * con su estado de guardado, las secciones al centro y las acciones de la sección a
- * la derecha. Es una función que devuelve la `ModuleCommandBar` (y no un componente
- * que la envuelve) porque `PageFrame` solo acepta esa banda en su `chrome`.
+ * Barra del tablero nuevo, como en el prototipo aprobado (capturas `22-v15-maq-lienzo-*` y
+ * `22-v18-lec-hab-armado-pdm`): el documento a la izquierda con su título editable, su estado de guardado,
+ * deshacer y rehacer; las secciones al centro; y la biblioteca y la Vista previa a la derecha. Es una función
+ * que devuelve la `ModuleCommandBar` (y no un componente que la envuelve) porque `PageFrame` solo acepta esa
+ * banda en su `chrome`.
  */
 export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElement {
   const estado = GUARDADO[props.estadoDeGuardado];
   const Icono = estado.icono;
+  const editando = props.enDiseno && !props.vistaPrevia;
   const acciones: ChromeAction[] = props.estadoDeGuardado === "error"
     ? [{ id: "guardar-de-nuevo", label: "Guardar de nuevo", icon: RefreshCw, rank: 1, kind: "secondary", onSelect: props.onGuardarDeNuevo }]
     : [];
@@ -53,10 +65,8 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
           <span className="tablero-barra-textos">
             {props.titulo === null ? (
               <span className="tablero-barra-titulo">Nuevo tablero</span>
-            ) : props.titulo.trim() ? (
-              <span className="tablero-barra-titulo">{props.titulo}</span>
             ) : (
-              <span className="tablero-barra-titulo is-vacio">Sin nombre del estudio</span>
+              <TituloDelTablero titulo={props.titulo} editable={props.enDiseno} alGuardar={props.onTitulo} />
             )}
             {props.titulo !== null ? (
               <span className="tablero-barra-guardado" data-estado={props.estadoDeGuardado} role="status" aria-live="polite">
@@ -65,16 +75,56 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
               </span>
             ) : null}
           </span>
+          {props.enDiseno ? (
+            <span className="tablero-barra-historial" role="group" aria-label="Historial">
+              <PulsoButton
+                variant="icon"
+                size="sm"
+                aria-label="Deshacer"
+                ayuda="Deshacer"
+                atajo={nombreDeAtajo("Z")}
+                disabled={!props.puedeDeshacer}
+                onClick={props.onDeshacer}
+              >
+                <Undo2 size={16} aria-hidden="true" />
+              </PulsoButton>
+              <PulsoButton
+                variant="icon"
+                size="sm"
+                aria-label="Rehacer"
+                ayuda="Rehacer"
+                atajo={nombreDeAtajo("⇧Z")}
+                disabled={!props.puedeRehacer}
+                onClick={props.onRehacer}
+              >
+                <Redo2 size={16} aria-hidden="true" />
+              </PulsoButton>
+            </span>
+          ) : null}
         </div>
       )}
       secciones={<SeccionesDelTablero />}
-      herramientas={props.conVistaPrevia ? (
-        <PulsoSwitch
-          className="tablero-barra-vista-previa"
-          label="Vista previa"
-          checked={props.vistaPrevia}
-          onCheckedChange={props.onVistaPrevia}
-        />
+      herramientas={props.enDiseno ? (
+        <span className="tablero-barra-herramientas">
+          {editando ? (
+            <PulsoButton
+              variant="ghost"
+              size="sm"
+              className="tablero-barra-biblioteca"
+              aria-pressed={props.bibliotecaAbierta}
+              onClick={props.onBiblioteca}
+            >
+              <PanelLeft size={15} aria-hidden="true" />
+              Biblioteca
+            </PulsoButton>
+          ) : null}
+          <PulsoSwitch
+            className="tablero-barra-vista-previa"
+            label="Vista previa"
+            checked={props.vistaPrevia}
+            onCheckedChange={props.onVistaPrevia}
+          />
+        </span>
       ) : undefined}
       acciones={acciones}
     />

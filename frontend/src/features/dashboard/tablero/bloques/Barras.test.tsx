@@ -48,11 +48,10 @@ describe("Barras", () => {
     expect(anchos[0]).toBe("100.00%");
     expect(anchos[1]).toBe("42.82%");
     expect(texto()).toContain("Base: 560 casos que marcaron alguna opción.");
-    // C1 y tope del reparto: el grupo se declara y el alto máximo sale del número de filas.
+    // C1: el grupo se declara. Las filas no se reparten el alto (lo vigila bloquesCss.test.ts).
     const lista = host.querySelector<HTMLElement>(".tb-barras");
     expect(lista?.getAttribute("data-qa-geometry-group")).toBe("barras-b1");
     expect(lista?.getAttribute("data-qa-geometry-contract")).toBe("intrinsic");
-    expect(lista?.style.getPropertyValue("--tb-filas")).toBe("3");
     expect(host.querySelector(".tb-aviso-conteos")).toBeNull();
   });
 

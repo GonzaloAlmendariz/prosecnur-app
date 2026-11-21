@@ -1,0 +1,189 @@
+/**
+ * Páginas del tablero en Diseño (ADR 0151 §9, `pestana=<id>`; prototipo, capturas
+ * `22-v15-maq-lienzo-menu-pagina` y `22-v18-lec-hab-armado-pdm`): cada página con su
+ * nombre y cuántos bloques tiene, el botón de página nueva y el menú de la página.
+ *
+ * - Doble clic en el nombre lo renombra en sitio.
+ * - Clic derecho, la tecla de menú, Mayús F10 o el botón de opciones abren el menú:
+ *   renombrar, duplicar, duplicar con otra categoría y borrar.
+ * - Con una sola página no hay lista de pestañas (no hay entre qué elegir): queda su
+ *   nombre, igual de editable.
+ */
+
+import { useRef, useState, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
+
+import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { MoreHorizontal, Plus } from "../../../../vendor/lucide-react";
+import { LARGO_NOMBRE_PAGINA } from "../modelo/operaciones";
+import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
+import { copiarPagina, paginaNueva, quitarPagina, titularPagina } from "./accionesDelEditor";
+import { MenuPagina } from "./MenuPagina";
+import { TextoEnSitio } from "./TextoEnSitio";
+
+export const ID_PANEL_PAGINA = "tablero-pagina";
+export const idDePestana = (paginaId: string) => `tablero-pestana-${paginaId}`;
+
+export type PestanasDePaginaProps = {
+  tablero: Tablero;
+  pagina: Pagina;
+  fuente: FuenteDelTablero | null;
+  /** En Vista previa las páginas solo se eligen: ni se renombran ni tienen menú. */
+  editable: boolean;
+  onPagina: (id: string) => void;
+};
+
+export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }: PestanasDePaginaProps) {
+  const [renombrando, setRenombrando] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ id: string; lugar: { x: number; y: number } | DOMRect } | null>(null);
+  const opciones = useRef<HTMLButtonElement | null>(null);
+  const variasPaginas = tablero.paginas.length > 1;
+  const paginaDelMenu = menu ? tablero.paginas.find((p) => p.id === menu.id) ?? null : null;
+
+  const abrirMenu = (id: string, lugar: { x: number; y: number } | DOMRect) => {
+    if (!editable) return;
+    setMenu({ id, lugar });
+  };
+
+  const alMenuContextual = (id: string) => (e: EventoDeRaton<HTMLElement>) => {
+    if (!editable) return;
+    e.preventDefault();
+    abrirMenu(id, { x: e.clientX, y: e.clientY });
+  };
+
+  const alTeclear = (id: string) => (e: EventoDeTeclado<HTMLElement>) => {
+    if (!editable) return;
+    if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+      e.preventDefault();
+      abrirMenu(id, e.currentTarget.getBoundingClientRect());
+    } else if (e.key === "F2") {
+      e.preventDefault();
+      setRenombrando(id);
+    }
+  };
+
+  const enfocarPestana = (id: string) => {
+    requestAnimationFrame(() => {
+      const pestana = document.getElementById(idDePestana(id));
+      // Con una sola página el nombre no es una pestaña: el foco vuelve al botón de opciones.
+      (pestana?.getAttribute("role") === "tab" ? pestana : opciones.current)?.focus({ preventScroll: true });
+    });
+  };
+
+  const nombre = (p: Pagina) => p.nombre || "Página sin nombre";
+  const contenido = (p: Pagina) =>
+    renombrando === p.id ? (
+      <TextoEnSitio
+        valor={p.nombre}
+        etiqueta="Nombre de la página"
+        largoMaximo={LARGO_NOMBRE_PAGINA}
+        className="tablero-pestana-campo"
+        alGuardar={(t) => titularPagina(p.id, t)}
+        alTerminar={() => {
+          setRenombrando(null);
+          enfocarPestana(p.id);
+        }}
+      />
+    ) : (
+      <>
+        <span className="tablero-pestana-nombre">{nombre(p)}</span>
+        <span className="tablero-pestana-cuenta" aria-label={`${p.bloques.length} ${p.bloques.length === 1 ? "bloque" : "bloques"}`}>
+          {p.bloques.length}
+        </span>
+      </>
+    );
+
+  return (
+    <div className="tablero-paginas">
+      {variasPaginas ? (
+        <GlidingTabList
+          className="tablero-pestanas"
+          role="tablist"
+          aria-label="Páginas del tablero"
+          activeKey={pagina.id}
+          onRovingKeyChange={onPagina}
+        >
+          {tablero.paginas.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              id={idDePestana(p.id)}
+              data-gliding-key={p.id}
+              aria-selected={p.id === pagina.id}
+              aria-controls={ID_PANEL_PAGINA}
+              tabIndex={p.id === pagina.id ? 0 : -1}
+              className={`tablero-pestana${p.id === pagina.id ? " is-activa" : ""}`}
+              onClick={() => onPagina(p.id)}
+              onDoubleClick={() => editable && setRenombrando(p.id)}
+              onContextMenu={alMenuContextual(p.id)}
+              onKeyDown={alTeclear(p.id)}
+            >
+              {contenido(p)}
+            </button>
+          ))}
+        </GlidingTabList>
+      ) : (
+        <h2
+          className="tablero-pagina-sola"
+          id={idDePestana(pagina.id)}
+          onDoubleClick={() => editable && setRenombrando(pagina.id)}
+          onContextMenu={alMenuContextual(pagina.id)}
+        >
+          {contenido(pagina)}
+        </h2>
+      )}
+      {editable ? (
+        <div className="tablero-paginas-acciones">
+          <PulsoButton
+            variant="icon"
+            size="sm"
+            aria-label="Página nueva"
+            ayuda="Página nueva"
+            onClick={() => {
+              const id = paginaNueva();
+              if (id) onPagina(id);
+            }}
+          >
+            <Plus size={16} aria-hidden="true" />
+          </PulsoButton>
+          <PulsoButton
+            ref={opciones}
+            variant="icon"
+            size="sm"
+            aria-label={`Opciones de la página ${nombre(pagina)}`}
+            aria-haspopup="menu"
+            ayuda="Opciones de la página"
+            onClick={() => opciones.current && abrirMenu(pagina.id, opciones.current.getBoundingClientRect())}
+          >
+            <MoreHorizontal size={16} aria-hidden="true" />
+          </PulsoButton>
+        </div>
+      ) : null}
+      {menu && paginaDelMenu ? (
+        <MenuPagina
+          lugar={menu.lugar}
+          tablero={tablero}
+          pagina={paginaDelMenu}
+          fuente={fuente}
+          alCerrar={(devolver) => {
+            setMenu(null);
+            if (devolver) enfocarPestana(paginaDelMenu.id);
+          }}
+          alRenombrar={() => {
+            if (paginaDelMenu.id !== pagina.id) onPagina(paginaDelMenu.id);
+            setRenombrando(paginaDelMenu.id);
+          }}
+          alDuplicar={(op) => {
+            const id = copiarPagina(paginaDelMenu.id, op);
+            if (id) onPagina(id);
+          }}
+          alBorrar={() => {
+            const abierta = quitarPagina(paginaDelMenu.id);
+            if (abierta && paginaDelMenu.id === pagina.id) onPagina(abierta);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

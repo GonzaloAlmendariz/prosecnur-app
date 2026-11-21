@@ -1,0 +1,242 @@
+// @vitest-environment happy-dom
+/**
+ * Biblioteca, inspector y galería de tipos del editor de Diseño (etapa E2,
+ * carril B), montados sobre los stores reales con un documento en memoria.
+ * El guardado no se dispara: `editar` solo programa el lote.
+ */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bloqueDePrueba, resultadoDePrueba } from "../bloques/pruebaDeBloques";
+import { useSeleccionStore } from "../estado/useSeleccionStore";
+import { useTableroStore } from "../estado/useTableroStore";
+import { tableroVacio } from "../modelo/normalizar";
+import type { CargaDeBloque } from "../modelo/contratoVista";
+import type { FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
+import Biblioteca from "./biblioteca/Biblioteca";
+import { bloqueParaPregunta } from "./biblioteca/accionesBiblioteca";
+import { opcionesDeGaleria } from "./GaleriaTipos";
+import Inspector from "./inspector/Inspector";
+import { documentoConTipo } from "./inspector/accionesInspector";
+
+vi.mock("../../../../api/dashboardTablero", async (original) => ({
+  ...(await original<typeof import("../../../../api/dashboardTablero")>()),
+  apiTableroGuardar: vi.fn(() => new Promise(() => undefined)),
+}));
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  useSeleccionStore.getState().reiniciar();
+});
+
+const v = (variable: string, etiqueta: string, tipo: VariableDeFuente["tipo"], raiz: string | null, extra: Partial<VariableDeFuente> = {}): VariableDeFuente => ({
+  variable,
+  etiqueta,
+  tipo,
+  opciones: [
+    { codigo: "1", etiqueta: "Sí" },
+    { codigo: "2", etiqueta: "No" },
+  ],
+  sirve_como_corte: false,
+  categorias: [],
+  seccion: null,
+  seccion_raiz: raiz ? { id: raiz, etiqueta: raiz === "g1" ? "Datos generales" : "Actitudes centrales" } : null,
+  lista: null,
+  ordinal: null,
+  contexto: null,
+  bateria: 1,
+  ...extra,
+});
+const fuente: FuenteDelTablero = {
+  base: "Base limpia",
+  bases: ["Base limpia"],
+  casos: { cuentan: 1283, con_peso: 1283 },
+  ponderado: false,
+  avisos: [],
+  variables: [
+    v("E2_sex", "¿Cuál es su sexo?", "unica", "g1", { sirve_como_corte: true, categorias: [{ codigo: "1", etiqueta: "Hombre", n: 642, menos_del_minimo: false }, { codigo: "2", etiqueta: "Mujer", n: 641, menos_del_minimo: false }] }),
+    v("D1_information", "¿Dónde vio los mensajes?", "multiple", "g1"),
+    v("A1_leg", "La mayoría de las personas refugiadas suelen huir de la violencia", "escala", "g2", { lista: "acuerdo" }),
+    v("A7_trust", "La mayoría de las personas que llegan lo hacen por razones económicas", "escala", "g2", { lista: "acuerdo" }),
+  ],
+};
+const sexo = { ...bloqueDePrueba("barras", { variables: ["E2_sex"] }, { titulo: "¿Cuál es su sexo?" }, "b_sexo"), posicion: { col: 0, fila: 0, ancho: 6, alto: 4 } };
+function documento(): Tablero {
+  return {
+    ...tableroVacio(),
+    identidad: { titulo: "Encuesta territorial", subtitulo: "", logos: [] },
+    cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} },
+    paginas: [{ id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [sexo] }],
+  };
+}
+function preparar() {
+  useTableroStore.setState({ documento: documento(), guardado: documento(), fuente, carga: "listo", cargaDeFuente: "listo" });
+}
+/** Monta la zona como lo hace EditorDiseno: con el documento y la fuente del store, y la página vigente. */
+function Zona({ Componente, cargas }: { Componente: "biblioteca" | "inspector"; cargas?: Record<string, CargaDeBloque> }) {
+  const doc = useTableroStore((s) => s.documento)!;
+  const f = useTableroStore((s) => s.fuente);
+  const p = doc.paginas[0];
+  return Componente === "biblioteca" ? <Biblioteca tablero={doc} pagina={p} fuente={f} /> : <Inspector tablero={doc} pagina={p} fuente={f} cargas={cargas} />;
+}
+const boton = (nombre: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === nombre || b.getAttribute("aria-label") === nombre);
+const texto = () => host.textContent ?? "";
+
+describe("Biblioteca", () => {
+  it("lista las preguntas por sección del cuestionario y marca las que son filtro", () => {
+    preparar();
+    act(() => root.render(<Zona Componente="biblioteca" />));
+    expect([...host.querySelectorAll(".tablero-bib-grupo-tit")].map((h) => h.firstChild?.textContent)).toEqual(["Datos generales", "Actitudes centrales"]);
+    expect(host.querySelector("[role='tab'][aria-selected='true']")?.textContent).toContain("Preguntas");
+    expect(host.querySelector("[role='tabpanel']")?.getAttribute("aria-labelledby")).toBe(host.querySelector("[role='tab'][aria-selected='true']")?.id);
+    expect(host.querySelectorAll(".tablero-bib-filtro")).toHaveLength(1);
+    expect(texto()).not.toMatch(/variable|soltar|arrastr/i);
+  });
+
+  it("añadir una pregunta crea su bloque con el tipo de partida, al final de la página, y lo selecciona", () => {
+    preparar();
+    act(() => root.render(<Zona Componente="biblioteca" />));
+    act(() => boton("Añadir ¿Dónde vio los mensajes?")?.click());
+    const bloques = useTableroStore.getState().documento?.paginas[0].bloques ?? [];
+    expect(bloques).toHaveLength(2);
+    const nuevo = bloques[1];
+    expect(nuevo.tipo).toBe("multiple");
+    expect(nuevo.consulta).toMatchObject({ medida: "multiple", variables: ["D1_information"] });
+    expect(nuevo.aspecto.titulo).toBe("¿Dónde vio los mensajes?");
+    expect(nuevo.posicion.fila).toBeGreaterThanOrEqual(4);
+    expect(useSeleccionStore.getState().ids).toEqual([nuevo.id]);
+  });
+
+  it("la búsqueda sin resultados dice qué buscó y ofrece salir de ella", () => {
+    preparar();
+    act(() => root.render(<Zona Componente="biblioteca" />));
+    const input = host.querySelector<HTMLInputElement>("input[type='search']");
+    expect(input?.placeholder).toBe("Buscar pregunta o sección");
+    act(() => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      set?.call(input, "zzz");
+      input?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(texto()).toContain('Ninguna pregunta coincide con "zzz"');
+    act(() => boton("Buscar en Bloques")?.click());
+    expect(host.querySelector("[role='tab'][aria-selected='true']")?.textContent).toContain("Bloques");
+  });
+
+  it("la pestaña Bloques solo ofrece tipos con vista y añade el bloque vacío", () => {
+    preparar();
+    act(() => root.render(<Zona Componente="biblioteca" />));
+    act(() => boton("Bloques4")?.click() ?? [...host.querySelectorAll<HTMLButtonElement>("[role='tab']")][1].click());
+    const nombres = [...host.querySelectorAll(".tablero-bib-tipo-pie button")].map((b) => b.textContent);
+    expect(nombres).toContain("Dona");
+    expect(nombres).toContain("Escala");
+    expect(nombres).not.toContain("Radar");
+    act(() => boton("Añadir Dona")?.click());
+    const nuevo = useTableroStore.getState().documento?.paginas[0].bloques[1];
+    expect(nuevo?.tipo).toBe("dona");
+    expect(nuevo?.consulta).toBeNull();
+  });
+});
+
+describe("Inspector", () => {
+  it("sin selección muestra el tablero, la página y los filtros del lector", () => {
+    preparar();
+    act(() => root.render(<Zona Componente="inspector" />));
+    expect(texto()).toContain("Encuesta territorial");
+    expect(texto()).toContain("1 página, 1 bloque");
+    expect(texto()).toContain("Esta página");
+    expect(texto()).toContain("1,283 casos");
+    expect(host.querySelector("[role='switch']")?.getAttribute("aria-disabled") ?? host.querySelector<HTMLButtonElement>("[role='switch']")?.disabled).toBeTruthy();
+  });
+
+  it("con un bloque: pestañas Datos y Formato, galería con datos reales y cambio de tipo que conserva la pregunta", () => {
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    const r = resultadoDePrueba("frecuencia", 1283, [
+      ["1", "Hombre", 0.5004, 642, "publicable"],
+      ["2", "Mujer", 0.4996, 641, "publicable"],
+    ]);
+    act(() => root.render(<Zona Componente="inspector" cargas={{ b_sexo: { estado: "listo", resultado: r } }} />));
+    const tabs = [...host.querySelectorAll("[role='tab']")].map((t) => t.textContent);
+    expect(tabs).toEqual(["Datos", "Formato"]);
+    const opciones = [...host.querySelectorAll(".tablero-galeria-tipo")];
+    expect(opciones.length).toBeGreaterThan(3);
+    // La miniatura de la dona es la dona del bloque con las cifras de R.
+    const dona = opciones.find((o) => o.textContent?.includes("Dona"));
+    expect(dona?.querySelector(".tb-dona-centro b")?.textContent).toContain("50.0");
+    expect(host.querySelector(".tablero-galeria-tipo.is-seleccionada")?.textContent).toContain("Barras");
+    act(() => boton("Dona")?.click());
+    const b = useTableroStore.getState().documento?.paginas[0].bloques[0];
+    expect(b?.tipo).toBe("dona");
+    expect(b?.consulta?.variables).toEqual(["E2_sex"]);
+    expect(b?.aspecto.titulo).toBe("¿Cuál es su sexo?");
+  });
+
+  it("el interruptor Responde a los filtros escribe la consulta", () => {
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => root.render(<Zona Componente="inspector" />));
+    const sw = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((s) => s.closest("section")?.textContent?.includes("Responde a los filtros"));
+    expect(sw?.getAttribute("aria-checked")).toBe("true");
+    act(() => sw?.click());
+    expect(useTableroStore.getState().documento?.paginas[0].bloques[0].consulta?.cortes).toBe(false);
+  });
+
+  it("una fila con 6 cifras no admite otra y dice la causa (tope del motor)", () => {
+    preparar();
+    const doc = documento();
+    const items = Array.from({ length: 6 }, (_, i) => ({ id: `i_${i + 1}`, medida: "conteo" as const, variables: [], codigo: null }));
+    doc.paginas[0].bloques.push({ ...bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items }, {}, "b_fila"), posicion: { col: 0, fila: 4, ancho: 12, alto: 3 } });
+    useTableroStore.setState({ documento: doc });
+    useSeleccionStore.getState().seleccionar("b_fila");
+    act(() => root.render(<Zona Componente="inspector" />));
+    expect(texto()).toContain("Una fila admite hasta 6 cifras.");
+    const anadir = [...host.querySelectorAll<HTMLButtonElement>("button[role='combobox']")].at(-1);
+    expect(anadir?.disabled).toBe(true);
+  });
+
+  it("con varios bloques: la lista y las acciones comunes", () => {
+    preparar();
+    const doc = documento();
+    const otro = { ...bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "b_casos"), posicion: { col: 6, fila: 0, ancho: 3, alto: 3 } };
+    doc.paginas[0].bloques.push(otro);
+    useTableroStore.setState({ documento: doc });
+    useSeleccionStore.getState().seleccionarVarios(["b_sexo", "b_casos"]);
+    act(() => root.render(<Zona Componente="inspector" />));
+    expect(texto()).toContain("2 bloques");
+    expect(boton("Duplicar")).toBeDefined();
+    expect(boton("Borrar")).toBeDefined();
+  });
+});
+
+describe("piezas puras", () => {
+  it("una pregunta de escala crea una Escala; una numérica, una Cifra con su promedio", () => {
+    const doc = documento();
+    expect(bloqueParaPregunta(doc, fuente.variables[2]).tipo).toBe("escala");
+    expect(bloqueParaPregunta(doc, v("edad", "Edad", "numerica", null)).consulta?.medida).toBe("media");
+  });
+
+  it("la galería no ofrece tipos sin vista y apaga los que no sirven con su causa", () => {
+    const o = opcionesDeGaleria({ tipo: "multiple", preguntas: 1, esTerritorial: false });
+    expect(o.map((x) => x.tipo)).not.toContain("mapa_cobertura");
+    expect(o.find((x) => x.tipo === "dona")?.causa).toBe("Las opciones suman más de 100 %");
+  });
+
+  it("cambiar de escala de varias a barras deja una pregunta y ajusta el tamaño en un paso", () => {
+    const doc = documento();
+    const escala = { ...bloqueDePrueba("escala", { variables: ["A1_leg", "A7_trust"] }, {}, "b_esc"), posicion: { col: 0, fila: 4, ancho: 8, alto: 6 } };
+    doc.paginas[0].bloques.push(escala);
+    const sig = documentoConTipo(doc, escala, "barras", "escala");
+    const b = sig.paginas[0].bloques.find((x) => x.id === "b_esc");
+    expect(b?.tipo).toBe("barras");
+    expect(b?.consulta?.variables).toEqual(["A1_leg"]);
+  });
+});

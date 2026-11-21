@@ -14,26 +14,37 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
-import { BloqueMarco, codigoDelAspecto, enteroDelAspecto, segunCarga } from "./BloqueMarco";
+import { BloqueMarco, codigoDelAspecto, enteroDelAspecto, segunCarga, tituloDelBloque } from "./BloqueMarco";
 import { causaDeCelda, causaDelResultado, notaDeConteo, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
 import { EstadoVacio, GuionSinCifra } from "./estados";
 
-/** Celda que muestra la cifra. Elegir no es calcular: se toma por código o, sin código, la de más casos. */
-export function celdaDeLaCifra(bloque: Bloque, r: Resultado): Celda | undefined {
+/** Celda de un resultado por código. Elegir no es calcular: sin código, la de más casos. */
+export function celdaPorCodigo(r: Resultado, codigo: string | null): Celda | undefined {
   if (r.medida === "conteo" || r.medida === "media") return r.celdas[0];
-  const codigo = codigoDelAspecto(bloque);
   if (codigo !== null) return r.celdas.find((c) => c.codigo === codigo);
   return r.celdas.filter((c) => c.n !== null).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))[0];
 }
 
-type Vista =
+/** Celda que muestra la cifra destacada (`aspecto.codigo`). */
+export function celdaDeLaCifra(bloque: Bloque, r: Resultado): Celda | undefined {
+  return celdaPorCodigo(r, codigoDelAspecto(bloque));
+}
+
+const comparable = (t: string) => t.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Rótulo bajo la cifra: la opción elegida, salvo que repita el título del bloque. */
+export function rotuloDeLaCifra(celda: Celda | undefined, r: Resultado, titulo: string): string | null {
+  if (!celda || r.base === null || !celda.etiqueta) return null;
+  return comparable(celda.etiqueta) === comparable(titulo) ? null : celda.etiqueta;
+}
+
+export type VistaDeCifra =
   | { tipo: "cifra"; texto: string; proporcion: number | null; base: string }
   | { tipo: "conteo"; n: string; de: string; base: string }
   | { tipo: "sin"; titulo: string; causa: string };
 
-function vistaDeLaCifra(bloque: Bloque, r: Resultado, contexto: ContextoDeBloque): Vista {
-  const celda = celdaDeLaCifra(bloque, r);
-  const decimales = enteroDelAspecto(bloque.aspecto, "decimales", 1, 0, 3);
+/** Qué se escribe para una celda: la cifra, su conteo (base insuficiente) o su ausencia con la causa. */
+export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): VistaDeCifra {
   if (celda && celda.estado === "publicable" && celda.valor !== null) {
     if (r.medida === "conteo") return { tipo: "cifra", texto: formatoEntero(celda.valor), proporcion: null, base: "" };
     if (r.medida === "media") {
@@ -55,6 +66,10 @@ function vistaDeLaCifra(bloque: Bloque, r: Resultado, contexto: ContextoDeBloque
   return { tipo: "sin", titulo: tituloSinCifra(r), causa };
 }
 
+function vistaDeLaCifra(bloque: Bloque, r: Resultado, contexto: ContextoDeBloque): VistaDeCifra {
+  return vistaDeCelda(celdaDeLaCifra(bloque, r), r, enteroDelAspecto(bloque.aspecto, "decimales", 1, 0, 3), contexto);
+}
+
 export function Cifra({ bloque, carga, contexto }: BloqueProps) {
   return (
     <BloqueMarco bloque={bloque} contexto={contexto}>
@@ -62,8 +77,9 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
         if (!r) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         const vista = vistaDeLaCifra(bloque, r, contexto);
         const celda = celdaDeLaCifra(bloque, r);
-        // Sin base publicada no se nombra la opción: el estado vale para la pregunta entera.
-        const rotulo = celda && r.base !== null && celda.etiqueta ? celda.etiqueta : null;
+        // Sin base publicada no se nombra la opción: el estado vale para la pregunta entera. Si el rótulo dice lo
+        // mismo que el título ("Casos" y "Casos"), se escribe una sola vez.
+        const rotulo = rotuloDeLaCifra(celda, r, tituloDelBloque(bloque, contexto.rotulos));
         return (
           <div className="tb-cifra" data-estado={vista.tipo}>
             {vista.tipo === "cifra" ? (

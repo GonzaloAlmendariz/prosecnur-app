@@ -70,6 +70,76 @@ export function rotuloCorto(enunciado: string, maximo = PALABRAS_DEL_ROTULO): st
   return capitalizar(final.join(" ") || limpio.split(" ").slice(0, maximo).join(" "));
 }
 
+/** Enunciado sin signos ni fórmula de entrada, en palabras. Base del recorte largo. */
+function palabrasDelEnunciado(enunciado: string): string[] {
+  let t = enunciado.replace(/\s+/g, " ").replace(SIGNOS, "").trim();
+  const m = /^[^,:]{3,60}[,:]\s*(.+)$/.exec(t);
+  if (m && m[1].split(" ").length >= 2) t = m[1];
+  t = t.replace(ENTRADA, "").replace(OPINION, "").replace(ARTICULO, "").trim();
+  return t.split(" ").filter(Boolean).map((p) => p.replace(/[.,;:]$/, ""));
+}
+
+/** Recorte de `k` palabras sin cortar en el primer verbo: lo usa la desambiguación. */
+function recorteLargo(enunciado: string, k: number): string {
+  const palabras = palabrasDelEnunciado(enunciado);
+  return capitalizar(sinColgantes(palabras.slice(0, k)).join(" "));
+}
+
+export type EntradaDeRotulo = {
+  clave: string;
+  /** Rótulo que puso el analista; manda y no se toca. */
+  propio?: string | null;
+  enunciado: string;
+};
+
+/**
+ * Rótulos cortos sin repetidos, para un conjunto que se ve junto (los filtros
+ * de una barra). Dos preguntas distintas nunca comparten rótulo: los que
+ * coinciden se alargan palabra a palabra hasta distinguirse, y si el
+ * enunciado entero coincide se le suma el nombre de la variable entre
+ * paréntesis. Los rótulos del analista no se alargan.
+ */
+export function rotulosSinRepetir(entradas: readonly EntradaDeRotulo[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of entradas) out.set(e.clave, e.propio?.trim() || rotuloCorto(e.enunciado) || e.clave);
+  const repetidos = () => {
+    const vistos = new Map<string, string[]>();
+    for (const e of entradas) {
+      const r = (out.get(e.clave) ?? "").toLocaleLowerCase("es");
+      vistos.set(r, [...(vistos.get(r) ?? []), e.clave]);
+    }
+    return new Set([...vistos.values()].filter((cs) => cs.length > 1).flat());
+  };
+  for (let k = PALABRAS_DEL_ROTULO + 1; k <= 24; k += 1) {
+    const rep = repetidos();
+    if (!rep.size) return out;
+    for (const e of entradas) {
+      if (rep.has(e.clave) && !e.propio?.trim()) out.set(e.clave, recorteLargo(e.enunciado, k) || e.clave);
+    }
+  }
+  const rep = repetidos();
+  for (const e of entradas) if (rep.has(e.clave)) out.set(e.clave, `${out.get(e.clave)} (${e.clave})`);
+  return out;
+}
+
+/**
+ * Título de un bloque con pregunta: el rótulo del documento si lo hay; si no,
+ * el enunciado completo (la vista lo recorta a dos líneas por CSS y lo deja
+ * entero en `title`). El recorte por palabras queda para los filtros: un
+ * título recortado podía repetirse entre preguntas distintas o quedarse con el
+ * sujeto sin predicado.
+ */
+export function tituloDePregunta(
+  variable: string | null,
+  enunciado: string,
+  rotulos: Readonly<Record<string, string>>,
+): { titulo: string; completo: string | null } {
+  const texto = enunciado.replace(/\s+/g, " ").trim();
+  const propio = variable ? rotulos[variable] : undefined;
+  if (propio) return { titulo: propio, completo: texto && texto !== propio ? texto : null };
+  return { titulo: texto || variable || "", completo: null };
+}
+
 /**
  * Rótulo de una pregunta: el corto del documento, o el recorte del enunciado.
  * Devuelve también el enunciado completo cuando el rótulo lo acorta.

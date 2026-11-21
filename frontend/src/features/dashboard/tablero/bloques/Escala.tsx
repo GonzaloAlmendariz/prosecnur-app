@@ -1,0 +1,178 @@
+/**
+ * Escala: una barra apilada al 100 % por pregunta, con las opciones en el
+ * orden de la lista (prototipo aprobado, `bloques.js`, `escala`).
+ *
+ * Una fila por parte del resultado (`partes.ts`); con una sola pregunta, una
+ * sola fila sin rótulo, porque el título ya la nombra. Por fila:
+ * - publicable: un tramo por opción con su porcentaje de R; el ancho del tramo
+ *   es ese porcentaje. Una opción sin cifra no ocupa tramo y la leyenda lo dice;
+ * - conteos (base de 5 a 29): el número de casos de cada opción, sin tramos
+ *   proporcionales (ADR 0151 §7);
+ * - sin cifra: la causa dentro de la pista.
+ *
+ * Los colores son la secuencia de datos, del claro al oscuro en el orden de
+ * la lista, hasta que existan los colores por lista (etapa E5). No calcula
+ * nada: escribe lo que R publicó con `modelo/formato.ts`.
+ */
+
+import type { CSSProperties } from "react";
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
+import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { NOTA_SIN_SU_FILTRO, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
+
+/** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
+const ANCHO_CON_CIFRA = 7;
+
+/** Opciones de la leyenda: las de la primera parte con celdas, en su orden. */
+export function opcionesDeLaEscala(partes: readonly ParteDeResultado[]): { codigo: string | null; etiqueta: string }[] {
+  const conCeldas = partes.find((p) => p.resultado.celdas.length);
+  return (conCeldas?.resultado.celdas ?? []).map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo" }));
+}
+
+function estiloDeTono(i: number, k: number): CSSProperties {
+  return { "--tb-tono": TONOS_SECUENCIA[tonoOrdinal(i, k)] } as CSSProperties;
+}
+
+const claro = (i: number, k: number) => tonoOrdinal(i, k) <= 2;
+
+type FilaProps = { nombre: string | null; r: Resultado; contexto: ContextoDeBloque; opciones: number };
+
+function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda }: FilaProps) {
+  // Cada fila reparte los tonos entre sus propias opciones: con la misma lista coincide con la leyenda.
+  const opciones = r.celdas.length || deLaLeyenda;
+  const situacion = situacionDelResultado(r);
+  const pista = () => {
+    if (situacion === "sin_cifra" || situacion === "vacio") {
+      return <span className="tb-escala-pista is-vacia">{causaDelResultado(r, contexto.minimo)}</span>;
+    }
+    if (situacion === "conteos") {
+      return (
+        <span className="tb-escala-pista is-conteo">
+          {r.celdas.map((c, i) => (
+            <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={estiloDeTono(i, opciones)} title={c.etiqueta}>
+              <i aria-hidden="true" />
+              {c.estado === "base_insuficiente" ? formatoEntero(c.n) : causaCortaDeFila(c, r, contexto.minimo)}
+              <span className="tb-solo-lector">{` ${c.etiqueta}`}</span>
+            </span>
+          ))}
+        </span>
+      );
+    }
+    return (
+      <span className="tb-escala-pista is-apilada" role="img" aria-label={textoAccesible(nombre, r)}>
+        {r.celdas.map((c, i) =>
+          c.estado === "publicable" && c.valor !== null && c.valor > 0 ? (
+            <span
+              key={`${c.codigo ?? "x"}-${i}`}
+              className={`tb-seg${claro(i, opciones) ? " is-claro" : ""}`}
+              style={{ ...estiloDeTono(i, opciones), flexBasis: `${Math.min(100, c.valor * 100).toFixed(3)}%` }}
+              title={`${c.etiqueta}: ${formatoPorcentaje(c.valor)}`}
+            >
+              {c.valor * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(c.valor * 100, 0) : null}
+            </span>
+          ) : null,
+        )}
+      </span>
+    );
+  };
+  return (
+    <li className={`tb-escala-fila${nombre ? "" : " sin-rot"}`}>
+      {nombre ? (
+        <span className="tb-escala-rot" title={nombre}>
+          {nombre}
+          {sinSuFiltro(r) ? <small className="tb-escala-nota">{NOTA_SIN_SU_FILTRO}</small> : null}
+        </span>
+      ) : null}
+      {pista()}
+    </li>
+  );
+}
+
+function textoAccesible(nombre: string | null, r: Resultado): string {
+  const partes = r.celdas
+    .filter((c) => c.estado === "publicable" && c.valor !== null)
+    .map((c) => `${c.etiqueta} ${formatoPorcentaje(c.valor)}`)
+    .join(", ");
+  return nombre ? `${nombre}: ${partes}` : partes;
+}
+
+const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
+
+/** Pie de la escala y leyenda de estados, a partir de las partes. */
+function resumen(partes: readonly ParteDeResultado[], contexto: ContextoDeBloque) {
+  const bases = partes.map((p) => p.resultado.base).filter((b): b is number => b !== null);
+  const conteos = partes.filter((p) => situacionDelResultado(p.resultado) === "conteos").map((p) => p.resultado.base ?? 0);
+  const conFiltro = partes.some((p) => p.resultado.corte.length > 0);
+  const huecos = partes.some((p) => situacionDelResultado(p.resultado) === "publicable" && p.resultado.celdas.some(sinCifra));
+  const aviso = conteos.length
+    ? `${Math.min(...conteos) === Math.max(...conteos) ? formatoCasos(conteos[0]) : `De ${formatoEntero(Math.min(...conteos))} a ${formatoCasos(Math.max(...conteos))}`}: se muestran conteos, sin porcentajes`
+    : null;
+  const leyenda = huecos
+    ? conFiltro
+      ? `Opciones sin cifra: menos de ${contexto.minimo.suprimir} casos o permitirían deducir una que los tiene.`
+      : `Opciones sin cifra: menos de ${contexto.minimo.suprimir} casos.`
+    : null;
+  return { pie: baseDePartes(bases, formatoCasos, formatoEntero), aviso, leyenda };
+}
+
+/** Cuerpo de la escala con el resultado listo. */
+function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado; contexto: ContextoDeBloque }) {
+  const lectura = partesDe(bloque, r);
+  if (lectura.estado === "sin_partes") {
+    return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+  }
+  const { partes } = lectura;
+  if (partes.every((p) => situacionDelResultado(p.resultado) === "sin_cifra")) {
+    const primera = partes[0].resultado;
+    return <EstadoSinCifra titulo={tituloSinCifra(primera)} causa={causaDelResultado(primera, contexto.minimo)} />;
+  }
+  // Preguntas con listas distintas: una leyenda común mentiría; cada tramo dice su opción al pasar el puntero.
+  const otraLista = conOtraLista(r);
+  const opciones = opcionesDeLaEscala(partes);
+  const sola = partes.length === 1;
+  const { leyenda: leyendaDeHuecos } = resumen(partes, contexto);
+  const leyenda = [otraLista ? "Las preguntas no comparten opciones: cada fila usa las suyas." : null, leyendaDeHuecos]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <>
+      <ul className="tb-escala-ley" aria-label="Opciones" hidden={otraLista}>
+        {opciones.map((o, i) => (
+          <li key={`${o.codigo ?? "x"}-${i}`} style={estiloDeTono(i, opciones.length)}>
+            <i aria-hidden="true" />
+            {o.etiqueta}
+          </li>
+        ))}
+      </ul>
+      <ol className="tb-escala" data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="equal">
+        {partes.map((p) => (
+          <FilaDeEscala
+            key={p.clave}
+            nombre={sola ? null : nombreDePregunta(bloque, p.clave, contexto.rotulos)}
+            r={p.resultado}
+            contexto={contexto}
+            opciones={opciones.length}
+          />
+        ))}
+      </ol>
+      <LeyendaDeEstados texto={leyenda || null} />
+    </>
+  );
+}
+
+export function Escala({ bloque, carga, contexto }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const lectura = r ? partesDe(bloque, r) : null;
+  const datos = lectura?.estado === "partes" ? resumen(lectura.partes, contexto) : null;
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={datos?.aviso ?? null} pie={datos?.pie ?? null}>
+      {segunCarga(carga, (res) =>
+        res ? <CuerpoDeEscala bloque={bloque} r={res} contexto={contexto} /> : <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />,
+      )}
+    </BloqueMarco>
+  );
+}

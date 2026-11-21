@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   conFiltroTablero,
+  conNivel,
   conVistaPreviaTablero,
   leerFiltroTablero,
   leerVistaPreviaTablero,
@@ -16,6 +17,8 @@ export type AlcanceTablero = {
   /** `filtro=variable:codigo[,variable:codigo]`: hasta dos pares. */
   filtro: readonly Filtro[];
   ponerFiltro: (filtro: readonly Filtro[]) => void;
+  /** `foco=<bloque>`: el bloque seleccionado en Diseño, para que el enlace lo abra seleccionado. */
+  ponerFoco: (bloque: string | null) => void;
 };
 
 /**
@@ -23,6 +26,7 @@ export type AlcanceTablero = {
  * y se escriben con las funciones de `lib/navegacion/direccion.ts`, su dueño, y con
  * `replace`: prender la Vista previa o cambiar el filtro encuadra la vista, no es
  * otra parada del historial. Es el único lector de esos params en el módulo.
+ * También escribe `foco` (el bloque seleccionado), con `replace` por lo mismo.
  */
 export function useAlcanceTablero(): AlcanceTablero {
   const { pathname, search } = useLocation();
@@ -37,5 +41,12 @@ export function useAlcanceTablero(): AlcanceTablero {
     (siguiente: readonly Filtro[]) => navigate(`${pathname}${conFiltroTablero(search, siguiente)}`, { replace: true }),
     [navigate, pathname, search],
   );
-  return { vistaPrevia, ponerVistaPrevia, filtro, ponerFiltro };
+  const ponerFoco = useCallback(
+    (bloque: string | null) => {
+      const siguiente = conNivel(search, "foco", bloque);
+      if (siguiente !== search) navigate(`${pathname}${siguiente}`, { replace: true });
+    },
+    [navigate, pathname, search],
+  );
+  return { vistaPrevia, ponerVistaPrevia, filtro, ponerFiltro, ponerFoco };
 }

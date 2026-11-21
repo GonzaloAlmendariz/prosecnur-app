@@ -1,0 +1,195 @@
+/**
+ * Qué tipos de bloque admite cada pregunta y cómo se cambia de tipo sin perder
+ * lo elegido (prototipo aprobado, `galeria.js`: `vistasPara`, `aplicarVista`).
+ *
+ * - `tiposParaPregunta` da, en orden, los tipos que sabe mostrar una pregunta
+ *   según su tipo y cuántas preguntas lleva el bloque. El primero disponible es
+ *   el de partida: lo usa la biblioteca al añadir una pregunta. Los que no
+ *   sirven van con su causa en lenguaje llano, para que la galería los muestre
+ *   apagados y diga por qué.
+ * - `bloqueDePregunta` arma el bloque que crea una pregunta.
+ * - `adaptarAlTipo` cambia el tipo de un bloque conservando pregunta,
+ *   segmento, filtros, título y formato; solo ajusta la medida y recorta las
+ *   preguntas que el tipo nuevo no admite.
+ *
+ * No consulta datos ni decide si un tipo ya tiene vista: eso lo dice la
+ * interfaz (registro de bloques). Archivo puro: sin React, sin `src/lib`,
+ * `src/api` ni `src/components`.
+ */
+
+import { CATALOGO } from "./catalogo";
+import type { Bloque, Consulta, Medida, TipoBloque, TipoPregunta, VariableDeFuente } from "./tipos";
+
+/** Un tipo en la galería: `causa` dice por qué no sirve; `null`, que se puede elegir. */
+export type TipoCompatible = { tipo: TipoBloque; causa: string | null };
+
+export type PerfilDePregunta = {
+  tipo: TipoPregunta;
+  /** Preguntas que lleva el bloque (escala con varias, radar, mapa de calor). */
+  preguntas: number;
+  /** La pregunta es la variable territorial declarada del estudio. */
+  esTerritorial: boolean;
+};
+
+const SUMAN_MAS = "Las opciones suman más de 100 %";
+const SOLO_ESCALA_RADAR = "El radar compara preguntas de escala";
+const SOLO_ESCALA_CALOR = "El mapa de calor compara preguntas de escala";
+const NO_TERRITORIO = "La pregunta no es de territorio";
+const VARIAS_ESCALA = "Compara varias preguntas de la misma escala";
+const UNA_PREGUNTA = "Muestra una sola pregunta";
+const NUMERICA = "La pregunta es numérica: se resume con su promedio";
+
+const disponible = (tipo: TipoBloque): TipoCompatible => ({ tipo, causa: null });
+const apagado = (tipo: TipoBloque, causa: string): TipoCompatible => ({ tipo, causa });
+
+/**
+ * Tipos de bloque para una pregunta, en el orden en que se ofrecen. El primero
+ * disponible es el recomendado.
+ */
+export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
+  const territorio = p.esTerritorial ? disponible("mapa_cobertura") : apagado("mapa_cobertura", NO_TERRITORIO);
+  if (p.preguntas > 1) {
+    return [
+      disponible("escala"),
+      disponible("tabla"),
+      p.tipo === "escala" ? disponible("mapa_calor") : apagado("mapa_calor", SOLO_ESCALA_CALOR),
+      p.tipo === "escala" ? disponible("radar") : apagado("radar", SOLO_ESCALA_RADAR),
+      apagado("barras", UNA_PREGUNTA),
+      apagado("dona", UNA_PREGUNTA),
+      apagado("cifra", UNA_PREGUNTA),
+    ];
+  }
+  switch (p.tipo) {
+    case "unica":
+      return [
+        disponible("barras"),
+        disponible("dona"),
+        disponible("ranking"),
+        disponible("escala"),
+        disponible("cifra"),
+        disponible("tabla"),
+        territorio,
+        apagado("radar", SOLO_ESCALA_RADAR),
+        apagado("mapa_calor", SOLO_ESCALA_CALOR),
+      ];
+    case "escala":
+      return [
+        disponible("escala"),
+        disponible("barras"),
+        disponible("cifra"),
+        disponible("tabla"),
+        apagado("radar", VARIAS_ESCALA),
+        apagado("mapa_calor", VARIAS_ESCALA),
+      ];
+    case "multiple":
+      return [
+        disponible("multiple"),
+        disponible("ranking"),
+        disponible("tabla"),
+        apagado("dona", SUMAN_MAS),
+        apagado("escala", SUMAN_MAS),
+        territorio.causa ? territorio : apagado("mapa_cobertura", SUMAN_MAS),
+      ];
+    case "numerica":
+      return [disponible("cifra"), apagado("barras", NUMERICA), apagado("tabla", NUMERICA)];
+  }
+}
+
+/** Tipo de partida de una pregunta: el primero disponible. */
+export function tipoDePartida(p: PerfilDePregunta): TipoBloque {
+  return tiposParaPregunta(p).find((t) => t.causa === null)?.tipo ?? "cifra";
+}
+
+/** ¿El tipo sirve para la pregunta? */
+export function admite(p: PerfilDePregunta, tipo: TipoBloque): boolean {
+  return tiposParaPregunta(p).some((t) => t.tipo === tipo && t.causa === null);
+}
+
+/** Medida que pide un tipo de bloque para un tipo de pregunta. */
+export function medidaPara(tipo: TipoBloque, pregunta: TipoPregunta): Medida {
+  if (pregunta === "numerica") return "media";
+  if (pregunta === "multiple") return "multiple";
+  if (tipo === "cruce" || tipo === "mapa_calor") return "cruce";
+  return "frecuencia";
+}
+
+/** Perfil de una pregunta de la fuente, para un bloque de una sola pregunta. */
+export function perfilDe(v: Pick<VariableDeFuente, "variable" | "tipo">, territorial: string | null, preguntas = 1): PerfilDePregunta {
+  return { tipo: v.tipo, preguntas, esTerritorial: territorial !== null && v.variable === territorial };
+}
+
+/**
+ * Consulta y aspecto del bloque que crea una pregunta al añadirla: el tipo de
+ * partida, su medida y el enunciado como título (la vista lo muestra entero o
+ * el rótulo del documento, si lo hay). Sin id ni posición: los pone quien lo
+ * agrega (`operaciones.bloqueNuevo` y `agregarBloque`).
+ */
+export function bloqueDePregunta(
+  v: Pick<VariableDeFuente, "variable" | "tipo" | "etiqueta">,
+  territorial: string | null,
+): { tipo: TipoBloque; consulta: Consulta; titulo: string } {
+  const tipo = tipoDePartida(perfilDe(v, territorial));
+  return {
+    tipo,
+    consulta: {
+      medida: medidaPara(tipo, v.tipo),
+      variables: [v.variable],
+      cruce: null,
+      cortes: true,
+      filtro: null,
+      items: [],
+      comparar_total: false,
+    },
+    titulo: v.etiqueta.trim() || v.variable,
+  };
+}
+
+/** Tipos que llevan una sola pregunta: al cambiar a uno de ellos se conserva la primera. */
+const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona", "cifra", "hallazgo"]);
+
+/**
+ * El bloque con otro tipo, sin perder lo elegido: pregunta, segmento, filtro
+ * fijo, respuesta a los filtros, título y formato. Cambia la medida si el tipo
+ * nuevo la pide distinta y deja una sola pregunta si el tipo nuevo no admite
+ * varias. La posición la ajusta `operaciones.cambiarTipo` con los mínimos del
+ * tipo; aquí no se toca.
+ */
+export function adaptarAlTipo(bloque: Bloque, tipo: TipoBloque, pregunta: TipoPregunta | null): Bloque {
+  const c = CATALOGO[tipo];
+  if (!c.conConsulta || !bloque.consulta) return { ...bloque, tipo, consulta: c.conConsulta ? bloque.consulta : null };
+  const anterior = bloque.consulta;
+  const variables = DE_UNA_PREGUNTA.has(tipo) ? anterior.variables.slice(0, 1) : anterior.variables;
+  const medida = pregunta ? medidaPara(tipo, pregunta) : anterior.medida;
+  const conCruce = medida === "cruce";
+  const consulta: Consulta = { ...anterior, medida, variables, cruce: conCruce ? anterior.cruce : null };
+  return { ...bloque, tipo, consulta };
+}
+
+/** Tope de preguntas de un bloque de varias (Escala, Tabla): `TABLERO_MAX_PARTES` del motor. */
+export const TOPE_DE_PREGUNTAS = 12;
+/** Tope de cifras de una fila de cifras: `TABLERO_MAX_ITEMS` del motor. */
+export const TOPE_DE_CIFRAS = 6;
+
+/** Tipos que llevan varias preguntas a la vez. */
+export const DE_VARIAS_PREGUNTAS: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["escala", "tabla", "mapa_calor", "radar"]);
+
+/**
+ * Preguntas que se pueden sumar a un bloque de varias: del mismo tipo y, si la
+ * fuente lo dice, con la misma lista de opciones que la primera. Sin las que
+ * ya tiene ni las excluidas del tablero.
+ */
+export function preguntasQueSeSuman(
+  primera: Pick<VariableDeFuente, "tipo" | "lista"> | null,
+  variables: readonly VariableDeFuente[],
+  yaTiene: readonly string[],
+  excluidas: readonly string[],
+): VariableDeFuente[] {
+  return variables.filter(
+    (v) =>
+      !yaTiene.includes(v.variable) &&
+      !excluidas.includes(v.variable) &&
+      v.tipo !== "numerica" &&
+      v.tipo !== "multiple" &&
+      (!primera || (v.tipo === primera.tipo && (primera.lista === null || v.lista === primera.lista))),
+  );
+}

@@ -18,7 +18,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { ChevronDown, Filter, X } from "../../../../vendor/lucide-react";
-import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
+import { esEnunciado, rotuloCorto, rotulosSinRepetir } from "../modelo/rotulos";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { Filtro, FormaDeCorte } from "../modelo/tipos";
 
@@ -65,8 +65,31 @@ export function rotuloDelFiltro(f: FiltroDeLaBarra): { corto: string; completo: 
   return { corto, completo };
 }
 
+/**
+ * Rótulos de todos los filtros de la barra, sin repetidos: dos preguntas
+ * distintas nunca comparten rótulo (QA E1, hallazgo 4). Los que coinciden se
+ * alargan hasta distinguirse (`modelo/rotulos.ts`, `rotulosSinRepetir`).
+ */
+export function rotulosDeLaBarra(filtros: readonly FiltroDeLaBarra[]): Map<string, { corto: string; completo: string | null }> {
+  const cortos = rotulosSinRepetir(
+    filtros.map((f) => ({
+      clave: f.variable,
+      propio: esEnunciado(f.rotulo) ? null : f.rotulo,
+      enunciado: esEnunciado(f.rotulo) ? f.rotulo : (f.enunciado ?? f.rotulo),
+    })),
+  );
+  const out = new Map<string, { corto: string; completo: string | null }>();
+  for (const f of filtros) {
+    const corto = cortos.get(f.variable) ?? rotuloDelFiltro(f).corto;
+    const largo = f.enunciado ?? (esEnunciado(f.rotulo) ? f.rotulo : null);
+    out.set(f.variable, { corto, completo: largo && largo !== corto ? largo : null });
+  }
+  return out;
+}
+
 type ControlProps = {
   filtro: FiltroDeLaBarra;
+  rotulo: { corto: string; completo: string | null };
   elegido: string | null;
   bloqueado: boolean;
   elegir: (codigo: string | null) => void;
@@ -74,8 +97,8 @@ type ControlProps = {
 
 const CAUSA_TOPE = "Hasta dos filtros a la vez";
 
-function RotuloDelFiltro({ filtro, id, para }: { filtro: FiltroDeLaBarra; id: string; para?: string }) {
-  const { corto, completo } = rotuloDelFiltro(filtro);
+function RotuloDelFiltro({ rotulo, id, para }: { rotulo: { corto: string; completo: string | null }; id: string; para?: string }) {
+  const { corto, completo } = rotulo;
   const props = { className: "tb-filtro-rot", id, title: completo ?? undefined };
   return para ? (
     <label {...props} htmlFor={para}>
@@ -90,7 +113,7 @@ function RotuloDelFiltro({ filtro, id, para }: { filtro: FiltroDeLaBarra; id: st
   );
 }
 
-function Segmentado({ filtro, elegido, bloqueado, elegir }: ControlProps) {
+function Segmentado({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
   const idRotulo = useId();
   const grupo = useRef<HTMLDivElement>(null);
   const opciones: CategoriaDeFiltro[] = [{ codigo: "", etiqueta: "Todos" }, ...filtro.categorias];
@@ -105,7 +128,7 @@ function Segmentado({ filtro, elegido, bloqueado, elegir }: ControlProps) {
   };
   return (
     <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="segmentado">
-      <RotuloDelFiltro filtro={filtro} id={idRotulo} />
+      <RotuloDelFiltro rotulo={rotulo} id={idRotulo} />
       <div className="tb-segmentado" role="radiogroup" aria-labelledby={idRotulo} ref={grupo}>
         {opciones.map((o, i) => {
           const marcado = i === actual;
@@ -132,11 +155,11 @@ function Segmentado({ filtro, elegido, bloqueado, elegir }: ControlProps) {
   );
 }
 
-function Fichas({ filtro, elegido, bloqueado, elegir }: ControlProps) {
+function Fichas({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
   const idRotulo = useId();
   return (
     <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="fichas">
-      <RotuloDelFiltro filtro={filtro} id={idRotulo} />
+      <RotuloDelFiltro rotulo={rotulo} id={idRotulo} />
       <div className="tb-fichas" role="group" aria-labelledby={idRotulo}>
         {filtro.categorias.map((c) => {
           const marcado = elegido === c.codigo;
@@ -160,11 +183,11 @@ function Fichas({ filtro, elegido, bloqueado, elegir }: ControlProps) {
   );
 }
 
-function Desplegable({ filtro, elegido, bloqueado, elegir }: ControlProps) {
+function Desplegable({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
   const id = useId();
   return (
     <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="desplegable">
-      <RotuloDelFiltro filtro={filtro} id={`${id}-rot`} para={id} />
+      <RotuloDelFiltro rotulo={rotulo} id={`${id}-rot`} para={id} />
       <span className="tb-desplegable">
         <select
           id={id}
@@ -273,12 +296,14 @@ export function BarraFiltros({ filtros, activo, cruzarDos, alCambiar }: BarraFil
     };
   }, [abierto]);
 
+  const rotulos = rotulosDeLaBarra(filtros);
   const control = (f: FiltroDeLaBarra) => {
     const elegido = activo.find((a) => a.variable === f.variable)?.codigo ?? null;
     const Control = CONTROLES[formaDe(f)];
     return (
       <Control
         filtro={f}
+        rotulo={rotulos.get(f.variable) ?? rotuloDelFiltro(f)}
         elegido={elegido}
         bloqueado={lleno && elegido === null}
         elegir={(codigo) => alCambiar(siguienteFiltro(activo, f.variable, codigo, cruzarDos))}

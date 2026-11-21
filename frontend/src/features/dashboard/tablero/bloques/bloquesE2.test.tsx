@@ -1,0 +1,280 @@
+// @vitest-environment happy-dom
+/**
+ * Escala, Fila de cifras, Dona y Tabla con resultados de la forma que congeló
+ * el motor en E2 (`dashboard_tablero_resolver_partes.R`): contenedor con
+ * `partes`, situación y causas por parte, `sin_su_propio_filtro` en llano y el
+ * promedio todavía sin calcular. Cifras de acnur_acg.
+ */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";
+import { ESPACIO_PORCENTAJE as E } from "../modelo/formato";
+import { normalizarResultado } from "../modelo/normalizar";
+import type { Bloque, Resultado } from "../modelo/tipos";
+import { Dona, arcosDeLaDona } from "./Dona";
+import { Escala } from "./Escala";
+import { FilaCifras } from "./FilaCifras";
+import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
+import { componenteDe, tieneVista } from "./registro";
+import { Tabla } from "./Tabla";
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+function pintar(C: (p: BloqueProps) => JSX.Element, bloque: Bloque, carga: CargaDeBloque, rotulos: Record<string, string> = {}, filtro = contextoDePrueba().filtro) {
+  act(() => root.render(<C bloque={bloque} carga={carga} contexto={contextoDePrueba(filtro, rotulos)} resaltado={null} />));
+}
+const texto = () => host.textContent ?? "";
+const listo = (resultado: Resultado | null): CargaDeBloque => ({ estado: "listo", resultado });
+
+const ACUERDO: [string, string][] = [
+  ["1", "Totalmente en desacuerdo"],
+  ["2", "En desacuerdo"],
+  ["3", "Ni de acuerdo ni en desacuerdo"],
+  ["4", "De acuerdo"],
+  ["5", "Totalmente de acuerdo"],
+];
+const parteCruda = (variable: string, base: number | null, celdas: [string, string, number | null, number | null, string][], corte: unknown[] = [], avisos: unknown[] = []) => ({
+  clave: variable,
+  resultado: {
+    medida: "frecuencia",
+    variables: [variable],
+    cruce: null,
+    corte,
+    ponderado: false,
+    escala: "proporcion",
+    orden_filas: "cuestionario",
+    proporciones_suman_uno: true,
+    base,
+    avisos,
+    celdas: celdas.map(([codigo, etiqueta, valor, n, estado]) => ({ codigo, etiqueta, segmento_codigo: null, segmento_etiqueta: null, valor, n, denominador: n === null ? null : base, estado })),
+  },
+});
+function contenedor(partes: unknown[], extra: Record<string, unknown> = {}): Resultado {
+  const r = normalizarResultado({
+    medida: "frecuencia",
+    variables: partes.map((p) => (p as { clave: string }).clave),
+    cruce: null,
+    corte: [],
+    ponderado: false,
+    escala: "proporcion",
+    orden_filas: "consulta",
+    proporciones_suman_uno: null,
+    base: null,
+    avisos: [],
+    celdas: [],
+    partes,
+    ...extra,
+  });
+  if (!r) throw new Error("vacío");
+  return r;
+}
+
+const huyen = parteCruda("A1_leg", 1283, ACUERDO.map(([c, e], i) => [c, e, [0.0148, 0.0943, 0.3009, 0.5144, 0.0756][i], [19, 121, 386, 660, 97][i], "publicable"]));
+const pocos = parteCruda("A7_trust", 14, [["1", "Totalmente en desacuerdo", null, 5, "base_insuficiente"], ["2", "En desacuerdo", null, null, "suprimida"]], [{ variable: "E6_impact", codigo: "3" }]);
+const sinBase = parteCruda("A3_int", null, [], [{ variable: "E2_sex", codigo: "3" }], [{ codigo: "base_suprimida", mensaje: "x", etiquetas: [], codigos: [], casos: null }]);
+const escala = bloqueDePrueba("escala", { variables: ["A1_leg", "A7_trust", "A3_int"] }, { titulo: "Actitudes", enunciados: { A3_int: "Pueden integrarse" } });
+
+describe("Escala", () => {
+  it("una fila por parte, con la situación de cada una: tramos, conteos o la causa", () => {
+    pintar(Escala, escala, listo(contenedor([huyen, pocos, sinBase])), { A1_leg: "Huyen por violencia" });
+    const filas = [...host.querySelectorAll(".tb-escala-fila")];
+    expect(filas).toHaveLength(3);
+    expect(filas[0].querySelector(".tb-escala-rot")?.textContent).toBe("Huyen por violencia");
+    expect(filas[0].querySelectorAll(".tb-seg")).toHaveLength(5);
+    expect((filas[0].querySelectorAll<HTMLElement>(".tb-seg")[3]).style.flexBasis).toBe("51.440%");
+    expect(filas[0].querySelectorAll(".tb-seg")[3].textContent).toBe("51");
+    // Base de 5 a 29: conteos, ningún tramo proporcional.
+    expect(filas[1].querySelector(".tb-seg")).toBeNull();
+    expect(filas[1].querySelector(".tb-escala-conteo")?.textContent).toContain("5");
+    expect(filas[1].querySelector(".tb-escala-rot")?.textContent).toBe("A7_trust");
+    // Base suprimida en una parte: su causa en la pista, no un bloque entero sin cifra.
+    expect(filas[2].querySelector(".tb-escala-rot")?.textContent).toBe("Pueden integrarse");
+    expect(filas[2].querySelector(".tb-escala-pista.is-vacia")?.textContent).toBe("Este filtro tiene menos de 5 casos.");
+    expect(texto()).toContain("14 casos: se muestran conteos, sin porcentajes");
+    expect(texto()).toContain("Base: de 14 a 1,283 casos.");
+    expect(host.querySelector(".tb-escala-ley")?.children).toHaveLength(5);
+  });
+
+  it("una sola pregunta llega sin partes y se dibuja como una fila sin rótulo", () => {
+    const una = resultadoDePrueba("frecuencia", 1283, ACUERDO.map(([c, e], i) => [c, e, [0.1, 0.2, 0.3, 0.3, 0.1][i], 100, "publicable"]));
+    pintar(Escala, bloqueDePrueba("escala", { variables: ["A1_leg"] }, { titulo: "Huyen" }), listo(una));
+    expect(host.querySelectorAll(".tb-escala-fila")).toHaveLength(1);
+    expect(host.querySelector(".tb-escala-rot")).toBeNull();
+  });
+
+  it("varias preguntas sin partes: todavía no se calcula, sin dibujar nada incompleto", () => {
+    pintar(Escala, escala, listo(contenedor([]).partes.length ? null : { ...contenedor([huyen]), partes: [] }));
+    expect(texto()).toContain("Todavía no se calcula");
+    expect(host.querySelector(".tb-seg")).toBeNull();
+  });
+
+  it("preguntas con otra lista: sin leyenda común y lo dice", () => {
+    const otra = contenedor([huyen, pocos], { avisos: [{ codigo: "partes_con_otra_lista", mensaje: "x", variables: ["M3_edu"] }] });
+    pintar(Escala, bloqueDePrueba("escala", { variables: ["A1_leg", "A7_trust"] }), listo(otra));
+    expect(host.querySelector<HTMLElement>(".tb-escala-ley")?.hidden).toBe(true);
+    expect(texto()).toContain("Las preguntas no comparten opciones");
+  });
+});
+
+describe("Fila de cifras", () => {
+  const items = [
+    { id: "i_casos", medida: "conteo" as const, variables: [], codigo: null },
+    { id: "i_mujeres", medida: "frecuencia" as const, variables: ["E2_sex"], codigo: "2" },
+    { id: "i_edad", medida: "promedio" as const, variables: ["edad"], codigo: null },
+  ];
+  const fila = bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items }, { titulo: "La muestra en tres cifras" });
+  const mujer = [{ variable: "E2_sex", codigo: "2" }];
+  const r = normalizarResultado({
+    medida: "conteo",
+    variables: [],
+    cruce: null,
+    corte: mujer,
+    ponderado: false,
+    escala: "conteo",
+    orden_filas: "consulta",
+    proporciones_suman_uno: null,
+    base: null,
+    avisos: [],
+    celdas: [],
+    partes: [
+      { clave: "i_casos", resultado: { medida: "conteo", variables: [], cruce: null, corte: mujer, ponderado: false, escala: "conteo", orden_filas: "cuestionario", proporciones_suman_uno: null, base: 641, avisos: [], celdas: [{ codigo: "casos", etiqueta: "Casos", segmento_codigo: null, segmento_etiqueta: null, valor: 641, n: 641, denominador: null, estado: "publicable" }] } },
+      {
+        clave: "i_mujeres",
+        resultado: {
+          medida: "frecuencia",
+          variables: ["E2_sex"],
+          cruce: null,
+          corte: [],
+          ponderado: false,
+          escala: "proporcion",
+          orden_filas: "cuestionario",
+          proporciones_suman_uno: true,
+          base: 1283,
+          avisos: [{ codigo: "sin_su_propio_filtro", mensaje: "x", variables: ["E2_sex"] }],
+          celdas: [
+            { codigo: "1", etiqueta: "Hombre", segmento_codigo: null, segmento_etiqueta: null, valor: 0.5004, n: 642, denominador: 1283, estado: "publicable" },
+            { codigo: "2", etiqueta: "Mujer", segmento_codigo: null, segmento_etiqueta: null, valor: 0.4996, n: 641, denominador: 1283, estado: "publicable" },
+          ],
+        },
+      },
+    ],
+  });
+
+  it("una cifra por ítem, con la celda de su código y la nota en llano de la cifra sin su propio filtro", () => {
+    pintar(FilaCifras, fila, listo(r), { E2_sex: "Sexo" }, mujer);
+    const cifras = [...host.querySelectorAll(".tb-cifras > .tb-cifra")];
+    expect(cifras).toHaveLength(3);
+    expect(cifras[0].querySelector(".tb-cifra-num")?.textContent).toBe("641");
+    expect(cifras[0].querySelector(".tb-cifra-rot")?.textContent).toBe("Casos");
+    expect(cifras[1].querySelector(".tb-cifra-num")?.textContent).toBe(`50.0${E}%`);
+    expect(cifras[1].querySelector(".tb-cifra-rot")?.textContent).toBe("Sexo: Mujer");
+    expect(cifras[1].querySelector(".tb-cifra-nota")?.textContent).toBe("Total del estudio: el filtro activo es de esta misma pregunta");
+    expect(texto()).not.toContain("sin_su_propio_filtro");
+    expect(texto()).not.toContain("E2_sex");
+    // El promedio todavía no se calcula: su estado y su causa, sin cifra.
+    expect(cifras[2].textContent).toContain("Todavía no se calcula");
+    expect(cifras[2].querySelector("b.tb-cifra-num")).toBeNull();
+    expect(host.querySelector(".tb-cifras")?.getAttribute("data-qa-geometry-contract")).toBe("equal");
+  });
+
+  it("sin partes en el resultado: todavía no se calcula", () => {
+    pintar(FilaCifras, fila, listo(resultadoDePrueba("conteo", 1283, [["casos", "Casos", 1283, 1283, "publicable", null]])));
+    expect(texto()).toContain("Todavía no se calcula");
+  });
+});
+
+const sexo = resultadoDePrueba("frecuencia", 1283, [
+  ["1", "Hombre", 0.5004, 642, "publicable"],
+  ["2", "Mujer", 0.4996, 641, "publicable"],
+  ["3", "Otro", null, null, "suprimida"],
+]);
+const donaB = bloqueDePrueba("dona", { variables: ["E2_sex"] }, { titulo: "Sexo" });
+
+describe("Dona", () => {
+  it("publicable: un arco por opción con cifra, la mayor al centro y la leyenda con todas", () => {
+    expect(arcosDeLaDona(sexo).map((a) => [a.desde.toFixed(2), a.largo.toFixed(2)])).toEqual([
+      ["0.00", "50.04"],
+      ["50.04", "49.96"],
+    ]);
+    pintar(Dona, donaB, listo(sexo));
+    expect(host.querySelectorAll(".tb-dona-arco")).toHaveLength(2);
+    expect(host.querySelector(".tb-dona-centro b")?.textContent).toBe(`50.0${E}%`);
+    expect(host.querySelector(".tb-dona-centro small")?.textContent).toBe("Hombre");
+    const ley = [...host.querySelectorAll(".tb-dona-ley li")].map((li) => li.querySelector("b")?.textContent);
+    expect(ley).toEqual([`50.0${E}%`, `50.0${E}%`, "Menos de 5 casos"]);
+    expect(texto()).toContain("Base: 1,283 casos.");
+  });
+
+  it("base de 5 a 29: sin anillo, conteos en la leyenda", () => {
+    const pocos = resultadoDePrueba("frecuencia", 22, [
+      ["1", "Hombre", null, 15, "base_insuficiente"],
+      ["2", "Mujer", null, 7, "base_insuficiente"],
+    ]);
+    pintar(Dona, donaB, listo(pocos));
+    expect(host.querySelector("svg")).toBeNull();
+    expect(texto()).toContain("15 casos");
+    expect(texto()).not.toContain("%");
+  });
+
+  it("base menor que 5: sin cifra y su causa", () => {
+    pintar(Dona, donaB, listo(resultadoDePrueba("frecuencia", null, [], [{ variable: "M3_edu", codigo: "1" }])));
+    expect(texto()).toContain("Sin cifra con este filtro");
+    expect(texto()).toContain("Este filtro tiene menos de 5 casos.");
+  });
+});
+
+describe("Tabla", () => {
+  it("una pregunta: opción, casos y porcentaje, con la base al pie", () => {
+    pintar(Tabla, bloqueDePrueba("tabla", { variables: ["E2_sex"] }), listo(sexo));
+    const filas = [...host.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((c) => c.textContent));
+    expect(filas).toEqual([
+      ["Hombre", "642", `50.0${E}%`],
+      ["Mujer", "641", `50.0${E}%`],
+      ["Otro", "", "Menos de 5 casos"],
+    ]);
+    expect(host.querySelector("tfoot")?.textContent).toContain("1,283");
+    expect(host.querySelectorAll("th[scope='col']")).toHaveLength(3);
+  });
+
+  it("varias preguntas: una fila por parte, cada una con su base y su situación", () => {
+    pintar(Tabla, escala, listo(contenedor([huyen, pocos, sinBase])), { A1_leg: "Huyen por violencia" });
+    const filas = [...host.querySelectorAll("tbody tr")];
+    expect(filas[0].querySelector("th")?.textContent).toBe("Huyen por violencia");
+    expect(filas[0].children[1].textContent).toBe("1,283");
+    expect(filas[0].children[5].textContent).toBe(`51.4${E}%`);
+    expect(filas[1].children[2].textContent).toBe("Sin porcentaje");
+    expect(filas[2].querySelector(".is-causa")?.textContent).toBe("Este filtro tiene menos de 5 casos.");
+  });
+});
+
+describe("registro", () => {
+  it("los cuatro tipos de E2 tienen vista propia", () => {
+    for (const t of ["escala", "fila_cifras", "dona", "tabla"] as const) {
+      expect(tieneVista(t)).toBe(true);
+      expect(componenteDe(t).name).not.toBe("BloqueSinVista");
+    }
+  });
+});
+
+describe("rótulo de una cifra de la fila", async () => {
+  const { rotuloDeItem } = await import("./FilaCifras");
+  const r = resultadoDePrueba("frecuencia", 1283, [["2", "Mujer", 0.5, 641, "publicable"]]);
+  const item = { id: "i", medida: "frecuencia" as const, variables: ["P1"], codigo: "2" };
+  it("sin dos signos seguidos entre la pregunta y la opción", () => {
+    const con = (enunciado: string) => bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items: [item] }, { enunciados: { P1: enunciado } });
+    expect(rotuloDeItem(con("¿Cuál es su sexo?"), item, r, {})).toBe("¿Cuál es su sexo? Mujer");
+    expect(rotuloDeItem(con("Huyen por violencia o persecución."), item, r, {})).toBe("Huyen por violencia o persecución: Mujer");
+  });
+});

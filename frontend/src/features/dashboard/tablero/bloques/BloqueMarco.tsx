@@ -13,7 +13,7 @@ import { useId, type ReactNode } from "react";
 import { CATALOGO } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
-import { esEnunciado, rotuloDePregunta } from "../modelo/rotulos";
+import { esEnunciado, tituloDePregunta } from "../modelo/rotulos";
 import type { Bloque, ObjetoLibre, Resultado, Tablero } from "../modelo/tipos";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoVacio } from "./estados";
 
@@ -34,20 +34,18 @@ export function enteroDelAspecto(aspecto: ObjetoLibre, clave: string, partida: n
 /**
  * Título del bloque. El que puso el analista, tal cual si es un rótulo; si es
  * el enunciado de la pregunta (lo que la plantilla pone de partida), el rótulo
- * corto del documento o su recorte (`modelo/rotulos.ts`). Nunca el nombre del
- * tipo de bloque cuando el bloque tiene pregunta. `completo` es el enunciado
- * entero cuando el título lo acorta: va al pasar el puntero y en la descripción
- * accesible.
+ * del documento o, sin él, el enunciado completo, que la hoja recorta a dos
+ * líneas y deja entero en `title` (`modelo/rotulos.ts`, `tituloDePregunta`).
+ * No se recorta por palabras: dos preguntas distintas daban el mismo título.
+ * Nunca el nombre del tipo de bloque cuando el bloque tiene pregunta.
+ * `completo` es el enunciado cuando el título es otro texto (el rótulo).
  */
 export function tituloCompletoDelBloque(bloque: Bloque, rotulos: Tablero["rotulos"]): { titulo: string; completo: string | null } {
   const propio = textoDelAspecto(bloque.aspecto, "titulo");
   const variables = bloque.consulta?.variables ?? [];
   const variable = variables.length === 1 ? variables[0] : null;
   if (propio && !esEnunciado(propio)) return { titulo: propio, completo: null };
-  if (propio) {
-    const r = rotuloDePregunta(variable, propio, rotulos);
-    return { titulo: r.rotulo, completo: r.completo };
-  }
+  if (propio) return tituloDePregunta(variable, propio, rotulos);
   if (variable) return { titulo: rotulos[variable] ?? variable, completo: null };
   if (bloque.consulta?.medida === "conteo") return { titulo: "Casos", completo: null };
   return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
@@ -100,7 +98,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, children }: BloqueMa
     <article className="tb-bloque" data-tipo={bloque.tipo} aria-labelledby={idTitulo}>
       <header className="tb-bloque-cab">
         <div className="tb-bloque-tits">
-          <h3 className="tb-bloque-titulo" id={idTitulo} title={completo ?? undefined} aria-description={completo ?? undefined}>
+          <h3 className="tb-bloque-titulo" id={idTitulo} title={completo ?? titulo} aria-description={completo ?? undefined}>
             {titulo}
           </h3>
           {subtitulo ? <p className="tb-bloque-sub">{subtitulo}</p> : null}
