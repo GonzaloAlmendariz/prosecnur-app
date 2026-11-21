@@ -258,6 +258,32 @@ Gonzalo aprobó el prototipo ("El prototipo tiene mi aprobación") y decidió c�
 - **Filas de una tabla.** Qué filas y columnas trae una tabla no depende de los casos del estado: con un filtro son las de la tabla sin filtro, y una base menor que 5 no trae ninguna. Si un estado listara solo las opciones con casos, se sabría qué respondió un grupo de menos de 5 personas aunque no se publique ninguna cifra.
 - **Clic en un gráfico.** En el tablero publicado un clic resalta la categoría en los demás bloques y no filtra, salvo que el analista lo cambie para un bloque. Se filtra desde la barra de filtros.
 
+## Enmienda del 2026-11-21: protección entre estados, promedio y agrupaciones
+
+Decisiones de Gonzalo del 2026-11-21 tras dos pasadas de revisión metodológica sobre el motor de la etapa E3.
+
+- **Protección entre categorías de un filtro (P14).** La regla de la sección 7 protegía cada tabla por separado, y una
+  celda oculta con filtro se despejaba como el total del estudio menos las demás categorías del filtro. Las categorías
+  de cada filtro declarado se calculan juntas: cada fila debe sumar la celda del estado sin ese filtro, y se oculta la
+  celda visible de menor n hasta que ninguna fila deje una sola celda oculta. Vale para frecuencias, respuesta
+  múltiple, grupos, promedio, media y partes. La afirmación de la sección 7 de que una celda tiene el mismo estado por
+  el camino del cruce y por el del filtro pasa a ser una obligación del motor.
+- **Dos filtros y cruce con filtro (P18).** Con dos variables de corte la protección por filas no basta. El motor
+  comprueba que ninguna celda oculta quede determinada por lo publicado (celdas visibles, bases de estado, sumas al
+  estado padre en cada eje, grupos, promedio) y oculta celdas hasta que así sea; si no converge, ese bloque no se
+  publica con esos dos filtros.
+- **Total de comparación (P15).** `comparar_total` compara con la cifra del estudio, sin filtro fijo ni del lector, y se
+  rotula "Total del estudio" con su base.
+- **Promedio (P16, P19).** Solo en preguntas cuya lista de opciones el analista confirmó como escala en la sección
+  Datos; la detección de Analítica solo propone. Entran los códigos sustantivos declarados; un código que parece
+  especial y no está configurado hace fallar la medida. La base de un promedio son los casos válidos.
+- **Agrupaciones (P17).** El n de un grupo es la suma de los n de sus opciones y el mínimo de casos se aplica después de
+  sumar. Su base es la de la tabla, que incluye "no sabe" y "no responde". Los grupos de una pregunta no se solapan. Un
+  grupo cuya suma admite un solo reparto entre sus opciones ocultas no se publica. Los extremos favorable y
+  desfavorable exigen escala confirmada.
+- **Costo conocido.** Con un filtro, en el proyecto de referencia `acnur_acg`, 122 de 692 celdas antes visibles pasan a
+  ocultas (17.6 %).
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
