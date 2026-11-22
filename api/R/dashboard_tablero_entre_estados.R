@@ -356,18 +356,25 @@
 
 .tablero_cache_familias <- new.env(parent = emptyenv())
 
-#' Memoria de la sesión para la firma vigente de su base
+#' Memoria de la sesión para la firma vigente de una base
+#'
+#' Una por base (varias bases, contrato E3 §15): las familias de estados de una
+#' base no sirven para otra, y la firma de cada una cambia por su cuenta.
+#' @param base_datos Base de la fuente; `NULL` es la activa.
 #' @keywords internal
-.tablero_ee_memoria_sesion <- function(sid) {
+.tablero_ee_memoria_sesion <- function(sid, base_datos = NULL) {
   if (is.null(sid)) return(NULL)
-  firma <- tryCatch(.tablero_cache_firma(sid), error = function(e) NA_character_)
+  firma <- tryCatch(.tablero_cache_firma(sid, base_datos), error = function(e) NA_character_)
   if (is.na(firma)) return(NULL)
   muertas <- setdiff(ls(.tablero_cache_familias, all.names = TRUE), ls(.session_env, all.names = TRUE))
   if (length(muertas)) rm(list = muertas, envir = .tablero_cache_familias)
-  actual <- .tablero_cache_familias[[sid]]
+  clave <- base_datos %||% ""
+  todas <- .tablero_cache_familias[[sid]] %||% list()
+  actual <- todas[[clave]]
   if (is.null(actual) || !identical(actual$firma, firma)) {
     actual <- list(firma = firma, env = new.env(parent = emptyenv()))
-    assign(sid, actual, envir = .tablero_cache_familias)
+    todas[[clave]] <- actual
+    assign(sid, todas, envir = .tablero_cache_familias)
   }
   actual$env
 }

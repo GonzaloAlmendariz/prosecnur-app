@@ -81,33 +81,132 @@
 
 # --- Fuente ----------------------------------------------------------------------
 
-#' Base e instrumento con que Analítica calcula para la sesión
+#' Bases que Analítica prepara para la sesión y cuál es la activa
 #'
-#' Mismo camino que la vista previa de Frecuencias: base analítica activa,
-#' preparada con la configuración de Analítica. Sin base analítica, 409. La
-#' fuente del cruce (la de Cruces) se prepara la primera vez que se pide.
-#' @param sid Sesión.
-#' @return Lista con `sid`, `base`, `bases`, `data`, `instrumento`, `survey`,
-#'   `orders_list`, `codigos_especiales`, `mostrar_todo`, `ponderado`, `peso`
-#'   (nombre de la columna o `NULL`), `avisos` y `cache` (entorno).
+#' Las mismas fuentes que la vista previa de Frecuencias
+#' (`.frecuencias_preview_fuentes`): `.load_rp_sources()` y, como base activa, la
+#' que Analítica elige entre las de su recorte. Sin base analítica, 409.
+#' @return `list(data_sources, inst_sources, activa, nombres)`.
 #' @keywords internal
-.tablero_fuente <- function(sid) {
-  f <- tryCatch(.frecuencias_preview_fuentes(sid), api_error = function(e) {
+.tablero_fuentes_preparadas <- function(sid) {
+  src <- tryCatch(.load_rp_sources(sid), api_error = function(e) {
     if (identical(e$code, "E_NO_RP_DATA")) {
       stop_api(409, "E_TABLERO_SIN_BASE",
                "El tablero no tiene de dónde calcular: el estudio todavía no tiene base analítica preparada. Prepárala en Procesamiento, sección Analítica.")
     }
     stop(e)
   })
-  cfg <- .analitica_cfg_with_effective_source(sid, .analitica_get_config(sid))
+  scoped <- estudio_processing_filter_sources(sid, src$data_sources, src$inst_sources)
+  if (!length(scoped$data_sources)) {
+    stop_api(409, "E_TABLERO_SIN_BASE",
+             "El tablero no tiene de dónde calcular: el estudio todavía no tiene base analítica preparada. Prepárala en Procesamiento, sección Analítica.")
+  }
+  list(data_sources = src$data_sources, inst_sources = src$inst_sources,
+       activa = .analitica_active_source_name(sid, names(scoped$data_sources)),
+       nombres = names(src$data_sources))
+}
+
+#' Configuración de Analítica con que se lee UNA base (decisión D7)
+#'
+#' La base activa se lee exactamente como la vista previa de Frecuencias
+#' (`.analitica_get_config`). Otra base, con la suya: si el estudio tiene la
+#' configuración por base (ADR 0061), la propia o, si no tiene, la de partida,
+#' sin heredar la de otra base; si no, la del estudio. Las recodificaciones de
+#' Codificación (`grupos_recod`) son las de esa base.
+#' @return `list(cfg, propia)`: `propia` es FALSE si la base no tiene configuración propia.
+#' @keywords internal
+.tablero_cfg_de_base <- function(sid, base, activa = NULL) {
+  s <- session_get(sid)
+  activa <- activa %||% (estudio_active_base(sid) %||% NA_character_)
+  por_base <- .analitica_config_es_por_base(sid)
+  if (is.null(base) || identical(base, activa) || !por_base) {
+    cfg <- .analitica_cfg_with_effective_source(sid, .analitica_get_config(sid))
+    propia <- !por_base || !is.null(.analitica_cfg_para_base(sid, base %||% activa, s))
+    return(list(cfg = cfg, propia = propia))
+  }
+  propia_cfg <- .analitica_cfg_para_base(sid, base, s)
+  cfg <- propia_cfg %||% .analitica_default_config()
+  cfg$grupos_recod <- tryCatch(codif_get(sid, "grupos_recod", source = base) %||% list(),
+                               error = function(e) list())
+  bases <- (s$estudio %||% list())$bases %||% list()
+  cfg$fuente_preferida <- .analitica_effective_source(s, cfg, bases[intersect(base, names(bases))])
+  list(cfg = cfg, propia = !is.null(propia_cfg))
+}
+
+#' Data e instrumento de una base, por la ruta de Analítica
+#'
+#' La de `.load_rp_sources()` si la prepara; si el estudio la recorta (hermanas
+#' independientes), con los mismos pasos por base de Analítica
+#' (`.armz_fuentes_hermanas`). Una base que el estudio no tiene o que no se puede
+#' preparar falla con E_TABLERO_BASE y su causa.
+#' @keywords internal
+.tablero_par_de_base <- function(sid, base, preparadas, cfg) {
+  if (base %in% names(preparadas$data_sources)) {
+    return(list(data = preparadas$data_sources[[base]], inst = preparadas$inst_sources[[base]]))
+  }
+  s <- session_get(sid)
+  nombres <- names(((s$estudio %||% list())$bases) %||% list())
+  if (!base %in% nombres) {
+    .tablero_base_error(409, sprintf("La base '%s' no está en el estudio.", base),
+                        base_datos = base, motivo = "no_existe", bases = as.list(nombres))
+  }
+  extra <- tryCatch(.armz_fuentes_hermanas(sid, base, cfg), api_error = function(e) e)
+  if (inherits(extra, "api_error") || !is.data.frame(extra$data_sources[[base]])) {
+    causa <- if (inherits(extra, "api_error")) extra$message else "no trae data"
+    .tablero_base_error(409,
+      sprintf("La base '%s' no está preparada para calcular: %s Prepárala en Procesamiento, sección Analítica.",
+              base, causa),
+      base_datos = base, motivo = "no_preparada")
+  }
+  list(data = extra$data_sources[[base]], inst = extra$inst_sources[[base]])
+}
+
+#' Base e instrumento con que Analítica calcula una base
+#'
+#' Mismo camino que la vista previa de Frecuencias para esa base:
+#' `.analitica_frecuencias_args_fn()` con la configuración de ESA base
+#' (`.tablero_cfg_de_base`), su peso declarado y, en una hija de repeats, las
+#' columnas de su madre. La fuente del cruce (la de Cruces) se prepara la primera
+#' vez que se pide.
+#' @param sid Sesión.
+#' @param base_datos Base del estudio; `NULL` es la activa (la de siempre).
+#' @param preparadas `.tablero_fuentes_preparadas()` ya leídas (un pedido con
+#'   varias bases las lee una vez).
+#' @return Lista con `sid`, `base`, `rotulo_base`, `bases`, `activa`,
+#'   `configurada`, `data`, `instrumento`, `survey`, `orders_list`,
+#'   `codigos_especiales`, `mostrar_todo`, `ponderado`, `peso` (nombre de la
+#'   columna o `NULL`), `avisos` y `cache` (entorno).
+#' @keywords internal
+.tablero_fuente <- function(sid, base_datos = NULL, preparadas = NULL) {
+  preparadas <- preparadas %||% .tablero_fuentes_preparadas(sid)
+  base <- base_datos %||% preparadas$activa
+  # Un estudio de una sola fuente cuyo nombre difiere del de la base activa: es la misma base.
+  if (!base %in% preparadas$nombres && length(preparadas$nombres) == 1L &&
+      identical(base, estudio_active_base(sid) %||% NA_character_)) {
+    base <- preparadas$nombres[[1]]
+  }
+  cb <- .tablero_cfg_de_base(sid, base, preparadas$activa)
+  cfg <- cb$cfg
+  par <- .tablero_par_de_base(sid, base, preparadas, cfg)
   avisos <- list()
   args <- withCallingHandlers(
-    .analitica_frecuencias_args_fn(sid, cfg)(f$data, f$inst, f$base),
+    .analitica_frecuencias_args_fn(sid, cfg)(par$data, par$inst, base),
     warning = function(w) {
       avisos[[length(avisos) + 1L]] <<- list(codigo = "motor", mensaje = conditionMessage(w))
       invokeRestart("muffleWarning")
     }
   )
+  # Una hija de repeats: las columnas de su madre, para filtrarla por ellas (dashboard_tablero_bases.R).
+  args$data <- .tablero_hija_con_madre(sid, base, args$data, par$data, preparadas)
+  s <- session_get(sid)
+  rotulo <- .tablero_rotulo_base(s, .tablero_leer(s), base)$rotulo
+  if (!cb$propia) {
+    avisos[[length(avisos) + 1L]] <- list(
+      codigo = "base_sin_configuracion",
+      mensaje = sprintf("La base %s no tiene configuración propia de Analítica: se lee con la configuración de partida (sin pesos, sin exclusiones ni etiquetas propias).",
+                        rotulo),
+      base_datos = base, rotulo_base = rotulo)
+  }
   # Mismo completado de listas de respuestas que `.freq_reporte_contexto`.
   inst <- args$instrumento
   orders_freq <- .freq_augment_orders_list_from_choices(
@@ -116,8 +215,11 @@
   peso <- if ("peso" %in% names(args$data)) "peso" else NULL
   list(
     sid = sid,
-    base = f$base,
-    bases = as.list(f$bases),
+    base = base,
+    rotulo_base = rotulo,
+    bases = as.list(preparadas$nombres),
+    activa = preparadas$activa,
+    configurada = isTRUE(cb$propia),
     data = args$data,
     instrumento = inst,
     survey = inst$survey,
@@ -131,10 +233,10 @@
     # que Analítica detecta): solo en ellas se calcula el promedio de escala.
     ordinal_lists = as.character(unlist(args$ordinal_lists %||% character(0))),
     cache = new.env(parent = emptyenv()),
-    # Familias de estados y filas del total, por sesión y firma de la base
+    # Familias de estados y filas del total, por sesión, base y firma de la base
     # (dashboard_tablero_entre_estados.R). Se toma al final: preparar la fuente
     # pudo poblar la caché de Analítica, que entra en la firma.
-    memoria = .tablero_ee_memoria_sesion(sid)
+    memoria = .tablero_ee_memoria_sesion(sid, base)
   )
 }
 
@@ -147,6 +249,7 @@
   clave <- paste0("cruces::", segmento)
   if (!is.null(fuente$cache[[clave]])) return(fuente$cache[[clave]])
   sid <- fuente$sid
+  .tablero_exigir_cruce_en_la_activa(fuente, segmento)
   p <- .analitica_cruces_preparar(sid, modo = "estandar")
   sin_configuracion <- !is.null(p$vacio) || !fuente$base %in% names(p$data_sources)
   if (sin_configuracion) {
@@ -188,6 +291,26 @@
   )
   assign(clave, out, envir = fuente$cache)
   out
+}
+
+#' Un cruce se calcula con la configuración de Analítica de la base activa
+#'
+#' La preparación de Cruces (`.analitica_cruces_preparar`) revisa todas las
+#' bases con la configuración de la activa. Si el estudio tiene la configuración
+#' por base (ADR 0061), un cruce de otra base saldría con etiquetas, exclusiones
+#' y códigos especiales ajenos: no se calcula y se dice por qué.
+#' @keywords internal
+.tablero_exigir_cruce_en_la_activa <- function(fuente, segmento) {
+  activa <- fuente$activa %||% NA_character_
+  if (is.na(activa) || identical(fuente$base, activa) || !.analitica_config_es_por_base(fuente$sid)) {
+    return(invisible(TRUE))
+  }
+  s <- session_get(fuente$sid)
+  rot_activa <- .tablero_rotulo_base(s, .tablero_leer(s), activa)$rotulo
+  .tablero_base_error(409,
+    sprintf("Los cruces todavía se calculan solo en la base activa de Analítica (%s), con su configuración. Esta cifra es de la base %s: para cruzarla, activa esa base en Analítica.",
+            rot_activa, fuente$rotulo_base %||% fuente$base),
+    base_datos = fuente$base, activa = activa, segmento = segmento, motivo = "cruce_fuera_de_la_activa")
 }
 
 #' Con filtro, el cruce exige que la base de Cruces tenga las mismas filas que la analítica
@@ -1035,6 +1158,8 @@ TABLERO_TOPE_VARIABLES <- 2L
 #' `mostrar_casos`: el modo de las cifras (dashboard_tablero_modo.R).
 #' @keywords internal
 .tablero_fuente_con_documento <- function(fuente, documento) {
+  # Con varias bases, lo que el documento declara para la base de la fuente (dashboard_tablero_bases.R).
+  documento <- .tablero_documento_para_fuente(fuente, documento)
   fuente$escalas <- documento$escalas
   fuente$proteccion <- documento$proteccion %||% TABLERO_PROTECCION_DEFECTO
   fuente$mostrar_casos <- isTRUE(documento$mostrar_casos)
@@ -1052,6 +1177,17 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   fuente$segmentos <- segs
   fuente
+}
+
+#' El documento proyectado sobre la base de la fuente
+#'
+#' Un documento con `bases` se proyecta (`.tablero_documento_de_base`); uno ya
+#' plano (la forma de antes o una proyección) vuelve igual.
+#' @keywords internal
+.tablero_documento_para_fuente <- function(fuente, documento) {
+  if (is.null(documento) || !"bases" %in% names(documento) || is.null(fuente$base)) return(documento)
+  info <- .tablero_bases_info(fuente$sid)
+  .tablero_documento_de_base(documento, fuente$base, info, fuente$activa %||% info$activa)
 }
 
 # Filtro fijo de la página de cada bloque: el de `pagina` o, sin ella, el de la
@@ -1084,11 +1220,35 @@ TABLERO_TOPE_VARIABLES <- 2L
 .tablero_resolver_bloques <- function(fuente, bloques, cortes_declarados, corte = NULL,
                                       minimo = list(suprimir = 5L, insuficiente = 30L), pagina = NULL,
                                       documento = NULL) {
+  for (b in bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(.tablero_norm_consulta(b$consulta), b$id)
+  corte <- .tablero_corte_declarado(cortes_declarados, corte)
+  # Varias bases (dashboard_tablero_bases.R): el documento se lee proyectado sobre la base
+  # de la fuente y del corte del lector quedan los filtros que se aplican a esa base; los
+  # demás se avisan en cada bloque (`filtro_no_aplica`).
+  avisos_lector <- list()
+  avisos_pagina <- list()
+  if (!is.null(documento) && "bases" %in% names(documento)) {
+    info <- .tablero_bases_info(fuente$sid)
+    activa <- fuente$activa %||% info$activa
+    s <- session_get(fuente$sid)
+    reparto <- .tablero_corte_de_base(corte, documento, fuente$base, info, fuente, s, activa)
+    corte <- reparto$aplica
+    avisos_lector <- reparto$avisos
+    # El filtro fijo de una página de otra base que no se aplica a la base del bloque.
+    for (b in bloques) {
+      pg <- pagina %||% Find(function(p) b$id %in% vapply(p$bloques, `[[`, "", "id"), documento$paginas)
+      avisos_pagina[[b$id]] <- .tablero_avisos_filtro_pagina(documento, pg, fuente$base, info, s, activa)
+    }
+    documento <- .tablero_documento_de_base(documento, fuente$base, info, activa)
+    cortes_declarados <- documento$cortes
+    if (!is.null(pagina)) {
+      proyectada <- Filter(function(p) identical(p$id, pagina$id), documento$paginas)
+      if (length(proyectada)) pagina <- proyectada[[1]]
+    }
+  }
   # Escalas confirmadas y segmentos de los cruces del documento (promedio, extremos y
   # protección entre estados las leen de la fuente).
   if (!is.null(documento)) fuente <- .tablero_fuente_con_documento(fuente, documento)
-  for (b in bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(.tablero_norm_consulta(b$consulta), b$id)
-  corte <- .tablero_corte_declarado(cortes_declarados, corte)
   out <- list()
   for (b in bloques) {
     id <- .tablero_id(b$id, "un bloque")
@@ -1110,6 +1270,22 @@ TABLERO_TOPE_VARIABLES <- 2L
                                             agrupaciones = documento$agrupaciones,
                                             filtro_pagina = .tablero_filtro_pagina_de(id, pagina, documento),
                                             bloque = id)
+  }
+  .tablero_con_avisos_de_base(out, avisos_lector, avisos_pagina, bloques)
+}
+
+# Suma a cada resultado los filtros que no se aplican a su base: los del lector a
+# los bloques que responden al lector; el fijo de una página de otra base, a los
+# bloques de esa página. La ficha técnica no responde a filtros y no los lleva.
+.tablero_con_avisos_de_base <- function(out, lector, de_pagina, bloques) {
+  for (b in bloques) {
+    id <- b$id
+    r <- out[[id]]
+    if (is.null(r) || .tablero_es_ficha(b)) next
+    extra <- c(if (!isFALSE(b$consulta$cortes)) lector, de_pagina[[id]])
+    if (!length(extra)) next
+    r$avisos <- c(r$avisos, extra)
+    out[[id]] <- r
   }
   out
 }

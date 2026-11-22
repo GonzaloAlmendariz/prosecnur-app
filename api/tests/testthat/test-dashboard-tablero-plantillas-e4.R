@@ -80,7 +80,8 @@ for (slug in c("acnur_acg", "acrconta", "acnur_pdm")) {
       expect_identical(.tablero_normalizar(doc), doc, info = k)
       expect_identical(.tablero_plantilla(sid, k)$documento, doc, info = k)   # determinista
       # No confirma escalas ni propone agrupaciones ni logos: lo decide el analista.
-      expect_identical(doc$escalas, list(confirmadas = list(), descartadas = list()), info = k)
+      # Las escalas van por base (contrato E3 §15): sin ninguna confirmada es un objeto vacío.
+      expect_identical(doc$escalas, stats::setNames(list(), character(0)), info = k)
       expect_length(doc$agrupaciones, 0L)
       expect_identical(doc$identidad$logos, list())
       expect_false(doc$cortes$cruzar_dos)
@@ -267,7 +268,7 @@ test_that("sin preguntas que sirvan como filtro, Comparaciones y Perfil no se li
   vacias <- fuente
   unicas <- as.character(fuente$survey$name[grepl("^select_one", fuente$survey$type)])
   for (v in intersect(unicas, names(vacias$data))) vacias$data[[v]] <- NA
-  local_mocked_bindings(.tablero_fuente = function(sid) vacias)
+  local_mocked_bindings(.tablero_fuente = function(sid, ...) vacias)
   l <- .tablero_plantillas_lista(sid)
   claves <- vapply(l$plantillas, `[[`, "", "clave")
   expect_false(any(c("comparaciones", "perfil") %in% claves))

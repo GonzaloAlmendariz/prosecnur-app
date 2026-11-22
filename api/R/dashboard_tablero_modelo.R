@@ -6,24 +6,32 @@
 #   revision      entero; cada escritura manda `expected_revision` (409 si no coincide)
 #   identidad     titulo, subtitulo, logos[{id, alt}]
 #   tema          objeto libre; solo se validan los tipos (valores escalares)
-#   paletas       {lista: {codigo: "#RRGGBB"}}
-#   rotulos       {variable: texto}
-#   excluidas     [variable]
+#   bases         {predeterminada, rotulos}: la base que heredan las páginas y el
+#                 rótulo visible de cada base (dashboard_tablero_bases.R)
+#   paletas       {base_datos: {lista: {codigo: "#RRGGBB"}}}
+#   rotulos       {base_datos: {variable: texto}}
+#   excluidas     {base_datos: [variable]}
 #   cortes        variables (por nombre) que el lector puede usar como filtro,
-#                 `cruzar_dos` (si permite dos cortes cruzados) y
-#                 formas {variable: fichas | segmentado | desplegable}
+#                 `cruzar_dos` (si permite dos cortes cruzados),
+#                 formas {variable: fichas | segmentado | desplegable} y
+#                 origen {variable: base_datos} (de qué base es cada filtro)
 #   proteccion    "aviso" (por defecto) o "estricta"; mostrar_casos, booleano
 #                 (dashboard_tablero_modo.R)
 #   minimo_casos  suprimir (5) e insuficiente (30), umbrales del mínimo de casos
-#   agrupaciones  {variable: [{id, etiqueta, codigos[]}]}; `_otros` reservado
-#   escalas       {confirmadas: [list_name], descartadas: [list_name]}: listas de
-#                 opciones que el analista confirmó (o descartó) como escala
-#   territorio    {variable, nivel, ambitos[{codigo, ubigeo}]} o null
-#   paginas[]     id estable, nombre, icono, filtro {variable, codigo} o null y bloques[]
+#   agrupaciones  {base_datos: {variable: [{id, etiqueta, codigos[]}]}}; `_otros` reservado
+#   escalas       {base_datos: {confirmadas: [list_name], descartadas: [list_name]}}: listas
+#                 de opciones que el analista confirmó (o descartó) como escala
+#   territorio    {base_datos: {variable, nivel, ambitos[{codigo, ubigeo}]}}
+#                 Las seis capas van por base: un mismo nombre de pregunta es otra
+#                 pregunta en otra base (ADR 0061). Una capa plana se lee bajo la base
+#                 predeterminada (dashboard_tablero_bases.R).
+#   paginas[]     id estable, nombre, icono, base_datos (null hereda la predeterminada),
+#                 filtro {variable, codigo} o null y bloques[]
 #     bloque      id estable, tipo, posicion (rejilla de 12 columnas), consulta,
 #                 aspecto (incluye `formato`), interaccion y animacion (objetos libres)
 #       consulta  medida, variables, cruce, cortes, filtro {variable, codigo} o null,
-#                 items[{id, medida, variables, codigo}], comparar_total
+#                 items[{id, medida, variables, codigo}], comparar_total, base_datos
+#                 (null hereda la de la página) y comparar_bases[{base_datos, variable}]
 #   vistas[]      id, nombre, pagina, filtro[]
 #   recorridos[]  id, nombre, estilo, patron, pasos[]
 #
@@ -60,11 +68,12 @@ TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "prom
 
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
-.TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total")
+.TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total",
+                              "base_datos", "comparar_bases")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
-                               "recorridos", "escalas", "proteccion", "mostrar_casos")
-.TABLERO_CLAVES_PAGINA <- c("id", "nombre", "icono", "filtro", "bloques")
+                               "recorridos", "escalas", "proteccion", "mostrar_casos", "bases")
+.TABLERO_CLAVES_PAGINA <- c("id", "nombre", "icono", "filtro", "bloques", "base_datos")
 .TABLERO_CLAVES_BLOQUE <- c("id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion")
 .TABLERO_CLAVES_POSICION <- c("col", "fila", "ancho", "alto")
 .TABLERO_ID_REGEX <- "^[A-Za-z0-9_-]{1,64}$"
@@ -160,7 +169,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_cortes <- function(x) {
   x <- .tablero_objeto_libre(x, "cortes")
-  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas"))
+  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas", "origen"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("Los cortes del tablero traen un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
@@ -169,9 +178,13 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
     .tablero_invalido("E_TABLERO_INVALIDO", "'cruzar_dos' debe ser verdadero o falso.", campo = "cruzar_dos")
   }
   variables <- .tablero_nombres_variable(x$variables, "cortes.variables")
-  list(variables = variables,
-       cruzar_dos = isTRUE(x$cruzar_dos),
-       formas = .tablero_norm_formas(x$formas, variables))
+  out <- list(variables = variables,
+              cruzar_dos = isTRUE(x$cruzar_dos),
+              formas = .tablero_norm_formas(x$formas, variables))
+  # De qué base es cada filtro (dashboard_tablero_bases.R). Sin entradas no se escribe.
+  origen <- .tablero_norm_origen(x$origen, variables)
+  if (length(origen)) out$origen <- origen
+  out
 }
 
 .tablero_norm_minimo <- function(x) {
@@ -232,14 +245,20 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
                         bloque = bloque, campo = k)
     }
   }
-  list(medida = medida,
-       variables = .tablero_nombres_variable(x$variables, "variables", list(bloque = bloque)),
-       cruce = if (is.null(cruce)) NULL else trimws(cruce),
-       cortes = if (is.null(x$cortes)) TRUE else isTRUE(x$cortes),
-       # dashboard_tablero_modelo_capas.R
-       filtro = .tablero_norm_par(x$filtro, "consulta.filtro", list(bloque = bloque)),
-       items = .tablero_norm_items(x$items, bloque),
-       comparar_total = isTRUE(x$comparar_total))
+  out <- list(medida = medida,
+              variables = .tablero_nombres_variable(x$variables, "variables", list(bloque = bloque)),
+              cruce = if (is.null(cruce)) NULL else trimws(cruce),
+              cortes = if (is.null(x$cortes)) TRUE else isTRUE(x$cortes),
+              # dashboard_tablero_modelo_capas.R
+              filtro = .tablero_norm_par(x$filtro, "consulta.filtro", list(bloque = bloque)),
+              items = .tablero_norm_items(x$items, bloque),
+              comparar_total = isTRUE(x$comparar_total),
+              # La base del bloque; null hereda la de su página (dashboard_tablero_bases.R).
+              base_datos = .tablero_base_nombre(x$base_datos, "consulta.base_datos", list(bloque = bloque)))
+  # La misma pregunta en varias bases (dashboard_tablero_comparar_bases.R). Sin bases comparadas no se escribe.
+  comparar <- .tablero_norm_comparar_bases(x$comparar_bases, out, bloque)
+  if (length(comparar)) out$comparar_bases <- comparar
+  out
 }
 
 .tablero_norm_bloque <- function(x, pagina) {
@@ -314,6 +333,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   filtro <- .tablero_norm_par(x$filtro, "filtro", list(pagina = id))   # dashboard_tablero_modelo_capas.R
   .tablero_exigir_tope_variables(bloques, filtro, id)
   list(id = id, nombre = .tablero_texto(x$nombre, 120L), icono = .tablero_texto(x$icono, 60L),
+       base_datos = .tablero_base_nombre(x$base_datos, "base_datos", list(pagina = id)),
        filtro = filtro, bloques = bloques)
 }
 
@@ -336,17 +356,18 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 .tablero_vacio <- function() {
   list(schema = TABLERO_SCHEMA, revision = 0L,
        identidad = list(titulo = "", subtitulo = "", logos = list()),
+       bases = list(predeterminada = NULL, rotulos = .tablero_objeto_vacio()),
        tema = .tablero_objeto_vacio(),
        paletas = .tablero_objeto_vacio(),
        rotulos = .tablero_objeto_vacio(),
-       excluidas = list(),
+       excluidas = .tablero_objeto_vacio(),
        cortes = list(variables = list(), cruzar_dos = FALSE, formas = .tablero_objeto_vacio()),
        minimo_casos = TABLERO_MINIMO_DEFECTO,
        proteccion = TABLERO_PROTECCION_DEFECTO,
        mostrar_casos = FALSE,
        agrupaciones = .tablero_objeto_vacio(),
-       escalas = list(confirmadas = list(), descartadas = list()),
-       territorio = NULL,
+       escalas = .tablero_objeto_vacio(),
+       territorio = .tablero_objeto_vacio(),
        paginas = list(),
        vistas = list(),
        recorridos = list())
@@ -357,8 +378,13 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 #' Acepta el documento tal como vive en la sesión o como llega por JSON
 #' (`jsonlite::fromJSON(simplifyVector = FALSE)`). Un documento sin `schema` se
 #' lee como `tablero/v1`; uno con otro schema falla. Idempotente.
+#'
+#' Las capas por base (dashboard_tablero_bases.R): una capa plana se coloca bajo
+#' `bases.predeterminada` o, si el documento no la fija, bajo `base_activa`; sin
+#' ninguna de las dos, bajo `TABLERO_BASE_SIN_ESTUDIO` (la base única sin nombre).
+#' @param base_activa Base activa del estudio (`.estudio_active_base_name`).
 #' @keywords internal
-.tablero_normalizar <- function(x) {
+.tablero_normalizar <- function(x, base_activa = NULL) {
   if (is.null(x)) return(.tablero_vacio())
   if (!.tablero_es_objeto(x)) {
     .tablero_invalido("E_TABLERO_INVALIDO", "El tablero debe ser un objeto.")
@@ -383,30 +409,40 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   cortes <- .tablero_norm_cortes(x$cortes)
   identidad <- .tablero_norm_identidad(x$identidad)
   .tablero_exigir_imagen_de_bloques(paginas, identidad$logos)   # dashboard_tablero_modelo_capas.R
+  # Bases del tablero y capas por base (dashboard_tablero_bases.R).
+  bases <- .tablero_norm_bases(x$bases)
+  migrar <- bases$predeterminada %||% base_activa %||% TABLERO_BASE_SIN_ESTUDIO
+  capa <- function(k) .tablero_norm_capa(k, x[[k]], migrar)
   # Las capas que no son páginas ni bloques: dashboard_tablero_modelo_capas.R.
   list(schema = TABLERO_SCHEMA,
        revision = calc_int(x$revision, 0L, min = 0L),
        identidad = identidad,
+       bases = bases,
        tema = .tablero_norm_tema(x$tema),
-       paletas = .tablero_norm_paletas(x$paletas),
-       rotulos = .tablero_norm_rotulos(x$rotulos),
-       excluidas = .tablero_norm_excluidas(x$excluidas),
+       paletas = capa("paletas"),
+       rotulos = capa("rotulos"),
+       excluidas = capa("excluidas"),
        cortes = cortes,
        minimo_casos = .tablero_norm_minimo(x$minimo_casos),
        # Modo de las cifras (dashboard_tablero_modo.R).
        proteccion = .tablero_norm_proteccion(x$proteccion),
        mostrar_casos = .tablero_norm_mostrar_casos(x$mostrar_casos),
-       agrupaciones = .tablero_norm_agrupaciones(x$agrupaciones),
-       escalas = .tablero_norm_escalas(x$escalas),
-       territorio = .tablero_norm_territorio(x$territorio),
+       agrupaciones = capa("agrupaciones"),
+       escalas = capa("escalas"),
+       territorio = capa("territorio"),
        paginas = paginas,
        vistas = .tablero_norm_vistas(x$vistas, paginas, cortes),
        recorridos = .tablero_norm_recorridos(x$recorridos, paginas, cortes, identidad$logos))
 }
 
 #' Tablero de la sesión. No escribe ni marca el proyecto.
+#'
+#' Las capas planas de un documento anterior a las varias bases se leen bajo su
+#' base predeterminada o, si no la fija, bajo la base activa (sin escribir).
 #' @keywords internal
-.tablero_leer <- function(s) .tablero_normalizar(s[["dashboard_tablero"]] %||% NULL)
+.tablero_leer <- function(s) {
+  .tablero_normalizar(s[["dashboard_tablero"]] %||% NULL, base_activa = .tablero_base_activa_de_sesion(s))
+}
 
 #' ¿La sesión trae un tablero guardado (revisión 1 o más)? Lo usa el candado de
 #' versión (`.pulso_requiere_de`, ADR 0151 §3). No basta con mirar las páginas:
@@ -435,7 +471,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
              details = list(expected_revision = if (length(esperado) == 1L) esperado else NA_integer_,
                             current_revision = actual$revision))
   }
-  limpio <- .tablero_normalizar(documento)
+  limpio <- .tablero_normalizar(documento, base_activa = .tablero_base_activa_de_sesion(s))
   limpio$revision <- actual$revision + 1L
   session_set(sid, "dashboard_tablero", limpio)
   .tablero_cache_invalidar(sid)   # dashboard_tablero_cache.R

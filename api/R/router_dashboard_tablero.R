@@ -7,10 +7,15 @@
 # solo fuera del modo público: el tablero se edita en la app y se publica como
 # paquete, no por estas rutas.
 #
-#   GET  /api/dashboard/tablero           documento normalizado con su revisión
+#   GET  /api/dashboard/tablero           documento normalizado con su revisión y lo que dice de sus bases
+#                                         (dashboard_tablero_bases_servicio.R)
 #   PUT  /api/dashboard/tablero           guarda {documento, expected_revision}; 409 si la revisión no es la vigente
-#   POST /api/dashboard/tablero/resolver  {bloques?, consultas?, corte?}: resultados por id
-#   GET  /api/dashboard/tablero/fuente    base, casos, peso y variables con sus cortes
+#   POST /api/dashboard/tablero/resolver  {bloques?, consultas?, corte?, ficha?, base_datos?, errores_por_bloque?}:
+#                                         resultados por id
+#   GET  /api/dashboard/tablero/fuente?bases=a,b  base, casos, peso y variables con sus cortes; `por_base` con
+#                                         cada base pedida (dashboard_tablero_bases_servicio.R)
+#   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  preguntas de otras bases que la matriz
+#                                         de equivalencias propone comparar (dashboard_tablero_comparar_bases.R)
 #   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 #   GET  /api/dashboard/tablero/publicados  paquetes registrados en la sesión (dashboard_tablero_publicar.R)
@@ -21,7 +26,7 @@
 #                                         proyecto (dashboard_tablero_imagenes.R)
 #   GET  /api/dashboard/tablero/imagenes  imágenes registradas del tablero
 #   GET  /api/dashboard/tablero/imagen/<id>  bytes de una imagen registrada (acepta ?sid= para <img>)
-#   GET  /api/dashboard/tablero/geo?nivel=  áreas del mapa del estudio con su procedencia
+#   GET  /api/dashboard/tablero/geo?nivel=&base_datos=  áreas del mapa de una base con su procedencia
 #                                         (dashboard_tablero_geo.R)
 #   GET  /api/dashboard/tablero/recorridos/revision  avisos de cada paso de los recorridos contra la base
 #                                         (dashboard_tablero_recorridos.R); sin guardar nada
@@ -56,14 +61,20 @@
 
 # Cuerpo de POST /resolver:
 #   bloques    ids de bloque del documento guardado (corte con los cortes declarados, con caché)
-#   consultas  objeto id -> consulta suelta del editor (cualquier corte válido de la base, sin caché)
+#   consultas  objeto id -> consulta suelta del editor (cualquier corte válido de la base, sin caché);
+#              cada una puede traer su `base_datos` o `comparar_bases`
 #   corte      hasta dos pares {variable, codigo}
 #   ficha      TRUE pide además los datos de la ficha técnica (`ficha`), para un
 #              bloque que todavía no se guardó (dashboard_tablero_ficha.R)
+#   base_datos la base de esa ficha sin guardar; sin ella, la predeterminada
+#   errores_por_bloque  TRUE: un bloque que falla va en `errores` y los demás se resuelven
 .tablero_resolver_entrada <- function(body) {
-  .tablero_body_campos(body, c("bloques", "consultas", "corte", "ficha"))
-  if (!is.null(body$ficha) && !(is.logical(body$ficha) && length(body$ficha) == 1L && !is.na(body$ficha))) {
-    stop_api(400, "E_BAD_REQUEST", "'ficha' debe ser true o false.", details = list(campo = "ficha"))
+  .tablero_body_campos(body, c("bloques", "consultas", "corte", "ficha", "base_datos", "errores_por_bloque"))
+  for (k in c("ficha", "errores_por_bloque")) {
+    v <- body[[k]]
+    if (!is.null(v) && !(is.logical(v) && length(v) == 1L && !is.na(v))) {
+      stop_api(400, "E_BAD_REQUEST", sprintf("'%s' debe ser true o false.", k), details = list(campo = k))
+    }
   }
   bloques <- body$bloques
   if (!is.null(bloques)) {
@@ -77,7 +88,14 @@
   if (!is.null(consultas) && (!.tablero_es_objeto(consultas))) {
     stop_api(400, "E_BAD_REQUEST", "'consultas' debe ser un objeto de id a consulta.", details = list(campo = "consultas"))
   }
-  list(bloques = bloques, consultas = consultas %||% list(), corte = body$corte, ficha = isTRUE(body$ficha))
+  list(bloques = bloques, consultas = consultas %||% list(), corte = body$corte, ficha = isTRUE(body$ficha),
+       base_datos = .tablero_base_nombre(body$base_datos, "base_datos"),
+       errores_por_bloque = isTRUE(body$errores_por_bloque))
+}
+
+# Parámetro de consulta de texto: el primero, o NULL si falta o está vacío.
+.tablero_param <- function(x) {
+  if (is.character(x) && length(x) >= 1L && !is.na(x[[1]]) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else NULL
 }
 
 #' Serializador de las rutas del tablero: NA y NULL salen como null; un objeto
@@ -100,7 +118,7 @@ mount_dashboard_tablero <- function(pr) {
     # Lectura pura: no escribe la clave ni marca el proyecto.
     plumber::pr_get("/api/dashboard/tablero", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
-      list(ok = TRUE, documento = .tablero_leer(session_get(session_header(req))))
+      .tablero_documento_respuesta(session_get(session_header(req)))
     })) |>
 
     plumber::pr_put("/api/dashboard/tablero", serializer = .tablero_serializer(),
@@ -118,19 +136,15 @@ mount_dashboard_tablero <- function(pr) {
       documento <- .tablero_leer(session_get(sid))
       out <- list(ok = TRUE, revision = documento$revision, resultados = list(), consultas = list())
       if (!is.null(entrada$bloques) || (!length(entrada$consultas) && !entrada$ficha)) {
-        out$resultados <- .tablero_resolver_documento(sid, entrada$bloques, entrada$corte)$resultados
+        r <- .tablero_resolver_documento(sid, entrada$bloques, entrada$corte, entrada$errores_por_bloque)
+        out$resultados <- r$resultados
+        if (entrada$errores_por_bloque) out$errores <- r$errores
       }
       if (entrada$ficha) {
-        out$ficha <- .tablero_ficha_datos(.tablero_fuente(sid), documento$minimo_casos)   # dashboard_tablero_ficha.R
+        out$ficha <- .tablero_ficha_de_base(sid, entrada$base_datos)   # dashboard_tablero_bases_servicio.R
       }
       if (length(entrada$consultas)) {
-        fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
-        for (id in names(entrada$consultas)) {
-          out$consultas[[id]] <- .tablero_resolver_consulta(fuente, entrada$consultas[[id]], entrada$corte,
-                                                            documento$minimo_casos,
-                                                            filtros = documento$cortes,
-                                                            agrupaciones = documento$agrupaciones)
-        }
+        out$consultas <- .tablero_resolver_consultas(sid, entrada$consultas, entrada$corte)
       }
       out
     })) |>
@@ -197,11 +211,15 @@ mount_dashboard_tablero <- function(pr) {
     })) |>
 
     plumber::pr_get("/api/dashboard/tablero/geo", serializer = .tablero_serializer(),
-                    wrap_endpoint(function(req, res, nivel = NULL, ...) {
-      sid <- session_header(req)
-      documento <- .tablero_leer(session_get(sid))
-      nivel <- if (is.character(nivel) && length(nivel) >= 1L && nzchar(nivel[[1]])) nivel[[1]] else NULL
-      c(list(ok = TRUE), .tablero_geo_mapa(.tablero_fuente(sid), documento$territorio, nivel))
+                    wrap_endpoint(function(req, res, nivel = NULL, base_datos = NULL, ...) {
+      c(list(ok = TRUE), .tablero_geo_de_base(session_header(req), .tablero_param(base_datos), .tablero_param(nivel)))
+    })) |>
+
+    # Lectura pura: la matriz sugiere, el documento guarda lo que el analista elige (ADR 0103).
+    plumber::pr_get("/api/dashboard/tablero/equivalencias", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, base_datos = NULL, variable = NULL, ...) {
+      c(list(ok = TRUE), .tablero_equivalencias_respuesta(session_header(req), .tablero_param(base_datos),
+                                                          .tablero_param(variable)))
     })) |>
 
     # Lectura pura: sin recorridos no prepara la base.
@@ -211,10 +229,9 @@ mount_dashboard_tablero <- function(pr) {
     })) |>
 
     plumber::pr_get("/api/dashboard/tablero/fuente", serializer = .tablero_serializer(),
-                    wrap_endpoint(function(req, res, ...) {
-      sid <- session_header(req)
-      documento <- .tablero_leer(session_get(sid))
-      c(list(ok = TRUE), .tablero_fuente_resumen(.tablero_fuente_con_documento(.tablero_fuente(sid), documento),
-                                                     documento$minimo_casos))
+                    wrap_endpoint(function(req, res, bases = NULL, ...) {
+      pedidas <- .tablero_param(bases)
+      pedidas <- if (is.null(pedidas)) NULL else unique(trimws(strsplit(pedidas, ",", fixed = TRUE)[[1]]))
+      c(list(ok = TRUE), .tablero_fuente_respuesta(session_header(req), pedidas[nzchar(pedidas)]))
     }))
 }

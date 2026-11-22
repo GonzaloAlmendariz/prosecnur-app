@@ -87,7 +87,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
   "sin_casos",
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)
-  "listas", "lista", "confirmada", "opciones", "no_sustantiva"
+  "listas", "lista", "confirmada", "opciones", "no_sustantiva",
+  # varias bases (dashboard_tablero_bases.R, dashboard_tablero_comparar_bases.R): la base viaja como código
+  "bases", "predeterminada", "base_datos", "rotulo_base", "comparar_bases", "origen"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -96,9 +98,12 @@ TABLERO_PAQUETE_CLAVES <- c(
 .TABLERO_PAQUETE_CONTENEDORES_LIBRES <- c("tema", "aspecto", "interaccion", "animacion")
 
 # Contenedores con claves del estudio: solo sus primeros niveles son libres
-# (variables en rótulos, formas y agrupaciones; lista y código en paletas).
-# Debajo vuelve a regir la lista cerrada.
-.TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES <- c(paletas = 2L, rotulos = 1L, formas = 1L, agrupaciones = 1L)
+# (base y variable en rótulos y agrupaciones; base, lista y código en paletas;
+# base en escalas y territorio; variable en formas y en el origen de los
+# filtros). Debajo vuelve a regir la lista cerrada. Las bases van como código
+# (`b1`...; dashboard_tablero_paquete_bases.R).
+.TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES <- c(paletas = 3L, rotulos = 2L, formas = 1L, agrupaciones = 2L,
+                                             escalas = 1L, territorio = 1L, origen = 1L)
 
 # Lo que el documento guarda y no viaja al paquete publicado: la nota del
 # expositor de cada paso (material interno del analista; la nota de una
@@ -458,7 +463,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   q <- b$consulta
   fijos <- unique(c(pagina$filtro$variable, q$filtro$variable))
   lect <- setdiff(vapply(lector, `[[`, "", "variable"), fijos)
-  seg <- if (q$medida %in% c("cruce", "promedio")) q$cruce else NULL
+  # Un bloque que compara bases cuenta la base como eje (decisión D3).
+  seg <- if (length(q$comparar_bases %||% list())) "base_datos" else if (q$medida %in% c("cruce", "promedio")) q$cruce else NULL
   length(unique(c(fijos, lect))) + length(seg) <= TABLERO_TOPE_VARIABLES
 }
 
@@ -477,10 +483,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #'   `omitidos` lista los bloques que el visor pediría con más filtros de los que el
 #'   resolver admite (`{pagina, bloque, corte}`): no viajan en ese archivo y se avisan.
 #' @keywords internal
-.tablero_paquete_plan <- function(documento, categorias) {
+.tablero_paquete_plan <- function(documento, categorias, activa = NULL) {
   estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
   declaradas <- as.character(unlist(documento$cortes$variables))
-  territorio <- documento$territorio
   omitidos <- list()
   por_estado <- vector("list", length(estados))
   paginas <- lapply(documento$paginas, function(p) {
@@ -504,7 +509,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
           if (!length(corte) && .tablero_es_ficha(b)) agregar("todos.json", list(), list(), b$id)
           next
         }
-        cb <- .tablero_visor_corte_del_bloque(b, p, corte, territorio)
+        # El territorio de la base del bloque (dashboard_tablero_paquete_bases.R).
+        cb <- .tablero_visor_corte_del_bloque(b, p, corte, .tablero_territorio_del_bloque(documento, p, b, activa))
         aplica <- .tablero_visor_ordenar_corte(cb$aplica, declaradas)
         vars_fijos <- vapply(cb$fijos, `[[`, "", "variable")
         lector <- Filter(function(f) !f$variable %in% vars_fijos, aplica)
@@ -832,24 +838,24 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   }
   # Topes de partes de cada bloque (dashboard_tablero_resolver.R).
   .tablero_exigir_calculable_documento(documento)
-  # Con lo que el documento declara: escalas confirmadas y segmentos de sus cruces.
-  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
-  avanzar("base", percent = 10, message = "Base preparada")
-  .tablero_paquete_exigir_variables(fuente, documento)
-  # Un cruce que se publica con filtro exige que Cruces no quite filas de la base.
-  .tablero_paquete_exigir_cruces(fuente, documento)
-  # Cada código de cada agrupación existe en su pregunta, se use o no en un bloque.
-  .tablero_agrupaciones_validar(fuente, documento$agrupaciones)   # dashboard_tablero_agrupaciones.R
+  # Varias bases (dashboard_tablero_paquete_bases.R): una fuente por base, cada una con
+  # lo que el documento declara para ella. Un estudio de varias bases exige que el
+  # tablero fije la suya (D8); cada base se comprueba con su fuente: preguntas de
+  # texto, cruces con filtro sobre las mismas filas y códigos de sus agrupaciones.
+  ctx <- .tablero_ctx(sid, documento)
+  .tablero_paquete_exigir_bases(ctx)
+  avanzar("base", percent = 10, message = "Bases preparadas")
+  codigos <- .tablero_paquete_codigos_base(ctx)
   # Cada imagen citada es un archivo del proyecto que sigue ahí.
   imagenes <- .tablero_paquete_imagenes_metas(session_get(sid), documento)
   # Geometría de los mapas (dashboard_tablero_geo.R), comprobada antes de escribir nada.
-  geo <- .tablero_geo_recurso(fuente, documento)
-  categorias <- .tablero_paquete_categorias(fuente, documento)
+  geos <- .tablero_paquete_geo_bases(ctx, codigos)
+  categorias <- .tablero_paquete_categorias_bases(ctx)
   .tablero_paquete_exigir_tope(categorias, documento$cortes$cruzar_dos)
   # Cada paso de cada recorrido apunta a categorías, códigos e imágenes que existen
   # (dashboard_tablero_recorridos.R): si no, el paquete no se arma.
-  .tablero_recorridos_exigir(fuente, documento, session_get(sid), categorias)
-  plan <- .tablero_paquete_plan(documento, categorias)
+  .tablero_recorridos_exigir(.tablero_ctx_fuente(ctx), documento, session_get(sid), categorias, ctx = ctx)
+  plan <- .tablero_paquete_plan(documento, categorias, .tablero_ctx_activa(ctx))
 
   dir.create(destino, recursive = TRUE, showWarnings = FALSE)
   terminado <- FALSE
@@ -868,7 +874,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     .tablero_paquete_escribir_js(destino, ruta)
     registrar(.tablero_paquete_ruta_js(ruta), "js")
   }
-  escribir(.tablero_paquete_documento_publico(documento), "tablero.json", "documento")
+  rotulos_base <- vapply(names(codigos), function(b) .tablero_rotulo_base(ctx$s, documento, b)$rotulo, character(1))
+  escribir(.tablero_paquete_documento_codificado(.tablero_paquete_documento_publico(documento), codigos, rotulos_base),
+           "tablero.json", "documento")
 
   estados <- plan$estados
   total_archivos <- sum(vapply(plan$paginas, function(pg) length(pg$archivos), integer(1)))
@@ -882,10 +890,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       res <- list()
       for (g in a$grupos) {
         bloques <- Filter(function(b) b$id %in% g$bloques, p$bloques)
-        res <- c(res, .tablero_resolver_bloques(fuente, bloques, documento$cortes, g$lector, documento$minimo_casos,
-                                                pagina = p, documento = documento))
+        # Cada bloque con su base (dashboard_tablero_paquete_bases.R).
+        res <- c(res, .tablero_paquete_resolver_archivo(ctx, p, bloques, g$lector))
       }
       res <- .tablero_paquete_sanear(res[intersect(orden, names(res))])
+      res <- lapply(res, .tablero_paquete_resultado_codificado, codigos = codigos)
       hechos <- hechos + 1L
       avanzar("estados", current = hechos, total = total_archivos,
               message = sprintf("Calculando estados: %d de %d", hechos, total_archivos))
@@ -907,10 +916,10 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
   dir.create(file.path(destino, "recursos"), showWarnings = FALSE)
   recursos <- .tablero_paquete_imagenes(imagenes, destino, registrar)
-  if (!is.null(geo)) {
-    escribir(geo, file.path("recursos", "geo.json"), "recurso")
-    recursos[[length(recursos) + 1L]] <- list(id = "geo", archivo = file.path("recursos", "geo.json"), tipo = "geo",
-                                              ext = "json", ancho = NA_integer_, alto = NA_integer_)
+  for (g in geos) {
+    escribir(g$geo, g$archivo, "recurso")
+    recursos[[length(recursos) + 1L]] <- list(id = g$id, archivo = g$archivo, tipo = "geo", ext = "json",
+                                              ancho = NA_integer_, alto = NA_integer_, base_datos = g$base_datos)
   }
   visor <- .tablero_paquete_visor_origen()
   if (!is.null(visor)) {
@@ -928,8 +937,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     resumen = list(
       paginas = length(documento$paginas),
       bloques = sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1))),
-      filtros = documento$cortes,
-      categorias = .tablero_paquete_rotulos_filtros(fuente, documento, categorias),
+      filtros = .tablero_paquete_documento_codificado(list(cortes = documento$cortes), codigos, rotulos_base)$cortes,
+      categorias = .tablero_paquete_rotulos_filtros_bases(ctx, categorias, codigos),
       estados = length(estados),
       recorridos = length(documento$recorridos),
       completos = sum(clases == "completo"),
@@ -938,7 +947,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     ),
     carpetas = list("recursos"),
     recursos = recursos,
-    listas = .tablero_paquete_listas(fuente, documento),
+    listas = .tablero_paquete_listas_bases(ctx, codigos),
     archivos = archivos,
     # Sin contar indice.json ni indice.js, que no pueden declarar su propio tamaño.
     peso_total_bytes = sum(vapply(archivos, `[[`, integer(1), "bytes"))
@@ -948,6 +957,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
   avanzar("lista", percent = 90, message = "Verificando la lista de lo que puede viajar")
   .tablero_paquete_verificar_lista(destino)
+  # Ninguna base viaja con su nombre interno (dashboard_tablero_paquete_bases.R).
+  .tablero_paquete_exigir_bases_codificadas(destino)
   avanzar("datos_personales", percent = 94, message = "Revisando datos personales")
   .tablero_paquete_exigir_sin_pii(destino)
   terminado <- TRUE

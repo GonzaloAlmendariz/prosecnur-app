@@ -90,7 +90,13 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   bloques <- sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1)))
   imagenes <- length(.tablero_imagenes_del_documento(documento))
   pasos <- sum(vapply(documento$recorridos %||% list(), function(r) length(r$pasos), integer(1)))
+  info <- .tablero_bases_info(sid, s)
   out <- list(paginas = paginas, bloques = bloques, filtros = documento$cortes,
+              # Varias bases (contrato E3 §15): con más de una base y el tablero sin fijar la suya,
+              # el armado falla con E_TABLERO_BASE_SIN_FIJAR (D8); el resumen lo anticipa.
+              bases = list(usadas = list(), sin_fijar = .tablero_base_sin_fijar(documento, info),
+                           faltantes = as.list(.tablero_bases_faltantes(documento, info)),
+                           predeterminada = documento$bases$predeterminada %||% (if (is.na(info$activa)) NULL else info$activa)),
               estados = 0L, tope = TABLERO_PAQUETE_MAX_ESTADOS, pasa_tope = FALSE,
               archivos_de_datos = 0L, archivos_js = 0L, peso_estimado_bytes = 0L, segundos_estimados = 0,
               viaja = list(paginas = paginas, bloques = bloques, recorridos = length(documento$recorridos),
@@ -98,24 +104,31 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
                            visor = !is.null(.tablero_paquete_visor_origen())),
               efecto = NULL, recorridos = list(total = 0L, recorridos = list()), omitidos = list())
   if (!paginas) return(out)
-  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
-  categorias <- .tablero_paquete_categorias(fuente, documento)
+  ctx <- .tablero_ctx(sid, documento)
+  out$bases$usadas <- as.list(.tablero_bases_usadas(documento, .tablero_ctx_activa(ctx)))
+  # Sin base fija o con una base que ya no existe no se calcula nada más: el armado fallaría igual.
+  if (isTRUE(out$bases$sin_fijar) || length(out$bases$faltantes)) return(out)
+  fuente <- .tablero_ctx_fuente(ctx)
+  categorias <- .tablero_paquete_categorias_bases(ctx)
   estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
   out$estados <- estados
   out$pasa_tope <- estados > TABLERO_PAQUETE_MAX_ESTADOS
-  out$viaja$geo <- !is.null(documento$territorio) &&
-    any(vapply(unlist(lapply(documento$paginas, `[[`, "bloques"), recursive = FALSE), .tablero_geo_es_mapa, logical(1)))
-  out$recorridos <- .tablero_recorridos_revisar(fuente, documento, s, categorias)
+  activa <- .tablero_ctx_activa(ctx)
+  out$viaja$geo <- any(unlist(lapply(documento$paginas, function(p) vapply(p$bloques, function(b) {
+    .tablero_geo_es_mapa(b) && !is.null(.tablero_territorio_del_bloque(documento, p, b, activa))
+  }, logical(1)))))
+  out$recorridos <- .tablero_recorridos_revisar(fuente, documento, s, categorias, ctx = ctx)
   # Sobre el tope no se arma el plan (sería tan largo como el armado): basta el número de estados.
   if (out$pasa_tope) return(out)
-  plan <- .tablero_paquete_plan(documento, categorias)
+  plan <- .tablero_paquete_plan(documento, categorias, activa)
   archivos <- length(.tablero_paquete_plan_rutas(plan))
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos y geo) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo))
   out$peso_estimado_bytes <- as.integer(round(2 * archivos * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO))
   out$segundos_estimados <- round(TABLERO_PUBLICAR_SEG_BASE + archivos * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1)
-  out$efecto <- .tablero_publicar_efecto(fuente, documento, plan$estados)
+  # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
+  out$efecto <- .tablero_publicar_efecto(fuente, .tablero_ctx_documento(ctx, fuente$base), plan$estados)
   out$omitidos <- plan$omitidos
   out
 }
@@ -224,6 +237,8 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
   if (!length(documento$paginas)) {
     stop_api(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
   }
+  # Un estudio de varias bases no publica un tablero que no dice de qué base es (D8).
+  .tablero_exigir_base_fijada(documento, .tablero_bases_info(sid, s))   # dashboard_tablero_bases.R
   filename <- .export_filename(sid, TABLERO_PUBLICAR_ENTREGABLE, "zip",
                                detalle = documento$identidad$titulo)
   carpeta <- file.path(s$dir, "downloads", paste0("tablero_", uuid::UUIDgenerate()))

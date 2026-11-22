@@ -754,6 +754,8 @@ estudio_remove_base <- function(sid, nombre) {
   if (is.null(s$estudio) || is.null(s$estudio$bases[[nombre]])) {
     stop_api(404, "E_BASE_NOT_FOUND", sprintf("Base '%s' no existe en el estudio.", nombre))
   }
+  # El tablero conserva lo que nombra la base y la marca como faltante (dashboard_tablero_bases.R).
+  s <- .tablero_al_quitar_base(s, nombre, .estudio_active_base_name(s))
   s$estudio$bases[[nombre]] <- NULL
   s$rp_data_sources[[nombre]] <- NULL
   s$rp_inst_sources[[nombre]] <- NULL
@@ -851,6 +853,8 @@ estudio_rename_base <- function(sid, nombre_actual, nombre_nuevo) {
     s$graficos_status_por_base <- rename_key(s$graficos_status_por_base, nombre_actual, nombre_nuevo)
   }
   if (!is.null(s$texto_abierto_diccionario)) s$texto_abierto_diccionario <- rename_key(s$texto_abierto_diccionario, nombre_actual, nombre_nuevo)
+  # El tablero nombra la base en su documento: se reescribe y sube su revisión (dashboard_tablero_bases.R).
+  s <- .tablero_al_renombrar_base(s, nombre_actual, nombre_nuevo)
 
   s <- .mark_project_dirty(s)
   .session_env[[sid]] <- s

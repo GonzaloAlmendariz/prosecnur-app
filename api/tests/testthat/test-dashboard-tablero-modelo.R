@@ -13,9 +13,10 @@ source("setup-load-all.R")
        animacion = list(entrada = "subir", duracion = 400L))
 }
 
-.tm_documento <- function(...) {
+# Las capas planas que pasan los tests se leen bajo la base predeterminada (`base_1`).
+.tm_documento <- function(..., bases = list(predeterminada = "base_1")) {
   list(
-    schema = "tablero/v1", revision = 0L,
+    schema = "tablero/v1", revision = 0L, bases = bases,
     identidad = list(titulo = "Resultados", subtitulo = "Primera ola"),
     tema = list(modo = "claro", radio = 8L, oscuro = FALSE),
     cortes = list(variables = list("M5_district", "E2_sex"), cruzar_dos = TRUE),
@@ -63,9 +64,10 @@ test_that("NULL es el tablero vacío en la revisión 0", {
   expect_identical(t$cortes, list(variables = list(), cruzar_dos = FALSE, formas = vacio))
   expect_identical(t$identidad, list(titulo = "", subtitulo = "", logos = list()))
   expect_identical(t[c("paletas", "rotulos", "agrupaciones")], list(paletas = vacio, rotulos = vacio, agrupaciones = vacio))
-  expect_identical(t[c("excluidas", "vistas", "recorridos")], list(excluidas = list(), vistas = list(), recorridos = list()))
-  expect_true("territorio" %in% names(t))
-  expect_null(t$territorio)
+  # Las capas van por base: vacías son un objeto sin bases.
+  expect_identical(t[c("excluidas", "escalas", "territorio")], list(excluidas = vacio, escalas = vacio, territorio = vacio))
+  expect_identical(t[c("vistas", "recorridos")], list(vistas = list(), recorridos = list()))
+  expect_identical(t$bases, list(predeterminada = NULL, rotulos = vacio))
   # Los objetos vacíos viajan como objeto JSON, no como arreglo.
   expect_match(as.character(jsonlite::toJSON(t, auto_unbox = TRUE, null = "null")), '"paletas":\\{\\}')
 })
@@ -301,7 +303,7 @@ test_that("las agrupaciones son por código, con ids únicos y sin un código en
   grupos <- function(...) list(A7_trust = list(...))
   fav <- list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5"))
   t <- .tablero_normalizar(.tm_documento(agrupaciones = grupos(fav, list(id = "_otros", etiqueta = "Otros", codigos = list("3")))))
-  expect_identical(t$agrupaciones$A7_trust[[1]], fav)
+  expect_identical(t$agrupaciones$base_1$A7_trust[[1]], fav)
 
   e <- .tm_error(.tablero_normalizar(.tm_documento(agrupaciones = grupos(fav, fav))))
   expect_identical(e$code, "E_TABLERO_ID_DUPLICADO")
@@ -363,7 +365,7 @@ test_that("el documento completo del fixture entra y sale igual (lo lee también
   # Usa todos los campos de primer nivel y todos los de un paso.
   expect_setequal(names(fx), c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
-                               "recorridos", "escalas", "proteccion", "mostrar_casos"))
+                               "recorridos", "escalas", "proteccion", "mostrar_casos", "bases"))
   expect_length(fx$paginas, 2L)
   bloques <- unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "tipo")))
   expect_gte(length(unique(bloques)), 6L)
@@ -376,7 +378,13 @@ test_that("el documento completo del fixture entra y sale igual (lo lee también
   expect_true(any(vapply(consultas, function(q) length(q$items) > 0L, logical(1))))
   expect_true(any(vapply(consultas, function(q) isTRUE(q$comparar_total), logical(1))))
   expect_gte(length(fx$identidad$logos), 1L)
-  expect_gte(length(fx$territorio$ambitos), 1L)
+  expect_gte(length(fx$territorio[["Monitoreo territorial"]]$ambitos), 1L)
+  # Varias bases: base de página, de consulta, origen de un filtro, capas de dos bases y un bloque que compara.
+  expect_true(any(vapply(fx$paginas, function(p) !is.null(p$base_datos), logical(1))))
+  expect_true(any(vapply(consultas, function(q) !is.null(q$base_datos), logical(1))))
+  expect_true(any(vapply(consultas, function(q) length(q$comparar_bases) >= 2L, logical(1))))
+  expect_length(fx$cortes$origen, 1L)
+  expect_length(fx$escalas, 2L)
 })
 
 # Cuerpo de la respuesta con EL serializador de la API (`.api_serializer()`), que
@@ -400,7 +408,7 @@ test_that("el GET de las rutas del tablero escribe null como null; su forma exac
   writeLines(cuerpo, testthat::test_path("fixtures", "tablero", "documento-v1-completo.get.json"), useBytes = TRUE)
   expect_match(cuerpo, '"fondo":null', fixed = TRUE)
   expect_match(cuerpo, '"referencia":null', fixed = TRUE)
-  expect_match(cuerpo, '"territorio":{"variable"', fixed = TRUE)
+  expect_match(cuerpo, '"territorio":{"Monitoreo territorial":{"variable"', fixed = TRUE)
   vuelta <- jsonlite::fromJSON(cuerpo, simplifyVector = FALSE)$documento
   expect_identical(.tablero_normalizar(vuelta), t)
   # Un null dentro de un contenedor libre vuelve como null, no como {}.
@@ -579,17 +587,19 @@ test_that("un .pulso con tablero lo declara, lo devuelve entero y una app que no
 test_that("las escalas confirmadas se validan, se normalizan igual en dos pasadas y viajan por el documento", {
   doc <- .tm_documento()
   vacio <- .tablero_normalizar(doc)
-  expect_identical(vacio$escalas, list(confirmadas = list(), descartadas = list()))
+  sin_bases <- stats::setNames(list(), character(0))
+  expect_identical(vacio$escalas, sin_bases)
   doc$escalas <- list(confirmadas = list("likert", " sex "), descartadas = list("employment_status"))
   una <- .tablero_normalizar(doc)
-  expect_identical(una$escalas, list(confirmadas = list("likert", "sex"), descartadas = list("employment_status")))
+  # Una capa plana se lee bajo la base predeterminada.
+  expect_identical(una$escalas, list(base_1 = list(confirmadas = list("likert", "sex"), descartadas = list("employment_status"))))
   expect_identical(.tablero_normalizar(una), una)
   # Ida y vuelta por JSON, como la del .pulso y las rutas.
   json <- jsonlite::fromJSON(as.character(jsonlite::toJSON(una, auto_unbox = TRUE, null = "null")), simplifyVector = FALSE)
   expect_identical(.tablero_normalizar(json)$escalas, una$escalas)
   # null es vacío.
   doc$escalas <- NULL
-  expect_identical(.tablero_normalizar(doc)$escalas, list(confirmadas = list(), descartadas = list()))
+  expect_identical(.tablero_normalizar(doc)$escalas, sin_bases)
   for (malo in list(list(confirmadas = list("likert", "likert")),
                     list(confirmadas = list("likert"), descartadas = list("likert")),
                     list(confirmadas = list(""), descartadas = list()),

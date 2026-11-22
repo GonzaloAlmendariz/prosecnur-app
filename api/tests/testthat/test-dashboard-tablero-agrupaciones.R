@@ -272,7 +272,8 @@ test_that("el ítem de una fila de cifras con el código de una agrupación se r
                                    documento = doc)$b_cifras
   parte <- Filter(function(p) identical(p$clave, "i_confianza"), res$partes)[[1]]$resultado
   fav <- .tg_por_codigo(parte$grupos)[["favorable"]]
-  suelta <- .tg_frecuencia(fuente, "A7_trust", doc$agrupaciones, filtros = doc$cortes)
+  # Las agrupaciones van por base (contrato E3 §15): las de la base de la fuente.
+  suelta <- .tg_frecuencia(fuente, "A7_trust", doc$agrupaciones[[fuente$base]], filtros = doc$cortes)
   expect_identical(fav, .tg_por_codigo(suelta$grupos)[["favorable"]])
   expect_identical(fav$estado, "publicable")
   # Sin las agrupaciones del documento, el código no existe y falla con su causa.

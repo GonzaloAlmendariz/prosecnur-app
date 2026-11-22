@@ -50,9 +50,17 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
 # agrupaciones, las categorías del segmento (o de la variable territorial en un
 # mapa o unas áreas de resultado), las preguntas mismas (filas de una escala),
 # los ids de sus ítems y "promedio" si muestra un promedio.
-.tablero_recorridos_codigos_bloque <- function(bloque, por_var, documento) {
+.tablero_recorridos_codigos_bloque <- function(bloque, por_var, documento, por_var_de = NULL) {
   q <- bloque$consulta
   if (is.null(q)) return(character(0))
+  # Un bloque que compara bases: las opciones de la pregunta de cada parte en su base y
+  # las bases mismas, que son las claves de sus partes (dashboard_tablero_comparar_bases.R).
+  if (length(q$comparar_bases %||% list()) && is.function(por_var_de)) {
+    return(unique(c(unlist(lapply(q$comparar_bases, function(cb) {
+      info <- por_var_de(cb$base_datos)[[cb$variable]]
+      vapply(info$opciones %||% list(), function(o) as.character(o$codigo), "")
+    })), vapply(q$comparar_bases, `[[`, "", "base_datos"), if (identical(q$medida, "promedio")) "promedio")))
+  }
   vars <- unique(c(as.character(unlist(q$variables)),
                    as.character(unlist(lapply(q$items %||% list(), `[[`, "variables")))))
   segmento <- q$cruce
@@ -106,12 +114,13 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   avisos
 }
 
-# Avisos de un paso. `bloques` es el índice id -> list(bloque, pagina).
-.tablero_recorridos_avisos_paso <- function(paso, bloques, por_var, documento, categorias, s) {
-  territorio <- documento$territorio
+# Avisos de un paso. `bloques` es el índice id -> list(bloque, pagina, por_var,
+# documento): con varias bases, `por_var` y `documento` son los de la base del bloque.
+.tablero_recorridos_avisos_paso <- function(paso, bloques, por_var, documento, categorias, s, por_var_de = NULL) {
   lado_a <- if (!is.null(paso$foco)) bloques[[paso$foco]] else NULL
   id_b <- paso$foco_b %||% paso$foco
   lado_b <- if (!is.null(id_b)) bloques[[id_b]] else NULL
+  territorio_de <- function(lado) (lado$documento %||% documento)$territorio
   pagina_de <- function(lado) {
     if (!is.null(lado)) return(lado$pagina)
     pg <- Filter(function(p) identical(p$id, paso$pagina), documento$paginas)
@@ -119,17 +128,20 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   }
   avisos <- c(
     .tablero_recorridos_avisos_filtro(c(paso$filtro, paso$filtro_a), "filtro_a", lado_a$bloque, pagina_de(lado_a),
-                                      categorias, territorio),
+                                      categorias, territorio_de(lado_a)),
     .tablero_recorridos_avisos_filtro(paso$filtro_b, "filtro_b", lado_b$bloque, pagina_de(lado_b),
-                                      categorias, territorio))
+                                      categorias, territorio_de(lado_b)))
   # `filtro` se aplica a los dos lados: el lado b solo suma sus avisos de bloque, sin
   # repetir el de la categoría.
   if (length(paso$filtro) && !is.null(lado_b) && !identical(id_b, paso$foco)) {
     extra <- .tablero_recorridos_avisos_filtro(paso$filtro, "filtro", lado_b$bloque, pagina_de(lado_b),
-                                               list(), territorio)
+                                               list(), territorio_de(lado_b))
     avisos <- c(avisos, Filter(function(a) !identical(a$codigo, "filtro_sin_estado"), extra))
   }
-  codigos_lado <- function(lado) if (is.null(lado)) NULL else .tablero_recorridos_codigos_bloque(lado$bloque, por_var, documento)
+  codigos_lado <- function(lado) {
+    if (is.null(lado)) return(NULL)
+    .tablero_recorridos_codigos_bloque(lado$bloque, lado$por_var %||% por_var, lado$documento %||% documento, por_var_de)
+  }
   for (a in paso$anotaciones %||% list()) {
     lado <- if (identical(a$lado, "b")) lado_b else lado_a
     if (is.null(lado)) {
@@ -179,22 +191,51 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
 #' @param s Sesión (para comprobar las imágenes); NULL no las mira.
 #' @param categorias Categorías de cada filtro declarado (`.tablero_paquete_categorias`);
 #'   NULL las calcula.
+#' @param ctx Contexto de varias bases (`.tablero_ctx`): cada bloque se revisa con
+#'   la fuente y la proyección del documento de su base. NULL: una sola base.
 #' @return `list(total, recorridos = [{recorrido, pasos = [{paso, avisos}]}])`, solo
 #'   con los pasos que tienen algún aviso, en el orden del documento.
 #' @keywords internal
-.tablero_recorridos_revisar <- function(fuente, documento, s = NULL, categorias = NULL) {
+.tablero_recorridos_revisar <- function(fuente, documento, s = NULL, categorias = NULL, ctx = NULL) {
   if (!length(documento$recorridos)) return(list(total = 0L, recorridos = list()))
-  if (is.null(categorias)) categorias <- .tablero_paquete_categorias(fuente, documento)
-  resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
-  por_var <- stats::setNames(resumen$variables, vapply(resumen$variables, `[[`, "", "variable"))
+  varias <- !is.null(ctx) && "bases" %in% names(documento)
+  # Sin contexto, un documento con bases se lee proyectado sobre la base de la fuente.
+  if (!varias) documento <- .tablero_documento_para_fuente(fuente, documento)
+  if (is.null(categorias)) {
+    categorias <- if (varias) .tablero_paquete_categorias_bases(ctx) else .tablero_paquete_categorias(fuente, documento)
+  }
+  memo <- new.env(parent = emptyenv())
+  por_var_de <- function(base) {
+    if (is.null(memo[[base]])) {
+      r <- .tablero_fuente_resumen(.tablero_ctx_fuente(ctx, base), documento$minimo_casos)
+      assign(base, stats::setNames(r$variables, vapply(r$variables, `[[`, "", "variable")), envir = memo)
+    }
+    memo[[base]]
+  }
+  por_var <- if (varias) list() else {
+    resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
+    stats::setNames(resumen$variables, vapply(resumen$variables, `[[`, "", "variable"))
+  }
+  activa <- if (varias) .tablero_ctx_activa(ctx) else NULL
   bloques <- list()
-  for (p in documento$paginas) for (b in p$bloques) bloques[[b$id]] <- list(bloque = b, pagina = p)
+  for (p in documento$paginas) for (b in p$bloques) {
+    entrada <- list(bloque = b, pagina = p)
+    if (varias) {
+      base <- .tablero_base_de_bloque(documento, p, b, activa)
+      if (!is.na(base)) {
+        entrada$por_var <- por_var_de(base)
+        entrada$documento <- .tablero_ctx_documento(ctx, base)
+      }
+    }
+    bloques[[b$id]] <- entrada
+  }
   total <- 0L
   out <- list()
   for (r in documento$recorridos) {
     pasos <- list()
     for (paso in r$pasos) {
-      avisos <- .tablero_recorridos_avisos_paso(paso, bloques, por_var, documento, categorias, s)
+      avisos <- .tablero_recorridos_avisos_paso(paso, bloques, por_var, documento, categorias, s,
+                                                if (varias) por_var_de else NULL)
       if (length(avisos)) {
         pasos[[length(pasos) + 1L]] <- list(paso = paso$id, avisos = avisos)
         total <- total + length(avisos)
@@ -207,8 +248,8 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
 
 #' Falla con E_TABLERO_RECORRIDO si algún paso tiene avisos (antes de armar el paquete)
 #' @keywords internal
-.tablero_recorridos_exigir <- function(fuente, documento, s = NULL, categorias = NULL) {
-  rev <- .tablero_recorridos_revisar(fuente, documento, s, categorias)
+.tablero_recorridos_exigir <- function(fuente, documento, s = NULL, categorias = NULL, ctx = NULL) {
+  rev <- .tablero_recorridos_revisar(fuente, documento, s, categorias, ctx)
   if (rev$total > 0L) {
     primero <- rev$recorridos[[1]]$pasos[[1]]
     stop_api(409, "E_TABLERO_RECORRIDO",
@@ -227,6 +268,6 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   s <- session_get(sid)
   documento <- .tablero_leer(s)
   if (!length(documento$recorridos)) return(list(total = 0L, recorridos = list()))
-  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
-  .tablero_recorridos_revisar(fuente, documento, s)
+  ctx <- .tablero_ctx(sid, documento)
+  .tablero_recorridos_revisar(.tablero_ctx_fuente(ctx), documento, s, ctx = ctx)
 }

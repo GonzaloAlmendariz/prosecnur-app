@@ -79,16 +79,23 @@ source("setup-load-all.R")
 .tp_paridad <- function(sid, p) {
   doc <- .tablero_leer(session_get(sid))
   fuente <- .tablero_fuente(sid)
+  # Varias bases (contrato E3 §15): en el paquete la base viaja como código y el
+  # territorio es el de la base de cada bloque.
+  ctx <- .tablero_ctx(sid, doc)
+  codigos <- .tablero_paquete_codigos_base(ctx)
+  activa <- .tablero_ctx_activa(ctx)
   for (f in .tp_datos(p$indice)) {
     x <- .tablero_paquete_leer(file.path(p$destino, f))
     pagina <- Filter(function(pg) identical(pg$id, x$pagina), doc$paginas)[[1]]
     corte <- lapply(x$corte, function(c) list(variable = c$variable, codigo = c$codigo))
     for (r in x$resultados) {
       b <- Filter(function(b) identical(b$id, r$bloque), pagina$bloques)[[1]]
-      fijos <- vapply(.tablero_visor_fijos(b, pagina, doc$territorio), `[[`, "", "variable")
+      fijos <- vapply(.tablero_visor_fijos(b, pagina, .tablero_territorio_del_bloque(doc, pagina, b, activa)), `[[`, "",
+                      "variable")
       lector <- Filter(function(c) !c$variable %in% fijos, corte)
       vivo <- .tablero_paquete_sanear(.tablero_resolver_bloques(fuente, list(b), doc$cortes, lector, doc$minimo_casos,
                                                                 pagina = pagina, documento = doc))
+      vivo <- lapply(vivo, .tablero_paquete_resultado_codificado, codigos = codigos)
       expect_identical(r$resultado, .tp_ida_vuelta(vivo[[b$id]]), info = paste(f, b$id))
     }
   }
@@ -100,13 +107,14 @@ source("setup-load-all.R")
 .tp_cobertura_visor <- function(sid, p, estados = NULL) {
   doc <- .tablero_leer(session_get(sid))
   categorias <- .tablero_paquete_categorias(.tablero_fuente_con_documento(.tablero_fuente(sid), doc), doc)
-  plan <- .tablero_paquete_plan(doc, categorias)
+  activa <- .tablero_ctx_activa(.tablero_ctx(sid, doc))
+  plan <- .tablero_paquete_plan(doc, categorias, activa)
   estados <- estados %||% plan$estados
   omitidos <- vapply(plan$omitidos, function(o) paste(o$pagina, o$bloque), "")
   vistos <- 0L
   for (corte in estados) for (pg in doc$paginas) for (b in pg$bloques) {
     if (is.null(b$consulta) || paste(pg$id, b$id) %in% omitidos) next
-    cb <- .tablero_visor_corte_del_bloque(b, pg, corte, doc$territorio)
+    cb <- .tablero_visor_corte_del_bloque(b, pg, corte, .tablero_territorio_del_bloque(doc, pg, b, activa))
     ruta <- file.path(p$destino, "datos", .tablero_paquete_segmento(pg$id),
                       .tablero_paquete_nombre_estado(.tablero_visor_ordenar_corte(cb$aplica, as.character(unlist(doc$cortes$variables)))))
     info <- paste(pg$id, b$id, basename(ruta))
@@ -153,9 +161,15 @@ test_that("con un filtro: tablero, índice, un archivo por página y estado, rec
   expect_identical(sort(rutas[vapply(ix$archivos, `[[`, "", "clase") == "js"]), sort(sub("\\.json$", ".js", json)))
   expect_identical(ix$peso_total_bytes, sum(tam))
 
-  # tablero.json es el documento normalizado y nada más.
+  # tablero.json es el documento normalizado y nada más, con la base como código (contrato E3 §15).
   doc <- .tablero_paquete_leer(file.path(p$destino, "tablero.json"))
-  expect_identical(.tablero_normalizar(doc), .tablero_leer(session_get(sid)))
+  vigente <- .tablero_leer(session_get(sid))
+  ctx <- .tablero_ctx(sid, vigente)
+  codigos <- .tablero_paquete_codigos_base(ctx)
+  rotulos <- vapply(names(codigos), function(b) .tablero_rotulo_base(ctx$s, vigente, b)$rotulo, character(1))
+  esperado <- .tablero_paquete_documento_codificado(vigente, codigos, rotulos)
+  expect_identical(.tablero_normalizar(doc), .tablero_normalizar(esperado))
+  expect_identical(doc$bases$predeterminada, "b1")
   # La página con un bloque que no responde a filtros: los archivos filtrados no lo traen.
   filtrado <- .tablero_paquete_leer(file.path(p$destino, "datos", "p2", "M5_district=ate.json"))
   expect_identical(vapply(filtrado$resultados, function(r) r$bloque, ""), "cruce")
@@ -284,9 +298,9 @@ test_that("el documento completo (vistas, recorridos, agrupaciones, territorio) 
   fx <- .tablero_paquete_documento_publico(fx)
   expect_silent(.tablero_paquete_claves_json(fx, "tablero.json"))
   # Los contenedores con claves del estudio (variables, listas, códigos) no aflojan la prohibición.
-  fx$rotulos$start <- "Inicio de la entrevista"
+  fx$rotulos[["Monitoreo territorial"]]$start <- "Inicio de la entrevista"
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
-  fx$rotulos$start <- NULL
+  fx$rotulos[["Monitoreo territorial"]]$start <- NULL
   fx$recorridos[[1]]$pasos[[1]]$respuestas <- list()
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
 })
@@ -315,14 +329,23 @@ test_that("debajo del primer nivel de rotulos, formas y agrupaciones rige la lis
                            simplifyVector = FALSE)
   fx <- .tablero_paquete_documento_publico(fx)
   expect_silent(.tablero_paquete_claves_json(fx, "tablero.json"))
-  fx$agrupaciones$A7_trust[[1]]$respuesta_abierta <- "x"
+  # Las capas van por base (contrato E3 §15): base y variable son libres; debajo, la lista cerrada.
+  b <- "Monitoreo territorial"
+  fx$agrupaciones[[b]]$A7_trust[[1]]$respuesta_abierta <- "x"
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
-  fx$agrupaciones$A7_trust[[1]]$respuesta_abierta <- NULL
+  fx$agrupaciones[[b]]$A7_trust[[1]]$respuesta_abierta <- NULL
   fx$cortes$formas$E2_sex <- list(clave_ajena = "x")
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
   fx$cortes$formas$E2_sex <- "segmentado"
   # En paletas son libres la lista y el código; debajo, nada.
-  fx$paletas$sex$`1` <- list(color = "#2F6DB5")
+  fx$paletas[[b]]$sex$`1` <- list(color = "#2F6DB5")
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+  fx$paletas[[b]]$sex$`1` <- "#2F6DB5"
+  # En escalas y territorio solo la base es libre.
+  fx$escalas[[b]]$propuestas <- list("likert")
+  expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
+  fx$escalas[[b]]$propuestas <- NULL
+  fx$territorio[[b]]$fuente_interna <- "x"
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
 })
 
@@ -539,7 +562,8 @@ test_that("el índice trae las categorías de cada filtro declarado por código 
   expect_identical(vapply(filtros, `[[`, "", "variable"), c("M5_district", "E2_sex"))
   # Cada filtro trae el enunciado de su pregunta, tal como viene del instrumento.
   sv <- as.data.frame(.tablero_fuente(sid)$survey)
-  expect_identical(names(filtros[[2]]), c("variable", "etiqueta", "categorias"))
+  expect_identical(names(filtros[[2]]), c("variable", "etiqueta", "categorias", "base_datos"))
+  expect_identical(filtros[[2]]$base_datos, "b1")
   expect_identical(vapply(filtros, `[[`, "", "etiqueta"),
                    as.character(sv$label[match(c("M5_district", "E2_sex"), sv$name)]))
   sexo <- filtros[[2]]$categorias

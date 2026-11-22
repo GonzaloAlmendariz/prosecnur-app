@@ -136,7 +136,8 @@ test_that("el paquete lleva la lista de opciones de cada pregunta que usa el tab
   expect_identical(vapply(listas, `[[`, "", "variable"),
                    c("M5_district", "E2_sex", "M3_edu", "M4_employment", "A1_leg", "A2_leg_inv"))
   por_var <- stats::setNames(listas, vapply(listas, `[[`, "", "variable"))
-  expect_identical(names(por_var$M4_employment), c("variable", "lista", "escala", "confirmada", "opciones"))
+  expect_identical(names(por_var$M4_employment), c("variable", "lista", "escala", "confirmada", "opciones", "base_datos"))
+  expect_identical(por_var$M4_employment$base_datos, "b1")
   expect_identical(por_var$M4_employment$lista, "employment_status")
   expect_true(por_var$M4_employment$escala)
   expect_false(por_var$M4_employment$confirmada)

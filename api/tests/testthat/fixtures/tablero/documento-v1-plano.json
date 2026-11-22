@@ -1,0 +1,313 @@
+{
+  "schema": "tablero/v1",
+  "revision": 3,
+  "identidad": {
+    "titulo": "Convivencia y percepción de la población refugiada",
+    "subtitulo": "Lima Metropolitana, primera medición",
+    "logos": [
+      { "id": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13", "alt": "Logo del estudio" }
+    ]
+  },
+  "tema": { "modo": "claro", "densidad": "comoda", "radio": 8, "paleta": "pulso", "tipografia": "editorial", "fondo": null },
+  "paletas": {
+    "sex": { "1": "#2F6DB5", "2": "#C2410C", "3": "#6B7280" },
+    "likert": { "1": "#B42318", "2": "#E07B53", "3": "#C9C5BD", "4": "#5B8DC9", "5": "#1F4E8C" }
+  },
+  "rotulos": {
+    "A7_trust": "Confianza en las instituciones",
+    "M5_district": "Distrito",
+    "M4_employment": "Situación laboral"
+  },
+  "excluidas": ["whynotconsent"],
+  "cortes": {
+    "variables": ["M5_district", "E2_sex"],
+    "cruzar_dos": true,
+    "formas": { "M5_district": "desplegable", "E2_sex": "segmentado" }
+  },
+  "minimo_casos": { "suprimir": 5, "insuficiente": 30 },
+  "proteccion": "aviso",
+  "mostrar_casos": true,
+  "agrupaciones": {
+    "A7_trust": [
+      { "id": "favorable", "etiqueta": "De acuerdo", "codigos": ["4", "5"] },
+      { "id": "desfavorable", "etiqueta": "En desacuerdo", "codigos": ["1", "2"] }
+    ],
+    "M4_employment": [
+      { "id": "trabaja", "etiqueta": "Trabaja", "codigos": ["1", "2"] },
+      { "id": "_otros", "etiqueta": "Otros", "codigos": ["98", "99"] }
+    ]
+  },
+  "escalas": { "confirmadas": ["likert"], "descartadas": ["employment_status"] },
+  "territorio": {
+    "variable": "M5_district",
+    "nivel": "distrito",
+    "ambitos": [
+      { "codigo": "ate", "ubigeo": "150103" },
+      { "codigo": "chorrillos", "ubigeo": "150108" },
+      { "codigo": "olivos", "ubigeo": "150117" },
+      { "codigo": "sjl", "ubigeo": "150132" },
+      { "codigo": "sjm", "ubigeo": "150133" },
+      { "codigo": "smp", "ubigeo": "150135" }
+    ]
+  },
+  "paginas": [
+    {
+      "id": "p_panorama",
+      "nombre": "Panorama",
+      "icono": "layout-dashboard",
+      "filtro": null,
+      "bloques": [
+        {
+          "id": "b_cifras",
+          "tipo": "fila_cifras",
+          "posicion": { "col": 0, "fila": 0, "ancho": 12, "alto": 2 },
+          "consulta": {
+            "medida": "conteo",
+            "variables": [],
+            "cruce": null,
+            "cortes": true,
+            "filtro": null,
+            "items": [
+              { "id": "i_casos", "medida": "conteo", "variables": [], "codigo": null },
+              { "id": "i_mujeres", "medida": "frecuencia", "variables": ["E2_sex"], "codigo": "2" },
+              { "id": "i_confianza", "medida": "frecuencia", "variables": ["A7_trust"], "codigo": "favorable" }
+            ],
+            "comparar_total": false
+          },
+          "aspecto": { "titulo": "La muestra en tres cifras", "formato": { "decimales": 1 } },
+          "interaccion": {},
+          "animacion": { "entrada": "subir", "duracion": 400 }
+        },
+        {
+          "id": "b_sexo",
+          "tipo": "dona",
+          "posicion": { "col": 0, "fila": 2, "ancho": 4, "alto": 4 },
+          "consulta": {
+            "medida": "frecuencia",
+            "variables": ["E2_sex"],
+            "cruce": null,
+            "cortes": true,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false
+          },
+          "aspecto": { "titulo": "Sexo", "formato": { "decimales": 1, "mostrar": "porcentaje", "referencia": null } },
+          "interaccion": { "modo": "resalta" },
+          "animacion": {}
+        },
+        {
+          "id": "b_confianza",
+          "tipo": "barras",
+          "posicion": { "col": 4, "fila": 2, "ancho": 8, "alto": 4 },
+          "consulta": {
+            "medida": "frecuencia",
+            "variables": ["A7_trust"],
+            "cruce": null,
+            "cortes": true,
+            "filtro": { "variable": "M3_edu", "codigo": "3" },
+            "items": [],
+            "comparar_total": true
+          },
+          "aspecto": { "orden": "cuestionario", "formato": { "decimales": 1, "condicional": { "desde": 0.5, "color": "#1F4E8C" } } },
+          "interaccion": { "modo": "filtra" },
+          "animacion": {}
+        },
+        {
+          "id": "b_mapa",
+          "tipo": "mapa_cobertura",
+          "posicion": { "col": 0, "fila": 6, "ancho": 6, "alto": 5 },
+          "consulta": {
+            "medida": "frecuencia",
+            "variables": ["M5_district"],
+            "cruce": null,
+            "cortes": false,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false
+          },
+          "aspecto": { "titulo": "Casos por distrito" },
+          "interaccion": {},
+          "animacion": {}
+        },
+        {
+          "id": "b_informacion",
+          "tipo": "multiple",
+          "posicion": { "col": 6, "fila": 6, "ancho": 6, "alto": 5 },
+          "consulta": {
+            "medida": "multiple",
+            "variables": ["D1_information"],
+            "cruce": null,
+            "cortes": true,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false
+          },
+          "aspecto": { "primeras": 5 },
+          "interaccion": {},
+          "animacion": {}
+        }
+      ]
+    },
+    {
+      "id": "p_comparaciones",
+      "nombre": "Comparaciones",
+      "icono": "columns-2",
+      "filtro": { "variable": "E2_sex", "codigo": "2" },
+      "bloques": [
+        {
+          "id": "b_empleo",
+          "tipo": "cruce",
+          "posicion": { "col": 0, "fila": 0, "ancho": 8, "alto": 5 },
+          "consulta": {
+            "medida": "cruce",
+            "variables": ["M4_employment"],
+            "cruce": "M3_edu",
+            "cortes": true,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false
+          },
+          "aspecto": { "titulo": "Situación laboral por nivel educativo" },
+          "interaccion": {},
+          "animacion": {}
+        },
+        {
+          "id": "b_legitimidad",
+          "tipo": "lineas",
+          "posicion": { "col": 8, "fila": 0, "ancho": 4, "alto": 5 },
+          "consulta": {
+            "medida": "promedio",
+            "variables": ["A1_leg"],
+            "cruce": "M3_edu",
+            "cortes": true,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false
+          },
+          "aspecto": {},
+          "interaccion": {},
+          "animacion": {}
+        },
+        {
+          "id": "b_nota",
+          "tipo": "texto",
+          "posicion": { "col": 0, "fila": 5, "ancho": 12, "alto": 2 },
+          "consulta": null,
+          "aspecto": { "texto": "Las cifras de esta página corresponden a mujeres." },
+          "interaccion": {},
+          "animacion": {}
+        }
+      ]
+    }
+  ],
+  "vistas": [
+    {
+      "id": "v_mujeres_ate",
+      "nombre": "Mujeres en Ate",
+      "pagina": "p_panorama",
+      "filtro": [
+        { "variable": "M5_district", "codigo": "ate" },
+        { "variable": "E2_sex", "codigo": "2" }
+      ]
+    }
+  ],
+  "recorridos": [
+    {
+      "id": "r_gerencia",
+      "nombre": "Para la gerencia",
+      "estilo": "editorial",
+      "patron": { "logo": "arriba", "estudio": true, "fecha": false, "numero": true, "margen": "normal" },
+      "pasos": [
+        {
+          "id": "s_portada",
+          "maqueta": "portada",
+          "pagina": "p_panorama",
+          "foco": null,
+          "foco_b": null,
+          "item": null,
+          "filtro": [],
+          "filtro_a": [],
+          "filtro_b": [],
+          "comparar": null,
+          "titular": "Convivencia en Lima Metropolitana",
+          "apoyo": "",
+          "nota": "Presentar el objetivo del estudio.",
+          "puntos": [],
+          "alinear": "centro",
+          "enfasis": null,
+          "anotaciones": [],
+          "construir": null,
+          "transicion": "fundido",
+          "duracion": 8,
+          "tramo": null,
+          "imagen": null,
+          "imagen_alt": "",
+          "division": null,
+          "mapa_modo": null,
+          "saltar_sin_cifra": false
+        },
+        {
+          "id": "s_confianza",
+          "maqueta": "grafico-texto",
+          "pagina": "p_panorama",
+          "foco": "b_confianza",
+          "foco_b": null,
+          "item": null,
+          "filtro": [{ "variable": "M5_district", "codigo": "sjl" }],
+          "filtro_a": [],
+          "filtro_b": [],
+          "comparar": null,
+          "titular": "La confianza en las instituciones en San Juan de Lurigancho",
+          "apoyo": "Personas con educación superior.",
+          "nota": "",
+          "puntos": [],
+          "alinear": "izquierda",
+          "enfasis": "favorable",
+          "anotaciones": [
+            { "id": "a_1", "tipo": "llamada", "ancla": "5", "ancla_fin": null, "lado": null, "nota": "La opción más alta", "dx": 12, "dy": -8 },
+            { "id": "a_2", "tipo": "corchete", "ancla": "4", "ancla_fin": "5", "lado": null, "nota": "De acuerdo", "dx": 0, "dy": 0 }
+          ],
+          "construir": true,
+          "transicion": "transformar",
+          "duracion": null,
+          "tramo": [0, 3],
+          "imagen": null,
+          "imagen_alt": "",
+          "division": 0.55,
+          "mapa_modo": null,
+          "saltar_sin_cifra": true
+        },
+        {
+          "id": "s_comparacion",
+          "maqueta": "comparacion",
+          "pagina": "p_panorama",
+          "foco": "b_sexo",
+          "foco_b": "b_confianza",
+          "item": null,
+          "filtro": [],
+          "filtro_a": [{ "variable": "E2_sex", "codigo": "1" }],
+          "filtro_b": [{ "variable": "E2_sex", "codigo": "2" }],
+          "comparar": "filtros",
+          "titular": "Hombres y mujeres",
+          "apoyo": "",
+          "nota": "",
+          "puntos": ["Distribución por sexo", "Confianza por sexo"],
+          "alinear": null,
+          "enfasis": null,
+          "anotaciones": [
+            { "id": "a_3", "tipo": "referencia", "ancla": "2", "ancla_fin": null, "lado": "b", "nota": "", "dx": 0, "dy": 0 }
+          ],
+          "construir": false,
+          "transicion": "desplazar",
+          "duracion": 12,
+          "tramo": null,
+          "imagen": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13",
+          "imagen_alt": "Vista del distrito",
+          "division": null,
+          "mapa_modo": "burbujas",
+          "saltar_sin_cifra": false
+        }
+      ]
+    }
+  ]
+}

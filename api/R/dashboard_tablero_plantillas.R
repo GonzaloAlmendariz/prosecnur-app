@@ -489,7 +489,10 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
 .tablero_plantilla <- function(sid, clave) {
   .tablero_plantilla_exigir_clave(clave)
   vigente <- .tablero_leer(session_get(sid))
-  fuente <- if (identical(clave, "blanco")) NULL else .tablero_fuente(sid)
+  # Se arma con la base predeterminada del tablero vigente (o la activa) y la deja fijada:
+  # el documento de una plantilla dice de qué base es (dashboard_tablero_bases.R).
+  base <- vigente$bases$predeterminada
+  fuente <- if (identical(clave, "blanco")) NULL else .tablero_fuente(sid, base)
   out <- .tablero_plantilla_armar(clave, fuente, vigente$minimo_casos)
   if (!is.null(out$no_aplica)) {
     stop_api(409, "E_TABLERO_PLANTILLA",
@@ -497,6 +500,7 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
              details = list(clave = clave, motivo = out$no_aplica$mensaje))
   }
   out$documento$revision <- vigente$revision
+  out$documento$bases <- list(predeterminada = base %||% fuente$base, rotulos = vigente$bases$rotulos)
   # Título: el nombre del estudio de la Ficha o, si no se declaró, el del
   # proyecto (`.limpieza_estudio_nombre`); si tampoco hay, vacío.
   out$documento$identidad$titulo <- .tablero_texto(.limpieza_estudio_nombre(session_get(sid)) %||% "", 200L)
@@ -512,7 +516,7 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
 #' @keywords internal
 .tablero_plantillas_lista <- function(sid) {
   vigente <- .tablero_leer(session_get(sid))
-  fuente <- .tablero_fuente(sid)
+  fuente <- .tablero_fuente(sid, vigente$bases$predeterminada)
   # Una sola lectura de la fuente para todas las plantillas.
   variables <- .tablero_fuente_resumen(fuente, vigente$minimo_casos)$variables
   plantillas <- list(); avisos <- list()

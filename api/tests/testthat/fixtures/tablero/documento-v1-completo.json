@@ -4,57 +4,80 @@
   "identidad": {
     "titulo": "Convivencia y percepción de la población refugiada",
     "subtitulo": "Lima Metropolitana, primera medición",
-    "logos": [
-      { "id": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13", "alt": "Logo del estudio" }
-    ]
+    "logos": [{ "id": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13", "alt": "Logo del estudio" }]
   },
-  "tema": { "modo": "claro", "densidad": "comoda", "radio": 8, "paleta": "pulso", "tipografia": "editorial", "fondo": null },
+  "bases": {
+    "predeterminada": "Monitoreo territorial",
+    "rotulos": { "Monitoreo territorial": "Monitoreo", "Segunda ola": "Segunda ola" }
+  },
+  "tema": {
+    "modo": "claro",
+    "densidad": "comoda",
+    "radio": 8,
+    "paleta": "pulso",
+    "tipografia": "editorial",
+    "fondo": null
+  },
   "paletas": {
-    "sex": { "1": "#2F6DB5", "2": "#C2410C", "3": "#6B7280" },
-    "likert": { "1": "#B42318", "2": "#E07B53", "3": "#C9C5BD", "4": "#5B8DC9", "5": "#1F4E8C" }
+    "Monitoreo territorial": {
+      "sex": { "1": "#2F6DB5", "2": "#C2410C", "3": "#6B7280" },
+      "likert": { "1": "#B42318", "2": "#E07B53", "3": "#C9C5BD", "4": "#5B8DC9", "5": "#1F4E8C" }
+    }
   },
   "rotulos": {
-    "A7_trust": "Confianza en las instituciones",
-    "M5_district": "Distrito",
-    "M4_employment": "Situación laboral"
+    "Monitoreo territorial": {
+      "A7_trust": "Confianza en las instituciones",
+      "M5_district": "Distrito",
+      "M4_employment": "Situación laboral"
+    },
+    "Segunda ola": { "A7_trust": "Confianza (segunda ola)" }
   },
-  "excluidas": ["whynotconsent"],
+  "excluidas": { "Monitoreo territorial": ["whynotconsent"] },
   "cortes": {
     "variables": ["M5_district", "E2_sex"],
     "cruzar_dos": true,
-    "formas": { "M5_district": "desplegable", "E2_sex": "segmentado" }
+    "formas": { "M5_district": "desplegable", "E2_sex": "segmentado" },
+    "origen": { "E2_sex": "Monitoreo territorial" }
   },
   "minimo_casos": { "suprimir": 5, "insuficiente": 30 },
   "proteccion": "aviso",
   "mostrar_casos": true,
   "agrupaciones": {
-    "A7_trust": [
-      { "id": "favorable", "etiqueta": "De acuerdo", "codigos": ["4", "5"] },
-      { "id": "desfavorable", "etiqueta": "En desacuerdo", "codigos": ["1", "2"] }
-    ],
-    "M4_employment": [
-      { "id": "trabaja", "etiqueta": "Trabaja", "codigos": ["1", "2"] },
-      { "id": "_otros", "etiqueta": "Otros", "codigos": ["98", "99"] }
-    ]
+    "Monitoreo territorial": {
+      "A7_trust": [
+        { "id": "favorable", "etiqueta": "De acuerdo", "codigos": ["4", "5"] },
+        { "id": "desfavorable", "etiqueta": "En desacuerdo", "codigos": ["1", "2"] }
+      ],
+      "M4_employment": [
+        { "id": "trabaja", "etiqueta": "Trabaja", "codigos": ["1", "2"] },
+        { "id": "_otros", "etiqueta": "Otros", "codigos": ["98", "99"] }
+      ]
+    }
   },
-  "escalas": { "confirmadas": ["likert"], "descartadas": ["employment_status"] },
+  "escalas": {
+    "Monitoreo territorial": { "confirmadas": ["likert"], "descartadas": ["employment_status"] },
+    "Segunda ola": { "confirmadas": ["likert"], "descartadas": [] }
+  },
   "territorio": {
-    "variable": "M5_district",
-    "nivel": "distrito",
-    "ambitos": [
-      { "codigo": "ate", "ubigeo": "150103" },
-      { "codigo": "chorrillos", "ubigeo": "150108" },
-      { "codigo": "olivos", "ubigeo": "150117" },
-      { "codigo": "sjl", "ubigeo": "150132" },
-      { "codigo": "sjm", "ubigeo": "150133" },
-      { "codigo": "smp", "ubigeo": "150135" }
-    ]
+    "Monitoreo territorial": {
+      "variable": "M5_district",
+      "nivel": "distrito",
+      "ambitos": [
+        { "codigo": "ate", "ubigeo": "150103" },
+        { "codigo": "chorrillos", "ubigeo": "150108" },
+        { "codigo": "olivos", "ubigeo": "150117" },
+        { "codigo": "sjl", "ubigeo": "150132" },
+        { "codigo": "sjm", "ubigeo": "150133" },
+        { "codigo": "smp", "ubigeo": "150135" }
+      ]
+    }
   },
   "paginas": [
     {
       "id": "p_panorama",
       "nombre": "Panorama",
       "icono": "layout-dashboard",
+      "base_datos": null,
       "filtro": null,
       "bloques": [
         {
@@ -70,9 +93,15 @@
             "items": [
               { "id": "i_casos", "medida": "conteo", "variables": [], "codigo": null },
               { "id": "i_mujeres", "medida": "frecuencia", "variables": ["E2_sex"], "codigo": "2" },
-              { "id": "i_confianza", "medida": "frecuencia", "variables": ["A7_trust"], "codigo": "favorable" }
+              {
+                "id": "i_confianza",
+                "medida": "frecuencia",
+                "variables": ["A7_trust"],
+                "codigo": "favorable"
+              }
             ],
-            "comparar_total": false
+            "comparar_total": false,
+            "base_datos": null
           },
           "aspecto": { "titulo": "La muestra en tres cifras", "formato": { "decimales": 1 } },
           "interaccion": {},
@@ -89,7 +118,8 @@
             "cortes": true,
             "filtro": null,
             "items": [],
-            "comparar_total": false
+            "comparar_total": false,
+            "base_datos": null
           },
           "aspecto": { "titulo": "Sexo", "formato": { "decimales": 1, "mostrar": "porcentaje", "referencia": null } },
           "interaccion": { "modo": "resalta" },
@@ -106,9 +136,13 @@
             "cortes": true,
             "filtro": { "variable": "M3_edu", "codigo": "3" },
             "items": [],
-            "comparar_total": true
+            "comparar_total": true,
+            "base_datos": null
           },
-          "aspecto": { "orden": "cuestionario", "formato": { "decimales": 1, "condicional": { "desde": 0.5, "color": "#1F4E8C" } } },
+          "aspecto": {
+            "orden": "cuestionario",
+            "formato": { "decimales": 1, "condicional": { "desde": 0.5, "color": "#1F4E8C" } }
+          },
           "interaccion": { "modo": "filtra" },
           "animacion": {}
         },
@@ -123,7 +157,8 @@
             "cortes": false,
             "filtro": null,
             "items": [],
-            "comparar_total": false
+            "comparar_total": false,
+            "base_datos": null
           },
           "aspecto": { "titulo": "Casos por distrito" },
           "interaccion": {},
@@ -140,7 +175,8 @@
             "cortes": true,
             "filtro": null,
             "items": [],
-            "comparar_total": false
+            "comparar_total": false,
+            "base_datos": null
           },
           "aspecto": { "primeras": 5 },
           "interaccion": {},
@@ -152,6 +188,7 @@
       "id": "p_comparaciones",
       "nombre": "Comparaciones",
       "icono": "columns-2",
+      "base_datos": "Monitoreo territorial",
       "filtro": { "variable": "E2_sex", "codigo": "2" },
       "bloques": [
         {
@@ -165,7 +202,8 @@
             "cortes": true,
             "filtro": null,
             "items": [],
-            "comparar_total": false
+            "comparar_total": false,
+            "base_datos": "Monitoreo territorial"
           },
           "aspecto": { "titulo": "Situación laboral por nivel educativo" },
           "interaccion": {},
@@ -182,7 +220,8 @@
             "cortes": true,
             "filtro": null,
             "items": [],
-            "comparar_total": false
+            "comparar_total": false,
+            "base_datos": null
           },
           "aspecto": {},
           "interaccion": {},
@@ -196,6 +235,28 @@
           "aspecto": { "texto": "Las cifras de esta página corresponden a mujeres." },
           "interaccion": {},
           "animacion": {}
+        },
+        {
+          "id": "b_dos_olas",
+          "tipo": "barras",
+          "posicion": { "col": 0, "fila": 7, "ancho": 12, "alto": 4 },
+          "consulta": {
+            "medida": "frecuencia",
+            "variables": [],
+            "cruce": null,
+            "cortes": true,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false,
+            "base_datos": null,
+            "comparar_bases": [
+              { "base_datos": "Monitoreo territorial", "variable": "A7_trust" },
+              { "base_datos": "Segunda ola", "variable": "A7_trust" }
+            ]
+          },
+          "aspecto": {},
+          "interaccion": {},
+          "animacion": {}
         }
       ]
     }
@@ -205,10 +266,7 @@
       "id": "v_mujeres_ate",
       "nombre": "Mujeres en Ate",
       "pagina": "p_panorama",
-      "filtro": [
-        { "variable": "M5_district", "codigo": "ate" },
-        { "variable": "E2_sex", "codigo": "2" }
-      ]
+      "filtro": [{ "variable": "M5_district", "codigo": "ate" }, { "variable": "E2_sex", "codigo": "2" }]
     }
   ],
   "recorridos": [
@@ -264,8 +322,26 @@
           "alinear": "izquierda",
           "enfasis": "favorable",
           "anotaciones": [
-            { "id": "a_1", "tipo": "llamada", "ancla": "5", "ancla_fin": null, "lado": null, "nota": "La opción más alta", "dx": 12, "dy": -8 },
-            { "id": "a_2", "tipo": "corchete", "ancla": "4", "ancla_fin": "5", "lado": null, "nota": "De acuerdo", "dx": 0, "dy": 0 }
+            {
+              "id": "a_1",
+              "tipo": "llamada",
+              "ancla": "5",
+              "ancla_fin": null,
+              "lado": null,
+              "nota": "La opción más alta",
+              "dx": 12,
+              "dy": -8
+            },
+            {
+              "id": "a_2",
+              "tipo": "corchete",
+              "ancla": "4",
+              "ancla_fin": "5",
+              "lado": null,
+              "nota": "De acuerdo",
+              "dx": 0,
+              "dy": 0
+            }
           ],
           "construir": true,
           "transicion": "transformar",
@@ -295,7 +371,16 @@
           "alinear": null,
           "enfasis": null,
           "anotaciones": [
-            { "id": "a_3", "tipo": "referencia", "ancla": "2", "ancla_fin": null, "lado": "b", "nota": "", "dx": 0, "dy": 0 }
+            {
+              "id": "a_3",
+              "tipo": "referencia",
+              "ancla": "2",
+              "ancla_fin": null,
+              "lado": "b",
+              "nota": "",
+              "dx": 0,
+              "dy": 0
+            }
           ],
           "construir": false,
           "transicion": "desplazar",

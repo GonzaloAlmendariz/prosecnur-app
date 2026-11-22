@@ -13,7 +13,14 @@
 #                función del conteo de casos del tablero (`.tablero_medida_conteo`).
 #                Nivel: el estudio (base activa). Con menos de `suprimir` casos,
 #                null, como el conteo.
-#   base         nombre de la base analítica activa (`fuente$base`).
+#   base         nombre de la base analítica de la ficha (`fuente$base`): la del
+#                bloque (varias bases, contrato E3 §15). En el paquete viaja como su
+#                código (`b1`...), nunca el nombre interno.
+#   base_datos   el mismo nombre, con el campo con que el tablero nombra una base.
+#   rotulo_base  rótulo visible de la base (`.tablero_rotulo_base`).
+#   bases        solo con `aspecto.todas_las_bases` = true en el bloque: una ficha
+#                por cada base que usa el tablero (sin `bases` anidado), en el orden
+#                de `.tablero_bases_usadas` (decisión D5).
 #   ponderado    si las cifras salen con peso (`fuente$ponderado`).
 #   ponderacion  estado de la ponderación con que salen las cifras, el mismo de la
 #                vista previa de Frecuencias (`.frecuencias_preview_ponderacion`):
@@ -109,6 +116,8 @@ TABLERO_FICHA_DECLARABLES <- c("tipo", "campo", "universo")
   list(
     casos = casos,
     base = fuente$base,
+    base_datos = fuente$base,
+    rotulo_base = fuente$rotulo_base %||% NA_character_,
     ponderado = isTRUE(fuente$ponderado),
     ponderacion = .tablero_ficha_ponderacion(fuente),
     tipo = declarados$tipo,
@@ -142,3 +151,16 @@ TABLERO_FICHA_DECLARABLES <- c("tipo", "campo", "universo")
 #' ¿El bloque es una ficha técnica? (se resuelve sin consulta)
 #' @keywords internal
 .tablero_es_ficha <- function(bloque) identical(bloque$tipo, "ficha_tecnica")
+
+#' Una ficha por cada base que usa el tablero (decisión D5)
+#'
+#' Cada una con su base, sus casos y su ponderación, de la fuente de esa base.
+#' Una base que no se puede preparar falla con su causa (E_TABLERO_BASE).
+#' @keywords internal
+.tablero_ficha_bases <- function(ctx, minimo = TABLERO_MINIMO_DEFECTO) {
+  bases <- .tablero_bases_usadas(ctx$documento, .tablero_ctx_activa(ctx))
+  lapply(bases, function(b) {
+    .tablero_exigir_base(ctx, b)
+    .tablero_ficha_datos(.tablero_ctx_fuente(ctx, b), minimo)
+  })
+}

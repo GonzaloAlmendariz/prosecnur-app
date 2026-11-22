@@ -110,7 +110,7 @@ test_that("sin referencias rotas: revisión en cero y el paquete trae el recorri
   for (paso in doc$recorridos[[1]]$pasos) {
     pg <- Filter(function(p) identical(p$id, paso$pagina), doc$paginas)[[1]]
     for (filtro in list(paso$filtro, paso$filtro_a, paso$filtro_b)) for (b in pg$bloques) {
-      cb <- .tablero_visor_corte_del_bloque(b, pg, filtro, doc$territorio)
+      cb <- .tablero_visor_corte_del_bloque(b, pg, filtro, .tablero_territorio_del_bloque(doc, pg, b, estudio_active_base(sid)))
       ruta <- file.path(destino, "datos", pg$id, .tablero_paquete_nombre_estado(.tablero_visor_ordenar_corte(cb$aplica, declaradas)))
       expect_true(file.exists(ruta), info = paste(paso$id, b$id))
       expect_true(file.exists(sub("\\.json$", ".js", ruta)), info = paste(paso$id, b$id))
