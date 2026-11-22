@@ -77,6 +77,13 @@ export type EstadoCelda = EstadoPublicado | "error";
 export const ESCALAS = ["proporcion", "media", "conteo"] as const;
 export type Escala = (typeof ESCALAS)[number];
 
+/**
+ * Medida y escala con que R escribe el resultado del bloque Ficha técnica
+ * (contrato E4, 10.1). No se piden en una consulta: el bloque no la tiene.
+ */
+export type MedidaDeResultado = Medida | "ficha";
+export type EscalaDeResultado = Escala | "ficha";
+
 /** Tipos de pregunta que da la fuente (`.tablero_tipo_variable` más `escala`, fila 31). */
 export const TIPOS_PREGUNTA = ["unica", "multiple", "escala", "numerica"] as const;
 export type TipoPregunta = (typeof TIPOS_PREGUNTA)[number];
@@ -119,6 +126,15 @@ export type Cortes = {
   /** Forma de cada filtro (ampliación). Una variable sin forma usa la de partida del visor. */
   formas: Record<string, FormaDeCorte>;
 };
+
+/**
+ * Regla de las cifras (contrato E3, sección 11). `aviso`, la de partida: no se oculta
+ * ninguna cifra y una base con menos de `minimo_casos.insuficiente` casos lleva el
+ * aviso de base pequeña. `estricta`: la protección de las secciones 1 a 9 (supresión,
+ * complementaria, entre estados); no se ofrece en la interfaz.
+ */
+export const PROTECCIONES = ["aviso", "estricta"] as const;
+export type Proteccion = (typeof PROTECCIONES)[number];
 
 export type MinimoCasos = {
   suprimir: number;
@@ -316,11 +332,26 @@ export type Tablero = {
   excluidas: string[];
   cortes: Cortes;
   minimo_casos: MinimoCasos;
+  /** Regla de las cifras; ausente o `null` en el documento se lee `aviso` (sección 11 del contrato E3). */
+  proteccion: Proteccion;
+  /** Si cada opción muestra además sus casos (también en el tablero publicado). De partida, `false`. */
+  mostrar_casos: boolean;
   agrupaciones: Record<string, Agrupacion[]>;
   territorio: Territorio | null;
   paginas: Pagina[];
   vistas: Vista[];
   recorridos: Recorrido[];
+  /**
+   * Escalas que el analista confirmó o descartó en Datos, por nombre de la lista de opciones (contrato E3,
+   * sección 8). La app solo propone (`escala_detectada`); solo las confirmadas admiten promedio y extremos.
+   */
+  escalas: Escalas;
+};
+
+/** Listas de opciones confirmadas o descartadas como escala. Una lista que no está en ninguna queda por decidir. */
+export type Escalas = {
+  confirmadas: string[];
+  descartadas: string[];
 };
 
 // --- Resultado de una consulta -----------------------------------------------------
@@ -335,6 +366,8 @@ export type Aviso = {
   variables?: string[];
   filtro?: Filtro | null;
   base?: number | null;
+  /** `base_pequena` (sección 11): el umbral con que se comparó la base. */
+  umbral?: number | null;
 };
 
 export type Celda = {
@@ -360,12 +393,12 @@ export type Celda = {
 };
 
 export type Resultado = {
-  medida: Medida;
+  medida: MedidaDeResultado;
   variables: string[];
   cruce: string | null;
   corte: Filtro[];
   ponderado: boolean;
-  escala: Escala;
+  escala: EscalaDeResultado;
   /** `"cuestionario"` o el orden de Cruces (`"cruces_<orden>"`). */
   orden_filas: string;
   /** `null` en media y conteo. */
@@ -382,6 +415,36 @@ export type Resultado = {
   total: Resultado | null;
   /** En un promedio, los códigos que entraron (E3). Vacío en las demás medidas. */
   codigos: string[];
+  /** Solo en la Ficha técnica (`medida: "ficha"`, E4): el estudio completo, sin filtros. */
+  ficha?: FichaDelEstudio;
+};
+
+/** Estado de la ponderación de Analítica, como datos (contrato E4, 10.1). Cada campo `null` si no aplica. */
+export type PonderacionDeLaFicha = {
+  estado: "aplicada" | "no_aplicada" | "sin_config" | null;
+  modo: string | null;
+  columna: string | null;
+  n_efectivo: number | null;
+  deff: number | null;
+};
+
+/**
+ * Ficha técnica del estudio (`api/R/dashboard_tablero_ficha.R`). Lo que el
+ * estudio no declara llega `null` y no se muestra; `faltan` lo nombra para el editor.
+ */
+export type FichaDelEstudio = {
+  /** Casos con peso de la base analítica; `null` bajo el mínimo de supresión. */
+  casos: number | null;
+  /** Nombre interno de la base activa: no se muestra. */
+  base: string;
+  ponderado: boolean;
+  ponderacion: PonderacionDeLaFicha;
+  /** Tipo declarado en la Ficha del estudio: territorial, aulas, telefonico o acreditacion. */
+  tipo: string | null;
+  campo: { inicio: string | null; fin: string | null } | null;
+  universo: { nivel: string | null; etiqueta: string | null; poblacion: number | null } | null;
+  minimo_casos: MinimoCasos;
+  faltan: string[];
 };
 
 export type ParteDeResultado = {
@@ -397,6 +460,8 @@ export type RespuestaResolver = {
   revision: number;
   resultados: ResultadosPorBloque;
   consultas: Record<string, Resultado>;
+  /** Con `ficha: true` en el pedido (contrato E4, 10.1): la Ficha técnica como resultado `medida: "ficha"`. */
+  ficha?: Resultado | null;
 };
 
 // --- Fuente --------------------------------------------------------------------------
@@ -435,6 +500,10 @@ export type VariableDeFuente = {
   bateria: number;
   /** El motor calcula su promedio: una opción con lista ordinal (E3, decisión C). Ausente en fuentes anteriores. */
   admite_promedio?: boolean;
+  /** La app propone esta lista como escala (Analítica la detecta como ordenada). `null` sin lista; ausente en fuentes anteriores. */
+  escala_detectada?: boolean | null;
+  /** El analista confirmó la lista como escala en Datos. `null` sin lista; ausente en fuentes anteriores. */
+  escala_confirmada?: boolean | null;
 };
 
 /** Respuesta de `GET /api/dashboard/tablero/fuente`. */

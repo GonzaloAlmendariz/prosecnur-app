@@ -92,11 +92,13 @@ describe("Escala", () => {
     const filas = [...host.querySelectorAll(".tb-escala-fila")];
     expect(filas).toHaveLength(3);
     expect(filas[0].querySelector(".tb-escala-rot")?.textContent).toBe("Huyen por violencia");
-    expect(filas[0].querySelectorAll(".tb-seg")).toHaveLength(5);
-    expect((filas[0].querySelectorAll<HTMLElement>(".tb-seg")[3]).style.flexBasis).toBe("51.440%");
-    expect(filas[0].querySelectorAll(".tb-seg")[3].textContent).toBe("51");
+    // Un tramo por opción con cifra: su zona de puntero mide lo que vale y la cifra va dentro.
+    const tramos = filas[0].querySelectorAll<HTMLElement>(".tb-tramos-tacto > span");
+    expect(tramos).toHaveLength(5);
+    expect(tramos[3].style.flexBasis).toBe("51.440%");
+    expect(filas[0].querySelectorAll(".tb-tramo-cifra")[3].textContent).toBe("51");
     // Base de 5 a 29: conteos, ningún tramo proporcional.
-    expect(filas[1].querySelector(".tb-seg")).toBeNull();
+    expect(filas[1].querySelector(".tb-tramos")).toBeNull();
     expect(filas[1].querySelector(".tb-escala-conteo")?.textContent).toContain("5");
     expect(filas[1].querySelector(".tb-escala-rot")?.textContent).toBe("A7_trust");
     // Base suprimida en una parte: su causa en la pista, no un bloque entero sin cifra.

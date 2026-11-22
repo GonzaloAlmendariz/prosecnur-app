@@ -13,7 +13,7 @@ import { useId, type ReactNode } from "react";
 import { CATALOGO } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
-import { esEnunciado, tituloDePregunta } from "../modelo/rotulos";
+import { esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero } from "../modelo/tipos";
 import { notasDeAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
@@ -72,6 +72,35 @@ export function rotuloDeVariable(contexto: ContextoDeBloque, variable: string): 
   return contexto.rotulos[variable] ?? null;
 }
 
+/**
+ * Rótulo corto de una pregunta para las notas al pie: el del documento o el
+ * recorte del enunciado que el bloque guardó. Nunca el enunciado entero ni el
+ * nombre interno (`null` si no hay otro).
+ */
+export function rotuloCortoDe(bloque: Bloque, contexto: ContextoDeBloque, variable: string): string | null {
+  const propio = contexto.rotulos[variable];
+  if (propio) return propio;
+  const enunciado = enunciadoGuardado(bloque, variable);
+  return enunciado ? rotuloCorto(enunciado) || null : null;
+}
+
+/** Rótulo de una categoría de filtro, o `null` si el contexto no lo trae (nunca el código). */
+export function etiquetaDeCategoria(contexto: ContextoDeBloque, variable: string, codigo: string): string | null {
+  return contexto.categorias?.[variable]?.[codigo] ?? null;
+}
+
+/**
+ * Une las notas del pie en frases: cada una cierra con un punto, salvo que ya
+ * cierre con signo propio; así no quedan "?." ni "..".
+ */
+export function unirNotas(notas: readonly (string | null | undefined)[]): string {
+  return notas
+    .filter((x): x is string => !!x && !!x.trim())
+    .map((x) => x.trim().replace(/[.:;,]+$/, ""))
+    .map((x) => (/[?!]$/.test(x) ? x : `${x}.`))
+    .join(" ");
+}
+
 /** Qué filtro aplica el bloque con el contexto de su página. */
 export function corteDesdeContexto(bloque: Bloque, contexto: ContextoDeBloque): CorteDelBloque {
   return corteDelBloque(bloque, { filtro: contexto.filtroDePagina ?? null }, contexto.filtro, contexto.territorio ?? null);
@@ -88,20 +117,36 @@ export type BloqueMarcoProps = {
   pie?: string | null;
   /** Avisos del resultado: los que se dicen al pie se redactan desde su código (`causas.notasDeAvisos`). */
   avisos?: readonly Aviso[];
+  /**
+   * Bloques sin pregunta (texto, imagen, filtro): sin título propio no llevan
+   * cabecera; el nombre del tipo queda como nombre accesible del bloque.
+   */
+  tituloOpcional?: boolean;
   children: ReactNode;
 };
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const { titulo, completo } = tituloCompletoDelBloque(bloque, contexto.rotulos);
   const subtitulo = textoDelAspecto(bloque.aspecto, "subtitulo");
   const corte = corteDesdeContexto(bloque, contexto);
   // La ficha aparece solo cuando el bloque no sigue el filtro del lector: muestra el total del estudio.
   const ficha = corte.aplica.length === 0 && corte.ignorados.some((f) => f.causa === "no_responde") ? "Total del estudio" : null;
-  const nota = notaDeFiltros(corte, (v) => rotuloDeVariable(contexto, v) ?? enunciadoGuardado(bloque, v));
-  const textoPie = [pie, nota, ...notasDeAvisos(avisos ?? [])].filter((x): x is string => !!x).map((x) => x.replace(/\.$/, "")).join(". ");
+  const nota = notaDeFiltros(
+    corte,
+    (v) => rotuloCortoDe(bloque, contexto, v),
+    (v, c) => etiquetaDeCategoria(contexto, v, c),
+  );
+  const textoPie = unirNotas([pie, nota, ...notasDeAvisos(avisos ?? [])]);
+  const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   return (
-    <article className="tb-bloque" data-tipo={bloque.tipo} aria-labelledby={idTitulo}>
+    <article
+      className={`tb-bloque${sinCabecera ? " sin-cabecera" : ""}`}
+      data-tipo={bloque.tipo}
+      aria-labelledby={sinCabecera ? undefined : idTitulo}
+      aria-label={sinCabecera ? CATALOGO[bloque.tipo].nombre : undefined}
+    >
+      {sinCabecera ? null : (
       <header className="tb-bloque-cab">
         <div className="tb-bloque-tits">
           <h3 className="tb-bloque-titulo" id={idTitulo} title={completo ?? titulo} aria-description={completo ?? undefined}>
@@ -116,10 +161,11 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, children }: 
           </div>
         ) : null}
       </header>
+      )}
       <div className="tb-bloque-cuerpo">{children}</div>
       {textoPie ? (
         <footer className="tb-bloque-pie">
-          <span className="tb-bloque-base">{`${textoPie}.`}</span>
+          <span className="tb-bloque-base">{textoPie}</span>
         </footer>
       ) : null}
     </article>
@@ -155,7 +201,7 @@ export function EstadoSinPregunta({ bloque }: { bloque: Bloque }) {
 export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | null) => ReactNode, bloque?: Bloque): ReactNode {
   if (bloque && sinPregunta(bloque)) return <EstadoSinPregunta bloque={bloque} />;
   if (carga.estado === "cargando") return <EstadoCargando />;
-  if (carga.estado === "error") return <EstadoError mensaje={carga.mensaje} />;
+  if (carga.estado === "error") return <EstadoError mensaje={carga.mensaje} enlace={carga.enlace} />;
   return listo(carga.resultado);
 }
 

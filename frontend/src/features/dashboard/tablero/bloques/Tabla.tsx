@@ -18,39 +18,43 @@ import { formatoCasos, formatoEntero, formatoPorcentaje } from "../modelo/format
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
 import { leerFormato } from "../modelo/formatoBloque";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
-import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
-import { EstadoSinCifra, EstadoVacio } from "./estados";
+import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, tituloSinCifra } from "./causas";
+import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
+import { porcentajeDeCelda as porcentajePublicado } from "./valorDeCelda";
 
 /** Texto de la columna de porcentaje para una celda. */
 export function porcentajeDeCelda(c: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): string {
   if (!c) return "";
-  if (c.estado === "publicable" && c.valor !== null) return formatoPorcentaje(c.valor, decimales);
+  if (c.estado === "publicable" && c.valor !== null) return porcentajePublicado(c, decimales);
   if (c.estado === "base_insuficiente") return "Sin porcentaje";
   return causaCortaDeFila(c, r, contexto.minimo);
 }
 
 function TablaDeUnaPregunta({ r, decimales, contexto }: { r: Resultado; decimales: number; contexto: ContextoDeBloque }) {
   const multiple = r.medida === "multiple";
+  // La columna de casos solo existe si R los manda (`mostrar_casos` o conteos de modo estricto; sección 11).
+  const filas = [...filasConGrupos(r).opciones, ...filasConGrupos(r).resumen];
+  const conCasos = filas.some((c) => c.n !== null);
   return (
-    <div className="tb-tabla-marco">
+    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras">
       <table className="tb-tabla">
         <thead>
           <tr>
             <th scope="col">Opción</th>
-            <th scope="col" className="is-num">Casos</th>
+            {conCasos ? <th scope="col" className="is-num">Casos</th> : null}
             <th scope="col" className="is-num">Porcentaje</th>
           </tr>
         </thead>
         <tbody>
-          {[...filasConGrupos(r).opciones, ...filasConGrupos(r).resumen].map((c, i) => (
+          {filas.map((c, i) => (
             <tr
               key={`${c.codigo ?? "x"}-${i}`}
               className={[c.estado === "publicable" ? "" : "is-sin-cifra", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
             >
               <th scope="row">{c.etiqueta || "Sin rótulo"}</th>
-              <td className="is-num">{c.n !== null ? formatoEntero(c.n) : ""}</td>
+              {conCasos ? <td className="is-num">{c.n !== null ? formatoEntero(c.n) : ""}</td> : null}
               <td className="is-num">{porcentajeDeCelda(c, r, decimales, contexto)}</td>
             </tr>
           ))}
@@ -59,8 +63,8 @@ function TablaDeUnaPregunta({ r, decimales, contexto }: { r: Resultado; decimale
           <tfoot>
             <tr>
               <th scope="row">{multiple ? "Base, marcaron alguna opción" : "Base"}</th>
-              <td className="is-num">{formatoEntero(r.base)}</td>
-              <td />
+              {conCasos ? <td className="is-num">{formatoEntero(r.base)}</td> : null}
+              <td className={conCasos ? undefined : "is-num"}>{conCasos ? null : formatoCasos(r.base)}</td>
             </tr>
           </tfoot>
         ) : null}
@@ -78,7 +82,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
     }
   }
   return (
-    <div className="tb-tabla-marco">
+    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras">
       <table className="tb-tabla">
         <thead>
           <tr>
@@ -143,11 +147,63 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
         if (lectura.estado === "sin_partes") {
           return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
         }
-        if (lectura.partes.length > 1) return <TablaDePartes bloque={bloque} partes={lectura.partes} decimales={decimales} contexto={contexto} />;
+        // Toda celda "Sin cifra" lleva su causa al pie (QA E3, G3b): las de la pista dicen "Sin cifra" y aquí, por qué.
+        const leyenda = [...new Set(lectura.partes.map((p) => leyendaDeFilasSinCifra(p.resultado, contexto.minimo)).filter((x): x is string => !!x))].join(" ");
+        if (lectura.partes.length > 1) {
+          return (
+            <>
+              <TablaDePartes bloque={bloque} partes={lectura.partes} decimales={decimales} contexto={contexto} />
+              <LeyendaDeEstados texto={leyenda || null} />
+            </>
+          );
+        }
         const una = lectura.partes[0].resultado;
         if (situacionDelResultado(una) === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(una)} causa={causaDelResultado(una, contexto.minimo)} />;
-        return <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} />;
+        return (
+          <>
+            <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} />
+            <LeyendaDeEstados texto={leyenda || null} />
+          </>
+        );
       }, bloque)}
     </BloqueMarco>
+  );
+}
+
+/**
+ * Tabla equivalente de un gráfico (radar, mapa de calor, líneas, dispersión,
+ * cruce): las mismas cifras en filas y columnas, solo para el lector de
+ * pantalla. Vive aquí porque este es el archivo de la superficie que puede
+ * escribir `<table>` (`superficiePublicada.ts`).
+ */
+export function TablaEquivalente({ titulo, columnas, filas }: { titulo: string; columnas: readonly string[]; filas: readonly (readonly string[])[] }) {
+  return (
+    <table className="tb-solo-lector">
+      <caption>{titulo}</caption>
+      <thead>
+        <tr>
+          {columnas.map((c, i) => (
+            <th key={i} scope="col">
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f, i) => (
+          <tr key={i}>
+            {f.map((c, j) =>
+              j === 0 ? (
+                <th key={j} scope="row">
+                  {c}
+                </th>
+              ) : (
+                <td key={j}>{c}</td>
+              ),
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

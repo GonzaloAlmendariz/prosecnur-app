@@ -91,7 +91,7 @@ export const TABLERO_PESTANAS_DATOS = [
   pestanaDatos("preguntas", "Preguntas", ListChecks),
   pestanaDatos("filtros", "Filtros", Filter),
   pestanaDatos("agrupaciones", "Agrupaciones", Layers),
-  pestanaDatos("minimo", "Mínimo de casos", ShieldCheck),
+  pestanaDatos("minimo", "Cifras y bases", ShieldCheck),
 ] as const;
 
 export const SECCIONES_TABLERO = ["datos", "diseno", "recorridos", "publicacion"] as const;

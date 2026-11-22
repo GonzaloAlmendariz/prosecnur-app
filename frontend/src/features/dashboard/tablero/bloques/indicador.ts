@@ -1,0 +1,121 @@
+/**
+ * Lecturas puras para los bloques de comparación (etapa E4): Cruce, Mapa de
+ * calor, Radar, Líneas y Dispersión. Ninguna calcula una cifra: ordenan y
+ * eligen celdas que R ya publicó.
+ *
+ * - Un cruce (`medida: "cruce"`) trae una celda por opción y segmento, con
+ *   `segmento_codigo` y `segmento_etiqueta`, y el `denominador` de cada
+ *   segmento. No trae una columna de total.
+ * - El indicador de una pregunta en un bloque de varias (radar, mapa de calor,
+ *   líneas, dispersión) es una celda elegida: la del promedio, si la medida es
+ *   `promedio`, o la de la opción o agrupación de `aspecto.codigo`.
+ *
+ * Archivo puro: sin React.
+ */
+
+import type { Bloque, Celda, Resultado } from "../modelo/tipos";
+import { codigoDelAspecto } from "./BloqueMarco";
+
+export type Segmento = { codigo: string; etiqueta: string; base: number | null };
+
+/** Segmentos de un cruce, en el orden en que R los escribe, con la base de cada uno (`denominador`). */
+export function segmentosDe(r: Resultado): Segmento[] {
+  const out = new Map<string, Segmento>();
+  for (const c of [...r.celdas, ...r.grupos]) {
+    if (c.segmento_codigo === null) continue;
+    const previo = out.get(c.segmento_codigo);
+    if (!previo) out.set(c.segmento_codigo, { codigo: c.segmento_codigo, etiqueta: c.segmento_etiqueta ?? c.segmento_codigo, base: c.denominador });
+    else if (previo.base === null && c.denominador !== null) previo.base = c.denominador;
+  }
+  return [...out.values()];
+}
+
+/** Opciones (filas) de un cruce, en su orden, sin repetir. */
+export function opcionesDe(r: Resultado): { codigo: string | null; etiqueta: string }[] {
+  const vistas = new Set<string>();
+  const out: { codigo: string | null; etiqueta: string }[] = [];
+  for (const c of r.celdas) {
+    const clave = `${c.codigo ?? ""}\u0001${c.etiqueta}`;
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+    out.push({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo" });
+  }
+  return out;
+}
+
+/** Celdas de un segmento, en el orden de las opciones. */
+export function celdasDelSegmento(r: Resultado, segmento: string | null): Celda[] {
+  return r.celdas.filter((c) => c.segmento_codigo === segmento);
+}
+
+/** Cómo se dibuja un segmento: con porcentajes, con conteos (base de 5 a 29) o sin cifra. */
+export function situacionDelSegmento(celdas: readonly Celda[]): "publicable" | "conteos" | "sin_cifra" {
+  if (celdas.some((c) => c.estado === "publicable")) return "publicable";
+  if (celdas.some((c) => c.estado === "base_insuficiente")) return "conteos";
+  return "sin_cifra";
+}
+
+/** Qué se compara entre preguntas: el promedio o una opción o agrupación por su código. `null`: falta elegirlo. */
+export type QueSeCompara = { tipo: "promedio" } | { tipo: "codigo"; codigo: string } | null;
+
+export function queSeCompara(bloque: Bloque): QueSeCompara {
+  if (bloque.consulta?.medida === "promedio") return { tipo: "promedio" };
+  const codigo = codigoDelAspecto(bloque);
+  return codigo ? { tipo: "codigo", codigo } : null;
+}
+
+/**
+ * La celda del indicador de una parte, para un segmento (o sin segmento). En
+ * un promedio, la del promedio; si no, la opción o la agrupación por código.
+ */
+export function celdaDelIndicador(r: Resultado, que: QueSeCompara, segmento: string | null = null): Celda | undefined {
+  if (!que) return undefined;
+  const delSegmento = (c: Celda) => c.segmento_codigo === segmento;
+  if (que.tipo === "promedio") return r.celdas.find((c) => delSegmento(c)) ?? (segmento === null ? r.celdas[0] : undefined);
+  return r.celdas.find((c) => c.codigo === que.codigo && delSegmento(c)) ?? r.grupos.find((g) => g.codigo === que.codigo && delSegmento(g));
+}
+
+/** Escala del indicador: proporción de 0 a 1, o promedio entre el menor y el mayor código que entró. */
+export type EscalaDelIndicador = { tipo: "proporcion"; min: 0; max: 1 } | { tipo: "promedio"; min: number; max: number };
+
+export function escalaDelIndicador(partes: readonly Resultado[], que: QueSeCompara): EscalaDelIndicador {
+  if (que?.tipo !== "promedio") return { tipo: "proporcion", min: 0, max: 1 };
+  const nums = partes.flatMap((r) => r.codigos.map(Number)).filter((x) => Number.isFinite(x));
+  return nums.length >= 2 ? { tipo: "promedio", min: Math.min(...nums), max: Math.max(...nums) } : { tipo: "promedio", min: 1, max: 5 };
+}
+
+/** Posición de 0 a 1 de un valor en la escala del indicador. Es geometría del dibujo, no se publica. */
+export function posicionEnEscala(valor: number, escala: EscalaDelIndicador): number {
+  const rango = escala.max - escala.min;
+  return rango <= 0 ? 0 : Math.max(0, Math.min(1, (valor - escala.min) / rango));
+}
+
+/** ¿La celda tiene una cifra que se puede dibujar? Solo publicable con valor. */
+export function dibujable(c: Celda | undefined): c is Celda & { valor: number } {
+  return !!c && c.estado === "publicable" && c.valor !== null;
+}
+
+/** Nombre de lo que se compara, para la leyenda y el pie: la etiqueta de la opción o agrupación, o el promedio y su escala. */
+export function nombreDelIndicador(partes: readonly Resultado[], que: QueSeCompara): string {
+  if (!que) return "";
+  if (que.tipo === "promedio") {
+    const e = escalaDelIndicador(partes, que);
+    return `Promedio, de ${e.min} a ${e.max}`;
+  }
+  for (const r of partes) {
+    const c = r.celdas.find((x) => x.codigo === que.codigo) ?? r.grupos.find((g) => g.codigo === que.codigo);
+    if (c?.etiqueta) return c.etiqueta;
+  }
+  return "";
+}
+
+/**
+ * Nombre accesible de un dibujo SVG con sus cifras: el tipo de gráfico, lo que
+ * compara y cada par rótulo y cifra, ya escritos por el bloque. El dibujo lo
+ * lleva como `role="img"`; la tabla o la lista equivalente sigue alcanzable.
+ */
+export function nombreAccesibleDelGrafico(grafico: string, indicador: string, pares: readonly (readonly [string, string])[]): string {
+  const cabeza = indicador ? `${grafico}, ${indicador}` : grafico;
+  const cuerpo = pares.map(([rotulo, cifra]) => `${rotulo.replace(/[.:;,]+$/, "")}: ${cifra}`).join("; ");
+  return cuerpo ? `${cabeza}. ${cuerpo}.` : `${cabeza}.`;
+}

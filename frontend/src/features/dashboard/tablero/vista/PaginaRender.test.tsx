@@ -65,8 +65,8 @@ describe("PaginaRender", () => {
     expect(rejilla?.getAttribute("data-qa-geometry-contract")).toBe("intrinsic");
     expect(rejilla?.getAttribute("data-qa-geometry-capacity")).toBe("owned");
     expect(host.querySelector(".tb-cifra-num")?.textContent).toBe("1,283");
-    // El texto aún no tiene vista: conserva su marco y lo dice.
-    expect(celdas()[2].textContent).toContain("Texto: sin vista en esta versión");
+    // E4: el texto tiene vista; sin texto escrito conserva su marco y dice qué falta.
+    expect(celdas()[2].textContent).toContain("Sin texto");
   });
 
   it("refluye a 6 y a 1 columna", () => {

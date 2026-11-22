@@ -51,6 +51,7 @@ import {
   ESCALAS,
   ESTADOS_CELDA,
   ESTILOS_RECORRIDO,
+  PROTECCIONES,
   FORMAS_DE_CORTE,
   MAQUETAS,
   MEDIDAS,
@@ -63,6 +64,7 @@ import {
   TIPOS_PREGUNTA,
   TRANSICIONES,
   type Agrupacion,
+  type Proteccion,
   type Ambito,
   type Anotacion,
   type ArchivoDelPaquete,
@@ -73,7 +75,9 @@ import {
   type Consulta,
   type Cortes,
   type Escala,
+  type EscalaDeResultado,
   type EstadoCelda,
+  type FichaDelEstudio,
   type EstadoDelPaquete,
   type Filtro,
   type FormaDeCorte,
@@ -83,6 +87,7 @@ import {
   type ItemDeCifra,
   type Logo,
   type Medida,
+  type MedidaDeResultado,
   type MinimoCasos,
   type NivelTerritorio,
   type ObjetoLibre,
@@ -105,6 +110,7 @@ import {
   type ValorJson,
   type VariableDeFuente,
   type Vista,
+  type Escalas,
 } from "./tipos";
 
 // --- Error ---------------------------------------------------------------------
@@ -358,12 +364,16 @@ const CLAVES_TABLERO = [
   "excluidas",
   "cortes",
   "minimo_casos",
+  "proteccion",
+  "mostrar_casos",
   "agrupaciones",
   "territorio",
   "paginas",
   "vistas",
   "recorridos",
+  "escalas",
 ] as const;
+const CLAVES_ESCALAS = ["confirmadas", "descartadas"] as const;
 const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "logos"] as const;
 const CLAVES_LOGO = ["id", "alt"] as const;
 const CLAVES_CORTES = ["variables", "cruzar_dos", "formas"] as const;
@@ -433,6 +443,7 @@ export const CLAVES_DEL_MODELO = {
   patron: CLAVES_PATRON,
   anotacion: CLAVES_ANOTACION,
   paso: CLAVES_PASO,
+  escalas: CLAVES_ESCALAS,
 } as const satisfies Record<string, readonly string[]>;
 
 export const MINIMO_DEFECTO: MinimoCasos = { suprimir: 5, insuficiente: 30 };
@@ -1045,12 +1056,47 @@ export function normalizarTablero(x: unknown): Tablero {
     excluidas: nombresDeVariable(x.excluidas, "excluidas"),
     cortes,
     minimo_casos: normMinimo(x.minimo_casos),
+    proteccion: normProteccion(x.proteccion),
+    mostrar_casos: logicoDocumento(x.mostrar_casos, "mostrar_casos", false),
     agrupaciones: normAgrupaciones(x.agrupaciones),
     territorio: normTerritorio(x.territorio),
     paginas,
     vistas: normVistas(x.vistas, paginas, cortes),
     recorridos: normRecorridos(x.recorridos, paginas, cortes),
+    escalas: normEscalas(x.escalas),
   };
+}
+
+/** Regla de las cifras: ausente o `null` es `aviso`; otro valor que no sea `estricta` falla. */
+function normProteccion(x: unknown): Proteccion {
+  const v = desenvolver(x);
+  if (v === undefined || esNulo(v)) return "aviso";
+  return opcionRequerida(PROTECCIONES, v, "proteccion");
+}
+
+/** `.tablero_norm_escalas`: nombres de listas, sin repetir y sin estar a la vez confirmada y descartada. */
+function normEscalas(x: unknown): Escalas {
+  const v = desenvolver(x);
+  if (v === undefined || esNulo(v)) return { confirmadas: [], descartadas: [] };
+  if (!esObjeto(v)) return invalido("'escalas' debe ser un objeto con las listas confirmadas y descartadas.", "escalas");
+  rechazarAjenas(v, CLAVES_ESCALAS, "Las escalas");
+  const nombres = (crudo: unknown, campo: string): string[] => {
+    const xs = crudo === undefined || crudo === null ? [] : Array.isArray(crudo) ? crudo : typeof crudo === "string" ? [crudo] : null;
+    if (xs === null) return invalido(`'${campo}' debe ser una lista de nombres de listas de opciones.`, campo);
+    const out = xs.map((e) => {
+      const t = typeof e === "string" ? e.trim() : "";
+      if (!t || t.length > 64) return invalido(`'${campo}' debe ser una lista de nombres de listas de opciones.`, campo);
+      return t;
+    });
+    const rep = repetidos(out)[0];
+    if (rep !== undefined) return invalido(`'${campo}' repite la lista '${rep}'.`, campo);
+    return out;
+  };
+  const confirmadas = nombres(v.confirmadas, "escalas.confirmadas");
+  const descartadas = nombres(v.descartadas, "escalas.descartadas");
+  const ambas = confirmadas.find((c) => descartadas.includes(c));
+  if (ambas !== undefined) return invalido(`La lista '${ambas}' está a la vez confirmada y descartada como escala.`, "escalas");
+  return { confirmadas, descartadas };
 }
 
 export function tableroVacio(): Tablero {
@@ -1064,11 +1110,14 @@ export function tableroVacio(): Tablero {
     excluidas: [],
     cortes: { variables: [], cruzar_dos: false, formas: {} },
     minimo_casos: { ...MINIMO_DEFECTO },
+    proteccion: "aviso",
+    mostrar_casos: false,
     agrupaciones: {},
     territorio: null,
     paginas: [],
     vistas: [],
     recorridos: [],
+    escalas: { confirmadas: [], descartadas: [] },
   };
 }
 
@@ -1085,6 +1134,7 @@ function normAviso(x: unknown): Aviso {
     ...(o.variables !== undefined ? { variables: listaDeTextos(o.variables) } : {}),
     ...(o.filtro !== undefined ? { filtro: filtroDeAviso(o.filtro) } : {}),
     ...(o.base !== undefined ? { base: numeroONulo(o.base) } : {}),
+    ...(o.umbral !== undefined ? { umbral: numeroONulo(o.umbral) } : {}),
   };
 }
 
@@ -1149,9 +1199,11 @@ function corteLeido(x: unknown): Filtro[] {
 export function normalizarResultado(x: unknown): Resultado | null {
   if (esNulo(x)) return null;
   const o = objeto(x, "resultado", forma);
-  const medida: Medida | null = deCatalogo(MEDIDAS, o.medida);
+  // E4: la Ficha técnica llega con medida y escala "ficha" y su objeto `ficha`.
+  const esFicha = desenvolver(o.medida) === "ficha";
+  const medida: MedidaDeResultado | null = esFicha ? "ficha" : deCatalogo(MEDIDAS, o.medida);
   if (medida === null) return forma(`El resultado trae la medida '${textoODefecto(desenvolver(o.medida))}', que esta versión no conoce.`, "medida");
-  const escala: Escala | null = deCatalogo(ESCALAS, o.escala);
+  const escala: EscalaDeResultado | null = esFicha ? "ficha" : deCatalogo(ESCALAS, o.escala);
   if (escala === null) return forma(`El resultado trae la escala '${textoODefecto(desenvolver(o.escala))}', que esta versión no conoce.`, "escala");
   const avisos = lista(o.avisos, "avisos", forma).map(normAviso);
   const celdas = lista(o.celdas, "celdas", forma).map((c) => normCelda(c, avisos));
@@ -1177,6 +1229,38 @@ export function normalizarResultado(x: unknown): Resultado | null {
     grupos: lista(o.grupos, "grupos", forma).map((c) => normCelda(c, avisos)),
     total: esNulo(o.total) ? null : normalizarResultado(o.total),
     codigos: listaDeTextos(o.codigos),
+    ...(esFicha ? { ficha: normFicha(o.ficha) } : {}),
+  };
+}
+
+const ESTADOS_PONDERACION = ["aplicada", "no_aplicada", "sin_config"] as const;
+
+/** Objeto `ficha` del resultado de la Ficha técnica (contrato E4, 10.1). Lo ausente se lee `null`. */
+function normFicha(x: unknown): FichaDelEstudio {
+  const o = objeto(x, "ficha", forma);
+  const pond = esNulo(o.ponderacion) ? {} : objeto(o.ponderacion, "ponderacion", forma);
+  const campo = esNulo(o.campo) ? null : objeto(o.campo, "campo", forma);
+  const universo = esNulo(o.universo) ? null : objeto(o.universo, "universo", forma);
+  const minimo = esNulo(o.minimo_casos) ? null : objeto(o.minimo_casos, "minimo_casos", forma);
+  return {
+    casos: numeroONulo(o.casos),
+    base: textoODefecto(o.base),
+    ponderado: logico(o.ponderado),
+    ponderacion: {
+      estado: deCatalogo(ESTADOS_PONDERACION, pond.estado),
+      modo: textoONulo(pond.modo),
+      columna: textoONulo(pond.columna),
+      n_efectivo: numeroONulo(pond.n_efectivo),
+      deff: numeroONulo(pond.deff),
+    },
+    tipo: textoONulo(o.tipo),
+    campo: campo ? { inicio: textoONulo(campo.inicio), fin: textoONulo(campo.fin) } : null,
+    universo: universo ? { nivel: textoONulo(universo.nivel), etiqueta: textoONulo(universo.etiqueta), poblacion: numeroONulo(universo.poblacion) } : null,
+    minimo_casos: {
+      suprimir: numeroONulo(minimo?.suprimir) ?? MINIMO_DEFECTO.suprimir,
+      insuficiente: numeroONulo(minimo?.insuficiente) ?? MINIMO_DEFECTO.insuficiente,
+    },
+    faltan: listaDeTextos(o.faltan),
   };
 }
 
@@ -1196,7 +1280,16 @@ export function normalizarRespuestaResolver(x: unknown): RespuestaResolver {
     if (r === null) return forma(`La consulta '${k}' volvió sin resultado.`, "consultas");
     consultas[k] = r;
   }
-  return { revision: numero(o.revision), resultados: resultadosPorId(o.resultados), consultas };
+  const salida: RespuestaResolver = { revision: numero(o.revision), resultados: resultadosPorId(o.resultados), consultas };
+  // `ficha` (contrato E4, 10.1) trae solo el objeto: se arma el resultado de la Ficha técnica que pinta el bloque.
+  if (o.ficha !== undefined && !esNulo(o.ficha)) {
+    const f = objeto(o.ficha, "ficha", forma);
+    salida.ficha = normalizarResultado({
+      medida: "ficha", variables: [], cruce: null, corte: [], ponderado: f.ponderado ?? false, escala: "ficha",
+      orden_filas: "consulta", proporciones_suman_uno: null, base: f.casos ?? null, avisos: [], celdas: [], ficha: f,
+    });
+  }
+  return salida;
 }
 
 // --- Fuente ---------------------------------------------------------------------------
@@ -1254,6 +1347,8 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
         contexto: textoONulo(vo.contexto),
         bateria: Math.max(1, Math.round(numero(vo.bateria, 1))),
         ...(vo.admite_promedio !== undefined ? { admite_promedio: logico(vo.admite_promedio) } : {}),
+        ...(vo.escala_detectada !== undefined ? { escala_detectada: logicoONulo(vo.escala_detectada) } : {}),
+        ...(vo.escala_confirmada !== undefined ? { escala_confirmada: logicoONulo(vo.escala_confirmada) } : {}),
       },
     ];
   });

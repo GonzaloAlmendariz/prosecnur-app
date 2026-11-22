@@ -3,7 +3,8 @@
  * `22-v18-maq-hab-agrupaciones-extremos`): opciones que se suman en una sola fila,
  * siempre por código.
  *
- * - "Otros": junta las opciones que el tablero oculta por tener pocos casos.
+ * - "Otros": junta, a elección del analista, las opciones con pocos casos (menos de
+ *   `minimo_casos.insuficiente` respuestas; en modo estricto, las que el tablero oculta).
  * - Extremos de las escalas: favorable y desfavorable, solo en preguntas de escala.
  * - Uniones: cualquier grupo de opciones de una pregunta, con su nombre.
  *
@@ -25,7 +26,7 @@ import { BarChart3, Combine, Layers, Plus, Trash2 } from "../../../../vendor/luc
 import { conExtremos, ID_OTROS, idsDelTablero, LARGO_ETIQUETA_GRUPO, ponerAgrupaciones, problemasDeAgrupaciones } from "../modelo/operaciones";
 import type { Agrupacion, FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
-import { escalasConExtremos, nombreDe, opcionesOcultas, type EscalaConExtremos } from "./modeloDatos";
+import { escalasConExtremos, nombreDe, opcionesConPocosCasos, type EscalaConExtremos } from "./modeloDatos";
 import { useFrecuencias } from "./useFrecuencias";
 
 /** "A" y "B"; "A", "B" y "C". */
@@ -96,7 +97,12 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
         />
       </div>
       {!conTodas && choques.length ? <p className="tablero-datos-causa">{choques[0]}</p> : null}
-      <ul className="tablero-datos-opciones" aria-label={`Opciones de ${nombreDe(ejemplo, tablero)}`}>
+      <ul
+        className="tablero-datos-opciones"
+        aria-label={`Opciones de ${nombreDe(ejemplo, tablero)}`}
+        data-qa-geometry-group={`tablero/datos/opciones/${escala.clave}`}
+        data-qa-geometry-contract="intrinsic"
+      >
         {ejemplo.opciones.map((o) => {
           const lado = favorable.codigos.includes(o.codigo) ? "favorable" : desfavorable.codigos.includes(o.codigo) ? "desfavorable" : "fuera";
           return (
@@ -147,7 +153,7 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
       {v ? (
         <>
           {actuales.length ? (
-            <ul className="tablero-datos-lista" aria-label="Agrupaciones de la pregunta">
+            <ul className="tablero-datos-lista" aria-label="Agrupaciones de la pregunta" data-qa-geometry-group="tablero/datos/grupos" data-qa-geometry-contract="intrinsic">
               {actuales.map((g) => (
                 <li key={g.id} className="tablero-datos-grupo">
                   <span>
@@ -165,7 +171,7 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
           )}
           <div className="tablero-datos-nueva">
             <PulsoInput size="sm" aria-label="Nombre de la unión" placeholder="Nombre de la unión" value={nombre} maxLength={LARGO_ETIQUETA_GRUPO} onChange={(e) => setNombre(e.target.value)} />
-            <ul className="tablero-datos-lista">
+            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/union" data-qa-geometry-contract="intrinsic">
               {v.opciones.map((o) => {
                 const en = ocupadas.get(o.codigo);
                 return (
@@ -193,23 +199,24 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
   );
 }
 
-export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { tablero: Tablero; fuente: FuenteDelTablero; onIrAPreguntas: () => void }) {
+  const confirmadas = new Set(tablero.escalas.confirmadas);
   const deUnaOpcion = useMemo(
     () => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0 && !tablero.excluidas.includes(v.variable)),
     [fuente, tablero.excluidas],
   );
   const variables = useMemo(() => deUnaOpcion.map((v) => v.variable), [deUnaOpcion]);
   const frecuencias = useFrecuencias(variables);
-  const escalas = useMemo(() => escalasConExtremos(fuente).filter((e) => e.preguntas.some((v) => !tablero.excluidas.includes(v.variable))), [fuente, tablero.excluidas]);
+  const escalas = useMemo(() => escalasConExtremos(fuente, tablero).filter((e) => e.preguntas.some((v) => !tablero.excluidas.includes(v.variable))), [fuente, tablero]);
   // En una escala no se juntan puntos de la escala en "Otros": sus agrupaciones son los extremos.
   const conOcultas = frecuencias.estado === "listo"
-    ? deUnaOpcion.filter((v) => v.ordinal !== true).map((v) => ({ v, ocultas: opcionesOcultas(frecuencias.resultados[v.variable]) })).filter((x) => x.ocultas.length > 0 || (tablero.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
+    ? deUnaOpcion.filter((v) => !(v.lista && confirmadas.has(v.lista))).map((v) => ({ v, ocultas: opcionesConPocosCasos(frecuencias.resultados[v.variable], tablero.proteccion, tablero.minimo_casos.insuficiente) })).filter((x) => x.ocultas.length > 0 || (tablero.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
     : [];
   const unidas = conOcultas.filter((x) => (tablero.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS)).length;
 
   return (
     <div className="tablero-datos-agrupaciones">
-      <div className="tablero-datos-dos">
+      <div className="tablero-datos-dos" data-qa-geometry-group="tablero/datos/agrupaciones" data-qa-geometry-contract="intrinsic">
         <Panel
           className="tablero-datos-panel"
           title={(
@@ -219,18 +226,22 @@ export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fue
               {frecuencias.estado === "listo" ? <span className="tablero-datos-cuenta">{`${unidas} de ${conOcultas.length}`}</span> : null}
             </span>
           )}
-          hint="Un grupo no se muestra cuando con su cifra se podría deducir, restando, una opción que el tablero oculta."
+          hint={tablero.proteccion === "estricta" ? "Un grupo no se muestra cuando con su cifra se podría deducir, restando, una opción que el tablero oculta." : undefined}
         >
           {frecuencias.estado === "cargando" ? (
             <LoadingBlock label="Leyendo las respuestas del estudio" variant="inline" />
           ) : frecuencias.estado === "error" ? (
             <ErrorBlock label="No se pudieron leer las respuestas del estudio" causa={frecuencias.mensaje} />
           ) : conOcultas.length ? (
-            <ul className="tablero-datos-lista">
+            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/otros" data-qa-geometry-contract="intrinsic">
               {conOcultas.map(({ v, ocultas }) => <FilaOtros key={v.variable} v={v} tablero={tablero} ocultas={ocultas} />)}
             </ul>
           ) : (
-            <p className="tablero-datos-nota">Ninguna pregunta tiene opciones ocultas por tener pocos casos.</p>
+            <p className="tablero-datos-nota">
+              {tablero.proteccion === "estricta"
+                ? "Ninguna pregunta tiene opciones ocultas por tener pocos casos."
+                : `Ninguna pregunta tiene opciones con menos de ${tablero.minimo_casos.insuficiente} casos.`}
+            </p>
           )}
         </Panel>
         <Panel
@@ -238,11 +249,18 @@ export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fue
           title={<span className="tablero-datos-titulo"><BarChart3 size={16} aria-hidden="true" />Extremos de las escalas</span>}
         >
           {escalas.length ? (
-            <ul className="tablero-datos-lista">
+            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/extremos" data-qa-geometry-contract="intrinsic">
               {escalas.map((e) => <FilaExtremos key={e.clave} escala={e} tablero={tablero} />)}
             </ul>
           ) : (
-            <p className="tablero-datos-nota">El estudio no tiene preguntas de escala: los extremos solo se suman en una escala.</p>
+            <div className="tablero-datos-vacio">
+              <p className="tablero-datos-nota">
+                {confirmadas.size
+                  ? "Las escalas confirmadas no tienen de 3 a 7 puntos seguidos, así que no se les suman extremos."
+                  : "Ninguna lista de opciones está confirmada como escala. Los extremos solo se suman en una escala que el analista confirmó en Preguntas."}
+              </p>
+              <PulsoButton variant="secondary" size="sm" nav onClick={onIrAPreguntas}>Ir a Preguntas</PulsoButton>
+            </div>
           )}
         </Panel>
       </div>

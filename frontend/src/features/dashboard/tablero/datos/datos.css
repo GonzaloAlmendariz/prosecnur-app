@@ -171,19 +171,44 @@
 
 .tablero-datos-categorias {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  /* Cada categoría mide lo que su nombre pide: una de dos líneas no estira a sus vecinas (C3). */
+  align-items: start;
   gap: var(--pulso-space-1) var(--pulso-space-4);
   margin-top: var(--pulso-space-2);
 }
 
 .tablero-datos-categoria {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 30%) auto;
+  align-items: center;
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-1) 0;
   border-bottom: 1px solid var(--pulso-border);
   font-size: var(--pulso-type-body-size);
+}
+
+.tablero-datos-categoria-barra {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-datos-categoria-barra > i {
+  display: block;
+  height: 100%;
+  background: var(--pulso-data-seq-4);
+  transform-origin: left center;
+}
+
+.tablero-datos-categoria.is-chica {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.tablero-datos-categoria.is-chica .tablero-datos-categoria-barra {
+  display: none;
 }
 
 .tablero-datos-categoria-casos {
@@ -197,7 +222,9 @@
 }
 
 .tablero-datos-categoria.is-chica .tablero-datos-categoria-casos {
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-body-weight);
+  white-space: normal;
 }
 
 .tablero-datos-pie {
@@ -366,4 +393,37 @@
 .tablero-datos-tira-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+}
+
+/* Encabezado de sección dentro de la tabla de preguntas. */
+.tablero-datos-seccion {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: normal;
+}
+
+/* Rótulo sugerido: se ve como texto de partida, atenuado, hasta que el analista lo edita o lo confirma. */
+input.tablero-datos-rotulo.is-sugerido {
+  color: var(--pulso-text-muted);
+}
+
+/* La causa bajo la tira parte línea: nunca se recorta. */
+.tablero-datos-tira-nota {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tablero-datos-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-datos-escala {
+  margin-top: var(--pulso-space-1);
 }

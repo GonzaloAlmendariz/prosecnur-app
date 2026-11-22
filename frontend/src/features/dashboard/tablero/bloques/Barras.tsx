@@ -20,6 +20,7 @@
  * Una fila sin cifra conserva su lugar con la causa dentro de la pista.
  */
 
+import { useRef } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { codigoElegido } from "../modelo/corteDeBloque";
 import { anchoDeDibujo, formatoCasos, formatoConteoYPorcentaje, formatoDiferencia, formatoPorcentaje } from "../modelo/formato";
@@ -38,7 +39,10 @@ import {
 } from "./causas";
 import { EstadoSinCifra, EstadoVacio, HileraDePuntos, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos } from "./grupos";
+import { RellenoAnimado } from "./animacion/RellenoAnimado";
+import { useReordenFilas } from "./animacion/useReordenFilas";
 import { LineaReferencia } from "./marcas/LineaReferencia";
+import { conRespuestas, porcentajeDeCelda } from "./valorDeCelda";
 import { comparaConTotal, MarcaTotal } from "./marcas/MarcaTotal";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
@@ -54,7 +58,7 @@ export function filasDeBarras(bloque: Bloque, r: Resultado, situacion: Situacion
   if (bloque.tipo === "ranking") {
     const primeras = formato.primeras ?? enteroDelAspecto(bloque.aspecto, "primeras", 5, 1, 50);
     return ordenarCeldas(
-      opciones.filter((c) => !sinCifra(c) && (c.n ?? 0) > 0),
+      opciones.filter((c) => !sinCifra(c) && (c.estado === "base_insuficiente" ? (c.n ?? 0) > 0 : conRespuestas(c))),
       "mayor",
       conteos,
     ).slice(0, primeras);
@@ -66,10 +70,11 @@ export function filasDeBarras(bloque: Bloque, r: Resultado, situacion: Situacion
 /** Texto del valor de una fila según las etiquetas del formato. */
 export function textoDelValor(celda: Celda, conteo: boolean, formato: FormatoDeBloque): string {
   if (sinCifra(celda) || formato.etiquetas === "ninguna") return "";
-  if (conteo || celda.valor === null || celda.n === 0) return formatoCasos(celda.n);
-  if (formato.etiquetas === "casos") return formatoCasos(celda.n);
-  if (formato.etiquetas === "ambos") return formatoConteoYPorcentaje(celda.n, celda.valor, formato.decimales);
-  return formatoPorcentaje(celda.valor, formato.decimales);
+  if (conteo || celda.valor === null) return formatoCasos(celda.n);
+  // Los casos solo se escriben si R los manda (`mostrar_casos`, sección 11); si no, el porcentaje.
+  if (formato.etiquetas === "casos" && celda.n !== null) return formatoCasos(celda.n);
+  if (formato.etiquetas === "ambos" && celda.n !== null) return formatoConteoYPorcentaje(celda.n, celda.valor, formato.decimales);
+  return porcentajeDeCelda(celda, formato.decimales);
 }
 
 type FilaProps = {
@@ -85,9 +90,11 @@ type FilaProps = {
   variable: string | null;
   resaltado: Resaltado;
   alResaltar?: (r: Resaltado) => void;
+  /** Registra el nodo de la fila para que el reorden la desplace desde su lugar anterior. */
+  registrar?: (el: HTMLLIElement | null) => void;
 };
 
-function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar }: FilaProps) {
+function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, registrar }: FilaProps) {
   const vacia = sinCifra(celda);
   const conteo = situacion === "conteos" && !vacia;
   const clases = ["tb-barra"];
@@ -101,6 +108,7 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
   const dif = conMarca && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, "proporcion", formato.decimales) : "";
   return (
     <li
+      ref={registrar}
       className={clases.join(" ")}
       onPointerEnter={puedeResaltar ? () => alResaltar({ variable, codigo: celda.codigo ?? "" }) : undefined}
       onPointerLeave={puedeResaltar ? () => alResaltar(null) : undefined}
@@ -114,13 +122,13 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
           <HileraDePuntos n={celda.n ?? 0} />
         ) : (
           <>
-            <span className="tb-barra-relleno" data-tono={tono ?? undefined} style={{ width: `${anchoDeDibujo(celda.valor, maximo).toFixed(2)}%` }} />
+            <RellenoAnimado proporcion={anchoDeDibujo(celda.valor, maximo) / 100} tono={tono} />
             {conMarca ? <MarcaTotal izquierda={anchoDeDibujo(celda.valor_total, maximo)} /> : null}
             {formato.referencia && situacion === "publicable" ? <LineaReferencia izquierda={anchoDeDibujo(formato.referencia.valor, maximo)} /> : null}
           </>
         )}
       </span>
-      <span className={`tb-barra-valor${conteo || celda.n === 0 ? " is-conteo" : ""}`}>
+      <span className={`tb-barra-valor${conteo ? " is-conteo" : ""}`}>
         {textoDelValor(celda, conteo, formato)}
         {dif ? <small className="tb-barra-dif">{dif}</small> : null}
       </span>
@@ -133,12 +141,51 @@ export function notasDeBarras(r: Resultado, formato: FormatoDeBloque, comparar: 
   const notas: string[] = [];
   if (formato.referencia) notas.push(`La línea marca ${formato.referencia.rotulo || "la referencia"}: ${formatoPorcentaje(formato.referencia.valor, formato.decimales)}`);
   if (comparar) {
-    notas.push("La marca en cada barra es el total del estudio; la diferencia, en puntos");
+    const base = r.total?.base;
+    notas.push(`La marca en cada barra es el total del estudio${base !== null && base !== undefined ? ` (${formatoCasos(base)})` : ""}; la diferencia, en puntos`);
     if (filas.some((c) => c.estado === "publicable" && c.valor_total === null)) notas.push("Sin marca donde el total del estudio no se publica");
   }
   const ocultas = filasConGrupos(r).opciones.length - filas.length;
   if (formato.primeras !== null && ocultas > 0) notas.push(`Se muestran las primeras ${filas.length}; quedan ${ocultas} fuera`);
   return notas;
+}
+
+type Comun = Omit<FilaProps, "celda" | "puesto" | "registrar">;
+
+/** Clave estable de una fila: su código. Con la misma clave, un cambio de filtro anima la barra y el reorden la desplaza. */
+export function clavesDeFilas(filas: readonly Celda[]): string[] {
+  const vistas = new Set<string>();
+  return filas.map((c, i) => {
+    const clave = c.codigo !== null && !vistas.has(`c:${c.codigo}`) ? `c:${c.codigo}` : `i:${i}`;
+    vistas.add(clave);
+    return clave;
+  });
+}
+
+function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Bloque; filas: Celda[]; resumen: Celda[]; ranking: boolean; comun: Comun }) {
+  const nodos = useRef(new Map<string, HTMLElement>());
+  const claves = clavesDeFilas(filas);
+  useReordenFilas(nodos, claves, comun.contexto.movimientoReducido);
+  const registrar = (clave: string) => (el: HTMLLIElement | null) => {
+    if (el) nodos.current.set(clave, el);
+    else nodos.current.delete(clave);
+  };
+  return (
+    <ol
+      className={`tb-barras${ranking ? " is-ranking" : ""}${comun.situacion === "conteos" ? " is-conteo" : ""}`}
+      data-filas={filas.length}
+      data-qa-geometry-group={`barras-${bloque.id}`}
+      data-qa-geometry-contract="intrinsic"
+    >
+      {filas.map((c, i) => (
+        <Fila key={claves[i]} {...comun} celda={c} puesto={ranking ? i + 1 : null} registrar={registrar(claves[i])} />
+      ))}
+      {resumen.length ? <li className="tb-barras-separador" aria-hidden="true" /> : null}
+      {clavesDeFilas(resumen).map((clave, i) => (
+        <Fila key={`resumen-${clave}`} {...comun} celda={resumen[i]} puesto={null} />
+      ))}
+    </ol>
+  );
 }
 
 export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
@@ -170,35 +217,15 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
           const variable = bloque.consulta?.variables[0] ?? null;
           const elegido = variable ? codigoElegido(contexto.filtro, variable) : null;
           const ranking = bloque.tipo === "ranking";
-          const fila = (c: Celda, i: number, puesto: number | null, max: number) => (
-            <Fila
-              key={`${c.codigo ?? "sin-codigo"}-${i}`}
-              celda={c}
-              puesto={puesto}
-              situacion={situacion}
-              maximo={max}
-              r={res}
-              contexto={contexto}
-              formato={formato}
-              comparar={comparar && situacion === "publicable"}
-              elegido={elegido}
-              variable={variable}
-              resaltado={resaltado}
-              alResaltar={alResaltar}
-            />
-          );
           return (
             <>
-              <ol
-                className={`tb-barras${ranking ? " is-ranking" : ""}${situacion === "conteos" ? " is-conteo" : ""}`}
-                data-filas={filas.length}
-                data-qa-geometry-group={`barras-${bloque.id}`}
-                data-qa-geometry-contract="intrinsic"
-              >
-                {filas.map((c, i) => fila(c, i, ranking ? i + 1 : null, maximo))}
-                {resumen.length ? <li className="tb-barras-separador" aria-hidden="true" /> : null}
-                {resumen.map((g, i) => fila(g, filas.length + i, null, maximo))}
-              </ol>
+              <ListaDeBarras
+                bloque={bloque}
+                filas={filas}
+                resumen={resumen}
+                ranking={ranking}
+                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar }}
+              />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>
           );

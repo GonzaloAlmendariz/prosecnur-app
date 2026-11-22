@@ -121,3 +121,20 @@ describe("promedio solo donde el motor lo admite (E3, decisión C)", async () =>
     expect(admitePromedio({})).toBe(false);
   });
 });
+
+describe("E4: tipos de comparación y completar", () => {
+  it("una escala sola ofrece completar radar (faltan 2) y mapa de calor (falta 1); con tres, el radar se elige", () => {
+    const sola = tiposParaPregunta({ tipo: "escala", preguntas: 1, esTerritorial: false });
+    expect(sola.find((t) => t.tipo === "radar")).toMatchObject({ completar: 2 });
+    expect(sola.find((t) => t.tipo === "mapa_calor")).toMatchObject({ completar: 1 });
+    expect(sola.find((t) => t.tipo === "cruce")?.causa).toBeNull();
+    const tres = tiposParaPregunta({ tipo: "escala", preguntas: 3, esTerritorial: false });
+    expect(tres.find((t) => t.tipo === "radar")?.causa).toBeNull();
+    expect(tres.find((t) => t.tipo === "dispersion")?.causa).not.toBeNull();
+  });
+
+  it("pasar a cruce o líneas pide la medida de cruce; a dispersión conserva dos preguntas", () => {
+    expect(medidaPara("cruce", "unica")).toBe("cruce");
+    expect(medidaPara("lineas", "escala")).toBe("cruce");
+  });
+});

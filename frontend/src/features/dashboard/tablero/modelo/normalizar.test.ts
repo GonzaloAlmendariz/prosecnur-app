@@ -86,6 +86,8 @@ const COMPLETO: Tablero = {
   excluidas: ["p99"],
   cortes: { variables: ["sexo", "facultad"], cruzar_dos: true, formas: { sexo: "segmentado", facultad: "desplegable" } },
   minimo_casos: { suprimir: 5, insuficiente: 30 },
+  proteccion: "aviso",
+  mostrar_casos: true,
   agrupaciones: {
     p1: [
       { id: "favorable", etiqueta: "De acuerdo", codigos: ["4", "5"] },
@@ -199,6 +201,7 @@ const COMPLETO: Tablero = {
       ],
     },
   ],
+  escalas: { confirmadas: ["acuerdo"], descartadas: ["motivos"] },
 };
 
 function falla(x: unknown, code: string): ErrorDeTablero {
@@ -218,6 +221,20 @@ const conBloque = (cambio: (b: Record<string, unknown>) => void): unknown => {
   return d;
 };
 
+/**
+ * Los fixtures de R anteriores a la capa `escalas` (contrato E3, sección 8) y a la regla de las cifras
+ * (sección 11) no las traen; el documento canónico siempre las lleva, con sus valores de partida si faltan.
+ */
+function conEscalas(x: unknown): unknown {
+  const o = x as Record<string, unknown>;
+  return {
+    ...o,
+    escalas: o.escalas ?? { confirmadas: [], descartadas: [] },
+    proteccion: o.proteccion ?? "aviso",
+    mostrar_casos: o.mostrar_casos ?? false,
+  };
+}
+
 describe("normalizarTablero: el documento completo entra y sale igual", () => {
   it("fixture propio", () => {
     expect(normalizarTablero(copia(COMPLETO))).toEqual(COMPLETO);
@@ -231,7 +248,7 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
   it("fixture de R (documento-v1-completo.json), el mismo que lee testthat", () => {
     expect(existsSync(FIXTURE_R), FIXTURE_R).toBe(true);
     const crudo: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTablero(crudo)).toEqual(crudo);
+    expect(normalizarTablero(crudo)).toEqual(conEscalas(crudo));
   });
 
   // Forma del serializador general de la API (cada null como {}). Las rutas del tablero ya mandan null
@@ -239,7 +256,7 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
   it("la forma con cada null como {} se lee como el documento canónico", () => {
     expect(normalizarTablero(formaDelGet(copia(COMPLETO)))).toEqual(canonicoLeidoDelGet(COMPLETO));
     const crudo: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTablero(formaDelGet(crudo))).toEqual(canonicoLeidoDelGet(crudo));
+    expect(normalizarTablero(formaDelGet(crudo))).toEqual(conEscalas(canonicoLeidoDelGet(crudo)));
   });
 
   // Golden de testthat: la respuesta de la ruta tal como sale del serializador del tablero. Manda null de
@@ -248,7 +265,7 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
     // Es la respuesta entera de la ruta, `{ok, documento}`, como la lee `apiTableroLeer`.
     const respuesta = JSON.parse(readFileSync(FIXTURE_R_GET, "utf8")) as { documento?: unknown };
     const canonico: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTablero(respuesta.documento)).toEqual(canonico);
+    expect(normalizarTablero(respuesta.documento)).toEqual(conEscalas(canonico));
   });
 
   it("null es el tablero vacío en la revisión 0, con todas las partes", () => {
@@ -393,6 +410,16 @@ describe("normalizarTablero: lo que el modelo no conoce falla", () => {
     falla({ cortes: { variables: ["sexo", "sexo"] } }, "E_TABLERO_CONSULTA");
   });
 
+  it("regla de las cifras: ausente o null es aviso, sin casos; otro valor falla", () => {
+    expect(normalizarTablero({}).proteccion).toBe("aviso");
+    expect(normalizarTablero({ proteccion: null }).proteccion).toBe("aviso");
+    expect(normalizarTablero({ proteccion: ["estricta"] }).proteccion).toBe("estricta");
+    expect(normalizarTablero({}).mostrar_casos).toBe(false);
+    expect(normalizarTablero({ mostrar_casos: [true] }).mostrar_casos).toBe(true);
+    falla({ proteccion: "minimo" }, "E_TABLERO_INVALIDO");
+    falla({ mostrar_casos: "si" }, "E_TABLERO_INVALIDO");
+  });
+
   it("agrupaciones con un código en dos grupos o sin códigos", () => {
     const dos = copia(COMPLETO);
     dos.agrupaciones.p1[1].codigos = ["5"];
@@ -511,6 +538,7 @@ describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos 
     igual(CLAVES_DEL_MODELO.item, exigidas("Un ítem de la consulta"));
     igual(CLAVES_DEL_MODELO.vista, exigidas("Una vista"));
     igual(CLAVES_DEL_MODELO.anotacion, exigidas("Una anotación"));
+    igual(CLAVES_DEL_MODELO.escalas, exigidas("Las escalas"));
     igual(CLAVES_DEL_MODELO.recorrido, exigidas("Un recorrido"));
     igual(CLAVES_DEL_MODELO.patron, nombres("TABLERO_PATRON_DEFECTO"));
   });
@@ -518,7 +546,7 @@ describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos 
   it("ninguna lista de claves de TypeScript queda sin su par en R", () => {
     expect(Object.keys(CLAVES_DEL_MODELO).sort()).toEqual(
       ["agrupacion", "ambito", "anotacion", "bloque", "consulta", "cortes", "documento", "filtro", "identidad", "item",
-        "logo", "minimo", "pagina", "paso", "patron", "posicion", "recorrido", "territorio", "vista"].sort(),
+        "logo", "minimo", "pagina", "paso", "patron", "posicion", "recorrido", "territorio", "vista", "escalas"].sort(),
     );
   });
 });
@@ -579,6 +607,32 @@ describe("normalizarResultado", () => {
   it("un bloque sin consulta (NULL de R como {}) no tiene resultado", () => {
     expect(normalizarResultado({})).toBeNull();
     expect(normalizarResultado(null)).toBeNull();
+  });
+
+  it("la respuesta con ficha: true trae la Ficha técnica como resultado de medida ficha", () => {
+    const r = normalizarRespuestaResolver({
+      revision: 3, resultados: {}, consultas: {},
+      ficha: { casos: 1283, base: "principal", ponderado: false, ponderacion: { estado: "sin_config", modo: null, columna: null, n_efectivo: null, deff: null }, tipo: "territorial", campo: { inicio: "2026-03-02", fin: "2026-03-21" }, universo: null, minimo_casos: { suprimir: 5, insuficiente: 30 }, faltan: ["universo"] },
+    });
+    expect(r.ficha?.medida).toBe("ficha");
+    expect(r.ficha?.base).toBe(1283);
+    expect(r.ficha?.ficha?.casos).toBe(1283);
+    expect(normalizarRespuestaResolver({ revision: 3, resultados: {}, consultas: {} }).ficha).toBeUndefined();
+  });
+
+  it("modo aviso: celdas publicables sin casos, aviso de base pequeña con su umbral y base 0 sin celdas", () => {
+    const r = normalizarResultado({
+      ...RESULTADO_R,
+      base: 22,
+      celdas: [{ codigo: "1", etiqueta: "Sí", valor: 0.6364, n: null, denominador: null, estado: "publicable" }],
+      avisos: [{ codigo: "base_pequena", mensaje: "Base pequeña", base: 22, umbral: 30 }],
+    });
+    expect(r?.celdas[0]).toMatchObject({ valor: 0.6364, n: null, denominador: null, estado: "publicable" });
+    expect(r?.avisos[0]).toMatchObject({ codigo: "base_pequena", base: 22, umbral: 30 });
+    const vacio = normalizarResultado({ ...RESULTADO_R, base: 0, celdas: [], avisos: [{ codigo: "sin_casos", mensaje: "" }] });
+    expect(vacio?.base).toBe(0);
+    expect(vacio?.celdas).toEqual([]);
+    expect(vacio?.avisos.map((a) => a.codigo)).toEqual(["sin_casos"]);
   });
 
   it("una celda que no es publicable nunca conserva su valor (fail-closed)", () => {

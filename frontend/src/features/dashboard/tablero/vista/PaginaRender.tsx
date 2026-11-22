@@ -19,6 +19,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import "../bloques/animacion/animacion.css";
 import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
 import { CATALOGO } from "../modelo/catalogo";
@@ -31,6 +32,7 @@ import {
 } from "../modelo/contratoVista";
 import { claveDeCorte } from "../modelo/corteDeBloque";
 import { ordenDeLectura, reflujo } from "../modelo/rejilla";
+import { escalonDe, sentidoDeCambio } from "../modelo/movimiento";
 import type { Bloque, Pagina } from "../modelo/tipos";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
@@ -41,10 +43,21 @@ const altoMinimo = (b: Bloque) => CATALOGO[b.tipo].minAlto;
 export function PaginaRender(props: PaginaRenderProps) {
   const { pagina, cargas, columnas, modo, movimientoReducido, resaltado, alResaltar, bloqueEnFoco } = props;
   const contexto = useMemo(
-    () => contextoDeBloque({ tablero: props.tablero, filtro: props.filtro, modo, movimientoReducido, pagina }),
-    [props.tablero, props.filtro, modo, movimientoReducido, pagina],
+    () => contextoDeBloque({ tablero: props.tablero, filtro: props.filtro, modo, movimientoReducido, pagina, categorias: props.categorias, imagenes: props.imagenes }),
+    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes],
   );
   const bloques = useMemo(() => ordenDeLectura(reflujo(pagina.bloques, columnas, altoMinimo)), [pagina.bloques, columnas]);
+  // Cambio de página (diseño, sección 6): la rejilla entra con un fundido de 12 px en el sentido de la navegación,
+  // y los bloques de la página nueva entran escalonados. La primera página no se desplaza.
+  const paginaAnterior = useRef<string | null>(null);
+  const cambio = useRef<{ id: string; sentido: -1 | 0 | 1 }>({ id: pagina.id, sentido: 0 });
+  if (cambio.current.id !== pagina.id) {
+    cambio.current = { id: pagina.id, sentido: sentidoDeCambio(props.tablero.paginas.map((x) => x.id), paginaAnterior.current, pagina.id) };
+  }
+  useEffect(() => {
+    paginaAnterior.current = pagina.id;
+  }, [pagina.id]);
+  const sentido = cambio.current.sentido;
   return (
     <div
       className="tb-pagina"
@@ -54,8 +67,10 @@ export function PaginaRender(props: PaginaRenderProps) {
     >
       {bloques.length ? (
         <div
+          key={pagina.id}
           className="tb-rejilla"
-          style={{ "--tb-columnas": columnas } as CSSProperties}
+          data-cambio={sentido !== 0 ? "si" : undefined}
+          style={{ "--tb-columnas": columnas, "--tb-dx": `${sentido * 12}px` } as CSSProperties}
           data-qa-geometry-group={`pagina-${pagina.id}`}
           data-qa-geometry-contract="intrinsic"
           data-qa-geometry-capacity="owned"
@@ -72,7 +87,7 @@ export function PaginaRender(props: PaginaRenderProps) {
                   {
                     gridColumn: `${p.col + 1} / span ${p.ancho}`,
                     gridRow: `${p.fila + 1} / span ${p.alto}`,
-                    "--i": Math.min(i, 3),
+                    "--i": escalonDe(i),
                   } as CSSProperties
                 }
               >
@@ -80,8 +95,9 @@ export function PaginaRender(props: PaginaRenderProps) {
                   bloque={b}
                   carga={cargas[b.id] ?? CARGANDO}
                   contexto={contexto}
-                  resaltado={resaltado}
+                  resaltado={props.resaltados ? props.resaltados[b.id] ?? null : resaltado}
                   alResaltar={alResaltar}
+                  alCambiarFiltro={props.alCambiarFiltro}
                 />
               </div>
             );

@@ -1,0 +1,101 @@
+/**
+ * Grupo Datos de los bloques que no piden cifras a R (Texto, Filtro, Imagen,
+ * Ficha técnica) y la frase del Hallazgo. Cada uno con su control: el texto,
+ * el filtro del tablero que se coloca en la página o el logo que se muestra.
+ */
+
+import { PulsoField } from "../../../../../components/PulsoField";
+import { PulsoSelect } from "../../../../../components/PulsoSelect";
+import { PulsoTextarea } from "../../../../../components/PulsoTextarea";
+import { useEffect, useState } from "react";
+import { textoDelAspecto } from "../../bloques/BloqueMarco";
+import { MARCA_DE_CIFRA } from "../../bloques/Hallazgo";
+import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
+import { conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
+import { SeccionDelInspector } from "./SeccionDelInspector";
+
+/** Campo de varias líneas que escribe al salir, como `CampoDeTexto`. */
+function CampoLargo({ rotulo, valor, ayuda, alCambiar }: { rotulo: string; valor: string; ayuda?: string; alCambiar: (t: string) => void }) {
+  const [texto, setTexto] = useState(valor);
+  useEffect(() => setTexto(valor), [valor]);
+  return (
+    <PulsoField label={rotulo} hint={ayuda}>
+      <PulsoTextarea size="sm" lineas={4} lineasMaximas={12} value={texto} onChange={(e) => setTexto(e.target.value)} onBlur={() => texto !== valor && alCambiar(texto)} />
+    </PulsoField>
+  );
+}
+
+export function FraseDelHallazgo({ bloque }: { bloque: Bloque }) {
+  return (
+    <CampoLargo
+      rotulo="Frase"
+      valor={textoDelAspecto(bloque.aspecto, "texto") ?? ""}
+      ayuda={`${MARCA_DE_CIFRA} marca dónde va la cifra dentro de la frase; sin la marca, la cifra va arriba.`}
+      alCambiar={(t) => ponerAspecto(bloque, "texto", t)}
+    />
+  );
+}
+
+export function DatosSinCifras({ bloque, tablero, fuente }: { bloque: Bloque; tablero: Tablero; fuente: ReadonlyMap<string, VariableDeFuente> }) {
+  if (bloque.tipo === "texto") {
+    return (
+      <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
+        <SeccionDelInspector titulo="Texto">
+          <CampoLargo rotulo="Texto" valor={textoDelAspecto(bloque.aspecto, "texto") ?? ""} ayuda="Una línea en blanco separa los párrafos." alCambiar={(t) => ponerAspecto(bloque, "texto", t)} />
+        </SeccionDelInspector>
+      </div>
+    );
+  }
+  if (bloque.tipo === "corte") {
+    const opciones = tablero.cortes.variables.map((v) => {
+      const f = fuente.get(v);
+      return { value: v, label: f ? rotuloEnBiblioteca(f, tablero.rotulos) : (tablero.rotulos[v] ?? v) };
+    });
+    return (
+      <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
+        <SeccionDelInspector titulo="Filtro">
+          <PulsoField label="Filtro del lector" hint={opciones.length ? undefined : "El tablero no declara filtros. Se declaran en Datos."}>
+            <PulsoSelect
+              size="sm"
+              value={textoDelAspecto(bloque.aspecto, "variable") ?? undefined}
+              placeholder="Elegir un filtro"
+              disabled={!opciones.length}
+              options={opciones}
+              onValueChange={(v) => {
+                const previos = bloque.aspecto.enunciados;
+                const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
+                const etiqueta = fuente.get(v)?.etiqueta;
+                const aspecto = conAspecto(bloque.aspecto, "variable", v);
+                parcharBloque(bloque.id, { aspecto: etiqueta ? { ...aspecto, enunciados: { ...base, [v]: etiqueta } } : aspecto });
+              }}
+            />
+          </PulsoField>
+        </SeccionDelInspector>
+      </div>
+    );
+  }
+  if (bloque.tipo === "imagen") {
+    const logos = tablero.identidad.logos;
+    return (
+      <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
+        <SeccionDelInspector titulo="Imagen">
+          <PulsoField label="Logo" hint={logos.length ? undefined : "El tablero no tiene logos en su identidad."}>
+            <PulsoSelect
+              size="sm"
+              value={textoDelAspecto(bloque.aspecto, "imagen") ?? undefined}
+              placeholder="Elegir un logo"
+              disabled={!logos.length}
+              options={logos.map((l) => ({ value: l.id, label: l.alt || l.id }))}
+              onValueChange={(id) => {
+                const alt = logos.find((l) => l.id === id)?.alt ?? "";
+                parcharBloque(bloque.id, { aspecto: conAspecto(conAspecto(bloque.aspecto, "imagen", id), "alt", alt) });
+              }}
+            />
+          </PulsoField>
+        </SeccionDelInspector>
+      </div>
+    );
+  }
+  return <p className="tablero-insp-nota">La ficha técnica lee la Ficha del estudio: no tiene preguntas que elegir.</p>;
+}

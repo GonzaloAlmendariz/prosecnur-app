@@ -15,16 +15,27 @@
  * accesible.
  */
 
+import { useState } from "react";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { componenteDe, tieneVista } from "../bloques/registro";
 import { CATALOGO } from "../modelo/catalogo";
 import { adaptarAlTipo, tiposParaPregunta, type PerfilDePregunta } from "../modelo/compatibles";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
-import type { Bloque, TipoBloque } from "../modelo/tipos";
+import type { Bloque, TipoBloque, VariableDeFuente } from "../modelo/tipos";
 import { MiniaturaDeTipo } from "./biblioteca/MiniaturaDeTipo";
+import { CompletarTipo } from "./CompletarTipo";
 import "./galeria.css";
 
 export type GaleriaTiposProps = {
+  /** Para completar un tipo que pide más preguntas: candidatas de la misma escala y qué hacer al aplicar. */
+  completar?: {
+    candidatas: readonly VariableDeFuente[];
+    rotulo: (v: VariableDeFuente) => string;
+    yaTiene: number;
+    tope: number;
+    alCompletar: (tipo: TipoBloque, variables: string[]) => void;
+  };
   bloque: Bloque;
   carga: CargaDeBloque;
   contexto: ContextoDeBloque;
@@ -49,8 +60,10 @@ function Miniatura({ bloque, tipo, carga, contexto, perfil }: Omit<GaleriaTiposP
   );
 }
 
-export default function GaleriaTipos({ bloque, carga, contexto, perfil, alElegir }: GaleriaTiposProps) {
+export default function GaleriaTipos({ bloque, carga, contexto, perfil, alElegir, completar }: GaleriaTiposProps) {
   const opciones = opcionesDeGaleria(perfil);
+  const [completando, setCompletando] = useState<TipoBloque | null>(null);
+  const enCurso = completando ? opciones.find((o) => o.tipo === completando) : undefined;
   const disponibles = opciones.filter((o) => o.causa === null);
   const apagadas = opciones.filter((o) => o.causa !== null);
   return (
@@ -81,9 +94,30 @@ export default function GaleriaTipos({ bloque, carga, contexto, perfil, alElegir
                 <b>{CATALOGO[o.tipo].nombre}</b>
                 <small>{o.causa}</small>
               </span>
+              {o.completar && completar && completar.candidatas.length ? (
+                <PulsoButton variant="secondary" size="sm" onClick={() => setCompletando(o.tipo)} aria-expanded={completando === o.tipo}>
+                  Completar
+                </PulsoButton>
+              ) : null}
             </li>
           ))}
         </ul>
+      ) : null}
+      {enCurso && enCurso.completar && completar ? (
+        <CompletarTipo
+          key={enCurso.tipo}
+          tipo={enCurso.tipo}
+          faltan={enCurso.completar}
+          yaTiene={completar.yaTiene}
+          tope={completar.tope}
+          candidatas={completar.candidatas}
+          rotulo={completar.rotulo}
+          alCancelar={() => setCompletando(null)}
+          alAplicar={(vars) => {
+            setCompletando(null);
+            completar.alCompletar(enCurso.tipo, vars);
+          }}
+        />
       ) : null}
     </div>
   );

@@ -21,6 +21,7 @@ import {
   apiTableroPlantilla,
   type PlantillaArmada,
 } from "../../../../api/dashboardTablero";
+import { armarAutomaticamente } from "../editor/plantillasDeEmpezar";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { crearGuardadoPorLotes, type GuardadoPorLotes } from "./guardadoPorLotes";
 import { deshacer as pasoAtras, historialVacio, registrar, rehacer as pasoAdelante, type Historial } from "./historial";
@@ -67,6 +68,8 @@ export type TableroState = {
   reanudarGuardado: () => void;
   /** Arma el tablero con una plantilla y lo guarda de inmediato. Devuelve el id de la primera página. */
   crearDesdePlantilla: (clave: string) => Promise<string | null>;
+  /** Arma varias plantillas, junta sus páginas y lo guarda de una vez ("Armar automáticamente"). */
+  crearArmadoAutomatico: (claves: readonly string[]) => Promise<string | null>;
   guardarAhora: () => Promise<void>;
   /** Tras un conflicto: descarta lo no guardado y lee lo que hay en R. */
   volverACargar: () => Promise<void>;
@@ -156,6 +159,39 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
       (guardado ?? armarGuardado(get().guardado?.revision ?? 0)).programar(siguiente);
     };
 
+    /** Arma un tablero (una plantilla o varias juntas) y lo guarda de inmediato. Devuelve el id de su primera página. */
+    const aplicarArmado = async (armar: () => Promise<PlantillaArmada>): Promise<string | null> => {
+      set({ creando: true, errorDeGuardado: null });
+      try {
+        const { documento: crudo, avisos } = await armar();
+        // Un tablero nuevo nace con la regla de partida: no oculta cifras y avisa de la base pequeña (sección 11).
+        const armado: Tablero = { ...crudo, proteccion: "aviso" };
+        // R devuelve la revisión vigente de la sesión: es la que se manda como expected_revision.
+        set({ estadoDeGuardado: "guardando" });
+        const respuesta = await deps.guardar(armado, armado.revision);
+        armarGuardado(respuesta.revision);
+        set({
+          documento: respuesta,
+          guardado: respuesta,
+          estadoDeGuardado: "guardado",
+          creando: false,
+          carga: "listo",
+          avisosDePlantilla: avisos.map((a) => a.mensaje),
+          historial: historialVacio(),
+        });
+        return respuesta.paginas[0]?.id ?? null;
+      } catch (error) {
+        const conflicto = typeof error === "object" && error !== null && (error as { code?: unknown }).code === "E_TABLERO_REVISION";
+        set({
+          creando: false,
+          estadoDeGuardado: conflicto ? "conflicto" : "error",
+          errorDeGuardado: conflicto ? null : causa(error, "No se pudo armar el tablero."),
+          sinBase: get().sinBase || esSinBase(error),
+        });
+        return null;
+      }
+    };
+
     return {
       ...INICIAL,
       cargar: leer,
@@ -189,34 +225,16 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
       reanudarGuardado() {
         guardado?.reanudar();
       },
-      async crearDesdePlantilla(clave) {
-        set({ creando: true, errorDeGuardado: null });
-        try {
-          const { documento: armado, avisos } = await deps.plantilla(clave);
-          // R devuelve la revisión vigente de la sesión: es la que se manda como expected_revision.
-          set({ estadoDeGuardado: "guardando" });
-          const respuesta = await deps.guardar(armado, armado.revision);
-          armarGuardado(respuesta.revision);
-          set({
-            documento: respuesta,
-            guardado: respuesta,
-            estadoDeGuardado: "guardado",
-            creando: false,
-            carga: "listo",
-            avisosDePlantilla: avisos.map((a) => a.mensaje),
-            historial: historialVacio(),
-          });
-          return respuesta.paginas[0]?.id ?? null;
-        } catch (error) {
-          const conflicto = typeof error === "object" && error !== null && (error as { code?: unknown }).code === "E_TABLERO_REVISION";
-          set({
-            creando: false,
-            estadoDeGuardado: conflicto ? "conflicto" : "error",
-            errorDeGuardado: conflicto ? null : causa(error, "No se pudo armar el tablero."),
-            sinBase: get().sinBase || esSinBase(error),
-          });
-          return null;
-        }
+      crearDesdePlantilla(clave) {
+        return aplicarArmado(async () => deps.plantilla(clave));
+      },
+      crearArmadoAutomatico(claves) {
+        return aplicarArmado(async () => {
+          const armados: PlantillaArmada[] = [];
+          for (const clave of claves) armados.push(await deps.plantilla(clave));
+          const avisos = armados.flatMap((a) => a.avisos).filter((a, i, todos) => todos.findIndex((b) => b.mensaje === a.mensaje) === i);
+          return { documento: armarAutomaticamente(armados.map((a) => a.documento)), avisos };
+        });
       },
       async guardarAhora() {
         await guardado?.guardarAhora();

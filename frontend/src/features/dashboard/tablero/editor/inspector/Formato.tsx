@@ -15,7 +15,8 @@ import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque, type OrdenDeFilas } from "../../modelo/formatoBloque";
 import type { Bloque } from "../../modelo/tipos";
-import { parcharBloque } from "./accionesInspector";
+import { useTableroStore } from "../../estado/useTableroStore";
+import { parcharBloque, ponerAspecto } from "./accionesInspector";
 import { CampoDeNumero } from "./CampoDeNumero";
 import { CampoDeTexto } from "./CampoDeTexto";
 import { SeccionDelInspector } from "./SeccionDelInspector";
@@ -33,6 +34,15 @@ const ETIQUETAS: readonly [EtiquetaDeValor, string][] = [
   ["casos", "Casos"],
   ["ninguna", "Sin etiqueta"],
 ];
+/** Etiquetas que nombran casos: solo se ofrecen si el documento manda los casos de cada opción (`mostrar_casos`, sección 11). */
+const CON_CASOS: ReadonlySet<EtiquetaDeValor> = new Set<EtiquetaDeValor>(["ambos", "casos"]);
+
+/** Etiquetas de valor que se ofrecen; sin `mostrar_casos`, una etiqueta de casos guardada se lee como porcentaje. */
+export function etiquetasOfrecidas(mostrarCasos: boolean, actual: EtiquetaDeValor): { opciones: [EtiquetaDeValor, string][]; valor: EtiquetaDeValor } {
+  const opciones = ETIQUETAS.filter(([v]) => mostrarCasos || !CON_CASOS.has(v)).map(([v, l]): [EtiquetaDeValor, string] => [v, l]);
+  return { opciones, valor: mostrarCasos || !CON_CASOS.has(actual) ? actual : "porcentaje" };
+}
+
 const PRIMERAS = [3, 5, 8, 10, 15];
 const TODAS = "todas";
 
@@ -51,8 +61,34 @@ export function ponerFormato(b: Bloque, parche: Partial<FormatoDeBloque>) {
   parcharBloque(b.id, { aspecto: conFormato(b.aspecto, parche) });
 }
 
+const MODOS_DE_CRUCE = [
+  ["apiladas", "Apiladas al 100 %"],
+  ["agrupadas", "Agrupadas"],
+] as const;
+
 export function Formato({ bloque }: { bloque: Bloque }) {
+  const mostrarCasos = useTableroStore((s) => s.documento?.mostrar_casos === true);
   const f = leerFormato(bloque.aspecto);
+  const etiquetas = etiquetasOfrecidas(mostrarCasos, f.etiquetas);
+  if (bloque.tipo === "cruce") {
+    const modo = bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";
+    return (
+      <SeccionDelInspector titulo="Barras" resumen={modo === "agrupadas" ? "Agrupadas" : "Apiladas al 100 %"}>
+        <PulsoField label="Forma" group>
+          <GlidingRadioGroup
+            value={modo}
+            options={MODOS_DE_CRUCE}
+            getOptionValue={(o) => o[0]}
+            onValueChange={(m) => ponerAspecto(bloque, "modo_cruce", m === "apiladas" ? null : m)}
+            className="tablero-insp-segmentado is-envolvente"
+            aria-label="Forma de las barras"
+          >
+            {(o) => <span>{o[1]}</span>}
+          </GlidingRadioGroup>
+        </PulsoField>
+      </SeccionDelInspector>
+    );
+  }
   const barras = CON_BARRAS.has(bloque.tipo);
   const conReferencia = barras || (bloque.tipo === "cifra" && !esDePromedio(bloque));
   if (!CON_DECIMALES.has(bloque.tipo) && !barras) return null;
@@ -102,8 +138,8 @@ export function Formato({ bloque }: { bloque: Bloque }) {
         <PulsoField label="Etiquetas de valor">
           <PulsoSelect
             size="sm"
-            value={f.etiquetas}
-            options={ETIQUETAS.map(([value, label]) => ({ value, label }))}
+            value={etiquetas.valor}
+            options={etiquetas.opciones.map(([value, label]) => ({ value, label }))}
             onValueChange={(v) => ponerFormato(bloque, { etiquetas: v as EtiquetaDeValor })}
           />
         </PulsoField>

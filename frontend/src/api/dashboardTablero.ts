@@ -8,13 +8,15 @@
 //   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 //   POST /api/dashboard/tablero/paquete          lanza el job; el progreso se lee en /api/jobs/<job_id>
 //   POST /api/dashboard/tablero/plantilla        {clave}: el documento armado, sin guardarlo (etapa E1)
+//   GET  /api/dashboard/tablero/plantillas       plantillas que aplican, con páginas y bloques (etapa E4)
+//   GET  /api/dashboard/tablero/imagen/<id>      bytes de un logo del tablero; acepta ?sid= para <img src>
 //
 // No se reexporta desde el barrel `client.ts`. Los normalizadores viven en
 // `features/dashboard/tablero/modelo/normalizar.ts` porque el visor publicado no
 // puede importar `src/api`; ese módulo es puro y no importa nada de la app, así
 // que no forma ciclo con `api-client`.
 
-import { ApiError, apiFetch, handle, headers } from "./core";
+import { ApiError, apiFetch, apiPath, getSession, handle, headers } from "./core";
 import {
   ErrorDeTablero,
   normalizarFuente,
@@ -120,8 +122,22 @@ export async function apiTableroLeer(): Promise<Tablero> {
  * `ConflictoDeRevision`. Devuelve el documento guardado, con la revisión nueva.
  * @throws {ErrorAlGuardar}
  */
+/**
+ * El documento como viaja a R. La regla de las cifras (sección 11 del contrato E3) solo
+ * se escribe cuando no es la de partida: ausente vale `aviso` y sin casos, y así un
+ * motor anterior a esos campos sigue aceptando el documento.
+ */
+export function documentoParaR(t: Tablero): Record<string, unknown> {
+  const { proteccion, mostrar_casos, ...resto } = t;
+  return {
+    ...resto,
+    ...(proteccion !== "aviso" ? { proteccion } : {}),
+    ...(mostrar_casos ? { mostrar_casos } : {}),
+  };
+}
+
 export async function apiTableroGuardar(documento: Tablero, expectedRevision: number): Promise<Tablero> {
-  const limpio = normalizarTablero(documento);
+  const limpio = documentoParaR(normalizarTablero(documento));
   const res = await apiFetch(RUTA, {
     method: "PUT",
     headers: headers({ "Content-Type": "application/json" }),
@@ -139,6 +155,8 @@ export type PedidoResolver = {
   consultas?: Readonly<Record<string, Consulta>>;
   /** Hasta dos filtros. */
   corte?: readonly Filtro[];
+  /** La Ficha técnica de un bloque sin guardar (contrato E4, 10.1): la respuesta trae `ficha`. */
+  ficha?: boolean;
 };
 
 /**
@@ -150,6 +168,7 @@ export async function apiTableroResolver(pedido: PedidoResolver = {}): Promise<R
   if (pedido.bloques !== undefined) cuerpo.bloques = [...pedido.bloques];
   if (pedido.consultas !== undefined && Object.keys(pedido.consultas).length) cuerpo.consultas = pedido.consultas;
   if (pedido.corte !== undefined && pedido.corte.length) cuerpo.corte = [...pedido.corte];
+  if (pedido.ficha) cuerpo.ficha = true;
   return normalizarRespuestaResolver(
     await handle<unknown>(
       await apiFetch(`${RUTA}/resolver`, {
@@ -161,9 +180,82 @@ export async function apiTableroResolver(pedido: PedidoResolver = {}): Promise<R
   );
 }
 
-/** Plantillas con que se empieza un tablero (etapa E1 del plan). */
-export const PLANTILLAS_TABLERO = ["panorama", "blanco"] as const;
+/**
+ * Claves de plantilla que el motor sabe armar (contrato E4, §10.2), en su orden fijo.
+ * Cuáles aplican a un estudio lo dice `apiTableroPlantillas`.
+ */
+export const PLANTILLAS_TABLERO = ["panorama", "preguntas", "comparaciones", "perfil", "blanco"] as const;
 export type ClavePlantilla = (typeof PLANTILLAS_TABLERO)[number];
+
+/**
+ * Plantillas que se ofrecen cuando el motor no lista las suyas (ruta ausente o fallo de
+ * la lista): las de la etapa E1, que todo motor arma.
+ */
+export const PLANTILLAS_DE_PARTIDA: readonly ClavePlantilla[] = ["panorama", "blanco"];
+
+export function esClavePlantilla(x: unknown): x is ClavePlantilla {
+  return typeof x === "string" && (PLANTILLAS_TABLERO as readonly string[]).includes(x);
+}
+
+/** Una plantilla que aplica al estudio, con lo que armaría. */
+export type PlantillaListada = {
+  clave: ClavePlantilla;
+  nombre: string;
+  descripcion: string;
+  paginas: number | null;
+  bloques: number | null;
+};
+
+/** Lista de plantillas del estudio y la causa de las que no aplican. */
+export type ListaDePlantillas = {
+  plantillas: PlantillaListada[];
+  /** `plantilla_no_aplica` lleva `clave`; los demás avisos, solo mensaje. */
+  avisos: { codigo: string; clave: ClavePlantilla | null; mensaje: string }[];
+};
+
+function texto(x: unknown): string {
+  const v = Array.isArray(x) && x.length === 1 ? x[0] : x;
+  return typeof v === "string" ? v : "";
+}
+
+function conteo(x: unknown): number | null {
+  const v = entero(x);
+  return v !== null && v >= 0 ? v : null;
+}
+
+/**
+ * Normaliza la respuesta de `GET .../plantillas`. Descarta claves que el cliente no
+ * conoce y repetidas, y conserva el orden del motor. Un conteo ausente o negativo
+ * queda en `null` (la pantalla lo calcula del armado).
+ */
+export function normalizarListaDePlantillas(body: unknown): ListaDePlantillas {
+  const crudas = esObjeto(body) && Array.isArray(body.plantillas) ? body.plantillas : [];
+  const vistas = new Set<ClavePlantilla>();
+  const plantillas = crudas.flatMap((p): PlantillaListada[] => {
+    if (!esObjeto(p)) return [];
+    const clave = texto(p.clave);
+    if (!esClavePlantilla(clave) || vistas.has(clave)) return [];
+    vistas.add(clave);
+    return [{ clave, nombre: texto(p.nombre), descripcion: texto(p.descripcion), paginas: conteo(p.paginas), bloques: conteo(p.bloques) }];
+  });
+  const crudos = esObjeto(body) && Array.isArray(body.avisos) ? body.avisos : [];
+  const avisos = crudos.flatMap((a) => {
+    if (!esObjeto(a)) return [];
+    const mensaje = texto(a.mensaje).trim();
+    if (!mensaje) return [];
+    const clave = texto(a.clave);
+    return [{ codigo: texto(a.codigo) || "aviso", clave: esClavePlantilla(clave) ? clave : null, mensaje }];
+  });
+  return { plantillas, avisos };
+}
+
+/**
+ * Plantillas que aplican al estudio, en el orden fijo del motor, con cuántas páginas y
+ * bloques armaría cada una. Lectura pura: no escribe ni marca el proyecto.
+ */
+export async function apiTableroPlantillas(): Promise<ListaDePlantillas> {
+  return normalizarListaDePlantillas(await handle<unknown>(await apiFetch(`${RUTA}/plantillas`, { headers: headers() })));
+}
 
 /** Lo que devuelve una plantilla: el documento armado y los avisos de lo que no pudo armar. */
 export type PlantillaArmada = {
@@ -214,4 +306,20 @@ export async function apiTableroPaqueteLanzar(): Promise<PaqueteLanzado> {
   return normalizarPaqueteLanzado(
     await handle<unknown>(await apiFetch(`${RUTA}/paquete`, { method: "POST", headers: headers() })),
   );
+}
+
+/**
+ * Dirección de una imagen del tablero (un logo de `identidad.logos`) para un `<img src>`
+ * (contrato E4, 10.5). Lleva el `sid` en la dirección porque el navegador no manda
+ * cabeceras propias al pedir una imagen.
+ */
+export function urlImagenTablero(id: string): string {
+  const sid = getSession();
+  const qs = sid ? `?sid=${encodeURIComponent(sid)}` : "";
+  return apiPath(`${RUTA}/imagen/${encodeURIComponent(id)}${qs}`);
+}
+
+/** Dirección de cada logo del documento por su id, para el bloque Imagen. */
+export function imagenesDelTablero(logos: readonly { id: string }[]): Record<string, string> {
+  return Object.fromEntries(logos.map((l) => [l.id, urlImagenTablero(l.id)]));
 }

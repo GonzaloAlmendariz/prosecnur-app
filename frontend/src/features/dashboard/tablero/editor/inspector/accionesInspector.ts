@@ -81,3 +81,24 @@ export function cruzarDosFiltros(si: boolean) {
   const doc = documento();
   if (doc && doc.cortes.cruzar_dos !== si) editar({ ...doc, cortes: { ...doc.cortes, cruzar_dos: si } });
 }
+
+/**
+ * Completa un tipo que pide más preguntas (radar, mapa de calor, dispersión):
+ * suma las elegidas, guarda sus enunciados y cambia el tipo, en un solo paso
+ * de deshacer. No pasa del tope del motor (`TOPE_DE_PREGUNTAS`).
+ */
+export function completarTipo(
+  b: Bloque,
+  tipo: TipoBloque,
+  pregunta: TipoPregunta | null,
+  sumar: readonly string[],
+  enunciados: Readonly<Record<string, string>>,
+  tope: number,
+) {
+  const doc = documento();
+  if (!doc || !b.consulta) return;
+  const variables = [...b.consulta.variables, ...sumar.filter((v) => !b.consulta?.variables.includes(v))].slice(0, tope);
+  const conPreguntas = actualizarBloque(doc, b.id, { consulta: { ...b.consulta, variables } });
+  const actual = conPreguntas.paginas.flatMap((p) => p.bloques).find((x) => x.id === b.id) ?? b;
+  editar(documentoConTipo(conPreguntas, actual, tipo, pregunta, enunciados));
+}

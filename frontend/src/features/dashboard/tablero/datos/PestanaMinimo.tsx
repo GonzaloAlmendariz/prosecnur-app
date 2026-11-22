@@ -1,16 +1,24 @@
 /**
- * Datos > Mínimo de casos (prototipo, captura `22-v15-maq-datos-minimo`): qué muestra
- * el tablero publicado según los casos de una tabla o de un filtro, con ejemplos
- * reales del estudio, y por qué con un filtro activo se ocultan algunas cifras más.
- * Los umbrales son los del documento (`minimo_casos`); aquí no se editan.
+ * Datos > Cifras y bases (sección 11 del contrato E3; antes "Mínimo de casos", captura
+ * `22-v15-maq-datos-minimo`). Con la regla de partida (`proteccion: "aviso"`) el tablero
+ * no oculta ninguna cifra: aquí se decide si cada opción muestra además sus casos
+ * (`mostrar_casos`) y se explica el aviso de base pequeña con un ejemplo real.
+ *
+ * El modo estricto no se ofrece; si el documento llega con él, la pestaña lo dice y
+ * conserva la tabla de reglas de la supresión. Los umbrales son los del documento
+ * (`minimo_casos`); aquí no se editan.
  */
 
+import { Alert } from "../../../../components/Alert";
 import { Panel } from "../../../../components/Panel";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
-import { Filter, ShieldCheck } from "../../../../vendor/lucide-react";
+import { Filter, Hash, ShieldCheck, Users } from "../../../../vendor/lucide-react";
+import { mostrarCasos } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
-import { ejemplosDelMinimo, type EjemploDelMinimo } from "./modeloDatos";
+import { editarDocumento } from "./editarDocumento";
+import { ejemploDeBasePequena, ejemplosDelMinimo, type EjemploDelMinimo } from "./modeloDatos";
 
 type Regla = { id: string; rango: string; publicado: string; ejemplo: EjemploDelMinimo | null; tono: "chica" | "media" | "grande" };
 
@@ -19,7 +27,41 @@ function textoDeEjemplo(e: EjemploDelMinimo | null, suprimir: number): string {
   return `${e.pregunta.replace(/[.:]\s*$/, "")}: ${e.categoria}, ${e.casos === null ? `menos de ${suprimir} casos` : formatoConteoDe(e.casos, "caso")}`;
 }
 
+const sinPunto = (t: string) => t.replace(/[.:]\s*$/, "");
+
+/** Regla de partida: el número de casos a elección del analista y el aviso de base pequeña. */
+function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  const umbral = tablero.minimo_casos.insuficiente;
+  const ejemplo = ejemploDeBasePequena(fuente, tablero, umbral);
+  return (
+    <div className="tablero-datos-minimo" data-qa-geometry-group="tablero/datos/cifras" data-qa-geometry-contract="intrinsic">
+      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Hash size={16} aria-hidden="true" />Número de casos</span>}>
+        <PulsoSwitch
+          label="Mostrar el número de casos de cada opción"
+          description="El tablero muestra porcentajes; con esto cada opción muestra además sus casos, también en el tablero publicado."
+          checked={tablero.mostrar_casos}
+          onCheckedChange={(si) => editarDocumento((d) => mostrarCasos(d, si))}
+        />
+      </Panel>
+      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Users size={16} aria-hidden="true" />Base pequeña</span>}>
+        <p className="tablero-datos-parrafo">{`Un grupo con menos de ${umbral} casos se muestra con la nota de base pequeña.`}</p>
+        <p className="tablero-datos-parrafo">
+          {ejemplo
+            ? `Ejemplo en este estudio: ${ejemplo.categoria} (${sinPunto(ejemplo.pregunta)}) tiene ${formatoConteoDe(ejemplo.casos ?? 0, "caso")}; con ese filtro, cada cifra lleva la nota de base pequeña.`
+            : `Ninguna categoría de los filtros del estudio tiene menos de ${umbral} casos.`}
+        </p>
+      </Panel>
+    </div>
+  );
+}
+
 export function PestanaMinimo({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  if (tablero.proteccion === "aviso") return <CifrasConAviso tablero={tablero} fuente={fuente} />;
+  return <CifrasEstrictas tablero={tablero} fuente={fuente} />;
+}
+
+/** Modo estricto (no se ofrece en la interfaz): la tabla de reglas de la supresión. */
+function CifrasEstrictas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
   const { suprimir, insuficiente } = tablero.minimo_casos;
   const ej = ejemplosDelMinimo(fuente, tablero, tablero.minimo_casos);
   const reglas: Regla[] = [
@@ -35,14 +77,23 @@ export function PestanaMinimo({ tablero, fuente }: { tablero: Tablero; fuente: F
   const conFiltro = ej.grande ?? ej.media;
 
   return (
-    <div className="tablero-datos-minimo">
+    <div className="tablero-datos-minimo" data-qa-geometry-group="tablero/datos/minimo" data-qa-geometry-contract="intrinsic">
+      <Alert kind="info">
+        <strong>Este tablero oculta las cifras con pocos casos.</strong>
+        {` Usa la regla estricta: una opción con menos de ${suprimir} casos no se publica.`}
+      </Alert>
       <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><ShieldCheck size={16} aria-hidden="true" />Reglas</span>}>
         <PulsoTable columnas={columnas} filas={reglas} idDeFila={(r) => r.id} ariaLabel="Reglas del mínimo de casos" altoMaximo={100000} />
         <p className="tablero-datos-nota">
           {`Una opción con 1 a ${suprimir - 1} casos dice "Menos de ${suprimir} casos" con cualquier base; una opción con 0 casos se muestra como 0.`}
         </p>
       </Panel>
-      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Filter size={16} aria-hidden="true" />Con un filtro activo</span>}>
+      <Panel
+        className="tablero-datos-panel"
+        title={<span className="tablero-datos-titulo"><Filter size={16} aria-hidden="true" />Con un filtro activo</span>}
+        data-qa-geometry-group="tablero/datos/con-filtro"
+        data-qa-geometry-contract="intrinsic"
+      >
         <p className="tablero-datos-parrafo">
           {"Con un filtro se ocultan algunas cifras más. Si en una pregunta quedara una sola opción sin cifra, se podría calcular restando de la base las que sí se muestran; por eso se oculta también otra opción de esa pregunta."}
         </p>

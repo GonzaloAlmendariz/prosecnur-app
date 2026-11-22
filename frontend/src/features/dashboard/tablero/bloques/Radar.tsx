@@ -1,0 +1,214 @@
+/**
+ * Radar: compara tres o más preguntas de una misma escala, un eje por
+ * pregunta (prototipo aprobado, `bloques.js`, `radar`; `22-v14-lec2-radar`).
+ *
+ * El valor de cada eje es el indicador de su parte (`indicador.ts`): el
+ * promedio o el porcentaje de una opción o agrupación. Un vértice sin cifra
+ * publicable (oculta, o base de 5 a 29) no se dibuja: el contorno se corta
+ * ahí y la lista de valores dice la causa. Con `comparar_total` y un filtro,
+ * el total del estudio va como contorno de referencia, punteado.
+ *
+ * Los nombres de los ejes son texto HTML sobre el dibujo y no texto de SVG:
+ * así siguen la letra por rol de la superficie y no hace falta una excepción
+ * del contrato `letraPorRol`. La lista de valores, a la derecha, es también el
+ * equivalente accesible del dibujo. No calcula nada.
+ */
+
+import type { CSSProperties } from "react";
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { causaCortaDeFila } from "./causas";
+import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import {
+  celdaDelIndicador,
+  dibujable,
+  escalaDelIndicador,
+  nombreAccesibleDelGrafico,
+  nombreDelIndicador,
+  posicionEnEscala,
+  queSeCompara,
+  type EscalaDelIndicador,
+  type QueSeCompara,
+} from "./indicador";
+import { comparaConTotal } from "./marcas/MarcaTotal";
+import { rotulosSinRepetir } from "../modelo/rotulos";
+import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
+
+export const MINIMO_DE_EJES = 3;
+const RADIO = 38;
+
+/** Ángulo del eje i de n, empezando arriba. */
+const angulo = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+const punto = (i: number, n: number, f: number) => ({ x: 50 + Math.cos(angulo(i, n)) * RADIO * f, y: 50 + Math.sin(angulo(i, n)) * RADIO * f });
+
+/**
+ * Tramos del contorno: grupos de vértices seguidos con cifra. Si todos tienen
+ * cifra, un polígono cerrado; si falta alguno, líneas que se cortan en él.
+ */
+export function tramosDelContorno(valores: readonly (number | null)[]): { cerrado: boolean; tramos: number[][] } {
+  if (valores.every((v) => v !== null)) return { cerrado: true, tramos: [valores.map((_, i) => i)] };
+  const tramos: number[][] = [];
+  let actual: number[] = [];
+  valores.forEach((v, i) => {
+    if (v === null) {
+      if (actual.length) tramos.push(actual);
+      actual = [];
+    } else actual.push(i);
+  });
+  if (actual.length) {
+    // El último tramo continúa en el primero si el primer vértice tiene cifra (el contorno da la vuelta).
+    if (tramos.length && valores[0] !== null) tramos[0] = [...actual, ...tramos[0]];
+    else tramos.push(actual);
+  }
+  return { cerrado: false, tramos };
+}
+
+function textoDeValor(c: Celda | undefined, escala: EscalaDelIndicador, minimo: ContextoDeBloque["minimo"], r: ParteDeResultado["resultado"]): string {
+  if (dibujable(c)) return escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor, 0);
+  if (c?.estado === "base_insuficiente") return `${formatoCasos(c.n)}, sin porcentaje`;
+  return c ? causaCortaDeFila(c, r, minimo) : "Sin cifra";
+}
+
+type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque; conTotal: boolean };
+
+function Dibujo({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
+  const n = partes.length;
+  const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
+  const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, null));
+  const valores = celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, escala) : null));
+  const totales = conTotal
+    ? partes.map((p) => {
+        const t = p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined;
+        return dibujable(t) ? posicionEnEscala(t.valor, escala) : null;
+      })
+    : [];
+  const nombres = partes.map((p) => nombreDePregunta(bloque, p.clave, contexto.rotulos));
+  // En el dibujo, rótulos cortos que no se repiten entre ejes; el enunciado entero queda en la lista y al pasar el puntero.
+  const cortos = rotulosSinRepetir(partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] })));
+  const contorno = (vals: readonly (number | null)[], clase: string) => {
+    const { cerrado, tramos } = tramosDelContorno(vals);
+    return tramos.map((t, k) => {
+      const pts = t.map((i) => punto(i, n, vals[i] ?? 0)).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+      // La clave lleva los vértices: con otro filtro el contorno se vuelve a montar y aparece por opacidad.
+      return cerrado ? <polygon key={`${k}-${pts}`} className={`${clase} tb-aparece`} points={pts} /> : <polyline key={`${k}-${pts}`} className={`${clase} tb-aparece`} points={pts} />;
+    });
+  };
+  const huecos = valores.some((v) => v === null);
+  const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  return (
+    <>
+      {conTotal ? (
+        <ul className="tb-escala-ley" aria-hidden="true">
+          <li className="tb-radar-ley-total">
+            <i />
+            Total del estudio
+          </li>
+          <li>
+            <i />
+            Con el filtro
+          </li>
+        </ul>
+      ) : null}
+      <div className="tb-radar" data-qa-geometry-group="radar" data-qa-geometry-contract="intrinsic">
+        <div
+          className="tb-radar-dibujo"
+          role="img"
+          aria-label={nombreAccesibleDelGrafico("Radar", nombre, partes.map((p, i) => [nombres[i], textoDeValor(celdas[i], escala, contexto.minimo, p.resultado)] as const))}
+        >
+          <svg viewBox="0 0 100 100" focusable="false">
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <polygon
+                key={f}
+                className="tb-radar-anillo"
+                points={partes.map((_, i) => punto(i, n, f)).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}
+              />
+            ))}
+            {partes.map((_, i) => {
+              const p = punto(i, n, 1);
+              return <line key={i} className="tb-radar-eje" x1="50" y1="50" x2={p.x.toFixed(2)} y2={p.y.toFixed(2)} />;
+            })}
+            {conTotal ? contorno(totales, "tb-radar-serie is-total") : null}
+            {contorno(valores, "tb-radar-serie")}
+            {valores.map((v, i) => {
+              if (v === null) return null;
+              const p = punto(i, n, v);
+              return <circle key={`${i}-${v.toFixed(4)}`} className="tb-radar-punto tb-aparece" cx={p.x.toFixed(2)} cy={p.y.toFixed(2)} r="1.4" />;
+            })}
+          </svg>
+          {nombres.map((completo, i) => {
+            const nm = cortos.get(partes[i].clave) || completo;
+            const p = punto(i, n, 1.18);
+            const c = Math.cos(angulo(i, n));
+            const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
+            return (
+              // El rótulo lateral llega hasta el borde del dibujo más su holgura y no más: no sale del bloque.
+              <span
+                key={i}
+                className="tb-radar-rot"
+                data-alinear={alinear}
+                style={{ left: `${p.x}%`, top: `${p.y}%`, maxWidth: alinear === "centro" ? "60%" : `calc(${(alinear === "derecha" ? p.x : 100 - p.x).toFixed(1)}% + var(--tb-radar-holgura))` } as CSSProperties}
+                title={completo}
+              >
+                {nm}
+              </span>
+            );
+          })}
+        </div>
+        <ol className="tb-radar-valores" aria-label={nombre || "Valores"}>
+          {partes.map((p, i) => {
+            const c = celdas[i];
+            const t = conTotal && p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined;
+            return (
+              <li key={p.clave} className={dibujable(c) ? undefined : "is-sin-cifra"}>
+                <span>{nombres[i]}</span>
+                <b>{textoDeValor(c, escala, contexto.minimo, p.resultado)}</b>
+                {dibujable(t) ? <small>{`Total ${escala.tipo === "promedio" ? formatoDecimal(t.valor, 2) : formatoPorcentaje(t.valor, 0)}`}</small> : null}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <LeyendaDeEstados
+        texto={
+          huecos
+            ? `Sin vértice donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`
+            : null
+        }
+      />
+    </>
+  );
+}
+
+export function Radar({ bloque, carga, contexto }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const lectura = r ? partesDe(bloque, r) : null;
+  const que = queSeCompara(bloque);
+  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  const conTotal = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, partes[0]?.resultado.corte ?? r.corte);
+  const bases = baseDePartes(
+    partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
+    formatoCasos,
+    formatoEntero,
+  );
+  const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases].filter(Boolean).join(". ");
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
+          if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+          if (lectura.partes.length < MINIMO_DE_EJES) {
+            return <EstadoVacio titulo="Faltan preguntas" detalle={`El radar compara al menos ${MINIMO_DE_EJES} preguntas de la misma escala.`} />;
+          }
+          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          return <Dibujo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} />;
+        },
+        bloque,
+      )}
+    </BloqueMarco>
+  );
+}

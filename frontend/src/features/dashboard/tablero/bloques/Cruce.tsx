@@ -1,0 +1,196 @@
+/**
+ * Cruce: una pregunta partida por las categorías de otra (el segmento), como
+ * barras apiladas al 100 % por segmento o como barras agrupadas por opción
+ * (prototipo aprobado, `bloques.js`, `cruce`; `22-v18-lec-hab-acrconta-segmento`).
+ *
+ * El resultado es el `cruce` de R: una celda por opción y segmento, con la
+ * base de cada segmento en `denominador`. Por segmento:
+ * - publicable: un tramo o una barra por opción con su porcentaje de R;
+ * - conteos (base de 5 a 29): el número de casos de cada opción, sin tramos
+ *   proporcionales (ADR 0151 §7);
+ * - sin cifra: la causa dentro de la pista.
+ * Cada segmento declara su base junto a su nombre; el pie, la base del cruce.
+ *
+ * Un cruce admite un solo filtro (tope de dos preguntas por cifra): con dos,
+ * el pie dice cuál no se aplica (avisos `sin_segundo_filtro` o la nota de
+ * filtros). No calcula nada.
+ */
+
+import type { CSSProperties } from "react";
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, Resultado } from "../modelo/tipos";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
+import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
+import { TONOS_CATEGORICOS, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
+import { RellenoAnimado } from "./animacion/RellenoAnimado";
+import { TramosApilados } from "./TramosApilados";
+import { TablaEquivalente } from "./Tabla";
+
+const ANCHO_CON_CIFRA = 8;
+
+export type ModoDeCruce = "apiladas" | "agrupadas";
+
+export function modoDeCruce(bloque: Bloque): ModoDeCruce {
+  return bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";
+}
+
+const tonoOpcion = (i: number, k: number): CSSProperties => ({ "--tb-tono": TONOS_SECUENCIA[tonoOrdinal(i, k)] }) as CSSProperties;
+const tonoSegmento = (j: number): CSSProperties => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(j)] }) as CSSProperties;
+
+function RotuloDeSegmento({ s }: { s: Segmento }) {
+  return (
+    <span className="tb-cruce-rot">
+      {s.etiqueta}
+      {s.base !== null ? <small>{formatoCasos(s.base)}</small> : null}
+    </span>
+  );
+}
+
+function Apiladas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque }) {
+  const opciones = opcionesDe(r);
+  const k = opciones.length;
+  return (
+    <ol className="tb-cruce" data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
+      {segmentosDe(r).map((s) => {
+        const celdas = celdasDelSegmento(r, s.codigo);
+        const sit = situacionDelSegmento(celdas);
+        return (
+          <li key={s.codigo} className="tb-cruce-fila">
+            <RotuloDeSegmento s={s} />
+            {sit === "sin_cifra" ? (
+              <span className="tb-escala-pista is-vacia">{s.base !== null && s.base < contexto.minimo.suprimir ? `Menos de ${contexto.minimo.suprimir} casos` : "Sin cifra"}</span>
+            ) : sit === "conteos" ? (
+              <span className="tb-escala-pista is-conteo" data-qa-geometry-group="cruce-conteos" data-qa-geometry-contract="intrinsic">
+                {celdas.map((c, i) => (
+                  <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={tonoOpcion(i, k)} title={c.etiqueta}>
+                    <i aria-hidden="true" />
+                    {c.estado === "base_insuficiente" ? formatoEntero(c.n) : causaCortaDeFila(c, r, contexto.minimo)}
+                    <span className="tb-solo-lector">{` ${c.etiqueta}`}</span>
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <TramosApilados
+                grupoQa="cruce-tramos"
+                tramos={celdas.map((c, i) => {
+                  const v = c.estado === "publicable" && c.valor !== null && c.valor > 0 ? Math.min(1, c.valor) : 0;
+                  return {
+                    clave: c.codigo ?? `x${i}`,
+                    proporcion: v,
+                    cifra: v * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(v * 100, 0) : null,
+                    claro: tonoOrdinal(i, k) <= 2,
+                    estilo: tonoOpcion(i, k),
+                    titulo: v > 0 && c.valor !== null ? `${s.etiqueta}, ${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,
+                  };
+                })}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Agrupadas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque }) {
+  const segmentos = segmentosDe(r);
+  return (
+    <ol className="tb-agrupadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
+      {opcionesDe(r).map((o) => (
+        <li key={`${o.codigo ?? "x"}-${o.etiqueta}`} className="tb-agrupada">
+          <span className="tb-agrupada-rot">{o.etiqueta}</span>
+          <span className="tb-agrupada-barras" aria-hidden="true">
+            {segmentos.map((s, j) => {
+              const c = r.celdas.find((x) => x.codigo === o.codigo && x.segmento_codigo === s.codigo);
+              const publicable = c?.estado === "publicable" && c.valor !== null;
+              return (
+                <span key={s.codigo} className="tb-agrupada-fila" style={tonoSegmento(j)}>
+                  <span className="tb-agrupada-pista">
+                    <RellenoAnimado proporcion={publicable ? Math.min(1, c.valor ?? 0) : 0} className="tb-agrupada-relleno" />
+                  </span>
+                  <small>
+                    {publicable
+                      ? formatoPorcentaje(c.valor)
+                      : c?.estado === "base_insuficiente"
+                        ? formatoCasos(c.n)
+                        : c
+                          ? causaCortaDeFila(c, r, contexto.minimo)
+                          : ""}
+                  </small>
+                </span>
+              );
+            })}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Las cifras del cruce en una tabla para el lector de pantalla. */
+function equivalente(r: Resultado, contexto: ContextoDeBloque) {
+  const segmentos = segmentosDe(r);
+  const filas = opcionesDe(r).map((o) => [
+    o.etiqueta,
+    ...segmentos.map((s) => {
+      const c = r.celdas.find((x) => x.codigo === o.codigo && x.segmento_codigo === s.codigo);
+      if (!c) return "";
+      if (c.estado === "publicable" && c.valor !== null) return formatoPorcentaje(c.valor);
+      if (c.estado === "base_insuficiente") return formatoCasos(c.n);
+      return causaCortaDeFila(c, r, contexto.minimo);
+    }),
+  ]);
+  return { columnas: ["Opción", ...segmentos.map((s) => `${s.etiqueta} (${s.base !== null ? formatoCasos(s.base) : "sin base"})`)], filas };
+}
+
+export function Cruce({ bloque, carga, contexto }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const modo = modoDeCruce(bloque);
+  const pie = r ? textoDeBase(r) : null;
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
+          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Sin segmento" detalle="Elige en el panel la pregunta que parte las respuestas." />;
+          if (situacionDelResultado(res) === "sin_cifra" && res.base === null) {
+            return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
+          }
+          const opciones = opcionesDe(res);
+          const eq = equivalente(res, contexto);
+          return (
+            <>
+              {modo === "apiladas" ? (
+                <ul className="tb-escala-ley" aria-hidden="true">
+                  {opciones.map((o, i) => (
+                    <li key={`${o.codigo ?? "x"}-${i}`} style={tonoOpcion(i, opciones.length)}>
+                      <i />
+                      {o.etiqueta}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="tb-escala-ley" aria-hidden="true">
+                  {segmentosDe(res).map((s, j) => (
+                    <li key={s.codigo} style={tonoSegmento(j)}>
+                      <i />
+                      {s.etiqueta}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {modo === "apiladas" ? <Apiladas r={res} contexto={contexto} /> : <Agrupadas r={res} contexto={contexto} />}
+              <TablaEquivalente titulo="Cifras del cruce" columnas={eq.columnas} filas={eq.filas} />
+              <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
+            </>
+          );
+        },
+        bloque,
+      )}
+    </BloqueMarco>
+  );
+}

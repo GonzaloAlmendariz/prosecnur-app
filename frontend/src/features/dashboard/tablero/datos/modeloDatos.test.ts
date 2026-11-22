@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { tableroVacio } from "../modelo/normalizar";
 import type { FuenteDelTablero, Resultado, VariableDeFuente } from "../modelo/tipos";
-import { ejemplosDelMinimo, escalasConExtremos, filtrosCandidatos, opcionesOcultas, preguntasPorSeccion } from "./modeloDatos";
+import {
+  avisoDeCategoriasChicas,
+  categoriaElegible,
+  ejemploDeBasePequena,
+  ejemplosDelMinimo,
+  escalasConExtremos,
+  filtrosCandidatos,
+  opcionesConPocosCasos,
+  opcionesOcultas,
+  preguntasPorSeccion,
+  propuestasDeEscala,
+} from "./modeloDatos";
 
 const escala = [1, 2, 3, 4, 5].map((n) => ({ codigo: String(n), etiqueta: ["Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo"][n - 1] }));
 
@@ -42,8 +53,9 @@ describe("lecturas de la sección Datos", () => {
     expect(filtrosCandidatos(fuente).map((v) => v.variable)).toEqual(["sexo", "edu"]);
   });
 
-  it("los extremos solo se ofrecen en escalas declaradas, una vez por lista", () => {
-    const e = escalasConExtremos(fuente);
+  it("los extremos solo se ofrecen en listas que el analista confirmó como escala, una vez por lista", () => {
+    expect(escalasConExtremos(fuente, { escalas: { confirmadas: [], descartadas: [] } })).toEqual([]);
+    const e = escalasConExtremos(fuente, { escalas: { confirmadas: ["acuerdo"], descartadas: [] } });
     expect(e).toHaveLength(1);
     expect(e[0].preguntas.map((v) => v.variable)).toEqual(["A7", "A8"]);
     expect(e[0].extremos.favorable.codigos).toEqual(["4", "5"]);
@@ -59,7 +71,19 @@ describe("lecturas de la sección Datos", () => {
         variable({ variable: "R2", tipo: "escala", ordinal: true, lista: "sino", opciones: conNoSabe }),
       ],
     };
-    expect(escalasConExtremos(f)).toEqual([]);
+    expect(escalasConExtremos(f, { escalas: { confirmadas: ["motivos", "sino"], descartadas: [] } })).toEqual([]);
+  });
+
+  it("las propuestas de escala salen de la detección, una por lista, con las preguntas que la comparten", () => {
+    const f: FuenteDelTablero = {
+      ...fuente,
+      variables: [
+        variable({ variable: "A7", lista: "acuerdo", escala_detectada: true, opciones: escala }),
+        variable({ variable: "A8", lista: "acuerdo", escala_detectada: true, opciones: escala }),
+        variable({ variable: "M4", lista: "empleo", escala_detectada: false, opciones: escala }),
+      ],
+    };
+    expect(propuestasDeEscala(f)).toEqual(new Map([["acuerdo", ["A7", "A8"]]]));
   });
 
   it("las opciones ocultas son las suprimidas del total", () => {
@@ -81,5 +105,43 @@ describe("lecturas de la sección Datos", () => {
     expect(e.chica).toEqual({ pregunta: "¿Cuál es su sexo?", categoria: "Otros", casos: null });
     expect(e.media).toEqual({ pregunta: "Nivel educativo", categoria: "Primaria o menos", casos: 22 });
     expect(e.grande).toEqual({ pregunta: "¿Cuál es su sexo?", categoria: "Hombre", casos: 640 });
+  });
+
+  it("con la regla de partida una categoría chica se puede elegir; en modo estricto, no", () => {
+    const chica = { codigo: "3", etiqueta: "Otros", n: 2, menos_del_minimo: true };
+    expect(categoriaElegible(chica, "aviso")).toBe(true);
+    expect(categoriaElegible(chica, "estricta")).toBe(false);
+    expect(categoriaElegible({ ...chica, menos_del_minimo: false }, "estricta")).toBe(true);
+  });
+
+  it("el aviso de categorías chicas dice la nota de base pequeña con el umbral de 30", () => {
+    const minimo = { suprimir: 5, insuficiente: 30 };
+    expect(avisoDeCategoriasChicas(2, "aviso", minimo)).toEqual({ titulo: "2 categorías con menos de 30 casos", detalle: "se muestran con la nota de base pequeña" });
+    expect(avisoDeCategoriasChicas(1, "estricta", minimo)).toEqual({ titulo: "1 categoría con menos de 5 casos", detalle: "el lector no la puede elegir" });
+  });
+
+  it("Otros se propone para las opciones con menos de 30 casos, también sin n por celda", () => {
+    const r = {
+      base: 200,
+      celdas: [
+        { codigo: "1", estado: "publicable", valor: 0.8, n: null, segmento_codigo: null },
+        { codigo: "2", estado: "publicable", valor: 0.12, n: null, segmento_codigo: null },
+        { codigo: "3", estado: "publicable", valor: 0.08, n: 16, segmento_codigo: null },
+        { codigo: "4", estado: "publicable", valor: 0, n: 0, segmento_codigo: null },
+      ],
+    } as unknown as Resultado;
+    expect(opcionesConPocosCasos(r, "aviso", 30)).toEqual(["2", "3"]);
+    // Una sola opción chica, o un grupo que dejaría menos de dos opciones fuera, no se propone.
+    expect(opcionesConPocosCasos(r, "aviso", 20)).toEqual([]);
+    expect(opcionesConPocosCasos({ ...r, celdas: r.celdas.slice(1) } as Resultado, "aviso", 30)).toEqual([]);
+    const estricto = { base: 200, celdas: [{ codigo: "98", estado: "suprimida", valor: null, n: null, segmento_codigo: null }] } as unknown as Resultado;
+    expect(opcionesConPocosCasos(estricto, "estricta", 30)).toEqual(["98"]);
+    expect(opcionesConPocosCasos(null, "aviso", 30)).toEqual([]);
+  });
+
+  it("el ejemplo de base pequeña sale de una categoría real de un filtro", () => {
+    const t = { ...tableroVacio(), cortes: { variables: ["edu"], cruzar_dos: false, formas: {} } };
+    expect(ejemploDeBasePequena(fuente, t, 30)).toEqual({ pregunta: "Nivel educativo", categoria: "Primaria o menos", casos: 22 });
+    expect(ejemploDeBasePequena(fuente, t, 2)).toBeNull();
   });
 });

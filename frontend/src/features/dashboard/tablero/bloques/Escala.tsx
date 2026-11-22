@@ -19,11 +19,12 @@ import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
-import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { BloqueMarco, etiquetaDeCategoria, rotuloCortoDe, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { ID_OTROS } from "./grupos";
-import { filtroQuitado, nombreVisible, notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
+import { TramosApilados } from "./TramosApilados";
+import { notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
 /** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
 const ANCHO_CON_CIFRA = 7;
@@ -65,7 +66,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
     }
     if (situacion === "conteos") {
       return (
-        <span className="tb-escala-pista is-conteo">
+        <span className="tb-escala-pista is-conteo" data-qa-geometry-group="escala-conteos" data-qa-geometry-contract="intrinsic">
           {r.celdas.map((c, i) => (
             <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={estiloDeTono(i, opciones)} title={c.etiqueta}>
               <i aria-hidden="true" />
@@ -76,21 +77,23 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
         </span>
       );
     }
+    // Los tramos miden lo que vale cada opción: anchos distintos a propósito (C1, contrato intrínseco).
     return (
-      <span className="tb-escala-pista is-apilada" role="img" aria-label={textoAccesible(nombre, r)}>
-        {r.celdas.map((c, i) =>
-          c.estado === "publicable" && c.valor !== null && c.valor > 0 ? (
-            <span
-              key={`${c.codigo ?? "x"}-${i}`}
-              className={`tb-seg${claro(i, opciones) ? " is-claro" : ""}`}
-              style={{ ...estiloDeTono(i, opciones), flexBasis: `${Math.min(100, c.valor * 100).toFixed(3)}%` }}
-              title={`${c.etiqueta}: ${formatoPorcentaje(c.valor)}`}
-            >
-              {c.valor * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(c.valor * 100, 0) : null}
-            </span>
-          ) : null,
-        )}
-      </span>
+      <TramosApilados
+          grupoQa="escala-tramos"
+          etiqueta={textoAccesible(nombre, r)}
+          tramos={r.celdas.map((c, i) => {
+            const v = c.estado === "publicable" && c.valor !== null && c.valor > 0 ? Math.min(1, c.valor) : 0;
+            return {
+              clave: c.codigo ?? `x${i}`,
+              proporcion: v,
+              cifra: v * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(v * 100, 0) : null,
+              claro: claro(i, opciones),
+              estilo: estiloDeTono(i, opciones),
+              titulo: v > 0 && c.valor !== null ? `${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,
+            };
+          })}
+        />
     );
   };
   return (
@@ -98,7 +101,13 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
       {nombre ? (
         <span className="tb-escala-rot" title={nombre}>
           {nombre}
-          {sinSuFiltro(r) ? <small className="tb-escala-nota">{notaSinSuFiltro(r, nombreVisible(bloque, filtroQuitado(r) ?? clave, contexto.rotulos), formatoCasos)}</small> : null}
+          {sinSuFiltro(r) ? <small className="tb-escala-nota">{notaSinSuFiltro(
+                r,
+                clave,
+                (v) => rotuloCortoDe(bloque, contexto, v),
+                (v, c) => etiquetaDeCategoria(contexto, v, c),
+                formatoCasos,
+              )}</small> : null}
         </span>
       ) : null}
       {pista()}
@@ -122,7 +131,10 @@ function resumen(partes: readonly ParteDeResultado[], contexto: ContextoDeBloque
   const bases = partes.map((p) => p.resultado.base).filter((b): b is number => b !== null);
   const conteos = partes.filter((p) => situacionDelResultado(p.resultado) === "conteos").map((p) => p.resultado.base ?? 0);
   const conFiltro = partes.some((p) => p.resultado.corte.length > 0);
-  const huecos = partes.some((p) => situacionDelResultado(p.resultado) === "publicable" && p.resultado.celdas.some(sinCifra));
+  // Las opciones sin tramo y los extremos sin cifra de la columna de resumen: todos tienen su causa al pie.
+  const huecos = partes.some(
+    (p) => situacionDelResultado(p.resultado) !== "sin_cifra" && [...p.resultado.celdas, ...p.resultado.grupos].some(sinCifra),
+  );
   const aviso = conteos.length
     ? `${Math.min(...conteos) === Math.max(...conteos) ? formatoCasos(conteos[0]) : `De ${formatoEntero(Math.min(...conteos))} a ${formatoCasos(Math.max(...conteos))}`}: se muestran conteos, sin porcentajes`
     : null;
@@ -170,7 +182,7 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
           <span>{extremo.etiqueta}</span>
         </p>
       ) : null}
-      <ol className={`tb-escala${extremo ? " con-total" : ""}`} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="equal">
+      <ol className={`tb-escala${extremo ? " con-total" : ""}`} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
         {partes.map((p) => (
           <FilaDeEscala
             key={p.clave}

@@ -38,12 +38,21 @@ export function EstadoCargando() {
   );
 }
 
-/** El bloque no pudo traer su resultado. `mensaje` dice la causa. */
-export function EstadoError({ mensaje }: { mensaje: string }) {
+/**
+ * El bloque no pudo traer su resultado. `mensaje` dice la causa y, si la causa
+ * se resuelve en otra parte de la app (por ejemplo, en Datos), `enlace` lleva
+ * ahí. En el visor publicado no hay a dónde ir: su origen no pone enlaces.
+ */
+export function EstadoError({ mensaje, enlace }: { mensaje: string; enlace?: { texto: string; href: string } }) {
   return (
     <div className="tb-estado tb-estado-error" role="alert">
       <b className="tb-estado-titulo">No se pudieron cargar las cifras</b>
       <span className="tb-estado-causa">{mensaje}</span>
+      {enlace ? (
+        <a className="tb-estado-enlace" href={enlace.href}>
+          {enlace.texto}
+        </a>
+      ) : null}
     </div>
   );
 }

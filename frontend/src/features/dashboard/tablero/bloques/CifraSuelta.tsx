@@ -8,11 +8,13 @@
  */
 
 import type { ContextoDeBloque } from "../modelo/contratoVista";
-import { formatoDecimal, formatoDiferencia, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import { formatoCasos, formatoDecimal, formatoDiferencia, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import { tonoCondicional, type FormatoDeBloque } from "../modelo/formatoBloque";
 import type { Celda, Resultado } from "../modelo/tipos";
 import { vistaDeCelda } from "./Cifra";
 import { GuionSinCifra } from "./estados";
+import { CifraQueCuenta } from "./animacion/CifraQueCuenta";
+import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { LineaReferencia } from "./marcas/LineaReferencia";
 
 export type CifraSueltaProps = {
@@ -28,10 +30,18 @@ export type CifraSueltaProps = {
   nota?: string | null;
   /** En la fila de cifras el rótulo se recorta a dos líneas y queda entero en `title`. */
   enFila?: boolean;
+  /** Se pidió "la opción con más casos" (sin código): si no se puede saber, la cifra lo dice. */
+  buscabaLaMayor?: boolean;
 };
 
-export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false }: CifraSueltaProps) {
-  const vista = vistaDeCelda(celda, r, decimales, contexto);
+/** " (1,283 casos)": la base del total del estudio que trajo R (`total.base`), para que el total declare su base. */
+export function baseDelTotal(r: Resultado): string {
+  const b = r.total?.base;
+  return b !== null && b !== undefined ? ` (${formatoCasos(b)})` : "";
+}
+
+export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false }: CifraSueltaProps) {
+  const vista = vistaDeCelda(celda, r, decimales, contexto, buscabaLaMayor);
   const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || r.medida === "media" ? "media" : "proporcion";
   const publicada = vista.tipo === "cifra" && celda !== undefined;
   const dif = comparar && publicada && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, escala, decimales) : "";
@@ -50,7 +60,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
       {vista.tipo === "cifra" ? (
         <span className="tb-cifra-linea">
           <b className="tb-cifra-num" data-tono={tono ?? undefined}>
-            {vista.texto}
+            <CifraQueCuenta valor={vista.valor} formato={vista.formatear} sinValor={vista.texto} reducido={contexto.movimientoReducido} />
           </b>
           {dif ? <span className="tb-cifra-dif">{`${dif} frente al total`}</span> : null}
         </span>
@@ -66,7 +76,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
       )}
       {vista.tipo === "cifra" && vista.proporcion !== null ? (
         <span className="tb-cifra-mini" aria-hidden="true">
-          <i data-tono={tono ?? undefined} style={{ width: `${Math.max(0, Math.min(100, vista.proporcion * 100))}%` }} />
+          <RellenoAnimado proporcion={vista.proporcion} tono={tono} className="tb-cifra-mini-relleno" />
           {formato.referencia ? <LineaReferencia izquierda={formato.referencia.valor * 100} /> : null}
         </span>
       ) : null}
@@ -82,7 +92,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
         </>
       ) : vista.base ? (
         <span className="tb-cifra-base">
-          {[vista.base, total ? `Total del estudio: ${total}` : "", sinTotal ? "Sin comparación: el total del estudio no se publica" : ""].filter(Boolean).join(". ")}
+          {[vista.base, total ? `Total del estudio: ${total}${baseDelTotal(r)}` : "", sinTotal ? "Sin comparación: el total del estudio no se publica" : ""].filter(Boolean).join(". ")}
         </span>
       ) : null}
       {publicada && formato.referencia && vista.proporcion !== null ? (

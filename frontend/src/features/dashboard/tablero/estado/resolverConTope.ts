@@ -16,15 +16,15 @@ export const AVISO_SIN_SEGUNDO_FILTRO = "sin_segundo_filtro";
 export type ResultadoConTope = {
   /** Resultados por id de bloque o de consulta suelta. */
   resultados: Record<string, Resultado | null>;
-  /** Causa por id de lo que no se pudo calcular ni sin el segundo filtro. */
-  errores: Record<string, string>;
+  /**
+   * Error del motor por id de lo que no se pudo calcular ni sin el segundo filtro. Va crudo: quien lo
+   * muestra lo traduce a una causa en llano (`causaDeError.ts`).
+   */
+  errores: Record<string, unknown>;
 };
 
 const codigoDe = (error: unknown): string | null =>
   typeof error === "object" && error !== null && typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : null;
-
-const mensajeDe = (error: unknown): string =>
-  error instanceof Error && error.message.trim() ? error.message : "No se pudieron calcular las cifras de este bloque.";
 
 /** Aviso que lleva un resultado pedido sin el segundo filtro del lector. */
 export function avisoSinSegundoFiltro(quitado: Filtro, rotulo: string): Aviso {
@@ -62,8 +62,7 @@ export async function resolverConTope(
     return { resultados: deRespuesta(await resolver(pedido)), errores: {} };
   } catch (error) {
     if (codigoDe(error) !== "E_TABLERO_CORTE") {
-      const mensaje = mensajeDe(error);
-      return { resultados: {}, errores: Object.fromEntries(idsDe(pedido).map((id) => [id, mensaje])) };
+      return { resultados: {}, errores: Object.fromEntries(idsDe(pedido).map((id) => [id, error])) };
     }
   }
   const salida: ResultadoConTope = { resultados: {}, errores: {} };
@@ -74,7 +73,7 @@ export async function resolverConTope(
     } catch (error) {
       const corte = pedido.corte ?? [];
       if (codigoDe(error) !== "E_TABLERO_CORTE" || corte.length < 2) {
-        salida.errores[id] = mensajeDe(error);
+        salida.errores[id] = error;
         continue;
       }
     }
@@ -88,7 +87,7 @@ export async function resolverConTope(
           : resultado;
       }
     } catch (error) {
-      salida.errores[id] = mensajeDe(error);
+      salida.errores[id] = error;
     }
   }
   return salida;

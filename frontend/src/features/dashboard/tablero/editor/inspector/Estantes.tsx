@@ -63,7 +63,7 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
         </PulsoField>
       ) : null}
       <PulsoFieldRow geometryGroup={`tablero/inspector/filtro-del-bloque/${bloque.id}`}>
-        <PulsoField label="Filtro del bloque" hint={pagina ? "Se suma al filtro fijo de la página." : "El bloque muestra solo esta categoría."}>
+        <PulsoField label="Filtro del bloque" hint={filtro ? (pagina ? "Se suma al filtro fijo de la página." : "El bloque muestra solo esta categoría.") : undefined}>
           <PulsoSelect
             size="sm"
             value={filtro?.variable ?? SIN}

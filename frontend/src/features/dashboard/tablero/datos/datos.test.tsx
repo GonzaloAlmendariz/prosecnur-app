@@ -2,7 +2,8 @@
 /**
  * Sección Datos montada sobre el store real, con un documento en memoria. La API de
  * guardado no responde (el lote queda programado) y el resolver devuelve una
- * distribución con dos opciones ocultas.
+ * distribución con la regla de partida: todas publicables, sin casos por opción, dos
+ * de ellas con menos de 30 casos.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -24,9 +25,10 @@ vi.mock("../../../../api/dashboardTablero", async (original) => ({
         medida: "frecuencia", variables: ["M4"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario",
         proporciones_suman_uno: true, base: 1283, avisos: [], partes: [],
         celdas: [
-          { codigo: "1", etiqueta: "Formal", segmento_codigo: null, segmento_etiqueta: null, valor: 0.5, n: 640, denominador: 1283, estado: "publicable", estado_crudo: null, valor_total: null, diferencia: null },
-          { codigo: "98", etiqueta: "No sabe", segmento_codigo: null, segmento_etiqueta: null, valor: null, n: null, denominador: null, estado: "suprimida", estado_crudo: null, valor_total: null, diferencia: null },
-          { codigo: "99", etiqueta: "No responde", segmento_codigo: null, segmento_etiqueta: null, valor: null, n: null, denominador: null, estado: "suprimida", estado_crudo: null, valor_total: null, diferencia: null },
+          { codigo: "1", etiqueta: "Formal", segmento_codigo: null, segmento_etiqueta: null, valor: 0.5, n: null, denominador: null, estado: "publicable", estado_crudo: null, valor_total: null, diferencia: null },
+          { codigo: "2", etiqueta: "Informal", segmento_codigo: null, segmento_etiqueta: null, valor: 0.4852, n: null, denominador: null, estado: "publicable", estado_crudo: null, valor_total: null, diferencia: null },
+          { codigo: "98", etiqueta: "No sabe", segmento_codigo: null, segmento_etiqueta: null, valor: 0.0101, n: null, denominador: null, estado: "publicable", estado_crudo: null, valor_total: null, diferencia: null },
+          { codigo: "99", etiqueta: "No responde", segmento_codigo: null, segmento_etiqueta: null, valor: 0.0047, n: null, denominador: null, estado: "publicable", estado_crudo: null, valor_total: null, diferencia: null },
         ],
       },
     },
@@ -42,8 +44,9 @@ const fuente: FuenteDelTablero = {
   base: "b", bases: ["b"], casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
   variables: [
     v("E2_sex", { etiqueta: "¿Cuál es su sexo?", sirve_como_corte: true, opciones: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }, { codigo: "3", etiqueta: "Otros" }], categorias: [{ codigo: "1", etiqueta: "Hombre", n: 640, menos_del_minimo: false }, { codigo: "2", etiqueta: "Mujer", n: 641, menos_del_minimo: false }, { codigo: "3", etiqueta: "Otros", n: 2, menos_del_minimo: true }] }),
-    v("M4", { etiqueta: "Situación laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "98", etiqueta: "No sabe" }, { codigo: "99", etiqueta: "No responde" }] }),
-    v("A7", { etiqueta: "Huyen por violencia", tipo: "escala", ordinal: true, lista: "acuerdo", opciones: escala }),
+    v("M4", { etiqueta: "Situación laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "2", etiqueta: "Informal" }, { codigo: "98", etiqueta: "No sabe" }, { codigo: "99", etiqueta: "No responde" }] }),
+    v("A7", { etiqueta: "Huyen por violencia", tipo: "unica", ordinal: false, escala_detectada: true, lista: "acuerdo", opciones: escala }),
+    v("A8", { etiqueta: "Vienen por economía", tipo: "unica", ordinal: false, escala_detectada: true, lista: "acuerdo", opciones: escala }),
   ],
 };
 const documento = (): Tablero => ({ ...tableroVacio(), revision: 1 });
@@ -55,7 +58,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  useTableroStore.setState({ documento: documento(), guardado: documento(), fuente, carga: "listo", cargaDeFuente: "listo", estadoDeGuardado: "guardado" });
+  useTableroStore.setState({ documento: documento(), guardado: documento(), fuente, carga: "listo", cargaDeFuente: "listo", estadoDeGuardado: "guardado", historial: { atras: [], adelante: [] } });
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -73,8 +76,21 @@ const interruptor = (nombre: string) =>
 describe("sección Datos", () => {
   it("cuatro pestañas reales, con su panel", () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
-    expect([...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Preguntas", "Filtros", "Agrupaciones", "Mínimo de casos"]);
+    expect([...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Preguntas", "Filtros", "Agrupaciones", "Cifras y bases"]);
     expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe("tablero-datos-preguntas");
+  });
+
+  it("las preguntas van bajo el encabezado de su sección con su cuenta, y el rótulo parte del sugerido", () => {
+    act(() => root.render(<Seccion pestana="preguntas" />));
+    expect(host.querySelector(".tablero-datos-seccion")?.textContent).toBe("Sin sección4 de 4");
+    const campo = host.querySelector<HTMLInputElement>('input[aria-label="Rótulo de ¿Cuál es su sexo?"]')!;
+    expect(campo.classList.contains("is-sugerido")).toBe(true);
+    expect(campo.value).not.toBe("");
+    // Sin tocarlo no se guarda; con Enter se confirma.
+    act(() => campo.dispatchEvent(new FocusEvent("blur", { bubbles: true })));
+    expect(useTableroStore.getState().documento?.rotulos).toEqual({});
+    act(() => campo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    expect(useTableroStore.getState().documento?.rotulos.E2_sex).toBe(campo.value);
   });
 
   it("sacar una pregunta del tablero la pasa a excluidas y deja un paso de deshacer", () => {
@@ -98,24 +114,61 @@ describe("sección Datos", () => {
     expect(useTableroStore.getState().documento?.excluidas).toEqual(["M4"]);
   });
 
-  it("declarar un filtro lo agrega a la barra y avisa la categoría con menos de 5 casos", () => {
+  it("declarar un filtro lo agrega a la barra; la categoría chica se puede elegir y lleva la nota de base pequeña", () => {
     act(() => root.render(<Seccion pestana="filtros" />));
     act(() => interruptor("¿Cuál es su sexo?")?.click());
     expect(useTableroStore.getState().documento?.cortes.variables).toEqual(["E2_sex"]);
-    expect(host.textContent).toContain("1 categoría con menos de 5 casos");
+    expect(host.textContent).toContain("1 categoría con menos de 30 casos: se muestran con la nota de base pequeña.");
+    expect(host.textContent).toContain("2 casos");
+    expect(host.textContent).not.toContain("el lector no la puede elegir");
+    expect(host.querySelector(".tablero-datos-categoria.is-chica")).toBeNull();
   });
 
-  it("Otros junta las opciones ocultas por código y los extremos solo se ofrecen en la escala", async () => {
+  it("en modo estricto la categoría chica no se puede elegir", () => {
+    useTableroStore.setState({ documento: { ...documento(), proteccion: "estricta", cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} } } });
+    act(() => root.render(<Seccion pestana="filtros" />));
+    expect(host.textContent).toContain("1 categoría con menos de 5 casos: el lector no la puede elegir.");
+  });
+
+  it("Otros se propone para las opciones con menos de 30 casos y los extremos solo se ofrecen en la escala", async () => {
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
     expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otros"');
-    expect(host.textContent).toContain("De acuerdo o totalmente de acuerdo");
+    expect(host.textContent).not.toContain("se podría deducir");
+    // Sin escalas confirmadas no hay extremos, y la pantalla lleva a Preguntas.
+    expect(host.textContent).not.toContain("De acuerdo o totalmente de acuerdo");
+    expect(host.textContent).toContain("Ir a Preguntas");
     act(() => interruptor("Situación laboral")?.click());
     expect(useTableroStore.getState().documento?.agrupaciones.M4).toEqual([{ id: "_otros", etiqueta: "Otros", codigos: ["98", "99"] }]);
   });
 
-  it("el mínimo de casos se explica con categorías reales del estudio", () => {
+  it("el analista confirma la escala en Preguntas: vale para la lista entera y habilita los extremos", async () => {
+    act(() => root.render(<Seccion pestana="preguntas" />));
+    const escalas = [...host.querySelectorAll(".tablero-datos-escala")];
+    expect(escalas).toHaveLength(2);
+    expect(host.textContent).toContain("Se aplica a las 2 preguntas con estas opciones");
+    act(() => escalas[0].querySelector<HTMLButtonElement>('[role="switch"]')?.click());
+    expect(useTableroStore.getState().documento?.escalas).toEqual({ confirmadas: ["acuerdo"], descartadas: [] });
+    await act(async () => root.render(<Seccion pestana="agrupaciones" />));
+    expect(host.textContent).toContain("De acuerdo o totalmente de acuerdo");
+    expect(host.textContent).toContain("en 2 preguntas");
+  });
+
+  it("Cifras y bases: el número de casos es un interruptor y la base pequeña se explica con una categoría real", () => {
     act(() => root.render(<Seccion pestana="minimo" />));
+    expect(host.textContent).toContain("El tablero muestra porcentajes; con esto cada opción muestra además sus casos, también en el tablero publicado.");
+    expect(host.textContent).toContain("Un grupo con menos de 30 casos se muestra con la nota de base pequeña.");
+    expect(host.textContent).toContain("Ejemplo en este estudio: Otros (¿Cuál es su sexo?) tiene 2 casos; con ese filtro, cada cifra lleva la nota de base pequeña.");
+    expect(host.textContent).not.toContain("Sin cifra");
+    act(() => interruptor("Mostrar el número de casos de cada opción")?.click());
+    expect(useTableroStore.getState().documento?.mostrar_casos).toBe(true);
+  });
+
+  it("un documento en modo estricto lo dice y conserva la tabla de reglas", () => {
+    useTableroStore.setState({ documento: { ...documento(), proteccion: "estricta" } });
+    act(() => root.render(<Seccion pestana="minimo" />));
+    expect(host.textContent).toContain("Este tablero oculta las cifras con pocos casos.");
     expect(host.textContent).toContain("¿Cuál es su sexo?: Otros, menos de 5 casos");
     expect(host.textContent).toContain("¿Cuál es su sexo?: Hombre, 640 casos");
+    expect(host.textContent).not.toContain("Mostrar el número de casos");
   });
 });

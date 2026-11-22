@@ -20,7 +20,8 @@ import { admitePromedio, medidaPara, preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_D
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, ItemDeCifra, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
-import { cambiarTipoDelBloque, conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
+import { cambiarTipoDelBloque, completarTipo, conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
+import { DatosSinCifras, FraseDelHallazgo } from "./DatosSinCifras";
 import { consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque } from "./modeloInspector";
 import { Estantes } from "./Estantes";
 import { SeccionDelInspector } from "./SeccionDelInspector";
@@ -202,25 +203,37 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
  * Qué muestra la cifra destacada: una opción, una agrupación del documento
  * (por su id, la suma la hace R) o el promedio de la escala (E3).
  */
+/** Bloques que comparan una misma cifra entre preguntas o categorías: la cifra hay que elegirla. */
+export const DE_COMPARACION = new Set(["radar", "mapa_calor", "lineas", "dispersion"]);
+
 function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "bloque" | "fuente" | "tablero">) {
   const c = bloque.consulta;
   const v = c?.variables[0] ? fuente.get(c.variables[0]) : undefined;
   if (!c || !v || !v.opciones.length || c.medida === "media" || c.medida === "conteo") return null;
+  const comparacion = DE_COMPARACION.has(bloque.tipo);
   const grupos = tablero.agrupaciones[v.variable] ?? [];
-  const conPromedio = admitePromedio(v);
-  const actual = c.medida === "promedio" ? PROMEDIO : typeof bloque.aspecto.codigo === "string" ? bloque.aspecto.codigo : LA_MAYOR;
+  // En un bloque de varias preguntas, el promedio solo si todas lo admiten.
+  const conPromedio = c.variables.every((x) => {
+    const f = fuente.get(x);
+    return !!f && admitePromedio(f);
+  });
+  const actual = c.medida === "promedio" ? PROMEDIO : typeof bloque.aspecto.codigo === "string" ? bloque.aspecto.codigo : comparacion ? undefined : LA_MAYOR;
   const elegir = (valor: string) => {
     if (valor === PROMEDIO) return parcharBloque(bloque.id, { consulta: { ...c, medida: "promedio" }, aspecto: conAspecto(bloque.aspecto, "codigo", null) });
     const consulta = c.medida === "promedio" ? { ...c, medida: medidaPara(bloque.tipo, v.tipo) } : c;
     return parcharBloque(bloque.id, { consulta, aspecto: conAspecto(bloque.aspecto, "codigo", valor === LA_MAYOR ? null : valor) });
   };
   return (
-    <PulsoField label="Cifra" hint={actual === PROMEDIO ? "Promedio de los códigos numéricos de la escala." : "El porcentaje de esta opción o agrupación."}>
+    <PulsoField
+      label={comparacion ? "Cifra que se compara" : "Cifra"}
+      hint={actual === PROMEDIO ? "Promedio de los códigos numéricos de la escala." : actual === undefined ? undefined : "El porcentaje de esta opción o agrupación."}
+    >
       <PulsoSelect
         size="sm"
         value={actual}
+        placeholder="Elegir una opción"
         options={[
-          { value: LA_MAYOR, label: "La opción con más casos" },
+          ...(comparacion ? [] : [{ value: LA_MAYOR, label: "La opción con más casos" }]),
           ...grupos.map((g) => ({ value: g.id, label: g.etiqueta })),
           ...v.opciones.map((o) => ({ value: o.codigo, label: o.etiqueta || o.codigo })),
           ...(conPromedio ? [{ value: PROMEDIO, label: "Promedio" }] : []),
@@ -242,13 +255,30 @@ export function GrupoDatos(props: GrupoDatosProps) {
       : vars.length
         ? `${nombreDePregunta(bloque, vars[0], contexto.rotulos, deFuente(fuente))}${vars.length > 1 ? ` y ${vars.length - 1} más` : ""}`
         : "Sin pregunta";
-  if (!c.conConsulta) return <p className="tablero-insp-nota">Este bloque no lleva cifras.</p>;
+  if (!c.conConsulta) return <DatosSinCifras bloque={bloque} tablero={tablero} fuente={fuente} />;
+  const candidatas = preguntasQueSeSuman(vars.length ? (fuente.get(vars[0]) ?? null) : null, [...fuente.values()], vars, tablero.excluidas).filter(
+    (v) => !!vars.length && v.tipo === fuente.get(vars[0])?.tipo,
+  );
   return (
     <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
-      <TipoDeGrafico bloque={bloque} carga={carga} contexto={contexto} perfil={perfil} alElegir={(t) => cambiarTipoDelBloque(bloque, t, perfil?.tipo ?? null, enunciadosDe(fuente, vars))} />
+      <TipoDeGrafico
+        bloque={bloque}
+        carga={carga}
+        contexto={contexto}
+        perfil={perfil}
+        alElegir={(t) => cambiarTipoDelBloque(bloque, t, perfil?.tipo ?? null, enunciadosDe(fuente, vars))}
+        completar={{
+          candidatas,
+          rotulo: (v) => rotuloEnBiblioteca(v, tablero.rotulos),
+          yaTiene: vars.length,
+          tope: TOPE_DE_PREGUNTAS,
+          alCompletar: (t, sumar) => completarTipo(bloque, t, perfil?.tipo ?? null, sumar, enunciadosDe(fuente, [...vars, ...sumar]), TOPE_DE_PREGUNTAS),
+        }}
+      />
       <SeccionDelInspector titulo={bloque.tipo === "fila_cifras" ? "Cifras" : "Preguntas"} resumen={resumenPreguntas}>
         {bloque.tipo === "fila_cifras" ? <CifrasDeLaFila {...props} /> : esDeVarias(bloque) ? <PreguntasVarias {...props} /> : <PreguntaUnica {...props} />}
-        {bloque.tipo === "cifra" ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} /> : null}
+        {bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo) ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} /> : null}
+        {bloque.tipo === "hallazgo" ? <FraseDelHallazgo bloque={bloque} /> : null}
       </SeccionDelInspector>
       <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
       {bloque.consulta ? (

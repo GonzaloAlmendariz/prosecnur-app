@@ -1,0 +1,29 @@
+/**
+ * Cifra con dígitos de ancho fijo que cuenta del valor anterior al nuevo
+ * (`useCifraQueCuenta`). Para los bloques del carril B: reemplaza el texto de la
+ * cifra por `<CifraQueCuenta valor={celda.valor} formato={...} reducido={contexto.movimientoReducido} />`.
+ * El texto accesible es siempre el valor final, no los intermedios.
+ */
+
+import type { ReactNode } from "react";
+
+import { useCifraQueCuenta } from "./useCifraQueCuenta";
+
+export type CifraQueCuentaProps = {
+  valor: number | null;
+  formato: (n: number) => string;
+  /** Lo que se ve sin valor (cifra oculta, sin dato). */
+  sinValor?: ReactNode;
+  reducido: boolean;
+  className?: string;
+};
+
+export function CifraQueCuenta({ valor, formato, sinValor = null, reducido, className }: CifraQueCuentaProps) {
+  const mostrado = useCifraQueCuenta(valor, reducido);
+  if (valor === null || mostrado === null) return <>{sinValor}</>;
+  return (
+    <span className={`tb-cifra-cuenta${className ? ` ${className}` : ""}`} aria-label={formato(valor)}>
+      <span aria-hidden="true">{formato(mostrado)}</span>
+    </span>
+  );
+}

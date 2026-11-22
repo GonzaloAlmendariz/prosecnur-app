@@ -353,3 +353,40 @@
   border-radius: 1px;
   background: var(--pulso-border-strong);
 }
+
+.tablero-mini.is-calor {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.tablero-mini.is-calor > i {
+  display: block;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--t);
+}
+
+.tablero-mini.is-texto > i {
+  background: var(--pulso-border-strong);
+  height: 4px;
+}
+
+.tablero-mini.is-fichas {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+
+.tablero-mini.is-fichas > i {
+  display: block;
+  width: 26%;
+  height: 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
+}
+
+.tablero-mini.is-fichas > i:first-child {
+  background: var(--pulso-data-seq-4);
+  box-shadow: none;
+}

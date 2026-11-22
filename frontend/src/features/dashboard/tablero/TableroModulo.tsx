@@ -11,28 +11,34 @@
 // ahora dicen que están en construcción.
 // =============================================================================
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Alert } from "../../../components/Alert";
+import { Dialog } from "../../../components/Dialog";
 import { PageFrame } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
 import { esSeccionTablero, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { LayoutTemplate, RotateCcw } from "../../../vendor/lucide-react";
-import type { ClavePlantilla } from "../../../api/dashboardTablero";
 import { barraDelModulo } from "./BarraDelModulo";
 import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
-import { Empezar } from "./editor/Empezar";
+import { contenidoQueSeReemplaza } from "./editor/contenidoDelTablero";
+import { Empezar, type EleccionDeEmpezar } from "./editor/Empezar";
+import { imagenesDelTablero, type ClavePlantilla } from "../../../api/dashboardTablero";
 import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
+import { categoriasDeLaFuente } from "./estado/categoriasDeLaFuente";
 import { useLectorStore } from "./estado/useLectorStore";
 import { useSeleccionStore } from "./estado/useSeleccionStore";
 import { olvidarResultados, useResultados } from "./estado/useResultados";
 import { useTableroStore } from "./estado/useTableroStore";
-import { casosDelFiltro } from "./lector/casosDelLector";
-import { CabeceraDelLector, VistaPrevia } from "./lector/VistaPrevia";
+import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
+import { casosDelFiltro } from "./lector/publicado/casosDelLector";
+import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
+import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
+import { CabeceraDelLector, textoDeCasos, VistaPrevia } from "./lector/VistaPrevia";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
 import { useAlcanceTablero } from "./navegacion/useAlcanceTablero";
@@ -40,6 +46,7 @@ import { useAnchoDelTablero } from "./navegacion/useAnchoDelTablero";
 import { PaginaRender } from "./vista/PaginaRender";
 import "../../../app/tokens-datos.css";
 import "./bloques/bloques.css";
+import "./lector/publicado/lector.css";
 import "./tablero.css";
 
 const SIN_FILTRO: readonly Filtro[] = [];
@@ -73,7 +80,7 @@ export default function TableroModulo() {
   const { seccion: seccionPedida, pestana, foco, irA } = useSeccion("dashboard");
   const seccion: SeccionTableroId = esSeccionTablero(seccionPedida) ? seccionPedida : "diseno";
   const alcance = useAlcanceTablero();
-  const [creando, setCreando] = useState<ClavePlantilla | null>(null);
+  const [creando, setCreando] = useState<EleccionDeEmpezar | null>(null);
 
   const carga = useTableroStore((s) => s.carga);
   const errorDeCarga = useTableroStore((s) => s.errorDeCarga);
@@ -86,6 +93,7 @@ export default function TableroModulo() {
   const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
   const sinBase = useTableroStore((s) => s.sinBase);
   const avisosDePlantilla = useTableroStore((s) => s.avisosDePlantilla);
+  const categorias = useMemo(() => categoriasDeLaFuente(fuente), [fuente]);
   const puedeDeshacer = useTableroStore((s) => s.historial.atras.length > 0);
   const puedeRehacer = useTableroStore((s) => s.historial.adelante.length > 0);
   const seleccion = useSeleccionStore((s) => s.ids);
@@ -124,13 +132,30 @@ export default function TableroModulo() {
     () => (vistaPrevia ? filtroAdmitido(documento, alcance.filtro) : SIN_FILTRO),
     [vistaPrevia, documento, alcance.filtro],
   );
+  const rotulos = documento?.rotulos;
+  const rotulo = useCallback(
+    (v: string) => rotulos?.[v] ?? fuente?.variables.find((x) => x.variable === v)?.etiqueta ?? v,
+    [rotulos, fuente],
+  );
+  const categoria = useCallback((v: string, codigo: string) => categorias?.[v]?.[codigo] ?? null, [categorias]);
+  // Resaltado cruzado y clic que filtra a otros bloques (E5): solo en la Vista previa.
+  const interacciones = useInteraccionesEnLaApp({
+    activo: vistaPrevia,
+    tablero: documento,
+    pagina,
+    filtro,
+    ponerFiltro: alcance.ponerFiltro,
+    rotulo,
+    categoria,
+  });
   const { cargas, calculando } = useResultados(
     seccion === "diseno" ? pagina : null,
     guardado,
     filtro,
     documento?.territorio ?? null,
     undefined,
-    (v) => documento?.rotulos[v] ?? fuente?.variables.find((x) => x.variable === v)?.etiqueta ?? v,
+    rotulo,
+    interacciones.filtros.porBloque,
   );
   const { columnas, movimientoReducido } = useAnchoDelTablero();
 
@@ -157,12 +182,25 @@ export default function TableroModulo() {
     const id = seleccion.length === 1 ? seleccion[0] : null;
     if (id !== focoVigente.current) ponerFoco(id);
   }, [seleccion, seccion, vistaPrevia, ponerFoco]);
-  const resaltado = useLectorStore((s) => s.resaltado);
   const resaltar = useLectorStore((s) => s.resaltar);
+  const logos = documento?.identidad.logos;
+  // Los logos del documento por su id, para el bloque Imagen (contrato E4, 10.5).
+  const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
 
-  const elegirPlantilla = async (clave: ClavePlantilla) => {
-    setCreando(clave);
-    const primera = await useTableroStore.getState().crearDesdePlantilla(clave);
+  // Aplicar una plantilla reemplaza el documento entero: si ya hay algo declarado (en Datos, por ejemplo), se
+  // confirma antes con lo que se pierde (QA de E3).
+  const [porConfirmar, setPorConfirmar] = useState<{ eleccion: EleccionDeEmpezar; paraArmar: ClavePlantilla[] } | null>(null);
+  const pedirPlantilla = (eleccion: EleccionDeEmpezar, paraArmar: ClavePlantilla[]) => {
+    if (documento && contenidoQueSeReemplaza(documento).length) setPorConfirmar({ eleccion, paraArmar });
+    else void elegirPlantilla(eleccion, paraArmar);
+  };
+  const elegirPlantilla = async (eleccion: EleccionDeEmpezar, paraArmar: ClavePlantilla[]) => {
+    setPorConfirmar(null);
+    setCreando(eleccion);
+    const tablero = useTableroStore.getState();
+    const primera = eleccion === "automatico"
+      ? await tablero.crearArmadoAutomatico(paraArmar)
+      : await tablero.crearDesdePlantilla(eleccion);
     setCreando(null);
     if (primera) irA("pestana", primera, { replace: true });
   };
@@ -235,7 +273,7 @@ export default function TableroModulo() {
         onPrepararBase={() => navigate("/analitica")}
         creando={creando}
         errorAlCrear={creando === null ? errorDeGuardado : null}
-        onElegir={(clave) => void elegirPlantilla(clave)}
+        onElegir={pedirPlantilla}
       />
     );
   } else {
@@ -247,28 +285,62 @@ export default function TableroModulo() {
         retirada={retirada}
         onPagina={(id) => irA("pestana", id)}
         cargas={cargas}
+        categorias={categorias}
+        imagenes={imagenes}
         movimientoReducido={movimientoReducido}
         vistaPrevia={vistaPrevia}
         cabecera={vistaPrevia ? (
-          <CabeceraDelLector tablero={documento} fuente={fuente} casosConFiltro={casosDelFiltro(pagina, cargas, filtro)} />
+          <CabeceraDelLector
+            tablero={documento}
+            fuente={fuente}
+            casosConFiltro={casosDelFiltro(pagina, cargas, filtro)}
+            acciones={(
+              <AccionesEnLaApp
+                tablero={documento}
+                pagina={pagina}
+                filtro={filtro}
+                rotulo={rotulo}
+                categoria={categoria}
+                casos={fuente ? textoDeCasos(fuente.casos.cuentan, casosDelFiltro(pagina, cargas, filtro)) : null}
+              />
+            )}
+          />
         ) : null}
         sobreLaPagina={vistaPrevia ? (
-          <VistaPrevia tablero={documento} fuente={fuente} filtro={filtro} onFiltro={alcance.ponerFiltro} />
+          <VistaPrevia
+            tablero={documento}
+            fuente={fuente}
+            filtro={filtro}
+            onFiltro={alcance.ponerFiltro}
+            resaltado={interacciones.ficha ? (
+              <FichaDelResaltado
+                texto={interacciones.ficha.texto}
+                accion={interacciones.ficha.accion}
+                alQuitar={interacciones.ficha.alQuitar}
+                notas={Object.values(interacciones.filtros.notas)}
+              />
+            ) : null}
+          />
         ) : null}
       >
         {vistaPrevia ? (
-          <PaginaRender
-            tablero={documento}
-            pagina={pagina}
-            cargas={cargas}
-            filtro={filtro}
-            columnas={columnas}
-            modo="lector"
-            movimientoReducido={movimientoReducido}
-            resaltado={resaltado}
-            alResaltar={resaltar}
-            alCambiarFiltro={alcance.ponerFiltro}
-          />
+          <div ref={interacciones.contenedor} className="tablero-lector-pagina">
+            <PaginaRender
+              tablero={documento}
+              pagina={pagina}
+              cargas={cargas}
+              filtro={filtro}
+              columnas={columnas}
+              modo="lector"
+              movimientoReducido={movimientoReducido}
+              resaltado={interacciones.resaltado}
+              resaltados={interacciones.resaltados}
+              alResaltar={resaltar}
+              alCambiarFiltro={alcance.ponerFiltro}
+              categorias={categorias}
+              imagenes={imagenes}
+            />
+          </div>
         ) : null}
       </EditorDiseno>
     );
@@ -303,6 +375,25 @@ export default function TableroModulo() {
       notices={notices}
     >
       {cuerpo}
+      <Dialog
+        open={porConfirmar !== null}
+        onOpenChange={(abierto) => { if (!abierto) setPorConfirmar(null); }}
+        size="sm"
+        tono="aviso"
+        title="Reemplazar lo declarado en el tablero"
+        closeLabel="Cerrar aviso"
+        footer={(
+          <>
+            <PulsoButton variant="secondary" size="sm" onClick={() => setPorConfirmar(null)}>Cancelar</PulsoButton>
+            <PulsoButton variant="primary" size="sm" onClick={() => porConfirmar && void elegirPlantilla(porConfirmar.eleccion, porConfirmar.paraArmar)}>Aplicar la plantilla</PulsoButton>
+          </>
+        )}
+      >
+        <p className="tablero-confirmar-texto">La plantilla arma un tablero nuevo y reemplaza lo que ya está declarado:</p>
+        <ul className="tablero-confirmar-lista">
+          {documento ? contenidoQueSeReemplaza(documento).map((x) => <li key={x}>{x}</li>) : null}
+        </ul>
+      </Dialog>
     </PageFrame>
   );
 }

@@ -1,0 +1,153 @@
+/**
+ * Mapa de calor: varias preguntas de escala (filas) por las categorías de un
+ * segmento (columnas), con la intensidad del color según la cifra
+ * (prototipo aprobado, `bloques.js`, `calor`; `22-v18-maq-hab-completar-calor`).
+ *
+ * Cada fila es una parte del resultado (una pregunta, con su cruce). La cifra
+ * de cada celda es el indicador elegido (`indicador.ts`): el promedio por
+ * columna, o el porcentaje de una opción o agrupación. Una celda con base de
+ * 5 a 29 o sin cifra no se pinta: queda en blanco con su causa al pie (ADR
+ * 0151 §7). El color es geometría del dibujo sobre cifras de R. No calcula nada.
+ *
+ * La rejilla es una cuadrícula de CSS, oculta al lector de pantalla, que oye la
+ * tabla equivalente (`TablaEquivalente`).
+ */
+
+import type { CSSProperties } from "react";
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { causaCortaDeFila } from "./causas";
+import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import {
+  celdaDelIndicador,
+  dibujable,
+  escalaDelIndicador,
+  nombreDelIndicador,
+  posicionEnEscala,
+  queSeCompara,
+  segmentosDe,
+  type EscalaDelIndicador,
+  type QueSeCompara,
+  type Segmento,
+} from "./indicador";
+import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
+import { TablaEquivalente } from "./Tabla";
+import { formatoEntero } from "../modelo/formato";
+
+export function textoDelIndicador(c: Celda & { valor: number }, escala: EscalaDelIndicador): string {
+  return escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoDecimal(c.valor * 100, 0);
+}
+
+function textoAccesible(c: Celda | undefined, escala: EscalaDelIndicador, contextoMinimo: ContextoDeBloque["minimo"], r: ParteDeResultado["resultado"]): string {
+  if (dibujable(c)) return escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor);
+  if (c?.estado === "base_insuficiente") return `${formatoCasos(c.n)}, sin porcentaje`;
+  return c ? causaCortaDeFila(c, r, contextoMinimo) : "Sin cifra";
+}
+
+/** Columnas: los segmentos de todas las partes, en el orden en que aparecen. */
+export function columnasDelCalor(partes: readonly ParteDeResultado[]): Segmento[] {
+  const out = new Map<string, Segmento>();
+  for (const p of partes) for (const s of segmentosDe(p.resultado)) if (!out.has(s.codigo)) out.set(s.codigo, s);
+  return [...out.values()];
+}
+
+type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque };
+
+function Rejilla({ bloque, partes, que, contexto }: Cuerpo) {
+  const columnas = columnasDelCalor(partes);
+  const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
+  let huecos = false;
+  const filas = partes.map((p) => ({
+    nombre: nombreDePregunta(bloque, p.clave, contexto.rotulos),
+    celdas: columnas.map((s) => {
+      const c = celdaDelIndicador(p.resultado, que, s.codigo);
+      if (!dibujable(c)) huecos = true;
+      return { s, c, r: p.resultado };
+    }),
+  }));
+  const eq = {
+    columnas: ["Pregunta", ...columnas.map((s) => s.etiqueta)],
+    filas: filas.map((f) => [f.nombre, ...f.celdas.map(({ c, r }) => textoAccesible(c, escala, contexto.minimo, r))]),
+  };
+  return (
+    <>
+      <div className="tb-calor" style={{ "--tb-cols": columnas.length } as CSSProperties} aria-hidden="true" data-qa-geometry-group="calor-filas" data-qa-geometry-contract="intrinsic">
+        <span className="tb-calor-esquina" />
+        {columnas.map((s) => (
+          <span key={s.codigo} className="tb-calor-col" title={s.etiqueta}>
+            {s.etiqueta}
+          </span>
+        ))}
+        {filas.map((f, i) => (
+          <div key={i} className="tb-calor-fila">
+            <span className="tb-calor-rot" title={f.nombre}>
+              {f.nombre}
+            </span>
+            {f.celdas.map(({ s, c, r }) => {
+              if (!dibujable(c)) {
+                return (
+                  <span key={s.codigo} className="tb-calor-celda is-vacia" title={textoAccesible(c, escala, contexto.minimo, r)}>
+                    {c?.estado === "base_insuficiente" ? <small>{formatoEntero(c.n)}</small> : null}
+                  </span>
+                );
+              }
+              const t = posicionEnEscala(c.valor, escala);
+              const pct = Math.round(12 + t * 88);
+              return (
+                // La clave lleva el valor: con otro filtro la celda se vuelve a montar y su color nuevo aparece por opacidad.
+                <span
+                  key={`${s.codigo}-${pct}`}
+                  className={`tb-calor-celda tb-aparece${pct > 55 ? " is-oscura" : ""}`}
+                  style={{ "--tb-calor": `${pct}%` } as CSSProperties}
+                  title={`${f.nombre}, ${s.etiqueta}: ${textoAccesible(c, escala, contexto.minimo, r)}`}
+                >
+                  {textoDelIndicador(c, escala)}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <TablaEquivalente titulo={nombreDelIndicador(partes.map((p) => p.resultado), que)} columnas={eq.columnas} filas={eq.filas} />
+      <LeyendaDeEstados
+        texto={
+          huecos
+            ? `Celdas en blanco: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos (se muestra el conteo) o una cifra que permitiría deducir otra.`
+            : null
+        }
+      />
+    </>
+  );
+}
+
+export function MapaCalor({ bloque, carga, contexto }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const lectura = r ? partesDe(bloque, r) : null;
+  const que = queSeCompara(bloque);
+  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  const unidad = que?.tipo === "promedio" ? "" : ", en porcentaje";
+  const bases = baseDePartes(
+    partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
+    formatoCasos,
+    formatoEntero,
+  );
+  const pie = [nombre ? `${nombre}${unidad}` : "", bases].filter(Boolean).join(". ");
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
+          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Sin segmento" detalle="Elige en el panel la pregunta de las columnas." />;
+          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+          return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} />;
+        },
+        bloque,
+      )}
+    </BloqueMarco>
+  );
+}

@@ -25,27 +25,38 @@ export const AVISO_OTRA_LISTA = "partes_con_otra_lista";
 
 /**
  * Nota de una parte calculada sin el filtro de su propia pregunta (aviso
- * `sin_su_propio_filtro`, contrato E3, H4): "Sin el filtro de Sexo: total del
- * estudio (1,283 casos)". Lee la PARTE: su aviso trae la base usada; sin ella,
- * la `base` de la parte. `nombre` es el rótulo o el enunciado; `null` si solo
- * se conoce el nombre interno, que no se muestra.
+ * `sin_su_propio_filtro`, contrato E3, H4). Lee el `corte` de la PARTE, que es
+ * el que se aplicó de verdad:
+ * - sin otro filtro: "Sin el filtro de Sexo: total del estudio (1,283 casos)";
+ * - con otro filtro todavía aplicado: "Sin el filtro de Sexo; con el filtro de
+ *   Distrito: San Martín de Porres (222 casos)". Los 222 son de ese filtro, no
+ *   del estudio, y la nota lo dice.
+ * La base es la que trae el aviso o, sin ella, la de la parte. Los nombres son
+ * rótulos cortos (`null` si solo hay nombre interno, que no se muestra).
  */
-export function notaSinSuFiltro(r: Resultado, nombre: string | null, formatoCasos: (n: number) => string): string | null {
+export function notaSinSuFiltro(
+  r: Resultado,
+  propia: string,
+  nombre: (variable: string) => string | null,
+  categoria: (variable: string, codigo: string) => string | null,
+  formatoCasos: (n: number) => string,
+): string | null {
   const aviso = r.avisos.find((a) => a.codigo === AVISO_SIN_SU_FILTRO);
   if (!aviso) return null;
+  const quitado = aviso.filtro?.variable ?? aviso.variables?.[0] ?? propia;
   const base = aviso.base ?? r.base;
-  const total = base !== null && base !== undefined ? `total del estudio (${formatoCasos(base)})` : "total del estudio";
-  return nombre ? `Sin el filtro de ${nombre}: ${total}` : `Sin el filtro de esta pregunta: ${total}`;
-}
-
-/** Variable del filtro que R quitó a la parte, según su aviso. */
-export function filtroQuitado(r: Resultado): string | null {
-  return r.avisos.find((a) => a.codigo === AVISO_SIN_SU_FILTRO)?.filtro?.variable ?? null;
-}
-
-/** Nombre visible de una pregunta del bloque, o `null` si solo hay nombre interno. */
-export function nombreVisible(bloque: Bloque, variable: string, rotulos: Readonly<Record<string, string>>): string | null {
-  return rotulos[variable] ?? textoAnidado(bloque.aspecto, "enunciados", variable);
+  const casos = base !== null && base !== undefined ? ` (${formatoCasos(base)})` : "";
+  const sin = `Sin el filtro de ${nombre(quitado) ?? "esta pregunta"}`;
+  const otros = r.corte.filter((f) => f.variable !== quitado);
+  if (!otros.length) return `${sin}: total del estudio${casos}`;
+  const nombrados = otros.map((f) => {
+    const n = nombre(f.variable);
+    const c = categoria(f.variable, f.codigo);
+    return n && c ? `${n}: ${c}` : n;
+  });
+  // Sin el nombre del otro filtro (solo se conoce su nombre interno), se dice que sigue activo, sin nombrarlo.
+  if (nombrados.some((x) => !x)) return `${sin}; con ${otros.length === 1 ? "el otro filtro activo" : "los otros filtros activos"}${casos}`;
+  return `${sin}; con el filtro de ${nombrados.join(" y ")}${casos}`;
 }
 
 /** ¿Las preguntas del contenedor tienen listas de opciones distintas? */

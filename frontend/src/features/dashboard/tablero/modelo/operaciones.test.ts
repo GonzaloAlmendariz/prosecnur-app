@@ -13,6 +13,7 @@ import {
   combinarDosFiltros,
   conExtremos,
   declararFiltro,
+  mostrarCasos,
   duplicarBloques,
   excluirPregunta,
   extremosDeEscala,
@@ -426,6 +427,15 @@ describe("datos del tablero (sección Datos)", () => {
     expect(extremosDeEscala([{ codigo: "1", etiqueta: "Sí" }, { codigo: "2", etiqueta: "No" }])).toBeNull();
   });
 
+  it("con etiquetas largas el extremo lleva un nombre breve y no se corta a mitad de palabra", () => {
+    const largas = [1, 2, 3, 4].map((n) => ({ codigo: String(n), etiqueta: `Trabaja en empleo ${n} o en una actividad generadora de ingresos de tipo ${n}` }));
+    const e = extremosDeEscala(largas);
+    expect(e?.favorable.etiqueta).toBe("Los dos más altos");
+    expect(e?.desfavorable.etiqueta).toBe("Los dos más bajos");
+    const tres = extremosDeEscala([1, 2, 3].map((n) => ({ codigo: String(n), etiqueta: `Una etiqueta muy larga número ${n} que no cabe en un nombre corto de grupo` })));
+    expect(tres?.favorable.etiqueta).toBe("El más alto");
+  });
+
   it("una agrupación que solapa otra o cita un código que no existe no se guarda y dice por qué", () => {
     const otros = { id: ID_OTROS, etiqueta: "Otros", codigos: ["98", "99"] };
     const mala = { id: "u-1", etiqueta: "No responde", codigos: ["99", "77"] };
@@ -445,5 +455,18 @@ describe("datos del tablero (sección Datos)", () => {
     t = ponerAgrupaciones(t, "A7", conExtremos(t.agrupaciones.A7, null, false), opcionesEscala);
     expect(t.agrupaciones.A7.map((g) => g.id)).toEqual([ID_OTROS]);
     expect(ponerAgrupaciones(t, "A7", [], opcionesEscala).agrupaciones).toEqual({});
+  });
+});
+
+describe("mostrar el número de casos", () => {
+  it("cambia mostrar_casos, nace apagado, y sigue siendo un documento válido", () => {
+    const t = tableroVacio();
+    expect(t.mostrar_casos).toBe(false);
+    expect(t.proteccion).toBe("aviso");
+    const con = mostrarCasos(t, true);
+    expect(con.mostrar_casos).toBe(true);
+    expect(normalizarTablero(con).mostrar_casos).toBe(true);
+    expect(mostrarCasos(con, true)).toBe(con);
+    expect(mostrarCasos(con, false).mostrar_casos).toBe(false);
   });
 });

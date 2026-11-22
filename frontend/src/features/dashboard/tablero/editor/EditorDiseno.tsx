@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { BotonCerrar } from "../../../../components/BotonCerrar";
 
 import { useSeleccionStore } from "../estado/useSeleccionStore";
-import type { CargaDeBloque } from "../modelo/contratoVista";
+import type { CargaDeBloque, EtiquetasDeCategorias } from "../modelo/contratoVista";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import Biblioteca from "./biblioteca/Biblioteca";
 import Inspector from "./inspector/Inspector";
@@ -31,6 +31,10 @@ export type EditorDisenoProps = {
   onPagina: (id: string) => void;
   /** Cargas de los bloques de la página (resultados de R). */
   cargas: Readonly<Record<string, CargaDeBloque>>;
+  /** Rótulos de las categorías, para que las notas de los bloques nombren la de un filtro. */
+  categorias?: EtiquetasDeCategorias;
+  /** Dirección de cada logo por su id, para el bloque Imagen. */
+  imagenes?: Readonly<Record<string, string>>;
   movimientoReducido: boolean;
   /** Vista previa: la página como la ve el lector (`children`), sin lienzo ni zonas de edición. */
   vistaPrevia: boolean;
@@ -130,7 +134,7 @@ export function EditorDiseno(props: EditorDisenoProps) {
             </aside>
           ) : null}
           <div {...panel} className="tablero-zona tablero-zona-lienzo">
-            <Lienzo tablero={tablero} pagina={pagina} cargas={props.cargas} movimientoReducido={props.movimientoReducido} />
+            <Lienzo tablero={tablero} pagina={pagina} cargas={props.cargas} categorias={props.categorias} imagenes={props.imagenes} movimientoReducido={props.movimientoReducido} />
           </div>
           <aside className="tablero-zona tablero-zona-inspector" aria-label="Inspector">
             <Inspector tablero={tablero} pagina={pagina} fuente={fuente} cargas={props.cargas} />

@@ -16,13 +16,18 @@
  * El filtro activo lo guarda quien monta la barra (la app o el visor). Sin store.
  */
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { ChevronDown, Filter, X } from "../../../../vendor/lucide-react";
 import { esEnunciado, rotuloCorto, rotulosSinRepetir } from "../modelo/rotulos";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { Filtro, FormaDeCorte } from "../modelo/tipos";
 
-export type CategoriaDeFiltro = { codigo: string; etiqueta: string };
+/**
+ * Una categoría de un filtro. `elegible: false` cuando tiene menos casos que el
+ * mínimo de supresión: no se puede elegir, porque todo se vería sin cifra, y se
+ * ve apagada con su causa. Sin el campo (el visor no conoce los casos), se puede.
+ */
+export type CategoriaDeFiltro = { codigo: string; etiqueta: string; elegible?: boolean };
 
 /** Un filtro declarado tal como lo ve el lector. */
 export type FiltroDeLaBarra = {
@@ -38,11 +43,24 @@ export type FiltroDeLaBarra = {
 
 export type BarraFiltrosProps = {
   filtros: FiltroDeLaBarra[];
+  /** Mínimo de supresión del documento, para decir la causa de una categoría que no se puede elegir. */
+  minimo?: number;
   activo: FiltroActivo;
   /** `cortes.cruzar_dos` del documento. */
   cruzarDos: boolean;
   alCambiar: (f: FiltroActivo) => void;
+  /**
+   * `proteccion` del documento (sección 11). En modo aviso, el de partida, una
+   * categoría con pocos casos se puede elegir: solo el modo estricto la apaga.
+   */
+  proteccion?: "aviso" | "estricta";
 };
+
+/** Filtros tal como se pueden elegir: fuera del modo estricto ninguna categoría queda apagada. */
+export function filtrosElegibles(filtros: FiltroDeLaBarra[], proteccion: "aviso" | "estricta"): FiltroDeLaBarra[] {
+  if (proteccion === "estricta") return filtros;
+  return filtros.map((f) => (f.categorias.some((c) => c.elegible === false) ? { ...f, categorias: f.categorias.map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta })) } : f));
+}
 
 /** Forma de partida: segmentado con hasta tres categorías, fichas con cuatro y desplegable con cinco o más. */
 export function formaDe(filtro: FiltroDeLaBarra): FormaDeCorte {
@@ -89,6 +107,7 @@ export function rotulosDeLaBarra(filtros: readonly FiltroDeLaBarra[]): Map<strin
 
 type ControlProps = {
   filtro: FiltroDeLaBarra;
+  minimo: number;
   rotulo: { corto: string; completo: string | null };
   elegido: string | null;
   bloqueado: boolean;
@@ -96,6 +115,13 @@ type ControlProps = {
 };
 
 const CAUSA_TOPE = "Hasta dos filtros a la vez";
+
+/** Causa de una categoría que no se puede elegir. */
+export function causaNoElegible(minimo: number): string {
+  return `Menos de ${minimo} casos: no se puede filtrar por esta categoría`;
+}
+
+const elegible = (c: CategoriaDeFiltro) => c.elegible !== false;
 
 function RotuloDelFiltro({ rotulo, id, para }: { rotulo: { corto: string; completo: string | null }; id: string; para?: string }) {
   const { corto, completo } = rotulo;
@@ -113,7 +139,7 @@ function RotuloDelFiltro({ rotulo, id, para }: { rotulo: { corto: string; comple
   );
 }
 
-function Segmentado({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
+function Segmentado({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
   const idRotulo = useId();
   const grupo = useRef<HTMLDivElement>(null);
   const opciones: CategoriaDeFiltro[] = [{ codigo: "", etiqueta: "Todos" }, ...filtro.categorias];
@@ -132,7 +158,8 @@ function Segmentado({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps
       <div className="tb-segmentado" role="radiogroup" aria-labelledby={idRotulo} ref={grupo}>
         {opciones.map((o, i) => {
           const marcado = i === actual;
-          const apagado = bloqueado && o.codigo !== "";
+          const noElegible = o.codigo !== "" && !elegible(o);
+          const apagado = (bloqueado && o.codigo !== "") || noElegible;
           return (
             <button
               key={o.codigo || "todos"}
@@ -140,13 +167,14 @@ function Segmentado({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps
               role="radio"
               aria-checked={marcado}
               tabIndex={marcado ? 0 : -1}
-              className={marcado ? "is-activo" : undefined}
+              className={[marcado ? "is-activo" : "", noElegible ? "no-elegible" : ""].filter(Boolean).join(" ") || undefined}
               disabled={apagado}
-              title={apagado ? CAUSA_TOPE : undefined}
+              title={noElegible ? causaNoElegible(minimo) : apagado ? CAUSA_TOPE : undefined}
               onClick={() => elegir(o.codigo || null)}
               onKeyDown={mover}
             >
               {o.etiqueta}
+              {noElegible ? <span className="tb-solo-lector">{`, ${causaNoElegible(minimo)}`}</span> : null}
             </button>
           );
         })}
@@ -155,7 +183,7 @@ function Segmentado({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps
   );
 }
 
-function Fichas({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
+function Fichas({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
   const idRotulo = useId();
   return (
     <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="fichas">
@@ -163,18 +191,20 @@ function Fichas({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
       <div className="tb-fichas" role="group" aria-labelledby={idRotulo}>
         {filtro.categorias.map((c) => {
           const marcado = elegido === c.codigo;
-          const apagado = bloqueado && !marcado;
+          const noElegible = !elegible(c) && !marcado;
+          const apagado = (bloqueado && !marcado) || noElegible;
           return (
             <button
               key={c.codigo}
               type="button"
-              className={`tb-ficha${marcado ? " is-activo" : ""}`}
+              className={`tb-ficha${marcado ? " is-activo" : ""}${noElegible ? " no-elegible" : ""}`}
               aria-pressed={marcado}
               disabled={apagado}
-              title={apagado ? CAUSA_TOPE : undefined}
+              title={noElegible ? causaNoElegible(minimo) : apagado ? CAUSA_TOPE : undefined}
               onClick={() => elegir(marcado ? null : c.codigo)}
             >
               {c.etiqueta}
+              {noElegible ? <span className="tb-solo-lector">{`, ${causaNoElegible(minimo)}`}</span> : null}
             </button>
           );
         })}
@@ -183,7 +213,7 @@ function Fichas({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
   );
 }
 
-function Desplegable({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProps) {
+function Desplegable({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
   const id = useId();
   return (
     <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="desplegable">
@@ -197,11 +227,14 @@ function Desplegable({ filtro, rotulo, elegido, bloqueado, elegir }: ControlProp
           onChange={(e) => elegir(e.target.value || null)}
         >
           <option value="">Todos</option>
-          {filtro.categorias.map((c) => (
-            <option key={c.codigo} value={c.codigo}>
-              {c.etiqueta}
-            </option>
-          ))}
+          {filtro.categorias.map((c) => {
+            const noElegible = !elegible(c) && c.codigo !== elegido;
+            return (
+              <option key={c.codigo} value={c.codigo} disabled={noElegible} title={noElegible ? causaNoElegible(minimo) : undefined}>
+                {noElegible ? `${c.etiqueta} (menos de ${minimo} casos)` : c.etiqueta}
+              </option>
+            );
+          })}
         </select>
       </span>
     </div>
@@ -235,7 +268,8 @@ export function filtrosFuera(anchos: readonly { variable: string; ancho: number 
   return [];
 }
 
-export function BarraFiltros({ filtros, activo, cruzarDos, alCambiar }: BarraFiltrosProps) {
+export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso" }: BarraFiltrosProps) {
+  const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const lleno = cruzarDos && activo.length >= 2;
   const fila = useRef<HTMLDivElement>(null);
   const marcoMas = useRef<HTMLDivElement>(null);
@@ -303,6 +337,7 @@ export function BarraFiltros({ filtros, activo, cruzarDos, alCambiar }: BarraFil
     return (
       <Control
         filtro={f}
+        minimo={minimo}
         rotulo={rotulos.get(f.variable) ?? rotuloDelFiltro(f)}
         elegido={elegido}
         bloqueado={lleno && elegido === null}

@@ -20,8 +20,13 @@
 import { CATALOGO } from "./catalogo";
 import type { Bloque, Consulta, Medida, TipoBloque, TipoPregunta, VariableDeFuente } from "./tipos";
 
-/** Un tipo en la galería: `causa` dice por qué no sirve; `null`, que se puede elegir. */
-export type TipoCompatible = { tipo: TipoBloque; causa: string | null };
+/**
+ * Un tipo en la galería: `causa` dice por qué no sirve; `null`, que se puede
+ * elegir. `completar` es cuántas preguntas de la misma escala faltan como
+ * mínimo para que sirva (radar, mapa de calor, dispersión): la galería ofrece
+ * sumarlas en el mismo gesto (prototipo, `completar-*`).
+ */
+export type TipoCompatible = { tipo: TipoBloque; causa: string | null; completar?: number };
 
 export type PerfilDePregunta = {
   tipo: TipoPregunta;
@@ -38,6 +43,13 @@ const NO_TERRITORIO = "La pregunta no es de territorio";
 const VARIAS_ESCALA = "Compara varias preguntas de la misma escala";
 const UNA_PREGUNTA = "Muestra una sola pregunta";
 const NUMERICA = "La pregunta es numérica: se resume con su promedio";
+const RADAR_TRES = "Compara al menos tres preguntas de la misma escala";
+const CALOR_DOS = "Compara varias preguntas de la misma escala";
+const DISPERSION_DOS = "Compara dos preguntas, una por eje";
+
+/** Mínimo de preguntas de cada tipo de varias. */
+export const MINIMO_DE_PREGUNTAS: Partial<Record<TipoBloque, number>> = { radar: 3, mapa_calor: 2, dispersion: 2 };
+const porCompletar = (tipo: TipoBloque, causa: string, faltan: number): TipoCompatible => ({ tipo, causa, completar: faltan });
 
 const disponible = (tipo: TipoBloque): TipoCompatible => ({ tipo, causa: null });
 const apagado = (tipo: TipoBloque, causa: string): TipoCompatible => ({ tipo, causa });
@@ -49,11 +61,14 @@ const apagado = (tipo: TipoBloque, causa: string): TipoCompatible => ({ tipo, ca
 export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
   const territorio = p.esTerritorial ? disponible("mapa_cobertura") : apagado("mapa_cobertura", NO_TERRITORIO);
   if (p.preguntas > 1) {
+    const deEscala = p.tipo === "escala";
     return [
       disponible("escala"),
       disponible("tabla"),
-      p.tipo === "escala" ? disponible("mapa_calor") : apagado("mapa_calor", SOLO_ESCALA_CALOR),
-      p.tipo === "escala" ? disponible("radar") : apagado("radar", SOLO_ESCALA_RADAR),
+      deEscala ? disponible("mapa_calor") : apagado("mapa_calor", SOLO_ESCALA_CALOR),
+      !deEscala ? apagado("radar", SOLO_ESCALA_RADAR) : p.preguntas >= 3 ? disponible("radar") : porCompletar("radar", RADAR_TRES, 3 - p.preguntas),
+      deEscala ? disponible("lineas") : apagado("lineas", SOLO_ESCALA_CALOR),
+      deEscala && p.preguntas === 2 ? disponible("dispersion") : apagado("dispersion", DISPERSION_DOS),
       apagado("barras", UNA_PREGUNTA),
       apagado("dona", UNA_PREGUNTA),
       apagado("cifra", UNA_PREGUNTA),
@@ -66,7 +81,9 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
         disponible("dona"),
         disponible("ranking"),
         disponible("escala"),
+        disponible("cruce"),
         disponible("cifra"),
+        disponible("hallazgo"),
         disponible("tabla"),
         territorio,
         apagado("radar", SOLO_ESCALA_RADAR),
@@ -76,10 +93,14 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
       return [
         disponible("escala"),
         disponible("barras"),
+        disponible("cruce"),
+        disponible("lineas"),
         disponible("cifra"),
+        disponible("hallazgo"),
         disponible("tabla"),
-        apagado("radar", VARIAS_ESCALA),
-        apagado("mapa_calor", VARIAS_ESCALA),
+        porCompletar("radar", RADAR_TRES, 2),
+        porCompletar("mapa_calor", CALOR_DOS, 1),
+        porCompletar("dispersion", DISPERSION_DOS, 1),
       ];
     case "multiple":
       return [
@@ -109,7 +130,7 @@ export function admite(p: PerfilDePregunta, tipo: TipoBloque): boolean {
 export function medidaPara(tipo: TipoBloque, pregunta: TipoPregunta): Medida {
   if (pregunta === "numerica") return "media";
   if (pregunta === "multiple") return "multiple";
-  if (tipo === "cruce" || tipo === "mapa_calor") return "cruce";
+  if (tipo === "cruce" || tipo === "mapa_calor" || tipo === "lineas" || tipo === "dispersion") return "cruce";
   return "frecuencia";
 }
 
@@ -145,7 +166,7 @@ export function bloqueDePregunta(
 }
 
 /** Tipos que llevan una sola pregunta: al cambiar a uno de ellos se conserva la primera. */
-const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona", "cifra", "hallazgo"]);
+const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona", "cifra", "hallazgo", "cruce"]);
 
 /**
  * El bloque con otro tipo, sin perder lo elegido: pregunta, segmento, filtro
@@ -158,7 +179,7 @@ export function adaptarAlTipo(bloque: Bloque, tipo: TipoBloque, pregunta: TipoPr
   const c = CATALOGO[tipo];
   if (!c.conConsulta || !bloque.consulta) return { ...bloque, tipo, consulta: c.conConsulta ? bloque.consulta : null };
   const anterior = bloque.consulta;
-  const variables = DE_UNA_PREGUNTA.has(tipo) ? anterior.variables.slice(0, 1) : anterior.variables;
+  const variables = DE_UNA_PREGUNTA.has(tipo) ? anterior.variables.slice(0, 1) : tipo === "dispersion" ? anterior.variables.slice(0, 2) : anterior.variables;
   const medida = pregunta ? medidaPara(tipo, pregunta) : anterior.medida;
   const conCruce = medida === "cruce";
   const consulta: Consulta = { ...anterior, medida, variables, cruce: conCruce ? anterior.cruce : null };
@@ -171,7 +192,7 @@ export const TOPE_DE_PREGUNTAS = 12;
 export const TOPE_DE_CIFRAS = 6;
 
 /** Tipos que llevan varias preguntas a la vez. */
-export const DE_VARIAS_PREGUNTAS: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["escala", "tabla", "mapa_calor", "radar"]);
+export const DE_VARIAS_PREGUNTAS: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["escala", "tabla", "mapa_calor", "radar", "lineas", "dispersion"]);
 
 /**
  * Preguntas que se pueden sumar a un bloque de varias: del mismo tipo y, si la

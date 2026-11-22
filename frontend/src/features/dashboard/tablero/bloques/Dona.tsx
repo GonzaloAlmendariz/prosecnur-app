@@ -33,6 +33,7 @@ import {
 } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
+import { porcentajeDeCelda } from "./valorDeCelda";
 import { TONOS_CATEGORICOS, tonoCategorico } from "./partes";
 
 const RADIO = 40;
@@ -107,7 +108,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                   ? causaCortaDeFila(c, res, contexto.minimo)
                   : situacion === "conteos" || c.valor === null
                     ? formatoCasos(c.n)
-                    : formatoPorcentaje(c.valor, decimales);
+                    : porcentajeDeCelda(c, decimales);
                 return (
                   <li
                     key={`${c.codigo ?? "x"}-${i}`}

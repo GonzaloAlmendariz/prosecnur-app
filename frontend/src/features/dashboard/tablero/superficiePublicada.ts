@@ -1,7 +1,7 @@
 /**
  * Superficie publicada del tablero (ADR 0151 §11, riesgo R1 del plan de construcción).
  *
- * Los bloques, la vista y el visor viajan en el paquete publicado y no pueden
+ * Los bloques, la vista, las piezas publicadas del lector y el visor viajan en el paquete publicado y no pueden
  * importar `src/components`, `src/lib`, `src/api` ni un store. Lo vigila
  * `tablero/contratos/superficiePublicadaSinApp.contract.test.ts`, y que ningún
  * bloque ni la vista lean un store, `tablero/contratos/bloquesSinStore.contract.test.ts`.
@@ -32,6 +32,9 @@
 export const SUPERFICIE_PUBLICADA = [
   "features/dashboard/tablero/bloques/",
   "features/dashboard/tablero/vista/",
+  // Piezas del lector que el visor también monta (E5): resaltado, vistas guardadas, detalle del puntero,
+  // imagen y pantalla completa. Lo que solo vive en la app queda en `lector/` (VistaPrevia, *EnLaApp).
+  "features/dashboard/tablero/lector/publicado/",
   "visor-tablero/",
 ] as const;
 

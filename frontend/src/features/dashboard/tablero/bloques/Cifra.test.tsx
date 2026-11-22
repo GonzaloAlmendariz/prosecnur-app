@@ -45,7 +45,9 @@ describe("Cifra", () => {
     expect(host.querySelector(".tb-cifra-num")?.textContent).toBe(`43.6${E}%`);
     expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Sí");
     expect(texto()).toContain("Base: 1,283 casos");
-    expect(host.querySelector<HTMLElement>(".tb-cifra-mini > i")?.style.width).toBe("43.6477007014809%");
+    expect(Number(host.querySelector<HTMLElement>(".tb-cifra-mini .tb-barra-relleno")?.style.getPropertyValue("--tb-relleno"))).toBeCloseTo(0.436477, 6);
+    // El texto accesible es el valor final, también mientras la cifra cuenta.
+    expect(host.querySelector(".tb-cifra-num .tb-cifra-cuenta")?.getAttribute("aria-label")).toBe(`43.6${E}%`);
     expect(host.querySelector("h3")?.textContent).toBe("Recuerda mensajes de solidaridad");
     expect(host.querySelector("article")?.getAttribute("aria-labelledby")).toBe(host.querySelector("h3")?.id);
   });

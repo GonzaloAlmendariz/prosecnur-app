@@ -1,8 +1,10 @@
 /**
  * Datos > Filtros (prototipo, captura `22-v17-maq-datos-cortes`): la barra de filtros
  * tal como la verá el lector, las preguntas que pueden ser filtro y, de las
- * declaradas, su orden, su forma y los casos de cada categoría. Una categoría con
- * menos casos que el mínimo no se puede elegir y se avisa.
+ * declaradas, su orden, su forma y los casos de cada categoría. Con la regla de
+ * partida (sección 11 del contrato E3) una categoría con pocos casos se puede elegir y
+ * se avisa que sus cifras llevan la nota de base pequeña; en modo estricto no se puede
+ * elegir.
  */
 
 import { useState } from "react";
@@ -20,7 +22,7 @@ import { combinarDosFiltros, declararFiltro, formaDeFiltro, moverFiltro } from "
 import { FORMAS_DE_CORTE, type FormaDeCorte, type FuenteDelTablero, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { BarraFiltros, formaDe } from "../vista/BarraFiltros";
 import { editarDocumento } from "./editarDocumento";
-import { categoriasChicas, filtrosCandidatos, nombreDe } from "./modeloDatos";
+import { avisoDeCategoriasChicas, categoriaElegible, categoriasChicas, filtrosCandidatos, nombreDe } from "./modeloDatos";
 
 const NOMBRE_FORMA: Record<FormaDeCorte, string> = { fichas: "Fichas", segmentado: "Segmentado", desplegable: "Desplegable" };
 
@@ -29,6 +31,8 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
   // Sin forma declarada se muestra la que usará el lector (la de partida según cuántas categorías tiene).
   const deBarra = filtrosDeLaBarra(tablero, fuente).find((f) => f.variable === v.variable);
   const forma = deBarra ? formaDe(deBarra) : "fichas";
+  const elegible = (c: VariableDeFuente["categorias"][number]) => categoriaElegible(c, tablero.proteccion);
+  const mayor = Math.max(0, ...v.categorias.filter(elegible).map((c) => c.n));
   return (
     <li className="tablero-datos-filtro-declarado">
       <div className="tablero-datos-filtro-cab">
@@ -54,9 +58,15 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
       </div>
       <ul className="tablero-datos-categorias" data-qa-geometry-group={`tablero/datos/categorias/${v.variable}`} data-qa-geometry-contract="intrinsic">
         {v.categorias.map((c) => (
-          <li key={c.codigo} className={`tablero-datos-categoria${c.menos_del_minimo ? " is-chica" : ""}`}>
+          <li key={c.codigo} className={`tablero-datos-categoria${elegible(c) ? "" : " is-chica"}`}>
             <span className="tablero-datos-categoria-nombre">{c.etiqueta ?? c.codigo}</span>
-            <span className="tablero-datos-categoria-casos">{c.menos_del_minimo ? `Menos de ${tablero.minimo_casos.suprimir} casos` : formatoConteoDe(c.n, "caso")}</span>
+            {/* La barra dibuja los casos que da R, a escala de la categoría con más casos de este filtro. */}
+            <span className="tablero-datos-categoria-barra" aria-hidden="true">
+              {elegible(c) ? <i style={{ transform: `scaleX(${mayor > 0 ? c.n / mayor : 0})` }} /> : null}
+            </span>
+            <span className="tablero-datos-categoria-casos">
+              {elegible(c) ? formatoConteoDe(c.n, "caso") : `Menos de ${tablero.minimo_casos.suprimir} casos: el lector no la puede elegir`}
+            </span>
           </li>
         ))}
       </ul>
@@ -68,12 +78,13 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
   const [activo, setActivo] = useState<FiltroActivo>([]);
   // Un filtro sirve si el lector puede elegir al menos dos categorías con casos; los declarados se listan siempre.
   const candidatos = filtrosCandidatos(fuente).filter(
-    (v) => tablero.cortes.variables.includes(v.variable) || v.categorias.filter((c) => !c.menos_del_minimo).length >= 2,
+    (v) => tablero.cortes.variables.includes(v.variable) || v.categorias.filter((c) => c.n > 0 && categoriaElegible(c, tablero.proteccion)).length >= 2,
   );
   const declarados = tablero.cortes.variables
     .map((id) => fuente.variables.find((v) => v.variable === id))
     .filter((v): v is VariableDeFuente => v !== undefined);
   const chicas = declarados.flatMap((v) => categoriasChicas(v).map((c) => `${c.etiqueta ?? c.codigo} (${nombreDe(v, tablero)})`));
+  const aviso = avisoDeCategoriasChicas(chicas.length, tablero.proteccion, tablero.minimo_casos);
 
   return (
     <div className="tablero-datos-filtros">
@@ -83,21 +94,21 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
       >
         <div className="tablero-datos-barra">
           {declarados.length ? (
-            <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} />
+            <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
           ) : (
             <p className="tablero-datos-nota">El tablero no declara filtros: el lector ve todo el estudio.</p>
           )}
         </div>
       </Panel>
-      <div className="tablero-datos-dos">
+      <div className="tablero-datos-dos" data-qa-geometry-group="tablero/datos/filtros" data-qa-geometry-contract="intrinsic">
         <Panel
           className="tablero-datos-panel"
           title={<span className="tablero-datos-titulo"><ListChecks size={16} aria-hidden="true" />Preguntas que pueden ser filtro</span>}
         >
           {candidatos.length ? (
-            <ul className="tablero-datos-lista">
+            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/candidatos" data-qa-geometry-contract="intrinsic">
               {candidatos.map((v) => {
-                const conCasos = v.categorias.filter((c) => !c.menos_del_minimo).length;
+                const conCasos = v.categorias.filter((c) => c.n > 0 && categoriaElegible(c, tablero.proteccion)).length;
                 return (
                   <li key={v.variable}>
                     <PulsoSwitch
@@ -125,13 +136,13 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
           )}
         >
           {chicas.length ? (
-            <Alert kind="warn">
-              <strong>{chicas.length === 1 ? "1 categoría con menos de 5 casos" : `${chicas.length} categorías con menos de 5 casos`}</strong>
-              {` ${chicas.join(", ")}. ${chicas.length === 1 ? "El lector no la puede elegir" : "El lector no las puede elegir"}, y el tablero publicado no dice cuántos casos tiene cada categoría.`}
+            <Alert kind={tablero.proteccion === "aviso" ? "info" : "warn"}>
+              <strong>{`${aviso.titulo}: ${aviso.detalle}.`}</strong>
+              {` ${chicas.join(", ")}.`}
             </Alert>
           ) : null}
           {declarados.length ? (
-            <ol className="tablero-datos-declarados">
+            <ol className="tablero-datos-declarados" data-qa-geometry-group="tablero/datos/declarados" data-qa-geometry-contract="intrinsic">
               {declarados.map((v, i) => <FiltroDeclarado key={v.variable} v={v} tablero={tablero} fuente={fuente} posicion={i} total={declarados.length} />)}
             </ol>
           ) : (

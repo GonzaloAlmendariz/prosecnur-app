@@ -1,0 +1,46 @@
+/*
+ * Movimiento de la superficie publicada (diseño, sección 6; etapa E4). Solo
+ * `transform` y `opacity`, con duraciones y curvas de los tokens de la casa, que el
+ * visor también carga. Con movimiento reducido no hay desplazamientos: queda el
+ * estado final.
+ */
+
+/* Relleno de barra por transform: pasa del valor anterior al nuevo sin desmontarse ni volver a cero. */
+.tb-barra-relleno.tb-relleno-animado {
+  right: 0;
+  width: auto;
+  transform: scaleX(var(--tb-relleno, 0));
+  transform-origin: left center;
+  transition: transform calc(var(--motion-dur-base) + 80ms) var(--motion-ease-out);
+}
+
+/* Cifras con dígitos de ancho fijo mientras cuentan. */
+.tb-cifra-cuenta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cambio de página: fundido con 12 px de desplazamiento en el sentido de la navegación. */
+@keyframes tb-cambio-pagina {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tb-dx, 0));
+  }
+}
+
+.tb-rejilla[data-cambio="si"] {
+  animation: tb-cambio-pagina var(--motion-dur-fast) var(--motion-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-barra-relleno.tb-relleno-animado,
+  .tb-rejilla[data-cambio="si"] {
+    transition: none;
+    animation: none;
+  }
+}
+
+.tb-pagina[data-movimiento="reducido"] .tb-relleno-animado,
+.tb-pagina[data-movimiento="reducido"] .tb-rejilla {
+  transition: none;
+  animation: none;
+}

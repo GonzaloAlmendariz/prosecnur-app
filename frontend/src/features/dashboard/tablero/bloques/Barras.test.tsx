@@ -44,9 +44,10 @@ describe("Barras", () => {
   it("publicable: porcentaje de R en cada fila y largo respecto del mayor del bloque", () => {
     pintar(dondeVio, { estado: "listo", resultado: multiple });
     expect(filas().map((f) => f.querySelector(".tb-barra-valor")?.textContent)).toEqual([`63.4${E}%`, `27.1${E}%`, `4.6${E}%`]);
-    const anchos = filas().map((f) => f.querySelector<HTMLElement>(".tb-barra-relleno")?.style.width);
-    expect(anchos[0]).toBe("100.00%");
-    expect(anchos[1]).toBe("42.82%");
+    // El largo es la escala del relleno (transform), no su ancho: así cambia de valor sin desmontarse.
+    const anchos = filas().map((f) => Number(f.querySelector<HTMLElement>(".tb-barra-relleno")?.style.getPropertyValue("--tb-relleno")));
+    expect(anchos[0]).toBe(1);
+    expect(anchos[1]).toBeCloseTo(0.4282, 4);
     expect(texto()).toContain("Base: 560 casos que marcaron alguna opción.");
     // C1: el grupo se declara. Las filas no se reparten el alto (lo vigila bloquesCss.test.ts).
     const lista = host.querySelector<HTMLElement>(".tb-barras");

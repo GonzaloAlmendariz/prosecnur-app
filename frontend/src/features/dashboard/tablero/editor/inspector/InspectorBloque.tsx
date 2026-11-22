@@ -1,24 +1,28 @@
 /**
  * Inspector de un bloque: cabecera con el tipo, el tamaño y el título, y dos
  * grupos en pestañas reales, Datos y Formato (prototipo aprobado,
- * `22-v14-maq-inspector-bloque-datos`). Interacción y Animación llegan en E5.
+ * `22-v14-maq-inspector-bloque-datos`). Desde E5, una tercera pestaña,
+ * Interacción, con los grupos Interacción y Animación (carril A).
  */
 
 import { useId } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
-import { Palette, Table } from "../../../../../vendor/lucide-react";
+import { Palette, Sparkles, Table } from "../../../../../vendor/lucide-react";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { CATALOGO } from "../../modelo/catalogo";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { GrupoAspecto } from "./GrupoAspecto";
+import { Animacion } from "./Animacion";
 import { GrupoDatos } from "./GrupoDatos";
+import { Interaccion } from "./Interaccion";
 import { usePestanaDelInspector, type PestanaDelInspector } from "./usePestanaDelInspector";
 
 type Grupo = PestanaDelInspector;
 const GRUPOS: { clave: Grupo; nombre: string; Icono: typeof Table }[] = [
   { clave: "datos", nombre: "Datos", Icono: Table },
   { clave: "formato", nombre: "Formato", Icono: Palette },
+  { clave: "interaccion", nombre: "Interacción", Icono: Sparkles },
 ];
 
 export type InspectorBloqueProps = {
@@ -67,7 +71,16 @@ export function InspectorBloque(props: InspectorBloqueProps) {
         ))}
       </GlidingTabList>
       <div className="tablero-insp-cuerpo" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${grupo}`}>
-        {grupo === "datos" ? <GrupoDatos {...props} /> : <GrupoAspecto bloque={bloque} tablero={tablero} />}
+        {grupo === "datos" ? (
+          <GrupoDatos {...props} />
+        ) : grupo === "formato" ? (
+          <GrupoAspecto bloque={bloque} tablero={tablero} />
+        ) : (
+          <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/interaccion-grupo" data-qa-geometry-contract="intrinsic">
+            <Interaccion bloque={bloque} tablero={tablero} fuente={props.fuente} carga={props.carga} />
+            <Animacion bloque={bloque} />
+          </div>
+        )}
       </div>
     </>
   );

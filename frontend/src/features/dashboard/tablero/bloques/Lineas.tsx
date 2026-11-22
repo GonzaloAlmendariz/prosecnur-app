@@ -1,0 +1,222 @@
+/**
+ * Líneas: una línea por pregunta a lo largo de las categorías de un segmento
+ * (prototipo aprobado, `series.js`; `22-v18-lec-hab-series-final`).
+ *
+ * Ningún estudio de referencia tiene olas, así que el eje horizontal no es el
+ * tiempo: son las categorías del segmento del bloque, en el orden en que R las
+ * escribe (el prototipo pide un filtro con categorías ordenadas, como ciclo o
+ * nivel educativo). Cada punto es el indicador de la pregunta en esa
+ * categoría (`indicador.ts`). Un punto sin cifra publicable no se dibuja y la
+ * línea se corta ahí; una pregunta sin ningún punto queda en la leyenda con su
+ * causa. Las marcas del eje vertical encierran las cifras publicadas: son
+ * geometría del dibujo, no se publican. No calcula nada.
+ *
+ * Las líneas son SVG sin texto; los rótulos son HTML. La tabla equivalente
+ * lleva las mismas cifras para el lector de pantalla.
+ */
+
+import type { CSSProperties } from "react";
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, ParteDeResultado } from "../modelo/tipos";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { causaCortaDeFila } from "./causas";
+import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import { celdaDelIndicador, dibujable, escalaDelIndicador, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
+import { columnasDelCalor } from "./MapaCalor";
+import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
+import { TablaEquivalente } from "./Tabla";
+
+/** Marcas del eje vertical: pasos de 10 o 20 puntos que encierran los valores (en un promedio, pasos de 0.5 o 1). */
+export function marcasDelEje(valores: readonly number[], escala: EscalaDelIndicador): { lo: number; hi: number; marcas: number[] } {
+  if (!valores.length) return { lo: escala.min, hi: escala.max, marcas: [escala.min, escala.max] };
+  const max = Math.max(...valores);
+  const min = Math.min(...valores);
+  const total = escala.max - escala.min;
+  const paso = escala.tipo === "proporcion" ? (max - min > 0.5 ? 0.2 : 0.1) : total > 4 ? 1 : 0.5;
+  const margen = escala.tipo === "proporcion" ? 0.02 : 0.1;
+  const hi = Math.min(escala.max, Math.ceil((max + margen) / paso) * paso);
+  const lo = Math.max(escala.min, Math.floor((min - margen) / paso) * paso);
+  const marcas: number[] = [];
+  for (let x = lo; x <= hi + 1e-9; x += paso) marcas.push(Math.round(x * 100) / 100);
+  return { lo, hi, marcas };
+}
+
+/**
+ * Lado de la cifra final de cada línea cuando dos terminan casi a la misma
+ * altura (menos de `cerca` puntos del alto del dibujo): la de arriba sube y la
+ * de abajo baja, para que no se pisen. Geometría del dibujo, no se publica.
+ */
+export function ladosDeCifrasFinales(finales: readonly { clave: string; y: number }[], cerca = 6): Map<string, "arriba" | "abajo"> {
+  const out = new Map<string, "arriba" | "abajo">();
+  const orden = [...finales].sort((a, b) => a.y - b.y);
+  for (let i = 1; i < orden.length; i++) {
+    if (orden[i].y - orden[i - 1].y < cerca) {
+      if (!out.has(orden[i - 1].clave)) out.set(orden[i - 1].clave, "arriba");
+      out.set(orden[i].clave, "abajo");
+    }
+  }
+  return out;
+}
+
+const tono = (i: number) => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(i)] }) as CSSProperties;
+
+function textoCorto(v: number, escala: EscalaDelIndicador) {
+  return escala.tipo === "promedio" ? formatoDecimal(v, 2) : formatoDecimal(v * 100, 0);
+}
+
+type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque };
+
+function Grafico({ bloque, partes, que, contexto }: Cuerpo) {
+  const columnas = columnasDelCalor(partes);
+  const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
+  const series = partes.map((p, i) => ({
+    clave: p.clave,
+    i,
+    nombre: nombreDePregunta(bloque, p.clave, contexto.rotulos),
+    r: p.resultado,
+    celdas: columnas.map((s) => celdaDelIndicador(p.resultado, que, s.codigo)),
+  }));
+  const valores = series.flatMap((s) => s.celdas.filter(dibujable).map((c) => c.valor));
+  const eje = marcasDelEje(valores, escala);
+  const n = columnas.length;
+  const X = (j: number) => ((j + 0.5) / Math.max(1, n)) * 100;
+  const Y = (v: number) => 100 - ((v - eje.lo) / Math.max(1e-6, eje.hi - eje.lo)) * 100;
+  const dibujadas = series.filter((s) => s.celdas.some(dibujable));
+  const fuera = series.filter((s) => !s.celdas.some(dibujable));
+  const huecos = dibujadas.some((s) => s.celdas.some((c) => !dibujable(c)));
+  const lados = ladosDeCifrasFinales(
+    dibujadas.flatMap((s) => {
+      const j = s.celdas.map((c) => dibujable(c)).lastIndexOf(true);
+      const c = s.celdas[j];
+      return dibujable(c) && j === n - 1 ? [{ clave: s.clave, y: Y(c.valor) }] : [];
+    }),
+  );
+  const tramos = (celdas: (typeof series)[number]["celdas"]) => {
+    const out: string[][] = [];
+    let t: string[] = [];
+    celdas.forEach((c, j) => {
+      if (!dibujable(c)) {
+        if (t.length) out.push(t);
+        t = [];
+      } else t.push(`${X(j).toFixed(2)},${Y(c.valor).toFixed(2)}`);
+    });
+    if (t.length) out.push(t);
+    return out;
+  };
+  const eq = {
+    columnas: ["Pregunta", ...columnas.map((s) => s.etiqueta)],
+    filas: series.map((s) => [
+      s.nombre,
+      ...s.celdas.map((c) =>
+        dibujable(c)
+          ? escala.tipo === "promedio"
+            ? formatoDecimal(c.valor, 2)
+            : formatoPorcentaje(c.valor)
+          : c?.estado === "base_insuficiente"
+            ? `${formatoCasos(c.n)}, sin porcentaje`
+            : c
+              ? causaCortaDeFila(c, s.r, contexto.minimo)
+              : "Sin cifra",
+      ),
+    ]),
+  };
+  return (
+    <>
+      <ul className="tb-escala-ley" aria-hidden="true">
+        {dibujadas.map((s) => (
+          <li key={s.clave} style={tono(s.i)}>
+            <i />
+            {s.nombre}
+          </li>
+        ))}
+        {fuera.map((s) => (
+          <li key={s.clave} className="is-fuera">
+            <i />
+            {`${s.nombre.replace(/[.:;,]+$/, "")}: sin cifra en ninguna categoría`}
+          </li>
+        ))}
+      </ul>
+      <div
+        className="tb-lineas"
+        role="img"
+        aria-label={nombreAccesibleDelGrafico(
+          "Gráfico de líneas",
+          nombreDelIndicador(partes.map((p) => p.resultado), que),
+          eq.filas.map((f) => [f[0], columnas.map((s, j) => `${s.etiqueta} ${f[j + 1]}`).join(", ")] as const),
+        )}
+      >
+        <div className="tb-lineas-plot">
+          {eje.marcas.map((m) => (
+            <span key={m} className="tb-lineas-guia" style={{ top: `${Y(m).toFixed(2)}%` }}>
+              <small>{textoCorto(m, escala)}</small>
+            </span>
+          ))}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+            {dibujadas.flatMap((s) =>
+              tramos(s.celdas).map((t, k) => (
+                // La clave lleva los puntos: con otro filtro la línea se vuelve a montar y aparece por opacidad mientras los puntos se desplazan.
+                <polyline key={`${s.clave}-${k}-${t.join(" ")}`} className="tb-linea tb-aparece" style={tono(s.i)} points={t.join(" ")} vectorEffect="non-scaling-stroke" />
+              )),
+            )}
+          </svg>
+          {dibujadas.flatMap((s) => {
+            const ultimo = s.celdas.map((c) => dibujable(c)).lastIndexOf(true);
+            const lado = lados.get(s.clave);
+            return s.celdas.map((c, j) =>
+              dibujable(c) ? (
+                <span key={`${s.clave}-${j}`} className="tb-mueve" style={{ ...tono(s.i), transform: `translate(${X(j).toFixed(2)}%, ${Y(c.valor).toFixed(2)}%)` }}>
+                  <span className="tb-lineas-punto">{j === ultimo ? <b data-lado={lado}>{textoCorto(c.valor, escala)}</b> : null}</span>
+                </span>
+              ) : null,
+            );
+          })}
+        </div>
+        <div className="tb-lineas-x" style={{ "--tb-n": n } as CSSProperties}>
+          {columnas.map((s) => (
+            <span key={s.codigo} title={s.etiqueta}>
+              {s.etiqueta}
+            </span>
+          ))}
+        </div>
+      </div>
+      <TablaEquivalente titulo={nombreDelIndicador(partes.map((p) => p.resultado), que)} columnas={eq.columnas} filas={eq.filas} />
+      <LeyendaDeEstados
+        texto={
+          huecos
+            ? `La línea se corta donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`
+            : null
+        }
+      />
+    </>
+  );
+}
+
+export function Lineas({ bloque, carga, contexto }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const lectura = r ? partesDe(bloque, r) : null;
+  const que = queSeCompara(bloque);
+  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  const bases = baseDePartes(
+    partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
+    formatoCasos,
+    formatoEntero,
+  );
+  const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases ? `${bases}; cada punto, con la de su categoría` : ""].filter(Boolean).join(". ");
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
+          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Falta el eje" detalle="Elige en el panel la pregunta con categorías ordenadas que recorren las líneas." />;
+          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+          return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} />;
+        },
+        bloque,
+      )}
+    </BloqueMarco>
+  );
+}

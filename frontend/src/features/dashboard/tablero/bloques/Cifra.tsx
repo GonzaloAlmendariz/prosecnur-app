@@ -31,19 +31,48 @@ import {
   tituloSinCifra,
 } from "./causas";
 import { CifraSuelta } from "./CifraSuelta";
+import { conRespuestas, pesoDeCelda } from "./valorDeCelda";
 import { EstadoVacio } from "./estados";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 
-/** Celda de un resultado por código, entre las opciones y las agrupaciones. Elegir no es calcular: sin código, la de más casos. */
-export function celdaPorCodigo(r: Resultado, codigo: string | null): Celda | undefined {
+/**
+ * ¿"La opción con más casos" no se puede saber? (QA E3, G1b). Elegir entre las
+ * visibles podría señalar una que no es la mayor cuando:
+ * - alguna opción está en conteos (base de 5 a 29) o en un estado desconocido;
+ * - alguna está oculta y pudo ocultarse por proteger otra (con un filtro o en un
+ *   cruce, una oculta puede tener muchos casos);
+ * - la mayor visible no llega al mínimo: una oculta podría empatarla.
+ * Sin filtro, una oculta tiene menos casos que el mínimo y cualquier visible
+ * con el mínimo o más la supera: ahí sí se sabe.
+ */
+export function mayorDesconocida(r: Resultado, minimo: { suprimir: number } = { suprimir: 5 }): boolean {
+  if (r.celdas.some((c) => c.estado === "base_insuficiente" || c.estado === "error")) return true;
+  const ocultas = r.celdas.some((c) => c.estado === "suprimida");
+  if (!ocultas) return false;
+  if (r.corte.length > 0 || r.medida === "cruce") return true;
+  const mayor = Math.max(0, ...r.celdas.map((c) => (c.estado === "publicable" ? (c.n ?? 0) : 0)));
+  return mayor < minimo.suprimir;
+}
+
+export const CAUSA_MAYOR_DESCONOCIDA = "Hay opciones sin cifra: no se puede saber cuál tiene más casos.";
+
+/**
+ * Celda de un resultado por código, entre las opciones y las agrupaciones.
+ * Elegir no es calcular: sin código, la de más casos, solo si todas se
+ * publican y la mayor tiene casos; si no, ninguna.
+ */
+export function celdaPorCodigo(r: Resultado, codigo: string | null, minimo: { suprimir: number } = { suprimir: 5 }): Celda | undefined {
   if (r.medida === "conteo" || r.medida === "media" || r.medida === "promedio") return r.celdas[0];
   if (codigo !== null) return r.celdas.find((c) => c.codigo === codigo) ?? r.grupos.find((g) => g.codigo === codigo);
-  return r.celdas.filter((c) => c.n !== null).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))[0];
+  if (mayorDesconocida(r, minimo)) return undefined;
+  // Sin casos por opción (modo aviso sin `mostrar_casos`), la de mayor porcentaje: todas comparten base.
+  const mayor = r.celdas.filter((c) => c.estado === "publicable").sort((a, b) => pesoDeCelda(b) - pesoDeCelda(a))[0];
+  return mayor && conRespuestas(mayor) ? mayor : undefined;
 }
 
 /** Celda que muestra la cifra destacada (`aspecto.codigo`). */
-export function celdaDeLaCifra(bloque: Bloque, r: Resultado): Celda | undefined {
-  return celdaPorCodigo(r, codigoDelAspecto(bloque));
+export function celdaDeLaCifra(bloque: Bloque, r: Resultado, minimo: { suprimir: number } = { suprimir: 5 }): Celda | undefined {
+  return celdaPorCodigo(r, codigoDelAspecto(bloque), minimo);
 }
 
 const comparable = (t: string) => t.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -62,22 +91,30 @@ export function rotuloDeLaCifra(celda: Celda | undefined, r: Resultado, titulo: 
 }
 
 export type VistaDeCifra =
-  | { tipo: "cifra"; texto: string; proporcion: number | null; base: string }
+  | { tipo: "cifra"; texto: string; valor: number; formatear: (n: number) => string; proporcion: number | null; base: string }
   | { tipo: "conteo"; n: string; de: string; base: string }
   | { tipo: "sin"; titulo: string; causa: string };
 
 const esPromedio = (r: Resultado) => r.medida === "media" || r.medida === "promedio";
 
 /** Qué se escribe para una celda: la cifra, su conteo (base insuficiente) o su ausencia con la causa. */
-export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): VistaDeCifra {
+export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque, buscabaLaMayor = false): VistaDeCifra {
   if (celda && celda.estado === "publicable" && celda.valor !== null) {
-    if (r.medida === "conteo") return { tipo: "cifra", texto: formatoEntero(celda.valor), proporcion: null, base: "" };
+    const valor = celda.valor;
+    if (r.medida === "conteo") return { tipo: "cifra", texto: formatoEntero(valor), valor, formatear: (n) => formatoEntero(Math.round(n)), proporcion: null, base: "" };
     if (esPromedio(r)) {
       // La base de un promedio son los casos con respuesta que entran (`denominador` de la celda, contrato E3).
       const base = r.medida === "promedio" ? celda.denominador : r.base;
-      return { tipo: "cifra", texto: formatoDecimal(celda.valor, decimales), proporcion: null, base: `Base: ${formatoCasos(base)} con respuesta` };
+      return {
+        tipo: "cifra",
+        texto: formatoDecimal(valor, decimales),
+        valor,
+        formatear: (n) => formatoDecimal(n, decimales),
+        proporcion: null,
+        base: `Base: ${formatoCasos(base)} con respuesta`,
+      };
     }
-    return { tipo: "cifra", texto: formatoPorcentaje(celda.valor, decimales), proporcion: celda.valor, base: textoDeBase(r) };
+    return { tipo: "cifra", texto: formatoPorcentaje(valor, decimales), valor, formatear: (n) => formatoPorcentaje(n, decimales), proporcion: valor, base: textoDeBase(r) };
   }
   if (r.medida === "promedio" && conAviso(r, "promedio_con_opcion_oculta")) {
     return { tipo: "sin", titulo: tituloSinCifra(r), causa: CAUSA_PROMEDIO_PROTEGIDO };
@@ -91,6 +128,9 @@ export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: 
       };
     }
     return { tipo: "conteo", n: formatoEntero(celda.n), de: `de ${formatoCasos(celda.denominador ?? r.base)}`, base: notaDeConteo(contexto.minimo) };
+  }
+  if (buscabaLaMayor && !celda && r.base !== null && mayorDesconocida(r, contexto.minimo)) {
+    return { tipo: "sin", titulo: tituloSinCifra(r), causa: CAUSA_MAYOR_DESCONOCIDA };
   }
   const causa = situacionDelResultado(r) === "sin_cifra" ? causaDelResultado(r, contexto.minimo) : causaDeCelda(celda, r, contexto.minimo);
   return { tipo: "sin", titulo: tituloSinCifra(r), causa };
@@ -112,7 +152,7 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          const celda = celdaDeLaCifra(bloque, res);
+          const celda = celdaDeLaCifra(bloque, res, contexto.minimo);
           // Sin base publicada no se nombra la opción: el estado vale para la pregunta entera. Si el rótulo dice lo
           // mismo que el título ("Casos" y "Casos"), se escribe una sola vez.
           return (
@@ -124,6 +164,7 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
               rotulo={rotuloDeLaCifra(celda, res, tituloDelBloque(bloque, contexto.rotulos))}
               comparar={comparaConTotal(!!bloque.consulta?.comparar_total, res.corte)}
               formato={formato}
+              buscabaLaMayor={codigoDelAspecto(bloque) === null}
             />
           );
         },

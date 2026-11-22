@@ -25,7 +25,7 @@ export function TiraDeRespuestas({ pregunta, estado, resultado, suprimir }: Tira
     return <span className="tablero-datos-tira-nota">{estado === "cargando" ? opciones : `${opciones}, sin cifras`}</span>;
   }
   if (resultado.base === null || !resultado.celdas.length) {
-    return <span className="tablero-datos-tira-nota">{`${opciones}, sin cifras: la pregunta tiene menos de ${suprimir} respuestas`}</span>;
+    return <span className="tablero-datos-tira-nota">{`${opciones}, sin cifras: menos de ${suprimir} respuestas`}</span>;
   }
   const celdas = resultado.celdas.filter((c) => !c.segmento_codigo);
   const publicadas = celdas.filter((c) => c.estado === "publicable" && c.valor !== null && c.valor > 0);

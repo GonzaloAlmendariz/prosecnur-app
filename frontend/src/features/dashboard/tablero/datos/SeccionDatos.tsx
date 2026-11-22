@@ -71,7 +71,7 @@ export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, p
   if (cargandoFuente) cuerpo = <LoadingBlock label="Leyendo las preguntas del estudio" />;
   else if (!fuente) cuerpo = <ErrorBlock label="No se pudieron leer las preguntas del estudio" causa={errorDeFuente ?? "El estudio no tiene base preparada."} />;
   else if (pestana === "filtros") cuerpo = <PestanaFiltros tablero={tablero} fuente={fuente} />;
-  else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} />;
+  else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} onIrAPreguntas={() => onPestana("preguntas")} />;
   else if (pestana === "minimo") cuerpo = <PestanaMinimo tablero={tablero} fuente={fuente} />;
   else cuerpo = <PestanaPreguntas tablero={tablero} fuente={fuente} />;
   return (

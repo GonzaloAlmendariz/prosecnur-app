@@ -83,6 +83,32 @@ describe("useTableroStore", () => {
     expect(store.getState().avisosDePlantilla).toEqual(["Ninguna pregunta de una opción sirve como filtro de partida."]);
   });
 
+  it("un tablero armado desde una plantilla nace con la regla de partida (aviso), aunque la plantilla traiga otra", async () => {
+    const r = backend();
+    r.plantilla.mockResolvedValueOnce({
+      documento: { ...tableroVacio(), proteccion: "estricta", paginas: [{ id: "p_panorama", nombre: "Panorama", icono: "", filtro: null, bloques: [] }] },
+      avisos: [],
+    });
+    const store = crearTableroStore(r);
+    await store.getState().cargar();
+    await store.getState().crearDesdePlantilla("panorama");
+    expect(r.guardar.mock.calls[0][0].proteccion).toBe("aviso");
+    expect(store.getState().documento?.proteccion).toBe("aviso");
+  });
+
+  it("crearArmadoAutomatico junta las plantillas pedidas, guarda una sola vez y suma sus avisos", async () => {
+    const r = backend();
+    const store = crearTableroStore(r);
+    await store.getState().cargar();
+    const primera = await store.getState().crearArmadoAutomatico(["panorama", "preguntas"]);
+    expect(r.plantilla.mock.calls.map((c: unknown[]) => c[0])).toEqual(["panorama", "preguntas"]);
+    expect(r.guardar).toHaveBeenCalledTimes(1);
+    expect(primera).toBe("p_panorama");
+    expect(store.getState().documento?.paginas.map((p) => p.id)).toEqual(["p_panorama", "p_panorama-2"]);
+    expect(store.getState().avisosDePlantilla).toEqual(["Ninguna pregunta de una opción sirve como filtro de partida."]);
+    expect(store.getState().creando).toBe(false);
+  });
+
   it("un estudio sin base preparada (409 E_TABLERO_SIN_BASE) queda marcado para su estado propio", async () => {
     const r = backend();
     r.fuente.mockRejectedValueOnce(Object.assign(new Error("El estudio todavía no tiene base analítica preparada."), { code: "E_TABLERO_SIN_BASE" }));

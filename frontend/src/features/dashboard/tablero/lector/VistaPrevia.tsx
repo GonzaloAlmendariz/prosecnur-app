@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { Users } from "../../../../vendor/lucide-react";
 import type { FiltroActivo } from "../modelo/contratoVista";
@@ -9,6 +10,8 @@ export type VistaPreviaProps = {
   fuente: FuenteDelTablero | null;
   filtro: FiltroActivo;
   onFiltro: (filtro: FiltroActivo) => void;
+  /** La ficha de lo fijado con un clic (`FichaDelResaltado`), junto a la barra. */
+  resaltado?: ReactNode;
 };
 
 /**
@@ -25,7 +28,13 @@ export function filtrosDeLaBarra(tablero: Tablero, fuente: FuenteDelTablero | nu
       variable,
       rotulo: tablero.rotulos[variable] ?? deFuente?.etiqueta ?? variable,
       forma: tablero.cortes.formas[variable],
-      categorias: (deFuente?.categorias ?? []).map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta ?? c.codigo })),
+      // Con la regla de partida toda categoría se puede elegir (sus cifras llevan la nota de base pequeña); en modo
+      // estricto, una con menos casos que el mínimo no (sin mostrar su número de casos).
+      categorias: (deFuente?.categorias ?? []).map((c) => ({
+        codigo: c.codigo,
+        etiqueta: c.etiqueta ?? c.codigo,
+        elegible: tablero.proteccion === "aviso" || !c.menos_del_minimo,
+      })),
     };
   });
 }
@@ -36,6 +45,8 @@ export type CabeceraDelLectorProps = Pick<VistaPreviaProps, "tablero" | "fuente"
    * ausente: sin filtro, o ningún bloque los trae; la cabecera no los calcula.
    */
   casosConFiltro?: number | null;
+  /** Vistas, Imagen de la página y Pantalla completa, a la derecha del título. */
+  acciones?: ReactNode;
 };
 
 /** "1,283 casos en el estudio": el contador no cambia con el filtro y lo dice (QA E1, hallazgo 7). */
@@ -58,34 +69,40 @@ export function textoCasosDelFiltro(n: number): string {
  * declarado) y los casos del estudio, rotulados como tales porque no cambian con el filtro; con un filtro
  * activo, los casos del filtro si la página ya los trae. La base de cada cifra la dice su bloque.
  */
-export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null }: CabeceraDelLectorProps) {
+export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acciones }: CabeceraDelLectorProps) {
   const titulo = tablero.identidad.titulo.trim();
   return (
     <header className="tablero-lector-cabecera">
-      {titulo ? <h2 className="tablero-lector-titulo">{titulo}</h2> : null}
-      {fuente ? (
-        <span className="tablero-lector-casos">
-          <Users size={14} aria-hidden="true" />
-          <span>{textoDeCasos(fuente.casos.cuentan, casosConFiltro)}</span>
-        </span>
-      ) : null}
+      <div className="tablero-lector-cabecera-textos">
+        {titulo ? <h2 className="tablero-lector-titulo">{titulo}</h2> : null}
+        {fuente ? (
+          <span className="tablero-lector-casos">
+            <Users size={14} aria-hidden="true" />
+            <span>{textoDeCasos(fuente.casos.cuentan, casosConFiltro)}</span>
+          </span>
+        ) : null}
+      </div>
+      {acciones}
     </header>
   );
 }
 
-export function VistaPrevia({ tablero, fuente, filtro, onFiltro }: VistaPreviaProps) {
+export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: VistaPreviaProps) {
   return (
-    <>
+    <div className="tablero-lector-filtros">
+      {resaltado}
       {tablero.cortes.variables.length ? (
         <BarraFiltros
           filtros={filtrosDeLaBarra(tablero, fuente)}
           activo={filtro}
           cruzarDos={tablero.cortes.cruzar_dos}
           alCambiar={onFiltro}
+          minimo={tablero.minimo_casos.suprimir}
+          proteccion={tablero.proteccion}
         />
       ) : (
         <p className="tablero-filtros-sin">El tablero no declara filtros.</p>
       )}
-    </>
+    </div>
   );
 }

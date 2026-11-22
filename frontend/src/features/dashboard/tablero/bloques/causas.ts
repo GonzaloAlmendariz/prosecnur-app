@@ -59,6 +59,8 @@ const ESTADO_DESCONOCIDO = "Esta versión no reconoce el estado de la cifra.";
 export function causaDelResultado(r: Resultado | null, minimo: MinimoCasos): string {
   if (!r) return "El bloque no tiene datos.";
   if (r.celdas.some((c) => c.estado === "error")) return ESTADO_DESCONOCIDO;
+  // Sección 11 (modo aviso): base 0 llega con `celdas: []` y el aviso `sin_casos`, que el pie ya dice.
+  if (sinCasos(r)) return "Ningún caso cumple el filtro elegido.";
   if (r.base === null) {
     return conFiltro(r)
       ? `Este filtro tiene menos de ${minimo.suprimir} casos.`
@@ -87,7 +89,7 @@ export function causaCortaDeFila(celda: Celda, r: Resultado, minimo: MinimoCasos
 
 /** Línea al pie del cuerpo cuando hay filas sin cifra cuyo motivo la pista no dice. */
 export function leyendaDeFilasSinCifra(r: Resultado, minimo: MinimoCasos): string | null {
-  const sin = r.celdas.filter((c) => c.estado === "suprimida" || c.estado === "error");
+  const sin = [...r.celdas, ...r.grupos].filter((c) => c.estado === "suprimida" || c.estado === "error");
   if (!sin.length || !puedeProteger(r)) return null;
   return `Sin cifra: respuestas con menos de ${minimo.suprimir} casos o que permitirían deducir una que los tiene.`;
 }
@@ -104,7 +106,7 @@ export function notaDeConteo(minimo: MinimoCasos): string {
 
 /** Base al pie: "Base: 1,283 casos", con su denominador cuando es una pregunta de varias opciones. */
 export function textoDeBase(r: Resultado | null): string {
-  if (!r || r.base === null) return "";
+  if (!r || r.base === null || sinCasos(r)) return "";
   const sufijo = r.medida === "multiple" ? " que marcaron alguna opción" : "";
   return `Base: ${formatoCasos(r.base)}${sufijo}`;
 }
@@ -134,6 +136,11 @@ export function notaDeAviso(a: Aviso): string | null {
     }
     case "fila_sin_comparacion":
       return "Las opciones sin código propio no se comparan con el total del estudio.";
+    // Sección 11 (modo aviso, por defecto): nada se oculta; una base chica se avisa con su base.
+    case "base_pequena":
+      return typeof a.base === "number" ? `Base pequeña (${formatoCasos(a.base)}): leer con cuidado.` : "Base pequeña: leer con cuidado.";
+    case "sin_casos":
+      return "Sin casos con este filtro.";
     default:
       return null;
   }
@@ -150,4 +157,9 @@ export const CAUSA_PROMEDIO_PROTEGIDO = "El promedio no se publica: con él y su
 /** ¿El resultado trae el aviso? */
 export function conAviso(r: Resultado | null, codigo: string): boolean {
   return !!r && r.avisos.some((a) => a.codigo === codigo);
+}
+
+/** ¿El resultado no tiene ningún caso con su filtro? Base 0 o el aviso `sin_casos` (sección 11). */
+export function sinCasos(r: Resultado | null): boolean {
+  return !!r && (r.base === 0 || r.avisos.some((a) => a.codigo === "sin_casos"));
 }

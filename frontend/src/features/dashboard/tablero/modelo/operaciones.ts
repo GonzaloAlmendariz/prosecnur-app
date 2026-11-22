@@ -564,6 +564,14 @@ export function declararFiltro(t: Tablero, variable: string, declarado: boolean)
   return { ...t, cortes: { ...t.cortes, variables: t.cortes.variables.filter((v) => v !== variable), formas } };
 }
 
+/**
+ * Muestra u oculta el número de casos de cada opción (`mostrar_casos`, sección 11 del
+ * contrato E3). Con `true` R manda `n` y `denominador` por celda, también al paquete.
+ */
+export function mostrarCasos(t: Tablero, mostrar: boolean): Tablero {
+  return t.mostrar_casos === mostrar ? t : { ...t, mostrar_casos: mostrar };
+}
+
 /** Cambia el lugar de un filtro en la barra del lector: -1 lo sube, +1 lo baja. */
 export function moverFiltro(t: Tablero, variable: string, delta: number): Tablero {
   const lista = [...t.cortes.variables];
@@ -628,6 +636,9 @@ export function ponerAgrupaciones(t: Tablero, variable: string, grupos: readonly
   return { ...t, agrupaciones };
 }
 
+/** Largo hasta el que el nombre de un extremo junta las etiquetas ("De acuerdo o totalmente de acuerdo"). */
+const LARGO_NOMBRE_EXTREMO = 60;
+
 /** Rótulos de no respuesta: no son un punto de la escala aunque su código siga la racha. */
 const NO_SUSTANTIVA = /^(no sabe|no responde|no contesta|prefiere no|prefiero no|no aplica|ns\b|nr\b|ns\/nr)/i;
 
@@ -657,9 +668,19 @@ export function extremosDeEscala(opciones: readonly OpcionDeVariable[]): { favor
   const bajos = mejor.slice(0, k);
   const altos = mejor.slice(-k);
   const nombre = (xs: typeof mejor) => (xs.length === 1 ? xs[0].etiqueta : `${xs[0].etiqueta} o ${minusculaInicial(xs[1].etiqueta)}`);
+  // Un nombre armado con etiquetas largas no se recorta a mitad de palabra: pasa a la forma breve y las opciones
+  // completas se ven aparte (QA de E3, G4b).
+  const conNombre = (xs: typeof mejor, breve: string) => {
+    const largo = nombre(xs);
+    return largo.length <= LARGO_NOMBRE_EXTREMO ? largo : breve;
+  };
   return {
-    favorable: { id: "favorable", etiqueta: limpiar(nombre(altos), LARGO_ETIQUETA_GRUPO), codigos: altos.map((o) => o.codigo) },
-    desfavorable: { id: "desfavorable", etiqueta: limpiar(nombre(bajos.length === 2 ? [bajos[1], bajos[0]] : bajos), LARGO_ETIQUETA_GRUPO), codigos: bajos.map((o) => o.codigo) },
+    favorable: { id: "favorable", etiqueta: conNombre(altos, k === 2 ? "Los dos más altos" : "El más alto"), codigos: altos.map((o) => o.codigo) },
+    desfavorable: {
+      id: "desfavorable",
+      etiqueta: conNombre(bajos.length === 2 ? [bajos[1], bajos[0]] : bajos, k === 2 ? "Los dos más bajos" : "El más bajo"),
+      codigos: bajos.map((o) => o.codigo),
+    },
   };
 }
 
@@ -667,4 +688,39 @@ export function extremosDeEscala(opciones: readonly OpcionDeVariable[]): { favor
 export function conExtremos(actuales: readonly Agrupacion[], extremos: { favorable: Agrupacion; desfavorable: Agrupacion } | null, poner: boolean): Agrupacion[] {
   const otras = actuales.filter((g) => g.id !== "favorable" && g.id !== "desfavorable");
   return poner && extremos ? [...otras, extremos.desfavorable, extremos.favorable] : otras;
+}
+
+// --- Escalas confirmadas (contrato E3, sección 8) ---------------------------------------
+
+export type DecisionDeEscala = "confirmada" | "descartada" | "pendiente";
+
+/** Listas de opciones que el analista confirmó como escala. */
+export function listasDeEscala(t: Pick<Tablero, "escalas">): Set<string> {
+  return new Set(t.escalas.confirmadas);
+}
+
+/**
+ * El analista decide si una lista de opciones es una escala. Vale para todas las
+ * preguntas que la comparten. Si deja de estar confirmada, los extremos favorable y
+ * desfavorable de esas preguntas se quitan: el motor los rechaza fuera de una escala.
+ */
+export function decidirEscala(t: Tablero, lista: string, decision: DecisionDeEscala, variablesDeLaLista: readonly string[] = []): Tablero {
+  const confirmadas = t.escalas.confirmadas.filter((x) => x !== lista);
+  const descartadas = t.escalas.descartadas.filter((x) => x !== lista);
+  if (decision === "confirmada") confirmadas.push(lista);
+  if (decision === "descartada") descartadas.push(lista);
+  const igual = confirmadas.join("\u0001") === t.escalas.confirmadas.join("\u0001") && descartadas.join("\u0001") === t.escalas.descartadas.join("\u0001");
+  let agrupaciones = t.agrupaciones;
+  if (decision !== "confirmada") {
+    for (const v of variablesDeLaLista) {
+      const grupos = agrupaciones[v];
+      if (!grupos?.some((g) => g.id === "favorable" || g.id === "desfavorable")) continue;
+      const otras = grupos.filter((g) => g.id !== "favorable" && g.id !== "desfavorable");
+      agrupaciones = { ...agrupaciones };
+      if (otras.length) agrupaciones[v] = otras;
+      else delete agrupaciones[v];
+    }
+  }
+  if (igual && agrupaciones === t.agrupaciones) return t;
+  return { ...t, escalas: { confirmadas, descartadas }, agrupaciones };
 }

@@ -22,7 +22,7 @@ import { Copy, Trash2 } from "../../../../../vendor/lucide-react";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { CATALOGO } from "../../modelo/catalogo";
-import { contextoDeBloque, type CargaDeBloque } from "../../modelo/contratoVista";
+import { contextoDeBloque, etiquetasDeCategorias, type CargaDeBloque } from "../../modelo/contratoVista";
 import { borrarSeleccion, duplicarSeleccion } from "../accionesDelEditor";
 import { InspectorBloque } from "./InspectorBloque";
 import { InspectorTablero } from "./InspectorTablero";
@@ -54,7 +54,14 @@ export default function Inspector({ tablero: documento, pagina: paginaAbierta, f
         tablero={documento}
         fuente={variables}
         carga={cargas[b.id] ?? CARGANDO}
-        contexto={contextoDeBloque({ tablero: documento, filtro: [], modo: "editor", movimientoReducido: true, pagina })}
+        contexto={contextoDeBloque({
+          tablero: documento,
+          filtro: [],
+          modo: "editor",
+          movimientoReducido: true,
+          pagina,
+          categorias: etiquetasDeCategorias(fuente?.variables ?? []),
+        })}
       />
     );
   } else if (seleccion.length > 1 && pagina) {

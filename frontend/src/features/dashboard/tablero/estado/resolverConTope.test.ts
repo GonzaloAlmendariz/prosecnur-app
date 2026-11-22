@@ -41,11 +41,12 @@ describe("pedido de resultados con el tope de dos preguntas", () => {
 
   it("otro error marca todos los bloques del pedido con su causa", async () => {
     const r = await resolverConTope(async () => { throw new Error("Sin base"); }, { bloques: ["a"], consultas: { c: {} as never } });
-    expect(r.errores).toEqual({ a: "Sin base", c: "Sin base" });
+    expect(Object.keys(r.errores)).toEqual(["a", "c"]);
+    expect((r.errores.a as Error).message).toBe("Sin base");
   });
 
   it("con un solo filtro no hay segundo que quitar: el bloque queda con su causa", async () => {
     const r = await resolverConTope(async () => { throw errorCorte(); }, { bloques: ["x"], corte: [dos[0]] });
-    expect(r.errores.x).toContain("tope");
+    expect((r.errores.x as { code: string }).code).toBe("E_TABLERO_CORTE");
   });
 });

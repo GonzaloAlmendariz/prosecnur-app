@@ -141,16 +141,24 @@ export function codigoElegido(filtroLector: FiltroActivo, variable: string): str
 
 /**
  * Lo que el pie del bloque dice sobre los filtros, o `null` si no hay nada que
- * decir. `rotulo` da el nombre del filtro que ve el lector (`rotulos` del
- * documento) o `null` si no tiene uno: entonces la nota no nombra la pregunta,
- * porque el nombre interno de la variable nunca se muestra.
+ * decir. `rotulo` da el rótulo corto del filtro (el del documento o el recorte
+ * del enunciado) o `null` si no tiene uno: entonces la nota no nombra la
+ * pregunta, porque el nombre interno de la variable nunca se muestra.
+ * `categoria` da el rótulo de la categoría de un filtro fijo, o `null`.
  */
-export function notaDeFiltros(corte: CorteDelBloque, rotulo: (variable: string) => string | null): string | null {
+export function notaDeFiltros(
+  corte: CorteDelBloque,
+  rotulo: (variable: string) => string | null,
+  categoria: (variable: string, codigo: string) => string | null = () => null,
+): string | null {
   const partes: string[] = [];
   for (const f of corte.fijos) {
     const nombre = rotulo(f.variable);
+    const cat = categoria(f.variable, f.codigo);
     const donde = f.nivel === "pagina" ? "de la página" : "del bloque";
-    partes.push(nombre ? `Con el filtro fijo ${donde} en ${nombre}` : `Con el filtro fijo ${donde}`);
+    // "Con el filtro fijo del bloque: Sexo, Hombre". Sin nombre, la categoría sola; sin ninguno, nada más.
+    const que = nombre && cat ? `${nombre}, ${cat}` : (nombre ?? cat);
+    partes.push(que ? `Con el filtro fijo ${donde}: ${que}` : `Con el filtro fijo ${donde}`);
   }
   const noResponde = corte.ignorados.filter((f) => f.causa === "no_responde");
   const tope = corte.ignorados.filter((f) => f.causa === "tope");

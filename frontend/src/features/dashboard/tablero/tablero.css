@@ -191,40 +191,72 @@
   font-weight: var(--pulso-type-title-weight);
 }
 
+/* Tres columnas en escritorio ancho, dos en 1024 (`22-v18-maq-hab-empezar-acreditacion`). */
 .tablero-empezar-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--pulso-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+@media (max-width: 1180px) {
+  .tablero-empezar-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .tablero-empezar-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .tablero-empezar-plantilla {
   display: flex;
-  align-items: center;
-  gap: var(--pulso-space-4);
-  min-height: 104px;
-  padding: var(--pulso-space-5);
+  flex-direction: column;
+  overflow: hidden;
 }
 
-/* Miniatura real de la plantilla (E2 en adelante): ocupa toda la fila de arriba de la tarjeta. */
-.tablero-empezar-plantilla:has(.tablero-empezar-plantilla-miniatura) {
-  flex-wrap: wrap;
-}
-
+/* Miniatura: la primera página de la plantilla sobre el fondo del lienzo, recortada abajo. */
 .tablero-empezar-plantilla-miniatura {
   display: block;
-  flex: 1 0 100%;
+  height: 184px;
+  padding: var(--pulso-space-4) var(--pulso-space-4) 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-bg);
+}
+
+.tablero-empezar-hoja {
+  display: block;
+  min-height: 100%;
+  padding: var(--pulso-space-2);
+  border-radius: 6px 6px 0 0;
+  /* Trazo de la hoja dibujada (no es un marco de interfaz): arriba y a los lados. */
+  box-shadow: inset 1px 1px 0 var(--pulso-border), inset -1px 0 0 var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.tablero-empezar-hoja--sin-esquema[data-estado="cargando"] {
+  background: linear-gradient(var(--pulso-surface), var(--pulso-bg));
+}
+
+.tablero-empezar-plantilla-pie {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-4) var(--pulso-space-4) 0;
 }
 
 .tablero-empezar-plantilla-icono {
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--pulso-radius-chip);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pulso-radius);
   background: var(--module-accent-soft, var(--pulso-primary-soft));
   color: var(--module-accent, var(--pulso-primary));
 }
@@ -233,17 +265,220 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--pulso-space-1);
   min-width: 0;
   text-align: left;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-type-subtitle-weight);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.25;
 }
 
 .tablero-empezar-plantilla-detalle {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-type-body-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-empezar-plantilla-paginas {
+  display: block;
+  padding: var(--pulso-space-3) var(--pulso-space-4) 0;
+}
+
+.tablero-empezar-plantilla::after {
+  /* Aire inferior parejo, haya o no fila de páginas. */
+  content: "";
+  display: block;
+  height: var(--pulso-space-4);
+}
+
+/* Armar automáticamente: el ícono y las plantillas que junta. */
+.tablero-empezar-automatico {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pulso-space-4);
+  height: 100%;
+  padding-bottom: var(--pulso-space-4);
+}
+
+.tablero-empezar-automatico-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--pulso-radius-card);
+  background: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-surface);
+}
+
+.tablero-empezar-automatico-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-empezar-automatico-fichas > span {
+  padding: var(--pulso-space-1) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-chip);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+}
+
+/* --- Miniatura de página (esquema fiel, sin cifras) ------------------------- */
+
+.tablero-mini-pagina {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 30 / var(--tablero-mini-filas, 8);
+}
+
+.tablero-mini-pagina--vacia {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 140px;
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: 6px;
+}
+
+.tablero-mini-bloque {
+  position: absolute;
+  padding: 2px;
+}
+
+.tablero-mini-bloque-caja {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 4px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.tablero-mini-linea {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--pulso-border);
+}
+
+.tablero-mini-cifra {
+  display: block;
+  width: 40%;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--pulso-text);
+}
+
+.tablero-mini-barra {
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.tablero-mini-relleno {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-mini-tabla {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+
+.tablero-mini-tabla > span {
+  height: 6px;
+  border-radius: 1px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-mini-tabla > span:nth-child(3n + 2) {
+  background: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-mini-circulo {
+  display: block;
+  align-self: center;
+  width: auto;
+  height: 70%;
+  aspect-ratio: 1;
+  border: 5px solid var(--module-accent, var(--pulso-primary));
+  border-right-color: var(--module-accent-soft, var(--pulso-primary-soft));
+  border-radius: 50%;
+}
+
+.tablero-mini-lineas,
+.tablero-mini-imagen {
+  display: block;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-mini-filtro {
+  display: flex;
+  gap: 4px;
+}
+
+.tablero-mini-filtro > span {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-mini-paginas {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-mini-pagina[data-tamano="chica"] {
+  width: 52px;
+  flex: 0 0 auto;
+  aspect-ratio: 52 / 34;
+  padding: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.tablero-mini-pagina[data-tamano="chica"] .tablero-mini-bloque {
+  padding: 1px;
+}
+
+.tablero-mini-pagina[data-tamano="chica"] .tablero-mini-bloque-caja {
+  padding: 0;
+  box-shadow: none;
+  border-radius: 1px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-mini-pagina--vacia[data-tamano="chica"] {
+  min-height: 0;
+  border-style: dashed;
+}
+
+.tablero-mini-mas {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
 }
 
 /* --- Diseño ------------------------------------------------------------------- */
@@ -544,7 +779,6 @@
   display: flex;
   min-width: 0;
   border-radius: var(--tb-radio);
-  outline: none;
   cursor: grab;
   user-select: none;
 }
@@ -565,33 +799,27 @@
   visibility: hidden;
 }
 
-/* Marco de selección y de foco: fuera del bloque, sin moverlo ni taparlo. */
-.tablero-celda::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border: 2px solid transparent;
-  border-radius: calc(var(--tb-radio) + 3px);
-  pointer-events: none;
+/* Marco de selección y de foco: fuera del bloque, sin moverlo ni taparlo. Va con `outline`, que no cuenta para
+   el desborde de la celda (un pseudo-elemento con inset negativo sumaba 3 px de scroll a cada celda). */
+.tablero-celda {
+  outline: 2px solid transparent;
+  outline-offset: 1px;
 }
 
-.tablero-celda:hover::after {
-  border-color: var(--pulso-border-strong);
+.tablero-celda:hover {
+  outline-color: var(--pulso-border-strong);
 }
 
-.tablero-celda.is-seleccionada::after,
-.tablero-celda:focus-visible::after {
-  border-color: var(--module-accent, var(--pulso-primary));
+.tablero-celda.is-seleccionada,
+.tablero-celda:focus-visible {
+  outline-color: var(--module-accent, var(--pulso-primary));
 }
 
 /* El tomado queda como hueco atenuado donde caería; el fantasma sigue al puntero. */
 .tablero-celda.is-origen {
   opacity: 0.35;
-}
-
-.tablero-celda.is-origen::after {
-  border-style: dashed;
-  border-color: var(--module-accent, var(--pulso-primary));
+  outline-style: dashed;
+  outline-color: var(--module-accent, var(--pulso-primary));
 }
 
 .tablero-celda.is-en-grupo {
@@ -832,8 +1060,93 @@
 
 .tablero-lector-cabecera {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-lector-cabecera-textos {
+  display: flex;
+  flex: 1 1 320px;
   flex-direction: column;
   gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+/* Ficha de lo fijado con un clic y barra de filtros en una sola fila que envuelve. */
+.tablero-lector-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.tablero-lector-filtros > :last-child {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.tablero-lector-pagina {
+  min-width: 0;
+}
+
+/* Pantalla completa de la Vista previa: el fondo de la página y su propio desplazamiento. */
+.tablero-diseno:fullscreen {
+  padding: var(--pulso-space-6);
+  overflow-y: auto;
+  background: var(--pulso-bg);
+}
+
+/* Inspector > Interacción (E5): un bloque por fila con Resalta, Filtra o No afecta. */
+.tablero-insp-int-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-insp-int-fila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+.tablero-insp-int-nombre {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-insp-int-declarar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-insp-detalle-muestra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  margin-bottom: var(--pulso-space-2);
+  padding: var(--pulso-space-2);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.tablero-insp-detalle-rot {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .tablero-lector-titulo {
@@ -853,4 +1166,18 @@
 
 .tablero-aviso-plantilla {
   display: block;
+}
+
+/* Confirmación antes de aplicar una plantilla sobre un tablero con contenido. */
+.tablero-confirmar-texto {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tablero-confirmar-lista {
+  margin: var(--pulso-space-2) 0 0;
+  padding-left: var(--pulso-space-5);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
 }

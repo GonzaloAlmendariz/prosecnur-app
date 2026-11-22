@@ -78,6 +78,88 @@ export function MiniaturaDeTipo({ tipo }: { tipo: TipoBloque }) {
           ))}
         </span>
       );
+    case "cruce":
+      return (
+        <span className="tablero-mini is-escala">
+          {[0, 1, 2].map((k) => (
+            <span key={k}>
+              {[1, 3, 5].map((t) => (
+                <i key={t} style={{ "--t": TONOS_SECUENCIA[t], flexGrow: [20, 40, 30][(t + k) % 3] } as CSSProperties} />
+              ))}
+            </span>
+          ))}
+        </span>
+      );
+    case "mapa_calor":
+      return (
+        <span className="tablero-mini is-calor">
+          {[2, 4, 1, 5, 3, 2, 4, 5, 1].map((t, k) => (
+            <i key={k} style={{ "--t": TONOS_SECUENCIA[t] } as CSSProperties} />
+          ))}
+        </span>
+      );
+    case "radar":
+      return (
+        <span className="tablero-mini is-dona">
+          <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <polygon points="20,4 35,15 29,34 11,34 5,15" style={{ fill: "none", stroke: "var(--pulso-border-strong)" }} />
+            <polygon points="20,9 30,16 25,29 14,27 10,16" style={{ fill: "color-mix(in srgb, var(--pulso-data-seq-4) 25%, transparent)", stroke: TONOS_SECUENCIA[4], strokeWidth: 1.5 }} />
+          </svg>
+        </span>
+      );
+    case "lineas":
+      return (
+        <span className="tablero-mini is-dona">
+          <svg viewBox="0 0 60 30" aria-hidden="true" focusable="false" style={{ width: 60, height: 30 }}>
+            <polyline points="4,22 22,14 40,17 56,6" style={{ fill: "none", stroke: TONOS_CATEGORICOS[0], strokeWidth: 2 }} />
+            <polyline points="4,26 22,24 40,20 56,18" style={{ fill: "none", stroke: TONOS_CATEGORICOS[2], strokeWidth: 2 }} />
+          </svg>
+        </span>
+      );
+    case "dispersion":
+      return (
+        <span className="tablero-mini is-dona">
+          <svg viewBox="0 0 60 30" aria-hidden="true" focusable="false" style={{ width: 60, height: 30 }}>
+            <polyline points="2,2 2,28 58,28" style={{ fill: "none", stroke: "var(--pulso-border-strong)" }} />
+            {[
+              [12, 20],
+              [24, 12],
+              [36, 16],
+              [48, 7],
+            ].map(([x, y]) => (
+              <circle key={x} cx={x} cy={y} r="2.6" style={{ fill: TONOS_SECUENCIA[4] }} />
+            ))}
+          </svg>
+        </span>
+      );
+    case "hallazgo":
+      return (
+        <span className="tablero-mini is-cifra">
+          <b />
+          <i />
+          <i />
+        </span>
+      );
+    case "texto":
+    case "ficha_tecnica":
+      return <span className="tablero-mini is-texto">{largos([92, 80, 86, 54])}</span>;
+    case "corte":
+      return (
+        <span className="tablero-mini is-fichas">
+          {[0, 1, 2].map((k) => (
+            <i key={k} />
+          ))}
+        </span>
+      );
+    case "imagen":
+      return (
+        <span className="tablero-mini is-dona">
+          <svg viewBox="0 0 40 30" aria-hidden="true" focusable="false" style={{ width: 40, height: 30 }}>
+            <rect x="2" y="2" width="36" height="26" rx="3" style={{ fill: "none", stroke: "var(--pulso-border-strong)" }} />
+            <polyline points="6,24 16,14 24,20 30,15 36,22" style={{ fill: "none", stroke: TONOS_SECUENCIA[3], strokeWidth: 1.5 }} />
+          </svg>
+        </span>
+      );
     default:
       return <span className="tablero-mini" />;
   }

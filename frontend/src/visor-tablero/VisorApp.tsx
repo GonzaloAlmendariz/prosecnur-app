@@ -16,6 +16,7 @@ import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
+import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import { abrirPaquete, filtrosDeLaBarra, lectorDelPaquete, origenDelPaquete, type PaqueteAbierto } from "./origenPaquete";
 
 /** Página y filtro de la dirección del visor. */
@@ -120,6 +121,7 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
 
   const paginaVacia: Pagina = useMemo(() => ({ id: "", nombre: "", icono: "", filtro: null, bloques: [] }), []);
   const cargas = useCargasDeOrigen(origen, pagina ?? paginaVacia, filtro);
+  const categorias = useMemo(() => etiquetasDeCategorias(barra), [barra]);
 
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
   return (
@@ -128,7 +130,7 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
         <h1>{tablero.identidad.titulo || pagina.nombre}</h1>
         {tablero.identidad.subtitulo ? <p>{tablero.identidad.subtitulo}</p> : null}
       </header>
-      <BarraFiltros filtros={barra} activo={filtro} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setFiltro} />
+      <BarraFiltros filtros={barra} activo={filtro} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setFiltro} proteccion={tablero.proteccion} minimo={tablero.minimo_casos.suprimir} />
       <main className="visor-pagina" aria-label={pagina.nombre}>
         <PaginaRender
           tablero={tablero}
@@ -141,6 +143,7 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
           resaltado={resaltado}
           alResaltar={setResaltado}
           alCambiarFiltro={setFiltro}
+          categorias={categorias}
         />
       </main>
     </div>

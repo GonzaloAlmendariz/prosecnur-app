@@ -33,7 +33,7 @@ export function FormatoCondicional({ bloque }: { bloque: Bloque }) {
     <SeccionDelInspector titulo="Color por valor" resumen={regla ? "Umbrales" : "Sin color por valor"} abierta={regla !== null}>
       <PulsoSwitch
         size="sm"
-        label="Color por valor"
+        label="Por tramos"
         description={regla ? undefined : "Pinta cada cifra según el tramo en que cae."}
         checked={regla !== null}
         onCheckedChange={(si) => (si ? poner(promedio ? null : 0.2, promedio ? null : 0.75) : poner(null, null))}

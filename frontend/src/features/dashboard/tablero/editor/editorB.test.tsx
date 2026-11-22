@@ -138,7 +138,10 @@ describe("Biblioteca", () => {
     const nombres = [...host.querySelectorAll(".tablero-bib-tipo-pie button")].map((b) => b.textContent);
     expect(nombres).toContain("Dona");
     expect(nombres).toContain("Escala");
-    expect(nombres).not.toContain("Radar");
+    // E4: todos los tipos del catálogo que el estudio ofrece ya tienen vista; sin territorio no hay mapas.
+    expect(nombres).toContain("Radar");
+    expect(nombres).toContain("Hallazgo");
+    expect(nombres).not.toContain("Mapa de cobertura");
     act(() => boton("Añadir Dona")?.click());
     const nuevo = useTableroStore.getState().documento?.paginas[0].bloques[1];
     expect(nuevo?.tipo).toBe("dona");
@@ -166,7 +169,8 @@ describe("Inspector", () => {
     ]);
     act(() => root.render(<Zona Componente="inspector" cargas={{ b_sexo: { estado: "listo", resultado: r } }} />));
     const tabs = [...host.querySelectorAll("[role='tab']")].map((t) => t.textContent);
-    expect(tabs).toEqual(["Datos", "Formato"]);
+    // E4: la pestaña Interacción (carril A) se suma a Datos y Formato.
+    expect(tabs).toEqual(["Datos", "Formato", "Interacción"]);
     const opciones = [...host.querySelectorAll(".tablero-galeria-tipo")];
     expect(opciones.length).toBeGreaterThan(3);
     // La miniatura de la dona es la dona del bloque con las cifras de R.
@@ -343,6 +347,40 @@ describe("cierre de E3: la fuente decide la escala y el promedio", () => {
     });
     expect(f.variables[0]).toMatchObject({ tipo: "escala", admite_promedio: true });
     expect(bloqueParaPregunta(documento(), f.variables[0]).tipo).toBe("escala");
+  });
+});
+
+describe("QA de E3 en el inspector", () => {
+  it("G10: la ayuda del filtro del bloque solo sale con un filtro elegido; Color por valor se rotula una vez", async () => {
+    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => root.render(<Zona Componente="inspector" />));
+    expect(texto()).not.toContain("El bloque muestra solo esta categoría.");
+    act(() => abrirPestanaDelInspector("formato"));
+    expect((texto().match(/Color por valor/g) ?? []).length).toBe(1);
+    act(() => usePestanaDelInspector.getState().reiniciar());
+  });
+});
+
+describe("E4: completar un radar desde la galería", () => {
+  it("con una escala, Radar sale apagado con Completar; aplicar suma preguntas de la misma lista y cambia el tipo", () => {
+    preparar();
+    const doc = documento();
+    doc.paginas[0].bloques.push({ ...bloqueDePrueba("escala", { variables: ["A1_leg"] }, {}, "b_esc"), posicion: { col: 0, fila: 4, ancho: 8, alto: 6 } });
+    const f = { ...fuente, variables: [...fuente.variables.map((x) => (x.lista === "acuerdo" ? { ...x, tipo: "escala" as const } : x)), v("A3_int", "Pueden integrarse", "escala", "g2", { lista: "acuerdo" })] };
+    useTableroStore.setState({ documento: doc, fuente: f });
+    useSeleccionStore.getState().seleccionar("b_esc");
+    act(() => root.render(<Zona Componente="inspector" />));
+    const completar = [...host.querySelectorAll<HTMLButtonElement>("button")].filter((b) => b.textContent === "Completar");
+    expect(completar.length).toBeGreaterThan(0);
+    act(() => completar[0].click());
+    const switches = [...host.querySelectorAll<HTMLButtonElement>(".tablero-completar [role='switch']")];
+    expect(switches.length).toBe(2);
+    act(() => [...host.querySelectorAll<HTMLButtonElement>(".tablero-completar button")].find((b) => b.textContent === "Aplicar")?.click());
+    const b = useTableroStore.getState().documento?.paginas[0].bloques.find((x) => x.id === "b_esc");
+    expect(b?.tipo).toBe("radar");
+    expect(b?.consulta?.variables).toEqual(["A1_leg", "A7_trust", "A3_int"]);
   });
 });
 

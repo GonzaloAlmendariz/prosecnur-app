@@ -16,10 +16,11 @@ function regla(inicio: string): string {
 }
 
 describe("nombre del tipo en la galería", () => {
-  it("parte línea y no se recorta", () => {
+  it("parte línea solo entre palabras, nunca dentro de una (QA E3)", () => {
     const r = regla(".tablero-galeria-pie .pulso-tarjeta-accionable__principal,");
     expect(r).toMatch(/white-space:\s*normal/);
-    expect(r).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(r).toMatch(/overflow-wrap:\s*normal/);
+    expect(r).not.toMatch(/overflow-wrap:\s*anywhere|word-break:\s*break-all/);
     expect(r).toMatch(/min-width:\s*0/);
     expect(regla(".tablero-galeria-pie {")).toMatch(/min-width:\s*0/);
   });

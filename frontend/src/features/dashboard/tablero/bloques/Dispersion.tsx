@@ -1,0 +1,156 @@
+/**
+ * Dispersión: cada categoría de un segmento (distrito, sede, ciclo) ubicada
+ * por dos indicadores, uno por eje (prototipo aprobado, `series.js`;
+ * `22-v18-lec-hab-series-final`, "Dos indicadores por unidad").
+ *
+ * El bloque lleva dos preguntas con el mismo segmento: la primera va en el eje
+ * horizontal y la segunda en el vertical. Una categoría sin cifra publicable
+ * en alguno de los dos ejes queda fuera del gráfico, y el bloque dice cuáles y
+ * por qué. Con `comparar_total` y un filtro, el total del estudio de cada eje
+ * va como línea punteada. Las marcas de los ejes encierran las cifras
+ * publicadas; son geometría del dibujo. No calcula nada.
+ */
+
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import type { Bloque, ParteDeResultado } from "../modelo/tipos";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { EstadoVacio } from "./estados";
+import { celdaDelIndicador, dibujable, escalaDelIndicador, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
+import { marcasDelEje } from "./Lineas";
+import { columnasDelCalor } from "./MapaCalor";
+import { comparaConTotal } from "./marcas/MarcaTotal";
+import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
+import { TablaEquivalente } from "./Tabla";
+
+const texto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v, 0));
+const corto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 1) : formatoDecimal(v * 100, 0));
+
+/** Unidades del gráfico y las que quedan fuera, por segmento. */
+export function puntosDeDispersion(px: ParteDeResultado, py: ParteDeResultado, que: QueSeCompara) {
+  const columnas = columnasDelCalor([px, py]);
+  const dentro: { etiqueta: string; x: number; y: number }[] = [];
+  const fuera: string[] = [];
+  for (const s of columnas) {
+    const cx = celdaDelIndicador(px.resultado, que, s.codigo);
+    const cy = celdaDelIndicador(py.resultado, que, s.codigo);
+    if (dibujable(cx) && dibujable(cy)) dentro.push({ etiqueta: s.etiqueta, x: cx.valor, y: cy.valor });
+    else fuera.push(s.etiqueta);
+  }
+  return { dentro, fuera };
+}
+
+function lista(nombres: readonly string[]): string {
+  return nombres.length <= 1 ? (nombres[0] ?? "") : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
+}
+
+type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque; conTotal: boolean };
+
+function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
+  const [px, py] = partes;
+  const escala = escalaDelIndicador([px.resultado, py.resultado], que);
+  const { dentro, fuera } = puntosDeDispersion(px, py, que);
+  const tx = conTotal && px.resultado.total ? celdaDelIndicador(px.resultado.total, que, null) : undefined;
+  const ty = conTotal && py.resultado.total ? celdaDelIndicador(py.resultado.total, que, null) : undefined;
+  const ejeX = marcasDelEje([...dentro.map((d) => d.x), ...(dibujable(tx) ? [tx.valor] : [])], escala);
+  const ejeY = marcasDelEje([...dentro.map((d) => d.y), ...(dibujable(ty) ? [ty.valor] : [])], escala);
+  const X = (v: number) => ((v - ejeX.lo) / Math.max(1e-6, ejeX.hi - ejeX.lo)) * 100;
+  const Y = (v: number) => 100 - ((v - ejeY.lo) / Math.max(1e-6, ejeY.hi - ejeY.lo)) * 100;
+  const nx = nombreDePregunta(bloque, px.clave, contexto.rotulos);
+  const ny = nombreDePregunta(bloque, py.clave, contexto.rotulos);
+  const unidad = escala.tipo === "promedio" ? "" : ", %";
+  return (
+    <>
+      <p className="tb-dispersion-eje-y">{`${ny}${unidad}`}</p>
+      <div
+        className="tb-dispersion"
+        role="img"
+        aria-label={nombreAccesibleDelGrafico(
+          `Dispersión, ${nx} en el eje horizontal y ${ny} en el vertical`,
+          nombreDelIndicador([px.resultado, py.resultado], que),
+          dentro.map((d) => [d.etiqueta, `${texto(d.x, escala)} y ${texto(d.y, escala)}`] as const),
+        )}
+      >
+        <div className="tb-dispersion-plot">
+          {ejeY.marcas.map((m) => (
+            <span key={`y${m}`} className="tb-lineas-guia" style={{ top: `${Y(m).toFixed(2)}%` }}>
+              <small>{corto(m, escala)}</small>
+            </span>
+          ))}
+          {ejeX.marcas.map((m) => (
+            <span key={`x${m}`} className="tb-dispersion-guia-x" style={{ left: `${X(m).toFixed(2)}%` }}>
+              <small>{corto(m, escala)}</small>
+            </span>
+          ))}
+          {dibujable(tx) ? (
+            <span className="tb-dispersion-total is-x" style={{ left: `${X(tx.valor).toFixed(2)}%` }}>
+              <small>{`Total ${texto(tx.valor, escala)}`}</small>
+            </span>
+          ) : null}
+          {dibujable(ty) ? (
+            <span className="tb-dispersion-total is-y" style={{ top: `${Y(ty.valor).toFixed(2)}%` }}>
+              <small>{`Total ${texto(ty.valor, escala)}`}</small>
+            </span>
+          ) : null}
+          {dentro.map((d) => (
+            <span key={d.etiqueta} className="tb-mueve" style={{ transform: `translate(${X(d.x).toFixed(2)}%, ${Y(d.y).toFixed(2)}%)` }}>
+              <span className="tb-dispersion-punto" data-lado={X(d.x) > 70 ? "izquierda" : "derecha"} title={`${d.etiqueta}: ${texto(d.x, escala)} y ${texto(d.y, escala)}`}>
+                <i />
+                <small>{d.etiqueta}</small>
+              </span>
+            </span>
+          ))}
+        </div>
+        <p className="tb-dispersion-eje-x">{`${nx}${unidad}`}</p>
+      </div>
+      <TablaEquivalente
+        titulo={nombreDelIndicador([px.resultado, py.resultado], que)}
+        columnas={["Categoría", nx, ny]}
+        filas={dentro.map((d) => [d.etiqueta, texto(d.x, escala), texto(d.y, escala)])}
+      />
+      {fuera.length ? (
+        <p className="tb-leyenda-estados">
+          <b>Fuera del gráfico: </b>
+          {`${lista(fuera)}. Les falta la cifra de alguna de las dos preguntas: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+export function Dispersion({ bloque, carga, contexto }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const lectura = r ? partesDe(bloque, r) : null;
+  const que = queSeCompara(bloque);
+  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  const conTotal = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, partes[0]?.resultado.corte ?? r.corte);
+  const bases = baseDePartes(
+    partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
+    formatoCasos,
+    formatoEntero,
+  );
+  const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases ? `Un punto por categoría; ${bases.replace(/^Base/, "base")}` : ""]
+    .filter(Boolean)
+    .join(". ");
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
+          if (lectura.estado === "sin_partes" && (bloque.consulta?.variables.length ?? 0) > 1) {
+            return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+          }
+          if ((bloque.consulta?.variables.length ?? 0) !== 2 || lectura.estado !== "partes" || lectura.partes.length !== 2) {
+            return <EstadoVacio titulo="Faltan preguntas" detalle="La dispersión compara dos preguntas: una por eje." />;
+          }
+          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Falta el segmento" detalle="Elige en el panel la pregunta cuyas categorías son los puntos." />;
+          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} />;
+        },
+        bloque,
+      )}
+    </BloqueMarco>
+  );
+}

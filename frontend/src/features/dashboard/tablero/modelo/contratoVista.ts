@@ -29,11 +29,17 @@ export interface OrigenDeResultados {
   resultadosDePagina(pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal): Promise<ResultadosPorBloque>;
 }
 
-/** Estado de carga de un bloque. `error` lleva la causa en lenguaje llano. */
+/** Camino para resolver la causa de un error (en la app, por ejemplo a Datos > Preguntas). */
+export type EnlaceDeCausa = { texto: string; href: string };
+
+/**
+ * Estado de carga de un bloque. `error` lleva la causa en lenguaje llano y, si la
+ * causa se resuelve en otra parte de la app, el enlace (aditivo, E3).
+ */
 export type CargaDeBloque =
   | { estado: "cargando" }
   | { estado: "listo"; resultado: Resultado | null }
-  | { estado: "error"; mensaje: string };
+  | { estado: "error"; mensaje: string; enlace?: EnlaceDeCausa };
 
 /** Dónde se dibuja: el lienzo del editor, la vista previa y el visor, o una lámina. */
 export type ModoDeVista = "editor" | "lector" | "lamina";
@@ -43,6 +49,13 @@ export type ColumnasDeRejilla = 12 | 6 | 1;
 
 /** Una categoría resaltada por el lector (pasar el puntero o hacer clic en una barra). */
 export type Resaltado = { variable: string; codigo: string } | null;
+
+/**
+ * Rótulo de cada categoría de los filtros, por variable y código (de la fuente
+ * en la app, del índice del paquete en el visor). Lo usan las notas al pie
+ * para nombrar la categoría de un filtro ("Sexo, Hombre") sin mostrar códigos.
+ */
+export type EtiquetasDeCategorias = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** Lo que un bloque necesita del documento, sin recibir el documento entero. */
 export type ContextoDeBloque = {
@@ -61,6 +74,12 @@ export type ContextoDeBloque = {
    */
   filtroDePagina?: Filtro | null;
   territorio?: Tablero["territorio"];
+  /** Rótulos de las categorías de los filtros (E3, carril B). Sin ellos, las notas no nombran la categoría. */
+  categorias?: EtiquetasDeCategorias;
+  /** Dirección de cada imagen por su id (logos de la identidad), resuelta por quien monta la vista (E4). */
+  imagenes?: Readonly<Record<string, string>>;
+  /** `cortes.cruzar_dos` del documento, para el bloque de Filtro (E4). */
+  cruzarDos?: boolean;
 };
 
 export type BloqueProps = {
@@ -72,6 +91,8 @@ export type BloqueProps = {
   alResaltar?: (r: Resaltado) => void;
   /** El lector filtra la página por una categoría del bloque (interacción "filtra"). */
   alFiltrar?: (f: Filtro) => void;
+  /** Cambia el filtro del lector desde un bloque de Filtro colocado en la página (E4, carril B). */
+  alCambiarFiltro?: (f: FiltroActivo) => void;
 };
 
 export type PaginaRenderProps = {
@@ -84,16 +105,25 @@ export type PaginaRenderProps = {
   modo: ModoDeVista;
   movimientoReducido: boolean;
   resaltado: Resaltado;
+  /**
+   * Resaltado de cada bloque, por id (E5, `lector/publicado/Resaltado.ts`): respeta lo que cada bloque declara
+   * ("No afecta", "Filtra"). Con él, `resaltado` no se usa; un bloque sin entrada no resalta nada.
+   */
+  resaltados?: Readonly<Record<string, Resaltado>>;
   alResaltar?: (r: Resaltado) => void;
   /** Cambia el filtro del lector. Lo dueña quien monta la página (la app o el visor). */
   alCambiarFiltro?: (f: FiltroActivo) => void;
   /** Solo en el editor: el bloque con el foco (`foco` de la dirección). */
   bloqueEnFoco?: string | null;
+  /** Rótulos de las categorías de los filtros, para las notas al pie. */
+  categorias?: EtiquetasDeCategorias;
+  /** Dirección de cada imagen por su id (logos), para el bloque Imagen. */
+  imagenes?: Readonly<Record<string, string>>;
 };
 
 /** El contexto de un bloque a partir de las props de su página. */
 export function contextoDeBloque(
-  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido"> & { pagina?: Pagina },
+  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes"> & { pagina?: Pagina },
 ): ContextoDeBloque {
   return {
     rotulos: p.tablero.rotulos,
@@ -105,5 +135,21 @@ export function contextoDeBloque(
     movimientoReducido: p.movimientoReducido,
     filtroDePagina: p.pagina?.filtro ?? null,
     territorio: p.tablero.territorio,
+    ...(p.categorias ? { categorias: p.categorias } : {}),
+    ...(p.imagenes ? { imagenes: p.imagenes } : {}),
+    cruzarDos: p.tablero.cortes.cruzar_dos,
   };
+}
+
+/** Rótulos de categorías a partir de listas `{variable, categorias[{codigo, etiqueta}]}`. */
+export function etiquetasDeCategorias(
+  filtros: readonly { variable: string; categorias: readonly { codigo: string; etiqueta: string | null }[] }[],
+): EtiquetasDeCategorias {
+  const out: Record<string, Record<string, string>> = {};
+  for (const f of filtros) {
+    const m: Record<string, string> = {};
+    for (const c of f.categorias) if (c.etiqueta) m[c.codigo] = c.etiqueta;
+    out[f.variable] = m;
+  }
+  return out;
 }

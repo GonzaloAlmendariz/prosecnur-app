@@ -15,12 +15,12 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import type { Bloque, ItemDeCifra, Resultado } from "../modelo/tipos";
 import { leerFormato, type FormatoDeBloque } from "../modelo/formatoBloque";
-import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { BloqueMarco, etiquetaDeCategoria, rotuloCortoDe, segunCarga } from "./BloqueMarco";
 import { celdaPorCodigo, decimalesDeLaCifra, rotuloDePromedio } from "./Cifra";
 import { CifraSuelta } from "./CifraSuelta";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoVacio, GuionSinCifra } from "./estados";
-import { filtroQuitado, nombreDePregunta, nombreVisible, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
+import { nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
 
 /** Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. */
@@ -68,7 +68,13 @@ function CifraDeFila({ bloque, item, r, contexto, formato }: CifraDeFilaProps) {
       rotulo={rotulo}
       comparar={comparaConTotal(!!bloque.consulta?.comparar_total, r.corte)}
       formato={formato}
-      nota={notaSinSuFiltro(r, nombreVisible(bloque, filtroQuitado(r) ?? item.variables[0] ?? "", contexto.rotulos), formatoCasos)}
+      nota={notaSinSuFiltro(
+        r,
+        item.variables[0] ?? "",
+        (v) => rotuloCortoDe(bloque, contexto, v),
+        (v, c) => etiquetaDeCategoria(contexto, v, c),
+        formatoCasos,
+      )}
       enFila
     />
   );

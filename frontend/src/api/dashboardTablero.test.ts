@@ -8,7 +8,11 @@ import {
   apiTableroPaqueteLanzar,
   apiTableroPaqueteResumen,
   apiTableroPlantilla,
+  apiTableroPlantillas,
   apiTableroResolver,
+  documentoParaR,
+  imagenesDelTablero,
+  normalizarListaDePlantillas,
 } from "./dashboardTablero";
 import { ApiError, SESSION_KEY } from "./core";
 import { ErrorDeTablero, tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
@@ -133,6 +137,24 @@ describe("apiTableroGuardar", () => {
   });
 });
 
+describe("imágenes del tablero", () => {
+  it("cada logo se pide por su id con el sid en la dirección", () => {
+    almacen.set(SESSION_KEY, "s 1");
+    const urls = imagenesDelTablero([{ id: "logo-1" }]);
+    expect(urls["logo-1"]).toMatch(/\/api\/dashboard\/tablero\/imagen\/logo-1\?sid=s%201$/);
+  });
+});
+
+describe("documentoParaR", () => {
+  it("la regla de las cifras de partida no viaja; la que no es de partida, sí", () => {
+    const base = tableroVacio();
+    const dePartida = documentoParaR(base);
+    expect("proteccion" in dePartida).toBe(false);
+    expect("mostrar_casos" in dePartida).toBe(false);
+    expect(documentoParaR({ ...base, mostrar_casos: true, proteccion: "estricta" })).toMatchObject({ mostrar_casos: true, proteccion: "estricta" });
+  });
+});
+
 describe("apiTableroResolver", () => {
   it("manda solo lo pedido y normaliza resultados y consultas", async () => {
     responde({
@@ -174,6 +196,48 @@ describe("apiTableroPlantilla", () => {
       { codigo: "pocas_barras", mensaje: "Solo 1 pregunta de una opción tiene de 2 a 8 opciones con casos." },
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("apiTableroPlantillas", () => {
+  it("lee la lista del motor con su orden, páginas y bloques, y la causa de las que no aplican", async () => {
+    responde({
+      ok: true,
+      plantillas: [
+        { clave: "panorama", nombre: "Panorama", descripcion: "Cifra de casos", paginas: 1, bloques: 6 },
+        { clave: ["preguntas"], nombre: ["Preguntas"], descripcion: "Una página por sección", paginas: [7], bloques: [16] },
+        { clave: "comparaciones", nombre: "Comparaciones", descripcion: "", paginas: 1, bloques: 12 },
+        { clave: "blanco", nombre: "En blanco", descripcion: "Una página vacía", paginas: 1, bloques: 0 },
+      ],
+      avisos: [{ codigo: "plantilla_no_aplica", clave: "perfil", mensaje: "Ninguna pregunta de una opción sirve como filtro." }],
+    });
+    const lista = await apiTableroPlantillas();
+    const p = pedido();
+    expect(p.url).toBe("/api/dashboard/tablero/plantillas");
+    expect(p.init.method ?? "GET").toBe("GET");
+    expect(lista.plantillas.map((x) => x.clave)).toEqual(["panorama", "preguntas", "comparaciones", "blanco"]);
+    expect(lista.plantillas[1]).toEqual({ clave: "preguntas", nombre: "Preguntas", descripcion: "Una página por sección", paginas: 7, bloques: 16 });
+    expect(lista.avisos).toEqual([{ codigo: "plantilla_no_aplica", clave: "perfil", mensaje: "Ninguna pregunta de una opción sirve como filtro." }]);
+  });
+
+  it("descarta claves que no conoce y repetidas; un conteo raro queda en null", () => {
+    const lista = normalizarListaDePlantillas({
+      plantillas: [
+        { clave: "otra", nombre: "Otra", paginas: 1, bloques: 1 },
+        { clave: "perfil", nombre: "Perfil de la muestra", paginas: -1, bloques: "9" },
+        { clave: "perfil", nombre: "Repetida", paginas: 1, bloques: 1 },
+        "panorama",
+      ],
+      avisos: [{ codigo: "x" }, { mensaje: "Sin código", clave: "nada" }],
+    });
+    expect(lista.plantillas).toEqual([{ clave: "perfil", nombre: "Perfil de la muestra", descripcion: "", paginas: null, bloques: null }]);
+    expect(lista.avisos).toEqual([{ codigo: "aviso", clave: null, mensaje: "Sin código" }]);
+    expect(normalizarListaDePlantillas(null)).toEqual({ plantillas: [], avisos: [] });
+  });
+
+  it("un motor sin la ruta responde 404 y llega como ApiError", async () => {
+    responde({ error: { code: "E_NOT_FOUND", message: "Unknown API route" } }, 404);
+    await expect(apiTableroPlantillas()).rejects.toMatchObject({ code: "E_NOT_FOUND" });
   });
 });
 

@@ -8,7 +8,7 @@
  */
 
 import { extremosDeEscala } from "../modelo/operaciones";
-import type { Agrupacion, CategoriaDeCorte, Consulta, FuenteDelTablero, MinimoCasos, Resultado, Tablero, VariableDeFuente } from "../modelo/tipos";
+import type { Agrupacion, Celda, CategoriaDeCorte, Consulta, FuenteDelTablero, MinimoCasos, Proteccion, Resultado, Tablero, VariableDeFuente } from "../modelo/tipos";
 
 export const NOMBRE_TIPO: Record<VariableDeFuente["tipo"], string> = {
   unica: "Una opción",
@@ -45,9 +45,26 @@ export function filtrosCandidatos(fuente: FuenteDelTablero): VariableDeFuente[] 
   return fuente.variables.filter((v) => v.sirve_como_corte);
 }
 
-/** Categorías de un filtro con menos casos que el mínimo: el lector no las puede elegir. */
+/**
+ * Categorías de un filtro con pocos casos (`menos_del_minimo` de R). Con la regla de
+ * partida (`aviso`) son las de menos de `minimo_casos.insuficiente` casos y se pueden
+ * elegir; en modo estricto, las de menos de `suprimir`, que el lector no puede elegir.
+ */
 export function categoriasChicas(v: VariableDeFuente): CategoriaDeCorte[] {
   return v.categorias.filter((c) => c.menos_del_minimo);
+}
+
+/** ¿El lector puede elegir esta categoría? Con la regla de partida, siempre (sección 11 del contrato E3). */
+export function categoriaElegible(c: CategoriaDeCorte, proteccion: Proteccion): boolean {
+  return proteccion === "aviso" || !c.menos_del_minimo;
+}
+
+/** Aviso de Datos > Filtros sobre las categorías chicas de los filtros declarados. */
+export function avisoDeCategoriasChicas(cuantas: number, proteccion: Proteccion, minimo: MinimoCasos): { titulo: string; detalle: string } {
+  const umbral = proteccion === "aviso" ? minimo.insuficiente : minimo.suprimir;
+  const titulo = `${cuantas === 1 ? "1 categoría" : `${cuantas} categorías`} con menos de ${umbral} casos`;
+  if (proteccion === "aviso") return { titulo, detalle: "se muestran con la nota de base pequeña" };
+  return { titulo, detalle: cuantas === 1 ? "el lector no la puede elegir" : "el lector no las puede elegir" };
 }
 
 /** Nombre de una pregunta para el analista: el rótulo del tablero o el enunciado. */
@@ -63,17 +80,36 @@ export type EscalaConExtremos = {
 };
 
 /**
- * Escalas a las que se les pueden sumar los extremos: solo preguntas declaradas como
- * escala (`ordinal`, decisión del dueño del 2026-11-21), agrupadas por su lista de
- * opciones, con los extremos que salen de sus códigos.
+ * Listas que la app propone como escala (`escala_detectada`), con las preguntas que
+ * las comparten. El analista confirma o descarta cada una en Datos > Preguntas.
  */
-export function escalasConExtremos(fuente: FuenteDelTablero): EscalaConExtremos[] {
+export function propuestasDeEscala(fuente: FuenteDelTablero): Map<string, string[]> {
+  const porLista = new Map<string, string[]>();
+  for (const v of fuente.variables) {
+    if (v.escala_detectada !== true || !v.lista) continue;
+    porLista.set(v.lista, [...(porLista.get(v.lista) ?? []), v.variable]);
+  }
+  return porLista;
+}
+
+/** Preguntas que comparten una lista de opciones. */
+export function preguntasDeLaLista(fuente: FuenteDelTablero, lista: string): string[] {
+  return fuente.variables.filter((v) => v.lista === lista).map((v) => v.variable);
+}
+
+/**
+ * Escalas a las que se les pueden sumar los extremos: solo listas que el analista
+ * confirmó en Datos (decisión del dueño: la app propone, el analista confirma) y que
+ * tienen de 3 a 7 puntos sustantivos seguidos, con los extremos que salen de sus códigos.
+ */
+export function escalasConExtremos(fuente: FuenteDelTablero, tablero: Pick<Tablero, "escalas">): EscalaConExtremos[] {
+  const confirmadas = new Set(tablero.escalas.confirmadas);
   const porLista = new Map<string, EscalaConExtremos>();
   for (const v of fuente.variables) {
-    if (v.ordinal !== true || (v.tipo !== "escala" && v.tipo !== "unica")) continue;
+    if (!v.lista || !confirmadas.has(v.lista) || (v.tipo !== "escala" && v.tipo !== "unica")) continue;
     const extremos = extremosDeEscala(v.opciones);
     if (!extremos) continue;
-    const clave = v.lista ?? v.variable;
+    const clave = v.lista;
     const ya = porLista.get(clave);
     if (ya) ya.preguntas.push(v);
     else porLista.set(clave, { clave, preguntas: [v], extremos });
@@ -90,6 +126,57 @@ export function consultaDeFrecuencia(variable: string): Consulta {
 export function opcionesOcultas(r: Resultado | null | undefined): string[] {
   if (!r) return [];
   return r.celdas.filter((c) => c.estado === "suprimida" && c.codigo !== null && !c.segmento_codigo).map((c) => c.codigo as string);
+}
+
+/**
+ * Casos de una opción del total: los que manda R (`n`, solo con `mostrar_casos` o en
+ * modo estricto) o, si no los manda, la proporción por la base, redondeada. Sirve solo
+ * para proponer agrupaciones al analista; ninguna pantalla del lector lo publica.
+ */
+export function casosDeOpcion(c: Celda, base: number | null): number | null {
+  if (c.n !== null) return c.n;
+  if (c.valor === null || base === null) return null;
+  return Math.round(c.valor * base);
+}
+
+/**
+ * Opciones del total que se pueden juntar en "Otros", a elección del analista. Con la
+ * regla de partida, las que tienen de 1 a `umbral - 1` casos (menos de 30 respuestas con
+ * los umbrales de partida), solo si son dos o más y quedan al menos otras dos fuera del
+ * grupo; en modo estricto, las que el tablero oculta.
+ */
+export function opcionesConPocosCasos(r: Resultado | null | undefined, proteccion: Proteccion, umbral: number): string[] {
+  if (!r) return [];
+  if (proteccion === "estricta") return opcionesOcultas(r);
+  const opciones = r.celdas.filter((c) => c.estado === "publicable" && c.codigo !== null && !c.segmento_codigo);
+  const chicas = opciones
+    .filter((c) => {
+      const casos = casosDeOpcion(c, r.base);
+      return casos !== null && casos > 0 && casos < umbral;
+    })
+    .map((c) => c.codigo as string);
+  // "Otros" junta al menos dos opciones y deja al menos dos fuera; si no, la pregunta se leería peor que antes.
+  return chicas.length >= 2 && opciones.length - chicas.length >= 2 ? chicas : [];
+}
+
+/**
+ * Un ejemplo real del aviso de base pequeña: la primera categoría de un filtro (las
+ * declaradas primero) con casos y menos de `umbral`. `null` si el estudio no tiene una.
+ */
+export function ejemploDeBasePequena(
+  fuente: FuenteDelTablero,
+  tablero: Pick<Tablero, "rotulos" | "cortes">,
+  umbral: number,
+): EjemploDelMinimo | null {
+  const orden = [
+    ...tablero.cortes.variables.map((v) => fuente.variables.find((x) => x.variable === v)).filter((v): v is VariableDeFuente => !!v),
+    ...filtrosCandidatos(fuente),
+  ];
+  for (const v of orden) {
+    const c = v.categorias.find((x) => x.n > 0 && x.n < umbral);
+    if (c) return { pregunta: nombreDe(v, tablero), categoria: c.etiqueta ?? c.codigo, casos: c.n };
+  }
+  return null;
 }
 
 export type EjemploDelMinimo = { pregunta: string; categoria: string; casos: number | null };

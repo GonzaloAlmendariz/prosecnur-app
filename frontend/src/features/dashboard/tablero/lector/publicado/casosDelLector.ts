@@ -12,8 +12,8 @@
  * Archivo puro: sin React.
  */
 
-import type { CargaDeBloque, FiltroActivo } from "../modelo/contratoVista";
-import type { Filtro, Pagina } from "../modelo/tipos";
+import type { CargaDeBloque, FiltroActivo } from "../../modelo/contratoVista";
+import type { Filtro, Pagina } from "../../modelo/tipos";
 
 const clave = (fs: readonly Filtro[]) =>
   fs
