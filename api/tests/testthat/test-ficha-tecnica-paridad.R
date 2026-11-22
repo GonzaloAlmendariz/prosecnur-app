@@ -1,0 +1,231 @@
+# Ficha técnica única del estudio (estudio_ficha_tecnica.R), fase 1 de 2.
+#
+# Lo que fija este archivo: la ficha sale de una sola función; el tablero la
+# envuelve (mismas cifras); lo deducido se publica con `declarado = FALSE`; nunca
+# se publica un 0 como muestra programada; los dos márgenes y los dos efectos
+# de diseño llevan nombre propio; el margen logrado sigue su fórmula. Los
+# valores esperados se leen de las fuentes del proyecto, no se copian del
+# estudio.
+
+source("setup-load-all.R")
+
+.ftp_abrir <- function(slug, envir = parent.frame()) {
+  ruta <- system.file("reference_projects", slug, paste0(slug, ".pulso"), package = "prosecnurapp")
+  if (!nzchar(ruta)) ruta <- testthat::test_path("..", "..", "inst", "reference_projects", slug, paste0(slug, ".pulso"))
+  testthat::skip_if_not(file.exists(ruta), paste("sin el proyecto", slug))
+  copia <- withr::local_tempdir(.local_envir = envir)
+  file.copy(ruta, file.path(copia, "ref.pulso"))
+  ld <- suppressMessages(load_pulso(file.path(copia, "ref.pulso")))
+  withr::defer(session_delete(ld$session_id), envir = envir)
+  ld$session_id
+}
+
+.ftp_faltan <- function(ficha) vapply(ficha$faltan, `[[`, "", "pieza")
+
+test_that("los casos del tablero son los de la función; filas es solo nrow (acnur_acg y acrconta)", {
+  for (slug in c("acnur_acg", "acrconta")) {
+    sid <- .ftp_abrir(slug)
+    fuente <- .tablero_fuente(sid)
+    f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+    expect_identical(names(f), c("piezas", "faltan"))
+    expect_identical(f$piezas$casos$valor, .frecuencias_base_con_peso(fuente$data), label = slug)
+    expect_identical(f$piezas$casos$fuente, "dato")
+    expect_identical(f$piezas$filas$valor, nrow(fuente$data))
+    expect_identical(.tablero_ficha_datos(fuente)$casos, f$piezas$casos$valor, label = slug)
+    # Sin data, la función prepara la misma base que el tablero.
+    expect_identical(estudio_ficha_tecnica(sid)$piezas$casos$valor, f$piezas$casos$valor)
+    # Toda pieza trae sus cuatro campos.
+    for (k in names(f$piezas)) {
+      expect_true(all(c("valor", "fuente", "declarado", "definicion") %in% names(f$piezas[[k]])), label = k)
+      expect_true(f$piezas[[k]]$fuente %in% ESTUDIO_FICHA_FUENTES, label = k)
+    }
+  }
+})
+
+test_that("con un peso en 0, casos baja en 1 y filas no (acnur_acg)", {
+  sid <- .ftp_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  data <- fuente$data
+  data$peso <- 1
+  antes <- estudio_ficha_tecnica(sid, fuente$base, data)
+  data$peso[1] <- 0
+  despues <- estudio_ficha_tecnica(sid, fuente$base, data)
+  expect_identical(despues$piezas$casos$valor, antes$piezas$casos$valor - 1L)
+  expect_identical(despues$piezas$filas$valor, antes$piezas$filas$valor)
+})
+
+test_that("n_programado sale de Hojas de ruta; sin ella, Cálculo con 0 no publica un 0 (acnur_acg)", {
+  sid <- .ftp_abrir("acnur_acg")
+  s <- session_get(sid)
+  hr <- .ficha_tecnica_hojas_ruta_summary(list(hojas_ruta_config = s$hojas_ruta_config,
+                                               hojas_ruta_workspace_outputs = s$hojas_ruta_workspace_outputs))
+  calc <- .ficha_tecnica_calc_muestra_summary(list(calc_muestra_estudio = s$calc_muestra_estudio))
+  expect_gt(hr$total_interviews, 0)
+  expect_identical(calc$total_n_objetivo, 0)
+  f <- estudio_ficha_tecnica(sid)
+  expect_identical(f$piezas$n_programado$valor, as.integer(hr$total_interviews))
+  expect_identical(f$piezas$n_programado$fuente, "hojas_ruta")
+  expect_true(f$piezas$n_programado$declarado)
+  # La precisión prevista de Hojas de ruta no es un margen: lleva su n programado.
+  expect_equal(f$piezas$precision_prevista$valor$valor, hr$margin_total_estimated)
+  expect_identical(f$piezas$precision_prevista$valor$n_programado, as.integer(hr$total_interviews))
+
+  session_set(sid, "hojas_ruta_workspace_outputs", NULL)
+  sin_hr <- estudio_ficha_tecnica(sid)
+  expect_null(sin_hr$piezas$n_programado)
+  expect_true("n_programado" %in% .ftp_faltan(sin_hr))
+  expect_null(.tablero_ficha_datos(.tablero_fuente(sid))$n_programado)
+})
+
+test_that("tipo deducido con declarado = FALSE; el declarado manda (acnur_acg territorial, acrconta acreditación)", {
+  esperados <- c(acnur_acg = "territorial", acrconta = "acreditacion")
+  for (slug in names(esperados)) {
+    sid <- .ftp_abrir(slug)
+    expect_null(.planner_leer(session_get(sid))$secciones$perfiles)
+    f <- estudio_ficha_tecnica(sid)
+    expect_identical(f$piezas$tipo$valor, esperados[[slug]], label = slug)
+    expect_false(f$piezas$tipo$declarado)
+    t <- .tablero_ficha_datos(.tablero_fuente(sid))
+    expect_identical(t$tipo, esperados[[slug]])
+    expect_true("tipo" %in% unlist(t$deducidos))
+    expect_false("tipo" %in% unlist(t$faltan))
+  }
+  sid <- .ftp_abrir("acnur_acg")
+  .planner_declarar(sid, "perfiles", list(list(tipo = "aulas")), .planner_leer(session_get(sid))$revision)
+  f <- estudio_ficha_tecnica(sid)
+  expect_identical(f$piezas$tipo$valor, "aulas")
+  expect_true(f$piezas$tipo$declarado)
+  expect_identical(f$piezas$tipo$fuente, "ficha_estudio")
+})
+
+test_that("campo deducido de la fecha de Monitoreo sobre los casos que cuentan; ilegible queda en faltan", {
+  sid <- .ftp_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  dv <- session_get(sid)$monitoreo_config$date_var
+  expect_true(dv %in% names(fuente$data))
+  fechas <- substr(as.character(fuente$data[[dv]][.peso_vec(fuente$data) > 0]), 1, 10)
+  f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  expect_identical(f$piezas$campo$valor, list(inicio = min(fechas), fin = max(fechas)))
+  expect_identical(f$piezas$campo$fuente, "monitoreo")
+  expect_false(f$piezas$campo$declarado)
+  # Solo los casos que cuentan: sin el caso de la fecha mínima, el inicio cambia.
+  data <- fuente$data
+  data$peso <- ifelse(substr(as.character(data[[dv]]), 1, 10) == min(fechas), 0, 1)
+  expect_gt(estudio_ficha_tecnica(sid, fuente$base, data)$piezas$campo$valor$inicio, min(fechas))
+  # La declarada manda.
+  .planner_declarar(sid, "ventana", list(inicio = "2026-03-02", fin = "2026-03-21"), .planner_leer(session_get(sid))$revision)
+  d <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  expect_identical(d$piezas$campo$valor, list(inicio = "2026-03-02", fin = "2026-03-21"))
+  expect_true(d$piezas$campo$declarado)
+
+  # acrconta: la fecha de Monitoreo no se puede leer como fecha; no se inventa.
+  sid2 <- .ftp_abrir("acrconta")
+  f2 <- estudio_ficha_tecnica(sid2)
+  expect_null(f2$piezas$campo)
+  falta <- Filter(function(x) identical(x$pieza, "campo"), f2$faltan)
+  expect_length(falta, 1L)
+  expect_match(falta[[1]]$motivo, "no se pudo leer como fecha")
+  expect_true("campo" %in% unlist(.tablero_ficha_datos(.tablero_fuente(sid2))$faltan))
+})
+
+test_that("margen logrado con su fórmula, con y sin población finita; sin z queda en faltan", {
+  sid <- .ftp_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  calc <- .ficha_tecnica_calc_muestra_summary(list(calc_muestra_estudio = session_get(sid)$calc_muestra_estudio))
+  z <- as.numeric(calc$z)
+  expect_length(z, 1L)
+  f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  n <- f$piezas$casos$valor
+  expect_equal(f$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n), tolerance = 1e-9)
+  expect_identical(f$piezas$margen_logrado$valor$n_efectivo, as.numeric(n))
+  expect_null(f$piezas$margen_logrado$valor$poblacion)
+  expect_equal(f$piezas$confianza$valor$z, z)
+
+  # Con universo declarado (número conocido), corrección por población finita.
+  session_set(sid, "calc_muestra_representatividad",
+              list(schema = "representatividad_v1",
+                   universo = list(nivel = "distrito", etiqueta = "Distrito A", poblacion = 15000, inferido = FALSE)))
+  g <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  N <- 15000
+  expect_equal(g$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n) * sqrt((N - n) / (N - 1)), tolerance = 1e-9)
+
+  # Con pesos: n efectivo de Kish de la ponderación.
+  data <- fuente$data
+  attr(data, "ponderacion_estado") <- list(status = "aplicada", modo = "raking", n_eff = 911.2, deff = n / 911.2)
+  h <- estudio_ficha_tecnica(sid, fuente$base, data)
+  expect_equal(h$piezas$margen_logrado$valor$valor,
+               z * sqrt(0.25 / 911.2) * sqrt((N - n) / (N - 1)), tolerance = 1e-9)
+
+  # acrconta: sin Cálculo ni Hojas de ruta no hay z; no se inventa un 1.96.
+  sid2 <- .ftp_abrir("acrconta")
+  f2 <- estudio_ficha_tecnica(sid2)
+  expect_null(f2$piezas$margen_logrado)
+  expect_null(f2$piezas$confianza)
+  expect_true(all(c("margen_logrado", "confianza") %in% .ftp_faltan(f2)))
+})
+
+test_that("margen de diseño por componente; efecto de diseño de los pesos y del cálculo con nombres distintos (acnur_acg)", {
+  sid <- .ftp_abrir("acnur_acg")
+  calc <- .ficha_tecnica_calc_muestra_summary(list(calc_muestra_estudio = session_get(sid)$calc_muestra_estudio))
+  f <- estudio_ficha_tecnica(sid)
+  md <- f$piezas$margen_diseno$valor
+  expect_length(md, length(calc$components))
+  expect_identical(vapply(md, `[[`, "", "componente"),
+                   vapply(seq_along(calc$components), function(i) .ficha_tecnica_calc_component_label(calc$components[[i]], i), ""))
+  expect_equal(vapply(md, `[[`, 0, "valor"), as.numeric(calc$e))
+  expect_identical(f$piezas$margen_diseno$fuente, "calculo")
+  expect_equal(vapply(f$piezas$deff_diseno$valor, `[[`, 0, "valor"), as.numeric(calc$deff))
+  # Sin ponderación aplicada no hay efecto de diseño de los pesos, y se dice.
+  expect_null(f$piezas$deff_pesos)
+  expect_true("deff_pesos" %in% .ftp_faltan(f))
+  expect_false("deff" %in% names(f$piezas))
+
+  fuente <- .tablero_fuente(sid)
+  data <- fuente$data
+  attr(data, "ponderacion_estado") <- list(status = "aplicada", modo = "raking", n_eff = 1200, deff = 1.069)
+  g <- estudio_ficha_tecnica(sid, fuente$base, data)
+  expect_equal(g$piezas$deff_pesos$valor, 1.069)
+  expect_identical(g$piezas$ponderacion$valor$deff_pesos, 1.069)
+  expect_false(identical(g$piezas$deff_pesos$definicion, g$piezas$deff_diseno$definicion))
+  # En el tablero: margen de diseño, confianza y n programado viajan; el deff de los pesos sigue en ponderacion.
+  t <- .tablero_ficha_datos(fuente)
+  expect_identical(vapply(t$margen_diseno, `[[`, "", "componente"), vapply(md, `[[`, "", "componente"))
+  expect_equal(t$confianza, round(2 * stats::pnorm(as.numeric(calc$z)) - 1, 4))
+  expect_equal(t$margen_logrado, f$piezas$margen_logrado$valor$valor)
+})
+
+test_that("universo: el marco de Cálculo solo si es un número único mayor que 0; si no, faltan con su causa", {
+  sid <- .ftp_abrir("acnur_acg")
+  f <- estudio_ficha_tecnica(sid)
+  expect_null(f$piezas$universo)
+  expect_true("universo" %in% .ftp_faltan(f))
+  # Un marco único en Cálculo se publica como deducido.
+  est <- session_get(sid)$calc_muestra_estudio
+  est$componentes <- lapply(est$componentes, function(c) { c$marco$marco_validado <- 4200L; c })
+  session_set(sid, "calc_muestra_estudio", est)
+  g <- estudio_ficha_tecnica(sid)
+  expect_identical(g$piezas$universo$valor$poblacion, 4200L)
+  expect_identical(g$piezas$universo$fuente, "calculo")
+  expect_false(g$piezas$universo$declarado)
+  # Marcos distintos por componente: no se suman ni se elige uno.
+  est$componentes[[2]]$marco$marco_validado <- 900L
+  session_set(sid, "calc_muestra_estudio", est)
+  h <- estudio_ficha_tecnica(sid)
+  expect_null(h$piezas$universo)
+  expect_match(Filter(function(x) identical(x$pieza, "universo"), h$faltan)[[1]]$motivo, "marcos distintos")
+})
+
+test_that("fase 2: la ficha de Analítica frente a la función única", {
+  skip("fase 2: Analítica aún compone su propia ficha")
+  # Lo que hoy diverge en acnur_acg: Analítica publica "Muestra calculada = 0"
+  # (suma de `n_objetivo` de Cálculo); la función única da 1200 programadas de
+  # Hojas de ruta y nunca un 0.
+  sid <- .ftp_abrir("acnur_acg")
+  cfg <- .analitica_ficha_contextual_cfg(sid, .analitica_get_config(sid), include_panel = FALSE)
+  kpis <- .analitica_ficha_kpis(cfg)
+  etiquetas <- vapply(kpis, `[[`, "", "label")
+  f <- estudio_ficha_tecnica(sid)
+  expect_false("Muestra calculada" %in% etiquetas)
+  expect_identical(kpis[[match("Encuestas programadas", etiquetas)]]$value,
+                   format(f$piezas$n_programado$valor, big.mark = ","))
+})

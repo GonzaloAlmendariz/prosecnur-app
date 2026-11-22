@@ -81,6 +81,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   # ficha técnica (dashboard_tablero_ficha.R)
   "ficha", "ponderacion", "modo", "columna", "n_efectivo", "deff", "campo", "inicio", "fin", "universo",
   "poblacion", "faltan",
+  # ficha técnica única (estudio_ficha_tecnica.R): márgenes, confianza, muestra programada y deducidos
+  "n_programado", "margen_diseno", "margen_logrado", "confianza", "componente", "deducidos",
   # modo de las cifras (dashboard_tablero_modo.R): documento y aviso de base pequeña
   "proteccion", "mostrar_casos", "umbral",
   # territorio de los mapas (dashboard_tablero_geo.R): resultado de un mapa y recursos/geo.json

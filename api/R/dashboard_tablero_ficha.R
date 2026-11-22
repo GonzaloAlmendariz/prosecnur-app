@@ -5,40 +5,28 @@
 # el resultado de ese bloque en cada estado (siempre el mismo: no responde a
 # filtros). El navegador no calcula ni deduce ninguno.
 #
-# Qué trae y de dónde sale cada dato (nada se inventa; lo que el proyecto no
-# declara va null y el bloque lo omite):
+# Este archivo es el envoltorio de la ficha técnica única del estudio
+# (`estudio_ficha_tecnica`, estudio_ficha_tecnica.R): de allí sale cada dato, su
+# fuente y si está declarado. Aquí solo se elige qué viaja y con qué forma.
 #
-#   casos        casos con peso > 0 de la base analítica activa, con el universo
-#                de análisis aplicado: `.frecuencias_base_con_peso`, la misma
-#                función del conteo de casos del tablero (`.tablero_medida_conteo`).
-#                Nivel: el estudio (base activa). Con menos de `suprimir` casos,
-#                null, como el conteo.
-#   base         nombre de la base analítica de la ficha (`fuente$base`): la del
-#                bloque (varias bases, contrato E3 §15). En el paquete viaja como su
-#                código (`b1`...), nunca el nombre interno.
-#   base_datos   el mismo nombre, con el campo con que el tablero nombra una base.
-#   rotulo_base  rótulo visible de la base (`.tablero_rotulo_base`).
-#   bases        solo con `aspecto.todas_las_bases` = true en el bloque: una ficha
-#                por cada base que usa el tablero (sin `bases` anidado), en el orden
-#                de `.tablero_bases_usadas` (decisión D5).
-#   ponderado    si las cifras salen con peso (`fuente$ponderado`).
-#   ponderacion  estado de la ponderación con que salen las cifras, el mismo de la
-#                vista previa de Frecuencias (`.frecuencias_preview_ponderacion`):
-#                estado ("aplicada", "no_aplicada" o "sin_config"), modo, columna
-#                del peso, n efectivo de Kish y efecto de diseño. Datos, no el
-#                sello en prosa: el rótulo lo pone la pantalla.
-#   tipo         tipo de estudio DECLARADO en la Ficha del estudio (perfiles del
-#                Planner: territorial, aulas, telefonico o acreditacion). Lo que
-#                la app deduce para fijar los modos no cuenta como declarado.
-#   campo        ventana de campo DECLARADA en la Ficha del estudio, {inicio, fin}
-#                en AAAA-MM-DD. La propuesta que sale del cronograma no cuenta.
-#   universo     universo que Cálculo de muestra DECLARÓ
-#                (`calc_muestra_representatividad`, ADR 0123 Q1): {nivel,
-#                etiqueta, poblacion}. Uno deducido (`inferido`) no cuenta.
-#   minimo_casos los umbrales del documento.
-#   faltan       los datos de la Ficha del estudio que no están declarados
-#                ("tipo", "campo", "universo"), para que el editor diga qué falta.
-#                La vista publicada no lo muestra.
+#   casos          pieza `casos` (peso > 0, la del conteo de casos del tablero).
+#                  Nivel: la base. Con menos de `suprimir` casos, null, como el
+#                  conteo. `filas` (nrow) no viaja: es trazabilidad.
+#   base, base_datos, rotulo_base, bases, ponderado: como antes (contrato E3 §15).
+#   ponderacion    {estado, modo, columna, n_efectivo, deff}; `deff` es el efecto
+#                  de diseño de los pesos (`deff_pesos` de la función).
+#   tipo, campo, universo  valor de su pieza, declarado o deducido; lo que no se
+#                  puede componer va null.
+#   n_programado   encuestas programadas (Hojas de ruta, luego Cálculo); null si
+#                  no hay o si es 0.
+#   margen_diseno  [{componente, valor}]: el `e` de cada componente de Cálculo.
+#   margen_logrado proporción, margen con la muestra lograda (ver la función).
+#   confianza      nivel de confianza (proporción) con que se calcula el margen.
+#   minimo_casos   los umbrales del documento.
+#   faltan         de "tipo", "campo" y "universo", los que no tienen valor.
+#   deducidos      de las piezas que viajan, las que la app dedujo
+#                  (`declarado = FALSE`), para que el editor pida confirmarlas.
+#                  La vista publicada no muestra ni `faltan` ni `deducidos`.
 #
 # Forma del resultado (aditiva; la medida "ficha" solo la produce este archivo):
 #   {medida: "ficha", variables: [], cruce: null, corte: [], ponderado, escala:
@@ -48,55 +36,9 @@
 
 TABLERO_FICHA_DECLARABLES <- c("tipo", "campo", "universo")
 
-# Texto no vacío o NULL.
-.tablero_ficha_texto <- function(x) {
-  v <- trimws(as.character(x %||% "")[1])
-  if (is.na(v) || !nzchar(v)) NULL else v
-}
-
-.tablero_ficha_numero <- function(x) {
-  v <- suppressWarnings(as.numeric(x %||% NA_real_)[1])
-  if (is.finite(v)) v else NULL
-}
-
-# Tipo de estudio declarado (Ficha del estudio, ADR 0124: un estudio, un tipo).
-.tablero_ficha_tipo <- function(s) {
-  decl <- .planner_leer(s)$secciones$perfiles
-  if (is.null(decl) || !length(decl$valor)) return(NULL)
-  tipo <- .tablero_ficha_texto(decl$valor[[1]]$tipo)
-  if (is.null(tipo) || !tipo %in% PLANNER_TIPOS_PERFIL) return(NULL)
-  tipo
-}
-
-# Ventana de campo declarada, o NULL.
-.tablero_ficha_campo <- function(s) {
-  decl <- .planner_leer(s)$secciones$ventana
-  if (is.null(decl)) return(NULL)
-  inicio <- .tablero_ficha_texto(decl$valor$inicio)
-  fin <- .tablero_ficha_texto(decl$valor$fin)
-  if (is.null(inicio) || is.null(fin)) return(NULL)
-  list(inicio = inicio, fin = fin)
-}
-
-# Universo declarado por Cálculo de muestra, o NULL.
-.tablero_ficha_universo <- function(s) {
-  u <- (s[["calc_muestra_representatividad"]] %||% list())$universo
-  if (!is.list(u) || isTRUE(u$inferido)) return(NULL)
-  etiqueta <- .tablero_ficha_texto(u$etiqueta)
-  if (is.null(etiqueta)) return(NULL)
-  poblacion <- .tablero_ficha_numero(u$poblacion)
-  list(nivel = .tablero_ficha_texto(u$nivel), etiqueta = etiqueta,
-       poblacion = if (is.null(poblacion)) NULL else as.integer(round(poblacion)))
-}
-
-# Ponderación con que salen las cifras, como datos.
-.tablero_ficha_ponderacion <- function(fuente) {
-  cfg <- .analitica_cfg_with_effective_source(fuente$sid, .analitica_get_config(fuente$sid))
-  p <- .frecuencias_preview_ponderacion(fuente$data, .analitica_ponderacion_cfg_base(fuente$sid, fuente$base, cfg))
-  nulo <- function(x) if (is.null(x) || (length(x) == 1L && is.na(x))) NULL else x
-  list(estado = nulo(p$estado) %||% "sin_config", modo = nulo(p$modo), columna = nulo(p$peso_columna),
-       n_efectivo = nulo(p$n_efectivo), deff = nulo(p$deff))
-}
+# Piezas de la función que viajan en la ficha del tablero y pueden ser deducidas.
+TABLERO_FICHA_PIEZAS <- c("tipo", "campo", "universo", "n_programado", "margen_diseno",
+                          "margen_logrado", "confianza")
 
 #' Datos de la ficha técnica del tablero
 #'
@@ -106,25 +48,31 @@ TABLERO_FICHA_DECLARABLES <- c("tipo", "campo", "universo")
 #' @keywords internal
 .tablero_ficha_datos <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO) {
   minimo <- .tablero_minimo_normalizar(minimo)
-  s <- session_get(fuente$sid)
-  # La misma cifra que el conteo de casos de un bloque Cifra.
-  conteo <- .tablero_medida_conteo(fuente, fuente$data, list(variables = list()), minimo)
-  casos <- if (identical(conteo$celdas[[1]]$estado, "publicable")) as.integer(conteo$base) else NULL
-  declarados <- list(tipo = .tablero_ficha_tipo(s), campo = .tablero_ficha_campo(s),
-                     universo = .tablero_ficha_universo(s))
-  faltan <- TABLERO_FICHA_DECLARABLES[vapply(declarados[TABLERO_FICHA_DECLARABLES], is.null, logical(1))]
+  et <- estudio_ficha_tecnica(fuente$sid, fuente$base, fuente$data)
+  p <- et$piezas
+  casos <- p$casos$valor
+  pond <- p$ponderacion$valor
+  valor <- function(k) p[[k]]$valor
+  presentes <- intersect(TABLERO_FICHA_PIEZAS, names(p))
+  deducidos <- presentes[!vapply(p[presentes], function(x) isTRUE(x$declarado), logical(1))]
   list(
-    casos = casos,
+    casos = if (casos >= minimo$suprimir) casos else NULL,
     base = fuente$base,
     base_datos = fuente$base,
     rotulo_base = fuente$rotulo_base %||% NA_character_,
     ponderado = isTRUE(fuente$ponderado),
-    ponderacion = .tablero_ficha_ponderacion(fuente),
-    tipo = declarados$tipo,
-    campo = declarados$campo,
-    universo = declarados$universo,
+    ponderacion = list(estado = pond$estado, modo = pond$modo, columna = pond$columna,
+                       n_efectivo = pond$n_efectivo, deff = pond$deff_pesos),
+    tipo = valor("tipo"),
+    campo = valor("campo"),
+    universo = valor("universo"),
+    n_programado = valor("n_programado"),
+    margen_diseno = valor("margen_diseno"),
+    margen_logrado = valor("margen_logrado")$valor,
+    confianza = valor("confianza")$nivel,
     minimo_casos = minimo,
-    faltan = as.list(faltan)
+    faltan = as.list(setdiff(TABLERO_FICHA_DECLARABLES, names(p))),
+    deducidos = as.list(deducidos)
   )
 }
 

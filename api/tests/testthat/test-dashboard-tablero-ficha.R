@@ -1,10 +1,12 @@
 # Ficha técnica del tablero (plan del Dashboard, etapa E4; dashboard_tablero_ficha.R).
 #
-# Lo que fija este archivo: los casos salen de la misma función que el conteo
-# de casos del tablero; tipo de estudio, ventana de campo y universo solo si
-# están DECLARADOS (lo deducido no cuenta y lo que falta va null); la ficha no
-# responde al filtro del lector; se pide por POST /resolver como cualquier
-# bloque (por id) o con `ficha: true`, y viaja en el paquete.
+# Lo que fija este archivo: la ficha del tablero envuelve la ficha técnica única
+# (`estudio_ficha_tecnica`); los casos salen de la misma función que el conteo
+# de casos del tablero; tipo, campo y universo se publican declarados o
+# deducidos, y lo deducido se nombra en `deducidos`; lo que no se puede componer
+# va null y en `faltan`; la ficha no responde al filtro del lector; se pide por
+# POST /resolver como cualquier bloque (por id) o con `ficha: true`, y viaja en
+# el paquete.
 
 source("setup-load-all.R")
 
@@ -36,7 +38,7 @@ source("setup-load-all.R")
               consulta = list(medida = "conteo", variables = list()))))))
 }
 
-test_that("sin nada declarado: casos, base y ponderación del motor; tipo, campo y universo en null (acnur_acg)", {
+test_that("sin nada declarado: casos, base y ponderación del motor; tipo y campo deducidos, universo en null (acnur_acg)", {
   sid <- .tf_abrir()
   fuente <- .tablero_fuente(sid)
   f <- .tablero_ficha_datos(fuente)
@@ -49,14 +51,21 @@ test_that("sin nada declarado: casos, base y ponderación del motor; tipo, campo
   expect_false(f$ponderado)
   expect_identical(f$ponderacion$estado, "sin_config")
   expect_null(f$ponderacion$columna)
-  expect_null(f$tipo)
-  expect_null(f$campo)
-  expect_null(f$universo)
-  expect_identical(unlist(f$faltan), c("tipo", "campo", "universo"))
-  expect_identical(f$minimo_casos, TABLERO_MINIMO_DEFECTO)
-  # Lo deducido para fijar los modos no es una declaración.
+  # Lo deducido se publica y se nombra (la Ficha del estudio no declara nada).
   s <- session_get(sid)
   expect_null(.planner_leer(s)$secciones$perfiles)
+  expect_null(.planner_leer(s)$secciones$ventana)
+  et <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)$piezas
+  expect_identical(f$tipo, et$tipo$valor)
+  expect_identical(f$campo, et$campo$valor)
+  expect_identical(unlist(f$deducidos), c("tipo", "campo"))
+  expect_null(f$universo)
+  expect_identical(unlist(f$faltan), "universo")
+  expect_identical(f$n_programado, et$n_programado$valor)
+  expect_identical(f$margen_logrado, et$margen_logrado$valor$valor)
+  expect_identical(f$minimo_casos, TABLERO_MINIMO_DEFECTO)
+  # La trazabilidad (`filas`) no viaja: es una clave prohibida del paquete.
+  expect_false("filas" %in% names(f))
 })
 
 test_that("con la Ficha del estudio y Cálculo declarados, trae tipo, campo y universo; lo inferido no cuenta (acnur_acg)", {
@@ -72,9 +81,10 @@ test_that("con la Ficha del estudio y Cálculo declarados, trae tipo, campo y un
   expect_identical(f$campo, list(inicio = "2026-03-02", fin = "2026-03-21"))
   expect_identical(f$universo, list(nivel = "distrito", etiqueta = "Lima Metropolitana", poblacion = 15000L))
   expect_identical(f$faltan, list())
+  expect_false(any(c("tipo", "campo", "universo") %in% unlist(f$deducidos)))
   expect_identical(f$minimo_casos, list(suprimir = 6L, insuficiente = 40L))
 
-  # Un universo deducido (no declarado por quien diseña la muestra) no se publica.
+  # Un universo inferido en Cálculo no es una declaración; sin marco ni texto, falta.
   rep <- session_get(sid)$calc_muestra_representatividad
   rep$universo$inferido <- TRUE
   session_set(sid, "calc_muestra_representatividad", rep)
@@ -148,11 +158,12 @@ test_that("POST /resolver: la ficha por id del bloque guardado y con ficha: true
   expect_identical(r$status, 200L)
   expect_identical(r$json$resultados$ficha$medida, "ficha")
   expect_null(r$json$ficha)
-  # El JSON lleva null en lo no declarado, no {} ni la clave ausente.
+  # El JSON lleva null en lo que no se puede componer, no {} ni la clave ausente,
+  # y la lista de lo deducido.
   txt <- .tablero_cuerpo_json(r$json)
-  expect_match(txt, "\"tipo\":null", fixed = TRUE)
-  expect_match(txt, "\"campo\":null", fixed = TRUE)
   expect_match(txt, "\"universo\":null", fixed = TRUE)
+  expect_match(txt, "\"tipo\":\"territorial\"", fixed = TRUE)
+  expect_match(txt, "\"deducidos\":[\"tipo\",\"campo\"]", fixed = TRUE)
 })
 
 test_that("la ficha viaja en el estado sin filtro del paquete y pasa la lista cerrada (acnur_acg)", {
@@ -173,6 +184,11 @@ test_that("la ficha viaja en el estado sin filtro del paquete y pasa la lista ce
   expect_identical(ficha$casos, 1283L)
   expect_identical(ficha$tipo, "territorial")
   expect_identical(ficha$universo$poblacion, 1200L)
+  # Las piezas nuevas pasan la lista cerrada del paquete (margen por componente con su nombre).
+  expect_equal(ficha$n_programado, estudio_ficha_tecnica(sid)$piezas$n_programado$valor)
+  expect_true(all(c("componente", "valor") %in% names(ficha$margen_diseno[[1]])))
+  expect_true(is.numeric(ficha$margen_logrado))
+  expect_length(ficha$deducidos, 0L)
   # Con filtro no se repite: describe el estudio completo.
   con <- .tablero_paquete_leer(file.path(destino, "datos", "p1", "E2_sex=1.json"))
   expect_false("ficha" %in% vapply(con$resultados, `[[`, "", "bloque"))
