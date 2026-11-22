@@ -3,7 +3,8 @@
 # `.tablero_paquete_armar(sid, destino)` escribe una carpeta que funciona sin
 # servidor:
 #
-#   indice.json                    lista de archivos con su tamaño y el resumen
+#   indice.json                    lista de archivos con su tamaño, el resumen y la lista de
+#                                  opciones de cada pregunta del tablero (`.tablero_paquete_listas`)
 #   tablero.json                   el documento normalizado, con su schema, sin la nota
 #                                  del expositor ni las preguntas excluidas
 #   datos/<pagina>/todos.json      bloques que el visor lee sin filtro (y la ficha técnica)
@@ -84,7 +85,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   "cifra", "areas", "ubigeo", "base_pequena", "centro", "sin_area", "motivo", "procedencia", "fuente", "licencia",
   "vista", "estudio", "contorno", "anillos", "emparejadas", "geo",
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
-  "sin_casos"
+  "sin_casos",
+  # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)
+  "listas", "lista", "confirmada", "opciones", "no_sustantiva"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -207,6 +210,57 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   })
 }
 
+# Preguntas que usa el documento: las de cada consulta, su segmento, sus ítems y su
+# filtro fijo, el filtro de cada página, los filtros declarados y la variable
+# territorial.
+.tablero_paquete_variables_usadas <- function(documento) {
+  out <- c(as.character(unlist(documento$cortes$variables)), documento$territorio$variable)
+  for (p in documento$paginas) {
+    out <- c(out, p$filtro$variable)
+    for (b in p$bloques) {
+      q <- b$consulta
+      if (is.null(q)) next
+      out <- c(out, as.character(unlist(q$variables)), q$cruce,
+               as.character(unlist(lapply(q$items, `[[`, "variables"))), q$filtro$variable)
+    }
+  }
+  unique(as.character(out))
+}
+
+#' Lista de opciones de cada pregunta que usa el tablero, para los colores por lista del visor
+#'
+#' La misma forma que arma la app (`listasDePreguntas` de paletas.ts), con las
+#' opciones completas: por pregunta, el `list_name` de su lista, si se pinta como
+#' escala (`.tablero_escala_pintada`), si el analista la confirmó y las opciones
+#' de la lista en orden con código, rótulo del instrumento y la marca
+#' `no_sustantiva` de `GET /fuente` (null fuera de una escala). Como en la app,
+#' las opciones de una lista son las de su primera pregunta en el cuestionario que
+#' tenga dos o más, y una lista de una sola opción no se lista (no hay nada que
+#' distinguir por color). Sin número de casos. Orden: el del cuestionario.
+#' @return Lista de `{variable, lista, escala, confirmada, opciones}`.
+#' @keywords internal
+.tablero_paquete_listas <- function(fuente, documento) {
+  resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
+  usadas <- .tablero_paquete_variables_usadas(documento)
+  primera <- list()
+  for (v in resumen$variables) {
+    if (is.na(v$lista) || length(v$opciones) < 2L || !is.null(primera[[v$lista]])) next
+    primera[[v$lista]] <- v
+  }
+  out <- list()
+  for (v in resumen$variables) {
+    if (!v$variable %in% usadas || is.na(v$lista) || is.null(primera[[v$lista]])) next
+    origen <- primera[[v$lista]]
+    out[[length(out) + 1L]] <- list(
+      variable = v$variable, lista = v$lista,
+      escala = isTRUE(.tablero_escala_pintada(fuente, v$lista)),   # dashboard_tablero_resolver.R
+      confirmada = .tablero_escala_confirmada(fuente, v$lista),
+      opciones = lapply(origen$opciones, function(o) list(codigo = o$codigo, etiqueta = o$etiqueta,
+                                                          no_sustantiva = o$no_sustantiva)))
+  }
+  out
+}
+
 #' Estados de filtro del paquete: sin filtro, cada categoría de cada filtro y,
 #' si el documento lo permite, cada par de categorías de dos filtros distintos.
 #' @keywords internal
@@ -301,7 +355,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # archivo ordena esos filtros por su lugar en `cortes.variables` (uno no
 # declarado va al final, en su orden). Estas funciones son el mismo cálculo en R:
 # el paquete escribe cada archivo con el nombre que el visor va a pedir. Las tres
-# listas de tipos se comparan con el frontend en test-dashboard-tablero-paquete.R.
+# listas de tipos y las medidas con segmento se comparan con el frontend en
+# test-dashboard-tablero-paquete.R.
 
 # Tipos que no piden cifras (`SIN_DATOS` de corteDeBloque.ts).
 .TABLERO_VISOR_SIN_DATOS <- c("texto", "imagen", "ficha_tecnica", "corte", "comparar")
@@ -309,11 +364,26 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 .TABLERO_VISOR_CON_SEGMENTO <- c("cruce", "mapa_calor", "lineas", "dispersion")
 # Tipos con la variable territorial como pregunta propia (`territorio: true` en catalogo.ts).
 .TABLERO_VISOR_TERRITORIO <- c("mapa_cobertura", "mapa_resultado", "areas")
+# Medidas que parten por `consulta.cruce` un bloque de otro tipo (`segmentoDe`).
+.TABLERO_VISOR_MEDIDAS_CON_SEGMENTO <- c("cruce", "promedio")
+
+#' Variable que parte el bloque en segmentos, o NULL (`segmentoDe` de corteDeBloque.ts)
+#'
+#' Un tipo partido por naturaleza (`CON_SEGMENTO`) usa su `cruce`; un tipo
+#' territorial nunca (su segmento es la pregunta territorial, que ya es propia);
+#' cualquier otro, si su medida es `cruce` o `promedio` y tiene `cruce`: es como
+#' lo cuenta el resolver.
+#' @keywords internal
+.tablero_visor_segmento <- function(b) {
+  q <- b$consulta
+  if (b$tipo %in% .TABLERO_VISOR_CON_SEGMENTO) return(q$cruce)
+  if (b$tipo %in% .TABLERO_VISOR_TERRITORIO) return(NULL)
+  if (isTRUE(q$medida %in% .TABLERO_VISOR_MEDIDAS_CON_SEGMENTO)) q$cruce else NULL
+}
 
 .tablero_visor_propias <- function(b, territorio) {
   q <- b$consulta
-  seg <- if (b$tipo %in% .TABLERO_VISOR_CON_SEGMENTO) q$cruce else NULL
-  unique(c(as.character(unlist(q$variables)), seg,
+  unique(c(as.character(unlist(q$variables)), .tablero_visor_segmento(b),
            if (!is.null(territorio) && b$tipo %in% .TABLERO_VISOR_TERRITORIO) territorio$variable))
 }
 
@@ -357,7 +427,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     else aplica[[length(aplica) + 1L]] <- f
   }
   # Un bloque partido por un segmento admite un solo filtro.
-  if (b$tipo %in% .TABLERO_VISOR_CON_SEGMENTO && !is.null(b$consulta$cruce) && length(aplica) >= 2L) {
+  if (!is.null(.tablero_visor_segmento(b)) && length(aplica) >= 2L) {
     fuera <- aplica[-1]
     aplica <- aplica[1]
     for (f in fuera) {
@@ -868,6 +938,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     ),
     carpetas = list("recursos"),
     recursos = recursos,
+    listas = .tablero_paquete_listas(fuente, documento),
     archivos = archivos,
     # Sin contar indice.json ni indice.js, que no pueden declarar su propio tamaño.
     peso_total_bytes = sum(vapply(archivos, `[[`, integer(1), "bytes"))

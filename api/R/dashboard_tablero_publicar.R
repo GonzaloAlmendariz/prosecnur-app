@@ -21,8 +21,12 @@
 #        -> datos_personales -> comprimir; status "done" con result_data
 #        {ok: true, file_id, filename, size, carpeta, resumen, ...} o
 #        {ok: false, error: {code, status, message, details}} sin archivos.
+#   GET  /api/dashboard/tablero/publicados -> los paquetes registrados en la sesión
+#        (`.tablero_publicados`)
 
 TABLERO_PUBLICAR_KIND <- "dashboard.tablero_paquete"
+# Kind del entregable registrado (catálogo de entregables_catalogo.R, ADR 0133).
+TABLERO_PUBLICAR_ENTREGABLE <- "dashboard_tablero_paquete"
 
 # Estimación del resumen, medida el 2026-11-22 en acnur_acg con tres filtros
 # declarados y la base ya preparada (carga de la máquina cerca de 10): Panorama
@@ -194,7 +198,7 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
         file.copy(j$result_path, out_path, overwrite = TRUE)
         unlink(j$result_path)
       }
-      meta <- .register_output_file(sid, "dashboard_tablero_paquete", out_path, original_name = filename)
+      meta <- .register_output_file(sid, TABLERO_PUBLICAR_ENTREGABLE, out_path, original_name = filename)
       entregable_respuesta(list(
         ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
         # Solo el nombre de la carpeta: la ruta de la sesión no se publica.
@@ -220,7 +224,7 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
   if (!length(documento$paginas)) {
     stop_api(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
   }
-  filename <- .export_filename(sid, "dashboard_tablero_paquete", "zip",
+  filename <- .export_filename(sid, TABLERO_PUBLICAR_ENTREGABLE, "zip",
                                detalle = documento$identidad$titulo)
   carpeta <- file.path(s$dir, "downloads", paste0("tablero_", uuid::UUIDgenerate()))
   state_path <- job_save_rds(sid, "tablero_paquete_estado", s)
@@ -243,4 +247,63 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
     }
   )
   list(ok = TRUE, job_id = job_id, kind = TABLERO_PUBLICAR_KIND)
+}
+
+# --- Publicados (lectura pura) ---------------------------------------------------------
+
+# Índice de un zip publicado, o NULL si el archivo ya no está o no trae un
+# indice.json legible. NULL no se traga: quien llama lo lista sin cifras y avisa.
+.tablero_publicados_indice <- function(path) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !file.exists(path)) return(NULL)
+  leer <- function() {
+    con <- unz(path, "indice.json", encoding = "UTF-8")
+    on.exit(close(con), add = TRUE)
+    readLines(con, warn = FALSE)
+  }
+  # Un zip roto o sin índice se reporta como no disponible (aviso con su causa), no como error de la ruta.
+  tryCatch(jsonlite::fromJSON(paste(leer(), collapse = "\n"), simplifyVector = FALSE),
+           error = function(e) NULL, warning = function(w) NULL)
+}
+
+#' Paquetes del tablero publicados en la sesión
+#'
+#' Lee el registro de entregables de la sesión (`s$files`, kind
+#' `dashboard_tablero_paquete`): es lo único que el contrato de artefactos
+#' registra, y no viaja en el `.pulso` (los entregables se guardan al lado del
+#' proyecto, ADR 0005 y 0133), así que el alcance es la sesión (`alcance:
+#' "sesion"`). Por paquete: `file_id` (descarga por /api/files/<id>/download),
+#' `archivo` (nombre público), `fecha` (registro, UTC), `peso_bytes` (del zip),
+#' `disponible` y, leídos del `indice.json` del zip, `paginas`, `bloques` y
+#' `combinaciones` (estados de filtro del lector: sin filtro, cada categoría y
+#' cada par). `guardado_en`: la copia junto al proyecto, o null. Del más reciente
+#' al más antiguo.
+#'
+#' Un zip que ya no está o no se puede leer se lista igual con `disponible:
+#' false` y sin las cifras del índice, y lleva el aviso `paquete_sin_archivo`.
+#' @return `list(alcance, publicados, avisos)`.
+#' @keywords internal
+.tablero_publicados <- function(s) {
+  metas <- Filter(function(m) is.list(m) && identical(m$kind, TABLERO_PUBLICAR_ENTREGABLE), s$files %||% list())
+  metas <- unname(metas)
+  # Del más reciente al más antiguo; a igual segundo, el último registrado primero.
+  fechas <- vapply(metas, function(m) as.character(m$uploaded_at %||% ""), character(1))
+  metas <- metas[order(fechas, seq_along(metas), decreasing = TRUE)]
+  avisos <- list()
+  publicados <- lapply(metas, function(m) {
+    ix <- .tablero_publicados_indice(m$path)
+    if (is.null(ix)) {
+      avisos[[length(avisos) + 1L]] <<- list(
+        codigo = "paquete_sin_archivo", file_id = m$file_id, archivo = m$original_name,
+        mensaje = sprintf("El paquete '%s' ya no está en la carpeta de la sesión o no se puede leer: publícalo otra vez para descargarlo.",
+                          m$original_name))
+    }
+    resumen <- ix$resumen
+    list(file_id = m$file_id, archivo = m$original_name, fecha = m$uploaded_at %||% NA_character_,
+         peso_bytes = as.integer(m$size %||% NA_integer_), disponible = !is.null(ix),
+         paginas = as.integer(resumen$paginas %||% NA_integer_),
+         bloques = as.integer(resumen$bloques %||% NA_integer_),
+         combinaciones = as.integer(resumen$estados %||% NA_integer_),
+         guardado_en = as.character(m$guardado_en %||% NA_character_))
+  })
+  list(alcance = "sesion", publicados = publicados, avisos = avisos)
 }

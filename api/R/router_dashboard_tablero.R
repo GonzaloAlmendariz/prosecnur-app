@@ -13,6 +13,7 @@
 #   GET  /api/dashboard/tablero/fuente    base, casos, peso y variables con sus cortes
 #   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
+#   GET  /api/dashboard/tablero/publicados  paquetes registrados en la sesión (dashboard_tablero_publicar.R)
 #   POST /api/dashboard/tablero/plantilla {clave}: documento de una plantilla, SIN guardarlo
 #                                         (dashboard_tablero_plantillas.R)
 #   GET  /api/dashboard/tablero/plantillas  plantillas que aplican al estudio, con páginas y bloques; sin guardar nada
@@ -144,6 +145,12 @@ mount_dashboard_tablero <- function(pr) {
     plumber::pr_get("/api/dashboard/tablero/paquete/resumen", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req)))
+    })) |>
+
+    # Lectura pura del registro de entregables de la sesión.
+    plumber::pr_get("/api/dashboard/tablero/publicados", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, ...) {
+      c(list(ok = TRUE), .tablero_publicados(session_get(session_header(req))))
     })) |>
 
     # No escribe la clave ni marca el proyecto: el analista guarda con el PUT.

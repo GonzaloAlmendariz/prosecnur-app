@@ -210,3 +210,68 @@ test_that("GET /paquete/resumen por la ruta: modo y efecto viajan con el seriali
   expect_null(cuerpo$efecto$completas)
   expect_identical(cuerpo$recorridos$recorridos, list())
 })
+
+# --- Publicados (contrato E3, sección 14.4) ------------------------------------------------
+
+.tpu_get_publicados <- function(sid) {
+  pr <- mount_dashboard_tablero(plumber::pr())
+  endpoints <- unlist(pr$endpoints, recursive = FALSE)
+  hit <- which(vapply(endpoints, function(e) identical(e$path, "/api/dashboard/tablero/publicados") && "GET" %in% e$verbs,
+                      logical(1)))
+  expect_length(hit, 1L)
+  req <- new.env(parent = emptyenv())
+  req$HTTP_X_PULSO_SESSION <- sid
+  res <- new.env(parent = emptyenv())
+  res$status <- 200L
+  res$setHeader <- function(...) invisible(NULL)
+  out <- endpoints[[hit]]$getFunc()(req, res)
+  list(status = as.integer(res$status), json = jsonlite::fromJSON(.tablero_cuerpo_json(out), simplifyVector = FALSE))
+}
+
+test_that("GET /publicados lista los paquetes registrados en la sesión, del más reciente al más antiguo, con lo que dice su índice (acnur_acg)", {
+  sid <- .tpu_abrir()
+  vacia <- .tpu_get_publicados(sid)
+  expect_identical(vacia$status, 200L)
+  expect_identical(vacia$json$publicados, list())
+  expect_identical(vacia$json$alcance, "sesion")
+
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = TRUE), 0L)
+  primero <- .tpu_publicar(sid)
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = FALSE), 1L)
+  segundo <- .tpu_publicar(sid)
+  # Otro entregable de la sesión (no es un paquete del tablero) no se lista.
+  otro <- tempfile(fileext = ".xlsx")
+  writeLines("x", otro)
+  .register_output_file(sid, "dashboard_base_datos", otro, copiar = FALSE)
+
+  r <- .tpu_get_publicados(sid)
+  expect_identical(r$status, 200L)
+  pub <- r$json$publicados
+  expect_identical(vapply(pub, `[[`, "", "file_id"), c(segundo$publico$file_id, primero$publico$file_id))
+  expect_identical(names(pub[[1]]), c("file_id", "archivo", "fecha", "peso_bytes", "disponible", "paginas", "bloques",
+                                      "combinaciones", "guardado_en"))
+  meta <- session_get(sid)$files[[primero$publico$file_id]]
+  expect_identical(pub[[2]]$archivo, meta$original_name)
+  expect_identical(pub[[2]]$fecha, meta$uploaded_at)
+  expect_identical(pub[[2]]$peso_bytes, as.integer(file.size(meta$path)))
+  expect_true(pub[[2]]$disponible)
+  expect_identical(pub[[2]]$paginas, 1L)
+  expect_identical(pub[[2]]$bloques, 2L)
+  # Combinaciones de filtro: los estados del índice (28 cruzando dos filtros; 10 sin cruzar).
+  expect_identical(pub[[2]]$combinaciones, primero$datos$resumen$estados)
+  expect_identical(pub[[2]]$combinaciones, 28L)
+  expect_identical(pub[[1]]$combinaciones, 10L)
+  expect_identical(r$json$avisos, list())
+
+  # Un zip que ya no está: se lista igual, sin las cifras de su índice, y se avisa con su causa.
+  unlink(meta$path)
+  r <- .tpu_get_publicados(sid)
+  falta <- r$json$publicados[[2]]
+  expect_false(falta$disponible)
+  expect_null(falta$paginas)
+  expect_null(falta$combinaciones)
+  expect_identical(falta$archivo, meta$original_name)
+  expect_length(r$json$avisos, 1L)
+  expect_identical(r$json$avisos[[1]]$codigo, "paquete_sin_archivo")
+  expect_identical(r$json$avisos[[1]]$file_id, primero$publico$file_id)
+})

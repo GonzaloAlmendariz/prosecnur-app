@@ -792,6 +792,13 @@ test_that("las listas de tipos del puerto de corteDelBloque son las del frontend
   expect_identical(sort(territoriales), sort(.TABLERO_VISOR_TERRITORIO))
   # El resolver trata como mapa los mismos tipos territoriales (dashboard_tablero_geo.R).
   expect_identical(sort(TABLERO_TIPOS_MAPA), sort(.TABLERO_VISOR_TERRITORIO))
+  # `segmentoDe` cuenta además la medida: las medidas con segmento son las del puerto, y
+  # un tipo territorial nunca lo tiene (su segmento es la pregunta territorial).
+  cuerpo <- regmatches(corte, regexpr("export function segmentoDe[^{]*\\{[^}]*\\}", corte))
+  expect_length(cuerpo, 1L)
+  medidas <- regmatches(cuerpo, gregexpr('medida === "[a-z_]+"', cuerpo))[[1]]
+  expect_identical(sort(sub('medida === "([a-z_]+)"', "\\1", medidas)), sort(.TABLERO_VISOR_MEDIDAS_CON_SEGMENTO))
+  expect_true(grepl("if (CATALOGO[bloque.tipo].territorio) return null;", cuerpo, fixed = TRUE))
 })
 
 test_that("el corte del bloque en R es el del visor: fijos primero, propios fuera, tope y segmento", {
@@ -810,6 +817,23 @@ test_that("el corte del bloque en R es el del visor: fijos primero, propios fuer
   # Un cruce admite un filtro; un bloque que no responde se queda con sus fijos.
   cb <- .tablero_visor_corte_del_bloque(b("cruce", "A7_trust", cruce = "E2_sex"), NULL, list(f("M5_district", "ate"), f("M3_edu", "1")))
   expect_identical(cb$aplica, list(f("M5_district", "ate")))
+  # La medida también parte el bloque (`segmentoDe`): unas barras con medida cruce o un promedio por segmento
+  # admiten un filtro, y el segmento cae como pregunta propia. Un mapa no: su segmento es la territorial.
+  barras_cruce <- b("barras", "A7_trust", cruce = "E2_sex")
+  cb <- .tablero_visor_corte_del_bloque(barras_cruce, NULL, list(f("M5_district", "ate"), f("M3_edu", "1")))
+  expect_identical(cb$aplica, list(f("M5_district", "ate")))
+  expect_identical(cb$ignorados[[1]]$causa, "tope")
+  cb <- .tablero_visor_corte_del_bloque(barras_cruce, NULL, list(f("E2_sex", "1")))
+  expect_length(cb$aplica, 0L)
+  expect_length(cb$propios, 1L)
+  promedio <- barras_cruce
+  promedio$consulta$medida <- "promedio"
+  expect_length(.tablero_visor_corte_del_bloque(promedio, NULL, list(f("M5_district", "ate"), f("M3_edu", "1")))$aplica, 1L)
+  sin_segmento <- b("barras", "A7_trust")
+  sin_segmento$consulta$cruce <- "E2_sex"   # cruce sin medida que lo use: no parte el bloque
+  expect_length(.tablero_visor_corte_del_bloque(sin_segmento, NULL, list(f("M5_district", "ate"), f("M3_edu", "1")))$aplica, 2L)
+  mapa <- b("mapa_resultado", "A7_trust", cruce = "E2_sex")
+  expect_length(.tablero_visor_corte_del_bloque(mapa, NULL, list(f("M5_district", "ate"), f("M3_edu", "1")))$aplica, 2L)
   cb <- .tablero_visor_corte_del_bloque(b("barras", "A7_trust", cortes = FALSE), pg, list(f("E2_sex", "1")))
   expect_identical(cb$aplica, list(f("M3_edu", "3")))
   expect_identical(cb$ignorados[[1]]$causa, "no_responde")
@@ -819,19 +843,34 @@ test_that("el corte del bloque en R es el del visor: fijos primero, propios fuer
                    "E2_sex=1+M3_edu=3.json")
 })
 
-test_that("un bloque que el visor pide con más filtros de los que el resolver admite no viaja y se avisa", {
+test_that("unas barras con medida cruce se publican con un filtro, como las pide el visor, y no quedan omitidas (acnur_acg)", {
   sid <- .tp_abrir()
   doc <- .tp_doc_acg(filtros = list("M5_district", "M3_edu"), cruzar_dos = TRUE)
-  # Tipo barras con medida cruce: el visor no lo ve partido por un segmento y le pide dos filtros;
-  # el resolver cuenta el segmento por la medida y con dos filtros serían tres preguntas.
+  # Tipo barras con medida cruce: el visor lo cuenta partido por el segmento (`segmentoDe` mira la medida) y le
+  # pide un solo filtro, el mismo tope que aplica el resolver.
   doc$paginas[[2]]$bloques[[1]]$tipo <- "barras"
   rev <- .tablero_leer(session_get(sid))$revision
   .tablero_guardar(sid, doc, rev)
   r <- .tablero_publicar_resumen(sid)
-  expect_gt(length(r$omitidos), 0L)
-  expect_true(all(vapply(r$omitidos, function(o) identical(o$bloque, "cruce") && length(o$corte) == 2L, logical(1))))
+  expect_length(r$omitidos, 0L)
   destino <- file.path(withr::local_tempdir(), "paquete")
   ix <- .tablero_paquete_armar(sid, destino)
+  p <- list(destino = destino, indice = ix)
+  # Ningún archivo de dos filtros lo lleva; cada estado lo encuentra en el de un filtro.
   dos <- grep("^datos/p2/.*\\+.*\\.json$", .tp_datos(ix), value = TRUE)
   for (f in dos) expect_false("cruce" %in% vapply(.tablero_paquete_leer(file.path(destino, f))$resultados, `[[`, "", "bloque"))
+  expect_gt(.tp_cobertura_visor(sid, p), 0L)
+  .tp_paridad(sid, p)
+  expect_identical(r$archivos_de_datos, length(.tp_datos(ix)))
+})
+
+test_that("el resumen todavía avisa el bloque que ni con un filtro cabe en el resolver (dos fijos y segmento)", {
+  pg <- list(id = "p", filtro = list(variable = "M3_edu", codigo = "3"))
+  b <- list(id = "b", tipo = "barras", consulta = list(medida = "cruce", variables = list("A7_trust"), cruce = "E2_sex",
+                                                       filtro = list(variable = "M5_district", codigo = "ate")))
+  doc <- list(cortes = list(variables = list(), cruzar_dos = FALSE), territorio = NULL,
+              paginas = list(list(id = "p", filtro = pg$filtro, bloques = list(b))))
+  plan <- .tablero_paquete_plan(doc, list())
+  expect_length(plan$omitidos, 1L)
+  expect_identical(plan$omitidos[[1]]$bloque, "b")
 })

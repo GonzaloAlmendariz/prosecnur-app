@@ -1124,6 +1124,40 @@ TABLERO_TOPE_VARIABLES <- 2L
   "otra"
 }
 
+#' ¿La lista de opciones se pinta como escala?
+#'
+#' La regla de la app (`listasDeLaFuente` de
+#' `frontend/src/features/dashboard/tablero/modelo/paletas.ts`): confirmada por el
+#' analista en Datos o detectada por Analítica (`fuente$ordinal_lists`) y no
+#' descartada. Solo decide el color y la marca de opción no sustantiva; el
+#' promedio sigue pidiendo la confirmación (`.tablero_escala_confirmada`). NA sin
+#' lista. Un test compara la regla con el frontend.
+#' @keywords internal
+.tablero_escala_pintada <- function(fuente, lista) {
+  if (length(lista) != 1L || is.na(lista) || !nzchar(lista)) return(NA)
+  descartadas <- as.character(unlist(fuente$escalas$descartadas %||% list()))
+  .tablero_escala_confirmada(fuente, lista) ||
+    (lista %in% as.character(fuente$ordinal_lists %||% character(0)) && !lista %in% descartadas)
+}
+
+#' Opciones no sustantivas de una pregunta (residuales de una escala)
+#'
+#' Una opción es no sustantiva si es un código especial configurado en Analítica
+#' (`fuente$codigos_especiales`, los que Frecuencias y el promedio dejan fuera) o
+#' si la marca el detector único que usa el promedio
+#' (`.tablero_promedio_no_sustantivos`: la columna `especial` de `choices`, los
+#' códigos 90 a 99 y los rótulos de no respuesta de
+#' `.graficos_no_sustantivos_escala`). Solo se evalúa en una lista que se pinta
+#' como escala: ese detector es de escalas y marca "Otro" como residual, que en
+#' una lista sin orden es una categoría. Fuera de una escala devuelve NA.
+#' @return Lógico alineado con `codigos`.
+#' @keywords internal
+.tablero_opciones_no_sustantivas <- function(fuente, var, codigos, lista) {
+  if (!isTRUE(.tablero_escala_pintada(fuente, lista))) return(rep(NA, length(codigos)))
+  especiales <- as.character(unlist(fuente$codigos_especiales %||% character(0)))
+  codigos %in% especiales | codigos %in% .tablero_promedio_no_sustantivos(fuente, var)   # dashboard_tablero_promedio.R
+}
+
 #' Qué base usa el tablero y qué variables ofrece
 #'
 #' Base activa, casos, si hay peso, cada variable del instrumento presente en la
@@ -1135,6 +1169,8 @@ TABLERO_TOPE_VARIABLES <- 2L
 #' - `seccion`: el grupo (`begin_group` o `begin_repeat`) más cercano que la
 #'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo.
 #' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
+#' - `opciones[].no_sustantiva`: si la opción queda fuera de la escala
+#'   (`.tablero_opciones_no_sustantivas`); NA si la lista no se pinta como escala.
 #' - `lista`: el `list_name` de sus opciones, o NA.
 #' - `escala_detectada`: si la lista está entre las listas ordinales efectivas
 #'   de Analítica (declaradas o detectadas), `fuente$ordinal_lists`. Es una
@@ -1209,8 +1245,11 @@ TABLERO_TOPE_VARIABLES <- 2L
     tipo <- .tablero_tipo_variable(fuente, v, tipos[[i]])
     if (identical(tipo, "otra")) next
     entrada <- .freq_orders_entry(fuente$orders_list, v)
+    no_sust <- if (is.null(entrada)) logical(0) else
+      .tablero_opciones_no_sustantivas(fuente, v, as.character(entrada$names), listas[[i]])
     opciones <- if (is.null(entrada)) list() else lapply(seq_along(entrada$names), function(k) {
-      list(codigo = as.character(entrada$names[[k]]), etiqueta = as.character(entrada$labels[[k]]))
+      list(codigo = as.character(entrada$names[[k]]), etiqueta = as.character(entrada$labels[[k]]),
+           no_sustantiva = no_sust[[k]])
     })
     corte <- identical(tipo, "unica") && v %in% names(data)
     categorias <- list()
