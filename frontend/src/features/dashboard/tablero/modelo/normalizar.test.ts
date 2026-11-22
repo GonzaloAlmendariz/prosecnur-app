@@ -980,6 +980,34 @@ describe("varias bases (contrato E3, sección 15)", () => {
     expect(r?.ficha?.bases?.map((b) => [b.rotulo_base, b.casos])).toEqual([["Docentes", 120], ["Estudiantes", 400]]);
   });
 
+  it("ficha técnica única (17.2): programadas, dos márgenes, confianza y deducidos; un motor anterior sigue normalizando", () => {
+    // Salida real de acnur_acg (POST /resolver con ficha: true).
+    const real = {
+      casos: 1283, base: "Monitoreo territorial", base_datos: "Monitoreo territorial", rotulo_base: "Monitoreo Territorial", ponderado: false,
+      ponderacion: { estado: "sin_config", modo: null, columna: null, n_efectivo: null, deff: null },
+      tipo: "territorial", campo: { inicio: "2026-06-13", fin: "2026-07-03" }, universo: null, n_programado: 1200,
+      margen_diseno: [
+        { componente: "Muestra con representatividad a nivel universidad", valor: 0.025 },
+        { componente: "Muestra con representatividad a nivel facultad", valor: 0.05 },
+      ],
+      margen_logrado: 0.0274, confianza: 0.95, minimo_casos: { suprimir: 5, insuficiente: 30 }, faltan: ["universo"], deducidos: ["tipo", "campo"],
+    };
+    const f = normalizarResultado({ ...RESULTADO_R, medida: "ficha", escala: "ficha", ficha: real })?.ficha;
+    expect(f).toMatchObject({ n_programado: 1200, margen_logrado: 0.0274, confianza: 0.95, deducidos: ["tipo", "campo"] });
+    expect(f?.margen_diseno).toEqual([
+      { componente: "Muestra con representatividad a nivel universidad", valor: 0.025 },
+      { componente: "Muestra con representatividad a nivel facultad", valor: 0.05 },
+    ]);
+    // Un componente suelto como objeto, uno sin valor y un motor anterior sin las claves nuevas.
+    const suelto = normalizarResultado({ ...RESULTADO_R, medida: "ficha", escala: "ficha", ficha: { ...real, margen_diseno: { componente: null, valor: 0.03 } } })?.ficha;
+    expect(suelto?.margen_diseno).toEqual([{ componente: null, valor: 0.03 }]);
+    const sinValor = normalizarResultado({ ...RESULTADO_R, medida: "ficha", escala: "ficha", ficha: { ...real, margen_diseno: [{ componente: "A", valor: null }] } })?.ficha;
+    expect(sinValor?.margen_diseno).toBeNull();
+    const { n_programado: _n, margen_diseno: _m, margen_logrado: _l, confianza: _c, deducidos: _d, ...viejo } = real;
+    const anterior = normalizarResultado({ ...RESULTADO_R, medida: "ficha", escala: "ficha", ficha: viejo })?.ficha;
+    expect(anterior).toMatchObject({ casos: 1283, n_programado: null, margen_diseno: null, margen_logrado: null, confianza: null, deducidos: [] });
+  });
+
   it("equivalencias: la misma pregunta en otras bases, con el motivo cuando no se puede comparar", () => {
     const e = normalizarEquivalencias({
       ok: true, base_datos: "docentes", variable: "p15_1", rotulo_base: "Docentes",

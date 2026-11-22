@@ -1,31 +1,25 @@
 /**
- * Metodología: lo que el estudio declara (universo, casos, campo, ponderación) en una
- * lista de dos columnas (prototipo aprobado, `MAQ.metodologia`; `22-v15-rec-metodologia`).
- * Las filas salen de la Ficha técnica del motor (`filasDeLaFicha`): lo no declarado no
- * se escribe, ni al presentar ni en el editor (W5).
+ * Metodología: lo que el estudio declara (universo, casos, campo, márgenes, ponderación) en una lista de dos
+ * columnas (prototipo aprobado, `MAQ.metodologia`; `22-v15-rec-metodologia`). Las filas salen de la Ficha
+ * técnica del motor (`CuerpoDeFicha`): lo no declarado no se escribe, ni al presentar ni en el editor (W5). Una
+ * lámina es para el lector: sin la marca de lo deducido. Con varias bases, una columna por base.
  */
 
 import { EstadoCargando } from "../../bloques/estados";
-import { filasDeLaFicha } from "../../bloques/FichaTecnica";
+import { CuerpoDeFicha } from "../../bloques/FichaTecnica";
 import { Apoyo, Cabecera, Pie, type MaquetaProps } from "./comun";
 
 export function Metodologia(p: MaquetaProps) {
   const carga = p.cargas.ficha;
   const ficha = carga?.estado === "listo" ? carga.resultado?.ficha ?? null : null;
-  const filas = ficha ? filasDeLaFicha(ficha) : [];
   return (
     <>
       <Cabecera p={p} />
       <div className="tb-lam-cuerpo is-metodo">
         {ficha ? (
-          <dl className="tb-lam-metodo" data-parte="2">
-            {filas.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <div data-parte="2">
+            <CuerpoDeFicha ficha={ficha} marcarDeducidos={false} clase="tb-lam-metodo" />
+          </div>
         ) : carga?.estado === "error" ? null : (
           <EstadoCargando />
         )}

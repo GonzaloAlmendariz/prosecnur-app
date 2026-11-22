@@ -1,40 +1,27 @@
 /**
- * Ficha técnica: casos, tipo de estudio, trabajo de campo, universo y
- * ponderación, solo lo que el estudio declara (prototipo aprobado,
- * `bloques.js`, `ficha`; contrato E4, sección 10.1).
+ * Ficha técnica: casos, tipo de estudio, trabajo de campo, universo, encuestas programadas, nivel de confianza,
+ * los dos márgenes y la ponderación (prototipo aprobado, `bloques.js`, `ficha`; contrato E4, 10.1, y E3, 17.2).
  *
- * El resultado llega de R con `medida: "ficha"` y el objeto `ficha`. Lo que el
- * motor manda `null` se omite: la ficha no inventa un dato. En el editor, lo
- * declarable que falta (`faltan`) se nombra al pie del cuerpo para que se
- * declare en la Ficha del estudio; la vista publicada no lo muestra. La ficha
- * describe el estudio completo: no responde a los filtros del lector, y el
- * pie lo dice siempre (el alto del bloque no cambia al filtrar).
+ * El resultado llega de R con `medida: "ficha"` y el objeto `ficha`. Lo que el motor manda `null` se omite: la
+ * ficha no inventa un dato (`filasDeLaFicha.ts`). En el editor, lo que viaja deducido lleva la marca "deducido"
+ * con su origen, y lo declarable que falta (`faltan`) se nombra al pie del cuerpo para que se declare en la
+ * Ficha del estudio; la vista publicada no muestra ninguna de las dos cosas. La ficha describe el estudio
+ * completo: no responde a los filtros del lector, y el pie lo dice siempre (el alto del bloque no cambia al
+ * filtrar).
  *
- * El nombre técnico de la base (con guion bajo o sin espacios) no se muestra.
+ * Con varias bases (`ficha.bases`, el bloque con `aspecto.todas_las_bases` o la ficha del paquete), una columna
+ * por base para lo que es de cada base y una sola vez lo del estudio.
  */
 
+import type { CSSProperties } from "react";
+
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoEntero } from "../modelo/formato";
 import type { FichaDelEstudio } from "../modelo/tipos";
 import { BloqueMarco, rotuloDeVariable, segunCarga } from "./BloqueMarco";
 import { EstadoVacio } from "./estados";
+import { fichaPorBase, filasDetalladas, origenDeducido, textoDeLinea, type CeldaDeFicha, type PiezaDeFicha } from "./filasDeLaFicha";
 
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-
-/** "2026-03-02" a "2 de marzo de 2026"; un texto que no es fecha se devuelve igual. */
-export function fechaLarga(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return iso;
-  const mes = MESES[Number(m[2]) - 1];
-  return mes ? `${Number(m[3])} de ${mes} de ${m[1]}` : iso;
-}
-
-const TIPOS: Record<string, string> = {
-  territorial: "Territorial",
-  aulas: "En aulas",
-  telefonico: "Telefónico",
-  acreditacion: "Acreditación",
-};
+export { fechaLarga, filasDeLaFicha } from "./filasDeLaFicha";
 
 const FALTA: Record<string, string> = {
   tipo: "el tipo de estudio",
@@ -44,34 +31,6 @@ const FALTA: Record<string, string> = {
 
 function lista(xs: readonly string[]): string {
   return xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
-}
-
-function textoDeCampo(c: NonNullable<FichaDelEstudio["campo"]>): string | null {
-  if (c.inicio && c.fin) return `Del ${fechaLarga(c.inicio)} al ${fechaLarga(c.fin)}`;
-  if (c.inicio) return `Desde el ${fechaLarga(c.inicio)}`;
-  if (c.fin) return `Hasta el ${fechaLarga(c.fin)}`;
-  return null;
-}
-
-function textoDePonderacion(f: FichaDelEstudio): string {
-  if (!f.ponderado || f.ponderacion.estado !== "aplicada") return "Sin ponderar";
-  return f.ponderacion.n_efectivo !== null ? `Ponderada, tamaño efectivo ${formatoEntero(Math.round(f.ponderacion.n_efectivo))}` : "Ponderada";
-}
-
-/** Filas de la ficha: rótulo y valor, solo lo que el estudio declara. */
-export function filasDeLaFicha(f: FichaDelEstudio): [string, string][] {
-  const filas: [string, string][] = [];
-  if (/\s/.test(f.base) && !/_/.test(f.base)) filas.push(["Base", f.base]);
-  if (f.casos !== null) filas.push(["Casos", formatoCasos(f.casos)]);
-  if (f.tipo) filas.push(["Tipo de estudio", TIPOS[f.tipo] ?? f.tipo]);
-  const campo = f.campo ? textoDeCampo(f.campo) : null;
-  if (campo) filas.push(["Trabajo de campo", campo]);
-  if (f.universo?.etiqueta) {
-    filas.push(["Universo", f.universo.poblacion !== null ? `${f.universo.etiqueta} (${formatoEntero(f.universo.poblacion)})` : f.universo.etiqueta]);
-  }
-  filas.push(["Ponderación", textoDePonderacion(f)]);
-  if (f.ponderado && f.ponderacion.deff !== null) filas.push(["Efecto de diseño", formatoDecimal(f.ponderacion.deff, 2)]);
-  return filas;
 }
 
 /** Lo que falta declarar en la Ficha del estudio, en una frase; `null` si está todo. */
@@ -87,23 +46,105 @@ export function pieDeLaFicha(contexto: ContextoDeBloque): string {
   return `Estudio completo, sin ${nombres.length > 1 ? "los filtros" : "el filtro"} ${lista(nombres)}`;
 }
 
+/** Marca sobria del editor: el dato viaja sin declarar; el `title` dice de dónde sale. */
+function MarcaDeducido({ pieza }: { pieza: PiezaDeFicha }) {
+  const origen = origenDeducido(pieza);
+  return (
+    <span className="tb-ficha-deducido" title={origen}>
+      deducido
+      <span className="tb-ficha-oculto">. {origen}</span>
+    </span>
+  );
+}
+
+function Valor({ celda, pieza, marcar }: { celda: CeldaDeFicha; pieza: PiezaDeFicha | "base"; marcar: boolean }) {
+  const marca = marcar && celda.deducido && pieza !== "base" ? <MarcaDeducido pieza={pieza} /> : null;
+  const [unica] = celda.lineas;
+  if (celda.lineas.length === 1 && unica && !unica.detalle) {
+    return (
+      <>
+        {unica.valor}
+        {marca}
+      </>
+    );
+  }
+  // Varias líneas (un margen por componente): la cifra y debajo, más suave, a qué se refiere.
+  return (
+    <>
+      {celda.lineas.map((l) => (
+        <span key={textoDeLinea(l)} className="tb-ficha-linea">
+          {l.valor}
+          {l.detalle ? <span className="tb-ficha-detalle"> ({l.detalle})</span> : null}
+        </span>
+      ))}
+      {marca}
+    </>
+  );
+}
+
+/** Cuerpo de la ficha: dos columnas (dato y valor) o, con varias bases, una columna por base. */
+export function CuerpoDeFicha({ ficha, marcarDeducidos, clase = "tb-ficha-tecnica" }: { ficha: FichaDelEstudio; marcarDeducidos: boolean; clase?: string }) {
+  const porBase = fichaPorBase(ficha);
+  if (porBase) {
+    const n = porBase.bases.length;
+    return (
+      <table className={`${clase} is-bases`} style={{ "--tb-ficha-bases": n } as CSSProperties}>
+        <thead>
+          <tr>
+            <td />
+            {porBase.bases.map((b) => (
+              <th key={b.clave} scope="col">
+                {b.rotulo}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {porBase.filas.map((fila) => (
+            <tr key={fila.pieza}>
+              <th scope="row">{fila.rotulo}</th>
+              {fila.alcance === "estudio" ? (
+                <td colSpan={n}>
+                  <Valor celda={fila.celda} pieza={fila.pieza} marcar={marcarDeducidos} />
+                </td>
+              ) : (
+                fila.celdas.map((c, i) => (
+                  <td key={porBase.bases[i]?.clave ?? i}>
+                    <Valor celda={c} pieza={fila.pieza} marcar={marcarDeducidos} />
+                  </td>
+                ))
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+  return (
+    <dl className={clase}>
+      {filasDetalladas(ficha).map((fila) => (
+        <div key={fila.pieza}>
+          <dt>{fila.rotulo}</dt>
+          <dd>
+            <Valor celda={fila} pieza={fila.pieza} marcar={marcarDeducidos} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function FichaTecnica({ bloque, carga, contexto }: BloqueProps) {
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={pieDeLaFicha(contexto)}>
       {segunCarga(carga, (r) => {
         const f = r?.ficha;
         if (!f) return <EstadoVacio titulo="Ficha sin cargar" detalle="Los datos del estudio todavía no llegan a la vista." />;
-        const falta = contexto.modo === "editor" ? textoDeLoQueFalta(f.faltan) : null;
+        const editor = contexto.modo === "editor";
+        const falta = editor ? textoDeLoQueFalta(f.faltan) : null;
         return (
           <>
-            <dl className="tb-ficha-tecnica">
-              {filasDeLaFicha(f).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <CuerpoDeFicha ficha={f} marcarDeducidos={editor} />
             {falta ? <p className="tb-ficha-falta">{falta}</p> : null}
           </>
         );

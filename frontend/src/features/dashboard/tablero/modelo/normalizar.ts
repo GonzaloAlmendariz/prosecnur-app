@@ -78,6 +78,7 @@ import {
   type EscalaDeResultado,
   type EstadoCelda,
   type FichaDelEstudio,
+  type MargenDeDiseno,
   type AreaDelResultado,
   type CifraDelMapa,
   type EstadoDelArea,
@@ -1485,6 +1486,19 @@ function normTerritorioDelResultado(x: unknown): TerritorioDelResultado {
 
 const ESTADOS_PONDERACION = ["aplicada", "no_aplicada", "sin_config"] as const;
 
+/** `margen_diseno` de la ficha (contrato 17.2): `[{componente, valor}]`; un componente sin valor numérico no entra. */
+function margenesDeDiseno(x: unknown): MargenDeDiseno[] | null {
+  if (esNulo(x)) return null;
+  // Un solo componente puede llegar como objeto suelto; lo que no es objeto no es un margen.
+  const crudos: unknown[] = Array.isArray(x) ? x : [x];
+  const xs = crudos.flatMap((m): MargenDeDiseno[] => {
+    if (!esObjeto(m)) return [];
+    const valor = numeroONulo(m.valor);
+    return valor === null ? [] : [{ componente: textoONulo(m.componente), valor }];
+  });
+  return xs.length ? xs : null;
+}
+
 /** Objeto `ficha` del resultado de la Ficha técnica (contrato E4, 10.1). Lo ausente se lee `null`. */
 function normFicha(x: unknown): FichaDelEstudio {
   const o = objeto(x, "ficha", forma);
@@ -1510,7 +1524,12 @@ function normFicha(x: unknown): FichaDelEstudio {
       suprimir: numeroONulo(minimo?.suprimir) ?? MINIMO_DEFECTO.suprimir,
       insuficiente: numeroONulo(minimo?.insuficiente) ?? MINIMO_DEFECTO.insuficiente,
     },
+    n_programado: numeroONulo(o.n_programado),
+    margen_diseno: margenesDeDiseno(o.margen_diseno),
+    margen_logrado: numeroONulo(o.margen_logrado),
+    confianza: numeroONulo(o.confianza),
     faltan: listaDeTextos(o.faltan),
+    deducidos: listaDeTextos(o.deducidos),
     ...(o.base_datos !== undefined ? { base_datos: textoONulo(o.base_datos) } : {}),
     ...(o.rotulo_base !== undefined ? { rotulo_base: textoONulo(o.rotulo_base) } : {}),
     ...(esNulo(o.bases) ? {} : { bases: lista(o.bases, "bases", forma).map(normFicha) }),

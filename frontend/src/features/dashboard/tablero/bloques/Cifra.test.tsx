@@ -126,6 +126,20 @@ describe("Cifra", () => {
     expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("caso en el estudio");
   });
 
+  it("con varias bases, el conteo nombra la base del bloque como la cabecera, no el estudio", () => {
+    const casos = bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" });
+    const r = resultadoDePrueba("conteo", 52, [["casos", "Casos", 52, 52, "publicable", null]]);
+    const conBase = { ...contextoDePrueba(), base: { base_datos: "docentes", rotulo: "Docentes" } };
+    act(() => root.render(<Cifra bloque={casos} carga={{ estado: "listo", resultado: r }} contexto={conBase} resaltado={null} />));
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("casos en la base Docentes");
+    expect(texto()).not.toContain("en el estudio");
+    // Con un filtro sigue diciendo que cuenta los del filtro.
+    act(() =>
+      root.render(<Cifra bloque={casos} carga={{ estado: "listo", resultado: { ...r, corte: [{ variable: "M3_edu", codigo: "1" }] } }} contexto={conBase} resaltado={null} />),
+    );
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("casos con el filtro");
+  });
+
   it("el título es el rótulo del documento o el enunciado completo, nunca el nombre del tipo ni un recorte (QA E1, hallazgo 4)", () => {
     const r = resultadoDePrueba("frecuencia", 1283, [["1", "Sí", 0.0288, 37, "publicable"]]);
     pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1" }), { estado: "listo", resultado: r });

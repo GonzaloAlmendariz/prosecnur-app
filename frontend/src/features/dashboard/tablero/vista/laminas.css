@@ -834,6 +834,14 @@
   font-weight: var(--pulso-weight-bold);
 }
 
+.tb-lam .tb-lam-slot.is-ficha table.tb-ficha-tecnica {
+  font-size: calc(17 * var(--lam-u));
+}
+
+.tb-lam .tb-lam-slot.is-ficha table.tb-ficha-tecnica td {
+  font-weight: var(--pulso-weight-bold);
+}
+
 .tb-lam .tb-lam-slot.is-ficha .tb-bloque-pie {
   border-top: 0;
   font-size: calc(15 * var(--lam-u));
@@ -974,6 +982,43 @@
   font-size: calc(16 * var(--lam-u));
   font-weight: var(--pulso-weight-bold);
   color: var(--lam-acento);
+}
+
+/* Varias bases: la misma lista como tabla, una columna por base. */
+table.tb-lam-metodo {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+table.tb-lam-metodo :is(th, td) {
+  padding: calc(14 * var(--lam-u)) calc(20 * var(--lam-u)) calc(14 * var(--lam-u)) 0;
+  border-top: 2px solid var(--lam-linea);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+table.tb-lam-metodo thead :is(th, td) {
+  border-top: 0;
+  font-size: calc(18 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  color: var(--lam-tinta);
+}
+
+table.tb-lam-metodo tbody th {
+  width: 30%;
+  font-size: calc(16 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  color: var(--lam-acento);
+}
+
+table.tb-lam-metodo td {
+  font-size: calc(20 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.25;
+  color: var(--lam-tinta);
 }
 
 .tb-lam-metodo dd {

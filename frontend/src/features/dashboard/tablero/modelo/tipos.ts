@@ -527,9 +527,22 @@ export type FichaDelEstudio = {
   tipo: string | null;
   campo: { inicio: string | null; fin: string | null } | null;
   universo: { nivel: string | null; etiqueta: string | null; poblacion: number | null } | null;
+  /** Encuestas programadas (Hojas de ruta o, si no, muestra objetivo de Cálculo); nunca 0. Contrato 17.2. */
+  n_programado: number | null;
+  /** Margen de error de diseño de cada componente de Cálculo de muestra, como proporción. */
+  margen_diseno: MargenDeDiseno[] | null;
+  /** Margen de error con la muestra lograda (p = 0.5, sobre la muestra efectiva), como proporción. */
+  margen_logrado: number | null;
+  /** Nivel de confianza como proporción (0.95). */
+  confianza: number | null;
   minimo_casos: MinimoCasos;
   faltan: string[];
+  /** Piezas que viajan deducidas, sin declarar en la Ficha del estudio: el editor las marca para confirmarlas. */
+  deducidos: string[];
 };
+
+/** Un componente del diseño muestral y su margen de error (proporción). */
+export type MargenDeDiseno = { componente: string | null; valor: number };
 
 export type ParteDeResultado = {
   clave: string;

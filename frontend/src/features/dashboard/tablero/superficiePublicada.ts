@@ -39,10 +39,16 @@ export const SUPERFICIE_PUBLICADA = [
 ] as const;
 
 /**
- * Archivos de la superficie que pueden escribir `<table>` (el bloque Tabla del plan,
- * sección 3.1). Uno nuevo se suma aquí con su motivo.
+ * Archivos de la superficie que pueden escribir `<table>`. Uno nuevo se suma aquí con su motivo.
+ *
+ * - `Tabla.tsx`: el bloque Tabla del plan (sección 3.1).
+ * - `FichaTecnica.tsx`: la ficha técnica con varias bases es una tabla de datos, una columna por
+ *   base (`th scope`), y también se dibuja en el tablero publicado.
  */
-export const TABLAS_DE_LA_SUPERFICIE = ["features/dashboard/tablero/bloques/Tabla.tsx"] as const;
+export const TABLAS_DE_LA_SUPERFICIE = [
+  "features/dashboard/tablero/bloques/Tabla.tsx",
+  "features/dashboard/tablero/bloques/FichaTecnica.tsx",
+] as const;
 
 function normalizarRuta(rutaDesdeSrc: string): string {
   return rutaDesdeSrc.split("\\").join("/").replace(/^\.\//, "");

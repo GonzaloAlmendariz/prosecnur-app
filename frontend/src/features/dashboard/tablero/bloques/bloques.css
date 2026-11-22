@@ -715,7 +715,33 @@ polyline.tb-radar-serie { fill: none; }
 .tb-ficha-tecnica > div { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--tb-borde); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
 .tb-ficha-tecnica > div:last-child { border-bottom: 0; }
 .tb-ficha-tecnica dt { color: var(--tb-texto-suave); }
-.tb-ficha-tecnica dd { margin: 0; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tb-ficha-tecnica dd { margin: 0; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+.tb-ficha-linea { display: block; }
+.tb-ficha-linea + .tb-ficha-linea { margin-top: 4px; }
+.tb-ficha-detalle { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
+/* Marca del editor: el dato viaja sin declarar en la Ficha del estudio. Texto pequeño, sin caja de color. */
+.tb-ficha-deducido { display: inline-block; margin-left: 6px; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.tb-ficha-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Varias bases: una columna por base para lo que es de cada base; lo del estudio ocupa la fila entera. */
+table.tb-ficha-tecnica { display: table; flex: none; align-self: stretch; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+table.tb-ficha-tecnica :is(th, td) { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--tb-borde); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+table.tb-ficha-tecnica tbody tr:last-child :is(th, td) { border-bottom: 0; }
+table.tb-ficha-tecnica thead th { font-weight: var(--pulso-weight-bold); color: var(--tb-texto); }
+table.tb-ficha-tecnica thead :is(th, td) { border-bottom-color: var(--tb-borde-fuerte); }
+table.tb-ficha-tecnica tbody th { width: 34%; font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
+table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); font-variant-numeric: tabular-nums; }
+/* Bloque angosto: el dato encima de su valor, para que los nombres largos no se partan a mitad de palabra. */
+@container tbcuerpo (max-width: 260px) {
+  .tb-ficha-tecnica > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  /* Varias bases: el dato ocupa su propia línea y debajo va un valor por base, en columnas iguales. */
+  table.tb-ficha-tecnica, table.tb-ficha-tecnica > :is(thead, tbody) { display: block; }
+  table.tb-ficha-tecnica tr { display: grid; grid-template-columns: repeat(var(--tb-ficha-bases, 2), minmax(0, 1fr)); gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid var(--tb-borde); }
+  table.tb-ficha-tecnica thead tr { border-bottom-color: var(--tb-borde-fuerte); }
+  table.tb-ficha-tecnica tbody tr:last-child { border-bottom: 0; }
+  table.tb-ficha-tecnica :is(th, td) { display: block; padding: 0; border: 0; }
+  table.tb-ficha-tecnica thead td:first-child { display: none; }
+  table.tb-ficha-tecnica tbody th, table.tb-ficha-tecnica td[colspan] { grid-column: 1 / -1; width: auto; }
+}
 .tb-ficha-falta { margin: 8px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-suave); }
 
 /* Puntos que se desplazan (líneas y dispersión): un envoltorio del tamaño del dibujo movido con translate en porcentaje. */
