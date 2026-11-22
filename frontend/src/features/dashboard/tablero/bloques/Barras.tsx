@@ -41,6 +41,7 @@ import { EstadoSinCifra, EstadoVacio, HileraDePuntos, LeyendaDeEstados } from ".
 import { esGrupo, filasConGrupos } from "./grupos";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { useReordenFilas } from "./animacion/useReordenFilas";
+import { atenuada, resaltada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { LineaReferencia } from "./marcas/LineaReferencia";
 import { conRespuestas, porcentajeDeCelda } from "./valorDeCelda";
 import { comparaConTotal, MarcaTotal } from "./marcas/MarcaTotal";
@@ -90,19 +91,24 @@ type FilaProps = {
   variable: string | null;
   resaltado: Resaltado;
   alResaltar?: (r: Resaltado) => void;
+  /** Manejadores del detalle del puntero, del resaltado y del teclado (`detalleDelBloque.tsx`). */
+  marca?: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
   /** Registra el nodo de la fila para que el reorden la desplace desde su lugar anterior. */
   registrar?: (el: HTMLLIElement | null) => void;
 };
 
-function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, registrar }: FilaProps) {
+function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar }: FilaProps) {
   const vacia = sinCifra(celda);
   const conteo = situacion === "conteos" && !vacia;
   const clases = ["tb-barra"];
   if (vacia) clases.push("is-sin-cifra");
   if (esGrupo(celda)) clases.push("is-grupo");
   if (elegido !== null) clases.push(celda.codigo === elegido ? "is-fijado" : "is-atenuado");
-  if (resaltado && variable && resaltado.variable === variable && resaltado.codigo === celda.codigo) clases.push("is-resaltado");
-  const puedeResaltar = alResaltar && variable && celda.codigo !== null;
+  if (resaltada(resaltado, variable, celda.codigo)) clases.push("is-resaltado");
+  // La categoría resaltada en esta pregunta (por puntero o fijada con un clic) atenúa las demás barras.
+  else if (elegido === null && atenuada(resaltado, variable, celda.codigo)) clases.push("is-atenuado");
+  const puedeResaltar = !!alResaltar && !!variable && celda.codigo !== null;
+  const categoria: Resaltado = puedeResaltar && variable && celda.codigo !== null ? { variable, codigo: celda.codigo } : null;
   const tono = !vacia && !conteo ? tonoCondicional(celda.valor, formato.condicional) : null;
   const conMarca = comparar && !vacia && !conteo && celda.valor_total !== null;
   const dif = conMarca && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, "proporcion", formato.decimales) : "";
@@ -110,8 +116,7 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
     <li
       ref={registrar}
       className={clases.join(" ")}
-      onPointerEnter={puedeResaltar ? () => alResaltar({ variable, codigo: celda.codigo ?? "" }) : undefined}
-      onPointerLeave={puedeResaltar ? () => alResaltar(null) : undefined}
+      {...(marca ? marca({ celda, resultado: r, categoria }) : {})}
     >
       {puesto !== null ? <span className="tb-rank">{puesto}</span> : null}
       <span className="tb-barra-rot">{celda.etiqueta || "Sin rótulo"}</span>
@@ -193,11 +198,12 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const situacion = situacionDelResultado(r);
   const aviso = r && situacion === "conteos" ? avisoDeConteos(r) : null;
   const formato = leerFormato(bloque.aspecto);
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, formato.decimales);
   const comparar = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, r.corte);
   const filasPie = r && situacion !== "sin_cifra" ? filasDeBarras(bloque, r, situacion, formato) : [];
   const pie = carga.estado === "listo" && r ? [textoDeBase(r), ...notasDeBarras(r, formato, comparar && situacion === "publicable", filasPie)].filter(Boolean).join(". ") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -224,7 +230,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
                 filas={filas}
                 resumen={resumen}
                 ranking={ranking}
-                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar }}
+                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar, marca }}
               />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>

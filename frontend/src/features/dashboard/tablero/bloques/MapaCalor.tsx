@@ -14,7 +14,8 @@
  */
 
 import type { CSSProperties } from "react";
-import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
+import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
@@ -27,6 +28,7 @@ import {
   nombreDelIndicador,
   posicionEnEscala,
   queSeCompara,
+  leyendaDeHuecos,
   segmentosDe,
   type EscalaDelIndicador,
   type QueSeCompara,
@@ -53,17 +55,27 @@ export function columnasDelCalor(partes: readonly ParteDeResultado[]): Segmento[
   return [...out.values()];
 }
 
-type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque };
+type Cuerpo = {
+  bloque: Bloque;
+  partes: ParteDeResultado[];
+  que: QueSeCompara;
+  contexto: ContextoDeBloque;
+  resaltado: Resaltado;
+  puedeResaltar: boolean;
+  marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
+};
 
-function Rejilla({ bloque, partes, que, contexto }: Cuerpo) {
+function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marca }: Cuerpo) {
+  const segmento = bloque.consulta?.cruce ?? null;
+  const lector = contexto.modo === "lector";
   const columnas = columnasDelCalor(partes);
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
-  let huecos = false;
+  const todas: (Celda | undefined)[] = [];
   const filas = partes.map((p) => ({
     nombre: nombreDePregunta(bloque, p.clave, contexto.rotulos),
     celdas: columnas.map((s) => {
       const c = celdaDelIndicador(p.resultado, que, s.codigo);
-      if (!dibujable(c)) huecos = true;
+      todas.push(c);
       return { s, c, r: p.resultado };
     }),
   }));
@@ -76,7 +88,7 @@ function Rejilla({ bloque, partes, que, contexto }: Cuerpo) {
       <div className="tb-calor" style={{ "--tb-cols": columnas.length } as CSSProperties} aria-hidden="true" data-qa-geometry-group="calor-filas" data-qa-geometry-contract="intrinsic">
         <span className="tb-calor-esquina" />
         {columnas.map((s) => (
-          <span key={s.codigo} className="tb-calor-col" title={s.etiqueta}>
+          <span key={s.codigo} className={`tb-calor-col${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`} title={s.etiqueta}>
             {s.etiqueta}
           </span>
         ))}
@@ -99,9 +111,17 @@ function Rejilla({ bloque, partes, que, contexto }: Cuerpo) {
                 // La clave lleva el valor: con otro filtro la celda se vuelve a montar y su color nuevo aparece por opacidad.
                 <span
                   key={`${s.codigo}-${pct}`}
-                  className={`tb-calor-celda tb-aparece${pct > 55 ? " is-oscura" : ""}`}
+                  className={`tb-calor-celda tb-aparece${pct > 55 ? " is-oscura" : ""}${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`}
                   style={{ "--tb-calor": `${pct}%` } as CSSProperties}
-                  title={`${f.nombre}, ${s.etiqueta}: ${textoAccesible(c, escala, contexto.minimo, r)}`}
+                  title={lector ? undefined : `${f.nombre}, ${s.etiqueta}: ${textoAccesible(c, escala, contexto.minimo, r)}`}
+                  {...marca(
+                    {
+                      celda: { ...c, etiqueta: `${f.nombre.replace(/[.:;,]+$/, "")}, ${s.etiqueta}` },
+                      resultado: r,
+                      categoria: puedeResaltar && segmento ? { variable: segmento, codigo: s.codigo } : null,
+                    },
+                    false,
+                  )}
                 >
                   {textoDelIndicador(c, escala)}
                 </span>
@@ -112,18 +132,19 @@ function Rejilla({ bloque, partes, que, contexto }: Cuerpo) {
       </div>
       <TablaEquivalente titulo={nombreDelIndicador(partes.map((p) => p.resultado), que)} columnas={eq.columnas} filas={eq.filas} />
       <LeyendaDeEstados
-        texto={
-          huecos
-            ? `Celdas en blanco: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos (se muestra el conteo) o una cifra que permitiría deducir otra.`
-            : null
-        }
+        texto={leyendaDeHuecos(
+          todas,
+          `Celdas en blanco: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos (se muestra el conteo) o una cifra que permitiría deducir otra.`,
+          "Celdas en blanco: sin casos con este filtro.",
+        )}
       />
     </>
   );
 }
 
-export function MapaCalor({ bloque, carga, contexto }: BloqueProps) {
+export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const lectura = r ? partesDe(bloque, r) : null;
   const que = queSeCompara(bloque);
   const partes = lectura?.estado === "partes" ? lectura.partes : [];
@@ -136,7 +157,7 @@ export function MapaCalor({ bloque, carga, contexto }: BloqueProps) {
   );
   const pie = [nombre ? `${nombre}${unidad}` : "", bases].filter(Boolean).join(". ");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -144,7 +165,7 @@ export function MapaCalor({ bloque, carga, contexto }: BloqueProps) {
           if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Sin segmento" detalle="Elige en el panel la pregunta de las columnas." />;
           if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
           if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
-          return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} />;
+          return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
         },
         bloque,
       )}

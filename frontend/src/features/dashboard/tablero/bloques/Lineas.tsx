@@ -16,13 +16,14 @@
  */
 
 import type { CSSProperties } from "react";
-import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
+import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
 import { EstadoVacio, LeyendaDeEstados } from "./estados";
-import { celdaDelIndicador, dibujable, escalaDelIndicador, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
+import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
 import { columnasDelCalor } from "./MapaCalor";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
 import { TablaEquivalente } from "./Tabla";
@@ -65,9 +66,18 @@ function textoCorto(v: number, escala: EscalaDelIndicador) {
   return escala.tipo === "promedio" ? formatoDecimal(v, 2) : formatoDecimal(v * 100, 0);
 }
 
-type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque };
+type Cuerpo = {
+  bloque: Bloque;
+  partes: ParteDeResultado[];
+  que: QueSeCompara;
+  contexto: ContextoDeBloque;
+  resaltado: Resaltado;
+  puedeResaltar: boolean;
+  marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
+};
 
-function Grafico({ bloque, partes, que, contexto }: Cuerpo) {
+function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marca }: Cuerpo) {
+  const segmento = bloque.consulta?.cruce ?? null;
   const columnas = columnasDelCalor(partes);
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const series = partes.map((p, i) => ({
@@ -166,7 +176,19 @@ function Grafico({ bloque, partes, que, contexto }: Cuerpo) {
             return s.celdas.map((c, j) =>
               dibujable(c) ? (
                 <span key={`${s.clave}-${j}`} className="tb-mueve" style={{ ...tono(s.i), transform: `translate(${X(j).toFixed(2)}%, ${Y(c.valor).toFixed(2)}%)` }}>
-                  <span className="tb-lineas-punto">{j === ultimo ? <b data-lado={lado}>{textoCorto(c.valor, escala)}</b> : null}</span>
+                  <span
+                    className={`tb-lineas-punto${atenuada(resaltado, segmento, columnas[j].codigo) ? " is-atenuado" : ""}`}
+                    {...marca(
+                      {
+                        celda: { ...c, etiqueta: `${s.nombre.replace(/[.:;,]+$/, "")}, ${columnas[j].etiqueta}` },
+                        resultado: s.r,
+                        categoria: puedeResaltar && segmento ? { variable: segmento, codigo: columnas[j].codigo } : null,
+                      },
+                      false,
+                    )}
+                  >
+                    {j === ultimo ? <b data-lado={lado}>{textoCorto(c.valor, escala)}</b> : null}
+                  </span>
                 </span>
               ) : null,
             );
@@ -184,7 +206,11 @@ function Grafico({ bloque, partes, que, contexto }: Cuerpo) {
       <LeyendaDeEstados
         texto={
           huecos
-            ? `La línea se corta donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`
+            ? leyendaDeHuecos(
+                dibujadas.flatMap((s) => s.celdas.filter((c) => !dibujable(c))),
+                `La línea se corta donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`,
+                "La línea se corta en las categorías sin casos con este filtro.",
+              )
             : null
         }
       />
@@ -192,8 +218,9 @@ function Grafico({ bloque, partes, que, contexto }: Cuerpo) {
   );
 }
 
-export function Lineas({ bloque, carga, contexto }: BloqueProps) {
+export function Lineas({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const lectura = r ? partesDe(bloque, r) : null;
   const que = queSeCompara(bloque);
   const partes = lectura?.estado === "partes" ? lectura.partes : [];
@@ -205,7 +232,7 @@ export function Lineas({ bloque, carga, contexto }: BloqueProps) {
   );
   const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases ? `${bases}; cada punto, con la de su categoría` : ""].filter(Boolean).join(". ");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -213,7 +240,7 @@ export function Lineas({ bloque, carga, contexto }: BloqueProps) {
           if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Falta el eje" detalle="Elige en el panel la pregunta con categorías ordenadas que recorren las líneas." />;
           if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
           if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
-          return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} />;
+          return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
         },
         bloque,
       )}

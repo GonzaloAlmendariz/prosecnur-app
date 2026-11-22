@@ -50,7 +50,16 @@ function puedeProteger(r: Resultado): boolean {
 
 /** Título del estado sin cifra, en el lugar de la cifra. */
 export function tituloSinCifra(r: Resultado | null): string {
+  if (sinCasos(r)) return "Sin casos";
   return conFiltro(r) ? "Sin cifra con este filtro" : "Sin cifra";
+}
+
+/**
+ * Celda publicable sin valor: en el modo de partida (sección 11) el motor no oculta nada, y una categoría
+ * del segmento sin ningún caso con el filtro llega así. No es una cifra oculta: no tiene casos.
+ */
+export function celdaSinCasos(c: Celda | undefined): boolean {
+  return !!c && c.estado === "publicable" && c.valor === null;
 }
 
 const ESTADO_DESCONOCIDO = "Esta versión no reconoce el estado de la cifra.";
@@ -83,6 +92,7 @@ export function causaDeCelda(celda: Celda | undefined, r: Resultado, minimo: Min
 
 /** Texto corto dentro de la pista de una barra sin cifra. */
 export function causaCortaDeFila(celda: Celda, r: Resultado, minimo: MinimoCasos): string {
+  if (celdaSinCasos(celda)) return "Sin casos";
   if (celda.estado === "error") return "Sin cifra";
   return puedeProteger(r) ? "Sin cifra" : `Menos de ${minimo.suprimir} casos`;
 }

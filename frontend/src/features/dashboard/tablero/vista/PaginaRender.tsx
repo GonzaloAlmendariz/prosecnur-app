@@ -43,8 +43,18 @@ const altoMinimo = (b: Bloque) => CATALOGO[b.tipo].minAlto;
 export function PaginaRender(props: PaginaRenderProps) {
   const { pagina, cargas, columnas, modo, movimientoReducido, resaltado, alResaltar, bloqueEnFoco } = props;
   const contexto = useMemo(
-    () => contextoDeBloque({ tablero: props.tablero, filtro: props.filtro, modo, movimientoReducido, pagina, categorias: props.categorias, imagenes: props.imagenes }),
-    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes],
+    () =>
+      contextoDeBloque({
+        tablero: props.tablero,
+        filtro: props.filtro,
+        modo,
+        movimientoReducido,
+        pagina,
+        categorias: props.categorias,
+        imagenes: props.imagenes,
+        entregarImagen: props.entregarImagen,
+      }),
+    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen],
   );
   const bloques = useMemo(() => ordenDeLectura(reflujo(pagina.bloques, columnas, altoMinimo)), [pagina.bloques, columnas]);
   // Cambio de página (diseño, sección 6): la rejilla entra con un fundido de 12 px en el sentido de la navegación,

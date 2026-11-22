@@ -17,7 +17,8 @@
  */
 
 import type { CSSProperties } from "react";
-import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
+import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Resultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
@@ -49,7 +50,19 @@ function RotuloDeSegmento({ s }: { s: Segmento }) {
   );
 }
 
-function Apiladas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque }) {
+/** Lo que cada marca del cruce necesita para el detalle y el resaltado. */
+type Interaccion = {
+  variable: string | null;
+  segmento: string | null;
+  resaltado: Resaltado;
+  puedeResaltar: boolean;
+  marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
+};
+
+const categoriaDe = (i: Interaccion, codigo: string | null): Resaltado =>
+  i.puedeResaltar && i.variable && codigo !== null ? { variable: i.variable, codigo } : null;
+
+function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion }) {
   const opciones = opcionesDe(r);
   const k = opciones.length;
   return (
@@ -58,9 +71,11 @@ function Apiladas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque })
         const celdas = celdasDelSegmento(r, s.codigo);
         const sit = situacionDelSegmento(celdas);
         return (
-          <li key={s.codigo} className="tb-cruce-fila">
+          <li key={s.codigo} className={`tb-cruce-fila${atenuada(ia.resaltado, ia.segmento, s.codigo) ? " is-atenuado" : ""}`}>
             <RotuloDeSegmento s={s} />
-            {sit === "sin_cifra" ? (
+            {sit === "sin_casos" ? (
+              <span className="tb-escala-pista is-vacia">Sin casos</span>
+            ) : sit === "sin_cifra" ? (
               <span className="tb-escala-pista is-vacia">{s.base !== null && s.base < contexto.minimo.suprimir ? `Menos de ${contexto.minimo.suprimir} casos` : "Sin cifra"}</span>
             ) : sit === "conteos" ? (
               <span className="tb-escala-pista is-conteo" data-qa-geometry-group="cruce-conteos" data-qa-geometry-contract="intrinsic">
@@ -84,6 +99,8 @@ function Apiladas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque })
                     claro: tonoOrdinal(i, k) <= 2,
                     estilo: tonoOpcion(i, k),
                     titulo: v > 0 && c.valor !== null ? `${s.etiqueta}, ${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,
+                    marca: ia.marca({ celda: { ...c, etiqueta: `${s.etiqueta}, ${c.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, c.codigo) }, false),
+                    atenuado: atenuada(ia.resaltado, ia.variable, c.codigo),
                   };
                 })}
               />
@@ -95,7 +112,7 @@ function Apiladas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque })
   );
 }
 
-function Agrupadas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque }) {
+function Agrupadas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion }) {
   const segmentos = segmentosDe(r);
   return (
     <ol className="tb-agrupadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
@@ -107,7 +124,12 @@ function Agrupadas({ r, contexto }: { r: Resultado; contexto: ContextoDeBloque }
               const c = r.celdas.find((x) => x.codigo === o.codigo && x.segmento_codigo === s.codigo);
               const publicable = c?.estado === "publicable" && c.valor !== null;
               return (
-                <span key={s.codigo} className="tb-agrupada-fila" style={tonoSegmento(j)}>
+                <span
+                  key={s.codigo}
+                  className={`tb-agrupada-fila${atenuada(ia.resaltado, ia.segmento, s.codigo) || atenuada(ia.resaltado, ia.variable, o.codigo) ? " is-atenuado" : ""}`}
+                  style={tonoSegmento(j)}
+                  {...(c ? ia.marca({ celda: { ...c, etiqueta: `${o.etiqueta}, ${s.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, o.codigo) }, false) : {})}
+                >
                   <span className="tb-agrupada-pista">
                     <RellenoAnimado proporcion={publicable ? Math.min(1, c.valor ?? 0) : 0} className="tb-agrupada-relleno" />
                   </span>
@@ -146,12 +168,14 @@ function equivalente(r: Resultado, contexto: ContextoDeBloque) {
   return { columnas: ["Opción", ...segmentos.map((s) => `${s.etiqueta} (${s.base !== null ? formatoCasos(s.base) : "sin base"})`)], filas };
 }
 
-export function Cruce({ bloque, carga, contexto }: BloqueProps) {
+export function Cruce({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const modo = modoDeCruce(bloque);
   const pie = r ? textoDeBase(r) : null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
+  const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -183,7 +207,7 @@ export function Cruce({ bloque, carga, contexto }: BloqueProps) {
                   ))}
                 </ul>
               )}
-              {modo === "apiladas" ? <Apiladas r={res} contexto={contexto} /> : <Agrupadas r={res} contexto={contexto} />}
+              {modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} /> : <Agrupadas r={res} contexto={contexto} i={ia} />}
               <TablaEquivalente titulo="Cifras del cruce" columnas={eq.columnas} filas={eq.filas} />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>

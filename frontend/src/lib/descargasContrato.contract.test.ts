@@ -85,9 +85,16 @@ export function clasesSpin(fuente: SourceText): string[] {
 
 const PORTAPAPELES = "lib/portapapeles.ts";
 
+/**
+ * El visor publicado del tablero (ADR 0151) corre en un navegador, no en Electron, y no puede
+ * importar `lib/`: copia con su propio helper, declarado aquí por nombre.
+ */
+const PORTAPAPELES_DEL_VISOR = "visor-tablero/entregaDelVisor.ts";
+
 /** `navigator.clipboard.writeText` (con o sin `?.`) fuera del helper. */
 export function escriturasDirectas(fuente: SourceText): string[] {
-  if (fuente.relative.split("\\").join("/") === PORTAPAPELES) return [];
+  const relativo = fuente.relative.split("\\").join("/");
+  if (relativo === PORTAPAPELES || relativo === PORTAPAPELES_DEL_VISOR) return [];
   const hallazgos: string[] = [];
   const lineas = fuente.text.split("\n");
   lineas.forEach((l, i) => {
@@ -125,6 +132,12 @@ describe("descargas y copiado que funcionan dentro de Electron", () => {
 
 describe("los detectores", () => {
   const src = (relative: string, text: string): SourceText => ({ file: `/x/${relative}`, relative, text });
+
+  test("la excepción del visor es su helper por nombre: otro archivo del visor que copia a mano cuenta", () => {
+    const copia = "await navigator.clipboard.writeText(t);";
+    expect(escriturasDirectas(src("visor-tablero/entregaDelVisor.ts", copia))).toEqual([]);
+    expect(escriturasDirectas(src("visor-tablero/VisorApp.tsx", copia))).toEqual(["visor-tablero/VisorApp.tsx:1"]);
+  });
 
   test("ven window.open con URL de descarga, directa o por una constante local, y no otras ventanas", () => {
     const f = src(

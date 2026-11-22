@@ -1,0 +1,151 @@
+/**
+ * Detalle del puntero y marcas del lector en los bloques (plan, etapa E5;
+ * prototipo `detalle.js`, `22-v18-lec-hab-detalle-claro`).
+ *
+ * Cada marca de un bloque (una barra, un arco, un tramo, una celda del mapa de
+ * calor, un vértice o un punto) recibe sus manejadores de este hook:
+ * - al pasar el puntero o enfocarla, avisa la categoría (`alResaltar`) y, en el
+ *   lector, monta el `DetallePuntero` junto a ella, enlazado con
+ *   `aria-describedby`. El detalle lleva la clase `tb-detalle`, que la imagen
+ *   exportada deja fuera;
+ * - con Enter o Espacio hace lo mismo que el clic: fija la categoría
+ *   (`useClicDelLector` escucha el clic en la celda del bloque).
+ *
+ * Las marcas que viven dentro de un dibujo oculto al lector de pantalla (mapa
+ * de calor, radar, líneas, tramos) solo responden al puntero: su equivalente
+ * accesible es la tabla o la lista del bloque, que ya tiene las mismas cifras.
+ *
+ * Ninguna cifra se calcula aquí: el contenido sale de `contenidoDelDetalle`, con
+ * la celda tal como la publicó R. Sin store: lo comparten la app y el visor.
+ */
+
+import { useCallback, useId, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import type { ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
+import type { Bloque, Celda, Resultado } from "../modelo/tipos";
+import { contenidoDelDetalle, DetallePuntero, leerDetalle } from "../lector/publicado/DetallePuntero";
+
+/** Una marca del bloque: la celda que dibuja, su resultado y la categoría que resalta (o `null`). */
+export type MarcaDelDetalle = { celda: Celda; resultado: Resultado; categoria: Resaltado };
+
+type Activa = { clave: string; celda: Celda; resultado: Resultado; x: number; y: number };
+
+/** Identidad de una marca: la celda puede llegar como objeto nuevo en cada render (rótulo compuesto del cruce). */
+const claveDe = (c: Celda, r: Resultado) => `${r.variables.join(",")}\u0001${c.codigo ?? ""}\u0001${c.segmento_codigo ?? ""}\u0001${c.etiqueta}`;
+
+/** Ancho y alto con que se reserva el detalle para no salir del bloque. */
+const ANCHO = 252;
+const ALTO = 150;
+const HOLGURA = 14;
+
+/**
+ * Dónde va el detalle, relativo al bloque: junto al puntero (o a la derecha de
+ * la marca enfocada) y, si no cabe, hacia el otro lado. Geometría, no cifras.
+ */
+export function posicionDelDetalle(
+  bloque: { left: number; top: number; width: number; height: number },
+  punto: { x: number; y: number },
+): { x: number; y: number } {
+  let x = punto.x - bloque.left + HOLGURA;
+  let y = punto.y - bloque.top + HOLGURA;
+  if (x + ANCHO > bloque.width) x = Math.max(8, punto.x - bloque.left - ANCHO - HOLGURA);
+  if (y + ALTO > bloque.height) y = Math.max(8, punto.y - bloque.top - ALTO - HOLGURA);
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+function puntoDe(el: Element, cx?: number, cy?: number): { left: number; top: number; width: number; height: number; px: number; py: number } | null {
+  const caja = el.closest(".tb-bloque")?.getBoundingClientRect();
+  if (!caja) return null;
+  const m = el.getBoundingClientRect();
+  return { left: caja.left, top: caja.top, width: caja.width, height: caja.height, px: cx ?? m.right, py: cy ?? m.top + m.height / 2 };
+}
+
+export type PropsDeMarca = {
+  onPointerEnter: (e: PointerEvent<Element>) => void;
+  onPointerMove?: (e: PointerEvent<Element>) => void;
+  onPointerLeave: () => void;
+  tabIndex?: number;
+  onFocus?: (e: FocusEvent<Element>) => void;
+  onBlur?: () => void;
+  onKeyDown?: (e: KeyboardEvent<Element>) => void;
+  "aria-describedby"?: string;
+  "data-marca": "si";
+};
+
+/** ¿La categoría resaltada es de esta pregunta y no de esta marca? Entonces la marca se atenúa. */
+export function atenuada(resaltado: Resaltado, variable: string | null, codigo: string | null): boolean {
+  return !!resaltado && !!variable && resaltado.variable === variable && resaltado.codigo !== codigo;
+}
+
+/** ¿La marca es la categoría resaltada? */
+export function resaltada(resaltado: Resaltado, variable: string | null, codigo: string | null): boolean {
+  return !!resaltado && !!variable && resaltado.variable === variable && resaltado.codigo === codigo;
+}
+
+export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, alResaltar?: (r: Resaltado) => void, decimales = 1) {
+  const id = useId();
+  const [activa, setActiva] = useState<Activa | null>(null);
+  const lector = contexto.modo === "lector";
+
+  const props = useCallback(
+    (m: MarcaDelDetalle, teclado = true): PropsDeMarca => {
+      const entrar = (el: Element, cx?: number, cy?: number) => {
+        if (lector) {
+          const p = puntoDe(el, cx, cy);
+          if (p) setActiva({ clave: claveDe(m.celda, m.resultado), celda: m.celda, resultado: m.resultado, ...posicionDelDetalle(p, { x: p.px, y: p.py }) });
+        }
+        if (m.categoria && alResaltar) alResaltar(m.categoria);
+      };
+      const salir = () => {
+        setActiva((a) => (a && a.clave === claveDe(m.celda, m.resultado) ? null : a));
+        if (m.categoria && alResaltar) alResaltar(null);
+      };
+      const base: PropsDeMarca = {
+        onPointerEnter: (e) => entrar(e.currentTarget, e.clientX, e.clientY),
+        onPointerLeave: salir,
+        "data-marca": "si",
+      };
+      if (lector) {
+        base.onPointerMove = (e) => {
+          const p = puntoDe(e.currentTarget, e.clientX, e.clientY);
+          if (!p) return;
+          const pos = posicionDelDetalle(p, { x: p.px, y: p.py });
+          setActiva((a) => (a && a.clave === claveDe(m.celda, m.resultado) ? { ...a, ...pos } : a));
+        };
+      }
+      if (!teclado) return base;
+      return {
+        ...base,
+        tabIndex: 0,
+        onFocus: (e) => entrar(e.currentTarget),
+        onBlur: salir,
+        onKeyDown: (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          if (m.categoria && alResaltar) alResaltar(m.categoria);
+          // El mismo camino que el clic: el lector lo escucha en la celda del bloque.
+          (e.currentTarget as HTMLElement).click();
+        },
+        "aria-describedby": lector && activa?.clave === claveDe(m.celda, m.resultado) ? id : undefined,
+      };
+    },
+    [lector, alResaltar, activa, id],
+  );
+
+  const detalle: ReactNode =
+    lector && activa ? (
+      <DetallePuntero
+        id={id}
+        x={activa.x}
+        y={activa.y}
+        contenido={contenidoDelDetalle(activa.celda, leerDetalle(bloque.aspecto), {
+          resultado: activa.resultado,
+          conFiltro: activa.resultado.corte.length > 0,
+          minimo: contexto.minimo,
+          mostrarCasos: contexto.mostrarCasos ?? false,
+          decimales,
+        })}
+      />
+    ) : null;
+
+  return { props, detalle };
+}

@@ -17,10 +17,11 @@
  */
 
 import type { CSSProperties } from "react";
-import type { BloqueProps } from "../modelo/contratoVista";
+import type { BloqueProps, Resaltado } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
 import { leerFormato } from "../modelo/formatoBloque";
+import { atenuada, useDetalleDelBloque } from "./detalleDelBloque";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import {
   avisoDeConteos,
@@ -59,8 +60,10 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const aviso = r && situacion === "conteos" ? avisoDeConteos(r) : null;
   const decimales = leerFormato(bloque.aspecto).decimales;
   const variable = bloque.consulta?.variables[0] ?? null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, decimales);
+  const categoriaDe = (c: Celda): Resaltado => (alResaltar && variable && c.codigo !== null ? { variable, codigo: c.codigo } : null);
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(carga, (res) => {
         if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
@@ -68,7 +71,6 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const mayor = [...arcos].sort((a, b) => b.largo - a.largo)[0];
         const enFoco = resaltado && variable && resaltado.variable === variable ? arcos.find((a) => a.celda.codigo === resaltado.codigo) : undefined;
         const centro = enFoco ?? mayor;
-        const resaltar = (c: Celda | null) => (alResaltar && variable ? alResaltar(c && c.codigo !== null ? { variable, codigo: c.codigo } : null) : undefined);
         return (
           <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}`}>
             {situacion === "publicable" ? (
@@ -88,8 +90,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                       pathLength={100}
                       strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
                       strokeDashoffset={(25 - a.desde).toFixed(3)}
-                      onPointerEnter={() => resaltar(a.celda)}
-                      onPointerLeave={() => resaltar(null)}
+                      {...marca({ celda: a.celda, resultado: res, categoria: categoriaDe(a.celda) }, false)}
                     />
                   ))}
                 </svg>
@@ -112,8 +113,13 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                 return (
                   <li
                     key={`${c.codigo ?? "x"}-${i}`}
-                    className={[vacia ? "is-sin-cifra" : "", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
+                    className={
+                      [vacia ? "is-sin-cifra" : "", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : "", atenuada(resaltado, variable, c.codigo) ? "is-atenuado" : ""]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
                     style={tono(i)}
+                    {...marca({ celda: c, resultado: res, categoria: categoriaDe(c) })}
                   >
                     <i aria-hidden="true" />
                     <span className="tb-dona-ley-rot">{c.etiqueta || "Sin rótulo"}</span>

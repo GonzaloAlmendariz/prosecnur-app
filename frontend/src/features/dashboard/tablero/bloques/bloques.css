@@ -63,6 +63,14 @@
   box-shadow: var(--tb-sombra);
   color: var(--tb-texto);
 }
+/* El bloque es el marco del detalle del puntero, que flota junto a la marca sin salir de él (E5). */
+.tb-bloque { position: relative; }
+/* Acciones del bloque en el lector (prototipo: íconos sueltos arriba a la derecha): imagen y pantalla completa. */
+.tb-bloque-acciones { flex: none; display: flex; align-items: center; gap: 2px; margin: -4px -6px 0 0; }
+.tb-bloque-acciones .tb-lector-boton { min-height: 28px; width: 28px; padding: 0; justify-content: center; border-color: transparent; background: transparent; color: var(--tb-texto-tenue); }
+.tb-bloque-acciones .tb-lector-boton:hover:not(:disabled) { background: var(--tb-hover); color: var(--tb-texto); }
+/* Una marca enfocable con el teclado (barra, opción de la leyenda o vértice): el anillo de foco de la superficie. */
+.tb-pagina [data-marca="si"][tabindex]:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-bloque-cab { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; padding: 13px 16px 4px; min-width: 0; }
 .tb-bloque-tits { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
 .tb-bloque-titulo {
@@ -265,6 +273,14 @@
 .tb-dona-ley { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tb-dona-ley > li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: var(--pulso-type-body-size); line-height: 1.25; }
 .tb-dona-ley > li.is-sin-cifra > i { background: var(--tb-sin-cifra); }
+.tb-dona-ley > li.is-atenuado { opacity: 0.45; }
+/* Marcas atenuadas por la categoría resaltada en su pregunta: solo opacidad, con transición corta. */
+.tb-barra, .tb-dona-ley > li, .tb-dona-arco, .tb-calor-celda { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-cruce-fila.is-atenuado, .tb-calor-col.is-atenuado, .tb-calor-celda.is-atenuado, .tb-agrupada-fila.is-atenuado, .tb-lineas-punto.is-atenuado { opacity: 0.4; }
+/* Un tramo atenuado se cubre con un velo del color de la superficie: las capas apiladas no admiten opacidad propia. */
+.tb-tramos-tacto > span.is-atenuado { background: color-mix(in srgb, var(--tb-superficie) 60%, transparent); }
+.tb-tramos-tacto > span { transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-agrupada-fila { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-dona-ley-rot { min-width: 0; color: var(--tb-texto); overflow-wrap: break-word; }
 .tb-dona-ley b { font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tb-texto); }
 .tb-dona-ley b.is-conteo { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
@@ -600,6 +616,11 @@ polyline.tb-radar-serie { fill: none; }
   cursor: pointer;
 }
 .tb-filtros-quitar:hover { background: var(--tb-hover); color: var(--tb-texto); }
+/* Con la ficha del resaltado, la fila de filtros baja a su línea cuando no le quedan 520 px al lado: así no se
+   van todos los filtros a "Más filtros" en una pantalla angosta. */
+.tb-filtros.con-resaltado { flex-wrap: wrap; }
+.tb-filtros.con-resaltado > .tb-resaltado { flex: 0 1 auto; padding-top: 1px; }
+.tb-filtros.con-resaltado > .tb-filtros-fila { flex: 1 1 520px; }
 @media (max-width: 560px) {
   .tb-filtros { flex-wrap: wrap; }
   .tb-filtros-fila { flex-basis: 100%; }

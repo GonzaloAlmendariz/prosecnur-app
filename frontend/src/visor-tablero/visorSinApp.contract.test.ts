@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * `api/inst/visor` y viaja en cada paquete. Ningún archivo de
  * `src/visor-tablero/` importa `src/api`, `src/lib`, `src/components` ni un
  * store; de `features/` solo puede usar la superficie publicada del tablero
- * (`modelo/`, `bloques/` y `vista/`), y de `app/` solo las cuatro hojas de
+ * (`modelo/`, `bloques/`, `vista/` y `lector/publicado/`), y de `app/` solo las cuatro hojas de
  * tokens, nunca `theme.css` (612 kB, fuera del tope de 300 kB).
  *
  * Cuenta también los `import type` y los de hojas de estilo.
@@ -20,7 +20,14 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(AQUI, "..");
 const FRONTEND = path.resolve(SRC, "..");
 
-const FEATURES_PERMITIDAS = ["features/dashboard/tablero/modelo/", "features/dashboard/tablero/bloques/", "features/dashboard/tablero/vista/"];
+// Las piezas publicadas del lector (resaltado, vistas, detalle, imagen y pantalla completa) son superficie
+// publicada desde E5 (`tablero/superficiePublicada.ts`): el visor las monta igual que la app.
+const FEATURES_PERMITIDAS = [
+  "features/dashboard/tablero/modelo/",
+  "features/dashboard/tablero/bloques/",
+  "features/dashboard/tablero/vista/",
+  "features/dashboard/tablero/lector/publicado/",
+];
 const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/movimiento.css", "app/tipografia.css"];
 
 /** Especificadores de import, export-from, import dinámico e import de efecto (el mismo detector que `superficiePublicadaSinApp`). */
@@ -83,6 +90,9 @@ describe("visor sin la app", () => {
       ["../app/theme.css", "app/ fuera de las hojas de tokens"],
       ["zustand", "store (zustand)"],
       ["../features/dashboard/tablero/vista/PaginaRender", null],
+      ["../features/dashboard/tablero/lector/publicado/VistasGuardadas", null],
+      // Lo del lector que solo vive en la app (lee un store o usa el kit) sigue fuera.
+      ["../features/dashboard/tablero/lector/VistaPrevia", "features fuera de la superficie publicada"],
       ["../features/dashboard/tablero/modelo/tipos", null],
       ["../app/tokens.css", null],
       ["./origenPaquete", null],

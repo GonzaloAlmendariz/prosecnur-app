@@ -80,6 +80,13 @@ export type ContextoDeBloque = {
   imagenes?: Readonly<Record<string, string>>;
   /** `cortes.cruzar_dos` del documento, para el bloque de Filtro (E4). */
   cruzarDos?: boolean;
+  /** `mostrar_casos` del documento (sección 11): sin él, el detalle del puntero no da casos por opción (E5). */
+  mostrarCasos?: boolean;
+  /**
+   * Entrega el PNG de un bloque (acciones del bloque, E5): la app con el kit de entregables, el visor con lo
+   * suyo. Sin él, el bloque no ofrece la imagen.
+   */
+  entregarImagen?: (png: Blob, nombre: string) => void;
 };
 
 export type BloqueProps = {
@@ -119,11 +126,13 @@ export type PaginaRenderProps = {
   categorias?: EtiquetasDeCategorias;
   /** Dirección de cada imagen por su id (logos), para el bloque Imagen. */
   imagenes?: Readonly<Record<string, string>>;
+  /** Entrega el PNG de un bloque desde sus acciones (E5). Sin él, los bloques no ofrecen la imagen. */
+  entregarImagen?: (png: Blob, nombre: string) => void;
 };
 
 /** El contexto de un bloque a partir de las props de su página. */
 export function contextoDeBloque(
-  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes"> & { pagina?: Pagina },
+  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen"> & { pagina?: Pagina },
 ): ContextoDeBloque {
   return {
     rotulos: p.tablero.rotulos,
@@ -138,6 +147,8 @@ export function contextoDeBloque(
     ...(p.categorias ? { categorias: p.categorias } : {}),
     ...(p.imagenes ? { imagenes: p.imagenes } : {}),
     cruzarDos: p.tablero.cortes.cruzar_dos,
+    mostrarCasos: p.tablero.mostrar_casos === true,
+    ...(p.entregarImagen ? { entregarImagen: p.entregarImagen } : {}),
   };
 }
 

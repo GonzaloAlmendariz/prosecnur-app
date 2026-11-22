@@ -16,6 +16,7 @@
 
 import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
@@ -25,6 +26,7 @@ import {
   celdaDelIndicador,
   dibujable,
   escalaDelIndicador,
+  leyendaDeHuecos,
   nombreAccesibleDelGrafico,
   nombreDelIndicador,
   posicionEnEscala,
@@ -71,9 +73,16 @@ function textoDeValor(c: Celda | undefined, escala: EscalaDelIndicador, minimo: 
   return c ? causaCortaDeFila(c, r, minimo) : "Sin cifra";
 }
 
-type Cuerpo = { bloque: Bloque; partes: ParteDeResultado[]; que: QueSeCompara; contexto: ContextoDeBloque; conTotal: boolean };
+type Cuerpo = {
+  bloque: Bloque;
+  partes: ParteDeResultado[];
+  que: QueSeCompara;
+  contexto: ContextoDeBloque;
+  conTotal: boolean;
+  marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
+};
 
-function Dibujo({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
+function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
   const n = partes.length;
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, null));
@@ -134,7 +143,17 @@ function Dibujo({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
             {valores.map((v, i) => {
               if (v === null) return null;
               const p = punto(i, n, v);
-              return <circle key={`${i}-${v.toFixed(4)}`} className="tb-radar-punto tb-aparece" cx={p.x.toFixed(2)} cy={p.y.toFixed(2)} r="1.4" />;
+              const c = celdas[i];
+              return (
+                <circle
+                  key={`${i}-${v.toFixed(4)}`}
+                  className="tb-radar-punto tb-aparece"
+                  cx={p.x.toFixed(2)}
+                  cy={p.y.toFixed(2)}
+                  r="1.4"
+                  {...(c ? marca({ celda: { ...c, etiqueta: nombres[i] }, resultado: partes[i].resultado, categoria: null }, false) : {})}
+                />
+              );
             })}
           </svg>
           {nombres.map((completo, i) => {
@@ -161,7 +180,11 @@ function Dibujo({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
             const c = celdas[i];
             const t = conTotal && p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined;
             return (
-              <li key={p.clave} className={dibujable(c) ? undefined : "is-sin-cifra"}>
+              <li
+                key={p.clave}
+                className={dibujable(c) ? undefined : "is-sin-cifra"}
+                {...(c ? marca({ celda: { ...c, etiqueta: nombres[i] }, resultado: p.resultado, categoria: null }) : {})}
+              >
                 <span>{nombres[i]}</span>
                 <b>{textoDeValor(c, escala, contexto.minimo, p.resultado)}</b>
                 {dibujable(t) ? <small>{`Total ${escala.tipo === "promedio" ? formatoDecimal(t.valor, 2) : formatoPorcentaje(t.valor, 0)}`}</small> : null}
@@ -173,7 +196,11 @@ function Dibujo({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
       <LeyendaDeEstados
         texto={
           huecos
-            ? `Sin vértice donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`
+            ? leyendaDeHuecos(
+                celdas.filter((c) => !dibujable(c)),
+                `Sin vértice donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`,
+                "Sin vértice en las preguntas sin casos con este filtro.",
+              )
             : null
         }
       />
@@ -181,8 +208,9 @@ function Dibujo({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
   );
 }
 
-export function Radar({ bloque, carga, contexto }: BloqueProps) {
+export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const lectura = r ? partesDe(bloque, r) : null;
   const que = queSeCompara(bloque);
   const partes = lectura?.estado === "partes" ? lectura.partes : [];
@@ -195,7 +223,7 @@ export function Radar({ bloque, carga, contexto }: BloqueProps) {
   );
   const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases].filter(Boolean).join(". ");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -205,7 +233,7 @@ export function Radar({ bloque, carga, contexto }: BloqueProps) {
             return <EstadoVacio titulo="Faltan preguntas" detalle={`El radar compara al menos ${MINIMO_DE_EJES} preguntas de la misma escala.`} />;
           }
           if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
-          return <Dibujo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} />;
+          return <Dibujo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} marca={marca} />;
         },
         bloque,
       )}

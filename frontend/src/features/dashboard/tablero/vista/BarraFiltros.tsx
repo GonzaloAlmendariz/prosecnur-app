@@ -16,7 +16,7 @@
  * El filtro activo lo guarda quien monta la barra (la app o el visor). Sin store.
  */
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { ChevronDown, Filter, X } from "../../../../vendor/lucide-react";
 import { esEnunciado, rotuloCorto, rotulosSinRepetir } from "../modelo/rotulos";
 import type { FiltroActivo } from "../modelo/contratoVista";
@@ -54,6 +54,12 @@ export type BarraFiltrosProps = {
    * categoría con pocos casos se puede elegir: solo el modo estricto la apaga.
    */
   proteccion?: "aviso" | "estricta";
+  /**
+   * Ficha de lo que el lector fijó con un clic (`FichaDelResaltado`), justo después del rótulo "Filtros"
+   * (prototipo `22-v18-lec-hab-resaltado`). Con ella la fila de filtros puede bajar a su propia línea en
+   * lugar de mandar todos los filtros a "Más filtros".
+   */
+  resaltado?: ReactNode;
 };
 
 /** Filtros tal como se pueden elegir: fuera del modo estricto ninguna categoría queda apagada. */
@@ -268,7 +274,7 @@ export function filtrosFuera(anchos: readonly { variable: string; ancho: number 
   return [];
 }
 
-export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso" }: BarraFiltrosProps) {
+export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado }: BarraFiltrosProps) {
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const lleno = cruzarDos && activo.length >= 2;
   const fila = useRef<HTMLDivElement>(null);
@@ -348,11 +354,12 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   const activosFuera = activo.filter((a) => fuera.includes(a.variable)).length;
 
   return (
-    <div className="tb-filtros" role="group" aria-label="Filtros">
+    <div className={`tb-filtros${resaltado ? " con-resaltado" : ""}`} role="group" aria-label="Filtros">
       <span className="tb-filtros-rot">
         <Filter size={14} aria-hidden="true" />
         Filtros
       </span>
+      {resaltado}
       {filtros.length ? (
         <div className="tb-filtros-fila" ref={fila} data-qa-geometry-group="filtros-lector" data-qa-geometry-contract="intrinsic">
           {filtros.map((f) => (

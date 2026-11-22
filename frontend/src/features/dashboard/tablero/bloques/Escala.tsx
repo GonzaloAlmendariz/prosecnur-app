@@ -16,7 +16,8 @@
  */
 
 import type { CSSProperties } from "react";
-import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
+import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
 import { BloqueMarco, etiquetaDeCategoria, rotuloCortoDe, segunCarga } from "./BloqueMarco";
@@ -41,7 +42,18 @@ function estiloDeTono(i: number, k: number): CSSProperties {
 
 const claro = (i: number, k: number) => tonoOrdinal(i, k) <= 2;
 
-type FilaProps = { nombre: string | null; r: Resultado; contexto: ContextoDeBloque; opciones: number; columna: string | null; bloque: Bloque; clave: string };
+type FilaProps = {
+  nombre: string | null;
+  r: Resultado;
+  contexto: ContextoDeBloque;
+  opciones: number;
+  columna: string | null;
+  bloque: Bloque;
+  clave: string;
+  resaltado: Resaltado;
+  puedeResaltar: boolean;
+  marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
+};
 
 /** Valor de la columna de resumen (un extremo de R) en una fila: su porcentaje, sus casos o la causa corta. */
 function ValorDeResumen({ r, codigo, contexto }: { r: Resultado; codigo: string; contexto: ContextoDeBloque }) {
@@ -56,7 +68,7 @@ function ValorDeResumen({ r, codigo, contexto }: { r: Resultado; codigo: string;
   );
 }
 
-function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, bloque, clave }: FilaProps) {
+function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, bloque, clave, resaltado, puedeResaltar, marca }: FilaProps) {
   // Cada fila reparte los tonos entre sus propias opciones: con la misma lista coincide con la leyenda.
   const opciones = r.celdas.length || deLaLeyenda;
   const situacion = situacionDelResultado(r);
@@ -91,6 +103,9 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
               claro: claro(i, opciones),
               estilo: estiloDeTono(i, opciones),
               titulo: v > 0 && c.valor !== null ? `${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,
+              // Cada fila es una pregunta: la categoría resaltada es la opción de esta pregunta (por su nombre).
+              marca: marca({ celda: c, resultado: r, categoria: puedeResaltar && c.codigo !== null ? { variable: clave, codigo: c.codigo } : null }, false),
+              atenuado: atenuada(resaltado, clave, c.codigo),
             };
           })}
         />
@@ -147,7 +162,9 @@ function resumen(partes: readonly ParteDeResultado[], contexto: ContextoDeBloque
 }
 
 /** Cuerpo de la escala con el resultado listo. */
-function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado; contexto: ContextoDeBloque }) {
+type Interaccion = { resaltado: Resaltado; puedeResaltar: boolean; marca: FilaProps["marca"] };
+
+function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; r: Resultado; contexto: ContextoDeBloque; interaccion: Interaccion }) {
   const lectura = partesDe(bloque, r);
   if (lectura.estado === "sin_partes") {
     return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
@@ -193,6 +210,7 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
             columna={extremo?.codigo ?? null}
             bloque={bloque}
             clave={p.clave}
+            {...interaccion}
           />
         ))}
       </ol>
@@ -201,8 +219,10 @@ function CuerpoDeEscala({ bloque, r, contexto }: { bloque: Bloque; r: Resultado;
   );
 }
 
-export function Escala({ bloque, carga, contexto }: BloqueProps) {
+export function Escala({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
+  const interaccion: Interaccion = { resaltado, puedeResaltar: !!alResaltar, marca };
   const lectura = r ? partesDe(bloque, r) : null;
   const datos = lectura?.estado === "partes" ? resumen(lectura.partes, contexto) : null;
   return (
@@ -212,9 +232,10 @@ export function Escala({ bloque, carga, contexto }: BloqueProps) {
       aviso={datos?.aviso ?? null}
       pie={datos?.pie ?? null}
       avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}
+      flotante={detalle}
     >
       {segunCarga(carga, (res) =>
-        res ? <CuerpoDeEscala bloque={bloque} r={res} contexto={contexto} /> : <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />,
+        res ? <CuerpoDeEscala bloque={bloque} r={res} contexto={contexto} interaccion={interaccion} /> : <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />,
         bloque,
       )}
     </BloqueMarco>

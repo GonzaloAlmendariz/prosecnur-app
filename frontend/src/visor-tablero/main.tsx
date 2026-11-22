@@ -10,6 +10,7 @@ import "../app/tokens-datos.css";
 import "../app/movimiento.css";
 import "../app/tipografia.css";
 import "../features/dashboard/tablero/bloques/bloques.css";
+import "../features/dashboard/tablero/lector/publicado/lector.css";
 import { VisorApp } from "./VisorApp";
 
 const raiz = document.getElementById("visor");

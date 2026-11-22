@@ -38,8 +38,13 @@ import { describe, expect, it } from "vitest";
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-/** Lo que no se barre: el kit, quien ofrece las funciones y los tests. */
-const EXCLUIDOS = /^(?:components\/entregables\/|api\/|lib\/descargas\.ts$|lib\/escritorio\.ts$)/;
+/**
+ * Lo que no se barre: el kit, quien ofrece las funciones y los tests. Y la entrega del visor
+ * publicado del tablero (`visor-tablero/entregaDelVisor.ts`, ADR 0151): es un paquete estático
+ * que se abre en un navegador sin la app, no puede importar el kit y descarga el PNG de un
+ * bloque con un enlace. Va por nombre, un solo archivo: el resto del visor sí se barre.
+ */
+const EXCLUIDOS = /^(?:components\/entregables\/|api\/|lib\/descargas\.ts$|lib\/escritorio\.ts$|visor-tablero\/entregaDelVisor\.ts$)/;
 
 /** Llamadas que entregan un archivo por cuenta propia (fase 4). */
 const FUNCIONES_PROPIAS = ["downloadUrl", "descargarArchivo", "apiSaveEntregable", "apiSaveFileAs"] as const;

@@ -17,7 +17,9 @@ import { BarraFiltros, filtrosElegibles, type FiltroDeLaBarra } from "../vista/B
 import { etiquetasOfrecidas } from "../editor/inspector/Formato";
 import { Barras } from "./Barras";
 import { celdaPorCodigo } from "./Cifra";
+import { Cruce } from "./Cruce";
 import { Escala } from "./Escala";
+import { MapaCalor } from "./MapaCalor";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
 import { Tabla } from "./Tabla";
 
@@ -118,5 +120,50 @@ describe("barra de filtros en modo aviso", () => {
     expect(otros?.className ?? "").not.toContain("no-elegible");
     act(() => otros?.click());
     expect(elegido).toEqual([{ variable: "E2_sex", codigo: "3" }]);
+  });
+});
+
+describe("categorías sin casos con el filtro (Sexo = Otro, 2 casos)", () => {
+  // Salida real del motor en modo aviso: el segmento sin ningún caso llega publicable y sin valor.
+  const celda = (codigo: string, etiqueta: string, seg: string, segEt: string, valor: number | null) => ({
+    codigo, etiqueta, segmento_codigo: seg, segmento_etiqueta: segEt, valor, n: null, denominador: null, estado: "publicable",
+  });
+  const aviso = [{ codigo: "base_pequena", mensaje: "...", base: 2, umbral: 30 }];
+  const cruce = normalizarResultado({
+    medida: "cruce", variables: ["D1"], cruce: "M5_district", corte: [{ variable: "E2_sex", codigo: "3" }], ponderado: false, escala: "proporcion",
+    orden_filas: "cruces_cuestionario", proporciones_suman_uno: null, base: 2, avisos: aviso,
+    celdas: [celda("1", "Sí", "ate", "Ate", 1), celda("2", "No", "ate", "Ate", 0), celda("1", "Sí", "smp", "San Martín de Porres", null), celda("2", "No", "smp", "San Martín de Porres", null)],
+  });
+
+  it("el cruce dice Sin casos en el segmento vacío, nunca Sin cifra", () => {
+    if (!cruce) throw new Error("vacío");
+    pintar(Cruce, bloqueDePrueba("cruce", { medida: "cruce", variables: ["D1"], cruce: "M5_district" }, { titulo: "Cruce" }), cruce);
+    const filas = [...host.querySelectorAll(".tb-cruce-fila")];
+    expect(filas[1].querySelector(".tb-escala-pista.is-vacia")?.textContent).toBe("Sin casos");
+    expect(texto()).not.toContain("Sin cifra");
+    expect(pie()).toContain("Base pequeña (2 casos): leer con cuidado.");
+  });
+
+  it("el mapa de calor deja la celda en blanco y lo explica sin hablar de cifras ocultas", () => {
+    const parte = (v: string, valor: number | null) => ({
+      clave: v,
+      resultado: {
+        medida: "cruce", variables: [v], cruce: "M5_district", corte: [{ variable: "E2_sex", codigo: "3" }], ponderado: false, escala: "proporcion",
+        orden_filas: "cruces_cuestionario", proporciones_suman_uno: null, base: 2, avisos: aviso,
+        celdas: [celda("1", "Sí", "ate", "Ate", 0.5), celda("1", "Sí", "smp", "San Martín de Porres", valor)],
+      },
+    });
+    const r = normalizarResultado({ medida: "cruce", variables: ["A1", "A7"], cruce: "M5_district", corte: [{ variable: "E2_sex", codigo: "3" }], ponderado: false, escala: "proporcion", orden_filas: "consulta", proporciones_suman_uno: null, base: null, avisos: [], celdas: [], partes: [parte("A1", null), parte("A7", null)] });
+    if (!r) throw new Error("vacío");
+    pintar(MapaCalor, bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1", "A7"], cruce: "M5_district" }, { titulo: "Calor", codigo: "1" }), r);
+    expect(texto()).toContain("Celdas en blanco: sin casos con este filtro.");
+    expect(texto()).not.toContain("permitiría deducir");
+    expect(texto()).not.toContain("Sin cifra");
+  });
+
+  it("sin ningún caso, el bloque se titula Sin casos", () => {
+    pintar(Barras, bloqueDePrueba("barras", {}, { titulo: "Confía" }), conAviso(0, [], [{ codigo: "sin_casos", mensaje: "..." }]));
+    expect(host.querySelector(".tb-estado-titulo")?.textContent).toBe("Sin casos");
+    expect(texto()).not.toContain("Sin cifra");
   });
 });

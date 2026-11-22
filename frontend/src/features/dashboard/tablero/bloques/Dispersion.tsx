@@ -50,6 +50,10 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
   const [px, py] = partes;
   const escala = escalaDelIndicador([px.resultado, py.resultado], que);
   const { dentro, fuera } = puntosDeDispersion(px, py, que);
+  // Fuera del gráfico por una cifra oculta (modo estricto) o porque la categoría no tiene casos con el filtro.
+  const conOculta = columnasDelCalor([px, py]).some((s) =>
+    [celdaDelIndicador(px.resultado, que, s.codigo), celdaDelIndicador(py.resultado, que, s.codigo)].some((c) => !!c && c.estado !== "publicable"),
+  );
   const tx = conTotal && px.resultado.total ? celdaDelIndicador(px.resultado.total, que, null) : undefined;
   const ty = conTotal && py.resultado.total ? celdaDelIndicador(py.resultado.total, que, null) : undefined;
   const ejeX = marcasDelEje([...dentro.map((d) => d.x), ...(dibujable(tx) ? [tx.valor] : [])], escala);
@@ -111,7 +115,9 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
       {fuera.length ? (
         <p className="tb-leyenda-estados">
           <b>Fuera del gráfico: </b>
-          {`${lista(fuera)}. Les falta la cifra de alguna de las dos preguntas: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`}
+          {conOculta
+            ? `${lista(fuera)}. Les falta la cifra de alguna de las dos preguntas: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`
+            : `${lista(fuera)}. Sin casos con este filtro en alguna de las dos preguntas.`}
         </p>
       ) : null}
     </>

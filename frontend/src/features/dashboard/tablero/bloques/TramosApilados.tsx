@@ -14,6 +14,7 @@
 
 import type { CSSProperties } from "react";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
+import type { PropsDeMarca } from "./detalleDelBloque";
 
 export type Tramo = {
   clave: string;
@@ -24,6 +25,10 @@ export type Tramo = {
   claro: boolean;
   estilo: CSSProperties;
   titulo: string | null;
+  /** Detalle del puntero y resaltado de la zona de puntero del tramo (E5). */
+  marca?: PropsDeMarca;
+  /** La categoría resaltada es otra opción de esta pregunta: el tramo se atenúa. */
+  atenuado?: boolean;
 };
 
 /** Inicio y fin acumulados de cada tramo, recortados a la pista. */
@@ -79,7 +84,13 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
       <span className="tb-tramos-tacto" aria-hidden="true">
         {tramos.map((t, k) =>
           lim[k].hasta > lim[k].desde ? (
-            <span key={`tacto-${t.clave}`} title={t.titulo ?? undefined} style={{ flexBasis: `${((lim[k].hasta - lim[k].desde) * 100).toFixed(3)}%` }} />
+            <span
+              key={`tacto-${t.clave}`}
+              className={t.atenuado ? "is-atenuado" : undefined}
+              title={t.marca ? undefined : (t.titulo ?? undefined)}
+              style={{ flexBasis: `${((lim[k].hasta - lim[k].desde) * 100).toFixed(3)}%` }}
+              {...t.marca}
+            />
           ) : null,
         )}
       </span>

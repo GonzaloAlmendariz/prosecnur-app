@@ -48,11 +48,22 @@ export function celdasDelSegmento(r: Resultado, segmento: string | null): Celda[
   return r.celdas.filter((c) => c.segmento_codigo === segmento);
 }
 
-/** Cómo se dibuja un segmento: con porcentajes, con conteos (base de 5 a 29) o sin cifra. */
-export function situacionDelSegmento(celdas: readonly Celda[]): "publicable" | "conteos" | "sin_cifra" {
-  if (celdas.some((c) => c.estado === "publicable")) return "publicable";
+/**
+ * Cómo se dibuja un segmento: con porcentajes, con conteos (base de 5 a 29, modo estricto), sin casos (todas
+ * sus celdas publicables y sin valor: el segmento no tiene casos con el filtro) o sin cifra (oculto).
+ */
+export function situacionDelSegmento(celdas: readonly Celda[]): "publicable" | "conteos" | "sin_casos" | "sin_cifra" {
+  if (celdas.some((c) => c.estado === "publicable" && c.valor !== null)) return "publicable";
   if (celdas.some((c) => c.estado === "base_insuficiente")) return "conteos";
+  if (celdas.length && celdas.every((c) => c.estado === "publicable")) return "sin_casos";
   return "sin_cifra";
+}
+
+/** Línea al pie de un dibujo con huecos: los de una cifra oculta (modo estricto) y los de una categoría sin casos. */
+export function leyendaDeHuecos(celdas: readonly (Celda | undefined)[], ocultos: string, sinCasos: string): string | null {
+  const conOculto = celdas.some((c) => !!c && c.estado !== "publicable");
+  const conSinCasos = celdas.some((c) => !c || (c.estado === "publicable" && c.valor === null));
+  return [conOculto ? ocultos : null, conSinCasos ? sinCasos : null].filter(Boolean).join(" ") || null;
 }
 
 /** Qué se compara entre preguntas: el promedio o una opción o agrupación por su código. `null`: falta elegirlo. */

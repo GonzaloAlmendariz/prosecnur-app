@@ -10,7 +10,7 @@
  * No importa `src/api`, `src/lib` ni `src/components`.
  */
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ColumnasDeRejilla, FiltroActivo, OrigenDeResultados, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
@@ -18,6 +18,25 @@ import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tabler
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import { abrirPaquete, filtrosDeLaBarra, lectorDelPaquete, origenDelPaquete, type PaqueteAbierto } from "./origenPaquete";
+import { tituloDelBloque } from "../features/dashboard/tablero/bloques/BloqueMarco";
+import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes";
+import { esEnunciado, rotuloCorto } from "../features/dashboard/tablero/modelo/rotulos";
+import { BotonImagen } from "../features/dashboard/tablero/lector/publicado/BotonImagen";
+import { pieDeLaImagen } from "../features/dashboard/tablero/lector/publicado/ExportarImagen";
+import { FichaDelResaltado } from "../features/dashboard/tablero/lector/publicado/FichaDelResaltado";
+import { BotonPantallaCompleta } from "../features/dashboard/tablero/lector/publicado/PantallaCompleta";
+import {
+  accionDelClic,
+  alternarFijado,
+  fijadoTrasFiltrar,
+  filtrosDeLaPagina,
+  resaltadosDeLaPagina,
+  textoDelResaltado,
+  type Fijado,
+} from "../features/dashboard/tablero/lector/publicado/Resaltado";
+import { useClicDelLector } from "../features/dashboard/tablero/lector/publicado/useClicDelLector";
+import { nombreSugerido, VistasGuardadas } from "../features/dashboard/tablero/lector/publicado/VistasGuardadas";
+import { copiarEnElVisor, entregarPngDelVisor } from "./entregaDelVisor";
 
 /** Página y filtro de la dirección del visor. */
 export function leerDireccion(busqueda: string): { pagina: string | null; filtro: Filtro[] } {
@@ -88,6 +107,22 @@ export function VisorApp({ base = document.baseURI }: { base?: string }) {
   return <Lector paquete={apertura.paquete} origen={apertura.origen} />;
 }
 
+/**
+ * Rótulo corto de una pregunta en el visor (ficha del resaltado, pie de una imagen): el del documento, el de la
+ * barra de filtros o, si no es un filtro, el recorte del enunciado que un bloque de esa pregunta guardó (o su
+ * título), como "Distrito" en "Resaltado: Distrito, Ate (Vitarte)" del prototipo.
+ */
+export function rotuloEnElVisor(rotulos: Readonly<Record<string, string>>, barra: readonly FiltroDeLaBarra[], pagina: Pagina | undefined, variable: string): string {
+  const propio = rotulos[variable] ?? barra.find((f) => f.variable === variable)?.rotulo;
+  if (propio) return esEnunciado(propio) ? rotuloCorto(propio) : propio;
+  for (const b of pagina?.bloques ?? []) {
+    if (!b.consulta?.variables.includes(variable)) continue;
+    const enunciado = enunciadoGuardado(b, variable) ?? (b.consulta.variables.length === 1 ? (typeof b.aspecto.titulo === "string" ? b.aspecto.titulo : null) : null);
+    if (enunciado?.trim()) return rotuloCorto(enunciado);
+  }
+  return "Pregunta";
+}
+
 function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDeResultados }) {
   const { tablero } = paquete;
   const inicial = useMemo(() => leerDireccion(window.location.search), []);
@@ -96,9 +131,12 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
   const [filtro, setFiltro] = useState<FiltroActivo>(() =>
     inicial.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1),
   );
-  const [resaltado, setResaltado] = useState<Resaltado>(null);
+  const [puntero, setPuntero] = useState<Resaltado>(null);
+  const [fijado, setFijado] = useState<Fijado>(null);
+  const [vistasAbiertas, setVistasAbiertas] = useState(false);
   const [barra, setBarra] = useState<FiltroDeLaBarra[]>([]);
   const [contenedor, columnas] = useColumnas();
+  const paginaRef = useRef<HTMLElement>(null);
   const reducido = useMovimientoReducido();
 
   useEffect(() => {
@@ -119,19 +157,108 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
     if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro));
   }, [pagina, filtro]);
 
+  // Un filtro por la pregunta resaltada suelta el resaltado (las mismas reglas que la app).
+  useEffect(() => {
+    setFijado((f) => fijadoTrasFiltrar(f, filtro));
+  }, [filtro]);
+
   const paginaVacia: Pagina = useMemo(() => ({ id: "", nombre: "", icono: "", filtro: null, bloques: [] }), []);
-  const cargas = useCargasDeOrigen(origen, pagina ?? paginaVacia, filtro);
   const categorias = useMemo(() => etiquetasDeCategorias(barra), [barra]);
+  const rotulo = useCallback((variable: string) => rotuloEnElVisor(tablero.rotulos, barra, pagina, variable), [tablero.rotulos, barra, pagina]);
+  const categoria = useCallback((variable: string, codigo: string) => categorias[variable]?.[codigo] ?? null, [categorias]);
+  const enPalabras = useCallback((f: Filtro) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", "), [rotulo, categoria]);
+
+  // Clic en una categoría: resalta o, si el bloque lo declara, filtra a otros bloques.
+  const alClic = useCallback(
+    (origenId: string, cat: NonNullable<Resaltado>, conModificador: boolean) => {
+      const bloque = pagina?.bloques.find((b) => b.id === origenId);
+      if (!bloque || !pagina) return;
+      const r = alternarFijado(fijado, cat, origenId, accionDelClic(bloque, pagina, conModificador), filtro);
+      setFijado(r.fijado);
+      if (r.filtro !== filtro) setFiltro(r.filtro);
+    },
+    [pagina, fijado, filtro],
+  );
+  useClicDelLector(paginaRef, puntero, alClic);
+
+  const filtros = useMemo(
+    () => (pagina ? filtrosDeLaPagina(pagina, filtro, fijado, declarados, (b) => tituloDelBloque(b, tablero.rotulos), rotulo) : { porBloque: {}, notas: {} }),
+    [pagina, filtro, fijado, declarados, tablero.rotulos, rotulo],
+  );
+  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero) : {}), [pagina, fijado, puntero]);
+
+  // Los bloques que el clic filtra se piden con su propio filtro (todos llevan el mismo: el del lector más el clic).
+  // `claveDelClic` resume el conjunto: con los mismos bloques no se vuelve a pedir.
+  const claveDelClic = Object.keys(filtros.porBloque).join("|");
+  const filtroDelClic = claveDelClic ? filtros.porBloque[claveDelClic.split("|")[0]] : filtro;
+  const paginaDelClic: Pagina = useMemo(() => {
+    const ids = claveDelClic ? claveDelClic.split("|") : [];
+    return pagina && ids.length ? { ...pagina, bloques: pagina.bloques.filter((b) => ids.includes(b.id)) } : paginaVacia;
+  }, [pagina, claveDelClic, paginaVacia]);
+  const cargasBase = useCargasDeOrigen(origen, pagina ?? paginaVacia, filtro);
+  const cargasDelClic = useCargasDeOrigen(origen, paginaDelClic, filtroDelClic);
+  const cargas = useMemo(() => ({ ...cargasBase, ...cargasDelClic }), [cargasBase, cargasDelClic]);
 
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
+  const ficha = fijado ? (
+    <FichaDelResaltado
+      texto={textoDelResaltado(rotulo(fijado.categoria.variable), categoria(fijado.categoria.variable, fijado.categoria.codigo), fijado.accion)}
+      accion={fijado.accion}
+      alQuitar={() => setFijado(null)}
+      notas={Object.values(filtros.notas)}
+    />
+  ) : null;
+  const titulo = tablero.identidad.titulo.trim();
   return (
     <div className="tb-tablero visor" ref={contenedor} data-visor-estado={paginaLista(pagina, cargas) ? "listo" : "cargando"}>
       <header className="visor-cabecera">
-        <h1>{tablero.identidad.titulo || pagina.nombre}</h1>
-        {tablero.identidad.subtitulo ? <p>{tablero.identidad.subtitulo}</p> : null}
+        <div className="visor-cabecera-textos">
+          <h1>{titulo || pagina.nombre}</h1>
+          {tablero.identidad.subtitulo ? <p>{tablero.identidad.subtitulo}</p> : null}
+        </div>
+        <div className="tb-lector-acciones" data-exportar="no">
+          <VistasGuardadas
+            vistas={tablero.vistas}
+            paginas={tablero.paginas}
+            abierto={vistasAbiertas}
+            onAbierto={setVistasAbiertas}
+            sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
+            puedeGuardar={false}
+            onAbrir={(v) => {
+              window.location.search = escribirDireccion(v.pagina, v.filtro);
+            }}
+            enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
+            filtroEnPalabras={enPalabras}
+            copiar={copiarEnElVisor}
+          />
+          <BotonImagen
+            rotulo="Imagen de la página"
+            conRotulo
+            objetivo={() => paginaRef.current}
+            entregar={entregarPngDelVisor}
+            encabezado={() => ({
+              titulo: pagina.nombre,
+              antetitulo: titulo || null,
+              pie: pieDeLaImagen({
+                filtros: filtro.map(enPalabras),
+                filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
+                base: "Cada bloque dice su base en su pie.",
+              }),
+            })}
+          />
+          <BotonPantallaCompleta objetivo={contenedor} conRotulo />
+        </div>
       </header>
-      <BarraFiltros filtros={barra} activo={filtro} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setFiltro} proteccion={tablero.proteccion} minimo={tablero.minimo_casos.suprimir} />
-      <main className="visor-pagina" aria-label={pagina.nombre}>
+      <BarraFiltros
+        filtros={barra}
+        activo={filtro}
+        cruzarDos={tablero.cortes.cruzar_dos}
+        alCambiar={setFiltro}
+        proteccion={tablero.proteccion}
+        minimo={tablero.minimo_casos.suprimir}
+        resaltado={ficha}
+      />
+      <main className="visor-pagina" aria-label={pagina.nombre} ref={paginaRef}>
         <PaginaRender
           tablero={tablero}
           pagina={pagina}
@@ -140,10 +267,12 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
           columnas={columnas}
           modo="lector"
           movimientoReducido={reducido}
-          resaltado={resaltado}
-          alResaltar={setResaltado}
+          resaltado={puntero ?? fijado?.categoria ?? null}
+          resaltados={resaltados}
+          alResaltar={setPuntero}
           alCambiarFiltro={setFiltro}
           categorias={categorias}
+          entregarImagen={entregarPngDelVisor}
         />
       </main>
     </div>

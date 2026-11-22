@@ -18,6 +18,9 @@ import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero } from "../modelo/t
 import { notasDeAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoVacio } from "./estados";
+import { BotonImagen } from "../lector/publicado/BotonImagen";
+import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
+import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
 
 // --- Lecturas del aspecto ---------------------------------------------------------
 
@@ -122,10 +125,50 @@ export type BloqueMarcoProps = {
    * cabecera; el nombre del tipo queda como nombre accesible del bloque.
    */
   tituloOpcional?: boolean;
+  /** Lo que flota sobre el bloque sin ocupar lugar: el detalle del puntero (E5). */
+  flotante?: ReactNode;
   children: ReactNode;
 };
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, children }: BloqueMarcoProps) {
+/** La celda del bloque en la página: lo que va a la imagen y a pantalla completa. */
+const celdaDelBloque = (boton: HTMLElement) => boton.closest<HTMLElement>(".tb-celda");
+
+/** Filtros del bloque en palabras para el pie de su imagen: "Sexo, Mujer". */
+function filtrosEnPalabras(bloque: Bloque, contexto: ContextoDeBloque, corte: CorteDelBloque): { filtros: string[]; fijo: string | null } {
+  const palabras = (variable: string, codigo: string) => {
+    const nombre = rotuloCortoDe(bloque, contexto, variable);
+    const cat = etiquetaDeCategoria(contexto, variable, codigo);
+    return [nombre, cat].filter(Boolean).join(", ") || "otra pregunta";
+  };
+  const fijoDePagina = corte.fijos.find((f) => f.nivel === "pagina");
+  return {
+    filtros: corte.aplica.filter((f) => !corte.fijos.some((x) => x.variable === f.variable && x.nivel === "pagina")).map((f) => palabras(f.variable, f.codigo)),
+    fijo: fijoDePagina ? palabras(fijoDePagina.variable, fijoDePagina.codigo) : null,
+  };
+}
+
+/** Imagen y pantalla completa del bloque, solo en el lector y en bloques con cifras. Fuera de la imagen exportada. */
+function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: Bloque; contexto: ContextoDeBloque; corte: CorteDelBloque; titulo: string; pie: string }) {
+  const entregar = contexto.entregarImagen;
+  return (
+    <div className="tb-bloque-acciones" data-exportar="no">
+      {entregar ? (
+        <BotonImagen
+          rotulo="Imagen del bloque"
+          objetivo={celdaDelBloque}
+          entregar={entregar}
+          encabezado={() => {
+            const f = filtrosEnPalabras(bloque, contexto, corte);
+            return { titulo, pie: pieDeLaImagen({ filtros: f.filtros, filtroFijo: f.fijo, base: pie || null }) };
+          }}
+        />
+      ) : null}
+      <BotonPantallaCompleta objetivo={celdaDelBloque} />
+    </div>
+  );
+}
+
+export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, flotante, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const { titulo, completo } = tituloCompletoDelBloque(bloque, contexto.rotulos);
   const subtitulo = textoDelAspecto(bloque.aspecto, "subtitulo");
@@ -139,6 +182,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
   );
   const textoPie = unirNotas([pie, nota, ...notasDeAvisos(avisos ?? [])]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
+  const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
   return (
     <article
       className={`tb-bloque${sinCabecera ? " sin-cabecera" : ""}`}
@@ -154,6 +198,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
           </h3>
           {subtitulo ? <p className="tb-bloque-sub">{subtitulo}</p> : null}
         </div>
+        {conAcciones ? <AccionesDelBloque bloque={bloque} contexto={contexto} corte={corte} titulo={titulo} pie={textoPie} /> : null}
         {ficha || aviso ? (
           <div className="tb-bloque-fichas">
             {ficha ? <span className="tb-bloque-corte">{ficha}</span> : null}
@@ -163,6 +208,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
       </header>
       )}
       <div className="tb-bloque-cuerpo">{children}</div>
+      {flotante}
       {textoPie ? (
         <footer className="tb-bloque-pie">
           <span className="tb-bloque-base">{textoPie}</span>
